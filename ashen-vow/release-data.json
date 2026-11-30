@@ -1,8 +1,10 @@
 {
-  "version": "0.4.0-rc.1",
-  "source_commit": "1d4982d626db1bcc8da0ac2507bc5cf34c2e80c1",
+  "version": "0.8.0-rc.1",
+  "source_commit": "1636810c761475fc8af90856c0e7ef442211dea4",
   "source_dirty": false,
-  "build_date_utc": "2026-11-16T09:57:08+00:00",
+  "runtime_sha256": "38105a8e4147a901092ee7882a6cd9f1f11364dcc0720efe68435a9af5d6c97d",
+  "binary_sha256": "8e08edb1c989bfd74eb294ba53dd6b862267ea0afc4c03682a0a9b52392bea0e",
+  "build_date_utc": "2026-11-30T14:41:14+00:00",
   "engine": "4.7.2",
   "platform": "windows",
   "architecture": "x86_64",
@@ -20,16 +22,16 @@
       "kind": "windows-portable",
       "platform": "windows",
       "architecture": "x86_64",
-      "filename": "AshenVow-v0.4.0-rc.1-windows-x86_64.zip",
-      "size_bytes": 38524139,
-      "sha256": "59196466e0d4f1bcc2d80337df15486b0442e627666911c24185b8bb5824e55a",
+      "filename": "AshenVow-v0.8.0-rc.1-windows-x86_64.zip",
+      "size_bytes": 113284087,
+      "sha256": "b7ee117804741ef0cacd508f31922ac62c296b59d6adb4ca3559a7d0608707e2",
       "download_url": null
     },
     {
       "kind": "source",
-      "filename": "AshenVow-v0.4.0-rc.1-source.zip",
-      "size_bytes": 5795764,
-      "sha256": "e22ffe25bdd7cfd897fae44ac8b3dec4dcce47eb7641b3fb9afe9b69f51b7cb0",
+      "filename": "AshenVow-v0.8.0-rc.1-source.zip",
+      "size_bytes": 91264716,
+      "sha256": "1035d156db4bdf16d53641d45c2f620aae97657e58737a6e197c59274184c080",
       "download_url": null
     }
   ],

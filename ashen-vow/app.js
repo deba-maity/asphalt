@@ -20,7 +20,7 @@
     if (windows) {
       text('build-size', (windows.size_bytes / 1048576).toFixed(1) + ' MiB · x86_64');
       text('checksum', windows.sha256);
-      text('availability', 'The Windows build listed here passed its automated checks.');
+      if (data.tests?.fresh_zip === 'passed') text('availability', 'No public release of this Windows ZIP yet. The local build passed its packaged checks.');
     } else {
       text('build-size', 'No artifact snapshot');
       text('checksum', 'No packaged artifact metadata in this site build.');
