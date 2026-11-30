@@ -123,14 +123,14 @@ func fail(message: String) -> void:
 	if committed: main.ui.show_transition_failure(message)
 	settled.emit(false)
 
-func cancel() -> void:
+func cancel(resume_world: bool = true) -> void:
 	# There is no underlying task-cancellation API. Poll to completion, retrieve once, discard.
 	if state == "transitioning": return
 	cancelled = true
 	committed = false
 	if state != "loading": reset()
 	if is_instance_valid(main.player): main.player.model.state = "idle"
-	if is_instance_valid(main.world) and not main.closing: main.ui.play()
+	if resume_world and is_instance_valid(main.world) and not main.closing: main.ui.play()
 
 func reset() -> void:
 	state = "idle"

@@ -296,7 +296,9 @@ func start_duel_replay(stage: int) -> void:
 		start_trial(stage, false, false, true)
 
 func start_trial(stage: int=0, briefing: bool=true, keep_journey: bool=false, replay: bool=false) -> void:
-	transitions.cancel()
+	# The new court chooses its own input mode. Resuming the previous world
+	# here can leave a browser pointer-lock request pending over the story.
+	transitions.cancel(false)
 	duel_replay = replay
 	trial_active=true
 	trial_stage=clampi(stage,0,TrialPassage.WARDEN)
@@ -308,6 +310,8 @@ func start_trial(stage: int=0, briefing: bool=true, keep_journey: bool=false, re
 	elif trained_on_shore or trial_stage > 0 or duel_replay:
 		if trial_stage == 0: world.passage.learn("rehearsal")
 		world.hero.target = world.warden
-	ui.play()
-	if briefing: ui.show_trial_briefing()
-	else: ui.announce(world.passage.entry().chapter)
+	if briefing:
+		ui.show_trial_briefing()
+	else:
+		ui.play()
+		ui.announce(world.passage.entry().chapter)

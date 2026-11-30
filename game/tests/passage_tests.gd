@@ -226,7 +226,9 @@ func run() -> void:
 	check(main.world.title_ember.clock == menu_fire and main.world.weather_time == menu_weather, "An unfocused story backdrop stops animating")
 	main.budget.focused = prior_focus
 	Preferences.reduced_effects = prior_effects
+	Preferences.input_quarantine = 0.0
 	begin_again()
+	check(is_zero_approx(Preferences.input_quarantine), "Opening the Keeper dialogue never activates the gameplay input path")
 	await frames(4)
 	check(main.trial_stage==0 and main.world.passage.training(),"Begin journey opens the Counting Shore")
 	check(main.ui.mode=="trial_briefing" and get_tree().paused,"Story is readable before any combat runs")
