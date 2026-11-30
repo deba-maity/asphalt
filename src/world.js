@@ -15,6 +15,7 @@ import { installStreetLighting } from "./street-lighting.js";
 import { facadeMaterials } from "./city-facades.js";
 import { architecturalModel, placeCityBlock } from "./meridian-blocks.js";
 import { meridianSpire, arcTower, midtownRoof } from "./meridian-towers.js";
+import { addNeighborhood } from "./meridian-neighborhood.js";
 import { makeDistrictLandmark, makeSceneryKit, onWheelPlaza } from "./district-landmarks.js";
 import { makeFinishMarshal } from "./finish-marshal.js";
 import { addCoastWater, isOpenWater, quayEdge } from "./coastal-water.js";
@@ -368,6 +369,7 @@ export class World {
     this.buildAtmosphere();
     this.buildTraffic();
     batchWorld(this);
+    if (isNeon) addNeighborhood(this);
     const scenery = makeSceneryKit(this);
     this.landmark = makeDistrictLandmark(this, scenery);
     this.finishMarshal = makeFinishMarshal(this, scenery);
@@ -4893,6 +4895,21 @@ export class World {
     }
     actor.roadHeight = branch ? THREE.MathUtils.lerp(branch.heightProfile[center.index],
       branch.heightProfile[center.index + 1], center.fraction) : this.roadSurfaceY;
+  }
+
+  axleSurface(actor) {
+    const mesh=actor.mesh, road=actor.roadBranch, span=mesh.userData.axleSpan;
+    const sin=Math.sin(mesh.rotation.y),cos=Math.cos(mesh.rotation.y);
+    const front=span.frontZ*mesh.scale.z,rear=span.rearZ*mesh.scale.z;
+    const sample=z=>{
+      const point={x:mesh.position.x+sin*z,z:mesh.position.z+cos*z};
+      const hit=nearestPointOnPath(point,road.points,false);
+      return THREE.MathUtils.lerp(road.heightProfile[hit.index],road.heightProfile[hit.index+1],hit.fraction);
+    };
+    const frontY=sample(front),rearY=sample(rear);
+    const along=(rearY-frontY)/(rear-front || 1);
+    const correction=along-(actor.roadSlopeX*sin+actor.roadSlopeZ*cos);
+    return {y:rearY-along*rear,slopeX:actor.roadSlopeX+correction*sin,slopeZ:actor.roadSlopeZ+correction*cos};
   }
 
   getRoadHeightAt(x, z, previousHeight) {

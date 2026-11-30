@@ -4,11 +4,11 @@ The original bitmap plates below were made with ImageGen in generate mode and re
 
 ## Rebuild the starting film
 
-Install the project's npm dependencies, Playwright Chromium and Python with NumPy. Start the dev server. With ffmpeg on the path, run the following commands from the project directory. The capture uses headless Chromium. The output is regular H.264 video with AAC audio.
+Install the project's npm dependencies, Playwright Chromium and Python with NumPy. Start the dev server. With ffmpeg on the path, run the following commands from the project directory. The capture uses headless Chromium. It produces H.264 with AAC and a VP9/Opus alternative. The player downloads the first supported version and retries the other if loading fails.
 
 ```powershell
 python scripts/grid-sound.py "$env:TEMP/nightshift-grid.wav"
-node scripts/capture-grid-film.mjs http://127.0.0.1:5173/ ffmpeg "$env:TEMP/nightshift-grid.wav" src/cinematic/grid-start.mp4
+node scripts/capture-grid-film.mjs http://127.0.0.1:5173/ ffmpeg "$env:TEMP/nightshift-grid.wav" src/cinematic/grid-start.mp4 src/cinematic/grid-start.webm
 ```
 
 Rebake street illumination and contact shadows after moving Meridian buildings or street lamps with `node scripts/bake-district-shadows.mjs neon`. Source model authors and licenses appear in the [game credits](../public/credits.html).
@@ -75,10 +75,18 @@ Material capture for a modern nighttime racing game: hyperrealistic flat seamles
 
 The rider’s [rear suit panel](../src/garage/racing-leather.webp) is original generated artwork. The UV brief called for a flat, front-lit swatch of graphite perforated racing leather, ivory shoulder inserts, crimson panels, double stitching and black accordion stretch channels. It follows the moulded back protector, with the shoulder blades at the top.
 
+The garage uses an [original photographic workshop backplate](../src/garage/workshop.webp) of an empty night service bay. The 3D vehicle and its tyre contact shadow turn in front of the fixed photographic floor. The garage camera uses the actual vehicle footprint to fit the full rotation.
+
 With the development server running, `node scripts/bake-fleet-portraits.mjs http://127.0.0.1:5173/ src/garage/fleet.webp` photographs every playable vehicle from the same studio camera, with its actual wheels, paint, rider and trim. The garage displays that single image sheet.
+
+### Mid-rise neighborhoods
+
+The [neighborhood atlas](../src/architecture/neighborhood.webp) contains four original rectified night elevations. The image brief specified brick tenements with fire escapes, a limestone apartment house, a factory conversion and an Art Deco hotel. Modelled bay windows, cornices, roof access rooms and chimneys give the blocks depth when seen from the flyovers.
+
+To repack the four-elevation source image, run `python scripts/bake-neighborhood-atlas.py path/to/elevations.png`. With the dev server running, `node scripts/bake-neighborhood.mjs http://127.0.0.1:5173/` surveys both street layouts and rebuilds their lot coordinates. The bake reserves the circuit, shortcut decks, cross streets, storefronts, landmarks and park. The game loads only the surveyed lots for its selected layout. Nearby office interiors shift behind fixed glass mullions with the viewing angle. The compact layout uses a single flat sample.
 
 ### Vehicle motion and street detailing
 
-Rebuild the close wheel exposure and collision outlines with `node scripts/bake-vehicle-dynamics.mjs http://127.0.0.1:5173/`. Each exposure profile averages the actual wheel around its axle. The game blends it over the rotating spokes according to angular speed and the chosen frame rate. Each contact outline comes from the complete near vehicle in its starting pose, including the rider where applicable.
+Rebuild the close wheel exposure and collision outlines with `node scripts/bake-vehicle-dynamics.mjs http://127.0.0.1:5173/`. Each exposure profile averages the actual wheel around its axle. The game blends it over the rotating spokes according to angular speed and the chosen frame rate. Each contact outline comes from the complete near vehicle in its starting pose, including the rider where applicable. The rider’s hands follow the grips and their boots follow the measured peg or floorboard on each motorcycle through braking and bank angles.
 
 The [brick party wall](../src/architecture/party-wall.webp) is an original generated orthographic elevation of weathered russet masonry, patched openings, ironwork and vents. The four projecting shop signs use the game's Barlow Condensed and DM Mono lettering. Rebuild the signs with `python scripts/draw-shop-signs.py` using Pillow.

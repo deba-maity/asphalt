@@ -4781,3 +4781,26 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   .map-selector .map-card-copy h2 { margin: 2px 0; font-size: 21px; }
   .map-selector .map-facts { margin-top: 2px; }
 }
+
+
+.premium-preview #vehicle-preview {
+  position: absolute;
+  inset: 0;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .garage-modern { grid-template-rows: clamp(218px, 32svh, 292px) auto auto; }
+  .garage-hero, .premium-preview { min-height: 0; }
+  .vehicle-info-modern { min-height: 0; gap: 10px; }
+  .vehicle-info-modern h2 { display: none; }
+  .vehicle-info-modern .vehicle-blurb { margin: 0 0 3px; }
+  .garage-control-row { padding-top: 7px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 550px) {
+  .panel-screen:has(.garage-modern) .panel-head { margin: 0 0 10px; }
+  .garage-modern { grid-template-rows: minmax(196px, auto) auto; }
+  .garage-hero, .premium-preview, .vehicle-info-modern { min-height: 0; }
+  .vehicle-info-modern { padding: 4px 0; }
+  .vehicle-info-modern h2 { display: none; }
+  .vehicle-info-modern .vehicle-blurb { display: block; margin: 4px 0 8px; }
+  .garage-control-row { flex-direction: row; padding-top: 7px; }
+}

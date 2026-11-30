@@ -14,6 +14,10 @@ export function bakeAvenue(world) {
     ctx.fillStyle=gradient;ctx.fillRect(-1,-1,2,2);ctx.restore();
   }
   for(const {x,z,yaw,kind,sign=0} of world.streetEmitters) {
+    if(kind==="lobby"){
+      pool(x,z,yaw,5.8,5.0,"255,183,109",.47);
+      continue;
+    }
     const lamp=kind!=="shop",rgb=kind==="white"?"160,207,241":lamp?"246,167,86":"245,157,83";
     if(lamp){
       // The lamp lens faces into the carriageway. The broad throw lights the

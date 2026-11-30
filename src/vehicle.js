@@ -9,7 +9,7 @@ import { createMotorcycle, loadMotorcycle } from "./motorcycle.js";
 import { damp, spring } from "./timing.js";
 import { sportsShell, fasciaStrip, registrationPlate, rearWing } from "./sports-body.js";
 import { wheelArt } from "./wheel-art.js";
-import { restContact, fitWheelExposure, exposeWheel } from "./wheel-exposure.js";
+import { restContact, prepareWheelMotion, turnWheels } from "./vehicle-dynamics.js";
 import { createRider, updateRider } from "./rider.js";
 
 const geo = {
@@ -1054,7 +1054,7 @@ export function createVehicle(
     const baked=detailed && restContact(spec,police);
     vehicleFootprints.set(footprintKey,baked || modelFootprint(root));
   }
-  if(detailed)fitWheelExposure(data);
+  prepareWheelMotion(data,detailed);
   data.footprint = vehicleFootprints.get(footprintKey);
 
   const contactShadow = part(
@@ -1138,18 +1138,7 @@ export function animateVehicle(
 ) {
   const d = vehicle.userData;
 
-  for (const wheel of d.wheels) {
-    wheel.spin.rotation.x = (wheel.spin.rotation.x - speed * dt / (wheel.radius || .47)) % (Math.PI * 2);
-    if (wheel.front) {
-      wheel.pivot.rotation.y = THREE.MathUtils.lerp(
-        wheel.pivot.rotation.y,
-        steering * (.48 - Math.min(.24, Math.abs(speed) * .004)),
-        1 - Math.pow(0.8, dt * 60),
-      );
-    }
-  }
-
-  exposeWheel(d,speed);
+  turnWheels(d,speed,steering,dt);
   if (d.handlebars && d.frontFork) d.handlebars.rotation.y=d.frontFork.rotation.y;
   updateRider(d, speed, steering, boosting, braking, dt, time);
   if(d.bikeParts) {
@@ -1173,8 +1162,10 @@ export function animateVehicle(
     d.leanRig.rotation.z = damp(d.leanRig.rotation.z, lean + .028 * d.rider.footDown, 7, dt);
   } else if (d.body) {
     const acceleration = d.acceleration ?? (speed - (d.previousSpeed ?? speed)) / Math.max(.001,dt);
-    const pitchTarget = THREE.MathUtils.clamp(-acceleration * .0018, -.045, .045);
-    const rollTarget = THREE.MathUtils.clamp(-steering * Math.abs(speed) * .0025, -.085, .085);
+    // Forward is -Z. Positive pitch lifts the nose under acceleration.
+    const travel = d.spec.kind === "monster" ? 1.6 : d.spec.kind === "heavy" ? 1.25 : 1;
+    const pitchTarget = travel*THREE.MathUtils.clamp(acceleration * .0018, -.045, .045);
+    const rollTarget = travel*THREE.MathUtils.clamp(-steering * Math.abs(speed) * .0025, -.085, .085);
     [d.body.rotation.x, d.pitchVelocity] = spring(d.body.rotation.x, d.pitchVelocity || 0, pitchTarget, 12, dt);
     [d.body.rotation.z, d.rollVelocity] = spring(d.body.rotation.z, d.rollVelocity || 0, rollTarget, 10, dt);
     d.body.position.y = d.bodyRest + Math.sin(time * 14) * Math.min(.005, Math.abs(speed) * .00012);

@@ -248,96 +248,13 @@ export class Game {
     }
     stage.add(vehicle);
 
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x0c1320,
-      roughness: 0.65,
-      metalness: 0.2,
-    });
-
-    const floor = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.1, 5.1, 0.18, 64),
-      floorMat,
-    );
-
-    floor.position.y = -0.55;
-
-    floor.receiveShadow = true;
-
-    stage.add(floor);
-
-    const innerFloorMat = new THREE.MeshStandardMaterial({
-      color: 0x182227,
-      roughness: 0.65,
-      metalness: 0.2,
-      emissive: 0x071012,
-      emissiveIntensity: 0.35,
-    });
-
-    const innerFloor = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.35, 4.35, 0.08, 64),
-      innerFloorMat,
-    );
-
-    innerFloor.position.y = -0.44;
-
-    stage.add(innerFloor);
-
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(4.55, 0.035, 8, 96),
-      new THREE.MeshBasicMaterial({
-        color: 0xc3dfaa,
-        transparent: true,
-        opacity: 0.72,
-      }),
-    );
-
-    ring.rotation.x = Math.PI / 2;
-
-    ring.position.y = -0.32;
-
-    stage.add(ring);
-
-    const rearGlow = new THREE.Mesh(
-      new THREE.CircleGeometry(3.8, 64),
-      new THREE.MeshBasicMaterial({
-        color: 0x203c36,
-        transparent: true,
-        opacity: 0.28,
-        depthWrite: false,
-      }),
-    );
-
-    rearGlow.rotation.x = -Math.PI / 2;
-
-    rearGlow.position.y = -0.31;
-
-    stage.add(rearGlow);
-
     const hemi = new THREE.HemisphereLight(0xc6dce2, 0x121b18, 1.25);
 
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfff3df, 2.8);
+    const key = new THREE.DirectionalLight(0xfff3df, 2.35);
 
     key.position.set(5.5, 8.5, 6);
-
-    key.castShadow = !this.lowPower;
-
-    if (!this.lowPower) {
-      key.shadow.mapSize.set(1024, 1024);
-    }
-
-    key.shadow.camera.near = 0.1;
-
-    key.shadow.camera.far = 45;
-
-    key.shadow.camera.left = -8;
-
-    key.shadow.camera.right = 8;
-
-    key.shadow.camera.top = 8;
-
-    key.shadow.camera.bottom = -8;
 
     scene.add(key);
 
@@ -347,7 +264,7 @@ export class Game {
 
     scene.add(rim);
 
-    const fill = new THREE.DirectionalLight(0xc5e2d4, 1.4);
+    const fill = new THREE.DirectionalLight(0xc5e2d4, .86);
 
     fill.position.set(7, 2.5, -5);
 
@@ -365,74 +282,36 @@ export class Game {
 
     scene.add(backGlow);
 
-    const accentA = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 4.8, 0.08),
-      new THREE.MeshBasicMaterial({
-        color: 0x52e8ff,
-        transparent: true,
-        opacity: 0.3,
-      }),
-    );
-
-    accentA.position.set(-5.7, 2.0, -1.2);
-
-    stage.add(accentA);
-
-    const accentB = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 4.8, 0.08),
-      new THREE.MeshBasicMaterial({
-        color: 0xff48cf,
-        transparent: true,
-        opacity: 0.22,
-      }),
-    );
-
-    accentB.position.set(5.4, 2.0, 1.5);
-
-    stage.add(accentB);
-
-    const box = new THREE.Box3().setFromObject(vehicle);
-
-    const center = box.getCenter(new THREE.Vector3());
-
-    const size = box.getSize(new THREE.Vector3());
-
-    const maxDim = Math.max(size.x, size.y, size.z);
-
-    const scale =
-      spec.kind === "bike" ? 1.1 : spec.kind === "heavy" ? 0.82 : 0.98;
-
-    const previewSurfaceY = -0.4;
-
-    const targetY = previewSurfaceY + getVehicleGroundOffset(vehicle);
-
-    alignVehicleToSurface(vehicle, previewSurfaceY);
-
-    stage.position.y -= center.y * 0.06;
-
-    const distance = Math.max(5.4, maxDim * (1.3 / scale));
-
-    const angle = spec.kind === "bike" ? 0.82 : 0.74;
-
-    camera.position.set(
-      Math.sin(angle) * distance,
-      Math.max(2.1, size.y * 0.7 + 2.0),
-      Math.cos(angle) * distance,
-    );
-
-    camera.lookAt(0, Math.max(0.55, size.y * 0.42), 0);
+    const hull=vehicle.userData.footprint,previewSurfaceY=-.4;
+    const targetY=previewSurfaceY+getVehicleGroundOffset(vehicle);
+    alignVehicleToSurface(vehicle,previewSurfaceY);
+    const aimY=targetY+(hull.top+hull.bottom)*.5;
+    const halfHeight=(hull.top-hull.bottom)*.5;
+    const elevation=spec.kind==="bike"?.18:.205;
+    const sin=Math.sin(elevation),cos=Math.cos(elevation);
+    const azimuth=.77;
+    const viewDirection=new THREE.Vector3(Math.sin(azimuth)*cos,sin,Math.cos(azimuth)*cos);
+    const focus=new THREE.Vector3(0,aimY,0);
 
     let active = true;
     let lastPreviewTime = 0;
     let wakeUntil = performance.now() + (this.reducedMotion ? 0 : 1800);
     let drag = null;
-    let turn = -2.15;
+    let turn = spec.kind==="bike"?-1.24:-1.46;
+    let entranceTurn=this.reducedMotion?0:.16;
 
     let time = 0;
 
     let width = 520;
     let height = 330;
 
+    function cropWorkshop(){
+      const texture=scene.background;
+      if(!texture?.isTexture)return;
+      const aspect=width/height,photo=texture.image.width/texture.image.height;
+      texture.repeat.set(Math.min(1,aspect/photo),Math.min(1,photo/aspect));
+      texture.offset.set((1-texture.repeat.x)*.5,(1-texture.repeat.y)*.5);
+    }
     const resize = () => {
       const rect = host.getBoundingClientRect();
 
@@ -440,11 +319,22 @@ export class Game {
 
       height = Math.max(180, Math.floor(rect.height || 330));
 
-      renderer.setPixelRatio(pixelRatioFor(width, height, devicePixelRatio, 1, 360000, 600));
+      const studioScale=this.lowPower?1:1.35;
+      renderer.setPixelRatio(pixelRatioFor(width,height,Math.max(devicePixelRatio,studioScale),studioScale,
+        this.lowPower?360000:510000,760));
+      cropWorkshop();
       renderer.setSize(width, height, false);
 
-      camera.aspect = width / height;
-
+      camera.aspect=width/height;
+      const tanY=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+      const vertical=1/(tanY*.91),horizontal=1/(tanY*camera.aspect*.88);
+      // Fit the complete body during a full turntable rotation. Vertex
+      // supports put the tyres, rider and roof inside the live canvas.
+      const side=halfHeight*sin+hull.radius*Math.hypot(cos,horizontal);
+      const upper=halfHeight*Math.abs(sin+cos*vertical)+hull.radius*Math.abs(cos-sin*vertical);
+      const lower=halfHeight*Math.abs(sin-cos*vertical)+hull.radius*(cos+sin*vertical);
+      camera.position.copy(focus).addScaledVector(viewDirection,Math.max(side,upper,lower));
+      camera.lookAt(focus);
       camera.updateProjectionMatrix();
       wake();
     };
@@ -459,7 +349,8 @@ export class Game {
     const tick = (stamp = performance.now()) => {
       this.previewFrame = 0;
       if (!active || document.hidden) return;
-      if (stamp - lastPreviewTime < 1000 / 15 - .5) {
+      const fps=drag?(this.lowPower?24:30):15;
+      if (stamp - lastPreviewTime < 1000 / fps - .5) {
         this.previewFrame = requestAnimationFrame(tick); return;
       }
       const delta = Math.min(
@@ -469,14 +360,10 @@ export class Game {
       lastPreviewTime = stamp;
       time += delta;
 
-      stage.rotation.y = turn;
+      stage.rotation.y = turn+entranceTurn*Math.exp(-4*time);
       vehicle.position.y = targetY;
 
       animateVehicle(vehicle, 0, false, time, 0, false, false, delta);
-
-      ring.rotation.z = time * 0.28;
-
-      ring.material.opacity = 0.53 + Math.sin(time * 2.1) * 0.13;
 
       renderer.render(scene, camera);
       if (stamp < wakeUntil) this.previewFrame = requestAnimationFrame(tick);
@@ -487,6 +374,7 @@ export class Game {
     }
     const thisGame = this;
     const down = (event) => {
+      turn+=entranceTurn*Math.exp(-4*time);entranceTurn=0;
       drag = { id: event.pointerId, x: event.clientX };
       host.setPointerCapture?.(event.pointerId);
     };
@@ -509,6 +397,13 @@ export class Game {
     document.addEventListener("visibilitychange", visibility);
     resize();
     observer.observe(host);
+    this.workshopPlate??=new THREE.TextureLoader().loadAsync(new URL("./garage/workshop.webp",import.meta.url).href)
+      .then(texture=>{texture.colorSpace=THREE.SRGBColorSpace;return texture;})
+      .catch(()=>{this.workshopPlate=null;});
+    this.workshopPlate.then(texture=>{
+      if(!active || !texture)return;
+      scene.background=texture;cropWorkshop();wake();
+    });
 
     this.preview = {
       renderer,
@@ -869,7 +764,10 @@ export class Game {
     if (!actor?.mesh || !this.world) return;
 
     actor.surfaceY = actor.roadHeight ?? this.world.getRoadHeightAt(actor.mesh.position.x, actor.mesh.position.z, actor.surfaceY ?? 0);
-    alignVehicleToSurface(actor.mesh, actor.surfaceY, actor.roadSlopeX, actor.roadSlopeZ);
+    if(actor.roadBranch?.elevated && actor.mesh.userData.axleSpan) {
+      const support=this.world.axleSurface(actor);
+      alignVehicleToSurface(actor.mesh,support.y,support.slopeX,support.slopeZ);
+    } else alignVehicleToSurface(actor.mesh,actor.surfaceY,actor.roadSlopeX,actor.roadSlopeZ);
   }
 
   spawnAI(i, role = "racer") {
@@ -1239,6 +1137,7 @@ export class Game {
     if (!a.onRoad && !a.spec.offroadImmune) a.speed *= Math.pow(.93, dt * 18);
     this.alignActorToRoad(a);
     if (score) this.scoreRacer(a, fromX, fromZ, dt);
+    a.mesh.userData.yawRate=a.yawRate;a.mesh.userData.acceleration=a.acceleration;
     animateVehicle(a.mesh, a.speed, false, this.time, -a.steerInput, a.acceleration < -2, false, dt);
   }
 

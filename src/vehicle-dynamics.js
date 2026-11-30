@@ -21,7 +21,15 @@ function exposureDisc(row) {
   discs.set(row,geo);return geo;
 }
 
-export function fitWheelExposure(data) {
+export function prepareWheelMotion(data,detailed) {
+  const front=data.wheels.find(w=>w.front),rear=data.wheels.find(w=>!w.front);
+  if(!front || !rear)return;
+  const frontZ=front.pivot.position.z,rearZ=rear.pivot.position.z;
+  data.axleSpan={frontZ,rearZ,wheelbase:Math.max(.3,Math.abs(rearZ-frontZ))};
+  if(detailed)fitWheelExposure(data);
+}
+
+function fitWheelExposure(data) {
   const profiles=dynamics.axles[data.spec.asset];
   if(!profiles)return;
   if(!exposureMap){
@@ -40,14 +48,34 @@ export function fitWheelExposure(data) {
       const [row,radius,depth]=profiles[(wheel.front?0:2)+(side>0?1:0)];
       const face=new THREE.Mesh(exposureDisc(row),finish);
       face.position.x=depth;face.rotation.y=side*Math.PI/2;face.scale.setScalar(radius);
-      face.visible=false;wheel.pivot.add(face);faces.push(face);
+      face.visible=false;face.userData.vehiclePart=true;wheel.pivot.add(face);faces.push(face);
     }
     meanRadius+=wheel.radius;axles++;
   }
   data.wheelExposure={finish,faces,radius:meanRadius/axles};
 }
 
-export function exposeWheel(data,speed) {
+export function turnWheels(data,speed,steering,dt) {
+  const span=data.axleSpan;
+  if(!span)return;
+  const desired=steering*(.48-Math.min(.24,Math.abs(speed)*.004));
+  data.rackAngle=THREE.MathUtils.damp(data.rackAngle || 0,desired,13.39,dt);
+  const tangent=Math.tan(data.rackAngle),curvature=tangent/span.wheelbase;
+  const yawRate=data.yawRate ?? speed*curvature;
+  for(const wheel of data.wheels){
+    const x=wheel.pivot.position.x;
+    // Ackermann linkage gives the inside wheel the tighter steering angle.
+    // The outside tyre also travels farther around the same corner.
+    if(wheel.front)wheel.pivot.rotation.y=Math.atan(tangent/(1+x*curvature));
+    const forward=speed+x*yawRate;
+    const travel=wheel.front && forward!==0
+      ? Math.sign(forward)*Math.hypot(forward,yawRate*span.wheelbase) : forward;
+    wheel.spin.rotation.x=(wheel.spin.rotation.x-travel*dt/(wheel.radius || .47))%(Math.PI*2);
+  }
+  exposeWheel(data,speed);
+}
+
+function exposeWheel(data,speed) {
   const exposure=data.wheelExposure;
   if(!exposure)return;
   const angle=Math.abs(speed)/(exposure.radius*(data.presentationFPS || 60)*1.8);

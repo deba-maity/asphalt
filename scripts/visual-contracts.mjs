@@ -18,6 +18,7 @@ try {
     const {createVehicle,animateVehicle,alignVehicleToSurface,disposeVehicle}=await import('/src/vehicle.js');
     const {vehicles}=await import('/src/data.js');
     const {modelFootprint}=await import('/src/contact.js');
+    const {World}=await import('/src/world.js');
     const {Effects}=await import('/src/effects.js');const {SkidTrails}=await import('/src/skid-trails.js');
     const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1.6,.1,200);
     const renderer=new THREE.WebGLRenderer();renderer.setSize(480,300);
@@ -36,7 +37,7 @@ try {
         throw Error("Baked contact differs vertically: "+spec.name);
       const rims=model.userData.wheelExposure;
       if(!rims || rims.faces.some(face=>face.visible) || rims.faces.length!==4)throw Error("Incorrect stationary wheel exposure: "+spec.name);
-      let handError=0;
+      let handError=0, bootError=0;
       for(let i=0;i<180;i++){
         animateVehicle(model,35,true,i/60,Math.sin(i/45)*.6,i>140,true,1/60);
         model.updateMatrixWorld(true);
@@ -46,6 +47,12 @@ try {
           data.handlebars.localToWorld(expected);
           handError=Math.max(handError,expected.distanceTo(arm.glove.getWorldPosition(new THREE.Vector3())));
         }
+        if(data.footrest && i>80)for(const leg of data.rider.legs){
+          const [x,y,z]=data.footrest;
+          const expected=data.bikeParts.bodies[0].localToWorld(new THREE.Vector3(x*leg.side,y,z));
+          const actual=leg.boot.localToWorld(new THREE.Vector3(0,-.057,-.060));
+          bootError=Math.max(bootError,expected.distanceTo(actual));
+        }
         model.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))throw Error(`Invalid pose: ${spec.name}`);});
         if(data.bodies && data.bodies[0].quaternion.angleTo(data.bodies[1].quaternion)>.00001)throw Error('Detail levels disagree on suspension pose');
       }
@@ -53,6 +60,7 @@ try {
       animateVehicle(model,70,false,3,0,false,false,1/60);
       if(moderate<=.015 || rims.finish.opacity<moderate || rims.finish.opacity<.52 || rims.faces.some(face=>!face.visible))
         throw Error("Rim exposure does not follow angular speed: "+spec.name);
+      if(bootError>.001)throw Error(`Riding boot leaves peg: ${spec.name} / ${bootError}`);
       if(handError>.00001)throw Error(`Rider hands detach: ${spec.name} / ${handError}`);
       const data = model.userData;
       if (data.rider) {
@@ -72,6 +80,34 @@ try {
         if (data.activeWing.rotation.x > -.48) throw Error("Airbrake did not deploy: "+spec.name);
         for(let i=0;i<90;i++) animateVehicle(model, 40, false, i/60, 0, false, false, 1/60);
         if (data.activeWing.rotation.x < -.06) throw Error("Airbrake did not retract: "+spec.name);
+      }
+      const near=data.wheels.filter(w=>!w.lod);
+      if(spec.kind!=="bike"){
+        const left=near.find(w=>w.front && w.pivot.position.x<0),right=near.find(w=>w.front && w.pivot.position.x>0);
+        for(let i=0;i<120;i++)animateVehicle(model,12,false,i/60,.85,false,false,1/60);
+        if(left.pivot.rotation.y<=right.pivot.rotation.y+.006)throw Error("Inside front wheel misses tighter turn: "+spec.name);
+        left.spin.rotation.x=0;right.spin.rotation.x=0;
+        animateVehicle(model,12,false,2,.85,false,false,1/60);
+        if(Math.abs(left.spin.rotation.x*left.radius)>=Math.abs(right.spin.rotation.x*right.radius))
+          throw Error("Outer tyre must travel farther: "+spec.name);
+        for(const acceleration of [12,-12]){
+          data.acceleration=acceleration;
+          for(let i=0;i<120;i++)animateVehicle(model,18,false,i/60,0,acceleration<0,false,1/60);
+          if(Math.sign(data.body.rotation.x)!==Math.sign(acceleration))
+            throw Error("Suspension pitches opposite the load transfer: "+spec.name);
+        }
+        delete data.acceleration;
+      }
+      // Across a crest, one axle can still be on the incline while the other
+      // has reached the flat deck. Both must meet the surface at their own Z.
+      if(data.leanRig)data.leanRig.rotation.z=0;
+      const testDeck={points:[8,0,-8].map(z=>new THREE.Vector3(0,0,z)),heightProfile:[1.02,2.30,2.30]};
+      const supportPlane=World.prototype.axleSurface({mesh:model,roadBranch:testDeck,roadSlopeX:0,roadSlopeZ:0});
+      alignVehicleToSurface(model,supportPlane.y,supportPlane.slopeX,supportPlane.slopeZ);
+      model.updateMatrixWorld(true);
+      for(const w of near){
+        const hub=w.pivot.getWorldPosition(new THREE.Vector3()),deck=2.30-Math.max(0,hub.z)*.16;
+        if(Math.abs(hub.y-w.radius-deck)>.036)throw Error("Tyre misses flyover crest: "+spec.name+" "+(hub.y-w.radius-deck));
       }
       model.rotation.y = .94;
       alignVehicleToSurface(model, 4.3, -.12, .15);

@@ -11,7 +11,10 @@ const jointStart = new THREE.Vector3();
 const jointBend = new THREE.Vector3();
 const jointEnd = new THREE.Vector3();
 const direction = new THREE.Vector3();
-const inverseFrame = new THREE.Quaternion();
+const inverseFrame = new THREE.Quaternion(),inverseBank=new THREE.Quaternion();
+const bootContact=new THREE.Vector3(),groundContact=new THREE.Vector3();
+const kneeDirection=new THREE.Vector3();
+const fallbackPeg=[.36,.49,.24];
 function mesh(parent,geometry,material,scale) {
   const result=new THREE.Mesh(geometry,material);result.scale.set(...scale);
   result.userData.vehiclePart=true;parent.add(result);return result;
@@ -94,13 +97,33 @@ export function updateRider(data, speed, steering, boosting, braking, dt, time=0
     const planted = leg.side < 0 ? r.footDown : 0;
     const inside = Math.max(0, r.lean * leg.side);
     const start = jointStart.set(leg.side * .18, -.03, 0).add(hip);
-    const knee = jointBend.set(leg.side * (.36 + inside * .16 + planted * .08), .38 + seatLift*.6 - planted * .21, hipZ - .50 + planted * .16);
-    const ankle = jointEnd.set(leg.side * (.36 + planted * .19), -.06 - planted * .45, hipZ - .12 - planted * .045);
-    link(leg.upper, start, knee, .127);
-    link(leg.lower, knee, ankle, .088);
+    const peg=data.footrest || fallbackPeg;
+    // Chassis and rider share bank, while the body pitches around an origin
+    // below the pelvis. Keep the sole on the actual peg through that motion.
+    const resting=bootContact.set(leg.side*peg[0],peg[1],peg[2]);
+    resting.sub(direction.set(0,.64,0).applyQuaternion(inverseFrame));
+    if(planted>.0001) {
+      groundContact.set(leg.side*.53,.003,hipZ-.15);
+      if(data.leanRig)groundContact.applyQuaternion(inverseBank.copy(data.leanRig.quaternion).invert());
+      groundContact.sub(r.frame.position).applyQuaternion(inverseFrame);
+      resting.lerp(groundContact,planted);
+    }
+    leg.boot.rotation.set(-.09*(1-planted)+r.brace*.045,-leg.side*(.04+planted*.09),-leg.side*inside*.07);
+    leg.boot.position.copy(resting).sub(direction.set(0,-.057,-.060).applyQuaternion(leg.boot.quaternion));
+    const ankle=jointEnd.set(0,.070,.043).applyQuaternion(leg.boot.quaternion).add(leg.boot.position);
+    // Two-link leg IK keeps the knee forward and slightly out of the machine.
+    direction.subVectors(ankle,start);
+    const reach=Math.max(.001,direction.length());
+    direction.multiplyScalar(1/reach);
+    const pole=kneeDirection.set(leg.side*(.30+inside*.9),.12,-1);
+    pole.addScaledVector(direction,-pole.dot(direction)).normalize();
+    const femur=Math.max(.56,reach*.52),shin=Math.max(.53,reach*.50);
+    const along=(femur*femur-shin*shin+reach*reach)/(2*reach);
+    const knee=jointBend.copy(start).addScaledVector(direction,along)
+      .addScaledVector(pole,Math.sqrt(Math.max(0,femur*femur-along*along)));
+    link(leg.upper,start,knee,.127);
+    link(leg.lower,knee,ankle,.088);
     leg.knee.position.copy(knee);
-    leg.boot.position.set(ankle.x, ankle.y - .02, ankle.z - .10);
-    leg.boot.rotation.set(-.12 + planted*.15 + r.brace*.08, -leg.side*(.07 + planted*.11), -leg.side*inside*.14);
     leg.knee.rotation.z=-leg.side*(.10+inside*.23);
   }
 }

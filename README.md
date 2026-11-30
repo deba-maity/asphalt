@@ -79,12 +79,11 @@ npm run build
 npx playwright install chromium --only-shell
 npm run test:smoke
 node scripts/visual-contracts.mjs
+node scripts/grid-intro-contracts.mjs
 node scripts/road-clearance.mjs
 ```
 
 Browser checks use headless Chromium and SwiftShader, with no desktop window or desktop input. Their frame counts are budget checks, not native performance measurements. `node scripts/endurance.mjs 3600 LABEL` freezes runtime files, steps simulation for a real-time hour and samples software rendering at checkpoints. Results go to ignored `artifacts/`.
-
-See [grid art and film capture](docs/grid-art.md) for the Meridian materials, original artwork and starting-film rebuild instructions. The car, bike and character attributions are in the [game credits](public/credits.html).
 
 The Apex GT adapts the Khronos Car Concept. The extended car and bike fleet uses models by Vinish and Innerscene. The grid starter and patrol officer use Microsoft Rocketbox characters. Attribution and adaptation details are in the [game credits](public/credits.html). Original street textures, the grid film and its rebuild instructions are in the [art notes](docs/grid-art.md).
 

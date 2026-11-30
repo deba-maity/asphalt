@@ -457,6 +457,13 @@ try {
       }
       results.push({map:map.id,mode:mode.id,finish:mode.id==='cruise'?'open-ended':required});
     }
+    ui.map=maps.find(map=>map.id==='neon');
+    ui.mode=modes.find(mode=>mode.id==='sprint');
+    ui.vehicle=vehicles.find(vehicle=>vehicle.kind==='bike');
+    ui.start();
+    check(g.actors.length===6 && g.actors.every(actor=>actor.spec.kind==='bike'),
+      'A motorcycle meet has six motorcycle riders');
+    check(new Set(g.actors.map(actor=>actor.spec.id)).size===6,'Each motorcycle has a distinct rider and machine');
     const speeds=[];
     const original=Object.getOwnPropertyDescriptor(navigator,'getGamepads');
     try {

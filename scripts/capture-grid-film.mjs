@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { chromium } from "playwright";
-const [base,encoder,wav,output]=process.argv.slice(2);
+const [base,encoder,wav,output,webm]=process.argv.slice(2);
 if(!output) throw Error("Pass dev URL, ffmpeg executable, soundtrack WAV and output MP4.");
 const browser=await chromium.launch({headless:true,args:[...(process.platform==="win32"?["--use-angle=d3d11"]:[]),"--num-raster-threads=1","--renderer-process-limit=1"]});
 let ffmpeg;
@@ -24,7 +24,13 @@ try{
     await page.waitForTimeout(90);
   }
   ffmpeg.stdin.end();
-  const [status]=await finished;if(status!==0) throw Error("ffmpeg exited with "+status);
+  const [status]=await finished;if(status!==0)throw Error("ffmpeg exited with "+status);
+  if(webm){
+    const alternate=spawn(encoder,["-hide_banner","-loglevel","error","-threads","1","-i",output,
+      "-c:v","libvpx-vp9","-crf","34","-b:v","0","-cpu-used","4","-threads","1",
+      "-c:a","libopus","-b:a","80k","-y",webm],{stdio:"inherit",windowsHide:true});
+    const [code]=await once(alternate,"close");if(code!==0)throw Error("WebM encode failed: "+code);
+  }
 }finally{
   if(ffmpeg && ffmpeg.exitCode===null) ffmpeg.kill();
   await browser.close();

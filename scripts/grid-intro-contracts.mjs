@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+import {createServer} from "vite";
+
+const server=await createServer({configFile:false,logLevel:"error",server:{
+  host:"127.0.0.1",port:0,hmr:false,watch:null,
+}});
+let browser;
+try {
+  await server.listen();
+  const url=server.resolvedUrls.local[0];
+  browser=await chromium.launch({headless:true});
+  const page=await browser.newPage();
+  const errors=[],requests=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  page.on("request",request=>{
+    const format=/grid-start\.(mp4|webm)(?:$|\?)/.exec(request.url());
+    if(format)requests.push(format[1]);
+  });
+  await page.route("**/blank",route=>route.fulfill({contentType:"text/html",body:"<main></main>"}));
+  async function start(fallback,failAll=false) {
+    await page.goto(new URL("blank",url).href);
+    requests.length=0;
+    await page.unroute("**/grid-start.*");
+    if(fallback==="error")await page.route("**/grid-start.*",route=>
+      failAll || route.request().url().includes(".mp4")?route.abort():route.continue());
+    await page.evaluate(async fallback=>{
+      const canPlay=HTMLMediaElement.prototype.canPlayType;
+      HTMLMediaElement.prototype.canPlayType=function(type){
+        if(type.includes("mp4") && fallback)return fallback==="codec"?"":"probably";
+        return canPlay.call(this,type);
+      };
+      const {playGridIntro}=await import("/src/grid-intro.js");
+      const log=window.film={finish:0,playing:0,ended:0,src:""};
+      const layer=document.querySelector("main");
+      window.cancelFilm=playGridIntro(layer,false,()=>log.finish++,()=>{
+        log.playing++;log.src=layer.querySelector("video").currentSrc;
+      });
+      layer.querySelector("video")?.addEventListener("ended",()=>log.ended++);
+    },fallback);
+  }
+  async function finish() {
+    await page.waitForFunction(()=>window.film.finish!==0,null,{timeout:20000});
+    const report=await page.evaluate(()=>window.film);
+    assert.equal(report.finish,1);
+    assert.equal(await page.locator("video").count(),0);
+    return report;
+  }
+  for(const fallback of ["codec","error"]) {
+    await start(fallback);
+    const report=await finish();
+    assert.equal(report.ended,1);
+    assert.equal(report.playing,1);
+    assert.match(report.src,/\.webm(?:$|\?)/);
+    assert.equal(requests.includes("mp4"),fallback==="error");
+  }
+  await start("error",true);
+  assert.equal((await finish()).playing,0);
+  for(const method of ["button","keyboard","cancel"]) {
+    await start("");
+    if(method==="cancel"){
+      await page.evaluate(()=>{window.cancelFilm();window.cancelFilm();});
+      assert.equal(await page.evaluate(()=>window.film.finish),0);
+      assert.equal(await page.locator("video").count(),0);
+    } else {
+      if(method==="button")await page.locator(".skip-film").click();
+      else await page.keyboard.press("Escape");
+      await finish();
+      await page.keyboard.press("Enter");
+      assert.equal(await page.evaluate(()=>window.film.finish),1);
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log("GRID INTRO PASS — codec selection, network fallback, unavailable film, button, keyboard and cancellation");
+} finally {
+  await browser?.close();
+  await server.close();
+}

@@ -29,6 +29,12 @@ try{
   await page.getByRole('button',{name:'HIT THE STREETS'}).click();
   await page.locator('[data-action="choose-mode"]').first().click();
   await page.locator('[data-action="choose-map"]').first().click();
+  await page.waitForFunction(()=>{
+    const host=document.querySelector("#vehicle-preview"),canvas=host?.querySelector("canvas");
+    if(!canvas)return false;
+    const a=host.getBoundingClientRect(),b=canvas.getBoundingClientRect();
+    return a.height>150 && Math.abs(a.height-b.height)<2 && Math.abs(a.width-b.width)<2;
+  });
   await page.locator('[data-action="start"]').click();
   await page.locator("#hud").waitFor();
   await page.waitForFunction(()=>document.querySelector('#countdown')?.textContent==='');

@@ -7,6 +7,14 @@ const models={
   superbike:vehicleAsset(new URL("./models/superbike.glb",import.meta.url).href),
   naked:vehicleAsset(new URL("./models/naked.glb",import.meta.url).href),
 };
+// Centre of the rider's peg or floorboard top, measured on each source model
+// in chassis coordinates. Passenger pegs are farther back.
+const footrests={
+  superbike:[.285,.655,.289],naked:[.293,.564,.213],
+  "cruiser-motorcycle":[.302,.338,-.361],"chopper":[.344,.488,-.707],
+  "enduro-motorcycle":[.277,.560,.274],"cafe-racer":[.309,.598,.494],
+  "sport-motorcycle":[.321,.644,.486],"adventure-motorcycle":[.324,.583,.365],
+};
 export const loadMotorcycle=(kind,urgent)=>(models[kind]||fleetModel(kind)).load(urgent);
 
 export function createMotorcycle(root,data,paint,materials) {
@@ -32,7 +40,7 @@ export function createMotorcycle(root,data,paint,materials) {
     if(!level) {
       const grip=rig.grip || (naked?[.341*scale,1.083*scale,-.298*scale]:[.212*scale,.914*scale,-.392*scale]);
       data.gripWidth=grip[0];data.gripHeight=grip[1];data.gripOffset=grip[2]-fork.position.z;
-      data.saddleY=rig.hipY;data.hipZ=rig.hipZ;
+      data.saddleY=rig.hipY;data.hipZ=rig.hipZ;data.footrest=footrests[kind];
     }
   });
   if(!built) return false;
