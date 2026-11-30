@@ -31,6 +31,8 @@ func _ready() -> void:
 	benchmark.main=self
 	add_child(benchmark)
 	get_tree().auto_accept_quit = false
+	if OS.has_feature("web"):
+		RenderingServer.frame_post_draw.connect(first_web_frame,CONNECT_ONE_SHOT)
 	var args = OS.get_cmdline_user_args()
 	var script = ""
 	if "--validate-systems" in args: script = "res://tests/system_tests.gd"
@@ -54,6 +56,10 @@ func _ready() -> void:
 		validator.main = self
 		add_child(validator)
 
+func first_web_frame() -> void:
+	var browser := JavaScriptBridge.get_interface("window")
+	if browser != null: browser.dispatchEvent(JavaScriptBridge.create_object("Event","ashen-vow-ready"))
+
 func detach_player() -> void:
 	if not is_instance_valid(player): return
 	if is_instance_valid(world): world.process_mode=Node.PROCESS_MODE_DISABLED
@@ -68,25 +74,35 @@ func detach_player() -> void:
 func load_world() -> void:
 	story_token+=1
 	story_active=false
-	detach_player()
-	if is_instance_valid(player) and (trial_active or player.use_performance):
-		player.free()
+	var previous_court := world as TrialWorld if trial_active else null
+	if is_instance_valid(previous_court):
+		# Detach the old attempt before installing its replacement. Keeping
+		# resource references until then prevents disk reads and texture uploads
+		# when the same character, music or material returns a moment later.
+		remove_child(previous_court)
 		player=null
-	if is_instance_valid(world):
-		remove_child(world)
-		world.free()
-	Figure.materials.clear()
-	Figure.meshes.clear()
+	else:
+		detach_player()
+		if is_instance_valid(player) and (trial_active or player.use_performance):
+			player.free()
+			player=null
+		if is_instance_valid(world):
+			remove_child(world)
+			world.free()
+		Figure.materials.clear()
+		Figure.meshes.clear()
 	Session.chapter = Campaign.definition(Session.data.zone)
 	if trial_active:
 		world=TrialWorld.new()
 		world.passage=TrialPassage.new(trial_stage)
+		if is_instance_valid(previous_court): world.take_court(previous_court)
 	else:
 		var scene = ResourceLoader.load(Campaign.zone(Session.data.zone).scene,"PackedScene",ResourceLoader.CACHE_MODE_REUSE)
 		world = scene.instantiate()
 	world.ui = ui
 	ui.world = world
 	add_child(world)
+	if is_instance_valid(previous_court): previous_court.free()
 
 func install_zone(scene: PackedScene, zone_id: String, effect: String, low_memory: bool) -> bool:
 	if scene == null or Campaign.definition(zone_id).is_empty(): return false

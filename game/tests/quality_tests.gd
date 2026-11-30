@@ -126,11 +126,12 @@ func run() -> void:
 	Preferences.rebind("heal",KEY_T)
 	check(not Preferences.rebind("heal",KEY_W).is_empty(),"Binding conflicts are refused")
 	Preferences.subtitle_size=31; Preferences.difficulty="story"; Preferences.music_volume=.2
-	Preferences.render_height=540; Preferences.fps_cap=60; Preferences.camera_shake=true
+	Preferences.render_height=540; Preferences.fps_cap=60; Preferences.camera_shake=true; Preferences.adaptive_resolution=false
 	check(Preferences.save(data_dir+"settings.cfg"),"Settings can be persisted separately from progress")
-	Preferences.subtitle_size=23; Preferences.reset_bindings(); Preferences.render_height=720
+	Preferences.subtitle_size=23; Preferences.reset_bindings(); Preferences.render_height=720; Preferences.adaptive_resolution=true
 	Preferences.load_settings(data_dir+"settings.cfg"); Preferences.install_input(); Preferences.apply()
 	check(Preferences.subtitle_size==31 and Preferences.bindings.heal==KEY_T and Preferences.difficulty=="story" and is_equal_approx(Preferences.music_volume,.2),"Settings round trip restores access, audio and binding choices")
+	check(not Preferences.adaptive_resolution, "A fixed-resolution preference survives a restart")
 	check(Preferences.label_for("heal")=="T" and main.ui.text(main.ui.overlay,"{heal} drink").text=="T drink","Player-facing labels resolve the rebound key")
 	var area=minf(get_tree().root.size.y,get_tree().root.size.x*9.0/16)
 	check(is_equal_approx(get_tree().root.scaling_3d_scale,clampf(540.0/maxf(1,area),.25,2)) and Engine.max_fps==60,"3D scale and optional frame cap apply independently of HUD layout")

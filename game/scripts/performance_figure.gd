@@ -7,9 +7,8 @@ var library: AnimationLibrary
 var model_root: Node3D
 var rotations: Array[Quaternion]=[]
 var positions: Array[Vector3]=[]
-var from_rotations: Array[Quaternion]=[]
-var from_positions: Array[Vector3]=[]
-var blend_age: float=1
+var previous_rotations: Array[Quaternion]=[]
+var previous_positions: Array[Vector3]=[]
 var blend_duration: float=.16
 var pose_key: String=""
 var locomotion_phase: float=0
@@ -30,6 +29,13 @@ var physics_delta: float=1.0/60
 var last_actor_position=Vector3.ZERO
 var teleport: bool=true
 var phase_offsets: Dictionary={}
+var all_bones := PackedInt32Array()
+var upper_bones := PackedInt32Array()
+var bind_positions := PackedVector3Array()
+var pelvis_bone := -1
+var grip_rotations: Array[Quaternion] = []
+var is_regent := false
+var oath_time := 0.0
 var flask: Node3D
 var dropped_weapon: bool=false
 var dropped_body: RigidBody3D
@@ -44,6 +50,7 @@ var shore_stance := ShoreStance.new()
 var sheathed_hilt: Node3D
 var echo_appearance := EchoAppearance.new()
 var regalia: EchoRegalia
+var expression: WayfarerExpression
 
 func _ready() -> void:
 	var character="rayan" if role=="rayan" else "warden"
@@ -51,19 +58,33 @@ func _ready() -> void:
 	model_root.rotation.y=PI
 	add_child(model_root)
 	apply_materials()
+	TrialCostume.fit_shadow(model_root,character=="rayan")
 	body_skeleton=model_root.find_children("*","Skeleton3D",true,false)[0]
 	# Parent movement is interpolated by Godot. Bone poses and their attachments
 	# are interpolated below, so disable a second transform interpolation here.
 	body_skeleton.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
-	library=load("res://assets/performance/"+character+"_motion.res")
+	if role == "rayan":
+		TrialCostume.dress(body_skeleton,-1)
+		expression = WayfarerExpression.new()
+		expression.fit(body_skeleton)
+	library=PerformanceMotion.library_for(character == "warden")
 	motion_scale=float(library.get_meta("root_scale",1.0))
 	phase_offsets=JSON.parse_string(FileAccess.get_file_as_string("res://assets/performance/gait_phases.json"))[character].phases
+	pelvis_bone = body_skeleton.find_bone("pelvis")
+	interpolator.translation_bones.append(pelvis_bone)
 	for i in body_skeleton.get_bone_count():
+		var tag := String(body_skeleton.get_bone_name(i))
+		all_bones.append(i)
+		bind_positions.append(body_skeleton.get_bone_rest(i).origin)
+		body_skeleton.set_bone_pose_position(i,bind_positions[i])
+		if tag != "root" and i != pelvis_bone and not tag.get_slice("_",0) in ["thigh","calf","foot","ball"]:
+			upper_bones.append(i)
 		rotations.append(body_skeleton.get_bone_pose_rotation(i))
 		positions.append(body_skeleton.get_bone_pose_position(i))
 		angular_velocity.append(Vector3.ZERO)
 		linear_velocity.append(Vector3.ZERO)
-	from_rotations=rotations.duplicate(); from_positions=positions.duplicate()
+	previous_rotations=rotations.duplicate()
+	previous_positions=positions.duplicate()
 	hand_index=body_skeleton.find_bone("hand_r")
 	var grip=BoneAttachment3D.new()
 	grip.bone_name="hand_r"
@@ -74,19 +95,9 @@ func _ready() -> void:
 	# along +Z, from the little-finger side toward the index knuckle.
 	weapon.position=Vector3(0,.055,.025)
 	weapon.rotation.x=-PI/2
-	Figure.cylinder(weapon,.024,.024,.21,Vector3(0,-.025,0),Color("40302a"),12)
-	var guard_mesh=MeshInstance3D.new(); guard_mesh.mesh=WeaponGeometry.guard()
-	guard_mesh.material_override=SurfaceLibrary.material("steel",Color("82765b"),4,false)
-	weapon.add_child(guard_mesh)
-	var grip_wrap=MeshInstance3D.new(); grip_wrap.mesh=WeaponGeometry.wrapping()
-	grip_wrap.material_override=SurfaceLibrary.material("cloth",Color("4d3027"),3,false)
-	weapon.add_child(grip_wrap)
-	blade=MeshInstance3D.new()
-	blade.mesh=WeaponGeometry.blade()
-	blade.position=Vector3(0,-.53,0)
-	blade.material_override=SurfaceLibrary.material("steel",Color("a5b1b0"),3,false)
-	weapon.add_child(blade)
-	Figure.cylinder(weapon,.033,.026,.045,Vector3(0,.09,0),Color("998773"),12)
+	var fittings := TrialCostume.sword(role == "rayan")
+	TrialCostume.mount(weapon,fittings.HeldHilt,"HeldHilt")
+	blade = TrialCostume.mount(weapon,fittings.HeldBlade,"HeldBlade")
 	flask=Node3D.new(); grip.add_child(flask)
 	flask.position=Vector3(0,.075,.025); flask.rotation.x=PI/2
 	Figure.cylinder(flask,.038,.044,.14,Vector3.ZERO,Color("34524a"),16)
@@ -95,11 +106,17 @@ func _ready() -> void:
 	flask.visible=false
 	for bone in body_skeleton.get_bone_count():
 		var bone_name=body_skeleton.get_bone_name(bone)
-		if bone_name.ends_with("_r") and bone_name.split("_")[0] in ["thumb","index","middle","ring","pinky"]: grip_bones.append(bone)
+		if bone_name.ends_with("_r") and bone_name.get_slice("_",0) in ["thumb","index","middle","ring","pinky"]:
+			grip_bones.append(bone)
+			grip_rotations.append(library.get_animation("Sword_Idle").rotation_track_interpolate(bone*2,0))
 	fit_scabbard()
 	sample_pose("Sword_Idle",0,rotations,positions)
 	apply_pose()
 	cape=PerformanceCape.new(); cape.figure=self; add_child(cape)
+	if expression:
+		# Layer two adds the portrait bounce to Rayan while he listens.
+		for piece: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
+			piece.set_layer_mask_value(2,true)
 
 # Fit the harness to the authored handoff pose of each retargeted character.
 # The hand and back grips coincide during the swap, including on scaled enemies.
@@ -119,17 +136,13 @@ func fit_scabbard() -> void:
 	for part in weapon.get_children():
 		if part != blade: sheathed_hilt.add_child(part.duplicate())
 	sheathed_hilt.hide()
-	var sleeve := Figure.cylinder(harness, .066, .042, .83, Vector3.DOWN * .578, Color("51372d"), 8)
-	sleeve.scale.z = .48
-	for depth in [.19, .23, .89, .97]:
-		var radius := .068 if depth < .5 else .048
-		var fitting := Figure.cylinder(harness, radius, radius, .033, Vector3.DOWN * depth, Color("aa8757"), 8)
-		fitting.scale.z = .52
+	TrialCostume.mount(harness,TrialCostume.sword(role=="rayan").BeltScabbard,"FittedScabbard")
 
 # Title, briefing and ending frames can be paused before a physics tick. Dress
 # the skeleton, harness and interpolated mantle together for that first frame.
 func settle_on_shore() -> void:
 	shore_stance.arrive()
+	if expression: expression.rest()
 	if dropped_weapon:
 		clear_dropped_weapon()
 		dropped_weapon = false
@@ -153,8 +166,20 @@ func settle_on_shore() -> void:
 	cape.reset_cloth(cape.anchor_transform())
 	cape.present(1.0)
 
+func listen_to_keeper(time: float, delta: float) -> void:
+	# Only render the quiet breathing performance on the portrait card.
+	# The encounter and the cloth stay at their checkpoint while the player reads.
+	sample_pose("Idle",time,rotations,positions)
+	if expression: expression.remember(time,rotations)
+	apply_pose()
+	PoseInterpolator.sync_attachments(body_skeleton)
+	if expression: expression.advance(delta,get_parent().model,time,null,true)
+
 func apply_materials() -> void:
 	for instance in model_root.find_children("*","MeshInstance3D",true,false):
+		if instance.name == "TravelSleeves":
+			instance.material_override = TrialCostume.material()
+			continue
 		for surface in instance.mesh.get_surface_count():
 			var original=instance.get_active_material(surface)
 			if not original is StandardMaterial3D or original.albedo_texture==null: continue
@@ -162,6 +187,12 @@ func apply_materials() -> void:
 				var steel=original.duplicate() as StandardMaterial3D
 				steel.albedo_color=Color("a99a88") if role=="rayan" else Color("6d7a80")
 				steel.normal_scale=.8
+				# The teaching echoes adjust these same uniforms after appearing.
+				# Keep one compiled armor shader for the living and the dead.
+				steel.rim_enabled=true
+				steel.rim=0.0
+				steel.emission_enabled=true
+				steel.emission=Color.BLACK
 				instance.set_surface_override_material(surface,steel)
 				continue
 			var material=ShaderMaterial.new()
@@ -185,25 +216,31 @@ func sample_pose(clip: String, time: float, out_rot: Array[Quaternion], out_pos:
 	time=fposmod(time,animation.length) if animation.loop_mode!=Animation.LOOP_NONE else clampf(time,0,animation.length)
 	for bone in body_skeleton.get_bone_count():
 		out_rot[bone]=animation.rotation_track_interpolate(bone*2,time)
-		out_pos[bone]=animation.position_track_interpolate(bone*2+1,time)
+		out_pos[bone]=bind_positions[bone]
+	# Both rigs use the same retarget. Only the pelvis translates within a clip.
+	out_pos[pelvis_bone]=animation.position_track_interpolate(pelvis_bone*2+1,time)
 
 func mix_pose(clip: String, time: float, weight: float, upper_only: bool=false) -> void:
 	if weight<=.001: return
 	var animation=library.get_animation(clip)
 	if animation==null: return
 	time=fposmod(time,animation.length) if animation.loop_mode!=Animation.LOOP_NONE else clampf(time,0,animation.length)
-	for bone in body_skeleton.get_bone_count():
-		if upper_only:
-			var name=body_skeleton.get_bone_name(bone)
-			if name in ["root","pelvis"] or name.begins_with("thigh") or name.begins_with("calf") or name.begins_with("foot") or name.begins_with("ball"): continue
+	for bone in (upper_bones if upper_only else all_bones):
 		rotations[bone]=rotations[bone].slerp(animation.rotation_track_interpolate(bone*2,time),weight)
-		positions[bone]=positions[bone].lerp(animation.position_track_interpolate(bone*2+1,time),weight)
+	if not upper_only:
+		positions[pelvis_bone]=positions[pelvis_bone].lerp(animation.position_track_interpolate(pelvis_bone*2+1,time),weight)
 
 func animate(delta: float, model: CombatModel, speed: float, travel: Vector3=Vector3.ZERO, _speaking: bool=false) -> void:
 	physics_delta=delta
 	visual_clock+=delta
+	if expression: expression.advance(delta,model,visual_clock,get_parent().target)
 	recoil_age+=delta
-	var old_rot=rotations.duplicate(); var old_pos=positions.duplicate()
+	var old_rot := rotations
+	var old_pos := positions
+	rotations=previous_rotations
+	positions=previous_positions
+	previous_rotations=old_rot
+	previous_positions=old_pos
 	var changed=false
 	echo_appearance.advance(delta, model.state, get_parent().scale.y)
 	var was_sheathed := shore_stance.sword_on_back
@@ -213,6 +250,14 @@ func animate(delta: float, model: CombatModel, speed: float, travel: Vector3=Vec
 		actor.world.foley.event("draw", actor.global_position, .47 if shore_stance.sword_on_back else .72)
 	var idle_clip := shore_stance.resting_clip()
 	var idle_time := shore_stance.sample_time(visual_clock)
+	if is_regent and idle_clip=="Sword_Idle":
+		if model.state != "idle": oath_time = 1.50
+		if oath_time < 1.50:
+			idle_clip = "Warden_Oath"
+			idle_time = oath_time
+			oath_time += delta
+		else:
+			idle_clip = "Warden_HighWatch" if get_parent().phase==1 else "Warden_LowWatch"
 	var key=model.state+str(model.swing_serial if model.state=="attack" else 0)
 	if model.state=="idle": key += idle_clip
 	if model.state=="hit": key+=str(get_parent().reaction_serial)
@@ -220,8 +265,6 @@ func animate(delta: float, model: CombatModel, speed: float, travel: Vector3=Vec
 	if turn.active: key+="_"+turn.clip
 	if key!=pose_key:
 		changed=true
-		from_rotations=rotations.duplicate(); from_positions=positions.duplicate()
-		blend_age=0
 		blend_duration=.08 if model.state in ["attack","hit"] else .18
 		pose_key=key
 		if model.state in ["dodge","dead"]: contact_solver.reset()
@@ -233,7 +276,6 @@ func animate(delta: float, model: CombatModel, speed: float, travel: Vector3=Vec
 		if model.state=="hit":
 			reaction_time=0
 			reaction_duration=float(model.config.get("hit_duration",.38))-minf(0,model.elapsed)
-	blend_age+=delta
 	model_root.rotation.y=lerp_angle(model_root.rotation.y,PI+(roll_yaw if model.state=="dodge" else 0.0),1-exp(-delta*30))
 	smooth_speed=lerpf(smooth_speed,speed,1-exp(-delta*12))
 	current_time=model.elapsed
@@ -243,11 +285,11 @@ func animate(delta: float, model: CombatModel, speed: float, travel: Vector3=Vec
 	sheathed_hilt.visible = shore_stance.sword_on_back and not dropped_weapon
 	match model.state:
 		"attack":
-			current_clip=model.attack.get("clip","Sword_Regular_A")
+			current_clip=model.attack.get("windup_pose",model.attack.get("clip","Sword_Regular_A"))
 			current_time=PerformanceMotion.attack_time(model)
 			var end: float=model.attack.get("clip_length",.433333)
 			if current_time>end and not str(model.attack.get("recovery_clip","")).is_empty():
-				current_clip=model.attack.recovery_clip
+				current_clip=model.attack.get("return_pose",model.attack.recovery_clip)
 				current_time-=end
 		"dodge":
 			current_clip=model.config.get("dodge_clip","Roll")
@@ -271,7 +313,9 @@ func animate(delta: float, model: CombatModel, speed: float, travel: Vector3=Vec
 		if travel.length()>.001: stride_direction=stride_direction.lerp(travel.normalized(),1-exp(-delta*16)).normalized()
 		var sprint=clampf((smooth_speed-4.8)/1.2,0,1)
 		sprint*=smoothstep(.7,.95,-stride_direction.z)
-		var idle_rot=rotations.duplicate(); var idle_pos=positions.duplicate()
+		var fade_from_rest := locomotion_weight < 1.0
+		var idle_rot := rotations.duplicate() if fade_from_rest else []
+		var idle_pelvis := positions[pelvis_bone]
 		var names=["Fwd","Fwd_R","Right","Bwd_R","Bwd","Bwd_L","Left","Fwd_L"]
 		var angle=fposmod(atan2(stride_direction.x,-stride_direction.z),TAU)/(PI/4)
 		var first=int(angle)%8; var second=(first+1)%8; var fraction=angle-floorf(angle)
@@ -289,25 +333,32 @@ func animate(delta: float, model: CombatModel, speed: float, travel: Vector3=Vec
 		gait=lerpf(directional_gait,gait,smoothstep(.25,.85,-stride_direction.z))
 		var stride=lerpf(lerpf(walk_stride,jog_stride,gait),PerformanceMotion.stride("Sprint"),sprint)*motion_scale
 		locomotion_phase=fposmod(locomotion_phase+Vector2(travel.x,travel.z).length()/stride,1)
-		sample_pose(walk_a,gait_time(walk_a),rotations,positions)
-		mix_pose(walk_b,gait_time(walk_b),fraction)
-		var walk_rot=rotations.duplicate(); var walk_pos=positions.duplicate()
-		sample_pose(jog_a,gait_time(jog_a),rotations,positions)
-		mix_pose(jog_b,gait_time(jog_b),fraction)
-		for bone in rotations.size():
-			rotations[bone]=walk_rot[bone].slerp(rotations[bone],gait)
-			positions[bone]=walk_pos[bone].lerp(positions[bone],gait)
-		mix_pose("Sprint",gait_time("Sprint"),sprint)
+		if sprint >= 1.0:
+			sample_pose("Sprint",gait_time("Sprint"),rotations,positions)
+		else:
+			if gait < 1.0:
+				sample_pose(walk_a,gait_time(walk_a),rotations,positions)
+				mix_pose(walk_b,gait_time(walk_b),fraction)
+			if gait > 0.0:
+				var walk_rot := rotations.duplicate() if gait < 1.0 else []
+				var walk_pelvis := positions[pelvis_bone]
+				sample_pose(jog_a,gait_time(jog_a),rotations,positions)
+				mix_pose(jog_b,gait_time(jog_b),fraction)
+				if gait < 1.0:
+					for bone in rotations.size():
+						rotations[bone]=walk_rot[bone].slerp(rotations[bone],gait)
+					positions[pelvis_bone]=walk_pelvis.lerp(positions[pelvis_bone],gait)
+			mix_pose("Sprint",gait_time("Sprint"),sprint)
 		if model.state == "guard":
 			mix_pose("Sword_Block", .2, .82, true)
 		elif idle_clip != "Idle":
 			mix_pose(idle_clip, idle_time, .82 if sprint < .1 else .3, true)
-		for bone in rotations.size():
-			rotations[bone]=idle_rot[bone].slerp(rotations[bone],locomotion_weight)
-			positions[bone]=idle_pos[bone].lerp(positions[bone],locomotion_weight)
+		if fade_from_rest:
+			for bone in rotations.size():
+				rotations[bone]=idle_rot[bone].slerp(rotations[bone],locomotion_weight)
+			positions[pelvis_bone]=idle_pelvis.lerp(positions[pelvis_bone],locomotion_weight)
 	if model.state in ["idle","dodge"] and not shore_stance.sword_on_back:
-		var grip_pose=library.get_animation("Sword_Idle")
-		for bone in grip_bones: rotations[bone]=grip_pose.rotation_track_interpolate(bone*2,0)
+		for i in grip_bones.size(): rotations[grip_bones[i]]=grip_rotations[i]
 	if model.state=="guard" and recoil_age<.45:
 		var recoil_weight=sin(clampf(recoil_age/.45,0,1)*PI)*recoil_strength
 		mix_pose("Hit_Chest",minf(recoil_age,.333),recoil_weight,true)
@@ -339,7 +390,7 @@ func recoil(parried: bool) -> void:
 func apply_pose() -> void:
 	for bone in rotations.size():
 		body_skeleton.set_bone_pose_rotation(bone,rotations[bone])
-		body_skeleton.set_bone_pose_position(bone,positions[bone])
+	body_skeleton.set_bone_pose_position(pelvis_bone,positions[pelvis_bone])
 	body_skeleton.force_update_all_bone_transforms()
 
 func plant_feet(actor: CharacterBody3D, state: String, speed: float) -> void:
@@ -364,6 +415,8 @@ func clear_dropped_weapon() -> void:
 	dropped_body = null
 
 func _exit_tree() -> void:
+	# Restore the skinned mesh before its surface materials leave the renderer.
+	echo_appearance.clear()
 	clear_dropped_weapon()
 
 func drop_weapon() -> void:

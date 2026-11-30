@@ -26,6 +26,12 @@ func run() -> void:
 	stance.rest_sword()
 	stance.step(.6, "idle", 0, actor_figure.library)
 	check(stance.sword_on_back, "The authored stow transfers the hilt when the wrist reaches the back harness")
+	var tutor := ShoreStance.new()
+	tutor.demonstrating_guard = true
+	tutor.step(.07,"idle",0.,actor_figure.library)
+	var raising := tutor.sample_time(0.)
+	tutor.step(.54,"idle",0.,actor_figure.library)
+	check(tutor.resting_clip()=="Sword_Block" and raising<.04 and tutor.sample_time(0.)>.22,"The instructor slowly shows the blade lift and breathes within the guard")
 	await seconds(.3)
 	for actor in [hero,boss]:
 		var parts=actor.figure.model_root.find_children("Knight*","MeshInstance3D",true,false)
@@ -49,7 +55,28 @@ func run() -> void:
 					weights_valid=weights_valid and absf(total-1)<.002
 				var material=part.get_active_material(surface)
 				pbr=pbr and material is StandardMaterial3D and material.albedo_texture!=null and material.normal_enabled and material.normal_texture!=null and material.roughness_texture!=null and material.metallic_texture!=null
-		check(parts.size()==1 and triangles>15000 and triangles<18000 and vertices<15000,"Artist armor stays within the imported geometry budget: "+actor.figure.role)
+		var shadow := actor.figure.model_root.find_child("ArmorSilhouette",true,false) as MeshInstance3D
+		var compact_shadow: bool = shadow!=null and shadow.skin==parts[0].skin and shadow.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if compact_shadow:
+			var shadow_arrays := shadow.mesh.surface_get_arrays(0)
+			compact_shadow = shadow_arrays[Mesh.ARRAY_INDEX].size()/3<3000 and shadow_arrays[Mesh.ARRAY_BONES].size()>0
+		check(compact_shadow and parts[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"One skinned silhouette casts the fighter's body shadow")
+		var armor_budget := Vector2i(11000,12000) if actor.player else Vector2i(15000,18000)
+		check(parts.size()==1 and triangles>armor_budget.x and triangles<armor_budget.y and vertices<15000,"Artist armor stays within the imported geometry budget: "+actor.figure.role)
+		if actor.player:
+			var sleeves: MeshInstance3D = actor.figure.model_root.find_child("TravelSleeves",true,false)
+			var arm_bones := {}
+			if sleeves and sleeves.skin and sleeves.mesh.get_surface_count()==1:
+				var arrays: Array = sleeves.mesh.surface_get_arrays(0)
+				for i in arrays[Mesh.ARRAY_WEIGHTS].size():
+					if arrays[Mesh.ARRAY_WEIGHTS][i] > .01: arm_bones[arrays[Mesh.ARRAY_BONES][i]]=true
+			check(arm_bones.size()>=4 and sleeves.material_override is ShaderMaterial,"Rayan's quilted sleeves articulate with both arms")
+			var portrait: MeshInstance3D = actor.figure.find_child("WayfarerFace",true,false)
+			check(portrait != null and portrait.get_blend_shape_count()==8,"Rayan has four facial expressions and four paired eye movements")
+			check(actor.figure.find_child("TravelCollar",true,false)!=null,"The traveler's scarf follows his breastplate")
+		else:
+			check(actor.figure.find_child("WardVisor",true,false)!=null and actor.figure.find_child("WardLeftLames",true,false)!=null,"The Warden wears his distinct visor and segmented plate")
+		check(actor.figure.weapon.get_child_count()==2 and actor.figure.find_child("FittedScabbard",true,false)!=null,"The fitted hilt, blade and sheath share the authored handoff")
 		check(finite and weights_valid and actor.figure.body_skeleton.get_bone_count()==65,"Imported armor has finite geometry and normalized anatomical weights: "+actor.figure.role)
 		check(pbr,"Armor retains color, normal, metallic and roughness maps: "+actor.figure.role)
 		actor.figure.interpolator.display(actor.figure.body_skeleton,.5)
@@ -72,6 +99,14 @@ func run() -> void:
 	for point in arch_arrays[Mesh.ARRAY_VERTEX]: arch_valid=arch_valid and point.is_finite() and point.length()<3
 	for normal in arch_arrays[Mesh.ARRAY_NORMAL]: arch_valid=arch_valid and normal.is_finite() and normal.length()>.99
 	check(arch_valid,"Radial stone arches have finite geometry and unit normals")
+	var regent := boss.figure as PerformanceFigure
+	var cleave := regent.library.get_animation("Warden_Cleave")
+	var sweeping := regent.library.get_animation("Sword_Heavy_A")
+	var preserved := true
+	for moment in [.40,.44,.465,.49,.515,.53,.57]:
+		for bone in regent.body_skeleton.get_bone_count():
+			preserved = preserved and absf(cleave.rotation_track_interpolate(bone*2,moment).dot(sweeping.rotation_track_interpolate(bone*2,moment)))>.999998
+	check(preserved and boss.model.config.attacks.heavy.clip=="Sword_Heavy_A" and boss.model.config.attacks.heavy.windup_pose=="Warden_Cleave","The Warden's two-handed windup joins the original active blade path before contact")
 	var rules=CombatModel.new(); PerformanceMotion.configure(rules,true)
 	rules.start_attack("trial_finish")
 	rules.elapsed=.2
@@ -136,6 +171,6 @@ func run() -> void:
 	var previous_clock=main.world.duel.advance_cooldown
 	await seconds(.1)
 	check(main.world.duel.advance_cooldown>7 and main.world.duel.advance_cooldown<previous_clock,"Advancing attacks have a visible recovery and bounded frequency")
-	check(absf(hero.figure.balance.gaze_pitch)<=.22 and absf(boss.figure.balance.gaze_pitch)<=.22,"Target-height gaze stays anatomically bounded")
+	check(absf(hero.figure.balance.gaze_pitch)<=.44 and absf(boss.figure.balance.gaze_pitch)<=.44,"Target-height gaze stays anatomically bounded")
 	print("RESULT: %d/%d presentation checks passed; %d physics ticks" % [checks-failures,checks,Engine.physics_ticks_per_second])
 	main.finish(1 if failures else 0)

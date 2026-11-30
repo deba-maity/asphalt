@@ -174,5 +174,11 @@
       },
       "source": "https://polyhaven.com/a/sunset_forest"
     }
-  ]
+  ],
+  "derived_rock_mesh": {
+    "file": "rock_moss_set_01/shore_rocks.glb",
+    "source": "rock_moss_set_01/rock_moss_set_01.gltf",
+    "tool": "tools/compile_shore_rocks.mjs",
+    "adaptation": "Simplified the six surfaces with original texture coordinates and remapped vertices for smaller web and desktop submissions."
+  }
 }

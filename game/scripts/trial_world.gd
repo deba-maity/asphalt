@@ -1,6 +1,7 @@
 class_name TrialWorld
 extends ChapterWorld
 
+var court_parts: Array[Node] = []
 var torch_fire := ShaderMaterial.new()
 var weather_time := 0.0
 var shore_air: Environment
@@ -14,6 +15,7 @@ var remembrances: ShoreRemembrances
 var arrival: TrialArrival
 var title_ember: ShoreEmber
 var court_camera: Camera3D
+var ember_bounce: OmniLight3D
 var shot_start := Vector3.ZERO
 var shot_target := Vector3.ZERO
 var shot_time := 0.0
@@ -42,12 +44,17 @@ var hud_text_time: float=0
 func _ready() -> void:
 	rng.seed=7251
 	ui.trial_layout(true)
-	build_court()
-	CourtArt.dress(self)
-	CourtArchitecture.dress(self)
+	if court_parts.is_empty():
+		build_court()
+		CourtArt.dress(self)
+		CourtArchitecture.dress(self)
+		CourtArt.gather_masonry(self)
+		batch_scenery()
+		for part in get_children():
+			if not part.is_queued_for_deletion(): court_parts.append(part)
 	remembrances = ShoreRemembrances.new()
 	add_child(remembrances)
-	batch_scenery()
+	daylight_target = passage.stage / 4.0
 	causeway = ShoreCauseway.new()
 	add_child(causeway)
 	coast = CourtCoast.new()
@@ -84,9 +91,10 @@ func _ready() -> void:
 	coordinator=EncounterCoordinator.new()
 	coordinator.world=self
 	add_child(coordinator)
-	boss_panel=ui.panel(ui.hud,Vector2(370,584),Vector2(540,80),Color(.045,.055,.06,.4))
+	boss_panel=ui.panel(ui.hud,Vector2(370,612),Vector2(540,78),Color(.038,.048,.051,.78))
 	var column=ui.column(boss_panel,4)
-	boss_title=ui.text(column,passage.entry().name,17,ui.GOLD)
+	boss_title=ui.text(column,passage.entry().name,18,Color("f4dfb2"))
+	boss_title.add_theme_font_override("font",ui.title_font)
 	boss_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var strip=Control.new(); strip.custom_minimum_size=Vector2(500,7); column.add_child(strip)
 	boss_echo=ProgressBar.new(); strip.add_child(boss_echo)
@@ -97,17 +105,30 @@ func _ready() -> void:
 	boss_bar=ProgressBar.new()
 	strip.add_child(boss_bar); boss_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	boss_bar.show_percentage=false
-	boss_bar.add_theme_stylebox_override("fill",ui.bar_style(Color("a88062")))
+	boss_bar.add_theme_stylebox_override("fill",ui.bar_style(Color("c58c69")))
 	boss_bar.add_theme_stylebox_override("background",ui.bar_style(Color.TRANSPARENT))
 	boss_bar.value=100
-	composure_label=ui.text(column,"COMPOSURE",11,Color("a8a89a"))
+	composure_label=ui.text(column,"COMPOSURE",13,Color("e4dcca"))
 	composure_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	composure_bar=ProgressBar.new(); composure_bar.show_percentage=false
-	composure_bar.custom_minimum_size=Vector2(500,4)
+	composure_bar.custom_minimum_size=Vector2(500,5)
 	composure_bar.add_theme_stylebox_override("fill",ui.bar_style(Color("d2b57b")))
 	composure_bar.add_theme_stylebox_override("background",ui.bar_style(Color("303333")))
 	column.add_child(composure_bar)
 	ui.help_caption.text=ui.play_prompt("{journal} Trial guide · {pause} Pause")
+
+# Actors, gates, timers and lesson state belong to one attempt. The masonry,
+# lights and collision shapes can cross attempts without another GPU upload.
+func take_court(previous: TrialWorld) -> void:
+	sun = previous.sun
+	shore_fill = previous.shore_fill
+	shore_air = previous.shore_air
+	torch_fire = previous.torch_fire
+	court_parts = previous.court_parts
+	previous.court_parts = []
+	for part in court_parts:
+		previous.remove_child(part)
+		add_child(part)
 
 func spawn_opponent(at: Vector3) -> void:
 	warden=Fighter.new()
@@ -215,6 +236,31 @@ func show_title_view() -> void:
 func frame_court() -> void:
 	frame_view(Vector3(5.8, 2.55, 6.9), Vector3(-3.25, 1.10, 2.49), 53)
 
+func frame_arrival() -> void:
+	# The opening card occupies the left two fifths. Aim past the front
+	# shoulder so the reader can see Rayan listening to the Keeper.
+	var traveler := hero.global_position
+	var eye := traveler + Vector3(1.08,1.66,-1.79)
+	var chest := traveler + Vector3.UP*1.37
+	var right := eye.direction_to(chest).cross(Vector3.UP).normalized()
+	frame_view(eye,chest-right*.55,43)
+	# A soft bounce from the off-camera memorial models the face and glove.
+	if ember_bounce == null:
+		ember_bounce = OmniLight3D.new()
+		ember_bounce.light_color = Color("ffd7aa")
+		ember_bounce.light_energy = .82
+		ember_bounce.light_cull_mask = 2
+		ember_bounce.light_specular = .38
+		ember_bounce.omni_range = 3.8
+		ember_bounce.omni_attenuation = 1.25
+		court_camera.add_child(ember_bounce)
+		ember_bounce.position = Vector3(-.83,.32,-.37)
+	ember_bounce.show()
+
+func return_to_player() -> void:
+	if ember_bounce != null: ember_bounce.hide()
+	hero.camera.make_current()
+
 func frame_dawn() -> void:
 	if title_ember != null: title_ember.hide()
 	if waystone != null: waystone.hide()
@@ -228,6 +274,7 @@ func frame_dawn() -> void:
 	frame_view(Vector3(-1.28, 2.11, -15.9), Vector3(-1.05, 1.28, -30.2), 53)
 
 func frame_view(at: Vector3, subject: Vector3, fov: float) -> void:
+	if ember_bounce != null: ember_bounce.hide()
 	if court_camera == null:
 		court_camera = Camera3D.new()
 		add_child(court_camera)
@@ -256,13 +303,17 @@ func build_court() -> void:
 	sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-24,-47,0)
 	sun.shadow_enabled=Preferences.shadows
-	sun.directional_shadow_max_distance=35
+	# The court is 24 metres across. Two overlapping shadow cascades cover
+	# swords at arm's length and the outer arches without drawing four passes.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_split_1 = .34
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_max_distance = 30.0
 	add_child(sun)
 	shore_fill = DirectionalLight3D.new()
 	shore_fill.rotation_degrees = Vector3(-40, 130, 0)
 	shore_fill.light_color = Color("95b4d3")
 	add_child(shore_fill)
-	daylight_target = passage.stage / 4.0
 	# One continuous paved surface lets the stone joints in the material meet
 	# exactly and keeps the shallow mosaic above the same collision plane.
 	solid_box(Vector3(30, .5, 30), Vector3(0, -.25, 0), Color("777975"))
@@ -275,6 +326,7 @@ func build_court() -> void:
 		var cap=Figure.box(self,Vector3(2.0,.16,.83),point+Vector3.UP*1.25,Color("95958a"))
 		cap.rotation.y=angle
 	torch_fire.shader = preload("res://assets/court/ember_flame.gdshader")
+	torch_fire.set_shader_parameter("plume",load("res://assets/court/brazier_fire.webp"))
 	for i in 8:
 		var angle=TAU*i/8
 		# Keep the colonnade outside the fighting ring. Decorative columns must
@@ -297,6 +349,7 @@ func build_court() -> void:
 			lamp.position = base + Vector3.UP * 3.97
 			lamp.light_color = Color("ffb56b")
 			lamp.light_energy = .95
+			lamp.light_cull_mask = 1
 			lamp.omni_range = 4.5
 			add_child(lamp)
 			var bowl := Figure.cylinder(pillar, .16, .29, .19, Vector3.UP * 3.65, Color("3e3631"), 20)
@@ -341,7 +394,11 @@ func animate_story_backdrop(delta: float) -> void:
 	# A short dolly settles into a fixed composition while the player reads.
 	var ease_in := smoothstep(0.0, 6.0, shot_time)
 	var direction := shot_target.direction_to(shot_start)
-	court_camera.position = shot_start - direction * (.38 * ease_in)
+	var reading: bool = ui.mode=="trial_briefing" and arrival != null
+	court_camera.position = shot_start - direction * ((.13 if reading else .38) * ease_in)
+	if reading:
+		var figure := hero.figure as PerformanceFigure
+		figure.listen_to_keeper(shot_time,delta)
 	var ember := title_ember
 	if arrival != null and arrival.memorial.visible: ember = arrival.memorial
 	if is_instance_valid(ember) and ember.visible and not ember.can_process():
@@ -411,7 +468,12 @@ func _process(delta: float) -> void:
 			ui.chapter_label.text=passage.entry().chapter
 			ui.objective_text.text="Defeat the echo to continue.\nHealth refills after this encounter." if passage.training() else "Defeat the Cinder Warden.\nEarn passage back to the living."
 			if ui.main.duel_replay: ui.objective_text.text = "Win this practice duel.\nYour journey is saved at dawn."
-			ui.tutorial.text=ui.play_prompt(passage.hint(self))
+			var briefing := passage.training() or duel.elapsed < 8.0
+			if briefing: ui.tutorial.text=ui.play_prompt(passage.hint(self))
+			else: ui.objective_text.text = "Evade the advancing cut." if warden.phase==2 else "Parry or evade the raised cleave."
+			if ui.tutorial.visible != briefing:
+				ui.tutorial.visible=briefing
+				ui.objective_panel.set_deferred("size",Vector2(369,0))
 			if ui.touch_preferred: ui.help_caption.text = "Menu · Trial guide and settings"
 			ui.status.text="%d HP · %d draughts" % [hero.model.health,Session.data.heals]
 			if hero.model.posture>=30: ui.status.text+="\nGuard strain %d%%" % hero.model.posture
@@ -426,7 +488,6 @@ func _process(delta: float) -> void:
 		echo_delay=maxf(0,echo_delay-delta)
 		if echo_delay<=0: boss_echo.value=move_toward(boss_echo.value,next_health,delta*70)
 		ui.tutorial.modulate.a=1
-		ui.tutorial.visible=true
 		warden.health_bar.visible=false
 		warden.tell_ring.visible=false
 	boss_panel.visible=ui.mode=="play"

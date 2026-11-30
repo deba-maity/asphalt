@@ -133,8 +133,13 @@ func test_touch_lesson() -> void:
 	check(main.ui.toast_label.position.y > TrialTouch.BUTTONS.pause[0].y + TrialTouch.BUTTONS.pause[1], "Touch captions clear the round Menu control")
 	check(main.ui.touch_preferred and controls.is_visible_in_tree(), "Touch input enables the trial pad")
 	check("interact" not in controls.actions(), "Touch offers walking until the ember can be used")
+	var previous_key := InputEventKey.new()
+	previous_key.physical_keycode = KEY_T
+	previous_key.pressed = true
+	get_viewport().push_input(previous_key, true)
 	var forward := TrialTouch.PAD + Vector2.UP * 63
 	touch(1, forward, true)
+	check(controls.fingers.get(1) == "move" and Input.is_action_pressed("move_forward"), "The first finger takes the stick immediately after using the keyboard")
 	await seconds(1.0)
 	touch(1, forward, false)
 	await seconds(.3)
@@ -227,6 +232,14 @@ func run() -> void:
 	check(main.ui.mode=="trial_briefing" and get_tree().paused,"Story is readable before any combat runs")
 	check(button_named("Accept the cost")!=null,"The return's cost has an explicit acceptance button")
 	check_layout("Opening story buttons fit the viewport")
+	var listener := main.player.figure as PerformanceFigure
+	listener.listen_to_keeper(2.1, .02)
+	var rig := listener.body_skeleton
+	var spine := rig.find_bone("spine_03")
+	var torso := rig.get_bone_global_pose(spine) * rig.get_bone_global_rest(spine).affine_inverse()
+	var seal := torso * Vector3(-.062, 1.437, .127) + torso.basis.z.normalized() * .017
+	var fingertips := rig.get_bone_global_pose(rig.find_bone("hand_r")) * Vector3(-.007, .122, .019)
+	check(fingertips.distance_to(seal) < .003 and main.world.ember_bounce.is_visible_in_tree(), "Rayan's fingers touch his bronze seal in the lit Keeper portrait")
 	var frozen_clock=main.player.figure.cape.clock
 	var original_effects := Preferences.reduced_effects
 	Preferences.reduced_effects = false
@@ -255,7 +268,7 @@ func run() -> void:
 	var trainee: Fighter = main.player
 	var echo: Fighter = main.world.warden
 	check(not echo.visible and not echo.ai_enabled and main.world.enemies.is_empty(), "Arrival has no visible or targetable enemy")
-	check(trainee.camera.current and not main.world.boss_panel.visible, "Entering the shore restores the player camera and hides the boss bar")
+	check(trainee.camera.current and not main.world.boss_panel.visible and not main.world.ember_bounce.visible, "Entering the shore restores the player camera, extinguishes the portrait light and hides the boss bar")
 	check(main.ui.destination_label.visible and main.ui.destination_label.text == "EMBER" and main.ui.destination_diamond.visible, "The quiet arrival marks the ember in the court")
 	var behind_left := trainee.camera.global_position + trainee.camera.global_basis.z * 4 - trainee.camera.global_basis.x * 2
 	main.ui.track_destination(trainee.camera, behind_left, "EMBER")
@@ -447,11 +460,31 @@ func run() -> void:
 	check(main.trial_stage==1 and main.world.can_play() and main.player.model.health==100,"A loss retries the current lesson without replaying earlier fights")
 	main.world.warden.ai_enabled=false
 	var tick_rate=Engine.physics_ticks_per_second
-	Preferences.display_preset("cool"); Preferences.apply()
+	main.ui.show_pause()
+	main.ui.show_settings("pause","Display")
+	Preferences.display_preset("cool")
+	var leave_settings := InputEventAction.new()
+	leave_settings.action="pause"
+	leave_settings.pressed=true
+	main.ui._input(leave_settings)
+	check(main.ui.mode=="pause" and get_tree().root.msaa_3d==Viewport.MSAA_DISABLED and not main.world.sun.shadow_enabled,"Escape from Display applies the lower-power renderer to the current court")
+	main.ui.play()
 	main.budget.update_policy()
 	check(Engine.max_fps==30 and Preferences.render_height==540 and not Preferences.shadows and Preferences.antialiasing==0,"Lower-power preset bounds rendering cost")
 	check(Engine.physics_ticks_per_second==tick_rate,"Display presets do not change combat simulation frequency")
 	Preferences.display_preset("balanced"); Preferences.apply()
+	var budget: RuntimeBudget=main.budget
+	var hud_size := get_tree().root.content_scale_size
+	var initial_scale := get_tree().root.scaling_3d_scale
+	budget.reset_observation()
+	for frame in 2600:
+		budget.observe_frame(.12 if frame % 100 == 0 else 1.0/60.0,1.0/60.0)
+	check(is_equal_approx(Preferences.trial_scale,1.0),"Occasional long frames preserve native detail")
+	for frame in 900: budget.observe_frame(1.0/30.0,1.0/60.0)
+	check(is_equal_approx(Preferences.trial_scale,.7) and get_tree().root.scaling_3d_scale<initial_scale,"Sustained missed frames lower the 3D resolution to its floor")
+	check(get_tree().root.content_scale_size==hud_size and Engine.physics_ticks_per_second==tick_rate,"Adaptive resolution preserves the HUD and physics rate")
+	for frame in 3600: budget.observe_frame(1.0/30.0 if frame % 11 == 0 else 1.0/60.0,1.0/60.0)
+	check(is_equal_approx(Preferences.trial_scale,1.0),"Mostly on-time frames with occasional misses gradually restore full detail")
 	main.ui.show_pause(); main.budget.update_policy()
 	check(main.budget.idle and Engine.max_fps==30 and main.world.process_mode==Node.PROCESS_MODE_DISABLED,"Pause suspends scene work and caps menu updates")
 	frozen_clock=main.player.figure.cape.clock; await frames(10)
@@ -476,6 +509,8 @@ func run() -> void:
 func test_earned_duels() -> void:
 	button_named("Revisit a duel").pressed.emit()
 	check(main.ui.mode == "duel_replays" and button_named("The Cinder Warden") != null, "The ending offers all four duels")
+	main.budget.update_policy()
+	check(main.budget.idle and Engine.max_fps<=30 and main.world.process_mode==Node.PROCESS_MODE_DISABLED,"Choosing a rematch keeps the court asleep until a duel starts")
 	check_layout("Replay choices fit in the viewport")
 	button_named("The First Echo").pressed.emit()
 	await frames(4)

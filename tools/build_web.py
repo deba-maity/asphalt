@@ -28,6 +28,9 @@ def export(godot: Path, output: Path) -> None:
             # The full knight atlas is used natively. Browser characters occupy
             # a fraction of a 720p frame, including on the lock-on camera.
             limit = 512 if surface_mask else 1024
+            if name == "brazier_fire.webp.import":
+                # The 2048-pixel height contains sixteen rows of animation tiles.
+                limit = 2048
             contents = preset.read_text(encoding="utf-8")
             match = re.search(r"^process/size_limit=(\d+)$", contents, re.MULTILINE)
             if match and (int(match[1]) == 0 or int(match[1]) > limit):

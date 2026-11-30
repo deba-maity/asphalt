@@ -9,7 +9,7 @@ func run() -> void:
 		var model=load("res://assets/performance/"+id+".glb").instantiate()
 		root.add_child(model)
 		var rig: Skeleton3D=model.find_children("*","Skeleton3D",true,false)[0]
-		var library: AnimationLibrary=load("res://assets/performance/"+id+"_motion.res")
+		var library: AnimationLibrary=PerformanceMotion.library_for(id=="warden")
 		var signals={}
 		for name in library.get_animation_list():
 			if not (name.begins_with("Walk_") or name.begins_with("Jog_") or name=="Sprint"): continue

@@ -1,21 +1,38 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode unshaded, cull_disabled, depth_draw_never;
 
+uniform sampler2D plume : source_color, filter_linear_mipmap, repeat_disable;
 uniform float fire_time = 0.0;
+varying float heading;
+varying float frame_clock;
 
 void vertex() {
-	float flex = UV.y * UV.y;
-	float phase = COLOR.r * 6.2832 + MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.29;
-	VERTEX.x += flex * (0.035 * sin(fire_time * 3.8 + phase + UV.y * 3.5) + 0.022 * sin(fire_time * 6.1 + phase));
-	VERTEX.z += flex * 0.032 * cos(fire_time * 4.6 + phase + UV.y * 4.0);
-	VERTEX.y += flex * 0.036 * sin(fire_time * 4.1 + phase);
+	vec3 position = MODEL_MATRIX[3].xyz;
+	vec3 view = CAMERA_POSITION_WORLD-position;
+	vec2 bearing = length(view.xz)>.001 ? normalize(view.xz) : vec2(0.0,1.0);
+	vec3 right = vec3(bearing.y,0.0,-bearing.x);
+	vec3 toward = vec3(bearing.x,0.0,bearing.y);
+	// The base stays on the coals even when the camera passes over the bowl.
+	vec3 up = normalize(mix(vec3(0.0,1.0,0.0),normalize(cross(normalize(view),right)),.24));
+	vec3 point = position + right*VERTEX.x*length(MODEL_MATRIX[0].xyz) + up*VERTEX.y*length(MODEL_MATRIX[1].xyz);
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(point,1.0);
+	heading = mod(-atan(bearing.x,bearing.y)/6.2831853+1.0,1.0)*4.0;
+	frame_clock = mod(fire_time*20.0+dot(position.xz,vec2(2.71,1.37)),32.0);
+}
+
+vec4 plume_sample(vec2 uv, float frame, float view) {
+	frame = mod(frame,32.0);
+	vec2 tile = vec2(mod(frame,8.0),floor(frame/8.0)+mod(view,4.0)*4.0);
+	vec4 gas = texture(plume,(tile+mix(vec2(.016),vec2(.984),uv))/vec2(8.0,16.0));
+	return vec4(gas.rgb*gas.a,gas.a);
 }
 
 void fragment() {
-	float filament = 0.5 + 0.5 * sin(UV.x * 18.85 + UV.y * 4.0 - fire_time * 2.1);
-	float heat = clamp(1.0 - UV.y * 0.95 + filament * 0.17 + COLOR.g * 0.18, 0.0, 1.0);
-	vec3 copper = vec3(1.0, 0.095, 0.009);
-	vec3 gold = vec3(1.0, 0.52, 0.048);
-	vec3 core = vec3(1.0, 0.91, 0.53);
-	ALBEDO = mix(mix(copper, gold, smoothstep(0.0, 0.58, heat)), core, smoothstep(0.55, 1.0, heat));
+	float frame = floor(frame_clock);
+	float side = floor(heading);
+	vec4 front = mix(plume_sample(UV,frame,side),plume_sample(UV,frame+1.0,side),fract(frame_clock));
+	vec4 next = mix(plume_sample(UV,frame,side+1.0),plume_sample(UV,frame+1.0,side+1.0),fract(frame_clock));
+	vec4 gas = mix(front,next,smoothstep(.12,.88,fract(heading)));
+	ALBEDO = gas.rgb/max(.001,gas.a)*1.27;
+	ALPHA = gas.a;
 }

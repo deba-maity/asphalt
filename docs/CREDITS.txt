@@ -33,6 +33,13 @@ See COURT_ASSET_LICENSE.txt and game/assets/court/provenance.json.
 
 The Counting Shore's dawn panorama, sun-and-waves embroidery, headland pine
 stone mosaic and three bronze shore reliefs are original artwork created with image generation assistance.
+Rayan’s face, curls, four expressions and eye movements: Microsoft Rocketbox, Male_Adult_04.
+Copyright (c) 2020 Microsoft. Adapted under MIT; see ROCKETBOX_LICENSE.txt.
+https://github.com/microsoft/Microsoft-Rocketbox
+
+The wayfarer’s lighthouse mantle and the Warden’s sunburst brocade use original
+textile artwork created with image generation assistance. The brazier uses original
+coal artwork and a four-view animated flame baked from a procedural gas volume.
 The standards, tides, watchfires and causeway are rendered in the game.
 The original shoreline ambience layers three synthesized breaking waves.
 Cinzel typeface: Copyright 2020 The Cinzel Project Authors.

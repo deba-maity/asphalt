@@ -2,6 +2,8 @@ class_name ShoreEmber
 extends Node3D
 
 static var shared_flame: ArrayMesh
+static var shared_coals: ArrayMesh
+static var glowing_coal: StandardMaterial3D
 var fire := ShaderMaterial.new()
 var cinders := ShaderMaterial.new()
 var glow := OmniLight3D.new()
@@ -12,21 +14,24 @@ func _ready() -> void:
 	plinth.material_override = CourtArt.material("castle_brick_07", 1.4)
 	var basin := Figure.cylinder(self, .28, .43, .19, Vector3.UP * .36, Color.WHITE, 24)
 	basin.material_override = SurfaceLibrary.material("steel", Color("67523b"), 1.1)
-	var coals := Figure.cylinder(self, .36, .36, .025, Vector3.UP * .47, Color("442820"), 24)
-	coals.material_override = SurfaceLibrary.material("stone", Color("442820"), 2.0)
-	var ember_bed := StandardMaterial3D.new()
-	ember_bed.albedo_color = Color("482820")
-	ember_bed.emission_enabled = true
-	ember_bed.emission = Color("d45a30")
-	ember_bed.emission_energy_multiplier = .42
-	for index in 9:
-		var angle := index * TAU / 9
-		var coal := Figure.cylinder(self, .072, .086, .057, Vector3(cos(angle) * .235, .497, sin(angle) * .235), Color.WHITE, 5)
-		coal.rotation.y = angle * 3.2
-		coal.material_override = ember_bed
+	if glowing_coal == null:
+		glowing_coal = StandardMaterial3D.new()
+		glowing_coal.albedo_texture = load("res://assets/court/brazier_coals.webp")
+		glowing_coal.roughness = .96
+		glowing_coal.emission_enabled = true
+		glowing_coal.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		glowing_coal.emission = Color.WHITE
+		glowing_coal.emission_texture = load("res://assets/court/brazier_heat.webp")
+		glowing_coal.emission_energy_multiplier = .82
+	var coals := MeshInstance3D.new()
+	coals.mesh = coal_bed()
+	coals.material_override = glowing_coal
+	coals.position.y = .459
+	add_child(coals)
 	var flame := MeshInstance3D.new()
 	flame.mesh = flame_mesh()
 	fire.shader = preload("res://assets/court/ember_flame.gdshader")
+	fire.set_shader_parameter("plume",load("res://assets/court/brazier_fire.webp"))
 	flame.material_override = fire
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	flame.position.y = .5
@@ -64,38 +69,42 @@ func _ready() -> void:
 	add_child(ring)
 	glow.light_color = Color("ffbb68")
 	glow.light_energy = 1.7
+	glow.light_cull_mask = 1
 	glow.omni_range = 4
 	glow.position.y = .85
 	add_child(glow)
 
-# Five tapered tongues are one opaque mesh. Their independent motion leaves
-# real gaps between the outer flames, visible from either side of the altar.
+# Each atlas frame integrates the same gas volume from four azimuths. The
+# GPU interpolates view and time on a two-triangle mesh above the fuel bed.
 static func flame_mesh() -> ArrayMesh:
 	if shared_flame != null: return shared_flame
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var radii := [0.61, 1.0, .76, .49, .27, .09, .017]
-	for tongue in 5:
-		var angle := tongue * TAU / 4.0
-		var spread := .13 if tongue < 4 else 0.0
-		var width := .092 if tongue < 4 else .132
-		var height := [.35, .43, .31, .39, .54][tongue] as float
-		var base := Vector3(cos(angle), 0, sin(angle)) * spread
-		for row in 6:
-			for side in 8:
-				for corner in [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]:
-					var r: int = row + corner[0]
-					var u: float = (side + corner[1]) / 8.0
-					var v := r / 6.0
-					var phi := u * TAU
-					var wave := Vector3(cos(phi), 0, sin(phi)) * float(radii[r]) * width
-					var blade_tip := Vector3(.07 * sin(angle + v * 3.6), 0, .06 * cos(angle + v * 4.2)) * v
-					tool.set_uv(Vector2(u, v))
-					tool.set_color(Color(tongue / 5.0, 1.0 if tongue == 4 else 0.0, 0))
-					tool.add_vertex(base + wave + blade_tip + Vector3.UP * height * v)
-	tool.generate_normals()
+	for uv: Vector2 in [Vector2(0,1),Vector2(0,0),Vector2(1,0),Vector2(0,1),Vector2(1,0),Vector2(1,1)]:
+		tool.set_uv(uv)
+		tool.set_normal(Vector3.BACK)
+		tool.add_vertex(Vector3((uv.x-.5)*1.02,(1.0-uv.y)*.71,0.0))
 	shared_flame = tool.commit()
+	shared_flame.custom_aabb = AABB(Vector3(-.55,-.02,-.55),Vector3(1.1,.84,1.1))
 	return shared_flame
+
+static func coal_bed() -> ArrayMesh:
+	if shared_coals != null: return shared_coals
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in 5:
+		for side in 32:
+			for corner: Vector2i in [Vector2i(0,0),Vector2i(1,0),Vector2i(1,1),Vector2i(0,0),Vector2i(1,1),Vector2i(0,1)]:
+				var radial := (row+corner.x)/5.0
+				var angle := TAU*(side+corner.y)/32.0
+				var edge := Vector2(cos(angle),sin(angle))*radial
+				var height := .042*(1.0-radial*radial)+.009*sin(edge.x*12.0)*cos(edge.y*13.0)*radial
+				tool.set_uv(edge*.499+Vector2(.5,.5))
+				tool.set_normal(Vector3(edge.x*.16,1,edge.y*.16).normalized())
+				tool.add_vertex(Vector3(edge.x*.365,height,edge.y*.365))
+	tool.index()
+	shared_coals = tool.commit()
+	return shared_coals
 
 func _physics_process(delta: float) -> void:
 	if not is_visible_in_tree() or Preferences.reduced_effects or get_tree().paused: return

@@ -23,7 +23,15 @@ Menus, briefing/results, pause and the journal suspend the world subtree, includ
 
 These changes remove unnecessary rendering and simulation. Temperatures and power consumption were not measured on the user's laptop, so they do not prove a thermal improvement on that hardware.
 
-## Validation
+## Current Counting Shore presentation
+
+Rayan listens to the Keeper with a hand at the seal on his baldric. His eyes follow a locked opponent during play. A linen shoulder wrap and bronze pin mark the First Echo. Its guard demonstration blends into the breathing guard pose. The Cinder Warden salutes and catches his greatsword in both hands before the raised cleave. His lower guard and brightening metal mark the second phase.
+
+The two fighters share their locomotion library and cast shadows with lighter skinned meshes. Each mantle updates its mesh in place. Static masonry is grouped into sections that the camera can cull, and retries reuse the standing court. Balanced can move between 70% and 100% of its chosen 3D resolution; the controls, HUD, physics and blade contact retain their normal resolution or cadence. Lower power uses fixed 540p and a 30 FPS cap, with shadows and MSAA off.
+
+Keyboard and mouse input completed the Counting Shore through the north gate in headless Chromium on Intel Iris Xe. Emulated touch input also completed the opening lessons. Cold shader preparation took about a minute on this device. Native frame pacing, physical-controller feel and audio still need in-person review.
+
+## Earlier 0.8 validation
 
 The full headless source and six-chapter campaign/Continue suites passed at both 30 and 60 physics ticks. The passage adds 77 checks, including twelve checks of actual slow-motion blade contact/damage. Runtime fingerprint: `be5fba9a1c76b0e2f5df8947733d8c876cce041edc8f77349505ccba32771ac3`.
 

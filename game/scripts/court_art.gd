@@ -3,6 +3,7 @@ extends RefCounted
 
 static var materials: Dictionary={}
 static var bevels: Dictionary={}
+static var coursed_brick: StandardMaterial3D
 
 static func tidal_paving() -> ShaderMaterial:
 	var floor_material := ShaderMaterial.new()
@@ -88,7 +89,7 @@ static func dress(world: Node3D) -> void:
 			instance.material_override = paving if size.y < .1 or size.x > 20 else material("castle_brick_07", .5)
 			if size.x<10 and size.y>.1: instance.mesh=beveled_box(size)
 	set_mosaic(world)
-	var moss=load("res://assets/court/rock_moss_set_01/rock_moss_set_01.gltf") as PackedScene
+	var moss=load("res://assets/court/rock_moss_set_01/shore_rocks.glb") as PackedScene
 	var source=moss.instantiate()
 	var variants=source.find_children("*","MeshInstance3D",true,false)
 	for i in 24:
@@ -99,6 +100,73 @@ static func dress(world: Node3D) -> void:
 		rocks.scale=Vector3.ONE*(.8+(i%3)*.3)
 		world.add_child(rocks)
 	source.free()
+
+# Bake the repeated walls and piers into compact azimuth sectors. A hidden
+# half of the court can leave both the color and shadow passes. The original
+# StaticBody3D and its collision shapes remain in their authored positions.
+static func gather_masonry(world: Node3D) -> void:
+	var cloister := world.get_node("RuinedCloister") as Node3D
+	var cut: Dictionary = {}
+	var brick_map := material("castle_brick_07",.5).albedo_texture
+	var rock_material: Material
+	for part: MeshInstance3D in world.find_children("*","MeshInstance3D",true,false):
+		if part.mesh == null or part.mesh.get_surface_count() != 1: continue
+		var stone := part.material_override as StandardMaterial3D
+		var rock := String(part.name).begins_with("rock_moss_set_01_rock")
+		var wall := stone != null and stone.albedo_texture==brick_map and stone.uv1_triplanar
+		if not wall and not rock: continue
+		var point := world.to_local(part.global_position)
+		if Vector2(point.x,point.z).length() < 8.0: continue
+		if rock: rock_material = part.get_active_material(0)
+		var sector := posmod(roundi(atan2(point.x,point.z)*8.0/TAU),8)
+		var key := Vector2i(sector,2 if rock else (1 if cloister.is_ancestor_of(part) else 0))
+		if not cut.has(key): cut[key] = []
+		cut[key].append(part)
+	if coursed_brick == null:
+		coursed_brick = material("castle_brick_07",.5).duplicate()
+		coursed_brick.uv1_triplanar = false
+		coursed_brick.uv1_world_triplanar = false
+		coursed_brick.uv1_scale = Vector3.ONE
+	for key: Vector2i in cut:
+		var angle := key.x * TAU / 8.0
+		var origin := Vector3(sin(angle),0,cos(angle)) * 13.0
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for part: MeshInstance3D in cut[key]:
+			var local := world.global_transform.affine_inverse()*part.global_transform
+			if key.y==2:
+				local.origin -= origin
+				tool.append_from(part.mesh,0,local)
+			else:
+				append_course(tool,part,local,origin)
+			part.free()
+		if key.y != 2:
+			tool.index()
+			tool.generate_tangents()
+		var masonry := MeshInstance3D.new()
+		masonry.name = ["CourtStones","CloisterStones","ForeshoreRocks"][key.y]+str(key.x)
+		masonry.mesh = tool.commit()
+		masonry.material_override = rock_material if key.y == 2 else coursed_brick
+		(cloister if key.y == 1 else world).add_child(masonry)
+		masonry.position = origin
+
+static func append_course(tool: SurfaceTool, part: MeshInstance3D, local: Transform3D, origin: Vector3) -> void:
+	var data := part.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+	var indices = data[Mesh.ARRAY_INDEX]
+	var count: int = points.size() if indices==null else indices.size()
+	var normal_basis := local.basis.inverse().transposed()
+	var map_scale := (part.material_override as StandardMaterial3D).uv1_scale.x
+	for i in count:
+		var j: int = i if indices==null else indices[i]
+		var point := local*points[j]
+		var normal := (normal_basis*normals[j]).normalized()
+		var tangent := Vector3.RIGHT if absf(normal.y)>.98 else Vector3.UP.cross(normal).normalized()
+		var vertical := tangent.cross(normal).normalized()
+		tool.set_normal(normal)
+		tool.set_uv(Vector2(point.dot(tangent),point.dot(vertical))*map_scale)
+		tool.add_vertex(point-origin)
 
 static func set_mosaic(world: Node3D) -> void:
 	var floor := SurfaceTool.new()

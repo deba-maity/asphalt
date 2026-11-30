@@ -16,7 +16,8 @@ func _ready() -> void:
 	var portal := preload("res://assets/court/large_castle_door/large_castle_door.gltf").instantiate() as Node3D
 	portal.scale = Vector3.ONE * 1.6
 	add_child(portal)
-	inlay.shader = preload("res://assets/court/gate_bronze.gdshader")
+	inlay.shader = preload("res://assets/court/shore_relief.gdshader")
+	inlay.set_shader_parameter("gate_inlay",true)
 	for side in ["left", "right"]:
 		var leaf := portal.find_child("large_castle_door_" + side, true, false) as Node3D
 		leaves.append(leaf)

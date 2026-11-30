@@ -43,6 +43,14 @@
     progress { display: block; width: 100%; height: .28rem; border: 0; border-radius: 2px; accent-color: #d2ad70; }
     progress::-webkit-progress-bar { background: #454640; }
     progress::-webkit-progress-value { background: #d2ad70; }
+    .lighting #status-progress { visibility: hidden; }
+    .load-track { position: relative; overflow: hidden; border-radius: 2px; background: #454640; }
+    .lighting .load-track::after {
+      content: ""; position: absolute; inset: 0; width: 30%; background: #e8c88e;
+      animation: lighting-pass 1.9s ease-in-out infinite alternate;
+    }
+    @keyframes lighting-pass { to { transform: translateX(235%); } }
+    @media (prefers-reduced-motion: reduce) { .lighting .load-track::after { animation: none; width: 100%; } }
     #amount, #rotate, #retry { font: .92rem/1.5 system-ui, sans-serif; }
     #amount { display: block; margin: .5rem 0 0; font-variant-numeric: tabular-nums; color: #d3c9b9; }
     #retry { background: #e2c28d; color: #27231d; font-weight: 600; border: 0; border-radius: .2rem; padding: .6rem 1.3rem; cursor: pointer; }
@@ -61,7 +69,7 @@
     <main>
       <h1>Ashen <span>Vow</span></h1>
       <p id="message" role="status">Opening the Counting Shore…</p>
-      <progress id="status-progress" aria-label="Game download"></progress>
+      <div class="load-track"><progress id="status-progress" aria-label="Game download"></progress></div>
       <output id="amount" aria-hidden="true"></output>
       <button id="retry" hidden type="button">Try again</button>
     </main>
@@ -85,6 +93,7 @@
     document.addEventListener('pointerlockchange', releasePointer);
 
     function showEnd(text, button) {
+      statusPanel.classList.remove('lighting');
       statusPanel.classList.add('finished');
       message.textContent = text;
       progress.hidden = true;
@@ -111,15 +120,25 @@
         const engine = new Engine(config);
         const totalSize = Object.values(config.fileSizes).reduce((sum, bytes) => sum + bytes, 0);
         amount.textContent = mb(totalSize) + ' of game files';
+        const firstFrame = new Promise(resolve => window.addEventListener('ashen-vow-ready', resolve, {once: true}));
+        function lighting() {
+          if (statusPanel.classList.contains('lighting')) return;
+          statusPanel.classList.add('lighting');
+          message.textContent = 'Preparing the shore lighting for this device…';
+          amount.textContent = 'Game files ready. The first visit takes longer.';
+        }
         await engine.startGame({
           onProgress(current, total) {
             if (total <= 0 || current < 0) return;
             progress.max = total;
             progress.value = current;
-            amount.textContent = current >= total ? 'Starting the game…' : mb(current) + ' / ' + mb(total);
+            if (current >= total && current >= totalSize) lighting();
+            else if (!statusPanel.classList.contains('lighting')) amount.textContent = mb(current) + ' / ' + mb(total);
           },
           onExit: sessionEnded
         });
+        lighting();
+        await firstFrame;
         if (retry.hidden) statusPanel.remove();
       } catch (error) {
         const reason = error.message || String(error);

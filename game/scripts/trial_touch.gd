@@ -100,7 +100,12 @@ func press(action: String) -> void:
 		_: ui.world.hero.queue_intent(action)
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or ui.mode != "play" or not ui.world is TrialWorld: return
+	if ui.mode != "play" or not ui.world is TrialWorld: return
+	# Children receive input before the interface switches its prompt set.
+	# Let the first real finger take the stick immediately after a keyboard move.
+	if not is_visible_in_tree() and event is InputEventScreenTouch and event.pressed:
+		ui.update_input_source(event)
+	if not is_visible_in_tree(): return
 	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
 		get_viewport().set_input_as_handled()
 		return

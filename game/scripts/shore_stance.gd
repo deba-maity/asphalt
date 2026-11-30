@@ -11,6 +11,7 @@ var hold_ready := 0.0
 var sword_on_back := false
 var reach_then_draw := false
 var demonstrating_guard := false
+var guard_demo_time := 0.0
 
 func arrive() -> void:
 	demonstrating_guard = false
@@ -37,6 +38,7 @@ func rest_sword() -> void:
 	gesture = "" if sword_on_back else "Sword_Exit"
 
 func step(delta: float, state: String, speed: float, library: AnimationLibrary) -> void:
+	guard_demo_time = guard_demo_time + delta if demonstrating_guard and state == "idle" else 0.0
 	if state != "idle":
 		gesture = ""
 		reach_then_draw = false
@@ -67,6 +69,9 @@ func resting_clip() -> String:
 
 func sample_time(clock: float) -> float:
 	if not gesture.is_empty(): return time
-	if demonstrating_guard: return .20
+	if demonstrating_guard:
+		# Slow the first lift so a newcomer can copy it, then breathe within the hold.
+		if guard_demo_time < .42: return .22*smoothstep(0.0,.42,guard_demo_time)
+		return .22+.22*(.5-.5*cos((guard_demo_time-.42)*2.20))
 	if resting_clip() == "Idle_LookAround": return fposmod(rest_time, 13.0) - 8.4
 	return clock

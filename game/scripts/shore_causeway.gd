@@ -60,8 +60,9 @@ func _ready() -> void:
 	surface.mesh = bridge_mesh
 	surface.set_surface_override_material(0, CourtArt.material("castle_brick_07", .45))
 	var flagstone := ShaderMaterial.new()
-	flagstone.shader = preload("res://assets/court/causeway_flags.gdshader")
-	flagstone.set_shader_parameter("grain", preload("res://assets/court/forest_ground_04/Diffuse.jpg"))
+	flagstone.shader = preload("res://assets/court/tidal_paving.gdshader")
+	flagstone.set_shader_parameter("surface_kind",1)
+	flagstone.set_shader_parameter("stone_color", preload("res://assets/court/forest_ground_04/Diffuse.jpg"))
 	surface.set_surface_override_material(1, flagstone)
 	add_child(surface)
 
@@ -97,8 +98,9 @@ func make_landing() -> void:
 	var mesh := top.commit()
 	cliff.commit(mesh)
 	var faces := ShaderMaterial.new()
-	faces.shader = preload("res://assets/court/tidal_cliff.gdshader")
-	faces.set_shader_parameter("grain", preload("res://assets/court/forest_ground_04/Diffuse.jpg"))
+	faces.shader = preload("res://assets/court/tidal_paving.gdshader")
+	faces.set_shader_parameter("surface_kind",2)
+	faces.set_shader_parameter("stone_color", preload("res://assets/court/forest_ground_04/Diffuse.jpg"))
 	var island := MeshInstance3D.new()
 	island.name = "FarLanding"
 	island.mesh = mesh
@@ -124,7 +126,7 @@ func make_landing() -> void:
 
 func add_tidal_rocks(island: MeshInstance3D) -> void:
 	# Low spurs anchor the landing in the tide and leave the causeway mouth clear.
-	var collection := preload("res://assets/court/rock_moss_set_01/rock_moss_set_01.gltf").instantiate()
+	var collection := preload("res://assets/court/rock_moss_set_01/shore_rocks.glb").instantiate()
 	var source := collection.find_child("rock_moss_set_01_rock03", true, false) as MeshInstance3D
 	var rocks := MultiMesh.new()
 	rocks.transform_format = MultiMesh.TRANSFORM_3D

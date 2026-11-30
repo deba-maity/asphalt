@@ -4,8 +4,9 @@ extends Node3D
 var fabric := ShaderMaterial.new()
 
 func _ready() -> void:
-	fabric.shader = preload("res://assets/court/shore_standard.gdshader")
-	fabric.set_shader_parameter("embroidery", load("res://assets/court/shore_standard.webp"))
+	fabric.shader = preload("res://assets/performance/mantle.gdshader")
+	fabric.set_shader_parameter("hanging",true)
+	fabric.set_shader_parameter("mantle", load("res://assets/court/shore_standard.webp"))
 	var cloth := cut_standard()
 	for side in [-1, 1]:
 		hang(cloth, Vector3(side * 3.76, 4.5, -12.62), 0.0, 1.0)

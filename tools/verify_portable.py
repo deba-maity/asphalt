@@ -26,7 +26,7 @@ def main():
                 if not (root/info.filename).resolve().is_relative_to(root): raise SystemExit('Unsafe ZIP member path.')
             z.extractall(root)
         exe=next(root.glob('*/AshenVow.exe'))
-        required=['README.txt','BUILD.json','LICENSE','GODOT_LICENSE.txt','THIRD_PARTY_NOTICES.txt','CREDITS.txt','PERFORMANCE_ASSET_LICENSE.txt','COURT_ASSET_LICENSE.txt','TRIAL_AUDIO_LICENSE.txt','OFL.txt']
+        required=['README.txt','BUILD.json','LICENSE','GODOT_LICENSE.txt','THIRD_PARTY_NOTICES.txt','CREDITS.txt','PERFORMANCE_ASSET_LICENSE.txt','ROCKETBOX_LICENSE.txt','COURT_ASSET_LICENSE.txt','TRIAL_AUDIO_LICENSE.txt','OFL.txt']
         if not all((exe.parent/n).is_file() for n in required): raise SystemExit('Incomplete portable distribution.')
         checks=[('quality',['--test-quality'],'behavior checks passed',60),('campaign',['--campaign-play'],'PLAY: PASS: all six chapters',60),('continue',['--campaign-continue'],'PLAY: Relaunch Continue restored ending, credits, memorial and exactly one canonical death/resurrection.',60)]
         for hz in [30,60]:

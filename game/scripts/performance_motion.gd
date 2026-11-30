@@ -2,6 +2,22 @@ class_name PerformanceMotion
 extends RefCounted
 
 static var curves: Dictionary={}
+static var shared_clips: AnimationLibrary
+static var warden_clips: AnimationLibrary
+
+static func library_for(warden: bool) -> AnimationLibrary:
+	if shared_clips == null:
+		shared_clips = load("res://assets/performance/shore_motion.res")
+	if not warden: return shared_clips
+	if warden_clips == null:
+		warden_clips = AnimationLibrary.new()
+		warden_clips.set_meta("root_scale",shared_clips.get_meta("root_scale"))
+		for clip in shared_clips.get_animation_list():
+			warden_clips.add_animation(clip,shared_clips.get_animation(clip))
+		var stances: AnimationLibrary = load("res://assets/performance/warden_stances.res")
+		for clip in stances.get_animation_list():
+			warden_clips.add_animation(clip,stances.get_animation(clip))
+	return warden_clips
 
 static func turn_fraction(clip: String, time: float) -> float:
 	if curves.is_empty(): curves=JSON.parse_string(FileAccess.get_file_as_string("res://assets/performance/root_motion.json"))

@@ -41,6 +41,7 @@ var loading_progress: ProgressBar
 var story_paused: bool = false
 var rebinding: String=""
 var rebind_back: String=""
+var settings_back := "menu"
 var rebind_status: Label
 var threat_text: Label
 var help_caption: Label
@@ -292,6 +293,9 @@ func trial_layout(enabled: bool) -> void:
 	var trial_ink := style(Color(.035,.045,.05,.78), Color.TRANSPARENT)
 	var archive_ink := style(Color(.055,.08,.10,.94),Color(.75,.64,.42,.35))
 	player_panel.add_theme_stylebox_override("panel", trial_ink if enabled else archive_ink)
+	player_panel.size=Vector2(295,0 if enabled else 143)
+	objective_panel.add_theme_stylebox_override("panel",trial_ink if enabled else archive_ink)
+	objective_panel.size=Vector2(369,0 if enabled else 145)
 	if enabled:
 		var backing := bar_style(Color("17201ddb"))
 		backing.set_corner_radius_all(4)
@@ -314,7 +318,7 @@ func trial_layout(enabled: bool) -> void:
 		if tutorial.get_parent() != objective_details: tutorial.reparent(objective_details, false)
 		tutorial.custom_minimum_size = Vector2(325,0)
 		tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tutorial.add_theme_font_size_override("font_size",19)
+		tutorial.add_theme_font_size_override("font_size",17)
 		tutorial.add_theme_color_override("font_color",Color("d9caa7"))
 	else:
 		if tutorial.get_parent() != hud: tutorial.reparent(hud, false)
@@ -386,7 +390,7 @@ func show_asset_credits() -> void:
 	text(c,"Credits & licenses",30,GOLD)
 	text(c,"Knight armor: piacenti · CC BY 3.0",20)
 	text(c,"Modified rig, bind pose, texture packing and armor palettes.\nopengameart.org/content/knight-2\ncreativecommons.org/licenses/by/3.0/",16)
-	text(c,"Motion and original rig: Quaternius / Gonzalo Furnier · CC0\nCourtyard scans: Poly Haven artists · CC0\nFoley: Kenney · CC0\nInstrument recordings: VSCO 2 CE contributors · CC0",17)
+	text(c,"Rayan's face and hair · Microsoft Rocketbox · MIT\nMotion and original rig: Quaternius / Gonzalo Furnier · CC0\nCourtyard scans: Poly Haven artists · CC0\nFoley: Kenney · CC0\nInstrument recordings: VSCO 2 CE contributors · CC0",17)
 	text(c,"Original game, story, score and cloth: ASHEN VOW contributors\nCreated with Codex assistance · Original code: MIT\nGodot Engine contributors · MIT",17)
 	text(c,"Cinzel typeface: The Cinzel Project Authors · SIL Open Font License 1.1.",16,GOLD)
 	button(c,"Back",show_menu).grab_focus()
@@ -424,7 +428,7 @@ func play() -> void:
 	clear_overlay()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if touch_preferred and world is TrialWorld else Input.MOUSE_MODE_CAPTURED
 	if world is TrialWorld:
-		world.hero.camera.make_current()
+		world.return_to_player()
 		help_caption.text=play_prompt("{journal} Trial guide · {pause} Pause")
 		if world.arrival != null: world.arrival.refresh_hud()
 	else: refresh_tutorial()
@@ -448,8 +452,17 @@ func show_pause() -> void:
 	button(c,"Quit" if main.trial_active else "Save & quit",func(): world.save_current(); main.finish())
 
 func show_settings(back: String, tab: String="Play") -> void:
+	settings_back=back
 	var settings=SettingsPanel.new()
 	settings.draw(self,back,tab)
+
+func finish_settings() -> void:
+	Preferences.apply()
+	Preferences.save()
+	if is_instance_valid(world): world.sun.shadow_enabled=Preferences.shadows
+	main.transitions.low_memory=Preferences.low_memory
+	if settings_back=="menu": show_menu()
+	else: show_pause()
 
 func begin_rebind(action: String, back: String) -> void:
 	rebinding=action
@@ -745,10 +758,7 @@ func _input(event: InputEvent) -> void:
 		elif mode in ["pause","journal"]: play()
 		elif mode == "duel_replays": show_dawn()
 		elif mode in ["archive","credits_info","shore_confirm","dawn"]: show_menu()
-		elif mode == "settings":
-			Preferences.save()
-			if get_tree().paused: show_pause()
-			else: show_menu()
+		elif mode == "settings": finish_settings()
 		elif mode == "dialogue":
 			story_paused=not story_paused
 			get_tree().paused=story_paused
@@ -921,7 +931,7 @@ func show_trial_briefing() -> void:
 	hud.visible=false
 	clear_overlay()
 	if world.arrival != null:
-		world.frame_court()
+		world.frame_arrival()
 		shade(.17)
 		var story = column(panel(overlay,Vector2(54,86),Vector2(458,525)),15)
 		text(story,"THE COUNTING SHORE",16,GOLD)

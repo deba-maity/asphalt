@@ -27,8 +27,6 @@ func begin(figure: PerformanceFigure, accent: Color, departure: bool = false) ->
 				veil = ash.duplicate()
 				veil.set_shader_parameter("tint", armor.albedo_color)
 				veil.set_shader_parameter("color_map", armor.albedo_texture)
-				veil.set_shader_parameter("normal_map", armor.normal_texture)
-				veil.set_shader_parameter("metal", armor.metallic)
 				veils.append(veil)
 		parts.append(instance)
 		originals.append(instance.material_override)

@@ -13,7 +13,7 @@ func run() -> void:
 		var rig: Skeleton3D=model.find_children("*","Skeleton3D",true,false)[0]
 		for part in model.find_children("*","MeshInstance3D",true,false):
 			if not part.visible: part.free()
-		var library: AnimationLibrary=load("res://assets/performance/"+id+"_motion.res").duplicate(true)
+		var library: AnimationLibrary=PerformanceMotion.library_for(id=="warden").duplicate(true)
 		var player=AnimationPlayer.new(); model.add_child(player)
 		player.root_node=player.get_path_to(model)
 		for name in library.get_animation_list():

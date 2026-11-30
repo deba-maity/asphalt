@@ -22,6 +22,8 @@ var camera_shake: bool=false
 var reduced_effects: bool=false
 var fps_cap: int=60
 var render_height: int=720
+var adaptive_resolution := true
+var trial_scale := 1.0
 var antialiasing: int=2
 var fullscreen: bool=false
 var window_height: int=720
@@ -44,7 +46,7 @@ func _ready() -> void:
 	else: load_settings()
 	install_input()
 	apply()
-	get_tree().root.size_changed.connect(update_render_scale)
+	get_tree().root.size_changed.connect(reset_render_scale)
 	Input.joy_connection_changed.connect(_joy_changed)
 
 func install_input() -> void:
@@ -196,6 +198,8 @@ func load_settings(path: String="") -> bool:
 	reduced_effects=boolean_setting(c,"access","reduced_effects",false)
 	fps_cap=integer_setting(c,"video","fps_cap",60)
 	if fps_cap not in [30,60,90,120]: fps_cap=60
+	# A saved display configuration predating adaptive resolution keeps its fixed size.
+	adaptive_resolution=boolean_setting(c,"video","adaptive_resolution",false)
 	render_height=integer_setting(c,"video","render_height",720)
 	if render_height not in [540,720,900,1080]: render_height=720
 	antialiasing=integer_setting(c,"video","antialiasing",2)
@@ -225,17 +229,17 @@ func apply() -> void:
 	if DisplayServer.get_name()!="headless" and not OS.has_feature("web"):
 		root.mode=Window.MODE_FULLSCREEN if fullscreen else Window.MODE_WINDOWED
 		if not fullscreen: root.size=Vector2i(roundi(window_height*16.0/9),window_height)
-	update_render_scale()
+	reset_render_scale()
 	changed.emit()
 
 func display_preset(id: String) -> void:
 	match id:
 		"cool":
-			fps_cap=30; render_height=540; antialiasing=0; shadows=false
+			fps_cap=30; render_height=540; antialiasing=0; shadows=false; adaptive_resolution=false
 		"balanced":
-			fps_cap=60; render_height=720; antialiasing=2; shadows=true
+			fps_cap=60; render_height=720; antialiasing=2; shadows=true; adaptive_resolution=true
 		"sharp":
-			fps_cap=60; render_height=1080; antialiasing=2; shadows=true
+			fps_cap=60; render_height=1080; antialiasing=2; shadows=true; adaptive_resolution=false
 
 func display_profile() -> String:
 	if fps_cap==30 and render_height==540 and antialiasing==0 and not shadows: return "cool"
@@ -243,19 +247,24 @@ func display_profile() -> String:
 	if fps_cap==60 and render_height==1080 and antialiasing==2 and shadows: return "sharp"
 	return "custom"
 
+func reset_render_scale() -> void:
+	trial_scale=1.0
+	update_render_scale()
+
 func update_render_scale() -> void:
 	var root=get_tree().root
 	# The fixed-aspect game area may be letterboxed. Maintain the requested
 	# internal 3D height when the window/display is larger than the HUD base.
 	var area_height=minf(root.size.y,root.size.x*9.0/16)
-	root.scaling_3d_scale=clampf(render_height/maxf(1,area_height),.25,1.0 if OS.has_feature("web") else 2.0)
+	var base := clampf(render_height/maxf(1,area_height),.25,1.0 if OS.has_feature("web") else 2.0)
+	root.scaling_3d_scale=maxf(.25,base*trial_scale)
 
 func save(path: String="") -> bool:
 	if path.is_empty(): path=settings_path
 	var c=ConfigFile.new()
 	for key in ["sensitivity","invert"]: c.set_value("input",key,get(key))
 	for key in ["volume","music_volume","effects_volume","ambient_volume"]: c.set_value("audio",key,get(key))
-	for key in ["shadows","fps_cap","render_height","window_height","fullscreen","antialiasing"]: c.set_value("video",key,get(key))
+	for key in ["shadows","fps_cap","render_height","window_height","fullscreen","antialiasing","adaptive_resolution"]: c.set_value("video",key,get(key))
 	for key in ["difficulty","subtitle_size","camera_shake","reduced_effects"]: c.set_value("access",key,get(key))
 	for key in ["low_memory","speculative_mb"]: c.set_value("streaming",key,get(key))
 	for key in bindings: c.set_value("bindings",key,bindings[key])

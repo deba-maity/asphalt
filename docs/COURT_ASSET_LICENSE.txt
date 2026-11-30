@@ -22,8 +22,9 @@ https://polyhaven.com/a/forest_ground_04
 Sunset Forest: Andreas Mischok
 https://polyhaven.com/a/sunset_forest
 
-Original downloaded geometry/pixels retained; individual rock meshes instanced,
-materials assigned and textures imported at up to 2048 pixels with compression.
+Original source files and pixels retained. The six runtime rock meshes are
+simplified from the source with their original texture coordinates. The court
+uses instancing and compressed texture imports.
 Source URLs and SHA-256: game/assets/court/provenance.json
 
 CC0 1.0 Universal
@@ -142,3 +143,6 @@ Affirmer's express Statement of Purpose.
 
 For more information, please see
 <http://creativecommons.org/publicdomain/zero/1.0/>
+
+Brazier coal and heat maps use original image-generation-assisted artwork. The
+four-view flame atlas was authored with tools/bake_brazier_fire.py (MIT).

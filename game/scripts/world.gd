@@ -93,6 +93,7 @@ func solid_box(size: Vector3, at: Vector3, color: Color, visible_mesh: bool = tr
 
 func batch_scenery() -> void:
 	var batches: Dictionary = {}
+	var inverse := global_transform.affine_inverse()
 	for node in find_children("*","MeshInstance3D",true,false):
 		var ancestor=node.get_parent()
 		var dynamic=false
@@ -102,7 +103,7 @@ func batch_scenery() -> void:
 		if dynamic: continue
 		if node.mesh == null or node.material_override == null:
 			continue
-		var key = str(node.mesh.get_instance_id())+"_"+str(node.material_override.get_instance_id())
+		var key = "%d/%d/%d/%d" % [node.mesh.get_instance_id(),node.material_override.get_instance_id(),node.cast_shadow,node.layers]
 		if not batches.has(key): batches[key] = []
 		batches[key].append(node)
 	for key in batches:
@@ -113,10 +114,12 @@ func batch_scenery() -> void:
 		multi.mesh = entries[0].mesh
 		multi.instance_count = entries.size()
 		for i in entries.size():
-			multi.set_instance_transform(i,entries[i].global_transform)
+			multi.set_instance_transform(i,inverse*entries[i].global_transform)
 		var instance = MultiMeshInstance3D.new()
 		instance.multimesh = multi
 		instance.material_override = entries[0].material_override
+		instance.cast_shadow = entries[0].cast_shadow
+		instance.layers = entries[0].layers
 		add_child(instance)
 		for entry in entries:
 			entry.queue_free()

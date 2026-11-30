@@ -45,8 +45,13 @@ func training() -> bool:
 
 func configure(actor: Fighter) -> void:
 	var figure := actor.figure as PerformanceFigure
+	figure.is_regent = stage == WARDEN
+	TrialCostume.dress(figure.body_skeleton,stage)
 	figure.regalia = EchoRegalia.fit(figure, stage)
-	if not training(): return
+	if not training():
+		actor.model.config.attacks.heavy["windup_pose"]="Warden_Cleave"
+		actor.model.config.attacks.heavy["return_pose"]="Warden_Cleave_Rec"
+		return
 	var data=entry()
 	actor.model.max_health=data.health; actor.model.health=data.health
 	actor.definition=actor.definition.duplicate(true)
@@ -69,13 +74,11 @@ func configure(actor: Fighter) -> void:
 		for surface in piece.mesh.get_surface_count():
 			var armor = piece.get_surface_override_material(surface)
 			if armor is StandardMaterial3D:
-				armor.albedo_color = echo_color
-				armor.rim_enabled = true
-				armor.rim = .72
-				armor.rim_tint = .85
-				armor.emission_enabled = true
+				armor.albedo_color = Color("9a9c9b").lerp(echo_color,.37)
+				armor.rim = .40
+				armor.rim_tint = .52
 				armor.emission = echo_color
-				armor.emission_energy_multiplier = .12
+				armor.emission_energy_multiplier = .035
 	var cape=actor.figure.cape.material_override
 	cape.set_shader_parameter("cloth_color",[Color("716350"),Color("435d63"),Color("695044")][stage])
 

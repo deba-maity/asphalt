@@ -10,8 +10,11 @@ Verify SHA-256 using SHA256SUMS.txt from the same release. Do not disable securi
 software. Download only from the project repository chosen by its owner.
 
 PLAY
-Choose Play - The Ashen Trial for the opening story and three teaching echoes,
-then the Cinder Warden. Warden duel - skip lessons starts the full fight directly.
+Choose Begin journey for the Counting Shore. Read the Keeper's offer and
+accept it. Walk to the marked ember and press E to call a peaceful echo.
+Use Q to lock on, approach the chalk arc, then strike, guard and roll.
+Press E when ready for the first fight. Three teaching echoes lead to the
+Cinder Warden. Warden duel on the title screen starts that fight directly.
 Health and draughts refill between lessons; a loss retries the current encounter.
 Light attacks form a three-move chain; the finisher cuts twice. Queue the next
 strike during recovery. Guard/parry, roll and preserve stamina. Healing arrives
@@ -52,7 +55,10 @@ Display: 540p through 1080p 3D, 30/60/90/120 cap, off/2x/4x MSAA,
 window/fullscreen and shadows. Fresh settings use a 60 FPS cap and 2x MSAA.
 Existing preferences are retained. Display presets: Lower power uses 30 FPS,
 540p and no shadows/MSAA; Balanced uses 60 FPS/720p; Sharper uses 60 FPS/1080p.
-Menus suspend world animation. Switching apps pauses and limits idle updates.
+On the Counting Shore, Balanced adjusts the 3D resolution to frame delivery.
+The Display menu lets you change this independently. Text stays sharp.
+Title and story screens run at up to 30 FPS. Switching apps pauses play
+and limits idle updates to 10 FPS.
 A selected cap is not a guarantee of sustained performance on your hardware.
 
 SAVES, LOGS AND UPDATES
@@ -90,5 +96,5 @@ settings, logs and a backed-up save if relevant. Do not include personal files.
 Repository: https://github.com/deba-maity/asphalt (ashen-vow branch).
 
 Credits and licenses: CREDITS.txt, LICENSE, GODOT_LICENSE.txt,
-PERFORMANCE_ASSET_LICENSE.txt, COURT_ASSET_LICENSE.txt, TRIAL_AUDIO_LICENSE.txt,
+PERFORMANCE_ASSET_LICENSE.txt, ROCKETBOX_LICENSE.txt, COURT_ASSET_LICENSE.txt, TRIAL_AUDIO_LICENSE.txt,
 THIRD_PARTY_NOTICES.txt. Working title; no trademark clearance claimed.

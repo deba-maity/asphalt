@@ -1,64 +1,57 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 cloth_color : source_color = vec4(.21,.09,.065,1.0);
-uniform vec4 trim_color : source_color = vec4(.42,.32,.17,1.0);
-uniform sampler2D cloth_map : source_color, filter_linear_mipmap_anisotropic;
-uniform sampler2D cloth_normal : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D mantle : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D cloth_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform vec4 cloth_color : source_color = vec4(1.0);
 uniform int oath = -1;
-uniform bool wayfarer = false;
+uniform bool hanging = false;
+uniform float wind_time = 0.0;
 uniform float heat : hint_range(0.0,1.0) = 0.0;
 
-float line_segment(vec2 p, vec2 a, vec2 b, float width) {
-	vec2 segment=b-a;
-	float distance=length(p-a-segment*clamp(dot(p-a,segment)/dot(segment,segment),0.0,1.0));
-	return 1.0-smoothstep(width,width+.003,distance);
+float drape(vec2 uv, float phase) {
+	float pleat = cos(uv.x * 21.0) * (0.032 + 0.025 * uv.y);
+	float gust = 0.6 + 0.4 * sin(wind_time * 0.53 + phase);
+	float ripple = sin(uv.y * 7.0 - wind_time * 2.3 + phase + uv.x * 3.0);
+	float flutter = sin(uv.y * 13.0 - wind_time * 3.3 + uv.x * 7.0);
+	return pleat + uv.y * uv.y * (0.12 + gust * (0.135 * ripple + 0.03 * flutter));
 }
 
+void vertex() {
+	if (hanging) {
+		float phase = MODEL_MATRIX[3].x * 0.73 + MODEL_MATRIX[3].z * 0.37;
+		VERTEX.z += drape(UV, phase);
+		float dz_dx = (drape(UV + vec2(0.005, 0.0), phase) - drape(UV - vec2(0.005, 0.0), phase)) / 0.015;
+		float dz_dy = (drape(UV - vec2(0.0, 0.005), phase) - drape(UV + vec2(0.0, 0.005), phase)) / 0.023;
+		NORMAL = normalize(vec3(-dz_dx, -dz_dy, 1.0));
+	}
+}
 void fragment() {
-	vec3 weave=texture(cloth_map,UV*vec2(3.0,4.0)).rgb;
-	float edge=min(min(UV.x,1.0-UV.x),1.0-UV.y);
-	float border=smoothstep(.018,.023,edge)*(1.0-smoothstep(.034,.039,edge));
-	float seam=(1.0-smoothstep(.002,.004,abs(edge-.047)))*step(.48,fract((UV.x+UV.y)*95.0));
-	vec2 p=(UV-vec2(.50,.33))*vec2(1.0,1.3);
-	float ring=1.0-smoothstep(.004,.008,abs(length(p)-.11));
-	// An interrupted seal and the diagonal vow stroke, drawn in UV space.
-	ring*=step(.025,abs(p.x+.018));
-	float stroke=line_segment(p,vec2(-.035,-.14),vec2(.035,.14),.005);
-	float emblem=max(ring,stroke)*.6;
-	if (wayfarer) {
-		// A beacon under a rising sun; the broad bars survive at chase-camera distance.
-		vec2 crest = (UV - vec2(.48,.42)) * vec2(1.0,1.22);
-		float sail = line_segment(crest,vec2(-.085,.075),vec2(-.023,-.066),.010);
-		sail = max(sail,line_segment(crest,vec2(.073,.075),vec2(.021,-.066),.010));
-		sail = max(sail,line_segment(crest,vec2(-.095,.075),vec2(.087,.075),.010));
-		sail = max(sail,line_segment(crest,vec2(-.047,-.068),vec2(.047,-.068),.010));
-		float sunrise = (1.0 - smoothstep(.007,.014,abs(length(crest - vec2(0.,-.055)) - .115))) * step(crest.y,-.068);
-		float sea = (1.0-smoothstep(.006,.013,abs(crest.y-.112-.012*cos(crest.x*47.0)))) * (1.0-smoothstep(.085,.126,abs(crest.x)));
-		emblem = max(max(sail,sunrise),sea);
-	}
-	if (oath >= 0) {
-		// Each teaching echo wears another bar of the shore's device.
-		float stitch = 0.0;
-		for (int i = 0; i < 3; i++) {
-			if (i > oath) break;
-			float y = .03 + .046 * float(i);
-			float wave = abs(p.y - y - .012 * sin(28.0 * p.x));
-			stitch = max(stitch,(1.0-smoothstep(.006,.013,wave))*(1.0-smoothstep(.105,.119,abs(p.x))));
+	if (hanging) {
+		ALBEDO = texture(mantle,UV).rgb;
+		ROUGHNESS = .91;
+		SPECULAR = .18;
+	} else {
+		vec3 dyed = texture(mantle, UV).rgb;
+		// Bronze embroidery is warmer and lighter than either wool dye.
+		float braid = smoothstep(.025,.14,dyed.r-dyed.b) * smoothstep(.015,.19,dyed.g);
+		float wear = smoothstep(.55,1.0,UV.y);
+		if (oath >= 0 && oath < 3) {
+			float value = dot(dyed,vec3(.28,.58,.14));
+			vec3 lesson_dye = value * (vec3(.49) + cloth_color.rgb * 4.1);
+			dyed = mix(lesson_dye,dyed,braid);
+			// Small tide bars let players recognize the sword tutors from behind.
+			vec2 p = UV - vec2(.5,.69);
+			float bars = 1.0 - smoothstep(.003,.012,abs(fract((p.y+.025)/.050)-.5)*.050);
+			bars *= smoothstep(-.02,.0,p.y) * (1.0-smoothstep(.050*float(oath)+.018,.050*float(oath)+.034,p.y));
+			bars *= 1.0-smoothstep(.073,.09,abs(p.x));
+			dyed = mix(dyed,vec3(.49,.34,.17),bars*.72);
 		}
-		float sun = (1.0-smoothstep(.004,.012,abs(length(p-vec2(0.,-.03))-.081)))*step(p.y,-.030);
-		emblem = max(sun, stitch) * .90;
+		ALBEDO = dyed * 1.12;
+		NORMAL_MAP = texture(cloth_normal,UV*vec2(2.7,3.8)).rgb;
+		NORMAL_MAP_DEPTH = mix(.20,.32,wear);
+		ROUGHNESS = mix(.94,.62,braid);
+		METALLIC = braid*.20;
+		EMISSION = vec3(1.0,.29,.06)*heat*braid*.48;
 	}
-	// Faded dye at the hem leaves the large folds to the actual cloth mesh.
-	float hem = smoothstep(.51, .99, UV.y);
-	vec3 base = cloth_color.rgb * mix(vec3(.77), weave, .52) * mix(vec3(1.0), vec3(1.17,1.12,1.08), hem);
-	float yoke = .15 + .065 * (1.0 - abs(UV.x * 2.0 - 1.0));
-	float braid = wayfarer ? 1.0 - smoothstep(.005,.015,abs(UV.y - yoke)) : 0.0;
-	if (wayfarer) base *= mix(.62, 1.0, smoothstep(yoke-.01,yoke+.014,UV.y));
-	ALBEDO=mix(base,trim_color.rgb*mix(vec3(.85),weave,.48),max(max(border,seam*.65),max(emblem,braid*.83)));
-	EMISSION=vec3(.89,.27,.055)*heat*emblem*.8;
-	ROUGHNESS=.95;
-	NORMAL_MAP=texture(cloth_normal,UV*vec2(3.0,4.0)).rgb;
-	NORMAL_MAP_DEPTH=.30;
-	// The geometry already carries the split hem. No alpha/transparency pass.
 }

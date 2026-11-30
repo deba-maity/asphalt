@@ -3,6 +3,7 @@ extends AudioStreamPlayer
 
 var world: TrialWorld
 var synchronized=AudioStreamSynchronized.new()
+static var loops: Array[AudioStreamWAV] = []
 var intensity: float=0
 var presence: float=0
 var starts: int=0
@@ -11,11 +12,14 @@ func _ready() -> void:
 	world=get_parent()
 	bus="Music"
 	synchronized.stream_count=2
-	for index in 2:
-		var music=load("res://assets/trial_audio/"+("score_base" if index==0 else "score_intensity")+".wav").duplicate() as AudioStreamWAV
-		music.loop_end=int(round(music.get_length()*music.mix_rate))
-		music.loop_mode=AudioStreamWAV.LOOP_FORWARD
-		synchronized.set_sync_stream(index,music)
+	if loops.is_empty():
+		for id in ["score_base","score_intensity"]:
+			var music := load("res://assets/trial_audio/"+id+".wav") as AudioStreamWAV
+			music.loop_end = roundi(music.get_length()*music.mix_rate)
+			music.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			loops.append(music)
+	for index in loops.size():
+		synchronized.set_sync_stream(index,loops[index])
 	synchronized.set_sync_stream_volume(0,-15)
 	synchronized.set_sync_stream_volume(1,-80)
 	stream=synchronized; volume_db=-80; starts=1

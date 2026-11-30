@@ -41,7 +41,7 @@ func rotate_bone_toward(rig: Skeleton3D, bone: int, from: Vector3, to: Vector3) 
 	rig.set_bone_pose_rotation(bone,parent_rotation.inverse()*global_rotation)
 	rig.force_update_all_bone_transforms()
 
-func solve(rig: Skeleton3D, hip: int, knee: int, ankle: int, target: Vector3, weight: float) -> void:
+func solve(rig: Skeleton3D, hip: int, knee: int, ankle: int, target: Vector3, weight: float, pole_hint: Vector3=Vector3.ZERO) -> void:
 	var a=rig.get_bone_global_pose(hip).origin
 	var b=rig.get_bone_global_pose(knee).origin
 	var c=rig.get_bone_global_pose(ankle).origin
@@ -50,7 +50,8 @@ func solve(rig: Skeleton3D, hip: int, knee: int, ankle: int, target: Vector3, we
 	var reach=target-a
 	var distance=clampf(reach.length(),absf(upper-lower)+.002,(upper+lower)*.995)
 	var direction=reach.normalized()
-	var pole=(b-a)-direction*(b-a).dot(direction)
+	var guide: Vector3 = b-a if pole_hint.is_zero_approx() else pole_hint
+	var pole=guide-direction*guide.dot(direction)
 	if pole.length()<.001: pole=Vector3.FORWARD-direction*Vector3.FORWARD.dot(direction)
 	pole=pole.normalized()
 	var along=(upper*upper+distance*distance-lower*lower)/(2*distance)
@@ -103,5 +104,6 @@ func apply(rig: Skeleton3D, actor: CharacterBody3D, state: String, speed: float)
 		offset.y=maxf(offset.y,ground.y-position.y)
 		offset=offset.limit_length(.22)
 		max_correction=maxf(max_correction,offset.length())
+		if offset.length_squared()<.00000001: continue
 		var ankle_world=rig.to_global(rig.get_bone_global_pose(ankle).origin)
 		solve(rig,indices[side][0],indices[side][1],ankle,rig.to_local(ankle_world+offset),1)

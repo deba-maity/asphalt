@@ -13,6 +13,9 @@ func _ready() -> void:
 	add_child(bank)
 	var sea := MeshInstance3D.new()
 	sea.name = "TidalWater"
+	# The sea starts beyond the headland. The wide mesh bounds also cover
+	# the court, where braziers would otherwise select local light variants.
+	sea.layers = 4
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(340, 340)
 	plane.subdivide_width = 55
@@ -65,7 +68,7 @@ static func headland() -> ArrayMesh:
 	return mesh
 
 func sea_stacks() -> void:
-	var rocks: Node3D = load("res://assets/court/rock_moss_set_01/rock_moss_set_01.gltf").instantiate()
+	var rocks: Node3D = load("res://assets/court/rock_moss_set_01/shore_rocks.glb").instantiate()
 	var shapes := rocks.find_children("*", "MeshInstance3D", true, false)
 	var slate := (shapes[0] as MeshInstance3D).get_active_material(0).duplicate() as StandardMaterial3D
 	slate.albedo_color = Color("657779")
