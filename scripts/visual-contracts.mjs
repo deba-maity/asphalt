@@ -17,6 +17,7 @@ try {
     const THREE=await import('/node_modules/three/build/three.module.js');
     const {createVehicle,animateVehicle,alignVehicleToSurface,disposeVehicle}=await import('/src/vehicle.js');
     const {vehicles}=await import('/src/data.js');
+    const {modelFootprint}=await import('/src/contact.js');
     const {Effects}=await import('/src/effects.js');const {SkidTrails}=await import('/src/skid-trails.js');
     const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1.6,.1,200);
     const renderer=new THREE.WebGLRenderer();renderer.setSize(480,300);
@@ -24,6 +25,17 @@ try {
     const results=[];
     for(const spec of vehicles) {
       const model=createVehicle(spec,spec.color);scene.add(model);
+      const measured=modelFootprint(model),baked=model.userData.footprint;
+      const support=(shape,x,z)=>Math.max(...shape.points.map(p=>p.x*x+p.z*z));
+      for(let k=0;k<32;k++){
+        const t=k*Math.PI/16,x=Math.cos(t),z=Math.sin(t);
+        if(Math.abs(support(measured,x,z)-support(baked,x,z))>.002)
+          throw Error("Baked contact differs from visible body: "+spec.name);
+      }
+      if(Math.abs(measured.top-baked.top)>.002 || Math.abs(measured.bottom-baked.bottom)>.002)
+        throw Error("Baked contact differs vertically: "+spec.name);
+      const rims=model.userData.wheelExposure;
+      if(!rims || rims.faces.some(face=>face.visible) || rims.faces.length!==4)throw Error("Incorrect stationary wheel exposure: "+spec.name);
       let handError=0;
       for(let i=0;i<180;i++){
         animateVehicle(model,35,true,i/60,Math.sin(i/45)*.6,i>140,true,1/60);
@@ -37,6 +49,10 @@ try {
         model.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))throw Error(`Invalid pose: ${spec.name}`);});
         if(data.bodies && data.bodies[0].quaternion.angleTo(data.bodies[1].quaternion)>.00001)throw Error('Detail levels disagree on suspension pose');
       }
+      const moderate=rims.finish.opacity;
+      animateVehicle(model,70,false,3,0,false,false,1/60);
+      if(moderate<=.015 || rims.finish.opacity<moderate || rims.finish.opacity<.52 || rims.faces.some(face=>!face.visible))
+        throw Error("Rim exposure does not follow angular speed: "+spec.name);
       if(handError>.00001)throw Error(`Rider hands detach: ${spec.name} / ${handError}`);
       const data = model.userData;
       if (data.rider) {
@@ -106,6 +122,24 @@ try {
     const guide = new THREE.Group(); guide.name = 'instances:routeGuidanceArrows:test'; scene.add(guide);
     const photoGame = {scene,camera,renderer,lowPower:true,player:{mesh:car,spec:vehicles[0],surfaceY:0},
       world:{group:scene,map:{name:'Test circuit',accent:'#aceeaa'},finishForward:new THREE.Vector3(0,0,1),finishLine:new THREE.Vector3()}};
+    const {loadGridPerson}=await import('/src/grid-people.js');
+    const starter=await loadGridPerson("starter"),staff=new THREE.Group();starter.group.add(staff);
+    const oldOrientation=new THREE.Quaternion(),palm=new THREE.Vector3();
+    const smooth=t=>THREE.MathUtils.smoothstep(t,0,1);
+    for(let i=0;i<196;i++){
+      const seconds=i/25,lift=smooth((seconds-4.8)/.93)*(1-.68*smooth((seconds-6.58)/.6));
+      const wave=Math.sin((seconds-5.05)*4)*smooth((seconds-5)/.78);
+      starter.walkToMark((seconds-3.99)/1.18);starter.pose(wave,lift,seconds);
+      staff.rotation.set(.15-.18*lift,.10-.16*wave,1.35-.93*lift+.68*wave*lift);
+      starter.holdFlag(staff);
+      starter.arms.R.end.getWorldPosition(palm);
+      if(palm.distanceTo(staff.getWorldPosition(new THREE.Vector3()))>.13)
+        throw Error("Signal staff is outside the starter's palm");
+      if(i && oldOrientation.angleTo(staff.quaternion)>.49)
+        throw Error("Flag jumps between adjacent film frames at "+seconds+": "+oldOrientation.angleTo(staff.quaternion));
+      oldOrientation.copy(staff.quaternion);
+    }
+    starter.dispose();
     const originalRender = renderer.render.bind(renderer), exposures=[];
     renderer.setDrawingBufferSize(200,350,.7);
     const originalBuffer = [renderer.domElement.width,renderer.domElement.height,true];

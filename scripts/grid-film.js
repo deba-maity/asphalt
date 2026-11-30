@@ -45,7 +45,8 @@ function frame(seconds) {
     const dw=photo.width/zoom,dh=dw*h/w;
     ctx.drawImage(photo,(photo.width-dw)*(.35+fraction*.20),(photo.height-dh)*.42,dw,dh,0,0,w,h);
   }else{
-    const lift=smooth((t-4.46)/1.13)*(1-.68*smooth((t-6.58)/.6));
+    starter.walkToMark((t-3.99)/1.18);
+    const lift=smooth((t-4.80)/.93)*(1-.68*smooth((t-6.58)/.6));
     const wave=Math.sin((t-5.05)*4.0)*smooth((t-5)/.78);
     starter.pose(wave,lift,t);
     flag.group.rotation.set(.15-.18*lift,.10-.16*wave,1.35-.93*lift+.68*wave*lift);
@@ -61,8 +62,8 @@ function frame(seconds) {
       const k=(t-3.35)/1.10;
       lens([7.24-k*.37,.91+k*.12,1.97+k*.12],[4.62,1.10,-1.07],38);
     }else if(t<6.80){
-      const k=(t-4.45)/2.35;
-      lens([1.17-k*.29,1.36+k*.12,5.36-k*.32],[.15-.24*lift,1.28+.40*lift,.92],41);
+      const k=smooth((t-4.45)/2.35);
+      lens([1.48-k*.59,1.04+k*.44,5.55-k*.45],[.21-.27*lift,1.04+.65*lift,.76],43-k*2);
     }else{
       const k=(t-6.8)/(duration-6.8);
       lens([-3.4-k*.75,.39+k*.10,3.05+k*1.3],[-.72,.87,-.75+k*1.10],49);

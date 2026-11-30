@@ -19,6 +19,7 @@ export function facadeMaterials(world) {
   const office = surfaceTexture(officeURL);
   const hotel = surfaceTexture(hotelURL);
   const shop = surfaceTexture(shopURL);
+  const party = surfaceTexture(new URL("./architecture/party-wall.webp",import.meta.url).href);
 
   function facade(texture, width, height, tint, light, shopfront = false, metric = false) {
     const surface = world.material({ map: texture, color: tint, roughness: .67, metalness: .12 });
@@ -57,6 +58,7 @@ export function facadeMaterials(world) {
   const masonry = facade(hotel, 23.2, 19.2, 0xdad4c8, .83);
   return {
     curtain, masonry,
+    party:facade(party,13.8,12.5,0xbbada0,0),
     rooms:world.material({map:hotel,emissiveMap:hotel,emissive:0xf8d6a7,emissiveIntensity:.80,roughness:.32,metalness:.19}),
     towerGlass:facade(office,21.6,20.1,0xaebfc9,.97,false,true),
     towerStone:facade(hotel,23.2,19.2,0xc8baa5,.80,false,true),

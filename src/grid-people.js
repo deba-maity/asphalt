@@ -25,19 +25,29 @@ function aim(bone, child, destination, space) {
   bone.quaternion.premultiply(turn).normalize();
 }
 
-function placeArm(person, arm, x, y, z, outside) {
+function placeLimb(person, arm, x, y, z, bendX, bendY, bendZ) {
   person.group.worldToLocal(arm.upper.getWorldPosition(shoulder));
   wrist.set(x,y,z);
   along.subVectors(wrist,shoulder);
   const reach = THREE.MathUtils.clamp(along.length(), Math.abs(arm.a-arm.b)+.001, arm.a+arm.b-.001);
   along.normalize();
   wrist.copy(shoulder).addScaledVector(along,reach);
-  outward.set(outside*.85,-.62,-.46);
+  outward.set(bendX,bendY,bendZ);
   outward.addScaledVector(along,-outward.dot(along)).normalize();
   const bend = (arm.a*arm.a-arm.b*arm.b+reach*reach)/(2*reach);
   elbow.copy(shoulder).addScaledVector(along,bend).addScaledVector(outward,Math.sqrt(Math.max(0,arm.a*arm.a-bend*bend)));
   aim(arm.upper,arm.lower,elbow,person.group);
-  aim(arm.lower,arm.hand,wrist,person.group);
+  aim(arm.lower,arm.end,wrist,person.group);
+}
+
+function placeArm(person,arm,x,y,z,side) {
+  placeLimb(person,arm,x,y,z,side*.85,-.62,-.46);
+}
+
+function jointChain(upper,lower,end) {
+  const a=upper.getWorldPosition(origin).distanceTo(lower.getWorldPosition(target));
+  const b=lower.getWorldPosition(origin).distanceTo(end.getWorldPosition(target));
+  return {upper,lower,end,a,b};
 }
 
 // Rocketbox hands are authored X down the fingers, Y into the palm. Express
@@ -82,22 +92,24 @@ export async function loadGridPerson(role) {
     }
   });
   const bone = key => bones.get(("Bip01"+key).toLowerCase());
-  const arms = {};
+  const arms = {},legs=[];
   for (const side of ["L","R"]) {
     const upper=bone(side+"UpperArm"), lower=bone(side+"Forearm"), hand=bone(side+"Hand");
-    const a=upper.getWorldPosition(origin).distanceTo(lower.getWorldPosition(target));
-    const b=lower.getWorldPosition(origin).distanceTo(hand.getWorldPosition(target));
-    arms[side]={upper,lower,hand,a,b};
+    arms[side]=jointChain(upper,lower,hand);
+    const foot=bone(side+"Foot"),leg=jointChain(bone(side+"Thigh"),bone(side+"Calf"),foot);
+    leg.standing=group.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));
+    leg.sole=foot.getWorldQuaternion(new THREE.Quaternion());legs.push(leg);
     curlFingers(hand,side,bone,role==="starter" && side==="R");
   }
   const head=bone("Head"), spine=bone("Spine2");
   const headRest=head.quaternion.clone(), spineRest=spine.quaternion.clone();
-  const person={group,arms,role,hand:new THREE.Vector3(),pose,holdFlag,dispose};
-  const hand=arms.R.hand, handRest=hand.quaternion.clone();
+  const person={group,arms,role,hand:new THREE.Vector3(),pose,holdFlag,walkToMark,dispose};
+  const hand=arms.R.end, handRest=hand.quaternion.clone();
   const pointer=bone("RFinger1"),little=bone("RFinger4"),middle=bone("RFinger2");
   const knuckle=middle ? hand.worldToLocal(middle.getWorldPosition(new THREE.Vector3())) : new THREE.Vector3(8,0,0);
   const handlePoint=knuckle.clone();handlePoint.x*=.87;handlePoint.y+=2.1;
   const fingerLine=new THREE.Vector3(),poleLine=new THREE.Vector3(),handFrame=new THREE.Quaternion();
+  let gripSign;
   function holdFlag(flag){
     if(!pointer || !little)return;
     // A rounded staff passes across the knuckles. Turn the wrist toward its
@@ -106,7 +118,9 @@ export async function loadGridPerson(role) {
     group.worldToLocal(pointer.getWorldPosition(target));
     fingerLine.sub(target).normalize();
     poleLine.set(0,1,0).applyQuaternion(flag.quaternion);
-    if(fingerLine.dot(poleLine)<0)fingerLine.negate();
+    // The same end of the pole stays at the index finger throughout the wave.
+    gripSign??=fingerLine.dot(poleLine)<0?-1:1;
+    fingerLine.multiplyScalar(gripSign);
     turn.setFromUnitVectors(fingerLine,poleLine);
     const angle=turn.angleTo(identity);
     if(angle>.82)turn.identity().slerp(orientation.setFromUnitVectors(fingerLine,poleLine),.82/angle);
@@ -118,6 +132,25 @@ export async function loadGridPerson(role) {
     flag.quaternion.premultiply(turn.setFromUnitVectors(poleLine,fingerLine));
     person.hand.copy(group.worldToLocal(hand.localToWorld(target.copy(handlePoint))));
     flag.position.copy(person.hand);
+  }
+  let mark;
+  function walkToMark(progress,distance=.64){
+    // Walk into the light in two steps. Each support foot stays over one
+    // point on the set while the hips travel past it, then the weight settles.
+    mark??=group.position.clone();
+    const p=THREE.MathUtils.clamp(progress,0,1),travel=distance*THREE.MathUtils.smootherstep(p,0,1);
+    const sway=-.017*Math.sin(p*Math.PI*2),drop=-.047*Math.sin(p*Math.PI);
+    group.position.copy(mark);group.translateZ(travel-distance);group.translateX(sway);group.position.y+=drop;
+    for(const [i,leg] of legs.entries()){
+      const swing=THREE.MathUtils.clamp(p*2-i,0,1),arch=Math.sin(Math.PI*swing);
+      const step=(distance+(i===0?-.045:.025))*THREE.MathUtils.smootherstep(swing,0,1);
+      const rest=leg.standing;
+      placeLimb(person,leg,rest.x-sway,rest.y+.085*arch-drop,rest.z+step-travel,
+        i===0?.06:-.06,0,1);
+      leg.end.parent.getWorldQuaternion(orientation).invert();
+      leg.end.quaternion.copy(orientation).multiply(group.getWorldQuaternion(turn)).multiply(leg.sole);
+      leg.end.rotateZ(.12*Math.sin(2*Math.PI*swing));
+    }
   }
   const nod = new THREE.Euler();
   function pose(wave=0, lift=0, seconds=0, facing=0) {

@@ -14,7 +14,7 @@ import { parkedCar } from "./street-cars.js";
 import { installStreetLighting } from "./street-lighting.js";
 import { facadeMaterials } from "./city-facades.js";
 import { architecturalModel, placeCityBlock } from "./meridian-blocks.js";
-import { meridianSpire, arcTower } from "./meridian-towers.js";
+import { meridianSpire, arcTower, midtownRoof } from "./meridian-towers.js";
 import { makeDistrictLandmark, makeSceneryKit, onWheelPlaza } from "./district-landmarks.js";
 import { makeFinishMarshal } from "./finish-marshal.js";
 import { addCoastWater, isOpenWater, quayEdge } from "./coastal-water.js";
@@ -279,14 +279,14 @@ export class World {
           buildingCap: map.environment?.maxBuildingsMobile ?? 42,
           landmarkCap: 6,
           streetStride: 2,
-          skylineCount: 62,
+          skylineCount: 30,
           pointLights: 0,
         }
       : {
           buildingCap: Math.min(map.environment?.maxBuildingsDesktop ?? 60, 60),
           landmarkCap: 7,
           streetStride: 1,
-          skylineCount: 64,
+          skylineCount: 36,
           pointLights: 0,
         };
 
@@ -2211,7 +2211,7 @@ export class World {
       darkGlass: fronts.blue,
       horizon: fronts.horizon,
       towerGlass:fronts.towerGlass, towerStone:fronts.towerStone,
-      block:{office:fronts.curtain,brick:fronts.masonry,stone:fronts.bronze,room:fronts.rooms,
+      block:{office:fronts.curtain,brick:fronts.masonry,party:fronts.party,stone:fronts.bronze,room:fronts.rooms,
         shop:fronts.shops,detail:this.material({vertexColors:true,roughness:.68,metalness:.14})},
 
       roof: this.material({
@@ -4025,11 +4025,11 @@ export class World {
     for (let i = 0; i < this.quality.skylineCount; i++) {
       const angle = (i / this.quality.skylineCount) * TAU + r() * 0.08;
 
-      const radius = 380 + r() * 155;
+      const radius = 353 + r() * 132;
 
-      const h = 34 + r() * 138;
+      const h = (i%4===0 ? 54 : 20) + r() * 35;
 
-      const w = 12 + r() * 26;
+      const w = 17 + r() * 16;
       const depth = w * (.7 + r() * .7);
       const footprint = Math.hypot(w, depth) / 2;
       const radial = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
@@ -4041,11 +4041,11 @@ export class World {
       if (!fits()) continue;
 
       this.addBuildingPart(
-        "farSkyline",
+        "midtown-setback",
         farMat,
-        point.setY(h / 2),
+        point.setY(0),
         [w, h, depth],
-        0,
+        i%3*.22,midtownRoof(i),
       );
     }
   }
@@ -4938,6 +4938,9 @@ export class World {
 
   createVisibilityCells() {
     this.visibilityCells = [];
+    // A building enters the draw list when its nearest point reaches the
+    // draw distance. Clip beyond its opposite wall and the chase camera.
+    this.clipPadding=100;
     for (const object of this.group.children) {
       if (!object.isMesh || object.frustumCulled === false) continue;
       if (!object.geometry.boundingSphere)
@@ -4950,7 +4953,9 @@ export class World {
           : object.geometry.boundingSphere
       ).clone();
       sphere.applyMatrix4(object.matrixWorld);
-      if (sphere.radius > 160) continue;
+      const architecture=object.name.startsWith("instances:");
+      if (sphere.radius > 160 && !architecture) continue;
+      if(architecture)this.clipPadding=Math.max(this.clipPadding,2*sphere.radius+22);
       this.visibilityCells.push({ object, sphere });
     }
     this.visibilityTimer = 0;

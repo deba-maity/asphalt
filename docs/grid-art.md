@@ -1,6 +1,6 @@
 # Nightshift grid and Meridian art
 
-The original bitmap plates below were made with ImageGen in generate mode and resized to WebP. The flag sweep, vehicle shots, wheel motion and lighting in the starting film are rendered with Three.js. The sound is original synthesized engine and cloth foley.
+The original bitmap plates below were made with ImageGen in generate mode and resized to WebP. The flag sweep, vehicle shots, wheel motion and lighting in the starting film are rendered with Three.js. The sound is original synthesized engines, footsteps and cloth foley.
 
 ## Rebuild the starting film
 
@@ -76,3 +76,9 @@ Material capture for a modern nighttime racing game: hyperrealistic flat seamles
 The rider’s [rear suit panel](../src/garage/racing-leather.webp) is original generated artwork. The UV brief called for a flat, front-lit swatch of graphite perforated racing leather, ivory shoulder inserts, crimson panels, double stitching and black accordion stretch channels. It follows the moulded back protector, with the shoulder blades at the top.
 
 With the development server running, `node scripts/bake-fleet-portraits.mjs http://127.0.0.1:5173/ src/garage/fleet.webp` photographs every playable vehicle from the same studio camera, with its actual wheels, paint, rider and trim. The garage displays that single image sheet.
+
+### Vehicle motion and street detailing
+
+Rebuild the close wheel exposure and collision outlines with `node scripts/bake-vehicle-dynamics.mjs http://127.0.0.1:5173/`. Each exposure profile averages the actual wheel around its axle. The game blends it over the rotating spokes according to angular speed and the chosen frame rate. Each contact outline comes from the complete near vehicle in its starting pose, including the rider where applicable.
+
+The [brick party wall](../src/architecture/party-wall.webp) is an original generated orthographic elevation of weathered russet masonry, patched openings, ironwork and vents. The four projecting shop signs use the game's Barlow Condensed and DM Mono lettering. Rebuild the signs with `python scripts/draw-shop-signs.py` using Pillow.

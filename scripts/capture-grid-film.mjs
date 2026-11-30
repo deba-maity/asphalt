@@ -13,8 +13,9 @@ try{
   await page.goto(new URL("scripts/grid-film.html",base).href);
   await page.waitForFunction(()=>window.gridFilm,null,{timeout:60000});
   const duration=await page.evaluate(()=>gridFilm.duration);
-  ffmpeg=spawn(encoder,["-hide_banner","-loglevel","warning","-threads","1","-f","image2pipe","-framerate","25","-vcodec","mjpeg","-i","pipe:0","-i",wav,
-    "-c:v","libx264","-preset","medium","-crf","23","-pix_fmt","yuv420p","-threads","1","-c:a","aac","-b:a","96k","-movflags","+faststart","-shortest","-y",output],
+  ffmpeg=spawn(encoder,["-hide_banner","-loglevel","error","-threads","1","-f","image2pipe","-framerate","25","-vcodec","mjpeg","-i","pipe:0","-i",wav,
+    "-vf","scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p",
+    "-c:v","libx264","-preset","medium","-crf","23","-color_range","tv","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-threads","1","-c:a","aac","-b:a","96k","-movflags","+faststart","-shortest","-y",output],
     {stdio:["pipe","inherit","inherit"],windowsHide:true});
   const finished=once(ffmpeg,"close");finished.catch(()=>{});
   for(let i=0;i<Math.round(duration*25);i++){

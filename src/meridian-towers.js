@@ -5,6 +5,27 @@ const up=new THREE.Vector3(0,1,0);
 
 // Metre-spaced UVs follow the perimeter of each tower. Setbacks, window bands
 // and crowns share a few local meshes and use the same baked city lighting.
+const profiles=[
+  [[1,.72,1,0,0],[.78,.21,.82,.03,-.02],[.58,.07,.65,.05,0]],
+  [[1,.26,1,0,0],[.68,.64,.75,-.10,.06],[.49,.10,.54,-.10,.04]],
+  [[1,.57,1,0,0],[.83,.27,.78,0,.04],[.57,.16,.57,0,.03]],
+];
+const skylineGeometry=profiles.map(profile=>{
+  const tiers=[];let floor=0;
+  for(const [w,h,d,x,z] of profile){
+    const g=new THREE.BoxGeometry(w,h,d).translate(x,floor+h/2,z);floor+=h;
+    const p=g.getAttribute("position"),n=g.getAttribute("normal"),uv=g.getAttribute("uv");
+    for(let k=0;k<p.count;k++){
+      const u=Math.abs(n.getX(k))>.5?p.getZ(k)*n.getX(k):-p.getX(k)*n.getZ(k);
+      uv.setX(k,u+.5);
+    }
+    tiers.push(g);
+  }
+  const geo=mergeGeometries(tiers);tiers.forEach(g=>g.dispose());
+  geo.userData.sharedScenery=true;return geo;
+});
+export function midtownRoof(index){return skylineGeometry[index%skylineGeometry.length];}
+
 function towerKit(world,landmark) {
   const batches=new Map();
   function add(material,geometry) {

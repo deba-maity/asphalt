@@ -112,6 +112,8 @@ def cook(key, name):
             tag = "detail"
             if label.startswith("Facade_"):
                 tag = "office" if "Glass" in label or "Deco" in label else "stone" if "Limestone" in label else "brick"
+            elif label == "Party_Brick":
+                tag = "party"
             elif label.startswith("Shop_"):
                 tag = "shop"
             elif label == "Res_Glass":

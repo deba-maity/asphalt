@@ -116,7 +116,9 @@ export class Game {
     this.cameraAnchor = new THREE.Vector3();
     this.cameraReady = false;
     this.renderer = new THREE.WebGLRenderer({
-      antialias: false,
+      // Multisampling smooths narrow rear lamps and lane paint on desktop.
+      // Constrained devices and Battery Saver start with a single-sample buffer.
+      antialias: !this.lowPower && this.qualityMode !== "battery",
       powerPreference: "low-power",
     });
 
@@ -577,7 +579,7 @@ export class Game {
 
     this.world = new World(this.scene, config.map);
     if (config.mode.id === "escape") this.world.finishMarshal.enablePatrol();
-    this.camera.far = QUALITY[this.qualityMode].distance + 100;
+    this.camera.far = QUALITY[this.qualityMode].distance + this.world.clipPadding;
     this.camera.updateProjectionMatrix();
 
     this.effects = new Effects(this.scene);
@@ -774,6 +776,7 @@ export class Game {
 
   makeActor(spec, color, police = false, name = "DRIVER") {
     const mesh = createVehicle(spec, color, police);
+    mesh.userData.presentationFPS=this.targetFPS;
     applyStreetLighting(mesh, this.world?.streetLighting);
 
     this.actorGroup?.add(mesh);
@@ -802,6 +805,7 @@ export class Game {
         applyStreetLighting(detail, this.world.streetLighting);
         detail.position.copy(mesh.position); detail.quaternion.copy(mesh.quaternion);
         detail.scale.copy(mesh.scale);detail.visible = mesh.visible;
+        detail.userData.presentationFPS=this.targetFPS;
         animateVehicle(detail, actor.speed, actor.boosting, this.time || 0, -actor.steerInput,
           actor.acceleration < -2, actor.drifting, 1/30);
         this.actorGroup.add(detail);
@@ -827,6 +831,7 @@ export class Game {
     document.documentElement.dataset.quality=this.qualityMode;
     const profile = QUALITY[this.qualityMode];
     this.targetFPS = profile.fps;
+    for(const actor of this.actors || [])actor.mesh.userData.presentationFPS=profile.fps;
     this.renderScale = profile.scale;
     this.minRenderScale = profile.min;
     this.maxRenderScale = profile.scale;
@@ -834,7 +839,7 @@ export class Game {
     storage.setItem("nightshift-quality", this.qualityMode);
     this.applyRenderScale();
     if (this.camera) {
-      this.camera.far = profile.distance + 100;
+      this.camera.far = profile.distance + (this.world?.clipPadding || 100);
       this.camera.updateProjectionMatrix();
     }
   }

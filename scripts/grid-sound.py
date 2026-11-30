@@ -39,10 +39,14 @@ engine([(0,1040),(1.35,1300),(1.9,1900),(2.58,4400),(2.86,4600),(3.42,1900),
 engine([(0,1300),(2.8,1800),(3.4,2700),(3.90,5900),(4.08,6800),(4.61,2700),(5,1450),
         (6.7,2000),(7.6,4500),(7.84,3200)], 2,
        [(0,.026),(3,.03),(3.53,.20),(4.10,.28),(4.7,.049),(6.8,.037),(7.84,.14)], .55, .91)
-# Low crowd wash, two flag snaps and tire noise. No speech, samples or music.
+# Low crowd wash, two footfalls, flag snaps and tire noise.
 noise = rng.normal(0, 1, len(time))
 smooth = np.convolve(noise, np.ones(35)/35, mode="same")
 pan(smooth * .10, -.12)
+for when, balance in [(4.55,-.09),(5.15,.01)]:
+    t = np.maximum(time-when, 0)
+    heel = (time >= when) * np.exp(-t*32) * (1-np.exp(-t*250))
+    pan(heel * (.080*np.sin(2*np.pi*(89*t-22*t*t)) + .17*smooth), balance)
 for when, strength in [(5.84,.22),(6.64,.28)]:
     tau=np.maximum(0,time-when)
     burst=(time>=when)*np.exp(-tau*29)*(1-np.exp(-tau*220))

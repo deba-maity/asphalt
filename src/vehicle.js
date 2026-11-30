@@ -9,6 +9,7 @@ import { createMotorcycle, loadMotorcycle } from "./motorcycle.js";
 import { damp, spring } from "./timing.js";
 import { sportsShell, fasciaStrip, registrationPlate, rearWing } from "./sports-body.js";
 import { wheelArt } from "./wheel-art.js";
+import { restContact, fitWheelExposure, exposeWheel } from "./wheel-exposure.js";
 import { createRider, updateRider } from "./rider.js";
 
 const geo = {
@@ -1049,7 +1050,11 @@ export function createVehicle(
   else buildCar(root, spec, paint, data, police);
 
   const footprintKey = [spec.kind, spec.profile, spec.commuter, spec.asset, !!detailed, police].join("/");
-  if (!vehicleFootprints.has(footprintKey)) vehicleFootprints.set(footprintKey, modelFootprint(root));
+  if(!vehicleFootprints.has(footprintKey)){
+    const baked=detailed && restContact(spec,police);
+    vehicleFootprints.set(footprintKey,baked || modelFootprint(root));
+  }
+  if(detailed)fitWheelExposure(data);
   data.footprint = vehicleFootprints.get(footprintKey);
 
   const contactShadow = part(
@@ -1144,6 +1149,7 @@ export function animateVehicle(
     }
   }
 
+  exposeWheel(d,speed);
   if (d.handlebars && d.frontFork) d.handlebars.rotation.y=d.frontFork.rotation.y;
   updateRider(d, speed, steering, boosting, braking, dt, time);
   if(d.bikeParts) {
