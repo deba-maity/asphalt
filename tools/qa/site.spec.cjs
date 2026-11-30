@@ -11,6 +11,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page.locator('#version')).not.toHaveText(/loading/);
     await expect(page.locator('#windows-download')).toBeHidden();
     await expect(page.locator('#windows-unavailable')).toBeVisible();
+    await expect(page.getByRole('link', {name: 'Play in lower-power mode (30 FPS)'})).toHaveAttribute('href', 'play/?power=low');
     await expect(page.locator('#availability')).toContainText(/No public release|Public release unavailable/);
     await page.locator('#screenshots').scrollIntoViewIfNeeded();
     await expect.poll(() => page.locator('img').evaluateAll(images => images.every(i => i.complete && i.naturalWidth > 0))).toBe(true);

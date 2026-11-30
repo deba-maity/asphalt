@@ -79,6 +79,11 @@
   <script src="$GODOT_URL"></script>
   <script>
     const config = $GODOT_CONFIG;
+    if (new URLSearchParams(location.search).get('power') === 'low') {
+      config.args ||= [];
+      if (!config.args.includes('--')) config.args.push('--');
+      config.args.push('--lower-power');
+    }
     const statusPanel = document.getElementById('status');
     const message = document.getElementById('message');
     const progress = document.getElementById('status-progress');

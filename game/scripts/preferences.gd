@@ -43,7 +43,10 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_args():
 		if arg.begins_with("res://tests/"): testing=true
 	if testing: settings_path="user://test_settings.cfg"
-	else: load_settings()
+	else:
+		load_settings()
+		# An explicit laptop launch applies before the first court or shadow pass.
+		if "--lower-power" in OS.get_cmdline_user_args(): display_preset("cool")
 	install_input()
 	apply()
 	get_tree().root.size_changed.connect(reset_render_scale)
@@ -242,9 +245,9 @@ func display_preset(id: String) -> void:
 			fps_cap=60; render_height=1080; antialiasing=2; shadows=true; adaptive_resolution=false
 
 func display_profile() -> String:
-	if fps_cap==30 and render_height==540 and antialiasing==0 and not shadows: return "cool"
-	if fps_cap==60 and render_height==720 and antialiasing==2 and shadows: return "balanced"
-	if fps_cap==60 and render_height==1080 and antialiasing==2 and shadows: return "sharp"
+	if fps_cap==30 and render_height==540 and antialiasing==0 and not shadows and not adaptive_resolution: return "cool"
+	if fps_cap==60 and render_height==720 and antialiasing==2 and shadows and adaptive_resolution: return "balanced"
+	if fps_cap==60 and render_height==1080 and antialiasing==2 and shadows and not adaptive_resolution: return "sharp"
 	return "custom"
 
 func reset_render_scale() -> void:

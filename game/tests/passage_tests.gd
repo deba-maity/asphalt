@@ -474,6 +474,10 @@ func run() -> void:
 	check(Engine.physics_ticks_per_second==tick_rate,"Display presets do not change combat simulation frequency")
 	Preferences.display_preset("balanced"); Preferences.apply()
 	var budget: RuntimeBudget=main.budget
+	check(Preferences.display_profile()=="balanced","Balanced selects adaptive 3D resolution")
+	Preferences.adaptive_resolution=false
+	check(Preferences.display_profile()=="custom","A manually fixed 720p preset is identified as custom")
+	Preferences.adaptive_resolution=true
 	var hud_size := get_tree().root.content_scale_size
 	var initial_scale := get_tree().root.scaling_3d_scale
 	budget.reset_observation()
