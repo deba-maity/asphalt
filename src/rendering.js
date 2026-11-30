@@ -55,7 +55,7 @@ export function consolidateVehicle(root) {
     for (const child of parent.children) {
       if (!child.isMesh || !child.visible || child.material.transparent)
         continue;
-      const key = child.material.uuid;
+      const key = child.material.uuid + "/" + Object.keys(child.geometry.attributes).sort().join(",") + "/" + Boolean(child.geometry.index);
       if (!batches.has(key)) batches.set(key, []);
       batches.get(key).push(child);
     }

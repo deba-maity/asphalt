@@ -1,7 +1,9 @@
 import { modelFootprint } from "./contact.js";
 import * as THREE from "three";
 import { consolidateVehicle } from "./rendering.js";
-import { createTouring } from "./touring.js";
+import { createTouring, loadTouring } from "./touring.js";
+import { createApex, loadApex } from "./apex.js";
+import { createMotorcycle, loadMotorcycle } from "./motorcycle.js";
 import { damp, spring } from "./timing.js";
 import { sportsShell, fasciaStrip, registrationPlate, rearWing } from "./sports-body.js";
 import { wheelArt } from "./wheel-art.js";
@@ -931,6 +933,61 @@ function addPoliceBar(root, data, w) {
 
 const vehicleFootprints = new Map();
 
+// Panels follow the compound curve of the concept shell. The brake lamps,
+// slatted diffuser and deployable spoiler are legible from the chase camera.
+function fitApexAero(root, data) {
+  const rear = data.brakeLights[0], head = data.headLights[0];
+  data.wings = [];
+  for (const [level, body] of data.bodies.entries()) {
+    const band = (material, xs, depth = .018) =>
+      part(body, fasciaStrip(xs, depth), material, [0, 0, 0]);
+    const rearLine = [[-1.02,.65,1.81,.095],[-.83,.69,1.85,.14],[-.55,.65,1.92,.12],
+      [-.26,.63,1.952,.10],[0,.625,1.958,.10],[.26,.63,1.952,.10],
+      [.55,.65,1.92,.12],[.83,.69,1.85,.14],[1.02,.65,1.81,.095]];
+    band(shared.lampHousing, rearLine);
+    band(rear, rearLine.map(([x,y,z]) => [x,y+.018,z+.012, Math.abs(x)>.7 ? .040 : .021]), .01);
+    for (const side of [-1,1]) {
+      const tail = [[.51,.61,1.929,.020],[.76,.638,1.886,.025],[.89,.66,1.853,.035],[.98,.644,1.831,.027]];
+      band(rear, tail.map(([x,y,z,h]) => [x*side,y,z,h]),.008);
+      // The front signature wraps back towards the wheel as the nose tapers.
+      const brow = [[.50,.56,-2.292,.036],[.69,.58,-2.225,.043],[.84,.61,-2.126,.048],[.98,.61,-2.009,.041]];
+      band(shared.lampHousing, brow.map(([x,y,z,h]) => [x*side,y,z,h*2.4]),-.025);
+      band(head, brow.map(([x,y,z,h]) => [x*side,y+.008,z-.013,h]),-.009);
+      part(body,geo.box,shared.carbon,[side*.56,.77,1.67],[.046,.30,.11],[-.31,0,0]);
+    }
+    band(shared.carbon,[[-.98,.34,1.834,.075],[-.83,.38,1.887,.16],[-.58,.37,1.92,.23],
+      [0,.34,1.952,.20],[.58,.37,1.92,.23],[.83,.38,1.887,.16],[.98,.34,1.834,.075]]);
+    if (!level) {
+      for (const x of [-.78,-.60,-.39,0,.39,.60,.78]) {
+        part(body,geo.box,shared.satin,[x,.23,1.895-Math.abs(x)*.06],[.018,.125,.23],[-.29,0,0]);
+      }
+      part(body,geo.shadow,shared.plate,[0,.390,1.967],[.36,.091,1]);
+      for (const side of [-1,1]) {
+        part(body,geo.exhaustRim,shared.satin,[side*.68,.33,1.915],[.084,.072,.055]);
+        part(body,geo.exhaustBore,shared.rubber,[side*.68,.33,1.904],[.078,.065,1]);
+      }
+    }
+    const wing = new THREE.Group();
+    wing.position.set(0, .92, 1.63);
+    body.add(wing);
+    part(wing,rearWing(1.76,.23),shared.carbon,[0,0,0]);
+    data.wings.push(wing);
+  }
+  data.activeWing = data.wings[0];
+  for (const side of [-1,1]) {
+    addNitro(root,data,side*.68,1.936);
+    const jet = data.flames.at(-1);
+    jet.position.y = .33;
+  }
+}
+
+export function loadVehicleDetail(spec) {
+  if (spec.asset === "apex") return loadApex();
+  if (spec.asset === "touring") return loadTouring();
+  if (spec.asset === "superbike" || spec.asset === "naked") return loadMotorcycle(spec.asset);
+  return null;
+}
+
 export function createVehicle(
   spec,
   color = spec.color || "#ff4b63",
@@ -957,10 +1014,14 @@ export function createVehicle(
   const paint = paintMaterial(color);
   data.paint = paint;
 
-  const touringBody = spec.asset === "touring" && createTouring(root, data, paint, police);
-  if (touringBody) {
-    addNitro(root,data,-.62,2.25); addNitro(root,data,.62,2.25);
-    if(police) addPoliceBar(root,data,2.05);
+  const detailed = spec.asset === "apex" ? createApex(root, data, paint) :
+    spec.asset === "touring" ? createTouring(root, data, paint, police) :
+    (spec.asset === "superbike" || spec.asset === "naked") && createMotorcycle(root,data,paint,shared);
+  if (detailed) {
+    if (spec.kind === "bike") { addNitro(root,data,-.29,1.10); data.flames.at(-1).position.y=.39; }
+    else if (spec.asset === "apex") fitApexAero(root, data);
+    else { addNitro(root,data,-.62,2.25); addNitro(root,data,.62,2.25); }
+    if(police) addPoliceBar(root,data,spec.kind==="bike"?1.1:1.46);
   }
   else if (spec.kind === "bike") buildBike(root, spec, paint, data, police);
   else if (spec.kind === "heavy")
@@ -969,7 +1030,7 @@ export function createVehicle(
     buildMonster(root, spec, paint, data, police);
   else buildCar(root, spec, paint, data, police);
 
-  const footprintKey = [spec.kind, spec.profile, spec.asset, !!touringBody, police].join("/");
+  const footprintKey = [spec.kind, spec.profile, spec.asset, !!detailed, police].join("/");
   if (!vehicleFootprints.has(footprintKey)) vehicleFootprints.set(footprintKey, modelFootprint(root));
   data.footprint = vehicleFootprints.get(footprintKey);
 
@@ -1067,6 +1128,13 @@ export function animateVehicle(
 
   if (d.handlebars && d.frontFork) d.handlebars.rotation.y=d.frontFork.rotation.y;
   updateRider(d, speed, steering, boosting, braking, dt);
+  if(d.bikeParts) {
+    for(const fork of d.bikeParts.forks) fork.rotation.y=d.frontFork.rotation.y;
+    for(const body of d.bikeParts.bodies) {
+      body.rotation.x=d.rider.frame.rotation.x;
+      body.position.y=d.rider.frame.position.y-.64;
+    }
+  }
   if (d.turret)
     d.turret.rotation.y = THREE.MathUtils.lerp(
       d.turret.rotation.y,
@@ -1093,6 +1161,12 @@ export function animateVehicle(
   if (d.activeWing) {
     const airbrake = braking ? THREE.MathUtils.smoothstep(Math.abs(speed), 9, 35) : 0;
     d.activeWing.rotation.x = damp(d.activeWing.rotation.x, -.025 - airbrake * .55, braking ? 8 : 4, dt);
+    if (d.wings) {
+      d.activeWing.position.y = damp(d.activeWing.position.y, .92 + airbrake * .10, 6, dt);
+      for (const wing of d.wings) {
+        wing.rotation.x = d.activeWing.rotation.x; wing.position.y = d.activeWing.position.y;
+      }
+    }
   }
   d.previousSpeed = speed;
 

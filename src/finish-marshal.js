@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { loadGridPerson } from "./grid-people.js";
+import { makeSignalFlag } from "./signal-flag.js";
 
 export function courseFlag(mode, player, phase, elapsed) {
   if (phase === "countdown" || (mode !== "race" && mode !== "sprint" && mode !== "time")) return "furled";
@@ -21,13 +23,6 @@ export function makeFinishMarshal(world, model) {
   world.group.add(rig);
 
   const steel = world.material({ color: 0x89969b, metalness: .48, roughness: .59 });
-  const navy = world.material({ color: 0x263447, roughness: .87 });
-  const orange = world.material({ color: 0xe97e32, roughness: .83, emissive: 0x45200a });
-  const tape = world.material({ color: 0xf5ebd9, roughness: .55, emissive: 0x29251a });
-  const rubber = world.material({ color: 0x202428, roughness: .80 });
-  const skin = world.material({ color: 0xb68260, roughness: .82 });
-  const sphere = world.trackGeometry(new THREE.SphereGeometry(1, 12, 8));
-
   const stand = model.assembly(rig, "Timing post");
   stand.box(steel, [0, 1.14, 0], [1.8, .14, 1.6]);
   for (const x of [-.77, .77]) {
@@ -36,89 +31,50 @@ export function makeFinishMarshal(world, model) {
   }
   stand.bar(steel, [-.77, 1.95, .65], [.77, 1.95, .65], .042);
   stand.bar(steel, [.77, 1.95, -.65], [.77, 1.95, .65], .042);
-  for (const x of [-.15, .15]) {
-    stand.bar(navy, [x, 1.30, -.02], [x*.75, 2.02, .01], .105);
-    stand.add(sphere, rubber, [x, 1.26, -.06], [.115, .075, .18]);
-  }
-  stand.add(sphere, orange, [0, 2.25, 0], [.28, .39, .16]);
-  stand.add(sphere, tape, [0, 2.20, -.015], [.284, .055, .164]);
-  for (const x of [-.13, .13]) {
-    stand.bar(tape, [x, 2.24, -.145], [x*.89, 2.52, -.113], .019);
-  }
-  stand.box(navy, [.13, 2.34, -.16], [.083, .093, .027]);
-  stand.bar(navy, [.22, 2.53, 0], [.29, 2.23, -.04], .076);
-  stand.bar(orange, [.29, 2.23, -.04], [.18, 2.22, -.18], .07);
-  stand.add(sphere, rubber, [.17, 2.22, -.18], [.075,.073,.074]);
   stand.finish();
-
-  const head = model.assembly(rig, "Marshal headset");
-  head.group.position.y = 2.75;
-  head.add(sphere, skin, [0, .06, -.012], [.15, .18, .14]);
-  head.add(sphere, tape, [0, .19, .004], [.17, .088, .16]);
-  head.box(tape, [0, .16, -.125], [.28, .033, .15]);
-  head.add(sphere, rubber, [0, .085, -.126], [.127, .042, .038]);
-  for (const side of [-1, 1]) {
-    head.add(sphere, navy, [side*.143, .064, 0], [.043, .070, .058]);
-    head.add(sphere, orange, [side*.173, .066, 0], [.022, .051, .046]);
+  const mark = new THREE.Group();
+  mark.position.y = 1.21;
+  mark.rotation.y = -2.12;
+  rig.add(mark);
+  const flag = makeSignalFlag();
+  flag.group.position.set(-.32,1.02,.22);
+  mark.add(flag.group);
+  flag.set("furled",0);
+  let starter, officer, pendingOfficer=false, posedAt=-Infinity, previous="", lifted=0;
+  loadGridPerson("starter").then(person => {
+    if(world.disposed) {person.dispose();return;}
+    starter=person;mark.add(person.group);posedAt=-Infinity;
+  }).catch(() => { /* The course signals still operate as the model loads or if it is unavailable. */ });
+  function enablePatrol() {
+    if (pendingOfficer) return;
+    pendingOfficer=true;
+    loadGridPerson("officer").then(person => {
+      if(world.disposed) {person.dispose();return;}
+      officer=person;rig.add(person.group);
+      person.group.position.set(2.2,.02,4.4);
+      person.group.rotation.y=-2.24;
+      posedAt=-Infinity;
+    }).catch(() => {});
   }
-  head.bar(rubber, [.15, .03, -.02], [.078, -.018, -.158], .012);
-  head.finish();
-  const yaw = rig.rotation.y, sinYaw = Math.sin(yaw), cosYaw = Math.cos(yaw);
-
-  const arm = model.assembly(rig, "Flag arm and staff");
-  arm.group.position.set(-.22, 2.53, -.03);
-  arm.bar(navy, [0, 0, 0], [.02, .26, -.045], .08);
-  arm.bar(orange, [.02, .26, -.045], [0, .51, -.14], .066);
-  arm.add(sphere, rubber, [0, .51, -.14], [.074, .084, .072]);
-  arm.bar(steel, [0, .29, -.14], [0, 1.73, -.14], .025);
-  arm.finish();
-
-  const clock = { value: 0 }, checkers = { value: 0 };
-  const cloth = world.basic({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false });
-  cloth.onBeforeCompile = shader => {
-    shader.uniforms.flagClock = clock;
-    shader.uniforms.flagCheckers = checkers;
-    shader.vertexShader = "uniform float flagClock; varying vec2 flagUV;\n" + shader.vertexShader.replace(
-      "#include <begin_vertex>", `#include <begin_vertex>
-      flagUV = uv;
-      float reach = 1.0 - uv.x;
-      float phase = flagClock * 7.0 - reach * 8.0 + uv.y * 0.8;
-      transformed.z += reach * (0.20 * sin(phase) + 0.075 * sin(phase * 1.65));
-      transformed.y -= reach * (0.12 + 0.075 * cos(phase));`);
-    shader.fragmentShader = "uniform float flagCheckers; varying vec2 flagUV;\n" + shader.fragmentShader.replace(
-      "#include <color_fragment>", `#include <color_fragment>
-      float square = mod(floor(flagUV.x * 8.0) + floor(flagUV.y * 5.0), 2.0);
-      diffuseColor.rgb *= 1.0 - 0.975 * square * flagCheckers;
-      diffuseColor.rgb *= 0.88 + 0.12 * cos((1.0 - flagUV.x) * 6.0 + flagUV.y);`);
-  };
-  const fabric = new THREE.Mesh(world.trackGeometry(new THREE.PlaneGeometry(1.65, .96, 18, 7)), cloth);
-  fabric.name = "Signal flag";
-  fabric.position.set(-.825, 1.24, -.14);
-  arm.group.add(fabric);
-  arm.group.rotation.z = 2.86;
-  fabric.visible = false;
-  let previous = "furled";
   return {
-    rig, arm: arm.group, fabric,
-    update(signal, time, dt, focus, distance, animate) {
-      rig.visible = !focus || rig.position.distanceToSquared(focus) < Math.min(175, distance) ** 2;
-      if (!rig.visible) return;
-      if (focus) {
-        const x = focus.x - rig.position.x, z = focus.z - rig.position.z;
-        const side = x*cosYaw - z*sinYaw, along = x*sinYaw + z*cosYaw;
-        const facing = THREE.MathUtils.clamp(Math.atan2(-side, -along), -.92, .92);
-        head.group.rotation.y = animate ? THREE.MathUtils.damp(head.group.rotation.y, facing, 6, dt) : 0;
-      }
-      if (signal !== previous) {
-        cloth.color.setHex(signal === "green" ? 0x60ec8f : 0xfff9ed);
-        checkers.value = Number(signal === "checkered");
-        fabric.visible = signal !== "furled";
-        previous = signal;
-      }
-      const wave = animate ? time : 0;
-      const target = fabric.visible ? .68 + .40 * Math.sin(wave * 4.3) : 2.86;
-      arm.group.rotation.z = animate ? THREE.MathUtils.damp(arm.group.rotation.z, target, 11, dt) : target;
-      clock.value = wave;
+    rig, arm:flag.group, fabric:flag.fabric,enablePatrol,
+    dispose(){starter?.dispose();officer?.dispose();flag.dispose();},
+    update(signal,time,dt,focus,distance,animate) {
+      const range=focus ? rig.position.distanceToSquared(focus) : 0;
+      rig.visible=range < Math.min(distance,125)**2;
+      if(!rig.visible) return;
+      const raised=signal!=="furled";
+      lifted=animate ? THREE.MathUtils.damp(lifted, Number(raised), 9,dt) : Number(raised);
+      const seconds=animate ? time : 0;
+      flag.set(signal,seconds);
+      const interval=range<40**2 ? 1/30 : 1/12;
+      if(signal===previous && time-posedAt<interval) return;
+      previous=signal;posedAt=time;
+      const wave=raised ? Math.sin(seconds*4.3)*lifted : 0;
+      starter?.pose(wave,lifted,seconds);
+      officer?.pose(0,0,seconds);
+      if(starter) flag.group.position.copy(starter.hand);
+      flag.group.rotation.set(-.15+.11*wave,.12,-.98+lifted*(1.13+.70*wave));
     },
   };
 }

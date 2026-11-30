@@ -157,14 +157,16 @@ try {
           renderer.dispose();
           renderer.forceContextLoss();
           opaque.dispose();
+          const lightMap = id === "neon" ? (await import("/scripts/bake-avenue.js")).bakeAvenue(world) : null;
           world.dispose();
-          return data;
+          return {shadow:data, lightMap};
         },
         { id, compact },
       );
       const file = "src/shadows/" + id + (compact ? "-compact" : "") + ".webp";
-      await writeFile(file, Buffer.from(output, "base64"));
-      console.log(file, Buffer.byteLength(output, "base64"), "bytes");
+      await writeFile(file, Buffer.from(output.shadow, "base64"));
+      console.log(file, Buffer.byteLength(output.shadow, "base64"), "bytes");
+      if (output.lightMap) await writeFile("src/architecture/avenue"+(compact ? "-compact" : "")+".webp",Buffer.from(output.lightMap,"base64"));
     }
     await page.close();
   }

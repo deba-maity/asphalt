@@ -534,7 +534,7 @@ export const vehicles = [
     name,
     type: carTypes[carProfiles[i]],
     profile: carProfiles[i],
-    asset: i===0 || i===5 ? 'touring' : null,
+    asset: i === 0 ? "apex" : i === 5 ? "touring" : null,
     kind: "car",
     maxSpeed: carMaxSpeeds[carProfiles[i]] + ((i % 3) - 1) * 8,
     top: 77 + (i % 4) * 4,
@@ -551,6 +551,7 @@ export const vehicles = [
     name,
     type: bikeTypes[bikeProfiles[i]],
     profile: bikeProfiles[i],
+    asset: bikeProfiles[i] === "sport" ? "superbike" : bikeProfiles[i] === "naked" ? "naked" : null,
     kind: "bike",
     maxSpeed: bikeMaxSpeeds[bikeProfiles[i]] + ((i % 3) - 1) * 6,
     top: 85 + (i % 4) * 4,
@@ -607,7 +608,7 @@ export const modes = [
   {
     id: "race",
     title: "Race",
-    detail: "Cross the green gates in order. Finish three laps ahead of the field.",
+    detail: "Three laps against five rivals. Cross the timing stripe at the end of each lap.",
   },
   {
     id: "time",
@@ -622,7 +623,7 @@ export const modes = [
   {
     id: "sprint",
     title: "Sprint",
-    detail: "One lap against five rivals. Follow the green gates to the checkered line.",
+    detail: "The quick race. Follow the green gates around once and cross the checkered line.",
   },
   {
     id: "cruise",

@@ -8,6 +8,9 @@ import { nearestPointOnPath, roadProjection } from "./road-projection.js";
 import { courseCorners } from "./corner-notes.js";
 import { gatesPerSegment } from "./data.js";
 import { batchWorld } from "./rendering.js";
+import { aggregateTexture, avenueLamps, streetFrontage } from "./meridian-street.js";
+import { installStreetLighting } from "./street-lighting.js";
+import { facadeMaterials } from "./city-facades.js";
 import { makeDistrictLandmark, makeSceneryKit, onWheelPlaza } from "./district-landmarks.js";
 import { makeFinishMarshal } from "./finish-marshal.js";
 import { addCoastWater, isOpenWater, quayEdge } from "./coastal-water.js";
@@ -255,6 +258,7 @@ export class World {
     this.instancedBatches = new Map();
 
     this.cityBuildings = [];
+    this.streetEmitters = [];
     this.landmarkAnchors = [];
     const park = map.environment?.park;
     if (park) {
@@ -270,7 +274,6 @@ export class World {
       ? {
           buildingCap: map.environment?.maxBuildingsMobile ?? 42,
           landmarkCap: 6,
-          windowCap: 1700,
           streetStride: 2,
           skylineCount: 62,
           pointLights: 0,
@@ -278,7 +281,6 @@ export class World {
       : {
           buildingCap: Math.min(map.environment?.maxBuildingsDesktop ?? 60, 60),
           landmarkCap: 7,
-          windowCap: 2200,
           streetStride: 1,
           skylineCount: 64,
           pointLights: 0,
@@ -355,7 +357,7 @@ export class World {
     this.buildRoute();
     this.buildCheckpoints();
     this.buildRegionalDetails();
-    this.buildStreetFrontage();
+    if (isNeon) streetFrontage(this,seeded(873),box);
     this.buildAtmosphere();
     this.buildTraffic();
     batchWorld(this);
@@ -363,6 +365,7 @@ export class World {
     this.landmark = makeDistrictLandmark(this, scenery);
     this.finishMarshal = makeFinishMarshal(this, scenery);
     this.addDistrictShadows();
+    if (isNeon) installStreetLighting(this);
     this.createVisibilityCells();
   }
 
@@ -403,7 +406,7 @@ export class World {
   }
 
   buildRoadMaterials(isNeon) {
-    this.asphaltTexture = makeCanvasTexture(
+    this.asphaltTexture = isNeon ? aggregateTexture() : makeCanvasTexture(
       (ctx, w, h) => {
         ctx.fillStyle = isNeon ? "#303943" : "#505357";
 
@@ -455,19 +458,19 @@ export class World {
       512,
     );
 
-    this.asphaltTexture.repeat.set(1, 1);
+    this.asphaltTexture.repeat.set(isNeon ? 5.8 : 1, isNeon ? 4.4 : 1);
     this.asphaltTexture.anisotropy = 4;
 
     this.roadMat = this.physical({
-      color: isNeon ? 0x687888 : 0x899197,
+      color: isNeon ? 0xc7ced0 : 0x899197,
       roughness: isNeon ? (this.lowPower ? 0.58 : 0.5) : 0.72,
       metalness: 0.13,
       clearcoat: isNeon ? 0.42 : 0.2,
       clearcoatRoughness: 0.34,
       map: this.asphaltTexture,
-      envMapIntensity: 0.16,
+      envMapIntensity: isNeon ? .36 : .16,
       bumpMap: this.asphaltTexture,
-      bumpScale: 0.035,
+      bumpScale: isNeon ? .016 : .035,
     });
 
     this.roadEdgeMat = this.material({
@@ -565,7 +568,7 @@ export class World {
     const groundTexture = makeCanvasTexture(
       (ctx, w, h) => {
         ctx.fillStyle = isNeon
-          ? "#080f16"
+          ? "#313843"
           : this.map.id === "mesa"
             ? "#ac8a68"
             : this.map.id === "dock"
@@ -605,6 +608,7 @@ export class World {
     );
 
     ground.receiveShadow = true;
+    this.groundMat = ground.material;
   }
 
   buildSky() {
@@ -1798,7 +1802,8 @@ export class World {
       }
     }
 
-    this.installInstance("lampPoles", poleGeo, metal, poles);
+    if (this.map.id === "neon") avenueLamps(this,box,poleGeo,metal);
+    else this.installInstance("lampPoles", poleGeo, metal, poles);
 
     this.installInstance("bollards", poleGeo, metal, bollards);
 
@@ -1833,7 +1838,7 @@ export class World {
       }
     }
 
-    this.installInstance(
+    if (this.map.id !== "neon") this.installInstance(
       "lampHeads",
       sphereGeo,
       this.basic({
@@ -2181,51 +2186,12 @@ export class World {
 
     if (!env) return;
 
+    const fronts = facadeMaterials(this);
     this.cityMats = {
-      facade: [
-        this.physical({
-          color: 0x1a252e,
-          roughness: 0.57,
-          metalness: 0.38,
-          clearcoat: 0.18,
-        }),
-
-        this.physical({
-          color: 0x242d37,
-          roughness: 0.62,
-          metalness: 0.32,
-          clearcoat: 0.14,
-        }),
-
-        this.physical({
-          color: 0x302b37,
-          roughness: 0.66,
-          metalness: 0.28,
-          clearcoat: 0.1,
-        }),
-
-        this.physical({
-          color: 0x1a3336,
-          roughness: 0.58,
-          metalness: 0.35,
-          clearcoat: 0.16,
-        }),
-      ],
-
-      glass: this.physical({
-        color: 0x0d2838,
-        roughness: 0.12,
-        metalness: 0.5,
-        transmission: 0.02,
-        clearcoat: 0.72,
-      }),
-
-      darkGlass: this.physical({
-        color: 0x0b1e2a,
-        roughness: 0.14,
-        metalness: 0.48,
-        clearcoat: 0.7,
-      }),
+      facade: [fronts.curtain, fronts.masonry, fronts.bronze, fronts.blue],
+      glass: fronts.curtain,
+      darkGlass: fronts.blue,
+      horizon: fronts.horizon,
 
       roof: this.material({
         color: 0x474d53,
@@ -2245,12 +2211,7 @@ export class World {
         metalness: 0.68,
       }),
 
-      storefront: this.physical({
-        color: 0x102b3a,
-        roughness: 0.18,
-        metalness: 0.52,
-        clearcoat: 0.62,
-      }),
+      storefront: fronts.shops,
 
       roadDark: this.material({
         color: 0x171d21,
@@ -2280,17 +2241,6 @@ export class World {
         color: 0xffc857,
       }),
     };
-
-    this.windowGeo = new THREE.BoxGeometry(1, 1, 0.07);
-
-    this.trackGeometry(this.windowGeo);
-
-    this.windowMatrices = {
-      warm: [],
-      cold: [],
-    };
-
-    this.windowCount = 0;
 
     this.prepareLandmarkAnchors();
 
@@ -2476,137 +2426,6 @@ export class World {
     );
 
     batch.matrices.push(matrix);
-  }
-
-  queueWindow(kind, center, yaw, width, height) {
-    if (this.windowCount >= this.quality.windowCap) {
-      return;
-    }
-
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
-
-    const matrix = new THREE.Matrix4();
-
-    matrix.compose(center, q, new THREE.Vector3(width, height, 1));
-
-    this.windowMatrices[kind].push(matrix);
-
-    this.windowCount++;
-  }
-
-  buildWindowRows(record, style) {
-    const { center, yaw, w, d, h, seed } = record;
-
-    const r = seeded(seed);
-
-    const floorStart = 3.0;
-
-    const floorStep =
-      style === "commercial" || style === "lowRiseStorefront"
-        ? 3.4
-        : style === "residential"
-          ? 4.0
-          : style === "warehouse"
-            ? 5.2
-            : 4.4;
-
-    const maxFloors = Math.max(1, Math.floor((h - 2) / floorStep));
-
-    const floorStride = this.lowPower && h > 55 ? 1.35 : 1;
-
-    for (let floor = 0; floor < maxFloors; floor += floorStride) {
-      const y = floorStart + floor * floorStep;
-
-      let widthFactor = 1;
-      let depthFactor = 1;
-
-      if (style === "steppedTower") {
-        if (y > h * 0.75) {
-          widthFactor = 0.54;
-          depthFactor = 0.6;
-        } else if (y > h * 0.5) {
-          widthFactor = 0.78;
-          depthFactor = 0.82;
-        }
-      } else if (style === "hotel") {
-        widthFactor = 0.82;
-        depthFactor = 0.78;
-      } else if (style === "mixedUse" && y > 14) {
-        widthFactor = 0.78;
-        depthFactor = 0.74;
-      } else if (style === "officeSlab") {
-        widthFactor = 1.0;
-        depthFactor = 0.78;
-      } else if (style === "warehouse") {
-        widthFactor = 0.7;
-        depthFactor = 0.7;
-      }
-
-      const activeW = w * widthFactor;
-
-      const activeD = d * depthFactor;
-
-      const left = -activeW * 0.4;
-
-      const step =
-        style === "commercial" || style === "lowRiseStorefront"
-          ? 2.8
-          : style === "warehouse"
-            ? 4.2
-            : 3.35;
-
-      let col = 0;
-
-      for (let x = left; x <= activeW * 0.4; x += step) {
-        if (r() < (style === "residential" ? 0.11 : 0.17)) {
-          col++;
-          continue;
-        }
-
-        const lit =
-          style === "warehouse"
-            ? r() > 0.68
-            : r() > (style === "hotel" ? 0.18 : 0.28);
-
-        const front = localPoint(center, yaw, x, y, -activeD / 2 - 0.065);
-
-        this.queueWindow(
-          lit ? "warm" : "cold",
-          front,
-          yaw,
-          style === "commercial" || style === "lowRiseStorefront" ? 1.15 : 1.3,
-          style === "commercial" || style === "lowRiseStorefront" ? 1.22 : 1.55,
-        );
-
-        col++;
-      }
-
-      if (!this.lowPower || floor % 2 === 0) {
-        for (let z = -activeD * 0.34; z <= activeD * 0.34; z += 3.5) {
-          if (r() < 0.18) {
-            continue;
-          }
-
-          const side = r() > 0.5 ? 1 : -1;
-
-          const sidePos = localPoint(
-            center,
-            yaw,
-            side * (activeW / 2 + 0.065),
-            y,
-            z,
-          );
-
-          this.queueWindow(
-            r() > 0.52 ? "cold" : "warm",
-            sidePos,
-            yaw + Math.PI / 2,
-            1.18,
-            1.48,
-          );
-        }
-      }
-    }
   }
 
   generateCityBuildings() {
@@ -2914,9 +2733,6 @@ export class World {
       );
     }
 
-    this.buildWindowRows(record, family);
-
-    void w;
   }
 
   buildGlassTower(record, facade) {
@@ -3347,18 +3163,6 @@ export class World {
         batch.material,
         batch.matrices,
       );
-    this.installInstance(
-      "cold-windows",
-      this.windowGeo,
-      this.cityMats.cold,
-      this.windowMatrices.cold,
-    );
-    this.installInstance(
-      "warm-windows",
-      this.windowGeo,
-      this.cityMats.warm,
-      this.windowMatrices.warm,
-    );
   }
 
   installInstance(key, geometry, material, matrices) {
@@ -3707,12 +3511,7 @@ export class World {
 
     const p = landmark.point;
 
-    const facade = this.physical({
-      color: 0x302b37,
-      roughness: 0.48,
-      metalness: 0.42,
-      clearcoat: 0.22,
-    });
+    const facade = this.cityMats.facade[1];
 
     const glass = this.cityMats.darkGlass;
 
@@ -4368,13 +4167,7 @@ export class World {
   addSkylineLayers() {
     const r = seeded(801);
 
-    const farMat = this.material({
-      color: 0x0b1722,
-      roughness: 0.95,
-      metalness: 0.04,
-      emissive: 0x08131d,
-      emissiveIntensity: 0.25,
-    });
+    const farMat = this.cityMats.horizon;
 
     for (let i = 0; i < this.quality.skylineCount; i++) {
       const angle = (i / this.quality.skylineCount) * TAU + r() * 0.08;
@@ -4939,88 +4732,6 @@ export class World {
       this.installInstance(key, geometry, material, matrices);
   }
 
-  buildStreetFrontage() {
-    if (this.map.id !== "neon") return;
-    const r = seeded(873);
-    const facade = makeCanvasTexture(
-      (ctx, w, h) => {
-        ctx.fillStyle = "#18252e";
-        ctx.fillRect(0, 0, w, h);
-        for (let y = 8; y < h; y += 16)
-          for (let x = 6; x < w; x += 16) {
-            ctx.fillStyle =
-              r() > 0.55 ? (r() > 0.5 ? "#b0c8be" : "#e0be7c") : "#213440";
-            ctx.fillRect(x, y, 5, 7);
-            ctx.fillStyle = "#0d171f";
-            ctx.fillRect(x, y + 8, 9, 2);
-          }
-        ctx.fillStyle = "#0c1a24";
-        for (let x = 0; x < w; x += 32) ctx.fillRect(x, 0, 2, h);
-      },
-      128,
-      256,
-    );
-    facade.anisotropy = 2;
-    const walls = this.material({
-      map: facade,
-      color: 0x8fabb3,
-      emissiveMap: facade,
-      emissive: 0xb5a279,
-      emissiveIntensity: 0.36,
-      roughness: 0.83,
-      metalness: 0.12,
-      envMapIntensity: 0.22,
-    });
-    const trim = this.material({ color: 0x293d48, roughness: 0.8 });
-    const matrices = [],
-      roofs = [],
-      awnings = [];
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < this.samples.length; i += 9) {
-      const p = this.samples[i],
-        t = tangentAt(this.samples, i),
-        side = new THREE.Vector3(-t.z, 0, t.x);
-      const yaw = Math.atan2(t.x, t.z);
-      for (const direction of [-1, 1]) {
-        const width = 12 + r() * 10,
-          depth = 14 + r() * 8,
-          height = 12 + r() * 35;
-        const center = p
-          .clone()
-          .addScaledVector(side, direction * (29 + depth * 0.5));
-        if (this.nearCrossStreet(center, Math.hypot(width, depth) * .5 + 1) ||
-          this.distanceToRoad(center) < depth * 0.5 + 20 ||
-          onWheelPlaza(center.x, center.z, Math.hypot(width, depth) * .5)) continue;
-        // Keep the existing authored buildings and landmarks readable.
-        if (
-          this.cityBuildings.some(
-            (b) => b.center.distanceTo(center) < (b.w + width) * 0.6 + 7,
-          )
-        )
-          continue;
-        dummy.position.set(center.x, height * 0.5, center.z);
-        dummy.rotation.set(0, yaw, 0);
-        dummy.scale.set(width, height, depth);
-        dummy.updateMatrix();
-        matrices.push(dummy.matrix.clone());
-        dummy.position.y = height + 0.18;
-        dummy.scale.set(width + 1, 0.35, depth + 1);
-        dummy.updateMatrix();
-        roofs.push(dummy.matrix.clone());
-        const door = center
-          .clone()
-          .addScaledVector(side, -direction * (depth * 0.5 + 0.3));
-        dummy.position.set(door.x, 3.7, door.z);
-        dummy.scale.set(width * 0.8, 0.15, 1.8);
-        dummy.updateMatrix();
-        awnings.push(dummy.matrix.clone());
-      }
-    }
-    this.installInstance("frontage-facades", box, walls, matrices);
-    this.installInstance("frontage-roofs", box, trim, roofs);
-    this.installInstance("frontage-awnings", box, trim, awnings);
-  }
-
   buildAtmosphere() {
     // Broad textured pools imply street lighting without adding dynamic lights.
     const glow = makeCanvasTexture(
@@ -5461,6 +5172,7 @@ export class World {
 
   dispose() {
     this.disposed = true;
+    this.finishMarshal?.dispose();
     if (this.skyReflection && this.scene.environment === this.skyReflection) this.scene.environment = null;
     this.scene.remove(this.group);
 

@@ -2,11 +2,10 @@
 <style>body{margin:0;background:#10151b;color:#d4ddd9;font:13px system-ui}p{position:absolute;bottom:12px;left:24px}canvas{display:block}</style></head>
 <body><p>Independent vehicle asset inspection · no driving simulation</p><script type="module">
 import * as THREE from 'three';
-import { createVehicle, animateVehicle, disposeVehicle } from '/src/vehicle.js';
+import { createVehicle, animateVehicle, disposeVehicle, loadVehicleDetail } from '/src/vehicle.js';
 import { createEnvironment } from '/src/rendering.js';
 import { vehicles } from '/src/data.js';
-import { loadTouring } from '/src/touring.js';
-await loadTouring();
+await Promise.all(vehicles.filter(v=>v.asset).map(loadVehicleDetail));
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(1);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 document.body.prepend(renderer.domElement);

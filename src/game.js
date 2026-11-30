@@ -12,6 +12,7 @@ import * as THREE from "three";
 import { World, roadHalfWidth } from "./world.js";
 import {
   createVehicle,
+  loadVehicleDetail,
   animateVehicle,
   alignVehicleToSurface,
   applyStreetLighting,
@@ -23,7 +24,7 @@ import { vehicles } from "./data.js";
 import { Effects } from "./effects.js";
 import { AudioEngine } from "./audio.js";
 import { QUALITY, createEnvironment } from "./rendering.js";
-import { FixedClock, damp, spring, pixelRatioFor } from "./timing.js";
+import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from "./timing.js";
 import { driveStep, engineAcceleration } from "./driving.js";
 import { Tachometer } from "./tachometer.js";
 import { SkidTrails } from "./skid-trails.js";
@@ -229,7 +230,13 @@ export class Game {
     scene.add(stage);
 
     const vehicle = createVehicle(spec, color);
-
+    if (spec.asset && !vehicle.userData.asset) {
+      loadVehicleDetail(spec)?.then(() => {
+        if (this.preview?.vehicle === vehicle) {
+          this.mountPreview(host, spec, "#" + vehicle.userData.paint.color.getHexString());
+        }
+      }).catch(() => {}); // The playable mesh stays available if the model download fails.
+    }
     stage.add(vehicle);
 
     const floorMat = new THREE.MeshStandardMaterial({
@@ -562,6 +569,7 @@ export class Game {
     this.cameraVelocity.set(0, 0, 0);
 
     this.world = new World(this.scene, config.map);
+    if (config.mode.id === "escape") this.world.finishMarshal.enablePatrol();
     this.camera.far = QUALITY[this.qualityMode].distance + 100;
     this.camera.updateProjectionMatrix();
 
@@ -756,7 +764,7 @@ export class Game {
 
     this.actorGroup?.add(mesh);
 
-    return {
+    const actor = {
       mesh,
       spec,
       name,
@@ -773,6 +781,20 @@ export class Game {
       steerInput: 0,
       weaponHeat: 0,
     };
+    if (spec.asset && !mesh.userData.asset) {
+      loadVehicleDetail(spec)?.then(() => {
+        if (!this.actorGroup || mesh.parent !== this.actorGroup) return;
+        const detail = createVehicle(spec, color, police);
+        applyStreetLighting(detail, this.world.streetLighting);
+        detail.position.copy(mesh.position); detail.quaternion.copy(mesh.quaternion);
+        detail.visible = mesh.visible;
+        this.actorGroup.add(detail);
+        actor.mesh = detail;
+        this.alignActorToRoad(actor); this.rememberPose(detail);
+        disposeVehicle(mesh);
+      }).catch(() => {});
+    }
+    return actor;
   }
 
   applyRenderScale() {
@@ -1625,15 +1647,15 @@ export class Game {
     if (!this.running || this.paused || document.hidden) return;
     this.animationFrame = requestAnimationFrame(this.frameCallback);
     const interval = 1000 / this.targetFPS;
-    const elapsed = timestamp - this.lastFrameTime;
-    if (this.lastFrameTime && elapsed < interval - .5) return;
+    const deadline = presentationDeadline(this.lastFrameTime, timestamp, interval);
+    if (deadline === null) return;
     const dt = this.lastSimulationTime ? (timestamp - this.lastSimulationTime) / 1000 : 1 / this.targetFPS;
     // Background/focus changes pause explicitly. A slow shader compilation
     // drops excess catch-up through FixedClock instead of trapping the player
     // in repeated automatic pauses on a slower machine.
     this.actualFrameDelta = dt;
     this.lastSimulationTime = timestamp;
-    this.lastFrameTime = timestamp - (elapsed % interval);
+    this.lastFrameTime = deadline;
     const workStart = performance.now();
     this.clock.advance(dt, (step) => this.simulate(step));
     if (!this.running || !this.world) return;

@@ -29,6 +29,14 @@ export class FixedClock {
   get fraction() { return Math.min(1, this.accumulator / this.step); }
 }
 
+// RAF timestamps commonly land a fraction of a millisecond before a deadline.
+// Count that deadline exactly once, including after a long or dropped frame.
+export function presentationDeadline(previous, stamp, interval) {
+  if (!previous) return stamp;
+  const elapsedFrames = Math.floor((stamp - previous + .5) / interval);
+  return elapsedFrames > 0 ? previous + elapsedFrames * interval : null;
+}
+
 export function damp(current, target, rate, dt) {
   return current + (target - current) * -Math.expm1(-rate * Math.max(0, dt));
 }

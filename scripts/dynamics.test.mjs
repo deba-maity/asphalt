@@ -1,9 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FixedClock, damp, spring, pixelRatioFor } from '../src/timing.js';
+import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from '../src/timing.js';
 import { driveStep } from '../src/driving.js';
 import { vehicles } from '../src/data.js';
 import { advanceRoute, angleDelta, deflectVelocity, moveStreetTraffic, trafficSpeedLimits } from '../src/route-motion.js';
+
+test('battery mode draws once per 30 Hz deadline on a rounded 60 Hz display clock', () => {
+  let last = 100, draws = 0;
+  for (let i = 1; i <= 600; i++) {
+    const stamp = Math.round((100 + i * 1000 / 60) * 10) / 10;
+    const due = presentationDeadline(last, stamp, 1000 / 30);
+    if (due !== null) { last = due; draws++; }
+  }
+  assert.equal(draws, 300);
+  assert.equal(presentationDeadline(100, 100.1, 1000 / 30), null);
+  assert.ok(Math.abs(presentationDeadline(100, 1100, 1000 / 30) - 1100) < .01);
+});
 
 const fresh = () => ({ speed: 0, boost: 100, heading: 0, x: 0, z: 0 });
 function replay(fps, spec = vehicles[0]) {

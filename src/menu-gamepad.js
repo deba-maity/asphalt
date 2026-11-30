@@ -80,6 +80,7 @@ export function bindMenuGamepad(root, game) {
     const screen = menu();
     if (!screen) return;
     root.classList.add("controller-nav");
+    if ((back || pause) && screen.classList.contains("grid-intro")) { screen.querySelector(".skip-film")?.click(); return; }
     if (back) {
       (screen.querySelector('[data-action="resume"], .back') || screen.querySelector('[data-action="home"]'))?.click();
       focusControl(menu()?.querySelector(preferredSelector));

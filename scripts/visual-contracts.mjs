@@ -30,7 +30,7 @@ try {
         model.updateMatrixWorld(true);
         const data=model.userData;
         if(data.rider)for(const arm of data.rider.arms){
-          const expected=new THREE.Vector3(arm.side*.46,data.gripHeight-data.handlebars.position.y,.58);
+          const expected=new THREE.Vector3(arm.side*(data.gripWidth??.46),data.gripHeight-data.handlebars.position.y,data.gripOffset??.58);
           data.handlebars.localToWorld(expected);
           handError=Math.max(handError,expected.distanceTo(arm.glove.getWorldPosition(new THREE.Vector3())));
         }

@@ -1,0 +1,104 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
+
+const models = {
+  starter: new URL("./models/starter.glb", import.meta.url).href,
+  officer: new URL("./models/officer.glb", import.meta.url).href,
+};
+const requests = new Map();
+const shoulder = new THREE.Vector3(), wrist = new THREE.Vector3(), elbow = new THREE.Vector3();
+const along = new THREE.Vector3(), outward = new THREE.Vector3();
+const origin = new THREE.Vector3(), current = new THREE.Vector3(), target = new THREE.Vector3();
+const turn = new THREE.Quaternion(), orientation = new THREE.Quaternion();
+
+function aim(bone, child, destination, space) {
+  // Both directions are evaluated in the parent's current coordinate system,
+  // so the bind roll survives and the same pose works on either character.
+  const parent = bone.parent;
+  bone.getWorldPosition(origin);
+  child.getWorldPosition(current);
+  target.copy(destination);
+  space.localToWorld(target);
+  parent.worldToLocal(origin); parent.worldToLocal(current); parent.worldToLocal(target);
+  turn.setFromUnitVectors(current.sub(origin).normalize(), target.sub(origin).normalize());
+  bone.quaternion.premultiply(turn).normalize();
+}
+
+function placeArm(person, arm, x, y, z, outside) {
+  person.group.worldToLocal(arm.upper.getWorldPosition(shoulder));
+  wrist.set(x,y,z);
+  along.subVectors(wrist,shoulder);
+  const reach = THREE.MathUtils.clamp(along.length(), Math.abs(arm.a-arm.b)+.001, arm.a+arm.b-.001);
+  along.normalize();
+  wrist.copy(shoulder).addScaledVector(along,reach);
+  outward.set(outside*.85,-.62,-.46);
+  outward.addScaledVector(along,-outward.dot(along)).normalize();
+  const bend = (arm.a*arm.a-arm.b*arm.b+reach*reach)/(2*reach);
+  elbow.copy(shoulder).addScaledVector(along,bend).addScaledVector(outward,Math.sqrt(Math.max(0,arm.a*arm.a-bend*bend)));
+  aim(arm.upper,arm.lower,elbow,person.group);
+  aim(arm.lower,arm.hand,wrist,person.group);
+}
+
+export async function loadGridPerson(role) {
+  if (!requests.has(role)) {
+    requests.set(role, new GLTFLoader().loadAsync(models[role]).then(g => g.scene).catch(error => {
+      requests.delete(role); throw error;
+    }));
+  }
+  const object = clone(await requests.get(role));
+  object.scale.setScalar(.01);
+  const group = new THREE.Group();
+  group.name = role === "starter" ? "Grid starter" : "Trackside officer";
+  group.add(object);
+  group.updateMatrixWorld(true);
+  const bones = new Map();
+  // GLTFLoader sanitizes spaces from node names; the original label is kept in userData.
+  object.traverse(node => {
+    if (node.isBone) bones.set((node.userData.name || node.name).replace(/[^a-z0-9]/gi,"").toLowerCase(),node);
+    if (node.isSkinnedMesh) {
+      // The source bind-pose sphere is Z-up. Character visibility is controlled
+      // by a metre-scale distance gate or by the cinematic shot.
+      node.frustumCulled = false;
+    }
+  });
+  const bone = key => bones.get(("Bip01"+key).toLowerCase());
+  const arms = {};
+  for (const side of ["L","R"]) {
+    const upper=bone(side+"UpperArm"), lower=bone(side+"Forearm"), hand=bone(side+"Hand");
+    const a=upper.getWorldPosition(origin).distanceTo(lower.getWorldPosition(target));
+    const b=lower.getWorldPosition(origin).distanceTo(hand.getWorldPosition(target));
+    arms[side]={upper,lower,hand,a,b};
+  }
+  const head=bone("Head"), spine=bone("Spine2");
+  const headRest=head.quaternion.clone(), spineRest=spine.quaternion.clone();
+  const person={group,arms,role,hand:new THREE.Vector3(),pose,dispose};
+  const nod = new THREE.Euler();
+  function pose(wave=0, lift=0, seconds=0, facing=0) {
+    const breath = Math.sin(seconds*1.6);
+    nod.set(.012*breath,0,.035*lift);
+    spine.quaternion.copy(spineRest).multiply(orientation.setFromEuler(nod));
+    nod.set(.025*lift+breath*.009,0,-.12+facing*.32);
+    head.quaternion.copy(headRest).multiply(orientation.setFromEuler(nod));
+    if(role==="officer") {
+      placeArm(person, arms.R, -.15,1.24+.012*breath,.19,-1);
+      placeArm(person, arms.L, .23,.94,.10,1);
+    } else {
+      placeArm(person, arms.L, .19,.99+.012*breath,.12,1);
+      placeArm(person, arms.R, -.31-lift*.20+wave*.19,1.02+lift*.65+wave*.11,.20+lift*.03,-1);
+    }
+    const hand=arms.R.hand;
+    person.hand.copy(group.worldToLocal(hand.getWorldPosition(target)));
+    // Centre the staff in the palm, a few centimetres beyond the wrist.
+    const knuckle=bone("RFinger2");
+    if(knuckle) person.hand.lerp(group.worldToLocal(knuckle.getWorldPosition(target)),.72);
+  }
+  function dispose() {
+    const skeletons = new Set();
+    group.traverse(node => { if (node.skeleton) skeletons.add(node.skeleton); });
+    for(const skeleton of skeletons) skeleton.dispose();
+    group.removeFromParent();
+  }
+  pose();
+  return person;
+}

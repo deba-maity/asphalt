@@ -1,0 +1,63 @@
+import * as THREE from "three";
+
+const officeURL = new URL("./architecture/office.webp", import.meta.url).href;
+const hotelURL = new URL("./architecture/hotel.webp", import.meta.url).href;
+const shopURL = new URL("./architecture/shops.webp", import.meta.url).href;
+
+function surfaceTexture(url) {
+  const texture = new THREE.TextureLoader().load(url);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 2;
+  return texture;
+}
+
+// Set window spacing in metres. A wide hotel or a short podium gets more or
+// fewer bays without stretching all of its windows to the building's shape.
+// Each wall and its lit rooms share one texture lookup and one draw surface.
+export function facadeMaterials(world) {
+  const office = surfaceTexture(officeURL);
+  const hotel = surfaceTexture(hotelURL);
+  const shop = surfaceTexture(shopURL);
+
+  function facade(texture, width, height, tint, light, shopfront = false) {
+    const surface = world.material({ map: texture, color: tint, roughness: .67, metalness: .12 });
+    surface.onBeforeCompile = shader => {
+      shader.uniforms.facadePeriod = { value: new THREE.Vector2(width, height) };
+      shader.uniforms.facadeInterior = { value: light };
+      shader.uniforms.facadeShop = { value: shopfront ? 1 : 0 };
+      shader.vertexShader = "uniform vec2 facadePeriod; uniform float facadeShop; varying float facadeWall;\n" +
+        shader.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
+          mat4 facadeModel = modelMatrix;
+          #ifdef USE_INSTANCING
+            facadeModel *= instanceMatrix;
+          #endif
+          vec3 span = vec3(length(facadeModel[0].xyz), length(facadeModel[1].xyz), length(facadeModel[2].xyz));
+          float breadth = mix(span.x, span.z, abs(normal.x));
+          float seed = fract(dot(floor(facadeModel[3].xz), vec2(.137, .319)));
+          facadeWall = 1.0 - smoothstep(.55, .90, abs(normal.y));
+          vMapUv.x = uv.x * max(.17, breadth / facadePeriod.x) + floor(seed * 8.0) / 8.0;
+          vMapUv.y = mix((facadeModel[3].y + position.y * span.y) / facadePeriod.y, uv.y, facadeShop);
+        `);
+      shader.fragmentShader = "uniform float facadeInterior; varying float facadeWall;\n" +
+        shader.fragmentShader.replace("#include <map_fragment>", `
+          vec3 cladding = texture2D(map, vMapUv).rgb;
+          diffuseColor.rgb *= mix(vec3(.12, .145, .155), cladding, facadeWall);
+        `).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+          float lightLevel = dot(cladding, vec3(.299, .587, .114));
+          totalEmissiveRadiance += cladding * smoothstep(.026, .36, lightLevel) * facadeInterior * facadeWall;
+        `);
+    };
+    surface.customProgramCacheKey = () => "meridian-photo-facade-v1";
+    return surface;
+  }
+  const curtain = facade(office, 21.6, 20.1, 0xc8d4da, 1.0);
+  const masonry = facade(hotel, 23.2, 19.2, 0xdad4c8, .83);
+  return {
+    curtain, masonry,
+    bronze: facade(hotel, 23.2, 20.4, 0xc3b2a3, .80),
+    blue: facade(office, 23.2, 21.0, 0xaabecb, .84),
+    shops: facade(shop, 18.4, 4.0, 0xd9d5c6, .95, true),
+    horizon: facade(office, 22.4, 21.6, 0x798995, .48),
+  };
+}

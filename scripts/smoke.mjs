@@ -45,7 +45,7 @@ try {
   let releaseModels;
   const delayedModels = new Promise(resolve => { releaseModels = resolve; });
   const holdModel = async route => { await delayedModels; await route.continue(); };
-  await page.route("**/assets/touring/*.glb", holdModel);
+  await page.route("**/apex.glb*", holdModel);
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__nightshift?.game.preview);
   await page.locator('[data-action="garage"]').click();
@@ -66,8 +66,8 @@ try {
   releaseModels();
   await page.waitForFunction(() => Boolean(window.__nightshift.game.preview?.vehicle.userData.asset));
   assert(await page.evaluate(() => window.__nightshift.game.preview.renderer.domElement === window.showroomProbe.canvas),
-    "Installing touring detail reuses the graphics context");
-  await page.unroute("**/assets/touring/*.glb", holdModel);
+    "Installing the Apex GT detail reuses the graphics context");
+  await page.unroute("**/apex.glb*", holdModel);
   await page.locator("#menu-layer .back").click();
   await page.waitForFunction(() => window.__nightshift.game.preview?.host.id === "home-vehicle");
   await page.waitForFunction(() => window.__nightshift.game.preview && !window.__nightshift.game.previewFrame, null, {timeout:30000});

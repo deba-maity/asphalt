@@ -1,5 +1,6 @@
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
+import { playGridIntro } from "./grid-intro.js";
 import { bindMenuGamepad } from "./menu-gamepad.js";
 import { storage } from "./storage.js";
 import { raceHundredths, raceTime as time } from "./timing.js";
@@ -205,7 +206,8 @@ export class UI {
       storage.setItem("nightshift-difficulty", data.id);
       this.showSettings();
     }
-    if (action === "start" || (action === "restart-solo" && this.game.paused && !this.networked)) this.start();
+    if (action === "start") this.launchSolo();
+    if (action === "restart-solo" && this.game.paused && !this.networked) this.start();
     if (action === "home") this.exitToHome();
     if (action === "lobby") this.showLobby();
     if (action === "join") this.joinLobby();
@@ -227,6 +229,7 @@ export class UI {
   }
 
   openEntry() {
+    this.cancelIntro?.();this.cancelIntro=null;
     const invite = readLapChallenge(location.hash);
     if (!invite) { this.showHome(); return; }
     this.network.close();
@@ -254,6 +257,7 @@ export class UI {
   }
 
   showHome() {
+    this.cancelIntro?.();this.cancelIntro=null;
     this.lapTarget = null;
     this.network.close();
     this.networked=false;
@@ -265,10 +269,12 @@ export class UI {
 
   showModes() {
     this.game.clearPreview();
-    const cards = modes
+    const ordered=[modes.find(m=>m.id==="sprint"),...modes.filter(m=>m.id!=="sprint")];
+    const format={sprint:"1 LAP",race:"3 LAPS",time:"SOLO LAP",escape:"PURSUIT",cruise:"OPEN ROUTE"};
+    const cards = ordered
       .map(
         (m, i) =>
-          `<button class="mode-card ${i === 0 ? "featured" : ""} mode-${m.id}" data-action="choose-mode" data-id="${m.id}"><span>0${i + 1}</span><h2>${esc(m.title)}</h2><p>${esc(m.detail)}</p><i>→</i><div class="mode-line"></div></button>`,
+          `<button class="mode-card ${i === 0 ? "featured" : ""} mode-${m.id}" data-action="choose-mode" data-id="${m.id}"><span>${format[m.id]}</span><h2>${esc(m.title)}</h2><p>${esc(m.detail)}</p><i>→</i><div class="mode-line"></div></button>`,
       )
       .join("");
     this.shell(
@@ -285,9 +291,13 @@ export class UI {
       .map(
         (m) => {
           const preview = coursePreview(m);
+          const laps=this.mode.id==="race"?3:1;
+          const isRace=this.mode.id==="sprint" || this.mode.id==="race";
+          const format=isRace ? `${laps} ${laps===1?"LAP":"LAPS"}` : `${m.route.length*gatesPerSegment} GATES`;
+          const estimate=isRace && m.id==="neon" ? (laps===1?" · ~1½ MIN":" · ~4½ MIN") : "";
           const record = raceRecord(m.id, this.mode.id, this.difficulty);
           const best = this.mode.id === "time" ? districtBest(m.id) : record ? record.at(-1) / 1000 : null;
-          return `<button class="map-card map-${m.id} ${selected === m.id ? "selected" : ""}" data-action="choose-map" data-id="${m.id}">${mapArt(m)}<div class="map-card-copy"><span>${esc(m.tag)}</span><h2>${esc(m.name)}</h2><div class="map-facts"><b class="plan-main">${(preview.metres / 1000).toFixed(2)} KM</b><b class="plan-shortcuts">${(preview.cutMetres / 1000).toFixed(2)} KM</b><span class="plan-main">${m.route.length * gatesPerSegment} GATES</span><span class="plan-shortcuts">${m.shortcuts.length} CUTS</span></div>${best ? `<small class="map-best">BEST ${time(best)}</small>` : ""}</div><i class="map-arrow">↗</i></button>`;
+          return `<button class="map-card map-${m.id} ${selected === m.id ? "selected" : ""}" data-action="choose-map" data-id="${m.id}">${mapArt(m)}<div class="map-card-copy"><span>${esc(m.tag)}</span><h2>${esc(m.name)}</h2><div class="map-facts"><b class="plan-main">${(preview.metres * laps / 1000).toFixed(2)} KM</b><b class="plan-shortcuts">${(preview.cutMetres * laps / 1000).toFixed(2)} KM</b><span class="plan-main">${format}${estimate}</span><span class="plan-shortcuts">${isRace ? format+estimate : m.shortcuts.length+" CUTS"}</span></div>${best ? `<small class="map-best">BEST ${time(best)}</small>` : ""}</div><i class="map-arrow">↗</i></button>`;
         },
       )
       .join("");
@@ -356,10 +366,11 @@ export class UI {
         6,
     );
     const maxSpeed = vehicle.maxSpeed || Math.round(vehicle.top * 3.2);
+    const briefing = !garage && ["race","sprint"].includes(this.mode.id) ? `${esc(this.map.name)} · ${this.mode.id==="race"?"3 laps":"1 lap"}${this.map.id==="neon" ? (this.mode.id==="race"?" · around 4½ min":" · around 1½ min") : ""}` : esc(vehicle.type);
     this.shell(
       garage ? "GARAGE // FLEET" : "SELECT VEHICLE",
       vehicle.name,
-      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="preview-corner preview-corner-b">DESIGNED TO DRIVE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><h2>${esc(vehicle.name)}</h2><p class="vehicle-blurb">${esc(vehicle.type)} built for midnight routes. Tune the finish, then take the fastest line.</p><div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div><div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div><button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : "DEPLOY"} <i>→</i></button></div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
+      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="preview-corner preview-corner-b">DESIGNED TO DRIVE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><h2>${esc(vehicle.name)}</h2><p class="vehicle-blurb">${briefing}</p><div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div><div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div><button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : "DEPLOY"} <i>→</i></button></div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
       garage ? (this.networked ? "back" : "home") : "map",
     );
     const host = this.root.querySelector("#vehicle-preview");
@@ -474,6 +485,16 @@ export class UI {
         ready: true,
       });
   }
+  launchSolo() {
+    if(this.cancelIntro) return;
+    if(this.networked || this.game.reducedMotion || !["race","sprint"].includes(this.mode.id)) {
+      this.start();return;
+    }
+    this.game.clearPreview();
+    this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,()=>{
+      this.cancelIntro=null;this.start();
+    });
+  }
   start(lan = false, remoteStart = false) {
     lan=lan || (this.networked && !!this.network.id);
     if (lan) {
@@ -492,6 +513,7 @@ export class UI {
     this.game.clearPreview();
     this.layer.innerHTML = "";
     this.root.querySelector(".pause-overlay")?.remove();
+    this.announcedLap = 1;
     this.hud.dataset.district = this.map.id;
     this.hud.dataset.mode = this.mode.id;
     this.hud.dataset.racing = ["race", "sprint"].includes(this.mode.id);
@@ -656,6 +678,10 @@ export class UI {
     const pursuit = this.mode.id === "escape";
     const racing = ["race", "sprint"].includes(this.mode.id);
     const laps = this.mode.id === "sprint" ? 1 : 3;
+    if (this.mode.id==="race" && s.lap>this.announcedLap && s.lap<=laps) {
+      this.announcedLap=s.lap;
+      this.toast(s.lap===laps ? "Final lap · next time across the stripe is the finish" : `Lap ${s.lap} of ${laps}`);
+    }
     this.root.querySelector("#speed").textContent = String(s.speed).padStart(
       3,
       "0",

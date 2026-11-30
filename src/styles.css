@@ -4753,6 +4753,11 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   background: #081219de;
 }
 .map-selector .map-card-copy > span { color: #a9c7cf; text-transform: uppercase; }
+.grid-intro.screen { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; overflow: hidden; background: #080c10; }
+.grid-intro video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.grid-intro .skip-film { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); min-height: 42px; padding: 8px 18px; background: #151c20e8; border: 1px solid #c9c2ae; color: #fff8eb; font: 600 15px "Barlow Condensed", sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.grid-intro .skip-film span { margin-left: 12px; }
+.grid-intro .skip-film:focus-visible { outline: 2px solid #fff2d8; outline-offset: 3px; }
 .map-selector .map-facts { display: flex; flex-wrap: wrap; gap: 5px 8px; margin-top: 8px; }
 .map-selector .map-facts > * {
   padding: 0;
