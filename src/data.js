@@ -463,8 +463,8 @@ const bikeNames = [
 const heavyNames = ["Bastion Interceptor", "Titan Hauler", "Wardog 4x4"];
 const monsterNames = ["Gravel King", "Mammoth R", "Crusher X"];
 
-const palettes = [
-  "#ff4b63",
+export const vehiclePaints = [
+  "#b42336",
   "#2de2e6",
   "#ffc857",
   "#9b7bff",
@@ -484,6 +484,11 @@ const carProfiles = [
   "rally",
   "hyper",
 ];
+
+const carModels=["apex","wedge-supercar","classic-v8-fastback","electric-hypercar","rally-hatchback",
+  "touring","drag-coupe","gt-race-supercar","widebody-drift-coupe","hypercar"];
+const bikeModels=["superbike","naked","cruiser-motorcycle","enduro-motorcycle","sport-motorcycle",
+  "cafe-racer","superbike","chopper","adventure-motorcycle","sport-motorcycle"];
 
 const bikeProfiles = [
   "sport",
@@ -534,7 +539,7 @@ export const vehicles = [
     name,
     type: carTypes[carProfiles[i]],
     profile: carProfiles[i],
-    asset: i === 0 ? "apex" : i === 5 ? "touring" : null,
+    asset: carModels[i],
     kind: "car",
     maxSpeed: carMaxSpeeds[carProfiles[i]] + ((i % 3) - 1) * 8,
     top: 77 + (i % 4) * 4,
@@ -543,7 +548,7 @@ export const vehicles = [
     braking: 65 + ((i * 5) % 24),
     armor: 39 + ((i * 9) % 31),
     boost: 64 + ((i * 6) % 27),
-    color: palettes[i % palettes.length],
+    color: vehiclePaints[i % vehiclePaints.length],
   })),
 
   ...bikeNames.map((name, i) => ({
@@ -551,7 +556,7 @@ export const vehicles = [
     name,
     type: bikeTypes[bikeProfiles[i]],
     profile: bikeProfiles[i],
-    asset: bikeProfiles[i] === "sport" ? "superbike" : bikeProfiles[i] === "naked" ? "naked" : null,
+    asset: bikeModels[i],
     kind: "bike",
     maxSpeed: bikeMaxSpeeds[bikeProfiles[i]] + ((i % 3) - 1) * 6,
     top: 85 + (i % 4) * 4,
@@ -560,7 +565,7 @@ export const vehicles = [
     braking: 72 + ((i * 3) % 21),
     armor: 21 + ((i * 4) % 20),
     boost: 73 + ((i * 6) % 22),
-    color: palettes[(i + 2) % palettes.length],
+    color: vehiclePaints[(i + 2) % vehiclePaints.length],
   })),
 
   ...heavyNames.map((name, i) => ({

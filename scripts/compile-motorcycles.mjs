@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { MeshoptSimplifier } from "meshoptimizer";
-import { bakePrimitive } from "./mesh-bake.mjs";
+import { bakePrimitive, components } from "./mesh-bake.mjs";
 
 const io=new NodeIO();
 await MeshoptSimplifier.ready;
@@ -30,32 +30,6 @@ function color(name) {
   if(/Trellis/.test(name)) return "trellis";
   if(/Brake disc|Cast aluminium|Aluminium frame|Brushed steel|Lamp reflector/.test(name)) return "alloy";
   return "carbon";
-}
-
-// The originals group independent solids by paint. Recover connected solids
-// across normal seams before assigning their axle, fork or frame attachment.
-function components(positions,indices) {
-  const n=positions.length/3, parents=Uint32Array.from({length:n},(_,i)=>i);
-  const root=i=>{while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i];}return i;};
-  const weld=new Map();
-  for(let i=0;i<n;i++){
-    const k=[0,1,2].map(a=>Math.round(positions[i*3+a]*1e5)).join(",");
-    if(weld.has(k)) parents[i]=weld.get(k); else weld.set(k,i);
-  }
-  for(let i=0;i<indices.length;i+=3){
-    const a=root(indices[i]);parents[root(indices[i+1])]=a;parents[root(indices[i+2])]=a;
-  }
-  const solids=new Map();
-  for(let i=0;i<indices.length;i+=3){
-    const key=root(indices[i]);
-    if(!solids.has(key)) solids.set(key,{indices:[],lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]});
-    const solid=solids.get(key);
-    for(let j=i;j<i+3;j++) {
-      const idx=indices[j];solid.indices.push(idx);
-      for(let a=0;a<3;a++){const v=positions[idx*3+a];solid.lo[a]=Math.min(solid.lo[a],v);solid.hi[a]=Math.max(solid.hi[a],v);}
-    }
-  }
-  return solids.values();
 }
 
 function mount(material,[x,y,z],naked) {

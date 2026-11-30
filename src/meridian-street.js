@@ -1,4 +1,13 @@
 import * as THREE from "three";
+import { placeCityBlock } from "./meridian-blocks.js";
+
+const paverURL=new URL("./architecture/pavers.webp",import.meta.url).href;
+export function paverTexture(){
+  const texture=new THREE.TextureLoader().load(paverURL);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;
+  return texture;
+}
 
 const pavementURL=new URL("./architecture/asphalt.webp",import.meta.url).href;
 export function aggregateTexture(){
@@ -20,6 +29,18 @@ export function streetFrontage(world,random,box) {
     if(!batches.has(key)) batches.set(key,{name,mat,instances:[]});
     batches.get(key).instances.push(dummy.matrix.clone());
   }
+  const parcelPoint=new THREE.Vector3();
+  function frontageFits(centre,width,depth) {
+    // Cover the complete rectangular footprint and awning with overlapping
+    // circles. This allows a long shop parallel to a curb to fit its block.
+    const slices=Math.ceil(width/(depth*.65));
+    const radius=Math.hypot(width/slices,depth)/2+1.08;
+    for(let s=0;s<slices;s++) {
+      const station=width*((s+.5)/slices-.5);
+      if(!world.cityParcelClear(parcelPoint.copy(centre).addScaledVector(along,station),radius)) return false;
+    }
+    return true;
+  }
   let station=0;
   for(let i=0;i<world.samples.length;i++) {
     if(world.sampleDistances[i]<station) continue;
@@ -29,12 +50,21 @@ export function streetFrontage(world,random,box) {
     for(const side of [-1,1]){
       const width=13+random()*11,depth=10+random()*8,height=9+random()*12;
       const radius=Math.hypot(width,depth)/2+1.4;
-      const pavement=17.5+random()*7.5;
+      const pavement=15.7+random()*3.6;
       point.copy(p).addScaledVector(cross,side*(pavement+depth/2));
-      if(!world.cityParcelClear(point,radius) || plots.some(q=>q.point.distanceToSquared(point)<(radius+q.radius+1.2)**2)) continue;
+      if(!frontageFits(point,width,depth) || plots.some(q=>q.point.distanceToSquared(point)<(radius+q.radius+1.2)**2)) continue;
       const yaw=Math.atan2(along.x,along.z)-side*Math.PI/2;
       const centre=point.clone(),wall=world.cityMats.facade[random()>.38?1:3];
       plots.push({point:centre,radius});
+      if(plots.length%5===2) {
+        const houses=Math.max(2,Math.round(width/7.3)),bay=width/houses;
+        const tangent=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+        for(let k=0;k<houses;k++) {
+          const lot=centre.clone().addScaledVector(tangent,(k+.5-houses*.5)*bay);
+          placeCityBlock(world,"row",lot,yaw,bay-.06,Math.min(16.3,height),depth);
+        }
+        continue;
+      }
       // The long elevation faces the sidewalk. The storefront and awning are
       // on its actual front plane even where the circuit changes direction.
       block("frontage-facades",wall,centre,yaw,0,height/2,0,width,height,depth);

@@ -1,6 +1,7 @@
 import { flyoverLayouts, flyoverEnd, flyoverHalfWidth, distanceToFlyover, flyoverSurface } from "./flyover.js";
 import { followingSpeed, modelFootprint } from "./contact.js";
 import * as THREE from "three";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import { districtCourse, planShortcutRoads, timingGateFraction } from "./course-shape.js";
 import { courseSpan, trimSpan, offsetStation, spanGeometry, bridgeRuns, bridgeRailOffset, rampSpan, clearRailRuns, shortcutArrowPlacements } from "./course-structures.js";
@@ -8,9 +9,12 @@ import { nearestPointOnPath, roadProjection } from "./road-projection.js";
 import { courseCorners } from "./corner-notes.js";
 import { gatesPerSegment } from "./data.js";
 import { batchWorld } from "./rendering.js";
-import { aggregateTexture, avenueLamps, streetFrontage } from "./meridian-street.js";
+import { aggregateTexture, avenueLamps, paverTexture, streetFrontage } from "./meridian-street.js";
+import { parkedCar } from "./street-cars.js";
 import { installStreetLighting } from "./street-lighting.js";
 import { facadeMaterials } from "./city-facades.js";
+import { architecturalModel, placeCityBlock } from "./meridian-blocks.js";
+import { meridianSpire, arcTower } from "./meridian-towers.js";
 import { makeDistrictLandmark, makeSceneryKit, onWheelPlaza } from "./district-landmarks.js";
 import { makeFinishMarshal } from "./finish-marshal.js";
 import { addCoastWater, isOpenWater, quayEdge } from "./coastal-water.js";
@@ -357,7 +361,10 @@ export class World {
     this.buildRoute();
     this.buildCheckpoints();
     this.buildRegionalDetails();
-    if (isNeon) streetFrontage(this,seeded(873),box);
+    if (isNeon) {
+      streetFrontage(this,seeded(873),box);
+      this.flushCityInstances();
+    }
     this.buildAtmosphere();
     this.buildTraffic();
     batchWorld(this);
@@ -366,6 +373,7 @@ export class World {
     this.finishMarshal = makeFinishMarshal(this, scenery);
     this.addDistrictShadows();
     if (isNeon) installStreetLighting(this);
+    for (const car of this.traffic) applyStreetLighting(car.mesh, this.streetLighting);
     this.createVisibilityCells();
   }
 
@@ -401,7 +409,6 @@ export class World {
     );
     material.alphaMap = texture;
     this.streetLighting = { texture, strength };
-    for (const car of this.traffic) applyStreetLighting(car.mesh, this.streetLighting);
     this.textures.push(texture);
   }
 
@@ -479,7 +486,7 @@ export class World {
       metalness: 0.1,
     });
 
-    const sidewalkTexture = makeCanvasTexture(
+    const sidewalkTexture = isNeon ? paverTexture() : makeCanvasTexture(
       (ctx, w, h) => {
         const r = seeded(89);
 
@@ -519,7 +526,7 @@ export class World {
       256,
     );
 
-    sidewalkTexture.repeat.set(2.5, 12);
+    sidewalkTexture.repeat.set(isNeon ? 6.0 : 2.5,isNeon ? 4.0 : 12);
 
     this.sidewalkMat = this.material({
       color: 0xffffff,
@@ -565,7 +572,7 @@ export class World {
   }
 
   buildGround(isNeon) {
-    const groundTexture = makeCanvasTexture(
+    const groundTexture = isNeon ? paverTexture() : makeCanvasTexture(
       (ctx, w, h) => {
         ctx.fillStyle = isNeon
           ? "#313843"
@@ -591,17 +598,18 @@ export class World {
       512,
     );
 
-    groundTexture.repeat.set(52, 52);
+    groundTexture.repeat.set(isNeon ? 231 : 52,isNeon ? 231 : 52);
 
     const ground = mesh(
       this.group,
       this.trackGeometry(new THREE.PlaneGeometry(1120, 1120)),
       this.material({
         map: groundTexture,
+        color:isNeon ? 0x8e908d : 0xffffff,
         roughness: 0.96,
         metalness: 0.02,
       }),
-      [0, -0.35, 0],
+      [0, isNeon ? -.095 : -.35, 0],
       [1, 1, 1],
       [-Math.PI / 2, 0, 0],
       false,
@@ -612,10 +620,20 @@ export class World {
   }
 
   buildSky() {
+    const urban=this.map.id==="neon";
+    if(urban){
+      const probe=new RGBELoader().load(new URL("./horizons/meridian-light.hdr",import.meta.url).href,light=>{
+        if(this.disposed) return;
+        light.mapping=THREE.CubeUVReflectionMapping;light.flipY=false;
+        this.skyReflection=light;this.scene.environment=light;this.scene.environmentIntensity=.98;
+      });
+      this.textures.push(probe);
+    }
     // A background panorama stays at infinity at every draw distance.
     const texture = new THREE.TextureLoader().load(districtSkies[this.map.id], () => {
       if (this.disposed) return;
       this.scene.background = texture;
+      if(urban) return;
       // A small copy is enough for paint and glass. Keep the high-resolution
       // panorama for the sky without asking mobile GPUs to prefilter it at 2K.
       const sky = document.createElement("canvas");
@@ -627,7 +645,7 @@ export class World {
       this.textures.push(reflection);
       this.skyReflection = reflection;
       this.scene.environment = reflection;
-      this.scene.environmentIntensity = this.map.id === "neon" ? .85 : .72;
+      this.scene.environmentIntensity = .72;
     });
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.mapping = THREE.EquirectangularReflectionMapping;
@@ -2192,6 +2210,9 @@ export class World {
       glass: fronts.curtain,
       darkGlass: fronts.blue,
       horizon: fronts.horizon,
+      towerGlass:fronts.towerGlass, towerStone:fronts.towerStone,
+      block:{office:fronts.curtain,brick:fronts.masonry,stone:fronts.bronze,room:fronts.rooms,
+        shop:fronts.shops,detail:this.material({vertexColors:true,roughness:.68,metalness:.14})},
 
       roof: this.material({
         color: 0x474d53,
@@ -2253,8 +2274,6 @@ export class World {
     this.buildCityPark();
 
     this.addSkylineLayers();
-
-    this.flushCityInstances();
   }
 
   prepareLandmarkAnchors() {
@@ -2435,12 +2454,11 @@ export class World {
 
     let id = 0;
 
-    for (
-      let segment = 0;
-      segment < this.route.length &&
-      this.cityBuildings.length < this.quality.buildingCap;
-      segment++
-    ) {
+    // Spread authored plots around the entire circuit before filling the cap.
+    const visits=Array.from({length:this.route.length},(_,i)=>i);
+    visits.sort((a,b)=>(a*.61803398875)%1-(b*.61803398875)%1);
+    for (const segment of visits) {
+      if(this.cityBuildings.length>=this.quality.buildingCap) break;
       const district = this.getDistrictForSegment(segment);
 
       if (!district) {
@@ -2536,7 +2554,7 @@ export class World {
           }
 
           const record = {
-            id: id++,
+            id: id++, segment,
             center,
             yaw,
             w,
@@ -2597,7 +2615,7 @@ export class World {
 
         if (this.buildingPlacementAllowed(center, w, d)) {
           const record = {
-            id: id++,
+            id: id++, segment,
             center,
             yaw,
             w,
@@ -2640,7 +2658,7 @@ export class World {
         ] || "mixedUse";
 
       const record = {
-        id: this.cityBuildings.length,
+        id: this.cityBuildings.length, segment,
         center: p,
         yaw,
         w: 18,
@@ -2662,7 +2680,7 @@ export class World {
     }
 
     for (const record of this.cityBuildings) {
-      if (record.frontage) {
+      if (record.frontage && !record.architecture) {
         this.addFrontageModule(record);
       }
     }
@@ -2670,6 +2688,11 @@ export class World {
 
   buildBuilding(record) {
     const { family, center, yaw, w, d, h } = record;
+    record.architecture=architecturalModel(record);
+    if(record.architecture) {
+      placeCityBlock(this,record.architecture,center,yaw,w,h,d);
+      return;
+    }
 
     const facadeIndex =
       (record.id * 7 + family.length) % this.cityMats.facade.length;
@@ -3198,11 +3221,11 @@ export class World {
     for (const landmark of this.landmarkAnchors) {
       switch (landmark.type) {
         case "spire":
-          this.addMeridianSpire(landmark);
+          meridianSpire(this,landmark);
           break;
 
         case "arcTower":
-          this.addArcTower(landmark);
+          arcTower(this,landmark);
           break;
 
         case "transitHub":
@@ -3229,129 +3252,6 @@ export class World {
           break;
       }
     }
-  }
-
-  addMeridianSpire(landmark) {
-    const s = landmark.scale || 1;
-
-    const p = landmark.point;
-
-    const dark = this.material({
-      color: 0x18242c,
-      roughness: 0.56,
-      metalness: 0.68,
-    });
-
-    const glass = this.physical({
-      color: 0x0c2a3b,
-      roughness: 0.14,
-      metalness: 0.54,
-      clearcoat: 0.76,
-    });
-
-    const glow = this.basic({
-      color: 0x54dcff,
-    });
-
-    mesh(
-      this.group,
-      lowCylinderGeo,
-      dark,
-      [p.x, 2.6 * s, p.z],
-      [14 * s, 5.2 * s, 14 * s],
-    );
-
-    mesh(
-      this.group,
-      lowCylinderGeo,
-      glass,
-      [p.x, 41 * s, p.z],
-      [7.2 * s, 76 * s, 7.2 * s],
-    );
-
-    mesh(
-      this.group,
-      coneGeo,
-      dark,
-      [p.x, 81 * s, p.z],
-      [7.8 * s, 16 * s, 7.8 * s],
-    );
-
-    mesh(
-      this.group,
-      poleGeo,
-      glow,
-      [p.x, 99 * s, p.z],
-      [0.16 * s, 20 * s, 0.16 * s],
-    );
-
-    const ring = mesh(
-      this.group,
-      new THREE.TorusGeometry(9.6 * s, 0.24 * s, 6, 36),
-      glow,
-      [p.x, 54 * s, p.z],
-      [1, 1, 1],
-      [Math.PI / 2, 0, 0],
-    );
-
-    ring.userData.worldOwned = true;
-  }
-
-  addArcTower(landmark) {
-    const s = landmark.scale || 1;
-
-    const p = landmark.point;
-
-    const facade = this.physical({
-      color: 0x10293a,
-      roughness: 0.16,
-      metalness: 0.46,
-      clearcoat: 0.8,
-    });
-
-    const trim = this.material({
-      color: 0x53626b,
-      roughness: 0.42,
-      metalness: 0.84,
-    });
-
-    const glow = this.basic({
-      color: 0x3edfff,
-    });
-
-    mesh(
-      this.group,
-      new THREE.CylinderGeometry(12 * s, 16 * s, 68 * s, 14),
-      facade,
-      [p.x, 34 * s, p.z],
-    );
-
-    mesh(
-      this.group,
-      poleGeo,
-      trim,
-      [p.x - 7 * s, 35 * s, p.z],
-      [0.36 * s, 72 * s, 0.36 * s],
-    );
-
-    mesh(
-      this.group,
-      poleGeo,
-      trim,
-      [p.x + 7 * s, 35 * s, p.z],
-      [0.36 * s, 72 * s, 0.36 * s],
-    );
-
-    const arch = mesh(
-      this.group,
-      new THREE.TorusGeometry(13 * s, 0.42 * s, 6, 42, Math.PI),
-      glow,
-      [p.x, 56 * s, p.z],
-      [1, 1, 1],
-      [Math.PI / 2, 0, 0],
-    );
-
-    arch.userData.worldOwned = true;
   }
 
   addTransitHub(landmark) {
@@ -3622,6 +3522,12 @@ export class World {
     sign.userData.worldOwned = true;
   }
 
+  placeParkedCar(type,color,position,yaw) {
+    if(!this.clearForRoadside(position,2.5) || this.nearCrossStreet(position,2.5)) return;
+    const paint=this.material({vertexColors:true,roughness:.47,metalness:.36});
+    this.addBuildingPart("parked-cars",paint,position,[1,1,1],yaw+Math.PI/2,parkedCar(type,color));
+  }
+
   buildCityStreetScenes() {
     const env = this.map.environment;
 
@@ -3637,31 +3543,11 @@ export class World {
       metalness: 0.22,
     });
 
-    const carMats = [
-      this.material({
-        color: 0x263442,
-        roughness: 0.56,
-        metalness: 0.52,
-      }),
-
-      this.material({
-        color: 0x5c2434,
-        roughness: 0.58,
-        metalness: 0.45,
-      }),
-
-      this.material({
-        color: 0x4b5b61,
-        roughness: 0.62,
-        metalness: 0.42,
-      }),
-    ];
-
     for (let i = 0; i < this.cityBuildings.length; i++) {
       const record = this.cityBuildings[i];
 
       const district = this.getDistrictForSegment(
-        record.id % this.route.length,
+        record.segment,
       );
       const propDensity = district?.propDensity ?? 0.7;
 
@@ -3733,30 +3619,16 @@ export class World {
         const p = localPoint(
           record.center,
           record.yaw,
-          localX * 0.45,
-          0.55,
-          front + 2.4,
+          localX*.45, .03, front-1.1,
         );
-
-        const mat =
-          carMats[
-            (record.id + Math.floor(r() * carMats.length)) % carMats.length
-          ];
-
-        this.addBuildingPart("parkedCar", mat, p, [2.8, 0.8, 1.35], record.yaw);
-
-        this.addBuildingPart(
-          "parkedCarCabin",
-          this.cityMats.darkGlass,
-          localPoint(p, record.yaw, 0, 0.55, 0),
-          [1.35, 0.45, 0.95],
-          record.yaw,
-        );
+        const colors=[0x405667,0x72434b,0x737c79];
+        const type=record.id%3 ? "coupe" : "hatch";
+        this.placeParkedCar(type,colors[(record.id+Math.floor(r()*3))%3],p,record.yaw);
       }
     }
 
     for (const scene of env.streetScenes || []) {
-      this.addStreetScene(scene, metal, binMat, carMats);
+      this.addStreetScene(scene, metal, binMat);
     }
 
     for (const item of env.signage || []) {
@@ -3805,7 +3677,7 @@ export class World {
     );
   }
 
-  addStreetScene(scene, metal, dark, carMats) {
+  addStreetScene(scene, metal, dark) {
     const anchor = this.pointOnSegment(
       scene.segment,
       scene.distance,
@@ -3851,13 +3723,8 @@ export class World {
       );
 
       for (const x of [-3.2, 3.2]) {
-        this.addBuildingPart(
-          "dropoffCar",
-          carMats[x < 0 ? 0 : 1],
-          localPoint(center, yaw, x, 0.45, 2.6),
-          [2.6, 0.72, 1.25],
-          yaw,
-        );
+        this.placeParkedCar(x<0?"hatch":"coupe",x<0?0xa47b45:0x53666e,
+          localPoint(center,yaw,x,.03,2.6),yaw);
       }
 
       signAt(0, 3.45, -1.42, 0.62);
@@ -3929,21 +3796,7 @@ export class World {
     }
 
     if (scene.type === "delivery") {
-      this.addBuildingPart(
-        "deliveryTruck",
-        carMats[2],
-        localPoint(center, yaw, -1.8, 0.85, 1.2),
-        [4.2, 1.6, 1.55],
-        yaw,
-      );
-
-      this.addBuildingPart(
-        "deliveryCab",
-        this.cityMats.darkGlass,
-        localPoint(center, yaw, 0.9, 1.05, 1.2),
-        [1.25, 1.15, 1.35],
-        yaw,
-      );
+      this.placeParkedCar("van",0xb0b5af,localPoint(center,yaw,-.85,.03,1.35),yaw);
 
       this.addBuildingPart(
         "deliveryBayDoor",
@@ -4784,14 +4637,8 @@ export class World {
       const spec = {
         kind: "car",
 
-        profile:
-          i % 4 === 0
-            ? "super"
-            : i % 4 === 1
-              ? "coupe"
-              : i % 4 === 2
-                ? "muscle"
-                : "rally",
+        profile:i%2?"rally":"coupe",
+        commuter:i%2?"hatch":"coupe",
       };
 
       const color = ["#2d465c", "#6e293e", "#4b5d66", "#1c6872", "#70502b"][
@@ -4800,7 +4647,7 @@ export class World {
 
       const traffic = createVehicle(spec, color);
 
-      traffic.scale.setScalar(0.72);
+      traffic.scale.setScalar(.94);
 
       const routeIndex = Math.floor((i + 1) * this.samples.length / (count + 1));
 
@@ -5183,7 +5030,7 @@ export class World {
       if (
         (object.userData?.worldOwned ||
           object.geometry?.userData?.disposeWithActor) &&
-        object.geometry &&
+        object.geometry && !object.geometry.userData.sharedScenery &&
         ![box, poleGeo, lowCylinderGeo, discGeo, sphereGeo, coneGeo].includes(
           object.geometry,
         )
@@ -5210,7 +5057,7 @@ export class World {
       }
     }
 
-    for (const texture of this.textures) {
+    for (const texture of new Set(this.textures)) {
       texture.dispose?.();
     }
 

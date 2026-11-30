@@ -17,8 +17,8 @@ const grid=await filmStage(renderer,scene);
 const camera=new THREE.PerspectiveCamera(40,w/h,.075,330);grid.add(camera);
 const cameraTarget=new THREE.Vector3();
 const photo=new Image();photo.src=new URL("../src/cinematic/grid-meet.webp",import.meta.url).href;
-const entry=vehicles.find(v=>v.id==="car0"),rival=vehicles.find(v=>v.id==="car5"),sport=vehicles.find(v=>v.id==="bike0");
-const [,starter]=await Promise.all([Promise.all([entry,rival,sport].map(loadVehicleDetail)),loadGridPerson("starter"),photo.decode()]);
+const entry=vehicles.find(v=>v.id==="car0"),rival=vehicles.find(v=>v.id==="car7"),sport=vehicles.find(v=>v.id==="bike0");
+const [,starter]=await Promise.all([Promise.all([entry,rival,sport,vehicles[3]].map(spec=>loadVehicleDetail(spec))),loadGridPerson("starter"),photo.decode()]);
 const cast=[];
 function park(spec,color,x,z,angle=0) {
   const ride=createVehicle(spec,color);ride.rotation.y=Math.PI+angle;ride.position.set(x,0,z);

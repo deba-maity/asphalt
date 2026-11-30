@@ -383,11 +383,12 @@ try {
           for (let time=0; time<29; time+=1.25) {
             crossing.update(time,null,0);
             crossing.group.updateMatrixWorld(true);
-            for (const [i,car] of crossing.group.children.entries()) {
+            for (const car of crossing.group.children) {
               if (!car.visible) continue;
-              const length = i ? 7.8 : 4.36, width = i ? 2.24 : 1.92;
-              for (const side of [-1,1]) for (const axle of [-1,1]) {
-                const tyre = car.localToWorld(new Vector3(side * width * .443,0,axle * length * .297));
+              const wheels=car.userData.axles;
+              check(wheels.length===4 && wheels.filter(w=>w.front).length===2,"Bridge vehicle has four physical wheels");
+              for (const {pivot,radius} of wheels) {
+                const tyre=pivot.localToWorld(new Vector3(0,-radius,0));
                 down.ray.origin.copy(tyre).y += 2;
                 check(down.intersectObjects(decks,false).some(hit => Math.abs(hit.point.y - tyre.y) < .035),
                   'Bus and sedan tyres meet the rendered deck through both changes of grade: ' + map.id);

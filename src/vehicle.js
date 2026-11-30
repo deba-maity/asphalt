@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { consolidateVehicle } from "./rendering.js";
 import { createTouring, loadTouring } from "./touring.js";
 import { createApex, loadApex } from "./apex.js";
+import { createStreetCar } from "./street-cars.js";
+import { createFleetCar, fleetModel } from "./fleet.js";
 import { createMotorcycle, loadMotorcycle } from "./motorcycle.js";
 import { damp, spring } from "./timing.js";
 import { sportsShell, fasciaStrip, registrationPlate, rearWing } from "./sports-body.js";
@@ -936,55 +938,58 @@ const vehicleFootprints = new Map();
 // Panels follow the compound curve of the concept shell. The brake lamps,
 // slatted diffuser and deployable spoiler are legible from the chase camera.
 function fitApexAero(root, data) {
-  const rear = data.brakeLights[0], head = data.headLights[0];
-  data.wings = [];
+  const rear = data.brakeLights[0];
+  rear.emissive.setRGB(1,.036,.045);
+  data.wings = [];data.wingRest=.939;data.wingTravel=.065;
+  // A shallow swept lens follows the measured tail surface. Each station
+  // includes the body curvature, which keeps the strip visible when banking.
+  const stations=Array.from({length:33},(_,i)=>{
+    const x=(i-16)/16, fall=x*x, edge=fall*fall;
+    return [x*1.018,.653+.015*fall,1.954-.137*fall-.011*edge,.068-.022*edge];
+  });
   for (const [level, body] of data.bodies.entries()) {
     const band = (material, xs, depth = .018) =>
       part(body, fasciaStrip(xs, depth), material, [0, 0, 0]);
-    const rearLine = [[-1.02,.65,1.81,.095],[-.83,.69,1.85,.14],[-.55,.65,1.92,.12],
-      [-.26,.63,1.952,.10],[0,.625,1.958,.10],[.26,.63,1.952,.10],
-      [.55,.65,1.92,.12],[.83,.69,1.85,.14],[1.02,.65,1.81,.095]];
-    band(shared.lampHousing, rearLine);
-    band(rear, rearLine.map(([x,y,z]) => [x,y+.018,z+.012, Math.abs(x)>.7 ? .040 : .021]), .01);
-    for (const side of [-1,1]) {
-      const tail = [[.51,.61,1.929,.020],[.76,.638,1.886,.025],[.89,.66,1.853,.035],[.98,.644,1.831,.027]];
-      band(rear, tail.map(([x,y,z,h]) => [x*side,y,z,h]),.008);
-      // The front signature wraps back towards the wheel as the nose tapers.
-      const brow = [[.50,.56,-2.292,.036],[.69,.58,-2.225,.043],[.84,.61,-2.126,.048],[.98,.61,-2.009,.041]];
-      band(shared.lampHousing, brow.map(([x,y,z,h]) => [x*side,y,z,h*2.4]),-.025);
-      band(head, brow.map(([x,y,z,h]) => [x*side,y+.008,z-.013,h]),-.009);
-      part(body,geo.box,shared.carbon,[side*.56,.77,1.67],[.046,.30,.11],[-.31,0,0]);
-    }
-    band(shared.carbon,[[-.98,.34,1.834,.075],[-.83,.38,1.887,.16],[-.58,.37,1.92,.23],
-      [0,.34,1.952,.20],[.58,.37,1.92,.23],[.83,.38,1.887,.16],[.98,.34,1.834,.075]]);
+    band(shared.lampHousing,stations,.023);
+    band(rear,stations.map(([x,y,z,h])=>[x,y+.001,z+.006,h*.67]),.006);
+    // The imported concept already has recessed headlamps. Its lower rear
+    // valance takes a plate, two dark metal outlets and short diffuser vanes.
+    const diffuser=Array.from({length:19},(_,i)=>{
+      const t=(i-9)/9,edge=t*t;
+      return [t*.94,.327+.023*edge,1.923-.086*edge,.150-.07*edge];
+    });
+    band(shared.lampHousing,diffuser,.034);
+    for (const side of [-1,1])
+      part(body,geo.box,shared.carbon,[side*.53,.853,1.725],[.045,.18,.096],[-.27,0,0]);
     if (!level) {
-      for (const x of [-.78,-.60,-.39,0,.39,.60,.78]) {
-        part(body,geo.box,shared.satin,[x,.23,1.895-Math.abs(x)*.06],[.018,.125,.23],[-.29,0,0]);
+      for (const x of [-.44,-.22,.22,.44]) {
+        part(body,geo.box,shared.carbon,[x,.249,1.892-x*x*.04],[.021,.093,.18],[-.18,0,0]);
       }
-      part(body,geo.shadow,shared.plate,[0,.390,1.967],[.36,.091,1]);
+      part(body,geo.shadow,shared.plate,[0,.408,1.938],[.37,.098,1]);
       for (const side of [-1,1]) {
-        part(body,geo.exhaustRim,shared.satin,[side*.68,.33,1.915],[.084,.072,.055]);
-        part(body,geo.exhaustBore,shared.rubber,[side*.68,.33,1.904],[.078,.065,1]);
+        part(body,geo.exhaustRim,shared.rim,[side*.66,.332,1.894],[.085,.048,.043]);
+        part(body,geo.exhaustBore,shared.rubber,[side*.66,.332,1.888],[.079,.044,1]);
       }
     }
     const wing = new THREE.Group();
-    wing.position.set(0, .92, 1.63);
+    wing.position.set(0, data.wingRest, 1.67);
     body.add(wing);
-    part(wing,rearWing(1.76,.23),shared.carbon,[0,0,0]);
+    part(wing,rearWing(1.67,.21),shared.carbon,[0,0,0]);
     data.wings.push(wing);
   }
   data.activeWing = data.wings[0];
   for (const side of [-1,1]) {
-    addNitro(root,data,side*.68,1.936);
+    addNitro(root,data,side*.66,1.909);
     const jet = data.flames.at(-1);
-    jet.position.y = .33;
+    jet.position.y = .332;
   }
 }
 
-export function loadVehicleDetail(spec) {
-  if (spec.asset === "apex") return loadApex();
-  if (spec.asset === "touring") return loadTouring();
-  if (spec.asset === "superbike" || spec.asset === "naked") return loadMotorcycle(spec.asset);
+export function loadVehicleDetail(spec, urgent=false) {
+  if (spec.asset === "apex") return loadApex(urgent);
+  if (spec.asset === "touring") return loadTouring(urgent);
+  if (spec.kind==="bike" && spec.asset) return loadMotorcycle(spec.asset,urgent);
+  if (spec.asset) return fleetModel(spec.asset).load(urgent);
   return null;
 }
 
@@ -1016,13 +1021,20 @@ export function createVehicle(
 
   const detailed = spec.asset === "apex" ? createApex(root, data, paint) :
     spec.asset === "touring" ? createTouring(root, data, paint, police) :
-    (spec.asset === "superbike" || spec.asset === "naked") && createMotorcycle(root,data,paint,shared);
+    spec.asset && (spec.kind==="bike" ? createMotorcycle(root,data,paint,shared) : createFleetCar(root,data,paint));
   if (detailed) {
     if (spec.kind === "bike") { addNitro(root,data,-.29,1.10); data.flames.at(-1).position.y=.39; }
     else if (spec.asset === "apex") fitApexAero(root, data);
-    else { addNitro(root,data,-.62,2.25); addNitro(root,data,.62,2.25); }
-    if(police) addPoliceBar(root,data,spec.kind==="bike"?1.1:1.46);
+    else {
+      const [x,y,z]=data.nozzle || [.59,.32, spec.asset==="touring"?2.25:2.11];
+      for(const side of [-1,1]){
+        addNitro(root,data,side*Math.abs(x),z);
+        data.flames.at(-1).position.y=y;
+      }
+    }
+    if(police && !data.police) addPoliceBar(root,data,spec.kind==="bike"?1.1:1.46);
   }
+  else if (spec.commuter) createStreetCar(root,data,paint,color);
   else if (spec.kind === "bike") buildBike(root, spec, paint, data, police);
   else if (spec.kind === "heavy")
     buildInterceptor(root, spec, paint, data, police);
@@ -1030,7 +1042,7 @@ export function createVehicle(
     buildMonster(root, spec, paint, data, police);
   else buildCar(root, spec, paint, data, police);
 
-  const footprintKey = [spec.kind, spec.profile, spec.asset, !!detailed, police].join("/");
+  const footprintKey = [spec.kind, spec.profile, spec.commuter, spec.asset, !!detailed, police].join("/");
   if (!vehicleFootprints.has(footprintKey)) vehicleFootprints.set(footprintKey, modelFootprint(root));
   data.footprint = vehicleFootprints.get(footprintKey);
 
@@ -1162,7 +1174,7 @@ export function animateVehicle(
     const airbrake = braking ? THREE.MathUtils.smoothstep(Math.abs(speed), 9, 35) : 0;
     d.activeWing.rotation.x = damp(d.activeWing.rotation.x, -.025 - airbrake * .55, braking ? 8 : 4, dt);
     if (d.wings) {
-      d.activeWing.position.y = damp(d.activeWing.position.y, .92 + airbrake * .10, 6, dt);
+      d.activeWing.position.y = damp(d.activeWing.position.y, (d.wingRest ?? .92) + airbrake * (d.wingTravel ?? .10), 6, dt);
       for (const wing of d.wings) {
         wing.rotation.x = d.activeWing.rotation.x; wing.position.y = d.activeWing.position.y;
       }
@@ -1188,11 +1200,13 @@ export function animateVehicle(
   }
 
   if (d.police) {
-    d.police.forEach((m, i) =>
-      m.color.setHex(
-        Math.floor(time * 8 + i) % 2 ? (i ? 0xff163c : 0x1678ff) : 0x07111f,
-      ),
-    );
+    // Short paired pulses alternate between the two modules of the light bar.
+    const beat=Math.floor(time*12)%8;
+    d.police.forEach((lamp,i)=>{
+      const phase=(beat+i*4)%8, lit=phase===0 || phase===2;
+      lamp.color.setHex(lit ? (i ? 0xff163c : 0x1678ff) : 0x0e1621);
+      if(lamp.emissive) lamp.emissiveIntensity=lit ? 3.2 : .035;
+    });
   }
 
   vehicle.userData.drifting = drifting;
@@ -1206,19 +1220,23 @@ export function applyStreetLighting(vehicle, lighting) {
   paint.onBeforeCompile = shader => {
     shader.uniforms.districtOcclusion = { value: lighting.texture };
     shader.uniforms.districtShade = lighting.strength;
+    if(lighting.irradiance) shader.uniforms.streetLamps={value:lighting.irradiance};
     shader.vertexShader = "varying vec3 districtPoint;\n" + shader.vertexShader.replace(
       "#include <project_vertex>",
       "#include <project_vertex>\n districtPoint = (modelMatrix * vec4(transformed, 1.0)).xyz;",
     );
-    shader.fragmentShader = "varying vec3 districtPoint;\nuniform sampler2D districtOcclusion;\nuniform float districtShade;\n" +
+    shader.fragmentShader = (lighting.irradiance ? "uniform sampler2D streetLamps;\n" : "") + "varying vec3 districtPoint;\nuniform sampler2D districtOcclusion;\nuniform float districtShade;\n" +
       shader.fragmentShader.replace("#include <opaque_fragment>", `
         vec2 mapUV = vec2(.5 + districtPoint.x / 1120., .5 - districtPoint.z / 1120.);
         float onStreet = 1. - smoothstep(2.4, 5.9, districtPoint.y);
+        ${lighting.irradiance ? `vec3 lamp=texture2D(streetLamps,mapUV).rgb;
+          float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+          outgoingLight+=lamp*onStreet*(diffuseColor.rgb*.64+vec3(.024+.075*rim*rim));` : ""}
         outgoingLight *= 1. - districtShade * onStreet * texture2D(districtOcclusion, mapUV).g;
         #include <opaque_fragment>
       `);
   };
-  paint.customProgramCacheKey = () => "nightshift-painted-street";
+  paint.customProgramCacheKey = () => lighting.irradiance ? "nightshift-painted-avenue" : "nightshift-painted-street";
   paint.needsUpdate = true;
 }
 

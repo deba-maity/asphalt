@@ -1,12 +1,38 @@
 import { MeshoptSimplifier } from "meshoptimizer";
 
-function weldNormals(part) {
+// The originals group independent solids by paint. Recover connected solids
+// across normal seams before assigning their axle, fork or frame attachment.
+export function components(positions,indices) {
+  const n=positions.length/3, parents=Uint32Array.from({length:n},(_,i)=>i);
+  const root=i=>{while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i];}return i;};
+  const weld=new Map();
+  for(let i=0;i<n;i++){
+    const k=[0,1,2].map(a=>Math.round(positions[i*3+a]*1e5)).join(",");
+    if(weld.has(k)) parents[i]=weld.get(k); else weld.set(k,i);
+  }
+  for(let i=0;i<indices.length;i+=3){
+    const a=root(indices[i]);parents[root(indices[i+1])]=a;parents[root(indices[i+2])]=a;
+  }
+  const solids=new Map();
+  for(let i=0;i<indices.length;i+=3){
+    const key=root(indices[i]);
+    if(!solids.has(key)) solids.set(key,{indices:[],lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]});
+    const solid=solids.get(key);
+    for(let j=i;j<i+3;j++) {
+      const idx=indices[j];solid.indices.push(idx);
+      for(let a=0;a<3;a++){const v=positions[idx*3+a];solid.lo[a]=Math.min(solid.lo[a],v);solid.hi[a]=Math.max(solid.hi[a],v);}
+    }
+  }
+  return solids.values();
+}
+
+function weldNormals(part,grid=0.00001) {
   const vertices=new Map(), remap=[], positions=[], normals=[], colors=[], uvs=[];
   for(let i=0;i<part.positions.length/3;i++) {
     const p=part.positions.slice(i*3,i*3+3);
     const rgb=part.colors?.slice(i*3,i*3+3) || [];
     const uv=part.uvs?.slice(i*2,i*2+2) || [];
-    const key=[...p,...rgb,...uv].map(v=>Math.round(v*1e5)).join(",");
+    const key=p.map(v=>Math.round(v/grid)).concat([...rgb,...uv].map(v=>Math.round(v*1e5))).join(",");
     let v=vertices.get(key);
     if(v===undefined){
       v=positions.length/3;vertices.set(key,v);
@@ -19,7 +45,12 @@ function weldNormals(part) {
     const length=Math.hypot(normals[i],normals[i+1],normals[i+2]) || 1;
     for(let k=0;k<3;k++) normals[i+k]/=length;
   }
-  return {positions,normals,colors:colors.length?colors:null,uvs:uvs.length?uvs:null,indices:part.indices.map(i=>remap[i])};
+  const indices=[];
+  for(let i=0;i<part.indices.length;i+=3){
+    const a=remap[part.indices[i]],b=remap[part.indices[i+1]],c=remap[part.indices[i+2]];
+    if(a!==b&&b!==c&&c!==a) indices.push(a,b,c);
+  }
+  return {positions,normals,colors:colors.length?colors:null,uvs:uvs.length?uvs:null,indices};
 }
 
 function compact(values,size,count,remap,asColor=false) {
@@ -31,8 +62,9 @@ function compact(values,size,count,remap,asColor=false) {
   return output;
 }
 
-export function bakePrimitive(document,buffer,part,material,ratio,error,smooth=false) {
-  if(smooth) part=weldNormals(part);
+export function bakePrimitive(document,buffer,part,material,ratio,error,smooth=false,grid=0.00001) {
+  if(smooth) part=weldNormals(part,grid);
+  if(!part.indices.length) return null;
   const positions=Float32Array.from(part.positions), indices=Uint32Array.from(part.indices);
   // A shallow normal crease or a small livery panel can disappear with nearly
   // zero silhouette error. Include their attributes in the collapse metric.

@@ -8,7 +8,7 @@ import { captureFinishPhoto, saveFinishPhoto } from "./finish-photo.js";
 import { coursePreview, mapOverpasses } from "./course-shape.js";
 import { districtBest } from "./pace-lap.js";
 import { raceRecord } from "./race-timing.js";
-import { gatesPerSegment, maps, modes, vehicles } from "./data.js";
+import { gatesPerSegment, maps, modes, vehicles, vehiclePaints } from "./data.js";
 
 const stat = (label, value, color = "cyan", pct = value) =>
   `<div class="stat"><span>${label}</span><i><b style="width:${Math.max(0, Math.min(100, pct))}%;--stat-color:${color}"></b></i><strong>${value}</strong></div>`;
@@ -343,14 +343,7 @@ export class UI {
           `<button class="vehicle-chip-premium ${v.id === vehicle.id ? "selected" : ""}" data-action="choose-vehicle" data-id="${v.id}"><span class="vehicle-thumbnail ${v.kind}" style="--chip:${v.color}">${this.vehicleIcon(v)}</span><div><b>${esc(v.name)}</b><small>${esc(v.type)} / ${v.maxSpeed || Math.round(v.top * 3.2)} KM/H</small></div><em>${perfRating(v)}</em></button>`,
       )
       .join("");
-    const palette = [
-      "#ff4b63",
-      "#2de2e6",
-      "#ffc857",
-      "#9b7bff",
-      "#f5f7ff",
-      "#79e68c",
-    ]
+    const palette = vehiclePaints
       .map(
         (c) =>
           `<button class="swatch swatch-lg ${c === this.color ? "active" : ""}" data-action="color" data-color="${c}" aria-pressed="${c === this.color}" style="--color:${c}" aria-label="Paint ${c}"></button>`,

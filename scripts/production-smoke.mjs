@@ -30,6 +30,7 @@ try{
   await page.locator('[data-action="choose-mode"]').first().click();
   await page.locator('[data-action="choose-map"]').first().click();
   await page.locator('[data-action="start"]').click();
+  await page.locator("#hud").waitFor();
   await page.waitForFunction(()=>document.querySelector('#countdown')?.textContent==='');
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 25);

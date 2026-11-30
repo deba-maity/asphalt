@@ -68,10 +68,11 @@ export function updateRider(data, speed, steering, boosting, braking, dt) {
   r.frame.position.y = .64 - .029 * r.brace;
   const profile=data.spec.profile;
   const upright=profile==="cruiser" ? .18 : profile==="naked" || profile==="dirt" ? .11 : 0;
-  const hipZ = profile==="cruiser" ? .50 : .38;
-  const hip = r.hips.position.set(r.lean * .105 - r.footDown * .035, .70, hipZ + r.brace * .035);
+  const hipZ = data.hipZ ?? (profile==="cruiser" ? .50 : .38);
+  const seatLift=(data.saddleY??1.34)-1.34;
+  const hip = r.hips.position.set(r.lean * .105 - r.footDown * .035, .70+seatLift, hipZ + r.brace * .035);
   shoulder.set(
-    r.lean * .205, 1.10 + upright - r.tuck * .68 + r.brace * .085, hipZ - .48 + upright*.65 - r.tuck + r.brace * .11,
+    r.lean * .205, 1.10 + seatLift + upright - r.tuck * .68 + r.brace * .085, hipZ - .48 + upright*.65 - r.tuck + r.brace * .11,
   );
   r.torso.position.copy(hip).lerp(shoulder, .53);
   r.torso.quaternion.setFromUnitVectors(up, direction.subVectors(shoulder, hip).normalize());
@@ -96,7 +97,7 @@ export function updateRider(data, speed, steering, boosting, braking, dt) {
     const planted = leg.side < 0 ? r.footDown : 0;
     const inside = Math.max(0, r.lean * leg.side);
     const start = jointStart.set(leg.side * .18, -.03, 0).add(hip);
-    const knee = jointBend.set(leg.side * (.36 + inside * .16 + planted * .08), .38 - planted * .21, hipZ - .50 + planted * .16);
+    const knee = jointBend.set(leg.side * (.36 + inside * .16 + planted * .08), .38 + seatLift*.6 - planted * .21, hipZ - .50 + planted * .16);
     const ankle = jointEnd.set(leg.side * (.36 + planted * .19), -.06 - planted * .45, hipZ - .12 - planted * .045);
     link(leg.upper, start, knee, .127);
     link(leg.lower, knee, ankle, .088);

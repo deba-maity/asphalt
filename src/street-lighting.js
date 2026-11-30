@@ -33,15 +33,15 @@ export function installStreetLighting(world) {
           reflectedLight.indirectDiffuse+=streetLight*(diffuseColor.rgb*4.8+vec3(.018))*avenueGain*streetReach;
           ${road ? `float grazing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
             float aggregate=dot(diffuseColor.rgb,vec3(.3,.58,.12));
-            reflectedLight.indirectSpecular+=streetLight*(.015+.23*grazing)*smoothstep(.009,.073,aggregate)*streetReach;` : ""}
+            reflectedLight.indirectSpecular+=streetLight*(.013+.17*grazing)*smoothstep(.009,.073,aggregate)*streetReach;` : ""}
         `);
     };
     material.customProgramCacheKey=()=>previousKey+"/avenue/"+(road?"gloss":"diffuse");
     material.needsUpdate=true;
   }
-  apply(world.roadMat,1.3,true);
+  apply(world.roadMat,1.06,true);
   apply(world.sidewalkMat,.88);
   apply(world.roadEdgeMat,.85);
   apply(world.groundMat,.73);
-  for(const surface of new Set([...world.cityMats.facade,world.cityMats.storefront])) apply(surface,.71);
+  for(const surface of new Set([...world.cityMats.facade,world.cityMats.storefront,world.cityMats.towerGlass,world.cityMats.towerStone])) apply(surface,.71);
 }

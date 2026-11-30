@@ -20,6 +20,7 @@ await MeshoptSimplifier.ready;
 const palette = {
   paint:   [[.45, .10, .07], .26, .64],
   trim:    [[.026, .031, .037], .48, .28],
+  graphite:[[.063, .073, .084], .27, .65],
   rubber:  [[.020, .021, .023], .83, .02],
   alloy:   [[.35, .39, .42], .28, .77],
   glass:   [[.032, .060, .076], .15, .45],
@@ -32,9 +33,11 @@ const palette = {
 
 function materialName(name) {
   if (name.startsWith("Paint 1")) return "paint";
+  if (name.startsWith("Paint 2")) return "graphite";
+  if (name === "Mirror") return "alloy";
   if (name === "Headlight") return "headlamp";
   if (name === "Brakelight" || name === "Signallight") return "taillamp";
-  if (name === "Glass" || name === "Mirror") return "glass";
+  if (name === "Glass") return "glass";
   if (name.startsWith("Tire")) return "rubber";
   if (name === "Brake") return "caliper";
   if (["Disc", "Rim1", "Hardware"].includes(name)) return "alloy";
@@ -105,6 +108,7 @@ const materials = new Map();
 for (const [name, [color, roughness, metallic]] of Object.entries(palette)) {
   const m = result.createMaterial("NS_" + name).setBaseColorFactor([...color, 1]).setRoughnessFactor(roughness).setMetallicFactor(metallic);
   if (name === "headlamp" || name === "taillamp") m.setEmissiveFactor(color);
+  if (name === "glass") m.setAlphaMode("BLEND").setBaseColorFactor([.060,.096,.113,.65]);
   materials.set(name,m);
 }
 for (const [level, ratio, error] of [["Showroom", .108, .008], ["Street", .015, .065]]) {

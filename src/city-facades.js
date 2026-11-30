@@ -20,13 +20,14 @@ export function facadeMaterials(world) {
   const hotel = surfaceTexture(hotelURL);
   const shop = surfaceTexture(shopURL);
 
-  function facade(texture, width, height, tint, light, shopfront = false) {
+  function facade(texture, width, height, tint, light, shopfront = false, metric = false) {
     const surface = world.material({ map: texture, color: tint, roughness: .67, metalness: .12 });
     surface.onBeforeCompile = shader => {
       shader.uniforms.facadePeriod = { value: new THREE.Vector2(width, height) };
       shader.uniforms.facadeInterior = { value: light };
       shader.uniforms.facadeShop = { value: shopfront ? 1 : 0 };
-      shader.vertexShader = "uniform vec2 facadePeriod; uniform float facadeShop; varying float facadeWall;\n" +
+      shader.uniforms.facadeMetric = { value: Number(metric) };
+      shader.vertexShader = "uniform vec2 facadePeriod; uniform float facadeShop, facadeMetric; varying float facadeWall;\n" +
         shader.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
           mat4 facadeModel = modelMatrix;
           #ifdef USE_INSTANCING
@@ -38,6 +39,7 @@ export function facadeMaterials(world) {
           facadeWall = 1.0 - smoothstep(.55, .90, abs(normal.y));
           vMapUv.x = uv.x * max(.17, breadth / facadePeriod.x) + floor(seed * 8.0) / 8.0;
           vMapUv.y = mix((facadeModel[3].y + position.y * span.y) / facadePeriod.y, uv.y, facadeShop);
+          if(facadeMetric>.5) vMapUv=uv+vec2(floor(seed*8.)/8.,0.);
         `);
       shader.fragmentShader = "uniform float facadeInterior; varying float facadeWall;\n" +
         shader.fragmentShader.replace("#include <map_fragment>", `
@@ -55,6 +57,9 @@ export function facadeMaterials(world) {
   const masonry = facade(hotel, 23.2, 19.2, 0xdad4c8, .83);
   return {
     curtain, masonry,
+    rooms:world.material({map:hotel,emissiveMap:hotel,emissive:0xf8d6a7,emissiveIntensity:.80,roughness:.32,metalness:.19}),
+    towerGlass:facade(office,21.6,20.1,0xaebfc9,.97,false,true),
+    towerStone:facade(hotel,23.2,19.2,0xc8baa5,.80,false,true),
     bronze: facade(hotel, 23.2, 20.4, 0xc3b2a3, .80),
     blue: facade(office, 23.2, 21.0, 0xaabecb, .84),
     shops: facade(shop, 18.4, 4.0, 0xd9d5c6, .95, true),

@@ -83,7 +83,10 @@ proxyMaterial.userData.sharedVehicle=true;
 const proxies=new Map();
 export function distantRider(rider) {
   const key=rider.arms.map(a=>a.glove.position.toArray().join(",")).join("+");
-  if(proxies.has(key)) return new THREE.Mesh(proxies.get(key),proxyMaterial);
+  if(proxies.has(key)) {
+    const mesh=new THREE.Mesh(proxies.get(key),proxyMaterial);
+    mesh.userData.vehiclePart=true;return mesh;
+  }
   const meshes=[];
   function shape(node,geo,scale,color){
     node.updateMatrix();const transform=new THREE.Matrix4().makeScale(...scale).premultiply(node.matrix);
@@ -106,5 +109,6 @@ export function distantRider(rider) {
   const geometry=mergeGeometries(meshes);
   for(const piece of meshes) piece.dispose();
   proxies.set(key,geometry);
-  return new THREE.Mesh(geometry,proxyMaterial);
+  const mesh=new THREE.Mesh(geometry,proxyMaterial);
+  mesh.userData.vehiclePart=true;return mesh;
 }

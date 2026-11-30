@@ -13,6 +13,8 @@ node scripts/capture-grid-film.mjs http://127.0.0.1:5173/ ffmpeg "$env:TEMP/nigh
 
 Rebake street illumination and contact shadows after moving Meridian buildings or street lamps with `node scripts/bake-district-shadows.mjs neon`. Source model authors and licenses appear in the [game credits](../public/credits.html).
 
+A 64-pixel cube-face reflection probe is prefiltered offline for the city paint and glass. Rebuild it against the running dev server with `node scripts/bake-meridian-probe.mjs http://127.0.0.1:5173`.
+
 ## Image prompts
 
 ### Starting grid
@@ -44,6 +46,24 @@ Seamless panoramic facade material for a 3D street racing game at midnight. A co
 [scripts/art/grid-crowd.webp](../scripts/art/grid-crowd.webp)
 
 Create an original, cinematic photographic background matte for a street racing video-game intro. A wide 2.5:1 panorama taken from waist height on a closed downtown avenue late at night after a brief rain. Across the entire image, enthusiasts in contemporary 2020s streetwear stand in small natural groups on a sidewalk behind plain steel crowd barriers, like extras at a permitted automotive exhibition. People are in the middle distance around 18 to 30 metres from camera, varied adult ages, women and men, believable faces, a few cameras, a couple smiling and chatting. Behind them stunning turn-of-the-century stone shopfronts, deep glass atriums, a concrete elevated railway on black iron pillars, warm brass-lit practical bulbs, red running lights, subtle cyan window reflections. The camera looks horizontally across the street, NOT down a vanishing-point road. Horizontal curb at about 74 percent image height. Broad empty wet charcoal asphalt foreground. Rich near-blacks, warm sodium and cherry-red accents, strong realistic lighting, shot on a modern large format cinema camera with a 40mm anamorphic lens, fine grain and shallow natural background separation. Original photograph, film still, truly realistic. No foreground hero subject, no parked vehicles in the foreground, no logos, no words, no branding, no readable signage, no watermark. Designed for an artist to composite foreground vehicles and an animated flag marshal.
+
+### Meridian street reflection probe
+
+[scripts/art/meridian-probe.webp](../scripts/art/meridian-probe.webp)
+
+A production lighting reference for a realistic automotive video game. Original true 360 by 180 degree full-sphere 2:1 equirectangular environment photograph made at sports car roof height on an EMPTY closed downtown avenue at night. Continuous horizontal wrap, symmetrical latitude mapping, pole-stretched dark asphalt pavement on the bottom and dark blue overcast night sky at the top. Horizontal horizon exactly halfway down. The middle 40 percent shows rich real illuminated storefront windows, pools of warm sodium light, overhead rows of long crisp white strip lamps beneath a canopy, black glass office towers with some glowing windows, narrow cyan and warm ivory reflections, especially bright rectangular lamps and bright storefronts against deep shadows. Damp pavement catches restrained reflections and natural white paint. One long brighter canopy on the left half and dark-glass office canyon on the right half for directional automotive reflections. Photographic, high dynamic range contrast, practical city light, no signs with recognizable writing, no cars, no people. This image is a static omnidirectional reflection probe, no text, no border, no overlay.
+
+### Meridian skyline
+
+[src/horizons/neon.webp](../src/horizons/neon.webp)
+
+True seamless 360 by 180 degree equirectangular night skyline environment photograph for a cinematic street racing game, wide 2:1 image, camera at street elevation, viewing the distant central business district of a fictional coastal metropolis from roughly two kilometres away in every direction. The horizontal geometric horizon is exactly halfway down. The uninterrupted lower half is a dim charcoal-blue urban foreground softly falling into deep fog, no prominent individual objects or nearby buildings. A thin skyline band on the horizon only, its tallest spires up to about 13 percent of the image height above the midline (not skyscrapers filling the sky). Many real varied silhouettes of clustered office high-rises, subtle masonry water towers, glass hotels with lit windows, three distinctive tapered crowns at widely separated azimuths. Uneven dark gaps between districts, realistic warm white offices, a few dim red aircraft warning lights, warm ivory and rose skyglow on the horizon. Above, rich midnight blue cloud cover with generous deep indigo negative space and faint cloud texture. No stars or moon as bright emitters, no dawn, no sun, no colossal close buildings, no neon rainbows or science fiction. Understated professional photographic color grading for a distant infinite game sky. No lettering, trademarks, title, watermark or border.
+
+### Paved forecourts and sidewalks
+
+[src/architecture/pavers.webp](../src/architecture/pavers.webp)
+
+A single square perfectly orthographic straight-down material scan of four metres by four metres of a city sidewalk, photorealistic PBR albedo. Staggered rectangular granite and aged concrete paving slabs in a subtle half-lap ashlar pattern, slim realistic dark joints, an occasional repaired tile and small stone flecks, warm charcoal and medium grey granite, subdued warm brown-grey weathering around the joints. Each slab is about 60 cm by 40 cm. A few shallow tiny water marks after rain on matte stone, original subtle random wear. Sharp consistent scale across the whole frame, genuine believable fine ground texture, seamless tiling at all four edges. Soft uniform overcast lighting, true photographic midtones so a renderer can add night lighting itself. No scene, perspective, curb edges, stripes, shoes, street furniture, leaves, paint, text, or frame.
 
 ### Asphalt aggregate
 

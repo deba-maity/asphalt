@@ -45,6 +45,8 @@ export async function verifyControllerMenu(browser, url) {
     assert.equal(await focused(), "modes");
 
     await press(0); await press(0); await press(0); await press(0);
+    const skip=page.locator('[data-action="skip-intro"]');
+    if(await skip.isVisible()) await press(1);
     await page.locator("#hud").waitFor();
     await press(9);
     assert.equal(await focused(), "resume");

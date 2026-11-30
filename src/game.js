@@ -231,7 +231,7 @@ export class Game {
 
     const vehicle = createVehicle(spec, color);
     if (spec.asset && !vehicle.userData.asset) {
-      loadVehicleDetail(spec)?.then(() => {
+      loadVehicleDetail(spec,true)?.then(() => {
         if (this.preview?.vehicle === vehicle) {
           this.mountPreview(host, spec, "#" + vehicle.userData.paint.color.getHexString());
         }
@@ -852,7 +852,8 @@ export class Game {
   }
 
   spawnAI(i, role = "racer") {
-    const spec = vehicles[(i + 1) % vehicles.length];
+    const base = vehicles[(i + 1) % vehicles.length];
+    const spec = role==="police" ? {...base,asset:"police-car",name:"Meridian Patrol",profile:"muscle",color:"#20252b"} : base;
 
     const a = this.makeActor(
       spec,

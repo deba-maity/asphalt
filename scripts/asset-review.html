@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createVehicle, animateVehicle, disposeVehicle, loadVehicleDetail } from '/src/vehicle.js';
 import { createEnvironment } from '/src/rendering.js';
 import { vehicles } from '/src/data.js';
-await Promise.all(vehicles.filter(v=>v.asset).map(loadVehicleDetail));
+await Promise.all(vehicles.filter(v=>v.asset).map(spec=>loadVehicleDetail(spec)));
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(1);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 document.body.prepend(renderer.domElement);

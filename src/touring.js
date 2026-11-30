@@ -2,12 +2,19 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { consolidateVehicle } from './rendering.js';
 
+import { scheduleModelLoad } from './vehicle-model.js';
+
 let templates, loading;
-export function loadTouring() {
+export function loadTouring(urgent=false) {
   if (loading) return loading;
   const loader=new GLTFLoader();
-  loading = Promise.all(['touring.glb','touring-low.glb'].map(file=>
-    loader.loadAsync(`${import.meta.env.BASE_URL}assets/touring/${file}`))).then(results => {
+  loading = scheduleModelLoad(async () => {
+    const results=[];
+    for (const file of ['touring.glb','touring-low.glb']) {
+      results.push(await loader.loadAsync(`${import.meta.env.BASE_URL}assets/touring/${file}`));
+    }
+    return results;
+  },urgent).then(results => {
     templates=results.map(gltf=>gltf.scene);
     for(const template of templates) {
       consolidateVehicle(template);
@@ -18,7 +25,7 @@ export function loadTouring() {
         o.material.userData.sharedVehicle = true;
       });
     }
-  });
+  }).catch(error=>{ loading=null; throw error; });
   return loading;
 }
 
