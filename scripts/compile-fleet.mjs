@@ -9,7 +9,8 @@ import { Matrix3, Matrix4, Vector3 } from "three";
 import { bakePrimitive, components } from "./mesh-bake.mjs";
 
 const cars=["wedge-supercar","classic-v8-fastback","electric-hypercar","rally-hatchback",
-  "drag-coupe","gt-race-supercar","widebody-drift-coupe","hypercar","police-car"];
+  "drag-coupe","gt-race-supercar","widebody-drift-coupe","hypercar","police-car",
+  "monster-pickup","monster-muscle-car","monster-4x4","plated-sedan","armored-pickup","caged-suv"];
 const bikes=["cruiser-motorcycle","enduro-motorcycle","cafe-racer","chopper","sport-motorcycle","adventure-motorcycle"];
 const keys=process.argv.slice(3).length ? process.argv.slice(3) : [...cars,...bikes];
 const directory=process.argv[2];
@@ -37,6 +38,7 @@ function surface(name,mat,primary,far,wheel,bike) {
   if(/^(LED_Red|Lamp_Red)$/.test(name)) return "taillamp";
   if(/^(LED|Lamp_LED|Bulb)$/.test(name)) return far ? "surface" : "headlamp";
   if(far) return "surface";
+  if(["Hazard","Plate_Worn","Scrap_Steel","Mx_Tread"].includes(name)) return name;
   if(name==="Glass" || name==="Glass_Car" || name==="Windscreen") return "glass";
   if(/Tyre|Tread|Sidewall/.test(name) && wheel && name!=="Tyre_White") return "tyre";
   if(name==="Plate" || name==="Plate_Car") return "plate";
@@ -68,7 +70,7 @@ function compileLevel(source,doc,buffer,root,level,build,settings) {
       const mat=surface(id,material,primary,far,wheel,bike);
       if(!mat) continue;
       const fixed=mat==="metal" || mat==="surface";
-      const textured=mat==="plate" || mat==="grille" || mat.startsWith("Livery_");
+      const textured=mat==="plate" || mat==="grille" || mat.startsWith("Livery_") || mat==="Hazard" || mat==="Plate_Worn" || mat==="Scrap_Steel" || mat==="Mx_Tread" || (mat==="paint" && build.worn);
       const rgb=fixedRGB(material);
       if(far && id.startsWith("Glass")){rgb[0]=.022;rgb[1]=.046;rgb[2]=.060;}
       if(far && /^(LED|Lamp_LED|Bulb)$/.test(id)){rgb[0]=.78;rgb[1]=.91;rgb[2]=1;}
@@ -77,6 +79,7 @@ function compileLevel(source,doc,buffer,root,level,build,settings) {
       for(let i=0;i<position.getCount();i++){
         v.fromArray(position.getElement(i,xyz)).applyMatrix4(world).multiplyScalar(scale);
         weights[0]+=Math.abs(v.x);weights[1]+=v.y;weights[2]+=v.z;
+        if(build.worn && !far && !wheel && Math.abs(v.z)<.13 && Math.abs(v.x)<.3 && !id.startsWith("Spike")) build.roofY=Math.max(build.roofY,v.y);
         if(bike && name==="Body" && id.startsWith("Seat") && Math.abs(v.x)<.20 && Math.abs(v.z-build.hipZ)<.19)
           build.saddle=Math.max(build.saddle,v.y);
         if(!far && !bike && id==="Exhaust" && v.z>1.5 && (!build.exhaust || v.z>build.exhaust[2]))
@@ -160,7 +163,8 @@ async function compile(slug){
   const source=await io.readBinary(await readFile(join(resolve(directory),slug+".glb")));
   const doc=new Document(),buffer=doc.createBuffer(),scene=doc.createScene(slug), mats=new Map();
   const sourceMats=source.getRoot().listMaterials(), bike=bikes.includes(slug), scale=bike?1.52:1;
-  const primaries={"cruiser-motorcycle":"Paint_Teal","sport-motorcycle":"Paint_White","enduro-motorcycle":"Plastic_Red","adventure-motorcycle":"Paint_Sand"};
+  const primaries={"monster-pickup":"Mx_Orange","monster-muscle-car":"Mx_Red","monster-4x4":"Mx_Blue",
+    "plated-sedan":"Rust_Blue","armored-pickup":"Rust_Red","caged-suv":"Rust_Teal","cruiser-motorcycle":"Paint_Teal","sport-motorcycle":"Paint_White","enduro-motorcycle":"Plastic_Red","adventure-motorcycle":"Paint_Sand"};
   const primary=primaries[slug] || sourceMats.find(m=>m.getName().startsWith("Paint_"))?.getName();
   const make=(id,r,m,c=[1,1,1])=>{const mat=doc.createMaterial("NS_"+id).setBaseColorFactor([...c,1]).setRoughnessFactor(r).setMetallicFactor(m);mats.set(id,mat);return mat;};
   make("paint",.27,.61);make("surface",.69,.14);make("metal",.33,.68);make("tyre",.84,.024,[.019,.022,.025]);
@@ -177,8 +181,20 @@ async function compile(slug){
       if(id==="grille") mat.setAlphaMode("MASK").setAlphaCutoff(.46);
     }
   }
+  for(const id of ["Hazard","Plate_Worn","Scrap_Steel","Mx_Tread"]){
+    const old=sourceMats.find(m=>m.getName()===id);
+    if(!old)continue;
+    const mat=make(id,old.getRoughnessFactor(),old.getMetallicFactor(),old.getBaseColorFactor().slice(0,3));
+    const img=old.getBaseColorTexture();
+    if(img)mat.setBaseColorTexture(doc.createTexture(id).setMimeType(img.getMimeType()).setImage(img.getImage()));
+  }
+  const worn=primary?.startsWith("Rust_");
+  if(worn) {
+    const normal=sourceMats.find(m=>m.getName()===primary).getNormalTexture();
+    if(normal)mats.get("paint").setNormalTexture(doc.createTexture("Weathered paint").setMimeType(normal.getMimeType()).setImage(normal.getImage()));
+  }
   const frontNode=source.getRoot().listNodes().find(n=>n.getName()==="Wheel_Front");
-  const build={mats,front:frontNode?new Vector3(...frontNode.getWorldTranslation()).applyMatrix4(rotation).multiplyScalar(scale):null};
+  const build={mats,worn,roofY:0,front:frontNode?new Vector3(...frontNode.getWorldTranslation()).applyMatrix4(rotation).multiplyScalar(scale):null};
   build.aero=slug==="wedge-supercar"?new Vector3(0,1.06,1.94):slug==="gt-race-supercar"?new Vector3(0,1.15,1.96):null;
   build.hipZ=["cruiser-motorcycle","chopper"].includes(slug) ? .55 : .37;
   build.saddle=-Infinity;
@@ -192,6 +208,7 @@ async function compile(slug){
     if(!build.grip || !Number.isFinite(build.saddle)) throw Error("Missing rider contact points: "+slug);
     Object.assign(rigInfo,{grip:build.grip,hipZ:build.hipZ,hipY:build.saddle+.11});
   }else if(build.exhaust) rigInfo.nozzle=build.exhaust;
+  if(build.roofY>0)rigInfo.roofY=build.roofY;
   scene.setExtras(rigInfo);
   doc.getRoot().getAsset().copyright=source.getRoot().getAsset().copyright+"; Nightshift adaptation.";
   await io.write(join(output,slug+".glb"),doc);

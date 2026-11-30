@@ -29,17 +29,25 @@ const lidRows=[
 ];
 const jacket=shell(jacketRows), leftPanel=shell(jacketRows.slice(3,8),11,.94,2.37,1.014);
 const rightPanel=shell(jacketRows.slice(3,8),11,Math.PI*2-2.37,Math.PI*2-.94,1.014);
-const backPanel=shell(jacketRows.slice(1,8),12,-.50,.5,1.023);
+const backPanel=shell(jacketRows.slice(1,8),24,-1.14,1.14,1.027);
+// The rear protector is moulded into the suit. Keep the panel UVs continuous over the hump.
+const outer=backPanel.getAttribute("position"), panelUV=backPanel.getAttribute("uv");
+for(let i=0;i<outer.count;i++){
+  const u=panelUV.getX(i), v=panelUV.getY(i);
+  const bump=Math.pow(Math.sin(Math.PI*u),4)*Math.exp(-Math.pow((v-.77)/.25,2));
+  outer.setZ(i,outer.getZ(i)+.059*bump);
+}
+backPanel.computeVertexNormals();
 const helmet=shell(lidRows), visor=shell(lidRows.slice(3,6),24,Math.PI*.55,Math.PI*1.45,1.035);
 const helmetFlash=shell(lidRows.slice(1,8),8,-.34,-.17,1.032);
 const helmetFlash2=shell(lidRows.slice(1,8),8,.17,.34,1.032);
-const cuff=new THREE.CylinderGeometry(.98,1.06,.17,12);
 const cap=new THREE.SphereGeometry(1,12,7);
 const fineShell=new THREE.MeshStandardMaterial({color:0xb9b7a9,roughness:.26,metalness:.40});
 const leather=new THREE.MeshStandardMaterial({color:0x313a3e,roughness:.69,metalness:.09});
 const stripe=new THREE.MeshStandardMaterial({color:0x778783,roughness:.51,metalness:.17});
 const visorGlass=new THREE.MeshStandardMaterial({color:0x263f4b,roughness:.14,metalness:.87,envMapIntensity:1.6});
-const patch=new THREE.MeshStandardMaterial({color:0x877764,roughness:.65,metalness:.07});
+const patch=new THREE.MeshStandardMaterial({color:0x604846,roughness:.65,metalness:.07});
+let suitPanel;
 for(const mat of [fineShell,leather,stripe,visorGlass,patch]) mat.userData.sharedVehicle=true;
 
 function piece(parent,geo,material,scale=[1,1,1],position=[0,0,0]){
@@ -47,12 +55,16 @@ function piece(parent,geo,material,scale=[1,1,1],position=[0,0,0]){
   mesh.userData.vehiclePart=true;parent.add(mesh);return mesh;
 }
 
-export function fitJacket(parent,materials) {
+export function fitJacket(parent) {
   piece(parent,jacket,leather);
   piece(parent,leftPanel,patch);piece(parent,rightPanel,patch);
-  piece(parent,backPanel,materials.riderArmor);
-  // Streamlined back protector follows the torso, behind the nape.
-  const hump=piece(parent,cap,materials.riderArmor,[.125,.21,.085],[0,.09,.148]);hump.rotation.x=-.17;
+  if(!suitPanel) {
+    const image=new THREE.TextureLoader().load(new URL("./garage/racing-leather.webp",import.meta.url).href);
+    image.colorSpace=THREE.SRGBColorSpace;
+    suitPanel=new THREE.MeshStandardMaterial({map:image,roughness:.64,metalness:.06});
+    suitPanel.userData.sharedVehicle=true;
+  }
+  piece(parent,backPanel,suitPanel);
   for(const sign of [-1,1]) {
     piece(parent,cap,stripe,[.07,.024,.044],[sign*.16,.191,.115]);
   }
@@ -66,15 +78,67 @@ export function fitHelmet(parent,materials) {
   piece(parent,cap,materials.riderArmor,[.14,.027,.075],[0,.088,.18]);
   for(const sign of [-1,1]) piece(parent,cap,materials.riderArmor,[.017,.037,.037],[sign*.19,.006,-.033]);
 }
-export function fitJointGear(arm,leg,materials) {
-  // Longitudinal dimensions below are fractions of the animated limb length.
-  piece(arm.upper,cuff,patch,[1.02,1,1.02],[0,.20,0]);
-  piece(arm.lower,cuff,materials.riderArmor,[1.1,1.62,1.12],[0,.32,0]);
-  piece(leg.upper,cuff,leather,[1.02,1.72,1.02],[0,-.25,0]);
-  piece(leg.lower,cuff,materials.riderArmor,[1.08,1.65,1.15],[0,.26,0]);
-  piece(leg.boot,cap,materials.riderArmor,[.105,.055,.192],[0,-.042,-.008]);
-  piece(leg.knee,cap,stripe,[.026,.071,.064],[leg.side*.089,0,.012]);
-  piece(arm.glove,cap,materials.riderArmor,[.069,.030,.067],[0,.052,0]);
+// Each joint is one rigid mesh. Cloth, protectors, seams and knuckles move with
+// their limb without creating additional draws for each piece of equipment.
+const suitSurface=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.10});
+suitSurface.userData.sharedVehicle=true;
+const limbSections={
+  sleeve:shell([[-.56,.45,.47],[-.50,1.12,1.02],[-.35,1.31,1.17],[-.15,1.23,1.08],[.12,1.06,.95],[.38,.88,.91],[.54,.67,.73]],14),
+  forearm:shell([[-.53,.74,.77],[-.38,1.14,1.14],[-.19,1.26,1.14],[.04,1.13,1],[.25,.90,.87],[.50,.72,.73],[.54,.59,.62]],14),
+  thigh:shell([[-.55,.76,.71],[-.45,1.15,1.17],[-.22,1.20,1.19],[.04,1.09,1.12],[.25,.95,1.02],[.43,.78,.81],[.54,.69,.72]],16),
+  shin:shell([[-.54,.68,.76],[-.41,1.0,.99],[-.20,1.19,1.12],[.01,1.09,1.04],[.22,.86,.87],[.48,.77,.79],[.53,.68,.72]],14),
+};
+const shoulder=shell([[-.49,1.09,1.01],[-.42,1.28,1.14],[-.29,1.34,1.19],[-.17,1.28,1.12]],12,-2.1,2.1,1.018);
+const legPanels=new Map();
+function trouserPanels(side){
+  if(legPanels.has(side))return legPanels.get(side);
+  const axis=side>0?Math.PI*.5:Math.PI*1.5;
+  const grain=[[-.39,1.19,1.21],[-.22,1.22,1.21],[.01,1.13,1.15],[.16,1.03,1.09],[.31,.91,.98]];
+  const inserts=[[shell(grain,9,axis-.48,axis+.33,1.016),0x42494d],
+    [shell(grain,3,axis-.49,axis-.42,1.025),0x997a69]];
+  legPanels.set(side,inserts);return inserts;
+}
+const gaiter=shell([[-.32,1.10,1.07],[-.25,1.21,1.16],[-.19,1.20,1.14],[-.07,1.16,1.10],[.22,.94,.94],[.49,.80,.86]],14,0,Math.PI*2,1.015);
+const bootUpper=shell([[-.060,.085,.173,-.026],[-.044,.101,.194,-.036],[-.001,.098,.187,-.04],[.032,.088,.13,-.004],[.075,.075,.076,.041],[.119,.069,.068,.055]],16);
+const sole=shell([[-.065,.075,.153,-.029],[-.062,.094,.191,-.035],[-.052,.102,.196,-.035],[-.037,.101,.193,-.035]],16);
+const glove=shell([[-.052,.055,.069,-.004],[-.036,.074,.081,-.006],[.003,.081,.092,-.001],[.034,.072,.082,.009],[.051,.051,.057,.013]],14);
+const knit=0x302e30, ink=0x292e31, steel=0x59626a, bone=0xb1a897, red=0x903d36, rubber=0x24292a;
+const details=new Map();
+function bake(name,parts){
+  if(details.has(name))return details.get(name);
+  const packed=[];
+  for(const [geometry,tone,scale=[1,1,1],position=[0,0,0],angles=[0,0,0]] of parts){
+    const matrix=new THREE.Matrix4().compose(new THREE.Vector3(...position),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(...angles)),new THREE.Vector3(...scale));
+    const copy=geometry.clone().applyMatrix4(matrix),color=new THREE.Color(tone);
+    const values=new Float32Array(copy.getAttribute("position").count*3);
+    for(let i=0;i<values.length;i+=3){values[i]=color.r;values[i+1]=color.g;values[i+2]=color.b;}
+    copy.setAttribute("color",new THREE.BufferAttribute(values,3));packed.push(copy);
+  }
+  const geometry=mergeGeometries(packed);
+  for(const part of packed)part.dispose();
+  details.set(name,geometry);return geometry;
+}
+function joint(parent,name,parts){
+  const pivot=new THREE.Group();parent.add(pivot);
+  piece(pivot,bake(name,parts),suitSurface);return pivot;
+}
+export function fitLimbs(group,side){
+  const arm={side},leg={side};
+  arm.upper=joint(group,"sleeve",[[limbSections.sleeve,ink],[shoulder,bone]]);
+  arm.lower=joint(group,"forearm",[[limbSections.forearm,knit],[gaiter,steel]]);
+  arm.elbow=joint(group,"elbow"+side,[[cap,ink,[.074,.082,.077]],[cap,steel,[.043,.068,.063],[side*.052,0,.009]]]);
+  const fingers=[];
+  for(let i=0;i<4;i++)fingers.push([cap,knit,[.016,.027,.044-i*.002],[side*(-.053+i*.032),-.018,.059-i*.003],[-.56,0,0]]);
+  arm.glove=joint(group,"glove"+side,[[glove,ink],[cap,steel,[.062,.019,.046],[0,.037,.003]],
+    [cap,red,[.030,.013,.039],[side*.038,.026,-.037]],[cap,knit,[.029,.031,.068],[-side*.059,-.020,-.018],[0,side*.49,0]],...fingers]);
+  leg.upper=joint(group,"trousers"+side,[[limbSections.thigh,ink],...trouserPanels(side)]);
+  leg.lower=joint(group,"boot shaft",[[limbSections.shin,knit],[gaiter,rubber]]);
+  leg.knee=joint(group,"knee"+side,[[cap,ink,[.095,.103,.094]],[cap,bone,[.031,.078,.068],[side*.075,.006,0]],
+    [cap,steel,[.016,.058,.054],[side*.097,.004,-.002]]]);
+  leg.boot=joint(group,"boot"+side,[[bootUpper,rubber],[sole,ink],
+    [cap,steel,[.079,.030,.070],[0,-.013,-.141]],[cap,red,[.019,.037,.042],[side*.078,.006,.071]]]);
+  return {arm,leg};
 }
 
 const proxySphere=new THREE.SphereGeometry(1,8,5), proxyLimb=new THREE.CylinderGeometry(.8,1,1,6);

@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { damp } from './timing.js';
-import { fitHelmet, fitJacket, fitJointGear, distantRider } from './riding-gear.js';
+import { fitHelmet, fitJacket, fitLimbs, distantRider } from './riding-gear.js';
 
 const sphere=new THREE.SphereGeometry(1,16,10);
-const limb=new THREE.CylinderGeometry(.88,1,1,12);
 const up=new THREE.Vector3(0,1,0);
 // Pose calculation is synchronous. Reuse the working vectors across riders so
 // a group of bikes can lean and steer without allocating every physics tick.
@@ -32,21 +31,16 @@ function link(object,a,b,radius) {
 export function createRider(frame,data,materials) {
   const group=new THREE.Group(), lod=new THREE.LOD();
   frame.add(lod);lod.addLevel(group,0);
-  const {riderSuit:suit,riderArmor:armor,rubber}=materials;
-  const rider={frame,group,lod,lean:0,tuck:0,brace:0,footDown:1,arms:[],legs:[]};
+  const {riderSuit:suit}=materials;
+  const rider={frame,group,lod,lean:0,tuck:0,brace:0,footDown:1,gaze:0,arms:[],legs:[]};
   rider.hips=articulated(group,sphere,suit,[.25,.16,.23]);
   rider.torso=new THREE.Group();group.add(rider.torso);
-  fitJacket(rider.torso,materials);
+  fitJacket(rider.torso);
   rider.head=new THREE.Group();group.add(rider.head);
   fitHelmet(rider.head,materials);
   for(const side of [-1,1]) {
-    const arm={side,upper:articulated(group,limb,suit,[1,1,1]),lower:articulated(group,limb,suit,[1,1,1]),
-      elbow:articulated(group,sphere,armor,[.085,.09,.09]),glove:articulated(group,sphere,rubber,[.09,.07,.10])};
-    rider.arms.push(arm);
-    const leg={side,upper:articulated(group,limb,suit,[1,1,1]),lower:articulated(group,limb,suit,[1,1,1]),
-      knee:articulated(group,sphere,armor,[.105,.115,.10]),boot:articulated(group,sphere,rubber,[.115,.10,.22])};
-    rider.legs.push(leg);
-    fitJointGear(arm,leg,materials);
+    const {arm,leg}=fitLimbs(group,side);
+    rider.arms.push(arm);rider.legs.push(leg);
   }
   data.rider=rider;
   updateRider(data,26,0,false,false,1);
@@ -55,12 +49,14 @@ export function createRider(frame,data,materials) {
   updateRider(data,0,0,false,false,1/60);
 }
 
-export function updateRider(data, speed, steering, boosting, braking, dt) {
+export function updateRider(data, speed, steering, boosting, braking, dt, time=0) {
   const r = data.rider;
   if (!r) return;
   const pace = Math.abs(speed);
   const corner = -steering * Math.min(1, pace / 15);
   r.lean = damp(r.lean, corner, 7, dt);
+  r.gaze = damp(r.gaze, steering * (.12 + .27 * Math.min(1, pace/12)), 6, dt);
+  const breathing = Math.sin(time * 1.77) * (.002 + .007 * (1 - Math.min(1, pace/10)));
   r.tuck = damp(r.tuck, (boosting ? .20 : .065) * Math.min(1, pace / 27), 5, dt);
   r.brace = damp(r.brace, braking ? Math.min(1, pace / 9) : 0, 9, dt);
   r.footDown = damp(r.footDown, 1 - THREE.MathUtils.smoothstep(pace, .65, 3.5), 9, dt);
@@ -69,15 +65,15 @@ export function updateRider(data, speed, steering, boosting, braking, dt) {
   const profile=data.spec.profile;
   const upright=profile==="cruiser" ? .18 : profile==="naked" || profile==="dirt" ? .11 : 0;
   const hipZ = data.hipZ ?? (profile==="cruiser" ? .50 : .38);
-  const seatLift=(data.saddleY??1.34)-1.34;
+  const seatLift=(data.saddleY??1.34)-1.34-.032;
   const hip = r.hips.position.set(r.lean * .105 - r.footDown * .035, .70+seatLift, hipZ + r.brace * .035);
   shoulder.set(
-    r.lean * .205, 1.10 + seatLift + upright - r.tuck * .68 + r.brace * .085, hipZ - .48 + upright*.65 - r.tuck + r.brace * .11,
+    r.lean * .205, 1.10 + breathing + seatLift + upright - r.tuck * .68 + r.brace * .085, hipZ - .48 + upright*.65 - r.tuck + r.brace * .11,
   );
   r.torso.position.copy(hip).lerp(shoulder, .53);
   r.torso.quaternion.setFromUnitVectors(up, direction.subVectors(shoulder, hip).normalize());
   r.head.position.set(r.lean * .025, .23, -.12).add(shoulder);
-  r.head.rotation.set(-.10 + r.tuck * .24 - r.brace * .05, steering * .37, r.lean * .18);
+  r.head.rotation.set(-.10 + breathing*.24 + r.tuck*.24 - r.brace*.05, r.gaze, r.lean*.18);
   inverseFrame.copy(r.frame.quaternion).invert();
   for (const arm of r.arms) {
     const start = jointStart.set(arm.side * .246, -.045, 0).add(shoulder);
@@ -92,6 +88,7 @@ export function updateRider(data, speed, steering, boosting, braking, dt) {
     link(arm.lower, elbow, hand, .073);
     arm.elbow.position.copy(elbow);
     arm.glove.position.copy(hand);
+    arm.glove.rotation.set(-.18 - r.tuck*.40 + r.brace*.19, data.handlebars.rotation.y, arm.side*(.13+r.tuck*.40));
   }
   for (const leg of r.legs) {
     const planted = leg.side < 0 ? r.footDown : 0;
@@ -103,5 +100,7 @@ export function updateRider(data, speed, steering, boosting, braking, dt) {
     link(leg.lower, knee, ankle, .088);
     leg.knee.position.copy(knee);
     leg.boot.position.set(ankle.x, ankle.y - .02, ankle.z - .10);
+    leg.boot.rotation.set(-.12 + planted*.15 + r.brace*.08, -leg.side*(.07 + planted*.11), -leg.side*inside*.14);
+    leg.knee.rotation.z=-leg.side*(.10+inside*.23);
   }
 }

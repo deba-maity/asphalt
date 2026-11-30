@@ -17,9 +17,9 @@ export async function filmStage(renderer,scene) {
   const matte=new THREE.MeshBasicMaterial({map:crowd,side:THREE.BackSide,toneMapped:false});
   matte.onBeforeCompile=shader=>{
     shader.vertexShader="varying float stageHeight;\n"+shader.vertexShader.replace("#include <uv_vertex>",
-      "#include <uv_vertex>\nstageHeight=position.y+6.;vMapUv.y=clamp((stageHeight+2.085)/7.05,0.001,.999);");
+      "#include <uv_vertex>\nstageHeight=position.y+6.;vMapUv.y=(stageHeight+2.45)/6.72;");
     shader.fragmentShader="varying float stageHeight;\n"+shader.fragmentShader.replace("#include <map_fragment>",
-      "#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.007,.010,.017),smoothstep(4.1,7.6,stageHeight));");
+      "#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.007,.010,.017),smoothstep(3.70,4.64,stageHeight));");
   };
   const surround=new THREE.Mesh(new THREE.CylinderGeometry(11.2,11.2,20,96,1,true),matte);
   surround.position.y=6.;surround.rotation.y=.36;set.add(surround);

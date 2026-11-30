@@ -73,8 +73,8 @@ export function makeFinishMarshal(world, model) {
       const wave=raised ? Math.sin(seconds*4.3)*lifted : 0;
       starter?.pose(wave,lifted,seconds);
       officer?.pose(0,0,seconds);
-      if(starter) flag.group.position.copy(starter.hand);
       flag.group.rotation.set(-.15+.11*wave,.12,-.98+lifted*(1.13+.70*wave));
+      starter?.holdFlag(flag.group);
     },
   };
 }

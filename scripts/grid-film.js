@@ -48,8 +48,8 @@ function frame(seconds) {
     const lift=smooth((t-4.46)/1.13)*(1-.68*smooth((t-6.58)/.6));
     const wave=Math.sin((t-5.05)*4.0)*smooth((t-5)/.78);
     starter.pose(wave,lift,t);
-    flag.group.position.copy(starter.hand);
     flag.group.rotation.set(.15-.18*lift,.10-.16*wave,1.35-.93*lift+.68*wave*lift);
+    starter.holdFlag(flag.group);
     flag.set("checkered",t);
     const release=smooth((t-6.85)/.99);
     hero.position.z=-2.8+release*2.3;silver.position.z=-3.7+release*1.35;
@@ -62,7 +62,7 @@ function frame(seconds) {
       lens([7.24-k*.37,.91+k*.12,1.97+k*.12],[4.62,1.10,-1.07],38);
     }else if(t<6.80){
       const k=(t-4.45)/2.35;
-      lens([1.18-k*.32,1.39+k*.07,4.93-k*.48],[.16-.23*lift,1.28+.16*lift,.92],39);
+      lens([1.17-k*.29,1.36+k*.12,5.36-k*.32],[.15-.24*lift,1.28+.40*lift,.92],41);
     }else{
       const k=(t-6.8)/(duration-6.8);
       lens([-3.4-k*.75,.39+k*.10,3.05+k*1.3],[-.72,.87,-.75+k*1.10],49);

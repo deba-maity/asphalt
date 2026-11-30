@@ -43,7 +43,13 @@ export function vehicleAsset(url) {
           if(!node.isMesh) return;
           node.userData.vehiclePart=true;
           const mat=node.material, id=mat.name;
-          if(id==="NS_paint") node.material=paint;
+          if(id==="NS_paint") {
+            if(mat.normalMap) {
+              paint.normalMap=mat.normalMap;paint.normalScale.set(.62,.62);
+              paint.roughness=.53;paint.clearcoat=.29;
+            }
+            node.material=paint;
+          }
           const strobe=id==="NS_policeRed" || id==="NS_policeBlue";
           if(!strobe && id!=="NS_headlamp" && id!=="NS_taillamp") return;
           if(!lamps.has(id)){

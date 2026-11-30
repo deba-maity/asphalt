@@ -3254,14 +3254,10 @@ button:focus-visible {
 }
 .vehicle-thumbnail {
   display: block;
-  flex: 0 0 58px;
-  width: 58px;
-  color: #9bb0b4;
-}
-.vehicle-thumbnail svg {
-  display: block;
-  width: 100%;
-  height: 40px;
+  flex: 0 0 70px;
+  width: 70px;
+  aspect-ratio: 216 / 126;
+  background: url("./garage/fleet.webp") var(--fleet-x) var(--fleet-y) / 600% 500% no-repeat;
 }
 .vehicle-chip-premium {
   background: #111b22;
@@ -3831,8 +3827,8 @@ button:focus-visible {
     font-size: 15px;
   }
   .vehicle-thumbnail {
-    flex-basis: 45px;
-    width: 45px;
+    flex-basis: 50px;
+    width: 50px;
   }
   .fleet-head {
     gap: 12px;

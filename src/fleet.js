@@ -21,7 +21,7 @@ export function createFleetCar(root,data,paint) {
       const pivot=group.getObjectByName(name+"_Pivot"),spin=group.getObjectByName(name);
       data.wheels.push({pivot,spin,front:axle[0]==="F",radius:pivot.position.y,lod:index});
     }
-    data.nozzle=rig.nozzle;
+    data.nozzle=rig.nozzle;data.roofY=rig.roofY;
   });
   if(built){
     data.bodies=bodies;data.body=bodies[0];data.bodyRest=data.body.position.y;

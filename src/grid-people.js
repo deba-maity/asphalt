@@ -10,7 +10,7 @@ const requests = new Map();
 const shoulder = new THREE.Vector3(), wrist = new THREE.Vector3(), elbow = new THREE.Vector3();
 const along = new THREE.Vector3(), outward = new THREE.Vector3();
 const origin = new THREE.Vector3(), current = new THREE.Vector3(), target = new THREE.Vector3();
-const turn = new THREE.Quaternion(), orientation = new THREE.Quaternion();
+const turn = new THREE.Quaternion(), orientation = new THREE.Quaternion(), identity = new THREE.Quaternion();
 
 function aim(bone, child, destination, space) {
   // Both directions are evaluated in the parent's current coordinate system,
@@ -38,6 +38,25 @@ function placeArm(person, arm, x, y, z, outside) {
   elbow.copy(shoulder).addScaledVector(along,bend).addScaledVector(outward,Math.sqrt(Math.max(0,arm.a*arm.a-bend*bend)));
   aim(arm.upper,arm.lower,elbow,person.group);
   aim(arm.lower,arm.hand,wrist,person.group);
+}
+
+// Rocketbox hands are authored X down the fingers, Y into the palm. Express
+// the knuckle rotations in hand space because the bind roll differs per joint.
+function curlFingers(hand,side,bone,hold) {
+  const handFrame=hand.getWorldQuaternion(new THREE.Quaternion());
+  const axis=new THREE.Vector3(), parentRotation=new THREE.Quaternion();
+  for(let digit=0;digit<5;digit++){
+    for(let joint=0;joint<3;joint++){
+      const node=bone(side+"Finger"+digit+(joint || ""));
+      if(!node)continue;
+      const thumb=digit===0, bend=hold ? (thumb?[.25,.42,.36]:[.90,1.13,.64]) : (thumb?[.10,.19,.14]:[.14,.25,.18]);
+      if(thumb) axis.set(0,side==="R"?.93:-.93,.37).normalize();
+      else axis.set(0,0,1);
+      node.parent.getWorldQuaternion(parentRotation);
+      axis.applyQuaternion(handFrame).applyQuaternion(parentRotation.invert());
+      node.quaternion.premultiply(turn.setFromAxisAngle(axis,bend[joint]));
+    }
+  }
 }
 
 export async function loadGridPerson(role) {
@@ -69,12 +88,40 @@ export async function loadGridPerson(role) {
     const a=upper.getWorldPosition(origin).distanceTo(lower.getWorldPosition(target));
     const b=lower.getWorldPosition(origin).distanceTo(hand.getWorldPosition(target));
     arms[side]={upper,lower,hand,a,b};
+    curlFingers(hand,side,bone,role==="starter" && side==="R");
   }
   const head=bone("Head"), spine=bone("Spine2");
   const headRest=head.quaternion.clone(), spineRest=spine.quaternion.clone();
-  const person={group,arms,role,hand:new THREE.Vector3(),pose,dispose};
+  const person={group,arms,role,hand:new THREE.Vector3(),pose,holdFlag,dispose};
+  const hand=arms.R.hand, handRest=hand.quaternion.clone();
+  const pointer=bone("RFinger1"),little=bone("RFinger4"),middle=bone("RFinger2");
+  const knuckle=middle ? hand.worldToLocal(middle.getWorldPosition(new THREE.Vector3())) : new THREE.Vector3(8,0,0);
+  const handlePoint=knuckle.clone();handlePoint.x*=.87;handlePoint.y+=2.1;
+  const fingerLine=new THREE.Vector3(),poleLine=new THREE.Vector3(),handFrame=new THREE.Quaternion();
+  function holdFlag(flag){
+    if(!pointer || !little)return;
+    // A rounded staff passes across the knuckles. Turn the wrist toward its
+    // axis and give the remaining small tilt to the pole itself.
+    group.worldToLocal(little.getWorldPosition(fingerLine));
+    group.worldToLocal(pointer.getWorldPosition(target));
+    fingerLine.sub(target).normalize();
+    poleLine.set(0,1,0).applyQuaternion(flag.quaternion);
+    if(fingerLine.dot(poleLine)<0)fingerLine.negate();
+    turn.setFromUnitVectors(fingerLine,poleLine);
+    const angle=turn.angleTo(identity);
+    if(angle>.82)turn.identity().slerp(orientation.setFromUnitVectors(fingerLine,poleLine),.82/angle);
+    fingerLine.applyQuaternion(turn);
+    // Map the character-space rotation into the wrist parent's basis.
+    group.getWorldQuaternion(handFrame);
+    hand.parent.getWorldQuaternion(orientation).invert().multiply(handFrame);
+    hand.quaternion.premultiply(handFrame.copy(orientation).multiply(turn).multiply(orientation.invert()));
+    flag.quaternion.premultiply(turn.setFromUnitVectors(poleLine,fingerLine));
+    person.hand.copy(group.worldToLocal(hand.localToWorld(target.copy(handlePoint))));
+    flag.position.copy(person.hand);
+  }
   const nod = new THREE.Euler();
   function pose(wave=0, lift=0, seconds=0, facing=0) {
+    hand.quaternion.copy(handRest);
     const breath = Math.sin(seconds*1.6);
     nod.set(.012*breath,0,.035*lift);
     spine.quaternion.copy(spineRest).multiply(orientation.setFromEuler(nod));
@@ -87,11 +134,7 @@ export async function loadGridPerson(role) {
       placeArm(person, arms.L, .19,.99+.012*breath,.12,1);
       placeArm(person, arms.R, -.31-lift*.20+wave*.19,1.02+lift*.65+wave*.11,.20+lift*.03,-1);
     }
-    const hand=arms.R.hand;
-    person.hand.copy(group.worldToLocal(hand.getWorldPosition(target)));
-    // Centre the staff in the palm, a few centimetres beyond the wrist.
-    const knuckle=bone("RFinger2");
-    if(knuckle) person.hand.lerp(group.worldToLocal(knuckle.getWorldPosition(target)),.72);
+    person.hand.copy(group.worldToLocal(hand.localToWorld(target.copy(handlePoint))));
   }
   function dispose() {
     const skeletons = new Set();

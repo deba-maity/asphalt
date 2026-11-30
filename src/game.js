@@ -43,6 +43,13 @@ function changeVelocity(actor, nx, nz, amount) {
 }
 const mod = (a, n) => ((a % n) + n) % n;
 const gridRowSpacing = 8;
+const carGrid=vehicles.filter(spec=>spec.kind==="car");
+const bikeGrid=vehicles.filter(spec=>spec.kind==="bike");
+function rivalVehicle(player,index) {
+  const grid=player.kind==="bike" ? bikeGrid : carGrid;
+  const start=Math.max(0,grid.indexOf(player));
+  return grid[(start+index+1)%grid.length];
+}
 
 const LOW_POWER_DEVICE = (() => {
   const coarse =
@@ -758,6 +765,13 @@ export class Game {
     this.player = null;
   }
 
+  warmGrid(vehicle) {
+    if(navigator.connection?.saveData)return;
+    loadVehicleDetail(vehicle,true)?.catch(()=>{});
+    const limit=["slow-2g","2g","3g"].includes(navigator.connection?.effectiveType)?1:5;
+    for(let i=0;i<limit;i++) loadVehicleDetail(rivalVehicle(vehicle,i))?.catch(()=>{});
+  }
+
   makeActor(spec, color, police = false, name = "DRIVER") {
     const mesh = createVehicle(spec, color, police);
     applyStreetLighting(mesh, this.world?.streetLighting);
@@ -784,10 +798,12 @@ export class Game {
     if (spec.asset && !mesh.userData.asset) {
       loadVehicleDetail(spec)?.then(() => {
         if (!this.actorGroup || mesh.parent !== this.actorGroup) return;
-        const detail = createVehicle(spec, color, police);
+        const detail = createVehicle(spec, mesh.userData.paint.color, police);
         applyStreetLighting(detail, this.world.streetLighting);
         detail.position.copy(mesh.position); detail.quaternion.copy(mesh.quaternion);
-        detail.visible = mesh.visible;
+        detail.scale.copy(mesh.scale);detail.visible = mesh.visible;
+        animateVehicle(detail, actor.speed, actor.boosting, this.time || 0, -actor.steerInput,
+          actor.acceleration < -2, actor.drifting, 1/30);
         this.actorGroup.add(detail);
         actor.mesh = detail;
         this.alignActorToRoad(actor); this.rememberPose(detail);
@@ -852,7 +868,7 @@ export class Game {
   }
 
   spawnAI(i, role = "racer") {
-    const base = vehicles[(i + 1) % vehicles.length];
+    const base = role==="police" ? carGrid[(i+1)%carGrid.length] : rivalVehicle(this.player.spec,i);
     const spec = role==="police" ? {...base,asset:"police-car",name:"Meridian Patrol",profile:"muscle",color:"#20252b"} : base;
 
     const a = this.makeActor(

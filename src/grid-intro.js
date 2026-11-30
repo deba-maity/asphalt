@@ -1,7 +1,7 @@
 const filmURL=new URL("./cinematic/grid-start.mp4",import.meta.url).href;
 const posterURL=new URL("./cinematic/grid-meet.webp",import.meta.url).href;
 
-export function playGridIntro(layer,audioEnabled,onFinish) {
+export function playGridIntro(layer,audioEnabled,onFinish,onPlaying) {
   const screen=document.createElement("section");
   screen.className="grid-intro screen";
   screen.setAttribute("aria-label","Starting grid cinematic");
@@ -34,6 +34,7 @@ export function playGridIntro(layer,audioEnabled,onFinish) {
     });
   }
   for(const type of ["playing","timeupdate"]) video.addEventListener(type,watchdog,options);
+  if(onPlaying) video.addEventListener("playing",onPlaying,{once:true,signal:events.signal});
   video.addEventListener("ended",()=>finish(),options);
   video.addEventListener("error",()=>finish(),options);
   skip.addEventListener("click",()=>finish(),options);

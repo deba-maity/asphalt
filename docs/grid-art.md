@@ -70,3 +70,9 @@ A single square perfectly orthographic straight-down material scan of four metre
 [src/architecture/asphalt.webp](../src/architecture/asphalt.webp)
 
 Material capture for a modern nighttime racing game: hyperrealistic flat seamless square albedo texture of dark-grey urban asphalt aggregate, at a close nadir top-down orthographic angle, representing a patch of road 3 metres square. Fine crushed grey stones and tar flecks, dense subdued speckling that stays quiet in the distance, subtle darker damp patches and worn rubber, slight natural tonal variation. Physical asphalt pavement after rain dried most of the way. Uniform soft neutral daylight with NO hard shadows, no baked directional reflections, no horizon, no lane markings, no text, no holes, no curbs, no parked items; texture fills every corner and should tile on all four edges without visible seams. Photographic professional PBR texture capture, realistic dark neutral graphite with a slight warm grey undertone, not an illustration.
+
+### Racing leathers and garage portraits
+
+The rider’s [rear suit panel](../src/garage/racing-leather.webp) is original generated artwork. The UV brief called for a flat, front-lit swatch of graphite perforated racing leather, ivory shoulder inserts, crimson panels, double stitching and black accordion stretch channels. It follows the moulded back protector, with the shoulder blades at the top.
+
+With the development server running, `node scripts/bake-fleet-portraits.mjs http://127.0.0.1:5173/ src/garage/fleet.webp` photographs every playable vehicle from the same studio camera, with its actual wheels, paint, rider and trim. The garage displays that single image sheet.

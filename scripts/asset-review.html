@@ -6,7 +6,7 @@ import { createVehicle, animateVehicle, disposeVehicle, loadVehicleDetail } from
 import { createEnvironment } from '/src/rendering.js';
 import { vehicles } from '/src/data.js';
 await Promise.all(vehicles.filter(v=>v.asset).map(spec=>loadVehicleDetail(spec)));
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(1);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#10151b');
@@ -16,8 +16,18 @@ const key=new THREE.DirectionalLight(0xffecd1,3);key.position.set(-4,7,-4);scene
 const fill=new THREE.DirectionalLight(0x8fbacb,1);fill.position.set(5,4,4);scene.add(fill);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0x292e32,roughness:.6}));floor.rotation.x=-Math.PI/2;floor.position.y=-.01;scene.add(floor);
 const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,80);camera.position.set(6,3.4,-7);camera.lookAt(0,.55,0);
+const portraitCamera=new THREE.OrthographicCamera(-4.85,4.85,2.79,-2.79,.1,60);
+portraitCamera.position.set(-12,4.9,-7.2);portraitCamera.lookAt(0,.95,0);
 let model;
-window.review={vehicles:vehicles.map(v=>v.name),sample(index=0,time=0,angle=0){
+function photograph(index) {
+ if(model)disposeVehicle(model);
+ const spec=vehicles[index];model=createVehicle(spec,spec.color);scene.add(model);
+ for(let step=0;step<60;step++)animateVehicle(model,19,false,step/60,0,false,false,1/60);
+ scene.background=null;floor.visible=false;renderer.setClearColor(0,0);
+ renderer.setSize(400,230,false);renderer.render(scene,portraitCamera);
+ return renderer.domElement;
+}
+window.review={vehicles:vehicles.map(v=>v.name),photograph,sample(index=0,time=0,angle=0){
  if(model)disposeVehicle(model);model=createVehicle(vehicles[index],vehicles[index].color);scene.add(model);
  animateVehicle(model,25,false,time,.55,false,true,1/60);
  camera.position.set(Math.sin(angle+.73)*9,3.4,-Math.cos(angle+.73)*9);camera.lookAt(0,.65,0);

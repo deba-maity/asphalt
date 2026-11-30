@@ -777,6 +777,31 @@ function createBikeWheel(parent, x, z, r, data, front) {
   return pivot;
 }
 
+function addRoofRig(root,data,height) {
+  const turret = new THREE.Group();
+  turret.position.set(0, height, 0.08);
+  root.add(turret);
+  part(
+    turret,
+    geo.tire,
+    shared.carbon,
+    [0, 0, 0],
+    [0.38, 0.24, 0.38],
+    [0, 0, Math.PI / 2],
+  );
+  tube(turret, [-0.16, 0.04, -0.58], [0.045, 0.045, 1.1], shared.chrome, [
+    Math.PI / 2,
+    0,
+    0,
+  ]);
+  tube(turret, [0.18, 0.12, -0.5], [0.075, 0.075, 0.92], shared.satin, [
+    Math.PI / 2,
+    0,
+    0,
+  ]);
+  data.turret = turret;
+}
+
 function buildInterceptor(root, spec, paint, data, police) {
   const w = 2.48;
   const l = 5.18;
@@ -846,30 +871,7 @@ function buildInterceptor(root, spec, paint, data, police) {
   addNitro(root, data, -0.42, l * 0.6);
   addNitro(root, data, 0.42, l * 0.6);
 
-  if (spec.armed) {
-    const turret = new THREE.Group();
-    turret.position.set(0, 1.32, 0.08);
-    root.add(turret);
-    part(
-      turret,
-      geo.tire,
-      shared.carbon,
-      [0, 0, 0],
-      [0.38, 0.24, 0.38],
-      [0, 0, Math.PI / 2],
-    );
-    tube(turret, [-0.16, 0.04, -0.58], [0.045, 0.045, 1.1], shared.chrome, [
-      Math.PI / 2,
-      0,
-      0,
-    ]);
-    tube(turret, [0.18, 0.12, -0.5], [0.075, 0.075, 0.92], shared.satin, [
-      Math.PI / 2,
-      0,
-      0,
-    ]);
-    data.turret = turret;
-  }
+  if (spec.armed) addRoofRig(root,data,1.32);
 
   if (police || spec.kind === "heavy") addPoliceBar(root, data, w);
 }
@@ -922,9 +924,9 @@ function buildMonster(root, spec, paint, data, police) {
   if (police) addPoliceBar(root, data, w);
 }
 
-function addPoliceBar(root, data, w) {
+function addPoliceBar(root, data, w, height=1.55) {
   const bar = new THREE.Group();
-  bar.position.set(0, 1.55, 0.08);
+  bar.position.set(0, height, 0.08);
   root.add(bar);
   const blue = lightMaterial(0x1b7cff);
   const red = lightMaterial(0xff1945);
@@ -1032,7 +1034,11 @@ export function createVehicle(
         data.flames.at(-1).position.y=y;
       }
     }
-    if(police && !data.police) addPoliceBar(root,data,spec.kind==="bike"?1.1:1.46);
+    if(spec.kind==="heavy") {
+      const roof=data.roofY || 1.55;
+      addRoofRig(data.body,data,roof+.09);
+      addPoliceBar(data.body,data,1.26,roof+.035);
+    } else if(police && !data.police) addPoliceBar(root,data,spec.kind==="bike"?1.1:1.46);
   }
   else if (spec.commuter) createStreetCar(root,data,paint,color);
   else if (spec.kind === "bike") buildBike(root, spec, paint, data, police);
@@ -1139,7 +1145,7 @@ export function animateVehicle(
   }
 
   if (d.handlebars && d.frontFork) d.handlebars.rotation.y=d.frontFork.rotation.y;
-  updateRider(d, speed, steering, boosting, braking, dt);
+  updateRider(d, speed, steering, boosting, braking, dt, time);
   if(d.bikeParts) {
     for(const fork of d.bikeParts.forks) fork.rotation.y=d.frontFork.rotation.y;
     for(const body of d.bikeParts.bodies) {

@@ -10,6 +10,10 @@ import { districtBest } from "./pace-lap.js";
 import { raceRecord } from "./race-timing.js";
 import { gatesPerSegment, maps, modes, vehicles, vehiclePaints } from "./data.js";
 
+// Atlas order follows the complete roster even while the garage list is filtered.
+const portraitPosition=new Map(vehicles.map((spec,index)=>[spec.id,
+  "--fleet-x:"+(index%6)*20+"%;--fleet-y:"+Math.floor(index/6)*100/(Math.ceil(vehicles.length/6)-1)+"%"]));
+
 const stat = (label, value, color = "cyan", pct = value) =>
   `<div class="stat"><span>${label}</span><i><b style="width:${Math.max(0, Math.min(100, pct))}%;--stat-color:${color}"></b></i><strong>${value}</strong></div>`;
 const QUALITY_LABELS = {
@@ -340,7 +344,7 @@ export class UI {
     const options = visible
       .map(
         (v) =>
-          `<button class="vehicle-chip-premium ${v.id === vehicle.id ? "selected" : ""}" data-action="choose-vehicle" data-id="${v.id}"><span class="vehicle-thumbnail ${v.kind}" style="--chip:${v.color}">${this.vehicleIcon(v)}</span><div><b>${esc(v.name)}</b><small>${esc(v.type)} / ${v.maxSpeed || Math.round(v.top * 3.2)} KM/H</small></div><em>${perfRating(v)}</em></button>`,
+          `<button class="vehicle-chip-premium ${v.id === vehicle.id ? "selected" : ""}" data-action="choose-vehicle" data-id="${v.id}"><span class="vehicle-thumbnail ${v.kind}" style="${portraitPosition.get(v.id)}" aria-hidden="true"></span><div><b>${esc(v.name)}</b><small>${esc(v.type)} / ${v.maxSpeed || Math.round(v.top * 3.2)} KM/H</small></div><em>${perfRating(v)}</em></button>`,
       )
       .join("");
     const palette = vehiclePaints
@@ -486,7 +490,7 @@ export class UI {
     this.game.clearPreview();
     this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,()=>{
       this.cancelIntro=null;this.start();
-    });
+    },()=>this.game.warmGrid(this.vehicle));
   }
   start(lan = false, remoteStart = false) {
     lan=lan || (this.networked && !!this.network.id);
@@ -566,12 +570,6 @@ export class UI {
       "Your way. Your pace.",
       `<div class="settings settings-modern"><label>PERFORMANCE<select id="quality-mode">${profiles}</select><small>Battery saver limits frames and resolution for longer sessions. Balanced is the everyday setting. High fidelity adds resolution.</small></label><label>AI DIFFICULTY<span class="difficulty-row">${levels}</span></label><label class="setting-toggle"><span>AUTO ACCELERATE<small>On touchscreens, focus on steering. Brake and drift override the throttle.</small></span><input type="checkbox" id="auto-accelerate" ${this.game.autoAccelerate ? "checked" : ""}></label><label class="setting-toggle"><span>TIME TRIAL GHOST<small>Race your fastest recorded lap in each district.</small></span><input type="checkbox" id="pace-ghost" ${storage.getItem("nightshift-ghost") !== "false" ? "checked" : ""}></label><label class="setting-toggle"><span>REDUCED CAMERA MOTION<small>Steady field of view and no impact shake.</small></span><input type="checkbox" id="reduced-motion" ${this.game.reducedMotion ? "checked" : ""}></label><label class="setting-toggle"><span>ENGINE AUDIO<small>Engine, nitro and effects.</small></span><input type="checkbox" id="audio-enabled" ${this.game.audio.enabled ? "checked" : ""}></label><p><a href="credits.html" target="_blank" rel="noopener">Model credits &amp; licenses</a></p><div class="control-reference"><span>DESKTOP</span><p>WASD / arrows · steer & drive<br>Space · drift &nbsp; Shift · nitro<br>F · gun &nbsp; R · rocket &nbsp; Esc · pause</p><span>CONTROLLER</span><p>D-pad / left stick · navigate or steer<br>A · choose or cycle an option &nbsp; B · back<br>RT / LT · gas / brake &nbsp; X · drift &nbsp; RB · nitro<br>LB · gun &nbsp; Y · rocket &nbsp; Start · pause</p><span>PHONE</span><p>Hold the steering arrows. Use drift, brake and nitro with your other thumb. Landscape gives you more room.</p></div></div>`,
     );
-  }
-
-  vehicleIcon(vehicle) {
-    if (vehicle.kind === "bike")
-      return `<svg viewBox="0 0 90 45" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="20" cy="32" r="10"/><circle cx="70" cy="32" r="10"/><path d="M20 32 34 15 55 15 70 32M34 15 45 31 60 23 55 10 64 8"/></g><path fill="var(--chip)" d="m28 15 14-8 15 5-4 9H33Z"/></svg>`;
-    return `<svg viewBox="0 0 100 48" aria-hidden="true"><path fill="var(--chip)" d="m7 28 11-6 17-13 31 1 15 13 12 5v10H7Z"/><path fill="#111a22" d="m27 22 12-10h24l12 11Z"/><path fill="none" stroke="#d9fff3" stroke-width="2" d="M9 29h12m62 0h9"/><circle cx="27" cy="37" r="8" fill="#10171e"/><circle cx="76" cy="37" r="8" fill="#10171e"/><circle cx="27" cy="37" r="4" fill="#b7cbd0"/><circle cx="76" cy="37" r="4" fill="#b7cbd0"/></svg>`;
   }
 
   bindDriving() {
