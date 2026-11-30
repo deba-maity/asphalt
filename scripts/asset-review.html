@@ -10,7 +10,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawin
 renderer.setPixelRatio(1);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#10151b');
-const environment=createEnvironment(renderer);scene.environment=environment.texture;scene.environmentIntensity=.85;
+scene.environment=await createEnvironment(renderer);scene.environmentIntensity=1.12;
 scene.add(new THREE.HemisphereLight(0xc5d6e4,0x342c25,2));
 const key=new THREE.DirectionalLight(0xffecd1,3);key.position.set(-4,7,-4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x8fbacb,1);fill.position.set(5,4,4);scene.add(fill);
@@ -33,5 +33,5 @@ window.review={vehicles:vehicles.map(v=>v.name),photograph,sample(index=0,time=0
  camera.position.set(Math.sin(angle+.73)*9,3.4,-Math.cos(angle+.73)*9);camera.lookAt(0,.65,0);
  renderer.render(scene,camera);const bounds=new THREE.Box3().setFromObject(model);
  return {name:vehicles[index].name,bounds:[...bounds.min.toArray(),...bounds.max.toArray()],calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
-}};window.review.sample();window.ready=true;
+}};window.review.sample();await model.userData.shadowReady;window.ready=true;
 </script></body></html>

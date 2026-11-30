@@ -32,6 +32,8 @@ import { RoadLights } from "./road-lights.js";
 import { advanceRoute, angleDelta, routeStateAt } from "./route-motion.js";
 
 const clamp = THREE.MathUtils.clamp;
+const chasePosition = new THREE.Vector3();
+const chaseAim = new THREE.Vector3();
 
 function contactMass(actor) {
   return ({bike: .55, heavy: 2.1, monster: 2.4})[actor.spec.kind] || 1;
@@ -153,8 +155,12 @@ export class Game {
       800,
     );
 
-    this.environment = createEnvironment(this.renderer);
-    this.scene.environment = this.environment.texture;
+    this.environment=null;
+    this.studioReady=createEnvironment(this.renderer).then(texture=>{
+      this.environment=texture;
+      if(this.running && !this.world?.skyReflection)this.scene.environment=texture;
+      return texture;
+    });
     this.scene.environmentIntensity = 0.6;
 
     this.listen();
@@ -229,8 +235,8 @@ export class Game {
     const scene = new THREE.Scene();
 
     scene.background = new THREE.Color(0x080c12);
-    scene.environment = this.environment.texture;
-    scene.environmentIntensity = 0.65;
+    scene.environment = this.environment;
+    scene.environmentIntensity = 1.12;
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 120);
 
@@ -397,6 +403,10 @@ export class Game {
     document.addEventListener("visibilitychange", visibility);
     resize();
     observer.observe(host);
+    vehicle.userData.shadowReady?.then(wake);
+    this.studioReady.then(texture=>{
+      if(active && scene.environment!==texture){scene.environment=texture;wake();}
+    });
     this.workshopPlate??=new THREE.TextureLoader().loadAsync(new URL("./garage/workshop.webp",import.meta.url).href)
       .then(texture=>{texture.colorSpace=THREE.SRGBColorSpace;return texture;})
       .catch(()=>{this.workshopPlate=null;});
@@ -463,7 +473,7 @@ export class Game {
 
     this.config = config;
 
-    this.scene.environment = this.environment.texture;
+    this.scene.environment = this.environment;
     this.scene.environmentIntensity = .6;
     this.lastFrameTime = 0;
     this.lastSimulationTime = 0;
@@ -472,7 +482,8 @@ export class Game {
     this.cameraReady = false;
     this.cameraVelocity.set(0, 0, 0);
 
-    this.world = new World(this.scene, config.map);
+    const compactDistrict = this.lowPower || (!config.network && this.qualityMode === "battery");
+    this.world = new World(this.scene, config.map, compactDistrict);
     if (config.mode.id === "escape") this.world.finishMarshal.enablePatrol();
     this.camera.far = QUALITY[this.qualityMode].distance + this.world.clipPadding;
     this.camera.updateProjectionMatrix();
@@ -1752,20 +1763,21 @@ export class Game {
   updateCamera(dt) {
     const player = this.player, p = player.mesh.position;
     const heading = player.mesh.rotation.y + (player.slip || 0) * .55;
+    const sin = Math.sin(heading), cos = Math.cos(heading);
     const speed = Math.abs(player.speed);
     const grid = this.phase === "countdown" && !this.reducedMotion
       ? THREE.MathUtils.smoothstep(this.countdown, .85, 3.2) : 0;
     const back = 7.3 + Math.min(speed * .023, 1.15) - grid * 2.5;
     const lateral = grid * 3.8;
     const grade = THREE.MathUtils.clamp(
-      -(player.roadSlopeX || 0) * Math.sin(heading) - (player.roadSlopeZ || 0) * Math.cos(heading), -.30, .30,
+      -(player.roadSlopeX || 0) * sin - (player.roadSlopeZ || 0) * cos, -.30, .30,
     );
-    const desired = new THREE.Vector3(p.x + Math.sin(heading) * back + Math.cos(heading) * lateral,
+    const desired = chasePosition.set(p.x + sin * back + cos * lateral,
       p.y + 2.55 + Math.min(speed * .009, .4) - grid * 1.15 - grade * back * .42,
-      p.z + Math.cos(heading) * back - Math.sin(heading) * lateral);
+      p.z + cos * back - sin * lateral);
     const lookAhead = 3.3 + Math.min(speed * .04, 2.1) - grid * 2.9;
-    const look = new THREE.Vector3(p.x - Math.sin(heading) * lookAhead,
-      p.y + 1.12 + grade * lookAhead * .72, p.z - Math.cos(heading) * lookAhead);
+    const look = chaseAim.set(p.x - sin * lookAhead,
+      p.y + 1.12 + grade * lookAhead * .72, p.z - cos * lookAhead);
     // Damp the camera boom relative to the car. World-space damping let the
     // car recede ten metres into the distance on a fast straight.
     const jumped = this.cameraReady && this.cameraAnchor.distanceToSquared(p) >= 144;
@@ -1783,7 +1795,7 @@ export class Game {
       this.camera.position[axis] = result[0]; this.cameraVelocity[axis] = result[1];
     }
     this.cameraLook.lerp(look, -Math.expm1(-dt * 12));
-    const target = this.cameraLook.clone();
+    const target = chaseAim.copy(this.cameraLook);
     if (this.shake > 0 && !this.reducedMotion) {
       target.x += Math.sin(this.time * 51) * Math.min(.12, this.shake * .1);
       target.y += Math.sin(this.time * 67) * Math.min(.06, this.shake * .05);

@@ -210,7 +210,7 @@ function localPoint(center, yaw, lx, ly, lz) {
 }
 
 export class World {
-  constructor(scene, map) {
+  constructor(scene, map, compact = isMobileOrLowPower()) {
     this.scene = scene;
     this.map = map;
 
@@ -273,7 +273,7 @@ export class World {
 
     this.citySeed = map.id.length * 131 + 314;
 
-    this.lowPower = isMobileOrLowPower();
+    this.lowPower = compact;
 
     this.quality = this.lowPower
       ? {

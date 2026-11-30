@@ -11,6 +11,7 @@ import { sportsShell, fasciaStrip, registrationPlate, rearWing } from "./sports-
 import { wheelArt } from "./wheel-art.js";
 import { restContact, prepareWheelMotion, turnWheels } from "./vehicle-dynamics.js";
 import { createRider, updateRider } from "./rider.js";
+import { fittedShadow, bankShadow } from "./vehicle-shadows.js";
 
 const geo = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1057,19 +1058,11 @@ export function createVehicle(
   prepareWheelMotion(data,detailed);
   data.footprint = vehicleFootprints.get(footprintKey);
 
-  const contactShadow = part(
-    root,
-    geo.shadow,
-    shared.contactShadow,
-    [0, 0.018, 0],
-    spec.kind === "bike"
-      ? [1.3, 3.3, 1]
-      : spec.kind === "monster"
-        ? [4.4, 6.3, 1]
-        : [3.1, 5.6, 1],
-    [-Math.PI / 2,0,0],
-    false,
-  );
+  const cast=fittedShadow(data,detailed,police);
+  const fallbackSize=spec.kind==="bike"?[1.3,3.3,1]:spec.kind==="monster"?[4.4,6.3,1]:[3.1,5.6,1];
+  const contactShadow=part(root,geo.shadow,cast?.material || shared.contactShadow,
+    cast?.position || [0,.018,0],cast?.scale || fallbackSize,[-Math.PI/2,0,0],false);
+  contactShadow.name = "Tyre contact shadow";
   consolidateVehicle(root);
   const roadRig = new THREE.Group();
   roadRig.name = "Road alignment";
@@ -1160,6 +1153,7 @@ export function animateVehicle(
     // likewise negative around Z, with the road shadow level under the tyres.
     const lean = steering * .49 * Math.min(1, Math.abs(speed) / 14);
     d.leanRig.rotation.z = damp(d.leanRig.rotation.z, lean + .028 * d.rider.footDown, 7, dt);
+    bankShadow(d,d.leanRig.rotation.z,d.rider.footDown);
   } else if (d.body) {
     const acceleration = d.acceleration ?? (speed - (d.previousSpeed ?? speed)) / Math.max(.001,dt);
     // Forward is -Z. Positive pitch lifts the nose under acceleration.

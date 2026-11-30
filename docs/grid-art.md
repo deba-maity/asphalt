@@ -75,7 +75,7 @@ Material capture for a modern nighttime racing game: hyperrealistic flat seamles
 
 The rider’s [rear suit panel](../src/garage/racing-leather.webp) is original generated artwork. The UV brief called for a flat, front-lit swatch of graphite perforated racing leather, ivory shoulder inserts, crimson panels, double stitching and black accordion stretch channels. It follows the moulded back protector, with the shoulder blades at the top.
 
-The garage uses an [original photographic workshop backplate](../src/garage/workshop.webp) of an empty night service bay. The 3D vehicle and its tyre contact shadow turn in front of the fixed photographic floor. The garage camera uses the actual vehicle footprint to fit the full rotation.
+The garage uses an [original photographic workshop backplate](../src/garage/workshop.webp) of an empty night service bay. A [panoramic workshop light probe](../scripts/art/workshop-probe.webp) supplies the paint, glass and metal reflections. Rebuild its prefiltered roughness levels with `node scripts/bake-meridian-probe.mjs http://127.0.0.1:5173/ workshop`. The 3D vehicle and its tyre contact shadow turn in front of the fixed photographic floor. The garage camera uses the actual vehicle footprint to fit the full rotation.
 
 With the development server running, `node scripts/bake-fleet-portraits.mjs http://127.0.0.1:5173/ src/garage/fleet.webp` photographs every playable vehicle from the same studio camera, with its actual wheels, paint, rider and trim. The garage displays that single image sheet.
 
@@ -88,5 +88,7 @@ To repack the four-elevation source image, run `python scripts/bake-neighborhood
 ### Vehicle motion and street detailing
 
 Rebuild the close wheel exposure and collision outlines with `node scripts/bake-vehicle-dynamics.mjs http://127.0.0.1:5173/`. Each exposure profile averages the actual wheel around its axle. The game blends it over the rotating spokes according to angular speed and the chosen frame rate. Each contact outline comes from the complete near vehicle in its starting pose, including the rider where applicable. The rider’s hands follow the grips and their boots follow the measured peg or floorboard on each motorcycle through braking and bank angles.
+
+To rebuild the ground shadows, run `node scripts/bake-contact-shadows.mjs http://127.0.0.1:5173/`. The CPU baker projects the full visible models into 21 light directions. Cars use one mask. Bikes blend between a planted foot, straight running and the two bank angles. Each vehicle draws one shadow quad in the race and the garage.
 
 The [brick party wall](../src/architecture/party-wall.webp) is an original generated orthographic elevation of weathered russet masonry, patched openings, ironwork and vents. The four projecting shop signs use the game's Barlow Condensed and DM Mono lettering. Rebuild the signs with `python scripts/draw-shop-signs.py` using Pillow.

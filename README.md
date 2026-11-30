@@ -51,7 +51,7 @@ The first command should print `nightshift`. For later launches from that folder
 - Menus settle instead of continuously rendering the garage. Pausing or switching apps stops the race render loop and suspends engine audio. Battery saver also disables decorative menu animations.
 - The LAN relay validates and bounds messages, limits packet rates and queued data, transfers host ownership, and reports full/disconnected rooms. Rematches immediately resume position updates, and guests keep their result screen while waiting for the host. Local play binds to this machine only by default.
 
-Battery Saver caps rendering at 30 FPS. Balanced and High Fidelity target 60 FPS. The renderer scales resolution with measured frame time. The showroom stops drawing when it settles, and the race pauses when the tab loses visibility.
+Battery Saver caps rendering at 30 FPS and uses the compact district layout in solo play. Neon Meridian loads 149 mid-rise blocks and six civilian vehicles in this mode. Balanced and High Fidelity target 60 FPS. The renderer scales resolution with measured frame time. The showroom stops drawing when it settles, and the race pauses when the tab loses visibility.
 
 ## Controls and lower-power settings
 

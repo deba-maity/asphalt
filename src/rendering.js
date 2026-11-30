@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 
 export const QUALITY = {
   battery: {
@@ -34,13 +34,18 @@ export const QUALITY = {
 
 // A small, prefiltered studio probe gives paint and glass reflections without
 // rendering the world again every frame.
-export function createEnvironment(renderer) {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const target = pmrem.fromScene(room, 0.06, 0.1, 80);
-  room.dispose();
-  pmrem.dispose();
-  return target;
+export async function createEnvironment(renderer) {
+  try {
+    const studio=await new RGBELoader().loadAsync(new URL("./garage/workshop-light.hdr",import.meta.url).href);
+    studio.mapping=THREE.CubeUVReflectionMapping;studio.flipY=false;
+    return studio;
+  } catch {
+    // A partial offline cache can still light the vehicle with a neutral room.
+    const {RoomEnvironment}=await import("three/addons/environments/RoomEnvironment.js");
+    const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();
+    const target=pmrem.fromScene(room,.06,.1,80);
+    room.dispose();pmrem.dispose();return target.texture;
+  }
 }
 
 // Merge rigid pieces inside each animated parent. Wheels, steering pivots,

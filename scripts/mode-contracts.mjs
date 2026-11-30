@@ -26,8 +26,10 @@ try {
     const renderFrame=g.frame.bind(g);
     g.clearPreview();g.mountPreview=()=>{};g.frame=()=>{};g.audio.setEnabled(false);
     // A scale reduction on slow hardware must leave the finished WebGL image on screen.
+    g.applyQuality('battery');
     ui.map=maps[0]; ui.mode=modes[0]; ui.start();
-    g.phase='play'; g.applyQuality('battery');
+    check(g.world.lowPower && g.world.traffic.length===6,'Battery Saver builds the compact Meridian district');
+    g.phase='play';
     const gl=g.renderer.getContext();
     const initialWidth=gl.drawingBufferWidth;
     const initialScale=g.renderScale;

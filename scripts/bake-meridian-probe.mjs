@@ -3,16 +3,18 @@
 import { chromium } from "playwright";
 import { writeFile } from "node:fs/promises";
 
-const origin=process.argv[2] || "http://127.0.0.1:5173";
-const browser=await chromium.launch({headless:true,args:process.platform==="win32"?["--use-angle=d3d11","--num-raster-threads=1"]:[]});
+const origin=(process.argv[2] || "http://127.0.0.1:5173").replace(/\/$/,"");
+const studio=process.argv[3] || "meridian";
+if(!["meridian","workshop"].includes(studio)) throw Error("Choose meridian or workshop");
+const browser=await chromium.launch({headless:true,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--num-raster-threads=1"]});
 try {
   const page=await browser.newPage();
   await page.route(origin+"/probe-baker",route=>route.fulfill({contentType:"text/html",body:"<title>Nightshift light probe baker</title>"}));
   await page.goto(origin+"/probe-baker");
-  const {bytes,width,height,peak}=await page.evaluate(async()=>{
+  const {bytes,width,height,peak}=await page.evaluate(async studio=>{
     const THREE=await import("/node_modules/three/build/three.module.js");
     const renderer=new THREE.WebGLRenderer({antialias:false});
-    const image=new Image();image.src="/scripts/art/meridian-probe.webp";await image.decode();
+    const image=new Image();image.src="/scripts/art/"+studio+"-probe.webp";await image.decode();
     const canvas=document.createElement("canvas");canvas.width=256;canvas.height=128;
     const ctx=canvas.getContext("2d");ctx.drawImage(image,0,0,canvas.width,canvas.height);
     const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
@@ -45,7 +47,7 @@ try {
     const chunks=[];
     for(let i=0;i<bytes.length;i+=8192) chunks.push(String.fromCharCode(...bytes.subarray(i,i+8192)));
     return {bytes:btoa(chunks.join("")),width,height,peak};
-  });
+  },studio);
   if(peak<2 || height!==256) throw Error("Invalid light probe "+JSON.stringify({width,height,peak}));
   // Radiance scanlines, in readPixels row order. The runtime sets flipY=false.
   const raw=Buffer.from(bytes,"base64"), out=[];
@@ -66,7 +68,7 @@ try {
     }
   }
   const header=Buffer.from("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y "+height+" +X "+width+"\n");
-  const output=new URL("../src/horizons/meridian-light.hdr",import.meta.url);
+  const output=new URL(studio==="meridian"?"../src/horizons/meridian-light.hdr":"../src/garage/workshop-light.hdr",import.meta.url);
   await writeFile(output,Buffer.concat([header,Buffer.from(out)]));
   console.log("Baked",width,"x",height,"CubeUV,",out.length,"bytes, peak",peak.toFixed(2));
 } finally {await browser.close();}

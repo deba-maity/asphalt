@@ -70,6 +70,11 @@ try {
         if (data.rider.footDown < .99 || foot.y > .22) throw Error("Stopped rider cannot reach the ground: "+spec.name);
         for(let i=0;i<120;i++) animateVehicle(model, 29, false, i/60, -.85, true, false, 1/60);
         const braced = data.rider.torso.position.y;
+        const cast=data.castPose;
+        if(!cast || cast.uniforms.weight.value<.6 ||
+          cast.uniforms.tileOrigin.value.z!==cast.offsets[3].x ||
+          cast.uniforms.tileOrigin.value.w!==cast.offsets[3].y)
+          throw Error("Ground shadow misses the banked rider: "+spec.name);
         if (data.leanRig.rotation.z >= -.30 || data.rider.lean <= .68 || data.rider.footDown > .02)
           throw Error("Right turn must bank and move the rider toward the right: "+spec.name);
         for(let i=0;i<90;i++) animateVehicle(model, 42, true, i/60, 0, false, false, 1/60);
@@ -115,7 +120,12 @@ try {
       const up = new THREE.Vector3(0,1,0).applyQuaternion(data.roadRig.getWorldQuaternion(new THREE.Quaternion()));
       if (up.distanceTo(new THREE.Vector3(.12,1,-.15).normalize())>.00001) throw Error("Ramp alignment changed with vehicle heading: "+spec.name);
       alignVehicleToSurface(model, 0);
-      const bounds=new THREE.Box3().setFromObject(model);
+      model.updateWorldMatrix(true,true);
+      const bounds=new THREE.Box3();
+      // The soft penumbra extends beyond the vehicle body by design.
+      for(const part of data.roadRig.children){
+        if(part.name!=="Tyre contact shadow")bounds.expandByObject(part);
+      }
       if(bounds.getSize(new THREE.Vector3()).length()>12)throw Error(`Exploded model: ${spec.name}`);
       results.push({name:spec.name,handError,wheels:model.userData.wheels.length});
       disposeVehicle(model);
