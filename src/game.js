@@ -27,7 +27,8 @@ import { Effects } from "./effects.js";
 import { AudioEngine } from "./audio.js";
 import { QUALITY, createEnvironment } from "./rendering.js";
 import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from "./timing.js";
-import { driveStep, engineAcceleration } from "./driving.js";
+import { addNitroPickups } from "./nitro-pickups.js";
+import { scoreDrift, driveStep, engineAcceleration } from "./driving.js";
 import { Tachometer } from "./tachometer.js";
 import { SkidTrails } from "./skid-trails.js";
 import { RoadLights } from "./road-lights.js";
@@ -487,7 +488,8 @@ export class Game {
     this.cameraVelocity.set(0, 0, 0);
 
     const compactDistrict = this.lowPower || (!config.network && this.qualityMode === "battery");
-    this.world = new World(this.scene, config.map, compactDistrict);
+    this.world = new World(this.scene, config.map, compactDistrict, config.mode.id);
+    this.bottles=addNitroPickups(this.world);
     if (config.mode.id === "escape") this.world.finishMarshal.enablePatrol();
     this.camera.far = QUALITY[this.qualityMode].distance + this.world.clipPadding;
     this.camera.updateProjectionMatrix();
@@ -666,6 +668,7 @@ export class Game {
     if (this.world) {
       this.world.dispose();
       this.world = null;
+      this.bottles=null;
       this.scene.clear();
       this.scene.background = null;
       this.scene.environment = null;
@@ -888,13 +891,13 @@ export class Game {
     let gas =
       k.KeyW ||
       k.ArrowUp ||
-      (this.touch.active && this.autoAccelerate && !k.KeyS && !k.Space);
+      (this.touch.active && this.autoAccelerate && !k.KeyS && (k.Space ? .55 : 1));
 
     let brake = k.KeyS || k.ArrowDown;
 
     let hand = k.Space;
 
-    let boost = (k.ShiftLeft || k.ShiftRight) && p.boost > 1 && p.speed > 10;
+    let boost = k.ShiftLeft || k.ShiftRight;
 
     let gun = k.KeyF || k.ControlLeft || k.ControlRight;
 
@@ -907,7 +910,7 @@ export class Game {
 
       hand ||= pad.buttons[2]?.pressed;
 
-      boost ||= pad.buttons[5]?.pressed && p.boost > 1;
+      boost ||= pad.buttons[5]?.pressed;
 
       gun ||= pad.buttons[4]?.pressed;
 
@@ -941,6 +944,8 @@ export class Game {
     }
 
     this.alignActorToRoad(p);
+    scoreDrift(p,fromX,fromZ,dt);
+    p.pickupNotice=Math.max(0,(p.pickupNotice||0)-dt);
     this.skids?.sample(p, this.world, drifting || (brake && p.speed > 22));
 
     animateVehicle(
@@ -1328,6 +1333,11 @@ export class Game {
   }
 
   checkProgress(p, fromX = p.mesh.position.x, fromZ = p.mesh.position.z, dt = 0) {
+    const refill=this.bottles?.collect(p,fromX,fromZ);
+    if(refill!=null){
+      p.lastRefill=refill;p.pickupNotice=1.7;if(refill>0)p.boostEmpty=false;
+      this.audio.blip(620,.13);
+    }
     const world = this.world;
     const pos = p.mesh.position;
     const near = (point, radius) => Math.hypot(pos.x - point.x, pos.z - point.z) < radius;
@@ -1548,6 +1558,7 @@ export class Game {
     p.mesh.rotation.y = this.routeAngle(previous);
     p.surfaceY = this.world.roadSurfaceY;
     p.speed = p.velocityX = p.velocityZ = p.steerInput = p.slip = 0;
+    p.driftMetres=p.driftNotice=p.pickupNotice=0;
     this.alignActorToRoad(p);
     this.rememberPose(p.mesh);
     p.courseDistance = this.world.mainLocation(p).distance;
@@ -1570,6 +1581,9 @@ export class Game {
     this.keys = {};
     this.touch = { active: matchMedia("(pointer: coarse)").matches };
     this.audio.setMuted(this.paused);
+    // A gate can be crossed between the last 10 Hz HUD refresh and this input.
+    // Freeze the exact race state the recovery button will restore.
+    if(this.running && this.player && this.world)this.callbacks.hud?.(this.hudState());
 
     this.callbacks.pause?.(this.paused);
     if (!this.paused && this.running) this.animationFrame = requestAnimationFrame(this.frameCallback);
@@ -1705,6 +1719,7 @@ export class Game {
       }
     }
 
+    this.bottles?.update(this.player,this.time,this.reducedMotion,QUALITY[this.qualityMode].distance);
     this.world.update(
       dt,
       this.time,

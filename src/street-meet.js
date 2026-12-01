@@ -50,19 +50,14 @@ export function rematchOffer(standings, passengerId) {
   return person && person.id !== passengerId ? {driver,person} : null;
 }
 
-export function passengerCards(selected) {
-  return passengers.map(person => `<button type="button" class="passenger-card" data-action="pick-passenger" data-id="${person.id}" aria-pressed="${person === selected}" style="--crew-color:${person.color}">
-    <img src="${person.portrait}" alt="" width="440" height="880">
-    <span class="passenger-id"><strong>${person.name}</strong><small>${person.role}</small></span>
-    <span class="passenger-quote">“${person.intro}”</span>
-    <span class="seat-mark" aria-hidden="true">✓</span>
-  </button>`).join("");
+export function playCrewVoice(person, cue, enabled, previous) {
+  return playVoice(person ? person.id+"-"+cue : null, enabled, previous);
 }
 
-export function playCrewVoice(person, cue, enabled, previous) {
+export function playVoice(stem, enabled, previous) {
   previous?.pause();
-  if (!enabled || !person || document.hidden) return null;
-  const clip = new Audio(new URL(`./cinematic/voices/${person.id}-${cue}.mp3`, import.meta.url).href);
+  if (!enabled || !stem || document.hidden) return null;
+  const clip = new Audio(new URL(`./cinematic/voices/${stem}.mp3`, import.meta.url).href);
   clip.volume = .78;
   clip.play().catch(() => {}); // The same line is always visible as a caption.
   return clip;

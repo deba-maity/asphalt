@@ -1,6 +1,7 @@
 import * as THREE from "three";
+import {stageQuayside} from "./freight.js";
 import { coastBank } from "./coastal-water.js";
-import { districtGround } from "./roadside-landscape.js";
+import { surfaceFinish, projectSurfaceUV } from "./surface-finish.js";
 import { courseSpan, spanGeometry } from "./course-structures.js";
 
 // Build these at surveyed stations on the racing line. Local Z follows travel,
@@ -15,7 +16,7 @@ function atStation(world, kit, station, name) {
 }
 
 function expressway(world, kit) {
-  const iron = world.material({color:0x324452,roughness:.58,metalness:.56});
+  const iron = surfaceFinish(world,"rail");
   const lamp = world.basic({color:0x82efff,toneMapped:false});
   const amber = world.basic({color:0xffaa53,toneMapped:false});
   const canopy = atStation(world,kit, .62, "Meridian expressway light gallery");
@@ -29,10 +30,10 @@ function expressway(world, kit) {
 }
 
 function causeway(world, kit) {
-  const concrete = world.material({color:0xd1d5c8,roughness:.76});
+  const concrete = surfaceFinish(world,"concrete");
   const cable = world.material({color:0x8da3a6,metalness:.55,roughness:.5});
   const deck = courseSpan(world.samples,world.controlRoute.length,25,28);
-  const footing = new THREE.Mesh(world.trackGeometry(spanGeometry(deck,-11.9,11.9,-1.4,.021)),concrete);
+  const footing = new THREE.Mesh(world.trackGeometry(projectSurfaceUV(spanGeometry(deck,-11.9,11.9,-1.4,.021),3.4)),concrete);
   footing.name = "North Bay tidal causeway";
   world.group.add(footing);
   for (const station of [26.26,27.12]) {
@@ -67,14 +68,14 @@ function causeway(world, kit) {
 }
 
 function harbor(world, kit) {
-  const paint = world.material({color:0xde803e,roughness:.72,metalness:.28});
-  const steel = world.material({color:0x364650,roughness:.65,metalness:.52});
+  stageQuayside(world,kit);
+  const paint=surfaceFinish(world,"gantry"),steel=surfaceFinish(world,"rail");
   const glazing = world.material({color:0x406779,metalness:.45});
   for (const [index, station] of [21.75,22.18,22.65].entries()) {
     const crane = atStation(world,kit,station,"Quayside ship-to-shore gantry");
     for (const side of [-1,1]) {
       for (const z of [-6,6]) {
-        crane.box(steel,[side*18,1,z],[2.8,2,3.3]);
+        crane.box(steel,[side*18,.81,z],[2.8,2.4,3.3]);
         crane.bar(paint,[side*18,2,z],[side*15,22,z],.72);
       }
       crane.bar(paint,[side*18,3,-6],[side*15,20,6],.33);
@@ -111,8 +112,8 @@ function harbor(world, kit) {
 
 function redRock(world, kit) {
   const arch = atStation(world,kit,37.45,"Red Needle sandstone arch");
-  const positions=[], uvs=[], colors=[], indices=[];
-  const rows=40, sides=16, tint=new THREE.Color();
+  const positions=[], indices=[];
+  const rows=40, sides=16;
   // A continuous eroded rock rib. Bedding follows world height around the
   // opening so the crown and buttresses read as one sandstone formation.
   for (let i=0;i<=rows;i++) {
@@ -125,10 +126,6 @@ function redRock(world, kit) {
       const rough=1+.095*Math.sin(t*7+a*3)+.057*Math.sin(t*13-a*4)+.055*Math.sin(y*1.6);
       const r=(7.3-3.65*lift)*ca*rough;
       positions.push(cx+across*r,cy+lift*r,cz+(7.8-3.1*lift)*sa*rough);
-      uvs.push(i/rows*6,j/sides*2);
-      const vein=.88+.084*Math.sin(y*.86+.55*Math.sin(t*4))+.042*Math.sin(2.7*y+.5*sa);
-      tint.setHex(0xce8c69).multiplyScalar(vein);
-      colors.push(tint.r,tint.g,tint.b);
       if(i===rows || j===sides) continue;
       const v=i*(sides+1)+j, next=v+sides+1;
       indices.push(v,v+1,next,next,v+1,next+1);
@@ -136,11 +133,9 @@ function redRock(world, kit) {
   }
   const geometry=world.trackGeometry(new THREE.BufferGeometry());
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
-  geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
   geometry.setIndex(indices); geometry.computeVertexNormals();
-  const grain=districtGround("mesa");
-  const material=world.material({vertexColors:true,map:grain,bumpMap:grain,bumpScale:.16,roughness:.98,side:THREE.DoubleSide});
+  const material=surfaceFinish(world,"rock");
+  projectSurfaceUV(geometry,material.userData.tileMetres);
   arch.group.add(new THREE.Mesh(geometry,material));
 
   // Long opposing shelves make the switchbacks read as a canyon from the

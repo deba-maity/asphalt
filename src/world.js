@@ -12,6 +12,7 @@ import { addCourseLandmarks } from "./course-landmarks.js";
 import { courseCorners } from "./corner-notes.js";
 import { districtSize, gatesPerSegment } from "./data.js";
 import { furnishRoadside } from "./district-pockets.js";
+import { freightEquipment, inLoadingBay } from "./freight.js";
 import { districtGround, plantDistrict } from "./roadside-landscape.js";
 import { batchWorld } from "./rendering.js";
 import { aggregateTexture, avenueLamps, paverTexture, streetFrontage } from "./meridian-street.js";
@@ -23,10 +24,11 @@ import { meridianSpire, arcTower, midtownRoof } from "./meridian-towers.js";
 import { addNeighborhood } from "./meridian-neighborhood.js";
 import { makeDistrictLandmark, makeSceneryKit, onWheelPlaza } from "./district-landmarks.js";
 import { makeFinishMarshal } from "./finish-marshal.js";
+import { surfaceFinish } from "./surface-finish.js";
 import { addCoastWater, isOpenWater, quayEdge } from "./coastal-water.js";
 import { paintTunnelBay } from "./tunnel-art.js";
 import { crossingTraffic } from "./crossing-traffic.js";
-import { sandstone, facadeBox, paintFrontage } from "./regional-art.js";
+import { sandstone, facadeBox, paintFrontage, roadsideLamp } from "./regional-art.js";
 import { moveStreetTraffic, trafficSpeedLimits, deflectVelocity } from "./route-motion.js";
 import {
   createVehicle,
@@ -208,9 +210,11 @@ function localPoint(center, yaw, lx, ly, lz) {
 }
 
 export class World {
-  constructor(scene, map, compact = isMobileOrLowPower()) {
+  constructor(scene, map, compact = isMobileOrLowPower(), mode = "cruise") {
     this.scene = scene;
     this.map = map;
+    this.mode = mode;
+    this.openTraffic = mode === "escape" || mode === "cruise";
 
     this.group = new THREE.Group();
 
@@ -367,7 +371,7 @@ export class World {
       this.flushCityInstances();
     }
     this.buildAtmosphere();
-    this.buildTraffic();
+    if (this.openTraffic) this.buildTraffic();
     batchWorld(this);
     if (isNeon) addNeighborhood(this);
     const scenery = makeSceneryKit(this);
@@ -418,63 +422,12 @@ export class World {
   }
 
   buildRoadMaterials(isNeon) {
-    this.asphaltTexture = isNeon ? aggregateTexture() : makeCanvasTexture(
-      (ctx, w, h) => {
-        ctx.fillStyle = isNeon ? "#303943" : "#505357";
-
-        ctx.fillRect(0, 0, w, h);
-
-        const r = seeded(51);
-
-        for (let i = 0; i < 28; i++) {
-          ctx.globalAlpha = 0.07 + r() * 0.08;
-
-          ctx.fillStyle = i % 2 ? "#68737a" : "#06090c";
-
-          ctx.fillRect(r() * w, r() * h, 18 + r() * 70, 2 + r() * 8);
-        }
-
-        ctx.globalAlpha = 1;
-
-        for (let i = 0; i < 9000; i++) {
-          const v = (isNeon ? 34 : 53) + Math.floor(r() * 35);
-
-          ctx.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
-
-          ctx.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2);
-        }
-
-        // Polished wheel paths repeat across lanes in road space.
-        for (let lane = 0; lane < 4; lane++) {
-          for (const tire of [-.055, .055]) {
-            const x = ((lane + .5) / 4 + tire) * w;
-            const wear = ctx.createLinearGradient(x - 12, 0, x + 12, 0);
-            wear.addColorStop(0, "rgba(0,0,0,0)");
-            wear.addColorStop(.5, "rgba(0,0,0,.17)");
-            wear.addColorStop(1, "rgba(0,0,0,0)");
-            ctx.fillStyle = wear;
-            ctx.fillRect(x-12, 0, 24, h);
-          }
-        }
-        ctx.globalAlpha = 0.13;
-
-        for (let i = 0; i < 80; i++) {
-          ctx.fillStyle = "#a1aab1";
-
-          ctx.fillRect(r() * w, r() * h, 4 + r() * 28, 0.5 + r() * 1.2);
-        }
-
-        ctx.globalAlpha = 1;
-      },
-      512,
-      512,
-    );
-
-    this.asphaltTexture.repeat.set(isNeon ? 5.8 : 1, isNeon ? 4.4 : 1);
+    this.asphaltTexture = aggregateTexture();
+    this.asphaltTexture.repeat.set(5.8,4.4);
     this.asphaltTexture.anisotropy = 4;
 
     this.roadMat = this.physical({
-      color: isNeon ? 0xc7ced0 : 0x899197,
+      color: {neon:0xc7ced0,coast:0xd8d1c7,dock:0xb7bdc1,mesa:0xd8c5b2}[this.map.id],
       roughness: isNeon ? (this.lowPower ? 0.58 : 0.5) : 0.72,
       metalness: 0.13,
       clearcoat: isNeon ? 0.42 : 0.2,
@@ -491,47 +444,9 @@ export class World {
       metalness: 0.1,
     });
 
-    const sidewalkTexture = isNeon ? paverTexture() : this.map.id === "mesa" ? districtGround("mesa") : makeCanvasTexture(
-      (ctx, w, h) => {
-        const r = seeded(89);
-
-        ctx.fillStyle = isNeon ? "#4e555b" : "#6c645a";
-
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.strokeStyle = "rgba(20,25,30,.28)";
-
-        ctx.lineWidth = 2;
-
-        for (let y = 0; y <= h; y += 42) {
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(w, y);
-          ctx.stroke();
-        }
-
-        for (let x = 0; x <= w; x += 64) {
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, h);
-          ctx.stroke();
-        }
-
-        ctx.globalAlpha = 0.08;
-
-        for (let i = 0; i < 1200; i++) {
-          ctx.fillStyle = i % 2 ? "#fff" : "#050505";
-
-          ctx.fillRect(r() * w, r() * h, 1, 1);
-        }
-
-        ctx.globalAlpha = 1;
-      },
-      256,
-      256,
-    );
-
-    sidewalkTexture.repeat.set(isNeon ? 6.0 : 2.5, this.map.id === "mesa" ? 1.4 : isNeon ? 4.0 : 12);
+    const sidewalkTexture = this.map.id === "mesa" ? districtGround("mesa") :
+      this.map.id==="dock" ? districtGround("dock") : paverTexture();
+    sidewalkTexture.repeat.set(this.map.id==="mesa"?2.5:6.0,this.map.id==="mesa"?1.4:4.0);
 
     this.sidewalkMat = this.material({
       color: 0xffffff,
@@ -629,6 +544,7 @@ export class World {
     });
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.mapping = THREE.EquirectangularReflectionMapping;
+    this.skyPlate=texture;
     this.textures.push(texture);
   }
 
@@ -1705,9 +1621,8 @@ export class World {
       metalness: 0.02,
     });
 
-    const light = this.basic({
-      color: 0x7fe9ff,
-    });
+    const regional=this.map.id!=="neon";
+    const dry=({x,z})=>this.map.id==="coast"?!isOpenWater(x,z):this.map.id!=="dock"||z>=quayEdge(x);
 
     const matrix = new THREE.Matrix4();
 
@@ -1733,17 +1648,17 @@ export class World {
 
       for (const sign of [-1, 1]) {
         const pos = p.clone().addScaledVector(side, sign * 14.85);
-        if (!this.clearForRoadside(pos, 3.0)) continue;
+        if (!dry(pos) || !this.clearForRoadside(pos, 3.0)) continue;
 
         matrix.compose(
-          pos.clone().setY(4.15),
-          q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw),
-          new THREE.Vector3(0.18, 8.2, 0.18),
+          pos.clone().setY(-.35),
+          q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), sign>0?yaw:yaw+Math.PI),
+          new THREE.Vector3(1,1,1),
         );
 
-        poles.push(matrix.clone());
+        if(regional)poles.push(matrix.clone());
 
-        if (i % 14 === 0 || !this.lowPower) {
+        if (!regional && (i % 14 === 0 || !this.lowPower)) {
           const planterPos = p.clone().addScaledVector(side, sign * 17.0);
 
           matrix.compose(
@@ -1764,56 +1679,17 @@ export class World {
             new THREE.Vector3(0.13, 1.04, 0.13),
           );
 
-          bollards.push(matrix.clone());
+          if(dry(bpos))bollards.push(matrix.clone());
         }
       }
     }
 
     if (this.map.id === "neon") avenueLamps(this,box,poleGeo,metal);
-    else this.installInstance("lampPoles", poleGeo, metal, poles);
+    else this.installInstance("lampPoles",this.trackGeometry(roadsideLamp()),this.material({vertexColors:true,roughness:.66,metalness:.28}),poles);
 
     this.installInstance("bollards", poleGeo, metal, bollards);
 
     this.installInstance("planters", box, planter, planters);
-
-    const lampHeads = [];
-
-    for (
-      let i = 0;
-      i < this.samples.length;
-      i += 14 * this.quality.streetStride
-    ) {
-      if (this.gravelSegments?.[i]) continue;
-      const p = this.samples[i];
-
-      const t = tangentAt(this.samples, i);
-
-      const side = new THREE.Vector3(-t.z, 0, t.x);
-
-      for (const sign of [-1, 1]) {
-        const pos = p.clone().addScaledVector(side, sign * 14.85);
-        if (!this.clearForRoadside(pos, 3.0)) continue;
-
-        const m = new THREE.Matrix4();
-
-        m.compose(
-          pos.clone().setY(8.25),
-          new THREE.Quaternion(),
-          new THREE.Vector3(0.42, 0.22, 0.42),
-        );
-
-        lampHeads.push(m);
-      }
-    }
-
-    if (this.map.id !== "neon") this.installInstance(
-      "lampHeads",
-      sphereGeo,
-      this.basic({
-        color: 0xffe8be,
-      }),
-      lampHeads,
-    );
 
     if (this.quality.pointLights > 0) {
       const indices = [5, 19, 34, 49];
@@ -1844,7 +1720,7 @@ export class World {
       const side = new THREE.Vector3(-t.z, 0, t.x);
 
       const pos = p.clone().addScaledVector(side, i % 2 ? 16.8 : -16.8);
-      if (!this.clearForRoadside(pos, .6)) continue;
+      if (!dry(pos) || !this.clearForRoadside(pos, .6)) continue;
 
       matrix.compose(
         pos.clone().setY(0.7),
@@ -1857,7 +1733,6 @@ export class World {
 
     this.installInstance("utilityBoxes", box, dark, utility);
 
-    void light;
   }
 
   buildSelectedIntersections() {
@@ -2035,6 +1910,7 @@ export class World {
         }
       }
     }
+    if (!this.openTraffic) return;
     const crossing = crossingTraffic(this, layout, 79 + this.crossings.length * 31);
     crossing.stationIndex = stationIndex;
     crossing.update(0, null, 0);
@@ -4010,51 +3886,16 @@ export class World {
     const r = seeded(m.id.length * 81);
     if (m.id === "mesa") {
       this.rockForms = [2, 9].map(seed => this.trackGeometry(sandstone(seed)));
-      this.rockFace = this.material({vertexColors:true, roughness:.98});
+      this.rockFace = surfaceFinish(this,"rock");
     } else {
       this.frontageBox = this.trackGeometry(facadeBox());
       const facade = makeCanvasTexture((ctx,w,h) => paintFrontage(ctx,w,h,m.id === "coast"),256,128);
       this.regionalFacade = this.material({map:facade, roughness:.88});
     }
 
-    const regionalMats = {
-      sand: this.material({ color: 0xb99463, roughness: 0.98, metalness: 0 }),
-      palm: this.material({ color: 0x22472d, roughness: 0.96, metalness: 0 }),
-      trunk: this.material({
-        color: 0x5b3f2a,
-        roughness: 0.92,
-        metalness: 0.02,
-      }),
-      glass: this.physical({
-        color: 0x6fd2e3,
-        roughness: 0.16,
-        metalness: 0.34,
-        clearcoat: 0.62,
-      }),
-      containerRed: this.material({
-        color: 0x8b3136,
-        roughness: 0.78,
-        metalness: 0.18,
-      }),
-      containerBlue: this.material({
-        color: 0x244d66,
-        roughness: 0.78,
-        metalness: 0.18,
-      }),
-      containerYellow: this.material({
-        color: 0xb77737,
-        roughness: 0.78,
-        metalness: 0.18,
-      }),
-      crane: this.material({
-        color: 0xd28536,
-        roughness: 0.5,
-        metalness: 0.54,
-      }),
-    };
-
+    if(m.id==="dock")this.freight=freightEquipment(this);
     if (m.id === "coast") {
-      this.tide = addCoastWater(this, regionalMats.sand);
+      this.tide = addCoastWater(this);
 
       for (let i = 0; i < 22; i++) {
         const x = -500 + r() * 1000;
@@ -4066,12 +3907,12 @@ export class World {
         mesh(g, this.frontageBox, this.regionalFacade, [x,h/2,z], [width,h,width*.7], [0,r()*TAU,0]);
       }
 
-      this.addCoastalSetPieces(regionalMats, r);
+      this.addCoastalSetPieces(r);
     }
 
     if (m.id === "dock") {
       this.tide = addCoastWater(this);
-      this.addDockSetPieces(regionalMats, r);
+      this.addDockSetPieces(r);
     }
 
     if (m.id === "mesa") {
@@ -4089,7 +3930,7 @@ export class World {
 
       const w = 12 + r() * 19, depth = w * (.65 + r() * .45);
       if (m.id === "coast" && isOpenWater(x, z)) continue;
-      if (m.id === "dock" && z - depth * .72 < quayEdge(x)) continue;
+      if (m.id === "dock" && (z - depth * .72 < quayEdge(x) || inLoadingBay(x,z,Math.hypot(w,depth)/2))) continue;
       if (!this.clearForRoadside(new THREE.Vector3(x,0,z), Math.hypot(w,depth) / 2)) continue;
       const rock = m.id === "mesa";
       const h = rock ? 11 + r() * 23 : m.id === "dock" ? 5 + r() * 7 : 6 + r() * 15;
@@ -4098,42 +3939,8 @@ export class World {
     }
   }
 
-  addCoastalSetPieces(mats, r) {
-    const palmCount = this.lowPower ? 11 : 18;
-    const trunkMatrices = [];
-    const crownMatrices = [];
-    const resortMatrices = [];
-    const q = new THREE.Quaternion();
-    const matrix = new THREE.Matrix4();
-
-    for (let i = 0; i < palmCount; i++) {
-      const x =
-        -145 + (i / Math.max(1, palmCount - 1)) * 290 + (r() - 0.5) * 14;
-      const z = 55 + r() * 28;
-
-      if (this.nearCrossStreet({x,z}, 4) || this.distanceToRoad({x,z}) < 21) continue;
-
-      matrix.compose(
-        new THREE.Vector3(x, 3.1, z),
-        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * TAU),
-        new THREE.Vector3(0.24, 6.2, 0.24),
-      );
-      trunkMatrices.push(matrix.clone());
-
-      for (let j = 0; j < 4; j++) {
-        matrix.compose(
-          new THREE.Vector3(
-            x + Math.cos(j * Math.PI * 0.5) * 1.3,
-            6.55,
-            z + Math.sin(j * Math.PI * 0.5) * 1.3,
-          ),
-          q.setFromEuler(new THREE.Euler(0.55, j * Math.PI * 0.5, 0.18)),
-          new THREE.Vector3(1.55, 0.42, 2.7),
-        );
-        crownMatrices.push(matrix.clone());
-      }
-    }
-
+  addCoastalSetPieces(r) {
+    const resortMatrices=[],matrix=new THREE.Matrix4(),q=new THREE.Quaternion();
     for (let i = 0; i < (this.lowPower ? 7 : 12); i++) {
       const x = -190 + r() * 380;
       const z = 122 + r() * 68;
@@ -4149,17 +3956,11 @@ export class World {
       resortMatrices.push(matrix.clone());
     }
 
-    this.installInstance("coastPalmTrunks", poleGeo, mats.trunk, trunkMatrices);
-    this.installInstance("coastPalmCrowns", coneGeo, mats.palm, crownMatrices);
-    this.installInstance("coastResortTowers", box, mats.glass, resortMatrices);
+    this.installInstance("coastResortTowers", this.frontageBox, this.regionalFacade, resortMatrices);
   }
 
-  addDockSetPieces(mats, r) {
-    const containerMats = [
-      mats.containerRed,
-      mats.containerBlue,
-      mats.containerYellow,
-    ];
+  addDockSetPieces(r) {
+    const containerMats=this.freight.materials;
     const containerMatrices = [[], [], []];
     const q = new THREE.Quaternion();
     const matrix = new THREE.Matrix4();
@@ -4177,7 +3978,7 @@ export class World {
         (r() - 0.5) * 18,
       );
 
-      if (this.nearCrossStreet(pos, 8) || this.distanceToRoad(pos) < 24 || pos.z - 4 < quayEdge(pos.x)) continue;
+      if (this.nearCrossStreet(pos, 8) || this.distanceToRoad(pos) < 24 || pos.z - 4 < quayEdge(pos.x) || inLoadingBay(pos.x,pos.z,4)) continue;
 
       matrix.compose(
         pos,
@@ -4194,7 +3995,7 @@ export class World {
     containerMatrices.forEach((matrices, i) =>
       this.installInstance(
         `dockContainers${i}`,
-        box,
+        this.freight.geometry,
         containerMats[i],
         matrices,
       ),
@@ -4379,7 +4180,7 @@ export class World {
 
   buildRegionalDetails() {
     const id = this.map.id;
-    if (id === "neon") return;
+    if (id === "neon" || id === "coast") return;
     const r = seeded(290 + id.length),
       dummy = new THREE.Object3D();
     const groups = new Map();
@@ -4399,54 +4200,8 @@ export class World {
       dummy.updateMatrix();
       groups.get(key).matrices.push(dummy.matrix.clone());
     };
-    const trunk = this.material({ color: 0x76553c, roughness: 0.98 });
-    const leaves = this.material({
-      color: 0x34644b,
-      roughness: 0.95,
-      side: THREE.DoubleSide,
-    });
-    const leaf = this.trackGeometry(new THREE.BufferGeometry());
-    leaf.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(
-        [0, 0, 0, 1.6, 0.32, 0.48, 3.7, -0.65, 0, 1.6, 0.32, -0.48],
-        3,
-      ),
-    );
-    leaf.setAttribute(
-      "uv",
-      new THREE.Float32BufferAttribute([0, 0, 0.4, 1, 1, 0.5, 0.4, 0], 2),
-    );
-    leaf.setIndex([0, 1, 2, 0, 2, 3]);
-    leaf.computeVertexNormals();
     const cactus = this.material({ color: 0x486b50, roughness: 0.9 });
-    const containerColors = [0x9a4f43, 0x436b7a, 0xb39b66];
-    const corrugation = makeCanvasTexture(
-      (ctx, w, h) => {
-        ctx.fillStyle = "#b0b0b0";
-        ctx.fillRect(0, 0, w, h);
-        for (let x = 0; x < w; x += 8) {
-          ctx.fillStyle = "#858585";
-          ctx.fillRect(x, 0, 2, h);
-          ctx.fillStyle = "#c8c8c8";
-          ctx.fillRect(x + 2, 0, 1, h);
-        }
-        ctx.strokeStyle = "#303536";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(2, 2, w - 4, h - 4);
-      },
-      128,
-      64,
-    );
-    const containers = containerColors.map((color) =>
-      this.material({
-        color,
-        map: corrugation,
-        roughness: 0.83,
-        metalness: 0.2,
-      }),
-    );
-    for (let i = 0; i < this.samples.length; i += id === "coast" ? 7 : 18) {
+    for (let i = 0; i < this.samples.length; i += 18) {
       const p = this.samples[i],
         t = tangentAt(this.samples, i),
         side = new THREE.Vector3(-t.z, 0, t.x),
@@ -4458,43 +4213,25 @@ export class World {
             side,
             sign * (id === "mesa" ? 24 + r() * 18 : 20 + r() * 7),
           );
-        if (this.nearCrossStreet(base, id === "coast" ? 4 : 6) || this.distanceToRoad(base) < 17 || (id === "coast" && isOpenWater(base.x, base.z))) continue;
-        if (id === "coast") {
-          const height = 5.5 + r() * 2.8;
-          put(
-            "palm-trunks",
-            lowCylinderGeo,
-            trunk,
-            base.clone().setY(height / 2),
-            [0.2, height, 0.2],
-            [0.035 * sign, yaw, 0.06 * sign],
-          );
-          for (let j = 0; j < 6; j++)
-            put(
-              "palm-fronds",
-              leaf,
-              leaves,
-              base.clone().setY(height),
-              [1, 1, 1],
-              [0, (j / 6) * TAU + r() * 0.12, 0],
-            );
-        } else if (id === "dock") {
-          if (base.z - 4 < quayEdge(base.x)) continue;
+        if (this.nearCrossStreet(base, 6) || this.distanceToRoad(base) < 17) continue;
+        if (id === "dock") {
+          if (base.z - 4 < quayEdge(base.x) || inLoadingBay(base.x,base.z,4)) continue;
+          const {geometry,materials:containers}=this.freight;
           const color = (Math.floor(i / 18) + (sign > 0 ? 1 : 0)) % containers.length;
           put(
             "containers-" + color,
-            box,
+            geometry,
             containers[color],
-            base.clone().setY(1.3),
+            base.clone().setY(.95),
             [5.8, 2.6, 2.5],
             [0, yaw, 0],
           );
           if (i % 36 === 0)
             put(
               "containers-upper-" + color,
-              box,
+              geometry,
               containers[color],
-              base.clone().setY(3.9),
+              base.clone().setY(3.55),
               [5.8, 2.6, 2.5],
               [0, yaw + 0.05, 0],
             );
@@ -4511,14 +4248,14 @@ export class World {
               "cactus",
               lowCylinderGeo,
               cactus,
-              plant.clone().setY(1.6),
+              plant.clone().setY(1.25),
               [0.22, 3.2, 0.22],
             );
             put(
               "cactus-arms",
               lowCylinderGeo,
               cactus,
-              plant.clone().add(new THREE.Vector3(0.55, 1.6, 0)),
+              plant.clone().add(new THREE.Vector3(0.55, 1.25, 0)),
               [0.15, 1.1, 0.15],
               [0, 0, Math.PI / 2],
             );
@@ -4526,7 +4263,7 @@ export class World {
               "cactus-tips",
               lowCylinderGeo,
               cactus,
-              plant.clone().add(new THREE.Vector3(1, 2.05, 0)),
+              plant.clone().add(new THREE.Vector3(1, 1.7, 0)),
               [0.15, 1.1, 0.15],
             );
           }
@@ -4583,7 +4320,7 @@ export class World {
 
   buildTraffic() {
     this.trafficLimits = trafficSpeedLimits(this.samples);
-    const count = this.map.id === "neon" ? (this.lowPower ? 6 : 9) : 6;
+    const count = this.mode === "escape" ? (this.lowPower ? 12 : 18) : this.map.id === "neon" && !this.lowPower ? 9 : 6;
 
     for (let i = 0; i < count; i++) {
       const spec = {

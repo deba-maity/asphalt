@@ -28,7 +28,7 @@ try {
     // A scale reduction on slow hardware must leave the finished WebGL image on screen.
     g.applyQuality('battery');
     ui.map=maps[0]; ui.mode=modes[0]; ui.start();
-    check(g.world.lowPower && g.world.traffic.length===6,'Battery Saver builds the compact Meridian district');
+    check(g.world.lowPower && g.world.traffic.length===0,'Battery Saver builds a closed Meridian circuit');
     g.phase='play';
     const gl=g.renderer.getContext();
     const initialWidth=gl.drawingBufferWidth;
@@ -60,6 +60,35 @@ try {
     check(!document.querySelector('.result'), 'A late finish packet cannot replace the menu');
     for(const map of maps)for(const mode of modes){
       ui.map=map;ui.mode=mode;ui.start();g.phase='play';g.elapsed=30;
+      const civilians = g.world.traffic.length;
+      const openRoad = mode.id === 'escape' || mode.id === 'cruise';
+      check(openRoad ? civilians === (mode.id === 'escape' ? 12 : 6) : civilians === 0,
+        map.name + ' has the correct civilian traffic for ' + mode.id);
+      if (!openRoad) check(g.world.crossings.length === 0, 'Closed cross streets have no civilian buses');
+      if(mode.id==='cruise' && map.id==='neon'){
+        const world=g.world;
+        world.group.updateMatrixWorld(true);
+        const decks=world.group.children.filter(m=>m.name==="Cross street pavement");
+        const down=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,22);
+        check(world.crossings.length>0,"Meridian cross streets carry traffic during Free Drive");
+        for (const crossing of world.crossings) {
+          for (let time=0; time<29; time+=1.25) {
+            crossing.update(time,null,0);
+            crossing.group.updateMatrixWorld(true);
+            for (const car of crossing.group.children) {
+              if (!car.visible) continue;
+              const wheels=car.userData.axles;
+              check(wheels.length===4 && wheels.filter(w=>w.front).length===2,"Bridge vehicle has four physical wheels");
+              for (const {pivot,radius} of wheels) {
+                const tyre=pivot.localToWorld(new Vector3(0,-radius,0));
+                down.ray.origin.copy(tyre).y += 2;
+                check(down.intersectObjects(decks,false).some(hit => Math.abs(hit.point.y - tyre.y) < .035),
+                  'Bus and sedan tyres meet the rendered deck through both changes of grade: ' + map.id);
+              }
+            }
+          }
+        }
+      }
       const paint = g.world.group.getObjectByName('Finish line paint');
       const clearance = paint.position.y - g.world.roadSurfaceY;
       check(paint.geometry.index.count === 6 && clearance > 0 && clearance < .015 &&
@@ -400,23 +429,6 @@ try {
             }
           }
         }
-        for (const crossing of world.crossings) {
-          for (let time=0; time<29; time+=1.25) {
-            crossing.update(time,null,0);
-            crossing.group.updateMatrixWorld(true);
-            for (const car of crossing.group.children) {
-              if (!car.visible) continue;
-              const wheels=car.userData.axles;
-              check(wheels.length===4 && wheels.filter(w=>w.front).length===2,"Bridge vehicle has four physical wheels");
-              for (const {pivot,radius} of wheels) {
-                const tyre=pivot.localToWorld(new Vector3(0,-radius,0));
-                down.ray.origin.copy(tyre).y += 2;
-                check(down.intersectObjects(decks,false).some(hit => Math.abs(hit.point.y - tyre.y) < .035),
-                  'Bus and sedan tyres meet the rendered deck through both changes of grade: ' + map.id);
-              }
-            }
-          }
-        }
         p.next = initialGate; p.cut = null; p.mesh.rotation.y = initialHeading;
         pos.copy(start);
       }
@@ -485,6 +497,38 @@ try {
     check(g.actors.length===6 && g.actors.every(actor=>actor.spec.kind==='bike'),
       'A motorcycle meet has six motorcycle riders');
     check(new Set(g.actors.map(actor=>actor.spec.id)).size===6,'Each motorcycle has a distinct rider and machine');
+    // Enter through the game loop. A direct updatePlayer() call alone bypasses
+    // the production collision/timing phase and can hide a broken pickup.
+    ui.vehicle=vehicles[0];ui.mode=modes.find(mode=>mode.id==='time');ui.start();g.phase='play';
+    const hero=g.player, bottle=g.bottles.items[0], dt=1/60;
+    const aim=new Vector3(Math.sin(bottle.yaw),0,Math.cos(bottle.yaw));
+    hero.mesh.position.set(bottle.x-aim.x*8,bottle.y,bottle.z-aim.z*8);
+    hero.heading=hero.mesh.rotation.y=Math.atan2(-aim.x,-aim.z);
+    hero.speed=25;hero.velocityX=aim.x*25;hero.velocityZ=aim.z*25;
+    hero.boost=11;g.rememberPose(hero.mesh);g.keys={KeyW:true};
+    for(let i=0;i<40 && !hero.pickupNotice;i++)g.simulate(dt);
+    ui.updateHUD(g.hudState());
+    check(bottle.lap===hero.lap && hero.lastRefill===36 && hero.boost>47 && !bottle.anchor.visible,
+      'The racing simulation collects the canister and removes it during this lap');
+    check(ui.driveNote.textContent.includes('+36%'), 'Pickup is announced on the driving HUD');
+    g.keys={KeyW:true,ShiftLeft:true};
+    const charged=hero.boost;
+    for(let i=0;i<10;i++)g.simulate(dt);ui.updateHUD(g.hudState());
+    check(hero.boosting && hero.boost<charged && ui.nitroLabel.textContent==='BOOSTING','Shift spends the collected charge');
+    hero.pickupNotice=0;g.keys={KeyW:true,Space:true,KeyA:true};
+    const before=hero.boost;
+    for(let i=0;i<29;i++)g.simulate(dt);ui.updateHUD(g.hudState());
+    check(hero.drifting && hero.driftMetres>5 && hero.boost>before+5.5*29*dt,
+      'A steered handbrake slide earns more charge than passive recovery');
+    check(ui.driveNote.textContent.includes('DRIFT'),'Drift distance appears on the driving HUD');
+    g.keys={KeyW:true};g.simulate(dt);check(hero.lastDrift>=5,'Releasing the handbrake banks the drift');
+
+    // Pause can arrive after progression but before the next periodic HUD tick.
+    hero.next=2;g.togglePause();
+    check(ui.root.querySelector('#checkpoint').textContent.includes('2 /'),'Pause freezes the authoritative checkpoint');
+    g.returnToCheckpoint();
+    check(hero.next===2 && hero.speed===0,'Recovering keeps the checkpoint shown on pause');
+
     const speeds=[];
     const original=Object.getOwnPropertyDescriptor(navigator,'getGamepads');
     try {

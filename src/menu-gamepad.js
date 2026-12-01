@@ -38,9 +38,9 @@ function neighbor(origin, controls, direction) {
   return best;
 }
 
-export function bindMenuGamepad(root, game) {
+export function bindMenuGamepad(root, game, activePaddock) {
   let frame = 0, previousPad, previousButtons = [], previousDirection = "", repeatAt = 0;
-  const menu = () => root.querySelector(".pause-overlay") || root.querySelector("#menu-layer .screen");
+  const menu = () => root.querySelector(".pause-overlay, .after-drive") || root.querySelector("#menu-layer .screen");
   const reset = () => { previousPad = undefined; previousButtons = []; previousDirection = ""; };
   const stop = () => { cancelAnimationFrame(frame); frame = 0; reset(); };
   const wake = () => { if (!frame && !document.hidden) frame = requestAnimationFrame(poll); };
@@ -49,25 +49,27 @@ export function bindMenuGamepad(root, game) {
   window.addEventListener("keydown", usePointer);
   window.addEventListener("gamepadconnected", wake);
   window.addEventListener("gamepaddisconnected", () => {
-    if (!game.readGamepad()) { stop(); usePointer(); }
+    if (!game.readGamepad()) { activePaddock?.()?.disconnect(); stop(); usePointer(); }
   });
   document.addEventListener("visibilitychange", () => document.hidden ? stop() : wake());
 
   function poll(now) {
     frame = 0;
     const pad = game.readGamepad();
-    if (!pad || document.hidden) { reset(); return; }
+    if (!pad || document.hidden) { activePaddock?.()?.disconnect(); reset(); return; }
     wake();
-    const buttons = [pad.buttons[0]?.pressed, pad.buttons[1]?.pressed, pad.buttons[9]?.pressed];
+    const buttons = [pad.buttons[0]?.pressed, pad.buttons[1]?.pressed, pad.buttons[9]?.pressed, pad.buttons[3]?.pressed];
     const direction = directionOf(pad);
     const same = previousPad === pad.index;
-    const [accept, back, pause] = buttons.map((held, i) => same && held && !previousButtons[i]);
+    const [accept, back, pause, solo] = buttons.map((held, i) => same && held && !previousButtons[i]);
     const move = same && direction && (direction !== previousDirection || now >= repeatAt);
     if (!same || direction !== previousDirection) repeatAt = now + 380;
     else if (move) repeatAt = now + 160;
     previousPad = pad.index;
     previousButtons = buttons;
     previousDirection = direction;
+    const walk=activePaddock?.();
+    if(walk){walk.controller(pad,accept,back,solo);return;}
     if (!accept && !back && !pause && !move) return;
 
     if (pause && game.running && game.phase !== "finished") {
@@ -83,7 +85,7 @@ export function bindMenuGamepad(root, game) {
     if ((back || pause) && screen.classList.contains("grid-intro")) { screen.querySelector(".skip-film")?.click(); return; }
     if (back) {
       (screen.querySelector('[data-action="resume"], .back') || screen.querySelector('[data-action="home"]'))?.click();
-      focusControl(menu()?.querySelector(preferredSelector));
+      if (!activePaddock?.()) focusControl(menu()?.querySelector(preferredSelector));
       return;
     }
     const controls = [...screen.querySelectorAll(controlSelector)].filter(control => control.getClientRects().length);
@@ -101,7 +103,7 @@ export function bindMenuGamepad(root, game) {
     current.click();
     if (current.isConnected) return;
     const next = menu();
-    if (!next) return;
+    if (!next || activePaddock?.()) return;
     // Paint, difficulty and vehicle filters redraw in place. Keep the driver
     // on the control they used when its replacement is on the new screen.
     const match = [...next.querySelectorAll("[data-action]")].find(control =>

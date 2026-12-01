@@ -13,7 +13,7 @@ const portraitSources=[
   [gridSources[0][0],new URL("./cinematic/grid-lineup-portrait.mp4",import.meta.url).href],
   [gridSources[1][0],new URL("./cinematic/grid-lineup-portrait.webm",import.meta.url).href],
 ];
-const portraitPoster = new URL("./cinematic/starting-grid-portrait.webp",import.meta.url).href;
+const portraitPoster = new URL("./cinematic/arrival-portrait.webp",import.meta.url).href;
 const lineupPoster = new URL("./cinematic/lineup-poster.webp",import.meta.url).href;
 
 export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = null, chapter = "flag") {
@@ -29,9 +29,9 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
   video.poster=portrait ? portraitPoster : lineup ? lineupPoster : gridPhoto;
   const footer = screen.querySelector("footer");
   if (lineup) {
-    video.setAttribute("aria-label","Mira, Vega and Hana arrive at the night meet");
-    skip.firstChild.textContent="Choose co-driver ";
-    footer.insertAdjacentHTML("afterbegin", '<aside class="film-stakes"><small>Winner’s call</small><strong>First at the flag gets an invitation from the last-place co-driver.</strong></aside>');
+    video.setAttribute("aria-label","A coupe rolls in, the driver steps out and walks into the lit paddock");
+    skip.firstChild.textContent="Walk the grid ";
+    footer.insertAdjacentHTML("afterbegin", '<aside class="film-stakes"><small>Street meet</small><strong>Pull in. Walk up to your co-driver.</strong></aside>');
   }
   if (passenger) {
     const card = document.createElement("aside");

@@ -585,7 +585,7 @@ export const modes = [
   {
     id: "race",
     title: "Race",
-    detail: "Pick a lap count and take on five rivals.",
+    detail: "Pick a lap count. Five rivals on closed streets.",
   },
   {
     id: "time",
@@ -595,12 +595,12 @@ export const modes = [
   {
     id: "escape",
     title: "Police Escape",
-    detail: "Reach extraction. Hold a 90 m lead for six seconds to lose heat.",
+    detail: "Cut through traffic to extraction. Hold a 90 m lead for six seconds to lose heat.",
   },
   {
     id: "sprint",
     title: "Sprint",
-    detail: "Pick a co-driver. Chase five rivals to the flag.",
+    detail: "Meet your co-driver. One closed-road lap to the flag.",
   },
   {
     id: "cruise",

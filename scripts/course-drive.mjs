@@ -29,7 +29,7 @@ try {
       if (!vehicle) throw Error("Unknown test vehicle "+vehicleId);
       const click=(action,id)=>{const button=ui.layer.querySelector('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':''));if(!button)throw Error("Missing "+action);button.click()};
       ui.exitToHome();click("modes");click("choose-mode",modeId);
-      if (modeId==="sprint" || modeId==="race") {click("pick-passenger","mira");click("confirm-passenger");}
+      if (modeId==="sprint" || modeId==="race") {ui.layer.querySelector('[data-person="mira"]').click();click("confirm-passenger");}
       if (modeId==="race") {const select=ui.layer.querySelector("#race-laps"); select.value=String(goal);select.dispatchEvent(new Event("change",{bubbles:true}));}
       click("choose-map",map.id);click("choose-vehicle",vehicleId);
       ui.layer.querySelector("#pit-vignette")?.click();
@@ -69,7 +69,7 @@ try {
       }
       let nearest = 0, ticks = 0, stalled = 0, lastGate, cornerCalls = 0, brakeCalls = 0;
       let gravelTicks=0,serviceTicks=0,services=0,hadPit=false,peakSpeed=0;
-      const branches=new Set();
+      const branches=new Set(),pitBeats=new Set();
       for (; ticks < 36000 * goal && game.phase === 'play'; ticks++) {
         const pos = player.mesh.position;
         let best = Infinity, found = nearest;
@@ -94,7 +94,14 @@ try {
         if(player.cut)branches.add(player.cut.road.label);
         peakSpeed=Math.max(peakSpeed,player.speed);
         if(player.onGravel)gravelTicks++;
-        if(player.pit){serviceTicks++;if(!hadPit)services++;}
+        if(player.pit){
+          serviceTicks++;if(!hadPit)services++;
+          if(ticks%6===0){
+            ui.updateService(game.hudState().serviceRemaining,player);
+            const shot=ui.service.querySelector('.pit-scene');
+            if(shot)pitBeats.add(shot.dataset.beat);
+          }
+        }else if(hadPit)ui.updateService(0);
         hadPit=!!player.pit;
         if (ticks % 45 === 0 && game.phase === 'play') {
           const cue = game.routeCue();
@@ -121,6 +128,9 @@ try {
       }
       const requiredStops=Math.floor((goal-1)/tankRange(vehicle,game.player.passengerId));
       if(services!==requiredStops) throw Error('Expected '+requiredStops+' pit stops, had '+services);
+      if(services && (pitBeats.size!==3 || Math.abs(serviceTicks/60/services-5.65)>.06)){
+        throw Error('A serviced lap must play all three shots, hold for five seconds, and release after pull-in');
+      }
       const field = game.actors.filter((a) => a.role === 'race');
       if (field.some((a) => a.lap === 0 && a.next === 1)) throw Error('Rival stuck at the starting grid');
       let place = null;
@@ -133,6 +143,26 @@ try {
           if (ui.offeredPassenger?.id!==last.passengerId) throw Error("Rematch offer must belong to the last-place car");
         }
         if (place !== finished + 1 || (trailing && place <= 1)) throw Error('Incorrect earned place: ' + map.id + ' ' + place);
+      }
+      if(field.length && district && player.passengerId){
+        const scene=document.querySelector('.after-drive');
+        if(scene?.dataset.shot!=='flag')throw Error('The classified finish should open the co-driver reaction');
+        if(place===1){
+          const waitUntil=async condition=>{
+            const deadline=performance.now()+13000;
+            while(!condition()){if(performance.now()>deadline)throw Error('Invited departure did not advance');await new Promise(r=>setTimeout(r,50));}
+          };
+          await waitUntil(()=>scene.dataset.shot==='invite');
+          scene.querySelector('.after-yes').click();
+          await waitUntil(()=>scene.dataset.shot==='door');
+          await scene.querySelector('.after-photo').decode();
+        }
+        if(place>1){
+          const photo=scene.querySelector('.after-photo');await photo.decode();
+          if(!photo.src.includes('regroup-'+player.passengerId))throw Error('A loss should show the actual co-driver speaking');
+        }
+        scene.querySelector('.after-skip').click();
+        if(document.querySelector('.finish-page').hidden)throw Error('Standings must return after the co-driver scene');
       }
       const expectedBranches=!trailing && !benchmark && modeId!=="time" ? world.shortcutRoads : [];
       if (branches.size!==expectedBranches.length || expectedBranches.some(road=>!branches.has(road.label))) {

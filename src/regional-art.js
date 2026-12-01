@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 
 // A unit-sized outcrop. Recessed bedding planes and uneven ledges break up the
 // silhouette; the coloured faces keep the bands readable from a moving car.
@@ -54,7 +55,33 @@ export function sandstone(seed) {
   g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   g.computeVertexNormals();
+  const uv=[], pos=g.attributes.position;
+  // Cylindrical coordinates keep sediment beds level around each outcrop.
+  for(let i=0;i<pos.count;i+=3){
+    const us=[0,1,2].map(j=>Math.atan2(pos.getZ(i+j),pos.getX(i+j))/(2*Math.PI)+.5);
+    const wraps=Math.max(...us)-Math.min(...us)>.5;
+    us.forEach((u,j)=>uv.push((wraps && u<.5?u+1:u)*7,(pos.getY(i+j)+.5)*3));
+  }
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
   return g;
+}
+
+// A complete single-piece roadside light. The arm curves over the verge so
+// the lamp cannot drift away from its cap when the instance is rotated.
+export function roadsideLamp() {
+  const parts=[];
+  function add(shape,color){
+    const rgb=new THREE.Color(color), data=new Float32Array(shape.attributes.position.count*3);
+    for(let i=0;i<data.length;i+=3)rgb.toArray(data,i);
+    shape.setAttribute("color",new THREE.BufferAttribute(data,3));parts.push(shape);
+  }
+  const profile=[[.31,0],[.31,.4],[.19,.47],[.18,1.15],[.115,1.24],[.08,7.5]];
+  add(new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),10),0x808583);
+  const arm=new THREE.CatmullRomCurve3([[0,7.22,0],[.15,7.64,0],[.72,7.94,0],[1.46,8.08,0]].map(p=>new THREE.Vector3(...p)));
+  add(new THREE.TubeGeometry(arm,6,.079,6,false),0x939993);
+  add(new THREE.BoxGeometry(1.0,.18,.44).translate(1.49,8.08,0),0x475453);
+  add(new THREE.BoxGeometry(.74,.035,.32).translate(1.59,7.976,0),0xffe4ad);
+  const lamp=mergeGeometries(parts);for(const part of parts)part.dispose();return lamp;
 }
 
 export function facadeBox() {

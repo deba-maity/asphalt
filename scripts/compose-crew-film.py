@@ -6,60 +6,88 @@ import sys
 import tempfile
 import wave
 
+import cv2
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
+
+cv2.setNumThreads(1)
 
 folder = Path(__file__).resolve().parents[1] / "src" / "cinematic"
 ffmpeg = sys.argv[1] if len(sys.argv) > 1 else "ffmpeg"
 vertical = "--portrait" in sys.argv[2:]
 width, height = (432,768) if vertical else (960,540)
-fps, frames = 25, 104
+fps, frames = 25, 148
 duration = frames / fps
-portraits = [Image.open(folder / (name + ".webp")).convert("RGB") for name in ("mira", "vega", "hana")]
-grid = Image.open(folder / ("starting-grid-portrait.webp" if vertical else "starting-grid.webp")).convert("RGB")
-panel = width // 3
-
+shoot = Image.open(folder.parents[1] / "scripts/art/meet-arrival.webp").convert("RGB")
+shots = [shoot.crop((0,i*512+2,1024,(i+1)*512-2)) for i in range(3)]
+garage=Image.open(folder/("paddock-portrait.webp" if vertical else "paddock.webp")).convert("RGB")
+people=[Image.open(folder/("walk-"+name+".webp")).convert("RGBA") for name in ("mira","vega","hana")]
+wheel=np.asarray(shots[1])
+wy,wx=np.mgrid[0:wheel.shape[0],0:wheel.shape[1]].astype(np.float32)
+rx,ry=(wx-425)/95,(wy-245)/194
+wheel_mask=np.clip((.97-np.hypot(rx,ry))*24,0,1)[...,None]
 def smooth(t):
-    t = min(1, max(0, t))
-    return t * t * (3 - 2 * t)
+    t=max(0,min(1,t))
+    return t*t*(3-2*t)
 
-def crop(image, w, h, zoom, x, y):
-    scale = max(w / image.width, h / image.height) * zoom
-    sw, sh = w / scale, h / scale
-    left, top = (image.width - sw) * x, (image.height - sh) * y
-    return image.resize((w, h), Image.Resampling.BICUBIC, box=(left, top, left + sw, top + sh))
+def crop(image,zoom,x,y):
+    scale=max(width/image.width,height/image.height)*zoom
+    sw,sh=width/scale,height/scale
+    left,top=(image.width-sw)*x,(image.height-sh)*y
+    return image.resize((width,height),Image.Resampling.BICUBIC,box=(left,top,left+sw,top+sh))
+
+def paddock(t):
+    # Track through the door, then settle onto the playable eye position.
+    ease=smooth(t);home=6.25 if vertical else 7.8
+    z=home+1.45*(1-ease);x=-.92*(1-ease)
+    focal=min(width*(1.08 if vertical else .94),height*1.46)
+    horizon=height*(.445 if vertical else .42)
+    iw,ih=garage.size;ref=min(iw*.75,ih*focal/height*.86)
+    depth=z+13;scale=focal*(home+13)/(ref*depth);ref_y=ih*(.452 if vertical else .43)
+    left=width/2-x*focal/depth-iw*scale/2;top=horizon-ref_y*scale
+    image=crop(garage,1,.5,.5)
+    room=garage.resize((round(iw*scale),round(ih*scale)),Image.Resampling.BICUBIC)
+    image.paste(room,(round(left),round(top)))
+    for i,p in enumerate(people):
+        bx=[-3.35,0,3.35][i]*(.65 if vertical else 1)
+        bz=[-.22,-.75,-.32][i];size=focal/(z-bz);actor_height=[1.71,1.73,1.69][i]
+        h=round(actor_height*size);w=round(p.width*h/p.height)
+        sprite=p.resize((w,h),Image.Resampling.LANCZOS)
+        px=width*.5+(bx-x)*size;py=horizon+1.56*size
+        image.paste(sprite,(round(px-w/2),round(py-h)),sprite)
+    return image
 
 def frame(t):
-    out = crop(grid, width, height, 1.04 + .03 * t, .46, .52)
-    if vertical:
-        for i, start in reversed(list(enumerate((.56,1.75,2.91)))):
-            if t >= start:
-                return crop(portraits[i],width,height,1.02+.035*(t-start),.50,.10)
-        return out
-    for i, image in enumerate(portraits):
-        age = t - [.64, 1.22, 1.84][i]
-        if age < 0:
-            continue
-        reveal = round(panel * smooth(age / .18))
-        if reveal == 0:
-            continue
-        take = crop(image, panel, height, 1.02 + max(0, age) * .016, .51, .10 + .015 * age)
-        out.paste(take.crop((0, 0, reveal, height)), (i * panel, 0))
-        if i:
-            ImageDraw.Draw(out).line((i*panel,0,i*panel,height),fill=(17,21,20),width=3)
-    return out
+    if t<1.48:
+        k=smooth(t/1.48)
+        return crop(shots[0],1.14-.09*k,.30+.2*k,.52)
+    if t<2.68:
+        k=(t-1.48)/1.20;angle=3.3*(1-k)**2
+        sx=425+(rx*math.cos(angle)+ry*math.sin(angle))*95
+        sy=245+(-rx*math.sin(angle)+ry*math.cos(angle))*194
+        rim=cv2.remap(wheel,sx,sy,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+        rotating=Image.fromarray(np.uint8(rim*wheel_mask+wheel*(1-wheel_mask)))
+        return crop(rotating,1.08+.055*k,.40,.53)
+    if t<3.88:
+        k=smooth((t-2.68)/1.20)
+        return crop(shots[2],1.18-.075*k,.42+.03*k,.30+.5*k)
+    return paddock((t-3.88)/(duration-3.88-.04))
 
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
-    # Two original idling engines with a throttle blip underneath each cut.
-    rate = 44100
-    t = np.arange(round(rate * duration)) / rate
-    rev = 37 + 12*t/duration + sum(26*np.exp(-((t-c)/.16)**2) for c in [.65,1.25,1.86,3.22])
-    phase = 2*np.pi*np.cumsum(rev)/rate
-    rng = np.random.default_rng(268)
-    wash = np.convolve(rng.standard_normal(len(t)),np.ones(37)/37,mode="same")*.027
-    growl = .09*np.sin(phase) + .042*np.sin(phase*2) + .025*np.sin(phase*3.01)
-    fade = np.minimum(1,np.minimum(t/.14,(duration-t)/.22))
+    # A downshift, a tyre chirp, the door latch, then two steps into the meet.
+    rate=44100
+    t=np.arange(round(rate*duration))/rate
+    rng=np.random.default_rng(268)
+    wash=np.convolve(rng.standard_normal(len(t)),np.ones(15)/15,mode="same")
+    hz=31+37*np.exp(-((t-.65)/.49)**2)+18*np.exp(-((t-1.46)/.19)**2)
+    phase=2*np.pi*np.cumsum(hz)/rate
+    growl=(.14*np.sin(phase)+.048*np.sin(phase*2)+.033*np.sin(phase*4))*(.78-.45*np.minimum(1,t/3))
+    wash=wash*(.032+.14*np.exp(-((t-1.89)/.44)**2))
+    for when in [2.71,3.64,4.38,5.09]:
+        age=np.maximum(0,t-when);decay=(t>=when)*np.exp(-age*(36 if when<3 else 25))
+        growl+=decay*(.11*np.sin(2*np.pi*(92 if when<3 else 61)*age)+.19*wash)
+    fade=np.minimum(1,np.minimum(t/.12,(duration-t)/.17))
     stereo = np.stack(((growl+wash)*fade,(growl*.91+.031*np.sin(phase*.82)+wash)*fade),axis=1)
     wav = tmp / "engines.wav"
     with wave.open(str(wav),"wb") as output:
@@ -81,6 +109,8 @@ with tempfile.TemporaryDirectory() as tmp:
                     "-c:v","libvpx-vp9","-cpu-used","5","-crf","34","-b:v","0","-threads","1","-c:a","libopus","-b:a","64k","-y",str(webm)],check=True)
     stem = "grid-lineup-portrait" if vertical else "grid-lineup"
     if not vertical:
-        frame(2.6).resize((720,405),Image.Resampling.LANCZOS).save(folder/"lineup-poster.webp", quality=78)
+        frame(.5).resize((720,405),Image.Resampling.LANCZOS).save(folder/"lineup-poster.webp", quality=82)
+    else:
+        frame(.5).save(folder/"arrival-portrait.webp",quality=82)
     (folder/(stem+".mp4")).write_bytes(mp4.read_bytes())
     (folder/(stem+".webm")).write_bytes(webm.read_bytes())

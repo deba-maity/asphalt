@@ -14,7 +14,7 @@ window.ui = new UI(document.querySelector("#app"),game,network);
 </script>`;
 
 function layoutProblems() {
-  const root = document.querySelector(".pause-overlay") || document.querySelector("#menu-layer .screen");
+  const root = document.querySelector(".pause-overlay, .after-drive") || document.querySelector("#menu-layer .screen");
   const issues = [], lines = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   if (root.scrollWidth > root.clientWidth + 1) {
     const offenders = [...root.querySelectorAll("*")].filter(el=>el.getBoundingClientRect().right>root.clientWidth+1).slice(0,8);
@@ -57,12 +57,44 @@ try {
       assert.deepEqual(await page.evaluate(layoutProblems), [], label+" "+width+"×"+height);
     };
     await check("Home"); await click("modes"); await check("Modes");
+    if(width===1280 || width===390){
+      await page.evaluate(()=>{window.ui.game.reducedMotion=false});
+      await click("choose-mode","sprint");await click("skip-intro");
+      const grid=page.locator(".grid-walk");
+      if(width===1280){
+        await page.keyboard.down("d");
+        await page.waitForFunction(()=>Number(document.querySelector(".grid-walk")?.dataset.x)>.53);
+        await page.keyboard.up("d");await page.keyboard.down("w");
+        await page.getByRole("button",{name:"Talk to Vega"}).waitFor();await page.keyboard.up("w");
+        await page.keyboard.press("e");await page.getByRole("button",{name:/Ride with Vega/}).waitFor();
+        await page.getByRole("button",{name:"Step back"}).click();
+        await page.waitForFunction(()=>Number(document.querySelector(".grid-walk")?.dataset.z)>7.6);
+      }else{
+        const box=await page.locator(".walk-stick").boundingBox();
+        const x=box.x+box.width/2,y=box.y+box.height/2;
+        const touch=await page.context().newCDPSession(page);
+        await touch.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+        await touch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x,y:y-22}]});
+        await page.waitForFunction(()=>Number(document.querySelector(".grid-walk")?.dataset.z)<5.6);
+        await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+        await touch.detach();
+      }
+      const start=Number(await grid.getAttribute("data-z"));
+      await page.getByRole("button",{name:"Walk to Mira"}).click();
+      await page.waitForFunction(z=>{
+        const grid=document.querySelector(".grid-walk");
+        return Number(grid?.dataset.z)<z-.2 && Number(grid?.dataset.z)>2.65 && grid.querySelector(".walk-dialogue").hidden;
+      },start);
+      await page.getByRole("button",{name:/Ride with Mira/}).click();
+      assert.equal(await page.evaluate(()=>window.ui.passenger.id),"mira");
+      await page.evaluate(()=>{window.ui.game.reducedMotion=true;window.ui.showModes()});
+    }
     for (const mode of ["race","sprint"]) {
       await click("choose-mode",mode); await check("Meet "+mode);
-      assert.equal(await page.locator(".passenger-card").count(),3);
-      await page.locator(".passenger-card img").evaluateAll(list=>Promise.all(list.map(img=>img.decode())));
-      await click("watch-meet"); await check("Opening film");
-      await click("skip-intro"); await click("pick-passenger","hana"); await click("confirm-passenger");
+      assert.equal(await page.locator(".walk-person").count(),3);
+      await page.locator(".walk-person img").evaluateAll(list=>Promise.all(list.map(img=>img.decode())));
+      await page.locator('[data-walk="replay"]').click(); await check("Opening film");
+      await click("skip-intro"); await page.getByRole("button",{name:"Walk to Hana"}).click(); await click("confirm-passenger");
       if(mode==="race")await page.locator("#race-laps").selectOption("5");
       await check("Routes");
       await click("choose-map","neon"); await check("Race garage");
@@ -71,13 +103,30 @@ try {
       assert.equal(await page.evaluate(()=>window.ui.game.config.laps),mode==="race"?5:1);
       if(mode==="race"){
         await page.evaluate(()=>window.ui.updateService(4.8));
-        await page.locator(".pit-scene img").waitFor(); await click("skip-pit-scene");
-        assert.equal(await page.locator(".pit-clock strong").innerText(),"4.8 s");
+        await page.locator(".pit-scene img").evaluate(image=>image.decode());
+        assert.match(await page.locator(".pit-caption p").innerText(),/door won’t latch/);
+        await page.evaluate(()=>window.ui.updateService(2.7));
+        await page.locator(".pit-scene img").evaluate(image=>image.decode());
+        assert.equal(await page.locator(".pit-caption small").innerText(),"Pit crew");
+        await page.evaluate(()=>window.ui.updateService(1.0));
+        await page.locator(".pit-scene img").evaluate(image=>image.decode());
+        assert.match(await page.locator(".pit-scene img").getAttribute("alt"),/kiss/);
+        await click("skip-pit-scene");
+        assert.equal(await page.locator(".pit-clock strong").innerText(),"1.0 s");
         await page.evaluate(()=>window.ui.updateService(0));
       }
       assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId),"hana");
       await page.evaluate(()=>window.ui.result({title:"FIRST PLACE",time:92,mode:"Race",laps:[92],race:{rows:[[28,33,31]]},standings:[
         {me:true,name:"MidnightDriver",time:92,lap:1,passengerId:"hana"},{name:"Apex",time:null,lap:1,passengerId:"mira"},{name:"Nine",time:null,lap:1,passengerId:"jules"},{name:"Jett",time:null,lap:1,passengerId:"noor"},{name:"Reyes",time:null,lap:1,passengerId:"sable"},{name:"LongDriverName",time:null,lap:1,passengerId:"vega"}]}));
+      if(mode==="race" && [390,1280].includes(width)) {
+        await page.locator(".after-yes").waitFor();
+        await page.locator(".after-photo").evaluate(image=>image.decode());await check("Winner invitation");
+        assert.match(await page.locator(".after-dialog p").innerText(),/shortcut/);
+        await page.getByRole("button",{name:/Go with Hana/}).click();
+        await page.waitForSelector('.after-drive[data-shot="key"]');await page.locator(".after-photo").evaluate(image=>image.decode());
+        await page.waitForSelector('.after-drive[data-shot="door"]');await page.locator(".after-photo").evaluate(image=>image.decode());
+        await page.locator(".finish-page").waitFor();
+      } else await page.getByRole("button",{name:"View results"}).click();
       await page.locator(".sector-sheet summary").click();
       await check("Results with crew offer");
       await click("accept-offer");

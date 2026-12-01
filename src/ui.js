@@ -2,8 +2,10 @@ import { warmDistrict } from "./district-images.js";
 import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
-import { gridPhoto, hasStreetMeet, passengerById, passengerCards, passengers, playCrewVoice, rematchOffer } from "./street-meet.js";
+import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice, rematchOffer } from "./street-meet.js";
+import { openPitScene, warmPit, warmFinish, afterTheFlag } from "./event-cutscenes.js";
 import { playGridIntro } from "./grid-intro.js";
+import { openPaddock, warmPaddock } from "./paddock.js";
 import { bindMenuGamepad } from "./menu-gamepad.js";
 import { storage } from "./storage.js";
 import { raceHundredths, raceTime as time } from "./timing.js";
@@ -111,7 +113,7 @@ export class UI {
     const savedDifficulty = storage.getItem("nightshift-difficulty");
     this.difficulty = ["easy", "medium", "hard"].includes(savedDifficulty) ? savedDifficulty : "medium";
     this.vehicleFilter = "all";
-    this.root.innerHTML = `<main id="menu-layer"></main><section id="hud" hidden><div class="hud-vignette"></div><div class="hud-top"><div class="wordmark small">NIGHTSHIFT<span>//</span></div><div class="objective-stack"><span id="objective">RACE // 3 LAPS</span><i class="route-progress"><b id="route-progress"></b></i></div><div class="race-tools"><div class="timing-stack"><div id="timer">00:00.00</div><span id="pace-note" hidden></span></div><button class="pause-button" data-action="pause" aria-label="Pause race"><svg viewBox="0 0 20 20" aria-hidden="true" width="18" height="18" fill="currentColor"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg></button></div></div><div id="countdown"></div><div id="event-feed"><svg class="maneuver-icon" viewBox="0 0 40 40" aria-hidden="true"><path/></svg><div class="maneuver-copy"><small id="route-location"></small><b id="drive-state">HOLD THE LINE</b><span id="drive-detail">CHECKPOINT LINKED</span></div><strong id="corner-speed" hidden></strong></div><div class="hud-bottom"><div class="mini-wrap"><canvas id="minimap" width="170" height="170"></canvas><span>ROUTE LINK</span><b>MAP</b></div><div class="readouts"><div class="speed-pod"><div class="rev-row"><span class="gear-indicator">GEAR <b id="current-gear">N</b></span><span class="shift-lights" aria-hidden="true"><i></i></span></div><span class="sr-only">Speed</span><strong id="speed">000</strong><em>KM/H</em></div><div class="meter"><label>NITRO CORE <b id="nitro-text">100</b></label><i><b id="nitro"></b></i><label class="armor">INTEGRITY <b id="health-text">100</b></label><i class="health"><b id="health"></b></i></div></div><div class="race-state"><b id="position">LAP 1 / 3</b><span id="checkpoint">CHECKPOINT 1</span><div id="wanted"></div></div></div><div class="touch-controls" aria-label="Driving controls"><div class="touch-steering"><button data-drive="KeyA" aria-label="Steer left">❮</button><button data-drive="KeyD" aria-label="Steer right">❯</button></div><div class="touch-weapons"><button data-drive="KeyF" aria-label="Fire gun">FIRE</button><button data-drive="KeyR" aria-label="Launch rocket">ROCKET</button></div><div class="touch-pedals"><button class="touch-nitro" data-drive="ShiftLeft" aria-label="Use nitro">N₂O</button><button data-drive="Space" aria-label="Drift">DRIFT</button><button data-drive="KeyS" aria-label="Brake and reverse">BRAKE</button><button class="touch-gas" data-drive="KeyW" aria-label="Accelerate">GAS</button></div></div></section><div id="toast" role="status" aria-live="polite"></div>`;
+    this.root.innerHTML = `<main id="menu-layer"></main><section id="hud" hidden><div class="hud-vignette"></div><div class="hud-top"><div class="wordmark small">NIGHTSHIFT<span>//</span></div><div class="objective-stack"><span id="objective">RACE // 3 LAPS</span><i class="route-progress"><b id="route-progress"></b></i></div><div class="race-tools"><div class="timing-stack"><div id="timer">00:00.00</div><span id="pace-note" hidden></span></div><button class="pause-button" data-action="pause" aria-label="Pause race"><svg viewBox="0 0 20 20" aria-hidden="true" width="18" height="18" fill="currentColor"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg></button></div></div><div id="countdown"></div><span id="driving-feedback" hidden></span><div id="event-feed"><svg class="maneuver-icon" viewBox="0 0 40 40" aria-hidden="true"><path/></svg><div class="maneuver-copy"><small id="route-location"></small><b id="drive-state">HOLD THE LINE</b><span id="drive-detail">CHECKPOINT LINKED</span></div><strong id="corner-speed" hidden></strong></div><div class="hud-bottom"><div class="mini-wrap"><canvas id="minimap" width="170" height="170"></canvas><span>ROUTE LINK</span><b>MAP</b></div><div class="readouts"><div class="speed-pod"><div class="rev-row"><span class="gear-indicator">GEAR <b id="current-gear">N</b></span><span class="shift-lights" aria-hidden="true"><i></i></span></div><span class="sr-only">Speed</span><strong id="speed">000</strong><em>KM/H</em></div><div class="meter"><label><span id="nitro-label">NITRO</span> <b id="nitro-text">100</b></label><i><b id="nitro"></b></i><label class="armor">INTEGRITY <b id="health-text">100</b></label><i class="health"><b id="health"></b></i></div></div><div class="race-state"><b id="position">LAP 1 / 3</b><span id="checkpoint">CHECKPOINT 1</span><div id="wanted"></div></div></div><div class="touch-controls" aria-label="Driving controls"><div class="touch-steering"><button data-drive="KeyA" aria-label="Steer left">❮</button><button data-drive="KeyD" aria-label="Steer right">❯</button></div><div class="touch-weapons"><button data-drive="KeyF" aria-label="Fire gun">FIRE</button><button data-drive="KeyR" aria-label="Launch rocket">ROCKET</button></div><div class="touch-pedals"><button class="touch-nitro" data-drive="ShiftLeft" aria-label="Use nitro">NITRO</button><button data-drive="Space" aria-label="Drift">DRIFT</button><button data-drive="KeyS" aria-label="Brake and reverse">BRAKE</button><button class="touch-gas" data-drive="KeyW" aria-label="Accelerate">GAS</button></div></div></section><div id="toast" role="status" aria-live="polite"></div>`;
     this.layer = this.root.querySelector("#menu-layer");
     this.hud = this.root.querySelector("#hud");
     this.service = document.createElement("aside");
@@ -120,6 +122,8 @@ export class UI {
     this.service.innerHTML = '<div class="pit-clock"><span>Service stop</span><strong></strong><small>Refuelling</small></div>';
     this.hud.append(this.service);
     this.raceState = this.hud.querySelector(".race-state");
+    this.driveNote = this.hud.querySelector("#driving-feedback");
+    this.nitroLabel = this.hud.querySelector("#nitro-label");
     this.navigator = this.hud.querySelector("#event-feed");
     this.navigatorIcon = this.navigator.querySelector("path");
     this.navigatorPlace = this.navigator.querySelector("#route-location");
@@ -133,7 +137,7 @@ export class UI {
         if (readLapChallenge(location.hash)) this.toast("New challenge ready when you return to the menu");
       } else this.openEntry();
     });
-    bindMenuGamepad(this.root, this.game);
+    bindMenuGamepad(this.root, this.game, () => this.walk);
   }
 
   bind() {
@@ -152,7 +156,7 @@ export class UI {
 
   action(action, data) {
     if (action === "pause") this.game.togglePause();
-    if (action === "skip-pit-scene") this.service.querySelector(".pit-scene")?.remove();
+    if (action === "skip-pit-scene") {this.pitScene?.close();this.pitScene=null;}
     if (action === "take-challenge") {
       const invite = readLapChallenge(location.hash);
       if (!invite) { this.exitToHome(); return; }
@@ -185,17 +189,8 @@ export class UI {
       this.prepareEvent("modes");
     }
     if (action === "meet") this.showMeet();
-    if (action === "watch-meet") this.playMeet();
     if (action === "lobby-meet") { this.meetBack = "back"; this.showMeet(); }
-    if (action === "pick-passenger") {
-      const person = passengerById(data.id);
-      if (person) this.selectPassenger(person);
-    }
-    if (action === "confirm-passenger" || action === "skip-meet") {
-      if (action === "skip-meet") this.passenger = null;
-      if (this.meetBack === "back") this.showJoinedLobby();
-      else this.showMaps();
-    }
+    if (action === "skip-meet") this.leavePaddock(null);
     if (action === "accept-offer" && this.offeredPassenger) {
       this.passenger = this.offeredPassenger;
       this.offeredPassenger = null;
@@ -251,11 +246,14 @@ export class UI {
   }
 
   shell(kicker, title, body, backAction = "home") {
+    this.closePaddock();
     this.crewVoice?.pause();
     this.layer.innerHTML = `<section class="screen panel-screen event-panel"><div class="panel-inner"><div class="panel-bar"><button class="back" data-action="${backAction}"><span aria-hidden="true">←</span> Back</button><span>${kicker}</span></div><header class="panel-head"><h1>${title}</h1></header>${body}</div></section>`;
   }
 
   openEntry() {
+    this.afterDrive?.close();this.afterDrive=null;
+    this.closePaddock();
     this.cancelIntro?.();this.cancelIntro=null;
     const invite = readLapChallenge(location.hash);
     if (!invite) { this.showHome(); return; }
@@ -284,6 +282,8 @@ export class UI {
   }
 
   showHome() {
+    this.afterDrive?.close();this.afterDrive=null;
+    this.closePaddock();
     this.cancelIntro?.();this.cancelIntro=null;
     this.lapTarget = null;
     this.network.close();
@@ -319,40 +319,46 @@ export class UI {
     this.meetBack = back;
     this.mapBack = hasStreetMeet(this.mode.id) ? "meet" : back;
     if (!hasStreetMeet(this.mode.id)) this.showMaps();
-    else if (this.game.reducedMotion) this.showMeet(true);
+    else if (this.game.reducedMotion) this.showMeet();
     else this.playMeet();
   }
 
   playMeet() {
+    this.closePaddock();
     if (this.cancelIntro) return;
     this.crewVoice?.pause();
     this.game.clearPreview();
     this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,()=>{
       this.cancelIntro=null;
-      this.showMeet(true);
-      if (this.root.classList.contains("controller-nav")) this.layer.querySelector(".take-seat")?.focus({preventScroll:true});
-    },null,null,"lineup");
+      this.showMeet();
+    },warmPaddock,null,"lineup");
   }
 
-  showMeet(voice = false) {
+  closePaddock() {
+    this.walk?.close();
+    this.walk=null;
+  }
+
+  leavePaddock(person) {
+    this.passenger=person;
+    this.closePaddock();
+    if(this.meetBack==="back") this.showJoinedLobby();
+    else this.showMaps();
+    if(this.root.classList.contains("controller-nav")) this.layer.querySelector(".map-card.selected,.primary")?.focus({preventScroll:true});
+  }
+
+  showMeet() {
     this.game.clearPreview();
-    this.passenger ||= passengers[0];
-    this.shell(this.meetBack === "back" ? "Crew lobby" : esc(this.mode.title) + " / Street meet", "Who’s riding with you?",
-      `<div class="street-meet"><div class="passenger-roster" aria-label="Choose a co-driver">${passengerCards(this.passenger)}</div>
-        <div class="meet-bottom"><div class="meet-stakes"><h2>${this.meetBack === "back" ? "Your crew" : "Winner’s call"}</h2><p>${this.meetBack === "back" ? "Pick a co-driver for your crew." : "Take first and the co-driver running last at your flag will offer to ride with you in the rematch."}</p></div>
-        <div class="meet-actions"><button class="solo-seat" data-action="skip-meet">Skip · Ride solo</button><button class="primary take-seat" data-action="confirm-passenger">Ride with ${this.passenger.name} <span aria-hidden="true">→</span></button></div></div></div>`, this.meetBack);
-    const heading = this.layer.querySelector(".panel-head");
-    heading.classList.add("meet-heading");
-    heading.insertAdjacentHTML("beforeend", '<button class="replay-meet" data-action="watch-meet">↻ Replay meet</button>');
-    if (voice) this.crewVoice = playCrewVoice(this.passenger, "intro", this.game.audio.enabled, this.crewVoice);
-  }
-
-  selectPassenger(person) {
-    this.passenger = person;
-    for (const card of this.layer.querySelectorAll(".passenger-card")) card.setAttribute("aria-pressed", String(card.dataset.id === person.id));
-    const confirm = this.layer.querySelector(".take-seat");
-    if (confirm) confirm.firstChild.textContent = "Ride with " + person.name + " ";
-    this.crewVoice = playCrewVoice(person, "intro", this.game.audio.enabled, this.crewVoice);
+    this.closePaddock();
+    this.walk=openPaddock(this.layer,{
+      back:this.meetBack, returning:this.passenger, reducedMotion:this.game.reducedMotion,
+      audio:()=>this.game.audio.enabled, onRide:person=>this.leavePaddock(person),
+      onSpeak:person=>{this.crewVoice=playCrewVoice(person,"intro",this.game.audio.enabled,this.crewVoice);},
+      onExit:action=>{
+        this.action(action);
+        if(this.root.classList.contains("controller-nav"))this.layer.querySelector(".event-featured,.primary")?.focus({preventScroll:true});
+      }, onSolo:()=>this.leavePaddock(null), replay:()=>this.playMeet(),
+    });
   }
 
   lapSelector(id) {
@@ -468,7 +474,7 @@ export class UI {
     this.shell(
       garage ? "Fleet" : esc(this.map.name),
       garage ? "Garage" : "Choose your vehicle",
-      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><h2>${esc(vehicle.name)}</h2><p class="vehicle-blurb">${briefing}</p>${pitChoice || ""}<div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div><div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div><button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : "DEPLOY"} <i>→</i></button></div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
+      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><h2>${esc(vehicle.name)}</h2><p class="vehicle-blurb">${briefing}</p>${pitChoice || ""}<div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div>${!garage ? `<p class="driving-brief">${this.drivingHelp()}</p>` : ""}<div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div><button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : "DEPLOY"} <i>→</i></button></div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
       garage ? (this.networked ? "back" : "home") : "map",
     );
     const host = this.root.querySelector("#vehicle-preview");
@@ -595,6 +601,8 @@ export class UI {
     },()=>this.game.warmGrid(this.vehicle),this.passenger);
   }
   start(lan = false, remoteStart = false) {
+    this.closePaddock();
+    this.afterDrive?.close();this.afterDrive=null;
     this.crewVoice?.pause();
     this.offeredPassenger = null;
     lan=lan || (this.networked && !!this.network.id);
@@ -615,8 +623,9 @@ export class UI {
     this.game.clearPreview();
     this.layer.innerHTML = "";
     this.root.querySelector(".pause-overlay")?.remove();
-    this.service.hidden = true;
-    this.service.querySelector(".pit-scene")?.remove();
+    this.updateService(0);
+    this.stopsSeen=0;this.finishWarmed=false;
+    if(eventLaps(this.mode.id,this.raceLaps)>tankRange(this.vehicle,this.passenger?.id))warmPit(this.vehicle.kind,this.pitVignette && this.passenger);
     this.announcedLap = 1;
     this.hud.dataset.district = this.map.id;
     this.hud.dataset.mode = this.mode.id;
@@ -645,6 +654,8 @@ export class UI {
     if (this.networked) this.game.setRemotePlayers(this.network.players);
   }
   exitToHome() {
+    this.afterDrive?.close();this.afterDrive=null;
+    this.updateService(0);
     const leavingInvite = this.layer.querySelector('[data-action="take-challenge"]') || this.lapTarget?.hash === location.hash;
     if (leavingInvite) {
       try { history.replaceState(history.state, "", location.pathname + location.search); }
@@ -678,7 +689,7 @@ export class UI {
     this.shell(
       "Driving preferences",
       "Settings",
-      `<div class="settings settings-modern"><label>PERFORMANCE<select id="quality-mode">${profiles}</select><small>Battery saver limits frames and resolution for longer sessions. Balanced is the everyday setting. High fidelity adds resolution.</small></label><label>AI DIFFICULTY<span class="difficulty-row">${levels}</span></label><label class="setting-toggle"><span>AUTO ACCELERATE<small>On touchscreens, focus on steering. Brake and drift override the throttle.</small></span><input type="checkbox" id="auto-accelerate" ${this.game.autoAccelerate ? "checked" : ""}></label><label class="setting-toggle"><span>TIME TRIAL GHOST<small>Race your fastest recorded lap in each district.</small></span><input type="checkbox" id="pace-ghost" ${storage.getItem("nightshift-ghost") !== "false" ? "checked" : ""}></label><label class="setting-toggle"><span>REDUCED CAMERA MOTION<small>Steady field of view and no impact shake.</small></span><input type="checkbox" id="reduced-motion" ${this.game.reducedMotion ? "checked" : ""}></label><label class="setting-toggle"><span>GAME AUDIO<small>Engines, effects and co-driver voices.</small></span><input type="checkbox" id="audio-enabled" ${this.game.audio.enabled ? "checked" : ""}></label><p><a href="credits.html" target="_blank" rel="noopener">Model credits &amp; licenses</a></p><div class="control-reference"><span>DESKTOP</span><p>WASD / arrows · steer & drive<br>Space · drift &nbsp; Shift · nitro<br>F · gun &nbsp; R · rocket &nbsp; Esc · pause</p><span>CONTROLLER</span><p>D-pad / left stick · navigate or steer<br>A · choose or cycle an option &nbsp; B · back<br>RT / LT · gas / brake &nbsp; X · drift &nbsp; RB · nitro<br>LB · gun &nbsp; Y · rocket &nbsp; Start · pause</p><span>PHONE</span><p>Hold the steering arrows. Use drift, brake and nitro with your other thumb. Landscape gives you more room.</p></div></div>`,
+      `<div class="settings settings-modern"><label>PERFORMANCE<select id="quality-mode">${profiles}</select><small>Battery saver limits frames and resolution for longer sessions. Balanced is the everyday setting. High fidelity adds resolution.</small></label><label>AI DIFFICULTY<span class="difficulty-row">${levels}</span></label><label class="setting-toggle"><span>AUTO ACCELERATE<small>On touchscreens, focus on steering. Braking cuts the throttle. Drifting feathers it.</small></span><input type="checkbox" id="auto-accelerate" ${this.game.autoAccelerate ? "checked" : ""}></label><label class="setting-toggle"><span>TIME TRIAL GHOST<small>Race your fastest recorded lap in each district.</small></span><input type="checkbox" id="pace-ghost" ${storage.getItem("nightshift-ghost") !== "false" ? "checked" : ""}></label><label class="setting-toggle"><span>REDUCED CAMERA MOTION<small>Steady field of view and no impact shake.</small></span><input type="checkbox" id="reduced-motion" ${this.game.reducedMotion ? "checked" : ""}></label><label class="setting-toggle"><span>GAME AUDIO<small>Engines, effects and co-driver voices.</small></span><input type="checkbox" id="audio-enabled" ${this.game.audio.enabled ? "checked" : ""}></label><p><a href="credits.html" target="_blank" rel="noopener">Model credits &amp; licenses</a></p><div class="control-reference"><span>DESKTOP</span><p>WASD / arrows · steer & drive<br>Space · drift &nbsp; Shift · nitro<br>F · gun &nbsp; R · rocket &nbsp; Esc · pause</p><span>CONTROLLER</span><p>D-pad / left stick · navigate or steer<br>A · choose or cycle an option &nbsp; B · back<br>RT / LT · gas / brake &nbsp; X · drift &nbsp; RB · nitro<br>LB · gun &nbsp; Y · rocket &nbsp; Start · pause</p><span>PHONE</span><p>Hold the steering arrows. Use drift, brake and nitro with your other thumb. Landscape gives you more room.</p></div></div>`,
     );
   }
 
@@ -781,28 +792,49 @@ export class UI {
     node.classList.toggle("visible", !!value);
     node.classList.toggle("go", value === "GO!");
   }
-  setRunning(running) {
-    if (!running) { this.hud.hidden = true; this.routeMap = null; }
+  drivingHelp() {
+    if(this.game.readGamepad?.())return "Hold RB for nitro · Steer + X to drift and recharge";
+    if(matchMedia("(pointer: coarse)").matches)return "Hold NITRO to boost · Steer + DRIFT to recharge";
+    return "Hold Shift for nitro · Steer + Space to drift and recharge";
   }
-  updateService(seconds) {
+
+  setRunning(running) {
+    if (!running) { this.hud.hidden = true; this.routeMap = null; this.updateService(0); }
+  }
+  updateService(seconds,player) {
     if (!seconds) {
-      if (!this.service.hidden) { this.service.hidden = true; this.service.querySelector(".pit-scene")?.remove(); }
+      if (!this.service.hidden) {
+        this.pitScene?.close();this.pitScene=null;this.service.hidden=true;
+      }
       return;
     }
-    if (this.service.hidden && this.pitVignette && this.passenger) {
-      const image=new URL("./cinematic/pit-mirror.webp", import.meta.url).href;
-      this.service.insertAdjacentHTML("afterbegin", `<div class="pit-scene"><img src="${image}" alt="The driver and co-driver share a kiss in the pit lane."><button data-action="skip-pit-scene">Skip scene</button></div>`);
+    if (this.service.hidden) {
+      this.service.hidden=false;
+      this.stopsSeen=(this.stopsSeen||0)+1;
+      this.pitScene=openPitScene(this.service,{vehicle:this.vehicle,health:player?.health??100,
+        number:this.stopsSeen, passenger:this.passenger,kiss:this.pitVignette,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled});
     }
-    this.service.hidden=false;
-    this.service.querySelector("strong").textContent=seconds.toFixed(1)+" s";
+    this.pitScene?.update(seconds);
+    this.service.querySelector(".pit-clock strong").textContent=seconds.toFixed(1)+" s";
   }
 
   updateHUD(s) {
     if (this.hud.hidden) return;
-    this.updateService(s.serviceRemaining);
+    this.updateService(s.serviceRemaining,s.player);
+    const driver=s.player;
+    this.nitroLabel.textContent=driver.boosting?"BOOSTING":"NITRO";
+    const skill=driver.pickupNotice>0 ? (driver.lastRefill ? "NITRO +"+driver.lastRefill+"%" : "NITRO FULL") :
+      driver.driftMetres>=3 ? "DRIFT "+Math.round(driver.driftMetres)+" m" :
+      driver.driftNotice>0 ? "DRIFT "+driver.lastDrift+" m" : driver.boosting ? "NITRO BOOST" : "";
+    this.driveNote.hidden=!skill || !!s.serviceRemaining;
+    if(this.driveNote.textContent!==skill)this.driveNote.textContent=skill;
+    this.hud.classList.toggle("nitro-active",!!driver.boosting);
     const pursuit = this.mode.id === "escape";
     const racing = ["race", "sprint"].includes(this.mode.id);
     const laps = s.lapGoal ?? eventLaps(this.mode.id,this.raceLaps);
+    if(racing && this.passenger && !this.finishWarmed && s.lap===laps && s.next>=s.total-4){
+      this.finishWarmed=true;warmFinish(this.passenger,this.vehicle);
+    }
     if (this.mode.id==="race" && s.lap>this.announcedLap && s.lap<=laps) {
       this.announcedLap=s.lap;
       this.toast(s.lap===laps ? "Final lap · next time across the stripe is the finish" : `Lap ${s.lap} of ${laps}`);
@@ -986,6 +1018,12 @@ export class UI {
       ctx.beginPath(); ctx.arc(ox + bend.x * scale, oy + bend.z * scale, 6, 0, Math.PI * 2);
       ctx.strokeStyle = "#ffbd62"; ctx.lineWidth = 2; ctx.stroke();
     }
+    ctx.fillStyle="#76f4ff";
+    for(const cell of this.game.bottles?.items||[]) {
+      if(cell.lap===s.player.lap)continue;
+      const x=ox+cell.x*scale,y=oy+cell.z*scale;
+      ctx.fillRect(Math.round(x)-1,Math.round(y)-1,3,3);
+    }
     if (s.ghost) {
       const x = ox + s.ghost.x * scale, y = oy + s.ghost.z * scale;
       ctx.strokeStyle = "#d3b3ff"; ctx.lineWidth = 2;
@@ -1016,6 +1054,8 @@ export class UI {
     }
   }
   result(data) {
+    this.afterDrive?.close();this.afterDrive=null;
+    this.updateService(0);
     this.releaseDriving?.();
     this.root.querySelector(".pause-overlay")?.remove();
     this.hud.hidden = true;
@@ -1051,7 +1091,7 @@ export class UI {
     const outcome = data.standings?.[0]?.me ? "win" : "loss";
     const reaction = partner && data.standings ? `<aside class="crew-reaction"><img src="${partner.portrait}" alt="" width="68" height="76"><div><small>${partner.name} · Your co-driver</small><p>“${partner[outcome]}”</p></div></aside>` : "";
     const offerCard = offer ? `<div class="rematch-offer"><img src="${offer.person.portrait}" alt="" width="60" height="68"><div><small>Last at your flag · ${esc(offer.driver.name)}’s crew</small><p>${offer.person.name} offers to ride with you for the rematch.</p><button data-action="accept-offer">Race with ${offer.person.name} →</button></div></div>` : "";
-    if (reaction) this.crewVoice = playCrewVoice(partner, outcome, this.game.audio.enabled, this.crewVoice);
+    this.crewVoice?.pause();
     this.layer.innerHTML = `<section class="result screen finish-page"><div class="finish-layout">
       <header class="finish-summary"><p>${esc(this.map.name)}</p><h1>${esc(data.title)}</h1><div class="result-time">${time(data.time)}</div>
         <span>${data.best ? `${data.race?.improved ? "NEW BEST" : "BEST"} ${time(data.best)} · ` : ""}${esc(data.mode).toUpperCase()}${data.delta != null ? " · " + signedSeconds(data.delta) + " VS BEST" : ""}</span>${challengeResult}
@@ -1072,8 +1112,14 @@ export class UI {
         holder.open = matchMedia("(min-width: 1040px) and (min-height: 490px)").matches;
       });
     }
+    if(partner && (data.standings || this.networked)) {
+      const won=data.standings ? !!data.standings[0]?.me : data.title==="FIRST PLACE";
+      this.afterDrive=afterTheFlag(this.layer,{partner,won,vehicle:this.vehicle,reducedMotion:this.game.reducedMotion,
+        audio:()=>this.game.audio.enabled,done:()=>{this.afterDrive=null;}});
+    }
   }
   pause(paused) {
+    this.pitScene?.pause(paused);
     this.releaseDriving?.();
     if (!paused) {
       this.root.querySelector(".pause-overlay")?.remove();
@@ -1081,7 +1127,7 @@ export class UI {
     }
     this.root.insertAdjacentHTML(
       "beforeend",
-      `<div class="pause-overlay"><p>PAUSED</p><button class="primary" data-action="resume">RESUME</button>${this.game.phase === "play" ? '<button data-action="recover">RETURN TO LAST GATE</button>' : ""}${!this.networked ? '<button data-action="restart-solo">RESTART RUN</button>' : ""}<button data-action="home">QUIT TO MENU</button></div>`,
+      `<div class="pause-overlay"><p>PAUSED</p><small class="pause-driving">${this.drivingHelp()}</small><button class="primary" data-action="resume">RESUME</button>${this.game.phase === "play" ? '<button data-action="recover">RETURN TO LAST GATE</button>' : ""}${!this.networked ? '<button data-action="restart-solo">RESTART RUN</button>' : ""}<button data-action="home">QUIT TO MENU</button></div>`,
     );
   }
   toast(message) {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { projectSurfaceUV } from "./surface-finish.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { makeHarbor, makeCoastalYacht } from "./watercraft.js";
 import { coastBank } from "./coastal-water.js";
@@ -28,7 +29,9 @@ export function makeSceneryKit(world) {
           );
       const matrix = new THREE.Matrix4().compose(vec(...xyz), q, vec(...scale));
       if (!buckets.has(mat)) buckets.set(mat, []);
-      buckets.get(mat).push(shape.clone().applyMatrix4(matrix));
+      const part=shape.clone().applyMatrix4(matrix);
+      if(mat.userData.tileMetres)projectSurfaceUV(part,mat.userData.tileMetres);
+      buckets.get(mat).push(part);
     };
     return {
       group,

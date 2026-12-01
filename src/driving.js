@@ -2,6 +2,23 @@ import { gravelTyres } from './race-format.js';
 import { damp } from './timing.js';
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
+// Score distance actually travelled sideways. A stationary handbrake, a wall
+// correction or driving straight with the handbrake held cannot farm nitro.
+export function scoreDrift(actor,fromX,fromZ,dt) {
+  const end=actor.mesh.position, metres=Math.hypot(end.x-fromX,end.z-fromZ);
+  const sliding=actor.onRoad && actor.drifting && !actor.boosting && Math.abs(actor.slip)>.065;
+  if(sliding && metres<=Math.abs(actor.speed)*dt+1.2) {
+    actor.driftMetres=(actor.driftMetres||0)+metres;
+    actor.boost=Math.min(100,actor.boost+metres*.32);
+  }else if(actor.driftMetres) {
+    if(actor.driftMetres>=5) {
+      actor.lastDrift=Math.round(actor.driftMetres);actor.driftNotice=1.6;
+    }
+    actor.driftMetres=0;
+  }
+  actor.driftNotice=Math.max(0,(actor.driftNotice||0)-dt);
+}
+
 export function engineAcceleration(spec) {
   return 4 + spec.accel * (spec.kind === 'bike' ? .115 : spec.kind === 'heavy' ? .078 : .105);
 }
@@ -20,8 +37,10 @@ export function driveStep(state, input, spec, dt) {
   if (brake > .01) state.speed -= (5 + spec.braking * .12) * brake * dt;
   else if (gas > .01) state.speed += engineAcceleration(spec) * (tyres?.[1] ?? 1) * gas * dt;
   else state.speed *= Math.exp(-dt * (input.hand ? 1.5 : .36));
-  const boosting = !!input.boost && state.boost > 1 && state.speed > 10 && brake < .1;
+  if(!input.boost)state.boostEmpty=false;
+  const boosting = !!input.boost && !state.boostEmpty && state.boost > 0 && state.speed > 10 && brake < .1;
   state.boost = clamp(state.boost + (boosting ? -20 : 5.5) * dt, 0, 100);
+  if(boosting && state.boost===0)state.boostEmpty=true;
   if (boosting) state.speed += (bike ? 25 : heavy ? 16 : monster ? 13 : 23) * dt;
   if (input.hand && state.speed > 0) state.speed *= Math.exp(-dt * .38);
   const limit = top * (boosting ? 1.08 : 1) * (tyres?.[0] ?? 1);

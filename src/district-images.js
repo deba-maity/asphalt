@@ -12,6 +12,9 @@ export const surfaces = {
   coast: new URL("./landscape/coast-ground.webp",import.meta.url).href,
   dock: new URL("./landscape/dock-ground.webp",import.meta.url).href,
   mesa: new URL("./landscape/mesa-ground.webp",import.meta.url).href,
+  freight: new URL("./architecture/freight-skin.webp",import.meta.url).href,
+  sand: new URL("./landscape/beach-sand.webp",import.meta.url).href,
+  wetSand: new URL("./landscape/tidal-sand.webp",import.meta.url).href,
   gravel: new URL("./landscape/rally-gravel.webp",import.meta.url).href,
 };
 export const foliage = new URL("./landscape/plant-atlas.webp",import.meta.url).href;
@@ -40,7 +43,9 @@ function imageFor(url) {
 export function warmDistrict(id) {
   if (!skies[id]) return;
   const wanted = new Set([skies[id],surfaces[id],foliage]);
-  if (id === "neon") wanted.add(surfaces.asphalt);
+  wanted.add(surfaces.asphalt);
+  if(id==="coast")for(const surface of [surfaces.neon,surfaces.sand,surfaces.wetSand])wanted.add(surface);
+  if(id==="dock")wanted.add(surfaces.freight);
   if (id === "mesa") wanted.add(surfaces.gravel);
   for (const url of decoded.keys()) if (!wanted.has(url)) decoded.delete(url);
   for (const url of wanted) imageFor(url);

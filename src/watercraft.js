@@ -70,7 +70,7 @@ export function makeHarbor(world, model, root) {
   const white = world.material({ color: 0xcdc2a7, roughness: 0.7 });
   const ochre = world.material({ color: 0xcc9b58, roughness: 0.72 });
   const red = world.material({ color: 0xab554b, roughness: 0.78 });
-  const blue = world.material({ color: 0x53747d, roughness: 0.79 });
+
   const glass = world.material({
     color: 0x3b5258,
     roughness: 0.35,
@@ -154,7 +154,7 @@ export function makeHarbor(world, model, root) {
       0.075,
     );
     const count = length > 90 ? 7 : 5,
-      mats = [red, blue, ochre];
+      mats = world.freight.materials;
     for (let i = 0; i < count; i++)
       for (let side = -1; side <= 1; side++) {
         const rows = (i + side + 4) % 4 === 0 ? 1 : tier;
@@ -163,14 +163,7 @@ export function makeHarbor(world, model, root) {
           const mat = mats[(i + j + side + 4) % 3],
             cz = side * 2.63,
             cy = height + 1.17 + j * 2.38;
-          vessel.box(mat, [cx, cy, cz], [6.35, 2.32, 2.49]);
-          if (Math.abs(side) === 1)
-            for (let rib = 0; rib < 6; rib++)
-              vessel.box(
-                mat,
-                [cx - 2.58 + rib * 1.02, cy, cz + side * 1.27],
-                [0.11, 2.24, 0.09],
-              );
+          vessel.add(world.freight.geometry,mat,[cx,cy,cz],[6.35,2.32,2.49]);
         }
       }
     vessel.finish();

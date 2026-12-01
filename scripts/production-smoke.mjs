@@ -29,10 +29,11 @@ try{
   await page.getByRole('button',{name:'HIT THE STREETS'}).click();
   await page.locator('[data-action="choose-mode"][data-id="sprint"]').click();
   await page.locator('.grid-intro[data-chapter="lineup"]').waitFor();
-  await page.getByRole("button",{name:/Choose co-driver/}).click();
-  const passenger = page.locator('[data-action="pick-passenger"][data-id="vega"]');
+  await page.getByRole("button",{name:/Walk the grid/}).click();
+  const passenger = page.locator('[data-person="vega"]');
   await passenger.click();
-  assert.equal(await passenger.getAttribute("aria-pressed"), "true");
+  await page.getByRole("button",{name:/Ride with Vega/}).waitFor();
+  assert.equal(await passenger.getAttribute("data-speaking"), "true");
   await page.getByRole("button", {name: /Ride with Vega/i}).click();
   await page.locator('[data-action="choose-map"]').first().click();
   await page.waitForFunction(()=>{
@@ -45,7 +46,13 @@ try{
   await page.locator("#hud").waitFor();
   await page.waitForFunction(()=>document.querySelector('#countdown')?.textContent==='');
   await page.keyboard.down('ArrowUp');
-  await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 25);
+  await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 95);
+  await page.keyboard.down('ShiftLeft');
+  await page.waitForFunction(()=>document.querySelector('#nitro-label')?.textContent==='BOOSTING');
+  await page.keyboard.up('ShiftLeft');
+  await page.keyboard.down('Space');await page.keyboard.down('ArrowLeft');
+  await page.waitForFunction(()=>document.querySelector('#driving-feedback')?.textContent?.startsWith('DRIFT '));
+  await page.keyboard.up('ArrowLeft');await page.keyboard.up('Space');
   await page.keyboard.up('ArrowUp');
   if (process.env.RACE_SCREENSHOT) await page.screenshot({path: process.env.RACE_SCREENSHOT});
   await page.getByRole('button',{name:'Pause race'}).click();
@@ -62,6 +69,7 @@ try{
   assert.deepEqual(failed,[]);assert.deepEqual(errors,[]);await page.close();
   await verifyControllerMenu(browser, url.href);
   const invited = await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+  invited.setDefaultTimeout(90000);
   const inviteAddress = new URL(url);
   inviteAddress.hash = 'lap=coast.bike0.10238.r2';
   await invited.goto(inviteAddress.href);
@@ -81,6 +89,7 @@ try{
   await invited.locator('[data-action="modes"]').waitFor();
   await invited.close();
   const blocked=await browser.newPage({viewport:{width:960,height:600}});
+  blocked.setDefaultTimeout(90000);
   await blocked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Storage is disabled','SecurityError');}}));
   await blocked.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{value(){throw new DOMException('Disabled','SecurityError');}}));
   await blocked.goto(url.href);
@@ -90,6 +99,7 @@ try{
   assert.equal(await blocked.locator('#quality-mode').inputValue(),'balanced');
   await blocked.close();
   const noGraphics = await browser.newPage();
+  noGraphics.setDefaultTimeout(90000);
   await noGraphics.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {

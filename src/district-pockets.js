@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {inLoadingBay} from "./freight.js";
 import plots from "./landscape/parcels.json";
 
 // Furnish one surveyed lot as one mesh. The prototypes share a material and
@@ -103,7 +104,7 @@ export function furnishRoadside(world) {
   const material=world.material({vertexColors:true,roughness:.83,metalness:.07});
   const pivot=new THREE.Object3D(), floor=id==="neon"?-.095:-.35;
   for (let variant=0;variant<3;variant++){
-    const instances=lots.filter(lot=>lot[3]===variant);
+    const instances=lots.filter(([x,z,,kind])=>kind===variant && (id!=="dock" || !inLoadingBay(x,z,9)));
     if (!instances.length) continue;
     const geometry=world.trackGeometry(parcelModel(id,variant));
     const matrices=instances.map(([x,z,degrees])=>{

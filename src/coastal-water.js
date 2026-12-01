@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {districtTexture,surfaces} from "./district-images.js";
 
 // The road skirts two bays. Keeping the coast in world coordinates gives the
 // hotels, sand and foam the same shoreline at every draw distance.
@@ -24,7 +25,7 @@ export function quayEdge(x) {
   return -279 - 33 * t;
 }
 
-function shoreGeometry(sand, harbor = false) {
+function shoreGeometry(harbor) {
   const positions = [],
     uvs = [],
     indices = [];
@@ -33,8 +34,8 @@ function shoreGeometry(sand, harbor = false) {
     for (let i = 0; i <= 160; i++) {
       const x = (i - 80) * 18;
       const bank = harbor ? quayEdge(x) : coastBank(x, side);
-      for (const offset of sand ? [-13, 2] : [0, 690]) {
-        positions.push(x, sand ? -0.21 : -0.245, bank + side * offset);
+      for (const offset of [0, 690]) {
+        positions.push(x, -.245, bank + side * offset);
         uvs.push(x, offset);
       }
       if (i < 160) {
@@ -55,16 +56,56 @@ function shoreGeometry(sand, harbor = false) {
   return geometry;
 }
 
-export function addCoastWater(world, sandMaterial) {
-  const harbor = world.map.id === "dock";
-  if (!harbor) {
-    const sand = new THREE.Mesh(
-      world.trackGeometry(shoreGeometry(true)),
-      sandMaterial,
-    );
-    sand.name = "Azure Run beaches";
-    world.group.add(sand);
+// A raised belt of dry dune sand tapers into a darker wet strand. Keep the
+// crest low where the bank reaches a route or where the causeway meets land.
+function addBeach(world) {
+  const dry=districtTexture(surfaces.sand,"#baa98e");
+  const wet=districtTexture(surfaces.wetSand,"#968574");
+  for(const texture of [dry,wet]){
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.wrapS=texture.wrapT=THREE.MirroredRepeatWrapping;
+    texture.anisotropy=world.lowPower?2:4;
   }
+  world.textures.push(wet);
+  const material=world.material({map:dry,roughness:.94});
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.wetSand={value:wet};
+    shader.fragmentShader="uniform sampler2D wetSand;\n"+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`
+      vec2 uvSand = vMapUv;
+      vec3 sand = texture2D(map,uvSand).rgb;
+      vec3 damp = texture2D(wetSand,uvSand*.78).rgb;
+      float tideLine = smoothstep(-3.9,-.6,uvSand.y*3.4 + .55*sin(uvSand.x*.52));
+      diffuseColor.rgb *= mix(sand,damp*.86,tideLine);
+    `);
+  };
+  const positions=[],uvs=[],indices=[];
+  const bands=[[-26,-.344,0],[-19,-.20,.54],[-14,-.11,1],[-9,-.12,.43],[-5,-.15,.09],[-1,-.216,0],[2,-.32,0]];
+  for(const side of [-1,1]){
+    const begin=positions.length/3;
+    for(let i=0;i<=160;i++){
+      const x=(i-80)*18,bank=coastBank(x,side),middle={x,z:bank-side*14};
+      const crest=world.clearForRoadside(middle,30)&&!world.nearCrossStreet(middle,27)
+        ? .72+.62*Math.sin(x*.023+side)+.24*Math.cos(x*.057) : 0;
+      for(let j=0;j<bands.length;j++){
+        const [offset,floor,lift]=bands[j],z=bank+side*offset;
+        positions.push(x,floor+Math.max(0,crest)*lift,z);uvs.push(x/3.4,offset/3.4);
+        if(i===160 || j===bands.length-1)continue;
+        const a=begin+i*bands.length+j,b=a+bands.length;
+        if(side>0)indices.push(a,a+1,b,b,a+1,b+1);else indices.push(a,b,a+1,b,b+1,a+1);
+      }
+    }
+  }
+  const geometry=world.trackGeometry(new THREE.BufferGeometry());
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,material);mesh.name="Azure Run beaches";world.group.add(mesh);
+}
+
+export function addCoastWater(world) {
+  const harbor=world.map.id==="dock";
+  if(!harbor)addBeach(world);
   const uniforms = THREE.UniformsUtils.merge([
     THREE.UniformsLib.fog,
     {
@@ -75,14 +116,19 @@ export function addCoastWater(world, sandMaterial) {
       foam: { value: new THREE.Color("#cfdbcc") },
     },
   ]);
+  // Share the same panoramic photograph that illuminates the district.
+  // Keeping the texture object preserves the cold-load swatch-to-photo swap.
+  uniforms.horizon={value:world.skyPlate};
   const material = new THREE.ShaderMaterial({
     uniforms,
     fog: true,
     vertexShader: `
       #include <fog_pars_vertex>
       varying vec2 coast;
+      varying vec3 waterPosition;
       void main() {
         coast = uv;
+        waterPosition=(modelMatrix*vec4(position,1.0)).xyz;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
@@ -90,6 +136,8 @@ export function addCoastWater(world, sandMaterial) {
     fragmentShader: `
       #include <fog_pars_fragment>
       varying vec2 coast;
+      varying vec3 waterPosition;
+      uniform sampler2D horizon;
       uniform vec3 deep, shore, foam;
       uniform float tide, breaker;
       void main() {
@@ -100,6 +148,15 @@ export function addCoastWater(world, sandMaterial) {
         vec3 water = mix(shore, deep, smoothstep(1.0, 40.0, coast.y));
         float nearDetail = 1.0 - smoothstep(.35, 1.3, fwidth(coast.y));
         water += vec3(.022, .026, .025) * (chop * .42 + pow(max(crest, 0.0), 7.0)) * nearDetail;
+        vec3 view=normalize(cameraPosition-waterPosition);
+        float swell=sin(coast.x*.047+coast.y*.075+tide*.72);
+        float ripples=cos(coast.x*.36-coast.y*.29+tide*1.17);
+        vec3 n=normalize(vec3((swell*.048+chop*.024*ripples)*nearDetail,1.0,(chop*.05+crest*.026)*nearDetail));
+        vec3 ray=reflect(-view,n);
+        vec2 skyUV=vec2(atan(ray.z,ray.x)*.15915494+.5,asin(clamp(ray.y,0.0,1.0))*.31830989+.5);
+        vec3 reflected=texture2D(horizon,skyUV).rgb;
+        float fresnel=.12+.42*pow(1.0-max(dot(n,view),0.0),3.5);
+        water=mix(water,reflected,fresnel);
         water = mix(water, foam, wash * (.55 + .27 * crest) * breaker);
         gl_FragColor = vec4(water, 1.0);
         #include <tonemapping_fragment>
@@ -109,7 +166,7 @@ export function addCoastWater(world, sandMaterial) {
   });
   world.materials.push(material);
   const ocean = new THREE.Mesh(
-    world.trackGeometry(shoreGeometry(false, harbor)),
+    world.trackGeometry(shoreGeometry(harbor)),
     material,
   );
   ocean.name = harbor ? "Ironpoint harbor" : "Azure Run tidal water";

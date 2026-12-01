@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {inLoadingBay} from "./freight.js";
 import { districtTexture, surfaces, foliage } from "./district-images.js";
 import plans from "./landscape/planting.json";
 
@@ -56,7 +57,8 @@ function rootShadows(world, plots, ground) {
 }
 
 export function plantDistrict(world) {
-  const compact=world.lowPower, plots=plans[world.map.id][compact?"compact":"full"];
+  const planned=plans[world.map.id][world.lowPower?"compact":"full"];
+  const plots=world.map.id==="dock"?planned.filter(([x,z])=>!inLoadingBay(x,z,3)):planned;
   const material=makeFoliageMaterial(world);
   const ground=world.map.id==="neon"?-.095:-.35;
   const tiles=new Map(), margin=4/384;

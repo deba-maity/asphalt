@@ -95,9 +95,11 @@ The [brick party wall](../src/architecture/party-wall.webp) is an original gener
 
 ## Street meet and district planting
 
-The four-second cast prelude uses split-screen cuts of the three portraits and an original engine cue. Run `python scripts/compose-crew-film.py path/to/ffmpeg` with Pillow and NumPy installed to regenerate both encoded formats and the fallback poster. Add `--portrait` after the encoder path to rebuild the phone cut.
+The six-second street-meet film cuts from an arriving muscle car to a rotating wheel and the driver stepping out. It ends in the same garage the player walks through. The landscape and portrait films use separate compositions and original engine, door and footstep sounds. Run `python scripts/compose-crew-film.py path/to/ffmpeg` with Pillow, NumPy and OpenCV installed to generate the landscape MP4, WebM and poster. Add `--portrait` after the encoder path to rebuild the phone cut.
 
 The original artwork below was made with the built-in ImageGen tool and packed into WebP files. The foliage atlas uses six transparent cells. Each surveyed lot holds a district-specific mesh assembled from the game geometry, including kiosks, bathing huts, freight containers and desert water tanks. The route cards are photographs from the playable courses. Run `node scripts/bake-roadside.mjs` after changing the circuit, buildings or shoreline to regenerate the compact and full placement plans. Voice clips are in [src/cinematic/voices](../src/cinematic/voices). Model attribution is in the [game credits](../public/credits.html).
+
+Pit service uses separate workshop shots for passenger cars, heavy interceptors, monster trucks and motorcycles. The spoken exchange follows the refuelling clock. The finish uses individual hotel portraits for all six co-drivers and separate motorcycle arrival and departure shots. The mobile garage and hotel scenes have portrait compositions.
 
 ### Co-driver portraits
 
