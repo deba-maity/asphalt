@@ -3,6 +3,7 @@ import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice, rematchOffer } from "./street-meet.js";
+import { pullingIntoPit } from "./pit-lane.js";
 import { openPitScene, warmPit, warmFinish, afterTheFlag } from "./event-cutscenes.js";
 import { playGridIntro } from "./grid-intro.js";
 import { openPaddock, warmPaddock } from "./paddock.js";
@@ -808,14 +809,20 @@ export class UI {
       }
       return;
     }
-    if (this.service.hidden) {
-      this.service.hidden=false;
-      this.stopsSeen=(this.stopsSeen||0)+1;
-      this.pitScene=openPitScene(this.service,{vehicle:this.vehicle,health:player?.health??100,
-        number:this.stopsSeen, passenger:this.passenger,kiss:this.pitVignette,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled});
+    const arriving=pullingIntoPit(player?.pit);
+    const phase=arriving?"entry":"service";
+    if (this.service.hidden || this.service.dataset.phase!==phase) {
+      this.service.hidden=false;this.service.dataset.phase=phase;
+      this.service.querySelector(".pit-clock span").textContent=arriving?"Pit lane":"Service stop";
+      this.service.querySelector(".pit-clock small").textContent=arriving?"Pulling in":"Refuelling";
+      if(!arriving){
+        this.stopsSeen=(this.stopsSeen||0)+1;
+        this.pitScene=openPitScene(this.service,{vehicle:this.vehicle,health:player?.health??100,
+          number:this.stopsSeen, passenger:this.passenger,kiss:this.pitVignette,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled});
+      }
     }
     this.pitScene?.update(seconds);
-    this.service.querySelector(".pit-clock strong").textContent=seconds.toFixed(1)+" s";
+    this.service.querySelector(".pit-clock strong").textContent=arriving?"":seconds.toFixed(1)+" s";
   }
 
   updateHUD(s) {

@@ -99,7 +99,10 @@ try {
           if(ticks%6===0){
             ui.updateService(game.hudState().serviceRemaining,player);
             const shot=ui.service.querySelector('.pit-scene');
-            if(shot)pitBeats.add(shot.dataset.beat);
+            if(shot){
+              if(Math.abs(player.speed)>.001)throw Error("Pit crew appeared before the vehicle stopped");
+              pitBeats.add(shot.dataset.beat);
+            }
           }
         }else if(hadPit)ui.updateService(0);
         hadPit=!!player.pit;

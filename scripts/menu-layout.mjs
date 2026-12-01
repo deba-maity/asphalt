@@ -102,6 +102,9 @@ try {
       await click("start");
       assert.equal(await page.evaluate(()=>window.ui.game.config.laps),mode==="race"?5:1);
       if(mode==="race"){
+        await page.evaluate(()=>window.ui.updateService(5,{pit:{elapsed:.25},speed:29}));
+        assert.equal(await page.locator(".pit-scene").count(),0);
+        assert.equal(await page.locator(".pit-clock small").innerText(),"Pulling in");
         await page.evaluate(()=>window.ui.updateService(4.8));
         await page.locator(".pit-scene img").evaluate(image=>image.decode());
         assert.match(await page.locator(".pit-caption p").innerText(),/door won’t latch/);

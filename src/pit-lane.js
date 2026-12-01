@@ -31,11 +31,12 @@ export function advanceService(game, actor, dt) {
   if (pit.elapsed + 1e-8 >= pullIn+serviceSeconds) {
     actor.pit=null;
     actor.speed=actor.velocityX=actor.velocityZ=0;
-    actor.boost=100;
+    actor.boost=100;actor.boostEmpty=false;
   }
   return true;
 }
 
+export const pullingIntoPit = pit => Boolean(pit && pit.elapsed + 1e-8 < pullIn);
 export const serviceRemaining = pit => pit ? Math.min(serviceSeconds,Math.max(0,pullIn+serviceSeconds-pit.elapsed)) : 0;
 
 export function paintPitBoxes(world) {
