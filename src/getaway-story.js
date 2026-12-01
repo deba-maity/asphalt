@@ -3,6 +3,13 @@ import {playVoice} from "./street-meet.js";
 const bankPhoto=new URL("./cinematic/bank-alarm.webp",import.meta.url).href;
 const cabinPhoto=new URL("./cinematic/rescue-cabin.webp",import.meta.url).href;
 
+function storyBeat(game) {
+  if(game.phase==="countdown" && game.countdown>3.2)return game.countdown>5.4 ? "bank" : "departure";
+  if(game.phase!=="extraction")return "";
+  const time=game.getaway.pickupTime;
+  return time<1.7 ? "landing" : time<3.7 ? "boarding" : "away";
+}
+
 // This presentation follows the simulation clock. Pausing, changing tabs,
 // skipping a cut or restarting the event cannot run a film ahead of the car.
 export class GetawayStory {
@@ -35,12 +42,14 @@ export class GetawayStory {
       this.resumeVoice=false;this.voice.play().catch(()=>{});
     }
   }
+  coversRoad(game) {
+    return !!game.getaway && !this.root.hidden && !this.image.hidden && this.image.complete &&
+      this.image.naturalWidth>0 && this.beat===storyBeat(game);
+  }
   update(game,message) {
     const chase=game.getaway;
     if(!chase)return;
-    const t=chase.pickupTime;
-    const beat=game.phase==="countdown" && game.countdown>3.2 ? (game.countdown>5.4 ? "bank" : "departure") :
-      game.phase==="extraction" ? (t<1.7?"landing":t<3.7?"boarding":"away") : "";
+    const beat=storyBeat(game);
     if(beat!==this.beat){
       this.beat=beat;
       if(beat!=="away" && beat!=="departure"){this.voice?.pause();this.voice=null;}
@@ -63,7 +72,7 @@ export class GetawayStory {
       }else delete this.hud.dataset.getawayBeat;
     }
     this.dispatch.hidden=!!beat || !message;
-    if(!this.dispatch.hidden)this.dispatch.lastChild.textContent=message;
+    if(!this.dispatch.hidden && this.dispatch.lastChild.textContent!==message)this.dispatch.lastChild.textContent=message;
     if(!beat && !this.airCalled && chase.target){
       this.airCalled=true;this.voice=playVoice("pilot-air",game.audio.enabled,this.voice);
     }

@@ -37,7 +37,8 @@ async function boot() {
       gameState: state => ui?.setRunning(state.running),
       result: data => ui?.result(data),
       pause: paused => ui?.pause(paused),
-      display: lost => ui?.displayStatus(lost)
+      display: lost => ui?.displayStatus(lost),
+      covered: game => ui?.getawayStory.coversRoad(game)
     });
     ui = new UI(app, game, network);
     if (import.meta.env.DEV) globalThis.__nightshift = { game, ui, network };

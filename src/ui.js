@@ -607,13 +607,32 @@ export class UI {
   }
   launchSolo() {
     if(this.cancelIntro) return;
-    if(this.networked || this.game.reducedMotion || !hasStreetMeet(this.mode.id) || !this.passenger) {
-      this.start();return;
-    }
+    const begin=()=>{
+      if(!this.networked && (this.game.qualityMode==="battery" || matchMedia("(pointer: coarse)").matches))
+        return this.loadAndStart();
+      return this.start();
+    };
+    if(this.networked || this.game.reducedMotion || !hasStreetMeet(this.mode.id) || !this.passenger) return begin();
     this.game.clearPreview();
     this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,()=>{
-      this.cancelIntro=null;this.start();
+      this.cancelIntro=null;begin();
     },()=>this.game.warmGrid(this.vehicle),this.passenger);
+  }
+  loadAndStart(lan=false,remoteStart=false) {
+    this.hud.hidden=true;
+    this.layer.innerHTML='<section class="boot-screen" aria-live="polite"><h1>NIGHTSHIFT<span>//</span></h1><div class="boot-line"><i></i></div><small>Loading '+esc(this.map.name)+'</small><button data-action="home">MAIN MENU</button></section>';
+    const loading=this.layer.firstElementChild;
+    // Give the tap and the loading frame back to the browser before building a district or compiling shaders.
+    const painted=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+    return painted.then(()=>{
+      if(!loading.isConnected)return;
+      this.game.clearPreview();
+      return this.game.warmCourse(this.map,this.mode.id);
+    }).then(()=>{
+      if(loading.isConnected)return this.start(lan,remoteStart);
+    }).catch(()=>{
+      if(loading.isConnected){this.exitToHome();this.toast("The course could not load. Check your connection and try again.");}
+    });
   }
   start(lan = false, remoteStart = false) {
     this.closePaddock();
@@ -634,17 +653,7 @@ export class UI {
         return; // All clients start from the same server acknowledgement.
       }
     }
-    if (!this.game.courseReady(this.map,this.mode.id)) {
-      this.game.clearPreview();
-      this.hud.hidden = true;
-      this.layer.innerHTML = '<section class="boot-screen" aria-live="polite"><h1>NIGHTSHIFT<span>//</span></h1><div class="boot-line"><i></i></div><small>Loading ' + esc(this.map.name) + '</small><button data-action="home">MAIN MENU</button></section>';
-      const loading = this.layer.firstElementChild;
-      return this.game.warmCourse(this.map,this.mode.id).then(() => {
-        if (loading.isConnected) return this.start(lan,remoteStart);
-      }).catch(() => {
-        if (loading.isConnected) { this.exitToHome(); this.toast("The course could not load. Check your connection and try again."); }
-      });
-    }
+    if (!this.game.courseReady(this.map,this.mode.id)) return this.loadAndStart(lan,remoteStart);
     this.releaseDriving?.();
     this.game.clearPreview();
     this.layer.innerHTML = "";

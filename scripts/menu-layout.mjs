@@ -55,7 +55,10 @@ try {
     await page.route(url,route=>route.fulfill({contentType:"text/html",body:fixture}));
     await page.goto(url);
     await page.waitForFunction(()=>window.ui);
-    const click = (action,id) => page.locator(`[data-action="${action}"]${id ? '[data-id="'+id+'"]' : ""}`).click();
+    const click = async(action,id) => {
+      await page.locator(`[data-action="${action}"]${id ? '[data-id="'+id+'"]' : ""}`).click();
+      if(action==="start")await page.locator("#hud").waitFor();
+    };
     const check = async label => {
       assert.deepEqual(errors,[],label+" browser errors");
       await page.evaluate(()=>document.fonts.ready);
@@ -143,6 +146,20 @@ try {
     }
     await click("choose-mode","sprint"); await click("skip-meet"); await click("choose-map","dock"); await click("start");
     assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId ?? null),null);
+    if(width===1280){
+      const coverage=await page.evaluate(async()=>{
+        const ui=window.ui,story=ui.getawayStory;
+        const g={phase:"countdown",countdown:9,getaway:{pickupTime:0,pad:{visible:false}},audio:{enabled:false}};
+        story.update(g,"");await story.image.decode();const bank=story.coversRoad(g);
+        g.countdown=5;const departure=story.coversRoad(g);
+        g.phase="extraction";g.getaway.pickupTime=2;story.update(g,"");await story.image.decode();
+        const boarding=story.coversRoad(g);g.getaway.pickupTime=4;const takeoff=story.coversRoad(g);story.clear();
+        const before=ui.game.config,launch=ui.loadAndStart();
+        const loading=!!ui.layer.querySelector(".boot-screen");ui.exitToHome();await launch;
+        return [bank,departure,boarding,takeoff,loading,ui.game.config===before];
+      });
+      assert.deepEqual(coverage,[true,false,true,false,true,true],"Only decoded stills cover the road, and leaving the loading screen cancels deployment");
+    }
     for(const district of ["neon","coast"]) {
       await page.evaluate(()=>window.ui.showModes());
       await click("choose-mode","escape");await click("choose-map",district);await click("start");

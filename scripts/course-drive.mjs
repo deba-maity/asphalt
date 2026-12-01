@@ -39,7 +39,9 @@ try {
       ui.layer.querySelector("#pit-vignette")?.click();
       click("start");
       await game.warmCourse(map,modeId);
-      if (!game.running) await new Promise(resolve => setTimeout(resolve,0));
+      const launchDeadline=performance.now()+45000;
+      while(!game.running && performance.now()<launchDeadline)await new Promise(resolve=>setTimeout(resolve,10));
+      if(!game.running)throw Error("The selected race did not start");
       if (game.lapGoal()!==goal || game.player.spec.id!==vehicleId) throw Error("Grid does not match event selection");
       game.phase = 'play';
       const world = game.world, player = game.player, points = [];

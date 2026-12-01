@@ -52,8 +52,35 @@ try {
     const {game:g,ui}=window.__nightshift;
     g.audio.setEnabled(false);g.clearPreview();
     await Promise.all(maps.map(map => g.warmCourse(map,'escape')));
-    window.soak={matches:0,steps:0,frames:0,pauseChecks:0,models:new Set(),maps:new Set(),modes:new Set(),
+    window.soak={matches:0,steps:0,frames:0,pauseChecks:0,disposalChecks:0,models:new Set(),maps:new Set(),modes:new Set(),sharedGeometry:new Set(),
+      geometryBudget(){
+        const expected=new Set(this.sharedGeometry);
+        g.scene.traverse(node=>{
+          const geometry=node.geometry;
+          if(!geometry)return;
+          expected.add(geometry.id);
+          if(geometry.userData.sharedScenery || (node.userData.vehiclePart && !geometry.userData.disposeWithActor))
+            this.sharedGeometry.add(geometry.id);
+        });
+        // Three and the shared road primitives also own a small fixed set of internal geometries.
+        return expected.size+32;
+      },
+      retireDistrict(){
+        if(!g.world)return;
+        this.geometryBudget();
+        const pending=new Set([...g.world.geometries,...g.world.textures,...g.world.materials]);
+        const released=({target})=>{
+          target.removeEventListener('dispose',released);
+          pending.delete(target);
+        };
+        for(const asset of pending)asset.addEventListener('dispose',released);
+        g.stop();
+        if(pending.size || g.world || g.actors.length || g.scene.children.length)
+          throw Error('Retired district left resources attached: '+pending.size);
+        this.disposalChecks++;
+      },
       async restart(){
+        this.retireDistrict();
         const index=this.matches++;
         ui.map=maps[index%maps.length];ui.vehicle=vehicles[index%vehicles.length];ui.color=ui.vehicle.color;
         ui.mode=modes[index%modes.length];await ui.start();
@@ -80,9 +107,10 @@ try {
         if(!g.running)await this.restart();
         g.world.update(0,g.time,g.player.mesh.position,210);g.updateCamera(1/30);g.renderScene();this.frames++;
         const info=g.renderer.info;
-        if(info.memory.geometries>350||info.memory.textures>128||info.programs.length>80)
-          throw Error('Rendering resource bound exceeded: '+JSON.stringify({...info.memory,programs:info.programs.length}));
-        return {matches:this.matches,quality:g.qualityMode,steps:this.steps,simulation_seconds:this.steps/60,checkpoint_renders:this.frames,pause_checks:this.pauseChecks,
+        const budget=this.geometryBudget();
+        if(info.memory.geometries>budget||info.memory.textures>128||info.programs.length>80)
+          throw Error('Rendering resource bound exceeded: '+JSON.stringify({...info.memory,geometryBudget:budget,programs:info.programs.length}));
+        return {matches:this.matches,quality:g.qualityMode,steps:this.steps,simulation_seconds:this.steps/60,checkpoint_renders:this.frames,pause_checks:this.pauseChecks,disposal_checks:this.disposalChecks,geometry_budget:budget,
           models:[...this.models],maps:[...this.maps],modes:[...this.modes],geometries:info.memory.geometries,textures:info.memory.textures,programs:info.programs.length,
           calls:info.render.calls,triangles:info.render.triangles,actors:g.actors.length,projectiles:g.projectiles.length};
       }};

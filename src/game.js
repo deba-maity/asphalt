@@ -676,8 +676,9 @@ export class Game {
 
     this.shake = 0;
 
+    if (this.getaway) this.callbacks.hud?.(this.hudState());
     if (this.displayLost) this.togglePause();
-    else this.frame(performance.now());
+    else this.animationFrame=requestAnimationFrame(this.frameCallback);
   }
 
   stop() {
@@ -1676,7 +1677,7 @@ export class Game {
   }
 
   renderScene() {
-    if (this.displayLost) return;
+    if (this.displayLost || this.callbacks.covered?.(this)) return;
     // Resizing clears WebGL's drawing buffer. Paint the road in the same frame.
     this.applyRenderScale();
     if (this.player && this.world) {
