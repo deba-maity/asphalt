@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadModel } from './model-loader.js';
+import showroomURL from './models/touring/touring.glb?url&race-model';
+import streetURL from './models/touring/touring-low.glb?url&race-model';
 import { consolidateVehicle } from './rendering.js';
 
 import { scheduleModelLoad } from './vehicle-model.js';
@@ -7,11 +9,10 @@ import { scheduleModelLoad } from './vehicle-model.js';
 let templates, loading;
 export function loadTouring(urgent=false) {
   if (loading) return loading;
-  const loader=new GLTFLoader();
   loading = scheduleModelLoad(async () => {
     const results=[];
-    for (const file of ['touring.glb','touring-low.glb']) {
-      results.push(await loader.loadAsync(`${import.meta.env.BASE_URL}assets/touring/${file}`));
+    for (const url of [showroomURL,streetURL]) {
+      results.push(await loadModel(url));
     }
     return results;
   },urgent).then(results => {

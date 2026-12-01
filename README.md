@@ -112,7 +112,7 @@ node scripts/road-clearance.mjs
 
 Browser checks use headless Chromium and SwiftShader, with no desktop window or desktop input. Their frame counts are budget checks, not native performance measurements. `node scripts/endurance.mjs 3600 LABEL` freezes runtime files, steps simulation for a real-time hour and samples software rendering at checkpoints. Results go to ignored `artifacts/`.
 
-The Apex GT adapts the Khronos Car Concept. The extended car and bike fleet uses models by Vinish and Innerscene. The grid starter and patrol officer use Microsoft Rocketbox characters. Attribution and adaptation details are in the [game credits](public/credits.html). Original street textures, the grid film and its rebuild instructions are in the [art notes](docs/grid-art.md).
+The Apex GT adapts the Khronos Car Concept. The extended car and bike fleet uses models by Vinish and Innerscene. The grid starter and patrol officer use Microsoft Rocketbox characters. Attribution and adaptation details are in the [game credits](credits.html). Original street textures, the grid film and its rebuild instructions are in the [art notes](docs/grid-art.md).
 
 The touring asset is adapted from **BMW 1 Series M In Cycles by Mike Pan**, under **CC BY-SA 3.0**, including the adaptation. See [model attribution](public/assets/touring/LICENSE.txt) and the in-game Settings credits link. Rebuild with `python scripts/fetch-touring.py`, then run `scripts/compile-touring.py` in Blender 4.5.16 with `--background --factory-startup --disable-autoexec --python-exit-code 1`. The source download is pinned by SHA-256. The car, distance mesh and rig metadata are checked for reproducible conversion. Third-party libraries retain their own licenses.
 

@@ -16,7 +16,7 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto(url);await page.waitForFunction(()=>window.__nightshift,null,{timeout:90000});
-  const result = await page.evaluate(async ({ modeId, district, trailing, benchmark, vehicleId, requestedLaps }) => {
+  const result = await page.evaluate(async ({ modeId, district, trailing, benchmark, stayMain, vehicleId, requestedLaps }) => {
     if (!['time', 'sprint', 'race', 'escape'].includes(modeId)) throw Error('Choose time, sprint, race or escape');
     const { maps, vehicles } = await import('/src/data.js');
     const {tankRange} = await import('/src/race-format.js');
@@ -24,6 +24,7 @@ try {
     game.clearPreview(); game.mountPreview = () => {}; game.frame = () => {}; game.audio.setEnabled(false); game.reducedMotion=true;
     const laps = [];
     const goal = modeId === 'race' ? requestedLaps : 1;
+    const useCuts = !stayMain && !trailing && !benchmark && modeId !== 'time';
     for (const map of maps.filter((m) => !district || m.id === district)) {
       const vehicle=vehicles.find(v=>v.id===vehicleId);
       if (!vehicle) throw Error("Unknown test vehicle "+vehicleId);
@@ -31,6 +32,9 @@ try {
       ui.exitToHome();click("modes");click("choose-mode",modeId);
       if (modeId==="sprint" || modeId==="race") {ui.layer.querySelector('[data-person="mira"]').click();click("confirm-passenger");}
       if (modeId==="race") {const select=ui.layer.querySelector("#race-laps"); select.value=String(goal);select.dispatchEvent(new Event("change",{bubbles:true}));}
+      const guide = ui.layer.querySelector("#route-guide");
+      guide.value = useCuts ? "cuts" : "main";
+      guide.dispatchEvent(new Event("change",{bubbles:true}));
       click("choose-map",map.id);click("choose-vehicle",vehicleId);
       ui.layer.querySelector("#pit-vignette")?.click();
       click("start");
@@ -57,7 +61,7 @@ try {
       }
       const samplesPerJunction = world.samples.length / world.controlRoute.length;
       for (let i = 0; i < world.controlRoute.length; i++) {
-        const shortcut = !trailing && !benchmark && modeId !== 'time' && world.shortcutRoads.find((road) => road.from === i);
+        const shortcut = useCuts && world.shortcutRoads.find((road) => road.from === i);
         if (shortcut) {
           for (let j = 1; j < shortcut.points.length; j++) {
             const a = shortcut.points[j-1], b = shortcut.points[j];
@@ -202,7 +206,7 @@ try {
         scene.querySelector('.after-skip').click();
         if(document.querySelector('.finish-page').hidden)throw Error('Standings must return after the co-driver scene');
       }
-      const expectedBranches=!trailing && !benchmark && modeId!=="time" ? world.shortcutRoads : [];
+      const expectedBranches=useCuts ? world.shortcutRoads : [];
       if (branches.size!==expectedBranches.length || expectedBranches.some(road=>!branches.has(road.label))) {
         throw Error(map.name+" shortcut choices did not match the driven line: "+[...branches].join(", "));
       }
@@ -222,6 +226,6 @@ try {
     }
     if (!laps.length) throw Error('District did not match a course');
     return laps;
-  }, {modeId: process.argv[2] || "time", district: process.argv[3] === "all" ? undefined : process.argv[3], trailing: process.argv[4] === "trailing", benchmark: process.argv[4] === "benchmark", vehicleId: process.argv[5] || "car0", requestedLaps:Number(process.argv[6] || 3)});
+  }, {modeId: process.argv[2] || "time", district: process.argv[3] === "all" ? undefined : process.argv[3], trailing: process.argv[4] === "trailing", benchmark: process.argv[4] === "benchmark", stayMain: process.argv[4] === "main", vehicleId: process.argv[5] || "car0", requestedLaps:Number(process.argv[6] || 3)});
   assert.deepEqual(errors, []); console.log('DRIVEN LAPS', JSON.stringify(result));
 } finally { await browser?.close(); server.kill(); }

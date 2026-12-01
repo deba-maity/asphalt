@@ -17,7 +17,12 @@ NIGHTSHIFT adaptation, 2026:
 - Omitted the original studio, lights, cameras, source rig and scripts.
 
 touring.glb, touring-low.glb and their adapted model content are distributed under the same
-CC BY-SA 3.0 license. Preserve this attribution and license when redistributing
+CC BY-SA 3.0 license. The game ships both models using lossless meshopt and gzip
+compression. Download either level from the credits page. Unpack gzip to open the
+GLB in a viewer with EXT_meshopt_compression support. The authored GLBs live in
+src/models/touring in the Nightshift source repository.
+
+Preserve this attribution and license when redistributing
 the model or adaptations. The car's fictional game names and performance values
 do not change the original model attribution. No endorsement is implied.
 

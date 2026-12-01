@@ -23,6 +23,7 @@ export default defineConfig({
   build: {
     target: "es2020",
     rollupOptions: {
+      input: ["index.html", "credits.html"],
       output: {
         manualChunks(id) {
           if (id.includes("meshopt_decoder_reference")) return "mesh-decoder-js";

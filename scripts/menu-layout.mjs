@@ -143,6 +143,23 @@ try {
     }
     await click("choose-mode","sprint"); await click("skip-meet"); await click("choose-map","dock"); await click("start");
     assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId ?? null),null);
+    for(const district of ["neon","coast"]) {
+      await page.evaluate(()=>window.ui.showModes());
+      await click("choose-mode","escape");await click("choose-map",district);await click("start");
+      const covered=await page.evaluate(()=>{
+        const ui=window.ui;
+        ui.getawayStory.update({phase:"play",getaway:{pickupTime:0,pad:{visible:false}}},"ROADBLOCK · RIGHT OPEN · 180 M");
+        const radio=ui.getawayStory.dispatch.getBoundingClientRect();
+        if(!radio.width || !radio.height || radio.left<0 || radio.right>innerWidth || radio.bottom>innerHeight)return ["offscreen"];
+        const blocked=[...ui.hud.querySelectorAll(".speed-pod,.meter,.mini-wrap,.pause-button,#drive-state,.touch-controls button")].filter(node=>{
+          const rect=node.getBoundingClientRect();
+          return rect.width && rect.height && radio.left<rect.right && radio.right>rect.left && radio.top<rect.bottom && radio.bottom>rect.top;
+        }).map(node=>node.id || node.className);
+        ui.getawayStory.clear();
+        return blocked;
+      });
+      assert.deepEqual(covered,[],"Chase radio clears the instruments at "+width+"×"+height+" in "+district);
+    }
     for (const [label,method] of [["Garage","showVehicle"],["Settings","showSettings"],["LAN lobby","showLobby"],["Joined LAN lobby","showJoinedLobby"]]) {
       await page.evaluate(method=>window.ui[method](true),method); await check(label);
     }

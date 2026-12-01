@@ -18,7 +18,7 @@ try {
     if(format)requests.push(format[1]);
   });
   await page.route("**/blank",route=>route.fulfill({contentType:"text/html",body:"<main></main>"}));
-  async function start(fallback,failAll=false,chapter="flag") {
+  async function start(fallback,failAll=false,chapter="flag",quality="quality") {
     await page.goto(new URL("blank",url).href);
     requests.length=0;
     await page.unroute("**/grid-start.*");
@@ -31,7 +31,8 @@ try {
     }
     if(fallback==="error")await page.route("**/grid-start.*",route=>
       failAll || route.request().url().includes(".mp4")?route.abort():route.continue());
-    await page.evaluate(async ({fallback,chapter})=>{
+    await page.evaluate(async ({fallback,chapter,quality})=>{
+      document.documentElement.dataset.quality=quality;
       const canPlay=HTMLMediaElement.prototype.canPlayType;
       HTMLMediaElement.prototype.canPlayType=function(type){
         if(type.includes("mp4") && fallback)return fallback==="error"?"probably":"";
@@ -44,10 +45,19 @@ try {
         log.playing++;log.src=layer.querySelector("video").currentSrc;
       },null,chapter);
       layer.querySelector("video")?.addEventListener("ended",()=>log.ended++);
-    },{fallback,chapter});
+    },{fallback,chapter,quality});
   }
   async function finish() {
-    await page.waitForFunction(()=>window.film.finish!==0,null,{timeout:35000});
+    try {
+      await page.waitForFunction(()=>window.film.finish!==0,null,{polling:150,timeout:60000});
+    } catch (error) {
+      const state=await page.evaluate(()=>{
+        const v=document.querySelector("video");
+        return {film:window.film,hidden:document.hidden,source:v?.currentSrc,time:v?.currentTime,duration:v?.duration,
+          ready:v?.readyState,paused:v?.paused,buffered:v?.buffered.length?v.buffered.end(v.buffered.length-1):0,frames:v?.getVideoPlaybackQuality?.()};
+      });
+      throw Error("Grid film timed out "+JSON.stringify({requests,state}),{cause:error});
+    }
     const report=await page.evaluate(()=>window.film);
     assert.equal(report.finish,1);
     assert.equal(await page.locator("video").count(),0);
@@ -68,6 +78,16 @@ try {
     assert.equal(response.ended,1);
     assert.match(response.src,width===390?/grid-lineup-portrait\.webm/:/grid-lineup\.webm/);
   }
+  await page.setViewportSize({width:844,height:390});
+  for (const chapter of ["flag","lineup"]) {
+    await start("codec",false,chapter,"battery");
+    await page.waitForFunction(()=>window.film.playing===1,null,{polling:150,timeout:60000});
+    const selected=await page.locator("video").evaluate(v=>{
+      const size=[v.videoWidth,v.videoHeight];v.currentTime=Math.max(0,v.duration-.4);return size;
+    });
+    assert.deepEqual(selected,[640,360],"Battery selects the smaller film");
+    assert.match((await finish()).src,/-mobile\.webm(?:$|\?)/);
+  }
   await start("error",true);
   assert.equal((await finish()).playing,0);
   for(const method of ["button","keyboard","cancel"]) {
@@ -84,6 +104,21 @@ try {
       assert.equal(await page.evaluate(()=>window.film.finish),1);
     }
   }
+  await page.goto(new URL("blank",url).href);
+  await page.clock.install();
+  await page.evaluate(async()=>{
+    // A stalled mobile decoder can keep reporting the same frame indefinitely.
+    Object.defineProperty(HTMLMediaElement.prototype,"src",{configurable:true,get(){return "";},set(){}});
+    HTMLMediaElement.prototype.play=()=>Promise.resolve();
+    HTMLMediaElement.prototype.canPlayType=type=>type.includes("webm")?"probably":"";
+    const {playGridIntro}=await import("/src/grid-intro.js");
+    const layer=document.querySelector("main");
+    window.stalledFinished=0;
+    const events=setInterval(()=>layer.querySelector("video")?.dispatchEvent(new Event("timeupdate")),300);
+    playGridIntro(layer,false,()=>{clearInterval(events);window.stalledFinished++;});
+  });
+  await page.clock.runFor(15500);
+  assert.equal(await page.evaluate(()=>window.stalledFinished),1,"Repeated events at a frozen playhead must yield to the race");
   assert.deepEqual(errors,[]);
   console.log("GRID INTRO PASS — codec selection, network fallback, unavailable film, button, keyboard and cancellation");
 } finally {

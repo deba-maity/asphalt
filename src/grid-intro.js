@@ -9,6 +9,16 @@ const lineupSources=[
   [gridSources[0][0],new URL("./cinematic/grid-lineup.mp4",import.meta.url).href],
   [gridSources[1][0],new URL("./cinematic/grid-lineup.webm",import.meta.url).href],
 ];
+const compactFilms = {
+  flag: [
+    [gridSources[0][0],new URL("./cinematic/grid-start-mobile.mp4",import.meta.url).href],
+    [gridSources[1][0],new URL("./cinematic/grid-start-mobile.webm",import.meta.url).href],
+  ],
+  lineup: [
+    [gridSources[0][0],new URL("./cinematic/grid-lineup-mobile.mp4",import.meta.url).href],
+    [gridSources[1][0],new URL("./cinematic/grid-lineup-mobile.webm",import.meta.url).href],
+  ],
+};
 const portraitSources=[
   [gridSources[0][0],new URL("./cinematic/grid-lineup-portrait.mp4",import.meta.url).href],
   [gridSources[1][0],new URL("./cinematic/grid-lineup-portrait.webm",import.meta.url).href],
@@ -47,8 +57,10 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
   }
   video.muted=!audioEnabled;video.volume=.65;
   const events=new AbortController(), options={signal:events.signal};
-  const sources=(portrait ? portraitSources : lineup ? lineupSources : gridSources).filter(([type])=>video.canPlayType(type));
-  let timer=0,ended=false,attempt=0,storyboard=false,bufferedEnd=0;
+  const compact = document.documentElement.dataset.quality === "battery";
+  const landscape = compact ? compactFilms[lineup ? "lineup" : "flag"] : (lineup ? lineupSources : gridSources);
+  const sources = (portrait ? portraitSources : landscape).filter(([type])=>video.canPlayType(type));
+  let timer=0,ended=false,attempt=0,storyboard=false,bufferedEnd=0,playhead=0;
   function finish(launch=true){
     if(ended) return;
     ended=true;clearTimeout(timer);events.abort();
@@ -74,7 +86,7 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
     if(ended)return;
     const source=sources[attempt++];
     if(!source){if(!storyboard)holdPoster();return;}
-    bufferedEnd=0;video.src=source[1];play();
+    bufferedEnd=0;playhead=0;video.src=source[1];play();
   }
   function play(){
     if(ended || document.hidden) return;
@@ -88,7 +100,13 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
       chooseSource();
     });
   }
-  for(const type of ["loadedmetadata","loadeddata","playing","timeupdate"]) video.addEventListener(type,()=>{if(!storyboard)watchdog();},options);
+  for(const type of ["loadedmetadata","loadeddata"]) video.addEventListener(type,()=>{if(!storyboard)watchdog();},options);
+  video.addEventListener("timeupdate",()=>{
+    // Some decoders continue to issue time updates at the same stalled frame.
+    if (!storyboard && video.currentTime > playhead + .03) {
+      playhead=video.currentTime;watchdog();
+    }
+  },options);
   video.addEventListener("progress",()=>{
     if (storyboard || !video.buffered.length) return;
     const end=video.buffered.end(video.buffered.length-1);

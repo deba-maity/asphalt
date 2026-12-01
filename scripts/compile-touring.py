@@ -9,7 +9,8 @@ from mathutils import Matrix, Vector
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'artifacts/asset-sources/bmw-source.blend'
-OUTPUT=ROOT/'public/assets/touring'
+OUTPUT=ROOT/'src/models/touring'
+RIG=ROOT/'public/assets/touring/rig.json'
 OUTPUT.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(SOURCE),load_ui=False,use_scripts=False)
 for obj in bpy.data.objects:
@@ -131,7 +132,6 @@ bpy.ops.export_scene.gltf(filepath=str(OUTPUT/'touring.glb'),export_format='GLB'
     export_copyright='BMW 1 Series M by Mike Pan; NIGHTSHIFT adaptation CC BY-SA 3.0; https://blendswap.com/blend/4066')
 stats={'length':4.7,'wheels':wheel_metadata,'vertices':sum(len(o.data.vertices) for o in created if o.type=='MESH'),
        'scope':'Single car; rescaled, rematerialed, badge meshes omitted, wheel pivots separated; no source scripts executed'}
-(OUTPUT/'rig.json').write_text(json.dumps(stats,indent=2)+'\n',encoding='utf-8')
 print('NIGHTSHIFT TOURING',json.dumps(stats))
 
 # The second representation retains the same pivots and silhouette but spends
@@ -146,5 +146,5 @@ bpy.ops.export_scene.gltf(filepath=str(OUTPUT/'touring-low.glb'),export_format='
     export_apply=True,export_animations=False,export_cameras=False,export_lights=False,
     export_copyright='BMW 1 Series M by Mike Pan; NIGHTSHIFT adaptation CC BY-SA 3.0; https://blendswap.com/blend/4066')
 stats['distance_vertices']=sum(len(o.data.vertices) for o in created if o.type=='MESH')
-(OUTPUT/'rig.json').write_text(json.dumps(stats,indent=2)+'\n',encoding='utf-8')
+RIG.write_text(json.dumps(stats,indent=2)+'\n',encoding='utf-8')
 print('NIGHTSHIFT DISTANCE DETAIL',stats['distance_vertices'])

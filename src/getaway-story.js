@@ -16,7 +16,7 @@ export class GetawayStory {
     this.dispatch=document.createElement("aside");
     this.dispatch.className="air-dispatch";this.dispatch.hidden=true;
     this.dispatch.innerHTML='<span aria-hidden="true">◆</span><b></b>';
-    hud.append(this.dispatch);
+    hud.querySelector("#event-feed").append(this.dispatch);
     this.image=this.root.querySelector("img");
     this.clear();
   }

@@ -800,6 +800,7 @@ export class Game {
     this.maxRenderScale = profile.scale;
     this.qualityTimer = 0;
     this.frameCost = this.frameInterval = this.qualityRecovery = this.qualityPressure = 0;
+    this.previousLongFrame = false;
     if (save) storage.setItem("nightshift-quality", this.qualityChoice);
     if (this.renderer && !this.preview) this.renderer.toneMappingExposure = this.lowPower ? 1.16 : 1.28;
     if (!this.running || this.paused) this.applyRenderScale();
@@ -811,7 +812,17 @@ export class Game {
   }
 
   updateAdaptiveQuality(cost, dt) {
-    if (this.phase !== "play" || dt <= 0 || dt > .35) return;
+    if (this.phase !== "play" || dt <= 0) return;
+    // Ignore an isolated compile or resume hitch. Repeated long frames are
+    // precisely when a struggling mobile GPU needs a smaller drawing buffer.
+    const late = dt > .35;
+    const isolatedHitch = late && !this.previousLongFrame;
+    this.previousLongFrame = late;
+    if (isolatedHitch) return;
+    if (late) {
+      dt = .35;
+      cost = Math.min(cost,350);
+    }
     this.frameCost = THREE.MathUtils.lerp(this.frameCost || cost, cost, 0.06);
     this.frameInterval = THREE.MathUtils.lerp(
       this.frameInterval || dt,

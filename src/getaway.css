@@ -9,7 +9,9 @@
 .getaway-film button{position:absolute;pointer-events:auto;z-index:2;right:max(4vw,env(safe-area-inset-right));bottom:max(7vh,env(safe-area-inset-bottom));min-height:44px;background:rgba(14,22,27,.89);color:#fff;border:1px solid #9eb1aa;border-radius:3px;padding:.55em .9em;font:600 1rem "Barlow Condensed",sans-serif}
 #hud[data-getaway-beat] .hud-bottom,#hud[data-getaway-beat] .touch-controls,#hud[data-getaway-beat] #event-feed,#hud[data-getaway-beat] #driving-feedback,#hud[data-getaway-beat] #countdown,#hud[data-getaway-beat] .hud-top .wordmark,#hud[data-getaway-beat] .objective-stack,#hud[data-getaway-beat] .timing-stack{visibility:hidden}
 #hud[data-getaway-beat] .hud-top{z-index:5;pointer-events:none}#hud[data-getaway-beat] .pause-button{pointer-events:auto}
-.air-dispatch{position:absolute;z-index:2;right:max(3vw,env(safe-area-inset-right));top:clamp(64px,12vh,88px);display:flex;align-items:center;gap:.6em;max-width:min(36vw,290px);background:rgba(20,23,26,.91);border:1px solid #bba066;color:#fff1d1;padding:.42em .85em;text-align:right;line-height:1.1;font:600 clamp(.82rem,1.45vw,1.08rem) "Barlow Condensed",sans-serif;letter-spacing:.052em;pointer-events:none}
-.air-dispatch span{font-size:.7em;color:#ffc26b}
-@media(max-height:480px){.air-dispatch{top:clamp(47px,14vh,66px)}.getaway-film-copy{bottom:6%;left:4%}.getaway-film button{bottom:6%}}
-@media(max-aspect-ratio:4/5){.getaway-film-copy{left:6%;bottom:14%;max-width:88%}.getaway-film button{left:6%;right:auto;bottom:5%}.getaway-film img{object-position:54% 45%}.air-dispatch{right:max(10px,env(safe-area-inset-right));max-width:42vw;top:clamp(76px,13vh,120px)}}
+#hud #event-feed .air-dispatch{grid-column:1/-1;display:flex;align-items:baseline;gap:.48em;margin-top:.3em;padding-top:.36em;border-top:1px solid #c2a87670;color:#ffe1a0;font:600 clamp(.84rem,1.25vw,1.04rem)/1.1 "Barlow Condensed",sans-serif;letter-spacing:.035em;text-align:left;pointer-events:none}
+#hud #event-feed .air-dispatch[hidden]{display:none}
+#hud #event-feed .air-dispatch b{font:inherit;color:inherit;letter-spacing:inherit;margin:0;min-width:0;white-space:normal}
+#hud #event-feed .air-dispatch span{flex:none;margin:0;color:#ffc26b;font-size:.7em}
+@media(max-height:480px){.getaway-film-copy{bottom:6%;left:4%}.getaway-film button{bottom:6%}}
+@media(max-aspect-ratio:4/5){.getaway-film-copy{left:6%;bottom:14%;max-width:88%}.getaway-film button{left:6%;right:auto;bottom:5%}.getaway-film img{object-position:54% 45%}}

@@ -77,6 +77,11 @@ try {
     for(let frame=0;frame<1400;frame++)g.updateAdaptiveQuality(65,.070);
     if(g.qualityMode!=="battery" || localStorage.getItem("nightshift-quality")!=="auto")
       throw Error("Sustained frame pressure should lower the session's automatic profile");
+    g.automaticQuality="balanced";g.applyQuality("auto");
+    g.updateAdaptiveQuality(580,.62);
+    if(g.qualityTimer!==0)throw Error("One shader compilation hitch changed the frame budget");
+    for(let frame=0;frame<310;frame++)g.updateAdaptiveQuality(450,.5);
+    if(g.qualityMode!=="battery")throw Error("Repeated half-second frames left a struggling phone on Balanced");
     g.applyQuality("quality");
     for(let frame=0;frame<1400;frame++)g.updateAdaptiveQuality(65,.070);
     if(g.qualityMode!=="quality")throw Error("Manual High was silently overridden");

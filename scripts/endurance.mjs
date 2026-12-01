@@ -26,7 +26,7 @@ async function copy(relative){
   const data=await readFile(source);files[relative.replaceAll('\\','/')]=createHash('sha256').update(data).digest('hex');
   await cp(source,target);
 }
-for(const name of ['src','server','public','server.js','vite.config.js','scripts/pack-glb.mjs','index.html','package.json','package-lock.json'])await copy(name);
+for(const name of ['src','server','public','server.js','vite.config.js','scripts/pack-glb.mjs','index.html','credits.html','package.json','package-lock.json'])await copy(name);
 await symlink(path.join(root,'node_modules'),path.join(snapshot,'node_modules'),process.platform==='win32'?'junction':'dir');
 const manifest={label,profile:phone?"auto on a four-core phone viewport":"desktop",requested_seconds:seconds,source_files:files,scope:'Frozen source; explicitly stepped headless simulation; software graphics at checkpoints; not native GPU/FPS/temperature or subjective play testing'};
 await writeFile(path.join(output,'source.json'),JSON.stringify(manifest,null,2));

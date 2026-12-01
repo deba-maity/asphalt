@@ -66,6 +66,15 @@ try{
   await page.getByRole('button',{name:/settings/i}).click();
   const credit=await page.locator('a[href="credits.html"]').getAttribute('href');assert.equal(credit,'credits.html');
   assert((await fetch(new URL('assets/touring/LICENSE.txt', url))).ok);
+  await page.goto(new URL(credit,url).href);
+  for(const [id,filename] of [['touring-showroom','touring.glb.gz'],['touring-street','touring-low.glb.gz']]) {
+    const link=page.locator('#'+id);
+    assert.equal(await link.getAttribute('download'),filename);
+    const asset=new URL(await link.getAttribute('href'),page.url());
+    assert.equal(asset.origin,url.origin,'Model downloads travel with the self-hosted game');
+    const response=await page.request.head(asset.href);
+    assert(response.ok(),'Missing credited model '+filename);
+  }
   assert.deepEqual(failed,[]);assert.deepEqual(errors,[]);await page.close();
   await verifyControllerMenu(browser, url.href);
   const invited = await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
