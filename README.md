@@ -14,6 +14,8 @@ The corner display calls bends earlier at higher speeds. Amber cues on the minim
 
 Your co-driver reacts to your finish. Win with her to get a voiced after-hours invitation. Choose **Go with** her to play the departure or **View results** for the standings. The last-place crew’s co-driver can also offer to join your rematch. **Settings → Game audio** controls the voices. All dialogue has captions.
 
+In Sprint or Race, choose a co-driver at the meet to get one voiced dare around mid-race. Watch the navigator for the goal and live progress. Hana asks for one continuous 30-metre drift across the next bend’s apex. Hold **Space** (controller **X**, phone **Drift**) while steering through it. Winning the race still earns the hotel invitation. If you go, your co-driver remembers how the dare went. You can also see the outcome on the results screen.
+
 All nine shortcuts have a loose surface. Look for amber route boards and dust coming off the rear tyres. Paved straights allow full speed. On gravel, an enduro carries more speed through a turn than a sports car. **Sundown Pass** also has two long gravel stretches on its main circuit. The district screen shows the surface mix before you choose a vehicle. For multi-lap races the garage lists the five-second refuelling stops your vehicle will need. Vega stretches each tank by one lap. During a stop the driver or rider gets out, trades a line with the mechanic and gets back in. Cars, bikes, interceptors and monster trucks have their own service scenes. If you enable the optional pit kiss in the garage, your co-driver sees you off. **Skip scene** keeps the refuelling clock visible until you can drive again.
 
 ### Pick a circuit

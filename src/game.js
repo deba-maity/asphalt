@@ -30,6 +30,7 @@ import { QUALITY, createEnvironment } from "./rendering.js";
 import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from "./timing.js";
 import { addNitroPickups } from "./nitro-pickups.js";
 import { scoreDrift, driveStep, engineAcceleration } from "./driving.js";
+import { createCrewDare } from "./crew-dare.js";
 import { Tachometer } from "./tachometer.js";
 import { SkidTrails } from "./skid-trails.js";
 import { RoadLights } from "./road-lights.js";
@@ -614,6 +615,7 @@ export class Game {
     this.player.next = startGate+1;
     const competitive = ["race", "sprint"].includes(config.mode.id);
     this.player.passengerId = config.passengerId ?? null;
+    this.crewDare = createCrewDare(this.player.passengerId, config.mode.id);
     if (this.lapGoal() > 1) paintPitBoxes(this.world);
     if (competitive) {
       this.player.mesh.position.addScaledVector(this.world.finishForward, -2.5);
@@ -692,6 +694,7 @@ export class Game {
     this.getaway = null;
     this.pace = null;
     this.raceTiming = null;
+    this.crewDare = null;
     this.ghost = null;
     this.skids?.dispose(); this.skids = null;
     this.roadLights?.dispose(); this.roadLights = null;
@@ -947,6 +950,7 @@ export class Game {
   updatePlayer(dt, score = true) {
     const p = this.player;
     if (advanceService(this,p,dt)) {
+      p.dareTravelStep = p.dareDriftStep = 0;
       animateVehicle(p.mesh,p.speed,false,this.time,0,true,false,dt);
       this.tachometer.update(p.speed,false,false,dt);
       this.audio.update(p.speed,false,this.tachometer,false);
@@ -1391,6 +1395,7 @@ export class Game {
         const contact = bodyContact(p.mesh, obstacle, shape);
         if (!contact) continue;
         if (p.spec.canSmash || p.spec.kind === "monster") {
+          if (p === this.player) this.crewDare?.bump();
           this.world.destroyDestructible(obstacle, Math.abs(p.speed));
           p.speed *= .92;
           this.effects?.emit(obstacle.position, 0xffb45b, 12, 6);
@@ -1429,7 +1434,10 @@ export class Game {
       // Inside and outside lanes join the circuit on different sides of the arch.
       const branchCrossing = world.timingFraction(gate, fromX, fromZ, pos, road);
       const merged = finalGate && branchCrossing === null && world.hasMergedFromShortcut(road,p,fromX,fromZ);
-      if ((branchCrossing !== null || merged) && gate === shortcutMarkerIndex(road,gate)) world.markCrossed(gate,road);
+      if ((branchCrossing !== null || merged) && gate === shortcutMarkerIndex(road,gate)) {
+        world.markCrossed(gate,road);
+        if (!finalGate) this.crewDare?.gate();
+      }
       // Only every third route sample carries an arch. A driver may round an
       // unmarked control point on an inside line as the two roads converge.
       const unmarked = gate !== shortcutMarkerIndex(road, gate) && (fromX !== pos.x || fromZ !== pos.z);
@@ -1452,6 +1460,7 @@ export class Game {
     }
     if (hit >= 0) {
       if (hit === p.next && crossing !== null) world.markCrossed(hit);
+      this.crewDare?.gate();
       const stamp = Math.max(0, this.elapsed - (1 - (crossing ?? 1)) * dt);
       this.pace?.gate(hit, stamp);
       this.raceTiming?.gate(hit, stamp);
@@ -1579,6 +1588,7 @@ export class Game {
     this.callbacks.result?.({
       title,
       time: stamp,
+      dare: this.crewDare?.result(),
       race,
       laps: [...this.lapTimes],
       standings: classified ? this.standings().map(({ actor }) => ({
@@ -1607,6 +1617,7 @@ export class Game {
     this.callbacks.result?.({
       title: title || "RACE COMPLETE",
       time: event.time ?? this.elapsed,
+      dare: this.crewDare?.result(),
       mode: this.config.mode.title,
     });
   }
@@ -1635,6 +1646,7 @@ export class Game {
     if (!this.paused || this.phase !== "play") return;
     const p = this.player;
     if (p.pit) { this.togglePause(); return; }
+    this.crewDare?.settle("missed");
     const previous = mod(p.next - 1, this.world.route.length);
     p.cut = null;
     p.roadBranch = null;
@@ -1825,6 +1837,7 @@ export class Game {
     if (racing && this.phase === "play") {
       for (const actor of this.actors) {
         if (!actor.remote && !actor.police && actor.finishedAt == null && this.collisions(actor)) {
+          if (actor === this.player) this.crewDare?.bump();
           actor.onRoad = this.world.constrainToRoad(actor);
           this.alignActorToRoad(actor);
         }
@@ -1861,6 +1874,7 @@ export class Game {
         this.player.health = Math.max(0, this.player.health - 8 * dt);
         this.shake = 1;
       }
+      this.crewDare?.update(this.player, this.world, this.lapGoal(), dt);
       this.resolveRaceFinish();
       if (this.player.health <= 0) {
         this.finish(this.config.mode.id === "escape" ? "BUSTED" : "WRECKED");
@@ -2128,6 +2142,7 @@ export class Game {
       winnerAhead: p.finishedAt == null && standings[0].actor.finishedAt != null,
       pace: this.pace,
       raceTiming: this.raceTiming,
+      dare: this.crewDare,
       ghost: this.ghost?.visible ? this.ghost.position : null,
 
       map: this.world.map,

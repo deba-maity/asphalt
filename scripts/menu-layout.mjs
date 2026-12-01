@@ -127,8 +127,29 @@ try {
         await page.evaluate(()=>window.ui.updateService(0));
       }
       assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId),"hana");
-      await page.evaluate(()=>window.ui.result({title:"FIRST PLACE",time:92,mode:"Race",laps:[92],race:{rows:[[28,33,31]]},standings:[
-        {me:true,name:"MidnightDriver",time:92,lap:1,passengerId:"hana"},{name:"Apex",time:null,lap:1,passengerId:"mira"},{name:"Nine",time:null,lap:1,passengerId:"jules"},{name:"Jett",time:null,lap:1,passengerId:"noor"},{name:"Reyes",time:null,lap:1,passengerId:"sable"},{name:"LongDriverName",time:null,lap:1,passengerId:"vega"}]}));
+      const dare = await page.evaluate(async ({mode,width}) => {
+        if (mode !== "race") return null;
+        const {createCrewDare} = await import("/src/crew-dare.js");
+        const d=createCrewDare("hana","race"), ui=window.ui;
+        const world={route:Array(100),courseLength:3000,corners:[{distance:1500,label:"TURN LEFT"}]};
+        const p={next:50,lap:0,speed:30,courseDistance:1340};
+        d.update(p,world,1,1/60);ui.updateDare(d,false);
+        const pane=ui.darePanel.getBoundingClientRect();
+        if(ui.darePanel.hidden || !ui.darePanel.textContent.includes("0/30 m") || pane.left<0 || pane.right>innerWidth+1 || pane.bottom>innerHeight) throw Error("Dare is not readable on the course");
+        for(const control of ui.hud.querySelectorAll(".pause-button,.mini-wrap,.speed-pod,.touch-controls button")){
+          const r=control.getBoundingClientRect();
+          if(r.width && r.height && pane.left<r.right && pane.right>r.left && pane.top<r.bottom && pane.bottom>r.top)
+            throw Error("Dare overlaps "+control.className+" at "+width);
+        }
+        if(width===1280) {
+          d.update({...p,courseDistance:1485,dareDriftStep:18},world,1,1/60);
+          d.update({...p,courseDistance:1505,dareDriftStep:17},world,1,1/60);
+        } else d.update({...p,courseDistance:1550},world,1,1/60);
+        ui.updateDare(d,false);
+        return d.result();
+      },{mode,width});
+      await page.evaluate(dare=>window.ui.result({title:"FIRST PLACE",time:92,mode:"Race",dare,laps:[92],race:{rows:[[28,33,31]]},standings:[
+        {me:true,name:"MidnightDriver",time:92,lap:1,passengerId:"hana"},{name:"Apex",time:null,lap:1,passengerId:"mira"},{name:"Nine",time:null,lap:1,passengerId:"jules"},{name:"Jett",time:null,lap:1,passengerId:"noor"},{name:"Reyes",time:null,lap:1,passengerId:"sable"},{name:"LongDriverName",time:null,lap:1,passengerId:"vega"}]}),dare);
       if(mode==="race" && [390,1280].includes(width)) {
         await page.locator(".after-yes").waitFor();
         await page.locator(".after-photo").evaluate(image=>image.decode());await check("Winner invitation");
@@ -136,10 +157,13 @@ try {
         await page.getByRole("button",{name:/Go with Hana/}).click();
         await page.waitForSelector('.after-drive[data-shot="key"]');await page.locator(".after-photo").evaluate(image=>image.decode());
         await page.waitForSelector('.after-drive[data-shot="door"]');await page.locator(".after-photo").evaluate(image=>image.decode());
+        assert.equal(await page.locator(".after-dialog p").innerText(),dare.line);
+        assert.equal(await page.locator(".after-dialog small").innerText(),"Hana");
         await page.locator(".finish-page").waitFor();
       } else await page.getByRole("button",{name:"View results"}).click();
       await page.locator(".sector-sheet summary").click();
       await check("Results with crew offer");
+      if(dare)assert.match(await page.locator(".dare-result").innerText(),new RegExp("Dare "+dare.state));
       await click("accept-offer");
       assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId),"vega");
       await page.evaluate(()=>window.ui.showModes());

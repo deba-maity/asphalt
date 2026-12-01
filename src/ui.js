@@ -131,6 +131,11 @@ export class UI {
     this.driveNote = this.hud.querySelector("#driving-feedback");
     this.nitroLabel = this.hud.querySelector("#nitro-label");
     this.navigator = this.hud.querySelector("#event-feed");
+    this.darePanel = document.createElement("aside");
+    this.darePanel.className = "crew-dare";
+    this.darePanel.hidden = true;
+    this.darePanel.innerHTML = '<strong></strong><span></span><small class="sr-only" role="status"></small>';
+    this.navigator.append(this.darePanel);
     this.navigatorIcon = this.navigator.querySelector("path");
     this.navigatorPlace = this.navigator.querySelector("#route-location");
     this.advisorySpeed = this.navigator.querySelector("#corner-speed");
@@ -665,6 +670,9 @@ export class UI {
     this.getawayStory.clear();
     if(eventLaps(this.mode.id,this.raceLaps)>tankRange(this.vehicle,this.passenger?.id))warmPit(this.vehicle.kind,this.pitVignette && this.passenger);
     this.announcedLap = 1;
+    this.shownDare = null;
+    this.resumeDareVoice = false;
+    this.darePanel.hidden = true;
     this.hud.dataset.district = this.map.id;
     this.hud.dataset.mode = this.mode.id;
     this.hud.dataset.racing = ["race", "sprint"].includes(this.mode.id);
@@ -877,10 +885,28 @@ export class UI {
     this.service.querySelector(".pit-clock strong").textContent=arriving?"":seconds.toFixed(1)+" s";
   }
 
+  updateDare(dare, servicing) {
+    this.darePanel.hidden = !dare || dare.state === "waiting" || servicing ||
+      (dare.state !== "active" && dare.notice <= 0);
+    if (this.darePanel.hidden) return;
+    const person = passengerById(dare.id);
+    if (this.shownDare !== dare || this.darePanel.dataset.state !== dare.state) {
+      this.shownDare = dare;
+      this.darePanel.dataset.state = dare.state;
+      const label = dare.state === "active" ? "Dare" : dare.state === "made" ? "Dare made" : "Dare missed";
+      this.darePanel.firstElementChild.textContent = person.name + " · " + label;
+      this.darePanel.lastElementChild.textContent = person.name + ". " +
+        (dare.state === "active" ? dare.script.prompt : label);
+      if (dare.state === "active") this.crewVoice = playCrewVoice(person, "dare", this.game.audio.enabled, this.crewVoice);
+    }
+    const caption = this.darePanel.children[1], text = dare.progressLabel();
+    if (caption.textContent !== text) caption.textContent = text;
+  }
   updateHUD(s) {
     if (this.hud.hidden) return;
     if(this.game.getaway)this.getawayStory.update(this.game,s.dispatch);
     this.updateService(s.serviceRemaining,s.player);
+    this.updateDare(s.dare, !!s.serviceRemaining);
     const driver=s.player;
     this.nitroLabel.textContent=driver.boosting?"BOOSTING":"NITRO";
     const skill=driver.pickupNotice>0 ? (driver.lastRefill ? "NITRO +"+driver.lastRefill+"%" : "NITRO FULL") :
@@ -1161,6 +1187,8 @@ export class UI {
     const offer = partner && rematchOffer(data.standings, partner.id);
     this.offeredPassenger = offer?.person ?? null;
     const outcome = data.standings?.[0]?.me ? "win" : "loss";
+    const dare = partner && data.dare?.id === partner.id ? data.dare : null;
+    const dareResult = dare ? `<p class="dare-result"><b>${esc(partner.name)} · Dare ${dare.state === "made" ? "made" : "missed"}</b> ${esc(dare.goal)}</p>` : "";
     const reaction = partner && data.standings ? `<aside class="crew-reaction"><img src="${partner.portrait}" alt="" width="68" height="76"><div><small>${partner.name} · Your co-driver</small><p>“${partner[outcome]}”</p></div></aside>` : "";
     const offerCard = offer ? `<div class="rematch-offer"><img src="${offer.person.portrait}" alt="" width="60" height="68"><div><small>Last at your flag · ${esc(offer.driver.name)}’s crew</small><p>${offer.person.name} offers to ride with you for the rematch.</p><button data-action="accept-offer">Race with ${offer.person.name} →</button></div></div>` : "";
     this.crewVoice?.pause();
@@ -1169,7 +1197,7 @@ export class UI {
         <span>${data.best ? `${data.race?.improved ? "NEW BEST" : "BEST"} ${time(data.best)} · ` : ""}${esc(data.mode).toUpperCase()}${data.delta != null ? " · " + signedSeconds(data.delta) + " VS BEST" : ""}</span>${challengeResult}
         <div class="finish-actions"><button class="primary" data-action="rematch">RUN IT BACK <i>→</i></button>${copyButton}<button data-action="home">MAIN MENU</button></div>${copyField}
       </header>
-      <article class="finish-sheet">${standings}${laps}${sectorSheet}${pursuit}${reaction}${offerCard}${photo}</article>
+      <article class="finish-sheet">${standings}${laps}${sectorSheet}${pursuit}${reaction}${dareResult}${offerCard}${photo}</article>
     </div></section>`;
     this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});
     if (hasPhoto) {
@@ -1186,13 +1214,20 @@ export class UI {
     }
     if(partner && (data.standings || this.networked)) {
       const won=data.standings ? !!data.standings[0]?.me : data.title==="FIRST PLACE";
-      this.afterDrive=afterTheFlag(this.layer,{partner,won,vehicle:this.vehicle,reducedMotion:this.game.reducedMotion,
+      this.afterDrive=afterTheFlag(this.layer,{partner,won,dare,vehicle:this.vehicle,reducedMotion:this.game.reducedMotion,
         audio:()=>this.game.audio.enabled,done:()=>{this.afterDrive=null;}});
     }
   }
   pause(paused) {
     this.getawayStory.pause(paused);
     this.pitScene?.pause(paused);
+    if (paused && !this.darePanel.hidden && this.crewVoice && !this.crewVoice.paused) {
+      this.resumeDareVoice = true;
+      this.crewVoice.pause();
+    } else if (!paused && this.resumeDareVoice) {
+      this.resumeDareVoice = false;
+      if (this.game.audio.enabled && !document.hidden) this.crewVoice?.play().catch(() => {});
+    }
     this.releaseDriving?.();
     if (!paused) {
       this.root.querySelector(".pause-overlay")?.remove();

@@ -4804,3 +4804,23 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   .vehicle-info-modern .vehicle-blurb { display: block; margin: 4px 0 8px; }
   .garage-control-row { flex-direction: row; padding-top: 7px; }
 }
+
+#hud #event-feed .crew-dare {
+  grid-column: 1 / -1;
+  border-top: 1px solid #a9d6d44d;
+  padding-top: .28em;
+  margin-top: .25em;
+  text-align: left;
+  font: 600 clamp(.76rem, 1.1vw, .95rem)/1.15 "Barlow Condensed", sans-serif;
+  letter-spacing: .025em;
+}
+#hud #event-feed .crew-dare[hidden] { display: none; }
+.crew-dare .sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+#hud #event-feed .crew-dare strong { color: #a8eae1; margin-right: .45em; }
+#hud #event-feed .crew-dare span { display: inline; color: #f6f1e8; font: inherit; white-space: normal; }
+#hud #event-feed .crew-dare[data-state="missed"] strong { color: #ffc28b; }
+.dare-result { margin: .5em 0; font: 500 .95rem/1.3 "Barlow Condensed", sans-serif; }
+.dare-result b { color: #a8eae1; margin-right: .4em; }

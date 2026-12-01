@@ -7,7 +7,10 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export function scoreDrift(actor,fromX,fromZ,dt) {
   const end=actor.mesh.position, metres=Math.hypot(end.x-fromX,end.z-fromZ);
   const sliding=actor.onRoad && actor.drifting && !actor.boosting && Math.abs(actor.slip)>.065;
-  if(sliding && metres<=Math.abs(actor.speed)*dt+1.2) {
+  const validStep = metres <= Math.abs(actor.speed)*dt+1.2;
+  actor.dareTravelStep = validStep ? metres : 0;
+  actor.dareDriftStep = sliding ? actor.dareTravelStep : 0;
+  if(sliding && validStep) {
     actor.driftMetres=(actor.driftMetres||0)+metres;
     actor.boost=Math.min(100,actor.boost+metres*.32);
   }else if(actor.driftMetres) {

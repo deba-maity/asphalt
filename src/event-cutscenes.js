@@ -77,7 +77,7 @@ export function openPitScene(host, {vehicle,health,number,passenger,kiss,reduced
 
 // The partner makes an invitation. A separate affirmative choice plays the
 // departure, while standings remain one action away throughout the sequence.
-export function afterTheFlag(layer,{partner,won,vehicle,reducedMotion,audio,done}) {
+export function afterTheFlag(layer,{partner,won,dare,vehicle,reducedMotion,audio,done}) {
   const bike=vehicle.kind==="bike";
   let [curb,key,door]=finishShots(bike);
   const portrait=frame("finish-"+partner.id), lines=dialogue[partner.id];
@@ -120,8 +120,11 @@ export function afterTheFlag(layer,{partner,won,vehicle,reducedMotion,audio,done
     yes.hidden=true;skip.focus({preventScroll:true});
     shot("key","After hours",key,"She drops the room key into your gloved hand.",partner.name,lines.key,partner.id+"-key");
     nextIn(1850,()=>{
-      shot("door","After hours",door,bike?"The two of you carry your helmets into the hotel.":"The two of you walk into the hotel together.","",bike?"Helmets in hand, you follow "+partner.name+" inside.":partner.name+" holds the door. The engine ticks as it cools.",null);
-      nextIn(3000,()=>close());
+      const arrival = bike ? "The two of you carry your helmets into the hotel." : "The two of you walk into the hotel together.";
+      const narration = bike ? "Helmets in hand, you follow "+partner.name+" inside." : partner.name+" holds the door. The engine ticks as it cools.";
+      shot("door","Hotel entrance",door,arrival,dare ? partner.name : "",dare?.line ?? narration,
+        dare ? partner.id+"-dare-"+dare.state : null);
+      nextIn(dare ? 4700 : 3000,()=>close());
     });
   }
   yes.addEventListener("click",leaveTogether,options);
