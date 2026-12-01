@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <title>NIGHTSHIFT — credits</title>
 <style>
 *{box-sizing:border-box}body{background:#151919;color:#edece5;font:16px/1.65 system-ui;max-width:790px;padding:clamp(16px,4vw,48px);margin:auto;overflow-wrap:anywhere}
 a{color:#ffbb8b;text-underline-offset:3px}nav{border-bottom:1px solid #46504a;padding-bottom:12px}h1{font-size:clamp(34px,7vw,62px);line-height:1.03;letter-spacing:-.04em;margin:24px 0}small{color:#b8c1b8}
 </style>
+</head>
+<body>
 <nav><a href="./">← Back to Nightshift</a></nav>
 <h1>Credits</h1>
 <p>Apex GT uses <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Eric Chadwick of Darmstadt Graphics Group GmbH, based on Unity Fan's public-domain car. The model and this adaptation are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nightshift simplifies the meshes into two levels of detail, rebuilds the material and suspension rig, and omits the original logos and plate.</p>
@@ -45,4 +50,5 @@ for (const [id, url, filename] of [["touring-showroom", showroom, "touring.glb"]
   link.download = filename + (url.endsWith(".gz") ? ".gz" : "");
 }
 </script>
+</body>
 </html>

@@ -14,7 +14,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[],failed=[];
   page.setDefaultTimeout(90000);
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text()+' ('+(m.location().url || page.url())+')');});
   page.on('response',r=>{if(r.status()>=400)failed.push(r.url());});
   await page.goto(url.href);
   await page.getByRole('button',{name:'HIT THE STREETS'}).waitFor();
