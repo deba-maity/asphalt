@@ -149,7 +149,7 @@ try {
     if(width===1280){
       const coverage=await page.evaluate(async()=>{
         const ui=window.ui,story=ui.getawayStory;
-        const g={phase:"countdown",countdown:9,getaway:{pickupTime:0,pad:{visible:false}},audio:{enabled:false}};
+        const g={config:ui.game.config,phase:"countdown",countdown:9,getaway:{pickupTime:0,pad:{visible:false}},audio:{enabled:false}};
         story.update(g,"");await story.image.decode();const bank=story.coversRoad(g);
         g.countdown=5;const departure=story.coversRoad(g);
         g.phase="extraction";g.getaway.pickupTime=2;story.update(g,"");await story.image.decode();
