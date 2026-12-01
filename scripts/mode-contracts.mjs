@@ -309,7 +309,8 @@ try {
             check(bullet.dir.y > 0 && bullet.mesh.position.y > probeActor.surfaceY + .9, 'An uphill shot follows the initial ramp slope');
           }
           // Cast onto the actual rendered road triangles at both shoulders and the centre.
-          const surfaces = world.group.children.filter((mesh) => mesh.material === world.roadMat);
+          const branchSurface = !road.elevated && world.gravelMat ? world.gravelMat : world.roadMat;
+          const surfaces = world.group.children.filter(mesh => mesh.material === branchSurface);
           const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 4);
           for (let i = 1; i < road.points.length; i++) {
             const a = road.points[i-1], b = road.points[i];
@@ -320,7 +321,7 @@ try {
               const surface = (road.heightProfile[i-1] + road.heightProfile[i]) / 2;
               ray.ray.origin.set(mid.x, surface + 2, mid.z);
               check(ray.intersectObjects(surfaces, false).some(hit => Math.abs(hit.point.y - surface) < .3),
-                road.label + ': rendered asphalt spans the full ramp width at segment ' + i);
+                road.label + ': rendered driving surface spans the full shortcut width at segment ' + i);
             }
           }
           if (road.elevated) {
@@ -427,7 +428,7 @@ try {
           check(g.world.timingFraction(gate,past.x,past.z,before) === null, 'Reversing over a timing stripe does not earn a split');
         }
         check(document.querySelectorAll('.sector-sheet tbody tr').length===required,'A whole race has a timing row for every lap');
-        check(document.querySelector('.result > span').textContent.includes('NEW BEST'),'Finishing establishes a solo reference time');
+        check(document.querySelector('.finish-summary > span').textContent.includes('NEW BEST'),'Finishing establishes a solo reference time');
         ui.start();g.phase='play';const rival=g.actors[1];
         const line = g.world.finishLine, direction = g.world.finishForward;
         rival.lap = required - 1; rival.next = 0;
