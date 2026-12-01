@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-B5Qt9EMX.js";import{s as n,a as i}from"./touring-low-sHrN4Gg7.js";for(const[r,o,e]of[["touring-showroom",n,"touring.glb"],["touring-street",i,"touring-low.glb"]]){const t=document.getElementById(r);t.href=o,t.download=e+(o.endsWith(".gz")?".gz":"")}
