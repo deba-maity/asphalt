@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {districtSize} from "./data.js";
 import {inLoadingBay} from "./freight.js";
-import plots from "./landscape/parcels.json";
+import {districtShops, districtTexture} from "./district-images.js";
 
 // Furnish one surveyed lot as one mesh. The prototypes share a material and
 // the instances are culled in the same spatial cells as the rest of the city.
@@ -26,7 +27,9 @@ function parcelModel(district, variant) {
   }
   const box=(color,x,y,z,w,h,d)=>part("box",color,[x,y,z],[w,h,d]);
   const concrete=0xaaa396, steel=0x454e51, wood=0x96684b, cream=0xe8dcc1;
-  if(district==="neon") {
+  if (district !== "neon" && variant > 0) {
+    buildShop(district,variant,box,part);
+  } else if(district==="neon") {
     const kiosk=[0x34595b,0x694644,0x334e58][variant];
     box(0x71726b,0,.10,0,9,.20,12);
     box(kiosk,1,1.46,1.2,3.9,2.7,4.6);
@@ -99,10 +102,118 @@ function parcelModel(district, variant) {
   return merged;
 }
 
-export function furnishRoadside(world) {
-  const id=world.map.id, lots=plots[id][world.lowPower?"compact":"full"];
+// The broad elevation faces local -X, towards the street. The sides, canopy
+// and fixtures have physical depth even when seen end-on from the racing line.
+function buildShop(id, variant, box, part) {
+  const coast=id==="coast", dock=id==="dock";
+  const wall = coast ? 0xdad2b8 : dock ? 0x8b7161 : 0xb28766;
+  const metal = dock ? 0x485b59 : 0x6b6253;
+  const cap = coast ? 0xd4c8ac : 0x6b635e;
+  box(0x8a8174,0,.11,0,8.8,.22,11.6);
+  box(wall,.65,2.92,0,6.0,5.40,10.3);
+  box(cap,.65,5.69,0,6.22,.18,10.58);
+  for(const end of [-1,1]) {
+    const z=end*5.18;
+    box(metal,.9,.38,z,5.55,.31,.14);
+    box(metal,3.40,2.86,z,.11,5.35,.16);
+    if (dock) {
+      for(let x=-1.9;x<3.5;x+=.56) box(0x766959,x,2.87,z,.045,5.20,.09);
+    } else {
+      for(const x of [-.7,1.6]) {
+        box(0x615b50,x,3.8,z,.89,1.18,.08);
+        box(0x96a9a5,x,3.86,z+end*.055,.68,.97,.07);
+        box(cap,x,3.22,z+end*.12,1.12,.11,.25);
+      }
+    }
+  }
+  // Baked window recesses and signs stay legible below the physical awning.
+  const y=variant===1 ? 3.30 : 3.52;
+  const awning=coast ? (variant===1?0x668c92:0xd4c3a4) : dock ? 0x68635b : 0xa4684d;
+  part("box",awning,[-2.86,y,0],[1.25,.12,10.40],[0,0,.11]);
+  for(const z of [-4.74,4.74]) {
+    box(metal,-3.32,y*.5,z,.105,y,.105);
+    box(metal,-2.86,y-.12,z,1.12,.13,.12);
+  }
+  box(metal,1.35,5.96,1.4,1.25,.40,1.53);
+  for(const z of [.94,1.22,1.5,1.78]) box(0x494640,1.35,6.17,z,1.03,.05,.10);
+  if (coast) {
+    for(const z of [-3,2.8]) {
+      part("cylinder",0x986943,[-3.66,.53,z],[.60,.64,.60]);
+      part("rock",0x527552,[-3.66,1.02,z],[.89,.78,.92]);
+    }
+  } else if (!dock && variant===2) {
+    for (const z of [-3.95,-2.95]) for(let n=0;n<3;n++)
+      part("ring",0x393638,[-3.27,.34+n*.28,z],[.81,.81,.81],[Math.PI/2,0,0]);
+  } else {
+    for(const z of [-3.85,3.85]) {
+      part("cylinder",dock?0xc3914c:0x8f5e48,[-3.72,.73,z],[.59,.99,.59]);
+      for(const y of [.44,.95]) part("cylinder",metal,[-3.72,y,z],[.64,.055,.64]);
+    }
+  }
+}
+
+function shopFront(variant) {
+  const geometry=new THREE.PlaneGeometry(10.3,5.40);
+  const uv=geometry.attributes.uv;
+  const low=variant===1?.502:.002;
+  for(let i=0;i<uv.count;i++) uv.setXY(i,.003+uv.getX(i)*.994,low+uv.getY(i)*.496);
+  geometry.rotateY(-Math.PI/2);
+  geometry.translate(-2.36,2.92,0);
+  return geometry;
+}
+
+function addShopApproaches(world,lots) {
+  const positions=[],colors=[],uv=[],indices=[],tint=new THREE.Color();
+  const coast=world.map.id==="coast", desert=world.map.id==="mesa";
+  for(const [x,z,degrees,variant,reach] of lots) {
+    if(!reach || world.map.id==="dock" && inLoadingBay(x,z,9))continue;
+    const yaw=degrees*Math.PI/180,c=Math.cos(yaw),s=Math.sin(yaw);
+    function paving(start,end,left,right,color,height,flare=0) {
+      const first=positions.length/3;
+      tint.setHex(color);
+      for(const [distance,along] of [[start,left],[start,right],[end,right+flare],[end,left-flare]]) {
+        const px=x-distance*c+along*s,pz=z+distance*s+along*c;
+        positions.push(px,-.35+height,pz);
+        uv.push(px/districtSize+.5,.5-pz/districtSize);
+        colors.push(Math.round(tint.r*255),Math.round(tint.g*255),Math.round(tint.b*255));
+      }
+      indices.push(first,first+2,first+1,first,first+3,first+2);
+    }
+    const floor=coast?0xc8c4af:desert?0xc5a080:0x858682;
+    paving(3.83,8.6,-5.9,5.9,floor,.028);
+    paving(8.4,reach,-2.45,2.45,floor,.029,1.12);
+    if(desert) {
+      for(const lane of [-1.12,1.12])paving(6.6,reach,lane-.19,lane+.19,0x90745f,.041,.12);
+    } else if(coast) {
+      // Joints and a small pedestrian crossing link the terrace to the entrance.
+      for(const seam of [-4,-2,0,2,4])paving(3.85,8.55,seam,seam+.065,0x92938a,.041);
+      for(let step=0;step<4;step++)paving(7.05,7.76,-2.2+step*1.2,-1.60+step*1.2,0xdce0ce,.044);
+    } else {
+      for(const side of [-1,1])paving(4.09,8.32,side*4.9,side*4.9+.18,0xe2bb58,.042);
+      if(variant!==0)paving(7.75,7.93,-4.85,4.85,0xdaba6e,.043);
+    }
+  }
+  if(!indices.length)return;
+  const geo=world.trackGeometry(new THREE.BufferGeometry());
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute("color",new THREE.Uint8BufferAttribute(colors,3,true));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+  const mat=world.material({map:world.groundMat.map,vertexColors:true,roughness:.96});
+  const mesh=new THREE.Mesh(geo,mat);mesh.name="Shop approaches and forecourts";world.group.add(mesh);
+}
+
+export function furnishRoadside(world, lots) {
+  const id=world.map.id;
   const material=world.material({vertexColors:true,roughness:.83,metalness:.07});
   const pivot=new THREE.Object3D(), floor=id==="neon"?-.095:-.35;
+  let photo;
+  if (districtShops[id]) {
+    addShopApproaches(world,lots);
+    const map=districtTexture(districtShops[id],"#9c8a76");
+    map.colorSpace=THREE.SRGBColorSpace;
+    map.anisotropy=4;
+    photo=world.material({map,roughness:.83});
+  }
   for (let variant=0;variant<3;variant++){
     const instances=lots.filter(([x,z,,kind])=>kind===variant && (id!=="dock" || !inLoadingBay(x,z,9)));
     if (!instances.length) continue;
@@ -112,6 +223,7 @@ export function furnishRoadside(world) {
       return pivot.matrix.clone();
     });
     world.installInstance("roadsideLots"+variant,geometry,material,matrices);
+    if(photo && variant>0) world.installInstance("roadsideLotsFront"+variant,world.trackGeometry(shopFront(variant)),photo,matrices);
   }
   for (const object of world.group.children) {
     if (object.name.startsWith("instances:roadsideLots")) object.userData.planting=true;

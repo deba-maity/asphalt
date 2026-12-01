@@ -14,7 +14,9 @@ try {
   const page=await browser.newPage({viewport:{width:960,height:600}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-  await page.goto(url);await page.waitForFunction(()=>window.__nightshift,null,{timeout:90000});
+  await page.goto(url);
+  await page.waitForFunction(()=>window.__nightshift || document.querySelector(".startup-error"),null,{timeout:90000});
+  assert.equal(await page.locator(".startup-error").count(),0,errors.join("\n"));
   const result=await page.evaluate(async()=>{
     const {maps,modes,vehicles}=await import('/src/data.js');
     const {driveStep}=await import('/src/driving.js');
@@ -27,7 +29,7 @@ try {
     g.clearPreview();g.mountPreview=()=>{};g.frame=()=>{};g.audio.setEnabled(false);
     // A scale reduction on slow hardware must leave the finished WebGL image on screen.
     g.applyQuality('battery');
-    ui.map=maps[0]; ui.mode=modes[0]; ui.start();
+    ui.map=maps[0]; ui.mode=modes[0]; await ui.start();
     check(g.world.lowPower && g.world.traffic.length===0,'Battery Saver builds a closed Meridian circuit');
     g.phase='play';
     const gl=g.renderer.getContext();
@@ -59,7 +61,7 @@ try {
     g.remoteFinish({title:'FIRST PLACE',time:10},'departed-driver');
     check(!document.querySelector('.result'), 'A late finish packet cannot replace the menu');
     for(const map of maps)for(const mode of modes){
-      ui.map=map;ui.mode=mode;ui.start();g.phase='play';g.elapsed=30;
+      ui.map=map;ui.mode=mode;await ui.start();g.phase='play';g.elapsed=30;
       const civilians = g.world.traffic.length;
       const openRoad = mode.id === 'escape' || mode.id === 'cruise';
       check(openRoad ? civilians === (mode.id === 'escape' ? 12 : 6) : civilians === 0,
@@ -90,9 +92,16 @@ try {
         }
       }
       const paint = g.world.group.getObjectByName('Finish line paint');
-      const clearance = paint.position.y - g.world.roadSurfaceY;
-      check(paint.geometry.index.count === 6 && clearance > 0 && clearance < .015 &&
-        paint.material.map.repeat.x === 10, map.name + ': the two-row finish stripe lies flush with the racing surface');
+      if(mode.id==='escape'){
+        const ch=g.getaway;
+        check(!paint && !g.world.group.getObjectByName("Timing gantry") && g.world.group.getObjectByName("Bank security") && ch.pad && ch.blocks.length===3,'The pickup has a landing zone and three roadblocks');
+        check(ch.departureDistance-g.world.timingOffset>35 && g.hudState().progress<.001,'Departure and pickup are distinct and the getaway begins at zero');
+        check(Math.abs(g.hudState().pickupDistance-(g.world.courseLength-ch.departureDistance+g.world.timingOffset))<1,'Pickup distance follows the bank-to-helicopter road');
+      }else{
+        const clearance = paint.position.y - g.world.roadSurfaceY;
+        check(paint.geometry.index.count === 6 && clearance > 0 && clearance < .015 &&
+          paint.material.map.repeat.x === 10, map.name + ': the two-row finish stripe lies flush with the racing surface');
+      }
       if (mode.id === 'race') {
         const matrix = new Matrix4(), point = new Vector3();
         const drains = g.world.group.children.filter(o => o.name.startsWith('instances:drains:'));
@@ -316,27 +325,29 @@ try {
           p.next = afterEntry; p.cut = null;
           pos.copy(world.route[exit]); g.checkProgress(p);
           check(p.next === afterEntry && !p.cut, 'Jumping directly to a shortcut exit does not score');
-          // A driver enters a gate's radius before its centre. The next point
-          // on Beach Cut is far enough away to expose a fixed abandonment radius.
-          for (let i=4;i<road.points.length-1;i++) {
-            if (road.points[i].distanceTo(road.points[i+1]) < 56) continue;
-            const current = road.points[i];
-            pos.copy(current).addScaledVector(road.points[i-1].clone().sub(current).normalize(), 11.5);
+          for (let i=4; i<road.points.length-1; i++) {
+            const {point,forward} = road.gateLines[i];
             p.cut = {road,gate:i};
+            world.setNextMarker(exit, road.label, road, i);
+            if (world.branchIndex !== i) continue;
+            pos.copy(point).addScaledVector(forward,-.1);
+            g.checkProgress(p, pos.x-forward.x, pos.z-forward.z);
+            check(p.cut?.gate === i, "Approaching a shortcut gate cannot retire its arch early");
+            pos.copy(point);
+            g.checkProgress(p, pos.x-forward.x, pos.z-forward.z);
             g.checkProgress(p);
-            g.checkProgress(p);
-            check(p.cut?.gate === i+1, "Holding the racing line between widely spaced arches preserves the shortcut");
+            check(p.cut?.gate === i+1, "Crossing the shortcut gate advances exactly once");
           }
           p.cut=null;
-          for (const point of road.points) {
-            pos.copy(point); g.checkProgress(p);
+          for (const {point,forward} of road.gateLines) {
+            pos.copy(point); g.checkProgress(p, point.x-forward.x, point.z-forward.z);
             if (!p.cut) continue;
             const arch = world.branchGate, marker = world.branchIndex;
             check(arch.visible && marker >= p.cut.gate && marker - p.cut.gate < 3, 'A stable arch leads through the active shortcut');
             check(arch.position.x === road.points[marker].x && arch.position.y === road.heightProfile[marker] && arch.position.z === road.points[marker].z, 'The arch is on the driving deck');
-            check(!world.markers[exit].userData.arrow.visible, 'The main road cannot show a competing active arch');
+            check(!world.markers[0].visible && world.markers[1].position.distanceTo(world.gatePosition(exit))<.01, 'The main road cannot show a competing active arch');
           }
-          check(!world.branchGate.visible && world.markers[p.next].userData.arrow.visible, 'Main circuit guidance resumes after the junction');
+          check(!world.branchGate.visible && world.markers[0].visible && world.markers[0].position.distanceTo(world.gatePosition(p.next))<.01, 'Main circuit guidance resumes after the junction');
           check(!p.cut && p.next === (exit + 1) % world.route.length, 'Ordered route credited: ' + road.label);
           const mid = road.points[4].clone().lerp(road.points[5], .5);
           const probeActor = { mesh: {position: mid}, cut: {road, gate: 5} };
@@ -356,7 +367,7 @@ try {
             check(bullet.dir.y > 0 && bullet.mesh.position.y > probeActor.surfaceY + .9, 'An uphill shot follows the initial ramp slope');
           }
           // Cast onto the actual rendered road triangles at both shoulders and the centre.
-          const branchSurface = !road.elevated && world.gravelMat ? world.gravelMat : world.roadMat;
+          const branchSurface = world.gravelMat;
           const surfaces = world.group.children.filter(mesh => mesh.material === branchSurface);
           const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 4);
           for (let i = 1; i < road.points.length; i++) {
@@ -436,13 +447,30 @@ try {
       const laps=mode.id==='cruise'?2:required;
       for(let lap=0;lap<laps;lap++){
         // Place at each gate to isolate progression from driving skill.
-        for(let gate=0;gate<g.world.route.length;gate++){
+        for(let gate=mode.id==='escape'?g.getaway.departureGate:0;gate<g.world.route.length;gate++){
           if (competitive) g.elapsed+=1;
           const target = g.world.gatePosition(p.next);
-          const forward = g.world.timingLines.get(p.next)?.forward ?? g.world.finishForward;
+          const forward = g.world.gateLines[p.next].forward;
+          const before = target.clone().addScaledVector(forward, -.1);
+          const pending = p.next;
+          p.mesh.position.copy(before);
+          g.checkProgress(p, target.x - forward.x*14, target.z - forward.z*14);
+          check(p.next === pending, 'Approaching the green arch cannot advance the route');
           p.mesh.position.copy(target);
-          g.checkProgress(p, target.x - forward.x, target.z - forward.z);
+          g.checkProgress(p, before.x, before.z);
+          if (pending!==0) {
+            const arch=g.world.passedArch;
+            check(arch.visible && arch.position.distanceTo(target)<.15,"The crossed arch remains as the next one lights");
+            g.world.update(1/60,g.time,target,210,false,"furled",g.actors);
+            check(arch.visible && g.world.passedGlow.opacity>.5,"The camera can still see the gate at the crossing");
+          }
           g.resolveRaceFinish();
+        }
+        if(mode.id==="escape" && lap===required-1) {
+          check(g.phase==="extraction" && g.getaway.pickup.group.visible,"The getaway finishes at the helicopter");
+          ui.updateHUD(g.hudState());
+          check(ui.hud.dataset.getawayBeat==="landing","The pickup is visible before results");
+          ui.root.querySelector('[data-action="skip-getaway"]').click();
         }
         check(p.lap===lap+1,'Each circuit counts exactly once');
         check(g.phase===(mode.id!=='cruise' && lap===required-1?'finished':'play'),`${mode.id}: correct finish lap`);

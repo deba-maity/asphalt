@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import {loadModel} from "./model-loader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
-const models = {
-  starter: new URL("./models/starter.glb", import.meta.url).href,
-  officer: new URL("./models/officer.glb", import.meta.url).href,
-};
+function castModel(role) {
+  const models=import.meta.glob("./models/{starter,officer}.glb",{eager:true,query:"?url&race-model",import:"default"});
+  return models["./models/"+role+".glb"];
+}
 const requests = new Map();
 const shoulder = new THREE.Vector3(), wrist = new THREE.Vector3(), elbow = new THREE.Vector3();
 const along = new THREE.Vector3(), outward = new THREE.Vector3();
@@ -71,7 +71,7 @@ function curlFingers(hand,side,bone,hold) {
 
 export async function loadGridPerson(role) {
   if (!requests.has(role)) {
-    requests.set(role, new GLTFLoader().loadAsync(models[role]).then(g => g.scene).catch(error => {
+    requests.set(role, loadModel(castModel(role)).then(g => g.scene).catch(error => {
       requests.delete(role); throw error;
     }));
   }

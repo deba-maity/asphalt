@@ -116,19 +116,20 @@ export class Effects {
       neon: 0x99958f,
     };
     const color = loose ? dirt[district] : 0xb5bfc2;
+    const speed = Math.min(1,Math.abs(actor.speed)/40);
     const options = {
       smoke: true,
-      life: loose ? 0.66 : 0.82,
+      life: loose ? .72+.30*speed : .82,
       lifeJitter: 0.28,
       scale: bike ? 0.36 : 0.52,
       scaleJitter: 0.22,
-      growth: 1.65,
-      lift: 0.62,
+      growth: loose ? 1.42+.30*speed : 1.65,
+      lift: loose ? .62+.41*speed : .62,
       gravity: -0.65,
       spread: 0.12,
       driftX: actor.velocityX * 0.14,
       driftZ: actor.velocityZ * 0.14,
-      opacity: (loose ? 0.34 : 0.4) * (reduced ? 0.5 : 1),
+      opacity: (loose ? .31+.14*speed : .4) * (reduced ? .56 : 1),
     };
     for (const wheel of actor.mesh.userData.wheels) {
       if (wheel.front || wheel.lod) continue;

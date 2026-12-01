@@ -12,7 +12,33 @@ export function courseFlag(mode, player, phase, elapsed, laps = mode === "race" 
   return "furled";
 }
 
+function bankSecurity(world) {
+  const rig=new THREE.Group(), line=world.gateLines[world.map.getaway.departureGate];
+  rig.name="Bank security";
+  rig.position.copy(line.point).addScaledVector(line.forward,1.4);
+  rig.position.x-=line.forward.z*12.1;
+  rig.position.z+=line.forward.x*12.1;
+  rig.rotation.y=Math.atan2(line.forward.x,line.forward.z)-1.65;
+  world.group.add(rig);
+  let officer,posedAt=-Infinity;
+  loadGridPerson("officer").then(person=>{
+    if(world.disposed){person.dispose();return;}
+    officer=person;rig.add(officer.group);
+  }).catch(()=>{});
+  return {
+    dispose(){officer?.dispose();},
+    update(_signal,time,_dt,focus,distance,animate){
+      rig.visible=!focus || rig.position.distanceToSquared(focus)<Math.min(distance,85)**2;
+      if (officer && rig.visible && time-posedAt>=1/15) {
+        const phase=animate?time:0;
+        officer.pose(0,0,phase,.45*Math.sin(phase*.62));posedAt=time;
+      }
+    },
+  };
+}
+
 export function makeFinishMarshal(world, model) {
+  if (world.mode==="escape") return bankSecurity(world);
   const rig = new THREE.Group();
   rig.name = "Finish marshal";
   const forward = world.finishForward;
@@ -40,25 +66,14 @@ export function makeFinishMarshal(world, model) {
   flag.group.position.set(-.32,1.02,.22);
   mark.add(flag.group);
   flag.set("furled",0);
-  let starter, officer, pendingOfficer=false, posedAt=-Infinity, previous="", lifted=0;
+  let starter, posedAt=-Infinity, previous="", lifted=0;
   loadGridPerson("starter").then(person => {
     if(world.disposed) {person.dispose();return;}
     starter=person;mark.add(person.group);posedAt=-Infinity;
   }).catch(() => { /* The course signals still operate as the model loads or if it is unavailable. */ });
-  function enablePatrol() {
-    if (pendingOfficer) return;
-    pendingOfficer=true;
-    loadGridPerson("officer").then(person => {
-      if(world.disposed) {person.dispose();return;}
-      officer=person;rig.add(person.group);
-      person.group.position.set(2.2,.02,4.4);
-      person.group.rotation.y=-2.24;
-      posedAt=-Infinity;
-    }).catch(() => {});
-  }
   return {
-    rig, arm:flag.group, fabric:flag.fabric,enablePatrol,
-    dispose(){starter?.dispose();officer?.dispose();flag.dispose();},
+    rig, arm:flag.group, fabric:flag.fabric,
+    dispose(){starter?.dispose();flag.dispose();},
     update(signal,time,dt,focus,distance,animate) {
       const range=focus ? rig.position.distanceToSquared(focus) : 0;
       rig.visible=range < Math.min(distance,125)**2;
@@ -72,7 +87,6 @@ export function makeFinishMarshal(world, model) {
       previous=signal;posedAt=time;
       const wave=raised ? Math.sin(seconds*4.3)*lifted : 0;
       starter?.pose(wave,lifted,seconds);
-      officer?.pose(0,0,seconds);
       flag.group.rotation.set(-.15+.11*wave,.12,-.98+lifted*(1.13+.70*wave));
       starter?.holdFlag(flag.group);
     },

@@ -1,5 +1,6 @@
 import './styles.css';
 import './menu.css';
+import './getaway.css';
 
 const app = document.querySelector('#app');
 let ui;

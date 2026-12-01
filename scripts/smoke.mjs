@@ -44,7 +44,11 @@ try {
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   let releaseModels;
   const delayedModels = new Promise(resolve => { releaseModels = resolve; });
-  const holdModel = async route => { await delayedModels; await route.continue(); };
+  const holdModel = async route => {
+    // Vite serves ?url imports as JavaScript before the garage fetches the GLB.
+    if (route.request().resourceType() !== "script") await delayedModels;
+    await route.continue();
+  };
   await page.route("**/apex.glb*", holdModel);
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.locator(".start-photo img").waitFor();
@@ -76,7 +80,8 @@ try {
     return !g.preview && !g.previewFrame && frame === g.renderer.info.render.frame;
   });
   assert(homeIdle, "Returning home releases the showroom and stops rendering");
-  assert(await page.evaluate(()=>document.documentElement.dataset.quality==='battery'),'Fresh settings start with the lower-power profile');
+  assert(await page.evaluate(()=>window.__nightshift.game.qualityChoice === 'auto' &&
+    document.documentElement.dataset.quality === window.__nightshift.game.automaticQuality),'Fresh settings select a device profile automatically');
   await page.getByRole("button", { name: /settings/i }).click();
   await page.locator("#quality-mode").selectOption("battery");
   await page.locator('#reduced-motion').check();
@@ -175,7 +180,7 @@ try {
     for (const map of [...maps, maps[0], maps[0]]) {
       ui.map = map;
       ui.mode = modes.find((m) => m.id === "time");
-      ui.start();
+      await ui.start();
       g.paused = true;
       g.phase = "play";
       for (let i = 0; i < 60; i++) g.updateCamera(1 / 60);
@@ -237,9 +242,9 @@ try {
   mobile.on("console", message => { if (message.type() === "error") { errors.push(message.text()); console.error(message.text()); } });
   await mobile.goto(url);
   await mobile.waitForFunction(() => window.__nightshift, null, {timeout:90000});
-  await mobile.evaluate(() => {
+  await mobile.evaluate(async () => {
     const { ui, game: g } = window.__nightshift;
-    ui.start();
+    await ui.start();
     g.phase = "play";
     g.callbacks.countdown("");
   });

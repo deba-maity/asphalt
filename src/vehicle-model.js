@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { loadModel } from "./model-loader.js";
 
 // Cache the source geometry across garage previews, opponents and rematches.
 // Only paint and active lights belong to a particular vehicle.
@@ -25,7 +25,7 @@ export function vehicleAsset(url) {
   let template, request;
   return {
     load(urgent=false){
-      if(!request) request=scheduleModelLoad(()=>new GLTFLoader().loadAsync(url),urgent).then(gltf=>{
+      if(!request) request=scheduleModelLoad(()=>loadModel(url),urgent).then(gltf=>{
         template=gltf.scene;
         template.traverse(node=>{if(node.isMesh) node.material.userData.sharedVehicle=true;});
       }).catch(error=>{request=null;throw error;});

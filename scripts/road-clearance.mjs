@@ -33,7 +33,7 @@ try {
       const {maps} = await import("/src/data.js");
       const map = maps.find(map => map.id === district);
       if (!map) throw Error("Unknown district " + district);
-      const world = new World(new Scene(), map);
+      const world = await World.create(new Scene(), map);
       world.group.updateMatrixWorld(true);
       const sections = [];
       const low = .34, high = 4.3;

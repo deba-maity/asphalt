@@ -7,8 +7,12 @@ import {createServer} from "vite";
 const server = await createServer({configFile:false,logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}});
 const fixture = `<meta name="viewport" content="width=device-width,initial-scale=1"><div id="app"></div>
 <script type="module">
-import "/src/styles.css"; import "/src/menu.css"; import {UI} from "/src/ui.js";
-const game = {readGamepad(){},clearPreview(){},mountPreview(){},stop(){},start(config){this.config=config},phase:"play",qualityMode:"battery",reducedMotion:true,audio:{enabled:false},touch:{}};
+import "/src/styles.css"; import "/src/menu.css"; import "/src/getaway.css"; import {UI} from "/src/ui.js";
+const game = {
+  readGamepad(){},clearPreview(){},mountPreview(){},stop(){},courseReady:()=>true,
+  warmCourse:()=>Promise.resolve(),start(config){this.config=config},phase:"play",
+  qualityChoice:"auto",qualityMode:"battery",reducedMotion:true,audio:{enabled:false},touch:{}
+};
 const network = {close(){},players:[{name:"MidnightDriver",vehicle:"Eclipse V8",color:"#44aa88"}],id:"p1",host:"p1",room:"NIGHT"};
 window.ui = new UI(document.querySelector("#app"),game,network);
 </script>`;

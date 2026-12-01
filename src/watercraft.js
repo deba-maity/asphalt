@@ -63,6 +63,45 @@ function hull(world, parent, length, beam, height, colors) {
   parent.add(shell);
 }
 
+export function addMarinas(world, kit) {
+  const lumber=world.material({color:0x97785a,roughness:.92});
+  const iron=world.material({color:0x556467,roughness:.67,metalness:.34});
+  const trim=world.material({color:0xd7d5bf,roughness:.76});
+  const glass=world.material({color:0x48646a,roughness:.35,metalness:.30});
+  // Each jetty starts on its own sampled shoreline and projects into water.
+  for (const [berth,x,side] of [[0,105,-1],[1,-525,-1],[2,82,1],[3,708,-1]]) {
+    const bank=coastBank(x,side);
+    const clear=(lx,lz,r)=>world.clearForRoadside({x:x+lx,z:bank+side*lz},r);
+    if (![0,6,12,18,25,30].every(z=>clear(0,z,4))) continue;
+    const pier=kit.assembly(world.group,"Harbour landing "+berth);
+    pier.group.position.set(x,0,bank);
+    pier.box(iron,[0,.35,side*13],[2.5,.48,27]);
+    for(let z=0;z<27;z+=.54) pier.box(lumber,[0,.66,z*side],[2.68,.14,.51]);
+    for(let z=1;z<29;z+=5) for(const sx of [-1,1])
+      pier.add(kit.pipe,lumber,[sx*1.14,.16,z*side],[.14,2.7,.14]);
+    for(let z=1;z<15;z+=3) pier.bar(iron,[-1.18,.68,z*side],[-1.18,1.65,z*side],.045);
+    pier.bar(iron,[-1.18,1.66,side],[-1.18,1.66,side*13],.054);
+    for(const sx of [-1,1]) {
+      if(!clear(sx*4.5,24,6.7) || !clear(sx*7,26,4.2))continue;
+      pier.box(lumber,[sx*4.4,.47,side*26.8],[6.8,.33,1.2]);
+      const boat=new THREE.Group();
+      boat.name="Moored fishing boat";world.group.add(boat);
+      boat.position.set(x+sx*4.2,-.25,bank+side*22.4);
+      boat.rotation.y=(berth+sx)*.115;
+      const colors=berth%2===0?[0x4e6f71,0x47636a,0xddd5b9,0x80a0a0]:[0x80534a,0x9b6455,0xe5d8c2,0x96a7a0];
+      hull(world,boat,6.1,2.25,.78,colors);
+      const deck=kit.assembly(boat,"Wheelhouse");
+      deck.box(trim,[.05,.80,0],[3.30,.18,1.82]);
+      deck.box(trim,[-.12,1.19,0],[1.70,.70,1.35]);
+      deck.box(glass,[-.12,1.49,0],[1.73,.36,1.40]);
+      deck.box(trim,[-.12,1.72,0],[1.98,.11,1.61]);
+      deck.bar(iron,[.15,1.78,0],[.08,3.54,0],.035);
+      deck.finish();
+    }
+    pier.finish();
+  }
+}
+
 export function makeHarbor(world, model, root) {
   const quay = model.assembly(root, "Ironpoint quay");
   const concrete = world.material({ color: 0x797570, roughness: 0.9 });

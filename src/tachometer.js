@@ -8,7 +8,8 @@ export class Tachometer {
   constructor(spec) {
     const bike = spec.kind === "bike";
     const heavy = spec.kind === "heavy" || spec.kind === "monster";
-    this.gears = heavy ? heavyGears : bike ? bikeGears : carGears;
+    this.electric = spec.asset === "electric-hypercar";
+    this.gears = this.electric ? [1.04] : heavy ? heavyGears : bike ? bikeGears : carGears;
     this.top = spec.maxSpeed;
     this.idle = bike ? 1350 : heavy ? 630 : 850;
     this.redline = bike
@@ -64,7 +65,7 @@ export class Tachometer {
         ? "R"
         : Math.abs(speed) <= 0.3 && load < 0.05
           ? "N"
-          : String(this.gear);
+          : this.electric ? "D" : String(this.gear);
     const ratio = Math.min(
       1,
       velocity / (speed < -0.3 ? 0.18 : this.gears[this.gear - 1]),

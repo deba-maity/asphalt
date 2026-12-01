@@ -1,3 +1,5 @@
+export const roadHalfWidth = 10.5;
+
 export function nearestPointOnPath(position, points, closed, candidates) {
   let distanceSq = Infinity, x = 0, z = 0, index = 0, fraction = 0;
   const segments = closed ? points.length : points.length - 1;

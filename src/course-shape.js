@@ -229,6 +229,17 @@ export function coursePreview(map) {
   main.forEach((p,i)=>distances.push(distances[i]+p.distanceTo(main[(i+1)%main.length])));
   const preview = { straight:longestStraight(main), corners:courseCorners(main,distances,controlRoute.length).length, gravel: gravel.map(path), gravelPercent: Math.round(100*looseMetres/metres), circuit: path(main) + " Z", viaCuts: path(viaCuts) + " Z", cuts: cuts.map(path),
     start: project(line), metres, cutMetres: length(viaCuts) };
+  if (map.getaway) {
+    const depart=map.getaway.departureGate*main.length/route.length;
+    const cutStart=viaCuts.indexOf(main[depart]);
+    const finish=main.slice(0,index+1).concat(line);
+    preview.getaway={
+      start:project(main[depart]),
+      circuit:path(main.slice(depart).concat(finish)),
+      viaCuts:path(viaCuts.slice(cutStart).concat(finish)),
+      skippedMetres:distances[depart]-distances[index]-main[index].distanceTo(line),
+    };
+  }
   previews.set(map.id, preview);
   return preview;
 }

@@ -17,7 +17,26 @@ export const surfaces = {
   wetSand: new URL("./landscape/tidal-sand.webp",import.meta.url).href,
   gravel: new URL("./landscape/rally-gravel.webp",import.meta.url).href,
 };
-export const foliage = new URL("./landscape/plant-atlas.webp",import.meta.url).href;
+export const districtShops = {
+  coast:new URL("./architecture/coast-shops.webp",import.meta.url).href,
+  dock:new URL("./architecture/dock-shops.webp",import.meta.url).href,
+  mesa:new URL("./architecture/mesa-shops.webp",import.meta.url).href,
+};
+export const districtFacades = {
+  coast:new URL("./architecture/coast-facade.webp",import.meta.url).href,
+  dock:new URL("./architecture/dock-facade.webp",import.meta.url).href,
+};
+export const landCover = {
+  coast: [new URL("./landscape/coast-cover.webp",import.meta.url).href,new URL("./landscape/coast-dune.webp",import.meta.url).href],
+  dock: [new URL("./landscape/dock-cover.webp",import.meta.url).href,new URL("./landscape/dock-ballast.webp",import.meta.url).href],
+  mesa: [new URL("./landscape/mesa-cover.webp",import.meta.url).href,new URL("./landscape/mesa-wash.webp",import.meta.url).href],
+};
+const foliage = {
+  quality:new URL("./landscape/plant-atlas.webp",import.meta.url).href,
+  balanced:new URL("./landscape/plant-balanced.webp",import.meta.url).href,
+  battery:new URL("./landscape/plant-compact.webp",import.meta.url).href,
+};
+export const foliageAtlas = profile => foliage[profile] ?? foliage.quality;
 const decoded = new Map();
 
 function imageFor(url) {
@@ -40,13 +59,16 @@ function imageFor(url) {
 
 // The garage gives the chosen district time to decode the large images.
 // Retain only this district and the shared atlas when the driver changes maps.
-export function warmDistrict(id) {
+export function warmDistrict(id, profile) {
   if (!skies[id]) return;
-  const wanted = new Set([skies[id],surfaces[id],foliage]);
+  const wanted = new Set([skies[id],surfaces[id],foliageAtlas(profile)]);
   wanted.add(surfaces.asphalt);
+  for (const url of landCover[id] || []) wanted.add(url);
+  if (districtFacades[id]) wanted.add(districtFacades[id]);
+  if (districtShops[id]) wanted.add(districtShops[id]);
   if(id==="coast")for(const surface of [surfaces.neon,surfaces.sand,surfaces.wetSand])wanted.add(surface);
   if(id==="dock")wanted.add(surfaces.freight);
-  if (id === "mesa") wanted.add(surfaces.gravel);
+  wanted.add(surfaces.gravel);
   for (const url of decoded.keys()) if (!wanted.has(url)) decoded.delete(url);
   for (const url of wanted) imageFor(url);
 }

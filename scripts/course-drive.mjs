@@ -34,6 +34,8 @@ try {
       click("choose-map",map.id);click("choose-vehicle",vehicleId);
       ui.layer.querySelector("#pit-vignette")?.click();
       click("start");
+      await game.warmCourse(map,modeId);
+      if (!game.running) await new Promise(resolve => setTimeout(resolve,0));
       if (game.lapGoal()!==goal || game.player.spec.id!==vehicleId) throw Error("Grid does not match event selection");
       game.phase = 'play';
       const world = game.world, player = game.player, points = [];
@@ -67,9 +69,14 @@ try {
           points.push(...world.samples.slice(i * samplesPerJunction, (i + 1) * samplesPerJunction));
         }
       }
-      let nearest = 0, ticks = 0, stalled = 0, lastGate, cornerCalls = 0, brakeCalls = 0;
+      let nearest = 0;
+      if (game.getaway) {
+        const start=player.mesh.position;
+        nearest=points.reduce((best,point,i)=>point.distanceToSquared(start)<points[best].distanceToSquared(start)?i:best,0);
+      }
+      let ticks = 0, stalled = 0, lastGate, cornerCalls = 0, brakeCalls = 0;
       let gravelTicks=0,serviceTicks=0,services=0,hadPit=false,peakSpeed=0;
-      const branches=new Set(),pitBeats=new Set();
+      const branches=new Set(),pitBeats=new Set(), chaseTrace=[];
       for (; ticks < 36000 * goal && game.phase === 'play'; ticks++) {
         const pos = player.mesh.position;
         let best = Infinity, found = nearest;
@@ -84,13 +91,28 @@ try {
           const next = (look + 1) % points.length;
           length += points[look].distanceTo(points[next]); look = next;
         }
-        const target = points[look];
+        const target = points[look].clone();
+        if(modeId==="escape"){
+          const next=points[(look+1)%points.length], f=next.clone().sub(points[look]).normalize();
+          const right=world.finishForward.clone().set(-f.z,0,f.x);
+          const roadblock=game.getaway.nextBlock, light=game.getaway.target;
+          if(roadblock)target.addScaledVector(right,roadblock.side*6.3);
+          else if(light){
+            const lane=(light.x-target.x)*right.x+(light.z-target.z)*right.z;
+            target.addScaledVector(right,lane>=0?-5.2:5.2);
+          }
+        }
         const yaw = Math.atan2(pos.x - target.x, pos.z - target.z);
         const error = Math.atan2(Math.sin(yaw - player.mesh.rotation.y), Math.cos(yaw - player.mesh.rotation.y));
         const fast = !trailing && modeId !== 'time';
         const speed = Math.abs(error) > .45 ? 9 : trailing ? 12 : benchmark ? 65 : fast ? 47 : 23;
         game.keys = { KeyW: player.speed < speed, KeyS: player.speed > speed + 1, KeyA: error > .035, KeyD: error < -.035, ShiftLeft: fast && Math.abs(error) < .10 && player.speed > 24 };
         game.simulate(1 / 60);
+        if(modeId==="escape" && ticks%120===0) {
+          const traffic=world.traffic.filter(a=>a.mesh.position.distanceTo(pos)<12).map(a=>[Math.round(a.speed),a.mesh.position.toArray().map(Math.round)]);
+          chaseTrace.push({t:Math.round(game.elapsed),gate:player.next,speed:Math.round(player.speed),health:Math.round(player.health),headingError:+error.toFixed(2),gap:Math.round(target.distanceTo(pos)),pos:pos.toArray().map(Math.round),contact:game.pursuitContact,traffic,airHits:game.getaway.airHits,blocksHit:game.getaway.blocksHit});
+          if(chaseTrace.length>12)chaseTrace.shift();
+        }
         if(player.cut)branches.add(player.cut.road.label);
         peakSpeed=Math.max(peakSpeed,player.speed);
         if(player.onGravel)gravelTicks++;
@@ -123,8 +145,21 @@ try {
             nearby:nearby.map(a=>[a.name,a.next,a.speed,a.mesh.position.toArray()]),obstacles:obstacles.map(o=>o.position.toArray())}));
         }
       }
+      if(modeId==="escape" && game.phase==="extraction"){
+        const stamp=game.elapsed, beats=new Set();
+        for(let frame=0;frame<440 && game.phase==="extraction";frame++){
+          game.simulate(1/60);
+          if(frame%6===0 && game.phase==="extraction"){
+            ui.updateHUD(game.hudState());beats.add(ui.hud.dataset.getawayBeat);
+          }
+        }
+        if(game.elapsed!==stamp || !["landing","boarding","away"].every(beat=>beats.has(beat)))
+          throw Error("The extraction flight must show landing, boarding and departure with the clock stopped");
+        if(!game.getaway.bursts || game.getaway.blocksCleared+game.getaway.blocksHit<1)
+          throw Error("The driven chase did not encounter both the helicopter and a roadblock");
+      }
       if (player.lap !== goal || game.phase !== 'finished') {
-        throw Error(map.id + ': stopped at gate ' + player.next + ', sample ' + nearest + ', position ' + player.mesh.position.toArray() + ', elapsed ' + game.elapsed + ', result ' + document.querySelector('.result h1')?.textContent);
+        throw Error(map.id + ': stopped at gate ' + player.next + ', sample ' + nearest + ', position ' + player.mesh.position.toArray() + ', elapsed ' + game.elapsed + ', result ' + document.querySelector('.result h1')?.textContent + (chaseTrace.length ? JSON.stringify(chaseTrace):''));
       }
       if (modeId === 'escape' && document.querySelector('.result h1')?.textContent !== 'ESCAPED THE HEAT') {
         throw Error(map.id + ': escape run ended without reaching extraction');
@@ -172,7 +207,7 @@ try {
         throw Error(map.name+" shortcut choices did not match the driven line: "+[...branches].join(", "));
       }
       if (!cornerCalls) throw Error(map.id + ' completed without any advance corner guidance');
-      laps.push({ map: map.id, vehicle:vehicle.name, maxKph:Math.round(peakSpeed*5.7), shortcuts:[...branches], gravelSeconds:Math.round(gravelTicks/60), services, serviceSeconds:Math.round(serviceTicks/60*100)/100, cornerCalls, brakeCalls, place, rivals: field.map((a) => [a.lap, a.next]), mode: modeId, laps: player.lap, seconds: Math.round(ticks / 60), gatesPerLap: world.route.length });
+      laps.push({ map: map.id, vehicle:vehicle.name, maxKph:Math.round(peakSpeed*5.7), shortcuts:[...branches], gravelSeconds:Math.round(gravelTicks/60), services, serviceSeconds:Math.round(serviceTicks/60*100)/100, ...(game.getaway?{roadblocksCleared:game.getaway.blocksCleared,roadblocksHit:game.getaway.blocksHit,airBursts:game.getaway.bursts,airHits:game.getaway.airHits,integrity:Math.round(player.health)}:{}), cornerCalls, brakeCalls, place, rivals: field.map((a) => [a.lap, a.next]), mode: modeId, laps: player.lap, seconds: Math.round(ticks / 60), gatesPerLap: world.route.length });
       if (modeId === 'time' && !benchmark) {
         ui.start();
         const replay = game.pace.reference;

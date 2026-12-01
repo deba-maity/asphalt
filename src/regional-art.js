@@ -3,7 +3,7 @@ import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 
 // A unit-sized outcrop. Recessed bedding planes and uneven ledges break up the
 // silhouette; the coloured faces keep the bands readable from a moving car.
-export function sandstone(seed) {
+export function sandstone(seed,form=0) {
   const angles = 14,
     positions = [],
     colors = [];
@@ -24,13 +24,22 @@ export function sandstone(seed) {
   const rings = strata.map(([height, radius], row) =>
     Array.from({ length: angles }, (_, i) => {
       const a = (i / angles) * 2 * Math.PI;
-      const wall =
-        1 + 0.1 * Math.sin(a * 3 + seed) + 0.08 * Math.cos(a * 5 - seed);
-      const relief = 0.023 * Math.sin(a * 2 + seed + row * 0.12);
+      const top=height+.5;
+      const cleft=Math.max(0,Math.cos(a*2+seed*.79))**7;
+      const wall=1+.13*Math.sin(a*3+seed)+.09*Math.cos(a*5-seed)-cleft*(.08+.16*top);
+      const crown=1+top*(.24*Math.cos(seed*1.3)+.11*Math.sin(a+seed));
+      // Broad tablelands, eroded spires, thin fins and tilted shelves share
+      // bedding planes, but their crests catch the horizon differently.
+      const spire=form===1 ? 1-.76*top**1.65 : 1;
+      const fin=form===2 ? 1-.46*top : 1;
+      const shoulder=form===3 ? 1-.22*top+.12*Math.sin(top*Math.PI) : 1;
+      const shear=(form===3?.15:form===1?.10:.045)*top;
+      const notch=form===2 ? .14*top*top*Math.max(0,Math.cos(2*a+seed)) : 0;
+      const relief=.022*Math.sin(a*2+seed+row*.12)+top*.040*Math.sin(a+seed*.83)-notch;
       return [
-        0.49 * radius * wall * Math.cos(a) + 0.045 * height,
-        height + relief,
-        0.47 * radius * wall * Math.sin(a) - 0.06 * height,
+         .49*radius*wall*crown*spire*fin*Math.cos(a)+shear*Math.cos(seed),
+        height+relief,
+        .47*radius*wall*crown*spire*shoulder*Math.sin(a)+shear*Math.sin(seed),
       ];
     }),
   );
@@ -49,8 +58,10 @@ export function sandstone(seed) {
     }
   const cap = rings.at(-1),
     top = new THREE.Color(0xc39975);
+  const summit=cap.reduce((v,p)=>v.map((n,j)=>n+p[j]/angles),[0,0,0]);
+  summit[1]+=(form===1?.035:.004);
   for (let i = 0; i < angles; i++)
-    tri([0.01, 0.5, 0], cap[(i + 1) % angles], cap[i], top);
+    tri(summit,cap[(i+1)%angles],cap[i],top);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -90,48 +101,4 @@ export function facadeBox() {
   // Assign the roof to the coping strip rather than stretching windows across it.
   for (let i = 8; i < 16; i++) uv.setXY(i, 0.015, 0.985);
   return g;
-}
-
-export function paintFrontage(ctx, w, h, coast) {
-  ctx.fillStyle = coast ? "#d3c9ac" : "#706a67";
-  ctx.fillRect(0, 0, w, h);
-  if (coast) {
-    for (let y = 15; y < h - 12; y += 31) {
-      for (let x = 6; x < w - 6; x += 28) {
-        ctx.fillStyle = "#6c96a1";
-        ctx.fillRect(x, y, 19, 18);
-        ctx.fillStyle = "#345969";
-        ctx.fillRect(x, y + 3, 19, 10);
-        ctx.fillStyle = "#b3b2a4";
-        ctx.fillRect(x + 9, y, 2, 16);
-        ctx.fillStyle = "#45555a";
-        ctx.fillRect(x - 2, y + 15, 23, 1);
-      }
-      ctx.fillStyle = "#8f8675";
-      ctx.fillRect(0, y + 20, w, 4);
-      ctx.fillStyle = "#e1d7c0";
-      ctx.fillRect(0, y + 19, w, 2);
-    }
-  } else {
-    for (let x = 1; x < w; x += 5) {
-      ctx.fillStyle = "#938a7b";
-      ctx.fillRect(x, 0, 1, h);
-    }
-    for (let x = 10; x < w; x += 48) {
-      ctx.fillStyle = "#333e41";
-      ctx.fillRect(x, 18, 36, 12);
-      ctx.fillStyle = "#768d8f";
-      ctx.fillRect(x + 1, 19, 33, 5);
-      ctx.fillStyle = "#4b5555";
-      ctx.fillRect(x, h * 0.55, 34, h * 0.45);
-      for (let y = h * 0.55 + 5; y < h; y += 6) {
-        ctx.fillStyle = "#666d69";
-        ctx.fillRect(x + 2, y, 30, 1);
-      }
-    }
-    ctx.fillStyle = "#9c5c41";
-    ctx.fillRect(0, 39, w, 6);
-  }
-  ctx.fillStyle = coast ? "#a39c8a" : "#68696b";
-  ctx.fillRect(0, 0, w, 7);
 }

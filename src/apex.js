@@ -1,5 +1,6 @@
 import { vehicleAsset } from "./vehicle-model.js";
-const model=vehicleAsset(new URL("./models/apex.glb",import.meta.url).href);
+import apexURL from "./models/apex.glb?url&race-model";
+const model=vehicleAsset(apexURL);
 export const loadApex=urgent=>model.load(urgent);
 
 export function createApex(root,data,paint) {

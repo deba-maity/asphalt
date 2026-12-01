@@ -9,7 +9,7 @@ export function eventLaps(mode, requested) {
 }
 
 const tyres = {
-  dirt: [1,.99,1], rally: [.90,.93,.97], monster: [.94,.92,.90],
+  dirt: [.92,.99,1], rally: [.86,.93,.97], monster: [.89,.92,.90],
   cruiser: [.66,.74,.79], naked: [.62,.70,.80], interceptor: [.62,.67,.77],
   hyper: [.39,.47,.67], super: [.44,.51,.69], sport: [.49,.57,.76],
 };

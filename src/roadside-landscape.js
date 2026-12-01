@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import {inLoadingBay} from "./freight.js";
-import { districtTexture, surfaces, foliage } from "./district-images.js";
-import plans from "./landscape/planting.json";
+import { districtTexture, surfaces, foliageAtlas, landCover } from "./district-images.js";
 
 // Width / height and the position of the trunk at ground level in each photograph.
 const silhouettes = [[.984,.482],[.838,.351],[.305,.509],[.947,.476],[1.401,.479],[1.065,.393]];
@@ -15,8 +14,32 @@ export function districtGround(id) {
   return texture;
 }
 
+// One ground draw blends the close-up surface with a district-scale survey.
+export function groundCover(world, material, repeats) {
+  const [pattern, tile] = landCover[world.map.id];
+  const mask=districtTexture(pattern,"#000000");
+  const detail=districtTexture(tile,groundColors[world.map.id]);
+  detail.colorSpace=THREE.SRGBColorSpace;
+  detail.wrapS=detail.wrapT=THREE.MirroredRepeatWrapping;
+  detail.anisotropy=4;
+  world.textures.push(mask,detail);
+  material.onBeforeCompile = shader => {
+    shader.uniforms.groundCoverMask={value:mask};
+    shader.uniforms.groundCoverTile={value:detail};
+    shader.uniforms.groundRepeats={value:repeats};
+    shader.fragmentShader = "uniform sampler2D groundCoverMask, groundCoverTile; uniform float groundRepeats;\n"+shader.fragmentShader;
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
+      vec3 baseSoil = texture2D(map, vMapUv).rgb;
+      float cover = texture2D(groundCoverMask, vMapUv / groundRepeats).r;
+      vec2 soilUV = vec2(vMapUv.x*.94 + vMapUv.y*.34, vMapUv.y*.94 - vMapUv.x*.34) * 2.24;
+      vec3 gravelOrGrass = texture2D(groundCoverTile, soilUV).rgb;
+      diffuseColor.rgb *= mix(baseSoil, gravelOrGrass, smoothstep(.04, .96, cover));
+    `);
+  };
+}
+
 function makeFoliageMaterial(world) {
-  const atlas = districtTexture(foliage, null);
+  const atlas = districtTexture(foliageAtlas(world.textureProfile), null);
   atlas.colorSpace = THREE.SRGBColorSpace;
   const material = world.basic({map:atlas, vertexColors:true, alphaTest:.31, side:THREE.DoubleSide, color:0xffffff});
   const wind = {value:0};
@@ -56,8 +79,7 @@ function rootShadows(world, plots, ground) {
   const shadeMesh=new THREE.Mesh(geo,material);shadeMesh.name="Roadside root shadows";shadeMesh.userData.planting=true;world.group.add(shadeMesh);
 }
 
-export function plantDistrict(world) {
-  const planned=plans[world.map.id][world.lowPower?"compact":"full"];
+export function plantDistrict(world, planned) {
   const plots=world.map.id==="dock"?planned.filter(([x,z])=>!inLoadingBay(x,z,3)):planned;
   const material=makeFoliageMaterial(world);
   const ground=world.map.id==="neon"?-.095:-.35;

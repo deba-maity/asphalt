@@ -71,7 +71,7 @@ try{
   const invited = await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
   invited.setDefaultTimeout(90000);
   const inviteAddress = new URL(url);
-  inviteAddress.hash = 'lap=coast.bike0.10238.r2';
+  inviteAddress.hash = 'lap=coast.bike0.10238.r3';
   await invited.goto(inviteAddress.href);
   await invited.getByRole('heading', {name:'Beat 01:42.38'}).waitFor();
   assert.match(await invited.locator('.lap-invite').innerText(), /Volt Arrow/);

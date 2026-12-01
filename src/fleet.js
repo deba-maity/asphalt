@@ -1,10 +1,11 @@
 import { vehicleAsset } from "./vehicle-model.js";
 
+const urls=import.meta.glob("./models/fleet/*.glb",{eager:true,query:"?url&race-model",import:"default"});
 const assets=new Map();
 export function fleetModel(slug) {
   if(!assets.has(slug)) {
-    const url=new URL(`./models/fleet/${slug}.glb`,import.meta.url);
-    assets.set(slug,vehicleAsset(url.href));
+    const url=urls["./models/fleet/"+slug+".glb"];
+    assets.set(slug,vehicleAsset(url));
   }
   return assets.get(slug);
 }

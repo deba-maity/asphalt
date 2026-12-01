@@ -63,7 +63,7 @@ try {
           const { World } = await import("/src/world.js");
           const { maps, districtSize } = await import("/src/data.js");
           const scene = new THREE.Scene();
-          const world = new World(
+          const world = await World.create(
             scene,
             maps.find((m) => m.id === id),
           );

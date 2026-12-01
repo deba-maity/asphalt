@@ -6,7 +6,7 @@ import {raceTime} from '../src/timing.js';
 test('a shared lap uses the displayed hundredth, the original road and the same vehicle', () => {
   const address = 'https://example.com/games/nightshift/?preview=1#old';
   const link = lapChallengeLink(address, 'coast', 'bike0', 102.376);
-  assert.equal(link, 'https://example.com/games/nightshift/#lap=coast.bike0.10238.r2');
+  assert.equal(link, 'https://example.com/games/nightshift/#lap=coast.bike0.10238.r3');
   const target = readLapChallenge(new URL(link).hash);
   assert.equal(target.map.id, 'coast');
   assert.equal(target.vehicle.id, 'bike0');
@@ -23,13 +23,13 @@ test('incomplete, unknown or out-of-range challenges leave the home screen avail
 
 test('a Meridian challenge identifies its layout and an older link still opens the original car', () => {
   const link = lapChallengeLink('https://example.com/game/', 'neon', 'car0', 96.4);
-  assert.equal(new URL(link).hash, '#lap=neon.car0.9640.r3');
+  assert.equal(new URL(link).hash, '#lap=neon.car0.9640.r4');
   assert.equal(readLapChallenge(new URL(link).hash).previousLayout, false);
-  const old = readLapChallenge('#lap=neon.car0.9640.r2');
+  const old = readLapChallenge('#lap=neon.car0.9640.r3');
   assert.equal(readLapChallenge('#lap=coast.bike0.10238').previousLayout, true);
   assert.equal(old.previousLayout, true);
   assert.equal(old.vehicle.id, 'car0');
-  assert.equal(readLapChallenge('#lap=neon.car0.9640.r4'), null);
+  assert.equal(readLapChallenge('#lap=neon.car0.9640.r5'), null);
 });
 
 test('the displayed finish, stored millisecond record and challenge agree at a rounding boundary', () => {

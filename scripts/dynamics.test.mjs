@@ -5,6 +5,22 @@ import { driveStep } from '../src/driving.js';
 import { vehicles } from '../src/data.js';
 import { advanceRoute, angleDelta, deflectVelocity, moveStreetTraffic, trafficSpeedLimits } from '../src/route-motion.js';
 
+test('every chassis reaches its paved top speed and loses speed on loose roads',()=>{
+  for (const spec of vehicles) {
+    const car={speed:0,heading:0,boost:100,onGravel:false};
+    for(let tick=0;tick<45*60;tick++)driveStep(car,{gas:1},spec,1/60);
+    const tarmac=car.speed;
+    assert(Math.abs(tarmac*5.7-spec.maxSpeed)<.01,spec.name+" paved speed");
+    car.onGravel=true;
+    for(let tick=0;tick<20*60;tick++)driveStep(car,{gas:1},spec,1/60);
+    const dirt=car.speed;
+    assert(dirt<tarmac*.95,spec.name+" loose-surface limit");
+    for(let tick=0;tick<4*60;tick++)driveStep(car,{gas:1,boost:true},spec,1/60);
+    assert(car.speed<tarmac,spec.name+" cannot boost to paved top speed on dirt");
+    if(spec.profile==="dirt")assert(dirt>.9*tarmac,"Enduro retains its gravel advantage");
+  }
+});
+
 test('battery mode draws once per 30 Hz deadline on a rounded 60 Hz display clock', () => {
   let last = 100, draws = 0;
   for (let i = 1; i <= 600; i++) {

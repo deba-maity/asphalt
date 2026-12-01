@@ -20,7 +20,7 @@ try {
     plans[compact?"compact":"full"]=await page.evaluate(async()=>{
       const THREE=await import("/node_modules/three/build/three.module.js");
       const {World}=await import("/src/world.js"),{maps}=await import("/src/data.js");
-      const w=new World(new THREE.Scene(),maps.find(m=>m.id==="neon"));
+      const w=await World.create(new THREE.Scene(),maps.find(m=>m.id==="neon"));
       const occupied=[],bounds=new THREE.Box3(),matrix=new THREE.Matrix4();
       w.group.updateMatrixWorld(true);
       // The later street frontages and outer skyline have their own meshes.

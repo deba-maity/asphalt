@@ -61,6 +61,7 @@
 }
 .start-garage strong { display: block; font: 650 22px/1.1 "Barlow Condensed",sans-serif; letter-spacing: .01em; }
 .start-garage i, .event-card i { font-style: normal; color: var(--orange); }
+.start-garage .starting-car { background-image: url("./garage/apex-portrait.webp"); background-size: 100% 100%; }
 .start-garage .start-thumb { display: block; position: static; width: 82px; height: 46px; transform: none; }
 .event-panel.screen { padding: 0; }
 .panel-inner { padding-top: max(clamp(12px, 3vh, 28px), env(safe-area-inset-top)); }
@@ -99,6 +100,11 @@
 .event-panel .garage-control-row, .event-panel .fleet-head, .event-panel .fleet-filters { flex-wrap: wrap; }
 .event-panel .settings-modern label { min-width:0; }
 .event-panel .settings-modern select { max-width:100%; }
+.pause-graphics { width: min(100%, 300px); text-align: left; color: #d6ded7; }
+.pause-graphics summary { padding: 8px 4px; cursor: pointer; font-size: 16px; }
+.pause-graphics label, .pause-graphics small { display: block; padding: 4px; }
+.pause-graphics select { width: 100%; margin-top: 4px; padding: 7px; background: #1d2625; color: #f5f3e9; border: 1px solid #606865; }
+.pause-graphics small { font-size: 13px; line-height: 1.25; }
 .pause-overlay { overflow-y: auto; justify-content: safe center; }
 @media (max-width: 700px) {
   .panel-inner, .start-inner { padding-inline: max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); }

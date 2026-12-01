@@ -1,3 +1,4 @@
+import {GetawayStory,bankPhoto} from "./getaway-story.js";
 import { warmDistrict } from "./district-images.js";
 import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
@@ -23,6 +24,7 @@ const portraitPosition=new Map(vehicles.map((spec,index)=>[spec.id,
 const stat = (label, value, color = "cyan", pct = value) =>
   `<div class="stat"><span>${label}</span><i><b style="width:${Math.max(0, Math.min(100, pct))}%;--stat-color:${color}"></b></i><strong>${value}</strong></div>`;
 const QUALITY_LABELS = {
+  auto: "AUTOMATIC · DEVICE DEFAULT",
   battery: "BATTERY SAVER · 30 FPS",
   balanced: "BALANCED · 60 FPS",
   quality: "HIGH FIDELITY · 60 FPS",
@@ -71,7 +73,7 @@ function maneuverIcon(label) {
   return "straight";
 }
 
-function mapArt(map) {
+function mapArt(map,pursuit=false) {
   const preview = coursePreview(map);
   return `<div class="map-art district-photo" aria-hidden="true">
     <img src="${districtPhotos[map.id]}" alt="" width="640" height="432" decoding="async">
@@ -80,11 +82,12 @@ function mapArt(map) {
       <use href="#circuit-${map.id}" fill="none" stroke="#586976" stroke-width="3.5"/>
       ${preview.cuts.map(path => `<path d="${path}" fill="none" stroke="#ffbe77" stroke-width="2.5" stroke-dasharray="5 4"/>`).join("")}
       <g fill="none" stroke="#65ffcb" stroke-width="3.6" stroke-linejoin="round">
-        <use class="plan-main" href="#circuit-${map.id}"/>
-        <path class="plan-shortcuts" d="${preview.viaCuts}"/>
+        ${pursuit ? `<path class="plan-main" d="${preview.getaway.circuit}"/>` : `<use class="plan-main" href="#circuit-${map.id}"/>`}
+        <path class="plan-shortcuts" d="${pursuit ? preview.getaway.viaCuts : preview.viaCuts}"/>
       </g>
       ${preview.gravel.map(path => `<path class="plan-main" d="${path}" fill="none" stroke="#e6ac72" stroke-width="3.6"/>`).join("")}
-      <circle cx="${preview.start[0]}" cy="${preview.start[1]}" r="4" fill="white" stroke="#142326" stroke-width="1.5"/>
+      <circle cx="${preview.start[0]}" cy="${preview.start[1]}" r="${pursuit?6:4}" fill="white" stroke="#142326" stroke-width="1.5"/>
+      ${pursuit?`<text x="${preview.start[0]}" y="${preview.start[1]}" dy=".35em" text-anchor="middle" fill="#163f38" font-family="sans-serif" font-size="8" font-weight="bold">H</text><circle cx="${preview.getaway.start[0]}" cy="${preview.getaway.start[1]}" r="4" fill="#ffae67" stroke="#30221c" stroke-width="1.5"/>`:""}
     </svg>
   </div>`;
 }
@@ -117,6 +120,7 @@ export class UI {
     this.root.innerHTML = `<main id="menu-layer"></main><section id="hud" hidden><div class="hud-vignette"></div><div class="hud-top"><div class="wordmark small">NIGHTSHIFT<span>//</span></div><div class="objective-stack"><span id="objective">RACE // 3 LAPS</span><i class="route-progress"><b id="route-progress"></b></i></div><div class="race-tools"><div class="timing-stack"><div id="timer">00:00.00</div><span id="pace-note" hidden></span></div><button class="pause-button" data-action="pause" aria-label="Pause race"><svg viewBox="0 0 20 20" aria-hidden="true" width="18" height="18" fill="currentColor"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg></button></div></div><div id="countdown"></div><span id="driving-feedback" hidden></span><div id="event-feed"><svg class="maneuver-icon" viewBox="0 0 40 40" aria-hidden="true"><path/></svg><div class="maneuver-copy"><small id="route-location"></small><b id="drive-state">HOLD THE LINE</b><span id="drive-detail">CHECKPOINT LINKED</span></div><strong id="corner-speed" hidden></strong></div><div class="hud-bottom"><div class="mini-wrap"><canvas id="minimap" width="170" height="170"></canvas><span>ROUTE LINK</span><b>MAP</b></div><div class="readouts"><div class="speed-pod"><div class="rev-row"><span class="gear-indicator">GEAR <b id="current-gear">N</b></span><span class="shift-lights" aria-hidden="true"><i></i></span></div><span class="sr-only">Speed</span><strong id="speed">000</strong><em>KM/H</em></div><div class="meter"><label><span id="nitro-label">NITRO</span> <b id="nitro-text">100</b></label><i><b id="nitro"></b></i><label class="armor">INTEGRITY <b id="health-text">100</b></label><i class="health"><b id="health"></b></i></div></div><div class="race-state"><b id="position">LAP 1 / 3</b><span id="checkpoint">CHECKPOINT 1</span><div id="wanted"></div></div></div><div class="touch-controls" aria-label="Driving controls"><div class="touch-steering"><button data-drive="KeyA" aria-label="Steer left">❮</button><button data-drive="KeyD" aria-label="Steer right">❯</button></div><div class="touch-weapons"><button data-drive="KeyF" aria-label="Fire gun">FIRE</button><button data-drive="KeyR" aria-label="Launch rocket">ROCKET</button></div><div class="touch-pedals"><button class="touch-nitro" data-drive="ShiftLeft" aria-label="Use nitro">NITRO</button><button data-drive="Space" aria-label="Drift">DRIFT</button><button data-drive="KeyS" aria-label="Brake and reverse">BRAKE</button><button class="touch-gas" data-drive="KeyW" aria-label="Accelerate">GAS</button></div></div></section><div id="toast" role="status" aria-live="polite"></div>`;
     this.layer = this.root.querySelector("#menu-layer");
     this.hud = this.root.querySelector("#hud");
+    this.getawayStory = new GetawayStory(this.hud);
     this.service = document.createElement("aside");
     this.service.className = "pit-service";
     this.service.hidden = true;
@@ -156,7 +160,9 @@ export class UI {
   }
 
   action(action, data) {
+    if (["start","take-challenge","join","lobby-start","restart-solo"].includes(action)) this.game.audio.unlock();
     if (action === "pause") this.game.togglePause();
+    if (action === "skip-getaway") this.game.skipGetawayScene();
     if (action === "skip-pit-scene") {this.pitScene?.close();this.pitScene=null;}
     if (action === "take-challenge") {
       const invite = readLapChallenge(location.hash);
@@ -200,7 +206,8 @@ export class UI {
     }
     if (action === "choose-map") {
       this.map = maps.find((m) => m.id === data.id) || maps[0];
-      warmDistrict(this.map.id);
+      this.game.warmCourse(this.map,this.mode.id).catch(() => {});
+      warmDistrict(this.map.id,this.game.qualityMode);
       this.showVehicle();
     }
     if (action === "choose-vehicle") {
@@ -299,14 +306,14 @@ export class UI {
         <nav aria-label="Main menu"><button data-action="lobby">${this.pagesHosted ? "Race a friend" : "Crew lobby"}</button><button data-action="settings" aria-label="Open settings">Settings</button></nav></header>
       <picture class="start-photo"><source media="(max-aspect-ratio: 4/5)" srcset="${verticalGrid}"><img src="${gridPhoto}" width="1660" height="664" alt="A silver coupe waits under the flag at the night meet." fetchpriority="high"></picture>
       <div class="start-actions"><button class="primary start-racing" data-action="modes">HIT THE STREETS <span aria-hidden="true">↗</span></button>
-        <button class="start-garage" data-action="garage"><span class="start-thumb vehicle-thumbnail" style="${portraitPosition.get(this.vehicle.id)}" aria-hidden="true"></span><span><small>Garage</small><strong>${esc(this.vehicle.name)}</strong></span><i aria-hidden="true">→</i></button></div>
+        <button class="start-garage" data-action="garage"><span class="start-thumb vehicle-thumbnail ${this.vehicle.id===vehicles[0].id ? "starting-car" : ""}" style="${portraitPosition.get(this.vehicle.id)}" aria-hidden="true"></span><span><small>Garage</small><strong>${esc(this.vehicle.name)}</strong></span><i aria-hidden="true">→</i></button></div>
     </div></section>`;
   }
 
   showModes() {
     this.game.clearPreview();
     const formats = {sprint: "1 lap", race: "Circuit", time: "Solo lap", escape: "Pursuit", cruise: "Open route"};
-    const images = {sprint: gridPhoto, race: districtPhotos.neon, time: districtPhotos.mesa, escape: districtPhotos.dock, cruise: districtPhotos.coast};
+    const images = {sprint: gridPhoto, race: districtPhotos.neon, time: districtPhotos.mesa, escape: bankPhoto, cruise: districtPhotos.coast};
     const ordered = ["sprint", "race", "time", "escape", "cruise"].map(id => modes.find(m => m.id === id));
     const cards = ordered.map(mode => `<button class="event-card ${mode.id === "sprint" ? "event-featured" : ""}" data-action="choose-mode" data-id="${mode.id}">
       <img alt="" src="${images[mode.id]}" width="640" height="432"><span class="event-copy"><small>${formats[mode.id]}</small><strong>${esc(mode.title)}</strong><span>${esc(mode.detail)}</span></span><i aria-hidden="true">↗</i></button>`).join("");
@@ -371,13 +378,16 @@ export class UI {
   showMaps() {
     this.game.clearPreview();
     const selected = this.map?.id || "neon";
+    const pursuit = this.mode.id === "escape";
     const cards = maps
       .map(
         (m) => {
           const preview = coursePreview(m);
+          const skipped = pursuit ? preview.getaway.skippedMetres : 0;
           const laps=eventLaps(this.mode.id,this.raceLaps);
           const isRace=this.mode.id==="sprint" || this.mode.id==="race";
           const eventFormat = (route) => {
+            if (pursuit) return route === "main" ? "BANK TO PICKUP" : `${m.shortcuts.length} CUTS`;
             if (!isRace) return route === "main" ? `${m.route.length*gatesPerSegment} GATES` : `${m.shortcuts.length} CUTS`;
             const seconds = m.lapPace[route] * laps;
             const approx = Math.floor(seconds/60) + ":" + String(seconds%60).padStart(2,"0");
@@ -387,18 +397,18 @@ export class UI {
           const record = raceRecord(m.id, this.mode.id, this.difficulty, laps);
           const best = this.mode.id === "time" ? districtBest(m.id) : record ? record.at(-1) / 1000 : null;
           return `<button class="map-card map-${m.id} ${selected === m.id ? "selected" : ""}" data-action="choose-map" data-id="${m.id}">
-            ${mapArt(m)}
+            ${mapArt(m,pursuit)}
             <div class="map-card-copy">
               <span>${esc(m.tag)}</span><h2>${esc(m.name)}</h2>
               <div class="map-facts">
-                <b class="plan-main">${(preview.metres*laps/1000).toFixed(2)} KM</b>
-                <b class="plan-shortcuts">${(preview.cutMetres*laps/1000).toFixed(2)} KM</b>
+                <b class="plan-main">${((preview.metres-skipped)*laps/1000).toFixed(2)} KM</b>
+                <b class="plan-shortcuts">${((preview.cutMetres-skipped)*laps/1000).toFixed(2)} KM</b>
                 <span class="plan-main">${eventFormat("main")}</span>
                 <span class="plan-shortcuts">${eventFormat("cuts")}</span>
               </div>
               <p class="course-character">${esc(m.character)}</p>
-              <small class="course-spec plan-main">${preview.corners} bends · ${straight} m longest straight</small>
-              <small class="course-spec plan-shortcuts">${m.shortcuts.length} shortcuts · ${((preview.metres-preview.cutMetres)/1000).toFixed(2)} km saved per lap</small>
+              <small class="course-spec plan-main">${pursuit?`Pickup at ${esc(m.getaway.pickup)}`:`${preview.corners} bends · ${straight} m longest straight`}</small>
+              <small class="course-spec plan-shortcuts">${m.shortcuts.length} gravel cuts · ${((preview.metres-preview.cutMetres)/1000).toFixed(2)} km shorter</small>
               ${preview.gravelPercent ? `<small class="surface-note">${preview.gravelPercent}% gravel · Enduro or rally</small>` : ""}
               ${best ? `<small class="map-best">BEST ${time(best)}</small>` : ""}
             </div>
@@ -410,7 +420,7 @@ export class UI {
     this.shell(
       `${esc(this.mode.title).toUpperCase()} // ROUTE SELECT`,
       "Choose a district",
-      `<div class="map-selector" data-guide="${this.game.guideShortcuts ? "cuts" : "main"}"><div class="map-selector-head"><div><div class="format-controls">${this.mode.id==="race"?this.lapSelector("race-laps"):""}<label class="route-guide-choice">ROUTE GUIDE <select id="route-guide"><option value="main" ${!this.game.guideShortcuts ? "selected" : ""}>Main circuit</option><option value="cuts" ${this.game.guideShortcuts ? "selected" : ""}>Via shortcuts</option></select></label></div><p>The green racing line follows your guide. At a fork, either road counts.</p></div></div><div class="map-grid-premium">${cards}</div><div class="course-legend" aria-label="Course map legend"><span><i></i>Your route</span><span><i></i>Optional shortcut</span><span><i></i>Start / finish</span></div></div>`,
+      `<div class="map-selector" data-guide="${this.game.guideShortcuts ? "cuts" : "main"}"><div class="map-selector-head"><div><div class="format-controls">${this.mode.id==="race"?this.lapSelector("race-laps"):""}<label class="route-guide-choice">ROUTE GUIDE <select id="route-guide"><option value="main" ${!this.game.guideShortcuts ? "selected" : ""}>Main circuit</option><option value="cuts" ${this.game.guideShortcuts ? "selected" : ""}>Via shortcuts</option></select></label></div><p>The green line follows your guide. Shortcuts run on dirt. Road tyres lose speed there.</p></div></div><div class="map-grid-premium">${cards}</div><div class="course-legend" aria-label="Course map legend"><span><i></i>Your route</span><span><i></i>Optional shortcut</span><span><i></i>${pursuit ? "Bank start / H pickup" : "Start / finish"}</span></div></div>`,
       this.mapBack,
     );
   }
@@ -468,7 +478,7 @@ export class UI {
     const laps = eventLaps(this.mode.id,this.raceLaps);
     const range = tankRange(vehicle,this.passenger?.id);
     const stops = Math.floor((laps-1)/range);
-    const route = this.map.id==="mesa" ? (["dirt","rally","monster"].includes(vehicle.profile) ? "Loose-surface tyres" : "Road tyres · less grip on gravel") : "";
+    const route = (this.map.id==="mesa" || this.game.guideShortcuts) ? (["dirt","rally","monster"].includes(vehicle.profile) ? "Loose-surface tyres" : "Road tyres · less grip on gravel") : "";
     const strategy = this.mode.id==="race" && laps>1 ? (stops ? `${stops} service stop${stops===1?"":"s"} · 5s each` : "Full distance on one tank") : "";
     const briefing = !garage ? [esc(this.map.name),hasStreetMeet(this.mode.id) ? laps+" "+(laps===1?"lap":"laps") : "", route,strategy].filter(Boolean).join(" · ") : esc(vehicle.type);
     const pitChoice = !garage && stops && this.mode.id==="race" && this.passenger ? `<label class="pit-choice"><input id="pit-vignette" type="checkbox" ${this.pitVignette?"checked":""}> Share a kiss at the pit stop</label>` : "";
@@ -620,12 +630,24 @@ export class UI {
         return; // All clients start from the same server acknowledgement.
       }
     }
+    if (!this.game.courseReady(this.map,this.mode.id)) {
+      this.game.clearPreview();
+      this.hud.hidden = true;
+      this.layer.innerHTML = '<section class="boot-screen" aria-live="polite"><h1>NIGHTSHIFT<span>//</span></h1><div class="boot-line"><i></i></div><small>Loading ' + esc(this.map.name) + '</small><button data-action="home">MAIN MENU</button></section>';
+      const loading = this.layer.firstElementChild;
+      return this.game.warmCourse(this.map,this.mode.id).then(() => {
+        if (loading.isConnected) return this.start(lan,remoteStart);
+      }).catch(() => {
+        if (loading.isConnected) { this.exitToHome(); this.toast("The course could not load. Check your connection and try again."); }
+      });
+    }
     this.releaseDriving?.();
     this.game.clearPreview();
     this.layer.innerHTML = "";
     this.root.querySelector(".pause-overlay")?.remove();
     this.updateService(0);
     this.stopsSeen=0;this.finishWarmed=false;
+    this.getawayStory.clear();
     if(eventLaps(this.mode.id,this.raceLaps)>tankRange(this.vehicle,this.passenger?.id))warmPit(this.vehicle.kind,this.pitVignette && this.passenger);
     this.announcedLap = 1;
     this.hud.dataset.district = this.map.id;
@@ -639,7 +661,7 @@ export class UI {
     stateParent.append(this.raceState);
     this.hud.hidden = false;
     this.root.classList.toggle("manual-gas", !this.game.autoAccelerate);
-    this.game.start({
+    const started = this.game.start({
       mode: this.mode,
       map: this.map,
       vehicle: this.vehicle,
@@ -653,8 +675,14 @@ export class UI {
     });
     this.game.touch.active = matchMedia("(pointer: coarse)").matches;
     if (this.networked) this.game.setRemotePlayers(this.network.players);
+    return started.catch(error => {
+      console.error("Nightshift course startup failed", error);
+      this.exitToHome();
+      this.toast("The course could not start. Please retry.");
+    });
   }
   exitToHome() {
+    this.getawayStory.clear();
     this.afterDrive?.close();this.afterDrive=null;
     this.updateService(0);
     const leavingInvite = this.layer.querySelector('[data-action="take-challenge"]') || this.lapTarget?.hash === location.hash;
@@ -673,6 +701,16 @@ export class UI {
     if (leavingInvite) this.showHome();
     else this.openEntry();
   }
+  graphicsOptions() {
+    return Object.entries(QUALITY_LABELS).map(([id,label]) =>
+      `<option value="${id}" ${this.game.qualityChoice === id ? "selected" : ""}>${label}</option>`
+    ).join("");
+  }
+  graphicsHelp() {
+    const profile = QUALITY_LABELS[this.game.qualityMode].split(" · ")[0].toLowerCase();
+    const prefix = this.game.qualityChoice === "auto" ? "This device starts on " + profile + ". " : "";
+    return prefix + "Battery saver limits resolution and roadside density. High fidelity draws the full district to the longest distance.";
+  }
   showSettings() {
     this.game.clearPreview();
     const levels = ["easy", "medium", "hard"]
@@ -681,16 +719,11 @@ export class UI {
           `<button class="${this.difficulty === d ? "active" : ""}" data-action="difficulty" data-id="${d}">${d.toUpperCase()}</button>`,
       )
       .join("");
-    const profiles = Object.entries(QUALITY_LABELS)
-      .map(
-        ([id, label]) =>
-          `<option value="${id}" ${this.game.qualityMode === id ? "selected" : ""}>${label}</option>`,
-      )
-      .join("");
+    const profiles = this.graphicsOptions();
     this.shell(
       "Driving preferences",
       "Settings",
-      `<div class="settings settings-modern"><label>PERFORMANCE<select id="quality-mode">${profiles}</select><small>Battery saver limits frames and resolution for longer sessions. Balanced is the everyday setting. High fidelity adds resolution.</small></label><label>AI DIFFICULTY<span class="difficulty-row">${levels}</span></label><label class="setting-toggle"><span>AUTO ACCELERATE<small>On touchscreens, focus on steering. Braking cuts the throttle. Drifting feathers it.</small></span><input type="checkbox" id="auto-accelerate" ${this.game.autoAccelerate ? "checked" : ""}></label><label class="setting-toggle"><span>TIME TRIAL GHOST<small>Race your fastest recorded lap in each district.</small></span><input type="checkbox" id="pace-ghost" ${storage.getItem("nightshift-ghost") !== "false" ? "checked" : ""}></label><label class="setting-toggle"><span>REDUCED CAMERA MOTION<small>Steady field of view and no impact shake.</small></span><input type="checkbox" id="reduced-motion" ${this.game.reducedMotion ? "checked" : ""}></label><label class="setting-toggle"><span>GAME AUDIO<small>Engines, effects and co-driver voices.</small></span><input type="checkbox" id="audio-enabled" ${this.game.audio.enabled ? "checked" : ""}></label><p><a href="credits.html" target="_blank" rel="noopener">Model credits &amp; licenses</a></p><div class="control-reference"><span>DESKTOP</span><p>WASD / arrows · steer & drive<br>Space · drift &nbsp; Shift · nitro<br>F · gun &nbsp; R · rocket &nbsp; Esc · pause</p><span>CONTROLLER</span><p>D-pad / left stick · navigate or steer<br>A · choose or cycle an option &nbsp; B · back<br>RT / LT · gas / brake &nbsp; X · drift &nbsp; RB · nitro<br>LB · gun &nbsp; Y · rocket &nbsp; Start · pause</p><span>PHONE</span><p>Hold the steering arrows. Use drift, brake and nitro with your other thumb. Landscape gives you more room.</p></div></div>`,
+      `<div class="settings settings-modern"><label>GRAPHICS<select id="quality-mode" aria-describedby="graphics-help">${profiles}</select><small id="graphics-help">${this.graphicsHelp()}</small></label><label>AI DIFFICULTY<span class="difficulty-row">${levels}</span></label><label class="setting-toggle"><span>AUTO ACCELERATE<small>On touchscreens, focus on steering. Braking cuts the throttle. Drifting feathers it.</small></span><input type="checkbox" id="auto-accelerate" ${this.game.autoAccelerate ? "checked" : ""}></label><label class="setting-toggle"><span>TIME TRIAL GHOST<small>Race your fastest recorded lap in each district.</small></span><input type="checkbox" id="pace-ghost" ${storage.getItem("nightshift-ghost") !== "false" ? "checked" : ""}></label><label class="setting-toggle"><span>REDUCED CAMERA MOTION<small>Steady field of view and no impact shake.</small></span><input type="checkbox" id="reduced-motion" ${this.game.reducedMotion ? "checked" : ""}></label><label class="setting-toggle"><span>GAME AUDIO<small>Engines, effects and co-driver voices.</small></span><input type="checkbox" id="audio-enabled" ${this.game.audio.enabled ? "checked" : ""}></label><p><a href="credits.html" target="_blank" rel="noopener">Model credits &amp; licenses</a></p><div class="control-reference"><span>DESKTOP</span><p>WASD / arrows · steer & drive<br>Space · drift &nbsp; Shift · nitro<br>F · gun &nbsp; R · rocket &nbsp; Esc · pause</p><span>CONTROLLER</span><p>D-pad / left stick · navigate or steer<br>A · choose or cycle an option &nbsp; B · back<br>RT / LT · gas / brake &nbsp; X · drift &nbsp; RB · nitro<br>LB · gun &nbsp; Y · rocket &nbsp; Start · pause</p><span>PHONE</span><p>Hold the steering arrows. Use drift, brake and nitro with your other thumb. Landscape gives you more room.</p></div></div>`,
     );
   }
 
@@ -715,9 +748,13 @@ export class UI {
         storage.setItem("nightshift-guide-cuts", String(this.game.guideShortcuts));
         this.layer.querySelector(".map-selector").dataset.guide = e.target.value;
       }
-      if (e.target.id === "quality-mode") {
+      if (e.target.id === "quality-mode" || e.target.id === "pause-graphics") {
         this.game.applyQuality(e.target.value);
-        this.toast("Performance setting saved");
+        const help=this.layer.querySelector("#graphics-help");
+        if (help) help.textContent = this.graphicsHelp();
+        const summary=this.root.querySelector(".pause-graphics summary");
+        if (summary) summary.textContent = "Graphics · " + QUALITY_LABELS[this.game.qualityMode].split(" · ")[0].toLowerCase();
+        this.toast("Graphics setting saved");
       }
       if (e.target.id === "auto-accelerate") {
         this.game.autoAccelerate = e.target.checked;
@@ -827,6 +864,7 @@ export class UI {
 
   updateHUD(s) {
     if (this.hud.hidden) return;
+    if(this.game.getaway)this.getawayStory.update(this.game,s.dispatch);
     this.updateService(s.serviceRemaining,s.player);
     const driver=s.player;
     this.nitroLabel.textContent=driver.boosting?"BOOSTING":"NITRO";
@@ -893,8 +931,9 @@ export class UI {
         : pursuit
           ? "ESCAPE RUN"
           : this.mode.id === "cruise" ? "FREE DRIVE" : "TIME TRIAL";
-    this.root.querySelector("#checkpoint").textContent =
-      `CHECKPOINT ${s.next} / ${s.total}`;
+    this.root.querySelector("#checkpoint").textContent = pursuit
+      ? (s.pickupDistance >= 1000 ? (s.pickupDistance/1000).toFixed(1)+" KM" : 5*Math.ceil(s.pickupDistance/5)+" M")+" TO PICKUP"
+      : `CHECKPOINT ${s.next} / ${s.total}`;
     const instruction = this.root.querySelector("#drive-state");
     instruction.textContent = s.cue?.label || "HOLD THE LINE";
     instruction.classList.toggle("braking-cue", Boolean(s.cue?.braking));
@@ -1031,6 +1070,16 @@ export class UI {
       const x=ox+cell.x*scale,y=oy+cell.z*scale;
       ctx.fillRect(Math.round(x)-1,Math.round(y)-1,3,3);
     }
+    if (this.game.getaway) {
+      ctx.fillStyle="#ffac50";
+      for(const block of this.game.getaway.blocks) if(!block.passed) {
+        const x=ox+block.x*scale,y=oy+block.z*scale;
+        ctx.fillRect(Math.round(x)-2,Math.round(y)-1,5,2);
+      }
+      const pickup=this.game.getaway.pad.position;
+      ctx.save();ctx.font="bold 10px sans-serif";ctx.fillStyle="#a2ffd7";ctx.textAlign="center";
+      ctx.fillText("H",ox+pickup.x*scale,oy+pickup.z*scale-4);ctx.restore();
+    }
     if (s.ghost) {
       const x = ox + s.ghost.x * scale, y = oy + s.ghost.z * scale;
       ctx.strokeStyle = "#d3b3ff"; ctx.lineWidth = 2;
@@ -1062,6 +1111,7 @@ export class UI {
   }
   result(data) {
     this.afterDrive?.close();this.afterDrive=null;
+    this.getawayStory.clear();
     this.updateService(0);
     this.releaseDriving?.();
     this.root.querySelector(".pause-overlay")?.remove();
@@ -1081,7 +1131,7 @@ export class UI {
       const result = delta === 0 ? "TARGET MATCHED" : time(Math.abs(delta) / 100) + (delta < 0 ? " UNDER TARGET" : " OVER TARGET");
       challengeResult = `<strong class="challenge-margin">${result} · TARGET ${time(this.lapTarget.ticks / 100)}</strong>`;
     }
-    const pursuit = data.pursuit ? `<dl class="pursuit-result"><div><dt>Peak heat</dt><dd>${data.pursuit.peak} / 5</dd></div><div><dt>Breakaways</dt><dd>${data.pursuit.breakaways}</dd></div><div><dt>Car health</dt><dd>${data.pursuit.health}%</dd></div></dl>` : "";
+    const pursuit = data.pursuit ? `<dl class="pursuit-result"><div><dt>Peak heat</dt><dd>${data.pursuit.peak} / 5</dd></div><div><dt>Breakaways</dt><dd>${data.pursuit.breakaways}</dd></div><div><dt>Car health</dt><dd>${data.pursuit.health}%</dd></div><div><dt>Roadblocks cleared</dt><dd>${data.pursuit.cleared} / ${data.pursuit.barriers}</dd></div></dl>` : "";
     let sectorSheet = "";
     if (data.race) {
       const rows = data.race.rows.map((sectors, lap) => {
@@ -1126,6 +1176,7 @@ export class UI {
     }
   }
   pause(paused) {
+    this.getawayStory.pause(paused);
     this.pitScene?.pause(paused);
     this.releaseDriving?.();
     if (!paused) {
@@ -1134,7 +1185,7 @@ export class UI {
     }
     this.root.insertAdjacentHTML(
       "beforeend",
-      `<div class="pause-overlay"><p>PAUSED</p><small class="pause-driving">${this.drivingHelp()}</small><button class="primary" data-action="resume">RESUME</button>${this.game.phase === "play" ? '<button data-action="recover">RETURN TO LAST GATE</button>' : ""}${!this.networked ? '<button data-action="restart-solo">RESTART RUN</button>' : ""}<button data-action="home">QUIT TO MENU</button></div>`,
+      `<div class="pause-overlay"><p>PAUSED</p><small class="pause-driving">${this.drivingHelp()}</small><button class="primary" data-action="resume">RESUME</button>${this.game.phase === "play" ? '<button data-action="recover">RETURN TO LAST GATE</button>' : ""}${!this.networked ? '<button data-action="restart-solo">RESTART RUN</button>' : ""}<button data-action="home">QUIT TO MENU</button><details class="pause-graphics"><summary>Graphics · ${QUALITY_LABELS[this.game.qualityMode].split(" · ")[0].toLowerCase()}</summary><label>Graphics profile<select id="pause-graphics">${this.graphicsOptions()}</select></label><small>Resolution changes now. Roadside density changes on the next run.</small></details></div>`,
     );
   }
   toast(message) {

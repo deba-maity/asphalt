@@ -28,7 +28,8 @@ export const maps = [
       [-1050, -76], [-1050, -235],
     ],
     cornerRadius: 44,
-    layoutRevision: 3,
+    layoutRevision: 4,
+    getaway: { departureGate: 4, pickup: "Northline Plaza" },
     startFraction: .74,
     shortcuts: [
       { from: 3, to: 7, handles: [[230, -151], [353, -52]], elevated: true, label: "SKY CUT" },
@@ -333,7 +334,8 @@ export const maps = [
       [950, 169],
     ],
     cornerRadius: 65,
-    layoutRevision: 2,
+    layoutRevision: 3,
+    getaway: { departureGate: 3, pickup: "East Cape" },
     shortcuts: [
       { from: 3, to: 12, handles: [[386, 73], [-195, 273]], elevated: false, label: "BEACH CUT" },
       { from: 29, to: 35, handles: [[809, -129], [830, 100]], elevated: true, label: "COAST BRIDGE" },
@@ -363,10 +365,11 @@ export const maps = [
       [805, 115], [657, 115], [657, 316],
     ],
     cornerRadius: 37,
-    layoutRevision: 2,
+    layoutRevision: 3,
+    getaway: { departureGate: 6, pickup: "Bonded Quay" },
     shortcuts: [
       { from: 7, to: 11, handles: [[-263, -6], [-366, 244]], elevated: false, label: "CONTAINER CUT" },
-      { from: 25, to: 32, handles: [[548, -98], [853, 206]], elevated: true, label: "GANTRY" },
+      { from: 25, to: 32, handles: [[560, -60], [960, 36]], elevated: true, label: "GANTRY" },
     ],
   },
 
@@ -396,7 +399,8 @@ export const maps = [
       [-1093, -221],
     ],
     cornerRadius: 46,
-    layoutRevision: 3,
+    layoutRevision: 4,
+    getaway: { departureGate: 8, pickup: "Salt Flats" },
     shortcuts: [
       { from: 16, to: 24, handles: [[604, 197], [584, 403]], elevated: true, label: "CANYON JUMP" },
       { from: 28, to: 34, handles: [[-114, 487], [-445, 478]], elevated: false, label: "DRY WASH" },
@@ -595,7 +599,7 @@ export const modes = [
   {
     id: "escape",
     title: "Police Escape",
-    detail: "Cut through traffic to extraction. Hold a 90 m lead for six seconds to lose heat.",
+    detail: "Meridian Reserve has been robbed. Race the cash past patrol roadblocks to your pickup helicopter.",
   },
   {
     id: "sprint",

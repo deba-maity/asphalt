@@ -14,13 +14,13 @@
     "review:assets": "node scripts/review-assets.mjs"
   },
   "dependencies": {
+    "meshoptimizer": "0.23.0",
     "three": "^0.170.0",
     "vite": "^6.0.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.2.1",
-    "meshoptimizer": "0.23.0",
     "playwright": "^1.64.1"
   }
 }

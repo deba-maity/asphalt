@@ -3,9 +3,12 @@ import { vehicleAsset } from "./vehicle-model.js";
 import { fleetModel } from "./fleet.js";
 import { createRider } from "./rider.js";
 
+import superbikeURL from "./models/superbike.glb?url&race-model";
+import nakedURL from "./models/naked.glb?url&race-model";
+
 const models={
-  superbike:vehicleAsset(new URL("./models/superbike.glb",import.meta.url).href),
-  naked:vehicleAsset(new URL("./models/naked.glb",import.meta.url).href),
+  superbike:vehicleAsset(superbikeURL),
+  naked:vehicleAsset(nakedURL),
 };
 // Centre of the rider's peg or floorboard top, measured on each source model
 // in chassis coordinates. Passenger pegs are farther back.

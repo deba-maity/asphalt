@@ -1,19 +1,21 @@
 import { flyoverLayouts, flyoverEnd, flyoverHalfWidth, distanceToFlyover, flyoverSurface } from "./flyover.js";
 import { followingSpeed, modelFootprint } from "./contact.js";
 import * as THREE from "three";
-import { districtTexture, skies, warmDistrict } from "./district-images.js";
+import { districtTexture, districtFacades, skies, warmDistrict } from "./district-images.js";
+import {districtLayout, loadDistrictLayout} from "./district-layout.js";
 import { gravelAt } from "./race-format.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import { districtCourse, planShortcutRoads, timingGateFraction } from "./course-shape.js";
 import { courseSpan, trimSpan, offsetStation, spanGeometry, bridgeRuns, bridgeRailOffset, rampSpan, clearRailRuns, shortcutArrowPlacements } from "./course-structures.js";
-import { nearestPointOnPath, roadProjection } from "./road-projection.js";
+import { nearestPointOnPath, roadProjection, roadHalfWidth } from "./road-projection.js";
 import { addCourseLandmarks } from "./course-landmarks.js";
 import { courseCorners } from "./corner-notes.js";
 import { districtSize, gatesPerSegment } from "./data.js";
+import {addRegionalBlocks} from "./regional-neighborhood.js";
 import { furnishRoadside } from "./district-pockets.js";
 import { freightEquipment, inLoadingBay } from "./freight.js";
-import { districtGround, plantDistrict } from "./roadside-landscape.js";
+import { districtGround, groundCover, plantDistrict } from "./roadside-landscape.js";
 import { batchWorld } from "./rendering.js";
 import { aggregateTexture, avenueLamps, paverTexture, streetFrontage } from "./meridian-street.js";
 import { parkedCar } from "./street-cars.js";
@@ -28,7 +30,7 @@ import { surfaceFinish } from "./surface-finish.js";
 import { addCoastWater, isOpenWater, quayEdge } from "./coastal-water.js";
 import { paintTunnelBay } from "./tunnel-art.js";
 import { crossingTraffic } from "./crossing-traffic.js";
-import { sandstone, facadeBox, paintFrontage, roadsideLamp } from "./regional-art.js";
+import { sandstone, facadeBox, roadsideLamp } from "./regional-art.js";
 import { moveStreetTraffic, trafficSpeedLimits, deflectVelocity } from "./route-motion.js";
 import {
   createVehicle,
@@ -66,7 +68,7 @@ const seeded = (n) => {
 
 const clamp = THREE.MathUtils.clamp;
 const TAU = Math.PI * 2;
-export const roadHalfWidth = 10.5;
+export { roadHalfWidth };
 const shortcutHalfWidth = 8.2;
 const shoulderAllowance = 3;
 
@@ -210,19 +212,26 @@ function localPoint(center, yaw, lx, ly, lz) {
 }
 
 export class World {
-  constructor(scene, map, compact = isMobileOrLowPower(), mode = "cruise") {
+  static async create(scene, map, compact = isMobileOrLowPower(), mode = "cruise") {
+    const layout = await loadDistrictLayout(map.id,compact);
+    return new World(scene,map,compact,mode,layout);
+  }
+
+  constructor(scene, map, compact = isMobileOrLowPower(), mode = "cruise", layout = districtLayout(map.id,compact), textureProfile=compact?"battery":"quality") {
+    if (!layout) throw Error("Load the roadside layout with World.create before building " + map.id);
     this.scene = scene;
     this.map = map;
     this.mode = mode;
     this.openTraffic = mode === "escape" || mode === "cruise";
 
     this.group = new THREE.Group();
-
+    this.group.matrixAutoUpdate=false;
     this.group.name = `World:${map.id}`;
 
     scene.add(this.group);
 
-    warmDistrict(map.id);
+    this.textureProfile=textureProfile;
+    warmDistrict(map.id,textureProfile);
     const course = districtCourse(map);
     this.controlRoute = course.controlRoute;
     this.route = course.route;
@@ -235,7 +244,12 @@ export class World {
     this.finishLine = this.samples[first].clone().lerp(this.samples[first + 1], finishStation - first);
     this.finishForward = this.samples[first + 1].clone().sub(this.samples[first]).normalize();
     this.finishYaw = Math.atan2(this.finishForward.x, this.finishForward.z);
-    this.timingLines = new Map([[0, {point: this.finishLine, forward: this.finishForward}]]);
+    this.gateLines = this.route.map((point, gate) => {
+      if (!gate) return {point: this.finishLine, forward: this.finishForward};
+      const i = gate * this.samples.length / this.route.length;
+      return {point, forward: tangentAt(this.samples, i, true)};
+    });
+    this.timingLines = new Map([[0, this.gateLines[0]]]);
     this.sampleDistances = [0];
     for (let i = 0; i < this.samples.length; i++) {
       const next = this.samples[(i + 1) % this.samples.length];
@@ -247,6 +261,9 @@ export class World {
     this.timingOffset = this.sampleDistances[first] + this.samples[first].distanceTo(this.finishLine);
     this.roadSurfaceY = 0.052;
     this.shortcutRoads = planShortcutRoads(this.controlRoute, map.shortcuts || [], this.roadSurfaceY, this.projectMainRoad);
+    for (const road of this.shortcutRoads) {
+      road.gateLines = road.points.map((point, i) => ({point, forward: tangentAt(road.points, i, false)}));
+    }
     this.flyovers = flyoverLayouts(map.id, this.samples, this.controlRoute.length);
     this.destructibles = [];
 
@@ -295,7 +312,7 @@ export class World {
           pointLights: 0,
         };
 
-    this.build();
+    this.build(layout);
   }
 
   trackGeometry(geometry) {
@@ -342,7 +359,7 @@ export class World {
     return material;
   }
 
-  build() {
+  build(layout) {
     const isNeon = this.map.id === "neon";
 
     this.scene.background = new THREE.Color(isNeon ? 0x020711 : this.map.sky);
@@ -379,8 +396,9 @@ export class World {
     this.landmark = makeDistrictLandmark(this, scenery);
     this.finishMarshal = makeFinishMarshal(this, scenery);
     this.addDistrictShadows();
-    furnishRoadside(this);
-    plantDistrict(this);
+    addRegionalBlocks(this,layout.blocks);
+    furnishRoadside(this, layout.lots);
+    plantDistrict(this, layout.plants);
     if (isNeon) installStreetLighting(this);
     for (const car of this.traffic) applyStreetLighting(car.mesh, this.streetLighting);
     this.createVisibilityCells();
@@ -512,6 +530,7 @@ export class World {
 
     ground.receiveShadow = true;
     this.groundMat = ground.material;
+    if (!isNeon) groundCover(this, this.groundMat, groundTexture.repeat.x);
   }
 
   buildSky() {
@@ -554,10 +573,11 @@ export class World {
     const g = this.group;
 
     const surface = this.trackGeometry(createRibbonGeometry(points, roadHalfWidth, .05, 16));
+    const texture = districtGround("gravel");
+    texture.repeat.set(2,2);
+    const aggregate = {neon:0xb7aaa1, coast:0xe1d1b6, dock:0xb8ae9e, mesa:0xd4c5af};
+    this.gravelMat = this.material({color:aggregate[this.map.id],map:texture,roughness:1,side:THREE.DoubleSide});
     if (this.gravelSegments) {
-      const texture = districtGround("gravel");
-      texture.repeat.set(2,2);
-      this.gravelMat = this.material({color:0xd4c5af,map:texture,roughness:1,side:THREE.DoubleSide});
       let first = 0;
       for (let i = 1; i <= points.length; i++) {
         if (i === points.length || this.gravelSegments[first] !== this.gravelSegments[i]) {
@@ -566,7 +586,7 @@ export class World {
         }
       }
     }
-    const road = new THREE.Mesh(surface, this.gravelMat ? [this.roadMat,this.gravelMat] : this.roadMat);
+    const road = new THREE.Mesh(surface, this.gravelSegments ? [this.roadMat,this.gravelMat] : this.roadMat);
 
     road.name = "Main road pavement";
     road.receiveShadow = true;
@@ -597,6 +617,7 @@ export class World {
 
     g.add(sidewalk);
 
+    if (this.map.id === "mesa" || this.map.id === "coast") this.addRoadVerge(points);
     this.addRoadMarkings(points);
 
     this.addRouteGuidanceArrows(points);
@@ -623,6 +644,43 @@ export class World {
     this.addRoadBarrierSystems();
 
     this.addDestructibleRoadTowers();
+  }
+
+  addRoadVerge(points) {
+    const desert = this.map.id === "mesa";
+    const color = desert ? 0xd1a17a : 0xb4ac93;
+    const positions = [], uvs = [], colors = [], indices = [];
+    const texture = districtGround(desert ? "gravel" : "sand");
+    texture.repeat.set(1,1);
+    const material = this.material({map:texture, color, vertexColors:true, roughness:1, side:THREE.DoubleSide});
+    for (const side of [-1,1]) {
+      const offset = positions.length/3;
+      for (let i=0; i<points.length; i++) {
+        const center=points[i], tangent=tangentAt(points,i);
+        const distance=this.sampleDistances[i];
+        const lip=13.2;
+        const fan=lip+1.3+1.8*(1+Math.sin(distance*.041+side))+.95*Math.sin(distance*.16);
+        for(const [width,height,tint] of [[lip,-.12,.84],[fan,-.33,1]]) {
+          const x=center.x+side*tangent.z*width,z=center.z-side*tangent.x*width;
+          positions.push(x,height,z);
+          uvs.push(x*.20,z*.20);
+          colors.push(tint,tint,tint);
+        }
+        const a=offset+2*i,b=offset+2*((i+1)%points.length);
+        // Bays expose the water under the bridge deck.
+        if (!desert && isOpenWater(center.x,center.z)) continue;
+        indices.push(a,b,a+1,b,b+1,a+1);
+      }
+    }
+    const g=this.trackGeometry(new THREE.BufferGeometry());
+    g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+    g.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    const verge=new THREE.Mesh(g,material);
+    verge.name="Graded roadside shoulder";verge.receiveShadow=true;
+    this.group.add(verge);
   }
 
   buildShortcutRoads() {
@@ -660,7 +718,7 @@ export class World {
         this.trackGeometry(
           createRibbonGeometry(points, shortcutHalfWidth, asphaltHeight, 15, false),
         ),
-        this.gravelMat && !elevated ? this.gravelMat : this.roadMat,
+        this.gravelMat,
       );
       road.name = "Shortcut pavement";
       road.receiveShadow = true;
@@ -688,7 +746,7 @@ export class World {
       }
       if (sign) {
         mesh(this.group, box, railMat, [sign.x, (sign.y - 1) / 2, sign.z], [.22, sign.y - 1, .22], [0,entryYaw,0]);
-        this.addPanel(sign, entryYaw + Math.PI, shortcut.label, "OPTIONAL SHORTCUT", 8, 2);
+        this.addPanel(sign, entryYaw + Math.PI, shortcut.label, "LOOSE GRAVEL", 8, 2);
       }
 
       const edges = [
@@ -860,36 +918,41 @@ export class World {
 
     const start = this.finishLine;
     const startYaw = this.finishYaw;
+    if (this.mode === "escape") {
+      const post=localPoint(start,startYaw,13.7,1.9,1.0);
+      mesh(this.group,box,dark,[post.x,post.y,post.z],[.35,3.8,.35],[0,startYaw,0]);
+      this.addPanel(localPoint(start,startYaw,13.7,3.28,.78),startYaw,"HELICOPTER PICKUP",this.map.getaway.pickup,4.9,1.35);
+    } else {
+      for (const side of [-1, 1]) {
+        const post = localPoint(start, startYaw, side * 10.8, 3.6, -1.6);
+        mesh(
+          this.group,
+          box,
+          dark,
+          [post.x, post.y, post.z],
+          [0.32, 7.2, 0.32],
+          [0, startYaw, 0],
+        );
+      }
 
-    for (const side of [-1, 1]) {
-      const post = localPoint(start, startYaw, side * 10.8, 3.6, -1.6);
       mesh(
         this.group,
         box,
-        dark,
-        [post.x, post.y, post.z],
-        [0.32, 7.2, 0.32],
+        accent,
+        [start.x, 7.1, start.z],
+        [22.0, 0.22, 0.42],
         [0, startYaw, 0],
       );
+
+      this.addPanel(
+        localPoint(start, startYaw, 0, 5.7, -1.9),
+        startYaw,
+        "START / FINISH",
+        this.map.name,
+        11.6,
+        2.45,
+      );
     }
-
-    mesh(
-      this.group,
-      box,
-      accent,
-      [start.x, 7.1, start.z],
-      [22.0, 0.22, 0.42],
-      [0, startYaw, 0],
-    );
-
-    this.addPanel(
-      localPoint(start, startYaw, 0, 5.7, -1.9),
-      startYaw,
-      "START / FINISH",
-      this.map.name,
-      11.6,
-      2.45,
-    );
 
     const billboardCount = this.lowPower ? 2 : 4;
     for (let i = 0; i < billboardCount; i++) {
@@ -3885,12 +3948,14 @@ export class World {
 
     const r = seeded(m.id.length * 81);
     if (m.id === "mesa") {
-      this.rockForms = [2, 9].map(seed => this.trackGeometry(sandstone(seed)));
+      this.rockForms = [2, 9, 13, 24].map((seed,form) => this.trackGeometry(sandstone(seed,form)));
       this.rockFace = surfaceFinish(this,"rock");
     } else {
       this.frontageBox = this.trackGeometry(facadeBox());
-      const facade = makeCanvasTexture((ctx,w,h) => paintFrontage(ctx,w,h,m.id === "coast"),256,128);
-      this.regionalFacade = this.material({map:facade, roughness:.88});
+      const facade = districtTexture(districtFacades[m.id], m.id === "coast" ? "#bdc7bd" : "#867971");
+      facade.colorSpace = THREE.SRGBColorSpace;
+      facade.anisotropy = 4;
+      this.regionalFacade = this.material({map:facade, roughness:.85});
     }
 
     if(m.id==="dock")this.freight=freightEquipment(this);
@@ -3903,7 +3968,8 @@ export class World {
         const z = 100 + r() * 230;
 
         const h = 5 + r() * 14, width = 10 + r() * 13;
-        if (!this.clearForRoadside(new THREE.Vector3(x,0,z), width * .75)) continue;
+        if (isOpenWater(x,z-width*.8) || isOpenWater(x,z+width*.8) ||
+            !this.clearForRoadside(new THREE.Vector3(x,0,z), width * .75)) continue;
         mesh(g, this.frontageBox, this.regionalFacade, [x,h/2,z], [width,h,width*.7], [0,r()*TAU,0]);
       }
 
@@ -3934,7 +4000,7 @@ export class World {
       if (!this.clearForRoadside(new THREE.Vector3(x,0,z), Math.hypot(w,depth) / 2)) continue;
       const rock = m.id === "mesa";
       const h = rock ? 11 + r() * 23 : m.id === "dock" ? 5 + r() * 7 : 6 + r() * 15;
-      mesh(g, rock ? this.rockForms[i % 2] : this.frontageBox,
+      mesh(g, rock ? this.rockForms[i % this.rockForms.length] : this.frontageBox,
         rock ? this.rockFace : this.regionalFacade, [x,h/2-.09,z], [w,h,depth], [0,r()*TAU,0]);
     }
   }
@@ -4005,7 +4071,7 @@ export class World {
   }
 
   addMesaSetPieces(r) {
-    const wallMatrices = [];
+    const wallMatrices = this.rockForms.map(()=>[]);
     const gateMatrices = [];
     const q = new THREE.Quaternion();
     const matrix = new THREE.Matrix4();
@@ -4027,7 +4093,7 @@ export class World {
         matrix.compose(pos, q.setFromAxisAngle(new THREE.Vector3(0,1,0), yaw + (r()-.5)*.4),
           new THREE.Vector3(width, h * .83, depth));
         matrix.elements[13] = h * .415 - .25;
-        wallMatrices.push(matrix.clone());
+        wallMatrices[(i/2+(side<0?1:0))%wallMatrices.length].push(matrix.clone());
       }
     }
 
@@ -4044,11 +4110,13 @@ export class World {
       }
     }
 
-    this.installInstance("mesaCanyonWalls", this.rockForms[0], this.rockFace, wallMatrices);
+    wallMatrices.forEach((matrices,form)=>this.installInstance("mesaCanyonWalls"+form,this.rockForms[form],this.rockFace,matrices));
     this.installInstance("mesaRockGates", this.rockForms[1], this.rockFace, gateMatrices);
   }
 
   buildStartingLights() {
+    this.launchLenses=[];
+    if (this.mode==="escape") return;
     const rig = new THREE.Group();
     rig.name = "Timing gantry";
     rig.position.copy(this.finishLine).addScaledVector(this.finishForward, 9);
@@ -4067,7 +4135,6 @@ export class World {
       mesh(rig,box,steel,[i+.5,5.70,0],[1.2,.085,.15],[0,0,(i%2 ? -1 : 1)*.55]);
     }
     mesh(rig,box,housing,[0,5.03,-.07],[4.4,1.05,.46]);
-    this.launchLenses=[];
     for (let i=0;i<3;i++) {
       const x=(i-1)*1.36;
       mesh(rig,lowCylinderGeo,steel,[x,5.03,-.34],[.40,.11,.40],[-Math.PI/2,0,0]);
@@ -4108,70 +4175,45 @@ export class World {
     mesh(this.branchGate, box, branchGlow, [0, 4.2, 0], [shortcutHalfWidth * 2 - 0.4, 0.18, 0.18]);
     this.branchGate.visible = false;
     g.add(this.branchGate);
-    const start = this.finishLine, yaw = this.finishYaw;
-    const checkers = makeCanvasTexture((ctx, width, height) => {
-      ctx.fillStyle = "#11151b";
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillRect(0, 0, width / 2, height / 2);
-      ctx.fillRect(width / 2, height / 2, width / 2, height / 2);
-    }, 64, 64);
-    checkers.repeat.set(10, 1);
-    checkers.anisotropy = this.asphaltTexture.anisotropy;
-    this.textures.push(checkers);
-    const finishPaint = new THREE.Mesh(
-      this.trackGeometry(new THREE.PlaneGeometry(20, 2).rotateX(-Math.PI / 2)),
-      this.basic({map: checkers}),
-    );
-    finishPaint.name = "Finish line paint";
-    finishPaint.position.set(start.x, this.roadSurfaceY + .011, start.z);
-    finishPaint.rotation.y = yaw;
-    g.add(finishPaint);
-
-    for (let i = 0; i < this.route.length; i++) {
-      const point = this.gatePosition(i);
-
-      const angle = this.segmentAngle(i);
-
-      const marker = new THREE.Group();
-
-      marker.position.copy(point);
-
-      marker.rotation.y = angle;
-
-      const postMat = this.basic({
-        color: 0x5d8293,
-        transparent: true,
-        opacity: 0.52,
-      });
-
-      const glow = this.basic({
-        color: this.map.accent,
-        transparent: true,
-        opacity: 0.18,
-      });
-
-      mesh(marker, box, postMat, [-10.2, 2.4, 0], [0.38, 4.8, 0.38]);
-
-      mesh(marker, box, postMat, [10.2, 2.4, 0], [0.38, 4.8, 0.38]);
-
-      mesh(marker, box, glow, [0, 4.75, 0], [20.7, 0.24, 0.24]);
-
-      const arrow = mesh(
-        marker,
-        coneGeo,
-        glow,
-        [0, 2.85, -0.1],
-        [0.48, 0.92, 0.48],
-        [Math.PI / 2, 0, Math.PI],
+    this.passedArch = this.branchGate.clone();
+    this.passedArch.name = "Crossed checkpoint";
+    this.passedGlow = this.basic({color:0x96e2bd,transparent:true,opacity:0,depthWrite:false});
+    for (const piece of this.passedArch.children) piece.material=this.passedGlow;
+    g.add(this.passedArch);
+    if (this.mode !== "escape") {
+      const start = this.finishLine, yaw = this.finishYaw;
+      const checkers = makeCanvasTexture((ctx, width, height) => {
+        ctx.fillStyle = "#11151b";
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(0, 0, width / 2, height / 2);
+        ctx.fillRect(width / 2, height / 2, width / 2, height / 2);
+      }, 64, 64);
+      checkers.repeat.set(10, 1);
+      checkers.anisotropy = this.asphaltTexture.anisotropy;
+      this.textures.push(checkers);
+      const finishPaint = new THREE.Mesh(
+        this.trackGeometry(new THREE.PlaneGeometry(20, 2).rotateX(-Math.PI / 2)),
+        this.basic({map: checkers}),
       );
+      finishPaint.name = "Finish line paint";
+      finishPaint.position.set(start.x, this.roadSurfaceY + .011, start.z);
+      finishPaint.rotation.y = yaw;
+      g.add(finishPaint);
+    }
 
-      marker.userData = {
-        glow,
-        postMat,
-        arrow,
-      };
-
+    // Every gate keeps its own timing plane. Two reusable arches show the active
+    // and preview gate, so hidden checkpoints never enter the scene graph.
+    for (const active of [true,false]) {
+      const marker=new THREE.Group();
+      marker.name=active?"Active checkpoint":"Upcoming checkpoint";
+      marker.visible=false;
+      const postMat=this.basic({color:active?0x66ffcc:0xb1d9d5,transparent:true,opacity:active?.93:.32});
+      const glow=this.basic({color:active?0x66ffcc:0xe1fff6,transparent:true,opacity:active?.93:.27});
+      mesh(marker,box,postMat,[-10.2,2.4,0],[.38,4.8,.38]);
+      mesh(marker,box,postMat,[10.2,2.4,0],[.38,4.8,.38]);
+      mesh(marker,box,glow,[0,4.75,0],[20.7,.24,.24]);
+      if(active)marker.userData.arrow=mesh(marker,coneGeo,glow,[0,2.85,-.1],[.48,.92,.48],[Math.PI/2,0,Math.PI]);
       g.add(marker);
 
       this.markers.push(marker);
@@ -4376,6 +4418,7 @@ export class World {
         progress: 0,
         speed: Math.min(cruiseSpeed, this.trafficLimits[routeIndex]),
         lane: i % 2 ? 3.2 : -3.2,
+        cruisingLane: i % 2 ? 3.2 : -3.2,
       });
     }
   }
@@ -4426,11 +4469,7 @@ export class World {
     const paint = this.basic({color: 0x8cf5d8});
     for (const gate of gates) {
       if (this.timingLines.has(gate)) continue;
-      const i = gate * this.samples.length / this.route.length;
-      const before = this.samples[(i - 1 + this.samples.length) % this.samples.length];
-      const after = this.samples[(i + 1) % this.samples.length];
-      const forward = after.clone().sub(before).normalize();
-      const point = this.gatePosition(gate);
+      const {point, forward} = this.gateLines[gate];
       this.timingLines.set(gate, {point, forward});
       const yaw = Math.atan2(forward.x, forward.z);
       for (const offset of [-.4, .4]) {
@@ -4444,15 +4483,29 @@ export class World {
     return this.timingFraction(0, fromX, fromZ, to);
   }
 
-  timingFraction(gate, fromX, fromZ, to) {
-    const {point: line, forward} = this.timingLines.get(gate);
+  timingFraction(gate, fromX, fromZ, to, road = null) {
+    const {point: line, forward} = (road ? road.gateLines : this.gateLines)[gate];
     const before = (fromX - line.x) * forward.x + (fromZ - line.z) * forward.z;
     const after = (to.x - line.x) * forward.x + (to.z - line.z) * forward.z;
     if (!(before < 0 && after >= 0)) return null;
     const fraction = -before / (after - before);
     const x = fromX + (to.x - fromX) * fraction - line.x;
     const z = fromZ + (to.z - fromZ) * fraction - line.z;
-    return Math.abs(x * forward.z - z * forward.x) <= roadHalfWidth + shoulderAllowance ? fraction : null;
+    const halfWidth = road ? shortcutHalfWidth : roadHalfWidth;
+    return Math.abs(x * forward.z - z * forward.x) <= halfWidth + shoulderAllowance ? fraction : null;
+  }
+
+  markCrossed(index, road = null) {
+    const line = road ? road.gateLines[index] : this.gateLines[index];
+    const point = road ? road.points[index] : this.gatePosition(index);
+    const arch = this.passedArch;
+    arch.position.set(point.x, road ? road.heightProfile[index] : point.y, point.z);
+    arch.rotation.y = Math.atan2(line.forward.x,line.forward.z);
+    arch.scale.set(road ? 1 : roadHalfWidth/shortcutHalfWidth,road ? 1 : 4.75/4.2,1);
+    this.passedDirection = line.forward;
+    this.passedAge = 0;
+    this.passedGlow.opacity = .63;
+    arch.visible = true;
   }
 
   setNextMarker(index, label = index ? "GATE " + index : "LAP LINE", road = null, gate = 0) {
@@ -4466,9 +4519,9 @@ export class World {
     const height = road ? road.heightProfile[gate] : position.y;
     this.branchGate.visible = !!road;
     if (road) {
-      const before = road.points[Math.max(0, gate - 1)], after = road.points[Math.min(road.points.length - 1, gate + 1)];
+      const {forward} = road.gateLines[gate];
       this.branchGate.position.set(position.x, height, position.z);
-      this.branchGate.rotation.y = Math.atan2(after.x - before.x, after.z - before.z);
+      this.branchGate.rotation.y = Math.atan2(forward.x, forward.z);
     }
     const texture = this.gateBeacon.material.map;
     if (this.gateLabel !== label) {
@@ -4482,15 +4535,24 @@ export class World {
     }
     this.gateBeacon.position.set(position.x, height + 6.6, position.z);
     if (!roadChanged) return;
-    this.markers.forEach((marker, i) => {
-      const active = !road && i === index;
-      marker.visible = road ? i === index : active || i === (index + 1) % this.route.length;
-      marker.userData.glow.color.set(active ? 0x66ffcc : 0xe1fff6);
-      marker.userData.glow.opacity = active ? 0.93 : 0.27;
-      marker.userData.postMat.color.set(active ? 0x66ffcc : 0xb1d9d5);
-      marker.userData.postMat.opacity = active ? 0.93 : 0.32;
-      marker.userData.arrow.visible = active;
-    });
+    for(const [slot,marker] of this.markers.entries()){
+      marker.visible=slot===1 || !road;
+      if (!marker.visible) continue;
+      const gate=slot===1 && !road ? (index+1)%this.route.length : index;
+      const {point,forward}=this.gateLines[gate];
+      marker.position.copy(point);
+      marker.rotation.y=Math.atan2(forward.x,forward.z);
+    }
+  }
+
+  tunnelCover(actor) {
+    if(actor.roadBranch || !Number.isFinite(actor.courseDistance))return 0;
+    for(const {center,half} of this.tunnelSpans){
+      const gap=Math.abs(actor.courseDistance-center)%this.courseLength;
+      const depth=half-Math.min(gap,this.courseLength-gap);
+      if(depth>0)return THREE.MathUtils.smoothstep(depth,0,8);
+    }
+    return 0;
   }
 
   nearCrossStreet(position, margin) {
@@ -4511,19 +4573,25 @@ export class World {
     const segment = center.index;
     actor.courseSection = Math.floor(segment * this.controlRoute.length / this.samples.length);
     actor.courseDistance = THREE.MathUtils.lerp(this.sampleDistances[segment], this.sampleDistances[segment + 1], center.fraction);
+    const onMainSurface = center.distance <= roadHalfWidth;
     let pastEdge = center.distance - roadHalfWidth;
     let branch = null;
+    const activeRoad = actor.cut?.road ?? actor.roadBranch;
+    const stride = this.samples.length / this.controlRoute.length;
     for (const road of this.shortcutRoads) {
-      if (actor.role === "race") continue;
-      const activeRoad = actor.cut?.road ?? actor.roadBranch;
-      if (activeRoad && activeRoad !== road) continue;
+      if (actor.role === "race" || (activeRoad && activeRoad !== road)) continue;
+      if (!activeRoad) {
+        // A car can only join at a mouth. Skip distant branches before projecting
+        // onto all their segments. Keep the closed-loop seam at the first gate.
+        const entryGap=Math.abs(segment-road.from*stride), exitGap=Math.abs(segment-road.to*stride);
+        if (Math.min(entryGap,exitGap,this.samples.length-entryGap,this.samples.length-exitGap)>stride) continue;
+      }
       const candidate = nearestPointOnPath(position, road.points, false);
       const junction = candidate.index < 3 || candidate.index >= road.points.length - 4;
       const following = actor.roadBranch === road;
       if (!following && !actor.cut && junction) {
         // A shortcut mouth can pass next to an unrelated part of the loop.
         // Only the main-road segment that actually owns the junction connects.
-        const stride = this.samples.length / this.controlRoute.length;
         const mouth = (candidate.index < 3 ? road.from : road.to) * stride;
         const gap = Math.abs(segment - mouth);
         if (Math.min(gap, this.samples.length - gap) > stride) continue;
@@ -4538,8 +4606,10 @@ export class World {
         branch = road;
       }
     }
-    actor.onGravel = !!this.gravelSegments && (branch ? !branch.elevated : this.gravelSegments[segment]);
     this.alignRoadSurface(actor, branch, center);
+    // The main ribbon covers the loose surface at shared level junctions.
+    const exposedShortcut = branch && (!onMainSurface || actor.roadHeight > this.roadSurfaceY + .04);
+    actor.onGravel = !!exposedShortcut || !!this.gravelSegments?.[segment];
     if (branch) {
       const stride = this.samples.length / this.route.length;
       const from = this.sampleDistances[this.authorSegmentToRouteIndex(branch.from) * stride];
@@ -4646,8 +4716,14 @@ export class World {
     // A building enters the draw list when its nearest point reaches the
     // draw distance. Clip beyond its opposite wall and the chase camera.
     this.clipPadding=100;
+    const moving=new Set(this.destructibles);
+    this.group.updateWorldMatrix(true,false);
     for (const object of this.group.children) {
-      if (!object.isMesh || object.frustumCulled === false) continue;
+      if (!object.isMesh || object.frustumCulled === false || moving.has(object)) continue;
+      // Commit the final placement of static scenery, including anything added
+      // after batching. Bounds and drawing now use the same world transform.
+      object.updateWorldMatrix(false,false);
+      object.matrixAutoUpdate=false;
       if (!object.geometry.boundingSphere)
         object.geometry.computeBoundingSphere();
       if (object.isInstancedMesh && !object.boundingSphere)
@@ -4668,6 +4744,14 @@ export class World {
 
   update(dt, time, focus, distance = 290, animateScenery = true, flag = "furled", racers = []) {
     this.finishMarshal.update(flag, time, dt, focus, distance, animateScenery);
+    if (this.passedArch.visible && focus) {
+      const p=this.passedArch.position, f=this.passedDirection;
+      const beyond=(focus.x-p.x)*f.x+(focus.z-p.z)*f.z;
+      this.passedAge+=dt;
+      const fade=Math.max(THREE.MathUtils.smoothstep(beyond,8,19),THREE.MathUtils.smoothstep(this.passedAge,.85,1.70));
+      this.passedGlow.opacity=.63*(1-fade);
+      this.passedArch.visible=fade<1;
+    }
     if (animateScenery) {
       this.landmark.update(time, focus, distance);
       if (this.tide) this.tide.value = time;
@@ -4683,7 +4767,14 @@ export class World {
           (distance + sphere.radius) ** 2;
     }
     for (const traffic of this.traffic) {
-      const limit = Math.min(followingSpeed(traffic, racers), followingSpeed(traffic, this.traffic));
+      const limit = Math.min(followingSpeed(traffic, racers), followingSpeed(traffic, this.traffic), traffic.barrierLimit ?? Infinity);
+      const oldLane=traffic.lane;
+      if (this.mode === "escape") {
+        const targetLane=time<(traffic.yieldUntil??0) ? Math.sign(traffic.cruisingLane)*8 : traffic.cruisingLane;
+        // Turning onto the shoulder takes distance. A stopped car stays where it stopped.
+        const step=dt*Math.min(2.0,traffic.speed*.27);
+        traffic.lane+=clamp(targetLane-traffic.lane,-step,step);
+      }
       moveStreetTraffic(this.samples, this.trafficLimits, traffic, dt, limit);
       traffic.mesh.position.x=traffic.x;
       traffic.mesh.position.z=traffic.z;
@@ -4693,7 +4784,7 @@ export class World {
         this.roadSurfaceY,
       );
 
-      traffic.mesh.rotation.y = traffic.heading;
+      traffic.mesh.rotation.y = traffic.heading-Math.atan2(traffic.lane-oldLane,Math.max(.05,traffic.speed*dt));
 
       if (
         !focus ||
@@ -4713,12 +4804,10 @@ export class World {
       }
     }
 
-    for (const marker of this.markers) {
-      if (animateScenery && marker.userData.arrow.visible) {
-        marker.userData.arrow.rotation.z = time * 2;
-
-        marker.userData.arrow.position.y = 2.85 + Math.sin(time * 3) * 0.12;
-      }
+    const marker=this.markers[0], arrow=marker.userData.arrow;
+    if (animateScenery && marker.visible) {
+      arrow.rotation.z = time * 2;
+      arrow.position.y = 2.85 + Math.sin(time * 3) * 0.12;
     }
 
     for (let i = 0; i < this.cityLights.length; i++) {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {addMarinas} from "./watercraft.js";
 import {stageQuayside} from "./freight.js";
 import { coastBank } from "./coastal-water.js";
 import { surfaceFinish, projectSurfaceUV } from "./surface-finish.js";
@@ -30,6 +31,7 @@ function expressway(world, kit) {
 }
 
 function causeway(world, kit) {
+  addMarinas(world,kit);
   const concrete = surfaceFinish(world,"concrete");
   const cable = world.material({color:0x8da3a6,metalness:.55,roughness:.5});
   const deck = courseSpan(world.samples,world.controlRoute.length,25,28);

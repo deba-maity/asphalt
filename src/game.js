@@ -5,13 +5,12 @@ import { courseFlag } from "./finish-marshal.js";
 import { storage } from "./storage.js";
 import { PaceLap } from "./pace-lap.js";
 import { PursuitHeat, breakawayDistance, breakawaySeconds } from "./pursuit-heat.js";
-import { nearestPointOnPath } from "./road-projection.js";
+import { nearestPointOnPath, roadHalfWidth } from "./road-projection.js";
 import { shortcutApproach, shortcutMarkerIndex, shortcutMergeCue } from "./shortcut-guide.js";
 import { RaceTiming } from "./race-timing.js";
 import { paceGhost } from "./pace-ghost.js";
 import { approachingCorner } from "./corner-notes.js";
 import * as THREE from "three";
-import { World, roadHalfWidth } from "./world.js";
 import {
   createVehicle,
   loadVehicleDetail,
@@ -25,6 +24,8 @@ import {
 import { vehicles } from "./data.js";
 import { Effects } from "./effects.js";
 import { AudioEngine } from "./audio.js";
+import {districtLayout, loadDistrictLayout} from "./district-layout.js";
+import { deviceProfile } from "./graphics-profile.js";
 import { QUALITY, createEnvironment } from "./rendering.js";
 import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from "./timing.js";
 import { addNitroPickups } from "./nitro-pickups.js";
@@ -58,22 +59,6 @@ function rivalVehicle(player,index) {
   return grid[(start+index+1)%grid.length];
 }
 
-const LOW_POWER_DEVICE = (() => {
-  const coarse =
-    typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-
-  const touch =
-    typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
-
-  const cores =
-    typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 8 : 8;
-
-  const memory =
-    typeof navigator !== "undefined" ? navigator.deviceMemory || 8 : 8;
-
-  return Boolean(coarse || touch || cores <= 4 || memory <= 4);
-})();
-
 export class Game {
   constructor(stage, callbacks = {}) {
     this.stage = stage;
@@ -98,14 +83,8 @@ export class Game {
 
     this.weaponCooldown = 0;
 
-    this.lowPower = LOW_POWER_DEVICE;
-    this.qualityMode =
-      storage.getItem("nightshift-quality") ||
-      "battery";
-    if (!QUALITY[this.qualityMode]) this.qualityMode = "balanced";
-    this.applyQuality(this.qualityMode);
-    this.frameCost = 0;
-    this.qualityTimer = 0;
+    this.automaticQuality = deviceProfile();
+    this.applyQuality(storage.getItem("nightshift-quality") || "auto", false);
     this.shadowMapsEnabled = false;
     this.touch = {};
     this.guideShortcuts = storage.getItem("nightshift-guide-cuts") === "true";
@@ -122,36 +101,10 @@ export class Game {
     this.cameraLook = new THREE.Vector3();
     this.cameraAnchor = new THREE.Vector3();
     this.cameraReady = false;
-    this.renderer = new THREE.WebGLRenderer({
-      // Multisampling smooths narrow rear lamps and lane paint on desktop.
-      // Constrained devices and Battery Saver start with a single-sample buffer.
-      antialias: !this.lowPower && this.qualityMode !== "battery",
-      powerPreference: "low-power",
-    });
-
-    this.applyRenderScale();
-
-    this.renderer.setSize(innerWidth, innerHeight);
-
-    this.renderer.setClearColor(0x07111d, 1);
-
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-    this.renderer.shadowMap.enabled = this.shadowMapsEnabled;
-
-    this.renderer.shadowMap.type = this.lowPower
-      ? THREE.BasicShadowMap
-      : THREE.PCFSoftShadowMap;
-
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-
-    this.renderer.toneMappingExposure = this.lowPower ? 1.16 : 1.28;
-
-    this.renderer.domElement.className = "game-canvas";
-
-    this.stage.append(this.renderer.domElement);
+    this.prepareRenderer();
 
     this.scene = new THREE.Scene();
+    this.scene.matrixAutoUpdate=false;
 
     this.camera = new THREE.PerspectiveCamera(
       65,
@@ -161,11 +114,7 @@ export class Game {
     );
 
     this.environment=null;
-    this.studioReady=createEnvironment(this.renderer).then(texture=>{
-      this.environment=texture;
-      if(this.running && !this.world?.skyReflection)this.scene.environment=texture;
-      return texture;
-    });
+    this.studioReady=null;
     this.scene.environmentIntensity = 0.6;
 
     this.listen();
@@ -223,9 +172,75 @@ export class Game {
     });
   }
 
+  prepareRenderer() {
+    const antialias=this.qualityMode!=="battery";
+    if(this.renderer && antialias===this.antialiasRequest)return;
+    const previous=this.renderer;
+    this.antialiasRequest=antialias;
+    // Antialiasing is fixed when a WebGL context is created. Change it between
+    // scenes so a manual quality change also takes effect on the next grid.
+    try {
+      this.renderer=new THREE.WebGLRenderer({antialias,powerPreference:"low-power"});
+    } catch(error) {
+      if (!previous)throw error;
+      return;
+    }
+    this.applyRenderScale();
+    this.renderer.setSize(innerWidth,innerHeight);
+    this.renderer.setClearColor(0x07111d,1);
+    this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled=this.shadowMapsEnabled;
+    this.renderer.shadowMap.type=this.lowPower?THREE.BasicShadowMap:THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure=this.lowPower?1.16:1.28;
+    this.renderer.domElement.className="game-canvas";
+    this.stage.append(this.renderer.domElement);
+    if(previous){
+      previous.domElement.remove();
+      previous.dispose();previous.forceContextLoss();
+      if (this.environment?.isRenderTargetTexture) {
+        this.environment.dispose();this.environment=null;this.studioReady=null;
+      }
+    }
+  }
+
+  studioLighting() {
+    const renderer=this.renderer;
+    this.studioReady ??= createEnvironment(renderer).then(texture => {
+      if (renderer!==this.renderer && texture.isRenderTargetTexture) {
+        texture.dispose();this.studioReady=null;return this.studioLighting();
+      }
+      this.environment = texture;
+      if (this.running && !this.world?.skyReflection) this.scene.environment = texture;
+      return texture;
+    });
+    return this.studioReady;
+  }
+
+  courseReady(map,mode) {
+    return this.World && (mode !== "escape" || this.Getaway) && districtLayout(map.id,this.qualityMode === "battery");
+  }
+
+  warmCourse(map,mode) {
+    this.courseRequest ??= import("./world.js").then(({World}) => {
+      this.World = World;
+    }).catch(error => {
+      this.courseRequest = null;
+      throw error;
+    });
+    if (mode === "escape") this.getawayRequest ??= import("./pursuit-event.js").then(({Getaway}) => {
+      this.Getaway=Getaway;
+    }).catch(error => {
+      this.getawayRequest=null;
+      throw error;
+    });
+    return Promise.all([this.courseRequest,mode === "escape" ? this.getawayRequest : null,loadDistrictLayout(map.id,this.qualityMode === "battery")]);
+  }
+
   mountPreview(host, spec, color) {
     if (!host?.isConnected || this.running) return;
     this.clearPreview(false);
+    this.prepareRenderer();
 
     // The showroom and race never draw together. Moving the existing canvas
     // keeps the graphics context, shader cache and environment probe warm.
@@ -409,7 +424,7 @@ export class Game {
     resize();
     observer.observe(host);
     vehicle.userData.shadowReady?.then(wake);
-    this.studioReady.then(texture=>{
+    this.studioLighting().then(texture=>{
       if(active && scene.environment!==texture){scene.environment=texture;wake();}
     });
     this.workshopPlate??=new THREE.TextureLoader().loadAsync(new URL("./garage/workshop.webp",import.meta.url).href)
@@ -476,6 +491,15 @@ export class Game {
 
     this.stop();
 
+    if (!this.courseReady(config.map,config.mode.id)) {
+      const request = this.pendingStart = {};
+      do {
+        await this.warmCourse(config.map,config.mode.id);
+        if (this.pendingStart !== request) return;
+      } while (!this.courseReady(config.map,config.mode.id));
+    }
+    this.prepareRenderer();
+    this.studioLighting();
     this.config = config;
 
     this.scene.environment = this.environment;
@@ -487,10 +511,9 @@ export class Game {
     this.cameraReady = false;
     this.cameraVelocity.set(0, 0, 0);
 
-    const compactDistrict = this.lowPower || (!config.network && this.qualityMode === "battery");
-    this.world = new World(this.scene, config.map, compactDistrict, config.mode.id);
+    const compactDistrict = this.qualityMode === "battery";
+    this.world = new this.World(this.scene, config.map, compactDistrict, config.mode.id, undefined, this.qualityMode);
     this.bottles=addNitroPickups(this.world);
-    if (config.mode.id === "escape") this.world.finishMarshal.enablePatrol();
     this.camera.far = QUALITY[this.qualityMode].distance + this.world.clipPadding;
     this.camera.updateProjectionMatrix();
 
@@ -525,7 +548,7 @@ export class Game {
 
     this.tachometer = new Tachometer(config.vehicle);
     this.gridTone = "";
-    this.audio.start();
+    this.audio.start(config.vehicle, config.mode.id === "escape");
 
     const hemi = new THREE.HemisphereLight(
       0xa9dfff,
@@ -566,7 +589,11 @@ export class Game {
 
     this.player = this.makeActor(config.vehicle, config.color, false, "YOU");
 
-    this.player.mesh.position.copy(this.world.finishLine);
+    this.getaway = config.mode.id === "escape" ? new this.Getaway(this.world,config.difficulty) : null;
+    const startGate = this.getaway?.departureGate ?? 0;
+    const startLine = this.world.gateLines[startGate];
+    this.player.mesh.position.copy(startLine.point);
+    this.player.next = startGate+1;
     const competitive = ["race", "sprint"].includes(config.mode.id);
     this.player.passengerId = config.passengerId ?? null;
     if (this.lapGoal() > 1) paintPitBoxes(this.world);
@@ -576,9 +603,7 @@ export class Game {
 
     this.alignActorToRoad(this.player);
 
-    this.player.mesh.rotation.y = this.routeAngle(0);
-
-    this.player.next = 1;
+    this.player.mesh.rotation.y = Math.atan2(-startLine.forward.x,-startLine.forward.z);
 
     this.player.lap = 0;
 
@@ -617,7 +642,7 @@ export class Game {
 
     this.phase = "countdown";
 
-    this.countdown = 3.2;
+    this.countdown = config.mode.id === "escape" && !config.network ? 9.35 : 3.2;
 
     this.elapsed = 0;
 
@@ -637,12 +662,14 @@ export class Game {
   }
 
   stop() {
+    this.pendingStart = null;
     this.running = false;
     cancelAnimationFrame(this.animationFrame);
     this.keys = {};
     this.touch = {};
 
     this.audio.stop();
+    this.getaway = null;
     this.pace = null;
     this.raceTiming = null;
     this.ghost = null;
@@ -741,8 +768,10 @@ export class Game {
     if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
   }
 
-  applyQuality(mode) {
-    this.qualityMode = QUALITY[mode] ? mode : "balanced";
+  applyQuality(choice, save = true) {
+    this.qualityChoice = Object.hasOwn(QUALITY, choice) ? choice : "auto";
+    this.qualityMode = this.qualityChoice === "auto" ? this.automaticQuality : this.qualityChoice;
+    this.lowPower = this.qualityMode === "battery";
     document.documentElement.dataset.quality=this.qualityMode;
     const profile = QUALITY[this.qualityMode];
     this.targetFPS = profile.fps;
@@ -751,15 +780,19 @@ export class Game {
     this.minRenderScale = profile.min;
     this.maxRenderScale = profile.scale;
     this.qualityTimer = 0;
-    storage.setItem("nightshift-quality", this.qualityMode);
-    this.applyRenderScale();
+    this.frameCost = this.frameInterval = this.qualityRecovery = this.qualityPressure = 0;
+    if (save) storage.setItem("nightshift-quality", this.qualityChoice);
+    if (this.renderer && !this.preview) this.renderer.toneMappingExposure = this.lowPower ? 1.16 : 1.28;
+    if (!this.running || this.paused) this.applyRenderScale();
     if (this.camera) {
       this.camera.far = profile.distance + (this.world?.clipPadding || 100);
       this.camera.updateProjectionMatrix();
+      if (this.running && this.paused && this.world) this.renderScene();
     }
   }
 
   updateAdaptiveQuality(cost, dt) {
+    if (this.phase !== "play" || dt <= 0 || dt > .35) return;
     this.frameCost = THREE.MathUtils.lerp(this.frameCost || cost, cost, 0.06);
     this.frameInterval = THREE.MathUtils.lerp(
       this.frameInterval || dt,
@@ -767,16 +800,24 @@ export class Game {
       0.04,
     );
     this.qualityTimer += dt;
-    if (this.qualityTimer < 3 || this.phase !== "play") return;
+    if (this.qualityTimer < 3) return;
     this.qualityTimer = 0;
-    // Measure work time, not the deliberate frame limiter's idle time.
     const budget = 1000 / this.targetFPS;
-    if (
-      (this.frameCost > budget * 0.85 ||
-        this.frameInterval > 1.35 / this.targetFPS) &&
-      this.renderScale > this.minRenderScale
-    ) {
-      this.renderScale = Math.max(this.minRenderScale, this.renderScale - 0.06);
+    const slow = this.frameCost > budget * .85 || this.frameInterval * 1000 > budget * 1.30;
+    const comfortable = this.frameCost < budget * .58 && this.frameInterval * 1000 < budget * 1.12;
+    this.qualityRecovery = comfortable ? this.qualityRecovery + 1 : 0;
+    const previous = this.renderScale;
+    if (slow) this.renderScale = Math.max(this.minRenderScale, previous - .06);
+    else if (this.qualityRecovery >= 4) {
+      this.renderScale = Math.min(this.maxRenderScale, previous + .035);
+      this.qualityRecovery = 0;
+    }
+    // The next render applies the scale before drawing. Resizing here would
+    // clear the frame that just reached the screen.
+    this.qualityPressure = slow && this.renderScale <= this.minRenderScale ? this.qualityPressure + 1 : 0;
+    if (this.qualityChoice === "auto" && this.qualityPressure >= 3 && this.qualityMode !== "battery") {
+      this.automaticQuality = this.qualityMode === "quality" ? "balanced" : "battery";
+      this.applyQuality("auto", false);
     }
   }
 
@@ -962,7 +1003,7 @@ export class Game {
     this.handleWeapons(p, gun, rocket, dt);
 
     this.tachometer.update(p.speed, gas, boost, dt);
-    this.audio.update(p.speed, boost, this.tachometer, drifting);
+    this.audio.update(p.speed, boost, this.tachometer, drifting, p.onGravel || !p.onRoad, p.slip, this.audio.enabled ? this.world.tunnelCover(p) : 0);
 
     this.fxTimer -= dt;
 
@@ -1177,9 +1218,8 @@ export class Game {
   scoreRacer(a, fromX, fromZ, dt) {
     const world = this.world, position = a.mesh.position;
     if (a.finishedAt == null) {
-      const gate = world.gatePosition(a.next);
-      const crossing = a.next === 0 ? world.finishFraction(fromX, fromZ, position) : null;
-      if (a.next === 0 ? crossing !== null : Math.hypot(position.x - gate.x, position.z - gate.z) < 15.5) {
+      const crossing = world.timingFraction(a.next, fromX, fromZ, position);
+      if (crossing !== null) {
         if (a.next === 0) {
           a.lap++;
           if (a.lap >= this.lapGoal()) {
@@ -1341,16 +1381,14 @@ export class Game {
     const world = this.world;
     const pos = p.mesh.position;
     const near = (point, radius) => Math.hypot(pos.x - point.x, pos.z - point.z) < radius;
-    const timed = world.timingLines.has(p.next);
-    const crossing = timed ? world.timingFraction(p.next, fromX, fromZ, pos) : null;
-    let hit = (timed ? crossing !== null : near(world.route[p.next], 15.5)) ? p.next : -1;
+    let crossing = world.timingFraction(p.next, fromX, fromZ, pos);
+    let hit = crossing !== null ? p.next : -1;
     // A legal shortcut substitutes its own ordered gates between the two junctions.
     if (!p.cut) {
       for (const road of world.shortcutRoads) {
         const entry = world.authorSegmentToRouteIndex(road.from);
         if (p.next !== (entry + 1) % world.route.length) continue;
-        const fork = road.points[3];
-        if (near(fork, 10)) { p.cut = { road, gate: 4 }; break; }
+        if (world.timingFraction(3, fromX, fromZ, pos, road) !== null) { world.markCrossed(3,road); p.cut = { road, gate: 4 }; break; }
       }
     }
     if (p.cut) {
@@ -1358,16 +1396,21 @@ export class Game {
       const target = road.points[gate];
       const finalGate = gate === road.points.length - 1;
       // Inside and outside lanes join the circuit on different sides of the arch.
-      if (near(target, 12) || (finalGate && world.hasMergedFromShortcut(road, p, fromX, fromZ))) {
+      const branchCrossing = world.timingFraction(gate, fromX, fromZ, pos, road);
+      if (branchCrossing !== null && gate === shortcutMarkerIndex(road,gate)) world.markCrossed(gate,road);
+      // Only every third route sample carries an arch. A driver may round an
+      // unmarked control point on an inside line as the two roads converge.
+      const unmarked = gate !== shortcutMarkerIndex(road, gate) && (fromX !== pos.x || fromZ !== pos.z);
+      if (branchCrossing !== null || (unmarked && near(target, 10)) ||
+          (finalGate && world.hasMergedFromShortcut(road, p, fromX, fromZ))) {
         if (finalGate) {
           hit = world.authorSegmentToRouteIndex(road.to);
+          crossing = branchCrossing;
           p.cut = null;
         } else {
           p.cut.gate++;
         }
       } else if (hit >= 0 || !near(target, Math.max(65, road.points[gate - 1].distanceTo(target) + 16))) {
-        // A gate can register 12 m before its centre. A long section must
-        // still accept the car at that point on the following simulation tick.
         p.cut = null;
       }
       if (p.cut) {
@@ -1377,6 +1420,7 @@ export class Game {
       this.showNextGate();
     }
     if (hit >= 0) {
+      if (hit === p.next && crossing !== null) world.markCrossed(hit);
       const stamp = Math.max(0, this.elapsed - (1 - (crossing ?? 1)) * dt);
       this.pace?.gate(hit, stamp);
       this.raceTiming?.gate(hit, stamp);
@@ -1392,7 +1436,13 @@ export class Game {
           else beginService(this,p);
         }
         if (this.config.mode.id === "time") this.finish("TIME RECORDED");
-        if (this.config.mode.id === "escape") this.finish("ESCAPED THE HEAT");
+        if (this.getaway) {
+          this.elapsed=stamp;
+          this.phase="extraction";
+          p.progress = p.lap * world.route.length;
+          this.getaway.beginPickup(this);
+          return;
+        }
       }
 
       p.progress = p.lap * this.world.route.length + p.next;
@@ -1460,6 +1510,12 @@ export class Game {
     players.forEach((p) => this.addRemotePlayer(p));
   }
 
+  skipGetawayScene() {
+    if(!this.getaway || this.paused)return;
+    if(this.phase==="countdown" && this.countdown>3.2)this.countdown=3.2;
+    else if(this.phase==="extraction")this.finish("ESCAPED THE HEAT");
+  }
+
   finish(title) {
     if (this.phase === "finished") {
       return;
@@ -1499,7 +1555,7 @@ export class Game {
         lap: Math.min(this.lapGoal(), actor.lap + 1)
       })) : null,
       mode: this.config.mode.title,
-      pursuit: this.pursuit && { peak: this.pursuit.peak, breakaways: this.pursuit.breakaways, health: Math.round(this.player.health) },
+      pursuit: this.pursuit && { peak: this.pursuit.peak, breakaways: this.pursuit.breakaways, health: Math.round(this.player.health), cleared:this.getaway.blocksCleared, barriers:this.getaway.blocks.length },
       best: race?.best ?? trial?.best,
       delta: race?.delta ?? trial?.delta,
     });
@@ -1663,7 +1719,7 @@ export class Game {
       this.world.setStartingLights(this.countdown > 2 ? 1 : this.countdown > 1 ? 2 : this.countdown > 0 ? 3 : 4);
 
       const value =
-        this.countdown > 2
+        this.countdown > 3.2 ? "" : this.countdown > 2
           ? "3"
           : this.countdown > 1
             ? "2"
@@ -1710,6 +1766,10 @@ export class Game {
         }
       }
 
+    } else if (this.phase === "extraction") {
+      this.tachometer.onGrid(0,dt);
+      this.audio.update(0,false,this.tachometer,false);
+      if(this.getaway.lift(this,dt))this.finish("ESCAPED THE HEAT");
     } else if (this.phase === "finished") {
       this.finishTimer -= dt;
 
@@ -1738,6 +1798,10 @@ export class Game {
         }
       }
 
+      if(this.getaway){
+        this.getaway.update(this,dt,this.player.mesh.userData.presentation.previous);
+        if(this.player.health<=0){this.finish("BUSTED");return;}
+      }
       // Score the complete displacement, including a nudge across a timing line.
       // Remote peers and the pace ghost must see the same settled pose as the HUD.
       for (const actor of this.actors) {
@@ -1761,7 +1825,7 @@ export class Game {
         }
       }
 
-      if (this.pursuitContact) {
+      if (this.pursuitContact && this.phase === "play") {
         this.player.health = Math.max(0, this.player.health - 8 * dt);
         this.shake = 1;
       }
@@ -1801,6 +1865,8 @@ export class Game {
   }
 
   updateCamera(dt) {
+    if(this.phase==="extraction"){this.getaway.framePickup(this.camera);return;}
+    if(this.getaway && this.phase==="countdown" && this.countdown>3.2){this.getaway.frameDeparture(this);this.cameraReady=false;return;}
     const player = this.player, p = player.mesh.position;
     const heading = player.mesh.rotation.y + (player.slip || 0) * .55;
     const sin = Math.sin(heading), cos = Math.cos(heading);
@@ -1994,7 +2060,8 @@ export class Game {
 
     const standings = this.standings();
     const rank = standings.findIndex(({ actor }) => actor === p) + 1;
-    const progress = standings[rank - 1].distance;
+    const courseProgress = standings[rank - 1].distance;
+    const progress = this.getaway ? clamp((courseProgress-this.getaway.startFraction)/(1-this.getaway.startFraction),0,1) : courseProgress;
 
     return {
       speed: Math.round(Math.abs(p.speed) * 5.7),
@@ -2018,6 +2085,8 @@ export class Game {
 
       wanted: pursuit ? this.heat : 0,
       pursuitNote: pursuit ? this.pursuitNote() : "",
+      dispatch: this.getaway?.callout(this.elapsed) || "",
+      pickupDistance: this.getaway ? Math.max(0,(1-courseProgress)*this.world.courseLength) : null,
 
       cue: this.routeCue(),
 
