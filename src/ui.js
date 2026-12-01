@@ -209,6 +209,7 @@ export class UI {
       this.map = maps.find((m) => m.id === data.id) || maps[0];
       const connection=navigator.connection;
       if(!connection?.saveData && !["slow-2g","2g","3g"].includes(connection?.effectiveType)) {
+        if (this.mode.id === "escape" && !this.networked) this.getawayStory.warmOpening();
         this.game.warmCourse(this.map,this.mode.id).catch(() => {});
         warmDistrict(this.map.id,this.game.qualityMode);
       }
@@ -608,6 +609,7 @@ export class UI {
   launchSolo() {
     if(this.cancelIntro) return;
     const begin=()=>{
+      if (this.mode.id === "escape" && !this.networked) this.getawayStory.warmOpening();
       if(!this.networked && (this.game.qualityMode==="battery" || matchMedia("(pointer: coarse)").matches))
         return this.loadAndStart();
       return this.start();

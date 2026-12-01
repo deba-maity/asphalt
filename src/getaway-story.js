@@ -42,6 +42,15 @@ export class GetawayStory {
       this.resumeVoice=false;this.voice.play().catch(()=>{});
     }
   }
+  warmOpening() {
+    if (!this.root.hidden) return;
+    if (this.image.getAttribute("src") === bankPhoto && (!this.image.complete || this.image.naturalWidth)) return;
+    this.image.decoding = "async";
+    this.image.src = bankPhoto;
+    // Decode while the garage or course loader is visible. Keep this exact image
+    // for the bank shot so its first frame can cover the 3D shader warmup.
+    this.image.decode?.().catch(() => {});
+  }
   coversRoad(game) {
     return !!game.getaway && !this.root.hidden && !this.image.hidden && this.image.complete &&
       this.image.naturalWidth>0 && this.beat===storyBeat(game);
@@ -63,7 +72,10 @@ export class GetawayStory {
           boarding:[cabinPhoto,"The driver takes the bag into the pickup helicopter","Crew aboard","Get in","Bags on board. Hang on.","pilot-clear"],
           away:["","","Kite Two · airborne","Wheels up","We’re clear.",""],
         }[beat];
-        if(shot[0])this.image.src=shot[0];else this.image.removeAttribute("src");
+        if (shot[0]) {
+          const failed = this.image.complete && !this.image.naturalWidth;
+          if (this.image.getAttribute("src") !== shot[0] || failed) this.image.src = shot[0];
+        } else this.image.removeAttribute("src");
         this.image.alt=shot[1];this.image.hidden=!shot[0];
         this.root.querySelector("small").textContent=shot[2];
         this.root.querySelector("h2").textContent=shot[3];
