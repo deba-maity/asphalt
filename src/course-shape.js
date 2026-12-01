@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { gravelAt } from "./race-format.js";
+import { courseCorners } from "./corner-notes.js";
 import { gatesPerSegment } from "./data.js";
 
 export const timingGateFraction = .4;
@@ -170,6 +171,21 @@ export function mapOverpasses(samples, roads) {
   return crossings;
 }
 
+// Count a tangent shared by consecutive road sections as one straight. The
+// lap seam can fall inside it, so begin at a bend before tracing a full lap.
+function longestStraight(samples) {
+  const directions = samples.map((p,i) => samples[(i+1)%samples.length].clone().sub(p).normalize());
+  const seam = directions.findIndex((d,i) => d.dot(directions[(i+directions.length-1)%directions.length]) < .999999);
+  let heading = directions[Math.max(0,seam)], run = 0, longest = 0;
+  for (let step=0;step<samples.length;step++) {
+    const i = (Math.max(0,seam)+step)%samples.length;
+    if (heading.dot(directions[i]) < .999999) {run = 0; heading = directions[i];}
+    run += samples[i].distanceTo(samples[(i+1)%samples.length]);
+    longest = Math.max(longest,run);
+  }
+  return longest;
+}
+
 const previews = new Map();
 export function coursePreview(map) {
   if (previews.has(map.id)) return previews.get(map.id);
@@ -209,7 +225,9 @@ export function coursePreview(map) {
     }
     previousLoose=loose; stationMetres+=segment;
   }
-  const preview = { gravel: gravel.map(path), gravelPercent: Math.round(100*looseMetres/metres), circuit: path(main) + " Z", viaCuts: path(viaCuts) + " Z", cuts: cuts.map(path),
+  const distances = [0];
+  main.forEach((p,i)=>distances.push(distances[i]+p.distanceTo(main[(i+1)%main.length])));
+  const preview = { straight:longestStraight(main), corners:courseCorners(main,distances,controlRoute.length).length, gravel: gravel.map(path), gravelPercent: Math.round(100*looseMetres/metres), circuit: path(main) + " Z", viaCuts: path(viaCuts) + " Z", cuts: cuts.map(path),
     start: project(line), metres, cutMetres: length(viaCuts) };
   previews.set(map.id, preview);
   return preview;

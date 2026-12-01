@@ -51,7 +51,9 @@ test("a complete circuit stores all nine cumulative stamps and compares matching
 });
 
 test("moving a sector off the Container Cut junction preserves the old lap and compares equivalent splits", () => {
-  const world = circuit({...maps.find(map => map.id === "dock"), id:"dock-legacy"});
+  // A fixed legacy layout keeps this saved-record case independent of new tours.
+  const route = Array.from({length:18},(_,i)=>[Math.cos(i*Math.PI/9)*300,Math.sin(i*Math.PI/9)*300]);
+  const world = circuit({id:"dock-legacy",route,cornerRadius:40,shortcuts:[{from:11,to:16}]});
   const old = [10000,21000,36000];
   storage.setItem("nightshift-race-v1-dock-legacy-sprint-medium", JSON.stringify(old));
   const timing = new RaceTiming(world, "sprint", "medium");

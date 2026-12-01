@@ -21,6 +21,30 @@ test('indexed road projection agrees with an exhaustive search across every circ
   }
 });
 
+test('expanded main circuits leave room to accelerate and do not cross themselves at ground level', () => {
+  for (const map of maps) {
+    const {samples} = districtCourse(map);
+    const preview = coursePreview(map);
+    assert(preview.metres > 5000 && preview.cutMetres < preview.metres, map.name + ' lap choices');
+    assert(preview.straight > 500 && preview.corners >= 18, map.name + ' straights and bends');
+    const cross = (ax,az,bx,bz) => ax*bz - az*bx;
+    for (let i=0;i<samples.length;i++) {
+      const a=samples[i], b=samples[(i+1)%samples.length];
+      for (let j=i+2;j<samples.length;j++) {
+        if (!i && j===samples.length-1) continue;
+        const c=samples[j], d=samples[(j+1)%samples.length];
+        if (Math.max(a.x,b.x)<Math.min(c.x,d.x) || Math.min(a.x,b.x)>Math.max(c.x,d.x) ||
+            Math.max(a.z,b.z)<Math.min(c.z,d.z) || Math.min(a.z,b.z)>Math.max(c.z,d.z)) continue;
+        const den=cross(b.x-a.x,b.z-a.z,d.x-c.x,d.z-c.z);
+        if (Math.abs(den)<1e-8) continue;
+        const t=cross(c.x-a.x,c.z-a.z,d.x-c.x,d.z-c.z)/den;
+        const u=cross(c.x-a.x,c.z-a.z,b.x-a.x,b.z-a.z)/den;
+        assert(t<0 || t>1 || u<0 || u>1, map.name + ' crossing at ' + i + '/' + j);
+      }
+    }
+  }
+});
+
 test('Meridian bends have room to steer and each shortcut meets the forward racing line', () => {
   const map = maps.find(m => m.id === 'neon');
   const {samples, controlRoute} = districtCourse(map);

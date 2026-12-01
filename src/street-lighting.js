@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { districtSize } from "./data.js";
 const full=new URL("./architecture/avenue.webp",import.meta.url).href;
 const compact=new URL("./architecture/avenue-compact.webp",import.meta.url).href;
 
@@ -27,7 +28,7 @@ export function installStreetLighting(world) {
       `);
       shader.fragmentShader="uniform sampler2D avenueLight; uniform float avenueGain; varying vec3 pavementWorld;\n"+
         shader.fragmentShader.replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
-          vec2 lightUV=vec2(.5+pavementWorld.x/1120.,.5-pavementWorld.z/1120.);
+          vec2 lightUV=vec2(.5+pavementWorld.x/${districtSize}.,.5-pavementWorld.z/${districtSize}.);
           vec3 streetLight=texture2D(avenueLight,lightUV).rgb;
           float streetReach=1.-smoothstep(2.2,9.5,pavementWorld.y);
           reflectedLight.indirectDiffuse+=streetLight*(diffuseColor.rgb*4.8+vec3(.018))*avenueGain*streetReach;

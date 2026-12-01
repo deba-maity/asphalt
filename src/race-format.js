@@ -1,6 +1,6 @@
 // Course distance is measured from the first centreline sample. The same
 // intervals control the surface material, lane paint and tyre model.
-export const mesaGravel = [[.12,.46],[.53,.87]];
+export const mesaGravel = [[.20,.57],[.64,.95]];
 export const gravelAt = fraction => mesaGravel.some(([start,end])=>fraction >= start && fraction < end);
 
 export function eventLaps(mode, requested) {

@@ -8,8 +8,9 @@ import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import { districtCourse, planShortcutRoads, timingGateFraction } from "./course-shape.js";
 import { courseSpan, trimSpan, offsetStation, spanGeometry, bridgeRuns, bridgeRailOffset, rampSpan, clearRailRuns, shortcutArrowPlacements } from "./course-structures.js";
 import { nearestPointOnPath, roadProjection } from "./road-projection.js";
+import { addCourseLandmarks } from "./course-landmarks.js";
 import { courseCorners } from "./corner-notes.js";
-import { gatesPerSegment } from "./data.js";
+import { districtSize, gatesPerSegment } from "./data.js";
 import { furnishRoadside } from "./district-pockets.js";
 import { districtGround, plantDistrict } from "./roadside-landscape.js";
 import { batchWorld } from "./rendering.js";
@@ -370,6 +371,7 @@ export class World {
     batchWorld(this);
     if (isNeon) addNeighborhood(this);
     const scenery = makeSceneryKit(this);
+    addCourseLandmarks(this, scenery);
     this.landmark = makeDistrictLandmark(this, scenery);
     this.finishMarshal = makeFinishMarshal(this, scenery);
     this.addDistrictShadows();
@@ -390,7 +392,7 @@ export class World {
       toneMapped: false,
     });
     const shade = new THREE.Mesh(
-      this.trackGeometry(new THREE.PlaneGeometry(1120, 1120)),
+      this.trackGeometry(new THREE.PlaneGeometry(districtSize, districtSize)),
       material,
     );
     shade.name = "District ground shadows";
@@ -484,12 +486,12 @@ export class World {
     });
 
     this.roadEdgeMat = this.material({
-      color: isNeon ? 0x20272d : 0x252b31,
+      color: {neon:0x20272d,coast:0x777a73,dock:0x49474a,mesa:0xb19b7b}[this.map.id],
       roughness: 0.83,
       metalness: 0.1,
     });
 
-    const sidewalkTexture = isNeon ? paverTexture() : makeCanvasTexture(
+    const sidewalkTexture = isNeon ? paverTexture() : this.map.id === "mesa" ? districtGround("mesa") : makeCanvasTexture(
       (ctx, w, h) => {
         const r = seeded(89);
 
@@ -529,7 +531,7 @@ export class World {
       256,
     );
 
-    sidewalkTexture.repeat.set(isNeon ? 6.0 : 2.5,isNeon ? 4.0 : 12);
+    sidewalkTexture.repeat.set(isNeon ? 6.0 : 2.5, this.map.id === "mesa" ? 1.4 : isNeon ? 4.0 : 12);
 
     this.sidewalkMat = this.material({
       color: 0xffffff,
@@ -576,11 +578,11 @@ export class World {
 
   buildGround(isNeon) {
     const groundTexture = isNeon ? paverTexture() : districtGround(this.map.id);
-    groundTexture.repeat.setScalar(isNeon ? 231 : 108);
+    groundTexture.repeat.setScalar(districtSize / (isNeon ? 4.85 : 10.37));
 
     const ground = mesh(
       this.group,
-      this.trackGeometry(new THREE.PlaneGeometry(1120, 1120)),
+      this.trackGeometry(new THREE.PlaneGeometry(districtSize, districtSize)),
       this.material({
         map: groundTexture,
         color:isNeon ? 0x8e908d : 0xffffff,
@@ -911,6 +913,7 @@ export class World {
       [0, yaw, 0],
     );
 
+    panel.name = `Road sign: ${title}`;
     panel.userData.worldOwned = true;
     const back = panel.clone();
     back.position.add(
@@ -981,7 +984,7 @@ export class World {
       const yaw = this.segmentAngle(index);
       const label = i % 3 === 0 ? "NITRO" : i % 3 === 1 ? "APEX" : "TOUCHDRIVE";
       const pos = localPoint(this.route[index], yaw, side * 22.5, 5.2, 0);
-      if (this.nearCrossStreet(pos, 5)) continue;
+      if (this.nearCrossStreet(pos, 5.2) || !this.clearForRoadside(pos, 5.2)) continue;
 
       mesh(
         this.group,
@@ -1360,27 +1363,21 @@ export class World {
   }
 
   addRoadMarkings(points) {
-    const laneOffsets = [-3.5, 0, 3.5];
-
-    for (let i = 0; i < laneOffsets.length; i++) {
-      const stripe = this.createDashedRibbon(
-        points,
-        laneOffsets[i],
-        0.055,
-        this.roadSurfaceY + .006,
-        i !== 1,
-      );
-
-      stripe.material = this.lineMat;
-
+    const coast = this.map.id === "coast", dock = this.map.id === "dock", mesa = this.map.id === "mesa";
+    const amber = coast || dock ? this.basic({color:coast ? 0xe6ac52 : 0xe7b44e}) : this.lineMat;
+    const lanes = coast ? [[-4.1,true],[-.16,false],[.16,false],[4.1,true]]
+      : dock ? [[-4.5,true],[4.5,true]] : mesa ? [[0,true]] : [[-3.5,true],[0,false],[3.5,true]];
+    const cadence = dock ? [3,6] : mesa ? [4,10] : [6,10];
+    for (const [offset, dashed] of lanes) {
+      const stripe = this.createDashedRibbon(points,offset,dock ? .11 : .075,this.roadSurfaceY+.006,dashed ? cadence : null);
+      stripe.material = dock || (coast && !dashed) ? amber : this.lineMat;
       stripe.userData.worldOwned = true;
-
       this.group.add(stripe);
     }
 
     const edgeHeight = this.roadSurfaceY + .007;
-    const edgeLeft = this.createContinuousLine(points, -9.85, 0.032, edgeHeight);
-    const edgeRight = this.createContinuousLine(points, 9.85, 0.032, edgeHeight);
+    const edgeLeft = this.createDashedRibbon(points, -9.85, .046, edgeHeight, null);
+    const edgeRight = this.createDashedRibbon(points, 9.85, .046, edgeHeight, null);
 
     edgeLeft.material = this.edgeLineMat;
 
@@ -1490,78 +1487,39 @@ export class World {
     return new THREE.Mesh(geometry, this.lineMat);
   }
 
-  createDashedRibbon(points, laneOffset, width, y, dashed = true) {
-    const verts = [];
-    const inds = [];
-
-    for (let i = 0; i < points.length; i++) {
-      if (this.gravelSegments?.[i] || (dashed && i % 8 >= 4)) {
-        continue;
+  createDashedRibbon(points, laneOffset, width, y, cadence) {
+    const verts = [], indices = [];
+    const period = cadence ? cadence[0] + cadence[1] : 0;
+    for (let i=0;i<points.length;i++) {
+      if (this.gravelSegments?.[i]) continue;
+      const next = (i+1)%points.length;
+      const a=points[i], b=points[next], ta=tangentAt(points,i), tb=tangentAt(points,next);
+      const start=this.sampleDistances[i], end=this.sampleDistances[i+1], length=end-start;
+      function paint(from,to) {
+        if (to<=from) return;
+        const k=verts.length/3;
+        for (const d of [from,to]) {
+          const t=(d-start)/length;
+          for (const offset of [laneOffset+width,laneOffset-width]) {
+            verts.push(THREE.MathUtils.lerp(a.x-ta.z*offset,b.x-tb.z*offset,t),y,
+              THREE.MathUtils.lerp(a.z+ta.x*offset,b.z+tb.x*offset,t));
+          }
+        }
+        indices.push(k,k+2,k+1,k+1,k+2,k+3);
       }
-
-      const a = points[i];
-      const next = (i + 1) % points.length;
-      const b = points[next];
-
-      const ta = tangentAt(points, i);
-
-      const tb = tangentAt(points, next);
-
-      const sa = new THREE.Vector3(-ta.z, 0, ta.x);
-
-      const sb = new THREE.Vector3(-tb.z, 0, tb.x);
-
-      const al = a.clone().addScaledVector(sa, laneOffset + width);
-
-      const ar = a.clone().addScaledVector(sa, laneOffset - width);
-
-      const bl = b.clone().addScaledVector(sb, laneOffset + width);
-
-      const br = b.clone().addScaledVector(sb, laneOffset - width);
-
-      const k = verts.length / 3;
-
-      verts.push(
-        al.x,
-        y,
-        al.z,
-
-        ar.x,
-        y,
-        ar.z,
-
-        bl.x,
-        y,
-        bl.z,
-
-        br.x,
-        y,
-        br.z,
-      );
-
-      inds.push(
-        k,
-        k + 2,
-        k + 1,
-
-        k + 1,
-        k + 2,
-        k + 3,
-      );
+      if (!cadence) paint(start,end);
+      else {
+        // Authoring points can be hundreds of metres apart on an expressway.
+        // Keep the visual speed cues in road metres through curves and straights.
+        for(let stripe=Math.floor(start/period)*period;stripe<end;stripe+=period)
+          paint(Math.max(start,stripe),Math.min(end,stripe+cadence[0]));
+      }
     }
-
-    const geometry = this.trackGeometry(new THREE.BufferGeometry());
-
-    geometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(verts, 3),
-    );
-
-    geometry.setIndex(inds);
-
+    const geometry=this.trackGeometry(new THREE.BufferGeometry());
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
+    geometry.setIndex(indices);
     geometry.computeVertexNormals();
-
-    return new THREE.Mesh(geometry, this.lineMat);
+    return new THREE.Mesh(geometry,this.lineMat);
   }
 
   addRoadSurfaceDetails() {
@@ -1610,6 +1568,7 @@ export class World {
     }
 
     for (let i = 0; i < this.route.length; i += this.quality.streetStride) {
+      if (this.gravelSegments?.[sampleIndex(i)]) continue;
       const p = this.samples[sampleIndex(i)];
 
       const t = tangentAt(this.samples, sampleIndex(i));
@@ -1763,6 +1722,7 @@ export class World {
       i < this.samples.length;
       i += 7 * this.quality.streetStride
     ) {
+      if (this.gravelSegments?.[i]) continue;
       const p = this.samples[i];
 
       const t = tangentAt(this.samples, i);
@@ -1823,6 +1783,7 @@ export class World {
       i < this.samples.length;
       i += 14 * this.quality.streetStride
     ) {
+      if (this.gravelSegments?.[i]) continue;
       const p = this.samples[i];
 
       const t = tangentAt(this.samples, i);
@@ -1875,6 +1836,7 @@ export class World {
     const utility = [];
 
     for (let i = 0; i < this.route.length; i += 3) {
+      if (this.gravelSegments?.[i * this.samples.length / this.route.length]) continue;
       const p = this.route[i];
 
       const t = tangentAt(this.route, i);
@@ -1882,6 +1844,7 @@ export class World {
       const side = new THREE.Vector3(-t.z, 0, t.x);
 
       const pos = p.clone().addScaledVector(side, i % 2 ? 16.8 : -16.8);
+      if (!this.clearForRoadside(pos, .6)) continue;
 
       matrix.compose(
         pos.clone().setY(0.7),
@@ -1998,7 +1961,7 @@ export class World {
 
       ],
       coast: [
-        ["bridge", 2, 5],
+        ["bridge", 25, 28],
 
         ["underpass", 14, 15],
       ],

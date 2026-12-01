@@ -10,7 +10,7 @@ try {
   browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const page=await browser.newPage({viewport:{width:640,height:400}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text()+' '+m.location().url);});
   await page.goto('http://127.0.0.1:5179/scripts/asset-review.html');
   await page.waitForFunction(()=>window.ready,null,{timeout:90000});
   const report=await page.evaluate(async()=>{
@@ -23,6 +23,27 @@ try {
     const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1.6,.1,200);
     const renderer=new THREE.WebGLRenderer();renderer.setSize(480,300);
     scene.add(new THREE.HemisphereLight(0xffffff,0x333333,2));
+    // Exercise a cold district load after the placeholder has actually been
+    // uploaded. Decoding the image in JS alone cannot detect stale GPU storage.
+    const {districtTexture}=await import('/src/district-images.js');
+    const image=document.createElement('canvas'); image.width=16;image.height=8;
+    const ctx=image.getContext('2d');ctx.fillStyle='#00ff00';ctx.fillRect(0,0,16,8);
+    let resolveImage;
+    const loaded=new Promise(resolve=>{resolveImage=resolve;});
+    const texture=districtTexture(image.toDataURL(),'#ff0000',resolveImage);
+    const swatch=new THREE.Scene(), plane=new THREE.PlaneGeometry(2,2);
+    const swatchMat=new THREE.MeshBasicMaterial({map:texture});
+    swatch.add(new THREE.Mesh(plane,swatchMat));
+    const ortho=new THREE.OrthographicCamera(-1,1,1,-1,.1,4);ortho.position.z=1;
+    const gl=renderer.getContext(), pixel=new Uint8Array(4);
+    function sampleSwatch(channel) {
+      renderer.render(swatch,ortho);
+      gl.readPixels(8,8,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      if(gl.getError()!==gl.NO_ERROR || pixel[channel]<250 || pixel[1-channel]>5)
+        throw Error('District texture upload returned '+Array.from(pixel));
+    }
+    sampleSwatch(0);await loaded;sampleSwatch(1);
+    texture.dispose();plane.dispose();swatchMat.dispose();
     const results=[];
     for(const spec of vehicles) {
       const model=createVehicle(spec,spec.color);scene.add(model);

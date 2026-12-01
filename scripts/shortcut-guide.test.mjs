@@ -32,19 +32,19 @@ test('all authored junctions offer a continuous shortcut guide and restore the m
   }
 });
 
-test('a fast driver gets a braking and merge direction before the final Sky Cut arch', () => {
+test('a fast driver gets a braking and merge direction before the final Meridian flyover arch', () => {
   const map = maps.find(m => m.id === 'neon');
   const {controlRoute: control, samples, route} = districtCourse(map);
-  const road = map.shortcuts.find(s => s.label === 'SKY CUT');
+  const road = map.shortcuts.find(s => s.label === 'FLYOVER');
   const points = shortcutPoints(control,road);
   const world = {samples, route, authorSegmentToRouteIndex:i=>i*gatesPerSegment};
   const player = {cut:{road:{...road,points},gate:points.length-1},speed:37,spec:{handling:75,braking:48},
     mesh:{position:points.at(-2).clone()}};
   const cue = shortcutMergeCue(world,player);
-  assert.equal(cue.label,'BRAKE · MERGE RIGHT');
+  assert.equal(cue.label,'BRAKE · MERGE LEFT');
   assert.equal(cue.apex,points.at(-1));
   player.speed = 6;
-  assert.equal(shortcutMergeCue(world,player).label,'MERGE RIGHT');
+  assert.equal(shortcutMergeCue(world,player).label,'MERGE LEFT');
   player.cut.gate = 4;
   assert.equal(shortcutMergeCue(world,player),null);
 });

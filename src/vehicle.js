@@ -1,5 +1,6 @@
 import { modelFootprint } from "./contact.js";
 import * as THREE from "three";
+import { districtSize } from "./data.js";
 import { consolidateVehicle } from "./rendering.js";
 import { createTouring, loadTouring } from "./touring.js";
 import { createApex, loadApex } from "./apex.js";
@@ -1224,7 +1225,7 @@ export function applyStreetLighting(vehicle, lighting) {
     );
     shader.fragmentShader = (lighting.irradiance ? "uniform sampler2D streetLamps;\n" : "") + "varying vec3 districtPoint;\nuniform sampler2D districtOcclusion;\nuniform float districtShade;\n" +
       shader.fragmentShader.replace("#include <opaque_fragment>", `
-        vec2 mapUV = vec2(.5 + districtPoint.x / 1120., .5 - districtPoint.z / 1120.);
+        vec2 mapUV = vec2(.5 + districtPoint.x / ${districtSize}., .5 - districtPoint.z / ${districtSize}.);
         float onStreet = 1. - smoothstep(2.4, 5.9, districtPoint.y);
         ${lighting.irradiance ? `vec3 lamp=texture2D(streetLamps,mapUV).rgb;
           float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);

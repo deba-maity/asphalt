@@ -6,7 +6,7 @@ import { districtCourse, planShortcutRoads } from "../src/course-shape.js";
 import { roadProjection } from "../src/road-projection.js";
 import { courseSpan, trimSpan, offsetStation, spanGeometry, bridgeRuns, bridgeRailOffset, rampSpan, clearRailRuns, shortcutArrowPlacements } from "../src/course-structures.js";
 
-const bridgeSections = {neon: [1,2], coast: [2,5], dock: [15,16], mesa: [3,5]};
+const bridgeSections = {neon: [1,2], coast: [25,28], dock: [15,16], mesa: [3,5]};
 test("bridge rails follow the full drawn road, leaving gaps where drivers can take a shortcut", () => {
   for (const map of maps) {
     const {controlRoute: route, samples} = districtCourse(map);

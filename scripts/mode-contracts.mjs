@@ -266,12 +266,18 @@ try {
           check(world.constrainToRoad(p), 'Driver can turn back onto the road');
         }
         if (map.id === "dock") {
-          pos.set(-196.73, world.roadSurfaceY, -61.27); p.roadBranch = null;
+          const cut = world.shortcutRoads.find(road=>road.label==="CONTAINER CUT");
+          const interior = cut.points[Math.floor(cut.points.length/2)];
+          const main = world.projectMainRoad(interior);
+          pos.set(main.x,world.roadSurfaceY,main.z);
+          pos.addScaledVector(interior.clone().sub(pos).setY(0).normalize(), 21);
+          p.roadBranch = null;
           world.constrainToRoad(p);
-          check(!p.roadBranch && Math.abs(pos.z + 82) <= 13.51, "Dockyard's back-road shoulder cannot trap the driver beside Container Cut");
+          check(!p.roadBranch && world.projectMainRoad(pos).distance <= 13.51, "Dockyard's back-road shoulder cannot trap the driver beside Container Cut");
         }
         const initialGate = p.next, initialHeading = p.mesh.rotation.y;
         const gate = world.route[initialGate];
+        pos.copy(start);
         p.mesh.rotation.y = Math.atan2(gate.x - pos.x, gate.z - pos.z);
         check(g.routeCue().label === 'WRONG WAY', 'Head-up guidance warns when driving away');
         for (const road of world.shortcutRoads) {
@@ -281,6 +287,18 @@ try {
           p.next = afterEntry; p.cut = null;
           pos.copy(world.route[exit]); g.checkProgress(p);
           check(p.next === afterEntry && !p.cut, 'Jumping directly to a shortcut exit does not score');
+          // A driver enters a gate's radius before its centre. The next point
+          // on Beach Cut is far enough away to expose a fixed abandonment radius.
+          for (let i=4;i<road.points.length-1;i++) {
+            if (road.points[i].distanceTo(road.points[i+1]) < 56) continue;
+            const current = road.points[i];
+            pos.copy(current).addScaledVector(road.points[i-1].clone().sub(current).normalize(), 11.5);
+            p.cut = {road,gate:i};
+            g.checkProgress(p);
+            g.checkProgress(p);
+            check(p.cut?.gate === i+1, "Holding the racing line between widely spaced arches preserves the shortcut");
+          }
+          p.cut=null;
           for (const point of road.points) {
             pos.copy(point); g.checkProgress(p);
             if (!p.cut) continue;

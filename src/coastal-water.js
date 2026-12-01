@@ -3,9 +3,14 @@ import * as THREE from "three";
 // The road skirts two bays. Keeping the coast in world coordinates gives the
 // hotels, sand and foam the same shoreline at every draw distance.
 export function coastBank(x, side) {
-  const reach = Math.min(Math.abs(x) / 540, 1.3);
-  if (side < 0) return -282 + 95 * reach * reach + 6 * Math.sin(x * 0.012);
-  return 354 - 68 * reach * reach + 9 * Math.sin(x * 0.011);
+  const reach = Math.abs(x);
+  if (side < 0) {
+    // The tidal inlet passes under the causeway between its two cable pylons.
+    const inlet = 91 * Math.exp(-(((x - 100) / 185) ** 4));
+    return -288 + inlet + 108 * THREE.MathUtils.smoothstep(reach, 680, 1200) + 6 * Math.sin(x * .012);
+  }
+  const headland = 190 * Math.exp(-(((x - 75) / 390) ** 2));
+  return 340 + headland - 90 * THREE.MathUtils.smoothstep(reach, 900, 1250) + 9 * Math.sin(x * .011);
 }
 
 export function isOpenWater(x, z) {
@@ -25,14 +30,14 @@ function shoreGeometry(sand, harbor = false) {
     indices = [];
   for (const side of harbor ? [-1] : [-1, 1]) {
     const start = positions.length / 3;
-    for (let i = 0; i <= 100; i++) {
-      const x = (i - 50) * 18;
+    for (let i = 0; i <= 160; i++) {
+      const x = (i - 80) * 18;
       const bank = harbor ? quayEdge(x) : coastBank(x, side);
       for (const offset of sand ? [-13, 2] : [0, 690]) {
         positions.push(x, sand ? -0.21 : -0.245, bank + side * offset);
         uvs.push(x, offset);
       }
-      if (i < 100) {
+      if (i < 160) {
         const n = start + i * 2;
         if (side > 0) indices.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
         else indices.push(n, n + 2, n + 1, n + 2, n + 3, n + 1);

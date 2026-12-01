@@ -1355,7 +1355,9 @@ export class Game {
         } else {
           p.cut.gate++;
         }
-      } else if (hit >= 0 || !near(target, 65)) {
+      } else if (hit >= 0 || !near(target, Math.max(65, road.points[gate - 1].distanceTo(target) + 16))) {
+        // A gate can register 12 m before its centre. A long section must
+        // still accept the car at that point on the following simulation tick.
         p.cut = null;
       }
       if (p.cut) {

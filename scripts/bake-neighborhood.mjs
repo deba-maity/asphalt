@@ -36,7 +36,10 @@ try {
       let state=572383;
       const next=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
       const layouts=[],point=new THREE.Vector3(),grid=46;
-      for(let row=-14;row<=14;row++)for(let col=-15;col<=15;col++){
+      const margin=w.lowPower?173:224;
+      const left=Math.floor((Math.min(...w.samples.map(p=>p.x))-margin)/grid), right=Math.ceil((Math.max(...w.samples.map(p=>p.x))+margin)/grid);
+      const top=Math.floor((Math.min(...w.samples.map(p=>p.z))-margin)/grid), bottom=Math.ceil((Math.max(...w.samples.map(p=>p.z))+margin)/grid);
+      for(let row=top;row<=bottom;row++)for(let col=left;col<=right;col++){
         const x=Math.round(col*grid+(next()-.5)*7),z=Math.round(row*grid+(next()-.5)*7);
         const style=Math.floor(next()*4);
         const width=19+Math.floor(next()*13),depth=13+Math.floor(next()*8);

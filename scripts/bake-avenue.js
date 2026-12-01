@@ -1,7 +1,9 @@
 // Called inside the no-window district baker. Paint light in world metres,
 // with the same projection used by road and vehicle shaders.
+import { districtSize } from "../src/data.js";
+
 export function bakeAvenue(world) {
-  const size=896,scale=size/1120,canvas=document.createElement("canvas");
+  const size=1536,scale=size/districtSize,canvas=document.createElement("canvas");
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext("2d",{alpha:false});
   ctx.fillStyle="#000";ctx.fillRect(0,0,size,size);

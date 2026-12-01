@@ -63,7 +63,7 @@ try{
   await verifyControllerMenu(browser, url.href);
   const invited = await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
   const inviteAddress = new URL(url);
-  inviteAddress.hash = 'lap=coast.bike0.10238';
+  inviteAddress.hash = 'lap=coast.bike0.10238.r2';
   await invited.goto(inviteAddress.href);
   await invited.getByRole('heading', {name:'Beat 01:42.38'}).waitFor();
   assert.match(await invited.locator('.lap-invite').innerText(), /Volt Arrow/);
@@ -73,6 +73,9 @@ try{
   await invited.getByRole('button', {name:'QUIT TO MENU'}).tap();
   await invited.locator('[data-action="modes"]').waitFor();
   assert.equal(new URL(invited.url()).hash, '');
+  inviteAddress.hash = 'lap=coast.bike0.10238';
+  await invited.goto(inviteAddress.href);
+  await invited.getByRole('heading', {name:'Race the revised circuit'}).waitFor();
   inviteAddress.hash = 'lap=unknown.car0.700';
   await invited.goto(inviteAddress.href);
   await invited.locator('[data-action="modes"]').waitFor();

@@ -68,7 +68,8 @@ try {
         }
       }
       let nearest = 0, ticks = 0, stalled = 0, lastGate, cornerCalls = 0, brakeCalls = 0;
-      let gravelTicks=0,serviceTicks=0,services=0,hadPit=false;
+      let gravelTicks=0,serviceTicks=0,services=0,hadPit=false,peakSpeed=0;
+      const branches=new Set();
       for (; ticks < 36000 * goal && game.phase === 'play'; ticks++) {
         const pos = player.mesh.position;
         let best = Infinity, found = nearest;
@@ -90,6 +91,8 @@ try {
         const speed = Math.abs(error) > .45 ? 9 : trailing ? 12 : benchmark ? 65 : fast ? 47 : 23;
         game.keys = { KeyW: player.speed < speed, KeyS: player.speed > speed + 1, KeyA: error > .035, KeyD: error < -.035, ShiftLeft: fast && Math.abs(error) < .10 && player.speed > 24 };
         game.simulate(1 / 60);
+        if(player.cut)branches.add(player.cut.road.label);
+        peakSpeed=Math.max(peakSpeed,player.speed);
         if(player.onGravel)gravelTicks++;
         if(player.pit){serviceTicks++;if(!hadPit)services++;}
         hadPit=!!player.pit;
@@ -131,8 +134,12 @@ try {
         }
         if (place !== finished + 1 || (trailing && place <= 1)) throw Error('Incorrect earned place: ' + map.id + ' ' + place);
       }
+      const expectedBranches=!trailing && !benchmark && modeId!=="time" ? world.shortcutRoads : [];
+      if (branches.size!==expectedBranches.length || expectedBranches.some(road=>!branches.has(road.label))) {
+        throw Error(map.name+" shortcut choices did not match the driven line: "+[...branches].join(", "));
+      }
       if (!cornerCalls) throw Error(map.id + ' completed without any advance corner guidance');
-      laps.push({ map: map.id, vehicle:vehicle.name, gravelSeconds:Math.round(gravelTicks/60), services, serviceSeconds:Math.round(serviceTicks/60*100)/100, cornerCalls, brakeCalls, place, rivals: field.map((a) => [a.lap, a.next]), mode: modeId, laps: player.lap, seconds: Math.round(ticks / 60), gatesPerLap: world.route.length });
+      laps.push({ map: map.id, vehicle:vehicle.name, maxKph:Math.round(peakSpeed*5.7), shortcuts:[...branches], gravelSeconds:Math.round(gravelTicks/60), services, serviceSeconds:Math.round(serviceTicks/60*100)/100, cornerCalls, brakeCalls, place, rivals: field.map((a) => [a.lap, a.next]), mode: modeId, laps: player.lap, seconds: Math.round(ticks / 60), gatesPerLap: world.route.length });
       if (modeId === 'time' && !benchmark) {
         ui.start();
         const replay = game.pace.reference;

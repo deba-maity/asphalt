@@ -7,10 +7,10 @@ import {createServer} from "vite";
 async function survey({id, compact}) {
   const T = await import("/node_modules/three/build/three.module.js");
   const {World} = await import("/src/world.js");
-  const {maps} = await import("/src/data.js");
+  const {maps, districtSize} = await import("/src/data.js");
   const {coastBank, quayEdge} = await import("/src/coastal-water.js");
   const world = new World(new T.Scene(), maps.find(map => map.id === id), compact);
-  const edge = 560, cell = 4, count = 2 * edge / cell;
+  const edge = districtSize / 2, cell = 4, count = 2 * edge / cell;
   const occupied = new Uint8Array(count * count);
   const ix = v => Math.max(0, Math.min(count - 1, Math.floor((v + edge) / cell)));
   const rect = new T.Box3(), tile = new T.Box3(), face = new T.Triangle();
@@ -120,7 +120,11 @@ async function survey({id, compact}) {
   }
   // Break up the larger vacant parcels with groves, reed beds and low scrub.
   const spacing = compact ? 34 : 27;
-  for (let row=-edge+18;row<edge;row+=spacing) for (let col=-edge+18;col<edge;col+=spacing) {
+  const margin = compact ? 133 : 180;
+  const xs = path.map(p => p.x), zs = path.map(p => p.z);
+  const west=Math.min(...xs)-margin, east=Math.max(...xs)+margin;
+  const north=Math.min(...zs)-margin, south=Math.max(...zs)+margin;
+  for (let row=north;row<south;row+=spacing) for (let col=west;col<east;col+=spacing) {
     const x=col+(random()-.5)*spacing, z=row+(random()-.5)*spacing;
     const dist=world.distanceToRoad(point.set(x,0,z));
     if(dist<22 || dist>(compact?133:180) || random() < (id==="dock"?.37:.17)) continue;

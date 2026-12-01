@@ -61,7 +61,7 @@ try {
           const THREE =
             await import("/node_modules/three/build/three.module.js");
           const { World } = await import("/src/world.js");
-          const { maps } = await import("/src/data.js");
+          const { maps, districtSize } = await import("/src/data.js");
           const scene = new THREE.Scene();
           const world = new World(
             scene,
@@ -107,7 +107,7 @@ try {
               p=modelMatrix*p;
               altitude=p.y;
               vec2 projected=p.xz + max(p.y,0.)*vec2(60./90.,-35./90.);
-              gl_Position=vec4(projected.x/560.,-projected.y/560.,0.,1.);
+              gl_Position=vec4(projected.x/${districtSize / 2}.,-projected.y/${districtSize / 2}.,0.,1.);
             }`,
             fragmentShader: `
             varying float altitude;

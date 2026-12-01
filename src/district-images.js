@@ -63,6 +63,9 @@ export function districtTexture(url, fallbackColor, onReady) {
     texture.image=swatch;
     entry.promise.then(image=>{
       if (!image) return;
+      // WebGL 2 allocates immutable storage at the swatch dimensions on its
+      // first draw. Release those two pixels before uploading the full photo.
+      texture.dispose();
       texture.image=image;
       texture.needsUpdate=true;
       onReady?.(texture);

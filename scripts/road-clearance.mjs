@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
+const district = process.argv[2] || "neon";
 const server = await createServer({
   logLevel: "error",
   server: {host: "127.0.0.1", port: 0, hmr: false, watch: null},
@@ -26,11 +27,13 @@ try {
       contentType: "text/html", body: "<!doctype html><title>Road clearance test</title>",
     }));
     await page.goto(origin + "/survey.html");
-    const result = await page.evaluate(async () => {
+    const result = await page.evaluate(async district => {
       const {Box3, Matrix4, Scene, Triangle, Vector3} = await import("/node_modules/three/build/three.module.js");
       const {World, roadHalfWidth} = await import("/src/world.js");
       const {maps} = await import("/src/data.js");
-      const world = new World(new Scene(), maps.find(map => map.id === "neon"));
+      const map = maps.find(map => map.id === district);
+      if (!map) throw Error("Unknown district " + district);
+      const world = new World(new Scene(), map);
       world.group.updateMatrixWorld(true);
       const sections = [];
       const low = .34, high = 4.3;
@@ -86,7 +89,10 @@ try {
             for (const section of nearby) {
               if (!section.bounds.intersectsBox(faceBounds)) continue;
               section.local(face.a, local.a); section.local(face.b, local.b); section.local(face.c, local.c);
-              if (section.volume.intersectsTriangle(local)) intersections.add((object.name || geometry.type) + " at " + section.name);
+              if (section.volume.intersectsTriangle(local)) {
+                const name = object.name || `${object.parent?.name || "scene"}/${geometry.type} (${Math.round(matrix.elements[12])}, ${Math.round(matrix.elements[13])}, ${Math.round(matrix.elements[14])})`;
+                intersections.add(name + " at " + section.name);
+              }
             }
           }
         }
@@ -94,11 +100,11 @@ try {
       const report = {compact: world.lowPower, testedFaces, sections: sections.length, intersections: [...intersections]};
       world.dispose();
       return report;
-    });
+    }, district);
     assert.equal(result.compact, compact);
     assert.ok(result.testedFaces > 1000 && result.sections > 500);
     assert.deepEqual(result.intersections, [], JSON.stringify(result.intersections.slice(0, 12)));
-    console.log(compact ? "Compact" : "Full", result.sections, "road sections clear across", result.testedFaces, "candidate faces");
+    console.log(district, compact ? "Compact" : "Full", result.sections, "road sections clear across", result.testedFaces, "candidate faces");
     await page.close();
   }
 } finally {

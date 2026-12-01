@@ -281,7 +281,7 @@ function windFarm(world, model, parent) {
 }
 
 const wheelX = -254,
-  wheelZ = -306;
+  wheelZ = -389;
 
 // Leave a shallow public plaza between the wheel and the first straight.
 // Lots touch the boulevard at different angles, so reserve their full footprint.

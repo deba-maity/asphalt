@@ -370,11 +370,33 @@ export class UI {
           const preview = coursePreview(m);
           const laps=eventLaps(this.mode.id,this.raceLaps);
           const isRace=this.mode.id==="sprint" || this.mode.id==="race";
-          const format=isRace ? `${laps} ${laps===1?"LAP":"LAPS"}` : `${m.route.length*gatesPerSegment} GATES`;
-          const estimate=isRace && m.id==="neon" ? " · ~" + (laps*1.5) + " MIN" : "";
+          const eventFormat = (route) => {
+            if (!isRace) return route === "main" ? `${m.route.length*gatesPerSegment} GATES` : `${m.shortcuts.length} CUTS`;
+            const seconds = m.lapPace[route] * laps;
+            const approx = Math.floor(seconds/60) + ":" + String(seconds%60).padStart(2,"0");
+            return `${laps} ${laps===1?"LAP":"LAPS"} · ≈${approx}`;
+          };
+          const straight = Math.round(preview.straight / 10) * 10;
           const record = raceRecord(m.id, this.mode.id, this.difficulty, laps);
           const best = this.mode.id === "time" ? districtBest(m.id) : record ? record.at(-1) / 1000 : null;
-          return `<button class="map-card map-${m.id} ${selected === m.id ? "selected" : ""}" data-action="choose-map" data-id="${m.id}">${mapArt(m)}<div class="map-card-copy"><span>${esc(m.tag)}</span><h2>${esc(m.name)}</h2><div class="map-facts"><b class="plan-main">${(preview.metres * laps / 1000).toFixed(2)} KM</b><b class="plan-shortcuts">${(preview.cutMetres * laps / 1000).toFixed(2)} KM</b><span class="plan-main">${format}${estimate}</span><span class="plan-shortcuts">${isRace ? format+estimate : m.shortcuts.length+" CUTS"}</span></div><small class="surface-note">${preview.gravelPercent ? `${preview.gravelPercent}% gravel on main circuit · Enduro or rally` : "Paved circuit"}</small>${best ? `<small class="map-best">BEST ${time(best)}</small>` : ""}</div><i class="map-arrow">↗</i></button>`;
+          return `<button class="map-card map-${m.id} ${selected === m.id ? "selected" : ""}" data-action="choose-map" data-id="${m.id}">
+            ${mapArt(m)}
+            <div class="map-card-copy">
+              <span>${esc(m.tag)}</span><h2>${esc(m.name)}</h2>
+              <div class="map-facts">
+                <b class="plan-main">${(preview.metres*laps/1000).toFixed(2)} KM</b>
+                <b class="plan-shortcuts">${(preview.cutMetres*laps/1000).toFixed(2)} KM</b>
+                <span class="plan-main">${eventFormat("main")}</span>
+                <span class="plan-shortcuts">${eventFormat("cuts")}</span>
+              </div>
+              <p class="course-character">${esc(m.character)}</p>
+              <small class="course-spec plan-main">${preview.corners} bends · ${straight} m longest straight</small>
+              <small class="course-spec plan-shortcuts">${m.shortcuts.length} shortcuts · ${((preview.metres-preview.cutMetres)/1000).toFixed(2)} km saved per lap</small>
+              ${preview.gravelPercent ? `<small class="surface-note">${preview.gravelPercent}% gravel · Enduro or rally</small>` : ""}
+              ${best ? `<small class="map-best">BEST ${time(best)}</small>` : ""}
+            </div>
+            <i class="map-arrow">↗</i>
+          </button>`;
         },
       )
       .join("");
@@ -843,6 +865,8 @@ export class UI {
     this.root.querySelector("#drive-detail").textContent = neon
       ? detail.replace(/ · GATE \d+$/, "").replace(/(\d+)M\b/g, "$1 m")
       : braking && s.cue.targetKph ? detail + " · " + s.cue.targetKph + " KM/H" : detail;
+    const section = s.player.courseSection ?? 0;
+    const street = s.player.roadBranch?.label || s.map.streets.findLast(([first])=>section >= first)?.[1] || s.map.name;
     if (neon) {
       const label = instruction.textContent;
       const direction = maneuverIcon(label);
@@ -852,12 +876,10 @@ export class UI {
       }
       this.navigator.classList.toggle("turn-left", label.includes("LEFT"));
       this.navigator.classList.toggle("caution", braking || direction === "wrong");
-      const author = s.player.courseSection ?? 0;
-      const district = s.map.environment.districts.find(d => author >= d.from && author <= d.to);
-      this.navigatorPlace.textContent = s.player.roadBranch?.label || district?.name || s.map.name;
+      this.navigatorPlace.textContent = street;
       this.advisorySpeed.hidden = !(braking && s.cue.targetKph);
       if (!this.advisorySpeed.hidden) this.advisorySpeed.textContent = "Entry " + s.cue.targetKph + " km/h";
-    }
+    } else this.hud.querySelector(".mini-wrap > span").textContent = street;
     this.root.querySelector("#objective").textContent = neon
       ? s.winnerAhead ? "LEADER FINISHED" : pursuit ? "REACH EXTRACTION" : s.map.name.toUpperCase()
       : pursuit
@@ -880,9 +902,13 @@ export class UI {
   mapBackground(world, width, height) {
     if (this.routeMap?.world === world && this.routeMap.canvas.width === width && this.routeMap.canvas.height === height) return this.routeMap;
     const paths = [world.samples, ...world.shortcutRoads.map((road) => road.points)];
-    let extent = 1;
-    for (const path of paths) for (const p of path) extent = Math.max(extent, Math.abs(p.x), Math.abs(p.z));
-    const scale = Math.min(width, height) * .42 / extent;
+    let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+    for (const path of paths) for (const p of path) {
+      left=Math.min(left,p.x); right=Math.max(right,p.x);
+      top=Math.min(top,p.z); bottom=Math.max(bottom,p.z);
+    }
+    const scale=Math.min((width-16)/(right-left),(height-16)/(bottom-top));
+    const ox=(width-(right+left)*scale)/2, oy=(height-(bottom+top)*scale)/2;
     const canvas = document.createElement("canvas");
     canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext("2d");
@@ -892,7 +918,7 @@ export class UI {
     paths.forEach((path, index) => {
       ctx.beginPath();
       path.forEach((p, i) => {
-        const x = width / 2 + p.x * scale, y = height / 2 + p.z * scale;
+        const x = ox + p.x * scale, y = oy + p.z * scale;
         if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       if (!index) ctx.closePath();
@@ -904,7 +930,7 @@ export class UI {
     ctx.setLineDash([]);
     for (const bridge of mapOverpasses(world.samples, world.shortcutRoads)) {
       ctx.save();
-      ctx.translate(width / 2 + bridge.x * scale, height / 2 + bridge.z * scale);
+      ctx.translate(ox + bridge.x * scale, oy + bridge.z * scale);
       ctx.rotate(bridge.angle);
       ctx.fillStyle = "#101720";
       ctx.fillRect(-3.5,-2.5,7,5);
@@ -912,13 +938,12 @@ export class UI {
       ctx.fillRect(-3.5,-1.25,7,2.5);
       ctx.restore();
     }
-    this.routeMap = { world, canvas, scale };
+    this.routeMap = { world, canvas, scale, ox, oy };
     return this.routeMap;
   }
   drawMap(s) {
     const c = this.mini, ctx = c.getContext("2d"), world = this.game.world;
-    const { canvas, scale } = this.mapBackground(world, c.width, c.height);
-    const ox = c.width / 2, oy = c.height / 2;
+    const { canvas, scale, ox, oy } = this.mapBackground(world, c.width, c.height);
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.drawImage(canvas, 0, 0);
     const cut = s.player.cut;

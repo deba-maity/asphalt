@@ -226,6 +226,10 @@
 .format-controls { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
 .surface-note { display:block; color:#e6bc8e; font:500 12px/1.25 "Barlow Condensed",sans-serif; margin:3px 0 0; }
 .event-panel .map-card-copy { height:auto; }
+.map-selector .map-card-copy .course-character { display:block; margin:5px 0 2px; color:#e0e7e9; font:500 14px/1.2 "Barlow Condensed",sans-serif; }
+.map-selector .course-spec { color:#a9c5ca; font:500 12px/1.22 "Barlow Condensed",sans-serif; }
+.map-selector[data-guide="main"] .course-spec.plan-main, .map-selector[data-guide="cuts"] .course-spec.plan-shortcuts { display:block; }
+.mini-wrap > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
 .pit-choice { display:flex; align-items:center; gap:8px; margin:4px 0 8px; color:#e5c2a5; font:500 15px/1.25 "Barlow Condensed",sans-serif; }
 .pit-choice input { width:17px; height:17px; accent-color:var(--orange); }
 .event-panel .lobby-view, .event-panel .lobby-view > * { min-width:0; }
