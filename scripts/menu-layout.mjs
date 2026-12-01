@@ -4,14 +4,14 @@ import {createServer} from "vite";
 
 // Mount the real UI independently of the renderer. Layout checks need fonts,
 // scrolling and pointer media queries, but no graphics context or game loop.
-const server = await createServer({configFile:false,logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}});
+const server = await createServer({configFile:false,optimizeDeps:{entries:["index.html"]},logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}});
 const fixture = `<meta name="viewport" content="width=device-width,initial-scale=1"><div id="app"></div>
 <script type="module">
 import "/src/styles.css"; import "/src/menu.css"; import "/src/getaway.css"; import {UI} from "/src/ui.js";
 const game = {
   readGamepad(){},clearPreview(){},mountPreview(){},stop(){},courseReady:()=>true,
-  warmCourse:()=>Promise.resolve(),start(config){this.config=config},phase:"play",
-  qualityChoice:"auto",qualityMode:"battery",reducedMotion:true,audio:{enabled:false},touch:{}
+  warmCourse:()=>Promise.resolve(),warmGrid(){},async start(config){this.config=config},phase:"play",
+  qualityChoice:"auto",qualityMode:"battery",reducedMotion:true,audio:{enabled:false,unlock(){}},touch:{}
 };
 const network = {close(){},players:[{name:"MidnightDriver",vehicle:"Eclipse V8",color:"#44aa88"}],id:"p1",host:"p1",room:"NIGHT"};
 window.ui = new UI(document.querySelector("#app"),game,network);
@@ -57,6 +57,7 @@ try {
     await page.waitForFunction(()=>window.ui);
     const click = (action,id) => page.locator(`[data-action="${action}"]${id ? '[data-id="'+id+'"]' : ""}`).click();
     const check = async label => {
+      assert.deepEqual(errors,[],label+" browser errors");
       await page.evaluate(()=>document.fonts.ready);
       assert.deepEqual(await page.evaluate(layoutProblems), [], label+" "+width+"×"+height);
     };

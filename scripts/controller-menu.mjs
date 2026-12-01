@@ -15,8 +15,13 @@ export async function verifyControllerMenu(browser, url) {
   const press = button => page.evaluate(async button => {
     const frame = () => new Promise(requestAnimationFrame);
     const key = window.testMenuPad.buttons[button];
+    const before=window.testPadReads;
     key.pressed = true; key.value = 1;
-    await frame(); await frame();
+    // Release after a sampled frame. A busy renderer can spend longer than
+    // the controller's hold-to-repeat delay between two animation frames.
+    const deadline=performance.now()+5000;
+    do { await frame(); } while(window.testPadReads===before && performance.now()<deadline);
+    if(window.testPadReads===before)throw Error("The menu did not sample the controller");
     key.pressed = false; key.value = 0;
     await frame(); await frame();
   }, button);

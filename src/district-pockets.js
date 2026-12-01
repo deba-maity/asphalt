@@ -2,7 +2,7 @@ import * as THREE from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {districtSize} from "./data.js";
 import {inLoadingBay} from "./freight.js";
-import {districtShops, districtTexture} from "./district-images.js";
+import {districtShops, districtTexture, regionalPhoto} from "./district-images.js";
 
 // Furnish one surveyed lot as one mesh. The prototypes share a material and
 // the instances are culled in the same spatial cells as the rest of the city.
@@ -209,7 +209,7 @@ export function furnishRoadside(world, lots) {
   let photo;
   if (districtShops[id]) {
     addShopApproaches(world,lots);
-    const map=districtTexture(districtShops[id],"#9c8a76");
+    const map=districtTexture(regionalPhoto(districtShops[id],world.textureProfile),"#9c8a76");
     map.colorSpace=THREE.SRGBColorSpace;
     map.anisotropy=4;
     photo=world.material({map,roughness:.83});

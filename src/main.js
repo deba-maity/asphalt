@@ -36,7 +36,8 @@ async function boot() {
       countdown: value => ui?.showCountdown(value),
       gameState: state => ui?.setRunning(state.running),
       result: data => ui?.result(data),
-      pause: paused => ui?.pause(paused)
+      pause: paused => ui?.pause(paused),
+      display: lost => ui?.displayStatus(lost)
     });
     ui = new UI(app, game, network);
     if (import.meta.env.DEV) globalThis.__nightshift = { game, ui, network };

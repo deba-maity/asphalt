@@ -1,6 +1,6 @@
 import {playVoice} from "./street-meet.js";
 
-export const bankPhoto=new URL("./cinematic/bank-alarm.webp",import.meta.url).href;
+const bankPhoto=new URL("./cinematic/bank-alarm.webp",import.meta.url).href;
 const cabinPhoto=new URL("./cinematic/rescue-cabin.webp",import.meta.url).href;
 
 // This presentation follows the simulation clock. Pausing, changing tabs,

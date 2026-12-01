@@ -19,6 +19,15 @@ try {
     const {vehicles}=await import('/src/data.js');
     const {modelFootprint}=await import('/src/contact.js');
     const {World}=await import('/src/world.js');
+    const probe=Object.assign(Object.create(World.prototype),{materialCache:new Map(),materials:[],textures:[]});
+    const textures=[new THREE.Texture(),new THREE.Texture()];
+    for(const texture of textures) texture.toJSON=()=>{throw Error("Material lookup encoded a district texture");};
+    const [map,normalMap]=textures;
+    const paint=probe.material({map,normalMap,color:0xffffff});
+    if(probe.material({map,normalMap,color:0xffffff})!==paint ||
+       probe.material({map:normalMap,normalMap:map,color:0xffffff})===paint ||
+       probe.material({map,normalMap,color:0x00ff00})===paint)throw Error("Distinct district materials share a cache entry");
+    for(const resource of [...probe.materials,...textures])resource.dispose();
     const {Effects}=await import('/src/effects.js');const {SkidTrails}=await import('/src/skid-trails.js');
     const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1.6,.1,200);
     const renderer=new THREE.WebGLRenderer();renderer.setSize(480,300);

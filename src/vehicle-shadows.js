@@ -1,15 +1,20 @@
 import * as THREE from "three";
-import atlas from "./models/contact-shadows.json";
+import atlas from "./models/shadow-sheets/layout.json";
 
-let texture;
-let textureReady;
+const sheets = new Map();
 const stationary = new Map();
 
-function tile(slot) {
-  return new THREE.Vector2(
-    (slot % atlas.cols) / atlas.cols,
-    1 - (Math.floor(slot / atlas.cols) + 1) / atlas.rows,
-  );
+function textureSheet(name) {
+  if (!sheets.has(name)) {
+    const url = new URL(`./models/shadow-sheets/${name}.webp`, import.meta.url).href;
+    let texture;
+    const ready = new Promise(resolve => {
+      texture = new THREE.TextureLoader().load(url, resolve, undefined, () => resolve(null));
+    });
+    texture.anisotropy = 2;
+    sheets.set(name, {texture,ready});
+  }
+  return sheets.get(name);
 }
 
 // One road-aligned quad per vehicle. The masks include tyre contact,
@@ -21,22 +26,19 @@ export function fittedShadow(data, detailed, police) {
   else if (police && spec.asset === "police-car") key = "patrol";
   const profile = (spec.commuter || detailed) && atlas.frames[key];
   if (!profile) return;
-  if (!texture) {
-    const url = new URL("./models/contact-shadows.webp", import.meta.url).href;
-    textureReady = new Promise(resolve => {
-      texture = new THREE.TextureLoader().load(url, resolve, undefined, () => resolve(null));
-      texture.anisotropy = 2;
-    });
-  }
-  data.shadowReady = textureReady;
+  const {texture,ready} = textureSheet(profile.sheet);
+  data.shadowReady = ready;
   const moving = profile.slots.length > 1;
   if (!moving && stationary.has(key)) return stationary.get(key);
 
-  const offsets = profile.slots.map(tile);
+  const [cols,rows] = atlas.sheets[profile.sheet];
+  const offsets = profile.slots.map(slot => new THREE.Vector2(
+    slot % cols / cols, 1 - (Math.floor(slot / cols) + 1) / rows
+  ));
   const origin = offsets[0];
   const uniforms = {
     shadowAtlas: {value: texture},
-    tileSize: {value: new THREE.Vector2(1 / atlas.cols, 1 / atlas.rows)},
+    tileSize: {value: new THREE.Vector2(1 / cols, 1 / rows)},
     tileOrigin: {value: new THREE.Vector4(origin.x, origin.y, origin.x, origin.y)},
     weight: {value: 0},
   };

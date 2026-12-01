@@ -14,7 +14,8 @@ try {
     Object.defineProperty(navigator,"hardwareConcurrency",{get:()=>4});
     Object.defineProperty(navigator,"deviceMemory",{get:()=>2});
   });
-  const errors=[];
+  const errors=[],images=[];
+  page.on("request",r=>{if(r.resourceType()==="image")images.push(r.url())});
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto(origin);
   await page.waitForFunction(()=>window.__nightshift);
@@ -44,6 +45,8 @@ try {
     return {compact:g.world.lowPower,atlas:g.world.textureProfile,scale:g.renderer.getPixelRatio(),far:g.camera.far,scene:g.scene.children.length};
   });
   assert(!high.compact && high.atlas==="quality" && high.scene>0);
+  await page.waitForLoadState("networkidle");
+  assert(images.some(url=>url.includes("coast-shops.webp")) && !images.some(url=>url.includes("coast-shops-mobile.webp")),"Manual High uses the original storefronts on a phone");
   await page.getByRole("button",{name:"Pause race"}).tap();
   await page.locator(".pause-graphics summary").tap();
   await page.locator("#pause-graphics").selectOption("battery");
@@ -59,6 +62,8 @@ try {
     return {aa:g.renderer.getContext().getContextAttributes().antialias,scale:g.renderer.getPixelRatio()};
   });
   assert.equal(compact.aa,false);
+  await page.waitForLoadState("networkidle");
+  assert(images.some(url=>url.includes("coast-shops-mobile.webp")),"A compact restart requests its roadside artwork");
   await page.evaluate(()=>{
     const {game:g,ui}=window.__nightshift;g.phase="play";ui.updateHUD(g.hudState());
   });
@@ -78,6 +83,46 @@ try {
     return aa;
   });
   assert.equal(switched,manual[3],"Switching back to High restores the hardware's original multisampling capability");
+  await page.close();
+  const metered=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+  metered.setDefaultTimeout(90000);
+  await metered.addInitScript(()=>Object.defineProperty(navigator,"connection",{value:{saveData:true,effectiveType:"3g"}}));
+  const requested=[];
+  metered.on("pageerror",e=>errors.push(e.message));
+  metered.on("request",r=>requested.push(r.url()));
+  await metered.goto(origin);
+  const tap=(action,id)=>metered.locator('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':'')).first().tap();
+  await tap("modes");await tap("choose-mode","time");await tap("choose-map","dock");
+  await metered.waitForLoadState("networkidle");
+  assert(!requested.some(url=>url.includes("dock-compact.json") || url.includes("dock-ground.webp")),
+    "Browsing the garage on a metered phone downloaded the district");
+  await tap("start");await metered.waitForFunction(()=>window.__nightshift.game.world?.map.id==="dock");
+  await metered.waitForLoadState("networkidle");
+  assert(requested.some(url=>url.includes("dock-compact.json")) && requested.some(url=>url.includes("dock-ground.webp")),
+    "Deploy should fetch the chosen district and ground texture on a metered phone");
+  await metered.waitForFunction(()=>window.__nightshift.game.phase==="play");
+  const lost=await metered.evaluate(async()=>{
+    const g=window.__nightshift.game, canvas=g.renderer.domElement;
+    const control=g.renderer.getContext().getExtension("WEBGL_lose_context");
+    if (!control) throw Error("Context-loss fixture requires the WebGL test extension");
+    window.restoreGraphics=()=>control.restoreContext();
+    const notified=new Promise(resolve=>canvas.addEventListener("webglcontextlost",resolve,{once:true}));
+    control.loseContext();await notified;
+    return {time:g.time,gate:g.player.next};
+  });
+  await metered.locator(".pause-overlay").waitFor();
+  assert(await metered.locator('[data-action="resume"]').isDisabled());
+  await metered.keyboard.press("Escape");
+  await metered.waitForTimeout(350);
+  assert(await metered.evaluate(({time,gate})=>{
+    const g=window.__nightshift.game;return g.paused && g.displayLost && g.time===time && g.player.next===gate;
+  },lost),"Losing the phone's graphics context should freeze the run");
+  await metered.evaluate(()=>window.restoreGraphics());
+  await metered.waitForFunction(()=>!window.__nightshift.game.displayLost);
+  assert(await metered.locator('[data-action="resume"]').isEnabled());
+  await tap("resume");
+  await metered.waitForFunction(t=>window.__nightshift.game.time>t+.1,lost.time);
+  await metered.close();
   assert.deepEqual(errors,[]);
-  console.log("GRAPHICS CONTRACTS PASS",JSON.stringify({manual,high,compact,restoredAntialias:switched}));
+  console.log("GRAPHICS CONTRACTS PASS",JSON.stringify({manual,high,compact,restoredAntialias:switched,meteredDeploy:true,restoredCheckpoint:lost.gate}));
 } finally {await browser?.close();await server.close();}

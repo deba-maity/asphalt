@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {inLoadingBay} from "./freight.js";
-import { districtTexture, surfaces, foliageAtlas, landCover } from "./district-images.js";
+import { districtTexture, surfaces, foliageAtlas, landCover, regionalPhoto } from "./district-images.js";
 
 // Width / height and the position of the trunk at ground level in each photograph.
 const silhouettes = [[.984,.482],[.838,.351],[.305,.509],[.947,.476],[1.401,.479],[1.065,.393]];
@@ -18,7 +18,7 @@ export function districtGround(id) {
 export function groundCover(world, material, repeats) {
   const [pattern, tile] = landCover[world.map.id];
   const mask=districtTexture(pattern,"#000000");
-  const detail=districtTexture(tile,groundColors[world.map.id]);
+  const detail=districtTexture(regionalPhoto(tile,world.textureProfile),groundColors[world.map.id]);
   detail.colorSpace=THREE.SRGBColorSpace;
   detail.wrapS=detail.wrapT=THREE.MirroredRepeatWrapping;
   detail.anisotropy=4;

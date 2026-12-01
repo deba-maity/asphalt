@@ -171,6 +171,9 @@ try {
         check(!p.roadBranch || p.roadBranch === road,'A near-parallel shortcut cannot take over a scored exit');
         g.checkProgress(p,inside.x - forward.x,inside.z - forward.z,1/60);
         check(!p.cut && p.next === w.authorSegmentToRouteIndex(road.to) + 1,'A forward merge onto the outgoing lane releases the last shortcut gate');
+        const exitArch=w.passedArch.position, exitPoint=road.points.at(-1);
+        check(w.passedArch.visible && Math.hypot(exitArch.x-exitPoint.x,exitArch.z-exitPoint.z)<.01,
+          'The last shortcut arch lingers when the driver merges on the outside lane');
         ui.start(); g.phase = 'play'; g.elapsed = 30;
       }
       if (competitive) {

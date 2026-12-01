@@ -86,7 +86,13 @@ Only the selected district layout, needed models and engine recordings load for 
 
 Touch controls support simultaneous steering and pedals. Use the left stick or D-pad to steer with a controller, RT to accelerate, LT to brake and reverse, and RB for nitro. Start pauses or resumes. Move through menus with the D-pad or left stick, use A to choose or cycle a setting, and B to go back. Physical gamepad acceptance has not been performed.
 
-Fresh settings start in **Battery saver**: 30 FPS, at most 600,000 internal pixels and 600 pixels high. Balanced allows 60 FPS / 1,152,000 pixels / 900 high; High fidelity allows 60 FPS / 2,073,600 pixels / 1080 high. These are upper limits; screen size and automatic resolution reduction can lower them. Existing preferences are preserved. Lower rendering work can reduce power demand, but no laptop temperature reduction is claimed.
+| Graphics profile | Target | Maximum internal rendering size |
+| --- | --- | --- |
+| Battery saver | 30 FPS | 600,000 pixels, up to 600 pixels high |
+| Balanced | 60 FPS | 1,152,000 pixels, up to 900 pixels high |
+| High fidelity | 60 FPS | 2,073,600 pixels, up to 1080 pixels high |
+
+On a small touchscreen, Balanced loads smaller storefront, façade and ground-detail images. High fidelity uses the original artwork. With Data Saver or a 3G connection, browsing the garage waits until **Deploy** to download the district.
 
 On the public site, **Race a friend** starts a one-lap Time Trial. After finishing any solo Time Trial, use **Copy challenge link**. Opening it shows the target time, district and vehicle. A friend can race the same setup, compare their finish time and send their own challenge back.
 

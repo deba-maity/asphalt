@@ -215,7 +215,7 @@ async function survey({id, compact}) {
   return {plans,parcels,blocks};
 }
 
-const server=await createServer({configFile:false,logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}});
+const server=await createServer({configFile:false,optimizeDeps:{entries:["index.html"]},logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}});
 let browser;
 try {
   await server.listen();

@@ -48,7 +48,7 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
   video.muted=!audioEnabled;video.volume=.65;
   const events=new AbortController(), options={signal:events.signal};
   const sources=(portrait ? portraitSources : lineup ? lineupSources : gridSources).filter(([type])=>video.canPlayType(type));
-  let timer=0,ended=false,attempt=0,storyboard=false;
+  let timer=0,ended=false,attempt=0,storyboard=false,bufferedEnd=0;
   function finish(launch=true){
     if(ended) return;
     ended=true;clearTimeout(timer);events.abort();
@@ -65,13 +65,16 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
   }
   function watchdog(){
     clearTimeout(timer);
-    if(!document.hidden && !storyboard) timer=setTimeout(holdPoster,4000);
+    if(!document.hidden && !storyboard) {
+      const loading=video.readyState<HTMLMediaElement.HAVE_FUTURE_DATA;
+      timer=setTimeout(()=>attempt<sources.length ? chooseSource() : holdPoster(),loading?12000:6500);
+    }
   }
   function chooseSource(){
     if(ended)return;
     const source=sources[attempt++];
     if(!source){if(!storyboard)holdPoster();return;}
-    video.src=source[1];play();
+    bufferedEnd=0;video.src=source[1];play();
   }
   function play(){
     if(ended || document.hidden) return;
@@ -85,7 +88,12 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
       chooseSource();
     });
   }
-  for(const type of ["playing","timeupdate"]) video.addEventListener(type,()=>{if(!storyboard)watchdog();},options);
+  for(const type of ["loadedmetadata","loadeddata","playing","timeupdate"]) video.addEventListener(type,()=>{if(!storyboard)watchdog();},options);
+  video.addEventListener("progress",()=>{
+    if (storyboard || !video.buffered.length) return;
+    const end=video.buffered.end(video.buffered.length-1);
+    if (end>bufferedEnd+.02) {bufferedEnd=end;watchdog();}
+  },options);
   if(onPlaying) video.addEventListener("playing",onPlaying,{once:true,signal:events.signal});
   video.addEventListener("ended",()=>finish(),options);
   video.addEventListener("error",()=>{if(video.error)chooseSource();},options);

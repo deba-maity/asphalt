@@ -1,4 +1,4 @@
-import {GetawayStory,bankPhoto} from "./getaway-story.js";
+import {GetawayStory} from "./getaway-story.js";
 import { warmDistrict } from "./district-images.js";
 import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
@@ -42,6 +42,7 @@ function esc(value) {
   );
 }
 
+const bankCard = new URL("./cinematic/bank-card.webp",import.meta.url).href;
 const verticalGrid = new URL("./cinematic/starting-grid-portrait.webp", import.meta.url).href;
 const districtPhotos = {
   neon: new URL("./districts/neon.webp", import.meta.url).href,
@@ -206,8 +207,11 @@ export class UI {
     }
     if (action === "choose-map") {
       this.map = maps.find((m) => m.id === data.id) || maps[0];
-      this.game.warmCourse(this.map,this.mode.id).catch(() => {});
-      warmDistrict(this.map.id,this.game.qualityMode);
+      const connection=navigator.connection;
+      if(!connection?.saveData && !["slow-2g","2g","3g"].includes(connection?.effectiveType)) {
+        this.game.warmCourse(this.map,this.mode.id).catch(() => {});
+        warmDistrict(this.map.id,this.game.qualityMode);
+      }
       this.showVehicle();
     }
     if (action === "choose-vehicle") {
@@ -313,7 +317,7 @@ export class UI {
   showModes() {
     this.game.clearPreview();
     const formats = {sprint: "1 lap", race: "Circuit", time: "Solo lap", escape: "Pursuit", cruise: "Open route"};
-    const images = {sprint: gridPhoto, race: districtPhotos.neon, time: districtPhotos.mesa, escape: bankPhoto, cruise: districtPhotos.coast};
+    const images = {sprint: gridPhoto, race: districtPhotos.neon, time: districtPhotos.mesa, escape: bankCard, cruise: districtPhotos.coast};
     const ordered = ["sprint", "race", "time", "escape", "cruise"].map(id => modes.find(m => m.id === id));
     const cards = ordered.map(mode => `<button class="event-card ${mode.id === "sprint" ? "event-featured" : ""}" data-action="choose-mode" data-id="${mode.id}">
       <img alt="" src="${images[mode.id]}" width="640" height="432"><span class="event-copy"><small>${formats[mode.id]}</small><strong>${esc(mode.title)}</strong><span>${esc(mode.detail)}</span></span><i aria-hidden="true">↗</i></button>`).join("");
@@ -1187,6 +1191,17 @@ export class UI {
       "beforeend",
       `<div class="pause-overlay"><p>PAUSED</p><small class="pause-driving">${this.drivingHelp()}</small><button class="primary" data-action="resume">RESUME</button>${this.game.phase === "play" ? '<button data-action="recover">RETURN TO LAST GATE</button>' : ""}${!this.networked ? '<button data-action="restart-solo">RESTART RUN</button>' : ""}<button data-action="home">QUIT TO MENU</button><details class="pause-graphics"><summary>Graphics · ${QUALITY_LABELS[this.game.qualityMode].split(" · ")[0].toLowerCase()}</summary><label>Graphics profile<select id="pause-graphics">${this.graphicsOptions()}</select></label><small>Resolution changes now. Roadside density changes on the next run.</small></details></div>`,
     );
+    if(this.game.displayLost)this.displayStatus(true);
+  }
+  displayStatus(lost) {
+    const panel=this.root.querySelector(".pause-overlay");
+    if (!panel) {
+      if (lost && this.game.preview) this.toast("Restoring the vehicle preview…");
+      return;
+    }
+    panel.querySelector(".pause-driving").textContent=lost ?
+      "Restoring the display. Your car and race clock are paused." : this.drivingHelp();
+    for(const button of panel.querySelectorAll('[data-action="resume"],[data-action="recover"],[data-action="restart-solo"]')) button.disabled=lost;
   }
   toast(message) {
     const n = this.root.querySelector("#toast");

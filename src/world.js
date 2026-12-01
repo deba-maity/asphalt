@@ -1,7 +1,7 @@
 import { flyoverLayouts, flyoverEnd, flyoverHalfWidth, distanceToFlyover, flyoverSurface } from "./flyover.js";
 import { followingSpeed, modelFootprint } from "./contact.js";
 import * as THREE from "three";
-import { districtTexture, districtFacades, skies, warmDistrict } from "./district-images.js";
+import { districtTexture, districtFacades, regionalPhoto, skies, warmDistrict } from "./district-images.js";
 import {districtLayout, loadDistrictLayout} from "./district-layout.js";
 import { gravelAt } from "./race-format.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
@@ -321,18 +321,19 @@ export class World {
   }
 
   material(options) {
-    const cacheKey = JSON.stringify(options, (k, v) =>
-      v?.isTexture ? v.uuid : v,
-    );
+    // Texture.toJSON encodes its pixels before a JSON replacer can inspect it.
+    // Look up materials by texture identity without reading back the canvas.
+    const keyOptions = {};
+    for (const [name, value] of Object.entries(options)) {
+      keyOptions[name] = value?.isTexture ? value.uuid : value;
+    }
+    const cacheKey = JSON.stringify(keyOptions);
     if (this.materialCache.has(cacheKey))
       return this.materialCache.get(cacheKey);
     const material = new THREE.MeshStandardMaterial(options);
 
     this.materials.push(material);
-    this.materialCache.set(
-      JSON.stringify(options, (k, v) => (v?.isTexture ? v.uuid : v)),
-      material,
-    );
+    this.materialCache.set(cacheKey, material);
 
     if (options.map) {
       this.textures.push(options.map);
@@ -3952,7 +3953,7 @@ export class World {
       this.rockFace = surfaceFinish(this,"rock");
     } else {
       this.frontageBox = this.trackGeometry(facadeBox());
-      const facade = districtTexture(districtFacades[m.id], m.id === "coast" ? "#bdc7bd" : "#867971");
+      const facade = districtTexture(regionalPhoto(districtFacades[m.id],this.textureProfile), m.id === "coast" ? "#bdc7bd" : "#867971");
       facade.colorSpace = THREE.SRGBColorSpace;
       facade.anisotropy = 4;
       this.regionalFacade = this.material({map:facade, roughness:.85});

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {createServer} from "vite";
 
-const server=await createServer({configFile:false,logLevel:"error",server:{
+const server=await createServer({configFile:false,optimizeDeps:{entries:["index.html"]},logLevel:"error",server:{
   host:"127.0.0.1",port:0,hmr:false,watch:null,
 }});
 let browser;
@@ -22,12 +22,19 @@ try {
     await page.goto(new URL("blank",url).href);
     requests.length=0;
     await page.unroute("**/grid-start.*");
+    if(fallback==="slow"){
+      let delayed=false;
+      await page.route("**/grid-start.*",async route=>{
+        if(!delayed){delayed=true;await new Promise(resolve=>setTimeout(resolve,4600));}
+        await route.continue();
+      });
+    }
     if(fallback==="error")await page.route("**/grid-start.*",route=>
       failAll || route.request().url().includes(".mp4")?route.abort():route.continue());
     await page.evaluate(async ({fallback,chapter})=>{
       const canPlay=HTMLMediaElement.prototype.canPlayType;
       HTMLMediaElement.prototype.canPlayType=function(type){
-        if(type.includes("mp4") && fallback)return fallback==="codec"?"":"probably";
+        if(type.includes("mp4") && fallback)return fallback==="error"?"probably":"";
         return canPlay.call(this,type);
       };
       const {playGridIntro}=await import("/src/grid-intro.js");
@@ -40,16 +47,16 @@ try {
     },{fallback,chapter});
   }
   async function finish() {
-    await page.waitForFunction(()=>window.film.finish!==0,null,{timeout:20000});
+    await page.waitForFunction(()=>window.film.finish!==0,null,{timeout:35000});
     const report=await page.evaluate(()=>window.film);
     assert.equal(report.finish,1);
     assert.equal(await page.locator("video").count(),0);
     return report;
   }
-  for(const fallback of ["codec","error"]) {
+  for(const fallback of ["codec","error","slow"]) {
     await start(fallback);
     const report=await finish();
-    assert.equal(report.ended,1);
+    assert.equal(report.ended,1,JSON.stringify({fallback,requests,report}));
     assert.equal(report.playing,1);
     assert.match(report.src,/\.webm(?:$|\?)/);
     assert.equal(requests.includes("mp4"),fallback==="error");

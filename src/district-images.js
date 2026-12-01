@@ -31,6 +31,23 @@ export const landCover = {
   dock: [new URL("./landscape/dock-cover.webp",import.meta.url).href,new URL("./landscape/dock-ballast.webp",import.meta.url).href],
   mesa: [new URL("./landscape/mesa-cover.webp",import.meta.url).href,new URL("./landscape/mesa-wash.webp",import.meta.url).href],
 };
+const mobileRegionalPhotos = new Map([
+  [districtShops.coast,new URL("./architecture/coast-shops-mobile.webp",import.meta.url).href],
+  [districtShops.dock,new URL("./architecture/dock-shops-mobile.webp",import.meta.url).href],
+  [districtShops.mesa,new URL("./architecture/mesa-shops-mobile.webp",import.meta.url).href],
+  [districtFacades.coast,new URL("./architecture/coast-facade-mobile.webp",import.meta.url).href],
+  [districtFacades.dock,new URL("./architecture/dock-facade-mobile.webp",import.meta.url).href],
+  [landCover.coast[1],new URL("./landscape/coast-dune-mobile.webp",import.meta.url).href],
+  [landCover.dock[1],new URL("./landscape/dock-ballast-mobile.webp",import.meta.url).href],
+  [landCover.mesa[1],new URL("./landscape/mesa-wash-mobile.webp",import.meta.url).href],
+]);
+
+export function regionalPhoto(url,profile) {
+  const smallScreen = profile === "balanced" && matchMedia("(pointer: coarse)").matches &&
+    Math.min(innerWidth,innerHeight) <= 640;
+  return profile === "battery" || smallScreen ? mobileRegionalPhotos.get(url) ?? url : url;
+}
+
 const foliage = {
   quality:new URL("./landscape/plant-atlas.webp",import.meta.url).href,
   balanced:new URL("./landscape/plant-balanced.webp",import.meta.url).href,
@@ -61,14 +78,15 @@ function imageFor(url) {
 // Retain only this district and the shared atlas when the driver changes maps.
 export function warmDistrict(id, profile) {
   if (!skies[id]) return;
-  const wanted = new Set([skies[id],surfaces[id],foliageAtlas(profile)]);
-  wanted.add(surfaces.asphalt);
-  for (const url of landCover[id] || []) wanted.add(url);
-  if (districtFacades[id]) wanted.add(districtFacades[id]);
-  if (districtShops[id]) wanted.add(districtShops[id]);
-  if(id==="coast")for(const surface of [surfaces.neon,surfaces.sand,surfaces.wetSand])wanted.add(surface);
-  if(id==="dock")wanted.add(surfaces.freight);
-  wanted.add(surfaces.gravel);
+  const images = new Set([skies[id],surfaces[id],foliageAtlas(profile)]);
+  images.add(surfaces.asphalt);
+  for (const url of landCover[id] || []) images.add(url);
+  if (districtFacades[id]) images.add(districtFacades[id]);
+  if (districtShops[id]) images.add(districtShops[id]);
+  if(id==="coast")for(const surface of [surfaces.neon,surfaces.sand,surfaces.wetSand])images.add(surface);
+  if(id==="dock")images.add(surfaces.freight);
+  images.add(surfaces.gravel);
+  const wanted=new Set([...images].map(url=>regionalPhoto(url,profile)));
   for (const url of decoded.keys()) if (!wanted.has(url)) decoded.delete(url);
   for (const url of wanted) imageFor(url);
 }

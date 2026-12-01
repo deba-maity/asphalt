@@ -106,5 +106,5 @@ try {
   const directory=new URL("../src/models/",import.meta.url);
   await writeFile(new URL("contact-shadows.json",directory),JSON.stringify(result.meta)+"\n");
   await writeFile(new URL("contact-shadows.webp",directory),Buffer.from(result.image,"base64"));
-  console.log("Baked tyre and chassis contact shadows for",Object.keys(result.meta.frames).length,"rigs");
+  console.log("Baked tyre and chassis contact shadows for",Object.keys(result.meta.frames).length,"rigs. Package the results with python scripts/pack-mobile-art.py.");
 } finally {await browser.close();}

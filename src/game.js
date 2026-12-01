@@ -176,15 +176,32 @@ export class Game {
     const antialias=this.qualityMode!=="battery";
     if(this.renderer && antialias===this.antialiasRequest)return;
     const previous=this.renderer;
-    this.antialiasRequest=antialias;
     // Antialiasing is fixed when a WebGL context is created. Change it between
     // scenes so a manual quality change also takes effect on the next grid.
     try {
       this.renderer=new THREE.WebGLRenderer({antialias,powerPreference:"low-power"});
+      this.antialiasRequest=antialias;
     } catch(error) {
       if (!previous)throw error;
       return;
     }
+    this.displayLost=false;
+    const renderer=this.renderer, canvas=renderer.domElement;
+    canvas.addEventListener("webglcontextlost",event=>{
+      if (this.renderer!==renderer) return;
+      event.preventDefault();
+      this.displayLost=true;
+      if (this.running && !this.paused && this.phase!=="finished") this.togglePause();
+      cancelAnimationFrame(this.previewFrame);this.previewFrame=0;
+      this.callbacks.display?.(true);
+    });
+    canvas.addEventListener("webglcontextrestored",()=>{
+      if (this.renderer!==renderer) return;
+      this.displayLost=false;
+      if (this.preview) this.preview.redraw();
+      else if (this.running && this.paused && !document.hidden) this.renderScene();
+      this.callbacks.display?.(false);
+    });
     this.applyRenderScale();
     this.renderer.setSize(innerWidth,innerHeight);
     this.renderer.setClearColor(0x07111d,1);
@@ -395,7 +412,7 @@ export class Game {
       if (stamp < wakeUntil) this.previewFrame = requestAnimationFrame(tick);
     };
     function wake() {
-      if (active && !document.hidden && !thisGame.previewFrame)
+      if (active && !document.hidden && !thisGame.displayLost && !thisGame.previewFrame)
         thisGame.previewFrame = requestAnimationFrame(tick);
     }
     const thisGame = this;
@@ -442,6 +459,7 @@ export class Game {
       scene,
       host,
       vehicle,
+      redraw: wake,
       recolor(paint) { setVehicleColor(vehicle, paint); wake(); },
 
       dispose: () => {
@@ -658,7 +676,8 @@ export class Game {
 
     this.shake = 0;
 
-    this.frame(performance.now());
+    if (this.displayLost) this.togglePause();
+    else this.frame(performance.now());
   }
 
   stop() {
@@ -1397,12 +1416,12 @@ export class Game {
       const finalGate = gate === road.points.length - 1;
       // Inside and outside lanes join the circuit on different sides of the arch.
       const branchCrossing = world.timingFraction(gate, fromX, fromZ, pos, road);
-      if (branchCrossing !== null && gate === shortcutMarkerIndex(road,gate)) world.markCrossed(gate,road);
+      const merged = finalGate && branchCrossing === null && world.hasMergedFromShortcut(road,p,fromX,fromZ);
+      if ((branchCrossing !== null || merged) && gate === shortcutMarkerIndex(road,gate)) world.markCrossed(gate,road);
       // Only every third route sample carries an arch. A driver may round an
       // unmarked control point on an inside line as the two roads converge.
       const unmarked = gate !== shortcutMarkerIndex(road, gate) && (fromX !== pos.x || fromZ !== pos.z);
-      if (branchCrossing !== null || (unmarked && near(target, 10)) ||
-          (finalGate && world.hasMergedFromShortcut(road, p, fromX, fromZ))) {
+      if (branchCrossing !== null || merged || (unmarked && near(target, 10))) {
         if (finalGate) {
           hit = world.authorSegmentToRouteIndex(road.to);
           crossing = branchCrossing;
@@ -1625,7 +1644,7 @@ export class Game {
   }
 
   togglePause() {
-    if (this.phase === "finished") {
+    if (this.phase === "finished" || (this.displayLost && this.paused)) {
       return;
     }
 
@@ -1646,6 +1665,7 @@ export class Game {
   }
 
   renderScene() {
+    if (this.displayLost) return;
     // Resizing clears WebGL's drawing buffer. Paint the road in the same frame.
     this.applyRenderScale();
     if (this.player && this.world) {
