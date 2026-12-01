@@ -18,13 +18,13 @@ try {
     if(format)requests.push(format[1]);
   });
   await page.route("**/blank",route=>route.fulfill({contentType:"text/html",body:"<main></main>"}));
-  async function start(fallback,failAll=false) {
+  async function start(fallback,failAll=false,chapter="flag") {
     await page.goto(new URL("blank",url).href);
     requests.length=0;
     await page.unroute("**/grid-start.*");
     if(fallback==="error")await page.route("**/grid-start.*",route=>
       failAll || route.request().url().includes(".mp4")?route.abort():route.continue());
-    await page.evaluate(async fallback=>{
+    await page.evaluate(async ({fallback,chapter})=>{
       const canPlay=HTMLMediaElement.prototype.canPlayType;
       HTMLMediaElement.prototype.canPlayType=function(type){
         if(type.includes("mp4") && fallback)return fallback==="codec"?"":"probably";
@@ -35,9 +35,9 @@ try {
       const layer=document.querySelector("main");
       window.cancelFilm=playGridIntro(layer,false,()=>log.finish++,()=>{
         log.playing++;log.src=layer.querySelector("video").currentSrc;
-      });
+      },null,chapter);
       layer.querySelector("video")?.addEventListener("ended",()=>log.ended++);
-    },fallback);
+    },{fallback,chapter});
   }
   async function finish() {
     await page.waitForFunction(()=>window.film.finish!==0,null,{timeout:20000});
@@ -53,6 +53,13 @@ try {
     assert.equal(report.playing,1);
     assert.match(report.src,/\.webm(?:$|\?)/);
     assert.equal(requests.includes("mp4"),fallback==="error");
+  }
+  for (const width of [390,1280]) {
+    await page.setViewportSize({width,height:720});
+    await start("codec",false,"lineup");
+    const response=await finish();
+    assert.equal(response.ended,1);
+    assert.match(response.src,width===390?/grid-lineup-portrait\.webm/:/grid-lineup\.webm/);
   }
   await start("error",true);
   assert.equal((await finish()).playing,0);

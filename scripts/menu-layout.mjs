@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+import {createServer} from "vite";
+
+// Mount the real UI independently of the renderer. Layout checks need fonts,
+// scrolling and pointer media queries, but no graphics context or game loop.
+const server = await createServer({configFile:false,logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}});
+const fixture = `<meta name="viewport" content="width=device-width,initial-scale=1"><div id="app"></div>
+<script type="module">
+import "/src/styles.css"; import "/src/menu.css"; import {UI} from "/src/ui.js";
+const game = {readGamepad(){},clearPreview(){},mountPreview(){},stop(){},start(config){this.config=config},phase:"play",qualityMode:"battery",reducedMotion:true,audio:{enabled:false},touch:{}};
+const network = {close(){},players:[{name:"MidnightDriver",vehicle:"Eclipse V8",color:"#44aa88"}],id:"p1",host:"p1",room:"NIGHT"};
+window.ui = new UI(document.querySelector("#app"),game,network);
+</script>`;
+
+function layoutProblems() {
+  const root = document.querySelector(".pause-overlay") || document.querySelector("#menu-layer .screen");
+  const issues = [], lines = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  if (root.scrollWidth > root.clientWidth + 1) {
+    const offenders = [...root.querySelectorAll("*")].filter(el=>el.getBoundingClientRect().right>root.clientWidth+1).slice(0,8);
+    issues.push("Horizontal overflow " + root.scrollWidth + " / " + root.clientWidth + " " + offenders.map(el=>el.className || el.tagName).join(", "));
+  }
+  for (let node=walker.nextNode(); node; node=walker.nextNode()) {
+    const el = node.parentElement;
+    if (!node.textContent.trim() || el.closest("select,script,svg,.sr-only,[hidden]") || !el.checkVisibility()) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) {
+      if (rect.width > 2 && rect.height > 3) lines.push({el, rect, text:node.textContent.trim()});
+    }
+  }
+  for (let i=0; i<lines.length; i++) for (let j=0; j<i; j++) {
+    const a=lines[i], b=lines[j];
+    if (a.el === b.el) continue;
+    const w=Math.min(a.rect.right,b.rect.right)-Math.max(a.rect.left,b.rect.left);
+    const h=Math.min(a.rect.bottom,b.rect.bottom)-Math.max(a.rect.top,b.rect.top);
+    if (w>4 && h>4) issues.push([a.text,b.text,Math.round(w),Math.round(h)]);
+  }
+  return issues;
+}
+
+let browser;
+try {
+  await server.listen();
+  const url = server.resolvedUrls.local[0] + "menu-test";
+  browser = await chromium.launch({headless:true,args:["--disable-gpu"]});
+  for (const [width,height] of [[1280,720],[844,390],[390,844],[320,568],[768,1024]]) {
+    const page = await browser.newPage({viewport:{width,height},hasTouch:width<1000,isMobile:width<1000});
+    const errors = [];
+    page.on("pageerror",e=>errors.push(e.message));
+    await page.route(url,route=>route.fulfill({contentType:"text/html",body:fixture}));
+    await page.goto(url);
+    await page.waitForFunction(()=>window.ui);
+    const click = (action,id) => page.locator(`[data-action="${action}"]${id ? '[data-id="'+id+'"]' : ""}`).click();
+    const check = async label => {
+      await page.evaluate(()=>document.fonts.ready);
+      assert.deepEqual(await page.evaluate(layoutProblems), [], label+" "+width+"×"+height);
+    };
+    await check("Home"); await click("modes"); await check("Modes");
+    for (const mode of ["race","sprint"]) {
+      await click("choose-mode",mode); await check("Meet "+mode);
+      assert.equal(await page.locator(".passenger-card").count(),3);
+      await page.locator(".passenger-card img").evaluateAll(list=>Promise.all(list.map(img=>img.decode())));
+      await click("watch-meet"); await check("Opening film");
+      await click("skip-intro"); await click("pick-passenger","hana"); await click("confirm-passenger");
+      if(mode==="race")await page.locator("#race-laps").selectOption("5");
+      await check("Routes");
+      await click("choose-map","neon"); await check("Race garage");
+      if(mode==="race")await page.locator("#pit-vignette").check();
+      await click("start");
+      assert.equal(await page.evaluate(()=>window.ui.game.config.laps),mode==="race"?5:1);
+      if(mode==="race"){
+        await page.evaluate(()=>window.ui.updateService(4.8));
+        await page.locator(".pit-scene img").waitFor(); await click("skip-pit-scene");
+        assert.equal(await page.locator(".pit-clock strong").innerText(),"4.8 s");
+        await page.evaluate(()=>window.ui.updateService(0));
+      }
+      assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId),"hana");
+      await page.evaluate(()=>window.ui.result({title:"FIRST PLACE",time:92,mode:"Race",laps:[92],race:{rows:[[28,33,31]]},standings:[
+        {me:true,name:"MidnightDriver",time:92,lap:1,passengerId:"hana"},{name:"Apex",time:null,lap:1,passengerId:"mira"},{name:"Nine",time:null,lap:1,passengerId:"jules"},{name:"Jett",time:null,lap:1,passengerId:"noor"},{name:"Reyes",time:null,lap:1,passengerId:"sable"},{name:"LongDriverName",time:null,lap:1,passengerId:"vega"}]}));
+      await page.locator(".sector-sheet summary").click();
+      await check("Results with crew offer");
+      await click("accept-offer");
+      assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId),"vega");
+      await page.evaluate(()=>window.ui.showModes());
+    }
+    await click("choose-mode","sprint"); await click("skip-meet"); await click("choose-map","dock"); await click("start");
+    assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId ?? null),null);
+    for (const [label,method] of [["Garage","showVehicle"],["Settings","showSettings"],["LAN lobby","showLobby"],["Joined LAN lobby","showJoinedLobby"]]) {
+      await page.evaluate(method=>window.ui[method](true),method); await check(label);
+    }
+    await page.evaluate(()=>{window.ui.pagesHosted=true;window.ui.showLobby()}); await check("Pages challenge lobby");
+    await page.evaluate(()=>window.ui.pause(true)); await check("Pause");
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+  console.log("Menu layouts, Sprint and Race cast, solo skip and crew rematches passed at five viewport sizes");
+} finally { await browser?.close(); await server.close(); }

@@ -68,6 +68,17 @@ test("moving a sector off the Container Cut junction preserves the old lap and c
   assert.deepEqual(raceRecord("dock-legacy", "sprint", "medium"), old);
 });
 
+test("a four-lap record requires all twelve sectors and is isolated from a three-lap record",()=>{
+  const world=circuit({...maps[0],id:"custom-circuit"});
+  const timing=new RaceTiming(world,"race","hard",4);
+  for(let i=0;i<9;i++) timing.gate(timing.gates[i%3],10*(i+1));
+  assert.equal(timing.finish(),null);
+  for(let i=9;i<12;i++) timing.gate(timing.gates[i%3],10*(i+1));
+  assert.equal(timing.finish().rows.length,4);
+  assert.equal(raceRecord(world.map.id,"race","hard",3),null);
+  assert.equal(raceRecord(world.map.id,"race","hard",4).at(-1),120000);
+});
+
 test("invalid and slower sprint records leave a usable class best", () => {
   const world = circuit({...maps[1],id:"test-short"});
   const key = "nightshift-race-v1-test-short-sprint-hard";

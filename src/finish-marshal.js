@@ -2,13 +2,13 @@ import * as THREE from "three";
 import { loadGridPerson } from "./grid-people.js";
 import { makeSignalFlag } from "./signal-flag.js";
 
-export function courseFlag(mode, player, phase, elapsed) {
+export function courseFlag(mode, player, phase, elapsed, laps = mode === "race" ? 3 : 1) {
   if (phase === "countdown" || (mode !== "race" && mode !== "sprint" && mode !== "time")) return "furled";
   if (player.finishedAt != null) return "checkered";
   if (phase !== "play") return "furled";
-  if (player.next === 0 && (mode !== "race" || player.lap >= 2)) return "checkered";
+  if (player.next === 0 && player.lap >= laps - 1) return "checkered";
   if (elapsed < 4 && player.lap === 0) return "green";
-  if (mode === "race" && player.next === 0 && player.lap === 1) return "white";
+  if (mode === "race" && player.next === 0 && player.lap === laps - 2) return "white";
   return "furled";
 }
 

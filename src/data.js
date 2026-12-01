@@ -398,6 +398,7 @@ export const maps = [
 
   {
     id: "mesa",
+    layoutRevision: 2,
     name: "Sundown Pass",
     tag: "Desert mountain",
     tint: 0x3a2118,
@@ -615,12 +616,12 @@ export const modes = [
   {
     id: "race",
     title: "Race",
-    detail: "Three laps against five rivals. Cross the timing stripe at the end of each lap.",
+    detail: "Pick a lap count and take on five rivals.",
   },
   {
     id: "time",
     title: "Time Trial",
-    detail: "Beat your personal best.",
+    detail: "Set a lap time and challenge a friend.",
   },
   {
     id: "escape",
@@ -630,7 +631,7 @@ export const modes = [
   {
     id: "sprint",
     title: "Sprint",
-    detail: "The quick race. Follow the green gates around once and cross the checkered line.",
+    detail: "Pick a co-driver. Chase five rivals to the flag.",
   },
   {
     id: "cruise",

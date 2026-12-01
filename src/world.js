@@ -1,6 +1,8 @@
 import { flyoverLayouts, flyoverEnd, flyoverHalfWidth, distanceToFlyover, flyoverSurface } from "./flyover.js";
 import { followingSpeed, modelFootprint } from "./contact.js";
 import * as THREE from "three";
+import { districtTexture, skies, warmDistrict } from "./district-images.js";
+import { gravelAt } from "./race-format.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import { districtCourse, planShortcutRoads, timingGateFraction } from "./course-shape.js";
@@ -8,6 +10,8 @@ import { courseSpan, trimSpan, offsetStation, spanGeometry, bridgeRuns, bridgeRa
 import { nearestPointOnPath, roadProjection } from "./road-projection.js";
 import { courseCorners } from "./corner-notes.js";
 import { gatesPerSegment } from "./data.js";
+import { furnishRoadside } from "./district-pockets.js";
+import { districtGround, plantDistrict } from "./roadside-landscape.js";
 import { batchWorld } from "./rendering.js";
 import { aggregateTexture, avenueLamps, paverTexture, streetFrontage } from "./meridian-street.js";
 import { parkedCar } from "./street-cars.js";
@@ -55,13 +59,6 @@ const turnChevron = new THREE.ShapeGeometry(new THREE.Shape([
 const seeded = (n) => {
   let v = Math.abs(Math.floor(n * 9973)) + 1;
   return () => ((v = (v * 16807) % 2147483647) - 1) / 2147483646;
-};
-
-const districtSkies = {
-  neon: new URL("./horizons/neon.webp", import.meta.url).href,
-  coast: new URL("./horizons/coast.webp", import.meta.url).href,
-  dock: new URL("./horizons/dock.webp", import.meta.url).href,
-  mesa: new URL("./horizons/mesa.webp", import.meta.url).href,
 };
 
 const clamp = THREE.MathUtils.clamp;
@@ -220,6 +217,7 @@ export class World {
 
     scene.add(this.group);
 
+    warmDistrict(map.id);
     const course = districtCourse(map);
     this.controlRoute = course.controlRoute;
     this.route = course.route;
@@ -239,6 +237,7 @@ export class World {
       this.sampleDistances.push(this.sampleDistances[i] + this.samples[i].distanceTo(next));
     }
     this.courseLength = this.sampleDistances.at(-1);
+    this.gravelSegments = map.id === "mesa" ? this.samples.map((_, i) => gravelAt(this.sampleDistances[i] / this.courseLength)) : null;
     this.corners = courseCorners(this.samples, this.sampleDistances, this.controlRoute.length);
     this.timingOffset = this.sampleDistances[first] + this.samples[first].distanceTo(this.finishLine);
     this.roadSurfaceY = 0.052;
@@ -374,6 +373,8 @@ export class World {
     this.landmark = makeDistrictLandmark(this, scenery);
     this.finishMarshal = makeFinishMarshal(this, scenery);
     this.addDistrictShadows();
+    furnishRoadside(this);
+    plantDistrict(this);
     if (isNeon) installStreetLighting(this);
     for (const car of this.traffic) applyStreetLighting(car.mesh, this.streetLighting);
     this.createVisibilityCells();
@@ -574,33 +575,8 @@ export class World {
   }
 
   buildGround(isNeon) {
-    const groundTexture = isNeon ? paverTexture() : makeCanvasTexture(
-      (ctx, w, h) => {
-        ctx.fillStyle = isNeon
-          ? "#313843"
-          : this.map.id === "mesa"
-            ? "#ac8a68"
-            : this.map.id === "dock"
-              ? "#41464a"
-              : "#697458";
-
-        ctx.fillRect(0, 0, w, h);
-
-        const r = seeded(74);
-
-        for (let i = 0; i < 4500; i++) {
-          ctx.globalAlpha = isNeon ? 0.09 : 0.12;
-          ctx.fillStyle = i % 2 ? "#05080a" : "#e0cfb0";
-
-          ctx.fillRect(r() * w, r() * h, 1 + r() * 4, 1 + r() * 4);
-        }
-        ctx.globalAlpha = 1;
-      },
-      512,
-      512,
-    );
-
-    groundTexture.repeat.set(isNeon ? 231 : 52,isNeon ? 231 : 52);
+    const groundTexture = isNeon ? paverTexture() : districtGround(this.map.id);
+    groundTexture.repeat.setScalar(isNeon ? 231 : 108);
 
     const ground = mesh(
       this.group,
@@ -632,7 +608,7 @@ export class World {
       this.textures.push(probe);
     }
     // A background panorama stays at infinity at every draw distance.
-    const texture = new THREE.TextureLoader().load(districtSkies[this.map.id], () => {
+    const texture = districtTexture(skies[this.map.id],this.map.sky,() => {
       if (this.disposed) return;
       this.scene.background = texture;
       if(urban) return;
@@ -659,10 +635,20 @@ export class World {
 
     const g = this.group;
 
-    const road = new THREE.Mesh(
-      this.trackGeometry(createRibbonGeometry(points, roadHalfWidth, 0.05, 16)),
-      this.roadMat,
-    );
+    const surface = this.trackGeometry(createRibbonGeometry(points, roadHalfWidth, .05, 16));
+    if (this.gravelSegments) {
+      const texture = districtGround("gravel");
+      texture.repeat.set(2,2);
+      this.gravelMat = this.material({color:0xd4c5af,map:texture,roughness:1,side:THREE.DoubleSide});
+      let first = 0;
+      for (let i = 1; i <= points.length; i++) {
+        if (i === points.length || this.gravelSegments[first] !== this.gravelSegments[i]) {
+          surface.addGroup(first * 6, (i - first) * 6, Number(this.gravelSegments[first]));
+          first = i;
+        }
+      }
+    }
+    const road = new THREE.Mesh(surface, this.gravelMat ? [this.roadMat,this.gravelMat] : this.roadMat);
 
     road.name = "Main road pavement";
     road.receiveShadow = true;
@@ -756,7 +742,7 @@ export class World {
         this.trackGeometry(
           createRibbonGeometry(points, shortcutHalfWidth, asphaltHeight, 15, false),
         ),
-        this.roadMat,
+        this.gravelMat && !elevated ? this.gravelMat : this.roadMat,
       );
       road.name = "Shortcut pavement";
       road.receiveShadow = true;
@@ -1509,7 +1495,7 @@ export class World {
     const inds = [];
 
     for (let i = 0; i < points.length; i++) {
-      if (dashed && i % 8 >= 4) {
+      if (this.gravelSegments?.[i] || (dashed && i % 8 >= 4)) {
         continue;
       }
 
@@ -1593,6 +1579,7 @@ export class World {
     const sampleIndex = i => Math.round(i * this.samples.length / this.route.length) % this.samples.length;
 
     for (let i = 1; i < this.route.length; i += 3) {
+      if (this.gravelSegments?.[sampleIndex(i)]) continue;
       const p = this.samples[sampleIndex(i)];
 
       const t = tangentAt(this.samples, sampleIndex(i));
@@ -4851,6 +4838,7 @@ export class World {
         branch = road;
       }
     }
+    actor.onGravel = !!this.gravelSegments && (branch ? !branch.elevated : this.gravelSegments[segment]);
     this.alignRoadSurface(actor, branch, center);
     if (branch) {
       const stride = this.samples.length / this.route.length;
@@ -4983,6 +4971,7 @@ export class World {
     if (animateScenery) {
       this.landmark.update(time, focus, distance);
       if (this.tide) this.tide.value = time;
+      if (this.foliageWind) this.foliageWind.value = time * .74;
     }
     for (const crossing of this.crossings) crossing.update(animateScenery ? time : 0, focus, distance);
     this.visibilityTimer -= dt;

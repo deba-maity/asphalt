@@ -1,4 +1,5 @@
 import { WebSocketServer } from 'ws';
+import { eventLaps } from "../src/race-format.js";
 import { maps, modes, vehicles } from '../src/data.js';
 
 const vehicleNames=new Set(vehicles.map(v=>v.name));
@@ -15,7 +16,7 @@ export function cleanPosition(data) {
   if(!number(data.x,-2500,2500)||!number(data.z,-2500,2500)||!number(data.rotation,-1e6,1e6)||!number(data.speed,-150,150)) return null;
   const surface = Number.isInteger(data.surface) && number(data.surface,0,surfaceCount) ? {surface:data.surface} : {};
   return {...surface,x:data.x,z:data.z,rotation:Math.atan2(Math.sin(data.rotation),Math.cos(data.rotation)),speed:data.speed,
-    vehicle:vehicle(data.vehicle),color:color(data.color),next:Math.floor(number(data.next,0,200)?data.next:0),lap:Math.floor(number(data.lap,0,4)?data.lap:0)};
+    vehicle:vehicle(data.vehicle),color:color(data.color),next:Math.floor(number(data.next,0,200)?data.next:0),lap:Math.floor(number(data.lap,0,5)?data.lap:0)};
 }
 
 export function installLobby(http) {
@@ -66,7 +67,7 @@ export function installLobby(http) {
         if(host(r)!==id) return error('Only the crew host can start the race.');
         if(!mapNames.has(msg.map)||!modeNames.has(msg.mode)) return error('Choose an available map and mode.');
         if(r.state.phase==='countdown') return;
-        r.state={phase:'countdown',mode:msg.mode,map:msg.map,seed:Date.now()};broadcast(r,{type:'start',state:r.state});
+        r.state={phase:'countdown',mode:msg.mode,map:msg.map,laps:eventLaps(msg.mode,msg.laps),seed:Date.now()};broadcast(r,{type:'start',state:r.state});
       } else if(msg.type==='position') {
         if(r.state.phase!=='countdown'||now-lastPosition<30) return;
         const data=cleanPosition(msg.data);if(!data) return;

@@ -1,3 +1,4 @@
+import { eventLaps } from "./race-format.js";
 import { storage } from "./storage.js";
 import { courseRecordId } from "./data.js";
 
@@ -28,33 +29,35 @@ export function sectorGates(world, includeEntries = false) {
   return [first, second, 0];
 }
 
-function recordKey(district, mode, difficulty) {
+function recordKey(district, mode, difficulty, laps) {
+  if (mode === "race") return ["nightshift-race-v2", courseRecordId(district), mode, eventLaps(mode,laps), difficulty].join("-");
   return ["nightshift-race-v1", courseRecordId(district), mode, difficulty].join("-");
 }
 
-export function raceRecord(district, mode, difficulty) {
+export function raceRecord(district, mode, difficulty, laps) {
   if (mode !== "race" && mode !== "sprint") return null;
-  return readSplits(recordKey(district, mode, difficulty), mode);
+  return readSplits(recordKey(district, mode, difficulty, laps), eventLaps(mode,laps));
 }
 
-function readSplits(key, mode) {
+function readSplits(key, laps) {
   try {
     const splits = JSON.parse(storage.getItem(key));
-    if (!Array.isArray(splits) || splits.length !== (mode === "race" ? 9 : 3)) return null;
+    if (!Array.isArray(splits) || splits.length !== laps * 3) return null;
     return splits.every((stamp, i) => Number.isSafeInteger(stamp) && stamp > (splits[i - 1] ?? 0)) ? splits : null;
   } catch { return null; }
 }
 
 export class RaceTiming {
-  constructor(world, mode, difficulty) {
+  constructor(world, mode, difficulty, laps) {
     this.district = world.map.id;
     this.mode = mode;
     this.difficulty = difficulty;
+    this.laps = eventLaps(mode,laps);
     this.gates = sectorGates(world);
-    const overall = raceRecord(this.district, mode, difficulty);
+    const overall = raceRecord(this.district, mode, difficulty, this.laps);
     this.best = overall?.at(-1) ?? null;
-    this.sectorKey = recordKey(this.district, mode, difficulty) + "-sectors-" + this.gates.join(".");
-    this.reference = readSplits(this.sectorKey, mode);
+    this.sectorKey = recordKey(this.district, mode, difficulty, this.laps) + "-sectors-" + this.gates.join(".");
+    this.reference = readSplits(this.sectorKey, this.laps);
     if (!this.reference && overall && sectorGates(world, true).join(".") === this.gates.join(".")) {
       this.reference = overall;
     }
@@ -65,7 +68,7 @@ export class RaceTiming {
   gate(gate, seconds) {
     const i = this.splits.length;
     const sector = i % 3;
-    if (i >= (this.mode === "race" ? 9 : 3) || gate !== this.gates[sector]) return;
+    if (i >= this.laps * 3 || gate !== this.gates[sector]) return;
     const stamp = Math.round(seconds * 1000);
     const previous = this.splits.at(-1) ?? 0;
     if (!Number.isSafeInteger(stamp) || stamp <= previous) return;
@@ -77,15 +80,15 @@ export class RaceTiming {
   }
 
   finish() {
-    if (this.splits.length !== (this.mode === "race" ? 9 : 3)) return null;
-    const record = raceRecord(this.district, this.mode, this.difficulty);
+    if (this.splits.length !== this.laps * 3) return null;
+    const record = raceRecord(this.district, this.mode, this.difficulty, this.laps);
     const previous = record?.at(-1);
     const total = this.splits.at(-1);
     const improved = previous == null || total < previous;
-    const savedSectors = readSplits(this.sectorKey, this.mode) ?? this.reference;
+    const savedSectors = readSplits(this.sectorKey, this.laps) ?? this.reference;
     const encoded = JSON.stringify(this.splits);
     if (!savedSectors || total < savedSectors.at(-1)) storage.setItem(this.sectorKey, encoded);
-    if (improved) storage.setItem(recordKey(this.district, this.mode, this.difficulty), encoded);
+    if (improved) storage.setItem(recordKey(this.district, this.mode, this.difficulty, this.laps), encoded);
     const sectors = this.splits.map((stamp, i) => (stamp - (this.splits[i - 1] ?? 0)) / 1000);
     const rows = [];
     for (let i = 0; i < sectors.length; i += 3) rows.push(sectors.slice(i, i + 3));

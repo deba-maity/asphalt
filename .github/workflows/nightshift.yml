@@ -21,6 +21,7 @@ jobs:
       - run: npm run test:unit
       - run: npm run build
       - run: npx playwright install --with-deps chromium --only-shell
+      - run: node scripts/menu-layout.mjs
       - run: npm run test:smoke
       - run: node scripts/visual-contracts.mjs
       - run: node scripts/grid-intro-contracts.mjs

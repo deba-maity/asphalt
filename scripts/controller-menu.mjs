@@ -28,6 +28,10 @@ export async function verifyControllerMenu(browser, url) {
     await press(0);
     assert.equal(await focused(), "choose-mode");
     await press(0);
+    assert.equal(await focused(), "skip-intro");
+    await press(1);
+    assert.equal(await focused(), "confirm-passenger");
+    await press(0);
     assert.equal(await focused(), "choose-map");
     await press(12);
     assert.equal(await focused(), "route-guide");
@@ -40,11 +44,13 @@ export async function verifyControllerMenu(browser, url) {
     await press(1);
     assert.equal(await focused(), "choose-map");
     await press(1);
+    assert.equal(await focused(), "confirm-passenger");
+    await press(1);
     assert.equal(await focused(), "choose-mode");
     await press(1);
     assert.equal(await focused(), "modes");
 
-    await press(0); await press(0); await press(0); await press(0);
+    for (let step = 0; step < 6; step++) await press(0);
     const skip=page.locator('[data-action="skip-intro"]');
     if(await skip.isVisible()) await press(1);
     await page.locator("#hud").waitFor();
@@ -65,6 +71,7 @@ export async function verifyControllerMenu(browser, url) {
     assert.equal(await page.locator(".vehicle-chip-premium:not(:has(.vehicle-thumbnail.bike))").count(), 0);
     await page.locator(".vehicle-chip-premium").first().click();
     await page.locator('[data-action="garage-race-setup"]').click();
+    await page.locator('[data-action="confirm-passenger"]').waitFor();
     await page.keyboard.press("Escape");
     await page.locator('[data-action="garage-race-setup"]').waitFor();
     assert.equal(await page.locator(".vehicle-chip-premium.selected .vehicle-thumbnail.bike").count(), 1);

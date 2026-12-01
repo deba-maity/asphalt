@@ -1,17 +1,16 @@
 import * as THREE from "three";
+import { districtTexture, surfaces } from "./district-images.js";
 import { placeCityBlock } from "./meridian-blocks.js";
 
-const paverURL=new URL("./architecture/pavers.webp",import.meta.url).href;
 export function paverTexture(){
-  const texture=new THREE.TextureLoader().load(paverURL);
+  const texture=districtTexture(surfaces.neon,"#63666a");
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;
   return texture;
 }
 
-const pavementURL=new URL("./architecture/asphalt.webp",import.meta.url).href;
 export function aggregateTexture(){
-  const aggregate=new THREE.TextureLoader().load(pavementURL);
+  const aggregate=districtTexture(surfaces.asphalt,"#636365");
   aggregate.colorSpace=THREE.SRGBColorSpace;
   aggregate.wrapS=aggregate.wrapT=THREE.RepeatWrapping;
   aggregate.anisotropy=4;

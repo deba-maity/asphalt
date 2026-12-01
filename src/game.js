@@ -1,4 +1,6 @@
 import { bodyContact } from "./contact.js";
+import { eventLaps } from "./race-format.js";
+import { advanceService, beginService, paintPitBoxes, serviceRemaining } from "./pit-lane.js";
 import { courseFlag } from "./finish-marshal.js";
 import { storage } from "./storage.js";
 import { PaceLap } from "./pace-lap.js";
@@ -30,6 +32,8 @@ import { Tachometer } from "./tachometer.js";
 import { SkidTrails } from "./skid-trails.js";
 import { RoadLights } from "./road-lights.js";
 import { advanceRoute, angleDelta, routeStateAt } from "./route-motion.js";
+
+import { rivalDrivers, rivalPassenger } from "./street-meet.js";
 
 const clamp = THREE.MathUtils.clamp;
 const chasePosition = new THREE.Vector3();
@@ -562,6 +566,8 @@ export class Game {
 
     this.player.mesh.position.copy(this.world.finishLine);
     const competitive = ["race", "sprint"].includes(config.mode.id);
+    this.player.passengerId = config.passengerId ?? null;
+    if (this.lapGoal() > 1) paintPitBoxes(this.world);
     if (competitive) {
       this.player.mesh.position.addScaledVector(this.world.finishForward, -2.5);
     }
@@ -580,7 +586,7 @@ export class Game {
 
     this.player.progress = 0;
     this.lapTimes = [];
-    this.raceTiming = competitive && !config.network ? new RaceTiming(this.world, config.mode.id, config.difficulty || "medium") : null;
+    this.raceTiming = competitive && !config.network ? new RaceTiming(this.world, config.mode.id, config.difficulty || "medium", this.lapGoal()) : null;
     if (this.raceTiming) this.world.markSectors(this.raceTiming.gates);
     this.lastLapAt = 0;
     this.goUntil = 0;
@@ -789,7 +795,7 @@ export class Game {
       spec,
       spec.color,
       role === "police",
-      role === "police" ? `POLICE ${i + 1}` : `RIVAL ${i + 1}`,
+      role === "police" ? `POLICE ${i + 1}` : rivalDrivers[i],
     );
 
     let h = this.routeAngle(0);
@@ -806,6 +812,7 @@ export class Game {
       a.mesh.position.set(a.patrol.x, world.roadSurfaceY, a.patrol.z);
       a.roadHeight = world.roadSurfaceY;
     } else {
+      a.passengerId = rivalPassenger(i, this.config.passengerId);
       a.raceLane = ((i % 3) - 1) * 3.2;
 
       // Leave the center lane open for the player's launch. Racers keep their
@@ -864,6 +871,12 @@ export class Game {
 
   updatePlayer(dt, score = true) {
     const p = this.player;
+    if (advanceService(this,p,dt)) {
+      animateVehicle(p.mesh,p.speed,false,this.time,0,true,false,dt);
+      this.tachometer.update(p.speed,false,false,dt);
+      this.audio.update(p.speed,false,this.tachometer,false);
+      return;
+    }
     const fromX = p.mesh.position.x, fromZ = p.mesh.position.z;
 
     const k = { ...this.keys };
@@ -948,7 +961,7 @@ export class Game {
 
     this.fxTimer -= dt;
 
-    const loose = !p.onRoad && Math.abs(p.speed) > 7;
+    const loose = (!p.onRoad || p.onGravel) && Math.abs(p.speed) > 7;
     const sliding = drifting || (brake && p.speed > 22);
     if (this.fxTimer <= 0 && (boost || sliding || loose)) {
       this.fxTimer = this.reducedMotion ? .16 : (loose ? .075 : .055);
@@ -1101,6 +1114,10 @@ export class Game {
   }
 
   updateRacer(a, dt, score = true) {
+    if (advanceService(this,a,dt)) {
+      animateVehicle(a.mesh,a.speed,false,this.time,0,true,false,dt);
+      return;
+    }
     const world = this.world, position = a.mesh.position, samples = world.samples;
     const fromX = position.x, fromZ = position.z;
     if (a.finishedAt != null && this.elapsed - a.finishedAt > 2.5) {
@@ -1158,9 +1175,12 @@ export class Game {
       const gate = world.gatePosition(a.next);
       const crossing = a.next === 0 ? world.finishFraction(fromX, fromZ, position) : null;
       if (a.next === 0 ? crossing !== null : Math.hypot(position.x - gate.x, position.z - gate.z) < 15.5) {
-        if (a.next === 0 && ++a.lap >= this.lapGoal()) {
-          a.finishedAt = Math.max(0, this.elapsed - (1 - crossing) * dt);
-          if (this.config.network) this.finish(a.name + " WINS");
+        if (a.next === 0) {
+          a.lap++;
+          if (a.lap >= this.lapGoal()) {
+            a.finishedAt = Math.max(0, this.elapsed - (1 - crossing) * dt);
+            if (this.config.network) this.finish(a.name + " WINS");
+          } else beginService(this,a);
         }
         a.next = (a.next + 1) % world.route.length;
       }
@@ -1245,6 +1265,7 @@ export class Game {
   }
 
   collisions(p) {
+    if (p.pit) return false;
     let hit = false;
     const resolve = (mesh, other, contact, movable) => {
       if (!contact) return;
@@ -1276,7 +1297,7 @@ export class Game {
     };
     for (let i = this.actors.indexOf(p) + 1; i < this.actors.length; i++) {
       const a = this.actors[i];
-      if (a.remote || a.finishedAt != null) continue;
+      if (a.remote || a.pit || a.finishedAt != null) continue;
       const contact = bodyContact(p.mesh, a.mesh);
       if (!contact) continue;
       if (a.police && Math.abs(p.speed) < 1 && Math.abs(a.speed) < 4) {
@@ -1356,6 +1377,7 @@ export class Game {
           this.lapTimes.push(stamp - this.lastLapAt);
           this.lastLapAt = stamp;
           if (p.lap >= this.lapGoal()) p.finishedAt = stamp;
+          else beginService(this,p);
         }
         if (this.config.mode.id === "time") this.finish("TIME RECORDED");
         if (this.config.mode.id === "escape") this.finish("ESCAPED THE HEAT");
@@ -1461,7 +1483,7 @@ export class Game {
       race,
       laps: [...this.lapTimes],
       standings: classified ? this.standings().map(({ actor }) => ({
-        name: actor.name, me: actor === this.player, time: actor.finishedAt ?? null,
+        name: actor.name, me: actor === this.player, passengerId: actor.passengerId, time: actor.finishedAt ?? null,
         lap: Math.min(this.lapGoal(), actor.lap + 1)
       })) : null,
       mode: this.config.mode.title,
@@ -1513,6 +1535,7 @@ export class Game {
   returnToCheckpoint() {
     if (!this.paused || this.phase !== "play") return;
     const p = this.player;
+    if (p.pit) { this.togglePause(); return; }
     const previous = mod(p.next - 1, this.world.route.length);
     p.cut = null;
     p.roadBranch = null;
@@ -1686,7 +1709,7 @@ export class Game {
       this.player.mesh.position,
       QUALITY[this.qualityMode].distance,
       !this.reducedMotion,
-      courseFlag(this.config.mode.id, this.player, this.phase, this.elapsed),
+      courseFlag(this.config.mode.id, this.player, this.phase, this.elapsed, this.lapGoal()),
       this.actors,
     );
 
@@ -1701,7 +1724,7 @@ export class Game {
       // Score the complete displacement, including a nudge across a timing line.
       // Remote peers and the pace ghost must see the same settled pose as the HUD.
       for (const actor of this.actors) {
-        if (actor.remote || actor.police || actor.finishedAt != null) continue;
+        if (actor.remote || actor.police || actor.pit || actor.finishedAt != null) continue;
         const start = actor.mesh.userData.presentation.previous;
         if (actor === this.player) this.checkProgress(actor, start.x, start.z, dt);
         else this.scoreRacer(actor, start.x, start.z, dt);
@@ -1807,7 +1830,7 @@ export class Game {
     this.camera.updateProjectionMatrix();
   }
 
-  lapGoal() { return this.config.mode.id === "race" ? 3 : 1; }
+  lapGoal() { return eventLaps(this.config.mode.id,this.config.laps); }
 
   standings() {
     return this.actors.filter((a) => !a.police).map((actor) => ({
@@ -1826,7 +1849,7 @@ export class Game {
   }
 
   finalLap() {
-    return this.config.mode.id !== "cruise" && (this.config.mode.id !== "race" || this.player.lap >= 2);
+    return this.config.mode.id !== "cruise" && this.player.lap >= this.lapGoal() - 1;
   }
 
   updateShortcutGuide() {
@@ -1965,6 +1988,8 @@ export class Game {
       health: p.health,
 
       lap: p.lap + 1,
+      lapGoal: this.lapGoal(),
+      serviceRemaining: serviceRemaining(p.pit),
 
       next: p.next || this.world.route.length,
 

@@ -10,21 +10,32 @@ try {
   let ready=false;
   for(let i=0;i<150;i++){try{if((await fetch(url)).ok){ready=true;break;}}catch{}await delay(100);}
   assert(ready);
-  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  browser=await chromium.launch({headless:true,channel:process.env.TEST_BROWSER_CHANNEL || undefined,
+    args:process.env.TEST_BROWSER_CHANNEL==='msedge'?['--use-angle=d3d11','--mute-audio']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio']});
   const page=await browser.newPage({viewport:{width:960,height:600}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto(url);await page.waitForFunction(()=>window.__nightshift,null,{timeout:90000});
-  const result = await page.evaluate(async ({ modeId, district, trailing }) => {
+  const result = await page.evaluate(async ({ modeId, district, trailing, benchmark, vehicleId, requestedLaps }) => {
     if (!['time', 'sprint', 'race', 'escape'].includes(modeId)) throw Error('Choose time, sprint, race or escape');
-    const { maps, modes, vehicles } = await import('/src/data.js');
+    const { maps, vehicles } = await import('/src/data.js');
+    const {tankRange} = await import('/src/race-format.js');
     const { game, ui } = window.__nightshift;
-    game.clearPreview(); game.mountPreview = () => {}; game.frame = () => {}; game.audio.setEnabled(false);
+    game.clearPreview(); game.mountPreview = () => {}; game.frame = () => {}; game.audio.setEnabled(false); game.reducedMotion=true;
     const laps = [];
-    const goal = modeId === 'race' ? 3 : 1;
+    const goal = modeId === 'race' ? requestedLaps : 1;
     for (const map of maps.filter((m) => !district || m.id === district)) {
-      ui.map = map; ui.vehicle = vehicles[0]; ui.mode = modes.find((m) => m.id === modeId);
-      ui.start(); game.phase = 'play';
+      const vehicle=vehicles.find(v=>v.id===vehicleId);
+      if (!vehicle) throw Error("Unknown test vehicle "+vehicleId);
+      const click=(action,id)=>{const button=ui.layer.querySelector('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':''));if(!button)throw Error("Missing "+action);button.click()};
+      ui.exitToHome();click("modes");click("choose-mode",modeId);
+      if (modeId==="sprint" || modeId==="race") {click("pick-passenger","mira");click("confirm-passenger");}
+      if (modeId==="race") {const select=ui.layer.querySelector("#race-laps"); select.value=String(goal);select.dispatchEvent(new Event("change",{bubbles:true}));}
+      click("choose-map",map.id);click("choose-vehicle",vehicleId);
+      ui.layer.querySelector("#pit-vignette")?.click();
+      click("start");
+      if (game.lapGoal()!==goal || game.player.spec.id!==vehicleId) throw Error("Grid does not match event selection");
+      game.phase = 'play';
       const world = game.world, player = game.player, points = [];
       for (const center of [...world.samples, ...world.shortcutRoads.flatMap(road => road.points)]) {
         if (world.distanceToRoad(center) > .001 || world.clearForRoadside(center)) {
@@ -44,7 +55,7 @@ try {
       }
       const samplesPerJunction = world.samples.length / world.controlRoute.length;
       for (let i = 0; i < world.controlRoute.length; i++) {
-        const shortcut = !trailing && modeId !== 'time' && world.shortcutRoads.find((road) => road.from === i);
+        const shortcut = !trailing && !benchmark && modeId !== 'time' && world.shortcutRoads.find((road) => road.from === i);
         if (shortcut) {
           for (let j = 1; j < shortcut.points.length; j++) {
             const a = shortcut.points[j-1], b = shortcut.points[j];
@@ -57,6 +68,7 @@ try {
         }
       }
       let nearest = 0, ticks = 0, stalled = 0, lastGate, cornerCalls = 0, brakeCalls = 0;
+      let gravelTicks=0,serviceTicks=0,services=0,hadPit=false;
       for (; ticks < 36000 * goal && game.phase === 'play'; ticks++) {
         const pos = player.mesh.position;
         let best = Infinity, found = nearest;
@@ -75,9 +87,12 @@ try {
         const yaw = Math.atan2(pos.x - target.x, pos.z - target.z);
         const error = Math.atan2(Math.sin(yaw - player.mesh.rotation.y), Math.cos(yaw - player.mesh.rotation.y));
         const fast = !trailing && modeId !== 'time';
-        const speed = Math.abs(error) > .45 ? 9 : trailing ? 12 : fast ? 47 : 23;
+        const speed = Math.abs(error) > .45 ? 9 : trailing ? 12 : benchmark ? 65 : fast ? 47 : 23;
         game.keys = { KeyW: player.speed < speed, KeyS: player.speed > speed + 1, KeyA: error > .035, KeyD: error < -.035, ShiftLeft: fast && Math.abs(error) < .10 && player.speed > 24 };
         game.simulate(1 / 60);
+        if(player.onGravel)gravelTicks++;
+        if(player.pit){serviceTicks++;if(!hadPit)services++;}
+        hadPit=!!player.pit;
         if (ticks % 45 === 0 && game.phase === 'play') {
           const cue = game.routeCue();
           if (cue.apex) cornerCalls++;
@@ -101,6 +116,8 @@ try {
       if (modeId === 'escape' && document.querySelector('.result h1')?.textContent !== 'ESCAPED THE HEAT') {
         throw Error(map.id + ': escape run ended without reaching extraction');
       }
+      const requiredStops=Math.floor((goal-1)/tankRange(vehicle,game.player.passengerId));
+      if(services!==requiredStops) throw Error('Expected '+requiredStops+' pit stops, had '+services);
       const field = game.actors.filter((a) => a.role === 'race');
       if (field.some((a) => a.lap === 0 && a.next === 1)) throw Error('Rival stuck at the starting grid');
       let place = null;
@@ -108,11 +125,15 @@ try {
         const classified = [...document.querySelectorAll('.classification li')];
         place = classified.findIndex((row) => row.classList.contains('your-finish')) + 1;
         const finished = field.filter(a => a.finishedAt != null && a.finishedAt < player.finishedAt).length;
+        if (place===1 && game.player.passengerId) {
+          const last=game.standings().at(-1).actor;
+          if (ui.offeredPassenger?.id!==last.passengerId) throw Error("Rematch offer must belong to the last-place car");
+        }
         if (place !== finished + 1 || (trailing && place <= 1)) throw Error('Incorrect earned place: ' + map.id + ' ' + place);
       }
       if (!cornerCalls) throw Error(map.id + ' completed without any advance corner guidance');
-      laps.push({ map: map.id, cornerCalls, brakeCalls, place, rivals: field.map((a) => [a.lap, a.next]), mode: modeId, laps: player.lap, seconds: Math.round(ticks / 60), gatesPerLap: world.route.length });
-      if (modeId === 'time') {
+      laps.push({ map: map.id, vehicle:vehicle.name, gravelSeconds:Math.round(gravelTicks/60), services, serviceSeconds:Math.round(serviceTicks/60*100)/100, cornerCalls, brakeCalls, place, rivals: field.map((a) => [a.lap, a.next]), mode: modeId, laps: player.lap, seconds: Math.round(ticks / 60), gatesPerLap: world.route.length });
+      if (modeId === 'time' && !benchmark) {
         ui.start();
         const replay = game.pace.reference;
         if (!replay || replay.frames.length < 100 || replay.splits[0] !== replay.duration) throw Error('Driven time trial missing replay or finish split');
@@ -126,6 +147,6 @@ try {
     }
     if (!laps.length) throw Error('District did not match a course');
     return laps;
-  }, {modeId: process.argv[2] || "time", district: process.argv[3] === "all" ? undefined : process.argv[3], trailing: process.argv[4] === "trailing"});
+  }, {modeId: process.argv[2] || "time", district: process.argv[3] === "all" ? undefined : process.argv[3], trailing: process.argv[4] === "trailing", benchmark: process.argv[4] === "benchmark", vehicleId: process.argv[5] || "car0", requestedLaps:Number(process.argv[6] || 3)});
   assert.deepEqual(errors, []); console.log('DRIVEN LAPS', JSON.stringify(result));
 } finally { await browser?.close(); server.kill(); }

@@ -27,7 +27,13 @@ try{
   await page.locator('[data-action="difficulty"][data-id="medium"]').click();
   await page.reload();
   await page.getByRole('button',{name:'HIT THE STREETS'}).click();
-  await page.locator('[data-action="choose-mode"]').first().click();
+  await page.locator('[data-action="choose-mode"][data-id="sprint"]').click();
+  await page.locator('.grid-intro[data-chapter="lineup"]').waitFor();
+  await page.getByRole("button",{name:/Choose co-driver/}).click();
+  const passenger = page.locator('[data-action="pick-passenger"][data-id="vega"]');
+  await passenger.click();
+  assert.equal(await passenger.getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", {name: /Ride with Vega/i}).click();
   await page.locator('[data-action="choose-map"]').first().click();
   await page.waitForFunction(()=>{
     const host=document.querySelector("#vehicle-preview"),canvas=host?.querySelector("canvas");

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { gravelAt } from "./race-format.js";
 import { gatesPerSegment } from "./data.js";
 
 export const timingGateFraction = .4;
@@ -197,8 +198,19 @@ export function coursePreview(map) {
     }
   }
   const length = line => line.reduce((total, p, i) => total + p.distanceTo(line[(i + 1) % line.length]), 0);
-  const preview = { circuit: path(main) + " Z", viaCuts: path(viaCuts) + " Z", cuts: cuts.map(path),
-    start: project(line), metres: length(main), cutMetres: length(viaCuts) };
+  const metres = length(main), gravel = [];
+  let stationMetres = 0, looseMetres = 0, previousLoose = false;
+  if (map.id === "mesa") for (let i=0; i<main.length; i++) {
+    const a=main[i], b=main[(i+1)%main.length], segment=a.distanceTo(b);
+    const loose=gravelAt(stationMetres/metres);
+    if (loose) {
+      if (!previousLoose) gravel.push([a]);
+      gravel.at(-1).push(b); looseMetres+=segment;
+    }
+    previousLoose=loose; stationMetres+=segment;
+  }
+  const preview = { gravel: gravel.map(path), gravelPercent: Math.round(100*looseMetres/metres), circuit: path(main) + " Z", viaCuts: path(viaCuts) + " Z", cuts: cuts.map(path),
+    start: project(line), metres, cutMetres: length(viaCuts) };
   previews.set(map.id, preview);
   return preview;
 }

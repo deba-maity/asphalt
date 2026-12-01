@@ -1,5 +1,5 @@
 const controlSelector = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), summary, a[href]:not([href="#"])';
-const preferredSelector = '.primary, .mode-card.featured, .map-card.selected';
+const preferredSelector = '.primary, .event-featured, .map-card.selected';
 
 function focusControl(control) {
   if (!control) return;

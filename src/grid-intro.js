@@ -1,21 +1,54 @@
-const filmSources=[
+import { gridPhoto } from "./street-meet.js";
+
+const gridSources=[
   ['video/mp4; codecs="avc1.64001f, mp4a.40.2"',new URL("./cinematic/grid-start.mp4",import.meta.url).href],
   ['video/webm; codecs="vp9, opus"',new URL("./cinematic/grid-start.webm",import.meta.url).href],
 ];
-const posterURL=new URL("./cinematic/grid-meet.webp",import.meta.url).href;
 
-export function playGridIntro(layer,audioEnabled,onFinish,onPlaying) {
+const lineupSources=[
+  [gridSources[0][0],new URL("./cinematic/grid-lineup.mp4",import.meta.url).href],
+  [gridSources[1][0],new URL("./cinematic/grid-lineup.webm",import.meta.url).href],
+];
+const portraitSources=[
+  [gridSources[0][0],new URL("./cinematic/grid-lineup-portrait.mp4",import.meta.url).href],
+  [gridSources[1][0],new URL("./cinematic/grid-lineup-portrait.webm",import.meta.url).href],
+];
+const portraitPoster = new URL("./cinematic/starting-grid-portrait.webp",import.meta.url).href;
+const lineupPoster = new URL("./cinematic/lineup-poster.webp",import.meta.url).href;
+
+export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = null, chapter = "flag") {
+  const lineup = chapter === "lineup";
+  const portrait = lineup && matchMedia("(max-aspect-ratio: 4/5)").matches;
   const screen=document.createElement("section");
   screen.className="grid-intro screen";
-  screen.setAttribute("aria-label","Starting grid cinematic");
-  screen.innerHTML='<video playsinline preload="auto" aria-label="At the night meet, the starter raises the checkered flag"></video><button type="button" class="skip-film primary" data-action="skip-intro">Skip intro <span aria-hidden="true">↗</span></button>';
+  screen.dataset.chapter=chapter;
+  screen.setAttribute("aria-label",lineup ? "Meet the co-drivers" : "Starting grid cinematic");
+  screen.innerHTML='<video playsinline preload="auto" aria-label="At the night meet, the starter raises the checkered flag"></video><footer class="film-controls"><button type="button" class="skip-film primary" data-action="skip-intro">Skip intro <span aria-hidden="true">↗</span></button></footer>';
   layer.replaceChildren(screen);
   const video=screen.querySelector("video"),skip=screen.querySelector("button");
-  video.poster=posterURL;
+  video.poster=portrait ? portraitPoster : lineup ? lineupPoster : gridPhoto;
+  const footer = screen.querySelector("footer");
+  if (lineup) {
+    video.setAttribute("aria-label","Mira, Vega and Hana arrive at the night meet");
+    skip.firstChild.textContent="Choose co-driver ";
+    footer.insertAdjacentHTML("afterbegin", '<aside class="film-stakes"><small>Winner’s call</small><strong>First at the flag gets an invitation from the last-place co-driver.</strong></aside>');
+  }
+  if (passenger) {
+    const card = document.createElement("aside");
+    card.className = "grid-passenger";
+    const image = new Image(56, 66);
+    image.src = passenger.portrait; image.alt = "";
+    const text = document.createElement("div");
+    const name = document.createElement("small");
+    name.textContent = passenger.name + " · In your corner";
+    const quote = document.createElement("strong");
+    quote.textContent = "“" + passenger.intro + "”";
+    text.append(name, quote); card.append(image, text); footer.prepend(card);
+  }
   video.muted=!audioEnabled;video.volume=.65;
   const events=new AbortController(), options={signal:events.signal};
-  const sources=filmSources.filter(([type])=>video.canPlayType(type));
-  let timer=0,ended=false,attempt=0;
+  const sources=(portrait ? portraitSources : lineup ? lineupSources : gridSources).filter(([type])=>video.canPlayType(type));
+  let timer=0,ended=false,attempt=0,storyboard=false;
   function finish(launch=true){
     if(ended) return;
     ended=true;clearTimeout(timer);events.abort();
@@ -24,14 +57,20 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying) {
     screen.remove();
     if(current && launch) onFinish();
   }
+  function holdPoster(){
+    if (ended) return;
+    storyboard=true; clearTimeout(timer);
+    video.pause(); video.removeAttribute("src"); video.load();
+    if (!document.hidden) timer=setTimeout(()=>finish(),2800);
+  }
   function watchdog(){
     clearTimeout(timer);
-    if(!document.hidden) timer=setTimeout(()=>finish(),2400);
+    if(!document.hidden && !storyboard) timer=setTimeout(holdPoster,4000);
   }
   function chooseSource(){
     if(ended)return;
     const source=sources[attempt++];
-    if(!source){queueMicrotask(()=>finish());return;}
+    if(!source){if(!storyboard)holdPoster();return;}
     video.src=source[1];play();
   }
   function play(){
@@ -46,7 +85,7 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying) {
       chooseSource();
     });
   }
-  for(const type of ["playing","timeupdate"]) video.addEventListener(type,watchdog,options);
+  for(const type of ["playing","timeupdate"]) video.addEventListener(type,()=>{if(!storyboard)watchdog();},options);
   if(onPlaying) video.addEventListener("playing",onPlaying,{once:true,signal:events.signal});
   video.addEventListener("ended",()=>finish(),options);
   video.addEventListener("error",()=>{if(video.error)chooseSource();},options);
@@ -57,7 +96,7 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying) {
     }
   },{capture:true,signal:events.signal});
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden){clearTimeout(timer);video.pause();}else play();
+    if(document.hidden){clearTimeout(timer);video.pause();}else if(storyboard)holdPoster();else play();
   },options);
   skip.focus({preventScroll:true});
   chooseSource();

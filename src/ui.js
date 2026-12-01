@@ -1,5 +1,8 @@
+import { warmDistrict } from "./district-images.js";
+import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
+import { gridPhoto, hasStreetMeet, passengerById, passengerCards, passengers, playCrewVoice, rematchOffer } from "./street-meet.js";
 import { playGridIntro } from "./grid-intro.js";
 import { bindMenuGamepad } from "./menu-gamepad.js";
 import { storage } from "./storage.js";
@@ -34,6 +37,7 @@ function esc(value) {
   );
 }
 
+const verticalGrid = new URL("./cinematic/starting-grid-portrait.webp", import.meta.url).href;
 const districtPhotos = {
   neon: new URL("./districts/neon.webp", import.meta.url).href,
   coast: new URL("./districts/coast.webp", import.meta.url).href,
@@ -76,6 +80,7 @@ function mapArt(map) {
         <use class="plan-main" href="#circuit-${map.id}"/>
         <path class="plan-shortcuts" d="${preview.viaCuts}"/>
       </g>
+      ${preview.gravel.map(path => `<path class="plan-main" d="${path}" fill="none" stroke="#e6ac72" stroke-width="3.6"/>`).join("")}
       <circle cx="${preview.start[0]}" cy="${preview.start[1]}" r="4" fill="white" stroke="#142326" stroke-width="1.5"/>
     </svg>
   </div>`;
@@ -96,13 +101,24 @@ export class UI {
     this.playerName = "Driver";
     this.pagesHosted = location.hostname.endsWith(".github.io");
     this.lapTarget = null;
+    this.raceLaps = 3;
+    this.pitVignette = false;
     this.mapBack = "modes";
+    this.meetBack = "modes";
+    this.passenger = null;
+    this.crewVoice = null;
+    this.offeredPassenger = null;
     const savedDifficulty = storage.getItem("nightshift-difficulty");
     this.difficulty = ["easy", "medium", "hard"].includes(savedDifficulty) ? savedDifficulty : "medium";
     this.vehicleFilter = "all";
     this.root.innerHTML = `<main id="menu-layer"></main><section id="hud" hidden><div class="hud-vignette"></div><div class="hud-top"><div class="wordmark small">NIGHTSHIFT<span>//</span></div><div class="objective-stack"><span id="objective">RACE // 3 LAPS</span><i class="route-progress"><b id="route-progress"></b></i></div><div class="race-tools"><div class="timing-stack"><div id="timer">00:00.00</div><span id="pace-note" hidden></span></div><button class="pause-button" data-action="pause" aria-label="Pause race"><svg viewBox="0 0 20 20" aria-hidden="true" width="18" height="18" fill="currentColor"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg></button></div></div><div id="countdown"></div><div id="event-feed"><svg class="maneuver-icon" viewBox="0 0 40 40" aria-hidden="true"><path/></svg><div class="maneuver-copy"><small id="route-location"></small><b id="drive-state">HOLD THE LINE</b><span id="drive-detail">CHECKPOINT LINKED</span></div><strong id="corner-speed" hidden></strong></div><div class="hud-bottom"><div class="mini-wrap"><canvas id="minimap" width="170" height="170"></canvas><span>ROUTE LINK</span><b>MAP</b></div><div class="readouts"><div class="speed-pod"><div class="rev-row"><span class="gear-indicator">GEAR <b id="current-gear">N</b></span><span class="shift-lights" aria-hidden="true"><i></i></span></div><span class="sr-only">Speed</span><strong id="speed">000</strong><em>KM/H</em></div><div class="meter"><label>NITRO CORE <b id="nitro-text">100</b></label><i><b id="nitro"></b></i><label class="armor">INTEGRITY <b id="health-text">100</b></label><i class="health"><b id="health"></b></i></div></div><div class="race-state"><b id="position">LAP 1 / 3</b><span id="checkpoint">CHECKPOINT 1</span><div id="wanted"></div></div></div><div class="touch-controls" aria-label="Driving controls"><div class="touch-steering"><button data-drive="KeyA" aria-label="Steer left">❮</button><button data-drive="KeyD" aria-label="Steer right">❯</button></div><div class="touch-weapons"><button data-drive="KeyF" aria-label="Fire gun">FIRE</button><button data-drive="KeyR" aria-label="Launch rocket">ROCKET</button></div><div class="touch-pedals"><button class="touch-nitro" data-drive="ShiftLeft" aria-label="Use nitro">N₂O</button><button data-drive="Space" aria-label="Drift">DRIFT</button><button data-drive="KeyS" aria-label="Brake and reverse">BRAKE</button><button class="touch-gas" data-drive="KeyW" aria-label="Accelerate">GAS</button></div></div></section><div id="toast" role="status" aria-live="polite"></div>`;
     this.layer = this.root.querySelector("#menu-layer");
     this.hud = this.root.querySelector("#hud");
+    this.service = document.createElement("aside");
+    this.service.className = "pit-service";
+    this.service.hidden = true;
+    this.service.innerHTML = '<div class="pit-clock"><span>Service stop</span><strong></strong><small>Refuelling</small></div>';
+    this.hud.append(this.service);
     this.raceState = this.hud.querySelector(".race-state");
     this.navigator = this.hud.querySelector("#event-feed");
     this.navigatorIcon = this.navigator.querySelector("path");
@@ -111,8 +127,6 @@ export class UI {
     this.mini = this.root.querySelector("#minimap");
     this.bind();
     this.bindDriving();
-    this.homeObserver = new MutationObserver(() => this.installHomeVehicle());
-    this.homeObserver.observe(this.layer, { childList: true });
     this.openEntry();
     window.addEventListener("hashchange", () => {
       if (this.game.running) {
@@ -136,18 +150,9 @@ export class UI {
     });
   }
 
-  installHomeVehicle() {
-    const host = this.layer.querySelector(".home-car");
-    if (!host || host.querySelector("#home-vehicle")) return;
-    host.insertAdjacentHTML("afterbegin", '<div id="home-vehicle"></div>');
-    requestAnimationFrame(() => {
-      const preview = this.root.querySelector("#home-vehicle");
-      if (preview) this.game.mountPreview(preview, this.vehicle, this.color);
-    });
-  }
-
   action(action, data) {
     if (action === "pause") this.game.togglePause();
+    if (action === "skip-pit-scene") this.service.querySelector(".pit-scene")?.remove();
     if (action === "take-challenge") {
       const invite = readLapChallenge(location.hash);
       if (!invite) { this.exitToHome(); return; }
@@ -172,17 +177,34 @@ export class UI {
     if (action === "garage") this.showVehicle(true);
     if (action === "map") this.showMaps();
     if (action === "garage-race-setup") {
-      this.mapBack = "garage";
-      this.showMaps();
+      this.prepareEvent("garage");
     }
     if (action === "choose-mode") {
       this.mode = modes.find((m) => m.id === data.id) || modes[0];
       this.networked = false;
-      this.mapBack = "modes";
-      this.showMaps();
+      this.prepareEvent("modes");
+    }
+    if (action === "meet") this.showMeet();
+    if (action === "watch-meet") this.playMeet();
+    if (action === "lobby-meet") { this.meetBack = "back"; this.showMeet(); }
+    if (action === "pick-passenger") {
+      const person = passengerById(data.id);
+      if (person) this.selectPassenger(person);
+    }
+    if (action === "confirm-passenger" || action === "skip-meet") {
+      if (action === "skip-meet") this.passenger = null;
+      if (this.meetBack === "back") this.showJoinedLobby();
+      else this.showMaps();
+    }
+    if (action === "accept-offer" && this.offeredPassenger) {
+      this.passenger = this.offeredPassenger;
+      this.offeredPassenger = null;
+      this.start();
+      this.crewVoice = playCrewVoice(this.passenger, "intro", this.game.audio.enabled, this.crewVoice);
     }
     if (action === "choose-map") {
       this.map = maps.find((m) => m.id === data.id) || maps[0];
+      warmDistrict(this.map.id);
       this.showVehicle();
     }
     if (action === "choose-vehicle") {
@@ -229,7 +251,8 @@ export class UI {
   }
 
   shell(kicker, title, body, backAction = "home") {
-    this.layer.innerHTML = `<section class="screen panel-screen"><button class="back" data-action="${backAction}">← BACK</button><div class="panel-head"><p>${kicker}</p><h1>${title}</h1></div>${body}</section>`;
+    this.crewVoice?.pause();
+    this.layer.innerHTML = `<section class="screen panel-screen event-panel"><div class="panel-inner"><div class="panel-bar"><button class="back" data-action="${backAction}"><span aria-hidden="true">←</span> Back</button><span>${kicker}</span></div><header class="panel-head"><h1>${title}</h1></header>${body}</div></section>`;
   }
 
   openEntry() {
@@ -268,24 +291,74 @@ export class UI {
     this.game.clearPreview();
     this.root.querySelector(".pause-overlay")?.remove();
     this.hud.hidden = true;
-    this.layer.innerHTML = `<section class="home screen"><div class="home-topline"><a class="studio-mark" href="#" aria-label="Nightshift home">N<span>//</span></a><span>THE STREETS ARE YOURS</span><button data-action="settings" aria-label="Open settings">⚙ <span>SETTINGS</span></button></div><div class="home-car"><div class="silhouette"></div></div><div class="home-copy"><p class="eyebrow"><i></i> AFTER HOURS. NO LIMITS.</p><h1 class="wordmark">NIGHT<br>SHIFT<span>//</span></h1><p class="tagline">Chase the horizon.<br><b>Lose the pursuit.</b></p><div class="menu-actions"><button class="primary" data-action="modes">HIT THE STREETS <i>↗</i></button><div class="home-secondary"><button data-action="garage">GARAGE <small>${vehicles.length} RIDES</small></button><button data-action="lobby">${this.pagesHosted ? "RACE A FRIEND <small>TIME TRIAL</small>" : "CREW UP <small>LOCAL / LAN</small>"}</button></div></div></div><div class="hero-copy"><span>IN YOUR GARAGE / 01</span><strong>${esc(this.vehicle.name)}</strong><small>${esc(this.vehicle.type).toUpperCase()} <b>↗</b></small></div><div class="home-data"><span><b>04</b> DISTINCT DISTRICTS</span><span><b>${vehicles.length}</b> WAYS TO ESCAPE</span><span class="power-label"><i></i> ${QUALITY_LABELS[this.game.qualityMode]}</span></div><span class="home-coordinate">40°43′ N &nbsp; 73°59′ W &nbsp; // &nbsp; MIDNIGHT RUN</span></section>`;
+    this.crewVoice?.pause();
+    this.offeredPassenger = null;
+    this.layer.innerHTML = `<section class="start-page screen"><div class="start-inner">
+      <header class="start-header"><h1 class="start-wordmark">Nightshift<span aria-hidden="true">//</span></h1>
+        <nav aria-label="Main menu"><button data-action="lobby">${this.pagesHosted ? "Race a friend" : "Crew lobby"}</button><button data-action="settings" aria-label="Open settings">Settings</button></nav></header>
+      <picture class="start-photo"><source media="(max-aspect-ratio: 4/5)" srcset="${verticalGrid}"><img src="${gridPhoto}" width="1660" height="664" alt="A silver coupe waits under the flag at the night meet." fetchpriority="high"></picture>
+      <div class="start-actions"><button class="primary start-racing" data-action="modes">HIT THE STREETS <span aria-hidden="true">↗</span></button>
+        <button class="start-garage" data-action="garage"><span class="start-thumb vehicle-thumbnail" style="${portraitPosition.get(this.vehicle.id)}" aria-hidden="true"></span><span><small>Garage</small><strong>${esc(this.vehicle.name)}</strong></span><i aria-hidden="true">→</i></button></div>
+    </div></section>`;
   }
 
   showModes() {
     this.game.clearPreview();
-    const ordered=[modes.find(m=>m.id==="sprint"),...modes.filter(m=>m.id!=="sprint")];
-    const format={sprint:"1 LAP",race:"3 LAPS",time:"SOLO LAP",escape:"PURSUIT",cruise:"OPEN ROUTE"};
-    const cards = ordered
-      .map(
-        (m, i) =>
-          `<button class="mode-card ${i === 0 ? "featured" : ""} mode-${m.id}" data-action="choose-mode" data-id="${m.id}"><span>${format[m.id]}</span><h2>${esc(m.title)}</h2><p>${esc(m.detail)}</p><i>→</i><div class="mode-line"></div></button>`,
-      )
-      .join("");
-    this.shell(
-      "SELECT OPERATION",
-      "What is the move?",
-      `<div class="mode-grid">${cards}</div>`,
-    );
+    const formats = {sprint: "1 lap", race: "Circuit", time: "Solo lap", escape: "Pursuit", cruise: "Open route"};
+    const images = {sprint: gridPhoto, race: districtPhotos.neon, time: districtPhotos.mesa, escape: districtPhotos.dock, cruise: districtPhotos.coast};
+    const ordered = ["sprint", "race", "time", "escape", "cruise"].map(id => modes.find(m => m.id === id));
+    const cards = ordered.map(mode => `<button class="event-card ${mode.id === "sprint" ? "event-featured" : ""}" data-action="choose-mode" data-id="${mode.id}">
+      <img alt="" src="${images[mode.id]}" width="640" height="432"><span class="event-copy"><small>${formats[mode.id]}</small><strong>${esc(mode.title)}</strong><span>${esc(mode.detail)}</span></span><i aria-hidden="true">↗</i></button>`).join("");
+    this.shell("Event selection", "Choose your run", `<div class="event-board">${cards}</div>`);
+  }
+
+  prepareEvent(back) {
+    this.pitVignette = false;
+    this.passenger = null;
+    this.offeredPassenger = null;
+    this.meetBack = back;
+    this.mapBack = hasStreetMeet(this.mode.id) ? "meet" : back;
+    if (!hasStreetMeet(this.mode.id)) this.showMaps();
+    else if (this.game.reducedMotion) this.showMeet(true);
+    else this.playMeet();
+  }
+
+  playMeet() {
+    if (this.cancelIntro) return;
+    this.crewVoice?.pause();
+    this.game.clearPreview();
+    this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,()=>{
+      this.cancelIntro=null;
+      this.showMeet(true);
+      if (this.root.classList.contains("controller-nav")) this.layer.querySelector(".take-seat")?.focus({preventScroll:true});
+    },null,null,"lineup");
+  }
+
+  showMeet(voice = false) {
+    this.game.clearPreview();
+    this.passenger ||= passengers[0];
+    this.shell(this.meetBack === "back" ? "Crew lobby" : esc(this.mode.title) + " / Street meet", "Who’s riding with you?",
+      `<div class="street-meet"><div class="passenger-roster" aria-label="Choose a co-driver">${passengerCards(this.passenger)}</div>
+        <div class="meet-bottom"><div class="meet-stakes"><h2>${this.meetBack === "back" ? "Your crew" : "Winner’s call"}</h2><p>${this.meetBack === "back" ? "Pick a co-driver for your crew." : "Take first and the co-driver running last at your flag will offer to ride with you in the rematch."}</p></div>
+        <div class="meet-actions"><button class="solo-seat" data-action="skip-meet">Skip · Ride solo</button><button class="primary take-seat" data-action="confirm-passenger">Ride with ${this.passenger.name} <span aria-hidden="true">→</span></button></div></div></div>`, this.meetBack);
+    const heading = this.layer.querySelector(".panel-head");
+    heading.classList.add("meet-heading");
+    heading.insertAdjacentHTML("beforeend", '<button class="replay-meet" data-action="watch-meet">↻ Replay meet</button>');
+    if (voice) this.crewVoice = playCrewVoice(this.passenger, "intro", this.game.audio.enabled, this.crewVoice);
+  }
+
+  selectPassenger(person) {
+    this.passenger = person;
+    for (const card of this.layer.querySelectorAll(".passenger-card")) card.setAttribute("aria-pressed", String(card.dataset.id === person.id));
+    const confirm = this.layer.querySelector(".take-seat");
+    if (confirm) confirm.firstChild.textContent = "Ride with " + person.name + " ";
+    this.crewVoice = playCrewVoice(person, "intro", this.game.audio.enabled, this.crewVoice);
+  }
+
+  lapSelector(id) {
+    const laps = eventLaps("race",this.raceLaps);
+    return `<label class="route-guide-choice">LAPS <select id="${id}">${[1,2,3,4,5].map(n=>
+      `<option value="${n}" ${n===laps?"selected":""}>${n} ${n===1?"lap":"laps"}</option>`).join("")}</select></label>`;
   }
 
   showMaps() {
@@ -295,20 +368,20 @@ export class UI {
       .map(
         (m) => {
           const preview = coursePreview(m);
-          const laps=this.mode.id==="race"?3:1;
+          const laps=eventLaps(this.mode.id,this.raceLaps);
           const isRace=this.mode.id==="sprint" || this.mode.id==="race";
           const format=isRace ? `${laps} ${laps===1?"LAP":"LAPS"}` : `${m.route.length*gatesPerSegment} GATES`;
-          const estimate=isRace && m.id==="neon" ? (laps===1?" · ~1½ MIN":" · ~4½ MIN") : "";
-          const record = raceRecord(m.id, this.mode.id, this.difficulty);
+          const estimate=isRace && m.id==="neon" ? " · ~" + (laps*1.5) + " MIN" : "";
+          const record = raceRecord(m.id, this.mode.id, this.difficulty, laps);
           const best = this.mode.id === "time" ? districtBest(m.id) : record ? record.at(-1) / 1000 : null;
-          return `<button class="map-card map-${m.id} ${selected === m.id ? "selected" : ""}" data-action="choose-map" data-id="${m.id}">${mapArt(m)}<div class="map-card-copy"><span>${esc(m.tag)}</span><h2>${esc(m.name)}</h2><div class="map-facts"><b class="plan-main">${(preview.metres * laps / 1000).toFixed(2)} KM</b><b class="plan-shortcuts">${(preview.cutMetres * laps / 1000).toFixed(2)} KM</b><span class="plan-main">${format}${estimate}</span><span class="plan-shortcuts">${isRace ? format+estimate : m.shortcuts.length+" CUTS"}</span></div>${best ? `<small class="map-best">BEST ${time(best)}</small>` : ""}</div><i class="map-arrow">↗</i></button>`;
+          return `<button class="map-card map-${m.id} ${selected === m.id ? "selected" : ""}" data-action="choose-map" data-id="${m.id}">${mapArt(m)}<div class="map-card-copy"><span>${esc(m.tag)}</span><h2>${esc(m.name)}</h2><div class="map-facts"><b class="plan-main">${(preview.metres * laps / 1000).toFixed(2)} KM</b><b class="plan-shortcuts">${(preview.cutMetres * laps / 1000).toFixed(2)} KM</b><span class="plan-main">${format}${estimate}</span><span class="plan-shortcuts">${isRace ? format+estimate : m.shortcuts.length+" CUTS"}</span></div><small class="surface-note">${preview.gravelPercent ? `${preview.gravelPercent}% gravel on main circuit · Enduro or rally` : "Paved circuit"}</small>${best ? `<small class="map-best">BEST ${time(best)}</small>` : ""}</div><i class="map-arrow">↗</i></button>`;
         },
       )
       .join("");
     this.shell(
       `${esc(this.mode.title).toUpperCase()} // ROUTE SELECT`,
-      "City routes",
-      `<div class="map-selector" data-guide="${this.game.guideShortcuts ? "cuts" : "main"}"><div class="map-selector-head"><div><label class="route-guide-choice">ROUTE GUIDE <select id="route-guide"><option value="main" ${!this.game.guideShortcuts ? "selected" : ""}>Main circuit</option><option value="cuts" ${this.game.guideShortcuts ? "selected" : ""}>Via shortcuts</option></select></label><p>The green racing line follows your guide. At a fork, either road counts.</p></div></div><div class="map-grid-premium">${cards}</div><div class="course-legend" aria-label="Course map legend"><span><i></i>Your route</span><span><i></i>Optional shortcut</span><span><i></i>Start / finish</span></div></div>`,
+      "Choose a district",
+      `<div class="map-selector" data-guide="${this.game.guideShortcuts ? "cuts" : "main"}"><div class="map-selector-head"><div><div class="format-controls">${this.mode.id==="race"?this.lapSelector("race-laps"):""}<label class="route-guide-choice">ROUTE GUIDE <select id="route-guide"><option value="main" ${!this.game.guideShortcuts ? "selected" : ""}>Main circuit</option><option value="cuts" ${this.game.guideShortcuts ? "selected" : ""}>Via shortcuts</option></select></label></div><p>The green racing line follows your guide. At a fork, either road counts.</p></div></div><div class="map-grid-premium">${cards}</div><div class="course-legend" aria-label="Course map legend"><span><i></i>Your route</span><span><i></i>Optional shortcut</span><span><i></i>Start / finish</span></div></div>`,
       this.mapBack,
     );
   }
@@ -363,11 +436,17 @@ export class UI {
         6,
     );
     const maxSpeed = vehicle.maxSpeed || Math.round(vehicle.top * 3.2);
-    const briefing = !garage && ["race","sprint"].includes(this.mode.id) ? `${esc(this.map.name)} · ${this.mode.id==="race"?"3 laps":"1 lap"}${this.map.id==="neon" ? (this.mode.id==="race"?" · around 4½ min":" · around 1½ min") : ""}` : esc(vehicle.type);
+    const laps = eventLaps(this.mode.id,this.raceLaps);
+    const range = tankRange(vehicle,this.passenger?.id);
+    const stops = Math.floor((laps-1)/range);
+    const route = this.map.id==="mesa" ? (["dirt","rally","monster"].includes(vehicle.profile) ? "Loose-surface tyres" : "Road tyres · less grip on gravel") : "";
+    const strategy = this.mode.id==="race" && laps>1 ? (stops ? `${stops} service stop${stops===1?"":"s"} · 5s each` : "Full distance on one tank") : "";
+    const briefing = !garage ? [esc(this.map.name),hasStreetMeet(this.mode.id) ? laps+" "+(laps===1?"lap":"laps") : "", route,strategy].filter(Boolean).join(" · ") : esc(vehicle.type);
+    const pitChoice = !garage && stops && this.mode.id==="race" && this.passenger ? `<label class="pit-choice"><input id="pit-vignette" type="checkbox" ${this.pitVignette?"checked":""}> Share a kiss at the pit stop</label>` : "";
     this.shell(
-      garage ? "GARAGE // FLEET" : "SELECT VEHICLE",
-      vehicle.name,
-      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><h2>${esc(vehicle.name)}</h2><p class="vehicle-blurb">${briefing}</p><div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div><div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div><button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : "DEPLOY"} <i>→</i></button></div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
+      garage ? "Fleet" : esc(this.map.name),
+      garage ? "Garage" : "Choose your vehicle",
+      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><h2>${esc(vehicle.name)}</h2><p class="vehicle-blurb">${briefing}</p>${pitChoice || ""}<div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div><div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div><button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : "DEPLOY"} <i>→</i></button></div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
       garage ? (this.networked ? "back" : "home") : "map",
     );
     const host = this.root.querySelector("#vehicle-preview");
@@ -415,7 +494,7 @@ export class UI {
       return "<p>The host chooses the route and mode. You can change your vehicle while waiting.</p>";
     const options=(items,selected,label)=>items.map(item=>
       `<option value="${item.id}" ${item.id===selected?'selected':''}>${esc(item[label])}</option>`).join('');
-    return `<label>ROUTE<select id="lobby-map">${options(maps,this.map.id,'name')}</select></label><label>MODE<select id="lobby-mode">${options(modes,this.mode.id,'title')}</select></label>`;
+    return `<label>ROUTE<select id="lobby-map">${options(maps,this.map.id,'name')}</select></label><label>MODE<select id="lobby-mode">${options(modes,this.mode.id,'title')}</select></label>${this.mode.id==='race'?this.lapSelector('lobby-laps'):''}`;
   }
 
   showJoinedLobby() {
@@ -424,7 +503,7 @@ export class UI {
     this.shell(
       `LOBBY // ${this.network.room}`,
       "Crew assembled",
-      `<div class="lobby-view"><div id="player-slots">${this.playerSlots(players)}</div><div class="lobby-controls"><p>Connected drivers sync vehicle positions and race state over this local network. The first connected driver is the crew host.</p><div id="crew-setup" class="settings" data-host="${esc(this.network.host||'')}">${this.crewSetup()}</div><button class="secondary" data-action="garage">CHANGE VEHICLE</button><button class="primary" data-action="lobby-start" ${this.network.host===this.network.id?'':'disabled'}>${this.network.host===this.network.id?'START LAN RACE':'WAITING FOR HOST'} <i>→</i></button></div></div>`,
+      `<div class="lobby-view"><div id="player-slots">${this.playerSlots(players)}</div><div class="lobby-controls"><p>Connected drivers sync vehicle positions and race state over this local network. The first connected driver is the crew host.</p><div id="crew-setup" class="settings" data-host="${esc(this.network.host||'')}">${this.crewSetup()}</div><button class="secondary" data-action="lobby-meet">Street meet${this.passenger ? " · " + this.passenger.name : ""}</button><button class="secondary" data-action="garage">CHANGE VEHICLE</button><button class="primary" data-action="lobby-start" ${this.network.host===this.network.id?'':'disabled'}>${this.network.host===this.network.id?'START LAN RACE':'WAITING FOR HOST'} <i>→</i></button></div></div>`,
       "home",
     );
     this.network.on = (msg) => {
@@ -452,6 +531,7 @@ export class UI {
       ) {
         this.map = maps.find((m) => m.id === msg.state.map) || this.map;
         this.mode = modes.find((m) => m.id === msg.state.mode) || this.mode;
+        this.raceLaps = eventLaps(this.mode.id,msg.state.laps);
         this.start(true, true);
       }
       if (msg.type === "error") this.toast(msg.message);
@@ -484,15 +564,17 @@ export class UI {
   }
   launchSolo() {
     if(this.cancelIntro) return;
-    if(this.networked || this.game.reducedMotion || !["race","sprint"].includes(this.mode.id)) {
+    if(this.networked || this.game.reducedMotion || !hasStreetMeet(this.mode.id) || !this.passenger) {
       this.start();return;
     }
     this.game.clearPreview();
     this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,()=>{
       this.cancelIntro=null;this.start();
-    },()=>this.game.warmGrid(this.vehicle));
+    },()=>this.game.warmGrid(this.vehicle),this.passenger);
   }
   start(lan = false, remoteStart = false) {
+    this.crewVoice?.pause();
+    this.offeredPassenger = null;
     lan=lan || (this.networked && !!this.network.id);
     if (lan) {
       this.networked = true;
@@ -502,6 +584,7 @@ export class UI {
           type: "start",
           mode: this.mode.id,
           map: this.map.id,
+          laps: eventLaps(this.mode.id,this.raceLaps),
         });
         return; // All clients start from the same server acknowledgement.
       }
@@ -510,6 +593,8 @@ export class UI {
     this.game.clearPreview();
     this.layer.innerHTML = "";
     this.root.querySelector(".pause-overlay")?.remove();
+    this.service.hidden = true;
+    this.service.querySelector(".pit-scene")?.remove();
     this.announcedLap = 1;
     this.hud.dataset.district = this.map.id;
     this.hud.dataset.mode = this.mode.id;
@@ -528,6 +613,9 @@ export class UI {
       vehicle: this.vehicle,
       color: this.color,
       difficulty: this.difficulty,
+      laps: eventLaps(this.mode.id,this.raceLaps),
+      pitVignette: this.pitVignette,
+      passengerId: hasStreetMeet(this.mode.id) ? this.passenger?.id : null,
       networked: this.networked,
       network: this.networked ? this.network : null,
     });
@@ -566,9 +654,9 @@ export class UI {
       )
       .join("");
     this.shell(
-      "MAKE IT YOURS",
-      "Your way. Your pace.",
-      `<div class="settings settings-modern"><label>PERFORMANCE<select id="quality-mode">${profiles}</select><small>Battery saver limits frames and resolution for longer sessions. Balanced is the everyday setting. High fidelity adds resolution.</small></label><label>AI DIFFICULTY<span class="difficulty-row">${levels}</span></label><label class="setting-toggle"><span>AUTO ACCELERATE<small>On touchscreens, focus on steering. Brake and drift override the throttle.</small></span><input type="checkbox" id="auto-accelerate" ${this.game.autoAccelerate ? "checked" : ""}></label><label class="setting-toggle"><span>TIME TRIAL GHOST<small>Race your fastest recorded lap in each district.</small></span><input type="checkbox" id="pace-ghost" ${storage.getItem("nightshift-ghost") !== "false" ? "checked" : ""}></label><label class="setting-toggle"><span>REDUCED CAMERA MOTION<small>Steady field of view and no impact shake.</small></span><input type="checkbox" id="reduced-motion" ${this.game.reducedMotion ? "checked" : ""}></label><label class="setting-toggle"><span>ENGINE AUDIO<small>Engine, nitro and effects.</small></span><input type="checkbox" id="audio-enabled" ${this.game.audio.enabled ? "checked" : ""}></label><p><a href="credits.html" target="_blank" rel="noopener">Model credits &amp; licenses</a></p><div class="control-reference"><span>DESKTOP</span><p>WASD / arrows · steer & drive<br>Space · drift &nbsp; Shift · nitro<br>F · gun &nbsp; R · rocket &nbsp; Esc · pause</p><span>CONTROLLER</span><p>D-pad / left stick · navigate or steer<br>A · choose or cycle an option &nbsp; B · back<br>RT / LT · gas / brake &nbsp; X · drift &nbsp; RB · nitro<br>LB · gun &nbsp; Y · rocket &nbsp; Start · pause</p><span>PHONE</span><p>Hold the steering arrows. Use drift, brake and nitro with your other thumb. Landscape gives you more room.</p></div></div>`,
+      "Driving preferences",
+      "Settings",
+      `<div class="settings settings-modern"><label>PERFORMANCE<select id="quality-mode">${profiles}</select><small>Battery saver limits frames and resolution for longer sessions. Balanced is the everyday setting. High fidelity adds resolution.</small></label><label>AI DIFFICULTY<span class="difficulty-row">${levels}</span></label><label class="setting-toggle"><span>AUTO ACCELERATE<small>On touchscreens, focus on steering. Brake and drift override the throttle.</small></span><input type="checkbox" id="auto-accelerate" ${this.game.autoAccelerate ? "checked" : ""}></label><label class="setting-toggle"><span>TIME TRIAL GHOST<small>Race your fastest recorded lap in each district.</small></span><input type="checkbox" id="pace-ghost" ${storage.getItem("nightshift-ghost") !== "false" ? "checked" : ""}></label><label class="setting-toggle"><span>REDUCED CAMERA MOTION<small>Steady field of view and no impact shake.</small></span><input type="checkbox" id="reduced-motion" ${this.game.reducedMotion ? "checked" : ""}></label><label class="setting-toggle"><span>GAME AUDIO<small>Engines, effects and co-driver voices.</small></span><input type="checkbox" id="audio-enabled" ${this.game.audio.enabled ? "checked" : ""}></label><p><a href="credits.html" target="_blank" rel="noopener">Model credits &amp; licenses</a></p><div class="control-reference"><span>DESKTOP</span><p>WASD / arrows · steer & drive<br>Space · drift &nbsp; Shift · nitro<br>F · gun &nbsp; R · rocket &nbsp; Esc · pause</p><span>CONTROLLER</span><p>D-pad / left stick · navigate or steer<br>A · choose or cycle an option &nbsp; B · back<br>RT / LT · gas / brake &nbsp; X · drift &nbsp; RB · nitro<br>LB · gun &nbsp; Y · rocket &nbsp; Start · pause</p><span>PHONE</span><p>Hold the steering arrows. Use drift, brake and nitro with your other thumb. Landscape gives you more room.</p></div></div>`,
     );
   }
 
@@ -576,7 +664,17 @@ export class UI {
     this.root.addEventListener("change", (e) => {
       if (this.network.host===this.network.id) {
         if(e.target.id==='lobby-map') this.map=maps.find(m=>m.id===e.target.value)||this.map;
-        if(e.target.id==='lobby-mode') this.mode=modes.find(m=>m.id===e.target.value)||this.mode;
+        if(e.target.id==='lobby-mode') {
+          this.mode=modes.find(m=>m.id===e.target.value)||this.mode;
+          this.layer.querySelector("#crew-setup").innerHTML=this.crewSetup();
+          this.layer.querySelector("#lobby-mode").focus();
+        }
+        if(e.target.id==="lobby-laps") this.raceLaps=eventLaps("race",Number(e.target.value));
+      }
+      if (e.target.id === "pit-vignette") this.pitVignette=e.target.checked;
+      if (e.target.id === "race-laps") {
+        this.raceLaps=eventLaps("race",Number(e.target.value)); this.showMaps();
+        this.layer.querySelector("#race-laps").focus({preventScroll:true});
       }
       if (e.target.id === "route-guide") {
         this.game.guideShortcuts = e.target.value === "cuts";
@@ -631,7 +729,7 @@ export class UI {
     };
     addEventListener("blur", this.releaseDriving);
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) this.releaseDriving();
+      if (document.hidden) { this.releaseDriving(); this.crewVoice?.pause(); }
     });
     this.root.addEventListener("pointerdown", (e) => {
       const button = e.target.closest("[data-drive]");
@@ -664,11 +762,25 @@ export class UI {
   setRunning(running) {
     if (!running) { this.hud.hidden = true; this.routeMap = null; }
   }
+  updateService(seconds) {
+    if (!seconds) {
+      if (!this.service.hidden) { this.service.hidden = true; this.service.querySelector(".pit-scene")?.remove(); }
+      return;
+    }
+    if (this.service.hidden && this.pitVignette && this.passenger) {
+      const image=new URL("./cinematic/pit-mirror.webp", import.meta.url).href;
+      this.service.insertAdjacentHTML("afterbegin", `<div class="pit-scene"><img src="${image}" alt="The driver and co-driver share a kiss in the pit lane."><button data-action="skip-pit-scene">Skip scene</button></div>`);
+    }
+    this.service.hidden=false;
+    this.service.querySelector("strong").textContent=seconds.toFixed(1)+" s";
+  }
+
   updateHUD(s) {
     if (this.hud.hidden) return;
+    this.updateService(s.serviceRemaining);
     const pursuit = this.mode.id === "escape";
     const racing = ["race", "sprint"].includes(this.mode.id);
-    const laps = this.mode.id === "sprint" ? 1 : 3;
+    const laps = s.lapGoal ?? eventLaps(this.mode.id,this.raceLaps);
     if (this.mode.id==="race" && s.lap>this.announcedLap && s.lap<=laps) {
       this.announcedLap=s.lap;
       this.toast(s.lap===laps ? "Final lap · next time across the stripe is the finish" : `Lap ${s.lap} of ${laps}`);
@@ -883,7 +995,7 @@ export class UI {
     this.root.querySelector(".pause-overlay")?.remove();
     this.hud.hidden = true;
     const standings = data.standings ? `<ol class="classification" aria-label="Race standings">${data.standings.map((entry, index) =>
-      `<li class="${entry.me ? "your-finish" : ""}"><span>${index + 1}</span><b>${esc(entry.name)}</b><span>${entry.time === null
+      `<li class="${entry.me ? "your-finish" : ""}"><span>${index + 1}</span><b>${esc(entry.name)}${passengerById(entry.passengerId) ? `<small class="classified-crew">${passengerById(entry.passengerId).name}</small>` : ""}</b><span>${entry.time === null
         ? "LAP " + entry.lap : index === 0 ? time(entry.time) : "+" + (entry.time - data.standings[0].time).toFixed(2) + "s"}</span></li>`).join("")}</ol>` : "";
     const laps = !data.race && data.laps?.length > 1 ? `<div class="lap-breakdown" aria-label="Lap times">${data.laps.map((value, i) =>
       `<span>LAP ${i + 1} <b>${time(value)}</b></span>`).join("")}</div>` : "";
@@ -908,7 +1020,20 @@ export class UI {
     }
     const hasPhoto = this.game.player?.finishedAt != null && !this.networked;
     const photo = hasPhoto ? '<details class="finish-photo" hidden><summary>Finish photo</summary><figure></figure><button data-action="save-photo">SAVE PHOTO</button></details>' : '';
-    this.layer.innerHTML = `<section class="result screen"><p>${esc(this.map.name)}</p><h1>${esc(data.title)}</h1><div class="result-time">${time(data.time)}</div><span>${data.best ? `${data.race?.improved ? "NEW BEST" : "BEST"} ${time(data.best)} // ` : ""}${esc(data.mode).toUpperCase()}${data.delta != null ? " // " + signedSeconds(data.delta) + " VS BEST" : ""}</span>${challengeResult}${standings}${laps}${sectorSheet}${pursuit}${copyField}${photo}<div><button class="primary" data-action="rematch">RUN IT BACK <i>→</i></button>${copyButton}<button data-action="home">MAIN MENU</button></div></section>`;
+    const partner = hasStreetMeet(this.mode.id) ? this.passenger : null;
+    const offer = partner && rematchOffer(data.standings, partner.id);
+    this.offeredPassenger = offer?.person ?? null;
+    const outcome = data.standings?.[0]?.me ? "win" : "loss";
+    const reaction = partner && data.standings ? `<aside class="crew-reaction"><img src="${partner.portrait}" alt="" width="68" height="76"><div><small>${partner.name} · Your co-driver</small><p>“${partner[outcome]}”</p></div></aside>` : "";
+    const offerCard = offer ? `<div class="rematch-offer"><img src="${offer.person.portrait}" alt="" width="60" height="68"><div><small>Last at your flag · ${esc(offer.driver.name)}’s crew</small><p>${offer.person.name} offers to ride with you for the rematch.</p><button data-action="accept-offer">Race with ${offer.person.name} →</button></div></div>` : "";
+    if (reaction) this.crewVoice = playCrewVoice(partner, outcome, this.game.audio.enabled, this.crewVoice);
+    this.layer.innerHTML = `<section class="result screen finish-page"><div class="finish-layout">
+      <header class="finish-summary"><p>${esc(this.map.name)}</p><h1>${esc(data.title)}</h1><div class="result-time">${time(data.time)}</div>
+        <span>${data.best ? `${data.race?.improved ? "NEW BEST" : "BEST"} ${time(data.best)} · ` : ""}${esc(data.mode).toUpperCase()}${data.delta != null ? " · " + signedSeconds(data.delta) + " VS BEST" : ""}</span>${challengeResult}
+        <div class="finish-actions"><button class="primary" data-action="rematch">RUN IT BACK <i>→</i></button>${copyButton}<button data-action="home">MAIN MENU</button></div>${copyField}
+      </header>
+      <article class="finish-sheet">${standings}${laps}${sectorSheet}${pursuit}${reaction}${offerCard}${photo}</article>
+    </div></section>`;
     this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});
     if (hasPhoto) {
       const holder = this.layer.querySelector(".finish-photo");

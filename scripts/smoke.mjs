@@ -47,7 +47,7 @@ try {
   const holdModel = async route => { await delayedModels; await route.continue(); };
   await page.route("**/apex.glb*", holdModel);
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.__nightshift?.game.preview);
+  await page.locator(".start-photo img").waitFor();
   await page.locator('[data-action="garage"]').click();
   await page.waitForFunction(() => window.__nightshift.game.preview?.host.id === "vehicle-preview");
   const swatch = page.locator('[data-action="color"]:not(.active)').first();
@@ -69,15 +69,13 @@ try {
     "Installing the Apex GT detail reuses the graphics context");
   await page.unroute("**/apex.glb*", holdModel);
   await page.locator("#menu-layer .back").click();
-  await page.waitForFunction(() => window.__nightshift.game.preview?.host.id === "home-vehicle");
-  await page.waitForFunction(() => window.__nightshift.game.preview && !window.__nightshift.game.previewFrame, null, {timeout:30000});
-  const previewIdle=await page.evaluate(async()=>{
-    const g=window.__nightshift.game,renderer=g.preview.renderer;
-    const before=renderer.info.render.frame;
-    await new Promise(resolve=>setTimeout(resolve,500));
-    return renderer.info.render.frame-before;
+  await page.waitForFunction(() => document.querySelector(".start-photo img")?.naturalWidth > 0);
+  const homeIdle = await page.evaluate(async () => {
+    const g = window.__nightshift.game, frame = g.renderer.info.render.frame;
+    await new Promise(resolve => setTimeout(resolve, 500));
+    return !g.preview && !g.previewFrame && frame === g.renderer.info.render.frame;
   });
-  assert.equal(previewIdle,0,'Settled showroom stops redrawing');
+  assert(homeIdle, "Returning home releases the showroom and stops rendering");
   assert(await page.evaluate(()=>document.documentElement.dataset.quality==='battery'),'Fresh settings start with the lower-power profile');
   await page.getByRole("button", { name: /settings/i }).click();
   await page.locator("#quality-mode").selectOption("battery");
@@ -94,7 +92,10 @@ try {
   );
   assert(await page.evaluate(()=>window.__nightshift.game.reducedMotion),'Reduced motion is saved');
   await page.getByRole("button", { name: "HIT THE STREETS" }).click();
-  await page.locator('[data-action="choose-mode"]').first().click();
+  await page.locator('[data-action="choose-mode"][data-id="sprint"]').click();
+  assert.equal(await page.locator(".passenger-card").count(), 3, "Reduced motion still shows the starting-grid cast");
+  await page.locator('[data-action="pick-passenger"][data-id="hana"]').click();
+  await page.getByRole("button", {name: /Ride with Hana/i}).click();
   await page.locator('[data-action="choose-map"]').first().click();
   await page.locator('[data-action="start"]').click();
   await page.waitForFunction(() => window.__nightshift.game.phase === "play");
