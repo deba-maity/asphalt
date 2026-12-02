@@ -251,3 +251,110 @@
 .boot-screen small { color:#c4c8bd; font-size:13px; letter-spacing:.03em; }
 .startup-error > span { min-width:0; overflow-wrap:anywhere; }
 @media(prefers-reduced-motion:reduce) { .boot-screen .boot-line i { animation:none; } }
+
+/* A held rear view uses the race camera, so a phone still draws one scene. */
+.race-tools .rear-view {
+  display:grid; place-items:center; position:relative; flex:0 0 auto;
+  width:42px; height:42px; padding:0; border:1px solid #b2c4c655; border-radius:4px;
+  color:#e5ece9; background:#122027e8; touch-action:none; user-select:none; pointer-events:auto;
+}
+.rear-view:is(:focus-visible,:hover),.rear-view[aria-pressed="true"] { color:#ffb184; border-color:#ff9f68; }
+.rear-view::before,.rear-view::after {
+  content:""; position:absolute; top:6px; bottom:6px; width:3px; border-radius:2px; background:#ffa365; opacity:0;
+}
+.rear-view::before { left:2px; }
+.rear-view::after { right:2px; }
+.rear-view:is([data-proximity="left"],[data-proximity="rear"])::before,
+.rear-view:is([data-proximity="right"],[data-proximity="rear"])::after { opacity:1; }
+.hud-top .wordmark.small span { color:#ff985e; font-size:1em; }
+.thumb-wheel { display:none; }
+@media (pointer:coarse) {
+  [data-steering="analog"] .touch-steering > button { display:none; }
+  [data-steering="analog"] .thumb-wheel {
+    position:relative; display:grid; place-items:center; width:clamp(120px,31vw,174px); height:58px;
+    border-radius:32px; border:1px solid #b7c8c97a; background:#10191fda; pointer-events:auto;
+  }
+  .thumb-wheel::before { content:""; position:absolute; inset:50% 16px auto; height:2px; background:#a7b9b5; }
+  .thumb-wheel::after { content:""; position:absolute; left:50%; height:19px; width:2px; background:#ebc8a8; pointer-events:none; }
+  .thumb-axis {
+    position:relative; z-index:1; width:100%; height:100%; margin:0; padding:0 4px;
+    appearance:none; -webkit-appearance:none; touch-action:none; background:transparent; border:0; pointer-events:auto;
+  }
+  .thumb-axis::-webkit-slider-thumb {
+    appearance:none; -webkit-appearance:none; width:34px; height:40px; border-radius:17px;
+    border:1px solid #fdd0a7; background:linear-gradient(90deg,#d26e3d,#ffb57c 54%,#e3844a);
+  }
+  .thumb-axis::-moz-range-thumb {
+    width:32px; height:38px; border-radius:17px; border:1px solid #fdd0a7; background:#ed955e;
+  }
+  .thumb-axis::-moz-range-track { background:transparent; }
+  .race-tools { gap:6px; }
+  .race-tools :is(.rear-view,.pause-button) { width:44px; height:44px; min-width:44px; }
+}
+@media (pointer:coarse) and (max-width:500px) {
+  .race-tools .rear-view {
+    position:fixed; left:max(16px,env(safe-area-inset-left)); bottom:max(107px,calc(env(safe-area-inset-bottom) + 87px));
+  }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:490px) {
+  [data-steering="analog"] .thumb-wheel { width:142px; height:48px; }
+}
+
+.start-page { background:#121716; }
+.start-wordmark { display:flex; align-items:baseline; gap:.14em; line-height:.98; letter-spacing:-.044em; }
+.start-wordmark span { font-style:normal; letter-spacing:-.06em; transform:skewX(-9deg); }
+.start-cover { position:relative; display:grid; min-height:0; isolation:isolate; }
+.start-cover .start-photo { grid-area:1 / 1; border:1px solid #4c524c; }
+.start-cover .start-photo::after {
+  content:""; position:absolute; inset:55% 0 0; pointer-events:none;
+  background:linear-gradient(0deg,#10191966,transparent);
+}
+.start-daily {
+  position:absolute; right:clamp(13px,2.4vw,36px); bottom:clamp(13px,2.4vw,34px);
+  display:grid; grid-template-columns:70px minmax(0,1fr) auto; align-items:center; column-gap:13px;
+  max-width:92%; min-height:72px; padding:12px 16px 12px 10px; text-align:left; color:#f5f0e7;
+  background:#14201ff0; border:1px solid #a5b0a57d; border-left:3px solid #f29a64; border-radius:3px;
+  box-shadow:0 5px 18px #090e0d42; transition:background .16s,border-color .16s;
+}
+.start-daily:hover,.start-daily:focus-visible { background:#20302b; border-color:#efb087; }
+.daily-circuit { width:70px; max-height:51px; fill:none; stroke:#ffb783; stroke-width:7; stroke-linejoin:round; stroke-linecap:round; }
+.start-daily > span { display:grid; gap:2px; }
+.start-daily small,.start-daily em { font:500 12px/1.15 "Barlow Condensed",sans-serif; letter-spacing:.035em; }
+.start-daily small { color:#d6d6c9; text-transform:uppercase; }
+.start-daily time { margin-left:7px; color:#ffb783; }
+.start-daily strong { font:650 clamp(21px,2vw,31px)/1 "Barlow Condensed",sans-serif; }
+.start-daily em { color:#d3dad3; font-size:14px; }
+.start-daily i { font:500 21px sans-serif; color:#ffc196; }
+.start-page :is(button,a):focus-visible { outline:2px solid #ffd9ab; outline-offset:3px; }
+@media (min-height:540px) and (max-width:650px) {
+  .start-cover { grid-template-rows:minmax(150px,1fr) auto; }
+  .start-daily { position:static; max-width:none; min-height:66px; padding-block:8px; border-top:0; border-radius:0; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .start-daily { grid-template-columns:42px minmax(0,1fr) auto; gap:7px; padding:6px 10px; min-height:48px; right:8px; bottom:8px; }
+  .daily-circuit { width:42px; }
+  .start-daily small { font-size:10px; }
+  .start-daily strong { font-size:19px; }
+  .start-daily em { font-size:11px; }
+}
+@media (prefers-reduced-motion:reduce) { .start-daily { transition:none; } }
+
+#hud[data-district="coast"] { --district-ink:#91e3d0; }
+#hud[data-district="dock"] { --district-ink:#edbc84; }
+#hud[data-district="mesa"] { --district-ink:#f0b783; }
+#hud .touch-weapons[hidden] { display:none; }
+@media (pointer:coarse) {
+  #hud .touch-weapons button { min-width:48px; min-height:44px; font:650 13px/1 "Barlow Condensed",sans-serif; }
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:600px) {
+  #hud[data-district] .hud-bottom { top:max(77px,calc(env(safe-area-inset-top) + 68px)); }
+  #hud[data-district][data-mode="escape"] .hud-bottom { top:max(84px,calc(env(safe-area-inset-top) + 76px)); }
+  #hud[data-district] .mini-wrap { width:80px; height:76px; }
+  #hud[data-district] .mini-wrap canvas { width:68px; height:59px; }
+  #hud[data-district] .mini-wrap > span { font-size:9px; }
+  #hud[data-district] #event-feed { top:max(167px,calc(env(safe-area-inset-top) + 161px)); width:min(56vw,226px); padding:6px 7px; gap:0 6px; }
+  #hud[data-district] #route-location { display:none; }
+  #hud[data-district] #drive-state { font-size:17px; }
+  #hud[data-district] #drive-detail { font-size:12px; }
+  #hud .touch-weapons { right:max(14px,env(safe-area-inset-right)); bottom:max(145px,calc(env(safe-area-inset-bottom) + 131px)); gap:6px; }
+}

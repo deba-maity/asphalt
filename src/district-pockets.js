@@ -10,7 +10,7 @@ function coloredAssembly() {
   const parts=[];
   const shapes={
     box:new THREE.BoxGeometry(1,1,1), cylinder:new THREE.CylinderGeometry(.5,.5,1,12),
-    rock:new THREE.DodecahedronGeometry(.5), roof:new THREE.ConeGeometry(.72,1,4,1,false,Math.PI/4),
+    fruit:new THREE.SphereGeometry(.5,8,6), canopy:new THREE.ConeGeometry(1,1,10,1,true,0,Math.PI/5), roof:new THREE.ConeGeometry(.72,1,4,1,false,Math.PI/4),
     ring:new THREE.TorusGeometry(.5,.10,5,16),
   };
   const transform=new THREE.Object3D(), tint=new THREE.Color();
@@ -25,7 +25,7 @@ function coloredAssembly() {
     geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
     parts.push(geometry);
   }
-  const box=(color,x,y,z,w,h,d)=>part("box",color,[x,y,z],[w,h,d]);
+  const box=(color,x,y,z,w,h,d,rotation)=>part("box",color,[x,y,z],[w,h,d],rotation);
   function finish() {
     const merged=mergeGeometries(parts);
     for(const item of [...parts,...Object.values(shapes)]) item.dispose();
@@ -55,7 +55,7 @@ function parcelModel(district,variant) {
     for(const z of [-3.46,-3.15]) box(wood,0,1.15,z,3,.17,.12);
     for(const z of [-4.7,4.7]){
       box(concrete,-3,.38,z,1.6,.7,1.8);
-      part("rock",0x395643,[-3,.94,z],[1.75,1.05,1.8]);
+      box(0x473d35,-3,.74,z,1.45,.045,1.62);
     }
   } else if(district==="coast") {
     box(wood,0,.3,0,7,.6,11.6);
@@ -96,10 +96,6 @@ function parcelModel(district,variant) {
       box(wood,x,.22,z,2.1,.22,2.16);
     }
   } else {
-    const rock=[0xac775d,0xbd8b66,0x9c715c,0xb98261];
-    for(const [i,x,z,rise] of [[0,-1,3.6,2.1],[1,2.4,3.1,3.2],[2,4.1,.7,1.7],[3,-1.7,-3.1,1.1]]) {
-      part("rock",rock[(variant+i)%4],[x,rise*.27,z],[rise*2.3,rise,rise*1.75],[.12*i,.9*i,-.08*i]);
-    }
     for(const z of [-4.8,-2.7,-.6,1.5]) box(0x85624a,-3.9,.72,z,.21,1.44,.21);
     for(const y of [.48,.99]) box(0xb48b64,-3.95,y,-1.65,.13,.13,6.5);
     for(const x of [.35,2.1]) for(const z of [-3.95,-2.25]) box(steel,x,1.04,z,.17,2.1,.17);
@@ -123,8 +119,17 @@ export function marketCart(district) {
   box(district==="mesa"?timber:accent,0,.59,0,.68,.62,1.62);
   box(steel,0,.29,0,.72,.06,1.66);
   box(paper,0,.93,0,.83,.08,1.82);
-  for(const z of [-.73,.73])box(chrome,.245,1.45,z,.032,1.05,.032);
-  if(striped) {
+  if(district!=="coast")for(const z of [-.73,.73])box(chrome,.245,1.45,z,.032,1.05,.032);
+  if(district==="coast"){
+    part("cylinder",timber,[.19,1.61,0],[.047,1.3,.047]);
+    for(let panel=0;panel<10;panel++){
+      const angle=panel*Math.PI/5, tint=panel%2?accent:paper;
+      part("canopy",tint,[.19,2.11,0],[.96,.43,.96],[0,angle,0]);
+      const edge=angle+Math.PI/10;
+      box(tint,.19+.91*Math.sin(edge),1.85,.91*Math.cos(edge),.592,.105,.029,[0,edge,0]);
+    }
+    part("fruit",timber,[.19,2.34,0],[.073,.09,.073]);
+  } else if(striped) {
     // The shallow ridge, alternating canvas panels and hanging valance read at road speed.
     for(let i=0;i<8;i++)for(const sign of [-1,1]){
       const z=(i-3.5)*.254,color=i%2?accent:paper;
@@ -156,13 +161,36 @@ export function marketCart(district) {
     }
     for(let n=0;n<6;n++)part("cylinder",paper,[0,1.03+n*.023,.48],[.16,.12,.16]);
   } else {
+    for(const x of [-.347,.347])for(const z of [-.74,-.49,-.24,.01,.26,.51,.76])
+      box(0x815d42,x,.59,z,.012,.54,.017);
     for(const z of [-.48,.31]){
       box(timber,0,1.02,z,.53,.11,.62);
       for(const x of [-.25,.25])box(0x976243,x,1.12,z,.05,.13,.61);
-      for(let i=0;i<6;i++)part("rock",z<0?0xda8637:0x91a14d,[(i%2-.5)*.18,1.13,z+(Math.floor(i/2)-1)*.172],[.165,.16,.165]);
+      for(let i=0;i<6;i++)part("fruit",z<0?0xda8637:0x91a14d,[(i%2-.5)*.18,1.13,z+(Math.floor(i/2)-1)*.172],[.165,.16,.165]);
     }
   }
   return finish();
+}
+
+const liveryUrl=new URL("./landscape/market-panels.webp",import.meta.url).href;
+export function dressMarketCarts(world,matrices) {
+  const row=["neon","coast","dock","mesa"].indexOf(world.map.id);
+  const panels=[], width=704, height=192;
+  function print(w,h,x,z,angle,start,end){
+    const panel=new THREE.PlaneGeometry(w,h);
+    const uv=panel.attributes.uv;
+    for(let i=0;i<uv.count;i++)
+      uv.setXY(i,(start+1+uv.getX(i)*(end-start-2))/width,
+        1-(row+(1+(1-uv.getY(i))*(height-2))/height)/4);
+    panel.rotateY(angle).translate(x,.60,z);panels.push(panel);
+  }
+  print(1.42,.51,-.358,0,-Math.PI/2,0,512);
+  for(const sign of [-1,1])print(.49,.47,0,sign*.814,sign>0?0:Math.PI,512,704);
+  const map=districtTexture(liveryUrl,"#90765d");
+  map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  const geometry=world.trackGeometry(mergeGeometries(panels));
+  for(const panel of panels)panel.dispose();
+  world.installInstance("marketCartLivery",geometry,world.material({map,roughness:.76}),matrices);
 }
 
 // The broad elevation faces local -X, towards the street. The sides, canopy
@@ -202,7 +230,7 @@ function buildShop(id, variant, box, part) {
   if (coast) {
     for(const z of [-3,2.8]) {
       part("cylinder",0x986943,[-3.66,.53,z],[.60,.64,.60]);
-      part("rock",0x527552,[-3.66,1.02,z],[.89,.78,.92]);
+      part("cylinder",0x564b3b,[-3.66,.86,z],[.52,.035,.52]);
     }
   } else if (!dock && variant===2) {
     for (const z of [-3.95,-2.95]) for(let n=0;n<3;n++)
@@ -265,10 +293,21 @@ function addShopApproaches(world,lots) {
   const mesh=new THREE.Mesh(geo,mat);mesh.name="Shop approaches and forecourts";world.group.add(mesh);
 }
 
+function sandstoneOutcrops(world,matrices) {
+  const pivot=new THREE.Object3D();
+  for(const [index,x,z,rise] of [[0,-1,3.6,2.1],[1,2.4,3.1,3.2],[2,4.1,.7,1.7],[3,-1.7,-3.1,1.1]]){
+    pivot.position.set(x,rise*.36,z);pivot.rotation.set(.11*index,.87*index,-.06*index);
+    pivot.scale.set(rise*2.3,rise,rise*1.75);pivot.updateMatrix();
+    world.installInstance("mesaOutcrop"+index,world.rockForms[index],world.rockFace,
+      matrices.map(base=>new THREE.Matrix4().multiplyMatrices(base,pivot.matrix)));
+  }
+}
+
 export function furnishRoadside(world, lots) {
   const id=world.map.id;
   const material=world.material({vertexColors:true,roughness:.83,metalness:.07});
   const pivot=new THREE.Object3D(), floor=id==="neon"?-.095:-.35;
+  const planterShrubs=[];
   let photo;
   if (districtShops[id]) {
     addShopApproaches(world,lots);
@@ -282,13 +321,24 @@ export function furnishRoadside(world, lots) {
     if (!instances.length) continue;
     const geometry=world.trackGeometry(parcelModel(id,variant));
     const matrices=instances.map(([x,z,degrees])=>{
-      pivot.position.set(x,floor,z);pivot.rotation.y=degrees*Math.PI/180;pivot.updateMatrix();
+      const yaw=degrees*Math.PI/180;
+      pivot.position.set(x,floor,z);pivot.rotation.y=yaw;pivot.updateMatrix();
+      const city=id==="neon",coastalPots=id==="coast" && variant>0;
+      if(city || coastalPots){
+        const out=city?3:3.66;
+        for(const along of city?[-4.7,4.7]:[-3,2.8]){
+          const px=x-out*Math.cos(yaw)+along*Math.sin(yaw),pz=z+out*Math.sin(yaw)+along*Math.cos(yaw);
+          planterShrubs.push([px,pz,4,city?10:7.3,Math.abs(Math.round(x+z+along))%70,floor+(city?.76:.87)]);
+        }
+      }
       return pivot.matrix.clone();
     });
     world.installInstance("roadsideLots"+variant,geometry,material,matrices);
+    if(id==="mesa" && variant===0)sandstoneOutcrops(world,matrices);
     if(photo && variant>0) world.installInstance("roadsideLotsFront"+variant,world.trackGeometry(shopFront(variant)),photo,matrices);
   }
   for (const object of world.group.children) {
     if (object.name.startsWith("instances:roadsideLots")) object.userData.planting=true;
   }
+  return planterShrubs;
 }

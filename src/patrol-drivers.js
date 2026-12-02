@@ -92,6 +92,43 @@ export class PatrolDrivers {
     this.branches=new Map(world.shortcutRoads.map(road=>[road,branchRoute(world,road)]));
   }
 
+  spawnPosition(game,slot,station,lane){
+    const world=this.world,base=station-(slot===0?46:73+slot*13);
+    for(let offset=0;offset<world.courseLength;offset+=11)for(const side of [lane,-lane,0]){
+      const path=routeStateAt(world.sampleDistances,base-offset,side);advanceRoute(world.samples,path,0);
+      const clear=actor=>Math.hypot(actor.mesh.position.x-path.x,actor.mesh.position.z-path.z)>8.5;
+      if(game.actors.every(clear) && world.traffic.every(clear))return path;
+    }
+    return null;
+  }
+
+  // Use the actual deck, heading and body dimensions to protect the last
+  // metre of a pass. The slower route planner provides normal braking.
+  clearStep(game,unit,laneChange,travel,dt){
+    const own=footprint(unit.mesh),pos=unit.mesh.position,h=unit.patrol.heading;
+    const si=Math.sin(h),co=Math.cos(h);
+    let shift=laneChange,metres=travel;
+    const check=other=>{
+      if(other===unit || other===game.player)return;
+      const p=other.mesh.position,dx=p.x-pos.x,dz=p.z-pos.z;
+      if(dx*dx+dz*dz>16*16 || Math.abs(p.y-pos.y)>1.65)return;
+      const ahead=-si*dx-co*dz,right=co*dx-si*dz, box=footprint(other.mesh);
+      const angle=other.mesh.rotation.y-h,c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+      const long=own.length+box.length*c+box.width*s+.36,wide=own.width+box.width*c+box.length*s+.32;
+      if(Math.abs(ahead)<long+.5 && right*shift>0){
+        shift=Math.sign(shift)*Math.min(Math.abs(shift),Math.max(0,Math.abs(right)-wide));
+      }
+      if(ahead>.02 && Math.abs(right-shift)<wide){
+        const room=Math.max(0,ahead-long);
+        metres=Math.min(metres,room);
+        if(room<travel)unit.speed=Math.min(unit.speed,Math.max(0,other.speed||0)+room/Math.max(dt,.001));
+      }
+    };
+    for(const other of game.actors)if(other.police)check(other);
+    for(const other of this.world.traffic)check(other);
+    return {shift,metres};
+  }
+
   snapshot(game,unit,station,gap) {
     const w=this.world,p=game.player,path=unit.patrol,cut=unit.patrolCut,slot=unit.patrolSlot;
     const branch=p.roadBranch || p.cut?.road;
@@ -175,10 +212,13 @@ export class PatrolDrivers {
     target=Math.min(target,plan.cap);
     const brake=5+unit.spec.braking*.12;
     unit.speed+=clamp(target-unit.speed,-brake*dt,engineAcceleration(unit.spec)*dt);
-    let lane=unit.disabledFor>0?Math.sign(unit.patrolLane)*(unit.patrolCut?4.2:8.6):plan.lane;
+    const lane=unit.disabledFor>0?Math.sign(unit.patrolLane)*(unit.patrolCut?4.2:8.6):plan.lane;
     const change=Math.min(4.1,unit.speed*.42)*dt;
-    path.lane+=clamp((lane-path.lane)*(1-Math.exp(-2.9*dt)),-change,change);
-    let travel=Math.max(0,(prevSpeed+unit.speed)*.5)*dt;
+    const requested=clamp((lane-path.lane)*(1-Math.exp(-2.9*dt)),-change,change);
+    const safe=this.clearStep(game,unit,requested,Math.max(0,(prevSpeed+unit.speed)*.5)*dt,dt);
+    path.lane+=safe.shift;
+    let travel=safe.metres;
+    const previousCut=unit.patrolCut?.route;
     if(!unit.patrolCut && plan.chaseBranch && !unit.disabledFor){
       const route=plan.chaseBranch,remaining=wrap(route.entry-at,w.courseLength);
       if(remaining<=travel){
@@ -202,7 +242,8 @@ export class PatrolDrivers {
     }
     unit.patrolStation=at;
     unit.mesh.position.set(path.x,unit.roadHeight,path.z);
-    const yaw=path.heading-Math.atan2(path.lane-prevLane,Math.max(.04,unit.speed*dt));
+    const lateral=previousCut===unit.patrolCut?.route?path.lane-prevLane:0;
+    const yaw=path.heading-Math.atan2(lateral,Math.max(.04,unit.speed*dt));
     unit.mesh.rotation.y=prevYaw+angleDelta(prevYaw,yaw)*(1-Math.exp(-11*dt));
     const yawRate=angleDelta(prevYaw,unit.mesh.rotation.y)/Math.max(dt,.001);
     unit.acceleration=(unit.speed-prevSpeed)/Math.max(dt,.001);

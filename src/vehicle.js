@@ -7,7 +7,8 @@ import { createApex, loadApex } from "./apex.js";
 import { createStreetCar } from "./street-cars.js";
 import { createFleetCar, fleetModel } from "./fleet.js";
 import { createMotorcycle, loadMotorcycle } from "./motorcycle.js";
-import { damp, spring } from "./timing.js";
+import { damp } from "./timing.js";
+import {newSuspension,suspensionStep} from "./ride-suspension.js";
 import { sportsShell, fasciaStrip, registrationPlate, rearWing } from "./sports-body.js";
 import { wheelArt } from "./wheel-art.js";
 import { restContact, prepareWheelMotion, turnWheels } from "./vehicle-dynamics.js";
@@ -106,16 +107,20 @@ shared.contactShadow = new THREE.MeshBasicMaterial({
 });
 shared.exhaustFlame = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: {core:{value:new THREE.Color(.09,.60,1.)},tip:{value:new THREE.Color(.32,.14,.80)}},
   vertexShader: "varying float along; void main(){along=clamp(position.y/.72+.5,0.,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
   fragmentShader: [
-    "varying float along; void main(){",
-    "vec3 hot=mix(vec3(.86,.93,1.),vec3(.09,.60,1.),smoothstep(.02,.45,along));",
-    "vec3 flame=mix(hot,vec3(.32,.14,.80),smoothstep(.45,.95,along));",
+    "uniform vec3 core, tip; varying float along; void main(){",
+    "vec3 hot=mix(vec3(.86,.93,1.),core,smoothstep(.02,.45,along));",
+    "vec3 flame=mix(hot,tip,smoothstep(.45,.95,along));",
     "gl_FragColor=vec4(flame,.85*(1.-smoothstep(.15,1.,along)));",
     "#include <colorspace_fragment>",
     "}"
   ].join("\n")
 });
+shared.afterfire=shared.exhaustFlame.clone();
+shared.afterfire.uniforms.core.value.setRGB(1,.36,.065);
+shared.afterfire.uniforms.tip.value.setRGB(1,.085,.012);
 for (const material of Object.values(shared))
   material.userData.sharedVehicle = true;
 
@@ -1114,6 +1119,7 @@ export function alignVehicleToSurface(vehicle, surfaceY = 0, slopeX = 0, slopeZ 
   const rig = vehicle.userData.roadRig;
   if (rig) {
     const yaw = vehicle.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
+    vehicle.userData.grade=-slopeX*s-slopeZ*c;
     localRoadNormal.set(-slopeX * c + slopeZ * s, 1, -slopeX * s - slopeZ * c).normalize();
     rig.quaternion.setFromUnitVectors(surfaceUp, localRoadNormal);
   }
@@ -1132,11 +1138,19 @@ export function animateVehicle(
 ) {
   const d = vehicle.userData;
 
+  const acceleration=d.acceleration??(speed-(d.previousSpeed??speed))/Math.max(.001,dt);
+  d.suspension??=newSuspension();
+  const ride=suspensionStep(d.suspension,d.spec,d.axleSpan,vehicle.position,vehicle.rotation.y,speed,acceleration,
+    steering,d.yawRate,d.grade||0,d.onGravel,d.shifted,dt);
+  d.afterfireTime=d.shifted && d.spec.asset!=="electric-hypercar" && d.spec.kind==="car" && speed>15
+    ? .125 : Math.max(0,(d.afterfireTime||0)-dt);
+  d.shifted=false;
   turnWheels(d,speed,steering,dt);
   if (d.handlebars && d.frontFork) d.handlebars.rotation.y=d.frontFork.rotation.y;
+  if(d.handlebars)d.handlebars.scale.y=1-ride.fork;
   updateRider(d, speed, steering, boosting, braking, dt, time);
   if(d.bikeParts) {
-    for(const fork of d.bikeParts.forks) fork.rotation.y=d.frontFork.rotation.y;
+    for(const fork of d.bikeParts.forks){fork.rotation.y=d.frontFork.rotation.y;fork.scale.y=1-ride.fork;}
     for(const body of d.bikeParts.bodies) {
       body.rotation.x=d.rider.frame.rotation.x;
       body.position.y=d.rider.frame.position.y-.64;
@@ -1156,14 +1170,8 @@ export function animateVehicle(
     d.leanRig.rotation.z = damp(d.leanRig.rotation.z, lean + .028 * d.rider.footDown, 7, dt);
     bankShadow(d,d.leanRig.rotation.z,d.rider.footDown);
   } else if (d.body) {
-    const acceleration = d.acceleration ?? (speed - (d.previousSpeed ?? speed)) / Math.max(.001,dt);
-    // Forward is -Z. Positive pitch lifts the nose under acceleration.
-    const travel = d.spec.kind === "monster" ? 1.6 : d.spec.kind === "heavy" ? 1.25 : 1;
-    const pitchTarget = travel*THREE.MathUtils.clamp(acceleration * .0018, -.045, .045);
-    const rollTarget = travel*THREE.MathUtils.clamp(-steering * Math.abs(speed) * .0025, -.085, .085);
-    [d.body.rotation.x, d.pitchVelocity] = spring(d.body.rotation.x, d.pitchVelocity || 0, pitchTarget, 12, dt);
-    [d.body.rotation.z, d.rollVelocity] = spring(d.body.rotation.z, d.rollVelocity || 0, rollTarget, 10, dt);
-    d.body.position.y = d.bodyRest + Math.sin(time * 14) * Math.min(.005, Math.abs(speed) * .00012);
+    d.body.rotation.x=ride.pitch;d.body.rotation.z=ride.roll;
+    d.body.position.y=d.bodyRest+ride.heave;
     for(const body of d.bodies || []) if(body!==d.body) {
       body.position.copy(d.body.position);body.quaternion.copy(d.body.quaternion);
     }
@@ -1188,12 +1196,15 @@ export function animateVehicle(
   }
 
   for (const flame of d.flames) {
-    flame.visible = boosting;
-    if (boosting) {
-      const pulse = Math.sin(time * 27 + flame.position.x * 4) * .12 + Math.sin(time * 43) * .06;
-      const length = 1.65 + pulse + Math.min(Math.abs(speed) / 90, .65);
-      flame.scale.set(.86 + pulse, length, .86 + pulse);
-      flame.position.z = flame.userData.nozzleZ + .36 * length;
+    const burst=!boosting && d.afterfireTime>0;
+    flame.visible=boosting || burst;
+    if(flame.visible){
+      const pulse=Math.sin(time*27+flame.position.x*4)*.12+Math.sin(time*43)*.06;
+      const envelope=burst?Math.sin(Math.PI*d.afterfireTime/.125):1;
+      const length=burst?.15+.76*envelope:1.65+pulse+Math.min(Math.abs(speed)/90,.65);
+      const width=burst?.48+.38*envelope:.86+pulse;
+      flame.material=burst?shared.afterfire:shared.exhaustFlame;
+      flame.scale.set(width,length,width);flame.position.z=flame.userData.nozzleZ+.36*length;
     }
   }
 

@@ -2,7 +2,11 @@
 
 Racing, time trials and pursuit across four districts, on the `nightshift` branch of `deba-maity/asphalt`. Current source: **1.1.0-rc.1**.
 
-[Play Apex Alibi in a browser](https://deba-maity.github.io/asphalt/nightshift/)
+[Play Apex Alibi in a browser](https://deba-maity.github.io/asphalt/apex-alibi/)
+
+The original [Nightshift play link](https://deba-maity.github.io/asphalt/nightshift/) opens the same game and uses the same saved garage and lap times.
+
+For a quick solo run, choose **Daily time trial** on the home screen. Everyone gets the same circuit and vehicle until midnight UTC. Beat your saved daily time or send a friend the challenge link from the results screen.
 
 Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps (the default is three). The opening film takes you from an arriving muscle car to the starting grid. Select **Walk the grid** to skip the film. Walk up to Mira, Vega or Hana using **WASD** or the **arrow keys**, then press **E** to talk and **E** again to ride together. Clicking or tapping someone walks you over to her. Phones also have a walking pad. On a controller, use the left stick and **A**. **Ride solo** takes you straight to the district. **Replay film** is available on the grid, including with reduced motion enabled.
 
@@ -29,7 +33,7 @@ All nine shortcuts have a loose surface. Look for amber route boards and dust co
 
 Distances come from the driven centreline. Straight lengths are rounded to the nearest ten metres. On the route cards, ≈ is an estimated event time based on Apex GT runs. Switch between **Main circuit** and **Via shortcuts** on the district screen to preview the line and distance. In the race, the arrow shows the next turn and the name above it identifies the street or shortcut. An amber call gives an entry speed when you need to brake. The striped paint marks the inside of a bend. Each revised circuit has its own lap records and ghosts. Older challenge links still open the same car and district and identify the previous layout.
 
-In **Police Escape**, the alarm sounds at Meridian Reserve. Leave the bank in your selected vehicle, follow the green gates and reach the **H** on the minimap. The HUD gives the distance to your district’s helicopter pickup. Three barricades each leave a signed lane open. The patrol helicopter paints a lane before it fires. A clear lane or a covered section gives you room to escape. Ground units build heat during the pursuit. Hold a 90-metre lead over every unit for six seconds to lose a heat level. At the pickup, Kite Two lands, takes you aboard and lifts off. Use **Skip scene** during the opening or extraction to get straight to the countdown or result.
+In **Police Escape**, the alarm sounds at Meridian Reserve. Leave the bank in your selected vehicle, follow the green gates and reach the **H** on the minimap. The HUD gives the distance to your district’s helicopter pickup. Three barricades each leave a signed lane open. The patrol helicopter paints a lane before it fires. A clear lane or a covered section gives you room to escape. The lead patrol can follow you onto a shortcut while the other units stay on the circuit. Patrols pick their way around traffic and line up with the open lane at barricades. Ground units build heat during the pursuit. Hold a 90-metre lead over every unit for six seconds to lose a heat level. At the pickup, Kite Two lands, takes you aboard and lifts off. Use **Skip scene** during the opening or extraction to get straight to the countdown or result.
 
 Complete a **Time Trial** to record a pace ghost for that district. On the next run, the violet outline follows your recorded line and the timer compares matching gates. The ghost and your best time live in the current browser. The ghost can be switched off in Settings.
 
@@ -61,7 +65,14 @@ The first command should print `nightshift`. For later launches from that folder
 
 [Revision details, isolated asset comparisons and evidence](docs/revision-1.1.md)
 
+### Build for GitHub Pages
+
+Run `npm run build:pages` to generate the two play URLs under `artifacts/pages/`. Publish both the `apex-alibi/` and `nightshift/` directories at the root of the `asphalt` Pages site. Both entry points share the assets in `nightshift/assets/`.
+
 ## What changed
+
+- Look for noodle carts under Meridian’s lanterns, gelato parasols on the coast, coffee outside the freight yards and fruit stands in the pass. The people at the counters and dog walkers stay on the forecourts. Pigeons, gulls and hawks appear around the course.
+- The ride responds to surface changes, steering and shifts. Watch the front fork compress under braking and the rider rise over gravel. Cars pitch over crests and load their outside wheels in bends.
 
 - Buses and sedans use separate cross streets. Gold chevrons mark playable shortcuts. On the minimap, a short solid bridge span crosses the broken lower line wherever the two driving routes pass at different heights. Racers make contact at the bodywork, and street traffic brakes behind slower vehicles.
 - Sprint is a one-lap race against rivals; Free Drive leaves the route open for practice. These replace two menu entries whose advertised chase roles were not implemented. Race, Time Trial and Police Escape remain available.
@@ -74,7 +85,7 @@ The first command should print `nightshift`. For later launches from that folder
 
 **Settings → Graphics** starts on **Automatic** for new players. The game uses the device’s available memory, processor count, input and data-saving preference to choose a profile. Battery Saver targets 30 FPS with a compact district. Balanced and High Fidelity target 60 FPS. Change the profile from Settings or Pause. Resolution changes immediately and the next run loads the selected roadside density. The renderer adjusts resolution to measured frame times. The showroom stops drawing when it settles, and the race pauses when you switch apps.
 
-Only the selected district layout, needed models and engine recordings load for a run. The vehicle set uses original V8, flat-four, straight-six, exotic, motorcycle, diesel and electric recordings matched to the fictional chassis. Listen for revs dropping on a shift, the exhaust echoing under concrete, loose stones under the tyres and the direction of the patrol siren. [Recording and model credits](https://deba-maity.github.io/asphalt/nightshift/credits.html)
+Only the selected district layout, needed models and engine recordings load for a run. The vehicle set uses original V8, flat-four, straight-six, exotic, motorcycle, diesel and electric recordings matched to the fictional chassis. Listen for revs dropping on a shift, the exhaust echoing under concrete, loose stones under the tyres and the direction of the patrol siren. [Recording and model credits](https://deba-maity.github.io/asphalt/apex-alibi/credits.html)
 
 ## Controls and lower-power settings
 
@@ -84,9 +95,10 @@ Only the selected district layout, needed models and engine recordings load for 
 | A / D or arrows | Steer |
 | Space / Shift | Drift / nitro |
 | F / R | Gun / rocket on armed vehicles |
+| Hold C | Look behind |
 | Escape | Pause |
 
-Touch controls support simultaneous steering and pedals. Use the left stick or D-pad to steer with a controller, RT to accelerate, LT to brake and reverse, and RB for nitro. Start pauses or resumes. Move through menus with the D-pad or left stick, use A to choose or cycle a setting, and B to go back. Physical gamepad acceptance has not been performed.
+Touch controls support simultaneous steering and pedals. Choose arrows or a proportional thumb slider under **Settings → Phone steering**. Hold the mirror button to look behind you, or hold the right stick button on a controller. Use the left stick or D-pad to steer with a controller, RT to accelerate, LT to brake and reverse, and RB for nitro. Start pauses or resumes. Move through menus with the D-pad or left stick, use A to choose or cycle a setting, and B to go back. Physical gamepad acceptance has not been performed.
 
 | Graphics profile | Target | Maximum internal rendering size |
 | --- | --- | --- |

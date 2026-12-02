@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {loadModel} from "./model-loader.js";
-import {marketCart} from "./district-pockets.js";
+import {scheduleModelLoad} from "./vehicle-model.js";
+import {dressMarketCarts,marketCart} from "./district-pockets.js";
 import {lotPoint,promenade,streetLifeSites} from "./street-life-layout.js";
 import {districtBirds} from "./street-birds.js";
 
@@ -10,7 +11,7 @@ const templates=new Map(), up=new THREE.Vector3(0,1,0);
 function loadCast(kind) {
   if(!templates.has(kind)){
     const url=urls["./models/street-life/"+kind+".glb"];
-    templates.set(kind,loadModel(url).catch(error=>{templates.delete(kind);throw error;}));
+    templates.set(kind,scheduleModelLoad(()=>loadModel(url)).catch(error=>{templates.delete(kind);throw error;}));
   }
   return templates.get(kind);
 }
@@ -99,10 +100,13 @@ export function makeStreetLife(world,lots) {
   for(const site of sites)if(site.kind==="market"){
     lotPoint(site,site.cartAt,0,pivot.position);pivot.rotation.y=site.yaw;pivot.updateMatrix();matrices.push(pivot.matrix.clone());
   }
-  if(matrices.length)world.installInstance("marketCarts",world.trackGeometry(marketCart(world.map.id)),
+  if(matrices.length){
+    dressMarketCarts(world,matrices);
+    world.installInstance("marketCarts",world.trackGeometry(marketCart(world.map.id)),
     world.material({vertexColors:true,roughness:.73,metalness:.11}),matrices);
+  }
   const capacity=world.lowPower?4:7;
-  const shadows=contactSheet(world,capacity),leashes=new THREE.InstancedMesh(
+  const shadows=contactSheet(world,capacity*2),leashes=new THREE.InstancedMesh(
     world.trackGeometry(new THREE.CylinderGeometry(.014,.014,1,5)),world.material({color:0xc88049,roughness:.86}),capacity*6);
   leashes.name="Woven dog leads";
   for(const mesh of [shadows,leashes]){
@@ -145,6 +149,11 @@ export function makeStreetLife(world,lots) {
     let n=0,l=0;
     for(const slot of slots)if(slot.site && slot.figure){
       animate(slot,time);const body=slot.figure.body;body.visible=true;
+      if(slot.role==="serve"){
+        lotPoint(slot.site,slot.site.cartAt,0,pivot.position);pivot.position.y+=.012;
+        pivot.rotation.set(0,slot.site.yaw,0);pivot.scale.set(1.16,1,2.06);
+        pivot.updateMatrix();shadows.setMatrixAt(n++,pivot.matrix);
+      }
       const dog=slot.role==="dog";
       pivot.position.copy(body.position);pivot.position.y+=.019;
       pivot.rotation.set(0,body.rotation.y,0);pivot.scale.set(dog?.56:.85,1,dog?.94:.76);

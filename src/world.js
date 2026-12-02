@@ -399,8 +399,8 @@ export class World {
     this.finishMarshal = makeFinishMarshal(this, scenery);
     this.addDistrictShadows();
     addRegionalBlocks(this,layout.blocks);
-    furnishRoadside(this, layout.lots);
-    plantDistrict(this, layout.plants);
+    const planterShrubs = furnishRoadside(this, layout.lots);
+    plantDistrict(this, [...layout.plants,...planterShrubs]);
     this.streetLife = makeStreetLife(this,layout.lots);
     if (isNeon) installStreetLighting(this);
     for (const car of this.traffic) applyStreetLighting(car.mesh, this.streetLighting);
@@ -4794,6 +4794,11 @@ export class World {
         !focus ||
         traffic.mesh.position.distanceToSquared(focus) < distance * distance
       ) {
+        const poseDt=(traffic.poseDebt || 0)+dt;
+        if(focus && traffic.mesh.position.distanceToSquared(focus)>(this.lowPower?52:80)**2 && poseDt<.1){
+          traffic.poseDebt=poseDt;continue;
+        }
+        traffic.poseDebt=0;
         traffic.mesh.userData.acceleration = traffic.acceleration;
         animateVehicle(
           traffic.mesh,
@@ -4803,7 +4808,7 @@ export class World {
           traffic.steering,
           traffic.acceleration < -.5,
           false,
-          dt,
+          poseDt,
         );
       }
     }

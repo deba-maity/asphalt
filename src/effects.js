@@ -116,7 +116,8 @@ export class Effects {
       neon: 0x99958f,
     };
     const color = loose ? dirt[district] : 0xb5bfc2;
-    const speed = Math.min(1,Math.abs(actor.speed)/40);
+    const forwardSpeed=actor.speed || 0,yaw=actor.mesh.rotation.y;
+    const speed = Math.min(1,Math.abs(forwardSpeed)/40);
     const options = {
       smoke: true,
       life: loose ? .72+.30*speed : .82,
@@ -127,8 +128,8 @@ export class Effects {
       lift: loose ? .62+.41*speed : .62,
       gravity: -0.65,
       spread: 0.12,
-      driftX: actor.velocityX * 0.14,
-      driftZ: actor.velocityZ * 0.14,
+      driftX: (actor.velocityX ?? -Math.sin(yaw)*forwardSpeed) * .14,
+      driftZ: (actor.velocityZ ?? -Math.cos(yaw)*forwardSpeed) * .14,
       opacity: (loose ? .31+.14*speed : .4) * (reduced ? .56 : 1),
     };
     for (const wheel of actor.mesh.userData.wheels) {

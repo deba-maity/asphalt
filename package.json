@@ -1,11 +1,12 @@
 {
-  "name": "nightshift-pursuit",
+  "name": "apex-alibi",
   "version": "1.1.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "node server.js",
     "build": "vite build",
+    "build:pages": "node scripts/build-pages.mjs",
     "preview": "vite preview",
     "test": "npm run test:unit && npm run test:smoke",
     "dev:lan": "node server.js --lan",

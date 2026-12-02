@@ -69,3 +69,32 @@ test("backup continues around the main road when the lead unit follows the short
   for(let i=0;i<240;i++){drivers.move(game,unit,1/60);game.player.courseDistance+=.3;assert.ok(!unit.patrolCut);}
   assert.equal(unit.patrolPlan.mode,"merge");
 });
+
+test("a full lane stays behind the next car and an overlapping bridge deck remains independent",()=>{
+  const {drivers,game,world,unit}=fixture();
+  const mesh=unit.mesh.clone();
+  mesh.position.copy(unit.mesh.position);mesh.position.z-=4.8;
+  world.traffic.push({mesh,speed:0});
+  const stop=drivers.clearStep(game,unit,0,1,.05);
+  assert.ok(stop.metres>0 && stop.metres<.5);
+  mesh.position.y+=5;
+  assert.equal(drivers.clearStep(game,unit,0,1,.05).metres,1);
+  mesh.position.copy(unit.mesh.position);mesh.position.x+=2.55;
+  const alongside=drivers.clearStep(game,unit,.50,.18,.05);
+  assert.ok(alongside.shift>=0 && alongside.shift<.25);
+  assert.equal(drivers.clearStep(game,unit,-.50,.18,.05).shift,-.50);
+});
+
+test("reinforcements choose a clear position behind the player on a crowded straight",()=>{
+  const {drivers,game,world,unit}=fixture();
+  const station=210, start=station-46;
+  for(let i=0;i<10;i++){
+    const mesh=unit.mesh.clone();
+    const state=routeStateAt(world.sampleDistances,start-i*11,0);
+    advanceRoute(world.samples,state,0);mesh.position.set(state.x,0,state.z);
+    world.traffic.push({mesh,speed:0});
+  }
+  const point=drivers.spawnPosition(game,0,station,3.3);
+  assert.ok(Number.isFinite(point.x));
+  for(const car of world.traffic)assert.ok(Math.hypot(point.x-car.mesh.position.x,point.z-car.mesh.position.z)>8.5);
+});

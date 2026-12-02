@@ -67,11 +67,12 @@ function rootShadows(world, plots, ground) {
   ctx.fillStyle=shade;ctx.fillRect(0,0,64,64);
   const material=world.basic({map:new THREE.CanvasTexture(canvas),color:0x2b3030,opacity:world.map.id==="neon"?.38:.43,transparent:true,depthWrite:false});
   const positions=[],uv=[],indices=[];
-  for(const [x,z,kind,size] of plots){
+  for(const [x,z,kind,size,,elevation] of plots){
+    const y=elevation===undefined?ground:elevation+.013;
     const height=size*.1, width=height*silhouettes[kind][0];
     const radius=Math.max(.65,width*.54), drift=height*(kind<4?.25:.08);
     const cx=x+drift, cz=z-drift*.48, i=positions.length/3;
-    positions.push(cx-radius-drift,ground,cz-radius,cx-radius-drift,ground,cz+radius,cx+radius+drift,ground,cz+radius,cx+radius+drift,ground,cz-radius);
+    positions.push(cx-radius-drift,y,cz-radius,cx-radius-drift,y,cz+radius,cx+radius+drift,y,cz+radius,cx+radius+drift,y,cz-radius);
     uv.push(0,0,0,1,1,1,1,0);indices.push(i,i+1,i+2,i,i+2,i+3);
   }
   const geo=world.trackGeometry(new THREE.BufferGeometry());
@@ -84,7 +85,7 @@ export function plantDistrict(world, planned) {
   const material=makeFoliageMaterial(world);
   const ground=world.map.id==="neon"?-.095:-.35;
   const tiles=new Map(), margin=4/384;
-  for (const [x,z,kind,size,variation] of plots) {
+  for (const [x,z,kind,size,variation,y=ground] of plots) {
     const key=Math.floor(x/152)+","+Math.floor(z/152);
     if (!tiles.has(key)) tiles.set(key,{pos:[],offsets:[],uv:[],colors:[],indices:[],bounds:new THREE.Box3()});
     const tile=tiles.get(key), index=tile.pos.length/3;
@@ -93,7 +94,7 @@ export function plantDistrict(world, planned) {
     const col=kind%3, row=Math.floor(kind/3), u0=(col+margin)/3,u1=(col+1-margin)/3,v0=1-(row+1-margin)/2,v1=1-(row+margin)/2;
     const value=(world.map.id==="neon"?.28:.73)*(1+variation/800);
     for (let i=0;i<4;i++) {
-      tile.pos.push(x,ground,z);
+      tile.pos.push(x,y,z);
       const light=Math.round(255*value*(i<2?.80:1));
       tile.colors.push(light,light,light);
     }
@@ -101,7 +102,7 @@ export function plantDistrict(world, planned) {
     tile.uv.push(flip?u1:u0,v0,flip?u0:u1,v0,flip?u0:u1,v1,flip?u1:u0,v1);
     tile.indices.push(index,index+1,index+2,index,index+2,index+3);
     const r=Math.max(-left,right)+h*.01;
-    tile.bounds.expandByPoint(new THREE.Vector3(x-r,ground,z-r));tile.bounds.expandByPoint(new THREE.Vector3(x+r,ground+h,z+r));
+    tile.bounds.expandByPoint(new THREE.Vector3(x-r,y,z-r));tile.bounds.expandByPoint(new THREE.Vector3(x+r,y+h,z+r));
   }
   for (const [key,tile] of tiles) {
     const geo=world.trackGeometry(new THREE.BufferGeometry());

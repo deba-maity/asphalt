@@ -689,6 +689,7 @@ export class Game {
     cancelAnimationFrame(this.animationFrame);
     this.keys = {};
     this.touch = {};
+    this.lookingBack=this.rearPad=false;
 
     this.audio.stop();
     this.getaway = null;
@@ -885,8 +886,8 @@ export class Game {
       a.disabledFor = 0;
       a.patrolSlot = i;
       a.regroupTime = 0;
-      a.patrol = routeStateAt(world.sampleDistances, playerDistance - 46 - i * 12, a.patrolLane);
-      advanceRoute(world.samples, a.patrol, 0);
+      a.patrol = this.getaway.drivers.spawnPosition(this,i,playerDistance,a.patrolLane);
+      if(!a.patrol){disposeVehicle(a.mesh);return false;}
       a.mesh.position.set(a.patrol.x, world.roadSurfaceY, a.patrol.z);
       a.roadHeight = world.roadSurfaceY;
     } else {
@@ -922,6 +923,7 @@ export class Game {
       i * 0.035;
 
     this.actors.push(a);
+    return true;
   }
 
   routeAngle(i) {
@@ -963,6 +965,7 @@ export class Game {
     for(const [key,pressed] of Object.entries(this.touch)) if(pressed) k[key]=pressed;
 
     const pad = this.readGamepad();
+    this.rearPad=!!pad?.buttons[11]?.pressed;
 
     let gas =
       k.KeyW ||
@@ -999,7 +1002,7 @@ export class Game {
     const keyboardSteer = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
     const padSteer = Number(!!pad?.buttons[15]?.pressed) - Number(!!pad?.buttons[14]?.pressed);
     p.heading = p.mesh.rotation.y;
-    driveStep(p, { gas, brake, steer: keyboardSteer || padSteer || axis, hand, boost }, p.spec, dt);
+    driveStep(p, { gas, brake, steer: keyboardSteer || padSteer || axis || this.touch.steerAxis || 0, hand, boost }, p.spec, dt);
     const steer = p.steerInput, drifting = p.drifting;
     boost = p.boosting;
     p.mesh.rotation.y = p.heading;
@@ -1024,6 +1027,10 @@ export class Game {
     p.pickupNotice=Math.max(0,(p.pickupNotice||0)-dt);
     this.skids?.sample(p, this.world, drifting || (brake && p.speed > 22));
 
+    const previousGear=this.tachometer.gear;
+    this.tachometer.update(p.speed,gas,boost,dt);
+    p.mesh.userData.shifted=this.tachometer.gear>previousGear && (gas>.65 || boost);
+    p.mesh.userData.onGravel=p.onGravel || !p.onRoad;
     animateVehicle(
       p.mesh,
       p.speed,
@@ -1037,7 +1044,6 @@ export class Game {
 
     this.handleWeapons(p, gun, rocket, dt);
 
-    this.tachometer.update(p.speed, gas, boost, dt);
     this.audio.update(p.speed, boost, this.tachometer, drifting, p.onGravel || !p.onRoad, p.slip, this.audio.enabled ? this.world.tunnelCover(p) : 0);
 
     this.fxTimer -= dt;
@@ -1246,8 +1252,23 @@ export class Game {
     if (!a.onRoad && !a.spec.offroadImmune) a.speed *= Math.pow(.93, dt * 18);
     this.alignActorToRoad(a);
     if (score) this.scoreRacer(a, fromX, fromZ, dt);
-    a.mesh.userData.yawRate=a.yawRate;a.mesh.userData.acceleration=a.acceleration;
-    animateVehicle(a.mesh, a.speed, false, this.time, -a.steerInput, a.acceleration < -2, false, dt);
+    Object.assign(a.mesh.userData,{yawRate:a.yawRate,acceleration:a.acceleration,onGravel:a.onGravel || !a.onRoad});
+    this.animateOpponent(a,-a.steerInput,a.acceleration < -2,dt);
+  }
+
+  animateOpponent(actor,steer,braking,dt) {
+    const distance=actor.mesh.position.distanceToSquared(this.player.mesh.position);
+    const poseDt=(actor.poseDebt || 0)+dt;
+    // Physics still run every tick. Beyond the near field a silhouette needs
+    // fewer pose samples; accumulating time preserves wheel travel.
+    if(distance>(this.lowPower?58:92)**2 && poseDt<.10){actor.poseDebt=poseDt;return;}
+    actor.poseDebt=0;
+    animateVehicle(actor.mesh,actor.speed,false,this.time,steer,braking,false,poseDt);
+    const loose=actor.onGravel || !actor.onRoad;
+    if(loose && actor.speed>8 && distance<(this.lowPower?26:46)**2 && this.time>=(actor.sprayAt || 0)){
+      this.effects?.tireSpray(actor,this.world.map.id,true,this.reducedMotion);
+      actor.sprayAt=this.time+((this.lowPower || this.reducedMotion) ? .30 : .16);
+    }
   }
 
   scoreRacer(a, fromX, fromZ, dt) {
@@ -1284,7 +1305,7 @@ export class Game {
         a.speed *= .65;
       }
     }
-    animateVehicle(a.mesh, a.speed, false, this.time, steer, a.speed < previousSpeed, false, dt);
+    this.animateOpponent(a,steer,a.speed < previousSpeed,dt);
   }
 
   updateRemote(a, dt) {
@@ -1600,18 +1621,25 @@ export class Game {
   updatePoliceHeat(dt = 0) {
     if (!this.pursuit) return;
     const units = this.actors.filter(actor => actor.role === "police");
-    const separated = units.length > 0 && !this.pursuitContact && units.every(unit => unit.pursuitGap > breakawayDistance);
+    const player=this.player;
+    const separated=units.length>0 && !this.pursuitContact && units.every(unit=>{
+      if(unit.disabledFor>0)return true;
+      if(Math.abs(unit.pursuitGap)>breakawayDistance)return true;
+      if(!player.roadBranch || player.roadBranch===unit.roadBranch)return false;
+      return player.mesh.position.distanceToSquared(unit.mesh.position)>55*55 ||
+        Math.abs(player.surfaceY-unit.surfaceY)>3.5;
+    });
     this.pursuit.update(dt, separated, this.player.health);
     this.heat = this.pursuit.level;
     if (units.length > this.heat) {
       // The abandoned unit is already well behind the driver when dispatch recalls it.
-      const leaving = units.reduce((back, unit) => unit.pursuitGap > back.pursuitGap ? unit : back);
+      const leaving = units.reduce((back, unit) => Math.abs(unit.pursuitGap) > Math.abs(back.pursuitGap) ? unit : back);
       this.actors.splice(this.actors.indexOf(leaving), 1);
       disposeVehicle(leaving.mesh);
     } else {
       for (let slot = 0, count = units.length; count < this.heat; slot++) {
         if (units.some(unit => unit.patrolSlot === slot)) continue;
-        this.spawnAI(slot, "police");
+        if(!this.spawnAI(slot, "police"))break;
         count++;
       }
     }
@@ -1846,8 +1874,11 @@ export class Game {
       }
 
       if (this.pursuitContact && this.phase === "play") {
-        this.player.health = Math.max(0, this.player.health - 8 * dt);
-        this.shake = 1;
+        // A stationary capture and a glancing sideswipe have different costs.
+        // Closing-speed impacts are already counted by the contact solver.
+        const trapped=1-THREE.MathUtils.smoothstep(Math.abs(this.player.speed),3,16);
+        this.player.health=Math.max(0,this.player.health-(2.5+5.5*trapped)*dt);
+        this.shake=Math.max(this.shake,.28+.72*trapped);
       }
       this.crewDare?.update(this.player, this.world, this.lapGoal(), dt);
       this.resolveRaceFinish();
@@ -1894,7 +1925,9 @@ export class Game {
     const speed = Math.abs(player.speed);
     const grid = this.phase === "countdown" && !this.reducedMotion
       ? THREE.MathUtils.smoothstep(this.countdown, .85, 3.2) : 0;
-    const back = 7.3 + Math.min(speed * .023, 1.15) - grid * 2.5;
+    const rear=this.phase==="play" && !player.pit && !!(this.keys.KeyC || this.touch.KeyC || this.rearPad);
+    if(rear!==this.lookingBack){this.cameraReady=false;this.lookingBack=rear;}
+    const back = rear ? -5.8 : 7.3 + Math.min(speed * .023, 1.15) - grid * 2.5;
     const lateral = grid * 3.8;
     const grade = THREE.MathUtils.clamp(
       -(player.roadSlopeX || 0) * sin - (player.roadSlopeZ || 0) * cos, -.30, .30,
@@ -1902,7 +1935,7 @@ export class Game {
     const desired = chasePosition.set(p.x + sin * back + cos * lateral,
       p.y + 2.55 + Math.min(speed * .009, .4) - grid * 1.15 - grade * back * .42,
       p.z + cos * back - sin * lateral);
-    const lookAhead = 3.3 + Math.min(speed * .04, 2.1) - grid * 2.9;
+    const lookAhead = rear ? -7.1 : 3.3 + Math.min(speed * .04, 2.1) - grid * 2.9;
     const look = chaseAim.set(p.x - sin * lookAhead,
       p.y + 1.12 + grade * lookAhead * .72, p.z - cos * lookAhead);
     // Damp the camera boom relative to the car. World-space damping let the
@@ -2060,6 +2093,23 @@ export class Game {
     };
   }
 
+  patrolSide() {
+    const p=this.player.mesh,yaw=p.rotation.y,c=Math.cos(yaw),s=Math.sin(yaw);
+    let best=19*19,side="";
+    for(const actor of this.actors){
+      if(!actor.police || actor.disabledFor>0)continue;
+      const pos=actor.mesh.position,dx=pos.x-p.position.x,dz=pos.z-p.position.z;
+      const d=dx*dx+dz*dz;
+      if(d>=best || Math.abs(pos.y-p.position.y)>1.65)continue;
+      const forward=-dx*s-dz*c;
+      if(forward>4.5)continue;
+      best=d;
+      const lateral=dx*c-dz*s;
+      side=lateral< -1.25?"left":lateral>1.25?"right":"rear";
+    }
+    return side;
+  }
+
   pursuitNote() {
     if (this.pursuitContact) return "CONTACT";
     if (this.pursuit.clearTime > 0) return "BREAKAWAY · " + Math.ceil(breakawaySeconds - this.pursuit.clearTime) + "S";
@@ -2107,6 +2157,8 @@ export class Game {
 
       time: this.elapsed,
 
+      lookingBack: !!this.lookingBack,
+      patrolSide: pursuit ? this.patrolSide() : "",
       wanted: pursuit ? this.heat : 0,
       pursuitNote: pursuit ? this.pursuitNote() : "",
       dispatch: this.getaway?.callout(this.elapsed) || "",

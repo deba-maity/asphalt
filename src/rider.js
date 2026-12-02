@@ -63,15 +63,18 @@ export function updateRider(data, speed, steering, boosting, braking, dt, time=0
   r.tuck = damp(r.tuck, (boosting ? .20 : .065) * Math.min(1, pace / 27), 5, dt);
   r.brace = damp(r.brace, braking ? Math.min(1, pace / 9) : 0, 9, dt);
   r.footDown = damp(r.footDown, 1 - THREE.MathUtils.smoothstep(pace, .65, 3.5), 9, dt);
-  r.frame.rotation.x = -.038 * r.brace + .013 * Math.min(1, r.tuck * 5);
-  r.frame.position.y = .64 - .029 * r.brace;
+  const suspension=data.suspension;
+  r.frame.rotation.x = -.018*r.brace+.012*Math.min(1,r.tuck*5)+(suspension?.pitch||0);
+  r.frame.position.y = .64-.016*r.brace+(suspension?.heave||0);
+  const standing=data.spec.profile==="dirt" && data.onGravel ? THREE.MathUtils.smoothstep(pace,5,15) : 0;
+  r.standing=damp(r.standing||0,standing,4,dt);
   const profile=data.spec.profile;
   const upright=profile==="cruiser" ? .18 : profile==="naked" || profile==="dirt" ? .11 : 0;
   const hipZ = data.hipZ ?? (profile==="cruiser" ? .50 : .38);
   const seatLift=(data.saddleY??1.34)-1.34-.032;
-  const hip = r.hips.position.set(r.lean * .105 - r.footDown * .035, .70+seatLift, hipZ + r.brace * .035);
+  const hip = r.hips.position.set(r.lean * .105 - r.footDown * .035, .70+seatLift+.13*r.standing, hipZ + r.brace * .035-.055*r.standing);
   shoulder.set(
-    r.lean * .205, 1.10 + breathing + seatLift + upright - r.tuck * .68 + r.brace * .085, hipZ - .48 + upright*.65 - r.tuck + r.brace * .11,
+    r.lean * .205, 1.10 + breathing + seatLift + upright + .079*r.standing - r.tuck * .68 + r.brace * .085, hipZ - .48 + upright*.65 - r.tuck + r.brace * .11,
   );
   r.torso.position.copy(hip).lerp(shoulder, .53);
   r.torso.quaternion.setFromUnitVectors(up, direction.subVectors(shoulder, hip).normalize());
@@ -81,7 +84,7 @@ export function updateRider(data, speed, steering, boosting, braking, dt, time=0
   for (const arm of r.arms) {
     const start = jointStart.set(arm.side * .246, -.045, 0).add(shoulder);
     const hand = jointEnd.set(arm.side * (data.gripWidth ?? .46), data.gripHeight - data.handlebars.position.y, data.gripOffset ?? .58)
-      .applyQuaternion(data.handlebars.quaternion).add(data.handlebars.position)
+      .multiply(data.handlebars.scale).applyQuaternion(data.handlebars.quaternion).add(data.handlebars.position)
       .sub(r.frame.position).applyQuaternion(inverseFrame);
     const elbow = jointBend.lerpVectors(start, hand, .5);
     elbow.x += arm.side * (.07 + r.tuck * .18);

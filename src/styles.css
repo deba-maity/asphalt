@@ -4482,11 +4482,11 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   clip-path: inset(50%);
 }
 
-/* Meridian's turn card puts the shape of the next manoeuvre beside the call. */
+/* Course navigation and telemetry share one layout across districts. */
 .maneuver-icon, #route-location, #corner-speed { display: none; }
-#hud[data-district="neon"] .wordmark.small { visibility: hidden; }
-#hud[data-district="neon"] #event-feed {
-  --nav-ink: #84e4fa;
+#hud[data-district] .wordmark.small { visibility: hidden; }
+#hud[data-district] #event-feed {
+  --nav-ink: var(--district-ink,#84e4fa);
   position: absolute;
   top: max(23px, env(safe-area-inset-top));
   left: max(28px, env(safe-area-inset-left));
@@ -4506,8 +4506,8 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   text-shadow: none;
   transform: none;
 }
-#hud[data-district="neon"] #event-feed.caution { --nav-ink: #ffca79; }
-#hud[data-district="neon"] .maneuver-icon {
+#hud[data-district] #event-feed.caution { --nav-ink: #ffca79; }
+#hud[data-district] .maneuver-icon {
   display: block;
   width: 44px;
   height: 44px;
@@ -4521,31 +4521,31 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   stroke-linejoin: round;
   fill: none;
 }
-#hud[data-district="neon"] .turn-left .maneuver-icon path {
+#hud[data-district] .turn-left .maneuver-icon path {
   transform: scaleX(-1);
   transform-origin: center;
 }
-#hud[data-district="neon"] .maneuver-copy { min-width: 0; }
-#hud[data-district="neon"] #route-location {
+#hud[data-district] .maneuver-copy { min-width: 0; }
+#hud[data-district] #route-location {
   display: block;
   font: 600 10px/1.15 "Barlow Condensed", sans-serif;
   color: var(--nav-ink);
   letter-spacing: .15em;
 }
-#hud[data-district="neon"] #drive-state {
+#hud[data-district] #drive-state {
   margin: 4px 0 0;
   color: #f3f8fb;
   font: 700 clamp(21px, 2vw, 28px)/1 "Barlow Condensed", sans-serif;
   letter-spacing: .025em;
 }
-#hud[data-district="neon"] #drive-detail {
+#hud[data-district] #drive-detail {
   display: block;
   margin: 5px 0 0;
   color: #c3d0d9;
   font: 400 11px/1.3 "DM Mono", monospace;
   letter-spacing: .065em;
 }
-#hud[data-district="neon"] #corner-speed:not([hidden]) {
+#hud[data-district] #corner-speed:not([hidden]) {
   grid-column: 2;
   display: block;
   margin-top: 4px;
@@ -4569,7 +4569,7 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   width: 7px; height: 7px; border: 1px solid #142326; border-radius: 50%; background: white;
 }
 @media (max-width: 760px), (pointer: coarse) {
-  #hud[data-district="neon"] #event-feed {
+  #hud[data-district] #event-feed {
     top: max(207px, calc(env(safe-area-inset-top) + 196px));
     left: max(20px, env(safe-area-inset-left));
     width: min(53vw, 212px);
@@ -4577,14 +4577,14 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
     gap: 0 7px;
     padding: 7px 8px;
   }
-  #hud[data-district="neon"] .maneuver-icon { width: 32px; height: 32px; padding: 3px; }
-  #hud[data-district="neon"] #drive-state { font-size: 19px; margin-top: 2px; }
-  #hud[data-district="neon"] #route-location { font-size: 9px; }
-  #hud[data-district="neon"] #drive-detail { font: 500 12px/1.12 "Barlow Condensed", sans-serif; margin-top: 3px; }
+  #hud[data-district] .maneuver-icon { width: 32px; height: 32px; padding: 3px; }
+  #hud[data-district] #drive-state { font-size: 19px; margin-top: 2px; }
+  #hud[data-district] #route-location { font-size: 9px; }
+  #hud[data-district] #drive-detail { font: 500 12px/1.12 "Barlow Condensed", sans-serif; margin-top: 3px; }
   .course-legend { justify-content: flex-start; }
 }
 @media (orientation: landscape) and (max-height: 550px) {
-  #hud[data-district="neon"] #event-feed {
+  #hud[data-district] #event-feed {
     top: max(78px, calc(env(safe-area-inset-top) + 68px));
     left: max(119px, calc(env(safe-area-inset-left) + 110px));
     width: clamp(148px, 22vw, 202px);
@@ -4592,10 +4592,10 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
     gap: 0 6px;
     padding: 6px 8px;
   }
-  #hud[data-district="neon"] .maneuver-icon { width: 28px; height: 30px; }
-  #hud[data-district="neon"] #drive-state { font-size: 17px; }
+  #hud[data-district] .maneuver-icon { width: 28px; height: 30px; }
+  #hud[data-district] #drive-state { font-size: 17px; }
 }
-#hud[data-district="neon"] .objective-stack {
+#hud[data-district] .objective-stack {
   display: grid;
   grid-template-columns: auto auto;
   align-items: baseline;
@@ -4611,14 +4611,14 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   background: #0c1824e8;
   text-align: left;
 }
-#hud[data-district="neon"] #objective {
+#hud[data-district] #objective {
   grid-area: 1/1;
   color: #93dbed;
   font: 600 11px/1.1 "Barlow Condensed", sans-serif;
   letter-spacing: .12em;
 }
-#hud[data-district="neon"] .objective-stack .race-state { display: contents; }
-#hud[data-district="neon"] #position {
+#hud[data-district] .objective-stack .race-state { display: contents; }
+#hud[data-district] #position {
   grid-area: 2/1/3/3;
   display: block;
   text-align: left;
@@ -4627,8 +4627,8 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   color: #f2f7f9;
   letter-spacing: .02em;
 }
-#hud[data-district="neon"][data-racing="true"] #position::before { content: "P"; }
-#hud[data-district="neon"] #checkpoint {
+#hud[data-district][data-racing="true"] #position::before { content: "P"; }
+#hud[data-district] #checkpoint {
   grid-area: 1/2;
   display: block;
   color: #bfccd4;
@@ -4638,7 +4638,7 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   white-space: nowrap;
   text-align: right;
 }
-#hud[data-district="neon"] .route-progress {
+#hud[data-district] .route-progress {
   grid-area: 3/1/4/3;
   position: relative;
   width: 100%;
@@ -4646,22 +4646,22 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   margin: 4px 0 0;
   background: #3c515e;
 }
-#hud[data-district="neon"][data-mode="race"] .route-progress::after {
+#hud[data-district][data-mode="race"] .route-progress::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent 33%, #09141f 33% 34%, transparent 34% 66%, #09141f 66% 67%, transparent 67%);
+  background:repeating-linear-gradient(90deg,transparent 0 calc(var(--lap-step) - 2px),#09141f calc(var(--lap-step) - 2px) var(--lap-step));
 }
-#hud[data-district="neon"] #wanted { grid-area: 4/1/5/3; text-align: left; margin: 1px 0 0; }
-#hud[data-district="neon"] #wanted:empty { display: none; }
-#hud[data-district="neon"] .pause-button {
+#hud[data-district] #wanted { grid-area: 4/1/5/3; text-align: left; margin: 1px 0 0; }
+#hud[data-district] #wanted:empty { display: none; }
+#hud[data-district] .pause-button {
   display: grid;
   place-items: center;
   border-radius: 3px;
   background: #0c1824e8;
   color: #d7e8ef;
 }
-#hud[data-district="neon"] #timer {
+#hud[data-district] #timer {
   min-width: 0;
   width: auto;
   padding: 6px 9px;
@@ -4671,40 +4671,40 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
   border-color: #92bed142;
   background: #0c1824e8;
 }
-#hud[data-district="neon"] .mini-wrap > span { font: 500 10px/1.1 "Barlow Condensed", sans-serif; }
-#hud[data-district="neon"] .speed-pod,
-#hud[data-district="neon"] .meter {
+#hud[data-district] .mini-wrap > span { font: 500 10px/1.1 "Barlow Condensed", sans-serif; }
+#hud[data-district] .speed-pod,
+#hud[data-district] .meter {
   border: 1px solid #92bed142;
   border-radius: 3px;
   background: #0c1824e8;
 }
-#hud[data-district="neon"] .speed-pod { border-bottom: 2px solid #7ddcca; }
-#hud[data-district="neon"] .rev-row,
-#hud[data-district="neon"] .readouts em { font: 600 11px/1 "Barlow Condensed", sans-serif; }
-#hud[data-district="neon"] .readouts em { color: #acdfd8; }
-#hud[data-district="neon"] .meter label {
+#hud[data-district] .speed-pod { border-bottom: 2px solid #7ddcca; }
+#hud[data-district] .rev-row,
+#hud[data-district] .readouts em { font: 600 11px/1 "Barlow Condensed", sans-serif; }
+#hud[data-district] .readouts em { color: #acdfd8; }
+#hud[data-district] .meter label {
   font: 600 12px/1.1 "Barlow Condensed", sans-serif;
   letter-spacing: .055em;
   color: #dbe8ed;
 }
-#hud[data-district="neon"] .meter label b { color: #a1ecde; font-variant-numeric: tabular-nums; }
-#hud[data-district="neon"] .meter label b::after { content: "%"; }
-#hud[data-district="neon"] .meter i { height: 4px; background: #344754; }
-#hud[data-district="neon"] .meter #nitro { background: #78dccc; }
-#hud[data-district="neon"] .meter #health { background: #a7c5d1; }
-#hud[data-district="neon"].low-integrity #health-text { color: #ffb582; }
-#hud[data-district="neon"].low-integrity .meter #health { background: #ffad72; }
+#hud[data-district] .meter label b { color: #a1ecde; font-variant-numeric: tabular-nums; }
+#hud[data-district] .meter label b::after { content: "%"; }
+#hud[data-district] .meter i { height: 4px; background: #344754; }
+#hud[data-district] .meter #nitro { background: #78dccc; }
+#hud[data-district] .meter #health { background: #a7c5d1; }
+#hud[data-district].low-integrity #health-text { color: #ffb582; }
+#hud[data-district].low-integrity .meter #health { background: #ffad72; }
 .map-card:focus-visible { outline: 2px solid #c8f087; outline-offset: 2px; }
 @media (max-width: 760px), (pointer: coarse) {
-  #hud[data-district="neon"] .meter label { font-size: 11px; }
-  #hud[data-district="neon"] .rev-row, #hud[data-district="neon"] .readouts em { font-size: 10px; }
-  #hud[data-district="neon"] #position { font-size: 17px; }
-  #hud[data-district="neon"] #timer { font-size: 17px; padding: 5px 6px; }
-  #hud[data-district="neon"] .objective-stack { gap: 2px 6px; padding: 7px 8px; min-width: 0; width: 100%; }
-  #hud[data-district="neon"] .race-tools { gap: 6px; }
-  #hud[data-district="neon"] #objective, #hud[data-district="neon"] #checkpoint { font-size: 10px; }
-  #hud[data-district="neon"][data-mode="escape"] #position { display: none; }
-  #hud[data-district="neon"][data-mode="escape"] #wanted:not(:empty) {
+  #hud[data-district] .meter label { font-size: 11px; }
+  #hud[data-district] .rev-row, #hud[data-district] .readouts em { font-size: 10px; }
+  #hud[data-district] #position { font-size: 17px; }
+  #hud[data-district] #timer { font-size: 17px; padding: 5px 6px; }
+  #hud[data-district] .objective-stack { gap: 2px 6px; padding: 7px 8px; min-width: 0; width: 100%; }
+  #hud[data-district] .race-tools { gap: 6px; }
+  #hud[data-district] #objective, #hud[data-district] #checkpoint { font-size: 10px; }
+  #hud[data-district][data-mode="escape"] #position { display: none; }
+  #hud[data-district][data-mode="escape"] #wanted:not(:empty) {
     grid-area: 2/1/3/3;
     display: flex;
     flex-wrap: wrap;
@@ -4713,15 +4713,15 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
     font-size: 10px;
     line-height: 1;
   }
-  #hud[data-district="neon"] #wanted small { font: 600 10px/1.1 "Barlow Condensed", sans-serif; margin: 0; }
-  #hud[data-district="neon"] #wanted .pursuit-gap { flex-basis: 100%; }
+  #hud[data-district] #wanted small { font: 600 10px/1.1 "Barlow Condensed", sans-serif; margin: 0; }
+  #hud[data-district] #wanted .pursuit-gap { flex-basis: 100%; }
 }
 @media (max-width: 600px) and (orientation: portrait) {
-  #hud[data-district="neon"] .hud-top { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); gap: 8px; }
-  #hud[data-district="neon"][data-mode="escape"] .hud-bottom { top: max(98px, calc(env(safe-area-inset-top) + 90px)); }
+  #hud[data-district] .hud-top { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); gap: 8px; }
+  #hud[data-district][data-mode="escape"] .hud-bottom { top: max(98px, calc(env(safe-area-inset-top) + 90px)); }
 }
 @media (max-width: 600px) and (orientation: landscape) and (max-height: 550px) {
-  #hud[data-district="neon"][data-mode="escape"] #event-feed { top: max(96px, calc(env(safe-area-inset-top) + 86px)); }
+  #hud[data-district][data-mode="escape"] #event-feed { top: max(96px, calc(env(safe-area-inset-top) + 86px)); }
 }
 .map-selector .plan-shortcuts,
 .map-selector[data-guide="cuts"] .plan-main { display: none; }

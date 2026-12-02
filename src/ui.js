@@ -1,3 +1,5 @@
+import {dailyTrial,dailyBest,recordDaily} from "./daily-trial.js";
+import {bindThumbSteering} from "./thumb-steering.js";
 import {GetawayStory} from "./getaway-story.js";
 import { warmDistrict } from "./district-images.js";
 import { eventLaps, tankRange } from "./race-format.js";
@@ -118,7 +120,7 @@ export class UI {
     const savedDifficulty = storage.getItem("nightshift-difficulty");
     this.difficulty = ["easy", "medium", "hard"].includes(savedDifficulty) ? savedDifficulty : "medium";
     this.vehicleFilter = "all";
-    this.root.innerHTML = `<main id="menu-layer"></main><section id="hud" hidden><div class="hud-vignette"></div><div class="hud-top"><div class="wordmark small">APEX <span>ALIBI</span></div><div class="objective-stack"><span id="objective">RACE // 3 LAPS</span><i class="route-progress"><b id="route-progress"></b></i></div><div class="race-tools"><div class="timing-stack"><div id="timer">00:00.00</div><span id="pace-note" hidden></span></div><button class="pause-button" data-action="pause" aria-label="Pause race"><svg viewBox="0 0 20 20" aria-hidden="true" width="18" height="18" fill="currentColor"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg></button></div></div><div id="countdown"></div><span id="driving-feedback" hidden></span><div id="event-feed"><svg class="maneuver-icon" viewBox="0 0 40 40" aria-hidden="true"><path/></svg><div class="maneuver-copy"><small id="route-location"></small><b id="drive-state">HOLD THE LINE</b><span id="drive-detail">CHECKPOINT LINKED</span></div><strong id="corner-speed" hidden></strong></div><div class="hud-bottom"><div class="mini-wrap"><canvas id="minimap" width="170" height="170"></canvas><span>ROUTE LINK</span><b>MAP</b></div><div class="readouts"><div class="speed-pod"><div class="rev-row"><span class="gear-indicator">GEAR <b id="current-gear">N</b></span><span class="shift-lights" aria-hidden="true"><i></i></span></div><span class="sr-only">Speed</span><strong id="speed">000</strong><em>KM/H</em></div><div class="meter"><label><span id="nitro-label">NITRO</span> <b id="nitro-text">100</b></label><i><b id="nitro"></b></i><label class="armor">INTEGRITY <b id="health-text">100</b></label><i class="health"><b id="health"></b></i></div></div><div class="race-state"><b id="position">LAP 1 / 3</b><span id="checkpoint">CHECKPOINT 1</span><div id="wanted"></div></div></div><div class="touch-controls" aria-label="Driving controls"><div class="touch-steering"><button data-drive="KeyA" aria-label="Steer left">❮</button><button data-drive="KeyD" aria-label="Steer right">❯</button></div><div class="touch-weapons"><button data-drive="KeyF" aria-label="Fire gun">FIRE</button><button data-drive="KeyR" aria-label="Launch rocket">ROCKET</button></div><div class="touch-pedals"><button class="touch-nitro" data-drive="ShiftLeft" aria-label="Use nitro">NITRO</button><button data-drive="Space" aria-label="Drift">DRIFT</button><button data-drive="KeyS" aria-label="Brake and reverse">BRAKE</button><button class="touch-gas" data-drive="KeyW" aria-label="Accelerate">GAS</button></div></div></section><div id="toast" role="status" aria-live="polite"></div>`;
+    this.root.innerHTML = `<main id="menu-layer"></main><section id="hud" hidden><div class="hud-vignette"></div><div class="hud-top"><div class="wordmark small">APEX <span>ALIBI</span></div><div class="objective-stack"><span id="objective">RACE // 3 LAPS</span><i class="route-progress"><b id="route-progress"></b></i></div><div class="race-tools"><div class="timing-stack"><div id="timer">00:00.00</div><span id="pace-note" hidden></span></div><button class="rear-view" data-drive="KeyC" aria-label="Hold to look behind" title="Hold to look behind (C)" aria-pressed="false"><svg viewBox="0 0 24 20" width="23" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2v3M4.5 6h15l1.6 7.7a1.6 1.6 0 0 1-1.8 1.8A39 39 0 0 0 4.7 15.5a1.6 1.6 0 0 1-1.8-1.8z"/><path d="m8 12 2.2-2.6h3.6L16 12"/></svg></button><button class="pause-button" data-action="pause" aria-label="Pause race"><svg viewBox="0 0 20 20" aria-hidden="true" width="18" height="18" fill="currentColor"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg></button></div></div><div id="countdown"></div><span id="driving-feedback" hidden></span><div id="event-feed"><svg class="maneuver-icon" viewBox="0 0 40 40" aria-hidden="true"><path/></svg><div class="maneuver-copy"><small id="route-location"></small><b id="drive-state">HOLD THE LINE</b><span id="drive-detail">CHECKPOINT LINKED</span></div><strong id="corner-speed" hidden></strong></div><div class="hud-bottom"><div class="mini-wrap"><canvas id="minimap" width="170" height="170"></canvas><span>ROUTE LINK</span><b>MAP</b></div><div class="readouts"><div class="speed-pod"><div class="rev-row"><span class="gear-indicator">GEAR <b id="current-gear">N</b></span><span class="shift-lights" aria-hidden="true"><i></i></span></div><span class="sr-only">Speed</span><strong id="speed">000</strong><em>KM/H</em></div><div class="meter"><label><span id="nitro-label">NITRO</span> <b id="nitro-text">100</b></label><i><b id="nitro"></b></i><label class="armor">INTEGRITY <b id="health-text">100</b></label><i class="health"><b id="health"></b></i></div></div><div class="race-state"><b id="position">LAP 1 / 3</b><span id="checkpoint">CHECKPOINT 1</span><div id="wanted"></div></div></div><div class="touch-controls" aria-label="Driving controls"><div class="touch-steering"><label class="thumb-wheel"><input type="range" class="thumb-axis" min="-100" max="100" step="1" value="0" aria-label="Steering" aria-valuetext="Straight"></label><button data-drive="KeyA" aria-label="Steer left">❮</button><button data-drive="KeyD" aria-label="Steer right">❯</button></div><div class="touch-weapons"><button data-drive="KeyF" aria-label="Fire gun">FIRE</button><button data-drive="KeyR" aria-label="Launch rocket">ROCKET</button></div><div class="touch-pedals"><button class="touch-nitro" data-drive="ShiftLeft" aria-label="Use nitro">NITRO</button><button data-drive="Space" aria-label="Drift">DRIFT</button><button data-drive="KeyS" aria-label="Brake and reverse">BRAKE</button><button class="touch-gas" data-drive="KeyW" aria-label="Accelerate">GAS</button></div></div></section><div id="toast" role="status" aria-live="polite"></div>`;
     this.layer = this.root.querySelector("#menu-layer");
     this.hud = this.root.querySelector("#hud");
     this.getawayStory = new GetawayStory(this.hud);
@@ -141,7 +143,11 @@ export class UI {
     this.advisorySpeed = this.navigator.querySelector("#corner-speed");
     this.mini = this.root.querySelector("#minimap");
     this.bind();
+    this.root.dataset.steering=storage.getItem("apex-alibi-touch-steering")==="analog"?"analog":"arrows";
     this.bindDriving();
+    document.addEventListener("visibilitychange",()=>{
+      if(!document.hidden && this.layer.querySelector(".start-page") && dailyTrial().key!==this.offeredDaily?.key)this.showHome();
+    });
     this.openEntry();
     window.addEventListener("hashchange", () => {
       if (this.game.running) {
@@ -166,10 +172,17 @@ export class UI {
   }
 
   action(action, data) {
-    if (["start","take-challenge","join","lobby-start","restart-solo"].includes(action)) this.game.audio.unlock();
+    if (["start","daily-trial","take-challenge","join","lobby-start","restart-solo"].includes(action)) this.game.audio.unlock();
     if (action === "pause") this.game.togglePause();
     if (action === "skip-getaway") this.game.skipGetawayScene();
     if (action === "skip-pit-scene") {this.pitScene?.close();this.pitScene=null;}
+    if(action==="daily-trial" && this.layer.querySelector(".start-page") && this.offeredDaily){
+      const daily=this.offeredDaily;
+      this.dailyGarage={map:this.map,vehicle:this.vehicle,color:this.color,mode:this.mode};
+      this.daily=daily;this.mode=modes.find(m=>m.id==="time");this.map=daily.map;
+      this.vehicle=daily.vehicle;this.color=daily.vehicle.color;this.networked=false;
+      this.start();return;
+    }
     if (action === "take-challenge") {
       const invite = readLapChallenge(location.hash);
       if (!invite) { this.exitToHome(); return; }
@@ -299,7 +312,15 @@ export class UI {
     }
   }
 
+  leaveDaily(){
+    if(this.dailyGarage){Object.assign(this,this.dailyGarage);this.dailyGarage=null;}
+    this.daily=null;
+  }
+
   showHome() {
+    this.leaveDaily();
+    const daily=this.offeredDaily=dailyTrial(), best=dailyBest(daily);
+    const label=new Intl.DateTimeFormat("en",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(daily.day*86400000));
     this.afterDrive?.close();this.afterDrive=null;
     this.closePaddock();
     this.cancelIntro?.();this.cancelIntro=null;
@@ -314,7 +335,12 @@ export class UI {
     this.layer.innerHTML = `<section class="start-page screen"><div class="start-inner">
       <header class="start-header"><h1 class="start-wordmark">Apex <span>Alibi</span></h1>
         <nav aria-label="Main menu"><button data-action="lobby">${this.pagesHosted ? "Race a friend" : "Crew lobby"}</button><button data-action="settings" aria-label="Open settings">Settings</button></nav></header>
-      <picture class="start-photo"><source media="(max-aspect-ratio: 4/5)" srcset="${verticalGrid}"><img src="${gridPhoto}" width="1660" height="664" alt="A silver coupe waits under the flag at the night meet." fetchpriority="high"></picture>
+      <div class="start-cover"><picture class="start-photo"><source media="(max-aspect-ratio: 4/5)" srcset="${verticalGrid}"><img src="${gridPhoto}" width="1660" height="664" alt="A silver coupe waits under the flag at the night meet." fetchpriority="high"></picture>
+        <button class="start-daily" data-action="daily-trial" aria-label="Drive the daily time trial in ${esc(daily.map.name)} with the ${esc(daily.vehicle.name)}">
+          <svg class="daily-circuit" viewBox="12 14 276 150" aria-hidden="true"><path d="${coursePreview(daily.map).circuit}"/></svg>
+          <span><small>Daily time trial <time datetime="${daily.date}">${label}</time></small><strong>${esc(daily.map.name)}</strong><em>${esc(daily.vehicle.name)} · ${best?"Best "+time(best/100):"1 lap"}</em></span>
+          <i aria-hidden="true">↗</i>
+        </button></div>
       <div class="start-actions"><button class="primary start-racing" data-action="modes">HIT THE STREETS <span aria-hidden="true">↗</span></button>
         <button class="start-garage" data-action="garage"><span class="start-thumb vehicle-thumbnail ${this.vehicle.id===vehicles[0].id ? "starting-car" : ""}" style="${portraitPosition.get(this.vehicle.id)}" aria-hidden="true"></span><span><small>Garage</small><strong>${esc(this.vehicle.name)}</strong></span><i aria-hidden="true">→</i></button></div>
     </div></section>`;
@@ -676,12 +702,12 @@ export class UI {
     this.hud.dataset.district = this.map.id;
     this.hud.dataset.mode = this.mode.id;
     this.hud.dataset.racing = ["race", "sprint"].includes(this.mode.id);
-    const mapCaption = this.hud.querySelector(".mini-wrap > span");
-    mapCaption.textContent = this.map.id === "neon"
-      ? (this.game.guideShortcuts ? "VIA SHORTCUTS" : "MAIN CIRCUIT") : "ROUTE LINK";
-    this.mini.setAttribute("aria-label", this.map.name + " course map, " + (this.game.guideShortcuts ? "via shortcuts" : "main circuit"));
-    const stateParent = this.hud.querySelector(this.map.id === "neon" ? ".objective-stack" : ".hud-bottom");
-    stateParent.append(this.raceState);
+    this.hud.querySelector(".touch-weapons").hidden=!this.vehicle.armed;
+    this.hud.style.setProperty("--lap-step",(100/eventLaps(this.mode.id,this.raceLaps))+"%");
+    const mapCaption=this.hud.querySelector(".mini-wrap > span");
+    mapCaption.textContent=this.game.guideShortcuts?"VIA SHORTCUTS":"MAIN CIRCUIT";
+    this.mini.setAttribute("aria-label",this.map.name+" course map, "+(this.game.guideShortcuts?"via shortcuts":"main circuit"));
+    this.hud.querySelector(".objective-stack").append(this.raceState);
     this.hud.hidden = false;
     this.root.classList.toggle("manual-gas", !this.game.autoAccelerate);
     const started = this.game.start({
@@ -708,6 +734,7 @@ export class UI {
     this.getawayStory.clear();
     this.afterDrive?.close();this.afterDrive=null;
     this.updateService(0);
+    this.leaveDaily();
     const leavingInvite = this.layer.querySelector('[data-action="take-challenge"]') || this.lapTarget?.hash === location.hash;
     if (leavingInvite) {
       try { history.replaceState(history.state, "", location.pathname + location.search); }
@@ -746,7 +773,7 @@ export class UI {
     this.shell(
       "Driving preferences",
       "Settings",
-      `<div class="settings settings-modern"><label>GRAPHICS<select id="quality-mode" aria-describedby="graphics-help">${profiles}</select><small id="graphics-help">${this.graphicsHelp()}</small></label><label>AI DIFFICULTY<span class="difficulty-row">${levels}</span></label><label class="setting-toggle"><span>AUTO ACCELERATE<small>On touchscreens, focus on steering. Braking cuts the throttle. Drifting feathers it.</small></span><input type="checkbox" id="auto-accelerate" ${this.game.autoAccelerate ? "checked" : ""}></label><label class="setting-toggle"><span>TIME TRIAL GHOST<small>Race your fastest recorded lap in each district.</small></span><input type="checkbox" id="pace-ghost" ${storage.getItem("nightshift-ghost") !== "false" ? "checked" : ""}></label><label class="setting-toggle"><span>REDUCED CAMERA MOTION<small>Steady field of view and no impact shake.</small></span><input type="checkbox" id="reduced-motion" ${this.game.reducedMotion ? "checked" : ""}></label><label class="setting-toggle"><span>GAME AUDIO<small>Engines, effects and co-driver voices.</small></span><input type="checkbox" id="audio-enabled" ${this.game.audio.enabled ? "checked" : ""}></label><p><a href="credits.html" target="_blank" rel="noopener">Model credits &amp; licenses</a></p><div class="control-reference"><span>DESKTOP</span><p>WASD / arrows · steer & drive<br>Space · drift &nbsp; Shift · nitro<br>F · gun &nbsp; R · rocket &nbsp; Esc · pause</p><span>CONTROLLER</span><p>D-pad / left stick · navigate or steer<br>A · choose or cycle an option &nbsp; B · back<br>RT / LT · gas / brake &nbsp; X · drift &nbsp; RB · nitro<br>LB · gun &nbsp; Y · rocket &nbsp; Start · pause</p><span>PHONE</span><p>Hold the steering arrows. Use drift, brake and nitro with your other thumb. Landscape gives you more room.</p></div></div>`,
+      `<div class="settings settings-modern"><label>GRAPHICS<select id="quality-mode" aria-describedby="graphics-help">${profiles}</select><small id="graphics-help">${this.graphicsHelp()}</small></label><label>AI DIFFICULTY<span class="difficulty-row">${levels}</span></label><label>PHONE STEERING<select id="touch-steering-mode"><option value="arrows" ${this.root.dataset.steering!=="analog"?"selected":""}>Left and right buttons</option><option value="analog" ${this.root.dataset.steering==="analog"?"selected":""}>Analog thumb slider</option></select><small>The slider centres when you lift your thumb.</small></label><label class="setting-toggle"><span>AUTO ACCELERATE<small>On touchscreens, focus on steering. Braking cuts the throttle. Drifting feathers it.</small></span><input type="checkbox" id="auto-accelerate" ${this.game.autoAccelerate ? "checked" : ""}></label><label class="setting-toggle"><span>TIME TRIAL GHOST<small>Race your fastest recorded lap in each district.</small></span><input type="checkbox" id="pace-ghost" ${storage.getItem("nightshift-ghost") !== "false" ? "checked" : ""}></label><label class="setting-toggle"><span>REDUCED CAMERA MOTION<small>Steady field of view and no impact shake.</small></span><input type="checkbox" id="reduced-motion" ${this.game.reducedMotion ? "checked" : ""}></label><label class="setting-toggle"><span>GAME AUDIO<small>Engines, effects and co-driver voices.</small></span><input type="checkbox" id="audio-enabled" ${this.game.audio.enabled ? "checked" : ""}></label><p><a href="credits.html" target="_blank" rel="noopener">Model credits &amp; licenses</a></p><div class="control-reference"><span>DESKTOP</span><p>WASD / arrows · steer & drive<br>Space · drift &nbsp; Shift · nitro<br>F · gun &nbsp; R · rocket &nbsp; C · look back &nbsp; Esc · pause</p><span>CONTROLLER</span><p>D-pad / left stick · navigate or steer<br>A · choose or cycle an option &nbsp; B · back<br>RT / LT · gas / brake &nbsp; X · drift &nbsp; RB · nitro<br>LB · gun &nbsp; Y · rocket &nbsp; right stick click · look back &nbsp; Start · pause</p><span>PHONE</span><p>Steer with your left thumb. Use drift, brake and nitro with your right. Hold the mirror to look behind.</p></div></div>`,
     );
   }
 
@@ -779,6 +806,11 @@ export class UI {
         if (summary) summary.textContent = "Graphics · " + QUALITY_LABELS[this.game.qualityMode].split(" · ")[0].toLowerCase();
         this.toast("Graphics setting saved");
       }
+      if(e.target.id==="touch-steering-mode"){
+        this.releaseDriving?.();
+        this.root.dataset.steering=e.target.value==="analog"?"analog":"arrows";
+        storage.setItem("apex-alibi-touch-steering",this.root.dataset.steering);
+      }
       if (e.target.id === "auto-accelerate") {
         this.game.autoAccelerate = e.target.checked;
         storage.setItem("nightshift-auto", e.target.checked);
@@ -793,6 +825,7 @@ export class UI {
       if (e.target.id === "audio-enabled")
         this.game.audio.setEnabled(e.target.checked);
     });
+    const centreThumb=bindThumbSteering(this.root.querySelector(".thumb-axis"),this.game);
     const held = new Map();
     const steeringPointers = new Set();
     const press = (pointerId, button) => {
@@ -814,6 +847,7 @@ export class UI {
       press(event.pointerId, null);
     };
     this.releaseDriving = () => {
+      centreThumb();
       for (const button of held.values()) {
         button.classList.remove("held");
         this.game.touch[button.dataset.drive] = false;
@@ -831,7 +865,7 @@ export class UI {
       e.preventDefault();
       button.setPointerCapture(e.pointerId);
       if (e.pointerType === "touch" && button.closest(".touch-steering")) steeringPointers.add(e.pointerId);
-      this.game.touch.active = true;
+      if(e.pointerType!=="mouse" || button.closest(".touch-controls"))this.game.touch.active=true;
       press(e.pointerId, button);
     });
     this.root.addEventListener("pointermove", (e) => {
@@ -915,6 +949,9 @@ export class UI {
     this.driveNote.hidden=!skill || !!s.serviceRemaining;
     if(this.driveNote.textContent!==skill)this.driveNote.textContent=skill;
     this.hud.classList.toggle("nitro-active",!!driver.boosting);
+    const mirror=this.hud.querySelector(".rear-view");
+    mirror.setAttribute("aria-pressed",String(!!s.lookingBack));
+    mirror.dataset.proximity=s.patrolSide||"";
     const pursuit = this.mode.id === "escape";
     const racing = ["race", "sprint"].includes(this.mode.id);
     const laps = s.lapGoal ?? eventLaps(this.mode.id,this.raceLaps);
@@ -978,34 +1015,24 @@ export class UI {
     const instruction = this.root.querySelector("#drive-state");
     instruction.textContent = s.cue?.label || "HOLD THE LINE";
     instruction.classList.toggle("braking-cue", Boolean(s.cue?.braking));
-    const neon = s.map.id === "neon";
     const braking = Boolean(s.cue?.braking);
     const detail = s.cue?.detail || `CHECKPOINT ${s.next} / ${s.total}`;
-    this.root.querySelector("#drive-detail").textContent = neon
-      ? detail.replace(/ · GATE \d+$/, "").replace(/(\d+)M\b/g, "$1 m")
-      : braking && s.cue.targetKph ? detail + " · " + s.cue.targetKph + " KM/H" : detail;
+    this.root.querySelector("#drive-detail").textContent=detail.replace(/ · GATE \d+$/, "").replace(/(\d+)M\b/g,"$1 m");
     const section = s.player.courseSection ?? 0;
     const street = s.player.roadBranch?.label || s.map.streets.findLast(([first])=>section >= first)?.[1] || s.map.name;
-    if (neon) {
-      const label = instruction.textContent;
-      const direction = maneuverIcon(label);
-      if (this.navigator.dataset.maneuver !== direction) {
-        this.navigator.dataset.maneuver = direction;
-        this.navigatorIcon.setAttribute("d", maneuverPaths[direction]);
-      }
-      this.navigator.classList.toggle("turn-left", label.includes("LEFT"));
-      this.navigator.classList.toggle("caution", braking || direction === "wrong");
-      this.navigatorPlace.textContent = street;
-      this.advisorySpeed.hidden = !(braking && s.cue.targetKph);
-      if (!this.advisorySpeed.hidden) this.advisorySpeed.textContent = "Entry " + s.cue.targetKph + " km/h";
-    } else this.hud.querySelector(".mini-wrap > span").textContent = street;
-    this.root.querySelector("#objective").textContent = neon
-      ? s.winnerAhead ? "LEADER FINISHED" : pursuit ? "REACH EXTRACTION" : s.map.name.toUpperCase()
-      : pursuit
-      ? "REACH EXTRACTION"
-      : this.mode.id === "cruise" ? "EXPLORE THE ROUTE"
-      : this.mode.id === "time" ? "BEAT YOUR PERSONAL BEST"
-      : s.winnerAhead ? "LEADER FINISHED // RACE TO THE LINE" : `${this.mode.title.toUpperCase()} // FOLLOW THE GREEN GATES`;
+    const label = instruction.textContent;
+    const direction = maneuverIcon(label);
+    if (this.navigator.dataset.maneuver !== direction) {
+      this.navigator.dataset.maneuver = direction;
+      this.navigatorIcon.setAttribute("d", maneuverPaths[direction]);
+    }
+    this.navigator.classList.toggle("turn-left", label.includes("LEFT"));
+    this.navigator.classList.toggle("caution", braking || direction === "wrong");
+    this.navigatorPlace.textContent = street;
+    this.advisorySpeed.hidden = !(braking && s.cue.targetKph);
+    if (!this.advisorySpeed.hidden) this.advisorySpeed.textContent = "Entry " + s.cue.targetKph + " km/h";
+    this.root.querySelector("#objective").textContent=s.winnerAhead?"LEADER FINISHED":pursuit?"REACH EXTRACTION":
+      this.daily?"DAILY TIME TRIAL":s.map.name.toUpperCase();
     if (this.lastWanted !== s.wanted) {
       this.root.querySelector("#wanted").innerHTML = s.wanted
         ? `<small>HEAT</small>${"<i>◆</i>".repeat(s.wanted)}<small class="pursuit-gap"></small>`
@@ -1167,6 +1194,10 @@ export class UI {
     const copyButton = link ? '<button data-action="copy-lap">COPY CHALLENGE LINK</button>' : "";
     const copyField = link ? `<input id="lap-link" aria-label="Lap challenge link" readonly hidden value="${esc(link)}">` : "";
     let challengeResult = "";
+    if(completedTrial && this.daily?.map===this.map && this.daily.vehicle===this.vehicle){
+      const best=recordDaily(this.daily,data.time);
+      if(best)challengeResult=`<strong class="challenge-margin">DAILY BEST ${time(best/100)} · ${esc(this.daily.date)} UTC</strong>`;
+    }
     if (completedTrial && this.lapTarget && !this.lapTarget.previousLayout) {
       const delta = raceHundredths(data.time) - this.lapTarget.ticks;
       const result = delta === 0 ? "TARGET MATCHED" : time(Math.abs(delta) / 100) + (delta < 0 ? " UNDER TARGET" : " OVER TARGET");
