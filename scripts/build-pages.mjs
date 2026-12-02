@@ -14,8 +14,16 @@ await mkdir(newDir,{recursive:true});
 // saves, shared challenge fragments and bookmarks still work from either.
 for(const name of ["index.html","credits.html"]){
   const canonical=current+(name==="index.html"?"":name);
+  const rootURL="https://deba-maity.github.io", pageURL=rootURL+canonical;
+  const preview=name==="index.html" ? [
+    '<meta property="og:url" content="'+pageURL+'">',
+    '<meta property="og:image" content="'+rootURL+previous+'apex-alibi-share.jpg">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="Apex Alibi street racers at the starting grid">',
+  ] : [];
   const html=(await readFile(path.join(oldDir,name),"utf8")).replace("</head>",
-    '<link rel="canonical" href="https://deba-maity.github.io'+canonical+'">\n</head>');
+    [...preview,'<link rel="canonical" href="'+pageURL+'">',"</head>"].join("\n"));
   await writeFile(path.join(oldDir,name),html);
   const alias=html.replaceAll('href="assets/', 'href="'+previous+'assets/');
   await writeFile(path.join(newDir,name),alias);

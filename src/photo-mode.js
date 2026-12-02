@@ -1,4 +1,4 @@
-import {MathUtils,Vector3} from "three";
+import {MathUtils,Raycaster,Vector3} from "three";
 import {photoGuides} from "./finish-photo.js";
 
 // Photograph the current frame of a solo run. Only a gesture or resize
@@ -11,8 +11,10 @@ export function openPhotoMode(host,game,done){
   const radius=MathUtils.clamp((hull?.radius??2.5)*car.scale.x,1.18,5);
   const target=new Vector3().copy(car.position);target.y+=height*.49;
   const guides=photoGuides(world);
-  const initialRange=radius*2.85;
-  let yaw=car.rotation.y+.64,pitch=.20,range=initialRange,frame=0,drag,closed=false;
+  const obstacles=world.visibilityCells.filter(({object,sphere})=>object.visible && sphere.distanceToPoint(target)<24 &&
+    /wall|facade|building|frontage|kiosk|roadsideLots|pillar|flyover|parapet|outcrop|canyon/i.test(object.name)).map(cell=>cell.object);
+  const ray=new Raycaster(),direction=new Vector3(),hits=[];
+  let yaw=car.rotation.y+.64,pitch=.20,frame=0,drag,closed=false;
   const dialog=document.createElement("dialog");
   dialog.className="photo-mode";dialog.setAttribute("aria-label","Photo mode");
   dialog.innerHTML='<div class="photo-pan" aria-hidden="true"></div><header><div><small>Photo mode</small><strong></strong></div><button type="button" class="photo-back">Back to pause</button></header><footer><div class="photo-lenses" role="group" aria-label="Camera angle"><button data-lens="rear" aria-pressed="true">Rear</button><button data-lens="side" aria-pressed="false">Side</button><button data-lens="front" aria-pressed="false">Front</button></div><label class="photo-zoom">Distance<input type="range" min="0" max="100" value="50" aria-label="Camera distance"></label><button class="photo-save" type="button">Save photo</button><output class="photo-status" aria-live="polite"></output></footer>';
@@ -23,10 +25,23 @@ export function openPhotoMode(host,game,done){
   function render(){
     frame=0;
     if(closed || game.displayLost || document.hidden)return;
-    const flat=range*Math.cos(pitch);
+    const angle=yaw-car.rotation.y,si=Math.sin(angle),co=Math.cos(angle);
+    // Fit the actual body to the width of a portrait phone, including the
+    // long side of an articulated or heavy vehicle viewed in profile.
+    const halfTan=Math.tan(49*Math.PI/360)*camera.aspect;
+    let fit=radius*2.85;
+    for(const corner of hull?.points || []){
+      const x=corner.x*car.scale.x,z=corner.z*car.scale.z;
+      fit=Math.max(fit,(x*si+z*co)*Math.cos(pitch)+Math.abs(x*co-z*si)*1.15/halfTan);
+    }
+    const range=fit*(.60+.008*Number(zoom.value)),flat=range*Math.cos(pitch);
     camera.position.set(target.x+Math.sin(yaw)*flat,target.y+Math.sin(pitch)*range,target.z+Math.cos(yaw)*flat);
     camera.position.y=Math.max(car.position.y+.35,camera.position.y);
     if(cover>.5)camera.position.y=Math.min(camera.position.y,car.position.y+3.3);
+    direction.subVectors(camera.position,target);
+    ray.far=direction.length();ray.set(target,direction.normalize());hits.length=0;
+    ray.intersectObjects(obstacles,false,hits);
+    if(hits[0])camera.position.copy(target).addScaledVector(direction,Math.max(.7,hits[0].distance-.22));
     camera.fov=49;camera.lookAt(target);camera.updateProjectionMatrix();game.renderScene();
   }
   function request(){if(!closed && !frame)frame=requestAnimationFrame(render);}
@@ -69,9 +84,7 @@ export function openPhotoMode(host,game,done){
     yaw=car.rotation.y+({rear:.64,side:Math.PI/2,front:Math.PI+.56}[lens]);pitch=lens==="side"?.14:.20;
     select(lens);request();
   });
-  zoom.addEventListener("input",()=>{
-    range=initialRange*(.60+.008*Number(zoom.value));request();
-  });
+  zoom.addEventListener("input",request);
   dialog.querySelector(".photo-back").addEventListener("click",close);
   dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
   dialog.querySelector(".photo-save").addEventListener("click",()=>{

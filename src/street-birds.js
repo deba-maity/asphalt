@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {advanceRoute,routeStateAt} from "./route-motion.js";
 import {lotPoint} from "./street-life-layout.js";
+import {nearestPointOnPath} from "./road-projection.js";
 
 const tau=Math.PI*2,clamp=THREE.MathUtils.clamp;
 const plumage={
@@ -83,7 +84,14 @@ export function districtBirds(world,root,sites){
     if(site.index%2 || world.tunnelSpans.some(span=>{
       const gap=Math.abs(site.arc-span.center);return Math.min(gap,world.courseLength-gap)<span.half+68;
     }))continue;
-    areas.push({site,start:site.arc,phase:Math.abs(site.x*.018+site.z*.039),launched:-Infinity,
+    let altitude=id==="mesa"?18:id==="neon"?10.5:8.8;
+    for(const crossing of world.flyovers){
+      const gap=Math.abs(site.arc-world.sampleDistances[crossing.stationIndex]);
+      if(Math.min(gap,world.courseLength-gap)<65)altitude=Math.max(altitude,15.2);
+    }
+    for(const road of world.shortcutRoads)if(road.elevated && nearestPointOnPath(site.focus,road.points,false).distance<62)
+      altitude=Math.max(altitude,Math.max(...road.heightProfile)+6.6);
+    areas.push({site,start:site.arc,altitude,phase:Math.abs(site.x*.018+site.z*.039),launched:-Infinity,
       floorBird:id!=="mesa" && site.index%4===0});
   }
   let n=0,slice=0,lastTime=-1,lastMoving=true;
@@ -106,16 +114,19 @@ export function districtBirds(world,root,sites){
       const h=flight.heading,ds=radius*Math.cos(w),dl=-width*Math.sin(w);
       const yaw=Math.atan2(-Math.sin(h)*ds+Math.cos(h)*dl,-Math.cos(h)*ds-Math.sin(h)*dl);
       const x=flight.x,z=flight.z,bank=.15+.23*Math.pow(Math.abs(Math.sin(w)),3);
-      const alt=(id==="mesa"?18:id==="neon"?10.5:8.8)+2.3*Math.sin(w+.7)+i*.48;
+      const alt=area.altitude+2.3*Math.sin(w+.7)+i*.48;
       const beating=id==="mesa"?.24:clamp(.42+.72*Math.sin(t*.72+i*1.8+area.phase),.06,1);
       put(x,alt,z,yaw,bank,plumage[id].size*(1-.045*(i%3)),beating*Math.sin(t*(id==="neon"?15.5:8.6)+i*1.7),0);
     }
   }
-  function ground(area,t,focus,moving){
+  function ground(area,t,focus,moving,driverSpeed){
     const site=area.site;
     lotPoint(site,site.city?3.62:Math.max(6.5,site.a[1]-1.2),site.city?2.75:1.55,perch);
     const distance=perch.distanceToSquared(focus);
-    if(moving && distance<27*27 && area.launched===-Infinity)area.launched=t;
+    const approaching=distance<(area.lastRange??distance)+.03;
+    const startle=clamp(9+Math.abs(driverSpeed)*.55,10,32);
+    if(moving && Math.abs(driverSpeed)>1.3 && approaching && distance<startle*startle && area.launched===-Infinity)area.launched=t;
+    area.lastRange=distance;
     if(distance>80*80 && t-area.launched>11)area.launched=-Infinity;
     const flight=t-area.launched,air=moving && Number.isFinite(flight);
     if(air && flight>5.8)return;
@@ -128,7 +139,7 @@ export function districtBirds(world,root,sites){
       put(x,alt,z,direction,-.09*run,size,Math.sin(t*17+i)*run,1-run,-run*.31);
     }
   }
-  return {areas,mesh,update(dt,time,focus,moving){
+  return {areas,mesh,update(dt,time,focus,moving,driverSpeed=0){
     slice-=dt;
     if(moving===lastMoving && time>=lastTime && slice>0 && lastFocus.distanceToSquared(focus)<36*36)return;
     slice=moving?(compact?1/24:1/36):.30;lastTime=time;lastMoving=moving;lastFocus.copy(focus);
@@ -136,7 +147,7 @@ export function districtBirds(world,root,sites){
     for(const area of areas){
       const d=point.set(area.site.focus.x,0,area.site.focus.z).distanceToSquared(focus);
       if(d>(compact?179:238)**2){if(time-area.launched>11)area.launched=-Infinity;continue;}
-      if(area.floorBird)ground(area,t,focus,moving);
+      if(area.floorBird)ground(area,t,focus,moving,driverSpeed);
       formation(area,t);if(n>=capacity)break;
     }
     mesh.count=n;mesh.visible=n>0;

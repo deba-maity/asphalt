@@ -124,7 +124,8 @@ export function makeStreetLife(world,lots) {
       loadCast(kind).then(gltf=>{
         if(retired)return;
         slot.figure=performer(gltf,kind);slot.figure.body.visible=false;
-        root.add(slot.figure.body);poseIn=0;
+        if(slot.site)root.add(slot.figure.body);
+        poseIn=0;
       }).catch(()=>{slot.retry=performance.now()+15000;}).finally(()=>{slot.pending=false;});
     }
     return slot;
@@ -136,13 +137,20 @@ export function makeStreetLife(world,lots) {
       if(d<reach*reach)near.push({site,d});
     }
     near.sort((u,v)=>u.d-v.d);
-    for(const slot of slots){slot.site=null;if(slot.figure)slot.figure.body.visible=false;}
+    for(const slot of slots)slot.site=null;
     let remaining=capacity;
     for(const {site} of near){
       const cast=castList(site);
       if(cast.length>remaining)continue;
       for(const [kind,role] of cast)Object.assign(take(kind),{site,role});
       remaining-=cast.length;if(!remaining)break;
+    }
+    // Three walks even invisible bone hierarchies to update world matrices.
+    // Keep the pool, but attach only the characters the camera can encounter.
+    for(const slot of slots)if(slot.figure){
+      const body=slot.figure.body;body.visible=!!slot.site;
+      if(slot.site && body.parent!==root)root.add(body);
+      if(!slot.site && body.parent)body.removeFromParent();
     }
   }
   function renderCast(time) {
@@ -176,7 +184,7 @@ export function makeStreetLife(world,lots) {
     for(const mesh of [shadows,leashes]){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;}
   }
   return {sites,root,slots,birds,
-    update(dt,time,focus,distance,moving){
+    update(dt,time,focus,distance,moving,driverSpeed=0){
       if(!focus)return;
       const jumped=focus.distanceToSquared(lastFocus)>32*32;
       surveyIn-=dt;poseIn-=dt;
@@ -187,7 +195,7 @@ export function makeStreetLife(world,lots) {
       if(poseIn<=0 || moving!==lastMoving){
         renderCast(moving?time:0);poseIn=world.lowPower?1/20:1/30;lastMoving=moving;
       }
-      birds.update(dt,time,focus,moving);
+      birds.update(dt,time,focus,moving,driverSpeed);
     },
     dispose(){
       retired=true;
