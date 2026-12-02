@@ -43,6 +43,15 @@ function parcelModel(district,variant) {
     const kiosk=[0x34595b,0x694644,0x334e58][variant];
     box(0x71726b,0,.10,0,9,.20,12);
     box(kiosk,1,1.46,1.2,3.9,2.7,4.6);
+    for(const end of [-1,1]){
+      const z=1.2+end*2.32;
+      box(steel,2.92,1.45,z,.10,2.73,.10);
+      box(wood,.86,.35,z,3.66,.15,.085);
+      for(let rib=0;rib<4;rib++)box(0x434b47,2.49,1.46+rib*.10,z+end*.06,.58,.038,.10);
+      box(steel,-.91,1.45,z,.10,2.73,.10);
+    }
+    box(0x353e3b,1,.21,1.2,4.04,.23,4.72);
+    for(let seam=-4.8;seam<=5;seam+=1.6)box(0x646762,-2.9,.202,seam,3.2,.012,.025);
     box(0x383d3d,1,2.98,1.2,5.1,.26,5.4);
     box(cream,-1.04,2.13,1.2,.10,1.14,3.8);
     for(const z of [-.45,.55,1.55,2.85]) box(steel,-1.11,2.13,z,.11,1.14,.06);
@@ -243,6 +252,23 @@ function buildShop(id, variant, box, part) {
   }
 }
 
+function kioskWindows(variant){
+  const regions=[[.019,.392],[.565,.734],[.839,.929]];
+  const panes=[];
+  function pane(width,height,center,yaw,u0,u1,v0,v1){
+    const geometry=new THREE.PlaneGeometry(width,height),uv=geometry.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,u0+(u1-u0)*uv.getX(i),v0+(v1-v0)*uv.getY(i));
+    geometry.rotateY(yaw).translate(...center);panes.push(geometry);
+  }
+  const [lo,hi]=regions[variant];
+  pane(3.81,1.14,[-1.099,2.13,1.2],-Math.PI/2,lo,hi,.23,.81);
+  for(const side of [-1,1]){
+    pane(.89,2.36,[.18,1.39,1.2+side*2.356],side>0?0:Math.PI,.418,.545,.16,.80);
+    pane(.84,1.06,[1.55,1.96,1.2+side*2.356],side>0?0:Math.PI,lo,hi,.27,.72);
+  }
+  const glass=mergeGeometries(panes);panes.forEach(p=>p.dispose());return glass;
+}
+
 function shopFront(variant) {
   const geometry=new THREE.PlaneGeometry(10.3,5.40);
   const uv=geometry.attributes.uv;
@@ -309,6 +335,10 @@ export function furnishRoadside(world, lots) {
   const pivot=new THREE.Object3D(), floor=id==="neon"?-.095:-.35;
   const planterShrubs=[];
   let photo;
+  if(id==="neon"){
+    const map=world.cityMats.storefront.map;
+    photo=world.material({map,emissiveMap:map,emissive:0xc8b4a0,emissiveIntensity:.35,roughness:.58});
+  }
   if (districtShops[id]) {
     addShopApproaches(world,lots);
     const map=districtTexture(regionalPhoto(districtShops[id],world.textureProfile),"#9c8a76");
@@ -335,7 +365,8 @@ export function furnishRoadside(world, lots) {
     });
     world.installInstance("roadsideLots"+variant,geometry,material,matrices);
     if(id==="mesa" && variant===0)sandstoneOutcrops(world,matrices);
-    if(photo && variant>0) world.installInstance("roadsideLotsFront"+variant,world.trackGeometry(shopFront(variant)),photo,matrices);
+    if(id==="neon")world.installInstance("roadsideLotsGlass"+variant,world.trackGeometry(kioskWindows(variant)),photo,matrices);
+    else if(photo && variant>0) world.installInstance("roadsideLotsFront"+variant,world.trackGeometry(shopFront(variant)),photo,matrices);
   }
   for (const object of world.group.children) {
     if (object.name.startsWith("instances:roadsideLots")) object.userData.planting=true;

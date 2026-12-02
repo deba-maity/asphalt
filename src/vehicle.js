@@ -1190,6 +1190,11 @@ export function animateVehicle(
 
   for (const light of d.headLights) light.color.setHex(0xe8fbff);
   d.brakeAmount = damp(d.brakeAmount || 0, braking ? 1 : 0, braking ? 26 : 12, dt);
+  if(d.signals){
+    const blink=Number((time+(d.signalPhase || 0))%.78<.38);
+    const left=d.signalSide===-1 || d.hazards,right=d.signalSide===1 || d.hazards;
+    d.signals.value.set(left?blink:0,right?blink:0,d.brakeAmount);
+  }
   for (const light of d.brakeLights) {
     light.color.setRGB(.60 + .40*d.brakeAmount, .008 + .10*d.brakeAmount, .016 + .035*d.brakeAmount);
     if (light.emissive) light.emissiveIntensity = .8 + 2.2*d.brakeAmount;
@@ -1226,7 +1231,9 @@ export function animateVehicle(
 export function applyStreetLighting(vehicle, lighting) {
   if (!lighting) return;
   const paint = vehicle.userData.paint;
-  paint.onBeforeCompile = shader => {
+  const previous=paint.onBeforeCompile,previousKey=paint.customProgramCacheKey();
+  paint.onBeforeCompile = (shader,renderer) => {
+    previous.call(paint,shader,renderer);
     shader.uniforms.districtOcclusion = { value: lighting.texture };
     shader.uniforms.districtShade = lighting.strength;
     if(lighting.irradiance) shader.uniforms.streetLamps={value:lighting.irradiance};
@@ -1245,7 +1252,7 @@ export function applyStreetLighting(vehicle, lighting) {
         #include <opaque_fragment>
       `);
   };
-  paint.customProgramCacheKey = () => lighting.irradiance ? "nightshift-painted-avenue" : "nightshift-painted-street";
+  paint.customProgramCacheKey = () => previousKey+(lighting.irradiance ? "/painted-avenue" : "/painted-street");
   paint.needsUpdate = true;
 }
 

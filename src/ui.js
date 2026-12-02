@@ -174,6 +174,12 @@ export class UI {
   action(action, data) {
     if (["start","daily-trial","take-challenge","join","lobby-start","restart-solo"].includes(action)) this.game.audio.unlock();
     if (action === "pause") this.game.togglePause();
+    if (action === "photo-mode" && this.game.paused && !this.networked) {
+      import("./photo-mode.js").then(({openPhotoMode})=>{
+        if(this.photoMode || !this.game.paused || !this.game.player || this.game.displayLost)return;
+        this.photoMode=openPhotoMode(this.root,this.game,()=>{this.photoMode=null;});
+      }).catch(()=>this.toast("Could not open the camera"));
+    }
     if (action === "skip-getaway") this.game.skipGetawayScene();
     if (action === "skip-pit-scene") {this.pitScene?.close();this.pitScene=null;}
     if(action==="daily-trial" && this.layer.querySelector(".start-page") && this.offeredDaily){
@@ -894,6 +900,7 @@ export class UI {
   }
 
   setRunning(running) {
+    if(!running)this.photoMode?.close();
     if (!running) { this.hud.hidden = true; this.routeMap = null; this.updateService(0); }
   }
   updateService(seconds,player) {
@@ -1250,6 +1257,7 @@ export class UI {
     }
   }
   pause(paused) {
+    if(!paused)this.photoMode?.close();
     this.getawayStory.pause(paused);
     this.pitScene?.pause(paused);
     if (paused && !this.darePanel.hidden && this.crewVoice && !this.crewVoice.paused) {
@@ -1266,11 +1274,12 @@ export class UI {
     }
     this.root.insertAdjacentHTML(
       "beforeend",
-      `<div class="pause-overlay"><p>PAUSED</p><small class="pause-driving">${this.drivingHelp()}</small><button class="primary" data-action="resume">RESUME</button>${this.game.phase === "play" ? '<button data-action="recover">RETURN TO LAST GATE</button>' : ""}${!this.networked ? '<button data-action="restart-solo">RESTART RUN</button>' : ""}<button data-action="home">QUIT TO MENU</button><details class="pause-graphics"><summary>Graphics · ${QUALITY_LABELS[this.game.qualityMode].split(" · ")[0].toLowerCase()}</summary><label>Graphics profile<select id="pause-graphics">${this.graphicsOptions()}</select></label><small>Resolution changes now. Roadside density changes on the next run.</small></details></div>`,
+      `<div class="pause-overlay"><p>PAUSED</p><small class="pause-driving">${this.drivingHelp()}</small><button class="primary" data-action="resume">RESUME</button>${this.game.phase === "play" ? '<button data-action="recover">RETURN TO LAST GATE</button>' : ""}${this.game.phase==="play" && !this.networked && !this.game.player?.pit ? '<button data-action="photo-mode">PHOTO MODE</button>' : ""}${!this.networked ? '<button data-action="restart-solo">RESTART RUN</button>' : ""}<button data-action="home">QUIT TO MENU</button><details class="pause-graphics"><summary>Graphics · ${QUALITY_LABELS[this.game.qualityMode].split(" · ")[0].toLowerCase()}</summary><label>Graphics profile<select id="pause-graphics">${this.graphicsOptions()}</select></label><small>Resolution changes now. Roadside density changes on the next run.</small></details></div>`,
     );
     if(this.game.displayLost)this.displayStatus(true);
   }
   displayStatus(lost) {
+    if(lost)this.photoMode?.close();
     const panel=this.root.querySelector(".pause-overlay");
     if (!panel) {
       if (lost && this.game.preview) this.toast("Restoring the vehicle preview…");
@@ -1278,7 +1287,7 @@ export class UI {
     }
     panel.querySelector(".pause-driving").textContent=lost ?
       "Restoring the display. Your car and race clock are paused." : this.drivingHelp();
-    for(const button of panel.querySelectorAll('[data-action="resume"],[data-action="recover"],[data-action="restart-solo"]')) button.disabled=lost;
+    for(const button of panel.querySelectorAll('[data-action="photo-mode"],[data-action="resume"],[data-action="recover"],[data-action="restart-solo"]')) button.disabled=lost;
   }
   toast(message) {
     const n = this.root.querySelector("#toast");

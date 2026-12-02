@@ -4382,6 +4382,7 @@ export class World {
       const traffic = createVehicle(spec, color);
 
       traffic.scale.setScalar(.94);
+      traffic.userData.signalPhase=(i*.317)%.78;
 
       const routeIndex = Math.floor((i + 1) * this.samples.length / (count + 1));
 
@@ -4775,6 +4776,12 @@ export class World {
       const oldLane=traffic.lane;
       if (this.mode === "escape") {
         const targetLane=time<(traffic.yieldUntil??0) ? Math.sign(traffic.cruisingLane)*8 : traffic.cruisingLane;
+        const direction=Math.sign(targetLane-traffic.lane);
+        if(Math.abs(targetLane-traffic.lane)>.22){
+          traffic.signalSide=direction;traffic.signalUntil=time+.60;
+        }
+        traffic.mesh.userData.signalSide=time<traffic.signalUntil?traffic.signalSide:0;
+        traffic.mesh.userData.hazards=traffic.barrierLimit<.8 && traffic.speed<1.4;
         // Turning onto the shoulder takes distance. A stopped car stays where it stopped.
         const step=dt*Math.min(2.0,traffic.speed*.27);
         traffic.lane+=clamp(targetLane-traffic.lane,-step,step);

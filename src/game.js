@@ -2114,6 +2114,9 @@ export class Game {
     if (this.pursuitContact) return "CONTACT";
     if (this.pursuit.clearTime > 0) return "BREAKAWAY · " + Math.ceil(breakawaySeconds - this.pursuit.clearTime) + "S";
     if (this.pursuit.notice > 0) return "LOST A UNIT";
+    const patrol=this.getaway?.drivers;
+    if(patrol?.reacquiredUntil>this.time)return "VISUAL REGAINED";
+    if(patrol?.lastSeen && this.time-patrol.lastSeen.time>=3.3)return "PATROL SEARCHING";
     if (this.player.roadBranch) {
       const following=this.actors.some(a=>a.police && !a.disabledFor && a.patrolCut?.route.road===this.player.roadBranch);
       return following ? "PATROL ON YOUR SHORTCUT" : "UNITS ON MAIN ROAD";

@@ -98,3 +98,21 @@ test("reinforcements choose a clear position behind the player on a crowded stra
   assert.ok(Number.isFinite(point.x));
   for(const car of world.traffic)assert.ok(Math.hypot(point.x-car.mesh.position.x,point.z-car.mesh.position.z)>8.5);
 });
+
+test("a radio report keeps its last known route and expires when the player vanishes behind a deck",()=>{
+  const {drivers,game,world,unit,road}=fixture();
+  const first=drivers.snapshot(game,unit,21,34);
+  assert.ok(unit.hasVisual && first.tracked);assert.equal(first.report.branch,road);
+  const backup={...unit,patrolSlot:1,disabledFor:5};
+  game.time=.5;game.player.mesh.position.y=6;game.player.roadBranch=null;
+  unit.patrolCut={route:drivers.branches.get(road)};
+  const radio=drivers.observation(game,unit,34);
+  assert.equal(unit.hasVisual,false);assert.equal(radio,first.report);
+  game.time=5.5;
+  const search=drivers.snapshot(game,backup,21,34);
+  assert.equal(search.tracked,false);assert.equal(search.mode,"search");
+  game.player.mesh.position.y=world.roadSurfaceY;unit.patrolCut=null;
+  const found=drivers.snapshot(game,unit,21,34);
+  assert.ok(unit.hasVisual && found.tracked && drivers.reacquiredUntil>game.time);
+  assert.equal(found.report.branch,null);
+});

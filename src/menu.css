@@ -358,3 +358,42 @@
   #hud[data-district] #drive-detail { font-size:12px; }
   #hud .touch-weapons { right:max(14px,env(safe-area-inset-right)); bottom:max(145px,calc(env(safe-area-inset-bottom) + 131px)); gap:6px; }
 }
+
+#ui-root.taking-photo #hud, #ui-root.taking-photo .pause-overlay { visibility:hidden; }
+.photo-mode[open] {
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box;
+  padding:0; border:0; margin:0; color:#f4f3ec; background:transparent; pointer-events:auto;
+  font-family:"Barlow Condensed",Arial,sans-serif; overflow:hidden; user-select:none;
+}
+.photo-mode::backdrop { background:transparent; }
+.photo-pan { position:absolute; inset:0; touch-action:none; cursor:grab; }
+.photo-pan:active { cursor:grabbing; }
+.photo-mode header,.photo-mode footer {
+  position:absolute; left:0; right:0; display:flex; align-items:center; gap:12px;
+  padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right)); pointer-events:none;
+}
+.photo-mode header { top:0; padding-top:max(14px,env(safe-area-inset-top)); padding-bottom:18px; justify-content:space-between; background:linear-gradient(#0c141b99,transparent); }
+.photo-mode header div { display:grid; gap:2px; }
+.photo-mode header small,.photo-zoom { font:600 11px/1.3 "Barlow Condensed",Arial,sans-serif; letter-spacing:.07em; text-transform:uppercase; }
+.photo-mode header strong { font:700 25px/1 "Barlow Condensed",sans-serif; }
+.photo-mode footer { bottom:0; justify-content:center; padding-top:28px; padding-bottom:max(16px,env(safe-area-inset-bottom)); background:linear-gradient(transparent,#0b141cc9); }
+.photo-mode button,.photo-zoom {
+  pointer-events:auto; border:1px solid #98a9a37a; border-radius:5px; color:#f6f4ea; background:#172229ed; min-height:44px;
+}
+.photo-mode button { padding:8px 14px; cursor:pointer; font:600 14px/1.1 "Barlow Condensed",Arial,sans-serif; }
+.photo-mode button:focus-visible,.photo-zoom:focus-within { outline:2px solid #a8ebd0; outline-offset:2px; }
+.photo-lenses { display:flex; pointer-events:auto; }
+.photo-lenses button { border-radius:0; border-right-width:0; }
+.photo-lenses button:first-child { border-radius:5px 0 0 5px; }
+.photo-lenses button:last-child { border-radius:0 5px 5px 0; border-right-width:1px; }
+.photo-lenses button[aria-pressed="true"] { background:#b2ddc9; color:#15241f; }
+.photo-zoom { display:flex; align-items:center; gap:9px; padding:0 12px; box-sizing:border-box; }
+.photo-zoom input { width:clamp(65px,10vw,135px); accent-color:#a7dcc4; }
+.photo-mode .photo-save { background:#e4ab77; color:#211910; border-color:#f0cb9e; }
+.photo-status:not(:empty) { position:absolute; bottom:calc(100% - 16px); padding:5px 10px; background:#142126eb; border-radius:4px; font-size:13px; }
+@media(max-width:520px){
+  .photo-mode footer { flex-wrap:wrap; gap:7px; }
+  .photo-mode button { font-size:13px; padding:7px 10px; }
+  .photo-mode header strong { font-size:21px; }
+  .photo-zoom { min-width:110px; }
+}

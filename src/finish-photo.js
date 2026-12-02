@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { raceTime } from "./timing.js";
 
+export function photoGuides(course){
+  const arrows=course.group.children.filter(object=>/^instances:(routeGuidanceArrows|shortcutArrows):/.test(object.name));
+  return [...arrows,course.gateBeacon,course.branchGate,course.passedArch].filter(object=>object?.visible);
+}
+
 // A second view of the real crossing, including paint, opponents, light and
 // steering pose. Copy the backbuffer before the next animation frame clears it.
 export function captureFinishPhoto(game, title, seconds) {
@@ -27,8 +32,7 @@ export function captureFinishPhoto(game, title, seconds) {
   if (!ctx) return null;
   const originalSize = renderer.getSize(new THREE.Vector2());
   const originalScale = renderer.getPixelRatio();
-  const guides = course.group.children.filter(object => object.visible &&
-    /^instances:(routeGuidanceArrows|shortcutArrows):/.test(object.name));
+  const guides = photoGuides(course);
   try {
     // Expose one full-resolution frame without permanently raising race cost.
     // This only changes the drawing buffer, preserving the canvas CSS layout.

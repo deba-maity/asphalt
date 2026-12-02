@@ -89,6 +89,8 @@ export class PatrolDrivers {
   constructor(world,difficulty) {
     this.world=world;
     this.reaction={easy:.34,medium:.24,hard:.16}[difficulty]??.24;
+    this.sightRange={easy:75,medium:88,hard:102}[difficulty]??88;
+    this.lastSeen=null;this.reacquiredUntil=0;
     this.branches=new Map(world.shortcutRoads.map(road=>[road,branchRoute(world,road)]));
   }
 
@@ -129,10 +131,31 @@ export class PatrolDrivers {
     return {shift,metres};
   }
 
+  observation(game,unit,gap) {
+    const p=game.player,path=unit.patrol,here=unit.mesh.position,there=p.mesh.position;
+    const dx=there.x-here.x,dz=there.z-here.z,range=Math.hypot(dx,dz);
+    const forward=-Math.sin(path.heading)*dx-Math.cos(path.heading)*dz;
+    const branch=p.roadBranch || p.cut?.road || null,same=branch===(unit.patrolCut?.route.road??null);
+    // A folded-back hairpin or a separate overhead deck can put two icons
+    // close on the map even though the drivers cannot see one another.
+    const visible=unit.disabledFor<=0 && range<=this.sightRange && forward>=-36
+      && (same || Math.abs(here.y-there.y)<2.8)
+      && (!same || Math.abs(gap)<27 || range>Math.abs(gap)*.82);
+    if(visible){
+      if(this.lastSeen && game.time-this.lastSeen.time>3.3)this.reacquiredUntil=game.time+1.8;
+      this.lastSeen={time:game.time,station:p.courseDistance??this.world.mainLocation(p).distance,
+        speed:Math.max(0,p.speed),branch};
+    }
+    unit.hasVisual=visible;
+    return this.lastSeen;
+  }
+
   snapshot(game,unit,station,gap) {
     const w=this.world,p=game.player,path=unit.patrol,cut=unit.patrolCut,slot=unit.patrolSlot;
-    const branch=p.roadBranch || p.cut?.road;
-    const same=branch===(cut?.route.road??null) || !branch && !cut;
+    const report=this.observation(game,unit,gap);
+    const age=report?game.time-report.time:Infinity,tracked=age<3.3;
+    const branch=tracked?report.branch:null;
+    const same=unit.hasVisual && branch===(cut?.route.road??null);
     const own=footprint(unit.mesh),others=[];
     const push=(actor,arc,lane,speed)=>{
       const delta=patrolGap(station,arc,w.courseLength);
@@ -162,7 +185,7 @@ export class PatrolDrivers {
       if(ahead<103 && (!opening || ahead<opening.gap))opening={gap:ahead,side:b.openSide};
     }
     const regroup=unit.regroupTime>0,wing=slot===1 || slot===3;
-    let mode="chase", preferred=unit.patrolLane, spacing=0;
+    let mode=tracked?"chase":"search", preferred=unit.patrolLane, spacing=0;
     let chaseBranch;
     if(cut){
       preferred=clamp(path.lane,-2.5,2.5);mode="cut";
@@ -185,7 +208,7 @@ export class PatrolDrivers {
     const plan=choosePatrolLane({lane:path.lane,preferred,speed:unit.speed,halfWidth:own.width,halfLength:own.length,
       others,opening,previous:unit.patrolPlan?.lane});
     if(cut)plan.lane=clamp(plan.lane,-4.1,4.1);
-    return {...plan,spacing,mode,chaseBranch};
+    return {...plan,spacing,mode,chaseBranch,tracked,report};
   }
 
   move(game,unit,dt) {
@@ -205,8 +228,12 @@ export class PatrolDrivers {
     const skill=clamp(1+(unit.skill-.87)*.6,.88,1.16);
     const top=unit.spec.maxSpeed/5.7*(.78+(game.heat-1)*.041)*skill;
     const corner=unit.patrolCut?top*.76:(w.trafficLimits?.[path.index]??17)*3.2+8;
-    let target=clamp(player.speed+(gap-plan.spacing)*.66,0,Math.min(top*(loose?.79:1),corner));
-    if(gap< -25)target=Math.min(corner,top*.45);
+    const report=plan.report;
+    const estimated=report?report.station+Math.min(3.3,Math.max(0,game.time-report.time))*report.speed:at;
+    const reportedGap=patrolGap(at,estimated,w.courseLength);
+    const pace=plan.tracked?report.speed+(reportedGap-plan.spacing)*.66:top*(.70+(unit.patrolSlot%3)*.045);
+    let target=clamp(pace,0,Math.min(top*(loose?.79:1),corner));
+    if(plan.tracked && reportedGap< -25)target=Math.min(corner,top*.45);
     if(unit.regroupTime>0)target=Math.min(target,Math.max(0,player.speed-7));
     if(unit.disabledFor>0)target=0;
     target=Math.min(target,plan.cap);

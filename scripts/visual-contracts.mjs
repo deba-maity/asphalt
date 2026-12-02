@@ -53,6 +53,33 @@ try {
     }
     sampleSwatch(0);await loaded;sampleSwatch(1);
     texture.dispose();plane.dispose();swatchMat.dispose();
+    const trafficScene=new THREE.Scene(),trafficCamera=new THREE.PerspectiveCamera(37,1.6,.1,50);
+    trafficScene.add(new THREE.HemisphereLight(0xffffff,0x444444,.7));
+    trafficCamera.position.set(0,1.15,5.9);trafficCamera.lookAt(0,.84,0);
+    for(const commuter of ["hatch","coupe"]){
+      const car=createVehicle({kind:"car",commuter},"#32455a");
+      trafficScene.add(car);
+      const sample=(side,braking,time)=>{
+        car.userData.signalSide=side;
+        animateVehicle(car,0,false,time,0,braking,false,.1);
+        renderer.render(trafficScene,trafficCamera);
+        const pixels=new Uint8Array(480*300*4);
+        gl.readPixels(0,0,480,300,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        return pixels;
+      };
+      const off=sample(0,false,.1),left=sample(-1,false,.1),right=sample(1,false,.1),brake=sample(0,true,.52);
+      function changed(image,start,end,channel){
+        let count=0;
+        for(let y=0;y<300;y++)for(let x=start;x<end;x++){
+          const at=(y*480+x)*4+channel;
+          if(image[at]>off[at]+18)count++;
+        }
+        return count;
+      }
+      if(changed(left,0,240,1)<4 || changed(right,240,480,1)<4 || changed(brake,0,480,0)<8)
+        throw Error("Civilian rear lenses must visibly indicate each side and braking: "+commuter);
+      disposeVehicle(car);
+    }
     const results=[];
     for(const spec of vehicles) {
       const model=createVehicle(spec,spec.color);scene.add(model);

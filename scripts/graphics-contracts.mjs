@@ -48,6 +48,41 @@ try {
   await page.waitForLoadState("networkidle");
   assert(images.some(url=>url.includes("coast-shops.webp")) && !images.some(url=>url.includes("coast-shops-mobile.webp")),"Manual High uses the original storefronts on a phone");
   await page.getByRole("button",{name:"Pause race"}).tap();
+  const original=await page.evaluate(()=>{
+    const g=window.__nightshift.game;
+    return {clock:g.elapsed,position:g.camera.position.toArray(),rotation:g.camera.quaternion.toArray(),fov:g.camera.fov};
+  });
+  await click("photo-mode");
+  const camera=page.getByRole("dialog",{name:"Photo mode"});
+  await camera.getByRole("button",{name:"Front",exact:true}).tap();
+  await page.waitForFunction(()=>window.__nightshift.game.camera.fov===49);
+  assert.notDeepEqual(await page.evaluate(()=>window.__nightshift.game.camera.position.toArray()),original.position);
+  const download=page.waitForEvent("download");
+  await camera.getByRole("button",{name:"Save photo"}).tap();
+  const shot=await download, parts=[];
+  assert.match(shot.suggestedFilename(),/^apex-alibi-coast-.*[.]jpg$/);
+  for await(const chunk of await shot.createReadStream())parts.push(chunk);
+  const jpeg=Buffer.concat(parts);
+  assert.equal(jpeg.readUInt16BE(0),0xffd8);
+  const visible=await page.evaluate(async image=>{
+    const blob=await fetch("data:image/jpeg;base64,"+image).then(r=>r.blob());
+    const bitmap=await createImageBitmap(blob), sample=document.createElement("canvas");
+    sample.width=32;sample.height=24;
+    const ctx=sample.getContext("2d");ctx.drawImage(bitmap,0,0,32,24);
+    const pixels=ctx.getImageData(0,0,32,24).data;
+    let lo=255,hi=0;
+    for(let i=0;i<pixels.length;i+=4){lo=Math.min(lo,pixels[i]);hi=Math.max(hi,pixels[i]);}
+    bitmap.close();return hi-lo;
+  },jpeg.toString("base64"));
+  assert.ok(visible>32,"Downloaded photo contains the rendered scene");
+  await page.keyboard.press("Escape");
+  await camera.waitFor({state:"detached"});
+  const restored=await page.evaluate(()=>{
+    const g=window.__nightshift.game;
+    return {clock:g.elapsed,position:g.camera.position.toArray(),rotation:g.camera.quaternion.toArray(),fov:g.camera.fov};
+  });
+  assert.deepEqual(restored,original);
+  assert.equal(await page.evaluate(()=>window.__nightshift.game.paused),true);
   await page.locator(".pause-graphics summary").tap();
   await page.locator("#pause-graphics").selectOption("battery");
   const paused=await page.evaluate(()=>{
