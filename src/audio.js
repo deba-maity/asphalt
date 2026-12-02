@@ -1,5 +1,6 @@
 import { storage } from "./storage.js";
 import { powertrain, revMix } from "./powertrain.js";
+import {Tachometer} from "./tachometer.js";
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const bankURLs = import.meta.glob("./engines/*.mp3", {eager:true,query:"?url",import:"default"});
@@ -11,6 +12,7 @@ const loopURLs = {
 };
 const bandSeconds = 1.5;
 const anchors = [.17,.49,.84];
+const boostURL = new URL("./cinematic/nitro-pressure.mp3", import.meta.url).href;
 
 function gain(context, value, output) {
   const node = context.createGain();
@@ -53,10 +55,10 @@ export class AudioEngine {
     this.exhaust = gain(ctx, .01, this.intake);
 
     this.motor = ctx.createOscillator();
-    this.motor.type = "triangle";
-    this.motorGain = gain(ctx, 0, this.master);
+    this.motorGain = gain(ctx, 0, this.intake);
     this.motor.connect(this.motorGain);
     this.motor.start();
+    this.motorWaves = new Map();
 
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const pcm = this.noise.getChannelData(0);
@@ -86,6 +88,31 @@ export class AudioEngine {
     }).catch(()=>{});
   }
 
+  audition(spec,onEnd) {
+    if(this.active || !this.enabled || !this.open())return null;
+    this.start(spec);
+    const revision=this.revision, tach=new Tachometer(spec);
+    let frame=0,previous=performance.now(),elapsed=0,closed=false;
+    const finish=()=>{
+      if(closed)return;closed=true;cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange",visibility);
+      if(this.revision===revision)this.stop();
+      onEnd();
+    };
+    const visibility=()=>{if(document.hidden)finish();};
+    const tick=stamp=>{
+      if(this.revision!==revision || !this.enabled || document.hidden){finish();return;}
+      const dt=Math.min((stamp-previous)/1000,.12);previous=stamp;elapsed+=dt;
+      // A short pull through the first three gears followed by a throttle lift.
+      const kmh=spec.maxSpeed*(.095+.47*Math.min(1,elapsed/2.1)-.07*Math.max(0,elapsed-2.1));
+      const speed=kmh/5.7, gas=elapsed<2.1?1:0;
+      tach.update(speed,gas,false,dt);this.update(speed,false,tach,false);
+      if(elapsed>=2.85){finish();return;}
+      frame=requestAnimationFrame(tick);
+    };
+    document.addEventListener("visibilitychange",visibility);frame=requestAnimationFrame(tick);return finish;
+  }
+
   start(spec, pursuit = false) {
     this.stopVoice();
     this.pursuit = pursuit;
@@ -93,7 +120,56 @@ export class AudioEngine {
     this.active = true;
     this.lastGear = 1;
     this.lastLoad = 0;
+    this.overrunAt=0;this.cutUntil=0;
     this.setMuted(false);
+  }
+
+  tuneMotor() {
+    const voice=this.voice;
+    if (!voice || this.tunedBank===voice.bank) return;
+    const key=voice.bank;
+    let wave=this.motorWaves.get(key);
+    if (!wave) {
+      // The source exhaust supplies texture. These low-order pressure harmonics
+      // follow the crank even between the three recorded RPM bands.
+      const harmonics = voice.electric ? [1,.17,.32,.03,.05] :
+        key==="eight" || key==="diesel" ? [1,.50,.24,.40,.12,.13,.08] :
+        key==="exotic" || key==="gt" ? [1,.41,.51,.21,.28,.14,.12,.07] : [1,.31,.34,.21,.17,.10];
+      const imag=Float32Array.from([0,...harmonics]);
+      wave=this.context.createPeriodicWave(new Float32Array(imag.length),imag);
+      this.motorWaves.set(key,wave);
+    }
+    this.motor.setPeriodicWave(wave);this.tunedBank=key;
+  }
+
+  warmBoost() {
+    if (this.boostBuffer || this.boostRequest) return;
+    this.boostRequest=fetch(boostURL).then(response=>{
+      if (!response.ok) throw Error("Boost audio unavailable");
+      return response.arrayBuffer();
+    }).then(data=>this.context.decodeAudioData(data)).then(buffer=>{
+      this.boostBuffer=buffer;
+      if(this.boostHeld && this.active && !this.muted && this.enabled)this.playBoost(false);
+    }).catch(()=>{}).finally(()=>{this.boostRequest=null;});
+  }
+
+  playBoost(release) {
+    const ctx=this.context, now=ctx.currentTime;
+    if (this.boostVoice) {
+      const old=this.boostVoice;
+      old.level.gain.cancelScheduledValues(now);
+      old.level.gain.setTargetAtTime(0,now,.012);old.source.stop(now+.05);
+      this.boostVoice=null;
+    }
+    if (!this.boostBuffer) return;
+    const source=ctx.createBufferSource(), level=gain(ctx,release ? .38 : .52,this.master);
+    source.buffer=this.boostBuffer;source.connect(level);
+    if(!release){source.loop=true;source.loopStart=.55;source.loopEnd=2.05;}
+    const voice={source,level};this.boostVoice=voice;
+    source.onended=()=>{
+      source.disconnect();level.disconnect();if(this.boostVoice===voice)this.boostVoice=null;
+    };
+    source.start(now,release?2.05:0);
   }
 
   async loadVoice() {
@@ -216,31 +292,66 @@ export class AudioEngine {
     const revs = gauge.fraction, load = gauge.load;
     const {electric,pitch,brightness} = this.voice;
     this.tunnelLevel(tunnel);
-    const road = clamp(Math.abs(speed)/47,0,1);
-    this.intake.frequency.setTargetAtTime((1350+2100*revs+4200*load)*brightness,now,.055);
-    const recordedLevel = electric ? road*(.26+.20*load) : .24+.22*load+.16*revs;
+    const road = clamp(Math.abs(speed)*5.7/(gauge.top || 285),0,1);
+    if(!electric){
+      if(gauge.gear>this.lastGear && this.lastLoad>.42){
+        this.cutUntil=now+.069;
+        this.exhaustTransient(gauge,"shift");
+      }else if(gauge.gear<this.lastGear && road>.12){
+        this.exhaustTransient(gauge,"blip");
+      }else if(load<.12 && this.lastLoad>.63 && revs>.57 && now>=this.overrunAt){
+        this.exhaustTransient(gauge,"lift");this.overrunAt=now+.95;
+      }
+    }
+    this.intake.frequency.setTargetAtTime((850+2650*revs+5900*load)*brightness,now,.045);
+    const recordedLevel = electric ? road*(.39+.36*load) : (.29+.34*load+.21*revs)*(now<this.cutUntil?.45:1);
     this.exhaust.gain.setTargetAtTime(recordedLevel,now,.035);
     revMix(revs,load,this.levels);
     for (let i=0; i<this.sources.length; i++) {
       const {source,volume} = this.sources[i];
-      source.playbackRate.setTargetAtTime(pitch*clamp(Math.pow(revs/anchors[i],.81),.56,2.05), now,.032);
+      source.playbackRate.setTargetAtTime(pitch*clamp(Math.pow(revs/anchors[i],.90),.55,2.15), now,.025);
       volume.gain.setTargetAtTime(this.levels[i],now,.046);
     }
-    const motorFrequency = electric ? 62+road*820+load*45 : clamp(gauge.rpm/60*gauge.pulses,38,950);
+    const motorFrequency = electric ? 73+road*910+load*27 : clamp(gauge.rpm/60*this.voice.pulses,26,1100);
     this.motor.frequency.setTargetAtTime(motorFrequency,now,.028);
-    this.motorGain.gain.setTargetAtTime(electric ? road*(this.sources.length ? .026+.021*load : .053+.053*load) :
-      (this.sources.length ? .010+.016*load : .031+.055*load),now,.055);
-    this.air.frequency.setTargetAtTime(boost ? 2400 : gravel ? 1380 : drifting ? 1880 : 550+road*800,now,.055);
+    this.motorGain.gain.setTargetAtTime(electric ? road*(.023+.055*load) :
+      (this.sources.length ? .021+.065*load : .052+.095*load),now,.035);
+    this.air.frequency.setTargetAtTime(gravel ? 1380 : drifting ? 1880 : 450+road*650,now,.055);
     this.air.Q.setTargetAtTime(drifting && !gravel ? 3.7 : .64,now,.06);
     this.loopLevel("gravel",gravel ? road*(.16+.24*road) : 0,.72+road*.62);
     this.loopLevel("skid",drifting && !gravel ? (.09+.25*road)*clamp(Math.abs(slip)*4,.22,1) : 0,.83+.39*road);
     const tyre = road*road*(gravel ? .10 : .055);
-    this.airGain.gain.setTargetAtTime(tyre+(boost ? .17 : drifting ? .09 : 0),now,.055);
-    if (!electric && gauge.gear > this.lastGear && this.lastLoad > .33) {
-      this.burst(this.voice.bank==="boxer" ? 1550 : 570,.115,.14);
+    this.airGain.gain.setTargetAtTime(tyre+(drifting ? .09 : 0),now,.055);
+    if (!!boost!==!!this.boostHeld) {
+      this.boostHeld=!!boost;
+      if(!this.boostBuffer && boost)this.warmBoost();
+      this.playBoost(!boost);
     }
     this.lastGear = gauge.gear;
     this.lastLoad = load;
+  }
+
+  exhaustTransient(gauge,kind) {
+    const buffer=this.sources[1]?.source.buffer;
+    if(!buffer)return;
+    const ctx=this.context,now=ctx.currentTime,blip=kind==="blip",lift=kind==="lift";
+    const seconds=blip?.21:lift?.13:.083;
+    const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter();
+    source.buffer=buffer;filter.type="lowpass";filter.Q.value=.69;
+    filter.frequency.setValueAtTime(blip?4250:lift?1300:1800,now);
+    filter.frequency.exponentialRampToValueAtTime(blip?1950:520,now+seconds);
+    const rate=this.voice.pitch*clamp(gauge.fraction/.55,.65,1.78);
+    source.playbackRate.setValueAtTime(rate*(blip?.82:1.08),now);
+    source.playbackRate.exponentialRampToValueAtTime(rate*(blip?1.27:.70),now+seconds*.65);
+    const level=gain(ctx,.0001,this.master);
+    level.gain.exponentialRampToValueAtTime(blip?.36:lift?.15:.30,now+(blip?.035:.009));
+    level.gain.exponentialRampToValueAtTime(.0001,now+seconds);
+    source.connect(filter).connect(level);
+    // A real piece of the loaded exhaust, starting on a different pulse at
+    // each shift. No second download or looping gear-change effect.
+    source.onended=()=>{source.disconnect();filter.disconnect();level.disconnect();this.transients?.delete(source);};
+    this.transients??=new Set();this.transients.add(source);
+    source.start(now,bandSeconds+.14+(gauge.gear%4)*.19);source.stop(now+seconds+.005);
   }
 
   burst(frequency, seconds, level, side=0) {
@@ -277,6 +388,9 @@ export class AudioEngine {
   }
 
   stopVoice() {
+    this.boostHeld=false;
+    if(this.boostVoice){this.boostVoice.source.stop();this.boostVoice=null;}
+    for(const source of this.transients || [])source.stop();
     if(this.tunnelSend){this.tunnelSend.gain.setTargetAtTime(0,this.context.currentTime,.01);this.tunnelDepth=0;}
     this.revision++;
     this.loading = false;
@@ -308,6 +422,7 @@ export class AudioEngine {
     this.master.gain.setTargetAtTime(running ? .70 : 0,ctx.currentTime,running ? .025 : .008);
     if (running) {
       ctx.resume().catch(()=>{});
+      this.tuneMotor();this.warmBoost();
       this.loadVoice();
     } else {
       // Give the master fade two audio quanta before freezing the graph.

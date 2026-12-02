@@ -78,6 +78,26 @@ try {
     }
     if (audio.recordings.size>2 || byBank.size!==10) throw Error("Incorrect audio cache or fleet coverage");
     audio.start(vehicles[0],true);
+    await until(()=>audio.boostBuffer && audio.sources.length===3,"Nitro pressure and sports engine decoded");
+    const gauge={fraction:.78,load:1,rpm:5960,top:254,pulses:4,gear:3};
+    audio.update(31,true,gauge,false);
+    const valve=audio.boostVoice.source;
+    if(!valve.loop || valve.loopStart!==.55 || valve.loopEnd!==2.05 || valve.buffer.numberOfChannels!==2)
+      throw Error("Nitro missing its stereo pressure sustain");
+    for(let n=0;n<10;n++)audio.update(31,true,gauge,false);
+    if(audio.boostVoice.source!==valve)throw Error("Holding boost restarted its attack");
+    audio.update(31,false,gauge,false);
+    const release=audio.boostVoice.source;
+    if(release===valve || release.loop)throw Error("Releasing boost did not open the blow-off valve");
+    await until(()=>audio.boostVoice===null,"Nitro release did not end");
+    audio.update(31,false,{...gauge,gear:2},false);
+    if(!audio.transients.size)throw Error("No recorded rev-matching on a downshift");
+    const bank=valve.buffer,left=bank.getChannelData(0),right=bank.getChannelData(1);
+    let width=0,energy=0;
+    for(let i=Math.ceil(bank.sampleRate*.7);i<bank.sampleRate*1.7;i+=8){
+      width+=(left[i]-right[i])**2;energy+=left[i]**2;
+    }
+    if(energy<1 || width/energy<.04)throw Error("Boost pressure bed is silent or mono");
     audio.rotorLevel(1);
     audio.loopLevel("siren",.4,.98,.6);
     await until(()=>audio.loops.get("rotor")?.source && audio.loops.get("siren")?.source,"Missing decoded pursuit audio");

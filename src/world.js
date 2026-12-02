@@ -1,5 +1,5 @@
 import { flyoverLayouts, flyoverEnd, flyoverHalfWidth, distanceToFlyover, flyoverSurface } from "./flyover.js";
-import { followingSpeed, modelFootprint } from "./contact.js";
+import { followingSpeed, hullReach, modelFootprint } from "./contact.js";
 import * as THREE from "three";
 import { districtTexture, districtFacades, regionalPhoto, skies, warmDistrict } from "./district-images.js";
 import {districtLayout, loadDistrictLayout} from "./district-layout.js";
@@ -4604,7 +4604,9 @@ export class World {
       // current surface through the middle of a shortcut even at a crossing.
       if (!following && !junction && actor.cut?.road !== road) continue;
       const pastShortcut = candidate.distance - shortcutHalfWidth;
-      if ((following && !junction) || pastShortcut + (following ? -.4 : .4) < pastEdge) {
+      const aboveJunction = road.elevated &&
+        (actor.roadHeight > this.roadSurfaceY + .22 || road.heightProfile[candidate.index] > this.roadSurfaceY + .22);
+      if ((following && (!junction || aboveJunction)) || pastShortcut + (following ? -.4 : .4) < pastEdge) {
         center = candidate;
         pastEdge = pastShortcut;
         branch = road;
@@ -4621,6 +4623,7 @@ export class World {
       const fraction = (center.index + center.fraction) / (branch.points.length - 1);
       actor.courseDistance = from + ((to - from + this.courseLength) % this.courseLength) * fraction;
     }
+    if (branch?.elevated && actor.roadHeight > this.roadSurfaceY + .08) return true;
     if (pastEdge > shoulderAllowance) {
       const nx = (center.x - position.x) / center.distance;
       const nz = (center.z - position.z) / center.distance;
@@ -4657,6 +4660,16 @@ export class World {
     }
     actor.roadHeight = branch ? THREE.MathUtils.lerp(branch.heightProfile[center.index],
       branch.heightProfile[center.index + 1], center.fraction) : this.roadSurfaceY;
+    // A raised deck has a parapet instead of a shoulder. Apply this to the
+    // rendered position of a network peer as well as to local contact physics.
+    if (branch?.elevated && actor.roadHeight > this.roadSurfaceY + .08 && center.distance > .001) {
+      const pos=actor.mesh.position, nx=(pos.x-center.x)/center.distance, nz=(pos.z-center.z)/center.distance;
+      const outside=center.distance+hullReach(actor.mesh,nx,nz)+.12-shortcutHalfWidth;
+      if(outside>0){
+        pos.x-=nx*outside;pos.z-=nz*outside;
+        deflectVelocity(actor,-nx,-nz,0);
+      }
+    }
   }
 
   axleSurface(actor) {
@@ -4674,45 +4687,25 @@ export class World {
     return {y:rearY-along*rear,slopeX:actor.roadSlopeX+correction*sin,slopeZ:actor.roadSlopeZ+correction*cos};
   }
 
+  roadSupportAt(position, previousHeight, previousRoad) {
+    let support = null;
+    for (const road of this.shortcutRoads) {
+      if (!road.heightProfile?.length) continue;
+      const center = nearestPointOnPath(position, road.points, false);
+      // A peer already on this deck may interpolate past the rail for a frame.
+      // Keep its support long enough for the hull constraint to bring it back.
+      const reach = shortcutHalfWidth + (road === previousRoad ? shoulderAllowance : 0);
+      if (center.distance > reach || (support && center.distance >= support.center.distance)) continue;
+      const height = THREE.MathUtils.lerp(road.heightProfile[center.index], road.heightProfile[center.index + 1], center.fraction);
+      if (road !== previousRoad && Number.isFinite(previousHeight) && height - previousHeight > 1.1 &&
+          this.projectMainRoad(position).distance <= roadHalfWidth + shoulderAllowance) continue;
+      support = {road, center, height};
+    }
+    return support;
+  }
+
   getRoadHeightAt(x, z, previousHeight) {
-    let nearest = Infinity;
-    let height = this.roadSurfaceY;
-
-    for (const shortcut of this.shortcutRoads) {
-      if (!shortcut.heightProfile?.length) continue;
-
-      const points = shortcut.points;
-
-      for (let i = 0; i < points.length - 1; i++) {
-        const a = points[i];
-        const b = points[i + 1];
-        const dx = b.x - a.x;
-        const dz = b.z - a.z;
-        const lenSq = dx * dx + dz * dz || 1;
-        const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / lenSq, 0, 1);
-        const px = a.x + dx * t;
-        const pz = a.z + dz * t;
-        const d = Math.hypot(x - px, z - pz);
-
-        if (d < nearest) {
-          nearest = d;
-          height = THREE.MathUtils.lerp(
-            shortcut.heightProfile[i],
-            shortcut.heightProfile[i + 1],
-            t,
-          );
-        }
-      }
-    }
-
-    if (nearest < 8.9) {
-      // At grade-separated crossings a car beneath a bridge stays on the lower road.
-      if (Number.isFinite(previousHeight) && height - previousHeight > 1.1 &&
-          this.projectMainRoad({ x, z }).distance <= roadHalfWidth + shoulderAllowance) return this.roadSurfaceY;
-      return height;
-    }
-
-    return this.roadSurfaceY;
+    return this.roadSupportAt({x, z}, previousHeight)?.height ?? this.roadSurfaceY;
   }
 
   createVisibilityCells() {
@@ -4762,7 +4755,7 @@ export class World {
       if (this.tide) this.tide.value = time;
       if (this.foliageWind) this.foliageWind.value = time * .74;
     }
-    for (const crossing of this.crossings) crossing.update(animateScenery ? time : 0, focus, distance);
+    for (const crossing of this.crossings) crossing.update(time, focus, distance);
     this.visibilityTimer -= dt;
     if (focus && this.visibilityTimer <= 0) {
       this.visibilityTimer = 0.2;

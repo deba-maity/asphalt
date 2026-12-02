@@ -90,6 +90,20 @@ try {
   }
   await start("error",true);
   assert.equal((await finish()).playing,0);
+  // A decoder-less phone can still follow the arrival, busy meet, car and cast.
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(new URL("blank",url).href);
+  await page.evaluate(async()=>{
+    HTMLMediaElement.prototype.canPlayType=()=>"";
+    const {playGridIntro}=await import("/src/grid-intro.js");
+    window.stillFinish=0;playGridIntro(document.querySelector("main"),false,()=>window.stillFinish++,null,null,"lineup");
+  });
+  for(let index=1;index<=4;index++){
+    const shot=page.locator('[data-still="'+index+'"] video');
+    await shot.waitFor();
+    assert.match(await shot.getAttribute("poster"),new RegExp("meet-still-tall-"+index));
+  }
+  await page.waitForFunction(()=>window.stillFinish===1);
   for(const method of ["button","keyboard","cancel"]) {
     await start("");
     if(method==="cancel"){

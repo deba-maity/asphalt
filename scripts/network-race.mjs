@@ -82,6 +82,18 @@ try {
     remote.mesh.position.copy(remote.target.position); g.updateRemote(remote,1/60);
     return remote.surfaceY > 4.5;
   },ids[0]),'A remote peer renders on the ramp selected by the driver');
+  assert(await guest.evaluate(id=>{
+    const g=window.__nightshift.game, remote=g.remotes.get(id), road=remote.roadBranch;
+    const p=road.points[9], n=road.points[10].clone().sub(p).normalize();
+    const side=n.clone().set(n.z,0,-n.x);
+    const previous=remote.target;
+    const beyond=p.clone().lerp(road.points[10],.5).addScaledVector(side,road.halfWidth+1.7);
+    remote.target={...previous,surface:undefined,position:beyond};
+    remote.mesh.position.copy(beyond);g.updateRemote(remote,1/60);
+    remote.target=previous;
+    const relative=remote.mesh.position.clone().sub(p);
+    return remote.roadBranch===road && remote.surfaceY>1 && relative.dot(side)<road.halfWidth-.3;
+  },ids[0]),'An older peer without a surface ID stays supported and inside the raised parapet');
   // Represent the end of a long first race, then use normal result/rematch UI.
   for(const page of pages)await page.evaluate(()=>{
     const g=window.__nightshift.game;g.elapsed=180;g.time=180;g.lastNetwork=179.9;

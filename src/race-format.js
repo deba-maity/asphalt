@@ -16,6 +16,16 @@ const tyres = {
 const touringTyres = [.56,.65,.78];
 export function gravelTyres(spec) { return tyres[spec.profile] ?? touringTyres; }
 
+// Graded service lanes have a firm base under the dust. Open desert still
+// uses the full loose-surface model and rewards an enduro or rally chassis.
+const graded = new Map([...Object.values(tyres), touringTyres].map(tyre => [
+  tyre, [.92 + .08 * tyre[0], .88 + .12 * tyre[1], .78 + .22 * tyre[2]],
+]));
+export function looseSurfaceTyres(spec, serviceLane) {
+  const tyre = gravelTyres(spec);
+  return serviceLane ? graded.get(tyre) : tyre;
+}
+
 export const serviceSeconds = 5;
 export function tankRange(spec, passengerId) {
   const range = ["super","hyper","sport"].includes(spec.profile) ? 1 :

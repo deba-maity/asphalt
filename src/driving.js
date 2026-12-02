@@ -1,4 +1,4 @@
-import { gravelTyres } from './race-format.js';
+import { looseSurfaceTyres } from './race-format.js';
 import { damp } from './timing.js';
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
@@ -32,7 +32,7 @@ export function engineAcceleration(spec) {
 export function driveStep(state, input, spec, dt) {
   if (!Number.isFinite(dt) || dt <= 0) return state;
   const bike = spec.kind === 'bike', heavy = spec.kind === 'heavy', monster = spec.kind === 'monster';
-  const tyres = state.onGravel ? gravelTyres(spec) : null;
+  const tyres = state.onGravel ? looseSurfaceTyres(spec, !!state.roadBranch) : null;
   const top = (spec.maxSpeed || (bike ? 240 : monster ? 155 : heavy ? 185 : 285)) / 5.7;
   const gas = clamp(Number(input.gas) || 0, 0, 1), brake = clamp(Number(input.brake) || 0, 0, 1);
   const steerTarget = clamp(Number(input.steer) || 0, -1, 1);

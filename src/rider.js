@@ -52,6 +52,64 @@ export function createRider(frame,data,materials) {
   updateRider(data,0,0,false,false,1/60);
 }
 
+let pillionShape;
+const pillionPaint=new Map();
+// Both hands wrap the driver and both boots rest on the rear pegs. Bake the
+// equipment into one shared mesh so a passenger costs one draw per bike.
+function passengerShape(materials){
+  if(pillionShape)return pillionShape;
+  const mannequin=new THREE.Group(), torso=new THREE.Group(), head=new THREE.Group();
+  const at=(x,y,z)=>new THREE.Vector3(x,y,z);
+  torso.position.set(0,.29,-.095);torso.rotation.x=-.30;torso.scale.set(.88,.94,.91);
+  head.position.set(0,.67,-.195);head.rotation.x=-.10;head.scale.setScalar(.94);
+  mannequin.add(torso,head);fitJacket(torso);fitHelmet(head,materials);
+  articulated(mannequin,sphere,materials.riderSuit,[.21,.135,.20]);
+  for(const side of [-1,1]){
+    const {arm,leg}=fitLimbs(mannequin,side);
+    const elbow=at(side*.255,.215,-.22),hand=at(side*.207,.25,-.46);
+    link(arm.upper,at(side*.203,.49,-.16),elbow,.083);
+    link(arm.lower,elbow,hand,.067);arm.elbow.position.copy(elbow);arm.glove.position.copy(hand);
+    const knee=at(side*.24,-.09,-.35),boot=at(side*.245,-.54,-.02);
+    link(leg.upper,at(side*.15,-.012,.018),knee,.12);
+    link(leg.lower,knee,boot,.081);leg.knee.position.copy(knee);leg.boot.position.copy(boot);
+  }
+  mannequin.updateMatrixWorld(true);
+  const positions=[],normals=[],colors=[],p=new THREE.Vector3(),n=new THREE.Vector3(),c=new THREE.Color();
+  const normalMatrix=new THREE.Matrix3();
+  mannequin.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const geo=mesh.geometry,position=geo.getAttribute("position"),normal=geo.getAttribute("normal"),color=geo.getAttribute("color");
+    normalMatrix.getNormalMatrix(mesh.matrixWorld);
+    const count=geo.index?.count??position.count;
+    for(let j=0;j<count;j++){
+      const i=geo.index?geo.index.getX(j):j;
+      p.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);positions.push(p.x,p.y,p.z);
+      n.fromBufferAttribute(normal,i).applyNormalMatrix(normalMatrix);normals.push(n.x,n.y,n.z);
+      c.copy(mesh.material.color);
+      if(color){c.r*=color.getX(i);c.g*=color.getY(i);c.b*=color.getZ(i);}
+      colors.push(c.r,c.g,c.b);
+    }
+  });
+  pillionShape=new THREE.BufferGeometry();
+  for(const [name,values] of [["position",positions],["normal",normals],["color",colors]])
+    pillionShape.setAttribute(name,new THREE.Float32BufferAttribute(values,3));
+  return pillionShape;
+}
+
+export function seatPillion(data,materials,person){
+  if(!data.rider || !person)return null;
+  if(!pillionPaint.has(person.id)){
+    const tint=new THREE.Color(0xffffff).lerp(new THREE.Color(person.color),.39);
+    const material=new THREE.MeshStandardMaterial({color:tint,vertexColors:true,metalness:.21,roughness:.47});
+    material.userData.sharedVehicle=true;pillionPaint.set(person.id,material);
+  }
+  const passenger=new THREE.Mesh(passengerShape(materials),pillionPaint.get(person.id));
+  passenger.name=person.name+" · pillion";passenger.userData.vehiclePart=true;
+  const driver=data.rider;
+  passenger.position.set(0,driver.hips.position.y+.095,driver.hips.position.z+.46);
+  driver.frame.add(passenger);data.pillion=passenger;return passenger;
+}
+
 export function updateRider(data, speed, steering, boosting, braking, dt, time=0) {
   const r = data.rider;
   if (!r) return;
@@ -73,6 +131,10 @@ export function updateRider(data, speed, steering, boosting, braking, dt, time=0
   const hipZ = data.hipZ ?? (profile==="cruiser" ? .50 : .38);
   const seatLift=(data.saddleY??1.34)-1.34-.032;
   const hip = r.hips.position.set(r.lean * .105 - r.footDown * .035, .70+seatLift+.13*r.standing, hipZ + r.brace * .035-.055*r.standing);
+  if(data.pillion){
+    data.pillion.rotation.z=r.lean*.075;data.pillion.rotation.x=-r.tuck*.30;
+    data.pillion.position.x=r.lean*.075;
+  }
   shoulder.set(
     r.lean * .205, 1.10 + breathing + seatLift + upright + .079*r.standing - r.tuck * .68 + r.brace * .085, hipZ - .48 + upright*.65 - r.tuck + r.brace * .11,
   );

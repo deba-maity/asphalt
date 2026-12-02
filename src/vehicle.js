@@ -12,7 +12,7 @@ import {newSuspension,suspensionStep} from "./ride-suspension.js";
 import { sportsShell, fasciaStrip, registrationPlate, rearWing } from "./sports-body.js";
 import { wheelArt } from "./wheel-art.js";
 import { restContact, prepareWheelMotion, turnWheels } from "./vehicle-dynamics.js";
-import { createRider, updateRider } from "./rider.js";
+import { createRider, updateRider, seatPillion } from "./rider.js";
 import { fittedShadow, bankShadow } from "./vehicle-shadows.js";
 
 const geo = {
@@ -1097,6 +1097,10 @@ export function getVehicleGroundOffset(vehicle) {
 
   const bounds = new THREE.Box3().setFromObject(vehicle);
   return -bounds.min.y;
+}
+
+export function seatBikePassenger(vehicle,person){
+  return seatPillion(vehicle.userData,shared,person);
 }
 
 export function disposeVehicle(vehicle) {

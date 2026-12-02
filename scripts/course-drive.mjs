@@ -16,12 +16,13 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto(url);await page.waitForFunction(()=>window.__nightshift,null,{timeout:90000});
-  const result = await page.evaluate(async ({ modeId, district, trailing, benchmark, stayMain, vehicleId, requestedLaps }) => {
+  const result = await page.evaluate(async ({ modeId, district, trailing, benchmark, stayMain, vehicleId, requestedLaps, difficulty }) => {
     const dailyMode=modeId==="daily";if(dailyMode)modeId="time";
     if (!['time', 'sprint', 'race', 'escape'].includes(modeId)) throw Error('Choose time, sprint, race or escape');
     const { maps, vehicles } = await import('/src/data.js');
     const {tankRange} = await import('/src/race-format.js');
     const { game, ui } = window.__nightshift;
+    ui.difficulty=difficulty;
     game.clearPreview(); game.mountPreview = () => {}; game.frame = () => {}; game.audio.setEnabled(false); game.reducedMotion=true;
     const laps = [];
     const daily=dailyMode?ui.offeredDaily:null;
@@ -37,7 +38,6 @@ try {
       if(daily)click("daily-trial");
       else{
         click("modes");click("choose-mode",modeId);
-        if (modeId==="sprint" || modeId==="race") {ui.layer.querySelector('[data-person="mira"]').click();click("confirm-passenger");}
         if (modeId==="race") {const select=ui.layer.querySelector("#race-laps"); select.value=String(goal);select.dispatchEvent(new Event("change",{bubbles:true}));}
         const guide = ui.layer.querySelector("#route-guide");
         guide.value = useCuts ? "cuts" : "main";
@@ -45,6 +45,9 @@ try {
         click("choose-map",map.id);click("choose-vehicle",vehicleId);
         ui.layer.querySelector("#pit-vignette")?.click();
         click("start");
+        if (modeId==="sprint" || modeId==="race") {
+          ui.layer.querySelector('[data-person="mira"]').click();click("confirm-passenger");click("skip-boarding");
+        }
       }
       await game.warmCourse(map,modeId);
       const launchDeadline=performance.now()+45000;
@@ -91,6 +94,7 @@ try {
       let ticks = 0, stalled = 0, lastGate, cornerCalls = 0, brakeCalls = 0;
       let gravelTicks=0,serviceTicks=0,services=0,hadPit=false,peakSpeed=0;
       const branches=new Set(),pitBeats=new Set(), chaseTrace=[];
+      const forkTimes = {}, entered = new Map();
       for (; ticks < 36000 * goal && game.phase === 'play'; ticks++) {
         const pos = player.mesh.position;
         let best = Infinity, found = nearest;
@@ -121,7 +125,18 @@ try {
         const fast = !trailing && modeId !== 'time';
         const speed = Math.abs(error) > .45 ? 9 : trailing ? 12 : benchmark ? 65 : fast ? 47 : 23;
         game.keys = { KeyW: player.speed < speed, KeyS: player.speed > speed + 1, KeyA: error > .035, KeyD: error < -.035, ShiftLeft: fast && Math.abs(error) < .10 && player.speed > 24 };
+        const previousGate=player.next;
         game.simulate(1 / 60);
+        if (previousGate!==player.next) {
+          const crossed=(player.next-1+world.route.length)%world.route.length;
+          for(const road of world.shortcutRoads){
+            if(crossed===world.authorSegmentToRouteIndex(road.from)) entered.set(road,game.elapsed);
+            if(crossed===world.authorSegmentToRouteIndex(road.to) && entered.has(road)){
+              (forkTimes[road.label]??=[]).push(+(game.elapsed-entered.get(road)).toFixed(2));
+              entered.delete(road);
+            }
+          }
+        }
         if(modeId==="escape" && ticks%120===0) {
           const traffic=world.traffic.filter(a=>a.mesh.position.distanceTo(pos)<12).map(a=>[Math.round(a.speed),a.mesh.position.toArray().map(Math.round)]);
           chaseTrace.push({t:Math.round(game.elapsed),gate:player.next,speed:Math.round(player.speed),health:Math.round(player.health),headingError:+error.toFixed(2),gap:Math.round(target.distanceTo(pos)),pos:pos.toArray().map(Math.round),contact:game.pursuitContact,traffic,airHits:game.getaway.airHits,blocksHit:game.getaway.blocksHit});
@@ -221,7 +236,7 @@ try {
         throw Error(map.name+" shortcut choices did not match the driven line: "+[...branches].join(", "));
       }
       if (!cornerCalls) throw Error(map.id + ' completed without any advance corner guidance');
-      laps.push({ map: map.id, vehicle:vehicle.name, maxKph:Math.round(peakSpeed*5.7), shortcuts:[...branches], gravelSeconds:Math.round(gravelTicks/60), services, serviceSeconds:Math.round(serviceTicks/60*100)/100, ...(game.getaway?{roadblocksCleared:game.getaway.blocksCleared,roadblocksHit:game.getaway.blocksHit,airBursts:game.getaway.bursts,airHits:game.getaway.airHits,integrity:Math.round(player.health)}:{}), cornerCalls, brakeCalls, place, rivals: field.map((a) => [a.lap, a.next]), mode: modeId, laps: player.lap, seconds: Math.round(ticks / 60), gatesPerLap: world.route.length });
+      laps.push({ map: map.id, difficulty, forkTimes, vehicle:vehicle.name, maxKph:Math.round(peakSpeed*5.7), shortcuts:[...branches], gravelSeconds:Math.round(gravelTicks/60), services, serviceSeconds:Math.round(serviceTicks/60*100)/100, ...(game.getaway?{roadblocksCleared:game.getaway.blocksCleared,roadblocksHit:game.getaway.blocksHit,airBursts:game.getaway.bursts,airHits:game.getaway.airHits,integrity:Math.round(player.health)}:{}), cornerCalls, brakeCalls, place, rivals: field.map((a) => [a.lap, a.next]), mode: modeId, laps: player.lap, seconds: Math.round(ticks / 60), gatesPerLap: world.route.length });
       if (modeId === 'time' && !benchmark) {
         if(daily){
           if(!document.querySelector(".challenge-margin")?.textContent.includes("DAILY BEST"))
@@ -246,6 +261,6 @@ try {
     }
     if (!laps.length) throw Error('District did not match a course');
     return laps;
-  }, {modeId: process.argv[2] || "time", district: process.argv[3] === "all" ? undefined : process.argv[3], trailing: process.argv[4] === "trailing", benchmark: process.argv[4] === "benchmark", stayMain: process.argv[4] === "main", vehicleId: process.argv[5] || "car0", requestedLaps:Number(process.argv[6] || 3)});
+  }, {modeId: process.argv[2] || "time", district: process.argv[3] === "all" ? undefined : process.argv[3], trailing: process.argv[4] === "trailing", benchmark: process.argv[4] === "benchmark", stayMain: process.argv[4] === "main", vehicleId: process.argv[5] || "car0", requestedLaps:Number(process.argv[6] || 3), difficulty:process.env.DRIVE_DIFFICULTY || "medium"});
   assert.deepEqual(errors, []); console.log('DRIVEN LAPS', JSON.stringify(result));
 } finally { await browser?.close(); server.kill(); }

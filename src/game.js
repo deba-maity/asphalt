@@ -21,9 +21,11 @@ import {
   getVehicleGroundOffset,
   setVehicleColor,
   disposeVehicle,
+  seatBikePassenger,
 } from "./vehicle.js";
 import { vehicles } from "./data.js";
 import { Effects } from "./effects.js";
+import { openBoardingBay } from "./boarding-bay.js";
 import { AudioEngine } from "./audio.js";
 import {districtLayout, loadDistrictLayout} from "./district-layout.js";
 import { deviceProfile } from "./graphics-profile.js";
@@ -38,7 +40,7 @@ import { SkidTrails } from "./skid-trails.js";
 import { RoadLights } from "./road-lights.js";
 import { advanceRoute, angleDelta, routeStateAt } from "./route-motion.js";
 
-import { rivalDrivers, rivalPassenger } from "./street-meet.js";
+import { rivalDrivers, rivalPassenger, passengerById } from "./street-meet.js";
 
 const clamp = THREE.MathUtils.clamp;
 const chasePosition = new THREE.Vector3();
@@ -508,6 +510,10 @@ export class Game {
     };
   }
 
+  openBoardingBay(layer, crew) {
+    return openBoardingBay(layer, this, crew);
+  }
+
   clearPreview(restoreRaceCanvas = true) {
     if (!this.preview) return;
     cancelAnimationFrame(this.previewFrame);
@@ -633,6 +639,7 @@ export class Game {
     this.player.next = startGate+1;
     const competitive = ["race", "sprint"].includes(config.mode.id);
     this.player.passengerId = config.passengerId ?? null;
+    seatBikePassenger(this.player.mesh,passengerById(this.player.passengerId));
     this.crewDare = createCrewDare(this.player.passengerId, config.mode.id);
     if (this.lapGoal() > 1) paintPitBoxes(this.world);
     if (competitive) {
@@ -917,6 +924,7 @@ export class Game {
       a.roadHeight = world.roadSurfaceY;
     } else {
       a.passengerId = rivalPassenger(i, this.config.passengerId);
+      seatBikePassenger(a.mesh,passengerById(a.passengerId));
       a.raceLane = ((i % 3) - 1) * 3.2;
 
       // Leave the center lane open for the player's launch. Racers keep their
@@ -1350,9 +1358,10 @@ export class Game {
       const center = road ? nearestPointOnPath(a.mesh.position, road.points, false) : null;
       this.world.alignRoadSurface(a, road, center);
     } else {
-      // Older peers only send x/z; retain their last known height at crossings.
-      a.roadHeight = undefined;
-      a.roadSlopeX = a.roadSlopeZ = 0;
+      // Older clients send no surface ID. Infer the support from the last
+      // known deck so they stay below an overpass or inside its upper rail.
+      const support = this.world.roadSupportAt(a.mesh.position, a.surfaceY, a.roadBranch);
+      this.world.alignRoadSurface(a, support?.road ?? null, support?.center);
     }
     this.alignActorToRoad(a);
 
@@ -2181,6 +2190,14 @@ export class Game {
     const standings = this.standings();
     const rank = standings.findIndex(({ actor }) => actor === p) + 1;
     const courseProgress = standings[rank - 1].distance;
+    let raceGap = null;
+    if (this.raceTiming && this.phase === "play" && this.elapsed > 5 && p.finishedAt == null) {
+      const other = standings[rank === 1 ? 1 : rank - 2];
+      if (other && other.actor.finishedAt == null) {
+        const metres = Math.abs(other.distance - courseProgress) * this.world.courseLength;
+        raceGap = { metres: Math.round(metres / 5) * 5, leading: rank === 1 };
+      }
+    }
     const progress = this.getaway ? clamp((courseProgress-this.getaway.startFraction)/(1-this.getaway.startFraction),0,1) : courseProgress;
 
     return {
@@ -2215,6 +2232,7 @@ export class Game {
       rank,
       progress: this.config.mode.id === "cruise" ? progress - p.lap : clamp(progress / this.lapGoal(), 0, 1),
       fieldSize: standings.length,
+      raceGap,
       winnerAhead: p.finishedAt == null && standings[0].actor.finishedAt != null,
       pace: this.pace,
       raceTiming: this.raceTiming,

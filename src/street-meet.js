@@ -20,27 +20,23 @@ export const passengers = [
     win: "Told you that corner was ours. Pick the next route.",
     loss: "We lost them on the exit. I’ve got an idea.",
   },
-];
-
-const rivalCrew = [
-  {id:"sable",name:"Sable",role:"Rally navigator",portrait:new URL("./cinematic/sable.webp",import.meta.url).href,
+  {id:"sable",name:"Sable",role:"Rally navigator",color:"#c7b474",portrait:new URL("./cinematic/sable.webp",import.meta.url).href,
     intro:"Keep the seat warm. I’m riding with you.",win:"Now that was a clean finish.",loss:"My gloves are still on. Again?"},
-  {id:"jules",name:"Jules",role:"Endurance crew",portrait:new URL("./cinematic/jules.webp",import.meta.url).href,
+  {id:"jules",name:"Jules",role:"Endurance crew",color:"#f29c6f",portrait:new URL("./cinematic/jules.webp",import.meta.url).href,
     intro:"Save some tyre for the last turn.",win:"First place. The next round is on me.",loss:"Good run. We can find a second."},
-  {id:"noor",name:"Noor",role:"Bike crew",portrait:new URL("./cinematic/noor.webp",import.meta.url).href,
+  {id:"noor",name:"Noor",role:"Bike crew",color:"#85b8df",portrait:new URL("./cinematic/noor.webp",import.meta.url).href,
     intro:"Give me the outside lane.",win:"They never saw us coming.",loss:"One more. I know where we lost them."},
 ];
-const gridCrew = [...passengers,...rivalCrew];
 export const rivalDrivers = ["Knox","Switch","Reyes","Jett","Nine"];
 export const gridPhoto = new URL("./cinematic/starting-grid.webp", import.meta.url).href;
-export const passengerById = id => gridCrew.find(person => person.id === id);
+export const passengerById = id => passengers.find(person => person.id === id);
 export const hasStreetMeet = mode => mode === "sprint" || mode === "race";
 
 // The other five seats each have a distinct co-driver, including on rematches
 // with someone recruited from the opposing grid.
 export function rivalPassenger(index, playerId) {
   if (!passengerById(playerId)) return null;
-  return gridCrew.filter(person => person.id !== playerId)[index]?.id ?? null;
+  return passengers.filter(person => person.id !== playerId)[index]?.id ?? null;
 }
 
 export function rematchOffer(standings, passengerId) {

@@ -27,9 +27,12 @@ const voices = {
   "monster-4x4": ["diesel", .88, 1.01],
 };
 const clamp = (n,low,high) => Math.max(low,Math.min(high,n));
+// Firing events per crank revolution on the four-stroke engines. This
+// sets the pitch of the resonant intake underneath the field recording.
+const firingOrders = {gt:4, touring:3, exotic:5, eight:4, boxer:2, superbike:2, twin:1, enduro:.5, diesel:3};
 export function powertrain(spec) {
   const [bank, pitch, brightness] = voices[spec?.asset] || voices.touring;
-  return {bank,pitch,brightness,electric:bank === "electric"};
+  return {bank,pitch,brightness,pulses:firingOrders[bank] ?? 1,electric:bank === "electric"};
 }
 // Equal-power crossfades keep a steady level as the engine moves from idle
 // through its loaded midrange to the open exhaust at high rpm.

@@ -3,10 +3,14 @@ import { passengers } from "./street-meet.js";
 const garage = new URL("./cinematic/paddock.webp", import.meta.url).href;
 const footstep=new URL("./cinematic/paddock-step.mp3",import.meta.url).href;
 const tallGarage = new URL("./cinematic/paddock-portrait.webp", import.meta.url).href;
+const gaits=passengers.map(person=>new URL(`./cinematic/gait-${person.id}.webp`,import.meta.url).href);
 const bays = [
-  {x:-3.35,z:-.22,height:1.71,width:.585, image:new URL("./cinematic/walk-mira.webp",import.meta.url).href},
-  {x:0,z:-.75,height:1.73,width:.588, image:new URL("./cinematic/walk-vega.webp",import.meta.url).href},
-  {x:3.35,z:-.32,height:1.69,width:.689, image:new URL("./cinematic/walk-hana.webp",import.meta.url).href},
+  {x:-2.16,z:.20,height:1.71,width:.585, image:new URL("./cinematic/walk-mira.webp",import.meta.url).href},
+  {x:.74,z:.22,height:1.73,width:.588, image:new URL("./cinematic/walk-vega.webp",import.meta.url).href},
+  {x:2.20,z:-.74,height:1.69,width:.689, image:new URL("./cinematic/walk-hana.webp",import.meta.url).href},
+  {x:-3.74,z:-.66,height:1.76,width:.60, image:new URL("./cinematic/walk-sable.webp",import.meta.url).href},
+  {x:-.74,z:-.92,height:1.67,width:.59, image:new URL("./cinematic/walk-jules.webp",import.meta.url).href},
+  {x:3.78,z:.12,height:1.71,width:.65, image:new URL("./cinematic/walk-noor.webp",import.meta.url).href},
 ];
 export function warmPaddock() {
   for(const url of [matchMedia("(orientation: portrait)").matches?tallGarage:garage,...bays.map(bay=>bay.image)]){
@@ -26,7 +30,7 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   screen.tabIndex = -1;
   screen.setAttribute("aria-label","Walk the starting grid");
   screen.innerHTML = `<div class="walk-room" aria-hidden="true"><img class="walk-wall" alt=""><img class="walk-floor" alt=""></div>
-    <div class="walk-cast">${passengers.map((p,i)=>`<button type="button" class="walk-person" data-person="${p.id}" aria-label="Walk to ${p.name}" style="--crew-color:${p.color}"><img alt="" src="${bays[i].image}" draggable="false"><span>${p.name}</span></button>`).join("")}</div>
+    <div class="walk-cast">${passengers.map((p,i)=>`<button type="button" class="walk-person" data-person="${p.id}" aria-label="Walk to ${p.name}" style="--crew-color:${p.color}"><img alt="" src="${bays[i].image}" draggable="false"><i class="walk-gait" aria-hidden="true"></i><span>${p.name}</span></button>`).join("")}</div>
     <header class="walk-top"><button class="back" type="button" data-walk="back">← Back</button><h1>Starting grid</h1><button class="solo-seat" type="button" data-action="skip-meet">Ride solo ↗</button></header>
     <div class="walk-footer"><div class="walk-prompt"><p class="walk-instructions">Walk up to a co-driver</p><small class="walk-help">WASD or arrows to walk · Click someone to approach</small>
     <div class="walk-dialogue" hidden><small class="walk-role"></small><p class="walk-line" aria-live="polite"></p></div>
@@ -45,6 +49,23 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   let width=0,height=0,focal=0,horizon=0, bob=0,step=0,frame=0,last=0,disposed=false;
   let destination=null,speaking=-1,nearest=-1,stickId=null;
   let gamepadActive=false,padX=0,padZ=0,footSound=null,lastStep=0;
+  let idleTimer=0;
+  const cast=bays.map((_,i)=>({offset:0,phase:i*3.73,moving:false,frame:1,facing:1}));
+  const gaitLayers=people.map(el=>el.querySelector(".walk-gait"));
+  const subjectX=i=>(bays[i].x+cast[i].offset)*span;
+  function moveCast(dt){
+    if(reducedMotion)return;
+    for(const [i,actor] of cast.entries()){
+      const busy=destination?.person===i || speaking===i || Math.hypot(camera.x-subjectX(i),camera.z-bays[i].z)<3.1;
+      actor.moving=false;if(busy)continue;
+      actor.phase+=dt;
+      const t=actor.phase%21, out=t>=4 && t<5.7, home=t>=10 && t<11.7;
+      actor.facing=home?-1:1;
+      const eased=k=>k*k*(3-2*k);
+      const k=out?(t-4)/1.7:home?1-(t-10)/1.7:t>=5.7 && t<10?1:0;
+      actor.offset=.70*eased(k);actor.moving=out||home;actor.frame=[0,1,2,1][Math.floor(t*5)%4];
+    }
+  }
   const listen=(target,type,handler,opts={})=>target.addEventListener(type,handler,{...opts,...options});
   function tip() {
     help.textContent = gamepadActive ? "Left stick to walk · A to approach or ride · Y to ride solo" :
@@ -67,12 +88,13 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
     }
     people.forEach((button,i)=>{button.dataset.near=String(i===nearest);button.dataset.speaking=String(i===speaking);});
   }
-  function proximity() {
+  function proximity(preferred=speaking) {
     let index=-1,distance=2.9;
     for(let i=0;i<bays.length;i++){
-      const range=Math.hypot(camera.x-bays[i].x*span,camera.z-bays[i].z);
+      const range=Math.hypot(camera.x-subjectX(i),camera.z-bays[i].z);
       if(range<=distance){distance=range;index=i;}
     }
+    if(preferred>=0 && Math.hypot(camera.x-subjectX(preferred),camera.z-bays[preferred].z)<=2.65)index=preferred;
     if(index!==nearest){
       nearest=index;
       if(speaking!==nearest){if(speaking>=0)onSpeak(null);speaking=-1;}
@@ -104,10 +126,16 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
       floor.style.clipPath="inset("+Math.max(0,refH+1.56*refF/(homeZ-wallZ)-.5)+"px 0 0)";
     }
     for(let i=0;i<bays.length;i++){
-      const bay=bays[i], size=focal/(camera.z-bay.z), px=width*.5+(bay.x*span-camera.x)*size;
+      const bay=bays[i], actor=cast[i], size=focal/(camera.z-bay.z), px=width*.5+(subjectX(i)-camera.x)*size;
       const py=cy+eye*size, button=people[i];
       button.style.left=px+"px";button.style.top=py+"px";
-      button.style.width=bay.width*size+"px";button.style.height=bay.height*size+"px";
+      button.style.width=(actor.moving?bay.height*300/432:bay.width)*size+"px";button.style.height=bay.height*size+"px";
+      button.dataset.walking=String(actor.moving);
+      if(actor.moving){
+        const gait=gaitLayers[i];
+        if(!gait.style.backgroundImage)gait.style.backgroundImage='url("'+gaits[i]+'")';
+        gait.style.backgroundPositionX=actor.frame/3*100+"%";gait.style.transform="scaleX("+actor.facing+")";
+      }
       button.style.zIndex=String(3+Math.round(bay.z*2));
     }
     screen.dataset.x=camera.x.toFixed(2);screen.dataset.z=camera.z.toFixed(2);
@@ -135,10 +163,10 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
     if(i<0 || !bays[i])return;
     if(i===nearest){speak(i);return;}
     if(reducedMotion){
-      camera.x=bays[i].x*span;camera.z=bays[i].z+2.32;proximity();draw();speak(i);return;
+      camera.x=subjectX(i);camera.z=bays[i].z+2.32;proximity(i);draw();speak(i);return;
     }
     if(speaking>=0)onSpeak(null);
-    speaking=-1;destination={x:bays[i].x*span,z:bays[i].z+2.32,person:i};updatePrompt();wake();
+    speaking=-1;destination={x:subjectX(i),z:bays[i].z+2.32,person:i};updatePrompt();wake();
   }
   function stepBack(){
     if(speaking>=0)onSpeak(null);
@@ -152,7 +180,7 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
     if(nearest>=0)speak(nearest);
     else {const i=bays.reduce((best,bay,index)=>Math.abs(bay.x*span-camera.x)<Math.abs(bays[best].x*span-camera.x)?index:best,0);approach(i);}
   }
-  function wake(){if(!disposed && !frame && !document.hidden){last=performance.now();frame=requestAnimationFrame(tick);}}
+  function wake(){clearTimeout(idleTimer);if(!disposed && !frame && !document.hidden){last=performance.now();frame=requestAnimationFrame(tick);}}
   function tick(now){
     frame=0;if(disposed || document.hidden)return;
     const dt=Math.min(.09,Math.max(0,(now-last)/1000));last=now;
@@ -163,7 +191,7 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
     const speed=4.4, dist=destination?Math.hypot(destination.x-camera.x,destination.z-camera.z):0;
     if(destination && dist<=speed*dt+.02){
       camera.x=destination.x;camera.z=destination.z;
-      const i=destination.person;destination=null;proximity();if(i>=0)speak(i);
+      const i=destination.person;destination=null;proximity(i);if(i>=0)speak(i);
     }else if(destination){x=(destination.x-camera.x)/dist;z=(destination.z-camera.z)/dist;}
     const magnitude=Math.hypot(x,z);
     if(magnitude>.01){
@@ -177,8 +205,9 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
       }
       lastStep=stride;
     }else bob=0;
-    proximity();draw();
+    moveCast(dt);proximity();draw();
     if(destination||keys.size||axis.x||axis.z||pad.x||pad.z)frame=requestAnimationFrame(tick);
+    else if(!reducedMotion)idleTimer=setTimeout(()=>{if(!disposed && !document.hidden)frame=requestAnimationFrame(tick);},90);
   }
   function controller(pad,accept,backPressed,soloPressed){
     const x=Number(!!pad.buttons[15]?.pressed)-Number(!!pad.buttons[14]?.pressed)||pad.axes[0]||0;
@@ -207,7 +236,7 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   function clearInput(){keys.clear();padX=padZ=0;clearStick();}
   function clearStick(){axis.x=axis.z=0;stickId=null;stick.style.setProperty("--dx","0px");stick.style.setProperty("--dy","0px");}
   listen(window,"blur",clearInput);
-  listen(document,"visibilitychange",()=>{clearInput();if(document.hidden){cancelAnimationFrame(frame);frame=0;}else wake();});
+  listen(document,"visibilitychange",()=>{clearInput();if(document.hidden){clearTimeout(idleTimer);cancelAnimationFrame(frame);frame=0;}else wake();});
   function drag(e){
     if(e.pointerId!==stickId)return;
     const box=stick.getBoundingClientRect(), radius=box.width*.38;
@@ -221,8 +250,8 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   listen(wall,"load",draw);
   const previous=passengers.findIndex(p=>p.id===returning?.id);
   if(previous>=0){camera.x=bays[previous].x;camera.z=bays[previous].z+2.32;nearest=speaking=previous;}
-  tip();updatePrompt();resize();screen.focus({preventScroll:true});
+  tip();updatePrompt();resize();screen.focus({preventScroll:true});wake();
   return {controller,disconnect(){padX=padZ=0;if(gamepadActive){gamepadActive=false;tip();}},close(){
-    disposed=true;cancelAnimationFrame(frame);events.abort();observer.disconnect();footSound?.pause();clearInput();
+    disposed=true;clearTimeout(idleTimer);cancelAnimationFrame(frame);events.abort();observer.disconnect();footSound?.pause();clearInput();
   }};
 }

@@ -44,6 +44,18 @@ export function modelFootprint(model, frame = model) {
   return {points, bottom, top, radius: Math.max(...points.map(p => Math.hypot(p.x, p.z)))};
 }
 
+// Furthest paint or tyre toward the outside of a deck, including when sideways.
+export function hullReach(mesh, nx, nz) {
+  const shape = mesh.userData?.footprint;
+  if (!shape) return 0;
+  const angle = mesh.rotation.y, c = Math.cos(angle), s = Math.sin(angle);
+  const x = (c * nx - s * nz) * mesh.scale.x;
+  const z = (s * nx + c * nz) * mesh.scale.z;
+  let reach = 0;
+  for (const p of shape.points) reach = Math.max(reach, p.x * x + p.z * z);
+  return reach;
+}
+
 export function followingSpeed(driver, roadUsers) {
   const mesh = driver.mesh, body = mesh.userData.footprint;
   const fx = -Math.sin(mesh.rotation.y), fz = -Math.cos(mesh.rotation.y);

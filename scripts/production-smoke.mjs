@@ -28,13 +28,6 @@ try{
   await page.reload();
   await page.getByRole('button',{name:'HIT THE STREETS'}).click();
   await page.locator('[data-action="choose-mode"][data-id="sprint"]').click();
-  await page.locator('.grid-intro[data-chapter="lineup"]').waitFor();
-  await page.getByRole("button",{name:/Walk the grid/}).click();
-  const passenger = page.locator('[data-person="vega"]');
-  await passenger.click();
-  await page.getByRole("button",{name:/Ride with Vega/}).waitFor();
-  assert.equal(await passenger.getAttribute("data-speaking"), "true");
-  await page.getByRole("button", {name: /Ride with Vega/i}).click();
   await page.locator('[data-action="choose-map"]').first().click();
   await page.waitForFunction(()=>{
     const host=document.querySelector("#vehicle-preview"),canvas=host?.querySelector("canvas");
@@ -42,7 +35,20 @@ try{
     const a=host.getBoundingClientRect(),b=canvas.getBoundingClientRect();
     return a.height>150 && Math.abs(a.height-b.height)<2 && Math.abs(a.width-b.width)<2;
   });
+  const engineSample=page.getByRole("button",{name:"Hear on track"});
+  await engineSample.click();
+  await page.getByRole("button",{name:"Stop sound",pressed:true}).click();
+  await engineSample.waitFor();
   await page.locator('[data-action="start"]').click();
+  await page.locator('.grid-intro[data-chapter="lineup"]').waitFor();
+  await page.getByRole("button",{name:/Walk the grid/}).click();
+  const passenger = page.locator('[data-person="vega"]');
+  await passenger.click();
+  await page.getByRole("button",{name:/Ride with Vega/}).waitFor();
+  assert.equal(await passenger.getAttribute("data-speaking"), "true");
+  await page.getByRole("button", {name: /Ride with Vega/i}).click();
+  await page.locator('[data-action="skip-boarding"]').click();
+  await page.locator('.grid-intro[data-chapter="flag"] .skip-film').click();
   await page.locator("#hud").waitFor();
   await page.waitForFunction(()=>document.querySelector('#countdown')?.textContent==='');
   await page.keyboard.down('ArrowUp');

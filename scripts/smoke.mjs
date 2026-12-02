@@ -98,11 +98,12 @@ try {
   assert(await page.evaluate(()=>window.__nightshift.game.reducedMotion),'Reduced motion is saved');
   await page.getByRole("button", { name: "HIT THE STREETS" }).click();
   await page.locator('[data-action="choose-mode"][data-id="sprint"]').click();
-  assert.equal(await page.locator(".walk-person").count(), 3, "Reduced motion still shows the starting-grid cast");
-  await page.locator('[data-person="hana"]').click();
-  await page.getByRole("button", {name: /Ride with Hana/i}).click();
   await page.locator('[data-action="choose-map"]').first().click();
   await page.locator('[data-action="start"]').click();
+  assert.equal(await page.locator(".walk-person").count(), 6, "Reduced motion still shows the starting-grid cast");
+  await page.locator('[data-person="hana"]').click();
+  await page.getByRole("button", {name: /Ride with Hana/i}).click();
+  await page.locator('[data-action="skip-boarding"]').click();
   await page.waitForFunction(() => window.__nightshift.game.phase === "play");
   const stats = await page.evaluate(async () => {
     const { game: g } = window.__nightshift;

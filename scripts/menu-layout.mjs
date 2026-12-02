@@ -15,6 +15,8 @@ const game = {
 };
 const network = {close(){},players:[{name:"MidnightDriver",vehicle:"Eclipse V8",color:"#44aa88"}],id:"p1",host:"p1",room:"NIGHT"};
 window.ui = new UI(document.querySelector("#app"),game,network);
+// The real 3D walk-back runs in boarding-contracts. This fixture has no renderer.
+window.ui.showBoarding=()=>window.ui.launchGrid();
 </script>`;
 
 function layoutProblems() {
@@ -57,7 +59,7 @@ try {
     await page.waitForFunction(()=>window.ui);
     const click = async(action,id) => {
       await page.locator(`[data-action="${action}"]${id ? '[data-id="'+id+'"]' : ""}`).click();
-      if(action==="start")await page.locator("#hud").waitFor();
+      if(action==="start" && !await page.locator(".grid-walk,.grid-intro").count())await page.locator("#hud").waitFor();
     };
     const check = async label => {
       assert.deepEqual(errors,[],label+" browser errors");
@@ -67,7 +69,7 @@ try {
     await check("Home"); await click("modes"); await check("Modes");
     if(width===1280 || width===390){
       await page.evaluate(()=>{window.ui.game.reducedMotion=false});
-      await click("choose-mode","sprint");await click("skip-intro");
+      await click("choose-mode","sprint");await click("choose-map","coast");await click("start");await click("skip-intro");
       const grid=page.locator(".grid-walk");
       if(width===1280){
         await page.keyboard.down("d");
@@ -95,19 +97,20 @@ try {
       },start);
       await page.getByRole("button",{name:/Ride with Mira/}).click();
       assert.equal(await page.evaluate(()=>window.ui.passenger.id),"mira");
-      await page.evaluate(()=>{window.ui.game.reducedMotion=true;window.ui.showModes()});
+      await page.evaluate(()=>{window.ui.cancelIntro?.();window.ui.cancelIntro=null;window.ui.game.reducedMotion=true;window.ui.showModes()});
     }
     for (const mode of ["race","sprint"]) {
-      await click("choose-mode",mode); await check("Meet "+mode);
-      assert.equal(await page.locator(".walk-person").count(),3);
+      await click("choose-mode",mode);
+      if(mode==="race")await page.locator("#race-laps").selectOption("5");
+      await check("Routes");
+      await click("choose-map","neon");await check("Race garage");
+      if(mode==="race")await page.locator("#pit-vignette").check();
+      await click("start");await check("Meet "+mode);
+      assert.equal(await page.locator(".walk-person").count(),6);
       await page.locator(".walk-person img").evaluateAll(list=>Promise.all(list.map(img=>img.decode())));
       await page.locator('[data-walk="replay"]').click(); await check("Opening film");
       await click("skip-intro"); await page.getByRole("button",{name:"Walk to Hana"}).click(); await click("confirm-passenger");
-      if(mode==="race")await page.locator("#race-laps").selectOption("5");
-      await check("Routes");
-      await click("choose-map","neon"); await check("Race garage");
-      if(mode==="race")await page.locator("#pit-vignette").check();
-      await click("start");
+      await page.waitForFunction(id=>window.ui.game.config?.mode.id===id && window.ui.game.config.passengerId==="hana",mode);
       assert.equal(await page.evaluate(()=>window.ui.game.config.laps),mode==="race"?5:1);
       if(mode==="race"){
         await page.evaluate(()=>window.ui.updateService(5,{pit:{elapsed:.25},speed:29}));
@@ -168,7 +171,8 @@ try {
       assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId),"vega");
       await page.evaluate(()=>window.ui.showModes());
     }
-    await click("choose-mode","sprint"); await click("skip-meet"); await click("choose-map","dock"); await click("start");
+    await click("choose-mode","sprint");await click("choose-map","dock");await click("start");await click("skip-meet");
+    await page.waitForFunction(()=>window.ui.game.config?.map.id==="dock" && !window.ui.game.config.passengerId);
     assert.equal(await page.evaluate(()=>window.ui.game.config.passengerId ?? null),null);
     if(width===1280){
       const coverage=await page.evaluate(async()=>{

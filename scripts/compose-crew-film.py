@@ -16,12 +16,18 @@ folder = Path(__file__).resolve().parents[1] / "src" / "cinematic"
 ffmpeg = sys.argv[1] if len(sys.argv) > 1 else "ffmpeg"
 vertical = "--portrait" in sys.argv[2:]
 width, height = (432,768) if vertical else (960,540)
-fps, frames = 25, 148
+fps, frames = 25, 365
 duration = frames / fps
 shoot = Image.open(folder.parents[1] / "scripts/art/meet-arrival.webp").convert("RGB")
 shots = [shoot.crop((0,i*512+2,1024,(i+1)*512-2)) for i in range(3)]
 garage=Image.open(folder/("paddock-portrait.webp" if vertical else "paddock.webp")).convert("RGB")
-people=[Image.open(folder/("walk-"+name+".webp")).convert("RGBA") for name in ("mira","vega","hana")]
+crowd=Image.open(folder.parents[1]/"scripts/art/meet-crowd.webp").convert("RGB")
+people=[Image.open(folder/("walk-"+name+".webp")).convert("RGBA") for name in ("mira","vega","hana","sable","jules","noor")]
+motion=[Image.open(folder/("gait-"+name+".webp")).convert("RGBA") for name in ("mira","vega","hana","sable","jules","noor")]
+arrival=cv2.VideoCapture(str(folder.parents[1]/"artifacts/meet-roll-in.mp4"))
+if not arrival.isOpened():
+    raise RuntimeError("Capture the rolling cars with node scripts/meet-roll-in.mjs <ffmpeg> first")
+bays=[(-2.16,.20,1.71),(.74,.22,1.73),(2.20,-.74,1.69),(-3.74,-.66,1.76),(-.74,-.92,1.67),(3.78,.12,1.71)]
 wheel=np.asarray(shots[1])
 wy,wx=np.mgrid[0:wheel.shape[0],0:wheel.shape[1]].astype(np.float32)
 rx,ry=(wx-425)/95,(wy-245)/194
@@ -36,10 +42,15 @@ def crop(image,zoom,x,y):
     left,top=(image.width-sw)*x,(image.height-sh)*y
     return image.resize((width,height),Image.Resampling.BICUBIC,box=(left,top,left+sw,top+sh))
 
-def paddock(t):
-    # Track through the door, then settle onto the playable eye position.
+def paddock(t, pair=None):
+    # Each pair gets its own shot, then pull back to the playable eye position.
     ease=smooth(t);home=6.25 if vertical else 7.8
-    z=home+1.45*(1-ease);x=-.92*(1-ease)
+    spread=.65 if vertical else 1
+    if pair is None:
+        z=home-2.2*(1-ease);x=1.12*(1-ease)
+    else:
+        x=sum(bays[i][0] for i in pair)*.5*spread + (ease-.5)*(.19 if vertical else .48)
+        z=(2.7 if vertical else 3.35)-.18*ease
     focal=min(width*(1.08 if vertical else .94),height*1.46)
     horizon=height*(.445 if vertical else .42)
     iw,ih=garage.size;ref=min(iw*.75,ih*focal/height*.86)
@@ -48,9 +59,14 @@ def paddock(t):
     image=crop(garage,1,.5,.5)
     room=garage.resize((round(iw*scale),round(ih*scale)),Image.Resampling.BICUBIC)
     image.paste(room,(round(left),round(top)))
-    for i,p in enumerate(people):
-        bx=[-3.35,0,3.35][i]*(.65 if vertical else 1)
-        bz=[-.22,-.75,-.32][i];size=focal/(z-bz);actor_height=[1.71,1.73,1.69][i]
+    for i in sorted(range(len(people)),key=lambda i:bays[i][1]):
+        p=people[i]
+        bx,bz,actor_height=bays[i];bx*=spread;size=focal/(z-bz)
+        if pair is not None and i==pair[0] and t<.70:
+            cell=[0,1,2,1][int(t*8)%4]
+            atlas=motion[i];cw=atlas.width//4
+            p=atlas.crop((cell*cw,0,(cell+1)*cw,atlas.height))
+            bx-=.46*(1-smooth(t/.70))
         h=round(actor_height*size);w=round(p.width*h/p.height)
         sprite=p.resize((w,h),Image.Resampling.LANCZOS)
         px=width*.5+(bx-x)*size;py=horizon+1.56*size
@@ -71,7 +87,19 @@ def frame(t):
     if t<3.88:
         k=smooth((t-2.68)/1.20)
         return crop(shots[2],1.18-.075*k,.42+.03*k,.30+.5*k)
-    return paddock((t-3.88)/(duration-3.88-.04))
+    if t<5.36:
+        k=smooth((t-3.88)/1.48)
+        return crop(crowd,1.20-.12*k,.36+.15*k,.39)
+    if t<8.36:
+        wanted=min(74,round((t-5.36)*fps))
+        if int(arrival.get(cv2.CAP_PROP_POS_FRAMES))!=wanted:arrival.set(cv2.CAP_PROP_POS_FRAMES,wanted)
+        ok,bgr=arrival.read()
+        if not ok:raise RuntimeError("Incomplete rolling-car film at frame "+str(wanted))
+        return crop(Image.fromarray(cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB)),1,.52,.50)
+    for start,pair in [(8.36,(3,0)),(9.56,(4,1)),(10.76,(2,5))]:
+        if t<start+1.20:
+            return paddock((t-start)/1.20,pair)
+    return paddock((t-11.96)/(duration-11.96-.04))
 
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
@@ -87,6 +115,15 @@ with tempfile.TemporaryDirectory() as tmp:
     for when in [2.71,3.64,4.38,5.09]:
         age=np.maximum(0,t-when);decay=(t>=when)*np.exp(-age*(36 if when<3 else 25))
         growl+=decay*(.11*np.sin(2*np.pi*(92 if when<3 else 61)*age)+.19*wash)
+    # A real recorded engine blips outside the bay. Reflections trail the cut
+    # inside, where the pressure and level both drop.
+    raw=subprocess.check_output([ffmpeg,"-v","error","-i",str(folder.parent/"engines/gt.mp3"),
+        "-ac","1","-ar",str(rate),"-f","f32le","-"])
+    bank=np.frombuffer(raw,dtype="<f4")
+    for when,band,gain in [(0,2,.63),(1.46,1,.38),(4.12,2,.46),(5.36,2,.75),(6.60,1,.46),(8.02,0,.25)]:
+        age=np.maximum(0,t-when)
+        rev=bank[(int(rate*1.5*band)+(rate*(age*.82+.25*age**2)).astype(int)%int(rate*1.5))%len(bank)]
+        growl+=gain*rev*(t>=when)*(1-np.exp(-age*20))*np.exp(-age*2.1)
     fade=np.minimum(1,np.minimum(t/.12,(duration-t)/.17))
     stereo = np.stack(((growl+wash)*fade,(growl*.91+.031*np.sin(phase*.82)+wash)*fade),axis=1)
     wav = tmp / "engines.wav"

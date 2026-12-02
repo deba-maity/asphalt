@@ -1,6 +1,6 @@
-# Nightshift grid and Meridian art
+# Apex Alibi grid and Meridian art
 
-The original bitmap plates below were made with ImageGen in generate mode and resized to WebP. The flag sweep, vehicle shots, wheel motion and lighting in the starting film are rendered with Three.js. The sound is original synthesized engines, footsteps and cloth foley.
+The original bitmap plates below were made with ImageGen in generate mode and resized to WebP. The flag sweep, vehicle shots, wheel motion and lighting in the starting film are rendered with Three.js. The two films combine synthesized foley, locally synthesized dialogue and the vehicle recordings credited in the game.
 
 ## Rebuild the starting film
 
@@ -11,7 +11,16 @@ python scripts/grid-sound.py "$env:TEMP/nightshift-grid.wav"
 node scripts/capture-grid-film.mjs http://127.0.0.1:5173/ ffmpeg "$env:TEMP/nightshift-grid.wav" src/cinematic/grid-start.mp4 src/cinematic/grid-start.webm
 ```
 
-After rebuilding the starting and arrival films, run `python scripts/pack-grid-films.py ffmpeg` to regenerate their 640 × 360 Battery versions. They retain the original audio tracks. The vertical arrival film already has its own portrait framing.
+To rebuild the 14.6-second arrival, install Pillow, NumPy and OpenCV for Python. Capture the moving 3D car, then composite and encode the landscape and portrait cuts.
+
+```powershell
+node scripts/meet-roll-in.mjs ffmpeg
+python scripts/compose-crew-film.py ffmpeg
+python scripts/compose-crew-film.py ffmpeg --portrait
+python scripts/pack-grid-films.py ffmpeg grid-lineup
+```
+
+After rebuilding both the starting and arrival films, run `python scripts/pack-grid-films.py ffmpeg` to regenerate their 640 × 360 Battery versions. They retain the original audio tracks. The vertical arrival film already has its own portrait framing.
 
 Rebake street illumination and contact shadows after moving Meridian buildings or street lamps with `node scripts/bake-district-shadows.mjs neon`. Source model authors and licenses appear in the [game credits](../credits.html).
 
@@ -150,3 +159,23 @@ Original still from a romantic adult motorsport film, an intimate, tasteful refl
 [Sable](../src/cinematic/sable.webp), [Jules](../src/cinematic/jules.webp) and [Noor](../src/cinematic/noor.webp).
 
 Photorealistic cinematic triptych for the opposition crew in an original arcade night-racing game. One landscape image with three equal vertical edge-to-edge editorial portraits side by side, exactly one distinct fully grown woman age 29 to 36 per panel, each framed head to upper thighs with her complete head within the upper fifth of her own panel. All three are attractive, relaxed, confident adult professional Motorsport personalities at a closed city street meet, contemporary fashion, natural skin texture, anatomy and eyes, no celebrities. Left, Sable, a dark-skinned Black woman with long neat braids, silver hoop earrings, a muted gold sport bikini top under an open olive pit jacket, leaning on an olive rally hatch. Centre, Jules, a freckled fair-skinned adult auburn-haired woman with a choppy shoulder-length haircut, wearing a black fitted mechanic's tank with violet waistband, arms comfortably resting on the rear of an endurance coupe. Right, Noor, an olive-skinned adult woman with dark wavy shoulder-length hair, wearing a white zip-up racing top partly open over a plum swim top, carrying a helmet beside an electric-blue superbike. Each woman looks toward the viewer. Warm-cool practical street lighting, out of focus track lamps and adults in background, film-grain cinematic realism, coherent photographic set with a stylish individual sense of character. Absolutely no text or logos, no panels overlaid, no border, no vertical gap. Exactly three equal columns.
+
+## Playable street meet and boarding artwork
+
+The [crowd plate](../scripts/art/meet-crowd.webp) appears behind the rendered rolling cars. The new [grid cutouts](../src/cinematic/walk-sable.webp), [walking and boarding poses](../src/cinematic/gait-sable.webp) and [front-passenger photographs](../src/cinematic/boarded-sable.webp) follow the same fictional cast. Gameplay loads one passenger’s boarding assets when selected. The following ImageGen briefs use the Sable, Jules and Noor cast sheet as a representative example. Each character’s gait and cabin use her own reference.
+
+### New co-drivers
+
+A single production-ready game cast texture sheet, photorealistic, landscape 3:2. Match the three distinct adult female racing co-drivers in the supplied reference EXACTLY: left Sable, braided Black woman in olive cropped jacket, gold racing top, olive cargo trousers and boots; middle Jules, redheaded mechanic, black tank top, coveralls tied at her waist, boots; right Noor, dark wavy hair, fitted ivory motorcycle jacket, dark motorcycling trousers and boots, holding her helmet at her outer hip. Show all three complete people head to sole, in separate thirds, well separated by clear air, same foot baseline and scale. Natural relaxed stance, face forward, individual slight waist turn, arms near body; all individually recognizable. Photographic realistic anatomy and clean contact-ready shoes, overhead warm paddock lighting and faint cool blue rim. Genuine transparent background, no environment, no cars, no floor, no text. This will be divided into three vertical full-body sprites for a racing-game paddock.
+
+### Walk and board poses
+
+Deliver a single photorealistic, wide horizontal animation sprite atlas on genuine transparency, containing exactly FOUR full-body poses of the SAME adult racing character, one pose centered in EACH of four even columns, each separated by ample clear air. Show the character in strict SIDE PROFILE facing screen RIGHT in every frame, with complete heads, shoes, and fingers visible. These are photographic VIDEO GAME animation frames, NOT portraits. Match same identity, head, hairstyle, outfit and shoes across poses. #1 walking heel strike, left leg well forward/right leg behind, opposite arm swing; #2 passing mid-stride, upright feet passing below hips, one heel up; #3 reverse stride with RIGHT leg forward/left leg behind and arms swapped; #4 distinctly LOWER crouched, head ducked, knees bent and hips back, one hand bracing as they slide sideways onto a passenger seat. All heels share one horizontal ground baseline, character size SAME in all four, reduced crouched height in frame four. Clean realistic photographic motion, credible feet and knees, gentle warm industrial lighting with a subtle cool rim. Transparent background, no floor, shadows, scenery, props, letters, badges, guides or text. No vehicles or seats drawn. The four figures MUST be separate and must not touch.
+
+### Meet crowd
+
+Wide cinematic 16:9 original racing-game movie establishing photograph: after dark outside an open concrete pit garage on a lively closed street. A diverse group of twelve stylish adult women in their late twenties and thirties, talking, leaning on the track barrier, laughing and watching the arrival, a few adults further back. Distinct personalities and confident natural candid poses. Some sport colorful cropped race jackets and swimwear tops with cargo trousers, others denim, motorsport overalls or motorcycle gear. A low silver supercar with amber headlights and a dark scarlet coupe next to the open bay. Camera shoulder height with foreground left bumper for depth, a natural opening in the group at center, faces correctly scaled and readable in center for mobile crop. Realistic late-night editorial photography, overhead amber industrial fixtures, steel-blue spill from the bay, wet asphalt reflections, believable shadows, human skin texture. No text, logos, illustration or celebrity likeness. One continuous environment, not a collage.
+
+### Front passenger seat
+
+A single photographic cinematic interior insert for a street racing game. We are inside a parked left-hand-drive sports car at night, camera at the seated driver's eye on the LEFT, looking toward the adult woman co-driver seated in the RIGHT front passenger sport seat. MATCH the reference woman's exact face, adult age, hair, outfit and skin tone. Show her realistically seated and buckled in, one hand just finishing the belt latch, turning to make eye contact with driver with a tiny natural smile. Correct belt from her OUTER RIGHT shoulder down to her INNER LEFT hip, proper passenger headrest and real side window. Matte charcoal cabin, subtle copper stitching, ambient blue/amber light from a lively race grid visible outside, natural face detail, unbranded. Strong 40mm film composition, medium upper-body framing, her eyes and belt both near center for a portrait crop. ONE clean wide 16:9 still. No lettering, no driver visible, no exterior of a different car, no logos, no illustration.

@@ -25,6 +25,7 @@ const portraitSources=[
 ];
 const portraitPoster = new URL("./cinematic/arrival-portrait.webp",import.meta.url).href;
 const lineupPoster = new URL("./cinematic/lineup-poster.webp",import.meta.url).href;
+const meetStill = (orientation, index) => new URL(`./cinematic/meet-still-${orientation}-${index}.webp`,import.meta.url).href;
 
 export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = null, chapter = "flag") {
   const lineup = chapter === "lineup";
@@ -39,9 +40,9 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
   video.poster=portrait ? portraitPoster : lineup ? lineupPoster : gridPhoto;
   const footer = screen.querySelector("footer");
   if (lineup) {
-    video.setAttribute("aria-label","A coupe rolls in, the driver steps out and walks into the lit paddock");
+    video.setAttribute("aria-label","A coupe arrives at the street meet. The camera passes all six co-drivers before you walk the grid.");
     skip.firstChild.textContent="Walk the grid ";
-    footer.insertAdjacentHTML("afterbegin", '<aside class="film-stakes"><small>Street meet</small><strong>Pull in. Walk up to your co-driver.</strong></aside>');
+    footer.insertAdjacentHTML("afterbegin", '<aside class="film-stakes"><small>Street meet</small><strong>Six co-drivers. Pick who rides with you.</strong></aside>');
   }
   if (passenger) {
     const card = document.createElement("aside");
@@ -61,6 +62,7 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
   const landscape = compact ? compactFilms[lineup ? "lineup" : "flag"] : (lineup ? lineupSources : gridSources);
   const sources = (portrait ? portraitSources : landscape).filter(([type])=>video.canPlayType(type));
   let timer=0,ended=false,attempt=0,storyboard=false,bufferedEnd=0,playhead=0;
+  let card=1, nextStill;
   function finish(launch=true){
     if(ended) return;
     ended=true;clearTimeout(timer);events.abort();
@@ -71,9 +73,20 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
   }
   function holdPoster(){
     if (ended) return;
-    storyboard=true; clearTimeout(timer);
-    video.pause(); video.removeAttribute("src"); video.load();
-    if (!document.hidden) timer=setTimeout(()=>finish(),2800);
+    clearTimeout(timer);
+    if (!storyboard) {
+      storyboard=true;
+      video.pause();video.removeAttribute("src");video.load();
+    }
+    if (document.hidden) return;
+    if (!lineup) { timer=setTimeout(()=>finish(),2800);return; }
+    const orientation=portrait?"tall":"wide";
+    video.poster=meetStill(orientation,card);
+    screen.dataset.still=String(card);
+    if (card<4) {
+      nextStill=new Image();nextStill.src=meetStill(orientation,card+1);
+      timer=setTimeout(()=>{card++;holdPoster();},1600);
+    } else timer=setTimeout(()=>finish(),1600);
   }
   function watchdog(){
     clearTimeout(timer);
@@ -83,7 +96,7 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
     }
   }
   function chooseSource(){
-    if(ended)return;
+    if(ended || storyboard)return;
     const source=sources[attempt++];
     if(!source){if(!storyboard)holdPoster();return;}
     bufferedEnd=0;playhead=0;video.src=source[1];play();
