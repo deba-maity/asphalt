@@ -64,6 +64,19 @@ test("one patrol enters the selected branch at its physical mouth, follows the d
   assert.ok(entered && merged);assert.ok(Math.abs(highest-5)<1e-8);assert.ok(unit.patrolStation>=140);
   assert.equal(unit.roadHeight,road.heightProfile.at(-1));
 });
+test("a unit already ahead finishes its pass after contact while a trailing unit drops back",()=>{
+  for(const ahead of [true,false]){
+    const {drivers,game,unit}=fixture();
+    game.player.roadBranch=null;game.player.speed=1;game.player.courseDistance=ahead?17:26;
+    game.player.mesh.position.set(0,.052,-game.player.courseDistance);
+    unit.speed=4;unit.regroupTime=2.6;unit.regroupAhead=ahead;
+    for(let i=0;i<72;i++){game.time+=1/60;drivers.move(game,unit,1/60);}
+    assert.equal(unit.patrolPlan.mode,"regroup");
+    if(ahead){assert.ok(unit.speed>=7.8);assert.ok(unit.patrolStation>29);}
+    else assert.ok(unit.speed<.1);
+  }
+});
+
 test("backup continues around the main road when the lead unit follows the shortcut",()=>{
   const {drivers,game,unit}=fixture(1);
   for(let i=0;i<240;i++){drivers.move(game,unit,1/60);game.player.courseDistance+=.3;assert.ok(!unit.patrolCut);}

@@ -203,7 +203,7 @@ export class PatrolDrivers {
       else if(wing){preferred=clamp(forecast+(slot===1?-1:1)*3.9,-7.4,7.4);spacing=slot===1?-4:6;mode="wing";}
       else {preferred=(slot===2?1:-1)*4.6;spacing=slot===2?12:19;mode="cover";}
     } else spacing=slot?5+slot*2:0;
-    if(regroup){preferred=unit.patrolLane;spacing=14;mode="regroup";}
+    if(regroup){preferred=unit.patrolLane;spacing=unit.regroupAhead?-12:14;mode="regroup";}
     if(opening){preferred=opening.side*(5.6+.25*(slot%3));spacing=slot?10+slot*4:4;mode="barrier";}
     const plan=choosePatrolLane({lane:path.lane,preferred,speed:unit.speed,halfWidth:own.width,halfLength:own.length,
       others,opening,previous:unit.patrolPlan?.lane});
@@ -232,9 +232,15 @@ export class PatrolDrivers {
     const estimated=report?report.station+Math.min(3.3,Math.max(0,game.time-report.time))*report.speed:at;
     const reportedGap=patrolGap(at,estimated,w.courseLength);
     const pace=plan.tracked?report.speed+(reportedGap-plan.spacing)*.66:top*(.70+(unit.patrolSlot%3)*.045);
-    let target=clamp(pace,0,Math.min(top*(loose?.79:1),corner));
+    const speedLimit=Math.min(top*(loose?.79:1),corner);
+    let target=clamp(pace,0,speedLimit);
     if(plan.tracked && reportedGap< -25)target=Math.min(corner,top*.45);
-    if(unit.regroupTime>0)target=Math.min(target,Math.max(0,player.speed-7));
+    if(unit.regroupTime>0){
+      // Finish an overtake after making contact on a bend. Slowing down to
+      // fall behind while already ahead can pin both bumpers indefinitely.
+      target=unit.regroupAhead ? Math.min(speedLimit,Math.max(target,8,player.speed+3))
+        : Math.min(target,Math.max(0,player.speed-7));
+    }
     if(unit.disabledFor>0)target=0;
     target=Math.min(target,plan.cap);
     const brake=5+unit.spec.braking*.12;

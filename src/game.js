@@ -699,6 +699,7 @@ export class Game {
     this.keys = {};
     this.touch = {};
     this.lookingBack=this.rearPad=false;
+    this.pinnedTime=0;
 
     this.audio.stop();
     if(this.world)this.gpuResources.remember(this.scene);
@@ -1315,7 +1316,9 @@ export class Game {
       // A moving driver can pull clear after a sideswipe. At a standstill the unit holds contact.
       if (a.regroupTime <= 0 && player.speed > 7) {
         a.regroupTime = 3;
-        a.speed *= .65;
+        a.regroupAhead = a.pursuitGap < -.25;
+        a.thinkIn = 0;
+        if(!a.regroupAhead)a.speed *= .65;
       }
     }
     this.animateOpponent(a,steer,a.speed < previousSpeed,dt);
@@ -1389,7 +1392,7 @@ export class Game {
       if (a.remote || a.pit || a.finishedAt != null) continue;
       const contact = bodyContact(p.mesh, a.mesh);
       if (!contact) continue;
-      if (a.police && Math.abs(p.speed) < 1 && Math.abs(a.speed) < 4) {
+      if (a.police && !(a.regroupAhead && a.regroupTime>0) && Math.abs(p.speed) < 1 && Math.abs(a.speed) < 4) {
         a.speed = 0;
         continue;
       }
@@ -1902,10 +1905,12 @@ export class Game {
       if (this.pursuitContact && this.phase === "play") {
         // A stationary capture and a glancing sideswipe have different costs.
         // Closing-speed impacts are already counted by the contact solver.
-        const trapped=1-THREE.MathUtils.smoothstep(Math.abs(this.player.speed),3,16);
+        const speed=Math.abs(this.player.speed);
+        this.pinnedTime=speed<2.8?(this.pinnedTime||0)+dt:0;
+        const trapped=1-THREE.MathUtils.smoothstep(speed,3,16);
         this.player.health=Math.max(0,this.player.health-(2.5+5.5*trapped)*dt);
         this.shake=Math.max(this.shake,.28+.72*trapped);
-      }
+      } else this.pinnedTime=0;
       this.crewDare?.update(this.player, this.world, this.lapGoal(), dt);
       this.resolveRaceFinish();
       if (this.player.health <= 0) {
@@ -2137,7 +2142,7 @@ export class Game {
   }
 
   pursuitNote() {
-    if (this.pursuitContact) return "CONTACT";
+    if (this.pursuitContact) return this.pinnedTime>.75 ? "HOLD BRAKE TO REVERSE" : "CONTACT";
     if (this.pursuit.clearTime > 0) return "BREAKAWAY · " + Math.ceil(breakawaySeconds - this.pursuit.clearTime) + "S";
     if (this.pursuit.notice > 0) return "LOST A UNIT";
     const patrol=this.getaway?.drivers;
