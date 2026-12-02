@@ -162,7 +162,7 @@ try {
     }
     const {Game} = await import('/src/game.js');
     const chase = {
-      player: {mesh:new THREE.Group(), speed:48}, phase:"play", reducedMotion:false, shake:0,
+      player: {mesh:new THREE.Group(), speed:48}, phase:"play", reducedMotion:false, shake:0, keys:{}, touch:{},
       camera:new THREE.PerspectiveCamera(60,16/9,.1,550), cameraAnchor:new THREE.Vector3(),
       cameraVelocity:new THREE.Vector3(), cameraLook:new THREE.Vector3(), cameraReady:false,
     };
@@ -175,6 +175,14 @@ try {
     chase.player.mesh.position.x+=16;
     Game.prototype.updateCamera.call(chase,1/60);
     if(Math.abs(chase.camera.position.x-chase.player.mesh.position.x)>.01) throw Error("Camera glides across a respawn");
+    chase.touch.KeyC=true;
+    Game.prototype.updateCamera.call(chase,1/60);
+    if(!chase.lookingBack || chase.camera.position.z>=chase.player.mesh.position.z)
+      throw Error("Holding the rear-view control must turn the camera around the car");
+    delete chase.touch.KeyC;
+    Game.prototype.updateCamera.call(chase,1/60);
+    if(chase.lookingBack || chase.camera.position.z<=chase.player.mesh.position.z)
+      throw Error("Releasing the rear-view control must restore the chase camera");
     const streetCar=createVehicle(vehicles.find(v=>v.id==="car3"));
     scene.add(streetCar);
     camera.position.set(5,3,-8);camera.lookAt(0,.6,0);renderer.render(scene,camera);
