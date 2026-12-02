@@ -8,7 +8,7 @@ import {createServer} from "vite";
 const assets=path.resolve(process.argv[2]||"dist/assets");
 const packed=(await readdir(assets)).filter(name=>/\.glb-[\w-]+\.gz$/.test(name)).sort();
 const original=new Map();
-for(const folder of ["src/models","src/models/fleet","src/models/touring"])
+for(const folder of ["src/models","src/models/fleet","src/models/touring","src/models/street-life"])
   for(const file of await readdir(folder)) if(file.endsWith(".glb")) original.set(file,path.resolve(folder,file));
 assert.equal(packed.length,original.size,"Every source rig is included in the production build");
 const server=await createServer({logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}});

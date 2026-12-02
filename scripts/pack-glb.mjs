@@ -1,4 +1,6 @@
 import {gzipSync} from "node:zlib";
+import {createHash} from "node:crypto";
+import {readFile} from "node:fs/promises";
 import {MeshoptEncoder, MeshoptDecoder} from "meshoptimizer";
 
 const extension = "EXT_meshopt_compression";
@@ -20,20 +22,56 @@ function coding(view, accessors) {
   return {stride, mode:"ATTRIBUTES"};
 }
 
+// The fleet uses identical photographic materials across several vehicles.
+// Keep the original image views and MIME types; individual views can point
+// at a content-addressed external glTF buffer shared by the whole grid.
+export async function sharedModelTextures(paths){
+  const seen=new Set(),shared=new Map();
+  for(const path of paths){
+    const source=await readFile(path),end=20+source.readUInt32LE(12);
+    const doc=JSON.parse(source.subarray(20,end)),bin=source.subarray(end+8);
+    const inModel=new Set();
+    for(const image of doc.images || []){
+      const view=doc.bufferViews[image.bufferView];
+      if(!view || view.buffer!==0 || view.byteLength<4096)continue;
+      const start=view.byteOffset || 0,bytes=bin.subarray(start,start+view.byteLength);
+      const hash=createHash("sha256").update(bytes).digest("hex");
+      if(inModel.has(hash))continue;
+      inModel.add(hash);
+      if(seen.has(hash) && !shared.has(hash)){
+        const suffix={"image/jpeg":".jpg","image/png":".png","image/webp":".webp"}[image.mimeType] || ".bin";
+        shared.set(hash,{name:"fleet-texture-"+hash.slice(0,24)+suffix,bytes:Buffer.from(bytes)});
+      }
+      seen.add(hash);
+    }
+  }
+  return shared;
+}
+
 // Compress transport buffers only. Vertex positions, normals, skin weights,
 // material data, images, topology and animation keys retain their authored bytes.
-export async function packGLB(source) {
+export async function packGLB(source,shared=new Map()) {
   if (source.readUInt32LE(0) !== 0x46546c67 || source.readUInt32LE(4) !== 2) throw Error("Expected a GLB 2.0 file");
   const jsonEnd = 20 + source.readUInt32LE(12);
   const doc = JSON.parse(source.subarray(20,jsonEnd).toString("utf8"));
   if (doc.buffers.length !== 1 || doc.buffers[0].uri || doc.extensionsUsed?.includes(extension)) return source;
   const binary = source.subarray(jsonEnd + 8);
   const parts = [];
+  const images=new Set((doc.images || []).map(image=>image.bufferView));
+  const external=[],externalViews=[];
   let offset = 0, used = false;
   await Promise.all([MeshoptEncoder.ready,MeshoptDecoder.ready]);
   for (const [i,view] of doc.bufferViews.entries()) {
     const start = view.byteOffset || 0;
     const raw = binary.subarray(start,start+view.byteLength);
+    if(shared.size && images.has(i) && raw.length>=4096){
+      const file=shared.get(createHash("sha256").update(raw).digest("hex"));
+      if(file){
+        let index=external.findIndex(buffer=>buffer.uri===file.name);
+        if(index<0){index=external.length;external.push({uri:file.name,byteLength:raw.length});}
+        externalViews.push([view,index]);continue;
+      }
+    }
     const format = coding(view,doc.accessors.filter(a => a.bufferView === i));
     let payload = raw;
     if (format) {
@@ -54,10 +92,16 @@ export async function packGLB(source) {
     parts.push(payload, Buffer.alloc(aligned(payload.length)-payload.length));
     offset += aligned(payload.length);
   }
-  if (!used) return source;
-  doc.extensionsUsed = [...(doc.extensionsUsed || []), extension];
-  doc.extensionsRequired = [...(doc.extensionsRequired || []), extension];
-  doc.buffers = [{byteLength:offset},{byteLength:doc.buffers[0].byteLength,extensions:{[extension]:{fallback:true}}}];
+  if(!used && !external.length)return source;
+  const originalBytes=doc.buffers[0].byteLength;
+  doc.buffers=[{byteLength:offset}];
+  if(used){
+    doc.extensionsUsed=[...(doc.extensionsUsed || []),extension];
+    doc.extensionsRequired=[...(doc.extensionsRequired || []),extension];
+    doc.buffers.push({byteLength:originalBytes,extensions:{[extension]:{fallback:true}}});
+  }
+  for(const [view,index] of externalViews){view.buffer=doc.buffers.length+index;view.byteOffset=0;}
+  doc.buffers.push(...external);
   const json = Buffer.from(JSON.stringify(doc));
   const header = Buffer.alloc(20);
   const jsonLength = aligned(json.length), binHeader = Buffer.alloc(8);

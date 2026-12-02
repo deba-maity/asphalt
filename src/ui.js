@@ -951,6 +951,7 @@ export class UI {
     const driver=s.player;
     this.nitroLabel.textContent=driver.boosting?"BOOSTING":"NITRO";
     const skill=driver.pickupNotice>0 ? (driver.lastRefill ? "NITRO +"+driver.lastRefill+"%" : "NITRO FULL") :
+      driver.passNotice>0 ? (driver.passRefill?"CLEAN PASS +"+driver.passRefill+"%":"CLEAN PASS") :
       driver.driftMetres>=3 ? "DRIFT "+Math.round(driver.driftMetres)+" m" :
       driver.driftNotice>0 ? "DRIFT "+driver.lastDrift+" m" : driver.boosting ? "NITRO BOOST" : "";
     this.driveNote.hidden=!skill || !!s.serviceRemaining;
@@ -1210,7 +1211,7 @@ export class UI {
       const result = delta === 0 ? "TARGET MATCHED" : time(Math.abs(delta) / 100) + (delta < 0 ? " UNDER TARGET" : " OVER TARGET");
       challengeResult = `<strong class="challenge-margin">${result} · TARGET ${time(this.lapTarget.ticks / 100)}</strong>`;
     }
-    const pursuit = data.pursuit ? `<dl class="pursuit-result"><div><dt>Peak heat</dt><dd>${data.pursuit.peak} / 5</dd></div><div><dt>Breakaways</dt><dd>${data.pursuit.breakaways}</dd></div><div><dt>Car health</dt><dd>${data.pursuit.health}%</dd></div><div><dt>Roadblocks cleared</dt><dd>${data.pursuit.cleared} / ${data.pursuit.barriers}</dd></div></dl>` : "";
+    const pursuit = data.pursuit ? `<dl class="pursuit-result"><div><dt>Peak heat</dt><dd>${data.pursuit.peak} / 5</dd></div><div><dt>Breakaways</dt><dd>${data.pursuit.breakaways}</dd></div><div><dt>Clean passes</dt><dd>${data.pursuit.passes || 0}</dd></div><div><dt>Car health</dt><dd>${data.pursuit.health}%</dd></div><div><dt>Roadblocks cleared</dt><dd>${data.pursuit.cleared} / ${data.pursuit.barriers}</dd></div></dl>` : "";
     let sectorSheet = "";
     if (data.race) {
       const rows = data.race.rows.map((sectors, lap) => {

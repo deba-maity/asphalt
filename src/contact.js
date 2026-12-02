@@ -99,6 +99,16 @@ function interval(points, nx, nz) {
   return {min, max};
 }
 
+export function passClearance(driver,other){
+  const fx=-Math.sin(driver.rotation.y),fz=-Math.cos(driver.rotation.y);
+  const own=worldOutline(driver,driver.userData.footprint),target=worldOutline(other,other.userData.footprint);
+  const length=interval(own,fx,fz),otherLength=interval(target,fx,fz);
+  const width=interval(own,-fz,fx),otherWidth=interval(target,-fz,fx);
+  const right=otherWidth.min-width.max,left=width.min-otherWidth.max;
+  return {ahead:otherLength.min-length.max,behind:length.min-otherLength.max,
+    space:Math.max(right,left),side:right>=left?1:-1};
+}
+
 // Return the shortest displacement that takes the first body out of the second.
 // A positive skin is only used to keep an already touching patrol pinned.
 export function bodyContact(first, second, shape = second.userData.footprint, skin = 0) {

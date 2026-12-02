@@ -1,4 +1,5 @@
 import { bodyContact } from "./contact.js";
+import { TrafficPasses } from "./traffic-passes.js";
 import { eventLaps } from "./race-format.js";
 import { advanceService, beginService, paintPitBoxes, serviceRemaining } from "./pit-lane.js";
 import { courseFlag } from "./finish-marshal.js";
@@ -188,6 +189,9 @@ export class Game {
     }
     this.displayLost=false;
     const renderer=this.renderer, canvas=renderer.domElement;
+    this.rendererEvents?.abort();
+    this.rendererEvents=new AbortController();
+    const events={signal:this.rendererEvents.signal};
     canvas.addEventListener("webglcontextlost",event=>{
       if (this.renderer!==renderer) return;
       event.preventDefault();
@@ -195,14 +199,14 @@ export class Game {
       if (this.running && !this.paused && this.phase!=="finished") this.togglePause();
       cancelAnimationFrame(this.previewFrame);this.previewFrame=0;
       this.callbacks.display?.(true);
-    });
+    },events);
     canvas.addEventListener("webglcontextrestored",()=>{
       if (this.renderer!==renderer) return;
       this.displayLost=false;
       if (this.preview) this.preview.redraw();
       else if (this.running && this.paused && !document.hidden) this.renderScene();
       this.callbacks.display?.(false);
-    });
+    },events);
     this.applyRenderScale();
     this.renderer.setSize(innerWidth,innerHeight);
     this.renderer.setClearColor(0x07111d,1);
@@ -645,6 +649,7 @@ export class Game {
     }
 
     this.actors.push(this.player);
+    this.trafficPasses=this.world.openTraffic && !config.network?new TrafficPasses():null;
 
     if (competitive) {
       for (let i = 0; i < Math.min(5, config.aiCount || 5); i++) {
@@ -696,6 +701,7 @@ export class Game {
     this.pace = null;
     this.raceTiming = null;
     this.crewDare = null;
+    this.trafficPasses=null;
     this.ghost = null;
     this.skids?.dispose(); this.skids = null;
     this.roadLights?.dispose(); this.roadLights = null;
@@ -1025,6 +1031,7 @@ export class Game {
     this.alignActorToRoad(p);
     scoreDrift(p,fromX,fromZ,dt);
     p.pickupNotice=Math.max(0,(p.pickupNotice||0)-dt);
+    p.passNotice=Math.max(0,(p.passNotice||0)-dt);
     this.skids?.sample(p, this.world, drifting || (brake && p.speed > 22));
 
     const previousGear=this.tachometer.gear;
@@ -1592,7 +1599,7 @@ export class Game {
         lap: Math.min(this.lapGoal(), actor.lap + 1)
       })) : null,
       mode: this.config.mode.title,
-      pursuit: this.pursuit && { peak: this.pursuit.peak, breakaways: this.pursuit.breakaways, health: Math.round(this.player.health), cleared:this.getaway.blocksCleared, barriers:this.getaway.blocks.length },
+      pursuit: this.pursuit && { peak: this.pursuit.peak, breakaways: this.pursuit.breakaways, health: Math.round(this.player.health), passes:this.trafficPasses?.count || 0, cleared:this.getaway.blocksCleared, barriers:this.getaway.blocks.length },
       best: race?.best ?? trial?.best,
       delta: race?.delta ?? trial?.delta,
     });
@@ -1650,6 +1657,7 @@ export class Game {
     const p = this.player;
     if (p.pit) { this.togglePause(); return; }
     this.crewDare?.settle("missed");
+    this.trafficPasses?.pending.clear();p.passNotice=0;
     const previous = mod(p.next - 1, this.world.route.length);
     p.cut = null;
     p.roadBranch = null;
@@ -1838,14 +1846,24 @@ export class Game {
     );
 
     if (racing && this.phase === "play") {
+      let playerContact=false;
       for (const actor of this.actors) {
         if (!actor.remote && !actor.police && actor.finishedAt == null && this.collisions(actor)) {
-          if (actor === this.player) this.crewDare?.bump();
+          if (actor === this.player){playerContact=true;this.crewDare?.bump();}
           actor.onRoad = this.world.constrainToRoad(actor);
           this.alignActorToRoad(actor);
         }
       }
 
+      if(this.trafficPasses){
+        const before=this.trafficPasses.count;
+        const p=this.player,side=this.trafficPasses.update(p,this.world.traffic,this.elapsed,playerContact);
+        if(side){
+          const next=Math.min(100,p.boost+8*(this.trafficPasses.count-before));p.passRefill=Math.round(next-p.boost);
+          p.boost=next;p.boostEmpty=false;p.passNotice=1.65;
+          this.audio.burst(980,.21,.072,side*.80);
+        }
+      }
       if(this.getaway){
         this.getaway.update(this,dt,this.player.mesh.userData.presentation.previous);
         if(this.player.health<=0){this.finish("BUSTED");return;}

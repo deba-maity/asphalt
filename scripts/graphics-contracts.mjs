@@ -42,6 +42,7 @@ try {
   const high=await page.evaluate(()=>{
     const {game:g,ui}=window.__nightshift;
     g.phase="play";ui.updateHUD(g.hudState());
+    window.retiredCanvas=g.renderer.domElement;
     return {compact:g.world.lowPower,atlas:g.world.textureProfile,scale:g.renderer.getPixelRatio(),far:g.camera.far,scene:g.scene.children.length};
   });
   assert(!high.compact && high.atlas==="quality" && high.scene>0);
@@ -97,6 +98,13 @@ try {
     return {aa:g.renderer.getContext().getContextAttributes().antialias,scale:g.renderer.getPixelRatio()};
   });
   assert.equal(compact.aa,false);
+  const debuggerSession=await page.context().newCDPSession(page);
+  const old=await debuggerSession.send("Runtime.evaluate",{expression:"window.retiredCanvas"});
+  const {listeners}=await debuggerSession.send("DOMDebugger.getEventListeners",{objectId:old.result.objectId});
+  assert(!listeners.some(l=>l.type.startsWith("webglcontext")),"Changing antialiasing releases the retired canvas handlers");
+  await debuggerSession.detach();
+  await page.evaluate(()=>{delete window.retiredCanvas;});
+
   await page.waitForLoadState("networkidle");
   assert(images.some(url=>url.includes("coast-shops-mobile.webp")),"A compact restart requests its roadside artwork");
   await page.evaluate(()=>{

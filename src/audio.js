@@ -243,7 +243,7 @@ export class AudioEngine {
     this.lastLoad = load;
   }
 
-  burst(frequency, seconds, level) {
+  burst(frequency, seconds, level, side=0) {
     if (!this.active || !this.enabled || this.muted || !this.context) return;
     const ctx=this.context, now=ctx.currentTime, sound=ctx.createBufferSource();
     sound.buffer=this.noise;
@@ -251,11 +251,13 @@ export class AudioEngine {
     filter.type="bandpass";
     filter.frequency.setValueAtTime(frequency,now);
     filter.frequency.exponentialRampToValueAtTime(frequency*.45,now+seconds);
-    const volume=gain(ctx,.0001,this.master);
+    const pan=side && ctx.createStereoPanner?ctx.createStereoPanner():null;
+    if(pan){pan.pan.value=side;pan.connect(this.master);}
+    const volume=gain(ctx,.0001,pan || this.master);
     volume.gain.exponentialRampToValueAtTime(level,now+.008);
     volume.gain.exponentialRampToValueAtTime(.0001,now+seconds);
     sound.connect(filter).connect(volume);
-    sound.onended=()=>{sound.disconnect();filter.disconnect();volume.disconnect();};
+    sound.onended=()=>{sound.disconnect();filter.disconnect();volume.disconnect();pan?.disconnect();};
     sound.start(now);
     sound.stop(now+seconds);
   }
