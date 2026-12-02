@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {BoxGeometry,Group,Mesh,MeshStandardMaterial,Scene,Texture} from "three";
+import {BoxGeometry,Group,Mesh,MeshStandardMaterial,Scene,Texture,ShaderMaterial} from "three";
 import {RendererResources} from "../src/renderer-resources.js";
 
 test("retiring a renderer releases surviving GPU resources once and keeps their source data reusable",()=>{
@@ -15,4 +15,13 @@ test("retiring a renderer releases surviving GPU resources once and keeps their 
   assert.equal(geometry.attributes.position,vertices);assert.equal(material.map,map);
   const next=new Group();next.add(car);gpu.remember(next);gpu.retire();
   assert.deepEqual([...counts.values()],[2,2,2]);
+});
+
+test("uniform samplers release the retired context after late binding a shared shadow atlas",()=>{
+  const gpu=new RendererResources(),atlas=new Texture(),mark=new Texture(),scene=new Scene();
+  const shader=new ShaderMaterial({uniforms:{cast:{value:null},marks:{value:[mark]}}});
+  scene.add(new Mesh(new BoxGeometry(),shader));gpu.remember(scene);
+  shader.uniforms.cast.value=atlas;gpu.remember(scene);
+  let releases=0;for(const map of [atlas,mark])map.addEventListener("dispose",()=>releases++);
+  gpu.retire();assert.equal(releases,2);
 });

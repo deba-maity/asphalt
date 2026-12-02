@@ -8,6 +8,7 @@ import {districtBirds} from "./street-birds.js";
 
 const urls=import.meta.glob("./models/street-life/*.glb",{eager:true,query:"?url&race-model",import:"default"});
 const templates=new Map(), up=new THREE.Vector3(0,1,0);
+const jointUp=new THREE.Vector3(),jointFrame=new THREE.Quaternion(),glance=new THREE.Quaternion();
 function loadCast(kind) {
   if(!templates.has(kind)){
     const url=urls["./models/street-life/"+kind+".glb"];
@@ -18,7 +19,7 @@ function loadCast(kind) {
 
 function performer(gltf,kind) {
   const body=clone(gltf.scene), dog=kind==="beagle", mixer=new THREE.AnimationMixer(body),actions={};
-  let anchor;
+  let anchor,head;
   body.updateMatrixWorld(true);
   body.traverse(node=>{
     if(node.isSkinnedMesh){
@@ -27,11 +28,15 @@ function performer(gltf,kind) {
       node.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,dog?28:90,0),dog?63:113)
         .applyMatrix4(new THREE.Matrix4().copy(node.matrixWorld).invert());
     }
-    if(node.isBone && /^(beagleNeck2|Bip01LHand)$/.test((node.userData.name || node.name).replace(/[^a-z0-9]/gi,"")))anchor=node;
+    if(node.isBone){
+      const joint=(node.userData.name || node.name).replace(/[^a-z0-9]/gi,"");
+      if(joint===(dog?"beagleNeck2":"Bip01LHand"))anchor=node;
+      if(joint===(dog?"beagleHead":"Bip01Head"))head=node;
+    }
   });
   body.scale.setScalar(.01);body.name="Street "+kind;
   for(const clip of gltf.animations)actions[clip.name]=mixer.clipAction(clip).play();
-  return {body,mixer,actions,anchor};
+  return {body,mixer,actions,anchor,head,headPose:head?.quaternion.clone()};
 }
 
 function contactSheet(world,capacity){
@@ -56,7 +61,7 @@ function castList(site){
     default: return [[site.walker,"walk"]];
   }
 }
-function animate(slot,time){
+function animate(slot,time,focus,driverSpeed){
   const {role,site,figure}=slot, {body,mixer,actions}=figure;
   let weight=0,metres=0,turn=0,distance=site.cartAt,along=0;
   if(role==="serve" || role==="customer"){
@@ -90,7 +95,29 @@ function animate(slot,time){
     const duration=action.getClip().duration;
     action.time=stride?(metres/(role==="dog"?.37:.793)*duration)%duration:((time+timeOffset)%duration+duration)%duration;
   }
+  const {head,headPose}=figure;
+  // Mixer can skip a write when two frames have the same pose. Restore the
+  // recorded animation before layering a glance, including on a paused frame.
+  if(head)head.quaternion.copy(headPose);
   mixer.update(0);
+  if(!head)return;
+  headPose.copy(head.quaternion);
+  let target=0;
+  const dx=focus.x-body.position.x,dz=focus.z-body.position.z,range=Math.hypot(dx,dz);
+  if(driverSpeed>4 && range<32){
+    const delta=Math.atan2(dx,dz)-body.rotation.y,angle=Math.atan2(Math.sin(delta),Math.cos(delta));
+    const attention=(1-THREE.MathUtils.smoothstep(range,12,32))*
+      THREE.MathUtils.smoothstep(driverSpeed,4,19)*(1-THREE.MathUtils.smoothstep(Math.abs(angle),1.65,2.3));
+    const limit=role==="dog"?.82:role==="serve"?.43:.65;
+    target=THREE.MathUtils.clamp(angle,-limit,limit)*attention;
+  }
+  const dt=THREE.MathUtils.clamp(time-(slot.lastPose??time),0,.18);
+  slot.gaze=slot.lastSite===site && time>0 && time-slot.lastPose<1 ? THREE.MathUtils.damp(slot.gaze||0,target,target?8:4.5,dt) : 0;
+  slot.lastPose=time;slot.lastSite=site;
+  if(Math.abs(slot.gaze)>.002){
+    jointUp.copy(up).applyQuaternion(head.parent.getWorldQuaternion(jointFrame).invert());
+    head.quaternion.premultiply(glance.setFromAxisAngle(jointUp,slot.gaze));
+  }
 }
 
 export function makeStreetLife(world,lots) {
@@ -153,10 +180,10 @@ export function makeStreetLife(world,lots) {
       if(!slot.site && body.parent)body.removeFromParent();
     }
   }
-  function renderCast(time) {
+  function renderCast(time,focus,driverSpeed) {
     let n=0,l=0;
     for(const slot of slots)if(slot.site && slot.figure){
-      animate(slot,time);const body=slot.figure.body;body.visible=true;
+      animate(slot,time,focus,driverSpeed);const body=slot.figure.body;body.visible=true;
       if(slot.role==="serve"){
         lotPoint(slot.site,slot.site.cartAt,0,pivot.position);pivot.position.y+=.012;
         pivot.rotation.set(0,slot.site.yaw,0);pivot.scale.set(1.16,1,2.06);
@@ -193,7 +220,7 @@ export function makeStreetLife(world,lots) {
         lastFocus.copy(focus);surveyIn=world.lowPower?.31:.22;poseIn=0;
       }
       if(poseIn<=0 || moving!==lastMoving){
-        renderCast(moving?time:0);poseIn=world.lowPower?1/20:1/30;lastMoving=moving;
+        renderCast(moving?time:0,focus,moving?Math.abs(driverSpeed):0);poseIn=world.lowPower?1/20:1/30;lastMoving=moving;
       }
       birds.update(dt,time,focus,moving,driverSpeed);
     },

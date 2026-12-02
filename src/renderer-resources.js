@@ -22,14 +22,23 @@ export class RendererResources {
     for(const ref of this.refs)if(!ref.deref())this.refs.delete(ref);
     if(root.environment?.isTexture)this.watch(root.environment);
     if(root.background?.isTexture)this.watch(root.background);
+    const materials=new Set();
+    const texture=value=>{if(value?.isTexture)this.watch(value);};
     const material=surface=>{
-      if(!this.watch(surface))return;
-      for(const value of Object.values(surface))if(value?.isTexture)this.watch(value);
+      if(!surface || materials.has(surface))return;
+      materials.add(surface);this.watch(surface);
+      for(const value of Object.values(surface))texture(value);
+      for(const uniform of Object.values(surface.uniforms || {})){
+        if(Array.isArray(uniform.value))uniform.value.forEach(texture);else texture(uniform.value);
+      }
     };
     root.traverse(object=>{
       if(!object.isMesh && !object.isPoints && !object.isLine && !object.isSprite)return;
+      if(object.isInstancedMesh){
+        this.watch(object);texture(object.morphTexture);
+      }
       this.watch(object.geometry);
-      this.watch(object.skeleton?.boneTexture);
+      texture(object.skeleton?.boneTexture);
       if(Array.isArray(object.material))object.material.forEach(material);else material(object.material);
     });
   }

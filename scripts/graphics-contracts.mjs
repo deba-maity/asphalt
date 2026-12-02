@@ -43,6 +43,7 @@ try {
     const {game:g,ui}=window.__nightshift;
     g.phase="play";ui.updateHUD(g.hudState());
     window.retiredCanvas=g.renderer.domElement;
+    window.previousDisplay=[new WeakRef(g.renderer),new WeakRef(g.renderer.domElement)];
     return {compact:g.world.lowPower,atlas:g.world.textureProfile,scale:g.renderer.getPixelRatio(),far:g.camera.far,scene:g.scene.children.length};
   });
   assert(!high.compact && high.atlas==="quality" && high.scene>0);
@@ -58,6 +59,19 @@ try {
   await camera.getByRole("button",{name:"Front",exact:true}).tap();
   await page.waitForFunction(()=>window.__nightshift.game.camera.fov===49);
   assert.notDeepEqual(await page.evaluate(()=>window.__nightshift.game.camera.position.toArray()),original.position);
+  await page.setViewportSize({width:320,height:690});
+  await camera.getByRole("button",{name:"Side",exact:true}).tap();
+  await page.waitForFunction(()=>{
+    const {game:g}=window.__nightshift,{mesh}=g.player;
+    if(g.camera.aspect>.5 || !mesh.userData.footprint?.points.length)return false;
+    const projected=mesh.position.clone();
+    return mesh.userData.footprint.points.every(p=>{
+      projected.set(p.x,.5,p.z);mesh.localToWorld(projected);projected.project(g.camera);
+      return Math.abs(projected.x)<.99 && projected.z>0 && projected.z<1;
+    });
+  },null,{timeout:7000});
+  await page.setViewportSize({width:844,height:390});
+  await camera.getByRole("button",{name:"Front",exact:true}).tap();
   const download=page.waitForEvent("download");
   await camera.getByRole("button",{name:"Save photo"}).tap();
   const shot=await download, parts=[];
@@ -104,9 +118,43 @@ try {
   assert(!listeners.some(l=>l.type.startsWith("webglcontext")),"Changing antialiasing releases the retired canvas handlers");
   await debuggerSession.detach();
   await page.evaluate(()=>{delete window.retiredCanvas;});
+  // A studio photo, an in-flight model and the native context-loss callback
+  // may still be finishing while the new grid becomes playable.
+  await page.waitForLoadState("networkidle");
+  const memory=await page.context().newCDPSession(page);
+  let freed=false;
+  for(let check=0;check<15&&!freed;check++){
+    await page.waitForTimeout(190);
+    await memory.send("HeapProfiler.collectGarbage");
+    freed=await page.evaluate(()=>window.previousDisplay.every(ref=>!ref.deref()));
+  }
+  await memory.detach();
+  assert(freed,"A graphics-profile switch leaves the previous renderer and canvas collectible");
 
   await page.waitForLoadState("networkidle");
   assert(images.some(url=>url.includes("coast-shops-mobile.webp")),"A compact restart requests its roadside artwork");
+  const reaction=await page.evaluate(async()=>{
+    const life=window.__nightshift.game.world.streetLife,site=life.sites.find(s=>s.kind==="dog");
+    life.update(.4,1,site.focus,150,true,0);
+    let dog;
+    for(let i=0;i<150;i++){
+      dog=life.slots.find(s=>s.site===site && s.role==="dog");
+      if(dog?.figure?.head)break;
+      await new Promise(resolve=>setTimeout(resolve,75));
+    }
+    if(!dog?.figure?.head)throw Error("Street dog never loaded its rig");
+    life.update(.1,1.1,site.focus,150,true,0);
+    let turned=0;
+    for(let i=1;i<=24;i++){
+      const body=dog.figure.body,angle=body.rotation.y+.83,focus=body.position.clone();
+      focus.x+=9*Math.sin(angle);focus.z+=9*Math.cos(angle);
+      life.update(.05,1.1+i*.05,focus,150,true,24);
+      turned=Math.max(turned,dog.figure.head.quaternion.angleTo(dog.figure.headPose));
+    }
+    life.update(.6,3,site.focus,150,false,0);
+    return [turned,dog.figure.head.quaternion.angleTo(dog.figure.headPose)];
+  });
+  assert(reaction[0]>.34 && reaction[1]<.001,"A passing car turns the dog's head and reduced motion restores its authored pose");
   await page.evaluate(()=>{
     const {game:g,ui}=window.__nightshift;g.phase="play";ui.updateHUD(g.hudState());
   });

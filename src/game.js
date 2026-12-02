@@ -280,6 +280,16 @@ export class Game {
     const scene = new THREE.Scene();
 
     scene.background = new THREE.Color(0x080c12);
+    // Own the flat studio plate so its shader, sampler and geometry retire
+    // with this showroom. The panoramic race sky still follows the camera.
+    const shader=THREE.ShaderLib.background;
+    const workshop=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
+      name:"Workshop photograph",uniforms:THREE.UniformsUtils.clone(shader.uniforms),
+      vertexShader:shader.vertexShader,fragmentShader:shader.fragmentShader,
+      toneMapped:false,depthTest:false,depthWrite:false
+    }));
+    workshop.geometry.deleteAttribute("normal");
+    workshop.renderOrder=-1000;workshop.frustumCulled=false;workshop.visible=false;scene.add(workshop);
     scene.environment = this.environment;
     scene.environmentIntensity = 1.12;
 
@@ -357,11 +367,11 @@ export class Game {
     let height = 330;
 
     function cropWorkshop(){
-      const texture=scene.background;
-      if(!texture?.isTexture)return;
-      const aspect=width/height,photo=texture.image.width/texture.image.height;
-      texture.repeat.set(Math.min(1,aspect/photo),Math.min(1,photo/aspect));
-      texture.offset.set((1-texture.repeat.x)*.5,(1-texture.repeat.y)*.5);
+      const uniforms=workshop.material.uniforms,photo=uniforms.t2D.value?.image;
+      if(!photo)return;
+      const scale=width/height/(photo.width/photo.height);
+      const x=Math.min(1,scale),y=Math.min(1,1/scale);
+      uniforms.uvTransform.value.setUvTransform((1-x)*.5,(1-y)*.5,x,y,0,0,0);
     }
     const resize = () => {
       const rect = host.getBoundingClientRect();
@@ -457,7 +467,7 @@ export class Game {
       .catch(()=>{this.workshopPlate=null;});
     this.workshopPlate.then(texture=>{
       if(!active || !texture)return;
-      scene.background=texture;cropWorkshop();wake();
+      workshop.material.uniforms.t2D.value=texture;workshop.visible=true;cropWorkshop();wake();
     });
 
     this.preview = {
