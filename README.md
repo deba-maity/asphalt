@@ -1,8 +1,8 @@
-# NIGHTSHIFT
+# APEX ALIBI
 
 Racing, time trials and pursuit across four districts, on the `nightshift` branch of `deba-maity/asphalt`. Current source: **1.1.0-rc.1**.
 
-[Play Nightshift in a browser](https://deba-maity.github.io/asphalt/nightshift/)
+[Play Apex Alibi in a browser](https://deba-maity.github.io/asphalt/nightshift/)
 
 Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps (the default is three). The opening film takes you from an arriving muscle car to the starting grid. Select **Walk the grid** to skip the film. Walk up to Mira, Vega or Hana using **WASD** or the **arrow keys**, then press **E** to talk and **E** again to ride together. Clicking or tapping someone walks you over to her. Phones also have a walking pad. On a controller, use the left stick and **A**. **Ride solo** takes you straight to the district. **Replay film** is available on the grid, including with reduced motion enabled.
 
@@ -33,7 +33,7 @@ In **Police Escape**, the alarm sounds at Meridian Reserve. Leave the bank in yo
 
 Complete a **Time Trial** to record a pace ghost for that district. On the next run, the violet outline follows your recorded line and the timer compares matching gates. The ghost and your best time live in the current browser. The ghost can be switched off in Settings.
 
-## Get the source and start Nightshift
+## Get the source and start Apex Alibi
 
 Install Git and Node.js 22 or newer. In PowerShell, open the folder where you want to keep the game. For a first checkout, run:
 
@@ -44,7 +44,7 @@ npm ci
 npm run dev
 ```
 
-Open [Nightshift on your PC](http://localhost:5173) after the terminal prints the address. Keep the terminal running while you play. Press Ctrl+C there to stop the server.
+Open [Apex Alibi on your PC](http://localhost:5173) after the terminal prints the address. Keep the terminal running while you play. Press Ctrl+C there to stop the server.
 
 ### Pull the latest version
 

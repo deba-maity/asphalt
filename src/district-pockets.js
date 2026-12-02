@@ -6,7 +6,7 @@ import {districtShops, districtTexture, regionalPhoto} from "./district-images.j
 
 // Furnish one surveyed lot as one mesh. The prototypes share a material and
 // the instances are culled in the same spatial cells as the rest of the city.
-function parcelModel(district, variant) {
+function coloredAssembly() {
   const parts=[];
   const shapes={
     box:new THREE.BoxGeometry(1,1,1), cylinder:new THREE.CylinderGeometry(.5,.5,1,12),
@@ -26,6 +26,16 @@ function parcelModel(district, variant) {
     parts.push(geometry);
   }
   const box=(color,x,y,z,w,h,d)=>part("box",color,[x,y,z],[w,h,d]);
+  function finish() {
+    const merged=mergeGeometries(parts);
+    for(const item of [...parts,...Object.values(shapes)]) item.dispose();
+    return merged;
+  }
+  return {box,part,finish};
+}
+
+function parcelModel(district,variant) {
+  const {box,part,finish}=coloredAssembly();
   const concrete=0xaaa396, steel=0x454e51, wood=0x96684b, cream=0xe8dcc1;
   if (district !== "neon" && variant > 0) {
     buildShop(district,variant,box,part);
@@ -97,9 +107,62 @@ function parcelModel(district, variant) {
     part("cylinder",0x9f9482,[1.22,2.97,-3.1],[2.22,1.78,2.22]);
     for(const y of [2.2,3.1,3.80]) part("cylinder",steel,[1.22,y,-3.1],[2.25,.07,2.25]);
   }
-  const merged=mergeGeometries(parts);
-  parts.forEach(g=>g.dispose());Object.values(shapes).forEach(g=>g.dispose());
-  return merged;
+  return finish();
+}
+
+// A single vertex-coloured mesh per cart, including its wheels and wares.
+export function marketCart(district) {
+  const {box,part,finish}=coloredAssembly();
+  const steel=0x364247, chrome=0xaeb5ae, paper=0xf5e6c5, timber=0xbd895c;
+  const accent={neon:0xcc4233,coast:0x4eaaa0,dock:0x45728a,mesa:0xc07936}[district];
+  const striped=district!=="dock";
+  for(const x of [-.29,.29]) for(const z of [-.69,.69]){
+    part("cylinder",steel,[x,.19,z],[.35,.06,.35],[0,0,Math.PI/2]);
+    part("cylinder",chrome,[x+Math.sign(x)*.032,.19,z],[.14,.024,.14],[0,0,Math.PI/2]);
+  }
+  box(district==="mesa"?timber:accent,0,.59,0,.68,.62,1.62);
+  box(steel,0,.29,0,.72,.06,1.66);
+  box(paper,0,.93,0,.83,.08,1.82);
+  for(const z of [-.73,.73])box(chrome,.245,1.45,z,.032,1.05,.032);
+  if(striped) {
+    // The shallow ridge, alternating canvas panels and hanging valance read at road speed.
+    for(let i=0;i<8;i++)for(const sign of [-1,1]){
+      const z=(i-3.5)*.254,color=i%2?accent:paper;
+      box(color,sign*.28,2.03,z,.585,.038,.255,[0,0,-sign*.19]);
+      box(color,sign*.55,1.92,z,.04,.13,.255);
+    }
+  } else {
+    box(0x273f54,-.03,2.01,0,1.04,.075,1.96,[0,0,.09]);
+    box(accent,-.54,1.91,0,.035,.16,1.96);
+  }
+  if(district==="neon"){
+    for(const z of [-.51,.45]){
+      part("cylinder",0xad3026,[-.42,1.77,z],[.21,.32,.21]);
+      for(const h of [1.64,1.73,1.82,1.91]) part("cylinder",0xe17c47,[-.42,h,z],[.216,.018,.216]);
+    }
+    part("cylinder",chrome,[0,1.105,-.32],[.49,.27,.49]);
+    part("cylinder",steel,[0,1.247,-.32],[.43,.022,.43]);
+    for(let n=0;n<4;n++)part("cylinder",paper,[0,.99+n*.034,.43],[.30,.054,.30]);
+  } else if(district==="coast"){
+    box(chrome,0,1.04,-.14,.55,.13,1.03);
+    for(const [i,color] of [0xbc8485,0xe2ba7b,0x92b493,0xf1d5a9].entries())
+      box(color,(i%2-.5)*.23,1.112,Math.floor(i/2)*.37-.35,.20,.028,.29);
+    for(const x of [-.15,.02,.18])part("cylinder",0xce9261,[x,1.09,.59],[.13,.23,.13]);
+  } else if(district==="dock"){
+    for(const z of [-.49,-.05]){
+      part("cylinder",chrome,[0,1.23,z],[.29,.49,.29]);
+      part("cylinder",steel,[0,1.50,z],[.29,.06,.29]);
+      box(steel,-.16,1.10,z,.09,.06,.06);
+    }
+    for(let n=0;n<6;n++)part("cylinder",paper,[0,1.03+n*.023,.48],[.16,.12,.16]);
+  } else {
+    for(const z of [-.48,.31]){
+      box(timber,0,1.02,z,.53,.11,.62);
+      for(const x of [-.25,.25])box(0x976243,x,1.12,z,.05,.13,.61);
+      for(let i=0;i<6;i++)part("rock",z<0?0xda8637:0x91a14d,[(i%2-.5)*.18,1.13,z+(Math.floor(i/2)-1)*.172],[.165,.16,.165]);
+    }
+  }
+  return finish();
 }
 
 // The broad elevation faces local -X, towards the street. The sides, canopy

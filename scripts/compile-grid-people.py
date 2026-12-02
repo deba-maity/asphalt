@@ -1,5 +1,6 @@
 """Bake Rocketbox characters converted from FBX with Assimp glb2.
 Usage: python scripts/compile-grid-people.py <folder of converted GLBs and original TGA maps>
+For the roadside cast pass --street, then run bake-street-life.mjs on that folder.
 Requires Pillow and NumPy. Source and license are linked in public/credits.html.
 """
 import io
@@ -13,6 +14,9 @@ from PIL import Image
 
 source = Path(sys.argv[1])
 output = Path(__file__).resolve().parents[1] / "src" / "models"
+street = "--street" in sys.argv[2:]
+if street:
+    output = source / "staging"
 output.mkdir(parents=True, exist_ok=True)
 components = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 dimensions = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -70,7 +74,8 @@ def convert(filename, name):
             bitmap = Image.open(source / PureWindowsPath(img["uri"]).name)
             alpha = "opacity" in label
             bitmap = bitmap.convert("RGBA" if alpha else "RGB")
-            bitmap.thumbnail((512, 512), Image.Resampling.LANCZOS)
+            side = 256 if street else 512
+            bitmap.thumbnail((side, side), Image.Resampling.LANCZOS)
             encoded = io.BytesIO()
             bitmap.save(encoded, "PNG" if alpha else "JPEG", quality=84, optimize=True)
             idx = len(data["materials"])
@@ -108,5 +113,10 @@ def convert(filename, name):
     print(target.name, target.stat().st_size, "bytes")
 
 
-convert("Sports_Female_02", "starter")
-convert("Police_Male_04", "officer")
+if street:
+    for original, actor in [("Chef_Female_01", "vendor"), ("Female_Adult_04", "pedestrian"),
+                            ("Male_Adult_08", "commuter"), ("Dog_Beagle_01", "beagle")]:
+        convert(original, actor)
+else:
+    convert("Sports_Female_02", "starter")
+    convert("Police_Male_04", "officer")

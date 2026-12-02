@@ -1,4 +1,4 @@
-name: NIGHTSHIFT checks
+name: Apex Alibi checks
 on:
   push:
     branches: [nightshift]

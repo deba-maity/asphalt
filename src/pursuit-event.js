@@ -1,3 +1,4 @@
+import {PatrolDrivers} from "./patrol-drivers.js";
 import * as THREE from "three";
 import {makeSceneryKit} from "./district-landmarks.js";
 import {buildAircraft} from "./pursuit-aircraft.js";
@@ -117,6 +118,7 @@ function streaks(world) {
 export class Getaway {
   constructor(world,difficulty) {
     this.world=world;
+    this.drivers=new PatrolDrivers(world,difficulty);
     const kit=makeSceneryKit(world);
     const materials={stripes:barrierTexture(world),metal:world.material({color:0x647179,roughness:.61,metalness:.45}),
       black:world.material({color:0x323435,roughness:.87}),amber:world.basic({color:0xffc461,toneMapped:false})};

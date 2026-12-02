@@ -36,7 +36,7 @@
   margin: 0; font: italic 900 clamp(42px, 7.3vw, 105px)/1.05 "Barlow Condensed", sans-serif;
   text-transform: uppercase; letter-spacing: -.045em;
 }
-.start-wordmark span { color: var(--orange); margin-left: .04em; font-size: .7em; }
+.start-wordmark span { color: var(--orange); }
 .start-header nav { gap: clamp(1px, 1.2vw, 22px); }
 .start-header nav button, .solo-seat, .panel-bar .back {
   min-height: 42px; color: var(--paper); font: 600 18px/1.2 "Barlow Condensed",sans-serif;

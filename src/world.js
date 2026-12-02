@@ -24,6 +24,7 @@ import { facadeMaterials } from "./city-facades.js";
 import { architecturalModel, placeCityBlock } from "./meridian-blocks.js";
 import { meridianSpire, arcTower, midtownRoof } from "./meridian-towers.js";
 import { addNeighborhood } from "./meridian-neighborhood.js";
+import { makeStreetLife } from "./street-life.js";
 import { makeDistrictLandmark, makeSceneryKit, onWheelPlaza } from "./district-landmarks.js";
 import { makeFinishMarshal } from "./finish-marshal.js";
 import { surfaceFinish } from "./surface-finish.js";
@@ -400,6 +401,7 @@ export class World {
     addRegionalBlocks(this,layout.blocks);
     furnishRoadside(this, layout.lots);
     plantDistrict(this, layout.plants);
+    this.streetLife = makeStreetLife(this,layout.lots);
     if (isNeon) installStreetLighting(this);
     for (const car of this.traffic) applyStreetLighting(car.mesh, this.streetLighting);
     this.createVisibilityCells();
@@ -974,7 +976,7 @@ export class World {
         [0.24, 4.6, 0.24],
         [0, yaw, 0],
       );
-      this.addPanel(pos, yaw, label, "NIGHTSHIFT SERIES", 10.2, 2.75);
+      this.addPanel(pos, yaw, label, "APEX ALIBI SERIES", 10.2, 2.75);
     }
 
     const stride = this.samples.length / this.route.length;
@@ -4744,6 +4746,7 @@ export class World {
   }
 
   update(dt, time, focus, distance = 290, animateScenery = true, flag = "furled", racers = []) {
+    this.streetLife.update(dt,time,focus,distance,animateScenery);
     this.finishMarshal.update(flag, time, dt, focus, distance, animateScenery);
     if (this.passedArch.visible && focus) {
       const p=this.passedArch.position, f=this.passedDirection;
@@ -4821,6 +4824,7 @@ export class World {
   dispose() {
     this.disposed = true;
     this.finishMarshal?.dispose();
+    this.streetLife?.dispose();
     if (this.skyReflection && this.scene.environment === this.skyReflection) this.scene.environment = null;
     this.scene.remove(this.group);
 

@@ -5,7 +5,7 @@ import { courseFlag } from "./finish-marshal.js";
 import { storage } from "./storage.js";
 import { PaceLap } from "./pace-lap.js";
 import { PursuitHeat, breakawayDistance, breakawaySeconds } from "./pursuit-heat.js";
-import { nearestPointOnPath, roadHalfWidth } from "./road-projection.js";
+import { nearestPointOnPath } from "./road-projection.js";
 import { shortcutApproach, shortcutMarkerIndex, shortcutMergeCue } from "./shortcut-guide.js";
 import { RaceTiming } from "./race-timing.js";
 import { paceGhost } from "./pace-ghost.js";
@@ -29,7 +29,7 @@ import { deviceProfile } from "./graphics-profile.js";
 import { QUALITY, createEnvironment } from "./rendering.js";
 import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from "./timing.js";
 import { addNitroPickups } from "./nitro-pickups.js";
-import { scoreDrift, driveStep, engineAcceleration } from "./driving.js";
+import { scoreDrift, driveStep } from "./driving.js";
 import { createCrewDare } from "./crew-dare.js";
 import { Tachometer } from "./tachometer.js";
 import { SkidTrails } from "./skid-trails.js";
@@ -1269,46 +1269,21 @@ export class Game {
 
   updateAI(a, dt, score = true) {
     if (a.role !== "police") { this.updateRacer(a, dt, score); return; }
-    const world = this.world, player = this.player, path = a.patrol;
-    const distances = world.sampleDistances;
-    const patrolDistance = THREE.MathUtils.lerp(distances[path.index], distances[path.index + 1], path.progress);
-    const playerDistance = player.courseDistance ?? world.mainLocation(player).distance;
-    const gap = mod(playerDistance - patrolDistance + world.courseLength / 2, world.courseLength) - world.courseLength / 2;
-    a.pursuitGap = gap;
+    const player=this.player,previousSpeed=a.speed;
     if (a.disabledFor > 0) {
       a.disabledFor = Math.max(0, a.disabledFor - dt);
       if (a.disabledFor === 0) a.health = 100;
     }
-    const pace = clamp(1 + (a.skill - .87) * .5, .9, 1.15);
-    const speedLimit = a.spec.maxSpeed / 5.7 * (.74 + (this.heat - 1) * .04) * pace;
-    a.regroupTime = Math.max(0, a.regroupTime - dt);
-    const regrouping = a.regroupTime > 0;
-    let targetSpeed = clamp(player.speed + gap * .68, 0, speedLimit);
-    if (gap < -25) targetSpeed = speedLimit * .52;
-    if (regrouping) targetSpeed = Math.min(speedLimit * .52, Math.max(0, player.speed - 8));
-    if (a.disabledFor > 0) targetSpeed = 0;
-    const previousSpeed = a.speed;
-    a.speed += clamp(targetSpeed - a.speed, -(5 + a.spec.braking * .12) * dt, engineAcceleration(a.spec) * dt);
-    let targetLane = a.disabledFor > 0 ? Math.sign(a.patrolLane) * 9 : a.patrolLane;
-    if (a.disabledFor <= 0 && !regrouping && Math.abs(gap) < 22 && !player.roadBranch && !player.cut) {
-      const dx = player.mesh.position.x - path.x, dz = player.mesh.position.z - path.z;
-      targetLane = clamp(path.lane + dx * Math.cos(path.heading) - dz * Math.sin(path.heading), -roadHalfWidth, roadHalfWidth);
-    }
-    path.lane = damp(path.lane, targetLane, 1.7, dt);
-    const previousHeading = path.heading;
-    advanceRoute(world.samples, path, Math.max(0, a.speed) * dt);
-    a.mesh.position.set(path.x, world.roadSurfaceY, path.z);
-    a.mesh.rotation.y = path.heading;
+    const steer=this.getaway.drivers.move(this,a,dt);
     this.alignActorToRoad(a);
     if (a.disabledFor <= 0 && bodyContact(player.mesh, a.mesh, a.mesh.userData.footprint, .025)) {
       this.pursuitContact = true;
       // A moving driver can pull clear after a sideswipe. At a standstill the unit holds contact.
-      if (!regrouping && player.speed > 7) {
+      if (a.regroupTime <= 0 && player.speed > 7) {
         a.regroupTime = 3;
         a.speed *= .65;
       }
     }
-    const steer = dt > 0 ? clamp(-angleDelta(previousHeading, path.heading) / dt, -1, 1) : 0;
     animateVehicle(a.mesh, a.speed, false, this.time, steer, a.speed < previousSpeed, false, dt);
   }
 
@@ -2089,7 +2064,10 @@ export class Game {
     if (this.pursuitContact) return "CONTACT";
     if (this.pursuit.clearTime > 0) return "BREAKAWAY · " + Math.ceil(breakawaySeconds - this.pursuit.clearTime) + "S";
     if (this.pursuit.notice > 0) return "LOST A UNIT";
-    if (this.player.roadBranch) return "UNITS ON MAIN ROAD";
+    if (this.player.roadBranch) {
+      const following=this.actors.some(a=>a.police && !a.disabledFor && a.patrolCut?.route.road===this.player.roadBranch);
+      return following ? "PATROL ON YOUR SHORTCUT" : "UNITS ON MAIN ROAD";
+    }
     let nearest;
     for (const car of this.actors) {
       if (car.disabledFor > 0) continue;
