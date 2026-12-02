@@ -28,6 +28,7 @@ import { AudioEngine } from "./audio.js";
 import {districtLayout, loadDistrictLayout} from "./district-layout.js";
 import { deviceProfile } from "./graphics-profile.js";
 import { QUALITY, createEnvironment } from "./rendering.js";
+import {RendererResources} from "./renderer-resources.js";
 import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from "./timing.js";
 import { addNitroPickups } from "./nitro-pickups.js";
 import { scoreDrift, driveStep } from "./driving.js";
@@ -103,6 +104,7 @@ export class Game {
     this.cameraLook = new THREE.Vector3();
     this.cameraAnchor = new THREE.Vector3();
     this.cameraReady = false;
+    this.gpuResources=new RendererResources();
     this.prepareRenderer();
 
     this.scene = new THREE.Scene();
@@ -218,6 +220,7 @@ export class Game {
     this.renderer.domElement.className="game-canvas";
     this.stage.append(this.renderer.domElement);
     if(previous){
+      this.gpuResources.retire();
       previous.domElement.remove();
       previous.dispose();previous.forceContextLoss();
       if (this.environment?.isRenderTargetTexture) {
@@ -475,6 +478,7 @@ export class Game {
         host.removeEventListener("lostpointercapture", release);
         document.removeEventListener("visibilitychange", visibility);
         observer.disconnect();
+        this.gpuResources.remember(scene);
 
         scene.traverse((o) => {
           if (
@@ -697,6 +701,7 @@ export class Game {
     this.lookingBack=this.rearPad=false;
 
     this.audio.stop();
+    if(this.world)this.gpuResources.remember(this.scene);
     this.getaway = null;
     this.pace = null;
     this.raceTiming = null;
@@ -783,6 +788,7 @@ export class Game {
         this.actorGroup.add(detail);
         actor.mesh = detail;
         this.alignActorToRoad(actor); this.rememberPose(detail);
+        this.gpuResources.remember(mesh);
         disposeVehicle(mesh);
       }).catch(() => {});
     }
@@ -1032,7 +1038,7 @@ export class Game {
     scoreDrift(p,fromX,fromZ,dt);
     p.pickupNotice=Math.max(0,(p.pickupNotice||0)-dt);
     p.passNotice=Math.max(0,(p.passNotice||0)-dt);
-    this.skids?.sample(p, this.world, drifting || (brake && p.speed > 22));
+    this.skids?.sample(p, this.world, drifting || (brake && p.speed > 22) || (p.onGravel && Math.abs(p.speed) > 1.6));
 
     const previousGear=this.tachometer.gear;
     this.tachometer.update(p.speed,gas,boost,dt);
@@ -1548,6 +1554,7 @@ export class Game {
     const ids=new Set(players.map(p=>p.id));
     for(const [id,actor] of this.remotes) if(!ids.has(id)) {
       this.remotes.delete(id);this.actors=this.actors.filter(a=>a!==actor);
+      this.gpuResources.remember(actor.mesh);
       disposeVehicle(actor.mesh);
     }
     players.forEach((p) => this.addRemotePlayer(p));
@@ -1642,6 +1649,7 @@ export class Game {
       // The abandoned unit is already well behind the driver when dispatch recalls it.
       const leaving = units.reduce((back, unit) => Math.abs(unit.pursuitGap) > Math.abs(back.pursuitGap) ? unit : back);
       this.actors.splice(this.actors.indexOf(leaving), 1);
+      this.gpuResources.remember(leaving.mesh);
       disposeVehicle(leaving.mesh);
     } else {
       for (let slot = 0, count = units.length; count < this.heat; slot++) {

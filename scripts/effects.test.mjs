@@ -36,6 +36,26 @@ test('tire marks are bounded, fade away, and never bridge a recovery teleport',(
   trails.dispose();assert.equal(scene.children.length,0);
 });
 
+test('loose tyre impressions follow the real deck and start a new strip at the asphalt seam',()=>{
+  const scene=new THREE.Scene(),mesh=new THREE.Group(),pivot=new THREE.Group();
+  mesh.add(pivot);mesh.userData.wheels=[{front:false,pivot}];
+  const trails=new SkidTrails(scene),world={roadSurfaceY:.05,lowPower:true};
+  const actor={mesh,spec:{kind:'bike'},onRoad:true,onGravel:true,roadBranch:{
+    elevated:true,points:[new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,10)],heightProfile:[2,4]
+  }};
+  trails.sample(actor,world,true);mesh.position.z=.20;trails.sample(actor,world,true);
+  assert.equal(trails.cursor,0);
+  mesh.position.z=1;trails.sample(actor,world,true);
+  assert.equal(trails.cursor,1);assert(trails.soil[2]>trails.soil[0]);
+  assert(Math.abs(trails.positions[1]-2.018)<.002);
+  assert(Math.abs(trails.positions[7]-2.218)<.002);
+  actor.onGravel=false;actor.roadBranch=null;trails.sample(actor,world,true);
+  assert.equal(trails.cursor,1,'No strip across the change of surface');
+  mesh.position.z=2;trails.sample(actor,world,true);
+  assert.deepEqual([...trails.soil.slice(6,12)],Array(6).fill(-1));
+  trails.dispose();
+});
+
 test('drift smoke follows the two rear contact patches while boost leaves from the nozzles',()=>{
   const scene = new THREE.Scene(), mesh = new THREE.Group(), effects = new Effects(scene);
   scene.add(mesh);

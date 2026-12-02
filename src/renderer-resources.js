@@ -1,0 +1,41 @@
+// Three registers GPU disposal callbacks on shared geometry, textures and
+// materials. Their JS source survives rematches. Retire the previous GPU's
+// registrations before destroying the context when antialiasing changes.
+export class RendererResources {
+  constructor(){
+    this.refs=new Set();this.seen=new WeakMap();
+    this.released=({target})=>{
+      target.removeEventListener("dispose",this.released);
+      this.refs.delete(this.seen.get(target));this.seen.delete(target);
+    };
+  }
+
+  watch(resource){
+    if(!resource || this.seen.has(resource))return false;
+    const ref=new WeakRef(resource);
+    this.seen.set(resource,ref);this.refs.add(ref);
+    resource.addEventListener("dispose",this.released);return true;
+  }
+
+  remember(root){
+    if(!root || typeof WeakRef!=="function")return;
+    for(const ref of this.refs)if(!ref.deref())this.refs.delete(ref);
+    if(root.environment?.isTexture)this.watch(root.environment);
+    if(root.background?.isTexture)this.watch(root.background);
+    const material=surface=>{
+      if(!this.watch(surface))return;
+      for(const value of Object.values(surface))if(value?.isTexture)this.watch(value);
+    };
+    root.traverse(object=>{
+      if(!object.isMesh && !object.isPoints && !object.isLine && !object.isSprite)return;
+      this.watch(object.geometry);
+      this.watch(object.skeleton?.boneTexture);
+      if(Array.isArray(object.material))object.material.forEach(material);else material(object.material);
+    });
+  }
+
+  retire(){
+    for(const ref of this.refs)ref.deref()?.dispose();
+    this.refs.clear();
+  }
+}
