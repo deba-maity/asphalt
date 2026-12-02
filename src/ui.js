@@ -5,7 +5,7 @@ import { warmDistrict } from "./district-images.js";
 import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
-import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice, rematchOffer } from "./street-meet.js";
+import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice, playVoice, rematchOffer } from "./street-meet.js";
 import { pullingIntoPit } from "./pit-lane.js";
 import { openPitScene, warmPit, warmFinish, afterTheFlag } from "./event-cutscenes.js";
 import { playGridIntro } from "./grid-intro.js";
@@ -251,7 +251,7 @@ export class UI {
       this.map = maps.find((m) => m.id === data.id) || maps[0];
       const connection=navigator.connection;
       if(!connection?.saveData && !["slow-2g","2g","3g"].includes(connection?.effectiveType)) {
-        if (this.mode.id === "escape" && !this.networked) this.getawayStory.warmOpening();
+        if (this.mode.id === "escape" && !this.networked) this.getawayStory.warmOpening(this.game);
         this.game.warmCourse(this.map,this.mode.id).catch(() => {});
         warmDistrict(this.map.id,this.game.qualityMode);
       }
@@ -420,6 +420,7 @@ export class UI {
   }
 
   leavePaddock(person) {
+    this.crewVoice?.pause();
     this.passenger=person;
     this.closePaddock();
     if(this.meetBack==="back"){this.showJoinedLobby();return;}
@@ -438,7 +439,10 @@ export class UI {
     this.walk=openPaddock(this.layer,{
       back:this.meetBack, returning:this.passenger, reducedMotion:this.game.reducedMotion,
       audio:()=>this.game.audio.enabled, onRide:person=>this.leavePaddock(person),
-      onSpeak:person=>{this.crewVoice=playCrewVoice(person,"intro",this.game.audio.enabled,this.crewVoice);},
+      onSpeak:(person,cue="intro")=>{
+        this.crewVoice=cue==="question"?playVoice("driver-question",this.game.audio.enabled,this.crewVoice):playCrewVoice(person,cue,this.game.audio.enabled,this.crewVoice);
+        return this.crewVoice;
+      },
       onExit:action=>{
         this.action(action);
         if(this.root.classList.contains("controller-nav"))this.layer.querySelector(".event-featured,.primary")?.focus({preventScroll:true});
@@ -686,7 +690,7 @@ export class UI {
     if(this.game.reducedMotion)this.showMeet();else this.playMeet();
   }
   beginPreparedRace() {
-    if(this.mode.id==="escape" && !this.networked)this.getawayStory.warmOpening();
+    if(this.mode.id==="escape" && !this.networked)this.getawayStory.warmOpening(this.game);
     if(!this.networked && (this.game.qualityMode==="battery" || matchMedia("(pointer: coarse)").matches))return this.loadAndStart();
     return this.start();
   }
@@ -740,7 +744,7 @@ export class UI {
     this.root.querySelector(".pause-overlay")?.remove();
     this.updateService(0);
     this.stopsSeen=0;this.finishWarmed=false;
-    this.getawayStory.clear();
+    this.getawayStory.clear(this.mode.id==="escape" && !lan);
     if(eventLaps(this.mode.id,this.raceLaps)>tankRange(this.vehicle,this.passenger?.id))warmPit(this.vehicle.kind,this.pitVignette && this.passenger);
     this.announcedLap = 1;
     this.shownDare = null;
@@ -1091,7 +1095,7 @@ export class UI {
       this.daily?"DAILY TIME TRIAL":s.map.name.toUpperCase();
     if (this.lastWanted !== s.wanted) {
       this.root.querySelector("#wanted").innerHTML = s.wanted
-        ? `<small>HEAT</small>${"<i>◆</i>".repeat(s.wanted)}<small class="pursuit-gap"></small>`
+        ? `<small aria-label="Wanted level ${s.wanted} of 5">WANTED</small>${"<i>★</i>".repeat(s.wanted)}<small class="pursuit-gap"></small>`
         : "";
       this.lastWanted = s.wanted;
     }

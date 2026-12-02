@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {createVehicle, disposeVehicle, alignVehicleToSurface, seatBikePassenger} from "./vehicle.js";
+import {getawayPerformer} from "./getaway-cast.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
 import {pixelRatioFor} from "./timing.js";
 import {playCrewVoice} from "./street-meet.js";
@@ -74,7 +75,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   const wall=prop(new THREE.PlaneGeometry(60,6.4),new THREE.MeshBasicMaterial({map:plate,toneMapped:false}),-6,3.18,0);
   wall.rotation.y=Math.PI/2;
   const road=texture(asphalt);road.wrapS=road.wrapT=THREE.RepeatWrapping;road.repeat.set(11,11);
-  const floor=prop(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({map:road,color:0x6e6b69,roughness:.68,metalness:.15}),0,-.012,0);
+  const floor=prop(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({map:road,color:0x45474b,roughness:.60,metalness:.13}),0,-.012,0);
   floor.rotation.x=-Math.PI/2;
   const stripe=new THREE.MeshStandardMaterial({color:0xbba683,roughness:.85});
   for(const x of [-2.25,2.25]) prop(new THREE.BoxGeometry(.055,.009,6.8),stripe,x,-.004,0);
@@ -124,6 +125,11 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
     return {sprite,shadow,map,idle,height};
   }
   const driver=character("driver",1.84),guest=character(person.id,1.73);
+  let actorDriver;
+  getawayPerformer("driver").then(actor=>{
+    if(closed){actor.dispose();return;}actorDriver=actor;scene.add(actor.root);wake();
+  }).catch(()=>{});
+  const tangent=point(0,0,0),previousPoint=point(0,0,0);
   const left=point(0,0,0),right=point(0,0,0);
   const focus=point(0,0,0), eye=point(0,0,0), endLeft=point(0,0,0), endRight=point(0,0,0);
   const viewRight=point(0,0,0),viewUp=point(0,0,0),relative=point(0,0,0);
@@ -217,6 +223,15 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
     const walking=phase==="walk" && (auto || keys.size || Math.abs(padAxis)>.1);
     const cell=(p,offset)=>walking?stride[(Math.floor(p*28)+offset)%4]:1;
     pose(driver,left,boarding && t>.70?3:cell(walk,0),!boarding || t<(bike?1.6:1.86));
+    if(actorDriver){
+      const seated=boarding?smooth(t,.72,1.67):0;
+      driver.sprite.visible=false;actorDriver.root.visible=!boarding || t<(bike?1.6:1.88);
+      driverPath(Math.min(1,walk+.012),tangent);driverPath(Math.max(0,walk-.012),previousPoint);tangent.sub(previousPoint);
+      const yaw=Math.atan2(tangent.x,tangent.z),toDoor=Math.atan2(Math.sin(Math.PI/2-yaw),Math.cos(Math.PI/2-yaw));
+      actorDriver.root.rotation.y=yaw+toDoor*(boarding?1:smooth(walk,.84,1));
+      actorDriver.root.position.copy(left);actorDriver.root.position.y=-seated*(bike?.18:.58);
+      actorDriver.pose(walk*3.3+t,walk*(tail+5.2),walking?1.5:0,{crouch:seated,reach:boarding?smooth(t,0,.5)*(1-smooth(t,1.4,2.1)):0});
+    }
     pose(guest,right,boarding && t>.93?3:cell(companion,2),!boarding || t<(bike?1.98:2.20),!walking && !boarding);
     if(boarding){driver.shadow.visible=t<1.35;guest.shadow.visible=t<1.65;}
     const portrait=camera.aspect<.95;
@@ -255,7 +270,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   }
   function close(){
     if(closed)return;closed=true;cancelAnimationFrame(frame);events.abort();observer.disconnect();foot?.pause();latch?.pause();boardVoice?.pause();
-    doors?.dispose();game.gpuResources.remember(car);disposeVehicle(car);
+    actorDriver?.dispose();doors?.dispose();game.gpuResources.remember(car);disposeVehicle(car);
     for(const m of new Set(materials))m.dispose();for(const g of new Set(geometries))g.dispose();for(const map of textures)map.dispose();
     renderer.renderLists.dispose();game.stage.append(canvas);canvas.className="game-canvas";
     renderer.toneMappingExposure=oldExposure;renderer.shadowMap.enabled=oldShadows;game.resize();

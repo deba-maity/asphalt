@@ -190,3 +190,35 @@ Wide cinematic 16:9 original racing-game movie establishing photograph: after da
 ### Front passenger seat
 
 A single photographic cinematic interior insert for a street racing game. We are inside a parked left-hand-drive sports car at night, camera at the seated driver's eye on the LEFT, looking toward the adult woman co-driver seated in the RIGHT front passenger sport seat. MATCH the reference woman's exact face, adult age, hair, outfit and skin tone. Show her realistically seated and buckled in, one hand just finishing the belt latch, turning to make eye contact with driver with a tiny natural smile. Correct belt from her OUTER RIGHT shoulder down to her INNER LEFT hip, proper passenger headrest and real side window. Matte charcoal cabin, subtle copper stitching, ambient blue/amber light from a lively race grid visible outside, natural face detail, unbranded. Strong 40mm film composition, medium upper-body framing, her eyes and belt both near center for a portrait crop. ONE clean wide 16:9 still. No lettering, no driver visible, no exterior of a different car, no logos, no illustration.
+
+## Meridian Reserve and Kite Two
+
+The bank opener and rooftop extraction are original 24 fps animated scenes. The performers use the same Rocketbox rigs as the live departure and dismount. The offline set supplies the moving camera, the cash and bag animation, police arrival, sliding cabin door, rotors and takeoff. The street-meet driver’s eight-direction atlas comes from the same rig. The in-game helicopter uses a 3D hull with two liveries baked from the aircraft plate. The six grid portraits have individually placed facial landmarks and five expression poses. Their mouth poses follow amplitude tracks sampled from the actual dialogue at 14 Hz. Rebuild them with `python scripts/bake-crew-speech.py ffmpeg` (also requires opencv-python).
+
+Rebuild with Node.js, Playwright Chromium, FFmpeg, and Python with Pillow and NumPy. Run the following from the repository root. The last step also creates matching fallback frames and smaller phone editions. The checked-in voices can be rebuilt independently with `python scripts/bake-getaway-voices.py PATH_TO_KOKORO_CACHE`.
+
+```sh
+python scripts/bake-airframe.py
+node scripts/capture-getaway.mjs ffmpeg all
+python scripts/score-getaway.py ffmpeg
+```
+
+The three source plates were generated with OpenAI ImageGen. The downloadable videos contain original scenes. The shot pacing and street-level pursuit framing were informed by [Rockstar’s GTA V trailers](https://store.steampowered.com/app/271590/Grand_Theft_Auto_V_Legacy/).
+
+### Reserve hall
+
+[Bank environment plate](../scripts/art/reserve-hall.webp)
+
+> Cinematic matte painting for a grounded original 3D crime drama set. A single wide straight-on eye-level photograph of the rear wall of a grand fictional art deco downtown bank hall after hours. Heavy green-veined travertine, fluted pilasters, amber brass teller grilles with dark windows, geometric warm practical lamps, central twin frosted-glass doors, subtle red alarm reflections at the far edge. A worn architecturally coherent 1930s public interior photographed on 35 mm film. Horizon level; the wall meets the dark marble floor at the bottom fifth. Broad framing of the whole wall from 12 metres away. Unoccupied environment plate for moving 3D actors. No people, signs, text, legible logos, vehicles, cash, vault mechanisms or diagrams. 16:9 landscape.
+
+### Waterfront apron
+
+[Waterfront environment plate](../scripts/art/kite-apron.webp)
+
+> Cinematic exterior night matte plate for an original 3D urban action game. A wide eye-level 35mm photograph looking ACROSS an unoccupied night-time rooftop emergency landing apron across a narrow inlet towards an industrial waterfront city. Camera 1.4m above the rooftop. Distant block of lit real brick warehouse windows, rooftop cooling towers, antenna masts with tiny red lights and a dense blue-hour skyline across the water. Light mist, restrained amber practical bulbs and blue cool night ambient, tactile dark wet tar and concrete. Straight horizon at 43 percent height. Near ground plain and open across entire lower 45 percent for a 3D game team to composite characters and a helicopter. No people, aircraft, vehicles, helipad markings, text, logos or typography. Quiet cinematic contemporary American port city at night. Wide 16:9 landscape, photoreal, deep rich but readable shadows.
+
+### Kite Two airframe
+
+[Isolated aircraft with an open cabin](../scripts/art/kite-airframe.webp)
+
+> A photorealistic isolated utility helicopter airframe, studio cutout on genuine transparent background. Wide, strict right-side profile, helicopter NOSE pointing to the LEFT of the image, tail to the RIGHT, landing skids level on an invisible floor, entire tail and both skids in frame. A contemporary twin-engine civilian rescue helicopter with an understated dark olive green and charcoal fuselage, narrow ivory cheatline, believable riveted weathered painted aluminum skins and rubber seals, dimensional panel lines and fasteners, realistic dark panoramic cockpit glazing, metal skids. Large STARBOARD SLIDING CABIN DOOR FULLY OPEN, revealing a very clearly visible dark rectangular passenger doorway in the MIDDLE of the airframe with a warm overhead bulb, dark tan seats and empty doorway. The sliding door panel is parked aft. MAIN ROTOR BLADES REMOVED for rigging, retain the short mast and hub. Keep the vertical tail and shrouded tail rotor. No ground, shadow, people, insignia, logo, letters or brand. Cool cinematic night key light from top left, soft warm reflections around the doorway. Beautiful grounded actual aircraft anatomy, no illustration, no model-toy look. One full airframe at high resolution and side-on, around 85% of image width.

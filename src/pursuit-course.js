@@ -12,7 +12,7 @@ export function courseStation(world,distance) {
     fx:(b.x-a.x)/length,fz:(b.z-a.z)/length,index:state.index};
 }
 
-function underCover(world,position,distance) {
+export function underCover(world,position,distance) {
   if(world.nearCrossStreet(position,6))return true;
   return world.tunnelSpans.some(tunnel=>{
     const gap=Math.abs(tunnel.center-distance)%world.courseLength;

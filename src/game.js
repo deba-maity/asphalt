@@ -1,5 +1,6 @@
 import { bodyContact } from "./contact.js";
 import { TrafficPasses } from "./traffic-passes.js";
+import { openingCountdown } from "./getaway-timeline.js";
 import { eventLaps } from "./race-format.js";
 import { advanceService, beginService, paintPitBoxes, serviceRemaining } from "./pit-lane.js";
 import { courseFlag } from "./finish-marshal.js";
@@ -23,7 +24,7 @@ import {
   disposeVehicle,
   seatBikePassenger,
 } from "./vehicle.js";
-import { vehicles } from "./data.js";
+import { vehicles, patrolVehicle } from "./data.js";
 import { Effects } from "./effects.js";
 import { openBoardingBay } from "./boarding-bay.js";
 import { AudioEngine } from "./audio.js";
@@ -688,14 +689,14 @@ export class Game {
 
     this.phase = "countdown";
 
-    this.countdown = config.mode.id === "escape" && !config.network ? 9.35 : 3.2;
+    this.countdown = config.mode.id === "escape" && !config.network ? openingCountdown : 3.2;
 
     this.elapsed = 0;
 
     this.time = 0;
 
-    this.heat = 1;
-    this.pursuit = config.mode.id === "escape" ? new PursuitHeat(config.difficulty) : null;
+    this.pursuit = config.mode.id === "escape" ? new PursuitHeat(config.difficulty, 3) : null;
+    this.heat = this.pursuit?.level ?? 1;
     this.pursuitContact = false;
 
     this.paused = false;
@@ -721,8 +722,8 @@ export class Game {
     this.pinnedTime=0;
 
     this.audio.stop();
+    this.getaway?.dispose();this.getaway = null;
     if(this.world)this.gpuResources.remember(this.scene);
-    this.getaway = null;
     this.pace = null;
     this.raceTiming = null;
     this.crewDare = null;
@@ -900,7 +901,7 @@ export class Game {
 
   spawnAI(i, role = "racer") {
     const base = role==="police" ? carGrid[(i+1)%carGrid.length] : rivalVehicle(this.player.spec,i);
-    const spec = role==="police" ? {...base,asset:"police-car",name:"Meridian Patrol",profile:"muscle",color:"#20252b"} : base;
+    const spec = role==="police" ? patrolVehicle(base) : base;
 
     const a = this.makeActor(
       spec,
@@ -1586,7 +1587,7 @@ export class Game {
 
   skipGetawayScene() {
     if(!this.getaway || this.paused)return;
-    if(this.phase==="countdown" && this.countdown>3.2)this.countdown=3.2;
+    if(this.phase==="countdown" && this.countdown>3.2){this.countdown=3.2;this.getaway.departure(this);}
     else if(this.phase==="extraction")this.finish("ESCAPED THE HEAT");
   }
 
@@ -1667,7 +1668,7 @@ export class Game {
       return player.mesh.position.distanceToSquared(unit.mesh.position)>55*55 ||
         Math.abs(player.surfaceY-unit.surfaceY)>3.5;
     });
-    this.pursuit.update(dt, separated, this.player.health);
+    this.pursuit.update(dt, separated && !this.getaway?.airContact, this.player.health);
     this.heat = this.pursuit.level;
     if (units.length > this.heat) {
       // The abandoned unit is already well behind the driver when dispatch recalls it.
@@ -1802,7 +1803,8 @@ export class Game {
 
     const racing = this.phase === "play";
     if (this.phase === "countdown") {
-      this.countdown -= dt;
+      if (!this.getaway || !this.callbacks.awaitingFilm?.(this)) this.countdown -= dt;
+      this.getaway?.departure(this);
       this.world.setStartingLights(this.countdown > 2 ? 1 : this.countdown > 1 ? 2 : this.countdown > 0 ? 3 : 4);
 
       const value =
@@ -1856,7 +1858,7 @@ export class Game {
     } else if (this.phase === "extraction") {
       this.tachometer.onGrid(0,dt);
       this.audio.update(0,false,this.tachometer,false);
-      if(this.getaway.lift(this,dt))this.finish("ESCAPED THE HEAT");
+      if(this.getaway.lift(this,this.callbacks.awaitingFilm?.(this)?0:dt))this.finish("ESCAPED THE HEAT");
     } else if (this.phase === "finished") {
       this.finishTimer -= dt;
 
@@ -1867,7 +1869,7 @@ export class Game {
     }
 
     this.bottles?.update(this.player,this.time,this.reducedMotion,QUALITY[this.qualityMode].distance);
-    this.world.update(
+    if (!this.callbacks.covered?.(this)) this.world.update(
       dt,
       this.time,
       this.player.mesh.position,
@@ -1969,7 +1971,7 @@ export class Game {
   }
 
   updateCamera(dt) {
-    if(this.phase==="extraction"){this.getaway.framePickup(this.camera);return;}
+    if(this.phase==="extraction"){this.getaway.framePickup(this.camera,this.player);return;}
     if(this.getaway && this.phase==="countdown" && this.countdown>3.2){this.getaway.frameDeparture(this);this.cameraReady=false;return;}
     const player = this.player, p = player.mesh.position;
     const heading = player.mesh.rotation.y + (player.slip || 0) * .55;

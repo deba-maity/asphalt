@@ -1,0 +1,44 @@
+"""Render the original crew dialogue with the game's Kokoro-ONNX voice set.
+
+Usage: python scripts/bake-getaway-voices.py PATH_TO_KOKORO_CACHE
+Requires kokoro-v1.0.int8.onnx, voices-v1.0.bin and config.json in that directory.
+"""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import numpy as np
+import onnxruntime as ort
+import imageio_ffmpeg
+
+cache = Path(sys.argv[1])
+voices = np.load(cache / "voices-v1.0.bin", allow_pickle=False)
+vocab = json.loads((cache / "config.json").read_text(encoding="utf8"))["vocab"]
+options = ort.SessionOptions()
+options.intra_op_num_threads = options.inter_op_num_threads = 1
+session = ort.InferenceSession(str(cache / "kokoro-v1.0.int8.onnx"), options, providers=["CPUExecutionProvider"])
+types = {i.name:i.type for i in session.get_inputs()}
+key = "input_ids" if "input_ids" in types else "tokens"
+out = Path(__file__).resolve().parents[1] / "src/cinematic/voices"
+lines = {
+    "driver-question": ("am_michael","wʌts jʊɹ kɔl fɔɹ ðɪs ɹʌn?"),
+    "mira-brief": ("af_heart","ɑn ðə stɹeɪts, lɛt ɪt bɹið. aɪl kɔl ðə nɛkst tɝn."),
+    "vega-brief": ("af_bella","aɪ kæn ɡɛt ʌs ənʌðəɹ læp ɑn ðɪs tæŋk. liv ðə fjuəl tə mi."),
+    "hana-brief": ("bf_emma","sɛt ʌp waɪd. aɪ wɒnt tə siː wɒt juː duː æt ði eɪpɛks."),
+    "sable-brief": ("af_sarah","lʊk fɔɹ ði æmbəɹ bɔɹdz. ðæts wɛɹ wi kʌt əkɹɔs."),
+    "jules-brief": ("af_nicole","kip ɪt taɪdi ɪn ðə fɝst sɛktəɹ. wi kæn meɪk taɪm ɑn ðə weɪ aʊt."),
+    "noor-brief": ("bf_lily","ɡɪv miː ə kliːn laɪn. aɪv ɡɒt jɔː bæk θɹuː ðə kɔːnəz."),
+    "air-visual": ("am_onyx","ɛɹ wʌn. vɪʒuəl ɑn ðə ɡɛtəweɪ. juːnɪts, aɪ hæv ðɛm."),
+    "air-lost": ("am_onyx","ɛɹ wʌn tə dɪspætʃ. lɔst vɪʒuəl."),
+    "partner-lane": ("af_sarah","ðæt laɪts ɒn aʊə leɪn. muːv!"),
+    "partner-bag": ("af_sarah","aɪv ɡɑt ðə bæɡ. lɛts muːv."),
+    "partner-lift": ("af_sarah","jʊɹ tɝn. ɡɪv mi jʊɹ hænd."),
+}
+for filename,(voice,phonemes) in lines.items():
+    if len(sys.argv)>2 and filename not in sys.argv[2:]:
+        continue
+    ids=[vocab[c] for c in phonemes if c in vocab]
+    speed_type=np.int64 if types["speed"]=="tensor(int64)" else np.float32
+    pcm=session.run(None,{key:np.array([[0,*ids,0]],np.int64),"style":voices[voice][len(ids)-1].reshape(1,-1).astype(np.float32),"speed":np.array([1],speed_type)})[0]
+    radio=["-af","highpass=f=325,lowpass=f=2750,acompressor=threshold=-19dB:ratio=3.5"] if filename.startswith("air-") else []
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","f32le","-ar","24000","-ac","1","-i","pipe:0",*radio,"-b:a","64k",str(out/(filename+".mp3"))],input=pcm.astype("<f4").tobytes(),check=True)

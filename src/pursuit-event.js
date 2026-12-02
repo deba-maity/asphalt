@@ -2,11 +2,14 @@ import {PatrolDrivers} from "./patrol-drivers.js";
 import * as THREE from "three";
 import {makeSceneryKit} from "./district-landmarks.js";
 import {buildAircraft} from "./pursuit-aircraft.js";
-import {blockCrossing, courseStation, inSpotlight, roadblockOpening, selectRoadblocks, spotlightTarget} from "./pursuit-course.js";
+import {blockCrossing, courseStation, inSpotlight, roadblockOpening, selectRoadblocks, spotlightTarget, underCover} from "./pursuit-course.js";
+
+import {GetawayBoarding} from "./getaway-boarding.js";
+import {gridSeconds,releaseSeconds,pickupDuration,dismountSeconds} from "./getaway-timeline.js";
+export {pickupDuration} from "./getaway-timeline.js";
 
 const clamp=THREE.MathUtils.clamp;
 const sweepSeconds=2.4, burstSeconds=.84;
-export const pickupDuration=6.4;
 
 function barrierTexture(world) {
   const canvas=document.createElement("canvas");canvas.width=384;canvas.height=64;
@@ -65,19 +68,28 @@ function bankForecourt(world,kit,line,materials) {
   world.addPanel(sign,booth.group.rotation.y,"MERIDIAN RESERVE","NIGHT DEPOSIT",2.42,1.04);
 }
 
-function targetMark(world,kit) {
-  const root=new THREE.Group();world.group.add(root);
-  const paint=world.basic({color:0xffc262,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
-  const rig=kit.assembly(root,"Searchlight lane marks");
-  for(const side of [-1,1]) for(const z of [-7,-2.5,2.5,7])
-    rig.box(paint,[side*2.58,.08,z],[.18,.025,2.95]);
-  for(const z of [-9.5,9.5])rig.box(paint,[0,.08,z],[5.20,.025,.23]);
-  rig.finish();
-  const disk=new THREE.Mesh(world.trackGeometry(new THREE.CircleGeometry(1,28)),world.basic({
-    color:0xffc273,opacity:.18,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
-  disk.rotation.x=-Math.PI/2;disk.scale.set(3.45,11,1);disk.position.y=.07;root.add(disk);
-  root.visible=false;root.name="Air patrol warning";
-  return {root,paint,disk};
+// Feather the footprint into the road. The centre stays readable over both asphalt and dirt.
+function searchlightTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  const glow = ctx.createRadialGradient(32,32,2,32,32,32);
+  glow.addColorStop(0,"rgba(255,255,255,.94)");
+  glow.addColorStop(.54,"rgba(255,255,255,.75)");
+  glow.addColorStop(.83,"rgba(255,255,255,.22)");
+  glow.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle = glow;ctx.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(canvas);
+}
+
+function targetMark(world,map) {
+  const root = new THREE.Group();
+  const paint = world.basic({map,color:0xffd59a,transparent:true,opacity:.5,depthWrite:false,toneMapped:false});
+  const disk = new THREE.Mesh(world.trackGeometry(new THREE.PlaneGeometry(2,2)),paint);
+  disk.rotation.x=-Math.PI/2;disk.scale.set(4.2,13.6,1);disk.position.y=.07;
+  root.add(disk);root.visible=false;root.name="Air patrol warning";
+  world.group.add(root);
+  return {root,paint};
 }
 
 function extractionPad(world,kit) {
@@ -103,12 +115,10 @@ function extractionPad(world,kit) {
 }
 
 function streaks(world) {
-  // Tapered translucent trails retain a readable width on a scaled phone canvas.
-  const positions=new Float32Array(4*4*3),indices=[];
-  for (let i=0;i<4;i++) {const first=i*4;indices.push(first,first+1,first+2,first,first+2,first+3);}
+  const positions=new Float32Array(4*3);
   const geometry=world.trackGeometry(new THREE.BufferGeometry());
   geometry.setAttribute("position",new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
-  geometry.setIndex(indices);
+  geometry.setIndex([0,1,2,0,2,3]);
   const material=world.basic({color:0xffcf7d,transparent:true,opacity:.94,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
   const lines=new THREE.Mesh(geometry,material);
   lines.frustumCulled=false;lines.visible=false;lines.name="Air patrol tracers";world.group.add(lines);
@@ -118,6 +128,7 @@ function streaks(world) {
 export class Getaway {
   constructor(world,difficulty) {
     this.world=world;
+    this.crew=new GetawayBoarding(world);
     this.drivers=new PatrolDrivers(world,difficulty);
     const kit=makeSceneryKit(world);
     const materials={stripes:barrierTexture(world),metal:world.material({color:0x647179,roughness:.61,metalness:.45}),
@@ -132,12 +143,19 @@ export class Getaway {
     this.patrol=buildAircraft(world);
     this.pickup=buildAircraft(world,true);
     this.pad=extractionPad(world,kit);
-    this.mark=targetMark(world,kit);this.lines=streaks(world);
+    const spotlightMap=searchlightTexture();
+    this.mark=targetMark(world,spotlightMap);this.lines=streaks(world);
     const cone=world.trackGeometry(new THREE.ConeGeometry(1,1,18,1,true));
     this.beam=new THREE.Mesh(cone,world.basic({color:0xffe8b7,transparent:true,opacity:.080,side:THREE.DoubleSide,depthWrite:false}));
     this.beam.visible=false;this.beam.name="Patrol searchlight";world.group.add(this.beam);
     this.beamEnd=new THREE.Vector3();this.beamAxis=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);
-    this.target=null;this.salvoTime=0;this.nextSalvo=11;
+    this.target=null;this.salvoTime=0;this.nextSalvo=8;
+    this.trackingTime=0;this.airContact=false;this.airReportAt=0;this.sweep=new THREE.Vector3();
+    this.aimWish=new THREE.Vector3();this.impactPoint=new THREE.Vector3();
+    const poolMat=world.basic({map:spotlightMap,color:0xf3e9ca,transparent:true,opacity:.40,depthWrite:false,toneMapped:false});
+    this.lightPool=new THREE.Mesh(world.trackGeometry(new THREE.PlaneGeometry(2,2)),poolMat);
+    this.lightPool.name="Air patrol light footprint";this.lightPool.scale.set(4.9,6.4,1);this.lightPool.rotation.x=-Math.PI/2;
+    this.lightPool.visible=false;world.group.add(this.lightPool);
     this.interval={easy:16,medium:13,hard:10}[difficulty]??13;
     this.damage={easy:5,medium:7,hard:9}[difficulty]??7;
     this.blocksCleared=0;this.blocksHit=0;
@@ -145,6 +163,14 @@ export class Getaway {
     this.focus=new THREE.Vector3();this.desired=new THREE.Vector3();this.view=new THREE.Vector3();
     this.pickupTime=0;this.notice="";this.noticeUntil=0;this.nextBlock=null;
   }
+
+  departure(game){
+    const t=gridSeconds+releaseSeconds-game.countdown;
+    if(t>=0 && t<releaseSeconds)this.crew.stage(game,t,false);
+    else if(t>=releaseSeconds)this.crew.stow();
+  }
+
+  dispose(){this.crew.dispose();}
 
   blocksAt(game,previous) {
     const p=game.player, pos=p.mesh.position, s=p.courseDistance;
@@ -234,20 +260,23 @@ export class Getaway {
   airAt(game,dt) {
     const player=game.player,pos=player.mesh.position,yaw=player.mesh.rotation.y;
     const chopper=this.patrol.group,t=game.elapsed;
-    chopper.visible=t>4;
+    const active=game.heat>=3;
+    chopper.visible=t>1.0 && (active || t<(this.airExitAt??0));
+    if(active)this.airExitAt=t+3.5;
     const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);
-    const side=(this.world.map.id==="neon"?4.2:10)*Math.sin(t*.105+.7);
+    const side=(this.world.map.id==="neon"?5:12)*Math.sin(t*.072+.7);
+    const altitude=active?23:34;
     if(!player.roadBranch && Number.isFinite(player.courseDistance)){
       const anchor=courseStation(this.world,player.courseDistance+38);
       const roof=this.world.tunnelSpans.some(tunnel=>Math.abs(tunnel.center-player.courseDistance)<tunnel.half+48);
-      this.desired.set(anchor.x-anchor.fz*side,pos.y+(roof?19.8:10.8)+1.1*Math.sin(t*.41),anchor.z+anchor.fx*side);
+      this.desired.set(anchor.x-anchor.fz*side,pos.y+altitude+(roof?5:0)+.55*Math.sin(t*.29),anchor.z+anchor.fx*side);
     }else{
-      this.desired.set(pos.x+forwardX*37-forwardZ*side,pos.y+11.3,pos.z+forwardZ*37+forwardX*side);
+      this.desired.set(pos.x+forwardX*37-forwardZ*side,pos.y+altitude,pos.z+forwardZ*37+forwardX*side);
     }
     if(!this.airReady || chopper.position.distanceToSquared(this.desired)>140*140){
       chopper.position.copy(this.desired);this.airReady=true;
     }else chopper.position.lerp(this.desired,-Math.expm1(-dt*1.45));
-    const heading=Math.atan2(forwardX,forwardZ)+.66*Math.sin(t*.105+.7);
+    const heading=Math.atan2(forwardX,forwardZ)+.23*Math.sin(t*.072+.7);
     const delta=Math.atan2(Math.sin(heading-chopper.rotation.y),Math.cos(heading-chopper.rotation.y));
     chopper.rotation.y+=delta*(-Math.expm1(-dt*2));
     chopper.rotation.z=game.reducedMotion?0:clamp(-delta*.22,-.16,.16);
@@ -267,63 +296,90 @@ export class Getaway {
       this.target=null;
       this.nextSalvo=Math.max(this.nextSalvo,t+3.2);
     }
-    if(!this.target && !this.nextBlock && t>=this.nextSalvo && player.next!==0) {
+    const covered=underCover(this.world,pos,player.courseDistance??0);
+    if(!active || covered)this.target=null;
+    if(active && !covered && !this.target && !this.nextBlock && t>=this.nextSalvo && player.next!==0) {
       this.target=spotlightTarget(this.world,player);
       this.nextSalvo=t+(this.target?this.interval:1.4);
       if(this.target){
-        this.salvoTime=0;this.airHit=false;this.pulse=-1;
+        this.salvoTime=0;this.airHit=false;this.pulse=-1;this.impactPulse=-1;
         this.mark.root.position.set(this.target.x,this.target.y,this.target.z);
         this.mark.root.rotation.y=Math.atan2(this.target.fx,this.target.fz);
         game.audio.blip(488,.13);
       }
     }
     this.mark.root.visible=!!this.target;
-    this.beam.visible=chopper.visible && !!this.target;
+    this.beam.visible=chopper.visible && active && !covered;
+    this.lightPool.visible=this.beam.visible && !this.target;
+    const focused=t%13<5.5;
+    const across=focused?1.6*Math.sin(t*.75):9*Math.sin(t*.78);
+    const lead=(focused?1.2:10+5*Math.cos(t*.54))+Math.max(0,player.speed)*.24;
+    this.aimWish.set(pos.x+forwardX*lead-forwardZ*across,(player.surfaceY??0)+.08,pos.z+forwardZ*lead+forwardX*across);
+    if(this.target)this.aimWish.set(this.target.x,this.target.y+.085,this.target.z);
+    const spot=this.sweep;
+    if(!this.sweepReady || spot.distanceToSquared(this.aimWish)>110*110)spot.copy(this.aimWish);
+    else spot.lerp(this.aimWish,-Math.expm1(-dt*4.1));
+    this.sweepReady=this.beam.visible;
+    this.trackingTime=this.beam.visible && Math.hypot(pos.x-spot.x,pos.z-spot.z)<4.1 ? Math.min(2,this.trackingTime+dt) : 0;
+    this.airContact=this.trackingTime>=1.1;
+    if(this.airContact && t>=this.airReportAt){
+      this.airReportAt=t+1;
+      this.drivers.lastSeen={time:game.time,station:player.courseDistance??0,speed:Math.max(0,player.speed),branch:player.roadBranch};
+    }
     if(this.beam.visible){
-      const end=this.beamEnd.set(this.target.x,this.target.y+.12,this.target.z);
+      this.lightPool.position.copy(spot);
+      this.beam.material.opacity=this.target ? .075 : .043;
+      const end=this.beamEnd.copy(spot);
       const axis=this.beamAxis.copy(chopper.position).sub(end);
       this.beam.position.copy(end).addScaledVector(axis,.5);
-      this.beam.scale.set(3.25,axis.length(),3.25);
+      this.beam.scale.set(3.8,axis.length(),3.8);
       this.beam.quaternion.setFromUnitVectors(this.up,axis.normalize());
     }
     this.lines.visible=false;this.patrol.flash.visible=false;
     if(!this.target)return;
     this.salvoTime+=dt;
     const firing=this.salvoTime>=sweepSeconds;
-    this.mark.paint.color.setHex(firing?0xff7447:0xffc262);
-    this.mark.disk.material.opacity=game.reducedMotion ? .15 : .14+.045*(1+Math.sin(this.salvoTime*4));
+    this.mark.paint.color.setHex(firing?0xffac65:0xffdf9c);
+    this.mark.paint.opacity=game.reducedMotion ? .46 : .46+.06*Math.sin(this.salvoTime*4);
     if(firing && this.salvoTime<sweepSeconds+burstSeconds){
-      const age=this.salvoTime-sweepSeconds, pulse=Math.floor(age/.17);
+      const age=this.salvoTime-sweepSeconds, period=.17;
+      const pulse=Math.floor(age/period), sinceShot=age-pulse*period;
       if(this.pulse!==pulse){
         this.pulse=pulse;this.bursts+=Number(pulse===0);
-        game.audio.burst(890,.085,.18);
-        this.focus.set(this.target.x+Math.sin(pulse*3.4)*1.65,this.target.y+.15,this.target.z+Math.cos(pulse*3.7)*3.25);
-        game.effects?.emit(this.focus,0xe2b68d,game.reducedMotion?1:3,1.6,{life:.17,scale:.30,opacity:.48});
+        const across=Math.sin(pulse*3.4+1.2)*1.85, along=Math.cos(pulse*3.7)*5.1;
+        const mark=this.target;
+        this.impactPoint.set(mark.x+mark.fx*along-mark.fz*across,mark.y+.11,mark.z+mark.fz*along+mark.fx*across);
+        game.audio.burst(340+pulse*13,.11,.21,rotorSide);
+        game.audio.burst(1280-pulse*32,.043,.12,rotorSide);
       }
-      this.drawFire(chopper.position,age,game.reducedMotion);
-      this.patrol.flash.visible=!game.reducedMotion && age%0.17<.06;
-      if(!this.airHit && inSpotlight(this.target,player)){
-        this.airHit=true;this.airHits++;player.health=Math.max(0,player.health-this.damage);
-        this.notice="AIR PATROL HIT";this.noticeUntil=t+1.45;game.shake=.4;
+      if(sinceShot<.076 && !game.reducedMotion){
+        this.patrol.flash.getWorldPosition(this.focus);
+        this.drawFire(this.focus,this.impactPoint,sinceShot/.076);
+        this.patrol.flash.visible=sinceShot<.037;
+      }
+      if(sinceShot>=.056 && this.impactPulse!==pulse){
+        this.impactPulse=pulse;
+        game.effects?.emit(this.impactPoint,0xddb583,game.reducedMotion?1:4,2.1,{life:.19,scale:.27,opacity:.59});
+        if(!this.airHit && inSpotlight(this.target,player)){
+          this.airHit=true;this.airHits++;player.health=Math.max(0,player.health-this.damage);
+          this.notice="AIR PATROL HIT";this.noticeUntil=t+1.45;
+          if(!game.reducedMotion)game.shake=.38;
+        }
       }
     }else if(this.salvoTime>=sweepSeconds+burstSeconds){
       this.target=null;this.mark.root.visible=false;
     }
   }
 
-  drawFire(origin,age,reduced) {
-    const attr=this.lines.geometry.attributes.position, target=this.target;
-    const horizontal=Math.hypot(target.x-origin.x,target.z-origin.z)||1;
-    const dx=-(target.z-origin.z)/horizontal, dz=(target.x-origin.x)/horizontal;
-    for(let i=0;i<4;i++){
-      const head=(age*4+i*.24)%1, tail=Math.max(0,head-(reduced ? .10 : .18));
-      const x=target.x+Math.sin(i*4.63)*1.7, z=target.z+Math.cos(i*3.91)*3.2;
-      const y=origin.y-.70;
-      for(let corner=0;corner<4;corner++){
-        const lead=corner===1 || corner===2;
-        const f=lead?head:tail, width=(corner<2?-1:1)*(lead?.077:.029);
-        attr.setXYZ(i*4+corner,origin.x+(x-origin.x)*f+width*dx,y+(target.y+.1-y)*f,origin.z+(z-origin.z)*f+width*dz);
-      }
+  drawFire(origin,impact,head) {
+    const attr=this.lines.geometry.attributes.position;
+    const x=impact.x-origin.x, y=impact.y-origin.y, z=impact.z-origin.z;
+    const length=Math.hypot(x,z)||1;
+    const tail=Math.max(0,head-.14);
+    for(let corner=0;corner<4;corner++){
+      const front=corner===1 || corner===2, fraction=front?head:tail;
+      const width=(corner<2?-1:1)*(front?.031:.012);
+      attr.setXYZ(corner,origin.x+x*fraction-z/length*width,origin.y+y*fraction,origin.z+z*fraction+x/length*width);
     }
     attr.needsUpdate=true;this.lines.visible=true;
   }
@@ -348,14 +404,17 @@ export class Getaway {
   callout(time) {
     if(this.nextBlock)return "ROADBLOCK · "+(this.nextBlock.side>0?"RIGHT":"LEFT")+" OPEN · "+Math.ceil(this.nextBlock.distance/5)*5+" M";
     if(this.noticeUntil>time)return this.notice;
-    if(this.target)return this.salvoTime<sweepSeconds?"MOVE OUT OF THE SEARCHLIGHT":"AIR PATROL FIRING";
+    if(this.target)return this.salvoTime<sweepSeconds?"AIR UNIT · MARKED LANE":"AIR UNIT · BURST";
+    if(this.airContact)return "AIR UNIT HAS VISUAL";
     return "";
   }
 
   beginPickup(game) {
     this.pickupTime=0;
+    this.lightPool.visible=false;this.airContact=false;
     game.audio.loopLevel("siren",0);
     this.target=null;this.mark.root.visible=false;this.lines.visible=false;this.beam.visible=false;this.patrol.group.visible=false;
+    this.crew.stow();
     this.pad.visible=true;this.pickup.group.visible=true;
     this.pickup.group.position.copy(this.pad.position);this.pickup.group.position.y+=6.8;
     this.world.passedArch.visible=false;
@@ -371,7 +430,8 @@ export class Getaway {
   lift(game,dt) {
     this.pickupTime=Math.min(pickupDuration,this.pickupTime+dt);
     const t=this.pickupTime, chopper=this.pickup.group;
-    const rise=THREE.MathUtils.smoothstep(t,3.5,pickupDuration);
+    if(t<dismountSeconds)this.crew.stage(game,t,true);else this.crew.stow(false);
+    const rise=THREE.MathUtils.smoothstep(t,dismountSeconds+5.9,pickupDuration);
     const land=THREE.MathUtils.smoothstep(t,0,1.65);
     chopper.position.copy(this.pad.position).addScaledVector(this.world.finishForward,28*rise);
     chopper.position.y+=6.80-5.20*land+14*rise;
@@ -384,7 +444,7 @@ export class Getaway {
 
   frameDeparture(game) {
     const line=this.world.gateLines[this.departureGate], side=this.view.set(-line.forward.z,0,line.forward.x);
-    const pan=game.reducedMotion?0:THREE.MathUtils.smoothstep(5.4-game.countdown,0,2.2);
+    const pan=game.reducedMotion?0:THREE.MathUtils.smoothstep(releaseSeconds+gridSeconds-game.countdown,0,releaseSeconds);
     const car=game.player.mesh.position;
     game.camera.position.copy(car).addScaledVector(line.forward,5.4+pan*1.1).addScaledVector(side,-5.6+pan*.9);
     game.camera.position.y+=1.44+pan*.35;
@@ -392,7 +452,13 @@ export class Getaway {
     game.camera.lookAt(this.focus);game.camera.fov=58;game.camera.updateProjectionMatrix();
   }
 
-  framePickup(camera) {
+  framePickup(camera,player) {
+    if(this.pickupTime<dismountSeconds && player){
+      const p=player.mesh.position,angle=player.mesh.rotation.y,side=this.view.set(Math.cos(angle),0,-Math.sin(angle));
+      const front=this.desired.set(-Math.sin(angle),0,-Math.cos(angle));
+      camera.position.copy(p).addScaledVector(side,6.3).addScaledVector(front,2.4);camera.position.y+=2.1;
+      this.focus.copy(p).lerp(this.pad.position,.16);this.focus.y+=.85;camera.lookAt(this.focus);camera.fov=50;camera.updateProjectionMatrix();return;
+    }
     const f=this.world.finishForward,p=this.world.finishLine;
     const side=this.view.set(-f.z,0,f.x);
     const rise=THREE.MathUtils.smoothstep(this.pickupTime,3.5,pickupDuration);

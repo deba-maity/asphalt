@@ -24,6 +24,8 @@ try {
     const { game, ui } = window.__nightshift;
     ui.difficulty=difficulty;
     game.clearPreview(); game.mountPreview = () => {}; game.frame = () => {}; game.audio.setEnabled(false); game.reducedMotion=true;
+    // This fixture advances the simulation in a single JS task, while the media decoder runs between tasks.
+    game.callbacks.awaitingFilm=()=>false;
     const laps = [];
     const daily=dailyMode?ui.offeredDaily:null;
     const garage=[ui.map,ui.vehicle,ui.color,ui.mode];
@@ -176,7 +178,8 @@ try {
       }
       if(modeId==="escape" && game.phase==="extraction"){
         const stamp=game.elapsed, beats=new Set();
-        for(let frame=0;frame<440 && game.phase==="extraction";frame++){
+        const {pickupDuration}=await import("/src/getaway-timeline.js");
+        for(let frame=0;frame<Math.ceil((pickupDuration+.3)*60) && game.phase==="extraction";frame++){
           game.simulate(1/60);
           if(frame%6===0 && game.phase==="extraction"){
             ui.updateHUD(game.hudState());beats.add(ui.hud.dataset.getawayBeat);

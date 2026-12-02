@@ -177,19 +177,19 @@ try {
     if(width===1280){
       const coverage=await page.evaluate(async()=>{
         const ui=window.ui,story=ui.getawayStory;
-        const g={config:ui.game.config,phase:"countdown",countdown:9,getaway:{pickupTime:0,pad:{visible:false}},audio:{enabled:false}};
+        const g={config:ui.game.config,phase:"countdown",countdown:16.5,getaway:{pickupTime:0,pad:{visible:false}},audio:{enabled:false}};
         story.warmOpening();await story.image.decode();
         const ready=story.image.complete && story.image.naturalWidth>0 && story.root.hidden;
         const image=story.image,source=story.image.src;
         story.update(g,"");const bank=story.coversRoad(g) && story.image===image && story.image.src===source;
-        g.countdown=5;const departure=story.coversRoad(g);
-        g.phase="extraction";g.getaway.pickupTime=2;story.update(g,"");await story.image.decode();
-        const boarding=story.coversRoad(g);g.getaway.pickupTime=4;const takeoff=story.coversRoad(g);story.clear();
+        g.countdown=5;story.update(g,"");const departure=story.coversRoad(g);
+        g.phase="extraction";g.getaway.pickupTime=3.4;story.update(g,"");await story.image.decode();
+        const boarding=story.coversRoad(g);g.getaway.pickupTime=8.9;const takeoff=story.coversRoad(g);story.clear();
         const before=ui.game.config,launch=ui.loadAndStart();
         const loading=!!ui.layer.querySelector(".boot-screen");ui.exitToHome();await launch;
         return [ready,bank,departure,boarding,takeoff,loading,ui.game.config===before];
       });
-      assert.deepEqual(coverage,[true,true,false,true,false,true,true],"Only decoded stills cover the road, and leaving the loading screen cancels deployment");
+      assert.deepEqual(coverage,[true,true,false,true,false,true,true],"Only decoded presentation frames cover the road, and leaving the loading screen cancels deployment");
     }
     for(const district of ["neon","coast"]) {
       await page.evaluate(()=>window.ui.showModes());

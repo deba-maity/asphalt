@@ -26,6 +26,7 @@ jobs:
       - run: node scripts/graphics-contracts.mjs
       - run: node scripts/visual-contracts.mjs
       - run: node scripts/grid-intro-contracts.mjs
+      - run: node scripts/getaway-film-contracts.mjs
       - run: node scripts/boarding-contracts.mjs
         env:
           BAY_CASES: 2

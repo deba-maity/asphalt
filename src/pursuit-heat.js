@@ -2,10 +2,9 @@ export const breakawayDistance = 90;
 export const breakawaySeconds = 6;
 
 export class PursuitHeat {
-  constructor(difficulty) {
+  constructor(difficulty, startingLevel = 1) {
     this.interval = { easy: 22, medium: 16, hard: 12 }[difficulty] ?? 16;
-    this.level = 1;
-    this.peak = 1;
+    this.level = this.peak = startingLevel;
     this.breakaways = 0;
     this.clearTime = 0;
     this.pressure = 0;

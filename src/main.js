@@ -38,6 +38,7 @@ async function boot() {
       result: data => ui?.result(data),
       pause: paused => ui?.pause(paused),
       display: lost => ui?.displayStatus(lost),
+      awaitingFilm: game => ui?.getawayStory.awaitingFirstFrame(game),
       covered: game => ui?.getawayStory.coversRoad(game)
     });
     ui = new UI(app, game, network);

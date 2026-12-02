@@ -8,7 +8,7 @@ The original [Nightshift play link](https://deba-maity.github.io/asphalt/nightsh
 
 For a quick solo run, choose **Daily time trial** on the home screen. Everyone gets the same circuit and vehicle until midnight UTC. Beat your saved daily time or send a friend the challenge link from the results screen.
 
-Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps (the default is three). Choose the district, route and vehicle, pick your paint, then select **Enter street meet**. The opening film follows a car into the meet and introduces six co-drivers. Let it play, or select **Walk the grid** to go straight to the playable scene. Walk up to Mira, Vega, Hana, Sable, Jules or Noor with **WASD** or the **arrow keys**. Press **E** to talk and again to ride together. You can also click or tap a woman to walk over to her. Phones have a walking pad. On a controller, use the left stick and **A**. The grid has **Replay film** and **Ride solo** options.
+Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps (the default is three). Choose a district, route, vehicle and paint, then select **Enter street meet**. The opening film introduces six co-drivers. **Walk the grid** skips directly to the meet. Move your driver with **WASD** or the **arrow keys** and hold **Shift** to jog. Tap the floor to walk there, tap a co-driver to approach her, or use the phone’s walking pad. On a controller, use the left stick. Approach Mira, Vega, Hana, Sable, Jules or Noor and press **E** (controller **A**) to talk. **Ask about the run** (**Q**, controller **X**) gets her take on the race. Choose **Ride with** her, **Step back** to meet someone else, or **Ride solo**.
 
 Walk your co-driver to your vehicle, or tap **Walk to car**. At the vehicle select **Get in together**. With a car, you take opposite doors and she speaks from the front passenger seat. On a bike, she climbs onto the pillion. The flag starter then launches the race. To sample your vehicle’s engine before entering the meet, select **Hear on track** in the garage with game audio enabled.
 
@@ -39,7 +39,11 @@ To try the Azure Run shortcut comparison, pick **Race → 3 laps → Via shortcu
 
 Distances come from the driven centreline. Straight lengths are rounded to the nearest ten metres. On the route cards, ≈ is an estimated event time based on Apex GT runs. Switch between **Main circuit** and **Via shortcuts** on the district screen to preview the line and distance. In the race, the arrow shows the next turn and the name above it identifies the street or shortcut. An amber call gives an entry speed when you need to brake. The striped paint marks the inside of a bend. Each revised circuit has its own lap records and ghosts. Older challenge links still open the same car and district and identify the previous layout.
 
-In **Police Escape**, the alarm sounds at Meridian Reserve. Leave the bank in your selected vehicle, follow the green gates and reach the **H** on the minimap. The HUD gives the distance to your district’s helicopter pickup. Three barricades each leave a signed lane open. The patrol helicopter paints a lane before it fires. A clear lane or a covered section gives you room to escape. The lead patrol can follow you onto a shortcut while the other units stay on the circuit. Patrols pick their way around traffic and line up with the open lane at barricades. If the ground units lose sight of you, they follow their last radio sighting. If a patrol pins you, hold the brake to reverse and steer away. Watch for civilian brake lights and indicators as drivers pull over. Completely clearing a nearby traffic car without contact earns up to 8% nitro in Police Escape and Free Drive. Ground units build heat during the pursuit. Hold a 90-metre lead over every unit for six seconds to lose a heat level. At the pickup, Kite Two lands, takes you aboard and lifts off. Use **Skip scene** during the opening or extraction to get straight to the countdown or result.
+In **Police Escape**, the driver and his partner take the cash at Meridian Reserve, run for the exit and climb into the vehicle you picked. You take control with three wanted stars and three patrol units on the street. Follow the green gates to the helicopter **H** on the minimap. Each of the three barricades leaves a signed lane open. Traffic brakes and pulls over for the sirens. A clean near miss can earn up to 8% nitro.
+
+At three stars the patrol helicopter searches the road. Stay in its light and it radios your position to the ground units. It marks one patch of road before a short volley. Steering clear of that patch avoids the hit, and cover breaks air contact. The lead unit can follow a shortcut while its partners cover the circuit. If a patrol pins you, brake to reverse and steer free. Stay at least 90 metres ahead of every unit and out of air contact for six seconds to lose a wanted star.
+
+At the extraction line the pair get out of your car or off your bike, board Kite Two and lift off. Both story films have captions and a **Skip scene** button. The small-screen and Battery versions download a smaller movie.
 
 Complete a **Time Trial** to record a pace ghost for that district. On the next run, the violet outline follows your recorded line and the timer compares matching gates. The ghost and your best time live in the current browser. The ghost can be switched off in Settings.
 
@@ -127,6 +131,7 @@ npx playwright install chromium --only-shell
 npm run test:smoke
 node scripts/visual-contracts.mjs
 node scripts/grid-intro-contracts.mjs
+node scripts/getaway-film-contracts.mjs
 node scripts/road-clearance.mjs
 ```
 

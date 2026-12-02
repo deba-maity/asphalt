@@ -33,7 +33,13 @@ try{
     await cast.first().waitFor();assert.equal(await cast.count(),6);
     await cast.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
     if(process.env.BAY_CAPTURES){await mkdir("artifacts/bay",{recursive:true});await page.screenshot({path:"artifacts/bay/"+id+"-grid.jpg"});}
-    await page.locator('[data-person="'+id+'"]').click();await act("confirm-passenger");
+    await page.locator('[data-person="'+id+'"]').click();
+    await page.getByRole("button",{name:"Ask about the run"}).click();
+    await page.waitForFunction(id=>document.querySelector('[data-person="'+id+'"]')?.dataset.expression==="true",id);
+    await page.waitForFunction(()=>document.querySelector(".walk-role")?.textContent!=="You");
+    await page.waitForFunction(id=>parseFloat(document.querySelector('[data-person="'+id+'"] .walk-expression')?.style.backgroundPositionX)>0,id);
+    events.push("crew conversation");
+    await act("confirm-passenger");
     const bay=page.locator(".boarding-bay");await bay.waitFor();
     await page.locator(".bay-canvas").waitFor();
     const save=async shot=>{if(process.env.BAY_CAPTURES)await page.screenshot({path:"artifacts/bay/"+id+"-"+shot+".jpg"});};

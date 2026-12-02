@@ -1,7 +1,19 @@
+import phrasing from "./cinematic/crew-phrasing.json" with {type:"json"};
 import { passengers } from "./street-meet.js";
 
 const garage = new URL("./cinematic/paddock.webp", import.meta.url).href;
 const footstep=new URL("./cinematic/paddock-step.mp3",import.meta.url).href;
+const closeDriver=new URL("./cinematic/driver-close.webp",import.meta.url).href;
+const driverAtlas=new URL("./cinematic/player-on-foot.webp",import.meta.url).href;
+const crewNotes={
+  mira:"On the straights, let it breathe. I’ll call the next turn.",
+  vega:"I can get us another lap on this tank. Leave the fuel to me.",
+  hana:"Set up wide. I want to see what you do at the apex.",
+  sable:"Look for the amber boards. That’s where we cut across.",
+  jules:"Keep it tidy in the first sector. We can make time on the way out.",
+  noor:"Give me a clean line. I’ve got your back through the corners.",
+};
+const speechSheets=passengers.map(p=>new URL(`./cinematic/speech-${p.id}.webp`,import.meta.url).href);
 const tallGarage = new URL("./cinematic/paddock-portrait.webp", import.meta.url).href;
 const gaits=passengers.map(person=>new URL(`./cinematic/gait-${person.id}.webp`,import.meta.url).href);
 const bays = [
@@ -30,11 +42,12 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   screen.tabIndex = -1;
   screen.setAttribute("aria-label","Walk the starting grid");
   screen.innerHTML = `<div class="walk-room" aria-hidden="true"><img class="walk-wall" alt=""><img class="walk-floor" alt=""></div>
-    <div class="walk-cast">${passengers.map((p,i)=>`<button type="button" class="walk-person" data-person="${p.id}" aria-label="Walk to ${p.name}" style="--crew-color:${p.color}"><img alt="" src="${bays[i].image}" draggable="false"><i class="walk-gait" aria-hidden="true"></i><span>${p.name}</span></button>`).join("")}</div>
+    <div class="walk-cast">${passengers.map((p,i)=>`<button type="button" class="walk-person" data-person="${p.id}" aria-label="Walk to ${p.name}" style="--crew-color:${p.color}"><img alt="" src="${bays[i].image}" draggable="false"><i class="walk-gait" aria-hidden="true"></i><i class="walk-expression" aria-hidden="true"></i><span>${p.name}</span></button>`).join("")}</div>
+    <div class="walk-player" aria-hidden="true"><i></i></div>
     <header class="walk-top"><button class="back" type="button" data-walk="back">← Back</button><h1>Starting grid</h1><button class="solo-seat" type="button" data-action="skip-meet">Ride solo ↗</button></header>
     <div class="walk-footer"><div class="walk-prompt"><p class="walk-instructions">Walk up to a co-driver</p><small class="walk-help">WASD or arrows to walk · Click someone to approach</small>
     <div class="walk-dialogue" hidden><small class="walk-role"></small><p class="walk-line" aria-live="polite"></p></div>
-    <div class="walk-choices"><button type="button" class="walk-talk primary" hidden></button><button type="button" class="walk-away" hidden>Step back</button></div></div>
+    <div class="walk-choices"><button type="button" class="walk-talk primary" hidden></button><button type="button" class="walk-question" hidden>Ask about the run</button><button type="button" class="walk-away" hidden>Step back</button></div></div>
     <button class="walk-replay" type="button" data-walk="replay" aria-label="Replay opening film">Replay film</button>
     <div class="walk-stick" role="group" aria-label="Touch walking control"><i></i></div></div>`;
   layer.replaceChildren(screen);
@@ -43,6 +56,12 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   const away=screen.querySelector(".walk-away"), instructions=screen.querySelector(".walk-instructions");
   const help=screen.querySelector(".walk-help"), dialogue=screen.querySelector(".walk-dialogue");
   const role=screen.querySelector(".walk-role"), line=screen.querySelector(".walk-line"), stick=screen.querySelector(".walk-stick");
+  const avatar=screen.querySelector(".walk-player"), figure=avatar.firstElementChild, question=screen.querySelector(".walk-question");
+  figure.style.backgroundImage='url("'+driverAtlas+'")';
+  let heading=Math.PI, strideDistance=0, strolling=false, focus=0, chat="", replyTime=0;
+  let lensX=0,lensZ=0,principalX=0,lensFocal=0,lensHorizon=0;
+  let closeReady=false,closePose=false,closeWarm=false;
+  let spokenStem="",spokenAt=0,clip=null;
   const events=new AbortController(), options={signal:events.signal};
   let plate="",homeZ=7.8,span=1;
   const keys=new Set(), camera={x:0,z:7.8}, axis={x:0,z:0};
@@ -51,14 +70,34 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   let gamepadActive=false,padX=0,padZ=0,footSound=null,lastStep=0;
   let idleTimer=0;
   const cast=bays.map((_,i)=>({offset:0,phase:i*3.73,moving:false,frame:1,facing:1}));
+  const expressionLayers=people.map(el=>el.querySelector(".walk-expression"));
+  const speechLoaded=new Set();
   const gaitLayers=people.map(el=>el.querySelector(".walk-gait"));
   const subjectX=i=>(bays[i].x+cast[i].offset)*span;
+  function say(person,cue="intro"){
+    spokenStem=cue==="question"?"driver-question":person?person.id+"-"+cue:"";
+    spokenAt=performance.now();clip=onSpeak(person,cue);
+    if(!person || cue==="question")return;
+    if(!closeWarm){
+      closeWarm=true;const frame=new Image();frame.onload=()=>{closeReady=true;wake();};frame.src=closeDriver;
+    }
+    const i=passengers.indexOf(person);
+    if(i<0 || speechLoaded.has(i))return;
+    const image=new Image();
+    image.onload=()=>{if(!disposed){speechLoaded.add(i);expressionLayers[i].style.backgroundImage='url("'+speechSheets[i]+'")';wake();}};
+    image.src=speechSheets[i];
+  }
+  function mouthPose(person,phase){
+    if(reducedMotion)return 0;
+    const elapsed=clip && !clip.paused ? clip.currentTime:(performance.now()-spokenAt)/1000;
+    const shape=spokenStem.startsWith(person.id+"-") ? Number(phrasing[spokenStem]?.[Math.floor(elapsed*14)]||0) : 0;
+    return shape || (phase%4.31<.13?4:0);
+  }
   function moveCast(dt){
     if(reducedMotion)return;
     for(const [i,actor] of cast.entries()){
       const busy=destination?.person===i || speaking===i || Math.hypot(camera.x-subjectX(i),camera.z-bays[i].z)<3.1;
-      actor.moving=false;if(busy)continue;
-      actor.phase+=dt;
+      actor.moving=false;actor.phase+=dt;if(busy)continue;
       const t=actor.phase%21, out=t>=4 && t<5.7, home=t>=10 && t<11.7;
       actor.facing=home?-1:1;
       const eased=k=>k*k*(3-2*k);
@@ -70,16 +109,18 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   function tip() {
     help.textContent = gamepadActive ? "Left stick to walk · A to approach or ride · Y to ride solo" :
       matchMedia("(pointer: coarse)").matches ? "Tap someone to approach, or drag the walking pad" :
-      "WASD or arrows to walk · E to talk or ride · Click to approach";
+      "WASD to walk · Shift to jog · E to talk · Click someone to approach";
   }
   function updatePrompt() {
     const chatting=speaking>=0;
+    screen.dataset.conversation=chatting?"talk":"walk";question.hidden=!chatting || !!chat;
     instructions.hidden=chatting;help.hidden=chatting;dialogue.hidden=!chatting;
     talk.hidden=!chatting && nearest<0;
     away.hidden=!chatting;
     if(chatting) {
       const p=passengers[speaking];
-      role.textContent=p.name+" · "+p.role;line.textContent="“"+p.intro+"”";
+      role.textContent=chat==="ask"?"You":p.name+" · "+p.role;
+      line.textContent="“"+(chat==="ask"?"What’s your call for this run?":chat==="reply"?crewNotes[p.id]:p.intro)+"”";
       talk.textContent="Ride with "+p.name+" →";talk.setAttribute("data-action","confirm-passenger");
     } else {
       instructions.textContent=nearest>=0 ? passengers[nearest].name+" is within earshot" : "Walk up to a co-driver";
@@ -97,38 +138,62 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
     if(preferred>=0 && Math.hypot(camera.x-subjectX(preferred),camera.z-bays[preferred].z)<=2.65)index=preferred;
     if(index!==nearest){
       nearest=index;
-      if(speaking!==nearest){if(speaking>=0)onSpeak(null);speaking=-1;}
+      if(speaking!==nearest){if(speaking>=0)onSpeak(null);speaking=-1;chat="";}
       updatePrompt();
     }
   }
   function draw() {
     if(disposed || !width || !height)return;
-    const eye=1.56+bob, cy=horizon;
+    const portrait=width<height;
+    lensFocal=focal*(1+focus*(portrait?.62:.16));
+    const depth=focal/(height*.252), overShoulder=portrait?.84:.67;
+    const boom=depth*(1-focus*(1-overShoulder));
+    principalX=width*(.5+focus*(portrait?.335:.28));
+    const shoulderX=width*(.35-focus*(portrait?.16:.035));
+    const side=(principalX-shoulderX)*boom/lensFocal;
+    lensX=camera.x+side;lensZ=camera.z+boom;
+    const eye=1.63+bob+focus*.06, cy=horizon-height*focus*(portrait?.095:.065);
+    lensHorizon=cy;
+    const avatarScale=lensFocal/boom, facing=(Math.round(heading/(Math.PI/4))%8+8)%8;
+    const col=strolling ? 1+Math.floor(strideDistance/.80*8)%8 : chat==="ask" ? 9+Math.floor(replyTime*4)%2 : 0;
+    avatar.style.left=principalX+(camera.x-lensX)*avatarScale+"px";
+    avatar.style.top=cy+eye*avatarScale+"px";
+    avatar.style.width=1.41*avatarScale+"px";avatar.style.height=2.08*avatarScale+"px";
+    const close=closeReady && focus>.62 && !strolling;
+    if(close!==closePose){
+      closePose=close;figure.style.backgroundImage='url("'+(close?closeDriver:driverAtlas)+'")';
+      figure.style.backgroundSize=close?"300% 800%":"1200% 800%";
+    }
+    const cell=close?(col===9?1:col===10?2:0)/2:col/11;
+    figure.style.backgroundPosition=cell*100+"% "+(facing/7*100)+"%";
     if(wall.naturalWidth) {
       const iw=wall.naturalWidth,ih=wall.naturalHeight;
       const refF=Math.min(iw*.75,ih*focal/height*.86);
-      const wallZ=-13, wallDepth=camera.z-wallZ;
+      const wallZ=-13, wallDepth=lensZ-wallZ;
       // The portrait plate includes more ceiling. Match the actual feet of the
       // garage columns so the floor projection never bends cars or door frames.
       const floorEdge=ih*(width<height?.558:.525);
       const refH=floorEdge-1.56*refF/(homeZ-wallZ);
-      const scale=focal*(homeZ-wallZ)/(refF*wallDepth);
-      const cx=width*.5;
-      const left=cx-camera.x*focal/wallDepth-iw*scale*.5;
-      const top=cy-refH*scale+bob*focal/wallDepth;
+      const scale=lensFocal*(homeZ-wallZ)/(refF*wallDepth);
+      const cx=principalX;
+      const left=cx-lensX*lensFocal/wallDepth-iw*scale*.5;
+      const top=cy-refH*scale+bob*lensFocal/wallDepth;
       wall.style.transform="matrix("+[scale,0,0,scale,left,top].join(",")+")";
       // The bottom of the image is a photograph of a horizontal plane. This
       // homography reprojects that plane in a single compositor operation.
-      const k=(camera.z-homeZ)/(1.56*refF), a=focal/refF;
-      const shear=focal*camera.x/(1.56*refF), yScale=eye*focal/(1.56*refF);
+      const k=(lensZ-homeZ)/(1.56*refF), a=lensFocal/refF;
+      const shear=lensFocal*lensX/(1.56*refF), yScale=eye*lensFocal/(1.56*refF);
       floor.style.transform="matrix3d("+[a,0,0,0,cx*k-shear,cy*k+yScale,0,k,0,0,1,0,
         cx*(1-k*refH)-a*iw*.5+shear*refH,cy*(1-k*refH)-yScale*refH,0,1-k*refH].join(",")+")";
       floor.style.clipPath="inset("+Math.max(0,refH+1.56*refF/(homeZ-wallZ)-.5)+"px 0 0)";
     }
     for(let i=0;i<bays.length;i++){
-      const bay=bays[i], actor=cast[i], size=focal/(camera.z-bay.z), px=width*.5+(subjectX(i)-camera.x)*size;
+      const bay=bays[i], actor=cast[i], size=lensFocal/(lensZ-bay.z), px=principalX+(subjectX(i)-lensX)*size;
       const py=cy+eye*size, button=people[i];
       button.style.left=px+"px";button.style.top=py+"px";
+      const talking=speaking===i && speechLoaded.has(i);
+      button.dataset.expression=String(talking);
+      if(talking)expressionLayers[i].style.backgroundPositionX=mouthPose(passengers[i],actor.phase)*25+"%";
       button.style.width=(actor.moving?bay.height*300/432:bay.width)*size+"px";button.style.height=bay.height*size+"px";
       button.dataset.walking=String(actor.moving);
       if(actor.moving){
@@ -157,18 +222,23 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   }
   function speak(i) {
     if(i<0 || i!==nearest)return;
-    destination=null;speaking=i;onSpeak(passengers[i]);updatePrompt();
+    destination=null;speaking=i;chat="";replyTime=0;heading=Math.atan2(subjectX(i)-camera.x,bays[i].z-camera.z);say(passengers[i]);updatePrompt();wake();
   }
   function approach(i){
     if(i<0 || !bays[i])return;
-    if(i===nearest){speak(i);return;}
+    if(i===nearest && Math.hypot(camera.x-subjectX(i),camera.z-bays[i].z)<2.55){speak(i);return;}
     if(reducedMotion){
       camera.x=subjectX(i);camera.z=bays[i].z+2.32;proximity(i);draw();speak(i);return;
     }
     if(speaking>=0)onSpeak(null);
-    speaking=-1;destination={x:subjectX(i),z:bays[i].z+2.32,person:i};updatePrompt();wake();
+    chat="";speaking=-1;destination={x:subjectX(i),z:bays[i].z+2.32,person:i};updatePrompt();wake();
+  }
+  function ask(){
+    if(speaking<0 || chat)return;
+    chat="ask";replyTime=0;say(passengers[speaking],"question");updatePrompt();wake();
   }
   function stepBack(){
+    chat="";replyTime=0;
     if(speaking>=0)onSpeak(null);
     speaking=-1;
     if(reducedMotion){destination=null;camera.x=0;camera.z=homeZ;proximity();draw();}
@@ -188,16 +258,18 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
     let x=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"))+axis.x+pad.x;
     let z=Number(keys.has("KeyS")||keys.has("ArrowDown"))-Number(keys.has("KeyW")||keys.has("ArrowUp"))+axis.z+pad.z;
     if(x || z)destination=null;
-    const speed=4.4, dist=destination?Math.hypot(destination.x-camera.x,destination.z-camera.z):0;
+    const speed=keys.has("ShiftLeft") || keys.has("ShiftRight") ? 5.5 : 3.35, dist=destination?Math.hypot(destination.x-camera.x,destination.z-camera.z):0;
     if(destination && dist<=speed*dt+.02){
       camera.x=destination.x;camera.z=destination.z;
       const i=destination.person;destination=null;proximity(i);if(i>=0)speak(i);
     }else if(destination){x=(destination.x-camera.x)/dist;z=(destination.z-camera.z)/dist;}
     const magnitude=Math.hypot(x,z);
-    if(magnitude>.01){
+    strolling=magnitude>.01;
+    if(strolling){
+      const aim=Math.atan2(x,z);heading+=Math.atan2(Math.sin(aim-heading),Math.cos(aim-heading))*(1-Math.exp(-13*dt));
       const scale=speed*dt/Math.max(1,magnitude);
       camera.x=bound(camera.x+x*scale,-4.3*span,4.3*span);camera.z=bound(camera.z+z*scale,1.55,homeZ+.15);
-      step+=dt*Math.min(1,magnitude)*9;bob=reducedMotion?0:.024*Math.sin(step);
+      strideDistance+=scale*magnitude;step+=dt*Math.min(1,magnitude)*9;bob=reducedMotion?0:.024*Math.sin(step);
       const stride=Math.floor(step/Math.PI);
       if(stride!==lastStep && audio()){
         footSound??=new Audio(footstep);footSound.volume=.19;footSound.playbackRate=stride%2?.95:1.08;
@@ -205,8 +277,13 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
       }
       lastStep=stride;
     }else bob=0;
-    moveCast(dt);proximity();draw();
-    if(destination||keys.size||axis.x||axis.z||pad.x||pad.z)frame=requestAnimationFrame(tick);
+    moveCast(dt);proximity();
+    const desired=speaking>=0?1:0;
+    focus=reducedMotion?desired:focus+(desired-focus)*(1-Math.exp(-4.8*dt));
+    if(Math.abs(desired-focus)<.008)focus=desired;
+    if(speaking>=0 && chat==="ask"){replyTime+=dt;if(replyTime>=phrasing["driver-question"].length/14){chat="reply";say(passengers[speaking],"brief");updatePrompt();}}
+    draw();
+    if(destination||keys.size||axis.x||axis.z||pad.x||pad.z||focus!==desired||chat==="ask" && speaking>=0)frame=requestAnimationFrame(tick);
     else if(!reducedMotion)idleTimer=setTimeout(()=>{if(!disposed && !document.hidden)frame=requestAnimationFrame(tick);},90);
   }
   function controller(pad,accept,backPressed,soloPressed){
@@ -216,6 +293,7 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
     if(!gamepadActive && (accept || backPressed || soloPressed || padX || padZ)){gamepadActive=true;tip();screen.closest("#ui-root")?.classList.add("controller-nav");}
     if(soloPressed){onSolo();return;}
     if(backPressed){onExit(back);return;}
+    if(pad.buttons[2]?.pressed && speaking>=0)ask();
     if(accept)interact();
     if(disposed)return;
     if(padX||padZ)wake();
@@ -223,16 +301,19 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
   people.forEach((button,i)=>listen(button,"click",()=>approach(i)));
   listen(talk,"click",e=>{e.stopPropagation();interact();});
   listen(away,"click",stepBack);
+  listen(question,"click",ask);
   listen(screen.querySelector('[data-walk="back"]'),"click",e=>{e.stopPropagation();onExit(back);});
   listen(screen.querySelector('[data-walk="replay"]'),"click",replay);
   listen(window,"keydown",e=>{
+    if(e.code==="KeyQ" && speaking>=0){e.preventDefault();if(!e.repeat)ask();return;}
+    if(e.code==="ShiftLeft" || e.code==="ShiftRight"){keys.add(e.code);return;}
     if(movement.has(e.code)){
       e.preventDefault();e.stopPropagation();gamepadActive=false;tip();keys.add(e.code);wake();
     }else if(e.code==="KeyE" || (e.code==="Enter" && document.activeElement===screen)){
       e.preventDefault();e.stopPropagation();if(!e.repeat)interact();
     }
   },{capture:true});
-  listen(window,"keyup",e=>{if(movement.has(e.code)){keys.delete(e.code);wake();}},{capture:true});
+  listen(window,"keyup",e=>{if(keys.delete(e.code))wake();},{capture:true});
   function clearInput(){keys.clear();padX=padZ=0;clearStick();}
   function clearStick(){axis.x=axis.z=0;stickId=null;stick.style.setProperty("--dx","0px");stick.style.setProperty("--dy","0px");}
   listen(window,"blur",clearInput);
@@ -244,6 +325,16 @@ export function openPaddock(layer, {back, reducedMotion, returning, audio, onSpe
     const len=Math.max(1,Math.hypot(dx,dz));axis.x=dx/len;axis.z=dz/len;
     stick.style.setProperty("--dx",axis.x*radius*.66+"px");stick.style.setProperty("--dy",axis.z*radius*.66+"px");wake();
   }
+  // Ground clicks unproject onto the same floor used by the camera and cast.
+  listen(room,"click",event=>{
+    const box=screen.getBoundingClientRect(),x=event.clientX-box.left,y=event.clientY-box.top;
+    if(y<=lensHorizon+4)return;
+    const distance=(1.63+bob+focus*.06)*lensFocal/(y-lensHorizon);
+    const z=bound(lensZ-distance,1.55,homeZ+.15);
+    if(speaking>=0){onSpeak(null);speaking=-1;chat="";updatePrompt();}
+    destination={x:bound(lensX+(x-principalX)*distance/lensFocal,-4.3*span,4.3*span),z,person:-1};
+    wake();
+  });
   listen(stick,"pointerdown",e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);drag(e);});
   listen(stick,"pointermove",drag);listen(stick,"lostpointercapture",clearStick);
   const observer=new ResizeObserver(resize);observer.observe(screen);

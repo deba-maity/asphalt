@@ -492,6 +492,10 @@ const bikeTypes = {
   dirt: "offroad bike",
 };
 
+export function patrolVehicle(base) {
+  return {...base,asset:"police-car",name:"Meridian Patrol",profile:"muscle",color:"#20252b"};
+}
+
 const carMaxSpeeds = {
   coupe: 262,
   muscle: 286,
