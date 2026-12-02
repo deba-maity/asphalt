@@ -1014,7 +1014,7 @@ export class Game {
     p.mesh.rotation.y = p.heading;
     p.mesh.position.x += p.velocityX * dt;
     p.mesh.position.z += p.velocityZ * dt;
-    Object.assign(p.mesh.userData, { acceleration: p.acceleration, yawRate: p.yawRate, slip: p.slip });
+    Object.assign(p.mesh.userData, { acceleration: p.acceleration, yawRate: p.yawRate, slip: p.slip, handbrake: !!hand });
 
     p.onRoad = this.world.constrainToRoad(p);
 

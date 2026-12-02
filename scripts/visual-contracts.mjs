@@ -117,6 +117,11 @@ try {
       animateVehicle(model,70,false,3,0,false,false,1/60);
       if(moderate<=.015 || rims.finish.opacity<moderate || rims.finish.opacity<.52 || rims.faces.some(face=>!face.visible))
         throw Error("Rim exposure does not follow angular speed: "+spec.name);
+      for(let i=0;i<50;i++)animateVehicle(model,35,false,4+i/60,0,false,true,1/60);
+      if(rims.rearFinish.opacity>=rims.finish.opacity*.48)
+        throw Error("Holding the handbrake should resolve rear spokes while the front rims roll: "+spec.name);
+      for(let i=0;i<50;i++)animateVehicle(model,35,false,5+i/60,0,false,false,1/60);
+      if(model.userData.rearWheelRate<.99)throw Error("Rear tyres did not regain rolling speed: "+spec.name);
       if(bootError>.001)throw Error(`Riding boot leaves peg: ${spec.name} / ${bootError}`);
       if(handError>.00001)throw Error(`Rider hands detach: ${spec.name} / ${handError}`);
       const data = model.userData;

@@ -212,5 +212,16 @@ try {
     assert.deepEqual(errors,[]);
     await page.close();
   }
+  const calendar=await browser.newPage();
+  const clockURL=server.resolvedUrls.local[0]+"daily-calendar";
+  await calendar.clock.install({time:new Date("2026-12-01T23:59:50Z")});
+  await calendar.route(clockURL,route=>route.fulfill({contentType:"text/html",body:fixture}));
+  await calendar.goto(clockURL);
+  await calendar.waitForFunction(()=>window.ui?.offeredDaily?.date==="2026-12-01");
+  await calendar.locator(".start-daily").focus();
+  await calendar.clock.fastForward(15000);
+  assert.equal(await calendar.locator(".start-daily time").getAttribute("datetime"),"2026-12-02");
+  assert.equal(await calendar.evaluate(()=>document.activeElement.matches(".start-daily")),true);
+  await calendar.close();
   console.log("Menu layouts, Sprint and Race cast, solo skip and crew rematches passed at five viewport sizes");
 } finally { await browser?.close(); await server.close(); }

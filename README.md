@@ -74,7 +74,7 @@ Run `npm run build:pages` to generate the two play URLs under `artifacts/pages/`
 ## What changed
 
 - Look for noodle carts under Meridian’s lanterns, gelato parasols on the coast, coffee outside the freight yards and fruit stands in the pass. The people at the counters and dog walkers stay on the forecourts. Pigeons, gulls and hawks appear around the course.
-- The ride responds to surface changes, steering and shifts. Watch the front fork compress under braking and the rider rise over gravel. Cars pitch over crests and load their outside wheels in bends.
+- The ride responds to surface changes, steering and shifts. Watch the front fork compress under braking and the rider rise over gravel. Cars pitch over crests and load their outside wheels in bends. Rear spokes slow under the handbrake and spin back up as the tyres regain grip.
 
 - Buses and sedans use separate cross streets. Gold chevrons mark playable shortcuts. On the minimap, a short solid bridge span crosses the broken lower line wherever the two driving routes pass at different heights. Racers make contact at the bodywork, and street traffic brakes behind slower vehicles.
 - Sprint is a one-lap race against rivals; Free Drive leaves the route open for practice. These replace two menu entries whose advertised chase roles were not implemented. Race, Time Trial and Police Escape remain available.

@@ -17,27 +17,35 @@ try {
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto(url);await page.waitForFunction(()=>window.__nightshift,null,{timeout:90000});
   const result = await page.evaluate(async ({ modeId, district, trailing, benchmark, stayMain, vehicleId, requestedLaps }) => {
+    const dailyMode=modeId==="daily";if(dailyMode)modeId="time";
     if (!['time', 'sprint', 'race', 'escape'].includes(modeId)) throw Error('Choose time, sprint, race or escape');
     const { maps, vehicles } = await import('/src/data.js');
     const {tankRange} = await import('/src/race-format.js');
     const { game, ui } = window.__nightshift;
     game.clearPreview(); game.mountPreview = () => {}; game.frame = () => {}; game.audio.setEnabled(false); game.reducedMotion=true;
     const laps = [];
+    const daily=dailyMode?ui.offeredDaily:null;
+    const garage=[ui.map,ui.vehicle,ui.color,ui.mode];
+    if(daily){district=daily.map.id;vehicleId=daily.vehicle.id;}
     const goal = modeId === 'race' ? requestedLaps : 1;
     const useCuts = !stayMain && !trailing && !benchmark && modeId !== 'time';
     for (const map of maps.filter((m) => !district || m.id === district)) {
       const vehicle=vehicles.find(v=>v.id===vehicleId);
       if (!vehicle) throw Error("Unknown test vehicle "+vehicleId);
       const click=(action,id)=>{const button=ui.layer.querySelector('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':''));if(!button)throw Error("Missing "+action);button.click()};
-      ui.exitToHome();click("modes");click("choose-mode",modeId);
-      if (modeId==="sprint" || modeId==="race") {ui.layer.querySelector('[data-person="mira"]').click();click("confirm-passenger");}
-      if (modeId==="race") {const select=ui.layer.querySelector("#race-laps"); select.value=String(goal);select.dispatchEvent(new Event("change",{bubbles:true}));}
-      const guide = ui.layer.querySelector("#route-guide");
-      guide.value = useCuts ? "cuts" : "main";
-      guide.dispatchEvent(new Event("change",{bubbles:true}));
-      click("choose-map",map.id);click("choose-vehicle",vehicleId);
-      ui.layer.querySelector("#pit-vignette")?.click();
-      click("start");
+      ui.exitToHome();
+      if(daily)click("daily-trial");
+      else{
+        click("modes");click("choose-mode",modeId);
+        if (modeId==="sprint" || modeId==="race") {ui.layer.querySelector('[data-person="mira"]').click();click("confirm-passenger");}
+        if (modeId==="race") {const select=ui.layer.querySelector("#race-laps"); select.value=String(goal);select.dispatchEvent(new Event("change",{bubbles:true}));}
+        const guide = ui.layer.querySelector("#route-guide");
+        guide.value = useCuts ? "cuts" : "main";
+        guide.dispatchEvent(new Event("change",{bubbles:true}));
+        click("choose-map",map.id);click("choose-vehicle",vehicleId);
+        ui.layer.querySelector("#pit-vignette")?.click();
+        click("start");
+      }
       await game.warmCourse(map,modeId);
       const launchDeadline=performance.now()+45000;
       while(!game.running && performance.now()<launchDeadline)await new Promise(resolve=>setTimeout(resolve,10));
@@ -215,7 +223,11 @@ try {
       if (!cornerCalls) throw Error(map.id + ' completed without any advance corner guidance');
       laps.push({ map: map.id, vehicle:vehicle.name, maxKph:Math.round(peakSpeed*5.7), shortcuts:[...branches], gravelSeconds:Math.round(gravelTicks/60), services, serviceSeconds:Math.round(serviceTicks/60*100)/100, ...(game.getaway?{roadblocksCleared:game.getaway.blocksCleared,roadblocksHit:game.getaway.blocksHit,airBursts:game.getaway.bursts,airHits:game.getaway.airHits,integrity:Math.round(player.health)}:{}), cornerCalls, brakeCalls, place, rivals: field.map((a) => [a.lap, a.next]), mode: modeId, laps: player.lap, seconds: Math.round(ticks / 60), gatesPerLap: world.route.length });
       if (modeId === 'time' && !benchmark) {
-        ui.start();
+        if(daily){
+          if(!document.querySelector(".challenge-margin")?.textContent.includes("DAILY BEST"))
+            throw Error("Completing the daily trial did not name the daily best on the result");
+          click("rematch");
+        }else ui.start();
         const replay = game.pace.reference;
         if (!replay || replay.frames.length < 100 || replay.splits[0] !== replay.duration) throw Error('Driven time trial missing replay or finish split');
         game.phase = 'play'; game.keys = {};
@@ -224,6 +236,12 @@ try {
           throw Error('The saved pace did not drive away on the rematch');
         ui.updateHUD(game.hudState());
         if (!document.querySelector('#pace-note').textContent.includes('PACE')) throw Error('Replay pace missing from HUD');
+        if(daily){
+          if(game.player.spec.id!==vehicle.id || ui.daily.key!==daily.key)throw Error("Daily rematch changed the grid");
+          ui.exitToHome();
+          if(!ui.layer.querySelector(".start-daily em").textContent.includes("Best ") ||
+            [ui.map,ui.vehicle,ui.color,ui.mode].some((choice,i)=>choice!==garage[i]))throw Error("Daily exit lost the time or changed the garage");
+        }
       }
     }
     if (!laps.length) throw Error('District did not match a course');

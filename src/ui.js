@@ -146,7 +146,10 @@ export class UI {
     this.root.dataset.steering=storage.getItem("apex-alibi-touch-steering")==="analog"?"analog":"arrows";
     this.bindDriving();
     document.addEventListener("visibilitychange",()=>{
-      if(!document.hidden && this.layer.querySelector(".start-page") && dailyTrial().key!==this.offeredDaily?.key)this.showHome();
+      if(document.hidden)clearTimeout(this.dailyRollover);else this.refreshDaily();
+    });
+    window.addEventListener("storage",event=>{
+      if(event.key?.startsWith("apex-alibi-daily-"))this.refreshDaily();
     });
     this.openEntry();
     window.addEventListener("hashchange", () => {
@@ -184,6 +187,9 @@ export class UI {
     if (action === "skip-pit-scene") {this.pitScene?.close();this.pitScene=null;}
     if(action==="daily-trial" && this.layer.querySelector(".start-page") && this.offeredDaily){
       const daily=this.offeredDaily;
+      if(daily.key!==dailyTrial().key){
+        this.refreshDaily();this.toast("A new daily trial is ready");return;
+      }
       this.dailyGarage={map:this.map,vehicle:this.vehicle,color:this.color,mode:this.mode};
       this.daily=daily;this.mode=modes.find(m=>m.id==="time");this.map=daily.map;
       this.vehicle=daily.vehicle;this.color=daily.vehicle.color;this.networked=false;
@@ -323,10 +329,22 @@ export class UI {
     this.daily=null;
   }
 
+  refreshDaily(){
+    clearTimeout(this.dailyRollover);
+    const card=this.layer.querySelector(".start-daily");
+    if(!card || document.hidden)return;
+    const daily=this.offeredDaily=dailyTrial(),best=dailyBest(daily),date=card.querySelector("time");
+    card.setAttribute("aria-label","Drive the daily time trial in "+daily.map.name+" with the "+daily.vehicle.name);
+    date.dateTime=daily.date;
+    date.textContent=new Intl.DateTimeFormat("en",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(daily.day*86400000));
+    card.querySelector("path").setAttribute("d",coursePreview(daily.map).circuit);
+    card.querySelector("strong").textContent=daily.map.name;
+    card.querySelector("em").textContent=daily.vehicle.name+" · "+(best?"Best "+time(best/100):"1 lap");
+    this.dailyRollover=setTimeout(()=>this.refreshDaily(),Math.max(55,(daily.day+1)*86400000-Date.now()+40));
+  }
+
   showHome() {
     this.leaveDaily();
-    const daily=this.offeredDaily=dailyTrial(), best=dailyBest(daily);
-    const label=new Intl.DateTimeFormat("en",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(daily.day*86400000));
     this.afterDrive?.close();this.afterDrive=null;
     this.closePaddock();
     this.cancelIntro?.();this.cancelIntro=null;
@@ -342,14 +360,15 @@ export class UI {
       <header class="start-header"><h1 class="start-wordmark">Apex <span>Alibi</span></h1>
         <nav aria-label="Main menu"><button data-action="lobby">${this.pagesHosted ? "Race a friend" : "Crew lobby"}</button><button data-action="settings" aria-label="Open settings">Settings</button></nav></header>
       <div class="start-cover"><picture class="start-photo"><source media="(max-aspect-ratio: 4/5)" srcset="${verticalGrid}"><img src="${gridPhoto}" width="1660" height="664" alt="A silver coupe waits under the flag at the night meet." fetchpriority="high"></picture>
-        <button class="start-daily" data-action="daily-trial" aria-label="Drive the daily time trial in ${esc(daily.map.name)} with the ${esc(daily.vehicle.name)}">
-          <svg class="daily-circuit" viewBox="12 14 276 150" aria-hidden="true"><path d="${coursePreview(daily.map).circuit}"/></svg>
-          <span><small>Daily time trial <time datetime="${daily.date}">${label}</time></small><strong>${esc(daily.map.name)}</strong><em>${esc(daily.vehicle.name)} · ${best?"Best "+time(best/100):"1 lap"}</em></span>
+        <button class="start-daily" data-action="daily-trial">
+          <svg class="daily-circuit" viewBox="12 14 276 150" aria-hidden="true"><path/></svg>
+          <span><small>Daily time trial <time></time></small><strong></strong><em></em></span>
           <i aria-hidden="true">↗</i>
         </button></div>
       <div class="start-actions"><button class="primary start-racing" data-action="modes">HIT THE STREETS <span aria-hidden="true">↗</span></button>
         <button class="start-garage" data-action="garage"><span class="start-thumb vehicle-thumbnail ${this.vehicle.id===vehicles[0].id ? "starting-car" : ""}" style="${portraitPosition.get(this.vehicle.id)}" aria-hidden="true"></span><span><small>Garage</small><strong>${esc(this.vehicle.name)}</strong></span><i aria-hidden="true">→</i></button></div>
     </div></section>`;
+    this.refreshDaily();
   }
 
   showModes() {

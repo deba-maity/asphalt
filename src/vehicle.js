@@ -1145,7 +1145,7 @@ export function animateVehicle(
   d.afterfireTime=d.shifted && d.spec.asset!=="electric-hypercar" && d.spec.kind==="car" && speed>15
     ? .125 : Math.max(0,(d.afterfireTime||0)-dt);
   d.shifted=false;
-  turnWheels(d,speed,steering,dt);
+  turnWheels(d,speed,steering,dt,drifting,boosting);
   if (d.handlebars && d.frontFork) d.handlebars.rotation.y=d.frontFork.rotation.y;
   if(d.handlebars)d.handlebars.scale.y=1-ride.fork;
   updateRider(d, speed, steering, boosting, braking, dt, time);
