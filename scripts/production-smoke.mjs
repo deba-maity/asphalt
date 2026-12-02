@@ -65,8 +65,9 @@ try{
   await page.getByRole('button',{name:'HIT THE STREETS'}).waitFor();
   await page.getByRole('button',{name:/settings/i}).click();
   const credit=await page.locator('a[href="credits.html"]').getAttribute('href');assert.equal(credit,'credits.html');
-  assert((await fetch(new URL('assets/touring/LICENSE.txt', url))).ok);
   await page.goto(new URL(credit,url).href);
+  const license = await page.locator('a[href$="assets/touring/LICENSE.txt"]').evaluate(link => link.href);
+  assert((await page.request.get(license)).ok(), 'Touring attribution opens from the published credits page');
   for(const [id,filename] of [['touring-showroom','touring.glb.gz'],['touring-street','touring-low.glb.gz']]) {
     const link=page.locator('#'+id);
     assert.equal(await link.getAttribute('download'),filename);
