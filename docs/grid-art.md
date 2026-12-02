@@ -164,6 +164,17 @@ Photorealistic cinematic triptych for the opposition crew in an original arcade 
 
 The [crowd plate](../scripts/art/meet-crowd.webp) appears behind the rendered rolling cars. The new [grid cutouts](../src/cinematic/walk-sable.webp), [walking and boarding poses](../src/cinematic/gait-sable.webp) and [front-passenger photographs](../src/cinematic/boarded-sable.webp) follow the same fictional cast. Gameplay loads one passenger’s boarding assets when selected. The following ImageGen briefs use the Sable, Jules and Noor cast sheet as a representative example. Each character’s gait and cabin use her own reference.
 
+| Co-driver | Street meet | Walk and board | Front passenger seat |
+| --- | --- | --- | --- |
+| Mira | [Grid](../src/cinematic/walk-mira.webp) | [Poses](../src/cinematic/gait-mira.webp) | [Cabin](../src/cinematic/boarded-mira.webp) |
+| Vega | [Grid](../src/cinematic/walk-vega.webp) | [Poses](../src/cinematic/gait-vega.webp) | [Cabin](../src/cinematic/boarded-vega.webp) |
+| Hana | [Grid](../src/cinematic/walk-hana.webp) | [Poses](../src/cinematic/gait-hana.webp) | [Cabin](../src/cinematic/boarded-hana.webp) |
+| Sable | [Grid](../src/cinematic/walk-sable.webp) | [Poses](../src/cinematic/gait-sable.webp) | [Cabin](../src/cinematic/boarded-sable.webp) |
+| Jules | [Grid](../src/cinematic/walk-jules.webp) | [Poses](../src/cinematic/gait-jules.webp) | [Cabin](../src/cinematic/boarded-jules.webp) |
+| Noor | [Grid](../src/cinematic/walk-noor.webp) | [Poses](../src/cinematic/gait-noor.webp) | [Cabin](../src/cinematic/boarded-noor.webp) |
+
+The player uses a separate [driver pose sheet](../src/cinematic/gait-driver.webp). The artwork for this sequence used built-in ImageGen. The reference portrait or grid cutout specifies the character for each pose and passenger-seat brief.
+
 ### New co-drivers
 
 A single production-ready game cast texture sheet, photorealistic, landscape 3:2. Match the three distinct adult female racing co-drivers in the supplied reference EXACTLY: left Sable, braided Black woman in olive cropped jacket, gold racing top, olive cargo trousers and boots; middle Jules, redheaded mechanic, black tank top, coveralls tied at her waist, boots; right Noor, dark wavy hair, fitted ivory motorcycle jacket, dark motorcycling trousers and boots, holding her helmet at her outer hip. Show all three complete people head to sole, in separate thirds, well separated by clear air, same foot baseline and scale. Natural relaxed stance, face forward, individual slight waist turn, arms near body; all individually recognizable. Photographic realistic anatomy and clean contact-ready shoes, overhead warm paddock lighting and faint cool blue rim. Genuine transparent background, no environment, no cars, no floor, no text. This will be divided into three vertical full-body sprites for a racing-game paddock.

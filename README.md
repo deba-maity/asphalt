@@ -26,6 +26,8 @@ In Sprint or Race, choose a co-driver at the meet to get one voiced dare around 
 
 The nine shortcuts follow graded service roads. Amber route boards mark the entrances. Cut across them to save distance and time, with a small top-speed penalty, looser cornering and dust from the rear tyres. The five elevated cuts have solid edge barriers. **Sundown Pass** also has two long stretches of deeper gravel on its main circuit, where an enduro carries more speed than a sports car. The district screen shows the surface mix before you choose a vehicle. For multi-lap races the garage lists the five-second refuelling stops your vehicle will need. Vega stretches each tank by one lap. During a stop the driver or rider gets out, trades a line with the mechanic and gets back in. Cars, bikes, interceptors and monster trucks have their own service scenes. If you enable the optional pit kiss in the garage, your co-driver sees you off. **Skip scene** keeps the refuelling clock visible until you can drive again.
 
+To try the Azure Run shortcut comparison, pick **Race → 3 laps → Via shortcuts → Azure Run → Vanta RS**. Follow **Beach Cut** and **Coast Bridge** on each lap. Two real-time keyboard runs on Medium, using Mira and making two fuel stops, finished first in **6:09.62** with the cuts and **7:28.78** on the main circuit.
+
 ### Pick a circuit
 
 | District | Main lap | Longest straight | Driving line |
