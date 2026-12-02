@@ -105,6 +105,7 @@ try {
     return [g.paused,g.targetFPS,g.world.lowPower,g.renderer.getPixelRatio(),g.camera.far];
   });
   assert(paused[0] && paused[1]===30 && !paused[2] && paused[3]<high.scale && paused[4]<high.far);
+  await page.evaluate(()=>{document.querySelector("#speed").textContent="198";document.querySelector("#countdown").textContent="";});
   await click("restart-solo");
   await page.waitForFunction(()=>window.__nightshift.game.world?.lowPower && window.__nightshift.game.world.textureProfile==="battery");
   const compact=await page.evaluate(()=>{
@@ -112,6 +113,8 @@ try {
     return {aa:g.renderer.getContext().getContextAttributes().antialias,scale:g.renderer.getPixelRatio()};
   });
   assert.equal(compact.aa,false);
+  assert.equal(await page.locator("#speed").textContent(),"000","Before its first frame, the new grid already cleared the previous speed");
+  assert.equal(await page.locator("#countdown").textContent(),"3");
   const debuggerSession=await page.context().newCDPSession(page);
   const old=await debuggerSession.send("Runtime.evaluate",{expression:"window.retiredCanvas"});
   const {listeners}=await debuggerSession.send("DOMDebugger.getEventListeners",{objectId:old.result.objectId});
@@ -152,9 +155,21 @@ try {
       turned=Math.max(turned,dog.figure.head.quaternion.angleTo(dog.figure.headPose));
     }
     life.update(.6,3,site.focus,150,false,0);
-    return [turned,dog.figure.head.quaternion.angleTo(dog.figure.headPose)];
+    const neutral=dog.figure.head.quaternion.angleTo(dog.figure.headPose);
+    const sample=(focus,start)=>{
+      let count=0,previous=dog.lastPose;
+      for(let i=0;i<20;i++){
+        life.update(.051,start+i*.051,focus,150,true,0);
+        if(dog.lastPose!==previous)count++;
+        previous=dog.lastPose;
+      }
+      return count;
+    };
+    const far=site.focus.clone();far.x+=57;
+    return [turned,neutral,sample(far,5),sample(site.focus,7)];
   });
   assert(reaction[0]>.34 && reaction[1]<.001,"A passing car turns the dog's head and reduced motion restores its authored pose");
+  assert(reaction[2]>=6 && reaction[2]<reaction[3] && reaction[3]===20,"The phone preserves the near gait and budgets far poses");
   await page.evaluate(()=>{
     const {game:g,ui}=window.__nightshift;g.phase="play";ui.updateHUD(g.hudState());
   });

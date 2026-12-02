@@ -61,7 +61,7 @@ function castList(site){
     default: return [[site.walker,"walk"]];
   }
 }
-function animate(slot,time,focus,driverSpeed){
+function animate(slot,time,focus,driverSpeed,compact,view){
   const {role,site,figure}=slot, {body,mixer,actions}=figure;
   let weight=0,metres=0,turn=0,distance=site.cartAt,along=0;
   if(role==="serve" || role==="customer"){
@@ -86,6 +86,15 @@ function animate(slot,time,focus,driverSpeed){
     if(dog)turn+=(1-weight)*.18*Math.sin(time*2.2);
   }
   lotPoint(site,distance,along,body.position);body.rotation.y=site.yaw+turn;
+  const dx=focus.x-body.position.x,dz=focus.z-body.position.z,rangeSquared=dx*dx+dz*dz;
+  // Body travel and leads stay on their real paths every update. A distant
+  // silhouette only needs a few samples of the 80-bone performance per stride.
+  const behind=view && (body.position.x-view[12])*view[8]+(body.position.z-view[14])*view[10]>7;
+  const period=compact && rangeSquared>32*32 ? (behind || rangeSquared>58*58 ? .125 : .075) : 0;
+  if(period && time>0 && slot.lastSite===site && slot.lastRole===role && slot.period===period &&
+      time>=slot.lastPose && time+.0001<slot.nextPose)return;
+  const previousDue=slot.period===period ? slot.nextPose : time;
+  slot.period=period;slot.nextPose=Math.max(time-period,Math.min(time,previousDue??time))+period;slot.lastRole=role;
   const timeOffset=site.index*.431+(role==="customer"?1.7:0);
   for(const [name,action] of Object.entries(actions)){
     const stride=name==="walk" || name==="lead";
@@ -103,8 +112,8 @@ function animate(slot,time,focus,driverSpeed){
   if(!head)return;
   headPose.copy(head.quaternion);
   let target=0;
-  const dx=focus.x-body.position.x,dz=focus.z-body.position.z,range=Math.hypot(dx,dz);
-  if(driverSpeed>4 && range<32){
+  if(driverSpeed>4 && rangeSquared<32*32){
+    const range=Math.sqrt(rangeSquared);
     const delta=Math.atan2(dx,dz)-body.rotation.y,angle=Math.atan2(Math.sin(delta),Math.cos(delta));
     const attention=(1-THREE.MathUtils.smoothstep(range,12,32))*
       THREE.MathUtils.smoothstep(driverSpeed,4,19)*(1-THREE.MathUtils.smoothstep(Math.abs(angle),1.65,2.3));
@@ -180,10 +189,10 @@ export function makeStreetLife(world,lots) {
       if(!slot.site && body.parent)body.removeFromParent();
     }
   }
-  function renderCast(time,focus,driverSpeed) {
+  function renderCast(time,focus,driverSpeed,view) {
     let n=0,l=0;
     for(const slot of slots)if(slot.site && slot.figure){
-      animate(slot,time,focus,driverSpeed);const body=slot.figure.body;body.visible=true;
+      animate(slot,time,focus,driverSpeed,world.lowPower,view);const body=slot.figure.body;body.visible=true;
       if(slot.role==="serve"){
         lotPoint(slot.site,slot.site.cartAt,0,pivot.position);pivot.position.y+=.012;
         pivot.rotation.set(0,slot.site.yaw,0);pivot.scale.set(1.16,1,2.06);
@@ -211,7 +220,7 @@ export function makeStreetLife(world,lots) {
     for(const mesh of [shadows,leashes]){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;}
   }
   return {sites,root,slots,birds,
-    update(dt,time,focus,distance,moving,driverSpeed=0){
+    update(dt,time,focus,distance,moving,driverSpeed=0,camera){
       if(!focus)return;
       const jumped=focus.distanceToSquared(lastFocus)>32*32;
       surveyIn-=dt;poseIn-=dt;
@@ -220,7 +229,7 @@ export function makeStreetLife(world,lots) {
         lastFocus.copy(focus);surveyIn=world.lowPower?.31:.22;poseIn=0;
       }
       if(poseIn<=0 || moving!==lastMoving){
-        renderCast(moving?time:0,focus,moving?Math.abs(driverSpeed):0);poseIn=world.lowPower?1/20:1/30;lastMoving=moving;
+        renderCast(moving?time:0,focus,moving?Math.abs(driverSpeed):0,camera?.matrixWorld.elements);poseIn=world.lowPower?1/20:1/30;lastMoving=moving;
       }
       birds.update(dt,time,focus,moving,driverSpeed);
     },

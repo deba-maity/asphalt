@@ -697,7 +697,9 @@ export class Game {
 
     this.shake = 0;
 
-    if (this.getaway) this.callbacks.hud?.(this.hudState());
+    // Show this grid immediately, even when a phone's first frame arrives late.
+    this.callbacks.countdown?.(this.countdown>3.2?"":"3");
+    this.callbacks.hud?.(this.hudState());
     if (this.displayLost) this.togglePause();
     else this.animationFrame=requestAnimationFrame(this.frameCallback);
   }
@@ -1863,7 +1865,7 @@ export class Game {
       QUALITY[this.qualityMode].distance,
       !this.reducedMotion,
       courseFlag(this.config.mode.id, this.player, this.phase, this.elapsed, this.lapGoal()),
-      this.actors,
+      this.actors,this.camera,
     );
 
     if (racing && this.phase === "play") {

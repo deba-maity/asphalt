@@ -4746,8 +4746,8 @@ export class World {
     this.visibilityTimer = 0;
   }
 
-  update(dt, time, focus, distance = 290, animateScenery = true, flag = "furled", racers = []) {
-    this.streetLife.update(dt,time,focus,distance,animateScenery,racers[0]?.speed || 0);
+  update(dt, time, focus, distance = 290, animateScenery = true, flag = "furled", racers = [], camera) {
+    this.streetLife.update(dt,time,focus,distance,animateScenery,racers[0]?.speed || 0,camera);
     this.finishMarshal.update(flag, time, dt, focus, distance, animateScenery);
     if (this.passedArch.visible && focus) {
       const p=this.passedArch.position, f=this.passedDirection;
