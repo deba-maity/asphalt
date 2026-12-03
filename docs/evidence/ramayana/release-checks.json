@@ -1,0 +1,1814 @@
+{
+  "post_test_cooldown": [
+    {
+      "seconds": 3.0,
+      "system_cpu_percent": 14.889,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.722,
+      "graphics_watts": 0.237,
+      "cores_watts": 6.43,
+      "dram_watts": 0.0,
+      "zone_celsius": 53.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 6.0,
+      "system_cpu_percent": 12.858,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.152,
+      "graphics_watts": 0.261,
+      "cores_watts": 5.898,
+      "dram_watts": 0.0,
+      "zone_celsius": 53.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 9.01,
+      "system_cpu_percent": 13.209,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.41,
+      "graphics_watts": 0.284,
+      "cores_watts": 6.144,
+      "dram_watts": 0.0,
+      "zone_celsius": 53.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 12.02,
+      "system_cpu_percent": 11.09,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.393,
+      "graphics_watts": 0.253,
+      "cores_watts": 5.163,
+      "dram_watts": 0.0,
+      "zone_celsius": 52.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 15.02,
+      "system_cpu_percent": 11.779,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.429,
+      "graphics_watts": 0.242,
+      "cores_watts": 5.235,
+      "dram_watts": 0.0,
+      "zone_celsius": 51.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 18.02,
+      "system_cpu_percent": 13.158,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 10.248,
+      "graphics_watts": 0.245,
+      "cores_watts": 7.054,
+      "dram_watts": 0.0,
+      "zone_celsius": 50.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 21.04,
+      "system_cpu_percent": 17.698,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 11.871,
+      "graphics_watts": 0.266,
+      "cores_watts": 8.58,
+      "dram_watts": 0.0,
+      "zone_celsius": 50.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 24.04,
+      "system_cpu_percent": 11.091,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.628,
+      "graphics_watts": 0.273,
+      "cores_watts": 5.419,
+      "dram_watts": 0.0,
+      "zone_celsius": 50.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 27.05,
+      "system_cpu_percent": 10.094,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.616,
+      "graphics_watts": 0.239,
+      "cores_watts": 5.437,
+      "dram_watts": 0.0,
+      "zone_celsius": 50.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 30.05,
+      "system_cpu_percent": 11.137,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.632,
+      "graphics_watts": 0.275,
+      "cores_watts": 5.409,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 33.06,
+      "system_cpu_percent": 14.163,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.184,
+      "graphics_watts": 0.261,
+      "cores_watts": 5.965,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 36.06,
+      "system_cpu_percent": 10.456,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.977,
+      "graphics_watts": 0.263,
+      "cores_watts": 5.756,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 39.07,
+      "system_cpu_percent": 12.011,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.398,
+      "graphics_watts": 0.249,
+      "cores_watts": 5.231,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 42.07,
+      "system_cpu_percent": 23.221,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 10.814,
+      "graphics_watts": 0.238,
+      "cores_watts": 7.659,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 45.08,
+      "system_cpu_percent": 10.089,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.79,
+      "graphics_watts": 0.253,
+      "cores_watts": 5.63,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 48.09,
+      "system_cpu_percent": 12.052,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.396,
+      "graphics_watts": 0.242,
+      "cores_watts": 5.255,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 51.09,
+      "system_cpu_percent": 14.357,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.758,
+      "graphics_watts": 0.249,
+      "cores_watts": 5.559,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 54.1,
+      "system_cpu_percent": 12.113,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.924,
+      "graphics_watts": 0.293,
+      "cores_watts": 5.737,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 57.1,
+      "system_cpu_percent": 13.462,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.873,
+      "graphics_watts": 0.257,
+      "cores_watts": 5.672,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 60.11,
+      "system_cpu_percent": 13.618,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.821,
+      "graphics_watts": 0.262,
+      "cores_watts": 6.645,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 63.11,
+      "system_cpu_percent": 12.403,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.595,
+      "graphics_watts": 0.234,
+      "cores_watts": 5.47,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 66.12,
+      "system_cpu_percent": 19.599,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 13.756,
+      "graphics_watts": 0.261,
+      "cores_watts": 10.461,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 69.12,
+      "system_cpu_percent": 10.868,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.837,
+      "graphics_watts": 0.277,
+      "cores_watts": 5.613,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 72.13,
+      "system_cpu_percent": 15.815,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 11.396,
+      "graphics_watts": 0.283,
+      "cores_watts": 8.035,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 75.13,
+      "system_cpu_percent": 19.657,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 11.481,
+      "graphics_watts": 0.272,
+      "cores_watts": 8.173,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 78.14,
+      "system_cpu_percent": 8.738,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.434,
+      "graphics_watts": 0.239,
+      "cores_watts": 5.333,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 81.14,
+      "system_cpu_percent": 14.74,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.969,
+      "graphics_watts": 0.254,
+      "cores_watts": 6.696,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 84.15,
+      "system_cpu_percent": 12.045,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.289,
+      "graphics_watts": 0.253,
+      "cores_watts": 5.999,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 87.15,
+      "system_cpu_percent": 11.429,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.334,
+      "graphics_watts": 0.241,
+      "cores_watts": 6.056,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 90.16,
+      "system_cpu_percent": 18.553,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 11.587,
+      "graphics_watts": 0.242,
+      "cores_watts": 8.255,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 93.16,
+      "system_cpu_percent": 13.745,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 10.985,
+      "graphics_watts": 0.264,
+      "cores_watts": 7.581,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 96.17,
+      "system_cpu_percent": 9.966,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.009,
+      "graphics_watts": 0.274,
+      "cores_watts": 5.757,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 99.17,
+      "system_cpu_percent": 8.022,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.11,
+      "graphics_watts": 0.23,
+      "cores_watts": 4.975,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 102.18,
+      "system_cpu_percent": 10.854,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.323,
+      "graphics_watts": 0.237,
+      "cores_watts": 5.183,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 105.18,
+      "system_cpu_percent": 10.445,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.338,
+      "graphics_watts": 0.249,
+      "cores_watts": 5.184,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 108.19,
+      "system_cpu_percent": 10.95,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.335,
+      "graphics_watts": 0.278,
+      "cores_watts": 5.175,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 111.19,
+      "system_cpu_percent": 16.462,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.358,
+      "graphics_watts": 0.237,
+      "cores_watts": 6.185,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 114.2,
+      "system_cpu_percent": 12.699,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 10.88,
+      "graphics_watts": 0.26,
+      "cores_watts": 7.677,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 117.2,
+      "system_cpu_percent": 10.523,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.249,
+      "graphics_watts": 0.257,
+      "cores_watts": 6.073,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 120.21,
+      "system_cpu_percent": 14.421,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.759,
+      "graphics_watts": 0.261,
+      "cores_watts": 5.491,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 123.21,
+      "system_cpu_percent": 15.826,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 10.049,
+      "graphics_watts": 0.249,
+      "cores_watts": 6.782,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 126.21,
+      "system_cpu_percent": 11.862,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 10.16,
+      "graphics_watts": 0.272,
+      "cores_watts": 6.855,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 129.22,
+      "system_cpu_percent": 11.813,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.343,
+      "graphics_watts": 0.277,
+      "cores_watts": 5.17,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 132.23,
+      "system_cpu_percent": 9.546,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.677,
+      "graphics_watts": 0.236,
+      "cores_watts": 5.557,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 135.23,
+      "system_cpu_percent": 9.51,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.26,
+      "graphics_watts": 0.259,
+      "cores_watts": 5.078,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 138.24,
+      "system_cpu_percent": 14.717,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.369,
+      "graphics_watts": 0.258,
+      "cores_watts": 6.187,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 141.24,
+      "system_cpu_percent": 11.49,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.553,
+      "graphics_watts": 0.25,
+      "cores_watts": 5.404,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 144.25,
+      "system_cpu_percent": 11.606,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.929,
+      "graphics_watts": 0.235,
+      "cores_watts": 5.79,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 147.25,
+      "system_cpu_percent": 11.15,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.009,
+      "graphics_watts": 0.229,
+      "cores_watts": 4.905,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 150.26,
+      "system_cpu_percent": 12.15,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 10.139,
+      "graphics_watts": 0.248,
+      "cores_watts": 6.965,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 153.26,
+      "system_cpu_percent": 11.088,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.378,
+      "graphics_watts": 0.238,
+      "cores_watts": 5.212,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 156.27,
+      "system_cpu_percent": 11.152,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.752,
+      "graphics_watts": 0.265,
+      "cores_watts": 5.548,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 159.28,
+      "system_cpu_percent": 15.501,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 11.853,
+      "graphics_watts": 0.284,
+      "cores_watts": 8.611,
+      "dram_watts": 0.0,
+      "zone_celsius": 47.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 162.28,
+      "system_cpu_percent": 13.169,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.42,
+      "graphics_watts": 0.25,
+      "cores_watts": 5.258,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 165.29,
+      "system_cpu_percent": 11.508,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.227,
+      "graphics_watts": 0.277,
+      "cores_watts": 6.004,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 168.29,
+      "system_cpu_percent": 9.852,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 9.255,
+      "graphics_watts": 0.25,
+      "cores_watts": 6.035,
+      "dram_watts": 0.0,
+      "zone_celsius": 49.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 171.3,
+      "system_cpu_percent": 10.353,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.471,
+      "graphics_watts": 0.26,
+      "cores_watts": 5.309,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 174.31,
+      "system_cpu_percent": 11.661,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.506,
+      "graphics_watts": 0.259,
+      "cores_watts": 5.293,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    },
+    {
+      "seconds": 177.31,
+      "system_cpu_percent": 9.541,
+      "system_cpu_mhz": 1198.0,
+      "package_watts": 8.399,
+      "graphics_watts": 0.254,
+      "cores_watts": 5.196,
+      "dram_watts": 0.0,
+      "zone_celsius": 48.05,
+      "passive_limit_percent": 100.0
+    }
+  ],
+  "adaptive_resolution": {
+    "failures": [],
+    "passed": true,
+    "profiles": [
+      {
+        "cap": 30,
+        "floor_3d_scale": 0.275000005960464,
+        "initial_3d_scale": 0.375,
+        "output_px": [
+          2560,
+          1440
+        ],
+        "quality": "Normal",
+        "recovered_3d_scale": 0.375
+      },
+      {
+        "cap": 60,
+        "floor_3d_scale": 0.275000005960464,
+        "initial_3d_scale": 0.375,
+        "output_px": [
+          2560,
+          1440
+        ],
+        "quality": "Normal",
+        "recovered_3d_scale": 0.375
+      },
+      {
+        "cap": 30,
+        "floor_3d_scale": 0.400000005960464,
+        "initial_3d_scale": 0.574999988079071,
+        "output_px": [
+          2560,
+          1440
+        ],
+        "quality": "High",
+        "recovered_3d_scale": 0.574999988079071
+      },
+      {
+        "cap": 60,
+        "floor_3d_scale": 0.400000005960464,
+        "initial_3d_scale": 0.574999988079071,
+        "output_px": [
+          2560,
+          1440
+        ],
+        "quality": "High",
+        "recovered_3d_scale": 0.574999988079071
+      },
+      {
+        "cap": 30,
+        "floor_3d_scale": 0.540000021457672,
+        "initial_3d_scale": 0.75,
+        "output_px": [
+          2560,
+          1440
+        ],
+        "quality": "Extreme",
+        "recovered_3d_scale": 0.75
+      },
+      {
+        "cap": 60,
+        "floor_3d_scale": 0.540000021457672,
+        "initial_3d_scale": 0.75,
+        "output_px": [
+          2560,
+          1440
+        ],
+        "quality": "Extreme",
+        "recovered_3d_scale": 0.75
+      }
+    ]
+  },
+  "cross_platform_resources": {
+    "formats": {
+      "Godot pack": 4,
+      "embedded Windows": 519,
+      "Web": 594,
+      "Android asset paths": 523
+    },
+    "verified_identical_game_resources": {
+      "imported 3D scenes": 32,
+      "voice, music and effects": 83,
+      "baked skeletal libraries": 3,
+      "credits": 4,
+      "compiled scripts": 28,
+      "shaders": 10,
+      "sequence, voice and movement data": 4
+    },
+    "differences": []
+  },
+  "forest_visits": [
+    {
+      "start_game_s": 244.75,
+      "end_game_s": 274.6,
+      "median_nodes": 104.0,
+      "median_resources": 248.0,
+      "median_browser_mib": 1050.0
+    },
+    {
+      "start_game_s": 379.92,
+      "end_game_s": 397.4,
+      "median_nodes": 104.0,
+      "median_resources": 252.0,
+      "median_browser_mib": 1066.2
+    },
+    {
+      "start_game_s": 503.72,
+      "end_game_s": 521.23,
+      "median_nodes": 104.0,
+      "median_resources": 252.0,
+      "median_browser_mib": 1069.6
+    },
+    {
+      "start_game_s": 627.53,
+      "end_game_s": 645.02,
+      "median_nodes": 104.0,
+      "median_resources": 252.0,
+      "median_browser_mib": 1080.5
+    },
+    {
+      "start_game_s": 751.16,
+      "end_game_s": 769.67,
+      "median_nodes": 104,
+      "median_resources": 252,
+      "median_browser_mib": 1120.3
+    },
+    {
+      "start_game_s": 874.91,
+      "end_game_s": 893.41,
+      "median_nodes": 104,
+      "median_resources": 252,
+      "median_browser_mib": 1117.2
+    },
+    {
+      "start_game_s": 999.75,
+      "end_game_s": 1017.23,
+      "median_nodes": 104.0,
+      "median_resources": 252.0,
+      "median_browser_mib": 1140.5
+    },
+    {
+      "start_game_s": 1122.53,
+      "end_game_s": 1141.03,
+      "median_nodes": 104,
+      "median_resources": 252,
+      "median_browser_mib": 1119.8
+    }
+  ],
+  "native_resources": {
+    "original opening": {
+      "wall_seconds": 62.503958499990404,
+      "peak_working_set_mib": 307.32,
+      "cpu_seconds": 17.953,
+      "visible_window_observed_at_seconds": null
+    },
+    "three deer fragments": {
+      "wall_seconds": 78.1087922998704,
+      "peak_working_set_mib": 174.25,
+      "cpu_seconds": 5.75,
+      "visible_window_observed_at_seconds": null
+    }
+  },
+  "files": {
+    "Ramayana.exe": {
+      "bytes": 198330352,
+      "sha256": "aa28b8932967a5ac9f9b17996b9658a11502e898accf9eab0a69484fe45e2ff3"
+    },
+    "Ramayana.apk": {
+      "bytes": 115478842,
+      "sha256": "6530c71786fd994642a6e8b2e0948436da2473b8355f2e64bb28c19b9eecfc15"
+    },
+    "index.pck": {
+      "bytes": 127597868,
+      "sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62"
+    },
+    "AshenVow.exe": {
+      "bytes": 195014328,
+      "sha256": "889082f625de3ca89766a74ecd2063b705c9b7aeaebea9bff6b9970bbd785b32"
+    }
+  },
+  "portable_windows": {
+    "story": {
+      "passed": true,
+      "checks": [
+        "Title starts with no 3D encounter assets",
+        "Chapter replay opens at the first scene of Mithila",
+        "Chapter replay opens at the first scene of Ayodhya and exile",
+        "Chapter replay opens at the first scene of Panchavati",
+        "A skipped scene can pause and retry while its replacement is loading",
+        "Pause suspends 3D gameplay and caps frames",
+        "Retry restores the stream crossing without replaying Sita",
+        "The fork checkpoint survives retry before the shot",
+        "Moving the sight beyond the shoulder misses even during the clear pause",
+        "The deliberate off-target release reaches the forest floor",
+        "Released arrow reached Maricha and returned to the hermitage",
+        "Wedding, Bharata and Jatayu each have an authored scene",
+        "Bow stays seated in the animated hand",
+        "Rama touches both hoofprints within 5.5 cm"
+      ],
+      "path": [
+        "road",
+        "janaka",
+        "lift",
+        "thunder",
+        "wedding",
+        "boons",
+        "departure",
+        "sandals",
+        "regent",
+        "seasons",
+        "janasthana",
+        "counsel",
+        "glint",
+        "hunt",
+        "cry",
+        "stranger",
+        "sky",
+        "witness"
+      ],
+      "completed_runs": 1,
+      "roof_routes": [],
+      "leading_sole_at_impact_m": 0.0,
+      "palm_plane_error_m": 0.0,
+      "largest_ledge_hand_gap_m": 0.0,
+      "catch_transition_m": 0.0,
+      "minimum_fingertip_to_print_m": {
+        "1": 0.0103006269782782,
+        "2": 0.0166083443909884
+      },
+      "max_grip_gap_m": 0.0,
+      "largest_planted_ankle_step_m": 0.000357612181687728,
+      "hand_samples": 124,
+      "startup_engine_ms": 191
+    },
+    "roofs": {
+      "passed": true,
+      "checks": [
+        "Title starts with no 3D encounter assets",
+        "Chapter replay opens at the first scene of Mithila",
+        "Chapter replay opens at the first scene of Ayodhya and exile",
+        "Chapter replay opens at the first scene of Panchavati",
+        "A skipped scene can pause and retry while its replacement is loading",
+        "Flame sheets stay inside the graphics preset budget",
+        "A short leap can drop to the checkpoint or be rescued with a climb",
+        "The lead sole meets the roof within 3 cm of the impact cue",
+        "Hanuman lands and transfers his weight before running again",
+        "Both palms stay within 2.5 cm of the masonry lip",
+        "The reaching body meets the vault with less than 3.5 cm of correction",
+        "Hands stay on the ledge during the pull-up",
+        "Both branches reconnect with the sea wall"
+      ],
+      "path": [
+        "roof"
+      ],
+      "completed_runs": 2,
+      "roof_routes": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        4
+      ],
+      "leading_sole_at_impact_m": 0.00975191593170166,
+      "palm_plane_error_m": 0.00640604645013809,
+      "largest_ledge_hand_gap_m": 1.9073486328125e-06,
+      "catch_transition_m": 0.000228355958824977,
+      "minimum_fingertip_to_print_m": {},
+      "max_grip_gap_m": 0.0,
+      "largest_planted_ankle_step_m": 0.0,
+      "hand_samples": 0,
+      "startup_engine_ms": 169
+    },
+    "film": {
+      "passed": true,
+      "checks": [
+        "Title starts with no 3D encounter assets",
+        "Chapter replay opens at the first scene of Mithila",
+        "Chapter replay opens at the first scene of Ayodhya and exile",
+        "Chapter replay opens at the first scene of Panchavati",
+        "Two performers are present in [\"road\", 1]",
+        "Facial performance is available in [\"road\", 1]",
+        "Two performers are present in [\"janaka\", 1]",
+        "Facial performance is available in [\"janaka\", 1]",
+        "Rama arrives at the wedding in ceremonial dress",
+        "Two performers are present in [\"wedding\", 2]",
+        "Facial performance is available in [\"wedding\", 2]",
+        "Two performers are present in [\"boons\", 1]",
+        "Facial performance is available in [\"boons\", 1]",
+        "Two performers are present in [\"boons\", 2]",
+        "Facial performance is available in [\"boons\", 2]",
+        "Bharata bears the sandals in both hands",
+        "Two performers are present in [\"sandals\", 3]",
+        "Facial performance is available in [\"sandals\", 3]",
+        "Two performers are present in [\"departure\", 2]",
+        "Facial performance is available in [\"departure\", 2]",
+        "Two performers are present in [\"glint\", 0]",
+        "Facial performance is available in [\"glint\", 0]",
+        "Two performers are present in [\"glint\", 1]",
+        "Facial performance is available in [\"glint\", 1]",
+        "Two performers are present in [\"cry\", 2]",
+        "Facial performance is available in [\"cry\", 2]",
+        "Jatayu's articulated flight plays in [\"sky\", 1]",
+        "Jatayu's articulated flight plays in [\"sky\", 2]",
+        "Two performers are present in [\"witness\", 2]",
+        "Facial performance is available in [\"witness\", 2]"
+      ],
+      "path": [],
+      "completed_runs": 0,
+      "roof_routes": [],
+      "leading_sole_at_impact_m": 0.0,
+      "palm_plane_error_m": 0.0,
+      "largest_ledge_hand_gap_m": 0.0,
+      "catch_transition_m": 0.0,
+      "minimum_fingertip_to_print_m": {},
+      "max_grip_gap_m": 0.0,
+      "largest_planted_ankle_step_m": 0.0,
+      "hand_samples": 0,
+      "startup_engine_ms": 182
+    }
+  },
+  "controls": {
+    "keys": {
+      "touch": false,
+      "full": true,
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "checks": [
+        "High and 60 FPS can be selected independently.",
+        "A real hold, release and second hold break the bow and reach the court reaction.",
+        "Continue restores the bow report after reloading the running game.",
+        "Movement changes Rama’s position in the grove.",
+        "Rama follows all four signs and physically examines the two sets of prints.",
+        "After closing and reloading the page, Continue restores the fork before the shot.",
+        "An early release lowers the bow and leaves the encounter playable.",
+        "A full draw aimed away from the deer misses even when it stands still.",
+        "A deliberate on-target release crosses into the false cry and resumes the story.",
+        "Hanuman reaches the second terrace through the ordinary movement and release controls.",
+        "Changing roof graphics while paused preserves Hanuman, the stage and his landing."
+      ],
+      "seconds": 80.086
+    },
+    "touch": {
+      "touch": true,
+      "full": true,
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "width": 915,
+        "height": 412
+      },
+      "checks": [
+        "High and 60 FPS can be selected independently.",
+        "A real hold, release and second hold break the bow and reach the court reaction.",
+        "Continue restores the bow report after reloading the running game.",
+        "The left thumb moves Rama while the other thumb triggers a directional listening call.",
+        "Movement changes Rama’s position in the grove.",
+        "Rama follows all four signs and physically examines the two sets of prints.",
+        "After closing and reloading the page, Continue restores the fork before the shot.",
+        "An early release lowers the bow and leaves the encounter playable.",
+        "The thumb holding the draw also drags the sight.",
+        "A full draw aimed away from the deer misses even when it stands still.",
+        "A deliberate on-target release crosses into the false cry and resumes the story.",
+        "Hanuman reaches the second terrace through the ordinary movement and release controls.",
+        "Changing roof graphics while paused preserves Hanuman, the stage and his landing."
+      ],
+      "seconds": 82.608
+    }
+  },
+  "motion_cues": {
+    "hunt": [
+      [
+        "rama-draw/front foot planted",
+        0.434
+      ],
+      [
+        "rama-draw/breath held",
+        1.6
+      ],
+      [
+        "rama-draw/string release",
+        1.802
+      ],
+      [
+        "rama-draw/impact",
+        2.002
+      ]
+    ],
+    "roofs": [
+      [
+        "hanuman-land/takeoff",
+        0.566
+      ],
+      [
+        "hanuman-land/foot contact",
+        1.302
+      ],
+      [
+        "hanuman-land/weight absorbed",
+        1.534
+      ],
+      [
+        "hanuman-land/recovery",
+        1.833
+      ],
+      [
+        "hanuman-vault/takeoff",
+        0.566
+      ],
+      [
+        "hanuman-vault/hand contact",
+        1.367
+      ],
+      [
+        "hanuman-vault/lead foot passes the lip",
+        1.933
+      ],
+      [
+        "hanuman-vault/push over the ledge",
+        2.1
+      ]
+    ]
+  },
+  "gpu_runs": {
+    "thermal-legacy-20m": {
+      "pack_sha256": "7b647b912d24a44c41425752e4f6145cd39bb86c76aa2b5fba16812d9a8d9243",
+      "route": "RAMAYANA_RESULT {\"ok\":true,\"seconds\":1200.035295}",
+      "errors": [
+        "ERROR: Pages in use exist at exit in PagedAllocator: N16WorkerThreadPool5GroupE"
+      ]
+    },
+    "iris-original-minute": {
+      "pack_sha256": null,
+      "route": "RAMAYANA_RESULT {\"ok\":true,\"seconds\":60.02333}",
+      "errors": [
+        "A user gesture is required to request Pointer Lock.",
+        "A user gesture is required to request Pointer Lock."
+      ]
+    },
+    "release-journey-normal30": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":8,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-journey-normal30.json\",\"seconds\":1226.359445}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 467,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0.000357612181687728,
+        "minimum_fingertip_to_print_m": {
+          "1": 0.0102515807375312,
+          "2": 0.0165947079658508
+        },
+        "leading_sole_at_impact_m": 0,
+        "palm_plane_error_m": 0,
+        "largest_ledge_hand_gap_m": 0,
+        "catch_transition_m": 0
+      }
+    },
+    "release-lanka-normal30": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":59,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-lanka-normal30.json\",\"seconds\":1206.95321}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 0,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0,
+        "minimum_fingertip_to_print_m": {},
+        "leading_sole_at_impact_m": 0.00978279113769531,
+        "palm_plane_error_m": 0.00640604645013809,
+        "largest_ledge_hand_gap_m": 1.92219204109279e-06,
+        "catch_transition_m": 0.000228355958824977
+      }
+    },
+    "release-matrix-hunt-normal-30": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":3,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-hunt-normal-30.json\",\"seconds\":78.751205}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 222,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0.000357612181687728,
+        "minimum_fingertip_to_print_m": {
+          "1": 0.0103003261610866,
+          "2": 0.016608377918601
+        },
+        "leading_sole_at_impact_m": 0,
+        "palm_plane_error_m": 0,
+        "largest_ledge_hand_gap_m": 0,
+        "catch_transition_m": 0
+      }
+    },
+    "release-matrix-hunt-high-30": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":1,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-hunt-high-30.json\",\"seconds\":74.60492}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 123,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0.000357612181687728,
+        "minimum_fingertip_to_print_m": {
+          "1": 0.010300487279892,
+          "2": 0.0166090484708548
+        },
+        "leading_sole_at_impact_m": 0,
+        "palm_plane_error_m": 0,
+        "largest_ledge_hand_gap_m": 0,
+        "catch_transition_m": 0
+      }
+    },
+    "release-matrix-roof-high-30": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":2,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-roof-high-30.json\",\"seconds\":82.19255}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 0,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0,
+        "minimum_fingertip_to_print_m": {},
+        "leading_sole_at_impact_m": 0.00975418090820312,
+        "palm_plane_error_m": 0.00640604645013809,
+        "largest_ledge_hand_gap_m": 1.9073486328125e-06,
+        "catch_transition_m": 0.000228355958824977
+      }
+    },
+    "release-matrix-hunt-extreme-30": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":1,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-hunt-extreme-30.json\",\"seconds\":71.549565}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 122,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0.000357612181687728,
+        "minimum_fingertip_to_print_m": {
+          "1": 0.0102997468784451,
+          "2": 0.0166089870035648
+        },
+        "leading_sole_at_impact_m": 0,
+        "palm_plane_error_m": 0,
+        "largest_ledge_hand_gap_m": 0,
+        "catch_transition_m": 0
+      }
+    },
+    "release-matrix-roof-extreme-30": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":3,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-roof-extreme-30.json\",\"seconds\":87.723375}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 0,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0,
+        "minimum_fingertip_to_print_m": {},
+        "leading_sole_at_impact_m": 0.00975418090820312,
+        "palm_plane_error_m": 0.00640604645013809,
+        "largest_ledge_hand_gap_m": 1.9073486328125e-06,
+        "catch_transition_m": 0.000228355958824977
+      }
+    },
+    "release-matrix-hunt-normal-60": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":3,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-hunt-normal-60.json\",\"seconds\":78.744425}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 332,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0.00028752931393683,
+        "minimum_fingertip_to_print_m": {
+          "1": 0.00456828158348799,
+          "2": 0.0156811755150557
+        },
+        "leading_sole_at_impact_m": 0,
+        "palm_plane_error_m": 0,
+        "largest_ledge_hand_gap_m": 0,
+        "catch_transition_m": 0
+      }
+    },
+    "release-matrix-roof-normal-60": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":4,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-roof-normal-60.json\",\"seconds\":88.78903}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 0,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0,
+        "minimum_fingertip_to_print_m": {},
+        "leading_sole_at_impact_m": 0.00979757308959961,
+        "palm_plane_error_m": 0.00640623550862074,
+        "largest_ledge_hand_gap_m": 1.92219204109279e-06,
+        "catch_transition_m": 0.000228355958824977
+      }
+    },
+    "release-matrix-hunt-high-60": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":1,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-hunt-high-60.json\",\"seconds\":70.25501}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 185,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0.000208289071451873,
+        "minimum_fingertip_to_print_m": {
+          "1": 0.0058120209723711,
+          "2": 0.0157081689685583
+        },
+        "leading_sole_at_impact_m": 0,
+        "palm_plane_error_m": 0,
+        "largest_ledge_hand_gap_m": 0,
+        "catch_transition_m": 0
+      }
+    },
+    "release-matrix-roof-high-60": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":3,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-roof-high-60.json\",\"seconds\":85.40199}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 0,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0,
+        "minimum_fingertip_to_print_m": {},
+        "leading_sole_at_impact_m": 0.00979137420654297,
+        "palm_plane_error_m": 0.00640623550862074,
+        "largest_ledge_hand_gap_m": 1.9073486328125e-06,
+        "catch_transition_m": 0.000228355958824977
+      }
+    },
+    "release-matrix-hunt-extreme-60": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":1,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-hunt-extreme-60.json\",\"seconds\":73.414205}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 147,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0.000176208806806244,
+        "minimum_fingertip_to_print_m": {
+          "1": 0.00512815499678254,
+          "2": 0.015782430768013
+        },
+        "leading_sole_at_impact_m": 0,
+        "palm_plane_error_m": 0,
+        "largest_ledge_hand_gap_m": 0,
+        "catch_transition_m": 0
+      }
+    },
+    "release-matrix-roof-extreme-60": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"cycles\":3,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-matrix-roof-extreme-60.json\",\"seconds\":86.17637}",
+      "errors": [],
+      "contact_samples": {
+        "hand_samples": 0,
+        "max_grip_gap_m": 0,
+        "largest_planted_ankle_step_m": 0,
+        "minimum_fingertip_to_print_m": {},
+        "leading_sole_at_impact_m": 0.00984370708465576,
+        "palm_plane_error_m": 0.00640623550862074,
+        "largest_ledge_hand_gap_m": 1.9073486328125e-06,
+        "catch_transition_m": 0.000228355958824977
+      }
+    },
+    "cold-title-legacy": {
+      "pack_sha256": "7b647b912d24a44c41425752e4f6145cd39bb86c76aa2b5fba16812d9a8d9243",
+      "route": "RAMAYANA_RESULT {\"ok\":true,\"source\":\"idle title\"}",
+      "errors": []
+    },
+    "cold-title-ramayana": {
+      "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+      "route": "RAMAYANA_RESULT {\"ok\":true,\"source\":\"idle title\"}",
+      "errors": []
+    },
+    "release-legacy-laptop30": {
+      "pack_sha256": "7b647b912d24a44c41425752e4f6145cd39bb86c76aa2b5fba16812d9a8d9243",
+      "route": "RAMAYANA_RESULT {\"ok\":true,\"seconds\":404.76355,\"active_combat_samples\":341}",
+      "errors": [],
+      "contact_samples": {}
+    }
+  },
+  "android": {
+    "apk_sha256": "6530c71786fd994642a6e8b2e0948436da2473b8355f2e64bb28c19b9eecfc15",
+    "requested_emulator_graphics": "host",
+    "physical_phone": false,
+    "boot_seconds": 25.0,
+    "ro.build.version.sdk": "34",
+    "ro.build.version.release": "14",
+    "ro.product.cpu.abilist": "x86_64,arm64-v8a",
+    "ro.dalvik.vm.native.bridge": "libndk_translation.so",
+    "ro.kernel.qemu": "1",
+    "install": "Performing Incremental Install\r\nPerforming Streamed Install\r\nSuccess",
+    "activity": "org.bowandbough.ramayana/com.godot.game.GodotAppLauncher",
+    "launch": "Starting: Intent { cmp=org.bowandbough.ramayana/com.godot.game.GodotAppLauncher }\r\nStatus: ok\r\nLaunchState: COLD\r\nActivity: org.bowandbough.ramayana/com.godot.game.GodotApp\r\nTotalTime: 3296\r\nWaitTime: 3301\r\nComplete",
+    "launcher_to_title_seconds": 11.99,
+    "guest_frame_px": [
+      1600,
+      720
+    ],
+    "guest_checks": [
+      "title",
+      "settings",
+      "road",
+      "background-pause",
+      "bow-report",
+      "restored-campaign",
+      "gold",
+      "grove-controls",
+      "roof-controls",
+      "first-roof-landing"
+    ],
+    "attempts": {
+      "android-final-iris": [],
+      "android-release-iris": [
+        "title",
+        "settings",
+        "road",
+        "background-pause",
+        "bow-report"
+      ],
+      "android-input-iris": [
+        "title",
+        "settings",
+        "road",
+        "background-pause",
+        "bow-report",
+        "restored-campaign"
+      ],
+      "android-shortcuts-iris": [
+        "title",
+        "gold",
+        "grove-controls",
+        "roof-controls",
+        "first-roof-landing"
+      ]
+    },
+    "cold_title_recovery": false,
+    "sampled_total_pss_mib": 515.4
+  },
+  "guest_frame_intervals": {
+    "grove-standing": {
+      "samples": 143,
+      "p50_ms": 33.38,
+      "p95_ms": 37.72
+    },
+    "second-roof": {
+      "samples": 149,
+      "p50_ms": 33.1,
+      "p95_ms": 40.3
+    }
+  },
+  "sustained": {
+    "release-journey-normal30": {
+      "first_minute": {
+        "frames": 1765,
+        "max_ms": 422.54,
+        "mean_ms": 33.9910538243625,
+        "over_1000_ms": 0,
+        "over_100_ms": 6,
+        "over_250_ms": 1,
+        "over_50_ms": 14,
+        "p50_ms": 33.335,
+        "p95_ms": 34.195,
+        "p99_ms": 41.44
+      },
+      "scenes": {
+        "end": {
+          "frames": 8,
+          "max_ms": 63.045,
+          "mean_ms": 60.303125,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 8,
+          "p50_ms": 59.775,
+          "p95_ms": 60.915,
+          "p99_ms": 60.915
+        },
+        "loading": {
+          "frames": 25,
+          "max_ms": 73.555,
+          "mean_ms": 36.2392,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 2,
+          "p50_ms": 33.42,
+          "p95_ms": 37.09,
+          "p99_ms": 65.405
+        },
+        "menu": {
+          "frames": 1,
+          "max_ms": 18.58,
+          "mean_ms": 18.58,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 0,
+          "p50_ms": 18.58,
+          "p95_ms": 18.58,
+          "p99_ms": 18.58
+        },
+        "settings": {
+          "frames": 1,
+          "max_ms": 80.695,
+          "mean_ms": 80.695,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 80.695,
+          "p95_ms": 80.695,
+          "p99_ms": 80.695
+        },
+        "stage/hunt": {
+          "frames": 4837,
+          "max_ms": 358.09,
+          "mean_ms": 33.3976462683481,
+          "over_1000_ms": 0,
+          "over_100_ms": 1,
+          "over_250_ms": 1,
+          "over_50_ms": 25,
+          "p50_ms": 33.33,
+          "p95_ms": 34.085,
+          "p99_ms": 35.495
+        },
+        "stage/lift": {
+          "frames": 107,
+          "max_ms": 189.36,
+          "mean_ms": 34.5241588785047,
+          "over_1000_ms": 0,
+          "over_100_ms": 1,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 33.315,
+          "p95_ms": 33.9,
+          "p99_ms": 34.705
+        },
+        "story/boons": {
+          "frames": 684,
+          "max_ms": 56.455,
+          "mean_ms": 33.3335964912281,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 33.33,
+          "p95_ms": 33.895,
+          "p99_ms": 34.845
+        },
+        "story/counsel": {
+          "frames": 693,
+          "max_ms": 39.585,
+          "mean_ms": 33.3334343434343,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 0,
+          "p50_ms": 33.335,
+          "p95_ms": 33.67,
+          "p99_ms": 34.055
+        },
+        "story/cry": {
+          "frames": 5255,
+          "max_ms": 88.3,
+          "mean_ms": 33.3379752616555,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 17,
+          "p50_ms": 33.33,
+          "p95_ms": 33.835,
+          "p99_ms": 34.995
+        },
+        "story/departure": {
+          "frames": 583,
+          "max_ms": 61.205,
+          "mean_ms": 33.3317409948542,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 33.34,
+          "p95_ms": 33.915,
+          "p99_ms": 35.005
+        },
+        "story/glint": {
+          "frames": 4749,
+          "max_ms": 264.885,
+          "mean_ms": 33.5524963150136,
+          "over_1000_ms": 0,
+          "over_100_ms": 5,
+          "over_250_ms": 1,
+          "over_50_ms": 34,
+          "p50_ms": 33.325,
+          "p95_ms": 34.13,
+          "p99_ms": 47.49
+        },
+        "story/janaka": {
+          "frames": 602,
+          "max_ms": 237.86,
+          "mean_ms": 34.2008803986711,
+          "over_1000_ms": 0,
+          "over_100_ms": 3,
+          "over_250_ms": 0,
+          "over_50_ms": 7,
+          "p50_ms": 33.35,
+          "p95_ms": 34.59,
+          "p99_ms": 44.71
+        },
+        "story/janasthana": {
+          "frames": 588,
+          "max_ms": 87.66,
+          "mean_ms": 33.333231292517,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 33.33,
+          "p95_ms": 33.735,
+          "p99_ms": 34.475
+        },
+        "story/regent": {
+          "frames": 366,
+          "max_ms": 90.21,
+          "mean_ms": 33.3400956284153,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 33.325,
+          "p95_ms": 33.805,
+          "p99_ms": 38.35
+        },
+        "story/road": {
+          "frames": 651,
+          "max_ms": 422.54,
+          "mean_ms": 34.069093701997,
+          "over_1000_ms": 0,
+          "over_100_ms": 2,
+          "over_250_ms": 1,
+          "over_50_ms": 4,
+          "p50_ms": 33.335,
+          "p95_ms": 33.67,
+          "p99_ms": 40.315
+        },
+        "story/sandals": {
+          "frames": 750,
+          "max_ms": 81.275,
+          "mean_ms": 33.3333266666667,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 33.35,
+          "p95_ms": 33.815,
+          "p99_ms": 34.2
+        },
+        "story/seasons": {
+          "frames": 660,
+          "max_ms": 85.84,
+          "mean_ms": 33.3327424242424,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 33.325,
+          "p95_ms": 33.735,
+          "p99_ms": 34.445
+        },
+        "story/sky": {
+          "frames": 4309,
+          "max_ms": 90.205,
+          "mean_ms": 33.3333012299838,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 8,
+          "p50_ms": 33.33,
+          "p95_ms": 33.795,
+          "p99_ms": 34.135
+        },
+        "story/stranger": {
+          "frames": 5799,
+          "max_ms": 89.03,
+          "mean_ms": 33.3329677530608,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 8,
+          "p50_ms": 33.335,
+          "p95_ms": 33.815,
+          "p99_ms": 34.15
+        },
+        "story/thunder": {
+          "frames": 436,
+          "max_ms": 50.67,
+          "mean_ms": 33.3319839449541,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 33.335,
+          "p95_ms": 33.785,
+          "p99_ms": 35.265
+        },
+        "story/wedding": {
+          "frames": 555,
+          "max_ms": 84.235,
+          "mean_ms": 33.3418648648648,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 2,
+          "p50_ms": 33.34,
+          "p95_ms": 33.815,
+          "p99_ms": 34.645
+        },
+        "story/witness": {
+          "frames": 5047,
+          "max_ms": 77.44,
+          "mean_ms": 33.3327243907272,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 9,
+          "p50_ms": 33.33,
+          "p95_ms": 33.85,
+          "p99_ms": 34.64
+        }
+      },
+      "checks": [
+        "Title starts with no 3D encounter assets",
+        "Chapter replay opens at the first scene of Mithila",
+        "Chapter replay opens at the first scene of Ayodhya and exile",
+        "Chapter replay opens at the first scene of Panchavati",
+        "A skipped scene can pause and retry while its replacement is loading",
+        "Pause suspends 3D gameplay and caps frames",
+        "Retry restores the stream crossing without replaying Sita",
+        "The fork checkpoint survives retry before the shot",
+        "Moving the sight beyond the shoulder misses even during the clear pause",
+        "The deliberate off-target release reaches the forest floor",
+        "Released arrow reached Maricha and returned to the hermitage",
+        "Wedding, Bharata and Jatayu each have an authored scene",
+        "Bow stays seated in the animated hand",
+        "Rama touches both hoofprints within 5.5 cm"
+      ],
+      "cycles": 8,
+      "path": [
+        "road",
+        "janaka",
+        "lift",
+        "thunder",
+        "wedding",
+        "boons",
+        "departure",
+        "sandals",
+        "regent",
+        "seasons",
+        "janasthana",
+        "counsel",
+        "glint",
+        "hunt",
+        "cry",
+        "stranger",
+        "sky",
+        "witness"
+      ]
+    },
+    "release-lanka-normal30": {
+      "first_minute": {
+        "frames": 1753,
+        "max_ms": 368.535,
+        "mean_ms": 34.2111637193383,
+        "over_1000_ms": 0,
+        "over_100_ms": 7,
+        "over_250_ms": 3,
+        "over_50_ms": 13,
+        "p50_ms": 33.33,
+        "p95_ms": 34.055,
+        "p99_ms": 41.555
+      },
+      "scenes": {
+        "loading": {
+          "frames": 1379,
+          "max_ms": 368.535,
+          "mean_ms": 33.1710841189267,
+          "over_1000_ms": 0,
+          "over_100_ms": 6,
+          "over_250_ms": 2,
+          "over_50_ms": 10,
+          "p50_ms": 33.33,
+          "p95_ms": 41.69,
+          "p99_ms": 43.885
+        },
+        "menu": {
+          "frames": 1,
+          "max_ms": 18.525,
+          "mean_ms": 18.525,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 0,
+          "p50_ms": 18.525,
+          "p95_ms": 18.525,
+          "p99_ms": 18.525
+        },
+        "settings": {
+          "frames": 1,
+          "max_ms": 79.765,
+          "mean_ms": 79.765,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 1,
+          "p50_ms": 79.765,
+          "p95_ms": 79.765,
+          "p99_ms": 79.765
+        },
+        "stage/roof": {
+          "frames": 34722,
+          "max_ms": 286.45,
+          "mean_ms": 33.3387631760837,
+          "over_1000_ms": 0,
+          "over_100_ms": 1,
+          "over_250_ms": 1,
+          "over_50_ms": 2,
+          "p50_ms": 33.335,
+          "p95_ms": 33.945,
+          "p99_ms": 34.57
+        },
+        "trial_end": {
+          "frames": 59,
+          "max_ms": 66.975,
+          "mean_ms": 59.7196610169492,
+          "over_1000_ms": 0,
+          "over_100_ms": 0,
+          "over_250_ms": 0,
+          "over_50_ms": 59,
+          "p50_ms": 59.505,
+          "p95_ms": 61.505,
+          "p99_ms": 62.125
+        }
+      },
+      "checks": [
+        "Title starts with no 3D encounter assets",
+        "Chapter replay opens at the first scene of Mithila",
+        "Chapter replay opens at the first scene of Ayodhya and exile",
+        "Chapter replay opens at the first scene of Panchavati",
+        "A skipped scene can pause and retry while its replacement is loading",
+        "Flame sheets stay inside the graphics preset budget",
+        "A short leap can drop to the checkpoint or be rescued with a climb",
+        "The lead sole meets the roof within 3 cm of the impact cue",
+        "Hanuman lands and transfers his weight before running again",
+        "Both palms stay within 2.5 cm of the masonry lip",
+        "The reaching body meets the vault with less than 3.5 cm of correction",
+        "Hands stay on the ledge during the pull-up",
+        "Both branches reconnect with the sea wall"
+      ],
+      "cycles": 59,
+      "path": [
+        "roof"
+      ]
+    }
+  }
+}

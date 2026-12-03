@@ -10,6 +10,26 @@ from review_ramayana_android import ROOT, PKG, adb, shell, run, capture
 def normalized(text):
     return re.sub(r"[^a-z0-9]+"," ",text.lower()).strip()
 
+def locate(rows, label):
+    # OCR sometimes joins two adjacent buttons onto one line. Tap the requested words.
+    target=normalized(label)
+    tokens=target.split()
+    for row in rows:
+        if normalized(row["text"])==target:
+            return row
+    for row in rows:
+        words=[word for word in row.get("words",[]) if normalized(word["text"])]
+        terms=[normalized(word["text"]) for word in words]
+        for i in range(len(words)-len(tokens)+1):
+            if terms[i:i+len(tokens)]!=tokens:
+                continue
+            first,last=words[i],words[i+len(tokens)-1]
+            return {"text":label,"x":round((first["left"]+last["right"])/2),
+                    "y":round((first["top"]+last["bottom"])/2)}
+        if target in normalized(row["text"]):
+            return row
+    return None
+
 def measure_guest_surface(folder, name):
     # AOSP FrameTracker's second timestamp is actual presentation. Select only the game's SurfaceView.
     layers=shell("dumpsys","SurfaceFlinger","--list").splitlines()
@@ -35,7 +55,7 @@ def measure_guest_surface(folder, name):
         break
     (folder/("frames-"+name+".json")).write_text(json.dumps(result,separators=(",",":")))
 
-def play(folder):
+def play(folder,shortcuts_only=False):
     from PIL import Image
     folder.mkdir(exist_ok=True,parents=True)
     latest=folder/"android-current.png"
@@ -44,38 +64,57 @@ def play(folder):
     def screen():
         capture(folder,"android-current")
         raw=run(["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",ROOT/"tools/read_ramayana_frame.ps1","-Frame",latest],timeout=18)
-        return json.loads(raw.decode("utf-8-sig",errors="replace"))
+        return json.loads(raw.decode("utf-8-sig",errors="replace"),strict=False)
     def find(words,seconds=55):
         target=normalized(words)
         start=time.monotonic()
         rows=[]
         while time.monotonic()-start<seconds:
             rows=screen()
-            for row in rows:
-                text=normalized(row["text"])
-                if target==text or target in text:
-                    return row
+            found=locate(rows,target)
+            if found:
+                return found
             time.sleep(.38)
         raise RuntimeError(f"Guest label {words!r} missing. Saw {[row['text'] for row in rows]}")
     def tap(words,seconds=55):
         row=find(words,seconds)
         shell("input","tap",str(row["x"]),str(row["y"]))
         time.sleep(.38)
+    title_attempts=[]
+    def relaunch():
+        shell("am","force-stop",PKG)
+        shell("input","keyevent","KEYCODE_WAKEUP")
+        shell("wm","dismiss-keyguard",check=False)
+        activity=shell("cmd","package","resolve-activity","--brief",PKG).splitlines()[-1]
+        shell("am","start","-W","-n",activity)
     def title_from_game():
-        for attempt in range(6):
+        for attempt in range(8):
             rows=screen()
-            by_name={normalized(row["text"]):row for row in rows}
-            if "play the golden deer" in by_name:return
-            command=by_name.get("return to title") or by_name.get("pause")
-            if command:
+            title_attempts.append([attempt,[r["text"] for r in rows]])
+            (folder/"navigation.json").write_text(json.dumps(title_attempts,indent=2))
+            if locate(rows,"Play the golden deer"):return
+            if not rows:
+                shell("input","keyevent","KEYCODE_WAKEUP")
+                shell("wm","dismiss-keyguard",check=False)
+            return_button=locate(rows,"Return to title")
+            command=return_button or locate(rows,"Pause")
+            if return_button:
                 shell("input","tap",str(command["x"]),str(command["y"]))
-            if attempt==3 and "return to title" not in by_name:
+            elif command:
+                if attempt in (2,5):
+                    shell("input","keyevent","KEYCODE_ESCAPE")
+                else:
+                    shell("input","tap",str(command["x"]),str(command["y"]))
+            if attempt==4:
                 shell("input","keyevent","KEYCODE_HOME")
                 time.sleep(.7)
                 activity=shell("cmd","package","resolve-activity","--brief",PKG).splitlines()[-1]
                 shell("am","start","-W","-n",activity)
-            time.sleep(.65)
-        find("Play the golden deer",8)
+            time.sleep(.9)
+        # Record an unpainted or unrecognised return separately, then exercise the shortcut on a cold title.
+        (folder/"navigation-recovery.txt").write_text(shell("dumpsys","power")+shell("dumpsys","activity","activities"),encoding="utf8")
+        relaunch()
+        find("Play the golden deer",55)
     def save(name):
         capture(folder,"android-"+name)
         checks.append(name)
@@ -87,43 +126,41 @@ def play(folder):
         if normalized(row["text"])=="got it":shell("input","tap",str(row["x"]),str(row["y"]))
     find("Mithila",45)
     save("title")
-    tap("Display and sound")
-    find("Gameplay frame rate")
-    save("settings")
-    # If OCR joins both frame buttons, use the known separation relative to the first one.
-    find("Adaptive resolution")
-    tap("Back")
-    tap("Begin in Mithila")
-    find("Skip scene")
-    save("road")
-    shell("input","keyevent","KEYCODE_HOME")
-    time.sleep(1.1)
-    activity=shell("cmd","package","resolve-activity","--brief",PKG).splitlines()[-1]
-    shell("am","start","-W","-n",activity)
-    find("Resume",25)
-    save("background-pause")
-    tap("Resume")
-    tap("Skip scene")
-    tap("Skip scene")
     def hold(words,duration):
-        row=find(words,90)
+        find(words,90)
         with Image.open(latest) as frame:
             width,height=frame.size
         # Stage control is the large lower-right touch target, distinct from the upper prompt.
         x=int(width-.10*height);y=int(height*.872)
         shell("input","swipe",str(x),str(y),str(x),str(y),str(duration))
         time.sleep(.85)
-    hold("weight",4500);hold("draw",4400)
-    find("Skip scene")
-    save("bow-report")
-    title_from_game()
-    shell("am","force-stop",PKG)
-    time.sleep(.6)
-    shell("am","start","-W","-n",activity)
-    tap("Continue journey")
-    find("Skip scene")
-    save("restored-campaign")
-    title_from_game()
+    if not shortcuts_only:
+        tap("Display and sound")
+        find("Gameplay frame rate")
+        save("settings")
+        # If OCR joins both frame buttons, use the known separation relative to the first one.
+        find("Adaptive resolution")
+        tap("Back")
+        tap("Begin in Mithila")
+        find("Skip scene")
+        save("road")
+        shell("input","keyevent","KEYCODE_HOME")
+        time.sleep(1.1)
+        activity=shell("cmd","package","resolve-activity","--brief",PKG).splitlines()[-1]
+        shell("am","start","-W","-n",activity)
+        find("Resume",25)
+        save("background-pause")
+        tap("Resume")
+        tap("Skip scene")
+        tap("Skip scene")
+        hold("weight",4500);hold("draw",4400)
+        find("Skip scene")
+        save("bow-report")
+        relaunch()
+        tap("Continue journey")
+        find("Skip scene")
+        save("restored-campaign")
+        title_from_game()
     tap("Play the golden deer")
     find("Skip scene");save("gold")
     tap("Skip scene")

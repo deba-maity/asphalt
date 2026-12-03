@@ -67,6 +67,7 @@ def main():
     parser.add_argument("--interactive-seconds",type=int,default=0)
     parser.add_argument("--gpu",choices=["swangle","host","swiftshader"],default="host")
     parser.add_argument("--play",action="store_true")
+    parser.add_argument("--shortcuts-only",action="store_true")
     args=parser.parse_args()
     if not args.label.replace("-","").isalnum():raise ValueError("Invalid evidence label")
     folder=ROOT/"exports/ramayana-evidence"/args.label;folder.mkdir(exist_ok=True,parents=True)
@@ -90,6 +91,9 @@ def main():
             data["boot_seconds"]=round(time.monotonic()-start,2)
             for k in ["ro.build.version.sdk","ro.build.version.release","ro.product.cpu.abilist","ro.dalvik.vm.native.bridge","ro.kernel.qemu"]:
                 data[k]=shell("getprop",k)
+            # Keep the isolated guest display awake while the OCR driver waits for animated scenes.
+            shell("settings","put","system","screen_off_timeout","1800000")
+            shell("svc","power","stayon","true",check=False)
             shell("input","keyevent","KEYCODE_WAKEUP");shell("wm","dismiss-keyguard",check=False)
             data["install"]=adb("install","-r","-t",apk,timeout=150).decode().strip()
             activity=shell("cmd","package","resolve-activity","--brief",PKG).splitlines()[-1]
@@ -104,7 +108,7 @@ def main():
             with Image.open(folder/"android-title.png") as frame:data["guest_frame_px"]=list(frame.size)
             if args.play:
                 from input_ramayana_android import play
-                data["guest_checks"]=play(folder)
+                data["guest_checks"]=play(folder,shortcuts_only=args.shortcuts_only)
             if args.interactive_seconds:
                 print("AVD_READY "+SERIAL,flush=True)
                 until=time.monotonic()+args.interactive_seconds

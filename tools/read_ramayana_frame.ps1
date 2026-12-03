@@ -1,5 +1,6 @@
 param([Parameter(Mandatory=$true)][string]$Frame)
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null = [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
 $null = [Windows.Storage.Streams.IRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]
@@ -29,9 +30,15 @@ try {
                 $words = @($line.Words)
                 $first = $words[0].BoundingRect
                 $last = $words[-1].BoundingRect
-                [PSCustomObject]@{ text=$line.Text; x=[int](($first.X+$last.X+$last.Width)/2); y=[int]($first.Y+$first.Height/2) }
+                $bounds = @(
+                    foreach ($word in $words) {
+                        $rect = $word.BoundingRect
+                        [PSCustomObject]@{ text=$word.Text; left=$rect.X; top=$rect.Y; right=$rect.X+$rect.Width; bottom=$rect.Y+$rect.Height }
+                    }
+                )
+                [PSCustomObject]@{ text=$line.Text; x=[int](($first.X+$last.X+$last.Width)/2); y=[int]($first.Y+$first.Height/2); words=$bounds }
             }
         )
-        ConvertTo-Json -InputObject $lines -Compress
+        ConvertTo-Json -InputObject $lines -Depth 5 -Compress
     } finally { $bitmap.Dispose() }
 } finally { $stream.Dispose() }

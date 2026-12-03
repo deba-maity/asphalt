@@ -6,6 +6,7 @@ const { chromium } = require('./qa/node_modules/playwright');
 const root = path.resolve(__dirname, '..');
 const opts = process.argv.slice(2);
 const original = opts.includes('--original');
+const originalLow = original && opts.includes('--lower-power');
 const titleOnly=opts.includes('--title-only');
 const timed = opts.includes('--timed') || original || titleOnly;
 const inputTest=opts.includes('--external-input');
@@ -21,7 +22,8 @@ const cache = path.join(process.env.LOCALAPPDATA, 'ms-playwright');
 const shells = fs.readdirSync(cache).filter(k => k.startsWith('chromium_headless_shell-')).sort().reverse();
 const shell = shells.map(k => path.join(cache, k, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe')).find(fs.existsSync);
 if (!shell) throw new Error('Dedicated chromium headless shell missing');
-const args = titleOnly?['--','--measure-title']:original ? ['--','--test-endurance','--benchmark','--endurance-seconds='+seconds] :
+const args = titleOnly?['--','--measure-title']:originalLow ? ['--','--lower-power','--benchmark'] :
+    original ? ['--','--test-endurance','--benchmark','--endurance-seconds='+seconds] :
     ['--', inputTest?'--external-input':(timed?'--soak':'--verify'), ...(timed||inputTest||motionStudy?[]:['--capture']), '--label='+label, ...opts.filter(k=>!k.startsWith('--label='))];
 const mime = {'.js':'text/javascript','.pck':'application/octet-stream','.wasm':'application/wasm','.html':'text/html','.png':'image/png'};
 const crypto=require('node:crypto');
@@ -103,7 +105,11 @@ const server = http.createServer((req,res) => {
         });
         await page.exposeFunction('ramayanaReport',report=>{
             gameReport=report;
-            if(original) finish('RAMAYANA_RESULT '+JSON.stringify({ok:report.frame_intervals?.samples>0,seconds:report.wall_seconds}));
+            if(original){
+                const active=report.samples?.filter(s=>s.ui==='play'&&s.active_enemies>0).length||0;
+                const correctPreset=!originalLow||(report.settings?.fps_cap===30&&report.settings?.render_height===540&&report.settings?.shadows===false&&active>=10);
+                finish('RAMAYANA_RESULT '+JSON.stringify({ok:report.frame_intervals?.samples>0&&correctPreset,seconds:report.wall_seconds,active_combat_samples:active}));
+            }
         });
         await page.exposeFunction('ramayanaCapture', id=>{
             if (!/^[a-z0-9-]+$/i.test(id)) return;
@@ -120,6 +126,37 @@ const server = http.createServer((req,res) => {
                 await page.waitForTimeout(seconds*1000);
                 await page.screenshot({path:path.join(output,'cold-title.png')});
                 finish('RAMAYANA_RESULT '+JSON.stringify({ok:firstPresented!==null,source:'idle title'}));
+            })().catch(err=>{errors.push(err.message);finish('RAMAYANA_RESULT {"ok":false}');});
+        }
+        if(originalLow&&!titleOnly){
+            // The old test fixture bypasses saved/display presets, so enter the duel from its normal menu.
+            (async()=>{
+                const boot=performance.now();
+                while(firstPresented===null&&performance.now()-boot<90000)await page.waitForTimeout(100);
+                if(firstPresented===null)throw new Error('Original title did not present');
+                await page.keyboard.press('ArrowDown');
+                await page.keyboard.press('Enter');
+                await page.waitForTimeout(1200);
+                await page.keyboard.press('q');
+                const until=performance.now()+seconds*1000;
+                let step=0;
+                while(performance.now()<until){
+                    const side=step%2?'a':'d';
+                    await page.keyboard.down('w');
+                    await page.keyboard.down(side);
+                    await page.waitForTimeout(420);
+                    await page.keyboard.up(side);
+                    await page.keyboard.up('w');
+                    await page.mouse.click(630,352);
+                    await page.waitForTimeout(450);
+                    await page.mouse.click(630,352);
+                    await page.keyboard.down('Control');
+                    await page.waitForTimeout(690);
+                    await page.keyboard.up('Control');
+                    if(++step%4===0)await page.keyboard.press('Enter');
+                    await page.waitForTimeout(240);
+                }
+                await page.keyboard.press('F8');
             })().catch(err=>{errors.push(err.message);finish('RAMAYANA_RESULT {"ok":false}');});
         }
         if(inputTest)require('./input_ramayana.cjs')(page,touchTest,output,opts.includes('--full-input')).then(finish).catch(err=>{
