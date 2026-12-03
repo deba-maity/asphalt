@@ -1,0 +1,11 @@
+{
+  "original": true,
+  "prompts": {
+    "plumes": "An original realistic game texture atlas of four single vulture feathers on a TRANSPARENT background (PNG alpha), laid flat in four equal cells in a precise 2x2 grid, with generous transparent space between. Every feather oriented straight upwards, base of quill at bottom and tip at top. Top left: one long asymmetrical dark brown/slate primary flight feather, narrower vane on left, notched finger-like pointed end, micro barbs and lighter scuffed edge. Top right: one broad rounded warm brown secondary with a lighter sand-grey edge, dark shaft. Bottom left: a smaller golden-umber scalloped covert feather with pale tan margin. Bottom right: one broad banded grey-brown tail feather, rounded end with worn buff margin. Photo-real cross-polarized natural diffuse material capture, unlit albedo, no shadows, no objects behind, no words, no numerals, no decorative border, no writing, transparent empty background. Four isolated feathers intact from quill to tip.",
+    "jbody": "A professional original game material sheet in four equal square quadrants, 2x2 perfectly flat contact sheet without labels or borders. Ancient South Asian vulture king Jatayu, golden-brown griffon vulture. Top left: continuous dense streaked dark umber brown back and breast feathers with golden buff scalloped edges, photographed close and flat, feather tips pointing down. Top right: seamless short fine tawny cream down on a vulture's neck ruff, rich small strands. Bottom left: weathered bare gray-tan vulture facial skin, subtle buff freckling and fine wrinkles only, no eyes, beak or head outline. Bottom right: densely layered dark flight covert feather plumage with cool charcoal tips and weathered pale edges, tips pointing down. Photographic albedo, indirect neutral illumination, no text, no shapes beyond the material patterns, four equal edge-to-edge quadrants, high-frequency real feather detail, no props, no faces."
+  },
+  "textures": [
+    "jatayu-body.webp",
+    "jatayu-feathers.webp"
+  ]
+}

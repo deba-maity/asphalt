@@ -1,0 +1,500 @@
+extends CanvasLayer
+
+const FONT := preload("res://art/Cinzel.ttf")
+const INK := Color("142222")
+const PANEL := Color("142524f5")
+const GOLD := Color("e4bd77")
+const CREAM := Color("f4ebd9")
+const MUTE := Color("bfccbe")
+const STORY := preload("res://scripts/story.gd")
+var director
+var root: Control
+var screen: Control
+var safe: Control
+var backdrop: TextureRect
+var film
+var optical: ShaderMaterial
+var matte: ColorRect
+var subtitle: Label
+var speaker: Label
+var heading: Label
+var instruction: Label
+var loading_name:=""
+var loading_meter: ProgressBar
+var hint_panel: ColorRect
+var stage_subtitle: Label
+var meter: ProgressBar
+var sight: Control
+var action_button: Button
+var stick: Control
+var knob: ColorRect
+var art_texture: Texture2D
+var chapter_art := ""
+var last_hint := ""
+var initial_focus: Button
+var touch_active := false
+var in_scene := false
+
+func _ready() -> void:
+	root=Control.new()
+	add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	root.clip_contents=true
+	root.resized.connect(fit_safe_area)
+
+func fresh() -> void:
+	if is_instance_valid(screen):
+		root.remove_child(screen)
+		screen.queue_free()
+	screen=Control.new()
+	root.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	safe=Control.new()
+	safe.z_index=1
+	safe.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	screen.add_child(safe)
+	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fit_safe_area()
+	backdrop=null
+	film=null
+	optical=null
+	director.resources.need([])
+	art_texture=null
+	chapter_art=""
+	last_hint=""
+	loading_name=""
+	loading_meter=null
+	initial_focus=null
+	stick=null
+	knob=null
+	sight=null
+	action_button=null
+	in_scene=false
+
+func fit_safe_area() -> void:
+	if not is_instance_valid(safe) or not OS.has_feature("android"): return
+	var display:=DisplayServer.screen_get_size(get_window().current_screen)
+	var usable:=DisplayServer.get_display_safe_area()
+	if display.x<=0 or display.y<=0 or usable.size.x<=0 or usable.size.y<=0: return
+	var units:=root.size/Vector2(display)
+	safe.offset_left=maxf(0.,usable.position.x*units.x)
+	safe.offset_top=maxf(0.,usable.position.y*units.y)
+	safe.offset_right=-maxf(0.,(display.x-usable.end.x)*units.x)
+	safe.offset_bottom=-maxf(0.,(display.y-usable.end.y)*units.y)
+
+func pin(node: Control,parent: Control,l: float,t: float,r: float,b: float,rect: Vector4=Vector4.ZERO) -> void:
+	parent.add_child(node)
+	node.anchor_left=l
+	node.anchor_top=t
+	node.anchor_right=r
+	node.anchor_bottom=b
+	node.offset_left=rect.x
+	node.offset_top=rect.y
+	node.offset_right=rect.z
+	node.offset_bottom=rect.w
+
+func fill(parent: Control,color: Color,anchors: Vector4=Vector4(0,0,1,1),rect: Vector4=Vector4.ZERO) -> ColorRect:
+	var block:=ColorRect.new()
+	block.color=color
+	block.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pin(block,parent,anchors.x,anchors.y,anchors.z,anchors.w,rect)
+	return block
+
+func label(value: String,size: int,color: Color,display: bool=false) -> Label:
+	var l:=Label.new()
+	l.text=value
+	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size",size)
+	l.add_theme_color_override("font_color",color)
+	if display: l.add_theme_font_override("font",FONT)
+	l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	return l
+
+func style(color: Color,border: Color,corners: int=2) -> StyleBoxFlat:
+	var s:=StyleBoxFlat.new()
+	s.bg_color=color
+	s.border_color=border
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(corners)
+	s.content_margin_left=16
+	s.content_margin_right=16
+	s.content_margin_top=5
+	s.content_margin_bottom=5
+	return s
+
+func button(title: String,callback: Callable,primary: bool=false) -> Button:
+	var b:=Button.new()
+	b.text=title
+	b.custom_minimum_size=Vector2(0,46)
+	b.add_theme_font_size_override("font_size",19)
+	b.add_theme_color_override("font_color",INK if primary else CREAM)
+	b.add_theme_color_override("font_focus_color",INK if primary else CREAM)
+	b.add_theme_color_override("font_hover_color",INK)
+	b.add_theme_color_override("font_pressed_color",INK)
+	b.add_theme_stylebox_override("normal",style(GOLD if primary else Color("162422ed"),GOLD if primary else Color("68705af2")))
+	b.add_theme_stylebox_override("hover",style(Color("ecd39a"),GOLD))
+	b.add_theme_stylebox_override("pressed",style(Color("bc945a"),GOLD))
+	var focused:=style(Color.TRANSPARENT,CREAM)
+	focused.set_border_width_all(2)
+	b.add_theme_stylebox_override("focus",focused)
+	b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	if callback.is_valid(): b.pressed.connect(callback)
+	if initial_focus==null: initial_focus=b
+	return b
+
+func scene_bg() -> void:
+	backdrop=TextureRect.new()
+	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pin(backdrop,screen,0,0,1,1)
+	backdrop.pivot_offset=root.size*.5
+
+func shade(power: float,menu: bool) -> void:
+	var g:=Gradient.new()
+	g.offsets=PackedFloat32Array([0.,.42,1.])
+	g.colors=PackedColorArray([Color(.025,.044,.042,power),Color(.026,.043,.043,power*.77),Color(.026,.041,.041,.03)])
+	var t:=GradientTexture2D.new()
+	t.gradient=g
+	t.width=64
+	t.height=64
+	t.fill_from=Vector2.ZERO if menu else Vector2(0,1)
+	t.fill_to=Vector2(1,0) if menu else Vector2(0,.45)
+	var layer:=TextureRect.new()
+	layer.texture=t
+	layer.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pin(layer,screen,0,0,1,1)
+
+func title_background() -> void:
+	fill(screen,INK)
+	scene_bg()
+	backdrop.texture=load("res://art/title.webp")
+	shade(.82,true)
+
+func stack(x: float,y: float,width: float,parent: Control=safe) -> VBoxContainer:
+	var v:=VBoxContainer.new()
+	v.add_theme_constant_override("separation",9)
+	pin(v,parent,0,0,0,0,Vector4(x,y,x+width,y))
+	return v
+
+func menu() -> void:
+	fresh()
+	title_background()
+	var box:=stack(77,72,525)
+	var k:=label("R A M A Y A N A",23,GOLD,true)
+	box.add_child(k)
+	var big:=label("The Bow and\nthe Bough",57,CREAM,true)
+	big.add_theme_constant_override("line_spacing",-10)
+	box.add_child(big)
+	var gap:=Control.new()
+	gap.custom_minimum_size.y=12
+	box.add_child(gap)
+	var buttons:=VBoxContainer.new()
+	buttons.custom_minimum_size.x=287
+	buttons.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	buttons.add_theme_constant_override("separation",8)
+	box.add_child(buttons)
+	if director.can_continue():
+		buttons.add_child(button("Continue journey",director.resume_journey,true))
+		buttons.add_child(button("Begin in Mithila",director.new_journey))
+	else: buttons.add_child(button("Begin in Mithila",director.new_journey,true))
+	buttons.add_child(button("Choose a chapter",chapters))
+	buttons.add_child(button("Play the golden deer",director.play_fragment))
+	buttons.add_child(button("Lanka rooftop trial",director.rooftop_trial))
+	buttons.add_child(button("Display and sound",func(): director.settings(false)))
+	buttons.add_child(button("Quit",director.quit_game))
+	var footer:=label("VALMIKI’S RAMAYANA    /    BOOKS I–III",14,MUTE)
+	pin(footer,safe,0,1,1,1,Vector4(78,-53,-200,-26))
+	var credit:=button("Credits",credits)
+	credit.add_theme_font_size_override("font_size",16)
+	pin(credit,safe,1,1,1,1,Vector4(-148,-67,-36,-21))
+	initial_focus.grab_focus()
+
+func credits(engine_notices: bool=false) -> void:
+	director.mode="engine_credits" if engine_notices else "credits"
+	fresh()
+	title_background()
+	fill(screen,Color("10201feb"))
+	var title:=label("Engine notices" if engine_notices else "Credits",43,CREAM,true)
+	pin(title,safe,.075,0,.9,0,Vector4(0,25,0,93))
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	pin(scroll,safe,.075,0,.93,1,Vector4(0,111,0,-100))
+	var copy:=RichTextLabel.new()
+	copy.fit_content=true
+	copy.scroll_active=false
+	copy.selection_enabled=true
+	copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	copy.add_theme_color_override("default_color",CREAM)
+	copy.add_theme_font_size_override("normal_font_size",20)
+	var notices:=PackedStringArray()
+	if engine_notices:
+		for component in Engine.get_copyright_info():
+			notices.append(str(component.name))
+			for part in component.parts:
+				notices.append("\n".join(part.copyright)+"\n"+str(part.license))
+		var licences:=Engine.get_license_info()
+		for license_name in licences:
+			notices.append(str(license_name)+"\n"+str(licences[license_name]))
+	else:
+		for name in ["contributors","rocketbox","cinzel","godot"]:
+			notices.append(FileAccess.get_file_as_string("res://credits/"+name+".txt").strip_edges())
+	copy.text="\n\n".join(notices)
+	scroll.add_child(copy)
+	var back_button:=button("Back",credits if engine_notices else director.show_menu,true)
+	pin(back_button,safe,.075,1,.075,1,Vector4(0,-76,150,-23))
+	if not engine_notices:
+		var engine:=button("Engine notices",credits.bind(true))
+		pin(engine,safe,.075,1,.075,1,Vector4(174,-76,356,-23))
+	back_button.grab_focus()
+
+func trial_end() -> void:
+	fresh()
+	title_background()
+	var col:=stack(78,115,508)
+	col.add_child(label("Lanka",21,GOLD,true))
+	col.add_child(label("The sea wall",45,CREAM,true))
+	col.add_child(label("Hanuman reaches the last terrace.",20,CREAM))
+	col.add_child(button("Run the rooftops again",director.rooftop_trial,true))
+	col.add_child(button("Return to title",director.show_menu))
+	initial_focus.grab_focus()
+
+func chapters() -> void:
+	director.mode="chapters"
+	fresh()
+	title_background()
+	var col:=stack(78,94,520)
+	col.add_child(label("RAMAYANA",19,GOLD,true))
+	col.add_child(label("Chapters",46,CREAM,true))
+	for row in STORY.CHAPTERS:
+		var b:=button(row[0]+"    ·    "+row[1],director.replay.bind(row[2]))
+		col.add_child(b)
+	col.add_child(button("Back",director.show_menu))
+	initial_focus.grab_focus()
+
+func settings(paused: bool) -> void:
+	fresh()
+	if paused: fill(screen,Color("0b1515ee"))
+	else: title_background()
+	var col:=stack(76,62,536)
+	col.add_child(label("Display and sound",42,CREAM,true))
+	col.add_child(label("Graphics",19,GOLD))
+	var levels:=HBoxContainer.new()
+	col.add_child(levels)
+	var group:=ButtonGroup.new()
+	for i in director.profile.MODES.size():
+		var b:=button(director.profile.MODES[i],director.change_quality.bind(i),i==director.profile.quality)
+		b.toggle_mode=true
+		b.button_group=group
+		b.button_pressed=i==director.profile.quality
+		levels.add_child(b)
+	col.add_child(label(["Reduced 3D resolution and contact shadows.","Higher 3D resolution and nearby sun shadows.","Fuller foliage, finer 3D detail and 2× edge smoothing."][director.profile.quality],17,MUTE))
+	col.add_child(label("Gameplay frame rate",19,GOLD))
+	var caps:=HBoxContainer.new()
+	col.add_child(caps)
+	for fps in [30,60]:
+		caps.add_child(button(str(fps)+" FPS",director.change_fps.bind(fps),fps==director.profile.fps))
+	col.add_child(button("Adaptive resolution    "+("On" if director.profile.adaptive else "Off"),director.toggle_adaptive))
+	col.add_child(label("Master volume",19,GOLD))
+	var slider:=HSlider.new()
+	slider.min_value=0
+	slider.max_value=1
+	slider.step=.02
+	slider.value=director.profile.volume
+	slider.custom_minimum_size.y=38
+	col.add_child(slider)
+	slider.value_changed.connect(director.change_volume)
+	var back:=button("Back",director.close_settings,true)
+	col.add_child(back)
+	back.grab_focus()
+
+func story(id: String,texture: Texture2D) -> void:
+	var data: Array=STORY.SCENES[id]
+	if not in_scene:
+		fresh()
+		in_scene=true
+		scene_bg()
+		optical=ShaderMaterial.new()
+		optical.shader=preload("res://sets/film-depth.gdshader")
+		backdrop.material=optical
+		film=preload("res://scripts/film.gd").new()
+		pin(film,screen,0,0,1,1)
+		film.attach(director)
+		shade(.86,false)
+		fill(screen,Color("0d1716"),Vector4(0,0,1,0),Vector4(0,0,0,23))
+		fill(screen,Color("0d1716"),Vector4(0,1,1,1),Vector4(0,-23,0,0))
+		heading=label("",21,CREAM,true)
+		heading.add_theme_color_override("font_shadow_color",Color("172320"))
+		heading.add_theme_constant_override("shadow_outline_size",3)
+		pin(heading,safe,0,0,.70,0,Vector4(44,38,0,82))
+		speaker=label("",18,GOLD,true)
+		speaker.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		pin(speaker,safe,.09,1,.91,1,Vector4(0,-167,0,-138))
+		subtitle=label("",25,CREAM)
+		subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		subtitle.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+		pin(subtitle,safe,.12,1,.88,1,Vector4(0,-134,0,-48))
+		var next:=button("Next",director.advance_line)
+		next.add_theme_font_size_override("font_size",16)
+		pin(next,safe,1,1,1,1,Vector4(-109,-83,-28,-37))
+		var skip:=button("Skip scene",director.skip_scene)
+		skip.add_theme_font_size_override("font_size",16)
+		pin(skip,safe,1,0,1,0,Vector4(-240,36,-119,81))
+		var pause:=button("Pause",director.pause_game)
+		pause.add_theme_font_size_override("font_size",16)
+		pin(pause,safe,1,0,1,0,Vector4(-110,36,-28,81))
+	art_texture=texture
+	chapter_art=data[0]
+	var tile:=AtlasTexture.new()
+	tile.atlas=texture
+	var half:=Vector2(texture.get_width()/2,texture.get_height()/2)
+	var q:int=data[1]
+	tile.region=Rect2(Vector2((q%2)*half.x,(q/2)*half.y)+Vector2.ONE,half-Vector2(2,2))
+	tile.filter_clip=true
+	backdrop.texture=tile
+	heading.text=data[2]
+	optical.set_shader_parameter("distance_plate",load("res://art/"+str(data[0])+"-depth.webp"))
+	optical.set_shader_parameter("quadrant",Vector2(q%2,q/2))
+	optical.set_shader_parameter("lamp",1. if id in ["wedding","boons","counsel","witness"] else .0)
+	film.shot(id,director.line_idx)
+	move_camera(0.,q)
+
+func move_camera(ratio: float,quadrant: int) -> void:
+	if not in_scene: return
+	# Opaque filmed frames already supply their own environment plate.
+	backdrop.visible=not (film and film.active and film.visible and film.modulate.a>=.999)
+	if not backdrop.visible: return
+	var t:=smoothstep(0,1,ratio)
+	var sign_x:=-1. if quadrant in [1,2] else 1.
+	var z:=lerpf(1.035,1.096,t) if quadrant%2==0 else lerpf(1.099,1.041,t)
+	optical.set_shader_parameter("camera_travel",Vector2((t-.5)*.009*sign_x,(t-.5)*.003))
+	optical.set_shader_parameter("seconds",director.scene_elapsed)
+	backdrop.pivot_offset=root.size*.5
+	backdrop.scale=Vector2.ONE*z
+	backdrop.position=Vector2(lerpf(-.009,.013,t)*root.size.x*sign_x,lerpf(.004,-.006,t)*root.size.y)
+
+func line(who: String,words: String) -> void:
+	speaker.text=who
+	subtitle.text=words
+	if film: film.shot(director.scene_id,director.line_idx)
+
+func loading(name_: String) -> void:
+	if loading_name==name_ and is_instance_valid(loading_meter): return
+	fresh()
+	loading_name=name_
+	fill(screen,INK)
+	var l:=label(name_,30,CREAM,true)
+	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	pin(l,safe,.07,.40,.93,.53)
+	loading_meter=ProgressBar.new()
+	loading_meter.show_percentage=false
+	loading_meter.max_value=1.
+	loading_meter.add_theme_stylebox_override("background",style(Color("24322e"),Color("37463d")))
+	loading_meter.add_theme_stylebox_override("fill",style(GOLD,GOLD))
+	pin(loading_meter,safe,.5,.55,.5,.55,Vector4(-82,0,82,5))
+	var leave:=button("Back",director.show_menu)
+	pin(leave,safe,1,0,1,0,Vector4(-118,32,-30,77))
+
+func load_progress(value: float) -> void:
+	if is_instance_valid(loading_meter):
+		loading_meter.value=clampf(value,0.,1.)
+
+func game() -> void:
+	fresh()
+	stage_subtitle=label("",24,CREAM)
+	stage_subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	stage_subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stage_subtitle.add_theme_color_override("font_shadow_color",Color("0d1716"))
+	stage_subtitle.add_theme_constant_override("shadow_outline_size",5)
+	pin(stage_subtitle,safe,.13,1,.87,1,Vector4(0,-175,0,-101))
+	var bg:=fill(safe,Color("101e1cda"),Vector4(0,0,0,0),Vector4(28,28,531,113))
+	hint_panel=bg
+	fill(bg,GOLD,Vector4(0,0,0,1),Vector4(0,0,3,0))
+	heading=label("",22,CREAM,true)
+	pin(heading,bg,0,0,1,0,Vector4(17,6,-9,40))
+	instruction=label("",17,Color("e3e5d6"))
+	instruction.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	pin(instruction,bg,0,0,1,1,Vector4(17,39,-9,-4))
+	var pause:=button("Pause",director.pause_game)
+	pin(pause,safe,1,0,1,0,Vector4(-123,28,-28,74))
+	meter=ProgressBar.new()
+	meter.show_percentage=false
+	meter.max_value=1.
+	meter.add_theme_stylebox_override("background",style(Color("172221c8"),Color("756b51")))
+	meter.add_theme_stylebox_override("fill",style(GOLD,GOLD))
+	pin(meter,safe,.5,1,.5,1,Vector4(-115,-91,115,-80))
+	meter.hide()
+	sight=preload("res://scripts/sight.gd").new()
+	screen.add_child(sight)
+	action_button=button("",Callable(),true)
+	pin(action_button,safe,1,1,1,1,Vector4(-202,-126,-40,-58))
+	action_button.button_down.connect(func(): director.stage_action(true))
+	action_button.button_up.connect(func(): director.stage_action(false))
+	var help:={"hunt":"WASD  Move / aim     Shift  Run     RMB drag  Look     Space  Draw / release     E  Listen", "roof":"WASD  Move     Shift  Run     RMB drag  Look     Space  Gather / leap", "lift":"Hold Space to lift and draw     Release when prompted"}
+	var controls:=label(help.get(director.scene_id,""),15,CREAM)
+	controls.add_theme_color_override("font_shadow_color",Color.BLACK)
+	controls.add_theme_constant_override("shadow_outline_size",3)
+	pin(controls,safe,0,1,.78,1,Vector4(29,-45,0,-17))
+	touch_active=DisplayServer.is_touchscreen_available() or director.force_touch
+	controls.visible=not touch_active
+	stick=Panel.new()
+	var ring:=style(Color("15272273"),Color("d5c28f98"),54)
+	stick.add_theme_stylebox_override("panel",ring)
+	stick.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pin(stick,safe,0,1,0,1,Vector4(39,-166,155,-50))
+	knob=ColorRect.new()
+	knob.color=Color("d5bf88a2")
+	knob.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pin(knob,stick,.5,.5,.5,.5,Vector4(-8,-8,8,8))
+	stick.visible=touch_active and director.scene_id!="lift"
+
+func game_hint(title: String,detail: String,action: String,value: float,listen: bool) -> void:
+	if not is_instance_valid(action_button): return
+	var key:=title+"|"+detail+"|"+action
+	if last_hint!=key:
+		last_hint=key
+		heading.text=title
+		var caption:=title.is_empty() or detail.begins_with("Rama  ·") or detail.begins_with("Sita  ·")
+		hint_panel.visible=not title.is_empty()
+		stage_subtitle.text=detail if caption else ""
+		instruction.text="" if caption else detail
+		if caption and not title.is_empty():
+			hint_panel.offset_bottom=78
+		else: hint_panel.offset_bottom=113
+		action_button.text=action+("" if touch_active or action.is_empty() else ("  [E]" if listen else "  [Space]"))
+		action_button.visible=action!=""
+	meter.visible=value>=0.
+	if value>=0.: meter.value=clampf(value,0.,1.)
+
+func joystick(v: Vector2) -> void:
+	if is_instance_valid(knob):
+		knob.position=stick.size*.5+v*40.-Vector2(8,8)
+
+func pause_page() -> void:
+	fresh()
+	fill(screen,Color("0c1818ed"))
+	var c:=stack(76,85,398)
+	c.add_child(label("Paused",46,CREAM,true))
+	c.add_child(label(director.location(),20,GOLD))
+	c.add_child(button("Resume",director.unpause,true))
+	c.add_child(button("Retry checkpoint",director.retry))
+	c.add_child(button("Display and sound",func(): director.settings(true)))
+	c.add_child(button("Return to title",director.show_menu))
+	initial_focus.grab_focus()
+
+func ending() -> void:
+	fresh()
+	title_background()
+	var c:=stack(77,130,520)
+	c.add_child(label("PANCHAVATI",19,GOLD,true))
+	c.add_child(label("The witness",48,CREAM,true))
+	var ep:=label("Jatayu’s last word gives the brothers a direction.\nSouth, beyond the Godavari.",24,CREAM)
+	ep.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	c.add_child(ep)
+	c.add_child(button("Replay the golden deer",director.play_fragment,true))
+	c.add_child(button("Return to title",director.show_menu))
+	initial_focus.grab_focus()

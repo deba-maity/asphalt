@@ -1,0 +1,80 @@
+{
+  "samples_per_clip": 121,
+  "unit": "millimetres",
+  "compression_deviation": {
+    "LedgeLeap": {
+      "max_palm_mm": 0.169,
+      "max_sole_mm": 0.295,
+      "max_landmark_mm": 0.295
+    },
+    "LedgeReach": {
+      "max_palm_mm": 0.677,
+      "max_sole_mm": 0.299,
+      "max_landmark_mm": 0.677
+    },
+    "ReadTrail": {
+      "max_palm_mm": 0.328,
+      "max_sole_mm": 0.623,
+      "max_landmark_mm": 0.623
+    },
+    "RoofRun": {
+      "max_palm_mm": 0.114,
+      "max_sole_mm": 0.17,
+      "max_landmark_mm": 0.17
+    },
+    "Run": {
+      "max_palm_mm": 0.147,
+      "max_sole_mm": 0.169,
+      "max_landmark_mm": 0.169
+    },
+    "ShivaLift": {
+      "max_palm_mm": 1.085,
+      "max_sole_mm": 1.361,
+      "max_landmark_mm": 1.361
+    },
+    "Walk": {
+      "max_palm_mm": 0.742,
+      "max_sole_mm": 0.56,
+      "max_landmark_mm": 0.742
+    },
+    "WallVault": {
+      "max_palm_mm": 0.308,
+      "max_sole_mm": 0.725,
+      "max_landmark_mm": 0.725
+    },
+    "WoodlandShot": {
+      "max_palm_mm": 0.587,
+      "max_sole_mm": 0.436,
+      "max_landmark_mm": 0.587
+    }
+  },
+  "stride_calibration": {
+    "Walk": {
+      "cycle_m": 1.3011,
+      "strike_distance_fractions": [
+        0.0,
+        0.49267
+      ],
+      "sole_rms_m_per_cycle_uniform": 0.309,
+      "sole_rms_m_per_cycle_calibrated": 0.205
+    },
+    "Run": {
+      "cycle_m": 2.55218,
+      "strike_distance_fractions": [
+        0.08018,
+        0.54988
+      ],
+      "sole_rms_m_per_cycle_uniform": 0.582,
+      "sole_rms_m_per_cycle_calibrated": 0.133
+    },
+    "RoofRun": {
+      "cycle_m": 2.37659,
+      "strike_distance_fractions": [
+        0.01049,
+        0.51035
+      ],
+      "sole_rms_m_per_cycle_uniform": 0.729,
+      "sole_rms_m_per_cycle_calibrated": 0.193
+    }
+  }
+}

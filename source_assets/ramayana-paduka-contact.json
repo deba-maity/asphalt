@@ -1,0 +1,75 @@
+{
+  "unit": "millimetres",
+  "samples": [
+    {
+      "pose": "BearSandals_0.02",
+      "hand": "l",
+      "samples_over_soles": 1440,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.044
+    },
+    {
+      "pose": "BearSandals_0.02",
+      "hand": "r",
+      "samples_over_soles": 1382,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.017
+    },
+    {
+      "pose": "BearSandals_0.8",
+      "hand": "l",
+      "samples_over_soles": 1441,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.047
+    },
+    {
+      "pose": "BearSandals_0.8",
+      "hand": "r",
+      "samples_over_soles": 1382,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.017
+    },
+    {
+      "pose": "BearSandals_1.36",
+      "hand": "l",
+      "samples_over_soles": 1440,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.043
+    },
+    {
+      "pose": "BearSandals_1.36",
+      "hand": "r",
+      "samples_over_soles": 1382,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.008
+    },
+    {
+      "pose": "BearSandals_2.1",
+      "hand": "l",
+      "samples_over_soles": 1440,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.051
+    },
+    {
+      "pose": "BearSandals_2.1",
+      "hand": "r",
+      "samples_over_soles": 1382,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.012
+    },
+    {
+      "pose": "BearSandals_3.48",
+      "hand": "l",
+      "samples_over_soles": 1441,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.056
+    },
+    {
+      "pose": "BearSandals_3.48",
+      "hand": "r",
+      "samples_over_soles": 1383,
+      "above_wood_mm": 0.0,
+      "closest_to_underside_mm": 0.012
+    }
+  ]
+}

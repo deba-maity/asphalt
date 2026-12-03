@@ -1,0 +1,12 @@
+{
+  "stone": {
+    "prompt": "An original seamless PBR texture trim sheet for a third-person cinematic Ramayana game. Square flat material capture. Four equal horizontal strips, every strip tile horizontally. Top quarter: tight warm pale buff sandstone micrograin with fine chisel wear, locally varied tiny pores, plain. Second quarter: shallow repeating carved lotus petals and round sandalwood beads in ancient Mithila sandstone, antique weathering. Third quarter: an alternating carved shallow rosette and vine frieze in same stone. Bottom quarter: a narrow copper repousse floral band on aged dark bronze filling the strip. Precisely flat orthographic UV albedo atlas, delicate real material and historic hand carving, museum conservation photography, muted ochre and burnt umber. Soft even daylight from above left, no dramatic shadows, no text, lettering, panel labels, frame, dividers, or perspective.",
+    "file": "ramayana/sets/carved-sandstone.webp",
+    "original_sha256": "9b74e1378675e1a4560784a5419622d3c7d5d84645a7d81865a6d8ffdc124cfb"
+  },
+  "lanka": {
+    "prompt": "Original wide cinematic distant environment matte painting for a Ramayana game, landscape 3:2. A vast ancient island capital at blue dusk seen from the rooftops. Layer upon layer of weathered red fired clay roofs, dark timber, dusty sandstone palaces with tiered square roofs, a few resonant bronze domes and carved ledges, a far ocean horizon, monsoon violet and burnt orange smoke sky. Distant individual fires glow through a small fraction of doorways. Upper 55% deep blue smoky nightfall sky with low ember bands, mid-distance skyline in middle 20%, bottom 25% atmospheric low-contrast dark roof silhouettes. The view is level, wide, with buildings similar in scale throughout, hand-authored South Asian epic setting, ancient architecture, no contemporary structures. Matte should tile horizontally, both edges similar and dark. Extremely realistic lens texture, restrained localized warm firelight, air and depth, no figures, animals, logos, lettering or HUD.",
+    "file": "ramayana/art/lanka-distant.webp",
+    "original_sha256": "f34a36577c658e365b0a0da8017ef3d17724c86a61a8ca63e11f370ca15b2c89"
+  }
+}

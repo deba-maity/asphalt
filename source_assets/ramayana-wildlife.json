@@ -1,0 +1,17 @@
+{
+  "original": true,
+  "assets": [
+    "chital-flank.webp",
+    "chital-print.webp"
+  ],
+  "prompts": [
+    [
+      "pelt",
+      "Square seamless flat PBR albedo texture for a sculpted Indian chital, Axis axis, a golden spotted deer of the Ramayana. Fill the entire canvas with one continuous extremely realistic macro photograph of its short sleek fur unfolded flat from rump at top to shoulder at bottom; no margins, no animal silhouette, no legs, no head, no body in profile, absolutely no folds or cast shadow. UV instructions from left to right: dark narrow chestnut dorsal fur at the leftmost edge, rich honey-amber golden flank at 25% of width, warm pale cream-white underside at the central 50%, matching golden brown flank at 75%, narrow dark chestnut back at rightmost edge. Both quarter-width flank bands have dense small, varied ivory-white chital spots arranged organically in subtle longitudinal rows, larger spots on haunches at top, irregular fine hair fringes around each spot. Dorsal-edge fur darker, a thin dark stripe right at edges; no spots in the middle pale underside band. Short guard hairs brushed mostly down the texture with small eddies in the flanks, individually legible fine strands in neutral diffuse light, subtle fallow gold undertone, believable living wildlife, original surface art. Do not represent glitter, crystals, gems or metal; gold is the colour variation within real fur."
+    ],
+    [
+      "hoof",
+      "A single isolated top-down photographic game decal, a fresh paired hoofprint of an Indian chital deer sunk in dark, moist reddish river silt, clearly cloven with two long pointed almond-shaped impressions separated by a thin mud ridge, tips angled subtly together, two minor irregular dewclaw dimples at the broad back. The print is about 6 cm long in real life. Include a small, extremely thin, irregular fringe of displaced damp earth, a few broken leaf fibres and specks of pale sand. The surrounding background must be transparent. Directly overhead orthographic, soft light from upper left revealing the dark depressions with a barely raised rim, forensic wildlife footprint photograph, real texture, soft feathery irregular opacity edges suitable to blend over forest ground. Fill about 75 percent of the canvas, centred. One print only, no animal, no footprint trail, no human shoe, no border, no lettering. Naturalistic, beautiful close inspection."
+    ]
+  ]
+}

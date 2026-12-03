@@ -1,0 +1,115 @@
+{
+  "publisher": "Microsoft Rocketbox Avatar Library",
+  "license": "MIT",
+  "commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "files": [
+    {
+      "actor": "sita",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Female_Adult_05/Export/Female_Adult_05_facial.fbx",
+      "git_blob": "135baaa495f44347ef28b97fa1157ad00e658be7",
+      "sha256": "8fdc024d3a1088839712b9ea2510322d3e9b03e2f20b9f9554e4c7cb30f58d16"
+    },
+    {
+      "actor": "sita",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Female_Adult_05/Textures/f005_head_color.tga",
+      "git_blob": "7cf9fba106546281fba14bb9d67c4234e45b069c",
+      "sha256": "4e3be559aab4a52d5b55c65447daa8922e633cac049361386a185753d072f1e6"
+    },
+    {
+      "actor": "sita",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Female_Adult_05/Textures/f005_head_normal.tga",
+      "git_blob": "25be0c99e1231b421a4eb0eacb22d13cdc669a2f",
+      "sha256": "9a700fa27b8d840c22b42534a34e69e47d919524885e589dba2394e055ae2c25"
+    },
+    {
+      "actor": "lakshmana",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_08/Export/Male_Adult_08_facial.fbx",
+      "git_blob": "ca8c7532386a1a9585f3a42a4db89fda71d37cd3",
+      "sha256": "a736f359d8adb61436de72fd59ba0acac4b42d18751b22ac4d3e2b574d7a71e0"
+    },
+    {
+      "actor": "lakshmana",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_08/Textures/m014_head_color.tga",
+      "git_blob": "66e3ac3c72cfdbd661e36dd9fd98ac611f21a6e4",
+      "sha256": "5d3723b8d6f6175b26adb1f2d46ade55b19630c2cee1bd2e43dbd293c6fa7d38"
+    },
+    {
+      "actor": "lakshmana",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_08/Textures/m014_head_normal.tga",
+      "git_blob": "02be43d9b025eee79fd53de048d335ccd97be6be",
+      "sha256": "0a43fbc692b1cf9237f21c869eb2192e16057aa62e34117e569f9b0c0a2b9796"
+    },
+    {
+      "actor": "vishvamitra",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_13/Export/Male_Adult_13_facial.fbx",
+      "git_blob": "aad3459de835a3ef03cb5afc7ddb521c3bea02b0",
+      "sha256": "acf0693228d3c3bca085f724aae2965c904b38d768bc0a71ba8a4606ab806549"
+    },
+    {
+      "actor": "vishvamitra",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_13/Textures/m010_head_color.tga",
+      "git_blob": "6f53314c60a01d1ae8f425178c7ab4148603e9d3",
+      "sha256": "101064ec2886fc74a20e1c6e2b81b0c2596f25614fb5d9aa2d01cab7337e2b09"
+    },
+    {
+      "actor": "vishvamitra",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_13/Textures/m010_head_normal.tga",
+      "git_blob": "4e7cc7e66c9d8747c3d73266eeedc5cacd8bb76c",
+      "sha256": "726279842b9927e31f0e52f96c953a77346180cf1d733f1a23b5418d6843050d"
+    },
+    {
+      "actor": "bharata",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_15/Export/Male_Adult_15_facial.fbx",
+      "git_blob": "768c9adf7c383c50effac3d8916cafc0feeba5d7",
+      "sha256": "14d1e398fb0dc762eafa1e457cf8fc4f151aefc5b54c8b3e6093486b10bbb380"
+    },
+    {
+      "actor": "bharata",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_15/Textures/m204_head_color.tga",
+      "git_blob": "08011be46ab1f8a76768d633378b8ba4cb326906",
+      "sha256": "ed912ce1f56f89ef7ab24ada27fe719b628a48086f47fd84873de21e967b32c8"
+    },
+    {
+      "actor": "bharata",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_15/Textures/m204_head_normal.tga",
+      "git_blob": "bd56e123ba25d3ad0cb51c25bbd6dde530debae1",
+      "sha256": "1c3a5028793b2eaab8f6f02ff456ce76e0b9ae2d8cc96f8c824246c415fea6b2"
+    },
+    {
+      "actor": "kaikeyi",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Female_Adult_09/Export/Female_Adult_09_facial.fbx",
+      "git_blob": "19278c9fb72766e1bd33cbfa1735621480b6eb52",
+      "sha256": "4378899297e2acde9b331e6e55f83acff70ae5c26c86438231fb83770831f04a"
+    },
+    {
+      "actor": "kaikeyi",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Female_Adult_09/Textures/f009_head_color.tga",
+      "git_blob": "946e89b15a23173457d17ae3a7e6627d3e5b2166",
+      "sha256": "b311e6f30a9b587d62e4fd301354b24ea7f58a6cdf2c39abb73d46d9d40e799a"
+    },
+    {
+      "actor": "kaikeyi",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Female_Adult_09/Textures/f009_head_normal.tga",
+      "git_blob": "ffce60e5e001b7532ef841fce106446feed5ffc9",
+      "sha256": "e64c9aecd08b5e872d06ed830e17dfa83d2095702ccb5cdab6870e82bfdaabb7"
+    },
+    {
+      "actor": "dasharatha",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_05/Export/Male_Adult_05_facial.fbx",
+      "git_blob": "21d15e0c72d26121b21e34b3ca8ceb8401a61bed",
+      "sha256": "2ae6474a98d477d3c46553cb93ea3d452179afa4756db18c23e8aec97982a161"
+    },
+    {
+      "actor": "dasharatha",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_05/Textures/m009_head_color.tga",
+      "git_blob": "beb0be85c3783d4fbb15e24aba253b67ed10fadc",
+      "sha256": "2ff27ddb9b4b63ec75ab121813890c34be569c26de99687cbf29e84cb814a22e"
+    },
+    {
+      "actor": "dasharatha",
+      "source": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_05/Textures/m009_head_normal.tga",
+      "git_blob": "351bf548aaaea5926467fbbfbae38f57541fa815",
+      "sha256": "c7077420b31c5146ce30d2ead43d530d7ceeb432ead7f56db185f64496e26b6c"
+    }
+  ]
+}

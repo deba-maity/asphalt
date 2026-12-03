@@ -1,0 +1,32 @@
+{
+  "pose": "WoodlandShot 1.62 s",
+  "surfaces": [
+    {
+      "material": "Skin",
+      "triangles": 1490,
+      "area_ratio_p10_linear": 0.6084,
+      "area_ratio_p10_corrected": 0.732,
+      "area_ratio_p90_linear": 1.2434,
+      "area_ratio_p90_corrected": 1.2578,
+      "max_offset_mm": 23.0
+    },
+    {
+      "material": "Indigo",
+      "triangles": 183,
+      "area_ratio_p10_linear": 0.8082,
+      "area_ratio_p10_corrected": 0.8032,
+      "area_ratio_p90_linear": 1.1125,
+      "area_ratio_p90_corrected": 1.1209,
+      "max_offset_mm": 4.8
+    },
+    {
+      "material": "WovenGold",
+      "triangles": 464,
+      "area_ratio_p10_linear": 0.9781,
+      "area_ratio_p10_corrected": 0.9522,
+      "area_ratio_p90_linear": 1.1528,
+      "area_ratio_p90_corrected": 1.0903,
+      "max_offset_mm": 8.53
+    }
+  ]
+}

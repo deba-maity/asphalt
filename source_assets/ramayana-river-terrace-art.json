@@ -1,0 +1,16 @@
+{
+  "original": true,
+  "prompts": {
+    "river": "A single seamless photorealistic PBR albedo material tile, photographed orthographically straight down. Godavari forest streambed in the Deccan, small round smooth multicoloured river pea gravel, ochre, light grey, muted sienna and graphite pebbles a few centimetres wide, finer golden alluvial sand caught between, subtle patches grey green algae, grains of mica. Real macro detail, evenly diffuse overcast light, dry cross polarized colour capture, no baked reflections, no open water surface, no large boulders, no directional shadows. The whole frame is one 75 cm square repeatable material, around 25–35 stones across. No text, frame or layout.",
+    "roof": "A square 2 by 2 MATERIAL ATLAS of four separate original physically photographed flat surfaces for a realistic ancient island city's rooftops in a cinematic Ramayana video game, straight orthographic cross polarized diffuse albedo. Four equal square quadrants edge to edge, no gutter no words no graphics. Top left: weathered copper roof, warm bronze tone with streaks of pale celadon and verdigris oxidation, small hand hammered grain, no conspicuous seams. Top right: hand trowelled pale buff and warm limestone flat-roof terrace with very fine hairline cracks and random tiny grains, NOT a brick pattern. Bottom left: hand fired dark teal glazed architectural tiles, subtle colour variation, square tile grid of six by six with uneven aged grout. Bottom right: maroon temple weaving with subtle irregular alternating small slivers of dark madder-red and muted saffron diamond border motif over undyed cotton thread, pigment slightly faded. Comparable image scales, fine physically plausible repeatable texture detail, no props, people, shadows, letters or symbols."
+  },
+  "outputs": {
+    "river": "river-pebbles.webp",
+    "roof": [
+      "copper-awning.webp",
+      "lime-terrace.webp",
+      "blue-glaze.webp",
+      "madder-border.webp"
+    ]
+  }
+}

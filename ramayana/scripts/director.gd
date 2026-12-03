@@ -1,0 +1,594 @@
+extends Node
+
+const HUD := preload("res://scripts/hud.gd")
+const STORY := preload("res://scripts/story.gd")
+const PROFILE := preload("res://scripts/profile.gd")
+const AUDIO := preload("res://scripts/soundtrack.gd")
+const BUDGET := preload("res://scripts/display_budget.gd")
+const STAGES := {"lift":"res://lift.tscn","hunt":"res://hunt.tscn","roof":"res://roof.tscn"}
+var hud
+var resources:=preload("res://scripts/resource_queue.gd").new()
+var stage_demand:=""
+var stage_load_ms: Array[float]=[]
+var audio
+var profile:=PROFILE.new()
+var budget:=BUDGET.new()
+var mode := "menu"
+var scene_id := ""
+var line_idx := 0
+var elapsed := 0.
+var scene_elapsed := 0.
+var scene_length := 0.
+var stage: Node
+var preview: SubViewport
+var prepared_stage: Node
+var prepared_path := ""
+var prepared_mark := -1
+var prepare_cost_us: Array[int]=[]
+var wanted := ""
+var next_asset := ""
+var in_flight := {}
+var ready_assets := {}
+var previous_mode := ""
+var settings_paused := false
+var focused := true
+var force_touch := false
+var campaign_save := true
+var active_mark := 0
+var moving_touch := -1
+var aiming_touch := -1
+var action_touch := -1
+var stick_origin := Vector2.ZERO
+var drag_mouse := false
+var mouse_action:=false
+var aim_origin:=Vector2.ZERO
+var test: Node
+var startup_ms := 0
+var transition_serial := 0
+var story_texture: Texture2D
+var fresh_press := false
+var bench_start_usec := 0
+
+func _ready() -> void:
+	var args:=OS.get_cmdline_user_args()
+	force_touch="--touch" in args
+	if "--sample-audio" in args and "--soak" in args and OS.has_feature("web"):
+		get_tree().node_added.connect(func(node: Node):
+			if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
+				node.playback_type=AudioServer.PLAYBACK_TYPE_SAMPLE)
+	profile.restore("--verify" in args or "--soak" in args or "--external-input" in args)
+	audio=AUDIO.new()
+	add_child(audio)
+	hud=HUD.new()
+	hud.director=self
+	add_child(hud)
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.0001,profile.volume)))
+	get_tree().root.size_changed.connect(refresh_budget)
+	show_menu()
+	startup_ms=Time.get_ticks_msec()
+	print("RAMAYANA_TITLE_READY ms=",startup_ms," display=",DisplayServer.get_name())
+	if OS.has_feature("web") and "--measure-title" in args:
+		RenderingServer.frame_post_draw.connect(func():
+			JavaScriptBridge.eval("window.dispatchEvent(new Event('ramayana-presented'))",true),CONNECT_ONE_SHOT)
+	if "--external-input" in args or "--verify" in args or "--soak" in args:
+		test=load("res://qa/input_state.gd" if "--external-input" in args else "res://qa/journey.gd").new()
+		test.director=self
+		add_child(test)
+
+func can_continue() -> bool:
+	return profile.checkpoint in STORY.ORDER and profile.checkpoint!="end"
+
+func new_journey() -> void:
+	start_at("road",true,0)
+
+func resume_journey() -> void:
+	if can_continue(): start_at(profile.checkpoint,true,profile.hunt_mark)
+
+func play_fragment() -> void:
+	start_at("glint",false,0)
+
+func rooftop_trial() -> void:
+	start_at("roof",false,0)
+
+func replay(id: String) -> void:
+	start_at(id,false,0)
+
+func start_at(id: String,save_campaign: bool,mark: int) -> void:
+	campaign_save=save_campaign
+	active_mark=mark
+	enter(id)
+
+func remember_trail(value: int) -> void:
+	active_mark=value
+	save_checkpoint()
+
+func save_checkpoint() -> void:
+	if campaign_save:
+		profile.checkpoint=scene_id
+		profile.hunt_mark=active_mark if scene_id=="hunt" else 0
+		var saved: bool=profile.save()
+		if not saved: push_warning("Saving "+scene_id+" failed. "+profile.last_error)
+
+func dispose_stage() -> void:
+	if is_instance_valid(stage):
+		stage.clear_input()
+		stage.stop_audio()
+		remove_child(stage)
+		stage.queue_free()
+	stage=null
+	reset_input()
+
+func discard_preparation() -> void:
+	if is_instance_valid(prepared_stage):
+		preview.remove_child(prepared_stage)
+		prepared_stage.queue_free()
+	prepared_stage=null
+	prepared_path=""
+	prepared_mark=-1
+	if is_instance_valid(preview):
+		preview.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		preview.queue_free()
+	preview=null
+
+func prepare_for(path: String,mark: int) -> void:
+	if not ready_assets.has(path): return
+	if path==prepared_path and mark==prepared_mark: return
+	discard_preparation()
+	preview=SubViewport.new()
+	preview.own_world_3d=true
+	preview.size=Vector2i(144,96)
+	preview.audio_listener_enable_3d=false
+	preview.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	add_child(preview)
+	prepared_stage=(ready_assets[path] as PackedScene).instantiate()
+	prepared_stage.director=self
+	prepared_stage.entry_mark=mark
+	prepared_path=path
+	prepared_mark=mark
+	preview.add_child(prepared_stage)
+
+func pump_preparation() -> void:
+	if mode not in ["story","loading"]: return
+	var target:=wanted if mode=="loading" else next_asset
+	if target not in STAGES.values(): return
+	prepare_for(target,active_mark if mode=="loading" else 0)
+	if not is_instance_valid(prepared_stage): return
+	if not prepared_stage.prepared:
+		var before:=Time.get_ticks_usec()
+		prepared_stage.prepare_next()
+		preview.render_target_update_mode=SubViewport.UPDATE_ONCE
+		if prepare_cost_us.size()<512: prepare_cost_us.append(Time.get_ticks_usec()-before)
+	elif mode=="loading" and wanted==prepared_path:
+		stage=prepared_stage
+		prepared_stage=null
+		stage.reparent(self,false)
+		discard_preparation()
+		mode="stage"
+		hud.game()
+		stage.begin_play()
+		audio.request_music("sea-of-tile" if scene_id=="roof" else ("gold-between-trees" if scene_id=="hunt" and active_mark<2 else ("borrowed-voice" if scene_id=="hunt" else "river-road")))
+		refresh_budget()
+
+func reset_input() -> void:
+	moving_touch=-1
+	aiming_touch=-1
+	action_touch=-1
+	drag_mouse=false
+	mouse_action=false
+	aim_origin=Vector2.ZERO
+	fresh_press=false
+	if hud: hud.joystick(Vector2.ZERO)
+
+func show_menu() -> void:
+	dispose_stage()
+	discard_preparation()
+	story_texture=null
+	wanted=""
+	next_asset=""
+	ready_assets.clear()
+	stage_demand=""
+	resources.need([],"stage")
+	audio.suspend(false)
+	audio.request_music("")
+	audio.clear_effects()
+	audio.finish_line()
+	mode="menu"
+	hud.menu()
+	refresh_budget()
+
+func enter(id: String) -> void:
+	if id not in STORY.ORDER and id!="roof": id="road"
+	transition_serial+=1
+	if id!="cry" or audio.current_line!="cry-0": audio.finish_line()
+	dispose_stage()
+	scene_id=id
+	if prepared_path!="" and prepared_path!=asset_for(id): discard_preparation()
+	line_idx=0
+	elapsed=0.
+	scene_elapsed=0.
+	if id not in ["hunt","roof"]: active_mark=0
+	save_checkpoint()
+	if id=="end":
+		mode="end"
+		wanted=""
+		next_asset=""
+		story_texture=null
+		ready_assets.clear()
+		audio.request_music("empty-throne")
+		hud.ending()
+		refresh_budget()
+		return
+	var path:String=asset_for(id)
+	wanted=path
+	next_asset=asset_for(STORY.next(id)) if id in ["hunt","lift"] else ""
+	if story_texture and story_texture.resource_path==next_asset: ready_assets[next_asset]=story_texture
+	prune_assets()
+	if ready_assets.has(path):
+		activate(ready_assets[path])
+	elif STORY.SCENES.has(id) and story_texture and story_texture.resource_path==path:
+		activate(story_texture)
+	else:
+		mode="loading"
+		hud.loading("Lanka rooftops" if id=="roof" else ("Panchavati" if id=="hunt" else ("Mithila" if id=="lift" else STORY.SCENES[id][2])))
+		queue_asset(path)
+	refresh_budget()
+
+func asset_for(id: String) -> String:
+	if STAGES.has(id): return STAGES[id]
+	if STORY.SCENES.has(id): return "res://art/"+str(STORY.SCENES[id][0])+".webp"
+	return ""
+
+func queue_asset(path: String) -> void:
+	if path=="" or ready_assets.has(path) or in_flight.has(path): return
+	if path in STAGES.values():
+		stage_demand=path
+		resources.need(preload("res://scripts/stage_manifest.gd").essentials(path,profile.quality),"stage")
+		return
+	var result:=ResourceLoader.load_threaded_request(path,"",false)
+	if result in [OK,ERR_BUSY]: in_flight[path]=true
+	else: load_failed(path)
+
+func pump_stage_asset() -> void:
+	if stage_demand=="": return
+	var target:=stage_demand
+	if target!=wanted and target!=next_asset:
+		stage_demand=""
+		resources.need([],"stage")
+		return
+	var failure:=resources.failure("stage")
+	if failure!="":
+		stage_demand=""
+		resources.need([],"stage")
+		load_failed(target)
+		return
+	if not resources.ready("stage"): return
+	var before:=Time.get_ticks_usec()
+	var packed:=load(target) as PackedScene
+	if stage_load_ms.size()<256: stage_load_ms.append((Time.get_ticks_usec()-before)*.001)
+	stage_demand=""
+	resources.need([],"stage")
+	if not packed: load_failed(target); return
+	ready_assets[target]=packed
+	if mode=="loading" and target==wanted: activate(packed)
+
+func load_failed(path: String) -> void:
+	push_error("Unable to read campaign resource "+path)
+	if path==wanted:
+		mode="error"
+		hud.loading("Could not load this scene. Press Escape to return to the title.")
+		refresh_budget()
+
+func pump_loads() -> void:
+	for path: String in in_flight.keys():
+		var status:=ResourceLoader.load_threaded_get_status(path)
+		if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		in_flight.erase(path)
+		if status!=ResourceLoader.THREAD_LOAD_LOADED:
+			load_failed(path)
+			continue
+		var resource:=ResourceLoader.load_threaded_get(path)
+		if path==wanted or path==next_asset: ready_assets[path]=resource
+		if mode=="loading" and path==wanted: activate(resource)
+
+func prune_assets() -> void:
+	for path in ready_assets.keys():
+		if path!=wanted and path!=next_asset: ready_assets.erase(path)
+
+func activate(resource: Resource) -> void:
+	if scene_id in STAGES:
+		story_texture=null
+		mode="loading"
+		if not is_instance_valid(prepared_stage) or not prepared_stage.prepared:
+			hud.loading("Lanka rooftops" if scene_id=="roof" else ("Panchavati" if scene_id=="hunt" else "Mithila"))
+		prepare_for(wanted,active_mark)
+		if next_asset!="": queue_asset(next_asset)
+	else:
+		mode="story"
+		story_texture=resource as Texture2D
+		hud.story(scene_id,story_texture)
+		var data: Array=STORY.SCENES[scene_id]
+		scene_length=0.
+		for i in data[4].size(): scene_length+=line_duration(i)
+		audio.request_music(data[3])
+		update_line()
+	refresh_budget()
+	if mode=="story":
+		# The next handoff is allowed to load while its establishing shot plays.
+		next_asset=asset_for(STORY.next(scene_id))
+		if next_asset!=wanted: queue_asset(next_asset)
+	prune_assets()
+
+func _process(delta: float) -> void:
+	if not focused or (test and test.freeze_review): return
+	if not in_flight.is_empty(): pump_loads()
+	var loading_allowed:=mode in ["story","loading"]
+	if not resources.pending.is_empty() or loading_allowed: resources.pump(loading_allowed)
+	if loading_allowed: pump_stage_asset()
+	pump_preparation()
+	if mode=="loading":
+		if is_instance_valid(prepared_stage): hud.load_progress(.70+.30*prepared_stage.preparation_progress())
+		elif stage_demand!="": hud.load_progress(.70*resources.progress("stage"))
+	if mode=="story":
+		scene_elapsed+=delta
+		elapsed+=delta
+		hud.move_camera(clampf(scene_elapsed/maxf(1.,scene_length),0.,1.),STORY.SCENES[scene_id][1])
+		if hud.film: hud.film.tick(delta,scene_elapsed,elapsed)
+		if elapsed>=line_duration(line_idx): advance_line()
+	elif mode=="stage" and is_instance_valid(stage):
+		budget.observe(get_tree().root,profile)
+		stage.step(minf(.075,delta))
+
+func line_duration(index: int) -> float:
+	return audio.line_seconds(scene_id+"-"+str(index),STORY.SCENES[scene_id][4][index][2])
+
+func update_line() -> void:
+	var l:Array=STORY.SCENES[scene_id][4][line_idx]
+	hud.line(l[0],l[1])
+	audio.speak(scene_id+"-"+str(line_idx))
+
+func advance_line() -> void:
+	if mode!="story": return
+	line_idx+=1
+	elapsed=0.
+	if line_idx>=STORY.SCENES[scene_id][4].size():
+		enter(STORY.next(scene_id))
+	else: update_line()
+
+func skip_scene() -> void:
+	if mode=="story": enter(STORY.next(scene_id))
+
+func stage_complete() -> void:
+	if mode!="stage": return
+	if scene_id=="roof":
+		dispose_stage()
+		discard_preparation()
+		ready_assets.clear()
+		wanted=""
+		next_asset=""
+		audio.request_music("")
+		audio.clear_effects()
+		mode="trial_end"
+		hud.trial_end()
+		refresh_budget()
+	else: enter(STORY.next(scene_id))
+
+func stage_action(pressed: bool) -> void:
+	if mode!="stage" or not is_instance_valid(stage): return
+	if pressed:
+		if fresh_press: return
+		fresh_press=true
+	elif not fresh_press: return
+	else: fresh_press=false
+	stage.action(pressed)
+
+func pause_game() -> void:
+	if mode not in ["story","stage","loading"]: return
+	previous_mode=mode
+	mode="pause"
+	if stage:
+		stage.clear_input()
+		stage.suspend_stage(true)
+	reset_input()
+	audio.suspend(true)
+	hud.pause_page()
+	refresh_budget()
+
+func unpause() -> void:
+	mode=previous_mode
+	audio.suspend(false)
+	if mode=="story":
+		hud.story(scene_id,story_texture)
+		hud.line(STORY.SCENES[scene_id][4][line_idx][0],STORY.SCENES[scene_id][4][line_idx][1])
+	elif mode=="stage" and stage:
+		stage.suspend_stage(false)
+		hud.game()
+	elif mode=="loading":
+		if ready_assets.has(wanted): activate(ready_assets[wanted])
+		else: hud.loading("Loading")
+	refresh_budget()
+
+func retry() -> void:
+	audio.suspend(false)
+	enter(scene_id)
+
+func settings(from_pause: bool) -> void:
+	settings_paused=from_pause
+	mode="settings"
+	hud.settings(settings_paused)
+	refresh_budget()
+
+func close_settings() -> void:
+	if settings_paused:
+		mode="pause"
+		hud.pause_page()
+		refresh_budget()
+	else: show_menu()
+
+func change_quality(value: int) -> void:
+	profile.quality=clampi(value,0,2)
+	profile.save()
+	if stage: stage.apply_quality(profile.quality)
+	elif is_instance_valid(prepared_stage) and prepared_stage.build_phase>=6:
+		prepared_stage.apply_quality(profile.quality)
+	if stage_demand!="":
+		resources.need(preload("res://scripts/stage_manifest.gd").essentials(stage_demand,profile.quality),"stage")
+	budget.apply(get_tree().root,profile,false,focused,true)
+	hud.settings(settings_paused)
+
+func change_fps(value: int) -> void:
+	profile.fps=60 if value==60 else 30
+	profile.save()
+	refresh_budget()
+	hud.settings(settings_paused)
+
+func toggle_adaptive() -> void:
+	profile.adaptive=not profile.adaptive
+	profile.save()
+	budget.apply(get_tree().root,profile,false,focused,true)
+	hud.settings(settings_paused)
+
+func change_volume(value: float) -> void:
+	profile.volume=clampf(value,0.,1.)
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.0001,profile.volume)))
+	profile.save()
+
+func refresh_budget() -> void:
+	if hud: budget.apply(get_tree().root,profile,mode in ["story","stage","loading"],focused)
+	if focused and mode in ["story","loading"]: Engine.max_fps=mini(profile.fps,30)
+
+func location() -> String:
+	if stage: return stage.state_description()
+	if STORY.SCENES.has(scene_id): return STORY.SCENES[scene_id][2]
+	return "Ramayana"
+
+func _notification(what: int) -> void:
+	if not is_node_ready(): return
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
+		focused=false
+		if mode in ["stage","story","loading"]: pause_game()
+		audio.suspend(true)
+		refresh_budget()
+	elif what==NOTIFICATION_APPLICATION_FOCUS_IN:
+		focused=true
+		audio.suspend(mode in ["pause","settings"] and settings_paused or mode=="pause")
+		refresh_budget()
+
+func _input(event: InputEvent) -> void:
+	if mode.is_empty() or hud==null: return
+	if event is InputEventKey and event.echo: return
+	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
+		match mode:
+			"story","stage","loading": pause_game()
+			"pause": unpause()
+			"settings": close_settings()
+			"engine_credits": hud.credits()
+			"chapters","credits","end","trial_end","error": show_menu()
+		get_viewport().set_input_as_handled()
+		return
+	if mode=="story" and event is InputEventKey and event.pressed and event.keycode in [KEY_SPACE,KEY_ENTER,KEY_E]:
+		advance_line()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		if event.button_index==JOY_BUTTON_START:
+			if mode in ["stage","story","loading"]: pause_game()
+			elif mode=="pause": unpause()
+			get_viewport().set_input_as_handled()
+			return
+		if mode=="story" and event.button_index==JOY_BUTTON_X:
+			advance_line()
+			get_viewport().set_input_as_handled()
+			return
+	if mode!="stage" or stage==null: return
+	if event is InputEventKey:
+		if event.keycode==KEY_SPACE:
+			stage_action(event.pressed)
+			get_viewport().set_input_as_handled()
+		elif event.keycode==KEY_E and event.pressed: stage.listen()
+	elif event is InputEventJoypadButton:
+		if event.button_index==JOY_BUTTON_A: stage_action(event.pressed)
+		if event.button_index==JOY_BUTTON_Y and event.pressed: stage.listen()
+	elif event is InputEventMouseButton:
+		if event.button_index==MOUSE_BUTTON_RIGHT: drag_mouse=event.pressed
+		elif event.button_index==MOUSE_BUTTON_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
+			if event.pressed and not hovered_button():
+				mouse_action=true
+				stage_action(true)
+			elif not event.pressed and mouse_action:
+				mouse_action=false
+				stage_action(false)
+	elif event is InputEventMouseMotion and event.device!=InputEvent.DEVICE_ID_EMULATION and aiming_touch<0 and (drag_mouse or stage.takes_pointer_aim()):
+		stage.look(event.relative)
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			if hud.action_button.is_visible_in_tree() and hud.action_button.get_global_rect().has_point(event.position):
+				if action_touch<0:
+					action_touch=event.index
+					if stage.stage_id=="hunt" and stage.mode in ["watch","draw"] and aiming_touch<0:
+						aiming_touch=event.index
+						aim_origin=event.position
+					stage_action(true)
+				get_viewport().set_input_as_handled()
+				return
+			if event.position.y<115: return
+			if event.position.x>=hud.root.size.x*.5 and stage.stage_id=="hunt" and stage.mode=="watch" and action_touch<0:
+				# Open space beside the draw button leaves room to steer either way.
+				action_touch=event.index
+				aiming_touch=event.index
+				aim_origin=event.position
+				stage_action(true)
+				get_viewport().set_input_as_handled()
+				return
+			if event.position.x<hud.root.size.x*.5 and moving_touch<0:
+				moving_touch=event.index
+				stick_origin=event.position
+			elif aiming_touch<0:
+				aiming_touch=event.index
+				aim_origin=event.position
+		else:
+			if event.index==moving_touch:
+				moving_touch=-1
+				stage.touch_move=Vector2.ZERO
+				hud.joystick(Vector2.ZERO)
+			if event.index==aiming_touch: aiming_touch=-1
+			if event.index==action_touch:
+				action_touch=-1
+				stage_action(false)
+				get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		if event.index==moving_touch:
+			stage.touch_move=((event.position-stick_origin)/62.).limit_length(1.)
+			hud.joystick(stage.touch_move)
+		elif event.index==aiming_touch:
+			stage.look(event.position-aim_origin)
+			aim_origin=event.position
+
+func hovered_button() -> bool:
+	var item:=get_viewport().gui_get_hovered_control()
+	return item is BaseButton
+
+func quit_game(code: int=0) -> void:
+	if mode=="quit": return
+	mode="quit"
+	wanted=""
+	next_asset=""
+	dispose_stage()
+	discard_preparation()
+	audio.finish_line()
+	audio.set_process(false)
+	for p in audio.beds+audio.sfx:
+		p.stop()
+		p.stream=null
+	audio.effects.clear()
+	ready_assets.clear()
+	story_texture=null
+	# Audio voices retire on the mixer thread, including when tests advance simulation time.
+	var stop_at:=Time.get_ticks_msec()+160
+	resources.need([])
+	resources.need([],"stage")
+	stage_demand=""
+	while not in_flight.is_empty() or not resources.pending.is_empty() or Time.get_ticks_msec()<stop_at:
+		if not resources.pending.is_empty(): resources.pump()
+		if not in_flight.is_empty(): pump_loads()
+		await get_tree().process_frame
+	get_tree().quit(code)

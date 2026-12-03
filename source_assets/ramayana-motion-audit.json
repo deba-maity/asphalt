@@ -1,0 +1,862 @@
+{
+  "authored_anchor_m": [
+    {
+      "action": "WoodlandShot",
+      "draw_hand_error_m": 0.0000002039064810333,
+      "grip_error_m": 0.0000000614390600617298,
+      "seconds": 1.63333333333333
+    },
+    {
+      "action": "ShivaLift",
+      "draw_hand_error_m": 0.0000002039064810333,
+      "grip_error_m": 0.0000000614390600617298,
+      "seconds": 3.03333333333333
+    }
+  ],
+  "compressed_tracks": {
+    "AskMercy": {
+      "authored_keys": 18518,
+      "retained_keys": 5533,
+      "timebase_hz": 240
+    },
+    "BearSandals": {
+      "authored_keys": 28106,
+      "retained_keys": 4167,
+      "timebase_hz": 240
+    },
+    "Breathe": {
+      "authored_keys": 5324,
+      "retained_keys": 1500,
+      "timebase_hz": 240
+    },
+    "GoldInLeaves": {
+      "authored_keys": 18518,
+      "retained_keys": 3730,
+      "timebase_hz": 240
+    },
+    "HearCry": {
+      "authored_keys": 18518,
+      "retained_keys": 2705,
+      "timebase_hz": 240
+    },
+    "KeepWatch": {
+      "authored_keys": 18518,
+      "retained_keys": 2701,
+      "timebase_hz": 240
+    },
+    "LedgeLeap": {
+      "authored_keys": 9246,
+      "retained_keys": 1972,
+      "timebase_hz": 240
+    },
+    "LedgeReach": {
+      "authored_keys": 9246,
+      "retained_keys": 1900,
+      "timebase_hz": 240
+    },
+    "Listen": {
+      "authored_keys": 9686,
+      "retained_keys": 4384,
+      "timebase_hz": 240
+    },
+    "OfferPalm": {
+      "authored_keys": 18518,
+      "retained_keys": 2697,
+      "timebase_hz": 240
+    },
+    "ReadTrail": {
+      "authored_keys": 7594,
+      "retained_keys": 2059,
+      "timebase_hz": 240
+    },
+    "RecallPromise": {
+      "authored_keys": 18518,
+      "retained_keys": 5391,
+      "timebase_hz": 240
+    },
+    "RoofRun": {
+      "authored_keys": 3726,
+      "retained_keys": 902,
+      "timebase_hz": 600
+    },
+    "Run": {
+      "authored_keys": 3456,
+      "retained_keys": 720,
+      "timebase_hz": 600
+    },
+    "SeaBalance": {
+      "authored_keys": 15042,
+      "retained_keys": 2615,
+      "timebase_hz": 240
+    },
+    "ShivaLift": {
+      "authored_keys": 17320,
+      "retained_keys": 3362,
+      "timebase_hz": 240
+    },
+    "Speak": {
+      "authored_keys": 6226,
+      "retained_keys": 2399,
+      "timebase_hz": 240
+    },
+    "Walk": {
+      "authored_keys": 2902,
+      "retained_keys": 1136,
+      "timebase_hz": 600
+    },
+    "WallVault": {
+      "authored_keys": 4416,
+      "retained_keys": 1025,
+      "timebase_hz": 240
+    },
+    "WayAhead": {
+      "authored_keys": 18518,
+      "retained_keys": 3730,
+      "timebase_hz": 240
+    },
+    "WoodlandShot": {
+      "authored_keys": 10660,
+      "retained_keys": 2518,
+      "timebase_hz": 240
+    }
+  },
+  "original_clips": [
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.54
+        ],
+        "r": [
+          0.049,
+          0.483
+        ]
+      },
+      "clip": "Death01",
+      "decision": "Outside the actions in the first three chapters.",
+      "seconds": 2.40000009536743
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.004,
+          0.374
+        ],
+        "r": [
+          0.045,
+          0.626
+        ]
+      },
+      "clip": "Dodge_Left",
+      "decision": "Outside the actions in the first three chapters.",
+      "seconds": 1.29999995231628
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.05,
+          0.631
+        ],
+        "r": [
+          0.002,
+          0.381
+        ]
+      },
+      "clip": "Dodge_Right",
+      "decision": "Outside the actions in the first three chapters.",
+      "seconds": 1.29999995231628
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.055
+        ],
+        "r": [
+          0.045,
+          0.049
+        ]
+      },
+      "clip": "Drink",
+      "decision": "Outside the actions in the first three chapters.",
+      "seconds": 3.0
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.046,
+          0.051
+        ],
+        "r": [
+          0.037,
+          0.045
+        ]
+      },
+      "clip": "Hit_Chest",
+      "decision": "Outside the actions in the first three chapters.",
+      "seconds": 0.333333343267441
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.051
+        ],
+        "r": [
+          0.045,
+          0.048
+        ]
+      },
+      "clip": "Hit_Head",
+      "decision": "Outside the actions in the first three chapters.",
+      "seconds": 0.433333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.042,
+          0.051
+        ],
+        "r": [
+          0.042,
+          0.049
+        ]
+      },
+      "clip": "Hit_Shoulder_L",
+      "decision": "Outside the actions in the first three chapters.",
+      "seconds": 0.533333361148834
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.045,
+          0.051
+        ],
+        "r": [
+          0.039,
+          0.045
+        ]
+      },
+      "clip": "Hit_Shoulder_R",
+      "decision": "Outside the actions in the first three chapters.",
+      "seconds": 0.5
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.05,
+          0.055
+        ],
+        "r": [
+          0.045,
+          0.049
+        ]
+      },
+      "clip": "Idle",
+      "decision": "Retain Breathe on the fitted woodland rig.",
+      "seconds": 2.5
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.05,
+          0.051
+        ],
+        "r": [
+          0.045,
+          0.048
+        ]
+      },
+      "clip": "Idle_LookAround",
+      "decision": "Retain Listen on the fitted woodland rig.",
+      "seconds": 4.59999990463257
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.054
+        ],
+        "r": [
+          0.045,
+          0.049
+        ]
+      },
+      "clip": "Idle_Talking",
+      "decision": "Retain Speak on the fitted woodland rig.",
+      "seconds": 2.93333339691162
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.05,
+          0.055
+        ],
+        "r": [
+          0.045,
+          0.049
+        ]
+      },
+      "clip": "Interact",
+      "decision": "Reach ends at a generic point. The ceremonial lift needs two-hand contact.",
+      "seconds": 2.0
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.022,
+          0.427
+        ],
+        "r": [
+          0.029,
+          0.409
+        ]
+      },
+      "clip": "Jog_Bwd",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 0.933333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.022,
+          0.427
+        ],
+        "r": [
+          0.03,
+          0.41
+        ]
+      },
+      "clip": "Jog_Bwd_L",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 0.933333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.027,
+          0.412
+        ],
+        "r": [
+          0.026,
+          0.4
+        ]
+      },
+      "clip": "Jog_Bwd_R",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 0.933333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.059,
+          0.454
+        ],
+        "r": [
+          0.049,
+          0.453
+        ]
+      },
+      "clip": "Jog_Fwd",
+      "decision": "Retain the upper-body cadence. Rebuild the legs to place both soles over the new running stride.",
+      "seconds": 0.933333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.456
+        ],
+        "r": [
+          0.05,
+          0.452
+        ]
+      },
+      "clip": "Jog_Fwd_L",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 0.933333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.058,
+          0.45
+        ],
+        "r": [
+          0.042,
+          0.455
+        ]
+      },
+      "clip": "Jog_Fwd_R",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 0.933333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.056,
+          0.218
+        ],
+        "r": [
+          0.042,
+          0.165
+        ]
+      },
+      "clip": "Jog_Left",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 0.933333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.029,
+          0.167
+        ],
+        "r": [
+          0.048,
+          0.211
+        ]
+      },
+      "clip": "Jog_Right",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 0.933333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.044,
+          1.069
+        ],
+        "r": [
+          0.038,
+          1.099
+        ]
+      },
+      "clip": "Roll",
+      "decision": "Outside the actions in the first three chapters.",
+      "seconds": 1.46666669845581
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.054
+        ],
+        "r": [
+          0.045,
+          0.051
+        ]
+      },
+      "clip": "Shield_OneShot",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 0.833333313465118
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.07,
+          0.44
+        ],
+        "r": [
+          0.084,
+          0.315
+        ]
+      },
+      "clip": "Sprint",
+      "decision": "Pace exceeds the deer's first reveal distance.",
+      "seconds": 0.666666686534882
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.16
+        ],
+        "r": [
+          0.045,
+          0.311
+        ]
+      },
+      "clip": "Sprint_Enter",
+      "decision": "Pace exceeds the deer's first reveal distance.",
+      "seconds": 0.866666674613953
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.311
+        ],
+        "r": [
+          0.037,
+          0.16
+        ]
+      },
+      "clip": "Sprint_Exit",
+      "decision": "Pace exceeds the deer's first reveal distance.",
+      "seconds": 1.66666662693024
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.053,
+          0.068
+        ],
+        "r": [
+          0.048,
+          0.062
+        ]
+      },
+      "clip": "Sword_Block",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 1.23333334922791
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.029,
+          0.113
+        ],
+        "r": [
+          0.045,
+          0.116
+        ]
+      },
+      "clip": "Sword_Dash",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 1.56666672229767
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.049,
+          0.052
+        ],
+        "r": [
+          0.045,
+          0.049
+        ]
+      },
+      "clip": "Sword_Enter",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 1.29999995231628
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.049,
+          0.052
+        ],
+        "r": [
+          0.045,
+          0.049
+        ]
+      },
+      "clip": "Sword_Exit",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 1.29999995231628
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.102
+        ],
+        "r": [
+          0.026,
+          0.169
+        ]
+      },
+      "clip": "Sword_Heavy_A",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 0.733333349227905
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.135
+        ],
+        "r": [
+          0.036,
+          0.112
+        ]
+      },
+      "clip": "Sword_Heavy_A_Rec",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 1.0
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.049,
+          0.05
+        ],
+        "r": [
+          0.048,
+          0.051
+        ]
+      },
+      "clip": "Sword_Idle",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 1.66666662693024
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.041,
+          0.055
+        ],
+        "r": [
+          0.013,
+          0.103
+        ]
+      },
+      "clip": "Sword_Light_A",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 0.366666674613953
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.041,
+          0.061
+        ],
+        "r": [
+          0.013,
+          0.048
+        ]
+      },
+      "clip": "Sword_Light_A_Rec",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 0.5
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.053,
+          0.08
+        ],
+        "r": [
+          0.024,
+          0.067
+        ]
+      },
+      "clip": "Sword_Regular_A",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 0.433333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.134
+        ],
+        "r": [
+          0.025,
+          0.057
+        ]
+      },
+      "clip": "Sword_Regular_A_Rec",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 0.966666638851166
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.03,
+          0.078
+        ],
+        "r": [
+          0.029,
+          0.115
+        ]
+      },
+      "clip": "Sword_Regular_B",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 0.533333361148834
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.032,
+          0.135
+        ],
+        "r": [
+          0.045,
+          0.108
+        ]
+      },
+      "clip": "Sword_Regular_B_Rec",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 1.03333330154419
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.043,
+          0.494
+        ],
+        "r": [
+          0.011,
+          0.206
+        ]
+      },
+      "clip": "Sword_Regular_C",
+      "decision": "Weapon hand and silhouette belong to the court duel.",
+      "seconds": 2.0
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.048,
+          0.083
+        ],
+        "r": [
+          0.042,
+          0.084
+        ]
+      },
+      "clip": "Turn90_L",
+      "decision": "Fixed turn length conflicts with the direction-controlled tracking camera.",
+      "seconds": 2.0
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.096
+        ],
+        "r": [
+          0.044,
+          0.092
+        ]
+      },
+      "clip": "Turn90_R",
+      "decision": "Fixed turn length conflicts with the direction-controlled tracking camera.",
+      "seconds": 2.0
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.035,
+          0.234
+        ],
+        "r": [
+          0.037,
+          0.226
+        ]
+      },
+      "clip": "Walk_Bwd",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 1.33333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.035,
+          0.234
+        ],
+        "r": [
+          0.037,
+          0.226
+        ]
+      },
+      "clip": "Walk_Bwd_L",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 1.33333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.035,
+          0.234
+        ],
+        "r": [
+          0.037,
+          0.226
+        ]
+      },
+      "clip": "Walk_Bwd_R",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 1.33333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.044,
+          0.239
+        ],
+        "r": [
+          0.043,
+          0.228
+        ]
+      },
+      "clip": "Walk_Fwd",
+      "decision": "Retain Walk on the fitted woodland rig.",
+      "seconds": 1.33333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.044,
+          0.239
+        ],
+        "r": [
+          0.043,
+          0.228
+        ]
+      },
+      "clip": "Walk_Fwd_L",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 1.33333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.044,
+          0.239
+        ],
+        "r": [
+          0.043,
+          0.228
+        ]
+      },
+      "clip": "Walk_Fwd_R",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 1.33333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.051,
+          0.154
+        ],
+        "r": [
+          0.048,
+          0.126
+        ]
+      },
+      "clip": "Walk_L",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 1.33333337306976
+    },
+    {
+      "ball_height_range_m": {
+        "l": [
+          0.046,
+          0.124
+        ],
+        "r": [
+          0.055,
+          0.157
+        ]
+      },
+      "clip": "Walk_R",
+      "decision": "The tracker turns into travel. This strafe or reverse cycle is unused.",
+      "seconds": 1.33333337306976
+    }
+  ],
+  "planted_ankle_max_error_m": 0.00571189029142261,
+  "sample_rate_hz": 30
+}

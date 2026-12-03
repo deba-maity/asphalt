@@ -1,0 +1,17 @@
+THE BOW AND THE BOUGH
+
+An original adaptation of the Bala, Ayodhya and Aranya books of Valmiki’s Ramayana. The story, dialogue, musical arrangements, character costumes, motion direction and gameplay were created for this game. Voice performances use synthetic speech generated offline with Kokoro.
+
+The character bodies use the MakeHuman CC0 human mesh, skin textures and deformation targets. The facial topology and expressions derive from Microsoft Rocketbox. The movement rig and selected base motions are by Quaternius and Gonzalo Furnier under CC0. New actions, cloth, creatures and outfits were fitted and animated for the Ramayana cast. Rama, Sita, Lakshmana, Vishvamitra, Kaikeyi, Dasharatha and Bharata have individual portraits.
+
+The grove uses reduced scans and ground textures from Poly Haven. Its library and the roof-tile textures are CC0. Created artwork supplies the painted film environments, material details, flame atlas and chapter illustrations.
+
+Typography uses Cinzel by Natanael Gama. The game runs on Godot Engine.
+
+Original material sources
+https://github.com/microsoft/Microsoft-Rocketbox
+https://github.com/makehumancommunity
+https://quaternius.com/packs/universalanimationlibrary.html
+https://polyhaven.com/license
+https://github.com/hexgrad/kokoro
+https://valmikiramayan.net
