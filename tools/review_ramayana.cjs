@@ -188,7 +188,7 @@ const server = http.createServer((req,res) => {
                 await page.keyboard.press('F8');
             })().catch(err=>{errors.push(err.message);finish('RAMAYANA_RESULT {"ok":false}');});
         }
-        if(inputTest)require('./input_ramayana.cjs')(page,touchTest,output,opts.includes('--full-input'),opts.includes('--hunt-input')).then(finish).catch(err=>{
+        if(inputTest)require('./input_ramayana.cjs')(page,touchTest,output,opts.includes('--full-input'),opts.includes('--hunt-input'),opts.includes('--mithila-input'),opts.includes('--mithila-showcase')).then(finish).catch(err=>{
             errors.push(err.message);finish('RAMAYANA_RESULT '+JSON.stringify({ok:false,source:'external input'}));
         });
         let timeout;

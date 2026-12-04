@@ -1,0 +1,10 @@
+MITHILA · THE BOW OF SHIVA
+
+An original playable adaptation of the journey to Mithila, the bow ceremony and the wedding of Rama and Sita in the Bala Kanda of Valmiki’s Ramayana.
+
+The environments, costumes and character poses use original AI-generated paintings. The game drives their movement from registered drawings, painted limb layers, foot contacts and a bow that responds to the player’s grip. The voice track was produced offline with Kokoro. The music and sound design were created for The Bow and the Bough.
+
+Story reference  https://valmikiramayan.net
+Speech engine  https://github.com/hexgrad/kokoro
+Typography  Cinzel by Natanael Gama
+Game engine  Godot

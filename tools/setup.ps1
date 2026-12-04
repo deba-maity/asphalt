@@ -1,4 +1,4 @@
-param([switch]$Templates, [switch]$ReleaseTools, [string]$GodotPath)
+param([switch]$Templates, [switch]$ReleaseTools, [string]$GodotPath, [switch]$EngineOnly)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 if ($Templates) { Assert-BuildPython }
@@ -28,4 +28,6 @@ if ($ReleaseTools) {
     if (-not (Test-Path -LiteralPath $tool)) { Invoke-WebRequest -Uri $pin.rcedit.url -OutFile $tool }
     if ((Get-FileHash -LiteralPath $tool -Algorithm SHA256).Hash.ToLowerInvariant() -ne $pin.rcedit.sha256) { throw 'Pinned rcedit checksum mismatch.' }
 }
-Invoke-Godot $engineExe @('--headless','--path',(Join-Path $repo 'game'),'--editor','--import','--quit') (Join-Path $PSScriptRoot 'logs\setup-import.log')
+if (!$EngineOnly) {
+    Invoke-Godot $engineExe @('--headless','--path',(Join-Path $repo 'game'),'--editor','--import','--quit') (Join-Path $PSScriptRoot 'logs\setup-import.log')
+}

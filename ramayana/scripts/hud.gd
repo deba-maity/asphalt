@@ -36,6 +36,10 @@ var last_hint := ""
 var initial_focus: Button
 var touch_active := false
 var in_scene := false
+var painted_story:=false
+var road_help: Label
+var road_left: Button
+var road_right: Button
 
 func _ready() -> void:
 	root=Control.new()
@@ -74,9 +78,14 @@ func fresh() -> void:
 	sight=null
 	action_button=null
 	in_scene=false
+	painted_story=false
+	road_help=null
+	road_left=null
+	road_right=null
 
 func hold_story() -> void:
 	if not is_instance_valid(film): return
+	if painted_story: film.clear_input()
 	paused_film=film
 	paused_film_visible=film.visible
 	film.reparent(root,false)
@@ -189,7 +198,7 @@ func shade(power: float,menu: bool) -> void:
 func title_background() -> void:
 	fill(screen,INK)
 	scene_bg()
-	backdrop.texture=load("res://art/title.webp")
+	backdrop.texture=load("res://mithila/art/title.webp")
 	shade(.82,true)
 
 func stack(x: float,y: float,width: float,parent: Control=safe) -> VBoxContainer:
@@ -204,9 +213,10 @@ func menu() -> void:
 	var box:=stack(77,72,525)
 	var k:=label("R A M A Y A N A",23,GOLD,true)
 	box.add_child(k)
-	var big:=label("The Bow and\nthe Bough",57,CREAM,true)
+	var big:=label("Mithila" if director.mithila_preview else "The Bow and\nthe Bough",57,CREAM,true)
 	big.add_theme_constant_override("line_spacing",-10)
 	box.add_child(big)
+	if director.mithila_preview: box.add_child(label("Chapter I  ·  The bow of Shiva",24,CREAM))
 	var gap:=Control.new()
 	gap.custom_minimum_size.y=12
 	box.add_child(gap)
@@ -219,12 +229,13 @@ func menu() -> void:
 		buttons.add_child(button("Continue journey",director.resume_journey,true))
 		buttons.add_child(button("Begin in Mithila",director.new_journey))
 	else: buttons.add_child(button("Begin in Mithila",director.new_journey,true))
-	buttons.add_child(button("Choose a chapter",chapters))
-	buttons.add_child(button("Play the golden deer",director.play_fragment))
-	buttons.add_child(button("Lanka rooftop trial",director.rooftop_trial))
+	if not director.mithila_preview:
+		buttons.add_child(button("Choose a chapter",chapters))
+		buttons.add_child(button("Play the golden deer",director.play_fragment))
+		buttons.add_child(button("Lanka rooftop trial",director.rooftop_trial))
 	buttons.add_child(button("Display and sound",func(): director.settings(false)))
 	buttons.add_child(button("Quit",director.quit_game))
-	var footer:=label("VALMIKI’S RAMAYANA    /    BOOKS I–III",14,MUTE)
+	var footer:=label("THE BOW AND THE BOUGH" if director.mithila_preview else "VALMIKI’S RAMAYANA    /    BOOKS I–III",14,MUTE)
 	pin(footer,safe,0,1,1,1,Vector4(78,-53,-200,-26))
 	var credit:=button("Credits",credits)
 	credit.add_theme_font_size_override("font_size",16)
@@ -258,7 +269,8 @@ func credits(engine_notices: bool=false) -> void:
 		for license_name in licences:
 			notices.append(str(license_name)+"\n"+str(licences[license_name]))
 	else:
-		for name in ["contributors","rocketbox","cinzel","godot"]:
+		var sources:=["mithila","cinzel","godot"] if director.mithila_preview else ["contributors","mithila","rocketbox","cinzel","godot"]
+		for name in sources:
 			notices.append(FileAccess.get_file_as_string("res://credits/"+name+".txt").strip_edges())
 	copy.text="\n\n".join(notices)
 	scroll.add_child(copy)
@@ -309,7 +321,7 @@ func settings(paused: bool) -> void:
 		b.button_group=group
 		b.button_pressed=i==director.profile.quality
 		levels.add_child(b)
-	col.add_child(label(["Reduced 3D resolution and contact shadows.","Higher 3D resolution and nearby sun shadows.","Fuller foliage, finer 3D detail and 2× edge smoothing."][director.profile.quality],17,MUTE))
+	col.add_child(label(["Up to 720p in Mithila · fewer effects","Up to 900p in Mithila · layered foliage and embers","Up to 1080p in Mithila · finest painting detail and effects"][director.profile.quality],17,MUTE))
 	col.add_child(label("Gameplay frame rate",19,GOLD))
 	var caps:=HBoxContainer.new()
 	col.add_child(caps)
@@ -331,13 +343,17 @@ func settings(paused: bool) -> void:
 
 func story(id: String,texture: Texture2D) -> void:
 	var data: Array=STORY.SCENES[id]
+	var painted:=preload("res://mithila/catalog.gd").LOCATIONS.has(id)
+	if in_scene and painted_story!=painted: fresh()
 	if not in_scene:
 		fresh()
 		in_scene=true
+		painted_story=painted
 		scene_bg()
-		optical=ShaderMaterial.new()
-		optical.shader=preload("res://sets/film-depth.gdshader")
-		backdrop.material=optical
+		if not painted:
+			optical=ShaderMaterial.new()
+			optical.shader=preload("res://sets/film-depth.gdshader")
+			backdrop.material=optical
 		if is_instance_valid(paused_film) and paused_film.location==id:
 			film=paused_film
 			paused_film=null
@@ -346,14 +362,20 @@ func story(id: String,texture: Texture2D) -> void:
 			if film.viewport and film.visible: film.viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 		else:
 			release_held_story()
-			film=preload("res://scripts/film.gd").new()
+			film=load("res://mithila/film.gd").new() if painted else load("res://scripts/film.gd").new()
 			pin(film,screen,0,0,1,1)
 			film.attach(director)
-		shade(.86,false)
-		fill(screen,Color("0d1716"),Vector4(0,0,1,0),Vector4(0,0,0,23))
-		fill(screen,Color("0d1716"),Vector4(0,1,1,1),Vector4(0,-23,0,0))
+		if painted:
+			painted_caption_wash()
+		else:
+			shade(.86,false)
+			fill(screen,Color("0d1716"),Vector4(0,0,1,0),Vector4(0,0,0,23))
+			fill(screen,Color("0d1716"),Vector4(0,1,1,1),Vector4(0,-23,0,0))
 		heading=label("",21,CREAM,true)
 		heading.add_theme_color_override("font_shadow_color",Color("172320"))
+		if painted:
+			heading.add_theme_color_override("font_outline_color",Color("2b2620"))
+			heading.add_theme_constant_override("outline_size",3)
 		heading.add_theme_constant_override("shadow_outline_size",3)
 		pin(heading,safe,0,0,.70,0,Vector4(44,38,0,82))
 		speaker=label("",18,GOLD,true)
@@ -373,8 +395,29 @@ func story(id: String,texture: Texture2D) -> void:
 		var pause:=button("Pause",director.pause_game)
 		pause.add_theme_font_size_override("font_size",16)
 		pin(pause,safe,1,0,1,0,Vector4(-110,36,-28,81))
+		if painted:
+			speaker.add_theme_color_override("font_outline_color",Color("32231f"))
+			speaker.add_theme_constant_override("outline_size",3)
+			speaker.offset_top=-98
+			speaker.offset_bottom=-73
+			subtitle.offset_top=-73
+			subtitle.offset_bottom=-10
+			subtitle.add_theme_font_size_override("font_size",22)
+			subtitle.add_theme_color_override("font_shadow_color",Color("30241c"))
+			subtitle.add_theme_constant_override("shadow_outline_size",2)
+			setup_road_controls()
 	art_texture=texture
 	chapter_art=data[0]
+	if painted:
+		backdrop.texture=texture
+		heading.text=data[2]
+		road_help.visible=id=="road"
+		var touch: bool=director.force_touch or DisplayServer.is_touchscreen_available()
+		road_left.visible=id=="road" and touch
+		road_right.visible=id=="road" and touch
+		film.shot(id,director.line_idx)
+		if id=="road": road_instruction(film.road_note if film.road_note!="" else "Walk to Mithila")
+		return
 	var tile:=AtlasTexture.new()
 	tile.atlas=texture
 	var half:=Vector2(texture.get_width()/2,texture.get_height()/2)
@@ -389,8 +432,60 @@ func story(id: String,texture: Texture2D) -> void:
 	film.shot(id,director.line_idx)
 	move_camera(0.,q)
 
+func painted_caption_wash() -> void:
+	var gradient:=Gradient.new()
+	gradient.offsets=PackedFloat32Array([0.,.46,1.])
+	gradient.colors=PackedColorArray([Color("211b1b00"),Color("211b1b58"),Color("18171aba")])
+	var tex:=GradientTexture2D.new()
+	tex.gradient=gradient
+	tex.fill_from=Vector2(.5,0.)
+	tex.fill_to=Vector2(.5,1.)
+	var wash:=TextureRect.new()
+	wash.texture=tex
+	wash.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	wash.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pin(wash,screen,0,1,1,1,Vector4(0,-156,0,0))
+
+func setup_road_controls() -> void:
+	road_help=label("",16,CREAM)
+	road_help.add_theme_color_override("font_outline_color",Color("34281f"))
+	road_help.add_theme_constant_override("outline_size",3)
+	road_help.add_theme_color_override("font_shadow_color",Color("332a21"))
+	road_help.add_theme_constant_override("shadow_outline_size",3)
+	pin(road_help,safe,0,0,.72,0,Vector4(45,77,0,106))
+	road_left=button("Left",Callable())
+	road_right=button("Right",Callable())
+	pin(road_left,safe,0,1,0,1,Vector4(25,-155,113,-98))
+	pin(road_right,safe,0,1,0,1,Vector4(122,-155,212,-98))
+	road_left.button_down.connect(func(): if film and painted_story: film.set_road_touch(-1,true))
+	road_left.button_up.connect(func(): if film and painted_story: film.set_road_touch(-1,false))
+	road_right.button_down.connect(func(): if film and painted_story: film.set_road_touch(1,true))
+	road_right.button_up.connect(func(): if film and painted_story: film.set_road_touch(1,false))
+
+func road_instruction(words: String) -> void:
+	if not is_instance_valid(road_help): return
+	var keys: bool=not director.force_touch and not DisplayServer.is_touchscreen_available()
+	road_help.text=words+("    A / D or arrow keys" if keys and not words.begins_with("At the gates") else "")
+
+func mithila_end() -> void:
+	fresh()
+	scene_bg()
+	backdrop.texture=load(preload("res://mithila/catalog.gd").plate("wedding",director.profile.quality))
+	shade(.88,true)
+	var box:=stack(78,125,580)
+	box.add_child(label("Mithila",24,GOLD,true))
+	box.add_child(label("The promise fulfilled",48,CREAM,true))
+	box.add_child(label("Chapter 1 complete",22,CREAM))
+	box.add_child(button("Replay Mithila",director.replay.bind("road"),true))
+	box.add_child(button("Return to title",director.show_menu))
+	if not director.mithila_preview: box.add_child(button("Continue to Ayodhya",director.continue_from_mithila))
+	initial_focus.grab_focus()
+
 func move_camera(ratio: float,quadrant: int) -> void:
 	if not in_scene: return
+	if painted_story:
+		backdrop.visible=not (film and film.held_frame)
+		return
 	# Opaque filmed frames already supply their own environment plate.
 	backdrop.visible=not (film and (film.active or film.held_frame) and film.visible and film.modulate.a>=.999)
 	if not backdrop.visible: return
@@ -404,6 +499,8 @@ func move_camera(ratio: float,quadrant: int) -> void:
 	backdrop.position=Vector2(lerpf(-.009,.013,t)*root.size.x*sign_x,lerpf(.004,-.006,t)*root.size.y)
 
 func line(who: String,words: String) -> void:
+	speaker.visible=not director.opening_pending
+	subtitle.visible=speaker.visible
 	speaker.text=who
 	subtitle.text=words
 	if film: film.shot(director.scene_id,director.line_idx)
@@ -460,7 +557,7 @@ func game() -> void:
 	pin(action_button,safe,1,1,1,1,Vector4(-202,-126,-40,-58))
 	action_button.button_down.connect(func(): director.stage_action(true))
 	action_button.button_up.connect(func(): director.stage_action(false))
-	var help:={"hunt":"WASD  Move / aim     Shift  Run     RMB drag  Look     Space  Draw / release     E  Listen", "roof":"WASD  Move     Shift  Run     RMB drag  Look     Space  Gather / leap", "lift":"Hold Space to lift and draw     Release when prompted"}
+	var help:={"hunt":"WASD  Move / aim     Shift  Run     RMB drag  Look     Space  Draw / release     E  Listen", "roof":"WASD  Move     Shift  Run     RMB drag  Look     Space  Gather / leap", "lift":"A / D  Walk     Hold Space  Lift or draw     Release when prompted"}
 	var controls:=label(help.get(director.scene_id,""),15,CREAM)
 	controls.add_theme_color_override("font_shadow_color",Color.BLACK)
 	controls.add_theme_constant_override("shadow_outline_size",3)
@@ -476,7 +573,7 @@ func game() -> void:
 	knob.color=Color("d5bf88a2")
 	knob.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	pin(knob,stick,.5,.5,.5,.5,Vector4(-8,-8,8,8))
-	stick.visible=touch_active and director.scene_id!="lift"
+	stick.visible=touch_active
 
 func game_hint(title: String,detail: String,action: String,value: float,listen: bool) -> void:
 	if not is_instance_valid(action_button): return

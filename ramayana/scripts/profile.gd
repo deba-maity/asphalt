@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://journey.cfg"
-const MODES := ["Normal", "High", "Extreme"]
+const MODES := preload("res://mithila/catalog.gd").PRESETS
 const CAPS := [30,60]
 var config := ConfigFile.new()
 var path := PATH
@@ -14,8 +14,8 @@ var checkpoint := ""
 var hunt_mark := 0
 var last_error := ""
 
-func restore(testing: bool) -> void:
-	path=PATH
+func restore(testing: bool,mithila_preview: bool=false) -> void:
+	path="user://mithila.cfg" if mithila_preview else PATH
 	if testing:
 		var id:="local"
 		for arg in OS.get_cmdline_user_args():

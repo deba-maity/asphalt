@@ -1,5 +1,5 @@
 // Playwright and CDP deliver input only to the dedicated project's headless WebGL canvas.
-module.exports=async function inputJourney(page,touch,output,full=false,huntOnly=false) {
+module.exports=async function inputJourney(page,touch,output,full=false,huntOnly=false,mithilaOnly=false,mithilaShowcase=false) {
     const path=require('node:path');
     const fs=require('node:fs');
     const checks=[];
@@ -28,11 +28,13 @@ module.exports=async function inputJourney(page,touch,output,full=false,huntOnly
         await page.waitForTimeout(160);
     };
     const begin=Date.now();
+    if(mithilaShowcase)return require('./mithila_showcase.cjs')({page,wait,click});
+    if(mithilaOnly)return require('./input_mithila.cjs')({page,touch,output,box,state,wait,confirm,checks,click,send,finger});
     await click('Display and sound');
-    await click('High');
+    await click('HD');
     await click('60 FPS');
-    confirm((await wait(s=>s.quality===1&&s.cap===60,'High and 60 FPS')).mode==='settings','High and 60 FPS can be selected independently.');
-    await click('Normal');await click('30 FPS');await click('Back');
+    confirm((await wait(s=>s.quality===1&&s.cap===60,'HD and 60 FPS')).mode==='settings','HD and 60 FPS can be selected independently.');
+    await click('Smooth');await click('30 FPS');await click('Back');
     await click('Begin in Mithila');
     await wait(s=>s.scene==='road'&&s.mode==='story','Opening road');
     await click('Skip scene');await wait(s=>s.scene==='janaka'&&s.mode==='story','Court');
@@ -55,6 +57,7 @@ module.exports=async function inputJourney(page,touch,output,full=false,huntOnly
         await click('Continue journey');await wait(s=>s.scene==='thunder'&&s.mode==='story','Saved court reaction');
         confirm(true,'Continue restores the bow report after reloading the running game.');
         for(const chapter of ['thunder','wedding','boons','departure','sandals','regent','seasons','janasthana','counsel']){
+            if(chapter==='boons')await click('Continue to Ayodhya');
             await wait(s=>s.scene===chapter&&s.mode==='story','Campaign handoff '+chapter);
             await click('Skip scene');
         }
@@ -111,7 +114,7 @@ module.exports=async function inputJourney(page,touch,output,full=false,huntOnly
             const landing=await state();
             for(const [quality,cap] of [[2,60],[1,30],[0,30]]){
                 await click('Pause');await click('Display and sound');
-                await click(['Normal','High','Extreme'][quality]);await click(cap+' FPS');
+                await click(['Smooth','HD','Ultra HD'][quality]);await click(cap+' FPS');
                 await wait(v=>v.quality===quality&&v.cap===cap&&v.batched===(quality===0),'Live roof material switch');
                 await click('Back');await click('Resume');
                 s=await wait(v=>v.mode==='stage'&&v.active_cap===cap,'Resume the selected frame cap',60000);

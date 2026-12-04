@@ -30,12 +30,12 @@ module.exports=async function installRecorder(page,output) {
             const stream=canvas.captureStream(30);
             // This track carries only the final game mix inside the test page.
             for(const [context,tap] of taps){
-                if(context.state!=='running') continue;
+                if(context.state==='closed') continue;
                 const track=tap.stream.getAudioTracks()[0];
                 if(track){stream.addTrack(track.clone());break;}
             }
             const audio=stream.getAudioTracks().length>0;
-            const types=audio?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']:['video/webm;codecs=vp9','video/webm;codecs=vp8'];
+            const types=audio?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus']:['video/webm;codecs=vp8','video/webm;codecs=vp9'];
             const type=types.find(x=>MediaRecorder.isTypeSupported(x));
             const writer=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6500000});
             const pieces=[];

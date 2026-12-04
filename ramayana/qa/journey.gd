@@ -55,6 +55,7 @@ var capture_only := false
 var study_film:=false
 var study_motion:=false
 var chapter_takes:=false
+var mithila_only:=false
 var latch_wait:=0.
 var study_camera:=false
 var check_cinematic_pause:=false
@@ -85,6 +86,11 @@ var off_target := false
 var aiming := false
 var restored_last_mark := false
 var trail_contact := {}
+var painted_frames: Array=[]
+var previous_painted_bucket:=""
+var ritual_samples:=0
+var ritual_grip_max:=0.
+var ritual_string_max:=0.
 var hand_samples := 0
 var max_grip_error := 0.
 var max_anchor_slip := 0.
@@ -132,6 +138,7 @@ func _ready() -> void:
 			film_shots=[["sky",0],["sky",1],["sky",2],["sky",2,2.31,"impact"],["witness",1]]
 		if arg=="--study-motion": study_motion=true
 		if arg=="--chapter-takes": chapter_takes=true
+		if arg=="--mithila-only": mithila_only=true
 		if arg=="--study-camera": study_camera=true
 		if arg in ["--trace-gpu","--trace-cpu"]: trace_gpu=OS.has_feature("web")
 		if arg=="--forest-profile":
@@ -142,6 +149,7 @@ func _ready() -> void:
 	baseline_title_memory=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	check(director.stage==null and director.ready_assets.is_empty(),"Title starts with no 3D encounter assets")
 	for entry in director.STORY.CHAPTERS:
+		if mithila_only and entry[2]!="road": continue
 		var previous: int=director.STORY.ORDER.find(entry[2])-1
 		check(previous<0 or director.STORY.chapter(director.STORY.ORDER[previous])<director.STORY.chapter(entry[2]),"Chapter replay opens at the first scene of "+str(entry[0]))
 	capture("title")
@@ -173,7 +181,13 @@ func _process(delta: float) -> void:
 	second+=delta
 	if total<60.: first_minute.append(ms)
 	var bucket:String=director.mode+("/"+director.scene_id if director.mode in ["stage","story"] else "")
-	if director.mode=="story" and director.opening_pending: bucket="preparing/road"
+	if director.mode=="story" and director.opening_pending: bucket="preparing/"+director.scene_id
+	if director.mode=="stage" and director.scene_id=="lift" and director.stage and director.stage.braced:
+		var trial=director.stage
+		if trial.clock>=1.78 and trial.clock<3.20:
+			ritual_samples+=1
+			ritual_grip_max=maxf(ritual_grip_max,trial.hero.hand_far.distance_to(trial.bow.position-trial.hero.position))
+			ritual_string_max=maxf(ritual_string_max,trial.hero.hand_near.distance_to(trial.bow.in_scene(trial.bow.taut_center)-trial.hero.position))
 	if director.mode=="story" and director.hud.film and director.hud.film.active and director.hud.film.visible and director.hud.film.clock>.5 and not freeze_review:
 		var scene: String=director.scene_id
 		if not film_sampling.has(scene): film_sampling[scene]={"milliseconds":.0,"presentations":0}
@@ -185,14 +199,22 @@ func _process(delta: float) -> void:
 		var context:=bucket+" "+str(director.scene_id)+"/"+str(director.line_idx)
 		if director.mode=="stage" and director.scene_id=="hunt" and director.stage:
 			context+=" marker "+str(director.stage.mark)+" "+director.stage.mode+" "+director.stage.deer_clip
-		if is_instance_valid(director.prepared_stage): context+=" prep "+str(director.prepared_stage.build_phase)+" "+str(director.prepared_stage.warmup.last_group)
+		if is_instance_valid(director.prepared_stage):
+			context+=" prep "+str(director.prepared_stage.build_phase)
+			if director.prepared_stage.stage_id!="lift": context+=" "+str(director.prepared_stage.warmup.last_group)
 		if ms>=80. and long_intervals.size()<300:
 			long_intervals.append([snappedf(total,.001),snappedf(ms,.01),trace_state,context])
 		if context!=trace_state:
 			trace_state=context
 			JavaScriptBridge.eval("window.ramaFrameContext="+JSON.stringify(context),true)
-	if not windows.has(bucket): windows[bucket]=[]
-	windows[bucket].append(ms)
+	# The elapsed interval belongs to the preceding state. In particular, first-use
+	# shader compilation finishes before the first spoken road frame is available.
+	var interval_bucket:=bucket
+	if mithila_only:
+		if not previous_painted_bucket.is_empty(): interval_bucket=previous_painted_bucket
+		previous_painted_bucket=bucket
+	if not windows.has(interval_bucket): windows[interval_bucket]=[]
+	windows[interval_bucket].append(ms)
 	if freeze_review:
 		if JavaScriptBridge.eval("Boolean(window.ramayanaCaptured && window.ramayanaCaptured["+JSON.stringify(waiting_for_capture)+"])",true):
 			freeze_review=false
@@ -207,6 +229,12 @@ func _process(delta: float) -> void:
 		peaks["resources"]=maxi(resources,int(peaks.get("resources",0)))
 		metrics.append([snappedf(total,.01),bucket,nodes,resources,director.budget.current,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		if director.scene_id in director.MITHILA.LOCATIONS:
+			var painted=null
+			if director.mode=="story" and director.hud.film: painted=director.hud.film.view
+			elif director.mode=="stage" and director.stage: painted=director.stage.view
+			if painted and painted.frame_ready:
+				painted_frames.append([snappedf(total,.01),bucket,painted.target_pixels.x,painted.target_pixels.y,painted.scale_factor])
 		if director.mode=="stage" and director.scene_id=="hunt":
 			var hunter: Vector4=director.stage.figure_shadow.surface.get_shader_parameter("footprint_bounds")
 			shadow_areas.append((hunter.z-hunter.x)*(hunter.w-hunter.y))
@@ -281,6 +309,22 @@ func _process(delta: float) -> void:
 			alternate=not alternate
 			director.rooftop_trial()
 		return
+	if director.mode=="chapter_end":
+		if not mithila_only:
+			director.continue_from_mithila()
+			return
+		cycles+=1
+		check(run_path==["road","janaka","lift","thunder","wedding"],"All five Mithila scenes reach the chapter ending")
+		completed_paths.append({"seconds":snappedf(total-run_started,.01),"scenes":run_path.duplicate()})
+		run_path.clear()
+		run_started=total
+		if total>=duration: finish()
+		else:
+			director.new_journey()
+			stage_key=0
+			current=""
+			step_age=0.
+		return
 	if director.mode=="end":
 		if test_render and not captures.has("end"):
 			capture("end")
@@ -313,6 +357,8 @@ func _process(delta: float) -> void:
 	if director.mode=="story":
 		if recording=="ceremonial-lift": motion_clip("ceremonial-lift",false)
 		if recording=="rama-draw": motion_clip("rama-draw",false)
+		if current=="road" and director.hud.film:
+			director.hud.film.set_road_touch(1,not director.hud.film.reached_gate())
 		if chapter_takes and review_chapter_line(): return
 		if current in ["road","wedding","seasons","glint","cry","witness"]: capture(current)
 		if fast_story and step_age>(.65 if test_render else .15):
@@ -573,7 +619,17 @@ func review_film(delta: float) -> void:
 		director.pause_game()
 		check(director.hud.paused_film==film and not film.is_visible_in_tree() and film.viewport.render_target_update_mode==SubViewport.UPDATE_DISABLED,"Pausing the shot stops its viewport and retains the cast")
 		return
-	if film.selection[0]=="maricha":
+	if preload("res://mithila/catalog.gd").LOCATIONS.has(shot[0]):
+		check(film.view.frame_ready and film.viewport.disable_3d,"A painted frame is ready in "+str(shot))
+		match str(shot[0]):
+			"road":
+				check(film.actors.has("rama") and film.actors.rama.paint.texture!=null,"Rama has a painted travelling rig")
+				check(film.actors.size()==3 and is_instance_valid(film.actors.vishvamitra.staff),"The three travellers and staff are present")
+			"wedding":
+				check(film.actors.has("groom") and film.actors.has("bride"),"Rama and Sita appear in their wedding clothes")
+			_:
+				check(film.actors.has("court-rama") and film.actors.has("janaka"),"Rama is received at Janaka's court")
+	elif film.selection[0]=="maricha":
 		check(film.tableau.rig.find_bone("Jaw")>=0 and film.tableau.rig.find_bone("LidL")>=0 and is_instance_valid(film.tableau.twig.mesh),"The browsing stag has an articulated face and a responsive branch")
 	elif film.selection[0]=="jatayu":
 		check(is_instance_valid(film.bird_rig) and film.bird_player.is_playing(),"Jatayu's articulated flight plays in "+str(shot))
@@ -623,12 +679,15 @@ func review_pause() -> void:
 	director.pause_game()
 	director.settings(true)
 	director.change_quality((original+1)%3)
-	check(not is_instance_valid(director.hud.paused_film),"Changing quality replaces the suspended materials")
+	var painted: bool=preload("res://mithila/catalog.gd").LOCATIONS.has(director.scene_id)
+	if painted: check(is_instance_valid(director.hud.paused_film),"Changing painted resolution retains the actor pose")
+	else: check(not is_instance_valid(director.hud.paused_film),"Changing quality replaces the suspended materials")
 	director.change_quality(original)
 	director.change_fps(target_cap)
 	director.close_settings()
 	director.unpause()
-	check(director.hud.film.get_instance_id()!=pause_sample.id and is_equal_approx(pause_sample.at,director.hud.film.resume_clock),"A rebuilt quality profile keeps the film's time")
+	if painted: check(director.hud.film.get_instance_id()==pause_sample.id and is_equal_approx(pause_sample.at,director.hud.film.clock),"A painted quality change retains the same take")
+	else: check(director.hud.film.get_instance_id()!=pause_sample.id and is_equal_approx(pause_sample.at,director.hud.film.resume_clock),"A rebuilt quality profile keeps the film's time")
 	pause_sample.clear()
 
 func finish() -> void:
@@ -638,7 +697,7 @@ func finish() -> void:
 		check(power_profile.index>=power_profile.CASES.size(),"Sampled the same shot with rendering and acting isolated")
 	elif forest_profile:
 		check(forest_profile.index>=forest_profile.CASES.size(),"All forest render passes were measured at a fixed camera and scale")
-	elif not roof_only and not study_film and failures.is_empty():
+	elif not mithila_only and not roof_only and not study_film and failures.is_empty():
 		check(max_grip_error<.008 and hand_samples>0,"Bow stays seated in the animated hand")
 		check(trail_contact.get(1,INF)<.055 and trail_contact.get(2,INF)<.055,"Rama touches both hoofprints within 5.5 cm")
 	for value in director.prepare_cost_us: prep_ms.append(value*.001)
@@ -651,6 +710,9 @@ func finish() -> void:
 		"construction_steps_ms":distribution(prep_ms),"roof_routes":visited_roofs,"peak_flame_sheets":peak_flames,"largest_ledge_hand_gap_m":largest_catch_gap,"palm_plane_error_m":largest_palm_plane,"catch_transition_m":largest_catch_snap,"leading_sole_at_impact_m":largest_landing_gap,"title_nodes":baseline_title_memory,"wait_frames":waiting_frames,"first_minute":distribution(first_minute),"states":stats,"peaks":peaks,
 		"motion_markers":markers,"scene_script_load_ms":distribution(director.stage_load_ms),"minimum_fingertip_to_print_m":trail_contact,"hand_samples":hand_samples,"max_grip_gap_m":max_grip_error,"largest_planted_ankle_step_m":max_anchor_slip,"path":path,"samples":metrics}
 	data["completed_paths"]=completed_paths
+	if mithila_only:
+		data["painted_surface_samples"]=painted_frames
+		data["bow_contact"]={"samples":ritual_samples,"grip_max_painted_units":ritual_grip_max,"string_max_painted_units":ritual_string_max}
 	data["opening_cast_preparation_ms"]=director.opening_prepare_ms
 	if not shadow_areas.is_empty():
 		shadow_areas.sort()

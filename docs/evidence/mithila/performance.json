@@ -1,0 +1,543 @@
+{
+  "engine": "4.7.2-stable (official)",
+  "qa_machine": "Intel Core i7-1185G7, Intel Iris Xe, 32 GB RAM",
+  "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "output_pixels": [
+    1920,
+    1080
+  ],
+  "web_pack_sha256": "f0887aa1aad11b8216abff970d03cfa45ec908a3dc0f9401cfd63525568b251d",
+  "capture": "Dedicated offscreen Chromium headless shell with hardware graphics, audio and normal dialogue timing. The 30 FPS Smooth endurance run completed the chapter in progress after ten minutes. Each remaining run played one chapter.",
+  "active_mean_definition": "Total active-frame count divided by total active-frame elapsed time across the five scenes. Each interval is assigned to the preceding state. Preparation, menus and transitions are excluded. Per-scene percentiles are reported separately.",
+  "regression_checks": {
+    "keyboard": 12,
+    "touch": 12,
+    "painted_frames_per_input_run": 10,
+    "windows_pack_and_fresh_source": "Both completed all five scenes using natural dialogue timing and a headless display."
+  },
+  "platform_telemetry": "Die temperature was unavailable. Windows PDH reports the platform thermal zone and total package power.",
+  "profiles": [
+    {
+      "preset": "Smooth",
+      "cap_fps": 30,
+      "elapsed_game_seconds": 672.83,
+      "completed_chapters": 8,
+      "active_frames": 19735,
+      "active_mean_fps": 29.99,
+      "longest_active_interval_ms": 69.83,
+      "active_intervals_over_100_ms": 0,
+      "observed_scene_pixels": [
+        [
+          1280,
+          720
+        ],
+        [
+          1280,
+          720
+        ]
+      ],
+      "last_road_cast_preparation_ms": 1136.47,
+      "max_per_scene_p95_ms": 34.74,
+      "scenes": {
+        "story/road": {
+          "frames": 5291,
+          "mean_fps": 30.01,
+          "p95_ms": 34.635,
+          "p99_ms": 36.09,
+          "max_ms": 57.3
+        },
+        "story/janaka": {
+          "frames": 4935,
+          "mean_fps": 30.0,
+          "p95_ms": 34.585,
+          "p99_ms": 35.92,
+          "max_ms": 53.96
+        },
+        "stage/lift": {
+          "frames": 1576,
+          "mean_fps": 29.86,
+          "p95_ms": 34.625,
+          "p99_ms": 36.37,
+          "max_ms": 69.83
+        },
+        "story/thunder": {
+          "frames": 3488,
+          "mean_fps": 29.99,
+          "p95_ms": 34.74,
+          "p99_ms": 36.725,
+          "max_ms": 40.62
+        },
+        "story/wedding": {
+          "frames": 4445,
+          "mean_fps": 30.0,
+          "p95_ms": 34.585,
+          "p99_ms": 35.895,
+          "max_ms": 50.86
+        }
+      },
+      "opening_preparation": {
+        "preparing/janaka": {
+          "frames": 56,
+          "max_ms": 44.18
+        },
+        "preparing/road": {
+          "frames": 240,
+          "max_ms": 152.62
+        },
+        "preparing/thunder": {
+          "frames": 56,
+          "max_ms": 48.05
+        },
+        "preparing/wedding": {
+          "frames": 32,
+          "max_ms": 38.65
+        }
+      },
+      "browser_peak_working_set_mib": 1140.4,
+      "platform_zone_range_c": [
+        52.0,
+        80.0
+      ],
+      "platform_package_power_median_w": 12.7,
+      "bow_grip_max_painted_units": 3.41196900990326e-05,
+      "bow_string_max_painted_units": 8.7738037109375e-05,
+      "platform_zone_median_c": 56.0,
+      "platform_zone_peak_after_30s_c": 61.0
+    },
+    {
+      "preset": "Smooth",
+      "cap_fps": 60,
+      "elapsed_game_seconds": 84.31,
+      "completed_chapters": 1,
+      "active_frames": 4913,
+      "active_mean_fps": 59.93,
+      "longest_active_interval_ms": 59.18,
+      "active_intervals_over_100_ms": 0,
+      "observed_scene_pixels": [
+        [
+          1280,
+          720
+        ],
+        [
+          1280,
+          720
+        ]
+      ],
+      "last_road_cast_preparation_ms": 1448,
+      "max_per_scene_p95_ms": 18.07,
+      "scenes": {
+        "story/road": {
+          "frames": 1319,
+          "mean_fps": 59.94,
+          "p95_ms": 18.07,
+          "p99_ms": 18.89,
+          "max_ms": 59.18
+        },
+        "story/janaka": {
+          "frames": 1228,
+          "mean_fps": 59.96,
+          "p95_ms": 17.91,
+          "p99_ms": 18.555,
+          "max_ms": 31.07
+        },
+        "stage/lift": {
+          "frames": 394,
+          "mean_fps": 59.78,
+          "p95_ms": 18.01,
+          "p99_ms": 18.74,
+          "max_ms": 51.42
+        },
+        "story/thunder": {
+          "frames": 867,
+          "mean_fps": 59.92,
+          "p95_ms": 17.96,
+          "p99_ms": 18.555,
+          "max_ms": 34.09
+        },
+        "story/wedding": {
+          "frames": 1105,
+          "mean_fps": 59.94,
+          "p95_ms": 18.005,
+          "p99_ms": 18.7,
+          "max_ms": 31.45
+        }
+      },
+      "opening_preparation": {
+        "preparing/janaka": {
+          "frames": 7,
+          "max_ms": 43.66
+        },
+        "preparing/road": {
+          "frames": 30,
+          "max_ms": 160.75
+        },
+        "preparing/thunder": {
+          "frames": 7,
+          "max_ms": 46.48
+        },
+        "preparing/wedding": {
+          "frames": 4,
+          "max_ms": 34.99
+        }
+      },
+      "browser_peak_working_set_mib": 1096.4,
+      "platform_zone_range_c": [
+        53.0,
+        75.0
+      ],
+      "platform_package_power_median_w": 14.2,
+      "bow_grip_max_painted_units": 3.0517578125e-05,
+      "bow_string_max_painted_units": 9.81172852334566e-05,
+      "platform_zone_median_c": 58.0,
+      "platform_zone_peak_after_30s_c": 59.0
+    },
+    {
+      "preset": "HD",
+      "cap_fps": 30,
+      "elapsed_game_seconds": 84.56,
+      "completed_chapters": 1,
+      "active_frames": 2467,
+      "active_mean_fps": 29.98,
+      "longest_active_interval_ms": 89.42,
+      "active_intervals_over_100_ms": 0,
+      "observed_scene_pixels": [
+        [
+          1600,
+          900
+        ],
+        [
+          1600,
+          900
+        ]
+      ],
+      "last_road_cast_preparation_ms": 1402.63,
+      "max_per_scene_p95_ms": 35.445,
+      "scenes": {
+        "story/road": {
+          "frames": 661,
+          "mean_fps": 30.01,
+          "p95_ms": 34.65,
+          "p99_ms": 36.155,
+          "max_ms": 53.23
+        },
+        "story/janaka": {
+          "frames": 618,
+          "mean_fps": 30.01,
+          "p95_ms": 34.425,
+          "p99_ms": 36.07,
+          "max_ms": 50.73
+        },
+        "stage/lift": {
+          "frames": 198,
+          "mean_fps": 29.76,
+          "p95_ms": 35.445,
+          "p99_ms": 36.24,
+          "max_ms": 89.42
+        },
+        "story/thunder": {
+          "frames": 435,
+          "mean_fps": 29.99,
+          "p95_ms": 34.645,
+          "p99_ms": 35.4,
+          "max_ms": 37.13
+        },
+        "story/wedding": {
+          "frames": 555,
+          "mean_fps": 29.97,
+          "p95_ms": 34.435,
+          "p99_ms": 34.99,
+          "max_ms": 50.28
+        }
+      },
+      "opening_preparation": {
+        "preparing/janaka": {
+          "frames": 7,
+          "max_ms": 44.07
+        },
+        "preparing/road": {
+          "frames": 31,
+          "max_ms": 138.48
+        },
+        "preparing/thunder": {
+          "frames": 7,
+          "max_ms": 48.73
+        },
+        "preparing/wedding": {
+          "frames": 4,
+          "max_ms": 33.77
+        }
+      },
+      "browser_peak_working_set_mib": 1116.7,
+      "platform_zone_range_c": [
+        52.0,
+        75.0
+      ],
+      "platform_package_power_median_w": 12.5,
+      "bow_grip_max_painted_units": 3.41196900990326e-05,
+      "bow_string_max_painted_units": 9.46975051192567e-05,
+      "platform_zone_median_c": 55.0,
+      "platform_zone_peak_after_30s_c": 56.0
+    },
+    {
+      "preset": "HD",
+      "cap_fps": 60,
+      "elapsed_game_seconds": 84.28,
+      "completed_chapters": 1,
+      "active_frames": 4911,
+      "active_mean_fps": 59.9,
+      "longest_active_interval_ms": 73.48,
+      "active_intervals_over_100_ms": 0,
+      "observed_scene_pixels": [
+        [
+          1600,
+          900
+        ],
+        [
+          1600,
+          900
+        ]
+      ],
+      "last_road_cast_preparation_ms": 1437.08,
+      "max_per_scene_p95_ms": 18.26,
+      "scenes": {
+        "story/road": {
+          "frames": 1319,
+          "mean_fps": 59.92,
+          "p95_ms": 18.075,
+          "p99_ms": 18.595,
+          "max_ms": 55.3
+        },
+        "story/janaka": {
+          "frames": 1228,
+          "mean_fps": 59.96,
+          "p95_ms": 18.09,
+          "p99_ms": 19.67,
+          "max_ms": 33.2
+        },
+        "stage/lift": {
+          "frames": 394,
+          "mean_fps": 59.51,
+          "p95_ms": 18.26,
+          "p99_ms": 19.03,
+          "max_ms": 73.48
+        },
+        "story/thunder": {
+          "frames": 866,
+          "mean_fps": 59.92,
+          "p95_ms": 17.995,
+          "p99_ms": 18.5,
+          "max_ms": 33.69
+        },
+        "story/wedding": {
+          "frames": 1104,
+          "mean_fps": 59.94,
+          "p95_ms": 17.74,
+          "p99_ms": 18.145,
+          "max_ms": 35.18
+        }
+      },
+      "opening_preparation": {
+        "preparing/janaka": {
+          "frames": 7,
+          "max_ms": 45.23
+        },
+        "preparing/road": {
+          "frames": 31,
+          "max_ms": 144.1
+        },
+        "preparing/thunder": {
+          "frames": 7,
+          "max_ms": 51.39
+        },
+        "preparing/wedding": {
+          "frames": 4,
+          "max_ms": 34.49
+        }
+      },
+      "browser_peak_working_set_mib": 1117.0,
+      "platform_zone_range_c": [
+        56.0,
+        75.0
+      ],
+      "platform_package_power_median_w": 15.7,
+      "bow_grip_max_painted_units": 3.41196900990326e-05,
+      "bow_string_max_painted_units": 9.42462356761098e-05,
+      "platform_zone_median_c": 58.0,
+      "platform_zone_peak_after_30s_c": 60.0
+    },
+    {
+      "preset": "Ultra HD",
+      "cap_fps": 30,
+      "elapsed_game_seconds": 84.58,
+      "completed_chapters": 1,
+      "active_frames": 2465,
+      "active_mean_fps": 29.97,
+      "longest_active_interval_ms": 112.97,
+      "active_intervals_over_100_ms": 1,
+      "observed_scene_pixels": [
+        [
+          1920,
+          1080
+        ],
+        [
+          1920,
+          1080
+        ]
+      ],
+      "last_road_cast_preparation_ms": 1415.13,
+      "max_per_scene_p95_ms": 35.1,
+      "scenes": {
+        "story/road": {
+          "frames": 661,
+          "mean_fps": 30.01,
+          "p95_ms": 34.465,
+          "p99_ms": 35.535,
+          "max_ms": 49.48
+        },
+        "story/janaka": {
+          "frames": 617,
+          "mean_fps": 30.0,
+          "p95_ms": 34.715,
+          "p99_ms": 35.33,
+          "max_ms": 49.35
+        },
+        "stage/lift": {
+          "frames": 198,
+          "mean_fps": 29.67,
+          "p95_ms": 35.1,
+          "p99_ms": 38.02,
+          "max_ms": 112.97
+        },
+        "story/thunder": {
+          "frames": 435,
+          "mean_fps": 29.99,
+          "p95_ms": 34.65,
+          "p99_ms": 35.705,
+          "max_ms": 39.11
+        },
+        "story/wedding": {
+          "frames": 554,
+          "mean_fps": 29.97,
+          "p95_ms": 34.85,
+          "p99_ms": 37.075,
+          "max_ms": 49.74
+        }
+      },
+      "opening_preparation": {
+        "preparing/janaka": {
+          "frames": 7,
+          "max_ms": 42.87
+        },
+        "preparing/road": {
+          "frames": 31,
+          "max_ms": 137.5
+        },
+        "preparing/thunder": {
+          "frames": 7,
+          "max_ms": 49.8
+        },
+        "preparing/wedding": {
+          "frames": 4,
+          "max_ms": 35.22
+        }
+      },
+      "browser_peak_working_set_mib": 1127.5,
+      "platform_zone_range_c": [
+        55.0,
+        76.0
+      ],
+      "platform_package_power_median_w": 14.0,
+      "bow_grip_max_painted_units": 3.41196900990326e-05,
+      "bow_string_max_painted_units": 0.000103950500488281,
+      "platform_zone_median_c": 57.0,
+      "platform_zone_peak_after_30s_c": 64.0
+    },
+    {
+      "preset": "Ultra HD",
+      "cap_fps": 60,
+      "elapsed_game_seconds": 84.44,
+      "completed_chapters": 1,
+      "active_frames": 4913,
+      "active_mean_fps": 59.89,
+      "longest_active_interval_ms": 98.09,
+      "active_intervals_over_100_ms": 0,
+      "observed_scene_pixels": [
+        [
+          1920,
+          1080
+        ],
+        [
+          1920,
+          1080
+        ]
+      ],
+      "last_road_cast_preparation_ms": 1506.29,
+      "max_per_scene_p95_ms": 18.055,
+      "scenes": {
+        "story/road": {
+          "frames": 1318,
+          "mean_fps": 59.93,
+          "p95_ms": 17.975,
+          "p99_ms": 18.505,
+          "max_ms": 55.06
+        },
+        "story/janaka": {
+          "frames": 1227,
+          "mean_fps": 59.96,
+          "p95_ms": 17.925,
+          "p99_ms": 18.475,
+          "max_ms": 32.45
+        },
+        "stage/lift": {
+          "frames": 394,
+          "mean_fps": 59.3,
+          "p95_ms": 17.765,
+          "p99_ms": 19.64,
+          "max_ms": 98.09
+        },
+        "story/thunder": {
+          "frames": 869,
+          "mean_fps": 59.92,
+          "p95_ms": 18.055,
+          "p99_ms": 19.48,
+          "max_ms": 33.59
+        },
+        "story/wedding": {
+          "frames": 1105,
+          "mean_fps": 59.94,
+          "p95_ms": 17.86,
+          "p99_ms": 18.85,
+          "max_ms": 32.74
+        }
+      },
+      "opening_preparation": {
+        "preparing/janaka": {
+          "frames": 7,
+          "max_ms": 44.44
+        },
+        "preparing/road": {
+          "frames": 31,
+          "max_ms": 156.1
+        },
+        "preparing/thunder": {
+          "frames": 7,
+          "max_ms": 52.98
+        },
+        "preparing/wedding": {
+          "frames": 4,
+          "max_ms": 34.47
+        }
+      },
+      "browser_peak_working_set_mib": 1135.5,
+      "platform_zone_range_c": [
+        58.0,
+        77.0
+      ],
+      "platform_package_power_median_w": 15.9,
+      "bow_grip_max_painted_units": 3.41196900990326e-05,
+      "bow_string_max_painted_units": 9.42462356761098e-05,
+      "platform_zone_median_c": 60.0,
+      "platform_zone_peak_after_30s_c": 65.0
+    }
+  ]
+}

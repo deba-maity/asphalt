@@ -9,7 +9,7 @@ func need(paths: Array,group: String="film") -> void:
 	if groups.get(group,[])==paths: return
 	groups[group]=paths.duplicate()
 	requested.clear()
-	for owner in ["film","stage"]:
+	for owner in ["film","stage","next_film"]:
 		for path in groups.get(owner,[]):
 			if not requested.has(path): requested.append(path)
 	for path in active.keys():
