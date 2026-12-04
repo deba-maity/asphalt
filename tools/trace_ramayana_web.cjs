@@ -2,6 +2,18 @@
 module.exports=async function traceGpu(page){
     await page.addInitScript(()=>{
         const bucket={},slow=[],frames=[],viewports={},gpuTimes=[];
+        const presentationGaps=[],longAnimations=[];
+        let previousRefresh=0,previousPhase='boot';
+        if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')){
+            const observer=new PerformanceObserver(list=>{
+                for(const entry of list.getEntries()){
+                    if(longAnimations.length>=512)return;
+                    longAnimations.push({start:entry.startTime,duration:entry.duration,render:entry.renderStart,
+                        scripts:entry.scripts.map(s=>[s.invoker,s.duration,s.executionStart])});
+                }
+            });
+            observer.observe({type:'long-animation-frame',buffered:true});
+        }
         let mainGl,ext,pending,lastQuery=0;
         const getContext=HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext=function(type,...args){
@@ -15,9 +27,10 @@ module.exports=async function traceGpu(page){
         const sources=new WeakMap(),shaders=new WeakMap();
         const source=gpu.shaderSource,attach=gpu.attachShader;
         gpu.shaderSource=function(shader,text){
-            const flags=(text.match(/^#define (?:MODE_[^\n]+|USE_[^\n]+|MAX_FORWARD_LIGHTS[^\n]*|MAX_LIGHT_DATA_STRUCTS[^\n]*|DISABLE_[^\n]+)/gm)||[]).slice(0,30);
+            const flags=(text.match(/^#define [A-Z][A-Z0-9_]*(?:[ \t]+[0-9]+u?)?[ \t]*$/gm)||[]).map(flag=>flag.trim()).sort();
             const family=text.includes('SceneData')?'scene':(text.includes('CanvasData')?'canvas':'other');
-            sources.set(shader,{family,bytes:text.length,flags});
+            const match=text.match(/(?:base_light|contact_strength|center_uv|octant|pigment|albedo_tex|valley|oxygen)/g);
+            sources.set(shader,{family,bytes:text.length,flags,shader_terms:[...new Set(match||[])]});
             return source.call(this,shader,text);
         };
         gpu.attachShader=function(program,shader){
@@ -39,7 +52,7 @@ module.exports=async function traceGpu(page){
                     rec.calls++;rec.ms+=dt;rec.max=Math.max(rec.max,dt);
                     if(dt>=18&&slow.length<350){
                         const row=[+start.toFixed(1),key,+dt.toFixed(2),window.ramaFrameContext||'boot'];
-                        if(key==='getProgramParameter'&&dt>=160){
+                        if(key==='getProgramParameter'){
                             row.push(programs.length);
                             programs.push((shaders.get(args[0])||[]).map(s=>sources.get(s)));
                         }
@@ -58,6 +71,13 @@ module.exports=async function traceGpu(page){
         window.requestAnimationFrame=function(cb){
             return raf(now=>{
                 const begin=performance.now();
+                const entering=window.ramaFrameContext||'boot';
+                if(now!==previousRefresh){
+                    if(previousRefresh&&now-previousRefresh>70&&presentationGaps.length<512)
+                        presentationGaps.push([+now.toFixed(1),+(now-previousRefresh).toFixed(1),previousPhase,entering]);
+                    previousRefresh=now;
+                    previousPhase=entering;
+                }
                 if(pending&&mainGl.getQueryParameter(pending.query,mainGl.QUERY_RESULT_AVAILABLE)){
                     if(!mainGl.getParameter(ext.GPU_DISJOINT_EXT))
                         gpuTimes.push([pending.time,pending.phase,+((mainGl.getQueryParameter(pending.query,mainGl.QUERY_RESULT))/1e6).toFixed(3)]);
@@ -72,10 +92,10 @@ module.exports=async function traceGpu(page){
                 try{cb(now);}finally{
                     if(measuring)mainGl.endQuery(ext.TIME_ELAPSED_EXT);
                     const elapsed=performance.now()-begin;
-                    if(elapsed>42&&frames.length<350)frames.push([+begin.toFixed(1),+elapsed.toFixed(1),window.ramaFrameContext||'boot']);
+                    if(elapsed>42&&frames.length<350)frames.push([+begin.toFixed(1),+elapsed.toFixed(1),window.ramaFrameContext||'boot',entering]);
                 }
             });
         };
-        window.ramayanaGpuTrace={bucket,slow,frames,viewports,gpuTimes,programs};
+        window.ramayanaGpuTrace={bucket,slow,frames,viewports,gpuTimes,programs,presentationGaps,longAnimations};
     });
 };

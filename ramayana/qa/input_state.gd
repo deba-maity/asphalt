@@ -14,7 +14,7 @@ func snapshot() -> Dictionary:
 		var rect:=b.get_global_rect()
 		buttons[b.text]=[rect.get_center().x/dims.x,rect.get_center().y/dims.y]
 	var data:={"mode":director.mode,"scene":director.scene_id,"line":director.line_idx,"buttons":buttons,
-		"quality":director.profile.quality,"cap":director.profile.fps,"active_cap":Engine.max_fps,
+		"quality":director.profile.quality,"cap":director.profile.fps,"active_cap":director.chapter_clock.requested if director.chapter_clock.synchronized else Engine.max_fps,
 		"checkpoint":director.profile.checkpoint,"save_error":director.profile.last_error,"logical":[dims.x,dims.y],"move_finger":director.moving_touch,"action_finger":director.action_touch,"held":director.fresh_press}
 	if director.stage:
 		var st=director.stage

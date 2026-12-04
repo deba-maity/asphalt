@@ -11,9 +11,16 @@ const titleOnly=opts.includes('--title-only');
 const timed = opts.includes('--timed') || original || titleOnly;
 const inputTest=opts.includes('--external-input');
 const touchTest=inputTest&&opts.includes('--touch');
+const sizeArg=opts.find(value=>value.startsWith('--viewport='));
+const size=sizeArg?.match(/^--viewport=(\d{2,4})x(\d{2,4})$/);
+if(sizeArg&&(!size||+size[1]<240||+size[2]<180||+size[1]>4096||+size[2]>2160))throw new Error('Invalid review viewport');
+const viewport=size?{width:+size[1],height:+size[2]}:(touchTest?{width:915,height:412}:{width:1280,height:720});
 const motionStudy=opts.includes('--study-motion');
 const seconds = Number(opts.find(v=>v.startsWith('--seconds='))?.split('=')[1] || 60);
-const dir = original ? path.join(root,'exports','ramayana-evidence','original-web') : path.join(root, 'exports', 'ramayana-web');
+const thermalCeiling=Number(opts.find(v=>v.startsWith('--thermal-ceiling='))?.split('=')[1]||0);
+const webBuild = opts.find(arg => arg.startsWith('--web-build='))?.slice('--web-build='.length) || 'ramayana-web';
+if (!/^[a-z0-9-]+$/i.test(webBuild)) throw new Error('Invalid Web build directory');
+const dir = original ? path.join(root,'exports','ramayana-evidence','original-web') : path.join(root, 'exports', webBuild);
 const label = opts.find(v => v.startsWith('--label='))?.split('=')[1] || 'review';
 if (!/^[a-z0-9-]+$/i.test(label)) throw new Error('Invalid review label');
 const output = path.join(root, 'exports', 'ramayana-evidence', label);
@@ -42,14 +49,27 @@ const server = http.createServer((req,res) => {
 });
 (async()=>{
     await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
-    let browser, sampler, interval;
+    let browser, sampler, interval, stopCpu;
     const logs=[], errors=[], legacyInputWarnings=[], pending = new Set(), samples=[], diagnostic=[];
     let gameReport, titleAfterLaunch=null, firstPresented=null, launch = performance.now();
     try {
         browser=await chromium.launch({executablePath:shell,headless:true,
             args:['--mute-audio','--autoplay-policy=no-user-gesture-required','--enable-webgl','--use-angle=d3d11','--enable-gpu','--disable-software-rasterizer']});
-        const page=await browser.newPage({viewport:touchTest?{width:915,height:412}:{width:1280,height:720},deviceScaleFactor:1,hasTouch:touchTest,isMobile:touchTest});
+        const page=await browser.newPage({viewport,deviceScaleFactor:1,hasTouch:touchTest,isMobile:touchTest});
         if(motionStudy)await require('./record_ramayana_motion.cjs')(page,output);
+        if(opts.includes('--trace-cpu')||opts.includes('--trace-gpu'))await page.addInitScript(()=>{
+            let phase='boot';
+            const marks=[[performance.now(),phase]];
+            Object.defineProperty(window,'ramaFrameContext',{
+                configurable:true,get:()=>phase,
+                set(value){
+                    if(value!==phase&&marks.length<8192)marks.push([+performance.now().toFixed(1),value]);
+                    phase=value;
+                }
+            });
+            window.chapterCpuMarks=marks;
+        });
+        if(opts.includes('--trace-cpu'))stopCpu=await require('./profile_chapter_cpu.cjs')(page);
         if(opts.includes('--trace-gpu'))await require('./trace_ramayana_web.cjs')(page);
         if(opts.includes('--diagnose')) await page.addInitScript(()=>{
             const counts={};
@@ -69,8 +89,17 @@ const server = http.createServer((req,res) => {
             const session=await browser.newBrowserCDPSession();
             const spawn=require('node:child_process').spawn;
             sampler=spawn('python',['-u',path.join(root,'tools/sample_ramayana_browser.py')],{windowsHide:true,stdio:['pipe','pipe','ignore']});
+            let hotSamples=0;
             require('node:readline').createInterface({input:sampler.stdout}).on('line',line=>{
-                try { samples.push({seconds:(performance.now()-launch)/1000,...JSON.parse(line)}); } catch {}
+                try {
+                    const record={seconds:(performance.now()-launch)/1000,...JSON.parse(line)};
+                    samples.push(record);
+                    hotSamples=thermalCeiling && record.platform?.zone_celsius>=thermalCeiling ? hotSamples+1 : 0;
+                    if(hotSamples===4){
+                        errors.push('Thermal stop at '+record.platform.zone_celsius+' C after four consecutive samples at or above '+thermalCeiling+' C');
+                        finish('RAMAYANA_RESULT {"ok":false,"thermal_stop":true}');
+                    }
+                } catch {}
             });
             interval=setInterval(async()=>{
                 try {
@@ -159,11 +188,13 @@ const server = http.createServer((req,res) => {
                 await page.keyboard.press('F8');
             })().catch(err=>{errors.push(err.message);finish('RAMAYANA_RESULT {"ok":false}');});
         }
-        if(inputTest)require('./input_ramayana.cjs')(page,touchTest,output,opts.includes('--full-input')).then(finish).catch(err=>{
+        if(inputTest)require('./input_ramayana.cjs')(page,touchTest,output,opts.includes('--full-input'),opts.includes('--hunt-input')).then(finish).catch(err=>{
             errors.push(err.message);finish('RAMAYANA_RESULT '+JSON.stringify({ok:false,source:'external input'}));
         });
         let timeout;
-        const timer = new Promise(resolve=>{ timeout=setTimeout(()=>resolve('timeout'),Math.max(240000,(seconds+(opts.includes('--real-story') ? 360 : 160))*1000)); });
+        // A timed run finishes its current journey, including the final spoken line.
+        const finishAllowance=opts.includes('--real-story')?480:160;
+        const timer = new Promise(resolve=>{ timeout=setTimeout(()=>resolve('timeout'),Math.max(240000,(seconds+finishAllowance)*1000)); });
         const finished = await Promise.race([result,timer]);
         clearTimeout(timeout);
         if(motionStudy)await page.evaluate(()=>window.finishRamayanaMotion());
@@ -182,9 +213,10 @@ const server = http.createServer((req,res) => {
             peak_browser_working_set_mib:samples.length?Math.max(...samples.map(s=>s.working_set_bytes))/1048576:null,
             elapsed_seconds:(performance.now()-launch)/1000};
         if(opts.includes('--trace-gpu')){
-            const gpuTrace=await page.evaluate(()=>window.ramayanaGpuTrace);
+            const gpuTrace=await page.evaluate(()=>({...window.ramayanaGpuTrace,transitions:window.chapterCpuMarks}));
             fs.writeFileSync(path.join(output,'gpu-trace.json'),JSON.stringify(gpuTrace));
         }
+        if(stopCpu)fs.writeFileSync(path.join(output,'cpu-profile.json'),JSON.stringify(await stopCpu()));
         if(gameReport) fs.writeFileSync(path.join(output,'game.json'),JSON.stringify(gameReport,null,2));
         if(diagnostic.length) fs.writeFileSync(path.join(output,'driver.json'),JSON.stringify(diagnostic));
         if(samples.length) fs.writeFileSync(path.join(output,'processes.json'),JSON.stringify(samples));

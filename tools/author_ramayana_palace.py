@@ -149,22 +149,35 @@ def padukas():
             wood.grid(rows, 0, outward=[0, 1 if y > 0 else -1, 0])
         inlay.tube([edge(v, .0028, -.0005) for v in a], .0009, 0, sides=6)
         peg = np.array([cx - s * .009, 0., .062])
-        for y, r in [(.005, .011), (.013, .008), (.032, .0065)]:
-            wood.grid([[peg + [r * math.sin(v), y + d, r * math.cos(v)] for v in np.linspace(0, TAU, 17)]
-                       for d in (0., .010)], 0, closed=True)
+        # One continuous turned post seats the brass thumbpiece in the wooden sole.
+        levels=[(.005,.011),(.009,.012),(.013,.009),(.019,.0074),(.028,.0065),(.034,.0085),(.040,.011)]
+        wood.grid([[peg + [radius*math.sin(a),y,radius*math.cos(a)] for a in np.linspace(0,TAU,25)]
+                   for y,radius in levels],0,closed=True)
         inlay.stud(peg + [0, .041, 0], [.013, .008, .013])
+        for y,radius in [(.012,.0102),(.033,.0087)]:
+            inlay.tube([peg+[radius*math.sin(t),y,radius*math.cos(t)] for t in np.linspace(0,TAU,25)],.001,0,sides=5)
+        # Two quiet engraved leaf stems and three nail heads accent the worn heel.
+        for sign in [-1,1]:
+            inlay.tube([[cx+sign*(.011+.009*math.sin(t*math.pi)),.0064,-.102+.063*t]
+                        for t in np.linspace(0,1,17)],.00075,0,sides=5)
+        for off in [-.015,0.,.015]:inlay.stud([cx+off,.0064,-.087],(.0019,.0008,.0019))
         for offset in (-1, 1):
             inlay.tube([peg + [offset * .011 * math.sin(t * math.pi), .0068, -.02 - t * .059]
                         for t in np.linspace(0, 1, 12)], .00125, 0, sides=6)
-    b.doc["materials"] = [{"name": "OiledTeak", "pbrMetallicRoughness": {"baseColorFactor": [.19, .067, .021, 1],
+    b.doc["materials"] = [{"name": "OiledTeak", "pbrMetallicRoughness": {"baseColorTexture":{"index":0}, "baseColorFactor": [.87, .74, .58, 1],
         "metallicFactor": 0, "roughnessFactor": .70}}, {"name": "BrassWork", "pbrMetallicRoughness": {
         "baseColorFactor": [.53, .32, .099, 1], "metallicFactor": .58, "roughnessFactor": .52}}]
+    b.doc["images"]=[{"uri":"regent-timber.webp"}]
+    b.doc["textures"]=[{"source":0}]
     primitives = []
     for idx, part in enumerate((wood, inlay)):
         prim = {"material": idx, "attributes": {"POSITION": b.array(part.verts), "NORMAL": b.array(part.normals)},
                 "indices": b.array(part.indices, "SCALAR", 5123)}
         if idx == 0:
             p = np.asarray(part.verts)
+            # Lay the grain along the foot, continuously across the top and the edge.
+            uv=np.c_[p[:,2]*3.4+.53,(p[:,0]+.11)*3.7+p[:,1]*.92]
+            prim["attributes"]["TEXCOORD_0"]=b.array(uv,"VEC2")
             grain = .80 + .115 * np.sin(p[:, 0] * 890 + 2 * np.sin(p[:, 2] * 34 + p[:, 0] * 170)) + .055 * np.sin(p[:, 0] * 1713)
             prim["attributes"]["COLOR_0"] = b.array(np.stack([grain, grain * .97, grain * .93], axis=1))
         primitives.append(prim)

@@ -1,4 +1,4 @@
-extends "res://scripts/stage.gd"
+extends "res://scripts/chapter_stage.gd"
 
 const GROVE := preload("res://sets/godavari.glb")
 const DISTANCE := preload("res://art/forest-distance.webp")
@@ -18,7 +18,11 @@ var deer: Node3D
 var deer_anim: AnimationPlayer
 var deer_clips: Dictionary={}
 var deer_clip:=""
+var deer_attention:=preload("res://scripts/deer_attention.gd").new()
+var turn_time:=-1.
+var field_stag:=preload("res://scripts/field_double.gd").new()
 var deer_shadow: MeshInstance3D
+var hoof_shadow:=preload("res://scripts/ground_shadow.gd").new()
 var trail
 var read_goal:=Vector3.ZERO
 var read_point:=Vector3.ZERO
@@ -36,6 +40,7 @@ var flee_to := Vector3.ZERO
 var mode := "track"
 var speed := 0.
 var velocity := Vector3.ZERO
+var motor:=preload("res://scripts/trail_motor.gd").new()
 var yaw := 0.
 var pitch := .0
 var free_look := 0.
@@ -50,6 +55,7 @@ var feedback := ""
 var feedback_left := 0.
 var arrow: Node3D
 var arrow_start := Vector3.ZERO
+var arrow_forward := Vector3.BACK
 var arrow_end := Vector3.ZERO
 var arrow_released := false
 var impacted := false
@@ -63,6 +69,8 @@ var aim_recent := 0.
 var cross_start := Vector3.ZERO
 var watch_age := 0.
 var flight_duration := 1.
+var flight_side:=1.
+const STARTLE_TIME:=.48
 var cry_started := false
 var arrival_time := 0.
 var sign_clock := 0.
@@ -80,19 +88,25 @@ func prepare_set() -> void:
 	grove.scenery=scenery
 	add_child(grove)
 	grove.detail(director.profile.quality)
+	grove.view_from(camera.global_position)
 
 func prepare_actors() -> void:
 	deer=ANIMAL.instantiate()
 	add_child(deer)
+	var animal_draw:=deer.find_child("GoldenChital",true,false) as MeshInstance3D
+	field_stag.attach(animal_draw,load("res://actors/maricha-field.res"),load("res://actors/maricha-field.webp"),4)
 	deer_anim=deer.find_children("*","AnimationPlayer",true,false)[0]
 	deer_anim.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for clip_name in deer_anim.get_animation_list():
-		for kind in ["Watch","Tread","Bound","Fold"]:
+		for kind in ["Watch","Tread","Bound","Fold","Startle","WheelLeft","WheelRight"]:
 			if str(clip_name).begins_with(kind):
 				deer_clips[kind]=clip_name
-				deer_anim.get_animation(clip_name).loop_mode=Animation.LOOP_NONE if kind=="Fold" else Animation.LOOP_LINEAR
+				deer_anim.get_animation(clip_name).loop_mode=Animation.LOOP_LINEAR if kind in ["Watch","Tread","Bound"] else Animation.LOOP_NONE
 				break
 	deer_shadow=contact(Vector2(.99,1.52))
+	var rig:=deer.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	deer_attention.bind(rig)
+	hoof_shadow.bind(deer_shadow,rig,sun,true)
 	call=AudioStreamPlayer3D.new()
 	call.stream=CALL
 	call.unit_size=6.
@@ -152,6 +166,8 @@ func deer_play(prefix: String,rate: float=1.) -> void:
 
 func step(delta: float) -> void:
 	super.step(delta)
+	deer_attention.restore()
+	turn_time=-1.
 	free_look=maxf(0,free_look-delta)
 	listen_gate=maxf(0.,listen_gate-delta)
 	if absf(hero.position.z+25.)<10.: grove.water_step(delta)
@@ -194,19 +210,23 @@ func step(delta: float) -> void:
 	elif mode=="draw":
 		watch(delta)
 		shot_time=minf(hero.FULL_DRAW,shot_time+delta)
-		hero.pose_at("WoodlandShot",shot_time)
+		hero.pose_at("WoodlandShot",shot_time,hero.anchor_time+delta if shot_time>=hero.FULL_DRAW else 0.)
 	elif mode=="release":
 		release_step(delta)
 		if not is_inside_tree() or is_queued_for_deletion(): return
 	if mode in ["watch","draw"]:
 		aim_step(delta)
 	elif is_instance_valid(director.hud.sight): director.hud.sight.hide()
-	deer_anim.advance(delta)
+	if deer.visible:
+		deer_anim.advance(delta)
+		if turn_time>=0.: deer_anim.seek(turn_time,true)
+		var attention:=.96 if deer_clip=="Watch" else (.24 if deer_clip=="Tread" else .0)
+		deer_attention.observe(hero.global_position+Vector3.UP*1.42,attention,delta)
 	deer_shadow.visible=deer.visible
-	deer_shadow.position=Vector3(deer.position.x,.017,deer.position.z)
-	deer_shadow.rotation.y=deer.rotation.y
+	if deer.visible: hoof_shadow.sample(deer.global_position)
 	var listening:=mode=="track" and ears>.08
-	hero.move_pose(speed if mode in ["track","approach"] else 0.,delta,listening)
+	hero.move_pose(speed if mode in ["track","approach"] else 0.,delta,listening,motor.acceleration,motor.yaw_rate)
+	figure_shadow.sample(hero.global_position)
 	if mode in ["track","approach","read"]:
 		hero.attention.look_at_point(call.position+Vector3.UP*.82,smoothstep(0.,.40,ears)*.84 if listening else 0.,delta)
 	if mode in ["track","approach"] and not hero.stride.landed.is_empty():
@@ -217,6 +237,10 @@ func step(delta: float) -> void:
 			director.audio.effect("water-step",-13.5,.97+.07*sin(time))
 		else: director.audio.effect("leaf-step",-17.5,.93+.10*sin(time*2.3))
 	update_camera(delta)
+	hero.view_from(camera.global_position,quality,mode in ["draw","release","lower"])
+	var animal_near: float=[4.2,5.6,7.1][quality]+(.43 if field_stag.near else 0.)
+	field_stag.detailed(camera.global_position.distance_squared_to(deer.global_position)<animal_near*animal_near)
+	grove.view_from(camera.global_position)
 	if mode=="draw" and shot_time>.43 and is_instance_valid(director.hud.sight):
 		director.hud.sight.place(camera.unproject_position(aim_world),has_line and clear_view and shot_time>=1.49)
 	update_hint()
@@ -225,7 +249,7 @@ func walk(delta: float) -> void:
 	var input_dir:=Vector3(input_walk.x,0,input_walk.y).rotated(Vector3.UP,yaw)
 	var run:=Input.is_physical_key_pressed(KEY_SHIFT) or touch_move.length()>.86 or use_qa_move
 	var target:=input_dir*(3.95 if run else 1.88)
-	velocity=velocity.move_toward(target,delta*(7.3 if target.length()>.1 else 10.8))
+	velocity=motor.steer(hero,target,delta)
 	var previous: Vector3=hero.position
 	var next: Vector3=previous+velocity*delta
 	next.x=clampf(next.x,-6.65,6.65)
@@ -241,7 +265,6 @@ func walk(delta: float) -> void:
 	speed=previous.distance_to(next)/maxf(delta,.0001)
 	if speed>.12:
 		last_direction=(next-previous).normalized()
-		hero.face_direction(last_direction,delta)
 
 func track(delta: float) -> void:
 	var proximity: float=hero.position.distance_to(SIGNS[mark])
@@ -252,23 +275,26 @@ func track(delta: float) -> void:
 	if mark==1 and flight<0. and (ears>0 or proximity<4.4): deer.show()
 	if flight>=0.:
 		flight+=delta
-		var t:=clampf(flight/flight_duration,0.,1.)
+		var t:=clampf((flight-STARTLE_TIME)/flight_duration,0.,1.)
 		var ease:=t*t*(3.-2.*t)
 		var last:=deer.position
 		deer.position=flee_from.lerp(flee_to,ease)
-		deer.position.x+=1.35*sin(PI*ease)*(1 if mark%2==0 else -1)
+		deer.position.x+=1.35*sin(PI*ease)*flight_side
 		var tangent:=deer.position-last
 		if tangent.length_squared()>.00001:
 			deer.rotation.y=lerp_angle(deer.rotation.y,atan2(tangent.x,tangent.z),1.-exp(-delta*9.))
 		var pace:=tangent.length()/maxf(.001,delta)
-		deer_play("Bound" if pace>1.35 else "Tread",clampf(pace/(4.2 if pace>1.35 else 1.04),.44,1.55))
-		if flight>=flight_duration:
+		if flight>=STARTLE_TIME:
+			deer_play("Bound" if pace>1.35 else "Tread",clampf(pace/(4.2 if pace>1.35 else 1.04),.25,1.55))
+		if flight>=flight_duration+STARTLE_TIME:
 			flight=-1.
 			deer_play("Watch")
 			if mark==1 and ears<=0. and proximity>4.4: deer.hide()
 	if mark<3 and not glimpse and flight<0. and proximity<5.5 and deer.visible:
 		glimpse=true
 		flight=0.
+		flight_side=1. if mark%2==0 else -1.
+		deer_play("Startle")
 		flee_from=deer.position
 		flee_to=RESTS[mark+1]
 		flight_duration=maxf(1.7,flee_to.distance_to(flee_from)/3.85)
@@ -308,6 +334,7 @@ func listen() -> void:
 			read_heading=forward
 			read_goal=read_point-forward*.389-forward.cross(Vector3.UP)*.199
 			read_goal.y=hero.position.y
+			motor.stop(hero)
 			mode="approach"
 			sign_clock=0.
 			just_read=mark
@@ -326,6 +353,7 @@ func listen() -> void:
 	feedback_left=2.6
 
 func enter_watch(save_mark: bool) -> void:
+	motor.stop(hero)
 	mode="watch"
 	speed=0.
 	velocity=Vector3.ZERO
@@ -340,28 +368,35 @@ func enter_watch(save_mark: bool) -> void:
 
 func watch(delta: float) -> void:
 	watch_age+=delta
-	cycle=fmod(cycle+delta,7.6)
+	cycle=fmod(cycle+delta,9.2)
 	var rest: Vector3=RESTS[3]
-	var old_position: Vector3=deer.position
-	var old_yaw: float=deer.rotation.y
-	# It starts turning its head and shoulders before its returning crossing.
-	if cycle<2.:
-		deer.position=rest+Vector3(lerpf(-2.6,0.,smoothstep(0,2,cycle)),0,.15*sin(cycle*PI*.5))
-		deer.rotation.y=lerp_angle(old_yaw,PI*.48,1.-exp(-delta*4.8))
-	elif cycle<5.18:
+	var old_position:=deer.position
+	var crossing:=cycle<2.05 or (cycle>=6.34 and cycle<8.02)
+	if crossing:
+		var outward:=cycle<2.05
+		var fraction:=smoothstep(0.,2.05,cycle) if outward else 1.-smoothstep(6.34,8.02,cycle)
+		deer.position=rest+Vector3(-2.6*(1.-fraction),0.,0.)
+		deer.rotation.y=PI*.5 if outward else -PI*.5
+	elif cycle<4.98:
 		deer.position=rest
-		var turn:=smoothstep(4.78,5.18,cycle)
-		deer.rotation.y=lerp_angle(old_yaw,lerp_angle(1.16,-.51,turn),1.-exp(-delta*4.2))
+		deer.rotation.y=PI*.5
+		deer_play("Watch")
 	else:
-		deer.position=rest+Vector3(lerpf(0.,-2.6,smoothstep(5.18,7.6,cycle)),0,0)
-		deer.rotation.y=lerp_angle(old_yaw,-PI*.5,1.-exp(-delta*5.8))
+		var at_far_end:=cycle<6.34
+		var start:=4.98 if at_far_end else 8.02
+		var section_length:=(6.34-4.98)*.5 if at_far_end else (9.2-8.02)*.5
+		var section:=(cycle-start)/section_length
+		var u:=fposmod(section,1.)
+		var direction:=1. if at_far_end else -1.
+		deer.position=rest if at_far_end else rest+Vector3.LEFT*2.6
+		deer.rotation.y=direction*PI*.5*(1.+floorf(section)+smoothstep(.04,.96,u))
+		deer_play("WheelLeft" if at_far_end else "WheelRight")
+		turn_time=u*.72
 	if watch_age<.65:
 		deer.position=cross_start.lerp(deer.position,smoothstep(0.,.65,watch_age))
-	var pace:=deer.position.distance_to(old_position)/maxf(.001,delta)
-	var pivot_speed:=absf(angle_difference(old_yaw,deer.rotation.y))*.27/maxf(.001,delta)
-	if pace>.12 or pivot_speed>.18:
-		deer_play("Tread",clampf(maxf(pace,pivot_speed)/1.04,.19,1.85))
-	else: deer_play("Watch")
+	if crossing:
+		var pace:=deer.position.distance_to(old_position)/maxf(.001,delta)
+		deer_play("Tread",clampf(pace/1.04,.18,2.16))
 	hero.face_direction((aim_world if mode=="draw" and aim_world!=Vector3.ZERO else deer.position)-hero.position,delta,5.3)
 	clear_view=cycle>=2.25 and cycle<=5.02
 	if cycle<delta and delta>0: call.play()
@@ -481,18 +516,22 @@ func cancel_draw(message: String) -> void:
 
 func release_step(delta: float) -> void:
 	loose_time+=delta
+	var attached: Transform3D=hero.bow.arrow.global_transform
 	shot_time=minf(2.63,shot_time+delta)
 	hero.pose_at("WoodlandShot",shot_time)
 	if shot_time>=hero.RELEASE and not arrow_released:
 		arrow_released=true
-		arrow_start=hero.nock_world
-		arrow.align_from(arrow_start,arrow_end-arrow_start)
+		arrow_start=attached.origin
+		arrow_forward=attached.basis.z.normalized()
+		arrow.align_from(arrow_start,arrow_forward)
 		arrow.show()
 		director.audio.effect("loose",-4.)
 	if arrow_released and not impacted:
 		var t:=clampf((shot_time-hero.RELEASE)/.20,0.,1.)
 		var direction:=(arrow_end-arrow_start).normalized()
-		arrow.position=arrow_start.lerp(arrow_end-direction*.79,t)+Vector3.UP*.09*sin(PI*t)
+		var nock:=arrow_start.lerp(arrow_end-direction*.79,t)+Vector3.UP*.09*sin(PI*t)
+		var tangent: Vector3=(arrow_end-direction*.79-arrow_start+Vector3.UP*(.09*PI*cos(PI*t))).normalized()
+		arrow.align_from(nock,arrow_forward.slerp(tangent,smoothstep(0.,.27,t)))
 		if t>=1.:
 			impacted=true
 			arrow.hide()
@@ -532,6 +571,7 @@ func update_hint() -> void:
 
 func clear_input() -> void:
 	super.clear_input()
+	if hero: motor.stop(hero)
 	if mode=="draw": cancel_draw("")
 	held=false
 	velocity=Vector3.ZERO

@@ -8,7 +8,8 @@ from compile_performance_assets import ROOT
 REV="0943055db6ec570bcef9f2c8b41c9e5467c808f9"
 CACHE=ROOT/"tools/cache/ramayana-cast"
 CAST={"sita":"Female_Adult_05","lakshmana":"Male_Adult_08","vishvamitra":"Male_Adult_13",
-      "bharata":"Male_Adult_15","kaikeyi":"Female_Adult_09","dasharatha":"Male_Adult_05"}
+      "bharata":"Male_Adult_15","kaikeyi":"Female_Adult_09","dasharatha":"Male_Adult_05",
+      "janaka":"Male_Adult_14","ravana":"Male_Adult_09"}
 BASE="https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/"+REV+"/"
 def fetch(row):
     who,file,oid=row

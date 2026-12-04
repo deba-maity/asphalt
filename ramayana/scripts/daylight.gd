@@ -29,7 +29,7 @@ func remember(item: GeometryInstance3D,surface: int,original: Material,source: M
 	var key:=material.get_instance_id()*2+int(character_fill)
 	if not materials.has(key):
 		var cheap:=ShaderMaterial.new()
-		cheap.shader=PROGRAM
+		cheap.shader=surface_shader(material)
 		cheap.set_shader_parameter("dye",material.albedo_color)
 		cheap.set_shader_parameter("pigment",material.albedo_texture)
 		cheap.set_shader_parameter("metallic",material.metallic)
@@ -61,6 +61,7 @@ func remember(item: GeometryInstance3D,surface: int,original: Material,source: M
 		elif stage_id=="lift":
 			cheap.set_shader_parameter("key_rgb",Vector3(.73,.65,.50))
 			cheap.set_shader_parameter("sky_rgb",Vector3(.52,.51,.48))
+		finish_material(cheap,material,item)
 		materials[key]=cheap
 	surfaces.append([item,surface,original,materials[key]])
 
@@ -71,3 +72,9 @@ func select(normal: bool) -> void:
 		var value: Material=surface[3] if normal else surface[2]
 		if surface[1]==-1: item.material_override=value
 		else: (item as MeshInstance3D).set_surface_override_material(surface[1],value)
+
+func surface_shader(_source: StandardMaterial3D) -> Shader:
+	return PROGRAM
+
+func finish_material(_target: ShaderMaterial,_source: StandardMaterial3D,_item: GeometryInstance3D) -> void:
+	pass

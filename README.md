@@ -1,5 +1,7 @@
 # Ramayana · The Bow and the Bough
 
+The [Chapters 1–3 animation notes and laptop measurements](docs/chapter-animation.md) cover the current Windows build and its recorded gameplay preview.
+
 This branch contains a new Godot game in `ramayana/`. The playable campaign starts on the road to Mithila, follows the exile to Panchavati and ends with Jatayu’s testimony. The title screen also opens the golden deer fragment or a separate Hanuman rooftop trial.
 
 The local Windows build is `exports/Ramayana/Ramayana.exe`. The signed local-test Android package is `exports/Ramayana-Android/Ramayana.apk`. The default display profile is Normal at 30 FPS. Graphics quality and the 30 or 60 FPS cap can be changed independently under **Display and sound**.

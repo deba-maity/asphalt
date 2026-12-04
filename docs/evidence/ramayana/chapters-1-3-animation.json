@@ -1,0 +1,1874 @@
+{
+  "chapters": [
+    "Mithila",
+    "Ayodhya and exile",
+    "Panchavati"
+  ],
+  "full_scene_order": [
+    "road",
+    "janaka",
+    "lift",
+    "thunder",
+    "wedding",
+    "boons",
+    "departure",
+    "sandals",
+    "regent",
+    "seasons",
+    "janasthana",
+    "counsel",
+    "glint",
+    "hunt",
+    "cry",
+    "stranger",
+    "sky",
+    "witness"
+  ],
+  "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "resolution": "1280 × 720 unless a viewport is specified",
+  "web_pack_sha256": "7b54bb270a94c8cb1a37cfe3d423515f505996ea8121a933a09f1f7a93948d27",
+  "native_executable_sha256": "dec132980609f553039dd7137ce1fb0e243d596150b8289b7eb17b4fb6365b98",
+  "native_executable_bytes": 219890376,
+  "movie_sha256": "badae1994d1ff86622c7bf4d226631f8f7a7e21cb2bd33657db617aefb30305a",
+  "movie_seconds": 53.97,
+  "movie_cuts": [
+    {
+      "take": "road-to-mithila",
+      "start_seconds": 0.0,
+      "duration_seconds": 5.1,
+      "source_capture": "road-to-mithila.webm",
+      "capture_offset_seconds": 0.0
+    },
+    {
+      "take": "ceremonial-lift",
+      "start_seconds": 5.1,
+      "duration_seconds": 5.367,
+      "source_capture": "ceremonial-lift.webm",
+      "capture_offset_seconds": 0.0
+    },
+    {
+      "take": "wedding-vow",
+      "start_seconds": 10.467,
+      "duration_seconds": 5.0,
+      "source_capture": "wedding-vow.webm",
+      "capture_offset_seconds": 0.0
+    },
+    {
+      "take": "two-wishes",
+      "start_seconds": 15.467,
+      "duration_seconds": 5.6,
+      "source_capture": "wedding-vow.webm",
+      "capture_offset_seconds": 5.3
+    },
+    {
+      "take": "bharata-promise",
+      "start_seconds": 21.067,
+      "duration_seconds": 5.2,
+      "source_capture": "bharata-promise.webm",
+      "capture_offset_seconds": 0.0
+    },
+    {
+      "take": "bharata-installs-sandals",
+      "start_seconds": 26.267,
+      "duration_seconds": 6.0,
+      "source_capture": "bharata-promise.webm",
+      "capture_offset_seconds": 5.626
+    },
+    {
+      "take": "the-forest-years",
+      "start_seconds": 32.267,
+      "duration_seconds": 4.067,
+      "source_capture": "the-forest-years.webm",
+      "capture_offset_seconds": 0.0
+    },
+    {
+      "take": "gold-in-the-leaves",
+      "start_seconds": 36.333,
+      "duration_seconds": 4.267,
+      "source_capture": "gold-in-the-leaves.webm",
+      "capture_offset_seconds": 0.0
+    },
+    {
+      "take": "read-the-water",
+      "start_seconds": 40.6,
+      "duration_seconds": 2.1,
+      "source_capture": "read-the-water.webm",
+      "capture_offset_seconds": 0.0
+    },
+    {
+      "take": "rama-draw",
+      "start_seconds": 42.7,
+      "duration_seconds": 2.6,
+      "source_capture": "rama-draw.webm",
+      "capture_offset_seconds": 0.0
+    },
+    {
+      "take": "jatayu-interposes",
+      "start_seconds": 45.3,
+      "duration_seconds": 4.067,
+      "source_capture": "jatayu-interposes.webm",
+      "capture_offset_seconds": 0.0
+    },
+    {
+      "take": "last-witness",
+      "start_seconds": 49.367,
+      "duration_seconds": 4.6,
+      "source_capture": "last-witness.webm",
+      "capture_offset_seconds": 0.0
+    }
+  ],
+  "native_headless": {
+    "display": "headless",
+    "engine": "4.7.2-stable (official)",
+    "checks": 15,
+    "complete_journeys": 1,
+    "seconds": 362.76
+  },
+  "fresh_staged_source": {
+    "display": "headless",
+    "engine": "4.7.2-stable (official)",
+    "checks": 14,
+    "complete_journeys": 1,
+    "seconds": 2.5
+  },
+  "keyboard_and_touch": {
+    "keyboard": {
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "seconds": 53.671,
+      "checks": [
+        "High and 60 FPS can be selected independently.",
+        "A real hold, release and second hold break the bow and reach the court reaction.",
+        "Continue restores the bow report after reloading the running game.",
+        "Movement changes Rama’s position in the grove.",
+        "Rama follows all four signs and physically examines the two sets of prints.",
+        "After closing and reloading the page, Continue restores the fork before the shot.",
+        "An early release lowers the bow and leaves the encounter playable.",
+        "A full draw aimed away from the deer misses even when it stands still.",
+        "A deliberate on-target release crosses into the false cry and resumes the story.",
+        "The first three chapters reach the witness on the riverbank using player input."
+      ]
+    },
+    "touch": {
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "width": 915,
+        "height": 412
+      },
+      "seconds": 52.496,
+      "checks": [
+        "High and 60 FPS can be selected independently.",
+        "A real hold, release and second hold break the bow and reach the court reaction.",
+        "Continue restores the bow report after reloading the running game.",
+        "The left thumb moves Rama while the other thumb triggers a directional listening call.",
+        "Movement changes Rama’s position in the grove.",
+        "Rama follows all four signs and physically examines the two sets of prints.",
+        "After closing and reloading the page, Continue restores the fork before the shot.",
+        "An early release lowers the bow and leaves the encounter playable.",
+        "The thumb holding the draw also drags the sight.",
+        "A full draw aimed away from the deer misses even when it stands still.",
+        "A deliberate on-target release crosses into the false cry and resumes the story.",
+        "The first three chapters reach the witness on the riverbank using player input."
+      ]
+    }
+  },
+  "validated_imports": {
+    "models": 31,
+    "max_skin_weight_sum_error": 2e-07
+  },
+  "pause_and_simulated_focus_fps": {
+    "pause": 20.1934590257651,
+    "simulated-focus-loss": 5.25152017689331
+  },
+  "full_campaign_normal_30": {
+    "summary": {
+      "label": "ch123-verified-campaign",
+      "pack_sha256": "7b54bb270a94c8cb1a37cfe3d423515f505996ea8121a933a09f1f7a93948d27",
+      "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "quality": "Normal",
+      "cap": 30,
+      "wall_seconds": 363.86,
+      "completed_runs": 1,
+      "verified_full_paths": 1,
+      "hunt_frames": 944,
+      "hunt_fps": 30.06,
+      "hunt_p50_ms": 33.34,
+      "hunt_p95_ms": 34.59,
+      "hunt_p99_ms": 35.23,
+      "hunt_max_ms": 63.91,
+      "hunt_over_100_ms": 0,
+      "hunt_over_250_ms": 0,
+      "slowest_observed_state": "preparing/road",
+      "worst_game_frame_ms": 532.93,
+      "render_scale_range": [
+        0.75,
+        0.75
+      ],
+      "start_zone_c": 49.05,
+      "last_five_minute_sample_count": 297,
+      "mean_system_cpu_percent": 18.88,
+      "sampled_tail_seconds": 299.06,
+      "last_five_minute_package_w": 14.86,
+      "last_five_minute_zone_c": 57.67,
+      "peak_zone_c": 71.05,
+      "last_five_minute_browser_cpu_cores": 0.369,
+      "peak_browser_working_set_mib": 1243.7,
+      "median_shadow_ground_area_m2": 3.747,
+      "opening_cast_preparation_ms": 1552.99,
+      "acted_scene_fps": {
+        "boons": 30.0,
+        "cry": 30.0,
+        "departure": 30.0,
+        "glint": 26.42,
+        "janaka": 29.01,
+        "regent": 29.5,
+        "road": 30.01,
+        "sandals": 30.0,
+        "seasons": 30.0,
+        "sky": 30.0,
+        "stranger": 30.0,
+        "thunder": 30.0,
+        "wedding": 30.0,
+        "witness": 30.0
+      }
+    },
+    "paths": [
+      363.86
+    ],
+    "states": {
+      "end": {
+        "frames": 1,
+        "mean_ms": 62.2,
+        "p95_ms": 62.2,
+        "p99_ms": 62.2,
+        "max_ms": 62.2,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "loading": {
+        "frames": 18,
+        "mean_ms": 42.65,
+        "p95_ms": 87.12,
+        "p99_ms": 87.12,
+        "max_ms": 92.08,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "menu": {
+        "frames": 1,
+        "mean_ms": 11.48,
+        "p95_ms": 11.48,
+        "p99_ms": 11.48,
+        "max_ms": 11.48,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "preparing/road": {
+        "frames": 20,
+        "mean_ms": 72.16,
+        "p95_ms": 143.46,
+        "p99_ms": 143.46,
+        "max_ms": 532.93,
+        "over_100_ms": 3,
+        "over_250_ms": 1
+      },
+      "settings": {
+        "frames": 1,
+        "mean_ms": 81.33,
+        "p95_ms": 81.33,
+        "p99_ms": 81.33,
+        "max_ms": 81.33,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "stage/hunt": {
+        "frames": 944,
+        "mean_ms": 33.26,
+        "p95_ms": 34.59,
+        "p99_ms": 35.23,
+        "max_ms": 63.91,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "stage/lift": {
+        "frames": 151,
+        "mean_ms": 33.22,
+        "p95_ms": 34.42,
+        "p99_ms": 34.95,
+        "max_ms": 35.28,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/boons": {
+        "frames": 683,
+        "mean_ms": 33.36,
+        "p95_ms": 34.53,
+        "p99_ms": 35.73,
+        "max_ms": 93.58,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/counsel": {
+        "frames": 692,
+        "mean_ms": 33.33,
+        "p95_ms": 34.41,
+        "p99_ms": 35.02,
+        "max_ms": 47.58,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/cry": {
+        "frames": 656,
+        "mean_ms": 33.41,
+        "p95_ms": 34.45,
+        "p99_ms": 35.27,
+        "max_ms": 86.14,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/departure": {
+        "frames": 582,
+        "mean_ms": 33.33,
+        "p95_ms": 34.56,
+        "p99_ms": 35.32,
+        "max_ms": 87.36,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/glint": {
+        "frames": 534,
+        "mean_ms": 37.98,
+        "p95_ms": 43.76,
+        "p99_ms": 210.97,
+        "max_ms": 435.22,
+        "over_100_ms": 9,
+        "over_250_ms": 4
+      },
+      "story/janaka": {
+        "frames": 600,
+        "mean_ms": 34.36,
+        "p95_ms": 34.87,
+        "p99_ms": 78.86,
+        "max_ms": 217.44,
+        "over_100_ms": 4,
+        "over_250_ms": 0
+      },
+      "story/janasthana": {
+        "frames": 586,
+        "mean_ms": 33.36,
+        "p95_ms": 34.45,
+        "p99_ms": 36.85,
+        "max_ms": 88.0,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/regent": {
+        "frames": 360,
+        "mean_ms": 33.89,
+        "p95_ms": 34.41,
+        "p99_ms": 35.06,
+        "max_ms": 182.34,
+        "over_100_ms": 1,
+        "over_250_ms": 0
+      },
+      "story/road": {
+        "frames": 660,
+        "mean_ms": 33.6,
+        "p95_ms": 34.6,
+        "p99_ms": 35.15,
+        "max_ms": 217.48,
+        "over_100_ms": 1,
+        "over_250_ms": 0
+      },
+      "story/sandals": {
+        "frames": 750,
+        "mean_ms": 33.33,
+        "p95_ms": 34.44,
+        "p99_ms": 35.38,
+        "max_ms": 82.17,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/seasons": {
+        "frames": 658,
+        "mean_ms": 33.41,
+        "p95_ms": 34.63,
+        "p99_ms": 36.9,
+        "max_ms": 88.85,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/sky": {
+        "frames": 539,
+        "mean_ms": 33.33,
+        "p95_ms": 34.58,
+        "p99_ms": 35.26,
+        "max_ms": 86.98,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/stranger": {
+        "frames": 720,
+        "mean_ms": 33.52,
+        "p95_ms": 34.73,
+        "p99_ms": 36.42,
+        "max_ms": 149.9,
+        "over_100_ms": 2,
+        "over_250_ms": 0
+      },
+      "story/thunder": {
+        "frames": 434,
+        "mean_ms": 33.45,
+        "p95_ms": 34.69,
+        "p99_ms": 40.26,
+        "max_ms": 83.15,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/wedding": {
+        "frames": 553,
+        "mean_ms": 33.45,
+        "p95_ms": 34.48,
+        "p99_ms": 35.06,
+        "max_ms": 82.36,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/witness": {
+        "frames": 624,
+        "mean_ms": 33.65,
+        "p95_ms": 34.56,
+        "p99_ms": 42.22,
+        "max_ms": 230.24,
+        "over_100_ms": 1,
+        "over_250_ms": 0
+      }
+    }
+  },
+  "full_campaign_high_60": {
+    "summary": {
+      "label": "ch123-verified-full60",
+      "pack_sha256": "7b54bb270a94c8cb1a37cfe3d423515f505996ea8121a933a09f1f7a93948d27",
+      "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "quality": "High",
+      "cap": 60,
+      "wall_seconds": 363.35,
+      "completed_runs": 1,
+      "verified_full_paths": 1,
+      "hunt_frames": 1791,
+      "hunt_fps": 57.03,
+      "hunt_p50_ms": 17.02,
+      "hunt_p95_ms": 21.23,
+      "hunt_p99_ms": 23.57,
+      "hunt_max_ms": 63.52,
+      "hunt_over_100_ms": 0,
+      "hunt_over_250_ms": 0,
+      "slowest_observed_state": "preparing/road",
+      "worst_game_frame_ms": 543.16,
+      "render_scale_range": [
+        0.77,
+        0.92
+      ],
+      "start_zone_c": 59.05,
+      "last_five_minute_sample_count": 298,
+      "mean_system_cpu_percent": 29.05,
+      "sampled_tail_seconds": 299.97,
+      "last_five_minute_package_w": 20.3,
+      "last_five_minute_zone_c": 68.18,
+      "peak_zone_c": 77.05,
+      "last_five_minute_browser_cpu_cores": 0.526,
+      "peak_browser_working_set_mib": 1227.1,
+      "median_shadow_ground_area_m2": 3.691,
+      "opening_cast_preparation_ms": 1489.7,
+      "acted_scene_fps": {
+        "boons": 59.95,
+        "cry": 60.01,
+        "departure": 55.44,
+        "glint": 50.48,
+        "janaka": 57.42,
+        "regent": 58.81,
+        "road": 48.63,
+        "sandals": 59.94,
+        "seasons": 59.54,
+        "sky": 55.68,
+        "stranger": 57.85,
+        "thunder": 59.28,
+        "wedding": 57.67,
+        "witness": 59.92
+      }
+    },
+    "paths": [
+      363.35
+    ],
+    "states": {
+      "end": {
+        "frames": 1,
+        "mean_ms": 60.41,
+        "p95_ms": 60.41,
+        "p99_ms": 60.41,
+        "max_ms": 60.41,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "loading": {
+        "frames": 18,
+        "mean_ms": 42.38,
+        "p95_ms": 91.36,
+        "p99_ms": 91.36,
+        "max_ms": 94.9,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "menu": {
+        "frames": 1,
+        "mean_ms": 16.26,
+        "p95_ms": 16.26,
+        "p99_ms": 16.26,
+        "max_ms": 16.26,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "preparing/road": {
+        "frames": 20,
+        "mean_ms": 68.97,
+        "p95_ms": 128.16,
+        "p99_ms": 128.16,
+        "max_ms": 543.16,
+        "over_100_ms": 2,
+        "over_250_ms": 1
+      },
+      "settings": {
+        "frames": 1,
+        "mean_ms": 79.64,
+        "p95_ms": 79.64,
+        "p99_ms": 79.64,
+        "max_ms": 79.64,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "stage/hunt": {
+        "frames": 1791,
+        "mean_ms": 17.53,
+        "p95_ms": 21.23,
+        "p99_ms": 23.57,
+        "max_ms": 63.52,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "stage/lift": {
+        "frames": 298,
+        "mean_ms": 16.72,
+        "p95_ms": 18.3,
+        "p99_ms": 19.36,
+        "max_ms": 30.23,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/boons": {
+        "frames": 1319,
+        "mean_ms": 17.22,
+        "p95_ms": 19.68,
+        "p99_ms": 33.56,
+        "max_ms": 80.16,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/counsel": {
+        "frames": 692,
+        "mean_ms": 33.33,
+        "p95_ms": 34.4,
+        "p99_ms": 35.06,
+        "max_ms": 39.97,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/cry": {
+        "frames": 1033,
+        "mean_ms": 21.15,
+        "p95_ms": 34,
+        "p99_ms": 35.08,
+        "max_ms": 83.28,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/departure": {
+        "frames": 1041,
+        "mean_ms": 18.58,
+        "p95_ms": 24.39,
+        "p99_ms": 34.34,
+        "max_ms": 69.62,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/glint": {
+        "frames": 985,
+        "mean_ms": 20.63,
+        "p95_ms": 32.88,
+        "p99_ms": 95.73,
+        "max_ms": 479.82,
+        "over_100_ms": 10,
+        "over_250_ms": 5
+      },
+      "story/janaka": {
+        "frames": 1047,
+        "mean_ms": 19.58,
+        "p95_ms": 33.59,
+        "p99_ms": 42.06,
+        "max_ms": 232.87,
+        "over_100_ms": 4,
+        "over_250_ms": 0
+      },
+      "story/janasthana": {
+        "frames": 587,
+        "mean_ms": 33.36,
+        "p95_ms": 34.5,
+        "p99_ms": 35.58,
+        "max_ms": 97.45,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/regent": {
+        "frames": 684,
+        "mean_ms": 17.81,
+        "p95_ms": 19.02,
+        "p99_ms": 34.22,
+        "max_ms": 199.68,
+        "over_100_ms": 2,
+        "over_250_ms": 0
+      },
+      "story/road": {
+        "frames": 1067,
+        "mean_ms": 20.78,
+        "p95_ms": 25.71,
+        "p99_ms": 32.73,
+        "max_ms": 222.08,
+        "over_100_ms": 1,
+        "over_250_ms": 0
+      },
+      "story/sandals": {
+        "frames": 1247,
+        "mean_ms": 20.03,
+        "p95_ms": 33.8,
+        "p99_ms": 34.89,
+        "max_ms": 76.4,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/seasons": {
+        "frames": 1077,
+        "mean_ms": 20.43,
+        "p95_ms": 33.88,
+        "p99_ms": 34.76,
+        "max_ms": 110.46,
+        "over_100_ms": 2,
+        "over_250_ms": 0
+      },
+      "story/sky": {
+        "frames": 893,
+        "mean_ms": 20.08,
+        "p95_ms": 33.62,
+        "p99_ms": 34.56,
+        "max_ms": 91.39,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/stranger": {
+        "frames": 1011,
+        "mean_ms": 23.84,
+        "p95_ms": 34.14,
+        "p99_ms": 34.88,
+        "max_ms": 144.27,
+        "over_100_ms": 1,
+        "over_250_ms": 0
+      },
+      "story/thunder": {
+        "frames": 837,
+        "mean_ms": 17.32,
+        "p95_ms": 19.84,
+        "p99_ms": 32.44,
+        "max_ms": 91.58,
+        "over_100_ms": 0,
+        "over_250_ms": 0
+      },
+      "story/wedding": {
+        "frames": 921,
+        "mean_ms": 20.07,
+        "p95_ms": 33.84,
+        "p99_ms": 34.79,
+        "max_ms": 129.27,
+        "over_100_ms": 1,
+        "over_250_ms": 0
+      },
+      "story/witness": {
+        "frames": 1048,
+        "mean_ms": 19.99,
+        "p95_ms": 33.66,
+        "p99_ms": 34.86,
+        "max_ms": 211.15,
+        "over_100_ms": 1,
+        "over_250_ms": 0
+      }
+    }
+  },
+  "hunt_profiles": [
+    {
+      "label": "ch123-verified-hunt-normal-30",
+      "pack_sha256": "7b54bb270a94c8cb1a37cfe3d423515f505996ea8121a933a09f1f7a93948d27",
+      "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "quality": "Normal",
+      "cap": 30,
+      "wall_seconds": 318.61,
+      "completed_runs": 14,
+      "verified_full_paths": 0,
+      "hunt_frames": 8201,
+      "hunt_fps": 30.05,
+      "hunt_p50_ms": 33.33,
+      "hunt_p95_ms": 34.58,
+      "hunt_p99_ms": 35.41,
+      "hunt_max_ms": 62.68,
+      "hunt_over_100_ms": 0,
+      "hunt_over_250_ms": 0,
+      "slowest_observed_state": "loading",
+      "worst_game_frame_ms": 452.94,
+      "render_scale_range": [
+        0.75,
+        0.75
+      ],
+      "start_zone_c": 50.05,
+      "last_five_minute_sample_count": 297,
+      "mean_system_cpu_percent": 18.92,
+      "sampled_tail_seconds": 299.03,
+      "last_five_minute_package_w": 15.81,
+      "last_five_minute_zone_c": 60.45,
+      "peak_zone_c": 76.05,
+      "last_five_minute_browser_cpu_cores": 0.485,
+      "peak_browser_working_set_mib": 1233.4,
+      "median_shadow_ground_area_m2": 3.587,
+      "acted_scene_fps": {}
+    },
+    {
+      "label": "ch123-verified-hunt-high-30",
+      "pack_sha256": "7b54bb270a94c8cb1a37cfe3d423515f505996ea8121a933a09f1f7a93948d27",
+      "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "quality": "High",
+      "cap": 30,
+      "wall_seconds": 104.27,
+      "completed_runs": 4,
+      "verified_full_paths": 0,
+      "hunt_frames": 2618,
+      "hunt_fps": 30.03,
+      "hunt_p50_ms": 33.35,
+      "hunt_p95_ms": 34.57,
+      "hunt_p99_ms": 35.48,
+      "hunt_max_ms": 80.39,
+      "hunt_over_100_ms": 0,
+      "hunt_over_250_ms": 0,
+      "slowest_observed_state": "loading",
+      "worst_game_frame_ms": 465.48,
+      "render_scale_range": [
+        0.92,
+        0.92
+      ],
+      "start_zone_c": 50.05,
+      "last_five_minute_sample_count": 108,
+      "mean_system_cpu_percent": 19.98,
+      "sampled_tail_seconds": 108.1,
+      "last_five_minute_package_w": 16.85,
+      "last_five_minute_zone_c": 61.49,
+      "peak_zone_c": 76.05,
+      "last_five_minute_browser_cpu_cores": 0.562,
+      "peak_browser_working_set_mib": 1207.8,
+      "median_shadow_ground_area_m2": 3.618,
+      "acted_scene_fps": {}
+    },
+    {
+      "label": "ch123-verified-hunt-extreme-30",
+      "pack_sha256": "7b54bb270a94c8cb1a37cfe3d423515f505996ea8121a933a09f1f7a93948d27",
+      "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "quality": "Extreme",
+      "cap": 30,
+      "wall_seconds": 104.29,
+      "completed_runs": 4,
+      "verified_full_paths": 0,
+      "hunt_frames": 2621,
+      "hunt_fps": 30.04,
+      "hunt_p50_ms": 33.34,
+      "hunt_p95_ms": 34.59,
+      "hunt_p99_ms": 35.27,
+      "hunt_max_ms": 58.6,
+      "hunt_over_100_ms": 0,
+      "hunt_over_250_ms": 0,
+      "slowest_observed_state": "loading",
+      "worst_game_frame_ms": 436.16,
+      "render_scale_range": [
+        1.0,
+        1.0
+      ],
+      "start_zone_c": 48.05,
+      "last_five_minute_sample_count": 108,
+      "mean_system_cpu_percent": 18.89,
+      "sampled_tail_seconds": 108.03,
+      "last_five_minute_package_w": 15.87,
+      "last_five_minute_zone_c": 58.98,
+      "peak_zone_c": 73.05,
+      "last_five_minute_browser_cpu_cores": 0.49,
+      "peak_browser_working_set_mib": 1205.9,
+      "median_shadow_ground_area_m2": 3.687,
+      "acted_scene_fps": {}
+    },
+    {
+      "label": "ch123-verified-hunt-normal-60",
+      "pack_sha256": "7b54bb270a94c8cb1a37cfe3d423515f505996ea8121a933a09f1f7a93948d27",
+      "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "quality": "Normal",
+      "cap": 60,
+      "wall_seconds": 104.36,
+      "completed_runs": 4,
+      "verified_full_paths": 0,
+      "hunt_frames": 5082,
+      "hunt_fps": 58.13,
+      "hunt_p50_ms": 16.86,
+      "hunt_p95_ms": 20.09,
+      "hunt_p99_ms": 23.23,
+      "hunt_max_ms": 73.75,
+      "hunt_over_100_ms": 0,
+      "hunt_over_250_ms": 0,
+      "slowest_observed_state": "loading",
+      "worst_game_frame_ms": 428.25,
+      "render_scale_range": [
+        0.75,
+        0.75
+      ],
+      "start_zone_c": 47.05,
+      "last_five_minute_sample_count": 108,
+      "mean_system_cpu_percent": 22.91,
+      "sampled_tail_seconds": 107.94,
+      "last_five_minute_package_w": 19.85,
+      "last_five_minute_zone_c": 66.72,
+      "peak_zone_c": 74.05,
+      "last_five_minute_browser_cpu_cores": 0.777,
+      "peak_browser_working_set_mib": 1202.5,
+      "median_shadow_ground_area_m2": 3.519,
+      "acted_scene_fps": {}
+    },
+    {
+      "label": "ch123-verified-hunt-high-60",
+      "pack_sha256": "7b54bb270a94c8cb1a37cfe3d423515f505996ea8121a933a09f1f7a93948d27",
+      "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "quality": "High",
+      "cap": 60,
+      "wall_seconds": 104.71,
+      "completed_runs": 4,
+      "verified_full_paths": 0,
+      "hunt_frames": 4980,
+      "hunt_fps": 56.94,
+      "hunt_p50_ms": 17.0,
+      "hunt_p95_ms": 21.55,
+      "hunt_p99_ms": 24.61,
+      "hunt_max_ms": 67.94,
+      "hunt_over_100_ms": 0,
+      "hunt_over_250_ms": 0,
+      "slowest_observed_state": "loading",
+      "worst_game_frame_ms": 425.57,
+      "render_scale_range": [
+        0.77,
+        0.92
+      ],
+      "start_zone_c": 49.05,
+      "last_five_minute_sample_count": 108,
+      "mean_system_cpu_percent": 24.23,
+      "sampled_tail_seconds": 108.15,
+      "last_five_minute_package_w": 20.25,
+      "last_five_minute_zone_c": 67.42,
+      "peak_zone_c": 73.05,
+      "last_five_minute_browser_cpu_cores": 0.798,
+      "peak_browser_working_set_mib": 1192.1,
+      "median_shadow_ground_area_m2": 3.554,
+      "acted_scene_fps": {}
+    },
+    {
+      "label": "ch123-verified-hunt-extreme-60",
+      "pack_sha256": "7b54bb270a94c8cb1a37cfe3d423515f505996ea8121a933a09f1f7a93948d27",
+      "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "quality": "Extreme",
+      "cap": 60,
+      "wall_seconds": 104.86,
+      "completed_runs": 4,
+      "verified_full_paths": 0,
+      "hunt_frames": 5219,
+      "hunt_fps": 59.74,
+      "hunt_p50_ms": 16.66,
+      "hunt_p95_ms": 18,
+      "hunt_p99_ms": 18.75,
+      "hunt_max_ms": 82.0,
+      "hunt_over_100_ms": 0,
+      "hunt_over_250_ms": 0,
+      "slowest_observed_state": "loading",
+      "worst_game_frame_ms": 439.62,
+      "render_scale_range": [
+        1.0,
+        1.0
+      ],
+      "start_zone_c": 50.05,
+      "last_five_minute_sample_count": 109,
+      "mean_system_cpu_percent": 21.8,
+      "sampled_tail_seconds": 109.1,
+      "last_five_minute_package_w": 18.21,
+      "last_five_minute_zone_c": 63.08,
+      "peak_zone_c": 76.05,
+      "last_five_minute_browser_cpu_cores": 0.666,
+      "peak_browser_working_set_mib": 1222.0,
+      "median_shadow_ground_area_m2": 3.558,
+      "acted_scene_fps": {}
+    }
+  ],
+  "previous_ramayana_normal_30": {
+    "label": "ch123-before",
+    "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
+    "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "quality": "Normal",
+    "cap": 30,
+    "wall_seconds": 313.17,
+    "completed_runs": 14,
+    "verified_full_paths": 0,
+    "hunt_frames": 8205,
+    "hunt_fps": 29.87,
+    "hunt_p50_ms": 33.32,
+    "hunt_p95_ms": 34.37,
+    "hunt_p99_ms": 38.84,
+    "hunt_max_ms": 942.04,
+    "hunt_over_100_ms": 7,
+    "hunt_over_250_ms": 2,
+    "slowest_observed_state": "stage/hunt",
+    "worst_game_frame_ms": 942.04,
+    "render_scale_range": [
+      0.75,
+      0.75
+    ],
+    "start_zone_c": 51.05,
+    "last_five_minute_sample_count": 298,
+    "mean_system_cpu_percent": 31.68,
+    "sampled_tail_seconds": 299.61,
+    "last_five_minute_package_w": 22.58,
+    "last_five_minute_zone_c": 76.09,
+    "peak_zone_c": 81.05,
+    "last_five_minute_browser_cpu_cores": 0.861,
+    "peak_browser_working_set_mib": 1132.2,
+    "acted_scene_fps": {}
+  },
+  "matched_start_intermediate_normal_30": {
+    "label": "ch123-final-hunt-normal-30",
+    "pack_sha256": "47f22ac79773e7789518343828533d1651150febf962851a4baf11001d927a83",
+    "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "quality": "Normal",
+    "cap": 30,
+    "wall_seconds": 301.29,
+    "completed_runs": 13,
+    "verified_full_paths": 0,
+    "hunt_frames": 7638,
+    "hunt_fps": 29.85,
+    "hunt_p50_ms": 33.34,
+    "hunt_p95_ms": 34.78,
+    "hunt_p99_ms": 37.68,
+    "hunt_max_ms": 918.1,
+    "hunt_over_100_ms": 6,
+    "hunt_over_250_ms": 1,
+    "slowest_observed_state": "stage/hunt",
+    "worst_game_frame_ms": 918.1,
+    "render_scale_range": [
+      0.75,
+      0.75
+    ],
+    "start_zone_c": 51.05,
+    "last_five_minute_sample_count": 298,
+    "mean_system_cpu_percent": 28.27,
+    "sampled_tail_seconds": 299.76,
+    "last_five_minute_package_w": 18.35,
+    "last_five_minute_zone_c": 65.12,
+    "peak_zone_c": 78.05,
+    "last_five_minute_browser_cpu_cores": 0.57,
+    "peak_browser_working_set_mib": 1215.8,
+    "acted_scene_fps": {}
+  },
+  "thermal_samples": {
+    "ch123-before": {
+      "columns": [
+        "elapsed_s",
+        "zone_c",
+        "package_w",
+        "system_cpu_percent"
+      ],
+      "samples": [
+        [
+          5.3,
+          63.61,
+          28.95,
+          41.34
+        ],
+        [
+          14.9,
+          79.55,
+          22.73,
+          27.29
+        ],
+        [
+          25.0,
+          74.25,
+          21.62,
+          26.46
+        ],
+        [
+          35.1,
+          73.05,
+          22.07,
+          25.78
+        ],
+        [
+          45.2,
+          74.05,
+          21.47,
+          24.57
+        ],
+        [
+          55.3,
+          72.85,
+          21.43,
+          25.99
+        ],
+        [
+          65.3,
+          74.65,
+          22.21,
+          26.26
+        ],
+        [
+          75.4,
+          75.05,
+          23.37,
+          29.98
+        ],
+        [
+          85.0,
+          74.72,
+          22.16,
+          26.29
+        ],
+        [
+          94.6,
+          76.05,
+          23.02,
+          29.1
+        ],
+        [
+          104.6,
+          75.65,
+          22.62,
+          26.9
+        ],
+        [
+          114.7,
+          77.25,
+          22.08,
+          26.72
+        ],
+        [
+          124.8,
+          74.65,
+          21.39,
+          24.76
+        ],
+        [
+          134.9,
+          76.25,
+          21.12,
+          24.79
+        ],
+        [
+          145.0,
+          74.15,
+          21.52,
+          24.69
+        ],
+        [
+          155.1,
+          76.15,
+          21.76,
+          23.23
+        ],
+        [
+          165.2,
+          74.35,
+          21.19,
+          23.53
+        ],
+        [
+          175.3,
+          76.65,
+          25.3,
+          36.73
+        ],
+        [
+          185.4,
+          76.95,
+          22.85,
+          33.61
+        ],
+        [
+          195.5,
+          77.65,
+          24.85,
+          42.66
+        ],
+        [
+          205.0,
+          76.94,
+          23.36,
+          41.73
+        ],
+        [
+          214.6,
+          76.55,
+          23.15,
+          39.79
+        ],
+        [
+          224.7,
+          76.95,
+          22.57,
+          37.6
+        ],
+        [
+          234.8,
+          75.75,
+          23.91,
+          43.45
+        ],
+        [
+          244.9,
+          79.05,
+          23.52,
+          43.09
+        ],
+        [
+          254.9,
+          78.05,
+          24.52,
+          43.78
+        ],
+        [
+          265.1,
+          78.25,
+          22.36,
+          39.32
+        ],
+        [
+          275.1,
+          78.05,
+          21.79,
+          39.81
+        ],
+        [
+          285.2,
+          77.25,
+          22.43,
+          34.02
+        ],
+        [
+          295.3,
+          76.95,
+          22.6,
+          28.92
+        ],
+        [
+          305.4,
+          77.15,
+          22.63,
+          28.57
+        ],
+        [
+          315.0,
+          77.27,
+          23.19,
+          29.22
+        ]
+      ]
+    },
+    "ch123-verified-hunt-normal-30": {
+      "columns": [
+        "elapsed_s",
+        "zone_c",
+        "package_w",
+        "system_cpu_percent"
+      ],
+      "samples": [
+        [
+          5.2,
+          62.05,
+          24.38,
+          29.68
+        ],
+        [
+          14.8,
+          72.05,
+          17.2,
+          19.2
+        ],
+        [
+          24.9,
+          61.65,
+          16.94,
+          22.1
+        ],
+        [
+          35.0,
+          62.25,
+          16.2,
+          18.16
+        ],
+        [
+          45.1,
+          61.15,
+          16.09,
+          19.23
+        ],
+        [
+          55.3,
+          60.85,
+          15.69,
+          19.03
+        ],
+        [
+          65.4,
+          61.25,
+          16.53,
+          21.61
+        ],
+        [
+          75.0,
+          61.16,
+          15.04,
+          17.7
+        ],
+        [
+          84.6,
+          59.85,
+          15.99,
+          19.8
+        ],
+        [
+          94.7,
+          61.05,
+          16.43,
+          19.87
+        ],
+        [
+          104.8,
+          60.65,
+          15.89,
+          20.0
+        ],
+        [
+          114.9,
+          61.05,
+          15.75,
+          18.79
+        ],
+        [
+          125.0,
+          60.05,
+          15.97,
+          19.25
+        ],
+        [
+          135.1,
+          61.05,
+          15.4,
+          17.22
+        ],
+        [
+          145.1,
+          59.95,
+          15.42,
+          21.76
+        ],
+        [
+          155.2,
+          59.65,
+          15.82,
+          17.56
+        ],
+        [
+          165.3,
+          60.05,
+          16.66,
+          21.05
+        ],
+        [
+          175.4,
+          61.05,
+          16.14,
+          18.93
+        ],
+        [
+          185.0,
+          60.49,
+          15.44,
+          18.53
+        ],
+        [
+          194.6,
+          60.15,
+          15.41,
+          16.53
+        ],
+        [
+          204.7,
+          60.65,
+          15.09,
+          18.48
+        ],
+        [
+          214.8,
+          60.05,
+          15.71,
+          19.52
+        ],
+        [
+          224.9,
+          60.45,
+          16.01,
+          21.18
+        ],
+        [
+          235.0,
+          60.25,
+          16.05,
+          17.35
+        ],
+        [
+          245.1,
+          61.05,
+          15.65,
+          18.52
+        ],
+        [
+          255.2,
+          60.25,
+          16.21,
+          21.03
+        ],
+        [
+          265.3,
+          60.15,
+          14.96,
+          16.88
+        ],
+        [
+          275.4,
+          59.25,
+          15.49,
+          19.66
+        ],
+        [
+          285.0,
+          59.27,
+          15.24,
+          17.51
+        ],
+        [
+          294.6,
+          59.65,
+          15.91,
+          17.66
+        ],
+        [
+          304.7,
+          60.45,
+          15.79,
+          17.69
+        ],
+        [
+          314.8,
+          59.65,
+          15.34,
+          16.51
+        ],
+        [
+          321.9,
+          59.05,
+          16.26,
+          19.22
+        ]
+      ]
+    }
+  },
+  "intermediate_long_trace": {
+    "seconds": 298.149195,
+    "hunt": {
+      "frames": 7655,
+      "max_ms": 69.49,
+      "mean_ms": 33.2828745917702,
+      "over_1000_ms": 0,
+      "over_100_ms": 0,
+      "over_250_ms": 0,
+      "over_50_ms": 40,
+      "p50_ms": 33.325,
+      "p95_ms": 34.69,
+      "p99_ms": 35.62
+    }
+  },
+  "walking": {
+    "lakshmana": {
+      "ground_high_p95_m": 0.00463810563087463,
+      "ground_low_p05_m": 0.00293956696987152,
+      "low_sole_speed_p50_mps": 0.0458967424929142,
+      "low_sole_speed_p95_mps": 0.861940085887909,
+      "planted_heel_or_toe_drift_max_m": 0.00361638981848955,
+      "planted_heel_or_toe_drift_p95_m": 0.00185186148155481
+    },
+    "rama": {
+      "ground_high_p95_m": 0.00460771284997463,
+      "ground_low_p05_m": 0.00297266617417336,
+      "low_sole_speed_p50_mps": 0.0455313995480537,
+      "low_sole_speed_p95_mps": 0.815197944641113,
+      "planted_heel_or_toe_drift_max_m": 0.00356092606671155,
+      "planted_heel_or_toe_drift_p95_m": 0.00315707991831005
+    },
+    "vishvamitra": {
+      "ground_high_p95_m": 0.00463251769542694,
+      "ground_low_p05_m": 0.00298125855624676,
+      "low_sole_speed_p50_mps": 0.0430928990244865,
+      "low_sole_speed_p95_mps": 0.877574563026428,
+      "planted_heel_or_toe_drift_max_m": 0.00448592053726316,
+      "planted_heel_or_toe_drift_p95_m": 0.00352013413794339,
+      "planted_staff_floor_p95_m": 0.0019385814666748,
+      "staff_tip_error_p95_m": 0.00334132951684296
+    }
+  },
+  "chital": {
+    "WheelLeft": {
+      "lowest_support_m": -0.00788616761565208,
+      "planted_drift_max_m": 0.0146786784753203,
+      "planted_drift_p95_m": 0.00854584574699402,
+      "support_height_p95_m": 0.00643352046608925,
+      "swing_height_p95_m": 0.117278918623924
+    },
+    "WheelRight": {
+      "lowest_support_m": -0.00788616761565208,
+      "planted_drift_max_m": 0.0146786784753203,
+      "planted_drift_p95_m": 0.00854584574699402,
+      "support_height_p95_m": 0.00643352046608925,
+      "swing_height_p95_m": 0.117278918623924
+    },
+    "browse": [
+      {
+        "jaw_rad": 0.0334823876619339,
+        "muzzle_m": [
+          -0.0767074450850487,
+          0.771524429321289,
+          0.742110431194305
+        ],
+        "time": 0.7
+      },
+      {
+        "jaw_rad": 0.00452813506126404,
+        "muzzle_m": [
+          -0.0112169366329908,
+          0.77750563621521,
+          0.772465109825134
+        ],
+        "time": 1.72
+      },
+      {
+        "jaw_rad": 0.0176728703081608,
+        "muzzle_m": [
+          0.192352950572968,
+          1.46162271499634,
+          0.76885312795639
+        ],
+        "time": 3.13
+      },
+      {
+        "jaw_rad": 0.0192361250519753,
+        "muzzle_m": [
+          0.190927982330322,
+          1.47625327110291,
+          0.76312530040741
+        ],
+        "time": 4.67
+      }
+    ],
+    "return_to_watch_max_hoof_error_m": {
+      "Bound": 0.0,
+      "Startle": 0.0,
+      "Tread": 0.0,
+      "WheelLeft": 0.0
+    }
+  },
+  "arm_continuity": {
+    "BlessPromise": {
+      "max_elbow_step_mm": 16.9078540056944,
+      "max_forearm_rotation_degrees": 3.6845632934321,
+      "max_palm_rotation_degrees": 1.11906264040034,
+      "max_upper_rotation_degrees": 3.44066451381778,
+      "max_wrist_step_mm": 8.91035329550505,
+      "sample_hz": 120
+    },
+    "CeremonialLift": {
+      "max_elbow_step_mm": 11.6357626393437,
+      "max_forearm_rotation_degrees": 3.51605600081832,
+      "max_palm_rotation_degrees": 3.3481889861837,
+      "max_upper_rotation_degrees": 2.77354907641172,
+      "max_wrist_step_mm": 13.4303756058216,
+      "sample_hz": 120
+    },
+    "ForestShot": {
+      "max_elbow_step_mm": 56.896086782217,
+      "max_forearm_rotation_degrees": 13.3625106207253,
+      "max_palm_rotation_degrees": 6.54259500429222,
+      "max_upper_rotation_degrees": 11.8553545648958,
+      "max_wrist_step_mm": 34.9010415375233,
+      "sample_hz": 120
+    },
+    "GiveHand": {
+      "max_elbow_step_mm": 5.45865437015891,
+      "max_forearm_rotation_degrees": 1.41717595071589,
+      "max_palm_rotation_degrees": 0.989120117208507,
+      "max_upper_rotation_degrees": 1.32940431588246,
+      "max_wrist_step_mm": 6.23737694695592,
+      "sample_hz": 120
+    },
+    "HoldInTheGrove": {
+      "max_elbow_step_mm": 0.0323175081575755,
+      "max_forearm_rotation_degrees": 0.0559529102365867,
+      "max_palm_rotation_degrees": 0.0395646820588927,
+      "max_upper_rotation_degrees": 0.0559529102365867,
+      "max_wrist_step_mm": 0.0396511641156394,
+      "sample_hz": 120
+    },
+    "PaceVishvamitra": {
+      "max_elbow_step_mm": 11.9774453341961,
+      "max_forearm_rotation_degrees": 3.15015359081682,
+      "max_palm_rotation_degrees": 0.789314484551445,
+      "max_upper_rotation_degrees": 2.44730678602191,
+      "max_wrist_step_mm": 8.61578341573477,
+      "sample_hz": 120
+    },
+    "PointToMithila": {
+      "max_elbow_step_mm": 10.3160571306944,
+      "max_forearm_rotation_degrees": 2.70236225102625,
+      "max_palm_rotation_degrees": 0.639187825757747,
+      "max_upper_rotation_degrees": 2.80944138525455,
+      "max_wrist_step_mm": 10.8699100092053,
+      "sample_hz": 120
+    },
+    "ReadTheGrove": {
+      "max_elbow_step_mm": 34.384448081255,
+      "max_forearm_rotation_degrees": 4.45161434030245,
+      "max_palm_rotation_degrees": 0.0559529102365867,
+      "max_upper_rotation_degrees": 3.76027084831535,
+      "max_wrist_step_mm": 34.7958169877529,
+      "sample_hz": 120
+    },
+    "SmileAtTheBoys": {
+      "max_elbow_step_mm": 10.76456066221,
+      "max_forearm_rotation_degrees": 2.90532186012231,
+      "max_palm_rotation_degrees": 0.642850832807822,
+      "max_upper_rotation_degrees": 2.45241885446926,
+      "max_wrist_step_mm": 8.74290429055691,
+      "sample_hz": 120
+    },
+    "TrailRun": {
+      "max_elbow_step_mm": 15.8274415880442,
+      "max_forearm_rotation_degrees": 4.16843994437691,
+      "max_palm_rotation_degrees": 0.163129376137155,
+      "max_upper_rotation_degrees": 3.77668146737426,
+      "max_wrist_step_mm": 11.487259529531,
+      "sample_hz": 120
+    },
+    "TrailWalk": {
+      "max_elbow_step_mm": 7.21509708091617,
+      "max_forearm_rotation_degrees": 2.16563392209887,
+      "max_palm_rotation_degrees": 0.0395646820588927,
+      "max_upper_rotation_degrees": 1.72233002653306,
+      "max_wrist_step_mm": 6.29864959046245,
+      "sample_hz": 120
+    }
+  },
+  "encoded_reel_checks": [
+    {
+      "take": "road-to-mithila",
+      "duration_seconds": 5.1,
+      "unique_motion_samples": 32,
+      "sampled_transitions": 37,
+      "mean_picture_difference_8bit": 14.05,
+      "audio_rms_dbfs": -19.52
+    },
+    {
+      "take": "ceremonial-lift",
+      "duration_seconds": 5.367,
+      "unique_motion_samples": 39,
+      "sampled_transitions": 39,
+      "mean_picture_difference_8bit": 11.82,
+      "audio_rms_dbfs": -26.26
+    },
+    {
+      "take": "wedding-vow",
+      "duration_seconds": 5.0,
+      "unique_motion_samples": 36,
+      "sampled_transitions": 36,
+      "mean_picture_difference_8bit": 2.94,
+      "audio_rms_dbfs": -23.02
+    },
+    {
+      "take": "two-wishes",
+      "duration_seconds": 5.6,
+      "unique_motion_samples": 37,
+      "sampled_transitions": 41,
+      "mean_picture_difference_8bit": 2.49,
+      "audio_rms_dbfs": -19.41
+    },
+    {
+      "take": "bharata-promise",
+      "duration_seconds": 5.2,
+      "unique_motion_samples": 38,
+      "sampled_transitions": 38,
+      "mean_picture_difference_8bit": 2.35,
+      "audio_rms_dbfs": -19.92
+    },
+    {
+      "take": "bharata-installs-sandals",
+      "duration_seconds": 6.0,
+      "unique_motion_samples": 44,
+      "sampled_transitions": 44,
+      "mean_picture_difference_8bit": 5.63,
+      "audio_rms_dbfs": -19.42
+    },
+    {
+      "take": "the-forest-years",
+      "duration_seconds": 4.067,
+      "unique_motion_samples": 28,
+      "sampled_transitions": 28,
+      "mean_picture_difference_8bit": 2.23,
+      "audio_rms_dbfs": -19.13
+    },
+    {
+      "take": "gold-in-the-leaves",
+      "duration_seconds": 4.267,
+      "unique_motion_samples": 23,
+      "sampled_transitions": 30,
+      "mean_picture_difference_8bit": 3.71,
+      "audio_rms_dbfs": -23.42
+    },
+    {
+      "take": "read-the-water",
+      "duration_seconds": 2.1,
+      "unique_motion_samples": 13,
+      "sampled_transitions": 13,
+      "mean_picture_difference_8bit": 17.78,
+      "audio_rms_dbfs": -18.61
+    },
+    {
+      "take": "rama-draw",
+      "duration_seconds": 2.6,
+      "unique_motion_samples": 17,
+      "sampled_transitions": 17,
+      "mean_picture_difference_8bit": 10.6,
+      "audio_rms_dbfs": -23.86
+    },
+    {
+      "take": "jatayu-interposes",
+      "duration_seconds": 4.067,
+      "unique_motion_samples": 28,
+      "sampled_transitions": 28,
+      "mean_picture_difference_8bit": 14.35,
+      "audio_rms_dbfs": -18.59
+    },
+    {
+      "take": "last-witness",
+      "duration_seconds": 4.6,
+      "unique_motion_samples": 33,
+      "sampled_transitions": 33,
+      "mean_picture_difference_8bit": 3.22,
+      "audio_rms_dbfs": -19.99
+    }
+  ],
+  "tracker": {
+    "failures": [],
+    "steps": {
+      "30": {
+        "footfalls": 24,
+        "landmark_max_m_per_frame": 0.268044203519821,
+        "largest_event": [
+          2.6,
+          "foot_l",
+          "Run",
+          "",
+          0.0,
+          0.576689645058384
+        ],
+        "minimum_pelvis_y": 0.823666214942932,
+        "pivot_sole_p95_m": 0.00390728656202555,
+        "pivot_stance_drift_p95_m": 0.0116256885230541,
+        "stop_distance_m": 0.549999916553497,
+        "turns": [
+          [
+            "chapter/PivotRight180",
+            0.667
+          ],
+          [
+            "chapter/PivotRight90",
+            0.433
+          ],
+          [
+            "chapter/PivotRight180",
+            0.667
+          ]
+        ],
+        "yaw_max_degrees_per_frame": 15.0877785935314
+      },
+      "60": {
+        "footfalls": 25,
+        "landmark_max_m_per_frame": 0.153182804584503,
+        "largest_event": [
+          4.65,
+          "foot_l",
+          "Run",
+          "",
+          0.646,
+          0.435080922398522
+        ],
+        "minimum_pelvis_y": 0.823427677154541,
+        "pivot_sole_p95_m": 0.003281140467152,
+        "pivot_stance_drift_p95_m": 0.00361469108611345,
+        "stop_distance_m": 0.519444604218006,
+        "turns": [
+          [
+            "chapter/PivotRight180",
+            0.65
+          ],
+          [
+            "chapter/PivotRight90",
+            0.433
+          ],
+          [
+            "chapter/PivotRight180",
+            0.65
+          ]
+        ],
+        "yaw_max_degrees_per_frame": 7.57230288371298
+      }
+    }
+  },
+  "quiver": {
+    "30": {
+      "both_arrows_visible": false,
+      "initial_draw_socket_error_m": 0.0,
+      "restored_after_release": true,
+      "running_bag_tilt_rad": 0.0721282809972763,
+      "running_reed_sway_rad": 0.19936703145504
+    },
+    "60": {
+      "both_arrows_visible": false,
+      "initial_draw_socket_error_m": 0.0,
+      "restored_after_release": true,
+      "running_bag_tilt_rad": 0.0671599209308624,
+      "running_reed_sway_rad": 0.188225373625755
+    },
+    "uneven": {
+      "both_arrows_visible": false,
+      "initial_draw_socket_error_m": 0.0,
+      "restored_after_release": true,
+      "running_bag_tilt_rad": 0.0380315482616425,
+      "running_reed_sway_rad": 0.101051807403564
+    }
+  },
+  "facial_performance": {
+    "bharata": {
+      "line": "sandals-1",
+      "max_30_to_60_weight_difference": 0.0402781069278717,
+      "maximum_blink_weight": 0.996399104595184,
+      "speech_weight_as_listener": 0.00230233580805361,
+      "used_speech_shapes": 13
+    },
+    "dasharatha": {
+      "line": "boons-1",
+      "max_30_to_60_weight_difference": 0.0470470190048218,
+      "maximum_blink_weight": 1.0,
+      "speech_weight_as_listener": 0.0,
+      "used_speech_shapes": 12
+    },
+    "janaka": {
+      "line": "janaka-0",
+      "max_30_to_60_weight_difference": 0.0466932952404022,
+      "maximum_blink_weight": 1.0,
+      "speech_weight_as_listener": 0.0,
+      "used_speech_shapes": 14
+    },
+    "kaikeyi": {
+      "line": "boons-0",
+      "max_30_to_60_weight_difference": 0.0493594408035278,
+      "maximum_blink_weight": 0.966496884822845,
+      "speech_weight_as_listener": 0.00322620710358024,
+      "used_speech_shapes": 12
+    },
+    "lakshmana": {
+      "line": "road-0",
+      "max_30_to_60_weight_difference": 0.0483521223068237,
+      "maximum_blink_weight": 1.0,
+      "speech_weight_as_listener": 0.0030990126542747,
+      "used_speech_shapes": 11
+    },
+    "rama": {
+      "line": "wedding-2",
+      "max_30_to_60_weight_difference": 0.0365379154682159,
+      "maximum_blink_weight": 0.995274901390076,
+      "speech_weight_as_listener": 0.00201585283502936,
+      "used_speech_shapes": 9
+    },
+    "ravana": {
+      "line": "stranger-1",
+      "max_30_to_60_weight_difference": 0.0600332021713257,
+      "maximum_blink_weight": 0.984655380249023,
+      "speech_weight_as_listener": 0.00211545755155385,
+      "used_speech_shapes": 13
+    },
+    "sita": {
+      "line": "seasons-0",
+      "max_30_to_60_weight_difference": 0.0360154211521149,
+      "maximum_blink_weight": 0.984655439853668,
+      "speech_weight_as_listener": 0.00300011853687465,
+      "used_speech_shapes": 14
+    },
+    "vishvamitra": {
+      "line": "road-1",
+      "max_30_to_60_weight_difference": 0.0534875988960266,
+      "maximum_blink_weight": 0.994936347007751,
+      "speech_weight_as_listener": 0.00293231219984591,
+      "used_speech_shapes": 13
+    }
+  },
+  "posed_surfaces": {
+    "ceremonial_bow_minimum_mm": -4.34,
+    "woodland_bow_minimum_mm": -2.39,
+    "pitcher_samples": 26,
+    "pitcher_max_hand_gap_mm": {
+      "l": 1.33,
+      "r": 2.19
+    },
+    "pitcher_max_outer_intersection_mm": {
+      "l": 0.0,
+      "r": 3.08
+    },
+    "wedding_hand_max_intersection_mm": 2.09,
+    "wedding_petals_p95_upper_bound_mm": {
+      "sita": 22.7,
+      "rama": 23.5
+    }
+  }
+}

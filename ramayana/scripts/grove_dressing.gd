@@ -16,6 +16,8 @@ var scenery: Node3D
 var stream:=ShaderMaterial.new()
 var stream_time:=0.
 var solids: Array[Vector3]=[]
+var canopies: Array[Node3D]=[]
+var canopy_quality:=0
 
 func _ready() -> void:
 	var material:=ShaderMaterial.new()
@@ -34,6 +36,7 @@ func _ready() -> void:
 	stream.set_shader_parameter("canopy",CANOPY)
 	water.material_override=stream
 	var placements: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://sets/planting.json"))
+	var framing: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://sets/canopy-framing.json"))
 	for id: String in placements:
 		var meshes: Array[Mesh]=[]
 		if id=="reed":
@@ -63,6 +66,13 @@ func _ready() -> void:
 					solids.append(Vector3(t.origin.x,t.origin.z,(.23 if id=="banyan" else .12)*float(p[3])+.22))
 			if id in ["fern","shrub","sapling","reed"] and i%4==3: detail.append(t)
 			else: bases.append(t)
+		if id in ["sapling","banyan"]:
+			var canopy:=preload("res://scripts/canopy_lod.gd").new()
+			add_child(canopy)
+			bases.append_array(detail)
+			canopy.build(id,meshes,bases,framing[id])
+			canopies.append(canopy)
+			continue
 		for mesh in meshes:
 			plant_bands(mesh,bases,false)
 			plant_bands(mesh,detail,true)
@@ -101,5 +111,9 @@ func disturb(point: Vector3) -> void:
 	stream.set_shader_parameter("last_touch",Vector3(point.x,point.z,stream_time))
 
 func detail(value: int) -> void:
+	canopy_quality=value
 	stream.set_shader_parameter("ripple_detail",value>0)
 	for node in extras: node.visible=value>=1
+
+func view_from(eye: Vector3) -> void:
+	for canopy in canopies: canopy.classify(eye,canopy_quality)

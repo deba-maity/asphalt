@@ -18,7 +18,7 @@ void fragment(){
 	float mask=texture(canopy_light,(p+vec2(24.,60.))/vec2(48.,72.)).r;
 	vec3 n=texture(surface_normal,p*.36).rgb*2.-1.;
 	float relief=clamp(.91+dot(n.xy,vec2(-.16,.24)),.68,1.12);
-	vec3 tone=mix(vec3(.37,.47,.48),vec3(1.14,1.045,.87),smoothstep(.23,.95,mask));
+	vec3 tone=mix(vec3(.46,.54,.52),vec3(1.14,1.045,.87),smoothstep(.22,.95,mask));
 	float distant=smoothstep(24.,85.,length(VERTEX));
 	vec3 floor_color=base*tone*relief;
 	if(p.y> -27.4 && p.y< -22.5){

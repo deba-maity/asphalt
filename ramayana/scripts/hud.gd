@@ -13,6 +13,8 @@ var screen: Control
 var safe: Control
 var backdrop: TextureRect
 var film
+var paused_film
+var paused_film_visible:=false
 var optical: ShaderMaterial
 var matte: ColorRect
 var subtitle: Label
@@ -60,7 +62,7 @@ func fresh() -> void:
 	backdrop=null
 	film=null
 	optical=null
-	director.resources.need([])
+	if not is_instance_valid(paused_film): director.resources.need([])
 	art_texture=null
 	chapter_art=""
 	last_hint=""
@@ -72,6 +74,22 @@ func fresh() -> void:
 	sight=null
 	action_button=null
 	in_scene=false
+
+func hold_story() -> void:
+	if not is_instance_valid(film): return
+	paused_film=film
+	paused_film_visible=film.visible
+	film.reparent(root,false)
+	film.hide()
+	if film.viewport: film.viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	film=null
+
+func release_held_story() -> void:
+	if not is_instance_valid(paused_film): return
+	root.remove_child(paused_film)
+	paused_film.queue_free()
+	paused_film=null
+	director.resources.need([])
 
 func fit_safe_area() -> void:
 	if not is_instance_valid(safe) or not OS.has_feature("android"): return
@@ -155,13 +173,13 @@ func scene_bg() -> void:
 func shade(power: float,menu: bool) -> void:
 	var g:=Gradient.new()
 	g.offsets=PackedFloat32Array([0.,.42,1.])
-	g.colors=PackedColorArray([Color(.025,.044,.042,power),Color(.026,.043,.043,power*.77),Color(.026,.041,.041,.03)])
+	g.colors=PackedColorArray([Color(.025,.044,.042,power),Color(.026,.043,.043,power*(.77 if menu else .55)),Color(.026,.041,.041,.03 if menu else 0.)])
 	var t:=GradientTexture2D.new()
 	t.gradient=g
 	t.width=64
 	t.height=64
 	t.fill_from=Vector2.ZERO if menu else Vector2(0,1)
-	t.fill_to=Vector2(1,0) if menu else Vector2(0,.45)
+	t.fill_to=Vector2(1,0) if menu else Vector2(0,.65)
 	var layer:=TextureRect.new()
 	layer.texture=t
 	layer.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -320,9 +338,17 @@ func story(id: String,texture: Texture2D) -> void:
 		optical=ShaderMaterial.new()
 		optical.shader=preload("res://sets/film-depth.gdshader")
 		backdrop.material=optical
-		film=preload("res://scripts/film.gd").new()
-		pin(film,screen,0,0,1,1)
-		film.attach(director)
+		if is_instance_valid(paused_film) and paused_film.location==id:
+			film=paused_film
+			paused_film=null
+			film.reparent(screen,false)
+			film.visible=paused_film_visible
+			if film.viewport and film.visible: film.viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+		else:
+			release_held_story()
+			film=preload("res://scripts/film.gd").new()
+			pin(film,screen,0,0,1,1)
+			film.attach(director)
 		shade(.86,false)
 		fill(screen,Color("0d1716"),Vector4(0,0,1,0),Vector4(0,0,0,23))
 		fill(screen,Color("0d1716"),Vector4(0,1,1,1),Vector4(0,-23,0,0))
@@ -366,7 +392,7 @@ func story(id: String,texture: Texture2D) -> void:
 func move_camera(ratio: float,quadrant: int) -> void:
 	if not in_scene: return
 	# Opaque filmed frames already supply their own environment plate.
-	backdrop.visible=not (film and film.active and film.visible and film.modulate.a>=.999)
+	backdrop.visible=not (film and (film.active or film.held_frame) and film.visible and film.modulate.a>=.999)
 	if not backdrop.visible: return
 	var t:=smoothstep(0,1,ratio)
 	var sign_x:=-1. if quadrant in [1,2] else 1.

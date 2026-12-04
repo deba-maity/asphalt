@@ -7,5 +7,34 @@
     "sal-spray": "Photorealistic foliage texture atlas for realistic video game vegetation, single natural isolated broadleaf spray from a sal tree of the Indian dry deciduous forest. One small warm-brown twig running diagonally bottom left to upper right and many branching stems holding 30 to 45 oval veined, slightly curled green leaves, some olive and dusty sage, leaf tips taper elegantly, multiple sizes and facing angles, scattered hints of amber, beautiful backlight but no cast shadow or background, palette medium and dark botanical greens. It should be an irregular bushy spreading horizontal cluster, no trunk, no pot, no environment, no border and no text. Real transparent alpha background between leaves, orthographic view with even natural soft lighting; a meter-scale crown cluster for 3D geometry.",
     "reed-clump": "Isolated botanical photographic cutout on transparent background, one beautiful irregular clump of Indian dry forest undergrowth viewed from ground level, long very thin bending grasses, olive green and straw brown sedge, 4 feathery seed heads, delicate multiple curved blades with realistic tonal variety. 70cm wide, 50cm tall. Root zone centred at bottom. No earth, no ground rectangle, no shadow, no horizon, no text. Detailed enough to use in a realistic 3D forest as one alpha-tested vegetation card, broad middle lower density at tips, all tips inside frame. Natural dappled morning light.",
     "brocade": "Original small repeating indigo handwoven ancient Indian textile for a royal bowman's shoulder cloth. Flat seamless fabric texture scan, overhead orthographic, deep midnight indigo dyed cotton, fine tiny slubs, subtle faded bronze woven stripes, a geometric border occupying only the bottom 12 percent with restrained tiny rhombus weave in ochre and madder; elsewhere the cloth is largely uninterrupted dark deep indigo with tonal weaving. No folds, no perspective, no text, no modern motif, no logos. Fine, tactile, slightly worn, realistic. Square material texture for a real-time 3D model."
+  },
+  "chapter_plates": {
+    "mithila-river-road": {
+      "runtime": "ramayana/art/mithila-river-road.webp",
+      "description": "Original panoramic extension of the project?s river-road painting. The travelling camera uses the tree, steps and skyline to register the photographed field of view.",
+      "pixels": [
+        2172,
+        724
+      ],
+      "sha256": "91f6eb278b7aaea74e618a26065d35b59c8352d7e022553f50ec90fd3ce46ac7"
+    },
+    "nandigrama-pavilion": {
+      "runtime": "ramayana/art/nandigrama-pavilion.webp",
+      "description": "Original empty pavilion, courtyard and tree used behind Bharata?s placement of the sandals.",
+      "pixels": [
+        1672,
+        941
+      ],
+      "sha256": "2aa27740ffb0ffdf5fd34e61eb1ea77d2d2f37e800b4969d1700e76991b23061"
+    },
+    "godavari-bank": {
+      "runtime": "ramayana/art/godavari-bank.webp",
+      "description": "Original bank of the Godavari used for the chital?s browsing shot and Jatayu?s testimony.",
+      "pixels": [
+        1672,
+        941
+      ],
+      "sha256": "1c20615f9e80d8e34258e6edf2e20156b79d46426bd505bdf7943cbf4a7480bd"
+    }
   }
 }

@@ -1,23 +1,28 @@
 extends Node3D
 
 var rig: Skeleton3D
+var bends:=preload("res://scripts/bend_rig.gd").new()
+var trimmings:=preload("res://scripts/court_trimmings.gd").new()
+var travel_kit:=preload("res://scripts/travel_kit.gd").new()
 var player: AnimationPlayer
 var portrait: MeshInstance3D
-var shapes: Dictionary={}
-var active_mouth: Array[int]=[]
-var blink_offset:=0.
+var face_acting:=preload("res://scripts/face_performance.gd").new()
 var carried: Node3D
 var palms:=Vector2i(-1,-1)
 var take:=""
 var actor:=""
 var main_subject:=true
 var gesture_time:=0.
+var paired_time:=false
 
 func dress(identity: String,body: PackedScene,head: PackedScene,albedo: Texture2D,normal: Texture2D,library: AnimationLibrary) -> void:
 	actor=identity
 	var body_node:=body.instantiate()
 	add_child(body_node)
 	rig=body_node.find_children("*","Skeleton3D",true,false)[0]
+	bends.bind(rig)
+	trimmings.bind(rig)
+	travel_kit.bind(rig)
 	for piece: MeshInstance3D in body_node.find_children("*","MeshInstance3D",true,false):
 		piece.lod_bias=8.
 		for i in piece.mesh.get_surface_count():
@@ -32,20 +37,19 @@ func dress(identity: String,body: PackedScene,head: PackedScene,albedo: Texture2
 	portrait=face.find_children("*","MeshInstance3D",true,false)[0]
 	var skin:=StandardMaterial3D.new()
 	skin.albedo_texture=albedo
-	skin.albedo_color=Color(.96,.90,.85)
+	skin.albedo_color=Color(.99,.975,.96)
 	skin.normal_enabled=true
 	skin.normal_texture=normal
 	skin.normal_scale=.32
 	skin.roughness=.79
 	portrait.material_override=skin
 	portrait.lod_bias=8.
-	for i in portrait.get_blend_shape_count(): shapes[str(portrait.mesh.get_blend_shape_name(i))]=i
+	face_acting.bind(rig,portrait,identity)
 	player=AnimationPlayer.new()
 	rig.get_parent().add_child(player)
 	player.root_node=player.get_path_to(rig.get_parent())
 	player.add_animation_library("",library)
 	player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	blink_offset=fmod(absf(float(identity.hash()))*.0091,3.79)
 	if identity in ["sita","kaikeyi"]: scale=Vector3.ONE*(.934 if identity=="sita" else .951)
 	elif identity=="vishvamitra": scale=Vector3.ONE*.971
 
@@ -67,52 +71,28 @@ func place_sandals() -> void:
 
 func play(clip: String,primary: bool,phase: float) -> void:
 	main_subject=primary
+	face_acting.cue()
+	trimmings.reset()
+	travel_kit.reset()
 	take=clip
+	paired_time=clip.begins_with("chapter/") or clip.begins_with("shelter/")
 	gesture_time=0.
-	player.play(clip,.13)
-	player.advance(.13)
+	player.play(clip,0. if paired_time else .13)
+	player.advance(0. if paired_time else .13)
 	if clip in ["Breathe","Walk","Speak","Listen"]: player.seek(phase,true)
 
-func set_expression(label: String,value: float) -> void:
-	if shapes.has(label): portrait.set_blend_shape_value(shapes[label],value)
-
-func step(delta: float,clock: float,line_time: float,voice: Dictionary,expression: String,look_sign: float) -> void:
+func step(delta: float,clock: float,line_time: float,voice: Dictionary,expression: String,_look_sign: float,pair_clock: float=-1.,focus:=Vector3.INF) -> void:
 	gesture_time+=delta
-	if take not in ["Breathe","Speak","Listen","Walk","BearSandals"] and gesture_time>4.5:
+	if not paired_time and take not in ["Breathe","Speak","Listen","Walk","BearSandals"] and gesture_time>4.5:
 		take="Speak" if main_subject else "Breathe"
 		player.play(take,.26)
-	player.advance(delta*(.94 if actor in ["vishvamitra","dasharatha"] else 1.))
+	if paired_time:
+		player.seek(minf(pair_clock,player.current_animation_length-.0001),true)
+	else:
+		player.advance(delta*(.94 if actor in ["vishvamitra","dasharatha"] else 1.))
+	bends.sample()
 	if carried and carried.visible: place_sandals()
-	var blink:=fposmod(clock+blink_offset,4.03)
-	var eye_close:=sin(PI*blink/.156) if blink<.156 else .0
-	if expression=="alarm" and line_time<.55: eye_close*=.25
-	set_expression("Blink",eye_close)
-	set_expression("Focus",.40 if expression=="alarm" else (.17 if expression=="resolve" else .05))
-	set_expression("Concern",.37 if expression=="alarm" else .12)
-	set_expression("Smile",.19 if expression=="tender" else .0)
-	var eyes:=.22 if main_subject else .28
-	var tracking:=eyes*clampf(.7+.23*sin(clock*1.45+blink_offset)+.12*sin(clock*3.07),0.,1.)
-	set_expression("LookLeft",tracking if look_sign>0. else .0)
-	set_expression("LookRight",tracking if look_sign<0. else .0)
-	var mouth: Array=voice.get("mouth",[])
-	var m:=floori(line_time*24.)
-	var amplitude:=float(mouth[m])/255. if main_subject and m>=0 and m<mouth.size() else 0.
-	var weight_now: Dictionary={}
-	var keys: Array=voice.get("shapes",[])
-	if main_subject and amplitude>.005:
-		var now:=line_time*1000.
-		for i in range(0,keys.size(),3):
-			var start:=float(keys[i]); var end:=float(keys[i+1])
-			if start>now+65.: break
-			if end<now-60.: continue
-			var index: int=int(keys[i+2])
-			var value:=smoothstep(start-65.,start+18.,now)*(1.-smoothstep(end-22.,end+60.,now))
-			if value>.003 and index>0:
-				weight_now[index]=maxf(weight_now.get(index,0.),value)
-	for index in active_mouth:
-		if not weight_now.has(index): set_expression("Mouth%02d"%index,0.)
-	active_mouth.clear()
-	for index: int in weight_now:
-		active_mouth.append(index)
-		set_expression("Mouth%02d"%index,weight_now[index]*clampf(.33+.50*amplitude,0.,.82))
-	set_expression("Breath",(.025+.028*sin(clock*1.8+blink_offset))+(.29*amplitude if keys.is_empty() else .072*amplitude))
+	face_acting.speak(delta,clock,line_time,voice,expression,main_subject)
+	face_acting.look_at_mark(focus,delta,.40 if paired_time else .69,expression,clock,main_subject)
+	trimmings.sample(delta)
+	travel_kit.sample(delta)

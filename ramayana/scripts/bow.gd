@@ -10,6 +10,11 @@ var cord: Array[MeshInstance3D]=[]
 var arrow: Node3D
 var grip_wrap: MeshInstance3D
 var ends: Array[Vector3]=[]
+static var field_limbs: Array[ArrayMesh]=[]
+var carry_tilt:=Vector2.ZERO
+var tilt_speed:=Vector2.ZERO
+var last_palm:=Vector3.INF
+var last_velocity:=Vector3.ZERO
 
 func material(color: Color,metal: float=0.) -> StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
@@ -27,7 +32,12 @@ func _ready() -> void:
 	bronze.albedo_texture=preload("res://actors/bow-grip.webp")
 	for sign_y in [1.,-1.]:
 		var limb:=MeshInstance3D.new()
-		limb.mesh=make_limb(sign_y)
+		if ritual:
+			limb.mesh=make_limb(sign_y)
+		else:
+			var i:=0 if sign_y>0 else 1
+			if field_limbs.size()<=i: field_limbs.append(make_limb(sign_y))
+			limb.mesh=field_limbs[i]
 		limb.material_override=stave
 		add_child(limb)
 		wood.append(limb)
@@ -62,31 +72,31 @@ func curve(t: float,side: float,flex: float) -> Vector3:
 			-sweep*(t*t+.25*sin(PI*t))-.17*flex*pow(t,1.7)+.066*smoothstep(.83,1.,t))
 
 func make_limb(side: float) -> ArrayMesh:
-	const RINGS:=49
-	const SIDES:=12
+	var rings:=49 if ritual else 31
+	var sides:=12 if ritual else 8
 	var rest:=PackedVector3Array()
 	var bent:=PackedVector3Array()
 	var normals:=PackedVector3Array()
 	var uv:=PackedVector2Array()
 	var ids:=PackedInt32Array()
-	for j in RINGS:
-		var t:=float(j)/(RINGS-1)
+	for j in rings:
+		var t:=float(j)/(rings-1)
 		var width:=lerpf(.030 if ritual else .020,.0048,t)+.010*sin(PI*t)
 		if ritual:
 			width+=.006*exp(-pow((t-.80)/.064,2.))+.004*exp(-pow((t-.92)/.04,2.))
-		for k in SIDES:
-			var phi:=TAU*k/SIDES
+		for k in sides:
+			var phi:=TAU*k/sides
 			var radial:=Vector3(cos(phi)*width,0,sin(phi)*width*.52)
 			rest.append(curve(t,side,0.)+radial)
 			bent.append(curve(t,side,1.)+radial)
 			normals.append(Vector3(cos(phi),0,sin(phi)*1.8).normalized())
-			uv.append(Vector2(float(k)/SIDES,t))
-	for j in RINGS-1:
-		for k in SIDES:
-			var a:=j*SIDES+k
-			var b:=j*SIDES+(k+1)%SIDES
-			if side>0: ids.append_array([a,b,a+SIDES,b,b+SIDES,a+SIDES])
-			else: ids.append_array([a,a+SIDES,b,b,a+SIDES,b+SIDES])
+			uv.append(Vector2(float(k)/sides,t))
+	for j in rings-1:
+		for k in sides:
+			var a:=j*sides+k
+			var b:=j*sides+(k+1)%sides
+			if side>0: ids.append_array([a,b,a+sides,b,b+sides,a+sides])
+			else: ids.append_array([a,a+sides,b,b,a+sides,b+sides])
 	var arrays:=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=rest
@@ -112,14 +122,35 @@ func link(piece: Node3D,a: Vector3,b: Vector3) -> void:
 	x=x.normalized()
 	piece.transform=Transform3D(Basis(x,y*d,x.cross(y).normalized()),(a+b)*.5)
 
-func pose(left: Vector3,right: Vector3,raised: float,draw: float,loose: float,carry: Vector3,t: float,inspecting: float=0.) -> void:
+func carried_step(palm: Vector3,dt: float) -> void:
+	if not last_palm.is_finite() or dt<=.0001 or dt>.09:
+		last_palm=palm
+		last_velocity=Vector3.ZERO
+		carry_tilt=Vector2.ZERO
+		tilt_speed=Vector2.ZERO
+		return
+	var velocity:=(palm-last_palm)/dt
+	var acceleration:=(velocity-last_velocity)/dt
+	last_palm=palm
+	last_velocity=velocity
+	var desired:=Vector2(-acceleration.z,acceleration.x)*.005
+	desired=desired.limit_length(.103)
+	# The closed-form spring is stable through a missed frame at either frame cap.
+	var delta:=carry_tilt-desired
+	var term:=tilt_speed+13.*delta
+	var decay:=exp(-13.*dt)
+	carry_tilt=desired+(delta+term*dt)*decay
+	tilt_speed=(tilt_speed-term*13.*dt)*decay
+
+func pose(left: Vector3,right: Vector3,cant: Basis,draw: float,loose: float,carry: Vector3,t: float,resting: Vector3) -> void:
 	grip=left
-	var cant:=Basis.from_euler(Vector3(lerpf(.51,.032,raised),0,lerpf(-.42,-.085,raised)))
-	if inspecting>0.:
-		cant=cant.slerp(Basis.from_euler(Vector3(1.29,-.14,-.15)),inspecting)
-	var flex:=draw*(1.-loose)
-	var neutral:=left+cant*Vector3(0,0,curve(1.,1.,flex).z)
-	var seated:=raised if ritual else smoothstep(.52,.78,t)
+	var after:=maxf(0.,t-1.76)
+	var vibration:=sin(after*47.)*exp(-13.*after)*loose
+	var flex:=draw*(1.-loose)+.090*vibration
+	var recoil:=carry_tilt.x*1.6 if t<0. else 0.
+	var neutral:=left+cant*(curve(1.,1.,flex+recoil)+curve(1.,-1.,flex-recoil))*.5
+	neutral+=cant*Vector3(.003*vibration,0.,.041*vibration)
+	var seated:=smoothstep(.52,.78,t)
 	nock=neutral.lerp(right,seated*(1.-loose))
 	grip_wrap.transform=Transform3D(cant,left)
 	for i in 2:
@@ -130,16 +161,18 @@ func pose(left: Vector3,right: Vector3,raised: float,draw: float,loose: float,ca
 			twist=twist.rotated(Vector3.RIGHT,side*.41)
 			snap=Vector3(0,side*.065,-.056)
 		wood[i].transform=Transform3D(twist,left+snap)
-		wood[i].set_blend_shape_value(0,flex)
-		var tip:=left+snap+twist*curve(1.,side,flex)
+		var limb_flex:=flex+side*recoil
+		wood[i].set_blend_shape_value(0,limb_flex)
+		var tip:=left+snap+twist*curve(1.,side,limb_flex)
 		cord[i].visible=not broken
 		if not broken: link(cord[i],tip,nock)
 	arrow.visible=not ritual and t>=0. and loose<.3
 	if arrow.visible:
-		var acquire:=smoothstep(.24,.40,t)
-		var handoff:=smoothstep(.39,.78,t)
-		var start:=carry.lerp(right,acquire).lerp(nock,handoff)
-		var resting:=Vector3(.54,-.84,.012)
-		var directed:=(left-nock+Vector3(0,.044,0)).normalized()
-		var direction:=resting.slerp(directed,handoff).normalized()
-		arrow.align_from(start,direction)
+		place_reed(right,carry,t,resting)
+
+func place_reed(right: Vector3,carry: Vector3,t: float,resting: Vector3) -> void:
+	var acquire:=smoothstep(.24,.40,t)
+	var handoff:=smoothstep(.39,.78,t)
+	var start:=carry.lerp(right,acquire).lerp(nock,handoff)
+	var directed:=(grip-nock+Vector3(0,.044,0)).normalized()
+	arrow.align_from(start,resting.slerp(directed,handoff).normalized())

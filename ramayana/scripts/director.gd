@@ -13,6 +13,12 @@ var stage_load_ms: Array[float]=[]
 var audio
 var profile:=PROFILE.new()
 var budget:=BUDGET.new()
+var chapter_clock:=preload("res://scripts/chapter_frame_clock.gd").new()
+var story_frame_rate:=30
+var opening_pending:=false
+var opened_road:=false
+var opening_start_us:=0
+var opening_prepare_ms:=0.
 var mode := "menu"
 var scene_id := ""
 var line_idx := 0
@@ -137,6 +143,14 @@ func prepare_for(path: String,mark: int) -> void:
 	preview=SubViewport.new()
 	preview.own_world_3d=true
 	preview.size=Vector2i(144,96)
+	if path in [STAGES.lift,STAGES.hunt]:
+		var display:=get_tree().root
+		preview.scaling_3d_mode=display.scaling_3d_mode
+		preview.scaling_3d_scale=display.scaling_3d_scale
+		preview.msaa_3d=display.msaa_3d
+		preview.screen_space_aa=display.screen_space_aa
+		preview.use_debanding=display.use_debanding
+		preview.use_hdr_2d=display.use_hdr_2d
 	preview.audio_listener_enable_3d=false
 	preview.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	add_child(preview)
@@ -180,6 +194,8 @@ func reset_input() -> void:
 	if hud: hud.joystick(Vector2.ZERO)
 
 func show_menu() -> void:
+	opening_pending=false
+	hud.release_held_story()
 	dispose_stage()
 	discard_preparation()
 	story_texture=null
@@ -197,6 +213,8 @@ func show_menu() -> void:
 	refresh_budget()
 
 func enter(id: String) -> void:
+	opening_pending=false
+	hud.release_held_story()
 	if id not in STORY.ORDER and id!="roof": id="road"
 	transition_serial+=1
 	if id!="cry" or audio.current_line!="cry-0": audio.finish_line()
@@ -310,6 +328,8 @@ func activate(resource: Resource) -> void:
 		scene_length=0.
 		for i in data[4].size(): scene_length+=line_duration(i)
 		audio.request_music(data[3])
+		opening_pending=scene_id=="road" and not opened_road
+		if opening_pending: opening_start_us=Time.get_ticks_usec()
 		update_line()
 	refresh_budget()
 	if mode=="story":
@@ -319,6 +339,7 @@ func activate(resource: Resource) -> void:
 	prune_assets()
 
 func _process(delta: float) -> void:
+	chapter_clock.sync()
 	if not focused or (test and test.freeze_review): return
 	if not in_flight.is_empty(): pump_loads()
 	var loading_allowed:=mode in ["story","loading"]
@@ -329,10 +350,23 @@ func _process(delta: float) -> void:
 		if is_instance_valid(prepared_stage): hud.load_progress(.70+.30*prepared_stage.preparation_progress())
 		elif stage_demand!="": hud.load_progress(.70*resources.progress("stage"))
 	if mode=="story":
+		if opening_pending:
+			if hud.film.prepare_opening(delta):
+				opening_pending=false
+				opened_road=true
+				opening_prepare_ms=(Time.get_ticks_usec()-opening_start_us)*.001
+				audio.speak("road-0")
+			return
 		scene_elapsed+=delta
 		elapsed+=delta
 		hud.move_camera(clampf(scene_elapsed/maxf(1.,scene_length),0.,1.),STORY.SCENES[scene_id][1])
-		if hud.film: hud.film.tick(delta,scene_elapsed,elapsed)
+		if hud.film:
+			hud.film.tick(delta,scene_elapsed,elapsed)
+			var wanted_hz:=profile.fps if hud.film.active and hud.film.visible else 30
+			if wanted_hz!=story_frame_rate:
+				story_frame_rate=wanted_hz
+				Engine.max_fps=wanted_hz
+				apply_chapter_clock()
 		if elapsed>=line_duration(line_idx): advance_line()
 	elif mode=="stage" and is_instance_valid(stage):
 		budget.observe(get_tree().root,profile)
@@ -344,10 +378,11 @@ func line_duration(index: int) -> float:
 func update_line() -> void:
 	var l:Array=STORY.SCENES[scene_id][4][line_idx]
 	hud.line(l[0],l[1])
-	audio.speak(scene_id+"-"+str(line_idx))
+	if not opening_pending: audio.speak(scene_id+"-"+str(line_idx))
 
 func advance_line() -> void:
 	if mode!="story": return
+	opening_pending=false
 	line_idx+=1
 	elapsed=0.
 	if line_idx>=STORY.SCENES[scene_id][4].size():
@@ -381,8 +416,12 @@ func stage_action(pressed: bool) -> void:
 	else: fresh_press=false
 	stage.action(pressed)
 
+var paused_take_clock:=0.
+
 func pause_game() -> void:
 	if mode not in ["story","stage","loading"]: return
+	paused_take_clock=hud.film.clock if mode=="story" and is_instance_valid(hud.film) and hud.film.active else 0.
+	if mode=="story": hud.hold_story()
 	previous_mode=mode
 	mode="pause"
 	if stage:
@@ -397,8 +436,10 @@ func unpause() -> void:
 	mode=previous_mode
 	audio.suspend(false)
 	if mode=="story":
+		var held: bool=is_instance_valid(hud.paused_film)
 		hud.story(scene_id,story_texture)
 		hud.line(STORY.SCENES[scene_id][4][line_idx][0],STORY.SCENES[scene_id][4][line_idx][1])
+		if hud.film and not held: hud.film.resume_clock=paused_take_clock
 	elif mode=="stage" and stage:
 		stage.suspend_stage(false)
 		hud.game()
@@ -425,6 +466,7 @@ func close_settings() -> void:
 	else: show_menu()
 
 func change_quality(value: int) -> void:
+	if profile.quality!=clampi(value,0,2): hud.release_held_story()
 	profile.quality=clampi(value,0,2)
 	profile.save()
 	if stage: stage.apply_quality(profile.quality)
@@ -433,6 +475,7 @@ func change_quality(value: int) -> void:
 	if stage_demand!="":
 		resources.need(preload("res://scripts/stage_manifest.gd").essentials(stage_demand,profile.quality),"stage")
 	budget.apply(get_tree().root,profile,false,focused,true)
+	apply_chapter_clock()
 	hud.settings(settings_paused)
 
 func change_fps(value: int) -> void:
@@ -445,6 +488,7 @@ func toggle_adaptive() -> void:
 	profile.adaptive=not profile.adaptive
 	profile.save()
 	budget.apply(get_tree().root,profile,false,focused,true)
+	apply_chapter_clock()
 	hud.settings(settings_paused)
 
 func change_volume(value: float) -> void:
@@ -454,7 +498,14 @@ func change_volume(value: float) -> void:
 
 func refresh_budget() -> void:
 	if hud: budget.apply(get_tree().root,profile,mode in ["story","stage","loading"],focused)
-	if focused and mode in ["story","loading"]: Engine.max_fps=mini(profile.fps,30)
+	if focused and mode in ["story","loading"]:
+		story_frame_rate=profile.fps if mode=="story" and hud.film and hud.film.active and hud.film.visible else 30
+		Engine.max_fps=story_frame_rate
+	apply_chapter_clock()
+
+func apply_chapter_clock() -> void:
+	if hud and is_inside_tree():
+		chapter_clock.configure(Engine.max_fps,scene_id!="roof" or mode in ["menu","chapters"])
 
 func location() -> String:
 	if stage: return stage.state_description()
@@ -569,6 +620,7 @@ func hovered_button() -> bool:
 
 func quit_game(code: int=0) -> void:
 	if mode=="quit": return
+	hud.release_held_story()
 	mode="quit"
 	wanted=""
 	next_asset=""

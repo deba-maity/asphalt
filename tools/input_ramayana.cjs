@@ -1,5 +1,5 @@
 // Playwright and CDP deliver input only to the dedicated project's headless WebGL canvas.
-module.exports=async function inputJourney(page,touch,output,full=false) {
+module.exports=async function inputJourney(page,touch,output,full=false,huntOnly=false) {
     const path=require('node:path');
     const fs=require('node:fs');
     const checks=[];
@@ -82,37 +82,47 @@ module.exports=async function inputJourney(page,touch,output,full=false) {
     s=await state();confirm(s.hero[2]<start[2]-.07,'Movement changes Rama’s position in the grove.');
     await click('Pause');await click('Retry checkpoint');await wait(s=>s.stage==='hunt'&&s.phase==='track','Hunt retry');
     if(full)await require('./input_ramayana_hunt.cjs')({page,touch,state,wait,confirm,click,send,finger,box,output});
-    await click('Pause');await click('Return to title');await click('Lanka rooftop trial');
-    s=await wait(s=>s.stage==='roof'&&s.phase==='travel','Trial');
-    if(touch){
-        const forward=finger(1,.14,.61);
-        await send('touchStart',[finger(1,.14,.80)]);await send('touchMove',[forward]);
-        s=await wait(s=>s.lip<.58&&s.buttons.Leap,'Rooftop edge');
-        await send('touchStart',[forward,finger(2,...s.buttons.Leap)]);
-        await wait(s=>s.phase==='gather'&&s.gather>.34,'Rooftop gather');
-        await send('touchEnd');
-    }else{
-        await page.keyboard.down('KeyW');await wait(s=>s.lip<.54,'Rooftop edge');await page.keyboard.up('KeyW');
-        await page.keyboard.down('Space');await wait(s=>s.gather>.33,'Rooftop gather');await page.keyboard.up('Space');
-    }
-    await wait(s=>s.roof===1&&s.phase==='travel','Landing');
-    confirm(true,'Hanuman reaches the second terrace through the ordinary movement and release controls.');
-    await page.screenshot({path:path.join(output,'landscape-controls.png')});
-    if(full){
-        const landing=await state();
-        for(const [quality,cap] of [[2,60],[1,30],[0,30]]){
-            await click('Pause');await click('Display and sound');
-            await click(['Normal','High','Extreme'][quality]);await click(cap+' FPS');
-            await wait(v=>v.quality===quality&&v.cap===cap&&v.batched===(quality===0),'Live roof material switch');
-            await click('Back');await click('Resume');
-            s=await wait(v=>v.mode==='stage'&&v.active_cap===cap,'Resume the selected frame cap',60000);
-            await page.waitForTimeout(750);
+    if(huntOnly&&full){
+        for(const scene of ['cry','stranger','sky']){
+            await wait(v=>v.mode==='story'&&v.scene===scene,'Chapter three handoff '+scene);
+            await click('Skip scene');
         }
-        confirm(s.roof===landing.roof&&Math.hypot(s.hero[0]-landing.hero[0],s.hero[2]-landing.hero[2])<.4,
-            'Changing roof graphics while paused preserves Hanuman, the stage and his landing.');
+        await wait(v=>v.mode==='story'&&v.scene==='witness','Jatayu at the river');
+        confirm(true,'The first three chapters reach the witness on the riverbank using player input.');
+    }
+    if(!huntOnly){
+        await click('Pause');await click('Return to title');await click('Lanka rooftop trial');
+        s=await wait(s=>s.stage==='roof'&&s.phase==='travel','Trial');
+        if(touch){
+            const forward=finger(1,.14,.61);
+            await send('touchStart',[finger(1,.14,.80)]);await send('touchMove',[forward]);
+            s=await wait(s=>s.lip<.58&&s.buttons.Leap,'Rooftop edge');
+            await send('touchStart',[forward,finger(2,...s.buttons.Leap)]);
+            await wait(s=>s.phase==='gather'&&s.gather>.34,'Rooftop gather');
+            await send('touchEnd');
+        }else{
+            await page.keyboard.down('KeyW');await wait(s=>s.lip<.54,'Rooftop edge');await page.keyboard.up('KeyW');
+            await page.keyboard.down('Space');await wait(s=>s.gather>.33,'Rooftop gather');await page.keyboard.up('Space');
+        }
+        await wait(s=>s.roof===1&&s.phase==='travel','Landing');
+        confirm(true,'Hanuman reaches the second terrace through the ordinary movement and release controls.');
+        await page.screenshot({path:path.join(output,'landscape-controls.png')});
+        if(full){
+            const landing=await state();
+            for(const [quality,cap] of [[2,60],[1,30],[0,30]]){
+                await click('Pause');await click('Display and sound');
+                await click(['Normal','High','Extreme'][quality]);await click(cap+' FPS');
+                await wait(v=>v.quality===quality&&v.cap===cap&&v.batched===(quality===0),'Live roof material switch');
+                await click('Back');await click('Resume');
+                s=await wait(v=>v.mode==='stage'&&v.active_cap===cap,'Resume the selected frame cap',60000);
+                await page.waitForTimeout(750);
+            }
+            confirm(s.roof===landing.roof&&Math.hypot(s.hero[0]-landing.hero[0],s.hero[2]-landing.hero[2])<.4,
+                'Changing roof graphics while paused preserves Hanuman, the stage and his landing.');
+        }
     }
     await click('Pause');await click('Return to title');
-    const result={touch,full,viewport:box,checks,seconds:(Date.now()-begin)/1000};
+    const result={touch,full,huntOnly,viewport:box,checks,seconds:(Date.now()-begin)/1000};
     fs.writeFileSync(path.join(output,'input.json'),JSON.stringify(result,null,2));
     return 'RAMAYANA_RESULT '+JSON.stringify({ok:true,source:'external input',checks:checks.length});
 };

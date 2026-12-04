@@ -63,5 +63,5 @@ func observe_interval(seconds: float,view: Window,cap: int) -> void:
 	if not is_equal_approx(next,current):
 		current=next
 		changes+=1
-		apply_scale(view)
+		if view: apply_scale(view)
 		reset_timing()

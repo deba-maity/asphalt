@@ -8,6 +8,10 @@ var windows := {}
 var checks: Array[String]=[]
 var failures: Array[String]=[]
 var path: Array[String]=[]
+var run_path: Array[String]=[]
+var completed_paths: Array=[]
+var film_sampling: Dictionary={}
+var run_started:=.0
 var current := ""
 var stage_key := 0
 var stage_age := 0.
@@ -50,15 +54,25 @@ var test_render := false
 var capture_only := false
 var study_film:=false
 var study_motion:=false
+var chapter_takes:=false
+var latch_wait:=0.
 var study_camera:=false
+var check_cinematic_pause:=false
+var pause_sample: Dictionary={}
+var measured_pause_rates: Dictionary={}
 var trace_gpu:=false
 var trace_state:=""
+var long_intervals: Array=[]
+var shadow_areas: Array=[]
+var forest_profile
+var power_profile
 var camera_index:=0
 var recording:=""
 var recorded: Array[String]=[]
 var markers: Array=[]
 var record_started:=0.
 var film_index:=0
+var film_shots: Array=[]
 var film_requested:=false
 var film_clock:=0.
 const FILM_SHOTS:=[["road",1],["janaka",1],["wedding",2],["boons",1],["boons",2],["sandals",3],["departure",2],["glint",0],["glint",1],["cry",2],["sky",1],["sky",2],["witness",2]]
@@ -80,6 +94,7 @@ var loading_since_us := 0
 var loading_progress_key:=""
 
 func _ready() -> void:
+	film_shots=FILM_SHOTS.duplicate()
 	started=Time.get_ticks_usec()
 	prev_us=started
 	for arg in OS.get_cmdline_user_args():
@@ -93,9 +108,37 @@ func _ready() -> void:
 		if arg=="--capture": test_render=true
 		if arg=="--capture-only": capture_only=true
 		if arg=="--film": study_film=true
+		if arg=="--contact-shots":
+			study_film=true
+			film_shots=[["wedding",3],["sandals",3],["witness",1]]
+		if arg=="--court-shots":
+			study_film=true
+			film_shots=[["janaka",0],["thunder",0],["boons",0],["boons",1],["boons",3],["stranger",1],["stranger",2]]
+		if arg=="--road-shots":
+			study_film=true
+			film_shots=[["road",0],["road",0,3.35,"crossing"],["road",1,2.72,"point"],["road",2],["road",3]]
+		if arg=="--regency-shots":
+			study_film=true
+			film_shots=[["regent",0,.68,"carry"],["regent",0,2.58,"settled"],["regent",0,4.39,"released"],["regent",1,.82,"sandals"],["regent",1,2.77,"prayer"]]
+		if arg=="--shelter-shots":
+			study_film=true
+			film_shots=[["seasons",0,.38,"weigh"],["seasons",0,2.28,"gather"],["seasons",1,1.70,"eaves"],["seasons",2,2.42,"trees"]]
+		if arg=="--check-film-pause": check_cinematic_pause=true
+		if arg=="--stag-shots":
+			study_film=true
+			film_shots=[["glint",0,.78,"browse"],["glint",0,1.73,"alert"],["glint",0,2.95,"look"],["glint",1,1.60,"answer"]]
+		if arg=="--sky-shots":
+			study_film=true
+			film_shots=[["sky",0],["sky",1],["sky",2],["sky",2,2.31,"impact"],["witness",1]]
 		if arg=="--study-motion": study_motion=true
+		if arg=="--chapter-takes": chapter_takes=true
 		if arg=="--study-camera": study_camera=true
-		if arg=="--trace-gpu": trace_gpu=OS.has_feature("web")
+		if arg in ["--trace-gpu","--trace-cpu"]: trace_gpu=OS.has_feature("web")
+		if arg=="--forest-profile":
+			forest_profile=preload("res://qa/forest_profile.gd").new()
+			fragment_only=true
+		if arg=="--power-profile":
+			power_profile=preload("res://qa/chapter_power_profile.gd").new()
 	baseline_title_memory=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	check(director.stage==null and director.ready_assets.is_empty(),"Title starts with no 3D encounter assets")
 	for entry in director.STORY.CHAPTERS:
@@ -130,9 +173,21 @@ func _process(delta: float) -> void:
 	second+=delta
 	if total<60.: first_minute.append(ms)
 	var bucket:String=director.mode+("/"+director.scene_id if director.mode in ["stage","story"] else "")
+	if director.mode=="story" and director.opening_pending: bucket="preparing/road"
+	if director.mode=="story" and director.hud.film and director.hud.film.active and director.hud.film.visible and director.hud.film.clock>.5 and not freeze_review:
+		var scene: String=director.scene_id
+		if not film_sampling.has(scene): film_sampling[scene]={"milliseconds":.0,"presentations":0}
+		film_sampling[scene].milliseconds+=ms
+		if director.hud.film.since_pose==.0: film_sampling[scene].presentations+=1
+	if forest_profile and bucket=="stage/hunt": bucket+="/"+forest_profile.bucket()
+	if power_profile: bucket="chapter-power/"+power_profile.bucket()
 	if trace_gpu:
 		var context:=bucket+" "+str(director.scene_id)+"/"+str(director.line_idx)
+		if director.mode=="stage" and director.scene_id=="hunt" and director.stage:
+			context+=" marker "+str(director.stage.mark)+" "+director.stage.mode+" "+director.stage.deer_clip
 		if is_instance_valid(director.prepared_stage): context+=" prep "+str(director.prepared_stage.build_phase)+" "+str(director.prepared_stage.warmup.last_group)
+		if ms>=80. and long_intervals.size()<300:
+			long_intervals.append([snappedf(total,.001),snappedf(ms,.01),trace_state,context])
 		if context!=trace_state:
 			trace_state=context
 			JavaScriptBridge.eval("window.ramaFrameContext="+JSON.stringify(context),true)
@@ -152,7 +207,26 @@ func _process(delta: float) -> void:
 		peaks["resources"]=maxi(resources,int(peaks.get("resources",0)))
 		metrics.append([snappedf(total,.01),bucket,nodes,resources,director.budget.current,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		if director.mode=="stage" and director.scene_id=="hunt":
+			var hunter: Vector4=director.stage.figure_shadow.surface.get_shader_parameter("footprint_bounds")
+			shadow_areas.append((hunter.z-hunter.x)*(hunter.w-hunter.y))
+			if director.stage.deer.visible:
+				var stag: Vector4=director.stage.hoof_shadow.surface.get_shader_parameter("footprint_bounds")
+				shadow_areas.append((stag.z-stag.x)*(stag.w-stag.y))
+	if not pause_sample.is_empty():
+		review_pause()
+		return
+	if power_profile:
+		if power_profile.tick(director,delta): finish()
+		elif power_profile.waiting>60.: fail("Could not prepare the recorded chapter performance")
+		return
 	if study_film:
+		if not testing_started:
+			director.settings(false)
+			director.change_quality(target_quality)
+			director.change_fps(target_cap)
+			director.close_settings()
+			testing_started=true
 		review_film(delta)
 		return
 	if director.mode=="loading":
@@ -187,6 +261,9 @@ func _process(delta: float) -> void:
 		step_age=0.
 		return
 	if director.mode=="error": fail("Campaign entered its resource error screen"); return
+	if forest_profile and director.mode=="stage":
+		if forest_profile.tick(director,delta): finish()
+		return
 	if director.mode=="trial_end":
 		if test_render and not captures.has("roof-end"):
 			capture("roof-end")
@@ -209,13 +286,20 @@ func _process(delta: float) -> void:
 			capture("end")
 			return
 		cycles+=1
+		completed_paths.append({"seconds":snappedf(total-run_started,.01),"scenes":run_path.duplicate()})
+		if not fast_story and not fragment_only:
+			var expected: Array=director.STORY.ORDER.slice(0,-1)
+			check(run_path==expected,"Every chapter scene played in sequence on run "+str(cycles))
+		run_path.clear()
+		run_started=total
 		check(saw_release,"Released arrow reached Maricha and returned to the hermitage")
 		if fragment_only: check(path.has("glint") and path.has("cry") and path.has("witness"),"The deer fragment reaches the hermitage and Jatayu")
 		else: check(path.has("wedding") and path.has("regent") and path.has("witness"),"Wedding, Bharata and Jatayu each have an authored scene")
 		if total>=duration:
 			finish()
 		else:
-			director.play_fragment()
+			if fragment_only: director.play_fragment()
+			else: director.new_journey()
 			stage_key=0
 			stage_age=0.
 			current=""
@@ -224,9 +308,12 @@ func _process(delta: float) -> void:
 	if director.scene_id!=current:
 		current=director.scene_id
 		if not path.has(current): path.append(current)
+		if run_path.is_empty() or run_path.back()!=current: run_path.append(current)
 		step_age=0.
 	if director.mode=="story":
+		if recording=="ceremonial-lift": motion_clip("ceremonial-lift",false)
 		if recording=="rama-draw": motion_clip("rama-draw",false)
+		if chapter_takes and review_chapter_line(): return
 		if current in ["road","wedding","seasons","glint","cry","witness"]: capture(current)
 		if fast_story and step_age>(.65 if test_render else .15):
 			director.skip_scene()
@@ -246,6 +333,16 @@ func _process(delta: float) -> void:
 		run_roof(st)
 		return
 	if st.stage_id=="lift":
+		if chapter_takes:
+			if st.clock<.01: motion_clip("ceremonial-lift",true)
+			if st.clock>.74: motion_mark("both hands meet the stave")
+			if st.part==1:
+				latch_wait+=delta
+				if latch_wait<.46: return
+			if st.thunder: motion_mark("the bow gives way")
+			if st.clock>.80: capture("bow-rest")
+			if st.clock>3.36: capture("bow-fracture")
+			if st.clock>4.65: capture("bow-settle")
 		if st.part==0 and not trial_press:
 			director.stage_action(true);trial_press=true
 		elif st.part==1:
@@ -259,6 +356,9 @@ func _process(delta: float) -> void:
 		if st.clock>2.54: capture("lift")
 		return
 	if st.stage_id!="hunt": return
+	if chapter_takes and st.mark==2:
+		if st.mode in ["approach","read"]: motion_clip("read-the-water",true)
+		elif recording=="read-the-water": motion_clip(recording,false)
 	if st.mode=="track":
 		if st.mark==0: capture("hunt-start")
 		var v: Vector3=st.SIGNS[st.mark]-st.hero.position
@@ -406,6 +506,23 @@ func motion_clip(id: String,start: bool) -> void:
 		recording=""
 	JavaScriptBridge.eval("window.ramayanaMotion("+JSON.stringify(id)+","+("true" if start else "false")+")",true)
 
+func review_chapter_line() -> bool:
+	var takes:={"road":[0,"road-to-mithila"],"glint":[0,"gold-in-the-leaves"],"wedding":[3,"wedding-vow"],"sandals":[3,"bharata-promise"],"regent":[0,"bharata-installs-sandals"],"seasons":[0,"the-forest-years"],"sky":[2,"jatayu-interposes"],"boons":[0,"two-wishes"],"witness":[1,"last-witness"]}
+	if recording in ["road-to-mithila","gold-in-the-leaves","wedding-vow","bharata-promise","bharata-installs-sandals","the-forest-years","jatayu-interposes","two-wishes","last-witness"]:
+		if not takes.has(current) or director.line_idx!=takes[current][0]:
+			motion_clip(recording,false)
+	if not takes.has(current): return false
+	var l: Array=takes[current]
+	if director.line_idx<l[0]:
+		director.advance_line()
+		return true
+	if director.line_idx!=l[0]: return false
+	var film=director.hud.film
+	if film and film.active:
+		motion_clip(l[1],true)
+		if film.clock>1.82: capture(l[1])
+	return true
+
 func motion_mark(event: String) -> void:
 	if recording=="": return
 	var marker:=recording+"/"+event
@@ -429,10 +546,10 @@ func distribution(frames) -> Dictionary:
 	return result
 
 func review_film(delta: float) -> void:
-	if film_index>=FILM_SHOTS.size():
+	if film_index>=film_shots.size():
 		finish()
 		return
-	var shot: Array=FILM_SHOTS[film_index]
+	var shot: Array=film_shots[film_index]
 	if not film_requested:
 		film_requested=true
 		film_clock=0.
@@ -448,8 +565,17 @@ func review_film(delta: float) -> void:
 		return
 	if director.line_idx>shot[1]: return
 	var film=director.hud.film
-	if not film or not film.active or film.clock<1.36: return
-	if film.selection[0]=="jatayu":
+	if not film or not film.active or film.clock<(float(shot[2]) if shot.size()>2 else 1.36): return
+	if check_cinematic_pause:
+		check_cinematic_pause=false
+		pause_sample={"id":film.get_instance_id(),"at":film.clock,"leases":director.resources.active.size(),
+			"phase":"pause","since":Time.get_ticks_usec(),"frames":0}
+		director.pause_game()
+		check(director.hud.paused_film==film and not film.is_visible_in_tree() and film.viewport.render_target_update_mode==SubViewport.UPDATE_DISABLED,"Pausing the shot stops its viewport and retains the cast")
+		return
+	if film.selection[0]=="maricha":
+		check(film.tableau.rig.find_bone("Jaw")>=0 and film.tableau.rig.find_bone("LidL")>=0 and is_instance_valid(film.tableau.twig.mesh),"The browsing stag has an articulated face and a responsive branch")
+	elif film.selection[0]=="jatayu":
 		check(is_instance_valid(film.bird_rig) and film.bird_player.is_playing(),"Jatayu's articulated flight plays in "+str(shot))
 	else:
 		if shot[0]=="sandals" and shot[1]==3:
@@ -457,16 +583,62 @@ func review_film(delta: float) -> void:
 			check(is_instance_valid(bearer.carried) and bearer.carried.visible,"Bharata bears the sandals in both hands")
 		if shot[0]=="wedding":
 			check(str(film.actors["rama"].get_meta("body_path")).ends_with("rama-wedding.glb"),"Rama arrives at the wedding in ceremonial dress")
-		check(film.actors.size()==2,"Two performers are present in "+str(shot))
+		if shot[0]=="road":
+			check(film.actors.size()==3 and is_instance_valid(film.tableau.cane),"Three travellers walk with the fitted staff in "+str(shot))
+		elif shot[0]=="regent":
+			check(film.actors.size()==1 and is_instance_valid(film.tableau.sandals),"Bharata and the shoes are staged in Nandigrama "+str(shot))
+		elif shot[0]=="seasons":
+			check(film.actors.size()==3 and is_instance_valid(film.tableau.pitcher),"All three exiles share the shelter with the clay pitcher "+str(shot))
+		else: check(film.actors.size()==2,"Two performers are present in "+str(shot))
 		check(film.actors[film.selection[0]].portrait.get_blend_shape_count()>=20,"Facial performance is available in "+str(shot))
-	capture("film-"+str(shot[0])+"-"+str(shot[1]))
+	capture("film-"+str(shot[0])+"-"+str(shot[1])+("-"+str(shot[3]) if shot.size()>3 else ""))
 	film_index+=1
 	film_requested=false
+
+func review_pause() -> void:
+	pause_sample.frames+=1
+	var now:=Time.get_ticks_usec()
+	var wall: float=(now-int(pause_sample.since))*.000001
+	if wall<3.5: return
+	var rate: float=float(pause_sample.frames)/wall
+	var phase: String=pause_sample.phase
+	measured_pause_rates[phase]=rate
+	var held=director.hud.paused_film
+	check(is_instance_valid(held) and is_equal_approx(held.clock,pause_sample.at),"The film and camera hold their time throughout "+phase)
+	if phase=="pause":
+		check(rate<=22.,"The paused chapter presents at most 22 frames per second")
+		director.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+		pause_sample.phase="simulated-focus-loss"
+		pause_sample.since=now
+		pause_sample.frames=0
+		return
+	check(rate<=7.,"Simulated focus loss lowers the chapter to its idle frame budget")
+	director.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	director.settings(true)
+	director.change_fps(30 if director.profile.fps==60 else 60)
+	director.close_settings()
+	director.unpause()
+	check(director.hud.film.get_instance_id()==pause_sample.id and is_equal_approx(pause_sample.at,director.hud.film.clock) and pause_sample.leases==director.resources.active.size(),"Resume presents the same posed frame after changing the frame cap")
+	var original: int=director.profile.quality
+	director.pause_game()
+	director.settings(true)
+	director.change_quality((original+1)%3)
+	check(not is_instance_valid(director.hud.paused_film),"Changing quality replaces the suspended materials")
+	director.change_quality(original)
+	director.change_fps(target_cap)
+	director.close_settings()
+	director.unpause()
+	check(director.hud.film.get_instance_id()!=pause_sample.id and is_equal_approx(pause_sample.at,director.hud.film.resume_clock),"A rebuilt quality profile keeps the film's time")
+	pause_sample.clear()
 
 func finish() -> void:
 	if completed: return
 	completed=true
-	if not roof_only and not study_film and failures.is_empty():
+	if power_profile:
+		check(power_profile.index>=power_profile.CASES.size(),"Sampled the same shot with rendering and acting isolated")
+	elif forest_profile:
+		check(forest_profile.index>=forest_profile.CASES.size(),"All forest render passes were measured at a fixed camera and scale")
+	elif not roof_only and not study_film and failures.is_empty():
 		check(max_grip_error<.008 and hand_samples>0,"Bow stays seated in the animated hand")
 		check(trail_contact.get(1,INF)<.055 and trail_contact.get(2,INF)<.055,"Rama touches both hoofprints within 5.5 cm")
 	for value in director.prepare_cost_us: prep_ms.append(value*.001)
@@ -478,6 +650,14 @@ func finish() -> void:
 		"sample_columns":["seconds","state","nodes","resources","3d_scale","draw_calls","visible_primitives"],
 		"construction_steps_ms":distribution(prep_ms),"roof_routes":visited_roofs,"peak_flame_sheets":peak_flames,"largest_ledge_hand_gap_m":largest_catch_gap,"palm_plane_error_m":largest_palm_plane,"catch_transition_m":largest_catch_snap,"leading_sole_at_impact_m":largest_landing_gap,"title_nodes":baseline_title_memory,"wait_frames":waiting_frames,"first_minute":distribution(first_minute),"states":stats,"peaks":peaks,
 		"motion_markers":markers,"scene_script_load_ms":distribution(director.stage_load_ms),"minimum_fingertip_to_print_m":trail_contact,"hand_samples":hand_samples,"max_grip_gap_m":max_grip_error,"largest_planted_ankle_step_m":max_anchor_slip,"path":path,"samples":metrics}
+	data["completed_paths"]=completed_paths
+	data["opening_cast_preparation_ms"]=director.opening_prepare_ms
+	if not shadow_areas.is_empty():
+		shadow_areas.sort()
+		data["median_shadow_ground_area_m2"]=shadow_areas[shadow_areas.size()/2]
+	data["acted_scene_frames"]=film_sampling
+	if not measured_pause_rates.is_empty(): data["measured_pause_fps"]=measured_pause_rates
+	if trace_gpu: data["long_intervals"]=long_intervals
 	var file:=FileAccess.open("user://"+tag+".json",FileAccess.WRITE)
 	file.store_string(JSON.stringify(data,"  "))
 	file.close()

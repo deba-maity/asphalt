@@ -46,8 +46,13 @@ class Raptor(Stag):
         self.volume([(-.54,.026,.026,.036,.032),(-.45,.040,.116,.095,.097),(-.32,.043,.178,.137,.146),
                      (-.13,.047,.202,.165,.203),(.06,.054,.204,.174,.211),(.21,.065,.172,.143,.181),
                      (.295,.09,.117,.102,.131),(.35,.11,.064,.065,.075)],"Back","Breast",40)
-        self.strand([(0,.096,.250),(0,.141,.321),(0,.162,.394),(0,.171,.470)],[.144,.136,.084,.070],"Ruff","Neck",30)
-        self.volume([(.38,.163,.040,.063,.024),(.414,.176,.071,.083,.062),(.459,.187,.095,.089,.087),
+        def throat(point,t,u):
+            breast=max(0.,1.-t*3.1)*.64
+            skull=np.clip((t-.46)*1.73,0.,.91)
+            return {"Breast":breast,"Neck":1.-breast-skull,"Skull":skull}
+        self.strand([(0,.086,.212),(0,.111,.281),(0,.142,.323),(0,.152,.365),(0,.169,.411),(0,.181,.465)],
+                    [.140,.144,.126,.113,.087,.064],"Ruff",throat,30)
+        self.volume([(.374,.175,.019,.038,.034),(.391,.178,.057,.067,.059),(.414,.182,.079,.083,.077),(.459,.187,.095,.089,.087),
                      (.509,.195,.098,.081,.079),(.563,.185,.078,.062,.066),(.595,.177,.060,.044,.049)],
                     "Head","Skull",32)
         self.volume([(.558,.177,.055,.042,.029),(.590,.177,.064,.039,.035),(.638,.16,.054,.040,.024),
@@ -55,12 +60,15 @@ class Raptor(Stag):
                     "Horn","Skull",24)
         self.volume([(.553,.120,.047,.016,.018),(.609,.116,.052,.014,.012),(.662,.119,.028,.014,.010),
                      (.683,.119,.012,.012,.009)],"Bill","LowerBeak",20)
+        self.ellipse((0,.137,.613),(.038,.009,.057),"Gape","Skull")
         for side,s in (("L",1),("R",-1)):
             self.ellipse((s*.086,.212,.527),(.014,.022,.024),"Lid","Skull")
             self.ellipse((s*.095,.210,.531),(.011,.016,.019),"Iris","Skull")
             self.ellipse((s*.103,.211,.535),(.006,.009,.010),"Lid","Skull")
             self.ellipse((s*.108,.215,.537),(.002,.003,.003),"Ivory","Skull")
             self.ellipse((s*.054,.184,.615),(.004,.006,.010),"Lid","Skull")
+            self.strand([(s*.084,.210,.510),(s*.096,.226,.524),(s*.091,.227,.542),(s*.082,.216,.557)],
+                        [.002,.005,.004,.0015],"Horn","Skull",10)
             thigh="Tarsus"+side
             p=np.array([s*.105,-.105,-.128])
             self.strand([p,p+[0,-.075,-.090],p+[s*.014,-.084,-.188]],[.040,.029,.019],"Horn",thigh,12)
@@ -121,11 +129,38 @@ class Raptor(Stag):
             pose["Tarsus"+side,"rotation"]=quat((1,0,0),-.15-(.95*math.sin(math.pi*p)**2 if cross else .03*stroke))
         return pose
 
+    def testimony(self,p):
+        """The breast stays on the bank. Two breaths and one deliberate look carry the line."""
+        t=p*6.8
+        def beat(start,end):
+            u=float(np.clip((t-start)/(end-start),0,1))
+            return u*u*(3-2*u)
+        def turn(pitch,yaw,roll=0.):
+            def mul(a,b):
+                return np.r_[a[3]*b[:3]+b[3]*a[:3]+np.cross(a[:3],b[:3]),a[3]*b[3]-a[:3]@b[:3]]
+            return mul(quat((0,1,0),yaw),mul(quat((0,0,1),roll),quat((1,0,0),pitch)))
+        breath=.95*beat(.03,.58)*(1.-beat(.64,1.42))+.78*beat(1.96,2.55)*(1.-beat(2.59,3.46))+.38*beat(4.68,5.12)*(1.-beat(5.15,5.96))
+        lift=beat(.09,.91)*(1.-.77*beat(4.82,6.19))
+        indicate=beat(3.53,4.26)*(1.-.61*beat(4.88,6.12))
+        pose={("Breast","translation"):[0,.0035*breath,0],
+              ("Breast","rotation"):turn(-.027*breath,0.,-.048),
+              ("Neck","rotation"):turn(.23-.75*lift-.09*breath,-.43*lift+.60*indicate,.06),
+              ("Skull","rotation"):turn(.08+.22*lift-.10*indicate,-.24*lift+.33*indicate,-.05*lift),
+              ("Fan","rotation"):turn(-.095-.035*breath, .12,0.),
+              ("LowerBeak","rotation"):quat((1,0,0),0.)}
+        for side,s in (("L",1),("R",-1)):
+            folded=side=="R"
+            pose["Shoulder"+side,"rotation"]=turn(.11,s*(.91 if folded else .34),s*((.26 if folded else -.15)+.032*breath))
+            pose["Elbow"+side,"rotation"]=turn(-.045,s*(-1.40 if folded else -.57),s*(-.32 if folded else -.05))
+            pose["Carpal"+side,"rotation"]=turn(.061,s*(1.56 if folded else .65),s*(-.32 if folded else .08))
+            pose["Tarsus"+side,"rotation"]=turn(-.19 if folded else -.40,s*.20,s*.07)
+        return pose
+
     def save(self):
         b=self.build
         b.doc["images"]=[{"uri":"jatayu-body.webp"},{"uri":"jatayu-feathers.webp"}]
         b.doc["textures"]=[{"source":0},{"source":1}]
-        colours={"Horn":(.34,.27,.15),"Bill":(.16,.12,.075),"Lid":(.019,.015,.012),"Iris":(.45,.26,.085),"Ivory":(.79,.76,.65)}
+        colours={"Horn":(.34,.27,.15),"Bill":(.16,.12,.075),"Gape":(.096,.036,.031),"Lid":(.019,.015,.012),"Iris":(.66,.35,.072),"Ivory":(.89,.84,.72)}
         cells={"Back":0,"Ruff":1,"Head":2,"Cover":3}
         prim=[]
         for name,part in self.surfaces.items():
@@ -152,6 +187,7 @@ class Raptor(Stag):
         b.doc["nodes"].append({"name":"FeatheredKing","mesh":0,"skin":0})
         self.motion("Survey",2.16,True,lambda p:self.flight(p,False))
         self.motion("Interpose",1.62,True,lambda p:self.flight(p,True))
+        self.motion("Testimony",6.8,False,self.testimony)
         b.write(ROOT/"ramayana/actors/jatayu.glb")
 
 if __name__=="__main__":Raptor().save()

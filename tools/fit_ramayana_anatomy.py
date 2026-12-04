@@ -34,7 +34,7 @@ def geometry():
                 for i in range(1,len(corners)-1):faces.append([corners[0],corners[i],corners[i+1]])
     return np.array(co),np.array(uv),groups,np.array(faces)
 
-def character_surface(target,sex="male",muscle=.42):
+def character_surface(target,sex="male",muscle=.42,*,registration=False,affine_frames=False):
     co,uv,groups,faces=geometry()
     co=co.copy()
     identity={"asian":.48,"african":.29,"caucasian":.23}
@@ -58,6 +58,8 @@ def character_surface(target,sex="male",muscle=.42):
         return np.array([x,z,-y])
     original={renamed(n):landmark(b["head"]) for n,b in rig.items()}
     matrix=np.zeros((len(co),len(names)),dtype=np.float32)
+    frames=np.zeros((len(names),3,3)) if registration else None
+    offsets=np.zeros((len(names),3)) if affine_frames else None
     positions=np.zeros_like(co)
     for label,items in weight_file.items():
         if not items:continue
@@ -97,6 +99,8 @@ def character_surface(target,sex="male",muscle=.42):
         ratio=np.clip(np.linalg.norm(direction)/max(.001,np.linalg.norm(arrow)),.46,1.53)
         width=.93 if tag.startswith(("clavicle","upperarm","lowerarm","hand")) else .99
         warp=dest@np.diag([ratio,width,width])@src.T
+        if registration:frames[j]=warp
+        if affine_frames:offsets[j]=b-warp@a
         # Neck, scalp and face are removed on Rama under his separately animated portrait.
         placed=(co[idx]-a)@warp.T+b
         positions[idx]+=placed*weights[:,1,None]
@@ -109,6 +113,9 @@ def character_surface(target,sex="male",muscle=.42):
     uvpairs,inv=np.unique(faces.reshape(-1,2),axis=0,return_inverse=True)
     tris=inv.reshape(-1,3)
     p_idx=uvpairs[:,0]
+    if registration:
+        result=(co[p_idx], positions[p_idx], uv[uvpairs[:,1]], matrix[p_idx], frames, tris)
+        return (*result,offsets) if affine_frames else result
     normals=np.zeros_like(co)
     triples=faces[:,:,0]
     tri=positions[triples]
