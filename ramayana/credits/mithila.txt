@@ -1,10 +1,15 @@
 MITHILA · THE BOW OF SHIVA
 
-An original playable adaptation of the journey to Mithila, the bow ceremony and the wedding of Rama and Sita in the Bala Kanda of Valmiki’s Ramayana.
+A playable adaptation of Rama’s journey to Mithila, the bow ceremony and the wedding of Rama and Sita in the Bala Kanda of Valmiki’s Ramayana.
 
-The environments, costumes and character poses use original AI-generated paintings. The game drives their movement from registered drawings, painted limb layers, foot contacts and a bow that responds to the player’s grip. The voice track was produced offline with Kokoro. The music and sound design were created for The Bow and the Bough.
+The walkable palace, river garden, wedding pavilion, costume details and lighting were made for this chapter. The landscape and material paintings use original AI-generated artwork. Character bodies use the MakeHuman CC0 mesh and skin textures. The faces and expressions derive from Microsoft Rocketbox. Quaternius and Gonzalo Furnier created the CC0 movement rig and selected base motions. The chapter adds its own gait, turns, court performances, wedding hand contact and playable bow action.
+
+The voice track was produced offline with Kokoro. Music and sound design were created for The Bow and the Bough.
 
 Story reference  https://valmikiramayan.net
+MakeHuman  https://github.com/makehumancommunity
+Microsoft Rocketbox  https://github.com/microsoft/Microsoft-Rocketbox
+Quaternius  https://quaternius.com/packs/universalanimationlibrary.html
 Speech engine  https://github.com/hexgrad/kokoro
 Typography  Cinzel by Natanael Gama
 Game engine  Godot

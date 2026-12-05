@@ -2,8 +2,12 @@ param([switch]$Web, [switch]$SkipImport, [string]$GodotPath)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 $engine = Resolve-Godot $GodotPath
-$project = Join-Path $script:RepoRoot 'ramayana'
-if (!$SkipImport) { Import-RamayanaProject $engine }
+. (Join-Path $PSScriptRoot 'mithila_project.ps1')
+$project = Initialize-MithilaProject $engine -SkipImport:$SkipImport
+$presets = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'ramayana/export_presets.cfg') -Raw
+$templates = (Join-Path $PSScriptRoot 'export_templates').Replace('\','/')
+$presets = $presets.Replace('res://../tools/export_templates', $templates)
+[IO.File]::WriteAllText((Join-Path $project 'export_presets.cfg'), $presets)
 $out = Join-Path $script:RepoRoot 'exports/Mithila'
 [IO.Directory]::CreateDirectory($out) | Out-Null
 Invoke-Godot $engine @('--headless','--audio-driver','Dummy','--path',$project,'--export-release','Mithila Windows',(Join-Path $out 'Mithila.exe')) (Join-Path $PSScriptRoot 'logs/mithila-windows.log')

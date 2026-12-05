@@ -1,12 +1,10 @@
 # Mithila · Chapter 1
 
-[Watch the chapter playthrough with game audio](evidence/mithila/chapter-1.mp4) · [See the full-draw gameplay frame](evidence/mithila/bow-trial.png)
-
-Walk with Lakshmana and Vishvamitra to Mithila, meet Janaka, take the weight of Shiva’s bow and complete the wedding. Dialogue advances with the voice performances. The bow trial waits for your input. The preview ends at the wedding and offers a replay.
+Walk with Rama, Lakshmana and Vishvamitra to Mithila. Explore Janaka’s courtyard and take up the bow. You control the lift and draw, and the chapter ends at Rama and Sita’s wedding. The road, palace, cast, bow and pavilion are three-dimensional. The distant hills are a painting that surrounds the playable set. [Watch the recorded playthrough with game audio](evidence/mithila/chapter-1.mp4) · [Full-draw gameplay frame](evidence/mithila/bow-trial.png)
 
 ## Play on Windows
 
-If you have the local Windows export, run `exports\Mithila\Mithila.exe` directly. To play from source, open PowerShell in your existing repository and run these commands.
+Open the local export at `exports\Mithila\Mithila.exe`, or run these commands in PowerShell from the existing checkout.
 
 ```powershell
 git fetch origin
@@ -15,65 +13,81 @@ git pull --ff-only origin ramayana-first-three
 .\Play-Mithila.cmd
 ```
 
-The launcher downloads the pinned Windows Godot engine if needed, checks its checksum and prepares the Chapter 1 assets. A later launch reuses the local import. You can run `Play-Mithila.cmd -PrepareOnly` to prepare the project without opening a game window. The preview keeps its checkpoint and display settings in `%APPDATA%\RamayanaBowAndBough\mithila.cfg`.
+The source launcher verifies the pinned Godot engine and prepares Chapter 1 on first use. Later launches reuse the import. `Play-Mithila.cmd -PrepareOnly` prepares the project without opening a window. Checkpoints and display settings live in `%APPDATA%\RamayanaBowAndBough\mithila.cfg`.
 
-| Action | Control |
+| Action | Controls |
 | --- | --- |
-| Walk to the palace or approach the bow | A and D, left and right arrows, or left stick. Hold Shift for a brisker walk on the road. |
-| Lift | Hold Space or the on-screen Lift control. Releasing early eases the bow back down. |
-| Draw | Once the bow is upright, release, then hold again. Hold through the break. |
-| Follow the story | Let the dialogue play, select Next for the next line, or use Skip scene. Walk to the palace gate to finish the road. |
-| Pause | Escape or Pause. Display and sound lets you change settings and resume in place. |
+| Walk | WASD, arrow keys or the left stick. On touch, drag on the left half of the scene. |
+| Run | Hold Shift while moving. |
+| Orbit | Right-drag, J/L and I/K, the right stick, or drag on the right half of a touch screen. |
+| Zoom and recenter | Scroll to zoom. Press V or click the right stick to return to the directed camera. On touch, double-tap the right side. |
+| Lift and draw | Hold Space, gamepad A or the Lift button to approach and lift. Release early to lower the bow. After the lift latches, release and hold again to draw. |
+| Story | Dialogue advances with the voices. Next advances a line and Skip scene advances the scene. Reach the palace gate to finish the road. |
+| Pause | Escape, the controller’s Start button or Pause. Display and sound allows changes during the chapter. |
 
-## Picture and performance
+## Graphics and frame rate
 
-**Smooth at 30 FPS with adaptive resolution on** is the starting profile for the Ryzen 5 5500U laptop. Set the frame cap independently to 30 or 60 under **Display and sound**. Higher picture settings retain the same actions, animation poses and input timing.
+Start with **Smooth, 30 FPS and adaptive resolution on** for the Ryzen 5 5500U and Radeon integrated graphics. A new save starts at these settings. Existing saves keep the last selection. The frame cap and graphics preset are independent. After a few seconds of play, pause and open **Display and sound**. *Last played* shows the recent average FPS, 95th-percentile frame interval and 3D render dimensions on your own machine. At 30 FPS, each frame has 33.3 ms. At 60 FPS it has 16.7 ms.
 
-| Preset | Maximum scene resolution at 16∶9 | Effects |
+| Preset | Maximum 3D resolution at 16∶9 | Lighting and edges |
 | --- | --- | --- |
-| Smooth | 1280 × 720 | Compact environment paintings, foot dust, fire and four embers |
-| HD | 1600 × 900 | Finer paintings, foreground foliage, drifting leaves and eleven embers |
-| Ultra HD | 1920 × 1080 | Highest painting detail, denser leaves, twenty embers and stronger water detail |
+| Smooth | 1152 × 648 | Baked architecture and leaf shadows with inexpensive moving character shadows |
+| HD | 1600 × 900 | The same baked light plus a 320 × 320 map of the moving cast and props |
+| Ultra HD | 1920 × 1080 | A 512 × 512 moving shadow map and 2× multisample antialiasing |
 
-Scene resolution also follows the window size. Adaptive resolution can reduce each scene dimension to 72% of its current preset ceiling and recover when time permits. Text and controls render at the output resolution. Pausing holds the scene, and losing window focus lowers the frame cap.
+Adaptive resolution can reduce each 3D dimension to 70% of the current preset ceiling. UI text renders at the output resolution. The principal performances follow the chosen frame rate. Distant witnesses update less frequently. Pausing holds the 3D scene and switching away lowers the frame cap.
 
-## Measured performance
+## Character performances
 
-The final build ran in a windowless, hardware-accelerated Chromium shell at 1920 × 1080 on an Intel Core i7-1185G7 with Iris Xe graphics and 32 GB of RAM. Dialogue, audio, camera movement and adaptive resolution were enabled. The native Windows package was checked separately for progression. The Ryzen 5 5500U and Radeon integrated graphics still need a direct measurement.
+Walking advances with distance travelled. Rama’s planted foot holds its ground through a stop, and sharp reversals use an authored crossing step. The road dialogue layers gestures onto the moving arm. Vishvamitra’s staff follows his grip through walking, rest and turns. Rama’s long hair, garments and quiver respond to movement.
 
-| Graphics | Cap | Mean active FPS | Highest scene p95 | Longest active frame |
-| --- | ---: | ---: | ---: | ---: |
-| Smooth | 30 | 29.99 | 34.7 ms | 69.8 ms |
-| Smooth | 60 | 59.93 | 18.1 ms | 59.2 ms |
-| HD | 30 | 29.98 | 35.4 ms | 89.4 ms |
-| HD | 60 | 59.90 | 18.3 ms | 73.5 ms |
-| Ultra HD | 30 | 29.97 | 35.1 ms | 113.0 ms |
-| Ultra HD | 60 | 59.89 | 18.1 ms | 98.1 ms |
+Holding Lift guides Rama around the witnesses and bow supports. The approach uses his actual distance travelled to advance the walk cycle. The bow has separate rising, latched, drawing and broken states. Releasing the input releases the load. Rama’s drawing arm clears the chest and returns the broken lower half to its cradle. Sita and Janaka react at different points in the lift. Rama and Sita’s wedding performance brings their hands together and shifts their gaze between the hands and each other.
 
-Smooth at 30 FPS completed 8 consecutive chapters in 11.2 minutes. Across the five active scenes it recorded 0 frame intervals over 100 ms. The Windows platform sensor recorded a median of 56 °C and peaked at 80 °C during startup. After the first 30 seconds its highest reading was 61 °C. Median package power was 12.7 W. GPU die temperature was unavailable. Each other profile played one complete chapter.
+At 1.70 m/s in a simulated 60 Hz walk, the lower heel or forefoot marker sat a median of 4.0 mm above the road during support. The first 3D gait in this pass measured 28.7 mm against the same contact plane. Its 90th-percentile horizontal speed fell from 0.249 to 0.033 m/s. During the wedding, the palm centres stayed within 7.8 cm for 4.1 seconds.
 
-Mean FPS uses total frames divided by elapsed active-scene time. The p95 column shows the highest of the five individual scene percentiles. Initial asset loading, shader setup, menus and scene preparation are measured separately. During first-use shader setup an establishing painting stays on screen, then the actors and opening voice enter together. [Measurements by scene and preset](evidence/mithila/performance.json)
+From five starting positions at each frame cap, all 10 assisted approaches reached the bow without contacting a witness or support. The longest took 5.6 seconds.
 
-## How the characters move
+## Windowless measurements
 
-Rama and Lakshmana use original painted poses. Each walk is split into a body, two arms and two legs so a hand can pass across the chest. The walk follows distance travelled, blends into planted stops and turns through a front-facing pose. In the trial, a second set of full-body paintings follows the player’s lift and draw. Hand positions drive the bow grip and string. Speech timing drives mouth movement during the spoken scenes.
+The hardware-accelerated tests ran at 1920 × 1080 on an Intel Core i7-1185G7 with Iris Xe and 32 GB of RAM. Dialogue and audio played at normal speed with adaptive resolution enabled. Each mean covers the five active scenes. Smooth at 30 FPS ran for half an hour. Each other combination covers one complete chapter. The p95 column gives the slowest of the five scene percentiles. The Ryzen 5 5500U and Radeon integrated graphics still need a direct measurement.
 
-The chapter plays from a directed 2.5D camera. Background lighting and most fine detail live in the paintings. Moving shadows, water, foliage, fire and dust are drawn at runtime. The 90-second recording runs continuously from the title through the wedding and ending card. It uses keyboard input, the HD preset and the 30 FPS cap at 1280 × 720. [Recorded playthrough](evidence/mithila/chapter-1.mp4)
+| Graphics | Cap | Mean active FPS | Highest scene p95 | Active intervals over 100 ms | Browser log |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Smooth | 30 | 29.95 | 35.0 ms | 12 | Allocator error |
+| Smooth | 60 | 55.63 | 26.1 ms | 0 | No error recorded |
+| HD | 30 | 29.93 | 35.1 ms | 2 | No error recorded |
+| HD | 60 | 53.14 | 28.8 ms | 2 | No error recorded |
+| Ultra HD | 30 | 29.87 | 36.9 ms | 2 | No error recorded |
+| Ultra HD | 60 | 49.10 | 33.4 ms | 2 | No error recorded |
 
-## Rebuild and verify
+Smooth at 30 FPS completed 21 chapters in 30.1 minutes. The Windows thermal zone recorded a median of 68 °C and a peak of 79 °C. Median package power was 19.0 W. These are whole-machine readings. Two earlier runs stopped during startup when the already-warm host crossed the 86 °C test cutoff.
 
-The Windows executable and an independently prepared checkout both completed all five scenes with normal dialogue timing in a headless native run. Preparing a clean source copy from an empty import cache took 13.4 seconds with the engine already installed here. A second preparation took 1.4 seconds.
+Across 52,363 active frames, 12 intervals exceeded 100 ms. The longest was 883 ms. Godot logged a worker-group allocator error at browser shutdown after successful chapter completion on Smooth at 30 FPS. Full-run validation therefore failed at shutdown. The Windows executable exited with code zero and clear logs after both one chapter and 12 consecutive chapters in accelerated headless checks.
 
-The player launcher requires Windows PowerShell and the pinned Godot engine. The animation source drawings and correspondence maps are checked in. To edit the motion maps, use Python with NumPy, OpenCV and Pillow, then run `python tools/mithila/bake_motion.py --track oath`, `--track walk-rama` or `--track walk-lakshmana`.
+While the road was paused, the measured engine rate fell to 20.2 FPS. Simulated loss of application focus reduced it to 5.3 FPS. The test also checked that the 3D viewport stopped updating and that the same pose survived a settings change.
 
-To export a standalone Windows build, install the pinned Windows templates with `python tools/fetch_windows_templates.py`, then run `.\tools\build_mithila.ps1`. Adding `-Web` also builds the offscreen QA version with matching Web export templates installed.
+The browser's peak working set was 1.21 GiB. At the same road section across 20 repeat visits, the engine reported 94 nodes and 358 resources.
 
-The real-input tests use Playwright’s dedicated Chromium headless shell and Python with Pillow. Run the following from a prepared QA checkout.
+The keyboard/mouse run passed 14 input checks and the touch run passed 13. They cover camera orbit, movement, the interrupted lift and draw, a mid-trial graphics change, checkpoint reload, wedding contact and replay. Each run also checked 11 rendered frames. The playthrough video was recorded separately from the timing runs.
+
+In separate traced cold runs, the largest active road interval fell from 491 to 100 ms. Moving a reverse-angle render behind the opening artwork reduced slow shader-link queries during the walk from 6 to 0. Opening preparation in those runs took 5.4 and 5.2 seconds respectively.
+
+A separate browser check waited for the engine's exit callback after 7 accelerated chapter runs. The callback returned 0. The browser recorded these diagnostics: ERROR: Pages in use exist at exit in PagedAllocator: N16WorkerThreadPool5GroupE
+
+The Windows package and a separately prepared source cache both completed the chapter using the headless renderer. These progression checks do not measure GPU frame time. [Frame intervals and scene-by-scene results](evidence/mithila/performance.json)
+
+## Reproduce a run
+
+From a prepared Windows checkout, the following PowerShell command plays one Chapter 1 verification pass in the packaged executable using the headless display. The JSON result is written under `%APPDATA%\RamayanaBowAndBough`.
 
 ```powershell
-node tools/review_ramayana.cjs --web-build=ramayana-web-mithila --external-input --mithila-preview --mithila-input --label=mithila-keys
-node tools/review_ramayana.cjs --web-build=ramayana-web-mithila --external-input --mithila-preview --mithila-input --touch --label=mithila-touch
-node tools/review_ramayana.cjs --web-build=ramayana-web-mithila --mithila-preview --timed --real-story --mithila-only --viewport=1920x1080 --quality=0 --cap=30 --seconds=600 --thermal-ceiling=86 --label=mithila-smooth-endurance
+Start-Process -FilePath .\exports\Mithila\Mithila.exe -ArgumentList '--headless --audio-driver Dummy -- --verify --mithila-only --mithila-preview --label=mithila-native-check' -WindowStyle Hidden -Wait
 ```
 
-These checks cover two changes of direction, a companion following the player to the gate, an interrupted lift and draw, bow-hand contact, graphics changes while paused, a saved checkpoint restored after reload, the wedding hand contact, the ending and replay. Captured frames are also checked for a visible painted scene.
+Run `python tools/fetch_windows_templates.py` and then `.\tools\build_mithila.ps1` to export the standalone Windows build. Add `-Web` with the matching Godot Web templates installed to build the offscreen QA package. The input checks use Node.js 24 or later, Playwright’s dedicated Chromium headless shell, and Python with Pillow. In a new QA checkout, install the pinned Node packages with `npm ci --prefix tools/qa`, then run `.\tools\qa\node_modules\.bin\playwright.cmd install chromium --only-shell`. Labels give each run its own evidence directory.
+
+```powershell
+node tools/review_ramayana.cjs --web-build=ramayana-web-mithila --single-compiler --external-input --mithila-preview --mithila-input --label=mithila-keys
+node tools/review_ramayana.cjs --web-build=ramayana-web-mithila --single-compiler --external-input --mithila-preview --mithila-input --touch --label=mithila-touch
+node tools/review_ramayana.cjs --web-build=ramayana-web-mithila --single-compiler --timed --real-story --mithila-only --mithila-preview --viewport=1920x1080 --quality=0 --cap=30 --seconds=1800 --thermal-ceiling=86 --observe-exit --label=mithila-soak
+```

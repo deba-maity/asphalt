@@ -8,6 +8,7 @@ const opts = process.argv.slice(2);
 const original = opts.includes('--original');
 const originalLow = original && opts.includes('--lower-power');
 const titleOnly=opts.includes('--title-only');
+const observeExit=opts.includes('--observe-exit');
 const timed = opts.includes('--timed') || original || titleOnly;
 const inputTest=opts.includes('--external-input');
 const touchTest=inputTest&&opts.includes('--touch');
@@ -43,7 +44,17 @@ const server = http.createServer((req,res) => {
     res.setHeader('Cross-Origin-Opener-Policy','same-origin');
     res.setHeader('Cross-Origin-Embedder-Policy','require-corp');
     if (file.endsWith('.html')) {
-        const html = fs.readFileSync(file,'utf8').replace('"args":[]','"args":'+JSON.stringify(args));
+        let html = fs.readFileSync(file,'utf8').replace('"args":[]','"args":'+JSON.stringify(args));
+        if (observeExit) {
+            const constructor = 'new Engine(GODOT_CONFIG)';
+            if (!html.includes(constructor)) {
+                res.writeHead(500);
+                res.end('The export did not expose its engine configuration.');
+                return;
+            }
+            html = html.replace(constructor,
+                "new Engine({...GODOT_CONFIG, onExit: code => console.log('MITHILA_ENGINE_EXIT ' + code)})");
+        }
         res.end(html);
     } else fs.createReadStream(file).pipe(res);
 });
@@ -53,8 +64,11 @@ const server = http.createServer((req,res) => {
     const logs=[], errors=[], legacyInputWarnings=[], pending = new Set(), samples=[], diagnostic=[];
     let gameReport, titleAfterLaunch=null, firstPresented=null, launch = performance.now();
     try {
-        browser=await chromium.launch({executablePath:shell,headless:true,
-            args:['--mute-audio','--autoplay-policy=no-user-gesture-required','--enable-webgl','--use-angle=d3d11','--enable-gpu','--disable-software-rasterizer']});
+        const shellArgs=['--mute-audio','--autoplay-policy=no-user-gesture-required','--enable-webgl','--use-angle=d3d11','--enable-gpu','--disable-software-rasterizer'];
+        // A single compiler worker limits cold WebAssembly startup contention on a shared laptop.
+        // Tier-up stays enabled and the game still runs on the physical graphics adapter.
+        if(opts.includes('--single-compiler'))shellArgs.push('--js-flags=--wasm-num-compilation-tasks=1');
+        browser=await chromium.launch({executablePath:shell,headless:true,args:shellArgs});
         const page=await browser.newPage({viewport,deviceScaleFactor:1,hasTouch:touchTest,isMobile:touchTest});
         if(motionStudy)await require('./record_ramayana_motion.cjs')(page,output);
         if(opts.includes('--trace-cpu')||opts.includes('--trace-gpu'))await page.addInitScript(()=>{
@@ -112,7 +126,9 @@ const server = http.createServer((req,res) => {
                 } catch {}
             },1000);
         }
-        let finish;
+        let finish, reportExit;
+        let engineExitCode = null;
+        const engineExited = new Promise(resolve => { reportExit = resolve; });
         const result=new Promise(resolve=>finish=resolve);
         if(titleOnly||original){
             await page.exposeFunction('ramayanaObservedPresentation',()=>{firstPresented??=(performance.now()-launch)/1000;});
@@ -128,6 +144,10 @@ const server = http.createServer((req,res) => {
         page.on('console', msg=>{
             const s=msg.text();
             logs.push(s);
+            if (observeExit && s.startsWith('MITHILA_ENGINE_EXIT ')) {
+                engineExitCode = Number(s.slice('MITHILA_ENGINE_EXIT '.length));
+                reportExit();
+            }
             if (titleAfterLaunch===null && s.includes('RAMAYANA_TITLE_READY')) titleAfterLaunch=(performance.now()-launch)/1000;
             if (s.includes('SCRIPT ERROR') || /ERROR: /.test(s)) errors.push(s);
             if (s.includes('RAMAYANA_RESULT')) finish(s);
@@ -188,8 +208,10 @@ const server = http.createServer((req,res) => {
                 await page.keyboard.press('F8');
             })().catch(err=>{errors.push(err.message);finish('RAMAYANA_RESULT {"ok":false}');});
         }
-        if(inputTest)require('./input_ramayana.cjs')(page,touchTest,output,opts.includes('--full-input'),opts.includes('--hunt-input'),opts.includes('--mithila-input'),opts.includes('--mithila-showcase')).then(finish).catch(err=>{
-            errors.push(err.message);finish('RAMAYANA_RESULT '+JSON.stringify({ok:false,source:'external input'}));
+        if(inputTest)require('./input_ramayana.cjs')(page,touchTest,output,opts.includes('--full-input'),opts.includes('--hunt-input'),opts.includes('--mithila-input'),opts.includes('--mithila-showcase')).then(finish).catch(async err=>{
+            errors.push(err.message);
+            await page.screenshot({path:path.join(output,'failed-input.png')}).catch(()=>{});
+            finish('RAMAYANA_RESULT '+JSON.stringify({ok:false,source:'external input'}));
         });
         let timeout;
         // A timed run finishes its current journey, including the final spoken line.
@@ -197,6 +219,12 @@ const server = http.createServer((req,res) => {
         const timer = new Promise(resolve=>{ timeout=setTimeout(()=>resolve('timeout'),Math.max(240000,(seconds+finishAllowance)*1000)); });
         const finished = await Promise.race([result,timer]);
         clearTimeout(timeout);
+        if (observeExit && finished !== 'timeout') {
+            let exitTimeout;
+            await Promise.race([engineExited, new Promise(resolve => { exitTimeout = setTimeout(resolve, 10000); })]);
+            clearTimeout(exitTimeout);
+            if (engineExitCode !== 0) errors.push('Engine exit code: '+engineExitCode);
+        }
         if(motionStudy)await page.evaluate(()=>window.finishRamayanaMotion());
         await Promise.allSettled([...pending]);
         if (finished==='timeout') {
@@ -210,8 +238,10 @@ const server = http.createServer((req,res) => {
             return info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):null;
         });
         const summary={headless_shell:shell,adapter,pack_sha256:packDigest,launch_to_title_seconds:titleAfterLaunch,launch_to_first_presented_seconds:firstPresented,result:finished,errors,legacyInputWarnings,
+            wasm_compiler_threads:opts.includes('--single-compiler')?1:'browser default',
             peak_browser_working_set_mib:samples.length?Math.max(...samples.map(s=>s.working_set_bytes))/1048576:null,
             elapsed_seconds:(performance.now()-launch)/1000};
+        if (observeExit) summary.engine_exit_code = engineExitCode;
         if(opts.includes('--trace-gpu')){
             const gpuTrace=await page.evaluate(()=>({...window.ramayanaGpuTrace,transitions:window.chapterCpuMarks}));
             fs.writeFileSync(path.join(output,'gpu-trace.json'),JSON.stringify(gpuTrace));

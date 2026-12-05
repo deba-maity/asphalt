@@ -1,8 +1,8 @@
 # Ramayana · The Bow and the Bough
 
-**Play the new Chapter 1 preview** by running `Play-Mithila.cmd` on Windows. Walk with Rama to Mithila, lift Shiva’s bow and see the wedding. The preview starts at Smooth and 30 FPS and saves separately from the full campaign. [Chapter 1 guide and performance measurements](docs/mithila-preview.md) · [Watch the recorded playthrough](docs/evidence/mithila/chapter-1.mp4)
+**Play Chapter 1 in 3D** with `Play-Mithila.cmd` on Windows. Walk or run to Mithila with Lakshmana and Vishvamitra, orbit Janaka’s courtyard, lift the bow and witness the wedding. The preview keeps its own save and defaults to Smooth at 30 FPS on first launch. [Chapter 1 guide and performance measurements](docs/mithila-preview.md) · [Watch the recorded playthrough](docs/evidence/mithila/chapter-1.mp4)
 
-The [Chapters 1–3 animation notes and laptop measurements](docs/chapter-animation.md) cover the current Windows build and its recorded gameplay preview.
+Earlier campaign footage and laptop measurements are available in the [Chapters 1–3 animation notes](docs/chapter-animation.md).
 
 This branch contains a new Godot game in `ramayana/`. The playable campaign starts on the road to Mithila, follows the exile to Panchavati and ends with Jatayu’s testimony. The title screen also opens the golden deer fragment or a separate Hanuman rooftop trial.
 

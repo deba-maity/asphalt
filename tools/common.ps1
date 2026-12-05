@@ -65,10 +65,9 @@ function Get-MatchingTemplates([string]$TemplateDirectory) {
     return (Resolve-Path -LiteralPath $TemplateDirectory).Path
 }
 
-function Import-RamayanaProject([string]$engine) {
-    $project = Join-Path $script:RepoRoot 'ramayana'
+function Import-RamayanaProject([string]$engine, [string]$project = (Join-Path $script:RepoRoot 'ramayana'), [string]$logStem = 'ramayana') {
     $importArguments = @('--headless','--audio-driver','Dummy','--path',$project,'--editor','--import','--quit')
-    $importLog = Join-Path $script:RepoRoot 'tools/logs/ramayana-import.log'
+    $importLog = Join-Path $script:RepoRoot "tools/logs/$logStem-import.log"
     try {
         Invoke-Godot $engine $importArguments $importLog
     } catch {
@@ -77,6 +76,6 @@ function Import-RamayanaProject([string]$engine) {
         $errors = @($log -split "\r?\n" | Where-Object { $_ -match 'SCRIPT ERROR:|ERROR:|FAIL:' })
         if (!$errors.Count -or $log -notmatch 'at: get_multiple_md5' -or
             @($errors | Where-Object { $_ -notmatch 'ERROR: Condition "f\.is_null\(\)" is true\. Continuing\.' }).Count) { throw }
-        Invoke-Godot $engine $importArguments (Join-Path $script:RepoRoot 'tools/logs/ramayana-import-retry.log')
+        Invoke-Godot $engine $importArguments (Join-Path $script:RepoRoot "tools/logs/$logStem-import-retry.log")
     }
 }

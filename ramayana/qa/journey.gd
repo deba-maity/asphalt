@@ -89,6 +89,7 @@ var trail_contact := {}
 var painted_frames: Array=[]
 var previous_painted_bucket:=""
 var ritual_samples:=0
+var ritual_string_samples:=0
 var ritual_grip_max:=0.
 var ritual_string_max:=0.
 var hand_samples := 0
@@ -146,6 +147,8 @@ func _ready() -> void:
 			fragment_only=true
 		if arg=="--power-profile":
 			power_profile=preload("res://qa/chapter_power_profile.gd").new()
+	if study_film and mithila_only:
+		film_shots=film_shots.filter(func(shot): return shot[0] in director.MITHILA.LOCATIONS)
 	baseline_title_memory=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	check(director.stage==null and director.ready_assets.is_empty(),"Title starts with no 3D encounter assets")
 	for entry in director.STORY.CHAPTERS:
@@ -184,10 +187,12 @@ func _process(delta: float) -> void:
 	if director.mode=="story" and director.opening_pending: bucket="preparing/"+director.scene_id
 	if director.mode=="stage" and director.scene_id=="lift" and director.stage and director.stage.braced:
 		var trial=director.stage
-		if trial.clock>=1.78 and trial.clock<3.20:
+		if trial.clock>=.94 and trial.clock<3.20:
 			ritual_samples+=1
-			ritual_grip_max=maxf(ritual_grip_max,trial.hero.hand_far.distance_to(trial.bow.position-trial.hero.position))
-			ritual_string_max=maxf(ritual_string_max,trial.hero.hand_near.distance_to(trial.bow.in_scene(trial.bow.taut_center)-trial.hero.position))
+			ritual_grip_max=maxf(ritual_grip_max,trial.grip_error())
+		if trial.clock>=1.94 and trial.clock<3.20:
+			ritual_string_samples+=1
+			ritual_string_max=maxf(ritual_string_max,trial.string_error())
 	if director.mode=="story" and director.hud.film and director.hud.film.active and director.hud.film.visible and director.hud.film.clock>.5 and not freeze_review:
 		var scene: String=director.scene_id
 		if not film_sampling.has(scene): film_sampling[scene]={"milliseconds":.0,"presentations":0}
@@ -619,16 +624,19 @@ func review_film(delta: float) -> void:
 		director.pause_game()
 		check(director.hud.paused_film==film and not film.is_visible_in_tree() and film.viewport.render_target_update_mode==SubViewport.UPDATE_DISABLED,"Pausing the shot stops its viewport and retains the cast")
 		return
-	if preload("res://mithila/catalog.gd").LOCATIONS.has(shot[0]):
-		check(film.view.frame_ready and film.viewport.disable_3d,"A painted frame is ready in "+str(shot))
-		match str(shot[0]):
-			"road":
-				check(film.actors.has("rama") and film.actors.rama.paint.texture!=null,"Rama has a painted travelling rig")
-				check(film.actors.size()==3 and is_instance_valid(film.actors.vishvamitra.staff),"The three travellers and staff are present")
-			"wedding":
-				check(film.actors.has("groom") and film.actors.has("bride"),"Rama and Sita appear in their wedding clothes")
-			_:
-				check(film.actors.has("court-rama") and film.actors.has("janaka"),"Rama is received at Janaka's court")
+	if shot[0] in director.MITHILA.LOCATIONS:
+		var scene: String=shot[0]
+		var cast: Array=preload("res://mithila/space/assets.gd").CAST[scene]
+		check(film.view.frame_ready and not film.viewport.disable_3d and film.view.camera.current,
+			"The 3D camera presents "+str(shot))
+		check(film.view.environment_meshes>=6 and film.actors.size()==cast.size(),"The set and cast are present in "+str(shot))
+		for identity: String in cast:
+			var performer=film.actors[identity]
+			var body: String=preload("res://mithila/space/assets.gd").files(identity,scene)[0]
+			check(performer.get_child(0).scene_file_path==body and performer.rig.get_bone_count()>30,
+				identity+" uses the fitted 3D costume for "+scene)
+			check(performer.portrait.get_blend_shape_count()>=20,"The face can perform dialogue for "+identity)
+		if scene in ["road","janaka","thunder"]: check(is_instance_valid(film.view.staff),"Vishvamitra carries the staff in "+scene)
 	elif film.selection[0]=="maricha":
 		check(film.tableau.rig.find_bone("Jaw")>=0 and film.tableau.rig.find_bone("LidL")>=0 and is_instance_valid(film.tableau.twig.mesh),"The browsing stag has an articulated face and a responsive branch")
 	elif film.selection[0]=="jatayu":
@@ -637,11 +645,7 @@ func review_film(delta: float) -> void:
 		if shot[0]=="sandals" and shot[1]==3:
 			var bearer=film.actors["bharata"]
 			check(is_instance_valid(bearer.carried) and bearer.carried.visible,"Bharata bears the sandals in both hands")
-		if shot[0]=="wedding":
-			check(str(film.actors["rama"].get_meta("body_path")).ends_with("rama-wedding.glb"),"Rama arrives at the wedding in ceremonial dress")
-		if shot[0]=="road":
-			check(film.actors.size()==3 and is_instance_valid(film.tableau.cane),"Three travellers walk with the fitted staff in "+str(shot))
-		elif shot[0]=="regent":
+		if shot[0]=="regent":
 			check(film.actors.size()==1 and is_instance_valid(film.tableau.sandals),"Bharata and the shoes are staged in Nandigrama "+str(shot))
 		elif shot[0]=="seasons":
 			check(film.actors.size()==3 and is_instance_valid(film.tableau.pitcher),"All three exiles share the shelter with the clay pitcher "+str(shot))
@@ -680,13 +684,13 @@ func review_pause() -> void:
 	director.settings(true)
 	director.change_quality((original+1)%3)
 	var painted: bool=preload("res://mithila/catalog.gd").LOCATIONS.has(director.scene_id)
-	if painted: check(is_instance_valid(director.hud.paused_film),"Changing painted resolution retains the actor pose")
+	if painted: check(is_instance_valid(director.hud.paused_film),"Changing Mithila resolution retains the actor pose")
 	else: check(not is_instance_valid(director.hud.paused_film),"Changing quality replaces the suspended materials")
 	director.change_quality(original)
 	director.change_fps(target_cap)
 	director.close_settings()
 	director.unpause()
-	if painted: check(director.hud.film.get_instance_id()==pause_sample.id and is_equal_approx(pause_sample.at,director.hud.film.clock),"A painted quality change retains the same take")
+	if painted: check(director.hud.film.get_instance_id()==pause_sample.id and is_equal_approx(pause_sample.at,director.hud.film.clock),"A Mithila quality change retains the same take")
 	else: check(director.hud.film.get_instance_id()!=pause_sample.id and is_equal_approx(pause_sample.at,director.hud.film.resume_clock),"A rebuilt quality profile keeps the film's time")
 	pause_sample.clear()
 
@@ -712,7 +716,7 @@ func finish() -> void:
 	data["completed_paths"]=completed_paths
 	if mithila_only:
 		data["painted_surface_samples"]=painted_frames
-		data["bow_contact"]={"samples":ritual_samples,"grip_max_painted_units":ritual_grip_max,"string_max_painted_units":ritual_string_max}
+		data["bow_contact"]={"grip_samples":ritual_samples,"string_samples":ritual_string_samples,"grip_max_m":ritual_grip_max,"string_max_m":ritual_string_max}
 	data["opening_cast_preparation_ms"]=director.opening_prepare_ms
 	if not shadow_areas.is_empty():
 		shadow_areas.sort()

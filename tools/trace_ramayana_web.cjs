@@ -29,7 +29,7 @@ module.exports=async function traceGpu(page){
         gpu.shaderSource=function(shader,text){
             const flags=(text.match(/^#define [A-Z][A-Z0-9_]*(?:[ \t]+[0-9]+u?)?[ \t]*$/gm)||[]).map(flag=>flag.trim()).sort();
             const family=text.includes('SceneData')?'scene':(text.includes('CanvasData')?'canvas':'other');
-            const match=text.match(/(?:base_light|contact_strength|center_uv|octant|pigment|albedo_tex|valley|oxygen)/g);
+            const match=text.match(/(?:base_light|contact_strength|center_uv|octant|pigment|silk|riverbed|leaf_light|courtyard_map|upper_sky|albedo_tex|valley|oxygen)/g);
             sources.set(shader,{family,bytes:text.length,flags,shader_terms:[...new Set(match||[])]});
             return source.call(this,shader,text);
         };

@@ -1,0 +1,451 @@
+extends Control
+
+const ASSETS:=preload("res://mithila/space/assets.gd")
+const PERFORMER:=preload("res://mithila/space/performer.gd")
+const SHADOW:=preload("res://scripts/ground_shadow.gd")
+const STAVE:=preload("res://mithila/space/palace_stave.gd")
+const REST:=preload("res://scripts/bow_rest.gd")
+const CEREMONY:=preload("res://scripts/ceremonial_bow.gd")
+const STANCE:=Vector3(0,0,.10)
+const STANCE_YAW:=PI
+const ROAD_BOUNDS:=Rect2(-3.02,-8.25,6.24,19.8)
+const COURT_BOUNDS:=Rect2(-6.75,-4.27,13.5,11.8)
+var director
+var location:=""
+var viewport:=SubViewport.new()
+var picture:=TextureRect.new()
+var world:=Node3D.new()
+var camera:=Camera3D.new()
+var sun:=DirectionalLight3D.new()
+var actors: Dictionary={}
+var animation_age: Dictionary={}
+var shadows: Dictionary={}
+var pigments:=preload("res://mithila/space/pigments.gd").new()
+var silhouette:=preload("res://mithila/space/shadow_study.gd").new()
+var environment_meshes:=0
+var figure_root: Node3D
+var set_root: Node3D
+var bow
+var staff: Node3D
+var phase:=0
+var quality:=0
+var elapsed:=0.
+var scale_factor:=1.
+var target_pixels:=Vector2i.ZERO
+var frame_ready:=false
+var prepared:=false
+var adapting:=0.
+var late:=0.
+var on_time:=0.
+var last_sample:=0
+var yaw:=0.
+var pitch:=.19
+var distance:=3.38
+var camera_eye:=Vector3.ZERO
+var camera_query:=PhysicsShapeQueryParameters3D.new()
+var has_camera_solids:=false
+var focus_point:=Vector3.ZERO
+var directed_frame:=false
+var manual_camera:=false
+var hand_drag:=false
+var orbit_finger:=-1
+var move_finger:=-1
+var touch_origin:=Vector2.ZERO
+var touch_axes:=Vector2.ZERO
+var shadow_planes: Dictionary={}
+var has_shown:=false
+var frozen:=false
+var intervals:=PackedFloat32Array()
+var timing_cursor:=0
+var interval_count:=0
+
+func make(owner_director,id: String) -> void:
+	director=owner_director
+	location=id
+	intervals.resize(240)
+	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	viewport.own_world_3d=true
+	viewport.handle_input_locally=false
+	viewport.gui_disable_input=true
+	viewport.audio_listener_enable_3d=false
+	viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	viewport.positional_shadow_atlas_size=0
+	add_child(viewport)
+	viewport.add_child(world)
+	world.add_child(camera)
+	var clearance:=SphereShape3D.new()
+	clearance.radius=.16
+	camera_query.shape=clearance
+	camera_query.collision_mask=16
+	camera.near=.075
+	camera.far=102.
+	camera.current=true
+	camera.cull_mask=1
+	camera.fov=48.
+	var env:=Environment.new()
+	env.background_mode=Environment.BG_COLOR
+	env.background_color=Color("a1cbca")
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("ffedcf")
+	env.ambient_light_energy=.78
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+	camera.environment=env
+	world.add_child(sun)
+	sun.rotation_degrees=Vector3(-48.,-33.,0.)
+	sun.light_color=Color("ffeed7")
+	sun.light_energy=0.
+	sun.visible=false
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance=18.
+	sun.shadow_bias=.09
+	sun.shadow_normal_bias=1.4
+	figure_root=Node3D.new()
+	world.add_child(figure_root)
+	picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	picture.texture=viewport.get_texture()
+	picture.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	add_child(picture)
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	silhouette.attach(self,viewport,0)
+	apply_quality(director.profile.quality)
+	match id:
+		"road": yaw=.08;distance=3.16
+		"lift": yaw=.33;distance=3.48
+		_: yaw=.20;distance=3.7
+
+func configure_pixels() -> void:
+	var window:=Vector2(get_window().size)
+	if window.x<16. or window.y<16.: window=Vector2(1280,720)
+	var ceiling: float=[648.,900.,1080.][quality]
+	var size_f:=window*minf(1.,ceiling/window.y)*scale_factor
+	var pixels:=Vector2i(maxi(128,roundi(size_f.x*.5)*2),maxi(80,roundi(size_f.y*.5)*2))
+	if pixels!=target_pixels:
+		target_pixels=pixels
+		viewport.size=pixels
+
+func apply_quality(level: int) -> void:
+	quality=clampi(level,0,2)
+	scale_factor=1.
+	late=0.;adapting=0.;on_time=0.;last_sample=0
+	silhouette.apply_quality(quality)
+	viewport.mesh_lod_threshold=[2.35,1.65,1.0][quality]
+	sun.directional_shadow_max_distance=19. if quality==2 else 12.
+	viewport.msaa_3d=Viewport.MSAA_2X if quality==2 else Viewport.MSAA_DISABLED
+	for patch in shadow_planes.values(): patch.visible=quality==0
+	configure_pixels()
+
+func build(cache: Dictionary) -> void:
+	if prepared: return
+	if phase==0:
+		set_root=cache[ASSETS.environment_path(location)].instantiate()
+		world.add_child(set_root)
+		register_solid_walls(set_root)
+		for mesh: MeshInstance3D in set_root.find_children("*","MeshInstance3D",true,false):
+			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			environment_meshes+=1
+			if mesh.name=="River":
+				var water:=ShaderMaterial.new()
+				water.shader=preload("res://mithila/space/river.gdshader")
+				water.set_shader_parameter("hills",preload("res://mithila/space/art/horizon.webp"))
+				mesh.material_override=water
+			elif mesh.name=="DistantHillPainting":
+				var horizon:=ShaderMaterial.new()
+				horizon.shader=preload("res://mithila/space/horizon.gdshader")
+				horizon.set_shader_parameter("painting",preload("res://mithila/space/art/horizon.webp"))
+				mesh.material_override=horizon
+			elif mesh.name in ["MarbleCourt", "Riverbank"]:
+				# Register the walkable path and the layered ceremonial inlay to the rig's ground plane.
+				mesh.position.y+=.017 if mesh.name=="Riverbank" else .006
+				light_ground(mesh, cache[ASSETS.floor_light(location)])
+			else: pigments.finish_mesh(mesh)
+	elif phase<=ASSETS.CAST[location].size():
+		var identity: String=ASSETS.CAST[location][phase-1]
+		var actor:=PERFORMER.new()
+		figure_root.add_child(actor)
+		actor.assemble(identity,location,cache)
+		pigments.finish_tree(actor, identity)
+		silhouette.cast_actor(actor,cache[ASSETS.silhouette_path(ASSETS.files(identity,location)[0])])
+		actors[identity]=actor
+		var patch:=MeshInstance3D.new()
+		world.add_child(patch)
+		var shadow:=SHADOW.new()
+		shadow.bind(patch,actor.rig,sun)
+		shadow_planes[identity]=patch
+		shadows[identity]=shadow
+		patch.visible=quality==0
+		place_actor(identity,actor)
+	else:
+		if location in ["lift","janaka","thunder"]: place_bow()
+		if location in ["road","janaka","thunder"]:
+			staff=cache[ASSETS.STAFF].instantiate()
+			world.add_child(staff)
+			pigments.finish_tree(staff)
+			silhouette.cast_tree(staff)
+			sync_staff()
+		if location=="wedding":
+			var pavilion: Node3D=cache[ASSETS.BASE+"wedding-pavilion.glb"].instantiate()
+			world.add_child(pavilion)
+			register_solid_walls(pavilion)
+			for mesh: MeshInstance3D in pavilion.find_children("*","MeshInstance3D",true,false):
+				if mesh.name=="SacredFireCourt": light_ground(mesh,cache[ASSETS.floor_light(location)],true)
+				pigments.finish_mesh(mesh)
+			make_fire()
+		prepared=true
+	phase+=1
+
+func light_ground(mesh: MeshInstance3D, light_map: Texture2D,only_inlay:=false) -> void:
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for index in mesh.mesh.get_surface_count():
+		var original:=mesh.mesh.surface_get_material(index) as StandardMaterial3D
+		if only_inlay and original.resource_name!="inlay": continue
+		var painted:=ShaderMaterial.new()
+		painted.shader=preload("res://mithila/space/ground.gdshader")
+		if original.albedo_texture:
+			painted.set_shader_parameter("cloth_and_stone",original.albedo_texture)
+		painted.set_shader_parameter("tint",original.albedo_color)
+		painted.set_shader_parameter("ground_light",light_map)
+		silhouette.receive(painted)
+		mesh.set_surface_override_material(index,painted)
+
+func register_solid_walls(root: Node3D) -> void:
+	for obstacle: StaticBody3D in root.find_children("*","StaticBody3D",true,false):
+		obstacle.collision_layer=16
+		obstacle.collision_mask=0
+		has_camera_solids=true
+
+func clear_sight(focus: Vector3,eye: Vector3) -> Vector3:
+	if not has_camera_solids: return eye
+	var arm:=eye-focus
+	camera_query.transform=Transform3D(Basis.IDENTITY,focus)
+	camera_query.motion=arm
+	var hit:=world.get_world_3d().direct_space_state.cast_motion(camera_query)
+	if hit.size()==2 and hit[0]<.999:
+		return focus+arm*maxf(.09,hit[0]-.025)
+	return eye
+
+func performance_delta(id: String,dt: float,principal: bool) -> float:
+	# Dialogue close-ups keep full-rate lips and eyes. A distant listener can hold a pose between frames.
+	if dt==0. or principal or not has_shown:
+		animation_age[id]=0.
+		return dt
+	var who=actors[id]
+	var head: Vector3=who.position+Vector3.UP*1.48
+	var seen:=camera.is_position_in_frustum(head)
+	var hz:=8. if not seen else (30. if camera.position.distance_squared_to(head)<12.25 else 20.)
+	var age:=float(animation_age.get(id,0.))+dt
+	if age<1./hz-.001:
+		animation_age[id]=age
+		return -1.
+	animation_age[id]=0.
+	return age
+
+func place_actor(id: String,actor) -> void:
+	var places: Dictionary
+	if location=="road":
+		places={"rama":Vector3(.1,0,6.4),"lakshmana":Vector3(-1.08,0,7.53),"vishvamitra":Vector3(.96,0,3.75)}
+		actor.rotation.y=PI
+	elif location=="wedding":
+		if id!="janaka":
+			actor.transform=preload("res://scripts/paired_performance.gd").mark(id,true)
+			return
+		places={"janaka":Vector3(-1.72,0,-1.68)}
+		actor.rotation.y=.54
+	else:
+		places={"rama":Vector3(-.39,0,3.45) if location=="lift" else STANCE,"janaka":Vector3(1.5,0,-2.24),"sita":Vector3(2.53,0,-1.59),"vishvamitra":Vector3(1.53,0,1.34)}
+		actor.rotation.y={"rama":STANCE_YAW,"janaka":-.42,"sita":-.64,"vishvamitra":-2.34}[id]
+		if id in ["janaka","sita"]:
+			places[id]=Vector3(-1.86,0,-1.78) if id=="janaka" else Vector3(-2.38,0,-2.90)
+			actor.rotation.y=.76
+	actor.position=places[id]
+
+func place_bow() -> void:
+	var mount:=Node3D.new()
+	world.add_child(mount)
+	mount.position=STANCE
+	mount.rotation.y=STANCE_YAW
+	bow=STAVE.new()
+	mount.add_child(bow)
+	var stands:=REST.new()
+	world.add_child(stands)
+	# The rest is built in exactly the space in which the bow is carried.
+	var rest_rig:=Skeleton3D.new()
+	mount.add_child(rest_rig)
+	stands.build(bow,rest_rig)
+	if location=="lift":
+		var floor_plan:=preload("res://mithila/space/court_walk.gd").new()
+		for witness in ["janaka","sita"]:
+			floor_plan.keep_clear(actors[witness].position,.52)
+		var cradle:=CEREMONY.orientation(0.)
+		for side in [-1.,1.]:
+			var foot:=CEREMONY.REST+cradle*Vector3(bow.curve(.53,side,0.))
+			floor_plan.keep_clear(mount.to_global(foot),.36)
+		floor_plan.keep_clear(mount.to_global(CEREMONY.REST),.33)
+		actors.rama.walk_clearance=floor_plan
+	rest_rig.queue_free()
+	pigments.finish_tree(mount)
+	pigments.finish_tree(stands)
+	silhouette.cast_tree(mount)
+	silhouette.cast_tree(stands)
+	if location=="thunder": bow.at_rest_after_break(0.,CEREMONY.grip(CEREMONY.END))
+	else: bow.pose_with_load(CEREMONY.REST,CEREMONY.draw_hand(0.),0.)
+
+func make_fire() -> void:
+	for j in 4:
+		var flame:=MeshInstance3D.new()
+		var quad:=QuadMesh.new()
+		quad.size=Vector2(.46,.46+.035*(j%2))
+		flame.mesh=quad
+		flame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat:=ShaderMaterial.new()
+		mat.shader=preload("res://mithila/space/fire.gdshader")
+		mat.set_shader_parameter("flame",load("res://mithila/art/flame-"+str(1 if j%2==0 else 3)+".webp"))
+		mat.set_shader_parameter("phase",j*1.71)
+		flame.material_override=mat
+		world.add_child(flame)
+		flame.position=Vector3(.025*sin(j*1.31),.64,-1.25+.025*cos(j*1.31))
+		flame.rotation.y=j*PI*.25
+
+func grip_bow(t: float) -> void:
+	var hero=actors.rama
+	var left: Vector3=bow.to_local(hero.palm(true,true))
+	var right: Vector3=bow.to_local(hero.palm(false))
+	bow.broken=t>=CEREMONY.BREAK
+	bow.pose_with_load(left,right,t)
+
+func sync_staff() -> void:
+	if not staff or not actors.has("vishvamitra"): return
+	var sage=actors.vishvamitra
+	var hand: Transform3D=sage.rig.global_transform*sage.rig.get_bone_global_pose(sage.wrist_l)
+	var axes:=hand.basis.orthonormalized()*preload("res://scripts/chapter_hand.gd").on_handle(Basis.IDENTITY).transposed()
+	staff.global_transform=Transform3D(axes,hand*preload("res://scripts/chapter_hand.gd").marker(.0205)-axes.y*1.155)
+
+func sync_shadow(id: String) -> void:
+	if quality==0 and shadows.has(id): shadows[id].sample(actors[id].position)
+
+func axes(input: Vector2) -> Vector3:
+	return Vector3(cos(yaw)*input.x+sin(yaw)*input.y,0.,-sin(yaw)*input.x+cos(yaw)*input.y)
+
+func movement() -> Vector2:
+	var right:=Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
+	var left:=Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
+	var forward:=Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+	var back:=Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+	var v:=Vector2(float(right)-float(left),float(back)-float(forward))+touch_axes
+	if Input.get_connected_joypads().size():
+		var d:=Input.get_connected_joypads()[0]
+		var pad:=Vector2(Input.get_joy_axis(d,JOY_AXIS_LEFT_X),Input.get_joy_axis(d,JOY_AXIS_LEFT_Y))
+		if pad.length()>.18: v+=pad
+	return v.limit_length(1.)
+
+func recenter() -> void:
+	if not actors.has("rama"): return
+	manual_camera=false
+	directed_frame=false
+	yaw=wrapf(actors.rama.rotation.y+PI,-PI,PI)
+	pitch=.19
+	distance=3.16 if location=="road" else 3.48
+
+func take_camera() -> void:
+	if directed_frame and has_shown:
+		var arm:=camera_eye-focus_point
+		var arm_length:=arm.length()
+		if arm_length>.1:
+			yaw=atan2(arm.x,arm.z)
+			pitch=clampf(asin(clampf(arm.y/arm_length,-1.,1.)),-.05,.69)
+			distance=clampf(arm_length,2.,5.75)
+	directed_frame=false
+	manual_camera=true
+
+func look(relative: Vector2) -> void:
+	take_camera()
+	yaw=wrapf(yaw-relative.x*.005,-PI,PI)
+	pitch=clampf(pitch+relative.y*.003,-.05,.69)
+
+func orbit_input(dt: float) -> void:
+	var horizontal:=float(Input.is_physical_key_pressed(KEY_L))-float(Input.is_physical_key_pressed(KEY_J))
+	var vertical:=float(Input.is_physical_key_pressed(KEY_K))-float(Input.is_physical_key_pressed(KEY_I))
+	if Input.get_connected_joypads().size():
+		var d:=Input.get_connected_joypads()[0]
+		var pad:=Vector2(Input.get_joy_axis(d,JOY_AXIS_RIGHT_X),Input.get_joy_axis(d,JOY_AXIS_RIGHT_Y))
+		if pad.length()>.19:
+			horizontal+=pad.x
+			vertical+=pad.y
+	if absf(horizontal)+absf(vertical)>.01: look(Vector2(horizontal*375.,vertical*275.)*dt)
+
+func zoom_by(direction: float) -> void:
+	take_camera()
+	distance=clampf(distance+direction*.38,2.0,5.75)
+
+func frame_orbit(at: Vector3,dt: float,immediate:=false) -> void:
+	orbit_input(dt)
+	var shoulder:=Vector3(cos(yaw),0.,-sin(yaw))*.22
+	var focus:=at+Vector3.UP*1.08+shoulder
+	var eye:=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
+	if location!="road":
+		eye.x=clampf(eye.x,-8.2,8.2)
+		eye.z=clampf(eye.z,-7.9,9.45)
+	frame(clear_sight(focus,eye),focus,48.,dt,immediate,false)
+
+func frame(eye: Vector3,focus: Vector3,lens: float,dt: float,immediate:=false,directed:=true) -> void:
+	directed_frame=directed and not manual_camera
+	var gain:=1. if immediate or not has_shown else 1.-exp(-12.*dt)
+	camera_eye=camera_eye.lerp(eye,gain)
+	focus_point=focus_point.lerp(focus,gain)
+	camera.position=camera_eye
+	camera.look_at(focus_point,Vector3.UP)
+	camera.fov=lerpf(camera.fov,lens,gain)
+	has_shown=true
+
+func render(dt: float) -> void:
+	if frozen: return
+	elapsed+=dt
+	if actors.has("rama"): silhouette.expose(actors.rama.position,dt)
+	var now:=Time.get_ticks_usec()
+	var seconds:=(now-last_sample)*.000001
+	if last_sample and seconds>0.:
+		intervals[timing_cursor]=seconds*1000.
+		timing_cursor=(timing_cursor+1)%intervals.size()
+		interval_count=mini(intervals.size(),interval_count+1)
+	if not director.profile.adaptive:
+		scale_factor=1.
+		adapting=0.
+		late=0.
+		on_time=0.
+	elif last_sample and seconds>0. and seconds<.18:
+		adapting+=seconds
+		if seconds>1.25/float(director.profile.fps): late+=seconds
+		if adapting>=1.5:
+			if late>adapting*.26:
+				scale_factor=maxf(.70,scale_factor-.09)
+				on_time=0.
+			elif late<adapting*.065:
+				on_time+=adapting
+				if on_time>14.:
+					scale_factor=minf(1.,scale_factor+.045)
+					on_time=0.
+			else: on_time=0.
+			adapting=0.;late=0.
+	last_sample=now
+	configure_pixels()
+	viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+	frame_ready=true
+
+func frame_summary() -> String:
+	if interval_count<30: return ""
+	var samples:=intervals.slice(0,interval_count)
+	samples.sort()
+	var total:=0.
+	for sample in samples: total+=sample
+	return "Last played   %.1f FPS   ·   p95 %.1f ms   ·   %d × %d"%[1000.*interval_count/total,samples[ceili(interval_count*.95)-1],target_pixels.x,target_pixels.y]
+
+func hold() -> void:
+	frozen=true
+	hand_drag=false;move_finger=-1;orbit_finger=-1;touch_axes=Vector2.ZERO
+	last_sample=0
+	viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
+
+func resume_render() -> void:
+	frozen=false
+	last_sample=0

@@ -20,32 +20,33 @@ func snapshot() -> Dictionary:
 	if is_instance_valid(film) and film.location in director.MITHILA.LOCATIONS and film.view:
 		data.film_ready=film.active and film.view.frame_ready and not director.opening_pending
 		data.surface=surface_info(film.view)
+		if film.active:
+			data.camera=camera_info(film.view)
 		if film.location=="road" and film.active:
-			data.walk_x=film.road_x
-			data.walk_speed=film.road_speed
-			data.companion_x=film.actors.lakshmana.position.x
+			var hero=film.actors.rama
+			data.hero=xyz(hero.position)
+			data.walk_speed=hero.velocity.length()
+			data.companion=xyz(film.actors.lakshmana.position)
 			data.gate=film.reached_gate()
-			data.rig=player_info(film.actors.rama)
+			data.rig=player_info(hero)
 		if film.location=="wedding" and film.active:
-			var bride=film.actors.bride
-			var groom=film.actors.groom
-			data.hand_distance=(bride.position+bride.socket*bride.scale.y).distance_to(groom.position+groom.socket*groom.scale.y)
+			data.hand_distance=film.actors.sita.palm(false).distance_to(film.actors.rama.palm(false))
 	if director.stage:
 		var st=director.stage
 		data.stage=st.stage_id
-		data.hero=[st.hero.position.x,st.hero.position.y,0.] if st.stage_id=="lift" else [st.hero.position.x,st.hero.position.y,st.hero.position.z]
+		data.hero=xyz(st.hero.position)
 		data.move=[st.touch_move.x,st.touch_move.y]
 		if st.stage_id=="lift":
 			data.part=st.part
 			data.clock=st.clock
 			data.braced=st.braced
+			data.walk_speed=st.hero.velocity.length()
 			data.ready=st.ready_for_press
 			data.surface=surface_info(st.view)
 			data.rig=player_info(st.hero)
-			var grip: Vector2=st.bow.position-st.hero.position
-			var string: Vector2=st.bow.in_scene(st.bow.taut_center)-st.hero.position
-			data.grip_error=st.hero.hand_far.distance_to(grip)
-			data.string_error=st.hero.hand_near.distance_to(string)
+			data.camera=camera_info(st.view)
+			data.grip_error=st.grip_error()
+			data.string_error=st.string_error()
 		elif st.stage_id=="hunt":
 			data.phase=st.mode;data.mark=st.mark;data.listen=st.ears
 			data.goal=[st.SIGNS[st.mark].x,st.SIGNS[st.mark].z]
@@ -63,13 +64,19 @@ func pair(point: Vector2) -> Array:
 
 func surface_info(view) -> Dictionary:
 	return {"pixels":pair(Vector2(view.target_pixels)),"extent":pair(view.picture.size),
-		"quality":view.quality,"scale":view.scale_factor,"presented":view.frame_ready,"center":pair(view.center),"zoom":view.zoom}
+		"quality":view.quality,"scale":view.scale_factor,"presented":view.frame_ready,"environment_meshes":view.environment_meshes,"solid_walls":view.has_camera_solids}
+
+func xyz(v: Vector3) -> Array:
+	return [v.x,v.y,v.z]
+
+func camera_info(view) -> Dictionary:
+	return {"eye":xyz(view.camera.position),"focus":xyz(view.focus_point),"yaw":view.yaw,"pitch":view.pitch,"manual":view.manual_camera,"distance":view.distance}
 
 func player_info(hero) -> Dictionary:
-	return {"facing":hero.facing,"phase":hero.phase,"near_foot":pair(hero.near_sole),"far_foot":pair(hero.far_sole),
-		"near_hand":pair(hero.hand_near),"far_hand":pair(hero.hand_far),"near_elbow":pair(hero.elbow_near),"far_elbow":pair(hero.elbow_far)}
+	return {"yaw":hero.rotation.y,"clip":hero.motion,"phase":hero.gait_phase,"left_sole":xyz(hero.sole(true)),"right_sole":xyz(hero.sole(false)),"left_hand":xyz(hero.palm(true,true)),"right_hand":xyz(hero.palm(false))}
 
 func _process(delta: float) -> void:
+	if director.mode=="quit": return
 	sent_at+=delta
 	if sent_at<.062: return
 	sent_at=0.

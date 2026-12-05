@@ -37,6 +37,7 @@ var initial_focus: Button
 var touch_active := false
 var in_scene := false
 var painted_story:=false
+var location_details: VBoxContainer
 var road_help: Label
 var road_left: Button
 var road_right: Button
@@ -269,7 +270,7 @@ func credits(engine_notices: bool=false) -> void:
 		for license_name in licences:
 			notices.append(str(license_name)+"\n"+str(licences[license_name]))
 	else:
-		var sources:=["mithila","cinzel","godot"] if director.mithila_preview else ["contributors","mithila","rocketbox","cinzel","godot"]
+		var sources:=["mithila","rocketbox","cinzel","godot"] if director.mithila_preview else ["contributors","mithila","rocketbox","cinzel","godot"]
 		for name in sources:
 			notices.append(FileAccess.get_file_as_string("res://credits/"+name+".txt").strip_edges())
 	copy.text="\n\n".join(notices)
@@ -321,13 +322,14 @@ func settings(paused: bool) -> void:
 		b.button_group=group
 		b.button_pressed=i==director.profile.quality
 		levels.add_child(b)
-	col.add_child(label(["Up to 720p in Mithila · fewer effects","Up to 900p in Mithila · layered foliage and embers","Up to 1080p in Mithila · finest painting detail and effects"][director.profile.quality],17,MUTE))
+	col.add_child(label(["Mithila up to 648p · projected character shadows","Mithila up to 900p · moving sun shadows","Mithila up to 1080p · sun shadows and antialiasing"][director.profile.quality],17,MUTE))
 	col.add_child(label("Gameplay frame rate",19,GOLD))
 	var caps:=HBoxContainer.new()
 	col.add_child(caps)
 	for fps in [30,60]:
 		caps.add_child(button(str(fps)+" FPS",director.change_fps.bind(fps),fps==director.profile.fps))
 	col.add_child(button("Adaptive resolution    "+("On" if director.profile.adaptive else "Off"),director.toggle_adaptive))
+	if paused and director.last_mithila_reading!="": col.add_child(label(director.last_mithila_reading,16,MUTE))
 	col.add_child(label("Master volume",19,GOLD))
 	var slider:=HSlider.new()
 	slider.min_value=0
@@ -362,7 +364,7 @@ func story(id: String,texture: Texture2D) -> void:
 			if film.viewport and film.visible: film.viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 		else:
 			release_held_story()
-			film=load("res://mithila/film.gd").new() if painted else load("res://scripts/film.gd").new()
+			film=load("res://mithila/space/story.gd").new() if painted else load("res://scripts/film.gd").new()
 			pin(film,screen,0,0,1,1)
 			film.attach(director)
 		if painted:
@@ -374,10 +376,21 @@ func story(id: String,texture: Texture2D) -> void:
 		heading=label("",21,CREAM,true)
 		heading.add_theme_color_override("font_shadow_color",Color("172320"))
 		if painted:
-			heading.add_theme_color_override("font_outline_color",Color("2b2620"))
-			heading.add_theme_constant_override("outline_size",3)
-		heading.add_theme_constant_override("shadow_outline_size",3)
-		pin(heading,safe,0,0,.70,0,Vector4(44,38,0,82))
+			var place:=PanelContainer.new()
+			place.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			var plaque:=style(Color("12221fdd"),Color("938565ab"),2)
+			plaque.content_margin_top=7.
+			plaque.content_margin_bottom=8.
+			place.add_theme_stylebox_override("panel",plaque)
+			pin(place,safe,0,0,0,0,Vector4(30,30,30,30))
+			location_details=VBoxContainer.new()
+			location_details.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			location_details.add_theme_constant_override("separation",1)
+			place.add_child(location_details)
+			location_details.add_child(heading)
+		else:
+			heading.add_theme_constant_override("shadow_outline_size",3)
+			pin(heading,safe,0,0,.70,0,Vector4(44,38,0,82))
 		speaker=label("",18,GOLD,true)
 		speaker.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		pin(speaker,safe,.09,1,.91,1,Vector4(0,-167,0,-138))
@@ -447,14 +460,10 @@ func painted_caption_wash() -> void:
 	pin(wash,screen,0,1,1,1,Vector4(0,-156,0,0))
 
 func setup_road_controls() -> void:
-	road_help=label("",16,CREAM)
-	road_help.add_theme_color_override("font_outline_color",Color("34281f"))
-	road_help.add_theme_constant_override("outline_size",3)
-	road_help.add_theme_color_override("font_shadow_color",Color("332a21"))
-	road_help.add_theme_constant_override("shadow_outline_size",3)
-	pin(road_help,safe,0,0,.72,0,Vector4(45,77,0,106))
-	road_left=button("Left",Callable())
-	road_right=button("Right",Callable())
+	road_help=label("",17,CREAM)
+	location_details.add_child(road_help)
+	road_left=button("Back",Callable())
+	road_right=button("Forward",Callable())
 	pin(road_left,safe,0,1,0,1,Vector4(25,-155,113,-98))
 	pin(road_right,safe,0,1,0,1,Vector4(122,-155,212,-98))
 	road_left.button_down.connect(func(): if film and painted_story: film.set_road_touch(-1,true))
@@ -464,8 +473,14 @@ func setup_road_controls() -> void:
 
 func road_instruction(words: String) -> void:
 	if not is_instance_valid(road_help): return
-	var keys: bool=not director.force_touch and not DisplayServer.is_touchscreen_available()
-	road_help.text=words+("    A / D or arrow keys" if keys and not words.begins_with("At the gates") else "")
+	road_help.text=words
+	if words.begins_with("At the gates"): return
+	if director.force_touch or DisplayServer.is_touchscreen_available():
+		road_help.text+="   ·   Drag left to walk, right to look"
+	elif not Input.get_connected_joypads().is_empty():
+		road_help.text+="   ·   Left stick to walk, right stick to look"
+	else:
+		road_help.text+="   ·   WASD to walk, right-drag to look"
 
 func mithila_end() -> void:
 	fresh()
@@ -557,7 +572,7 @@ func game() -> void:
 	pin(action_button,safe,1,1,1,1,Vector4(-202,-126,-40,-58))
 	action_button.button_down.connect(func(): director.stage_action(true))
 	action_button.button_up.connect(func(): director.stage_action(false))
-	var help:={"hunt":"WASD  Move / aim     Shift  Run     RMB drag  Look     Space  Draw / release     E  Listen", "roof":"WASD  Move     Shift  Run     RMB drag  Look     Space  Gather / leap", "lift":"A / D  Walk     Hold Space  Lift or draw     Release when prompted"}
+	var help:={"hunt":"WASD  Move / aim     Shift  Run     RMB drag  Look     Space  Draw / release     E  Listen", "roof":"WASD  Move     Shift  Run     RMB drag  Look     Space  Gather / leap", "lift":"WASD  Walk     RMB drag  Orbit     Hold Space  Lift or draw"}
 	var controls:=label(help.get(director.scene_id,""),15,CREAM)
 	controls.add_theme_color_override("font_shadow_color",Color.BLACK)
 	controls.add_theme_constant_override("shadow_outline_size",3)

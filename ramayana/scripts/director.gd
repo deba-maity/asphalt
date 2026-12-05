@@ -40,6 +40,7 @@ var settings_paused := false
 var focused := true
 var force_touch := false
 var mithila_preview:=false
+var last_mithila_reading:=""
 var campaign_save := true
 var active_mark := 0
 var moving_touch := -1
@@ -258,15 +259,11 @@ func enter(id: String) -> void:
 		queue_asset(path)
 	refresh_budget()
 
-func preload_painted_handoff() -> void:
+func preload_mithila_handoff() -> void:
 	var following: String={"road":"janaka","janaka":"thunder","lift":"thunder","thunder":"wedding"}.get(scene_id,"")
-	var next_textures: Array[String]=[]
-	if following!="": next_textures=MITHILA.needs(following,profile.quality)
-	if scene_id=="road":
-		# Rama wears the same costume when he walks up to the bow. Keep his painted
-		# layers across the audience so the stage can reuse the resident textures.
-		next_textures.append_array(MITHILA.walk_textures("walk-rama"))
-	resources.need(next_textures,"next_film")
+	var next_cast: Array[String]=[]
+	if following!="": next_cast=preload("res://mithila/space/assets.gd").needs(following)
+	resources.need(next_cast,"next_film")
 
 func asset_for(id: String) -> String:
 	if mithila_preview and id not in MITHILA.LOCATIONS: return ""
@@ -355,7 +352,7 @@ func activate(resource: Resource) -> void:
 		# The next handoff is allowed to load while its establishing shot plays.
 		next_asset=asset_for(STORY.next(scene_id))
 		if next_asset!=wanted: queue_asset(next_asset)
-		preload_painted_handoff()
+		preload_mithila_handoff()
 	prune_assets()
 
 func _process(delta: float) -> void:
@@ -374,7 +371,7 @@ func _process(delta: float) -> void:
 			var missing:=resources.failure("film")
 			if missing!="":
 				mode="error"
-				push_error("Unable to read painted scene resource "+missing)
+				push_error("Unable to read Mithila scene resource "+missing)
 				hud.loading("Could not load this scene. Press Escape to return to the title.")
 				refresh_budget()
 				return
@@ -433,7 +430,8 @@ func finish_mithila() -> void:
 	if campaign_save:
 		profile.checkpoint="end" if mithila_preview else "boons"
 		profile.hunt_mark=0
-		if not profile.save(): push_warning("Saving the chapter ending failed. "+profile.last_error)
+		var saved: bool=profile.save()
+		if not saved: push_warning("Saving the chapter ending failed. "+profile.last_error)
 	hud.mithila_end()
 	refresh_budget()
 
@@ -469,6 +467,11 @@ var paused_take_clock:=0.
 func pause_game() -> void:
 	if mode not in ["story","stage","loading"]: return
 	paused_take_clock=hud.film.clock if mode=="story" and is_instance_valid(hud.film) and hud.film.active else 0.
+	last_mithila_reading=""
+	if mode=="story" and scene_id in MITHILA.LOCATIONS and is_instance_valid(hud.film) and hud.film.active:
+		last_mithila_reading=hud.film.view.frame_summary()
+	elif mode=="stage" and scene_id=="lift" and is_instance_valid(stage):
+		last_mithila_reading=stage.view.frame_summary()
 	if mode=="story": hud.hold_story()
 	previous_mode=mode
 	mode="pause"
@@ -520,7 +523,7 @@ func change_quality(value: int) -> void:
 	if painted_hold:
 		story_texture=load(MITHILA.plate(scene_id,profile.quality))
 		hud.paused_film.apply_quality(profile.quality)
-	if scene_id in MITHILA.LOCATIONS: preload_painted_handoff()
+	if scene_id in MITHILA.LOCATIONS: preload_mithila_handoff()
 	if scene_id in MITHILA.LOCATIONS and previous_mode=="story":
 		next_asset=asset_for(STORY.next(scene_id))
 		prune_assets()
@@ -592,6 +595,8 @@ func _input(event: InputEvent) -> void:
 			"chapters","credits","end","chapter_end","trial_end","error": show_menu()
 		get_viewport().set_input_as_handled()
 		return
+	if mode=="story" and scene_id in MITHILA.LOCATIONS and is_instance_valid(hud.film):
+		hud.film.handle_input(event)
 	if mode=="story" and event is InputEventKey and event.pressed and event.keycode in [KEY_SPACE,KEY_ENTER,KEY_E]:
 		advance_line()
 		get_viewport().set_input_as_handled()
@@ -611,12 +616,16 @@ func _input(event: InputEvent) -> void:
 		if event.keycode==KEY_SPACE:
 			stage_action(event.pressed)
 			get_viewport().set_input_as_handled()
+		elif stage.stage_id=="lift" and event.keycode==KEY_V and event.pressed: stage.view.recenter()
 		elif event.keycode==KEY_E and event.pressed: stage.listen()
 	elif event is InputEventJoypadButton:
 		if event.button_index==JOY_BUTTON_A: stage_action(event.pressed)
 		if event.button_index==JOY_BUTTON_Y and event.pressed: stage.listen()
+		if stage.stage_id=="lift" and event.button_index==JOY_BUTTON_RIGHT_STICK and event.pressed: stage.view.recenter()
 	elif event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_RIGHT: drag_mouse=event.pressed
+		elif stage.stage_id=="lift" and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			stage.view.zoom_by(-1. if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.)
 		elif event.button_index==MOUSE_BUTTON_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
 			if event.pressed and not hovered_button():
 				mouse_action=true
@@ -638,6 +647,9 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if event.position.y<115: return
+			if stage.stage_id=="lift" and event.double_tap and event.position.x>hud.root.size.x*.5:
+				stage.view.recenter()
+				return
 			if event.position.x>=hud.root.size.x*.5 and stage.stage_id=="hunt" and stage.mode=="watch" and action_touch<0:
 				# Open space beside the draw button leaves room to steer either way.
 				action_touch=event.index
@@ -690,13 +702,20 @@ func quit_game(code: int=0) -> void:
 	audio.effects.clear()
 	ready_assets.clear()
 	story_texture=null
+	if mithila_preview or scene_id in MITHILA.LOCATIONS:
+		# Retire the last 3D view and font layouts while the rendering server is still running.
+		# The native and Web exports can both exit directly from the ceremony or ending.
+		set_process(false)
+		hud.root.hide()
+		if is_instance_valid(hud.screen): hud.screen.queue_free()
+		resources.need([],"next_film")
 	# Audio voices retire on the mixer thread, including when tests advance simulation time.
 	var stop_at:=Time.get_ticks_msec()+160
 	resources.need([])
 	resources.need([],"stage")
 	stage_demand=""
 	while not in_flight.is_empty() or not resources.pending.is_empty() or Time.get_ticks_msec()<stop_at:
-		if not resources.pending.is_empty(): resources.pump()
+		if not resources.pending.is_empty(): resources.pump(false)
 		if not in_flight.is_empty(): pump_loads()
 		await get_tree().process_frame
 	get_tree().quit(code)

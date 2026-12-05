@@ -16,11 +16,11 @@ module.exports=async function mithila({page,touch,output,box,state,wait,confirm,
     };
     const move=async (direction,pressed)=>{
         if(!touch) {
-            const key=direction>0?'KeyD':'KeyA';
+            const key=direction>0?'KeyW':'KeyS';
             return pressed?page.keyboard.down(key):page.keyboard.up(key);
         }
         if(!pressed)return send('touchEnd');
-        const point=await buttonPoint(direction>0?'Right':'Left');
+        const point=await buttonPoint(direction>0?'Forward':'Back');
         return send('touchStart',[finger(3,...point)]);
     };
     const hold=async (name,pressed)=>{
@@ -29,7 +29,7 @@ module.exports=async function mithila({page,touch,output,box,state,wait,confirm,
         const point=await buttonPoint(name);
         return send('touchStart',[finger(4,...point)]);
     };
-    const story=id=>wait(s=>s.mode==='story'&&s.scene===id&&s.film_ready,'Painted '+id);
+    const story=id=>wait(s=>s.mode==='story'&&s.scene===id&&s.film_ready,'3D '+id,id==='road'?75000:45000);
     const settings=async(tier,cap)=>{
         await click('Display and sound');
         await click(['Smooth','HD','Ultra HD'][tier]);
@@ -44,37 +44,37 @@ module.exports=async function mithila({page,touch,output,box,state,wait,confirm,
     await settings(1,30);
     await click('Begin in Mithila');
     s=await story('road');
-    confirm(s.surface.quality===1&&s.surface.extent.every(v=>v>0),'The HD road has a visible drawable surface.');
-    const initial=s.walk_x;
+    confirm(s.surface.quality===1&&s.surface.environment_meshes>=6&&s.surface.extent.every(v=>v>0),'The HD road has a visible drawable surface.');
+    const initial=s.hero[2];
     await movie('road-performance',true);
     await move(1,true);
-    s=await wait(v=>v.walk_x>initial+146&&v.rig.facing===1,'Walk right');
+    s=await wait(v=>v.hero[2]<initial-1.65,'Walk toward the gate');
     await move(1,false);
-    s=await wait(v=>Math.abs(v.walk_speed)<1,'Come to a stop');
-    const stopped=s.walk_x;
+    s=await wait(v=>Math.abs(v.walk_speed)<.025,'Come to a stop');
+    const stopped=s.hero[2];
     await page.waitForTimeout(350);
-    confirm(Math.abs((await state()).walk_x-stopped)<.01,'Releasing movement plants Rama in place.');
+    confirm(Math.abs((await state()).hero[2]-stopped)<.01,'Releasing movement plants Rama in place.');
     await move(-1,true);
-    s=await wait(v=>v.walk_x<stopped-63&&v.rig.facing===-1,'Turn and walk back');
+    s=await wait(v=>v.hero[2]>stopped+.67,'Turn and walk back');
     await capture('road-turn');
     await move(-1,false);
     await move(1,true);
-    s=await wait(v=>v.walk_x>initial+250&&v.rig.facing===1,'Face forward again');
+    s=await wait(v=>v.hero[2]<initial-2.90,'Face forward again');
     await capture('road-stride');
     await move(1,false);
     await movie('road-performance',false);
     await click('Pause');
     s=await state();
-    const pausedX=s.walk_x;
+    const pausedX=s.hero[2];
     await settings(0,30);
     await click('Resume');
     s=await story('road');
-    if(Math.abs(s.walk_x-pausedX)>=3||s.surface.quality!==0)throw new Error('Paused road '+JSON.stringify({pausedX,walkX:s.walk_x,surface:s.surface}));
+    if(Math.abs(s.hero[2]-pausedX)>=.12||s.surface.quality!==0)throw new Error('Paused road '+JSON.stringify({pausedX,walkZ:s.hero[2],surface:s.surface}));
     confirm(true,'Changing the graphics preset resumes the same position on the road.');
     await move(1,true);
     s=await wait(v=>v.gate,'Reach the court gate',20000);
     await move(1,false);
-    confirm(s.companion_x>initial&&s.walk_x>=1220,'Lakshmana follows Rama to the gate.');
+    confirm(s.companion[2]<initial-4&&s.hero[2]<-6.85,'Lakshmana follows Rama to the gate.');
     while((await state()).scene==='road')await click('Next');
     await story('janaka');
     await movie('court-performance',true);
@@ -85,6 +85,44 @@ module.exports=async function mithila({page,touch,output,box,state,wait,confirm,
     await click('Skip scene');
     s=await wait(v=>v.mode==='stage'&&v.stage==='lift'&&v.surface?.presented,'Enter the bow trial');
     confirm(s.surface.extent.every(v=>v>0),'The bow trial renders at the player viewport size.');
+    const courtyardStart=s.hero.slice();
+    if(touch) {
+        await send('touchStart',[finger(2,.24,.55)]);
+        await send('touchMove',[finger(2,.36,.55)]);
+    } else await page.keyboard.down('KeyD');
+    await wait(v=>v.hero[0]>courtyardStart[0]+.60,'Walk sideways in three dimensions');
+    if(touch)await send('touchEnd');else await page.keyboard.up('KeyD');
+    s=await wait(v=>v.walk_speed<.025,'Stop in the courtyard');
+    const planted=s.hero.slice();
+    const startEye=s.camera.eye.slice();
+    const startYaw=s.camera.yaw;
+    if(touch) {
+        await send('touchStart',[finger(5,.81,.53)]);
+        await send('touchMove',[finger(5,.59,.55)]);
+        await send('touchEnd');
+    } else {
+        await page.mouse.move(box.x+box.width*.78,box.y+box.height*.51);
+        await page.mouse.down({button:'right'});
+        await page.mouse.move(box.x+box.width*.57,box.y+box.height*.53,{steps:10});
+        await page.mouse.up({button:'right'});
+    }
+    s=await wait(v=>v.camera.manual&&Math.abs(v.camera.yaw-startYaw)>.5&&Math.hypot(...v.camera.eye.map((a,i)=>a-startEye[i]))>1.1,'Orbit the standing performer');
+    confirm(Math.hypot(...s.hero.map((a,i)=>a-planted[i]))<.012,'The camera orbits an independently stationary 3D character.');
+    await capture('courtyard-orbit');
+    if(!touch) {
+        let rotation=0,last=s.camera.yaw;
+        await page.keyboard.down('KeyL');
+        await wait(v=>{
+            const delta=v.camera.yaw-last;
+            rotation+=Math.atan2(Math.sin(delta),Math.cos(delta));
+            last=v.camera.yaw;
+            return Math.abs(rotation)>=2*Math.PI-.095;
+        },'A full revolution of the courtyard',14000);
+        await page.keyboard.up('KeyL');
+        confirm(true,'The player camera passes through a complete 360-degree orbit.');
+        await page.keyboard.press('KeyV');
+        await wait(v=>!v.camera.manual,'Recenter behind Rama');
+    }
     await movie('bow-performance',true);
     await hold('Lift',true);
     s=await wait(v=>v.braced&&v.clock>.40,'Approach and take the weight');
@@ -102,9 +140,9 @@ module.exports=async function mithila({page,touch,output,box,state,wait,confirm,
     await wait(v=>v.ready,'Release between lift and draw');
     await hold('Draw',true);
     const drawn=await wait(v=>v.clock>2.65,'Partial draw');
-    confirm(drawn.grip_error<.3&&drawn.string_error<.3,'Both hands stay registered to the bow at partial draw.');
-    await capture('partial-draw');
+    confirm(drawn.grip_error<.01&&drawn.string_error<.01,'Both hands stay registered to the bow at partial draw.');
     await hold('Draw',false);
+    await capture('partial-draw');
     await wait(v=>v.clock<1.96,'Ease the string back to the latch');
     await movie('bow-performance',false);
     await click('Pause');
@@ -137,7 +175,7 @@ module.exports=async function mithila({page,touch,output,box,state,wait,confirm,
     await click('Next');
     await page.waitForTimeout(2400);
     while((await state()).line<3)await click('Next');
-    s=await wait(v=>v.scene==='wedding'&&v.line===3&&v.hand_distance<6,'Vow and hand contact',10000);
+    s=await wait(v=>v.scene==='wedding'&&v.line===3&&v.hand_distance<.078,'Vow and hand contact',10000);
     await capture('wedding-vow');
     await page.waitForTimeout(1200);
     await movie('wedding-performance',false);
@@ -147,7 +185,7 @@ module.exports=async function mithila({page,touch,output,box,state,wait,confirm,
     await capture('chapter-complete');
     await click('Replay Mithila');
     s=await story('road');
-    confirm(Math.abs(s.walk_x-initial)<1,'Replay starts a fresh walk to Mithila.');
+    confirm(Math.abs(s.hero[2]-initial)<.08,'Replay starts a fresh walk to Mithila.');
     require('node:child_process').execFileSync('python',[path.join(__dirname,'verify_mithila_frames.py'),output],{windowsHide:true});
     fs.writeFileSync(path.join(output,'input.json'),JSON.stringify({touch,viewport:box,checks,observations,seconds:(Date.now()-start)/1000},null,2));
     return 'RAMAYANA_RESULT '+JSON.stringify({ok:true,source:'Mithila external input',checks:checks.length});

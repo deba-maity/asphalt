@@ -17,9 +17,7 @@ const EXTRAS:={
 static func essentials(path: String,quality: int=0) -> Array[String]:
 	var id:=path.get_file().get_basename()
 	if id=="lift":
-		var painted:=preload("res://mithila/catalog.gd").needs(id,quality)
-		painted.append(preload("res://mithila/catalog.gd").plate(id,quality))
-		return painted
+		return preload("res://mithila/space/assets.gd").needs(id)
 	var result: Array[String]=[]
 	var setting: Array=EXTRAS.get(id,[]).duplicate()
 	if id=="roof":
