@@ -1,11 +1,14 @@
 extends "res://scripts/film_actor.gd"
 
+const ROAD_PORTRAIT := preload("res://mithila/space/road_portrait.gd")
+const ROAD_RAMA := preload("res://mithila/space/road_rama_motion.gd")
 const ASSETS:=preload("res://mithila/space/assets.gd")
 const HAND:=preload("res://scripts/chapter_hand.gd")
 const TURN:=preload("res://scripts/trail_turn.gd")
 const ROAD:=preload("res://scripts/road_blocking.gd")
 var blending:=preload("res://scripts/trail_pose_blend.gd").new()
 const COURT_WALK:=preload("res://mithila/space/court_walk.gd")
+var river_motion: ROAD_RAMA
 var walk_clearance: COURT_WALK
 var feet:=preload("res://mithila/space/footwork.gd").new()
 var road_hands:=preload("res://mithila/space/road_gestures.gd").new()
@@ -15,6 +18,7 @@ var travelling:=false
 var running:=false
 var rest_clip:=""
 var pace_clip:=""
+var jog_clip:="chapter/Jog"
 var pace_offset:=0.
 var velocity:=Vector3.ZERO
 var yaw_speed:=0.
@@ -41,7 +45,17 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 	for piece: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
 		piece.lod_bias=1.15 if piece==portrait else 1.0
 	blending.bind(rig)
-	if scene=="road": road_hands.bind(rig,cache[ASSETS.MOTION])
+	if scene=="road" and identity=="rama":
+		ROAD_PORTRAIT.fit(self, portrait)
+		river_motion=ROAD_RAMA.new()
+		var question: Animation=cache.get(ASSETS.ROAD_QUESTION)
+		if question==null: question=load(ASSETS.ROAD_QUESTION)
+		river_motion.bind(rig,question)
+		var stride: AnimationLibrary=cache.get(ASSETS.ROAD_STRIDE)
+		if stride==null: stride=load(ASSETS.ROAD_STRIDE)
+		player.add_animation_library("road",stride)
+		jog_clip="road/Jog"
+	elif scene=="road": road_hands.bind(rig,cache[ASSETS.MOTION])
 	feet.bind(rig)
 	rest_clip="chapter/Rest"+identity.capitalize()
 	pace_clip="chapter/Pace"+identity.capitalize()
@@ -55,6 +69,8 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 	torso_parent=rig.get_bone_parent(torso)
 	pose(rest_clip,.17)
 	finish_pose(0.,0.,{},0.,"warm",Vector3.INF)
+	if river_motion:
+		ROAD_PORTRAIT.seat_head(rig, head_index)
 
 func choose(clip: String,fade: float=.18) -> void:
 	if motion==clip: return
@@ -74,13 +90,18 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 	if ground_feet:
 		if travelling: feet.stride(gait_phase,running)
 		else: feet.settle(dt)
-	if not voice.is_empty(): road_hands.sample(spoken_line,speech_time,.46 if running or pivot_span>0. else 1.)
+	var attention:=focus if focus.is_finite() else to_global(Vector3(.06,1.46,4.2))
+	if river_motion:
+		river_motion.act(dt,spoken_line if not voice.is_empty() else -1,speech_time,.46 if running or pivot_span>0. else 1.)
+		attention=river_motion.attend(dt,attention,velocity.length(),pivot_span>0.)
+		river_motion.settle_silk(dt)
+	elif not voice.is_empty(): road_hands.sample(spoken_line,speech_time,.46 if running or pivot_span>0. else 1.)
 	bends.sample()
-	trimmings.sample(dt)
+	if not river_motion: trimmings.sample(dt)
 	travel_kit.sample(dt)
 	face_acting.speak(dt,scene_time,speech_time,voice,mood,not voice.is_empty())
-	var attention:=focus if focus.is_finite() else to_global(Vector3(.06,1.46,4.2))
 	face_acting.look_at_mark(attention,dt,.57,mood,scene_time,not voice.is_empty())
+	if river_motion: trimmings.sample(dt,true)
 
 func acting(clip: String,dt: float,at: float,scene_time: float,voice: Dictionary,speech_time: float,mood: String,focus: Vector3,loop: bool=false) -> void:
 	choose(clip,.22)
@@ -141,7 +162,7 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 	if travelling and not moving: feet.begin_stop()
 	running=speed>2.46 and actor!="vishvamitra"
 	travelling=moving
-	var clip: String=("chapter/Jog" if running else pace_clip) if moving else rest_clip
+	var clip: String=(jog_clip if running else pace_clip) if moving else rest_clip
 	choose(clip,.17 if moving else .22)
 	blending.restore()
 	if not moving:

@@ -1,0 +1,261 @@
+{
+  "scope": "Rama on the playable approach to the palace gate in Chapter 1",
+  "hardware": {
+    "cpu": "Intel Core i7-1185G7",
+    "gpu": "Intel Iris Xe Graphics",
+    "driver": "32.0.101.7085",
+    "installed_memory_gb": 32,
+    "adapter_string": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "method": "Hardware-accelerated Chromium headless shell, WebGL 2 via ANGLE Direct3D 11, 1440 by 810 game canvas. Time begins after the opening road is interactive. Real movement inputs alternate walking, jogging and turning before the gate. Frame intervals measure successive game backbuffer presentations. Windows reports a system ACPI thermal zone and whole-package power.",
+  "interactive_runs": [
+    {
+      "graphics": "Smooth",
+      "target_fps": 30,
+      "seconds": 1320.05,
+      "frames": 39574,
+      "mean_fps": 29.979,
+      "p50_ms": 33.33,
+      "p95_ms": 33.335,
+      "p99_ms": 33.335,
+      "intervals_above_50_5_ms": 3,
+      "movement_reversals": 358,
+      "observed_takes": [
+        "chapter/RestRama",
+        "chapter/PaceRama",
+        "chapter/PivotLeft180",
+        "road/Jog",
+        "chapter/PivotRight180"
+      ],
+      "final_3d_pixels": [
+        1152,
+        648
+      ],
+      "acpi_zone_c": {
+        "first_minute_median": 62.05,
+        "median": 62.05,
+        "maximum": 75.05,
+        "last_minute_median": 68.05
+      },
+      "whole_package_watts_median": 16.56,
+      "browser_errors": []
+    },
+    {
+      "graphics": "Smooth",
+      "target_fps": 60,
+      "seconds": 120.11,
+      "frames": 5514,
+      "mean_fps": 45.907,
+      "p50_ms": 16.665,
+      "p95_ms": 33.335,
+      "p99_ms": 33.335,
+      "max_ms": 50,
+      "intervals_above_50_5_ms": 0,
+      "movement_reversals": 32,
+      "observed_takes": [
+        "chapter/RestRama",
+        "chapter/PaceRama",
+        "chapter/PivotLeft180",
+        "road/Jog",
+        "chapter/PivotRight180"
+      ],
+      "final_3d_pixels": [
+        806,
+        454
+      ],
+      "acpi_zone_c": {
+        "first_minute_median": 67.05,
+        "median": 66.05,
+        "maximum": 69.05,
+        "last_minute_median": 66.05
+      },
+      "whole_package_watts_median": 18.942,
+      "browser_errors": []
+    },
+    {
+      "graphics": "HD",
+      "target_fps": 30,
+      "seconds": 180.21,
+      "frames": 5406,
+      "mean_fps": 29.998,
+      "p50_ms": 33.33,
+      "p95_ms": 33.335,
+      "p99_ms": 33.335,
+      "intervals_above_50_5_ms": 0,
+      "movement_reversals": 49,
+      "observed_takes": [
+        "chapter/RestRama",
+        "chapter/PaceRama",
+        "chapter/PivotLeft180",
+        "road/Jog",
+        "chapter/PivotRight180"
+      ],
+      "final_3d_pixels": [
+        1440,
+        810
+      ],
+      "acpi_zone_c": {
+        "first_minute_median": 68.05,
+        "median": 67.05,
+        "maximum": 69.05,
+        "last_minute_median": 67.05
+      },
+      "whole_package_watts_median": 18.95,
+      "browser_errors": []
+    },
+    {
+      "graphics": "HD",
+      "target_fps": 60,
+      "seconds": 360.15,
+      "frames": 17900,
+      "mean_fps": 49.701,
+      "p50_ms": 16.665,
+      "p95_ms": 33.335,
+      "p99_ms": 33.335,
+      "intervals_above_50_5_ms": 2,
+      "movement_reversals": 97,
+      "observed_takes": [
+        "chapter/RestRama",
+        "chapter/PaceRama",
+        "chapter/PivotLeft180",
+        "road/Jog",
+        "chapter/PivotRight180"
+      ],
+      "final_3d_pixels": [
+        1008,
+        568
+      ],
+      "acpi_zone_c": {
+        "first_minute_median": 73.05,
+        "median": 73.05,
+        "maximum": 79.05,
+        "last_minute_median": 71.55
+      },
+      "whole_package_watts_median": 21.36,
+      "browser_errors": []
+    },
+    {
+      "graphics": "Ultra HD",
+      "target_fps": 60,
+      "seconds": 180.09,
+      "frames": 7946,
+      "mean_fps": 44.122,
+      "p50_ms": 16.67,
+      "p95_ms": 33.335,
+      "p99_ms": 33.335,
+      "intervals_above_50_5_ms": 1,
+      "movement_reversals": 49,
+      "observed_takes": [
+        "chapter/RestRama",
+        "chapter/PaceRama",
+        "chapter/PivotLeft180",
+        "road/Jog",
+        "chapter/PivotRight180"
+      ],
+      "final_3d_pixels": [
+        1008,
+        568
+      ],
+      "acpi_zone_c": {
+        "first_minute_median": 68.05,
+        "median": 68.05,
+        "maximum": 72.05,
+        "last_minute_median": 68.05
+      },
+      "whole_package_watts_median": 18.93,
+      "browser_errors": []
+    }
+  ],
+  "windows_entry_point": "Shipping Windows executable booted and exited using the headless display. The engine opened its embedded game pack, pressed Begin in Mithila and moved Rama more than 1.5 metres on the opening road.",
+  "upper_body_fit_mm": {
+    "description": "Per-vertex distance to the posed anatomical reference on the fitted shoulder and chest across 10 samples",
+    "before_median": 6.04,
+    "before_p95": 23.62,
+    "after_median": 1.22,
+    "after_p95": 6.64
+  },
+  "rig": {
+    "active_face_shapes": [
+      "LookLeft",
+      "LookUp",
+      "Welcome",
+      "Blink",
+      "Mouth10",
+      "Breath",
+      "Mouth08",
+      "Mouth04",
+      "Mouth03",
+      "Mouth11",
+      "Mouth01",
+      "Mouth14",
+      "Mouth09",
+      "LookRight",
+      "Mouth02",
+      "Mouth07",
+      "Mouth05",
+      "Mouth13"
+    ],
+    "collar_vertices": 23,
+    "facial_seam_mm": 0.0,
+    "gaze_shift_mm": 3.55668738484383,
+    "jog_elbow_clearance_m": 0.221945285797119,
+    "jog_loop_gap_mm": 0.743195007089525,
+    "jog_wrist_speed_mps": 1.84342570083086,
+    "largest_release_step": 0.183333333333333,
+    "neck_mm": 0.000596046447753906,
+    "pivot_hair_degrees": 5.64882513701536,
+    "samples": 180,
+    "shoulder_mm": 0.0,
+    "shoulder_seams": 44,
+    "silk_peak_degrees": 4.49919202846773,
+    "silk_settled_degrees": 0.0,
+    "takes": [
+      "chapter/RestRama",
+      "chapter/PaceRama",
+      "road/Jog",
+      "chapter/PivotLeft180"
+    ]
+  },
+  "walking": {
+    "both_soles_above": 0.00404919777065516,
+    "elbow_drop": 0.170333981513977,
+    "head_bob": 0.0620068311691284,
+    "knee": [
+      0.443214982748032,
+      0.612676739692688
+    ],
+    "maximum_foot_lift": 0.092084065079689,
+    "min_sole": 0.00263205543160439,
+    "p50_sole_height": 0.00400026142597198,
+    "p95_sole_height": 0.0822627618908882
+  },
+  "shadow_mask": {
+    "poses": 7,
+    "headings": 3,
+    "previous_triangles": 6568,
+    "current_triangles": 4976,
+    "mean_iou_before": 0.9472488759550944,
+    "mean_iou_after": 0.9408569101241959,
+    "worst_after": 0.9071812913907285,
+    "worst_delta": -0.016543493165500522
+  },
+  "asset_reproduction": {
+    "source": "Isolated copy of the Git source with the sampled donor poses and the cached anatomical reference",
+    "identical_files": 9,
+    "files": [
+      "road-rama-body.glb",
+      "road-rama-head.glb",
+      "road-rama-face.webp",
+      "road-rama-skin.webp",
+      "road-rama-skin-normal.webp",
+      "road-rama-dhoti.webp",
+      "road-rama-girdle.webp",
+      "road-rama-hair.webp",
+      "road-rama-wrap.webp"
+    ]
+  },
+  "release_sha256": {
+    "exports/Mithila/Mithila.exe": "764f24da38058c1822374dda614b0d61b77bcb7dc6f231c5d677f527283edc50",
+    "exports/mithila-road-review/index.pck": "8e6d57de4334964a2b7635242728932c7eac2b0461d65c8fe6d13dc65b18ab64"
+  }
+}

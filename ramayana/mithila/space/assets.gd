@@ -8,7 +8,12 @@ const STAFF:=ACTORS+"river-cane.glb"
 const CAST:={"road":["rama","lakshmana","vishvamitra"],"janaka":["rama","janaka","sita","vishvamitra"],
 	"lift":["rama","janaka","sita"],"thunder":["rama","janaka","sita","vishvamitra"],"wedding":["rama","sita","janaka"]}
 
+const ROAD_QUESTION := BASE+"road-rama-question.res"
+const ROAD_STRIDE := BASE+"road-rama-stride.res"
+
 static func files(identity: String,scene: String) -> Array[String]:
+	if identity=="rama" and scene=="road":
+		return [BASE+"road-rama-body.glb",BASE+"road-rama-head.glb",BASE+"road-rama-face.webp",ACTORS+"portrait-skin-normal.webp"]
 	var body:=ACTORS+identity+".glb"
 	if identity=="rama":
 		var costume: String={"road":"river","wedding":"marriage"}.get(scene,"palace")
@@ -32,6 +37,7 @@ static func silhouette_path(body: String) -> String:
 
 static func needs(scene: String) -> Array[String]:
 	var result:Array[String]=[environment_path(scene),floor_light(scene),DIALOGUE,MOTION]
+	if scene=="road": result.append_array([ROAD_QUESTION, ROAD_STRIDE])
 	for actor: String in CAST[scene]:
 		var wardrobe:=files(actor,scene)
 		result.append(silhouette_path(wardrobe[0]))

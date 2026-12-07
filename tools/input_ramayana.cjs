@@ -1,5 +1,5 @@
 // Playwright and CDP deliver input only to the dedicated project's headless WebGL canvas.
-module.exports=async function inputJourney(page,touch,output,full=false,huntOnly=false,mithilaOnly=false,mithilaShowcase=false) {
+module.exports=async function inputJourney(page,touch,output,full=false,huntOnly=false,mithilaOnly=false,mithilaShowcase=false,roadConfig=null) {
     const path=require('node:path');
     const fs=require('node:fs');
     const checks=[];
@@ -15,7 +15,7 @@ module.exports=async function inputJourney(page,touch,output,full=false,huntOnly
         throw new Error(label+' '+JSON.stringify(last));
     };
     const confirm=(condition,text)=>{if(!condition)throw new Error(text);checks.push(text);};
-    await wait(s=>s.mode==='menu','Title');
+    await wait(s=>s.mode==='menu','Title',roadConfig ? 100000 : 30000);
     const cdp=await page.context().newCDPSession(page);
     const box=await page.locator('#canvas').boundingBox();
     const xy=(p)=>({x:box.x+p[0]*box.width,y:box.y+p[1]*box.height});
@@ -28,6 +28,7 @@ module.exports=async function inputJourney(page,touch,output,full=false,huntOnly
         await page.waitForTimeout(160);
     };
     const begin=Date.now();
+    if(roadConfig)return require('./mithila/river/review_road.cjs').play({page,wait,click,state,output},roadConfig);
     if(mithilaShowcase)return require('./mithila_showcase.cjs')({page,wait,click});
     if(mithilaOnly)return require('./input_mithila.cjs')({page,touch,output,box,state,wait,confirm,checks,click,send,finger});
     await click('Display and sound');

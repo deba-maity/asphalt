@@ -114,9 +114,10 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 	raw.y+=float(touch_back)-float(touch_forward)
 	var sprint:=Input.is_physical_key_pressed(KEY_SHIFT)
 	var wish: Vector3=view.axes(raw.limit_length(1.))*(2.77 if sprint else 1.70)
-	var gaze: Vector3=actors.vishvamitra.eye_position()
+	var listener_partner: String = "vishvamitra" if speaker == "rama" else speaker
+	var gaze: Vector3 = actors[listener_partner].eye_position()
 	hero.spoken_line=line_index if speaker=="rama" else -1
-	hero.walk(wish,dt,SPACE.ROAD_BOUNDS,total,voice if speaker=="rama" else {},speech_time,gaze if wish.length()<.09 else Vector3.INF)
+	hero.walk(wish,dt,SPACE.ROAD_BOUNDS,total,voice if speaker=="rama" else {},speech_time,gaze)
 	view.sync_shadow("rama")
 	if hero.step_side!="": director.audio.effect("leaf-step",-22. if sprint else -25.,1.04 if hero.step_side=="l" else .95)
 	var to_gate: Vector3=(Vector3(0.,0.,-8.6)-hero.position).normalized()

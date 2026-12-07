@@ -60,7 +60,7 @@ func reset() -> void:
 		rig.set_bone_pose_rotation(hems[i],Quaternion.IDENTITY)
 	if garland>=0: rig.set_bone_pose_rotation(garland,rig.get_bone_rest(garland).basis.get_rotation_quaternion())
 
-func sample(dt: float) -> void:
+func sample(dt: float, world_motion:=false) -> void:
 	var reset_velocity:=not warm or dt<=.0001 or dt>.14
 	if not hems.is_empty(): settle_hems(dt,reset_velocity)
 	if braid.is_empty() and garland<0:
@@ -71,16 +71,22 @@ func sample(dt: float) -> void:
 	var skull_axes: Basis=skull.basis*head_rest
 	var chest_axes: Basis=torso.basis*ribs_rest
 	var relative: Vector3=chest_axes.inverse()*skull_axes.z
+	var chest_position:=torso.origin
+	if world_motion:
+		# The loose ends lag the final look and the player's whole-body pivot.
+		relative=rig.global_basis.orthonormalized()*skull_axes.z
+		chest_position=rig.to_global(torso.origin)
 	var gaze:=Vector2(atan2(relative.x,relative.z),asin(clampf(relative.y,-1.,1.)))
 	if not warm or dt<=.0001 or dt>.14:
 		previous=gaze
-		previous_chest=torso.origin
+		previous_chest=chest_position
 		chest_velocity=Vector3.ZERO
 		warm=true
 		return
-	var movement:=(torso.origin-previous_chest)/dt
+	var movement:=(chest_position-previous_chest)/dt
 	var accel:=(movement-chest_velocity)/dt
-	previous_chest=torso.origin
+	if world_motion: accel=rig.global_basis.orthonormalized().inverse()*accel
+	previous_chest=chest_position
 	chest_velocity=movement
 	var look_speed:=Vector2(angle_difference(previous.x,gaze.x),gaze.y-previous.y)/dt
 	previous=gaze

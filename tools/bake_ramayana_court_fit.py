@@ -21,7 +21,7 @@ def compact_body(builder):
             fields.append((prim, "indices"))
             for attrs in [prim["attributes"], *prim.get("targets", [])]:
                 fields.extend((attrs, k) for k in attrs)
-    fields.extend((skin, "inverseBindMatrices") for skin in doc["skins"])
+    fields.extend((skin, "inverseBindMatrices") for skin in doc.get("skins", []))
     used = sorted({parent[key] for parent, key in fields})
     remap = {old: i for i, old in enumerate(used)}
     for parent, key in fields:

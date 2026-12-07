@@ -7,14 +7,15 @@ const CAST:=[["rama","road"],["rama","lift"],["rama","wedding"],["lakshmana","ro
 func _initialize() -> void: call_deferred("bake")
 
 func bake() -> void:
-	for role in CAST:
+	var cast: Array = [["rama","road"]] if "--road-rama" in OS.get_cmdline_user_args() else CAST
+	for role in cast:
 		var path: String=ASSETS.files(role[0],role[1])[0]
 		var body: Node3D=load(path).instantiate()
 		root.add_child(body)
 		var rig: Skeleton3D=body.find_children("*","Skeleton3D",true,false)[0]
 		for source: MeshInstance3D in body.find_children("*","MeshInstance3D",true,false):
 			if not source.skin: continue
-			var proxy:=cluster(source,rig)
+			var proxy:=cluster(source,rig,path.get_file()=="road-rama-body.glb")
 			var dest:=ROOT+"shadow-"+path.get_file().get_basename()+".res"
 			var error:=ResourceSaver.save(proxy,dest,ResourceSaver.FLAG_COMPRESS)
 			if error!=OK:
@@ -26,7 +27,7 @@ func bake() -> void:
 		body.free()
 	quit()
 
-func cluster(source: MeshInstance3D,rig: Skeleton3D) -> ArrayMesh:
+func cluster(source: MeshInstance3D,rig: Skeleton3D,road_rama:=false) -> ArrayMesh:
 	var voxels: Dictionary={}
 	var seen_faces: Dictionary={}
 	var vertices:=PackedVector3Array()
@@ -35,7 +36,14 @@ func cluster(source: MeshInstance3D,rig: Skeleton3D) -> ArrayMesh:
 	var weights:=PackedFloat32Array()
 	var triangles:=PackedInt32Array()
 	var body:=source.mesh
+	var cell_size:=.036 if road_rama else .031
 	for surf in body.get_surface_count():
+		if road_rama:
+			# Beads, thread and arm bands fall inside the clothed body's shadow.
+			# The visible hair, hands, fabric hem and quiver still cast their silhouettes.
+			var material:=body.surface_get_material(surf)
+			if material and material.resource_name in ["MalaThread","Rudraksha","BraidedBindings"]:
+				continue
 		var data:=body.surface_get_arrays(surf)
 		var pts: PackedVector3Array=data[Mesh.ARRAY_VERTEX]
 		var original_bones: PackedInt32Array=data[Mesh.ARRAY_BONES]
@@ -45,7 +53,7 @@ func cluster(source: MeshInstance3D,rig: Skeleton3D) -> ArrayMesh:
 		for i in pts.size():
 			var p:=pts[i]
 			# A three-centimetre cell is approximately one shadow texel at the HD light's range.
-			var cell:=Vector3i((p/.031).round())
+			var cell:=Vector3i((p/cell_size).round())
 			if voxels.has(cell):
 				var idx: int=voxels[cell]
 				vertices[idx]+=p

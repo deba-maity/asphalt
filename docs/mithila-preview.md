@@ -2,14 +2,40 @@
 
 Walk with Rama, Lakshmana and Vishvamitra to Mithila. Explore Janaka’s courtyard and take up the bow. You control the lift and draw, and the chapter ends at Rama and Sita’s wedding. The road, palace, cast, bow and pavilion are three-dimensional. The distant hills are a painting that surrounds the playable set. [Watch the recorded playthrough with game audio](evidence/mithila/chapter-1.mp4) · [Full-draw gameplay frame](evidence/mithila/bow-trial.png)
 
+## Rama on the opening road
+
+Rama wears the teal shoulder wrap and saffron dhoti from his painted design. Turn the camera during the opening conversation to see the swept hairline, exposed ear, tied curls and fitted quiver. When Lakshmana speaks, Rama turns to him. When Rama asks Vishvamitra about the bow, he opens his hand on the recorded line. Holding Shift gives him a separate running arm swing. [Painted reference and 3D comparison](evidence/mithila/road-rama-profile.jpg) · [Four poses from the engine](evidence/mithila/road-rama-poses.jpg)
+
+The 33-second review film opens with a turntable of the playable model, then shows a walk, jog and turn. The final sequence uses the normal road camera, controls and recorded game audio. [Watch Rama in motion](evidence/mithila/road-rama.mp4)
+
+### Opening-road performance
+
+The Windows test machine had an Intel Core i7-1185G7, Iris Xe graphics and 32 GB of RAM. The release Web build ran through the normal menu in a hardware-accelerated, windowless Chromium shell at a 1440 × 810 output size. Each preset was sampled separately with adaptive resolution enabled. Rama repeatedly walked, ran and turned before the palace gate. Temperatures come from the Windows ACPI thermal zone on this machine. Performance and GPU temperature on the Ryzen 5 5500U remain unmeasured.
+
+| Graphics | Cap | Time on road | Average FPS | 95th-percentile frame interval | Median / peak thermal zone |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Smooth | 30 | 22m 00s | 29.98 | 33.34 ms | 62 / 75 °C |
+| Smooth | 60 | 2m 00s | 45.91 | 33.34 ms | 66 / 69 °C |
+| HD | 30 | 3m 00s | 30.00 | 33.34 ms | 67 / 69 °C |
+| HD | 60 | 6m 00s | 49.70 | 33.34 ms | 73 / 79 °C |
+| Ultra HD | 60 | 3m 00s | 44.12 | 33.34 ms | 68 / 72 °C |
+
+The rig check sampled 180 poses at 30 and 60 FPS, including an interrupted line, a stop and a reversal. Both elbows stayed at least 22 cm below their shoulders through the running cycle. The Windows package also passed a headless startup and movement check. [Frame times, temperatures and rig measurements](evidence/mithila/road-rama-performance.json)
+
+To measure the same route on the Ryzen laptop, use the local release Web export and the headless shell installed for this repository. The command writes frame intervals, observed animations and available Windows thermal readings to `exports/ramayana-evidence/rama-local/road.json`.
+
+```powershell
+node tools/review_ramayana.cjs --road-rama --mithila-preview --web-build=mithila-road-review --viewport=1440x810 --quality=0 --cap=30 --seconds=120 --single-compiler --thermal-ceiling=82 --label=rama-local
+```
+
+A fresh Web export from `tools/build_mithila.ps1 -Web` uses `--web-build=ramayana-web-mithila`. The Windows player can also show recent frame timing under **Pause → Display and sound → Last played**.
+
 ## Play on Windows
 
 Open the local export at `exports\Mithila\Mithila.exe`, or run these commands in PowerShell from the existing checkout.
 
 ```powershell
-git fetch origin
 git switch ramayana-first-three
-git pull --ff-only origin ramayana-first-three
 .\Play-Mithila.cmd
 ```
 
@@ -77,6 +103,16 @@ A separate browser check waited for the engine's exit callback after 7 accelerat
 The Windows package and a separately prepared source cache both completed the chapter using the headless renderer. These progression checks do not measure GPU frame time. [Frame intervals and scene-by-scene results](evidence/mithila/performance.json)
 
 ## Reproduce a run
+
+To check the opening character rig, run this in a prepared checkout. It samples the collar, shoulder, facial expressions, wrist loop and settling cloth through the road poses at both frame caps.
+
+```powershell
+. .\tools\common.ps1
+$engine = Resolve-Godot
+& $engine --headless --audio-driver Dummy --path .\ramayana --script (Resolve-Path .\tools\mithila\river\check_rig.gd).Path
+```
+
+The checked-in model and textures are ready to play. For art changes, the offline fit uses the cached inputs from `tools/fetch_ramayana_anatomy.py` and ten poses from `tools/mithila/river/sample_poses.gd`. Running `tools/mithila/river/author.py` against those inputs reproduced both character meshes and all seven textures byte for byte.
 
 From a prepared Windows checkout, the following PowerShell command plays one Chapter 1 verification pass in the packaged executable using the headless display. The JSON result is written under `%APPDATA%\RamayanaBowAndBough`.
 

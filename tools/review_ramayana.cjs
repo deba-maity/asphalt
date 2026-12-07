@@ -9,8 +9,9 @@ const original = opts.includes('--original');
 const originalLow = original && opts.includes('--lower-power');
 const titleOnly=opts.includes('--title-only');
 const observeExit=opts.includes('--observe-exit');
-const timed = opts.includes('--timed') || original || titleOnly;
-const inputTest=opts.includes('--external-input');
+const roadReview = opts.includes('--road-rama') ? require('./mithila/river/review_road.cjs') : null;
+const timed = opts.includes('--timed') || original || titleOnly || Boolean(roadReview);
+const inputTest=opts.includes('--external-input') || Boolean(roadReview);
 const touchTest=inputTest&&opts.includes('--touch');
 const sizeArg=opts.find(value=>value.startsWith('--viewport='));
 const size=sizeArg?.match(/^--viewport=(\d{2,4})x(\d{2,4})$/);
@@ -18,6 +19,7 @@ if(sizeArg&&(!size||+size[1]<240||+size[2]<180||+size[1]>4096||+size[2]>2160))th
 const viewport=size?{width:+size[1],height:+size[2]}:(touchTest?{width:915,height:412}:{width:1280,height:720});
 const motionStudy=opts.includes('--study-motion');
 const seconds = Number(opts.find(v=>v.startsWith('--seconds='))?.split('=')[1] || 60);
+const roadConfig = roadReview ? roadReview.options(opts,seconds) : null;
 const thermalCeiling=Number(opts.find(v=>v.startsWith('--thermal-ceiling='))?.split('=')[1]||0);
 const webBuild = opts.find(arg => arg.startsWith('--web-build='))?.slice('--web-build='.length) || 'ramayana-web';
 if (!/^[a-z0-9-]+$/i.test(webBuild)) throw new Error('Invalid Web build directory');
@@ -70,6 +72,7 @@ const server = http.createServer((req,res) => {
         if(opts.includes('--single-compiler'))shellArgs.push('--js-flags=--wasm-num-compilation-tasks=1');
         browser=await chromium.launch({executablePath:shell,headless:true,args:shellArgs});
         const page=await browser.newPage({viewport,deviceScaleFactor:1,hasTouch:touchTest,isMobile:touchTest});
+        if (roadReview) await roadReview.observe(page);
         if(motionStudy)await require('./record_ramayana_motion.cjs')(page,output);
         if(opts.includes('--trace-cpu')||opts.includes('--trace-gpu'))await page.addInitScript(()=>{
             let phase='boot';
@@ -208,7 +211,7 @@ const server = http.createServer((req,res) => {
                 await page.keyboard.press('F8');
             })().catch(err=>{errors.push(err.message);finish('RAMAYANA_RESULT {"ok":false}');});
         }
-        if(inputTest)require('./input_ramayana.cjs')(page,touchTest,output,opts.includes('--full-input'),opts.includes('--hunt-input'),opts.includes('--mithila-input'),opts.includes('--mithila-showcase')).then(finish).catch(async err=>{
+        if(inputTest)require('./input_ramayana.cjs')(page,touchTest,output,opts.includes('--full-input'),opts.includes('--hunt-input'),opts.includes('--mithila-input'),opts.includes('--mithila-showcase'),roadConfig ? {...roadConfig,platform:samples,launch} : null).then(finish).catch(async err=>{
             errors.push(err.message);
             await page.screenshot({path:path.join(output,'failed-input.png')}).catch(()=>{});
             finish('RAMAYANA_RESULT '+JSON.stringify({ok:false,source:'external input'}));
