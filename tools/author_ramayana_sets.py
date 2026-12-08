@@ -118,7 +118,7 @@ def forest():
         cc=np.repeat([[[shade*.82,shade*.96,shade*.93,1]]],4,axis=0).reshape(2,2,4)
         art.grid("SalGroveFar","SalTrees",
                  [[[xx-dx,yy,zz-dz],[xx+dx,yy,zz+dz]],[[xx-dx,yy+ht,zz-dz],[xx+dx,yy+ht,zz+dz]]],col=cc)
-    rocks=Source(ROOT/"game/assets/court/rock_moss_set_01/shore_rocks.glb")
+    rocks=Source(ROOT/"art_reference/assets/court/rock_moss_set_01/shore_rocks.glb")
     for i in range(68):
         xx=rng.choice([-1,1])*rng.uniform(5.4,14);zz=rng.uniform(-57,15)
         if i<16:xx=rng.uniform(-3,4);zz=rng.uniform(-26,-23.7)
@@ -219,7 +219,7 @@ def court():
 
 if __name__=="__main__":
     OUT.mkdir(parents=True,exist_ok=True)
-    with Image.open(ROOT/"game/assets/court/rock_moss_set_01/textures/rock_moss_set_01_diff_1k.jpg") as im:
+    with Image.open(ROOT/"art_reference/assets/court/rock_moss_set_01/textures/rock_moss_set_01_diff_1k.jpg") as im:
         im.thumbnail((768,768));im.save(OUT/"rock.webp",quality=87)
     forest()
     court()

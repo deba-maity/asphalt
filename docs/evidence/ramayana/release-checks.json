@@ -799,12 +799,6 @@
     }
   ],
   "native_resources": {
-    "original opening": {
-      "wall_seconds": 62.503958499990404,
-      "peak_working_set_mib": 307.32,
-      "cpu_seconds": 17.953,
-      "visible_window_observed_at_seconds": null
-    },
     "three deer fragments": {
       "wall_seconds": 78.1087922998704,
       "peak_working_set_mib": 174.25,
@@ -824,10 +818,6 @@
     "index.pck": {
       "bytes": 127597868,
       "sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62"
-    },
-    "AshenVow.exe": {
-      "bytes": 195014328,
-      "sha256": "889082f625de3ca89766a74ecd2063b705c9b7aeaebea9bff6b9970bbd785b32"
     }
   },
   "portable_windows": {
@@ -1079,21 +1069,6 @@
     ]
   },
   "gpu_runs": {
-    "thermal-legacy-20m": {
-      "pack_sha256": "7b647b912d24a44c41425752e4f6145cd39bb86c76aa2b5fba16812d9a8d9243",
-      "route": "RAMAYANA_RESULT {\"ok\":true,\"seconds\":1200.035295}",
-      "errors": [
-        "ERROR: Pages in use exist at exit in PagedAllocator: N16WorkerThreadPool5GroupE"
-      ]
-    },
-    "iris-original-minute": {
-      "pack_sha256": null,
-      "route": "RAMAYANA_RESULT {\"ok\":true,\"seconds\":60.02333}",
-      "errors": [
-        "A user gesture is required to request Pointer Lock.",
-        "A user gesture is required to request Pointer Lock."
-      ]
-    },
     "release-journey-normal30": {
       "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
       "route": "RAMAYANA_RESULT {\"cycles\":8,\"issues\":[],\"ok\":true,\"report\":\"/userfs/RamayanaBowAndBough/release-journey-normal30.json\",\"seconds\":1226.359445}",
@@ -1310,21 +1285,10 @@
         "catch_transition_m": 0.000228355958824977
       }
     },
-    "cold-title-legacy": {
-      "pack_sha256": "7b647b912d24a44c41425752e4f6145cd39bb86c76aa2b5fba16812d9a8d9243",
-      "route": "RAMAYANA_RESULT {\"ok\":true,\"source\":\"idle title\"}",
-      "errors": []
-    },
     "cold-title-ramayana": {
       "pack_sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62",
       "route": "RAMAYANA_RESULT {\"ok\":true,\"source\":\"idle title\"}",
       "errors": []
-    },
-    "release-legacy-laptop30": {
-      "pack_sha256": "7b647b912d24a44c41425752e4f6145cd39bb86c76aa2b5fba16812d9a8d9243",
-      "route": "RAMAYANA_RESULT {\"ok\":true,\"seconds\":404.76355,\"active_combat_samples\":341}",
-      "errors": [],
-      "contact_samples": {}
     }
   },
   "android": {

@@ -1,8 +1,0 @@
-{
-  "version": "0.8.0-rc.1",
-  "status": "candidate",
-  "prerelease": true,
-  "android_version_code": 7001,
-  "android_application_id": "org.ashenvow.game",
-  "public_repository": "deba-maity/asphalt"
-}

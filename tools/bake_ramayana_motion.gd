@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Bake with the original Godot project so the offline two-link solver and motion
+# Bake with the art_reference Godot project so the offline two-link solver and motion
 # library are available. The new game ships only the finished selected tracks.
 const OUT := "res://../ramayana/actors/"
 const LEFT_CONTACT := Vector3(0, .073, .016)

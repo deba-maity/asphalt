@@ -19,10 +19,10 @@ def sample(folder,key):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("legacy");parser.add_argument("campaign");parser.add_argument("roof");parser.add_argument("output",type=Path)
+    parser.add_argument("campaign");parser.add_argument("roof");parser.add_argument("output",type=Path)
     args=parser.parse_args()
     base=ROOT/"exports/ramayana-evidence"
-    runs=[(args.legacy,"Ashen Vow · original 60 FPS","#666f77"),(args.campaign,"Ramayana · campaign 30 FPS","#34786c"),
+    runs=[(args.campaign,"Ramayana · campaign 30 FPS","#34786c"),
           (args.roof,"Ramayana · rooftops 30 FPS","#bd622c")]
     fig,axes=plt.subplots(2,2,figsize=(10.3,5.65),sharex="col",gridspec_kw={"width_ratios":[1,1.75]})
     fig.patch.set_facecolor("#faf8f3")

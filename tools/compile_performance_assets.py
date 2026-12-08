@@ -1,8 +1,4 @@
-"""Compile CC0 characters and motion into GLBs with shared external textures.
-
-Source archives are cached by fetch_performance_assets.py. No Blender or art tools
-are required at runtime. Keeps original image pixels; Godot controls import size.
-"""
+"""glTF mesh reader and builder for the Ramayana art tools."""
 from pathlib import Path
 import copy
 import json
@@ -12,7 +8,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / 'tools/cache/art-pipeline'
-OUT = ROOT / 'game/assets/performance'
+OUT = ROOT / 'art_reference/assets/performance'
 DTYPES = {5120: 'i1', 5121: 'u1', 5122: '<i2', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 WIDTHS = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
@@ -53,7 +49,7 @@ class Source:
 class Builder:
     def __init__(self):
         self.binary = bytearray()
-        self.doc = dict(asset={'version': '2.0', 'generator': 'ASHEN VOW CC0 asset compiler'}, buffers=[], bufferViews=[], accessors=[], materials=[], textures=[], images=[], samplers=[])
+        self.doc = dict(asset={'version': '2.0', 'generator': 'CC0 asset compiler'}, buffers=[], bufferViews=[], accessors=[], materials=[], textures=[], images=[], samplers=[])
 
     def blob(self, data):
         while len(self.binary) % 4: self.binary.append(0)
@@ -99,91 +95,3 @@ class Builder:
         total = 12+8+len(data)+8+len(self.binary)
         path.write_bytes(struct.pack('<III', 0x46546c67, 2, total)+struct.pack('<II', len(data), 0x4e4f534a)+data+struct.pack('<II', len(self.binary), 0x004e4942)+self.binary)
         print(path.name, total, 'bytes')
-
-
-def character(gender, destination):
-    outfit = Source(next((CACHE/'extracted').rglob(gender+'_Ranger.gltf')))
-    base = Source(next((CACHE/'extracted').rglob('Superhero_'+gender+'_FullBody.gltf')))
-    b = Builder(); b.doc['nodes'] = copy.deepcopy(outfit.doc['nodes']); b.doc['scenes'] = copy.deepcopy(outfit.doc['scenes']); b.doc['scene'] = 0
-    skin = copy.deepcopy(outfit.doc['skins'][0]); skin['inverseBindMatrices'] = b.array(outfit.array(skin['inverseBindMatrices']), 'MAT4'); b.doc['skins'] = [skin]
-    b.doc['meshes'] = []
-    target_bones = {outfit.doc['nodes'][node]['name']: i for i, node in enumerate(outfit.doc['skins'][0]['joints'])}
-    source_names = [base.doc['nodes'][node]['name'] for node in base.doc['skins'][0]['joints']]
-    bone_map = np.array([target_bones[name] for name in source_names], dtype=np.uint16)
-    source_bind = base.array(base.doc['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
-    target_bind = outfit.array(outfit.doc['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
-    corrections = np.linalg.inv(target_bind[bone_map])@source_bind
-    for source in (outfit, base):
-        material_offset = b.materials(source)
-        for mesh in source.doc['meshes']:
-            result = dict(name=mesh.get('name', 'Head'), primitives=[])
-            for primitive in mesh['primitives']:
-                arrays = {name: source.array(index) for name, index in primitive['attributes'].items()}
-                indices = source.array(primitive['indices']).reshape(-1).astype(np.uint32)
-                if source is base:
-                    joints = arrays['JOINTS_0'].astype(int); weights = arrays['WEIGHTS_0']
-                    head_bones = [i for i, name in enumerate(source_names) if name in ('Head', 'neck_01')]
-                    head_weight = (np.isin(joints, head_bones)*weights).sum(axis=1)
-                    triangles = indices.reshape(-1, 3)
-                    indices = triangles[(head_weight[triangles]>.65).all(axis=1)].reshape(-1)
-                    if not len(indices): continue
-                    points = np.concatenate([arrays['POSITION'], np.ones((len(joints), 1))], axis=1)
-                    matrices = corrections[joints]
-                    arrays['POSITION'] = (np.einsum('nkij,nj->nki', matrices, points)*weights[..., None]).sum(axis=1)[:, :3]
-                    if 'NORMAL' in arrays:
-                        normals = (np.einsum('nkij,nj->nki', matrices[:, :, :3, :3], arrays['NORMAL'])*weights[..., None]).sum(axis=1)
-                        arrays['NORMAL'] = normals/np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-8)
-                    if 'TANGENT' in arrays:
-                        tangents = (np.einsum('nkij,nj->nki', matrices[:, :, :3, :3], arrays['TANGENT'][:, :3])*weights[..., None]).sum(axis=1)
-                        arrays['TANGENT'][:, :3] = tangents/np.maximum(np.linalg.norm(tangents, axis=1, keepdims=True), 1e-8)
-                    arrays['JOINTS_0'] = bone_map[joints]
-                used, remapped = np.unique(indices, return_inverse=True)
-                attributes = {name: b.array(array[used], component=5123 if name.startswith('JOINTS') else 5126) for name, array in arrays.items()}
-                result['primitives'].append(dict(attributes=attributes, indices=b.array(remapped, component=5125), material=primitive.get('material', 0)+material_offset))
-            if not result['primitives']: continue
-            mesh_id = len(b.doc['meshes']); b.doc['meshes'].append(result)
-            if source is base:
-                node = len(b.doc['nodes']); b.doc['nodes'].append(dict(name='Head_'+str(mesh_id), mesh=mesh_id, skin=0))
-                b.doc['nodes'][b.doc['scenes'][0]['nodes'][0]]['children'].append(node)
-    b.write(OUT/destination)
-
-
-def motions():
-    wanted = {'Idle_Loop', 'Sword_Idle', 'Sprint_Enter', 'Sprint_Loop', 'Sprint_Exit', 'Roll', 'Dodge_Left', 'Dodge_Right', 'Death01', 'Hit_Chest', 'Hit_Head', 'Hit_Shoulder_L', 'Hit_Shoulder_R', 'Drink', 'Idle_Talking_Loop', 'Turn90_L', 'Turn90_R', 'Sword_Block', 'Shield_OneShot', 'Sword_Heavy_A', 'Sword_Heavy_A_Rec', 'Sword_Regular_A', 'Sword_Regular_A_Rec', 'Sword_Regular_B', 'Sword_Regular_B_Rec', 'Sword_Regular_C', 'Sword_Light_A', 'Sword_Light_A_Rec', 'Sword_Dash'}
-    wanted.update(('Sword_Enter', 'Sword_Exit', 'Interact', 'Idle_LookAround_Loop'))
-    wanted.update('Jog_'+d+'_Loop' for d in ('Fwd', 'Bwd', 'Left', 'Right', 'Fwd_L', 'Fwd_R', 'Bwd_L', 'Bwd_R'))
-    wanted.update('Walk_'+d+'_Loop' for d in ('Fwd', 'Bwd', 'L', 'R', 'Fwd_L', 'Fwd_R', 'Bwd_L', 'Bwd_R'))
-    inventory=[]
-    for number in (1, 2):
-        source=Source(CACHE/'full-motion'/f'UAL{number}-UAL{number}.glb')
-        b=Builder(); b.doc['nodes']=copy.deepcopy(source.doc['nodes']); b.doc['scenes']=copy.deepcopy(source.doc['scenes']); b.doc['scene']=0
-        # Animation sources retain their skeleton hierarchy but omit mannequin geometry.
-        for node in b.doc['nodes']: node.pop('mesh', None); node.pop('skin', None)
-        # Keep a tiny skinned triangle so Godot imports a Skeleton3D consistently.
-        skin=copy.deepcopy(source.doc['skins'][0]); skin['inverseBindMatrices']=b.array(source.array(skin['inverseBindMatrices']), 'MAT4'); b.doc['skins']=[skin]
-        attributes={'POSITION':b.array([[0,0,0],[.001,0,0],[0,.001,0]]),'JOINTS_0':b.array([[0,0,0,0]]*3, component=5123),'WEIGHTS_0':b.array([[1,0,0,0]]*3)}
-        b.doc['meshes']=[dict(primitives=[dict(attributes=attributes,indices=b.array([0,1,2],component=5123))])]
-        node=len(b.doc['nodes']);b.doc['nodes'].append(dict(name='RigMarker',mesh=0,skin=0));b.doc['nodes'][b.doc['scenes'][0]['nodes'][0]]['children'].append(node)
-        b.doc['animations']=[]
-        for animation in source.doc.get('animations',[]):
-            if animation['name'] not in wanted:continue
-            result=copy.deepcopy(animation)
-            for sampler in result['samplers']:
-                for field in ('input','output'):sampler[field]=b.array(source.array(sampler[field]))
-            b.doc['animations'].append(result)
-            length=max(float(source.array(s['input']).max()) for s in animation['samplers'])
-            inventory.append(dict(name=animation['name'],seconds=length,source=f'UAL{number}'))
-        b.write(OUT/f'motion_source_{number}.glb')
-    (OUT/'clip_inventory.json').write_text(json.dumps(inventory,indent=2)+'\n',encoding='utf-8')
-
-
-if __name__ == '__main__':
-    import argparse
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--legacy-characters',action='store_true',help='Explicitly rebuild the earlier ranger characters, replacing the current Knight assets')
-    options=parser.parse_args()
-    OUT.mkdir(parents=True,exist_ok=True)
-    if options.legacy_characters:
-        character('Male','rayan.glb')
-        character('Female','warden.glb')
-    motions()

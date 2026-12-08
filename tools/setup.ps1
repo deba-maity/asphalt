@@ -28,6 +28,4 @@ if ($ReleaseTools) {
     if (-not (Test-Path -LiteralPath $tool)) { Invoke-WebRequest -Uri $pin.rcedit.url -OutFile $tool }
     if ((Get-FileHash -LiteralPath $tool -Algorithm SHA256).Hash.ToLowerInvariant() -ne $pin.rcedit.sha256) { throw 'Pinned rcedit checksum mismatch.' }
 }
-if (!$EngineOnly) {
-    Invoke-Godot $engineExe @('--headless','--path',(Join-Path $repo 'game'),'--editor','--import','--quit') (Join-Path $PSScriptRoot 'logs\setup-import.log')
-}
+if (!$EngineOnly) { Import-RamayanaProject $engineExe }

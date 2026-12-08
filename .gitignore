@@ -1,4 +1,4 @@
-game/.godot/
+art_reference/.godot/
 __pycache__/
 *.pyc
 tools/engine/
@@ -8,13 +8,9 @@ node_modules/
 tools/qa/node_modules/
 tools/qa/test-results/
 tools/qa/playwright-report/
-site/.preview/
-site/release-data.json
-site/data/published.json
 android.local.json
 *.keystore
 *.jks
-game/android/
 tools/*.zip
 tools/*.tpz
 tools/logs/

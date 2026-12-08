@@ -1,6 +1,6 @@
 # The Bow and the Bough · laptop and Android results
 
-The Windows executable and signed Android APK open on the same title screen. **Begin in Mithila** starts the three-chapter campaign. **Play the golden deer** starts at Sita’s sighting. **Lanka rooftop trial** starts Hanuman’s separate course. [Windows build](../exports/Ramayana/Ramayana.exe) · [Android APK](../exports/Ramayana-Android/Ramayana.apk) · [Original Ashen Vow](../exports/windows-nov30-pointer/AshenVow.exe) · [Controls and story](ramayana.md)
+The Windows executable and signed Android APK open on the same title screen. **Begin in Mithila** starts the three-chapter campaign. **Play the golden deer** starts at Sita’s sighting. **Lanka rooftop trial** starts Hanuman’s separate course. [Windows build](../exports/Ramayana/Ramayana.exe) · [Android APK](../exports/Ramayana-Android/Ramayana.apk) · [Controls and story](ramayana.md)
 
 ## Laptop frame times
 
@@ -10,7 +10,6 @@ The campaign used 26.4% less peak browser memory than the original endurance rou
 
 | Run and measured play | Minutes observed | Median ms | P95 ms | P99 ms | Worst ms | Frames >50 ms | Peak MiB |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ashen Vow · original route at 60 | 20.1 | 18.71 | 47.28 | 68.81 | 49,656.9 | ≥1,000 | 1,622 |
 | Ramayana · forest during Normal 30 campaign | 20.5 | 33.33 | 34.09 | 35.49 | 358.1 | 25 | 1,193 |
 | Ramayana · Normal 30 rooftops | 20.2 | 33.34 | 33.95 | 34.57 | 286.4 | 2 | 1,036 |
 
@@ -33,7 +32,6 @@ Across every state in the campaign there were 133 frames over 50 ms out of 36,70
 
 | Fresh launch to idle title | First presented s | Minute peak MiB | Minute mean W | 60 s °C |
 | --- | --- | --- | --- | --- |
-| Ashen Vow | 51.20 | 1,482 | 23.8 | 81.0 |
 | Ramayana | 5.52 | 898 | 17.2 | 67.0 |
 
 The rebuilt title appeared 45.68 seconds sooner. Its first-minute mean package power was 17.2 W and the sensor read 67.0 °C at 60 seconds, compared with 23.8 W and 81.0 °C for the original.
@@ -42,7 +40,6 @@ Cold launch here starts a fresh browser process and profile and loads the local 
 
 | First minute | Median ms | P95 ms | Longest ms | Frames >50 ms | Peak process MiB |
 | --- | --- | --- | --- | --- | --- |
-| Original · separate opening minute | 16.75 | 33.23 | 42,774.6 | 3 | 1,499 |
 | Ramayana campaign | 33.34 | 34.20 | 422.5 | 14 | 1,053 |
 | Lanka rooftops | 33.33 | 34.05 | 368.5 | 13 | 1,036 |
 
@@ -52,13 +49,12 @@ Frame intervals start when each game’s recorder begins. Memory, temperature an
 
 | Run | Start °C | 30 s °C | 60 s °C | Peak °C | Last 5 min °C | First 60 s W | Run mean W |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Original route | 45.0 | 73.0 | 75.0 | 83.0 | 67.2 | 20.6 | 20.8 |
 | Ramayana campaign | 48.0 | 73.0 | 79.0 | 90.0 | 83.3 | 20.0 | 22.6 |
 | Lanka rooftops | 46.0 | 74.0 | 77.0 | 84.0 | 81.2 | 22.6 | 22.5 |
 
 In the last five minutes the thermal zone averaged 83.3 °C on the campaign, 81.2 °C on the roofs and 67.2 °C on the original route. Cooler sustained operation on this laptop remains unverified. The game browser averaged 0.95 busy CPU cores in the campaign and 0.93 on the roofs, against 1.06 in the original. Median draw calls in player control were 59, 25 and 246, respectively.
 
-The graphics energy domain averaged 1.01 W in the campaign and 1.15 W on the roofs, compared with 1.74 W in Ashen Vow. The corresponding CPU-core domain means were 18.46, 18.13 and 15.63 W. Both energy domains are machine-wide.
+The graphics energy domain averaged 1.01 W in the campaign and 1.15 W on the roofs. The corresponding CPU-core domain means were 18.46, 18.13 and 15.63 W. Both energy domains are machine-wide.
 
 The temperature comes from the firmware’s `_TZ.THM0` thermal zone. Power comes from the Intel package energy meter and includes other activity on the laptop. Each run recorded its cooling interval and starting temperature. Fan speed, laptop surface temperature, CPU junction temperature and room temperature were unavailable. The original targets 60 FPS. The two sustained Ramayana runs use its shipping 30 FPS default and different playable routes.
 
@@ -79,7 +75,7 @@ After the final comparison game closed, the thermal sensor read 48.0 °C and pac
 
 Normal at 30 FPS is the better campaign setting for this ThinkPad. At Normal 60, the grove had a median frame of 21.49 ms and a P95 of 25.89 ms. The rooftops came closer to 60 FPS, with a median of 16.66 ms and a P95 of 17.89 ms. High and Extreme had single forest frames lasting 4.2–5.0 seconds in the shorter tests.
 
-The Normal deer runs averaged 22.4 W in the first minute at 30 FPS and 22.9 W at 60 FPS. Their starting thermal readings were 50.0 °C and 52.0 °C. A further 6.8-minute Ashen Vow comparison entered its Warden duel from the ordinary menu using the built-in lower-power preset at 30 FPS. Its recorded P95 was 35.81 ms, with average package power of 23.1 W. The original route and Ramayana deer fragment use different gameplay.
+The Normal deer runs averaged 22.4 W in the first minute at 30 FPS and 22.9 W at 60 FPS. Their starting thermal readings were 50.0 °C and 52.0 °C.
 
 Across the six rooftop settings, the greatest measured lead-sole distance at impact was 9.8 mm and the greatest palm-to-ledge plane error was 6.4 mm.
 
@@ -87,7 +83,7 @@ The cap and graphics preset can be changed independently while paused. Normal st
 
 ## Animation and checkpoints
 
-The clip-by-clip review covered 49 Ashen Vow animations. Twenty-one clips serve the new cast, including the ceremonial lift, the woodland shot, the half-kneel, three court performances and Hanuman’s reach and vault. Offline key reduction brought the three libraries from 262,576 authored keys to 57,146 retained keys. The compressed woodland shot deviated by at most 0.59 mm at the sampled hand and foot landmarks across 121 instants. The leap’s maximum was 0.30 mm and the vault’s was 0.73 mm. [Compression and stride measurements](../source_assets/ramayana-contact-audit.json)
+Twenty-one clips serve the new cast, including the ceremonial lift, the woodland shot, the half-kneel, three court performances and Hanuman’s reach and vault. Offline key reduction brought the three libraries from 262,576 authored keys to 57,146 retained keys. The compressed woodland shot deviated by at most 0.59 mm at the sampled hand and foot landmarks across 121 instants. The leap’s maximum was 0.30 mm and the vault’s was 0.73 mm. [Compression and stride measurements](../source_assets/ramayana-contact-audit.json)
 
 The preview records the final game canvas and its stereo mix. Rama plants his front foot at 0.43 s, holds his breath at 1.60 s and releases at 1.80 s in the shot clip. Hanuman has 0.23 s between first contact and the deepest compression in the landing. The second pass shows each action at 0.4× with contact markers.
 
@@ -119,7 +115,6 @@ Google Pixel 6a is the physical midrange target. A physical handset was unavaila
 | Ramayana.exe | 189.1 | aa28b8932967a5ac9f9b17996b9658a11502e898accf9eab0a69484fe45e2ff3 |
 | Ramayana.apk | 110.1 | 6530c71786fd994642a6e8b2e0948436da2473b8355f2e64bb28c19b9eecfc15 |
 | index.pck | 121.7 | ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62 |
-| AshenVow.exe | 186.0 | 889082f625de3ca89766a74ecd2063b705c9b7aeaebea9bff6b9970bbd785b32 |
 
 A byte comparison between the Windows executable, Web pack and APK found identical compiled game scripts (28), imported 3D scenes (32), skeletal libraries (3), voice/music/effect streams (83), shaders (10), data files (4) and credits (4). The exports select texture compression for their own graphics backends.
 

@@ -34,4 +34,4 @@ Watch the actual woodland shot, landing and vault at normal speed and at 0.4× i
 
 ![Kaikeyi in the court, Sita at the hermitage, Rama drawing the bow and Hanuman reaching a rooftop](evidence/ramayana/story-and-play.webp)
 
-The in-game credits include asset and engine notices. Source records and the clip-by-clip audit are in `source_assets/ramayana-*.json`. The original Ashen Vow game is in `game/`, and the Ramayana project is in `ramayana/`.
+The in-game credits include asset and engine notices. Source records and the clip-by-clip audit are in `source_assets/ramayana-*.json`. The Godot project is in `ramayana/`.

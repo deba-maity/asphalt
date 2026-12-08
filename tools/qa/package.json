@@ -1,12 +1,12 @@
 {
-  "name": "ashen-vow-site-checks",
+  "name": "ramayana-art-tools",
   "private": true,
   "version": "1.0.0",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "test": "playwright test"
+    "review": "node ../review_ramayana.cjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
