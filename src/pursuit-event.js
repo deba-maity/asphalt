@@ -487,13 +487,35 @@ export class Getaway {
   }
 
   frameDeparture(game) {
-    const line=this.world.gateLines[this.departureGate], side=this.view.set(-line.forward.z,0,line.forward.x);
-    const pan=game.reducedMotion?0:THREE.MathUtils.smoothstep(releaseSeconds+gridSeconds-game.countdown,0,releaseSeconds);
-    const car=game.player.mesh.position;
-    game.camera.position.copy(car).addScaledVector(line.forward,5.4+pan*1.1).addScaledVector(side,-5.6+pan*.9);
-    game.camera.position.y+=1.44+pan*.35;
-    this.focus.copy(car).addScaledVector(side,2.4);this.focus.y+=1.05;
-    game.camera.lookAt(this.focus);game.camera.fov=58;game.camera.updateProjectionMatrix();
+    const car=game.player.mesh,door=this.crew.doors;
+    const side=door?.halfWidth??(game.player.spec.kind==="bike"?.46:1);
+    const z=door?.doorZ??0;
+    const age=THREE.MathUtils.clamp(releaseSeconds+gridSeconds-game.countdown,0,releaseSeconds);
+    if(game.reducedMotion){
+      this.view.set(side+3.8,1.42,z-2.9);this.focus.set(side*.48,1.00,z+.48);
+      game.camera.fov=48;
+    }else if(age<1.17){
+      if(game.player.spec.kind==="bike"){
+        this.view.set(side+1.92+.30*age,1.32+.095*age,z-2.61+.39*age);
+        this.focus.set(side+.28,1.17,z+1.02-.78*age);game.camera.fov=48;
+      }else{
+        // Track the bag and the braking steps at the height of the door handle.
+        this.view.set(side+1.16+.26*age,.68+.14*age,z-1.66+.23*age);
+        this.focus.set(side+.38,.69+.03*age,z+1.29-.84*age);game.camera.fov=46;
+      }
+    }else{
+      const u=(age-1.17)/(releaseSeconds-1.17);
+      if(game.player.spec.kind==="bike"){
+        // Keep the entire swing over the rear saddle and both grips in frame.
+        this.view.set(3.65+.37*u,1.52+.29*u,-1.45+1.42*u);
+        this.focus.set(.04,1.29+.16*u,.32);game.camera.fov=43;
+      }else{
+        this.view.set(side+1.47+.39*u,1.52-.18*u,z-.41+1.63*u);
+        this.focus.set(side*.57,1.17-.20*u,z+.04-.22*u);game.camera.fov=44;
+      }
+    }
+    car.localToWorld(this.view);car.localToWorld(this.focus);
+    game.camera.position.copy(this.view);game.camera.lookAt(this.focus);game.camera.updateProjectionMatrix();
   }
 
   framePickup(camera,player) {

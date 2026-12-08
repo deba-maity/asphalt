@@ -736,24 +736,31 @@ export class UI {
     this.afterDrive?.close();this.afterDrive=null;
     if(this.networked || !hasStreetMeet(this.mode.id))return this.beginPreparedRace();
     this.game.clearPreview();
+    this.game.warmCourse(this.map,this.mode.id).catch(()=>{});
     const film=playStreetFilm(this.layer,{kind:"party",spec:this.vehicle,color:this.color,person:this.passenger,
       compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
+      vehicleInsert:{
+        prepare:host=>this.game.mountPreview(host,this.vehicle,this.color,true),
+        draw:(host,progress)=>this.game.preview?.host===host && this.game.preview.drawInsert(progress),
+        close:host=>{if(this.game.preview?.host===host)this.game.clearPreview();}
+      },
       done:skipped=>{this.cancelIntro=null;if(skipped)this.beginPreparedRace();else this.launchGrid();}});
     this.cancelIntro=()=>film.close();
   }
-  beginPreparedRace() {
+  beginPreparedRace(flagDropped=false) {
     if(this.mode.id==="escape" && !this.networked)this.getawayStory.warmOpening(this.game);
-    if(!this.networked && (this.game.qualityMode==="battery" || matchMedia("(pointer: coarse)").matches))return this.loadAndStart();
-    return this.start();
+    const compact=!this.networked && (this.game.qualityMode==="battery" || matchMedia("(pointer: coarse)").matches);
+    if(compact && !(flagDropped && this.game.courseReady(this.map,this.mode.id)))return this.loadAndStart(false,false,flagDropped);
+    return this.start(false,false,flagDropped);
   }
   launchGrid() {
     if(this.game.reducedMotion)return this.beginPreparedRace();
     this.game.clearPreview();
-    this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,()=>{
-      this.cancelIntro=null;this.beginPreparedRace();
-    },()=>this.game.warmGrid(this.vehicle),this.passenger);
+    this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,flagDropped=>{
+      this.cancelIntro=null;this.beginPreparedRace(flagDropped);
+    },()=>this.game.warmGrid(this.vehicle),this.passenger,this.vehicle.kind==="bike");
   }
-  loadAndStart(lan=false,remoteStart=false) {
+  loadAndStart(lan=false,remoteStart=false,flagDropped=false) {
     this.hud.hidden=true;
     this.layer.innerHTML='<section class="boot-screen" aria-live="polite"><h1>LET’S RACE <span>BABY</span></h1><div class="boot-line"><i></i></div><small>Loading '+esc(this.map.name)+'</small><button data-action="home">MAIN MENU</button></section>';
     const loading=this.layer.firstElementChild;
@@ -764,12 +771,12 @@ export class UI {
       this.game.clearPreview();
       return this.game.warmCourse(this.map,this.mode.id);
     }).then(()=>{
-      if(loading.isConnected)return this.start(lan,remoteStart);
+      if(loading.isConnected)return this.start(lan,remoteStart,flagDropped);
     }).catch(()=>{
       if(loading.isConnected){this.exitToHome();this.toast("The course could not load. Check your connection and try again.");}
     });
   }
-  start(lan = false, remoteStart = false) {
+  start(lan = false, remoteStart = false, flagDropped = false) {
     this.cancelEngineSample?.();
     this.closePaddock();
     this.afterDrive?.close();this.afterDrive=null;
@@ -814,7 +821,7 @@ export class UI {
     this.root.classList.toggle("manual-gas", !this.game.autoAccelerate);
     this.runTicket = runId();
     const started = this.game.start({
-      mode: this.mode,
+      flagDropped,mode: this.mode,
       map: this.map,
       vehicle: this.vehicle,
       color: this.color,
@@ -1372,6 +1379,7 @@ export class UI {
     if(!paused)this.photoMode?.close();
     this.getawayStory.pause(paused);
     this.game.getaway?.arrest?.pause(paused);
+    this.game.getaway?.crew?.pause(paused);
     this.pitScene?.pause(paused);
     if (paused && !this.darePanel.hidden && this.crewVoice && !this.crewVoice.paused) {
       this.resumeDareVoice = true;

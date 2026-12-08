@@ -1007,6 +1007,7 @@ export function createVehicle(
   spec,
   color = spec.color || "#ff4b63",
   police = false,
+  film = false,
 ) {
   const root = new THREE.Group();
   // Keep yaw on the full circle when presentation restores the mesh quaternion.
@@ -1031,7 +1032,7 @@ export function createVehicle(
 
   const detailed = spec.asset === "apex" ? createApex(root, data, paint) :
     spec.asset === "touring" ? createTouring(root, data, paint, police) :
-    spec.asset && (spec.kind==="bike" ? createMotorcycle(root,data,paint,shared) : createFleetCar(root,data,paint));
+    spec.asset && (spec.kind==="bike" ? createMotorcycle(root,data,paint,shared) : createFleetCar(root,data,paint,film));
   if (detailed) {
     if (spec.kind === "bike") { addNitro(root,data,-.29,1.10); data.flames.at(-1).position.y=.39; }
     else if (spec.asset === "apex") fitApexAero(root, data);

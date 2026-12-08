@@ -6,17 +6,19 @@ import {once} from "node:events";
 import {mkdir,writeFile} from "node:fs/promises";
 
 const ffmpeg=process.argv[2] || "ffmpeg",only=process.argv[3] || "all";
+if(!["all","proof","walk","pickup"].includes(only))throw Error("Use scripts/edit-opening-films.py bank for the bank film.");
 const out="artifacts/getaway";await mkdir(out,{recursive:true});
 const server=await createServer({logLevel:"error",server:{port:0,host:"127.0.0.1",watch:null,hmr:false}});
 let browser,encoder;
 try{
-  await server.listen();browser=await chromium.launch({headless:true});
+  await server.listen();browser=await chromium.launch({headless:true,channel:process.env.TEST_BROWSER_CHANNEL || undefined,
+    args:process.env.TEST_BROWSER_CHANNEL==="msedge"?["--use-angle=d3d11"]:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
   const page=await browser.newPage();
   page.on("pageerror",e=>console.error("Film set:",e.message));
   page.on("console",m=>{if(m.type()==="error")console.error(m.text());});
-  await page.goto(server.resolvedUrls.local[0]+"scripts/getaway-stage.html");
+  await page.goto(server.resolvedUrls.local[0]+"scripts/getaway-stage.html"+(["all","proof","walk"].includes(only)?"?walk":""));
   await page.waitForFunction(()=>window.movieFrame,null,{timeout:90000});
-  for(const [name,duration,stills] of [["bank",10.5,[.37,1.71,4.1,6.15,8.87]],["pickup",9,[.5,2.20,3.8,5.75,8.65]]]){
+  for(const [name,duration,stills] of [["pickup",9,[.5,2.20,3.8,5.75,8.65]]]){
     if(!["all","proof",name].includes(only))continue;
     for(const [i,t] of stills.entries()){
       const frame=await page.evaluate(([n,t])=>window.movieFrame(n,t),[name,t]);

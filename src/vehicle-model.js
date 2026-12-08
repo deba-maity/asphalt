@@ -24,6 +24,7 @@ export function scheduleModelLoad(task,urgent=false) {
 export function vehicleAsset(url) {
   let template, request;
   return {
+    get loaded(){return !!template;},
     load(urgent=false){
       if(!request) request=scheduleModelLoad(()=>loadModel(url),urgent).then(gltf=>{
         template=gltf.scene;

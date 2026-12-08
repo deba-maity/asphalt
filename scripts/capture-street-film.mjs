@@ -1,4 +1,4 @@
-// Build the default race-night films and the reduced-motion edit from the playable stage.
+// Capture the hotel finish from the game; dispatch the roadside film to its live-action edit.
 import {chromium} from "playwright";
 import {createServer} from "vite";
 import {spawn} from "node:child_process";
@@ -6,6 +6,12 @@ import {once} from "node:events";
 import {writeFile} from "node:fs/promises";
 
 const ffmpeg=process.argv[2]||"ffmpeg",which=process.argv[3]||"all";
+if(!["all","stills","party","finish"].includes(which))throw Error("Expected all, stills, party or finish.");
+if(which==="all" || which==="party"){
+  const opener=spawn(process.env.PYTHON || "python",["scripts/edit-opening-films.py","party"],{stdio:"inherit",windowsHide:true});
+  if((await once(opener,"close"))[0])throw Error("Roadside film edit failed.");
+  if(which==="party")process.exit(0);
+}
 const server=await createServer({logLevel:"error",server:{port:0,host:"127.0.0.1",watch:null,hmr:false}});
 let browser,encoder;
 try{
@@ -25,7 +31,7 @@ try{
     };
     return filmLength;
   });
-  for(const [kind,times] of [["party",[1.6,4.63,6.12,11.12]],["finish",[1.58,4.91,8.49,11.36,15.48,20.42]]]){
+  for(const [kind,times] of [["finish",[1.58,4.91,8.49,11.36,15.48,20.42]]]){
     if(which!=="all" && which!==kind && which!=="stills")continue;
     const frame=async(t,type)=>Buffer.from(await page.evaluate(([k,t,f])=>window.filmFrame(k,t,f),[kind,t,type]),"base64");
     for(const [i,t] of times.entries()){
@@ -33,7 +39,7 @@ try{
       await writeFile("src/cinematic/"+name+".webp",await frame(t,"webp"));
     }
     if(which==="stills")continue;
-    const cues=kind==="party"?[["party-call",7160]]:[["crowd-arrival",7420],["mira-hotel",10190],["hotel-driver",13310]];
+    const cues=[["crowd-arrival",7420],["mira-hotel",10190],["hotel-driver",13310]];
     const voiceInputs=cues.flatMap(([name])=>["-i","src/cinematic/voices/"+name+".mp3"]);
     const tracks=cues.map(([,ms],i)=>`[${i+2}:a]adelay=${ms}:all=1[v${i}]`).join(";");
     const voices=cues.map((_,i)=>`[v${i}]`).join("");
@@ -47,14 +53,6 @@ try{
       if(!encoder.stdin.write(await frame(i/24,"jpeg")))await once(encoder.stdin,"drain");
     }
     encoder.stdin.end();if((await ended)[0])throw Error(kind+" encoder failed");encoder=null;
-    if(kind==="party"){
-      const home=spawn(ffmpeg,["-loglevel","error","-y","-i","src/cinematic/street-party.mp4","-t","6.9","-vf","scale=800:450,fps=20","-an",
-        "-c:v","libx264","-crf","27","-preset","fast","-movflags","+faststart","src/cinematic/street-attract.mp4"],{windowsHide:true,stdio:"inherit"});
-      if((await once(home,"close"))[0])throw Error("Home-screen loop failed");
-      const webm=spawn(ffmpeg,["-loglevel","error","-y","-i","src/cinematic/street-attract.mp4","-an","-c:v","libvpx-vp9",
-        "-cpu-used","5","-crf","36","-b:v","0","-threads","2","src/cinematic/street-attract.webm"],{windowsHide:true,stdio:"inherit"});
-      if((await once(webm,"close"))[0])throw Error("WebM home-screen loop failed");
-    }
     console.log(kind+" exported");
   }
 }finally{if(encoder && encoder.exitCode===null)encoder.kill();await browser?.close();await server.close();}

@@ -1,16 +1,15 @@
-import { gridPhoto } from "./street-meet.js";
+const gridPoster=new URL("./cinematic/grid-start-poster.webp",import.meta.url).href;
 
-const gridSources=[
-  ['video/mp4; codecs="avc1.64001f, mp4a.40.2"',new URL("./cinematic/grid-start.mp4",import.meta.url).href],
-  ['video/webm; codecs="vp9, opus"',new URL("./cinematic/grid-start.webm",import.meta.url).href],
+// Explicit local URLs are also importable by the Node UI contract tests.
+const films=[
+  [new URL("./cinematic/grid-start.mp4",import.meta.url).href,new URL("./cinematic/grid-start.webm",import.meta.url).href],
+  [new URL("./cinematic/grid-start-mobile.mp4",import.meta.url).href,new URL("./cinematic/grid-start-mobile.webm",import.meta.url).href],
+  [new URL("./cinematic/grid-start-bike.mp4",import.meta.url).href,new URL("./cinematic/grid-start-bike.webm",import.meta.url).href],
+  [new URL("./cinematic/grid-start-bike-mobile.mp4",import.meta.url).href,new URL("./cinematic/grid-start-bike-mobile.webm",import.meta.url).href],
 ];
+const formats=[['video/mp4; codecs="avc1.64001f, mp4a.40.2"',"mp4"],['video/webm; codecs="vp9, opus"',"webm"]];
 
-const compactFilms = [
-  [gridSources[0][0],new URL("./cinematic/grid-start-mobile.mp4",import.meta.url).href],
-  [gridSources[1][0],new URL("./cinematic/grid-start-mobile.webm",import.meta.url).href],
-];
-
-export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = null) {
+export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger=null,bike=false) {
   const screen=document.createElement("section");
   screen.className="grid-intro screen";
   screen.dataset.chapter="flag";
@@ -18,7 +17,7 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
   screen.innerHTML='<video playsinline preload="auto" aria-label="At the night meet, the starter raises the checkered flag"></video><footer class="film-controls"><button type="button" class="skip-film primary" data-action="skip-intro">Skip intro <span aria-hidden="true">↗</span></button></footer>';
   layer.replaceChildren(screen);
   const video=screen.querySelector("video"),skip=screen.querySelector("button");
-  video.poster=gridPhoto;
+  video.poster=gridPoster;
   const footer = screen.querySelector("footer");
   if (passenger) {
     const card = document.createElement("aside");
@@ -34,16 +33,17 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
   }
   video.muted=!audioEnabled;video.volume=.65;
   const events=new AbortController(), options={signal:events.signal};
-  const compact = document.documentElement.dataset.quality === "battery";
-  const sources = (compact ? compactFilms : gridSources).filter(([type])=>video.canPlayType(type));
+  const compact = document.documentElement.dataset.quality==="battery" || matchMedia("(max-width:700px)").matches;
+  const sources=films[(bike?2:0)+(compact?1:0)].filter((url,i)=>video.canPlayType(formats[i][0]));
   let timer=0,ended=false,attempt=0,storyboard=false,bufferedEnd=0,playhead=0;
   function finish(launch=true){
     if(ended) return;
+    const flagDropped=!storyboard && video.currentTime>=3.43;
     ended=true;clearTimeout(timer);events.abort();
     video.pause();video.removeAttribute("src");video.load();
     const current=screen.isConnected;
     screen.remove();
-    if(current && launch) onFinish();
+    if(current && launch) onFinish(flagDropped);
   }
   function holdPoster(){
     if (ended) return;
@@ -66,7 +66,7 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
     if(ended || storyboard)return;
     const source=sources[attempt++];
     if(!source){if(!storyboard)holdPoster();return;}
-    bufferedEnd=0;playhead=0;video.src=source[1];play();
+    bufferedEnd=0;playhead=0;video.src=source;play();
   }
   function play(){
     if(ended || document.hidden) return;

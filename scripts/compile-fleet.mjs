@@ -12,10 +12,12 @@ const cars=["hot-hatchback","sport-sedan","wedge-supercar","classic-v8-fastback"
   "drag-coupe","gt-race-supercar","widebody-drift-coupe","hypercar","police-car",
   "monster-pickup","monster-muscle-car","monster-4x4","plated-sedan","armored-pickup","caged-suv"];
 const bikes=["cruiser-motorcycle","enduro-motorcycle","cafe-racer","chopper","sport-motorcycle","adventure-motorcycle"];
-const keys=process.argv.slice(3).length ? process.argv.slice(3) : [...cars,...bikes];
+const film=process.argv.includes("--film");
+const names=process.argv.slice(3).filter(value=>value!=="--film");
+const keys=names.length ? names : film?["hot-hatchback","sport-sedan"]:[...cars,...bikes];
 const directory=process.argv[2];
 if(!directory || keys.some(k=>!cars.includes(k)&&!bikes.includes(k))) throw Error("Pass the directory of source GLBs and optional supported slugs.");
-const output=fileURLToPath(new URL("../src/models/fleet/",import.meta.url));
+const output=fileURLToPath(new URL(film?"../src/models/film-cars/":"../src/models/fleet/",import.meta.url));
 await mkdir(output,{recursive:true});await MeshoptSimplifier.ready;
 const io=new NodeIO();
 const rotation=new Matrix4().makeRotationY(Math.PI);
@@ -31,7 +33,9 @@ function fixedRGB(material) {
   return [.13,.14,.145];
 }
 
+const closeFinishes=new Set(["Lens","Lens_Smoke","Lens_Clear","Projector","Alloy","Alloy_Dark","Chrome","Disc","Mirror","Tyre","Tread_Sport","Sidewall","Seat_Cloth","Seat","Skin","Screens","Carpet"]);
 function surface(name,mat,primary,far,wheel,bike) {
+  if(film && !far && closeFinishes.has(name))return "Film_"+name;
   if(["Lens","Lens_Red","Em_Cover","Lens_Clear"].includes(name)) return null; // Keep the diodes and reflectors inside these clear covers.
   if(name===primary) return "paint";
   if(name==="Em_Red" || name==="Em_Blue") return name==="Em_Red"?"policeRed":"policeBlue";
@@ -65,12 +69,12 @@ function compileLevel(source,doc,buffer,root,level,build,settings) {
     }
     for(const prim of node.getMesh().listPrimitives()){
       const material=prim.getMaterial(),id=material.getName();
-      if(!bike && ((far && carCabin.test(id)) || /^(Pedal|Carpet|Speaker|Belt|Screens|Steering)/.test(id))) continue;
+      if(!bike && ((far && carCabin.test(id)) || (!film || far) && /^(Pedal|Carpet|Speaker|Belt|Screens|Steering)/.test(id))) continue;
       if(far && barelyVisible.test(id)) continue;
       const mat=surface(id,material,primary,far,wheel,bike);
       if(!mat) continue;
       const fixed=mat==="metal" || mat==="surface";
-      const textured=mat==="plate" || mat==="grille" || mat.startsWith("Livery_") || mat==="Hazard" || mat==="Plate_Worn" || mat==="Scrap_Steel" || mat==="Mx_Tread" || (mat==="paint" && build.worn);
+      const textured=mat.startsWith("Film_") && !!(material.getBaseColorTexture() || material.getNormalTexture()) || mat==="plate" || mat==="grille" || mat.startsWith("Livery_") || mat==="Hazard" || mat==="Plate_Worn" || mat==="Scrap_Steel" || mat==="Mx_Tread" || (mat==="paint" && build.worn);
       const rgb=fixedRGB(material);
       if(far && id.startsWith("Glass")){rgb[0]=.022;rgb[1]=.046;rgb[2]=.060;}
       if(far && /^(LED|Lamp_LED|Bulb)$/.test(id)){rgb[0]=.78;rgb[1]=.91;rgb[2]=1;}
@@ -147,8 +151,8 @@ function compileLevel(source,doc,buffer,root,level,build,settings) {
   let triangles=0;
   for(const part of parts.values()){
     const small=part.group.includes("Wheel");
-    const ratio=far ? (small ? .017 : .019) : (small ? .064 : .125);
-    const p=bakePrimitive(doc,buffer,part,build.mats.get(part.mat),ratio,far ? .13 : .035,far || ["tyre","surface","metal"].includes(part.mat),far ? .035 : .00001);
+    const ratio=far ? (small ? .017 : .019) : film ? .94 : (small ? .064 : .125);
+    const p=bakePrimitive(doc,buffer,part,build.mats.get(part.mat),ratio,far ? .13 : film ? .0006 : .035,far || !film && ["tyre","surface","metal"].includes(part.mat),far ? .035 : .00001);
     if(!p) continue;
     const node=parent(part.group);
     if(!geometry.has(node)){
@@ -187,6 +191,20 @@ async function compile(slug){
     const mat=make(id,old.getRoughnessFactor(),old.getMetallicFactor(),old.getBaseColorFactor().slice(0,3));
     const img=old.getBaseColorTexture();
     if(img)mat.setBaseColorTexture(doc.createTexture(id).setMimeType(img.getMimeType()).setImage(img.getImage()));
+  }
+  if(film){
+    const copies=new Map();
+    function texture(source){
+      if(!copies.has(source))copies.set(source,doc.createTexture(source.getName()).setMimeType(source.getMimeType()).setImage(source.getImage()));
+      return copies.get(source);
+    }
+    for(const src of sourceMats.filter(m=>closeFinishes.has(m.getName()))){
+      const target=make("Film_"+src.getName(),src.getRoughnessFactor(),src.getMetallicFactor());
+      target.setBaseColorFactor(src.getBaseColorFactor()).setEmissiveFactor(src.getEmissiveFactor());
+      target.setAlphaMode(src.getAlphaMode()).setAlphaCutoff(src.getAlphaCutoff()).setDoubleSided(src.getDoubleSided());
+      if(src.getBaseColorTexture())target.setBaseColorTexture(texture(src.getBaseColorTexture()));
+      if(src.getNormalTexture())target.setNormalTexture(texture(src.getNormalTexture())).setNormalScale(src.getNormalScale());
+    }
   }
   const worn=primary?.startsWith("Rust_");
   if(worn) {

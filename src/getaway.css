@@ -3,11 +3,11 @@
 .getaway-film img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 47%;inset:0}
 .getaway-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#090c0e;z-index:1}
 .getaway-film video[hidden]{display:none}
-#hud[data-getaway-movie] .getaway-film-copy{z-index:3;left:5%;right:5%;bottom:max(6%,env(safe-area-inset-bottom));max-width:none;pointer-events:none;text-align:center}
-#hud[data-getaway-movie] .getaway-film-copy h2,#hud[data-getaway-movie] .getaway-film-copy small{display:none}
-#hud[data-getaway-movie] .getaway-film-copy p{display:inline;padding:.18em .55em;background:#101418c9;color:#fff;font:600 clamp(.95rem,2vw,1.27rem)/1.45 "Barlow Condensed",sans-serif;box-decoration-break:clone}
-#hud[data-getaway-movie] .getaway-film-copy p:empty{display:none}
-#hud[data-getaway-movie] .getaway-film button{z-index:4;top:max(3%,env(safe-area-inset-top));bottom:auto;left:max(3%,env(safe-area-inset-left));right:auto;padding:.45em .85em}
+#hud:is([data-getaway-movie],[data-getaway-beat="departure"],[data-getaway-stills]) .getaway-film-copy{z-index:3;left:5%;right:5%;bottom:max(6%,env(safe-area-inset-bottom));max-width:none;pointer-events:none;text-align:center}
+#hud:is([data-getaway-movie],[data-getaway-beat="departure"],[data-getaway-stills]) .getaway-film-copy h2,#hud:is([data-getaway-movie],[data-getaway-beat="departure"],[data-getaway-stills]) .getaway-film-copy small{display:none}
+#hud:is([data-getaway-movie],[data-getaway-beat="departure"],[data-getaway-stills]) .getaway-film-copy p{display:inline;padding:.18em .55em;background:#101418c9;color:#fff;font:600 clamp(.95rem,2vw,1.27rem)/1.45 "Barlow Condensed",sans-serif;box-decoration-break:clone}
+#hud:is([data-getaway-movie],[data-getaway-beat="departure"],[data-getaway-stills]) .getaway-film-copy p:empty{display:none}
+#hud:is([data-getaway-movie],[data-getaway-beat="departure"],[data-getaway-stills]) .getaway-film button{z-index:4;top:max(3%,env(safe-area-inset-top));bottom:auto;left:max(3%,env(safe-area-inset-left));right:auto;padding:.45em .85em}
 .getaway-film:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(7,13,18,.91),rgba(7,13,18,.32) 31%,transparent 60%);pointer-events:none}
 .getaway-film-copy{position:absolute;z-index:1;left:max(6vw,env(safe-area-inset-left));bottom:max(7vh,env(safe-area-inset-bottom));max-width:min(69vw,44rem);text-shadow:0 2px 10px #000}
 .getaway-film-copy small{font:600 clamp(.72rem,1.3vw,1rem) "Barlow Condensed",sans-serif;color:#8ef1cc;text-transform:uppercase;letter-spacing:.15em}
@@ -22,3 +22,9 @@
 #hud #event-feed .air-dispatch span{flex:none;margin:0;color:#ffc26b;font-size:.7em}
 @media(max-height:480px){.getaway-film-copy{bottom:6%;left:4%}.getaway-film button{bottom:6%}}
 @media(max-aspect-ratio:4/5){.getaway-film-copy{left:6%;bottom:14%;max-width:88%}.getaway-film button{left:6%;right:auto;bottom:5%}.getaway-film img{object-position:54% 45%}}
+
+#hud[data-getaway-stills] .getaway-film video{display:none}
+#hud[data-getaway-stills] .getaway-film img{z-index:1;object-fit:contain;background:#090c0e}
+#hud[data-getaway-beat="departure"] .getaway-film{background:none}
+#hud[data-getaway-beat="departure"] .getaway-film:after{background:linear-gradient(0deg,#0b10142b,transparent 17%)}
+#hud[data-getaway-beat] .rear-view{visibility:hidden}

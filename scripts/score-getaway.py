@@ -1,4 +1,4 @@
-"""Score and encode the bank and airborne escape films after capture-getaway.mjs."""
+"""Score both Escape films. Encode the 3D extraction after capture-getaway.mjs."""
 from pathlib import Path
 import sys
 import subprocess
@@ -36,21 +36,58 @@ def sound(name, seconds):
     play(mix,bed,0,1,fade=.44)
     foot=read(cinema/"paddock-step.mp3")
     latch=read(cinema/"boarding-latch.mp3")
-    if name=="bank":
-        for beat in [.31,.74,1.26,1.80,2.34,2.88,3.42,4.02,4.57,5.13,5.69,6.25,6.82]:
-            tick=np.arange(round(rate*.17))/rate
-            alarm=.17*np.sin(2*np.pi*655*tick)+.026*np.sin(2*np.pi*1310*tick)
-            play(mix,alarm,beat,.42,-.62,fade=.045)
-        for at in [1.04,1.37,1.76]:
-            rustle=rng.normal(0,.14,round(rate*.14))
-            play(mix,np.diff(rustle,prepend=0),at,.30,.22,fade=.047)
-        play(mix,latch,2.10,.36)
-        play(mix,read(cinema/"voices/partner-bag.mp3"),2.35,1.10,.02)
-        for ix,at in enumerate(np.arange(3.78,7.00,.31)):
-            play(mix,foot,at,.68-(ix%2)*.17,-.14)
-            play(mix,foot,at+.135,.48,.32)
-        play(mix,read(cinema/"patrol-siren.mp3"),6.65,.65,-.2,3.85,loop=True,fade=.6)
-        play(mix,read(root/"src/engines/eight.mp3"),7.02,.78,.23,3.48,offset=2.4,fade=.33)
+    if name in ("door", "saddle"):
+        # Both tracks carry the last two strides across the picture cut. The
+        # closed cabin muffles the approaching siren and the bag lands on cloth.
+        car=name=="door"
+        siren=read(cinema/"patrol-siren.mp3")
+        for i,at in enumerate([.02,.27,.55,.83,1.04]):
+            play(mix,foot,at,.67-i*.041,.33-i*.042,fade=.012)
+            play(mix,foot,at+.105,.43-i*.037,-.28,fade=.017)
+        play(mix,siren,0,.15,-.70,1.54 if car else seconds,offset=.5,fade=.16)
+        if car:
+            play(mix,np.convolve(siren,np.ones(27)/27,"same"),1.45,.09,-.40,1.45,offset=1.95,fade=.18)
+            for at,gain,pan in [(.90,.52,.31),(1.04,.36,-.45),(2.51,.71,-.47),(2.72,.94,.31)]:
+                play(mix,latch,at,gain,pan,fade=.006)
+        else:
+            peg=latch[:int(rate*.10)]
+            for at,pan in [(1.38,-.3),(1.62,.3),(2.22,-.18)]:
+                play(mix,peg,at,.32,pan,fade=.010)
+        for at,length,weight in [(1.26,.24,.26),(1.74,.35,.53),(2.11,.21,.35)]:
+            age=np.arange(round(rate*length))/rate
+            fabric=np.convolve(rng.normal(0,1,len(age)),np.ones(12)/12,"same")
+            fabric*=np.sin(np.pi*age/length)**2
+            play(mix,fabric,at,weight,.31,fade=.015)
+    elif name=="bank":
+        # Move from a close cash counter to the open road. The last canvas thud
+        # belongs to the bag crossing the lens, just before the live door shot.
+        for ix, at in enumerate([.14,.67,1.19,1.71,2.23,2.75,3.27,3.80,4.32]):
+            ring=np.arange(round(rate*.28))/rate
+            strike=np.exp(-ring*13)*(1-np.exp(-ring*170))
+            alarm=strike*(.32*np.sin(2*np.pi*794*ring)+.13*np.sin(2*np.pi*1271*ring))
+            play(mix,alarm,at,.67 if ix<6 else .26,-.57,fade=.018)
+            play(mix,alarm,at+.062,.15,.45,fade=.022)
+        for at,level in [(.98,.41),(1.28,.56),(1.63,.40),(2.06,.49),(2.59,.46),(2.94,.59)]:
+            age=np.arange(round(rate*.19))/rate
+            noise=rng.normal(0,1,len(age))
+            paper=(np.diff(noise,prepend=0)*.18+noise*.07)*np.exp(-15*age)
+            play(mix,paper,at,level,.25,fade=.011)
+        play(mix,latch,3.04,.42,.11)
+        play(mix,read(cinema/"voices/partner-bag.mp3"),2.35,1.04,-.10)
+        for i,at in enumerate([3.46,3.79,4.09,4.37,4.68,4.97,5.24,5.51,5.81,6.09,6.38,6.65,6.94,7.25]):
+            gain=.36+i*.024
+            play(mix,foot,at,gain,-.25+i*.033,offset=(i%3)*.018,fade=.014)
+            play(mix,foot,at+.12,gain*.55,.32,offset=.021,fade=.018)
+            play(mix,foot,at+.087,gain*.16,-.45,fade=.031)
+        siren=read(cinema/"patrol-siren.mp3")
+        play(mix,siren,4.78,.22,-.57,2.67,loop=True,fade=.78)
+        play(mix,siren,7.14,.83,.32,3.36,loop=True,fade=.55)
+        play(mix,read(root/"src/engines/eight.mp3"),8.73,.35,-.22,1.77,offset=2.64,fade=.23)
+        for at,level,pitch in [(8.63,.39,97),(9.77,.66,68),(9.86,.40,104)]:
+            age=np.arange(round(rate*.26))/rate
+            low=np.sin(2*np.pi*pitch*age)*np.exp(-age*24)
+            cloth=np.convolve(rng.normal(0,1,len(age)),np.ones(10)/10,"same")*np.exp(-age*14)
+            play(mix,low+cloth,at,level,.16,fade=.012)
     else:
         play(mix,read(cinema/"patrol-rotor.mp3"),0,1.0,-.16,seconds,loop=True,fade=.37)
         for ix,at in enumerate(np.arange(.08,3.39,.34)):
@@ -63,17 +100,36 @@ def sound(name, seconds):
     peak=np.abs(mix).max()
     return np.int16(mix*(.87/max(.63,peak))*32767)
 
+def write_sound(path, name, seconds):
+    with wave.open(str(path),"wb") as stream:
+        stream.setparams((2,2,rate,0,"NONE",""))
+        stream.writeframes(sound(name,seconds).astype("<i2").tobytes())
+
+
+if "--wav" in sys.argv:
+    name = sys.argv[2]
+    write_sound(Path(sys.argv[sys.argv.index("--wav")+1]), name, {"bank":10.5,"pickup":9.0,"door":2.9,"saddle":2.9}[name])
+    sys.exit(0)
+
+if len(sys.argv) < 3 or sys.argv[2] in ("all", "bank"):
+    subprocess.run([sys.executable, str(root / "scripts/edit-opening-films.py"), "bank"], check=True)
+
 with tempfile.TemporaryDirectory() as tmp:
-    for name,seconds in (("bank",10.5),("pickup",9.0)):
-        if len(sys.argv)>2 and name!=sys.argv[2]:
+    for name in ("door","saddle"):
+        if len(sys.argv)>2 and sys.argv[2] not in (name,"all"):
+            continue
+        wav=Path(tmp)/(name+".wav")
+        write_sound(wav,name,2.9)
+        subprocess.run([ffmpeg,"-loglevel","error","-y","-i",str(wav),"-b:a","128k",str(cinema/f"getaway-{name}.mp3")],check=True)
+    for name,seconds in (("pickup",9.0),):
+        if len(sys.argv)>2 and sys.argv[2] not in (name,"all"):
             continue
         for index in (0,2,4):
             with Image.open(masters/f"{name}-{index}.jpg") as still:
                 still.thumbnail((800,450))
                 still.save(cinema/f"getaway-{name}-still-{index}.webp",quality=81)
         wav=Path(tmp)/(name+".wav")
-        with wave.open(str(wav),"wb") as stream:
-            stream.setparams((2,2,rate,0,"NONE",""));stream.writeframes(sound(name,seconds).astype("<i2").tobytes())
+        write_sound(wav, name, seconds)
         for compact in (False,True):
             size=["-vf","scale=640:360"] if compact else []
             stem="getaway-"+name+("-mobile" if compact else "")

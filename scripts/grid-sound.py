@@ -1,59 +1,65 @@
-"""Synthesize the original engines, tire wash and cloth snap for the starting film."""
-import math
+"""Mix the starter's flag, gearbox and two waiting engines against the picture edit."""
+import subprocess
 import sys
 import wave
+from pathlib import Path
 
+import imageio_ffmpeg
 import numpy as np
 
-rate = 44100
-seconds = 7.84
-time = np.arange(round(seconds * rate)) / rate
-rng = np.random.default_rng(491)
+RATE = 44100
+SECONDS = 115 / 24
+ASSETS = Path(__file__).resolve().parents[1] / "src"
+time = np.arange(round(SECONDS * RATE)) / RATE
 mix = np.zeros((len(time), 2))
+rng = np.random.default_rng(491)
 
 
-def envelope(points):
-    t, y = zip(*points)
-    return np.interp(time, t, y)
+def mono(path):
+    data = subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", str(path),
+                                   "-vn", "-ar", str(RATE), "-ac", "1", "-f", "f32le", "pipe:1"])
+    return np.frombuffer(data, "<f4")
 
 
-def pan(sound, balance):
-    mix[:, 0] += sound * math.sqrt((1 - balance) / 2)
-    mix[:, 1] += sound * math.sqrt((1 + balance) / 2)
+def pan(signal, position):
+    mix[:, 0] += signal * np.sqrt((1 - position) / 2)
+    mix[:, 1] += signal * np.sqrt((1 + position) / 2)
 
 
-def engine(rpm_curve, firing, levels, balance, metallic):
-    rpm = envelope(rpm_curve)
-    freq = rpm * firing / 60
-    phase = 2 * np.pi * np.cumsum(freq * (1 + .004 * np.sin(time*39))) / rate
-    block = np.zeros_like(time)
-    for i in range(1, 9):
-        block += np.sin(phase * i + i * .18) / (i ** (1.25 - metallic * .28))
-    block += .21 * np.sin(phase * .5) + .115 * np.sin(phase*1.5 + np.sin(time*21)*.13)
-    pan(np.tanh(block*.87) * envelope(levels), balance)
+def curve(points):
+    return np.interp(time, *zip(*points))
 
 
-engine([(0,1040),(1.35,1300),(1.9,1900),(2.58,4400),(2.86,4600),(3.42,1900),
-        (4.30,1340),(5.9,1570),(6.78,2500),(7.18,3400),(7.83,5800)], 4,
-       [(0,.09),(1.62,.13),(2.1,.26),(2.84,.36),(3.5,.12),(5,.08),(6.58,.14),(7.84,.37)], -.30, .25)
-engine([(0,1300),(2.8,1800),(3.4,2700),(3.90,5900),(4.08,6800),(4.61,2700),(5,1450),
-        (6.7,2000),(7.6,4500),(7.84,3200)], 2,
-       [(0,.026),(3,.03),(3.53,.20),(4.10,.28),(4.7,.049),(6.8,.037),(7.84,.14)], .55, .91)
-# Low crowd wash, two footfalls, flag snaps and tire noise.
+def engine(stem, speed, gain, position):
+    recording = mono(ASSETS / "engines" / (stem + ".mp3"))
+    phase = np.cumsum(curve(speed)) % len(recording)
+    samples = np.interp(phase, np.arange(len(recording)), recording, period=len(recording))
+    pan(samples * curve(gain), position)
+
+
+bike = len(sys.argv)>2 and sys.argv[2]=="bike"
+engine("superbike" if bike else "eight", [(0,.85),(.61,1.03),(1.17,1.43),(1.64,1.01),(3.36,1.15),(4.78,1.64)],
+       [(0,.49),(.75,.74),(1.21,.80),(1.85,.43),(3.33,.54),(4.2,.86),(4.78,.53)], -.32)
+engine("eight" if bike else "superbike", [(0,.68),(1.7,.93),(2.18,1.31),(2.7,.84),(4.78,1.52)],
+       [(0,.18),(1.1,.19),(2.22,.44),(2.86,.21),(3.65,.42),(4.78,.56)], .52)
+
+# The lever takes up slack and engages, then a heavier double snap follows
+# the flag through the camera side of the arc.
+latch = mono(ASSETS / "cinematic/boarding-latch.mp3")
+for at, gain in ([(.31,.12),(.69,.20)] if bike else [(.24,.18),(.71,.40)]):
+    start = round(at * RATE)
+    aligned = np.zeros(len(time))
+    aligned[start:start+len(latch)] = latch
+    pan(aligned * gain, -.08)
 noise = rng.normal(0, 1, len(time))
-smooth = np.convolve(noise, np.ones(35)/35, mode="same")
-pan(smooth * .10, -.12)
-for when, balance in [(4.55,-.09),(5.15,.01)]:
-    t = np.maximum(time-when, 0)
-    heel = (time >= when) * np.exp(-t*32) * (1-np.exp(-t*250))
-    pan(heel * (.080*np.sin(2*np.pi*(89*t-22*t*t)) + .17*smooth), balance)
-for when, strength in [(5.84,.22),(6.64,.28)]:
-    tau=np.maximum(0,time-when)
-    burst=(time>=when)*np.exp(-tau*29)*(1-np.exp(-tau*220))
-    pan(burst*(noise-.45*np.roll(noise,1))*strength,-.08)
-pan(smooth * envelope([(0,0),(6.9,0),(7.4,.22),(7.84,.12)]), .22)
-fade=envelope([(0,0),(.18,1),(7.58,1),(7.84,0)])
-mix *= fade[:,None]
-with wave.open(sys.argv[1], "wb") as output:
-    output.setparams((2,2,rate,0,"NONE","not compressed"))
-    output.writeframes((np.clip(mix,-1,1)*27700).astype("<i2").tobytes())
+fabric = np.convolve(noise, np.ones(5) / 5, "same")
+for at, strength in [(1.51,.16),(2.94,.28),(3.44,.42)]:
+    age = np.maximum(time - at, 0)
+    snap = (time >= at) * np.exp(-age*29) * (1 - np.exp(-age*230))
+    pan(snap * (fabric + .30*noise) * strength, -.18)
+rush = np.convolve(noise, np.ones(65)/65, "same")
+pan(rush * curve([(0,.07),(3.4,.07),(3.94,.5),(4.31,.86),(4.78,.12)]), curve([(0,-.2),(3.6,-.5),(4.62,.75)]))
+mix *= curve([(0,.65),(.08,1),(4.63,1),(SECONDS,0)])[:,None]
+with wave.open(sys.argv[1], "wb") as out:
+    out.setparams((2,2,RATE,0,"NONE",""))
+    out.writeframes((np.tanh(mix*1.32)*29400).astype("<i2").tobytes())

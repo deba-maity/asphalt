@@ -1,7 +1,14 @@
 import { vehicleAsset } from "./vehicle-model.js";
 
 const urls=import.meta.glob("./models/fleet/*.glb",{eager:true,query:"?url&race-model",import:"default"});
+const closeups=import.meta.glob("./models/film-cars/*.glb",{eager:true,query:"?url&race-model",import:"default"});
 const assets=new Map();
+export function filmFleet(slug){
+  const url=closeups["./models/film-cars/"+slug+".glb"];
+  if(!url)return null;
+  if(!assets.has(url))assets.set(url,vehicleAsset(url));
+  return assets.get(url);
+}
 export function fleetModel(slug) {
   if(!assets.has(slug)) {
     const url=urls["./models/fleet/"+slug+".glb"];
@@ -10,9 +17,12 @@ export function fleetModel(slug) {
   return assets.get(slug);
 }
 
-export function createFleetCar(root,data,paint) {
+export function createFleetCar(root,data,paint,film=false) {
   const bodies=[],wings=[];
-  const built=fleetModel(data.spec.asset).instance(root,data,paint,data.spec.name,29,(group,level,index,rig)=>{
+  const closeup=film?filmFleet(data.spec.asset):null;
+  const model=closeup?.loaded?closeup:fleetModel(data.spec.asset);
+  data.filmDetail=!!(closeup && model===closeup);
+  const built=model.instance(root,data,paint,data.spec.name,29,(group,level,index,rig)=>{
     const body=group.getObjectByName(level+"_Body");
     bodies.push(body);
     const wing=body.getObjectByName(level+"_Aero");

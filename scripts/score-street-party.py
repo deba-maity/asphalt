@@ -73,11 +73,20 @@ def render(kind, length):
         for note,at in [(79,19.81),(86,19.87)]:
             place(at,tone(note,.87,(1,.41,.15)),.106,.15)
     else:
-        # Glasses touch in the close-up, then the two pairs of footsteps cross the music.
-        nearby("hey",.31,.54,-.48);nearby("yeah",2.19,.28,.57);nearby("look",3.98,.4,-.35);nearby("cheers",5.96,.69,.48)
-        for note,at in [(96,5.91),(103,5.93)]:place(at,tone(note,.43,(1,.16,.07)),.13,.32)
-        for i in range(7):
-            shoes(7.02+i*.44,-.18);shoes(7.19+i*.43,.27)
+        # Let the grid engines arrive before the cut out of the circle.
+        # Close glass, the DJ and the crowd occupy different positions in stereo.
+        mix*=np.interp(t,[0,7.3,9.12,11.6,13.4],[.87,1,.88,.48,.34])[:,None]
+        nearby("hey",.31,.44,-.48);nearby("yeah",3.79,.42,.57)
+        nearby("cheers",5.20,.64,.46);nearby("look",8.80,.50,-.54)
+        for note,at in [(96,5.34),(103,5.39)]:place(at,tone(note,.51,(1,.22,.08)),.27,.31)
+        for i in range(13):
+            clap(3.55+i*.243,.048+(i%4)*.008,(-1)**i*.55)
+        engine=np.frombuffer(subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-v","error","-i",
+            str(out.parent/"engines/eight.mp3"),"-af","highpass=f=65,lowpass=f=2500","-ar",str(rate),"-ac","1","-f","f32le","pipe:1"]),"<f4")
+        age=time(4.45)
+        rev=engine[(np.cumsum(np.interp(age,[0,1.6,2.4,3.6,4.45],[.86,.98,1.27,1.02,1.3])).astype(int))%len(engine)]
+        rev*=np.interp(age,[0,.42,1.8,2.40,3.5,4.45],[0,.30,.54,.66,.41,.56])
+        place(8.95,rev,.82,-.33)
     mix*=np.minimum(t/.13,1)[:,None]*np.clip((length-t)/.25,0,1)[:,None]
     raw=(np.tanh(mix*1.28)*27000).astype("<i2").tobytes()
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","s16le","-ar",str(rate),"-ac","2","-i","pipe:0","-b:a","112k",str(out/("street-"+kind+"-mix.mp3"))],input=raw,check=True)
@@ -92,6 +101,9 @@ def voice_timing():
         tracks[name]="".join(str(round(n*9)) for n in levels)
     (out/"street-phrasing.json").write_text(json.dumps(tracks,indent=2)+"\n",encoding="utf8")
 
-voice_timing()
-render("party",13.4)
-render("finish",21.2)
+if __name__ == "__main__":
+    import sys
+    scene=sys.argv[1] if len(sys.argv)>1 else "all"
+    if scene=="all":voice_timing()
+    if scene in ("all","party"):render("party",13.4)
+    if scene in ("all","finish"):render("finish",21.2)

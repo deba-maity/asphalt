@@ -10,13 +10,14 @@ export function rigBoardingDoors(car) {
   const length=tail-nose, height=body.top-body.bottom;
   const truck=["heavy","monster"].includes(car.userData.spec.kind);
   const lower=body.bottom+height*(truck?.28:.17), upper=body.bottom+height*(truck?.84:.94);
-  const fore=nose+length*(truck?.25:.29), aft=nose+length*(truck?.59:.66);
+  const fourDoor=/hatch|sedan|police|suv/i.test(car.userData.spec.asset||"");
+  const fore=nose+length*(truck?.25:.295), aft=nose+length*(truck?.58:fourDoor?.552:.633);
   const dimensions=new THREE.Vector4(lower,upper,fore,aft);
   const hinges=[-1,1].map(side=>{
     const pivot=new THREE.Group();pivot.name=side<0?"Driver door hinge":"Passenger door hinge";
     pivot.position.set(side*halfWidth*.90,lower,fore);return pivot;
   });
-  const originals=[], copies=new Set(), trimGeometries=[];
+  const originals=[], levels=[], copies=new Set(), trimGeometries=[];
   const cabin=new THREE.MeshStandardMaterial({color:0x191b1d,roughness:.91,side:THREE.DoubleSide});
   const trim=new THREE.MeshStandardMaterial({color:0x4a4949,roughness:.57,metalness:.23});
   copies.add(cabin);copies.add(trim);
@@ -43,7 +44,7 @@ export function rigBoardingDoors(car) {
         float fore=bayDoor.z+max(h-.52,0.)*(bayDoor.w-bayDoor.z)*.57;
         float aft=bayDoor.w-max(h-.55,0.)*(bayDoor.w-bayDoor.z)*.29;
         bool inPanel=h>0. && h<1. && bayPoint.z>fore && bayPoint.z<aft
-          && abs(bayPoint.x)>bayWidth*mix(.63,.49,clamp(h,0.,1.));
+          && abs(bayPoint.x)>bayWidth*mix(.78,.66,clamp(h,0.,1.));
         `+condition);
     };
     return m;
@@ -52,7 +53,12 @@ export function rigBoardingDoors(car) {
   const candidates=[];
   function visit(node){
     if(!node.visible || excluded.has(node))return;
-    if(node.isLOD){if(node.levels[0])visit(node.levels[0].object);return;}
+    if(node.isLOD && node.levels.length){
+      levels.push([node,node.autoUpdate,node.levels.map(l=>l.object.visible)]);
+      node.autoUpdate=false;
+      node.levels.forEach((l,i)=>{l.object.visible=i===0;});
+      visit(node.levels[0].object);return;
+    }
     if(node.isMesh && !node.isSkinnedMesh && !node.isInstancedMesh)candidates.push(node);
     for(const child of node.children)visit(child);
   }
@@ -83,18 +89,31 @@ export function rigBoardingDoors(car) {
     const mesh=new THREE.Mesh(geometry,mat);mesh.position.set(x,y,z);parent.add(mesh);
   }
   const fittings=new THREE.Group();car.add(fittings,...hinges);
+  const span=aft-fore;
+  const upholstery=new THREE.MeshStandardMaterial({color:0x2d2c2d,roughness:.91});copies.add(upholstery);
+  const rimGeometry=new THREE.TorusGeometry(Math.min(.17,halfWidth*.16),.018,8,28);trimGeometries.push(rimGeometry);
+  const rim=new THREE.Mesh(rimGeometry,cabin);rim.rotation.x=-.38;
+  rim.position.set(-halfWidth*.41,lower+height*.35,fore+.10);fittings.add(rim);
+  fitting(fittings,cabin,0,lower+height*.31,fore-.045,halfWidth*1.38,.15,.25);
   for(const [i,side] of [-1,1].entries()){
-    const span=aft-fore;
     fitting(hinges[i],cabin,-side*halfWidth*.15,(upper-lower)*.27,span*.48,.035,(upper-lower)*.33,span*.83);
     fitting(hinges[i],trim,-side*halfWidth*.18,(upper-lower)*.36,span*.51,.045,.032,span*.33);
-    fitting(fittings,cabin,side*halfWidth*.37,lower+.10,(fore+aft)*.5,halfWidth*.48,.15,span*.61);
-    fitting(fittings,cabin,side*halfWidth*.37,lower+(upper-lower)*.41,fore+span*.78,halfWidth*.47,(upper-lower)*.66,.15);
+    fitting(fittings,upholstery,side*halfWidth*.37,lower+.10,(fore+aft)*.5,halfWidth*.48,.15,span*.61);
+    fitting(fittings,upholstery,side*halfWidth*.37,lower+(upper-lower)*.32,fore+span*.78,halfWidth*.47,(upper-lower)*.49,.15);
+    fitting(fittings,upholstery,side*halfWidth*.37,lower+(upper-lower)*.65,fore+span*.79,halfWidth*.26,(upper-lower)*.18,.12);
   }
   // Keep closed showroom panels exactly as authored until a handle moves.
   function open(left,right){
     hinges[0].rotation.y=-left*1.06;hinges[1].rotation.y=right*1.06;
   }
-  return {halfWidth,doorZ:fore+(aft-fore)*.46,seatY:lower+.14,open,dispose(){
+  function handle(side,target){
+    const hinge=hinges[side<0?0:1];
+    return hinge.localToWorld(target.set(side*halfWidth*.081,(upper-lower)*.33,span*.78));
+  }
+  return {halfWidth,doorZ:fore+span*.47,seatY:lower+.14,open,handle,dispose(){
+    for(const [lod,auto,visible] of levels){
+      lod.autoUpdate=auto;lod.levels.forEach((l,i)=>{l.object.visible=visible[i];});
+    }
     for(const [mesh,original] of originals)mesh.material=original;
     for(const hinge of hinges)hinge.removeFromParent();
     fittings.removeFromParent();

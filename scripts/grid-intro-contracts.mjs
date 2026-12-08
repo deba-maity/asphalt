@@ -18,7 +18,7 @@ try {
     if(format)requests.push(format[1]);
   });
   await page.route("**/blank",route=>route.fulfill({contentType:"text/html",body:"<main></main>"}));
-  async function start(fallback,failAll=false,quality="quality") {
+  async function start(fallback,failAll=false,quality="quality",bike=false) {
     await page.goto(new URL("blank",url).href);
     requests.length=0;
     await page.unroute("**/grid-start.*");
@@ -31,7 +31,7 @@ try {
     }
     if(fallback==="error")await page.route("**/grid-start.*",route=>
       failAll || route.request().url().includes(".mp4")?route.abort():route.continue());
-    await page.evaluate(async ({fallback,quality})=>{
+    await page.evaluate(async ({fallback,quality,bike})=>{
       document.documentElement.dataset.quality=quality;
       const canPlay=HTMLMediaElement.prototype.canPlayType;
       HTMLMediaElement.prototype.canPlayType=function(type){
@@ -41,11 +41,11 @@ try {
       const {playGridIntro}=await import("/src/grid-intro.js");
       const log=window.film={finish:0,playing:0,ended:0,src:""};
       const layer=document.querySelector("main");
-      window.cancelFilm=playGridIntro(layer,false,()=>log.finish++,()=>{
+      window.cancelFilm=playGridIntro(layer,false,flagDropped=>{log.finish++;log.dropped=flagDropped;},()=>{
         log.playing++;log.src=layer.querySelector("video").currentSrc;
-      });
+      },null,bike);
       layer.querySelector("video")?.addEventListener("ended",()=>log.ended++);
-    },{fallback,quality});
+    },{fallback,quality,bike});
   }
   async function finish() {
     try {
@@ -66,6 +66,7 @@ try {
   for(const fallback of ["codec","error","slow"]) {
     await start(fallback);
     const report=await finish();
+    assert.equal(report.dropped,true,"Full flag performance releases the grid");
     assert.equal(report.ended,1,JSON.stringify({fallback,requests,report}));
     assert.equal(report.playing,1);
     assert.match(report.src,/\.webm(?:$|\?)/);
@@ -73,16 +74,18 @@ try {
   }
   await page.setViewportSize({width:844,height:390});
   {
-    await start("codec",false,"battery");
+    await start("codec",false,"battery",true);
     await page.waitForFunction(()=>window.film.playing===1,null,{polling:150,timeout:60000});
     const selected=await page.locator("video").evaluate(v=>{
       const size=[v.videoWidth,v.videoHeight];v.currentTime=Math.max(0,v.duration-.4);return size;
     });
     assert.deepEqual(selected,[640,360],"Battery selects the smaller film");
-    assert.match((await finish()).src,/-mobile\.webm(?:$|\?)/);
+    assert.match((await finish()).src,/-bike-mobile\.webm(?:$|\?)/);
   }
   await start("error",true);
-  assert.equal((await finish()).playing,0);
+  const unavailable=await finish();
+  assert.equal(unavailable.playing,0);
+  assert.equal(unavailable.dropped,false,"An unavailable flag film keeps the start countdown");
   for(const method of ["button","keyboard","cancel"]) {
     await start("");
     if(method==="cancel"){
@@ -92,7 +95,7 @@ try {
     } else {
       if(method==="button")await page.locator(".skip-film").click();
       else await page.keyboard.press("Escape");
-      await finish();
+      assert.equal((await finish()).dropped,false,"Skipping before the flag retains the countdown");
       await page.keyboard.press("Enter");
       assert.equal(await page.evaluate(()=>window.film.finish),1);
     }

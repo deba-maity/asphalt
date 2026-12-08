@@ -425,7 +425,7 @@
 .start-photo video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 57%; }
 .co-driver-choice { display:flex; align-items:center; gap:.7em; width:fit-content; font:600 .93rem "Barlow Condensed",sans-serif; color:#ede8dc; }
 .co-driver-choice select { color:inherit; background:#192321; border:1px solid #718078; border-radius:3px; min-height:32px; padding:2px 8px; }
-.street-film { position:absolute; inset:0; z-index:12; isolation:isolate; overflow:hidden; background:#090b0e; }
+.street-film { position:absolute; inset:0; z-index:12; isolation:isolate; container-type:size; overflow:hidden; background:#090b0e; }
 .street-film canvas,.street-film video,.street-film-image { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
 .street-film [hidden] { display:none; }
 .street-film .film-matte { position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 7vw #08060a30; }
@@ -436,3 +436,9 @@
 .lobby-view { position:relative; isolation:isolate; }
 .crew-lobby-party { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; background-size:cover; background-position:center; opacity:.28; }
 .crew-lobby-party video { width:100%; height:100%; object-fit:cover; }
+
+.street-phone-frame { position:absolute; left:50%; top:50%; width:min(100cqw,calc(100cqh * 16 / 9)); aspect-ratio:16/9; transform:translate(-50%,-50%); pointer-events:none; }
+.street-vehicle-insert { position:absolute; inset:0; overflow:hidden; border-radius:1.1%; transform-origin:0 0; visibility:hidden; }
+.street-vehicle-insert::after { content:""; position:absolute; inset:0; background:linear-gradient(125deg,#bad8f61b,transparent 52%,#efd2c70d); }
+.street-vehicle-insert.on-camera { visibility:visible; }
+.street-film .street-vehicle-insert canvas { display:block; width:100%; height:100%; filter:blur(1.5px) contrast(.96); }

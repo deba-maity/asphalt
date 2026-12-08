@@ -1,3 +1,5 @@
+import {filmLight} from "./film-light.js";
+import {filmFleet} from "./fleet.js";
 import { bodyContact } from "./contact.js";
 import { TrafficPasses } from "./traffic-passes.js";
 import { openingCountdown } from "./getaway-timeline.js";
@@ -269,7 +271,7 @@ export class Game {
     return Promise.all([this.courseRequest,mode === "escape" ? this.getawayRequest : null,loadDistrictLayout(map.id,this.qualityMode === "battery")]);
   }
 
-  mountPreview(host, spec, color) {
+  mountPreview(host, spec, color, gridInsert = false) {
     if (!host?.isConnected || this.running) return;
     this.clearPreview(false);
     this.prepareRenderer();
@@ -277,7 +279,7 @@ export class Game {
     // The showroom and race never draw together. Moving the existing canvas
     // keeps the graphics context, shader cache and environment probe warm.
     const renderer = this.renderer;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = gridInsert ? .82 : 1.18;
     renderer.shadowMap.enabled = false;
     renderer.domElement.className = "preview-canvas";
     renderer.domElement.style.removeProperty("width");
@@ -298,41 +300,46 @@ export class Game {
     workshop.geometry.deleteAttribute("normal");
     workshop.renderOrder=-1000;workshop.frustumCulled=false;workshop.visible=false;scene.add(workshop);
     scene.environment = this.environment;
-    scene.environmentIntensity = 1.12;
+    scene.environmentIntensity = gridInsert ? .82 : 1.12;
+    if(gridInsert)scene.environmentRotation.y=-.97;
 
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 120);
+    const camera = new THREE.PerspectiveCamera(gridInsert ? 36 : 34, 1, 0.05, 120);
 
     const stage = new THREE.Group();
 
     scene.add(stage);
 
-    const vehicle = createVehicle(spec, color);
-    if (spec.asset && !vehicle.userData.asset) {
-      loadVehicleDetail(spec,true)?.then(() => {
+    const detailedInsert=gridInsert && !this.lowPower && host.clientWidth>=640;
+    const vehicle = createVehicle(spec, color, false, detailedInsert);
+    const filmCar=detailedInsert && filmFleet(spec.asset);
+    if (filmCar && !vehicle.userData.filmDetail || spec.asset && !vehicle.userData.asset) {
+      const requested=filmCar?filmCar.load(true):loadVehicleDetail(spec,true);
+      requested?.then(() => {
         if (this.preview?.vehicle === vehicle) {
-          this.mountPreview(host, spec, "#" + vehicle.userData.paint.color.getHexString());
+          this.mountPreview(host, spec, "#" + vehicle.userData.paint.color.getHexString(), gridInsert);
         }
       }).catch(() => {}); // The playable mesh stays available if the model download fails.
     }
+    if(gridInsert && vehicle.userData.rider)vehicle.userData.rider.lod.visible=false;
     stage.add(vehicle);
 
-    const hemi = new THREE.HemisphereLight(0xc6dce2, 0x121b18, 1.25);
+    const hemi = new THREE.HemisphereLight(0xc6dce2, 0x121b18, gridInsert?.44:1.25);
 
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfff3df, 2.35);
+    const key = new THREE.DirectionalLight(gridInsert ? 0xffc28c : 0xfff3df, gridInsert ? .85 : 2.35);
 
     key.position.set(5.5, 8.5, 6);
 
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0xb8cdd9, 2.3);
+    const rim = new THREE.DirectionalLight(gridInsert ? 0x82b7e6 : 0xb8cdd9, gridInsert ? 1.36 : 2.3);
 
     rim.position.set(-6, 4.5, -5);
 
     scene.add(rim);
 
-    const fill = new THREE.DirectionalLight(0xc5e2d4, .86);
+    const fill = new THREE.DirectionalLight(0xc5e2d4, gridInsert?.35:.86);
 
     fill.position.set(7, 2.5, -5);
 
@@ -351,6 +358,20 @@ export class Game {
     scene.add(backGlow);
 
     const hull=vehicle.userData.footprint,previewSurfaceY=-.4;
+    if(gridInsert && !this.lowPower){
+      // Catch the key light on the photographed pavement at the tyre contact plane.
+      // The street and crowd remain visible through this receiver.
+      const receiver=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.ShadowMaterial({opacity:.68,depthWrite:false}));
+      receiver.rotation.x=-Math.PI/2;receiver.position.y=previewSurfaceY-.006;
+      receiver.receiveShadow=true;receiver.renderOrder=-2;scene.add(receiver);
+      renderer.shadowMap.enabled=true;key.castShadow=true;
+      key.shadow.mapSize.set(512,512);
+      Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.2,far:17});
+      key.shadow.bias=-.0003;key.shadow.normalBias=.018;
+      vehicle.traverse(node=>{
+        if(node.isMesh && !node.material.transparent)node.castShadow=true;
+      });
+    }
     const targetY=previewSurfaceY+getVehicleGroundOffset(vehicle);
     alignVehicleToSurface(vehicle,previewSurfaceY);
     const aimY=targetY+(hull.top+hull.bottom)*.5;
@@ -363,7 +384,7 @@ export class Game {
 
     let active = true;
     let lastPreviewTime = 0;
-    let wakeUntil = performance.now() + (this.reducedMotion ? 0 : 1800);
+    let wakeUntil = performance.now() + (this.reducedMotion || gridInsert ? 0 : 1800);
     let drag = null;
     let turn = spec.kind==="bike"?-1.24:-1.46;
     let entranceTurn=this.reducedMotion?0:.16;
@@ -375,19 +396,23 @@ export class Game {
 
     function cropWorkshop(){
       const uniforms=workshop.material.uniforms,photo=uniforms.t2D.value?.image;
-      if(!photo)return;
+      if(!photo || gridInsert)return;
       const scale=width/height/(photo.width/photo.height);
       const x=Math.min(1,scale),y=Math.min(1,1/scale);
       uniforms.uvTransform.value.setUvTransform((1-x)*.5,(1-y)*.5,x,y,0,0,0);
     }
     const resize = () => {
-      const rect = host.getBoundingClientRect();
+      const rect = gridInsert ? {width:host.clientWidth,height:host.clientHeight} : host.getBoundingClientRect();
 
       width = Math.max(180, Math.floor(rect.width || 520));
 
       height = Math.max(180, Math.floor(rect.height || 330));
+      if(gridInsert){
+        width=Math.round(Math.min(width,height*16/9,540));
+        height=Math.round(width*9/16);
+      }
 
-      const studioScale=this.lowPower?1:1.35;
+      const studioScale=gridInsert || this.lowPower?1:1.35;
       renderer.setPixelRatio(pixelRatioFor(width,height,Math.max(devicePixelRatio,studioScale),studioScale,
         this.lowPower?360000:510000,760));
       cropWorkshop();
@@ -407,6 +432,29 @@ export class Game {
       wake();
     };
 
+    // Keep the body still. A short dolly travels past the front wheel and the
+    // reflector across the glass, with framing scaled to the actual vehicle.
+    const halfWidth=Math.max(...hull.points.map(point=>Math.abs(point.x)));
+    const nose=Math.min(...hull.points.map(point=>point.z));
+    function drawInsert(progress){
+      if(!active || !host.isConnected || !workshop.visible || thisGame.displayLost)return false;
+      const p=THREE.MathUtils.clamp(progress,0,1);
+      const bike=spec.kind==="bike",h=Math.max(.8,2*halfHeight);
+      const aimX=halfWidth*(bike?.12:.43), aimZ=nose*(bike?.36:.80);
+      stage.rotation.y=0;
+      const plate=Math.min(31,Math.floor(p*32));
+      workshop.material.uniforms.uvTransform.value.setUvTransform((plate%8)/8,(3-Math.floor(plate/8))/4,1/8,1/4,0,0,0);
+      if(bike){
+        camera.position.set(halfWidth*1.40+1.75-.28*p,previewSurfaceY+h*(.64-.04*p),aimZ+.55-1.83*p);
+        camera.lookAt(aimX,previewSurfaceY+h*.56,aimZ-.19*p);
+      }else{
+        camera.position.set(halfWidth*.8+1.44+.48*p,previewSurfaceY+h*(.70-.10*p),nose-1.88+1.35*p);
+        camera.lookAt(aimX,previewSurfaceY+h*(.54-.07*p),aimZ-.13*p);
+      }
+      key.position.set(4.2-p*1.9,4.9,-4.4+p*1.75);
+      renderer.render(scene,camera);
+      return true;
+    }
     const observer = new ResizeObserver(resize);
 
 
@@ -416,7 +464,7 @@ export class Game {
 
     const tick = (stamp = performance.now()) => {
       this.previewFrame = 0;
-      if (!active || document.hidden) return;
+      if (!active || document.hidden || gridInsert) return;
       const fps=drag?(this.lowPower?24:30):15;
       if (stamp - lastPreviewTime < 1000 / fps - .5) {
         this.previewFrame = requestAnimationFrame(tick); return;
@@ -437,7 +485,7 @@ export class Game {
       if (stamp < wakeUntil) this.previewFrame = requestAnimationFrame(tick);
     };
     function wake() {
-      if (active && !document.hidden && !thisGame.displayLost && !thisGame.previewFrame)
+      if (active && !gridInsert && !document.hidden && !thisGame.displayLost && !thisGame.previewFrame)
         thisGame.previewFrame = requestAnimationFrame(tick);
     }
     const thisGame = this;
@@ -457,7 +505,7 @@ export class Game {
       else wake();
     };
     host.style.touchAction = "pan-y";
-    host.setAttribute("aria-label", "Vehicle preview. Drag to rotate.");
+    if(!gridInsert)host.setAttribute("aria-label", "Vehicle preview. Drag to rotate.");
     host.addEventListener("pointerdown", down);
     host.addEventListener("pointermove", move);
     host.addEventListener("lostpointercapture", release);
@@ -466,13 +514,15 @@ export class Game {
     resize();
     observer.observe(host);
     vehicle.userData.shadowReady?.then(wake);
-    this.studioLighting().then(texture=>{
-      if(active && scene.environment!==texture){scene.environment=texture;wake();}
+    (gridInsert?filmLight("meet"):this.studioLighting()).then(texture=>{
+      if(active && texture && scene.environment!==texture){scene.environment=texture;wake();}
     });
-    this.workshopPlate??=new THREE.TextureLoader().loadAsync(new URL("./garage/workshop.webp",import.meta.url).href)
+    const plateKey=gridInsert?"gridInsertPlate":"workshopPlate";
+    const plateURL=gridInsert?new URL("./cinematic/grid-detail-backdrop.webp",import.meta.url).href:new URL("./garage/workshop.webp",import.meta.url).href;
+    this[plateKey]??=new THREE.TextureLoader().loadAsync(plateURL)
       .then(texture=>{texture.colorSpace=THREE.SRGBColorSpace;return texture;})
-      .catch(()=>{this.workshopPlate=null;});
-    this.workshopPlate.then(texture=>{
+      .catch(()=>{this[plateKey]=null;});
+    this[plateKey].then(texture=>{
       if(!active || !texture)return;
       workshop.material.uniforms.t2D.value=texture;workshop.visible=true;cropWorkshop();wake();
     });
@@ -485,6 +535,7 @@ export class Game {
       host,
       vehicle,
       redraw: wake,
+      drawInsert,
       recolor(paint) { setVehicleColor(vehicle, paint); wake(); },
 
       dispose: () => {
@@ -495,6 +546,7 @@ export class Game {
         host.removeEventListener("lostpointercapture", release);
         document.removeEventListener("visibilitychange", visibility);
         observer.disconnect();
+        if(gridInsert)key.shadow.dispose();
         this.gpuResources.remember(scene);
 
         scene.traverse((o) => {
@@ -640,6 +692,7 @@ export class Game {
     this.player = this.makeActor(config.vehicle, config.color, false, "YOU");
 
     this.getaway = config.mode.id === "escape" ? new this.Getaway(this.world,config.difficulty) : null;
+    this.getaway?.crew.prepareVehicle(config.vehicle,config.color,!this.lowPower);
     const startGate = this.getaway?.departureGate ?? 0;
     const startLine = this.world.gateLines[startGate];
     this.player.mesh.position.copy(startLine.point);
@@ -695,7 +748,8 @@ export class Game {
 
     this.phase = "countdown";
 
-    this.countdown = config.mode.id === "escape" && !config.network ? openingCountdown : 3.2;
+    this.countdown = config.mode.id === "escape" && !config.network ? openingCountdown :
+      config.flagDropped && !config.network && ["race","sprint"].includes(config.mode.id) ? 0 : 3.2;
 
     this.elapsed = 0;
 
@@ -712,7 +766,7 @@ export class Game {
     this.shake = 0;
 
     // Show this grid immediately, even when a phone's first frame arrives late.
-    this.callbacks.countdown?.(this.countdown>3.2?"":"3");
+    this.callbacks.countdown?.(this.countdown>3.2?"":this.countdown===0?"GO!":"3");
     this.callbacks.hud?.(this.hudState());
     if (this.displayLost) this.togglePause();
     else this.animationFrame=requestAnimationFrame(this.frameCallback);
@@ -1743,6 +1797,7 @@ export class Game {
     if (this.displayLost || this.callbacks.covered?.(this)) return;
     // Resizing clears WebGL's drawing buffer. Paint the road in the same frame.
     this.applyRenderScale();
+    if (this.getaway?.crew.curb.render(this,this.getaway.crew)) return;
     if (this.player && this.world) {
       const { x, z } = this.player.mesh.position;
       this.world.guidanceFocus.set(x, z);

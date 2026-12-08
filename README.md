@@ -6,7 +6,7 @@ The Metro LX hatchback and Arden SE sedan are yours from the start. Finish a Spr
 
 For a quick solo run, choose **Daily time trial** on the home screen. Everyone gets the same circuit and vehicle until midnight UTC. Beat your saved daily time or send a friend the challenge link from the results screen.
 
-Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps. Select a district, route, vehicle and paint. Mira takes the passenger seat by default. The **Co-driver** menu also offers the other five partners and a solo seat. **Start race** takes you to the roadside party and then the starting flag. Both scenes advance automatically.
+Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps. Select a district, route, vehicle and paint. Mira takes the passenger seat by default. The **Co-driver** menu also offers the other five partners and a solo seat. **Start race** takes you to the roadside party and then the starting flag. Both scenes advance automatically. Watching the flag fall releases the grid. Skipping early gives you the road countdown.
 
 To hear your selected vehicle before the race, choose **Hear on track** in the garage with game audio enabled.
 
@@ -39,7 +39,7 @@ To try the Azure Run shortcut comparison, pick **Race → 3 laps → Via shortcu
 
 Distances come from the driven centreline. Straight lengths are rounded to the nearest ten metres. On the route cards, ≈ is an estimated event time based on Apex GT runs. Switch between **Main circuit** and **Via shortcuts** on the district screen to preview the line and distance. In the race, the arrow shows the next turn and the name above it identifies the street or shortcut. An amber call gives an entry speed when you need to brake. The striped paint marks the inside of a bend. Each revised circuit has its own lap records and ghosts. Older challenge links still open the same car and district and identify the previous layout.
 
-In **Police Escape**, the driver and his partner take the cash at Meridian Reserve, run for the exit and climb into the vehicle you picked. You take control with three wanted stars and three patrol units on the street. Follow the green gates to the helicopter **H** on the minimap. Each of the three barricades leaves a signed lane open. Traffic brakes and pulls over for the sirens. A clean near miss can earn up to 8% nitro.
+In **Police Escape**, the crew takes the cash at Meridian Reserve, runs through the garage and climbs into the vehicle you picked. You take control with three wanted stars and three patrol units on the street. Follow the green gates to the helicopter **H** on the minimap. Each of the three barricades leaves a signed lane open. Traffic brakes and pulls over for the sirens. A clean near miss can earn up to 8% nitro.
 
 At three stars the patrol helicopter can mark a patch of open road and fire. Change lanes or brake before reaching the marked patch. Overhead cover breaks the lock. The first volley that connects leaves 1 HP. A second confirmed hit ends the escape with **Wasted**. If you stay stopped beside an active cruiser, officers get out, approach and call **Busted**. Drive clear during the warning to break the arrest. Stay at least 90 metres ahead of every unit and out of air contact for six seconds to lose a wanted star.
 
@@ -115,7 +115,7 @@ node scripts/road-clearance.mjs
 
 Browser checks use headless Chromium and SwiftShader, with no desktop window or desktop input. Their frame counts are budget checks, not native performance measurements. `node scripts/endurance.mjs 3600 LABEL` freezes runtime files, steps simulation for a real-time hour and samples software rendering at checkpoints. Results go to ignored `artifacts/`.
 
-The Apex GT adapts the Khronos Car Concept. The extended car and bike fleet uses models by Vinish and Innerscene. The grid starter and patrol officer use Microsoft Rocketbox characters. Attribution and adaptation details are in the [game credits](credits.html). Original street textures, the grid film and its rebuild instructions are in the [art notes](docs/grid-art.md).
+The Apex GT adapts the Khronos Car Concept. The extended car and bike fleet uses models by Vinish and Innerscene. Alena Darmel filmed the grid starter. The animated getaway crew and patrol officer use Microsoft Rocketbox characters. Attribution and adaptation details are in the [game credits](credits.html). Original street textures, the grid film and its rebuild instructions are in the [art notes](docs/grid-art.md).
 
 The touring asset is adapted from **BMW 1 Series M In Cycles by Mike Pan**, under **CC BY-SA 3.0**, including the adaptation. See [model attribution](public/assets/touring/LICENSE.txt) and the in-game Settings credits link. Rebuild with `python scripts/fetch-touring.py`, then run `scripts/compile-touring.py` in Blender 4.5.16 with `--background --factory-startup --disable-autoexec --python-exit-code 1`. The source download is pinned by SHA-256. The car, distance mesh and rig metadata are checked for reproducible conversion. Third-party libraries retain their own licenses.
 

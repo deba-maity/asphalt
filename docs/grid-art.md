@@ -1,6 +1,6 @@
 # Let’s Race Baby grid and Meridian art
 
-The original bitmap plates below were made with ImageGen in generate mode and resized to WebP. The flag sweep, vehicle shots, wheel motion and lighting in the starting film are rendered with Three.js. The two films combine synthesized foley, locally synthesized dialogue and the vehicle recordings credited in the game.
+The original bitmap plates below were made with ImageGen in generate mode and resized to WebP. The roadside and getaway openings combine live-action performances, locally mixed sound and the player’s 3D vehicle. [Opening-film credits](../credits.html#opening-films)
 
 ## Mercer Yard and Lou’s Diner
 
@@ -8,13 +8,29 @@ The new set uses a wet brick repair yard at blue hour, a candid contact sheet of
 
 The spoken script is in `src/cinematic/yard-dialogue.json`. The close-ups in `yard-talk/` pair locally synthesized speech with facial movement driven by the recorded dialogue. The six diner films in `after-yard/` use the same separately rigged characters as the yard. Their original sound includes footsteps, a door bell and a coffee cup. `scripts/bake-yard-dialogue.py` and `scripts/capture-diner.mjs` are the corresponding production tools.
 
-## Rebuild the starting film
+## Rebuild the opening films
 
-Install the project's npm dependencies, Playwright Chromium and Python with NumPy. Start the dev server. With ffmpeg on the path, run the following commands from the project directory. The capture uses headless Chromium. It produces H.264 with AAC and a VP9/Opus alternative. The player downloads the first supported version and retries the other if loading fails.
+The 13.42-second roadside edit moves from the dancers to the DJ, friends sharing a fireside toast and a spectator filming the player’s chosen vehicle. The final 64 frames track the spectator’s phone so its display follows the hand in perspective. The 4.79-second start uses a gear change for cars or an ignition key and throttle for bikes. Meridian Reserve runs 10.50 seconds before the camera cuts to the selected vehicle for the last steps and boarding. Cars cut back inside as the courier pulls the striped bag onto his lap. Motorcycles stay with the two riders through the mount.
+
+The two 720p previews include the vehicle shots captured in the game and the stereo mix. [Race opening](evidence/openings/race-opening.mp4) · [Escape Run opening](evidence/openings/escape-opening.mp4)
+
+Install Pillow, NumPy, opencv-python and imageio-ffmpeg. The first build downloads the licensed camera originals. Later builds reuse the cache. The game plays local MP4 or WebM files with embedded sound. The edit also writes the smaller editions, posters and silent menu loop.
 
 ```powershell
-python scripts/grid-sound.py "$env:TEMP/nightshift-grid.wav"
-node scripts/capture-grid-film.mjs http://127.0.0.1:5173/ ffmpeg "$env:TEMP/nightshift-grid.wav" src/cinematic/grid-start.mp4 src/cinematic/grid-start.webm
+python scripts/score-street-party.py party
+python scripts/edit-opening-films.py all --cache artifacts/opening-rushes
+python scripts/bake-opening-light.py --cache artifacts/opening-light
+python scripts/score-getaway.py ffmpeg door
+python scripts/score-getaway.py ffmpeg saddle
+```
+
+The seating and running curves come from CMU’s 120 Hz optical marker data. The seated take supplies the hip drop, chest fold and head recovery. The run supplies the stride length, individual limb directions and time in the air. Install the Python package `c3d` and download the two takes to rebake them. [Run, subject 02 take 03](http://mocap.cs.cmu.edu/subjects/02/02_03.c3d) · [Sit, subject 113 take 15](http://mocap.cs.cmu.edu/subjects/113/113_15.c3d)
+
+```powershell
+python scripts/bake-getaway-motion.py 02_03.c3d 113_15.c3d
+node scripts/compile-fleet.mjs PATH_TO_ORIGINAL_VINISH_GLBS --film hot-hatchback sport-sedan
+python scripts/compile-grid-people.py PATH_TO_CONVERTED_ROCKETBOX --getaway
+node scripts/bake-street-life.mjs PATH_TO_CONVERTED_ROCKETBOX --getaway
 ```
 
 To rebuild the 14.6-second arrival, install Pillow, NumPy and OpenCV for Python. Capture the moving 3D car, then composite and encode the landscape and portrait cuts.
@@ -26,7 +42,7 @@ python scripts/compose-crew-film.py ffmpeg --portrait
 python scripts/pack-grid-films.py ffmpeg grid-lineup
 ```
 
-After rebuilding both the starting and arrival films, run `python scripts/pack-grid-films.py ffmpeg` to regenerate their 640 × 360 Battery versions. They retain the original audio tracks. The vertical arrival film already has its own portrait framing.
+The arrival has a portrait cut and a 640 × 360 Battery edition. The opening-film edit creates its own compact editions.
 
 Rebake street illumination and contact shadows after moving Meridian buildings or street lamps with `node scripts/bake-district-shadows.mjs neon`. Source model authors and licenses appear in the [game credits](../credits.html).
 
@@ -199,17 +215,17 @@ A single photographic cinematic interior insert for a street racing game. We are
 
 ## Meridian Reserve and Kite Two
 
-The bank opener and rooftop extraction are original 24 fps animated scenes. The performers use the same Rocketbox rigs as the live departure and dismount. The offline set supplies the moving camera, the cash and bag animation, police arrival, sliding cabin door, rotors and takeoff. The street-meet driver’s eight-direction atlas comes from the same rig. The in-game helicopter uses a 3D hull with two liveries baked from the aircraft plate. The six grid portraits have individually placed facial landmarks and five expression poses. Their mouth poses follow amplitude tracks sampled from the actual dialogue at 14 Hz. Rebuild them with `python scripts/bake-crew-speech.py ffmpeg` (also requires opencv-python).
+The bank edit ends on approaching patrol lights. At the parked vehicle, the courier’s bag and clothing match the outdoor footage. Camera motion reveals the floor and columns of a photographed garage. The performers reach for the handles, step across the sills and sit. The same costumes and bag continue to the helicopter at extraction. The six grid portraits use individual facial landmarks and five expression poses. Rebuild their speech shapes with `python scripts/bake-crew-speech.py ffmpeg` (requires opencv-python).
 
 Rebuild with Node.js, Playwright Chromium, FFmpeg, and Python with Pillow and NumPy. Run the following from the repository root. The last step also creates matching fallback frames and smaller phone editions. The checked-in voices can be rebuilt independently with `python scripts/bake-getaway-voices.py PATH_TO_KOKORO_CACHE`.
 
 ```sh
 python scripts/bake-airframe.py
-node scripts/capture-getaway.mjs ffmpeg all
-python scripts/score-getaway.py ffmpeg
+node scripts/capture-getaway.mjs ffmpeg pickup
+python scripts/score-getaway.py ffmpeg pickup
 ```
 
-The three source plates were generated with OpenAI ImageGen. The downloadable videos contain original scenes. The shot pacing and street-level pursuit framing were informed by [Rockstar’s GTA V trailers](https://store.steampowered.com/app/271590/Grand_Theft_Auto_V_Legacy/).
+The earlier bank set and the waterfront and helicopter plates were generated with OpenAI ImageGen. The bank edit now uses staged live action. The extraction uses the original animated set.
 
 ### Reserve hall
 
@@ -238,6 +254,6 @@ Four original ImageGen location plates frame the animated cast. The front and re
 - The Marlow's brass canopy and open hotel entrance. [Hotel exterior](../src/cinematic/marlow-hotel.webp)
 - A staffed reception desk and illuminated lift. [Hotel lobby](../src/cinematic/marlow-lobby.webp)
 
-The camera, crowd, car entrances and exits, drink gestures and DJ performance are animated in `src/street-film-stage.js`. The default Metro LX and Mira edit ships as a local video. Other vehicles, paints and partners use the same stage live. The original score, footsteps, crowd voices and dialogue play locally. Rebuild the sound with `scripts/bake-getaway-voices.py` and `scripts/score-street-party.py`, then render the default films, home loop and reduced-motion stills with `node scripts/capture-street-film.mjs PATH_TO_FFMPEG`.
+The finish scene uses the live cast and vehicle in `src/street-film-stage.js`. The Metro LX and Mira also have a pre-rendered version. Other paints, cars and partners use the same scene live. Rebuild the finish with `node scripts/capture-street-film.mjs ffmpeg finish`. The crowd voices, score, footsteps and dialogue play locally. The opening uses the live-action edit above.
 
 The licensed night-race clip from *The Fast and the Furious* and its shooting script informed the cuts between the street, the people and the cars. [Movieclips reference](https://www.youtube.com/watch?v=pZZ60jrw6cg)

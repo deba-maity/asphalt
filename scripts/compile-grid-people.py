@@ -15,13 +15,35 @@ from PIL import Image
 source = Path(sys.argv[1])
 output = Path(__file__).resolve().parents[1] / "src" / "models"
 crew = "--crew" in sys.argv[2:]
-street = "--street" in sys.argv[2:] or crew
+getaway = "--getaway" in sys.argv[2:]
+street = "--street" in sys.argv[2:] or crew or getaway
 if street:
     output = source / "staging"
 output.mkdir(parents=True, exist_ok=True)
 components = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 dimensions = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
+
+def getaway_wardrobe(image, actor):
+    # Re-dye only the original woven fabric islands. The source weave, seams,
+    # buttons, leather, hands and face textures retain the artist's modelling.
+    colors = np.asarray(image, dtype=float) / 255
+    r,g,b = colors[:,:,0],colors[:,:,1],colors[:,:,2]
+    y,x = np.ogrid[:image.height,:image.width]
+    x,y = x/image.width,y/image.height
+    luma = .26*r+.57*g+.17*b
+    def dye(mask, tone, lift=0):
+        value = luma[mask,None]
+        colors[mask] = np.clip(value*np.asarray(tone)+lift,0,1)
+    if actor == "courier":
+        coat = (y<.835) & (b<=r*1.04) & (g>r*.86) & (r>b*.98) & (luma>.025)
+        shirt = (x>.32)&(x<.68)&(y>.42)&(y<.90)&(r>g*1.16)&(g>b*1.08)
+        dye(coat,[.84,1.34,1.10],.016);dye(shirt,[1.71,1.71,1.65],.056)
+    else:
+        knit = (((y>.29)&(y<.49)) | ((x>.336)&(x<.656)&(y<.91))) & (r>g*1.03)&(g>b*1.04)&(r<g*1.38)
+        pants = ((x<.30)|(x>.705))&(y>.53)&(luma<.26)
+        dye(knit,[.68,.93,1.16],.017);dye(pants,[1.48,1.44,1.32],.060)
+    return Image.fromarray(np.uint8(colors*255))
 
 def convert(filename, name):
     raw = (source / (filename + ".glb")).read_bytes()
@@ -87,16 +109,29 @@ def convert(filename, name):
             bitmap = Image.open(source / PureWindowsPath(img["uri"]).name)
             alpha = "opacity" in label
             bitmap = bitmap.convert("RGBA" if alpha else "RGB")
-            side = 512 if crew or not street else 256
+            if getaway and "_body_" in PureWindowsPath(img["uri"]).name:
+                bitmap = getaway_wardrobe(bitmap, name)
+            side = 1024 if getaway else 512 if crew or not street else 256
             bitmap.thumbnail((side, side), Image.Resampling.LANCZOS)
             encoded = io.BytesIO()
             bitmap.save(encoded, "PNG" if alpha else "JPEG", quality=84, optimize=True)
             idx = len(data["materials"])
             data["images"].append(dict(mimeType="image/png" if alpha else "image/jpeg",
                                        bufferView=store(encoded.getvalue())))
-            data["textures"].append({"source": idx})
+            data["textures"].append({"source": len(data["images"])-1})
             appearance = dict(name=label, pbrMetallicRoughness=dict(
-                baseColorTexture={"index": idx}, metallicFactor=0, roughnessFactor=.83))
+                baseColorTexture={"index": len(data["textures"])-1}, metallicFactor=0, roughnessFactor=.83))
+            if getaway and not alpha:
+                normal_file = source / PureWindowsPath(img["uri"]).name.replace("_color.","_normal.")
+                if normal_file.is_file():
+                    detail = Image.open(normal_file).convert("RGB")
+                    detail.thumbnail((1024,1024),Image.Resampling.LANCZOS)
+                    normal_bytes = io.BytesIO()
+                    detail.save(normal_bytes,"JPEG",quality=90)
+                    normal_image = len(data["images"])
+                    data["images"].append(dict(mimeType="image/jpeg",bufferView=store(normal_bytes.getvalue())))
+                    appearance["normalTexture"] = {"index":len(data["textures"]),"scale":.44}
+                    data["textures"].append({"source":normal_image})
             if alpha:
                 appearance.update(alphaMode="MASK", alphaCutoff=.36, doubleSided=True)
             data["materials"].append(appearance)
@@ -128,7 +163,10 @@ def convert(filename, name):
     print(target.name, target.stat().st_size, "bytes")
 
 
-if crew:
+if getaway:
+    convert("Male_Adult_07","courier")
+    convert("Female_Adult_09","lookout")
+elif crew:
     for original, actor in [("07", "mira"), ("14", "vega"), ("04", "hana"), ("03", "sable"), ("09", "jules"), ("15", "noor")]:
         convert("Female_Adult_" + original, actor)
 elif street:

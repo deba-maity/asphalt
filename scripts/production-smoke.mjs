@@ -43,9 +43,22 @@ try{
   await page.locator('[data-action="start"]').click();
   await page.locator('.street-film[data-chapter="party"][data-shot="drinks"]').waitFor();
   assert.equal(await page.locator(".street-film button").count(),1,"Only the optional skip is shown");
+  await page.locator('.street-vehicle-insert.on-camera').waitFor();
+  const phone=await page.locator('.street-vehicle-insert.on-camera').evaluate(host=>{
+    const box=host.getBoundingClientRect();
+    return {fraction:box.width/host.parentElement.clientWidth,height:box.height,canvas:!!host.querySelector('canvas')};
+  });
+  assert(phone.canvas && phone.fraction>.25 && phone.fraction<.46 && phone.height>110,'Vehicle occupies the spectator’s display');
   await page.locator('.grid-intro[data-chapter="flag"]').waitFor();
+  // Record every HUD value across the media-to-race cut, including a short-lived erroneous 3.
+  await page.evaluate(()=>{
+    window.gridSignals=[];
+    const countdown=document.querySelector('#countdown');
+    new MutationObserver(()=>window.gridSignals.push(countdown.textContent)).observe(countdown,{childList:true,characterData:true,subtree:true});
+  });
   await page.locator("#hud").waitFor();
   await page.waitForFunction(()=>document.querySelector('#countdown')?.textContent==='');
+  assert(!(await page.evaluate(()=>window.gridSignals)).some(value=>/^[123]$/.test(value)),'The played flag releases the race without a second count-in');
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 95);
   await page.keyboard.down('ShiftLeft');

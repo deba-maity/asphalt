@@ -34,6 +34,13 @@ try{
   assert(Math.abs(await video.evaluate(v=>v.currentTime)-stopped)<.15,"Pause held the film");
   await act("resume");
   await page.locator('#hud[data-getaway-beat="departure"]').waitFor();await shot("run-to-vehicle");
+  if(!bike){
+    await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.getawayMovie==="cabin" &&
+      document.querySelector(".getaway-film video")?.currentTime>.16);
+    const duration=await video.evaluate(v=>v.duration);
+    assert(Math.abs(duration-35/24)<.12,"The car cuts inside as the striped bag comes aboard");
+    await shot("inside-the-car");
+  }
   await page.waitForFunction(()=>!document.querySelector("#hud").dataset.getawayBeat && document.querySelector("#countdown")?.textContent==="" && document.querySelector("#wanted")?.innerText.includes("★"));
   await page.waitForTimeout(350);assert.equal(await page.locator("#wanted i").count(),3);
   if(!base){

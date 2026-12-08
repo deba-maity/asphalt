@@ -1,8 +1,9 @@
 import {playVoice} from "./street-meet.js";
-import {getawayBeat,openingCountdown,dismountSeconds} from "./getaway-timeline.js";
+import {getawayBeat,openingCountdown,dismountSeconds,gridSeconds,releaseSeconds} from "./getaway-timeline.js";
 
 const fallbackFrame=(chapter,index=0)=>new URL(`./cinematic/getaway-${chapter}-still-${index}.webp`,import.meta.url).href;
-const bankPhoto=fallbackFrame("bank"), cabinPhoto=fallbackFrame("pickup");
+const bankPhoto=fallbackFrame("bank"), cabinPhoto=fallbackFrame("pickup"),carPhoto=fallbackFrame("cabin");
+const insideCut=1.45;
 
 // Both encodings contain the same animation and stereo mix. Choose only one
 // stream; the second is available when a browser cannot decode the first.
@@ -55,7 +56,7 @@ export class GetawayStory {
   stopMovie(){
     this.chapter=null;this.prepared=null;this.sources=[];this.suspended=false;this.video.hidden=true;this.video.pause();
     if(this.video.hasAttribute("src")){this.video.removeAttribute("src");this.video.load();}
-    delete this.hud.dataset.getawayMovie;
+    delete this.hud.dataset.getawayMovie;delete this.hud.dataset.getawayStills;
   }
   nextSource(){
     const source=this.sources.shift();
@@ -84,8 +85,11 @@ export class GetawayStory {
       video.muted=!game.audio.enabled;video.volume=.84;
       if(this.prepared)this.playMovie();
     }
-    if(video.hidden && (!this.prepared || seconds>1)){
-      const frame=fallbackFrame(name,seconds<(name==="bank"?3.6:2.8)?0:seconds<(name==="bank"?7.1:5.9)?2:4);
+    const stills=!!game.reducedMotion;
+    if(stills)this.hud.dataset.getawayStills=name;
+    else delete this.hud.dataset.getawayStills;
+    if(stills || video.hidden && (!this.prepared || seconds>1)){
+      const frame=name==="cabin"?carPhoto:fallbackFrame(name,seconds<(name==="bank"?.88:2.8)?0:seconds<(name==="bank"?4.82:5.9)?2:4);
       if(this.image.getAttribute("src")!==frame)this.image.src=frame;
     }
     if(video.readyState>=2 && !video.error && video.videoWidth){
@@ -97,7 +101,7 @@ export class GetawayStory {
     }
   }
   awaitingFirstFrame(game) {
-    if(!this.chapter || this.chapter!==this.prepared || this.video.readyState>=2 || this.video.error)return false;
+    if(game.reducedMotion || !this.chapter || this.chapter!==this.prepared || this.video.readyState>=2 || this.video.error)return false;
     const opening=this.chapter==="bank" && game.phase==="countdown" && game.countdown>openingCountdown-.35;
     const boarding=this.chapter==="pickup" && game.phase==="extraction" && game.getaway.pickupTime<dismountSeconds+.35;
     if(!opening && !boarding)return false;
@@ -123,7 +127,10 @@ export class GetawayStory {
     const chase=game.getaway;
     if(!chase)return;
     const beat=getawayBeat(game);
-    const movie=beat==="bank"?"bank":beat==="boarding" || beat==="away"?"pickup":null;
+    const departure=gridSeconds+releaseSeconds-game.countdown;
+    const hasInterior=beat==="departure" && game.player.spec.kind!=="bike";
+    const movie=beat==="bank"?"bank":beat==="boarding" || beat==="away"?"pickup":
+      hasInterior && departure>=insideCut?"cabin":null;
     if(!movie && this.chapter)this.stopMovie();
     if(beat!==this.beat){
       this.beat=beat;
@@ -151,12 +158,21 @@ export class GetawayStory {
         if(shot[5])this.voice=playVoice(shot[5],game.audio.enabled,null);
       }else delete this.hud.dataset.getawayBeat;
     }
+    if(hasInterior && !movie && !game.reducedMotion && this.prepared!=="cabin")this.prepare("cabin",this.compactFilm(game));
     if(movie){
-      const seconds=movie==="bank"?openingCountdown-game.countdown:chase.pickupTime-dismountSeconds;
+      if(movie==="cabin"){
+        if(this.image.hidden){this.image.src=carPhoto;this.image.alt="The crew settles into the car with the striped bag.";this.image.hidden=false;}
+      }
+      const seconds=movie==="bank"?openingCountdown-game.countdown:movie==="cabin"?departure-insideCut:chase.pickupTime-dismountSeconds;
       this.showMovie(game,movie,Math.max(0,seconds));
       const caption=movie==="bank"?(seconds>=2.33 && seconds<4.7?"I’ve got the bag. Let’s move.":""):
-        seconds>=3.1 && seconds<5.6?"Your turn. Give me your hand.":seconds>=6.15?"Bags on board. Hang on.":"";
+        movie==="cabin"?"":seconds>=3.1 && seconds<5.6?"Your turn. Give me your hand.":seconds>=6.15?"Bags on board. Hang on.":"";
       const paragraph=this.root.querySelector("p");if(paragraph.textContent!==caption)paragraph.textContent=caption;
+    }
+    if(beat==="departure"){
+      const late=game.countdown<gridSeconds+.95;
+      const target=late?`Reach Kite Two at ${game.config.map.getaway.pickup}. Follow the green gates.`:"";
+      const caption=this.root.querySelector("p");if(caption.textContent!==target)caption.textContent=target;
     }
     if(beat==="arrest" && chase.arrest.time>=3.52){
       this.root.querySelector("h2").textContent="Busted";

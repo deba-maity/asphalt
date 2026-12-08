@@ -10,7 +10,8 @@ import {Object3D, Quaternion, Vector3} from "three";
 if (!process.argv[2]) throw Error("Pass the directory holding the staged Rocketbox models.");
 const staging=resolve(process.argv[2],"staging");
 const crew = process.argv.includes("--crew");
-const out=fileURLToPath(new URL(crew ? "../src/models/crew/" : "../src/models/street-life/",import.meta.url));
+const getaway = process.argv.includes("--getaway");
+const out=fileURLToPath(new URL(getaway ? "../src/models/getaway/" : crew ? "../src/models/crew/" : "../src/models/street-life/",import.meta.url));
 await mkdir(out,{recursive:true});
 await MeshoptSimplifier.ready;
 const io=new NodeIO(), circle=Math.PI*2;
@@ -158,8 +159,8 @@ function bake(doc,r,name,clip,duration) {
     animation.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(sampler));
   }
 }
-for(const name of (crew ? ["mira","vega","hana","sable","jules","noor"] : ["vendor","pedestrian","commuter","beagle"])) {
-  const doc=await io.read(join(staging,name+".glb"));reduceMesh(doc);
+for(const name of (getaway ? ["courier","lookout"] : crew ? ["mira","vega","hana","sable","jules","noor"] : ["vendor","pedestrian","commuter","beagle"])) {
+  const doc=await io.read(join(staging,name+".glb"));if(!getaway)reduceMesh(doc);
   const r=rig(doc,name);
   const performances=name==="vendor"?[["serve",4.2]]:[["wait",3.1],["walk",name==="beagle"?.53:.96]];
   if(name==="pedestrian" || name==="commuter")performances.push(["lead",.96]);
