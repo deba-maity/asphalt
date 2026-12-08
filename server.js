@@ -30,7 +30,7 @@ const http=createServer((req,res)=>{
   vite.middlewares(req,res);
 });
 const {wss}=installLobby(http);
-http.listen(port,host,()=>console.log(`APEX ALIBI: http://localhost:${port}${host==='0.0.0.0'?' (LAN enabled)':' (local only; use npm run dev:lan for a crew)'}`));
+http.listen(port,host,()=>console.log(`LET’S RACE BABY: http://localhost:${port}${host==='0.0.0.0'?' (LAN enabled)':' (local only; use npm run dev:lan for a crew)'}`));
 let stopping=false;
 async function stop(){
   if(stopping)return;stopping=true;

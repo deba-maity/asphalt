@@ -1,5 +1,5 @@
 import { eventLaps } from "./race-format.js";
-import { storage } from "./storage.js";
+import { records as storage } from "./storage.js";
 import { courseRecordId } from "./data.js";
 
 // Place timing gates near thirds of the driven distance. A legal shortcut

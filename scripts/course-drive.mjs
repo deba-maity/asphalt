@@ -23,6 +23,9 @@ try {
     const {tankRange} = await import('/src/race-format.js');
     const { game, ui } = window.__nightshift;
     ui.difficulty=difficulty;
+    // Explicit drivetrain fixtures may request a vehicle outside a new garage.
+    if (!dailyMode && !ui.career.driver.owned.includes(vehicleId))
+      await ui.career.update(driver=>driver.owned.push(vehicleId));
     game.clearPreview(); game.mountPreview = () => {}; game.frame = () => {}; game.audio.setEnabled(false); game.reducedMotion=true;
     // This fixture advances the simulation in a single JS task, while the media decoder runs between tasks.
     game.callbacks.awaitingFilm=()=>false;
@@ -48,7 +51,9 @@ try {
         ui.layer.querySelector("#pit-vignette")?.click();
         click("start");
         if (modeId==="sprint" || modeId==="race") {
-          ui.layer.querySelector('[data-person="mira"]').click();click("confirm-passenger");click("skip-boarding");
+          ui.layer.querySelector(".yard-map-button").click();
+          ui.layer.querySelector('[data-person="mira"]').click();
+          click("confirm-passenger");click("confirm-passenger");click("skip-boarding");
         }
       }
       await game.warmCourse(map,modeId);
@@ -208,30 +213,16 @@ try {
         const classified = [...document.querySelectorAll('.classification li')];
         place = classified.findIndex((row) => row.classList.contains('your-finish')) + 1;
         const finished = field.filter(a => a.finishedAt != null && a.finishedAt < player.finishedAt).length;
-        if (place===1 && game.player.passengerId) {
-          const last=game.standings().at(-1).actor;
-          if (ui.offeredPassenger?.id!==last.passengerId) throw Error("Rematch offer must belong to the last-place car");
-        }
         if (place !== finished + 1 || (trailing && place <= 1)) throw Error('Incorrect earned place: ' + map.id + ' ' + place);
       }
       if(field.length && district && player.passengerId){
-        const scene=document.querySelector('.after-drive');
-        if(scene?.dataset.shot!=='flag')throw Error('The classified finish should open the co-driver reaction');
-        if(place===1){
-          const waitUntil=async condition=>{
-            const deadline=performance.now()+13000;
-            while(!condition()){if(performance.now()>deadline)throw Error('Invited departure did not advance');await new Promise(r=>setTimeout(r,50));}
-          };
-          await waitUntil(()=>scene.dataset.shot==='invite');
-          scene.querySelector('.after-yes').click();
-          await waitUntil(()=>scene.dataset.shot==='door');
-          await scene.querySelector('.after-photo').decode();
-        }
-        if(place>1){
-          const photo=scene.querySelector('.after-photo');await photo.decode();
-          if(!photo.src.includes('regroup-'+player.passengerId))throw Error('A loss should show the actual co-driver speaking');
-        }
-        scene.querySelector('.after-skip').click();
+        click("debrief");const scene=document.querySelector(".after-drive");
+        if (!scene || scene.querySelector(".after-dialog small").textContent!==ui.passenger.name)
+          throw Error("The player's co-driver should react to the earned finish");
+        scene.querySelector(".after-yes").click();
+        scene.querySelector(".after-yes").click();
+        if (scene.querySelector(".after-top span").textContent!=="Lou’s Diner")throw Error("Accepted invitation must reach the diner");
+        scene.querySelector(".after-skip").click();
         if(document.querySelector('.finish-page').hidden)throw Error('Standings must return after the co-driver scene');
       }
       const expectedBranches=useCuts ? world.shortcutRoads : [];
@@ -264,6 +255,6 @@ try {
     }
     if (!laps.length) throw Error('District did not match a course');
     return laps;
-  }, {modeId: process.argv[2] || "time", district: process.argv[3] === "all" ? undefined : process.argv[3], trailing: process.argv[4] === "trailing", benchmark: process.argv[4] === "benchmark", stayMain: process.argv[4] === "main", vehicleId: process.argv[5] || "car0", requestedLaps:Number(process.argv[6] || 3), difficulty:process.env.DRIVE_DIFFICULTY || "medium"});
+  }, {modeId: process.argv[2] || "time", district: process.argv[3] === "all" ? undefined : process.argv[3], trailing: process.argv[4] === "trailing", benchmark: process.argv[4] === "benchmark", stayMain: process.argv[4] === "main", vehicleId: process.argv[5] || "city-hatch", requestedLaps:Number(process.argv[6] || 3), difficulty:process.env.DRIVE_DIFFICULTY || "medium"});
   assert.deepEqual(errors, []); console.log('DRIVEN LAPS', JSON.stringify(result));
 } finally { await browser?.close(); server.kill(); }

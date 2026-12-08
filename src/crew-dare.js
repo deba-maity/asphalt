@@ -2,19 +2,19 @@ const dares = {
   hana: {
     prompt: "Next bend. Hold a thirty-metre drift through the apex.",
     goal: "Drift 30 m through the apex", target: 30, unit: "m",
-    made: "Thirty metres sideways, and now you’re shy? Come in.",
-    missed: "You let go too soon. Here, take my hand instead.",
+    made: "That was the line. Right through the corner.",
+    missed: "We straightened up early. Next run.",
   },
   mira: {
     prompt: "Two seconds of nitro. Hold it down for me.",
     goal: "Hold nitro", target: 2, unit: "s", seconds: 18,
-    made: "That rush? I felt it all the way up here.",
-    missed: "Saving the fireworks for upstairs, were you?",
+    made: "That put some daylight between us.",
+    missed: "Save the rest for the next straight.",
   },
   vega: {
     prompt: "Three gates. Keep your thumb off the nitro.",
     goal: "Pass gates without nitro", target: 3, unit: "gates",
-    made: "A full bottle and a room key. Good night already.",
+    made: "Still a full bottle. That gives us options.",
     missed: "Tomorrow I’m moving that boost button.",
   },
   sable: {
@@ -33,7 +33,7 @@ const dares = {
     prompt: "One-twenty for three seconds. Let me hear it.",
     goal: "Hold 120 km/h", target: 3, unit: "s", seconds: 22,
     made: "That engine’s quiet now. My heart isn’t.",
-    missed: "You eased off. Walk me in nice and slow.",
+    missed: "You backed off at the right time.",
   },
 };
 

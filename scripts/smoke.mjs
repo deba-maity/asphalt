@@ -49,7 +49,7 @@ try {
     if (route.request().resourceType() !== "script") await delayedModels;
     await route.continue();
   };
-  await page.route("**/apex.glb*", holdModel);
+  await page.route("**/hot-hatchback.glb*", holdModel);
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.locator(".start-photo img").waitFor();
   await page.locator('[data-action="garage"]').click();
@@ -70,8 +70,8 @@ try {
   releaseModels();
   await page.waitForFunction(() => Boolean(window.__nightshift.game.preview?.vehicle.userData.asset));
   assert(await page.evaluate(() => window.__nightshift.game.preview.renderer.domElement === window.showroomProbe.canvas),
-    "Installing the Apex GT detail reuses the graphics context");
-  await page.unroute("**/apex.glb*", holdModel);
+    "Installing the starter hatchback detail reuses the graphics context");
+  await page.unroute("**/hot-hatchback.glb*", holdModel);
   await page.locator("#menu-layer .back").click();
   await page.waitForFunction(() => document.querySelector(".start-photo img")?.naturalWidth > 0);
   const homeIdle = await page.evaluate(async () => {
@@ -100,9 +100,11 @@ try {
   await page.locator('[data-action="choose-mode"][data-id="sprint"]').click();
   await page.locator('[data-action="choose-map"]').first().click();
   await page.locator('[data-action="start"]').click();
-  assert.equal(await page.locator(".walk-person").count(), 6, "Reduced motion still shows the starting-grid cast");
+  await page.locator(".yard-map-button").click();
+  assert.equal(await page.locator(".yard-map [data-person]").count(), 6, "All six workstations are reachable with reduced motion");
   await page.locator('[data-person="hana"]').click();
-  await page.getByRole("button", {name: /Ride with Hana/i}).click();
+  await page.getByRole("button", {name: /Want to ride together/i}).click();
+  await page.getByRole("button", {name: /Walk to the car/i}).click();
   await page.locator('[data-action="skip-boarding"]').click();
   await page.waitForFunction(() => window.__nightshift.game.phase === "play");
   const stats = await page.evaluate(async () => {

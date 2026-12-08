@@ -1,6 +1,6 @@
 import {maps,vehicles} from "./data.js";
 import {raceHundredths} from "./timing.js";
-import {storage} from "./storage.js";
+import { records as storage } from "./storage.js";
 
 const dayMS=86400000,mod=(n,m)=>((n%m)+m)%m;
 const rotation={

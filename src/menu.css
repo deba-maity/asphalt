@@ -397,3 +397,27 @@
   .photo-mode header strong { font-size:21px; }
   .photo-zoom { min-width:110px; }
 }
+
+.start-header .driver-account { display:inline-flex;align-items:center;gap:8px;max-width:215px;overflow-wrap:anywhere; }
+.driver-account small,.career-payout {color:#ffb380;font:500 12px/1.3 "DM Mono",monospace;}
+.driver-profile{max-width:550px;margin:8px auto 25px;padding:clamp(18px,4vw,35px);border:1px solid #47504e;background:#1c2323;color:#e7e4d9}
+.driver-profile p,.purchase-hint{line-height:1.45}
+.career-totals{display:flex;gap:clamp(20px,5vw,40px);font:500 13px "DM Mono",monospace}
+.career-totals strong{display:block;font:700 40px/1.1 "Barlow Condensed",sans-serif;color:#ffac77}
+#driver-login{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:22px}
+#driver-login label{grid-column:1/-1;font-weight:600}#driver-login input{min-width:0;background:#111719;color:#eee;border:1px solid #676961;padding:11px;font:inherit}
+.driver-profile .profile-note,.purchase-hint{font-size:14px;color:#d6c0a9}.profile-switch{display:block;padding:7px 0;color:#ffaa76}
+
+.vehicle-chip-premium{display:grid;grid-template-columns:58px minmax(0,1fr);align-content:center;column-gap:7px;row-gap:3px;min-height:75px}
+.vehicle-chip-premium .vehicle-thumbnail{grid-row:1/3;width:58px;max-width:100%}
+.vehicle-chip-premium em{position:static;grid-column:2;white-space:nowrap;font:500 10px/1.2 "DM Mono",monospace;color:#ffbb85;letter-spacing:0;text-align:left}
+.vehicle-chip-premium b{line-height:1.1}
+.start-wordmark{gap:.23em;word-spacing:.06em}
+
+.deploy-lg:disabled,.swatch:disabled{opacity:.55;cursor:default}
+@media(max-width:780px){.start-header{flex-wrap:wrap}.start-header nav{gap:2px;flex-wrap:wrap}.start-header .driver-account{max-width:180px}.start-wordmark{white-space:nowrap}}
+@media(max-width:430px){.start-header nav button{font-size:15px}.start-header .driver-account{max-width:154px;gap:4px}.driver-account small{font-size:10px}#driver-login{grid-template-columns:1fr}}
+
+.vehicle-thumbnail.thumb-city-hatch { background-image:url("./garage/city-hatch.webp"); }
+.vehicle-thumbnail.thumb-street-sedan { background-image:url("./garage/street-sedan.webp"); }
+.vehicle-thumbnail.thumb-city-hatch,.vehicle-thumbnail.thumb-street-sedan { background-size:contain; background-position:center !important; background-repeat:no-repeat; }

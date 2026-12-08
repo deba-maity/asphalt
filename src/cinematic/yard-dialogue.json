@@ -1,0 +1,74 @@
+{
+  "mira": {
+    "name": "Mira",
+    "role": "Local driver",
+    "station": "Route table",
+    "intro": "See this pencil mark? That corner surprised me last week.",
+    "brief": "Stay wide until the second lamp. The road opens up there.",
+    "ride": "Yeah, give me a second to fold this. I’ll call the turns.",
+    "win": "You waited for that second lamp. That was the pass.",
+    "loss": "That last stretch was close. I think we went early.",
+    "invite": "I’m grabbing coffee at Lou’s. Walk over with me?",
+    "coffee": "Here, take the window seat. You can draw me your line."
+  },
+  "vega": {
+    "name": "Vega",
+    "role": "Mechanic · +1 lap of range",
+    "station": "Service bay",
+    "intro": "Hear that fan kick in? Good. She’s ready.",
+    "brief": "Let the engine settle between pulls. I can stretch the tank another lap.",
+    "ride": "I’m done under here. Let me wash my hands and I’m in.",
+    "win": "Listen to that idle. First place and she still sounds happy.",
+    "loss": "Give me a minute under the hood before we try again.",
+    "invite": "Lou keeps the coffee on for us. Fancy a cup?",
+    "coffee": "Look at my sleeve. I always find the grease after I sit down."
+  },
+  "hana": {
+    "name": "Hana",
+    "role": "Route scout",
+    "station": "Map board",
+    "intro": "Hey, hold this corner of the map for me? The wind keeps taking it.",
+    "brief": "I’ll call the fork early. Watch for the amber boards.",
+    "ride": "Sure. Easier to show you that cut from the passenger seat.",
+    "win": "That exit was worth every second we spent on the map.",
+    "loss": "We missed the opening. I know where to look next time.",
+    "invite": "Walk to the diner? I can show you the split on my phone.",
+    "coffee": "There. See the gap open up? That’s the corner I meant."
+  },
+  "sable": {
+    "name": "Sable",
+    "role": "Rally navigator",
+    "station": "Timing bay",
+    "intro": "Hang on, I’m timing the gap between those two cars.",
+    "brief": "On loose gravel, ease off before you start turning.",
+    "ride": "I’ve got my watch. Let’s see what kind of split we can put down.",
+    "win": "I stopped the watch twice. Couldn’t believe the first reading.",
+    "loss": "We got quicker at the end. That’s worth writing down.",
+    "invite": "I’m getting fries. Want to split a basket?",
+    "coffee": "Salt first. Then we can argue about that split."
+  },
+  "jules": {
+    "name": "Jules",
+    "role": "Endurance crew",
+    "station": "Coffee counter",
+    "intro": "Careful, that lid’s loose. I’ve already lost one coffee tonight.",
+    "brief": "Give yourself a little room on lap one. The tyres will thank you later.",
+    "ride": "I can leave this here. Got room for one more?",
+    "win": "First home, and the tyres still look good. I’ll take that.",
+    "loss": "Next run I’m calling the traffic a little sooner.",
+    "invite": "Lou owes me a refill. Want to come along?",
+    "coffee": "Now that’s a lid that stays on. Cheers."
+  },
+  "noor": {
+    "name": "Noor",
+    "role": "Bike crew",
+    "station": "Bike stand",
+    "intro": "Just looking for my other glove. Oh. It’s on the tank.",
+    "brief": "Watch the painted lines when the street’s wet. They’re slick.",
+    "ride": "Found it. Give me a second to zip up.",
+    "win": "Did you hear the crew when we came past? What a finish.",
+    "loss": "That was close. I felt the rear step out on the exit.",
+    "invite": "My hands are freezing. Come get something hot with me?",
+    "coffee": "Finally getting some feeling back in my fingers. How about you?"
+  }
+}

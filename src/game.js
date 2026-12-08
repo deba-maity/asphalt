@@ -27,6 +27,7 @@ import {
 import { vehicles, patrolVehicle } from "./data.js";
 import { Effects } from "./effects.js";
 import { openBoardingBay } from "./boarding-bay.js";
+import { createYard } from "./yard-scene.js";
 import { AudioEngine } from "./audio.js";
 import {districtLayout, loadDistrictLayout} from "./district-layout.js";
 import { deviceProfile } from "./graphics-profile.js";
@@ -58,9 +59,10 @@ function changeVelocity(actor, nx, nz, amount) {
 const mod = (a, n) => ((a % n) + n) % n;
 const gridRowSpacing = 8;
 const carGrid=vehicles.filter(spec=>spec.kind==="car");
+const streetGrid = carGrid.filter(spec => spec.profile === "street");
 const bikeGrid=vehicles.filter(spec=>spec.kind==="bike");
 function rivalVehicle(player,index) {
-  const grid=player.kind==="bike" ? bikeGrid : carGrid;
+  const grid = player.profile === "street" ? streetGrid : player.kind === "bike" ? bikeGrid : carGrid;
   const start=Math.max(0,grid.indexOf(player));
   return grid[(start+index+1)%grid.length];
 }
@@ -514,6 +516,8 @@ export class Game {
   openBoardingBay(layer, crew) {
     return openBoardingBay(layer, this, crew);
   }
+
+  createYard(host, map) { return createYard(this, host, map); }
 
   clearPreview(restoreRaceCanvas = true) {
     if (!this.preview) return;

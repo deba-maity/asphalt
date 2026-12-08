@@ -582,6 +582,12 @@ export const vehicles = [
     canSmash: true,
     color: ["#7bdc6b", "#d95545", "#5b70ff"][i],
   })),
+  { id: "city-hatch", name: "Metro LX", type: "city hatchback", kind: "car",
+    asset: "hot-hatchback", profile: "street", color: "#63a596", maxSpeed: 176,
+    top: 55, accel: 54, handling: 75, braking: 68, armor: 48, boost: 43 },
+  { id: "street-sedan", name: "Arden SE", type: "street sedan", kind: "car",
+    asset: "sport-sedan", profile: "street", color: "#ae5d42", maxSpeed: 192,
+    top: 60, accel: 60, handling: 66, braking: 66, armor: 51, boost: 48 },
 ];
 
 export function courseRecordId(district) {

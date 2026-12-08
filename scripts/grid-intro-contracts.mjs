@@ -18,7 +18,7 @@ try {
     if(format)requests.push(format[1]);
   });
   await page.route("**/blank",route=>route.fulfill({contentType:"text/html",body:"<main></main>"}));
-  async function start(fallback,failAll=false,chapter="flag",quality="quality") {
+  async function start(fallback,failAll=false,quality="quality") {
     await page.goto(new URL("blank",url).href);
     requests.length=0;
     await page.unroute("**/grid-start.*");
@@ -31,7 +31,7 @@ try {
     }
     if(fallback==="error")await page.route("**/grid-start.*",route=>
       failAll || route.request().url().includes(".mp4")?route.abort():route.continue());
-    await page.evaluate(async ({fallback,chapter,quality})=>{
+    await page.evaluate(async ({fallback,quality})=>{
       document.documentElement.dataset.quality=quality;
       const canPlay=HTMLMediaElement.prototype.canPlayType;
       HTMLMediaElement.prototype.canPlayType=function(type){
@@ -43,9 +43,9 @@ try {
       const layer=document.querySelector("main");
       window.cancelFilm=playGridIntro(layer,false,()=>log.finish++,()=>{
         log.playing++;log.src=layer.querySelector("video").currentSrc;
-      },null,chapter);
+      });
       layer.querySelector("video")?.addEventListener("ended",()=>log.ended++);
-    },{fallback,chapter,quality});
+    },{fallback,quality});
   }
   async function finish() {
     try {
@@ -71,16 +71,9 @@ try {
     assert.match(report.src,/\.webm(?:$|\?)/);
     assert.equal(requests.includes("mp4"),fallback==="error");
   }
-  for (const width of [390,1280]) {
-    await page.setViewportSize({width,height:720});
-    await start("codec",false,"lineup");
-    const response=await finish();
-    assert.equal(response.ended,1);
-    assert.match(response.src,width===390?/grid-lineup-portrait\.webm/:/grid-lineup\.webm/);
-  }
   await page.setViewportSize({width:844,height:390});
-  for (const chapter of ["flag","lineup"]) {
-    await start("codec",false,chapter,"battery");
+  {
+    await start("codec",false,"battery");
     await page.waitForFunction(()=>window.film.playing===1,null,{polling:150,timeout:60000});
     const selected=await page.locator("video").evaluate(v=>{
       const size=[v.videoWidth,v.videoHeight];v.currentTime=Math.max(0,v.duration-.4);return size;
@@ -90,20 +83,6 @@ try {
   }
   await start("error",true);
   assert.equal((await finish()).playing,0);
-  // A decoder-less phone can still follow the arrival, busy meet, car and cast.
-  await page.setViewportSize({width:390,height:844});
-  await page.goto(new URL("blank",url).href);
-  await page.evaluate(async()=>{
-    HTMLMediaElement.prototype.canPlayType=()=>"";
-    const {playGridIntro}=await import("/src/grid-intro.js");
-    window.stillFinish=0;playGridIntro(document.querySelector("main"),false,()=>window.stillFinish++,null,null,"lineup");
-  });
-  for(let index=1;index<=4;index++){
-    const shot=page.locator('[data-still="'+index+'"] video');
-    await shot.waitFor();
-    assert.match(await shot.getAttribute("poster"),new RegExp("meet-still-tall-"+index));
-  }
-  await page.waitForFunction(()=>window.stillFinish===1);
   for(const method of ["button","keyboard","cancel"]) {
     await start("");
     if(method==="cancel"){

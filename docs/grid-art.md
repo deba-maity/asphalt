@@ -1,6 +1,12 @@
-# Apex Alibi grid and Meridian art
+# Let’s Race Baby grid and Meridian art
 
 The original bitmap plates below were made with ImageGen in generate mode and resized to WebP. The flag sweep, vehicle shots, wheel motion and lighting in the starting film are rendered with Three.js. The two films combine synthesized foley, locally synthesized dialogue and the vehicle recordings credited in the game.
+
+## Mercer Yard and Lou’s Diner
+
+The new set uses a wet brick repair yard at blue hour, a candid contact sheet of six adult crew members at their workstations, a neighborhood diner at night, a warm booth with late coffee, and two ordinary cars under an overpass. The original ImageGen plates live in `src/cinematic/yard-*.webp`, `src/cinematic/diner-*.webp`, and `src/garage/underpass.webp`. The home screen shows the overpass. The yard itself runs in Three.js with seven animated characters, real route notes and the selected vehicle in the boarding scene.
+
+The spoken script is in `src/cinematic/yard-dialogue.json`. The close-ups in `yard-talk/` pair locally synthesized speech with facial movement driven by the recorded dialogue. The six diner films in `after-yard/` use the same separately rigged characters as the yard. Their original sound includes footsteps, a door bell and a coffee cup. `scripts/bake-yard-dialogue.py` and `scripts/capture-diner.mjs` are the corresponding production tools.
 
 ## Rebuild the starting film
 

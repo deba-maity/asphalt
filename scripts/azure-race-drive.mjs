@@ -18,6 +18,9 @@ try {
   await page.addInitScript(()=>{
     localStorage.setItem("nightshift-quality","battery");
     localStorage.setItem("nightshift-audio","false");
+    const prefix="lets-race-baby.career.v1.",id="azure-test-driver";
+    localStorage.setItem(prefix+"guest",id);
+    localStorage.setItem(prefix+"save."+id,JSON.stringify({owned:["car3"]}));
   });
   await page.goto(server.resolvedUrls.local[0]);
   const act = (action,id) => page.locator('[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':'')).first().click();
@@ -25,7 +28,7 @@ try {
   await page.locator("#race-laps").selectOption(String(laps));
   await page.locator("#route-guide").selectOption(useCuts?"cuts":"main");
   await act("choose-map","coast");await act("choose-vehicle","car3");await act("start");
-  await page.locator('[data-person="mira"]').click();await act("confirm-passenger");await act("skip-boarding");
+  await page.locator(".yard-map-button").click();await page.locator('[data-person="mira"]').click();await act("confirm-passenger");await act("confirm-passenger");await act("skip-boarding");
   await page.locator("#hud").waitFor();
   await page.evaluate(useCuts=>{
     const {game} = window.__nightshift, {world} = game, points=[];

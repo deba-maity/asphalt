@@ -8,7 +8,7 @@ import { MeshoptSimplifier } from "meshoptimizer";
 import { Matrix3, Matrix4, Vector3 } from "three";
 import { bakePrimitive, components } from "./mesh-bake.mjs";
 
-const cars=["wedge-supercar","classic-v8-fastback","electric-hypercar","rally-hatchback",
+const cars=["hot-hatchback","sport-sedan","wedge-supercar","classic-v8-fastback","electric-hypercar","rally-hatchback",
   "drag-coupe","gt-race-supercar","widebody-drift-coupe","hypercar","police-car",
   "monster-pickup","monster-muscle-car","monster-4x4","plated-sedan","armored-pickup","caged-suv"];
 const bikes=["cruiser-motorcycle","enduro-motorcycle","cafe-racer","chopper","sport-motorcycle","adventure-motorcycle"];

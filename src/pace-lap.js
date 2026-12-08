@@ -1,4 +1,4 @@
-import { storage } from "./storage.js";
+import { records as storage } from "./storage.js";
 import { angleDelta } from "./route-motion.js";
 import { courseRecordId } from "./data.js";
 

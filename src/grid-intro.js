@@ -5,45 +5,21 @@ const gridSources=[
   ['video/webm; codecs="vp9, opus"',new URL("./cinematic/grid-start.webm",import.meta.url).href],
 ];
 
-const lineupSources=[
-  [gridSources[0][0],new URL("./cinematic/grid-lineup.mp4",import.meta.url).href],
-  [gridSources[1][0],new URL("./cinematic/grid-lineup.webm",import.meta.url).href],
+const compactFilms = [
+  [gridSources[0][0],new URL("./cinematic/grid-start-mobile.mp4",import.meta.url).href],
+  [gridSources[1][0],new URL("./cinematic/grid-start-mobile.webm",import.meta.url).href],
 ];
-const compactFilms = {
-  flag: [
-    [gridSources[0][0],new URL("./cinematic/grid-start-mobile.mp4",import.meta.url).href],
-    [gridSources[1][0],new URL("./cinematic/grid-start-mobile.webm",import.meta.url).href],
-  ],
-  lineup: [
-    [gridSources[0][0],new URL("./cinematic/grid-lineup-mobile.mp4",import.meta.url).href],
-    [gridSources[1][0],new URL("./cinematic/grid-lineup-mobile.webm",import.meta.url).href],
-  ],
-};
-const portraitSources=[
-  [gridSources[0][0],new URL("./cinematic/grid-lineup-portrait.mp4",import.meta.url).href],
-  [gridSources[1][0],new URL("./cinematic/grid-lineup-portrait.webm",import.meta.url).href],
-];
-const portraitPoster = new URL("./cinematic/arrival-portrait.webp",import.meta.url).href;
-const lineupPoster = new URL("./cinematic/lineup-poster.webp",import.meta.url).href;
-const meetStill = (orientation, index) => new URL(`./cinematic/meet-still-${orientation}-${index}.webp`,import.meta.url).href;
 
-export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = null, chapter = "flag") {
-  const lineup = chapter === "lineup";
-  const portrait = lineup && matchMedia("(max-aspect-ratio: 4/5)").matches;
+export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = null) {
   const screen=document.createElement("section");
   screen.className="grid-intro screen";
-  screen.dataset.chapter=chapter;
-  screen.setAttribute("aria-label",lineup ? "Meet the co-drivers" : "Starting grid cinematic");
+  screen.dataset.chapter="flag";
+  screen.setAttribute("aria-label","Starting grid cinematic");
   screen.innerHTML='<video playsinline preload="auto" aria-label="At the night meet, the starter raises the checkered flag"></video><footer class="film-controls"><button type="button" class="skip-film primary" data-action="skip-intro">Skip intro <span aria-hidden="true">↗</span></button></footer>';
   layer.replaceChildren(screen);
   const video=screen.querySelector("video"),skip=screen.querySelector("button");
-  video.poster=portrait ? portraitPoster : lineup ? lineupPoster : gridPhoto;
+  video.poster=gridPhoto;
   const footer = screen.querySelector("footer");
-  if (lineup) {
-    video.setAttribute("aria-label","A coupe arrives at the street meet. The camera passes all six co-drivers before you walk the grid.");
-    skip.firstChild.textContent="Walk the grid ";
-    footer.insertAdjacentHTML("afterbegin", '<aside class="film-stakes"><small>Street meet</small><strong>Six co-drivers. Pick who rides with you.</strong></aside>');
-  }
   if (passenger) {
     const card = document.createElement("aside");
     card.className = "grid-passenger";
@@ -53,16 +29,14 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
     const name = document.createElement("small");
     name.textContent = passenger.name + " · In your corner";
     const quote = document.createElement("strong");
-    quote.textContent = "“" + passenger.intro + "”";
+    quote.textContent = "“" + passenger.ride + "”";
     text.append(name, quote); card.append(image, text); footer.prepend(card);
   }
   video.muted=!audioEnabled;video.volume=.65;
   const events=new AbortController(), options={signal:events.signal};
   const compact = document.documentElement.dataset.quality === "battery";
-  const landscape = compact ? compactFilms[lineup ? "lineup" : "flag"] : (lineup ? lineupSources : gridSources);
-  const sources = (portrait ? portraitSources : landscape).filter(([type])=>video.canPlayType(type));
+  const sources = (compact ? compactFilms : gridSources).filter(([type])=>video.canPlayType(type));
   let timer=0,ended=false,attempt=0,storyboard=false,bufferedEnd=0,playhead=0;
-  let card=1, nextStill;
   function finish(launch=true){
     if(ended) return;
     ended=true;clearTimeout(timer);events.abort();
@@ -79,14 +53,7 @@ export function playGridIntro(layer,audioEnabled,onFinish,onPlaying,passenger = 
       video.pause();video.removeAttribute("src");video.load();
     }
     if (document.hidden) return;
-    if (!lineup) { timer=setTimeout(()=>finish(),2800);return; }
-    const orientation=portrait?"tall":"wide";
-    video.poster=meetStill(orientation,card);
-    screen.dataset.still=String(card);
-    if (card<4) {
-      nextStill=new Image();nextStill.src=meetStill(orientation,card+1);
-      timer=setTimeout(()=>{card++;holdPoster();},1600);
-    } else timer=setTimeout(()=>finish(),1600);
+    timer=setTimeout(()=>finish(),2800);
   }
   function watchdog(){
     clearTimeout(timer);

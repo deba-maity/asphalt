@@ -1,14 +1,12 @@
-# APEX ALIBI
+# LET’S RACE BABY
 
-Racing, time trials and pursuit across four districts, on the `nightshift` branch of `deba-maity/asphalt`. Current source: **1.1.0-rc.1**.
+Double-click **Play.cmd** to open the local Windows build. It uses the same browser address every time. Under **Local login**, enter a name to create or reopen a local profile. The game remembers your driver, coins, garage, paint, race totals and personal records in that browser. Clearing its site data removes the saves.
 
-[Play Apex Alibi in a browser](https://deba-maity.github.io/asphalt/apex-alibi/)
-
-The original [Nightshift play link](https://deba-maity.github.io/asphalt/nightshift/) opens the same game and uses the same saved garage and lap times.
+The Metro LX hatchback and Arden SE sedan are yours from the start. Finish a Sprint or Race to earn 100 coins per lap, plus 75, 50 or 25 for finishing on the podium. A completed Time Trial earns 100. Preview any vehicle in the garage and buy it when you have enough coins. A daily or shared time trial lends you its featured vehicle for that event.
 
 For a quick solo run, choose **Daily time trial** on the home screen. Everyone gets the same circuit and vehicle until midnight UTC. Beat your saved daily time or send a friend the challenge link from the results screen.
 
-Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps (the default is three). Choose a district, route, vehicle and paint, then select **Enter street meet**. The opening film introduces six co-drivers. **Walk the grid** skips directly to the meet. Move your driver with **WASD** or the **arrow keys** and hold **Shift** to jog. Tap the floor to walk there, tap a co-driver to approach her, or use the phone’s walking pad. On a controller, use the left stick. Approach Mira, Vega, Hana, Sable, Jules or Noor and press **E** (controller **A**) to talk. **Ask about the run** (**Q**, controller **X**) gets her take on the race. Choose **Ride with** her, **Step back** to meet someone else, or **Ride solo**.
+Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps (the default is three). Choose a district, route, vehicle and paint, then select **Enter street meet**. Explore Mercer Yard on foot with WASD or the arrow keys, hold Shift to jog, and drag to orbit the camera. Tapping the ground or choosing a place on the yard map walks you there. The crew are at work around the garage. Approach someone and press E to talk, ask about the route, invite her to ride, or head straight to the grid alone. After the race, use **Catch up** on the results sheet for an optional conversation and a trip to Lou’s Diner.
 
 Walk your co-driver to your vehicle, or tap **Walk to car**. At the vehicle select **Get in together**. With a car, you take opposite doors and she speaks from the front passenger seat. On a bike, she climbs onto the pillion. The flag starter then launches the race. To sample your vehicle’s engine before entering the meet, select **Hear on track** in the garage with game audio enabled.
 
@@ -20,9 +18,9 @@ In a solo run, open **Pause → Photo mode** to photograph your current car and 
 
 The corner display calls bends earlier at higher speeds. Amber cues on the minimap show when to brake. Choose **Via shortcuts** on the district screen for guidance through each optional cut. Lit arches mark the deck and an exit cue guides you back to the main road. Pause offers **Return to last gate** and **Restart run**. Under the timer, the race shows your lead in metres or the gap to the next place. Sector splits briefly take priority. The race stays open after your rivals finish. The results show your place, gap to the winner and three sector times per lap. A rematch compares sectors against your best run with the same district, mode, lap count and difficulty.
 
-Your co-driver reacts to your finish. Win with her to get a voiced after-hours invitation. Choose **Go with** her to play the departure or **View results** for the standings. The last-place crew’s co-driver can also offer to join your rematch. **Settings → Game audio** controls the voices. All dialogue has captions.
+Your co-driver reacts to your finish. Choose **Catch up** to talk at the yard and decide whether to join her for coffee. **Settings → Game audio** controls the voices. All dialogue has captions.
 
-In Sprint or Race, choose a co-driver at the meet to get one voiced dare around mid-race. Watch the navigator for the goal and live progress. Hana asks for one continuous 30-metre drift across the next bend’s apex. Hold **Space** (controller **X**, phone **Drift**) while steering through it. Winning the race still earns the hotel invitation. If you go, your co-driver remembers how the dare went. You can also see the outcome on the results screen.
+In Sprint or Race, choose a co-driver at the meet to get one voiced dare around mid-race. Watch the navigator for the goal and live progress. Hana asks for one continuous 30-metre drift across the next bend’s apex. Hold **Space** (controller **X**, phone **Drift**) while steering through it. The results sheet records how your dare went.
 
 The nine shortcuts follow graded service roads. Amber route boards mark the entrances. Cut across them to save distance and time, with a small top-speed penalty, looser cornering and dust from the rear tyres. The five elevated cuts have solid edge barriers. **Sundown Pass** also has two long stretches of deeper gravel on its main circuit, where an enduro carries more speed than a sports car. The district screen shows the surface mix before you choose a vehicle. For multi-lap races the garage lists the five-second refuelling stops your vehicle will need. Vega stretches each tank by one lap. During a stop the driver or rider gets out, trades a line with the mechanic and gets back in. Cars, bikes, interceptors and monster trucks have their own service scenes. If you enable the optional pit kiss in the garage, your co-driver sees you off. **Skip scene** keeps the refuelling clock visible until you can drive again.
 
@@ -47,37 +45,15 @@ At the extraction line the pair get out of your car or off your bike, board Kite
 
 Complete a **Time Trial** to record a pace ghost for that district. On the next run, the violet outline follows your recorded line and the timer compares matching gates. The ghost and your best time live in the current browser. The ghost can be switched off in Settings.
 
-## Get the source and start Apex Alibi
+## Local development
 
-Install Git and Node.js 22 or newer. In PowerShell, open the folder where you want to keep the game. For a first checkout, run:
-
-```powershell
-git clone --single-branch --branch nightshift https://github.com/deba-maity/asphalt.git nightshift
-Set-Location .\nightshift
-npm ci
-npm run dev
-```
-
-Open [Apex Alibi on your PC](http://localhost:5173) after the terminal prints the address. Keep the terminal running while you play. Press Ctrl+C there to stop the server.
-
-### Pull the latest version
-
-Open PowerShell in the existing **nightshift** folder (the one containing `package.json`), including if you used a Git worktree. Stop any running server in that terminal, then run:
-
-```powershell
-git branch --show-current
-git pull --ff-only origin nightshift
-npm ci
-npm run dev
-```
-
-The first command should print `nightshift`. For later launches from that folder, `npm run dev` starts the game. Git and npm are only needed for the local version. The public play link above opens directly.
+The Windows launcher serves the built game at http://127.0.0.1:5173/. To rebuild from this folder with Node.js 22 or later, run `npm ci` followed by `npm run build`. To work on source with live updates, stop the play server, then use `npm run dev`.
 
 [Revision details, isolated asset comparisons and evidence](docs/revision-1.1.md)
 
 ### Build for GitHub Pages
 
-Run `npm run build:pages` to generate the two play URLs under `artifacts/pages/`. Publish both the `apex-alibi/` and `nightshift/` directories at the root of the `asphalt` Pages site. Both entry points share the assets in `nightshift/assets/`.
+Run `npm run build:pages` to generate the public-site files under `artifacts/pages/`. The canonical entry is `lets-race-baby/`. The historical `nightshift/` and `apex-alibi/` entries continue to work and share the same assets and browser saves.
 
 ## What changed
 
@@ -95,7 +71,7 @@ Run `npm run build:pages` to generate the two play URLs under `artifacts/pages/`
 
 **Settings → Graphics** starts on **Automatic** for new players. The game uses the device’s available memory, processor count, input and data-saving preference to choose a profile. Battery Saver targets 30 FPS with a compact district. Balanced and High Fidelity target 60 FPS. Change the profile from Settings or Pause. Resolution changes immediately and the next run loads the selected roadside density. The renderer adjusts resolution to measured frame times. The showroom stops drawing when it settles, and the race pauses when you switch apps.
 
-Only the selected district layout, needed models and engine recordings load for a run. Vehicles that use the same paint or trim texture share one content-addressed download. The vehicle set uses original V8, flat-four, straight-six, exotic, motorcycle, diesel and electric recordings matched to the fictional chassis. Listen for revs dropping on a shift, the exhaust echoing under concrete, loose stones under the tyres and the direction of the patrol siren. [Recording and model credits](https://deba-maity.github.io/asphalt/apex-alibi/credits.html)
+Only the selected district layout, needed models and engine recordings load for a run. Vehicles that use the same paint or trim texture share one content-addressed download. The vehicle set uses original V8, flat-four, straight-six, exotic, motorcycle, diesel and electric recordings matched to the fictional chassis. Listen for revs dropping on a shift, the exhaust echoing under concrete, loose stones under the tyres and the direction of the patrol siren. [Recording and model credits](credits.html)
 
 ## Controls and lower-power settings
 

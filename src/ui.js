@@ -1,3 +1,4 @@
+import { Career, vehiclePrice, raceEarnings, runId } from "./career.js";
 import {dailyTrial,dailyBest,recordDaily} from "./daily-trial.js";
 import {bindThumbSteering} from "./thumb-steering.js";
 import {GetawayStory} from "./getaway-story.js";
@@ -5,13 +6,13 @@ import { warmDistrict } from "./district-images.js";
 import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
-import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice, playVoice, rematchOffer } from "./street-meet.js";
+import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice } from "./street-meet.js";
 import { pullingIntoPit } from "./pit-lane.js";
 import { openPitScene, warmPit, warmFinish, afterTheFlag } from "./event-cutscenes.js";
 import { playGridIntro } from "./grid-intro.js";
-import { openPaddock, warmPaddock } from "./paddock.js";
+import { openPaddock } from "./paddock.js";
 import { bindMenuGamepad } from "./menu-gamepad.js";
-import { storage } from "./storage.js";
+import { storage, useDriverRecords } from "./storage.js";
 import { raceHundredths, raceTime as time } from "./timing.js";
 import { captureFinishPhoto, saveFinishPhoto } from "./finish-photo.js";
 import { coursePreview, mapOverpasses } from "./course-shape.js";
@@ -45,7 +46,7 @@ function esc(value) {
 }
 
 const bankCard = new URL("./cinematic/bank-card.webp",import.meta.url).href;
-const verticalGrid = new URL("./cinematic/starting-grid-portrait.webp", import.meta.url).href;
+const homePhoto = new URL("./garage/underpass.webp", import.meta.url).href;
 const districtPhotos = {
   neon: new URL("./districts/neon.webp", import.meta.url).href,
   coast: new URL("./districts/coast.webp", import.meta.url).href,
@@ -104,10 +105,9 @@ export class UI {
     this.network = network;
     this.mode = modes[0];
     this.map = maps[0];
-    this.vehicle = vehicles[0];
-    this.color = this.vehicle.color;
+    this.career = new Career();
+    this.restoreDriver();
     this.networked = false;
-    this.playerName = "Driver";
     this.pagesHosted = location.hostname.endsWith(".github.io");
     this.lapTarget = null;
     this.raceLaps = 3;
@@ -116,11 +116,11 @@ export class UI {
     this.meetBack = "modes";
     this.passenger = null;
     this.crewVoice = null;
-    this.offeredPassenger = null;
+    this.lastDebrief = null;
     const savedDifficulty = storage.getItem("nightshift-difficulty");
     this.difficulty = ["easy", "medium", "hard"].includes(savedDifficulty) ? savedDifficulty : "medium";
     this.vehicleFilter = "all";
-    this.root.innerHTML = `<main id="menu-layer"></main><section id="hud" hidden><div class="hud-vignette"></div><div class="hud-top"><div class="wordmark small">APEX <span>ALIBI</span></div><div class="objective-stack"><span id="objective">RACE // 3 LAPS</span><i class="route-progress"><b id="route-progress"></b></i></div><div class="race-tools"><div class="timing-stack"><div id="timer">00:00.00</div><span id="pace-note" hidden></span></div><button class="rear-view" data-drive="KeyC" aria-label="Hold to look behind" title="Hold to look behind (C)" aria-pressed="false"><svg viewBox="0 0 24 20" width="23" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2v3M4.5 6h15l1.6 7.7a1.6 1.6 0 0 1-1.8 1.8A39 39 0 0 0 4.7 15.5a1.6 1.6 0 0 1-1.8-1.8z"/><path d="m8 12 2.2-2.6h3.6L16 12"/></svg></button><button class="pause-button" data-action="pause" aria-label="Pause race"><svg viewBox="0 0 20 20" aria-hidden="true" width="18" height="18" fill="currentColor"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg></button></div></div><div id="countdown"></div><span id="driving-feedback" hidden></span><div id="event-feed"><svg class="maneuver-icon" viewBox="0 0 40 40" aria-hidden="true"><path/></svg><div class="maneuver-copy"><small id="route-location"></small><b id="drive-state">HOLD THE LINE</b><span id="drive-detail">CHECKPOINT LINKED</span></div><strong id="corner-speed" hidden></strong></div><div class="hud-bottom"><div class="mini-wrap"><canvas id="minimap" width="170" height="170"></canvas><span>ROUTE LINK</span><b>MAP</b></div><div class="readouts"><div class="speed-pod"><div class="rev-row"><span class="gear-indicator">GEAR <b id="current-gear">N</b></span><span class="shift-lights" aria-hidden="true"><i></i></span></div><span class="sr-only">Speed</span><strong id="speed">000</strong><em>KM/H</em></div><div class="meter"><label><span id="nitro-label">NITRO</span> <b id="nitro-text">100</b></label><i><b id="nitro"></b></i><label class="armor">INTEGRITY <b id="health-text">100</b></label><i class="health"><b id="health"></b></i></div></div><div class="race-state"><b id="position">LAP 1 / 3</b><span id="checkpoint">CHECKPOINT 1</span><div id="wanted"></div></div></div><div class="touch-controls" aria-label="Driving controls"><div class="touch-steering"><label class="thumb-wheel"><input type="range" class="thumb-axis" min="-100" max="100" step="1" value="0" aria-label="Steering" aria-valuetext="Straight"></label><button data-drive="KeyA" aria-label="Steer left">❮</button><button data-drive="KeyD" aria-label="Steer right">❯</button></div><div class="touch-weapons"><button data-drive="KeyF" aria-label="Fire gun">FIRE</button><button data-drive="KeyR" aria-label="Launch rocket">ROCKET</button></div><div class="touch-pedals"><button class="touch-nitro" data-drive="ShiftLeft" aria-label="Use nitro">NITRO</button><button data-drive="Space" aria-label="Drift">DRIFT</button><button data-drive="KeyS" aria-label="Brake and reverse">BRAKE</button><button class="touch-gas" data-drive="KeyW" aria-label="Accelerate">GAS</button></div></div></section><div id="toast" role="status" aria-live="polite"></div>`;
+    this.root.innerHTML = `<main id="menu-layer"></main><section id="hud" hidden><div class="hud-vignette"></div><div class="hud-top"><div class="wordmark small">LET’S RACE <span>BABY</span></div><div class="objective-stack"><span id="objective">RACE // 3 LAPS</span><i class="route-progress"><b id="route-progress"></b></i></div><div class="race-tools"><div class="timing-stack"><div id="timer">00:00.00</div><span id="pace-note" hidden></span></div><button class="rear-view" data-drive="KeyC" aria-label="Hold to look behind" title="Hold to look behind (C)" aria-pressed="false"><svg viewBox="0 0 24 20" width="23" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2v3M4.5 6h15l1.6 7.7a1.6 1.6 0 0 1-1.8 1.8A39 39 0 0 0 4.7 15.5a1.6 1.6 0 0 1-1.8-1.8z"/><path d="m8 12 2.2-2.6h3.6L16 12"/></svg></button><button class="pause-button" data-action="pause" aria-label="Pause race"><svg viewBox="0 0 20 20" aria-hidden="true" width="18" height="18" fill="currentColor"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg></button></div></div><div id="countdown"></div><span id="driving-feedback" hidden></span><div id="event-feed"><svg class="maneuver-icon" viewBox="0 0 40 40" aria-hidden="true"><path/></svg><div class="maneuver-copy"><small id="route-location"></small><b id="drive-state">HOLD THE LINE</b><span id="drive-detail">CHECKPOINT LINKED</span></div><strong id="corner-speed" hidden></strong></div><div class="hud-bottom"><div class="mini-wrap"><canvas id="minimap" width="170" height="170"></canvas><span>ROUTE LINK</span><b>MAP</b></div><div class="readouts"><div class="speed-pod"><div class="rev-row"><span class="gear-indicator">GEAR <b id="current-gear">N</b></span><span class="shift-lights" aria-hidden="true"><i></i></span></div><span class="sr-only">Speed</span><strong id="speed">000</strong><em>KM/H</em></div><div class="meter"><label><span id="nitro-label">NITRO</span> <b id="nitro-text">100</b></label><i><b id="nitro"></b></i><label class="armor">INTEGRITY <b id="health-text">100</b></label><i class="health"><b id="health"></b></i></div></div><div class="race-state"><b id="position">LAP 1 / 3</b><span id="checkpoint">CHECKPOINT 1</span><div id="wanted"></div></div></div><div class="touch-controls" aria-label="Driving controls"><div class="touch-steering"><label class="thumb-wheel"><input type="range" class="thumb-axis" min="-100" max="100" step="1" value="0" aria-label="Steering" aria-valuetext="Straight"></label><button data-drive="KeyA" aria-label="Steer left">❮</button><button data-drive="KeyD" aria-label="Steer right">❯</button></div><div class="touch-weapons"><button data-drive="KeyF" aria-label="Fire gun">FIRE</button><button data-drive="KeyR" aria-label="Launch rocket">ROCKET</button></div><div class="touch-pedals"><button class="touch-nitro" data-drive="ShiftLeft" aria-label="Use nitro">NITRO</button><button data-drive="Space" aria-label="Drift">DRIFT</button><button data-drive="KeyS" aria-label="Brake and reverse">BRAKE</button><button class="touch-gas" data-drive="KeyW" aria-label="Accelerate">GAS</button></div></div></section><div id="toast" role="status" aria-live="polite"></div>`;
     this.layer = this.root.querySelector("#menu-layer");
     this.hud = this.root.querySelector("#hud");
     this.getawayStory = new GetawayStory(this.hud);
@@ -149,7 +149,8 @@ export class UI {
       if(document.hidden)clearTimeout(this.dailyRollover);else this.refreshDaily();
     });
     window.addEventListener("storage",event=>{
-      if(event.key?.startsWith("apex-alibi-daily-"))this.refreshDaily();
+      if (event.key?.includes("apex-alibi-daily-")) this.refreshDaily();
+      if (event.key?.startsWith("lets-race-baby.career.") && this.layer.querySelector(".start-page")) this.showHome();
     });
     this.openEntry();
     window.addEventListener("hashchange", () => {
@@ -216,13 +217,17 @@ export class UI {
       this.showSettings();
     }
     if (action === "modes") this.showModes();
-    if (action === "garage") this.showVehicle(true);
+    if (action === "profile") this.showProfile();
+    if (action === "local-signout") { this.career.signOut(); this.restoreDriver(); this.showHome(); }
+    if (action === "use-driver") this.loginDriver(data.name);
+    if (action === "buy-vehicle") this.buyVehicle(data.id);
+    if (action === "garage") { this.previewSpec = null; this.showVehicle(true); }
     if (action === "engine-sample") {
       const button=this.layer.querySelector('[data-action="engine-sample"]');
       if(this.cancelEngineSample)this.cancelEngineSample();
       else if(button && this.game.audio.enabled){
         this.game.audio.unlock();
-        this.cancelEngineSample=this.game.audio.audition(this.vehicle,()=>{
+        this.cancelEngineSample=this.game.audio.audition(this.previewSpec || this.vehicle,()=>{
           button.textContent="Hear on track";button.setAttribute("aria-pressed","false");this.cancelEngineSample=null;
         });
         if(this.cancelEngineSample){button.textContent="Stop sound";button.setAttribute("aria-pressed","true");}
@@ -241,11 +246,9 @@ export class UI {
     if (action === "meet") this.showMeet();
     if (action === "lobby-meet") { this.meetBack = "back"; this.showMeet(); }
     if (action === "skip-meet") this.leavePaddock(null);
-    if (action === "accept-offer" && this.offeredPassenger) {
-      this.passenger = this.offeredPassenger;
-      this.offeredPassenger = null;
-      this.start();
-      this.crewVoice = playCrewVoice(this.passenger, "intro", this.game.audio.enabled, this.crewVoice);
+    if (action === "debrief" && this.lastDebrief && !this.afterDrive) {
+      this.afterDrive=afterTheFlag(this.layer,{...this.lastDebrief, reducedMotion:this.game.reducedMotion,
+        audio:()=>this.game.audio.enabled, done:()=>{this.afterDrive=null;}});
     }
     if (action === "choose-map") {
       this.map = maps.find((m) => m.id === data.id) || maps[0];
@@ -258,9 +261,10 @@ export class UI {
       this.showVehicle();
     }
     if (action === "choose-vehicle") {
-      this.vehicle = vehicles.find((v) => v.id === data.id) || vehicles[0];
-      this.color = this.vehicle.color;
-      this.syncSetup();
+      const spec = vehicles.find(v => v.id === data.id);
+      if (!spec) return;
+      this.previewSpec = spec;
+      if (this.career.driver.owned.includes(spec.id)) this.equipVehicle(spec);
       this.showVehicle(this.inGarage);
     }
     if (action === "filter-vehicles") {
@@ -268,7 +272,9 @@ export class UI {
       this.showVehicle(data.garage === "true");
     }
     if (action === "color") {
+      if ((this.previewSpec && this.previewSpec !== this.vehicle) || !vehiclePaints.includes(data.color)) return;
       this.color = data.color;
+      this.career.equip(this.vehicle, this.color);
       this.syncSetup();
       this.game.preview?.recolor(this.color);
       for (const swatch of this.layer.querySelectorAll('[data-action="color"]')) {
@@ -319,7 +325,7 @@ export class UI {
     this.hud.hidden = true;
     const instruction = invite.previousLayout ? "This target was set on the original circuit. Set a new time on the revised route." : "Cross the finish line before the target time.";
     this.shell("TIME TRIAL", invite.previousLayout ? "Race the revised circuit" : "Beat " + time(invite.ticks / 100),
-      `<div class="lap-invite"><h2>${esc(invite.map.name)}</h2><p>One lap in the ${esc(invite.vehicle.name)}. ${instruction}</p><button class="primary" data-action="take-challenge">RACE THIS LAP <i>→</i></button></div>`);
+      `<div class="lap-invite"><h2>${esc(invite.map.name)}</h2><p>One lap in the loaner ${esc(invite.vehicle.name)}. ${instruction}</p><button class="primary" data-action="take-challenge">RACE THIS LAP <i>→</i></button></div>`);
   }
 
   async copyChallenge() {
@@ -352,12 +358,13 @@ export class UI {
     date.textContent=new Intl.DateTimeFormat("en",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(daily.day*86400000));
     card.querySelector("path").setAttribute("d",coursePreview(daily.map).circuit);
     card.querySelector("strong").textContent=daily.map.name;
-    card.querySelector("em").textContent=daily.vehicle.name+" · "+(best?"Best "+time(best/100):"1 lap");
+    card.querySelector("em").textContent=daily.vehicle.name+" · Loaner · "+(best?"Best "+time(best/100):"1 lap");
     this.dailyRollover=setTimeout(()=>this.refreshDaily(),Math.max(55,(daily.day+1)*86400000-Date.now()+40));
   }
 
   showHome() {
     this.leaveDaily();
+    this.restoreDriver();
     this.afterDrive?.close();this.afterDrive=null;
     this.closePaddock();
     this.cancelIntro?.();this.cancelIntro=null;
@@ -368,20 +375,74 @@ export class UI {
     this.root.querySelector(".pause-overlay")?.remove();
     this.hud.hidden = true;
     this.crewVoice?.pause();
-    this.offeredPassenger = null;
+    this.lastDebrief = null;
     this.layer.innerHTML = `<section class="start-page screen"><div class="start-inner">
-      <header class="start-header"><h1 class="start-wordmark">Apex <span>Alibi</span></h1>
-        <nav aria-label="Main menu"><button data-action="lobby">${this.pagesHosted ? "Race a friend" : "Crew lobby"}</button><button data-action="settings" aria-label="Open settings">Settings</button></nav></header>
-      <div class="start-cover"><picture class="start-photo"><source media="(max-aspect-ratio: 4/5)" srcset="${verticalGrid}"><img src="${gridPhoto}" width="1660" height="664" alt="A silver coupe waits under the flag at the night meet." fetchpriority="high"></picture>
+      <header class="start-header"><h1 class="start-wordmark">Let’s Race <span>Baby</span></h1>
+        <nav aria-label="Main menu"><button data-action="profile" class="driver-account">${this.career.driver.name ? esc(this.career.driver.name) : "Local login"} <small>${this.career.driver.coins} coins</small></button><button data-action="lobby">${this.pagesHosted ? "Race a friend" : "Crew lobby"}</button><button data-action="settings" aria-label="Open settings">Settings</button></nav></header>
+      <div class="start-cover"><picture class="start-photo"><img src="${homePhoto}" width="1680" height="700" alt="Two street cars race beneath the railway at dusk." fetchpriority="high"></picture>
         <button class="start-daily" data-action="daily-trial">
           <svg class="daily-circuit" viewBox="12 14 276 150" aria-hidden="true"><path/></svg>
           <span><small>Daily time trial <time></time></small><strong></strong><em></em></span>
           <i aria-hidden="true">↗</i>
         </button></div>
       <div class="start-actions"><button class="primary start-racing" data-action="modes">HIT THE STREETS <span aria-hidden="true">↗</span></button>
-        <button class="start-garage" data-action="garage"><span class="start-thumb vehicle-thumbnail ${this.vehicle.id===vehicles[0].id ? "starting-car" : ""}" style="${portraitPosition.get(this.vehicle.id)}" aria-hidden="true"></span><span><small>Garage</small><strong>${esc(this.vehicle.name)}</strong></span><i aria-hidden="true">→</i></button></div>
+        <button class="start-garage" data-action="garage"><span class="start-thumb vehicle-thumbnail ${this.vehicle.profile==="street" ? "thumb-"+this.vehicle.id : this.vehicle.id===vehicles[0].id ? "starting-car" : ""}" style="${portraitPosition.get(this.vehicle.id)}" aria-hidden="true"></span><span><small>Garage</small><strong>${esc(this.vehicle.name)}</strong></span><i aria-hidden="true">→</i></button></div>
     </div></section>`;
     this.refreshDaily();
+  }
+
+  restoreDriver() {
+    const driver = this.career.driver;
+    this.vehicle = vehicles.find(spec => spec.id === driver.vehicle);
+    this.color = driver.paint;
+    this.playerName = driver.name || "Driver";
+    this.previewSpec = null;
+    useDriverRecords(driver.id);
+  }
+
+  showProfile() {
+    const driver = this.career.driver;
+    const saved = this.career.drivers.filter(p => p.id !== driver.id).map(p =>
+      `<button type="button" class="profile-switch" data-action="use-driver" data-name="${esc(p.name)}">Continue as ${esc(p.name)} →</button>`).join("");
+    this.shell("Driver profile", driver.name ? esc(driver.name) : "Local login",
+      `<div class="driver-profile"><div class="career-totals"><div><strong>${driver.coins}</strong> Coins</div><div><strong>${driver.finishes}</strong> Finishes</div><div><strong>${driver.wins}</strong> Wins</div></div>
+      <p>${this.career.persisted ? "Your garage and race progress save automatically in this browser." : "Browser storage is unavailable. Progress lasts for this session."}</p>
+      ${driver.name ? '<button type="button" class="secondary" data-action="local-signout">Sign out</button>' : ""}
+      <form id="driver-login"><label for="local-name">Driver name</label><input id="local-name" maxlength="20" required autocomplete="off" placeholder="Enter a callsign"><button class="primary">Create or log in →</button></form>
+      <p class="profile-note">Anyone using this browser can switch drivers by name.</p>${saved}</div>`);
+    this.layer.querySelector("#driver-login").addEventListener("submit", event => {
+      event.preventDefault();
+      this.loginDriver(this.layer.querySelector("#local-name").value);
+    });
+  }
+
+  async loginDriver(name) {
+    try {
+      await this.career.signIn(name);
+      this.restoreDriver();
+      this.showHome();
+      this.toast(this.career.persisted ? "Welcome, " + this.playerName : "Browser storage is unavailable. This session is temporary.");
+    } catch (error) { this.toast(error.message); }
+  }
+
+  equipVehicle(spec) {
+    this.vehicle = spec;
+    this.color = spec.color;
+    this.career.equip(spec);
+    this.syncSetup();
+  }
+
+  async buyVehicle(id) {
+    const spec = vehicles.find(item => item.id === id);
+    if (!spec || this.previewSpec !== spec) return;
+    const button = this.layer.querySelector('[data-action="buy-vehicle"]');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    const purchased = await this.career.purchase(spec);
+    if (!button.isConnected) return;
+    if (purchased) { this.restoreDriver(); this.syncSetup(); }
+    this.showVehicle(this.inGarage);
+    this.toast(purchased ? spec.name + " added to your garage" : "Earn more coins to buy this vehicle.");
   }
 
   showModes() {
@@ -395,24 +456,16 @@ export class UI {
   }
 
   prepareEvent(back) {
+    this.previewSpec = null;
     this.pitVignette = false;
     this.passenger = null;
-    this.offeredPassenger = null;
+    this.lastDebrief = null;
     this.meetBack = "back-to-fleet";
     this.mapBack = back;
     this.showMaps();
   }
 
-  playMeet() {
-    this.closePaddock();
-    if (this.cancelIntro) return;
-    this.crewVoice?.pause();
-    this.game.clearPreview();
-    this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,()=>{
-      this.cancelIntro=null;
-      this.showMeet();
-    },warmPaddock,null,"lineup");
-  }
+  playMeet() { this.showMeet(true); }
 
   closePaddock() {
     this.walk?.close();
@@ -433,16 +486,12 @@ export class UI {
       back:()=>this.showMeet(),ready:()=>{this.closePaddock();this.launchGrid();}});
   }
 
-  showMeet() {
+  showMeet(opening = false) {
     this.game.clearPreview();
     this.closePaddock();
     this.walk=openPaddock(this.layer,{
-      back:this.meetBack, returning:this.passenger, reducedMotion:this.game.reducedMotion,
+      game:this.game, map:this.map, opening, back:this.meetBack, returning:this.passenger, reducedMotion:this.game.reducedMotion,
       audio:()=>this.game.audio.enabled, onRide:person=>this.leavePaddock(person),
-      onSpeak:(person,cue="intro")=>{
-        this.crewVoice=cue==="question"?playVoice("driver-question",this.game.audio.enabled,this.crewVoice):playCrewVoice(person,cue,this.game.audio.enabled,this.crewVoice);
-        return this.crewVoice;
-      },
       onExit:action=>{
         this.action(action);
         if(this.root.classList.contains("controller-nav"))this.layer.querySelector(".event-featured,.primary")?.focus({preventScroll:true});
@@ -508,8 +557,11 @@ export class UI {
 
   showVehicle(garage = false) {
     this.inGarage = garage;
-    const vehicle = this.vehicle;
-    const visible = vehicles.filter(
+    const driver = this.career.driver;
+    const vehicle = this.previewSpec || this.vehicle;
+    const owned = driver.owned.includes(vehicle.id);
+    const price = vehiclePrice(vehicle);
+    const visible = [...vehicles].sort((a,b) => Number(driver.owned.includes(b.id)) - Number(driver.owned.includes(a.id)) || vehiclePrice(a) - vehiclePrice(b)).filter(
       (v) =>
         this.vehicleFilter === "all" ||
         (this.vehicleFilter === "cars"
@@ -532,18 +584,16 @@ export class UI {
           `<button class="fleet-filter ${this.vehicleFilter === id ? "active" : ""}" data-action="filter-vehicles" data-id="${id}" data-garage="${garage}">${label}</button>`,
       )
       .join("");
-    const perfRating = (v) =>
-      Math.round((v.top + v.accel + v.handling + v.braking + v.boost) / 5);
     const options = visible
       .map(
         (v) =>
-          `<button class="vehicle-chip-premium ${v.id === vehicle.id ? "selected" : ""}" data-action="choose-vehicle" data-id="${v.id}"><span class="vehicle-thumbnail ${v.kind}" style="${portraitPosition.get(v.id)}" aria-hidden="true"></span><div><b>${esc(v.name)}</b><small>${esc(v.type)} / ${v.maxSpeed || Math.round(v.top * 3.2)} KM/H</small></div><em>${perfRating(v)}</em></button>`,
+          `<button class="vehicle-chip-premium ${v.id === vehicle.id ? "selected" : ""}" data-action="choose-vehicle" data-id="${v.id}"><span class="vehicle-thumbnail ${v.kind} ${v.profile==="street" ? "thumb-"+v.id : ""}" style="${portraitPosition.get(v.id)}" aria-hidden="true"></span><div><b>${esc(v.name)}</b><small>${esc(v.type)} / ${v.maxSpeed || Math.round(v.top * 3.2)} KM/H</small></div><em>${driver.owned.includes(v.id) ? "Owned" : vehiclePrice(v) + " coins"}</em></button>`,
       )
       .join("");
     const palette = vehiclePaints
       .map(
         (c) =>
-          `<button class="swatch swatch-lg ${c === this.color ? "active" : ""}" data-action="color" data-color="${c}" aria-pressed="${c === this.color}" style="--color:${c}" aria-label="Paint ${c}"></button>`,
+          `<button ${owned ? "" : "disabled"} class="swatch swatch-lg ${c === this.color ? "active" : ""}" data-action="color" data-color="${c}" aria-pressed="${c === this.color}" style="--color:${c}" aria-label="Paint ${c}"></button>`,
       )
       .join("");
     const rating = Math.round(
@@ -564,13 +614,13 @@ export class UI {
     const briefing = !garage ? [esc(this.map.name),hasStreetMeet(this.mode.id) ? laps+" "+(laps===1?"lap":"laps") : "", route,strategy].filter(Boolean).join(" · ") : esc(vehicle.type);
     const pitChoice = !garage && stops && this.mode.id==="race" ? `<label class="pit-choice"><input id="pit-vignette" type="checkbox" ${this.pitVignette?"checked":""}> Share a kiss at the pit stop</label>` : "";
     this.shell(
-      garage ? "Fleet" : esc(this.map.name),
+      (garage ? "Garage balance" : esc(this.map.name)) + " · " + driver.coins + " coins",
       garage ? "Garage" : "Choose your vehicle",
-      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><div class="vehicle-name-row"><h2>${esc(vehicle.name)}</h2>${this.game.audio.enabled ? '<button type="button" class="engine-sample" data-action="engine-sample" aria-pressed="false">Hear on track</button>' : ""}</div><p class="vehicle-blurb">${briefing}</p>${pitChoice || ""}<div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div>${!garage ? `<p class="driving-brief">${this.drivingHelp()}</p>` : ""}<div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div><button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : hasStreetMeet(this.mode.id) ? "ENTER STREET MEET" : "DEPLOY"} <i>→</i></button></div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
+      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><div class="vehicle-name-row"><h2>${esc(vehicle.name)}</h2>${this.game.audio.enabled ? '<button type="button" class="engine-sample" data-action="engine-sample" aria-pressed="false">Hear on track</button>' : ""}</div><p class="vehicle-blurb">${briefing}</p>${!owned ? `<p class="purchase-hint">${driver.coins < price ? (price-driver.coins)+" more coins needed. " : ""}Finish a solo Sprint, Race or Time Trial to earn coins.</p>` : ""}${pitChoice || ""}<div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div>${!garage ? `<p class="driving-brief">${this.drivingHelp()}</p>` : ""}<div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div>${owned ? `<button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : hasStreetMeet(this.mode.id) ? "ENTER STREET MEET" : "DEPLOY"} <i>→</i></button>` : `<button class="primary deploy-lg" data-action="buy-vehicle" data-id="${vehicle.id}" ${driver.coins < price ? "disabled" : ""}>Buy · ${price} coins</button>`}</div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
       garage ? (this.networked ? "back" : "home") : "map",
     );
     const host = this.root.querySelector("#vehicle-preview");
-    requestAnimationFrame(() => this.game.mountPreview(host, vehicle, this.color));
+    requestAnimationFrame(() => this.game.mountPreview(host, vehicle, owned ? this.color : vehicle.color));
   }
 
   async joinLobby() {
@@ -703,7 +753,7 @@ export class UI {
   }
   loadAndStart(lan=false,remoteStart=false) {
     this.hud.hidden=true;
-    this.layer.innerHTML='<section class="boot-screen" aria-live="polite"><h1>APEX <span>ALIBI</span></h1><div class="boot-line"><i></i></div><small>Loading '+esc(this.map.name)+'</small><button data-action="home">MAIN MENU</button></section>';
+    this.layer.innerHTML='<section class="boot-screen" aria-live="polite"><h1>LET’S RACE <span>BABY</span></h1><div class="boot-line"><i></i></div><small>Loading '+esc(this.map.name)+'</small><button data-action="home">MAIN MENU</button></section>';
     const loading=this.layer.firstElementChild;
     // Give the tap and the loading frame back to the browser before building a district or compiling shaders.
     const painted=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
@@ -722,7 +772,7 @@ export class UI {
     this.closePaddock();
     this.afterDrive?.close();this.afterDrive=null;
     this.crewVoice?.pause();
-    this.offeredPassenger = null;
+    this.lastDebrief = null;
     lan=lan || (this.networked && !!this.network.id);
     if (lan) {
       this.networked = true;
@@ -761,6 +811,7 @@ export class UI {
     this.hud.querySelector(".objective-stack").append(this.raceState);
     this.hud.hidden = false;
     this.root.classList.toggle("manual-gas", !this.game.autoAccelerate);
+    this.runTicket = runId();
     const started = this.game.start({
       mode: this.mode,
       map: this.map,
@@ -776,7 +827,7 @@ export class UI {
     this.game.touch.active = matchMedia("(pointer: coarse)").matches;
     if (this.networked) this.game.setRemotePlayers(this.network.players);
     return started.catch(error => {
-      console.error("Apex Alibi course startup failed", error);
+      console.error("Let’s Race Baby course startup failed", error);
       this.exitToHome();
       this.toast("The course could not start. Please retry.");
     });
@@ -1238,6 +1289,9 @@ export class UI {
     }
   }
   result(data) {
+    const earnings = raceEarnings(this.mode.id, data, this.networked);
+    const payout = this.career.award(this.runTicket, earnings);
+    this.runTicket = null;
     this.afterDrive?.close();this.afterDrive=null;
     this.getawayStory.clear();
     this.updateService(0);
@@ -1275,21 +1329,24 @@ export class UI {
     const hasPhoto = this.game.player?.finishedAt != null && !this.networked;
     const photo = hasPhoto ? '<details class="finish-photo" hidden><summary>Finish photo</summary><figure></figure><button data-action="save-photo">SAVE PHOTO</button></details>' : '';
     const partner = hasStreetMeet(this.mode.id) ? this.passenger : null;
-    const offer = partner && rematchOffer(data.standings, partner.id);
-    this.offeredPassenger = offer?.person ?? null;
     const outcome = data.standings?.[0]?.me ? "win" : "loss";
     const dare = partner && data.dare?.id === partner.id ? data.dare : null;
     const dareResult = dare ? `<p class="dare-result"><b>${esc(partner.name)} · Dare ${dare.state === "made" ? "made" : "missed"}</b> ${esc(dare.goal)}</p>` : "";
     const reaction = partner && data.standings ? `<aside class="crew-reaction"><img src="${partner.portrait}" alt="" width="68" height="76"><div><small>${partner.name} · Your co-driver</small><p>“${partner[outcome]}”</p></div></aside>` : "";
-    const offerCard = offer ? `<div class="rematch-offer"><img src="${offer.person.portrait}" alt="" width="60" height="68"><div><small>Last at your flag · ${esc(offer.driver.name)}’s crew</small><p>${offer.person.name} offers to ride with you for the rematch.</p><button data-action="accept-offer">Race with ${offer.person.name} →</button></div></div>` : "";
+    const debrief = partner && (data.standings || this.networked) ? `<button data-action="debrief">Catch up with ${partner.name}</button>` : "";
     this.crewVoice?.pause();
     this.layer.innerHTML = `<section class="result screen finish-page"><div class="finish-layout">
       <header class="finish-summary"><p>${esc(this.map.name)}</p><h1>${esc(data.title)}</h1><div class="result-time">${time(data.time)}</div>
         <span>${data.best ? `${data.race?.improved ? "NEW BEST" : "BEST"} ${time(data.best)} · ` : ""}${esc(data.mode).toUpperCase()}${data.delta != null ? " · " + signedSeconds(data.delta) + " VS BEST" : ""}</span>${challengeResult}
-        <div class="finish-actions"><button class="primary" data-action="rematch">RUN IT BACK <i>→</i></button>${copyButton}<button data-action="home">MAIN MENU</button></div>${copyField}
+        ${earnings ? '<p class="career-payout" role="status"></p>' : ""}
+        <div class="finish-actions"><button class="primary" data-action="rematch">RUN IT BACK <i>→</i></button>${copyButton}${debrief}<button data-action="home">MAIN MENU</button></div>${copyField}
       </header>
-      <article class="finish-sheet">${standings}${laps}${sectorSheet}${pursuit}${reaction}${dareResult}${offerCard}${photo}</article>
+      <article class="finish-sheet">${standings}${laps}${sectorSheet}${pursuit}${reaction}${dareResult}${photo}</article>
     </div></section>`;
+    const receipt = this.layer.querySelector(".career-payout");
+    if (receipt) payout.then(coins => {
+      receipt.textContent = "+" + coins + " coins · Balance " + this.career.driver.coins + (this.career.persisted ? "" : " · Session only");
+    });
     this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});
     if (hasPhoto) {
       const holder = this.layer.querySelector(".finish-photo");
@@ -1305,8 +1362,7 @@ export class UI {
     }
     if(partner && (data.standings || this.networked)) {
       const won=data.standings ? !!data.standings[0]?.me : data.title==="FIRST PLACE";
-      this.afterDrive=afterTheFlag(this.layer,{partner,won,dare,vehicle:this.vehicle,reducedMotion:this.game.reducedMotion,
-        audio:()=>this.game.audio.enabled,done:()=>{this.afterDrive=null;}});
+      this.lastDebrief={partner,won};
     }
   }
   pause(paused) {

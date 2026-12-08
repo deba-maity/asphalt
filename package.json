@@ -1,5 +1,5 @@
 {
-  "name": "apex-alibi",
+  "name": "lets-race-baby",
   "version": "1.1.0-rc.1",
   "private": true,
   "type": "module",
@@ -12,7 +12,8 @@
     "dev:lan": "node server.js --lan",
     "test:unit": "node --test scripts/*.test.mjs",
     "test:smoke": "node scripts/smoke.mjs",
-    "review:assets": "node scripts/review-assets.mjs"
+    "review:assets": "node scripts/review-assets.mjs",
+    "play": "node scripts/play.mjs"
   },
   "dependencies": {
     "meshoptimizer": "0.23.0",

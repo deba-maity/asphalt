@@ -976,7 +976,7 @@ export class World {
         [0.24, 4.6, 0.24],
         [0, yaw, 0],
       );
-      this.addPanel(pos, yaw, label, "APEX ALIBI SERIES", 10.2, 2.75);
+      this.addPanel(pos, yaw, label, "LET’S RACE BABY SERIES", 10.2, 2.75);
     }
 
     const stride = this.samples.length / this.route.length;

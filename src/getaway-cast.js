@@ -6,11 +6,12 @@ import driverFile from "./models/street-life/commuter.glb?url&race-model";
 import partnerFile from "./models/street-life/pedestrian.glb?url&race-model";
 
 const files={driver:driverFile,partner:partnerFile};
+const crewModels=import.meta.glob("./models/crew/*.glb",{eager:true,import:"default",query:"?url&race-model"});
 const pending=new Map();
 const smooth=THREE.MathUtils.smoothstep;
 
 export async function getawayPerformer(role) {
-  const url=files[role];
+  const url=files[role] || crewModels["./models/crew/"+role+".glb"];
   if(!pending.has(url))pending.set(url,loadModel(url).catch(error=>{pending.delete(url);throw error;}));
   const source=await pending.get(url);
   const root=new THREE.Group(), body=clone(source.scene), bones={};

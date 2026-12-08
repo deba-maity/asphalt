@@ -40,22 +40,22 @@ export async function verifyControllerMenu(browser, url) {
     assert.equal(await page.locator("#route-guide").inputValue(), "cuts");
     await press(13);await press(0);
     assert.equal(await focused(), "start");
-    await press(0);await page.locator(".grid-intro").waitFor();
-    await press(1);await page.locator(".grid-walk").waitFor();
-    await page.evaluate(()=>{window.testMenuPad.axes[1]=-.82});
-    await page.waitForFunction(()=>Number(document.querySelector(".grid-walk")?.dataset.z)<6.8);
-    await page.evaluate(()=>{window.testMenuPad.axes[1]=0});
-    await press(0);await page.locator('[data-action="confirm-passenger"]').waitFor();
+    await press(0);await page.locator(".street-yard").waitFor();
+    await press(0);await page.locator('.street-yard[data-state="walk"]').waitFor();
+    await press(2);await page.locator(".yard-map:visible").waitFor();
+    await press(0);await page.locator(".yard-conversation:visible").waitFor();
+    await press(0);await page.getByRole("button",{name:/Walk to the car/}).waitFor();
     await press(0);await page.locator(".boarding-bay").waitFor();
-    await press(1);await page.locator('.grid-walk [data-action="confirm-passenger"]').waitFor();
+    await press(1);await page.locator(".yard-conversation:visible").waitFor();
+    await press(1);
     await press(1);assert.equal(await focused(), "start");
     await press(1);assert.equal(await focused(), "choose-map");
     await press(1);assert.equal(await focused(), "choose-mode");
     await press(1);assert.equal(await focused(), "modes");
 
     await press(0);await press(0);await press(0);await press(0);
-    await page.locator('.grid-intro').waitFor();await press(1);
-    await page.locator('.grid-walk').waitFor();await press(3);
+    await page.locator('.street-yard').waitFor();await press(0);
+    await page.locator('.street-yard[data-state="walk"]').waitFor();await press(3);
     await page.locator("#hud").waitFor();
     await press(9);
     assert.equal(await focused(), "resume");
@@ -73,11 +73,14 @@ export async function verifyControllerMenu(browser, url) {
     assert(await page.locator(".vehicle-chip-premium").count() > 0);
     assert.equal(await page.locator(".vehicle-chip-premium:not(:has(.vehicle-thumbnail.bike))").count(), 0);
     await page.locator(".vehicle-chip-premium").first().click();
+    assert(await page.locator('[data-action="buy-vehicle"]').isDisabled(), "A new driver can preview a bike before earning it");
+    await page.locator('[data-action="filter-vehicles"][data-id="all"]').click();
+    await page.locator('[data-action="choose-vehicle"][data-id="street-sedan"]').click();
     await page.locator('[data-action="garage-race-setup"]').click();
     await page.locator('[data-action="choose-map"]').first().waitFor();
     await page.keyboard.press("Escape");
     await page.locator('[data-action="garage-race-setup"]').waitFor();
-    assert.equal(await page.locator(".vehicle-chip-premium.selected .vehicle-thumbnail.bike").count(), 1);
+    assert.equal(await page.locator(".vehicle-chip-premium.selected .thumb-street-sedan").count(), 1);
     await page.keyboard.press("Escape");
     await page.locator('[data-action="modes"]').waitFor();
     const reads = await page.evaluate(async () => {

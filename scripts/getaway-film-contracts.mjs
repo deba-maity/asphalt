@@ -14,6 +14,12 @@ try{
   page.setDefaultTimeout(90000);
   await page.addInitScript(mode=>{localStorage.setItem("nightshift-quality",mode);},process.env.STORY_QUALITY || "battery");
   const errors=[],missing=[];page.on("pageerror",e=>errors.push(e.message));page.on("response",r=>{if(r.status()>=400)missing.push(r.status()+" "+r.url());});
+  await page.addInitScript(vehicle => {
+    // This fixture tests the escape film with specific passenger-seat geometry.
+    const prefix="lets-race-baby.career.v1.",id="escape-film-fixture";
+    localStorage.setItem(prefix+"guest",id);
+    localStorage.setItem(prefix+"save."+id,JSON.stringify({owned:[vehicle]}));
+  }, bike?"bike0":"car3");
   await page.goto(base || server.resolvedUrls.local[0]);
   const act=(name,id)=>page.locator('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')).first().click();
   const shot=async name=>{if(process.env.STORY_SHOTS){await mkdir("artifacts/getaway-qa",{recursive:true});await page.screenshot({path:"artifacts/getaway-qa/"+(mobile?"phone-":"wide-")+name+".jpg"});}};
@@ -73,15 +79,15 @@ try{
     await page.getByRole("heading",{name:"ESCAPED THE HEAT"}).waitFor();
     await act("home");
   }else{await page.getByRole("button",{name:"Pause race"}).click();await act("home");}
-  await act("modes");await act("choose-mode","sprint");await act("choose-map","coast");await act("start");await act("skip-intro");
-  const avatar=page.locator(".walk-player i");await avatar.waitFor();
-  const start=await avatar.evaluate(n=>n.style.backgroundPosition);
-  await page.keyboard.down("ArrowRight");await page.waitForTimeout(440);
-  assert.notEqual(await avatar.evaluate(n=>n.style.backgroundPosition),start);await page.keyboard.up("ArrowRight");
-  await shot("free-walk");await page.locator('[data-person="hana"]').click();await page.locator(".walk-question").click();
-  await page.waitForFunction(()=>document.querySelector(".walk-role")?.textContent==="You");
-  await page.waitForFunction(()=>document.querySelector(".walk-line")?.textContent.includes("Set up wide"));
-  await shot("talk");await act("confirm-passenger");await page.locator(".boarding-bay").waitFor();
+  await act("modes");await act("choose-mode","sprint");await act("choose-map","coast");await act("start");await page.locator(".yard-opening .skip-film").click();
+  const avatar=page.locator(".yard-canvas");await avatar.waitFor();
+  const before=await avatar.screenshot();
+  await page.keyboard.down("ArrowRight");await page.waitForTimeout(550);await page.keyboard.up("ArrowRight");
+  assert(!before.equals(await avatar.screenshot()),"Walking changes the third-person yard view");
+  await shot("free-walk");await page.locator(".yard-map-button").click();await page.locator('[data-person="hana"]').click();
+  await page.locator(".yard-brief").click();
+  await page.waitForFunction(()=>document.querySelector(".yard-conversation p")?.textContent.includes("amber boards"));
+  await shot("talk");await act("confirm-passenger");await act("confirm-passenger");await page.locator(".boarding-bay").waitFor();
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
   console.log("GETAWAY FILMS + WALK PASS",JSON.stringify({mobile,media,threeStars:true,vehicle:bike?"bike0":"car3",pickup:!base}));
 }finally{await browser?.close();await server?.close();}

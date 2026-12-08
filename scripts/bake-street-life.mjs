@@ -9,7 +9,8 @@ import {Object3D, Quaternion, Vector3} from "three";
 
 if (!process.argv[2]) throw Error("Pass the directory holding the staged Rocketbox models.");
 const staging=resolve(process.argv[2],"staging");
-const out=fileURLToPath(new URL("../src/models/street-life/",import.meta.url));
+const crew = process.argv.includes("--crew");
+const out=fileURLToPath(new URL(crew ? "../src/models/crew/" : "../src/models/street-life/",import.meta.url));
 await mkdir(out,{recursive:true});
 await MeshoptSimplifier.ready;
 const io=new NodeIO(), circle=Math.PI*2;
@@ -157,12 +158,12 @@ function bake(doc,r,name,clip,duration) {
     animation.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(sampler));
   }
 }
-for(const name of ["vendor","pedestrian","commuter","beagle"]) {
+for(const name of (crew ? ["mira","vega","hana","sable","jules","noor"] : ["vendor","pedestrian","commuter","beagle"])) {
   const doc=await io.read(join(staging,name+".glb"));reduceMesh(doc);
   const r=rig(doc,name);
   const performances=name==="vendor"?[["serve",4.2]]:[["wait",3.1],["walk",name==="beagle"?.53:.96]];
   if(name==="pedestrian" || name==="commuter")performances.push(["lead",.96]);
   for(const [clip,duration] of performances)bake(doc,r,name,clip,duration);
-  doc.getRoot().getAsset().copyright="Microsoft Rocketbox, MIT. Street performances adapted for Apex Alibi.";
+  doc.getRoot().getAsset().copyright="Microsoft Rocketbox, MIT. Street performances adapted for Let’s Race Baby.";
   await io.write(join(out,name+".glb"),doc);
 }

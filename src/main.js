@@ -1,16 +1,17 @@
 import './styles.css';
 import './menu.css';
 import './getaway.css';
+import './yard.css';
 
 const app = document.querySelector('#app');
 let ui;
 
 function showStartupError(error) {
-  console.error('APEX ALIBI failed to start', error);
+  console.error('LET’S RACE BABY failed to start', error);
   const detail = error instanceof Error ? error.message : 'An unknown browser error occurred.';
   const graphicsError = /webgl|graphics|rendering context/i.test(detail);
   app.innerHTML = `<section class="startup-error" role="alert">
-    <h1>APEX <span>ALIBI</span></h1>
+    <h1>LET’S RACE <span>BABY</span></h1>
     <strong>${graphicsError ? 'The 3D display could not start.' : 'The game could not finish loading.'}</strong>
     <span id="startup-detail"></span>
     <small>${graphicsError ? 'Open this link in a browser with WebGL 2 and hardware acceleration enabled.' : 'Check your connection, then retry loading the game.'}</small>
