@@ -203,8 +203,16 @@ export class PatrolDrivers {
       else if(wing){preferred=clamp(forecast+(slot===1?-1:1)*3.9,-7.4,7.4);spacing=slot===1?-4:6;mode="wing";}
       else {preferred=(slot===2?1:-1)*4.6;spacing=slot===2?12:19;mode="cover";}
     } else spacing=slot?5+slot*2:0;
+    if(!regroup && same && tracked && !cut && !branch && Math.abs(p.speed)<9 && gap>-13 && gap<64 && unit.disabledFor<=0){
+      // The first cruiser holds the bumper. A second pulls alongside the stopped vehicle.
+      // Keep using the regular swept-body clearance and tyre-limited steering.
+      const sideLane=signedLane+(slot%2?-1:1)*3.35;
+      preferred=slot?clamp(sideLane,-8.0,8.0):signedLane;
+      spacing=slot===0?3.6:slot===1?-2.8:slot===2?5.5:10;
+      mode="contain";
+    }
     if(regroup){preferred=unit.patrolLane;spacing=unit.regroupAhead?-12:14;mode="regroup";}
-    if(opening){preferred=opening.side*(5.6+.25*(slot%3));spacing=slot?10+slot*4:4;mode="barrier";}
+    if(opening && mode!=="contain"){preferred=opening.side*(5.6+.25*(slot%3));spacing=slot?10+slot*4:4;mode="barrier";}
     const plan=choosePatrolLane({lane:path.lane,preferred,speed:unit.speed,halfWidth:own.width,halfLength:own.length,
       others,opening,previous:unit.patrolPlan?.lane});
     if(cut)plan.lane=clamp(plan.lane,-4.1,4.1);

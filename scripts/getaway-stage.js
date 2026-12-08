@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {getawayPerformer} from "../src/getaway-cast.js";
+import {getawayPerformer,mouthAt} from "../src/getaway-cast.js";
 import {vehicles,patrolVehicle} from "../src/data.js";
 import {createVehicle,loadVehicleDetail,animateVehicle,alignVehicleToSurface} from "../src/vehicle.js";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
@@ -179,7 +179,7 @@ function cast(p,t,x,y,z,yaw,d,s,pose={}){
 }
 function handBag(){
  partner.bones.Bip01RHand.getWorldPosition(point);bag.position.copy(point);bag.position.y-=.24;
- bag.rotation.set(0,partner.root.rotation.y+.25,Math.sin(partner.root.position.z*4)*.08);bag.visible=true;
+ bag.rotation.set(Math.sin(partner.root.position.z*4.2)*.15,partner.root.rotation.y+.25,Math.sin(partner.root.position.z*4)*.12);bag.visible=true;
 }
 function base(section){
  bank.visible=section==="bank";street.visible=section==="street";apron.visible=section==="pad";
@@ -189,8 +189,12 @@ function base(section){
 function rollIn(t){
  if(t<3.65){
    base("bank");const reach=smooth(t,.45,1.20)*(1-smooth(t,2.0,2.85));
-   cast(partner,t,-1.36,0,-.12,Math.PI-.52,0,0,{reach,look:-.19});
-   cast(driver,t,.73,0,.61,2.28,0,0,{look:-.28+.43*smooth(t,1.6,2.8)});
+   const pivot=smooth(t,2.62,3.59);
+   cast(partner,t,-1.36+.19*pivot,-.042*reach,-.12+.17*pivot,Math.PI-.52-2.72*pivot,0,0,
+     {reach:reach*.78,crouch:reach*.15,talk:smooth(t,2.2,2.54)*(1-smooth(t,3.13,3.55)),mouth:mouthAt("partner-bag",t-2.35),look:-.19+.49*pivot});
+   const ready=smooth(t,1.55,2.74),go=smooth(t,2.80,3.59);
+   cast(driver,t,.73-.24*go,-.025*go,.61+.29*go,2.28-2.19*go,go*.46,go*1.08,
+     {look:-.38+.32*Math.sin(t*2.1)-.28*ready,reach:ready*(1-go)*.38,crouch:go*.09});
    const reachCash=smooth(t,.12,.70),lift=smooth(t,.73,1.85),drop=smooth(t,1.75,2.08);
    const hand=tmp.set(lerp(-1.22,-1.13,reachCash)-lift*.48,lerp(1.04,1.20,reachCash)+.23*Math.sin(lift*Math.PI)+.17*lift-.055*drop,lerp(-.22,-.53,reachCash)-lift*.12);
    if(t<2.18)partner.reachFor("R",hand);
@@ -202,18 +206,25 @@ function rollIn(t){
    else if(t<2.05)cameraAt(-.55-t*.115,1.65,-.06,-1.34,1.22,-.6,45);
    else cameraAt(.98-(t-1.32)*.28,1.53,2.91,-.78,1.20,-.2,40);
  }else if(t<7.02){
-   base("bank");const u=t-3.65,d=u*2.65;
-   cast(partner,t,-.83+.14*Math.sin(u),0,-.16+d,.03,d,2.65);
-   cast(driver,t,.46,0,-.65+d,-.055,d+.41,2.72);
+   base("bank");const u=t-3.65;
+   // Push off a half step apart, then the driver checks over his shoulder while the bag travels with its holder.
+   const run=(delay,speed)=>{const age=Math.max(0,u-delay);return speed*(age-.40*(1-Math.exp(-age/.40)));};
+   const d=run(0,3.45),other=run(.12,3.70);
+   cast(partner,t,-1.17+.18*Math.sin(u*.74),0,.05+d,.045,d,3.45*(1-Math.exp(-u/.40)),{look:.12*Math.sin(u*1.42)});
+   cast(driver,t,.49+.10*Math.sin(u*.92),0,.90+other,-.04,other+.18,3.70*(1-Math.exp(-Math.max(0,u-.12)/.40)),
+     {look:-.50*smooth(u,.51,1.08)*(1-smooth(u,1.21,1.85))});
    handBag();cash.visible=false;
-   if(u<1.65)cameraAt(-3.1+u*.44,1.03,1.92+u*1.7,-.18,1.06,d-.25,43);
-   else cameraAt(.68,1.51,d+2.68,-.25,1.29,d-.24,44);
+   if(u<1.25)cameraAt(-2.85+u*.4,1.24,2.77+u*.81,-.35,1.15,d+.44,45);
+   else if(u<2.12)cameraAt(-2.15,.37,d-.18,-.40,.53,d+.49,49);
+   else cameraAt(.85,1.40,d+3.38,-.30,1.21,d+.42,45);
  }else{
    base("street");const u=t-7.02;
    for(let i=0;i<2;i++){
-    const z=-24+u*(i?10:13)-i*7;
-    const car=patrols[i];car.position.set(-2.2+i*4.7,.04,z);car.rotation.y=Math.PI+.09*Math.sin(u);
-    animateVehicle(car,13,false,t,.08,false,false,1/24);
+    const v=i?11.2:15.5,brake=Math.max(0,u-1.55),z=-25+v*u-1.48*brake*brake-i*7;
+    const car=patrols[i],steer=(i?1:-1)*.14*Math.sin(u*1.24);
+    car.position.set(-2.2+i*4.7+(i?.33:-.62)*smooth(u,.52,2.31),.04,z);
+    car.rotation.y=Math.PI+steer;car.rotation.x=-.038*smooth(u,1.54,1.95)*(1-smooth(u,2.48,3.39));
+    animateVehicle(car,v-2.96*brake,false,t,steer,brake>.18,false,1/24);
     car.userData.filmStrobes.forEach((light,j)=>{light.visible=Math.sin(t*17+i*1.9+j*Math.PI)>.25;});
    }
    blue.position.set(-1.5,1,-22+u*13);red.position.set(-3.2,1,blue.position.z);

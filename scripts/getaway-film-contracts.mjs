@@ -54,16 +54,16 @@ try{
       p.mesh.position.x-=center.fz*7;p.mesh.position.z+=center.fx*7;
       mark();advance(54);const miss=p.health===100;
       p.mesh.position.set(center.x,center.y,center.z);mark();advance(54);
-      const hit=p.health===100-chase.damage;
+      const hit=p.health===1;mark();advance(54);const secondHit=p.health===0;
       let breaksCover=false;
       if(roof!==undefined){
         const covered=courseStation(world,roof);p.courseDistance=roof;p.mesh.position.set(covered.x,covered.y,covered.z);
         advance(1);breaksCover=!chase.beam.visible && !chase.airContact && !chase.target;
       }
       probe.heat=2;p.courseDistance=open;p.mesh.position.set(center.x,center.y,center.z);advance(5);
-      return {reported,miss,hit,breaksCover,stoodDown:!chase.beam.visible && !chase.target};
+      return {reported,miss,hit,secondHit,breaksCover,stoodDown:!chase.beam.visible && !chase.target};
     });
-    assert.deepEqual(air,{reported:true,miss:true,hit:true,breaksCover:true,stoodDown:true},"Air reports, lane warnings and cover");
+    assert.deepEqual(air,{reported:true,miss:true,hit:true,secondHit:true,breaksCover:true,stoodDown:true},"Air reports, lane warnings and cover");
     console.log("AIR PATROL",air);
     // Enter the real pickup by crossing its scoring plane, using the selected vehicle.
     await page.evaluate(()=>{
@@ -79,7 +79,7 @@ try{
     await page.getByRole("heading",{name:"ESCAPED THE HEAT"}).waitFor();
     await act("home");
   }else{await page.getByRole("button",{name:"Pause race"}).click();await act("home");}
-  await act("modes");await act("choose-mode","sprint");await act("choose-map","coast");await act("start");await page.locator(".yard-opening .skip-film").click();
+  await act("garage");await act("garage-yard");await page.locator(".yard-opening .skip-film").click();
   const avatar=page.locator(".yard-canvas");await avatar.waitFor();
   const before=await avatar.screenshot();
   await page.keyboard.down("ArrowRight");await page.waitForTimeout(550);await page.keyboard.up("ArrowRight");
@@ -87,7 +87,8 @@ try{
   await shot("free-walk");await page.locator(".yard-map-button").click();await page.locator('[data-person="hana"]').click();
   await page.locator(".yard-brief").click();
   await page.waitForFunction(()=>document.querySelector(".yard-conversation p")?.textContent.includes("amber boards"));
-  await shot("talk");await act("confirm-passenger");await act("confirm-passenger");await page.locator(".boarding-bay").waitFor();
+  await shot("talk");await act("confirm-passenger");await page.locator(".boarding-bay").waitFor();
+  await page.locator('[data-action="garage-race-setup"]').waitFor();
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
   console.log("GETAWAY FILMS + WALK PASS",JSON.stringify({mobile,media,threeStars:true,vehicle:bike?"bike0":"car3",pickup:!base}));
 }finally{await browser?.close();await server?.close();}

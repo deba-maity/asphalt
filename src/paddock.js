@@ -30,7 +30,7 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   const answers=$(".yard-answers"), invite=answers.firstElementChild, openingPanel=$(".yard-opening");
   const stick=$(".yard-stick"), keys=new Set(), held={x:0,z:0}, pad={x:0,z:0,look:0};
   const events=new AbortController(), listen=(obj,type,fn,opts={})=>obj.addEventListener(type,fn,{...opts,signal:events.signal});
-  let nearest=null, chatting=null, destination=null, route=[], readyToGo=false, closed=false;
+  let nearest=null, chatting=null, destination=null, route=[], readyToGo=false, rideTime=0, closed=false;
   let frame=0,last=0,intro=opening&&!reducedMotion?0:1,pointer=null,stickId=null,stepAt=0,distance=0,foot=null;
   let take=null;
   const stepUrl=new URL("./cinematic/paddock-step.mp3", import.meta.url).href;
@@ -50,7 +50,7 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   }
   function talkTo(p) {
     if(!p)return;
-    destination=null;route=[];chatting=p;readyToGo=false;
+    destination=null;route=[];chatting=p;readyToGo=false;rideTime=0;invite.hidden=false;
     setMap(false);yard.face(p);screen.dataset.state="talk";
     cinema.hidden=dialog.hidden=false;
     invite.textContent="Want to ride together?";$(".yard-brief").hidden=false;
@@ -63,8 +63,8 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   function ride() {
     if(!chatting)return;
     const person=passengerById(chatting.id);
-    if(readyToGo){onRide(person);return;}
-    readyToGo=true;line(person,"ride");invite.textContent="Walk to the car →";$(".yard-brief").hidden=true;
+    if(readyToGo)return;
+    readyToGo=true;rideTime=0;line(person,"ride");invite.hidden=true;$(".yard-brief").hidden=true;
   }
   function ask() {
     if(chatting && !readyToGo){line(passengerById(chatting.id),"brief");$(".yard-brief").hidden=true;}
@@ -105,6 +105,10 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
     frame=requestAnimationFrame(step);
     if(last && now-last < 1000/(game.lowPower?24:30)-1)return;
     const dt=last?clamp((now-last)/1000,0,.14):0;last=now;
+    if(chatting && readyToGo){
+      rideTime+=dt;
+      if(rideTime>=3.0){readyToGo=false;onRide(passengerById(chatting.id));return;}
+    }
     let pace=0;
     if(intro<1){intro=Math.min(1,intro+dt/4.5);if(intro===1)skipIntro();}
     else if(!chatting && mapPanel.hidden){

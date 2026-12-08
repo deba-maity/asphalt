@@ -40,7 +40,7 @@ function neighbor(origin, controls, direction) {
 
 export function bindMenuGamepad(root, game, activePaddock) {
   let frame = 0, previousPad, previousButtons = [], previousDirection = "", repeatAt = 0;
-  const menu = () => root.querySelector(".photo-mode[open]") || root.querySelector(".pause-overlay, .after-drive") || root.querySelector("#menu-layer .screen");
+  const menu = () => root.querySelector(".photo-mode[open]") || root.querySelector(".pause-overlay, .street-film") || root.querySelector("#menu-layer .screen");
   const reset = () => { previousPad = undefined; previousButtons = []; previousDirection = ""; };
   const stop = () => { cancelAnimationFrame(frame); frame = 0; reset(); };
   const wake = () => { if (!frame && !document.hidden) frame = requestAnimationFrame(poll); };
@@ -78,6 +78,8 @@ export function bindMenuGamepad(root, game, activePaddock) {
       const zoom=document.activeElement;zoom.value=String(Number(zoom.value)+(direction==="left"?-5:5));
       zoom.dispatchEvent(new Event("input"));return;
     }
+    const streetFilm=root.querySelector(".street-film");
+    if(streetFilm){if(accept || back || pause)streetFilm.querySelector(".skip-film")?.click();return;}
     if (pause && game.running && game.phase !== "finished") {
       root.classList.add("controller-nav");
       game.togglePause();

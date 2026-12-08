@@ -6,9 +6,10 @@ import { warmDistrict } from "./district-images.js";
 import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
-import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice } from "./street-meet.js";
+import { gridPhoto, hasStreetMeet, passengers, passengerById, playCrewVoice } from "./street-meet.js";
 import { pullingIntoPit } from "./pit-lane.js";
-import { openPitScene, warmPit, warmFinish, afterTheFlag } from "./event-cutscenes.js";
+import { openPitScene, warmPit } from "./event-cutscenes.js";
+import {playStreetFilm,meetMovie,meetWebm,meetPoster} from "./street-film.js";
 import { playGridIntro } from "./grid-intro.js";
 import { openPaddock } from "./paddock.js";
 import { bindMenuGamepad } from "./menu-gamepad.js";
@@ -46,7 +47,6 @@ function esc(value) {
 }
 
 const bankCard = new URL("./cinematic/bank-card.webp",import.meta.url).href;
-const homePhoto = new URL("./garage/underpass.webp", import.meta.url).href;
 const districtPhotos = {
   neon: new URL("./districts/neon.webp", import.meta.url).href,
   coast: new URL("./districts/coast.webp", import.meta.url).href,
@@ -116,7 +116,6 @@ export class UI {
     this.meetBack = "modes";
     this.passenger = null;
     this.crewVoice = null;
-    this.lastDebrief = null;
     const savedDifficulty = storage.getItem("nightshift-difficulty");
     this.difficulty = ["easy", "medium", "hard"].includes(savedDifficulty) ? savedDifficulty : "medium";
     this.vehicleFilter = "all";
@@ -244,12 +243,9 @@ export class UI {
       this.prepareEvent("modes");
     }
     if (action === "meet") this.showMeet();
+    if(action==="garage-yard"){this.meetBack="garage";this.showMeet(true);}
     if (action === "lobby-meet") { this.meetBack = "back"; this.showMeet(); }
     if (action === "skip-meet") this.leavePaddock(null);
-    if (action === "debrief" && this.lastDebrief && !this.afterDrive) {
-      this.afterDrive=afterTheFlag(this.layer,{...this.lastDebrief, reducedMotion:this.game.reducedMotion,
-        audio:()=>this.game.audio.enabled, done:()=>{this.afterDrive=null;}});
-    }
     if (action === "choose-map") {
       this.map = maps.find((m) => m.id === data.id) || maps[0];
       const connection=navigator.connection;
@@ -300,7 +296,7 @@ export class UI {
       else this.showHome();
     }
     if (action === "rematch") {
-      this.start();
+      if(!this.networked && hasStreetMeet(this.mode?.id))this.launchSolo();else this.start();
     }
     if (action === "resume") this.game.togglePause();
     if (action === "recover") this.game.returnToCheckpoint();
@@ -375,11 +371,10 @@ export class UI {
     this.root.querySelector(".pause-overlay")?.remove();
     this.hud.hidden = true;
     this.crewVoice?.pause();
-    this.lastDebrief = null;
     this.layer.innerHTML = `<section class="start-page screen"><div class="start-inner">
       <header class="start-header"><h1 class="start-wordmark">Let’s Race <span>Baby</span></h1>
         <nav aria-label="Main menu"><button data-action="profile" class="driver-account">${this.career.driver.name ? esc(this.career.driver.name) : "Local login"} <small>${this.career.driver.coins} coins</small></button><button data-action="lobby">${this.pagesHosted ? "Race a friend" : "Crew lobby"}</button><button data-action="settings" aria-label="Open settings">Settings</button></nav></header>
-      <div class="start-cover"><picture class="start-photo"><img src="${homePhoto}" width="1680" height="700" alt="Two street cars race beneath the railway at dusk." fetchpriority="high"></picture>
+      <div class="start-cover"><div class="start-photo"><img src="${meetPoster}" width="1152" height="648" alt="Friends dance beside the cars at a night-time street meet." fetchpriority="high">${this.game.reducedMotion?"":`<video muted autoplay loop playsinline preload="metadata" aria-hidden="true" poster="${meetPoster}" ><source type="video/mp4" src="${meetMovie}"><source type="video/webm" src="${meetWebm}"></video>`}</div>
         <button class="start-daily" data-action="daily-trial">
           <svg class="daily-circuit" viewBox="12 14 276 150" aria-hidden="true"><path/></svg>
           <span><small>Daily time trial <time></time></small><strong></strong><em></em></span>
@@ -458,8 +453,7 @@ export class UI {
   prepareEvent(back) {
     this.previewSpec = null;
     this.pitVignette = false;
-    this.passenger = null;
-    this.lastDebrief = null;
+    this.passenger = hasStreetMeet(this.mode.id)?passengerById(storage.getItem("nightshift-co-driver")??"mira")??null:null;
     this.meetBack = "back-to-fleet";
     this.mapBack = back;
     this.showMaps();
@@ -476,6 +470,7 @@ export class UI {
     this.crewVoice?.pause();
     this.passenger=person;
     this.closePaddock();
+    if(this.meetBack==="garage"){storage.setItem("nightshift-co-driver",person?.id??"solo");if(person)this.showBoarding(person);else this.showVehicle(true);return;}
     if(this.meetBack==="back"){this.showJoinedLobby();return;}
     if(!person){this.beginPreparedRace();return;}
     this.showBoarding(person);
@@ -483,7 +478,7 @@ export class UI {
 
   showBoarding(person) {
     this.walk=this.game.openBoardingBay(this.layer,{spec:this.vehicle,color:this.color,person,
-      back:()=>this.showMeet(),ready:()=>{this.closePaddock();this.launchGrid();}});
+      back:()=>this.showMeet(),ready:()=>{this.closePaddock();if(this.meetBack==="garage")this.showVehicle(true);else this.launchGrid();}});
   }
 
   showMeet(opening = false) {
@@ -612,11 +607,13 @@ export class UI {
     const route = (this.map.id==="mesa" || this.game.guideShortcuts) ? (["dirt","rally","monster"].includes(vehicle.profile) ? "Loose-surface tyres" : "Road tyres · less grip on gravel") : "";
     const strategy = this.mode.id==="race" && laps>1 ? (stops ? `${stops} service stop${stops===1?"":"s"} · 5s each` : "Full distance on one tank") : "";
     const briefing = !garage ? [esc(this.map.name),hasStreetMeet(this.mode.id) ? laps+" "+(laps===1?"lap":"laps") : "", route,strategy].filter(Boolean).join(" · ") : esc(vehicle.type);
+    const coDriverChoice=!garage && !this.networked && hasStreetMeet(this.mode.id)
+      ? `<label class="co-driver-choice">Co-driver <select id="co-driver"><option value="solo" ${this.passenger?"":"selected"}>Ride solo</option>${passengers.map(p=>`<option value="${p.id}" ${p.id===this.passenger?.id?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label>` : "";
     const pitChoice = !garage && stops && this.mode.id==="race" ? `<label class="pit-choice"><input id="pit-vignette" type="checkbox" ${this.pitVignette?"checked":""}> Share a kiss at the pit stop</label>` : "";
     this.shell(
       (garage ? "Garage balance" : esc(this.map.name)) + " · " + driver.coins + " coins",
       garage ? "Garage" : "Choose your vehicle",
-      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><div class="vehicle-name-row"><h2>${esc(vehicle.name)}</h2>${this.game.audio.enabled ? '<button type="button" class="engine-sample" data-action="engine-sample" aria-pressed="false">Hear on track</button>' : ""}</div><p class="vehicle-blurb">${briefing}</p>${!owned ? `<p class="purchase-hint">${driver.coins < price ? (price-driver.coins)+" more coins needed. " : ""}Finish a solo Sprint, Race or Time Trial to earn coins.</p>` : ""}${pitChoice || ""}<div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div>${!garage ? `<p class="driving-brief">${this.drivingHelp()}</p>` : ""}<div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div>${owned ? `<button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : hasStreetMeet(this.mode.id) ? "ENTER STREET MEET" : "DEPLOY"} <i>→</i></button>` : `<button class="primary deploy-lg" data-action="buy-vehicle" data-id="${vehicle.id}" ${driver.coins < price ? "disabled" : ""}>Buy · ${price} coins</button>`}</div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
+      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><div class="vehicle-name-row"><h2>${esc(vehicle.name)}</h2>${this.game.audio.enabled ? '<button type="button" class="engine-sample" data-action="engine-sample" aria-pressed="false">Hear on track</button>' : ""}</div><p class="vehicle-blurb">${briefing}</p>${!owned ? `<p class="purchase-hint">${driver.coins < price ? (price-driver.coins)+" more coins needed. " : ""}Finish a solo Sprint, Race or Time Trial to earn coins.</p>` : ""}${coDriverChoice}${pitChoice || ""}<div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div>${!garage ? `<p class="driving-brief">${this.drivingHelp()}</p>` : ""}<div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div>${owned ? `<button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : hasStreetMeet(this.mode.id) ? "START RACE" : "DEPLOY"} <i>→</i></button>` : `<button class="primary deploy-lg" data-action="buy-vehicle" data-id="${vehicle.id}" ${driver.coins < price ? "disabled" : ""}>Buy · ${price} coins</button>`}</div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${garage && !this.networked?'<button data-action="garage-yard">Explore Mercer Yard</button>':""}${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
       garage ? (this.networked ? "back" : "home") : "map",
     );
     const host = this.root.querySelector("#vehicle-preview");
@@ -628,6 +625,7 @@ export class UI {
     const name =
       this.root.querySelector("#driver-name").value.trim() || "Driver";
     this.playerName = name;
+    this.passenger=passengerById(storage.getItem("nightshift-co-driver")??"mira")??null;
     this.networked = true;
     this.root.querySelector(".lobby-form")?.classList.add("loading");
     try {
@@ -673,7 +671,7 @@ export class UI {
     this.shell(
       `LOBBY // ${this.network.room}`,
       "Crew assembled",
-      `<div class="lobby-view"><div id="player-slots">${this.playerSlots(players)}</div><div class="lobby-controls"><p>Connected drivers sync vehicle positions and race state over this local network. The first connected driver is the crew host.</p><div id="crew-setup" class="settings" data-host="${esc(this.network.host||'')}">${this.crewSetup()}</div><button class="secondary" data-action="lobby-meet">Street meet${this.passenger ? " · " + this.passenger.name : ""}</button><button class="secondary" data-action="garage">CHANGE VEHICLE</button><button class="primary" data-action="lobby-start" ${this.network.host===this.network.id?'':'disabled'}>${this.network.host===this.network.id?'START LAN RACE':'WAITING FOR HOST'} <i>→</i></button></div></div>`,
+      `<div class="lobby-view"><div class="crew-lobby-party" aria-hidden="true" style="background-image:url('${meetPoster}')">${this.game.reducedMotion?"":`<video muted autoplay loop playsinline ><source type="video/mp4" src="${meetMovie}"><source type="video/webm" src="${meetWebm}"></video>`}</div><div id="player-slots">${this.playerSlots(players)}</div><div class="lobby-controls"><p>Connected drivers sync vehicle positions and race state over this local network. The first connected driver is the crew host.</p><div id="crew-setup" class="settings" data-host="${esc(this.network.host||'')}">${this.crewSetup()}</div><button class="secondary" data-action="lobby-meet">Street meet${this.passenger ? " · " + this.passenger.name : ""}</button><button class="secondary" data-action="garage">CHANGE VEHICLE</button><button class="primary" data-action="lobby-start" ${this.network.host===this.network.id?'':'disabled'}>${this.network.host===this.network.id?'START LAN RACE':'WAITING FOR HOST'} <i>→</i></button></div></div>`,
       "home",
     );
     this.network.on = (msg) => {
@@ -735,9 +733,13 @@ export class UI {
   launchSolo() {
     this.cancelEngineSample?.();
     if(this.cancelIntro) return;
+    this.afterDrive?.close();this.afterDrive=null;
     if(this.networked || !hasStreetMeet(this.mode.id))return this.beginPreparedRace();
-    this.meetBack="back-to-fleet";
-    if(this.game.reducedMotion)this.showMeet();else this.playMeet();
+    this.game.clearPreview();
+    const film=playStreetFilm(this.layer,{kind:"party",spec:this.vehicle,color:this.color,person:this.passenger,
+      compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
+      done:skipped=>{this.cancelIntro=null;if(skipped)this.beginPreparedRace();else this.launchGrid();}});
+    this.cancelIntro=()=>film.close();
   }
   beginPreparedRace() {
     if(this.mode.id==="escape" && !this.networked)this.getawayStory.warmOpening(this.game);
@@ -772,7 +774,6 @@ export class UI {
     this.closePaddock();
     this.afterDrive?.close();this.afterDrive=null;
     this.crewVoice?.pause();
-    this.lastDebrief = null;
     lan=lan || (this.networked && !!this.network.id);
     if (lan) {
       this.networked = true;
@@ -793,7 +794,7 @@ export class UI {
     this.layer.innerHTML = "";
     this.root.querySelector(".pause-overlay")?.remove();
     this.updateService(0);
-    this.stopsSeen=0;this.finishWarmed=false;
+    this.stopsSeen=0;
     this.getawayStory.clear(this.mode.id==="escape" && !lan);
     if(eventLaps(this.mode.id,this.raceLaps)>tankRange(this.vehicle,this.passenger?.id))warmPit(this.vehicle.kind,this.pitVignette && this.passenger);
     this.announcedLap = 1;
@@ -889,6 +890,10 @@ export class UI {
           this.layer.querySelector("#lobby-mode").focus();
         }
         if(e.target.id==="lobby-laps") this.raceLaps=eventLaps("race",Number(e.target.value));
+      }
+      if(e.target.id==="co-driver"){
+        this.passenger=passengerById(e.target.value)??null;storage.setItem("nightshift-co-driver",this.passenger?.id??"solo");
+        this.showVehicle();this.layer.querySelector("#co-driver")?.focus({preventScroll:true});
       }
       if (e.target.id === "pit-vignette") this.pitVignette=e.target.checked;
       if (e.target.id === "race-laps") {
@@ -1059,9 +1064,6 @@ export class UI {
     const pursuit = this.mode.id === "escape";
     const racing = ["race", "sprint"].includes(this.mode.id);
     const laps = s.lapGoal ?? eventLaps(this.mode.id,this.raceLaps);
-    if(racing && this.passenger && !this.finishWarmed && s.lap===laps && s.next>=s.total-4){
-      this.finishWarmed=true;warmFinish(this.passenger,this.vehicle);
-    }
     if (this.mode.id==="race" && s.lap>this.announcedLap && s.lap<=laps) {
       this.announcedLap=s.lap;
       this.toast(s.lap===laps ? "Final lap · next time across the stripe is the finish" : `Lap ${s.lap} of ${laps}`);
@@ -1333,13 +1335,12 @@ export class UI {
     const dare = partner && data.dare?.id === partner.id ? data.dare : null;
     const dareResult = dare ? `<p class="dare-result"><b>${esc(partner.name)} · Dare ${dare.state === "made" ? "made" : "missed"}</b> ${esc(dare.goal)}</p>` : "";
     const reaction = partner && data.standings ? `<aside class="crew-reaction"><img src="${partner.portrait}" alt="" width="68" height="76"><div><small>${partner.name} · Your co-driver</small><p>“${partner[outcome]}”</p></div></aside>` : "";
-    const debrief = partner && (data.standings || this.networked) ? `<button data-action="debrief">Catch up with ${partner.name}</button>` : "";
     this.crewVoice?.pause();
     this.layer.innerHTML = `<section class="result screen finish-page"><div class="finish-layout">
       <header class="finish-summary"><p>${esc(this.map.name)}</p><h1>${esc(data.title)}</h1><div class="result-time">${time(data.time)}</div>
         <span>${data.best ? `${data.race?.improved ? "NEW BEST" : "BEST"} ${time(data.best)} · ` : ""}${esc(data.mode).toUpperCase()}${data.delta != null ? " · " + signedSeconds(data.delta) + " VS BEST" : ""}</span>${challengeResult}
         ${earnings ? '<p class="career-payout" role="status"></p>' : ""}
-        <div class="finish-actions"><button class="primary" data-action="rematch">RUN IT BACK <i>→</i></button>${copyButton}${debrief}<button data-action="home">MAIN MENU</button></div>${copyField}
+        <div class="finish-actions"><button class="primary" data-action="rematch">RUN IT BACK <i>→</i></button>${copyButton}<button data-action="home">MAIN MENU</button></div>${copyField}
       </header>
       <article class="finish-sheet">${standings}${laps}${sectorSheet}${pursuit}${reaction}${dareResult}${photo}</article>
     </div></section>`;
@@ -1360,14 +1361,17 @@ export class UI {
         holder.open = matchMedia("(min-width: 1040px) and (min-height: 490px)").matches;
       });
     }
-    if(partner && (data.standings || this.networked)) {
-      const won=data.standings ? !!data.standings[0]?.me : data.title==="FIRST PLACE";
-      this.lastDebrief={partner,won};
+    if(hasStreetMeet(this.mode.id) && (data.standings || (this.networked && /PLACE|WINS|FINISHED/.test(data.title)))){
+      this.afterDrive=playStreetFilm(this.layer,{kind:"finish",spec:this.vehicle,color:this.color,person:partner,
+        won:data.standings?!!data.standings[0]?.me:data.title==="FIRST PLACE",compact:this.game.lowPower,
+        reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
+        done:()=>{this.afterDrive=null;this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});}});
     }
   }
   pause(paused) {
     if(!paused)this.photoMode?.close();
     this.getawayStory.pause(paused);
+    this.game.getaway?.arrest?.pause(paused);
     this.pitScene?.pause(paused);
     if (paused && !this.darePanel.hidden && this.crewVoice && !this.crewVoice.paused) {
       this.resumeDareVoice = true;

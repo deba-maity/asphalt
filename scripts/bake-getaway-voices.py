@@ -21,6 +21,16 @@ types = {i.name:i.type for i in session.get_inputs()}
 key = "input_ids" if "input_ids" in types else "tokens"
 out = Path(__file__).resolve().parents[1] / "src/cinematic/voices"
 lines = {
+    "ambient-cheers": ("bf_emma","tʃɪəz!"),
+    "ambient-hey": ("am_michael","heɪ! jʊ meɪd ɪt!"),
+    "ambient-yeah": ("af_bella","oʊ jɛə!"),
+    "ambient-look": ("af_sarah","lʊk æt ðæt!"),
+    "ambient-run": ("am_fenrir","naɪs ɹʌn!"),
+    "patrol-busted": ("am_onyx","bʌstɪd."),
+    "hotel-driver": ("am_michael","jɛə. lɛts ɡoʊ."),
+    "crowd-winner": ("am_fenrir","ðæts ɑʊɹ wɪnɚ!"),
+    "crowd-arrival": ("am_fenrir","ðɛɹ ðeɪ ɑɹ!"),
+    "party-call": ("am_fenrir","heɪ! muːv əm ʌp!"),
     "driver-question": ("am_michael","wʌts jʊɹ kɔl fɔɹ ðɪs ɹʌn?"),
     "mira-brief": ("af_heart","ɑn ðə stɹeɪts, lɛt ɪt bɹið. aɪl kɔl ðə nɛkst tɝn."),
     "vega-brief": ("af_bella","aɪ kæn ɡɛt ʌs ənʌðəɹ læp ɑn ðɪs tæŋk. liv ðə fjuəl tə mi."),
@@ -34,6 +44,8 @@ lines = {
     "partner-bag": ("af_sarah","aɪv ɡɑt ðə bæɡ. lɛts muːv."),
     "partner-lift": ("af_sarah","jʊɹ tɝn. ɡɪv mi jʊɹ hænd."),
 }
+for who in ["mira","vega","hana","sable","jules","noor"]:
+    lines[who+"-hotel"]=(lines[who+"-brief"][0],"ðə mɑɹloʊ ɪz stɪl oʊpən. wɔːk wɪð mi?")
 for filename,(voice,phonemes) in lines.items():
     if len(sys.argv)>2 and filename not in sys.argv[2:]:
         continue
@@ -41,4 +53,6 @@ for filename,(voice,phonemes) in lines.items():
     speed_type=np.int64 if types["speed"]=="tensor(int64)" else np.float32
     pcm=session.run(None,{key:np.array([[0,*ids,0]],np.int64),"style":voices[voice][len(ids)-1].reshape(1,-1).astype(np.float32),"speed":np.array([1],speed_type)})[0]
     radio=["-af","highpass=f=325,lowpass=f=2750,acompressor=threshold=-19dB:ratio=3.5"] if filename.startswith("air-") else []
-    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","f32le","-ar","24000","-ac","1","-i","pipe:0",*radio,"-b:a","64k",str(out/(filename+".mp3"))],input=pcm.astype("<f4").tobytes(),check=True)
+    target=Path(__file__).resolve().parents[1]/"artifacts"/"party-voices" if filename.startswith("ambient-") else out
+    target.mkdir(parents=True,exist_ok=True)
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","f32le","-ar","24000","-ac","1","-i","pipe:0",*radio,"-b:a","64k",str(target/(filename+".mp3"))],input=pcm.astype("<f4").tobytes(),check=True)

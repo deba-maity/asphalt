@@ -27,17 +27,15 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   screen.className="screen boarding-bay";screen.tabIndex=-1;
   screen.setAttribute("aria-label","Walk "+person.name+" back to the "+spec.name);
   screen.innerHTML='<div class="bay-view"></div><header class="bay-top"><button class="back" type="button">← Yard</button><span></span><button type="button" class="bay-skip" data-action="skip-boarding">Skip scene ↗</button></header>'+
-    '<footer class="bay-footer"><div><small class="bay-crew"></small><h2></h2><p></p></div><button type="button" class="primary bay-action"></button></footer>';
+    '<footer class="bay-footer"><div><small class="bay-crew"></small><h2></h2><p></p></div></footer>';
   layer.replaceChildren(screen);
   const host=screen.querySelector(".bay-view"), title=screen.querySelector("h2"), help=screen.querySelector("p");
 
-  const action=screen.querySelector(".bay-action");
   screen.querySelector(".bay-top span").textContent=spec.name;
   screen.querySelector(".bay-crew").textContent="YOU + "+person.name.toUpperCase();
   const events=new AbortController(), opts={signal:events.signal};
-  let closed=false, frame=0,last=0,lastPaint=0,phase="walk",t=0,walk=0,companion=0,auto=false,padAxis=0;
+  let closed=false, frame=0,last=0,lastPaint=0,phase="walk",t=0,walk=0,companion=0;
   let latchOpen=false,latchClosed=false,stepIndex=0,foot,latch;
-  const keys=new Set();
   const listen=(node,type,fn)=>node.addEventListener(type,fn,opts);
 
   const point=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -130,35 +128,18 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   function copy(){
     screen.dataset.beat=phase;
     if(phase==="walk"){
-      title.textContent="Walk "+person.name+" to the "+spec.name;
-      help.textContent=matchMedia("(pointer: coarse)").matches?"Tap your vehicle to walk over together.":"Walk with W or →, or click your vehicle.";
-      action.textContent="Walk to "+(bike?"bike":"car");
-    }else if(phase==="door"){
-      title.textContent=bike?"Your bike is ready.":"You’ve reached the doors.";
-      help.textContent=person.name+(bike?" is waiting by the pillion seat.":" is at the passenger side.");
-      action.textContent=bike?"Get on together":"Get in together";
+      title.textContent=spec.name;
+      help.textContent="";
     }else{
       title.textContent=bike?"Mounting up":"Boarding the "+spec.name;
-      help.textContent=person.name+(bike?" settles behind you.":" takes the passenger seat.");
-      action.hidden=true;
+      help.textContent="";
     }
-  }
-  function interact(){
-    if(closed)return;
-    if(phase==="walk"){
-      if(game.reducedMotion){walk=companion=1;phase="door";copy();}
-      else auto=true;
-    }else if(phase==="door"){phase="board";t=0;keys.clear();padAxis=0;copy();}
-    wake();
   }
   function advance(dt){
     if(phase==="walk"){
-      const digital=(keys.has("KeyW")||keys.has("ArrowUp")||keys.has("KeyD")||keys.has("ArrowRight")?1:0)-
-        (keys.has("KeyS")||keys.has("ArrowDown")||keys.has("KeyA")||keys.has("ArrowLeft")?1:0);
-      const amount=auto?1:(digital || padAxis);
-      walk=clamp(walk+dt*amount/3.3,0,1);
+      walk=clamp(walk+dt*(game.reducedMotion?2.2:1)/3.3,0,1);
       const diff=walk-companion;companion+=Math.sign(diff)*Math.min(Math.abs(diff),dt*.36);
-      if(walk>=.999 && companion>=.999){phase="door";auto=false;copy();}
+      if(walk>=.999 && companion>=.999){phase="board";t=0;copy();}
       const n=Math.floor(walk*14);
       if(n!==stepIndex){stepIndex=n;foot??=new Audio(steps);cue(foot,.21,n%2?.95:1.06);}
     }else if(phase==="board"){
@@ -173,12 +154,12 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
       if(t>2.5 && !latchClosed){
         latchClosed=true;screen.dataset.shot="ready";
         if(!bike){latch??=new Audio(latchSound);cue(latch,.61,.91);}
-        help.textContent="Next stop, the starting grid.";
+        help.textContent="";
       }
       if(t>=2.8 && screen.dataset.shot==="ready"){
         screen.dataset.shot=bike?"pillion":"cabin";
 
-        title.textContent=person.name;help.textContent="Ready for the start.";
+        title.textContent=person.name;help.textContent="";
 
       }
       const tail=.65;
@@ -199,7 +180,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
       if(bike && car.userData.rider)car.userData.rider.lod.visible=t>=1.60;
       if(pillion)pillion.visible=t>=1.98;
     }
-    const walking=phase==="walk" && (auto || keys.size || Math.abs(padAxis)>.1);
+    const walking=phase==="walk";
     driverShadow.position.set(left.x,.012,left.z);
     guestShadow.position.set(right.x,.012,right.z);
     driverShadow.visible=!!actorDriver && (!boarding || t<1.35);
@@ -244,8 +225,8 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
     frame=0;if(closed || document.hidden || game.displayLost)return;
     const dt=last?Math.min(.12,(now-last)/1000):0;last=now;
     advance(dt);if(closed)return;
-    if(now-lastPaint>=1000/(game.lowPower?24:30)-1 || phase==="door"){render();lastPaint=now;}
-    if(phase==="board" || (phase==="walk" && (auto || keys.size || padAxis || Math.abs(walk-companion)>.001)))frame=requestAnimationFrame(tick);
+    if(now-lastPaint>=1000/(game.lowPower?24:30)-1){render();lastPaint=now;}
+    frame=requestAnimationFrame(tick);
   }
   function wake(){
     if(!closed && !document.hidden && !frame){last=0;lastPaint=0;frame=requestAnimationFrame(tick);}
@@ -267,23 +248,10 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   function goBack(){if(!closed){close();back();}}
   const observer=new ResizeObserver(resize);observer.observe(host);
   listen(screen.querySelector(".back"),"click",goBack);listen(screen.querySelector(".bay-skip"),"click",finish);
-  listen(action,"click",interact);listen(host,"click",interact);
-  listen(window,"keydown",e=>{
-    if(["ArrowUp","ArrowRight","KeyD","KeyW","KeyA","KeyS","ArrowDown","ArrowLeft"].includes(e.code)){
-      e.preventDefault();auto=false;keys.add(e.code);wake();
-    }else if(e.code==="KeyE" || (["Enter","Space"].includes(e.code) && !e.target.closest("button"))){
-      e.preventDefault();if(!e.repeat)interact();
-    }
-  });
-  listen(window,"keyup",e=>keys.delete(e.code));listen(window,"blur",()=>{keys.clear();padAxis=0;});
-  listen(document,"visibilitychange",()=>{cancelAnimationFrame(frame);frame=0;keys.clear();padAxis=0;if(!document.hidden)wake();});
+  listen(document,"visibilitychange",()=>{cancelAnimationFrame(frame);frame=0;if(!document.hidden)wake();});
   car.userData.shadowReady?.then(wake);
   resize();copy();screen.focus({preventScroll:true});wake();
-  return {close,controller(pad,accept,backPressed,skip){
-    if(skip){finish();return;}if(backPressed){goBack();return;}
-    if(accept)interact();
-    const axes=pad.axes || [],x=axes[0]||0,y=-(axes[1]||0);
-    const value=pad.buttons[12]?.pressed || pad.buttons[15]?.pressed?1:pad.buttons[13]?.pressed || pad.buttons[14]?.pressed?-1:Math.abs(x)>Math.abs(y)?x:y;
-    padAxis=Math.abs(value)>.22?value:0;if(padAxis){auto=false;wake();}
-  },disconnect(){padAxis=0;}};
+  return {close,controller(_pad,accept,backPressed,skip){
+    if(backPressed)goBack();else if(skip || accept)finish();
+  },disconnect(){}};
 }

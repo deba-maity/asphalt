@@ -29,6 +29,7 @@ export class GetawayBoarding {
       }
     }
     const {smoothstep,lerp}=THREE.MathUtils;
+    const turn=(a,b,u)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
     const duration=leaving?dismountSeconds:releaseSeconds;
     const t=THREE.MathUtils.clamp(time,0,duration);
     const width=this.doors?.halfWidth??.50,z=this.doors?.doorZ??.03,y=player.surfaceY??0;
@@ -39,22 +40,33 @@ export class GetawayBoarding {
     car.updateWorldMatrix(true,false);
     for(const [i,actor] of this.actors.entries()){
       if(!actor)continue;
-      const s=i?1:-1, offset=i?.13:0;
-      const boarding=leaving?1-smoothstep(t,.25+offset,1.45+offset):smoothstep(t,1.27+offset,2.38+offset);
-      const walking=leaving?smoothstep(t,1.36+offset,2.88):1-smoothstep(t,0,1.36+offset);
-      this.local.set(s*lerp(width+.49,bike?0:width*.34,boarding),0,z+(bike&&i?.46:0));
+      const s=i?1:-1, offset=i?.15:0;
+      const boarding=leaving?1-smoothstep(t,.22+offset,1.52+offset):smoothstep(t,1.28+offset,2.48+offset);
+      const start=leaving?1.40+offset:0,end=leaving?2.9:1.37+offset;
+      const u=THREE.MathUtils.clamp((t-start)/(end-start),0,1);
+      const fraction=u*u*(3-2*u),walking=leaving?fraction:1-fraction;
+      const distance=leaving?2.15+i*.38:Math.hypot(.83,2.3+i*.46);
+      const pace=distance*6*u*(1-u)/(end-start);
+      this.local.set(s*lerp(width+.49,bike?0:width*.32,boarding),0,z+(bike && i?.46:0));
       if(!leaving){this.local.x+=s*walking*.83;this.local.z+=walking*(2.3+i*.46);}
       car.localToWorld(this.local);this.point.copy(this.local);
       let yaw=car.rotation.y+(leaving?s*Math.PI/2:-s*Math.PI/2);
-      if(leaving && walking>0){
+      if(leaving){
         this.heading.copy(game.getaway.pad.position).sub(this.point);this.heading.y=0;this.heading.normalize();
-        this.point.addScaledVector(this.heading,walking*(2.15+i*.38));
-        yaw=Math.atan2(this.heading.x,this.heading.z);
-      }else if(!leaving && walking>.035)yaw=car.rotation.y+Math.PI+s*.22;
-      const visible=leaving?t>.46+offset:t<2.16+offset;
-      actor.root.visible=visible;actor.root.position.set(this.point.x,y+.02-boarding*(bike?.17:.62),this.point.z);
+        this.point.addScaledVector(this.heading,walking*distance);
+        yaw=turn(yaw,Math.atan2(this.heading.x,this.heading.z),smoothstep(t,1.27+offset,1.91+offset));
+      }else{
+        yaw=turn(car.rotation.y+Math.PI+s*.27,yaw,smoothstep(t,.83+offset,1.58+offset));
+      }
+      actor.root.visible=boarding<.94;
+      actor.root.position.set(this.point.x,y+.018-boarding*(bike?.19:.66),this.point.z);
       actor.root.rotation.y=yaw;
-      actor.pose(time+i,walking*2.65+i*.27,walking>0 && walking<1?2.1:0,{climb:bike?boarding*.6:0,crouch:boarding,reach:openness*.55});
+      actor.pose(time+i,distance*fraction+i*.27,pace,{climb:(bike?.91:.36)*Math.sin(boarding*Math.PI),
+        crouch:boarding,reach:openness*(1-boarding)*.62,look:s*.18*Math.sin(boarding*Math.PI)});
+      if(this.doors && openness>.16 && boarding<.88 && walking<.13){
+        this.local.set(s*(width+.38*openness),.79,z+.20);car.localToWorld(this.local);
+        actor.reachFor(i?"R":"L",this.local);
+      }
     }
   }
   stow(riding=true){

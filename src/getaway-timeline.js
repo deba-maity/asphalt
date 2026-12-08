@@ -7,6 +7,7 @@ export const rescueFilmSeconds=9;
 export const pickupDuration=dismountSeconds+rescueFilmSeconds;
 
 export function getawayBeat(game) {
+  if(game.phase==="arrest" || game.phase==="downed")return game.phase;
   if(game.phase==="countdown" && game.countdown>gridSeconds)
     return game.countdown>gridSeconds+releaseSeconds ? "bank" : "departure";
   if(game.phase!=="extraction")return "";

@@ -132,6 +132,8 @@ export class GetawayStory {
       if(beat){
         this.hud.dataset.getawayBeat=beat;
         const shot={
+          arrest:["","","Patrol unit","Pull over","The officers are approaching.",""],
+          downed:["","","Air One","Wasted","The getaway is over.",""],
           bank:[bankPhoto,"The alarm outside Meridian Reserve","Meridian Reserve","The withdrawal","",""],
           departure:["","","Meridian Reserve · bank exit","Get to the chopper",`Kite Two is waiting at ${game.config.map.getaway.pickup}. Follow the green gates.`,""],
           landing:["","","Kite Two · pickup","Leave the vehicle","The pilot is waiting.",""],
@@ -155,6 +157,10 @@ export class GetawayStory {
       const caption=movie==="bank"?(seconds>=2.33 && seconds<4.7?"I’ve got the bag. Let’s move.":""):
         seconds>=3.1 && seconds<5.6?"Your turn. Give me your hand.":seconds>=6.15?"Bags on board. Hang on.":"";
       const paragraph=this.root.querySelector("p");if(paragraph.textContent!==caption)paragraph.textContent=caption;
+    }
+    if(beat==="arrest" && chase.arrest.time>=3.52){
+      this.root.querySelector("h2").textContent="Busted";
+      this.root.querySelector("p").textContent="Officer · “Busted.”";
     }
     if(!beat && game.phase==="play" && !chase.pad.visible){
       if(!this.airCalled && chase.target){

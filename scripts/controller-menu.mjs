@@ -40,22 +40,12 @@ export async function verifyControllerMenu(browser, url) {
     assert.equal(await page.locator("#route-guide").inputValue(), "cuts");
     await press(13);await press(0);
     assert.equal(await focused(), "start");
-    await press(0);await page.locator(".street-yard").waitFor();
-    await press(0);await page.locator('.street-yard[data-state="walk"]').waitFor();
-    await press(2);await page.locator(".yard-map:visible").waitFor();
-    await press(0);await page.locator(".yard-conversation:visible").waitFor();
-    await press(0);await page.getByRole("button",{name:/Walk to the car/}).waitFor();
-    await press(0);await page.locator(".boarding-bay").waitFor();
-    await press(1);await page.locator(".yard-conversation:visible").waitFor();
-    await press(1);
-    await press(1);assert.equal(await focused(), "start");
     await press(1);assert.equal(await focused(), "choose-map");
     await press(1);assert.equal(await focused(), "choose-mode");
     await press(1);assert.equal(await focused(), "modes");
-
     await press(0);await press(0);await press(0);await press(0);
-    await page.locator('.street-yard').waitFor();await press(0);
-    await page.locator('.street-yard[data-state="walk"]').waitFor();await press(3);
+    await page.locator('.street-film[data-chapter="party"]').waitFor();
+    await press(1);
     await page.locator("#hud").waitFor();
     await press(9);
     assert.equal(await focused(), "resume");

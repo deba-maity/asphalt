@@ -61,7 +61,11 @@ export function blockCrossing(block,from,to) {
 // A salvo is tied to one painted patch of road. Its position and deck height
 // stay fixed throughout the warning and burst, including when the driver turns.
 export function spotlightTarget(world,player) {
-  const pos=player.mesh.position, ahead=clamp(Math.abs(player.speed)*2.4,16,106);
+  const pos=player.mesh.position, ahead=clamp(Math.max(0,player.speed)*2.4,0,106);
+  if(Math.abs(player.speed)<3){
+    const yaw=player.mesh.rotation.y;
+    return {x:pos.x,y:player.surfaceY??pos.y,z:pos.z,fx:-Math.sin(yaw),fz:-Math.cos(yaw)};
+  }
   const branch=player.roadBranch;
   let here,target;
   if(branch){
@@ -92,6 +96,7 @@ export function spotlightTarget(world,player) {
     }
   }
   const lane=clamp(Math.round((-(pos.x-here.x)*here.fz+(pos.z-here.z)*here.fx)/3.6)*3.6,-6.8,6.8);
+  target.lane=lane;
   target.x-=target.fz*lane;
   target.z+=target.fx*lane;
   return target;

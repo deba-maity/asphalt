@@ -11,7 +11,7 @@ try {
   page.on("response", response => { if (response.status() >= 400) errors.push(response.status()+" "+response.url()); });
   const tap = (name,id) => page.locator('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')).first().tap();
   await page.goto(url);
-  await tap("modes"); await tap("choose-mode","sprint"); await tap("choose-map","coast"); await tap("start");
+  await tap("garage");await tap("garage-yard");
   await page.locator(".yard-opening .skip-film").tap();
   for (const id of ["mira","vega","hana","sable","jules","noor"]) {
     await page.locator(".yard-map-button").tap();
@@ -26,10 +26,10 @@ try {
     console.log(id, await page.locator(".yard-conversation p").innerText());
     await page.locator(".yard-away").tap();
   }
-  await tap("skip-meet"); await page.locator("#hud").waitFor();
+  await tap("skip-meet");await page.locator('[data-action="garage-race-setup"]').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),844);
   assert.deepEqual(errors,[]);
-  console.log("All six yard stations and the solo race start passed.");
+  console.log("All six yard stations and the return to the garage passed.");
 } finally {
   await browser.close();
 }

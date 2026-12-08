@@ -4,6 +4,7 @@ import {makeSceneryKit} from "./district-landmarks.js";
 import {buildAircraft} from "./pursuit-aircraft.js";
 import {blockCrossing, courseStation, inSpotlight, roadblockOpening, selectRoadblocks, spotlightTarget, underCover} from "./pursuit-course.js";
 
+import {ArrestScene} from "./pursuit-arrest.js";
 import {GetawayBoarding} from "./getaway-boarding.js";
 import {gridSeconds,releaseSeconds,pickupDuration,dismountSeconds} from "./getaway-timeline.js";
 export {pickupDuration} from "./getaway-timeline.js";
@@ -115,10 +116,10 @@ function extractionPad(world,kit) {
 }
 
 function streaks(world) {
-  const positions=new Float32Array(4*3);
+  const positions=new Float32Array(8*3);
   const geometry=world.trackGeometry(new THREE.BufferGeometry());
   geometry.setAttribute("position",new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
-  geometry.setIndex([0,1,2,0,2,3]);
+  geometry.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);
   const material=world.basic({color:0xffcf7d,transparent:true,opacity:.94,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
   const lines=new THREE.Mesh(geometry,material);
   lines.frustumCulled=false;lines.visible=false;lines.name="Air patrol tracers";world.group.add(lines);
@@ -129,6 +130,7 @@ export class Getaway {
   constructor(world,difficulty) {
     this.world=world;
     this.crew=new GetawayBoarding(world);
+    this.arrest=new ArrestScene(world);
     this.drivers=new PatrolDrivers(world,difficulty);
     const kit=makeSceneryKit(world);
     const materials={stripes:barrierTexture(world),metal:world.material({color:0x647179,roughness:.61,metalness:.45}),
@@ -149,7 +151,7 @@ export class Getaway {
     this.beam=new THREE.Mesh(cone,world.basic({color:0xffe8b7,transparent:true,opacity:.080,side:THREE.DoubleSide,depthWrite:false}));
     this.beam.visible=false;this.beam.name="Patrol searchlight";world.group.add(this.beam);
     this.beamEnd=new THREE.Vector3();this.beamAxis=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);
-    this.target=null;this.salvoTime=0;this.nextSalvo=8;
+    this.target=null;this.salvoTime=0;this.nextSalvo=4.3;
     this.trackingTime=0;this.airContact=false;this.airReportAt=0;this.sweep=new THREE.Vector3();
     this.aimWish=new THREE.Vector3();this.impactPoint=new THREE.Vector3();
     const poolMat=world.basic({map:spotlightMap,color:0xf3e9ca,transparent:true,opacity:.40,depthWrite:false,toneMapped:false});
@@ -157,7 +159,7 @@ export class Getaway {
     this.lightPool.name="Air patrol light footprint";this.lightPool.scale.set(4.9,6.4,1);this.lightPool.rotation.x=-Math.PI/2;
     this.lightPool.visible=false;world.group.add(this.lightPool);
     this.interval={easy:16,medium:13,hard:10}[difficulty]??13;
-    this.damage={easy:5,medium:7,hard:9}[difficulty]??7;
+    this.custodyTime=0;
     this.blocksCleared=0;this.blocksHit=0;
     this.bursts=0;this.airHits=0;
     this.focus=new THREE.Vector3();this.desired=new THREE.Vector3();this.view=new THREE.Vector3();
@@ -170,7 +172,7 @@ export class Getaway {
     else if(t>=releaseSeconds)this.crew.stow();
   }
 
-  dispose(){this.crew.dispose();}
+  dispose(){this.arrest.dispose();this.crew.dispose();}
 
   blocksAt(game,previous) {
     const p=game.player, pos=p.mesh.position, s=p.courseDistance;
@@ -264,14 +266,15 @@ export class Getaway {
     chopper.visible=t>1.0 && (active || t<(this.airExitAt??0));
     if(active)this.airExitAt=t+3.5;
     const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);
-    const side=(this.world.map.id==="neon"?5:12)*Math.sin(t*.072+.7);
-    const altitude=active?23:34;
-    if(!player.roadBranch && Number.isFinite(player.courseDistance)){
-      const anchor=courseStation(this.world,player.courseDistance+38);
+    const side=(this.world.map.id==="neon"?6:9)*Math.sin(t*.13+.75);
+    const altitude=active?14.6:29;
+    const leadDistance=54+Math.min(24,Math.max(0,player.speed)*.59);
+    if(!player.roadBranch && Math.abs(player.speed)>7 && Number.isFinite(player.courseDistance)){
+      const anchor=courseStation(this.world,player.courseDistance+leadDistance);
       const roof=this.world.tunnelSpans.some(tunnel=>Math.abs(tunnel.center-player.courseDistance)<tunnel.half+48);
       this.desired.set(anchor.x-anchor.fz*side,pos.y+altitude+(roof?5:0)+.55*Math.sin(t*.29),anchor.z+anchor.fx*side);
     }else{
-      this.desired.set(pos.x+forwardX*37-forwardZ*side,pos.y+altitude,pos.z+forwardZ*37+forwardX*side);
+      this.desired.set(pos.x+forwardX*leadDistance-forwardZ*side,pos.y+altitude+.30*Math.sin(t*.59),pos.z+forwardZ*leadDistance+forwardX*side);
     }
     if(!this.airReady || chopper.position.distanceToSquared(this.desired)>140*140){
       chopper.position.copy(this.desired);this.airReady=true;
@@ -291,15 +294,16 @@ export class Getaway {
       if (metres<nearest) {nearest=metres;patrolSide=clamp((-dx*forwardZ+dz*forwardX)/Math.max(6,metres),-.8,.8);}
     }
     game.audio.loopLevel("siren", .52*(1-nearest/130)**1.3,.94+.05*(1-nearest/130),patrolSide);
-    if(this.nextBlock){
-      // Give the open lane to the driver for the entire roadblock approach.
-      this.target=null;
-      this.nextSalvo=Math.max(this.nextSalvo,t+3.2);
-    }
     const covered=underCover(this.world,pos,player.courseDistance??0);
     if(!active || covered)this.target=null;
-    if(active && !covered && !this.target && !this.nextBlock && t>=this.nextSalvo && player.next!==0) {
+    if(active && !covered && !this.target && t>=this.nextSalvo) {
       this.target=spotlightTarget(this.world,player);
+      const block=this.nextBlock,mark=this.target;
+      if(mark && block && player.speed>7 && Number.isFinite(mark.lane) &&
+          Math.abs(block.distance-player.speed*sweepSeconds)<22 && mark.lane*block.side>=0){
+        const shift=-block.side*4.4-mark.lane;
+        mark.x-=mark.fz*shift;mark.z+=mark.fx*shift;mark.lane+=shift;
+      }
       this.nextSalvo=t+(this.target?this.interval:1.4);
       if(this.target){
         this.salvoTime=0;this.airHit=false;this.pulse=-1;this.impactPulse=-1;
@@ -328,7 +332,7 @@ export class Getaway {
     }
     if(this.beam.visible){
       this.lightPool.position.copy(spot);
-      this.beam.material.opacity=this.target ? .075 : .043;
+      this.beam.material.opacity=this.target ? .049 : .030;
       const end=this.beamEnd.copy(spot);
       const axis=this.beamAxis.copy(chopper.position).sub(end);
       this.beam.position.copy(end).addScaledVector(axis,.5);
@@ -349,20 +353,27 @@ export class Getaway {
         const across=Math.sin(pulse*3.4+1.2)*1.85, along=Math.cos(pulse*3.7)*5.1;
         const mark=this.target;
         this.impactPoint.set(mark.x+mark.fx*along-mark.fz*across,mark.y+.11,mark.z+mark.fz*along+mark.fx*across);
+        if(!this.airHit && inSpotlight(mark,player)){
+          this.impactPoint.copy(pos);this.impactPoint.y=(player.surfaceY??pos.y)+(player.spec?.kind==="bike"?.68:.85);
+        }
         game.audio.burst(340+pulse*13,.11,.21,rotorSide);
         game.audio.burst(1280-pulse*32,.043,.12,rotorSide);
       }
-      if(sinceShot<.076 && !game.reducedMotion){
+      if(sinceShot<.14 || game.reducedMotion){
         this.patrol.flash.getWorldPosition(this.focus);
-        this.drawFire(this.focus,this.impactPoint,sinceShot/.076);
-        this.patrol.flash.visible=sinceShot<.037;
+        this.drawFire(this.focus,this.impactPoint,game.reducedMotion?1:Math.min(1,sinceShot/.095));
+        this.patrol.flash.visible=!game.reducedMotion && sinceShot<.08;
       }
-      if(sinceShot>=.056 && this.impactPulse!==pulse){
+      if(sinceShot>=.095 && this.impactPulse!==pulse){
         this.impactPulse=pulse;
         game.effects?.emit(this.impactPoint,0xddb583,game.reducedMotion?1:4,2.1,{life:.19,scale:.27,opacity:.59});
         if(!this.airHit && inSpotlight(this.target,player)){
-          this.airHit=true;this.airHits++;player.health=Math.max(0,player.health-this.damage);
-          this.notice="AIR PATROL HIT";this.noticeUntil=t+1.45;
+          this.airHit=true;this.airHits++;
+          player.health=this.airHits===1?1:0;
+          this.notice=this.airHits===1?"AIR HIT · 1 HP · BREAK THE SPOTLIGHT":"SECOND AIR HIT · RUN OVER";
+          this.noticeUntil=t+3.5;
+          game.effects?.emit(this.impactPoint,0xffba70,game.reducedMotion?2:8,3.0,{life:.32,scale:.38,opacity:.81});
+          game.audio.burst(115,.24,.27);
           if(!game.reducedMotion)game.shake=.38;
         }
       }
@@ -375,11 +386,14 @@ export class Getaway {
     const attr=this.lines.geometry.attributes.position;
     const x=impact.x-origin.x, y=impact.y-origin.y, z=impact.z-origin.z;
     const length=Math.hypot(x,z)||1;
-    const tail=Math.max(0,head-.14);
-    for(let corner=0;corner<4;corner++){
-      const front=corner===1 || corner===2, fraction=front?head:tail;
-      const width=(corner<2?-1:1)*(front?.031:.012);
-      attr.setXYZ(corner,origin.x+x*fraction-z/length*width,origin.y+y*fraction,origin.z+z*fraction+x/length*width);
+    // Two separated traces read as a burst even without the muzzle flicker.
+    for(let i=0;i<2;i++){
+      const tip=Math.max(0,head-i*.44),tail=Math.max(0,tip-(i?.18:.28));
+      for(let corner=0;corner<4;corner++){
+        const front=corner===1 || corner===2,fraction=front?tip:tail;
+        const width=(corner<2?-1:1)*(front?.063:.018);
+        attr.setXYZ(i*4+corner,origin.x+x*fraction-z/length*width,origin.y+y*fraction,origin.z+z*fraction+x/length*width);
+      }
     }
     attr.needsUpdate=true;this.lines.visible=true;
   }
@@ -402,11 +416,41 @@ export class Getaway {
   }
 
   callout(time) {
-    if(this.nextBlock)return "ROADBLOCK · "+(this.nextBlock.side>0?"RIGHT":"LEFT")+" OPEN · "+Math.ceil(this.nextBlock.distance/5)*5+" M";
     if(this.noticeUntil>time)return this.notice;
-    if(this.target)return this.salvoTime<sweepSeconds?"AIR UNIT · MARKED LANE":"AIR UNIT · BURST";
+    if(this.custodyTime>.25)return "POLICE CLOSING IN · DRIVE TO BREAK FREE";
+    if(this.target){
+      const fire=this.salvoTime<sweepSeconds?"SPOTLIGHT LOCK":"AIR UNIT FIRING";
+      return fire+(this.nextBlock?" · ROADBLOCK "+(this.nextBlock.side>0?"RIGHT":"LEFT")+" OPEN":" · CHANGE LANE");
+    }
+    if(this.nextBlock)return "ROADBLOCK · "+(this.nextBlock.side>0?"RIGHT":"LEFT")+" OPEN · "+Math.ceil(this.nextBlock.distance/5)*5+" M";
     if(this.airContact)return "AIR UNIT HAS VISUAL";
     return "";
+  }
+
+  nearbyUnits(game){
+    const pos=game.player.mesh.position;
+    return game.actors.filter(a=>a.police && !(a.disabledFor>0) &&
+      Math.abs(a.mesh.position.y-pos.y)<2.5)
+      .sort((a,b)=>a.mesh.position.distanceToSquared(pos)-b.mesh.position.distanceToSquared(pos));
+  }
+
+  checkCapture(game,dt){
+    if(game.player.health<=0){this.endChase(game,this.airHits>=2);return true;}
+    if(Math.abs(game.player.speed)>2.6){this.custodyTime=0;return false;}
+    const pos=game.player.mesh.position;
+    const guarded=game.actors.some(a=>a.police && !a.disabledFor && Math.abs(a.mesh.position.y-pos.y)<2.5 &&
+      a.mesh.position.distanceToSquared(pos)<7.5**2 && Math.abs(a.speed)<6);
+    this.custodyTime=guarded?this.custodyTime+dt:Math.max(0,this.custodyTime-dt*2);
+    if(this.custodyTime<3.5)return false;
+    this.endChase(game,false);return true;
+  }
+
+  endChase(game,air){
+    const units=this.nearbyUnits(game).filter(a=>a.mesh.position.distanceToSquared(game.player.mesh.position)<14**2);
+    if(!air && !units.length){game.finish("WRECKED");return;}
+    game.phase=air?"downed":"arrest";
+    this.arrest.begin(game,air,units);
+    game.callbacks.countdown?.("");
   }
 
   beginPickup(game) {

@@ -514,8 +514,11 @@ try {
         g.phase = 'play';
         const parked = g.player.mesh.position.clone();
         for (let frame = 0; frame < 60 * 120 && g.phase === 'play'; frame++) g.simulate(1 / 60);
-        check(g.player.health === 0 && document.querySelector('.result h1')?.textContent === 'BUSTED',
-          map.id + ': patrols can complete an arrest against an idle player');
+        check(g.phase==='arrest' && g.player.health>0 && g.elapsed<=12,
+          map.id + ': a nearby cruiser can stop an idle driver before destroying their car');
+        while(g.phase==='arrest')g.simulate(1/60);
+        check(g.getaway.arrest.spoken && document.querySelector('.result h1')?.textContent==='BUSTED',
+          map.id + ': the officers finish the arrest automatically');
         check(g.player.mesh.position.distanceTo(parked) < 15,
           map.id + ': pinning the player must not shove the car down the route');
       }

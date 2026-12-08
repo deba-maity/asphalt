@@ -63,7 +63,19 @@ def convert(filename, name):
 
     for skin in data["skins"]:
         skin["inverseBindMatrices"] = accessor(array(skin["inverseBindMatrices"]), 5126, "MAT4")
-    for mesh in original["meshes"]:
+    # FBX geometric translations affect mesh vertices, not skeleton bind poses.
+    # glTF skinning bypasses the mesh node transform. Bake the offset into its
+    # vertices before welding or the affected character collapses when posed.
+    translations = {}
+    for node in data["nodes"]:
+        if not node.get("name", "").endswith("_$AssimpFbx$_GeometricTranslation") or "translation" not in node:
+            continue
+        children = (data["nodes"][child] for child in node.get("children", []))
+        meshes = [child["mesh"] for child in children if "mesh" in child]
+        if meshes:
+            offset = np.array(node.pop("translation"), dtype="<f4")
+            translations.update((index, offset) for index in meshes)
+    for mesh_idx, mesh in enumerate(original["meshes"]):
         prims = []
         for primitive in mesh["primitives"]:
             material = original["materials"][primitive["material"]]
@@ -90,6 +102,8 @@ def convert(filename, name):
             data["materials"].append(appearance)
 
             attrs = {k: array(v) for k, v in primitive["attributes"].items() if k != "COLOR_0"}
+            if mesh_idx in translations:
+                attrs["POSITION"] = attrs["POSITION"] + translations[mesh_idx]
             # Assimp's FBX importer splits corners. Weld only complete matching
             # vertices so normal seams, UV islands and skin weights all survive.
             keys = np.ascontiguousarray(np.hstack([v.copy().view("u1") for v in attrs.values()]))

@@ -99,13 +99,10 @@ try {
   await page.getByRole("button", { name: "HIT THE STREETS" }).click();
   await page.locator('[data-action="choose-mode"][data-id="sprint"]').click();
   await page.locator('[data-action="choose-map"]').first().click();
+  assert.equal(await page.locator("#co-driver option").count(),7,"All six partners and the solo seat are available");
+  await page.locator("#co-driver").selectOption("hana");
   await page.locator('[data-action="start"]').click();
-  await page.locator(".yard-map-button").click();
-  assert.equal(await page.locator(".yard-map [data-person]").count(), 6, "All six workstations are reachable with reduced motion");
-  await page.locator('[data-person="hana"]').click();
-  await page.getByRole("button", {name: /Want to ride together/i}).click();
-  await page.getByRole("button", {name: /Walk to the car/i}).click();
-  await page.locator('[data-action="skip-boarding"]').click();
+  await page.locator('.street-film[data-chapter="party"]').waitFor();
   await page.waitForFunction(() => window.__nightshift.game.phase === "play");
   const stats = await page.evaluate(async () => {
     const { game: g } = window.__nightshift;

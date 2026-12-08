@@ -228,3 +228,16 @@ The three source plates were generated with OpenAI ImageGen. The downloadable vi
 [Isolated aircraft with an open cabin](../scripts/art/kite-airframe.webp)
 
 > A photorealistic isolated utility helicopter airframe, studio cutout on genuine transparent background. Wide, strict right-side profile, helicopter NOSE pointing to the LEFT of the image, tail to the RIGHT, landing skids level on an invisible floor, entire tail and both skids in frame. A contemporary twin-engine civilian rescue helicopter with an understated dark olive green and charcoal fuselage, narrow ivory cheatline, believable riveted weathered painted aluminum skins and rubber seals, dimensional panel lines and fasteners, realistic dark panoramic cockpit glazing, metal skids. Large STARBOARD SLIDING CABIN DOOR FULLY OPEN, revealing a very clearly visible dark rectangular passenger doorway in the MIDDLE of the airframe with a warm overhead bulb, dark tan seats and empty doorway. The sliding door panel is parked aft. MAIN ROTOR BLADES REMOVED for rigging, retain the short mast and hub. Keep the vertical tail and shrouded tail rotor. No ground, shadow, people, insignia, logo, letters or brand. Cool cinematic night key light from top left, soft warm reflections around the doorway. Beautiful grounded actual aircraft anatomy, no illustration, no model-toy look. One full airframe at high resolution and side-on, around 85% of image width.
+
+### Mercer party and the Marlow Hotel
+
+Four original ImageGen location plates frame the animated cast. The front and reverse angles show opposite curbs of the same meet. The hotel entrance cuts to a warm lobby as the driver and co-driver enter together.
+
+- Wet brick railway arches, DJ equipment, string lights and an open foreground for the performers. [Railway arches](../src/cinematic/mercer-party.webp)
+- The opposite curb with adult friends, parked cars, a corner diner and practical street lighting. [Reverse angle](../src/cinematic/mercer-curb.webp)
+- The Marlow's brass canopy and open hotel entrance. [Hotel exterior](../src/cinematic/marlow-hotel.webp)
+- A staffed reception desk and illuminated lift. [Hotel lobby](../src/cinematic/marlow-lobby.webp)
+
+The camera, crowd, car entrances and exits, drink gestures and DJ performance are animated in `src/street-film-stage.js`. The default Metro LX and Mira edit ships as a local video. Other vehicles, paints and partners use the same stage live. The original score, footsteps, crowd voices and dialogue play locally. Rebuild the sound with `scripts/bake-getaway-voices.py` and `scripts/score-street-party.py`, then render the default films, home loop and reduced-motion stills with `node scripts/capture-street-film.mjs PATH_TO_FFMPEG`.
+
+The licensed night-race clip from *The Fast and the Furious* and its shooting script informed the cuts between the street, the people and the cars. [Movieclips reference](https://www.youtube.com/watch?v=pZZ60jrw6cg)

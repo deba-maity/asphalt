@@ -258,7 +258,9 @@ export class Game {
       this.courseRequest = null;
       throw error;
     });
-    if (mode === "escape") this.getawayRequest ??= import("./pursuit-event.js").then(({Getaway}) => {
+    if (mode === "escape") this.getawayRequest ??= Promise.all([
+      import("./pursuit-event.js"),loadVehicleDetail(patrolVehicle(carGrid[0]),true)?.catch(()=>{})
+    ]).then(([{Getaway}]) => {
       this.Getaway=Getaway;
     }).catch(error => {
       this.getawayRequest=null;
@@ -802,7 +804,7 @@ export class Game {
     };
     if (spec.asset && !mesh.userData.asset) {
       loadVehicleDetail(spec)?.then(() => {
-        if (!this.actorGroup || mesh.parent !== this.actorGroup) return;
+        if (!this.actorGroup || mesh.parent !== this.actorGroup || actor.parkedForArrest) return;
         const detail = createVehicle(spec, mesh.userData.paint.color, police);
         applyStreetLighting(detail, this.world.streetLighting);
         detail.position.copy(mesh.position); detail.quaternion.copy(mesh.quaternion);
@@ -1593,6 +1595,7 @@ export class Game {
     if(!this.getaway || this.paused)return;
     if(this.phase==="countdown" && this.countdown>3.2){this.countdown=3.2;this.getaway.departure(this);}
     else if(this.phase==="extraction")this.finish("ESCAPED THE HEAT");
+    else if(this.phase==="arrest" || this.phase==="downed")this.finish(this.phase==="arrest"?"BUSTED":"WASTED");
   }
 
   finish(title) {
@@ -1859,6 +1862,10 @@ export class Game {
         }
       }
 
+    } else if (this.phase==="arrest" || this.phase==="downed") {
+      this.audio.update(0,false,this.tachometer,false);
+      this.getaway.patrol.animate(this.time,this.reducedMotion);
+      if(this.getaway.arrest.step(this,dt))this.finish(this.phase==="arrest"?"BUSTED":"WASTED");
     } else if (this.phase === "extraction") {
       this.tachometer.onGrid(0,dt);
       this.audio.update(0,false,this.tachometer,false);
@@ -1904,7 +1911,7 @@ export class Game {
       }
       if(this.getaway){
         this.getaway.update(this,dt,this.player.mesh.userData.presentation.previous);
-        if(this.player.health<=0){this.finish("BUSTED");return;}
+        if(this.getaway.checkCapture(this,dt))return;
       }
       // Score the complete displacement, including a nudge across a timing line.
       // Remote peers and the pace ghost must see the same settled pose as the HUD.
@@ -1935,13 +1942,13 @@ export class Game {
         const speed=Math.abs(this.player.speed);
         this.pinnedTime=speed<2.8?(this.pinnedTime||0)+dt:0;
         const trapped=1-THREE.MathUtils.smoothstep(speed,3,16);
-        this.player.health=Math.max(0,this.player.health-(2.5+5.5*trapped)*dt);
+        if(speed>2.8)this.player.health=Math.max(0,this.player.health-2.5*dt);
         this.shake=Math.max(this.shake,.28+.72*trapped);
       } else this.pinnedTime=0;
       this.crewDare?.update(this.player, this.world, this.lapGoal(), dt);
       this.resolveRaceFinish();
       if (this.player.health <= 0) {
-        this.finish(this.config.mode.id === "escape" ? "BUSTED" : "WRECKED");
+        if(this.getaway)this.getaway.endChase(this,false);else this.finish("WRECKED");
       }
 
       if (this.config.network && this.time - this.lastNetwork > 0.05) {
@@ -1975,6 +1982,7 @@ export class Game {
   }
 
   updateCamera(dt) {
+    if(this.phase==="arrest" || this.phase==="downed"){this.getaway.arrest.camera(this);return;}
     if(this.phase==="extraction"){this.getaway.framePickup(this.camera,this.player);return;}
     if(this.getaway && this.phase==="countdown" && this.countdown>3.2){this.getaway.frameDeparture(this);this.cameraReady=false;return;}
     const player = this.player, p = player.mesh.position;
