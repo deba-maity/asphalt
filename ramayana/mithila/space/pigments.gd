@@ -6,10 +6,9 @@ const LINING:=preload("res://mithila/space/lining.gdshader")
 const GARDEN:=preload("res://mithila/space/garden.gdshader")
 var mixes: Dictionary={}
 
-func surface(source: StandardMaterial3D,identity: String,paint_vertices:=false) -> ShaderMaterial:
+func surface(source: StandardMaterial3D,_identity: String,paint_vertices:=false) -> ShaderMaterial:
 	var name_text:=source.resource_name.to_lower()
-	var tailor:=identity=="rama" and name_text in ["indigo","journeybrocade","saffron"]
-	var key:=str(source.get_instance_id())+("rama" if tailor else "")+("v" if paint_vertices else "")
+	var key:=str(source.get_instance_id())+("v" if paint_vertices else "")
 	if mixes.has(key): return mixes[key]
 	var finish:=ShaderMaterial.new()
 	var color:=source.albedo_texture
@@ -22,10 +21,8 @@ func surface(source: StandardMaterial3D,identity: String,paint_vertices:=false) 
 		finish.set_shader_parameter("crown",1. if name_text=="leaves" else 0.)
 	else:
 		finish.shader=LINING if source.cull_mode==BaseMaterial3D.CULL_DISABLED else INK
-		if tailor:
-			color=preload("res://mithila/space/art/saffron-silk.webp") if name_text=="saffron" else preload("res://mithila/space/art/jade-brocade.webp")
 		if color: finish.set_shader_parameter("pigment",color)
-		var dye:=Color.WHITE if tailor else source.albedo_color
+		var dye:=source.albedo_color
 		if name_text=="skin": dye=dye.lightened(.075)
 		finish.set_shader_parameter("dye",dye)
 		finish.set_shader_parameter("burnished",clampf(source.metallic*1.45,0.,1.))

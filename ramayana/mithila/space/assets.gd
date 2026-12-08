@@ -22,8 +22,8 @@ static func files(identity: String,scene: String) -> Array[String]:
 		body=BASE+"janaka-royal.glb"
 	elif scene=="wedding" and identity=="sita":
 		body=BASE+"sita-bridal.glb"
-	return [body,ACTORS+identity+"-head.glb",
-		ACTORS+("portrait-skin" if identity=="rama" else identity+"-face")+".webp",
+	return [body,BASE+"rama-mithila-head.glb" if identity=="rama" else ACTORS+identity+"-head.glb",
+		BASE+"rama-painted-face.webp" if identity=="rama" else ACTORS+identity+"-face.webp",
 		ACTORS+("portrait-skin-normal" if identity=="rama" else identity+"-normal")+".webp"]
 
 static func environment_path(scene: String) -> String:

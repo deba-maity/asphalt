@@ -1,4 +1,4 @@
-"""Fit Rama's Chapter I silhouette, long hair and ornaments to the existing animated skeleton."""
+"""Fit Rama's Chapter I anatomy, hair and ornaments to the existing animated skeleton."""
 from copy import deepcopy
 import math
 from pathlib import Path
@@ -13,6 +13,9 @@ from compile_performance_assets import Builder, ROOT, Source
 from bake_ramayana_court_fit import compact_body
 from forge_trial_costumes import Part
 from author_ramayana_wedding import front_depth
+from rama_portrait import coiffure, portrait
+from rama_anatomy import upper_body, smooth_normals, carry_fit, join_neck, cKDTree
+from rama_textiles import textiles, fitted_cords
 
 ART = ROOT / "ramayana/mithila/space/art"
 TAU = math.tau
@@ -28,17 +31,10 @@ def sculpt(points):
     p=np.array(points,float,copy=True)
     x,y,z=p.T.copy()
     a=np.abs(x)
-    # Rest-pose arm sections follow the upper-arm to wrist axis.
-    arm=envelope(a,.166,.264)*(1.-envelope(a,.64,.715))*envelope(y,1.27,1.37)
-    delta=.22*np.exp(-((a-.265)/.084)**2)
-    bicep=.165*np.exp(-((a-.369)/.077)**2)
-    extensor=.102*np.exp(-((a-.547)/.079)**2)
-    shoulder_axis=1.446+.026*np.exp(-((a-.27)/.095)**2)
-    p[:,1]+=(y-shoulder_axis)*(delta+bicep+extensor)*arm
-    p[:,2]+=(z+.011)*(delta+bicep*1.17+extensor*.88)*arm
-    chest=envelope(y,1.15,1.31)*(1.-envelope(y,1.41,1.55))*(1.-envelope(a,.165,.259))
-    p[:,2]+=.016*chest*envelope(z,.027,.146)
-    p[:,0]+=np.sign(x)*.006*chest*envelope(a,.059,.15)
+    # Shape the torso and calf without displacing the neck, hands, or planted foot.
+    chest=envelope(y,1.12,1.30)*(1.-envelope(y,1.43,1.55))*(1.-envelope(a,.18,.27))
+    p[:,2]+=.009*chest*envelope(z,.027,.146)
+    p[:,0]+=np.sign(x)*.009*chest*envelope(a,.062,.165)
     calf=np.exp(-((y-.36)/.115)**2)*envelope(a,.05,.14)*(1.-envelope(a,.27,.34))
     p[:,2]+=(z+.02)*.084*calf
     return p
@@ -68,21 +64,6 @@ def add_part(build,mesh,part,material,bindings):
     attributes=dict(POSITION=build.array(part.verts,"VEC3"), NORMAL=build.array(part.normals,"VEC3"),
                     TEXCOORD_0=build.array(part.uv,"VEC2"), JOINTS_0=build.array(joints,"VEC4",5123),WEIGHTS_0=build.array(weights,"VEC4"))
     mesh['primitives'].append(dict(attributes=attributes,indices=build.array(part.indices,"SCALAR",5123),material=material))
-
-
-def lock_rows(curve,widths,sides=8):
-    rows=[]
-    guide=np.array([1.,0.,0.])
-    for i,point in enumerate(curve):
-        tangent=curve[min(i+1,len(curve)-1)]-curve[max(0,i-1)]
-        tangent/=np.linalg.norm(tangent)
-        guide=guide-tangent*np.dot(guide,tangent)
-        if np.linalg.norm(guide)<.01:guide=np.cross(tangent,[0,0,1])
-        guide/=np.linalg.norm(guide)
-        cross=np.cross(tangent,guide)
-        rows.append([point+widths[i]*(guide*math.cos(TAU*j/sides)+.57*cross*math.sin(TAU*j/sides))
-                     for j in range(sides+1)])
-    return rows
 
 
 def hair_chain(build,source,bones):
@@ -169,7 +150,7 @@ def finish_travel_kit(build, source, bones):
         direction=np.linalg.svd(shaft-centre,full_matrices=False)[2][0]
         rows=plume_bones==bone
         offset=vane[rows]-centre
-        vane[rows]+=.60*(offset-np.outer(offset@direction,direction))
+        vane[rows]-=.23*(offset-np.outer(offset@direction,direction))
     plume["POSITION"]=build.array(vane,"VEC3")
 
 
@@ -189,55 +170,48 @@ def dress(name,output):
         for prim in mesh['primitives']:prim.pop('targets',None)
         for node in b.doc['nodes']:
             if 'mesh' in node:node.pop('weights',None)
-    for pr in mesh['primitives']:
-        if name=='rama' and materials[pr['material']]['name']=='Fletching': continue
-        a=pr['attributes'];points=source.array(a['POSITION']).astype(float);normals=source.array(a['NORMAL']).astype(float)
-        a['POSITION']=b.array(sculpt(points),'VEC3')
-        a['NORMAL']=b.array(transport(points,normals),'VEC3')
-    hair=Part();highlight=Part();gold=Part();amber=Part();cord=Part()
-    # Locks emerge below the bound crown, follow the nape, then drape over the moving collar.
-    # Overlap along the rear hairline lets the portrait turn while the lower tresses lag against the shoulder.
-    mantle=[]
-    for j in range(12):
-        t=j/11
-        row=[]
-        for angle in np.linspace(math.pi*.48,math.pi*1.52,39):
-            behind=max(0.,-math.cos(angle))
-            radius=.080+.032*math.sin(t*2.35)+.007*t
-            fringe=(.014*math.sin(8*angle+.28)+.008*math.cos(13*angle))*t**3
-            y=1.832-(.219+.080*behind)*t+fringe
-            x=(radius+.006*math.sin(t*8.+angle*6.))*math.sin(angle)
-            z=radius*.95*math.cos(angle)-.026-.027*t
-            row.append([x,y,z])
-        mantle.append(row)
-    hair.grid(mantle,0,along=2.5,across=1.,outward=np.array([0,0,-1]))
-    for i in range(19):
-        angle=math.pi*.50+math.pi*i/18
-        length=.206+.088*math.sin(math.pi*i/18)+.024*math.sin(i*1.6)
-        wave=i*1.58
-        curve=[];width=[]
-        for k in range(15):
-            t=k/14
-            radius=.096+.027*math.sin(t*math.pi*.88)+.011*t*t
-            x=radius*math.sin(angle)+.007*t*math.sin(11*t+wave)
-            z=.96*radius*math.cos(angle)-.026-.021*t-.007*math.sin(wave+t*12)*t
-            y=1.813-length*t+.012*math.sin(angle)
-            x+=.014*t*math.sin(8.1*t+wave)
-            curve.append(np.array([x,y,z]))
-            width.append((.0105+.0022*math.sin(i*1.44))*(.65+.42*math.sin(t*2.9))*(1.-.91*t**3))
-        hair.grid(lock_rows(curve,width),0,closed=True)
-        if i%2==0:
-            ridge=[q+np.array([math.sin(angle),0.,math.cos(angle)])*w*.56 for q,w in zip(curve,width)]
-            highlight.grid(lock_rows(ridge,[max(.00065,w*.13) for w in width],5),0,closed=True)
-    # Two fine chased bands bind the crown. The side earrings swing with the head and clear the jaw.
-    for dy in (0.,.007):
-        crown=[]
-        for j in range(45):
-            a=TAU*j/44
-            crown.append([.096*math.sin(a),1.800+dy+.012*math.cos(a),-.020+.100*math.cos(a)])
-        gold.tube(crown,.0027,0,sides=6)
-    for sx in (-1.,1.):
-        gold.tube([[sx*(.092+.012*math.cos(a)),1.668+.017*math.sin(a),.018+.008*math.cos(a)] for a in np.linspace(0,TAU,19)],.0029,0,sides=6)
+    body=next(pr for pr in mesh['primitives'] if materials[pr['material']]['name']=='Skin')
+    base=body['attributes']
+    original=source.array(base['POSITION'])
+    fitted,binding_j,binding_w,active=upper_body(source,body)
+    index=cKDTree(original)
+    triangle=source.array(body['indices']).reshape(-1,3)
+    skin_points=sculpt(fitted)
+    surface_normals=smooth_normals(skin_points,triangle,source.array(base['NORMAL']),active)
+    # Keep the same bind correction on cloth that lies directly against the body.
+    for pr in list(mesh['primitives']):
+        mat=materials[pr['material']]
+        label=mat['name']
+        a=pr['attributes']
+        if label=='Hair':
+            mesh['primitives'].remove(pr)
+            continue
+        if label=='Fletching' and name=='rama': continue
+        p=source.array(a['POSITION'])
+        if label=='WovenGold':
+            faces=source.array(pr['indices']).reshape(-1,3)
+            centre=p[faces].mean(1)
+            keep=(centre[:,1]<1.65)&~((abs(centre[:,0])>.29)&(centre[:,1]>1.22))
+            pr['indices']=b.array(faces[keep].ravel(),'SCALAR',5123)
+        if pr is body:
+            # Remove the dark recesses baked under the superseded cuffs and shoulder fit.
+            colors=source.array(a['COLOR_0'])
+            colors[active,:3]=.74+.26*colors[active,:3]
+            join_neck(b,pr,source,original,skin_points,surface_normals,colors,binding_j,binding_w,bones)
+            mat['pbrMetallicRoughness']['baseColorFactor']=[.49,.264,.137,1.]
+        else:
+            moved=carry_fit(p,original,fitted,index) if label in ('Indigo','WovenGold','Leather') else p
+            a['POSITION']=b.array(sculpt(moved))
+            a['NORMAL']=b.array(transport(p,source.array(a['NORMAL'])))
+        if name!='rama-wedding' and label in ('Indigo','Saffron','JourneyBrocade'):
+            settings=mat['pbrMetallicRoughness']
+            tex=b.doc['textures'][settings['baseColorTexture']['index']]
+            b.doc['images'][tex['source']]['uri']='rama-ochre-dhoti.webp' if label=='Saffron' else 'rama-teal-wrap.webp'
+            settings['baseColorFactor']=[1.,1.,1.,1.]
+            settings['metallicFactor']=0.
+            settings['roughnessFactor']=.90
+    hair,locks,gold=coiffure()
+    amber=Part();cord=Part()
     head=lambda pos:[(bones['Head'],1.)]
     def draped(pos):
         y=pos[1]
@@ -246,22 +220,26 @@ def dress(name,output):
                 w=float(envelope(y,low,high))
                 return [(bones[upper],w),(bones[lower],1.-w)]
         return [(bones['BraidEnd'],1.)]
-    hair_material=ornament(b,materials,'MidnightHair',[.91,.84,.81])
-    texture=len(b.doc['textures'])
-    b.doc['textures'].append({'source':len(b.doc['images'])})
-    b.doc['images'].append({'uri':'../../../actors/straight-fibre.webp'})
-    materials[hair_material]['pbrMetallicRoughness']['baseColorTexture']={'index':texture}
-    add_part(b,mesh,hair,hair_material,draped)
-    add_part(b,mesh,highlight,ornament(b,materials,'HairFilament',[.055,.032,.018]),draped)
-    add_part(b,mesh,gold,ornament(b,materials,'HeadGold',[.72,.44,.13],.57),head)
+    hair_material=ornament(b,materials,'SweptHair',[1.,1.,1.])
+    image_id=len(b.doc['images'])
+    b.doc['images'].append({'uri':'rama-hair-pigment.webp'})
+    tex_id=len(b.doc['textures'])
+    b.doc['textures'].append({'source':image_id})
+    materials[hair_material]['pbrMetallicRoughness']['baseColorTexture']={'index':tex_id}
+    add_part(b,mesh,hair,hair_material,head)
+    add_part(b,mesh,locks,hair_material,draped)
+    add_part(b,mesh,gold,ornament(b,materials,'KnotBinding',[.67,.401,.129],.34),head)
+    fitted_cords(b,mesh,skin_points,surface_normals,triangle,binding_j,binding_w,
+                 ornament(b,materials,'BraidedBindings',[.14,.063,.028]))
     # Two distinct bead sizes read as a hand-knotted mala in close-up, with a simple pendant.
     body=next(p for p in source.doc['meshes'][0]['primitives'] if materials[p['material']]['name']=='Skin')
-    a=body['attributes'];flesh=sculpt(source.array(a['POSITION']))
-    joint_ids=source.array(a['JOINTS_0']).astype(int); weights=source.array(a['WEIGHTS_0'])
+    a=body['attributes'];flesh=skin_points
+    joint_ids=binding_j; weights=binding_w
     cover=[]
     for pr in source.doc['meshes'][0]['primitives']:
         if materials[pr['material']]['name'] not in ['Skin','Indigo','Drape','WovenGold','JourneyBrocade']: continue
-        pos=sculpt(source.array(pr['attributes']['POSITION']))
+        p0=source.array(pr['attributes']['POSITION'])
+        pos=skin_points if pr is body else sculpt(carry_fit(p0,original,fitted,index))
         triangles=pos[source.array(pr['indices']).reshape(-1,3)]; center=triangles.mean(axis=1)
         cover.extend(triangles[(center[:,1]>1.25)&(center[:,1]<1.58)&(abs(center[:,0])<.21)])
     cover=np.asarray(cover)
@@ -299,5 +277,7 @@ def dress(name,output):
 
 
 if __name__=='__main__':
+    portrait()
+    textiles()
     for src,dst in [('rama','rama-river'),('rama-court','rama-palace'),('rama-wedding','rama-marriage')]:
         dress(src,dst)

@@ -9,6 +9,7 @@ func _initialize() -> void: call_deferred("bake")
 func bake() -> void:
 	var cast: Array = [["rama","road"]] if "--road-rama" in OS.get_cmdline_user_args() else CAST
 	for role in cast:
+		if "--rama-only" in OS.get_cmdline_user_args() and role[0] != "rama": continue
 		var path: String=ASSETS.files(role[0],role[1])[0]
 		var body: Node3D=load(path).instantiate()
 		root.add_child(body)
