@@ -1,5 +1,5 @@
-import { playCrewTake } from "./crew-take.js";
-import { passengers, passengerById } from "./street-meet.js";
+import phrasing from "./cinematic/street-phrasing.json" with {type:"json"};
+import { passengers, passengerById, playCrewVoice } from "./street-meet.js";
 
 const keysToWalk = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight","ShiftLeft","ShiftRight"]);
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -14,7 +14,6 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
     <div class="yard-location" aria-hidden="true"></div>
     <button class="yard-map-button" type="button" aria-expanded="false">Yard map</button>
     <nav class="yard-map" aria-label="Places to walk" hidden><h2>Walk to</h2>${passengers.map(p=>`<button type="button" data-person="${p.id}">${p.station}<small>${p.name}</small></button>`).join("")}</nav>
-    <div class="yard-cinema" hidden><img class="yard-closeup" alt=""><video class="yard-voice-film" playsinline muted hidden></video></div>
     <div class="yard-controls"><button class="yard-talk primary" type="button"></button><p class="yard-help"></p></div>
     <div class="yard-stick" aria-label="Touch walking control"><i></i></div>
     <div class="yard-conversation" hidden><small></small><p aria-live="polite"></p><div class="yard-answers">
@@ -26,38 +25,40 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   const $ = selector => screen.querySelector(selector);
   const yard = game.createYard($(".yard-view"), map), places = yard.stops;
   const label=$(".yard-location"), mapButton=$(".yard-map-button"), mapPanel=$(".yard-map"), talk=$(".yard-talk");
-  const cinema=$(".yard-cinema"), photo=$(".yard-closeup"), film=$(".yard-voice-film"), dialog=$(".yard-conversation");
+  const dialog=$(".yard-conversation");
   const answers=$(".yard-answers"), invite=answers.firstElementChild, openingPanel=$(".yard-opening");
   const stick=$(".yard-stick"), keys=new Set(), held={x:0,z:0}, pad={x:0,z:0,look:0};
   const events=new AbortController(), listen=(obj,type,fn,opts={})=>obj.addEventListener(type,fn,{...opts,signal:events.signal});
   let nearest=null, chatting=null, destination=null, route=[], readyToGo=false, rideTime=0, closed=false;
   let frame=0,last=0,intro=opening&&!reducedMotion?0:1,pointer=null,stickId=null,stepAt=0,distance=0,foot=null;
-  let take=null;
+  let voice=null,speech=null,voicePaused=false;
   const stepUrl=new URL("./cinematic/paddock-step.mp3", import.meta.url).href;
   function setMap(open) {
     mapPanel.hidden=!open;mapButton.setAttribute("aria-expanded",String(open));
     if(open) mapPanel.querySelector("button")?.focus({preventScroll:true});
   }
   function stopMedia() {
-    take?.close();take=null;
+    voice?.pause();voice=null;speech=null;voicePaused=false;
   }
   function line(person,next) {
     stopMedia();
     dialog.querySelector("small").textContent=person.name+" · "+person.role;
     dialog.querySelector("p").textContent=person[next];
-    photo.src=person.portrait;photo.alt=person.name+" at the "+person.station.toLowerCase();
-    take=playCrewTake(film,person,next,{audio:()=>game.audio.enabled,reducedMotion});
+    const id=person.id+"-yard-"+next;
+    dialog.dataset.line=id;
+    speech={person:person.id,id,time:0,duration:(phrasing[id]?.length??70)/20};
+    voice=playCrewVoice(person,next,game.audio.enabled,null);
   }
   function talkTo(p) {
     if(!p)return;
     destination=null;route=[];chatting=p;readyToGo=false;rideTime=0;invite.hidden=false;
     setMap(false);yard.face(p);screen.dataset.state="talk";
-    cinema.hidden=dialog.hidden=false;
+    dialog.hidden=false;
     invite.textContent="Want to ride together?";$(".yard-brief").hidden=false;
     line(passengerById(p.id),"intro");invite.focus({preventScroll:true});
   }
   function leave() {
-    chatting=null;readyToGo=false;stopMedia();cinema.hidden=dialog.hidden=true;
+    chatting=null;readyToGo=false;stopMedia();dialog.hidden=true;
     screen.dataset.state="walk";screen.focus({preventScroll:true});updatePrompt();
   }
   function ride() {
@@ -73,10 +74,11 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
     if(!p)return;
     if(chatting)leave();
     setMap(false);screen.focus({preventScroll:true});
-    const x=p.x,z=p.z+1.18;
-    if(reducedMotion){yard.player.set(x,0,z);talkTo(p);return;}
-    destination=p;route=yard.pathTo(x,z);
-    if(Math.hypot(yard.player.x-p.x,yard.player.z-p.z)<2.25)talkTo(p);
+    if(Math.hypot(yard.player.x-p.x,yard.player.z-p.z)<1.65){talkTo(p);return;}
+    route=yard.pathToPerson(p);
+    if(!route.length)return;
+    destination=p;
+    if(reducedMotion){const [x,z]=route.at(-1);yard.player.set(x,0,z);talkTo(p);return;}
     updatePrompt();
   }
   function updatePrompt() {
@@ -105,9 +107,10 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
     frame=requestAnimationFrame(step);
     if(last && now-last < 1000/(game.lowPower?24:30)-1)return;
     const dt=last?clamp((now-last)/1000,0,.14):0;last=now;
+    if(speech)speech.time=voice && !voice.paused?voice.currentTime:speech.time+dt;
     if(chatting && readyToGo){
       rideTime+=dt;
-      if(rideTime>=3.0){readyToGo=false;onRide(passengerById(chatting.id));return;}
+      if(rideTime>=(speech?.duration??3)+.24){readyToGo=false;onRide(passengerById(chatting.id));return;}
     }
     let pace=0;
     if(intro<1){intro=Math.min(1,intro+dt/4.5);if(intro===1)skipIntro();}
@@ -127,16 +130,21 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
           if(d>.001){dist+=yard.move(dx*amount/d,dz*amount/d);budget-=amount;}
           if(d<=amount+.001)route.shift();else break;
         }
-        if(!route.length && destination){const p=destination;destination=null;if(Math.hypot(yard.player.x-p.x,yard.player.z-p.z)<2.35)talkTo(p);}
+        if(destination && Math.hypot(yard.player.x-destination.x,yard.player.z-destination.z)<1.75)talkTo(destination);
       }
       pace=dt>0?dist/dt:0;distance+=dist;
       if(distance-stepAt>.77 && game.audio.enabled){
         stepAt=distance;foot??=new Audio(stepUrl);foot.volume=.13;foot.currentTime=0;foot.play().catch(()=>{});
       }
     }
-    // The close-up fills the screen during dialogue. Leave the GPU idle behind it.
-    if(!chatting){yard.draw(dt,pace,intro);updatePrompt();}
+    yard.draw(dt,pace,intro,speech);
+    if(!chatting)updatePrompt();
   }
+  listen(document,"visibilitychange",()=>{
+    last=0;clearAxes();
+    if(document.hidden){voicePaused=voice && !voice.paused;voice?.pause();}
+    else if(voicePaused && !voice?.ended){voicePaused=false;voice?.play().catch(()=>{});}
+  });
   function clearAxes(){keys.clear();held.x=held.z=pad.x=pad.z=pad.look=0;pointer=null;stickId=null;stick.style.setProperty("--dx","0px");stick.style.setProperty("--dy","0px");}
   function backOut(){if(chatting)leave();else if(!mapPanel.hidden)setMap(false);else onExit(back);}
   listen($(".yard-bar .back"),"click",backOut);listen(mapButton,"click",()=>setMap(mapPanel.hidden));

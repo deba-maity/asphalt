@@ -2,122 +2,55 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {createServer} from "vite";
 
-const server=await createServer({configFile:false,optimizeDeps:{entries:["index.html"]},logLevel:"error",server:{
-  host:"127.0.0.1",port:0,hmr:false,watch:null,
-}});
+const base=process.env.TEST_BASE_URL;
+const server=base?null:await createServer({logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}});
 let browser;
 try {
-  await server.listen();
-  const url=server.resolvedUrls.local[0];
-  browser=await chromium.launch({headless:true});
-  const page=await browser.newPage();
-  const errors=[],requests=[];
-  page.on("pageerror",error=>errors.push(error.message));
-  page.on("request",request=>{
-    const format=/grid-start\.(mp4|webm)(?:$|\?)/.exec(request.url());
-    if(format)requests.push(format[1]);
-  });
-  await page.route("**/blank",route=>route.fulfill({contentType:"text/html",body:"<main></main>"}));
-  async function start(fallback,failAll=false,quality="quality",bike=false) {
-    await page.goto(new URL("blank",url).href);
-    requests.length=0;
-    await page.unroute("**/grid-start.*");
-    if(fallback==="slow"){
-      let delayed=false;
-      await page.route("**/grid-start.*",async route=>{
-        if(!delayed){delayed=true;await new Promise(resolve=>setTimeout(resolve,4600));}
-        await route.continue();
-      });
-    }
-    if(fallback==="error")await page.route("**/grid-start.*",route=>
-      failAll || route.request().url().includes(".mp4")?route.abort():route.continue());
-    await page.evaluate(async ({fallback,quality,bike})=>{
-      document.documentElement.dataset.quality=quality;
-      const canPlay=HTMLMediaElement.prototype.canPlayType;
-      HTMLMediaElement.prototype.canPlayType=function(type){
-        if(type.includes("mp4") && fallback)return fallback==="error"?"probably":"";
-        return canPlay.call(this,type);
-      };
-      const {playGridIntro}=await import("/src/grid-intro.js");
-      const log=window.film={finish:0,playing:0,ended:0,src:""};
-      const layer=document.querySelector("main");
-      window.cancelFilm=playGridIntro(layer,false,flagDropped=>{log.finish++;log.dropped=flagDropped;},()=>{
-        log.playing++;log.src=layer.querySelector("video").currentSrc;
-      },null,bike);
-      layer.querySelector("video")?.addEventListener("ended",()=>log.ended++);
-    },{fallback,quality,bike});
-  }
-  async function finish() {
-    try {
-      await page.waitForFunction(()=>window.film.finish!==0,null,{polling:150,timeout:60000});
-    } catch (error) {
-      const state=await page.evaluate(()=>{
-        const v=document.querySelector("video");
-        return {film:window.film,hidden:document.hidden,source:v?.currentSrc,time:v?.currentTime,duration:v?.duration,
-          ready:v?.readyState,paused:v?.paused,buffered:v?.buffered.length?v.buffered.end(v.buffered.length-1):0,frames:v?.getVideoPlaybackQuality?.()};
-      });
-      throw Error("Grid film timed out "+JSON.stringify({requests,state}),{cause:error});
-    }
-    const report=await page.evaluate(()=>window.film);
-    assert.equal(report.finish,1);
-    assert.equal(await page.locator("video").count(),0);
-    return report;
-  }
-  for(const fallback of ["codec","error","slow"]) {
-    await start(fallback);
-    const report=await finish();
-    assert.equal(report.dropped,true,"Full flag performance releases the grid");
-    assert.equal(report.ended,1,JSON.stringify({fallback,requests,report}));
-    assert.equal(report.playing,1);
-    assert.match(report.src,/\.webm(?:$|\?)/);
-    assert.equal(requests.includes("mp4"),fallback==="error");
-  }
-  await page.setViewportSize({width:844,height:390});
-  {
-    await start("codec",false,"battery",true);
-    await page.waitForFunction(()=>window.film.playing===1,null,{polling:150,timeout:60000});
-    const selected=await page.locator("video").evaluate(v=>{
-      const size=[v.videoWidth,v.videoHeight];v.currentTime=Math.max(0,v.duration-.4);return size;
+  if(server)await server.listen();
+  const url=base||server.resolvedUrls.local[0];
+  const args=process.platform==="win32"?["--use-angle=d3d11"]:["--use-angle=swiftshader","--enable-unsafe-swiftshader"];
+  browser=await chromium.launch({headless:true,args});
+  for(const [mode,person,phone] of [["race","mira",false],["race","hana",false],["sprint","solo",true]]){
+    const page=await browser.newPage({viewport:phone?{width:390,height:844}:{width:1024,height:640},hasTouch:phone});
+    page.setDefaultTimeout(90000);
+    const errors=[],movies=[],voices=[];
+    page.on("pageerror",err=>errors.push(err.message));
+    page.on("request",r=>{
+      const name=new URL(r.url()).pathname;
+      if(r.resourceType()==="media" && /\.(webm|mp4)$/.test(name))movies.push(name);
+      if(r.resourceType()==="media" && /yard-brief|driver-question/.test(name))voices.push(name);
     });
-    assert.deepEqual(selected,[640,360],"Battery selects the smaller film");
-    assert.match((await finish()).src,/-bike-mobile\.webm(?:$|\?)/);
-  }
-  await start("error",true);
-  const unavailable=await finish();
-  assert.equal(unavailable.playing,0);
-  assert.equal(unavailable.dropped,false,"An unavailable flag film keeps the start countdown");
-  for(const method of ["button","keyboard","cancel"]) {
-    await start("");
-    if(method==="cancel"){
-      await page.evaluate(()=>{window.cancelFilm();window.cancelFilm();});
-      assert.equal(await page.evaluate(()=>window.film.finish),0);
-      assert.equal(await page.locator("video").count(),0);
-    } else {
-      if(method==="button")await page.locator(".skip-film").click();
-      else await page.keyboard.press("Escape");
-      assert.equal((await finish()).dropped,false,"Skipping before the flag retains the countdown");
-      await page.keyboard.press("Enter");
-      assert.equal(await page.evaluate(()=>window.film.finish),1);
+    await page.goto(url);
+    const act=(name,id)=>page.locator('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')).first().click();
+    await act("modes");await act("choose-mode",mode);await act("choose-map","neon");
+    if(person==="mira")assert.equal(await page.locator("#co-driver").inputValue(),"mira","A fresh Race includes Mira");
+    else await page.locator("#co-driver").selectOption(person);
+    await act("start");
+    const meet=page.locator(".street-film[data-render=live]");
+    await meet.locator("canvas:visible").waitFor();
+    assert.equal(await meet.locator("video").count(),0);
+    if(person==="hana"){
+      await page.keyboard.down("KeyW");
+      await page.locator('.street-film[data-shot="walk"]').waitFor();
+      await page.waitForTimeout(400);await page.keyboard.up("KeyW");
+      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Hana"));
+      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("What’s your call"));
+      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("amber boards"));
     }
+    if(person==="mira"){
+      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Mira"));
+      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Stay wide"));
+    }
+    if(person!=="solo")await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("You riding with me?"));
+    await page.locator('.street-film[data-shot="flag"]').waitFor();
+    await page.locator("#hud").waitFor();
+    await page.waitForFunction(()=>document.querySelector("#countdown")?.textContent==="");
+    assert.deepEqual(movies,[]);assert.deepEqual(errors,[]);
+    if(person==="solo")assert.deepEqual(voices,[]);
+    else assert(voices.some(name=>name.includes(person+"-yard-brief")) && voices.some(name=>name.includes("driver-question")),"Both characters play their spoken lines");
+    console.log(mode,person,"live start passed");
+    await page.close();
   }
-  await page.goto(new URL("blank",url).href);
-  await page.clock.install();
-  await page.evaluate(async()=>{
-    // A stalled mobile decoder can keep reporting the same frame indefinitely.
-    Object.defineProperty(HTMLMediaElement.prototype,"src",{configurable:true,get(){return "";},set(){}});
-    HTMLMediaElement.prototype.play=()=>Promise.resolve();
-    HTMLMediaElement.prototype.canPlayType=type=>type.includes("webm")?"probably":"";
-    const {playGridIntro}=await import("/src/grid-intro.js");
-    const layer=document.querySelector("main");
-    window.stalledFinished=0;
-    const events=setInterval(()=>layer.querySelector("video")?.dispatchEvent(new Event("timeupdate")),300);
-    playGridIntro(layer,false,()=>{clearInterval(events);window.stalledFinished++;});
-  });
-  await page.clock.runFor(15500);
-  assert.equal(await page.evaluate(()=>window.stalledFinished),1,"Repeated events at a frozen playhead must yield to the race");
-  assert.deepEqual(errors,[]);
-  console.log("GRID INTRO PASS — codec selection, network fallback, unavailable film, button, keyboard and cancellation");
-} finally {
-  await browser?.close();
-  await server.close();
+}finally{
+  await browser?.close();await server?.close();
 }

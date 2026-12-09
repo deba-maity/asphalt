@@ -34,7 +34,7 @@ try {
   assert(ready, "Development server must start");
   browser = await chromium.launch({
     headless: true,
-    args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader'],
+    args: process.platform==='win32'?['--use-angle=d3d11']:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],
   });
   page = await browser.newPage({
     viewport: { width: 1280, height: 800 },

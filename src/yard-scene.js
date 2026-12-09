@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { createVehicle, disposeVehicle, alignVehicleToSurface, loadVehicleDetail } from "./vehicle.js";
 import { vehicles } from "./data.js";
-import { getawayPerformer } from "./getaway-cast.js";
+import { getawayPerformer,mouthAt } from "./getaway-cast.js";
 import { pixelRatioFor } from "./timing.js";
 
 export const stops = [
@@ -163,13 +163,23 @@ export function createYard(game, host, map) {
       const a=queue[i],[gx,gz]=a.split(",").map(Number);
       for(const [dx,dz] of [[0,-1],[1,0],[-1,0],[0,1]]){
         const nx=gx+dx,nz=gz+dz,k=nx+","+nz;
-        if(!parents.has(k) && inside(nx/2,nz/2)){parents.set(k,a);queue.push(k);}
+        if(!parents.has(k) && inside(nx/2,nz/2) && inside((gx+nx)/4,(gz+nz)/4)){parents.set(k,a);queue.push(k);}
       }
     }
     if(!parents.has(end))return [];
     const path=[[x,z]];
     for(let k=end;k!==start;k=parents.get(k))path.push(k.split(",").map(v=>Number(v)/2));
     return path.reverse();
+  }
+  function pathToPerson(person){
+    const offsets=[[0,1.4],[1,1],[-1,1],[1.4,0],[-1.4,0],[1,-1],[-1,-1],[0,-1.4]];
+    let best=[];
+    for(const [dx,dz] of offsets){
+      const x=Math.round((person.x+dx)*2)/2,z=Math.round((person.z+dz)*2)/2;
+      const route=pathTo(x,z);
+      if(route.length && (!best.length || route.length<best.length))best=route;
+    }
+    return best;
   }
   const ray=new THREE.Raycaster(), floor=new THREE.Plane(V(0,1,0),0);
   function hit(px,py){
@@ -186,7 +196,7 @@ export function createYard(game, host, map) {
     actor.bones.Bip01RHand.getWorldPosition(item.position);
     item.position.y+=lift;item.visible=true;item.rotation.y=actor.root.rotation.y;
   }
-  function draw(dt,speed,opening){
+  function draw(dt,speed,opening,speech=null){
     clock+=dt;
     if(driver){
       driver.root.position.copy(player);
@@ -199,7 +209,8 @@ export function createYard(game, host, map) {
       const talking=(player.x-p.x)**2+(player.z-p.z)**2<4.3, facing=talking?Math.atan2(player.x-p.x,player.z-p.z):p.facing;
       actor.root.rotation.y+=Math.atan2(Math.sin(facing-actor.root.rotation.y),Math.cos(facing-actor.root.rotation.y))*(1-Math.exp(-4*dt));
       const activity=(1+Math.sin(clock*.75+i*1.4))*.5;
-      actor.pose(clock+i*.65,0,0,{talk:talking?.8:.12,look:talking?0:.17*Math.sin(clock*.47+i),
+      const speaker=speech?.person===p.id,level=speaker?mouthAt(speech.id,speech.time):0;
+      actor.pose(clock+i*.65,0,0,{talk:speaker?.12+.48*level:.09,look:talking?.08*Math.sin(clock*.9+i):.17*Math.sin(clock*.47+i),mouth:level,
         reach:!talking && ["mira","hana","jules"].includes(p.id)?.35+.45*activity:0,crouch:!talking && p.id==="vega"?.22*activity:0});
       if(p.id==="mira" && !talking){
         handTarget.set(-3.99+.09*Math.sin(clock*1.3),1.02,.99);
@@ -224,6 +235,13 @@ export function createYard(game, host, map) {
       eye.lerpVectors(temp.set(-9+7*t,3.1,8.7),eye,t);
       focus.lerpVectors(aim.set(-4+3*t,1.22,-2.7),focus,t);
     }
+    if(speech){
+      const p=stops.find(stop=>stop.id===speech.person);
+      const facing=Math.atan2(player.x-p.x,player.z-p.z),dx=Math.sin(facing),dz=Math.cos(facing);
+      const portraitDistance=portrait?1.78:1.53;
+      eye.set(p.x+dx*portraitDistance+dz*.42,1.61,p.z+dz*portraitDistance-dx*.42);
+      focus.set(p.x+dz*.08,portrait?1.39:1.36,p.z-dx*.08);
+    }
     camera.position.copy(eye);camera.lookAt(focus);camera.updateMatrixWorld();renderer.render(scene,camera);
   }
   function resize(){
@@ -233,7 +251,7 @@ export function createYard(game, host, map) {
     renderer.setSize(w,h,false);
   }
   resize();
-  return {stops,player,move,pathTo,hit,draw,resize,ready:Promise.all(pending),
+  return {stops,player,move,pathTo,pathToPerson,hit,draw,resize,ready:Promise.all(pending),
     get yaw(){return yaw;},turn(angle){yaw+=angle;},
     face(p){heading=Math.atan2(p.x-player.x,p.z-player.z);},
     project(p){return temp.set(p.x,2.12,p.z).project(camera);},

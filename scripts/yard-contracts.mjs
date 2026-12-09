@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const url = process.env.TEST_BASE_URL || "http://127.0.0.1:5173/";
-const browser = await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const browser = await chromium.launch({args:process.platform==="win32"?["--use-angle=d3d11"]:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try {
   const page = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
   page.setDefaultTimeout(45000);
@@ -17,12 +17,10 @@ try {
     await page.locator(".yard-map-button").tap();
     await page.locator('[data-person="'+id+'"]').tap();
     await page.locator(".yard-conversation:visible").waitFor();
-    await page.waitForFunction(id => {
-      const video = document.querySelector(".yard-voice-film");
-      return !video.hidden && video.currentTime>.1 && video.currentSrc.includes(id+"-intro");
-    },id);
+    await page.locator('.yard-conversation[data-line="'+id+'-yard-intro"]').waitFor();
+    assert.equal(await page.locator('.street-yard video').count(),0);
     await page.locator(".yard-brief").tap();
-    await page.waitForFunction(id => document.querySelector(".yard-voice-film").currentSrc.includes(id+"-brief"),id);
+    await page.locator('.yard-conversation[data-line="'+id+'-yard-brief"]').waitFor();
     console.log(id, await page.locator(".yard-conversation p").innerText());
     await page.locator(".yard-away").tap();
   }

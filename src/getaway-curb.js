@@ -93,9 +93,11 @@ export class GetawayCurb {
     const mask=cam.layers.mask,aspect=cam.aspect,exposure=renderer.toneMappingExposure,shadows=renderer.shadowMap.enabled;
     const oldClear=renderer.autoClear;
     renderer.getViewport(this.oldViewport);renderer.getSize(this.size);
-    const h=Math.min(this.size.y,this.size.x*9/16),w=h*16/9;
+    const portrait=this.size.x<this.size.y;
+    const h=Math.min(this.size.y,this.size.x*(portrait?1.70:9/16)),w=portrait?this.size.x:h*16/9;
+    const fov=cam.fov;
     try{
-      cam.layers.set(curbLayer);cam.aspect=16/9;cam.updateProjectionMatrix();
+      cam.layers.set(curbLayer);cam.aspect=w/h;if(portrait)cam.fov+=17;cam.updateProjectionMatrix();
       scene.background=this.color;scene.fog=null;scene.environmentIntensity=this.light?.isTexture?1.10:.35;
       if(this.light){scene.environment=this.light;scene.environmentRotation.y=this.group.rotation.y+this.site.rotation.y;}
       renderer.toneMappingExposure=.81;renderer.shadowMap.enabled=!game.lowPower;
@@ -104,7 +106,7 @@ export class GetawayCurb {
       renderer.render(scene,cam);
     }finally{
       renderer.setViewport(this.oldViewport);renderer.autoClear=oldClear;
-      cam.layers.mask=mask;cam.aspect=aspect;cam.updateProjectionMatrix();
+      cam.layers.mask=mask;cam.aspect=aspect;cam.fov=fov;cam.updateProjectionMatrix();
       renderer.toneMappingExposure=exposure;renderer.shadowMap.enabled=shadows;
       scene.background=background;scene.fog=fog;scene.environmentIntensity=env;scene.environment=reflection;scene.environmentRotation.y=rotation;
     }

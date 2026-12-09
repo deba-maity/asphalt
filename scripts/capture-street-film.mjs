@@ -1,4 +1,4 @@
-// Capture the hotel finish from the game; dispatch the roadside film to its live-action edit.
+// Capture the hotel finish from the game.
 import {chromium} from "playwright";
 import {createServer} from "vite";
 import {spawn} from "node:child_process";
@@ -6,12 +6,7 @@ import {once} from "node:events";
 import {writeFile} from "node:fs/promises";
 
 const ffmpeg=process.argv[2]||"ffmpeg",which=process.argv[3]||"all";
-if(!["all","stills","party","finish"].includes(which))throw Error("Expected all, stills, party or finish.");
-if(which==="all" || which==="party"){
-  const opener=spawn(process.env.PYTHON || "python",["scripts/edit-opening-films.py","party"],{stdio:"inherit",windowsHide:true});
-  if((await once(opener,"close"))[0])throw Error("Roadside film edit failed.");
-  if(which==="party")process.exit(0);
-}
+if(!["all","stills","finish"].includes(which))throw Error("Expected finish or stills.");
 const server=await createServer({logLevel:"error",server:{port:0,host:"127.0.0.1",watch:null,hmr:false}});
 let browser,encoder;
 try{

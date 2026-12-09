@@ -8,7 +8,7 @@ const engine={chromium,firefox,webkit}[process.env.TEST_ENGINE || "chromium"];
 let browser;
 try{
   if(server)await server.listen();
-  browser=await engine.launch({headless:true});
+  browser=await engine.launch({headless:true,args:engine===chromium && process.platform==="win32"?["--use-angle=d3d11"]:[]});
   const mobile=process.env.STORY_PHONE==="1",bike=mobile;
   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1120,height:630},hasTouch:mobile});
   page.setDefaultTimeout(90000);
@@ -24,23 +24,18 @@ try{
   const act=(name,id)=>page.locator('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')).first().click();
   const shot=async name=>{if(process.env.STORY_SHOTS){await mkdir("artifacts/getaway-qa",{recursive:true});await page.screenshot({path:"artifacts/getaway-qa/"+(mobile?"phone-":"wide-")+name+".jpg"});}};
   await act("modes");await act("choose-mode","escape");await act("choose-map","neon");await act("choose-vehicle",bike?"bike0":"car3");await act("start");
-  const video=page.locator(".getaway-film video");
-  await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.getawayMovie==="bank" && document.querySelector(".getaway-film video").currentTime>.5);
-  const media=await video.evaluate(v=>[v.duration,v.videoWidth,v.getVideoPlaybackQuality?.().totalVideoFrames]);
-  assert(Math.abs(media[0]-10.5)<.2);assert(media[1]>=Math.min(640,page.viewportSize().width),"Video dimensions and decoded frames: "+JSON.stringify(media));await shot("bank");
+  await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.bankShot==="hand");
+  assert.equal(await page.locator(".getaway-film video[src]").count(),0);
+  await shot("cash-transfer");
   await page.getByRole("button",{name:"Pause race"}).click();
-  await page.waitForFunction(()=>document.querySelector(".getaway-film video")?.paused);
-  const stopped=await video.evaluate(v=>v.currentTime);await page.waitForTimeout(350);
-  assert(Math.abs(await video.evaluate(v=>v.currentTime)-stopped)<.15,"Pause held the film");
+  const stopped=await page.locator("#hud").getAttribute("data-bank-shot");
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator("#hud").getAttribute("data-bank-shot"),stopped);
   await act("resume");
+  await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.bankShot==="run");
+  await shot("run");
   await page.locator('#hud[data-getaway-beat="departure"]').waitFor();await shot("run-to-vehicle");
-  if(!bike){
-    await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.getawayMovie==="cabin" &&
-      document.querySelector(".getaway-film video")?.currentTime>.16);
-    const duration=await video.evaluate(v=>v.duration);
-    assert(Math.abs(duration-35/24)<.12,"The car cuts inside as the striped bag comes aboard");
-    await shot("inside-the-car");
-  }
+  assert.equal(await page.locator(".getaway-film video[src]").count(),0);
   await page.waitForFunction(()=>!document.querySelector("#hud").dataset.getawayBeat && document.querySelector("#countdown")?.textContent==="" && document.querySelector("#wanted")?.innerText.includes("★"));
   await page.waitForTimeout(350);assert.equal(await page.locator("#wanted i").count(),3);
   if(!base){
@@ -82,7 +77,7 @@ try{
     await page.locator('#hud[data-getaway-beat="landing"]').waitFor();await page.waitForTimeout(740);await shot("get-out");
     assert(await page.evaluate(()=>window.__nightshift.game.getaway.crew.group.visible));
     await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.getawayMovie==="pickup" && document.querySelector(".getaway-film video").currentTime>1.05);
-    assert(Math.abs(await video.evaluate(v=>v.duration)-9)<.2);await shot("boarding");
+    assert(Math.abs(await page.locator(".getaway-film video").evaluate(v=>v.duration)-9)<.2);await shot("boarding");
     await page.getByRole("heading",{name:"ESCAPED THE HEAT"}).waitFor();
     await act("home");
   }else{await page.getByRole("button",{name:"Pause race"}).click();await act("home");}
@@ -97,5 +92,5 @@ try{
   await shot("talk");await act("confirm-passenger");await page.locator(".boarding-bay").waitFor();
   await page.locator('[data-action="garage-race-setup"]').waitFor();
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
-  console.log("GETAWAY FILMS + WALK PASS",JSON.stringify({mobile,media,threeStars:true,vehicle:bike?"bike0":"car3",pickup:!base}));
+  console.log("GETAWAY FILMS + WALK PASS",JSON.stringify({mobile,threeStars:true,vehicle:bike?"bike0":"car3",pickup:!base}));
 }finally{await browser?.close();await server?.close();}

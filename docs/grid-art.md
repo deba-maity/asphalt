@@ -1,28 +1,20 @@
 # Let’s Race Baby grid and Meridian art
 
-The original bitmap plates below were made with ImageGen in generate mode and resized to WebP. The roadside and getaway openings combine live-action performances, locally mixed sound and the player’s 3D vehicle. [Opening-film credits](../credits.html#opening-films)
+The original bitmap plates below were made with ImageGen in generate mode and resized to WebP. The roadside and getaway openings combine animated characters, locally mixed sound and the player’s 3D vehicle. [Opening-film credits](../credits.html#opening-films)
 
 ## Mercer Yard and Lou’s Diner
 
-The new set uses a wet brick repair yard at blue hour, a candid contact sheet of six adult crew members at their workstations, a neighborhood diner at night, a warm booth with late coffee, and two ordinary cars under an overpass. The original ImageGen plates live in `src/cinematic/yard-*.webp`, `src/cinematic/diner-*.webp`, and `src/garage/underpass.webp`. The home screen shows the overpass. The yard itself runs in Three.js with seven animated characters, real route notes and the selected vehicle in the boarding scene.
+The new set uses a wet brick repair yard at blue hour, a candid contact sheet of six adult crew members at their workstations, a neighborhood diner at night, a warm booth with late coffee, and two ordinary cars under an overpass. The original ImageGen plates live in `src/cinematic/yard-*.webp`, `src/cinematic/diner-*.webp`, and `src/garage/underpass.webp`. The home screen uses a frame rendered from the live street meet. The yard itself runs in Three.js with seven animated characters, real route notes and the selected vehicle in the boarding scene.
 
-The spoken script is in `src/cinematic/yard-dialogue.json`. The close-ups in `yard-talk/` pair locally synthesized speech with facial movement driven by the recorded dialogue. The six diner films in `after-yard/` use the same separately rigged characters as the yard. Their original sound includes footsteps, a door bell and a coffee cup. `scripts/bake-yard-dialogue.py` and `scripts/capture-diner.mjs` are the corresponding production tools.
+The spoken script is in `src/cinematic/yard-dialogue.json`. During yard conversations, the camera frames the speaker and the character rig samples mouth movement from the recorded dialogue. The six diner films in `after-yard/` use the same separately rigged characters as the yard. Their original sound includes footsteps, a door bell and a coffee cup. `scripts/bake-yard-dialogue.py` and `scripts/capture-diner.mjs` are the corresponding production tools.
 
-## Rebuild the opening films
+## Live opening scenes
 
-The 13.42-second roadside edit moves from the dancers to the DJ, friends sharing a fireside toast and a spectator filming the player’s chosen vehicle. The final 64 frames track the spectator’s phone so its display follows the hand in perspective. The 4.79-second start uses a gear change for cars or an ignition key and throttle for bikes. Meridian Reserve runs 10.50 seconds before the camera cuts to the selected vehicle for the last steps and boarding. Cars cut back inside as the courier pulls the striped bag onto his lap. Motorcycles stay with the two riders through the mount.
+Start Sprint or Race from the garage to see the dancers, meet the selected co-driver, board the vehicle and watch the starter. Keyboard and touch controls let the player steer the walk up to the co-driver. These shots share one scene and one timeline. The alternate walk through Mercer Yard lets the driver start conversations and change co-drivers. [Dance floor](evidence/openings/mercer-dancers.jpg) · [Talking to Vega](evidence/openings/vega-at-the-meet.jpg) · [Mira after a touch-controlled approach](evidence/openings/mira-on-mobile.jpg) · [Starting grid](evidence/openings/mercer-grid.jpg)
 
-The two 720p previews include the vehicle shots captured in the game and the stereo mix. [Race opening](evidence/openings/race-opening.mp4) · [Escape Run opening](evidence/openings/escape-opening.mp4)
+Meridian Reserve uses the same courier, lookout and holdall inside the bank and at the curb. The courier transfers a bundle into the bag while the lookout turns toward the exit. They cross the lobby, push through the glass doors and continue to the selected vehicle. [Cash handoff](evidence/openings/meridian-transfer.jpg) · [Crossing the lobby](evidence/openings/meridian-run.jpg) · [At the car](evidence/openings/meridian-curb.jpg)
 
-Install Pillow, NumPy, opencv-python and imageio-ffmpeg. The first build downloads the licensed camera originals. Later builds reuse the cache. The game plays local MP4 or WebM files with embedded sound. The edit also writes the smaller editions, posters and silent menu loop.
-
-```powershell
-python scripts/score-street-party.py party
-python scripts/edit-opening-films.py all --cache artifacts/opening-rushes
-python scripts/bake-opening-light.py --cache artifacts/opening-light
-python scripts/score-getaway.py ffmpeg door
-python scripts/score-getaway.py ffmpeg saddle
-```
+The duet retargets both dancers in CMU take 60_01. The camera, actor paths, props and flag cue are in `src/street-film-stage.js`. The bank staging is in `src/bank-interior.js`. Rebuild the dance samples with `python scripts/bake-meet-dance.py path/to/60_01.c3d`. Rebuild the bank sound with `python scripts/score-getaway.py ffmpeg bank`. [CMU dance source](https://mocap.cs.cmu.edu/search.php?subjectnumber=60)
 
 The seating and running curves come from CMU’s 120 Hz optical marker data. The seated take supplies the hip drop, chest fold and head recovery. The run supplies the stride length, individual limb directions and time in the air. Install the Python package `c3d` and download the two takes to rebake them. [Run, subject 02 take 03](http://mocap.cs.cmu.edu/subjects/02/02_03.c3d) · [Sit, subject 113 take 15](http://mocap.cs.cmu.edu/subjects/113/113_15.c3d)
 
@@ -32,17 +24,6 @@ node scripts/compile-fleet.mjs PATH_TO_ORIGINAL_VINISH_GLBS --film hot-hatchback
 python scripts/compile-grid-people.py PATH_TO_CONVERTED_ROCKETBOX --getaway
 node scripts/bake-street-life.mjs PATH_TO_CONVERTED_ROCKETBOX --getaway
 ```
-
-To rebuild the 14.6-second arrival, install Pillow, NumPy and OpenCV for Python. Capture the moving 3D car, then composite and encode the landscape and portrait cuts.
-
-```powershell
-node scripts/meet-roll-in.mjs ffmpeg
-python scripts/compose-crew-film.py ffmpeg
-python scripts/compose-crew-film.py ffmpeg --portrait
-python scripts/pack-grid-films.py ffmpeg grid-lineup
-```
-
-The arrival has a portrait cut and a 640 × 360 Battery edition. The opening-film edit creates its own compact editions.
 
 Rebake street illumination and contact shadows after moving Meridian buildings or street lamps with `node scripts/bake-district-shadows.mjs neon`. Source model authors and licenses appear in the [game credits](../credits.html).
 
@@ -225,11 +206,11 @@ node scripts/capture-getaway.mjs ffmpeg pickup
 python scripts/score-getaway.py ffmpeg pickup
 ```
 
-The earlier bank set and the waterfront and helicopter plates were generated with OpenAI ImageGen. The bank edit now uses staged live action. The extraction uses the original animated set.
+The bank, waterfront and helicopter location plates were generated with OpenAI ImageGen. The bank uses live geometry for the counter, cash, bag, crew and glass exit doors.
 
 ### Reserve hall
 
-[Bank environment plate](../scripts/art/reserve-hall.webp)
+[Bank environment plate](../src/cinematic/meridian-hall.webp)
 
 > Cinematic matte painting for a grounded original 3D crime drama set. A single wide straight-on eye-level photograph of the rear wall of a grand fictional art deco downtown bank hall after hours. Heavy green-veined travertine, fluted pilasters, amber brass teller grilles with dark windows, geometric warm practical lamps, central twin frosted-glass doors, subtle red alarm reflections at the far edge. A worn architecturally coherent 1930s public interior photographed on 35 mm film. Horizon level; the wall meets the dark marble floor at the bottom fifth. Broad framing of the whole wall from 12 metres away. Unoccupied environment plate for moving 3D actors. No people, signs, text, legible logos, vehicles, cash, vault mechanisms or diagrams. 16:9 landscape.
 
@@ -254,6 +235,6 @@ Four original ImageGen location plates frame the animated cast. The front and re
 - The Marlow's brass canopy and open hotel entrance. [Hotel exterior](../src/cinematic/marlow-hotel.webp)
 - A staffed reception desk and illuminated lift. [Hotel lobby](../src/cinematic/marlow-lobby.webp)
 
-The finish scene uses the live cast and vehicle in `src/street-film-stage.js`. The Metro LX and Mira also have a pre-rendered version. Other paints, cars and partners use the same scene live. Rebuild the finish with `node scripts/capture-street-film.mjs ffmpeg finish`. The crowd voices, score, footsteps and dialogue play locally. The opening uses the live-action edit above.
+The finish scene uses the live cast and chosen vehicle from `src/street-film-stage.js`. The game plays the crowd voices, score, footsteps and dialogue locally.
 
 The licensed night-race clip from *The Fast and the Furious* and its shooting script informed the cuts between the street, the people and the cars. [Movieclips reference](https://www.youtube.com/watch?v=pZZ60jrw6cg)

@@ -30,7 +30,9 @@ lines = {
     "hotel-driver": ("am_michael","jɛə. lɛts ɡoʊ."),
     "crowd-winner": ("am_fenrir","ðæts ɑʊɹ wɪnɚ!"),
     "crowd-arrival": ("am_fenrir","ðɛɹ ðeɪ ɑɹ!"),
-    "party-call": ("am_fenrir","heɪ! muːv əm ʌp!"),
+    "driver-invite": ("am_michael","jʊ ɹaɪdɪŋ wɪð miː?"),
+    "lookout-exit": ("af_sarah","dɔɹz oʊpən. kʌm ɑn!"),
+    "party-call": ("af_bella","heɪ! muːv əm ʌp!"),
     "driver-question": ("am_michael","wʌts jʊɹ kɔl fɔɹ ðɪs ɹʌn?"),
     "mira-brief": ("af_heart","ɑn ðə stɹeɪts, lɛt ɪt bɹið. aɪl kɔl ðə nɛkst tɝn."),
     "vega-brief": ("af_bella","aɪ kæn ɡɛt ʌs ənʌðəɹ læp ɑn ðɪs tæŋk. liv ðə fjuəl tə mi."),
@@ -41,7 +43,7 @@ lines = {
     "air-visual": ("am_onyx","ɛɹ wʌn. vɪʒuəl ɑn ðə ɡɛtəweɪ. juːnɪts, aɪ hæv ðɛm."),
     "air-lost": ("am_onyx","ɛɹ wʌn tə dɪspætʃ. lɔst vɪʒuəl."),
     "partner-lane": ("af_sarah","ðæt laɪts ɒn aʊə leɪn. muːv!"),
-    "partner-bag": ("af_sarah","aɪv ɡɑt ðə bæɡ. lɛts muːv."),
+    "partner-bag": ("am_michael","aɪv ɡɑt ðə bæɡ. lɛts muːv."),
     "partner-lift": ("af_sarah","jʊɹ tɝn. ɡɪv mi jʊɹ hænd."),
 }
 for who in ["mira","vega","hana","sable","jules","noor"]:

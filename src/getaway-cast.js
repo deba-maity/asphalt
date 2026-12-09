@@ -22,6 +22,8 @@ function requestModel(url){
   return pending.get(url);
 }
 
+export function warmGetawayCast(){return Promise.all([requestModel(courierFile),requestModel(lookoutFile)]);}
+
 export function mouthAt(line,seconds){
   const samples=phrasing[line];
   if(!samples || seconds<0 || seconds*20>=samples.length)return 0;
@@ -61,7 +63,7 @@ export async function getawayPerformer(role) {
     axis.set(x,y,z).applyQuaternion(q).normalize();
     joint.quaternion.premultiply(delta.setFromAxisAngle(axis,angle));
   }
-  function pose(seconds,metres=0,pace=0,{climb=0,reach=0,talk=0,look=0,crouch=0,dance=0,cheer=0,drink=0,mouth=0,beat=seconds*6.04,hurry=0}={}){
+  function pose(seconds,metres=0,pace=0,{climb=0,reach=0,talk=0,look=0,nod=0,crouch=0,dance=0,cheer=0,drink=0,mouth=0,beat=seconds*6.04,hurry=0}={}){
     for(let i=layerCount-1;i>=0;i--)layers[i].joint.quaternion.copy(layers[i].rotation);
     layerCount=0;
     const running=(1-hurry)*smooth(pace,1.5,2.85),stride=THREE.MathUtils.lerp(.80,1.78,running);
@@ -74,9 +76,9 @@ export async function getawayPerformer(role) {
     body.position.y=running*(.030-.043*Math.cos(cycle*Math.PI*4)) - dance*.034*(1-Math.cos(beat));
     accent(bones.Bip01Spine1,1,0,0,running*.20+climb*.32+reach*.22+crouch*.30);
     accent(bones.Bip01Head,0,1,0,look+talk*.13*Math.sin(seconds*2.3));
-    accent(bones.Bip01Head,1,0,0,talk*.045*Math.sin(seconds*3.7));
-    accent(bones.Bip01MJaw,1,0,0,mouth*.29);
-    accent(bones.Bip01MBottomLip,1,0,0,mouth*.075);
+    accent(bones.Bip01Head,1,0,0,nod+talk*.045*Math.sin(seconds*3.7));
+    accent(bones.Bip01MJaw,1,0,0,mouth*.14);
+    accent(bones.Bip01MBottomLip,1,0,0,mouth*.044);
     const blink=Math.max(0,1-Math.abs((seconds+.85)%3.76-.16)/.088);
     for(const side of ["L","R"])accent(bones["Bip01"+side+"EyeBlinkTop"],1,0,0,blink*.38);
     accent(bones.Bip01RUpperArm,1,0,0,-reach*.86-running*.23*swing-talk*.23);
@@ -239,6 +241,26 @@ export async function getawayPerformer(role) {
     body.position.y+=(sample("flight")-sole)*weight;
   }
 
+  function danceTake(frame){
+    // Directions are expressed in the captured pelvis frame, so each partner keeps their own proportions.
+    root.getWorldQuaternion(runnerFrame);
+    body.position.y+=frame[3];
+    accent(bones.Bip01Spine1,1,0,0,frame[4]*.75);
+    accent(bones.Bip01Spine2,0,1,0,frame[5]*.85);
+    accent(bones.Bip01Spine1,0,0,1,frame[6]*.85);
+    for(const [i,leg] of contacts.entries()){
+      let offset=7+15*i;
+      for(const [,upper,lower] of leg.runJoints){
+        runnerDirection.fromArray(frame,offset).normalize().applyQuaternion(runnerFrame);
+        upper.getWorldPosition(runnerEnd).add(runnerDirection);
+        aimJoint(upper,lower,runnerEnd,1);offset+=3;
+      }
+      // World-space ankle marks keep the support shoe on the street during the weight transfer.
+      gesture.set(frame[offset],leg.ankle.y+frame[offset+1],frame[offset+2]);
+      placeFoot(leg,gesture,Math.min(.38,frame[offset+1]*2.2));
+    }
+  }
+
   function stepFoot(side,target,roll,weight){
     const leg=contacts.find(item=>item.side===side);
     if(!leg || weight<=0)return;
@@ -254,5 +276,5 @@ export async function getawayPerformer(role) {
     contacts.push({side,runJoints,hip:bones["Bip01"+side+"Thigh"],knee:bones["Bip01"+side+"Calf"],foot,
       ankle:root.worldToLocal(foot.getWorldPosition(new THREE.Vector3())),rotation:foot.getWorldQuaternion(new THREE.Quaternion())});
   }
-  return {root,body,bones,pose,reachFor,grasp,enterSeat,leanOnBike,stepFoot,dispose};
+  return {root,body,bones,pose,danceTake,reachFor,grasp,enterSeat,leanOnBike,stepFoot,dispose};
 }

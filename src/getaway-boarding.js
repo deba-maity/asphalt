@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {getawayPerformer,seatAt} from "./getaway-cast.js";
+import {warmBank,buildBank} from "./bank-interior.js";
 import {GetawayCurb} from "./getaway-curb.js";
 import {getawayProps} from "./getaway-props.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
@@ -12,8 +13,7 @@ const turn=(a,b,u)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
 const doorSound=new URL("./cinematic/getaway-door.mp3",import.meta.url).href;
 const saddleSound=new URL("./cinematic/getaway-saddle.mp3",import.meta.url).href;
 
-// The film ends on incoming headlights. The next camera is already at the
-// player's vehicle; the two people finish the same run and get into it.
+// The bank and curb share the same two performers and holdall. The curb uses the player's vehicle.
 export class GetawayBoarding {
   constructor(world){
     this.group=new THREE.Group();this.group.name="Getaway crew";world.group.add(this.group);
@@ -22,6 +22,7 @@ export class GetawayBoarding {
     this.reflector=new THREE.PointLight(0x7398d8,0,9,2);this.group.add(this.reflector);
     this.local=new THREE.Vector3();this.point=new THREE.Vector3();this.heading=new THREE.Vector3();this.grip=new THREE.Vector3();this.seatTarget=new THREE.Vector3();this.sole=new THREE.Vector3();
     this.curb=new GetawayCurb(world);
+    this.bankLoading=true;
     this.ready=Promise.allSettled([getawayPerformer("courier"),getawayPerformer("lookout")]).then(results=>{
       for(const [index,r] of results.entries())if(r.status==="fulfilled"){
         if(this.closed){r.value.dispose();continue;}
@@ -30,6 +31,9 @@ export class GetawayBoarding {
         if(this.curb.group.visible)this.curb.include(actor.root);
       }
     });
+    Promise.all([this.ready,warmBank()]).then(([,maps])=>{
+      if(!this.closed && this.actors[0] && this.actors[1])this.bank=buildBank(maps);
+    }).catch(error=>console.warn("Meridian interior could not load",error)).finally(()=>{this.bankLoading=false;});
   }
 
   prepareVehicle(spec,color,detailed=true){
@@ -44,6 +48,7 @@ export class GetawayBoarding {
     }).catch(()=>{});
   }
   stage(game,time,leaving){
+    this.bank?.release();
     const player=game.player,bike=player.spec.kind==="bike";
     if(this.active && this.sourceCar!==player.mesh)this.stow();
     const car=this.active?this.rigCar:!leaving && this.hero?this.hero:player.mesh;
@@ -226,6 +231,7 @@ export class GetawayBoarding {
     if(paused)this.sound?.pause();else this.soundBlocked=false;
   }
   stow(riding=true){
+    this.bank?.release();
     if(!this.active)return;
     this.sound?.pause();this.active=false;this.group.visible=false;this.curb.hide();this.doors?.dispose();this.doors=null;
     if(this.rider)this.rider.visible=riding;
@@ -238,6 +244,6 @@ export class GetawayBoarding {
     this.closed=true;this.stow();
     this.sound?.pause();
     if(this.hero){this.hero.removeFromParent();disposeVehicle(this.hero);}
-    this.curb.dispose();this.props.dispose();for(const actor of this.actors)actor?.dispose();this.group.removeFromParent();
+    this.bank?.dispose();this.curb.dispose();this.props.dispose();for(const actor of this.actors)actor?.dispose();this.group.removeFromParent();
   }
 }

@@ -34,7 +34,7 @@ try{
     assert.equal(await page.locator(".yard-map [data-person]").count(),6);
     await page.locator('[data-person="'+id+'"]').click();
     await page.locator(".yard-brief").click();
-    await page.waitForFunction(id=>document.querySelector(".yard-voice-film")?.currentSrc.includes(id+"-brief"),id);
+    await page.locator('.yard-conversation[data-line="'+id+'-yard-brief"]').waitFor();
     await act("confirm-passenger");events.push("crew conversation");
     const bay=page.locator(".boarding-bay");
     await bay.waitFor();await page.locator(".bay-canvas").waitFor();

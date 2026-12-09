@@ -9,26 +9,42 @@ export function getawayProps(){
   function add(group,shape,surface){
     const item=new THREE.Mesh(shape,surface);geometry.push(shape);group.add(item);return item;
   }
-  const fabric=new THREE.TextureLoader().load(new URL("./cinematic/getaway-holdall.webp",import.meta.url).href);
+  const weave=document.createElement("canvas");weave.width=256;weave.height=128;
+  const ink=weave.getContext("2d");ink.fillStyle="#584243";ink.fillRect(0,0,256,128);
+  for(let y=0;y<128;y+=3){ink.fillStyle=y%2?"#604647":"#493a39";ink.fillRect(0,y,256,1);}
+  for(let x=0;x<256;x+=3){ink.fillStyle="#43323240";ink.fillRect(x,0,1,128);}
+  for(const y of [25,94]){ink.fillStyle="#465450";ink.fillRect(0,y,256,9);ink.fillStyle="#9c9281";for(let x=0;x<256;x+=6)ink.fillRect(x,y+1,3,1);}
+  // Broken warp threads and faded corners read differently from the continuous webbing.
+  let seed=1879;
+  const grain=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<920;i++){
+    const x=grain()*256,y=grain()*128;
+    ink.fillStyle=i%3?"rgba(223,202,174,.09)":"rgba(20,20,23,.16)";
+    ink.fillRect(x,y,1+grain()*4,.6+grain());
+  }
+  const fabric=new THREE.CanvasTexture(weave);
   fabric.colorSpace=THREE.SRGBColorSpace;textures.push(fabric);
   const bag=new THREE.Group();bag.name="Striped cash holdall";
   const profile=[[-.30,.065],[-.288,.13],[-.249,.173],[-.16,.181],[-.035,.174],[.12,.182],[.24,.169],[.286,.126],[.298,.059]];
   const shell=add(bag,new THREE.LatheGeometry(profile.map(([z,r])=>new THREE.Vector2(r,z)),28),
-    material(0xffffff,{map:fabric,roughness:.68}));
+    material(0xffffff,{map:fabric,bumpMap:fabric,bumpScale:.0011,roughness:.89}));
   // The weight pulls the cloth down between the webbing. Flatten the base
   // and break up the circular profile with shallow lengthwise folds.
   const vertices=shell.geometry.getAttribute("position");
   for(let i=0;i<vertices.count;i++){
     const x=vertices.getX(i),z=vertices.getZ(i),length=vertices.getY(i),angle=Math.atan2(z,x);
-    const fold=1+.038*Math.cos(5*angle+length*6)+.025*Math.sin(3*angle-length*9);
+    const fold=1+.061*Math.cos(5*angle+length*6)+.035*Math.sin(3*angle-length*9);
     vertices.setXYZ(i,x*fold,length,Math.min(.120,z*fold)+.019*Math.cos(length*11));
   }
   shell.geometry.computeVertexNormals();shell.rotation.x=Math.PI/2;shell.scale.z=.82;
   shell.castShadow=true;
-  const leather=material(0x823d39),binding=material(0x496a69),webbing=material(0x32777a),teeth=material(0xbac1b6,{metalness:.68,roughness:.41});
+  const leather=material(0x513d3a),binding=material(0x585951),webbing=material(0x505b53),teeth=material(0xbac1b6,{metalness:.68,roughness:.41});
   function tube(group,points,r,surface){
     return add(group,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),18,r,6,false),surface);
   }
+  const opening=add(bag,new THREE.SphereGeometry(1,24,10),material(0x1b1518));
+  opening.position.y=.147;opening.scale.set(.006,.022,.195);
+  const zipper=[];
   for(const s of [-1,1]){
     tube(bag,[[s*.141,-.074,-.219],[s*.154,.012,-.143],[s*.162,.074,-.115],[s*.12,.117,-.092]],.0037,binding);
     tube(bag,[[s*.135,-.081,.218],[s*.149,.014,.146],[s*.159,.073,.125],[s*.115,.122,.098]],.0037,binding);
@@ -38,7 +54,7 @@ export function getawayProps(){
       const ring=add(bag,new THREE.TorusGeometry(.021,.0032,6,14),teeth);
       ring.rotation.y=Math.PI/2;ring.position.set(s*.092,.134,end*.145);
     }
-    tube(bag,[[s*.020,.143,-.24],[s*.022,.158,0],[s*.020,.143,.24]],.004,teeth);
+    zipper.push(tube(bag,[[s*.020,.143,-.24],[s*.022,.158,0],[s*.020,.143,.24]],.004,teeth));
   }
   const disguise=new THREE.Group();disguise.name="Courier costume";
   const kerchief=material(0x8a3634,{side:THREE.DoubleSide}),piping=material(0x99564e);
@@ -84,5 +100,8 @@ export function getawayProps(){
     bag.removeFromParent();disguise.removeFromParent();
     for(const item of [...geometry,...materials,...textures])item.dispose();
   }
-  return {bag,dress,dispose};
+  return {bag,dress,dispose,setOpen(amount){
+    opening.visible=amount>.01;opening.scale.x=.006+.069*amount;
+    zipper.forEach((edge,i)=>edge.position.x=(i?1:-1)*amount*.050);
+  }};
 }

@@ -6,7 +6,7 @@ import {once} from "node:events";
 import {mkdir,writeFile} from "node:fs/promises";
 
 const ffmpeg=process.argv[2] || "ffmpeg",only=process.argv[3] || "all";
-if(!["all","proof","walk","pickup"].includes(only))throw Error("Use scripts/edit-opening-films.py bank for the bank film.");
+if(!["all","proof","walk","pickup"].includes(only))throw Error("Expected all, proof, walk or pickup.");
 const out="artifacts/getaway";await mkdir(out,{recursive:true});
 const server=await createServer({logLevel:"error",server:{port:0,host:"127.0.0.1",watch:null,hmr:false}});
 let browser,encoder;

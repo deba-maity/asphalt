@@ -73,12 +73,13 @@ def sound(name, seconds):
             paper=(np.diff(noise,prepend=0)*.18+noise*.07)*np.exp(-15*age)
             play(mix,paper,at,level,.25,fade=.011)
         play(mix,latch,3.04,.42,.11)
-        play(mix,read(cinema/"voices/partner-bag.mp3"),2.35,1.04,-.10)
+        play(mix,read(cinema/"voices/partner-bag.mp3"),3.24,1.04,-.10)
+        play(mix,read(cinema/"voices/lookout-exit.mp3"),8.06,.94,.26)
         for i,at in enumerate([3.46,3.79,4.09,4.37,4.68,4.97,5.24,5.51,5.81,6.09,6.38,6.65,6.94,7.25]):
             gain=.36+i*.024
-            play(mix,foot,at,gain,-.25+i*.033,offset=(i%3)*.018,fade=.014)
-            play(mix,foot,at+.12,gain*.55,.32,offset=.021,fade=.018)
-            play(mix,foot,at+.087,gain*.16,-.45,fade=.031)
+            play(mix,foot,at+1.20,gain,-.25+i*.033,offset=(i%3)*.018,fade=.014)
+            play(mix,foot,at+1.32,gain*.55,.32,offset=.021,fade=.018)
+            play(mix,foot,at+1.287,gain*.16,-.45,fade=.031)
         siren=read(cinema/"patrol-siren.mp3")
         play(mix,siren,4.78,.22,-.57,2.67,loop=True,fade=.78)
         play(mix,siren,7.14,.83,.32,3.36,loop=True,fade=.55)
@@ -111,10 +112,11 @@ if "--wav" in sys.argv:
     write_sound(Path(sys.argv[sys.argv.index("--wav")+1]), name, {"bank":10.5,"pickup":9.0,"door":2.9,"saddle":2.9}[name])
     sys.exit(0)
 
-if len(sys.argv) < 3 or sys.argv[2] in ("all", "bank"):
-    subprocess.run([sys.executable, str(root / "scripts/edit-opening-films.py"), "bank"], check=True)
-
 with tempfile.TemporaryDirectory() as tmp:
+    if len(sys.argv)<3 or sys.argv[2] in ("bank","all"):
+        wav=Path(tmp)/"bank.wav"
+        write_sound(wav,"bank",10.5)
+        subprocess.run([ffmpeg,"-loglevel","error","-y","-i",str(wav),"-b:a","128k",str(cinema/"bank-run-mix.mp3")],check=True)
     for name in ("door","saddle"):
         if len(sys.argv)>2 and sys.argv[2] not in (name,"all"):
             continue

@@ -6,7 +6,7 @@ The Metro LX hatchback and Arden SE sedan are yours from the start. Finish a Spr
 
 For a quick solo run, choose **Daily time trial** on the home screen. Everyone gets the same circuit and vehicle until midnight UTC. Beat your saved daily time or send a friend the challenge link from the results screen.
 
-Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps. Select a district, route, vehicle and paint. Mira takes the passenger seat by default. The **Co-driver** menu also offers the other five partners and a solo seat. **Start race** takes you to the roadside party and then the starting flag. Both scenes advance automatically. Watching the flag fall releases the grid. Skipping early gives you the road countdown.
+Choose **Hit the Streets → Sprint** for one lap, or **Race** for one to five laps. Select a district, route, vehicle and paint. Mira takes the passenger seat by default. The **Co-driver** menu also offers the other five partners and a solo seat. **Start Race** takes you to Mercer Yard. The driver walks up to your co-driver, asks about the run and hears her route advice. The crew boards your chosen vehicle and a starter drops the flag. This plays automatically. Use WASD, the arrow keys or a drag on the street to walk up yourself. **Walk the yard** lets you approach and talk to someone yourself. Watching the flag fall releases the grid. Skipping early gives you the road countdown.
 
 To hear your selected vehicle before the race, choose **Hear on track** in the garage with game audio enabled.
 
@@ -115,7 +115,7 @@ node scripts/road-clearance.mjs
 
 Browser checks use headless Chromium and SwiftShader, with no desktop window or desktop input. Their frame counts are budget checks, not native performance measurements. `node scripts/endurance.mjs 3600 LABEL` freezes runtime files, steps simulation for a real-time hour and samples software rendering at checkpoints. Results go to ignored `artifacts/`.
 
-The Apex GT adapts the Khronos Car Concept. The extended car and bike fleet uses models by Vinish and Innerscene. Alena Darmel filmed the grid starter. The animated getaway crew and patrol officer use Microsoft Rocketbox characters. Attribution and adaptation details are in the [game credits](credits.html). Original street textures, the grid film and its rebuild instructions are in the [art notes](docs/grid-art.md).
+The Apex GT adapts the Khronos Car Concept. The extended car and bike fleet uses models by Vinish and Innerscene. The street meet, starting flag and bank exit run in Three.js with Microsoft Rocketbox characters. The dance, run and seating use CMU motion capture. Attribution and adaptation details are in the [game credits](credits.html). Original street textures, performance sources and animation tooling are in the [art notes](docs/grid-art.md).
 
 The touring asset is adapted from **BMW 1 Series M In Cycles by Mike Pan**, under **CC BY-SA 3.0**, including the adaptation. See [model attribution](public/assets/touring/LICENSE.txt) and the in-game Settings credits link. Rebuild with `python scripts/fetch-touring.py`, then run `scripts/compile-touring.py` in Blender 4.5.16 with `--background --factory-startup --disable-autoexec --python-exit-code 1`. The source download is pinned by SHA-256. The car, distance mesh and rig metadata are checked for reproducible conversion. Third-party libraries retain their own licenses.
 

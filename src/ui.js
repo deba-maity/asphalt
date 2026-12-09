@@ -9,8 +9,7 @@ import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import { gridPhoto, hasStreetMeet, passengers, passengerById, playCrewVoice } from "./street-meet.js";
 import { pullingIntoPit } from "./pit-lane.js";
 import { openPitScene, warmPit } from "./event-cutscenes.js";
-import {playStreetFilm,meetMovie,meetWebm,meetPoster} from "./street-film.js";
-import { playGridIntro } from "./grid-intro.js";
+import {playStreetFilm,meetPoster} from "./street-film.js";
 import { openPaddock } from "./paddock.js";
 import { bindMenuGamepad } from "./menu-gamepad.js";
 import { storage, useDriverRecords } from "./storage.js";
@@ -374,7 +373,7 @@ export class UI {
     this.layer.innerHTML = `<section class="start-page screen"><div class="start-inner">
       <header class="start-header"><h1 class="start-wordmark">Let’s Race <span>Baby</span></h1>
         <nav aria-label="Main menu"><button data-action="profile" class="driver-account">${this.career.driver.name ? esc(this.career.driver.name) : "Local login"} <small>${this.career.driver.coins} coins</small></button><button data-action="lobby">${this.pagesHosted ? "Race a friend" : "Crew lobby"}</button><button data-action="settings" aria-label="Open settings">Settings</button></nav></header>
-      <div class="start-cover"><div class="start-photo"><img src="${meetPoster}" width="1152" height="648" alt="Friends dance beside the cars at a night-time street meet." fetchpriority="high">${this.game.reducedMotion?"":`<video muted autoplay loop playsinline preload="metadata" aria-hidden="true" poster="${meetPoster}" ><source type="video/mp4" src="${meetMovie}"><source type="video/webm" src="${meetWebm}"></video>`}</div>
+      <div class="start-cover"><div class="start-photo"><img src="${meetPoster}" width="1152" height="648" alt="Friends dance beside the cars at a night-time street meet." fetchpriority="high"></div>
         <button class="start-daily" data-action="daily-trial">
           <svg class="daily-circuit" viewBox="12 14 276 150" aria-hidden="true"><path/></svg>
           <span><small>Daily time trial <time></time></small><strong></strong><em></em></span>
@@ -472,7 +471,7 @@ export class UI {
     this.closePaddock();
     if(this.meetBack==="garage"){storage.setItem("nightshift-co-driver",person?.id??"solo");if(person)this.showBoarding(person);else this.showVehicle(true);return;}
     if(this.meetBack==="back"){this.showJoinedLobby();return;}
-    if(!person){this.beginPreparedRace();return;}
+    if(!person){this.launchGrid();return;}
     this.showBoarding(person);
   }
 
@@ -481,11 +480,11 @@ export class UI {
       back:()=>this.showMeet(),ready:()=>{this.closePaddock();if(this.meetBack==="garage")this.showVehicle(true);else this.launchGrid();}});
   }
 
-  showMeet(opening = false) {
+  showMeet(opening = false, walkIn = false) {
     this.game.clearPreview();
     this.closePaddock();
     this.walk=openPaddock(this.layer,{
-      game:this.game, map:this.map, opening, back:this.meetBack, returning:this.passenger, reducedMotion:this.game.reducedMotion,
+      game:this.game, map:this.map, opening, back:this.meetBack, returning:walkIn?null:this.passenger, reducedMotion:this.game.reducedMotion,
       audio:()=>this.game.audio.enabled, onRide:person=>this.leavePaddock(person),
       onExit:action=>{
         this.action(action);
@@ -671,7 +670,7 @@ export class UI {
     this.shell(
       `LOBBY // ${this.network.room}`,
       "Crew assembled",
-      `<div class="lobby-view"><div class="crew-lobby-party" aria-hidden="true" style="background-image:url('${meetPoster}')">${this.game.reducedMotion?"":`<video muted autoplay loop playsinline ><source type="video/mp4" src="${meetMovie}"><source type="video/webm" src="${meetWebm}"></video>`}</div><div id="player-slots">${this.playerSlots(players)}</div><div class="lobby-controls"><p>Connected drivers sync vehicle positions and race state over this local network. The first connected driver is the crew host.</p><div id="crew-setup" class="settings" data-host="${esc(this.network.host||'')}">${this.crewSetup()}</div><button class="secondary" data-action="lobby-meet">Street meet${this.passenger ? " · " + this.passenger.name : ""}</button><button class="secondary" data-action="garage">CHANGE VEHICLE</button><button class="primary" data-action="lobby-start" ${this.network.host===this.network.id?'':'disabled'}>${this.network.host===this.network.id?'START LAN RACE':'WAITING FOR HOST'} <i>→</i></button></div></div>`,
+      `<div class="lobby-view"><div class="crew-lobby-party" aria-hidden="true" style="background-image:url('${meetPoster}')"></div><div id="player-slots">${this.playerSlots(players)}</div><div class="lobby-controls"><p>Connected drivers sync vehicle positions and race state over this local network. The first connected driver is the crew host.</p><div id="crew-setup" class="settings" data-host="${esc(this.network.host||'')}">${this.crewSetup()}</div><button class="secondary" data-action="lobby-meet">Street meet${this.passenger ? " · " + this.passenger.name : ""}</button><button class="secondary" data-action="garage">CHANGE VEHICLE</button><button class="primary" data-action="lobby-start" ${this.network.host===this.network.id?'':'disabled'}>${this.network.host===this.network.id?'START LAN RACE':'WAITING FOR HOST'} <i>→</i></button></div></div>`,
       "home",
     );
     this.network.on = (msg) => {
@@ -737,14 +736,14 @@ export class UI {
     if(this.networked || !hasStreetMeet(this.mode.id))return this.beginPreparedRace();
     this.game.clearPreview();
     this.game.warmCourse(this.map,this.mode.id).catch(()=>{});
+    this.playRaceMeet(false);
+  }
+  playRaceMeet(gridOnly) {
+    this.game.warmGrid(this.vehicle);
     const film=playStreetFilm(this.layer,{kind:"party",spec:this.vehicle,color:this.color,person:this.passenger,
-      compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
-      vehicleInsert:{
-        prepare:host=>this.game.mountPreview(host,this.vehicle,this.color,true),
-        draw:(host,progress)=>this.game.preview?.host===host && this.game.preview.drawInsert(progress),
-        close:host=>{if(this.game.preview?.host===host)this.game.clearPreview();}
-      },
-      done:skipped=>{this.cancelIntro=null;if(skipped)this.beginPreparedRace();else this.launchGrid();}});
+      compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,gridOnly,
+      walkYard:gridOnly?null:(atPartner=false)=>{this.cancelIntro=null;this.showMeet(false,!atPartner);},
+      done:(_skipped,dropped)=>{this.cancelIntro=null;this.beginPreparedRace(dropped);}});
     this.cancelIntro=()=>film.close();
   }
   beginPreparedRace(flagDropped=false) {
@@ -754,11 +753,8 @@ export class UI {
     return this.start(false,false,flagDropped);
   }
   launchGrid() {
-    if(this.game.reducedMotion)return this.beginPreparedRace();
     this.game.clearPreview();
-    this.cancelIntro=playGridIntro(this.layer,this.game.audio.enabled,flagDropped=>{
-      this.cancelIntro=null;this.beginPreparedRace(flagDropped);
-    },()=>this.game.warmGrid(this.vehicle),this.passenger,this.vehicle.kind==="bike");
+    this.playRaceMeet(true);
   }
   loadAndStart(lan=false,remoteStart=false,flagDropped=false) {
     this.hud.hidden=true;
@@ -795,7 +791,7 @@ export class UI {
         return; // All clients start from the same server acknowledgement.
       }
     }
-    if (!this.game.courseReady(this.map,this.mode.id)) return this.loadAndStart(lan,remoteStart);
+    if (!this.game.courseReady(this.map,this.mode.id)) return this.loadAndStart(lan,remoteStart,flagDropped);
     this.releaseDriving?.();
     this.game.clearPreview();
     this.layer.innerHTML = "";

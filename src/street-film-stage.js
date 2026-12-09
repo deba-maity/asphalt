@@ -1,8 +1,11 @@
 import * as THREE from "three";
 import {RGBELoader} from "three/addons/loaders/RGBELoader.js";
-import {getawayPerformer,mouthAt} from "./getaway-cast.js";
+import {getawayPerformer,mouthAt,seatAt} from "./getaway-cast.js";
 import {createVehicle,loadVehicleDetail,alignVehicleToSurface,disposeVehicle,seatBikePassenger} from "./vehicle.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
+import {loadDuet} from "./dance-duet.js";
+import {filmFleet} from "./fleet.js";
+import {streetSequence} from "./street-sequence.js";
 import {vehicles} from "./data.js";
 
 export const partyPlate=new URL("./cinematic/mercer-party.webp",import.meta.url).href;
@@ -13,15 +16,18 @@ const sidePlate=new URL("./cinematic/yard-front.webp",import.meta.url).href;
 const streetLight=new URL("./horizons/meridian-light.hdr",import.meta.url).href;
 const skyPlate=new URL("./horizons/neon.webp",import.meta.url).href;
 const asphalt=new URL("./architecture/asphalt.webp",import.meta.url).href;
-export const filmLength={party:13.4,finish:21.2};
+export const filmLength={finish:21.2};
 const {lerp,smoothstep:smooth}=THREE.MathUtils;
 const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 
 // Metres, seconds and a common ground plane keep the close-ups continuous with the wide shots.
-export async function createStreetFilm(canvas,{spec,color,person,compact=false,capture=false}){
-  const roles=["driver",person?.id||"mira","vega","partner","driver","hana","sable","noor","jules","partner"];
-  const crowdRoles=[...roles.slice(0,compact?8:roles.length),"jules"];
+export async function createStreetFilm(canvas,{spec,color,person,compact=false,capture=false,opening=false}){
+  const leadRole=person?.id||"mira";
+  const crew=["vega","hana","sable","noor","jules","mira"].filter(id=>id!==leadRole);
+  const crowdRoles=["driver",leadRole,crew[0],"courier",crew[1],crew[2],crew[3],crew[4]];
+  const heroDetail=compact?null:filmFleet(spec.asset);
   const extras=vehicles.find(item=>item.id==="street-sedan");
+  const competitor=vehicles.find(item=>item.asset==="touring")??extras;
   const loader=new THREE.TextureLoader(),textures=[],actors=[],cars=[],geometries=[],materials=[];
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:capture,powerPreference:"high-performance"});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -46,14 +52,16 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
   }
   try{
     const assets=await Promise.allSettled([...crowdRoles.map(role=>getawayPerformer(role)),...([partyPlate,hotelPlate,asphalt,curbPlate,sidePlate,skyPlate,lobbyPlate].map(url=>loader.loadAsync(url))),
-      loadVehicleDetail(spec,true),loadVehicleDetail(extras),new RGBELoader().loadAsync(streetLight)]);
+      loadVehicleDetail(spec,true),loadVehicleDetail(extras),new RGBELoader().loadAsync(streetLight),heroDetail?.load(true),loadDuet().catch(()=>null),opening?loadVehicleDetail(competitor,true):null]);
     for(const [i,result] of assets.entries()){
       if(result.status!=="fulfilled")continue;
       if(i<crowdRoles.length)actors.push(result.value);
       else if(i<crowdRoles.length+7)textures.push(result.value);
     }
     const failed=assets.find(a=>a.status==="rejected");if(failed)throw failed.reason;
-    const hdr=assets.at(-1).value;
+    const duet=assets.at(-2).value;
+    const danceSamples=[new Float32Array(37),new Float32Array(37)];
+    const hdr=assets.at(-4).value;
     const pmrem=new THREE.PMREMGenerator(renderer);
     env=pmrem.fromEquirectangular(hdr);scene.environment=env.texture;hdr.dispose();pmrem.dispose();
     const [partyMap,hotelMap,roadMap,curbMap,sideMap,skyMap,lobbyMap]=textures;
@@ -124,14 +132,20 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
     mesh(phone,new THREE.PlaneGeometry(.065,.135),basic(0x889caf),0,0,.008);
     // Two lit brass posts frame the hotel's open entrance, on the same plane as the actors' feet.
     for(const x of [-1.37,1.37]){mesh(hotel,new THREE.CylinderGeometry(.055,.068,.79,12),gold,x,.395,-7.85);mesh(hotel,new THREE.SphereGeometry(.084,12,10),gold,x,.81,-7.85);}
-    const car=createVehicle(spec,color),parked=createVehicle(extras,"#713c52");
+    const car=createVehicle(spec,color,false,!!heroDetail),parked=createVehicle(extras,"#713c52");
     cars.push(car,parked);scene.add(car);party.add(parked);
-    car.rotation.y=Math.PI/2;parked.rotation.y=.73;parked.position.set(-5.4,0,-4.2);
+    car.rotation.y=Math.PI/2;parked.rotation.y=.73;parked.position.set(-7.55,0,-5.48);
     alignVehicleToSurface(car);alignVehicleToSurface(parked);
+    let rival=null,rivalRest=0,rivalShadow=null;
+    if(opening){
+      rival=createVehicle(competitor,"#cb7e3c");alignVehicleToSurface(rival);
+      rivalRest=rival.position.y;cars.push(rival);party.add(rival);
+      rivalShadow=shadow(3.4,5.7);rival.rotation.y=Math.PI/2;rivalShadow.rotation.z=rival.rotation.y;
+    }
     const carRest=car.position.y;doors=spec.kind==="bike"?null:rigBoardingDoors(car);
     const biker=car.userData.rider?.lod,pillion=biker && person?seatBikePassenger(car,person):null;
     const carShadow=shadow(3.65,6.1);carShadow.rotation.z=car.rotation.y;
-    const extraShadow=shadow(3.4,5.5);extraShadow.position.set(-5.4,.006,-4.2);extraShadow.rotation.z=parked.rotation.y;
+    const extraShadow=shadow(3.4,5.5);extraShadow.position.set(-7.55,.006,-5.48);extraShadow.rotation.z=parked.rotation.y;
     const places=[[-4.25,-1.55,.90,"dance"],[-2.87,-1.42,-.98,"dance"],[3.7,-1.84,-.92,"drink"],[4.65,-2.35,-.65,"dance"],
       [-.81,-4.55,.48,"dance"],[.45,-4.08,-.96,"drink"],[2.06,-3.30,-.52,"dance"],[-5.08,-2.78,.93,"drink"]];
     const feet=actors.map(()=>shadow(1.14,.76));
@@ -143,11 +157,126 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
       mesh(cup,new THREE.CircleGeometry(.037,14),drink,0,.064,0).rotation.x=-Math.PI/2;
       return cup;
     }
-    const cups=places.map(loc=>loc[3]==="drink"?makeCup():null);
+    if(opening)places[3]=[-3.65,2.48,1.3,"starter"];
+    const cups=places.slice(0,actors.length-3).map(loc=>loc[3]==="drink"?makeCup():null);
     const local=v(),look=v(),joined=v(),driver=actors[0],guest=actors[1];
     const partyCarZ=.94,front=spec.kind==="bike"?.57:doors.halfWidth+.43;
     const nose=Math.min(...car.userData.footprint.points.map(p=>p.z));
     const walkAround=Math.min(-2.75,.15+nose-.49),doorX=doors?.doorZ??0;
+    // The flag is held in the starter's hand. The free edge lags behind the pole on the downstroke.
+    const starter=actors[5],flag=new THREE.Group();
+    party.add(flag);
+    mesh(flag,new THREE.CylinderGeometry(.012,.014,1.16,12),gold,0,.41,0);
+    const silk=new THREE.PlaneGeometry(.94,.61,18,10);
+    const check=document.createElement("canvas");check.width=128;check.height=80;
+    const ink=check.getContext("2d");
+    for(let row=0;row<5;row++)for(let col=0;col<8;col++){
+      ink.fillStyle=(row+col)%2?"#22242b":"#eee9dc";ink.fillRect(col*16,row*16,16,16);
+    }
+    const checks=new THREE.CanvasTexture(check);checks.colorSpace=THREE.SRGBColorSpace;textures.push(checks);
+    const cloth=mesh(flag,silk,std(0xffffff,{map:checks,side:THREE.DoubleSide,roughness:.88}),.47,.65,0);
+    const clothRest=silk.attributes.position.array.slice();
+    const grip=v(),poleAxis=v(),up=v(0,1,0);
+    const routeCard=new THREE.Group();scene.add(routeCard);
+    const propKind=person?.id;
+    if(propKind==="mira" || propKind==="hana"){
+      const card=document.createElement("canvas");card.width=192;card.height=128;
+      const pen=card.getContext("2d");pen.fillStyle="#e1d7bc";pen.fillRect(0,0,192,128);
+      pen.strokeStyle="#9f9e8e";pen.lineWidth=2;
+      for(let i=-100;i<260;i+=22){pen.beginPath();pen.moveTo(i,0);pen.lineTo(i+58,128);pen.stroke();}
+      for(let j=12;j<200;j+=24){pen.beginPath();pen.moveTo(0,j);pen.lineTo(192,j-37);pen.stroke();}
+      pen.strokeStyle="#ab3929";pen.lineWidth=5;pen.beginPath();pen.moveTo(18,98);pen.lineTo(75,87);pen.lineTo(66,56);pen.lineTo(150,36);pen.stroke();
+      const map=new THREE.CanvasTexture(card);map.colorSpace=THREE.SRGBColorSpace;textures.push(map);
+      const paper=new THREE.PlaneGeometry(.245,.168,4,2),corners=paper.attributes.position;
+      for(let i=0;i<corners.count;i++)corners.setZ(i,.013*Math.abs(corners.getX(i)/.1225));
+      paper.computeVertexNormals();
+      mesh(routeCard,paper,std(0xffffff,{map,side:THREE.DoubleSide}),-.094,.002,.051).rotation.x=-.74;
+    }else if(propKind==="jules"){
+      mesh(routeCard,new THREE.CylinderGeometry(.042,.031,.12,16),std(0xb98553));
+      mesh(routeCard,new THREE.CylinderGeometry(.045,.045,.014,16),cone,0,.067,0);
+    }else if(propKind==="vega"){
+      mesh(routeCard,new THREE.BoxGeometry(.022,.17,.010),gold);
+      mesh(routeCard,new THREE.TorusGeometry(.024,.007,6,14,4.6),gold,0,.10,0);
+    }else if(propKind==="sable"){
+      mesh(routeCard,new THREE.CylinderGeometry(.032,.032,.014,20),steel).rotation.x=Math.PI/2;
+      mesh(routeCard,new THREE.CircleGeometry(.025,20),basic(0xc3c1a5),0,0,.009);
+    }else if(propKind==="noor"){
+      mesh(routeCard,new THREE.SphereGeometry(.070,16,8),cone).scale.set(.70,1,.30);
+    }
+    function waveFlag(t,sequence){
+      const localTime=t-sequence.grid;
+      const lift=smooth(localTime,-.25,1.45),strike=smooth(localTime,2.28,2.93);
+      const reach=lift*(1-strike);
+      samplePerson(starter,t,-3.65-.21*strike,0,2.48+.16*strike,1.34-.22*lift-.35*strike,0,0,
+        {look:.17*Math.sin(t*.9),crouch:.23*strike,talk:localTime>0 && localTime<1.45?.24:0,
+         mouth:mouthAt("party-call",localTime-.15)});
+      look.set(-.20-.30*lift+.12*strike,.83+1.04*reach+.21*strike,.14+.29*strike);
+      starter.reachFor("R",starter.root.localToWorld(look));starter.grasp("R",.78);
+      starter.bones.Bip01RHand.getWorldPosition(grip);flag.position.copy(grip);
+      poleAxis.set(-.24-.43*lift, -.91+2.0*lift-1.22*strike, .16+.50*strike).normalize();
+      flag.quaternion.setFromUnitVectors(up,poleAxis);flag.rotateY(-1.16);
+      const unfurl=.28+.72*lift;cloth.scale.x=unfurl;cloth.position.x=.47*unfurl;
+      const vertices=silk.attributes.position;
+      for(let i=0;i<vertices.count;i++){
+        const x=clothRest[i*3],y=clothRest[i*3+1],edge=x/.94+.5;
+        const ripple=Math.sin(t*7-edge*8+y*3);
+        vertices.setXYZ(i,x-edge*edge*.045*(1+Math.cos(t*5)),y-edge*edge*(.17-.20*strike)+edge*.036*ripple,
+          edge*(.074+.18*strike)*ripple+edge*edge*.20*strike);
+      }
+      vertices.needsUpdate=true;silk.computeVertexNormals();
+    }
+    const greeting={x:-1.90,z:.38},coDriverMark={x:-.95,z:-.68};
+    let walking=null,driverPath=null;
+    const carLeft=1.05-Math.abs(nose)-.25;
+    function walkToDriverDoor(actor,t,depart,board){
+      if(!driverPath){
+        const sideZ=partyCarZ+front,corner=Math.min(greeting.x,carLeft-.26);
+        driverPath=new THREE.CatmullRomCurve3([
+          v(greeting.x,0,greeting.z),v(corner,0,sideZ-.28),
+          v(corner+.33,0,sideZ+.10),v(1.05+doorX,0,sideZ)
+        ]);
+      }
+      const q=THREE.MathUtils.clamp((t-depart)/(board-depart),0,1),ramp=.12,steady=1-ramp;
+      const fraction=q<ramp?q*q/(2*ramp*steady):q>1-ramp?1-(1-q)**2/(2*ramp*steady):(q-ramp/2)/steady;
+      const pos=driverPath.getPointAt(fraction,local),direction=driverPath.getTangentAt(fraction,look);
+      const distance=driverPath.getLength(),pace=distance/(board-depart)*Math.min(1,q/ramp,(1-q)/ramp)/steady;
+      samplePerson(actor,t,pos.x,0,pos.z,Math.atan2(direction.x,direction.z),distance*fraction,pace);
+    }
+    function approach(input,dt,time){
+      if(!person)return null;
+      const magnitude=Math.hypot(input.x,input.z);
+      if(!walking && magnitude<.18)return null;
+      if(!walking)walking={x:driver.root.position.x,z:driver.root.position.z,yaw:driver.root.rotation.y,distance:0,pace:0,idle:0,age:time};
+      const state=walking;
+      let dx=input.x,dz=input.z,pace=input.run?3.4:1.75;
+      state.age+=dt;state.idle=magnitude>.18?0:state.idle+dt;
+      if(state.idle>1.65){
+        dx=greeting.x-state.x;dz=greeting.z-state.z;
+        if(state.x>carLeft-.12){
+          if(state.z<partyCarZ-front+.14){dx=carLeft-.25-state.x;dz=Math.min(0,partyCarZ-front-.12-state.z);}
+          else if(state.z>partyCarZ+front-.14){dx=carLeft-.25-state.x;dz=Math.max(0,partyCarZ+front+.12-state.z);}
+          else{dx=0;dz=1;}
+        }
+      }
+      const length=Math.hypot(dx,dz),advance=Math.min(dt*pace,state.idle>1.65?length:Infinity);
+      state.pace=length>.12?pace:0;
+      if(state.pace){
+        const x=THREE.MathUtils.clamp(state.x+dx/length*advance,-5.55,5.7);
+        const z=THREE.MathUtils.clamp(state.z+dz/length*advance,-1.25,6.3);
+        // Keep the walker outside the parked hatch and its open-door area.
+        const insideCar=(x,z)=>Math.abs(x-1.05)<Math.abs(nose)+.25 && Math.abs(z-partyCarZ)<front-.14;
+        const nx=insideCar(x,state.z)?state.x:x,nz=insideCar(nx,z)?state.z:z;
+        state.distance+=Math.hypot(nx-state.x,nz-state.z);state.x=nx;state.z=nz;
+        const desired=Math.atan2(dx,dz);
+        state.yaw+=Math.atan2(Math.sin(desired-state.yaw),Math.cos(desired-state.yaw))*(1-Math.exp(-11*dt));
+      }
+      const separation=Math.hypot(state.x-coDriverMark.x,state.z-coDriverMark.z);
+      if(separation<1.36 || state.idle>1.65 && Math.hypot(state.x-greeting.x,state.z-greeting.z)<.20){
+        greeting.x=state.x;greeting.z=state.z;walking=null;return "arrived";
+      }
+      if(state.idle>8 || state.idle>2.0 && !state.pace){walking=null;return "arrived";}
+      return "walking";
+    }
     function samplePerson(actor,t,x,y,z,yaw,dist,pace,gesture={}){
       actor.root.visible=true;actor.root.position.set(x,y,z);actor.root.rotation.y=yaw;actor.pose(t,dist,pace,gesture);
     }
@@ -181,6 +310,11 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
         samplePerson(actor,phase,x+shuffle+towardX*approach,-.025+Math.abs(sway)*.40,z+.05*groove*Math.sin(beat+i)+towardZ*approach,
           lerp(facing,Math.atan2(-x,partyCarZ-z),excitement)+groove*.14*Math.sin(beat*.5+i),meters,walking?.91:0,
           {dance:groove,drink:sipping*(1-excitement),cheer,look:.18*Math.sin(phase*.63),beat:beat+i*.18});
+        if(duet && !finish && (i===2 || i===3)){
+          const role=i-2,sample=danceSamples[role];duet(role,t,sample);
+          actor.root.position.set(-3.56+sample[0],0,-1.92+sample[1]);
+          actor.root.rotation.y=sample[2];actor.pose(t,0,0);actor.danceTake(sample);
+        }
         if(excitement>.15 && i%3===0){
           const gap=.055+.23*(.5+.5*Math.sin(phase*8.3));
           for(const [side,sign] of [["L",1],["R",-1]]){
@@ -210,6 +344,24 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
       if(out>.36 && out<.94 && doors){
         look.set(side*(doors.halfWidth+.48*open),.80,doors.doorZ+.25);car.localToWorld(look);actor.reachFor(which?"R":"L",look);
       }
+      if(doors){
+        const seated=1-out,sideSign=which?1:-1;
+        actor.enterSeat(seated,sideSign);
+        const threshold=front,inside=seat;
+        const strength=Math.sin(seated*Math.PI);
+        for(const [index,foot] of (which?["L","R"]:["R","L"]).entries()){
+          const across=smooth(seated,.08+index*.21,.69+index*.19);
+          look.set(sideSign*lerp(threshold+(index?.08:-.04),inside+(index?.10:-.08),across),
+            .075+.19*Math.sin(across*Math.PI)+across*.10,doorZ+.12*index-.27*across);
+          actor.stepFoot(foot,car.localToWorld(look),.14*Math.sin(across*Math.PI),strength);
+        }
+        const hand=which?"R":"L",grip=smooth(out,.48,.70)*(1-smooth(out,.92,1));
+        if(grip){
+          doors.handle(sideSign,look);
+          actor.bones["Bip01"+hand+"Hand"].getWorldPosition(joined).lerp(look,grip);
+          actor.reachFor(hand,joined);actor.grasp(hand,grip*.78);
+        }
+      }
       actor.root.visible=!!doors || out>.07;
     }
     function positionCar(x,z,heading=Math.PI/2){
@@ -219,32 +371,114 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
     function cameraAt(x,y,z,tx,ty,tz,fov){
       camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);camera.fov=fov;camera.updateProjectionMatrix();
     }
-    function draw(kind,t){
+    function draw(kind,t,sequence=streetSequence(person),cue=null,reduced=false){
       const finish=kind==="finish",inHotel=finish && t>=13.0;
       const inside=inHotel && t>=18.90;
       party.visible=!inHotel;hotel.visible=inHotel && !inside;lobby.visible=inside;extraShadow.visible=!inHotel;
       car.visible=!inHotel;for(const c of cups)if(c)c.visible=!inHotel;
       phone.visible=false;headphones.visible=!inHotel;
-      if(!inHotel)crowd(t,finish);
+      if(!inHotel)crowd(walking?walking.age:reduced && !finish?2.4:t,finish);
       for(let i=2;i<actors.length;i++)actors[i].root.visible=!inHotel;
       guest.root.visible=!!person;driver.root.visible=true;
+      flag.visible=!finish;routeCard.visible=false;
       if(!finish){
-        positionCar(1.05,partyCarZ);
-        const boarding=smooth(t,10.2,12.65),open=smooth(t,9.5,10.45)*(1-smooth(t,12.4,13.3));
-        doors?.open(open,open);
-        walk(driver,t,[-2.26,.08],[1.02,partyCarZ+front],(t-6.65)/3.75,3.75);
-        if(person)walk(guest,t,[-1.65,-1.86],[1.02,partyCarZ-front],(t-6.85)/3.55,3.55);
-        if(t<6.65){
-          samplePerson(driver,t,-2.26,0,.08,-2.68+.22*Math.sin(t*.7),0,0,{dance:.42,beat:t*6.07,look:.20*Math.sin(t*1.7),talk:.23});
-          if(person)samplePerson(guest,t,-1.65,0,-1.86,-1.10,0,0,{dance:.65,beat:t*6.07,look:-.26});
+        const {depart,board,grid,drop}=sequence;
+        const startX=-2.93,startZ=2.84,stopX=greeting.x,stopZ=greeting.z,guestX=coDriverMark.x,guestZ=coDriverMark.z;
+        const approach=smooth(t,3.85,7.10),turn=smooth(t,4.5,7.23);
+        const driverYaw=Math.atan2(guestX-stopX,guestZ-stopZ);
+        const guestYaw=Math.atan2(stopX-guestX,stopZ-guestZ);
+        const cuePhase=cue?smooth(t,cue.start,cue.end):0;
+        const acknowledgement=Math.sin(Math.PI*smooth(cuePhase,.60,.94));
+        const seatTime=THREE.MathUtils.clamp((t-board)/1.92,0,1);
+        const boarding=doors?seatAt("seat",seatTime):smooth(seatTime,0,1);
+        const open=smooth(t,board-.78,board+.05)*(1-smooth(t,board+1.75,grid-.06));
+        const roll=smooth(t,drop,sequence.end);
+        positionCar(1.05-.66*roll,partyCarZ);
+        if(rival){
+          const stageIn=smooth(t,depart-.30,grid-.16);
+          const x=10.9-9.35*stageIn-.48*roll;
+          rival.position.set(x,rivalRest,4.05+.72*(1-stageIn));
+          rival.rotation.y=Math.PI/2-.085*Math.sin(stageIn*Math.PI);
+          rivalShadow.position.set(x,.009,rival.position.z);
+          for(const wheel of rival.userData.wheels??[])if(wheel.spin)wheel.spin.rotation.x=-stageIn*26-roll*1.45;
         }
-        if(t>10.3){atCar(t,0,1-boarding,open);if(person)atCar(t,1,1-boarding,open);}
+        doors?.open(open,open);
+        if(t<depart){
+          walk(driver,t,[startX,startZ],[stopX,stopZ],(t-3.85)/3.25,3.25,{look:.11*turn});
+          driver.root.rotation.y=lerp(Math.atan2(stopX-startX,stopZ-startZ),driverYaw,approach);
+          if(t>=7.10){
+            const speaking=cue?.speaker==="Driver";
+            samplePerson(driver,t,stopX,0,stopZ,driverYaw,0,0,{talk:speaking?.54:.06,
+              look:speaking?.04:.09*Math.sin(t*1.4),nod:cue && person && cue.speaker===person.name ? .12*acknowledgement : 0,mouth:speaking?mouthAt(cue.id,t-cue.start):0});
+            if(speaking){
+              const nod=Math.sin(Math.PI*smooth(t,cue.start,cue.end));
+              look.set(.25+.12*nod,1.00+.24*nod,.24+.12*nod);
+              driver.reachFor("L",driver.root.localToWorld(look));
+            }
+          }
+          if(person){
+            const speaking=!!cue && cue.speaker===person.name, hello=cue?.id.endsWith("-intro");
+            samplePerson(guest,t,guestX,0,guestZ,lerp(-.13,guestYaw,turn),0,0,
+              {look:turn*.06*Math.sin(t*1.52),nod:cue?.id==="driver-invite" ? .13*acknowledgement : 0,talk:speaking?.52:.08,mouth:speaking?mouthAt(cue.id,t-cue.start):0});
+            if(cue?.id.endsWith("-yard-brief")){
+              const point=Math.sin(Math.PI*smooth(cuePhase,.10,.80));
+              look.set(.24+.17*point,1.02+.27*point,.22+.24*point);
+              guest.reachFor("L",guest.root.localToWorld(look));
+            }
+            const joining=cue?.id.endsWith("-ride"),gesture=hello || joining?Math.sin(Math.PI*smooth(t,cue.start,cue.end)):0;
+            look.set(-.22,1.03+.20*gesture,.28+.05*gesture);
+            guest.reachFor("R",guest.root.localToWorld(look));guest.grasp("R",.50);
+            guest.bones.Bip01RHand.getWorldPosition(routeCard.position);
+            routeCard.position.y+=.048;routeCard.rotation.set(-.35,guest.root.rotation.y+.28,-.10+.19*gesture);
+            routeCard.visible=true;
+          }
+        }else if(t<board){
+          const carX=1.05+doorX;
+          walkToDriverDoor(driver,t,depart,board);
+          if(person)walk(guest,t,[guestX,guestZ],[carX,partyCarZ-front],(t-depart-.24)/(board-depart-.24),board-depart-.24);
+        }else{
+          atCar(t,0,1-boarding,open);
+          if(person)atCar(t,1,1-boarding,open);
+          if(boarding>=.985){driver.root.visible=false;guest.root.visible=false;}
+        }
         if(biker)biker.visible=boarding>.87;if(pillion)pillion.visible=boarding>.87;
-        if(t<3.85){const u=t/3.85;cameraAt(-5.7+u*2.6,1.52+u*.08,7.7-u*.75,-.9,1.07,-2.2,48);}
-        else if(t<5.56){const u=(t-3.85)/1.71;cameraAt(-.84+u*.31,1.48,.91-u*.37,-3.51,1.21,-1.57,44);}
-        else if(t<7.02){const u=(t-5.56)/1.46;cameraAt(2.10+.28*u,1.44,.53-.2*u,3.83,1.31,-1.87,37);}
-        else if(t<9.75){const u=(t-6.85)/2.9;cameraAt(4.38-u*.8,1.18,4.8-u*.47,.01+u*.48,1.07,1.30,42);}
-        else{const u=(t-9.75)/3.65;cameraAt(4.4-u*.48,1.38,4.1-u*.44,1.02,.99,1.32,38);}
+        waveFlag(t,sequence);
+        if(t<1.85){
+          const u=reduced?0:t/1.85;
+          cameraAt(-6.35+u*1.05,1.61+.08*u,6.12-.68*u,-1.14,1.11,-2.13,48);
+        }else if(t<3.92){
+          const u=reduced?.5:smooth(t,1.85,3.92);
+          cameraAt(-5.43+.31*u,1.24+.11*u,.28-.30*u,-3.68,1.02,-2.48,47);
+        }else if(t<7.35){
+          const u=reduced?.5:approach;
+          cameraAt(-3.14+.95*u,1.58,3.80-1.73*u,-1.26,1.31,-.67,42);
+        }else if(t<depart && person){
+          // Keep both shoulder cameras on the same side when the player chooses an approach.
+          // Hold on the last speaker through a pause until the other person answers.
+          const shotLine=cue??sequence.lines.findLast(line=>line.start<=t);
+          const ux=Math.sin(guestYaw),uz=Math.cos(guestYaw),sx=uz,sz=-ux;
+          const mx=(stopX+guestX)*.5,mz=(stopZ+guestZ)*.5;
+          if(shotLine?.id.endsWith("-yard-ride")){
+            cameraAt(mx+2.72*sx,1.54,mz+2.72*sz,mx,1.33,mz,43);
+          }else if(shotLine?.speaker==="Driver"){
+            cameraAt(stopX-1.72*ux+.87*sx,1.63,stopZ-1.72*uz+.87*sz,stopX,1.49,stopZ,33);
+          }else{
+            const drift=reduced?0:.11*smooth(t,7.35,depart);
+            cameraAt(guestX+1.72*ux+(.87+drift)*sx,1.61,guestZ+1.72*uz+(.87+drift)*sz,guestX,1.47,guestZ,32);
+          }
+        }else if(t<board-.3){
+          const u=smooth(t,depart,board);
+          cameraAt(-3.73+.71*u,1.50,4.50-.43*u,-.60+1.07*u,1.12,.48+.43*u,46);
+        }else if(t<grid){
+          const u=smooth(t,board,grid);
+          cameraAt(-2.31+.29*u,1.36,4.01-.22*u,1.05+.12*u,1.03,partyCarZ,43);
+        }else if(t<grid+1.25){
+          const u=reduced?0:smooth(t,grid,grid+1.25);
+          cameraAt(-1.34-.14*u,1.54,3.12,-3.56,1.49,2.42,42);
+        }else{
+          const u=reduced?0:smooth(t,grid+1.25,drop);
+          cameraAt(-8.72+.19*u,1.33+.07*u,3.69-.16*u,-.45,1.17,2.38,44);
+        }
       }else if(!inHotel){
         const arrive=smooth(t,0,3.05),x=lerp(5.8,.15,arrive);
         positionCar(x,partyCarZ);
@@ -305,17 +539,45 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
         else if(t<16.15){const f=(t-13)/3.15;cameraAt(-1.85+.50*f,1.69,4.52-.67*f,.01,1.46,-5.5,46);}
         else{const f=(t-16.15)/5.05;cameraAt(.33-.23*f,1.55,3.14-3.45*f,0,1.57,-8.15,44);}
       }
+      if(!finish && camera.aspect<1){
+        if(t<3.92){
+          const a=actors[2].root.position,b=actors[3].root.position;
+          const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5;
+          cameraAt(x-1.60,1.27,z+3.32,x,1.04,z,53);
+        }else if(t<7.35){
+          const p=driver.root.position;
+          cameraAt(p.x-.54,1.70,p.z+1.68,-1.32,1.25,-.60,60);
+        }else if(t<sequence.depart && person){
+          camera.fov=43;camera.updateProjectionMatrix();
+        }else if(t<sequence.grid){
+          cameraAt(-2.78,1.47,4.69,.38,1.02,1.58,54);
+        }else if(t<sequence.grid+1.25){
+          cameraAt(-1.48,1.52,3.13,-3.57,1.41,2.44,46);
+        }else{
+          cameraAt(-8.42,1.52,3.56,-1.83,1.22,2.29,60);
+        }
+      }
+      if(walking && !finish){
+        const w=walking;
+        samplePerson(driver,w.age,w.x,0,w.z,w.yaw,w.distance,w.pace,{hurry:w.pace>2?1:0});
+        routeCard.visible=false;
+        const facing=Math.atan2(w.x-coDriverMark.x,w.z-coDriverMark.z);
+        samplePerson(guest,w.age,coDriverMark.x,0,coDriverMark.z,facing,0,0,{look:.05*Math.sin(w.age*.8)});
+        cameraAt(w.x+.30,1.73,w.z+2.62,w.x+.10,1.19,w.z-1.06,camera.aspect<1?60:49);
+      }
       for(const [i,actor] of actors.entries()){
         const foot=feet[i];foot.visible=actor.root.visible;foot.position.set(actor.root.position.x,.012,actor.root.position.z);
       }
       renderer.render(scene,camera);
     }
     function resize(w,h){
-      w=Math.min(w,h*16/9);h=w*9/16;
+      // Preserve the horizontal composition on wide displays. Portrait cameras follow the active pair.
+      if(w>h){w=Math.min(w,h*16/9);h=w*9/16;}
+      else h=Math.min(h,w*1.90);
       const scale=Math.min(1,(compact?840:1440)/w,Math.sqrt((compact?330000:960000)/(w*h)));
       renderer.setSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)),false);
       camera.aspect=w/h;camera.updateProjectionMatrix();
     }
-    return {draw,resize,dispose};
+    return {draw,resize,approach,dispose,get walkPace(){return walking?.pace??0;}};
   }catch(error){dispose();throw error;}
 }

@@ -10,7 +10,7 @@ try{
   let ready=false;
   for(let i=0;i<150;i++){try{if((await fetch(url)).ok){ready=true;break;}}catch{}await delay(100);}
   assert(ready,'Production preview starts');
-  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  browser=await chromium.launch({headless:true,args:process.platform==='win32'?['--use-angle=d3d11']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[],failed=[];
   page.setDefaultTimeout(90000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -41,16 +41,13 @@ try{
   await engineSample.waitFor();
   await page.locator("#co-driver").selectOption("vega");
   await page.locator('[data-action="start"]').click();
-  await page.locator('.street-film[data-chapter="party"][data-shot="drinks"]').waitFor();
-  assert.equal(await page.locator(".street-film button").count(),1,"Only the optional skip is shown");
-  await page.locator('.street-vehicle-insert.on-camera').waitFor();
-  const phone=await page.locator('.street-vehicle-insert.on-camera').evaluate(host=>{
-    const box=host.getBoundingClientRect();
-    return {fraction:box.width/host.parentElement.clientWidth,height:box.height,canvas:!!host.querySelector('canvas')};
-  });
-  assert(phone.canvas && phone.fraction>.25 && phone.fraction<.46 && phone.height>110,'Vehicle occupies the spectator’s display');
-  await page.locator('.grid-intro[data-chapter="flag"]').waitFor();
-  // Record every HUD value across the media-to-race cut, including a short-lived erroneous 3.
+  const meet=page.locator('.street-film[data-chapter="party"][data-render="live"]');
+  await meet.locator('canvas:visible').waitFor();
+  assert.equal(await meet.locator("video").count(),0);
+  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Vega"));
+  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("What’s your call"));
+  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("stretch the tank"));
+  await page.locator('.street-film[data-shot="flag"]').waitFor();
   await page.evaluate(()=>{
     window.gridSignals=[];
     const countdown=document.querySelector('#countdown');
