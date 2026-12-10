@@ -11,11 +11,15 @@ export function startGrid(world,passenger){
   group.position.copy(world.finishLine);group.rotation.y=Math.atan2(world.finishForward.x,world.finishForward.z);
   const places=roadSpectators(),groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),foot=new THREE.Vector3();
   for(const surface of world.gridPavement)surface.updateWorldMatrix(true,false);
-  for(const p of places){
-    group.localToWorld(foot.set(p.x,3,p.z));groundRay.set(foot,down);
-    const ground=groundRay.intersectObjects(world.gridPavement,false)[0];
-    p.y=ground?group.worldToLocal(ground.point).y:world.roadSurfaceY-world.finishLine.y;
+  function pavement(x,z){
+    group.localToWorld(foot.set(x,3,z));groundRay.set(foot,down);
+    const hit=groundRay.intersectObjects(world.gridPavement,false)[0];
+    if(!hit)return {y:world.roadSurfaceY-world.finishLine.y,sx:0,sz:0};
+    const n=foot.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+    return {y:group.worldToLocal(hit.point).y,sx:-n.x/n.y,sz:-n.z/n.y};
   }
+  for(const p of places)p.y=pavement(p.x,p.z).y;
+  const crossing=Array.from({length:17},(_,i)=>pavement(3.76+2.22*i/16,.83+.52*i/16));
   const crowd=raceSideline(group,places),pole=makeSignalFlag();group.add(pole.group);
   const point=new THREE.Vector3(),knuckles=new THREE.Vector3(),axis=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   const cameraMark=new THREE.Vector3(),aim=new THREE.Vector3();
@@ -34,14 +38,21 @@ export function startGrid(world,passenger){
       if(game.audio.enabled && !document.hidden){ambience=new Audio(stands);ambience.volume=.69;resume(ambience);}
       spoken=true;voice=playVoice("party-call",game.audio.enabled);
     }
-    if(time-previous<1/(range<45*45?30:12) && time>=previous)return;
+    if(time-previous+.0001<1/(range<45*45?30:12) && time>=previous)return;
     previous=time;
     const lift=smooth(time,-3.0,-1.58),swing=smooth(time,-.57,.02),recover=smooth(time,.08,1.10);
-    const clear=smooth(time,-.62,1.72),x=3.76+2.22*clear,z=.83+.52*clear;
+    const stepTime=THREE.MathUtils.clamp((time+.27)/1.99,0,1),clear=stepTime*stepTime*(3-2*stepTime);
+    const x=3.76+2.22*clear,z=.83+.52*clear;
     let gripX=x,gripY=1.23,gripZ=z;
     if(actor){
-      actor.root.position.set(x,0,z);actor.root.rotation.y=lerp(-1.11,1.16,smooth(time,-.05,1.43));
-      const footing=2.26*clear;actor.pose(game.reducedMotion?0:time+4,footing,Math.sin(Math.PI*clear)*1.40,{nod:-.12*lift+.16*swing-.10*recover});
+      // She turns on the loaded foot before stepping out of the launch lane,
+      // then looks back at the field from the sideline.
+      const travelYaw=Math.atan2(2.22,.52),turn=smooth(time,-1.09,.12);
+      const index=Math.min(15,Math.floor(clear*16)),a=crossing[index],b=crossing[index+1],part=clear*16-index;
+      actor.root.position.set(x,lerp(a.y,b.y,part),z);
+      actor.root.rotation.y=lerp(-1.11,travelYaw,turn)-1.94*smooth(time,1.84,3.46);
+      const stride=Math.hypot(2.22,.52),pace=stride*6*stepTime*(1-stepTime)/1.99;
+      actor.pose(game.reducedMotion?0:time+4,stride*clear,pace,{nod:-.12*lift+.16*swing-.10*recover,gradeX:lerp(a.sx,b.sx,part),gradeZ:lerp(a.sz,b.sz,part)});
       const hand=point.set(-.24-.12*lift-.28*swing+.12*recover,.96+1.02*lift-.94*swing+.09*recover,.27+.27*swing);
       actor.reachFor("R",actor.root.localToWorld(hand));actor.grasp("R",.83);
       actor.root.localToWorld(point.set(.29+.13*(1-lift),1.01+.38*(1-lift),.30));actor.reachFor("L",point);

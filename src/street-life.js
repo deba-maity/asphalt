@@ -18,6 +18,29 @@ function loadCast(kind) {
   return templates.get(kind);
 }
 
+// The bake keeps the heel, toe and sole-edge vertices that can carry weight.
+function shoeContact(body) {
+  const samples=body.userData.shoeContacts;
+  if(!samples?.length)return null;
+  const bones=new Map();
+  body.traverse(node=>{if(node.isBone)bones.set(node.userData.name||node.name,node);});
+  const used=new Set();
+  const vertices=samples.map(parts=>parts.map(([name,weight,x,y,z])=>{
+    const bone=bones.get(name);used.add(bone);
+    return {matrix:bone.matrixWorld.elements,weight,x,y,z};
+  }));
+  return ground=>{
+    for(const bone of used)bone.updateWorldMatrix(true,false);
+    let lowest=Infinity;
+    for(const parts of vertices){
+      let y=0;
+      for(const p of parts){const m=p.matrix;y+=p.weight*(m[1]*p.x+m[5]*p.y+m[9]*p.z+m[13]);}
+      lowest=Math.min(lowest,y);
+    }
+    return THREE.MathUtils.clamp(ground-lowest,-.095,.095);
+  };
+}
+
 function performer(gltf,kind) {
   const body=clone(gltf.scene), dog=kind==="beagle", mixer=new THREE.AnimationMixer(body),actions={};
   let anchor,head;
@@ -37,7 +60,7 @@ function performer(gltf,kind) {
   });
   body.scale.setScalar(.01);body.name="Street "+kind;
   for(const clip of gltf.animations)actions[clip.name]=mixer.clipAction(clip).play();
-  return {body,mixer,actions,anchor,head,headPose:head?.quaternion.clone()};
+  return {body,mixer,actions,anchor,head,headPose:head?.quaternion.clone(),grounding:shoeContact(body)};
 }
 
 function contactSheet(world,capacity){
@@ -81,7 +104,7 @@ function animate(slot,time,focus,driverSpeed,compact,view){
   const behind=view && (body.position.x-view[12])*view[8]+(body.position.z-view[14])*view[10]>7;
   const period=compact && rangeSquared>32*32 ? (behind || rangeSquared>58*58 ? .125 : .075) : 0;
   if(period && time>0 && slot.lastSite===site && slot.lastRole===role && slot.period===period &&
-      time>=slot.lastPose && time+.0001<slot.nextPose)return;
+      time>=slot.lastPose && time+.0001<slot.nextPose){body.position.y+=slot.settle||0;return;}
   const previousDue=slot.period===period ? slot.nextPose : time;
   slot.period=period;slot.nextPose=Math.max(time-period,Math.min(time,previousDue??time))+period;slot.lastRole=role;
   const timeOffset=site.index*.431+(role==="customer"?1.7:0);
@@ -109,6 +132,9 @@ function animate(slot,time,focus,driverSpeed,compact,view){
   // recorded animation before layering a glance, including on a paused frame.
   if(head)head.quaternion.copy(headPose);
   mixer.update(0);
+  // Blending an idle and a mid-stride pose bows the knees differently from
+  // either original clip. Let the pelvis settle over the actual support shoe.
+  slot.settle=figure.grounding?.(site.y)??0;body.position.y+=slot.settle;
   if(!head)return;
   headPose.copy(head.quaternion);
   let target=0;
@@ -199,7 +225,7 @@ export function makeStreetLife(world,lots) {
         pivot.updateMatrix();shadows.setMatrixAt(n++,pivot.matrix);
       }
       const dog=slot.role==="dog";
-      pivot.position.copy(body.position);pivot.position.y+=.019;
+      pivot.position.copy(body.position);pivot.position.y=slot.site.y+.019;
       pivot.rotation.set(0,body.rotation.y,0);pivot.scale.set(dog?.56:.85,1,dog?.94:.76);
       pivot.updateMatrix();shadows.setMatrixAt(n++,pivot.matrix);
     }

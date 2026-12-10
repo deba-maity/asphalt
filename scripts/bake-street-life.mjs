@@ -5,7 +5,7 @@ import {join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {NodeIO} from "@gltf-transform/core";
 import {MeshoptSimplifier} from "meshoptimizer";
-import {Object3D, Quaternion, Vector3} from "three";
+import {Matrix4, Object3D, Quaternion, Vector3} from "three";
 import gaits from "../src/cinematic/street-gaits.json" with {type:"json"};
 
 if (!process.argv[2]) throw Error("Pass the directory holding the staged Rocketbox models.");
@@ -124,7 +124,79 @@ function human(r,clip,t) {
     reach(arm,hand,new Vector3(sign*.70,-.45,-1));
   }
 }
-function recordedWalk(r,t,take,lead){
+// The two street models have different heel heights and toe shapes. Sample
+// their actual skinned shoes when baking so the runtime only plays the clip.
+function shoeGeometry(doc,r) {
+  const shoes=[[],[]],position=[],ids=[],weights=[],inverse=[];
+  for(const node of doc.getRoot().listNodes()){
+    const skin=node.getSkin(),mesh=node.getMesh();
+    if(!skin || !mesh)continue;
+    const bones=skin.listJoints().map((n,i)=>({
+      object:r.joint.get(n),name:n.getName(),
+      inverse:new Matrix4().fromArray(skin.getInverseBindMatrices().getElement(i,inverse))
+    }));
+    for(const primitive of mesh.listPrimitives()){
+      const points=primitive.getAttribute("POSITION"),joints=primitive.getAttribute("JOINTS_0"),influence=primitive.getAttribute("WEIGHTS_0");
+      if(!joints || !influence)continue;
+      for(let i=0;i<points.getCount();i++){
+        joints.getElement(i,ids);influence.getElement(i,weights);
+        let side=-1;
+        for(const [j,letter] of ["L","R"].entries()){
+          const weight=weights.reduce((sum,w,k)=>sum+(bones[ids[k]].name.startsWith("Bip01 "+letter+" Foot") || bones[ids[k]].name.startsWith("Bip01 "+letter+" Toe")?w:0),0);
+          if(weight>.66)side=j;
+        }
+        if(side===-1)continue;
+        points.getElement(i,position);
+        shoes[side].push(weights.flatMap((weight,j)=>weight?[{weight,bone:bones[ids[j]].object,local:new Vector3().fromArray(position).applyMatrix4(bones[ids[j]].inverse)}]:[]));
+      }
+    }
+  }
+  if(shoes.some(side=>!side.length))throw Error("Missing street shoe geometry");
+  return shoes;
+}
+function writeShoeContacts(doc,r){
+  const point=new Vector3(),contacts=[];
+  for(const shoe of r.shoes){
+    const samples=shoe.map(parts=>{
+      const position=new Vector3();
+      for(const part of parts)position.addScaledVector(point.copy(part.local).applyMatrix4(part.bone.matrixWorld),part.weight);
+      return {parts,position};
+    });
+    const selected=new Set();
+    for(const x of [-.45,0,.45])for(const z of [-1.3,-.52,0,.52,1.3]){
+      const normal=new Vector3(x,1,z);
+      const best=samples.reduce((a,b)=>a.position.dot(normal)<b.position.dot(normal)?a:b);
+      selected.add(best);
+    }
+    for(const sample of selected){
+      contacts.push(sample.parts.map(p=>[p.bone.name,p.weight,...p.local.toArray()].map(v=>typeof v==="number"?+v.toFixed(5):v)));
+    }
+  }
+  const scene=doc.getRoot().listScenes()[0];
+  scene.setExtras({...scene.getExtras(),shoeContacts:contacts});
+}
+function groundShoe(r,leg,vertices,support) {
+  const knee=worldPoint(leg.lower).sub(worldPoint(leg.upper));
+  const rotation=worldRotation(leg.end),point=new Vector3();
+  for(let pass=0;pass<2;pass++){
+    r.root.updateMatrixWorld(true);
+    let floor=Infinity;
+    for(const influences of vertices){
+      let y=0;
+      for(const v of influences)y+=point.copy(v.local).applyMatrix4(v.bone.matrixWorld).y*v.weight;
+      floor=Math.min(floor,y);
+    }
+    // A swinging toe clears the ground. In support the sole rolls onto its
+    // lowest point while the original heel and ankle rotation stay intact.
+    const clearance=.12+1.8*(1-support)**2;
+    const lift=clearance-floor,correction=lift>0?lift:lift*support;
+    if(Math.abs(correction)<.025)break;
+    const ankle=worldPoint(leg.end);ankle.y+=correction;
+    reach(leg,ankle,knee.clone());
+    leg.end.quaternion.copy(worldRotation(leg.end.parent).invert()).multiply(rotation);
+  }
+}
+function recordedWalk(r,t,take,lead,plants=null){
   const samples=take.frames,f=t*(samples.length-1),i=Math.floor(f),a=samples[i],b=samples[i+1]||a;
   const at=k=>(a[k]+(b[k]-a[k])*(f-i))*.001;
   r.hips.position.copy(r.hips.parent.worldToLocal(r.hipHome.clone().add(new Vector3(at(0)*100,at(3)*100,0))));
@@ -145,11 +217,53 @@ function recordedWalk(r,t,take,lead){
     const boot=new Vector3(at(k)*100,leg.home.y+at(k+1)*100,at(k+2)*100).applyQuaternion(pelvisTurn);
     boot.x+=at(0)*100;reach(leg,boot,knee);
     sole(leg,-at(40+j));rotate(leg.end,up,at(44+j)*.72);
+    if(plants){
+      const rotation=worldRotation(leg.end),ankle=worldPoint(leg.end).add(plants[j]);
+      reach(leg,ankle,knee.clone());leg.end.quaternion.copy(worldRotation(leg.end.parent).invert()).multiply(rotation);
+    }
+    groundShoe(r,leg,r.shoes[j],Math.max(0,Math.min(1,at(42+j))));
     if(lead && j===0){
       const elbow=worldPoint(arm.lower).sub(worldPoint(arm.upper));
       reach(arm,new Vector3(25+at(0)*30,97+at(3)*30,21+2*Math.cos(t*circle)),elbow);
     }
   }
+}
+function resetRig(r){
+  for(const [o,rest] of r.rest){o.quaternion.copy(rest.q);o.position.copy(rest.p);}
+}
+// Cancel the movement of the part of the sole that bears weight at each
+// sample. The contact rolls from heel to toe as the figure moves past it.
+function plantStride(r,take,lead,count){
+  const posed=[],support=[],point=new Vector3();
+  for(let i=0;i<count;i++){
+    resetRig(r);recordedWalk(r,i/count,take,lead);r.root.updateMatrixWorld(true);
+    posed.push(r.shoes.map(shoe=>shoe.map(parts=>{
+      const vertex=new Vector3();
+      for(const p of parts)vertex.addScaledVector(point.copy(p.local).applyMatrix4(p.bone.matrixWorld),p.weight);
+      return vertex;
+    })));
+    const f=i/count*(take.frames.length-1),idx=Math.floor(f),a=take.frames[idx],b=take.frames[idx+1];
+    support.push([42,43].map(k=>(a[k]+(b[k]-a[k])*(f-idx))*.001));
+  }
+  const plants=Array.from({length:count},()=>[new Vector3(),new Vector3()]);
+  for(let side=0;side<2;side++){
+    const pivot=support.findIndex(w=>w[side]<.02);
+    const drift=new Vector3(),mean=new Vector3();let total=0;
+    for(let j=1;j<=count;j++){
+      const i=(pivot+j)%count,previous=(i+count-1)%count;
+      const w=support[i][side];if(w<.02){drift.set(0,0,0);continue;}
+      const a=posed[previous][side],b=posed[i][side];
+      let best=0;
+      for(let k=1;k<b.length;k++)if(Math.max(a[k].y,b[k].y)<Math.max(a[best].y,b[best].y))best=k;
+      drift.x-=b[best].x-a[best].x;drift.z-=b[best].z-a[best].z+100*take.stride/count;
+      plants[i][side].copy(drift);mean.addScaledVector(drift,w);total+=w;
+    }
+    mean.multiplyScalar(1/Math.max(total,.001));
+    for(let i=0;i<count;i++){
+      const w=support[i][side];plants[i][side].sub(mean).multiplyScalar(w*w*(3-2*w));
+    }
+  }
+  return plants;
 }
 function dog(r,clip,t) {
   const walk=clip==="walk",phase=circle*t;
@@ -168,11 +282,11 @@ function dog(r,clip,t) {
 function bake(doc,r,name,clip,duration,take=null) {
   const count=take?48:clip==="walk" || clip==="lead"?24:28, animation=doc.createAnimation(clip), buffer=doc.getRoot().listBuffers()[0];
   const inputs=doc.createAccessor().setType("SCALAR").setArray(Float32Array.from({length:count+1},(_,i)=>duration*i/count)).setBuffer(buffer);
-  const tracks=new Map();
+  const tracks=new Map(),plants=take?plantStride(r,take,clip==="lead",count):null;
   for(let i=0;i<=count;i++){
-    for(const [o,rest] of r.rest){o.quaternion.copy(rest.q);o.position.copy(rest.p);}
+    resetRig(r);
     const phase=(i%count)/count;
-    if(take)recordedWalk(r,phase,take,clip==="lead");
+    if(take)recordedWalk(r,phase,take,clip==="lead",plants[i%count]);
     else (name==="beagle"?dog:human)(r,clip,phase);
     for(const node of r.nodes) {
       const o=r.joint.get(node);
@@ -205,6 +319,7 @@ for(const name of (getaway ? ["courier","lookout"] : crew ? ["mira","vega","hana
     for(const a of doc.getRoot().listAccessors())if(a.listParents().every(p=>p===doc.getRoot()))a.dispose();
   }
   const r=rig(doc,name);
+  if(pedestrian){r.shoes=shoeGeometry(doc,r);writeShoeContacts(doc,r);}
   const performances=name==="vendor"?[["serve",4.2]]:[["wait",3.1],["walk",name==="beagle"?.53:.96]];
   if(pedestrian){
     const base=name==="pedestrian"?gaits.companion:gaits.walk;

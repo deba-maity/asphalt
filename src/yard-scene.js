@@ -179,28 +179,54 @@ export function createYard(game, host, map) {
     if(distance>.0001){if(followMovement)heading=Math.atan2(player.x-x,player.z-z);travel+=distance;}
     return distance;
   }
+  function clear(a,b){
+    const dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz;
+    if(length2<1e-12)return inside(...b);
+    const midX=(a[0]+b[0])*.5,midZ=(a[1]+b[1])*.5;
+    // Test the segment in each parked vehicle or table's own axes. Sampling
+    // every few centimetres missed corners of the tables beside the crew.
+    for(const o of obstacles){
+      const x=(midX-o.x)*o.c-(midZ-o.z)*o.s,z=(midX-o.x)*o.s+(midZ-o.z)*o.c;
+      const vx=(dx*o.c-dz*o.s)*.5,vz=(dx*o.s+dz*o.c)*.5;
+      if(Math.abs(x)>=o.w+Math.abs(vx) || Math.abs(z)>=o.d+Math.abs(vz))continue;
+      if(Math.abs(x*vz-z*vx)<o.w*Math.abs(vz)+o.d*Math.abs(vx))return false;
+    }
+    function hitsDisc(p,radius2){
+      const t=THREE.MathUtils.clamp(((p.x-a[0])*dx+(p.z-a[1])*dz)/length2,0,1);
+      return (a[0]+t*dx-p.x)**2+(a[1]+t*dz-p.z)**2<radius2;
+    }
+    return !tyrePiles.some(p=>hitsDisc(p,p.radius*p.radius)) && !stops.some(p=>hitsDisc(p,.19));
+  }
+  function gridCell(point){
+    const gx=Math.round(point[0]*2),gz=Math.round(point[1]*2);
+    let candidate=null,distance=Infinity;
+    for(const dx of [0,-1,1])for(const dz of [0,-1,1]){
+      const cell=[(gx+dx)*.5,(gz+dz)*.5];
+      const d=(cell[0]-point[0])**2+(cell[1]-point[1])**2;
+      if(d<distance && inside(...cell) && clear(point,cell)){candidate=cell;distance=d;}
+    }
+    return candidate;
+  }
   // A half-metre grid routes point-and-click walks around parked cars and work tables.
   function pathTo(x,z){
     if(!inside(x,z))return [];
-    const cell=(a,b)=>Math.round(a*2)+","+Math.round(b*2);
-    const start=cell(player.x,player.z),end=cell(x,z),parents=new Map([[start,null]]),queue=[start];
+    const from=[player.x,player.z],to=[x,z];
+    if(clear(from,to))return [to];
+    const first=gridCell(from),last=gridCell(to);
+    if(!first || !last)return [];
+    const key=p=>p[0]*2+","+p[1]*2;
+    const start=key(first),end=key(last),parents=new Map([[start,null]]),queue=[start];
     for(let i=0;i<queue.length && !parents.has(end);i++){
       const a=queue[i],[gx,gz]=a.split(",").map(Number);
       for(const [dx,dz] of [[0,-1],[1,0],[-1,0],[0,1]]){
         const nx=gx+dx,nz=gz+dz,k=nx+","+nz;
-        if(!parents.has(k) && inside(nx/2,nz/2) && inside((gx+nx)/4,(gz+nz)/4)){parents.set(k,a);queue.push(k);}
+        if(!parents.has(k) && inside(nx/2,nz/2) && clear([gx/2,gz/2],[nx/2,nz/2])){parents.set(k,a);queue.push(k);}
       }
     }
     if(!parents.has(end))return [];
-    const path=[[x,z]];
-    for(let k=end;k!==start;k=parents.get(k))path.push(k.split(",").map(v=>Number(v)/2));
-    path.reverse();
-    const marks=[[player.x,player.z],...path],corners=[marks[0]];
-    const clear=(a,b)=>{
-      const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.10);
-      for(let i=1;i<=n;i++)if(!inside(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;
-      return true;
-    };
+    const path=[to];
+    for(let k=end;k!==null;k=parents.get(k))path.push(k.split(",").map(v=>Number(v)/2));
+    const marks=[from,...path.reverse()],corners=[from];
     for(let i=0;i<marks.length-1;){
       let next=marks.length-1;while(next>i+1 && !clear(marks[i],marks[next]))next--;
       corners.push(marks[next]);i=next;
