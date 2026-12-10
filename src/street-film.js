@@ -94,7 +94,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     if(!stage || !pub || pub.shown || time>=sequence.depart)return;
     voice?.pause();voice=null;cue=null;
     stage.pub.begin(time);pub.open(stage.pub);explore.hidden=true;
-    stage.draw(kind,time,sequence,null,reducedMotion);
+    drawFrame(time);
   }
   function leavePub(){
     const duration=stage.selectPartner(person);
@@ -125,6 +125,16 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   function finish(skipped){if(closed)return;close();done(skipped);}
   const padMove={x:0,z:0,run:false};
   function clearPad(){padMove.x=padMove.z=0;padMove.run=false;}
+  function drawFrame(picture,line=null){
+    try{
+      stage.draw(kind,picture,sequence,cue,reducedMotion,line);
+      return true;
+    }catch(error){
+      console.warn("Street scene renderer stopped",error);
+      finish(true);return false;
+    }
+  }
+  canvas.addEventListener("webglcontextlost",()=>{if(!closed)finish(true);},options);
   function update(now){
     if(closed)return;
     if(!screen.isConnected){close();return;}
@@ -133,6 +143,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       const input=movement?.();
       if(input){input.x+=padMove.x;input.z+=padMove.z;input.run||=padMove.run;}
       if(input && (Math.abs(input.x)>.15 || Math.abs(input.z)>.15))enterPub();
+      if(closed)return;
       if(pub?.shown)pub.tick(input,Math.min(.12,dt));
       else if(!opening && reducedMotion){reducedTime+=dt;time=reducedFinish(reducedTime);}
       else time+=dt;
@@ -171,7 +182,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       // and let a second hotel shot carry the couple to the entrance.
       const picture=!opening && reducedMotion?heldFinishPicture(shot,time,person):time;
       if(now-lastDraw>=1000/(compact?24:36) && (opening || !reducedMotion || picture!==lastPicture) || lastDraw<0){
-        stage.draw(kind,picture,sequence,cue,reducedMotion,pub?.line);
+        if(!drawFrame(picture,pub?.line))return;
         shoes.sync(stage.driver,audio(),.20);shoes.sync(stage.companion,audio(),.14);
         lastDraw=now;lastPicture=picture;
       }
@@ -193,9 +204,10 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     const created=slot?await slot.ready:await createStreetFilm(canvas,{spec,color,person,district,compact,opening,won});
     if(!created){if(closed)return;throw new Error("Street meet unavailable");}
     if(closed){created.dispose();return;}
-    stage=created;resize();if(!slot)stage.draw(kind,time,sequence,null,reducedMotion);
+    stage=created;resize();if(!slot && !drawFrame(time))return;
     canvas.hidden=false;image.hidden=true;screen.dataset.render="live";
     caption.textContent="";screen.setAttribute("aria-busy","false");if(wantsPub)enterPub();
+    if(closed)return;
     mix.volume=.48;play(mix);frame=requestAnimationFrame(update);
   }).catch(error=>{
     if(closed)return;
