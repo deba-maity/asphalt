@@ -252,7 +252,7 @@ export async function getawayPerformer(role,closeup=false) {
   }
   const palmSide=new THREE.Vector3(),palmLong=new THREE.Vector3(),palmUp=new THREE.Vector3();
   const palmMatrix=new THREE.Matrix4(),oldPalm=new THREE.Quaternion(),newPalm=new THREE.Quaternion();
-  const palmLength={L:0,R:0};
+  const palmLength={L:0,R:0},ankleHeight={L:0,R:0};
   function palmOrientation(across,long,out){
     palmSide.copy(across).normalize();palmLong.copy(long).addScaledVector(palmSide,-long.dot(palmSide)).normalize();
     palmUp.crossVectors(palmLong,palmSide);
@@ -598,6 +598,7 @@ export async function getawayPerformer(role,closeup=false) {
     const runJoints=[["thigh","Thigh","Calf"],["shin","Calf","Foot"],["upper","UpperArm","Forearm"],["forearm","Forearm","Hand"]]
       .map(([key,a,b])=>[side+key,limb(a),limb(b)]);
     const restSole=root.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));
+    ankleHeight[side]=restSole.y;
     restSole.y=0;restSole.z+=.085;
     const heelMark=foot.worldToLocal(root.localToWorld(restSole.clone().add(gesture.set(0,0,-.143))));
     const soleMark=foot.worldToLocal(root.localToWorld(restSole));
@@ -614,5 +615,5 @@ export async function getawayPerformer(role,closeup=false) {
     }
     layerCount=start;
   }
-  return {role,root,body,bones,pose,footfall,focusFace,bodyTake,attend,speak,reachFor,holdHand,turnPalm,palmLength,pointAt,grasp,enterSeat,leanOnBike,fitBars,balanceLoad,leanToContact,kissPosture,stepFoot,dispose};
+  return {role,root,body,bones,pose,footfall,focusFace,bodyTake,attend,speak,reachFor,holdHand,turnPalm,palmLength,ankleHeight,pointAt,grasp,enterSeat,leanOnBike,fitBars,balanceLoad,leanToContact,kissPosture,stepFoot,dispose};
 }

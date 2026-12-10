@@ -11,7 +11,7 @@ try{
   await page.route("**/rider-studio",route=>route.fulfill({contentType:"text/html",body:"<main></main>"}));
   await page.goto(new URL("rider-studio",server.resolvedUrls.local[0]).href);
   const report=await page.evaluate(async()=>{
-    const {Group,Vector3}=await import("/node_modules/three/build/three.module.js");
+    const {Group,Vector3,Raycaster}=await import("/node_modules/three/build/three.module.js");
     const {vehicles}=await import("/src/data.js");
     const {createVehicle,disposeVehicle,alignVehicleToSurface,animateVehicle,loadVehicleDetail}=await import("/src/vehicle.js");
     const {motorcyclePerformance}=await import("/src/motorcycle-performance.js");
@@ -19,7 +19,11 @@ try{
     const scene=new Group(),a=new Vector3(),b=new Vector3();
     const driver=await getawayPerformer("driver"),guest=await getawayPerformer("jules");
     scene.add(driver.root,guest.root);
-    const bikes=[];
+    const bikes=[],soles=[driver,guest].map(actor=>["L","R"].map(side=>{
+      const foot=actor.bones["Bip01"+side+"Foot"],sole=foot.getWorldPosition(new Vector3());
+      sole.y=0;sole.z+=.085;return foot.worldToLocal(sole);
+    }));
+    const ray=new Raycaster(),down=new Vector3(0,-1,0);
     for(const spec of vehicles.filter(spec=>spec.kind==="bike")){
       await loadVehicleDetail(spec);
       const bike=createVehicle(spec,spec.color),rig=bike.userData.rider;
@@ -27,12 +31,22 @@ try{
       const motion=motorcyclePerformance(bike);
       for(let i=0;i<36;i++)animateVehicle(bike,0,false,i/30,0,false,false,1/30);
       const seat=rig.hips.getWorldPosition(a).y;
-      let highest=0,maxGrip=0,maxSeatGap=0;
+      let highest=0,maxGrip=0,maxSeatGap=0,pegGap=0,hardwareGap=0;
       for(let i=0;i<=36;i++){
         motion.perform(driver,false,i/36,i/12);
         highest=Math.max(highest,driver.bones.Bip01RFoot.getWorldPosition(a).y);
       }
       const parkedAnkle=driver.bones.Bip01LFoot.getWorldPosition(a).y;
+      const data=bike.userData,body=data.bikeParts.bodies[0];
+      const seats=[[driver,data.footrest,body],[guest,data.rearFootrest,data.passengerPegHardware??body]];
+      for(const [,peg,hardware] of seats){
+        hardware.updateWorldMatrix(true,true);
+        for(const side of [-1,1]){
+          data.leanRig.localToWorld(a.set(side*peg[0],peg[1],peg[2]));a.y+=.035;
+          ray.set(a,down);const hit=ray.intersectObject(hardware,true)[0];
+          hardwareGap=Math.max(hardwareGap,hit?Math.abs(hit.distance-.035):1);
+        }
+      }
       for(const [speed,steer,boost,brake] of [[9,-.5,false,false],[28,.65,true,false],[18,-.3,false,true]]){
         for(let i=0;i<45;i++)animateVehicle(bike,speed,boost,4+i/30,steer,brake,false,1/30);
         motion.perform(driver,false,1,6);motion.perform(guest,true,1,6);
@@ -41,6 +55,11 @@ try{
           palm.lerp(driver.bones["Bip01"+side+"Finger2"].getWorldPosition(b),.67);
           const error=palm.distanceTo(rig.arms[i].glove.getWorldPosition(b));
           maxGrip=Math.max(maxGrip,error);
+          for(const [j,[actor,peg]] of seats.entries()){
+            const sole=actor.bones["Bip01"+side+"Foot"].localToWorld(a.copy(soles[j][i]));
+            data.leanRig.localToWorld(b.set((i?1:-1)*peg[0],peg[1],peg[2]));
+            pegGap=Math.max(pegGap,sole.distanceTo(b));
+          }
         }
         rig.frame.worldToLocal(driver.bones.Bip01Pelvis.getWorldPosition(a));
         rig.frame.worldToLocal(guest.bones.Bip01Pelvis.getWorldPosition(b));
@@ -76,7 +95,7 @@ try{
         const foot=driver.bones.Bip01LFoot.getWorldPosition(a);
         slopeError=Math.max(slopeError,Math.abs(foot.y-(1.7+sx*foot.x+sz*foot.z+.085)));
       }
-      bikes.push({id:spec.id,clearance:highest-seat,parkedAnkle,maxGrip,maxSeatGap,dismountGap,slopeError,reverseFeet});
+      bikes.push({id:spec.id,clearance:highest-seat,parkedAnkle,maxGrip,maxSeatGap,pegGap,hardwareGap,dismountGap,slopeError,reverseFeet});
       disposeVehicle(bike);
     }
     const walks=[];
@@ -110,6 +129,7 @@ try{
     assert.ok(bike.clearance>.085,"Boot must pass over the saddle "+row);
     assert.ok(bike.parkedAnkle>.06 && bike.parkedAnkle<.108,"The supporting boot must reach the pavement "+row);
     assert.ok(bike.maxGrip<.050,"Palm must remain on its handlebar "+row);
+    assert.ok(bike.pegGap<.025 && bike.hardwareGap<.012,"Driver and passenger soles must rest on physical pegs through lean, acceleration and braking "+row);
     assert.ok(bike.maxSeatGap<.17,"Passenger must bank with the motorcycle "+row);
     assert.ok(bike.slopeError<.033,"The supporting boot must follow the sloping road "+row);
     for(const foot of bike.reverseFeet){

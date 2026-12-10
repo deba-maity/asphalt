@@ -77,6 +77,9 @@ export function motorcyclePerformance(bike){
       target.z-=.064*pushing;
     }
     target.z-=rear?.005:reach<.8?.072:.037;
+    // The chopper's forward controls sit ahead of its long bench. Slide
+    // toward the tank to ride, then sit back to paddle it in reverse.
+    if(!rear && data.spec?.asset==="chopper")target.z-=.135*(1-pushing);
     bike.localToWorld(target);
     target.y+=Math.sin(Math.PI*settle)*(rear?.16:.12);
     hip.lerp(target,settle);
@@ -125,11 +128,14 @@ export function motorcyclePerformance(bike){
       actor.reachFor(name,target,pole,.34*contact);
       if(!rear)actor.turnPalm(name,gripAcross,gripForward,contact*(name===helmetHand?1-lifting:1));
       actor.grasp(name,contact*(rear?.44:.67),!rear && name==="R" && braking>.55);
-      if(rear){
-        bike.localToWorld(boot.copy(seat)).add(size.set(sign*.225,-.51,.015).applyQuaternion(frame));
+      const peg=rear?data.rearFootrest:(data.footrest??[.36,.49,.24]);
+      if(peg){
+        (data.leanRig??road).localToWorld(boot.set(sign*peg[0],peg[1],peg[2]));
+        boot.add(size.set(0,actor.ankleHeight[name],.085).applyQuaternion(frame));
       }else{
-        const peg=data.footrest||[.36,.49,.24];
-        (data.leanRig??road).localToWorld(boot.set(peg[0]*sign,peg[1]+.09,peg[2]+.02));
+        bike.localToWorld(boot.copy(seat)).add(size.set(sign*.225,-.51,.015).applyQuaternion(frame));
+      }
+      if(!rear){
         const planted=name==="L"?rig.footDown:pushing;
         if(planted>.005){
           const step=rig.backFeet?.[i];
