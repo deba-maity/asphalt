@@ -55,9 +55,13 @@ export class ArrestScene {
     this.world=world;
     this.group=new THREE.Group();this.group.visible=false;world.group.add(this.group);
     this.local=new THREE.Vector3();this.eye=new THREE.Vector3();this.focus=new THREE.Vector3();
+    this.grip=new THREE.Vector3();this.handTarget=new THREE.Vector3();this.shoe=new THREE.Vector3();
+    this.wash=new THREE.PointLight(0x587bff,0,10,2);
+    this.wash.name="Patrol light reflected at the stop";this.group.add(this.wash);
+    this.blue=new THREE.Color(0x517dff);this.red=new THREE.Color(0xff5649);
     this.officers=[];
     this.ready=Promise.all([0,1].map(async i=>{
-      const actor=await getawayPerformer("officer");
+      const actor=await getawayPerformer("officer",true);
       if(this.closed){actor.dispose();return;}
       this.officers[i]=actor;this.group.add(actor.root);
     })).catch(()=>{});
@@ -89,13 +93,20 @@ export class ArrestScene {
       return this.time>=2.1;
     }
     const p=game.player.mesh.position;
+    if(this.units.length){
+      const car=this.units[0].mesh;
+      const sweep=game.reducedMotion?.42:.5+.5*Math.sin(this.time*6.7);
+      this.wash.color.lerpColors(this.blue,this.red,sweep);
+      this.wash.intensity=game.reducedMotion?6:4+11*sweep*sweep;
+      car.localToWorld(this.wash.position.set(-.75+1.5*sweep,1.64,-.12));
+    }
     for(const [i,unit] of this.units.entries()){
       const t=Math.max(0,this.time-i*.34),car=unit.mesh,door=this.doors[i];
       const actor=this.officers[i],open=smooth(t,.18,.93)*(1-smooth(t,2.45,3.25));
       // Step out on the free side of the patrol car and approach the driver's window.
       const path=this.paths[i],seat=path.side;door.open(seat<0?open:0,seat>0?open:0);
       if(!actor)continue;
-      const out=smooth(t,.59,1.78),walk=smooth(t,1.72,3.85);
+      const out=smooth(t,.46,1.76),walk=smooth(t,1.72,3.85);
       this.local.set(seat*lerp(door.halfWidth*.32,door.halfWidth+.57,out),0,door.doorZ+.15*(1-out));
       car.localToWorld(this.local);
       let moved=path.travelled*walk,yaw=car.rotation.y+seat*Math.PI/2;
@@ -110,15 +121,44 @@ export class ArrestScene {
       }
       const facing=Math.atan2(p.x-this.local.x,p.z-this.local.z);
       yaw+=Math.atan2(Math.sin(facing-yaw),Math.cos(facing-yaw))*smooth(t,3.0,3.84);
-      actor.root.visible=t>.74;
+      actor.root.visible=t>.41;
       actor.root.position.set(this.local.x,(unit.surfaceY??car.position.y)+.025-(1-out)*.6,this.local.z);
       actor.root.rotation.y=yaw;
       const u=THREE.MathUtils.clamp((t-1.72)/(3.85-1.72),0,1);
       actor.pose(t,path.travelled*walk,path.travelled*6*u*(1-u)/2.13,{crouch:1-out,reach:open*(1-walk)*.63,talk:smooth(t,3.3,3.8)*.80,mouth:i===0?mouthAt("patrol-busted",t-3.52):0});
+      if(t<1.92){
+        actor.enterSeat(1-out,seat);
+        // Plant the outside boot by the sill before the hips rise off the seat.
+        const plant=smooth(t,.62,1.03)*(1-smooth(t,1.49,1.92));
+        car.localToWorld(this.shoe.set(seat*(door.halfWidth+.41),0,door.doorZ+.12));
+        this.shoe.y=(unit.surfaceY??car.position.y)+.098;
+        actor.stepFoot(seat<0?"R":"L",this.shoe,.11*(1-out),plant);
+      }
+      const holding=smooth(t,.54,.86)*(1-smooth(t,1.61,1.94));
+      if(holding){
+        const side=seat<0?"L":"R";
+        door.handle(seat,this.handTarget);
+        actor.bones["Bip01"+side+"Hand"].getWorldPosition(this.grip).lerp(this.handTarget,holding);
+        actor.reachFor(side,this.grip);actor.grasp(side,holding*.70);
+      }
+      if(t>2.64){
+        this.local.copy(p);this.local.y+=game.player.spec.kind==="bike"?1.48:1.04;
+        actor.attend(this.local,.75*smooth(t,2.64,3.37));
+      }
       if(i===0 && t>3.23){
+        actor.speak("patrol-busted",t-3.52);
         const gesture=smooth(t,3.23,3.64)*(1-smooth(t,4.24,5.31));
-        this.local.set(-.28,1.09+gesture*.31,.24+gesture*.22);
-        actor.reachFor("R",actor.root.localToWorld(this.local));
+        this.handTarget.set(-.28,1.09+gesture*.31,.24+gesture*.22);
+        actor.root.localToWorld(this.handTarget);
+        actor.bones.Bip01RHand.getWorldPosition(this.grip).lerp(this.handTarget,gesture);
+        actor.reachFor("R",this.grip);
+      }else if(i===1 && t>2.82){
+        // The second officer checks in over the shoulder radio while the lead speaks.
+        const press=smooth(t,2.82,3.51)*(1-smooth(t,4.19,5.08));
+        actor.bones.Bip01LClavicle.getWorldPosition(this.handTarget);
+        this.handTarget.y-=.055;
+        actor.bones.Bip01RHand.getWorldPosition(this.grip).lerp(this.handTarget,press);
+        actor.reachFor("R",this.grip);actor.grasp("R",.49*press,true);
       }
     }
     if(this.time>=3.52 && !this.spoken){
@@ -129,6 +169,7 @@ export class ArrestScene {
 
   camera(game){
     const car=game.player.mesh,p=car.position;
+    let field=51;
     if(this.air || !this.units.length){
       this.eye.set(-3.9,1.10,5.8);car.localToWorld(this.eye);
       this.focus.copy(p);this.focus.y+=.7;
@@ -143,14 +184,19 @@ export class ArrestScene {
       this.local.set(0,0,1).transformDirection(unit.matrixWorld);
       this.eye.addScaledVector(this.local,3.2+wide*.45);this.eye.y+=.59+wide*.28;
       if(this.time>2.82 && who?.visible){
-        this.focus.copy(who.position);this.focus.y+=1.45;
+        const settle=game.reducedMotion?1:smooth(this.time,2.82,4.84);
+        this.officers[0].bones.Bip01LEye.getWorldPosition(this.focus);
+        this.focus.y-=.19;
         this.local.subVectors(p,who.position);this.local.y=0;this.local.normalize();
-        this.eye.copy(this.focus).addScaledVector(this.local,2.05);
-        this.eye.x+=this.local.z*.46;this.eye.z-=this.local.x*.46;this.eye.y+=.32;
+        // From the driver's window, let the last footfall settle before the line.
+        this.eye.copy(this.focus).addScaledVector(this.local,1.66-.25*settle);
+        this.eye.x+=this.local.z*.37;this.eye.z-=this.local.x*.37;
+        this.eye.y+=.10-.035*settle;
+        field=game.camera.aspect<1?52:45-3.4*settle;
       }
     }
     game.camera.position.copy(this.eye);game.camera.lookAt(this.focus);
-    game.camera.fov=51;game.camera.updateProjectionMatrix();
+    game.camera.fov=field;game.camera.updateProjectionMatrix();
   }
 
   pause(paused){

@@ -19,7 +19,7 @@ try{
   const lengths=await page.evaluate(async()=>{
     const [{createStreetFilm,filmLength},{vehicles},{passengerById}]=await Promise.all([import("/src/street-film-stage.js"),import("/src/data.js"),import("/src/street-meet.js")]);
     const spec=vehicles.find(v=>v.id==="city-hatch"),canvas=document.querySelector("canvas");
-    const stage=await createStreetFilm(canvas,{spec,color:spec.color,person:passengerById("mira"),capture:true});
+    const stage=await createStreetFilm(canvas,{spec,color:spec.color,person:passengerById("mira"),won:true,capture:true});
     stage.resize(1280,720);
     window.filmFrame=(kind,t,imageType)=>{
       stage.draw(kind,t);return canvas.toDataURL("image/"+imageType,imageType==="webp"?.82:.94).split(",")[1];
@@ -34,7 +34,7 @@ try{
       await writeFile("src/cinematic/"+name+".webp",await frame(t,"webp"));
     }
     if(which==="stills")continue;
-    const cues=[["crowd-arrival",7420],["mira-hotel",10190],["hotel-driver",13310]];
+    const cues=[["crowd-winner",7420],["mira-hotel",10190],["hotel-driver",13310]];
     const voiceInputs=cues.flatMap(([name])=>["-i","src/cinematic/voices/"+name+".mp3"]);
     const tracks=cues.map(([,ms],i)=>`[${i+2}:a]adelay=${ms}:all=1[v${i}]`).join(";");
     const voices=cues.map((_,i)=>`[v${i}]`).join("");

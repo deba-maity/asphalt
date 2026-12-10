@@ -33,9 +33,9 @@ def render(kind, length):
             n=rng.normal(0, .45, len(a))
             noise=np.r_[0,np.diff(n)]*.68+n*.32
             place(at+echo,noise*np.exp(-a*38)*np.minimum(1,a/.002),gain,pan)
-    def shoes(at, pan):
+    def shoes(at, pan, level=.14):
         a=time(.115); n=rng.normal(0,.4,len(a))
-        place(at,(np.sin(2*np.pi*(93*a-110*a*a))*np.exp(-a*42)+n*np.exp(-a*80)),.14,pan)
+        place(at,(np.sin(2*np.pi*(93*a-110*a*a))*np.exp(-a*42)+n*np.exp(-a*80)),level,pan)
     music_end=length if kind=="party" else 14
     chords=[(50,57,60,64),(46,53,57,60),(48,55,58,62),(45,52,55,59)]
     for bar in range(int(music_end/(4*beat))+1):
@@ -66,10 +66,17 @@ def render(kind, length):
         nearby("yeah",4.7,.54,-.76);nearby("run",6.33,.8,.54);nearby("look",8.87,.29,-.45)
         for _ in range(113):
             clap(rng.uniform(5.15,10.75),rng.uniform(.019,.080),rng.uniform(-.95,.95))
+        # One close hand contact with a short reflection from the railway arch.
+        clap(7.65,.47,-.22);clap(7.72,.081,.37)
         for at in [3.35,3.73,5.94,6.52]:
             a=time(.16);place(at,np.sin(2*np.pi*83*a)*np.exp(-a*53)+rng.normal(0,.22,len(a))*np.exp(-a*35),.26)
-        for i in range(18):
-            shoes(13.28+i*.431,-.3);shoes(13.45+i*.417,.29)
+        for i in range(16):
+            at=13.21+i*.526
+            level=.14 if at<18.8 else .063
+            shoes(at,-.3,level);shoes(at+.21,.29,level*.88)
+        a=time(.40)
+        hinge=np.sin(2*np.pi*(335*a-160*a*a))*np.exp(-a*13)*.08
+        place(18.82,hinge,.48,.22)
         for note,at in [(79,19.81),(86,19.87)]:
             place(at,tone(note,.87,(1,.41,.15)),.106,.15)
     else:

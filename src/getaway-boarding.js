@@ -23,7 +23,7 @@ export class GetawayBoarding {
     this.local=new THREE.Vector3();this.point=new THREE.Vector3();this.heading=new THREE.Vector3();this.grip=new THREE.Vector3();this.seatTarget=new THREE.Vector3();this.sole=new THREE.Vector3();
     this.curb=new GetawayCurb(world);
     this.bankLoading=true;
-    this.ready=Promise.allSettled([getawayPerformer("courier"),getawayPerformer("lookout")]).then(results=>{
+    this.ready=Promise.allSettled([getawayPerformer("courier",true),getawayPerformer("lookout",true)]).then(results=>{
       for(const [index,r] of results.entries())if(r.status==="fulfilled"){
         if(this.closed){r.value.dispose();continue;}
         const actor=r.value;this.actors[index]=actor;this.group.add(actor.root);

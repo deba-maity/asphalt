@@ -18,12 +18,13 @@ export function streetSequence(person) {
   const board=depart+4.15,grid=board+2.75,drop=grid+2.95;
   line(grid+.15,"party-call","Starter","Hey! Move ’em up!");
   function shot(t) {
-    if(t<1.85)return "dance";
+    if(t<1.13)return "dance";
+    if(t<2.02)return "decks";
     if(t<3.92)return "duet";
     if(t<7.35)return "approach";
     if(t<depart)return person?"conversation":"approach";
     if(t<grid)return "boarding";
     return "flag";
   }
-  return {lines,depart,board,grid,drop,end:drop+.40,shot};
+  return {lines,depart,board,grid,drop,end:drop+1.06,shot};
 }

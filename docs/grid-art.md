@@ -10,11 +10,15 @@ The spoken script is in `src/cinematic/yard-dialogue.json`. During yard conversa
 
 ## Live opening scenes
 
+The in-engine performance reel follows the DJ and dancers, Mira’s route briefing, the flag drop, a winning driver’s high-five, the walk through the Marlow doors, the bank crew’s getaway and the roadside arrest. [Watch the edited capture with game audio](evidence/openings/animation-review.mp4)
+
 Start Sprint or Race from the garage to see the dancers, meet the selected co-driver, board the vehicle and watch the starter. Keyboard and touch controls let the player steer the walk up to the co-driver. These shots share one scene and one timeline. The alternate walk through Mercer Yard lets the driver start conversations and change co-drivers. [Dance floor](evidence/openings/mercer-dancers.jpg) · [Talking to Vega](evidence/openings/vega-at-the-meet.jpg) · [Mira after a touch-controlled approach](evidence/openings/mira-on-mobile.jpg) · [Starting grid](evidence/openings/mercer-grid.jpg)
 
 Meridian Reserve uses the same courier, lookout and holdall inside the bank and at the curb. The courier transfers a bundle into the bag while the lookout turns toward the exit. They cross the lobby, push through the glass doors and continue to the selected vehicle. [Cash handoff](evidence/openings/meridian-transfer.jpg) · [Crossing the lobby](evidence/openings/meridian-run.jpg) · [At the car](evidence/openings/meridian-curb.jpg)
 
-The duet retargets both dancers in CMU take 60_01. The camera, actor paths, props and flag cue are in `src/street-film-stage.js`. The bank staging is in `src/bank-interior.js`. Rebuild the dance samples with `python scripts/bake-meet-dance.py path/to/60_01.c3d`. Rebuild the bank sound with `python scripts/score-getaway.py ffmpeg bank`. [CMU dance source](https://mocap.cs.cmu.edu/search.php?subjectnumber=60)
+The duet retargets both dancers in CMU take 60_01. The co-driver conversation uses take 18_08. The high-five and the linked-arm walk use 20_11 and 20_02. To rebuild those three performances, put the original C3D files in one directory and pass it to `python scripts/bake-street-performances.py`. To regenerate the mouth cues from the game’s recordings, run `python scripts/bake-scene-visemes.py PATH_TO_RHUBARB PATH_TO_FFMPEG`. [CMU conversation](https://mocap.cs.cmu.edu/search.php?subjectnumber=18) · [CMU paired walks](https://mocap.cs.cmu.edu/search.php?subjectnumber=20)
+
+The camera, actor paths, props and flag cue are in `src/street-film-stage.js`. The bank staging is in `src/bank-interior.js`. Rebuild the dance samples with `python scripts/bake-meet-dance.py path/to/60_01.c3d`. Rebuild the bank sound with `python scripts/score-getaway.py ffmpeg bank`. [CMU dance source](https://mocap.cs.cmu.edu/search.php?subjectnumber=60)
 
 The seating and running curves come from CMU’s 120 Hz optical marker data. The seated take supplies the hip drop, chest fold and head recovery. The run supplies the stride length, individual limb directions and time in the air. Install the Python package `c3d` and download the two takes to rebake them. [Run, subject 02 take 03](http://mocap.cs.cmu.edu/subjects/02/02_03.c3d) · [Sit, subject 113 take 15](http://mocap.cs.cmu.edu/subjects/113/113_15.c3d)
 

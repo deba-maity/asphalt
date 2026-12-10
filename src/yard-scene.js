@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { createVehicle, disposeVehicle, alignVehicleToSurface, loadVehicleDetail } from "./vehicle.js";
 import { vehicles } from "./data.js";
+import {loadStreetPerformances} from "./dance-duet.js";
+import {conversationPerformance} from "./street-performances.js";
 import { getawayPerformer,mouthAt } from "./getaway-cast.js";
+import {printRouteNotes} from "./route-notes.js";
 import { pixelRatioFor } from "./timing.js";
 
 export const stops = [
@@ -63,17 +66,7 @@ export function createYard(game, host, map) {
     for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*(w*.5-.08),.45,z+sz*(d*.5-.07),.06,.91,.06,steel);
     block(x,z,w,d);
   }
-  const card=document.createElement("canvas");card.width=512;card.height=384;
-  const ink=card.getContext("2d");ink.fillStyle="#dfcfaa";ink.fillRect(0,0,512,384);
-  ink.strokeStyle="#bcaf90";ink.lineWidth=1;
-  for(let x=8;x<512;x+=18){ink.beginPath();ink.moveTo(x,4);ink.lineTo(x-24,380);ink.stroke();}
-  for(let y=8;y<384;y+=21){ink.beginPath();ink.moveTo(4,y);ink.lineTo(508,y-17);ink.stroke();}
-  const points=map.route,xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
-  const loX=Math.min(...xs),loZ=Math.min(...zs),k=Math.min(460/(Math.max(...xs)-loX),284/(Math.max(...zs)-loZ));
-  ink.strokeStyle="#925141";ink.lineWidth=5;ink.beginPath();
-  points.forEach(([x,z],i)=>ink[i?"lineTo":"moveTo"](27+(x-loX)*k,69+(z-loZ)*k));ink.closePath();ink.stroke();
-  ink.fillStyle="#463e36";ink.font="bold 25px monospace";ink.fillText(map.name.toUpperCase(),18,38);
-  const notesMap=new THREE.CanvasTexture(card);notesMap.colorSpace=THREE.SRGBColorSpace;textures.add(notesMap);
+  const {texture:notesMap}=printRouteNotes(map);textures.add(notesMap);
   const notes=new THREE.MeshStandardMaterial({map:notesMap,roughness:.95,side:THREE.DoubleSide});
   table(-4.1,.65,1.6,.73);mesh(new THREE.PlaneGeometry(.82,.61),notes,-4.07,.99,.67).rotation.x=-Math.PI/2;
   table(.5,-5.5,2.1,.62);mesh(new THREE.PlaneGeometry(1.74,1.16),notes,.5,1.47,-5.62).rotation.x=-.13;
@@ -132,7 +125,8 @@ export function createYard(game, host, map) {
   const player=V(0,0,6.3), eye=V(), focus=V(), temp=V(), aim=V();
   let heading=Math.PI,yaw=0,travel=0,driver=null,clock=0;
   const footShadow=shadowAt(player.x,player.z,.9,.57);
-  const pending=[];
+  let converse;
+  const pending=[loadStreetPerformances(true).then(({talk})=>{if(!closed)converse=conversationPerformance(talk);}).catch(()=>{})];
   function performer(id,x,z,angle) {
     const promise=getawayPerformer(id).then(actor=>{
       if(closed){actor.dispose();return;}
@@ -212,6 +206,13 @@ export function createYard(game, host, map) {
       const speaker=speech?.person===p.id,level=speaker?mouthAt(speech.id,speech.time):0;
       actor.pose(clock+i*.65,0,0,{talk:speaker?.12+.48*level:.09,look:talking?.08*Math.sin(clock*.9+i):.17*Math.sin(clock*.47+i),mouth:level,
         reach:!talking && ["mira","hana","jules"].includes(p.id)?.35+.45*activity:0,crouch:!talking && p.id==="vega"?.22*activity:0});
+      if(speaker && driver){
+        const line={id:speech.id,start:clock-speech.time,end:clock-speech.time+speech.duration};
+        converse?.(actor,clock,line,1);
+        driver.bones.Bip01LEye.getWorldPosition(handTarget);actor.attend(handTarget,.84);
+        actor.speak(speech.id,speech.time,speech.id.endsWith("-ride")?.52:.14);
+        actor.bones.Bip01REye.getWorldPosition(handTarget);driver.attend(handTarget,.75);
+      }
       if(p.id==="mira" && !talking){
         handTarget.set(-3.99+.09*Math.sin(clock*1.3),1.02,.99);
         actor.reachFor("R",handTarget);

@@ -55,6 +55,15 @@ try {
         }
       }
       await game.warmCourse(map,modeId);
+      // Cold asset preparation is separate from playback. Check both stages so
+      // slower shader compilation cannot consume the film's own time budget.
+      const opening=ui.layer.querySelector('.street-film[data-chapter="party"]');
+      if(showFilms && opening){
+        const loadDeadline=performance.now()+45000;
+        while(opening.isConnected && opening.getAttribute("aria-busy")==="true" && performance.now()<loadDeadline)
+          await new Promise(resolve=>setTimeout(resolve,50));
+        if(opening.getAttribute("aria-busy")==="true" && opening.isConnected)throw Error("The opening scene never rendered its first frame");
+      }
       const launchDeadline=performance.now()+45000;
       while(!game.running && performance.now()<launchDeadline)await new Promise(resolve=>setTimeout(resolve,10));
       if(!game.running)throw Error("The selected race did not start");
@@ -218,13 +227,17 @@ try {
       if(field.length && district && player.passengerId){
         const film=ui.layer.querySelector('.street-film[data-chapter="finish"]');
         if(!film || !ui.layer.querySelector(".finish-page").inert)throw Error("The finish sequence must start automatically over the classification");
+        const loadDeadline=performance.now()+45000;
+        while(film.isConnected && film.getAttribute("aria-busy")==="true" && performance.now()<loadDeadline)
+          await new Promise(resolve=>setTimeout(resolve,50));
+        if(film.dataset.render!=="live")throw Error("The finish sequence never rendered its first frame");
         const until=performance.now()+(showFilms?38000:20000),shots=new Set();
         while(film.isConnected && performance.now()<until){
           shots.add(film.dataset.shot);
           await new Promise(resolve=>setTimeout(resolve,70));
         }
         if(film.isConnected || ui.layer.querySelector(".finish-page").inert || !shots.has("exit") || !shots.has("crowd") || !shots.has("hotel") || !shots.has("lobby"))
-          throw Error("The car exit, celebration and hotel must advance to the standings without input");
+          throw Error("The car exit, celebration and hotel must advance to the standings without input. Shots observed: "+[...shots].join(", "));
 
       }
       const expectedBranches=useCuts ? world.shortcutRoads : [];

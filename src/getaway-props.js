@@ -45,6 +45,9 @@ export function getawayProps(){
   const opening=add(bag,new THREE.SphereGeometry(1,24,10),material(0x1b1518));
   opening.position.y=.147;opening.scale.set(.006,.022,.195);
   const zipper=[];
+  const slider=add(bag,new THREE.BoxGeometry(.023,.012,.029),teeth);
+  const tab=add(slider,new THREE.TorusGeometry(.016,.003,6,12),teeth);
+  tab.position.z=.018;tab.rotation.x=-.97;
   for(const s of [-1,1]){
     tube(bag,[[s*.141,-.074,-.219],[s*.154,.012,-.143],[s*.162,.074,-.115],[s*.12,.117,-.092]],.0037,binding);
     tube(bag,[[s*.135,-.081,.218],[s*.149,.014,.146],[s*.159,.073,.125],[s*.115,.122,.098]],.0037,binding);
@@ -101,6 +104,7 @@ export function getawayProps(){
     for(const item of [...geometry,...materials,...textures])item.dispose();
   }
   return {bag,dress,dispose,setOpen(amount){
+    slider.position.set(.010,.158,-.21+.42*amount);tab.rotation.z=.32*Math.sin(amount*Math.PI);
     opening.visible=amount>.01;opening.scale.x=.006+.069*amount;
     zipper.forEach((edge,i)=>edge.position.x=(i?1:-1)*amount*.050);
   }};

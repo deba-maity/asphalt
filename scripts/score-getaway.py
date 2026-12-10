@@ -72,13 +72,21 @@ def sound(name, seconds):
             noise=rng.normal(0,1,len(age))
             paper=(np.diff(noise,prepend=0)*.18+noise*.07)*np.exp(-15*age)
             play(mix,paper,at,level,.25,fade=.011)
-        play(mix,latch,3.04,.42,.11)
+        # A short fabric zip travels across the counter, then the slider meets its stop.
+        age=np.arange(round(rate*.49))/rate
+        teeth=(.46+.54*np.cos(2*np.pi*(54*age+45*age*age)))**4
+        grain=np.diff(rng.normal(0,.45,len(age)),prepend=0)
+        play(mix,teeth*grain*np.sin(np.pi*age/.49)**2,2.89,.48,.10,fade=.01)
+        play(mix,latch,3.41,.24,.16)
+        play(mix,latch,7.46,.42,-.12)
+        play(mix,latch,7.53,.12,.42)
         play(mix,read(cinema/"voices/partner-bag.mp3"),3.24,1.04,-.10)
         play(mix,read(cinema/"voices/lookout-exit.mp3"),8.06,.94,.26)
         for i,at in enumerate([3.46,3.79,4.09,4.37,4.68,4.97,5.24,5.51,5.81,6.09,6.38,6.65,6.94,7.25]):
             gain=.36+i*.024
             play(mix,foot,at+1.20,gain,-.25+i*.033,offset=(i%3)*.018,fade=.014)
-            play(mix,foot,at+1.32,gain*.55,.32,offset=.021,fade=.018)
+            second=.19 if 7.6<at+1.32<8.45 else .55
+            play(mix,foot,at+1.32,gain*second,.32,offset=.021,fade=.018)
             play(mix,foot,at+1.287,gain*.16,-.45,fade=.031)
         siren=read(cinema/"patrol-siren.mp3")
         play(mix,siren,4.78,.22,-.57,2.67,loop=True,fade=.78)

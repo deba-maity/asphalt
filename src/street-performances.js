@@ -1,0 +1,85 @@
+import * as THREE from "three";
+
+const {lerp,smoothstep:smooth}=THREE.MathUtils;
+const wrap=THREE.MathUtils.euclideanModulo;
+
+// Both people stay on their marks. Only the speaker takes the more expansive
+// part of the paired performance. The gesture begins just before their line.
+export function conversationPerformance(take){
+  const rest=new Float32Array(40),speaking=new Float32Array(40);
+  return (actor,clock,line,side)=>{
+    if(!take)return;
+    const age=line?clock-line.start:0;
+    const active=line?smooth(age,-.26,.22)*(1-smooth(clock,line.end-.33,line.end+.16)):0;
+    take(0,2.2+wrap(clock*.64+side*1.8,7.0),rest);
+    if(active){
+      const detail=line.id.endsWith("-brief"),invitation=line.id==="driver-invite" || line.id.endsWith("-ride");
+      const start=detail?4.36:invitation?13.0:.52;
+      take(1,start+Math.max(0,age)*.92,speaking);
+      const mix=active*(detail?.94:invitation?.58:.76);
+      for(let i=3;i<40;i++)rest[i]=lerp(rest[i],speaking[i],mix);
+    }
+    actor.bodyTake(rest,.86);
+  };
+}
+
+// Each root uses the same stage transform so the two hand trajectories and
+// footfalls keep the timing and spacing of the paired capture.
+export function finishPerformances(takes,driver,friend,guest){
+  const frames=[new Float32Array(40),new Float32Array(40)];
+  const wrists=[new THREE.Vector3(),new THREE.Vector3()],contact=new THREE.Vector3(),target=new THREE.Vector3();
+  const start=6.58,duration=46/24,originX=-1.39,originZ=3.16;
+  function greet(actor,role,time,blend=1){
+    const age=THREE.MathUtils.clamp(time-start,0,duration),f=frames[role];
+    takes.greeting(role,age,f);
+    const x=originX+f[0],z=originZ+f[1],yaw=f[2];
+    actor.root.position.x=lerp(actor.root.position.x,x,blend);
+    actor.root.position.z=lerp(actor.root.position.z,z,blend);
+    const turn=yaw-actor.root.rotation.y;
+    actor.root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*blend;
+    actor.bodyTake(f,blend);
+  }
+  function highFive(time,walk){
+    if(!takes.greeting || time<3.70)return;
+    // The spectator crosses from the curb in real time and carries on past
+    // the winner after contact. Neither performer changes floor marks at a cut.
+    if(time<start){
+      walk(friend,time,[-2.87,-1.42],[originX-1.481,originZ-.529],(time-3.70)/(start-3.70),start-3.70);
+    }else if(time>start+duration){
+      const passed=time-start-duration;
+      walk(friend,time,[originX+.448,originZ-.383],[1.06,3.32],passed/1.8,1.8);
+    }
+    if(time<start-.68 || time>start+duration+1.12)return;
+    const entering=smooth(time,start-.68,start),leaving=1-smooth(time,start+duration,start+duration+1.12);
+    const blend=entering*leaving;
+    greet(driver,0,time,blend);greet(friend,1,time,blend);
+    const meet=smooth(time-start,.92,1.055)*(1-smooth(time-start,1.10,1.23));
+    if(meet){
+      const pair=[driver,friend];
+      for(const [i,a] of pair.entries())a.bones.Bip01RFinger11.getWorldPosition(wrists[i]);
+      contact.addVectors(...wrists).multiplyScalar(.5);
+      for(const [i,a] of pair.entries()){
+        a.bones.Bip01RHand.getWorldPosition(target);
+        target.addScaledVector(wrists[i].subVectors(contact,wrists[i]),meet);
+        a.reachFor("R",target);
+      }
+    }
+  }
+  function linkedWalk(time){
+    if(!takes.promenadeWalk)return;
+    // The matched left heel strikes are 27 samples apart. The repeat moves
+    // 1.355 m; advancing the walkway by that distance keeps shoes planted.
+    const elapsed=Math.max(0,time-13),cycle=27/24;
+    const pace=1.07,phase=wrap(elapsed*pace,cycle);
+    const loops=Math.floor(elapsed*pace/cycle);
+    const travel=loops*1.355;
+    for(const [role,a] of [driver,guest].entries()){
+      const f=frames[role];takes.promenadeWalk(role,6/24+phase,f);
+      const trackedX=.45+f[1],trackedZ=.45-(travel+f[0]+.70);
+      a.root.position.set(trackedX,0,trackedZ);
+      a.root.rotation.set(0,f[2]+Math.PI/2,0);
+      a.pose(elapsed,0,0);a.bodyTake(f);
+    }
+  }
+  return {highFive,linkedWalk};
+}

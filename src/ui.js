@@ -250,6 +250,7 @@ export class UI {
       const connection=navigator.connection;
       if(!connection?.saveData && !["slow-2g","2g","3g"].includes(connection?.effectiveType)) {
         if (this.mode.id === "escape" && !this.networked) this.getawayStory.warmOpening(this.game);
+        if(hasStreetMeet(this.mode.id) && !this.networked)import("./getaway-cast.js").then(({warmStreetCast})=>warmStreetCast()).catch(()=>{});
         this.game.warmCourse(this.map,this.mode.id).catch(() => {});
         warmDistrict(this.map.id,this.game.qualityMode);
       }
@@ -740,7 +741,7 @@ export class UI {
   }
   playRaceMeet(gridOnly) {
     this.game.warmGrid(this.vehicle);
-    const film=playStreetFilm(this.layer,{kind:"party",spec:this.vehicle,color:this.color,person:this.passenger,
+    const film=playStreetFilm(this.layer,{kind:"party",district:this.map,spec:this.vehicle,color:this.color,person:this.passenger,
       compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,gridOnly,
       walkYard:gridOnly?null:(atPartner=false)=>{this.cancelIntro=null;this.showMeet(false,!atPartner);},
       done:(_skipped,dropped)=>{this.cancelIntro=null;this.beginPreparedRace(dropped);}});
