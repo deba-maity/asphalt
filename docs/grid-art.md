@@ -241,13 +241,13 @@ Four original ImageGen location plates frame the animated cast. The front and re
 - The Marlow's brass canopy and open hotel entrance. [Hotel exterior](../src/cinematic/marlow-hotel.webp)
 - A staffed reception desk and illuminated lift. [Hotel lobby](../src/cinematic/marlow-lobby.webp)
 
-The finish scene uses the live cast and chosen vehicle from `src/street-film-stage.js`. The game plays the crowd voices, score, footsteps and dialogue locally.
+The finish scene uses the live cast and chosen vehicle from `src/street-film-stage.js`. A co-driver who wins with the player draws them in for a kiss. The camera follows them on foot toward the Marlow and fades at the entrance. The game plays the crowd voices, score, footsteps and dialogue locally.
 
 The licensed night-race clip from *The Fast and the Furious* and its shooting script informed the cuts between the street, the people and the cars. [Movieclips reference](https://www.youtube.com/watch?v=pZZ60jrw6cg)
 
 ## Mercer Public House
 
-The back bar uses an original ImageGen image in [mercer-public-house.webp](../src/cinematic/mercer-public-house.webp). The tap handles, foot rail, stools, counter, guests and lighting are rendered in Three.js. The captured walking gait is measured against distance travelled. Rebuild it with `python scripts/bake-street-walk.py path/to/02_01.c3d`. The cheering crowd uses original rotations and performances baked from the game’s cast by `node scripts/bake-race-crowd.mjs`. [CMU walking take](https://mocap.cs.cmu.edu/subjects/02/02_01.c3d)
+The back bar uses an original ImageGen image in [mercer-public-house.webp](../src/cinematic/mercer-public-house.webp). The tap handles, foot rail, stools, counter, guests and lighting are rendered in Three.js. Four walking performances blend by pace and distance. Rebuild the library with `python scripts/bake-walking-library.py 02_01.c3d 07_04.c3d 07_12.c3d 35_06.c3d`. Run `node scripts/bake-street-life.mjs --update-walks` to retarget those takes to the district pedestrians. The cheering crowd uses original rotations and performances baked from the game’s cast by `node scripts/bake-race-crowd.mjs`. [CMU walking take](https://mocap.cs.cmu.edu/subjects/02/02_01.c3d)
 
 The pub and bank curb use reflection maps filtered from their original HDR panoramas. Rebuild them by running `scripts/bake-meridian-probe.mjs` with Node, the development server URL and either `meet` or `curb`.
 

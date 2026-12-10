@@ -1,5 +1,6 @@
 import phrasing from "./cinematic/street-phrasing.json" with {type:"json"};
-import { passengers, passengerById, playCrewVoice } from "./street-meet.js";
+import lines from "./cinematic/pub-lines.json" with {type:"json"};
+import { passengers, passengerById, playVoice } from "./street-meet.js";
 
 const keysToWalk = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight","ShiftLeft","ShiftRight"]);
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -17,7 +18,7 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
     <div class="yard-controls"><button class="yard-talk primary" type="button"></button><p class="yard-help"></p></div>
     <div class="yard-stick" aria-label="Touch walking control"><i></i></div>
     <div class="yard-conversation" hidden><small></small><p aria-live="polite"></p><div class="yard-answers">
-      <button class="primary" data-action="confirm-passenger" type="button">Want to ride together?</button>
+      <button class="primary" data-action="confirm-passenger" type="button">So what happens if we win?</button>
       <button class="yard-brief" type="button">How’s the route?</button><button class="yard-away" type="button">Catch you later</button>
     </div></div>
     <div class="yard-opening" hidden><span>Mercer Yard</span><button class="primary skip-film" type="button">Walk the yard ↗</button></div>`;
@@ -31,7 +32,8 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   const events=new AbortController(), listen=(obj,type,fn,opts={})=>obj.addEventListener(type,fn,{...opts,signal:events.signal});
   let nearest=null, chatting=null, destination=null, route=[], readyToGo=false, rideTime=0, closed=false;
   let frame=0,last=0,intro=opening&&!reducedMotion?0:1,pointer=null,stickId=null,stepAt=0,distance=0,foot=null;
-  let voice=null,speech=null,voicePaused=false;
+  let velocityX=0,velocityZ=0,routePace=0;
+  let voice=null,speech=null,voicePaused=false,replyQueue=[];
   const stepUrl=new URL("./cinematic/paddock-step.mp3", import.meta.url).href;
   function setMap(open) {
     mapPanel.hidden=!open;mapButton.setAttribute("aria-expanded",String(open));
@@ -40,32 +42,32 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   function stopMedia() {
     voice?.pause();voice=null;speech=null;voicePaused=false;
   }
-  function line(person,next) {
+  function line(person,next,id=next==="intro"?person.id+"-hello":person.id+"-yard-"+next) {
     stopMedia();
-    dialog.querySelector("small").textContent=person.name+" · "+person.role;
-    dialog.querySelector("p").textContent=person[next];
-    const id=person.id+"-yard-"+next;
-    dialog.dataset.line=id;
-    speech={person:person.id,id,time:0,duration:(phrasing[id]?.length??70)/20};
-    voice=playCrewVoice(person,next,game.audio.enabled,null);
+    const driver=id.startsWith("driver-");
+    dialog.querySelector("small").textContent=driver?"Driver":person.name+" · "+person.role;
+    dialog.querySelector("p").textContent=lines[id]??person[next];
+    dialog.dataset.line=person.id+"-yard-"+next;dialog.dataset.voice=id;
+    speech={person:driver?"driver":person.id,partner:person.id,id,time:0,duration:(phrasing[id]?.length??70)/20};
+    voice=playVoice(id,game.audio.enabled,null);
   }
   function talkTo(p) {
     if(!p)return;
     destination=null;route=[];chatting=p;readyToGo=false;rideTime=0;invite.hidden=false;
     setMap(false);yard.face(p);screen.dataset.state="talk";
     dialog.hidden=false;
-    invite.textContent="Want to ride together?";$(".yard-brief").hidden=false;
+    invite.textContent="So what happens if we win?";$(".yard-brief").hidden=false;
     line(passengerById(p.id),"intro");invite.focus({preventScroll:true});
   }
   function leave() {
-    chatting=null;readyToGo=false;stopMedia();dialog.hidden=true;
+    chatting=null;readyToGo=false;replyQueue=[];stopMedia();dialog.hidden=true;
     screen.dataset.state="walk";screen.focus({preventScroll:true});updatePrompt();
   }
   function ride() {
     if(!chatting)return;
     const person=passengerById(chatting.id);
     if(readyToGo)return;
-    readyToGo=true;rideTime=0;line(person,"ride");invite.hidden=true;$(".yard-brief").hidden=true;
+    readyToGo=true;rideTime=0;replyQueue=[person.id+"-stakes","driver-deal"];line(person,"ride","driver-stakes");invite.hidden=true;$(".yard-brief").hidden=true;
   }
   function ask() {
     if(chatting && !readyToGo){line(passengerById(chatting.id),"brief");$(".yard-brief").hidden=true;}
@@ -110,7 +112,11 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
     if(speech)speech.time=voice && !voice.paused?voice.currentTime:speech.time+dt;
     if(chatting && readyToGo){
       rideTime+=dt;
-      if(rideTime>=(speech?.duration??3)+.24){readyToGo=false;onRide(passengerById(chatting.id));return;}
+      if(rideTime>=(speech?.duration??3)+.24){
+        const person=passengerById(chatting.id);
+        if(replyQueue.length){rideTime=0;line(person,"ride",replyQueue.shift());}
+        else{readyToGo=false;onRide(person);return;}
+      }
     }
     let pace=0;
     if(intro<1){intro=Math.min(1,intro+dt/4.5);if(intro===1)skipIntro();}
@@ -118,19 +124,29 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
       let side=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"))+held.x+pad.x;
       let forward=Number(keys.has("KeyW")||keys.has("ArrowUp"))-Number(keys.has("KeyS")||keys.has("ArrowDown"))-held.z-pad.z;
       yard.turn(pad.look*dt*2.2);
-      const mag=Math.hypot(side,forward),speed=keys.has("ShiftLeft")||keys.has("ShiftRight")?4.5:2.45;
+      const mag=Math.hypot(side,forward),speed=keys.has("ShiftLeft")||keys.has("ShiftRight")?3.55:1.64;
       let dist=0;
       if(mag>.05){
         route=[];destination=null;side/=Math.max(1,mag);forward/=Math.max(1,mag);
-        const yaw=yard.yaw;dist=yard.move((side*Math.cos(yaw)-forward*Math.sin(yaw))*speed*dt,(-side*Math.sin(yaw)-forward*Math.cos(yaw))*speed*dt);
+        routePace=0;
+        const yaw=yard.yaw,ease=1-Math.exp(-7.5*dt);
+        velocityX+=((side*Math.cos(yaw)-forward*Math.sin(yaw))*speed-velocityX)*ease;
+        velocityZ+=((-side*Math.sin(yaw)-forward*Math.cos(yaw))*speed-velocityZ)*ease;
+        dist=yard.move(velocityX*dt,velocityZ*dt);
       } else if(route.length){
-        let budget=dt*3.1;
+        velocityX=velocityZ=0;
+        const end=route.at(-1),remaining=Math.hypot(end[0]-yard.player.x,end[1]-yard.player.z);
+        routePace=Math.min(1.80,Math.max(.23,Math.sqrt(remaining*4.2)),routePace+dt*3.8);
+        let budget=dt*routePace;
         while(budget>0 && route.length){
           const [x,z]=route[0],dx=x-yard.player.x,dz=z-yard.player.z,d=Math.hypot(dx,dz),amount=Math.min(d,budget);
           if(d>.001){dist+=yard.move(dx*amount/d,dz*amount/d);budget-=amount;}
           if(d<=amount+.001)route.shift();else break;
         }
         if(destination && Math.hypot(yard.player.x-destination.x,yard.player.z-destination.z)<1.75)talkTo(destination);
+      }else{
+        routePace=0;const drag=Math.exp(-dt*12);velocityX*=drag;velocityZ*=drag;
+        if(Math.hypot(velocityX,velocityZ)>.023)dist=yard.move(velocityX*dt,velocityZ*dt);
       }
       pace=dt>0?dist/dt:0;distance+=dist;
       if(distance-stepAt>.77 && game.audio.enabled){
@@ -145,7 +161,7 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
     if(document.hidden){voicePaused=voice && !voice.paused;voice?.pause();}
     else if(voicePaused && !voice?.ended){voicePaused=false;voice?.play().catch(()=>{});}
   });
-  function clearAxes(){keys.clear();held.x=held.z=pad.x=pad.z=pad.look=0;pointer=null;stickId=null;stick.style.setProperty("--dx","0px");stick.style.setProperty("--dy","0px");}
+  function clearAxes(){velocityX=velocityZ=routePace=0;keys.clear();held.x=held.z=pad.x=pad.z=pad.look=0;pointer=null;stickId=null;stick.style.setProperty("--dx","0px");stick.style.setProperty("--dy","0px");}
   function backOut(){if(chatting)leave();else if(!mapPanel.hidden)setMap(false);else onExit(back);}
   listen($(".yard-bar .back"),"click",backOut);listen(mapButton,"click",()=>setMap(mapPanel.hidden));
   listen(mapPanel,"click",e=>{const b=e.target.closest("[data-person]");if(b)approach(places.find(p=>p.id===b.dataset.person));});

@@ -4675,7 +4675,8 @@ export class World {
   axleSurface(actor) {
     const mesh=actor.mesh, road=actor.roadBranch, span=mesh.userData.axleSpan;
     const sin=Math.sin(mesh.rotation.y),cos=Math.cos(mesh.rotation.y);
-    const front=span.frontZ*mesh.scale.z,rear=span.rearZ*mesh.scale.z;
+    const scale=mesh.scale.z*(mesh.userData.roadRig?.scale.z??1);
+    const front=span.frontZ*scale,rear=span.rearZ*scale;
     const sample=z=>{
       const point={x:mesh.position.x+sin*z,z:mesh.position.z+cos*z};
       const hit=nearestPointOnPath(point,road.points,false);

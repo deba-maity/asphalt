@@ -18,7 +18,7 @@ try {
     page.on("request",r=>{
       const name=new URL(r.url()).pathname;
       if(r.resourceType()==="media" && /\.(webm|mp4)$/.test(name))movies.push(name);
-      if(r.resourceType()==="media" && /yard-brief|driver-question/.test(name))voices.push(name);
+      if(r.resourceType()==="media" && /yard-brief|driver-question|driver-stakes|-stakes/.test(name))voices.push(name);
     });
     await page.goto(url);
     const act=(name,id)=>page.locator('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')).first().click();
@@ -50,9 +50,10 @@ try {
     }
     if(person==="mira"){
       await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Mira"));
-      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Stay wide"));
+      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("So what happens if we win?"));
     }
-    if(person!=="solo")await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("You riding with me?"));
+    if(person==="mira")await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("take me to the Marlow"));
+    if(person==="hana")await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("So what happens if we win?"));
     if(person==="hana")await page.waitForFunction(()=>localStorage.getItem("nightshift-co-driver")==="hana" && document.querySelector(".pub-controls")?.hidden===false);
     await page.locator('.street-film[data-shot="boarding"]').waitFor();
     await page.locator('#hud[data-grid-start] #countdown.visible').waitFor();
@@ -66,7 +67,7 @@ try {
     }
     assert.deepEqual(movies,[]);assert.deepEqual(errors,[]);
     if(person==="solo")assert.deepEqual(voices,[]);
-    else assert(voices.some(name=>name.includes(person+"-yard-brief")) && voices.some(name=>name.includes("driver-question")),"Both characters play their spoken lines");
+    else assert(voices.some(name=>name.includes(person+"-stakes")) && voices.some(name=>name.includes("driver-stakes")),"Both characters play their spoken lines");
     console.log(mode,person,"live start passed");
     await page.close();
   }

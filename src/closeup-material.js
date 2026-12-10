@@ -41,3 +41,26 @@ export async function acquireCloseup(base){
     return null;
   }
 }
+
+const jacketUrl=new URL("./cinematic/driver-jacket.webp",import.meta.url).href;
+const jackets=new WeakMap();
+export async function acquireDriverJacket(base){
+  let entry=jackets.get(base);
+  if(!entry){
+    const ready=new THREE.TextureLoader().loadAsync(jacketUrl).then(map=>{
+      map.colorSpace=THREE.SRGBColorSpace;map.flipY=false;
+      const material=base.clone();
+      material.map=map;material.roughness=.61;material.metalness=.045;
+      return {material,map};
+    });
+    entry={ready,users:0};jackets.set(base,entry);
+  }
+  entry.users++;
+  try{
+    const {material,map}=await entry.ready;
+    return {material,release(){if(--entry.users===0){jackets.delete(base);material.dispose();map.dispose();}}};
+  }catch{
+    if(--entry.users===0)jackets.delete(base);
+    return null;
+  }
+}

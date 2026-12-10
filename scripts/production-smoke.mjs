@@ -45,8 +45,8 @@ try{
   await meet.locator('canvas:visible').waitFor();
   assert.equal(await meet.locator("video").count(),0);
   await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Vega"));
-  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("What’s your call"));
-  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("stretch the tank"));
+  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("So what happens if we win?"));
+  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("walking me to my hotel"));
   await page.locator('.street-film[data-shot="boarding"]').waitFor();
   await page.evaluate(()=>{
     window.gridSignals=[];

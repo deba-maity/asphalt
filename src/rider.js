@@ -103,7 +103,10 @@ export function seatPillion(data,materials,person){
     const material=new THREE.MeshStandardMaterial({color:tint,vertexColors:true,metalness:.21,roughness:.47});
     material.userData.sharedVehicle=true;pillionPaint.set(person.id,material);
   }
-  const passenger=new THREE.Mesh(passengerShape(materials),pillionPaint.get(person.id));
+  if(data.pillion?.userData.role===person.id)return data.pillion;
+  data.pillion?.removeFromParent();
+  const passenger=new THREE.Group(),shell=new THREE.Mesh(passengerShape(materials),pillionPaint.get(person.id));
+  passenger.add(shell);passenger.userData.proxy=shell;passenger.userData.role=person.id;
   passenger.name=person.name+" · pillion";passenger.userData.vehiclePart=true;
   const driver=data.rider;
   passenger.position.set(0,driver.hips.position.y+.095,driver.hips.position.z+.46);
@@ -133,7 +136,7 @@ export function updateRider(data, speed, steering, boosting, braking, dt, time=0
   const hip = r.hips.position.set(r.lean * .105 - r.footDown * .035, .70+seatLift+.13*r.standing, hipZ + r.brace * .035-.055*r.standing);
   if(data.pillion){
     data.pillion.rotation.z=r.lean*.075;data.pillion.rotation.x=-r.tuck*.30;
-    data.pillion.position.x=r.lean*.075;
+    data.pillion.position.set(r.lean*.075,hip.y+.095,hip.z+.46);
   }
   shoulder.set(
     r.lean * .205, 1.10 + breathing + seatLift + upright + .079*r.standing - r.tuck * .68 + r.brace * .085, hipZ - .48 + upright*.65 - r.tuck + r.brace * .11,

@@ -120,6 +120,7 @@ def voice_timing():
     names=["patrol-busted","hotel-driver","partner-bag","party-call","driver-question","driver-invite","lookout-exit"]
     names.extend(p.stem for p in sorted((out/"voices").glob("*-yard-*.mp3")))
     names.extend(p.stem for p in sorted((out/"voices").glob("*-hotel.mp3")))
+    names.extend(json.loads((out/"pub-lines.json").read_text("utf8")))
     for name in names:
         raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-i",str(out/"voices"/(name+".mp3")),"-ar","8000","-ac","1","-f","f32le","pipe:1"])
         pcm=np.frombuffer(raw,"<f4")

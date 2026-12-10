@@ -6,7 +6,7 @@ import {blockCrossing, courseStation, inSpotlight, roadblockOpening, selectRoadb
 
 import {ArrestScene} from "./pursuit-arrest.js";
 import {GetawayBoarding} from "./getaway-boarding.js";
-import {gridSeconds,releaseSeconds,pickupDuration,dismountSeconds} from "./getaway-timeline.js";
+import {gridSeconds,departureSeconds,pickupDuration,dismountSeconds} from "./getaway-timeline.js";
 export {pickupDuration} from "./getaway-timeline.js";
 
 const clamp=THREE.MathUtils.clamp;
@@ -167,7 +167,7 @@ export class Getaway {
   }
 
   departure(game){
-    const t=gridSeconds+releaseSeconds-game.countdown;
+    const releaseSeconds=departureSeconds(game),t=gridSeconds+releaseSeconds-game.countdown;
     if(t>=0 && t<releaseSeconds)this.crew.stage(game,t,false);
     else if(t>=releaseSeconds)this.crew.stow();
   }
@@ -500,7 +500,7 @@ export class Getaway {
     const car=game.player.mesh,door=this.crew.doors;
     const side=door?.halfWidth??(game.player.spec.kind==="bike"?.46:1);
     const z=door?.doorZ??0;
-    const age=THREE.MathUtils.clamp(releaseSeconds+gridSeconds-game.countdown,0,releaseSeconds);
+    const releaseSeconds=departureSeconds(game),age=THREE.MathUtils.clamp(releaseSeconds+gridSeconds-game.countdown,0,releaseSeconds);
     if(game.reducedMotion){
       this.view.set(side+3.8,1.42,z-2.9);this.focus.set(side*.48,1.00,z+.48);
       game.camera.fov=48;

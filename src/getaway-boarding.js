@@ -1,3 +1,4 @@
+import {motorcyclePerformance} from "./motorcycle-performance.js";
 import * as THREE from "three";
 import {seatAt} from "./getaway-cast.js";
 import {takeBankOpening} from "./bank-opening.js";
@@ -5,7 +6,7 @@ import {GetawayCurb} from "./getaway-curb.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
 import {filmFleet} from "./fleet.js";
 import {createVehicle,disposeVehicle,seatBikePassenger} from "./vehicle.js";
-import {dismountSeconds,releaseSeconds} from "./getaway-timeline.js";
+import {dismountSeconds,departureSeconds} from "./getaway-timeline.js";
 
 const {smoothstep:smooth,lerp,clamp}=THREE.MathUtils;
 const turn=(a,b,u)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
@@ -58,7 +59,7 @@ export class GetawayBoarding {
       this.prepareDoors(car);this.doors=this.preparedDoors;this.preparedDoors=null;this.preparedCar=null;
       if(bike){
         this.pillion=car.userData.pillion || seatBikePassenger(car,{id:"sable",name:"Courier",color:"#495555"});
-        if(!leaving){this.ridingScale=car.scale.clone();car.scale.multiplyScalar(.82);}
+        this.motorcycle=car.userData.rider?motorcyclePerformance(car):null;
         this.rider=car.userData.rider?.lod;
       }
       if(!leaving)this.curb.show(car,this);
@@ -66,7 +67,7 @@ export class GetawayBoarding {
     this.group.visible=true;car.updateWorldMatrix(true,false);
     this.reflector.visible=!leaving;
     if(leaving){this.dismount(game,time);return;}
-    const t=clamp(time,0,releaseSeconds);
+    const t=clamp(time,0,departureSeconds(game));
     const lightTurn=game.reducedMotion?.32:.5-.5*Math.cos(t*4.5);
     this.reflector.color.setRGB(.16+.65*lightTurn,.21+.13*(1-lightTurn),.83-.59*lightTurn);
     this.reflector.intensity=game.reducedMotion?5:6+3*Math.sin(t*3.7);
@@ -89,6 +90,7 @@ export class GetawayBoarding {
   }
 
   arrive(game,t,i,actor){
+    if(this.motorcycle){this.rideAway(t,i,actor);return;}
     const player=game.player,car=this.rigCar,bike=player.spec.kind==="bike",side=i?-1:1,offset=.13*i;
     const width=this.doors?.halfWidth??.46,z=this.doors?.doorZ??-.12;
     const seat=this.doors?.seatY??.72,y=player.surfaceY??0;
@@ -112,9 +114,7 @@ export class GetawayBoarding {
     actor.root.visible=bike || board<.94;
     actor.pose(age+i*.37,metres+i*.72+.38,pace,{hurry:1,crouch:bike?board*.73+.29*Math.sin(sill*Math.PI):board*.37,
       climb:bike?.81*Math.sin(board*Math.PI):0,look:side*.22*(1-board)});
-    if(bike && this.pillion && car.userData.rider){
-      this.mountBike(car,actor,i,age,board);
-    }else if(this.doors){
+    if(this.doors){
       actor.enterSeat(seated,side);
       // The inside shoe leads over the sill while the trailing shoe supports
       // the weight outside. Both then turn into the front footwell.
@@ -137,43 +137,27 @@ export class GetawayBoarding {
     if(!i)this.carryBag(car,actor,age,metres,pace,fore,width,seat,bike);
   }
 
-  mountBike(car,actor,driver,t,board){
-    const rider=car.userData.rider,side=driver?-1:1;
-    const mount=driver?rider.hips:this.pillion;
-    mount.getWorldPosition(this.seatTarget);
-    actor.leanOnBike(board,driver);
-    // The rider rises on the near peg before settling onto the actual saddle.
-    // Align the captured pelvis itself, so different statures share a seat.
-    actor.bones.Bip01Pelvis.getWorldPosition(this.heading);
-    this.heading.subVectors(this.seatTarget,this.heading);
-    actor.root.position.addScaledVector(this.heading,board);
-    actor.root.position.y+=.10*Math.sin(board*Math.PI);
-    actor.root.updateWorldMatrix(true,false);
-    const saddle=car.worldToLocal(this.seatTarget);
-    for(const [j,hand] of ["L","R"].entries()){
-      const legSide=j?1:-1,near=legSide===side;
-      const rise=near?smooth(t,1.20,1.83):smooth(t,1.41,2.36);
-      const weight=smooth(t,1.05,1.38);
-      this.point.set(side*(near?.65:.76),.095,saddle.z+(near?-.13:.28));
-      car.localToWorld(this.point);
-      if(driver)rider.legs[j].boot.getWorldPosition(this.sole);
-      else car.localToWorld(this.sole.set(legSide*.29,saddle.y-.57,saddle.z+.035));
-      this.point.lerp(this.sole,rise);
-      this.point.y+=Math.sin(rise*Math.PI)*(near?.17:.82);
-      this.point.z+=Math.cos(car.rotation.y)*.30*Math.sin(rise*Math.PI)*(near?0:1);
-      this.point.x+=Math.sin(car.rotation.y)*.30*Math.sin(rise*Math.PI)*(near?0:1);
-      actor.stepFoot(hand,this.point,.16*Math.sin(rise*Math.PI),weight);
-      // The lookout takes both grips. The courier braces his free hand on
-      // the lookout and keeps the holdall with him on the pillion.
-      if(!driver && hand==="R")continue;
-      if(driver)rider.arms[j].glove.getWorldPosition(this.point);
-      else car.localToWorld(this.point.set(-.21,saddle.y+.19,saddle.z-.42));
-      const grip=smooth(t,driver?.70:1.40,driver?1.44:2.18);
-      if(grip){
-        actor.bones["Bip01"+hand+"Hand"].getWorldPosition(this.grip).lerp(this.point,grip);
-        actor.reachFor(hand,this.grip);actor.grasp(hand,grip*.75);
-      }
-    }
+  rideAway(t,i,actor){
+    const rear=i===0,car=this.rigCar,end=rear?1.25:.94,distance=rear?2.55:2.83;
+    const q=clamp(t/end,0,1),remain=(1-q)**1.5;
+    this.motorcycle.stand(rear,-1,this.local);
+    const face=car.rotation.y+Math.PI;
+    if(t<end){
+      this.point.set(-remain*(rear?.54:.26),0,remain*distance).applyQuaternion(car.quaternion);
+      actor.root.position.copy(this.local).add(this.point);actor.root.rotation.y=face-.36*(1-remain);
+      actor.root.visible=true;
+      actor.pose(t+i*.28,distance*(1-remain),1.5*distance/end*Math.sqrt(1-q),{hurry:1});
+    }else this.motorcycle.perform(actor,rear,smooth(t,rear?1.87:.94,rear?4.33:2.74),t);
+    if(rear)this.bikeBag(actor,t,smooth(t,2.60,4.30));
+  }
+
+  bikeBag(actor,t,packed){
+    const {bag}=this.props;
+    this.grip.set(-.27,.86,.11+.06*Math.sin(8*t));actor.root.localToWorld(this.grip);
+    this.motorcycle.bagHandle(this.point);
+    this.grip.lerp(this.point,packed);actor.reachFor("R",this.grip);actor.grasp("R",1);
+    actor.bones.Bip01RFinger21.getWorldPosition(bag.position);
+    bag.position.y-=.245;bag.visible=true;bag.rotation.set(.04*Math.sin(8*t)*(1-packed),actor.root.rotation.y,0);
   }
 
   carryBag(car,actor,t,metres,pace,fore,width,seat,bike){
@@ -200,11 +184,25 @@ export class GetawayBoarding {
     const player=game.player,car=player.mesh,bike=player.spec.kind==="bike";
     const t=clamp(time,0,dismountSeconds),w=this.doors?.halfWidth??.50,z=this.doors?.doorZ??.03;
     const open=smooth(t,0,.60)*(1-smooth(t,1.55,2.31));this.doors?.open(open,open);
-    if(this.pillion)this.pillion.visible=t<.49;
-    if(this.rider)this.rider.visible=t<.30;
+    if(this.pillion)this.pillion.visible=!this.actors[0] && t<.49;
+    if(this.rider)this.rider.visible=!this.actors[1] && t<.30;
     this.props.bag.visible=false;
     for(const [i,actor] of this.actors.entries()){
       if(!actor)continue;
+      if(this.motorcycle){
+        const rear=i===0,end=rear?1.36:2.15,progress=1-smooth(t,rear?.02:.78,end);
+        if(t<=end)this.motorcycle.perform(actor,rear,progress,t);
+        else{
+          this.motorcycle.stand(rear,-1,this.point);
+          this.heading.subVectors(game.getaway.pad.position,this.point);this.heading.y=0;this.heading.normalize();
+          const age=t-end,distance=age*age*1.5;
+          actor.root.position.copy(this.point).addScaledVector(this.heading,distance);
+          actor.root.rotation.y=turn(car.rotation.y+Math.PI-.36,Math.atan2(this.heading.x,this.heading.z),smooth(age,0,.43));
+          actor.pose(t+i,distance,age*3,{hurry:1});
+        }
+        if(rear)this.bikeBag(actor,t,progress);
+        continue;
+      }
       const s=i?-1:1,offset=i*.15,board=1-smooth(t,.22+offset,1.52+offset);
       const start=1.40+offset,q=clamp((t-start)/(2.9-start),0,1),walk=q*q*(3-2*q),distance=2.15+i*.38;
       this.local.set(s*lerp(w+.49,bike?0:w*.32,board),0,z+(bike && !i?.46:0));car.localToWorld(this.local);
@@ -233,7 +231,7 @@ export class GetawayBoarding {
     this.sound?.pause();this.active=false;this.group.visible=false;this.curb.hide();this.doors?.dispose();this.doors=null;
     if(this.rider)this.rider.visible=riding;
     if(this.pillion)this.pillion.visible=riding;
-    if(this.ridingScale){this.sourceCar.scale.copy(this.ridingScale);this.ridingScale=null;}
+    this.motorcycle=null;
     if(this.rigCar===this.hero){this.hero.visible=false;this.sourceCar.visible=true;}
     this.rigCar=null;this.sourceCar=null;this.rider=null;this.pillion=null;
   }

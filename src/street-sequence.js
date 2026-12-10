@@ -1,8 +1,11 @@
 import phrasing from "./cinematic/street-phrasing.json" with {type:"json"};
 
-export const finishSeconds=25.4;
+import pubLines from "./cinematic/pub-lines.json" with {type:"json"};
 
-export function streetSequence(person,walkSeconds=4.15) {
+export const finishSeconds=21.2;
+export const finishLength=(won,person)=>won && person?finishSeconds:person?13.5:10.5;
+
+export function streetSequence(person,walkSeconds=4.15,bike=false) {
   const lines=[];
   function line(start,id,speaker,text) {
     const end=start+(phrasing[id]?.length??40)/20;
@@ -11,13 +14,13 @@ export function streetSequence(person,walkSeconds=4.15) {
   }
   let depart=7.85;
   if(person) {
-    const greeted=line(7.35,person.id+"-yard-intro",person.name,person.intro);
-    const asked=line(greeted+.28,"driver-question","Driver","What’s your call for this run?");
-    const answered=line(asked+.22,person.id+"-yard-brief",person.name,person.brief);
-    const invited=line(answered+.24,"driver-invite","Driver","You riding with me?");
-    depart=line(invited+.14,person.id+"-yard-ride",person.name,person.ride)+.26;
+    const hello=person.id+"-hello",stakes=person.id+"-stakes";
+    const greeted=line(7.35,hello,person.name,pubLines[hello]);
+    const asked=line(greeted+.22,"driver-stakes","Driver",pubLines["driver-stakes"]);
+    const answered=line(asked+.18,stakes,person.name,pubLines[stakes]);
+    depart=line(answered+.23,"driver-deal","Driver",pubLines["driver-deal"])+.25;
   }
-  const board=depart+walkSeconds,grid=board+2.75;
+  const board=depart+walkSeconds,grid=board+(bike?4.25:2.75);
   function shot(t) {
     if(t<1.13)return "dance";
     if(t<2.02)return "decks";

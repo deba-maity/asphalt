@@ -35,7 +35,6 @@ export function startGrid(world,passenger){
     if(actor){
       actor.root.position.set(x,0,z);actor.root.rotation.y=lerp(-1.11,1.16,smooth(time,-.05,1.43));
       const footing=2.26*clear;actor.pose(game.reducedMotion?0:time+4,footing,Math.sin(Math.PI*clear)*1.40,{nod:-.12*lift+.16*swing-.10*recover});
-      if(clear>0 && clear<1)actor.sidewalk(footing,Math.sin(Math.PI*clear)*1.35);
       const hand=point.set(-.24-.12*lift-.28*swing+.12*recover,.96+1.02*lift-.94*swing+.09*recover,.27+.27*swing);
       actor.reachFor("R",actor.root.localToWorld(hand));actor.grasp("R",.83);
       actor.root.localToWorld(point.set(.29+.13*(1-lift),1.01+.38*(1-lift),.30));actor.reachFor("L",point);

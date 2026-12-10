@@ -76,9 +76,9 @@ export function turnWheels(data,speed,steering,dt,drifting=false,boosting=false)
     const travel=wheel.front && forward!==0
       ? Math.sign(forward)*Math.hypot(forward,yawRate*span.wheelbase) : forward;
     const rollingTravel=wheel.front?travel:travel*data.rearWheelRate;
-    wheel.spin.rotation.x=(wheel.spin.rotation.x-rollingTravel*dt/(wheel.radius || .47))%(Math.PI*2);
+    wheel.spin.rotation.x=(wheel.spin.rotation.x-rollingTravel*dt/((wheel.radius || .47)*(data.roadRig?.scale.x??1)))%(Math.PI*2);
   }
-  exposeWheel(data,speed);
+  exposeWheel(data,speed/(data.roadRig?.scale.x??1));
 }
 
 function exposeWheel(data,speed) {

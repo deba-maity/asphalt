@@ -2,7 +2,8 @@ import {pubConversation} from "./pub-conversation.js";
 import {powertrain} from "./powertrain.js";
 import {playVoice} from "./street-meet.js";
 import {meetWalkControls} from "./meet-walk.js";
-import {finishSeconds,streetSequence} from "./street-sequence.js";
+import pubWords from "./cinematic/pub-lines.json" with {type:"json"};
+import {finishLength,streetSequence} from "./street-sequence.js";
 
 export const meetPoster=new URL("./cinematic/mercer-meet-cover.webp",import.meta.url).href;
 const mixes={
@@ -32,7 +33,7 @@ export function prepareStreetOpening(config){
     if(slot.cancelled){stage.dispose();return null;}
     slot.stage=stage;
     stage.resize(window.innerWidth,window.innerHeight);
-    const sequence=streetSequence(config.person);
+    const sequence=streetSequence(config.person,undefined,config.spec.kind==="bike");
     stage.draw("party",0,sequence,null,config.reducedMotion);
     const prepare=()=>{
       if(reserved!==slot || slot.cancelled)return;
@@ -47,7 +48,7 @@ export function prepareStreetOpening(config){
   return slot;
 }
 export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,compact=false,reducedMotion=false,audio,walkYard,onPassenger,done}) {
-  const opening=kind==="party";let sequence=streetSequence(person);
+  const opening=kind==="party";let sequence=streetSequence(person,undefined,spec.kind==="bike");
   const previous=[...layer.children];
   for(const el of previous)el.inert=true;
   const screen=document.createElement("section");
@@ -72,13 +73,11 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   }
   const finishLines=[
     {start:7.42,end:9.32,id:won?"crowd-winner":"crowd-arrival",speaker:"Starter",text:won?"That’s our winner!":"There they are!"},
-    ...(person?[
-      {start:10.19,end:12.93,id:person.id+"-hotel",speaker:person.name,text:"The Marlow is still open. Walk with me?"},
-      {start:13.31,end:14.78,id:"hotel-driver",speaker:"Driver",text:"Yeah. Let’s go."}
-    ]:[]),
-    {start:22.02,end:24.30,id:"marlow-key",speaker:"Concierge",text:"Three-oh-seven. Welcome back."}
+    ...(person?[{start:10.24,end:won?12.70:13.45,id:person.id+(won?"-victory":"-yard-loss"),
+      speaker:person.name,text:won?pubWords[person.id+"-victory"]:person.loss}]:[]),
+    ...(person && won?[{start:16.34,end:18.05,id:"driver-walk",speaker:"Driver",text:pubWords["driver-walk"]}]:[])
   ];
-  let lines=opening?sequence.lines:finishLines,end=opening?sequence.grid:finishSeconds;
+  let lines=opening?sequence.lines:finishLines,end=opening?sequence.grid:finishLength(won,person);
   const mix=new Audio(mixes[kind]);mix.loop=opening;
   const beltSounds=opening && spec.kind!=="bike"?Array.from({length:2},()=>new Audio(new URL("./cinematic/cabin-buckle.mp3",import.meta.url).href)):[];
   let nextBelt=0;
@@ -99,20 +98,20 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   }
   function leavePub(){
     const duration=stage.selectPartner(person);
-    pub.close();sequence=streetSequence(person,duration);lines=sequence.lines;end=sequence.grid;
+    pub.close();sequence=streetSequence(person,duration,spec.kind==="bike");lines=sequence.lines;end=sequence.grid;
     time=sequence.depart;cue=null;caption.textContent="";
   }
   const movement=pub?meetWalkControls(canvas,events.signal,()=>stage && time<sequence.depart,(x,y)=>{
     enterPub();if(pub.shown)stage.pub.hit(x,y);
   }):null;
   let reducedTime=0,previousShot="";
-  const finishEdit=[[0,0],[1.2,3.05],[2.6,7.12],[5.1,10.19],[8.0,13.0],[10.6,18.9],[11.8,21.2],[14.9,finishSeconds]];
+  const finishEdit=[[0,0],[1.85,3.05],[4.45,7.12],[6.64,10.24],[9.14,12.74],[11.56,15.16],[12.46,16.15],[16.42,21.2]];
   function reducedFinish(t){
     for(let i=1;i<finishEdit.length;i++){
       const [end,sourceEnd]=finishEdit[i],[start,sourceStart]=finishEdit[i-1];
       if(t<=end)return sourceStart+(sourceEnd-sourceStart)*(t-start)/(end-start);
     }
-    return finishSeconds;
+    return end;
   }
   const resize=()=>stage?.resize(screen.clientWidth||960,screen.clientHeight||540);
   const observer=new ResizeObserver(resize);observer.observe(screen);
@@ -135,8 +134,9 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       else if(!opening && reducedMotion){reducedTime+=dt;time=reducedFinish(reducedTime);}
       else time+=dt;
       if(time>=end){finish(false);return;}
-      const shot=pub?.shown?"pub":opening?sequence.shot(time):time<3.05?"arrival":time<7.12?"exit":time<10.26?"crowd":time<13?"invitation":time<18.9?"hotel":time<21.2?"lobby":time<22.95?"desk":time<24.05?"key":"reception";
+      const shot=pub?.shown?"pub":opening?sequence.shot(time):time<3.05?"arrival":time<7.12?"exit":time<10.24?"crowd":!won || !person?"result":time<12.52?"invitation":time<15.24?"kiss":time<16.15?"departure":"hotel";
       screen.dataset.shot=shot;
+      if(!opening)screen.style.setProperty("--scene-fade",String(Math.max(0,Math.min(1,(time-end+1.15)/1.15))));
       if(explore)explore.hidden=pub.shown || time>=sequence.depart;
       const next=pub?.shown?null:lines.find(line=>time>=line.start && time<line.end)??null;
       if(cue!==next){

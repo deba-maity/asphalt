@@ -4,7 +4,7 @@ const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const vector=(x=0,z=0)=>new THREE.Vector3(x,0,z);
 
 export function pubWalk(floor,driver,people,camera){
-  const pos=vector(),target=vector(),ray=new THREE.Raycaster(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  const pos=vector(),target=vector(),ahead=vector(),ray=new THREE.Raycaster(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   let state=null,path=null,travel=0,headingTo=null;
   function begin(clock){
     if(state)return state;
@@ -51,11 +51,18 @@ export function pubWalk(floor,driver,people,camera){
   function move(input,dt){
     if(!state)return;
     const s=state,magnitude=Math.hypot(input.x,input.z);
-    s.age+=dt;let arrived=null,dx=input.x,dz=input.z,pace=input.run?2.65:1.45;
-    if(magnitude>.13){path=null;headingTo=null;s.partner=null;}
+    s.age+=dt;let arrived=null,dx=input.x,dz=input.z,aimYaw=null,pace=input.run?2.65:1.45;
+    if(magnitude>.13){
+      path=null;headingTo=null;s.partner=null;aimYaw=Math.atan2(input.x,input.z);
+      pace*=1-.75*THREE.MathUtils.smoothstep(Math.abs(angle(s.yaw,aimYaw)),.58,2.82);
+    }
     else if(path){
       const length=path.getLength(),remaining=length-travel;
-      pace=Math.min(1.48,Math.max(.24,remaining*3.4),s.pace+dt*3.9);
+      path.getPointAt(Math.min(1,(travel+.42)/Math.max(.001,length)),ahead);
+      aimYaw=Math.atan2(ahead.x-s.x,ahead.z-s.z);
+      const turn=Math.abs(angle(s.yaw,aimYaw));
+      const cornerSpeed=1.53-.97*THREE.MathUtils.smoothstep(turn,.30,1.80);
+      pace=Math.min(cornerSpeed,Math.max(.16,Math.sqrt(remaining*4.9)),s.pace+dt*3.9);
       travel=Math.min(length,travel+pace*dt);
       const p=path.getPointAt(travel/Math.max(.001,length),target);
       dx=p.x-s.x;dz=p.z-s.z;
@@ -72,8 +79,12 @@ export function pubWalk(floor,driver,people,camera){
     if(arrived && distance(arrived)<2.05)talk(arrived);
     const other=s.partner && people.get(s.partner).root.position;
     if(other || s.pace>.05){
-      const yaw=other?Math.atan2(other.x-s.x,other.z-s.z):Math.atan2(s.vx,s.vz);
-      s.yaw+=angle(s.yaw,yaw)*(1-Math.exp(-dt*(other?6.0:9.1)));
+      const yaw=other?Math.atan2(other.x-s.x,other.z-s.z):aimYaw??Math.atan2(s.vx,s.vz);
+      const delta=angle(s.yaw,yaw);
+      s.yaw+=THREE.MathUtils.clamp(delta*(1-Math.exp(-dt*(other?5.7:9.1))),-dt*4.7,dt*4.7);
+      s.look=THREE.MathUtils.clamp(delta*.30,-.40,.40);
+    }else{
+      s.look=(s.look||0)*Math.exp(-dt*5);
     }
     const ease=1-Math.exp(-dt*6);s.eyeX+=(s.x-s.eyeX)*ease;s.eyeZ+=(s.z-s.eyeZ)*ease;
     return arrived && s.partner;

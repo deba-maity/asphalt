@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {motorcyclePerformance} from "./motorcycle-performance.js";
 import {createVehicle, disposeVehicle, alignVehicleToSurface, seatBikePassenger} from "./vehicle.js";
 import {getawayPerformer} from "./getaway-cast.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
@@ -11,13 +12,15 @@ const latchSound=new URL("./cinematic/boarding-latch.mp3",import.meta.url).href;
 const clamp=THREE.MathUtils.clamp, smooth=THREE.MathUtils.smoothstep;
 
 function walkway(points){
-  const lengths=[0];
-  for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+points[i].distanceTo(points[i-1]));
-  return (t,out)=>{
-    const distance=clamp(t,0,1)*lengths.at(-1);
-    let i=1;while(i<lengths.length-1 && distance>lengths[i])i++;
-    return out.lerpVectors(points[i-1],points[i],(distance-lengths[i-1])/(lengths[i]-lengths[i-1]));
-  };
+  const curve=new THREE.CatmullRomCurve3(points,false,"centripetal");
+  return {length:curve.getLength(),at:(u,out)=>curve.getPointAt(clamp(u,0,1),out)};
+}
+function approachDistance(seconds,length,pace){
+  const ramp=.44,run=length/pace+ramp;
+  const t=clamp(seconds,0,run),left=run-t;
+  if(t<ramp)return pace*t*t/(2*ramp);
+  if(left<ramp)return length-pace*left*left/(2*ramp);
+  return pace*(t-ramp*.5);
 }
 
 // The stage and loading code share the race WebGL context. This scene exists
@@ -35,6 +38,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   screen.querySelector(".bay-crew").textContent="YOU + "+person.name.toUpperCase();
   const events=new AbortController(), opts={signal:events.signal};
   let closed=false, frame=0,last=0,lastPaint=0,phase="walk",t=0,walk=0,companion=0;
+  let walkTime=0,walkPace=0,guestPace=0;
   let latchOpen=false,latchClosed=false,stepIndex=0,foot,latch;
   const listen=(node,type,fn)=>node.addEventListener(type,fn,opts);
 
@@ -88,11 +92,11 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   if(car.userData.rider)car.userData.rider.lod.visible=false;
   const pillion=bike?seatBikePassenger(car,person):null;
   if(pillion)pillion.visible=false;
-  const doors=bike?null:rigBoardingDoors(car);
+  const doors=bike?null:rigBoardingDoors(car),motorcycle=bike?motorcyclePerformance(car):null;
   const width=doors?.halfWidth??.51, doorZ=doors?.doorZ??-.09;
   const tail=Math.max(...car.userData.footprint.points.map(p=>p.z));
-  const driverPath=walkway([point(.13,0,tail+4.7),point(-width-.57,0,tail+1.08),point(-width-.43,0,doorZ)]);
-  const passengerPath=walkway([point(1.35,0,tail+5.15),point(width+.72,0,tail+.97),point(width+.52,0,bike?.35:doorZ+.12)]);
+  const driverPath=walkway([point(.13,0,tail+4.7),point(-width-.57,0,tail+1.08),motorcycle?motorcycle.stand(false,-1,point()):point(-width-.43,0,doorZ)]);
+  const passengerPath=walkway([point(1.35,0,tail+5.15),point(bike?-.52:width+.72,0,tail+.97),motorcycle?motorcycle.stand(true,-1,point()):point(width+.52,0,doorZ+.12)]);
   const shadowCanvas=document.createElement("canvas");shadowCanvas.width=64;shadowCanvas.height=64;
   const ctx=shadowCanvas.getContext("2d"),shade=ctx.createRadialGradient(32,32,1,32,32,32);
   shade.addColorStop(0,"rgba(255,255,255,.75)");shade.addColorStop(1,"rgba(255,255,255,0)");ctx.fillStyle=shade;ctx.fillRect(0,0,64,64);
@@ -120,7 +124,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   const focus=point(0,0,0), eye=point(0,0,0), endLeft=point(0,0,0), endRight=point(0,0,0);
   const viewRight=point(0,0,0),viewUp=point(0,0,0),relative=point(0,0,0);
   const hull=car.userData.footprint;
-  driverPath(1,endLeft);passengerPath(1,endRight);
+  driverPath.at(1,endLeft);passengerPath.at(1,endRight);
   function cue(sound,volume,pitch=1){
     if(!game.audio.enabled || document.hidden)return;
     sound.volume=volume;sound.playbackRate=pitch;sound.currentTime=0;sound.play().catch(()=>{});
@@ -137,10 +141,15 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   }
   function advance(dt){
     if(phase==="walk"){
-      walk=clamp(walk+dt*(game.reducedMotion?2.2:1)/3.3,0,1);
-      const diff=walk-companion;companion+=Math.sign(diff)*Math.min(Math.abs(diff),dt*.36);
+      const delta=dt*(game.reducedMotion?2.2:1);
+      walkTime+=delta;
+      const next=approachDistance(walkTime,driverPath.length,1.62)/driverPath.length;
+      const nextGuest=approachDistance(Math.max(0,walkTime-.19),passengerPath.length,1.57)/passengerPath.length;
+      walkPace=delta?(next-walk)*driverPath.length/delta:0;
+      guestPace=delta?(nextGuest-companion)*passengerPath.length/delta:0;
+      walk=next;companion=nextGuest;
       if(walk>=.999 && companion>=.999){phase="board";t=0;copy();}
-      const n=Math.floor(walk*14);
+      const n=Math.floor(walk*driverPath.length/.72);
       if(n!==stepIndex){stepIndex=n;foot??=new Audio(steps);cue(foot,.21,n%2?.95:1.06);}
     }else if(phase==="board"){
       t+=dt*(game.reducedMotion?2.2:1);
@@ -163,13 +172,13 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
 
       }
       const tail=.65;
-      if(t>=2.8+tail*(game.reducedMotion?2.2:1)){finish();return;}
+      if(t>=(bike?4.05:2.8)+tail*(game.reducedMotion?2.2:1)){finish();return;}
     }
   }
   function render(){
-    driverPath(walk,left);passengerPath(companion,right);
+    driverPath.at(walk,left);passengerPath.at(companion,right);
     const boarding=phase==="board";
-    if(boarding){
+    if(boarding && !bike){
       const enterLeft=smooth(t,.72,1.67),enterRight=smooth(t,.97,2.04);
       left.x=THREE.MathUtils.lerp(endLeft.x,bike?0:-width*.36,enterLeft);
       right.x=THREE.MathUtils.lerp(endRight.x,bike?0:width*.36,enterRight);
@@ -177,33 +186,31 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
       left.y=enterLeft*(bike?.56:Math.max(.09,doors.seatY-.32));
       right.y=enterRight*(bike?.62:Math.max(.09,doors.seatY-.32));
       doors?.open(smooth(t,.09,.72)*(1-smooth(t,1.88,2.49)),smooth(t,.30,.89)*(1-smooth(t,2.08,2.70)));
-      if(bike && car.userData.rider)car.userData.rider.lod.visible=t>=1.60;
-      if(pillion)pillion.visible=t>=1.98;
     }
     const walking=phase==="walk";
     driverShadow.position.set(left.x,.012,left.z);
     guestShadow.position.set(right.x,.012,right.z);
     driverShadow.visible=!!actorDriver && (!boarding || t<1.35);
     guestShadow.visible=!!actorGuest && (!boarding || t<1.65);
-    if(actorDriver){
+    if(actorDriver && boarding && motorcycle)motorcycle.perform(actorDriver,false,smooth(t,.02,2.24),t);
+    else if(actorDriver){
       const seated=boarding?smooth(t,.72,1.67):0;
       actorDriver.root.visible=!bike || !boarding || t<1.6;
-      driverPath(Math.min(1,walk+.012),tangent);driverPath(Math.max(0,walk-.012),previousPoint);tangent.sub(previousPoint);
-      const yaw=Math.atan2(tangent.x,tangent.z),toDoor=Math.atan2(Math.sin(Math.PI/2-yaw),Math.cos(Math.PI/2-yaw));
+      driverPath.at(Math.min(1,walk+.012),tangent);driverPath.at(Math.max(0,walk-.012),previousPoint);tangent.sub(previousPoint);
+      const yaw=Math.atan2(tangent.x,tangent.z),facing=bike?Math.PI-.36:Math.PI/2,toDoor=Math.atan2(Math.sin(facing-yaw),Math.cos(facing-yaw));
       actorDriver.root.rotation.y=yaw+toDoor*(boarding?1:smooth(walk,.84,1));
       actorDriver.root.position.copy(left);actorDriver.root.position.y=-seated*(bike?.18:.58);
-      actorDriver.pose(walk*3.3+t,walk*(tail+5.2),walking?1.5:0,{crouch:seated,reach:boarding?smooth(t,0,.5)*(1-smooth(t,1.4,2.1)):0});
-      if(walking)actorDriver.sidewalk(walk*(tail+5.2),1.5);
+      actorDriver.pose(walkTime+t,walk*driverPath.length,walking?walkPace:0,{crouch:seated,reach:boarding?smooth(t,0,.5)*(1-smooth(t,1.4,2.1)):0});
     }
-    if(actorGuest){
+    if(actorGuest && boarding && motorcycle)motorcycle.perform(actorGuest,true,smooth(t,1.27,3.86),t);
+    else if(actorGuest){
       const seated=boarding?smooth(t,.97,2.04):0;
       actorGuest.root.visible=!bike || !boarding || t<1.98;
-      passengerPath(Math.min(1,companion+.012),tangent);passengerPath(Math.max(0,companion-.012),previousPoint);tangent.sub(previousPoint);
-      const yaw=Math.atan2(tangent.x,tangent.z),toDoor=Math.atan2(Math.sin(-Math.PI/2-yaw),Math.cos(-Math.PI/2-yaw));
+      passengerPath.at(Math.min(1,companion+.012),tangent);passengerPath.at(Math.max(0,companion-.012),previousPoint);tangent.sub(previousPoint);
+      const yaw=Math.atan2(tangent.x,tangent.z),facing=bike?Math.PI-.36:-Math.PI/2,toDoor=Math.atan2(Math.sin(facing-yaw),Math.cos(facing-yaw));
       actorGuest.root.rotation.y=yaw+toDoor*(boarding?1:smooth(companion,.82,1));
       actorGuest.root.position.copy(right);actorGuest.root.position.y=-seated*(bike?.20:.56);
-      actorGuest.pose(companion*3.3+t,companion*(tail+5.1),walking?1.5:0,{crouch:seated,reach:boarding?smooth(t,.15,.68)*(1-smooth(t,1.5,2.15)):0});
-      if(walking)actorGuest.sidewalk(companion*(tail+5.1),1.5,.19);
+      actorGuest.pose(walkTime+t,companion*passengerPath.length,walking?guestPace:0,{crouch:seated,reach:boarding?smooth(t,.15,.68)*(1-smooth(t,1.5,2.15)):0});
     }
     const portrait=camera.aspect<.95;
     const travel=game.reducedMotion?1:smooth(walk,0,1);

@@ -6,6 +6,7 @@ import { warmDistrict } from "./district-images.js";
 import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
+import pubLines from "./cinematic/pub-lines.json" with {type:"json"};
 import { gridPhoto, hasStreetMeet, passengers, passengerById, playCrewVoice } from "./street-meet.js";
 import { pullingIntoPit } from "./pit-lane.js";
 import { openPitScene, warmPit } from "./event-cutscenes.js";
@@ -479,7 +480,7 @@ export class UI {
     this.passenger=person;
     this.closePaddock();
     if(this.meetBack==="garage"){storage.setItem("nightshift-co-driver",person?.id??"solo");if(person)this.showBoarding(person);else this.showVehicle(true);return;}
-    if(this.meetBack==="back"){this.showJoinedLobby();return;}
+    if(this.meetBack==="back"){this.syncSetup();this.showJoinedLobby();return;}
     if(!person){this.launchGrid();return;}
     this.showBoarding(person);
   }
@@ -641,6 +642,7 @@ export class UI {
       await this.network.connect({
         room: code,
         name,
+        passengerId: this.passenger?.id??null,
         vehicle: this.vehicle.name,
         color: this.color,
       });
@@ -734,6 +736,7 @@ export class UI {
   syncSetup() {
     if (this.networked)
       this.network.updateSetup({
+        passengerId: this.passenger?.id??null,
         vehicle: this.vehicle.name,
         color: this.color,
         ready: true,
@@ -1349,7 +1352,7 @@ export class UI {
     const outcome = data.standings?.[0]?.me ? "win" : "loss";
     const dare = partner && data.dare?.id === partner.id ? data.dare : null;
     const dareResult = dare ? `<p class="dare-result"><b>${esc(partner.name)} · Dare ${dare.state === "made" ? "made" : "missed"}</b> ${esc(dare.goal)}</p>` : "";
-    const reaction = partner && data.standings ? `<aside class="crew-reaction"><img src="${partner.portrait}" alt="" width="68" height="76"><div><small>${partner.name} · Your co-driver</small><p>“${partner[outcome]}”</p></div></aside>` : "";
+    const reaction = partner && data.standings ? `<aside class="crew-reaction"><img src="${partner.portrait}" alt="" width="68" height="76"><div><small>${partner.name} · Your co-driver</small><p>“${outcome==="win"?pubLines[partner.id+"-victory"]:partner.loss}”</p></div></aside>` : "";
     this.crewVoice?.pause();
     this.layer.innerHTML = `<section class="result screen finish-page"><div class="finish-layout">
       <header class="finish-summary"><p>${esc(this.map.name)}</p><h1>${esc(data.title)}</h1><div class="result-time">${time(data.time)}</div>

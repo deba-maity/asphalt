@@ -1,6 +1,6 @@
 export class Network {
   constructor() { this.ws=null;this.id=null;this.players=[];this.room=null;this.host=null;this.on=()=>{}; }
-  connect({room,name,vehicle,color}) {
+  connect({room,name,vehicle,color,passengerId=null}) {
     this.close();
     return new Promise((resolve,reject)=>{
       const protocol=location.protocol==='https:'?'wss':'ws';
@@ -8,7 +8,7 @@ export class Network {
       let joined=false,settled=false;
       const timeout=setTimeout(()=>fail(new Error('The lobby did not respond. Try connecting again.')),10000);
       const fail=error=>{if(settled)return;settled=true;clearTimeout(timeout);reject(error);ws.close();};
-      ws.onopen=()=>{if(this.ws===ws) this.send({type:'join',room,name,vehicle,color});};
+      ws.onopen=()=>{if(this.ws===ws) this.send({type:'join',room,name,vehicle,color,passengerId});};
       ws.onmessage=e=>{
         if(this.ws!==ws)return;
         let msg;try{msg=JSON.parse(e.data);}catch{return;}

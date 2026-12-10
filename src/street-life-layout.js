@@ -19,7 +19,7 @@ export function streetLifeSites(world,lots) {
     const kind=sequence[sites.length%sequence.length];
     site.kind=kind;
     site.phase=(x*.17+z*.23)%29;
-    site.speed=.93+Math.abs(Math.sin(x+z))*.25;
+    site.speed=((kind==="pair" || kind==="dog")?.92:.88)+Math.abs(Math.sin(x+z))*(kind==="walker"?.78:.38);
     site.cartAt=city?2.75:Math.max(6.3,reach-3.65);
     site.a=city?[-2.60,2.60]:[5.4,Math.max(8.6,reach-1.3)];
     site.focus=lotPoint(site,city?2.75:(site.a[0]+site.a[1])*.5,0);
@@ -48,6 +48,8 @@ export function promenade(site,time,offset=0) {
   else if(local<moving-ramp){weight=1;delta=speed*(local-.5*ramp);}
   else if(local<moving){const remaining=moving-local;weight=remaining/ramp;delta=length-.5*speed*remaining*weight;}
   const orient=MathUtils.smootherstep(local-moving,.24,pause-.19);
-  return {along:site.a[0]+(returning?length-delta:delta),weight,metres:(returning?length:0)+delta,
+  const pivot=Math.sin(orient*Math.PI),rounds=Math.floor((time+site.phase+offset)/cycle);
+  return {along:site.a[0]+(returning?length-delta:delta),weight:Math.max(weight,pivot*.44),turnStep:pivot*.13,
+    metres:rounds*2*(length+.54)+(returning?length+.54:0)+delta+orient*.54,
     heading:(returning?Math.PI:0)+orient*Math.PI,phase:positive/cycle*tau};
 }

@@ -174,7 +174,8 @@ try {
       model.updateMatrixWorld(true);
       for(const w of near){
         const hub=w.pivot.getWorldPosition(new THREE.Vector3()),deck=2.30-Math.max(0,hub.z)*.16;
-        if(Math.abs(hub.y-w.radius-deck)>.036)throw Error("Tyre misses flyover crest: "+spec.name+" "+(hub.y-w.radius-deck));
+        const tyreRadius=w.radius*w.pivot.getWorldScale(new THREE.Vector3()).y;
+        if(Math.abs(hub.y-tyreRadius-deck)>.036)throw Error("Tyre misses flyover crest: "+spec.name+" "+(hub.y-tyreRadius-deck));
       }
       model.rotation.y = .94;
       alignVehicleToSurface(model, 4.3, -.12, .15);

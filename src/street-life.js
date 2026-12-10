@@ -5,6 +5,7 @@ import {scheduleModelLoad} from "./vehicle-model.js";
 import {dressMarketCarts,marketCart} from "./district-pockets.js";
 import {lotPoint,promenade,streetLifeSites} from "./street-life-layout.js";
 import {districtBirds} from "./street-birds.js";
+import gaits from "./cinematic/street-gaits.json" with {type:"json"};
 
 const urls=import.meta.glob("./models/street-life/*.glb",{eager:true,query:"?url&race-model",import:"default"});
 const templates=new Map(), up=new THREE.Vector3(0,1,0);
@@ -73,7 +74,7 @@ function animate(slot,time,focus,driverSpeed,compact,view){
     const path=promenade(site,time,role==="companion"?.48:0);
     weight=path.weight;metres=path.metres;
     const yaw=path.heading, lead=dog?.61:0;
-    const lateral=dog?.75+.10*Math.sin(time*1.7):side;
+    const lateral=(dog?.75+.10*Math.sin(time*1.7):side)+path.turnStep;
     if(site.city){
       distance=2.73+lateral*Math.cos(yaw)-lead*Math.sin(yaw);
       along=path.along+lead*Math.cos(yaw)+lateral*Math.sin(yaw);
@@ -96,13 +97,24 @@ function animate(slot,time,focus,driverSpeed,compact,view){
   const previousDue=slot.period===period ? slot.nextPose : time;
   slot.period=period;slot.nextPose=Math.max(time-period,Math.min(time,previousDue??time))+period;slot.lastRole=role;
   const timeOffset=site.index*.431+(role==="customer"?1.7:0);
+  const base=slot.kind==="pedestrian"?gaits.companion:gaits.walk;
+  const second=site.speed<base.speed?"stroll":"brisk";
+  const take=second==="stroll"?gaits.slow:gaits.brisk;
+  const blend=THREE.MathUtils.smoothstep(Math.abs(site.speed-base.speed),0,Math.abs(take.speed-base.speed));
+  const human=role!=="dog",lead=role==="owner" && !!actions.lead;
+  const length=human?THREE.MathUtils.lerp(base.stride,take.stride,lead?0:blend):.37;
+  const phase=THREE.MathUtils.euclideanModulo(metres/length+site.phase*.17+(role==="companion"?.36:0),1);
   for(const [name,action] of Object.entries(actions)){
-    const stride=name==="walk" || name==="lead";
-    const walking=name===(role==="owner" && actions.lead?"lead":"walk");
-    const blend=stride?(walking?weight:0):1-weight;
-    action.setEffectiveWeight(blend);
+    const walk=["walk","lead","stroll","brisk"].includes(name);
+    let contribution=1-weight;
+    if(walk){
+      if(lead)contribution=name==="lead"?weight:0;
+      else if(!human)contribution=name==="walk"?weight:0;
+      else contribution=name==="walk"?weight*(1-blend):name===second?weight*blend:0;
+    }
+    action.setEffectiveWeight(contribution);
     const duration=action.getClip().duration;
-    action.time=stride?(metres/(role==="dog"?.37:.793)*duration)%duration:((time+timeOffset)%duration+duration)%duration;
+    action.time=walk?phase*duration:THREE.MathUtils.euclideanModulo(time+timeOffset,duration);
   }
   const {head,headPose}=figure;
   // Mixer can skip a write when two frames have the same pose. Restore the

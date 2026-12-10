@@ -23,7 +23,7 @@ async function fixture(t) {
   }
   return {client,url,rooms};
 }
-const join=(c,name='Driver')=>c.send({type:'join',room:'TEST',name,vehicle:'Apex GT',color:'#ff4b63'});
+const join=(c,name='Driver',passengerId=null)=>c.send({type:'join',room:'TEST',name,vehicle:'Apex GT',color:'#ff4b63',passengerId});
 
 test('positions accept finite bounded values and sanitize style/identity fields',()=>{
   for(const data of [null,[],{x:NaN},{x:0,z:0,rotation:0,speed:Infinity},{x:1e8,z:0,rotation:0,speed:0}])assert.equal(cleanPosition(data),null);
@@ -38,13 +38,13 @@ test('malformed, scalar and binary packets do not crash the lobby',async t=>{
 });
 test('host controls start; position identity and result sender cannot be forged',async t=>{
   const {client}=await fixture(t),a=await client(),b=await client();
-  join(a,'Host');const host=await a.wait('joined');join(b,'Guest');const guest=await b.wait('joined');
+  join(a,'Host','mira');const host=await a.wait('joined');assert.equal(host.players[0].passengerId,'mira');join(b,'Guest');const guest=await b.wait('joined');
   assert.equal(guest.host,host.id);
   b.send({type:'start',map:'neon',mode:'race'});assert.match((await b.wait('error')).message,/host/);
   a.send({type:'start',map:'missing',mode:'race'});assert.match((await a.wait('error')).message,/available/);
   a.send({type:'start',map:'neon',mode:'race'});await a.wait('start');await b.wait('start');
   a.send({type:'position',id:guest.id,data:{x:1,z:2,rotation:0,speed:10,vehicle:'fake',color:'#ffffff'}});
-  const position=await b.wait('position');assert.equal(position.id,host.id);assert.equal(position.data.vehicle,'Apex GT');assert.equal(position.data.color,'#ff4b63');
+  const position=await b.wait('position');assert.equal(position.id,host.id);assert.equal(position.data.vehicle,'Apex GT');assert.equal(position.data.color,'#ff4b63');assert.equal(position.data.passengerId,host.players[0].passengerId);
   b.send({type:'event',event:{type:'finish',id:host.id,title:'FINISHED',time:42}});
   const finish=await a.wait('event');assert.equal(finish.id,guest.id);assert.equal(finish.event.id,undefined);
 });

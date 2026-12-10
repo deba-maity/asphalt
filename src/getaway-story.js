@@ -1,5 +1,5 @@
 import {playVoice} from "./street-meet.js";
-import {getawayBeat,openingCountdown,dismountSeconds,gridSeconds,releaseSeconds} from "./getaway-timeline.js";
+import {getawayBeat,openingDuration,dismountSeconds,gridSeconds} from "./getaway-timeline.js";
 
 const pickupStills=[
   new URL("./cinematic/getaway-pickup-still-0.webp",import.meta.url).href,
@@ -169,7 +169,7 @@ export class GetawayStory {
       }else delete this.hud.dataset.getawayBeat;
     }
     if(beat==="bank"){
-      const seconds=openingCountdown-game.countdown;
+      const seconds=openingDuration(game)-game.countdown;
       if(chase.crew.bankShot)this.hud.dataset.bankShot=chase.crew.bankShot;
       if(game.audio.enabled && !game.paused && !document.hidden && !chase.crew.bankLoading){
         this.bankAudio??=new Audio(bankSound);

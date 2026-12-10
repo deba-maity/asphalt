@@ -6,8 +6,10 @@ import {fileURLToPath} from "node:url";
 import {NodeIO} from "@gltf-transform/core";
 import {MeshoptSimplifier} from "meshoptimizer";
 import {Object3D, Quaternion, Vector3} from "three";
+import gaits from "../src/cinematic/street-gaits.json" with {type:"json"};
 
 if (!process.argv[2]) throw Error("Pass the directory holding the staged Rocketbox models.");
+const updateWalks=process.argv.includes("--update-walks");
 const staging=resolve(process.argv[2],"staging");
 const crew = process.argv.includes("--crew");
 const getaway = process.argv.includes("--getaway");
@@ -122,6 +124,33 @@ function human(r,clip,t) {
     reach(arm,hand,new Vector3(sign*.70,-.45,-1));
   }
 }
+function recordedWalk(r,t,take,lead){
+  const samples=take.frames,f=t*(samples.length-1),i=Math.floor(f),a=samples[i],b=samples[i+1]||a;
+  const at=k=>(a[k]+(b[k]-a[k])*(f-i))*.001;
+  r.hips.position.copy(r.hips.parent.worldToLocal(r.hipHome.clone().add(new Vector3(at(0)*100,at(3)*100,0))));
+  const pelvisTurn=new Quaternion().setFromAxisAngle(up,at(2));
+  rotate(r.hips,up,at(2));
+  rotate(r.bone("Spine1"),across,at(4)*.75);rotate(r.bone("Spine2"),up,at(5)*.85);
+  rotate(r.bone("Spine1"),forward,at(6)*.85);rotate(r.bone("Head"),up,at(37));
+  rotate(r.bone("Head"),across,at(38));rotate(r.bone("Head"),forward,at(39)*.78);
+  for(let j=0;j<2;j++){
+    const leg=r.legs[j],arm=r.arms[j];
+    let k=7+15*j;
+    for(const limb of [leg,arm]){
+      for(const [parent,child] of [[limb.upper,limb.lower],[limb.lower,limb.end]]){
+        aim(parent,child,worldPoint(parent).add(new Vector3(at(k),at(k+1),at(k+2)).applyQuaternion(pelvisTurn)));k+=3;
+      }
+    }
+    const knee=worldPoint(leg.lower).sub(worldPoint(leg.upper));
+    const boot=new Vector3(at(k)*100,leg.home.y+at(k+1)*100,at(k+2)*100).applyQuaternion(pelvisTurn);
+    boot.x+=at(0)*100;reach(leg,boot,knee);
+    sole(leg,-at(40+j));rotate(leg.end,up,at(44+j)*.72);
+    if(lead && j===0){
+      const elbow=worldPoint(arm.lower).sub(worldPoint(arm.upper));
+      reach(arm,new Vector3(25+at(0)*30,97+at(3)*30,21+2*Math.cos(t*circle)),elbow);
+    }
+  }
+}
 function dog(r,clip,t) {
   const walk=clip==="walk",phase=circle*t;
   r.hips.position.copy(r.hips.parent.worldToLocal(r.hipHome.clone().add(new Vector3(0,walk?-.5+.72*Math.sin(2*phase):-.2,0))));
@@ -136,13 +165,15 @@ function dog(r,clip,t) {
     sole(limb,foot.roll*.7);
   }
 }
-function bake(doc,r,name,clip,duration) {
-  const count=clip==="walk" || clip==="lead"?24:28, animation=doc.createAnimation(clip), buffer=doc.getRoot().listBuffers()[0];
+function bake(doc,r,name,clip,duration,take=null) {
+  const count=take?48:clip==="walk" || clip==="lead"?24:28, animation=doc.createAnimation(clip), buffer=doc.getRoot().listBuffers()[0];
   const inputs=doc.createAccessor().setType("SCALAR").setArray(Float32Array.from({length:count+1},(_,i)=>duration*i/count)).setBuffer(buffer);
   const tracks=new Map();
   for(let i=0;i<=count;i++){
     for(const [o,rest] of r.rest){o.quaternion.copy(rest.q);o.position.copy(rest.p);}
-    (name==="beagle"?dog:human)(r,clip,(i%count)/count);
+    const phase=(i%count)/count;
+    if(take)recordedWalk(r,phase,take,clip==="lead");
+    else (name==="beagle"?dog:human)(r,clip,phase);
     for(const node of r.nodes) {
       const o=r.joint.get(node);
       if(!tracks.has(node))tracks.set(node,{rotation:[],translation:[]});
@@ -160,11 +191,29 @@ function bake(doc,r,name,clip,duration) {
   }
 }
 for(const name of (getaway ? ["courier","lookout"] : crew ? ["mira","vega","hana","sable","jules","noor"] : ["vendor","pedestrian","commuter","beagle"])) {
-  const doc=await io.read(join(staging,name+".glb"));if(!getaway)reduceMesh(doc);
+  const pedestrian=name==="pedestrian" || name==="commuter";
+  if(updateWalks && !pedestrian)continue;
+  const doc=await io.read(join(updateWalks?out:staging,name+".glb"));
+  if(!getaway && !updateWalks)reduceMesh(doc);
+  if(updateWalks){
+    for(const clip of doc.getRoot().listAnimations()){
+      if(!["walk","lead","stroll","brisk"].includes(clip.getName()))continue;
+      for(const channel of clip.listChannels())channel.dispose();
+      for(const sampler of clip.listSamplers())sampler.dispose();
+      clip.dispose();
+    }
+    for(const a of doc.getRoot().listAccessors())if(a.listParents().every(p=>p===doc.getRoot()))a.dispose();
+  }
   const r=rig(doc,name);
   const performances=name==="vendor"?[["serve",4.2]]:[["wait",3.1],["walk",name==="beagle"?.53:.96]];
-  if(name==="pedestrian" || name==="commuter")performances.push(["lead",.96]);
-  for(const [clip,duration] of performances)bake(doc,r,name,clip,duration);
+  if(pedestrian){
+    const base=name==="pedestrian"?gaits.companion:gaits.walk;
+    performances.splice(performances.findIndex(([id])=>id==="walk"),1);
+    for(const [id,take] of [["walk",base],["lead",base],["brisk",gaits.brisk],["stroll",gaits.slow]]){
+      performances.push([id,take.stride/take.speed,take]);
+    }
+  }
+  for(const [clip,duration,take] of performances)if(!updateWalks || take)bake(doc,r,name,clip,duration,take);
   doc.getRoot().getAsset().copyright="Microsoft Rocketbox, MIT. Street performances adapted for Let’s Race Baby.";
   await io.write(join(out,name+".glb"),doc);
 }

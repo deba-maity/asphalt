@@ -1080,6 +1080,13 @@ export function createVehicle(
     data.leanRig.name = "Motorcycle bank";
     data.leanRig.add(...root.children.filter(child => child !== contactShadow));
     roadRig.add(data.leanRig, contactShadow);
+    // The racing fleet's bike art was authored at display scale. Keep the
+    // tyres, contact hull, pegs and saddle in the same metre scale as the cast.
+    const scale=.72, hull=data.footprint;
+    roadRig.scale.setScalar(scale);
+    data.footprint={points:hull.points.map(p=>({x:p.x*scale,z:p.z*scale})),
+      bottom:hull.bottom*scale,top:hull.top*scale,radius:hull.radius*scale};
+    data.contactMinY*=scale;
   } else {
     roadRig.add(...root.children.slice());
   }
@@ -1087,7 +1094,7 @@ export function createVehicle(
   data.roadRig = roadRig;
 
   root.userData.radius =
-    spec.kind === "bike" ? 1.55 : spec.kind === "monster" ? 3.35 : 2.8;
+    spec.kind === "bike" ? data.footprint.radius : spec.kind === "monster" ? 3.35 : 2.8;
   return root;
 }
 
@@ -1107,12 +1114,14 @@ export function seatBikePassenger(vehicle,person){
 }
 
 export function disposeVehicle(vehicle) {
-  const geometries=new Set(), materials=new Set();
+  const geometries=new Set(), materials=new Set(),casts=[];
   vehicle.traverse(object=>{
+    if(object.userData.roadCast)casts.push(object.userData.roadCast);
     if(object.geometry?.userData?.disposeWithActor) geometries.add(object.geometry);
     for(const material of Array.isArray(object.material)?object.material:[object.material])
       if(material?.userData?.disposeWithActor) materials.add(material);
   });
+  for(const cast of casts)cast.dispose();
   for(const geometry of geometries) geometry.dispose();
   for(const material of materials) material.dispose();
   vehicle.removeFromParent();
@@ -1176,6 +1185,7 @@ export function animateVehicle(
     const lean = steering * .49 * Math.min(1, Math.abs(speed) / 14);
     d.leanRig.rotation.z = damp(d.leanRig.rotation.z, lean + .028 * d.rider.footDown, 7, dt);
     bankShadow(d,d.leanRig.rotation.z,d.rider.footDown);
+    d.roadCast?.update(time);
   } else if (d.body) {
     d.body.rotation.x=ride.pitch;d.body.rotation.z=ride.roll;
     d.body.position.y=d.bodyRest+ride.heave;

@@ -4,7 +4,7 @@ import timings from "./cinematic/scene-visemes.json" with {type:"json"};
 
 const options=[
   ["night","What brought you out tonight?"],["route","What’s your call for this run?"],
-  ["invite","You riding with me?"],["later","Catch you at the line."]
+  ["invite","So what happens if we win?"],["later","Catch you at the line."]
 ];
 
 export function pubConversation(screen,caption,signal,enabled,depart,acceptRide){
@@ -42,14 +42,14 @@ export function pubConversation(screen,caption,signal,enabled,depart,acceptRide)
   function say(entries,action){clip?.pause();queue=entries;after=action;next();}
   function greet(id){
     if(!id)return;activePerson=passengerById(id);choices.hidden=false;names.hidden=true;find.setAttribute("aria-expanded","false");
-    say([["driver-hello",true,words["driver-hello"]],[id+"-yard-intro",false,activePerson.intro]]);
+    say([["driver-hello",true,words["driver-hello"]],[id+"-hello",false,words[id+"-hello"]]]);
   }
   function reply(key){
     if(!activePerson)return;
     const p=activePerson;
     if(key==="night")say([["driver-night",true,words["driver-night"]],[p.id+"-pub",false,words[p.id+"-pub"]]]);
     if(key==="route")say([["driver-question",true,options[1][1]],[p.id+"-yard-brief",false,p.brief]]);
-    if(key==="invite")say([["driver-invite",true,options[2][1]],[p.id+"-yard-ride",false,p.ride,()=>acceptRide(p)]],()=>depart());
+    if(key==="invite")say([["driver-stakes",true,options[2][1]],[p.id+"-stakes",false,words[p.id+"-stakes"],()=>acceptRide(p)],["driver-deal",true,words["driver-deal"]]],()=>depart());
     if(key==="later")say([["driver-later",true,words["driver-later"]]],()=>{pub.leave();reset();});
   }
   window.addEventListener("keydown",event=>{

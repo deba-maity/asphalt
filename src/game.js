@@ -1,6 +1,7 @@
+import {dressRoadBike} from "./road-riders.js";
 import { bodyContact } from "./contact.js";
 import { TrafficPasses } from "./traffic-passes.js";
-import { openingCountdown,getawayBeat } from "./getaway-timeline.js";
+import { openingDuration,getawayBeat } from "./getaway-timeline.js";
 import { eventLaps } from "./race-format.js";
 import { advanceService, beginService, paintPitBoxes, serviceRemaining } from "./pit-lane.js";
 import {courseWarmup} from "./course-warmup.js";
@@ -444,6 +445,7 @@ export class Game {
         thisGame.previewFrame = requestAnimationFrame(tick);
     }
     const thisGame = this;
+    dressRoadBike(vehicle)?.ready.then(wake);
     const down = (event) => {
       turn+=entranceTurn*Math.exp(-4*time);entranceTurn=0;
       drag = { id: event.pointerId, x: event.clientX };
@@ -499,6 +501,7 @@ export class Game {
         document.removeEventListener("visibilitychange", visibility);
         observer.disconnect();
         this.gpuResources.remember(scene);
+        vehicle.userData.roadCast?.dispose();
 
         scene.traverse((o) => {
           if (
@@ -651,7 +654,9 @@ export class Game {
     const competitive = ["race", "sprint"].includes(config.mode.id);
     this.player.passengerId = config.passengerId ?? null;
     this.startGrid=competitive ? startGrid(this.world,this.player.passengerId) : null;
-    seatBikePassenger(this.player.mesh,passengerById(this.player.passengerId));
+    const ridingWith=this.getaway?{id:"courier",name:"Courier",color:"#42564e"}:passengerById(this.player.passengerId);
+    seatBikePassenger(this.player.mesh,ridingWith);
+    dressRoadBike(this.player.mesh,this.getaway?"lookout":"driver",ridingWith?.id);
     this.crewDare = createCrewDare(this.player.passengerId, config.mode.id);
     if (this.lapGoal() > 1) paintPitBoxes(this.world);
     if (competitive) {
@@ -700,7 +705,7 @@ export class Game {
 
     this.phase = "countdown";
 
-    this.countdown = config.mode.id === "escape" && !config.network ? openingCountdown :
+    this.countdown = config.mode.id === "escape" && !config.network ? openingDuration(this) :
       config.flagDropped && !config.network && ["race","sprint"].includes(config.mode.id) ? 0 : 3.2;
 
     this.elapsed = 0;
@@ -816,6 +821,11 @@ export class Game {
         applyStreetLighting(detail, this.world.streetLighting);
         detail.position.copy(mesh.position); detail.quaternion.copy(mesh.quaternion);
         detail.scale.copy(mesh.scale);detail.visible = mesh.visible;
+        if(mesh.userData.roadCast){
+          const {driver,passenger}=mesh.userData.roadCast;
+          const person=passengerById(passenger) || (passenger?{id:passenger,name:"Courier",color:"#42564e"}:null);
+          seatBikePassenger(detail,person);dressRoadBike(detail,driver,passenger);
+        }
         detail.userData.presentationFPS=this.targetFPS;
         animateVehicle(detail, actor.speed, actor.boosting, this.time || 0, -actor.steerInput,
           actor.acceleration < -2, actor.drifting, 1/30);
@@ -939,6 +949,7 @@ export class Game {
     } else {
       a.passengerId = rivalPassenger(i, this.config.passengerId);
       seatBikePassenger(a.mesh,passengerById(a.passengerId));
+      dressRoadBike(a.mesh,rivalDrivers[i].toLowerCase(),a.passengerId);
       a.raceLane = ((i % 3) - 1) * 3.2;
 
       // Leave the center lane open for the player's launch. Racers keep their
@@ -1541,6 +1552,14 @@ export class Game {
     this.updateShortcutGuide();
   }
 
+  dressRemoteCrew(actor,passengerId){
+    const competitive=this.config.mode.id==="race" || this.config.mode.id==="sprint";
+    const person=this.getaway?{id:"courier",name:"Courier",color:"#42564e"}:competitive?passengerById(passengerId):null;
+    actor.passengerId=person?.id??null;
+    seatBikePassenger(actor.mesh,person);
+    dressRoadBike(actor.mesh,this.getaway?"lookout":"driver",actor.passengerId);
+  }
+
   remotePosition(id, data) {
     if(!this.running || !this.world || !data || ![data.x,data.z,data.rotation,data.speed].every(Number.isFinite)) return;
     let a = this.remotes.get(id);
@@ -1550,6 +1569,7 @@ export class Game {
 
       a = this.makeActor(spec, data.color || "#ffffff", false, "LAN DRIVER");
 
+      this.dressRemoteCrew(a,data.passengerId);
       a.remote = true;
 
       this.remotes.set(id, a);
@@ -1575,6 +1595,7 @@ export class Game {
     const spec = vehicles.find((v) => v.name === player.vehicle) || vehicles[0];
 
     const a = this.makeActor(spec, player.color, false, player.name);
+    this.dressRemoteCrew(a,player.passengerId);
 
     a.remote = true;
 
@@ -1755,10 +1776,10 @@ export class Game {
     if(this.getaway && getawayBeat(this)==="bank"){
       const crew=this.getaway.crew;
       if(crew.bankLoading && !crew.bank){this.renderer.clear();return;}
-      crew.bankShot=crew.bank?.render(this,crew,Math.max(0,openingCountdown-this.countdown));
+      crew.bankShot=crew.bank?.render(this,crew,Math.max(0,openingDuration(this)-this.countdown));
       if(crew.bankShot){
-        if(this.countdown<openingCountdown-1.25)crew.curb.warm(this,crew);
-        if(this.countdown<openingCountdown-2.8 && !crew.roadWarm){
+        if(this.countdown<openingDuration(this)-1.25)crew.curb.warm(this,crew);
+        if(this.countdown<openingDuration(this)-2.8 && !crew.roadWarm){
           crew.warmRoad??=courseWarmup(this);crew.roadWarm=crew.warmRoad();if(crew.roadWarm)crew.warmRoad=null;
         }
         return;
@@ -2020,17 +2041,20 @@ export class Game {
       ? THREE.MathUtils.smoothstep(this.countdown, .85, 3.2) : 0;
     const rear=this.phase==="play" && !player.pit && !!(this.keys.KeyC || this.touch.KeyC || this.rearPad);
     if(rear!==this.lookingBack){this.cameraReady=false;this.lookingBack=rear;}
-    const back = rear ? -5.8 : 7.3 + Math.min(speed * .023, 1.15) - grid * 2.5 + (this.reducedMotion ? 0 : (player.nitroPressure||0)*.55);
-    const lateral = grid * 3.8;
+    const bike=player.spec.kind==="bike",pressure=player.nitroPressure||0;
+    const boom=bike?4.24+Math.min(speed*.015,.64):7.3+Math.min(speed*.023,1.15);
+    const back=rear?(bike?-4.05:-5.8):boom-grid*(bike?1.4:2.5)+(this.reducedMotion?0:pressure*(bike?.36:.55));
+    const shoulder=bike ? (player.mesh.userData.pillion?.visible ? .68 : .36) : 0;
+    const lateral=grid*3.8+shoulder*(1-grid);
     const grade = THREE.MathUtils.clamp(
       -(player.roadSlopeX || 0) * sin - (player.roadSlopeZ || 0) * cos, -.30, .30,
     );
     const desired = chasePosition.set(p.x + sin * back + cos * lateral,
-      p.y + 2.55 + Math.min(speed * .009, .4) - grid * 1.15 - grade * back * .42,
+      p.y + (bike?1.76:2.55) + Math.min(speed * (bike?.004:.009),bike?.21:.4) - grid * 1.15 - grade * back * .42,
       p.z + cos * back - sin * lateral);
-    const lookAhead = rear ? -7.1 : 3.3 + Math.min(speed * .04, 2.1) - grid * 2.9;
+    const lookAhead=rear?(bike?-4.8:-7.1):(bike?1.85:3.3)+Math.min(speed*(bike?.025:.04),bike?1.18:2.1)-grid*(bike?1.65:2.9);
     const look = chaseAim.set(p.x - sin * lookAhead,
-      p.y + 1.12 + grade * lookAhead * .72, p.z - cos * lookAhead);
+      p.y + (bike?1.08:1.12) + grade * lookAhead * .72, p.z - cos * lookAhead);
     if(this.startGrid){
       this.startGrid.update(this);
       if(!rear)this.startGrid.frame(this,desired,look);
@@ -2059,7 +2083,7 @@ export class Game {
     }
     this.shake = Math.max(0, this.shake - dt * 2.7);
     this.camera.lookAt(target);
-    const fov = this.reducedMotion ? 63 : 59 + Math.min(speed * .14, 8) + (player.nitroPressure||0)*7.2;
+    const fov=this.reducedMotion?(bike?57:63):(bike?53:59)+Math.min(speed*.14,bike?6:8)+pressure*(bike?6:7.2);
     this.camera.fov = damp(this.camera.fov, fov, 5, dt);
     this.camera.updateProjectionMatrix();
   }

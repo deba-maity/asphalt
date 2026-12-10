@@ -9,9 +9,9 @@ import numpy as np
 
 def read_take(path):
     data = bytearray(Path(path).read_bytes())
-    # These two CMU exports have no analog channels. Their parameter block
+    # These CMU exports have no analog channels. Their parameter block
     # specifies five samples per point frame but their legacy header says one.
-    if Path(path).stem in ("20_02", "20_11") and struct.unpack_from("<H", data, 4)[0] == 0:
+    if Path(path).stem in ("20_02", "20_11", "35_06") and struct.unpack_from("<H", data, 4)[0] == 0:
         struct.pack_into("<H", data, 18, 5)
     reader = c3d.Reader(BytesIO(data))
     labels = [name.strip() for name in reader.point_labels]

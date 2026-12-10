@@ -163,15 +163,40 @@ export function createYard(game, host, map) {
     if(!parents.has(end))return [];
     const path=[[x,z]];
     for(let k=end;k!==start;k=parents.get(k))path.push(k.split(",").map(v=>Number(v)/2));
-    return path.reverse();
+    path.reverse();
+    const marks=[[player.x,player.z],...path],corners=[marks[0]];
+    const clear=(a,b)=>{
+      const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.10);
+      for(let i=1;i<=n;i++)if(!inside(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;
+      return true;
+    };
+    for(let i=0;i<marks.length-1;){
+      let next=marks.length-1;while(next>i+1 && !clear(marks[i],marks[next]))next--;
+      corners.push(marks[next]);i=next;
+    }
+    const curve=[],mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+    for(let i=1;i<corners.length-1;i++){
+      const a=corners[i-1],c=corners[i],b=corners[i+1];
+      const before=Math.hypot(c[0]-a[0],c[1]-a[1]),after=Math.hypot(c[0]-b[0],c[1]-b[1]);
+      const radius=Math.min(.52,before*.30,after*.30);
+      if(radius<.03){curve.push(c);continue;}
+      const start=mix(c,a,radius/before),end=mix(c,b,radius/after);
+      const arc=[start];
+      for(const u of [.25,.5,.75,1])arc.push(mix(mix(start,c,u),mix(c,end,u),u));
+      if(arc.every((p,j)=>inside(...p) && (!j || clear(arc[j-1],p))))curve.push(...arc);
+      else curve.push(c);
+    }
+    curve.push(corners.at(-1));return curve;
   }
   function pathToPerson(person){
     const offsets=[[0,1.4],[1,1],[-1,1],[1.4,0],[-1.4,0],[1,-1],[-1,-1],[0,-1.4]];
-    let best=[];
+    let best=[],nearest=Infinity;
     for(const [dx,dz] of offsets){
       const x=Math.round((person.x+dx)*2)/2,z=Math.round((person.z+dz)*2)/2;
       const route=pathTo(x,z);
-      if(route.length && (!best.length || route.length<best.length))best=route;
+      let length=0,from=[player.x,player.z];
+      for(const p of route){length+=Math.hypot(p[0]-from[0],p[1]-from[1]);from=p;}
+      if(route.length && length<nearest){best=route;nearest=length;}
     }
     return best;
   }
@@ -195,7 +220,8 @@ export function createYard(game, host, map) {
     if(driver){
       driver.root.position.copy(player);
       driver.root.rotation.y+=Math.atan2(Math.sin(heading-driver.root.rotation.y),Math.cos(heading-driver.root.rotation.y))*(1-Math.exp(-13*dt));
-      driver.pose(clock,travel,speed);
+      const voice=speech?.person==="driver"?mouthAt(speech.id,speech.time):0;
+      driver.pose(clock,travel,speed,{talk:voice*.57,mouth:voice});
     }
     footShadow.position.set(player.x,.009,player.z);
     for(const [i,p] of stops.entries()){
@@ -206,11 +232,12 @@ export function createYard(game, host, map) {
       const speaker=speech?.person===p.id,level=speaker?mouthAt(speech.id,speech.time):0;
       actor.pose(clock+i*.65,0,0,{talk:speaker?.12+.48*level:.09,look:talking?.08*Math.sin(clock*.9+i):.17*Math.sin(clock*.47+i),mouth:level,
         reach:!talking && ["mira","hana","jules"].includes(p.id)?.35+.45*activity:0,crouch:!talking && p.id==="vega"?.22*activity:0});
-      if(speaker && driver){
+      if(speech?.partner===p.id && driver){
         const line={id:speech.id,start:clock-speech.time,end:clock-speech.time+speech.duration};
-        converse?.(actor,clock,line,1);
+        const speakerActor=speaker?actor:driver;
+        converse?.(speakerActor,clock,line,speaker?1:0);
         driver.bones.Bip01LEye.getWorldPosition(handTarget);actor.attend(handTarget,.84);
-        actor.speak(speech.id,speech.time,speech.id.endsWith("-ride")?.52:.14);
+        speakerActor.speak(speech.id,speech.time,speech.id.endsWith("-stakes")?.53:.23);
         actor.bones.Bip01REye.getWorldPosition(handTarget);driver.attend(handTarget,.75);
       }
       if(p.id==="mira" && !talking){

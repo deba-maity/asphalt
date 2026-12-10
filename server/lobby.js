@@ -2,6 +2,8 @@ import { WebSocketServer } from 'ws';
 import { eventLaps } from "../src/race-format.js";
 import { maps, modes, vehicles } from '../src/data.js';
 
+import crew from "../src/cinematic/yard-dialogue.json" with {type:"json"};
+const passenger=id=>typeof id==="string" && Object.hasOwn(crew,id)?id:null;
 const vehicleNames=new Set(vehicles.map(v=>v.name));
 const mapNames=new Set(maps.map(m=>m.id));
 const modeNames=new Set(modes.map(m=>m.id));
@@ -34,7 +36,7 @@ export function installLobby(http) {
     if(ws.bufferedAmount>65536){ws.close(1013,'Connection too slow');return;}
     ws.send(JSON.stringify(data));
   };
-  const list=r=>[...r.players.values()].map(({id,name,vehicle,color,ready})=>({id,name,vehicle,color,ready}));
+  const list=r=>[...r.players.values()].map(({id,name,vehicle,color,ready,passengerId})=>({id,name,vehicle,color,ready,passengerId}));
   const host=r=>r.players.keys().next().value;
   const broadcast=(r,msg,except)=>{for(const p of r.players.values()) if(p.ws!==except) send(p.ws,msg);};
   const publish=r=>broadcast(r,{type:'players',host:host(r),players:list(r)});
@@ -56,13 +58,15 @@ export function installLobby(http) {
         if(r?.players.size>=4) return error('Lobby is full.');
         if(r && r.state.phase==='countdown') return error('This crew is racing. Join after the race.');
         if(!r){r={players:new Map(),state:{phase:'lobby'}};rooms.set(code,r);}
-        current=code;r.players.set(id,{id,ws,name:text(msg.name,'Driver',14),vehicle:vehicle(msg.vehicle),color:color(msg.color),ready:false});
+        current=code;r.players.set(id,{id,ws,name:text(msg.name,'Driver',14),vehicle:vehicle(msg.vehicle),color:color(msg.color),passengerId:passenger(msg.passengerId),ready:false});
         send(ws,{type:'joined',id,room:code,host:host(r),state:r.state,players:list(r)});publish(r);return;
       }
       const r=rooms.get(current),p=r?.players.get(id);if(!p) return;
       if(msg.type==='setup') {
         if(r.state.phase==='countdown') return;
-        p.vehicle=vehicle(msg.vehicle);p.color=color(msg.color);p.ready=msg.ready===true;publish(r);
+        p.vehicle=vehicle(msg.vehicle);p.color=color(msg.color);
+        if(Object.hasOwn(msg,"passengerId"))p.passengerId=passenger(msg.passengerId);
+        p.ready=msg.ready===true;publish(r);
       } else if(msg.type==='start') {
         if(host(r)!==id) return error('Only the crew host can start the race.');
         if(!mapNames.has(msg.map)||!modeNames.has(msg.mode)) return error('Choose an available map and mode.');
@@ -71,7 +75,7 @@ export function installLobby(http) {
       } else if(msg.type==='position') {
         if(r.state.phase!=='countdown'||now-lastPosition<30) return;
         const data=cleanPosition(msg.data);if(!data) return;
-        data.vehicle=p.vehicle;data.color=p.color;lastPosition=now;
+        data.vehicle=p.vehicle;data.color=p.color;data.passengerId=p.passengerId;lastPosition=now;
         broadcast(r,{type:'position',id,data},ws);
       } else if(msg.type==='event' && msg.event?.type==='finish') {
         if(r.state.phase!=='countdown'||!number(msg.event.time,0,86400)) return;

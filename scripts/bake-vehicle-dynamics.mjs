@@ -74,7 +74,7 @@ try{
       await loadVehicleDetail(spec);
       const model=createVehicle(spec,spec.color,spec===patrol);
       if(!model.userData.asset)throw Error("Detail did not load: "+spec.id);
-      const started=performance.now(),footprint=modelFootprint(model);
+      const started=performance.now(),footprint=modelFootprint(model.userData.roadRig,model.userData.roadRig);
       timings[spec.id]=round(performance.now()-started);
       hulls[spec.id]={asset:spec.asset,profile:spec.profile,points:footprint.points.map(p=>[round(p.x),round(p.z)]),bottom:round(footprint.bottom),top:round(footprint.top)};
       if(!axles[spec.asset]){
