@@ -1183,7 +1183,7 @@ export function animateVehicle(
     // A yaw to the right is negative around Y. Banking to the right is
     // likewise negative around Z, with the road shadow level under the tyres.
     const lean = steering * .49 * Math.min(1, Math.abs(speed) / 14);
-    d.leanRig.rotation.z = damp(d.leanRig.rotation.z, lean + .028 * d.rider.footDown, 7, dt);
+    d.leanRig.rotation.z = damp(d.leanRig.rotation.z, lean + .028 * d.rider.footDown * (1 - .83 * (d.rider.backing || 0)), 7, dt);
     bankShadow(d,d.leanRig.rotation.z,d.rider.footDown);
     d.roadCast?.update(time);
   } else if (d.body) {

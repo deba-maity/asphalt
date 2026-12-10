@@ -13,6 +13,13 @@ export function pubWalk(floor,driver,people,camera){
     return state;
   }
   function distance(role){const p=people.get(role).root.position;return Math.hypot(p.x-state.x,p.z-state.z);}
+  const personalSpace=.52;
+  function aisle(x,z){
+    for(const {root} of people.values()){
+      if(Math.hypot(root.position.x-x,root.position.z-z)<personalSpace)return false;
+    }
+    return true;
+  }
   function nearest(){return state?[...people.keys()].filter(id=>distance(id)<1.83).sort((a,b)=>distance(a)-distance(b))[0]:null;}
   function visit(id){
     if(!state || !people.has(id))return false;
@@ -23,7 +30,7 @@ export function pubWalk(floor,driver,people,camera){
       const yaw=person.rotation.y+offset;
       const x=person.position.x+1.16*Math.sin(yaw),z=person.position.z+1.16*Math.cos(yaw);
       target.set(x,0,z);if(from.distanceTo(target)+Math.abs(offset)*.23>=score)continue;
-      const route=floor.route(from,target);if(!route)continue;
+      const route=floor.route(from,target,aisle);if(!route)continue;
       const cost=route.getLength()+Math.abs(offset)*.23;if(cost<score){best=route;score=cost;}
     }
     if(!best)return false;path=best;travel=0;headingTo=id;state.partner=null;return true;
@@ -41,7 +48,7 @@ export function pubWalk(floor,driver,people,camera){
     if(best){visit(best);return;}
     ray.setFromCamera({x,y},camera);
     if(!ray.ray.intersectPlane(ground,target))return;
-    const route=floor.route(pos.set(state.x,0,state.z),target);
+    const route=floor.route(pos.set(state.x,0,state.z),target,aisle);
     if(route){path=route;travel=0;headingTo=null;state.partner=null;}
   }
   function talk(id=nearest()){
@@ -73,7 +80,15 @@ export function pubWalk(floor,driver,people,camera){
       const norm=Math.max(1,magnitude),ease=1-Math.exp(-dt*(magnitude?7:13));
       s.vx+=(input.x*pace/norm-s.vx)*ease;s.vz+=(input.z*pace/norm-s.vz)*ease;
     }
-    const x=s.x+s.vx*dt,z=s.z+s.vz*dt;
+    let x=s.x+s.vx*dt,z=s.z+s.vz*dt;
+    // Slide along a guest's shoulder when brushing past them. A direct
+    // approach stops within speaking distance, with both sets of feet clear.
+    if(magnitude>.13 || !path)for(const {root} of people.values()){
+      const dx=x-root.position.x,dz=z-root.position.z,length=Math.hypot(dx,dz);
+      if(length<personalSpace && length>.0001){
+        x=root.position.x+personalSpace*dx/length;z=root.position.z+personalSpace*dz/length;
+      }
+    }
     const nx=floor.open(x,s.z)?x:s.x,nz=floor.open(nx,z)?z:s.z;
     const step=Math.hypot(nx-s.x,nz-s.z);s.distance+=step;s.pace=dt?step/dt:0;s.x=nx;s.z=nz;
     if(arrived && distance(arrived)<2.05)talk(arrived);

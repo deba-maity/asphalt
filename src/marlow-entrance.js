@@ -32,7 +32,7 @@ export function buildMarlow(group,facade,interior,{mesh,std,basic}){
   box(group,floorMat,0,-.055,midZ,half*2,.10,depth);
   const floor=panel(group,interiorMat,0,.006,midZ,half*2,depth,0,0,1,.286);floor.rotation.x=-Math.PI/2;
   panel(group,interiorMat,0,high/2,back,half*2,high,0,.286,1,1);
-  box(group,plaster,0,high+.10,midZ,half*2,.20,depth);
+  box(group,plaster,0,high+.10,midZ-.05,half*2,.20,depth-.10);
   for(const side of [-1,1]){
     const wall=panel(group,interiorMat,side*half,high/2,midZ,depth,high,.084,.286,.325,1);
     wall.rotation.y=-side*Math.PI/2;
@@ -49,7 +49,7 @@ export function buildMarlow(group,facade,interior,{mesh,std,basic}){
     box(group,trim,returnX,.11,doorZ-.17,half-boundary,.22,.080);
     box(group,brass,side*boundary,doorHeight/2,doorZ,.11,doorHeight+.12,.17);
   }
-  box(group,trim,0,(doorHeight+high)/2,doorZ-.06,2*boundary,high-doorHeight,.12);
+  box(group,trim,0,(doorHeight+high)/2,doorZ-.12,2*boundary,high-doorHeight,.12);
   box(group,brass,0,high-.17,doorZ-.18,half*2,.048,.04);
   box(group,brass,0,doorHeight,doorZ,2*boundary+.10,.11,.17);
   const leaves=[];

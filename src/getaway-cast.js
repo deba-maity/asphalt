@@ -5,7 +5,7 @@ import seatCapture from "./cinematic/getaway-seat.json" with {type:"json"};
 import runCapture from "./cinematic/getaway-run.json" with {type:"json"};
 import phrasing from "./cinematic/street-phrasing.json" with {type:"json"};
 import {loadModel} from "./model-loader.js";
-import {acquireCloseup,acquireDriverJacket} from "./closeup-material.js";
+import {acquireCloseup,dressPerformer} from "./closeup-material.js";
 import {sampleSpeech} from "./scene-speech.js";
 
 import driverFile from "./models/street-life/commuter.glb?url&race-model";
@@ -17,8 +17,9 @@ import starterFile from "./models/starter.glb?url&race-model";
 import courierFile from "./models/getaway/courier.glb?url&race-model";
 import lookoutFile from "./models/getaway/lookout.glb?url&race-model";
 const files={driver:driverFile,partner:partnerFile,officer:officerFile,courier:courierFile,lookout:lookoutFile,
-  knox:driverFile,switch:courierFile,reyes:partnerFile,jett:lookoutFile,nine:starterFile};
+  mechanic:courierFile,knox:driverFile,switch:courierFile,reyes:partnerFile,jett:lookoutFile,nine:starterFile};
 const crewModels=import.meta.glob("./models/crew/*.glb",{eager:true,import:"default",query:"?url&race-model"});
+files.patrolPartner=crewModels["./models/crew/hana.glb"];
 const pending=new Map();
 const smooth=THREE.MathUtils.smoothstep;
 
@@ -64,14 +65,7 @@ export async function getawayPerformer(role,closeup=false) {
       portrait=detail;for(const face of faces)face.material=detail.material;
     });
   }
-  let wardrobe;
-  async function dressDriver(){
-    const clothes=[];body.traverse(n=>{if(n.isSkinnedMesh && n.material?.name==="m014_body")clothes.push(n);});
-    if(!clothes.length)return;
-    wardrobe=await acquireDriverJacket(clothes[0].material);
-    if(wardrobe)for(const mesh of clothes)mesh.material=wardrobe.material;
-  }
-  await Promise.all([closeup&&focusFace(),role==="driver"&&dressDriver()]);
+  const [wardrobe]=await Promise.all([dressPerformer(body,role),closeup && focusFace()]);
   const mixer=new THREE.AnimationMixer(body);
   const actions={};
   for(const action of motion.animations.filter(c=>c.name==="walk" || c.name==="wait"))
@@ -94,6 +88,8 @@ export async function getawayPerformer(role,closeup=false) {
     joint.quaternion.premultiply(delta.setFromAxisAngle(axis,angle));
   }
   const walking=walkingPerformance(role),restingHands={L:[],R:[]};
+  let lastStride=0;
+  const footfall={count:0,side:"L",pace:0};
   function pose(seconds,metres=0,pace=0,{climb=0,reach=0,talk=0,look=0,nod=0,crouch=0,dance=0,cheer=0,drink=0,mouth=0,beat=seconds*6.04,hurry=0,onFoot=true}={}){
     if(root.userData.roadHelmet)root.userData.roadHelmet.visible=false;
     for(let i=shiftCount-1;i>=0;i--)shifts[i].joint.position.copy(shifts[i].position);
@@ -126,10 +122,20 @@ export async function getawayPerformer(role,closeup=false) {
     if(contacts.length && onFoot && !dance){
       const upright=(1-crouch)*(1-climb)*(1-cheer*.8);
       if(pace<.42 && upright>.01)idleBalance(seconds,(1-smooth(pace,.04,.42))*upright);
-      const step=walking.move(root,seconds,metres,pace);
+      const step=walking.move(root,seconds,metres,pace,running,runCapture.stride);
+      if(step)lastStride=step.phase;
       if(step && running<1)applyWalk(step,1-running);
       else releaseSteps();
-      if(running>0)capturedRun(metres,running);
+      if(running>0)capturedRun(step?.phase??metres/runCapture.stride,running,step?.reset);
+      else for(const leg of contacts)for(const mark of leg.runSupport)mark.planted=false;
+      for(const [i,leg] of contacts.entries()){
+        const support=THREE.MathUtils.lerp(step?.pose[42+i]??0,leg.runWeight||0,running);
+        if(!step || step.reset || pace<.23){leg.loaded=support>.45;continue;}
+        if(support<.22)leg.loaded=false;
+        if(support>.62 && !leg.loaded){
+          leg.loaded=true;footfall.count++;footfall.side=leg.side;footfall.pace=pace;
+        }
+      }
     }else{walking.reset();releaseSteps();}
     if(dance && contacts.length){
       for(const [i,leg] of contacts.entries()){
@@ -229,6 +235,16 @@ export async function getawayPerformer(role,closeup=false) {
     }
     solve(upper,lower,hand,destination,side==="R"?-1:1,bendToward);
   }
+  const contactRotation=new THREE.Quaternion(),contactOffset=new THREE.Vector3(),contactWrist=new THREE.Vector3();
+  function holdHand(side,mark){
+    const prefix="Bip01"+side,hand=bones[prefix+"Hand"];
+    hand.getWorldQuaternion(contactRotation);hand.getWorldPosition(contactWrist);
+    bones[prefix+"Finger21"].getWorldPosition(contactOffset).sub(contactWrist);
+    contactWrist.subVectors(mark,contactOffset);
+    reachFor(side,contactWrist,undefined,.22);
+    rememberJoint(hand);hand.parent.getWorldQuaternion(q).invert();
+    hand.quaternion.copy(q).multiply(contactRotation);
+  }
   const palmSide=new THREE.Vector3(),palmLong=new THREE.Vector3(),palmUp=new THREE.Vector3();
   const palmMatrix=new THREE.Matrix4(),oldPalm=new THREE.Quaternion(),newPalm=new THREE.Quaternion();
   const palmLength={L:0,R:0};
@@ -287,6 +303,25 @@ export async function getawayPerformer(role,closeup=false) {
       spine.parent.getWorldQuaternion(q).invert();bestAxis.applyQuaternion(q);
       rememberJoint(spine);spine.quaternion.premultiply(delta.setFromAxisAngle(bestAxis,angle*weight));
     }
+  }
+  function balanceLoad(weight){
+    if(weight<=0)return;
+    // The bag pulls down the right shoulder. Counterbalance at the waist
+    // while the unloaded arm and shoulder continue their measured stride.
+    const swing=Math.sin(lastStride*Math.PI*2);
+    accent(bones.Bip01Spine,0,0,1,-.076*weight);
+    accent(bones.Bip01Spine1,0,0,1,-.036*weight);
+    accent(bones.Bip01Spine2,0,1,0,weight*(.053-.033*swing));
+    accent(bones.Bip01RClavicle,0,0,1,weight*(.105+.025*swing));
+    accent(bones.Bip01LUpperArm,0,0,1,.09*weight);
+    accent(bones.Bip01Neck,0,0,1,.082*weight);
+  }
+  function leanToContact(landmark,target,weight){
+    if(weight<=0)return;
+    // Rotate the seated torso around the lumbar spine. The pelvis and both
+    // feet keep their marks on the saddle and the passenger pegs.
+    aimJoint(bones.Bip01Spine1,landmark,target,weight*.28);
+    aimJoint(bones.Bip01Spine,landmark,target,weight);
   }
   function kissPosture(lean,tilt,eyes){
     accent(bones.Bip01Spine1,1,0,0,lean*.52);
@@ -383,14 +418,17 @@ export async function getawayPerformer(role,closeup=false) {
   }
   const runnerDirection=new THREE.Vector3(),runnerEnd=new THREE.Vector3(),runnerFrame=new THREE.Quaternion();
   const anchor=new THREE.Vector3(),previousSole=new THREE.Quaternion();
-  function capturedRun(metres,weight){
-    const phase=THREE.MathUtils.euclideanModulo(metres/runCapture.stride,1)*runCapture.frames;
+  const runPoint=new THREE.Vector3(),runOffset=new THREE.Vector3(),runKnee=new THREE.Vector3(),runFoot=new THREE.Vector3();
+  function capturedRun(stridePhase,weight,reset){
+    const phase=THREE.MathUtils.euclideanModulo(stridePhase,1)*runCapture.frames;
     const first=Math.floor(phase),next=(first+1)%runCapture.frames,f=phase-first;
     function sample(key,channel=0,width=1){
       const values=runCapture.tracks[key];
       return THREE.MathUtils.lerp(values[first*width+channel],values[next*width+channel],f)*.001;
     }
     root.getWorldQuaternion(runnerFrame);
+    body.position.x+=sample("sway")*weight;
+    accent(bones.Bip01Pelvis,0,1,0,sample("hipYaw")*weight);
     accent(bones.Bip01Spine1,1,0,0,sample("lean",0,3)*weight);
     accent(bones.Bip01Spine1,0,0,1,sample("lean",1,3)*weight);
     accent(bones.Bip01Spine2,0,1,0,sample("lean",2,3)*weight);
@@ -405,16 +443,42 @@ export async function getawayPerformer(role,closeup=false) {
       rememberJoint(foot);foot.parent.getWorldQuaternion(q).invert();
       foot.quaternion.copy(q).multiply(runnerFrame).multiply(leg.rotation);
       accent(foot,1,0,0,pitch);
+      accent(foot,0,1,0,sample(leg.side+"toeAngle"));
       if(weight<1)foot.quaternion.slerp(previousSole,1-weight);
       foot.getWorldPosition(anchor);root.worldToLocal(anchor);
       const contactDepth=leg.ankle.y*Math.cos(pitch)+(pitch>0?.17:-.064)*Math.sin(pitch);
       sole=Math.min(sole,anchor.y-contactDepth);
     }
     body.position.y+=(sample("flight")-sole)*weight;
+    // A running heel lands before the ball takes the load. Track them
+    // independently so rolling the shoe forward never pins it flat.
+    for(const leg of contacts){
+      let strength=0;leg.runWeight=0;runOffset.set(0,0,0);
+      for(const mark of leg.runSupport){
+        const recorded=sample(mark.track);leg.runWeight=Math.max(leg.runWeight,recorded);
+        const support=recorded*weight;
+        if(reset || support<.12)mark.planted=false;
+        if(support<.12)continue;
+        leg.foot.localToWorld(runPoint.copy(mark.local));
+        if(!mark.planted){
+          if(support<.33)continue;
+          mark.world.copy(runPoint);mark.planted=true;
+        }
+        runPoint.subVectors(mark.world,runPoint);runPoint.y=0;
+        runOffset.addScaledVector(runPoint,support);strength+=support;
+      }
+      if(!strength)continue;
+      runOffset.divideScalar(strength).clampLength(0,.16).multiplyScalar(smooth(strength,.12,.72));
+      leg.foot.getWorldQuaternion(previousSole);leg.knee.getWorldPosition(runKnee);
+      leg.foot.getWorldPosition(runFoot).add(runOffset);
+      solve(leg.hip,leg.knee,leg.foot,runFoot,1,runKnee);
+      rememberJoint(leg.foot);leg.foot.parent.getWorldQuaternion(q).invert();
+      leg.foot.quaternion.copy(q).multiply(previousSole);
+    }
   }
 
   const walkBasis=new THREE.Quaternion(),bodyUp=new THREE.Vector3(0,1,0);
-  function bodyTake(frame,weight=1,yaw=0){
+  function bodyTake(frame,weight=1,yaw=0,armSwing=1){
     // Directions are expressed in the captured pelvis frame, so each partner keeps their own proportions.
     root.getWorldQuaternion(runnerFrame);
     walkBasis.setFromAxisAngle(bodyUp,yaw);runnerFrame.multiply(walkBasis);
@@ -433,7 +497,8 @@ export async function getawayPerformer(role,closeup=false) {
       for(const [,upper,lower] of leg.runJoints){
         runnerDirection.fromArray(frame,offset).normalize().applyQuaternion(runnerFrame);
         upper.getWorldPosition(runnerEnd).add(runnerDirection);
-        aimJoint(upper,lower,runnerEnd,weight);offset+=3;
+        const arm=offset>=13+15*i;
+        aimJoint(upper,lower,runnerEnd,weight*(arm?armSwing:1));offset+=3;
       }
       // World-space ankle marks keep the support shoe on the street during the weight transfer.
       gesture.set(frame[offset],leg.ankle.y+frame[offset+1],frame[offset+2]);
@@ -452,7 +517,7 @@ export async function getawayPerformer(role,closeup=false) {
     if(step.reset)releaseSteps();
     body.position.x+=frame[0]*weight;
     accent(bones.Bip01Pelvis,0,1,0,(frame[2]+step.turn)*weight);
-    bodyTake(frame,weight,frame[2]);
+    bodyTake(frame,weight,frame[2],1-step.pivot*.69);
     for(const [i,leg] of contacts.entries()){
       const support=frame[42+i]*weight,roll=-frame[40+i];
       if(support<.22){leg.planted=false;continue;}
@@ -486,8 +551,10 @@ export async function getawayPerformer(role,closeup=false) {
       .map(([key,a,b])=>[side+key,limb(a),limb(b)]);
     const restSole=root.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));
     restSole.y=0;restSole.z+=.085;
+    const heelMark=foot.worldToLocal(root.localToWorld(restSole.clone().add(gesture.set(0,0,-.143))));
     const soleMark=foot.worldToLocal(root.localToWorld(restSole));
-    contacts.push({soleMark,plant:new THREE.Vector3(),planted:false,side,runJoints,hip:bones["Bip01"+side+"Thigh"],knee:bones["Bip01"+side+"Calf"],foot,
+    const runSupport=[[side+"heel",heelMark],[side+"ball",soleMark]].map(([track,local])=>({track,local,world:new THREE.Vector3(),planted:false}));
+    contacts.push({soleMark,runSupport,plant:new THREE.Vector3(),planted:false,side,runJoints,hip:bones["Bip01"+side+"Thigh"],knee:bones["Bip01"+side+"Calf"],foot,
       ankle:root.worldToLocal(foot.getWorldPosition(new THREE.Vector3())),rotation:foot.getWorldQuaternion(new THREE.Quaternion())});
   }
   for(const side of ["L","R"]){
@@ -499,5 +566,5 @@ export async function getawayPerformer(role,closeup=false) {
     }
     layerCount=start;
   }
-  return {role,root,body,bones,pose,focusFace,bodyTake,attend,speak,reachFor,turnPalm,palmLength,pointAt,grasp,enterSeat,leanOnBike,fitBars,kissPosture,stepFoot,dispose};
+  return {role,root,body,bones,pose,footfall,focusFace,bodyTake,attend,speak,reachFor,holdHand,turnPalm,palmLength,pointAt,grasp,enterSeat,leanOnBike,fitBars,balanceLoad,leanToContact,kissPosture,stepFoot,dispose};
 }

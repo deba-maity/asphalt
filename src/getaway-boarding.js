@@ -144,7 +144,7 @@ export class GetawayBoarding {
     const face=car.rotation.y+Math.PI;
     if(t<end){
       this.point.set(-remain*(rear?.54:.26),0,remain*distance).applyQuaternion(car.quaternion);
-      actor.root.position.copy(this.local).add(this.point);actor.root.rotation.y=face-.36*(1-remain);
+      actor.root.position.copy(this.local).add(this.point);actor.root.rotation.set(0,face-.36*(1-remain),0);
       actor.root.visible=true;
       actor.pose(t+i*.28,distance*(1-remain),1.5*distance/end*Math.sqrt(1-q),{hurry:1});
     }else this.motorcycle.perform(actor,rear,smooth(t,rear?1.87:.94,rear?4.33:2.74),t);
@@ -153,6 +153,7 @@ export class GetawayBoarding {
 
   bikeBag(actor,t,packed){
     const {bag}=this.props;
+    actor.balanceLoad(1-packed);
     this.grip.set(-.27,.86,.11+.06*Math.sin(8*t));actor.root.localToWorld(this.grip);
     this.motorcycle.bagHandle(this.point);
     this.grip.lerp(this.point,packed);actor.reachFor("R",this.grip);actor.grasp("R",1);
@@ -162,6 +163,7 @@ export class GetawayBoarding {
 
   carryBag(car,actor,t,metres,pace,fore,width,seat,bike){
     const {bag}=this.props,load=smooth(t,1.02,1.97);
+    actor.balanceLoad(1-load);
     const pendulum=Math.sin(metres*3.27+.6)*Math.min(1,pace/2.2);
     this.grip.set(-.30,.80+.055*pendulum,.045+.10*pendulum);
     actor.root.localToWorld(this.grip);
@@ -197,7 +199,7 @@ export class GetawayBoarding {
           this.heading.subVectors(game.getaway.pad.position,this.point);this.heading.y=0;this.heading.normalize();
           const age=t-end,distance=age*age*1.5;
           actor.root.position.copy(this.point).addScaledVector(this.heading,distance);
-          actor.root.rotation.y=turn(car.rotation.y+Math.PI-.36,Math.atan2(this.heading.x,this.heading.z),smooth(age,0,.43));
+          actor.root.rotation.set(0,turn(car.rotation.y+Math.PI-.36,Math.atan2(this.heading.x,this.heading.z),smooth(age,0,.43)),0);
           actor.pose(t+i,distance,age*3,{hurry:1});
         }
         if(rear)this.bikeBag(actor,t,progress);
@@ -213,6 +215,7 @@ export class GetawayBoarding {
       actor.root.rotation.y=turn(car.rotation.y+s*Math.PI/2,Math.atan2(this.heading.x,this.heading.z),smooth(t,1.27+offset,1.91+offset));
       actor.pose(t+i,walk*distance+i*.27,distance*6*q*(1-q)/(2.9-start),{hurry:1,climb:(bike?.91:.36)*Math.sin(board*Math.PI),crouch:board,reach:open*(1-board)*.62});
       if(!i && board<.76){
+        actor.balanceLoad(walk);
         const swing=.065*Math.sin(walk*distance*4);
         this.grip.set(-.28,.84+swing,.10+swing);actor.root.localToWorld(this.grip);
         actor.reachFor("R",this.grip);actor.grasp("R",1);

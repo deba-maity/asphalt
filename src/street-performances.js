@@ -65,6 +65,11 @@ export function finishPerformances(takes,driver,friend,guest){
       }
     }
   }
+  const fingers=[new THREE.Vector3(),new THREE.Vector3()];
+  const direction=new THREE.Vector3(),handMark=new THREE.Vector3();
+  const pair=[driver,guest],inside=["L","R"];
+  const swinging=[[false,false],[false,false]];
+  let paired=false,lastWalk=-Infinity;
   function linkedWalk(time){
     if(!takes.promenadeWalk)return;
     // The matched left heel strikes are 27 samples apart. The repeat moves
@@ -73,12 +78,41 @@ export function finishPerformances(takes,driver,friend,guest){
     const pace=1.07,phase=wrap(elapsed*pace,cycle);
     const loops=Math.floor(elapsed*pace/cycle);
     const travel=loops*1.355;
-    for(const [role,a] of [driver,guest].entries()){
+    for(const [role,a] of pair.entries()){
       const f=frames[role];takes.promenadeWalk(role,6/24+phase,f);
       const trackedX=.45+f[1],trackedZ=.45-(travel+f[0]+.70);
       a.root.position.set(trackedX,0,trackedZ);
       a.root.rotation.set(0,f[2]+Math.PI/2,0);
-      a.pose(elapsed,0,0);a.bodyTake(f);
+      const speed=1.355*pace/cycle;
+      a.pose(elapsed,travel+phase*1.355/cycle,speed,{onFoot:false});a.bodyTake(f);
+      for(let j=0;j<2;j++){
+        // These channels measure the ankle lift in the paired capture.
+        const lift=f[j?35:20];
+        if(elapsed<lastWalk || elapsed-lastWalk>.30)swinging[role][j]=false;
+        if(lift>.068)swinging[role][j]=true;
+        if(swinging[role][j] && lift<.038){
+          swinging[role][j]=false;a.footfall.count++;a.footfall.side=j?"R":"L";a.footfall.pace=speed;
+        }
+      }
+    }
+    lastWalk=elapsed;
+    if(!paired){
+      for(const [i,a] of pair.entries()){
+        direction.copy(pair[1-i].root.position);a.root.worldToLocal(direction);
+        inside[i]=direction.x>0?"L":"R";
+      }
+      paired=true;
+    }
+    // Match the inside hands after retargeting the paired walk to the two
+    // different arm lengths. Their free arms keep the recorded swing.
+    for(const [i,a] of pair.entries()){
+      a.grasp(inside[i],i?.42:.37);
+      a.bones["Bip01"+inside[i]+"Finger21"].getWorldPosition(fingers[i]);
+    }
+    handMark.lerpVectors(fingers[0],fingers[1],.51);handMark.y+=.065;
+    for(const [i,a] of pair.entries()){
+      target.copy(handMark);target.y+=i?.008:-.008;
+      a.holdHand(inside[i],target);
     }
   }
   return {highFive,linkedWalk};

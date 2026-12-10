@@ -57,3 +57,8 @@
 #driving-feedback[hidden]{display:none;}
 #hud.nitro-active .meter #nitro { background:#b5ffff;box-shadow:0 0 8px #57c7d8; }
 @media(pointer:coarse),(max-width:720px){#driving-feedback{bottom:19%;font-size:15px;}}
+#hud .pit-service[data-live] { top:auto; bottom:clamp(18px,7vh,80px); width:min(92vw,510px); transform:translateX(-50%); background:#141a20ea; }
+.pit-service[data-live] .pit-scene { background:transparent; }
+.pit-service[data-live] .pit-caption { position:static; padding:9px 100px 10px 15px; background:none; }
+.pit-service[data-live] .pit-caption p { font-size:clamp(18px,2.7vw,24px); }
+@media(max-height:480px){#hud .pit-service[data-live]{bottom:8px; width:min(76vw,430px);}.pit-service[data-live] .pit-caption{padding-block:4px;}}

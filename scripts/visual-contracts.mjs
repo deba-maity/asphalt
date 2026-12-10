@@ -195,7 +195,7 @@ try {
     }
     const {Game} = await import('/src/game.js');
     const chase = {
-      player: {mesh:new THREE.Group(), speed:48}, phase:"play", reducedMotion:false, shake:0, keys:{}, touch:{},
+      player: {mesh:new THREE.Group(), spec:vehicles[0], speed:48}, phase:"play", reducedMotion:false, shake:0, keys:{}, touch:{},
       camera:new THREE.PerspectiveCamera(60,16/9,.1,550), cameraAnchor:new THREE.Vector3(),
       cameraVelocity:new THREE.Vector3(), cameraLook:new THREE.Vector3(), cameraReady:false,
     };

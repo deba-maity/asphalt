@@ -619,6 +619,7 @@ export class World {
     sidewalk.userData.worldOwned = true;
 
     g.add(sidewalk);
+    this.gridPavement=[road,edge,sidewalk];
 
     if (this.map.id === "mesa" || this.map.id === "coast") this.addRoadVerge(points);
     this.addRoadMarkings(points);

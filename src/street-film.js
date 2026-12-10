@@ -1,3 +1,4 @@
+import {shoeSounds} from "./footsteps.js";
 import {pubConversation} from "./pub-conversation.js";
 import {powertrain} from "./powertrain.js";
 import {playVoice} from "./street-meet.js";
@@ -10,7 +11,6 @@ const mixes={
   party:new URL("./cinematic/street-party-mix.mp3",import.meta.url).href,
   finish:new URL("./cinematic/street-finish-mix.mp3",import.meta.url).href,
 };
-const footsteps=new URL("./cinematic/paddock-step.mp3",import.meta.url).href;
 const carBoarding=new URL("./cinematic/getaway-door.mp3",import.meta.url).href;
 const bikeBoarding=new URL("./cinematic/getaway-saddle.mp3",import.meta.url).href;
 const finishPoster=new URL("./cinematic/street-finish-poster.webp",import.meta.url).href;
@@ -81,15 +81,15 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   const mix=new Audio(mixes[kind]);mix.loop=opening;
   const beltSounds=opening && spec.kind!=="bike"?Array.from({length:2},()=>new Audio(new URL("./cinematic/cabin-buckle.mp3",import.meta.url).href)):[];
   let nextBelt=0;
-  const shoes=opening?[new Audio(footsteps),new Audio(footsteps)]:[];
+  const shoes=shoeSounds();
   const boarding=opening?new Audio(spec.kind==="bike"?bikeBoarding:carBoarding):null;
   const voiceBank=powertrain(spec),rev=opening?new Audio(new URL(`./engines/${voiceBank.bank}.mp3`,import.meta.url).href):null;
   if(rev){rev.preload="none";rev.preservesPitch=false;}
-  let boardingPlayed=false,revStarted=false,lastFoot=0,footIndex=0;
+  let boardingPlayed=false,revStarted=false;
   let stage=null,voice=null,frame=0,closed=false,time=0,last=null,lastDraw=-1,cue=null;
   const pub=opening?pubConversation(screen,caption,events.signal,audio,leavePub,chosen=>{
     person=chosen;onPassenger?.(chosen);
-  }):null;
+  },spec.kind):null;
   function enterPub(){
     if(!stage || !pub || pub.shown || time>=sequence.depart)return;
     voice?.pause();voice=null;cue=null;
@@ -119,7 +119,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   function close(){
     if(closed)return;
     closed=true;if(slot && !stage){slot.cancelled=true;slot.stage?.dispose();}cancelAnimationFrame(frame);observer.disconnect();events.abort();
-    pub?.close();mix.pause();voice?.pause();boarding?.pause();rev?.pause();for(const clip of [...shoes,...beltSounds])clip.pause();stage?.dispose();screen.remove();
+    pub?.close();mix.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();for(const clip of beltSounds)clip.pause();stage?.dispose();screen.remove();
     for(const el of previous)el.inert=false;
   }
   function finish(skipped){if(closed)return;close();done(skipped);}
@@ -160,16 +160,14 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       const volume=pub?.line?.id ? .14 : cue?.speaker==="Driver" || (cue && person && cue.speaker===person.name) ? .13 : cue ? .22 : revStarted ? .29 : .51;
       mix.volume+=(volume-mix.volume)*(1-Math.exp(-dt*6));
       if(opening){
-        const onFoot=!pub?.shown && (time>3.95 && time<7.10 || time>sequence.depart && time<sequence.board);
-        if((onFoot || pub?.shown && stage.pub.state.pace>.2) && now-lastFoot>455){
-          const shoe=shoes[footIndex++%2];shoe.currentTime=0;shoe.volume=.19;play(shoe);lastFoot=now;
-        }
         if(!boardingPlayed && time>=sequence.board-.72){
           boardingPlayed=true;boarding.volume=.58;play(boarding);
         }
       }
       if(now-lastDraw>=1000/(compact?24:36) && (opening || !reducedMotion || shot!==previousShot) || lastDraw<0){
-        stage.draw(kind,time,sequence,cue,reducedMotion,pub?.line);lastDraw=now;previousShot=shot;
+        stage.draw(kind,time,sequence,cue,reducedMotion,pub?.line);
+        shoes.sync(stage.driver,audio(),.20);shoes.sync(stage.companion,audio(),.14);
+        lastDraw=now;previousShot=shot;
       }
     }
     last=document.hidden?null:now;frame=requestAnimationFrame(update);
@@ -177,7 +175,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   document.addEventListener("visibilitychange",()=>{
     last=null;
     pub?.paused(document.hidden);
-    if(document.hidden){mix.pause();voice?.pause();boarding?.pause();rev?.pause();for(const clip of [...shoes,...beltSounds])clip.pause();}
+    if(document.hidden){mix.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();for(const clip of beltSounds)clip.pause();}
     else if(stage){play(mix);if(revStarted && !rev.ended)play(rev);if(boardingPlayed && time<sequence.grid && !boarding.ended)play(boarding);if(cue && !voice?.ended)play(voice);}
   },options);
   window.addEventListener("keydown",event=>{

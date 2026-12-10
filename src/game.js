@@ -1,3 +1,4 @@
+import {openBikeService} from "./motorcycle-service.js";
 import {dressRoadBike} from "./road-riders.js";
 import { bodyContact } from "./contact.js";
 import { TrafficPasses } from "./traffic-passes.js";
@@ -739,6 +740,7 @@ export class Game {
     this.pinnedTime=0;
 
     this.audio.stop();
+    this.pitPerformance?.close();
     this.startGrid?.dispose();this.startGrid=null;
     this.getaway?.dispose();this.getaway = null;
     if(this.world)this.gpuResources.remember(this.scene);
@@ -1356,6 +1358,9 @@ export class Game {
       a.disabledFor = Math.max(0, a.disabledFor - dt);
       if (a.disabledFor === 0) a.health = 100;
     }
+    if(a.parkedForArrest){
+      this.animateOpponent(a,0,true,dt);return;
+    }
     const steer=this.getaway.drivers.move(this,a,dt);
     this.alignActorToRoad(a);
     if (a.disabledFor <= 0 && bodyContact(player.mesh, a.mesh, a.mesh.userData.footprint, .025)) {
@@ -1709,7 +1714,9 @@ export class Game {
     this.heat = this.pursuit.level;
     if (units.length > this.heat) {
       // The abandoned unit is already well behind the driver when dispatch recalls it.
-      const leaving = units.reduce((back, unit) => Math.abs(unit.pursuitGap) > Math.abs(back.pursuitGap) ? unit : back);
+      const available=units.filter(unit=>!unit.parkedForArrest);
+      if(!available.length)return;
+      const leaving = available.reduce((back, unit) => Math.abs(unit.pursuitGap) > Math.abs(back.pursuitGap) ? unit : back);
       this.actors.splice(this.actors.indexOf(leaving), 1);
       this.gpuResources.remember(leaving.mesh);
       disposeVehicle(leaving.mesh);
@@ -2029,7 +2036,10 @@ export class Game {
 
   }
 
+  openBikeService(kiss,stopNumber){return openBikeService(this,kiss,stopNumber);}
+
   updateCamera(dt) {
+    if(this.pitPerformance?.frame())return;
     if(this.phase==="arrest" || this.phase==="downed"){this.getaway.arrest.camera(this);return;}
     if(this.phase==="extraction"){this.getaway.framePickup(this.camera,this.player);return;}
     if(this.getaway && this.phase==="countdown" && this.countdown>3.2){this.getaway.frameDeparture(this);this.cameraReady=false;return;}
@@ -2232,7 +2242,7 @@ export class Game {
   }
 
   pursuitNote() {
-    if (this.pursuitContact) return this.pinnedTime>.75 ? "HOLD BRAKE TO REVERSE" : "CONTACT";
+    if (this.pursuitContact) return this.pinnedTime>.75 ? (this.player.spec.kind==="bike"?"HOLD BRAKE TO WALK BACK":"HOLD BRAKE TO REVERSE") : "CONTACT";
     if (this.pursuit.clearTime > 0) return "BREAKAWAY · " + Math.ceil(breakawaySeconds - this.pursuit.clearTime) + "S";
     if (this.pursuit.notice > 0) return "LOST A UNIT";
     const patrol=this.getaway?.drivers;

@@ -244,6 +244,13 @@ export class Getaway {
         const dx=p.x-unit.mesh.position.x,dz=p.z-unit.mesh.position.z;
         if (dx*dx+dz*dz<72*72 && dx*fx+dz*fz>-8) {car.yieldUntil=time+3.5;break;}
       }
+      const foot=this.arrest.onFoot && this.arrest.officers[0]?.root;
+      if(foot?.visible && Math.abs(p.y-foot.position.y)<2.1){
+        const dx=foot.position.x-p.x,dz=foot.position.z-p.z,ahead=dx*fx+dz*fz;
+        if(ahead>0 && ahead<32 && Math.abs(dx*fz-dz*fx)<3.9){
+          car.barrierLimit=Math.sqrt(12*Math.max(0,ahead-4.2));
+        }
+      }
       for(const block of this.blocks){
         if(block.passed && time>=block.passedAt+(block.struckAt==null?3.2:1))continue;
         const x=p.x-block.x,z=p.z-block.z, ahead=-x*fx-z*fz;
@@ -427,6 +434,7 @@ export class Getaway {
 
   callout(time) {
     if(this.noticeUntil>time)return this.notice;
+    if(this.arrest.onFoot && !this.arrest.onFoot.returning)return "OFFICER ON FOOT · DRIVE TO BREAK FREE";
     if(this.custodyTime>.25)return "POLICE CLOSING IN · DRIVE TO BREAK FREE";
     if(this.target){
       const fire=this.salvoTime<sweepSeconds?"SPOTLIGHT LOCK":"AIR UNIT FIRING";
@@ -446,10 +454,22 @@ export class Getaway {
 
   checkCapture(game,dt){
     if(game.player.health<=0){this.endChase(game,this.airHits>=2);return true;}
+    if(this.arrest.onFoot){
+      if(this.arrest.walkToStoppedDriver(game,dt)){this.endChase(game,false);return true;}
+      this.custodyTime=0;return false;
+    }
     if(Math.abs(game.player.speed)>2.6){this.custodyTime=0;return false;}
     const pos=game.player.mesh.position;
     const guarded=game.actors.some(a=>a.police && !a.disabledFor && Math.abs(a.mesh.position.y-pos.y)<2.5 &&
       a.mesh.position.distanceToSquared(pos)<7.5**2 && Math.abs(a.speed)<6);
+    if(!guarded && Math.abs(game.player.speed)<.75 && game.time>=(this.footCheckAt||0)){
+      this.footCheckAt=game.time+.45;
+      for(const unit of this.nearbyUnits(game)){
+        if(unit.mesh.position.distanceToSquared(pos)>24**2)break;
+        if(unit.speed<1.1 && unit.hasVisual && unit.patrolPlan?.mode==="contain" &&
+            this.arrest.tryFootStop(game,unit))break;
+      }
+    }
     this.custodyTime=guarded?this.custodyTime+dt:Math.max(0,this.custodyTime-dt*2);
     if(this.custodyTime<3.5)return false;
     this.endChase(game,false);return true;
@@ -457,7 +477,7 @@ export class Getaway {
 
   endChase(game,air){
     const units=this.nearbyUnits(game).filter(a=>a.mesh.position.distanceToSquared(game.player.mesh.position)<14**2);
-    if(!air && !units.length){game.finish("WRECKED");return;}
+    if(!air && !units.length && !(this.arrest.onFoot && !this.arrest.onFoot.returning)){game.finish("WRECKED");return;}
     game.phase=air?"downed":"arrest";
     this.arrest.begin(game,air,units);
     game.callbacks.countdown?.("");

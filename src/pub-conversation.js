@@ -7,7 +7,7 @@ const options=[
   ["invite","So what happens if we win?"],["later","Catch you at the line."]
 ];
 
-export function pubConversation(screen,caption,signal,enabled,depart,acceptRide){
+export function pubConversation(screen,caption,signal,enabled,depart,acceptRide,vehicleKind){
   const panel=document.createElement("div");panel.className="pub-controls";panel.hidden=true;
   const navigation=document.createElement("div"),choices=document.createElement("div"),names=document.createElement("div");
   navigation.className="pub-navigation";choices.className="pub-choices";names.className="pub-names";names.hidden=true;
@@ -19,7 +19,7 @@ export function pubConversation(screen,caption,signal,enabled,depart,acceptRide)
   const find=button(navigation,"Find crew",()=>{names.hidden=!names.hidden;find.setAttribute("aria-expanded",String(!names.hidden));});
   find.setAttribute("aria-expanded","false");
   const talk=button(navigation,"Talk",()=>greet(pub.talk()));
-  button(navigation,"Walk to car",()=>depart());
+  button(navigation,vehicleKind==="bike"?"Walk to bike":"Walk to car",depart);
   for(const p of passengers)button(names,p.name,()=>{reset();names.hidden=true;find.setAttribute("aria-expanded","false");pub.visit(p.id);});
   for(const [key,label] of options){
     const b=button(choices,label,()=>reply(key));b.dataset.reply=key;

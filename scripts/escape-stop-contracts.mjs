@@ -46,15 +46,70 @@ try{
     const stamp=g.elapsed;
     while(g.getaway.arrest.time<1.3)g.simulate(1/60);
     const opened=g.getaway.arrest.units.some(a=>["Driver door hinge","Passenger door hinge"].some(n=>Math.abs(a.mesh.getObjectByName(n)?.rotation.y)>.3));
-    while(g.getaway.arrest.time<3.9)g.simulate(1/60);
+    const arrest=g.getaway.arrest,last=arrest.officers.map(a=>a.root.rotation.y);
+    let biggestTurn=0;
+    while(arrest.time<3.9){
+      g.simulate(1/60);
+      for(const [i,a] of arrest.officers.entries()){
+        const yaw=a.root.rotation.y;
+        if(arrest.time>1.72 && a.root.visible)biggestTurn=Math.max(biggestTurn,Math.abs(Math.atan2(Math.sin(yaw-last[i]),Math.cos(yaw-last[i]))));
+        last[i]=yaw;
+      }
+    }
     const officers=g.getaway.arrest.officers.filter(a=>a.root.visible);
     g.updateCamera(1/60);g.callbacks.hud(g.hudState());g.renderer.render(g.scene,g.camera);
-    return {elapsed:+stamp.toFixed(2),opened,officers:officers.length,contain,plan:modes.has("contain"),minHp,said:g.getaway.arrest.spoken};
+    return {elapsed:+stamp.toFixed(2),opened,officers:officers.length,biggestTurn,roles:officers.map(a=>a.role),contain,plan:modes.has("contain"),minHp,said:g.getaway.arrest.spoken};
   });
   assert(parked.elapsed>=3.5 && parked.elapsed<=11);assert(parked.opened && parked.contain && parked.plan && parked.said && parked.officers>=1);
+  assert(parked.biggestTurn<.21,"Officers turn through the corner on foot");
+  assert.equal(new Set(parked.roles).size,parked.officers);
   await shot("parked-arrest");
   await page.evaluate(()=>{const g=window.__nightshift.game;while(g.phase==="arrest")g.simulate(1/60);});
   assert.equal(await page.locator(".result h1").innerText(),"BUSTED");await action("home");
+
+  await launch();
+  const shoulder=await page.evaluate(()=>{
+    const {game:g}=window.__nightshift;
+    const ch=g.getaway,arrest=ch.arrest,p=g.player;
+    let unit=g.actors.find(a=>a.police);
+    if(!unit){g.spawnAI(0,"police");unit=g.actors.find(a=>a.police);}
+    const place=unit.mesh.position.clone().set(16,0,-4);
+    unit.mesh.localToWorld(place);p.mesh.position.copy(place);
+    p.mesh.position.y=unit.mesh.position.y;p.surfaceY=unit.surfaceY;p.speed=0;
+    for(const other of g.actors)if(other.police && other!==unit)other.disabledFor=150;
+    unit.speed=0;unit.hasVisual=true;unit.patrolPlan={mode:"contain"};
+    const tick=()=>{g.time+=1/60;return ch.checkCapture(g,1/60);};
+    const begin=()=>{for(let i=0;i<120 && !arrest.onFoot;i++)tick();if(!arrest.onFoot)throw Error("No shoulder approach");};
+    // Someone on the overpass cannot box in a driver underneath it.
+    p.mesh.position.y+=5;
+    for(let i=0;i<70;i++)tick();
+    const otherDeck=!!arrest.onFoot;
+    p.mesh.position.y=place.y;begin();
+    const start=unit.mesh.position.clone();
+    for(let i=0;i<270;i++)tick();
+    const tookSteps=arrest.officers[0].footfall.count;
+    const feetOnStreet=arrest.officers[0].root.visible;
+    p.speed=10;p.mesh.position.x+=11;
+    for(let i=0;i<480 && arrest.onFoot;i++)tick();
+    const free=g.phase==="play" && !arrest.onFoot && !unit.parkedForArrest && !unit.mesh.getObjectByName("Driver door hinge");
+    p.speed=0;p.mesh.position.copy(place);begin();
+    let before=arrest.officers[0].root.position.clone(),last=before.clone(),frameJump=0;
+    for(let i=0;i<23*60 && g.phase==="play";i++){
+      tick();const who=arrest.officers[0].root;
+      if(arrest.time>1.75 && who.visible)frameJump=Math.max(frameJump,last.distanceTo(who.position));
+      last.copy(who.position);
+    }
+    const contact=arrest.officers[0].root.position.distanceTo(p.mesh.position);
+    const reached=g.phase==="arrest" && !arrest.onFoot;
+    const stationary=unit.mesh.position.distanceTo(start);
+    const second=arrest.time;arrest.step(g,1/60);
+    const pop=last.distanceTo(arrest.officers[0].root.position);
+    return {otherDeck,tookSteps,feetOnStreet,free,reached,contact,stationary,frameJump,pop,second};
+  });
+  assert(!shoulder.otherDeck && shoulder.free && shoulder.reached && shoulder.feetOnStreet,JSON.stringify(shoulder));
+  assert(shoulder.tookSteps>=2 && shoulder.contact<3.3 && shoulder.pop<.03 && shoulder.frameJump<.09 && shoulder.stationary<.001,JSON.stringify(shoulder));
+  await page.evaluate(()=>{const g=window.__nightshift.game;while(g.phase==="arrest")g.simulate(1/60);});
+  await action("home");
 
   await launch();
   const air=await page.evaluate(async()=>{
@@ -91,5 +146,5 @@ try{
   }
   await shot("air-patrol-ending");await page.evaluate(()=>{const g=window.__nightshift.game;while(g.phase==="downed")g.simulate(1/60);});
   assert.equal(await page.locator(".result h1").innerText(),"WASTED");assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({district,parked,air}));
+  console.log(JSON.stringify({district,parked,shoulder,air}));
 }finally{await browser?.close();await server.close();}

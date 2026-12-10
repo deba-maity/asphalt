@@ -3,7 +3,7 @@ import * as THREE from "three";
 const lining=new THREE.MeshStandardMaterial({color:0x252321,roughness:.84,side:THREE.DoubleSide});
 const edge=new THREE.MeshStandardMaterial({color:0xaea9a1,roughness:.34,metalness:.67});
 const strap=new THREE.MeshStandardMaterial({color:0x332923,roughness:.84});
-const shellColors={knox:0xa26534,switch:0x638185,reyes:0xadaca2,jett:0x5c3952,nine:0x85433d,driver:0x3d424c,mira:0xe2d8c3,vega:0x783229,hana:0x263e53,sable:0x4a493b,jules:0x623e44,noor:0x52726e};
+const shellColors={courier:0x59534c,lookout:0x333d47,knox:0xa26534,switch:0x638185,reyes:0xadaca2,jett:0x5c3952,nine:0x85433d,driver:0x3d424c,mira:0xe2d8c3,vega:0x783229,hana:0x263e53,sable:0x4a493b,jules:0x623e44,noor:0x52726e};
 const enamels=new Map();
 function cap(){
   const pos=[],normals=[],index=[],rim=[];
@@ -56,6 +56,6 @@ export function wearRoadHelmet(actor,bike,rear,progress,hand){
   actor.root.getWorldQuaternion(inverse).invert();helmet.quaternion.copy(inverse).multiply(rotation);
   helmet.rotateX((1-wear)*-.48+.18*Math.sin(wear*Math.PI));
   helmet.position.copy(park);actor.root.worldToLocal(helmet.position);
-  helmet.localToWorld(hand.set(-.102,-.045,.022));
+  helmet.localToWorld(hand.set(actor.role==="courier"?.102:-.102,-.045,.022));
   return THREE.MathUtils.smoothstep(progress,0,.06)*(1-THREE.MathUtils.smoothstep(progress,.27,.39));
 }

@@ -245,6 +245,8 @@ The finish scene uses the live cast and chosen vehicle from `src/street-film-sta
 
 The licensed night-race clip from *The Fast and the Furious* and its shooting script informed the cuts between the street, the people and the cars. [Movieclips reference](https://www.youtube.com/watch?v=pZZ60jrw6cg)
 
+When a motorcycle needs service the mechanic walks onto the actual circuit, checks its fork or lever, then clears the wheel. The selected rider and passenger stay in the saddle. The optional kiss uses their live rigs and the same five-second service clock. The driver, Jules and the mechanic wear original street and work jackets mapped to their own Rocketbox characters.
+
 ## Mercer Public House
 
 The back bar uses an original ImageGen image in [mercer-public-house.webp](../src/cinematic/mercer-public-house.webp). The tap handles, foot rail, stools, counter, guests and lighting are rendered in Three.js. Four walking performances blend by pace and distance. Rebuild the library with `python scripts/bake-walking-library.py 02_01.c3d 07_04.c3d 07_12.c3d 35_06.c3d`. Run `node scripts/bake-street-life.mjs --update-walks` to retarget those takes to the district pedestrians. The cheering crowd uses original rotations and performances baked from the game’s cast by `node scripts/bake-race-crowd.mjs`. [CMU walking take](https://mocap.cs.cmu.edu/subjects/02/02_01.c3d)

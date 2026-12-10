@@ -92,7 +92,7 @@ export class AudioEngine {
     if(this.active || !this.enabled || !this.open())return null;
     this.start(spec);
     const revision=this.revision, tach=new Tachometer(spec);
-    let frame=0,previous=performance.now(),elapsed=0,closed=false;
+    let frame=0,previous=null,elapsed=0,closed=false;
     const finish=()=>{
       if(closed)return;closed=true;cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange",visibility);
@@ -102,7 +102,8 @@ export class AudioEngine {
     const visibility=()=>{if(document.hidden)finish();};
     const tick=stamp=>{
       if(this.revision!==revision || !this.enabled || document.hidden){finish();return;}
-      const dt=Math.min((stamp-previous)/1000,.12);previous=stamp;elapsed+=dt;
+      const dt=previous===null?0:Math.max(0,Math.min((stamp-previous)/1000,.12));
+      previous=stamp;elapsed+=dt;
       // A short pull through the first three gears followed by a throttle lift.
       const kmh=spec.maxSpeed*(.095+.47*Math.min(1,elapsed/2.1)-.07*Math.max(0,elapsed-2.1));
       const speed=kmh/5.7, gas=elapsed<2.1?1:0;

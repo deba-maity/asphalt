@@ -1,20 +1,23 @@
 import * as THREE from "three";
 import {getawayPerformer,mouthAt} from "./getaway-cast.js";
+import {walkingRoute} from "./meet-path.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
+import {patrolUniform} from "./patrol-uniform.js";
 import {patrolTorch} from "./patrol-torch.js";
+import {shoeSounds} from "./footsteps.js";
 import {playVoice} from "./street-meet.js";
 
 const smooth=THREE.MathUtils.smoothstep;
 const lerp=THREE.MathUtils.lerp;
 
-function groundBody(mesh){
-  const points=mesh.userData.footprint.points;
+function groundBody(mesh,shape=mesh.userData.footprint){
+  const points=shape.points;
   const x=points.map(p=>p.x),z=points.map(p=>p.z);
   return {mesh,left:Math.min(...x)-.24,right:Math.max(...x)+.24,
     nose:Math.min(...z)-.24,tail:Math.max(...z)+.24};
 }
 
-function officerWalk(unit,door,player,bodies){
+function officerWalk(unit,door,player,bodies,maxWalk=3.15){
   const car=unit.mesh,own=bodies.find(b=>b.mesh===car),target=player.mesh.position;
   const pos=(x,z)=>car.localToWorld(new THREE.Vector3(x,0,z));
   const scratch=new THREE.Vector3(),local=new THREE.Vector3();
@@ -35,7 +38,7 @@ function officerWalk(unit,door,player,bodies){
       for(const stop of stops){
         const last=points.at(-1),length=Math.hypot(stop.x-last.x,stop.z-last.z);
         let advance=0;
-        const max=Math.min(3.15-travelled,length);
+        const max=Math.min(maxWalk-travelled,length);
         for(let d=.08;d<=max;d+=.08){
           scratch.copy(last).lerp(stop,d/length);
           if(!clear(scratch))break;
@@ -47,6 +50,14 @@ function officerWalk(unit,door,player,bodies){
       score+=Math.hypot(points.at(-1).x-target.x,points.at(-1).z-target.z)+.045*travelled;
       if(!best || score<best.score)best={side,points,travelled,score};
     }
+  }
+  if(best.travelled>.01){
+    best.curve=walkingRoute(best.points,(a,b)=>{
+      const n=Math.max(1,Math.ceil(a.distanceTo(b)/.085));
+      for(let i=0;i<=n;i++)if(!clear(scratch.lerpVectors(a,b,i/n)))return false;
+      return true;
+    },.44);
+    best.travelled=best.curve.getLength();
   }
   return best;
 }
@@ -78,26 +89,86 @@ export class ArrestScene {
     this.world=world;
     this.group=new THREE.Group();this.group.visible=false;world.group.add(this.group);
     this.local=new THREE.Vector3();this.eye=new THREE.Vector3();this.focus=new THREE.Vector3();
+    this.heel=new THREE.Vector3();this.ahead=new THREE.Vector3();
     this.grip=new THREE.Vector3();this.handTarget=new THREE.Vector3();this.shoe=new THREE.Vector3();
     this.wash=new THREE.PointLight(0x587bff,0,10,2);
     this.wash.name="Patrol light reflected at the stop";this.group.add(this.wash);
     this.blue=new THREE.Color(0x517dff);this.red=new THREE.Color(0xff5649);
-    this.officers=[];
+    this.officers=[];this.soles=shoeSounds();
     this.ready=Promise.all([0,1].map(async i=>{
-      const actor=await getawayPerformer("officer",true);
+      const actor=await getawayPerformer(i?"patrolPartner":"officer",true);
       if(this.closed){actor.dispose();return;}
-      this.officers[i]=actor;this.group.add(actor.root);
+      if(i)this.uniform=patrolUniform(actor);
+      this.officers[i]=actor;actor.root.visible=false;this.group.add(actor.root);
     })).catch(()=>{});
   }
 
+  tryFootStop(game,unit){
+    if(!this.officers[0] || game.time<(unit.nextFootAttempt||0))return false;
+    unit.nextFootAttempt=game.time+3;
+    const near=actor=>Math.abs(actor.mesh.position.y-unit.mesh.position.y)<2.1 &&
+      actor.mesh.position.distanceToSquared(unit.mesh.position)<28**2;
+    const bodies=[game.player,...game.actors.filter(a=>a.police&&near(a)),
+      ...this.world.traffic.filter(near)].map(a=>groundBody(a.mesh));
+    for(const obstacle of this.world.destructibles){
+      if(!obstacle.userData.alive || obstacle.position.distanceToSquared(unit.mesh.position)>30**2)continue;
+      for(const shape of obstacle.userData.footprints)bodies.push(groundBody(obstacle,shape));
+    }
+    const door=rigBoardingDoors(unit.mesh),path=officerWalk(unit,door,game.player,bodies,28);
+    const target=game.player.mesh.position,end=path.points.at(-1);
+    const radius=(game.player.mesh.userData.footprint.radius||2.1)+.5;
+    if(!path.curve || end.distanceToSquared(target)>radius**2){door.dispose();return false;}
+    // The driver retains control while the officer covers the actual distance.
+    // Hold the cruiser until its driver returns through the same door.
+    this.air=false;this.time=0;this.units=[unit];this.doors=[door];this.paths=[path];
+    this.onFoot={unit,origin:target.clone(),returning:false,yaw:undefined,metres:0};
+    this.walkSeconds=Math.max(2.13,path.travelled/1.65);
+    unit.parkedForArrest=true;unit.speed=0;
+    this.group.visible=true;
+    if(this.officers[1])this.officers[1].root.visible=false;
+    this.torch??=patrolTorch(this.group);
+    return true;
+  }
+
+  releaseFootStop(){
+    if(!this.onFoot)return;
+    this.onFoot.unit.parkedForArrest=false;this.onFoot.unit.thinkIn=0;
+    for(const door of this.doors)door.dispose();
+    this.doors=[];this.onFoot=null;this.walkSeconds=2.13;this.group.visible=false;
+    this.soles.pause();
+  }
+
+  walkToStoppedDriver(game,dt){
+    const foot=this.onFoot;
+    if(!foot)return false;
+    if(Math.abs(game.player.speed)>2.6 || game.player.mesh.position.distanceToSquared(foot.origin)>2.5**2 ||
+        foot.unit.disabledFor>0)foot.returning=true;
+    this.step(game,foot.returning?-dt:dt);
+    if(foot.returning && this.time<=0){this.releaseFootStop();return false;}
+    if(!foot.returning && this.time>=1.72+this.walkSeconds){
+      const radius=(game.player.mesh.userData.footprint.radius||2.1)+.7;
+      if(this.officers[0].root.position.distanceToSquared(game.player.mesh.position)<radius**2)return true;
+      foot.returning=true;
+    }
+    return false;
+  }
+
   begin(game,air,units){
-    this.air=air;this.time=0;this.units=units.slice(0,2);this.group.visible=!air;
-    this.doors=air?[]:this.units.map(a=>{a.speed=0;a.parkedForArrest=true;return rigBoardingDoors(a.mesh);});
-    if(!air){
-      this.torch??=patrolTorch(this.group);
-      const bodies=[game.player,...units].map(a=>groundBody(a.mesh));
-      this.paths=this.units.map((a,i)=>officerWalk(a,this.doors[i],game.player,bodies));
-      this.egressEye=this.units.length?egressCamera(this.units[0],this.paths[0],bodies):null;
+    const approached=this.onFoot && !this.onFoot.returning && !air;
+    if(approached){
+      this.onFoot=null;this.time=1.72+this.walkSeconds;
+      this.lineDelay=.65;
+    }else{
+      this.releaseFootStop();
+      this.walkSeconds=2.13;this.lineDelay=0;
+      this.air=air;this.time=0;this.units=units.slice(0,2);this.group.visible=!air;
+      this.doors=air?[]:this.units.map(a=>{a.speed=0;a.parkedForArrest=true;return rigBoardingDoors(a.mesh);});
+      if(!air){
+        this.torch??=patrolTorch(this.group);
+        const bodies=[game.player,...units].map(a=>groundBody(a.mesh));
+        this.paths=this.units.map((a,i)=>officerWalk(a,this.doors[i],game.player,bodies));
+        this.egressEye=this.units.length?egressCamera(this.units[0],this.paths[0],bodies):null;
+      }
     }
     game.player.speed=0;game.player.velocityX=0;game.player.velocityZ=0;
     game.audio.rotorLevel(0);game.audio.loopLevel("siren",air?.06:.19);
@@ -118,6 +189,7 @@ export class ArrestScene {
       return this.time>=2.1;
     }
     const p=game.player.mesh.position;
+    const duration=this.walkSeconds||2.13,extra=duration-2.13;
     if(this.units.length){
       const car=this.units[0].mesh;
       const sweep=game.reducedMotion?.42:.5+.5*Math.sin(this.time*6.7);
@@ -127,30 +199,43 @@ export class ArrestScene {
     }
     for(const [i,unit] of this.units.entries()){
       const t=Math.max(0,this.time-i*.34),car=unit.mesh,door=this.doors[i];
+      const beat=t-extra-(this.lineDelay||0);
       const actor=this.officers[i],open=smooth(t,.18,.93)*(1-smooth(t,2.45,3.25));
       // Step out on the free side of the patrol car and approach the driver's window.
       const path=this.paths[i],seat=path.side;door.open(seat<0?open:0,seat>0?open:0);
       if(!actor)continue;
-      const out=smooth(t,.46,1.76),walk=smooth(t,1.72,3.85);
+      const out=smooth(t,.46,1.76),walk=smooth(t,1.72,1.72+duration);
       this.local.set(seat*lerp(door.halfWidth*.32,door.halfWidth+.57,out),0,door.doorZ+.15*(1-out));
       car.localToWorld(this.local);
-      let moved=path.travelled*walk,yaw=car.rotation.y+seat*Math.PI/2;
-      if(walk>0){
-        this.local.copy(path.points[0]);
-        for(let segment=1;segment<path.points.length;segment++){
-          const end=path.points[segment],from=path.points[segment-1],dx=end.x-from.x,dz=end.z-from.z;
-          const length=Math.hypot(dx,dz),step=Math.min(moved,length);
-          this.local.lerpVectors(from,end,step/length);yaw=Math.atan2(dx,dz);
-          moved-=step;if(moved<=0)break;
-        }
+      const exitYaw=car.rotation.y+seat*Math.PI/2;
+      let yaw=exitYaw;
+      if(path.curve){
+        if(walk>0)path.curve.getPoint(walk,this.local);
+        // Turn toward the clear side before pushing off, then look a short
+        // step past the bumper while the hips and supporting foot follow.
+        path.curve.getPoint(Math.max(0,walk-.13/path.travelled),this.heel);
+        path.curve.getPoint(Math.min(1,walk+.24/path.travelled),this.ahead);
+        const heading=Math.atan2(this.ahead.x-this.heel.x,this.ahead.z-this.heel.z);
+        yaw+=Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw))*smooth(t,1.35,2.19);
       }
       const facing=Math.atan2(p.x-this.local.x,p.z-this.local.z);
-      yaw+=Math.atan2(Math.sin(facing-yaw),Math.cos(facing-yaw))*smooth(t,3.0,3.84);
+      yaw+=Math.atan2(Math.sin(facing-yaw),Math.cos(facing-yaw))*smooth(beat,3.0,3.84);
+      const foot=this.onFoot;
+      if(foot){
+        if(foot.returning && t>1.55)yaw+=Math.PI*smooth(t,1.55,2.1);
+        const last=foot.yaw??yaw,delta=Math.atan2(Math.sin(yaw-last),Math.cos(yaw-last));
+        yaw=last+THREE.MathUtils.clamp(delta,-4*Math.abs(dt),4*Math.abs(dt));
+        foot.yaw=yaw;
+      }
       actor.root.visible=t>.41;
-      actor.root.position.set(this.local.x,(unit.surfaceY??car.position.y)+.025-(1-out)*.6,this.local.z);
+      const floor=walk>0?this.world.getRoadHeightAt(this.local.x,this.local.z,unit.surfaceY):(unit.surfaceY??car.position.y);
+      actor.root.position.set(this.local.x,floor+.004-(1-out)*.6,this.local.z);
       actor.root.rotation.y=yaw;
-      const u=THREE.MathUtils.clamp((t-1.72)/(3.85-1.72),0,1);
-      actor.pose(t,path.travelled*walk,path.travelled*6*u*(1-u)/2.13,{crouch:1-out,reach:open*(1-walk)*.63,talk:i===0?.60*smooth(t,3.30,3.60)*(1-smooth(t,3.90,4.42)):0,nod:.13*Math.sin(smooth(t,3.38,4.22)*Math.PI),mouth:i===0?mouthAt("patrol-busted",t-3.52):0});
+      const u=THREE.MathUtils.clamp((t-1.72)/duration,0,1);
+      const pace=path.travelled*6*u*(1-u)/duration;
+      if(foot)foot.metres+=pace*Math.abs(dt);
+      actor.pose(game.time,foot?foot.metres:path.travelled*walk,pace,{crouch:1-out,reach:open*(1-walk)*.63,talk:i===0 && !foot ? .60*smooth(beat,3.30,3.60)*(1-smooth(beat,3.90,4.42)):0,nod:foot?0:.13*Math.sin(smooth(beat,3.38,4.22)*Math.PI),mouth:i===0 && !foot ?mouthAt("patrol-busted",beat-3.52):0});
+      this.soles.sync(actor,game.audio.enabled,i?.16:.20);
       if(t<1.92){
         actor.enterSeat(1-out,seat);
         // Plant the outside boot by the sill before the hips rise off the seat.
@@ -171,9 +256,10 @@ export class ArrestScene {
         actor.attend(this.local,.75*smooth(t,2.64,3.37));
       }
       if(i===0)this.torch.draw(t,actor,game.player.mesh,game.player.spec.kind==="bike");
-      if(i===0 && t>3.23){
-        actor.speak("patrol-busted",t-3.52);
-        const gesture=smooth(t,3.23,3.64)*(1-smooth(t,4.24,5.31));
+      if(foot)continue;
+      if(i===0 && beat>3.23){
+        actor.speak("patrol-busted",beat-3.52);
+        const gesture=smooth(beat,3.23,3.64)*(1-smooth(beat,4.24,5.31));
         this.handTarget.set(-.28,1.09+gesture*.31,.24+gesture*.22);
         actor.root.localToWorld(this.handTarget);
         actor.bones.Bip01RHand.getWorldPosition(this.grip).lerp(this.handTarget,gesture);
@@ -181,16 +267,15 @@ export class ArrestScene {
       }else if(i===1 && t>2.82){
         // The second officer checks in over the shoulder radio while the lead speaks.
         const press=smooth(t,2.82,3.51)*(1-smooth(t,4.19,5.08));
-        actor.bones.Bip01LClavicle.getWorldPosition(this.handTarget);
-        this.handTarget.y-=.055;
+        this.uniform.button(this.handTarget);
         actor.bones.Bip01RHand.getWorldPosition(this.grip).lerp(this.handTarget,press);
         actor.reachFor("R",this.grip);actor.grasp("R",.49*press,true);
       }
     }
-    if(this.time>=3.52 && !this.spoken){
+    if(!this.onFoot && this.time>=3.52+extra+(this.lineDelay||0) && !this.spoken){
       this.spoken=true;this.voice=playVoice("patrol-busted",game.audio.enabled);
     }
-    return this.time>=5.65;
+    return this.time>=5.65+extra+(this.lineDelay||0);
   }
 
   camera(game){
@@ -235,6 +320,7 @@ export class ArrestScene {
   }
 
   pause(paused){
+    if(paused)this.soles.pause();
     if(!this.voice)return;
     if(paused){this.resumeVoice=!this.voice.paused && !this.voice.ended;this.voice.pause();}
     else if(this.resumeVoice && !document.hidden){
@@ -243,7 +329,7 @@ export class ArrestScene {
   }
 
   dispose(){
-    this.closed=true;this.torch?.dispose();this.voice?.pause();for(const d of this.doors??[])d.dispose();
+    this.closed=true;this.soles.pause();this.uniform?.dispose();this.torch?.dispose();this.voice?.pause();for(const d of this.doors??[])d.dispose();
     for(const actor of this.officers)actor?.dispose();this.group.removeFromParent();
   }
 }

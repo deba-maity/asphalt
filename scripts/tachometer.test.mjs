@@ -3,7 +3,7 @@ import test from "node:test";
 import { vehicles } from "../src/data.js";
 import { Tachometer } from "../src/tachometer.js";
 
-test("every vehicle pulls through its gears, holds a cruising gear and can select reverse", () => {
+test("every vehicle pulls through its gears, holds a cruising gear and indicates the correct gear when backing up", () => {
   for (const spec of vehicles) {
     const gauge = new Tachometer(spec);
     for (let i = 0; i < 60; i++) gauge.onGrid(1, 1 / 60);
@@ -38,7 +38,7 @@ test("every vehicle pulls through its gears, holds a cruising gear and can selec
       assert.equal(gauge.display, held);
     }
     gauge.update(-2, 0, false, 1 / 60);
-    assert.equal(gauge.display, "R");
+    assert.equal(gauge.display, spec.kind==="bike"?"N":"R");
     gauge.update(0, 0, false, 1 / 60);
     assert.equal(gauge.display, "N");
   }

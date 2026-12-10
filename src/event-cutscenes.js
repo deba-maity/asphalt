@@ -17,17 +17,19 @@ const pitScripts = {
 };
 
 export function warmPit(kind,kiss) {
+  if(kind==="bike")return;
   preloadPhotos(kiss?[...pitFrames[pitKind(kind)],kissPhoto(kind)]:pitFrames[pitKind(kind)]);
 }
 
 // Cut on simulation time. Pausing, skipping the film or changing frame rate
 // never advances the actual service or delays the release back onto the track.
-export function openPitScene(host, {vehicle,health,number,passenger,kiss,reducedMotion,audio}) {
+export function openPitScene(host, {live,vehicle,health,number,passenger,kiss,reducedMotion,audio}) {
   const bike=vehicle.kind==="bike", shots=pitFrames[pitKind(vehicle.kind)];
   const repair=health<65 || number%2===0;
   const script=pitScripts[bike ? (repair?"lever":"forks") : (repair?"brakes":"latch")];
   const panel=document.createElement("div");panel.className="pit-scene";panel.dataset.fleet=pitKind(vehicle.kind);
-  panel.innerHTML='<img alt=""><div class="pit-caption"><small></small><p></p></div><button type="button" data-action="skip-pit-scene">Skip scene</button>';
+  if(live)host.dataset.live="bike";
+  panel.innerHTML=(live?"":'<img alt="">')+'<div class="pit-caption"><small></small><p></p></div><button type="button" data-action="skip-pit-scene">Skip scene</button>';
   host.prepend(panel);
   const image=panel.querySelector("img"),speaker=panel.querySelector("small"),caption=panel.querySelector("p");
   let previous=-1,clip=null,motion=null;
@@ -38,13 +40,13 @@ export function openPitScene(host, {vehicle,health,number,passenger,kiss,reduced
       const goodbye=beat===2 && kiss && passenger;
       const [stem,line]=script[beat];
       panel.dataset.beat=String(beat);
-      image.src=goodbye ? kissPhoto(vehicle.kind) : shots[beat];
-      image.alt=goodbye ? "The co-driver leans in for a quick kiss before the restart." :
+      if(image)image.src=goodbye ? kissPhoto(vehicle.kind) : shots[beat];
+      if(image)image.alt=goodbye ? "The co-driver leans in for a quick kiss before the restart." :
         [bike?"The rider steps off the bike.":"The driver steps out of the car.","The mechanic checks the vehicle.",bike?"The rider returns to the saddle.":"The driver gets back in and the mechanic closes the door."][beat];
       speaker.textContent=goodbye?passenger.name:beat===1?"Pit crew":bike?"Rider":"Driver";
       caption.textContent=goodbye?kissLines[passenger.id]:line;
       motion?.cancel();
-      if(!reducedMotion){
+      if(image && !reducedMotion){
         const start=beat===1?"scale(1.075) translateX(-.7%)":"scale(1.025)";
         const end=beat===1?"scale(1.025) translateX(.3%)":"scale(1.07)";
         motion=image.animate([{transform:start},{transform:end}],{duration:1700,fill:"forwards",easing:"ease-out"});
@@ -55,6 +57,6 @@ export function openPitScene(host, {vehicle,health,number,passenger,kiss,reduced
       if(paused){clip?.pause();motion?.pause();}
       else {if(motion?.playState==="paused")motion.play();if(clip && !clip.ended && audio())clip.play().catch(()=>{});}
     },
-    close() {clip?.pause();motion?.cancel();panel.remove();},
+    close() {clip?.pause();motion?.cancel();live?.close();delete host.dataset.live;panel.remove();},
   };
 }

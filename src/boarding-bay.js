@@ -1,3 +1,4 @@
+import {shoeSounds} from "./footsteps.js";
 import * as THREE from "three";
 import {motorcyclePerformance} from "./motorcycle-performance.js";
 import {createVehicle, disposeVehicle, alignVehicleToSurface, seatBikePassenger} from "./vehicle.js";
@@ -7,7 +8,6 @@ import {pixelRatioFor} from "./timing.js";
 
 const bayPlate=new URL("./cinematic/yard-front.webp",import.meta.url).href;
 const asphalt=new URL("./architecture/asphalt.webp",import.meta.url).href;
-const steps=new URL("./cinematic/paddock-step.mp3",import.meta.url).href;
 const latchSound=new URL("./cinematic/boarding-latch.mp3",import.meta.url).href;
 const clamp=THREE.MathUtils.clamp, smooth=THREE.MathUtils.smoothstep;
 
@@ -39,7 +39,8 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   const events=new AbortController(), opts={signal:events.signal};
   let closed=false, frame=0,last=0,lastPaint=0,phase="walk",t=0,walk=0,companion=0;
   let walkTime=0,walkPace=0,guestPace=0;
-  let latchOpen=false,latchClosed=false,stepIndex=0,foot,latch;
+  const shoes=shoeSounds();
+  let latchOpen=false,latchClosed=false,latch;
   const listen=(node,type,fn)=>node.addEventListener(type,fn,opts);
 
   const point=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -149,8 +150,6 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
       guestPace=delta?(nextGuest-companion)*passengerPath.length/delta:0;
       walk=next;companion=nextGuest;
       if(walk>=.999 && companion>=.999){phase="board";t=0;copy();}
-      const n=Math.floor(walk*driverPath.length/.72);
-      if(n!==stepIndex){stepIndex=n;foot??=new Audio(steps);cue(foot,.21,n%2?.95:1.06);}
     }else if(phase==="board"){
       t+=dt*(game.reducedMotion?2.2:1);
       if(t>.12 && !latchOpen){
@@ -228,6 +227,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
     for(const p of [left,right]){include(p.x,p.y,p.z,.34);include(p.x,p.y+1.84,p.z,.34);}
     eye.multiplyScalar(distance).add(focus);
     camera.position.copy(eye);camera.lookAt(focus);
+    shoes.sync(actorDriver,game.audio.enabled,.21);
     renderer.render(scene,camera);
   }
   function tick(now){
@@ -247,7 +247,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
     renderer.setSize(rect.width,rect.height,false);wake();
   }
   function close(){
-    if(closed)return;closed=true;cancelAnimationFrame(frame);events.abort();observer.disconnect();foot?.pause();latch?.pause();
+    if(closed)return;closed=true;cancelAnimationFrame(frame);events.abort();observer.disconnect();shoes.pause();latch?.pause();
     actorDriver?.dispose();actorGuest?.dispose();doors?.dispose();game.gpuResources.remember(car);disposeVehicle(car);
     for(const m of new Set(materials))m.dispose();for(const g of new Set(geometries))g.dispose();for(const map of textures)map.dispose();
     renderer.renderLists.dispose();game.stage.append(canvas);canvas.className="game-canvas";

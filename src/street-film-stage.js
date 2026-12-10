@@ -16,7 +16,7 @@ import {finishSeconds,streetSequence} from "./street-sequence.js";
 import {maps,vehicles} from "./data.js";
 import {wetStreet} from "./wet-street.js";
 import {cabinPerformance} from "./cabin-performance.js";
-import {meetFloor} from "./meet-path.js";
+import {meetFloor,walkingRoute} from "./meet-path.js";
 import {pubWalk} from "./pub-walk.js";
 import {pubWall,pubObstacles,dressPub} from "./mercer-pub.js";
 import {raceSideline,pubSpectators,warmSideline} from "./race-sideline.js";
@@ -215,24 +215,65 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
     cabin=doors?cabinPerformance(car,doors):null;
     const ending=finishPerformances(takes,driver,actors[3],guest);
     const kiss=won && person?victoryKiss(driver,guest,samplePerson):null;
-    const partyCarZ=.94,front=spec.kind==="bike"?.57:doors.halfWidth+.43;
+    const front=spec.kind==="bike"?.57:doors.halfWidth+.43;
+    const partyCarZ=(opening || motorcycle) ? .94 : Math.min(.94,2.37-front-.08);
     const nose=Math.min(...car.userData.footprint.points.map(p=>p.z));
     const walkAround=Math.min(-2.75,.15+nose-.49),doorX=doors?.doorZ??0;
     const grip=v();
     const greeting={x:-1.90,z:.38},coDriverMark={x:-.95,z:-.68};
-    const bounds=car.userData.footprint.points.map(p=>p.z);
+    const bounds=car.userData.footprint.points.map(p=>p.z),boundsMin=Math.min(...bounds),boundsMax=Math.max(...bounds);
     const carBlock=[1.05+Math.min(...bounds)-.18,1.05+Math.max(...bounds)+.18,partyCarZ-front+.20,partyCarZ+front-.20];
     const cameraHull=new THREE.Box3(v(carBlock[0],0,carBlock[2]),v(carBlock[1],spec.kind==="bike"?1.24:1.61,carBlock[3]));
     const sight=new THREE.Ray(),intercept=v();
     const floor=meetFloor([carBlock,[-8.2,-5.14,-6.82,-4.64],...pubObstacles]);
     const people=new Map(crowdRoles.flatMap((role,i)=>role!=="driver" && role!=="courier"?[[role,actors[i]]]:[]));
-    const pub=pubWalk(floor,driver,people,camera);
+    const pub=pubWalk(floor,driver,people,camera),pubGuests=new Map();
     const pubMarks={mira:[-.95,-.68,-.48],vega:[2.05,-4.57,1.25],hana:[-.94,-3.95,1.45],jules:[4.61,-4.97,-.83],sable:[-3.43,-1.80,1.72],noor:[5.25,-2.35,-1.12]};
     let doorPaths=null,walkCameraSide=-1,leftPub=false;
     const doorStarts=[null,null];
+    const exitPaths=[],exitFoot=v(),aheadFoot=v(),behindFoot=v();
+    const faceGuest=Math.atan2(-1.14,-.18);
+    const turnToward=(a,b,w)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*w;
+    function finishWalk(t,i,off,end){
+      const actor=i?guest:driver;
+      let path=exitPaths[i];
+      if(!path){
+        const a=motorcycle?motorcycle.stand(!!i,-1,v()):v(.15+doorX,0,partyCarZ+(i?-front:front));
+        a.y=0;
+        const b=i?v(-2.17,0,2.37):v(-1.03,0,2.55);
+        const points=i && !motorcycle?[a,v(walkAround,0,partyCarZ-front-.10),v(walkAround,0,2.13),b]:[a,b];
+        const clear=(p,q)=>{
+          for(let j=0;j<=4;j++){
+            const x=lerp(p.x,q.x,j/4),z=lerp(p.z,q.z,j/4);
+            if(x>.15+boundsMin-.16 && x<.15+boundsMax+.16 && Math.abs(z-partyCarZ)<front-.23)return false;
+          }
+          return true;
+        };
+        path=exitPaths[i]=walkingRoute(points,clear,.78);
+      }
+      const startYaw=motorcycle?Math.PI*1.5-.36:i?Math.PI:0;
+      const destinationYaw=i?faceGuest+Math.PI:-2.53;
+      const length=path.getLength(),duration=end-off,u=THREE.MathUtils.clamp((t-off)/duration,0,1);
+      const ramp=.19,area=1-ramp;
+      const unit=u<ramp?u*u/(2*ramp*area):u>1-ramp?1-(1-u)**2/(2*ramp*area):(u-ramp*.5)/area;
+      const pace=length/duration*Math.min(1,u/ramp,(1-u)/ramp)/area;
+      path.getPoint(unit,exitFoot);
+      path.getPoint(Math.max(0,unit-.10/Math.max(length,.1)),behindFoot);
+      path.getPoint(Math.min(1,unit+.25/Math.max(length,.1)),aheadFoot);
+      const heading=Math.atan2(aheadFoot.x-behindFoot.x,aheadFoot.z-behindFoot.z);
+      const leave=turnToward(startYaw,heading,smooth(t,off,off+Math.min(.65,duration*.49)));
+      const yaw=turnToward(leave,destinationYaw,smooth(t,end-Math.min(.79,duration*.5),end));
+      samplePerson(actor,t,exitFoot.x,0,exitFoot.z,yaw,length*unit,pace);
+    }
     function boardingPaths(){
       if(doorPaths)return doorPaths;
-      doorPaths=[greeting,coDriverMark].map((p,i)=>floor.route(p,motorcycle?motorcycle.stand(i,-1,v()):v(1.05+doorX,0,partyCarZ+(i?-front:front))));
+      doorPaths=[greeting,coDriverMark].map((p,i)=>{
+        const door=motorcycle?motorcycle.stand(i,-1,v()):v(1.05+doorX,0,partyCarZ+(i?-front:front));
+        const bystanders=[...people.values()].filter(a=>a!==guest && a.root.visible).map(a=>a.root.position.clone())
+          .filter(mark=>Math.hypot(mark.x-p.x,mark.z-p.z)>.54 && Math.hypot(mark.x-door.x,mark.z-door.z)>.54);
+        const clearAisle=(x,z)=>bystanders.every(mark=>Math.hypot(x-mark.x,z-mark.z)>.49);
+        return floor.route(p,door,clearAisle)??floor.route(p,door);
+      });
       return doorPaths;
     }
     function selectPartner(chosen){
@@ -279,7 +320,7 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
       }
     }
     function samplePerson(actor,t,x,y,z,yaw,dist,pace,gesture={}){
-      actor.root.visible=true;actor.root.position.set(x,y,z);actor.root.rotation.y=yaw;actor.pose(t,dist,pace,gesture);
+      actor.root.visible=true;actor.root.position.set(x,y,z);actor.root.rotation.set(0,yaw,0);actor.pose(t,dist,pace,gesture);
     }
     function walk(actor,t,from,to,u,duration,gesture={}){
       const q=THREE.MathUtils.clamp(u,0,1),d=Math.hypot(to[0]-from[0],to[1]-from[1]);
@@ -542,11 +583,10 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
         const closeup=kiss && t>=10.25;
         if(biker)biker.visible=false;if(pillion)pillion.visible=false;
         if(t>offDriver && !closeup){
-          const start=motorcycle?motorcycle.stand(false,-1,local):local.set(.15+doorX,0,partyCarZ+front);
-          if(t<7.17)walk(driver,t,[start.x,start.z],[-1.03,2.55],(t-offDriver)/(7.17-offDriver),7.17-offDriver);
+          if(t<7.17)finishWalk(t,0,offDriver,7.17);
           if(t>=7.17){
             const u=t-7.17,show=smooth(u,0,.57)*(1-smooth(u,2.10,3.18));
-            samplePerson(driver,t,-1.03,0,2.55,-2.53+.76*smooth(u,2.45,3.94),0,0,
+            samplePerson(driver,t,-1.03,0,2.55,turnToward(-2.53,faceGuest,smooth(u,2.03,3.08)),0,0,
               {cheer:show*.62,talk:.53,look:.36*Math.sin(u*1.4)});
             if(show>.02){
               // A tap to the chest, then a one-handed salute to the people by the kerb.
@@ -557,12 +597,7 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
           }
         }
         if(person && t>offGuest && !closeup){
-          if(motorcycle && t<10.25){
-            const start=motorcycle.stand(true,-1,local);
-            walk(guest,t,[start.x,start.z],[-2.17,2.37],(t-offGuest)/(9.64-offGuest),9.64-offGuest);
-          }else if(t<7.98)walk(guest,t,[.15+doorX,partyCarZ-front],[walkAround,partyCarZ-front-.10],(t-5.94)/2.04,2.04);
-          else if(t<9.73)walk(guest,t,[walkAround,partyCarZ-front-.10],[walkAround,2.13],(t-7.98)/1.75,1.75);
-          else if(t<10.25)walk(guest,t,[walkAround,2.13],[-2.17,2.37],(t-9.73)/.52,.52);
+          if(t<10.25)finishWalk(t,1,offGuest,motorcycle?9.64:10.25);
           else{
             samplePerson(guest,t,-2.17,0,2.37,1.41,0,0,{talk:.60,look:-.12+.10*Math.sin(t*2.5),mouth:mouthAt(person.id+(won?"-victory":"-yard-loss"),t-10.24)});
             const gesture=smooth(t,10.26,10.93)*(1-smooth(t,11.64,12.83));
@@ -640,8 +675,18 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
         for(const cup of cups)if(cup)cup.visible=false;
         for(const [role,actor] of people){
           const [x,z,facing]=pubMarks[role],speaking=w.partner===role,listen=speaking && !cue?.driver;
-          const yaw=speaking?Math.atan2(w.x-x,w.z-z):facing,phase=w.age+role.charCodeAt(0)*.56;
-          samplePerson(actor,phase,x,0,z,yaw,0,0,{dance:speaking?0:role==="sable"?.57:.12,beat:phase*3.52,look:.16*Math.sin(phase*.82)});
+          const distance=Math.hypot(w.x-x,w.z-z),near=1-smooth(distance,1.50,3.0);
+          const phase=w.age+role.charCodeAt(0)*.56,attention=speaking?1:near*.44;
+          const goal=turnToward(facing,Math.atan2(w.x-x,w.z-z),attention);
+          let posture=pubGuests.get(role);
+          if(!posture){posture={yaw:facing,time:w.age,gesture:0};pubGuests.set(role,posture);}
+          const dt=THREE.MathUtils.clamp(w.age-posture.time,0,.12);posture.time=w.age;
+          const delta=Math.atan2(Math.sin(goal-posture.yaw),Math.cos(goal-posture.yaw));
+          posture.yaw+=THREE.MathUtils.clamp(delta*(1-Math.exp(-dt*5.8)),-2.65*dt,2.65*dt);
+          posture.gesture=lerp(posture.gesture,speaking||Math.abs(delta)>.34?0:1-near*.64,1-Math.exp(-dt*8));
+          const dance=posture.gesture*(role==="sable"?.57:.12);
+          samplePerson(actor,phase,x,0,z,posture.yaw,0,0,{dance:dance>.026?dance:0,beat:phase*3.52,look:.16*Math.sin(phase*.82)*(1-near)});
+          if(near>.04 && !speaking){driver.bones.Bip01LEye.getWorldPosition(look);actor.attend(look,near*.56);}
           if(!speaking)continue;
           converse(actor,w.age,listen?cue:null,1);converse(driver,w.age,cue?.driver?cue:null,0);
           actor.speak(listen?cue?.id:null,cue?w.age-cue.start:0,.32);
@@ -719,6 +764,6 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
       if(canvas.width!==width || canvas.height!==height)renderer.setSize(width,height,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();
     }
-    return {draw,resize,pub,selectPartner,dispose,prepare(){lighting?.start();lighting?.upgrade();return !lighting || lighting.ready;}};
+    return {draw,resize,pub,driver,get companion(){return person?guest:null;},selectPartner,dispose,prepare(){lighting?.start();lighting?.upgrade();return !lighting || lighting.ready;}};
   }catch(error){dispose();throw error;}
 }

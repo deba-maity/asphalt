@@ -42,25 +42,33 @@ export async function acquireCloseup(base){
   }
 }
 
-const jacketUrl=new URL("./cinematic/driver-jacket.webp",import.meta.url).href;
-const jackets=new WeakMap();
-export async function acquireDriverJacket(base){
-  let entry=jackets.get(base);
+const wardrobe={
+  driver:{base:"m014_body",map:new URL("./cinematic/driver-jacket.webp",import.meta.url).href,roughness:.61,metalness:.045},
+  patrolPartner:{base:"f004_body",map:new URL("./cinematic/patrol-jacket.webp",import.meta.url).href,roughness:.83,metalness:.014},
+  mechanic:{base:"m013_body",map:new URL("./cinematic/pit-work-jacket.webp",import.meta.url).href,roughness:.88,metalness:.012},
+  jules:{base:"f009_body",map:new URL("./cinematic/jules-jacket.webp",import.meta.url).href,roughness:.68,metalness:.035},
+};
+const clothes=new WeakMap();
+export async function dressPerformer(body,role){
+  const outfit=wardrobe[role];if(!outfit)return;
+  const meshes=[];body.traverse(n=>{if(n.isSkinnedMesh && n.material?.name===outfit.base)meshes.push(n);});
+  const base=meshes[0]?.material;if(!base)return;
+  let entry=clothes.get(base);
   if(!entry){
-    const ready=new THREE.TextureLoader().loadAsync(jacketUrl).then(map=>{
+    const ready=new THREE.TextureLoader().loadAsync(outfit.map).then(map=>{
       map.colorSpace=THREE.SRGBColorSpace;map.flipY=false;
       const material=base.clone();
-      material.map=map;material.roughness=.61;material.metalness=.045;
+      material.map=map;material.roughness=outfit.roughness;material.metalness=outfit.metalness;
       return {material,map};
     });
-    entry={ready,users:0};jackets.set(base,entry);
+    entry={ready,users:0};clothes.set(base,entry);
   }
   entry.users++;
   try{
     const {material,map}=await entry.ready;
-    return {material,release(){if(--entry.users===0){jackets.delete(base);material.dispose();map.dispose();}}};
+    for(const mesh of meshes)mesh.material=material;
+    return {release(){if(--entry.users===0){clothes.delete(base);material.dispose();map.dispose();}}};
   }catch{
-    if(--entry.users===0)jackets.delete(base);
-    return null;
+    if(--entry.users===0)clothes.delete(base);
   }
 }

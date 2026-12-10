@@ -822,6 +822,7 @@ export class UI {
     this.hud.dataset.mode = this.mode.id;
     this.hud.dataset.racing = ["race", "sprint"].includes(this.mode.id);
     this.hud.querySelector(".touch-weapons").hidden=!this.vehicle.armed;
+    this.hud.querySelector('[data-drive="KeyS"]').setAttribute("aria-label",this.vehicle.kind==="bike"?"Brake and walk the bike back":"Brake and reverse");
     this.hud.style.setProperty("--lap-step",(100/eventLaps(this.mode.id,this.raceLaps))+"%");
     const mapCaption=this.hud.querySelector(".mini-wrap > span");
     mapCaption.textContent=this.game.guideShortcuts?"VIA SHORTCUTS":"MAIN CIRCUIT";
@@ -1037,7 +1038,9 @@ export class UI {
       this.service.querySelector(".pit-clock small").textContent=arriving?"Pulling in":"Refuelling";
       if(!arriving){
         this.stopsSeen=(this.stopsSeen||0)+1;
-        this.pitScene=openPitScene(this.service,{vehicle:this.vehicle,health:player?.health??100,
+        const live=player===this.game.player && player?.mesh?.userData.rider
+          ?this.game.openBikeService(this.pitVignette && !!this.passenger,this.stopsSeen):null;
+        this.pitScene=openPitScene(this.service,{live,vehicle:this.vehicle,health:player?.health??100,
           number:this.stopsSeen, passenger:this.passenger,kiss:this.pitVignette,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled});
       }
     }
@@ -1337,7 +1340,7 @@ export class UI {
       const result = delta === 0 ? "TARGET MATCHED" : time(Math.abs(delta) / 100) + (delta < 0 ? " UNDER TARGET" : " OVER TARGET");
       challengeResult = `<strong class="challenge-margin">${result} · TARGET ${time(this.lapTarget.ticks / 100)}</strong>`;
     }
-    const pursuit = data.pursuit ? `<dl class="pursuit-result"><div><dt>Peak heat</dt><dd>${data.pursuit.peak} / 5</dd></div><div><dt>Breakaways</dt><dd>${data.pursuit.breakaways}</dd></div><div><dt>Clean passes</dt><dd>${data.pursuit.passes || 0}</dd></div><div><dt>Car health</dt><dd>${data.pursuit.health}%</dd></div><div><dt>Roadblocks cleared</dt><dd>${data.pursuit.cleared} / ${data.pursuit.barriers}</dd></div></dl>` : "";
+    const pursuit = data.pursuit ? `<dl class="pursuit-result"><div><dt>Peak heat</dt><dd>${data.pursuit.peak} / 5</dd></div><div><dt>Breakaways</dt><dd>${data.pursuit.breakaways}</dd></div><div><dt>Clean passes</dt><dd>${data.pursuit.passes || 0}</dd></div><div><dt>${this.vehicle.kind==="bike"?"Bike":"Vehicle"} condition</dt><dd>${data.pursuit.health}%</dd></div><div><dt>Roadblocks cleared</dt><dd>${data.pursuit.cleared} / ${data.pursuit.barriers}</dd></div></dl>` : "";
     let sectorSheet = "";
     if (data.race) {
       const rows = data.race.rows.map((sectors, lap) => {
@@ -1418,7 +1421,7 @@ export class UI {
       return;
     }
     panel.querySelector(".pause-driving").textContent=lost ?
-      "Restoring the display. Your car and race clock are paused." : this.drivingHelp();
+      "Restoring the display. The race is paused." : this.drivingHelp();
     for(const button of panel.querySelectorAll('[data-action="photo-mode"],[data-action="resume"],[data-action="recover"],[data-action="restart-solo"]')) button.disabled=lost;
   }
   toast(message) {

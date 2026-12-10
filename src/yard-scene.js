@@ -1,3 +1,4 @@
+import {shoeSounds} from "./footsteps.js";
 import * as THREE from "three";
 import { createVehicle, disposeVehicle, alignVehicleToSurface, loadVehicleDetail } from "./vehicle.js";
 import { vehicles } from "./data.js";
@@ -21,7 +22,9 @@ const road = new URL("./architecture/asphalt.webp", import.meta.url).href;
 const brick = new URL("./architecture/party-wall.webp", import.meta.url).href;
 const smooth = THREE.MathUtils.smoothstep;
 
+
 export function createYard(game, host, map) {
+  const shoes=shoeSounds();
   game.prepareRenderer();
   const renderer=game.renderer, canvas=renderer.domElement;
   const exposure=renderer.toneMappingExposure, shadows=renderer.shadowMap.enabled;
@@ -221,7 +224,7 @@ export function createYard(game, host, map) {
       driver.root.position.copy(player);
       driver.root.rotation.y+=Math.atan2(Math.sin(heading-driver.root.rotation.y),Math.cos(heading-driver.root.rotation.y))*(1-Math.exp(-13*dt));
       const voice=speech?.person==="driver"?mouthAt(speech.id,speech.time):0;
-      driver.pose(clock,travel,speed,{talk:voice*.57,mouth:voice});
+      driver.pose(clock,travel,speed,{talk:voice*.57,mouth:voice});shoes.sync(driver,game.audio.enabled,.18);
     }
     footShadow.position.set(player.x,.009,player.z);
     for(const [i,p] of stops.entries()){
@@ -263,12 +266,15 @@ export function createYard(game, host, map) {
       eye.lerpVectors(temp.set(-9+7*t,3.1,8.7),eye,t);
       focus.lerpVectors(aim.set(-4+3*t,1.22,-2.7),focus,t);
     }
-    if(speech){
-      const p=stops.find(stop=>stop.id===speech.person);
-      const facing=Math.atan2(player.x-p.x,player.z-p.z),dx=Math.sin(facing),dz=Math.cos(facing);
-      const portraitDistance=portrait?1.78:1.53;
-      eye.set(p.x+dx*portraitDistance+dz*.42,1.61,p.z+dz*portraitDistance-dx*.42);
-      focus.set(p.x+dz*.08,portrait?1.39:1.36,p.z-dx*.08);
+    const partner=speech && stops.find(stop=>stop.id===(speech.partner??speech.person));
+    if(partner){
+      const facing=Math.atan2(player.x-partner.x,player.z-partner.z),dx=Math.sin(facing),dz=Math.cos(facing);
+      const reverse=speech.person==="driver",mark=reverse?player:partner;
+      const subject=reverse?driver:actors.get(partner.id);
+      const distance=(portrait?1.78:1.53)*(reverse?-1:1);
+      const eyeLevel=subject?.bones.Bip01LEye.getWorldPosition(handTarget).y??1.58;
+      eye.set(mark.x+dx*distance+dz*.48,eyeLevel+.025,mark.z+dz*distance-dx*.48);
+      focus.set(mark.x+dz*.07,eyeLevel-(portrait?.17:.20),mark.z-dx*.07);
     }
     camera.position.copy(eye);camera.lookAt(focus);camera.updateMatrixWorld();renderer.render(scene,camera);
   }
@@ -284,7 +290,7 @@ export function createYard(game, host, map) {
     face(p){heading=Math.atan2(p.x-player.x,p.z-player.z);},
     project(p){return temp.set(p.x,2.12,p.z).project(camera);},
     close(){
-      closed=true;driver?.dispose();for(const actor of actors.values())actor.dispose();
+      closed=true;shoes.pause();driver?.dispose();for(const actor of actors.values())actor.dispose();
       for(const car of cars){game.gpuResources.remember(car);disposeVehicle(car);}
       for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
       renderer.renderLists.dispose();game.stage.append(canvas);canvas.className="game-canvas";

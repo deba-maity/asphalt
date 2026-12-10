@@ -48,6 +48,11 @@ def direction(start, finish):
     return v / np.linalg.norm(v, axis=1)[:,None]
 
 
+def smooth(value, lo, hi):
+    u = np.clip((value-lo)/(hi-lo), 0, 1)
+    return u*u*(3-2*u)
+
+
 for side, sign in [("L", 1), ("R", -1)]:
     hip = pelvis + sign * .093 * left
     knee, ankle = marker(side+"KNE"), marker(side+"ANK")
@@ -59,7 +64,19 @@ for side, sign in [("L", 1), ("R", -1)]:
     sole = direction(marker(side+"HEE"), marker(side+"TOE"))
     pitch = -np.arctan2(sole[:,1],sole[:,2])
     track(side+"roll", pitch[:,None])
+    track(side+"toeAngle", np.clip(np.arctan2(sole[:,0], sole[:,2]), -.50, .50)[:,None])
+    for joint, name in [("HEE", "heel"), ("TOE", "ball")]:
+        point = marker(side+joint)
+        speed = np.linalg.norm(np.gradient(point[:,:2], axis=0)*rate, axis=1)
+        floor = np.percentile(point[first:end,2], 6)
+        support = (1-smooth(speed, .15, .85))*(1-smooth(point[:,2]-floor, .015, .073))
+        track(side+name, support[:,None])
 
+lateral = pelvis @ left
+lateral -= np.interp(np.arange(len(lateral)), [first, end], [lateral[first], lateral[end]])
+track("sway", (lateral-np.mean(lateral[first:end]))[:,None])
+pelvic_line = direction(marker("RFWT"), marker("LFWT"))
+track("hipYaw", (-np.arctan2(pelvic_line[:,2], pelvic_line[:,0]))[:,None])
 shoulder_line = direction(marker("RSHO"), marker("LSHO"))
 chest = direction(pelvis, (marker("RSHO")+marker("LSHO"))/2)
 track("lean", np.stack([np.arctan2(chest[:,2],chest[:,1]), -np.arctan2(chest[:,0],chest[:,1]),

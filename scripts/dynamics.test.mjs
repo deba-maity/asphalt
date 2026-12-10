@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from '../src/timing.js';
-import { driveStep, nitroBonusKph } from '../src/driving.js';
+import { driveStep, nitroBonusKph, motorcycleBackingSpeed } from '../src/driving.js';
 import { vehicles } from '../src/data.js';
 import { advanceRoute, angleDelta, deflectVelocity, moveStreetTraffic, trafficSpeedLimits } from '../src/route-motion.js';
 
@@ -115,6 +115,21 @@ test('braking reduces travel momentum and reverse speed is limited', () => {
   const before = {...state};
   driveStep(state,{},vehicles[0],0);
   assert.deepEqual(state,before);
+});
+test('every motorcycle pushes backwards at walking pace, steers, coasts to rest and pulls away', () => {
+  for(const spec of vehicles.filter(v=>v.kind==='bike'))for(const hz of [15,60,120]){
+    const state=fresh(),dt=1/hz;
+    for(let i=0;i<5*hz;i++){
+      driveStep(state,{brake:1,steer:.6},spec,dt);
+      assert(state.speed>=-motorcycleBackingSpeed && state.speed<=0,spec.name);
+    }
+    assert(Math.abs(state.heading)>.1 && Math.abs(state.heading)<4,spec.name);
+    assert.equal(state.speed,-motorcycleBackingSpeed);
+    for(let i=0;i<hz;i++)driveStep(state,{},spec,dt);
+    assert(Math.abs(state.speed)<.03);
+    for(let i=0;i<hz;i++)driveStep(state,{gas:1},spec,dt);
+    assert(state.speed>2);
+  }
 });
 test('camera and suspension springs have frame-independent step response', () => {
   let reference;

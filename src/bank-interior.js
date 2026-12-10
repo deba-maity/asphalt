@@ -271,6 +271,7 @@ export function buildBank([hall,street],teller=null){
     }
     if(t>=2.82){
       const carry=smooth(t,3.14,4.28),swing=Math.sin(courierD*3.4)*.085;
+      courier.balanceLoad(carry);
       target.set(-.28,.81+swing,.13+swing);
       courier.root.localToWorld(target);
       target.lerp(palm.set(bagX,1.49,bagZ),1-carry);

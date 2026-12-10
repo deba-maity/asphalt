@@ -14,17 +14,18 @@ export function walkingPerformance(role){
   const signature=[...role].reduce((n,c)=>(n*31+c.charCodeAt(0))%251,1)/251;
   const pose=new Float32Array(count),other=new Float32Array(count);
   const from=new Vector3(),here=new Vector3();
-  let time=-Infinity,yaw=0,phase=signature,rate=0,weight=0;
-  const sample={pose,weight:0,reset:false,turn:0};
-  function reset(){time=-Infinity;rate=0;weight=0;}
-  function move(root,seconds,metres,pace){
+  let time=-Infinity,yaw=0,phase=signature,rate=0,weight=0,turnVelocity=0;
+  const sample={pose,weight:0,reset:false,turn:0,pivot:0};
+  function reset(){time=-Infinity;rate=0;weight=turnVelocity=0;}
+  function move(root,seconds,metres,pace,run=0,runLength=0){
     root.getWorldPosition(here);
     const dt=seconds-time,distance=Math.hypot(here.x-from.x,here.z-from.z);
     const angle=Math.atan2(Math.sin(root.rotation.y-yaw),Math.cos(root.rotation.y-yaw));
     const jump=dt<0 || dt>.30 || distance>.70;
-    const turnRate=jump || dt<.001?0:Math.abs(angle)/dt;
-    const pivot=pace<.45 && turnRate>.15;
-    const apparent=Math.max(pace,pivot?Math.min(.95,turnRate*.32):0);
+    const turnRate=jump || dt<.001?0:angle/dt;
+    turnVelocity=jump?0:lerp(turnVelocity,turnRate,1-Math.exp(-Math.max(0,dt)*9));
+    const pivot=(1-smooth(pace,.12,.60))*smooth(Math.abs(turnVelocity),.12,1.75);
+    const apparent=Math.max(pace,pivot?Math.min(.95,Math.abs(turnVelocity)*.37):0);
     rate=jump?apparent:lerp(rate,apparent,1-Math.exp(-Math.max(0,dt)*11));
     weight=jump?smooth(apparent,.014,.55):lerp(weight,smooth(apparent,.014,.55),1-Math.exp(-Math.max(0,dt)*(apparent>.04?14:10)));
     const secondary=rate<regular.speed?gaits.slow:gaits.brisk;
@@ -32,19 +33,21 @@ export function walkingPerformance(role){
     const stride=lerp(regular.stride,secondary.stride,amount)*(.962+.063*signature);
     // Small settling steps are shorter than a full walking stride. Integrate
     // travelled metres so changing speed never jumps to a different foot.
-    const short=lerp(.59,1,smooth(rate,0,1.14)),length=stride*short;
+    const short=lerp(.59,1,smooth(rate,0,1.14)),length=lerp(stride*short,runLength,run);
     if(jump)phase=metres/length+signature;
     else if(dt>0 && (pace>.005 || pivot)){
       const forward=(here.x-from.x)*Math.sin(root.rotation.y)+(here.z-from.z)*Math.cos(root.rotation.y);
       const along=forward<-.54*distance?-distance:distance;
-      phase+=(along+Math.min(.055,Math.abs(angle)*.10))/length;
+      phase+=(along+Math.min(.10,Math.abs(angle)*lerp(.08,.25,pivot)))/length;
     }
     from.copy(here);yaw=root.rotation.y;time=seconds;
-    sample.weight=weight;sample.reset=jump;sample.turn=pivot?clamp(angle*4,-.36,.36):0;
+    sample.weight=weight;sample.phase=wrap(phase,1);sample.reset=jump;sample.turn=clamp(turnVelocity*.072,-.23,.23)*pivot;sample.pivot=pivot;
     if(weight<.008)return null;
     read(regular,phase,pose);read(secondary,phase,other);
     for(let j=0;j<count;j++)pose[j]=lerp(pose[j],other[j],amount);
-    pose[21]*=short;pose[36]*=short;
+    const swing=short*lerp(1,.30,pivot);
+    pose[21]*=swing;pose[36]*=swing;
+    const lift=lerp(1,.64,pivot);pose[20]*=lift;pose[35]*=lift;
     return sample;
   }
   return {move,reset};

@@ -9,7 +9,14 @@ const {smoothstep:smooth,lerp}=THREE.MathUtils;
 export function startGrid(world,passenger){
   const group=new THREE.Group();world.group.add(group);group.name="Street race starting grid";
   group.position.copy(world.finishLine);group.rotation.y=Math.atan2(world.finishForward.x,world.finishForward.z);
-  const crowd=raceSideline(group,roadSpectators()),pole=makeSignalFlag();group.add(pole.group);
+  const places=roadSpectators(),groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),foot=new THREE.Vector3();
+  for(const surface of world.gridPavement)surface.updateWorldMatrix(true,false);
+  for(const p of places){
+    group.localToWorld(foot.set(p.x,3,p.z));groundRay.set(foot,down);
+    const ground=groundRay.intersectObjects(world.gridPavement,false)[0];
+    p.y=ground?group.worldToLocal(ground.point).y:world.roadSurfaceY-world.finishLine.y;
+  }
+  const crowd=raceSideline(group,places),pole=makeSignalFlag();group.add(pole.group);
   const point=new THREE.Vector3(),knuckles=new THREE.Vector3(),axis=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   const cameraMark=new THREE.Vector3(),aim=new THREE.Vector3();
   let closed=false,actor,previous=-Infinity,spoken=false,voice,ambience;

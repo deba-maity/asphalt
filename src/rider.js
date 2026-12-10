@@ -117,6 +117,18 @@ export function updateRider(data, speed, steering, boosting, braking, dt, time=0
   const r = data.rider;
   if (!r) return;
   const pace = Math.abs(speed);
+  r.backing=damp(r.backing||0,THREE.MathUtils.smoothstep(-speed,.02,.32),9,dt);
+  r.backMetres=(r.backMetres||0)+Math.max(0,-speed)*dt;
+  r.backFeet??=[{},{}];
+  for(const [i,step] of r.backFeet.entries()){
+    const phase=(r.backMetres/.72+(i?.5:0))%1,stance=.62;
+    const swing=THREE.MathUtils.clamp((phase-stance)/(1-stance),0,1);
+    // As the bike rolls back the planted shoe stays on the same patch of
+    // pavement. The other foot lifts, reaches back and takes the next push.
+    step.z=phase<stance?.20-.72*phase:-.246+.446*THREE.MathUtils.smoothstep(swing,0,1);
+    step.lift=.071*Math.sin(swing*Math.PI);
+    step.roll=.13*Math.sin(swing*Math.PI*2);
+  }
   const corner = -steering * Math.min(1, pace / 15);
   r.lean = damp(r.lean, corner, 7, dt);
   r.gaze = damp(r.gaze, steering * (.12 + .27 * Math.min(1, pace/12)), 6, dt);
@@ -162,7 +174,8 @@ export function updateRider(data, speed, steering, boosting, braking, dt, time=0
     arm.glove.rotation.set(-.18 - r.tuck*.40 + r.brace*.19, data.handlebars.rotation.y, arm.side*(.13+r.tuck*.40));
   }
   for (const leg of r.legs) {
-    const planted = leg.side < 0 ? r.footDown : 0;
+    const backStep=r.backFeet[leg.side<0?0:1];
+    const planted=leg.side<0?r.footDown:r.backing;
     const inside = Math.max(0, r.lean * leg.side);
     const start = jointStart.set(leg.side * .18, -.03, 0).add(hip);
     const peg=data.footrest || fallbackPeg;
@@ -171,7 +184,7 @@ export function updateRider(data, speed, steering, boosting, braking, dt, time=0
     const resting=bootContact.set(leg.side*peg[0],peg[1],peg[2]);
     resting.sub(direction.set(0,.64,0).applyQuaternion(inverseFrame));
     if(planted>.0001) {
-      groundContact.set(leg.side*.53,.003,hipZ-.15);
+      groundContact.set(leg.side*.53,.003+backStep.lift*r.backing/.72,hipZ-.15+backStep.z*r.backing/.72);
       if(data.leanRig)groundContact.applyQuaternion(inverseBank.copy(data.leanRig.quaternion).invert());
       groundContact.sub(r.frame.position).applyQuaternion(inverseFrame);
       resting.lerp(groundContact,planted);

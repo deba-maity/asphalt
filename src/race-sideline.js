@@ -39,9 +39,30 @@ void main(){
 
 // Each strip is a twelve-frame rig performance photographed from eight bearings.
 // All spectators sharing a wardrobe render in one draw, even on the lowest setting.
+function contactShadows(positions){
+  const geometry=new THREE.PlaneGeometry(1,1);geometry.rotateX(-Math.PI/2);
+  const shadow=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`varying vec2 sole;void main(){sole=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 sole;void main(){
+      float left=length((sole-vec2(-.15,.02))*vec2(3.2,2.4)),right=length((sole-vec2(.15,-.02))*vec2(3.2,2.4));
+      float contact=.29*(1.-smoothstep(.04,.92,min(left,right)))+.14*(1.-smoothstep(.12,.51,length(sole)));
+      gl_FragColor=vec4(.036,.032,.043,contact);
+      #include <colorspace_fragment>
+    }`,
+  });
+  const mesh=new THREE.InstancedMesh(geometry,shadow,positions.length),mark=new THREE.Object3D();
+  for(const [i,p] of positions.entries()){
+    mark.position.set(p.x,(p.y??0)+.015,p.z);
+    mark.rotation.y=p.yaw;mark.scale.set(.82,1,.59);mark.updateMatrix();mesh.setMatrixAt(i,mark.matrix);
+  }
+  mesh.name="Spectator foot shadows";mesh.frustumCulled=false;return mesh;
+}
+
 export function raceSideline(parent,positions){
   const group=new THREE.Group();parent.add(group);
   const clock={value:0},cheer={value:0},meshes=[],textures=[];
+  const contact=contactShadows(positions);group.add(contact);
   const dummy=new THREE.Object3D(),ready=[];let closed=false;
   for(const [outfit,url] of outfits.entries()){
     const people=positions.filter((_,i)=>i%outfits.length===outfit);if(!people.length)continue;
@@ -63,7 +84,7 @@ export function raceSideline(parent,positions){
       clock.value=time;cheer.value=energy;
       if(ready.length){const [mesh,sheet]=ready.shift();sheet.needsUpdate=true;mesh.visible=true;}
     },
-    dispose(){closed=true;ready.length=0;group.removeFromParent();for(const m of meshes){m.dispose();m.geometry.dispose();m.material.dispose();}for(const t of textures)t.dispose();}};
+    dispose(){closed=true;ready.length=0;group.removeFromParent();contact.dispose();contact.geometry.dispose();contact.material.dispose();for(const m of meshes){m.dispose();m.geometry.dispose();m.material.dispose();}for(const t of textures)t.dispose();}};
 }
 
 export function roadSpectators(){
