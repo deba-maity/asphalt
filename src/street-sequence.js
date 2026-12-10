@@ -5,6 +5,12 @@ import pubLines from "./cinematic/pub-lines.json" with {type:"json"};
 export const finishSeconds=21.2;
 export const finishLength=(won,person)=>won && person?finishSeconds:person?13.5:10.5;
 
+const heldShots={arrival:1.28,exit:5.36,crowd:8.63,invitation:11.43,kiss:13.78,departure:15.69};
+export function heldFinishPicture(shot,time,person){
+  if(shot==="result")return person?11.65:10.37;
+  return heldShots[shot]??(time<18.53?16.78:19.76);
+}
+
 export function streetSequence(person,walkSeconds=4.15,bike=false) {
   const lines=[];
   function line(start,id,speaker,text) {

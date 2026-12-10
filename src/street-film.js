@@ -4,7 +4,7 @@ import {powertrain} from "./powertrain.js";
 import {playVoice} from "./street-meet.js";
 import {meetWalkControls} from "./meet-walk.js";
 import pubWords from "./cinematic/pub-lines.json" with {type:"json"};
-import {finishLength,streetSequence} from "./street-sequence.js";
+import {finishLength,heldFinishPicture,streetSequence} from "./street-sequence.js";
 
 export const meetPoster=new URL("./cinematic/mercer-meet-cover.webp",import.meta.url).href;
 const mixes={
@@ -105,7 +105,6 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     enterPub();if(pub.shown)stage.pub.hit(x,y);
   }):null;
   let reducedTime=0,lastPicture=-1;
-  const finishPictures={arrival:1.28,exit:5.36,crowd:8.63,result:person?11.65:10.37,invitation:11.43,kiss:13.78,departure:15.69};
   const finishEdit=[[0,0],[1.85,3.05],[4.45,7.12],[6.64,10.24],[9.14,12.74],[11.56,15.16],[12.46,16.15],[16.42,21.2]];
   function reducedFinish(t){
     for(let i=1;i<finishEdit.length;i++){
@@ -170,7 +169,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       }
       // Reduced motion uses held shots. Show the action at its point of contact
       // and let a second hotel shot carry the couple to the entrance.
-      const picture=!opening && reducedMotion?(finishPictures[shot]??(time<18.53?16.78:19.76)):time;
+      const picture=!opening && reducedMotion?heldFinishPicture(shot,time,person):time;
       if(now-lastDraw>=1000/(compact?24:36) && (opening || !reducedMotion || picture!==lastPicture) || lastDraw<0){
         stage.draw(kind,picture,sequence,cue,reducedMotion,pub?.line);
         shoes.sync(stage.driver,audio(),.20);shoes.sync(stage.companion,audio(),.14);

@@ -9,10 +9,11 @@ try{
   const page=await browser.newPage();
   await page.route("**/finish-performance",route=>route.fulfill({contentType:"text/html",body:"<main></main>"}));
   await page.goto(new URL("finish-performance",server.resolvedUrls.local[0]).href);
-  for(const [vehicle,guest,won] of [["city-hatch","mira",true],["bike0","jules",true],["monster0","sable",true],["bike3","hana",false]]){
+  for(const [vehicle,guest,won] of [["city-hatch","mira",true],["bike0","jules",true],["monster0","sable",true],["bike3","hana",false],["bike8","noor",true]]){
     const report=await page.evaluate(async({vehicle,guest,won})=>{
       const {createStreetFilm}=await import("/src/street-film-stage.js");
       const {vehicles}=await import("/src/data.js"),{passengerById}=await import("/src/street-meet.js");
+      const {heldFinishPicture}=await import("/src/street-sequence.js");
       const {Vector3}=await import("/node_modules/three/build/three.module.js");
       const canvas=document.createElement("canvas");document.body.append(canvas);
       const film=await createStreetFilm(canvas,{spec:vehicles.find(v=>v.id===vehicle),person:passengerById(guest),won,compact:true,capture:true});
@@ -39,12 +40,22 @@ try{
             framesTogether++;handsApart=Math.max(handsApart,closest);
           }
         }
-        return {vehicle,guest,biggestTurn,handsApart,framesTogether,steps:atHotel?.map((n,i)=>cast[i].footfall.count-n)};
+        const steps=atHotel?.map((n,i)=>cast[i].footfall.count-n);
+        let kissGap,hotelWalk;
+        if(won){
+          film.draw("finish",heldFinishPicture("kiss",12.53,guest),undefined,null,true);
+          cast[0].bones.Bip01MUpperLip.getWorldPosition(a);cast[1].bones.Bip01MUpperLip.getWorldPosition(b);
+          kissGap=a.distanceTo(b);
+          film.draw("finish",heldFinishPicture("hotel",17,guest),undefined,null,true);a.copy(cast[0].root.position);
+          film.draw("finish",heldFinishPicture("hotel",20,guest),undefined,null,true);hotelWalk=a.distanceTo(cast[0].root.position);
+        }
+        return {vehicle,guest,biggestTurn,handsApart,framesTogether,steps,kissGap,hotelWalk};
       }finally{film.dispose();canvas.remove();}
     },{vehicle,guest,won});
     assert(report.biggestTurn<.27,"The cast turns through the curbside walk "+JSON.stringify(report));
     if(won)assert(report.framesTogether>95 && report.handsApart<.029,"Both performers must keep hold through the hotel walk "+JSON.stringify(report));
     if(won)assert(report.steps.every(n=>n>=5 && n<=9),"Both sets of footsteps follow the paired performance "+JSON.stringify(report));
+    if(won)assert(report.kissGap<.025 && report.hotelWalk>3.2,"Reduced motion holds the kiss and advances to the hotel entrance "+JSON.stringify(report));
     console.log(JSON.stringify(report));
   }
 }finally{await browser.close();await server.close();}
