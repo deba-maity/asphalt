@@ -42,7 +42,7 @@ export function motorcyclePerformance(bike){
     if(p)p.worldToLocal(actor.root.position);
     actor.root.updateWorldMatrix(false,false);
   }
-  function perform(actor,rear,progress,time,side=-1){
+  function perform(actor,rear,progress,time,side=-1,exitTurn=0){
     if(!actor||!rig)return;
     const u=clamp(progress,0,1),settle=smooth(u,.20,.90),brace=smooth(u,.03,.32);
     const swing=smooth(u,.27,.79),arc=Math.sin(Math.PI*swing),weight=smooth(u,0,.13);
@@ -57,7 +57,7 @@ export function motorcyclePerformance(bike){
       root.quaternion.copy(parentRotation.invert()).multiply(orientation);
       root.parent.getWorldScale(worldScale);root.scale.set(1/worldScale.x,1/worldScale.y,1/worldScale.z);
     }else{root.quaternion.copy(orientation);root.scale.setScalar(1);}
-    root.rotateY(side*(1-settle)*.36);
+    root.rotateY(side*(1-settle)*.36+exitTurn*(1-smooth(u,0,.28)));
     placeRoot(actor,standing);
     actor.pose(time+(rear?.43:0),0,0,{onFoot:false,look:(rear?-.09:.05)+lean*.18,nod:.014*Math.sin(time*2.14)});
     const profile=data.spec?.profile;

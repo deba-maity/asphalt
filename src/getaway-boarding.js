@@ -201,15 +201,21 @@ export class GetawayBoarding {
       if(!actor)continue;
       if(this.motorcycle){
         const rear=i===0,end=rear?1.36:2.15,progress=1-smooth(t,rear?.02:.78,end);
-        if(t<=end)this.motorcycle.perform(actor,rear,progress,t);
+        this.motorcycle.stand(rear,-1,this.point);
+        this.heading.subVectors(game.getaway.pad.position,this.point);this.heading.y=0;this.heading.normalize();
+        const facing=car.rotation.y+Math.PI-.36,exit=Math.atan2(this.heading.x,this.heading.z);
+        const angle=Math.atan2(Math.sin(exit-facing),Math.cos(exit-facing));
+        // As the far boot reaches the road, unwind toward the pickup on the
+        // supporting leg. The first running step follows the hips.
+        const pivot=clamp(angle,-.86,.86);
+        if(t<=end)this.motorcycle.perform(actor,rear,progress,t,-1,pivot);
         else{
-          this.motorcycle.stand(rear,-1,this.point);
-          this.heading.subVectors(game.getaway.pad.position,this.point);this.heading.y=0;this.heading.normalize();
-          const age=t-end,distance=age*age*1.5;
+          const age=t-end,remaining=Math.abs(angle-pivot),duration=Math.max(.24,remaining*1.5/4.5);
+          const stride=Math.max(0,age-.32*duration*smooth(remaining,.9,2.05)),distance=stride*stride*1.5;
           actor.root.position.copy(this.point).addScaledVector(this.heading,distance);
           actor.root.position.y=heightBesideVehicle(player,actor.root.position)+.003;
-          actor.root.rotation.set(0,turn(car.rotation.y+Math.PI-.36,Math.atan2(this.heading.x,this.heading.z),smooth(age,0,.43)),0);
-          actor.pose(t+i,distance,age*3,{hurry:1,gradeX:player.roadSlopeX,gradeZ:player.roadSlopeZ});
+          actor.root.rotation.set(0,turn(facing+pivot,exit,smooth(age,0,duration)),0);
+          actor.pose(t+i,distance,stride*3,{hurry:1,gradeX:player.roadSlopeX,gradeZ:player.roadSlopeZ});
         }
         if(rear)this.bikeBag(actor,t,progress);
         continue;

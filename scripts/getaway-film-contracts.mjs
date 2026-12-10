@@ -77,6 +77,27 @@ try{
       p.mesh.position.copy(pad.point).addScaledVector(pad.forward,.15);p.mesh.rotation.y=w.finishYaw;
       g.checkProgress(p,pad.point.x-pad.forward.x*.25,pad.point.z-pad.forward.z*.25);
     });
+    if(bike){
+      const turns=await page.evaluate(()=>{
+        const game=window.__nightshift.game,crew=game.getaway.crew,forward=crew.heading.clone();
+        const max=[0,0],previous=[null,null];
+        for(let frame=0;frame<174;frame++){
+          const t=frame/60;crew.stage(game,t,true);
+          for(const [i,actor] of crew.actors.entries()){
+            if(t<(i?2.15:1.36)-.30)continue;
+            actor.root.getWorldDirection(forward);
+            const yaw=Math.atan2(forward.x,forward.z);
+            if(previous[i]!==null){
+              const change=yaw-previous[i];
+              max[i]=Math.max(max[i],Math.abs(Math.atan2(Math.sin(change),Math.cos(change)))*60);
+            }
+            previous[i]=yaw;
+          }
+        }
+        crew.stage(game,0,true);return max;
+      });
+      assert(turns.every(rate=>rate<5.1),"Both riders must plant and turn toward the pickup at a walking rate "+JSON.stringify(turns));
+    }
     await page.locator('#hud[data-getaway-beat="landing"]').waitFor();await page.waitForTimeout(740);await shot("get-out");
     assert(await page.evaluate(()=>window.__nightshift.game.getaway.crew.group.visible));
     await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.getawayMovie==="pickup" && document.querySelector(".getaway-film video").currentTime>1.05);
