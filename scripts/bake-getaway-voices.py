@@ -27,6 +27,7 @@ lines = {
     "ambient-look": ("af_sarah","lʊk æt ðæt!"),
     "ambient-run": ("am_fenrir","naɪs ɹʌn!"),
     "patrol-busted": ("am_onyx","bʌstɪd."),
+    "marlow-key": ("bf_lily","θɹiː oʊ sɛvən. wɛlkəm bæk."),
     "hotel-driver": ("am_michael","jɛə. lɛts ɡoʊ."),
     "crowd-winner": ("am_fenrir","ðæts ɑʊɹ wɪnɚ!"),
     "crowd-arrival": ("am_fenrir","ðɛɹ ðeɪ ɑɹ!"),

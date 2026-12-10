@@ -75,6 +75,13 @@ def render(kind, length):
             level=.14 if at<18.8 else .063
             shoes(at,-.3,level);shoes(at+.21,.29,level*.88)
         a=time(.40)
+        # The dome rings under the guest's hand, then the room key rattles against its fob.
+        ring=time(1.30)
+        bell=sum(g*np.sin(2*np.pi*hz*ring)*np.exp(-ring*decay) for hz,g,decay in [(1342,1,3.9),(2774,.33,6),(3962,.16,8)])
+        place(21.76,bell,.27,.18);place(21.84,bell,.043,-.46)
+        for at, note in [(23.42,103),(23.47,99),(23.60,106)]:
+            place(at,tone(note,.14,(1,.25,.26)),.15,.14)
+        place(24.68,tone(62,.71,(1,.28,.11)),.074,-.17)
         hinge=np.sin(2*np.pi*(335*a-160*a*a))*np.exp(-a*13)*.08
         place(18.82,hinge,.48,.22)
         for note,at in [(79,19.81),(86,19.87)]:
@@ -90,6 +97,16 @@ def render(kind, length):
     mix*=np.minimum(t/.13,1)[:,None]*np.clip((length-t)/.25,0,1)[:,None]
     raw=(np.tanh(mix*1.28)*27000).astype("<i2").tobytes()
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","s16le","-ar",str(rate),"-ac","2","-i","pipe:0","-b:a","112k",str(out/("street-"+kind+"-mix.mp3"))],input=raw,check=True)
+
+def buckle():
+    a=time(.35)
+    grain=np.random.default_rng(2031).normal(0,.36,len(a))
+    web=np.convolve(grain,np.ones(11)/11,"same")*np.sin(np.pi*np.clip(a/.24,0,1))**2
+    sample=web*.25
+    for at,hz,level in [(.24,2040,.52),(.249,3310,.30),(.263,724,.46)]:
+        age=a-at
+        sample+=level*np.sin(2*np.pi*hz*age)*np.exp(-95*np.maximum(0,age))*(age>=0)
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","s16le","-ar",str(rate),"-ac","1","-i","pipe:0","-b:a","64k",str(out/"cabin-buckle.mp3")],input=(np.tanh(sample)*29000).astype("<i2").tobytes(),check=True)
 
 def voice_timing():
     tracks={}
@@ -107,6 +124,7 @@ def voice_timing():
 if __name__ == "__main__":
     import sys
     scene=sys.argv[1] if len(sys.argv)>1 else "all"
+    if scene in ("all","buckle"):buckle()
     if scene in ("all","voices"):voice_timing()
     if scene in ("all","party"):render("party",32*beat)
-    if scene in ("all","finish"):render("finish",21.2)
+    if scene in ("all","finish"):render("finish",25.4)

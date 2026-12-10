@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {createCinematicLens} from "./cinematic-lens.js";
+import {counterHandoff} from "./bank-counter.js";
 import {mouthAt} from "./getaway-cast.js";
 import {createVehicle,disposeVehicle,alignVehicleToSurface} from "./vehicle.js";
 import {patrolVehicle,vehicles} from "./data.js";
@@ -17,7 +18,7 @@ export function warmBank(){
 const {smoothstep:smooth,lerp}=THREE.MathUtils;
 const vector=()=>new THREE.Vector3();
 
-export function buildBank([hall,street]){
+export function buildBank([hall,street],teller=null){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(43,16/9,.04,90);
   scene.background=new THREE.Color(0x191e24);
   hall.colorSpace=street.colorSpace=THREE.SRGBColorSpace;
@@ -65,6 +66,8 @@ export function buildBank([hall,street]){
   for(const x of [-3.12,-2.97,-.33,-.18])box(bank,bronze,x,.55,-.345,.018,1.08,.025);
   label(bank,"MERIDIAN RESERVE",-1.65,.70,-.339,2.4,.3,"#f6daa0","#323937");
   const cash=new THREE.Group();bank.add(cash);
+  if(teller)scene.add(teller.root);
+  const playCounter=counterHandoff(bank,teller,box,bronze);
   const note=document.createElement("canvas");note.width=256;note.height=110;
   const ink=note.getContext("2d");ink.fillStyle="#acb69c";ink.fillRect(0,0,256,110);
   ink.strokeStyle="#555e50";ink.strokeRect(5,5,246,100);ink.strokeRect(10,10,236,90);
@@ -250,6 +253,7 @@ export function buildBank([hall,street]){
         courier.reachFor("L",palm);courier.grasp("L",weight*.64);
       }
     }
+    playCounter(t,cash,courier,driver);
     // The bag catches two loose counter slips as its bottom leaves the marble.
     // The sheets bow, turn over, and settle at different times behind the runner.
     for(const [i,sheet] of slips.entries()){
@@ -294,7 +298,7 @@ export function buildBank([hall,street]){
     let shot;
     if(t<1.52){
       shot="counter";const f=smooth(t,0,1.52);
-      view.set(1.83-.74*f,1.48+.07*f,2.48-.43*f);focus.set(-1.19,1.36-.11*f,-.38);camera.fov=42;
+      view.set(.43-.22*f,1.64+.03*f,-.32+.44*f);focus.set(-1.13,1.38-.09*f,-.73+.04*f);camera.fov=45;
     }else if(t<3.12){
       shot="hand";view.set(-.69-.08*lift,1.83+.055*lift,-1.04);focus.set(-1.36,1.29,-.47);camera.fov=39;
     }else if(t<4.70){
@@ -311,7 +315,7 @@ export function buildBank([hall,street]){
       view.set(-1.73-.69*cross,1.41-.14*cross,Math.max(12.64,z+2.42));
       focus.set(.34-.58*cross,1.22,z+.57);camera.fov=43+3*cross;
     }
-    if(reduced && shot==="counter")view.set(2.60,1.56,3.47);
+    if(reduced && shot==="counter")view.set(.43,1.64,-.32);
     camera.position.copy(view);camera.lookAt(focus);
     const renderer=game.renderer;renderer.getSize(size);renderer.getViewport(oldViewport);
     const exposure=renderer.toneMappingExposure,background=renderer.getClearColor(oldClearColor),alpha=renderer.getClearAlpha();
@@ -319,7 +323,7 @@ export function buildBank([hall,street]){
     const height=Math.min(size.y,size.x*(portrait?1.84:9/16)),width=portrait?size.x:height*16/9,y=(size.y-height)/2;
     if(portrait){
       camera.fov+=shot==="hand"?8:15;
-      if(shot==="counter")focus.set(-1.15,1.20,-.32);
+      if(shot==="counter")focus.set(-1.18,1.35,-.73);
       if(shot==="run" || shot==="exit")focus.set(courier.root.position.x,1.12,z+.22);
       camera.lookAt(focus);
     }
@@ -336,7 +340,7 @@ export function buildBank([hall,street]){
     return shot;
   }
   function dispose(){
-    lens?.dispose();release();patrol.removeFromParent();disposeVehicle(patrol);
+    lens?.dispose();release();teller?.root.removeFromParent();patrol.removeFromParent();disposeVehicle(patrol);
     const resources=new Set();
     bank.traverse(n=>{
       if(n.geometry)resources.add(n.geometry);

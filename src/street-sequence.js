@@ -1,5 +1,7 @@
 import phrasing from "./cinematic/street-phrasing.json" with {type:"json"};
 
+export const finishSeconds=25.4;
+
 export function streetSequence(person) {
   const lines=[];
   function line(start,id,speaker,text) {
@@ -26,5 +28,5 @@ export function streetSequence(person) {
     if(t<grid)return "boarding";
     return "flag";
   }
-  return {lines,depart,board,grid,drop,end:drop+1.06,shot};
+  return {lines,depart,board,grid,drop,end:drop+1.60,shot};
 }

@@ -31,8 +31,12 @@ export class GetawayBoarding {
         if(this.curb.group.visible)this.curb.include(actor.root);
       }
     });
-    Promise.all([this.ready,warmBank()]).then(([,maps])=>{
-      if(!this.closed && this.actors[0] && this.actors[1])this.bank=buildBank(maps);
+    const clerk=getawayPerformer("driver",true).then(actor=>{
+      if(this.closed){actor.dispose();return null;}
+      this.clerk=actor;return actor;
+    }).catch(()=>null);
+    Promise.all([this.ready,warmBank(),clerk]).then(([,maps,teller])=>{
+      if(!this.closed && this.actors[0] && this.actors[1])this.bank=buildBank(maps,teller);
     }).catch(error=>console.warn("Meridian interior could not load",error)).finally(()=>{this.bankLoading=false;});
   }
 
@@ -244,6 +248,6 @@ export class GetawayBoarding {
     this.closed=true;this.stow();
     this.sound?.pause();
     if(this.hero){this.hero.removeFromParent();disposeVehicle(this.hero);}
-    this.bank?.dispose();this.curb.dispose();this.props.dispose();for(const actor of this.actors)actor?.dispose();this.group.removeFromParent();
+    this.bank?.dispose();this.clerk?.dispose();this.curb.dispose();this.props.dispose();for(const actor of this.actors)actor?.dispose();this.group.removeFromParent();
   }
 }

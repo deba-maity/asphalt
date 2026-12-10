@@ -89,18 +89,25 @@ export function rigBoardingDoors(car) {
     const mesh=new THREE.Mesh(geometry,mat);mesh.position.set(x,y,z);parent.add(mesh);
   }
   const fittings=new THREE.Group();car.add(fittings,...hinges);
-  const span=aft-fore;
+  const span=aft-fore,doorZ=fore+span*.47,seatZ=doorZ+span*.51;
   const upholstery=new THREE.MeshStandardMaterial({color:0x2d2c2d,roughness:.91});copies.add(upholstery);
   const rimGeometry=new THREE.TorusGeometry(Math.min(.17,halfWidth*.16),.018,8,28);trimGeometries.push(rimGeometry);
   const rim=new THREE.Mesh(rimGeometry,cabin);rim.rotation.x=-.38;
-  rim.position.set(-halfWidth*.41,lower+height*.35,fore+.10);fittings.add(rim);
+  rim.position.set(-halfWidth*.41,lower+height*.38,doorZ-.05);fittings.add(rim);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.054,.058,.035,12),cabin);trimGeometries.push(hub.geometry);
+  hub.rotation.x=Math.PI/2;rim.add(hub);
+  const rimRadius=rimGeometry.parameters.radius;
+  for(const angle of [-1.42,1.42,Math.PI]){
+    const spoke=new THREE.Group();spoke.rotation.z=angle;rim.add(spoke);
+    fitting(spoke,trim,0,rimRadius*.53,0,.024,rimRadius*.80,.019);
+  }
   fitting(fittings,cabin,0,lower+height*.31,fore-.045,halfWidth*1.38,.15,.25);
   for(const [i,side] of [-1,1].entries()){
     fitting(hinges[i],cabin,-side*halfWidth*.15,(upper-lower)*.27,span*.48,.035,(upper-lower)*.33,span*.83);
     fitting(hinges[i],trim,-side*halfWidth*.18,(upper-lower)*.36,span*.51,.045,.032,span*.33);
-    fitting(fittings,upholstery,side*halfWidth*.37,lower+.10,(fore+aft)*.5,halfWidth*.48,.15,span*.61);
-    fitting(fittings,upholstery,side*halfWidth*.37,lower+(upper-lower)*.32,fore+span*.78,halfWidth*.47,(upper-lower)*.49,.15);
-    fitting(fittings,upholstery,side*halfWidth*.37,lower+(upper-lower)*.65,fore+span*.79,halfWidth*.26,(upper-lower)*.18,.12);
+    fitting(fittings,upholstery,side*halfWidth*.37,lower+.10,seatZ-.10,halfWidth*.48,.15,span*.61);
+    fitting(fittings,upholstery,side*halfWidth*.37,lower+(upper-lower)*.32,seatZ+.21,halfWidth*.47,(upper-lower)*.49,.15);
+    fitting(fittings,upholstery,side*halfWidth*.37,lower+(upper-lower)*.65,seatZ+.23,halfWidth*.26,(upper-lower)*.18,.12);
   }
   // Keep closed showroom panels exactly as authored until a handle moves.
   function open(left,right){
@@ -110,7 +117,12 @@ export function rigBoardingDoors(car) {
     const hinge=hinges[side<0?0:1];
     return hinge.localToWorld(target.set(side*halfWidth*.081,(upper-lower)*.33,span*.78));
   }
-  return {halfWidth,doorZ:fore+span*.47,seatY:lower+.14,open,handle,dispose(){
+  return {halfWidth,doorZ,seatZ,seatY:lower+.14,open,handle,
+    wheelGrip(side,target,steer=0){
+      rim.rotation.z=steer;
+      return rim.localToWorld(target.set(side*rimRadius*.93,rimRadius*.36,.015));
+    },
+    dispose(){
     for(const [lod,auto,visible] of levels){
       lod.autoUpdate=auto;lod.levels.forEach((l,i)=>{l.object.visible=visible[i];});
     }

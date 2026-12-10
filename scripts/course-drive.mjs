@@ -236,8 +236,8 @@ try {
           shots.add(film.dataset.shot);
           await new Promise(resolve=>setTimeout(resolve,70));
         }
-        if(film.isConnected || ui.layer.querySelector(".finish-page").inert || !shots.has("exit") || !shots.has("crowd") || !shots.has("hotel") || !shots.has("lobby"))
-          throw Error("The car exit, celebration and hotel must advance to the standings without input. Shots observed: "+[...shots].join(", "));
+        if(film.isConnected || ui.layer.querySelector(".finish-page").inert || !shots.has("exit") || !shots.has("crowd") || !shots.has("hotel") || !shots.has("lobby") || !shots.has("key") || !shots.has("reception"))
+          throw Error("The car exit, celebration, hotel check-in and key pickup must advance to the standings without input. Shots observed: "+[...shots].join(", "));
 
       }
       const expectedBranches=useCuts ? world.shortcutRoads : [];

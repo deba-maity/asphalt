@@ -22,7 +22,7 @@ lines = {
     "party-call":"Hey! Move 'em up!", "hotel-driver":"Yeah. Let's go.",
     "crowd-winner":"That's our winner!", "crowd-arrival":"There they are!",
     "lookout-exit":"Door's open. Come on!", "partner-bag":"I've got the bag. Let's move.",
-    "patrol-busted":"Busted.",
+    "patrol-busted":"Busted.", "marlow-key":"Three-oh-seven. Welcome back.",
 }
 for person, script in people.items():
     for cue in ("intro","brief","ride"):

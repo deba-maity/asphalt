@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {getawayPerformer,mouthAt} from "./getaway-cast.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
+import {patrolTorch} from "./patrol-torch.js";
 import {playVoice} from "./street-meet.js";
 
 const smooth=THREE.MathUtils.smoothstep;
@@ -50,6 +51,28 @@ function officerWalk(unit,door,player,bodies){
   return best;
 }
 
+// Select the clear end of the open door even when the stop is sandwiched
+// between two cars. The close camera then stays on this side of the action.
+function egressCamera(unit,path,bodies){
+  const car=unit.mesh,door=path.points[0],local=new THREE.Vector3(),ray=new THREE.Vector3();
+  const base=car.worldToLocal(door.clone()),subject=door.clone();subject.y+=1.05;
+  let best=null,lowest=Infinity;
+  for(const height of [1.48,2.03])for(const z of [-2.28,2.65,-3.25,3.38])for(const width of [.75,1.57]){
+    const eye=car.localToWorld(new THREE.Vector3(base.x+path.side*width,height,base.z+z));
+    let cost=(height-1.48)*2+Math.abs(z)*.09+width*.12;
+    for(let j=0;j<12;j++){
+      ray.lerpVectors(eye,subject,j/12);
+      for(const body of bodies){
+        body.mesh.worldToLocal(local.copy(ray));
+        if(local.x>body.left && local.x<body.right && local.z>body.nose && local.z<body.tail &&
+          local.y<(body.mesh.userData.footprint.top||1.55)+.05)cost+=j===0?8:1;
+      }
+    }
+    if(cost<lowest){best=eye;lowest=cost;}
+  }
+  return best;
+}
+
 export class ArrestScene {
   constructor(world){
     this.world=world;
@@ -71,8 +94,10 @@ export class ArrestScene {
     this.air=air;this.time=0;this.units=units.slice(0,2);this.group.visible=!air;
     this.doors=air?[]:this.units.map(a=>{a.speed=0;a.parkedForArrest=true;return rigBoardingDoors(a.mesh);});
     if(!air){
+      this.torch??=patrolTorch(this.group);
       const bodies=[game.player,...units].map(a=>groundBody(a.mesh));
       this.paths=this.units.map((a,i)=>officerWalk(a,this.doors[i],game.player,bodies));
+      this.egressEye=this.units.length?egressCamera(this.units[0],this.paths[0],bodies):null;
     }
     game.player.speed=0;game.player.velocityX=0;game.player.velocityZ=0;
     game.audio.rotorLevel(0);game.audio.loopLevel("siren",air?.06:.19);
@@ -125,7 +150,7 @@ export class ArrestScene {
       actor.root.position.set(this.local.x,(unit.surfaceY??car.position.y)+.025-(1-out)*.6,this.local.z);
       actor.root.rotation.y=yaw;
       const u=THREE.MathUtils.clamp((t-1.72)/(3.85-1.72),0,1);
-      actor.pose(t,path.travelled*walk,path.travelled*6*u*(1-u)/2.13,{crouch:1-out,reach:open*(1-walk)*.63,talk:smooth(t,3.3,3.8)*.80,mouth:i===0?mouthAt("patrol-busted",t-3.52):0});
+      actor.pose(t,path.travelled*walk,path.travelled*6*u*(1-u)/2.13,{crouch:1-out,reach:open*(1-walk)*.63,talk:i===0?.60*smooth(t,3.30,3.60)*(1-smooth(t,3.90,4.42)):0,nod:.13*Math.sin(smooth(t,3.38,4.22)*Math.PI),mouth:i===0?mouthAt("patrol-busted",t-3.52):0});
       if(t<1.92){
         actor.enterSeat(1-out,seat);
         // Plant the outside boot by the sill before the hips rise off the seat.
@@ -145,6 +170,7 @@ export class ArrestScene {
         this.local.copy(p);this.local.y+=game.player.spec.kind==="bike"?1.48:1.04;
         actor.attend(this.local,.75*smooth(t,2.64,3.37));
       }
+      if(i===0)this.torch.draw(t,actor,game.player.mesh,game.player.spec.kind==="bike");
       if(i===0 && t>3.23){
         actor.speak("patrol-busted",t-3.52);
         const gesture=smooth(t,3.23,3.64)*(1-smooth(t,4.24,5.31));
@@ -183,6 +209,15 @@ export class ArrestScene {
       this.eye.copy(center).addScaledVector(this.local,5.4+wide*1.9);
       this.local.set(0,0,1).transformDirection(unit.matrixWorld);
       this.eye.addScaledVector(this.local,3.2+wide*.45);this.eye.y+=.59+wide*.28;
+      if(this.time>=.50 && this.time<=2.82 && who?.visible && this.egressEye){
+        const rise=smooth(this.time,.54,1.78),advance=smooth(this.time,1.70,2.82);
+        this.focus.copy(this.paths[0].points[0]).lerp(who.position,.24+.71*advance);
+        this.focus.y=(game.player.surfaceY??p.y)+.84+.36*rise;
+        this.eye.copy(this.egressEye);this.eye.y+=.13*rise;
+        this.local.subVectors(who.position,this.paths[0].points[0]);this.local.y=0;
+        this.eye.addScaledVector(this.local,.44*advance);
+        field=game.camera.aspect<1?57:46+.85*rise;
+      }
       if(this.time>2.82 && who?.visible){
         const settle=game.reducedMotion?1:smooth(this.time,2.82,4.84);
         this.officers[0].bones.Bip01LEye.getWorldPosition(this.focus);
@@ -208,7 +243,7 @@ export class ArrestScene {
   }
 
   dispose(){
-    this.closed=true;this.voice?.pause();for(const d of this.doors??[])d.dispose();
+    this.closed=true;this.torch?.dispose();this.voice?.pause();for(const d of this.doors??[])d.dispose();
     for(const actor of this.officers)actor?.dispose();this.group.removeFromParent();
   }
 }

@@ -61,6 +61,11 @@ def sound(name, seconds):
     elif name=="bank":
         # Move from a close cash counter to the open road. The last canvas thud
         # belongs to the bag crossing the lens, just before the live door shot.
+        # The loose counter pen hits marble twice and rolls to rest under the alarm.
+        tick_time=np.arange(round(rate*.10))/rate
+        for at,volume in [(2.017,.30),(2.235,.15),(2.324,.06)]:
+            tap=(np.sin(2*np.pi*2180*tick_time)+.43*np.sin(2*np.pi*3650*tick_time))*np.exp(-tick_time*78)
+            play(mix,tap,at,volume,-.30,fade=.002)
         for ix, at in enumerate([.14,.67,1.19,1.71,2.23,2.75,3.27,3.80,4.32]):
             ring=np.arange(round(rate*.28))/rate
             strike=np.exp(-ring*13)*(1-np.exp(-ring*170))

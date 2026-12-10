@@ -10,7 +10,7 @@ The spoken script is in `src/cinematic/yard-dialogue.json`. During yard conversa
 
 ## Live opening scenes
 
-The in-engine performance reel follows the DJ and dancers, Mira’s route briefing, the flag drop, a winning driver’s high-five, the walk through the Marlow doors, the bank crew’s getaway and the roadside arrest. [Watch the edited capture with game audio](evidence/openings/animation-review.mp4)
+The in-engine performance reel follows the dancers’ toast, Mira’s route briefing, the two front seats, the wet grid launch, the winner’s high-five, the key exchange at the Marlow, the bank teller and the roadside arrest. [Watch the edited capture with game audio](evidence/openings/animation-review.mp4)
 
 Start Sprint or Race from the garage to see the dancers, meet the selected co-driver, board the vehicle and watch the starter. Keyboard and touch controls let the player steer the walk up to the co-driver. These shots share one scene and one timeline. The alternate walk through Mercer Yard lets the driver start conversations and change co-drivers. [Dance floor](evidence/openings/mercer-dancers.jpg) · [Talking to Vega](evidence/openings/vega-at-the-meet.jpg) · [Mira after a touch-controlled approach](evidence/openings/mira-on-mobile.jpg) · [Starting grid](evidence/openings/mercer-grid.jpg)
 
@@ -232,7 +232,7 @@ The bank, waterfront and helicopter location plates were generated with OpenAI I
 
 ### Mercer party and the Marlow Hotel
 
-Four original ImageGen location plates frame the animated cast. The front and reverse angles show opposite curbs of the same meet. The hotel entrance cuts to a warm lobby as the driver and co-driver enter together.
+Four original ImageGen location plates frame the animated cast. The front and reverse angles show opposite curbs of the same meet. The hotel doors open onto a warm lobby. The filmed cast shares the space with a modeled reception desk, brass bell, ledger and numbered key.
 
 - Wet brick railway arches, DJ equipment, string lights and an open foreground for the performers. [Railway arches](../src/cinematic/mercer-party.webp)
 - The opposite curb with adult friends, parked cars, a corner diner and practical street lighting. [Reverse angle](../src/cinematic/mercer-curb.webp)

@@ -1,7 +1,7 @@
 import {powertrain} from "./powertrain.js";
 import {playVoice} from "./street-meet.js";
 import {meetWalkControls} from "./meet-walk.js";
-import {streetSequence} from "./street-sequence.js";
+import {finishSeconds,streetSequence} from "./street-sequence.js";
 
 export const meetPoster=new URL("./cinematic/mercer-meet-cover.webp",import.meta.url).href;
 const mixes={
@@ -40,10 +40,13 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     ...(person?[
       {start:10.19,end:12.93,id:person.id+"-hotel",speaker:person.name,text:"The Marlow is still open. Walk with me?"},
       {start:13.31,end:14.78,id:"hotel-driver",speaker:"Driver",text:"Yeah. Let’s go."}
-    ]:[])
+    ]:[]),
+    {start:22.02,end:24.30,id:"marlow-key",speaker:"Concierge",text:"Three-oh-seven. Welcome back."}
   ];
-  const lines=opening?sequence.lines:finishLines,end=opening?sequence.end:21.2;
+  const lines=opening?sequence.lines:finishLines,end=opening?sequence.end:finishSeconds;
   const mix=new Audio(mixes[kind]);mix.loop=opening;
+  const beltSounds=opening && !gridOnly && spec.kind!=="bike"?Array.from({length:person?2:1},()=>new Audio(new URL("./cinematic/cabin-buckle.mp3",import.meta.url).href)):[];
+  let nextBelt=0;
   const shoes=opening?[new Audio(footsteps),new Audio(footsteps)]:[];
   const boarding=opening?new Audio(spec.kind==="bike"?bikeBoarding:carBoarding):null;
   const voiceBank=powertrain(spec),rev=opening?new Audio(new URL(`./engines/${voiceBank.bank}.mp3`,import.meta.url).href):null;
@@ -52,13 +55,13 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   let stage=null,voice=null,frame=0,closed=false,time=gridOnly?sequence.grid:0,last=null,lastDraw=-1,cue=null;
   const movement=opening && person && !gridOnly?meetWalkControls(canvas,events.signal,()=>stage && time<7.35):null;
   let reducedTime=0,previousShot="";
-  const finishEdit=[[0,0],[1.2,3.05],[2.6,7.12],[5.1,10.19],[8.0,13.0],[10.6,18.9],[11.8,21.2]];
+  const finishEdit=[[0,0],[1.2,3.05],[2.6,7.12],[5.1,10.19],[8.0,13.0],[10.6,18.9],[11.8,21.2],[14.9,finishSeconds]];
   function reducedFinish(t){
     for(let i=1;i<finishEdit.length;i++){
       const [end,sourceEnd]=finishEdit[i],[start,sourceStart]=finishEdit[i-1];
       if(t<=end)return sourceStart+(sourceEnd-sourceStart)*(t-start)/(end-start);
     }
-    return 21.2;
+    return finishSeconds;
   }
   const resize=()=>stage?.resize(screen.clientWidth||960,screen.clientHeight||540);
   const observer=new ResizeObserver(resize);observer.observe(screen);
@@ -66,7 +69,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   function close(){
     if(closed)return;
     closed=true;cancelAnimationFrame(frame);observer.disconnect();events.abort();
-    mix.pause();voice?.pause();boarding?.pause();rev?.pause();for(const shoe of shoes)shoe.pause();stage?.dispose();screen.remove();
+    mix.pause();voice?.pause();boarding?.pause();rev?.pause();for(const clip of [...shoes,...beltSounds])clip.pause();stage?.dispose();screen.remove();
     for(const el of previous)el.inert=false;
   }
   function finish(skipped){if(closed)return;close();done(skipped,opening && time>=sequence.drop);}
@@ -80,7 +83,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       else if(!opening && reducedMotion){reducedTime+=dt;time=reducedFinish(reducedTime);}
       else if(!step)time+=dt;
       if(time>=end){finish(false);return;}
-      const shot=step==="walking"?"walk":opening?sequence.shot(time):time<3.05?"arrival":time<7.12?"exit":time<10.26?"crowd":time<13?"invitation":time<18.9?"hotel":"lobby";
+      const shot=step==="walking"?"walk":opening?sequence.shot(time):time<3.05?"arrival":time<7.12?"exit":time<10.26?"crowd":time<13?"invitation":time<18.9?"hotel":time<21.2?"lobby":time<22.95?"desk":time<24.05?"key":"reception";
       screen.dataset.shot=shot;
       if(explore)explore.hidden=time>=sequence.depart;
       const next=lines.find(line=>time>=line.start && time<line.end)??null;
@@ -98,6 +101,10 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
         rev.playbackRate=voiceBank.pitch*(.79+.28*throttle);
         if(!revStarted){revStarted=true;play(rev);}
       }
+      if(nextBelt<beltSounds.length && time>=sequence.grid-.66+nextBelt*.18){
+        const buckle=beltSounds[nextBelt++];buckle.volume=.67;play(buckle);
+      }
+      if(!opening && reducedMotion && mix.readyState>=1 && !mix.seeking && Math.abs(mix.currentTime-time)>.31)mix.currentTime=time;
       const volume=cue?.speaker==="Driver" || (cue && person && cue.speaker===person.name) ? .13 : cue ? .22 : revStarted ? .29 : .51;
       mix.volume+=(volume-mix.volume)*(1-Math.exp(-dt*6));
       if(opening && !gridOnly){
@@ -119,7 +126,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   }
   document.addEventListener("visibilitychange",()=>{
     last=null;
-    if(document.hidden){mix.pause();voice?.pause();boarding?.pause();for(const shoe of shoes)shoe.pause();}
+    if(document.hidden){mix.pause();voice?.pause();boarding?.pause();rev?.pause();for(const clip of [...shoes,...beltSounds])clip.pause();}
     else if(stage){play(mix);if(revStarted && !rev.ended)play(rev);if(boardingPlayed && time<sequence.grid && !boarding.ended)play(boarding);if(cue && !voice?.ended)play(voice);}
   },options);
   window.addEventListener("keydown",event=>{
