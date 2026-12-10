@@ -29,7 +29,7 @@ export function motorcyclePerformance(bike){
   }
   function stand(rear,side,out){
     saddle(rear);
-    return pavement(side*(rear?.52:.47),seat.z+(rear?.10:.045),0,out);
+    return pavement(side*(rear?.75:.47),seat.z+(rear?.30:.045),0,out);
   }
   function bagHandle(out){
     saddle(true);bike.localToWorld(out.copy(seat));
@@ -138,8 +138,8 @@ export function motorcyclePerformance(bike){
         }
       }
       const plant=near?(rear?smooth(u,.10,.45):smooth(u,.60,.95)):swing;
-      const standX=side*(rear?.52:.47);
-      pavement(standX+sign*.102,seat.z+(rear?.10:.045)+(near?-.045:.08),.092,target);
+      const standX=side*(rear?.75:.47);
+      pavement(standX+sign*.102,seat.z+(rear?.30:.045)+(near?-.045:.08),.092,target);
       handAxes.copy(target).lerp(boot,plant);
       if(!near){
         // Clear the tail first and bring the knee forward onto the far side.

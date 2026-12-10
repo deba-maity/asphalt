@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {pairedDeparture,departureStep} from "./paired-departure.js";
 import {motorcyclePerformance} from "./motorcycle-performance.js";
 import {filmLight} from "./film-light.js";
 import {filmPhotoTexture} from "./film-photo.js";
@@ -235,7 +236,7 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
     const people=new Map(crowdRoles.flatMap((role,i)=>role!=="driver" && role!=="courier"?[[role,actors[i]]]:[]));
     const pub=pubWalk(floor,driver,people,camera);
     const pubGuests=new Map([...people.keys()].map(role=>[role,pubGuestMovement(role,floor)]));
-    let doorPaths=null,walkCameraSide=-1,leftPub=false;
+    let doorPaths=null,doorPlan=null,walkCameraSide=-1,leftPub=false;
     const doorStarts=[null,null];
     const exitPaths=[],exitFoot=v(),aheadFoot=v(),behindFoot=v();
     const faceGuest=Math.atan2(-1.14,-.18);
@@ -273,11 +274,24 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
     }
     function boardingPaths(){
       if(doorPaths)return doorPaths;
+      const destinations=[0,1].map(i=>motorcycle?motorcycle.stand(i,-1,v()):v(1.05+doorX,0,partyCarZ+(i?-front:front)));
       doorPaths=[greeting,coDriverMark].map((p,i)=>{
-        const door=motorcycle?motorcycle.stand(i,-1,v()):v(1.05+doorX,0,partyCarZ+(i?-front:front));
+        const door=destinations[i];
         const bystanders=[...people.values()].filter(a=>a!==guest && a.root.visible).map(a=>a.root.position.clone())
           .filter(mark=>Math.hypot(mark.x-p.x,mark.z-p.z)>.54 && Math.hypot(mark.x-door.x,mark.z-door.z)>.54);
         const clearAisle=(x,z)=>bystanders.every(mark=>Math.hypot(x-mark.x,z-mark.z)>.49);
+        if(person){
+          const other=1-i,marks=[i?greeting:coDriverMark,destinations[other]];
+          const clearMark=(x,z,mark)=>Math.hypot(x-mark.x,z-mark.z)>.57;
+          const separate=floor.route(p,door,(x,z)=>clearAisle(x,z) && marks.every(mark=>clearMark(x,z,mark)));
+          if(separate)return separate;
+          // In a narrow booth one partner may have to leave first. Keep at
+          // least one end of the other walk clear so they can pass in order.
+          for(const corner of i?[marks[1],marks[0]]:marks){
+            const beside=floor.route(p,door,(x,z)=>clearAisle(x,z) && clearMark(x,z,corner));
+            if(beside)return beside;
+          }
+        }
         return floor.route(p,door,clearAisle)??floor.route(p,door);
       });
       return doorPaths;
@@ -291,24 +305,40 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
         [actors[1],actors[i]]=[other,guest];guest=other;
         if(biker && chosen.id!==person?.id){if(pillion)pillion.visible=false;pillion=seatBikePassenger(car,chosen);}
       }
-      person=chosen;doorPaths=null;doorStarts.fill(null);pub.end();
+      person=chosen;doorPaths=doorPlan=null;doorStarts.fill(null);pub.end();
       walkCameraSide=greeting.z<partyCarZ-.72?1:-1;
-      const [left,right]=boardingPaths();
-      return Math.max(4.15,(left?.getLength()??4)/1.37+1.22,chosen?(right?.getLength()??4)/1.31+1.48:0);
+      doorPlan=pairedDeparture(boardingPaths(),!!chosen);
+      return doorPlan.seconds;
+    }
+    function walkTogether(t,depart){
+      const clock=t-depart;
+      const distance=driver.root.position.distanceTo(guest.root.position);
+      const nearby=1-smooth(distance,1.9,3.0);
+      for(let i=0;i<2;i++){
+        const actor=i?guest:driver,other=i?driver:guest,wait=doorPlan.parts[i].wait;
+        const glance=smooth(clock,.03+i*.20,.42+i*.20)*(1-smooth(clock,Math.max(.63,wait)+i*.34,Math.max(1.34,wait+.45)+i*.34))*nearby;
+        if(glance>.01){
+          other.bones.Bip01LEye.getWorldPosition(look);actor.attend(look,glance*(i?.78:.62));
+          actor.speak(null,0,.22*glance);
+        }
+        if(wait<.63)continue;
+        const yieldHand=smooth(clock,.04,.33)*(1-smooth(clock,wait-.17,wait+.16));
+        if(yieldHand<.01)continue;
+        actor.bones.Bip01LHand.getWorldPosition(joined);
+        actor.root.localToWorld(look.set(.28,1.00,.26));joined.lerp(look,.66*yieldHand);
+        actor.reachFor("L",joined);actor.grasp("L",.19*yieldHand);
+      }
     }
     function doorWalk(actor,side,t,depart,board){
-      const path=boardingPaths()[side];if(!path)return;
-      const wait=side*.26,pivot=.34;
-      const distance=path.getLength(),duration=Math.min(board-depart-.45-wait-pivot,distance/(side?1.31:1.37)+.42);
-      const age=t-depart-wait,elapsed=age-pivot,q=THREE.MathUtils.clamp(elapsed/Math.max(.01,duration),0,1),ramp=.13,den=1-ramp;
+      if(!doorPlan || Math.abs(doorPlan.seconds-(board-depart))>.001)doorPlan=pairedDeparture(boardingPaths(),!!person,board-depart);
+      const part=doorPlan.parts[side],{path,length:distance,duration}=part;if(!path)return;
+      const {age,elapsed,q,fraction,pace}=departureStep(part,t-depart);
       if(!doorStarts[side]){
         doorStarts[side]={yaw:actor.root.rotation.y,left:actor.bones.Bip01LFoot.getWorldPosition(v()),right:actor.bones.Bip01RFoot.getWorldPosition(v())};
       }
-      const fraction=q<ramp?q*q/(2*ramp*den):q>1-ramp?1-(1-q)**2/(2*ramp*den):(q-ramp/2)/den;
       const pos=path.getPointAt(fraction,local),direction=path.getTangentAt(Math.min(.9999,fraction),look);
       const yaw=Math.atan2(direction.x,direction.z),endYaw=motorcycle?car.rotation.y+Math.PI-.36:side?Math.PI:0;
-      const turn=smooth(elapsed,duration-.50,duration+.18);
-      const pace=distance/Math.max(.01,duration)*Math.min(1,q/ramp,(1-q)/ramp)/den;
+      const turn=smooth(elapsed,duration-.17,duration+.34);
       const start=doorStarts[side],delta=Math.atan2(Math.sin(yaw-start.yaw),Math.cos(yaw-start.yaw));
       const face=start.yaw+delta*smooth(age,-.03,.53)+Math.atan2(Math.sin(endYaw-yaw),Math.cos(endYaw-yaw))*turn;
       samplePerson(actor,t,pos.x,0,pos.z,face,distance*fraction,pace);
@@ -317,6 +347,11 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
         actor.stepFoot(foot,delta>0?start.right:start.left,.06*Math.sin(lift*Math.PI),plant);
         actor.bones["Bip01"+(delta>0?"L":"R")+"Foot"].getWorldPosition(joined);joined.y+=.07*Math.sin(lift*Math.PI);
         actor.stepFoot(delta>0?"L":"R",joined,.11*Math.sin(lift*Math.PI),plant);
+      }
+      if(motorcycle && q>.70){
+        if(side)driver.bones.Bip01Spine2.getWorldPosition(look);
+        else car.userData.rider.arms[0].glove.getWorldPosition(look);
+        actor.attend(look,smooth(q,.70,.97)*(side?.61:.72));
       }
       if(doors && q>.76){
         const hand=side?"R":"L",amount=smooth(t,board-.98,board-.12);
@@ -540,7 +575,7 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
           }
         }else if(t<board){
           doorWalk(driver,0,t,depart,board);
-          if(person)doorWalk(guest,1,t,depart,board);
+          if(person){doorWalk(guest,1,t,depart,board);walkTogether(t,depart);}
         }else{
           atCar(t,0,1-(motorcycle?smooth(t,board+.02,board+2.20):boarding),open,t-grid,0);
           if(person)atCar(t,1,1-(motorcycle?smooth(t,board+1.23,board+3.81):boarding),open,t-grid,0);
