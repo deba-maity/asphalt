@@ -8,7 +8,7 @@ import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import { districtCourse, planShortcutRoads, timingGateFraction } from "./course-shape.js";
 import { courseSpan, trimSpan, offsetStation, spanGeometry, bridgeRuns, bridgeRailOffset, rampSpan, clearRailRuns, shortcutArrowPlacements } from "./course-structures.js";
-import { nearestPointOnPath, roadProjection, roadHalfWidth } from "./road-projection.js";
+import { nearestPointOnPath, roadProjection, roadHalfWidth, setRoadGrade } from "./road-projection.js";
 import { addCourseLandmarks } from "./course-landmarks.js";
 import { courseCorners } from "./corner-notes.js";
 import { districtSize, gatesPerSegment } from "./data.js";
@@ -4650,15 +4650,7 @@ export class World {
 
   alignRoadSurface(actor, branch, center) {
     actor.roadBranch = branch;
-    actor.roadSlopeX = 0;
-    actor.roadSlopeZ = 0;
-    if (branch?.elevated) {
-      const i = center.index, a = branch.points[i], b = branch.points[i + 1];
-      const dx = b.x - a.x, dz = b.z - a.z;
-      const rise = (branch.heightProfile[i + 1] - branch.heightProfile[i]) / (dx * dx + dz * dz || 1);
-      actor.roadSlopeX = dx * rise;
-      actor.roadSlopeZ = dz * rise;
-    }
+    setRoadGrade(actor,branch,center?.index);
     actor.roadHeight = branch ? THREE.MathUtils.lerp(branch.heightProfile[center.index],
       branch.heightProfile[center.index + 1], center.fraction) : this.roadSurfaceY;
     // A raised deck has a parapet instead of a shoulder. Apply this to the

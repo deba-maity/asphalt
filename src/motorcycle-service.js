@@ -1,5 +1,6 @@
 import {BoxGeometry,CylinderGeometry,Group,MathUtils,Mesh,MeshStandardMaterial,Vector3} from "three";
 import {getawayPerformer} from "./getaway-cast.js";
+import {heightBesideVehicle} from "./road-projection.js";
 import {serviceRemaining} from "./pit-lane.js";
 import {serviceSeconds} from "./race-format.js";
 import {wearRoadHelmet} from "./riding-helmet.js";
@@ -75,14 +76,16 @@ export function openBikeService(game,kiss,stopNumber){
     const x=2.05-1.39*approach+1.07*leave,z=axle.z+.18+.30*(1-approach)+.19*leave;
     if(mechanic){
       const speed=1.42*progressRate(t,0,1.2)+1.09*progressRate(t,3.57,4.99);
-      const root=mechanic.root;root.position.set(x,-.29*work,z);
+      const root=mechanic.root;stage.localToWorld(local.set(x,0,z));
+      root.position.set(x,heightBesideVehicle(player,local)-stage.position.y-.29*work,z);
       // A step back clears the front wheel, then the shoulders open toward the line.
       root.rotation.y=-1.76+.69*smooth(t,3.62,4.8);
-      mechanic.pose(t+.32,1.42*approach-1.09*leave,speed,{crouch:.64*work,reach:.22*work});
+      mechanic.pose(t+.32,1.42*approach-1.09*leave,speed,{crouch:.64*work,reach:.22*work,gradeX:player.roadSlopeX,gradeZ:player.roadSlopeZ});
       if(work>0){
         for(const [i,side] of ["L","R"].entries()){
           hand.set(x+(i?.08:-.10),.087,z+(i?.13:-.16));
-          mechanic.stepFoot(side,stage.localToWorld(hand),0,work);
+          stage.localToWorld(hand);hand.y=heightBesideVehicle(player,hand)+.087;
+          mechanic.stepFoot(side,hand,0,work);
         }
       }
       const gripTool=smooth(t,.93,1.48)*(1-smooth(t,3.08,3.55));

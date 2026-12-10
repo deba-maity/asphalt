@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {getawayPerformer,mouthAt} from "./getaway-cast.js";
+import {setRoadGrade,heightBesideVehicle} from "./road-projection.js";
 import {walkingRoute} from "./meet-path.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
 import {patrolUniform} from "./patrol-uniform.js";
@@ -86,7 +87,7 @@ function egressCamera(unit,path,bodies){
 
 export class ArrestScene {
   constructor(world){
-    this.world=world;
+    this.world=world;this.footing={};
     this.group=new THREE.Group();this.group.visible=false;world.group.add(this.group);
     this.local=new THREE.Vector3();this.eye=new THREE.Vector3();this.focus=new THREE.Vector3();
     this.heel=new THREE.Vector3();this.ahead=new THREE.Vector3();
@@ -228,20 +229,22 @@ export class ArrestScene {
         foot.yaw=yaw;
       }
       actor.root.visible=t>.41;
-      const floor=walk>0?this.world.getRoadHeightAt(this.local.x,this.local.z,unit.surfaceY):(unit.surfaceY??car.position.y);
+      const support=walk>0?this.world.roadSupportAt(this.local,unit.surfaceY,unit.roadBranch):null;
+      setRoadGrade(this.footing,support?.road,support?.center.index);
+      const floor=walk>0?(support?.height??this.world.roadSurfaceY):heightBesideVehicle(unit,this.local);
       actor.root.position.set(this.local.x,floor+.004-(1-out)*.6,this.local.z);
       actor.root.rotation.y=yaw;
       const u=THREE.MathUtils.clamp((t-1.72)/duration,0,1);
       const pace=path.travelled*6*u*(1-u)/duration;
       if(foot)foot.metres+=pace*Math.abs(dt);
-      actor.pose(game.time,foot?foot.metres:path.travelled*walk,pace,{crouch:1-out,reach:open*(1-walk)*.63,talk:i===0 && !foot ? .60*smooth(beat,3.30,3.60)*(1-smooth(beat,3.90,4.42)):0,nod:foot?0:.13*Math.sin(smooth(beat,3.38,4.22)*Math.PI),mouth:i===0 && !foot ?mouthAt("patrol-busted",beat-3.52):0});
+      actor.pose(game.time,foot?foot.metres:path.travelled*walk,pace,{gradeX:this.footing.roadSlopeX,gradeZ:this.footing.roadSlopeZ,crouch:1-out,reach:open*(1-walk)*.63,talk:i===0 && !foot ? .60*smooth(beat,3.30,3.60)*(1-smooth(beat,3.90,4.42)):0,nod:foot?0:.13*Math.sin(smooth(beat,3.38,4.22)*Math.PI),mouth:i===0 && !foot ?mouthAt("patrol-busted",beat-3.52):0});
       this.soles.sync(actor,game.audio.enabled,i?.16:.20);
       if(t<1.92){
         actor.enterSeat(1-out,seat);
         // Plant the outside boot by the sill before the hips rise off the seat.
         const plant=smooth(t,.62,1.03)*(1-smooth(t,1.49,1.92));
         car.localToWorld(this.shoe.set(seat*(door.halfWidth+.41),0,door.doorZ+.12));
-        this.shoe.y=(unit.surfaceY??car.position.y)+.098;
+        this.shoe.y=heightBesideVehicle(unit,this.shoe)+.098;
         actor.stepFoot(seat<0?"R":"L",this.shoe,.11*(1-out),plant);
       }
       const holding=smooth(t,.54,.86)*(1-smooth(t,1.61,1.94));

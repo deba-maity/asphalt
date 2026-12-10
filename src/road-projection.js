@@ -1,5 +1,18 @@
 export const roadHalfWidth = 10.5;
 
+export function setRoadGrade(target,road,segment){
+  target.roadSlopeX=target.roadSlopeZ=0;
+  if(!road?.elevated)return;
+  const a=road.points[segment],b=road.points[segment+1],dx=b.x-a.x,dz=b.z-a.z;
+  const rise=(road.heightProfile[segment+1]-road.heightProfile[segment])/(dx*dx+dz*dz||1);
+  target.roadSlopeX=dx*rise;target.roadSlopeZ=dz*rise;
+}
+
+export function heightBesideVehicle(actor,point){
+  const origin=actor.mesh.position;
+  return (actor.surfaceY??actor.roadHeight??0)+(point.x-origin.x)*(actor.roadSlopeX||0)+(point.z-origin.z)*(actor.roadSlopeZ||0);
+}
+
 export function nearestPointOnPath(position, points, closed, candidates) {
   let distanceSq = Infinity, x = 0, z = 0, index = 0, fraction = 0;
   const segments = closed ? points.length : points.length - 1;

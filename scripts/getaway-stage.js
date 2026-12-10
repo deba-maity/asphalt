@@ -9,12 +9,13 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFi
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(37,16/9,.04,160);
 const tex=new THREE.TextureLoader(),pmrem=new THREE.PMREMGenerator(renderer);
 scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.44;
-const [courier,lookout,sky,waterfront,airframe]=await Promise.all([
-  getawayPerformer("courier"),getawayPerformer("lookout"),
+const [courier,lookout,sky,waterfront,airframe,jumpseats]=await Promise.all([
+  getawayPerformer("courier",true),getawayPerformer("lookout",true),
   tex.loadAsync(new URL("../src/horizons/neon.webp",import.meta.url).href),
-  tex.loadAsync(new URL("./art/kite-apron.webp",import.meta.url).href),tex.loadAsync(new URL("./art/kite-airframe.webp",import.meta.url).href)
+  tex.loadAsync(new URL("./art/kite-apron.webp",import.meta.url).href),tex.loadAsync(new URL("./art/kite-airframe.webp",import.meta.url).href),
+  tex.loadAsync(new URL("./art/kite-jumpseats.webp",import.meta.url).href)
 ]);
-for(const t of [sky,waterfront,airframe])t.colorSpace=THREE.SRGBColorSpace;
+for(const t of [sky,waterfront,airframe,jumpseats])t.colorSpace=THREE.SRGBColorSpace;
 sky.mapping=THREE.EquirectangularReflectionMapping;
 const apron=new THREE.Group(),props=getawayProps(),bag=props.bag;props.dress(courier);
 scene.add(apron,courier.root,lookout.root,bag);
@@ -37,10 +38,44 @@ function swatch(image,u,v,w,h,repeat){
 const wetRoof=swatch(waterfront.image,.19,.75,.40,.19,15);deck(apron,matte(0x82939c,{map:wetRoof,roughness:.63}));
 const chopper=new THREE.Group();apron.add(chopper);
 const width=11.8, height=width/3, doorX=0, centreX=(.5-.351)*width;
-const shell=plate(chopper,airframe,centreX,height/2,0,width,height);
+// Move the photographed cabin surfaces onto the floor, ceiling and walls.
+// The skinned crew can now pass the near sill and stand inside the doorway.
+const outer=document.createElement("canvas");outer.width=airframe.image.width;outer.height=airframe.image.height;
+const paint=outer.getContext("2d");paint.drawImage(airframe.image,0,0);
+const aperture=[[458,203],[739,202],[739,423],[732,429],[469,430],[458,422]];
+paint.globalCompositeOperation="destination-out";paint.beginPath();
+aperture.forEach(([x,y],i)=>i?paint.lineTo(x,y):paint.moveTo(x,y));paint.closePath();paint.fill();
+const skin=new THREE.CanvasTexture(outer);skin.colorSpace=THREE.SRGBColorSpace;
+const shell=plate(chopper,skin,centreX,height/2,0,width,height);
 shell.material.transparent=true;shell.material.alphaTest=.05;
-const interior=box(chopper,matte(0x1d2022),doorX,1.52,-.58,1.90,1.78,.10);
-box(chopper,matte(0x8d6e49),doorX,.87,-.43,1.9,.12,1.0);
+const lining=matte(0x20251f),metal=matte(0x615646,{metalness:.65});
+plate(chopper,jumpseats,doorX,1.72,-1.13,2.79,1.78);
+const cabinMat=new THREE.MeshBasicMaterial({map:airframe,toneMapped:false,side:THREE.DoubleSide});
+const frontUV=[[458,203],[739,203],[739,429],[458,429]];
+const rearUV=[[549,248],[683,249],[683,393],[549,393]];
+const corners=frontUV.map(([u,v])=>[(u/outer.width-.351)*width,(1-v/outer.height)*height,0]);
+for(let side=0;side<4;side++){
+  const next=(side+1)%4,one=corners[side],two=corners[next],depth=1.14;
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute([...one,...two,two[0],two[1],-depth,one[0],one[1],-depth],3));
+  const uv=[frontUV[side],frontUV[next],rearUV[next],rearUV[side]].flatMap(([u,v])=>[u/outer.width,1-v/outer.height]);
+  geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geometry.setIndex([0,1,2,0,2,3]);
+  geometry.computeVertexNormals();chopper.add(new THREE.Mesh(geometry,cabinMat));
+}
+const cabinLight=new THREE.PointLight(0xffc585,3.0,3.3,2);cabinLight.position.set(.12,2.37,-.18);chopper.add(cabinLight);
+for(const side of [-1,1]){
+  box(chopper,lining,side*.55,1.12,-.95,.64,.083,.32);
+}
+const rail=matte(0x817357,{metalness:.43});
+const tread=matte(0x232824,{metalness:.50,roughness:.68});
+box(chopper,tread,0,.312,.64,1.57,.076,.29);
+for(const x of [-.68,.68]){
+  const brace=box(chopper,tread,x,.60,.28,.055,.78,.054);
+  brace.rotation.x=-.77;
+}
+for(const z of [.53,.59,.65,.71,.76])box(chopper,metal,0,.352,z,1.45,.008,.012);
+box(chopper,rail,-.69,1.64,.015,.048,.57,.06);
+for(const y of [1.40,1.89])box(chopper,metal,-.69,y,-.045,.07,.05,.15);
 const doorTex=airframe.clone();doorTex.repeat.set(.120,.399);doorTex.offset.set(.439,.247);doorTex.needsUpdate=true;
 const slider=plate(chopper,doorTex,1.42,1.68,.04,1.91,1.57);
 const rotor=new THREE.Group();rotor.position.set((.383-.351)*width,height*.968,0);chopper.add(rotor);
@@ -74,27 +109,111 @@ function base(pad){
  if(yardDriver)yardDriver.root.visible=false;
  scene.background=sky;renderer.setClearColor(0x1c242a,1);
 }
+const walkIn=[
+  {from:[2.12,5.83],x:-.32,z:.95,start:2.46,feet:["L","R"]},
+  {from:[3.30,6.15],x:.33,z:1.17,start:3.35,feet:["R","L"]},
+];
+const bootTargets=[new THREE.Vector3(),new THREE.Vector3()],hip=new THREE.Vector3(),knee=new THREE.Vector3(),ankle=new THREE.Vector3();
+const grip=new THREE.Vector3(),carry=new THREE.Vector3(),step=new THREE.Vector3(),otherHand=new THREE.Vector3();
+function skidStep(age,side,second,path){
+  const delay=second?.57:0,first=smooth(age,.04+delay,.60+delay),last=smooth(age,.92+delay,1.47+delay);
+  const y=.092+.35*first+.605*last+.144*Math.sin(Math.PI*first)+.145*Math.sin(Math.PI*last);
+  const z=lerp(path.z+(second?.12:-.09),.60+(second?.11:0),first);
+  return step.set(path.x+(side==="L"?-.115:.115),y,lerp(z,-.22-(second?.12:0),last));
+}
+function boardAircraft(actor,index,t){
+  const path=walkIn[index],age=t-path.start;
+  const dx=path.x-path.from[0],dz=path.z-path.from[1],length=Math.hypot(dx,dz),runYaw=Math.atan2(dx,dz);
+  if(age<0){
+    // Decelerate over the final two strides before loading the first skid.
+    const end=.49,full=path.start-end,total=full+end*.5;
+    const rem=THREE.MathUtils.clamp((path.start-t)/end,0,1);
+    const distance=length*(t<full?t/total:1-end*.5*rem*rem/total);
+    const portion=distance/length,turn=smooth(t,path.start-.71,path.start);
+    const face=runYaw+Math.atan2(Math.sin(Math.PI-runYaw),Math.cos(Math.PI-runYaw))*turn;
+    cast(actor,t,path.from[0]+dx*portion,.016,path.from[1]+dz*portion,face,distance,length/total*rem,{hurry:1,nod:.055*turn});
+    if(index)actor.balanceLoad(.95);
+    return;
+  }
+  const first=smooth(age,.42,1.15),second=smooth(age,1.40,2.11);
+  const help=index?0:smooth(t,3.74,4.38)*(1-smooth(t,5.04,5.65));
+  const sit=smooth(t,index?5.34:5.09,index?6.02:5.92);
+  const turn=index?.10*smooth(age,.54,1.45)+1.24*sit:2.54*smooth(age,1.41,2.43);
+  const shift=.04*Math.sin(Math.PI*smooth(age,1.96,2.40))*(index?-1:1);
+  const x=path.x+(index?.14:-.10)*second+.09*help+shift;
+  const z=lerp(lerp(path.z,.55,first),-.27,second)+.23*help-.35*sit;
+  const bend=.14*Math.sin(Math.PI*first)+.13*Math.sin(Math.PI*second)+.18*help;
+  cast(actor,t,x,.016+.35*first+.605*second-bend*.64-.15*second-.16*sit,z,Math.PI-turn,0,0,
+    {crouch:bend+.34*second+.25*sit,reach:.22*Math.sin(Math.PI*second),nod:.14*help});
+  let lower=0;
+  for(const [j,side] of path.feet.entries()){
+    skidStep(age,side,j,path);
+    if(!index){
+      const placement=smooth(age,2.01+j*.32,2.33+j*.32),dx=side==="L"?.15:-.15;
+      step.x=lerp(step.x,path.x-.14+dx,placement);
+      step.z=lerp(step.z,-.27+(j?.11:-.14),placement);
+      step.y+=.095*Math.sin(placement*Math.PI);
+    }
+    const settle=smooth(t,5.12+(index?.34:0)+j*.24,5.44+(index?.34:0)+j*.24);
+    step.z-=.25*settle;step.y+=.065*Math.sin(settle*Math.PI);
+    bootTargets[j].copy(step);
+    const prefix="Bip01"+side;
+    actor.bones[prefix+"Thigh"].getWorldPosition(hip);actor.bones[prefix+"Calf"].getWorldPosition(knee);
+    actor.bones[prefix+"Foot"].getWorldPosition(ankle);
+    const reach=(hip.distanceTo(knee)+knee.distanceTo(ankle))*.988;
+    const lateral=(step.x-hip.x)**2+(step.z-hip.z)**2;
+    lower=Math.max(lower,hip.y-step.y-Math.sqrt(Math.max(.04,reach*reach-lateral)));
+  }
+  const weight=smooth(age,0,.20);
+  actor.root.position.y-=Math.min(.18,lower)*weight;
+  for(const [j,side] of path.feet.entries()){
+    actor.stepFoot(side,bootTargets[j],.10*Math.sin(Math.PI*smooth(age,.08+j*.57,.63+j*.57)),weight);
+  }
+  if(!index){
+    const holding=smooth(age,.02,.40)*(1-smooth(age,1.48,1.95));
+    if(holding){
+      grip.set(-.69,1.70,.03);actor.bones.Bip01LHand.getWorldPosition(point).lerp(grip,holding);
+      actor.reachFor("L",point);actor.grasp("L",holding*.77);
+    }
+  }
+}
 function rescue(t){
- base(true);const climbStart=2.85,rise=smooth(t,6.12,9);
+ base(true);const rise=smooth(t,6.12,9);
  chopper.position.set(-rise*4.1,rise*4.25,-rise*5.1);
  chopper.rotation.set(.02*rise,-.12*rise,-.045*rise);rotor.rotation.y=t*27.5;
- slider.visible=t>5.15;slider.position.x=lerp(1.46,-.02,smooth(t,5.15,6.03));
- for(const [i,p] of [lookout,courier].entries()){
-  const u=Math.max(0,t-i*.65),run=Math.min(u,climbStart),v=smooth(u,climbStart,climbStart+1.48);
-  const x=lerp(2.75+i*.75,.16,run/climbStart),z=lerp(4.85+i*.35,.48,run/climbStart)-.99*v;
-  cast(p,t,x,.02+.88*v,z,-2.66-v*.32,run*1.99,run<climbStart?2.0:0,{hurry:1,climb:Math.sin(v*Math.PI),reach:.61*Math.sin(v*Math.PI)});
-  p.root.visible=u<climbStart+1.47;
+ slider.visible=t>5.45;slider.position.x=lerp(1.46,-.02,smooth(t,5.45,6.08));
+ boardAircraft(lookout,0,t);boardAircraft(courier,1,t);
+ const help=smooth(t,3.63,4.25)*(1-smooth(t,4.94,5.39));
+ if(help){
+   const weight=help;
+   lookout.bones.Bip01RUpperArm.getWorldPosition(otherHand);
+   courier.bones.Bip01LUpperArm.getWorldPosition(point);
+   otherHand.lerp(point,.50);otherHand.y-=.23;otherHand.z+=.04;
+   for(const [actor,side] of [[lookout,"R"],[courier,"L"]]){
+     actor.bones["Bip01"+side+"Finger21"].getWorldPosition(grip).lerp(otherHand,weight);
+     actor.grasp(side,.46*weight);actor.holdHand(side,grip);
+   }
+   courier.bones.Bip01LEye.getWorldPosition(point);lookout.attend(point,.72*help);
  }
- const swing=.09*Math.sin(t*6.35);
- point.set(-.29,.84+swing,.10+swing);courier.root.localToWorld(point);
- courier.reachFor("R",point);courier.grasp("R",1);
+ // The helper stays focused on the courier until the bag clears the sill.
+ const check=smooth(t,2.99,3.48)*(1-smooth(t,5.37,5.93));
+ if(check){courier.bones.Bip01LEye.getWorldPosition(point);lookout.attend(point,.65*check);}
+ lookout.speak("partner-lift",t-3.12,.48);
+ const load=smooth(t,4.67,5.60),swing=.085*Math.sin(t*6.35)*(1-load);
+ carry.set(-.29,.84+swing+.23*load,.10+swing+.16*load);courier.root.localToWorld(carry);
+ courier.reachFor("R",carry);courier.grasp("R",1-load);
  courier.bones.Bip01RFinger21.getWorldPosition(bag.position);bag.position.y-=.246;
- bag.rotation.set(swing,courier.root.rotation.y,-swing);bag.visible=courier.root.visible;
- if(t<2.58)cameraAt(2.55-.48*t,1.46,8.9-.43*t,.66,1.32,1.12,46);
- else if(t<5.35)cameraAt(1.11-(t-2.58)*.18,1.47,3.85,-.04,1.49,.10,42);
- else cameraAt(1.5,.79+(t-5.35)*.20,12.28,chopper.position.x+.64,chopper.position.y+1.54,chopper.position.z,44);
+ bag.position.lerp(point.set(.53,1.10,-.84),smooth(t,5.34,5.76));
+ bag.rotation.set(swing+.23*Math.sin(Math.PI*load),courier.root.rotation.y,-swing);
+ // Both people and the loaded bag remain inside until the moving door covers them.
+ lookout.root.visible=courier.root.visible=bag.visible=t<6.09;
+ if(t<2.42)cameraAt(2.57-.42*t,1.43,8.7-.46*t,.53,1.22,1.24,45);
+ else if(t<3.28)cameraAt(-1.72,.67,2.56,-.22,.71,.40,49);
+ else if(t<5.67){const u=smooth(t,3.28,5.25);cameraAt(1.04-.37*u,1.52+.11*u,3.65,-.04,1.50+.17*u,.12,43);}
+ else cameraAt(1.5,.79+(t-5.67)*.20,12.28,chopper.position.x+.64,chopper.position.y+1.54,chopper.position.z,44);
  red.intensity=.6;blue.intensity=.4;
 }
+export {rescue,courier,lookout,bag};
 window.movieFrame=(chapter,t)=>{
  rescue(t);
  renderer.render(scene,camera);return renderer.domElement.toDataURL("image/jpeg",.93).split(",")[1];

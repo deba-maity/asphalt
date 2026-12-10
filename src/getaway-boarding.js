@@ -1,3 +1,4 @@
+import {heightBesideVehicle} from "./road-projection.js";
 import {motorcyclePerformance} from "./motorcycle-performance.js";
 import * as THREE from "three";
 import {seatAt} from "./getaway-cast.js";
@@ -90,10 +91,10 @@ export class GetawayBoarding {
   }
 
   arrive(game,t,i,actor){
-    if(this.motorcycle){this.rideAway(t,i,actor);return;}
+    if(this.motorcycle){this.rideAway(game.player,t,i,actor);return;}
     const player=game.player,car=this.rigCar,bike=player.spec.kind==="bike",side=i?-1:1,offset=.13*i;
     const width=this.doors?.halfWidth??.46,z=this.doors?.doorZ??-.12;
-    const seat=this.doors?.seatY??.72,y=player.surfaceY??0;
+    const seat=this.doors?.seatY??.72;
     const age=Math.max(0,t-offset),stop=1.08,distance=i?2.85:2.54;
     const q=clamp(age/stop,0,1);
     // Enter the shot mid-stride. Brake over the last two steps at the handle.
@@ -104,7 +105,7 @@ export class GetawayBoarding {
     const fore=z+(bike && !i?.53:0);
     this.local.set(side*(lerp(threshold,inside,board)+.70*remain),0,fore+.16+remain*distance-board*.11);
     car.localToWorld(this.local);
-    const ground=actor.root.position.set(this.local.x,y+.002,this.local.z);
+    const ground=actor.root.position.set(this.local.x,heightBesideVehicle(player,this.local)+.002,this.local.z);
     const lower=bike?.18:clamp(.95-seat,.38,.67);
     ground.y-=lower*(bike?board:seatAt("drop",seated))+.045*Math.sin(sill*Math.PI);
     const ahead=car.rotation.y+Math.PI;
@@ -112,7 +113,7 @@ export class GetawayBoarding {
     const approach=ahead+side*.25;
     actor.root.rotation.y=turn(turn(approach,faceDoor,smooth(age,.56,1.21)),ahead,smooth(age,1.36,2.42));
     actor.root.visible=bike || board<.94;
-    actor.pose(age+i*.37,metres+i*.72+.38,pace,{hurry:1,crouch:bike?board*.73+.29*Math.sin(sill*Math.PI):board*.37,
+    actor.pose(age+i*.37,metres+i*.72+.38,pace,{hurry:1,gradeX:(player.roadSlopeX||0)*(1-board),gradeZ:(player.roadSlopeZ||0)*(1-board),crouch:bike?board*.73+.29*Math.sin(sill*Math.PI):board*.37,
       climb:bike?.81*Math.sin(board*Math.PI):0,look:side*.22*(1-board)});
     if(this.doors){
       actor.enterSeat(seated,side);
@@ -137,16 +138,18 @@ export class GetawayBoarding {
     if(!i)this.carryBag(car,actor,age,metres,pace,fore,width,seat,bike);
   }
 
-  rideAway(t,i,actor){
+  rideAway(player,t,i,actor){
     const rear=i===0,car=this.rigCar,end=rear?1.25:.94,distance=rear?2.55:2.83;
     const q=clamp(t/end,0,1),remain=(1-q)**1.5;
     this.motorcycle.stand(rear,-1,this.local);
     const face=car.rotation.y+Math.PI;
     if(t<end){
       this.point.set(-remain*(rear?.54:.26),0,remain*distance).applyQuaternion(car.quaternion);
-      actor.root.position.copy(this.local).add(this.point);actor.root.rotation.set(0,face-.36*(1-remain),0);
+      actor.root.position.copy(this.local).add(this.point);
+      actor.root.position.y=heightBesideVehicle(player,actor.root.position)+.003;
+      actor.root.rotation.set(0,face-.36*(1-remain),0);
       actor.root.visible=true;
-      actor.pose(t+i*.28,distance*(1-remain),1.5*distance/end*Math.sqrt(1-q),{hurry:1});
+      actor.pose(t+i*.28,distance*(1-remain),1.5*distance/end*Math.sqrt(1-q),{hurry:1,gradeX:player.roadSlopeX,gradeZ:player.roadSlopeZ});
     }else this.motorcycle.perform(actor,rear,smooth(t,rear?1.87:.94,rear?4.33:2.74),t);
     if(rear)this.bikeBag(actor,t,smooth(t,2.60,4.30));
   }
@@ -199,8 +202,9 @@ export class GetawayBoarding {
           this.heading.subVectors(game.getaway.pad.position,this.point);this.heading.y=0;this.heading.normalize();
           const age=t-end,distance=age*age*1.5;
           actor.root.position.copy(this.point).addScaledVector(this.heading,distance);
+          actor.root.position.y=heightBesideVehicle(player,actor.root.position)+.003;
           actor.root.rotation.set(0,turn(car.rotation.y+Math.PI-.36,Math.atan2(this.heading.x,this.heading.z),smooth(age,0,.43)),0);
-          actor.pose(t+i,distance,age*3,{hurry:1});
+          actor.pose(t+i,distance,age*3,{hurry:1,gradeX:player.roadSlopeX,gradeZ:player.roadSlopeZ});
         }
         if(rear)this.bikeBag(actor,t,progress);
         continue;
@@ -211,9 +215,9 @@ export class GetawayBoarding {
       this.heading.copy(game.getaway.pad.position).sub(this.local);this.heading.y=0;this.heading.normalize();
       this.point.copy(this.local).addScaledVector(this.heading,walk*distance);
       actor.root.visible=board<.94;
-      actor.root.position.set(this.point.x,(player.surfaceY??0)+.018-board*(bike?.19:.66),this.point.z);
+      actor.root.position.set(this.point.x,heightBesideVehicle(player,this.point)+.018-board*(bike?.19:.66),this.point.z);
       actor.root.rotation.y=turn(car.rotation.y+s*Math.PI/2,Math.atan2(this.heading.x,this.heading.z),smooth(t,1.27+offset,1.91+offset));
-      actor.pose(t+i,walk*distance+i*.27,distance*6*q*(1-q)/(2.9-start),{hurry:1,climb:(bike?.91:.36)*Math.sin(board*Math.PI),crouch:board,reach:open*(1-board)*.62});
+      actor.pose(t+i,walk*distance+i*.27,distance*6*q*(1-q)/(2.9-start),{hurry:1,gradeX:(player.roadSlopeX||0)*(1-board),gradeZ:(player.roadSlopeZ||0)*(1-board),climb:(bike?.91:.36)*Math.sin(board*Math.PI),crouch:board,reach:open*(1-board)*.62});
       if(!i && board<.76){
         actor.balanceLoad(walk);
         const swing=.065*Math.sin(walk*distance*4);

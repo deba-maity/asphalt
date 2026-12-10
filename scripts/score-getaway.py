@@ -108,8 +108,13 @@ def sound(name, seconds):
         for ix,at in enumerate(np.arange(.08,3.39,.34)):
             play(mix,foot,at,.47-(ix%2)*.12,.22)
             play(mix,foot,at+.16,.33,-.18)
+        # The outside boot takes the stirrup before the second shoe crosses
+        # the cabin sill. Each contact has its own position in the stereo bed.
+        for who, start in enumerate([2.46, 3.35]):
+            for age,volume in [(.59,.32),(1.16,.26),(1.47,.39),(2.04,.32)]:
+                play(mix,foot,start+age,volume,-.25+.42*who,offset=.026,fade=.012)
         play(mix,read(cinema/"voices/partner-lift.mp3"),3.12,1.30,.10)
-        play(mix,latch,5.79,.85,-.17)
+        play(mix,latch,5.96,.85,-.17)
         play(mix,read(cinema/"voices/pilot-clear.mp3"),6.16,1.10,-.09)
     mix=np.tanh(mix*1.17)
     peak=np.abs(mix).max()
