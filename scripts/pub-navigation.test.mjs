@@ -19,6 +19,26 @@ test("walking at a pub guest stops outside their body and still allows a convers
   assert.equal(walker.talk(),"hana");
 });
 
+test("turning to a guest behind the driver plants the pivot before stepping off",()=>{
+  for(const tap of [false,true]){
+    const person=(x,z)=>{const root=new Group();root.position.set(x,0,z);return {root,focusFace(){}};};
+    const driver=person(0,0),people=new Map([["mira",person(0,-3.2)]]);
+    const walker=pubWalk(meetFloor([]),driver,people,new PerspectiveCamera());
+    const state=walker.begin(0);
+    if(tap)assert(walker.visit("mira"));
+    let backtrack=0;
+    for(let i=0;i<240;i++){
+      const {x,z,yaw}=state;
+      walker.move(tap?{x:0,z:0}:{x:0,z:-1,run:true},1/60);
+      const forward=Math.sin(yaw)*(state.x-x)+Math.cos(yaw)*(state.z-z);
+      backtrack+=Math.max(0,-forward);
+    }
+    assert(backtrack<.02,`Boots moved ${backtrack} metres backward during the pivot`);
+    assert(state.z<-1.6);
+    if(tap)assert.equal(state.partner,"mira");
+  }
+});
+
 test("walking to a second guest goes around a person standing in the aisle",()=>{
   const walker=pub();
   assert(walker.visit("mira"));

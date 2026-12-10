@@ -10,7 +10,7 @@ export function pubWalk(floor,driver,people,camera){
   function begin(clock){
     if(state)return state;
     const {x,z}=driver.root.position;
-    state={x,z,yaw:driver.root.rotation.y,distance:0,pace:0,vx:0,vz:0,age:clock,eyeX:x,eyeZ:z,partner:null};
+    state={x,z,yaw:driver.root.rotation.y,distance:0,pace:0,vx:0,vz:0,age:clock,turnRate:0,eyeX:x,eyeZ:z,partner:null};
     return state;
   }
   function distance(role){const p=people.get(role).root.position;return Math.hypot(p.x-state.x,p.z-state.z);}
@@ -70,19 +70,19 @@ export function pubWalk(floor,driver,people,camera){
     s.age+=dt;let arrived=null,dx=input.x,dz=input.z,aimYaw=null,pace=input.run?2.65:1.45;
     if(magnitude>.13){
       path=null;headingTo=null;s.partner=null;aimYaw=Math.atan2(input.x,input.z);
-      pace*=1-.75*THREE.MathUtils.smoothstep(Math.abs(angle(s.yaw,aimYaw)),.58,2.82);
+      pace*=THREE.MathUtils.smoothstep(Math.cos(s.yaw-aimYaw),.12,.91);
     }
     else if(path){
       const length=path.getLength(),remaining=length-travel;
       path.getPointAt(Math.min(1,(travel+.42)/Math.max(.001,length)),ahead);
       aimYaw=Math.atan2(ahead.x-s.x,ahead.z-s.z);
       const turn=Math.abs(angle(s.yaw,aimYaw));
-      const cornerSpeed=1.53-.97*THREE.MathUtils.smoothstep(turn,.30,1.80);
+      const cornerSpeed=1.53*THREE.MathUtils.smoothstep(Math.cos(turn),.12,.91);
       pace=Math.min(cornerSpeed,Math.max(.16,Math.sqrt(remaining*4.9)),s.pace+dt*3.9);
       travel=Math.min(length,travel+pace*dt);
       const p=path.getPointAt(travel/Math.max(.001,length),target);
       dx=p.x-s.x;dz=p.z-s.z;
-      const m=Math.hypot(dx,dz);if(m>.0001){s.vx=dx/Math.max(dt,.0001);s.vz=dz/Math.max(dt,.0001);}
+      s.vx=dx/Math.max(dt,.0001);s.vz=dz/Math.max(dt,.0001);
       if(travel>=length-.005){arrived=headingTo;path=null;headingTo=null;}
     }
     if(magnitude>.13 || (!path && !arrived)){
@@ -102,18 +102,22 @@ export function pubWalk(floor,driver,people,camera){
     const step=Math.hypot(nx-s.x,nz-s.z);s.distance+=step;s.pace=dt?step/dt:0;s.x=nx;s.z=nz;
     if(arrived && distance(arrived)<2.05)talk(arrived);
     const other=s.partner && people.get(s.partner).root.position;
-    if(other || s.pace>.05){
+    if(other || aimYaw!==null || s.pace>.05){
       const yaw=other?Math.atan2(other.x-s.x,other.z-s.z):aimYaw??Math.atan2(s.vx,s.vz);
       const delta=angle(s.yaw,yaw);
-      s.yaw+=THREE.MathUtils.clamp(delta*(1-Math.exp(-dt*(other?5.7:9.1))),-dt*4.7,dt*4.7);
+      const wanted=THREE.MathUtils.clamp(delta*(other?5.7:9.1),-4.7,4.7);
+      s.turnRate=THREE.MathUtils.damp(s.turnRate,wanted,15,dt);
+      const step=s.turnRate*dt;
+      if(step*delta>=0 && Math.abs(step)>=Math.abs(delta)){s.yaw+=delta;s.turnRate=0;}
+      else s.yaw+=step;
       s.look=THREE.MathUtils.clamp(delta*.30,-.40,.40);
     }else{
-      s.look=(s.look||0)*Math.exp(-dt*5);
+      s.turnRate=0;s.look=(s.look||0)*Math.exp(-dt*5);
     }
     const ease=1-Math.exp(-dt*6);s.eyeX+=(s.x-s.eyeX)*ease;s.eyeZ+=(s.z-s.eyeZ)*ease;
     return arrived && s.partner;
   }
-  function settle(){if(state)state.vx=state.vz=state.pace=0;}
+  function settle(){if(state)state.vx=state.vz=state.pace=state.turnRate=0;}
   function leave(){if(state)state.partner=null;path=null;headingTo=null;}
   function end(){state=null;path=null;headingTo=null;}
   return {begin,move,visit,hit,nearest,talk,leave,end,settle,get state(){return state;},get destination(){return headingTo;},get navigating(){return !!path;}};
