@@ -584,7 +584,8 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
           const u=smooth(t,board,grid);
           if(motorcycle){
             const rear=smooth(t,board+1.26,board+2.65);
-            cameraAt(1.79+.84*rear,1.17+.18*u,4.49-.12*u,1.12+.31*rear,1.08,partyCarZ+.08,43);
+            // Track the passenger from the aisle between the bikes and the moving grid.
+            cameraAt(-1.58+.64*rear,1.24+.14*u,2.79-.12*u,.99+.32*rear,1.04,partyCarZ+.02,49);
           }else cameraAt(-2.31+.29*u,1.36,4.01-.22*u,1.05+.12*u,1.03,partyCarZ,43);
         }
       }else if(walking && !finish){
@@ -669,6 +670,8 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
           cameraAt(p.x-.54,1.70,p.z+1.68,-1.32,1.25,-.60,60);
         }else if(t<sequence.depart && person){
           camera.fov+=9;camera.updateProjectionMatrix();
+        }else if(motorcycle && t>=sequence.board-.30 && t<sequence.grid){
+          camera.fov+=14;camera.updateProjectionMatrix();
         }else if(t>=sequence.board-.30 && t<sequence.grid){
           cameraAt(-2.78,1.47,4.69,.38,1.02,1.58,54);
         }
