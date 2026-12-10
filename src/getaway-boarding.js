@@ -1,3 +1,4 @@
+import {shoeSounds} from "./footsteps.js";
 import {heightBesideVehicle} from "./road-projection.js";
 import {motorcyclePerformance} from "./motorcycle-performance.js";
 import * as THREE from "three";
@@ -17,7 +18,7 @@ const saddleSound=new URL("./cinematic/getaway-saddle.mp3",import.meta.url).href
 // The bank and curb share the same two performers and holdall. The curb uses the player's vehicle.
 export class GetawayBoarding {
   constructor(world){
-    this.cast=takeBankOpening();
+    this.cast=takeBankOpening();this.shoes=shoeSounds();
     const {group,actors,props}=this.cast;this.group=group;this.actors=actors;this.props=props;
     world.group.add(group);this.closed=false;
     this.reflector=new THREE.PointLight(0x7398d8,0,9,2);this.group.add(this.reflector);
@@ -67,7 +68,11 @@ export class GetawayBoarding {
     }
     this.group.visible=true;car.updateWorldMatrix(true,false);
     this.reflector.visible=!leaving;
-    if(leaving){this.dismount(game,time);return;}
+    if(leaving){
+      this.dismount(game,time);
+      for(const actor of this.actors)this.shoes.sync(actor,game.audio.enabled && !game.paused,.16);
+      return;
+    }
     const t=clamp(time,0,departureSeconds(game));
     const lightTurn=game.reducedMotion?.32:.5-.5*Math.cos(t*4.5);
     this.reflector.color.setRGB(.16+.65*lightTurn,.21+.13*(1-lightTurn),.83-.59*lightTurn);
@@ -230,10 +235,10 @@ export class GetawayBoarding {
     }
   }
   pause(paused){
-    if(paused)this.sound?.pause();else this.soundBlocked=false;
+    if(paused){this.sound?.pause();this.shoes.pause();}else this.soundBlocked=false;
   }
   stow(riding=true){
-    this.bank?.release();
+    this.bank?.release();this.shoes.pause();
     if(!this.active)return;
     this.sound?.pause();this.active=false;this.group.visible=false;this.curb.hide();this.doors?.dispose();this.doors=null;
     if(this.rider)this.rider.visible=riding;

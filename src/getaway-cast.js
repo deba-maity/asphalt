@@ -125,7 +125,8 @@ export async function getawayPerformer(role,closeup=false) {
       if(pace<.42 && upright>.01)idleBalance(seconds,(1-smooth(pace,.04,.42))*upright);
       const step=walking.move(root,seconds,metres,pace,running,runCapture.stride);
       if(step)lastStride=step.phase;
-      contactStep=!!step && pace>.12 && climb<.08 && crouch<.18;
+      const footPace=Math.max(pace,(step?.pivot??0)*.55);
+      contactStep=!!step && footPace>.12 && climb<.08 && crouch<.18;
       if(step && running<1)applyWalk(step,1-running,gradeX!==0 || gradeZ!==0);
       else releaseSteps();
       if(running>0)capturedRun(step?.phase??metres/runCapture.stride,running,step?.reset);
@@ -133,10 +134,10 @@ export async function getawayPerformer(role,closeup=false) {
       for(const [i,leg] of contacts.entries()){
         const support=THREE.MathUtils.lerp(step?.pose[42+i]??0,leg.runWeight||0,running);
         leg.support=contactStep?support:0;
-        if(!step || step.reset || pace<.23){leg.loaded=support>.45;continue;}
+        if(!step || step.reset || footPace<.23){leg.loaded=support>.45;continue;}
         if(support<.22)leg.loaded=false;
         if(support>.62 && !leg.loaded){
-          leg.loaded=true;footfall.count++;footfall.side=leg.side;footfall.pace=pace;
+          leg.loaded=true;footfall.count++;footfall.side=leg.side;footfall.pace=footPace;
         }
       }
     }else{walking.reset();releaseSteps();}

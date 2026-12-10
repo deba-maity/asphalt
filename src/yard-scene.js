@@ -1,3 +1,4 @@
+import {holdDrink} from "./drink-performance.js";
 import {shoeSounds} from "./footsteps.js";
 import * as THREE from "three";
 import { createVehicle, disposeVehicle, alignVehicleToSurface, loadVehicleDetail } from "./vehicle.js";
@@ -40,7 +41,7 @@ export function createYard(game, host, map) {
     const light=new THREE.DirectionalLight(color,intensity);light.position.set(x,y,z);scene.add(light);
   }
   const geometries=new Set(), materials=new Set(), textures=new Set(), actors=new Map(), cars=[];
-  const obstacles=[];
+  const obstacles=[],tyrePiles=[];
   function mesh(geom,mat,x,y,z,sharedGeometry=false){
     if(!sharedGeometry)geometries.add(geom);
     materials.add(mat);
@@ -63,7 +64,17 @@ export function createYard(game, host, map) {
   const timber=standard(0x78553a), cream=standard(0xc1af87), white=standard(0xe5dbc7);
   const cube=new THREE.BoxGeometry(1,1,1);
   function box(x,y,z,w,h,d,m){const item=mesh(cube,m,x,y,z);item.scale.set(w,h,d);return item;}
-  function block(x,z,w,d){obstacles.push({x,z,w:w/2+.33,d:d/2+.33});}
+  function block(x,z,w,d,yaw=0){
+    const box={x,z,w:w/2+.30,d:d/2+.30,c:Math.cos(yaw),s:Math.sin(yaw)};
+    obstacles.push(box);return box;
+  }
+  function fitParkedVehicle(box,car){
+    const points=car.userData.footprint.points,x=points.map(p=>p.x),z=points.map(p=>p.z);
+    const left=Math.min(...x),right=Math.max(...x),front=Math.min(...z),tail=Math.max(...z);
+    const u=(right+left)*.5,v=(front+tail)*.5;
+    box.x=car.position.x+u*box.c+v*box.s;box.z=car.position.z-u*box.s+v*box.c;
+    box.w=(right-left)*.5+.30;box.d=(tail-front)*.5+.30;
+  }
   function table(x,z,w,d){
     box(x,.94,z,w,.09,d,timber);
     for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*(w*.5-.08),.45,z+sz*(d*.5-.07),.06,.91,.06,steel);
@@ -74,20 +85,36 @@ export function createYard(game, host, map) {
   table(-4.1,.65,1.6,.73);mesh(new THREE.PlaneGeometry(.82,.61),notes,-4.07,.99,.67).rotation.x=-Math.PI/2;
   table(.5,-5.5,2.1,.62);mesh(new THREE.PlaneGeometry(1.74,1.16),notes,.5,1.47,-5.62).rotation.x=-.13;
   table(8.3,-5.25,2.8,.7);
-  for(let i=0;i<5;i++){
-    const cup=mesh(new THREE.CylinderGeometry(.064,.047,.14,12),white,7.55+i*.24,1.06,-5.23);
-    mesh(new THREE.CylinderGeometry(.063,.063,.014,12),rubber,cup.position.x,1.137,-5.23);
+  const paper=standard(0xbd946b,{roughness:.94}),lid=standard(0x343832,{roughness:.50});
+  const cupWall=new THREE.CylinderGeometry(.045,.034,.112,28);
+  const band=new THREE.CylinderGeometry(.043,.038,.055,28);
+  const cap=new THREE.CylinderGeometry(.047,.049,.010,28),bead=new THREE.TorusGeometry(.044,.003,6,28);
+  function paperCup(x,y,z){
+    const cup=new THREE.Group();cup.name="Coffee cup";scene.add(cup);cup.position.set(x,y,z);
+    cup.add(mesh(cupWall,white,0,0,0),mesh(band,paper,0,-.002,0),mesh(cap,lid,0,.061,0));
+    const rim=mesh(bead,lid,0,.068,0);rim.rotation.x=Math.PI/2;cup.add(rim);
+    return cup;
   }
+  for(let i=0;i<5;i++)paperCup(7.53+i*.21,.985+.056,-5.23+.037*Math.sin(i*1.9));
   box(-7.48,.49,-5.0,.88,.94,.51,enamel);block(-7.48,-5,.9,.55);
   for(let i=0;i<4;i++)box(-7.48,.32+i*.16,-4.735,.68,.025,.025,steel);
   const tyre=new THREE.TorusGeometry(.28,.105,10,26);
-  for(const [x,z] of [[4.5,.2],[-12.3,-3.2]])for(let i=0;i<3;i++)mesh(tyre,rubber,x,.10+i*.19,z).rotation.x=Math.PI/2;
+  for(const [x,z] of [[4.5,.2],[-12.3,-3.2]]){
+    for(let i=0;i<3;i++)mesh(tyre,rubber,x,.10+i*.19,z).rotation.x=Math.PI/2;
+    tyrePiles.push({x,z,radius:.28+.105+.28});
+  }
   // Small, movable objects give the cast something physical to do at rest.
-  const stopwatch=box(0,0,0,.075,.12,.022,rubber);
-  const coffee=mesh(new THREE.CylinderGeometry(.047,.036,.105,12),white,0,0,0);
-  const cupLid=mesh(new THREE.CylinderGeometry(.049,.049,.012,12),rubber,0,0,0);
-  const wrench=box(0,0,0,.037,.20,.023,steel);
-  for(const item of [stopwatch,coffee,cupLid,wrench])item.visible=false;
+  const coffee=paperCup(0,0,0);coffee.name="Jules's coffee";
+  const stopwatch=new THREE.Group(),wrench=new THREE.Group();scene.add(stopwatch,wrench);
+  const dial=mesh(new THREE.CylinderGeometry(.044,.044,.021,24),enamel,0,0,0);
+  dial.rotation.x=Math.PI/2;stopwatch.add(dial,box(0,.049,0,.018,.016,.012,steel));
+  const face=mesh(new THREE.CircleGeometry(.035,24),cream,0,0,.011);
+  const needle=box(.005,.012,.012,.003,.022,.002,rubber);needle.rotation.z=-.43;
+  stopwatch.add(face,needle);
+  const jaw=mesh(new THREE.TorusGeometry(.030,.009,8,18,Math.PI*1.52),steel,0,.090,0);
+  jaw.rotation.z=Math.PI*.73;wrench.add(jaw,box(0,0,0,.018,.15,.011,steel));
+  wrench.add(mesh(new THREE.TorusGeometry(.018,.006,7,14),steel,0,-.086,0));
+  for(const item of [stopwatch,coffee,wrench])item.visible=false;
   const ochre=standard(0xc09a52),blue=standard(0x31546a);
   for(const [x,z] of [[-7.52,-4.98],[-7.31,-5.04]]){
     mesh(new THREE.CylinderGeometry(.074,.074,.18,12),blue,x,1.05,z);
@@ -103,20 +130,20 @@ export function createYard(game, host, map) {
   const shade=new THREE.MeshBasicMaterial({map:sm,color:0x170e0e,transparent:true,depthWrite:false});
   function shadowAt(x,z,w,d){const item=mesh(new THREE.PlaneGeometry(w,d),shade,x,.006,z);item.rotation.x=-Math.PI/2;return item;}
   for(const [id,color,x,z,yaw] of [["street-sedan","#874d51",-6.1,.9,.08],["city-hatch","#52766c",-10.2,-3.2,-.22],["car2","#ada697",7.4,2.2,.18],["city-hatch","#48607c",12.5,6.6,-.1]]){
-    const spec=vehicles.find(v=>v.id===id);
+    const spec=vehicles.find(v=>v.id===id),space=block(x,z,2.2,4.7,yaw);
     loadVehicleDetail(spec)?.then(()=>{
       if(closed)return;
       const car=createVehicle(spec,color);
-      car.position.set(x,0,z);car.rotation.y=yaw;alignVehicleToSurface(car);cars.push(car);scene.add(car);
+      car.position.set(x,0,z);car.rotation.y=yaw;alignVehicleToSurface(car);fitParkedVehicle(space,car);cars.push(car);scene.add(car);
     }).catch(()=>{});
-    block(x,z,2.2,4.7);shadowAt(x,z,3.5,5.8);
+    shadowAt(x,z,3.5,5.8);
     for(const side of [-1,1])box(x+1.65*side,.003,z,.056,.007,5.55,cream);
   }
-  const bike=vehicles.find(v=>v.id==="bike1");block(-10.1,5.65,1.05,2);
+  const bike=vehicles.find(v=>v.id==="bike1"),bikeSpace=block(-10.1,5.65,1.05,2,.58);
   loadVehicleDetail(bike)?.then(()=>{
     if(closed)return;
     const b=createVehicle(bike,"#556272");if(b.userData.rider)b.userData.rider.lod.visible=false;
-    b.position.set(-10.1,0,5.65);b.rotation.y=.58;alignVehicleToSurface(b);cars.push(b);scene.add(b);
+    b.position.set(-10.1,0,5.65);b.rotation.y=.58;alignVehicleToSurface(b);fitParkedVehicle(bikeSpace,b);cars.push(b);scene.add(b);
   }).catch(()=>{});
   // Wall lamps and faint reflected pools set each work area apart.
   const bulb=new THREE.MeshBasicMaterial({color:0xffdaa3});
@@ -141,14 +168,15 @@ export function createYard(game, host, map) {
   performer("driver",player.x,player.z,heading);
   for(const p of stops){performer(p.id,p.x,p.z,p.facing);shadowAt(p.x,p.z,.85,.56);}
   const inside=(x,z)=>x>=-13.4 && x<=13.6 && z>=-6.8 && z<=10.2 &&
-    !obstacles.some(o=>Math.abs(x-o.x)<o.w && Math.abs(z-o.z)<o.d) &&
+    !obstacles.some(o=>Math.abs((x-o.x)*o.c-(z-o.z)*o.s)<o.w && Math.abs((x-o.x)*o.s+(z-o.z)*o.c)<o.d) &&
+    !tyrePiles.some(p=>(x-p.x)**2+(z-p.z)**2<p.radius*p.radius) &&
     !stops.some(p=>(p.x-x)**2+(p.z-z)**2 < .19);
-  function move(dx,dz){
+  function move(dx,dz,followMovement=true){
     const x=player.x,z=player.z;
     if(inside(x+dx,z))player.x+=dx;
     if(inside(player.x,z+dz))player.z+=dz;
     const distance=Math.hypot(player.x-x,player.z-z);
-    if(distance>.0001){heading=Math.atan2(player.x-x,player.z-z);travel+=distance;}
+    if(distance>.0001){if(followMovement)heading=Math.atan2(player.x-x,player.z-z);travel+=distance;}
     return distance;
   }
   // A half-metre grid routes point-and-click walks around parked cars and work tables.
@@ -213,27 +241,45 @@ export function createYard(game, host, map) {
     }
     return ray.ray.intersectPlane(floor,temp) && inside(temp.x,temp.z)?{x:temp.x,z:temp.z}:null;
   }
-  const handTarget=V();
+  const handTarget=V(),knuckle=V(),turnRates=new WeakMap();
+  function faceToward(actor,goal,dt,maxRate){
+    const yaw=actor.root.rotation.y,offset=Math.atan2(Math.sin(goal-yaw),Math.cos(goal-yaw));
+    const desired=THREE.MathUtils.clamp(offset*6,-maxRate,maxRate);
+    const rate=THREE.MathUtils.damp(turnRates.get(actor)||0,desired,12,dt);
+    const amount=rate*dt;
+    const reached=offset*amount>=0 && Math.abs(amount)>=Math.abs(offset);
+    actor.root.rotation.y+=reached?offset:amount;turnRates.set(actor,reached?0:rate);
+    return reached?0:offset-amount;
+  }
+  function strideAlignment(dx,dz){
+    if(!dx && !dz)return 1;
+    heading=Math.atan2(dx,dz);
+    if(!driver)return 1;
+    return smooth(Math.cos(driver.root.rotation.y-heading),.38,.95);
+  }
   function placeInHand(actor, item, lift=0) {
     actor.bones.Bip01RHand.getWorldPosition(item.position);
+    actor.bones.Bip01RFinger21.getWorldPosition(knuckle);item.position.lerp(knuckle,.68);
     item.position.y+=lift;item.visible=true;item.rotation.y=actor.root.rotation.y;
   }
   function draw(dt,speed,opening,speech=null){
     clock+=dt;
     if(driver){
       driver.root.position.copy(player);
-      driver.root.rotation.y+=Math.atan2(Math.sin(heading-driver.root.rotation.y),Math.cos(heading-driver.root.rotation.y))*(1-Math.exp(-13*dt));
+      const headLead=faceToward(driver,heading,dt,speed>1.85?4.95:3.95);
       const voice=speech?.person==="driver"?mouthAt(speech.id,speech.time):0;
-      driver.pose(clock,travel,speed,{talk:voice*.57,mouth:voice});shoes.sync(driver,game.audio.enabled,.18);
+      driver.pose(clock,travel,speed,{talk:voice*.57,mouth:voice,look:THREE.MathUtils.clamp(headLead*.30,-.48,.48)});shoes.sync(driver,game.audio.enabled,.18);
     }
     footShadow.position.set(player.x,.009,player.z);
     for(const [i,p] of stops.entries()){
       const actor=actors.get(p.id);if(!actor)continue;
-      const talking=(player.x-p.x)**2+(player.z-p.z)**2<4.3, facing=talking?Math.atan2(player.x-p.x,player.z-p.z):p.facing;
-      actor.root.rotation.y+=Math.atan2(Math.sin(facing-actor.root.rotation.y),Math.cos(facing-actor.root.rotation.y))*(1-Math.exp(-4*dt));
+      const distance=Math.hypot(player.x-p.x,player.z-p.z),talking=distance<2.10;
+      const offset=Math.atan2(player.x-p.x,player.z-p.z)-p.facing;
+      const facing=p.facing+Math.atan2(Math.sin(offset),Math.cos(offset))*(1-smooth(distance,1.48,3.02));
+      const headLead=faceToward(actor,facing,dt,2.65);
       const activity=(1+Math.sin(clock*.75+i*1.4))*.5;
       const speaker=speech?.person===p.id,level=speaker?mouthAt(speech.id,speech.time):0;
-      actor.pose(clock+i*.65,0,0,{talk:speaker?.12+.48*level:.09,look:talking?.08*Math.sin(clock*.9+i):.17*Math.sin(clock*.47+i),mouth:level,
+      actor.pose(clock+i*.65,0,0,{talk:speaker?.12+.48*level:.09,look:THREE.MathUtils.clamp(headLead*.41,-.46,.46)+(talking?.06*Math.sin(clock*.9+i):.14*Math.sin(clock*.47+i)),mouth:level,
         reach:!talking && ["mira","hana","jules"].includes(p.id)?.35+.45*activity:0,crouch:!talking && p.id==="vega"?.22*activity:0});
       if(speech?.partner===p.id && driver){
         const line={id:speech.id,start:clock-speech.time,end:clock-speech.time+speech.duration};
@@ -247,16 +293,18 @@ export function createYard(game, host, map) {
         handTarget.set(-3.99+.09*Math.sin(clock*1.3),1.02,.99);
         actor.reachFor("R",handTarget);
       }
-      if(p.id==="sable" || p.id==="jules" || p.id==="vega"){
-        const sipping=p.id==="jules"?Math.max(0,Math.sin(clock*.55))**6:0;
-        handTarget.set(-.20,1.04+.37*sipping,.25-.10*sipping);
-        actor.root.localToWorld(handTarget);actor.reachFor("R",handTarget);
-        if(p.id==="jules"){
-          placeInHand(actor,coffee,.01);cupLid.visible=true;cupLid.position.copy(coffee.position);cupLid.position.y+=.057;
-        }else if(p.id==="vega"){
-          placeInHand(actor,wrench,-.04);wrench.rotation.z=.5;
-        }else placeInHand(actor,stopwatch,.03);
+      if(p.id==="jules"){
+        const moment=(clock+i*.37)%10.8;
+        const sip=smooth(moment,1.0,2.15)*(1-smooth(moment,2.96,4.17))*(1-smooth(1-distance/3,0,.54));
+        handTarget.set(-.23,1.05+.024*Math.sin(clock*.75),.24);
+        coffee.visible=true;holdDrink(actor,coffee,actor.root.localToWorld(handTarget),sip,.044,.067);
+      }else if(p.id==="sable" || p.id==="vega"){
+        handTarget.set(-.22,1.04+.032*Math.sin(clock*.82+i),.25);
+        actor.reachFor("R",actor.root.localToWorld(handTarget));actor.grasp("R",.65);
+        if(p.id==="vega"){placeInHand(actor,wrench,-.015);wrench.rotation.z=.5;}
+        else {placeInHand(actor,stopwatch,.012);stopwatch.rotation.x=-.58;}
       }
+      if(distance<4)shoes.sync(actor,game.audio.enabled,.10*(1-smooth(distance,1.2,4)));
     }
     const portrait=camera.aspect<.9,dist=portrait?4.5:3.5;
     focus.set(player.x+.23*Math.cos(yaw),1.24,player.z-.23*Math.sin(yaw));
@@ -285,8 +333,8 @@ export function createYard(game, host, map) {
     renderer.setSize(w,h,false);
   }
   resize();
-  return {stops,player,move,pathTo,pathToPerson,hit,draw,resize,ready:Promise.all(pending),
-    get yaw(){return yaw;},turn(angle){yaw+=angle;},
+  return {stops,player,move,strideAlignment,pathTo,pathToPerson,hit,draw,resize,ready:Promise.all(pending),
+    get facing(){return driver?.root.rotation.y??heading;},get yaw(){return yaw;},turn(angle){yaw+=angle;},quiet:shoes.pause,
     face(p){heading=Math.atan2(p.x-player.x,p.z-player.z);},
     project(p){return temp.set(p.x,2.12,p.z).project(camera);},
     close(){

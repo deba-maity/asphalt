@@ -104,7 +104,8 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   const movement=pub?meetWalkControls(canvas,events.signal,()=>stage && time<sequence.depart,(x,y)=>{
     enterPub();if(pub.shown)stage.pub.hit(x,y);
   }):null;
-  let reducedTime=0,previousShot="";
+  let reducedTime=0,lastPicture=-1;
+  const finishPictures={arrival:1.28,exit:5.36,crowd:8.63,result:person?11.65:10.37,invitation:11.43,kiss:13.78,departure:15.69};
   const finishEdit=[[0,0],[1.85,3.05],[4.45,7.12],[6.64,10.24],[9.14,12.74],[11.56,15.16],[12.46,16.15],[16.42,21.2]];
   function reducedFinish(t){
     for(let i=1;i<finishEdit.length;i++){
@@ -123,12 +124,15 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     for(const el of previous)el.inert=false;
   }
   function finish(skipped){if(closed)return;close();done(skipped);}
+  const padMove={x:0,z:0,run:false};
+  function clearPad(){padMove.x=padMove.z=0;padMove.run=false;}
   function update(now){
     if(closed)return;
     if(!screen.isConnected){close();return;}
     if(!document.hidden){
       const dt=last===null?0:Math.min(.20,Math.max(0,(now-last)/1000));
       const input=movement?.();
+      if(input){input.x+=padMove.x;input.z+=padMove.z;input.run||=padMove.run;}
       if(input && (Math.abs(input.x)>.15 || Math.abs(input.z)>.15))enterPub();
       if(pub?.shown)pub.tick(input,Math.min(.12,dt));
       else if(!opening && reducedMotion){reducedTime+=dt;time=reducedFinish(reducedTime);}
@@ -164,17 +168,20 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
           boardingPlayed=true;boarding.volume=.58;play(boarding);
         }
       }
-      if(now-lastDraw>=1000/(compact?24:36) && (opening || !reducedMotion || shot!==previousShot) || lastDraw<0){
-        stage.draw(kind,time,sequence,cue,reducedMotion,pub?.line);
+      // Reduced motion uses held shots. Show the action at its point of contact
+      // and let a second hotel shot carry the couple to the entrance.
+      const picture=!opening && reducedMotion?(finishPictures[shot]??(time<18.53?16.78:19.76)):time;
+      if(now-lastDraw>=1000/(compact?24:36) && (opening || !reducedMotion || picture!==lastPicture) || lastDraw<0){
+        stage.draw(kind,picture,sequence,cue,reducedMotion,pub?.line);
         shoes.sync(stage.driver,audio(),.20);shoes.sync(stage.companion,audio(),.14);
-        lastDraw=now;previousShot=shot;
+        lastDraw=now;lastPicture=picture;
       }
     }
     last=document.hidden?null:now;frame=requestAnimationFrame(update);
   }
   document.addEventListener("visibilitychange",()=>{
     last=null;
-    pub?.paused(document.hidden);
+    clearPad();pub?.paused(document.hidden);
     if(document.hidden){mix.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();for(const clip of beltSounds)clip.pause();}
     else if(stage){play(mix);if(revStarted && !rev.ended)play(rev);if(boardingPlayed && time<sequence.grid && !boarding.ended)play(boarding);if(cue && !voice?.ended)play(voice);}
   },options);
@@ -197,5 +204,20 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     if(walkYard && person){close();walkYard(true);}
     else finish(true);
   });
-  return {close};
+  function controller(pad,accept,back,solo,pause,direction,findCrew){
+    if(closed)return;
+    if(pause || !pub?.shown && (accept || back)){finish(true);return;}
+    if(!pub || time>=sequence.depart){clearPad();return;}
+    const digital=i=>Number(!!pad.buttons[i]?.pressed);
+    const x=pad.axes[0]||digital(15)-digital(14),z=pad.axes[1]||digital(13)-digital(12),walking=Math.hypot(x,z)>.19;
+    if(!stage){if(findCrew || walking)wantsPub=true;return;}
+    if(!pub.shown && (findCrew || walking)){enterPub();findCrew=false;}
+    if(!pub.shown){if(explore)explore.textContent="Explore the pub · X";return;}
+    const choosing=pub.choosing;
+    pub.controller(accept,back,solo,direction,findCrew);
+    if(walking)pub.padMoved();
+    const moving=walking && !choosing && !pub.choosing;
+    padMove.x=moving?x:0;padMove.z=moving?z:0;padMove.run=moving && !!pad.buttons[10]?.pressed;
+  }
+  return {close,controller,disconnect:clearPad};
 }

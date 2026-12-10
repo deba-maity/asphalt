@@ -82,7 +82,7 @@ try{
     const walks=[];
     for(const actor of [driver,guest]){
       actor.root.scale.setScalar(1);actor.root.quaternion.identity();actor.root.position.set(0,0,0);
-      let previous=null,planted=0,swing=0,turnDrift=0,stepsAtStop=0;
+      let previous=null,planted=0,swing=0,turnDrift=0,stepsAtStop=0,stepsAtRest=0;
       const silent=actor.footfall.count;
       for(let i=0;i<=180;i++){
         const t=i/30,distance=Math.min(t,3.2)*1.45;
@@ -97,8 +97,9 @@ try{
         }
         previous=a.z;
         if(i===96)stepsAtStop=actor.footfall.count-silent;
+        if(i===132)stepsAtRest=actor.footfall.count-silent;
       }
-      walks.push({role:actor.role,planted,swing,turnDrift,stepsAtStop,stepsAfter:actor.footfall.count-silent-stepsAtStop});
+      walks.push({role:actor.role,planted,swing,turnDrift,stepsAtStop,pivotSteps:stepsAtRest-stepsAtStop,stepsAfter:actor.footfall.count-silent-stepsAtRest});
     }
     driver.dispose();guest.dispose();return {bikes,walks};
   });
@@ -119,7 +120,7 @@ try{
   }
   for(const row of report.walks){
     assert.ok(row.planted>=13 && row.swing>=12,JSON.stringify(row));
-    assert.ok(row.stepsAtStop>=4 && row.stepsAtStop<=8 && row.stepsAfter===0,"Footsteps follow weight transfer and stop with the walker "+JSON.stringify(row));
+    assert.ok(row.stepsAtStop>=4 && row.stepsAtStop<=8 && row.pivotSteps<=2 && row.stepsAfter===0,"Footsteps follow weight transfer and stop with the walker "+JSON.stringify(row));
     assert.ok(row.turnDrift<.001,"The gait must preserve world heading "+JSON.stringify(row));
   }
 }finally{await browser?.close();await server.close();}

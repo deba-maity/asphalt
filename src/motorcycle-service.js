@@ -1,3 +1,4 @@
+import {shoeSounds} from "./footsteps.js";
 import {BoxGeometry,CylinderGeometry,Group,MathUtils,Mesh,MeshStandardMaterial,Vector3} from "three";
 import {getawayPerformer} from "./getaway-cast.js";
 import {heightBesideVehicle} from "./road-projection.js";
@@ -15,6 +16,7 @@ function progressRate(t,begin,end){
 export function openBikeService(game,kiss,stopNumber){
   game.pitPerformance?.close();
   const player=game.player,bike=player.mesh,data=bike.userData;
+  const shoes=shoeSounds();
   const stage=new Group();stage.name="Motorcycle service crew";game.scene.add(stage);
   const axle=v(),grip=v(),bolt=v(),hand=v(),other=v(),eye=v(),aim=v(),cameraMark=v(),local=v();
   const tool=new Group(),steel=new MeshStandardMaterial({color:0xadb5ab,metalness:.82,roughness:.29});
@@ -101,6 +103,7 @@ export function openBikeService(game,kiss,stopNumber){
       mechanic.bones.Bip01LHand.getWorldPosition(other).lerp(hand,steady);
       if(steady){mechanic.reachFor("L",other,undefined,.43*steady);mechanic.grasp("L",steady*.32);}
       mechanic.attend(stage.localToWorld(eye.copy(bolt)),.85*work);
+      shoes.sync(mechanic,game.audio?.enabled && !game.paused,.16);
     }
     const cast=data.roadCast;
     if(cast){
@@ -128,7 +131,7 @@ export function openBikeService(game,kiss,stopNumber){
   }
   function close(){
     if(closed)return;
-    closed=true;mechanic?.dispose();stage.removeFromParent();
+    closed=true;shoes.pause();mechanic?.dispose();stage.removeFromParent();
     bar.geometry.dispose();socket.geometry.dispose();steel.dispose();
     if(game.pitPerformance===state)game.pitPerformance=null;
     game.cameraReady=false;

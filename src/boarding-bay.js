@@ -227,7 +227,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
     for(const p of [left,right]){include(p.x,p.y,p.z,.34);include(p.x,p.y+1.84,p.z,.34);}
     eye.multiplyScalar(distance).add(focus);
     camera.position.copy(eye);camera.lookAt(focus);
-    shoes.sync(actorDriver,game.audio.enabled,.21);
+    shoes.sync(actorDriver,game.audio.enabled,.21);shoes.sync(actorGuest,game.audio.enabled,.15);
     renderer.render(scene,camera);
   }
   function tick(now){
@@ -257,7 +257,9 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   function goBack(){if(!closed){close();back();}}
   const observer=new ResizeObserver(resize);observer.observe(host);
   listen(screen.querySelector(".back"),"click",goBack);listen(screen.querySelector(".bay-skip"),"click",finish);
-  listen(document,"visibilitychange",()=>{cancelAnimationFrame(frame);frame=0;if(!document.hidden)wake();});
+  listen(document,"visibilitychange",()=>{cancelAnimationFrame(frame);frame=0;
+    if(document.hidden){shoes.pause();latch?.pause();}else wake();
+  });
   car.userData.shadowReady?.then(wake);
   resize();copy();screen.focus({preventScroll:true});wake();
   return {close,controller(_pad,accept,backPressed,skip){

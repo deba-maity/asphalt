@@ -1,7 +1,6 @@
 import {Vector3, MathUtils} from "three";
 import {inLoadingBay} from "./freight.js";
 
-const tau=Math.PI*2;
 const sequence=["market","dog","walker","pair","dog","market","walker"];
 const regionalSpacing={neon:128,coast:140,dock:146,mesa:183};
 
@@ -36,20 +35,32 @@ export function streetLifeSites(world,lots) {
   return sites;
 }
 
-// People slow down, stop, and turn before setting off again. Integrated speed
-// determines their foot phase so a pause near a shop never resets their gait.
-export function promenade(site,time,offset=0) {
+// Each walker follows their own two straight runs and short turning arcs.
+export function promenade(site,time,role) {
+  const dog=role==="dog",withDog=site.kind==="dog",paired=site.kind==="pair";
+  const offset=dog?.22:role==="companion"?.40:0;
+  const radius=dog?.82:withDog?.27:.23, turnSign=withDog?-1:1;
+  const lane=paired?(role==="companion"?.57:-.57):0;
   const length=site.a[1]-site.a[0],speed=site.speed,ramp=.68;
-  const moving=length/speed+ramp, pause=2.05,half=moving+pause;
-  const cycle=half*2, positive=((time+site.phase+offset)%cycle+cycle)%cycle;
+  const moving=length/speed+ramp,turnTime=withDog?2.08:1.49;
+  const half=moving+.24+turnTime+.27,cycle=2*half;
+  const clock=time+site.phase+offset,positive=MathUtils.euclideanModulo(clock,cycle);
   const returning=positive>=half,local=positive%half;
-  let delta=length,weight=0;
-  if(local<ramp){weight=local/ramp;delta=.5*speed*local*weight;}
-  else if(local<moving-ramp){weight=1;delta=speed*(local-.5*ramp);}
-  else if(local<moving){const remaining=moving-local;weight=remaining/ramp;delta=length-.5*speed*remaining*weight;}
-  const orient=MathUtils.smootherstep(local-moving,.24,pause-.19);
-  const pivot=Math.sin(orient*Math.PI),rounds=Math.floor((time+site.phase+offset)/cycle);
-  return {along:site.a[0]+(returning?length-delta:delta),weight:Math.max(weight,pivot*.44),turnStep:pivot*.13,
-    metres:rounds*2*(length+.54)+(returning?length+.54:0)+delta+orient*.54,
-    heading:(returning?Math.PI:0)+orient*Math.PI,phase:positive/cycle*tau};
+  let delta=length,velocity=0;
+  if(local<ramp){velocity=speed*local/ramp;delta=.5*velocity*local;}
+  else if(local<moving-ramp){velocity=speed;delta=speed*(local-.5*ramp);}
+  else if(local<moving){const remaining=moving-local;velocity=speed*remaining/ramp;delta=length-.5*velocity*remaining;}
+  const t=MathUtils.clamp((local-moving-.24)/turnTime,0,1);
+  const arc=Math.PI*MathUtils.smootherstep(t,0,1);
+  const turn=(returning?Math.PI:0)+arc;
+  const u=site.a[0]+(returning?length-delta:delta)+radius*Math.sin(turn);
+  const lateral=lane-turnSign*radius*Math.cos(turn);
+  velocity+=radius*Math.PI*30*t*t*(1-t)*(1-t)/turnTime;
+  const lap=length+Math.PI*radius;
+  const metres=(2*Math.floor(clock/cycle)+Number(returning))*lap+delta+arc*radius;
+  return {
+    distance:site.city?2.73-lateral:u,along:site.city?u:lateral,
+    heading:(site.city?0:-Math.PI/2)+turnSign*turn,
+    metres,weight:MathUtils.clamp(velocity/(dog?.84:site.speed),0,1),
+  };
 }

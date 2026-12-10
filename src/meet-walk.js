@@ -10,6 +10,7 @@ export function meetWalkControls(canvas,signal,available,tap){
   },options);
   window.addEventListener("keyup",event=>keys.delete(event.code),options);
   window.addEventListener("blur",clear,{signal});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)clear();},{signal});
   canvas.addEventListener("pointerdown",event=>{
     if(!available() || event.button!==0)return;
     pointer={id:event.pointerId,x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);

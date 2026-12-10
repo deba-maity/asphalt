@@ -17,7 +17,7 @@ function directionOf(pad) {
 
 // Select the nearest control in the indicated direction, preferring the same
 // row or column. Use layout coordinates so this works on portrait grids too.
-function neighbor(origin, controls, direction) {
+export function neighbor(origin, controls, direction) {
   const horizontal = direction === "left" || direction === "right";
   const sign = direction === "left" || direction === "up" ? -1 : 1;
   const a = origin.getBoundingClientRect();
@@ -58,10 +58,10 @@ export function bindMenuGamepad(root, game, activePaddock) {
     const pad = game.readGamepad();
     if (!pad || document.hidden) { activePaddock?.()?.disconnect(); reset(); return; }
     wake();
-    const buttons = [pad.buttons[0]?.pressed, pad.buttons[1]?.pressed, pad.buttons[9]?.pressed, pad.buttons[3]?.pressed];
+    const buttons = [pad.buttons[0]?.pressed, pad.buttons[1]?.pressed, pad.buttons[9]?.pressed, pad.buttons[3]?.pressed,pad.buttons[2]?.pressed];
     const direction = directionOf(pad);
     const same = previousPad === pad.index;
-    const [accept, back, pause, solo] = buttons.map((held, i) => same && held && !previousButtons[i]);
+    const [accept, back, pause, solo, alternate] = buttons.map((held, i) => same && held && !previousButtons[i]);
     const move = same && direction && (direction !== previousDirection || now >= repeatAt);
     if (!same || direction !== previousDirection) repeatAt = now + 380;
     else if (move) repeatAt = now + 160;
@@ -69,7 +69,10 @@ export function bindMenuGamepad(root, game, activePaddock) {
     previousButtons = buttons;
     previousDirection = direction;
     const walk=activePaddock?.();
-    if(walk){walk.controller(pad,accept,back,solo);return;}
+    if(walk){
+      if(accept || back || solo || pause || alternate || direction)root.classList.add("controller-nav");
+      walk.controller(pad,accept,back,solo,pause,move?direction:"",alternate);return;
+    }
     if (!accept && !back && !pause && !move) return;
 
     const photo=root.querySelector(".photo-mode[open]");

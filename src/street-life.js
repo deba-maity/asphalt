@@ -70,21 +70,9 @@ function animate(slot,time,focus,driverSpeed,compact,view){
     distance+=serving?-.68:1.00;along=serving?.11:-.10;
     turn=serving?-Math.PI/2:Math.PI/2;
   } else {
-    const dog=role==="dog",side=role==="companion"?.84:role==="walk" && site.kind==="pair"?-.49:0;
-    const path=promenade(site,time,role==="companion"?.48:0);
-    weight=path.weight;metres=path.metres;
-    const yaw=path.heading, lead=dog?.61:0;
-    const lateral=(dog?.75+.10*Math.sin(time*1.7):side)+path.turnStep;
-    if(site.city){
-      distance=2.73+lateral*Math.cos(yaw)-lead*Math.sin(yaw);
-      along=path.along+lead*Math.cos(yaw)+lateral*Math.sin(yaw);
-      turn=yaw;
-    } else {
-      distance=path.along+lead*Math.cos(yaw)+lateral*Math.sin(yaw);
-      along=lateral*Math.cos(yaw)-lead*Math.sin(yaw);
-      turn=yaw-Math.PI/2;
-    }
-    if(dog)turn+=(1-weight)*.18*Math.sin(time*2.2);
+    const path=promenade(site,time,role);
+    distance=path.distance;along=path.along;turn=path.heading;metres=path.metres;weight=path.weight;
+    if(role==="dog")turn+=(1-weight)*.12*Math.sin(time*2.2);
   }
   lotPoint(site,distance,along,body.position);body.rotation.y=site.yaw+turn;
   const dx=focus.x-body.position.x,dz=focus.z-body.position.z,rangeSquared=dx*dx+dz*dz;

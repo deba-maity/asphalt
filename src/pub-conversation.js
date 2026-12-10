@@ -1,3 +1,4 @@
+import {neighbor} from "./menu-gamepad.js";
 import {passengers,passengerById,playVoice} from "./street-meet.js";
 import words from "./cinematic/pub-lines.json" with {type:"json"};
 import timings from "./cinematic/scene-visemes.json" with {type:"json"};
@@ -16,6 +17,7 @@ export function pubConversation(screen,caption,signal,enabled,depart,acceptRide,
     const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=act;parent.append(b);return b;
   }
   let pub,clip,line=null,queue=[],activePerson=null,after=null,lastNearest;
+  let usingPad=false;
   const find=button(navigation,"Find crew",()=>{names.hidden=!names.hidden;find.setAttribute("aria-expanded",String(!names.hidden));});
   find.setAttribute("aria-expanded","false");
   const talk=button(navigation,"Talk",()=>greet(pub.talk()));
@@ -56,6 +58,25 @@ export function pubConversation(screen,caption,signal,enabled,depart,acceptRide,
     if(panel.hidden||event.repeat||event.code!=="KeyE")return;
     event.preventDefault();event.stopImmediatePropagation();if(!pub.state.partner)greet(pub.talk());
   },{signal,capture:true});
+  for(const name of ["pointerdown","keydown"])screen.addEventListener(name,()=>{usingPad=false;},{signal});
+  function controller(accept,back,solo,direction,findCrew){
+    if(accept || back || solo || direction || findCrew)usingPad=true;
+    if(solo){depart();return;}
+    if(findCrew){find.click();if(!names.hidden)names.firstElementChild.focus({preventScroll:true});return;}
+    if(back){
+      if(!names.hidden){find.click();find.focus({preventScroll:true});}
+      else if(activePerson){pub.leave();reset();}
+      return;
+    }
+    const list=!names.hidden?names:activePerson?choices:null;
+    if(list){
+      const buttons=[...list.querySelectorAll("button")],current=buttons.includes(document.activeElement)?document.activeElement:buttons[0];
+      if(direction)(neighbor(current,buttons,direction)||current).focus({preventScroll:true});
+      else if(accept)current.click();
+    }else if(accept && pub.nearest()){
+      greet(pub.talk());choices.firstElementChild.focus({preventScroll:true});
+    }
+  }
   function tick(input,dt){
     const arrived=pub.move(input,dt);
     if(activePerson && !pub.state.partner)reset();
@@ -67,9 +88,10 @@ export function pubConversation(screen,caption,signal,enabled,depart,acceptRide,
       talk.textContent=nearest?"Talk to "+passengerById(nearest).name:"Talk";talk.disabled=!nearest;talk.hidden=!!activePerson;lastNearest=nearest;
     }
     panel.dataset.person=activePerson?.id??"";panel.dataset.walkingTo=pub.destination??"";
-    if(!line && !activePerson)caption.textContent=pub.destination?"Walking to "+passengerById(pub.destination).name:nearest?"E · Talk to "+passengerById(nearest).name:"Walk with WASD, drag, or tap someone";
+    if(!line && !activePerson)caption.textContent=pub.destination?"Walking to "+passengerById(pub.destination).name:nearest?(usingPad?"A":"E")+" · Talk to "+passengerById(nearest).name:usingPad?"Left stick to walk · X to find crew · Y to leave":"Walk with WASD, drag, or tap someone";
   }
   return {open(walker){pub=walker;reset();panel.hidden=false;},close(){reset();panel.hidden=true;},
-    get shown(){return !panel.hidden;},get line(){return line;},tick,
-    paused(on){if(on)clip?.pause();else if(enabled() && clip && !clip.ended)clip.play().catch(()=>{});}};
+    get shown(){return !panel.hidden;},get choosing(){return !names.hidden || !!activePerson;},get line(){return line;},tick,controller,
+    padMoved(){usingPad=true;},
+    paused(on){if(on){clip?.pause();pub?.settle();}else if(enabled() && clip && !clip.ended)clip.play().catch(()=>{});}};
 }

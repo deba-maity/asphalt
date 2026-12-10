@@ -1,3 +1,4 @@
+import {conversationDistance} from "./conversation-distance.js";
 import phrasing from "./cinematic/street-phrasing.json" with {type:"json"};
 import lines from "./cinematic/pub-lines.json" with {type:"json"};
 import { passengers, passengerById, playVoice } from "./street-meet.js";
@@ -31,10 +32,9 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   const stick=$(".yard-stick"), keys=new Set(), held={x:0,z:0}, pad={x:0,z:0,look:0};
   const events=new AbortController(), listen=(obj,type,fn,opts={})=>obj.addEventListener(type,fn,{...opts,signal:events.signal});
   let nearest=null, chatting=null, destination=null, route=[], readyToGo=false, rideTime=0, closed=false;
-  let frame=0,last=0,intro=opening&&!reducedMotion?0:1,pointer=null,stickId=null,stepAt=0,distance=0,foot=null;
+  let frame=0,last=0,intro=opening&&!reducedMotion?0:1,pointer=null,stickId=null;
   let velocityX=0,velocityZ=0,routePace=0;
   let voice=null,speech=null,voicePaused=false,replyQueue=[];
-  const stepUrl=new URL("./cinematic/paddock-step.mp3", import.meta.url).href;
   function setMap(open) {
     mapPanel.hidden=!open;mapButton.setAttribute("aria-expanded",String(open));
     if(open) mapPanel.querySelector("button")?.focus({preventScroll:true});
@@ -86,8 +86,8 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   function updatePrompt() {
     if(chatting)return;
     const {x,z}=yard.player;
-    nearest=null;let min=2.55;
-    for(const p of places){const d=Math.hypot(p.x-x,p.z-z);if(d<min){nearest=p;min=d;}}
+    const previous=nearest;nearest=null;let min=Infinity;
+    for(const p of places){const d=conversationDistance(p.x-x,p.z-z,yard.facing,2.55,previous===p);if(d<min){nearest=p;min=d;}}
     talk.textContent=nearest?"Talk to "+passengerById(nearest.id).name:"Find the crew";
     $(".yard-help").textContent=destination?"Walking to the "+passengerById(destination.id).station.toLowerCase():
       matchMedia("(pointer:coarse)").matches?"Drag to look · Use the pad to walk":"WASD to walk · Shift to jog · Drag to look · E to talk";
@@ -130,28 +130,28 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
         route=[];destination=null;side/=Math.max(1,mag);forward/=Math.max(1,mag);
         routePace=0;
         const yaw=yard.yaw,ease=1-Math.exp(-7.5*dt);
-        velocityX+=((side*Math.cos(yaw)-forward*Math.sin(yaw))*speed-velocityX)*ease;
-        velocityZ+=((-side*Math.sin(yaw)-forward*Math.cos(yaw))*speed-velocityZ)*ease;
-        dist=yard.move(velocityX*dt,velocityZ*dt);
+        const dx=side*Math.cos(yaw)-forward*Math.sin(yaw),dz=-side*Math.sin(yaw)-forward*Math.cos(yaw);
+        const stride=speed*yard.strideAlignment(dx,dz);
+        velocityX+=(dx*stride-velocityX)*ease;
+        velocityZ+=(dz*stride-velocityZ)*ease;
+        dist=yard.move(velocityX*dt,velocityZ*dt,false);
       } else if(route.length){
         velocityX=velocityZ=0;
         const end=route.at(-1),remaining=Math.hypot(end[0]-yard.player.x,end[1]-yard.player.z);
-        routePace=Math.min(1.80,Math.max(.23,Math.sqrt(remaining*4.2)),routePace+dt*3.8);
+        const first=route[0],alignment=yard.strideAlignment(first[0]-yard.player.x,first[1]-yard.player.z);
+        routePace=Math.min(1.80*alignment,Math.max(.23,Math.sqrt(remaining*4.2)),routePace+dt*3.8);
         let budget=dt*routePace;
         while(budget>0 && route.length){
           const [x,z]=route[0],dx=x-yard.player.x,dz=z-yard.player.z,d=Math.hypot(dx,dz),amount=Math.min(d,budget);
-          if(d>.001){dist+=yard.move(dx*amount/d,dz*amount/d);budget-=amount;}
+          if(d>.001){dist+=yard.move(dx*amount/d,dz*amount/d,false);budget-=amount;}
           if(d<=amount+.001)route.shift();else break;
         }
         if(destination && Math.hypot(yard.player.x-destination.x,yard.player.z-destination.z)<1.75)talkTo(destination);
       }else{
         routePace=0;const drag=Math.exp(-dt*12);velocityX*=drag;velocityZ*=drag;
-        if(Math.hypot(velocityX,velocityZ)>.023)dist=yard.move(velocityX*dt,velocityZ*dt);
+        if(Math.hypot(velocityX,velocityZ)>.023)dist=yard.move(velocityX*dt,velocityZ*dt,false);
       }
-      pace=dt>0?dist/dt:0;distance+=dist;
-      if(distance-stepAt>.77 && game.audio.enabled){
-        stepAt=distance;foot??=new Audio(stepUrl);foot.volume=.13;foot.currentTime=0;foot.play().catch(()=>{});
-      }
+      pace=dt>0?dist/dt:0;
     }
     yard.draw(dt,pace,intro,speech);
     if(!chatting)updatePrompt();
@@ -193,7 +193,7 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   listen(stick,"pointermove",drag);listen(stick,"lostpointercapture",clearAxes);listen(window,"blur",clearAxes);
   listen(document,"visibilitychange",()=>{
     clearAxes();cancelAnimationFrame(frame);frame=0;last=0;
-    if(document.hidden)foot?.pause();
+    if(document.hidden)yard.quiet();
     else frame=requestAnimationFrame(step);
   });
   const resize=new ResizeObserver(()=>yard.resize());resize.observe(view);
@@ -217,6 +217,6 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
     }
     if(accept)interact();
   },disconnect:clearAxes,close(){
-    if(closed)return;closed=true;cancelAnimationFrame(frame);resize.disconnect();events.abort();stopMedia();foot?.pause();yard.close();screen.remove();
+    if(closed)return;closed=true;cancelAnimationFrame(frame);resize.disconnect();events.abort();stopMedia();yard.close();screen.remove();
   }};
 }

@@ -1,3 +1,4 @@
+import {conversationDistance} from "./conversation-distance.js";
 import * as THREE from "three";
 
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -5,7 +6,7 @@ const vector=(x=0,z=0)=>new THREE.Vector3(x,0,z);
 
 export function pubWalk(floor,driver,people,camera){
   const pos=vector(),target=vector(),ahead=vector(),ray=new THREE.Raycaster(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-  let state=null,path=null,travel=0,headingTo=null;
+  let state=null,path=null,travel=0,headingTo=null,lastGuest=null;
   function begin(clock){
     if(state)return state;
     const {x,z}=driver.root.position;
@@ -20,7 +21,15 @@ export function pubWalk(floor,driver,people,camera){
     }
     return true;
   }
-  function nearest(){return state?[...people.keys()].filter(id=>distance(id)<1.83).sort((a,b)=>distance(a)-distance(b))[0]:null;}
+  function nearest(){
+    if(!state)return null;
+    let best=null,score=Infinity;
+    for(const [id,{root}] of people){
+      const p=root.position,d=conversationDistance(p.x-state.x,p.z-state.z,state.yaw,1.83,lastGuest===id);
+      if(d<score){best=id;score=d;}
+    }
+    lastGuest=best;return best;
+  }
   function visit(id){
     if(!state || !people.has(id))return false;
     const actor=people.get(id);actor.focusFace();const person=actor.root;
@@ -104,7 +113,8 @@ export function pubWalk(floor,driver,people,camera){
     const ease=1-Math.exp(-dt*6);s.eyeX+=(s.x-s.eyeX)*ease;s.eyeZ+=(s.z-s.eyeZ)*ease;
     return arrived && s.partner;
   }
+  function settle(){if(state)state.vx=state.vz=state.pace=0;}
   function leave(){if(state)state.partner=null;path=null;headingTo=null;}
   function end(){state=null;path=null;headingTo=null;}
-  return {begin,move,visit,hit,nearest,talk,leave,end,get state(){return state;},get destination(){return headingTo;}};
+  return {begin,move,visit,hit,nearest,talk,leave,end,settle,get state(){return state;},get destination(){return headingTo;},get navigating(){return !!path;}};
 }

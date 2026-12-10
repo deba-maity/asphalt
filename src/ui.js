@@ -157,7 +157,7 @@ export class UI {
         if (readLapChallenge(location.hash)) this.toast("New challenge ready when you return to the menu");
       } else this.openEntry();
     });
-    bindMenuGamepad(this.root, this.game, () => this.walk);
+    bindMenuGamepad(this.root, this.game, () => this.walk || this.pubFilm);
   }
 
   bind() {
@@ -756,9 +756,10 @@ export class UI {
     const film=playStreetFilm(this.layer,{kind:"party",district:this.map,spec:this.vehicle,color:this.color,person:this.passenger,
       compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
       onPassenger:chosen=>{this.passenger=chosen;storage.setItem("nightshift-co-driver",chosen?.id??"solo");},
-      walkYard:(atPartner=false)=>{this.cancelIntro=null;this.showMeet(false,!atPartner);},
-      done:()=>{this.cancelIntro=null;this.beginPreparedRace();}});
-    this.cancelIntro=()=>film.close();
+      walkYard:(atPartner=false)=>{this.pubFilm=null;this.cancelIntro=null;this.showMeet(false,!atPartner);},
+      done:()=>{this.pubFilm=null;this.cancelIntro=null;this.beginPreparedRace();}});
+    this.pubFilm=film;
+    this.cancelIntro=()=>{film.close();this.pubFilm=null;};
   }
   beginPreparedRace(flagDropped=false) {
     if(this.mode.id==="escape" && !this.networked)this.getawayStory.warmOpening(this.game);

@@ -17,6 +17,8 @@ import {maps,vehicles} from "./data.js";
 import {wetStreet} from "./wet-street.js";
 import {cabinPerformance} from "./cabin-performance.js";
 import {meetFloor,walkingRoute} from "./meet-path.js";
+import {holdDrink} from "./drink-performance.js";
+import {pubGuestMovement} from "./pub-guests.js";
 import {pubWalk} from "./pub-walk.js";
 import {pubWall,pubObstacles,dressPub} from "./mercer-pub.js";
 import {raceSideline,pubSpectators,warmSideline} from "./race-sideline.js";
@@ -32,6 +34,10 @@ const asphalt=new URL("./architecture/asphalt.webp",import.meta.url).href;
 export const filmLength={finish:finishSeconds};
 const {lerp,smoothstep:smooth}=THREE.MathUtils;
 const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+function stepRate(t,start,end){
+  const u=THREE.MathUtils.clamp((t-start)/(end-start),0,1);
+  return 6*u*(1-u)/(end-start);
+}
 
 // Metres, seconds and a common ground plane keep the close-ups continuous with the wide shots.
 export async function createStreetFilm(canvas,{spec,color,person,district=maps[0],compact=false,capture=false,opening=false,won=false,cancelled}){
@@ -227,8 +233,8 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
     const sight=new THREE.Ray(),intercept=v();
     const floor=meetFloor([carBlock,[-8.2,-5.14,-6.82,-4.64],...pubObstacles]);
     const people=new Map(crowdRoles.flatMap((role,i)=>role!=="driver" && role!=="courier"?[[role,actors[i]]]:[]));
-    const pub=pubWalk(floor,driver,people,camera),pubGuests=new Map();
-    const pubMarks={mira:[-.95,-.68,-.48],vega:[2.05,-4.57,1.25],hana:[-.94,-3.95,1.45],jules:[4.61,-4.97,-.83],sable:[-3.43,-1.80,1.72],noor:[5.25,-2.35,-1.12]};
+    const pub=pubWalk(floor,driver,people,camera);
+    const pubGuests=new Map([...people.keys()].map(role=>[role,pubGuestMovement(role,floor)]));
     let doorPaths=null,walkCameraSide=-1,leftPub=false;
     const doorStarts=[null,null];
     const exitPaths=[],exitFoot=v(),aheadFoot=v(),behindFoot=v();
@@ -347,16 +353,22 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
         const excitement=finish?(won?1:.52)*smooth(t,3+i*.15,5+i*.15)*(1-smooth(t,8.55+i*.15,10.0+i*.12)):0;
         const sipping=action==="drink"?(i===4 && !finish?smooth(t,4.9,5.96)*(1-smooth(t,6.5,7.35)):.5-.5*Math.cos(phase*.95)):0;
         const groove=(action==="dance"?.86:.23)*(1-excitement);
-        const shuffle=groove*.15*Math.sin(beat*.5+i);
-        const approach=finish && i<5?smooth(t,3.13+i*.29,6.60+i*.15):0;
-        const towardX=(.1-x)*.20,towardZ=(partyCarZ+.48-z)*.35;
-        const walking=approach>.005 && approach<.995;
-        const meters=Math.hypot(towardX,towardZ)*approach;
+        const approachStart=3.13+i*.29,approachEnd=6.60+i*.15;
+        const gather=finish && i<5,approach=gather?smooth(t,approachStart,approachEnd):0;
+        const towardX=(.1-x)*.20,towardZ=(partyCarZ+.48-z)*.35,travel=Math.hypot(towardX,towardZ);
+        const cheers=!finish && (i===4 || i===6),sign=i===4?1:-1,delay=i===4?0:.24;
+        const reachIn=cheers?smooth(t,3.63+delay,4.83+delay):0,relax=cheers?smooth(t,6.90+delay,8.02+delay):0;
+        const gatherStep=gather?smooth(t,approachStart-.59,approachStart)*(1-smooth(t,approachEnd,approachEnd+.52)):0;
+        const cheersStep=cheers?smooth(t,3.18+delay,3.61+delay)*(1-smooth(t,8.10+delay,8.60+delay)):0;
+        const dancing=groove*(1-Math.max(gatherStep,cheersStep)),shuffle=dancing*.15*Math.sin(beat*.5+i);
+        const step=(reachIn-relax)*.155,metres=travel*approach+(reachIn+relax)*.155;
+        const pace=(gather?travel*stepRate(t,approachStart,approachEnd):0)+
+          (cheers?.155*(stepRate(t,3.63+delay,4.83+delay)+stepRate(t,6.90+delay,8.02+delay)):0);
         const cheer=excitement*(.50+.48*(.5+.5*Math.sin(phase*2.1)));
-        const sway=.055*groove*Math.cos(beat*2);
-        samplePerson(actor,phase,x+shuffle+towardX*approach,-.025+Math.abs(sway)*.40,z+.05*groove*Math.sin(beat+i)+towardZ*approach,
-          lerp(facing,Math.atan2(-x,partyCarZ-z),excitement)+groove*.14*Math.sin(beat*.5+i),meters,walking?.91:0,
-          {dance:groove,drink:sipping*(1-excitement),cheer,look:.18*Math.sin(phase*.63),beat:beat+i*.18});
+        const restingYaw=turnToward(facing,Math.atan2(-x,partyCarZ-z),excitement)+dancing*.14*Math.sin(beat*.5+i);
+        const heading=turnToward(restingYaw,Math.atan2(towardX,towardZ),gatherStep);
+        samplePerson(actor,phase,x+shuffle+towardX*approach+sign*step*.906,0,z+.05*dancing*Math.sin(beat+i)+towardZ*approach-sign*step*.423,
+          heading,metres,pace,{dance:dancing>.018?dancing:0,drink:sipping*(1-excitement),cheer,look:.18*Math.sin(phase*.63),beat:beat+i*.18});
         const ready=finish?0:smooth(t,grid-1.60+i*.055,grid+.73+i*.055);
         if(duet && !finish && (i===2 || i===3)){
           const role=i-2,sample=danceSamples[role];duet(role,t,sample);
@@ -381,22 +393,27 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
           phone.position.y+=.056;phone.rotation.y=actor.root.rotation.y;phone.visible=true;
         }
         const cup=cups[i-2];if(cup){
-          const toast=finish?0:smooth(t,3.84,4.65)*(1-smooth(t,5.96,6.95));
+          const toast=!finish && (i===4 || i===6)?smooth(t,3.84,4.65)*(1-smooth(t,5.96,6.95)):0;
           let tilt=-.07-sipping*.46;
           if(toast){
             const sign=i===4?-1:1,meet=smooth(t,4.73,5.34)*(1-smooth(t,5.39,5.90));
-            look.set(4.125+sign*(.035+.18*(1-meet)),1.32+.079*meet,-2.30-sign*.018);
+            look.set(4.125+sign*(.025+.18*(1-meet)),1.32+.079*meet,-2.30-sign*.018);
             actor.bones.Bip01RHand.getWorldPosition(joined).lerp(look,toast);actor.reachFor("R",joined);
             actor.grasp("R",.78*toast);
             look.set(i===4?4.57:3.68,1.54,i===4?-2.52:-2.10);actor.attend(look,.86*toast);
             actor.speak(null,0,.74*toast);tilt=lerp(tilt,sign*(.11+.06*meet),toast);
+            const offhand=smooth(t,4.24,4.87)*(1-smooth(t,5.57,6.2));
+            actor.root.localToWorld(look.set(.20,1.08+.11*offhand,.18+.07*offhand));
+            actor.bones.Bip01LHand.getWorldPosition(joined).lerp(look,toast*.83);
+            actor.reachFor("L",joined);actor.grasp("L",toast*.26);
           }
-          const hand=actor.bones.Bip01RHand;
-          hand.getWorldPosition(cup.position);
+          actor.bones.Bip01RHand.getWorldPosition(look);
           actor.bones.Bip01RFinger21.getWorldPosition(joined);
-          cup.position.lerp(joined,.57);cup.position.y+=.021;cup.rotation.z=tilt;
+          look.lerp(joined,.57);look.y+=.021;
+          const sip=sipping*(1-excitement)*(1-toast);
+          holdDrink(actor,cup,look,sip,.039,.066,tilt*(1-sip));
           const ripple=toast?Math.sin((t-5.34)*31)*Math.exp(-Math.max(0,t-5.34)*7.0)*smooth(t,5.33,5.37):0;
-          cup.userData.liquid.rotation.z=-tilt*.68+.083*ripple;
+          cup.userData.liquid.rotation.set(.36*sip,0,-tilt*.54+.083*ripple);
         }
       }
     }
@@ -463,7 +480,11 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
 
       if(leftPub && !walking){
         for(const cup of cups)if(cup)cup.visible=false;
-        for(const [id,actor] of people){if(actor===guest)continue;const [x,z,yaw]=pubMarks[id];samplePerson(actor,t,x,0,z,yaw,0,0,{dance:.16,beat:t*3.5});}
+        for(const [id,actor] of people){
+          if(actor===guest)continue;
+          const {place,yaw,metres}=pubGuests.get(id).state;
+          samplePerson(actor,t,place.x,0,place.z,yaw,metres,0,{dance:id==="sable"?.26:0,beat:t*3.5});
+        }
       }
       if(!finish && !walking){
         const {depart,board,grid}=sequence;
@@ -674,18 +695,13 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
 
         for(const cup of cups)if(cup)cup.visible=false;
         for(const [role,actor] of people){
-          const [x,z,facing]=pubMarks[role],speaking=w.partner===role,listen=speaking && !cue?.driver;
-          const distance=Math.hypot(w.x-x,w.z-z),near=1-smooth(distance,1.50,3.0);
-          const phase=w.age+role.charCodeAt(0)*.56,attention=speaking?1:near*.44;
-          const goal=turnToward(facing,Math.atan2(w.x-x,w.z-z),attention);
-          let posture=pubGuests.get(role);
-          if(!posture){posture={yaw:facing,time:w.age,gesture:0};pubGuests.set(role,posture);}
-          const dt=THREE.MathUtils.clamp(w.age-posture.time,0,.12);posture.time=w.age;
-          const delta=Math.atan2(Math.sin(goal-posture.yaw),Math.cos(goal-posture.yaw));
-          posture.yaw+=THREE.MathUtils.clamp(delta*(1-Math.exp(-dt*5.8)),-2.65*dt,2.65*dt);
-          posture.gesture=lerp(posture.gesture,speaking||Math.abs(delta)>.34?0:1-near*.64,1-Math.exp(-dt*8));
-          const dance=posture.gesture*(role==="sable"?.57:.12);
-          samplePerson(actor,phase,x,0,z,posture.yaw,0,0,{dance:dance>.026?dance:0,beat:phase*3.52,look:.16*Math.sin(phase*.82)*(1-near)});
+          const speaking=w.partner===role,listen=speaking && !cue?.driver;
+          const posture=pubGuests.get(role).update(w,pub.navigating,reduced);
+          const {place,near}=posture,phase=w.age+role.charCodeAt(0)*.56;
+          const dance=posture.gesture*(role==="sable"?.57:role==="hana"?.20:0);
+          samplePerson(actor,phase,place.x,0,place.z,posture.yaw,posture.metres,posture.pace,{
+            dance:dance>.026?dance:0,beat:phase*3.52,look:.13*Math.sin(phase*.82)*(1-near)+THREE.MathUtils.clamp(posture.turn*.25,-.37,.37),
+          });
           if(near>.04 && !speaking){driver.bones.Bip01LEye.getWorldPosition(look);actor.attend(look,near*.56);}
           if(!speaking)continue;
           converse(actor,w.age,listen?cue:null,1);converse(driver,w.age,cue?.driver?cue:null,0);
