@@ -15,7 +15,18 @@ try{
       const person=passengerById(id),spec=vehicles.find(v=>v.id===vehicle);
       const film=await createStreetFilm(document.createElement("canvas"),{spec,person,opening:true,compact:true,capture:true});
       try{
-        film.resize(176,100);film.draw("party",2.04);
+        film.resize(176,100);
+        const root=film.driver.root,last=root.position.clone(),forward=last.clone();
+        let sidestep=0,entered=0;
+        for(let frame=114;frame<=213;frame++){
+          film.draw("party",frame/30);root.getWorldDirection(forward);
+          if(frame>114){
+            const dx=root.position.x-last.x,dz=root.position.z-last.z;
+            entered+=Math.hypot(dx,dz);sidestep+=Math.abs(dx*forward.z-dz*forward.x);
+          }
+          last.copy(root.position);
+        }
+        film.draw("party",2.04);
         const pub=film.pub,state=pub.begin(2.04);film.draw("party",2.04);
         if(angle===null){
           if(!pub.visit(id))throw Error("Missing guest approach");
@@ -36,13 +47,14 @@ try{
         }
         film.draw("party",seq.board-.0001,seq);
         const hips=[film.driver,film.companion].map(a=>a.bones.Bip01Pelvis);
-        const last=hips.map(b=>b.getWorldPosition(b.position.clone()));
+        const beforeMount=hips.map(b=>b.getWorldPosition(b.position.clone()));
         film.draw("party",seq.board+.0001,seq);
-        const atSaddle=hips.map((b,i)=>last[i].distanceTo(b.getWorldPosition(b.position.clone())));
-        return {vehicle,id,seconds,closest,atSaddle};
+        const atSaddle=hips.map((b,i)=>beforeMount[i].distanceTo(b.getWorldPosition(b.position.clone())));
+        return {vehicle,id,seconds,closest,atSaddle,entered,sidestep};
       }finally{film.dispose();}
     },{vehicle,id,angle});
     console.log(JSON.stringify(r));assert(r.closest>.53,"The pair needs room to pass "+JSON.stringify(r));
+    assert(r.entered>2.45 && r.sidestep<.17,"The driver should walk up to the guest and turn on the last steps "+JSON.stringify(r));
     assert(r.atSaddle.every(gap=>gap<.16),"Both performers must carry through the cut "+JSON.stringify(r));
   }
 }finally{await browser.close();await server.close();}

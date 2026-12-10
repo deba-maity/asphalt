@@ -363,12 +363,12 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
     function samplePerson(actor,t,x,y,z,yaw,dist,pace,gesture={}){
       actor.root.visible=true;actor.root.position.set(x,y,z);actor.root.rotation.set(0,yaw,0);actor.pose(t,dist,pace,gesture);
     }
-    function walk(actor,t,from,to,u,duration,gesture={}){
+    function walk(actor,t,from,to,u,duration,yaw,gesture={}){
       const q=THREE.MathUtils.clamp(u,0,1),d=Math.hypot(to[0]-from[0],to[1]-from[1]);
       const ramp=.13,den=1-ramp;
       const fraction=q<ramp?q*q/(2*ramp*den):q>1-ramp?1-(1-q)**2/(2*ramp*den):(q-ramp/2)/den;
       const pace=d/duration*Math.min(1,q/ramp,(1-q)/ramp)/den;
-      samplePerson(actor,t,lerp(from[0],to[0],fraction),0,lerp(from[1],to[1],fraction),Math.atan2(to[0]-from[0],to[1]-from[1]),d*fraction,pace,gesture);
+      samplePerson(actor,t,lerp(from[0],to[0],fraction),0,lerp(from[1],to[1],fraction),yaw,d*fraction,pace,gesture);
     }
     function crowd(t,finish,grid,roaming=false){
       const dj=roaming?actors[3]:actors.at(-1),bpm=t*Math.PI*116/60;
@@ -543,9 +543,12 @@ export async function createStreetFilm(canvas,{spec,color,person,district=maps[0
         }
         doors?.open(open,open);
         if(t<depart){
-          walk(driver,t,[startX,startZ],[stopX,stopZ],(t-3.85)/3.25,3.25,{look:.11*turn});
-          driver.root.rotation.y=lerp(Math.atan2(stopX-startX,stopZ-startZ),driverYaw,approach);
-          if(t>=7.10){
+          if(t<7.10){
+            const travelYaw=Math.atan2(stopX-startX,stopZ-startZ);
+            const yaw=turnToward(travelYaw,driverYaw,smooth(t,5.96,7.10));
+            const glance=Math.atan2(Math.sin(driverYaw-yaw),Math.cos(driverYaw-yaw));
+            walk(driver,t,[startX,startZ],[stopX,stopZ],(t-3.85)/3.25,3.25,yaw,{look:glance*.72*turn});
+          }else{
             const speaking=cue?.speaker==="Driver";
             samplePerson(driver,t,stopX,0,stopZ,driverYaw,0,0,{talk:speaking?.54:.06,
               look:speaking?.04:.09*Math.sin(t*1.4),nod:cue && person && cue.speaker===person.name ? .12*acknowledgement : 0,mouth:speaking?mouthAt(cue.id,t-cue.start):0});
