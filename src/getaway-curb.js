@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {warmDraws} from "./course-warmup.js";
 import {GroundedSkybox} from "three/addons/objects/GroundedSkybox.js";
 import {filmLight} from "./film-light.js";
 
@@ -56,6 +57,24 @@ export class GetawayCurb {
     const hull=car.userData.footprint;
     this.blobs[0].scale.set(hull.radius*1.17,hull.radius*2.32,1);
     this.blobs[0].position.set(0,.008,0);
+  }
+
+  warm(game,crew){
+    if(!this.loaded || !this.light || !crew.actors[0] || !crew.actors[1])return;
+    const car=crew.hero||game.player.mesh;
+    if(this.readyShaders && this.warmCar===car)return;
+    crew.prepareDoors(car);
+    if(!this.shaderStep || this.warmCar!==car){
+      const room=new THREE.Scene(),cam=new THREE.PerspectiveCamera();cam.layers.enableAll();
+      room.environment=this.light;room.children=[this.key,this.rim,this.fill,crew.reflector];
+      const props=[car,this.group,crew.props.bag,...crew.actors.map(a=>a.root)];
+      this.shaderStep=warmDraws(game.renderer,room,cam,props);this.warmCar=car;
+    }
+    const previous=game.renderer.shadowMap.enabled;
+    try{
+      game.renderer.shadowMap.enabled=!game.lowPower;
+      if(this.shaderStep()){this.shaderStep=null;this.readyShaders=true;}
+    }finally{game.renderer.shadowMap.enabled=previous;}
   }
 
   render(game,crew){

@@ -1,8 +1,10 @@
 import * as THREE from "three";
+import {nitroWake} from "./nitro-wake.js";
 
 // One bounded particle draw instead of a material/draw call for every spark.
 export class Effects {
   constructor(scene) {
+    this.nitroWake=nitroWake(scene);
     this.capacity = 96;
     this.cursor = 0;
     this.positions = new Float32Array(this.capacity * 3);
@@ -194,6 +196,7 @@ export class Effects {
     }
   }
   dispose() {
+    this.nitroWake.dispose();
     this.group.removeFromParent();
     this.geometry.dispose();
     this.material.dispose();

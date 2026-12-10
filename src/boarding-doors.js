@@ -27,25 +27,23 @@ export function rigBoardingDoors(car) {
     const m=material.clone(), previous=material.onBeforeCompile;
     copies.add(m);m.side=THREE.DoubleSide;
     const sourceKey=material.customProgramCacheKey();
-    m.customProgramCacheKey=()=>sourceKey+"-boarding-panel-"+side;
+    m.customProgramCacheKey=()=>sourceKey+"-boarding-panel";
     m.onBeforeCompile=(shader,renderer)=>{
       previous.call(m,shader,renderer);
       shader.uniforms.bayLocal={value:local};shader.uniforms.bayDoor={value:dimensions};
-      shader.uniforms.bayWidth={value:halfWidth};
+      shader.uniforms.bayWidth={value:halfWidth};shader.uniforms.baySide={value:side};
       shader.vertexShader=shader.vertexShader.replace("#include <common>",
         "#include <common>\nuniform mat4 bayLocal; varying vec3 bayPoint;")
         .replace("#include <project_vertex>","bayPoint=(bayLocal*vec4(transformed,1.)).xyz;\n#include <project_vertex>");
-      const condition=side===0?"if (inPanel) discard;":
-        "if (!inPanel || bayPoint.x*"+(side>0?"1.":"-1.")+"<0.) discard;";
       shader.fragmentShader=shader.fragmentShader.replace("#include <common>",
-        "#include <common>\nuniform vec4 bayDoor; uniform float bayWidth; varying vec3 bayPoint;")
+        "#include <common>\nuniform vec4 bayDoor; uniform float bayWidth, baySide; varying vec3 bayPoint;")
         .replace("#include <clipping_planes_fragment>",`#include <clipping_planes_fragment>
         float h=(bayPoint.y-bayDoor.x)/(bayDoor.y-bayDoor.x);
         float fore=bayDoor.z+max(h-.52,0.)*(bayDoor.w-bayDoor.z)*.57;
         float aft=bayDoor.w-max(h-.55,0.)*(bayDoor.w-bayDoor.z)*.29;
         bool inPanel=h>0. && h<1. && bayPoint.z>fore && bayPoint.z<aft
           && abs(bayPoint.x)>bayWidth*mix(.78,.66,clamp(h,0.,1.));
-        `+condition);
+        if (baySide==0. ? inPanel : (!inPanel || bayPoint.x*baySide<0.)) discard;`);
     };
     return m;
   }

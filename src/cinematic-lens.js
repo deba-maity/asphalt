@@ -52,10 +52,18 @@ export function createCinematicLens(renderer){
   const plate=new THREE.Mesh(geometry,material);plate.frustumCulled=false;
   const pass=new THREE.Scene(),projection=new THREE.Camera();pass.add(plate);
   return {
-    render(scene,camera,focusDistance,stop){
+    compile(scene,camera){
+      const previous=renderer.getRenderTarget();
+      let materials;
+      try{renderer.setRenderTarget(target);materials=renderer.compile(scene,camera);}finally{renderer.setRenderTarget(previous);}
+      for(const m of renderer.compile(pass,projection))materials.add(m);
+      return materials;
+    },
+    render(scene,camera,focusDistance,stop,maxPixels=Infinity){
       const previous=renderer.getRenderTarget(),auto=renderer.autoClear;
       renderer.getViewport(viewport);
       resolution.set(viewport.z,viewport.w).multiplyScalar(renderer.getPixelRatio()).round();
+      resolution.multiplyScalar(Math.min(1, Math.sqrt(maxPixels/Math.max(1,resolution.x*resolution.y)))).round();
       target.setSize(Math.max(1,resolution.x),Math.max(1,resolution.y));
       uniforms.texel.value.set(1/target.width,1/target.height);
       uniforms.planes.value.set(camera.near,camera.far);

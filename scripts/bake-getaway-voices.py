@@ -21,6 +21,16 @@ types = {i.name:i.type for i in session.get_inputs()}
 key = "input_ids" if "input_ids" in types else "tokens"
 out = Path(__file__).resolve().parents[1] / "src/cinematic/voices"
 lines = {
+    "driver-hello": ("am_michael","heɪ, ɡɑt ə sɛkənd?"),
+    "driver-night": ("am_michael","wʌt bɹɔt ju aʊt tənaɪt?"),
+    "driver-later": ("am_michael","kætʃ ju æt ðə laɪn."),
+    "mira-pub": ("af_heart","maɪ dæd juzd tə pɑɹk aʊt fɹʌnt. seɪm kɔɹnɚ, ɛvɹi fɹaɪdeɪ."),
+    "vega-pub": ("af_bella","ðæt ɡɹin kɑɹ tʊk mi ɔl wɪntɚ. fɝst naɪt ʃiz bɪn aʊt."),
+    "hana-pub": ("bf_emma","aɪ hɜːd ðə mjuːzɪk tuː stɹiːts əʊvə. ðɛn aɪ sɔː ðə ɡɹɪd."),
+    "sable-pub": ("af_sarah","maɪ bɹʌðɚ bɛt mi dɪnɚ ɑn hɪz splɪt. aɪ bɹɔt ə wɑtʃ."),
+    "jules-pub": ("af_nicole","lu kɛpt ðə kɪtʃən oʊpən fɔɹ ʌs. tɹaɪ ðə fɹaɪz bɪfɔɹ ðeɪ ɡoʊ."),
+    "noor-pub": ("bf_lily","aɪ dʒʌst fɪnɪʃt ə leɪt ʃɪft. ðɪs ɪz maɪ naɪt ɒf stɑːtɪŋ naʊ."),
+    "clerk-alarm": ("am_onyx","heɪ! bɹɪŋ ðæt bæk!"),
     "ambient-cheers": ("bf_emma","tʃɪəz!"),
     "ambient-hey": ("am_michael","heɪ! jʊ meɪd ɪt!"),
     "ambient-yeah": ("af_bella","oʊ jɛə!"),

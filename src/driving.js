@@ -22,6 +22,9 @@ export function scoreDrift(actor,fromX,fromZ,dt) {
   actor.driftNotice=Math.max(0,(actor.driftNotice||0)-dt);
 }
 
+export const nitroBonusKph = 50;
+const spoolSeconds = 1.45;
+
 export function engineAcceleration(spec) {
   return 4 + spec.accel * (spec.kind === 'bike' ? .115 : spec.kind === 'heavy' ? .078 : .105);
 }
@@ -44,10 +47,16 @@ export function driveStep(state, input, spec, dt) {
   const boosting = !!input.boost && !state.boostEmpty && state.boost > 0 && state.speed > 10 && brake < .1;
   state.boost = clamp(state.boost + (boosting ? -20 : 5.5) * dt, 0, 100);
   if(boosting && state.boost===0)state.boostEmpty=true;
-  if (boosting) state.speed += (bike ? 25 : heavy ? 16 : monster ? 13 : 23) * dt;
+  const spool = clamp((state.nitroSpool || 0) + dt * (boosting ? 1 / spoolSeconds : -1 / .85), 0, 1);
+  state.nitroSpool = spool;
+  state.nitroPressure = spool * spool * (3 - 2 * spool);
+  if (boosting) state.speed += (bike ? 13 : heavy || monster ? 9 : 12) * state.nitroPressure * dt;
   if (input.hand && state.speed > 0) state.speed *= Math.exp(-dt * .38);
-  const limit = top * (boosting ? 1.08 : 1) * (tyres?.[0] ?? 1);
-  const maximum = tyres && before > limit ? Math.max(limit, before - 11 * dt) : limit;
+  const terrainLimit = top * (tyres?.[0] ?? 1);
+  const headroom = tyres ? Math.min(nitroBonusKph / 5.7 * tyres[0], (top - terrainLimit) * .79) : nitroBonusKph / 5.7;
+  const limit = terrainLimit + state.nitroPressure * headroom;
+  // A closed valve or a change of surface takes speed off progressively.
+  const maximum = before > limit ? Math.max(limit, before - (tyres ? 11 : 7) * dt) : limit;
   state.speed = clamp(state.speed, -top * .24, maximum);
   state.steerInput = damp(state.steerInput || 0, steerTarget, steerTarget ? 8 : 11, dt);
   const steer = Math.abs(state.steerInput) < .008 ? 0 : state.steerInput;

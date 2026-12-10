@@ -47,15 +47,16 @@ try{
   await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Vega"));
   await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("What’s your call"));
   await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("stretch the tank"));
-  await page.locator('.street-film[data-shot="flag"]').waitFor();
+  await page.locator('.street-film[data-shot="boarding"]').waitFor();
   await page.evaluate(()=>{
     window.gridSignals=[];
     const countdown=document.querySelector('#countdown');
     new MutationObserver(()=>window.gridSignals.push(countdown.textContent)).observe(countdown,{childList:true,characterData:true,subtree:true});
   });
-  await page.locator("#hud").waitFor();
-  await page.waitForFunction(()=>document.querySelector('#countdown')?.textContent==='');
-  assert(!(await page.evaluate(()=>window.gridSignals)).some(value=>/^[123]$/.test(value)),'The played flag releases the race without a second count-in');
+  await page.locator('#hud[data-grid-start] #countdown.visible').waitFor();
+  await page.waitForFunction(()=>window.gridSignals.includes('GO!') && document.querySelector('#countdown')?.textContent==='');
+  const count=(await page.evaluate(()=>window.gridSignals)).filter((value,i,a)=>value && value!==a[i-1]);
+  assert.deepEqual(count,['3','2','1','GO!'],'The starter waves through one countdown on the playable course');
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 95);
   await page.keyboard.down('ShiftLeft');

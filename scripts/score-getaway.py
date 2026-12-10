@@ -66,7 +66,7 @@ def sound(name, seconds):
         for at,volume in [(2.017,.30),(2.235,.15),(2.324,.06)]:
             tap=(np.sin(2*np.pi*2180*tick_time)+.43*np.sin(2*np.pi*3650*tick_time))*np.exp(-tick_time*78)
             play(mix,tap,at,volume,-.30,fade=.002)
-        for ix, at in enumerate([.14,.67,1.19,1.71,2.23,2.75,3.27,3.80,4.32]):
+        for ix, at in enumerate([1.67,2.20,2.72,3.24,3.76,4.28,4.80,5.33,5.85]):
             ring=np.arange(round(rate*.28))/rate
             strike=np.exp(-ring*13)*(1-np.exp(-ring*170))
             alarm=strike*(.32*np.sin(2*np.pi*794*ring)+.13*np.sin(2*np.pi*1271*ring))
@@ -85,6 +85,7 @@ def sound(name, seconds):
         play(mix,latch,3.41,.24,.16)
         play(mix,latch,7.46,.42,-.12)
         play(mix,latch,7.53,.12,.42)
+        play(mix,read(cinema/"voices/clerk-alarm.mp3"),1.48,.94,.18)
         play(mix,read(cinema/"voices/partner-bag.mp3"),3.24,1.04,-.10)
         play(mix,read(cinema/"voices/lookout-exit.mp3"),8.06,.94,.26)
         for i,at in enumerate([3.46,3.79,4.09,4.37,4.68,4.97,5.24,5.51,5.81,6.09,6.38,6.65,6.94,7.25]):

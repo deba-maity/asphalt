@@ -1,5 +1,4 @@
-// Movement stays optional. Releasing the controls lets the driver finish the approach.
-export function meetWalkControls(canvas,signal,available){
+export function meetWalkControls(canvas,signal,available,tap){
   const keys=new Set(),stick={x:0,z:0},input={x:0,z:0,run:false};
   const bindings=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","ShiftLeft","ShiftRight"]);
   const options={capture:true,signal};
@@ -19,6 +18,13 @@ export function meetWalkControls(canvas,signal,available){
     if(event.pointerId!==pointer?.id)return;
     stick.x=Math.max(-1,Math.min(1,(event.clientX-pointer.x)/54));
     stick.z=Math.max(-1,Math.min(1,(event.clientY-pointer.y)/54));
+  },{signal});
+  canvas.addEventListener("pointerup",e=>{
+    if(pointer?.id===e.pointerId && Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<8){
+      const r=canvas.getBoundingClientRect(),scale=Math.min(r.width/canvas.width,r.height/canvas.height);
+      const w=canvas.width*scale,h=canvas.height*scale,x=(e.clientX-r.left-(r.width-w)/2)/w,y=(e.clientY-r.top-(r.height-h)/2)/h;
+      if(x>=0 && x<=1 && y>=0 && y<=1)tap?.(x*2-1,1-y*2);
+    }
   },{signal});
   for(const name of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(name,clear,{signal});
   return ()=>{

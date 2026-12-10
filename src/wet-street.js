@@ -45,10 +45,35 @@ function puddles(){
   return mirror;
 }
 
+// Project the reflected view ray onto the same brick frontage seen across the
+// yard. The opening can pan past a puddle without rendering the cast twice.
+function frontagePuddles(map){
+  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{
+    frontage:{value:map},clock:{value:0},tracks:{value:new THREE.Vector2()}},
+    vertexShader:`varying vec3 world;void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
+    fragmentShader:`uniform sampler2D frontage;uniform float clock;uniform vec2 tracks;varying vec3 world;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54);}
+    float noise(vec2 p){vec2 q=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(q),hash(q+vec2(1,0)),f.x),mix(hash(q+vec2(0,1)),hash(q+1.),f.x),f.y);}
+    void main(){vec2 p=world.xz;float wet=smoothstep(.53,.78,noise(p*vec2(.65,1.42))+.21*noise(p*4.2));
+      vec3 incident=normalize(world-cameraPosition);vec3 ray=reflect(incident,vec3(0,1,0));if(ray.z>-.045 || wet<.02)discard;
+      float reach=(-8.5-world.z)/ray.z;if(reach<0.)discard;vec3 hit=world+reach*ray;
+      vec2 uv=vec2(hit.x/31.+.5,.365+hit.y/(31.*.563));if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))discard;
+      vec2 cell=p*vec2(.9,1.37);float age=fract(clock*.64+hash(floor(cell)));
+      float ring=sin((length(fract(cell)-.5)-age*.61)*37.)*(1.-age);
+      uv+=vec2((noise(p*13.)-.5)*.008,ring*.0021+.004*(noise(p*vec2(13.,44.))-.5));
+      vec3 light=texture2D(frontage,uv).rgb;float edge=1.-smoothstep(.70,1.,max(abs(p.x)/13.,abs(p.y)/9.));
+      gl_FragColor=vec4(light,.36*edge*wet*(.58+.42*pow(1.-abs(incident.y),3.)));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`});
+  const puddle=new THREE.Mesh(new THREE.PlaneGeometry(27,19),material);puddle.rotation.x=-Math.PI/2;puddle.position.y=.001;puddle.renderOrder=.5;
+  puddle.dispose=()=>material.dispose();return puddle;
+}
+
 // Emit from the ground contact patches. Every droplet is a function of shot
 // time, so seeking, replay and a slow frame produce the same fan of water.
-export function wetStreet(group,car,rival,withMirror){
-  const mirror=withMirror?puddles():null;
+export function wetStreet(group,car,rival,withMirror,frontage){
+  const mirror=withMirror?(frontage?frontagePuddles(frontage):puddles()):null;
   if(mirror)group.add(mirror);
   const jets=[];
   const point=new THREE.Vector3();

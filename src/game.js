@@ -3,6 +3,8 @@ import { TrafficPasses } from "./traffic-passes.js";
 import { openingCountdown,getawayBeat } from "./getaway-timeline.js";
 import { eventLaps } from "./race-format.js";
 import { advanceService, beginService, paintPitBoxes, serviceRemaining } from "./pit-lane.js";
+import {courseWarmup} from "./course-warmup.js";
+import {startGrid} from "./start-grid.js";
 import { courseFlag } from "./finish-marshal.js";
 import { storage } from "./storage.js";
 import { PaceLap } from "./pace-lap.js";
@@ -196,6 +198,7 @@ export class Game {
     }
     this.displayLost=false;
     const renderer=this.renderer, canvas=renderer.domElement;
+    renderer.debug.checkShaderErrors=import.meta.env.DEV;
     this.rendererEvents?.abort();
     this.rendererEvents=new AbortController();
     const events={signal:this.rendererEvents.signal};
@@ -270,7 +273,7 @@ export class Game {
   }
 
   mountPreview(host, spec, color) {
-    if (!host?.isConnected || this.running) return;
+    if (!host?.isConnected || host.closest("[inert]") || this.running) return;
     this.clearPreview(false);
     this.prepareRenderer();
 
@@ -647,6 +650,7 @@ export class Game {
     this.player.next = startGate+1;
     const competitive = ["race", "sprint"].includes(config.mode.id);
     this.player.passengerId = config.passengerId ?? null;
+    this.startGrid=competitive ? startGrid(this.world,this.player.passengerId) : null;
     seatBikePassenger(this.player.mesh,passengerById(this.player.passengerId));
     this.crewDare = createCrewDare(this.player.passengerId, config.mode.id);
     if (this.lapGoal() > 1) paintPitBoxes(this.world);
@@ -730,6 +734,7 @@ export class Game {
     this.pinnedTime=0;
 
     this.audio.stop();
+    this.startGrid?.dispose();this.startGrid=null;
     this.getaway?.dispose();this.getaway = null;
     if(this.world)this.gpuResources.remember(this.scene);
     this.pace = null;
@@ -1071,7 +1076,9 @@ export class Game {
     this.skids?.sample(p, this.world, drifting || (brake && p.speed > 22) || (p.onGravel && Math.abs(p.speed) > 1.6));
 
     const previousGear=this.tachometer.gear;
+    this.effects?.nitroWake?.sample(p,dt,this.reducedMotion);
     this.tachometer.update(p.speed,gas,boost,dt);
+    p.mesh.userData.nitroPressure=p.nitroPressure;
     p.mesh.userData.shifted=this.tachometer.gear>previousGear && (gas>.65 || boost);
     p.mesh.userData.onGravel=p.onGravel || !p.onRoad;
     animateVehicle(
@@ -1087,7 +1094,7 @@ export class Game {
 
     this.handleWeapons(p, gun, rocket, dt);
 
-    this.audio.update(p.speed, boost, this.tachometer, drifting, p.onGravel || !p.onRoad, p.slip, this.audio.enabled ? this.world.tunnelCover(p) : 0);
+    this.audio.update(p.speed, boost, this.tachometer, drifting, p.onGravel || !p.onRoad, p.slip, this.audio.enabled ? this.world.tunnelCover(p) : 0,p.nitroPressure);
 
     this.fxTimer -= dt;
 
@@ -1747,8 +1754,15 @@ export class Game {
     this.applyRenderScale();
     if(this.getaway && getawayBeat(this)==="bank"){
       const crew=this.getaway.crew;
+      if(crew.bankLoading && !crew.bank){this.renderer.clear();return;}
       crew.bankShot=crew.bank?.render(this,crew,Math.max(0,openingCountdown-this.countdown));
-      if(crew.bankShot)return;
+      if(crew.bankShot){
+        if(this.countdown<openingCountdown-1.25)crew.curb.warm(this,crew);
+        if(this.countdown<openingCountdown-2.8 && !crew.roadWarm){
+          crew.warmRoad??=courseWarmup(this);crew.roadWarm=crew.warmRoad();if(crew.roadWarm)crew.warmRoad=null;
+        }
+        return;
+      }
     }
     if (this.getaway?.crew.curb.render(this,this.getaway.crew)) return;
     if (this.player && this.world) {
@@ -1789,18 +1803,21 @@ export class Game {
     const workStart = performance.now();
     this.clock.advance(dt, (step) => this.simulate(step));
     if (!this.running || !this.world) return;
-    this.eachMovingMesh((mesh) => {
-      const pose = mesh.userData.presentation;
-      if (!pose) return;
-      pose.saved.copy(mesh.position); pose.savedRotation.copy(mesh.quaternion);
-      // Never interpolate across a recovery teleport or a remote respawn.
-      if (pose.previous.distanceToSquared(pose.saved) > 144) return;
-      mesh.position.lerpVectors(pose.previous, pose.saved, this.clock.fraction);
-      mesh.quaternion.slerpQuaternions(pose.rotation, pose.savedRotation, this.clock.fraction);
-    });
-    this.updateCamera(dt);
+    const bank=this.getaway && getawayBeat(this)==="bank" && this.getaway.crew.bank;
+    if(!bank){
+      this.eachMovingMesh((mesh) => {
+        const pose = mesh.userData.presentation;
+        if (!pose) return;
+        pose.saved.copy(mesh.position); pose.savedRotation.copy(mesh.quaternion);
+        // Never interpolate across a recovery teleport or a remote respawn.
+        if (pose.previous.distanceToSquared(pose.saved) > 144) return;
+        mesh.position.lerpVectors(pose.previous, pose.saved, this.clock.fraction);
+        mesh.quaternion.slerpQuaternions(pose.rotation, pose.savedRotation, this.clock.fraction);
+      });
+      this.updateCamera(dt);
+    }
     this.renderScene();
-    this.eachMovingMesh((mesh) => {
+    if(!bank)this.eachMovingMesh((mesh) => {
       const pose = mesh.userData.presentation;
       if (pose) { mesh.position.copy(pose.saved); mesh.quaternion.copy(pose.savedRotation); }
     });
@@ -1813,7 +1830,8 @@ export class Game {
 
   simulate(dt) {
     if (!this.running || !this.world) return;
-    this.eachMovingMesh((mesh) => this.rememberPose(mesh));
+    const indoors=this.getaway && getawayBeat(this)==="bank" && this.getaway.crew.bank;
+    if(!indoors)this.eachMovingMesh((mesh) => this.rememberPose(mesh));
     this.time += dt;
 
     const racing = this.phase === "play";
@@ -1887,6 +1905,7 @@ export class Game {
       }
     }
 
+    if(indoors && getawayBeat(this)==="bank")return;
     this.bottles?.update(this.player,this.time,this.reducedMotion,QUALITY[this.qualityMode].distance);
     if (!this.callbacks.covered?.(this)) this.world.update(
       dt,
@@ -2001,7 +2020,7 @@ export class Game {
       ? THREE.MathUtils.smoothstep(this.countdown, .85, 3.2) : 0;
     const rear=this.phase==="play" && !player.pit && !!(this.keys.KeyC || this.touch.KeyC || this.rearPad);
     if(rear!==this.lookingBack){this.cameraReady=false;this.lookingBack=rear;}
-    const back = rear ? -5.8 : 7.3 + Math.min(speed * .023, 1.15) - grid * 2.5;
+    const back = rear ? -5.8 : 7.3 + Math.min(speed * .023, 1.15) - grid * 2.5 + (this.reducedMotion ? 0 : (player.nitroPressure||0)*.55);
     const lateral = grid * 3.8;
     const grade = THREE.MathUtils.clamp(
       -(player.roadSlopeX || 0) * sin - (player.roadSlopeZ || 0) * cos, -.30, .30,
@@ -2012,6 +2031,10 @@ export class Game {
     const lookAhead = rear ? -7.1 : 3.3 + Math.min(speed * .04, 2.1) - grid * 2.9;
     const look = chaseAim.set(p.x - sin * lookAhead,
       p.y + 1.12 + grade * lookAhead * .72, p.z - cos * lookAhead);
+    if(this.startGrid){
+      this.startGrid.update(this);
+      if(!rear)this.startGrid.frame(this,desired,look);
+    }
     // Damp the camera boom relative to the car. World-space damping let the
     // car recede ten metres into the distance on a fast straight.
     const jumped = this.cameraReady && this.cameraAnchor.distanceToSquared(p) >= 144;
@@ -2036,7 +2059,7 @@ export class Game {
     }
     this.shake = Math.max(0, this.shake - dt * 2.7);
     this.camera.lookAt(target);
-    const fov = this.reducedMotion ? 63 : 59 + Math.min(speed * .14, 8) + (player.boosting ? 3 : 0);
+    const fov = this.reducedMotion ? 63 : 59 + Math.min(speed * .14, 8) + (player.nitroPressure||0)*7.2;
     this.camera.fov = damp(this.camera.fov, fov, 5, dt);
     this.camera.updateProjectionMatrix();
   }

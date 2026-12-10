@@ -24,27 +24,46 @@ try {
     const act=(name,id)=>page.locator('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')).first().click();
     await act("modes");await act("choose-mode",mode);await act("choose-map","neon");
     if(person==="mira")assert.equal(await page.locator("#co-driver").inputValue(),"mira","A fresh Race includes Mira");
-    else await page.locator("#co-driver").selectOption(person);
+    else await page.locator("#co-driver").selectOption(person==="hana"?"solo":person);
     await act("start");
     const meet=page.locator(".street-film[data-render=live]");
     await meet.locator("canvas:visible").waitFor();
     assert.equal(await meet.locator("video").count(),0);
     if(person==="hana"){
-      await page.keyboard.down("KeyW");
-      await page.locator('.street-film[data-shot="walk"]').waitFor();
-      await page.waitForTimeout(400);await page.keyboard.up("KeyW");
-      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Hana"));
+      await page.keyboard.down("KeyW");await page.locator('.street-film[data-shot="pub"]').waitFor();await page.keyboard.up("KeyW");
+      await page.waitForTimeout(2200);
+      assert.equal(await meet.getAttribute("data-shot"),"pub","Releasing movement leaves the driver free to pick a partner");
+      async function approach(name){
+        await meet.getByRole("button",{name:"Find crew"}).click();
+        await meet.getByRole("button",{name,exact:true}).click();
+        await meet.locator('.pub-controls[data-person="'+name.toLowerCase()+'"]').waitFor();
+      }
+      await approach("Vega");await meet.locator('[data-reply="night"]').click();
+      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Driver · What brought you"));
+      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Vega · That green car"));
+      await meet.locator('[data-reply="later"]').click();
+      await page.waitForFunction(()=>!document.querySelector(".pub-controls").dataset.person);
+      await approach("Hana");await meet.locator('[data-reply="route"]').click();
       await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("What’s your call"));
       await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("amber boards"));
+      await meet.locator('[data-reply="invite"]').click();
     }
     if(person==="mira"){
       await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Mira"));
       await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Stay wide"));
     }
     if(person!=="solo")await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("You riding with me?"));
-    await page.locator('.street-film[data-shot="flag"]').waitFor();
+    if(person==="hana")await page.waitForFunction(()=>localStorage.getItem("nightshift-co-driver")==="hana" && document.querySelector(".pub-controls")?.hidden===false);
+    await page.locator('.street-film[data-shot="boarding"]').waitFor();
+    await page.locator('#hud[data-grid-start] #countdown.visible').waitFor();
+    assert.equal(await page.locator('.street-film').count(),0);
+    if(person==='hana')assert.equal(await page.evaluate(()=>localStorage.getItem('nightshift-co-driver')),'hana');
     await page.locator("#hud").waitFor();
     await page.waitForFunction(()=>document.querySelector("#countdown")?.textContent==="");
+    if(!base){
+      const grid=await page.evaluate(()=>{const g=window.__nightshift.game;return {cars:g.actors.length,location:g.startGrid.group.position.distanceTo(g.world.finishLine),people:g.startGrid.group.children[0].children.reduce((n,m)=>n+(m.count??0),0),passenger:g.player.passengerId};});
+      assert(grid.cars>=2 && grid.people>=50 && grid.location<.01);assert.equal(grid.passenger,person==="solo"?null:person);
+    }
     assert.deepEqual(movies,[]);assert.deepEqual(errors,[]);
     if(person==="solo")assert.deepEqual(voices,[]);
     else assert(voices.some(name=>name.includes(person+"-yard-brief")) && voices.some(name=>name.includes("driver-question")),"Both characters play their spoken lines");

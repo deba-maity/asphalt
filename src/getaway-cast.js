@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import strideCapture from "./cinematic/sidewalk-stride.json" with {type:"json"};
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import seatCapture from "./cinematic/getaway-seat.json" with {type:"json"};
 import runCapture from "./cinematic/getaway-run.json" with {type:"json"};
@@ -28,7 +29,7 @@ export function warmStreetCast(){
   return Promise.all([driverFile,courierFile,...Object.values(crewModels)].map(requestModel));
 }
 
-export function warmGetawayCast(){return Promise.all([requestModel(courierFile),requestModel(lookoutFile)]);}
+export function warmGetawayCast(){return Promise.all([requestModel(courierFile),requestModel(lookoutFile),requestModel(driverFile)]);}
 
 export function mouthAt(line,seconds){
   const samples=phrasing[line];
@@ -50,15 +51,18 @@ export async function getawayPerformer(role,closeup=false) {
     if(node.isSkinnedMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true;}
     if(node.isBone)bones[(node.userData.name || node.name).replace(/[^a-z0-9]/gi,"")]=node;
   });
-  let portrait;
-  if(closeup){
-    const faces=[];
-    body.traverse(n=>{if(n.isSkinnedMesh && n.material?.name.endsWith("_head"))faces.push(n);});
-    if(faces.length){
-      portrait=await acquireCloseup(faces[0].material);
-      if(portrait)for(const face of faces)face.material=portrait.material;
-    }
+  let portrait,portraitRequest,retired=false;
+  const faces=[];body.traverse(n=>{if(n.isSkinnedMesh && n.material?.name.endsWith("_head"))faces.push(n);});
+  const faceBase=faces[0]?.material;
+  function focusFace(){
+    if(!faceBase || retired)return;
+    return portraitRequest??=acquireCloseup(faceBase).then(detail=>{
+      if(!detail)return;
+      if(retired){detail.release();return;}
+      portrait=detail;for(const face of faces)face.material=detail.material;
+    });
   }
+  if(closeup)await focusFace();
   const mixer=new THREE.AnimationMixer(body);
   const actions={};
   for(const action of motion.animations.filter(c=>c.name==="walk" || c.name==="wait"))
@@ -92,6 +96,7 @@ export async function getawayPerformer(role,closeup=false) {
     actions.wait.time=seconds%actions.wait.getClip().duration;actions.wait.setEffectiveWeight(1-moving);
     mixer.update(0);
     const cycle=(metres/stride%1+1)%1,swing=Math.sin(cycle*Math.PI*2);
+    body.position.x=0;
     body.position.y=running*(.030-.043*Math.cos(cycle*Math.PI*4)) - dance*.034*(1-Math.cos(beat));
     accent(bones.Bip01Spine1,1,0,0,running*.20+climb*.32+reach*.22+crouch*.30);
     accent(bones.Bip01Head,0,1,0,look+talk*.13*Math.sin(seconds*2.3));
@@ -259,7 +264,7 @@ export async function getawayPerformer(role,closeup=false) {
     aimJoint(upper,lower,bend);aimJoint(lower,hand,destination);
   }
   function dispose(){
-    portrait?.release();mixer.stopAllAction();mixer.uncacheRoot(body);
+    if(retired)return;retired=true;portrait?.release();mixer.stopAllAction();mixer.uncacheRoot(body);
     const skeletons=new Set();body.traverse(n=>{if(n.skeleton)skeletons.add(n.skeleton);});
     for(const skeleton of skeletons)skeleton.dispose();
     root.removeFromParent();
@@ -327,10 +332,24 @@ export async function getawayPerformer(role,closeup=false) {
       // World-space ankle marks keep the support shoe on the street during the weight transfer.
       gesture.set(frame[offset],leg.ankle.y+frame[offset+1],frame[offset+2]);
       if(weight<1)gesture.lerp(root.worldToLocal(leg.foot.getWorldPosition(anchor)),1-weight);
-      placeFoot(leg,gesture,Math.min(.38,frame[offset+1]*2.2)*weight);
+      const roll=frame.length>=42?-frame[40+i]:Math.min(.38,frame[offset+1]*2.2);
+      placeFoot(leg,gesture,roll*weight);
     }
   }
 
+  const streetFrame=new Float32Array(42);
+  function sidewalk(metres,pace,variant=0){
+    const weight=smooth(pace,.025,.58);
+    if(!weight)return;
+    const length=strideCapture.stride*(variant?.93:1);
+    const f=THREE.MathUtils.euclideanModulo(metres/length+(variant?.47:0),1)*(strideCapture.frames.length-1);
+    const i=Math.floor(f),a=strideCapture.frames[i],b=strideCapture.frames[i+1]||a;
+    for(let j=0;j<streetFrame.length;j++)streetFrame[j]=THREE.MathUtils.lerp(a[j],b[j],f-i)*.001;
+    // A step is sampled by its travelled metres, including on a bend or while braking.
+    streetFrame[21]*=length/strideCapture.stride;streetFrame[36]*=length/strideCapture.stride;
+    root.rotation.y+=streetFrame[2]*weight;body.position.x=streetFrame[0]*weight;
+    bodyTake(streetFrame,weight);
+  }
   function stepFoot(side,target,roll,weight){
     const leg=contacts.find(item=>item.side===side);
     if(!leg || weight<=0)return;
@@ -347,5 +366,5 @@ export async function getawayPerformer(role,closeup=false) {
     contacts.push({side,runJoints,hip:bones["Bip01"+side+"Thigh"],knee:bones["Bip01"+side+"Calf"],foot,
       ankle:root.worldToLocal(foot.getWorldPosition(new THREE.Vector3())),rotation:foot.getWorldQuaternion(new THREE.Quaternion())});
   }
-  return {root,body,bones,pose,bodyTake,attend,speak,reachFor,pointAt,grasp,enterSeat,leanOnBike,stepFoot,dispose};
+  return {root,body,bones,pose,focusFace,sidewalk,bodyTake,attend,speak,reachFor,pointAt,grasp,enterSeat,leanOnBike,stepFoot,dispose};
 }

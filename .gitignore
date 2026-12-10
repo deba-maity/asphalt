@@ -14,3 +14,4 @@ dist/
 *.log
 *-check.png
 *-preview.png
+scripts/__pycache__/

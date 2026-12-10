@@ -9,7 +9,7 @@ import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import { gridPhoto, hasStreetMeet, passengers, passengerById, playCrewVoice } from "./street-meet.js";
 import { pullingIntoPit } from "./pit-lane.js";
 import { openPitScene, warmPit } from "./event-cutscenes.js";
-import {playStreetFilm,meetPoster} from "./street-film.js";
+import {playStreetFilm,meetPoster,prepareStreetOpening,releaseStreetOpening} from "./street-film.js";
 import { openPaddock } from "./paddock.js";
 import { bindMenuGamepad } from "./menu-gamepad.js";
 import { storage, useDriverRecords } from "./storage.js";
@@ -359,6 +359,7 @@ export class UI {
   }
 
   showHome() {
+    releaseStreetOpening();this.getawayStory.leaveSetup();
     this.leaveDaily();
     this.restoreDriver();
     this.afterDrive?.close();this.afterDrive=null;
@@ -441,6 +442,7 @@ export class UI {
   }
 
   showModes() {
+    releaseStreetOpening();this.getawayStory.leaveSetup();
     this.game.clearPreview();
     const formats = {sprint: "1 lap", race: "Circuit", time: "Solo lap", escape: "Pursuit", cruise: "Open route"};
     const images = {sprint: gridPhoto, race: districtPhotos.neon, time: districtPhotos.mesa, escape: bankCard, cruise: districtPhotos.coast};
@@ -450,13 +452,19 @@ export class UI {
     this.shell("Event selection", "Choose your run", `<div class="event-board">${cards}</div>`);
   }
 
+  warmMeet(district=this.map){
+    const c=navigator.connection;
+    if(!district || this.networked || !hasStreetMeet(this.mode.id) || c?.saveData || /^(slow-2g|2g|3g)$/.test(c?.effectiveType))return;
+    prepareStreetOpening({spec:this.vehicle,color:this.color,person:this.passenger,district,compact:this.game.lowPower,reducedMotion:this.game.reducedMotion});
+  }
   prepareEvent(back) {
     this.previewSpec = null;
     this.pitVignette = false;
     this.passenger = hasStreetMeet(this.mode.id)?passengerById(storage.getItem("nightshift-co-driver")??"mira")??null:null;
     this.meetBack = "back-to-fleet";
     this.mapBack = back;
-    this.showMaps();
+    if(this.mode.id==="escape")this.getawayStory.warmOpening(this.game);else this.getawayStory.leaveSetup();
+    this.warmMeet();this.showMaps();
   }
 
   playMeet() { this.showMeet(true); }
@@ -552,6 +560,7 @@ export class UI {
 
   showVehicle(garage = false) {
     this.inGarage = garage;
+    if(!garage)this.warmMeet();else{releaseStreetOpening();this.getawayStory.leaveSetup();}
     const driver = this.career.driver;
     const vehicle = this.previewSpec || this.vehicle;
     const owned = driver.owned.includes(vehicle.id);
@@ -737,14 +746,15 @@ export class UI {
     if(this.networked || !hasStreetMeet(this.mode.id))return this.beginPreparedRace();
     this.game.clearPreview();
     this.game.warmCourse(this.map,this.mode.id).catch(()=>{});
-    this.playRaceMeet(false);
+    this.playRaceMeet();
   }
-  playRaceMeet(gridOnly) {
+  playRaceMeet() {
     this.game.warmGrid(this.vehicle);
     const film=playStreetFilm(this.layer,{kind:"party",district:this.map,spec:this.vehicle,color:this.color,person:this.passenger,
-      compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,gridOnly,
-      walkYard:gridOnly?null:(atPartner=false)=>{this.cancelIntro=null;this.showMeet(false,!atPartner);},
-      done:(_skipped,dropped)=>{this.cancelIntro=null;this.beginPreparedRace(dropped);}});
+      compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
+      onPassenger:chosen=>{this.passenger=chosen;storage.setItem("nightshift-co-driver",chosen?.id??"solo");},
+      walkYard:(atPartner=false)=>{this.cancelIntro=null;this.showMeet(false,!atPartner);},
+      done:()=>{this.cancelIntro=null;this.beginPreparedRace();}});
     this.cancelIntro=()=>film.close();
   }
   beginPreparedRace(flagDropped=false) {
@@ -755,7 +765,7 @@ export class UI {
   }
   launchGrid() {
     this.game.clearPreview();
-    this.playRaceMeet(true);
+    this.beginPreparedRace();
   }
   loadAndStart(lan=false,remoteStart=false,flagDropped=false) {
     this.hud.hidden=true;
@@ -994,6 +1004,7 @@ export class UI {
 
   showCountdown(value) {
     const node = this.root.querySelector("#countdown");
+    this.hud.toggleAttribute("data-grid-start",!!this.game.startGrid && !!value);
     node.textContent = value;
     node.classList.toggle("visible", !!value);
     node.classList.toggle("go", value === "GO!");
@@ -1374,7 +1385,7 @@ export class UI {
   }
   pause(paused) {
     if(!paused)this.photoMode?.close();
-    this.getawayStory.pause(paused);
+    this.getawayStory.pause(paused);this.game.startGrid?.pause(paused);
     this.game.getaway?.arrest?.pause(paused);
     this.game.getaway?.crew?.pause(paused);
     this.pitScene?.pause(paused);

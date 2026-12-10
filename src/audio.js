@@ -286,7 +286,7 @@ export class AudioEngine {
     }
   }
 
-  update(speed, boost, gauge, drifting, gravel = false, slip = 0, tunnel = 0) {
+  update(speed, boost, gauge, drifting, gravel = false, slip = 0, tunnel = 0, nitroPressure = Number(!!boost)) {
     if (!this.context || !this.active || !this.enabled || this.muted || !this.voice) return;
     const now = this.context.currentTime;
     const revs = gauge.fraction, load = gauge.load;
@@ -322,6 +322,10 @@ export class AudioEngine {
     this.loopLevel("skid",drifting && !gravel ? (.09+.25*road)*clamp(Math.abs(slip)*4,.22,1) : 0,.83+.39*road);
     const tyre = road*road*(gravel ? .10 : .055);
     this.airGain.gain.setTargetAtTime(tyre+(drifting ? .09 : 0),now,.055);
+    if(boost && this.boostVoice && this.boostHeld){
+      this.boostVoice.source.playbackRate.setTargetAtTime(.86+.25*nitroPressure,this.context.currentTime,.075);
+      this.boostVoice.level.gain.setTargetAtTime(.22+.34*nitroPressure,this.context.currentTime,.08);
+    }
     if (!!boost!==!!this.boostHeld) {
       this.boostHeld=!!boost;
       if(!this.boostBuffer && boost)this.warmBoost();

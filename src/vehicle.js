@@ -111,9 +111,9 @@ shared.exhaustFlame = new THREE.ShaderMaterial({
   vertexShader: "varying float along; void main(){along=clamp(position.y/.72+.5,0.,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
   fragmentShader: [
     "uniform vec3 core, tip; varying float along; void main(){",
-    "vec3 hot=mix(vec3(.86,.93,1.),core,smoothstep(.02,.45,along));",
+    "vec3 hot=mix(mix(core,vec3(1.),.25),core,smoothstep(.02,.45,along));",
     "vec3 flame=mix(hot,tip,smoothstep(.45,.95,along));",
-    "gl_FragColor=vec4(flame,.85*(1.-smoothstep(.15,1.,along)));",
+    "gl_FragColor=vec4(flame,.74*(1.-smoothstep(.12,1.,along)));",
     "#include <colorspace_fragment>",
     "}"
   ].join("\n")
@@ -1038,8 +1038,10 @@ export function createVehicle(
     else if (spec.asset === "apex") fitApexAero(root, data);
     else {
       const [x,y,z]=data.nozzle || [.59,.32, spec.asset==="touring"?2.25:2.11];
+      const rearTrack=Math.abs(data.wheels.find(w=>!w.front)?.pivot.position.x??.82);
+      const outlet=Math.abs(x)>.08?Math.abs(x):Math.max(.28,rearTrack*.62);
       for(const side of [-1,1]){
-        addNitro(root,data,side*Math.abs(x),z);
+        addNitro(root,data,side*outlet,z);
         data.flames.at(-1).position.y=y;
       }
     }
@@ -1206,13 +1208,14 @@ export function animateVehicle(
   }
 
   for (const flame of d.flames) {
-    const burst=!boosting && d.afterfireTime>0;
-    flame.visible=boosting || burst;
+    const pressure=d.nitroPressure??Number(!!boosting);
+    const burst=pressure<.04 && !boosting && d.afterfireTime>0;
+    flame.visible=pressure>.015 || burst;
     if(flame.visible){
       const pulse=Math.sin(time*27+flame.position.x*4)*.12+Math.sin(time*43)*.06;
       const envelope=burst?Math.sin(Math.PI*d.afterfireTime/.125):1;
-      const length=burst?.15+.76*envelope:1.65+pulse+Math.min(Math.abs(speed)/90,.65);
-      const width=burst?.48+.38*envelope:.86+pulse;
+      const length=burst?.15+.76*envelope:(.29+2.25*pressure)*(1+pulse*.60);
+      const width=burst?.48+.38*envelope:.32+.66*pressure+pulse*.4;
       flame.material=burst?shared.afterfire:shared.exhaustFlame;
       flame.scale.set(width,length,width);flame.position.z=flame.userData.nozzleZ+.36*length;
     }

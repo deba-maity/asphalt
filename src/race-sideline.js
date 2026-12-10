@@ -1,0 +1,88 @@
+import * as THREE from "three";
+import {decodeFilmPhoto} from "./film-photo.js";
+
+const outfits=Object.values(import.meta.glob("./cinematic/sideline/*.webp",{eager:true,query:"?url",import:"default"}));
+const photos=new Map();
+function photograph(url){
+  if(!photos.has(url)){
+    photos.set(url,decodeFilmPhoto(url).catch(error=>{photos.delete(url);throw error;}));
+  }
+  return photos.get(url);
+}
+export const warmSideline=()=>Promise.all(outfits.map(photograph));
+
+const vertex=`attribute vec3 crowdState;
+varying vec2 frameUv;varying float viewRow;varying float phase;varying vec3 shade;
+void main(){
+ vec3 center=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+ vec3 eye=normalize(vec3(cameraPosition.x-center.x,0.,cameraPosition.z-center.z));
+ vec3 right=vec3(eye.z,0.,-eye.x);
+ vec3 forward=normalize(mat3(modelMatrix)*vec3(sin(crowdState.x),0.,cos(crowdState.x)));
+ vec3 across=vec3(forward.z,0.,-forward.x);
+ float angle=atan(dot(eye,across),dot(eye,forward))*.159154943;
+ viewRow=mod(floor(angle*8.+.5)+8.,8.);phase=crowdState.y;shade=instanceColor;
+ vec3 p=center+right*(position.x*1.54*crowdState.z)+vec3(0.,(position.y*2.44+1.08)*crowdState.z,0.);
+ frameUv=uv;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+ if(distance(cameraPosition,center+vec3(0.,1.40,0.))<1.38)gl_Position=vec4(2.,2.,2.,1.);
+}`;
+const fragment=`uniform sampler2D sheet;uniform float clock,cheer;varying vec2 frameUv;varying float viewRow,phase;varying vec3 shade;
+void main(){
+ float response=smoothstep(phase*.36,phase*.36+.20,cheer);
+ float age=clock*(.71+phase*.26)+phase;
+ float f=floor(fract(age)*12.);
+ vec2 inset=mix(vec2(.007,.004),vec2(.993,.996),frameUv);
+ vec2 base=vec2((f+inset.x)/12.,(15.-viewRow+inset.y)/16.);
+ vec4 c=mix(texture2D(sheet,base),texture2D(sheet,base-vec2(0.,.5)),response);
+ if(c.a<.37)discard;gl_FragColor=vec4(c.rgb*shade,1.);
+ #include <colorspace_fragment>
+}`;
+
+// Each strip is a twelve-frame rig performance photographed from eight bearings.
+// All spectators sharing a wardrobe render in one draw, even on the lowest setting.
+export function raceSideline(parent,positions){
+  const group=new THREE.Group();parent.add(group);
+  const clock={value:0},cheer={value:0},meshes=[],textures=[];
+  const dummy=new THREE.Object3D(),ready=[];let closed=false;
+  for(const [outfit,url] of outfits.entries()){
+    const people=positions.filter((_,i)=>i%outfits.length===outfit);if(!people.length)continue;
+    const geometry=new THREE.PlaneGeometry(1,1);
+    const state=new Float32Array(people.length*3);geometry.setAttribute("crowdState",new THREE.InstancedBufferAttribute(state,3));
+    const sheet=new THREE.Texture();sheet.colorSpace=THREE.SRGBColorSpace;sheet.generateMipmaps=false;sheet.minFilter=THREE.LinearFilter;textures.push(sheet);
+    const material=new THREE.ShaderMaterial({uniforms:{clock,cheer,sheet:{value:sheet}},vertexShader:vertex,fragmentShader:fragment});
+    const mesh=new THREE.InstancedMesh(geometry,material,people.length);
+    for(const [i,p] of people.entries()){
+      const variation=Math.abs(Math.sin(i*31.71+outfit*17.3)),height=.90+variation*.17;
+      dummy.position.set(p.x,p.y||0,p.z);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+      mesh.setColorAt(i,new THREE.Color(.86+variation*.14,.85+Math.abs(Math.cos(i+outfit))*.14,.86+.14*(1-variation)));
+      state.set([p.yaw,variation,height],i*3);
+    }
+    mesh.frustumCulled=false;mesh.visible=false;group.add(mesh);meshes.push(mesh);
+    photograph(url).then(({image,flipY})=>{if(closed)return;sheet.image=image;sheet.flipY=flipY;ready.push([mesh,sheet]);}).catch(()=>{});
+  }
+  return {group,update(time,energy){
+      clock.value=time;cheer.value=energy;
+      if(ready.length){const [mesh,sheet]=ready.shift();sheet.needsUpdate=true;mesh.visible=true;}
+    },
+    dispose(){closed=true;ready.length=0;group.removeFromParent();for(const m of meshes){m.dispose();m.geometry.dispose();m.material.dispose();}for(const t of textures)t.dispose();}};
+}
+
+export function roadSpectators(){
+  const places=[];
+  for(let i=0;i<38;i++){
+    const side=i%2?1:-1,z=-19+Math.floor(i/2)*1.51+.38*Math.cos(i*3.8);
+    const yaw=-side*Math.PI/2+.38*Math.sin(i*5.2);
+    places.push({x:side*(10.45+.58*Math.sin(i*1.91)),z,yaw});
+    if(i%5!==0)places.push({x:side*(11.57+.50*Math.cos(i*1.64)),z:z+.61,yaw:yaw+.31*Math.sin(i*1.84)});
+  }
+  return places;
+}
+
+export function pubSpectators(){
+  const places=[];
+  for(const [x,z,yaw] of [[3.74,-7.15,.08],[6.35,-7.14,-.23],[1.04,-5.34,1.18],[6.65,-4.71,-.73],[7.1,-3.85,-1.22],[-1.81,-5.04,.72]])places.push({x,z,yaw});
+  for(let i=0;i<24;i++){
+    const near=i%2===0,x=-4.8-Math.floor(i/2)*.82+.23*Math.cos(i*3.6);
+    places.push({x,z:(near?-.92:5.95)+.43*Math.sin(i*4.1),yaw:(near?0:Math.PI)+.34*Math.sin(i*2.82)});
+  }
+  return places;
+}

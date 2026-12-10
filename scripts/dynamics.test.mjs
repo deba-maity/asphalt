@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from '../src/timing.js';
-import { driveStep } from '../src/driving.js';
+import { driveStep, nitroBonusKph } from '../src/driving.js';
 import { vehicles } from '../src/data.js';
 import { advanceRoute, angleDelta, deflectVelocity, moveStreetTraffic, trafficSpeedLimits } from '../src/route-motion.js';
 
@@ -18,6 +18,21 @@ test('every chassis reaches its paved top speed and loses speed on loose roads',
     for(let tick=0;tick<4*60;tick++)driveStep(car,{gas:1,boost:true},spec,1/60);
     assert(car.speed<tarmac,spec.name+" cannot boost to paved top speed on dirt");
     if(spec.profile==="dirt")assert(dirt>.9*tarmac,"Enduro retains its gravel advantage");
+  }
+});
+
+test('nitro builds fifty indicated km/h, then releases without a speed discontinuity',()=>{
+  for(const spec of vehicles){
+    const base=spec.maxSpeed/5.7,state={heading:0,speed:base,boost:100};
+    const measure=(pressed,ticks)=>{
+      let steepest=0;
+      for(let n=0;n<ticks;n++){const prior=state.speed;driveStep(state,{gas:1,boost:pressed},spec,1/60);steepest=Math.max(steepest,Math.abs(state.speed-prior)*5.7);}
+      return steepest;
+    };
+    measure(true,1);assert((state.speed-base)*5.7<.1);
+    measure(true,29);assert((state.speed-base)*5.7>7 && (state.speed-base)*5.7<20);
+    assert(measure(true,74)<1.1);assert(Math.abs((state.speed-base)*5.7-50)<.01);
+    assert(measure(false,120)<1);assert(Math.abs(state.speed-base)<.001);
   }
 });
 
@@ -72,7 +87,7 @@ test('all fleet variants remain finite and within their speed/boost envelopes', 
       if (typeof value === 'number') assert(Number.isFinite(value), `${spec.name}: ${name}`);
     assert(state.boost >= 0 && state.boost <= 100);
     const top = (spec.maxSpeed || 285) / 5.7;
-    assert(state.speed >= -top * .24 - .001 && state.speed <= top * 1.08 + .001);
+    assert(state.speed >= -top * .24 - .001 && state.speed <= top + nitroBonusKph/5.7 + .001);
   }
 });
 test('drift creates slip, then recovers smoothly when the handbrake releases', () => {

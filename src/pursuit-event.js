@@ -151,7 +151,7 @@ export class Getaway {
     this.beam=new THREE.Mesh(cone,world.basic({color:0xffe8b7,transparent:true,opacity:.080,side:THREE.DoubleSide,depthWrite:false}));
     this.beam.visible=false;this.beam.name="Patrol searchlight";world.group.add(this.beam);
     this.beamEnd=new THREE.Vector3();this.beamAxis=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);
-    this.target=null;this.salvoTime=0;this.nextSalvo=4.3;
+    this.target=null;this.salvoTime=0;this.nextSalvo=14.3;
     this.trackingTime=0;this.airContact=false;this.airReportAt=0;this.sweep=new THREE.Vector3();
     this.aimWish=new THREE.Vector3();this.impactPoint=new THREE.Vector3();
     const poolMat=world.basic({map:spotlightMap,color:0xf3e9ca,transparent:true,opacity:.40,depthWrite:false,toneMapped:false});
@@ -262,12 +262,19 @@ export class Getaway {
   airAt(game,dt) {
     const player=game.player,pos=player.mesh.position,yaw=player.mesh.rotation.y;
     const chopper=this.patrol.group,t=game.elapsed;
-    const active=game.heat>=3;
-    chopper.visible=t>1.0 && (active || t<(this.airExitAt??0));
-    if(active)this.airExitAt=t+3.5;
+    const dispatched=t>=10 && game.heat>=3;
+    if(dispatched && this.airLaunchedAt==null){
+      this.airLaunchedAt=t;this.airReady=false;this.nextSalvo=Math.max(this.nextSalvo,t+4.3);
+    }
+    const arrival=THREE.MathUtils.smoothstep(t-(this.airLaunchedAt??t),0,3);
+    if(dispatched)this.airExitAt=t+3.5;
+    const leaving=dispatched?0:THREE.MathUtils.smoothstep(t-(this.airExitAt??t)+3.5,0,3.5);
+    const active=dispatched && arrival>=.80;
+    chopper.visible=dispatched || t<(this.airExitAt??0);
+    if(!chopper.visible)this.airLaunchedAt=null;
     const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);
     const side=(this.world.map.id==="neon"?6:9)*Math.sin(t*.13+.75);
-    const altitude=active?14.6:29;
+    const altitude=29-14.4*arrival+leaving*15;
     const leadDistance=54+Math.min(24,Math.max(0,player.speed)*.59);
     if(!player.roadBranch && Math.abs(player.speed)>7 && Number.isFinite(player.courseDistance)){
       const anchor=courseStation(this.world,player.courseDistance+leadDistance);
@@ -276,6 +283,9 @@ export class Getaway {
     }else{
       this.desired.set(pos.x+forwardX*leadDistance-forwardZ*side,pos.y+altitude+.30*Math.sin(t*.59),pos.z+forwardZ*leadDistance+forwardX*side);
     }
+    const skyline=(1-arrival)*42+leaving*50;
+    this.desired.x+=forwardZ*skyline;this.desired.z-=forwardX*skyline;
+    this.desired.y+=(1-arrival)*17;
     if(!this.airReady || chopper.position.distanceToSquared(this.desired)>140*140){
       chopper.position.copy(this.desired);this.airReady=true;
     }else chopper.position.lerp(this.desired,-Math.expm1(-dt*1.45));
@@ -283,9 +293,9 @@ export class Getaway {
     const delta=Math.atan2(Math.sin(heading-chopper.rotation.y),Math.cos(heading-chopper.rotation.y));
     chopper.rotation.y+=delta*(-Math.expm1(-dt*2));
     chopper.rotation.z=game.reducedMotion?0:clamp(-delta*.22,-.16,.16);
-    this.patrol.animate(game.time,game.reducedMotion);
+    if(chopper.visible)this.patrol.animate(game.time,game.reducedMotion);
     const rotorSide=clamp((-(chopper.position.x-pos.x)*forwardZ+(chopper.position.z-pos.z)*forwardX)/25,-.72,.72);
-    game.audio.rotorLevel(chopper.visible?(this.target ? .62 : .38):0,.99+.015*Math.sin(t*.3),rotorSide);
+    game.audio.rotorLevel(chopper.visible?(.18+.82*arrival)*(this.target ? .62 : .38):0,.99+.015*Math.sin(t*.3),rotorSide);
     let nearest=130, patrolSide=0;
     for (const unit of game.actors) {
       if (!unit.police) continue;
@@ -404,7 +414,7 @@ export class Getaway {
     if(this.trafficClock<=0){this.holdTraffic(game);this.trafficClock=.15;}
     this.airAt(game,dt);
     const p=game.player;
-    const close=p.next===0 || p.next>this.world.route.length-4;
+    const close=game.elapsed>=10 && (p.next===0 || p.next>this.world.route.length-4);
     this.pad.visible=close;
     this.pickup.group.visible=close;
     if(close) {

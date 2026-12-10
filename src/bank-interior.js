@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import {filmLighting} from "./film-lighting.js";
 import {createCinematicLens} from "./cinematic-lens.js";
-import {counterHandoff} from "./bank-counter.js";
+import {consolidateVehicle} from "./rendering.js";
+import {counterSnatch} from "./bank-counter.js";
 import {mouthAt} from "./getaway-cast.js";
 import {createVehicle,disposeVehicle,alignVehicleToSurface} from "./vehicle.js";
 import {patrolVehicle,vehicles} from "./data.js";
@@ -22,8 +24,13 @@ export function buildBank([hall,street],teller=null){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(43,16/9,.04,90);
   scene.background=new THREE.Color(0x191e24);
   hall.colorSpace=street.colorSpace=THREE.SRGBColorSpace;
+  const colour=document.createElement("canvas");colour.width=256;colour.height=128;
+  colour.getContext("2d").drawImage(hall.image,0,0,colour.width,colour.height);
+  const roomProbe=new THREE.CanvasTexture(colour);roomProbe.mapping=THREE.EquirectangularReflectionMapping;roomProbe.colorSpace=THREE.SRGBColorSpace;
+  scene.environment=roomProbe;scene.environmentIntensity=.76;
   const bank=new THREE.Group();scene.add(bank);
   const matte=(color,props={})=>new THREE.MeshStandardMaterial({color,roughness:.6,metalness:.12,...props});
+  const architecture=new THREE.Group();bank.add(architecture);
   const bronze=matte(0xc09658,{metalness:.68}),dark=matte(0x262c2e);
   function box(parent,mat,x,y,z,w,h,d){
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
@@ -50,24 +57,28 @@ export function buildBank([hall,street],teller=null){
   for(const x of [-6.2,6.2]){
    const wall=plate(bank,hall,x,2.8,3,21,9.55);wall.rotation.y=x<0?Math.PI/2:-Math.PI/2;
    for(const z of [-3.6,.2,4.0,7.8]){
-    box(bank,pilaster,x*.95,3.3,z,.44,6.6,.50);
-    box(bank,pilaster,x*.95,.23,z,.54,.46,.60);
-    box(bank,bronze,x*.95,.47,z,.55,.04,.61);
-    box(bank,bronze,x*.95,5.65,z,.56,.14,.64);
+    box(architecture,pilaster,x*.95,3.3,z,.44,6.6,.50);
+    box(architecture,pilaster,x*.95,.23,z,.54,.46,.60);
+    box(architecture,bronze,x*.95,.47,z,.55,.04,.61);
+    box(architecture,bronze,x*.95,5.65,z,.56,.14,.64);
    }
   }
-  for(const z of [-3,-1,1,3,5,7])box(bank,bronze,0,.008,z,19,.01,.024);
-  for(const x of [-6,-3,0,3,6])box(bank,bronze,x,.01,0,.022,.012,20);
+  for(const z of [-3,-1,1,3,5,7])box(architecture,bronze,0,.008,z,19,.01,.024);
+  for(const x of [-6,-3,0,3,6])box(architecture,bronze,x,.01,0,.022,.012,20);
   const verdigris=swatch(hall.image,.122,.178,.181,.158,1.55);
   const counterStone=matte(0xb0b6a6,{map:verdigris,roughness:.34,metalness:.13});
-  box(bank,counterStone,-1.65,.55,-.76,3.45,1.10,.82);
-  box(bank,bronze,-1.65,1.081,-.76,3.52,.025,.89);
-  box(bank,counterStone,-1.65,1.11,-.76,3.51,.027,.88);
-  for(const x of [-3.12,-2.97,-.33,-.18])box(bank,bronze,x,.55,-.345,.018,1.08,.025);
+  box(architecture,counterStone,-1.65,.55,-.76,3.45,1.10,.82);
+  box(architecture,bronze,-1.65,1.081,-.76,3.52,.025,.89);
+  box(architecture,counterStone,-1.65,1.11,-.76,3.51,.027,.88);
+  for(const x of [-3.12,-2.97,-.33,-.18])box(architecture,bronze,x,.55,-.345,.018,1.08,.025);
   label(bank,"MERIDIAN RESERVE",-1.65,.70,-.339,2.4,.3,"#f6daa0","#323937");
   const cash=new THREE.Group();bank.add(cash);
   if(teller)scene.add(teller.root);
-  const playCounter=counterHandoff(bank,teller,box,bronze);
+  const tray=new THREE.MeshStandardMaterial({color:0x373c33,metalness:.28,roughness:.58});
+  box(architecture,tray,-1.02,1.131,-.84,.46,.034,.38);
+  for(const x of [-1.25,-.79])box(architecture,bronze,x,1.151,-.85,.015,.062,.40);
+  box(architecture,bronze,-1.02,1.17,-1.035,.47,.078,.013);
+  const playCounter=counterSnatch(bank,teller,box,bronze);
   const note=document.createElement("canvas");note.width=256;note.height=110;
   const ink=note.getContext("2d");ink.fillStyle="#acb69c";ink.fillRect(0,0,256,110);
   ink.strokeStyle="#555e50";ink.strokeRect(5,5,246,100);ink.strokeRect(10,10,236,90);
@@ -113,32 +124,32 @@ export function buildBank([hall,street],teller=null){
   const bayMap=street.clone();bayMap.repeat.set(.43,.54);bayMap.offset.set(.26,.28);bayMap.needsUpdate=true;
   outside.material.map=bayMap;
   const deckCeiling=matte(0x696b66,{roughness:.93});
-  box(bank,deckCeiling,0,3.74,15.0,18,.34,10.2);
+  box(architecture,deckCeiling,0,3.74,15.0,18,.34,10.2);
   for(const x of [-5.3,4.85]){
-    box(bank,deckCeiling,x,1.83,13.55,.54,3.66,.58);
-    box(bank,bronze,x,.54,13.55,.58,.12,.61);
+    box(architecture,deckCeiling,x,1.83,13.55,.54,3.66,.58);
+    box(architecture,bronze,x,.54,13.55,.58,.12,.61);
   }
-  for(const z of [12.2,16.4])box(bank,new THREE.MeshBasicMaterial({color:0xd5e7f4}),1.15,3.53,z,2.35,.036,.15);
+  for(const z of [12.2,16.4])box(architecture,new THREE.MeshBasicMaterial({color:0xd5e7f4}),1.15,3.53,z,2.35,.036,.15);
   const oak=matte(0xada89e,{map:pilasterMap,roughness:.54});
   for(const sign of [-1,1]){
-    box(bank,oak,sign*4.15,2.1,exitZ,4.9,4.2,.30);
+    box(architecture,oak,sign*4.15,2.1,exitZ,4.9,4.2,.30);
     for(let j=0;j<4;j++){
       const x=sign*(2.04+j*.87);
-      box(bank,bronze,x,1.59,exitZ+.16,.035,2.90,.04);
-      box(bank,dark,x+sign*.32,.68,exitZ+.165,.55,.83,.026);
+      box(architecture,bronze,x,1.59,exitZ+.16,.035,2.90,.04);
+      box(architecture,dark,x+sign*.32,.68,exitZ+.165,.55,.83,.026);
     }
-    box(bank,bronze,sign*1.64,1.70,exitZ,.14,3.40,.22);
+    box(architecture,bronze,sign*1.64,1.70,exitZ,.14,3.40,.22);
     const hinge=new THREE.Group();bank.add(hinge);hinge.position.set(sign*leafWidth,0,exitZ);doors.push(hinge);
     box(hinge,glass,-sign*leafWidth*.5,1.62,0,leafWidth-.11,3.14,.04);
     for(const x of [-sign*.05,-sign*(leafWidth-.04)])box(hinge,bronze,x,1.63,0,.08,3.25,.11);
     for(const y of [.10,1.02,3.20])box(hinge,bronze,-sign*leafWidth*.5,y,0,leafWidth,.09,.12);
     box(hinge,dark,-sign*leafWidth*.53,1.05,-.10,leafWidth*.84,.053,.070);
   }
-  box(bank,bronze,0,3.34,exitZ,3.45,.16,.24);
+  box(architecture,bronze,0,3.34,exitZ,3.45,.16,.24);
   const exitSign=label(bank,"EXIT",0,3.53,exitZ-.135,.67,.23,"#efffe8","#21543f");exitSign.rotation.y=Math.PI;
   for(const x of [-4.8,4.8])for(const z of [-2,3.2,7.6]){
-    box(bank,bronze,x,2.61,z,.14,.6,.17);
-    box(bank,new THREE.MeshBasicMaterial({color:0xffe7b9}),x,2.68,z+.08,.105,.32,.08);
+    box(architecture,bronze,x,2.61,z,.14,.6,.17);
+    box(architecture,new THREE.MeshBasicMaterial({color:0xffe7b9}),x,2.68,z+.08,.105,.32,.08);
   }
   const sun=new THREE.DirectionalLight(0xffddad,2.2);sun.position.set(1.9,5.5,.8);sun.target.position.set(-1,0,.6);
   scene.add(sun,sun.target,new THREE.HemisphereLight(0xf3ebd9,0x837668,1.5));
@@ -168,18 +179,41 @@ export function buildBank([hall,street],teller=null){
       actor.stepFoot(side,target,.14*Math.sin(step*Math.PI),influence);
     }
   }
-  let cast=null,lens;
+  consolidateVehicle(architecture);
+  let cast=null,lens,lighting,compileFrame,primeFrame,lightingRenderer,previewTarget;
   function bind(crew){
     if(cast===crew)return;
     cast=crew;scene.add(crew.props.bag,...crew.actors.filter(Boolean).map(a=>a.root));
   }
   function release(){
     if(!cast)return;
+    cancelAnimationFrame(primeFrame);previewTarget?.dispose();previewTarget=null;cancelAnimationFrame(compileFrame);lighting?.dispose();lighting=null;compileFrame=undefined;
     cast.group.add(cast.props.bag,...cast.actors.filter(Boolean).map(a=>a.root));
     cast.props.bag.visible=false;cast.props.setOpen(0);cast=null;
   }
-  function render(game,crew,t){
+  function prepare(game,crew){
+    bind(crew);const r=game.renderer;
+    if(!game.lowPower && lens===undefined)lens=createCinematicLens(r);
+    lightingRenderer=r;lighting=filmLighting(r,scene,camera,game.lowPower?null:lens);lighting.begin();
+    const unseen=[.12,1.85,5.55,7.93];
+    function advance(){
+      if(!lighting || !cast || game.renderer!==r || game.running)return;
+      lighting.start();lighting.upgrade();
+      if(lighting.ready && unseen.length){
+        previewTarget??=new THREE.WebGLRenderTarget(128,72,{colorSpace:THREE.SRGBColorSpace});
+        const previous=r.getRenderTarget();
+        try{r.setRenderTarget(previewTarget);render(game,crew,unseen.shift(),true);}finally{r.setRenderTarget(previous);}
+      }
+      if(!lighting.ready || unseen.length)primeFrame=requestAnimationFrame(advance);
+    }
+    primeFrame=requestAnimationFrame(advance);
+  }
+  function render(game,crew,t,preview=false){
+    if(!preview){cancelAnimationFrame(primeFrame);previewTarget?.dispose();previewTarget=null;}
     bind(crew);
+    if(lightingRenderer && lightingRenderer!==game.renderer){
+      lighting?.dispose();lighting=null;lens?.dispose();lens=undefined;lightingRenderer=null;
+    }
     const [courier,driver]=crew.actors,bag=crew.props.bag;
     if(!courier || !driver)return false;
     const reduced=game.reducedMotion;
@@ -202,8 +236,9 @@ export function buildBank([hall,street],teller=null){
       actor.pose(t,meters,pace,gesture);
     }
     const reach=smooth(t,.68,1.54)*(1-smooth(t,2.86,3.52)),say=mouthAt("partner-bag",t-3.24);
-    stage(courier,lerp(-1.30,-.62,pivot)+.13*Math.sin(u)+1.08*through,-.20+.31*pivot+courierD,Math.PI-.28-(Math.PI-.25)*pivot,courierD,velocity(u,2.87),
-      {reach:reach*.62,crouch:reach*.19+.34*Math.sin(pivot*Math.PI),look:.13-.34*pivot,nod:.19*reach-.13*Math.sin(pivot*Math.PI),talk:say*.53,mouth:say,hurry:smooth(u,.04,.67)});
+    const lunge=smooth(t,.38,.79)*(1-smooth(t,.88,1.33));
+    stage(courier,lerp(-1.30,-.62,pivot)+.10*lunge+.13*Math.sin(u)+1.08*through,-.17-.16*lunge+.31*pivot+courierD,Math.PI-.28-(Math.PI-.25)*pivot,courierD,velocity(u,2.87),
+      {reach:reach*.62,crouch:reach*.19+.31*lunge+.34*Math.sin(pivot*Math.PI),look:.13-.34*pivot,nod:.19*reach-.13*Math.sin(pivot*Math.PI),talk:say*.53,mouth:say,hurry:smooth(u,.04,.67)});
     plantTurn(courier,pivot);
     stage(driver,.61+.19*Math.sin(u*1.15)+.53*through,.60+.28*pivot+driverD,lerp(-1.19,.03,smooth(t,2.86,4.54))-1.59*hold,driverD,velocity(delayed,3.01)*(1-hold)*smooth(t,4.08,4.65),
       {look:-.36*Math.sin(t*1.4)*(1-pivot)-.42*smooth(u,.5,1.04)*(1-smooth(u,1.38,2.1)),talk:.04+.38*mouthAt("lookout-exit",t-8.06),mouth:mouthAt("lookout-exit",t-8.06),hurry:smooth(u,.01,.68)*(1-hold)});
@@ -215,16 +250,17 @@ export function buildBank([hall,street],teller=null){
       driver.reachFor("L",palm);
     }
     const lift=smooth(t,1.51,2.39),drop=smooth(t,2.40,2.84);
-    const placeX=-1.18,placeZ=-.49,bagX=-1.54,bagZ=-.53;
+    const yank=smooth(t,.79,1.17);
+    const placeX=lerp(-1.04,-1.18,yank),placeZ=lerp(-.83,-.49,yank),bagX=-1.54,bagZ=-.53;
     bag.visible=true;bag.position.set(bagX,1.24,bagZ);bag.rotation.set(0,Math.PI/2,0);
     const zipper=smooth(t,2.75,3.43);
     crew.props.setOpen(1-zipper);
-    cash.position.set(placeX,1.125,placeZ);cash.rotation.set(0,-.12,0);
+    cash.position.set(placeX,1.159-.031*yank,placeZ);cash.rotation.set(0,-.12,0);
     cash.visible=t<2.82;
     if(t>.45 && t<2.87){
       target.set(lerp(placeX,bagX,lift),1.17+lift*.30+.065*Math.sin(lift*Math.PI)-drop*.095,lerp(placeZ,bagZ,lift));
       courier.reachFor("R",target);
-      courier.grasp("R",.82*smooth(t,1.16,1.59)*(1-drop));
+      courier.grasp("R",.87*smooth(t,.62,.80)*(1-drop));
       courier.reachFor("L",palm.set(bagX-.11,1.38,bagZ+.055));
       // Keep one bundle with the pads of the thumb and index finger until the fingers release it over the opening.
       courier.bones.Bip01RFinger12.getWorldPosition(palm);
@@ -253,7 +289,7 @@ export function buildBank([hall,street],teller=null){
         courier.reachFor("L",palm);courier.grasp("L",weight*.64);
       }
     }
-    playCounter(t,cash,courier,driver);
+    playCounter(t,courier,driver,reduced);
     // The bag catches two loose counter slips as its bottom leaves the marble.
     // The sheets bow, turn over, and settle at different times behind the runner.
     for(const [i,sheet] of slips.entries()){
@@ -278,7 +314,9 @@ export function buildBank([hall,street],teller=null){
       driver.reachFor("R",palm);
     }
     if(t<4.4){
-      target.set(bagX,1.38,bagZ);courier.attend(target,(1-pivot)*.80);
+      target.set(lerp(placeX,bagX,lift),1.18+.19*lift,lerp(placeZ,bagZ,lift));
+      if(t>1.55 && t<2.15 && teller){teller.bones.Bip01LEye.getWorldPosition(palm);target.lerp(palm,.55*Math.sin((t-1.55)/.60*Math.PI));}
+      courier.attend(target,(1-pivot)*.84);
       target.set(-1.37+.58*pivot,1.50,lerp(-.11,exitZ,signal));
       driver.attend(target,.79);
     }else if(t<8.85){
@@ -287,6 +325,7 @@ export function buildBank([hall,street],teller=null){
     }
     if(t>=3.24 && t<5.62)courier.speak("partner-bag",t-3.24);
     if(t>=8.06)driver.speak("lookout-exit",t-8.06);
+    patrol.visible=t>=4.63;
     const patrolArrival=smooth(t,4.9,8.9);
     patrol.position.set(-11.5+13.4*patrolArrival,carY,16.4-.86*patrolArrival);patrol.rotation.set(0,-1.49+.12*patrolArrival,0);
     for(const wheel of patrol.userData.wheels??[])if(wheel.spin)wheel.spin.rotation.x=-patrolArrival*13.4/.34;
@@ -317,7 +356,7 @@ export function buildBank([hall,street],teller=null){
     }
     if(reduced && shot==="counter")view.set(.43,1.64,-.32);
     camera.position.copy(view);camera.lookAt(focus);
-    const renderer=game.renderer;renderer.getSize(size);renderer.getViewport(oldViewport);
+    const renderer=game.renderer;renderer.getSize(size);renderer.getViewport(oldViewport);if(preview)size.set(128,72);
     const exposure=renderer.toneMappingExposure,background=renderer.getClearColor(oldClearColor),alpha=renderer.getClearAlpha();
     const portrait=size.x<size.y;
     const height=Math.min(size.y,size.x*(portrait?1.84:9/16)),width=portrait?size.x:height*16/9,y=(size.y-height)/2;
@@ -327,20 +366,26 @@ export function buildBank([hall,street],teller=null){
       if(shot==="run" || shot==="exit")focus.set(courier.root.position.x,1.12,z+.22);
       camera.lookAt(focus);
     }
-    camera.aspect=width/height;camera.updateProjectionMatrix();scene.environment=game.scene.environment;
+    camera.aspect=width/height;camera.updateProjectionMatrix();
+    const shadow=renderer.shadowMap.enabled;
     try{
       renderer.toneMappingExposure=1.08;renderer.setViewport(0,0,size.x,size.y);renderer.setClearColor(0x0a0d10,1);renderer.clear();
       renderer.setViewport((size.x-width)/2,y,width,height);
       if(!game.lowPower && lens===undefined)lens=createCinematicLens(renderer);
-      if(lens && !game.lowPower)lens.render(scene,camera,view.distanceTo(focus),shot==="hand"?10:shot==="alarm"?11:5);
+      if(!lighting){lightingRenderer=renderer;lighting=filmLighting(renderer,scene,camera,game.lowPower?null:lens);lighting.begin();}
+      lighting.upgrade();
+      if(!lighting.ready)renderer.shadowMap.enabled=false;
+      if(lens && !game.lowPower && lighting.ready)lens.render(scene,camera,view.distanceTo(focus),shot==="hand"?10:shot==="alarm"?11:5,640000);
       else renderer.render(scene,camera);
+      if(!preview && compileFrame===undefined)compileFrame=requestAnimationFrame(()=>{compileFrame=requestAnimationFrame(()=>lighting?.start());});
     }finally{
+      renderer.shadowMap.enabled=shadow;
       renderer.setViewport(oldViewport);renderer.toneMappingExposure=exposure;renderer.setClearColor(background,alpha);
     }
     return shot;
   }
   function dispose(){
-    lens?.dispose();release();teller?.root.removeFromParent();patrol.removeFromParent();disposeVehicle(patrol);
+    lens?.dispose();release();roomProbe.dispose();teller?.root.removeFromParent();patrol.removeFromParent();disposeVehicle(patrol);
     const resources=new Set();
     bank.traverse(n=>{
       if(n.geometry)resources.add(n.geometry);
@@ -349,5 +394,5 @@ export function buildBank([hall,street],teller=null){
     for(const item of resources)item.dispose();
     scene.clear();
   }
-  return {render,release,dispose};
+  return {prepare,render,release,dispose};
 }

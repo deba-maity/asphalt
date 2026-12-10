@@ -48,9 +48,12 @@ try{
       const center=courseStation(world,open),probe=Object.create(game);
       const p=probe.player={...game.player,mesh:game.player.mesh.clone(false),speed:0,courseDistance:open,surfaceY:center.y,health:100};
       p.mesh.position.set(center.x,center.y,center.z);p.mesh.rotation.y=Math.atan2(-center.fx,-center.fz);
-      probe.elapsed=1.3;probe.time=30;probe.heat=3;chase.nextBlock=null;chase.nextSalvo=Infinity;
+      probe.elapsed=0;probe.time=30;probe.heat=3;chase.nextBlock=null;chase.nextSalvo=Infinity;
       const advance=n=>{for(let i=0;i<n;i++){probe.time+=1/60;probe.elapsed+=1/60;chase.airAt(probe,1/60);}};
-      advance(90);
+      advance(598);
+      const delayed=!chase.patrol.group.visible && !chase.beam.visible && !chase.target && !chase.airContact;
+      advance(8);const arrived=chase.patrol.group.visible && !chase.beam.visible;
+      advance(1050);
       const reported=chase.airContact && chase.drivers.lastSeen?.station===open;
       const mark=()=>{chase.target={...center};chase.salvoTime=2.38;chase.airHit=false;chase.pulse=chase.impactPulse=-1;};
       p.mesh.position.x-=center.fz*7;p.mesh.position.z+=center.fx*7;
@@ -63,9 +66,9 @@ try{
         advance(1);breaksCover=!chase.beam.visible && !chase.airContact && !chase.target;
       }
       probe.heat=2;p.courseDistance=open;p.mesh.position.set(center.x,center.y,center.z);advance(5);
-      return {reported,miss,hit,secondHit,breaksCover,stoodDown:!chase.beam.visible && !chase.target};
+      return {delayed,arrived,reported,miss,hit,secondHit,breaksCover,stoodDown:!chase.beam.visible && !chase.target};
     });
-    assert.deepEqual(air,{reported:true,miss:true,hit:true,secondHit:true,breaksCover:true,stoodDown:true},"Air reports, lane warnings and cover");
+    assert.deepEqual(air,{delayed:true,arrived:true,reported:true,miss:true,hit:true,secondHit:true,breaksCover:true,stoodDown:true},"Air reports, lane warnings and cover");
     console.log("AIR PATROL",air);
     // Enter the real pickup by crossing its scoring plane, using the selected vehicle.
     await page.evaluate(()=>{

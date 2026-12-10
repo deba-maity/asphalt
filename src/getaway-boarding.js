@@ -1,8 +1,7 @@
 import * as THREE from "three";
-import {getawayPerformer,seatAt} from "./getaway-cast.js";
-import {warmBank,buildBank} from "./bank-interior.js";
+import {seatAt} from "./getaway-cast.js";
+import {takeBankOpening} from "./bank-opening.js";
 import {GetawayCurb} from "./getaway-curb.js";
-import {getawayProps} from "./getaway-props.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
 import {filmFleet} from "./fleet.js";
 import {createVehicle,disposeVehicle,seatBikePassenger} from "./vehicle.js";
@@ -16,28 +15,17 @@ const saddleSound=new URL("./cinematic/getaway-saddle.mp3",import.meta.url).href
 // The bank and curb share the same two performers and holdall. The curb uses the player's vehicle.
 export class GetawayBoarding {
   constructor(world){
-    this.group=new THREE.Group();this.group.name="Getaway crew";world.group.add(this.group);
-    this.group.visible=false;this.actors=[];this.closed=false;
-    this.props=getawayProps();this.group.add(this.props.bag);
+    this.cast=takeBankOpening();
+    const {group,actors,props}=this.cast;this.group=group;this.actors=actors;this.props=props;
+    world.group.add(group);this.closed=false;
     this.reflector=new THREE.PointLight(0x7398d8,0,9,2);this.group.add(this.reflector);
     this.local=new THREE.Vector3();this.point=new THREE.Vector3();this.heading=new THREE.Vector3();this.grip=new THREE.Vector3();this.seatTarget=new THREE.Vector3();this.sole=new THREE.Vector3();
     this.curb=new GetawayCurb(world);
     this.bankLoading=true;
-    this.ready=Promise.allSettled([getawayPerformer("courier",true),getawayPerformer("lookout",true)]).then(results=>{
-      for(const [index,r] of results.entries())if(r.status==="fulfilled"){
-        if(this.closed){r.value.dispose();continue;}
-        const actor=r.value;this.actors[index]=actor;this.group.add(actor.root);
-        if(!index)this.props.dress(actor);
-        if(this.curb.group.visible)this.curb.include(actor.root);
-      }
+    this.ready=this.cast.ready.then(()=>{
+      if(!this.closed && this.curb.group.visible)for(const actor of this.actors)if(actor)this.curb.include(actor.root);
     });
-    const clerk=getawayPerformer("driver",true).then(actor=>{
-      if(this.closed){actor.dispose();return null;}
-      this.clerk=actor;return actor;
-    }).catch(()=>null);
-    Promise.all([this.ready,warmBank(),clerk]).then(([,maps,teller])=>{
-      if(!this.closed && this.actors[0] && this.actors[1])this.bank=buildBank(maps,teller);
-    }).catch(error=>console.warn("Meridian interior could not load",error)).finally(()=>{this.bankLoading=false;});
+    this.cast.interior.then(bank=>{if(!this.closed)this.bank=bank;this.bankLoading=false;});
   }
 
   prepareVehicle(spec,color,detailed=true){
@@ -51,6 +39,11 @@ export class GetawayBoarding {
       this.hero.visible=false;this.group.parent.add(this.hero);
     }).catch(()=>{});
   }
+  prepareDoors(car){
+    if(this.preparedCar===car)return;
+    this.preparedDoors?.dispose();this.preparedCar=car;
+    this.preparedDoors=car.userData.spec.kind==="bike"?null:rigBoardingDoors(car);
+  }
   stage(game,time,leaving){
     this.bank?.release();
     const player=game.player,bike=player.spec.kind==="bike";
@@ -62,7 +55,7 @@ export class GetawayBoarding {
     }
     if(!this.active){
       this.sourceCar=player.mesh;this.rigCar=car;this.active=true;this.lastT=-1;
-      this.doors=bike?null:rigBoardingDoors(car);
+      this.prepareDoors(car);this.doors=this.preparedDoors;this.preparedDoors=null;this.preparedCar=null;
       if(bike){
         this.pillion=car.userData.pillion || seatBikePassenger(car,{id:"sable",name:"Courier",color:"#495555"});
         if(!leaving){this.ridingScale=car.scale.clone();car.scale.multiplyScalar(.82);}
@@ -248,6 +241,6 @@ export class GetawayBoarding {
     this.closed=true;this.stow();
     this.sound?.pause();
     if(this.hero){this.hero.removeFromParent();disposeVehicle(this.hero);}
-    this.bank?.dispose();this.clerk?.dispose();this.curb.dispose();this.props.dispose();for(const actor of this.actors)actor?.dispose();this.group.removeFromParent();
+    this.preparedDoors?.dispose();this.curb.dispose();this.cast.dispose();
   }
 }

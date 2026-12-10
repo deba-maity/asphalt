@@ -5,7 +5,8 @@ import { writeFile } from "node:fs/promises";
 
 const origin=(process.argv[2] || "http://127.0.0.1:5173").replace(/\/$/,"");
 const studio=process.argv[3] || "meridian";
-if(!["meridian","workshop"].includes(studio)) throw Error("Choose meridian or workshop");
+const destinations={meridian:"horizons/meridian-light",workshop:"garage/workshop-light",meet:"cinematic/meet-filtered",curb:"cinematic/curb-filtered"};
+if(!Object.hasOwn(destinations,studio))throw Error("Unknown light probe: "+studio);
 const browser=await chromium.launch({headless:true,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--num-raster-threads=1"]});
 try {
   const page=await browser.newPage();
@@ -14,23 +15,29 @@ try {
   const {bytes,width,height,peak}=await page.evaluate(async studio=>{
     const THREE=await import("/node_modules/three/build/three.module.js");
     const renderer=new THREE.WebGLRenderer({antialias:false});
-    const image=new Image();image.src="/scripts/art/"+studio+"-probe.webp";await image.decode();
-    const canvas=document.createElement("canvas");canvas.width=256;canvas.height=128;
-    const ctx=canvas.getContext("2d");ctx.drawImage(image,0,0,canvas.width,canvas.height);
-    const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-    const linear=new Float32Array(rgba.length);
-    const srgb=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
-    for(let i=0;i<rgba.length;i+=4){
-      const luma=(rgba[i]*.2126+rgba[i+1]*.7152+rgba[i+2]*.0722)/255;
-      // Recreate localized practical light sources above display white.
-      const exposure=.90+6.7*smoothstep(.54,.99,luma)**2;
-      for(let c=0;c<3;c++) linear[i+c]=srgb(rgba[i+c]/255)*exposure;
-      linear[i+3]=1;
+    async function photographedProbe(){
+      const image=new Image();image.src="/scripts/art/"+studio+"-probe.webp";await image.decode();
+      const canvas=document.createElement("canvas");canvas.width=256;canvas.height=128;
+      const ctx=canvas.getContext("2d");ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      const linear=new Float32Array(rgba.length);
+      const srgb=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+      for(let i=0;i<rgba.length;i+=4){
+        const luma=(rgba[i]*.2126+rgba[i+1]*.7152+rgba[i+2]*.0722)/255;
+        // Recreate localized practical light sources above display white.
+        const exposure=.90+6.7*smoothstep(.54,.99,luma)**2;
+        for(let c=0;c<3;c++) linear[i+c]=srgb(rgba[i+c]/255)*exposure;
+        linear[i+3]=1;
+      }
+      function smoothstep(a,b,v){const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);}
+      const env=new THREE.DataTexture(linear,canvas.width,canvas.height,THREE.RGBAFormat,THREE.FloatType);
+      env.colorSpace=THREE.LinearSRGBColorSpace;env.mapping=THREE.EquirectangularReflectionMapping;
+      env.flipY=true;env.needsUpdate=true;
+      return env;
     }
-    function smoothstep(a,b,v){const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);}
-    const env=new THREE.DataTexture(linear,canvas.width,canvas.height,THREE.RGBAFormat,THREE.FloatType);
-    env.colorSpace=THREE.LinearSRGBColorSpace;env.mapping=THREE.EquirectangularReflectionMapping;
-    env.flipY=true;env.needsUpdate=true;
+    const film=studio==="meet" || studio==="curb";
+    const {RGBELoader}=await import("/node_modules/three/examples/jsm/loaders/RGBELoader.js");
+    const env=film?await new RGBELoader().loadAsync("/src/cinematic/"+studio+"-light.hdr"):await photographedProbe();
     const pmrem=new THREE.PMREMGenerator(renderer), target=pmrem.fromEquirectangular(env);
     const {width,height}=target, raw=new Uint16Array(width*height*4);
     renderer.readRenderTargetPixels(target,0,0,width,height,raw);
@@ -48,7 +55,7 @@ try {
     for(let i=0;i<bytes.length;i+=8192) chunks.push(String.fromCharCode(...bytes.subarray(i,i+8192)));
     return {bytes:btoa(chunks.join("")),width,height,peak};
   },studio);
-  if(peak<2 || height!==256) throw Error("Invalid light probe "+JSON.stringify({width,height,peak}));
+  if(peak<=0 || (["meridian","workshop"].includes(studio)?height!==256:height<256)) throw Error("Invalid light probe "+JSON.stringify({width,height,peak}));
   // Radiance scanlines, in readPixels row order. The runtime sets flipY=false.
   const raw=Buffer.from(bytes,"base64"), out=[];
   for(let y=0;y<height;y++){
@@ -68,7 +75,7 @@ try {
     }
   }
   const header=Buffer.from("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y "+height+" +X "+width+"\n");
-  const output=new URL(studio==="meridian"?"../src/horizons/meridian-light.hdr":"../src/garage/workshop-light.hdr",import.meta.url);
+  const output=new URL("../src/"+destinations[studio]+".hdr",import.meta.url);
   await writeFile(output,Buffer.concat([header,Buffer.from(out)]));
   console.log("Baked",width,"x",height,"CubeUV,",out.length,"bytes, peak",peak.toFixed(2));
 } finally {await browser.close();}

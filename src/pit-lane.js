@@ -11,7 +11,7 @@ export function beginService(game, actor) {
     x:world.finishLine.x + forward.x*along + forward.z*lateral,
     z:world.finishLine.z + forward.z*along - forward.x*lateral,
     yaw:game.routeAngle(0),entrySpeed:actor.speed};
-  actor.boosting=actor.drifting=false;
+  actor.boosting=actor.drifting=false;actor.nitroSpool=actor.nitroPressure=0;
   actor.velocityX=actor.velocityZ=actor.steerInput=actor.slip=0;
 }
 

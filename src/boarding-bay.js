@@ -193,6 +193,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
       actorDriver.root.rotation.y=yaw+toDoor*(boarding?1:smooth(walk,.84,1));
       actorDriver.root.position.copy(left);actorDriver.root.position.y=-seated*(bike?.18:.58);
       actorDriver.pose(walk*3.3+t,walk*(tail+5.2),walking?1.5:0,{crouch:seated,reach:boarding?smooth(t,0,.5)*(1-smooth(t,1.4,2.1)):0});
+      if(walking)actorDriver.sidewalk(walk*(tail+5.2),1.5);
     }
     if(actorGuest){
       const seated=boarding?smooth(t,.97,2.04):0;
@@ -202,6 +203,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
       actorGuest.root.rotation.y=yaw+toDoor*(boarding?1:smooth(companion,.82,1));
       actorGuest.root.position.copy(right);actorGuest.root.position.y=-seated*(bike?.20:.56);
       actorGuest.pose(companion*3.3+t,companion*(tail+5.1),walking?1.5:0,{crouch:seated,reach:boarding?smooth(t,.15,.68)*(1-smooth(t,1.5,2.15)):0});
+      if(walking)actorGuest.sidewalk(companion*(tail+5.1),1.5,.19);
     }
     const portrait=camera.aspect<.95;
     const travel=game.reducedMotion?1:smooth(walk,0,1);

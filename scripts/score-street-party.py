@@ -36,7 +36,7 @@ def render(kind, length):
     def shoes(at, pan, level=.14):
         a=time(.115); n=rng.normal(0,.4,len(a))
         place(at,(np.sin(2*np.pi*(93*a-110*a*a))*np.exp(-a*42)+n*np.exp(-a*80)),level,pan)
-    music_end=length if kind=="party" else 14
+    music_end=-4*beat if kind=="grid" else length if kind=="party" else 14
     chords=[(50,57,60,64),(46,53,57,60),(48,55,58,62),(45,52,55,59)]
     for bar in range(int(music_end/(4*beat))+1):
         chord=chords[bar%4];base=bar*4*beat
@@ -60,7 +60,14 @@ def render(kind, length):
         raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-i",str(source),
             "-af","highpass=f=165,lowpass=f=3800","-ar",str(rate),"-ac","1","-f","f32le","pipe:1"])
         clip=np.frombuffer(raw,"<f4");place(at,clip,gain,pan);place(at+.086,clip,gain*.13,-pan)
-    if kind=="finish":
+    if kind=="grid":
+        for person in range(24):
+            interval=rng.uniform(.31,.55);onset=rng.uniform(.12,2.45);pan=rng.uniform(-.96,.96)
+            for at in np.arange(onset,length,interval):
+                clap(at+rng.uniform(-.045,.045),rng.uniform(.024,.077),pan)
+        nearby("hey",.23,.42,-.73);nearby("yeah",2.68,.67,.68);nearby("run",3.62,.48,-.56)
+        mix*=np.clip((length-t)/1.90,0,1)[:,None]
+    elif kind=="finish":
         # The DJ and the crowd stay on the curb as the two people enter the quieter street.
         mix *= np.clip((14-t)/3,0,1)[:,None]
         nearby("yeah",4.7,.54,-.76);nearby("run",6.33,.8,.54);nearby("look",8.87,.29,-.45)
@@ -127,4 +134,5 @@ if __name__ == "__main__":
     if scene in ("all","buckle"):buckle()
     if scene in ("all","voices"):voice_timing()
     if scene in ("all","party"):render("party",32*beat)
+    if scene in ("all","grid"):render("grid",6.15)
     if scene in ("all","finish"):render("finish",25.4)

@@ -124,7 +124,7 @@ export class RoadLights {
     }
     this.material.uniforms.night.value = night;
     this.material.uniforms.brake.value = actor.mesh.userData.brakeAmount || 0;
-    this.material.uniforms.boost.value = actor.boosting ? 1 : 0;
+    this.material.uniforms.boost.value = actor.nitroPressure ?? Number(!!actor.boosting);
     if (
       x === this.last.x &&
       z === this.last.z &&

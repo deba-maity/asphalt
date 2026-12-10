@@ -24,6 +24,7 @@ lines = {
     "lookout-exit":"Door's open. Come on!", "partner-bag":"I've got the bag. Let's move.",
     "patrol-busted":"Busted.", "marlow-key":"Three-oh-seven. Welcome back.",
 }
+lines.update(json.loads((scene/"pub-lines.json").read_text("utf8")))
 for person, script in people.items():
     for cue in ("intro","brief","ride"):
         lines[f"{person}-yard-{cue}"]=script[cue]

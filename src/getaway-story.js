@@ -124,10 +124,14 @@ export class GetawayStory {
     if(!this.firstFrameDeadline)this.firstFrameDeadline=now+2400;
     return now<this.firstFrameDeadline;
   }
-  warmOpening() {
-    import("./bank-interior.js").then(({warmBank})=>warmBank()).catch(()=>{});
-    import("./getaway-cast.js").then(({warmGetawayCast})=>warmGetawayCast()).catch(()=>{});
+  warmOpening(game) {
+    this.wantsBank=true;
+    import("./film-light.js").then(({filmLight})=>filmLight("curb")).catch(()=>{});
+    import("./bank-opening.js").then(module=>{
+      this.bankModule=module;if(this.wantsBank && !game.running)module.reserveBankOpening(game);
+    }).catch(()=>{});
   }
+  leaveSetup(){this.wantsBank=false;this.bankModule?.clearBankOpening();}
   coversRoad(game) {
     return !!game.getaway && !this.root.hidden && this.beat===getawayBeat(game) &&
       ((this.video?.readyState>=2 && !this.video.hidden) || (!this.image.hidden && this.image.complete && this.image.naturalWidth>0));
@@ -147,7 +151,7 @@ export class GetawayStory {
         const shot={
           arrest:["","","Patrol unit","Pull over","The officers are approaching.",""],
           downed:["","","Air One","Wasted","The getaway is over.",""],
-          bank:["","","Meridian Reserve","The withdrawal","",""],
+          bank:["","","Meridian Reserve","The alarm","",""],
           departure:["","","Meridian Reserve · bank exit","Get to the chopper",`Kite Two is waiting at ${game.config.map.getaway.pickup}. Follow the green gates.`,""],
           landing:["","","Kite Two · pickup","Leave the vehicle","The pilot is waiting.",""],
           boarding:[cabinPhoto,"The crew enters the pickup helicopter","Kite Two","Cabin open","",""],
@@ -174,7 +178,7 @@ export class GetawayStory {
           this.bankPlay=this.bankAudio.play().catch(()=>{}).finally(()=>{this.bankPlay=null;});
       }else this.bankAudio?.pause();
       const caption=this.root.querySelector("p");
-      const line=seconds>=3.24 && seconds<5.06?"Courier · I’ve got the bag. Let’s move.":seconds>=8.06 && seconds<9.66?"Lookout · Door’s open. Come on!":"";
+      const line=seconds>=1.48 && seconds<2.87?"Cashier · Hey! Bring that back!":seconds>=3.24 && seconds<5.06?"Courier · I’ve got the bag. Let’s move.":seconds>=8.06 && seconds<9.66?"Lookout · Door’s open. Come on!":"";
       if(caption.textContent!==line)caption.textContent=line;
     }else{
       delete this.hud.dataset.bankShot;this.bankDeadline=null;

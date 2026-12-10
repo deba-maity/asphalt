@@ -1,0 +1,61 @@
+import * as THREE from "three";
+
+const minX=-8.2,maxX=7.4,minZ=-7.05,maxZ=6.8,step=.4;
+const width=Math.floor((maxX-minX)/step)+1,height=Math.floor((maxZ-minZ)/step)+1;
+const directions=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+
+// Both the controllable walker and the boarding performance use the same floor.
+export function meetFloor(blocks){
+  function open(x,z){return x>=minX && x<=maxX && z>=minZ && z<=maxZ &&
+    blocks.every(b=>x<b[0]||x>b[1]||z<b[2]||z>b[3]);}
+  const clear=(a,b)=>{
+    const n=Math.max(1,Math.ceil(a.distanceTo(b)/.13));
+    for(let j=1;j<=n;j++)if(!open(a.x+(b.x-a.x)*j/n,a.z+(b.z-a.z)*j/n))return false;
+    return true;
+  };
+  const point=(x,z)=>new THREE.Vector3(x,0,z);
+  const cells=Array.from({length:width*height},(_,id)=>point(minX+(id%width)*step,minZ+Math.floor(id/width)*step));
+  const grid=id=>cells[id];
+  function nearby(p){
+    let best=-1,distance=Infinity;
+    const cx=Math.round((p.x-minX)/step),cz=Math.round((p.z-minZ)/step);
+    for(let x=cx-2;x<=cx+2;x++)for(let z=cz-2;z<=cz+2;z++){
+      if(x<0||x>=width||z<0||z>=height)continue;
+      const id=z*width+x,q=grid(id),d=q.distanceToSquared(p);
+      if(d<distance && open(q.x,q.z) && clear(p,q)){distance=d;best=id;}
+    }
+    return best;
+  }
+  function route(from,to){
+    const a=point(from.x,from.z),b=point(to.x,to.z);
+    if(!open(b.x,b.z))return null;
+    let corners=[a,b];
+    if(!clear(a,b)){
+      const start=nearby(a),end=nearby(b);if(start<0||end<0)return null;
+      const queue=[start],parents=new Map([[start,-1]]);
+      for(let n=0;n<queue.length && !parents.has(end);n++){
+        const here=queue[n],cur=grid(here),ix=here%width,iz=Math.floor(here/width);
+        for(const [dx,dz] of directions){
+          const x=ix+dx,z=iz+dz,id=z*width+x;
+          if(x<0||z<0||x>=width||z>=height||parents.has(id))continue;
+          const next=grid(id);if(!clear(cur,next))continue;
+          parents.set(id,here);queue.push(id);
+        }
+      }
+      if(!parents.has(end))return null;
+      const ordered=[b];for(let id=end;id!==-1;id=parents.get(id))ordered.push(grid(id));ordered.push(a);ordered.reverse();
+      corners=[a];let n=0;
+      while(n<ordered.length-1){let j=ordered.length-1;while(j>n+1&&!clear(ordered[n],ordered[j]))j--;corners.push(ordered[j]);n=j;}
+    }
+    const curve=new THREE.CurvePath();let last=a;
+    for(let i=1;i<corners.length-1;i++){
+      const c=corners[i],before=corners[i-1],after=corners[i+1],radius=Math.min(.32,c.distanceTo(before)*.27,c.distanceTo(after)*.27);
+      const left=c.clone().lerp(before,radius/Math.max(.001,c.distanceTo(before)));
+      const right=c.clone().lerp(after,radius/Math.max(.001,c.distanceTo(after)));
+      if(clear(left,right)){curve.add(new THREE.LineCurve3(last,left));curve.add(new THREE.QuadraticBezierCurve3(left,c,right));last=right;}
+      else{curve.add(new THREE.LineCurve3(last,c));last=c;}
+    }
+    curve.add(new THREE.LineCurve3(last,b));return curve;
+  }
+  return {open,route};
+}
