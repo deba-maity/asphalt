@@ -23,22 +23,21 @@ export function createCinematicLens(renderer){
       uniform vec2 texel,planes;
       uniform float focus,aperture;
       varying vec2 coords;
-      float metres(vec2 uv){
-        float z=texture2D(depth,uv).r;
-        return planes.x*planes.y/(planes.y-z*(planes.y-planes.x));
+      float inverseDistance(vec2 uv){
+        return mix(planes.x,planes.y,1.-texture2D(depth,uv).r);
       }
       void main(){
         vec3 original=texture2D(colour,coords).rgb;
-        float z=metres(coords);
-        float radius=min(6.5,aperture*abs(1./focus-1./z));
+        float centre=inverseDistance(coords);
+        float radius=min(6.5,aperture*abs(focus-centre));
         vec3 sum=original*2.;float weight=2.;
         if(radius>.3){
+          vec2 stepUV=radius*texel;
           for(int i=0;i<12;i++){
             float index=float(i)+.5,angle=index*2.399963;
-            vec2 offset=vec2(cos(angle),sin(angle))*sqrt(index/12.)*radius*texel;
-            vec2 uv=clamp(coords+offset,0.,1.);
-            float neighbor=metres(uv);
-            float w=smoothstep(-.08*z,0.,neighbor-z+.025*z);
+            vec2 offset=vec2(cos(angle),sin(angle))*sqrt(index/12.);
+            vec2 uv=clamp(coords+offset*stepUV,0.,1.);
+            float w=smoothstep(.895,.975,centre/inverseDistance(uv));
             sum+=texture2D(colour,uv).rgb*w;weight+=w;
           }
         }
@@ -66,16 +65,17 @@ export function createCinematicLens(renderer){
       resolution.multiplyScalar(Math.min(1, Math.sqrt(maxPixels/Math.max(1,resolution.x*resolution.y)))).round();
       target.setSize(Math.max(1,resolution.x),Math.max(1,resolution.y));
       uniforms.texel.value.set(1/target.width,1/target.height);
-      uniforms.planes.value.set(camera.near,camera.far);
-      uniforms.focus.value=Math.max(.26,focusDistance);
+      uniforms.planes.value.set(1/camera.far,1/camera.near);
+      uniforms.focus.value=1/Math.max(.26,focusDistance);
       uniforms.aperture.value=stop*target.height/720;
       try{
-        renderer.setRenderTarget(target);renderer.autoClear=true;renderer.render(scene,camera);
-        renderer.setRenderTarget(previous);renderer.setViewport(viewport);
+        try{
+          renderer.setRenderTarget(target);renderer.autoClear=true;renderer.render(scene,camera);
+        }finally{
+          renderer.setRenderTarget(previous);renderer.setViewport(viewport);
+        }
         renderer.autoClear=false;renderer.render(pass,projection);
-      }finally{
-        renderer.setRenderTarget(previous);renderer.setViewport(viewport);renderer.autoClear=auto;
-      }
+      }finally{renderer.autoClear=auto;}
     },
     dispose(){target.dispose();material.dispose();geometry.dispose();}
   };

@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import {liftMark} from "./victory-kiss.js";
+import {liftStart} from "./street-sequence.js";
+import {embraceSurface,garmentFingers,surfacePalm} from "./embrace-surface.js";
 
 const {lerp,smoothstep:smooth}=THREE.MathUtils;
 const wrap=THREE.MathUtils.euclideanModulo;
@@ -77,62 +80,132 @@ export function finishPerformances(takes,driver,friend,guest){
       }
     }
   }
-  const mark=new THREE.Vector3(),pelvis=new THREE.Vector3(),pole=new THREE.Vector3();
-  const swinging=[false,false];
+  const mark=new THREE.Vector3(),pelvis=new THREE.Vector3(),pole=new THREE.Vector3(),ground=new THREE.Vector3();
+  const across=new THREE.Vector3(),long=new THREE.Vector3(),normal=new THREE.Vector3();
+  const holds=takes.promenadeWalk?{
+    ribs:embraceSurface(guest,"ribs"),thigh:embraceSurface(guest,"thigh"),
+    collar:embraceSurface(driver,"collar"),chest:embraceSurface(driver,"chest")
+  }:{};
+  const pads=takes.promenadeWalk?{
+    ribs:garmentFingers(guest,guest.role,"ribs"),thigh:garmentFingers(guest,guest.role,"thigh"),
+    collar:garmentFingers(driver,guest.role,"collar"),chest:garmentFingers(driver,guest.role,"chest")
+  }:{};
+  function fitGrip(actor,side,surface,amount,curl,clearance){
+    if(surface){
+      surface(mark,normal);
+      mark.addScaledVector(normal,clearance);
+      surfacePalm(side==="L",across,long,normal);
+    }
+    actor.turnPalm(side,across,long,amount);
+    actor.grasp(side,curl);
+  }
+  const swinging=[false,false],first=new Float32Array(40);
+  const shoeTurn=new THREE.Euler(0,0,0,"YXZ"),soleOrientation=new THREE.Quaternion();
+  takes.promenadeWalk?.(0,6/24,first);
   let previous=-Infinity;
-  function carryToHotel(age){
+  function carryToHotel(age,hotel){
     if(!takes.promenadeWalk)return;
-    const lift=smooth(age,.06,.95),elapsed=Math.max(0,age-.48);
-    const cycle=27/24,pace=1.07,phase=wrap(elapsed*pace,cycle);
-    const loops=Math.floor(elapsed*pace/cycle),frame=frames[0];
+    const bend=smooth(age,.12,.72)*(1-smooth(age,.76,1.50)),lift=smooth(age,.74,1.51);
+    const catchWeight=Math.sin(Math.PI*smooth(age,1.34,1.79));
+    const cycle=27/24,cadence=.99,ramp=.72,t=Math.max(0,age-1.58),q=Math.min(1,t/ramp);
+    const elapsed=ramp*q**3*(1-.5*q)+Math.max(0,t-ramp);
+    const phase=wrap(elapsed*cadence,cycle),loops=Math.floor(elapsed*cadence/cycle),frame=frames[0];
     takes.promenadeWalk(0,6/24+phase,frame);
-    driver.root.position.set(.45+frame[1],-.11*Math.sin(Math.PI*lift),.45-(loops*1.355+frame[0]+.70));
-    driver.root.rotation.set(0,frame[2]+Math.PI/2,0);
-    driver.pose(age,elapsed*pace*1.355/cycle,elapsed?1.355*pace/cycle:0,{onFoot:false});
-    driver.bodyTake(frame);
+    const metres=loops*1.355+frame[0]-first[0],weight=smooth(age,1.49,2.17);
+    const originX=hotel?.36:liftMark.x,originZ=hotel?-2.55:liftMark.z;
+    driver.root.position.set(originX+(frame[1]-first[1])*weight+.025*bend,-.205*bend-.026*catchWeight,originZ-metres);
+    driver.root.rotation.set(0,Math.PI+(frame[2]-first[2])*weight,0);
+    driver.pose(age+liftStart,metres,0,{onFoot:false});
+    if(weight)driver.bodyTake(frame,weight,0,.35);
+    driver.cradlePosture(lift,bend,true);
+    if(weight<1){
+      for(const side of ["L","R"]){
+        const left=side==="L";
+        mark.set(originX+(left?-.133:.134),driver.ankleHeight[side],originZ+(left?.135:-.12));
+        driver.root.localToWorld(pole.set(left?.14:-.14,.53,.49));
+        driver.stepFoot(side,mark,0,1-weight,pole);
+      }
+    }
     for(let i=0;i<2;i++){
       const ankle=frame[i?35:20];
       if(age<previous || age-previous>.3)swinging[i]=false;
       if(ankle>.068)swinging[i]=true;
-      if(elapsed && swinging[i] && ankle<.038){
-        swinging[i]=false;driver.footfall.count++;driver.footfall.side=i?"R":"L";driver.footfall.pace=1.2;
+      if(t>0 && swinging[i] && ankle<.038){
+        swinging[i]=false;driver.footfall.count++;driver.footfall.side=i?"R":"L";driver.footfall.pace=1.18;
       }
     }
     previous=age;
     guest.root.position.copy(driver.root.position);
-    guest.root.rotation.order="YXZ";
-    guest.root.rotation.set(-1.02*lift,driver.root.rotation.y+1.37+.12*lift,-.09*lift,"YXZ");
-    guest.pose(age,0,0,{onFoot:false});guest.enterSeat(.20*lift,-1);
-    const bob=.019*Math.sin(phase/cycle*2*Math.PI)*lift;
-    driver.root.localToWorld(mark.set(lerp(-.43,.04,lift),.90+.17*lift+bob,lerp(.22,.245,lift)));
+    const stride=phase/cycle*2*Math.PI;
+    const swing=.030*Math.sin(stride-.72)*weight,bob=.012*Math.sin(stride*2-.48)*weight;
+    guest.root.rotation.set(-.84*lift+swing*.29,driver.root.rotation.y-1.37-.14*lift,.055*lift+swing*.18,"YXZ");
+    guest.pose(age+liftStart,0,0,{onFoot:false});
+    guest.cradlePosture(lift,bend,false);
+    driver.root.localToWorld(mark.set(lerp(.43,-.086,lift),.91+.151*lift+bob,lerp(.22,.228,lift)));
     guest.bones.Bip01Pelvis.getWorldPosition(pelvis);
     guest.root.position.add(mark.sub(pelvis));
+    driver.root.localToWorld(mark.set(.208,1.48,.076));
+    guest.leanToContact(guest.bones.Bip01Neck,mark,lift*(.47+.15*smooth(age,2.85,4.13)));
     for(const [i,side] of ["L","R"].entries()){
-      const spread=i?.12:-.12;
-      driver.root.localToWorld(mark.set(.69-i*.11,.63+bob+spread*.50,.30+spread));
-      driver.root.localToWorld(pole.set(.83,1.22,.30+spread));
-      guest.stepFoot(side,mark,-.32,lift,pole);
+      // One heel leaves first. Until weight has reached the supporting arm,
+      // each sole keeps its original world-space mark under the bent knees.
+      const air=smooth(age,.81+i*.11,1.55+i*.09),spread=i?-.125:.125;
+      ground.set(originX-.43+(i?.025:-.032),guest.ankleHeight[side],originZ-.22+(i?.128:-.129));
+      driver.root.localToWorld(mark.set(-.59-i*.105,.65+bob+spread*.48+swing*(i?.65:1),.31+spread+.45*swing));
+      mark.lerp(ground,1-air);
+      driver.root.localToWorld(pole.set(-.83,1.20,.36+spread));
+      // Once the heel is free, gravity points the toe below the ankle.
+      // A carried boot does not inherit the backward tilt of the torso.
+      shoeTurn.set(air*(.32+i*.069+.066*Math.sin(stride-.76+i*.38)*weight),guest.root.rotation.y,(i?-.057:.043)*air,"YXZ");
+      soleOrientation.setFromEuler(shoeTurn);
+      guest.stepFoot(side,mark,0,1,pole,soleOrientation);
     }
-    function cradle(side,bone,dy,dz,elbowX){
-      guest.bones[bone].getWorldPosition(mark);
-      if(side==="L")mark.lerp(guest.bones.Bip01RThigh.getWorldPosition(target),.44);
-      mark.y+=dy;
-      driver.root.getWorldDirection(target);mark.addScaledVector(target,dz);
-      driver.bones["Bip01"+side+"Hand"].getWorldPosition(target).lerp(mark,.67+.33*lift);
-      driver.root.localToWorld(pole.set(elbowX,1.10,.11));
-      driver.reachFor(side,target,pole,.38);driver.grasp(side,.39);
+    function support(side,joint,amount){
+      const back=side==="L";
+      guest.bones[joint].getWorldPosition(mark);
+      if(!back)mark.lerp(guest.bones.Bip01LThigh.getWorldPosition(target),.34);
+      mark.y-=back?.027:.073;
+      driver.root.getWorldDirection(target);mark.addScaledVector(target,back?-.065:.067);
+      across.set(back?0:1,back?1:0,0).applyQuaternion(driver.root.quaternion);
+      long.set(back?.07:.12,back?.42:.40,1).applyQuaternion(driver.root.quaternion);
+      fitGrip(driver,side,back?holds.ribs:holds.thigh,.95*amount,(back?.14:.19)*amount,.010);
+      driver.bones["Bip01"+side+"Finger21"].getWorldPosition(target).lerp(mark,amount);
+      driver.root.localToWorld(pole.set(back?.48:-.44,back?1.01:.71,back?.04:.12));
+      driver.holdHand(side,target,pole,.41,true);
+      driver.settleFingers(side,back?pads.ribs:pads.thigh,smooth(amount,.64,.97));
     }
-    cradle("R","Bip01Spine2",-.005,-.083,-.40);
-    cradle("L","Bip01RCalf",-.076,.018,.44);
-    driver.root.localToWorld(mark.set(-.12,1.46,-.105));
-    driver.root.localToWorld(pole.set(-.48,1.48,-.09));
-    guest.reachFor("L",mark,pole,.20);guest.grasp("L",.25);
-    guest.bones.Bip01RThigh.getWorldPosition(mark);
-    mark.lerp(guest.bones.Bip01RCalf.getWorldPosition(target),.51);mark.y+=.081;
-    driver.root.localToWorld(pole.set(-.33,1.16,.51));
-    guest.reachFor("R",mark,pole,.15);guest.grasp("R",.23);
-    guest.bones.Bip01LEye.getWorldPosition(mark);driver.attend(mark,.71*(1-smooth(age,1.7,2.5)));
-    driver.bones.Bip01LEye.getWorldPosition(mark);guest.attend(mark,.54);
+    support("L","Bip01Spine2",smooth(age,.09,.77));
+    support("R","Bip01LCalf",smooth(age,.24,1.13));
+    const hold=smooth(age,0,.62);
+    driver.bones.Bip01LClavicle.getWorldPosition(mark);
+    mark.add(target.set(.049,.033,-.046).applyQuaternion(driver.root.quaternion));
+    across.set(.03,0,-1).applyQuaternion(driver.root.quaternion);
+    long.set(-.97,-.22,-.04).applyQuaternion(driver.root.quaternion);
+    fitGrip(guest,"R",holds.collar,hold*.94,.18*hold,.009);
+    guest.bones.Bip01RFinger21.getWorldPosition(target).lerp(mark,hold);
+    driver.root.localToWorld(pole.set(.48,1.51,-.03));
+    guest.holdHand("R",target,pole,.28,true);
+    guest.settleFingers("R",pads.collar,smooth(hold,.64,.97));
+    driver.bones.Bip01Spine2.getWorldPosition(mark);
+    mark.add(target.set(.040,.030,.143).applyQuaternion(driver.root.quaternion));
+    across.set(.99,.08,0).applyQuaternion(driver.root.quaternion);
+    long.set(-.14,.93,-.17).applyQuaternion(driver.root.quaternion);
+    fitGrip(guest,"L",holds.chest,.94*lift,.14*lift,.010);
+    guest.bones.Bip01LFinger21.getWorldPosition(target).lerp(mark,lift);
+    driver.root.localToWorld(pole.set(-.10,1.32,.70));
+    guest.holdHand("L",target,pole,.21,true);
+    guest.settleFingers("L",pads.chest,smooth(lift,.64,.97));
+    const porter=smooth(age,3.00,3.72)*(1-smooth(age,4.28,4.93));
+    const threshold=smooth(age,4.38,4.93)*(1-smooth(age,5.33,5.89));
+    const glance=(1-smooth(age,1.89,2.76))+.95*smooth(age,5.25,6.15);
+    guest.bones.Bip01REye.getWorldPosition(mark);mark.y-=.24*bend;
+    driver.root.localToWorld(target.set(.04-.52*porter,1.53-.30*threshold,.71));
+    target.lerp(mark,glance);driver.attend(target,.90,.93,.83);
+    driver.expression({squint:.45*glance,brow:.19*bend+.15*porter,asymmetry:.15*lift});
+    if(age>2.7)driver.speak(null,0,.20+.52*glance);
+    driver.bones.Bip01LEye.getWorldPosition(mark);guest.attend(mark,.79,.88,.73);
+    const smile=.25*lift+.52*smooth(age,5.63,6.73);
+    guest.speak(null,0,smile);guest.expression({brow:.29*bend,squint:.36*lift+.18*smile,inhaling:.28*catchWeight});
   }
   return {highFive,carryToHotel};
 }

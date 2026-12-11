@@ -2,12 +2,12 @@ import * as THREE from "three";
 import {consolidateVehicle} from "./rendering.js";
 
 export const pubWall=new URL("./cinematic/mercer-public-house.webp",import.meta.url).href;
-export const pubObstacles=[[1.32,7.10,-6.95,-5.81],[2.5,3.36,-5.47,-4.67],[5.40,6.26,-5.47,-4.67],[-1.35,.88,-6.40,-5.14]];
+export const pubObstacles=[[1.32,7.10,-6.95,-5.81],[2.5,3.36,-5.47,-4.67],[5.40,6.26,-5.47,-4.67],[-1.35,.88,-6.40,-5.14],[3.48,4.36,-5.95,-5.07]];
 
-export function dressPub(party,wall,{mesh,std,basic,textures,geometries}){
+export function dressPub(party,wall,{walnut,leather,brassMap,mesh,std,basic,textures,geometries}){
   const set=new THREE.Group();party.add(set);
-  const oak=std(0x65432e,{roughness:.54}),green=std(0x244438,{roughness:.52}),brass=std(0xc69d63,{metalness:.69,roughness:.30});
-  const cloth=std(0x823f32,{roughness:.79}),pewter=std(0x697775,{metalness:.66,roughness:.30});
+  const oak=std(0xe6c6a8,{map:walnut,roughness:.49}),green=std(0x244438,{roughness:.52}),brass=std(0xffe4bb,{map:brassMap,metalness:.57,roughness:.33});
+  const cloth=std(0xf7ceaa,{map:leather,roughness:.54}),pewter=std(0x697775,{metalness:.66,roughness:.30});
   const glow=basic(0xffdaa1,{toneMapped:false}),cube=new THREE.BoxGeometry(1,1,1);
   const box=(m,x,y,z,w,h,d)=>{const p=mesh(set,cube,m,x,y,z);p.scale.set(w,h,d);return p;};
   const cylinder=(m,x,y,z,r,R,h)=>mesh(set,new THREE.CylinderGeometry(r,R,h,18),m,x,y,z);
@@ -30,12 +30,38 @@ export function dressPub(party,wall,{mesh,std,basic,textures,geometries}){
   for(const x of [4.10,4.37,4.65]){
     cylinder(brass,x,1.29,-6.29,.022,.025,.37);box(pewter,x,1.46,-6.18,.046,.05,.20);cylinder(green,x,1.53,-6.15,.026,.016,.15);
   }
-  const coaster=std(0xccb28a),glass=std(0xcdb17b,{roughness:.21,metalness:.27});
-  for(const [x,z] of [[2.08,-6.02],[3.12,-6.17],[5.72,-5.99],[6.26,-6.12]]){
-    cylinder(coaster,x,1.103,z,.061,.061,.006);cylinder(glass,x,1.177,z,.038,.027,.14);
+  // Round standing table at Jules's elbow. The same edge constrains the
+  // walking aisle and gives the returning glass a fixed physical mark.
+  cylinder(pewter,3.92,.065,-5.51,.27,.31,.09);
+  cylinder(brass,3.92,.55,-5.51,.053,.074,.95);
+  cylinder(oak,3.92,1.025,-5.51,.38,.37,.052);
+  cylinder(brass,3.92,1.007,-5.51,.377,.37,.016);
+  const coaster=std(0xa38765),glass=std(0xe4f3ea,{roughness:.14,metalness:.18,transparent:true,opacity:.22,depthWrite:false});
+  const amber=std(0x985521,{roughness:.27}),stout=std(0x3b2117,{roughness:.25}),foam=std(0xe3d1a7,{roughness:.77});
+  cylinder(coaster,4.14,1.055,-5.48,.058,.058,.007);
+  for(const [i,[x,z]] of [[1.96,-6.06],[2.57,-6.22],[5.69,-6.04],[6.25,-6.18]].entries()){
+    cylinder(coaster,x,1.103,z,.053,.053,.006);
+    const tumbler=mesh(set,new THREE.CylinderGeometry(.039,.028,.135,20,1,true),glass,x,1.174,z);
+    tumbler.renderOrder=2;
+    const rim=mesh(set,new THREE.TorusGeometry(.038,.0018,5,22),glass,x,1.242,z);rim.rotation.x=Math.PI/2;
+    if(i!==1){
+      const fill=i%2?.109:.082;
+      cylinder(i%2?stout:amber,x,1.110+fill*.5,z,.034,.026,fill);
+      cylinder(foam,x,1.111+fill,z,.034,.034,.004);
+    }
+  }
+  const bottle=std(0x283e32,{roughness:.19,metalness:.19}),label=std(0xc5af84,{roughness:.86});
+  for(const [x,z] of [[2.31,-6.68],[2.41,-6.70],[5.34,-6.65]]){
+    cylinder(bottle,x,1.178,z,.033,.034,.15);cylinder(bottle,x,1.271,z,.014,.033,.036);
+    cylinder(bottle,x,1.315,z,.014,.014,.063);cylinder(label,x,1.179,z,.034,.034,.059);
   }
   box(green,4.03,3.40,-5.62,7.70,.14,4.84);
   box(oak,4.03,3.26,-3.22,7.75,.24,.20);
+  for(const x of [.54,1.71,2.88,4.05,5.22,6.39,7.56]){
+    box(oak,x,3.28,-5.60,.074,.107,4.58);
+    box(brass,x,3.218,-5.60,.026,.011,4.54);
+  }
+  for(const z of [-4.38,-6.72])box(oak,4.03,3.32,z,7.57,.075,.16);
   for(const x of [.36,7.72])box(oak,x,1.62,-3.26,.15,3.24,.16);
   const enamel=std(0x25443e,{metalness:.26,roughness:.37});
   for(const x of [1.48,4.12,6.69]){

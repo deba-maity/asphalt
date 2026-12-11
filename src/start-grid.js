@@ -6,7 +6,7 @@ import {playVoice} from "./street-meet.js";
 
 const stands=new URL("./cinematic/street-grid-mix.mp3",import.meta.url).href;
 const {smoothstep:smooth,lerp}=THREE.MathUtils;
-export function startGrid(world,passenger){
+export async function startGrid(world,passenger,renderer,stagingActive){
   const group=new THREE.Group();world.group.add(group);group.name="Street race starting grid";
   group.position.copy(world.finishLine);group.rotation.y=Math.atan2(world.finishForward.x,world.finishForward.z);
   const places=roadSpectators(),groundRay=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),foot=new THREE.Vector3();
@@ -18,9 +18,20 @@ export function startGrid(world,passenger){
     const n=foot.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
     return {y:group.worldToLocal(hit.point).y,sx:-n.x/n.y,sz:-n.z/n.y};
   }
-  for(const p of places)p.y=pavement(p.x,p.z).y;
-  const crossing=Array.from({length:17},(_,i)=>pavement(3.76+2.22*i/16,.83+.52*i/16));
-  const crowd=raceSideline(group,places),pole=makeSignalFlag();group.add(pole.group);
+  // Each mark samples the physical road, including its camber. Spread those
+  // raycasts over frames when the pub camera is already running.
+  const crossing=[];
+  let slice=performance.now();
+  for(let i=0;i<places.length+17;i++){
+    if(stagingActive && performance.now()-slice>2.4){
+      await new Promise(requestAnimationFrame);
+      if(!stagingActive()){group.removeFromParent();return null;}
+      slice=performance.now();
+    }
+    if(i<places.length){const p=places[i];p.y=pavement(p.x,p.z).y;}
+    else{const t=(i-places.length)/16;crossing.push(pavement(3.76+2.22*t,.83+.52*t));}
+  }
+  const crowd=raceSideline(group,places,renderer),pole=makeSignalFlag();group.add(pole.group);
   const point=new THREE.Vector3(),knuckles=new THREE.Vector3(),axis=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   const cameraMark=new THREE.Vector3(),aim=new THREE.Vector3();
   let closed=false,actor,previous=-Infinity,spoken=false,voice,ambience;

@@ -36,7 +36,7 @@ def render(kind, length):
     def shoes(at, pan, level=.14):
         a=time(.115); n=rng.normal(0,.4,len(a))
         place(at,(np.sin(2*np.pi*(93*a-110*a*a))*np.exp(-a*42)+n*np.exp(-a*80)),level,pan)
-    music_end=-4*beat if kind=="grid" else length if kind=="party" else 14
+    music_end=-4*beat if kind in ("grid","room") else length if kind=="party" else 14
     chords=[(50,57,60,64),(46,53,57,60),(48,55,58,62),(45,52,55,59)]
     for bar in range(int(music_end/(4*beat))+1):
         chord=chords[bar%4];base=bar*4*beat
@@ -60,7 +60,24 @@ def render(kind, length):
         raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-i",str(source),
             "-af","highpass=f=165,lowpass=f=3800","-ar",str(rate),"-ac","1","-f","f32le","pipe:1"])
         clip=np.frombuffer(raw,"<f4");place(at,clip,gain,pan);place(at+.086,clip,gain*.13,-pan)
-    if kind=="grid":
+    if kind=="room":
+        # A separate stereo bar bed can follow the listener under the awning.
+        # Keep speech sparse enough to leave space for the guest in front.
+        nearby("round",3.60,.49,-.42);nearby("thanks",5.16,.37,.16)
+        nearby("seat",17.81,.38,.69);nearby("sure",19.32,.32,.35)
+        for at,p in [(1.24,-.31),(2.91,.55),(7.30,.15),(11.62,-.58),(14.03,.46),(22.66,.63),(25.61,-.12)]:
+            for j,f in enumerate([1371,2077,2963]):
+                a=time(.47)
+                place(at+.013*j,np.sin(2*np.pi*f*a)*np.exp(-a*(10+j*5)),.080/(1+j),p)
+        for at,p in [(7.68,.15),(13.71,.40),(20.51,-.38)]:
+            a=time(.35)
+            scrape=np.convolve(rng.normal(0,.6,len(a)),np.ones(7)/7,"same")
+            place(at,scrape*np.sin(np.pi*a/.35)**2,.24,p)
+        air=time(length)
+        low=np.convolve(rng.normal(0,.46,len(air)),np.ones(51)/51,"same")
+        place(0,low*(.82+.15*np.sin(.53*air)),.24,-.44)
+        place(0,np.roll(low,709),.14,.54)
+    elif kind=="grid":
         for person in range(24):
             interval=rng.uniform(.31,.55);onset=rng.uniform(.12,2.45);pan=rng.uniform(-.96,.96)
             for at in np.arange(onset,length,interval):
@@ -77,22 +94,22 @@ def render(kind, length):
         clap(7.65,.47,-.22);clap(7.72,.081,.37)
         for at in [3.35,3.73,5.94,6.52]:
             a=time(.16);place(at,np.sin(2*np.pi*83*a)*np.exp(-a*53)+rng.normal(0,.22,len(a))*np.exp(-a*35),.26)
-        for i in range(16):
-            at=13.21+i*.526
-            level=.14 if at<18.8 else .063
-            shoes(at,-.3,level);shoes(at+.21,.29,level*.88)
-        a=time(.40)
-        # The dome rings under the guest's hand, then the room key rattles against its fob.
-        ring=time(1.30)
-        bell=sum(g*np.sin(2*np.pi*hz*ring)*np.exp(-ring*decay) for hz,g,decay in [(1342,1,3.9),(2774,.33,6),(3962,.16,8)])
-        place(21.76,bell,.27,.18);place(21.84,bell,.043,-.46)
-        for at, note in [(23.42,103),(23.47,99),(23.60,106)]:
-            place(at,tone(note,.14,(1,.25,.26)),.15,.14)
-        place(24.68,tone(62,.71,(1,.28,.11)),.074,-.17)
-        hinge=np.sin(2*np.pi*(335*a-160*a*a))*np.exp(-a*13)*.08
-        place(18.82,hinge,.48,.22)
-        for note,at in [(79,19.81),(86,19.87)]:
-            place(at,tone(note,.87,(1,.41,.15)),.106,.15)
+        # Live shoe contacts follow the carrier. Fabric tightens at the
+        # pickup, then the room beyond the doors changes the sound of the street.
+        for at,span,gain,pan in [(16.49,.38,.12,-.31),(16.96,.42,.24,.18),(17.52,.19,.12,.23)]:
+            a=time(span)
+            weave=np.convolve(rng.normal(0,1,len(a)),np.ones(9)/9,"same")
+            place(at,weave*np.sin(np.pi*a/span)**2,gain,pan)
+        room=time(6.04)
+        air=np.convolve(rng.normal(0,1,len(room)),np.ones(65)/65,"same")
+        air*=np.clip(room/2.4,0,1)*np.clip((6.04-room)/1.3,0,1)
+        place(18.86,air,.17,.09)
+        for at,pan in [(21.32,-.37),(21.51,.38)]:
+            a=time(.58)
+            hinge=np.sin(2*np.pi*(189*a+72*a*a))*.035+np.convolve(rng.normal(0,.14,len(a)),np.ones(8)/8,"same")
+            place(at,hinge*np.sin(np.pi*a/.58)**2,.46,pan)
+        for note,at,level in [(57,21.73,.068),(64,22.49,.059),(71,22.96,.052),(69,23.56,.043)]:
+            key=tone(note,1.57,(1,.24,.095));place(at,key,level,.37);place(at+.109,key,level*.21,-.51)
     else:
         # Close glass, the DJ and the crowd occupy different positions in stereo.
         nearby("hey",.31,.44,-.48);nearby("yeah",3.79,.42,.57)
@@ -103,7 +120,7 @@ def render(kind, length):
         for at,pan in [(11.8,-.56),(12.23,.42),(14.3,-.25)]:shoes(at,pan)
     mix*=np.minimum(t/.13,1)[:,None]*np.clip((length-t)/.25,0,1)[:,None]
     raw=(np.tanh(mix*1.28)*27000).astype("<i2").tobytes()
-    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","s16le","-ar",str(rate),"-ac","2","-i","pipe:0","-b:a","112k",str(out/("street-"+kind+"-mix.mp3"))],input=raw,check=True)
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","s16le","-ar",str(rate),"-ac","2","-i","pipe:0","-b:a","56k" if kind=="room" else "112k",str(out/("street-"+kind+"-mix.mp3"))],input=raw,check=True)
 
 def buckle():
     a=time(.35)
@@ -135,5 +152,6 @@ if __name__ == "__main__":
     if scene in ("all","buckle"):buckle()
     if scene in ("all","voices"):voice_timing()
     if scene in ("all","party"):render("party",32*beat)
+    if scene in ("all","room"):render("room",27.31)
     if scene in ("all","grid"):render("grid",6.15)
-    if scene in ("all","finish"):render("finish",25.4)
+    if scene in ("all","finish"):render("finish",24.9)

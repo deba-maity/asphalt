@@ -7,10 +7,12 @@ const vector=(x=0,z=0)=>new THREE.Vector3(x,0,z);
 export function pubWalk(floor,driver,people,camera){
   const pos=vector(),target=vector(),ahead=vector(),ray=new THREE.Raycaster(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   let state=null,path=null,travel=0,headingTo=null,lastGuest=null;
+  let nearSince=0,focused=null;
   function begin(clock){
     if(state)return state;
     const {x,z}=driver.root.position;
-    state={x,z,yaw:driver.root.rotation.y,distance:0,pace:0,vx:0,vz:0,age:clock,turnRate:0,eyeX:x,eyeZ:z,partner:null};
+    state={x,z,yaw:driver.root.rotation.y,distance:0,pace:0,vx:0,vz:0,age:clock,turnRate:0,eyeX:x,eyeZ:z,
+      orbit:0,orbitGoal:0,pitch:0,pitchGoal:0,partner:null};
     return state;
   }
   function distance(role){const p=people.get(role).root.position;return Math.hypot(p.x-state.x,p.z-state.z);}
@@ -28,6 +30,10 @@ export function pubWalk(floor,driver,people,camera){
       const p=root.position,d=conversationDistance(p.x-state.x,p.z-state.z,state.yaw,1.83,lastGuest===id);
       if(d<score){best=id;score=d;}
     }
+    if(best!==lastGuest)nearSince=state.age;
+    if(best && best!==focused && state.age-nearSince>.35){
+      people.get(best).focusFace();focused=best;
+    }
     lastGuest=best;return best;
   }
   function visit(id){
@@ -42,7 +48,8 @@ export function pubWalk(floor,driver,people,camera){
       const route=floor.route(from,target,aisle);if(!route)continue;
       const cost=route.getLength()+Math.abs(offset)*.23;if(cost<score){best=route;score=cost;}
     }
-    if(!best)return false;path=best;travel=0;headingTo=id;state.partner=null;return true;
+    if(!best)return false;
+    path=best;travel=0;headingTo=id;state.partner=null;return true;
   }
   function hit(x,y){
     if(!state)return;
@@ -67,9 +74,14 @@ export function pubWalk(floor,driver,people,camera){
   function move(input,dt){
     if(!state)return;
     const s=state,magnitude=Math.hypot(input.x,input.z);
-    s.age+=dt;let arrived=null,dx=input.x,dz=input.z,aimYaw=null,pace=input.run?2.65:1.45;
+    if(!s.partner){
+      s.orbitGoal-=input.lookX||0;s.pitchGoal=THREE.MathUtils.clamp(s.pitchGoal+(input.lookY||0),-.64,.71);
+      s.orbit=THREE.MathUtils.damp(s.orbit,s.orbitGoal,19,dt);s.pitch=THREE.MathUtils.damp(s.pitch,s.pitchGoal,17,dt);
+    }
+    const c=Math.cos(s.orbit),u=Math.sin(s.orbit),moveX=input.x*c+input.z*u,moveZ=input.z*c-input.x*u;
+    s.age+=dt;let arrived=null,dx=moveX,dz=moveZ,aimYaw=null,pace=input.run?2.65:1.45;
     if(magnitude>.13){
-      path=null;headingTo=null;s.partner=null;aimYaw=Math.atan2(input.x,input.z);
+      path=null;headingTo=null;s.partner=null;aimYaw=Math.atan2(moveX,moveZ);
       pace*=THREE.MathUtils.smoothstep(Math.cos(s.yaw-aimYaw),.12,.91);
     }
     else if(path){
@@ -87,7 +99,7 @@ export function pubWalk(floor,driver,people,camera){
     }
     if(magnitude>.13 || (!path && !arrived)){
       const norm=Math.max(1,magnitude),ease=1-Math.exp(-dt*(magnitude?7:13));
-      s.vx+=(input.x*pace/norm-s.vx)*ease;s.vz+=(input.z*pace/norm-s.vz)*ease;
+      s.vx+=(moveX*pace/norm-s.vx)*ease;s.vz+=(moveZ*pace/norm-s.vz)*ease;
     }
     let x=s.x+s.vx*dt,z=s.z+s.vz*dt;
     // Slide along a guest's shoulder when brushing past them. A direct

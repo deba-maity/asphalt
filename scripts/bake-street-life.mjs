@@ -13,6 +13,7 @@ const updateWalks=process.argv.includes("--update-walks");
 const staging=resolve(process.argv[2],"staging");
 const crew = process.argv.includes("--crew");
 const getaway = process.argv.includes("--getaway");
+const hotel = process.argv.includes("--hotel");
 const out=fileURLToPath(new URL(getaway ? "../src/models/getaway/" : crew ? "../src/models/crew/" : "../src/models/street-life/",import.meta.url));
 await mkdir(out,{recursive:true});
 await MeshoptSimplifier.ready;
@@ -304,7 +305,7 @@ function bake(doc,r,name,clip,duration,take=null) {
     animation.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(sampler));
   }
 }
-for(const name of (getaway ? ["courier","lookout"] : crew ? ["mira","vega","hana","sable","jules","noor"] : ["vendor","pedestrian","commuter","beagle"])) {
+for(const name of (hotel ? ["marlow-porter"] : getaway ? ["courier","lookout"] : crew ? ["mira","vega","hana","sable","jules","noor"] : ["vendor","pedestrian","commuter","beagle"])) {
   const pedestrian=name==="pedestrian" || name==="commuter";
   if(updateWalks && !pedestrian)continue;
   const doc=await io.read(join(updateWalks?out:staging,name+".glb"));

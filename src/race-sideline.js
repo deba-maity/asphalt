@@ -1,15 +1,5 @@
 import * as THREE from "three";
-import {decodeFilmPhoto} from "./film-photo.js";
-
-const outfits=Object.values(import.meta.glob("./cinematic/sideline/*.webp",{eager:true,query:"?url",import:"default"}));
-const photos=new Map();
-function photograph(url){
-  if(!photos.has(url)){
-    photos.set(url,decodeFilmPhoto(url).catch(error=>{photos.delete(url);throw error;}));
-  }
-  return photos.get(url);
-}
-export const warmSideline=()=>Promise.all(outfits.map(photograph));
+import {crowdSheet,outfits} from "./crowd-sheets.js";
 
 const vertex=`attribute vec3 crowdState;
 varying vec2 frameUv;varying float viewRow;varying float phase;varying vec3 shade;
@@ -29,15 +19,18 @@ const fragment=`uniform sampler2D sheet;uniform float clock,cheer;varying vec2 f
 void main(){
  float response=smoothstep(phase*.36,phase*.36+.20,cheer);
  float age=clock*(.71+phase*.26)+phase;
- float f=floor(fract(age)*12.);
+ float f=floor(fract(age)*16.);
  vec2 inset=mix(vec2(.007,.004),vec2(.993,.996),frameUv);
- vec2 base=vec2((f+inset.x)/12.,(15.-viewRow+inset.y)/16.);
- vec4 c=mix(texture2D(sheet,base),texture2D(sheet,base-vec2(0.,.5)),response);
+ vec2 base=vec2((f+inset.x)/16.,(15.-viewRow+inset.y)/16.);
+ vec4 c;
+ if(response<=0.)c=texture2D(sheet,base);
+ else if(response>=1.)c=texture2D(sheet,base-vec2(0.,.5));
+ else c=mix(texture2D(sheet,base),texture2D(sheet,base-vec2(0.,.5)),response);
  if(c.a<.37)discard;gl_FragColor=vec4(c.rgb*shade,1.);
  #include <colorspace_fragment>
 }`;
 
-// Each strip is a twelve-frame rig performance photographed from eight bearings.
+// Each strip is a sixteen-frame rig performance photographed from eight bearings.
 // All spectators sharing a wardrobe render in one draw, even on the lowest setting.
 function contactShadows(positions){
   const geometry=new THREE.PlaneGeometry(1,1);geometry.rotateX(-Math.PI/2);
@@ -56,20 +49,19 @@ function contactShadows(positions){
     mark.position.set(p.x,(p.y??0)+.015,p.z);
     mark.rotation.y=p.yaw;mark.scale.set(.82,1,.59);mark.updateMatrix();mesh.setMatrixAt(i,mark.matrix);
   }
-  mesh.name="Spectator foot shadows";mesh.frustumCulled=false;return mesh;
+  mesh.name="Spectator foot shadows";mesh.computeBoundingSphere();return mesh;
 }
 
-export function raceSideline(parent,positions){
+export function raceSideline(parent,positions,renderer){
   const group=new THREE.Group();parent.add(group);
   const clock={value:0},cheer={value:0},meshes=[],textures=[];
   const contact=contactShadows(positions);group.add(contact);
   const dummy=new THREE.Object3D(),pending=[],ready=[];let closed=false;
-  for(const [outfit,url] of outfits.entries()){
+  for(const [outfit,wardrobe] of outfits.entries()){
     const people=positions.filter((_,i)=>i%outfits.length===outfit);if(!people.length)continue;
     const geometry=new THREE.PlaneGeometry(1,1);
     const state=new Float32Array(people.length*3);geometry.setAttribute("crowdState",new THREE.InstancedBufferAttribute(state,3));
-    const sheet=new THREE.Texture();sheet.colorSpace=THREE.SRGBColorSpace;sheet.generateMipmaps=false;sheet.minFilter=THREE.LinearFilter;textures.push(sheet);
-    const material=new THREE.ShaderMaterial({uniforms:{clock,cheer,sheet:{value:sheet}},vertexShader:vertex,fragmentShader:fragment});
+    const material=new THREE.ShaderMaterial({uniforms:{clock,cheer,sheet:{value:null}},vertexShader:vertex,fragmentShader:fragment});
     const mesh=new THREE.InstancedMesh(geometry,material,people.length);
     for(const [i,p] of people.entries()){
       const variation=Math.abs(Math.sin(i*31.71+outfit*17.3)),height=.90+variation*.17;
@@ -77,17 +69,18 @@ export function raceSideline(parent,positions){
       mesh.setColorAt(i,new THREE.Color(.86+variation*.14,.85+Math.abs(Math.cos(i+outfit))*.14,.86+.14*(1-variation)));
       state.set([p.yaw,variation,height],i*3);
     }
-    mesh.frustumCulled=false;mesh.visible=false;group.add(mesh);meshes.push(mesh);
-    pending.push(photograph(url).then(({image,flipY})=>{
-      if(closed)return;
-      sheet.image=image;sheet.flipY=flipY;sheet.needsUpdate=true;ready.push(mesh);
+    mesh.computeBoundingSphere();mesh.boundingSphere.radius+=2.4;
+    mesh.visible=false;group.add(mesh);meshes.push(mesh);
+    pending.push(crowdSheet(wardrobe,renderer).then(lease=>{
+      if(closed){lease.release();return;}
+      textures.push(lease);material.uniforms.sheet.value=lease.texture;ready.push(mesh);
     }));
   }
-  return {group,ready:Promise.allSettled(pending),update(time,energy){
+  return {group,ready:Promise.allSettled(pending),reveal(){for(const mesh of ready)mesh.visible=true;ready.length=0;},update(time,energy){
       clock.value=time;cheer.value=energy;
       if(ready.length)ready.shift().visible=true;
     },
-    dispose(){closed=true;ready.length=0;group.removeFromParent();contact.dispose();contact.geometry.dispose();contact.material.dispose();for(const m of meshes){m.dispose();m.geometry.dispose();m.material.dispose();}for(const t of textures)t.dispose();}};
+    dispose(){closed=true;ready.length=0;group.removeFromParent();contact.dispose();contact.geometry.dispose();contact.material.dispose();for(const m of meshes){m.dispose();m.geometry.dispose();m.material.dispose();}for(const lease of textures)lease.release();}};
 }
 
 export function roadSpectators(){
@@ -101,9 +94,22 @@ export function roadSpectators(){
   return places;
 }
 
+// The opposite sidewalk is a clean location plate. Put the people in
+// front of its windows so they move against the building as the camera travels.
+export function curbSpectators(){
+  const people=[];
+  for(const [x,z,count] of [[-11.9,11.94,4],[-7.1,11.42,5],[-2.46,12.23,3],[2.47,11.62,5],[7.42,12.06,4],[11.32,11.49,3]]){
+    for(let i=0;i<count;i++){
+      const angle=i*2.36+x*.31;
+      people.push({x:x+Math.sin(angle)*1.07,z:z+.54*Math.cos(angle),yaw:Math.PI+.72*Math.sin(angle)});
+    }
+  }
+  return people;
+}
+
 export function pubSpectators(){
   const places=[];
-  for(const [x,z,yaw] of [[3.74,-7.15,.08],[6.35,-7.14,-.23],[1.04,-5.34,1.18],[6.65,-4.71,-.73],[7.1,-3.85,-1.22],[-1.81,-5.04,.72]])places.push({x,z,yaw});
+  for(const [x,z,yaw] of [[6.35,-7.14,-.23],[1.04,-5.34,1.18],[6.65,-4.71,-.73],[7.1,-3.85,-1.22],[-1.81,-5.04,.72]])places.push({x,z,yaw});
   for(let i=0;i<24;i++){
     const near=i%2===0,x=-4.8-Math.floor(i/2)*.82+.23*Math.cos(i*3.6);
     places.push({x,z:(near?-.92:5.95)+.43*Math.sin(i*4.1),yaw:(near?0:Math.PI)+.34*Math.sin(i*2.82)});

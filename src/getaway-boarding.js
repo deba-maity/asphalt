@@ -78,6 +78,8 @@ export class GetawayBoarding {
       return;
     }
     const t=clamp(time,0,departureSeconds(game));
+    const wind=game.reducedMotion?0:1-smooth(t,.37,1.32);
+    this.props.flutter(t+10.5,wind,.91*wind);
     const lightTurn=game.reducedMotion?.32:.5-.5*Math.cos(t*4.5);
     this.reflector.color.setRGB(.16+.65*lightTurn,.21+.13*(1-lightTurn),.83-.59*lightTurn);
     this.reflector.intensity=game.reducedMotion?5:6+3*Math.sin(t*3.7);
@@ -197,6 +199,8 @@ export class GetawayBoarding {
   dismount(game,time){
     const player=game.player,car=player.mesh,bike=player.spec.kind==="bike";
     const t=clamp(time,0,dismountSeconds),w=this.doors?.halfWidth??.50,z=this.doors?.doorZ??.03;
+    const breeze=game.reducedMotion?0:smooth(t,.74,1.85);
+    this.props.flutter(time,breeze*.73,breeze);
     const open=smooth(t,0,.60)*(1-smooth(t,1.55,2.31));this.doors?.open(open,open);
     if(this.pillion)this.pillion.visible=!this.actors[0] && t<.49;
     if(this.rider)this.rider.visible=!this.actors[1] && t<.30;

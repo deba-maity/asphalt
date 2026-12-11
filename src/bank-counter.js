@@ -28,47 +28,63 @@ export function counterSnatch(bank,actor,box,bronze){
   material.map.colorSpace=THREE.SRGBColorSpace;
   const face=new THREE.Mesh(new THREE.PlaneGeometry(.086,.052),material);card.add(face);
   box(card,bronze,0,.032,-.002,.019,.015,.005);
-  const point=new THREE.Vector3(),palm=new THREE.Vector3(),head=new THREE.Vector3();
+  const point=new THREE.Vector3(),palm=new THREE.Vector3(),head=new THREE.Vector3(),pole=new THREE.Vector3();
+  const across=new THREE.Vector3(),fingers=new THREE.Vector3();
+  const up=new THREE.Vector3(0,1,0),nib=new THREE.Vector3(-.34,.77,-.49).normalize();
+  const upright=new THREE.Quaternion().setFromUnitVectors(up,nib),flat=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.PI*.5);
   return (t,courier,lookout,reduced)=>{
     if(actor)actor.root.visible=t<4.7;
     card.visible=!!actor && t<4.7;pen.visible=t<4.7;
     if(t>=4.7)return;
-    const shock=smooth(t,.79,1.03);
-    const retract=smooth(t,1.69,2.07);
+    const notice=smooth(t,.29,.54),flinch=smooth(t,.43,.77)*(1-smooth(t,1.13,1.79));
+    const guard=smooth(t,.55,1.23)*(1-smooth(t,2.94,3.69));
+    const crouch=smooth(t,3.03,4.51),watch=smooth(t,2.40,3.37);
+    const tremor=reduced?0:.007*Math.sin((t-.61)*21)*Math.exp(-Math.max(0,t-.61)*2.1)*guard;
     lamp.color.setHex(t<1.66?0x4b302d:reduced || Math.sin((t-1.66)*7.1)>.23?0xff6143:0x882c27);
-    const roll=smooth(t,.79,1.54),drop=Math.max(0,t-1.54),age=Math.min(.70,drop);
-    const first=Math.sqrt(2*1.12/9.81),bounce=Math.max(0,age-first);
-    const fall=age<first?1.12-4.905*age*age:Math.max(0,1.07*bounce-4.905*bounce*bounce);
-    pen.position.set(-.86-.16*roll-.11*age,.012+fall,lerp(-.81,-.31,roll)+age*.44);
-    pen.rotation.set(.11*roll+14*age,.31+roll*.08,Math.PI*.50+.14*age);
-    if(!actor){card.visible=false;return;}
-    const flinch=shock*(1-smooth(t,1.17,1.66));
-    const crouch=smooth(t,3.57,4.53)*(1-.47*smooth(t,7.80,9.62));
-    const shift=smooth(t,2.56,3.65);
-    actor.root.position.set(-.83-.13*shock+.11*shift,-.45*crouch,-1.42-.12*shift-.14*flinch);
-    actor.root.rotation.y=.99-1.18*smooth(t,.82,1.21)+.59*shift;
-    actor.pose(t+.58,0,0,{crouch:.28*(1-shock)+.66*crouch,look:-.24*flinch,nod:.24*(1-shock)-.21*flinch});
-    actor.enterSeat(crouch*.78,-1);
-    for(const [hand,x] of [["R",-.14],["L",.14]]){
-      point.set(-1.02+x,.095,-1.44);
-      actor.stepFoot(hand,point,0,crouch);
+    const write=Math.min(.49,t),release=smooth(t,.49,.73);
+    const roll=smooth(t,.67,1.54),age=Math.min(.74,Math.max(0,t-1.54));
+    const impact=Math.sqrt(2*1.125/9.81),bounce=Math.max(0,age-impact);
+    const fall=age<impact?1.125-4.905*age**2:Math.max(0,.99*bounce-4.905*bounce**2);
+    point.set(-.605+.052*write+.010*Math.sin(23*write),1.133,-.98+.009*Math.sin(27*write));
+    pen.position.copy(point).addScaledVector(nib,.065);
+    pen.position.x-=.19*roll+.15*age;
+    pen.position.z+=.70*roll+.52*age;
+    pen.position.y=lerp(pen.position.y,.009+fall,release)+.008*Math.sin(Math.PI*release);
+    pen.quaternion.copy(upright).slerp(flat,release);
+    pen.rotateY(.24*roll+3.68*age);pen.rotateX(.18*roll+5.47*age);
+    if(!actor)return;
+    actor.root.position.set(-.83-.10*flinch+.06*watch,-.36*crouch,-1.43-.115*flinch-.12*watch);
+    actor.root.rotation.y=.51-.47*notice-.25*watch;
+    actor.pose(t+.58,0,0,{crouch:.25*(1-notice)+.63*crouch,nod:.20*(1-notice)-.12*flinch});
+    actor.expression({brow:.84*flinch+.31*guard,asymmetry:-.37*guard,squint:.52*crouch,inhaling:.94*flinch+.19*Math.sin(t*5.1)*guard});
+    for(const [side,sign] of [["R",-1],["L",1]]){
+      point.set(-.83+sign*.14,actor.ankleHeight[side],-1.44-sign*.02);
+      actor.stepFoot(side,point,0,crouch);
     }
-    const intercept=smooth(t,1.04,1.47);
-    point.set(lerp(-.65+.023*Math.sin(t*15),-1.10,intercept),1.17+.12*Math.sin(intercept*Math.PI),lerp(-.98,-.69,intercept));
-    actor.root.localToWorld(palm.set(-.24,1.24+.19*flinch,.23));
-    point.lerp(palm,retract);actor.reachFor("R",point);actor.grasp("R",.16+.43*flinch);
-    const press=smooth(t,1.37,1.68)*(1-smooth(t,1.82,2.35));
-    point.set(lerp(-.39,-.40,press),1.192-.021*press,lerp(-1.19,-1.14,press));
-    actor.bones.Bip01LHand.getWorldPosition(palm).lerp(point,1-smooth(t,3.52,4.38));
-    actor.reachFor("L",palm);
-    courier.bones.Bip01LEye.getWorldPosition(head);
-    point.set(-.54,1.13,-1.12).lerp(head,smooth(t,.76,1.17));
-    lookout.bones.Bip01REye.getWorldPosition(head);point.lerp(head,smooth(t,2.83,3.30));
-    actor.attend(point,.92);actor.speak("clerk-alarm",t-1.48,0);
+    // The pen remains between thumb and index until his fingers open.
+    // His writing arm recoils first. The other palm follows at chest level.
+    point.set(-.605+.052*write+.010*Math.sin(23*write),1.133,-.98+.009*Math.sin(27*write)).addScaledVector(nib,.047);
+    actor.root.localToWorld(head.set(-.28,1.43+.088*flinch+tremor,.25-.08*flinch));
+    point.lerp(head,smooth(t,.46,1.03));
+    actor.root.localToWorld(pole.set(-.44,1.09,.08));
+    across.set(.99,.08,.04).applyQuaternion(actor.root.quaternion);
+    fingers.set(-.08,.96,.16).applyQuaternion(actor.root.quaternion);
+    actor.turnPalm("R",across,fingers,guard*.93);
+    actor.holdHand("R",point,pole,.29);actor.grasp("R",.47*(1-release)+.19*crouch);actor.pinch("R",.011,(1-release)*.78);
+    actor.root.localToWorld(point.set(.27,1.34+.11*flinch+tremor,.25));
+    actor.bones.Bip01LHand.getWorldPosition(palm);
+    palm.lerp(point,smooth(t,.73,1.36)*(1-.79*crouch));
+    actor.root.localToWorld(pole.set(.40,1.08,.07));
+    actor.reachFor("L",palm,pole,.22);
+    across.set(-1,.06,0).applyQuaternion(actor.root.quaternion);
+    actor.turnPalm("L",across,fingers,guard*.80);
+    lookout.bones.Bip01LEye.getWorldPosition(head);
+    point.set(-.57,1.13,-1.01).lerp(head,notice);
+    courier.bones.Bip01REye.getWorldPosition(head);point.lerp(head,watch);
+    actor.attend(point,.80,1);actor.speak("clerk-alarm",t-.86);
     actor.bones.Bip01LClavicle.getWorldPosition(point);actor.bones.Bip01RClavicle.getWorldPosition(head);
     card.position.lerpVectors(point,head,.5);
-    card.rotation.set(.05+flinch*.09,actor.root.rotation.y,.03+.08*flinch);
+    card.rotation.set(.055+flinch*.10,actor.root.rotation.y,.035+.07*flinch);
     card.translateX(.087);card.translateY(-.115);card.translateZ(.097);
-    card.visible=true;
   };
 }

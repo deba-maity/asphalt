@@ -34,10 +34,10 @@ try{
   await press(0);await page.waitForFunction(id=>document.querySelector(".pub-controls")?.dataset.person===id,second);
   const choices=panel.locator(".pub-choices:visible");await choices.waitFor();
   for(const direction of [15,15,13,15,13,14]){
-    if(await focused()==="so what happens if we win?")break;
+    if(await focused()==="you riding with me?")break;
     await press(direction);
   }
-  assert.equal(await focused(),"so what happens if we win?");
+  assert.equal(await focused(),"you riding with me?");
   await press(0);await page.waitForFunction(id=>localStorage.getItem("nightshift-co-driver")===id,second);
   await page.locator('.street-film[data-shot="boarding"]').waitFor();
   await page.waitForFunction(()=>window.__nightshift.game.phase==="play",null,{timeout:90000});

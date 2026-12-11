@@ -9,7 +9,7 @@ const poses={
   F:[.049,-.0006,.0018,.0055,-.0053], G:[.037,.0025,.0037,-.0008,.0003],
   H:[.091,.0014,-.0017,0,.0014],
 };
-export function sampleSpeech(line,seconds,out){
+export function sampleSpeech(line,seconds,out,timing){
   const track=tracks[line];
   if(!track || seconds<0)return false;
   const t=seconds*100;
@@ -20,6 +20,7 @@ export function sampleSpeech(line,seconds,out){
   const anticipation=Math.min(6,(next[0]-track[lo][0])*.62);
   let blend=anticipation?Math.max(0,Math.min(1,(t-next[0]+anticipation)/anticipation)):0;
   blend=blend*blend*(3-2*blend);
+  if(timing){timing.from=track[lo][1];timing.to=next[1];timing.blend=blend;}
   for(let i=0;i<out.length;i++)out[i]=a[i]+(b[i]-a[i])*blend;
   return true;
 }

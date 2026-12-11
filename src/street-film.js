@@ -7,9 +7,11 @@ import {powertrain} from "./powertrain.js";
 import {playVoice,warmVoice} from "./street-meet.js";
 import {meetWalkControls} from "./meet-walk.js";
 import pubWords from "./cinematic/pub-lines.json" with {type:"json"};
-import {finishLength,heldFinishPicture,streetSequence} from "./street-sequence.js";
+import {finishLength,finishShot,heldFinishPicture,streetSequence} from "./street-sequence.js";
 
 export const meetPoster=new URL("./cinematic/mercer-meet-cover.webp",import.meta.url).href;
+const meetPortrait=new URL("./cinematic/mercer-meet-cover-portrait.webp",import.meta.url).href;
+const finishPortrait=new URL("./cinematic/street-finish-portrait.webp",import.meta.url).href;
 const mixes={
   party:new URL("./cinematic/street-party-mix.mp3",import.meta.url).href,
   finish:new URL("./cinematic/street-finish-mix.mp3",import.meta.url).href,
@@ -43,6 +45,15 @@ export function prepareStreetOpening(config){
     while(!slot.cancelled){
       await new Promise(requestAnimationFrame);
       if(!slot.cancelled && stage.prepareOpening(!slot.claimed)){
+        // Pre-draw the kitchen and the playable floor as well as the dance.
+        // Each angle reveals different skinned meshes and field-of-view bounds.
+        if(!config.reducedMotion){
+          for(const t of [1.28,2.13]){
+            stage.draw("party",t,sequence);
+            await stage.waitForPicture();
+            if(slot.cancelled)return null;
+          }
+        }
         stage.draw("party",0,sequence,null,config.reducedMotion);
         await stage.waitForPicture();
         return slot.cancelled?null:stage;
@@ -79,7 +90,15 @@ export function prepareStreetFinish(config){
     while(!slot.cancelled){
       await new Promise(requestAnimationFrame);
       if(!slot.cancelled && stage.prepareFinish()){
-        await stage.waitForPicture();
+        // The close portrait, crowd greeting and carried couple each expose
+        // different meshes. Bind these angles on separate GPU turns while
+        // the race is underway, then leave the arrival shot on the canvas.
+        const shots=config.person && !config.reducedMotion?[7.62,13.82,22.52,0]:[0];
+        for(const time of shots){
+          if(slot.cancelled)return null;
+          stage.draw("finish",time);
+          await stage.waitForPicture();
+        }
         return slot.cancelled?null:stage;
       }
     }
@@ -100,6 +119,8 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   screen.className="street-film screen";screen.dataset.chapter=kind;
   screen.setAttribute("aria-label",opening?"Mercer Yard street meet":"After the finish");
   screen.innerHTML='<img class="street-film-image" alt=""><canvas aria-hidden="true" hidden></canvas><div class="film-matte"></div><div class="film-caption" aria-live="polite"></div><button type="button" class="skip-film">Skip scene</button>';
+  const curtain=opening?null:document.createElement("div");
+  if(curtain){curtain.className="film-fade";curtain.setAttribute("aria-hidden","true");screen.append(curtain);}
   layer.append(screen);
   const config={spec,color,person,district,compact,balanced,reducedMotion};
   const slot=opening?prepareStreetOpening(config):prepareStreetFinish(config);
@@ -107,7 +128,13 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   else finishReservation=null;
   slot.canvas.hidden=true;slot.canvas.setAttribute("aria-hidden","true");screen.querySelector("canvas").replaceWith(slot.canvas);
   const canvas=screen.querySelector("canvas"),image=screen.querySelector("img"),caption=screen.querySelector(".film-caption");
-  image.src=opening?meetPoster:finishPoster;
+  function fitCover(){
+    if(image.hidden)return;
+    const portrait=screen.clientWidth<screen.clientHeight;
+    const src=opening?(portrait?meetPortrait:meetPoster):(portrait?finishPortrait:finishPoster);
+    if(image.src!==src)image.src=src;
+  }
+  fitCover();
   screen.setAttribute("aria-busy","true");
   caption.textContent=opening?"Loading the street meet…":"Loading the finish scene…";
   const skip=screen.querySelector("button");
@@ -127,6 +154,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   ];
   let lines=opening?sequence.lines:finishLines,end=opening?sequence.grid:finishLength(won,person);
   const mix=new Audio(mixes[kind]);mix.loop=opening;
+  let barRoom=null;
   const beltSounds=opening && spec.kind!=="bike"?Array.from({length:2},()=>new Audio(new URL("./cinematic/cabin-buckle.mp3",import.meta.url).href)):[];
   let nextBelt=0;
   const shoes=shoeSounds(),closeSound=!opening && won && person?kissFoley():null;
@@ -153,10 +181,10 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   const movement=pub?meetWalkControls(canvas,events.signal,()=>stage && time<sequence.depart,(x,y)=>{
     enterPub();if(pub.shown)stage.pub.hit(x,y);
   }):null;
-  let reducedTime=0,lastPicture=-1;
+  let reducedTime=0,lastPicture=-1,lastFade=-1;
   // Shorten the silent journey in reduced motion. Give the crowd line,
   // invitation, kiss and driver's reply their recorded duration.
-  const finishEdit=[[0,0],[1.85,3.05],[4.45,7.12],[15.38,18.05],[17.87,21.2]];
+  const finishEdit=[[0,0],[1.85,3.05],[4.45,7.12],[15.38,18.05],[18.64,24.9]];
   function reducedFinish(t){
     for(let i=1;i<finishEdit.length;i++){
       const [end,sourceEnd]=finishEdit[i],[start,sourceStart]=finishEdit[i-1];
@@ -166,19 +194,21 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   }
   const resize=()=>stage?.resize(screen.clientWidth||960,screen.clientHeight||540);
   const observer=new ResizeObserver(()=>{
-    if(!closed && stage && resize())drawFrame(lastPicture<0?time:lastPicture,pub?.line);
+    if(closed)return;
+    fitCover();
+    if(stage && resize())drawFrame(lastPicture<0?time:lastPicture,pub?.line);
   });
   observer.observe(screen);
   function play(item){if(item && audio() && !document.hidden)item.play().catch(()=>{});}
   function close(){
     if(closed)return;
     closed=true;if(!stage){slot.cancelled=true;cancelFilmCanvas(slot.canvas);slot.stage?.dispose();}cancelAnimationFrame(frame);observer.disconnect();events.abort();
-    pub?.close();mix.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();closeSound?.pause();for(const clip of beltSounds)clip.pause();stage?.dispose();screen.remove();
+    pub?.close();mix.pause();barRoom?.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();closeSound?.pause();for(const clip of beltSounds)clip.pause();stage?.dispose();screen.remove();
     for(const el of previous)el.inert=false;
   }
   function finish(skipped){if(closed)return;close();done(skipped);}
-  const padMove={x:0,z:0,run:false};
-  function clearPad(){padMove.x=padMove.z=0;padMove.run=false;}
+  const padMove={x:0,z:0,lookX:0,lookY:0,run:false};
+  function clearPad(){padMove.x=padMove.z=padMove.lookX=padMove.lookY=0;padMove.run=false;}
   function drawFrame(picture,line=null){
     try{
       stage.draw(kind,picture,sequence,cue,reducedMotion,line);
@@ -196,19 +226,25 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       const elapsed=last===null?0:Math.max(0,(now-last)/1000);
       const dt=Math.min(.20,elapsed);
       const input=movement?.();
-      if(input){input.x+=padMove.x;input.z+=padMove.z;input.run||=padMove.run;}
-      if(input && (Math.abs(input.x)>.15 || Math.abs(input.z)>.15))enterPub();
+      if(input){
+        input.x+=padMove.x;input.z+=padMove.z;input.run||=padMove.run;
+        input.lookX+=padMove.lookX*dt*2.35;input.lookY+=padMove.lookY*dt*1.56;
+      }
+      if(input && (Math.abs(input.x)>.15 || Math.abs(input.z)>.15 || Math.abs(input.lookX)+Math.abs(input.lookY)>.001))enterPub();
       if(closed)return;
       if(pub?.shown)pub.tick(input,Math.min(.12,dt));
       else if(!opening && reducedMotion){reducedTime+=elapsed;time=reducedFinish(reducedTime);}
       else time+=elapsed;
       if(walkYard && !leftPub && !pub.shown && time>=2.15)enterPub();
-      if(onSetReady && (pub?.shown || time>=.65)){onSetReady();onSetReady=null;}
+      if(onSetReady && (pub?.shown || time>=2.16)){onSetReady();onSetReady=null;}
       if(onDeparture && !pub?.shown && time>=sequence.depart){onDeparture();onDeparture=null;}
       if(time>=end){finish(false);return;}
-      const shot=pub?.shown?"pub":opening?sequence.shot(time):time<3.05?"arrival":time<7.12?"exit":time<10.24?"crowd":!won || !person?"result":time<12.52?"invitation":time<15.24?"kiss":time<16.15?"departure":"hotel";
-      screen.dataset.shot=shot;
-      if(!opening)screen.style.setProperty("--scene-fade",String(Math.max(0,Math.min(1,(time-end+1.15)/1.15))));
+      const shot=pub?.shown?"pub":opening?sequence.shot(time):finishShot(time,won,person);
+      if(screen.dataset.shot!==shot)screen.dataset.shot=shot;
+      if(!opening){
+        const fade=Math.max(0,Math.min(1,(time-end+1.15)/1.15));
+        if(fade!==lastFade){curtain.style.opacity=String(fade);lastFade=fade;}
+      }
       if(explore)explore.hidden=pub.shown || time>=sequence.depart;
       const next=pub?.shown?null:lines.find(line=>time>=line.start && time<line.end)??null;
       if(cue!==next){
@@ -237,8 +273,20 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       if(!opening && reducedMotion && mix.readyState>=1 && !mix.seeking && Math.abs(mix.currentTime-time)>.31)mix.currentTime=time;
       closeSound?.sync(time,audio());
       const closeup=closeSound && time>=12.18 && time<15.64;
-      const volume=closeup ? .095 : pub?.line?.id ? .14 : cue?.speaker==="Driver" || (cue && person && cue.speaker===person.name) ? .13 : cue ? .22 : revStarted ? .29 : .51;
-      mix.volume+=(volume-mix.volume)*(1-Math.exp(-dt*6));
+      const volume=closeup ? .095 : pub?.line ? .14 : cue?.speaker==="Driver" || (cue && person && cue.speaker===person.name) ? .13 : cue ? .22 : revStarted ? .29 : .51;
+      const walk=pub?.shown?stage.pub.state:null;
+      const nearBar=walk?1/(1+.13*Math.hypot(walk.x-4.14,walk.z+5.48)**2):0;
+      if(walk && audio() && !barRoom){
+        barRoom=new Audio(new URL("./cinematic/street-room-mix.mp3",import.meta.url).href);
+        barRoom.loop=true;barRoom.volume=0;play(barRoom);
+      }
+      const blend=1-Math.exp(-dt*6);
+      if(barRoom){
+        const gain=audio() && walk?(.14+.53*nearBar)*(pub.line ? .25 : 1):0;
+        barRoom.volume+=(gain-barRoom.volume)*blend;
+        if(!walk && barRoom.volume<.005 && !barRoom.paused)barRoom.pause();
+      }
+      mix.volume+=(volume*(1-.34*nearBar)-mix.volume)*blend;
       if(opening){
         if(!boardingPlayed && time>=sequence.board-.72){
           boardingPlayed=true;boarding.volume=.58;play(boarding);
@@ -259,8 +307,8 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   document.addEventListener("visibilitychange",()=>{
     last=null;
     clearPad();pub?.paused(document.hidden);
-    if(document.hidden){mix.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();closeSound?.pause();for(const clip of beltSounds)clip.pause();}
-    else if(stage){play(mix);if(revStarted && !rev.ended)play(rev);if(boardingPlayed && time<sequence.grid && !boarding.ended)play(boarding);if(cue && !voice?.ended)play(voice);}
+    if(document.hidden){mix.pause();barRoom?.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();closeSound?.pause();for(const clip of beltSounds)clip.pause();}
+    else if(stage){play(mix);if(pub?.shown)play(barRoom);if(revStarted && !rev.ended)play(rev);if(boardingPlayed && time<sequence.grid && !boarding.ended)play(boarding);if(cue && !voice?.ended)play(voice);}
   },options);
   window.addEventListener("keydown",event=>{
     if(event.code==="Escape"){event.preventDefault();event.stopImmediatePropagation();finish(true);}
@@ -289,14 +337,16 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     if(!pub || time>=sequence.depart){clearPad();return;}
     const digital=i=>Number(!!pad.buttons[i]?.pressed);
     const x=pad.axes[0]||digital(15)-digital(14),z=pad.axes[1]||digital(13)-digital(12),walking=Math.hypot(x,z)>.19;
-    if(!stage){if(findCrew || walking)wantsPub=true;return;}
-    if(!pub.shown && (findCrew || walking)){enterPub();findCrew=false;}
+    const axis=n=>Math.abs(pad.axes[n]||0)>.16?pad.axes[n]:0,lookX=axis(2),lookY=axis(3);
+    if(!stage){if(findCrew || walking || lookX || lookY)wantsPub=true;return;}
+    if(!pub.shown && (findCrew || walking || lookX || lookY)){enterPub();findCrew=false;}
     if(!pub.shown){if(explore)explore.textContent="Explore the pub · X";return;}
     const choosing=pub.choosing;
     pub.controller(accept,back,solo,direction,findCrew);
     if(walking)pub.padMoved();
     const moving=walking && !choosing && !pub.choosing;
     padMove.x=moving?x:0;padMove.z=moving?z:0;padMove.run=moving && !!pad.buttons[10]?.pressed;
+    padMove.lookX=choosing||pub.choosing?0:lookX;padMove.lookY=choosing||pub.choosing?0:lookY;
   }
   return {close,controller,disconnect:clearPad};
 }

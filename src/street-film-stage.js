@@ -17,17 +17,21 @@ import {buildMarlow} from "./marlow-entrance.js";
 import {panorama} from "./panorama.js";
 import {conversationPerformance,finishPerformances} from "./street-performances.js";
 import {filmFleet} from "./fleet.js";
-import {finishSeconds,streetSequence} from "./street-sequence.js";
+import {finishSeconds,hotelCut,liftStart,streetSequence} from "./street-sequence.js";
 import {vehicles} from "./data.js";
 import {wetStreet} from "./wet-street.js";
 import {cabinPerformance} from "./cabin-performance.js";
 import {meetFloor,walkingRoute} from "./meet-path.js";
 import {holdDrink} from "./drink-performance.js";
 import {pubGuestMovement} from "./pub-guests.js";
+import {pubPhone} from "./pub-phone.js";
+import {fitWatch,pubDance,pubPerformance} from "./pub-performance.js";
 import {pubWalk} from "./pub-walk.js";
 import {pubWall,pubObstacles,dressPub} from "./mercer-pub.js";
-import {raceSideline,pubSpectators,warmSideline} from "./race-sideline.js";
-import {victoryKiss,promenadeStart} from "./victory-kiss.js";
+import {raceSideline,pubSpectators,curbSpectators} from "./race-sideline.js";
+import {victoryKiss} from "./victory-kiss.js";
+import {loadPubService,pubService} from "./pub-service.js";
+import {conversationCamera} from "./pub-camera.js";
 
 export const partyPlate=new URL("./cinematic/mercer-party.webp",import.meta.url).href;
 export const hotelPlate=new URL("./cinematic/marlow-hotel.webp",import.meta.url).href;
@@ -46,7 +50,6 @@ function stepRate(t,start,end){
 
 // Metres, seconds and a common ground plane keep the close-ups continuous with the wide shots.
 export async function createStreetFilm(canvas,{spec,color,person,compact=false,balanced=false,capture=false,opening=false,won=false,cancelled}){
-  const audience=opening?warmSideline().catch(()=>{}):null;
   const leadRole=person?.id||"mira";
   const crew=["vega","hana","sable","noor","jules","mira"].filter(id=>id!==leadRole);
   const crowdRoles=["driver",leadRole,crew[0],"courier",crew[1],crew[2],crew[3],crew[4]];
@@ -64,19 +67,26 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
   const mesh=(group,g,m,x=0,y=0,z=0)=>{
     geometries.push(g);const item=new THREE.Mesh(g,m);item.position.set(x,y,z);group.add(item);return item;
   };
-  let doors,soles,water,cabin,extrasCrowd,dead=false;
+  let doors,soles,water,cabin,extrasCrowd,porter,service,dead=false;
   function dispose(){
-    if(dead)return;dead=true;extrasCrowd?.dispose();water?.dispose();cabin?.dispose();doors?.dispose();soles?.dispose();
+    if(dead)return;dead=true;service?.dispose();porter?.dispose();extrasCrowd?.dispose();water?.dispose();cabin?.dispose();doors?.dispose();soles?.dispose();
     for(const actor of actors)actor.dispose();
     for(const car of cars)disposeVehicle(car);
     for(const item of new Set([...geometries,...materials,...textures]))item.dispose();
     lens?.dispose();shadowKey?.shadow.dispose();if(renderer)releaseFilmRenderer(renderer);
   }
   try{
-    const plates=[partyPlate,opening?null:hotelPlate,asphalt,curbPlate,sidePlate,skyPlate,opening?null:lobbyPlate,opening?pubWall:null];
+    const hasLobby=!opening && !!person;
+    const plates=[partyPlate,hasLobby?hotelPlate:null,asphalt,curbPlate,sidePlate,skyPlate,hasLobby?lobbyPlate:null,opening?pubWall:null];
+    plates.push(opening?new URL("./cinematic/walnut.webp",import.meta.url).href:null,
+      opening?new URL("./cinematic/oxblood-leather.webp",import.meta.url).href:null,opening || hasLobby?new URL("./cinematic/brushed-brass.webp",import.meta.url).href:null,
+      hasLobby?new URL("./cinematic/marlow-pavement.webp",import.meta.url).href:null,hasLobby?new URL("./cinematic/marlow-terrazzo.webp",import.meta.url).href:null,
+      opening?new URL("./cinematic/vega-garage-photo.webp",import.meta.url).href:null);
     const beforeRig=capture?null:sceneBuildTurns(()=>!!cancelled?.());
     const assets=await Promise.allSettled([...crowdRoles.map((role,i)=>getawayPerformer(role,i<2 || i===5 || !opening && i===3,beforeRig)),...plates.map(url=>url?filmPhotoTexture(url):null),
-      loadVehicleDetail(spec,true),loadVehicleDetail(extras,true),filmLight("meet"),heroDetail?.load(true),Promise.all([opening?loadDuet():null,loadStreetPerformances(opening),audience]),opening?loadVehicleDetail(competitor,true):null]);
+      loadVehicleDetail(spec,true),loadVehicleDetail(extras,true),filmLight("meet"),heroDetail?.load(true),Promise.allSettled([opening?loadDuet():null,loadStreetPerformances(opening),!opening && person?getawayPerformer("porter",false,beforeRig):null,opening?loadPubService().catch(()=>null):null]),opening?loadVehicleDetail(competitor,true):null]);
+    const performances=assets.at(-2).value??[];
+    porter=performances[2]?.value;
     for(const [i,result] of assets.entries()){
       if(result.status!=="fulfilled")continue;
       if(!result.value)continue;
@@ -84,7 +94,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       else if(i<crowdRoles.length+plates.length)textures.push(result.value);
     }
     if(cancelled?.()){dispose();return null;}
-    const failed=assets.find(a=>a.status==="rejected");if(failed)throw failed.reason;
+    const failed=[...assets,...performances].find(a=>a.status==="rejected");if(failed)throw failed.reason;
     // A car or course can change during a download. Allocate the GPU context
     // only for the selection that will actually reach the screen.
     renderer=filmRenderer(canvas,()=>new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:capture,powerPreference:"high-performance"}));
@@ -92,21 +102,28 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
     lens=compact?null:createCinematicLens(renderer);
-    const [duet,takes]=assets.at(-2).value;
+    const [duet,takes]=performances.map(result=>result.value);
     const converse=conversationPerformance(takes.talk);
     const danceSamples=[new Float32Array(37),new Float32Array(37)];
     scene.environment=assets.at(-4).value;
-    const [partyMap,hotelMap,roadMap,curbMap,sideMap,skyMap,lobbyMap,pubMap]=assets.slice(crowdRoles.length,crowdRoles.length+plates.length).map(result=>result.value);
+    const [partyMap,hotelMap,roadMap,curbMap,sideMap,skyMap,lobbyMap,pubMap,walnut,leather,brassMap,pavingMap,tileMap,phoneMap]=assets.slice(crowdRoles.length,crowdRoles.length+plates.length).map(result=>result.value);
     scene.add(...actors.map(a=>a.root));
     const sky=panorama(skyMap);scene.add(sky);
     geometries.push(sky.geometry);materials.push(sky.material);
     for(const map of textures)map.colorSpace=THREE.SRGBColorSpace;
     const party=new THREE.Group(),hotel=new THREE.Group();scene.add(party,hotel);
-    if(opening){dressPub(party,pubMap,{mesh,std,basic,textures,geometries});extrasCrowd=raceSideline(party,pubSpectators());}
-    const entrance=opening?null:buildMarlow(hotel,hotelMap,lobbyMap,{mesh,std,basic,geometries});
-    scene.add(new THREE.HemisphereLight(0xffe5d2,0x4b3f48,1.02));
+    if(opening){
+      dressPub(party,pubMap,{walnut,leather,brassMap,mesh,std,basic,textures,geometries});
+      const template=performances[3]?.value;
+      if(template)service=pubService(party,template,{mesh,std,geometries});
+    }
+    const spectators=curbSpectators();if(opening)spectators.push(...pubSpectators());
+    extrasCrowd=raceSideline(scene,spectators,renderer);
+    const entrance=hasLobby?buildMarlow(hotel,hotelMap,lobbyMap,{brassMap,pavingMap,tileMap,mesh,std,basic,geometries},porter):null;
+    const skyFill=new THREE.HemisphereLight(0xe7dcde,0x443940,.88),rigLights=[];
+    scene.add(skyFill);
     for(const [c,k,x,y,z] of [[0xffcc98,1.76,-5,7,4],[0x92bcff,1.35,5,5,-5],[0xf3a36d,.75,-7,3,-7]]){
-      const light=new THREE.DirectionalLight(c,k);light.position.set(x,y,z);scene.add(light);
+      const light=new THREE.DirectionalLight(c,k);light.position.set(x,y,z);scene.add(light);rigLights.push(light);
       if(!compact && !shadowKey){
         shadowKey=light;light.castShadow=true;light.shadow.mapSize.setScalar(balanced?512:1024);
         Object.assign(light.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:30});
@@ -114,14 +131,39 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
         renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       }
     }
+    const streetKey=new THREE.Color(0xffcfaa),insideKey=new THREE.Color(0xffd7a0);
+    const streetRim=new THREE.Color(0xa0c5ff),insideRim=new THREE.Color(0xf3c597);
+    const nearSign=new THREE.Color(0xe58b78),streetBounce=new THREE.Color(0xeca183);
     roadMap.wrapS=roadMap.wrapT=THREE.RepeatWrapping;roadMap.repeat.set(9,9);
     mesh(scene,new THREE.PlaneGeometry(90,75),basic(0x6e6361,{map:roadMap}),0,-.016,0).rotation.x=-Math.PI/2;
+    function locationPanel(w,h,bottom,top){
+      const geometry=new THREE.PlaneGeometry(w,h),uv=geometry.attributes.uv;
+      for(let i=0;i<uv.count;i++)uv.setY(i,lerp(bottom,top,uv.getY(i)));
+      return geometry;
+    }
     function setWall(group,map,width,cut,depth){
       const height=width*941/1672;
-      const top=map.clone();top.repeat.y=cut;top.offset.y=1-cut;top.needsUpdate=true;textures.push(top);
-      mesh(group,new THREE.PlaneGeometry(width,height*cut),basic(0xffffff,{map:top,toneMapped:false}),0,height*cut/2,-8.5);
-      const floor=map.clone();floor.repeat.y=1-cut;floor.needsUpdate=true;textures.push(floor);
-      const reflection=mesh(group,new THREE.PlaneGeometry(width,depth),basic(0xe7e5ed,{map:floor,toneMapped:false,transparent:true,opacity:.83}),0,-.012,-8.5+depth/2);
+      mesh(group,locationPanel(width,height*cut,1-cut,1),basic(0xffffff,{map,toneMapped:false}),0,height*cut/2,-8.5);
+      // Keep the broad coloured reflections from the location plate, but
+      // give the pavement world-scale aggregate under shoes and tyres.
+      const pavement=ownMaterial(new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{
+        location:{value:map},aggregate:{value:roadMap},
+      },vertexShader:`varying vec2 plateUV;varying vec3 ground;
+        void main(){plateUV=uv;ground=(modelMatrix*vec4(position,1.)).xyz;
+          gl_Position=projectionMatrix*viewMatrix*vec4(ground,1.);}`,
+        fragmentShader:`uniform sampler2D location,aggregate;varying vec2 plateUV;varying vec3 ground;
+        void main(){
+          vec3 photo=texture2D(location,plateUV).rgb;
+          float grain=dot(texture2D(aggregate,ground.xz*.51).rgb,vec3(.2126,.7152,.0722));
+          float fine=clamp((grain-.035)*4.,-.12,.47);
+          vec3 eye=normalize(cameraPosition-ground);
+          float grazing=1.-min(1.,abs(eye.y));
+          float gloss=.54+.37*grazing*grazing;
+          vec3 base=vec3(.029,.029,.034)*(.65+3.*grain);
+          gl_FragColor=vec4(base+photo*(gloss+fine),.94);
+          #include <colorspace_fragment>
+        }`}));
+      const reflection=mesh(group,locationPanel(width,depth,0,1-cut),pavement,0,-.012,-8.5+depth/2);
       reflection.rotation.x=-Math.PI/2;
     }
     setWall(party,partyMap,31,.635,21);
@@ -130,9 +172,8 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       receiver.rotation.x=-Math.PI/2;receiver.receiveShadow=true;
     }
     function shopfront(map,width,cut,x,z,yaw){
-      const top=map.clone();top.repeat.y=cut;top.offset.y=1-cut;top.needsUpdate=true;textures.push(top);
       const h=width*.5625*cut;
-      mesh(scene,new THREE.PlaneGeometry(width,h),basic(0xccc7ce,{map:top,toneMapped:false}),x,h*.5,z).rotation.y=yaw;
+      mesh(scene,locationPanel(width,h,1-cut,1),basic(0xccc7ce,{map,toneMapped:false}),x,h*.5,z).rotation.y=yaw;
     }
     shopfront(curbMap,35,.65,0,13.5,Math.PI);
     for(const sign of [-1,1]){
@@ -148,6 +189,8 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     function shadow(width,depth){
       const s=mesh(scene,new THREE.PlaneGeometry(width,depth),shade);s.rotation.x=-Math.PI/2;s.renderOrder=1;return s;
     }
+    const porterShadow=porter?shadow(.95,.63):null;
+    if(porterShadow)hotel.add(porterShadow);
     const steel=std(0x2b3035,{metalness:.45}), cone=std(0x14191c),gold=std(0xc88b53,{metalness:.72,roughness:.38});
     for(const x of [-6.7,6.65]){
       mesh(party,new THREE.CylinderGeometry(.27,.37,.09,16),steel,x,.045,-5.4);
@@ -166,7 +209,6 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     wash.position.copy(barrel.position);party.add(wash,wash.target);
     const boothX=-.23,boothZ=-5.64;
     mesh(party,new THREE.BoxGeometry(1.78,.10,.72),steel,boothX,1.03,boothZ);
-    mesh(party,new THREE.BoxGeometry(1.65,.86,.45),cone,boothX,.48,boothZ);
     const discs=[];
     for(const direction of [-1,1]){
       const x=boothX+direction*.49;
@@ -174,7 +216,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       const disc=mesh(party,new THREE.CylinderGeometry(.19,.19,.016,32),cone,x,1.15,boothZ);
       mesh(disc,new THREE.BoxGeometry(.055,.006,.019),gold,.067,.012,0);discs.push(disc);
     }
-    dressDeck(party,discs,boothX,boothZ,{mesh,std,basic,textures});
+    dressDeck(party,discs,boothX,boothZ,{mesh,std,basic,textures,geometries});
     const meters=[],knobs=[],led=basic(0xe2a68a,{toneMapped:false});
     for(const s of [-1,1]){
       const slider=mesh(party,new THREE.BoxGeometry(.050,.025,.043),gold,boothX+.17*s,1.15,boothZ+.04);knobs.push(slider);
@@ -189,15 +231,17 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     mesh(phone,new THREE.BoxGeometry(.075,.15,.014),steel);
     mesh(phone,new THREE.PlaneGeometry(.065,.135),basic(0x889caf),0,0,.008);
 
-    const car=createVehicle(spec,color,false,!!heroDetail),parked=createVehicle(extras,"#713c52");
+    const car=createVehicle(spec,color,false,!!heroDetail),parked=createVehicle(extras,opening?"#376d51":"#713c52");
     cars.push(car,parked);scene.add(car);party.add(parked);
     car.rotation.y=Math.PI/2;parked.rotation.y=.73;parked.position.set(-7.55,0,-5.48);
     alignVehicleToSurface(car);alignVehicleToSurface(parked);
     let rival=null,rivalRest=0,rivalShadow=null;
     if(opening){
       rival=createVehicle(competitor,"#cb7e3c");alignVehicleToSurface(rival);
-      rivalRest=rival.position.y;cars.push(rival);party.add(rival);
+      rivalRest=rival.position.y;rival.position.set(10.9,rivalRest,4.77);
+      cars.push(rival);party.add(rival);
       rivalShadow=shadow(3.4,5.7);rival.rotation.y=Math.PI/2;rivalShadow.rotation.z=rival.rotation.y;
+      rivalShadow.position.set(rival.position.x,.009,rival.position.z);
     }
     water=wetStreet(party,car,rival,!compact && !balanced && !!lens,opening?partyMap:null);
     const carRest=car.position.y;doors=spec.kind==="bike"?null:rigBoardingDoors(car);
@@ -243,10 +287,25 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     const carBlock=[1.05+Math.min(...bounds)-.18,1.05+Math.max(...bounds)+.18,partyCarZ-front+.20,partyCarZ+front-.20];
     const cameraHull=new THREE.Box3(v(carBlock[0],0,carBlock[2]),v(carBlock[1],spec.kind==="bike"?1.24:1.61,carBlock[3]));
     const sight=new THREE.Ray(),intercept=v();
+    const pubCameraBlocks=[cameraHull,
+      new THREE.Box3(v(-8.30,0,-6.90),v(-5.12,1.53,-4.58)),
+      new THREE.Box3(v(.21,0,-3.42),v(.51,3.36,-3.09)),
+      new THREE.Box3(v(7.57,0,-3.42),v(7.87,3.36,-3.09)),
+      new THREE.Box3(v(-16,0,-8.75),v(16,6,-7.91))];
     const floor=meetFloor([carBlock,[-8.2,-5.14,-6.82,-4.64],...pubObstacles]);
     const people=new Map(crowdRoles.flatMap((role,i)=>role!=="driver" && role!=="courier"?[[role,actors[i]]]:[]));
     const pub=pubWalk(floor,driver,people,camera);
+    const frameConversation=conversationCamera(people,pubCameraBlocks);
     const pubGuests=new Map([...people.keys()].map(role=>[role,pubGuestMovement(role,floor)]));
+    if(people.has("sable"))fitWatch(people.get("sable"),{mesh,std});
+    const dancers=opening?pubDance(duet,pubGuests):null;
+    const handset=opening?pubPhone(scene,phoneMap,{mesh,std,basic}):null;
+    const tableGlass=opening?makeCup():null;
+    const pubActing=opening?pubPerformance(driver,pubGuests,tableGlass):null;
+    pubActing?.parkGlass();
+    const entryWalk={x:-2.93,z:2.84,eyeX:-2.93,eyeZ:2.84,yaw:2.80,distance:0,pace:0,vx:0,vz:0,age:0,partner:null};
+    const pubCamera={role:null,side:1,since:0,exit:-Infinity,lastLine:null,from:v(),target:v()};
+    let lastPubAge=-Infinity,lastPubAspect=0;
     let doorPaths=null,doorPlan=null,walkCameraSide=-1,leftPub=false;
     const doorStarts=[null,null];
     const exitPaths=[],exitFoot=v(),aheadFoot=v(),behindFoot=v();
@@ -502,21 +561,28 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     }
 
     const noGeometry=new THREE.Group();
-    let focusDistance=4,lastShadowSet=null;
+    const shotFrustum=new THREE.Frustum(),shotMatrix=new THREE.Matrix4(),castBounds=new THREE.Sphere();
+    let focusDistance=4,lastShadowSet=null,openingInsert=false;
     function cameraAt(x,y,z,tx,ty,tz,fov){
       focusDistance=Math.hypot(tx-x,ty-y,tz-z);
       camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);camera.fov=fov;camera.updateProjectionMatrix();
     }
     function draw(kind,t,sequence=streetSequence(person),cue=null,reduced=false,liveLine=null){
       cabin?.reset();
-      const walking=pub.state;
-      const finish=kind==="finish",inHotel=finish && !!kiss && t>=promenadeStart;
+      const finish=kind==="finish",carrying=finish && !!kiss && t>=liftStart,inHotel=carrying && t>=hotelCut;
+      const entry=opening && !finish && !leftPub && !person && !pub.state && t<=2.16;
+      entryWalk.age=t;
+      const walking=pub.state || (entry?entryWalk:null);
       party.visible=!inHotel;hotel.visible=inHotel;extraShadow.visible=!inHotel;
       car.visible=!inHotel;for(const c of cups)if(c)c.visible=!inHotel;
-      phone.visible=false;headphones.visible=!inHotel;
+      phone.visible=false;if(handset)handset.phone.visible=false;headphones.visible=!inHotel;
+      const clock=walking?walking.age:reduced?2.4:t;
+      const cheer=finish?.12+(won?.81:.40)*smooth(t,3.12,7.40)*(1-smooth(t,8.65,12.33)):
+        walking?.partner ? .025 :
+        walking ? .073+.050*Math.sin(clock*.46) : .15+.55*smooth(t,3.7,6.8);
+      extrasCrowd.update(reduced?0:clock,cheer);
+      service?.update(clock,reduced);
       if(!inHotel){
-        const clock=walking?walking.age:reduced?2.4:t;
-        extrasCrowd?.update(reduced?0:clock,.22+.23*Math.sin(clock*.73));
         const sweep=clock*(116/60)*Math.PI/8;
         wash.target.position.set(-3.6+1.10*Math.sin(sweep),.78,-1.55+.57*Math.sin(sweep*2.0));
         barrel.lookAt(wash.target.position);wash.intensity=44+7*Math.cos(sweep*.50);
@@ -526,6 +592,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       guest.root.visible=!!person || opening && (!leftPub || !!walking);driver.root.visible=true;
 
       if(leftPub && !walking){
+        pubActing?.parkGlass();
         for(const cup of cups)if(cup)cup.visible=false;
         for(const [id,actor] of people){
           if(actor===guest)continue;
@@ -641,7 +708,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       }else if(walking && !finish){
         positionCar(1.05,partyCarZ);doors?.open(0,0);
         if(biker)biker.visible=false;if(pillion)pillion.visible=false;
-      }else if(!inHotel){
+      }else if(!carrying){
         const arrive=smooth(t,0,3.05),x=lerp(5.8,.15,arrive);
         positionCar(x,partyCarZ);
         for(const w of car.userData.wheels??[])if(w.spin)w.spin.rotation.x=-arrive*17;
@@ -697,18 +764,45 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
           const a=driver.bones.Bip01LEye.getWorldPosition(local),b=guest.bones.Bip01REye.getWorldPosition(look);
           const x=(a.x+b.x)*.5,y=(a.y+b.y)*.5,z=(a.z+b.z)*.5;
           const push=smooth(t,10.58,13.31),release=smooth(t,14.60,16.15);
-          cameraAt(x+.38-.14*push,1.64+.035*push,z+2.55-.91*push+.28*release,x,y-.105,z,41-5.0*push);
+          if(camera.aspect<1 && t<12.18){
+            // Hear the invitation over the driver's shoulder. On a tall
+            // screen this leaves the speaker's face and the hand reaching in view.
+            cameraAt(b.x+1.25,b.y+.035,b.z+1.14,b.x+.09,b.y-.10,b.z,44);
+          }else{
+            const lensAngle=41-10*push+1.6*release;
+            const distance=Math.max(2.55-1.34*push+.54*release,
+              (Math.abs(a.x-b.x)+.49)/(2*camera.aspect*Math.tan(THREE.MathUtils.degToRad(lensAngle*.5))));
+            const bearing=lerp(.12,-.24,push);
+            cameraAt(x+distance*Math.sin(bearing),1.63-.075*push,z+distance*Math.cos(bearing),x,y-.105+.035*push,z,lensAngle);
+          }
         }else cameraAt(-.62,1.57,4.88,-1.69,1.37,2.44,44);
       }else{
-        const age=t-promenadeStart;
-        ending.carryToHotel(age);
-        if(age<2.7){driver.speak("driver-walk",age-.19,.38);guest.speak(null,0,.48);}
-        entrance?.update(driver);
-        const p=driver.root.position,middle=(p.x+guest.root.position.x)*.5;
-        const follow=Math.min(1.65,age)*.55;
-        if(age<2.25){
-          cameraAt(middle-.87,1.39,p.z-2.45+.12*follow,middle,1.15,p.z+.07,44);
-        }else cameraAt(middle+2.15-.21*follow,1.44+.035*age,1.85-follow,middle,1.17,p.z-.20,45);
+        const age=t-liftStart;
+        ending.carryToHotel(age,inHotel);
+        if(!inHotel){positionCar(.15,partyCarZ);doors?.open(0,0);}
+        if(biker)biker.visible=false;if(pillion)pillion.visible=false;
+        if(age<2.7)driver.speak("driver-walk",age-.19,.38);
+        guest.speak(null,0,.42+.20*smooth(age,.85,1.56));
+        if(inHotel){
+          entrance.update(driver,guest,t);
+          if(porterShadow)porterShadow.position.set(porter.root.position.x,.014,porter.root.position.z);
+        }
+        const p=driver.root.position,portrait=camera.aspect<1;
+        guest.bones.Bip01Spine2.getWorldPosition(look);
+        const mx=lerp(p.x,look.x,.40),mz=lerp(p.z,look.z,.40);
+        if(!inHotel){
+          const push=reduced?0:smooth(age,1.16,2.66);
+          cameraAt(mx+.19+.17*push,1.26+.13*push,mz-2.71+.14*push,
+            mx,1.01+.15*push,mz,portrait?58:44);
+        }else if(p.z>-7.80){
+          const enter=smooth(-p.z,3.55,7.80);
+          cameraAt(mx+1.16+.41*enter,1.52+.06*enter,mz+2.80-.24*enter,
+            mx-.12,1.27,mz-.84,portrait?58:43);
+        }else{
+          const step=smooth(-p.z,7.80,10.27);
+          cameraAt(mx+.81-.27*step,1.54,mz-2.12+.11*step,
+            mx,1.35+.07*step,mz-.03,portrait?52:35);
+        }
       }
       if(!finish && !walking && camera.aspect<1){
         if(t>=1.13 && t<2.02){
@@ -745,52 +839,111 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
         cameraAt(local.x,local.y,local.z,look.x,look.y,look.z,portrait?60:67);
       }
       if(walking && !finish){
-        const w=walking;cue=liveLine;
+        const w=walking;cue=liveLine;dancers.update(w,pub.destination,reduced);
         samplePerson(driver,w.age,w.x,0,w.z,w.yaw,w.distance,w.pace,{hurry:w.pace>2?1:0,look:w.look||0});
 
         for(const cup of cups)if(cup)cup.visible=false;
+        // Once a conversation shot settles, the previous frustum can exclude
+        // distant performers. Routing and the positions of all six guests keep
+        // advancing, including through a cut back to the player's shoulder.
+        const settled=w.partner && pubCamera.role===w.partner && w.age-pubCamera.since>.68 &&
+          lastPubAspect===camera.aspect && w.age>=lastPubAge && w.age-lastPubAge<.14 &&
+          (!cue || pubCamera.lastLine?.id===cue.id);
+        lastPubAge=w.age;lastPubAspect=camera.aspect;
         for(const [role,actor] of people){
           const speaking=w.partner===role,listen=speaking && !cue?.driver;
-          const posture=pubGuests.get(role).update(w,pub.navigating,reduced);
+          const posture=pubGuests.get(role).update(w,pub.destination===role,reduced);
           const {place,near}=posture,phase=w.age+role.charCodeAt(0)*.56;
+          if(settled && !speaking && role!=="jules"){
+            castBounds.center.set(place.x,1.01,place.z);castBounds.radius=2.10;
+            if(!shotFrustum.intersectsSphere(castBounds) && Math.hypot(place.x-w.x,place.z-w.z)>3.2){
+              actor.root.position.set(place.x,0,place.z);actor.root.rotation.y=posture.yaw;actor.root.visible=false;
+              continue;
+            }
+          }
           const dance=posture.gesture*(role==="sable"?.57:role==="hana"?.20:0);
           samplePerson(actor,phase,place.x,0,place.z,posture.yaw,posture.metres,posture.pace,{
             dance:dance>.026?dance:0,beat:phase*3.52,look:.13*Math.sin(phase*.82)*(1-near)+THREE.MathUtils.clamp(posture.turn*.25,-.37,.37),
           });
-          if(near>.04 && !speaking){driver.bones.Bip01LEye.getWorldPosition(look);actor.attend(look,near*.56);}
+          const dancing=dancers.perform(actor,posture);
+          pubActing.social(actor,posture,w,reduced,dancing);
           if(!speaking)continue;
           converse(actor,w.age,listen?cue:null,1);converse(driver,w.age,cue?.driver?cue:null,0);
-          const lineAge=cue?w.age-cue.start:0;
-          const flirting=cue && /-(hello|stakes|deal)$/.test(cue.id);
-          const smile=flirting?smooth(lineAge,.15,1.0)*(1-.32*smooth(w.age,cue.end-.48,cue.end)):0;
-          actor.speak(listen?cue?.id:null,lineAge,.25+smile*(listen?.45:.32));
-          driver.speak(cue?.driver?cue.id:null,lineAge,.18+smile*(listen?.36:.20));
-          actor.bones.Bip01LEye.getWorldPosition(look);driver.attend(look,.83+.055*Math.sin(w.age*1.44));
-          driver.bones.Bip01REye.getWorldPosition(look);
-          look.y-=smile*Math.max(0,Math.sin(lineAge*2.18-.46))*.067;
-          actor.attend(look,.79+.065*Math.sin(w.age*1.12));
+          pubActing.dialogue(actor,w,cue,reduced);
         }
+        handset.perform(people.get("vega"),driver,w,pubGuests.get("vega").state.near,cue,reduced);
         const other=w.partner && people.get(w.partner).root.position;
         if(other){
-          const x=(w.x+other.x)*.5,z=(w.z+other.z)*.5,dx=other.x-w.x,dz=other.z-w.z,len=Math.max(.1,Math.hypot(dx,dz));
-          const side=dx<0?-1:1,offset=camera.aspect<1?3.4:2.28;
-          const sx=-side*dz/len,sz=side*dx/len,ux=dx/len,uz=dz/len;
-          if(cue && cue.id!=="driver-hello" && !cue.id.endsWith("-hello")){
-            const actor=cue.driver?driver:people.get(w.partner);
-            actor.bones.Bip01LEye.getWorldPosition(look);const sign=cue.driver?1:-1;
-            const shoulder=camera.aspect<1?1.36:1.05,drift=reduced?0:.075*smooth(w.age-cue.start,0,1.65);
-            cameraAt(look.x+ux*sign*1.08+sx*(shoulder+drift),look.y+.045,look.z+uz*sign*1.08+sz*(shoulder+drift),
-              look.x+ux*sign*.04,look.y-.165,look.z+uz*sign*.04,camera.aspect<1?49:40);
-          }else cameraAt(x+sx*offset,1.59,z+sz*offset,x,1.30,z,camera.aspect<1?52:43);
+          const dx=other.x-w.x,dz=other.z-w.z;
+          const len=Math.max(.1,Math.hypot(dx,dz)),ux=dx/len,uz=dz/len,portrait=camera.aspect<1;
+          if(pubCamera.role!==w.partner){
+            pubCamera.role=w.partner;pubCamera.since=w.age;pubCamera.lastLine=null;
+            pubCamera.from.copy(camera.position);camera.getWorldDirection(pubCamera.target);
+            pubCamera.target.multiplyScalar(focusDistance).add(pubCamera.from);
+            // Pick the shoulder that faces the open yard and hold this side
+            // of the actors' eyeline through both halves of the conversation.
+            pubCamera.side=(dx*.88-dz*.33>=0)?1:-1;
+          }
+          if(cue)pubCamera.lastLine=cue;
+          const shot=pubCamera.lastLine;
+          const single=shot && !shot.id.endsWith("-hello") && shot.id!=="driver-deal";
+          let fov=portrait?49:38;
+          const distance=Math.max(1.84,(len+.62)/(2*camera.aspect*Math.tan(THREE.MathUtils.degToRad(fov*.5))));
+          const role=single?(shot.driver?"driver":"guest"):"pair";
+          const take=w.partner+"/"+pubCamera.since+"/"+role+"/"+portrait;
+          pubCamera.side=frameConversation({driver,guest:w.partner,role,shot:take,portrait,distance,preferred:pubCamera.side,ux,uz},local,look);
+          if(single)fov=portrait?43:30;
+          if(!reduced && handset.framePhoto(cue,w.age,portrait,local,look))fov=portrait?34:31;
+          const settle=reduced?1:smooth(w.age-pubCamera.since,0,.58);
+          if(settle<1){local.lerp(pubCamera.from,1-settle);look.lerp(pubCamera.target,1-settle);}
+          cameraAt(local.x,local.y,local.z,look.x,look.y,look.z,fov);
         }else{
+          if(pubCamera.role){
+            pubCamera.exit=w.age;pubCamera.from.copy(camera.position);camera.getWorldDirection(pubCamera.target);
+            pubCamera.target.multiplyScalar(focusDistance).add(pubCamera.from);pubCamera.role=null;
+          }
+          if(openingInsert && !entry){
+            pubCamera.exit=w.age;pubCamera.from.copy(camera.position);camera.getWorldDirection(pubCamera.target);
+            pubCamera.target.multiplyScalar(focusDistance).add(pubCamera.from);
+          }
+          openingInsert=false;
           const travel=reduced?0:Math.sin(w.distance*5.55)*Math.min(.015,w.pace*.006);
-          look.set(w.x+.10+w.vx*.12,1.18,w.z-.91+w.vz*.11);local.set(w.eyeX+.27,1.77+travel,w.eyeZ+2.55);
+          const orbit=w.orbit||0,pitch=w.pitch||0,c=Math.cos(orbit),s=Math.sin(orbit);
+          look.set(w.x+.10*c-.91*s+w.vx*.12,1.18-.32*pitch,w.z-.10*s-.91*c+w.vz*.11);
+          local.set(w.eyeX+.27*c+2.55*s,1.77+travel+pitch,w.eyeZ-.27*s+2.55*c);
           sight.origin.set(w.x,1.48,w.z);sight.direction.copy(local).sub(sight.origin).normalize();
-          const hit=sight.intersectBox(cameraHull,intercept);
-          if(hit && intercept.distanceToSquared(sight.origin)<local.distanceToSquared(sight.origin)){
+          if(Math.abs(orbit)+Math.abs(pitch)>.015){
+            // Pull in along the sightline when orbiting past a post or a
+            // parked vehicle. A shorter lens arm keeps the player visible.
+            let length=local.distanceTo(sight.origin);
+            for(const obstacle of pubCameraBlocks){
+              if(!sight.intersectBox(obstacle,intercept))continue;
+              length=Math.min(length,Math.max(.45,intercept.distanceTo(sight.origin)-.19));
+            }
+            sight.at(length,local);
+          }else if(sight.intersectBox(cameraHull,intercept) && intercept.distanceToSquared(sight.origin)<local.distanceToSquared(sight.origin)){
             local.y+=.92;local.z-=.48;
           }
-          cameraAt(local.x,local.y,local.z,look.x,look.y,look.z,camera.aspect<1?60:52);
+          const released=reduced?1:smooth(w.age-pubCamera.exit,0,.40);
+          if(released<1){local.lerp(pubCamera.from,1-released);look.lerp(pubCamera.target,1-released);}
+          let lensAngle=camera.aspect<1?60:52;
+          if(entry && !reduced && t<.88){
+            const a=pubGuests.get("hana").state.place,b=pubGuests.get("sable").state.place;
+            const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,slide=smooth(t,0,.88);
+            local.set(x+1.10-.29*slide,1.52+.035*slide,z+2.85-.12*slide);
+            look.set(x,1.20,z);lensAngle=camera.aspect<1?53:38;openingInsert=true;
+          }else if(entry && service && !reduced && t<1.68){
+            // From the dance floor to the kitchen pass, then back over the
+            // player's shoulder. All three cameras share the playable room.
+            const slide=smooth(t,.88,1.68);
+            local.set(2.18+.12*slide,1.68-.018*slide,-5.16-.07*slide);
+            look.set(3.46,1.38,-6.91);lensAngle=camera.aspect<1?46:36;openingInsert=true;
+          }else if(entry && !reduced){
+            const along=1-smooth(t,service?1.68:.88,2.15);
+            local.x-=.42*along;local.y+=.15*along;
+            look.x+=.14*along;look.z-=1.52*along;
+          }
+          cameraAt(local.x,local.y,local.z,look.x,look.y,look.z,lensAngle);
         }
       }
       if(!finish && !walking && t>=sequence.depart && t<sequence.grid){
@@ -803,7 +956,26 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
           }
         }
       }
+      // The cool street and the shaded hotel canopy stay continuous under
+      // a travelling camera. Fade the exterior fill as the lobby lamps take over.
+      const interior=inHotel?smooth(-driver.root.position.z,5.70,9.28):0;
+      const byBar=walking?1/(1+.12*((walking.x-4.05)**2+(walking.z+5.29)**2)):0;
+      const [keyLight,rimLight,bounceLight]=rigLights;
+      keyLight.color.copy(streetKey).lerp(insideKey,interior);keyLight.intensity=1.71+.18*interior-.22*byBar;
+      rimLight.color.copy(streetRim).lerp(insideRim,interior);rimLight.intensity=1.17-.58*interior;
+      bounceLight.color.copy(streetBounce).lerp(nearSign,byBar);bounceLight.intensity=.69-.40*interior;
+      skyFill.intensity=.84+.075*byBar-.19*interior;
+      camera.updateMatrixWorld();
+      shotFrustum.setFromProjectionMatrix(shotMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       for(const [i,actor] of actors.entries()){
+        // Animated skin bounds vary too much for the bind-pose sphere. A
+        // generous standing volume also keeps a nearby off-camera shadow.
+        if(actor.root.visible){
+          castBounds.center.copy(actor.root.position);castBounds.center.y+=.92;
+          castBounds.radius=shadowKey?1.68:1.26;
+          if(!shotFrustum.intersectsSphere(castBounds))actor.root.visible=false;
+        }
+        if(actor.root.visible)actor.settleHair(walking?walking.age:t);
         const foot=feet[i];foot.visible=actor.root.visible;foot.position.set(actor.root.position.x,.012,actor.root.position.z);
         for(const [j,side] of ["L","R"].entries()){
           if(actor.root.visible){
@@ -827,7 +999,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
         mirrorVisible:finish?t<1.91 || t>3.05 && t<10.26:t<1.14 || t>=2.02 && t<7.35,
         reduced,height:renderer.domElement.height});
       if(lens){
-        const fStop=walking?3.4:inHotel?8:finish?7:t<3.92?8:t>=sequence.depart?5:11.0;
+        const fStop=walking?(walking.partner?9:5):inHotel?8:finish?7:t<3.92?8:t>=sequence.depart?5:11.0;
         lens.render(scene,camera,focusDistance,fStop);
       }else renderer.render(scene,camera);
     }
@@ -849,7 +1021,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     function prepareFinish(){
       if(finishStep===4)return true;
       if(finishStep===1 || finishStep===3){
-        draw("finish",finishStep===1 && person?promenadeStart+.1:0);
+        draw("finish",finishStep===1 && person?hotelCut+.1:0);
         finishStep++;
         return finishStep===4;
       }
@@ -875,7 +1047,10 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       }
       return warmOpening(behindMenu);
     }
-    return {draw,resize,pub,driver,get companion(){return person?guest:null;},selectPartner,dispose,prepareFinish,prepareOpening,
+    await extrasCrowd?.ready;
+    extrasCrowd?.reveal();
+    if(cancelled?.()){dispose();return null;}
+    return {draw,resize,pub,driver,...(capture?{camera,guests:people}:{}),get companion(){return person?guest:null;},selectPartner,dispose,prepareFinish,prepareOpening,
       waitForPicture:()=>waitForPicture(renderer,()=>dead || !!cancelled?.()),
       outcome(value){won=value;kiss=won?kissPerformance:null;}};
   }catch(error){dispose();throw error;}

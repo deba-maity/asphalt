@@ -47,7 +47,7 @@ try{
   await meet.getByRole("button",{name:"Find crew"}).click();
   await meet.getByRole("button",{name:"Vega",exact:true}).click();
   await meet.locator('.pub-controls[data-person="vega"] [data-reply="invite"]').click();
-  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("So what happens if we win?"));
+  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("You riding with me?"));
   await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("walking me to my hotel"));
   await page.locator('.street-film[data-shot="boarding"]').waitFor();
   await page.evaluate(()=>{

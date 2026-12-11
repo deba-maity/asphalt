@@ -667,6 +667,10 @@ export class Game {
     const compactDistrict = this.qualityMode === "battery";
     this.world = preparedWorld ?? new this.World(this.scene, config.map, compactDistrict, config.mode.id, undefined, this.qualityMode, !!staging);
     if (staging && !preparedWorld && !await this.world.finishBuild(()=>this.stagedGrid!==staging)) return;
+    if(staging){
+      await new Promise(requestAnimationFrame);
+      if(this.pendingStart!==request)return;
+    }
     this.bottles=addNitroPickups(this.world);
     this.camera.far = QUALITY[this.qualityMode].distance + this.world.clipPadding;
     this.camera.updateProjectionMatrix();
@@ -750,7 +754,16 @@ export class Game {
     this.player.next = startGate+1;
     const competitive = ["race", "sprint"].includes(config.mode.id);
     this.player.passengerId = config.passengerId ?? null;
-    this.startGrid=competitive ? startGrid(this.world,this.player.passengerId) : null;
+    if(competitive){
+      const active=staging?()=>this.pendingStart===request:null;
+      if(active){
+        await new Promise(requestAnimationFrame);
+        if(!active())return;
+      }
+      const grid=await startGrid(this.world,this.player.passengerId,this.renderer,active);
+      if(this.pendingStart!==request){grid?.dispose();return;}
+      this.startGrid=grid;
+    }
     const ridingWith=this.getaway?{id:"courier",name:"Courier",color:"#42564e"}:passengerById(this.player.passengerId);
     seatBikePassenger(this.player.mesh,ridingWith);
     this.player.mesh.userData.presentRider=true;
@@ -1970,11 +1983,24 @@ export class Game {
     this.applyRenderScale();
     if(this.getaway && getawayBeat(this)==="bank"){
       const crew=this.getaway.crew;
-      if(crew.bankLoading && !crew.bank || crew.bank && !crew.bank.openingReady(this,crew)){crew.bankShot=null;return;}
+      if(crew.bankLoading && !crew.bank || crew.bank && !crew.bank.openingReady(this,crew)){
+        // Start the approaching curb's programs while the opening photograph
+        // is on screen. Its masks, doors and vehicle share the bank's context.
+        if(!crew.curb.readyShaders)crew.curb.warm(this,crew);
+        crew.bankShot=null;return;
+      }
       crew.bankShot=crew.bank?.render(this,crew,Math.max(0,openingDuration(this)-this.countdown));
       if(crew.bankShot){
-        if(this.countdown<openingDuration(this)-1.25)crew.curb.warm(this,crew);
-        if(this.countdown<openingDuration(this)-2.8)this.warmGetawayRoad(crew);
+        const age=openingDuration(this)-this.countdown;
+        // The bank, curb and road share one GPU. Give just one upcoming
+        // set an upload turn after the visible bank frame has been submitted.
+        if((this.actualFrameDelta||0)<.056 || age-(crew.lastBankWarm||0)>.25){
+          crew.lastBankWarm=age;
+          const roadTurn=age>.34 && !crew.roadWarm && (crew.curb.readyShaders || crew.nextWarmRoad);
+          if(roadTurn)this.warmGetawayRoad(crew);
+          else if(!crew.curb.readyShaders)crew.curb.warm(this,crew);
+          crew.nextWarmRoad=!roadTurn;
+        }
         return;
       }
     }

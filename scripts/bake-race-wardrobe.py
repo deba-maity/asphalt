@@ -12,6 +12,7 @@ import struct
 
 import cv2
 import numpy as np
+from crew_collar import match_collar
 from PIL import Image, ImageDraw, ImageFilter
 
 SPORT, DENIM, LACE = "Sports_Female_01", "Female_Party_01", "Female_Party_02"
@@ -340,6 +341,21 @@ def pack_sheets(tris,sheets):
     return sheets
 
 
+def trim_donor_collar(triangles, collar):
+    """Keep the collar attached to the shoulders and discard donor hair below the cut."""
+    xyz = triangles[:, :, :3].round(3)
+    vertices, inverse = np.unique(xyz.reshape(-1, 3), axis=0, return_inverse=True)
+    corners = inverse.reshape(-1, 3)
+    attached = (xyz[:, :, 2].min(axis=1) < collar - 7)
+    while True:
+        used = np.zeros(len(vertices), dtype=bool)
+        used[corners[attached].ravel()] = True
+        spreading = used[corners].any(axis=1)
+        if np.array_equal(spreading, attached):
+            return triangles[attached]
+        attached = spreading
+
+
 def bake(source, original, output, donors, role, look):
     character=Model(original/(role+".glb"))
     target_head=character.triangles(1,character.joints)
@@ -416,13 +432,16 @@ def bake(source, original, output, donors, role, look):
     head_normal=Image.open(source/(headstem+"normal.tga")).convert("RGB")
     maps[1].paste(head_normal.crop(box).resize(collar_size,Image.Resampling.LANCZOS),collar_tile)
     neck[:,:,6:8]=(1+(uv-uv_min)/(uv_max-uv_min)*[1,.5])/tiles
-    parts=[body,neck]
+    parts=[trim_donor_collar(np.concatenate([body,neck]),collar)]
     if role=="jules":
         parts.append(fit_band(painted[SPORT],119.7,124.7,rgb(look[1]),rgb(look[2]),maps,size))
     if role in ("vega","sable"):
         parts.append(fit_band(lower,96.75,99.35,rgb(look[3]),np.array([211,165,88]),maps,size,True))
     dressed=np.concatenate(parts)
     maps=pack_sheets(dressed,maps)
+    portrait_name=character.doc["materials"][1]["name"].removesuffix("_head")+"-colour.webp"
+    portrait=Path(__file__).resolve().parents[1]/"src/cinematic/faces"/portrait_name
+    maps[0]=match_collar(dressed,face,maps[0],Image.open(portrait))
     character.geometry(0,dressed)
     character.geometry(1,face)
     d=character.doc

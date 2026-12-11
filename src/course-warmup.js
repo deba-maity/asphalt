@@ -50,9 +50,9 @@ export function warmTextures(renderer, textures, deadline = performance.now() + 
 // Compile against the lights, fog and output target of the upcoming shot.
 // A mesh can itself parent lights or more meshes. A shallow view keeps each
 // draw independent without reparenting anything in the live scene.
-export function warmDraws(renderer, scene, camera, roots, compile) {
+export function warmDraws(renderer, scene, camera, roots, compile, shaderTextures = []) {
   const batch = new THREE.Group(), lights = Object.create(scene);
-  const seen = new Set(), draws = [], programs = new Map(), textures = new Set();
+  const seen = new Set(), draws = [], programs = new Map(), textures = new Set(shaderTextures);
   lights.children = [];
   scene.traverseVisible(object => {
     if (object.isLight && object.layers.test(camera.layers)) lights.children.push(object);
@@ -167,7 +167,7 @@ export async function warmGridGeometry({renderer,scene,camera}, active) {
     draws.push([object,object.layers.mask]);
   });
   const scissor=new THREE.Vector4();
-  const batchSize=12;
+  const batchSize=8;
   for(let first=0;first<draws.length && active();first+=batchSize){
     const end=Math.min(first+batchSize,draws.length);
     const enabled=renderer.getScissorTest();renderer.getScissor(scissor);
@@ -179,10 +179,16 @@ export async function warmGridGeometry({renderer,scene,camera}, active) {
       for(const [object,mask] of draws)object.layers.mask=mask;
       renderer.setScissor(scissor);renderer.setScissorTest(enabled);
     }
+    // The road and the pub have separate WebGL contexts on the same GPU.
+    // Let this group finish before submitting another shadow and vertex batch.
+    await waitForPicture(renderer,()=>!active());
     await new Promise(requestAnimationFrame);
   }
 }
 
 export function courseWarmup(game) {
-  return warmDraws(game.renderer, game.scene, game.camera, [game.player.mesh, game.scene]);
+  // The projected street lights are a custom shader uniform shared by the
+  // wet road and the bodywork. Bind its full-size map before the curb cut.
+  const irradiance=game.world.streetLighting?.irradiance;
+  return warmDraws(game.renderer,game.scene,game.camera,[game.player.mesh,game.scene],undefined,irradiance?[irradiance]:[]);
 }

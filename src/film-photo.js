@@ -32,9 +32,9 @@ export function stagedPhoto(url, pending) {
   pending.push(filmPhotoTexture(url).then(loaded => {
     if (disposed) { loaded.dispose(); return; }
     shared = loaded;
-    texture.source = loaded.source;
     texture.flipY = loaded.flipY;
     texture.needsUpdate = true;
+    texture.source = loaded.source;
   }));
   return texture;
 }
@@ -45,6 +45,7 @@ export async function filmPhotoTexture(url) {
     const ready = decodeFilmPhoto(url).then(({image, flipY}) => {
       const base = new Texture(image);
       base.flipY = flipY;
+      base.needsUpdate = true;
       return base;
     });
     entry = {ready, users: 0, expiry: 0};
@@ -54,7 +55,12 @@ export async function filmPhotoTexture(url) {
   entry.users++;
   try {
     const base = await entry.ready;
-    const texture = base.clone();
+    // A new view needs a binding. Mark its private source before attaching
+    // the shared pixels so an existing GPU copy stays at the same version.
+    const texture = new Texture();
+    texture.flipY = base.flipY;
+    texture.needsUpdate = true;
+    texture.source = base.source;
     function release() {
       texture.removeEventListener("dispose", release);
       if (--entry.users) return;

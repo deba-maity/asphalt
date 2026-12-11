@@ -19,9 +19,9 @@ const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,80);camera
 const portraitCamera=new THREE.OrthographicCamera(-4.85,4.85,2.79,-2.79,.1,60);
 portraitCamera.position.set(-12,4.9,-7.2);portraitCamera.lookAt(0,.95,0);
 let model;
-function photograph(index) {
+function photograph(index,paint=vehicles[index].color) {
  if(model)disposeVehicle(model);
- const spec=vehicles[index];model=createVehicle(spec,spec.color);scene.add(model);
+ const spec=vehicles[index];model=createVehicle(spec,paint);scene.add(model);
  for(let step=0;step<60;step++)animateVehicle(model,19,false,step/60,0,false,false,1/60);
  scene.background=null;floor.visible=false;renderer.setClearColor(0,0);
  renderer.setSize(400,230,false);renderer.render(scene,portraitCamera);

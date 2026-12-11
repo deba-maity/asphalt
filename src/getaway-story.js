@@ -214,7 +214,7 @@ export class GetawayStory {
           this.bankPlay=this.bankAudio.play().catch(()=>{}).finally(()=>{this.bankPlay=null;});
       }else this.bankAudio?.pause();
       const caption=this.root.querySelector("p");
-      const line=seconds>=1.48 && seconds<2.87?"Cashier · Hey! Bring that back!":seconds>=3.24 && seconds<5.06?"Courier · I’ve got the bag. Let’s move.":seconds>=8.06 && seconds<9.66?"Lookout · Door’s open. Come on!":"";
+      const line=seconds>=.86 && seconds<3.18?"Cashier · Okay. Just take it.":seconds>=3.24 && seconds<5.62?"Courier · I’ve got the bag. Let’s move.":seconds>=8.06 && seconds<10.17?"Lookout · Door’s open. Come on!":"";
       if(caption.textContent!==line)caption.textContent=line;
     }else{
       delete this.hud.dataset.bankShot;this.bankDeadline=null;

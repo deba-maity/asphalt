@@ -2,13 +2,26 @@ import phrasing from "./cinematic/street-phrasing.json" with {type:"json"};
 
 import pubLines from "./cinematic/pub-lines.json" with {type:"json"};
 
-export const finishSeconds=21.2;
+export const liftStart=16.15,hotelCut=18.86,finishSeconds=24.9;
 export const finishLength=(won,person)=>won && person?finishSeconds:person?13.5:10.5;
 
-const heldShots={arrival:1.28,exit:5.36,crowd:8.63,invitation:11.43,kiss:13.78,departure:15.69};
+export function finishShot(time,won,person){
+  if(time<3.05)return "arrival";
+  if(time<7.12)return "exit";
+  if(time<10.24)return "crowd";
+  if(!won || !person)return "result";
+  if(time<12.52)return "invitation";
+  if(time<15.24)return "kiss";
+  if(time<liftStart)return "departure";
+  if(time<hotelCut)return "lift";
+  if(time<22.50)return "hotel";
+  return "lobby";
+}
+
+const heldShots={arrival:1.28,exit:5.36,crowd:8.63,invitation:11.43,kiss:13.78,departure:15.69,lift:17.68,lobby:24.16};
 export function heldFinishPicture(shot,time,person){
   if(shot==="result")return person?11.65:10.37;
-  return heldShots[shot]??(time<18.53?16.78:19.76);
+  return heldShots[shot]??(time<18.53?17.68:time<22.32?20.54:24.16);
 }
 
 export function streetSequence(person,walkSeconds=4.15,bike=false) {

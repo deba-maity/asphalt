@@ -62,15 +62,21 @@ def sound(name, seconds):
         # Move from a close cash counter to the open road. The last canvas thud
         # belongs to the bag crossing the lens, just before the live door shot.
         # The loose counter pen hits marble twice and rolls to rest under the alarm.
+        # A half-written entry trails off. Keep the first room reflection
+        # quiet enough to hear the intake of breath and the unamplified pen.
+        for at,span in [(0.018,.14),(.185,.092),(.298,.13)]:
+            a=np.arange(round(rate*span))/rate
+            nib=np.diff(rng.normal(0,.28,len(a)),prepend=0)*np.sin(np.pi*a/span)**2
+            play(mix,nib,at,.14,.24,fade=.006)
         tick_time=np.arange(round(rate*.10))/rate
-        for at,volume in [(2.017,.30),(2.235,.15),(2.324,.06)]:
+        for at,volume in [(.681,.24),(.756,.095),(2.017,.30),(2.235,.15),(2.324,.06)]:
             tap=(np.sin(2*np.pi*2180*tick_time)+.43*np.sin(2*np.pi*3650*tick_time))*np.exp(-tick_time*78)
             play(mix,tap,at,volume,-.30,fade=.002)
         for ix, at in enumerate([1.67,2.20,2.72,3.24,3.76,4.28,4.80,5.33,5.85]):
             ring=np.arange(round(rate*.28))/rate
             strike=np.exp(-ring*13)*(1-np.exp(-ring*170))
             alarm=strike*(.32*np.sin(2*np.pi*794*ring)+.13*np.sin(2*np.pi*1271*ring))
-            play(mix,alarm,at,.67 if ix<6 else .26,-.57,fade=.018)
+            play(mix,alarm,at,.45 if ix<6 else .23,-.57,fade=.018)
             play(mix,alarm,at+.062,.15,.45,fade=.022)
         for at,level in [(.98,.41),(1.28,.56),(1.63,.40),(2.06,.49),(2.59,.46),(2.94,.59)]:
             age=np.arange(round(rate*.19))/rate
@@ -85,7 +91,9 @@ def sound(name, seconds):
         play(mix,latch,3.41,.24,.16)
         play(mix,latch,7.46,.42,-.12)
         play(mix,latch,7.53,.12,.42)
-        play(mix,read(cinema/"voices/clerk-alarm.mp3"),1.48,.94,.18)
+        clerk=read(cinema/"voices/clerk-alarm.mp3")
+        play(mix,clerk,.86,.93,.14)
+        play(mix,clerk,.916,.082,-.38)
         play(mix,read(cinema/"voices/partner-bag.mp3"),3.24,1.04,-.10)
         play(mix,read(cinema/"voices/lookout-exit.mp3"),8.06,.94,.26)
         for i,at in enumerate([3.46,3.79,4.09,4.37,4.68,4.97,5.24,5.51,5.81,6.09,6.38,6.65,6.94,7.25]):

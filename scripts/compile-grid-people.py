@@ -16,7 +16,8 @@ source = Path(sys.argv[1])
 output = Path(__file__).resolve().parents[1] / "src" / "models"
 crew = "--crew" in sys.argv[2:]
 getaway = "--getaway" in sys.argv[2:]
-street = "--street" in sys.argv[2:] or crew or getaway
+hotel = "--hotel" in sys.argv[2:]
+street = "--street" in sys.argv[2:] or crew or getaway or hotel
 if street:
     output = source / "staging"
 output.mkdir(parents=True, exist_ok=True)
@@ -102,6 +103,9 @@ def convert(filename, name):
         for primitive in mesh["primitives"]:
             material = original["materials"][primitive["material"]]
             label = material["name"]
+            # The driver wears the short cut already painted onto his scalp.
+            if name == "commuter" and label == "m014_opacity":
+                continue
             if "pistol" in label:
                 continue
             idx = material["pbrMetallicRoughness"]["baseColorTexture"]["index"]
@@ -133,7 +137,10 @@ def convert(filename, name):
                     appearance["normalTexture"] = {"index":len(data["textures"]),"scale":.44}
                     data["textures"].append({"source":normal_image})
             if alpha:
-                appearance.update(alphaMode="MASK", alphaCutoff=.36, doubleSided=True)
+                # The short black bob has an opaque base. Its back-facing
+                # fringe cards produce bright strips against the dark hair.
+                short_bob = label == "f003_opacity"
+                appearance.update(alphaMode="MASK", alphaCutoff=.20 if short_bob else .36, doubleSided=not short_bob)
             data["materials"].append(appearance)
 
             attrs = {k: array(v) for k, v in primitive["attributes"].items() if k != "COLOR_0"}
@@ -163,7 +170,9 @@ def convert(filename, name):
     print(target.name, target.stat().st_size, "bytes")
 
 
-if getaway:
+if hotel:
+    convert("Business_Male_05", "marlow-porter")
+elif getaway:
     convert("Male_Adult_07","courier")
     convert("Female_Adult_09","lookout")
 elif crew:

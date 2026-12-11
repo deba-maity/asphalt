@@ -5,10 +5,11 @@ import timings from "./cinematic/scene-visemes.json" with {type:"json"};
 
 const options=[
   ["night","What brought you out tonight?"],["route","What’s your call for this run?"],
-  ["invite","So what happens if we win?"],["later","Catch you at the line."]
+  ["invite","You riding with me?"],["later","Catch you at the line."]
 ];
 
 export function pubConversation(screen,caption,signal,enabled,depart,acceptRide,vehicleKind){
+  const touch=matchMedia("(pointer: coarse)").matches;
   const panel=document.createElement("div");panel.className="pub-controls";panel.hidden=true;
   const navigation=document.createElement("div"),choices=document.createElement("div"),names=document.createElement("div");
   navigation.className="pub-navigation";choices.className="pub-choices";names.className="pub-names";names.hidden=true;
@@ -52,7 +53,7 @@ export function pubConversation(screen,caption,signal,enabled,depart,acceptRide,
     const p=activePerson;
     if(key==="night")say([["driver-night",true,words["driver-night"]],[p.id+"-pub",false,words[p.id+"-pub"]]]);
     if(key==="route")say([["driver-question",true,options[1][1]],[p.id+"-yard-brief",false,p.brief]]);
-    if(key==="invite")say([["driver-stakes",true,options[2][1]],[p.id+"-stakes",false,words[p.id+"-stakes"],()=>acceptRide(p)],["driver-deal",true,words["driver-deal"]]],()=>depart());
+    if(key==="invite")say([["driver-invite",true,options[2][1]],[p.id+"-stakes",false,words[p.id+"-stakes"],()=>acceptRide(p)],["driver-deal",true,words["driver-deal"]]],()=>depart());
     if(key==="later")say([["driver-later",true,words["driver-later"]]],()=>{pub.leave();reset();});
   }
   window.addEventListener("keydown",event=>{
@@ -88,8 +89,16 @@ export function pubConversation(screen,caption,signal,enabled,depart,acceptRide,
     if(nearest!==lastNearest || !!activePerson!==talk.hidden){
       talk.textContent=nearest?"Talk to "+passengerById(nearest).name:"Talk";talk.disabled=!nearest;talk.hidden=!!activePerson;lastNearest=nearest;
     }
-    panel.dataset.person=activePerson?.id??"";panel.dataset.walkingTo=pub.destination??"";
-    if(!line && !activePerson)caption.textContent=pub.destination?"Walking to "+passengerById(pub.destination).name:nearest?(usingPad?"A":"E")+" · Talk to "+passengerById(nearest).name:usingPad?"Left stick to walk · X to find crew · Y to leave":"Walk with WASD, drag, or tap someone";
+    const person=activePerson?.id||"",destination=pub.destination||"";
+    if(panel.dataset.person!==person)panel.dataset.person=person;
+    if(panel.dataset.walkingTo!==destination)panel.dataset.walkingTo=destination;
+    if(!line && !activePerson){
+      const controls=usingPad?"Left stick to walk · Right stick to look · X to find crew":
+        touch?"Drag to walk · Two fingers to look · Tap a guest":"WASD to walk · Right-drag to look · Click a guest";
+      const talkHint=usingPad?"A · Talk to ":touch?"Tap to talk to ":"E · Talk to ";
+      const hint=pub.destination?"Walking to "+passengerById(pub.destination).name:nearest?talkHint+passengerById(nearest).name:controls;
+      if(caption.textContent!==hint)caption.textContent=hint;
+    }
   }
   return {open(walker){pub=walker;reset();panel.hidden=false;},close(){reset();panel.hidden=true;},
     get shown(){return !panel.hidden;},get choosing(){return !names.hidden || !!activePerson;},get line(){return line;},tick,controller,

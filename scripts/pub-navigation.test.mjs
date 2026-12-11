@@ -39,6 +39,16 @@ test("turning to a guest behind the driver plants the pivot before stepping off"
   }
 });
 
+test("orbiting a stationary driver changes the view and the direction of the next forward step",()=>{
+  const walker=pub(),state=walker.state,fromX=state.x,fromZ=state.z;
+  walker.move({x:0,z:0,lookX:Math.PI/2,lookY:4},1/60);
+  for(let i=0;i<75;i++)walker.move({x:0,z:0},1/60);
+  assert.equal(state.x,fromX);assert.equal(state.z,fromZ);
+  assert(Math.abs(state.orbit+Math.PI/2)<.001);assert(state.pitch<=.71);
+  for(let i=0;i<74;i++)walker.move({x:0,z:-1},1/60);
+  assert(state.x>fromX+.6);assert(Math.abs(state.z-fromZ)<.03);
+});
+
 test("walking to a second guest goes around a person standing in the aisle",()=>{
   const walker=pub();
   assert(walker.visit("mira"));

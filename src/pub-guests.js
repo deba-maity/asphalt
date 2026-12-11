@@ -1,8 +1,8 @@
 import {MathUtils,Vector3} from "three";
 
 const marks={
-  mira:[-.95,-.68,-.48],vega:[2.05,-4.57,1.25],hana:[-.94,-3.95,1.45],
-  jules:[4.61,-4.97,-.83],sable:[-3.43,-1.80,1.72],noor:[5.25,-2.35,-1.12],
+  mira:[-.95,-.68,-.48],vega:[2.05,-4.57,1.25],hana:[-3.17,-3.41,.16],
+  jules:[4.67,-5.23,-.80],sable:[-3.39,-2.56,2.92],noor:[5.25,-2.35,-1.12],
 };
 // Mira crosses to Hana to say hello. Noor goes over to Jules at the bar.
 const visits={mira:[-1.89,-2.95,2.37,5.8],noor:[5.02,-3.99,-2.75,2.4]};
@@ -17,8 +17,11 @@ export function pubGuestMovement(role,floor){
   function update(player,scheduled,reduced){
     const dt=MathUtils.clamp(player.age-(previous??player.age),0,.12);previous=player.age;
     const distance=Math.hypot(place.x-player.x,place.z-player.z);
-    s.near=1-MathUtils.smoothstep(distance,1.48,3.12);
-    const speaking=player.partner===role,engaged=speaking||scheduled||distance<2.0;
+    const speaking=player.partner===role,occupied=!!player.partner && !speaking;
+    // A conversation at the bar belongs to its two speakers. Nearby friends
+    // can finish a visit without turning the whole room towards the driver.
+    s.near=(1-MathUtils.smoothstep(distance,1.48,3.12))*(occupied?.09:1);
+    const engaged=speaking||scheduled||distance<(occupied?.96:2.0);
     if(!engaged && !reduced && path && !visiting){wait-=dt;if(wait<=0)visiting=true;}
     const remaining=direction>0?length-along:along;
     let desiredYaw=direction>0?baseYaw:visit[2],speed=0;
@@ -29,6 +32,8 @@ export function pubGuestMovement(role,floor){
       speed=facing*Math.min(.89,Math.sqrt(remaining*3.1));
     }else{
       if(visiting)desiredYaw=s.yaw;
+      if(occupied && role==="noor" && player.partner==="jules" && distance<2.6)
+        desiredYaw=Math.atan2(3.42-place.x,-7.08-place.z);
       const playerYaw=Math.atan2(player.x-place.x,player.z-place.z);
       desiredYaw+=deltaYaw(desiredYaw,playerYaw)*(speaking?1:s.near*.57);
     }
