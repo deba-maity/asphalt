@@ -10,7 +10,7 @@ import pubLines from "./cinematic/pub-lines.json" with {type:"json"};
 import { gridPhoto, hasStreetMeet, passengers, passengerById, playCrewVoice } from "./street-meet.js";
 import { pullingIntoPit } from "./pit-lane.js";
 import { openPitScene, warmPit } from "./event-cutscenes.js";
-import {playStreetFilm,meetPoster,prepareStreetOpening,releaseStreetOpening} from "./street-film.js";
+import {playStreetFilm,meetPoster,prepareStreetOpening,releaseStreetOpening,prepareStreetFinish,releaseStreetFinish} from "./street-film.js";
 import { openPaddock } from "./paddock.js";
 import { bindMenuGamepad } from "./menu-gamepad.js";
 import { storage, useDriverRecords } from "./storage.js";
@@ -175,7 +175,7 @@ export class UI {
   }
 
   action(action, data) {
-    if (["start","daily-trial","take-challenge","join","lobby-start","restart-solo"].includes(action)) this.game.audio.unlock();
+    if (["choose-mode","start","daily-trial","take-challenge","join","lobby-start","restart-solo"].includes(action)) this.game.audio.unlock();
     if (action === "pause") this.game.togglePause();
     if (action === "photo-mode" && this.game.paused && !this.networked) {
       import("./photo-mode.js").then(({openPhotoMode})=>{
@@ -252,7 +252,8 @@ export class UI {
       if(!connection?.saveData && !["slow-2g","2g","3g"].includes(connection?.effectiveType)) {
         if (this.mode.id === "escape" && !this.networked) this.getawayStory.warmOpening(this.game);
         if(hasStreetMeet(this.mode.id) && !this.networked)import("./getaway-cast.js").then(({warmStreetCast})=>warmStreetCast()).catch(()=>{});
-        this.game.warmCourse(this.map,this.mode.id).catch(() => {});
+        if(!this.networked && (this.mode.id==="escape" || hasStreetMeet(this.mode.id)))this.game.reserveDistrict(this.map,this.mode.id);
+        else this.game.warmCourse(this.map,this.mode.id).catch(() => {});
         warmDistrict(this.map.id,this.game.qualityMode);
       }
       this.showVehicle();
@@ -260,8 +261,10 @@ export class UI {
     if (action === "choose-vehicle") {
       const spec = vehicles.find(v => v.id === data.id);
       if (!spec) return;
+      const owned=this.career.driver.owned.includes(spec.id);
+      if(spec===(this.previewSpec || this.vehicle) && (!owned || spec===this.vehicle && this.color===spec.color))return;
       this.previewSpec = spec;
-      if (this.career.driver.owned.includes(spec.id)) this.equipVehicle(spec);
+      if (owned) this.equipVehicle(spec);
       this.showVehicle(this.inGarage);
     }
     if (action === "filter-vehicles") {
@@ -360,7 +363,7 @@ export class UI {
   }
 
   showHome() {
-    releaseStreetOpening();this.getawayStory.leaveSetup();
+    this.game.releaseDistrict();releaseStreetFinish();releaseStreetOpening();this.getawayStory.leaveSetup();
     this.leaveDaily();
     this.restoreDriver();
     this.afterDrive?.close();this.afterDrive=null;
@@ -443,7 +446,7 @@ export class UI {
   }
 
   showModes() {
-    releaseStreetOpening();this.getawayStory.leaveSetup();
+    this.game.releaseDistrict();releaseStreetFinish();releaseStreetOpening();this.getawayStory.leaveSetup();
     this.game.clearPreview();
     const formats = {sprint: "1 lap", race: "Circuit", time: "Solo lap", escape: "Pursuit", cruise: "Open route"};
     const images = {sprint: gridPhoto, race: districtPhotos.neon, time: districtPhotos.mesa, escape: bankCard, cruise: districtPhotos.coast};
@@ -451,12 +454,17 @@ export class UI {
     const cards = ordered.map(mode => `<button class="event-card ${mode.id === "sprint" ? "event-featured" : ""}" data-action="choose-mode" data-id="${mode.id}">
       <img alt="" src="${images[mode.id]}" width="640" height="432"><span class="event-copy"><small>${formats[mode.id]}</small><strong>${esc(mode.title)}</strong><span>${esc(mode.detail)}</span></span><i aria-hidden="true">↗</i></button>`).join("");
     this.shell("Event selection", "Choose your run", `<div class="event-board">${cards}</div>`);
+    for(const card of this.layer.querySelectorAll('[data-id="sprint"],[data-id="race"]')){
+      const prepare=()=>this.warmMeet(card.dataset.id,passengerById(storage.getItem("nightshift-co-driver")??"mira")??null);
+      card.addEventListener("pointerenter",prepare,{once:true});
+      card.addEventListener("focus",prepare,{once:true});
+    }
   }
 
-  warmMeet(district=this.map){
+  warmMeet(mode=this.mode.id,person=this.passenger){
     const c=navigator.connection;
-    if(!district || this.networked || !hasStreetMeet(this.mode.id) || c?.saveData || /^(slow-2g|2g|3g)$/.test(c?.effectiveType))return;
-    prepareStreetOpening({spec:this.vehicle,color:this.color,person:this.passenger,district,compact:this.game.lowPower,reducedMotion:this.game.reducedMotion});
+    if(this.networked || !hasStreetMeet(mode) || c?.saveData || /^(slow-2g|2g|3g)$/.test(c?.effectiveType))return;
+    prepareStreetOpening({spec:this.vehicle,color:this.color,person,compact:this.game.lowPower,reducedMotion:this.game.reducedMotion});
   }
   prepareEvent(back) {
     this.previewSpec = null;
@@ -464,8 +472,13 @@ export class UI {
     this.passenger = hasStreetMeet(this.mode.id)?passengerById(storage.getItem("nightshift-co-driver")??"mira")??null:null;
     this.meetBack = "back-to-fleet";
     this.mapBack = back;
-    if(this.mode.id==="escape")this.getawayStory.warmOpening(this.game);else this.getawayStory.leaveSetup();
-    this.warmMeet();this.showMaps();
+    if(this.mode.id==="escape"){
+      this.getawayStory.warmOpening(this.game);
+      const connection=navigator.connection;
+      if(this.map && !connection?.saveData && !/^(slow-2g|2g|3g)$/.test(connection?.effectiveType))this.game.reserveDistrict(this.map,this.mode.id);
+    }else this.getawayStory.leaveSetup();
+    if(hasStreetMeet(this.mode.id))this.warmMeet();else releaseStreetOpening();
+    this.showMaps();
   }
 
   playMeet() { this.showMeet(true); }
@@ -753,18 +766,35 @@ export class UI {
   }
   playRaceMeet() {
     this.game.warmGrid(this.vehicle);
-    const film=playStreetFilm(this.layer,{kind:"party",district:this.map,spec:this.vehicle,color:this.color,person:this.passenger,
+    const film=playStreetFilm(this.layer,{kind:"party",district:this.map,spec:this.vehicle,color:this.color,person:this.passenger,frameRate:this.game.targetFPS,
       compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
+      onSetReady:()=>this.game.prepareGrid(this.raceConfig()),
+      onDeparture:()=>this.game.prepareGrid(this.raceConfig(),true),
       onPassenger:chosen=>{this.passenger=chosen;storage.setItem("nightshift-co-driver",chosen?.id??"solo");},
-      walkYard:(atPartner=false)=>{this.pubFilm=null;this.cancelIntro=null;this.showMeet(false,!atPartner);},
+      walkYard:(atPartner=false)=>{if(this.game.stagedGrid)this.game.stop();this.pubFilm=null;this.cancelIntro=null;this.showMeet(false,!atPartner);},
       done:()=>{this.pubFilm=null;this.cancelIntro=null;this.beginPreparedRace();}});
     this.pubFilm=film;
-    this.cancelIntro=()=>{film.close();this.pubFilm=null;};
+    this.cancelIntro=()=>{film.close();this.pubFilm=null;if(this.game.stagedGrid)this.game.stop();};
   }
+  raceConfig(flagDropped=false) {
+    return {
+      flagDropped,mode: this.mode,
+      map: this.map,
+      vehicle: this.vehicle,
+      color: this.color,
+      difficulty: this.difficulty,
+      laps: eventLaps(this.mode.id,this.raceLaps),
+      pitVignette: this.pitVignette,
+      passengerId: hasStreetMeet(this.mode.id) ? this.passenger?.id : null,
+      networked: this.networked,
+      network: this.networked ? this.network : null,
+    };
+  }
+
   beginPreparedRace(flagDropped=false) {
     if(this.mode.id==="escape" && !this.networked)this.getawayStory.warmOpening(this.game);
     const compact=!this.networked && (this.game.qualityMode==="battery" || matchMedia("(pointer: coarse)").matches);
-    if(compact && !(flagDropped && this.game.courseReady(this.map,this.mode.id)))return this.loadAndStart(false,false,flagDropped);
+    if(compact && !this.game.stagedGrid && !(flagDropped && this.game.courseReady(this.map,this.mode.id)))return this.loadAndStart(false,false,flagDropped);
     return this.start(false,false,flagDropped);
   }
   launchGrid() {
@@ -832,27 +862,22 @@ export class UI {
     this.hud.hidden = false;
     this.root.classList.toggle("manual-gas", !this.game.autoAccelerate);
     this.runTicket = runId();
-    const started = this.game.start({
-      flagDropped,mode: this.mode,
-      map: this.map,
-      vehicle: this.vehicle,
-      color: this.color,
-      difficulty: this.difficulty,
-      laps: eventLaps(this.mode.id,this.raceLaps),
-      pitVignette: this.pitVignette,
-      passengerId: hasStreetMeet(this.mode.id) ? this.passenger?.id : null,
-      networked: this.networked,
-      network: this.networked ? this.network : null,
-    });
+    const started = this.game.start(this.raceConfig(flagDropped));
     this.game.touch.active = matchMedia("(pointer: coarse)").matches;
     if (this.networked) this.game.setRemotePlayers(this.network.players);
-    return started.catch(error => {
+    return started.then(()=>{
+      if(this.game.running && !this.networked && hasStreetMeet(this.mode.id)) {
+        prepareStreetFinish({spec:this.vehicle,color:this.color,person:this.passenger,district:this.map,
+          compact:this.game.lowPower,reducedMotion:this.game.reducedMotion});
+      }
+    }).catch(error => {
       console.error("Let’s Race Baby course startup failed", error);
       this.exitToHome();
       this.toast("The course could not start. Please retry.");
     });
   }
   exitToHome() {
+    releaseStreetFinish();
     this.getawayStory.clear();
     this.afterDrive?.close();this.afterDrive=null;
     this.updateService(0);
@@ -1384,7 +1409,7 @@ export class UI {
       });
     }
     if(hasStreetMeet(this.mode.id) && (data.standings || (this.networked && /PLACE|WINS|FINISHED/.test(data.title)))){
-      this.afterDrive=playStreetFilm(this.layer,{kind:"finish",spec:this.vehicle,color:this.color,person:partner,
+      this.afterDrive=playStreetFilm(this.layer,{kind:"finish",district:this.map,spec:this.vehicle,color:this.color,person:partner,frameRate:this.game.targetFPS,
         won:data.standings?!!data.standings[0]?.me:data.title==="FIRST PLACE",compact:this.game.lowPower,
         reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
         done:()=>{this.afterDrive=null;this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});}});

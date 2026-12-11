@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {decodeFilmPhoto} from "./film-photo.js";
 
 export const skies = {
   neon: new URL("./horizons/neon.webp",import.meta.url).href,
@@ -59,13 +60,11 @@ const decoded = new Map();
 function imageFor(url) {
   let entry = decoded.get(url);
   if (entry) return entry;
-  const image = new Image();
-  image.decoding = "async";
-  image.src = url;
-  entry = {image, ready:false};
-  entry.promise = image.decode().then(() => {
-    entry.ready = true;
-    return image;
+  entry = {source:null, flipY:true};
+  entry.promise = decodeFilmPhoto(url).then(({image,flipY}) => {
+    entry.source = new THREE.Source(image);
+    entry.flipY = flipY;
+    return entry.source;
   }).catch(() => {
     if (decoded.get(url) === entry) decoded.delete(url);
     return null;
@@ -94,8 +93,9 @@ export function warmDistrict(id, profile) {
 export function districtTexture(url, fallbackColor, onReady) {
   const entry = imageFor(url);
   const texture = new THREE.Texture();
-  if (entry.ready) {
-    texture.image = entry.image;
+  if (entry.source) {
+    texture.source = entry.source;
+    texture.flipY = entry.flipY;
     if (onReady) queueMicrotask(()=>onReady(texture));
   } else {
     const swatch=document.createElement("canvas");
@@ -106,12 +106,13 @@ export function districtTexture(url, fallbackColor, onReady) {
       ctx.fillRect(0,0,2,2);
     }
     texture.image=swatch;
-    entry.promise.then(image=>{
-      if (!image) return;
+    entry.promise.then(source=>{
+      if (!source) return;
       // WebGL 2 allocates immutable storage at the swatch dimensions on its
       // first draw. Release those two pixels before uploading the full photo.
       texture.dispose();
-      texture.image=image;
+      texture.source=source;
+      texture.flipY=entry.flipY;
       texture.needsUpdate=true;
       onReady?.(texture);
     });

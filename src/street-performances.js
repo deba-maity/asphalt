@@ -3,23 +3,35 @@ import * as THREE from "three";
 const {lerp,smoothstep:smooth}=THREE.MathUtils;
 const wrap=THREE.MathUtils.euclideanModulo;
 
-// Both people stay on their marks. Only the speaker takes the more expansive
-// part of the paired performance. The gesture begins just before their line.
+// Start close conversations at different beats of the paired motion capture.
+// These quiet gestures fit the intimate delivery. The larger hand movements
+// still belong to the route explanation and stories about the cars.
+const conversationMarks = {
+  mira:  {rest: .6, phrase: 10.05, pace: .75},
+  jules: {rest: 2.9, phrase: 12.76, pace: .87},
+  vega:  {rest: 3.8, phrase: 13.37, pace: .88},
+  hana:  {rest: 1.8, phrase:  9.58, pace: .62},
+  sable: {rest: 4.7, phrase:  1.65, pace: .73},
+  noor:  {rest: 2.3, phrase: 10.42, pace: .69},
+  driver:{rest:  .2, phrase: 12.41, pace: .82},
+};
 export function conversationPerformance(take){
   const rest=new Float32Array(40),speaking=new Float32Array(40);
   return (actor,clock,line,side)=>{
     if(!take)return;
     const age=line?clock-line.start:0;
     const active=line?smooth(age,-.26,.22)*(1-smooth(clock,line.end-.33,line.end+.16)):0;
-    take(0,2.2+wrap(clock*.64+side*1.8,7.0),rest);
+    const mark=conversationMarks[actor.role]??conversationMarks.driver;
+    const listening=3.6-2.7*Math.cos(clock*.31+mark.rest+side*.5);
+    take(0,listening,rest);
+    const intimate=!!line && /-(hello|stakes|deal|ride|invite)$/.test(line.id);
     if(active){
-      const detail=line.id.endsWith("-brief"),invitation=line.id==="driver-invite" || line.id.endsWith("-ride");
-      const start=detail?4.36:invitation?13.0:.52;
-      take(1,start+Math.max(0,age)*.92,speaking);
-      const mix=active*(detail?.94:invitation?.58:.76);
+      const start=intimate?mark.phrase:line.id.endsWith("-brief")?4.36:.52;
+      take(1,start+Math.max(0,age)*(intimate?mark.pace:.92),speaking);
+      const mix=active*(intimate?.80:.94);
       for(let i=3;i<40;i++)rest[i]=lerp(rest[i],speaking[i],mix);
     }
-    actor.bodyTake(rest,.86);
+    actor.bodyTake(rest,.86,0,intimate?.78:.94);
   };
 }
 

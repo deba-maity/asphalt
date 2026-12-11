@@ -4,18 +4,11 @@ import showroomURL from './models/touring/touring.glb?url&race-model';
 import streetURL from './models/touring/touring-low.glb?url&race-model';
 import { consolidateVehicle } from './rendering.js';
 
-import { scheduleModelLoad } from './vehicle-model.js';
 
 let templates, loading;
 export function loadTouring(urgent=false) {
   if (loading) return loading;
-  loading = scheduleModelLoad(async () => {
-    const results=[];
-    for (const url of [showroomURL,streetURL]) {
-      results.push(await loadModel(url));
-    }
-    return results;
-  },urgent).then(results => {
+  loading = Promise.all([showroomURL,streetURL].map(url=>loadModel(url,urgent))).then(results => {
     templates=results.map(gltf=>gltf.scene);
     for(const template of templates) {
       consolidateVehicle(template);

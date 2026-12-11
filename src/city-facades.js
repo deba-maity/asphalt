@@ -1,11 +1,12 @@
 import * as THREE from "three";
+import {districtTexture} from "./district-images.js";
 
 const officeURL = new URL("./architecture/office.webp", import.meta.url).href;
 const hotelURL = new URL("./architecture/hotel.webp", import.meta.url).href;
 const shopURL = new URL("./architecture/shops.webp", import.meta.url).href;
 
 function surfaceTexture(url) {
-  const texture = new THREE.TextureLoader().load(url);
+  const texture = districtTexture(url, "#37363b");
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.anisotropy = 2;

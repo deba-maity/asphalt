@@ -34,11 +34,15 @@ try{
       await writeFile("src/cinematic/"+name+".webp",await frame(t,"webp"));
     }
     if(which==="stills")continue;
-    const cues=[["crowd-winner",7420],["mira-hotel",10190],["hotel-driver",13310]];
-    const voiceInputs=cues.flatMap(([name])=>["-i","src/cinematic/voices/"+name+".mp3"]);
-    const tracks=cues.map(([,ms],i)=>`[${i+2}:a]adelay=${ms}:all=1[v${i}]`).join(";");
+    const cues=[
+      ["voices/crowd-winner",7420,.84],["voices/mira-victory",10240,.84],
+      ["victory-kiss",12630,.84],["voices/driver-walk",16340,.84],
+    ];
+    const voiceInputs=cues.flatMap(([name])=>["-i","src/cinematic/"+name+".mp3"]);
+    const tracks=cues.map(([,ms,gain],i)=>`[${i+2}:a]volume=${gain},adelay=${ms}:all=1[v${i}]`).join(";");
     const voices=cues.map((_,i)=>`[v${i}]`).join("");
-    const mix=`[1:a]volume=.76[music];${tracks};[music]${voices}amix=inputs=${cues.length+1}:duration=first:normalize=0[a]`;
+    const bed="volume='if(between(t,12.18,15.64),0.095,if(between(t,10.24,12.70)+between(t,16.34,18.05),0.13,if(between(t,7.42,9.32),0.22,0.51)))':eval=frame";
+    const mix=`[1:a]${bed}[music];${tracks};[music]${voices}amix=inputs=${cues.length+1}:duration=first:normalize=0[a]`;
     encoder=spawn(ffmpeg,["-loglevel","error","-y","-f","image2pipe","-framerate","24","-vcodec","mjpeg","-i","pipe:0",
       "-i","src/cinematic/street-"+kind+"-mix.mp3",...voiceInputs,"-filter_complex",mix,"-map","0:v","-map","[a]",
       "-c:v","libx264","-preset","fast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-b:a","96k","-movflags","+faststart","src/cinematic/street-"+kind+".mp4"],

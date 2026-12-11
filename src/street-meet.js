@@ -25,10 +25,28 @@ export function playCrewVoice(person, cue, enabled, previous) {
   return playVoice(person ? person.id+"-"+(Object.hasOwn(person,cue) ? "yard-" : "")+cue : null, enabled, previous);
 }
 
+const upcoming = new Map();
+const voiceClip = stem => new Audio(new URL(`./cinematic/voices/${stem}.mp3`, import.meta.url).href);
+
+export function warmVoice(stem) {
+  if (!stem || upcoming.has(stem) || navigator.connection?.saveData) return;
+  if (upcoming.size >= 4) {
+    const oldest = upcoming.keys().next().value;
+    const unused = upcoming.get(oldest);
+    upcoming.delete(oldest);
+    unused.removeAttribute("src");
+    unused.load();
+  }
+  const clip = voiceClip(stem);
+  clip.preload = "auto";
+  upcoming.set(stem, clip);
+}
+
 export function playVoice(stem, enabled, previous) {
   previous?.pause();
   if (!enabled || !stem || document.hidden) return null;
-  const clip = new Audio(new URL(`./cinematic/voices/${stem}.mp3`, import.meta.url).href);
+  const clip = upcoming.get(stem) ?? voiceClip(stem);
+  upcoming.delete(stem);
   clip.volume = .78;
   clip.play().catch(() => {}); // The same line is always visible as a caption.
   return clip;

@@ -52,10 +52,10 @@ export function createCinematicLens(renderer){
   const plate=new THREE.Mesh(geometry,material);plate.frustumCulled=false;
   const pass=new THREE.Scene(),projection=new THREE.Camera();pass.add(plate);
   return {
-    compile(scene,camera){
+    compile(scene,camera,lights=scene){
       const previous=renderer.getRenderTarget();
       let materials;
-      try{renderer.setRenderTarget(target);materials=renderer.compile(scene,camera);}finally{renderer.setRenderTarget(previous);}
+      try{renderer.setRenderTarget(target);materials=renderer.compile(scene,camera,lights);}finally{renderer.setRenderTarget(previous);}
       for(const m of renderer.compile(pass,projection))materials.add(m);
       return materials;
     },

@@ -1,4 +1,5 @@
 import {conversationDistance} from "./conversation-distance.js";
+import {presentationDeadline} from "./timing.js";
 import phrasing from "./cinematic/street-phrasing.json" with {type:"json"};
 import lines from "./cinematic/pub-lines.json" with {type:"json"};
 import { passengers, passengerById, playVoice } from "./street-meet.js";
@@ -10,7 +11,7 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   const screen = document.createElement("section");
   screen.className = "screen street-yard";
   screen.tabIndex = -1;
-  screen.setAttribute("aria-label","Explore Mercer Yard");
+  screen.setAttribute("aria-label","Explore Mercer Yard");screen.setAttribute("aria-busy","true");
   screen.innerHTML = `<div class="yard-view" aria-label="Third-person view of the street meet"></div>
     <header class="yard-bar"><button class="back" type="button">← Back</button><h1>Mercer Yard</h1><button class="yard-solo" type="button" data-action="skip-meet">Ride solo ↗</button></header>
     <div class="yard-location" aria-hidden="true"></div>
@@ -27,13 +28,14 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   const $ = selector => screen.querySelector(selector);
   const yard = game.createYard($(".yard-view"), map), places = yard.stops;
   const label=$(".yard-location"), mapButton=$(".yard-map-button"), mapPanel=$(".yard-map"), talk=$(".yard-talk");
+  const help=$(".yard-help"),touch=matchMedia("(pointer:coarse)");
   const dialog=$(".yard-conversation");
   const answers=$(".yard-answers"), invite=answers.firstElementChild, openingPanel=$(".yard-opening");
   const stick=$(".yard-stick"), keys=new Set(), held={x:0,z:0}, pad={x:0,z:0,look:0};
   const events=new AbortController(), listen=(obj,type,fn,opts={})=>obj.addEventListener(type,fn,{...opts,signal:events.signal});
   let nearest=null, chatting=null, destination=null, route=[], readyToGo=false, rideTime=0, closed=false;
-  let frame=0,last=0,intro=opening&&!reducedMotion?0:1,pointer=null,stickId=null;
-  let velocityX=0,velocityZ=0,routePace=0;
+  let frame=0,last=0,deadline=0,intro=opening&&!reducedMotion?0:1,pointer=null,stickId=null;
+  let velocityX=0,velocityZ=0,routePace=0,firstPicture=true;
   let voice=null,speech=null,voicePaused=false,replyQueue=[];
   function setMap(open) {
     mapPanel.hidden=!open;mapButton.setAttribute("aria-expanded",String(open));
@@ -88,15 +90,18 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
     const {x,z}=yard.player;
     const previous=nearest;nearest=null;let min=Infinity;
     for(const p of places){const d=conversationDistance(p.x-x,p.z-z,yard.facing,2.55,previous===p);if(d<min){nearest=p;min=d;}}
-    talk.textContent=nearest?"Talk to "+passengerById(nearest.id).name:"Find the crew";
-    $(".yard-help").textContent=destination?"Walking to the "+passengerById(destination.id).station.toLowerCase():
-      matchMedia("(pointer:coarse)").matches?"Drag to look · Use the pad to walk":"WASD to walk · Shift to jog · Drag to look · E to talk";
+    const action=nearest?"Talk to "+passengerById(nearest.id).name:"Find the crew";
+    const hint=destination?"Walking to the "+passengerById(destination.id).station.toLowerCase():
+      touch.matches?"Drag to look · Use the pad to walk":"WASD to walk · Shift to jog · Drag to look · E to talk";
+    if(talk.textContent!==action)talk.textContent=action;
+    if(help.textContent!==hint)help.textContent=hint;
     label.hidden=!nearest;
     if(nearest){
       const p=yard.project(nearest);
       label.hidden=p.z>=1 || Math.abs(p.x)>.96 || Math.abs(p.y)>.85;
       label.style.left=(p.x*.5+.5)*100+"%";label.style.top=(.5-.5*p.y)*100+"%";
-      label.textContent=passengerById(nearest.id).name;
+      const name=passengerById(nearest.id).name;
+      if(label.textContent!==name)label.textContent=name;
     }
   }
   function interact() {
@@ -107,7 +112,10 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   function skipIntro(){intro=1;openingPanel.hidden=true;screen.dataset.state="walk";screen.focus({preventScroll:true});}
   function step(now){
     frame=requestAnimationFrame(step);
-    if(last && now-last < 1000/(game.lowPower?24:30)-1)return;
+    if(firstPicture && !yard.prime())return;
+    const due=presentationDeadline(deadline,now,1000/(game.lowPower?30:60));
+    if(due===null)return;
+    deadline=due;
     const dt=last?clamp((now-last)/1000,0,.14):0;last=now;
     if(speech)speech.time=voice && !voice.paused?voice.currentTime:speech.time+dt;
     if(chatting && readyToGo){
@@ -154,12 +162,16 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
       pace=dt>0?dist/dt:0;
     }
     yard.draw(dt,pace,intro,speech);
+    if(firstPicture){firstPicture=false;screen.removeAttribute("aria-busy");}
     if(!chatting)updatePrompt();
   }
   listen(document,"visibilitychange",()=>{
-    last=0;clearAxes();
-    if(document.hidden){voicePaused=voice && !voice.paused;voice?.pause();}
-    else if(voicePaused && !voice?.ended){voicePaused=false;voice?.play().catch(()=>{});}
+    clearAxes();cancelAnimationFrame(frame);frame=last=deadline=0;
+    if(document.hidden){voicePaused=voice && !voice.paused;voice?.pause();yard.quiet();}
+    else{
+      if(voicePaused && !voice?.ended){voicePaused=false;voice?.play().catch(()=>{});}
+      frame=requestAnimationFrame(step);
+    }
   });
   function clearAxes(){velocityX=velocityZ=routePace=0;keys.clear();held.x=held.z=pad.x=pad.z=pad.look=0;pointer=null;stickId=null;stick.style.setProperty("--dx","0px");stick.style.setProperty("--dy","0px");}
   function backOut(){if(chatting)leave();else if(!mapPanel.hidden)setMap(false);else onExit(back);}
@@ -191,11 +203,7 @@ export function openPaddock(layer, {game, map, back, returning, reducedMotion, o
   function drag(e){if(e.pointerId!==stickId)return;const r=stick.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.39),z=(e.clientY-r.top-r.height/2)/(r.height*.39),m=Math.max(1,Math.hypot(x,z));held.x=x/m;held.z=z/m;stick.style.setProperty("--dx",held.x*20+"px");stick.style.setProperty("--dy",held.z*20+"px");}
   listen(stick,"pointerdown",e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);drag(e);});
   listen(stick,"pointermove",drag);listen(stick,"lostpointercapture",clearAxes);listen(window,"blur",clearAxes);
-  listen(document,"visibilitychange",()=>{
-    clearAxes();cancelAnimationFrame(frame);frame=0;last=0;
-    if(document.hidden)yard.quiet();
-    else frame=requestAnimationFrame(step);
-  });
+
   const resize=new ResizeObserver(()=>yard.resize());resize.observe(view);
   openingPanel.hidden=intro===1;screen.dataset.state=intro===1?"walk":"opening";
   const previous=places.find(p=>p.id===returning?.id);

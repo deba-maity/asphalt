@@ -1,5 +1,5 @@
 import {playVoice} from "./street-meet.js";
-import {getawayBeat,openingDuration,dismountSeconds,gridSeconds} from "./getaway-timeline.js";
+import {getawayBeat,openingDuration,dismountSeconds,gridSeconds,rescueFilmSeconds} from "./getaway-timeline.js";
 
 const pickupStills=[
   new URL("./cinematic/getaway-pickup-still-0.webp",import.meta.url).href,
@@ -7,6 +7,11 @@ const pickupStills=[
   new URL("./cinematic/getaway-pickup-still-4.webp",import.meta.url).href,
 ];
 const cabinPhoto=pickupStills[0];
+const bankCovers=[
+  new URL("./cinematic/bank-opening.webp",import.meta.url).href,
+  new URL("./cinematic/bank-opening-portrait.webp",import.meta.url).href,
+];
+const bankCover=()=>bankCovers[innerHeight>innerWidth?1:0];
 const bankSound=new URL("./cinematic/bank-run-mix.mp3",import.meta.url).href;
 // Both encodings contain the same animation and stereo mix. Choose only one
 // stream; the second is available when a browser cannot decode the first.
@@ -17,8 +22,8 @@ function movieSources(name,compact,video) {
     .filter(([type])=>video.canPlayType(type)).map(([,ext])=>sources[stem+"."+ext]).filter(Boolean);
 }
 
-// This presentation follows the simulation clock. Pausing, changing tabs,
-// skipping a cut or restarting the event cannot run a film ahead of the car.
+// The simulation directs the bank and the walk to the helicopter. Inside
+// the cabin the native decoder owns the edit, the dialogue and the last cut.
 export class GetawayStory {
   constructor(hud) {
     this.hud=hud;
@@ -43,7 +48,7 @@ export class GetawayStory {
     return this.video;
   }
   clear() {
-    this.bankDeadline=null;this.stopMovie();this.bankAudio?.pause();this.bankAudio=null;this.bankPlay=null;
+    this.suspended=false;this.bankDeadline=null;this.stopMovie();this.bankAudio?.pause();this.bankAudio=null;this.bankPlay=null;
     delete this.hud.dataset.bankShot;
     this.voice?.pause();this.voice=null;
     this.beat="";this.root.hidden=true;this.dispatch.hidden=true;
@@ -52,7 +57,7 @@ export class GetawayStory {
     this.visualCalled=false;this.lostCalled=false;this.scannerUntil=0;this.scannerText="";
   }
   pause(paused) {
-    this.suspended=paused;
+    this.suspended=paused;this.mediaProgressAt=performance.now();
     if(paused)this.bankAudio?.pause();
     if(this.chapter){if(paused)this.video.pause();else this.playMovie();}
     if(!this.voice)return;
@@ -64,7 +69,7 @@ export class GetawayStory {
     }
   }
   stopMovie(){
-    this.chapter=null;this.prepared=null;this.sources=[];this.suspended=false;
+    this.chapter=null;this.prepared=null;this.sources=[];this.movieSound=null;
     if(this.video){this.video.hidden=true;this.video.pause();}
     if(this.video?.hasAttribute("src")){this.video.removeAttribute("src");this.video.load();}
     delete this.hud.dataset.getawayMovie;delete this.hud.dataset.getawayStills;
@@ -72,7 +77,8 @@ export class GetawayStory {
   nextSource(){
     const source=this.sources.shift();
     if(!source){this.video.hidden=true;this.video.pause();this.prepared=null;delete this.hud.dataset.getawayMovie;return;}
-    this.video.src=source;
+    this.alignNewSource=true;this.mediaStamp=-1;this.mediaStalled=false;
+    this.mediaProgressAt=performance.now();this.video.src=source;
     if(this.chapter)this.playMovie();else this.video.load();
   }
   playMovie(){
@@ -93,26 +99,50 @@ export class GetawayStory {
     const video=this.pickupScreen();
     if(name!==this.chapter){
       this.prepare(name,this.compactFilm(game));this.chapter=name;
-      video.muted=!game.audio.enabled;video.volume=.84;
+      this.movieSound=game.audio.enabled;video.muted=!this.movieSound;video.volume=.84;
       if(this.prepared)this.playMovie();
+    }else if(this.movieSound!==game.audio.enabled){
+      this.movieSound=game.audio.enabled;video.muted=!this.movieSound;
     }
-    const stills=!!game.reducedMotion;
+    const stills=game.reducedMotion || !this.prepared || video.hidden && video.readyState<2 && seconds>1;
     if(stills)this.hud.dataset.getawayStills=name;
     else delete this.hud.dataset.getawayStills;
-    if(stills || video.hidden && (!this.prepared || seconds>1)){
+    if(stills){
       const frame=pickupStills[seconds<2.8?0:seconds<5.9?1:2];
       if(this.image.getAttribute("src")!==frame)this.image.src=frame;
     }
     if(video.readyState>=2 && !video.error && video.videoWidth){
       video.hidden=false;this.hud.dataset.getawayMovie=name;
-      // Keep the chase clock, captions and cut together on low-refresh phones.
-      if(!video.seeking && Math.abs(video.currentTime-seconds)>.65 && Number.isFinite(video.duration))
-        video.currentTime=Math.min(seconds,Math.max(0,video.duration-.075));
+      if(this.alignNewSource){
+        this.alignNewSource=false;
+        if(seconds-video.currentTime>.35 && Number.isFinite(video.duration))
+          video.currentTime=Math.min(seconds,Math.max(0,video.duration-.075));
+      }
       if(video.paused && !video.ended)this.playMovie();
     }
   }
+  pickupAdvance(game,dt){
+    if(this.awaitingFirstFrame(game))return 0;
+    const age=game.getaway.pickupTime-dismountSeconds,video=this.video;
+    if(age<0 || this.chapter!=="pickup" || !this.prepared || !video || video.error)return dt;
+    if(this.suspended || document.hidden)return 0;
+    if(video.ended)return Math.max(0,rescueFilmSeconds-age);
+    if(video.paused || this.alignNewSource)return dt;
+    const now=performance.now(),stamp=video.currentTime;
+    if(stamp!==this.mediaStamp){
+      this.mediaStamp=stamp;this.mediaProgressAt=now;
+      if(this.mediaStalled && age-stamp>.35 && !video.seeking && Number.isFinite(video.duration))
+        video.currentTime=Math.min(age,Math.max(0,video.duration-.075));
+      this.mediaStalled=false;
+    }
+    // A stalled network stream still lets the rescue finish. If it recovers
+    // we align once, without repeatedly seeking a healthy decoder backwards.
+    if(now-this.mediaProgressAt>1800){this.mediaStalled=true;return dt;}
+    return Math.max(0,stamp-age);
+  }
   awaitingFirstFrame(game) {
-    if(game.getaway && getawayBeat(game)==="bank" && game.getaway.crew.bankLoading){
+    const crew=game.getaway?.crew;
+    if(crew && getawayBeat(game)==="bank" && (crew.bankLoading || crew.bank && !crew.bank.ready)){
       this.bankDeadline??=performance.now()+7000;
       return performance.now()<this.bankDeadline;
     }
@@ -126,6 +156,8 @@ export class GetawayStory {
   }
   warmOpening(game) {
     this.wantsBank=true;
+    this.bankPoster??=new Image();
+    if(this.bankPoster.getAttribute("src")!==bankCover())this.bankPoster.src=bankCover();
     import("./film-light.js").then(({filmLight})=>filmLight("curb")).catch(()=>{});
     import("./bank-opening.js").then(module=>{
       this.bankModule=module;if(this.wantsBank && !game.running)module.reserveBankOpening(game);
@@ -133,8 +165,9 @@ export class GetawayStory {
   }
   leaveSetup(){this.wantsBank=false;this.bankModule?.clearBankOpening();}
   coversRoad(game) {
-    return !!game.getaway && !this.root.hidden && this.beat===getawayBeat(game) &&
-      ((this.video?.readyState>=2 && !this.video.hidden) || (!this.image.hidden && this.image.complete && this.image.naturalWidth>0));
+    return !!game.getaway && !this.root.hidden && (this.beat==="boarding" || this.beat==="away") && this.beat===getawayBeat(game) &&
+      ((!game.reducedMotion && this.video?.readyState>=2 && !this.video.hidden) ||
+        (!this.image.hidden && this.image.complete && this.image.naturalWidth>0));
   }
   update(game,message) {
     const chase=game.getaway;
@@ -170,8 +203,11 @@ export class GetawayStory {
     }
     if(beat==="bank"){
       const seconds=openingDuration(game)-game.countdown;
+      const loading=chase.crew.bankLoading || chase.crew.bank && !chase.crew.bankShot;
+      this.image.hidden=!loading;
+      if(loading && this.image.getAttribute("src")!==bankCover())this.image.src=bankCover();
       if(chase.crew.bankShot)this.hud.dataset.bankShot=chase.crew.bankShot;
-      if(game.audio.enabled && !game.paused && !document.hidden && !chase.crew.bankLoading){
+      if(game.audio.enabled && !game.paused && !document.hidden && !loading){
         this.bankAudio??=new Audio(bankSound);
         if(this.bankAudio.readyState>=1 && Math.abs(this.bankAudio.currentTime-seconds)>.32)this.bankAudio.currentTime=seconds;
         if(this.bankAudio.paused && !this.bankAudio.ended && !this.bankPlay)

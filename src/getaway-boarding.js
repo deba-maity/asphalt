@@ -1,6 +1,7 @@
 import {shoeSounds} from "./footsteps.js";
 import {heightBesideVehicle} from "./road-projection.js";
 import {motorcyclePerformance} from "./motorcycle-performance.js";
+import {prepareRoadHelmet} from "./riding-helmet.js";
 import * as THREE from "three";
 import {seatAt} from "./getaway-cast.js";
 import {takeBankOpening} from "./bank-opening.js";
@@ -32,6 +33,9 @@ export class GetawayBoarding {
   }
 
   prepareVehicle(spec,color,detailed=true){
+    if(spec.kind==="bike")this.ready.then(()=>{
+      if(!this.closed)for(const actor of this.actors)if(actor)prepareRoadHelmet(actor);
+    });
     this.sound=new Audio(spec.kind==="bike"?saddleSound:doorSound);
     this.sound.preload="auto";this.sound.volume=.79;
     const model=detailed && filmFleet(spec.asset);

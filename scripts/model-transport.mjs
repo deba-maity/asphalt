@@ -1,16 +1,35 @@
 // Validate the shipping models with the game's browser loader on both decoder paths.
 import assert from "node:assert/strict";
 import path from "node:path";
-import {readdir} from "node:fs/promises";
+import {readFile,readdir} from "node:fs/promises";
+import {gunzipSync} from "node:zlib";
 import {chromium} from "playwright";
 import {createServer} from "vite";
 
 const assets=path.resolve(process.argv[2]||"dist/assets");
 const packed=(await readdir(assets)).filter(name=>/\.glb-[\w-]+\.gz$/.test(name)).sort();
-const original=new Map();
-for(const folder of ["src/models","src/models/fleet","src/models/touring","src/models/street-life"])
-  for(const file of await readdir(folder)) if(file.endsWith(".glb")) original.set(file,path.resolve(folder,file));
-assert.equal(packed.length,original.size,"Every source rig is included in the production build");
+const modelRoot=path.resolve("src/models");
+const sources=(await readdir(modelRoot,{recursive:true})).filter(file=>file.endsWith(".glb"));
+assert.equal(packed.length,sources.length,"Every source rig is included in the production build");
+const original=new Map(),unmatched=new Set(sources);
+function accessorLayout(bytes){
+  return JSON.stringify(JSON.parse(bytes.toString("utf8",20,20+bytes.readUInt32LE(12))).accessors);
+}
+for(const file of packed){
+  const name=file.slice(0,file.indexOf(".glb-")+4);
+  let candidates=[...unmatched].filter(source=>path.basename(source)===name);
+  if(candidates.length>1){
+    // The road and cinematic versions of two cars share their original filename.
+    const layout=accessorLayout(gunzipSync(await readFile(path.join(assets,file))));
+    const layouts=await Promise.all(candidates.map(async source=>accessorLayout(await readFile(path.join(modelRoot,source)))));
+    candidates=candidates.filter((_,index)=>layouts[index]===layout);
+  }
+  assert.equal(candidates.length,1,"Unique source model for "+file);
+  const source=candidates[0];
+  unmatched.delete(source);
+  original.set(file,path.join(modelRoot,source));
+}
+assert.equal(unmatched.size,0);
 const server=await createServer({logLevel:"error",server:{host:"127.0.0.1",port:0,hmr:false,watch:null}});
 let browser;
 try {
@@ -23,7 +42,11 @@ try {
     await page.route(origin+"model-check",r=>r.fulfill({contentType:"text/html",body:"<!doctype html><title>Model transport</title>"}));
     await page.route(origin+"check-assets/*",r=>{
       const name=new URL(r.request().url()).pathname.split("/").pop();
-      return r.fulfill({path:original.get(name)??path.join(assets,name),contentType:"application/octet-stream"});
+      return r.fulfill({path:path.join(assets,name),contentType:"application/octet-stream"});
+    });
+    await page.route(origin+"source-model/*",r=>{
+      const packedFile=new URL(r.request().url()).searchParams.get("packed");
+      return r.fulfill({path:original.get(packedFile),contentType:"application/octet-stream"});
     });
     if(fallback)await page.addInitScript(()=>{
       Object.defineProperty(window,"WebAssembly",{value:undefined,configurable:true});
@@ -34,7 +57,7 @@ try {
     for(const file of packed) {
       const stats=await page.evaluate(async name=>{
         const {loadModel}=await import("/src/model-loader.js");
-        const plain=await loadModel("/check-assets/"+name.slice(0,name.indexOf(".glb-")+4));
+        const plain=await loadModel("/source-model/"+name.slice(0,name.indexOf(".glb-")+4)+"?packed="+encodeURIComponent(name));
         const compressed=await loadModel("/check-assets/"+name);
         const doc=plain.parser.json, result=compressed.parser.json;
         for(const key of ["nodes","meshes","accessors","skins","animations","materials","textures","images","samplers"]) {

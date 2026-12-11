@@ -1,4 +1,5 @@
 import {shoeSounds} from "./footsteps.js";
+import {pitReplyAt} from "./scene-foley.js";
 import {BoxGeometry,CylinderGeometry,Group,MathUtils,Mesh,MeshStandardMaterial,Vector3} from "three";
 import {getawayPerformer} from "./getaway-cast.js";
 import {heightBesideVehicle} from "./road-projection.js";
@@ -110,13 +111,14 @@ export function openBikeService(game,kiss,stopNumber){
       cast.update(game.time);
       const [driver,passenger]=cast.actors;
       if(driver){
-        const turn=smooth(t,3.11,3.59)*(1-smooth(t,4.30,4.80));
+        const turn=smooth(t,3.11,3.59)*(1-smooth(t,3.77,4.20));
         const greeting=kiss && passenger?turn:0;
         if(mechanic && !greeting){
           mechanic.bones.Bip01LEye.getWorldPosition(eye);
           driver.attend(eye,.63*smooth(t,.35,1.3)*(1-smooth(t,2.99,3.55)));
         }
         if(greeting)pitKiss(driver,passenger,greeting);
+        if(kiss && passenger && t>=pitReplyAt)passenger.speak(passenger.role+"-kiss",t-pitReplyAt,.43);
         wearRoadHelmet(driver,bike,false,1,local);
       }
     }

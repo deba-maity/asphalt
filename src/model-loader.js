@@ -22,12 +22,37 @@ export async function decodeModelResponse(response) {
   return gunzipSync(bytes).buffer;
 }
 
-export async function loadModel(url) {
-  const path = new URL(url, document.baseURI);
-  if (!path.pathname.endsWith(".gz")) return new GLTFLoader().loadAsync(path.href);
-  const response = await fetch(path);
-  if (!response.ok) throw Error("Could not load model " + path.pathname);
-  packedLoader ??= loaderForPackedModels().catch(error => { packedLoader=null; throw error; });
-  const [loader,glb] = await Promise.all([packedLoader,decodeModelResponse(response)]);
-  return loader.parseAsync(glb,new URL(".",path).href);
+// Fetches can overlap. Only constructing a fleet or street-life model takes
+// the shared parse slot, so a slow download cannot hold up a new selection.
+const parseQueue=[];
+let parsing=false;
+function nextModel() {
+  if(parsing || !parseQueue.length)return;
+  parsing=true;
+  const {parse,resolve,reject}=parseQueue.shift();
+  Promise.resolve().then(parse).then(resolve,reject).finally(()=>{
+    parsing=false;
+    setTimeout(nextModel,0);
+  });
+}
+
+export async function loadModel(url,urgent) {
+  const path=new URL(url,document.baseURI);
+  const response=await fetch(path);
+  if(!response.ok)throw Error("Could not load model "+path.pathname);
+  let loader,glb;
+  if(path.pathname.endsWith(".gz")){
+    packedLoader??=loaderForPackedModels().catch(error=>{packedLoader=null;throw error;});
+    [loader,glb]=await Promise.all([packedLoader,decodeModelResponse(response)]);
+  }else{
+    loader=new GLTFLoader();
+    glb=await response.arrayBuffer();
+  }
+  const parse=()=>loader.parseAsync(glb,new URL(".",path).href);
+  if(urgent===undefined)return parse();
+  return new Promise((resolve,reject)=>{
+    const entry={parse,resolve,reject};
+    if(urgent)parseQueue.unshift(entry);else parseQueue.push(entry);
+    nextModel();
+  });
 }

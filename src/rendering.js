@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import {lightProbe} from "./light-probe.js";
 
 export const QUALITY = {
   battery: {
@@ -36,9 +36,7 @@ export const QUALITY = {
 // rendering the world again every frame.
 export async function createEnvironment(renderer) {
   try {
-    const studio=await new RGBELoader().loadAsync(new URL("./garage/workshop-light.hdr",import.meta.url).href);
-    studio.mapping=THREE.CubeUVReflectionMapping;studio.flipY=false;
-    return studio;
+    return await lightProbe(new URL("./garage/workshop-light.hdr",import.meta.url).href);
   } catch {
     // A partial offline cache can still light the vehicle with a neutral room.
     const {RoomEnvironment}=await import("three/addons/environments/RoomEnvironment.js");
@@ -51,6 +49,10 @@ export async function createEnvironment(renderer) {
 // Merge rigid pieces inside each animated parent. Wheels, steering pivots,
 // flames and light materials retain their independent animation.
 export function consolidateVehicle(root) {
+  consolidateRigidPieces(root, true);
+}
+
+export function consolidateRigidPieces(root, vehicleShadows = false) {
   const parents = [];
   root.traverse((o) => {
     if (o.isGroup) parents.push(o);
@@ -60,7 +62,8 @@ export function consolidateVehicle(root) {
     for (const child of parent.children) {
       if (!child.isMesh || !child.visible || child.material.transparent)
         continue;
-      const key = child.material.uuid + "/" + Object.keys(child.geometry.attributes).sort().join(",") + "/" + Boolean(child.geometry.index);
+      const key = [child.material.uuid, Object.keys(child.geometry.attributes).sort().join(","), Boolean(child.geometry.index),
+        vehicleShadows || child.castShadow, vehicleShadows || child.receiveShadow, child.renderOrder, child.layers.mask].join("/");
       if (!batches.has(key)) batches.set(key, []);
       batches.get(key).push(child);
     }
@@ -75,8 +78,10 @@ export function consolidateVehicle(root) {
       if (!geometry) continue;
       geometry.userData.disposeWithActor = true;
       const mesh = new THREE.Mesh(geometry, pieces[0].material);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = vehicleShadows || pieces[0].castShadow;
+      mesh.receiveShadow = vehicleShadows || pieces[0].receiveShadow;
+      mesh.renderOrder = pieces[0].renderOrder;
+      mesh.layers.mask = pieces[0].layers.mask;
       parent.add(mesh);
       pieces.forEach((piece) => {
         piece.removeFromParent();

@@ -27,5 +27,25 @@ try{
     assert.deepEqual(await page.evaluate(()=>[window.returned,document.querySelector("main>button").inert,!!document.querySelector(".street-film")]),[[true],false,false]);
     console.log(kind,failure,"returned to the underlying game");
   }
+  await page.evaluate(async()=>{
+    const {playStreetFilm}=await import("/src/street-film.js"),{vehicles}=await import("/src/data.js");
+    const {passengerById}=await import("/src/street-meet.js");
+    playStreetFilm(document.querySelector("main"),{kind:"finish",spec:vehicles.find(v=>v.id==="bike0"),color:"#b42336",
+      person:passengerById("jules"),won:true,compact:true,reducedMotion:true,audio:()=>false,done(){}});
+    document.querySelector(".street-film").style.cssText="position:fixed;inset:0;overflow:hidden";
+  });
+  const held=page.locator('.street-film[data-shot="crowd"] canvas');
+  await held.waitFor({timeout:60000});
+  await held.evaluate(canvas=>{
+    const gl=canvas.getContext("webgl2"),draw=gl.drawElements.bind(gl);
+    gl.drawElements=(...args)=>{
+      if(canvas.width<canvas.height)canvas.dataset.portraitShot=canvas.closest(".street-film").dataset.shot;
+      return draw(...args);
+    };
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(()=>document.querySelector(".street-film canvas")?.dataset.portraitShot==="crowd",null,{timeout:1800});
+  await page.locator(".street-film .skip-film").click();
+  console.log("The held reduced-motion picture repainted on rotation");
   assert.deepEqual(errors,[]);
 }finally{await browser.close();await server.close();}

@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import {filmLighting} from "./film-lighting.js";
+import {warmDraws,waitForPicture} from "./course-warmup.js";
+import {filmPhotoTexture} from "./film-photo.js";
+import {filmLight} from "./film-light.js";
 import {createCinematicLens} from "./cinematic-lens.js";
 import {consolidateVehicle} from "./rendering.js";
 import {counterSnatch} from "./bank-counter.js";
@@ -12,22 +14,26 @@ const streetUrl=new URL("./cinematic/bank-garage.webp",import.meta.url).href;
 let warm;
 export function warmBank(){
   if(!warm){
-    const loader=new THREE.TextureLoader();
-    warm=Promise.all([loader.loadAsync(hallUrl),loader.loadAsync(streetUrl)]).catch(error=>{warm=null;throw error;});
+    // The counter's marble swatches use the upright pixels of the hall.
+    const hall=new THREE.TextureLoader().loadAsync(hallUrl);
+    warm=Promise.all([hall,filmPhotoTexture(streetUrl),filmLight("bank")]).catch(error=>{warm=null;throw error;});
   }
   return warm;
 }
 const {smoothstep:smooth,lerp}=THREE.MathUtils;
 const vector=()=>new THREE.Vector3();
 
-export function buildBank([hall,street],teller=null){
+export function buildBank([hall,street,lighting],teller=null){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(43,16/9,.04,90);
   scene.background=new THREE.Color(0x191e24);
   hall.colorSpace=street.colorSpace=THREE.SRGBColorSpace;
-  const colour=document.createElement("canvas");colour.width=256;colour.height=128;
-  colour.getContext("2d").drawImage(hall.image,0,0,colour.width,colour.height);
-  const roomProbe=new THREE.CanvasTexture(colour);roomProbe.mapping=THREE.EquirectangularReflectionMapping;roomProbe.colorSpace=THREE.SRGBColorSpace;
-  scene.environment=roomProbe;scene.environmentIntensity=.76;
+  let roomProbe;
+  if(!lighting){
+    const colour=document.createElement("canvas");colour.width=256;colour.height=128;
+    colour.getContext("2d").drawImage(hall.image,0,0,colour.width,colour.height);
+    roomProbe=new THREE.CanvasTexture(colour);roomProbe.mapping=THREE.EquirectangularReflectionMapping;roomProbe.colorSpace=THREE.SRGBColorSpace;
+  }
+  scene.environment=lighting??roomProbe;scene.environmentIntensity=.76;
   const bank=new THREE.Group();scene.add(bank);
   const matte=(color,props={})=>new THREE.MeshStandardMaterial({color,roughness:.6,metalness:.12,...props});
   const architecture=new THREE.Group();bank.add(architecture);
@@ -180,40 +186,52 @@ export function buildBank([hall,street],teller=null){
     }
   }
   consolidateVehicle(architecture);
-  let cast=null,lens,lighting,compileFrame,primeFrame,lightingRenderer,previewTarget;
+  let cast=null,lens,primeFrame,preparedRenderer,warm,ready=false,compact=false;
+  let firstDraw=null,firstPicture=false;
   function bind(crew){
     if(cast===crew)return;
     cast=crew;scene.add(crew.props.bag,...crew.actors.filter(Boolean).map(a=>a.root));
   }
   function release(){
     if(!cast)return;
-    cancelAnimationFrame(primeFrame);previewTarget?.dispose();previewTarget=null;cancelAnimationFrame(compileFrame);lighting?.dispose();lighting=null;compileFrame=undefined;
+    cancelAnimationFrame(primeFrame);warm=null;ready=false;firstDraw=null;firstPicture=false;
     cast.group.add(cast.props.bag,...cast.actors.filter(Boolean).map(a=>a.root));
     cast.props.bag.visible=false;cast.props.setOpen(0);cast=null;
   }
+  function prime(game,crew){
+    bind(crew);
+    if(game.renderer!==preparedRenderer || compact!==game.lowPower){
+      lens?.dispose();lens=null;warm=null;ready=false;firstDraw=null;firstPicture=false;
+      preparedRenderer=game.renderer;compact=game.lowPower;
+      if(!compact)lens=createCinematicLens(preparedRenderer);
+    }
+    if(!ready){
+      warm??=warmDraws(preparedRenderer,scene,camera,[scene],lens?.compile);
+      ready=warm();if(ready)warm=null;
+    }
+    return ready;
+  }
+  function openingReady(game,crew){
+    if(!prime(game,crew))return false;
+    if(!firstDraw){
+      const request=firstDraw={};
+      render(game,crew,0);
+      waitForPicture(game.renderer,()=>firstDraw!==request || crew.closed)
+        .catch(()=>{}).then(()=>{if(firstDraw===request)firstPicture=true;});
+    }
+    return firstPicture;
+  }
   function prepare(game,crew){
-    bind(crew);const r=game.renderer;
-    if(!game.lowPower && lens===undefined)lens=createCinematicLens(r);
-    lightingRenderer=r;lighting=filmLighting(r,scene,camera,game.lowPower?null:lens);lighting.begin();
-    const unseen=[.12,1.85,5.55,7.93];
+    bind(crew);cancelAnimationFrame(primeFrame);
     function advance(){
-      if(!lighting || !cast || game.renderer!==r || game.running)return;
-      lighting.start();lighting.upgrade();
-      if(lighting.ready && unseen.length){
-        previewTarget??=new THREE.WebGLRenderTarget(128,72,{colorSpace:THREE.SRGBColorSpace});
-        const previous=r.getRenderTarget();
-        try{r.setRenderTarget(previewTarget);render(game,crew,unseen.shift(),true);}finally{r.setRenderTarget(previous);}
-      }
-      if(!lighting.ready || unseen.length)primeFrame=requestAnimationFrame(advance);
+      if(!cast || game.running || game.displayLost)return;
+      if(!prime(game,crew))primeFrame=requestAnimationFrame(advance);
     }
     primeFrame=requestAnimationFrame(advance);
   }
-  function render(game,crew,t,preview=false){
-    if(!preview){cancelAnimationFrame(primeFrame);previewTarget?.dispose();previewTarget=null;}
+  function render(game,crew,t){
+    cancelAnimationFrame(primeFrame);
     bind(crew);
-    if(lightingRenderer && lightingRenderer!==game.renderer){
-      lighting?.dispose();lighting=null;lens?.dispose();lens=undefined;lightingRenderer=null;
-    }
     const [courier,driver]=crew.actors,bag=crew.props.bag;
     if(!courier || !driver)return false;
     const reduced=game.reducedMotion;
@@ -357,7 +375,7 @@ export function buildBank([hall,street],teller=null){
     }
     if(reduced && shot==="counter")view.set(.43,1.64,-.32);
     camera.position.copy(view);camera.lookAt(focus);
-    const renderer=game.renderer;renderer.getSize(size);renderer.getViewport(oldViewport);if(preview)size.set(128,72);
+    const renderer=game.renderer;renderer.getSize(size);renderer.getViewport(oldViewport);
     const exposure=renderer.toneMappingExposure,background=renderer.getClearColor(oldClearColor),alpha=renderer.getClearAlpha();
     const portrait=size.x<size.y;
     const height=Math.min(size.y,size.x*(portrait?1.84:9/16)),width=portrait?size.x:height*16/9,y=(size.y-height)/2;
@@ -372,13 +390,8 @@ export function buildBank([hall,street],teller=null){
     try{
       renderer.toneMappingExposure=1.08;renderer.setViewport(0,0,size.x,size.y);renderer.setClearColor(0x0a0d10,1);renderer.clear();
       renderer.setViewport((size.x-width)/2,y,width,height);
-      if(!game.lowPower && lens===undefined)lens=createCinematicLens(renderer);
-      if(!lighting){lightingRenderer=renderer;lighting=filmLighting(renderer,scene,camera,game.lowPower?null:lens);lighting.begin();}
-      lighting.upgrade();
-      if(!lighting.ready)renderer.shadowMap.enabled=false;
-      if(lens && !game.lowPower && lighting.ready)lens.render(scene,camera,view.distanceTo(focus),shot==="hand"?10:shot==="alarm"?11:5,640000);
+      if(lens)lens.render(scene,camera,view.distanceTo(focus),shot==="hand"?10:shot==="alarm"?11:5,640000);
       else renderer.render(scene,camera);
-      if(!preview && compileFrame===undefined)compileFrame=requestAnimationFrame(()=>{compileFrame=requestAnimationFrame(()=>lighting?.start());});
     }finally{
       renderer.shadowMap.enabled=shadow;
       renderer.setViewport(oldViewport);renderer.toneMappingExposure=exposure;renderer.setClearColor(background,alpha);
@@ -386,7 +399,7 @@ export function buildBank([hall,street],teller=null){
     return shot;
   }
   function dispose(){
-    lens?.dispose();release();roomProbe.dispose();teller?.root.removeFromParent();patrol.removeFromParent();disposeVehicle(patrol);
+    lens?.dispose();release();roomProbe?.dispose();teller?.root.removeFromParent();patrol.removeFromParent();disposeVehicle(patrol);
     const resources=new Set();
     bank.traverse(n=>{
       if(n.geometry)resources.add(n.geometry);
@@ -395,5 +408,5 @@ export function buildBank([hall,street],teller=null){
     for(const item of resources)item.dispose();
     scene.clear();
   }
-  return {prepare,render,release,dispose};
+  return {prepare,openingReady,render,release,dispose,get ready(){return firstPicture;}};
 }

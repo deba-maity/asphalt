@@ -5,6 +5,8 @@
 .boarding-bay.screen {position:absolute;inset:0;display:block;overflow:hidden;padding:0;color:#fff5e7;background:#242526;outline:none;}
 .bay-view,.bay-canvas {position:absolute;inset:0;display:block;width:100%;height:100%;}
 .bay-view {cursor:pointer;}
+.boarding-bay[aria-busy="true"] .bay-view {background:center / cover url("./cinematic/yard-front.webp");}
+.boarding-bay[aria-busy="true"] .bay-canvas {visibility:hidden;}
 .bay-top,.bay-footer {position:absolute;left:0;right:0;z-index:2;display:flex;align-items:center;gap:14px;
   padding-inline:max(16px,4vw,env(safe-area-inset-left));pointer-events:none;}
 .bay-top {top:0;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:30px;background:linear-gradient(#13181bc9,transparent);}

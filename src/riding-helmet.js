@@ -38,6 +38,10 @@ function make(actor){
   }
   return g;
 }
+export function prepareRoadHelmet(actor){
+  if(!Object.hasOwn(shellColors,actor.role) || actor.roadHelmet)return;
+  actor.roadHelmet=make(actor);actor.roadHelmet.visible=false;
+}
 export function wearRoadHelmet(actor,bike,rear,progress,hand){
   if(!Object.hasOwn(shellColors,actor.role))return 0;
   const helmet=actor.roadHelmet??=make(actor);helmet.visible=true;

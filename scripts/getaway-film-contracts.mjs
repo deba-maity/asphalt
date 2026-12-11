@@ -101,7 +101,14 @@ try{
     await page.locator('#hud[data-getaway-beat="landing"]').waitFor();await page.waitForTimeout(740);await shot("get-out");
     assert(await page.evaluate(()=>window.__nightshift.game.getaway.crew.group.visible));
     await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.getawayMovie==="pickup" && document.querySelector(".getaway-film video").currentTime>1.05);
-    assert(Math.abs(await page.locator(".getaway-film video").evaluate(v=>v.duration)-9)<.2);await shot("boarding");
+    const movie=page.locator(".getaway-film video");
+    assert(Math.abs(await movie.evaluate(v=>v.duration)-9)<.2);await shot("boarding");
+    await page.getByRole("button",{name:"Pause race"}).click();
+    const held=()=>movie.evaluate(v=>[v.paused,v.currentTime,window.__nightshift.game.getaway.pickupTime]);
+    const paused=await held();assert(paused[0],"Pausing must stop the cabin sound and picture");
+    await page.waitForTimeout(400);assert.deepEqual(await held(),paused,"Both cabin clocks must stay still while paused");
+    await act("resume");
+    await page.waitForFunction(t=>document.querySelector(".getaway-film video").currentTime>t+.35,paused[1]);
     await page.getByRole("heading",{name:"ESCAPED THE HEAT"}).waitFor();
     await act("home");
   }else{await page.getByRole("button",{name:"Pause race"}).click();await act("home");}

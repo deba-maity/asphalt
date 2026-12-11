@@ -63,7 +63,7 @@ export function raceSideline(parent,positions){
   const group=new THREE.Group();parent.add(group);
   const clock={value:0},cheer={value:0},meshes=[],textures=[];
   const contact=contactShadows(positions);group.add(contact);
-  const dummy=new THREE.Object3D(),ready=[];let closed=false;
+  const dummy=new THREE.Object3D(),pending=[],ready=[];let closed=false;
   for(const [outfit,url] of outfits.entries()){
     const people=positions.filter((_,i)=>i%outfits.length===outfit);if(!people.length)continue;
     const geometry=new THREE.PlaneGeometry(1,1);
@@ -78,11 +78,14 @@ export function raceSideline(parent,positions){
       state.set([p.yaw,variation,height],i*3);
     }
     mesh.frustumCulled=false;mesh.visible=false;group.add(mesh);meshes.push(mesh);
-    photograph(url).then(({image,flipY})=>{if(closed)return;sheet.image=image;sheet.flipY=flipY;ready.push([mesh,sheet]);}).catch(()=>{});
+    pending.push(photograph(url).then(({image,flipY})=>{
+      if(closed)return;
+      sheet.image=image;sheet.flipY=flipY;sheet.needsUpdate=true;ready.push(mesh);
+    }));
   }
-  return {group,update(time,energy){
+  return {group,ready:Promise.allSettled(pending),update(time,energy){
       clock.value=time;cheer.value=energy;
-      if(ready.length){const [mesh,sheet]=ready.shift();sheet.needsUpdate=true;mesh.visible=true;}
+      if(ready.length)ready.shift().visible=true;
     },
     dispose(){closed=true;ready.length=0;group.removeFromParent();contact.dispose();contact.geometry.dispose();contact.material.dispose();for(const m of meshes){m.dispose();m.geometry.dispose();m.material.dispose();}for(const t of textures)t.dispose();}};
 }

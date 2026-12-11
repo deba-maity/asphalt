@@ -5,7 +5,7 @@ import { TrafficPasses } from "./traffic-passes.js";
 import { openingDuration,getawayBeat } from "./getaway-timeline.js";
 import { eventLaps } from "./race-format.js";
 import { advanceService, beginService, paintPitBoxes, serviceRemaining } from "./pit-lane.js";
-import {courseWarmup} from "./course-warmup.js";
+import {courseWarmup,warmDraws,warmGridGeometry,warmTextures} from "./course-warmup.js";
 import {startGrid} from "./start-grid.js";
 import { courseFlag } from "./finish-marshal.js";
 import { storage } from "./storage.js";
@@ -419,9 +419,16 @@ export class Game {
       if (!material?.userData?.sharedVehicle) material?.dispose?.();
     };
 
+    let prime=null,materialsReady=false;
     const tick = (stamp = performance.now()) => {
       this.previewFrame = 0;
       if (!active || document.hidden) return;
+      if(!materialsReady){
+        prime??=warmDraws(renderer,scene,camera,[scene]);
+        materialsReady=prime();
+        if(!materialsReady){this.previewFrame=requestAnimationFrame(tick);return;}
+        prime=null;
+      }
       const fps=drag?(this.lowPower?24:30):15;
       if (stamp - lastPreviewTime < 1000 / fps - .5) {
         this.previewFrame = requestAnimationFrame(tick); return;
@@ -446,7 +453,11 @@ export class Game {
         thisGame.previewFrame = requestAnimationFrame(tick);
     }
     const thisGame = this;
-    dressRoadBike(vehicle)?.ready.then(wake);
+    function changedMaterials(){
+      if(!active)return;
+      materialsReady=false;prime=null;wake();
+    }
+    dressRoadBike(vehicle)?.ready.then(changedMaterials);
     const down = (event) => {
       turn+=entranceTurn*Math.exp(-4*time);entranceTurn=0;
       drag = { id: event.pointerId, x: event.clientX };
@@ -471,16 +482,16 @@ export class Game {
     document.addEventListener("visibilitychange", visibility);
     resize();
     observer.observe(host);
-    vehicle.userData.shadowReady?.then(wake);
+    vehicle.userData.shadowReady?.then(changedMaterials);
     this.studioLighting().then(texture=>{
-      if(active && scene.environment!==texture){scene.environment=texture;wake();}
+      if(active && scene.environment!==texture){scene.environment=texture;changedMaterials();}
     });
     this.workshopPlate??=new THREE.TextureLoader().loadAsync(new URL("./garage/workshop.webp",import.meta.url).href)
       .then(texture=>{texture.colorSpace=THREE.SRGBColorSpace;return texture;})
       .catch(()=>{this.workshopPlate=null;});
     this.workshopPlate.then(texture=>{
       if(!active || !texture)return;
-      workshop.material.uniforms.t2D.value=texture;workshop.visible=true;cropWorkshop();wake();
+      workshop.material.uniforms.t2D.value=texture;workshop.visible=true;cropWorkshop();changedMaterials();
     });
 
     this.preview = {
@@ -543,13 +554,83 @@ export class Game {
     }
   }
 
-  async start(config) {
+  reserveDistrict(map, mode) {
+    const quality=this.qualityMode, current=this.districtSlot;
+    if(current?.map===map && current.mode===mode && current.quality===quality)return;
+    this.releaseDistrict();
+    const slot={map,mode,quality};
+    this.districtSlot=slot;
+    slot.ready=(async()=>{
+      await this.warmCourse(map,mode);
+      await new Promise(requestAnimationFrame);
+      if(slot.cancelled)return null;
+      const scene=new THREE.Scene();scene.matrixAutoUpdate=false;
+      scene.environment=this.environment;scene.environmentIntensity=.6;
+      const world=slot.world=new this.World(scene,map,quality==="battery",mode,undefined,quality,true);
+      if(!await world.finishBuild(()=>slot.cancelled))return null;
+      await world.lightingReady;
+      if(slot.cancelled)return null;
+      const textures=new Set(world.textures);
+      const upload=()=>{
+        if(this.districtSlot!==slot || this.displayLost)return;
+        if(!warmTextures(this.renderer,textures))slot.frame=requestAnimationFrame(upload);
+      };
+      slot.frame=requestAnimationFrame(upload);
+      return world;
+    })().catch(error=>{
+      if(this.districtSlot===slot)this.releaseDistrict();
+      console.warn("District preparation",error);return null;
+    });
+  }
+
+  releaseDistrict() {
+    const slot=this.districtSlot;
+    if (!slot) return;
+    this.districtSlot=null;slot.cancelled=true;cancelAnimationFrame(slot.frame);slot.world?.dispose();
+  }
+
+  prepareGrid(config, depart=false) {
+    if (this.running || config.network) return;
+    if (this.stagedGrid) {
+      if (depart) this.stagedGrid.choose(config);
+      return;
+    }
+    const slot = {config, locked:false};
+    slot.choice = new Promise(resolve=>{
+      slot.choose = selected=>{
+        if(slot.locked)return;
+        slot.locked=true;
+        if(selected)slot.config.passengerId=selected.passengerId;
+        resolve();
+      };
+    });
+    if(depart)slot.choose(config);
+    slot.ready = this.start(config, slot).catch(error => {
+      slot.failed = true;
+      console.warn("Starting grid preparation", error);
+    });
+  }
+
+  async start(config, staging = null) {
+    const slot = this.stagedGrid;
+    if (!staging && slot && Object.keys(config).every(key =>
+      config[key] === slot.config[key] || key==="passengerId" && !slot.locked)) {
+      slot.choose(config);
+
+      await slot.ready;
+      if (this.stagedGrid !== slot) return;
+      if (slot.failed) { this.stop(); return this.start(config); }
+      this.stagedGrid = null;
+      this.activateRun();
+      return;
+    }
     this.clearPreview();
 
     this.stop();
+    this.stagedGrid = staging;
+    const request = this.pendingStart = {};
 
     if (!this.courseReady(config.map,config.mode.id)) {
-      const request = this.pendingStart = {};
       do {
         await this.warmCourse(config.map,config.mode.id);
         if (this.pendingStart !== request) return;
@@ -559,8 +640,18 @@ export class Game {
     this.studioLighting();
     this.config = config;
 
-    this.scene.environment = this.environment;
-    this.scene.environmentIntensity = .6;
+    const district=this.districtSlot;
+    let preparedWorld=null;
+    if(district?.map===config.map && district.mode===config.mode.id && district.quality===this.qualityMode){
+      preparedWorld=await district.ready;
+      if(this.pendingStart!==request)return;
+      if(this.districtSlot===district)this.districtSlot=null;
+      if(preparedWorld)this.scene=preparedWorld.scene;
+    }else this.releaseDistrict();
+    if(!preparedWorld?.skyReflection){
+      this.scene.environment = this.environment;
+      this.scene.environmentIntensity = .6;
+    }
     this.lastFrameTime = 0;
     this.lastSimulationTime = 0;
     this.clock.reset();
@@ -569,7 +660,8 @@ export class Game {
     this.cameraVelocity.set(0, 0, 0);
 
     const compactDistrict = this.qualityMode === "battery";
-    this.world = new this.World(this.scene, config.map, compactDistrict, config.mode.id, undefined, this.qualityMode);
+    this.world = preparedWorld ?? new this.World(this.scene, config.map, compactDistrict, config.mode.id, undefined, this.qualityMode, !!staging);
+    if (staging && !preparedWorld && !await this.world.finishBuild(()=>this.stagedGrid!==staging)) return;
     this.bottles=addNitroPickups(this.world);
     this.camera.far = QUALITY[this.qualityMode].distance + this.world.clipPadding;
     this.camera.updateProjectionMatrix();
@@ -605,7 +697,7 @@ export class Game {
 
     this.tachometer = new Tachometer(config.vehicle);
     this.gridTone = "";
-    this.audio.start(config.vehicle, config.mode.id === "escape");
+
 
     const hemi = new THREE.HemisphereLight(
       0xa9dfff,
@@ -643,7 +735,6 @@ export class Game {
     this.scene.add(sun);
 
     this.scene.add(new THREE.AmbientLight(0x273149, 1.1));
-
     this.player = this.makeActor(config.vehicle, config.color, false, "YOU");
 
     this.getaway = config.mode.id === "escape" ? new this.Getaway(this.world,config.difficulty) : null;
@@ -692,6 +783,10 @@ export class Game {
 
     if (competitive) {
       for (let i = 0; i < Math.min(5, config.aiCount || 5); i++) {
+        if(staging){
+          await new Promise(requestAnimationFrame);
+          if(this.stagedGrid!==staging)return;
+        }
         this.spawnAI(i, "race");
       }
     }
@@ -701,8 +796,6 @@ export class Game {
     this.camera.position
       .copy(this.player.mesh.position)
       .add(new THREE.Vector3(10, 7, 13));
-
-    this.running = true;
 
     this.phase = "countdown";
 
@@ -723,7 +816,58 @@ export class Game {
 
     this.shake = 0;
 
-    // Show this grid immediately, even when a phone's first frame arrives late.
+    if (staging) {
+      await Promise.all(this.actors.map(actor=>actor.detailReady));
+      if(this.stagedGrid!==staging)return;
+      await this.primeGrid(staging);
+      if(this.stagedGrid!==staging)return;
+      await staging.choice;
+      if(this.stagedGrid!==staging)return;
+      const selected=config.passengerId ?? null;
+      if(this.player.passengerId!==selected){
+        this.changeGridCrew(selected);
+        await this.primeGrid(staging);
+      }else if(staging.needsGridPicture){
+        this.renderer.render(this.scene,this.camera);
+      }
+      return;
+    }
+    this.activateRun();
+  }
+
+  async primeGrid(staging) {
+    await Promise.all([this.startGrid?.ready,...this.actors.map(actor=>actor.mesh.userData.roadCast?.ready)]);
+    if(this.stagedGrid!==staging)return;
+    this.updateCamera(0);
+    this.roadLights?.update(this.player,this.world);
+    const warm=courseWarmup(this);
+    while(!warm(!staging.locked)){
+      await new Promise(requestAnimationFrame);
+      if(this.stagedGrid!==staging)return;
+    }
+    const renderer=this.renderer;
+    staging.needsGridPicture=!staging.locked;
+    if(!staging.needsGridPicture){renderer.render(this.scene,this.camera);return;}
+    await warmGridGeometry(this,()=>this.stagedGrid===staging && !staging.locked);
+  }
+
+  changeGridCrew(selected) {
+    // The vehicles can be staged before anyone leaves the pub. If the
+    // driver invites somebody else, only the affected seats need redressing.
+    this.startGrid.selectStarter(selected);
+    for(const [index,actor] of this.actors.entries()){
+      const passenger=index?rivalPassenger(index-1,selected):selected;
+      if(actor.passengerId===passenger)continue;
+      actor.passengerId=passenger;
+      seatBikePassenger(actor.mesh,passengerById(passenger));
+      dressRoadBike(actor.mesh,index?rivalDrivers[index-1].toLowerCase():"driver",passenger);
+    }
+    this.crewDare=createCrewDare(selected,this.config.mode.id);
+  }
+
+  activateRun() {
+    this.running = true;
+    this.audio.start(this.config.vehicle, this.config.mode.id === "escape");
     this.callbacks.countdown?.(this.countdown>3.2?"":this.countdown===0?"GO!":"3");
     this.callbacks.hud?.(this.hudState());
     if (this.displayLost) this.togglePause();
@@ -731,6 +875,8 @@ export class Game {
   }
 
   stop() {
+    this.stagedGrid?.choose();
+    this.stagedGrid = null;
     this.pendingStart = null;
     this.running = false;
     cancelAnimationFrame(this.animationFrame);
@@ -817,7 +963,7 @@ export class Game {
       weaponHeat: 0,
     };
     if (spec.asset && !mesh.userData.asset) {
-      loadVehicleDetail(spec)?.then(() => {
+      actor.detailReady=loadVehicleDetail(spec)?.then(() => {
         if (!this.actorGroup || mesh.parent !== this.actorGroup || actor.parkedForArrest) return;
         const detail = createVehicle(spec, mesh.userData.paint.color, police);
         applyStreetLighting(detail, this.world.streetLighting);
@@ -1776,23 +1922,31 @@ export class Game {
     if (!this.paused && this.running) this.animationFrame = requestAnimationFrame(this.frameCallback);
   }
 
-  renderScene() {
-    if (this.displayLost || this.callbacks.covered?.(this)) return;
+  warmGetawayRoad(crew) {
+    if(crew.roadWarm)return;
+    crew.warmRoad??=courseWarmup(this);
+    crew.roadWarm=crew.warmRoad(true);
+    if(crew.roadWarm)crew.warmRoad=null;
+  }
+
+  renderScene(covered = this.callbacks.covered?.(this)) {
+    if (this.displayLost || covered) return;
     // Resizing clears WebGL's drawing buffer. Paint the road in the same frame.
     this.applyRenderScale();
     if(this.getaway && getawayBeat(this)==="bank"){
       const crew=this.getaway.crew;
-      if(crew.bankLoading && !crew.bank){this.renderer.clear();return;}
+      if(crew.bankLoading && !crew.bank || crew.bank && !crew.bank.openingReady(this,crew)){crew.bankShot=null;return;}
       crew.bankShot=crew.bank?.render(this,crew,Math.max(0,openingDuration(this)-this.countdown));
       if(crew.bankShot){
         if(this.countdown<openingDuration(this)-1.25)crew.curb.warm(this,crew);
-        if(this.countdown<openingDuration(this)-2.8 && !crew.roadWarm){
-          crew.warmRoad??=courseWarmup(this);crew.roadWarm=crew.warmRoad();if(crew.roadWarm)crew.warmRoad=null;
-        }
+        if(this.countdown<openingDuration(this)-2.8)this.warmGetawayRoad(crew);
         return;
       }
     }
-    if (this.getaway?.crew.curb.render(this,this.getaway.crew)) return;
+    if (this.getaway?.crew.curb.render(this,this.getaway.crew)) {
+      if(this.phase==="countdown")this.warmGetawayRoad(this.getaway.crew);
+      return;
+    }
     if (this.player && this.world) {
       const { x, z } = this.player.mesh.position;
       this.world.guidanceFocus.set(x, z);
@@ -1831,8 +1985,10 @@ export class Game {
     const workStart = performance.now();
     this.clock.advance(dt, (step) => this.simulate(step));
     if (!this.running || !this.world) return;
+    const covered=this.callbacks.covered?.(this);
     const bank=this.getaway && getawayBeat(this)==="bank" && this.getaway.crew.bank;
-    if(!bank){
+    const showRoad=!covered && !bank;
+    if(showRoad){
       this.eachMovingMesh((mesh) => {
         const pose = mesh.userData.presentation;
         if (!pose) return;
@@ -1844,8 +2000,8 @@ export class Game {
       });
       this.updateCamera(dt);
     }
-    this.renderScene();
-    if(!bank)this.eachMovingMesh((mesh) => {
+    this.renderScene(covered);
+    if(showRoad)this.eachMovingMesh((mesh) => {
       const pose = mesh.userData.presentation;
       if (pose) { mesh.position.copy(pose.saved); mesh.quaternion.copy(pose.savedRotation); }
     });
@@ -1859,7 +2015,8 @@ export class Game {
   simulate(dt) {
     if (!this.running || !this.world) return;
     const indoors=this.getaway && getawayBeat(this)==="bank" && this.getaway.crew.bank;
-    if(!indoors)this.eachMovingMesh((mesh) => this.rememberPose(mesh));
+    const pickupMovie=this.phase==="extraction" && this.callbacks.covered?.(this);
+    if(!indoors && !pickupMovie)this.eachMovingMesh((mesh) => this.rememberPose(mesh));
     this.time += dt;
 
     const racing = this.phase === "play";
@@ -1923,7 +2080,8 @@ export class Game {
     } else if (this.phase === "extraction") {
       this.tachometer.onGrid(0,dt);
       this.audio.update(0,false,this.tachometer,false);
-      if(this.getaway.lift(this,this.callbacks.awaitingFilm?.(this)?0:dt))this.finish("ESCAPED THE HEAT");
+      const advance=this.callbacks.pickupAdvance?.(this,dt) ?? dt;
+      if(this.getaway.lift(this,advance))this.finish("ESCAPED THE HEAT");
     } else if (this.phase === "finished") {
       this.finishTimer -= dt;
 
@@ -1933,7 +2091,7 @@ export class Game {
       }
     }
 
-    if(indoors && getawayBeat(this)==="bank")return;
+    if(pickupMovie || indoors && getawayBeat(this)==="bank")return;
     this.bottles?.update(this.player,this.time,this.reducedMotion,QUALITY[this.qualityMode].distance);
     if (!this.callbacks.covered?.(this)) this.world.update(
       dt,

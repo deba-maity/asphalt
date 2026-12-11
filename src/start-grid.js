@@ -26,8 +26,18 @@ export function startGrid(world,passenger){
   let closed=false,actor,previous=-Infinity,spoken=false,voice,ambience;
   function resume(clip){if(clip?.paused && !clip.ended && !document.hidden)clip.play().catch(()=>{});}
   function pause(paused){for(const clip of [voice,ambience]){if(paused)clip?.pause();else resume(clip);}}
-  const role=passenger==="vega"?"hana":"vega";
-  getawayPerformer(role,true).then(person=>{if(closed){person.dispose();return;}actor=person;group.add(actor.root);previous=-Infinity;}).catch(()=>{});
+  let role,ready,selection=0;
+  function selectStarter(passenger){
+    const selected=passenger==="vega"?"hana":"vega";
+    if(role===selected)return;
+    role=selected;const request=++selection;
+    const replacement=getawayPerformer(role,true).then(person=>{
+      if(closed || request!==selection){person.dispose();return;}
+      actor?.dispose();actor=person;group.add(actor.root);previous=-Infinity;
+    }).catch(()=>{});
+    ready=Promise.all([crowd.ready,replacement]);
+  }
+  selectStarter(passenger);
   function update(game){
     const countdown=game.phase==="countdown",time=countdown?-game.countdown:game.elapsed;
     const range=game.player.mesh.position.distanceToSquared(group.position);
@@ -76,6 +86,6 @@ export function startGrid(world,passenger){
     group.localToWorld(cameraMark);group.localToWorld(aim);
     desired.lerp(cameraMark,blend);look.lerp(aim,blend);
   }
-  return {group,update,frame,pause,
+  return {group,get ready(){return ready;},selectStarter,update,frame,pause,
     dispose(){closed=true;pause(true);actor?.dispose();pole.dispose();crowd.dispose();group.removeFromParent();}};
 }

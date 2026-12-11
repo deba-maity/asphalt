@@ -4,6 +4,7 @@ Usage: python scripts/bake-getaway-voices.py PATH_TO_KOKORO_CACHE
 Requires kokoro-v1.0.int8.onnx, voices-v1.0.bin and config.json in that directory.
 """
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -21,9 +22,15 @@ types = {i.name:i.type for i in session.get_inputs()}
 key = "input_ids" if "input_ids" in types else "tokens"
 out = Path(__file__).resolve().parents[1] / "src/cinematic/voices"
 lines = {
+    "mira-kiss": ("af_heart","fɚ lʌk."),
+    "vega-kiss": ("af_bella","laɪk ðæt?"),
+    "hana-kiss": ("bf_emma","ɡəʊ hænsəm."),
+    "sable-kiss": ("af_sarah","ju oʊ mi."),
+    "jules-kiss": ("af_nicole","wʌn mɔɹ læp."),
+    "noor-kiss": ("af_kore","kʌm bæk sun."),
     "driver-stakes": ("am_michael","soʊ wʌt hæpənz ɪf wi wɪn?"),
     "driver-deal": ("am_michael","dil. seɪv mi ðæt kɪs."),
-    "driver-walk": ("am_michael","kʌm ɑn. ɪts dʒʌst ʌp ðə stɹit."),
+    "driver-walk": ("am_michael","kip lʊkɪŋ æt mi laɪk ðæt."),
     "mira-hello": ("af_heart","ðɛɹ ju ɑɹ. aɪ seɪvd ju ə spɑt."),
     "vega-hello": ("af_bella","tʊk ju lɔŋ ɪnʌf. kʌm hɪɹ."),
     "hana-hello": ("bf_emma","aɪ wəz həʊpɪŋ jud ʃəʊ."),
@@ -80,13 +87,57 @@ lines = {
 }
 for who in ["mira","vega","hana","sable","jules","noor"]:
     lines[who+"-hotel"]=(lines[who+"-brief"][0],"ðə mɑɹloʊ ɪz stɪl oʊpən. wɔːk wɪð mi?")
+def record(voice, phonemes, speed=1., intimate=0.):
+    ids=[vocab[c] for c in phonemes if c in vocab]
+    style=voices[voice][len(ids)-1].reshape(1,-1).astype(np.float32).copy()
+    if intimate:
+        # Kokoro separates timbre and prosody. Keep the cast's own timbres
+        # while drawing the stressed endings from a softer delivery.
+        secondary="am_echo" if voice.startswith("am") else "bf_isabella" if voice.startswith("bf") else "af_nicole"
+        accent=voices[secondary][len(ids)-1].reshape(1,-1)
+        half=style.shape[1]//2
+        style[:,half:]+=intimate*(accent[:,half:]-style[:,half:])
+    speed_type=np.int64 if types["speed"]=="tensor(int64)" else np.float32
+    rate=round(speed) if speed_type==np.int64 else speed
+    return session.run(None,{key:np.array([[0,*ids,0]],np.int64),"style":style,
+                             "speed":np.array([rate],speed_type)})[0].ravel()
+
+
+def close_read(voice, phonemes, stem):
+    role=stem.split("-")[0]
+    beats=[s.strip() for s in re.findall(r"[^.!?]+[.!?]?",phonemes) if s.strip()]
+    pause={"mira":.21,"vega":.115,"hana":.17,"sable":.22,"jules":.19,"noor":.235,"driver":.15}[role]
+    quiet=stem.endswith(("-victory","-kiss")) or stem=="driver-walk"
+    parts=[]
+    for i,beat in enumerate(beats):
+        leaning=quiet or i>0
+        pcm=record(voice,beat,(.94 if leaning else 1.02),(.40 if quiet else .24 if leaning else .12))
+        # Preserve consonant attacks and tails when joining two original takes.
+        rms=np.sqrt(np.maximum(0,np.convolve(pcm**2,np.ones(240)/240,"same")))
+        voiced=np.flatnonzero(rms>.009)
+        if len(voiced):
+            pcm=pcm[max(0,voiced[0]-660):min(len(pcm),voiced[-1]+1000)].copy()
+        fade=min(len(pcm)//2,240)
+        pcm[:fade]*=np.linspace(0,1,fade);pcm[-fade:]*=np.linspace(1,0,fade)
+        if i:parts.append(np.zeros(round(24000*pause),dtype="<f4"))
+        parts.append(pcm*(.91 if leaning else 1.))
+    return np.concatenate([np.zeros(650),*parts,np.zeros(850)])
+
+
 for filename,(voice,phonemes) in lines.items():
     if len(sys.argv)>2 and filename not in sys.argv[2:]:
         continue
-    ids=[vocab[c] for c in phonemes if c in vocab]
-    speed_type=np.int64 if types["speed"]=="tensor(int64)" else np.float32
-    pcm=session.run(None,{key:np.array([[0,*ids,0]],np.int64),"style":voices[voice][len(ids)-1].reshape(1,-1).astype(np.float32),"speed":np.array([1],speed_type)})[0]
-    radio=["-af","highpass=f=325,lowpass=f=2750,acompressor=threshold=-19dB:ratio=3.5"] if filename.startswith("air-") else []
+    close=filename.endswith(("-hello","-stakes","-victory","-kiss")) or filename in ("driver-walk","driver-deal")
+    pcm=close_read(voice,phonemes,filename) if close else record(voice,phonemes)
+    effect=""
+    if filename.startswith("air-"):
+        effect="highpass=f=325,lowpass=f=2750,acompressor=threshold=-19dB:ratio=3.5"
+    if close:
+        effect="highpass=f=66,equalizer=f=215:t=q:w=0.82:g=1.5,equalizer=f=3600:t=q:w=1.0:g=-1.1,acompressor=threshold=-20dB:ratio=1.8:attack=17:release=135:makeup=1.08"
+        limit=.79 if filename.endswith("-kiss") else 2.31 if filename.endswith("-victory") else None
+        if limit and len(pcm)>limit*24000:
+            effect+=",atempo="+str(len(pcm)/(limit*24000))
+    filters=["-af",effect] if effect else []
     target=Path(__file__).resolve().parents[1]/"artifacts"/"party-voices" if filename.startswith("ambient-") else out
     target.mkdir(parents=True,exist_ok=True)
-    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","f32le","-ar","24000","-ac","1","-i","pipe:0",*radio,"-b:a","64k",str(target/(filename+".mp3"))],input=pcm.astype("<f4").tobytes(),check=True)
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","f32le","-ar","24000","-ac","1","-i","pipe:0",*filters,"-b:a","80k" if close else "64k",str(target/(filename+".mp3"))],input=pcm.astype("<f4").tobytes(),check=True)

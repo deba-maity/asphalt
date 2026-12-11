@@ -1,5 +1,5 @@
 import {neighbor} from "./menu-gamepad.js";
-import {passengers,passengerById,playVoice} from "./street-meet.js";
+import {passengers,passengerById,playVoice,warmVoice} from "./street-meet.js";
 import words from "./cinematic/pub-lines.json" with {type:"json"};
 import timings from "./cinematic/scene-visemes.json" with {type:"json"};
 
@@ -40,6 +40,7 @@ export function pubConversation(screen,caption,signal,enabled,depart,acceptRide,
     const duration=Math.max(.70,track?.at(-1)?.[0]/100||2.30);
     line={id,driver,start,end:start+duration+.12};
     caption.textContent=(driver?"Driver":activePerson.name)+" · "+text;clip=playVoice(id,enabled(),clip);
+    if(enabled() && queue.length)warmVoice(queue[0][0]);
   }
   function say(entries,action){clip?.pause();queue=entries;after=action;next();}
   function greet(id){

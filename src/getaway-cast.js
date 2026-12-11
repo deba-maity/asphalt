@@ -19,7 +19,8 @@ import lookoutFile from "./models/getaway/lookout.glb?url&race-model";
 const files={driver:driverFile,partner:partnerFile,officer:officerFile,courier:courierFile,lookout:lookoutFile,
   mechanic:courierFile,knox:driverFile,switch:courierFile,reyes:partnerFile,jett:lookoutFile,nine:starterFile};
 const crewModels=import.meta.glob("./models/crew/*.glb",{eager:true,import:"default",query:"?url&race-model"});
-files.patrolPartner=crewModels["./models/crew/hana.glb"];
+import patrolPartnerFile from "./models/getaway/patrol-partner.glb?url&race-model";
+files.patrolPartner=patrolPartnerFile;
 const pending=new Map();
 const smooth=THREE.MathUtils.smoothstep;
 
@@ -45,13 +46,19 @@ export function seatAt(channel,progress){
   const keys=seatCapture[channel],frame=THREE.MathUtils.clamp(progress,0,1)*(keys.length-1),first=Math.floor(frame);
   return THREE.MathUtils.lerp(keys[first],keys[Math.min(keys.length-1,first+1)],frame-first)*.001;
 }
-export async function getawayPerformer(role,closeup=false) {
+export async function getawayPerformer(role,closeup=false,beforeRig) {
   const url=files[role] || crewModels["./models/crew/"+role+".glb"];
   const [source,motion]=await Promise.all([requestModel(url),requestModel(role==="officer" || role==="nine"?driverFile:url)]);
+  if(beforeRig && !await beforeRig())return null;
   const root=new THREE.Group(), body=clone(source.scene), bones={};
   body.scale.setScalar(.01);root.add(body);
   body.traverse(node=>{
-    if(node.isSkinnedMesh){node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true;}
+    if(node.isSkinnedMesh){
+      node.frustumCulled=false;node.castShadow=true;node.receiveShadow=true;
+      // Unculled performers only need a centre for transparent draw ordering.
+      // glTF has already calculated bounds from the original vertex extents.
+      if(node.geometry.boundingSphere)node.boundingSphere=node.geometry.boundingSphere.clone();
+    }
     if(node.isBone)bones[(node.userData.name || node.name).replace(/[^a-z0-9]/gi,"")]=node;
   });
   let portrait,portraitRequest,retired=false;
@@ -80,10 +87,18 @@ export async function getawayPerformer(role,closeup=false) {
     const layer=layers[layerCount] ??= {joint:null,rotation:new THREE.Quaternion()};
     layer.joint=joint;layer.rotation.copy(joint.quaternion);layerCount++;
   }
+  const rootMatrix=new THREE.Matrix4(),rootOrientation=new THREE.Quaternion();
+  const rootPosition=new THREE.Vector3(),rootScale=new THREE.Vector3();
   function accent(joint,x,y,z,angle){
     if(!joint || !angle)return;
     rememberJoint(joint);
-    joint.parent.getWorldQuaternion(q).invert().multiply(root.getWorldQuaternion(delta));
+    // Reading the joint has already updated every ancestor. Reuse the
+    // root's orientation for all gestures performed at this transform.
+    joint.parent.getWorldQuaternion(q).invert();
+    if(!rootMatrix.equals(root.matrixWorld)){
+      rootMatrix.copy(root.matrixWorld).decompose(rootPosition,rootOrientation,rootScale);
+    }
+    q.multiply(rootOrientation);
     axis.set(x,y,z).applyQuaternion(q).normalize();
     joint.quaternion.premultiply(delta.setFromAxisAngle(axis,angle));
   }
@@ -178,20 +193,28 @@ export async function getawayPerformer(role,closeup=false) {
   const identity=new THREE.Quaternion();
   const faceOrigin=new THREE.Vector3(),faceDirection=new THREE.Vector3(),desired=new THREE.Vector3(),headBasis=new THREE.Quaternion();
   const normal=new THREE.Vector3(),parentTurn=new THREE.Quaternion(),inverseParent=new THREE.Quaternion(),turn=new THREE.Quaternion();
-  const shapes=new Float32Array(5),faceShift=new THREE.Vector3(),localShift=new THREE.Vector3();
+  const shapes=new Float32Array(5),faceShift=new THREE.Vector3();
+  const headSpace=new THREE.Matrix3(),otherFaceSpace=new THREE.Matrix3();
   function shiftFace(joint,x,y,z){
     if(!joint || !(x || y || z))return;
     const slot=shifts[shiftCount]??={joint:null,position:new THREE.Vector3()};
     shiftCount++;slot.joint=joint;slot.position.copy(joint.position);
-    // Bone translations are in model units. Express a displacement in metres
-    // in the head's frame before converting both endpoints to the parent.
-    bones.Bip01Head.getWorldQuaternion(headBasis);
-    faceShift.set(x,y,z).applyQuaternion(restFaceFrame).applyQuaternion(headBasis);
-    joint.getWorldPosition(localShift);faceShift.add(localShift);
-    joint.position.copy(joint.parent.worldToLocal(faceShift));
+    // A local displacement uses the inverse linear transform, including any
+    // nonuniform scale. All cheek and mouth-corner offsets share the head.
+    let space=headSpace;
+    if(joint.parent!==bones.Bip01Head){
+      joint.parent.updateWorldMatrix(true,false);
+      space=otherFaceSpace.setFromMatrix4(joint.parent.matrixWorld).invert();
+    }
+    faceShift.set(x,y,z).applyQuaternion(restFaceFrame).applyQuaternion(headBasis).applyMatrix3(space);
+    joint.position.add(faceShift);
   }
   function speak(line,time,smile=0){
     const active=sampleSpeech(line,time,shapes);
+    if(!active && !smile)return;
+    const head=bones.Bip01Head;
+    head.getWorldQuaternion(headBasis);
+    headSpace.setFromMatrix4(head.matrixWorld).invert();
     if(active){
       accent(bones.Bip01MJaw,1,0,0,shapes[0]-.14*lastMouth);
       shiftFace(bones.Bip01MUpperLip,0,shapes[1],shapes[3]);

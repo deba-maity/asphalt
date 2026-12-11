@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import {consolidateRigidPieces} from "./rendering.js";
 
 // The facade has a real opening. A single floor runs under both swinging
 // leaves into the lobby, so a following camera can cross the same threshold.
-export function buildMarlow(group,facade,interior,{mesh,std,basic}){
+export function buildMarlow(group,facade,interior,{mesh,std,basic,geometries}){
   const doorZ=-7.55,width=16.5,wallHeight=width*9/16,cut=.675;
   const boundary=1.27,doorHeight=3.13;
   const facadeMat=basic(0xffffff,{map:facade,toneMapped:false});
@@ -65,6 +66,9 @@ export function buildMarlow(group,facade,interior,{mesh,std,basic}){
   const chandelier=mesh(group,new THREE.CylinderGeometry(.37,.30,.21,32),lamp,0,high-.36,doorZ-3.15);
   box(group,brass,0,high-.15,chandelier.position.z,.032,.35,.032);
   const amber=new THREE.PointLight(0xffcb84,11,7,2);amber.position.set(0,2.80,doorZ-2.10);group.add(amber);
+  // The trim on each door can draw together while its hinge still swings.
+  consolidateRigidPieces(group);
+  group.traverse(node=>{if(node.geometry?.userData.disposeWithActor)geometries.push(node.geometry);});
   return {
     update(driver,guest){
       const person=guest||driver,z=person.root.position.z;

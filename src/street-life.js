@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {loadModel} from "./model-loader.js";
-import {scheduleModelLoad} from "./vehicle-model.js";
+
 import {dressMarketCarts,marketCart} from "./district-pockets.js";
 import {lotPoint,promenade,streetLifeSites} from "./street-life-layout.js";
 import {districtBirds} from "./street-birds.js";
@@ -13,7 +13,7 @@ const jointUp=new THREE.Vector3(),jointFrame=new THREE.Quaternion(),glance=new T
 function loadCast(kind) {
   if(!templates.has(kind)){
     const url=urls["./models/street-life/"+kind+".glb"];
-    templates.set(kind,scheduleModelLoad(()=>loadModel(url)).catch(error=>{templates.delete(kind);throw error;}));
+    templates.set(kind,loadModel(url,false).catch(error=>{templates.delete(kind);throw error;}));
   }
   return templates.get(kind);
 }

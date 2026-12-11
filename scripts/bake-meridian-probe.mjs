@@ -5,7 +5,8 @@ import { writeFile } from "node:fs/promises";
 
 const origin=(process.argv[2] || "http://127.0.0.1:5173").replace(/\/$/,"");
 const studio=process.argv[3] || "meridian";
-const destinations={meridian:"horizons/meridian-light",workshop:"garage/workshop-light",meet:"cinematic/meet-filtered",curb:"cinematic/curb-filtered"};
+const destinations={meridian:"horizons/meridian-light",workshop:"garage/workshop-light",meet:"cinematic/meet-filtered",curb:"cinematic/curb-filtered",bank:"cinematic/bank-filtered",
+  coast:"horizons/coast-light",dock:"horizons/dock-light",mesa:"horizons/mesa-light"};
 if(!Object.hasOwn(destinations,studio))throw Error("Unknown light probe: "+studio);
 const browser=await chromium.launch({headless:true,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--num-raster-threads=1"]});
 try {
@@ -16,9 +17,17 @@ try {
     const THREE=await import("/node_modules/three/build/three.module.js");
     const renderer=new THREE.WebGLRenderer({antialias:false});
     async function photographedProbe(){
-      const image=new Image();image.src="/scripts/art/"+studio+"-probe.webp";await image.decode();
+      const image=new Image();
+      const district=["coast","dock","mesa"].includes(studio);
+      image.src=district?"/src/horizons/"+studio+".webp":studio==="bank"?"/src/cinematic/meridian-hall.webp":"/scripts/art/"+studio+"-probe.webp";
+      await image.decode();
       const canvas=document.createElement("canvas");canvas.width=256;canvas.height=128;
       const ctx=canvas.getContext("2d");ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      if(studio==="bank" || district){
+        const env=new THREE.CanvasTexture(canvas);
+        env.colorSpace=THREE.SRGBColorSpace;env.mapping=THREE.EquirectangularReflectionMapping;
+        return env;
+      }
       const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
       const linear=new Float32Array(rgba.length);
       const srgb=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;

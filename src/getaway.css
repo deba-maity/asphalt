@@ -24,7 +24,7 @@
 @media(max-aspect-ratio:4/5){.getaway-film-copy{left:6%;bottom:14%;max-width:88%}.getaway-film button{left:6%;right:auto;bottom:5%}.getaway-film img{object-position:54% 45%}}
 
 #hud[data-getaway-stills] .getaway-film video{display:none}
-#hud[data-getaway-stills] .getaway-film img{z-index:1;object-fit:contain;background:#090c0e}
+#hud[data-getaway-stills] .getaway-film img,#hud[data-getaway-beat="bank"] .getaway-film img{z-index:1;object-fit:contain;background:#090c0e}
 #hud[data-getaway-beat="departure"] .getaway-film{background:none}
 #hud[data-getaway-beat="departure"] .getaway-film:after{background:linear-gradient(0deg,#0b10142b,transparent 17%)}
 #hud[data-getaway-beat] .rear-view{visibility:hidden}

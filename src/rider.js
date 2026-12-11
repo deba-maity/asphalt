@@ -97,7 +97,8 @@ function passengerShape(materials){
 }
 
 export function seatPillion(data,materials,person){
-  if(!data.rider || !person)return null;
+  if(!data.rider)return null;
+  if(!person){data.pillion?.removeFromParent();data.pillion=null;return null;}
   if(!pillionPaint.has(person.id)){
     const tint=new THREE.Color(0xffffff).lerp(new THREE.Color(person.color),.39);
     const material=new THREE.MeshStandardMaterial({color:tint,vertexColors:true,metalness:.21,roughness:.47});

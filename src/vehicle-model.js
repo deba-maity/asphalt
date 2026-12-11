@@ -3,30 +3,13 @@ import { loadModel } from "./model-loader.js";
 
 // Cache the source geometry across garage previews, opponents and rematches.
 // Only paint and active lights belong to a particular vehicle.
-const waiting=[];
-let loading=false;
-function next(){
-  if(loading || !waiting.length) return;
-  loading=true;
-  const {task,resolve,reject}=waiting.shift();
-  Promise.resolve().then(task).then(resolve,reject).finally(()=>{
-    loading=false;setTimeout(next,0);
-  });
-}
-export function scheduleModelLoad(task,urgent=false) {
-  return new Promise((resolve,reject)=>{
-    const item={task,resolve,reject};
-    if(urgent) waiting.unshift(item);else waiting.push(item);
-    next();
-  });
-}
 
 export function vehicleAsset(url) {
   let template, request;
   return {
     get loaded(){return !!template;},
     load(urgent=false){
-      if(!request) request=scheduleModelLoad(()=>loadModel(url),urgent).then(gltf=>{
+      if(!request) request=loadModel(url,urgent).then(gltf=>{
         template=gltf.scene;
         template.traverse(node=>{if(node.isMesh) node.material.userData.sharedVehicle=true;});
       }).catch(error=>{request=null;throw error;});

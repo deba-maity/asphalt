@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { districtTexture, districtFacades, regionalPhoto, skies, warmDistrict } from "./district-images.js";
 import {districtLayout, loadDistrictLayout} from "./district-layout.js";
 import { gravelAt } from "./race-format.js";
-import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import {lightProbe} from "./light-probe.js";
+import {panorama} from "./panorama.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import { districtCourse, planShortcutRoads, timingGateFraction } from "./course-shape.js";
 import { courseSpan, trimSpan, offsetStation, spanGeometry, bridgeRuns, bridgeRailOffset, rampSpan, clearRailRuns, shortcutArrowPlacements } from "./course-structures.js";
@@ -218,7 +219,7 @@ export class World {
     return new World(scene,map,compact,mode,layout);
   }
 
-  constructor(scene, map, compact = isMobileOrLowPower(), mode = "cruise", layout = districtLayout(map.id,compact), textureProfile=compact?"battery":"quality") {
+  constructor(scene, map, compact = isMobileOrLowPower(), mode = "cruise", layout = districtLayout(map.id,compact), textureProfile=compact?"battery":"quality", deferBuild=false) {
     if (!layout) throw Error("Load the roadside layout with World.create before building " + map.id);
     this.scene = scene;
     this.map = map;
@@ -313,7 +314,19 @@ export class World {
           pointLights: 0,
         };
 
-    this.build(layout);
+    this.building = this.buildStages(layout);
+    if (!deferBuild) for (const _ of this.building) { /* Complete before returning to a synchronous caller. */ }
+  }
+
+  async finishBuild(cancelled) {
+    let start=performance.now();
+    for (const _ of this.building) {
+      if (performance.now()-start<3.5) continue;
+      await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+      if (cancelled()) return false;
+      start=performance.now();
+    }
+    return true;
   }
 
   trackGeometry(geometry) {
@@ -361,7 +374,7 @@ export class World {
     return material;
   }
 
-  build(layout) {
+  *buildStages(layout) {
     const isNeon = this.map.id === "neon";
 
     this.scene.background = new THREE.Color(isNeon ? 0x020711 : this.map.sky);
@@ -373,34 +386,46 @@ export class World {
 
     this.guidanceFocus = new THREE.Vector2(1e6, 1e6);
     this.buildRoadMaterials(isNeon);
+    yield;
     this.buildGround(isNeon);
     this.buildSky();
+    yield;
 
     if (isNeon) {
-      this.buildNightCity();
+      yield* this.buildNightCity();
     } else {
       this.buildRegionalWorld();
     }
 
-    this.buildRoute();
+    yield* this.buildRoute();
+    yield;
     this.buildCheckpoints();
+    yield;
     this.buildRegionalDetails();
+    yield;
     if (isNeon) {
       streetFrontage(this,seeded(873),box);
       this.flushCityInstances();
     }
     this.buildAtmosphere();
+    yield;
     if (this.openTraffic) this.buildTraffic();
     batchWorld(this);
+    yield;
     if (isNeon) addNeighborhood(this);
+    yield;
     const scenery = makeSceneryKit(this);
     addCourseLandmarks(this, scenery);
     this.landmark = makeDistrictLandmark(this, scenery);
     this.finishMarshal = makeFinishMarshal(this, scenery);
     this.addDistrictShadows();
+    yield;
     addRegionalBlocks(this,layout.blocks);
+    yield;
     const planterShrubs = furnishRoadside(this, layout.lots);
+    yield;
     plantDistrict(this, [...layout.plants,...planterShrubs]);
+    yield;
     this.streetLife = makeStreetLife(this,layout.lots);
     if (isNeon) installStreetLighting(this);
     for (const car of this.traffic) applyStreetLighting(car.mesh, this.streetLighting);
@@ -538,39 +563,34 @@ export class World {
 
   buildSky() {
     const urban=this.map.id==="neon";
-    if(urban){
-      const probe=new RGBELoader().load(new URL("./horizons/meridian-light.hdr",import.meta.url).href,light=>{
-        if(this.disposed) return;
-        light.mapping=THREE.CubeUVReflectionMapping;light.flipY=false;
-        this.skyReflection=light;this.scene.environment=light;this.scene.environmentIntensity=.98;
-      });
-      this.textures.push(probe);
-    }
-    // A background panorama stays at infinity at every draw distance.
-    const texture = districtTexture(skies[this.map.id],this.map.sky,() => {
-      if (this.disposed) return;
-      this.scene.background = texture;
-      if(urban) return;
-      // A small copy is enough for paint and glass. Keep the high-resolution
-      // panorama for the sky without asking mobile GPUs to prefilter it at 2K.
-      const sky = document.createElement("canvas");
-      sky.width = 256; sky.height = 128;
-      sky.getContext("2d").drawImage(texture.image, 0, 0, sky.width, sky.height);
-      const reflection = new THREE.CanvasTexture(sky);
-      reflection.colorSpace = THREE.SRGBColorSpace;
-      reflection.mapping = THREE.EquirectangularReflectionMapping;
-      this.textures.push(reflection);
-      this.skyReflection = reflection;
-      this.scene.environment = reflection;
-      this.scene.environmentIntensity = .72;
-    });
+    const texture=districtTexture(skies[this.map.id],this.map.sky);
+    const probeName=urban?"meridian":this.map.id;
+    const url=new URL(`./horizons/${probeName}-light.hdr`,import.meta.url).href;
+    this.lightingReady=lightProbe(url).catch(async error=>{
+      if(urban || this.disposed)throw error;
+      const image=new Image();image.src=skies[this.map.id];
+      await image.decode();
+      const reduced=document.createElement("canvas");reduced.width=256;reduced.height=128;
+      reduced.getContext("2d").drawImage(image,0,0,256,128);
+      const light=new THREE.CanvasTexture(reduced);
+      light.colorSpace=THREE.SRGBColorSpace;light.mapping=THREE.EquirectangularReflectionMapping;
+      return light;
+    }).then(light=>{
+      if(this.disposed){light.dispose();return;}
+      this.textures.push(light);
+      this.skyReflection=light;this.scene.environment=light;
+      this.scene.environmentIntensity=urban?.98:.72;
+    }).catch(()=>{});
+    // The panorama and baked roughness levels come from the same location.
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.mapping = THREE.EquirectangularReflectionMapping;
     this.skyPlate=texture;
+    const sky=panorama(texture);
+    this.group.add(sky);
+    this.materials.push(sky.material);this.trackGeometry(sky.geometry);
     this.textures.push(texture);
   }
 
-  buildRoute() {
+  *buildRoute() {
     const points = this.samples;
 
     const g = this.group;
@@ -625,10 +645,12 @@ export class World {
     this.addRoadMarkings(points);
 
     this.addRouteGuidanceArrows(points);
+    yield;
 
     this.addRoadSurfaceDetails();
 
     this.addSidewalkDetails();
+    yield;
 
     if (this.map.id === "neon") {
       this.buildSelectedIntersections();
@@ -640,12 +662,15 @@ export class World {
 
     for (const layout of this.flyovers) this.buildFlyover(layout);
     this.buildMapSetPieces();
+    yield;
 
     this.buildShortcutRoads();
+    yield;
 
     this.addCourseDressing();
 
     this.addRoadBarrierSystems();
+    yield;
 
     this.addDestructibleRoadTowers();
   }
@@ -2094,7 +2119,7 @@ export class World {
     return Math.atan2(b.x - a.x, b.z - a.z);
   }
 
-  buildNightCity() {
+  *buildNightCity() {
     const env = this.map.environment;
 
     if (!env) return;
@@ -2160,13 +2185,16 @@ export class World {
 
     this.prepareLandmarkAnchors();
 
-    this.generateCityBuildings();
+    yield* this.generateCityBuildings();
 
     this.buildLandmarks();
+    yield;
 
     this.buildCityStreetScenes();
+    yield;
 
     this.buildCityPark();
+    yield;
 
     this.addSkylineLayers();
   }
@@ -2342,7 +2370,7 @@ export class World {
     batch.matrices.push(matrix);
   }
 
-  generateCityBuildings() {
+  *generateCityBuildings() {
     const env = this.map.environment;
 
     const r = seeded(this.citySeed);
@@ -2353,6 +2381,7 @@ export class World {
     const visits=Array.from({length:this.route.length},(_,i)=>i);
     visits.sort((a,b)=>(a*.61803398875)%1-(b*.61803398875)%1);
     for (const segment of visits) {
+      yield;
       if(this.cityBuildings.length>=this.quality.buildingCap) break;
       const district = this.getDistrictForSegment(segment);
 

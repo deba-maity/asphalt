@@ -152,9 +152,17 @@ with tempfile.TemporaryDirectory() as tmp:
         wav=Path(tmp)/(name+".wav")
         write_sound(wav, name, seconds)
         for compact in (False,True):
-            size=["-vf","scale=640:360"] if compact else []
             stem="getaway-"+name+("-mobile" if compact else "")
             for ext in ("mp4","webm"):
-                codecs=["-c:v","libx264","-preset","fast","-crf","22","-c:a","aac","-movflags","+faststart"] if ext=="mp4" else ["-c:v","libvpx-vp9","-cpu-used","5","-crf","33","-b:v","0","-c:a","libopus"]
+                size=["-vf","scale=640:360"] if compact else []
+                if ext=="mp4":
+                    codecs=["-c:v","libx264","-preset","fast","-crf","22","-c:a","aac","-movflags","+faststart"]
+                else:
+                    # Rescale the full-range master for hardware video decoders.
+                    # Tag the conversion explicitly and put a seek point every two seconds.
+                    dimensions="640:360" if compact else "960:540"
+                    size=["-vf",f"scale={dimensions}:in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt601"]
+                    codecs=["-color_range","tv","-colorspace","smpte170m","-color_primaries","smpte170m","-color_trc","smpte170m",
+                            "-c:v","libvpx-vp9","-cpu-used","4","-crf","27","-b:v","0","-g","48","-row-mt","1","-c:a","libopus"]
                 subprocess.run([ffmpeg,"-loglevel","error","-y","-threads","1","-i",str(masters/(name+".mp4")),"-i",str(wav),"-map","0:v","-map","1:a","-filter_threads","1",*size,*codecs,"-threads","1","-pix_fmt","yuv420p","-b:a","72k","-t",str(seconds),str(cinema/(stem+"."+ext))],check=True)
                 print(stem+"."+ext,flush=True)

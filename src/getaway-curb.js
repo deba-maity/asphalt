@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import {warmDraws} from "./course-warmup.js";
+import {warmDraws,warmDirectionalShadows} from "./course-warmup.js";
 import {GroundedSkybox} from "three/addons/objects/GroundedSkybox.js";
 import {filmLight} from "./film-light.js";
+import {stagedPhoto} from "./film-photo.js";
 
 const curbLayer=6;
 const site=new URL("./cinematic/bank-garage.webp",import.meta.url).href;
@@ -11,11 +12,12 @@ const site=new URL("./cinematic/bank-garage.webp",import.meta.url).href;
 export class GetawayCurb {
   constructor(world){
     this.group=new THREE.Group();world.group.add(this.group);
-    this.group.visible=false;this.dead=false;this.enabled=[];
+    this.group.visible=false;this.dead=false;this.enabled=[];this.warmResources=[];this.noGeometry=new THREE.Group();
     this.oldViewport=new THREE.Vector4();this.size=new THREE.Vector2();
     this.toe=new THREE.Vector3();
-    this.photo=new THREE.TextureLoader().load(site,tex=>{tex.colorSpace=THREE.SRGBColorSpace;this.loaded=true;});
-    this.photo.colorSpace=THREE.SRGBColorSpace;
+    const photos=[];
+    this.photo=stagedPhoto(site,photos);
+    Promise.all(photos).then(()=>{if(!this.dead)this.loaded=true;}).catch(()=>{});
     this.site=new GroundedSkybox(this.photo,1.53,25,48);
     this.site.material.toneMapped=false;this.site.renderOrder=-5;
     this.site.position.set(2.93,1.53,-.59);this.site.rotation.y=1.37;this.group.add(this.site);
@@ -64,22 +66,28 @@ export class GetawayCurb {
     const car=crew.hero||game.player.mesh;
     if(this.readyShaders && this.warmCar===car)return;
     crew.prepareDoors(car);
-    if(!this.shaderStep || this.warmCar!==car){
-      const room=new THREE.Scene(),cam=new THREE.PerspectiveCamera();cam.layers.enableAll();
-      room.environment=this.light;room.children=[this.key,this.rim,this.fill,crew.reflector];
-      const props=[car,this.group,crew.props.bag,...crew.actors.map(a=>a.root)];
-      this.shaderStep=warmDraws(game.renderer,room,cam,props);this.warmCar=car;
-    }
-    const previous=game.renderer.shadowMap.enabled;
+    const renderer=game.renderer,previous=renderer.shadowMap.enabled;
     try{
-      game.renderer.shadowMap.enabled=!game.lowPower;
+      renderer.shadowMap.enabled=!game.lowPower;
+      if(!this.shaderStep || this.warmCar!==car){
+        const room=new THREE.Scene(),cam=new THREE.PerspectiveCamera();cam.layers.enableAll();
+        room.environment=this.light;room.children=[this.key,this.rim,this.fill,crew.reflector];
+        const props=[car,this.group,crew.props.bag,...crew.actors.map(a=>a.root)];
+        for(const resource of this.warmResources)resource.dispose();
+        this.warmResources.length=0;
+        const shadows=warmDirectionalShadows(renderer,room,cam,props,this.warmResources);
+        const colour=warmDraws(renderer,room,cam,props);
+        this.shaderStep=()=>shadows(true) && colour(true);this.warmCar=car;
+      }
       if(this.shaderStep()){this.shaderStep=null;this.readyShaders=true;}
-    }finally{game.renderer.shadowMap.enabled=previous;}
+    }finally{renderer.shadowMap.enabled=previous;}
   }
 
   render(game,crew){
     const t=crew.lastT;
-    if(!this.group.visible || !this.loaded || t<0 || t>2.9)return false;
+    // Boarding owns the set until it stows the cast. A motorcycle takes
+    // longer than a car for two people to get both feet on the pegs.
+    if(!this.group.visible || !this.loaded || t<0)return false;
     const car=game.player.mesh,renderer=game.renderer,cam=game.camera;
     this.group.position.set(car.position.x,game.player.surfaceY??car.position.y,car.position.z);
     this.group.rotation.y=car.rotation.y;this.group.updateWorldMatrix(true,false);
@@ -122,6 +130,9 @@ export class GetawayCurb {
       renderer.toneMappingExposure=.81;renderer.shadowMap.enabled=!game.lowPower;
       renderer.autoClear=true;
       renderer.setViewport((this.size.x-w)/2,(this.size.y-h)/2,w,h);
+      if(!this.shadowViewReady && renderer.shadowMap.enabled){
+        renderer.compile(this.noGeometry,cam,scene);this.shadowViewReady=true;
+      }
       renderer.render(scene,cam);
     }finally{
       renderer.setViewport(this.oldViewport);renderer.autoClear=oldClear;
@@ -138,6 +149,7 @@ export class GetawayCurb {
   }
   dispose(){
     this.dead=true;this.hide();this.group.removeFromParent();
+    for(const resource of this.warmResources)resource.dispose();
     this.photo.dispose();this.site.geometry.dispose();this.site.material.dispose();this.catcher.material.dispose();this.catcher.geometry.dispose();
     this.blobTexture.dispose();this.blobMaterial.dispose();this.blobGeometry.dispose();this.key.shadow.dispose();
   }

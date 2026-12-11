@@ -89,6 +89,7 @@ try {
                 "Moored container ship",
                 "Coastal cutter",
                 "District ground shadows",
+                "District panorama",
               ].includes(o.name)
             )
               o.visible = false;

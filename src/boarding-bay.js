@@ -4,7 +4,10 @@ import {motorcyclePerformance} from "./motorcycle-performance.js";
 import {createVehicle, disposeVehicle, alignVehicleToSurface, seatBikePassenger} from "./vehicle.js";
 import {getawayPerformer} from "./getaway-cast.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
-import {pixelRatioFor} from "./timing.js";
+import {pixelRatioFor,presentationDeadline} from "./timing.js";
+import {warmDraws} from "./course-warmup.js";
+import {stagedPhoto} from "./film-photo.js";
+import {prepareRoadHelmet} from "./riding-helmet.js";
 
 const bayPlate=new URL("./cinematic/yard-front.webp",import.meta.url).href;
 const asphalt=new URL("./architecture/asphalt.webp",import.meta.url).href;
@@ -37,7 +40,9 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   screen.querySelector(".bay-top span").textContent=spec.name;
   screen.querySelector(".bay-crew").textContent="YOU + "+person.name.toUpperCase();
   const events=new AbortController(), opts={signal:events.signal};
-  let closed=false, frame=0,last=0,lastPaint=0,phase="walk",t=0,walk=0,companion=0;
+  let closed=false,frame=0,last=0,lastPaint=0,phase="walk",t=0,walk=0,companion=0;
+  let prepare,firstPicture=true;
+  screen.setAttribute("aria-busy","true");
   let walkTime=0,walkPace=0,guestPace=0;
   const shoes=shoeSounds();
   let latchOpen=false,latchClosed=false,latch;
@@ -51,10 +56,9 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x303337);
   const camera=new THREE.PerspectiveCamera(38,1,.05,85);
   const props=new THREE.Group();scene.add(props);
-  const loader=new THREE.TextureLoader(),textures=[],materials=[],geometries=[];
+  const textures=[],materials=[],geometries=[],loads=[];
   function texture(url) {
-    const map=loader.load(url,()=>wake(),undefined,()=>wake());
-    map.colorSpace=THREE.SRGBColorSpace;textures.push(map);return map;
+    const map=stagedPhoto(url,loads);textures.push(map);return map;
   }
   function prop(geometry,material,x,y,z) {
     geometries.push(geometry);materials.push(material);
@@ -88,7 +92,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
     prop(new THREE.CylinderGeometry(.108,.108,.08,12),steel,-4.82,.84,z+1.03);
   }
   scene.environment=game.environment;scene.environmentIntensity=1.20;
-  game.studioLighting().then(env=>{if(!closed){scene.environment=env;wake();}}).catch(()=>{});
+  loads.push(game.studioLighting().then(env=>{if(!closed && env)scene.environment=env;}));
   const car=createVehicle(spec,color);alignVehicleToSurface(car,0);scene.add(car);
   if(car.userData.rider)car.userData.rider.lod.visible=false;
   const pillion=bike?seatBikePassenger(car,person):null;
@@ -114,12 +118,19 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   }
   const driverShadow=contactShadow(), guestShadow=contactShadow();
   let actorDriver,actorGuest;
-  getawayPerformer(person.id).then(actor=>{
-    if(closed){actor.dispose();return;}actorGuest=actor;scene.add(actor.root);wake();
-  }).catch(()=>{});
-  getawayPerformer("driver").then(actor=>{
-    if(closed){actor.dispose();return;}actorDriver=actor;scene.add(actor.root);wake();
-  }).catch(()=>{});
+  for(const role of [person.id,"driver"]){
+    loads.push(getawayPerformer(role).then(actor=>{
+      if(closed){actor.dispose();return;}
+      if(role==="driver")actorDriver=actor;else actorGuest=actor;
+      if(bike)prepareRoadHelmet(actor);
+      scene.add(actor.root);
+    }));
+  }
+  Promise.allSettled([...loads,car.userData.shadowReady]).then(()=>{
+    if(closed)return;
+    if(!actorDriver || !actorGuest){finish();return;}
+    prepare=warmDraws(renderer,scene,camera,[scene]);wake();
+  });
   const tangent=point(0,0,0),previousPoint=point(0,0,0);
   const left=point(0,0,0),right=point(0,0,0);
   const focus=point(0,0,0), eye=point(0,0,0), endLeft=point(0,0,0), endRight=point(0,0,0);
@@ -232,9 +243,14 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   }
   function tick(now){
     frame=0;if(closed || document.hidden || game.displayLost)return;
+    if(firstPicture && !prepare?.()){frame=requestAnimationFrame(tick);return;}
     const dt=last?Math.min(.12,(now-last)/1000):0;last=now;
     advance(dt);if(closed)return;
-    if(now-lastPaint>=1000/(game.lowPower?24:30)-1){render();lastPaint=now;}
+    const due=presentationDeadline(lastPaint,now,1000/(game.lowPower?30:60));
+    if(due!==null){
+      render();lastPaint=due;
+      if(firstPicture){firstPicture=false;prepare=null;screen.removeAttribute("aria-busy");}
+    }
     frame=requestAnimationFrame(tick);
   }
   function wake(){
@@ -249,7 +265,8 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
   function close(){
     if(closed)return;closed=true;cancelAnimationFrame(frame);events.abort();observer.disconnect();shoes.pause();latch?.pause();
     actorDriver?.dispose();actorGuest?.dispose();doors?.dispose();game.gpuResources.remember(car);disposeVehicle(car);
-    for(const m of new Set(materials))m.dispose();for(const g of new Set(geometries))g.dispose();for(const map of textures)map.dispose();
+    for(const m of new Set(materials))m.dispose();for(const g of new Set(geometries))g.dispose();
+    for(const map of textures)map.dispose();
     renderer.renderLists.dispose();game.stage.append(canvas);canvas.className="game-canvas";
     renderer.toneMappingExposure=oldExposure;renderer.shadowMap.enabled=oldShadows;game.resize();
   }

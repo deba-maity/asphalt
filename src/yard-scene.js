@@ -8,6 +8,9 @@ import {conversationPerformance} from "./street-performances.js";
 import { getawayPerformer,mouthAt } from "./getaway-cast.js";
 import {printRouteNotes} from "./route-notes.js";
 import { pixelRatioFor } from "./timing.js";
+import {sceneBuildTurns,warmDraws} from "./course-warmup.js";
+import {stagedPhoto} from "./film-photo.js";
+import {consolidateRigidPieces} from "./rendering.js";
 
 export const stops = [
   {id:"mira", x:-3.8, z:1.48, facing:-2.83},
@@ -34,8 +37,9 @@ export function createYard(game, host, map) {
   const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(46,1,.07,100);
   scene.background=new THREE.Color(0x68768a);scene.fog=new THREE.FogExp2(0x526278,.014);
   scene.environment=game.environment;scene.environmentIntensity=.95;
-  let closed=false;
-  game.studioLighting().then(env=>{if(!closed && env)scene.environment=env;}).catch(()=>{});
+  let closed=false,warm;
+  const buildTurn=sceneBuildTurns(()=>closed);
+  const pending=[game.studioLighting().then(env=>{if(!closed && env)scene.environment=env;})];
   scene.add(new THREE.HemisphereLight(0xd9e8ff,0x625642,1.2));
   for(const [color,intensity,x,y,z] of [[0xffc995,2.2,-8,9,-5],[0xa1c6ee,1.15,7,8,9]]){
     const light=new THREE.DirectionalLight(color,intensity);light.position.set(x,y,z);scene.add(light);
@@ -48,8 +52,7 @@ export function createYard(game, host, map) {
     const obj=new THREE.Mesh(geom,mat);obj.position.set(x,y,z);scene.add(obj);return obj;
   }
   function load(url){
-    const tex=new THREE.TextureLoader().load(url);tex.colorSpace=THREE.SRGBColorSpace;
-    textures.add(tex);return tex;
+    const tex=stagedPhoto(url,pending);textures.add(tex);return tex;
   }
   const standard=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.72,...extra});
   const groundMap=load(road);groundMap.wrapS=groundMap.wrapT=THREE.RepeatWrapping;groundMap.repeat.set(18,15);
@@ -131,20 +134,20 @@ export function createYard(game, host, map) {
   function shadowAt(x,z,w,d){const item=mesh(new THREE.PlaneGeometry(w,d),shade,x,.006,z);item.rotation.x=-Math.PI/2;return item;}
   for(const [id,color,x,z,yaw] of [["street-sedan","#874d51",-6.1,.9,.08],["city-hatch","#52766c",-10.2,-3.2,-.22],["car2","#ada697",7.4,2.2,.18],["city-hatch","#48607c",12.5,6.6,-.1]]){
     const spec=vehicles.find(v=>v.id===id),space=block(x,z,2.2,4.7,yaw);
-    loadVehicleDetail(spec)?.then(()=>{
-      if(closed)return;
+    pending.push(loadVehicleDetail(spec)?.then(async()=>{
+      if(!await buildTurn())return;
       const car=createVehicle(spec,color);
       car.position.set(x,0,z);car.rotation.y=yaw;alignVehicleToSurface(car);fitParkedVehicle(space,car);cars.push(car);scene.add(car);
-    }).catch(()=>{});
+    }));
     shadowAt(x,z,3.5,5.8);
     for(const side of [-1,1])box(x+1.65*side,.003,z,.056,.007,5.55,cream);
   }
   const bike=vehicles.find(v=>v.id==="bike1"),bikeSpace=block(-10.1,5.65,1.05,2,.58);
-  loadVehicleDetail(bike)?.then(()=>{
-    if(closed)return;
+  pending.push(loadVehicleDetail(bike)?.then(async()=>{
+    if(!await buildTurn())return;
     const b=createVehicle(bike,"#556272");if(b.userData.rider)b.userData.rider.lod.visible=false;
     b.position.set(-10.1,0,5.65);b.rotation.y=.58;alignVehicleToSurface(b);fitParkedVehicle(bikeSpace,b);cars.push(b);scene.add(b);
-  }).catch(()=>{});
+  }));
   // Wall lamps and faint reflected pools set each work area apart.
   const bulb=new THREE.MeshBasicMaterial({color:0xffdaa3});
   const glow=new THREE.MeshBasicMaterial({map:sm,color:0xc99660,transparent:true,opacity:.20,depthWrite:false,blending:THREE.AdditiveBlending});
@@ -152,13 +155,24 @@ export function createYard(game, host, map) {
     box(x,3.21,-7.9,.65,.13,.22,steel);box(x,3.13,-7.85,.50,.035,.13,bulb);
     mesh(new THREE.PlaneGeometry(6.2,8),glow,x,.003,-5.8).rotation.x=-Math.PI/2;
   }
+  const fixtures=new THREE.Group();
+  for(const object of [...scene.children]){
+    if((object.isMesh || object.isGroup) && object!==coffee && object!==wrench && object!==stopwatch)fixtures.add(object);
+  }
+  consolidateRigidPieces(fixtures);
+  fixtures.traverse(object=>{
+    object.updateMatrix();object.matrixAutoUpdate=false;
+    if(object.geometry?.userData.disposeWithActor)geometries.add(object.geometry);
+  });
+  scene.add(fixtures);
   const player=V(0,0,6.3), eye=V(), focus=V(), temp=V(), aim=V();
   let heading=Math.PI,yaw=0,travel=0,driver=null,clock=0;
   const footShadow=shadowAt(player.x,player.z,.9,.57);
   let converse;
-  const pending=[loadStreetPerformances(true).then(({talk})=>{if(!closed)converse=conversationPerformance(talk);}).catch(()=>{})];
+  pending.push(loadStreetPerformances(true).then(({talk})=>{if(!closed)converse=conversationPerformance(talk);}));
   function performer(id,x,z,angle) {
-    const promise=getawayPerformer(id).then(actor=>{
+    const promise=getawayPerformer(id,false,buildTurn).then(actor=>{
+      if(!actor)return;
       if(closed){actor.dispose();return;}
       actor.root.position.set(x,0,z);actor.root.rotation.y=angle;scene.add(actor.root);
       if(id==="driver")driver=actor;else actors.set(id,actor);
@@ -359,14 +373,19 @@ export function createYard(game, host, map) {
     renderer.setSize(w,h,false);
   }
   resize();
-  return {stops,player,move,strideAlignment,pathTo,pathToPerson,hit,draw,resize,ready:Promise.all(pending),
+  const ready=Promise.allSettled(pending).then(()=>{
+    if(!closed)warm=warmDraws(renderer,scene,camera,[scene]);
+  });
+  return {stops,player,move,strideAlignment,pathTo,pathToPerson,hit,draw,resize,ready,
+    prime(){return warm?.()??false;},
     get facing(){return driver?.root.rotation.y??heading;},get yaw(){return yaw;},turn(angle){yaw+=angle;},quiet:shoes.pause,
     face(p){heading=Math.atan2(p.x-player.x,p.z-player.z);},
     project(p){return temp.set(p.x,2.12,p.z).project(camera);},
     close(){
       closed=true;shoes.pause();driver?.dispose();for(const actor of actors.values())actor.dispose();
       for(const car of cars){game.gpuResources.remember(car);disposeVehicle(car);}
-      for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
+      for(const g of geometries)g.dispose();for(const m of materials)m.dispose();
+      for(const t of textures)t.dispose();
       renderer.renderLists.dispose();game.stage.append(canvas);canvas.className="game-canvas";
       renderer.toneMappingExposure=exposure;renderer.shadowMap.enabled=shadows;game.resize();
     }};

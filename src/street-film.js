@@ -1,7 +1,10 @@
 import {shoeSounds} from "./footsteps.js";
+import {kissFoley} from "./scene-foley.js";
+import {filmCanvas,cancelFilmCanvas} from "./film-surface.js";
+import {presentationDeadline} from "./timing.js";
 import {pubConversation} from "./pub-conversation.js";
 import {powertrain} from "./powertrain.js";
-import {playVoice} from "./street-meet.js";
+import {playVoice,warmVoice} from "./street-meet.js";
 import {meetWalkControls} from "./meet-walk.js";
 import pubWords from "./cinematic/pub-lines.json" with {type:"json"};
 import {finishLength,heldFinishPicture,streetSequence} from "./street-sequence.js";
@@ -15,39 +18,81 @@ const carBoarding=new URL("./cinematic/getaway-door.mp3",import.meta.url).href;
 const bikeBoarding=new URL("./cinematic/getaway-saddle.mp3",import.meta.url).href;
 const finishPoster=new URL("./cinematic/street-finish-poster.webp",import.meta.url).href;
 
-let reserved=null,preparing=Promise.resolve();
-const stageKey=o=>[o.spec.id,o.color,o.person?.id||"solo",o.district.id,!!o.compact].join("/");
+let reserved=null;
+// The pub and hotel use the same sets on every circuit.
+const stageKey=o=>[o.spec.id,o.color,o.person?.id||"solo",!!o.compact].join("/");
 export function releaseStreetOpening(){
   if(!reserved)return;
-  const old=reserved;reserved=null;clearTimeout(old.timer);cancelAnimationFrame(old.frame);old.cancelled=true;
-  if(old.stage)old.stage.dispose();
+  const old=reserved;reserved=null;clearTimeout(old.timer);old.cancelled=true;
+  cancelFilmCanvas(old.canvas);old.stage?.dispose();
 }
 export function prepareStreetOpening(config){
   const key=stageKey(config);if(reserved?.key===key)return reserved;
   releaseStreetOpening();
-  const slot={key,canvas:document.createElement("canvas"),cancelled:false,stage:null};reserved=slot;
-  slot.ready=preparing.then(()=>slot.cancelled?null:import("./street-film-stage.js")).then(async(module)=>{
-    if(!module || slot.cancelled)return null;
+  const slot={key,canvas:filmCanvas(),cancelled:false,stage:null};reserved=slot;
+  slot.ready=import("./street-film-stage.js").then(async(module)=>{
+    if(slot.cancelled)return null;
     const stage=await module.createStreetFilm(slot.canvas,{...config,opening:true,cancelled:()=>slot.cancelled});
     if(!stage)return null;
     if(slot.cancelled){stage.dispose();return null;}
     slot.stage=stage;
     stage.resize(window.innerWidth,window.innerHeight);
     const sequence=streetSequence(config.person,undefined,config.spec.kind==="bike");
-    stage.draw("party",0,sequence,null,config.reducedMotion);
-    const prepare=()=>{
-      if(reserved!==slot || slot.cancelled)return;
-      if(stage.prepare())stage.draw("party",0,sequence,null,config.reducedMotion);
-      else slot.frame=requestAnimationFrame(prepare);
-    };
-    if(reserved===slot)slot.frame=requestAnimationFrame(prepare);
-    return stage;
-  }).catch(error=>{if(slot.stage)slot.stage.dispose();slot.stage=null;if(reserved===slot)reserved=null;console.warn("Street meet preparation",error);return null;});
-  preparing=slot.ready.then(()=>{});
+    // Show the photographed set until the first fully lit, moving shot is
+    // ready. Menu interaction and the skip control stay available throughout.
+    while(!slot.cancelled){
+      await new Promise(requestAnimationFrame);
+      if(!slot.cancelled && stage.prepareOpening(!slot.claimed)){
+        stage.draw("party",0,sequence,null,config.reducedMotion);
+        await stage.waitForPicture();
+        return slot.cancelled?null:stage;
+      }
+    }
+    return null;
+  }).catch(error=>{cancelFilmCanvas(slot.canvas);slot.stage?.dispose();slot.stage=null;if(reserved===slot)reserved=null;console.warn("Street meet preparation",error);return null;});
+
   slot.timer=setTimeout(()=>{if(reserved===slot)releaseStreetOpening();},120000);
   return slot;
 }
-export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,compact=false,reducedMotion=false,audio,walkYard,onPassenger,done}) {
+let finishReservation=null;
+export function releaseStreetFinish(){
+  if(!finishReservation)return;
+  const slot=finishReservation;finishReservation=null;slot.cancelled=true;
+  cancelFilmCanvas(slot.canvas);slot.stage?.dispose();
+}
+
+export function prepareStreetFinish(config){
+  const key=stageKey(config);
+  if(finishReservation?.key===key)return finishReservation;
+  releaseStreetFinish();
+  const slot={key,canvas:filmCanvas(),cancelled:false,stage:null};
+  finishReservation=slot;
+  slot.ready=(async()=>{
+    // Let the road present first. Link the exact winning shots while driving.
+    await new Promise(requestAnimationFrame);
+    if(slot.cancelled)return null;
+    const {createStreetFilm}=await import("./street-film-stage.js");
+    if(slot.cancelled)return null;
+    const stage=await createStreetFilm(slot.canvas,{...config,won:true,cancelled:()=>slot.cancelled});
+    if(!stage || slot.cancelled){stage?.dispose();return null;}
+    slot.stage=stage;stage.resize(innerWidth,innerHeight);
+    while(!slot.cancelled){
+      await new Promise(requestAnimationFrame);
+      if(!slot.cancelled && stage.prepareFinish()){
+        await stage.waitForPicture();
+        return slot.cancelled?null:stage;
+      }
+    }
+    return null;
+  })().catch(error=>{
+    cancelFilmCanvas(slot.canvas);slot.stage?.dispose();slot.stage=null;
+    if(finishReservation===slot)finishReservation=null;
+    console.warn("Finish scene preparation",error);return null;
+  });
+  return slot;
+}
+
+export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,compact=false,frameRate=compact?30:60,reducedMotion=false,audio,walkYard,onPassenger,onSetReady,onDeparture,done}) {
   const opening=kind==="party";let sequence=streetSequence(person,undefined,spec.kind==="bike");
   const previous=[...layer.children];
   for(const el of previous)el.inert=true;
@@ -56,8 +101,11 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   screen.setAttribute("aria-label",opening?"Mercer Yard street meet":"After the finish");
   screen.innerHTML='<img class="street-film-image" alt=""><canvas aria-hidden="true" hidden></canvas><div class="film-matte"></div><div class="film-caption" aria-live="polite"></div><button type="button" class="skip-film">Skip scene</button>';
   layer.append(screen);
-  const slot=opening?prepareStreetOpening({spec,color,person,district,compact,reducedMotion}):null;
-  if(slot){clearTimeout(slot.timer);cancelAnimationFrame(slot.frame);reserved=null;slot.canvas.hidden=true;slot.canvas.setAttribute("aria-hidden","true");screen.querySelector("canvas").replaceWith(slot.canvas);}
+  const config={spec,color,person,district,compact,reducedMotion};
+  const slot=opening?prepareStreetOpening(config):prepareStreetFinish(config);
+  if(opening){slot.claimed=true;clearTimeout(slot.timer);reserved=null;}
+  else finishReservation=null;
+  slot.canvas.hidden=true;slot.canvas.setAttribute("aria-hidden","true");screen.querySelector("canvas").replaceWith(slot.canvas);
   const canvas=screen.querySelector("canvas"),image=screen.querySelector("img"),caption=screen.querySelector(".film-caption");
   image.src=opening?meetPoster:finishPoster;
   screen.setAttribute("aria-busy","true");
@@ -81,7 +129,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   const mix=new Audio(mixes[kind]);mix.loop=opening;
   const beltSounds=opening && spec.kind!=="bike"?Array.from({length:2},()=>new Audio(new URL("./cinematic/cabin-buckle.mp3",import.meta.url).href)):[];
   let nextBelt=0;
-  const shoes=shoeSounds();
+  const shoes=shoeSounds(),closeSound=!opening && won && person?kissFoley():null;
   const boarding=opening?new Audio(spec.kind==="bike"?bikeBoarding:carBoarding):null;
   const voiceBank=powertrain(spec),rev=opening?new Audio(new URL(`./engines/${voiceBank.bank}.mp3`,import.meta.url).href):null;
   if(rev){rev.preload="none";rev.preservesPitch=false;}
@@ -105,7 +153,9 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     enterPub();if(pub.shown)stage.pub.hit(x,y);
   }):null;
   let reducedTime=0,lastPicture=-1;
-  const finishEdit=[[0,0],[1.85,3.05],[4.45,7.12],[6.64,10.24],[9.14,12.74],[11.56,15.16],[12.46,16.15],[16.42,21.2]];
+  // Shorten the silent journey in reduced motion. Give the crowd line,
+  // invitation, kiss and driver's reply their recorded duration.
+  const finishEdit=[[0,0],[1.85,3.05],[4.45,7.12],[15.38,18.05],[17.87,21.2]];
   function reducedFinish(t){
     for(let i=1;i<finishEdit.length;i++){
       const [end,sourceEnd]=finishEdit[i],[start,sourceStart]=finishEdit[i-1];
@@ -114,12 +164,15 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     return end;
   }
   const resize=()=>stage?.resize(screen.clientWidth||960,screen.clientHeight||540);
-  const observer=new ResizeObserver(resize);observer.observe(screen);
+  const observer=new ResizeObserver(()=>{
+    if(!closed && stage && resize())drawFrame(lastPicture<0?time:lastPicture,pub?.line);
+  });
+  observer.observe(screen);
   function play(item){if(item && audio() && !document.hidden)item.play().catch(()=>{});}
   function close(){
     if(closed)return;
-    closed=true;if(slot && !stage){slot.cancelled=true;slot.stage?.dispose();}cancelAnimationFrame(frame);observer.disconnect();events.abort();
-    pub?.close();mix.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();for(const clip of beltSounds)clip.pause();stage?.dispose();screen.remove();
+    closed=true;if(!stage){slot.cancelled=true;cancelFilmCanvas(slot.canvas);slot.stage?.dispose();}cancelAnimationFrame(frame);observer.disconnect();events.abort();
+    pub?.close();mix.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();closeSound?.pause();for(const clip of beltSounds)clip.pause();stage?.dispose();screen.remove();
     for(const el of previous)el.inert=false;
   }
   function finish(skipped){if(closed)return;close();done(skipped);}
@@ -139,14 +192,17 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     if(closed)return;
     if(!screen.isConnected){close();return;}
     if(!document.hidden){
-      const dt=last===null?0:Math.min(.20,Math.max(0,(now-last)/1000));
+      const elapsed=last===null?0:Math.max(0,(now-last)/1000);
+      const dt=Math.min(.20,elapsed);
       const input=movement?.();
       if(input){input.x+=padMove.x;input.z+=padMove.z;input.run||=padMove.run;}
       if(input && (Math.abs(input.x)>.15 || Math.abs(input.z)>.15))enterPub();
       if(closed)return;
       if(pub?.shown)pub.tick(input,Math.min(.12,dt));
-      else if(!opening && reducedMotion){reducedTime+=dt;time=reducedFinish(reducedTime);}
-      else time+=dt;
+      else if(!opening && reducedMotion){reducedTime+=elapsed;time=reducedFinish(reducedTime);}
+      else time+=elapsed;
+      if(onSetReady && time>=.65){onSetReady();onSetReady=null;}
+      if(onDeparture && !pub?.shown && time>=sequence.depart){onDeparture();onDeparture=null;}
       if(time>=end){finish(false);return;}
       const shot=pub?.shown?"pub":opening?sequence.shot(time):time<3.05?"arrival":time<7.12?"exit":time<10.24?"crowd":!won || !person?"result":time<12.52?"invitation":time<15.24?"kiss":time<16.15?"departure":"hotel";
       screen.dataset.shot=shot;
@@ -155,11 +211,17 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       const next=pub?.shown?null:lines.find(line=>time>=line.start && time<line.end)??null;
       if(cue!==next){
         cue=next;caption.textContent=cue?cue.speaker+" · "+cue.text:"";
-        if(cue)voice=playVoice(cue.id,audio(),voice);
+        if(cue){
+          voice=playVoice(cue.id,audio(),voice);
+          if(audio())warmVoice(lines[lines.indexOf(cue)+1]?.id);
+        }
       }
-      if(voice && cue && voice.readyState>=1 && !voice.seeking && Math.abs(voice.currentTime-(time-cue.start))>.36){
-        voice.currentTime=Math.min(time-cue.start,Number.isFinite(voice.duration)?voice.duration:time-cue.start);
-        if(voice.paused && !voice.ended)play(voice);
+      if(voice && cue && !voice.ended && voice.readyState>=1 && !voice.seeking){
+        const age=time-cue.start;
+        if(age-voice.currentTime>.36 && age<voice.duration){
+          voice.currentTime=age;
+          if(voice.paused)play(voice);
+        }
       }
       if(rev && time>=sequence.grid-.18){
         const throttle=Math.min(1,Math.max(0,(time-sequence.grid+.18)/3.20));
@@ -171,7 +233,9 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
         const buckle=beltSounds[nextBelt++];buckle.volume=.67;play(buckle);
       }
       if(!opening && reducedMotion && mix.readyState>=1 && !mix.seeking && Math.abs(mix.currentTime-time)>.31)mix.currentTime=time;
-      const volume=pub?.line?.id ? .14 : cue?.speaker==="Driver" || (cue && person && cue.speaker===person.name) ? .13 : cue ? .22 : revStarted ? .29 : .51;
+      closeSound?.sync(time,audio());
+      const closeup=closeSound && time>=12.18 && time<15.64;
+      const volume=closeup ? .095 : pub?.line?.id ? .14 : cue?.speaker==="Driver" || (cue && person && cue.speaker===person.name) ? .13 : cue ? .22 : revStarted ? .29 : .51;
       mix.volume+=(volume-mix.volume)*(1-Math.exp(-dt*6));
       if(opening){
         if(!boardingPlayed && time>=sequence.board-.72){
@@ -181,10 +245,11 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       // Reduced motion uses held shots. Show the action at its point of contact
       // and let a second hotel shot carry the couple to the entrance.
       const picture=!opening && reducedMotion?heldFinishPicture(shot,time,person):time;
-      if(now-lastDraw>=1000/(compact?24:36) && (opening || !reducedMotion || picture!==lastPicture) || lastDraw<0){
+      const deadline=presentationDeadline(lastDraw<0?0:lastDraw,now,1000/frameRate);
+      if(deadline!==null && (opening || !reducedMotion || picture!==lastPicture)){
         if(!drawFrame(picture,pub?.line))return;
         shoes.sync(stage.driver,audio(),.20);shoes.sync(stage.companion,audio(),.14);
-        lastDraw=now;lastPicture=picture;
+        lastDraw=deadline;lastPicture=picture;
       }
     }
     last=document.hidden?null:now;frame=requestAnimationFrame(update);
@@ -192,22 +257,23 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   document.addEventListener("visibilitychange",()=>{
     last=null;
     clearPad();pub?.paused(document.hidden);
-    if(document.hidden){mix.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();for(const clip of beltSounds)clip.pause();}
+    if(document.hidden){mix.pause();voice?.pause();boarding?.pause();rev?.pause();shoes.pause();closeSound?.pause();for(const clip of beltSounds)clip.pause();}
     else if(stage){play(mix);if(revStarted && !rev.ended)play(rev);if(boardingPlayed && time<sequence.grid && !boarding.ended)play(boarding);if(cue && !voice?.ended)play(voice);}
   },options);
   window.addEventListener("keydown",event=>{
     if(event.code==="Escape"){event.preventDefault();event.stopImmediatePropagation();finish(true);}
   },{...options,capture:true});
   skip.addEventListener("click",()=>finish(true),options);
-  import("./street-film-stage.js").then(async({createStreetFilm})=>{
-    if(closed)return;
-    const created=slot?await slot.ready:await createStreetFilm(canvas,{spec,color,person,district,compact,opening,won});
+  slot.ready.then(created=>{
     if(!created){if(closed)return;throw new Error("Street meet unavailable");}
     if(closed){created.dispose();return;}
-    stage=created;resize();if(!slot && !drawFrame(time))return;
+    stage=created;const resized=resize();
+    if(!opening)stage.outcome(won);
+    if((resized || !opening) && !drawFrame(!opening && reducedMotion?heldFinishPicture("arrival",time,person):time))return;
     canvas.hidden=false;image.hidden=true;screen.dataset.render="live";
     caption.textContent="";screen.setAttribute("aria-busy","false");if(wantsPub)enterPub();
     if(closed)return;
+    if(audio())warmVoice(lines[0]?.id);
     mix.volume=.48;play(mix);frame=requestAnimationFrame(update);
   }).catch(error=>{
     if(closed)return;
