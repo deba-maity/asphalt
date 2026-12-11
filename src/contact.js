@@ -44,6 +44,33 @@ export function modelFootprint(model, frame = model) {
   return {points, bottom, top, radius: Math.max(...points.map(p => Math.hypot(p.x, p.z)))};
 }
 
+// Check the rendered vehicle outline in local coordinates, including its scale and heading.
+export function containsRoadPoint(mesh,point) {
+  const dx=point.x-mesh.position.x,dz=point.z-mesh.position.z;
+  const c=Math.cos(mesh.rotation.y),s=Math.sin(mesh.rotation.y);
+  const x=(c*dx-s*dz)/mesh.scale.x,z=(s*dx+c*dz)/mesh.scale.z;
+  const points=mesh.userData.footprint?.points;
+  if(!points?.length)return false;
+  let inside=false;
+  for(let i=0,j=points.length-1;i<points.length;j=i++){
+    const a=points[i],b=points[j];
+    if((a.z>z)!==(b.z>z) && x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)inside=!inside;
+  }
+  return inside;
+}
+
+// The normal impulse handles rebound. Bumper friction also turns the car when
+// a rounded corner brushes past a second vehicle's centreline.
+export function impactYaw(body,contact,relativeX,relativeZ,closing,impulse){
+  if(closing<=0)return 0;
+  const {nx,nz}=contact;
+  const tangentX=relativeX+closing*nx,tangentZ=relativeZ+closing*nz;
+  const friction=Math.min(.68,.45*closing/Math.max(.001,Math.hypot(tangentX,tangentZ)));
+  const forceX=nx-tangentX*friction/closing,forceZ=nz-tangentZ*friction/closing;
+  const armX=contact.x-body.position.x,armZ=contact.z-body.position.z;
+  return Math.max(-2.8,Math.min(2.8,(armZ*forceX-armX*forceZ)*impulse*.085));
+}
+
 // Furthest paint or tyre toward the outside of a deck, including when sideways.
 export function hullReach(mesh, nx, nz) {
   const shape = mesh.userData?.footprint;

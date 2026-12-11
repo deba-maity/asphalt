@@ -23,8 +23,7 @@ try {
     await page.goto(url);
     const act=(name,id)=>page.locator('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')).first().click();
     await act("modes");await act("choose-mode",mode);await act("choose-map","neon");
-    if(person==="mira")assert.equal(await page.locator("#co-driver").inputValue(),"mira","A fresh Race includes Mira");
-    else await page.locator("#co-driver").selectOption(person==="hana"?"solo":person);
+    assert.equal(await page.locator("#co-driver").count(),0);
     await act("start");
     const meet=page.locator(".street-film[data-render=live]");
     await meet.locator("canvas:visible").waitFor();
@@ -49,10 +48,13 @@ try {
       await meet.locator('[data-reply="invite"]').click();
     }
     if(person==="mira"){
-      await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Mira"));
+      await meet.getByRole("button",{name:"Find crew"}).click();
+      await meet.getByRole("button",{name:"Mira",exact:true}).click();
+      await meet.locator('.pub-controls[data-person="mira"] [data-reply="invite"]').click();
       await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("So what happens if we win?"));
     }
     if(person==="mira")await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("take me to the Marlow"));
+    if(person==="solo")await meet.getByRole("button",{name:/Walk to (car|bike)/}).click();
     if(person==="hana")await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("So what happens if we win?"));
     if(person==="hana")await page.waitForFunction(()=>localStorage.getItem("nightshift-co-driver")==="hana" && document.querySelector(".pub-controls")?.hidden===false);
     await page.locator('.street-film[data-shot="boarding"]').waitFor();

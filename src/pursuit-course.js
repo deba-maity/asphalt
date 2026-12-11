@@ -58,9 +58,9 @@ export function blockCrossing(block,from,to) {
   return Math.abs(lane)<=14.4?lane:null;
 }
 
-// A salvo is tied to one painted patch of road. Its position and deck height
-// stay fixed throughout the warning and burst, including when the driver turns.
-export function spotlightTarget(world,player) {
+// A burst crosses one section of road. Its centre and deck height stay fixed
+// during the warning so a player who changes course can escape the shots.
+export function airBurstTarget(world,player) {
   const pos=player.mesh.position, ahead=clamp(Math.max(0,player.speed)*2.4,0,106);
   if(Math.abs(player.speed)<3){
     const yaw=player.mesh.rotation.y;
@@ -100,10 +100,4 @@ export function spotlightTarget(world,player) {
   target.x-=target.fz*lane;
   target.z+=target.fx*lane;
   return target;
-}
-
-export function inSpotlight(target,player) {
-  const p=player.mesh.position,dx=p.x-target.x,dz=p.z-target.z;
-  return Math.abs((player.surfaceY??p.y)-target.y)<1.6 &&
-    Math.abs(-dx*target.fz+dz*target.fx)<2.65 && Math.abs(dx*target.fx+dz*target.fz)<10;
 }

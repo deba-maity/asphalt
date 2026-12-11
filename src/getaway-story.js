@@ -238,7 +238,7 @@ export class GetawayStory {
     if(!beat && game.phase==="play" && !chase.pad.visible){
       if(!this.airCalled && chase.target){
         this.airCalled=true;
-        this.sendRadio(game,"partner-lane","Partner · That light’s on our lane. Move!",2.3);
+        this.sendRadio(game,"partner-lane","Partner · Incoming! Move!",2.3);
       }else if(!this.visualCalled && chase.airContact && game.elapsed>=this.scannerUntil){
         this.visualCalled=true;
         this.sendRadio(game,"air-visual","Air One · Visual on the getaway.",3);

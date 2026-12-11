@@ -39,12 +39,14 @@ try{
   await engineSample.click();
   await page.getByRole("button",{name:"Stop sound",pressed:true}).click();
   await engineSample.waitFor();
-  await page.locator("#co-driver").selectOption("vega");
+  assert.equal(await page.locator("#co-driver").count(),0);
   await page.locator('[data-action="start"]').click();
   const meet=page.locator('.street-film[data-chapter="party"][data-render="live"]');
   await meet.locator('canvas:visible').waitFor();
   assert.equal(await meet.locator("video").count(),0);
-  await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("Vega"));
+  await meet.getByRole("button",{name:"Find crew"}).click();
+  await meet.getByRole("button",{name:"Vega",exact:true}).click();
+  await meet.locator('.pub-controls[data-person="vega"] [data-reply="invite"]').click();
   await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("So what happens if we win?"));
   await page.waitForFunction(()=>document.querySelector(".film-caption")?.textContent.includes("walking me to my hotel"));
   await page.locator('.street-film[data-shot="boarding"]').waitFor();

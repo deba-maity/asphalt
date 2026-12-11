@@ -49,10 +49,21 @@ try{
       const p=probe.player={...game.player,mesh:game.player.mesh.clone(false),speed:0,courseDistance:open,surfaceY:center.y,health:100};
       p.mesh.position.set(center.x,center.y,center.z);p.mesh.rotation.y=Math.atan2(-center.fx,-center.fz);
       probe.elapsed=0;probe.time=30;probe.heat=3;chase.nextBlock=null;chase.nextSalvo=Infinity;
+      p.mesh.userData.footprint=game.player.mesh.userData.footprint;
+      const barrier=Object.create(chase),block={...chase.blocks[0],passed:false,mesh:chase.blocks[0].mesh.clone(false)};
+      barrier.blocks=[block];barrier.blocksHit=0;barrier.nextBlock=null;
+      const previous=p.mesh.position.clone().set(block.x-block.fx,world.roadSurfaceY,block.z-block.fz);
+      p.mesh.position.set(block.x+block.fx,world.roadSurfaceY,block.z+block.fz);
+      Object.assign(p,{speed:20,health:1,velocityX:20*block.fx,velocityZ:20*block.fz,courseDistance:block.distance,surfaceY:world.roadSurfaceY});
+      barrier.blocksAt(probe,previous);
+      const slowed=barrier.blocksHit===1 && Math.abs(p.speed-9.6)<.01 && p.health===1 && !barrier.checkCapture(probe,1/60);
+      Object.assign(p,{speed:0,health:100,velocityX:0,velocityZ:0,courseDistance:open,surfaceY:center.y});
+      p.mesh.position.set(center.x,center.y,center.z);
+      const savedRandom=chase.random;chase.random=()=>.5;
       const advance=n=>{for(let i=0;i<n;i++){probe.time+=1/60;probe.elapsed+=1/60;chase.airAt(probe,1/60);}};
       advance(598);
-      const delayed=!chase.patrol.group.visible && !chase.beam.visible && !chase.target && !chase.airContact;
-      advance(8);const arrived=chase.patrol.group.visible && !chase.beam.visible;
+      const delayed=!chase.patrol.group.visible && !chase.target && !chase.airContact;
+      advance(8);const arrived=chase.patrol.group.visible && !chase.target;
       advance(1050);
       const reported=chase.airContact && chase.drivers.lastSeen?.station===open;
       const mark=()=>{chase.target={...center};chase.salvoTime=2.38;chase.airHit=false;chase.pulse=chase.impactPulse=-1;};
@@ -63,12 +74,13 @@ try{
       let breaksCover=false;
       if(roof!==undefined){
         const covered=courseStation(world,roof);p.courseDistance=roof;p.mesh.position.set(covered.x,covered.y,covered.z);
-        advance(1);breaksCover=!chase.beam.visible && !chase.airContact && !chase.target;
+        advance(1);breaksCover=!chase.airContact && !chase.target;
       }
       probe.heat=2;p.courseDistance=open;p.mesh.position.set(center.x,center.y,center.z);advance(5);
-      return {delayed,arrived,reported,miss,hit,secondHit,breaksCover,stoodDown:!chase.beam.visible && !chase.target};
+      chase.random=savedRandom;
+      return {slowed,delayed,arrived,reported,miss,hit,secondHit,breaksCover,stoodDown:!chase.target};
     });
-    assert.deepEqual(air,{delayed:true,arrived:true,reported:true,miss:true,hit:true,secondHit:true,breaksCover:true,stoodDown:true},"Air reports, lane warnings and cover");
+    assert.deepEqual(air,{slowed:true,delayed:true,arrived:true,reported:true,miss:true,hit:true,secondHit:true,breaksCover:true,stoodDown:true},"Air reports, lane warnings and cover");
     console.log("AIR PATROL",air);
     // Enter the real pickup by crossing its scoring plane, using the selected vehicle.
     await page.evaluate(()=>{

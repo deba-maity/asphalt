@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {getawayPerformer} from "../src/getaway-cast.js";
+import {getawayCastMember,getawayPerformer} from "../src/getaway-cast.js";
 import {getawayProps} from "../src/getaway-props.js";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 
@@ -10,14 +10,14 @@ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(37,16/9,.04,160
 const tex=new THREE.TextureLoader(),pmrem=new THREE.PMREMGenerator(renderer);
 scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.44;
 const [courier,lookout,sky,waterfront,airframe,jumpseats]=await Promise.all([
-  getawayPerformer("courier",true),getawayPerformer("lookout",true),
+  getawayCastMember("courier",true),getawayCastMember("lookout",true),
   tex.loadAsync(new URL("../src/horizons/neon.webp",import.meta.url).href),
   tex.loadAsync(new URL("./art/kite-apron.webp",import.meta.url).href),tex.loadAsync(new URL("./art/kite-airframe.webp",import.meta.url).href),
   tex.loadAsync(new URL("./art/kite-jumpseats.webp",import.meta.url).href)
 ]);
 for(const t of [sky,waterfront,airframe,jumpseats])t.colorSpace=THREE.SRGBColorSpace;
 sky.mapping=THREE.EquirectangularReflectionMapping;
-const apron=new THREE.Group(),props=getawayProps(),bag=props.bag;props.dress(courier);
+const apron=new THREE.Group(),props=getawayProps(),bag=props.bag;props.dress(courier);props.dress(lookout);
 scene.add(apron,courier.root,lookout.root,bag);
 const yardDriver=new URLSearchParams(location.search).has("walk")?await getawayPerformer("driver"):null;
 if(yardDriver){scene.add(yardDriver.root);yardDriver.root.visible=false;}

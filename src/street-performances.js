@@ -77,55 +77,62 @@ export function finishPerformances(takes,driver,friend,guest){
       }
     }
   }
-  const fingers=[new THREE.Vector3(),new THREE.Vector3()];
-  const direction=new THREE.Vector3(),handMark=new THREE.Vector3();
-  const pair=[driver,guest],inside=["L","R"];
-  const swinging=[[false,false],[false,false]];
-  let paired=false,lastWalk=-Infinity;
-  function linkedWalk(time){
+  const mark=new THREE.Vector3(),pelvis=new THREE.Vector3(),pole=new THREE.Vector3();
+  const swinging=[false,false];
+  let previous=-Infinity;
+  function carryToHotel(age){
     if(!takes.promenadeWalk)return;
-    // The matched left heel strikes are 27 samples apart. The repeat moves
-    // 1.355 m; advancing the walkway by that distance keeps shoes planted.
-    const elapsed=Math.max(0,time-13),cycle=27/24;
-    const pace=1.07,phase=wrap(elapsed*pace,cycle);
-    const loops=Math.floor(elapsed*pace/cycle);
-    const travel=loops*1.355;
-    for(const [role,a] of pair.entries()){
-      const f=frames[role];takes.promenadeWalk(role,6/24+phase,f);
-      const trackedX=.45+f[1],trackedZ=.45-(travel+f[0]+.70);
-      a.root.position.set(trackedX,0,trackedZ);
-      a.root.rotation.set(0,f[2]+Math.PI/2,0);
-      const speed=1.355*pace/cycle;
-      a.pose(elapsed,travel+phase*1.355/cycle,speed,{onFoot:false});a.bodyTake(f);
-      for(let j=0;j<2;j++){
-        // These channels measure the ankle lift in the paired capture.
-        const lift=f[j?35:20];
-        if(elapsed<lastWalk || elapsed-lastWalk>.30)swinging[role][j]=false;
-        if(lift>.068)swinging[role][j]=true;
-        if(swinging[role][j] && lift<.038){
-          swinging[role][j]=false;a.footfall.count++;a.footfall.side=j?"R":"L";a.footfall.pace=speed;
-        }
+    const lift=smooth(age,.06,.95),elapsed=Math.max(0,age-.48);
+    const cycle=27/24,pace=1.07,phase=wrap(elapsed*pace,cycle);
+    const loops=Math.floor(elapsed*pace/cycle),frame=frames[0];
+    takes.promenadeWalk(0,6/24+phase,frame);
+    driver.root.position.set(.45+frame[1],-.11*Math.sin(Math.PI*lift),.45-(loops*1.355+frame[0]+.70));
+    driver.root.rotation.set(0,frame[2]+Math.PI/2,0);
+    driver.pose(age,elapsed*pace*1.355/cycle,elapsed?1.355*pace/cycle:0,{onFoot:false});
+    driver.bodyTake(frame);
+    for(let i=0;i<2;i++){
+      const ankle=frame[i?35:20];
+      if(age<previous || age-previous>.3)swinging[i]=false;
+      if(ankle>.068)swinging[i]=true;
+      if(elapsed && swinging[i] && ankle<.038){
+        swinging[i]=false;driver.footfall.count++;driver.footfall.side=i?"R":"L";driver.footfall.pace=1.2;
       }
     }
-    lastWalk=elapsed;
-    if(!paired){
-      for(const [i,a] of pair.entries()){
-        direction.copy(pair[1-i].root.position);a.root.worldToLocal(direction);
-        inside[i]=direction.x>0?"L":"R";
-      }
-      paired=true;
+    previous=age;
+    guest.root.position.copy(driver.root.position);
+    guest.root.rotation.order="YXZ";
+    guest.root.rotation.set(-1.02*lift,driver.root.rotation.y+1.37+.12*lift,-.09*lift,"YXZ");
+    guest.pose(age,0,0,{onFoot:false});guest.enterSeat(.20*lift,-1);
+    const bob=.019*Math.sin(phase/cycle*2*Math.PI)*lift;
+    driver.root.localToWorld(mark.set(lerp(-.43,.04,lift),.90+.17*lift+bob,lerp(.22,.245,lift)));
+    guest.bones.Bip01Pelvis.getWorldPosition(pelvis);
+    guest.root.position.add(mark.sub(pelvis));
+    for(const [i,side] of ["L","R"].entries()){
+      const spread=i?.12:-.12;
+      driver.root.localToWorld(mark.set(.69-i*.11,.63+bob+spread*.50,.30+spread));
+      driver.root.localToWorld(pole.set(.83,1.22,.30+spread));
+      guest.stepFoot(side,mark,-.32,lift,pole);
     }
-    // Match the inside hands after retargeting the paired walk to the two
-    // different arm lengths. Their free arms keep the recorded swing.
-    for(const [i,a] of pair.entries()){
-      a.grasp(inside[i],i?.42:.37);
-      a.bones["Bip01"+inside[i]+"Finger21"].getWorldPosition(fingers[i]);
+    function cradle(side,bone,dy,dz,elbowX){
+      guest.bones[bone].getWorldPosition(mark);
+      if(side==="L")mark.lerp(guest.bones.Bip01RThigh.getWorldPosition(target),.44);
+      mark.y+=dy;
+      driver.root.getWorldDirection(target);mark.addScaledVector(target,dz);
+      driver.bones["Bip01"+side+"Hand"].getWorldPosition(target).lerp(mark,.67+.33*lift);
+      driver.root.localToWorld(pole.set(elbowX,1.10,.11));
+      driver.reachFor(side,target,pole,.38);driver.grasp(side,.39);
     }
-    handMark.lerpVectors(fingers[0],fingers[1],.51);handMark.y+=.065;
-    for(const [i,a] of pair.entries()){
-      target.copy(handMark);target.y+=i?.008:-.008;
-      a.holdHand(inside[i],target);
-    }
+    cradle("R","Bip01Spine2",-.005,-.083,-.40);
+    cradle("L","Bip01RCalf",-.076,.018,.44);
+    driver.root.localToWorld(mark.set(-.12,1.46,-.105));
+    driver.root.localToWorld(pole.set(-.48,1.48,-.09));
+    guest.reachFor("L",mark,pole,.20);guest.grasp("L",.25);
+    guest.bones.Bip01RThigh.getWorldPosition(mark);
+    mark.lerp(guest.bones.Bip01RCalf.getWorldPosition(target),.51);mark.y+=.081;
+    driver.root.localToWorld(pole.set(-.33,1.16,.51));
+    guest.reachFor("R",mark,pole,.15);guest.grasp("R",.23);
+    guest.bones.Bip01LEye.getWorldPosition(mark);driver.attend(mark,.71*(1-smooth(age,1.7,2.5)));
+    driver.bones.Bip01LEye.getWorldPosition(mark);guest.attend(mark,.54);
   }
-  return {highFive,linkedWalk};
+  return {highFive,carryToHotel};
 }

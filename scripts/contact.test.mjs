@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
-import { modelFootprint, bodyContact, followingSpeed } from "../src/contact.js";
+import { modelFootprint, bodyContact, impactYaw, containsRoadPoint, followingSpeed } from "../src/contact.js";
 
 function vehicle(width, length, height = 1.5) {
   const car = new Group();
@@ -13,6 +13,24 @@ function vehicle(width, length, height = 1.5) {
   car.userData.footprint = modelFootprint(car);
   return car;
 }
+
+test("rounded hatchback corners turn in opposite directions on contact",()=>{
+  const hatch=vehicle(2,4);
+  // Contact normals and face midpoints sampled from the city hatch hitting a cruiser.
+  const left={nx:.16746,nz:.98588,x:-.33246,z:-1.95611};
+  const right={nx:-.26648,nz:.96384,x:.37295,z:-1.94722};
+  const yaw=c=>impactYaw(hatch,c,0,-18,18*c.nz,18*c.nz*1.025);
+  assert(yaw(left)>.1 && yaw(right)<-.1);
+  assert.equal(Math.abs(yaw({nx:0,nz:1,x:0,z:-2})),0);
+});
+
+test("air impacts use the rotated vehicle silhouette", () => {
+  const bike=vehicle(.6,2);
+  bike.position.set(6,0,-3);bike.rotation.y=Math.PI/2;bike.scale.z=1.2;
+  assert.equal(containsRoadPoint(bike,{x:7.1,z:-3}),true);
+  assert.equal(containsRoadPoint(bike,{x:6,z:-2.55}),false);
+  assert.equal(containsRoadPoint(bike,{x:7.4,z:-3}),false);
+});
 
 test("paint clearance, bumper contact and lane traffic use solid body dimensions", () => {
   const car = vehicle(2, 4.8), bus = vehicle(2.24, 7.8, 2.35);

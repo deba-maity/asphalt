@@ -167,8 +167,9 @@ export async function warmGridGeometry({renderer,scene,camera}, active) {
     draws.push([object,object.layers.mask]);
   });
   const scissor=new THREE.Vector4();
-  for(let first=0;first<draws.length && active();first+=36){
-    const end=Math.min(first+36,draws.length);
+  const batchSize=12;
+  for(let first=0;first<draws.length && active();first+=batchSize){
+    const end=Math.min(first+batchSize,draws.length);
     const enabled=renderer.getScissorTest();renderer.getScissor(scissor);
     try{
       for(let i=0;i<draws.length;i++)if(i<first || i>=end)draws[i][0].layers.mask=0;

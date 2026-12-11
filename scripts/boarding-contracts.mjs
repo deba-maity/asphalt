@@ -43,11 +43,11 @@ try{
     await page.locator('.boarding-bay[data-beat="board"]').waitFor();await save("boarding");events.push("boarding");
     await page.locator('[data-action="garage-race-setup"]').waitFor();
     await act("garage-race-setup");await act("choose-map","coast");
-    assert.equal(await page.locator("#co-driver").inputValue(),id);
+    assert.equal(await page.locator("#co-driver").count(),0);
     await act("start");await page.locator(".street-film .skip-film").click();await page.locator("#hud").waitFor();
     if(!base)assert.deepEqual(await page.evaluate(()=>{
       const p=window.__nightshift.game.player;return [p.spec.id,p.passengerId,p.mesh.userData.pillion?.visible??false];
-    }),[car,id,car.startsWith("bike")]);
+    }),[car,null,false]);
     assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
     console.log("BOARDING PASS",id,car,width+"x"+height,events.join(", "));
     await page.close();

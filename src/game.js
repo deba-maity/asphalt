@@ -1,6 +1,6 @@
 import {openBikeService} from "./motorcycle-service.js";
 import {dressRoadBike} from "./road-riders.js";
-import { bodyContact } from "./contact.js";
+import { bodyContact, impactYaw } from "./contact.js";
 import { TrafficPasses } from "./traffic-passes.js";
 import { openingDuration,getawayBeat } from "./getaway-timeline.js";
 import { eventLaps } from "./race-format.js";
@@ -34,7 +34,7 @@ import { openBoardingBay } from "./boarding-bay.js";
 import { createYard } from "./yard-scene.js";
 import { AudioEngine } from "./audio.js";
 import {districtLayout, loadDistrictLayout} from "./district-layout.js";
-import { deviceProfile } from "./graphics-profile.js";
+import { deviceProfile, measuredAdapterProfile } from "./graphics-profile.js";
 import { QUALITY, createEnvironment } from "./rendering.js";
 import {RendererResources} from "./renderer-resources.js";
 import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from "./timing.js";
@@ -200,6 +200,10 @@ export class Game {
     }
     this.displayLost=false;
     const renderer=this.renderer, canvas=renderer.domElement;
+    if(!previous){
+      this.automaticQuality=measuredAdapterProfile(renderer,this.automaticQuality);
+      if(this.qualityChoice==="auto")this.applyQuality("auto",false);
+    }
     renderer.debug.checkShaderErrors=import.meta.env.DEV;
     this.rendererEvents?.abort();
     this.rendererEvents=new AbortController();
@@ -615,6 +619,7 @@ export class Game {
     const slot = this.stagedGrid;
     if (!staging && slot && Object.keys(config).every(key =>
       config[key] === slot.config[key] || key==="passengerId" && !slot.locked)) {
+      slot.released=true;
       slot.choose(config);
 
       await slot.ready;
@@ -748,6 +753,7 @@ export class Game {
     this.startGrid=competitive ? startGrid(this.world,this.player.passengerId) : null;
     const ridingWith=this.getaway?{id:"courier",name:"Courier",color:"#42564e"}:passengerById(this.player.passengerId);
     seatBikePassenger(this.player.mesh,ridingWith);
+    this.player.mesh.userData.presentRider=true;
     dressRoadBike(this.player.mesh,this.getaway?"lookout":"driver",ridingWith?.id);
     this.crewDare = createCrewDare(this.player.passengerId, config.mode.id);
     if (this.lapGoal() > 1) paintPitBoxes(this.world);
@@ -827,8 +833,6 @@ export class Game {
       if(this.player.passengerId!==selected){
         this.changeGridCrew(selected);
         await this.primeGrid(staging);
-      }else if(staging.needsGridPicture){
-        this.renderer.render(this.scene,this.camera);
       }
       return;
     }
@@ -841,14 +845,15 @@ export class Game {
     this.updateCamera(0);
     this.roadLights?.update(this.player,this.world);
     const warm=courseWarmup(this);
-    while(!warm(!staging.locked)){
+    while(!warm(!staging.released)){
       await new Promise(requestAnimationFrame);
       if(this.stagedGrid!==staging)return;
     }
     const renderer=this.renderer;
-    staging.needsGridPicture=!staging.locked;
-    if(!staging.needsGridPicture){renderer.render(this.scene,this.camera);return;}
-    await warmGridGeometry(this,()=>this.stagedGrid===staging && !staging.locked);
+    // Keep the second graphics context on a small budget while the pub or
+    // boarding camera is on screen, even after the passenger has accepted.
+    if(staging.released){renderer.render(this.scene,this.camera);return;}
+    await warmGridGeometry(this,()=>this.stagedGrid===staging && !staging.released);
   }
 
   changeGridCrew(selected) {
@@ -975,6 +980,7 @@ export class Game {
           seatBikePassenger(detail,person);dressRoadBike(detail,driver,passenger);
         }
         detail.userData.presentationFPS=this.targetFPS;
+        detail.userData.presentRider=mesh.userData.presentRider;
         animateVehicle(detail, actor.speed, actor.boosting, this.time || 0, -actor.steerInput,
           actor.acceleration < -2, actor.drifting, 1/30);
         this.actorGroup.add(detail);
@@ -1208,7 +1214,12 @@ export class Game {
     const keyboardSteer = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
     const padSteer = Number(!!pad?.buttons[15]?.pressed) - Number(!!pad?.buttons[14]?.pressed);
     p.heading = p.mesh.rotation.y;
-    driveStep(p, { gas, brake, steer: keyboardSteer || padSteer || axis || this.touch.steerAxis || 0, hand, boost }, p.spec, dt);
+    const slide=Math.max(0,(p.fallUntil??0)-this.time);
+    const steering=keyboardSteer || padSteer || axis || this.touch.steerAxis || 0;
+    driveStep(p, { gas:slide>.42?0:gas, brake, steer:slide>.42?0:steering, hand, boost:!slide && boost }, p.spec, dt);
+    p.mesh.userData.fallLeft=slide;
+    p.heading+=(p.impactSpin||0)*dt;
+    p.impactSpin=(p.impactSpin||0)*Math.exp(-3.8*dt);
     const steer = p.steerInput, drifting = p.drifting;
     boost = p.boosting;
     p.mesh.rotation.y = p.heading;
@@ -1454,6 +1465,8 @@ export class Game {
       brake: a.speed > targetSpeed + 2 ? .65 : 0,
       steer: clamp(-error * 2.5, -1, 1),
     }, a.spec, dt);
+    a.heading+=(a.impactSpin||0)*dt;
+    a.impactSpin=(a.impactSpin||0)*Math.exp(-3.8*dt);
     a.mesh.rotation.y = a.heading;
     position.x += a.velocityX * dt;
     position.z += a.velocityZ * dt;
@@ -1572,16 +1585,38 @@ export class Game {
       }
       const vx = other?.velocityX ?? -(other?.speed || 0) * Math.sin(mesh.rotation.y);
       const vz = other?.velocityZ ?? -(other?.speed || 0) * Math.cos(mesh.rotation.y);
-      const closing = -(((p.velocityX || 0) - vx) * nx + ((p.velocityZ || 0) - vz) * nz);
+      const relativeX=(p.velocityX||0)-vx,relativeZ=(p.velocityZ||0)-vz;
+      const closing=-(relativeX*nx+relativeZ*nz);
       if (closing > 0) {
         const impulse = closing * 1.025;
-        changeVelocity(p, nx, nz, impulse * share);
+        const momentumShare=movable || !other ? share : (other.police ? .66 : .55);
+        changeVelocity(p,nx,nz,impulse*momentumShare);
         if (movable) changeVelocity(other, -nx, -nz, impulse * (1 - share));
+        if(closing>2 && other){
+          const spin=impactYaw(p.mesh,contact,relativeX,relativeZ,closing,impulse);
+          const otherSpin=impactYaw(mesh,contact,relativeX,relativeZ,closing,-impulse);
+          p.impactSpin=clamp((p.impactSpin||0)+spin*momentumShare,-3,3);
+          if(movable)other.impactSpin=clamp((other.impactSpin||0)+otherSpin*(1-share),-3,3);
+          else if(!other.police){
+            other.impactVX=clamp((other.impactVX||0)-nx*impulse*.32,-7,7);
+            other.impactVZ=clamp((other.impactVZ||0)-nz*impulse*.32,-7,7);
+            other.impactSpin=clamp((other.impactSpin||0)+otherSpin*.48,-2,2);
+          }else{
+            other.mesh.rotation.y+=otherSpin*.065;
+            other.speed*=.83;
+          }
+        }
       }
       hit = true;
       if (p !== this.player || closing < 1.2 || this.time < (p.nextCollisionEffect || 0)) return;
       p.nextCollisionEffect = this.time + .22;
-      p.health = Math.max(0, p.health - Math.min(4, closing * .12));
+      p.health = Math.max(this.getaway?1:0, p.health - Math.min(4, closing * .12));
+      if(closing>5)p.recoverUntil=this.time+1.8;
+      if(other && p.spec.kind==="bike" && closing>7 && this.time>(p.fallUntil||0)+.45){
+        p.fallUntil=this.time+1.4;
+        p.mesh.userData.fallSide=Math.sign(nx*Math.cos(p.heading)-nz*Math.sin(p.heading))||1;
+        p.speed*=.50;p.velocityX*=.50;p.velocityZ*=.50;
+      }
       this.shake = Math.min(.8, closing * .055);
       this.effects?.emit(new THREE.Vector3(contact.x, p.mesh.position.y + .5, contact.z), 0xffb45b, 5, 4);
       this.audio.blip(94, .12);
@@ -1972,7 +2007,9 @@ export class Game {
   frame(timestamp = performance.now()) {
     if (!this.running || this.paused || document.hidden) return;
     this.animationFrame = requestAnimationFrame(this.frameCallback);
-    const interval = 1000 / this.targetFPS;
+    const getawayFilm=this.getaway && (this.phase==="arrest" || this.phase==="extraction" || this.phase==="countdown" && this.countdown>3.2);
+    const frameRate=getawayFilm && this.qualityMode!=="quality"?Math.min(this.targetFPS,30):this.targetFPS;
+    const interval = 1000 / frameRate;
     const deadline = presentationDeadline(this.lastFrameTime, timestamp, interval);
     if (deadline === null) return;
     const dt = this.lastSimulationTime ? (timestamp - this.lastSimulationTime) / 1000 : 1 / this.targetFPS;
@@ -1985,6 +2022,7 @@ export class Game {
     const workStart = performance.now();
     this.clock.advance(dt, (step) => this.simulate(step));
     if (!this.running || !this.world) return;
+    if(this.phase==="countdown")this.getaway?.departure(this);
     const covered=this.callbacks.covered?.(this);
     const bank=this.getaway && getawayBeat(this)==="bank" && this.getaway.crew.bank;
     const showRoad=!covered && !bank;
@@ -1998,6 +2036,8 @@ export class Game {
         mesh.position.lerpVectors(pose.previous, pose.saved, this.clock.fraction);
         mesh.quaternion.slerpQuaternions(pose.rotation, pose.savedRotation, this.clock.fraction);
       });
+      const data=this.player.mesh.userData;
+      data.roadCast?.update(this.time+this.clock.fraction/60);
       this.updateCamera(dt);
     }
     this.renderScene(covered);
@@ -2022,7 +2062,6 @@ export class Game {
     const racing = this.phase === "play";
     if (this.phase === "countdown") {
       if (!this.getaway || !this.callbacks.awaitingFilm?.(this)) this.countdown -= dt;
-      this.getaway?.departure(this);
       this.world.setStartingLights(this.countdown > 2 ? 1 : this.countdown > 1 ? 2 : this.countdown > 0 ? 3 : 4);
 
       const value =
@@ -2155,13 +2194,13 @@ export class Game {
         const speed=Math.abs(this.player.speed);
         this.pinnedTime=speed<2.8?(this.pinnedTime||0)+dt:0;
         const trapped=1-THREE.MathUtils.smoothstep(speed,3,16);
-        if(speed>2.8)this.player.health=Math.max(0,this.player.health-2.5*dt);
+        if(speed>2.8)this.player.health=Math.max(this.getaway?1:0,this.player.health-2.5*dt);
         this.shake=Math.max(this.shake,.28+.72*trapped);
       } else this.pinnedTime=0;
       this.crewDare?.update(this.player, this.world, this.lapGoal(), dt);
       this.resolveRaceFinish();
       if (this.player.health <= 0) {
-        if(this.getaway)this.getaway.endChase(this,false);else this.finish("WRECKED");
+        this.finish("WRECKED");
       }
 
       if (this.config.network && this.time - this.lastNetwork > 0.05) {
@@ -2202,7 +2241,7 @@ export class Game {
     if(this.phase==="extraction"){this.getaway.framePickup(this.camera,this.player);return;}
     if(this.getaway && this.phase==="countdown" && this.countdown>3.2){this.getaway.frameDeparture(this);this.cameraReady=false;return;}
     const player = this.player, p = player.mesh.position;
-    const heading = player.mesh.rotation.y + (player.slip || 0) * .55;
+    const heading = player.mesh.rotation.y + (player.slip || 0) * (player.spec.kind==="bike"?.14:.55);
     const sin = Math.sin(heading), cos = Math.cos(heading);
     const speed = Math.abs(player.speed);
     const grid = this.phase === "countdown" && !this.reducedMotion
@@ -2210,15 +2249,14 @@ export class Game {
     const rear=this.phase==="play" && !player.pit && !!(this.keys.KeyC || this.touch.KeyC || this.rearPad);
     if(rear!==this.lookingBack){this.cameraReady=false;this.lookingBack=rear;}
     const bike=player.spec.kind==="bike",pressure=player.nitroPressure||0;
-    const boom=bike?4.24+Math.min(speed*.015,.64):7.3+Math.min(speed*.023,1.15);
+    const boom=bike?5.35+Math.min(speed*.010,.48):7.3+Math.min(speed*.023,1.15);
     const back=rear?(bike?-4.05:-5.8):boom-grid*(bike?1.4:2.5)+(this.reducedMotion?0:pressure*(bike?.36:.55));
-    const shoulder=bike ? (player.mesh.userData.pillion?.visible ? .68 : .36) : 0;
-    const lateral=grid*3.8+shoulder*(1-grid);
+    const lateral=grid*3.8;
     const grade = THREE.MathUtils.clamp(
       -(player.roadSlopeX || 0) * sin - (player.roadSlopeZ || 0) * cos, -.30, .30,
     );
     const desired = chasePosition.set(p.x + sin * back + cos * lateral,
-      p.y + (bike?1.76:2.55) + Math.min(speed * (bike?.004:.009),bike?.21:.4) - grid * 1.15 - grade * back * .42,
+      p.y + (bike?2.05:2.55) + Math.min(speed * (bike?.004:.009),bike?.21:.4) - grid * 1.15 - grade * back * .42,
       p.z + cos * back - sin * lateral);
     const lookAhead=rear?(bike?-4.8:-7.1):(bike?1.85:3.3)+Math.min(speed*(bike?.025:.04),bike?1.18:2.1)-grid*(bike?1.65:2.9);
     const look = chaseAim.set(p.x - sin * lookAhead,
@@ -2444,6 +2482,8 @@ export class Game {
       boost: p.boost,
 
       health: p.health,
+      airWound: !!this.getaway?.airHits && this.elapsed-this.getaway.lastAirHit<.78,
+      falling: (p.fallUntil||0)>this.time,
 
       lap: p.lap + 1,
       lapGoal: this.lapGoal(),

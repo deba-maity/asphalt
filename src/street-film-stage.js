@@ -45,7 +45,7 @@ function stepRate(t,start,end){
 }
 
 // Metres, seconds and a common ground plane keep the close-ups continuous with the wide shots.
-export async function createStreetFilm(canvas,{spec,color,person,compact=false,capture=false,opening=false,won=false,cancelled}){
+export async function createStreetFilm(canvas,{spec,color,person,compact=false,balanced=false,capture=false,opening=false,won=false,cancelled}){
   const audience=opening?warmSideline().catch(()=>{}):null;
   const leadRole=person?.id||"mira";
   const crew=["vega","hana","sable","noor","jules","mira"].filter(id=>id!==leadRole);
@@ -108,7 +108,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
     for(const [c,k,x,y,z] of [[0xffcc98,1.76,-5,7,4],[0x92bcff,1.35,5,5,-5],[0xf3a36d,.75,-7,3,-7]]){
       const light=new THREE.DirectionalLight(c,k);light.position.set(x,y,z);scene.add(light);
       if(!compact && !shadowKey){
-        shadowKey=light;light.castShadow=true;light.shadow.mapSize.set(1024,1024);
+        shadowKey=light;light.castShadow=true;light.shadow.mapSize.setScalar(balanced?512:1024);
         Object.assign(light.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:30});
         light.shadow.bias=-.0005;light.shadow.normalBias=.019;
         renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -199,7 +199,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
       rivalRest=rival.position.y;cars.push(rival);party.add(rival);
       rivalShadow=shadow(3.4,5.7);rival.rotation.y=Math.PI/2;rivalShadow.rotation.z=rival.rotation.y;
     }
-    water=wetStreet(party,car,rival,!compact && !!lens,opening?partyMap:null);
+    water=wetStreet(party,car,rival,!compact && !balanced && !!lens,opening?partyMap:null);
     const carRest=car.position.y;doors=spec.kind==="bike"?null:rigBoardingDoors(car);
     const motorcycle=car.userData.rider?motorcyclePerformance(car):null;
     if(motorcycle)for(const actor of actors)prepareRoadHelmet(actor);
@@ -523,7 +523,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
         crowd(walking?walking.age:reduced && !finish?2.4:t,finish,sequence.grid,!!walking||leftPub);
       }
       for(let i=2;i<actors.length;i++)actors[i].root.visible=!inHotel;
-      guest.root.visible=!!person;driver.root.visible=true;
+      guest.root.visible=!!person || opening && (!leftPub || !!walking);driver.root.visible=true;
 
       if(leftPub && !walking){
         for(const cup of cups)if(cup)cup.visible=false;
@@ -701,12 +701,14 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
         }else cameraAt(-.62,1.57,4.88,-1.69,1.37,2.44,44);
       }else{
         const age=t-promenadeStart;
-        ending.linkedWalk(13+age);
+        ending.carryToHotel(age);
         if(age<2.7){driver.speak("driver-walk",age-.19,.38);guest.speak(null,0,.48);}
-        entrance?.update(driver,guest);
+        entrance?.update(driver);
         const p=driver.root.position,middle=(p.x+guest.root.position.x)*.5;
         const follow=Math.min(1.65,age)*.55;
-        cameraAt(middle+1.19-.14*follow,1.48+.035*age,3.23-follow,middle,1.17,p.z-.54,45);
+        if(age<2.25){
+          cameraAt(middle-.87,1.39,p.z-2.45+.12*follow,middle,1.15,p.z+.07,44);
+        }else cameraAt(middle+2.15-.21*follow,1.44+.035*age,1.85-follow,middle,1.17,p.z-.20,45);
       }
       if(!finish && !walking && camera.aspect<1){
         if(t>=1.13 && t<2.02){
@@ -833,7 +835,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,c
       // Preserve the horizontal composition on wide displays. Portrait cameras follow the active pair.
       if(w>h){w=Math.min(w,h*16/9);h=w*9/16;}
       else h=Math.min(h,w*1.90);
-      const scale=Math.min(1,(compact?840:1440)/w,Math.sqrt((compact?330000:960000)/(w*h)));
+      const scale=Math.min(1,(compact?840:1440)/w,Math.sqrt((compact?330000:balanced?640000:960000)/(w*h)));
       const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
       const resized=canvas.width!==width || canvas.height!==height,aspect=w/h;
       const reframed=camera.aspect!==aspect;

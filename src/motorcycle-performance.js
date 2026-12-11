@@ -143,6 +143,11 @@ export function motorcyclePerformance(bike){
           boot.lerp(target,planted);
         }
       }
+      if(!rear && data.fallLeft>0 && sign===-data.fallSide){
+        const brace=smooth(data.fallLeft,.08,.60)*(1-smooth(data.fallLeft,1.12,1.40));
+        pavement(sign*.48,seat.z+.18,actor.ankleHeight[name],target);
+        boot.lerp(target,brace*.90);
+      }
       const plant=near?(rear?smooth(u,.10,.45):smooth(u,.60,.95)):swing;
       const standX=side*(rear?.75:.47);
       pavement(standX+sign*.102,seat.z+(rear?.30:.045)+(near?-.045:.08),.092,target);

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {getawayPerformer} from "./getaway-cast.js";
+import {getawayCastMember,getawayPerformer} from "./getaway-cast.js";
 import {getawayProps} from "./getaway-props.js";
 import {warmBank,buildBank} from "./bank-interior.js";
 
@@ -9,11 +9,11 @@ function createCast(){
   group.name="Getaway crew";group.visible=false;group.add(props.bag);
   let closed=false,clerk,bank;
   const ready=Promise.allSettled(["courier","lookout"].map(async(role,i)=>{
-    const actor=await getawayPerformer(role,true);
+    const actor=await getawayCastMember(role,true);
     if(closed){actor.dispose();return;}
-    actors[i]=actor;group.add(actor.root);if(i===0)props.dress(actor);
+    actors[i]=actor;group.add(actor.root);props.dress(actor);
   }));
-  const cashier=getawayPerformer("driver",true).then(actor=>{
+  const cashier=getawayPerformer("courier",true).then(actor=>{
     if(closed){actor.dispose();return;}
     clerk=actor;
   }).catch(()=>{});

@@ -33,7 +33,11 @@ export function warmStreetCast(){
   return Promise.all([driverFile,courierFile,...Object.values(crewModels)].map(requestModel));
 }
 
-export function warmGetawayCast(){return Promise.all([requestModel(courierFile),requestModel(lookoutFile),requestModel(driverFile)]);}
+export function warmGetawayCast(){return Promise.all([requestModel(crewModels["./models/crew/noor.glb"]),requestModel(driverFile)]);}
+
+export function getawayCastMember(role,closeup=false){
+  return getawayPerformer(role,closeup,null,role==="courier"?"noor":"driver");
+}
 
 export function mouthAt(line,seconds){
   const samples=phrasing[line];
@@ -46,8 +50,8 @@ export function seatAt(channel,progress){
   const keys=seatCapture[channel],frame=THREE.MathUtils.clamp(progress,0,1)*(keys.length-1),first=Math.floor(frame);
   return THREE.MathUtils.lerp(keys[first],keys[Math.min(keys.length-1,first+1)],frame-first)*.001;
 }
-export async function getawayPerformer(role,closeup=false,beforeRig) {
-  const url=files[role] || crewModels["./models/crew/"+role+".glb"];
+export async function getawayPerformer(role,closeup=false,beforeRig,appearance=role) {
+  const url=files[appearance] || crewModels["./models/crew/"+appearance+".glb"];
   const [source,motion]=await Promise.all([requestModel(url),requestModel(role==="officer" || role==="nine"?driverFile:url)]);
   if(beforeRig && !await beforeRig())return null;
   const root=new THREE.Group(), body=clone(source.scene), bones={};
@@ -72,7 +76,7 @@ export async function getawayPerformer(role,closeup=false,beforeRig) {
       portrait=detail;for(const face of faces)face.material=detail.material;
     });
   }
-  const [wardrobe]=await Promise.all([dressPerformer(body,role),closeup && focusFace()]);
+  const [wardrobe]=await Promise.all([dressPerformer(body,appearance),closeup && focusFace()]);
   const mixer=new THREE.AnimationMixer(body);
   const actions={};
   for(const action of motion.animations.filter(c=>c.name==="walk" || c.name==="wait"))

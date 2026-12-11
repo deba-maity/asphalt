@@ -70,7 +70,7 @@ lines = {
     "crowd-winner": ("am_fenrir","ðæts ɑʊɹ wɪnɚ!"),
     "crowd-arrival": ("am_fenrir","ðɛɹ ðeɪ ɑɹ!"),
     "driver-invite": ("am_michael","jʊ ɹaɪdɪŋ wɪð miː?"),
-    "lookout-exit": ("af_sarah","dɔɹz oʊpən. kʌm ɑn!"),
+    "lookout-exit": ("am_michael","dɔɹz oʊpən. kʌm ɑn!"),
     "party-call": ("af_bella","heɪ! muːv əm ʌp!"),
     "driver-question": ("am_michael","wʌts jʊɹ kɔl fɔɹ ðɪs ɹʌn?"),
     "mira-brief": ("af_heart","ɑn ðə stɹeɪts, lɛt ɪt bɹið. aɪl kɔl ðə nɛkst tɝn."),
@@ -81,9 +81,9 @@ lines = {
     "noor-brief": ("bf_lily","ɡɪv miː ə kliːn laɪn. aɪv ɡɒt jɔː bæk θɹuː ðə kɔːnəz."),
     "air-visual": ("am_onyx","ɛɹ wʌn. vɪʒuəl ɑn ðə ɡɛtəweɪ. juːnɪts, aɪ hæv ðɛm."),
     "air-lost": ("am_onyx","ɛɹ wʌn tə dɪspætʃ. lɔst vɪʒuəl."),
-    "partner-lane": ("af_sarah","ðæt laɪts ɒn aʊə leɪn. muːv!"),
-    "partner-bag": ("am_michael","aɪv ɡɑt ðə bæɡ. lɛts muːv."),
-    "partner-lift": ("af_sarah","jʊɹ tɝn. ɡɪv mi jʊɹ hænd."),
+    "partner-lane": ("bf_lily","ɪnkʌmɪŋ! muːv!"),
+    "partner-bag": ("bf_lily","aɪv ɡɑt ðə bæɡ. lɛts muːv."),
+    "partner-lift": ("am_michael","jʊɹ tɝn. ɡɪv mi jʊɹ hænd."),
 }
 for who in ["mira","vega","hana","sable","jules","noor"]:
     lines[who+"-hotel"]=(lines[who+"-brief"][0],"ðə mɑɹloʊ ɪz stɪl oʊpən. wɔːk wɪð mi?")

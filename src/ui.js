@@ -7,7 +7,7 @@ import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import pubLines from "./cinematic/pub-lines.json" with {type:"json"};
-import { gridPhoto, hasStreetMeet, passengers, passengerById, playCrewVoice } from "./street-meet.js";
+import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice } from "./street-meet.js";
 import { pullingIntoPit } from "./pit-lane.js";
 import { openPitScene, warmPit } from "./event-cutscenes.js";
 import {playStreetFilm,meetPoster,prepareStreetOpening,releaseStreetOpening,prepareStreetFinish,releaseStreetFinish} from "./street-film.js";
@@ -455,7 +455,7 @@ export class UI {
       <img alt="" src="${images[mode.id]}" width="640" height="432"><span class="event-copy"><small>${formats[mode.id]}</small><strong>${esc(mode.title)}</strong><span>${esc(mode.detail)}</span></span><i aria-hidden="true">↗</i></button>`).join("");
     this.shell("Event selection", "Choose your run", `<div class="event-board">${cards}</div>`);
     for(const card of this.layer.querySelectorAll('[data-id="sprint"],[data-id="race"]')){
-      const prepare=()=>this.warmMeet(card.dataset.id,passengerById(storage.getItem("nightshift-co-driver")??"mira")??null);
+      const prepare=()=>this.warmMeet(card.dataset.id,null);
       card.addEventListener("pointerenter",prepare,{once:true});
       card.addEventListener("focus",prepare,{once:true});
     }
@@ -464,12 +464,12 @@ export class UI {
   warmMeet(mode=this.mode.id,person=this.passenger){
     const c=navigator.connection;
     if(this.networked || !hasStreetMeet(mode) || c?.saveData || /^(slow-2g|2g|3g)$/.test(c?.effectiveType))return;
-    prepareStreetOpening({spec:this.vehicle,color:this.color,person,compact:this.game.lowPower,reducedMotion:this.game.reducedMotion});
+    prepareStreetOpening({spec:this.vehicle,color:this.color,person,compact:this.game.lowPower,balanced:this.game.qualityMode==="balanced",reducedMotion:this.game.reducedMotion});
   }
   prepareEvent(back) {
     this.previewSpec = null;
     this.pitVignette = false;
-    this.passenger = hasStreetMeet(this.mode.id)?passengerById(storage.getItem("nightshift-co-driver")??"mira")??null:null;
+    this.passenger = null;
     this.meetBack = "back-to-fleet";
     this.mapBack = back;
     if(this.mode.id==="escape"){
@@ -630,13 +630,11 @@ export class UI {
     const route = (this.map.id==="mesa" || this.game.guideShortcuts) ? (["dirt","rally","monster"].includes(vehicle.profile) ? "Loose-surface tyres" : "Road tyres · less grip on gravel") : "";
     const strategy = this.mode.id==="race" && laps>1 ? (stops ? `${stops} service stop${stops===1?"":"s"} · 5s each` : "Full distance on one tank") : "";
     const briefing = !garage ? [esc(this.map.name),hasStreetMeet(this.mode.id) ? laps+" "+(laps===1?"lap":"laps") : "", route,strategy].filter(Boolean).join(" · ") : esc(vehicle.type);
-    const coDriverChoice=!garage && !this.networked && hasStreetMeet(this.mode.id)
-      ? `<label class="co-driver-choice">Co-driver <select id="co-driver"><option value="solo" ${this.passenger?"":"selected"}>Ride solo</option>${passengers.map(p=>`<option value="${p.id}" ${p.id===this.passenger?.id?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label>` : "";
     const pitChoice = !garage && stops && this.mode.id==="race" ? `<label class="pit-choice"><input id="pit-vignette" type="checkbox" ${this.pitVignette?"checked":""}> Share a kiss at the pit stop</label>` : "";
     this.shell(
       (garage ? "Garage balance" : esc(this.map.name)) + " · " + driver.coins + " coins",
       garage ? "Garage" : "Choose your vehicle",
-      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><div class="vehicle-name-row"><h2>${esc(vehicle.name)}</h2>${this.game.audio.enabled ? '<button type="button" class="engine-sample" data-action="engine-sample" aria-pressed="false">Hear on track</button>' : ""}</div><p class="vehicle-blurb">${briefing}</p>${!owned ? `<p class="purchase-hint">${driver.coins < price ? (price-driver.coins)+" more coins needed. " : ""}Finish a solo Sprint, Race or Time Trial to earn coins.</p>` : ""}${coDriverChoice}${pitChoice || ""}<div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div>${!garage ? `<p class="driving-brief">${this.drivingHelp()}</p>` : ""}<div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div>${owned ? `<button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : hasStreetMeet(this.mode.id) ? "START RACE" : "DEPLOY"} <i>→</i></button>` : `<button class="primary deploy-lg" data-action="buy-vehicle" data-id="${vehicle.id}" ${driver.coins < price ? "disabled" : ""}>Buy · ${price} coins</button>`}</div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${garage && !this.networked?'<button data-action="garage-yard">Explore Mercer Yard</button>':""}${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
+      `<div class="garage-modern"><div class="garage-hero"><div class="garage-hero-grid"></div><div class="preview-wrap premium-preview"><div id="vehicle-preview"></div><div class="preview-corner preview-corner-a">DRAG TO ROTATE</div><div class="vehicle-floor-lines"></div><div class="vehicle-type">${esc(vehicle.type).toUpperCase()}</div><div class="vehicle-hero-stamp"><small>RATING</small><b>${rating}</b><span>CLASS ${vehicle.kind === "heavy" ? "H" : vehicle.kind === "bike" ? "B" : "A"}</span></div></div></div><aside class="vehicle-info-modern"><div class="vehicle-id-row"><span>VEHICLE ${vehicles.indexOf(vehicle) + 1}/${vehicles.length}</span><b>${vehicle.kind === "heavy" ? "HEAVY" : vehicle.kind === "bike" ? "BIKE" : "CAR"}</b></div><div class="vehicle-name-row"><h2>${esc(vehicle.name)}</h2>${this.game.audio.enabled ? '<button type="button" class="engine-sample" data-action="engine-sample" aria-pressed="false">Hear on track</button>' : ""}</div><p class="vehicle-blurb">${briefing}</p>${!owned ? `<p class="purchase-hint">${driver.coins < price ? (price-driver.coins)+" more coins needed. " : ""}Finish a solo Sprint, Race or Time Trial to earn coins.</p>` : ""}${pitChoice || ""}<div class="stats stats-premium">${stat("MAX KM/H", maxSpeed, "cyan", vehicle.top)}${stat("ACCEL", vehicle.accel)}${stat("HANDLING", vehicle.handling)}${stat("BRAKING", vehicle.braking)}${stat("DURABILITY", vehicle.armor, "pink")}${stat("NITRO", vehicle.boost, "violet")}</div>${!garage ? `<p class="driving-brief">${this.drivingHelp()}</p>` : ""}<div class="garage-control-row"><div><span>PAINT</span><div class="colors-premium">${palette}</div></div>${owned ? `<button class="primary deploy-lg" data-action="${garage ? (this.networked ? "back" : "garage-race-setup") : "start"}">${garage ? (this.networked ? "RETURN TO CREW" : "RACE SETUP") : hasStreetMeet(this.mode.id) ? "START RACE" : "DEPLOY"} <i>→</i></button>` : `<button class="primary deploy-lg" data-action="buy-vehicle" data-id="${vehicle.id}" ${driver.coins < price ? "disabled" : ""}>Buy · ${price} coins</button>`}</div></aside><div class="fleet-dock"><div class="fleet-head"><div><span>FLEET</span><p>Swipe, drag or use the wheel to browse.</p></div><div class="fleet-filters">${garage && !this.networked?'<button data-action="garage-yard">Explore Mercer Yard</button>':""}${filters}</div></div><div class="vehicle-list-premium">${options}</div></div></div>`,
       garage ? (this.networked ? "back" : "home") : "map",
     );
     const host = this.root.querySelector("#vehicle-preview");
@@ -765,9 +763,10 @@ export class UI {
     this.playRaceMeet();
   }
   playRaceMeet() {
+    this.passenger=null;
     this.game.warmGrid(this.vehicle);
     const film=playStreetFilm(this.layer,{kind:"party",district:this.map,spec:this.vehicle,color:this.color,person:this.passenger,frameRate:this.game.targetFPS,
-      compact:this.game.lowPower,reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
+      compact:this.game.lowPower,balanced:this.game.qualityMode==="balanced",reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
       onSetReady:()=>this.game.prepareGrid(this.raceConfig()),
       onDeparture:()=>this.game.prepareGrid(this.raceConfig(),true),
       onPassenger:chosen=>{this.passenger=chosen;storage.setItem("nightshift-co-driver",chosen?.id??"solo");},
@@ -839,7 +838,8 @@ export class UI {
     if (!this.game.courseReady(this.map,this.mode.id)) return this.loadAndStart(lan,remoteStart,flagDropped);
     this.releaseDriving?.();
     this.game.clearPreview();
-    this.layer.innerHTML = "";
+    this.layer.innerHTML='<section class="boot-screen" role="status"><div class="boot-line"><i></i></div><small>Preparing '+esc(this.map.name)+'</small><button data-action="home">MAIN MENU</button></section>';
+    const loading=this.layer.firstElementChild;
     this.root.querySelector(".pause-overlay")?.remove();
     this.updateService(0);
     this.stopsSeen=0;
@@ -859,16 +859,18 @@ export class UI {
     mapCaption.textContent=this.game.guideShortcuts?"VIA SHORTCUTS":"MAIN CIRCUIT";
     this.mini.setAttribute("aria-label",this.map.name+" course map, "+(this.game.guideShortcuts?"via shortcuts":"main circuit"));
     this.hud.querySelector(".objective-stack").append(this.raceState);
-    this.hud.hidden = false;
+    this.hud.hidden = true;
     this.root.classList.toggle("manual-gas", !this.game.autoAccelerate);
     this.runTicket = runId();
     const started = this.game.start(this.raceConfig(flagDropped));
     this.game.touch.active = matchMedia("(pointer: coarse)").matches;
     if (this.networked) this.game.setRemotePlayers(this.network.players);
     return started.then(()=>{
-      if(this.game.running && !this.networked && hasStreetMeet(this.mode.id)) {
+      if(!loading.isConnected || !this.game.running)return;
+      loading.remove();this.hud.hidden=false;
+      if(!this.networked && hasStreetMeet(this.mode.id)) {
         prepareStreetFinish({spec:this.vehicle,color:this.color,person:this.passenger,district:this.map,
-          compact:this.game.lowPower,reducedMotion:this.game.reducedMotion});
+          compact:this.game.lowPower,balanced:this.game.qualityMode==="balanced",reducedMotion:this.game.reducedMotion});
       }
     }).catch(error => {
       console.error("Let’s Race Baby course startup failed", error);
@@ -934,10 +936,6 @@ export class UI {
           this.layer.querySelector("#lobby-mode").focus();
         }
         if(e.target.id==="lobby-laps") this.raceLaps=eventLaps("race",Number(e.target.value));
-      }
-      if(e.target.id==="co-driver"){
-        this.passenger=passengerById(e.target.value)??null;storage.setItem("nightshift-co-driver",this.passenger?.id??"solo");
-        this.showVehicle();this.layer.querySelector("#co-driver")?.focus({preventScroll:true});
       }
       if (e.target.id === "pit-vignette") this.pitVignette=e.target.checked;
       if (e.target.id === "race-laps") {
@@ -1129,6 +1127,8 @@ export class UI {
     this.root.querySelector("#health").style.width = `${s.health}%`;
     this.root.querySelector("#health-text").textContent = Math.round(s.health);
     this.hud.classList.toggle("low-integrity", s.health < 30);
+    this.hud.classList.toggle("air-wound", !!s.airWound);
+    this.hud.classList.toggle("bike-down", !!s.falling);
     this.root.querySelector("#timer").textContent = time(s.time);
     const pace = this.root.querySelector("#pace-note");
     const split = s.pace?.lastSplit;
@@ -1396,7 +1396,8 @@ export class UI {
       receipt.textContent = "+" + coins + " coins · Balance " + this.career.driver.coins + (this.career.persisted ? "" : " · Session only");
     });
     this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});
-    if (hasPhoto) {
+    const queuePhoto = () => {
+      if (!hasPhoto) return;
       const holder = this.layer.querySelector(".finish-photo");
       const finishedWorld = this.game.world;
       requestAnimationFrame(() => {
@@ -1407,13 +1408,13 @@ export class UI {
         holder.hidden = false;
         holder.open = matchMedia("(min-width: 1040px) and (min-height: 490px)").matches;
       });
-    }
+    };
     if(hasStreetMeet(this.mode.id) && (data.standings || (this.networked && /PLACE|WINS|FINISHED/.test(data.title)))){
       this.afterDrive=playStreetFilm(this.layer,{kind:"finish",district:this.map,spec:this.vehicle,color:this.color,person:partner,frameRate:this.game.targetFPS,
-        won:data.standings?!!data.standings[0]?.me:data.title==="FIRST PLACE",compact:this.game.lowPower,
+        won:data.standings?!!data.standings[0]?.me:data.title==="FIRST PLACE",compact:this.game.lowPower,balanced:this.game.qualityMode==="balanced",
         reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
-        done:()=>{this.afterDrive=null;this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});}});
-    }
+        done:()=>{this.afterDrive=null;queuePhoto();this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});}});
+    } else queuePhoto();
   }
   pause(paused) {
     if(!paused)this.photoMode?.close();

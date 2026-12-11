@@ -39,7 +39,7 @@ export class GetawayCurb {
     this.key=new THREE.DirectionalLight(0xffc182,1.45);this.key.position.set(-3.1,6.0,1.7);this.key.castShadow=true;
     Object.assign(this.key.shadow.camera,{left:-4.5,right:4.5,top:4.5,bottom:-4.5,near:.1,far:17});
     this.key.shadow.camera.layers.set(curbLayer);
-    this.key.shadow.mapSize.set(768,768);this.key.shadow.normalBias=.018;this.key.shadow.bias=-.0002;
+    this.key.shadow.mapSize.setScalar(world.textureProfile==="balanced"?512:768);this.key.shadow.normalBias=.018;this.key.shadow.bias=-.0002;
     this.rim=new THREE.DirectionalLight(0xa7c7e9,1.13);this.rim.position.set(3.4,3.0,-4.0);
     this.group.add(this.fill,this.key,this.key.target,this.rim,this.rim.target);
     this.group.traverse(o=>o.layers.set(curbLayer));

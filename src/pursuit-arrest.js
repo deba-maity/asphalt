@@ -4,7 +4,7 @@ import {setRoadGrade,heightBesideVehicle} from "./road-projection.js";
 import {walkingRoute} from "./meet-path.js";
 import {rigBoardingDoors} from "./boarding-doors.js";
 import {patrolUniform} from "./patrol-uniform.js";
-import {patrolTorch} from "./patrol-torch.js";
+import {sceneSidearm} from "./scene-sidearm.js";
 import {shoeSounds} from "./footsteps.js";
 import {playVoice} from "./street-meet.js";
 
@@ -127,7 +127,7 @@ export class ArrestScene {
     unit.parkedForArrest=true;unit.speed=0;
     this.group.visible=true;
     if(this.officers[1])this.officers[1].root.visible=false;
-    this.torch??=patrolTorch(this.group);
+    this.sidearm??=sceneSidearm(this.group);
     return true;
   }
 
@@ -165,7 +165,7 @@ export class ArrestScene {
       this.air=air;this.time=0;this.units=units.slice(0,2);this.group.visible=!air;
       this.doors=air?[]:this.units.map(a=>{a.speed=0;a.parkedForArrest=true;return rigBoardingDoors(a.mesh);});
       if(!air){
-        this.torch??=patrolTorch(this.group);
+        this.sidearm??=sceneSidearm(this.group);
         const bodies=[game.player,...units].map(a=>groundBody(a.mesh));
         this.paths=this.units.map((a,i)=>officerWalk(a,this.doors[i],game.player,bodies));
         this.egressEye=this.units.length?egressCamera(this.units[0],this.paths[0],bodies):null;
@@ -174,7 +174,7 @@ export class ArrestScene {
     game.player.speed=0;game.player.velocityX=0;game.player.velocityZ=0;
     game.audio.rotorLevel(0);game.audio.loopLevel("siren",air?.06:.19);
     game.getaway.lines.visible=false;game.getaway.patrol.flash.visible=false;
-    game.getaway.mark.root.visible=false;game.getaway.target=null;
+    game.getaway.target=null;
     if(air){game.audio.burst(95,.58,.38);game.shake=.45;}
     this.step(game,0);
   }
@@ -258,15 +258,13 @@ export class ArrestScene {
         this.local.copy(p);this.local.y+=game.player.spec.kind==="bike"?1.48:1.04;
         actor.attend(this.local,.75*smooth(t,2.64,3.37));
       }
-      if(i===0)this.torch.draw(t,actor,game.player.mesh,game.player.spec.kind==="bike");
+      if(i===0){
+        game.player.mesh.localToWorld(this.local.set(0,game.player.spec.kind==="bike"?1.32:1.03,-.12));
+        this.sidearm.draw(actor,this.local,smooth(t,1.87,2.89));
+      }
       if(foot)continue;
       if(i===0 && beat>3.23){
         actor.speak("patrol-busted",beat-3.52);
-        const gesture=smooth(beat,3.23,3.64)*(1-smooth(beat,4.24,5.31));
-        this.handTarget.set(-.28,1.09+gesture*.31,.24+gesture*.22);
-        actor.root.localToWorld(this.handTarget);
-        actor.bones.Bip01RHand.getWorldPosition(this.grip).lerp(this.handTarget,gesture);
-        actor.reachFor("R",this.grip);
       }else if(i===1 && t>2.82){
         // The second officer checks in over the shoulder radio while the lead speaks.
         const press=smooth(t,2.82,3.51)*(1-smooth(t,4.19,5.08));
@@ -332,7 +330,7 @@ export class ArrestScene {
   }
 
   dispose(){
-    this.closed=true;this.soles.pause();this.uniform?.dispose();this.torch?.dispose();this.voice?.pause();for(const d of this.doors??[])d.dispose();
+    this.closed=true;this.soles.pause();this.uniform?.dispose();this.sidearm?.dispose();this.voice?.pause();for(const d of this.doors??[])d.dispose();
     for(const actor of this.officers)actor?.dispose();this.group.removeFromParent();
   }
 }

@@ -4692,6 +4692,9 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
 #hud[data-district] .meter i { height: 4px; background: #344754; }
 #hud[data-district] .meter #nitro { background: #78dccc; }
 #hud[data-district] .meter #health { background: #a7c5d1; }
+#hud.low-integrity { box-shadow: inset 0 0 8vmin 1vmin rgba(138, 7, 23, .44); }
+#hud.air-wound { box-shadow: inset 0 0 17vmin 4vmin rgba(178, 8, 26, .72); }
+#hud.bike-down::after { content: "BIKE DOWN  ·  RECOVERING"; position: absolute; top: 28%; left: 50%; transform: translateX(-50%); padding: .35em .7em; background: #241c19eb; color: #ffd9a5; font-weight: 700; pointer-events: none; }
 #hud[data-district].low-integrity #health-text { color: #ffb582; }
 #hud[data-district].low-integrity .meter #health { background: #ffad72; }
 .map-card:focus-visible { outline: 2px solid #c8f087; outline-offset: 2px; }

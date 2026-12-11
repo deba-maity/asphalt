@@ -1,6 +1,6 @@
 import {Vector3,Quaternion} from "three";
 import {getawayProps} from "./getaway-props.js";
-import {getawayPerformer} from "./getaway-cast.js";
+import {getawayCastMember,getawayPerformer} from "./getaway-cast.js";
 import {motorcyclePerformance} from "./motorcycle-performance.js";
 
 // Keep the pub and road cast continuous. The contact rig still drives the
@@ -43,10 +43,11 @@ export function dressRoadBike(bike,driver="driver",passenger=null){
   data.roadCast=state;
   state.ready=Promise.all([driver,passenger].map((role,i)=>{
     if(!role || (i && !pillion))return;
-    return getawayPerformer(role,false).then(actor=>{
+    const load=cargo?getawayCastMember:getawayPerformer;
+    return load(role,false).then(actor=>{
       if(closed){actor.dispose();return;}
       const parent=i?pillion:rider.group;parent.add(actor.root);actors[i]=actor;
-      if(i && cargo)cargo.dress(actor);
+      if(cargo)cargo.dress(actor);
       actor.root.name=i?"Pillion · "+role:"Rider · "+role;
       riding.perform(actor,!!i,1,lastTime);
       if(i)pillion.userData.proxy.visible=false;else for(const obj of proxy)obj.visible=false;

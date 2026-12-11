@@ -72,8 +72,11 @@ export function driveStep(state, input, spec, dt) {
   const ratio = clamp(Math.abs(state.speed) / top, 0, 1);
   const grip = (.45 + spec.handling * .009) * (bike ? 1.12 : monster ? .62 : heavy ? .68 : 1) * (tyres?.[2] ?? 1);
   const drifting = !!input.hand && state.speed > 12 && Math.abs(steer) > .08;
-  const yawRate = -steer * (.5 + grip) * (state.speed < 0 ? -1 : 1) *
+  const targetYaw = -steer * (.5 + grip) * (state.speed < 0 ? -1 : 1) *
     clamp(Math.abs(state.speed) / (bike && state.speed<0 ? 4.2 : 12), 0, 1.05) * (1 - ratio * .52) * (drifting ? 1.55 : 1);
+  // The tyres take up a change of line as the motorcycle rolls into its bank.
+  // Retain direct steering at walking pace, including when pushing backwards.
+  const yawRate=bike && state.speed>4?damp(state.yawRate||0,targetYaw,13-4*ratio,dt):targetYaw;
   state.heading += yawRate * dt;
   const forwardX = -Math.sin(state.heading), forwardZ = -Math.cos(state.heading);
   const traction = drifting ? (bike ? 3.4 : 2.0) : (10 + grip * 3) * (tyres?.[2] ?? 1);

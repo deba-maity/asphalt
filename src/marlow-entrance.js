@@ -70,19 +70,12 @@ export function buildMarlow(group,facade,interior,{mesh,std,basic,geometries}){
   consolidateRigidPieces(group);
   group.traverse(node=>{if(node.geometry?.userData.disposeWithActor)geometries.push(node.geometry);});
   return {
-    update(driver,guest){
-      const person=guest||driver,z=person.root.position.z;
+    update(driver){
+      const z=driver.root.position.z;
       const push=THREE.MathUtils.smoothstep(doorZ+1.14-z,0,1.48);
       const settle=THREE.MathUtils.smoothstep(doorZ-z,1.6,3.6);
       leaves[0].rotation.y=1.49*push*(1-.76*settle);
       leaves[1].rotation.y=-1.35*THREE.MathUtils.smoothstep(push,.08,1)*(1-.70*settle);
-      const contact=THREE.MathUtils.smoothstep(push,.07,.28)*(1-THREE.MathUtils.smoothstep(push,.64,.98));
-      if(contact){
-        leaves[0].localToWorld(grip.set(.70*boundary,1.13,.10));
-        person.bones.Bip01LHand.getWorldPosition(hand).lerp(grip,contact);
-        person.reachFor("L",hand);
-      }
     }
   };
 }
-const grip=new THREE.Vector3(),hand=new THREE.Vector3();

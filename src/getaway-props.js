@@ -59,7 +59,7 @@ export function getawayProps(){
     }
     zipper.push(tube(bag,[[s*.020,.143,-.24],[s*.022,.158,0],[s*.020,.143,.24]],.004,teeth));
   }
-  const disguise=new THREE.Group();disguise.name="Courier costume";
+  const disguise=new THREE.Group();disguise.name="Getaway mask";
   const kerchief=material(0x8a3634,{side:THREE.DoubleSide}),piping=material(0x99564e);
   const rows=6,columns=28,positions=[],indices=[];
   // A kerchief wraps over the nose bridge and tucks below the jaw. The
@@ -91,16 +91,18 @@ export function getawayProps(){
     tube(disguise,[[sign*.009,.008,.112],[sign*.031,.016,.111],[sign*.061,.011,.102],[sign*.075,.004,.074],[sign*.080,-.006,.012]],.0025,frame);
   }
   tube(disguise,[[-.010,.006,.111],[0,.010,.117],[.010,.006,.111]],.0025,frame);
+  const fitted=[];
   function dress(actor){
+    const mask=disguise.clone(true);fitted.push(mask);
     const b=actor.bones;
     // Work in character coordinates, then parent to the moving head while
     // preserving the fitted position and world scale of the accessories.
     const center=b.Bip01REye.getWorldPosition(new THREE.Vector3()).lerp(b.Bip01LEye.getWorldPosition(new THREE.Vector3()),.5);
-    actor.root.worldToLocal(center);disguise.position.copy(center);disguise.position.z-=.079;
-    actor.root.add(disguise);b.Bip01Head.attach(disguise);
+    actor.root.worldToLocal(center);mask.position.copy(center);mask.position.z-=.079;
+    actor.root.add(mask);b.Bip01Head.attach(mask);
   }
   function dispose(){
-    bag.removeFromParent();disguise.removeFromParent();
+    bag.removeFromParent();for(const mask of fitted)mask.removeFromParent();
     for(const item of [...geometry,...materials,...textures])item.dispose();
   }
   return {bag,dress,dispose,setOpen(amount){

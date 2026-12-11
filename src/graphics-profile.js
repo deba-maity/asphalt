@@ -4,6 +4,15 @@ export function automaticProfile({cores, memory, coarse, saveData}) {
   return cores >= 10 && memory >= 8 ? "quality" : "balanced";
 }
 
+export function measuredAdapterProfile(renderer,profile) {
+  if(profile==="battery")return profile;
+  const gl=renderer.getContext(),info=gl.getExtension("WEBGL_debug_renderer_info");
+  if(!info)return "balanced";
+  const name=String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  if(/SwiftShader|llvmpipe|Microsoft Basic Render/i.test(name))return "battery";
+  return /UHD|Intel.*HD Graphics|Iris|Vega|Radeon(?:\(TM\))? Graphics/i.test(name)?"balanced":profile;
+}
+
 export function deviceProfile() {
   return automaticProfile({
     cores: navigator.hardwareConcurrency,

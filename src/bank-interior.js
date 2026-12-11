@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {sceneSidearm} from "./scene-sidearm.js";
 import {warmDraws,waitForPicture} from "./course-warmup.js";
 import {filmPhotoTexture} from "./film-photo.js";
 import {filmLight} from "./film-light.js";
@@ -84,6 +85,7 @@ export function buildBank([hall,street,lighting],teller=null){
   box(architecture,tray,-1.02,1.131,-.84,.46,.034,.38);
   for(const x of [-1.25,-.79])box(architecture,bronze,x,1.151,-.85,.015,.062,.40);
   box(architecture,bronze,-1.02,1.17,-1.035,.47,.078,.013);
+  const sidearm=sceneSidearm(bank);
   const playCounter=counterSnatch(bank,teller,box,bronze);
   const note=document.createElement("canvas");note.width=256;note.height=110;
   const ink=note.getContext("2d");ink.fillStyle="#acb69c";ink.fillRect(0,0,256,110);
@@ -258,7 +260,7 @@ export function buildBank([hall,street,lighting],teller=null){
     stage(courier,lerp(-1.30,-.62,pivot)+.10*lunge+.13*Math.sin(u)+1.08*through,-.17-.16*lunge+.31*pivot+courierD,Math.PI-.28-(Math.PI-.25)*pivot,courierD,velocity(u,2.87),
       {reach:reach*.62,crouch:reach*.19+.31*lunge+.34*Math.sin(pivot*Math.PI),look:.13-.34*pivot,nod:.19*reach-.13*Math.sin(pivot*Math.PI),talk:say*.53,mouth:say,hurry:smooth(u,.04,.67)});
     plantTurn(courier,pivot);
-    stage(driver,.61+.19*Math.sin(u*1.15)+.53*through,.60+.28*pivot+driverD,lerp(-1.19,.03,smooth(t,2.86,4.54))-1.59*hold,driverD,velocity(delayed,3.01)*(1-hold)*smooth(t,4.08,4.65),
+    stage(driver,.61+.19*Math.sin(u*1.15)+.53*through,.60+.28*pivot+driverD,lerp(-2.49,.03,smooth(t,2.86,4.54))-1.59*hold,driverD,velocity(delayed,3.01)*(1-hold)*smooth(t,4.08,4.65),
       {look:-.36*Math.sin(t*1.4)*(1-pivot)-.42*smooth(u,.5,1.04)*(1-smooth(u,1.38,2.1)),talk:.04+.38*mouthAt("lookout-exit",t-8.06),mouth:mouthAt("lookout-exit",t-8.06),hurry:smooth(u,.01,.68)*(1-hold)});
     const signal=smooth(t,2.55,3.28)*(1-smooth(t,4.10,4.58));
     if(signal){
@@ -309,6 +311,16 @@ export function buildBank([hall,street,lighting],teller=null){
       }
     }
     playCounter(t,courier,driver,reduced);
+    if(teller && t<3.65){
+      teller.bones.Bip01Spine2.getWorldPosition(target);
+      sidearm.draw(driver,target,(.62+.38*smooth(t,0,.45))*(1-smooth(t,2.86,3.65)));
+      const recoil=smooth(t,.12,.69)*(1-smooth(t,2.28,3.50));
+      for(const side of ["L","R"]){
+        teller.root.localToWorld(target.set(side==="L"?.32:-.32,1.51,.25));
+        teller.bones["Bip01"+side+"Hand"].getWorldPosition(palm).lerp(target,recoil);
+        teller.reachFor(side,palm);
+      }
+    }else sidearm.hide();
     // The bag catches two loose counter slips as its bottom leaves the marble.
     // The sheets bow, turn over, and settle at different times behind the runner.
     for(const [i,sheet] of slips.entries()){
@@ -356,7 +368,7 @@ export function buildBank([hall,street,lighting],teller=null){
     let shot;
     if(t<1.52){
       shot="counter";const f=smooth(t,0,1.52);
-      view.set(.43-.22*f,1.64+.03*f,-.32+.44*f);focus.set(-1.13,1.38-.09*f,-.73+.04*f);camera.fov=45;
+      view.set(-3.39+.15*f,1.70+.04*f,.72+.09*f);focus.set(-.42,1.31,-.38);camera.fov=45;
     }else if(t<3.12){
       shot="hand";view.set(-.69-.08*lift,1.83+.055*lift,-1.04);focus.set(-1.36,1.29,-.47);camera.fov=39;
     }else if(t<4.70){
@@ -373,7 +385,7 @@ export function buildBank([hall,street,lighting],teller=null){
       view.set(-1.73-.69*cross,1.41-.14*cross,Math.max(12.64,z+2.42));
       focus.set(.34-.58*cross,1.22,z+.57);camera.fov=43+3*cross;
     }
-    if(reduced && shot==="counter")view.set(.43,1.64,-.32);
+    if(reduced && shot==="counter")view.set(-3.39,1.70,.72);
     camera.position.copy(view);camera.lookAt(focus);
     const renderer=game.renderer;renderer.getSize(size);renderer.getViewport(oldViewport);
     const exposure=renderer.toneMappingExposure,background=renderer.getClearColor(oldClearColor),alpha=renderer.getClearAlpha();
@@ -381,7 +393,10 @@ export function buildBank([hall,street,lighting],teller=null){
     const height=Math.min(size.y,size.x*(portrait?1.84:9/16)),width=portrait?size.x:height*16/9,y=(size.y-height)/2;
     if(portrait){
       camera.fov+=shot==="hand"?8:15;
-      if(shot==="counter")focus.set(-1.18,1.35,-.73);
+      if(shot==="counter"){
+        focus.set(-.33,1.25,-.31);
+        camera.position.sub(focus).multiplyScalar(1.40).add(focus);
+      }
       if(shot==="run" || shot==="exit")focus.set(courier.root.position.x,1.12,z+.22);
       camera.lookAt(focus);
     }
@@ -399,7 +414,7 @@ export function buildBank([hall,street,lighting],teller=null){
     return shot;
   }
   function dispose(){
-    lens?.dispose();release();roomProbe?.dispose();teller?.root.removeFromParent();patrol.removeFromParent();disposeVehicle(patrol);
+    sidearm.dispose();lens?.dispose();release();roomProbe?.dispose();teller?.root.removeFromParent();patrol.removeFromParent();disposeVehicle(patrol);
     const resources=new Set();
     bank.traverse(n=>{
       if(n.geometry)resources.add(n.geometry);

@@ -20,7 +20,7 @@ const finishPoster=new URL("./cinematic/street-finish-poster.webp",import.meta.u
 
 let reserved=null;
 // The pub and hotel use the same sets on every circuit.
-const stageKey=o=>[o.spec.id,o.color,o.person?.id||"solo",!!o.compact].join("/");
+const stageKey=o=>[o.spec.id,o.color,o.person?.id||"solo",!!o.compact,!!o.balanced].join("/");
 export function releaseStreetOpening(){
   if(!reserved)return;
   const old=reserved;reserved=null;clearTimeout(old.timer);old.cancelled=true;
@@ -92,7 +92,7 @@ export function prepareStreetFinish(config){
   return slot;
 }
 
-export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,compact=false,frameRate=compact?30:60,reducedMotion=false,audio,walkYard,onPassenger,onSetReady,onDeparture,done}) {
+export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,compact=false,balanced=false,frameRate=compact?30:60,reducedMotion=false,audio,walkYard,onPassenger,onSetReady,onDeparture,done}) {
   const opening=kind==="party";let sequence=streetSequence(person,undefined,spec.kind==="bike");
   const previous=[...layer.children];
   for(const el of previous)el.inert=true;
@@ -101,7 +101,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   screen.setAttribute("aria-label",opening?"Mercer Yard street meet":"After the finish");
   screen.innerHTML='<img class="street-film-image" alt=""><canvas aria-hidden="true" hidden></canvas><div class="film-matte"></div><div class="film-caption" aria-live="polite"></div><button type="button" class="skip-film">Skip scene</button>';
   layer.append(screen);
-  const config={spec,color,person,district,compact,reducedMotion};
+  const config={spec,color,person,district,compact,balanced,reducedMotion};
   const slot=opening?prepareStreetOpening(config):prepareStreetFinish(config);
   if(opening){slot.claimed=true;clearTimeout(slot.timer);reserved=null;}
   else finishReservation=null;
@@ -113,7 +113,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   const skip=screen.querySelector("button");
   skip.focus({preventScroll:true});
   const events=new AbortController(),options={signal:events.signal};
-  let explore=null,wantsPub=false;
+  let explore=null,wantsPub=false,leftPub=false;
   if(walkYard){
     explore=document.createElement("button");explore.type="button";explore.className="film-explore";
     explore.textContent="Explore the pub";screen.append(explore);
@@ -139,12 +139,13 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
     person=chosen;onPassenger?.(chosen);
   },spec.kind):null;
   function enterPub(){
-    if(!stage || !pub || pub.shown || time>=sequence.depart)return;
+    if(!stage || !pub || !walkYard || leftPub || pub.shown || time>=sequence.depart)return;
     voice?.pause();voice=null;cue=null;
     stage.pub.begin(time);pub.open(stage.pub);explore.hidden=true;
     drawFrame(time);
   }
   function leavePub(){
+    leftPub=true;
     const duration=stage.selectPartner(person);
     pub.close();sequence=streetSequence(person,duration,spec.kind==="bike");lines=sequence.lines;end=sequence.grid;
     time=sequence.depart;cue=null;caption.textContent="";
@@ -201,7 +202,8 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       if(pub?.shown)pub.tick(input,Math.min(.12,dt));
       else if(!opening && reducedMotion){reducedTime+=elapsed;time=reducedFinish(reducedTime);}
       else time+=elapsed;
-      if(onSetReady && time>=.65){onSetReady();onSetReady=null;}
+      if(walkYard && !leftPub && !pub.shown && time>=2.15)enterPub();
+      if(onSetReady && (pub?.shown || time>=.65)){onSetReady();onSetReady=null;}
       if(onDeparture && !pub?.shown && time>=sequence.depart){onDeparture();onDeparture=null;}
       if(time>=end){finish(false);return;}
       const shot=pub?.shown?"pub":opening?sequence.shot(time):time<3.05?"arrival":time<7.12?"exit":time<10.24?"crowd":!won || !person?"result":time<12.52?"invitation":time<15.24?"kiss":time<16.15?"departure":"hotel";
@@ -245,7 +247,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
       // Reduced motion uses held shots. Show the action at its point of contact
       // and let a second hotel shot carry the couple to the entrance.
       const picture=!opening && reducedMotion?heldFinishPicture(shot,time,person):time;
-      const deadline=presentationDeadline(lastDraw<0?0:lastDraw,now,1000/frameRate);
+      const deadline=presentationDeadline(lastDraw<0?0:lastDraw,now,1000/(balanced?Math.min(30,frameRate):frameRate));
       if(deadline!==null && (opening || !reducedMotion || picture!==lastPicture)){
         if(!drawFrame(picture,pub?.line))return;
         shoes.sync(stage.driver,audio(),.20);shoes.sync(stage.companion,audio(),.14);
@@ -278,7 +280,7 @@ export function playStreetFilm(layer,{kind,spec,color,person,district,won=false,
   }).catch(error=>{
     if(closed)return;
     console.warn("Street meet could not start",error);
-    if(walkYard && person){close();walkYard(true);}
+    if(walkYard){close();walkYard(!!person);}
     else finish(true);
   });
   function controller(pad,accept,back,solo,pause,direction,findCrew){

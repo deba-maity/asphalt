@@ -4803,15 +4803,25 @@ export class World {
         traffic.lane+=clamp(targetLane-traffic.lane,-step,step);
       }
       moveStreetTraffic(this.samples, this.trafficLimits, traffic, dt, limit);
-      traffic.mesh.position.x=traffic.x;
-      traffic.mesh.position.z=traffic.z;
+      if(traffic.impactVX || traffic.impactVZ || traffic.impactSpin || traffic.impactX || traffic.impactZ || traffic.impactYaw){
+        const decay=Math.exp(-3.5*dt),settle=Math.exp(-1.4*dt);
+        traffic.impactX=((traffic.impactX||0)+(traffic.impactVX||0)*dt)*settle;
+        traffic.impactZ=((traffic.impactZ||0)+(traffic.impactVZ||0)*dt)*settle;
+        traffic.impactYaw=((traffic.impactYaw||0)+(traffic.impactSpin||0)*dt)*settle;
+        traffic.impactVX=(traffic.impactVX||0)*decay;traffic.impactVZ=(traffic.impactVZ||0)*decay;traffic.impactSpin=(traffic.impactSpin||0)*decay;
+        if(Math.abs(traffic.impactX)+Math.abs(traffic.impactZ)+Math.abs(traffic.impactYaw)+Math.abs(traffic.impactSpin)+Math.abs(traffic.impactVX)+Math.abs(traffic.impactVZ)<.002){
+          traffic.impactX=traffic.impactZ=traffic.impactYaw=traffic.impactSpin=traffic.impactVX=traffic.impactVZ=0;
+        }
+      }
+      traffic.mesh.position.x=traffic.x+(traffic.impactX||0);
+      traffic.mesh.position.z=traffic.z+(traffic.impactZ||0);
 
       alignVehicleToSurface(
         traffic.mesh,
         this.roadSurfaceY,
       );
 
-      traffic.mesh.rotation.y = traffic.heading-Math.atan2(traffic.lane-oldLane,Math.max(.05,traffic.speed*dt));
+      traffic.mesh.rotation.y = traffic.heading+(traffic.impactYaw||0)-Math.atan2(traffic.lane-oldLane,Math.max(.05,traffic.speed*dt));
 
       if (
         !focus ||

@@ -48,15 +48,13 @@ export function victoryKiss(driver,guest,samplePerson){
       for(const [j,side] of ["L","R"].entries())a.stepFoot(side,ankles[i][j],i?.14*close:0,close);
       if(touch>0){
         const side=i?"L":"R",otherSide=i?"R":"L";
-        other.bones["Bip01"+otherSide+"UpperArm"].getWorldPosition(aim);
-        aim.y-=i?.033:.115;
+        other.root.localToWorld(aim.set(otherSide==="L"?.225:-.225,i?1.37:1.08,i?.082:-.025));
         a.bones["Bip01"+side+"Hand"].getWorldPosition(current).lerp(aim,touch);
         a.reachFor(side,current);a.grasp(side,.37*touch);
         const second=smooth(t,i?12.58:12.87,i?13.31:13.52)*(1-smooth(t,14.57,15.34));
         if(second){
           const freeSide=i?"R":"L";
-          other.bones[i?"Bip01LClavicle":"Bip01RUpperArm"].getWorldPosition(aim);
-          other.root.getWorldDirection(spare);aim.addScaledVector(spare,i?.049:.036);aim.y-=i?.055:.125;
+          other.root.localToWorld(aim.set(i?.16:-.19,i?1.48:1.29,i?.102:-.069));
           a.bones["Bip01"+freeSide+"Hand"].getWorldPosition(current).lerp(aim,second);
           a.reachFor(freeSide,current);a.grasp(freeSide,second*(i?.43:.30));
         }

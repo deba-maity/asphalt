@@ -1182,10 +1182,14 @@ export function animateVehicle(
   if (d.spec.kind === 'bike') {
     // A yaw to the right is negative around Y. Banking to the right is
     // likewise negative around Z, with the road shadow level under the tyres.
-    const lean = steering * .49 * Math.min(1, Math.abs(speed) / 14);
+    const fall=d.fallLeft||0;
+    const slide=THREE.MathUtils.smoothstep(fall,0,.71)*(1-THREE.MathUtils.smoothstep(fall,1.15,1.40));
+    const cornerBank=d.yawRate==null?steering*.49*Math.min(1,Math.abs(speed)/14):
+      Math.atan((d.yawRate||0)*Math.max(0,speed)*.12)*.61;
+    const lean = cornerBank + (d.fallSide||0)*1.04*slide;
     d.leanRig.rotation.z = damp(d.leanRig.rotation.z, lean + .028 * d.rider.footDown * (1 - .83 * (d.rider.backing || 0)), 7, dt);
     bankShadow(d,d.leanRig.rotation.z,d.rider.footDown);
-    d.roadCast?.update(time);
+    if(!d.presentRider)d.roadCast?.update(time);
   } else if (d.body) {
     d.body.rotation.x=ride.pitch;d.body.rotation.z=ride.roll;
     d.body.position.y=d.bodyRest+ride.heave;
