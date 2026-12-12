@@ -188,7 +188,7 @@ export function warmDirectionalShadows(renderer, scene, camera, roots, resources
 
 // Bind the actual starting-grid vertex buffers a few at a time. Layers let
 // children and lights keep their normal transforms, even under another mesh.
-export async function warmGridGeometry({renderer,scene,camera}, active) {
+export async function warmGridGeometry({renderer,scene,camera,lowPower}, active) {
   scene.updateMatrixWorld();camera.updateWorldMatrix(true,false);
   const clip=new THREE.Frustum().setFromProjectionMatrix(
     new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -199,7 +199,8 @@ export async function warmGridGeometry({renderer,scene,camera}, active) {
     draws.push([object,object.layers.mask]);
   });
   const scissor=new THREE.Vector4();
-  const batchSize=8;
+  // Leave time for the live boarding camera on compact graphics.
+  const batchSize=lowPower?3:8;
   for(let first=0;first<draws.length && active();first+=batchSize){
     const end=Math.min(first+batchSize,draws.length);
     const enabled=renderer.getScissorTest();renderer.getScissor(scissor);

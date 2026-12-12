@@ -10,11 +10,16 @@ try {
   const url=base||server.resolvedUrls.local[0];
   const args=process.platform==="win32"?["--use-angle=d3d11"]:["--use-angle=swiftshader","--enable-unsafe-swiftshader"];
   browser=await chromium.launch({headless:true,args});
-  for(const [mode,person,phone] of [["race","mira",false],["race","hana",false],["sprint","solo",true]]){
+  for(const [mode,person,phone] of [["race","mira",false],["race","hana",false],["sprint","solo",true],["sprint","mira",true]]){
     const page=await browser.newPage({viewport:phone?{width:390,height:844}:{width:1024,height:640},hasTouch:phone});
     page.setDefaultTimeout(90000);
-    if(person==="mira")await page.addInitScript(()=>{
-      localStorage.setItem("nightshift-quality","balanced");
+    if(person==="mira")await page.addInitScript(compact=>{
+      localStorage.setItem("nightshift-quality",compact?"battery":"balanced");
+      if(compact){
+        const key="lets-race-baby.career.v1.";
+        localStorage.setItem(key+"guest","gridbike");
+        localStorage.setItem(key+"save.gridbike",JSON.stringify({owned:["bike0"]}));
+      }
       window.pubPictures=[];
       const load=HTMLMediaElement.prototype.load;
       HTMLMediaElement.prototype.load=function(...args){
@@ -27,7 +32,11 @@ try {
         if(video instanceof HTMLVideoElement && video.closest(".street-film"))
           video.requestVideoFrameCallback((_,frame)=>window.pubPictures.push([video.currentSrc,frame.width]));
       },true);
-    });
+    },phone);
+    if(phone && person==="mira"){
+      const session=await page.context().newCDPSession(page);
+      await session.send("Emulation.setCPUThrottlingRate",{rate:2});
+    }
     const errors=[],movies=[],voices=[];
     page.on("pageerror",err=>errors.push(err.message));
     page.on("request",r=>{
@@ -40,6 +49,7 @@ try {
     await page.goto(url);
     const act=(name,id)=>page.locator('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')).first().click();
     await act("modes");await act("choose-mode",mode);await act("choose-map","neon");
+    if(phone && person==="mira")await act("choose-vehicle","bike0");
     assert.equal(await page.locator("#co-driver").count(),0);
     const expectDance=person==="mira" && await page.evaluate(()=>!!document.createElement("video").canPlayType('video/mp4; codecs="avc1.640020"') &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData && !/^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType));
