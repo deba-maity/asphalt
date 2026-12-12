@@ -1,13 +1,12 @@
 import * as THREE from "three";
 import { districtSize } from "./data.js";
-const full=new URL("./architecture/avenue.webp",import.meta.url).href;
-const compact=new URL("./architecture/avenue-compact.webp",import.meta.url).href;
+import {avenueLighting,districtTexture} from "./district-images.js";
 
 // A single projected light field for the street, sidewalks and building feet.
 // The wet glints use the granular road albedo. No reflection camera or extra
 // real-time light is created on a player's device.
 export function installStreetLighting(world) {
-  const field=new THREE.TextureLoader().load(world.lowPower?compact:full);
+  const field=districtTexture(avenueLighting(world.lowPower),"#000");
   field.colorSpace=THREE.NoColorSpace;
   world.textures.push(field);
   world.streetLighting.irradiance=field;

@@ -1,5 +1,5 @@
 """Time mouth shapes to the recorded English lines using Rhubarb 1.14 and FFmpeg.
-Usage: python scripts/bake-scene-visemes.py PATH_TO_RHUBARB [PATH_TO_FFMPEG]
+Usage: python scripts/bake-scene-visemes.py PATH_TO_RHUBARB [PATH_TO_FFMPEG [LINE ...]]
 """
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -25,6 +25,7 @@ lines = {
     "patrol-busted":"Busted.", "marlow-key":"Three-oh-seven. Welcome back.",
 }
 lines.update(json.loads((scene/"pub-lines.json").read_text("utf8")))
+lines.update(json.loads((scene/"road-lines.json").read_text("utf8")))
 for person, script in people.items():
     for cue in ("intro","brief","ride"):
         lines[f"{person}-yard-{cue}"]=script[cue]
@@ -42,8 +43,11 @@ def timing(key):
         # Centisecond starts and single-letter shapes. Append rest after the recording.
         return key,[[round(c["start"]*100),c["value"]] for c in cues]+[[round(cues[-1]["end"]*100),"X"]]
 
+destination=scene/"scene-visemes.json"
+selected=sys.argv[3:] or sorted(lines)
+tracks=json.loads(destination.read_text("utf8")) if sys.argv[3:] else {}
 with ThreadPoolExecutor(max_workers=3) as workers:
-    tracks=dict(workers.map(timing,sorted(lines)))
-(scene/"scene-visemes.json").write_text("{\n"+",\n".join(
-    "  "+json.dumps(k)+":"+json.dumps(v,separators=(",",":")) for k,v in tracks.items())+"\n}\n",encoding="utf8")
-print(f"Baked {len(tracks)} spoken lines.")
+    tracks.update(workers.map(timing,selected))
+destination.write_text("{\n"+",\n".join(
+    "  "+json.dumps(k)+":"+json.dumps(tracks[k],separators=(",",":")) for k in sorted(tracks))+"\n}\n",encoding="utf8")
+print(f"Baked {len(selected)} spoken lines.")

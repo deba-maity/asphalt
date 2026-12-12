@@ -426,6 +426,9 @@
 .co-driver-choice { display:flex; align-items:center; gap:.7em; width:fit-content; font:600 .93rem "Barlow Condensed",sans-serif; color:#ede8dc; }
 .co-driver-choice select { color:inherit; background:#192321; border:1px solid #718078; border-radius:3px; min-height:32px; padding:2px 8px; }
 .street-film { position:absolute; inset:0; z-index:12; isolation:isolate; container-type:size; overflow:hidden; background:#090b0e; }
+.street-film[data-handoff] { pointer-events:none; }
+.street-film[data-handoff] :is(button,.film-caption,.pub-controls) { visibility:hidden; }
+.street-film[data-render="dance"] .pub-controls {visibility:hidden;}
 .street-film canvas,.street-film video,.street-film-image { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
 .street-film [hidden] { display:none; }
 .street-film .film-matte { position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 7vw #08060a30; }

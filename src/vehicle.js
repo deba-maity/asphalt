@@ -107,18 +107,23 @@ shared.contactShadow = new THREE.MeshBasicMaterial({
 });
 shared.exhaustFlame = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: {core:{value:new THREE.Color(.09,.60,1.)},tip:{value:new THREE.Color(.32,.14,.80)}},
-  vertexShader: "varying float along; void main(){along=clamp(position.y/.72+.5,0.,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  uniforms: {core:{value:new THREE.Color(.16,.64,1.)},tip:{value:new THREE.Color(.16,.31,.92)},spool:{value:1}},
+  vertexShader: "varying float along,stretch; void main(){along=clamp(position.y/.72+.5,0.,1.);stretch=length(modelMatrix[1].xyz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
   fragmentShader: [
-    "uniform vec3 core, tip; varying float along; void main(){",
-    "vec3 hot=mix(mix(core,vec3(1.),.25),core,smoothstep(.02,.45,along));",
-    "vec3 flame=mix(hot,tip,smoothstep(.45,.95,along));",
-    "gl_FragColor=vec4(flame,.74*(1.-smoothstep(.12,1.,along)));",
+    "uniform vec3 core,tip; uniform float spool; varying float along,stretch; void main(){",
+    "float catching=spool*(1.-smoothstep(.30,1.42,stretch));",
+    "vec3 base=mix(core,vec3(1.,.53,.12),catching);",
+    "vec3 endTint=mix(tip,vec3(.94,.17,.025),catching);",
+    "float collar=1.-smoothstep(.02,.40,along);",
+    "vec3 flame=mix(mix(base,vec3(.89,.97,1.),collar*.69*spool),endTint,smoothstep(.35,.98,along));",
+    "float bands=.94+.06*cos(24.*along)*(1.-along);",
+    "gl_FragColor=vec4(flame,.78*bands*(1.-smoothstep(.12,1.,along)));",
     "#include <colorspace_fragment>",
     "}"
   ].join("\n")
 });
 shared.afterfire=shared.exhaustFlame.clone();
+shared.afterfire.uniforms.spool.value=0;
 shared.afterfire.uniforms.core.value.setRGB(1,.36,.065);
 shared.afterfire.uniforms.tip.value.setRGB(1,.085,.012);
 for (const material of Object.values(shared))

@@ -25,12 +25,17 @@ try{
   const shot=async name=>{if(process.env.STORY_SHOTS){await mkdir("artifacts/getaway-qa",{recursive:true});await page.screenshot({path:"artifacts/getaway-qa/"+(mobile?"phone-":"wide-")+name+".jpg"});}};
   await act("modes");await act("choose-mode","escape");await act("choose-map","neon");await act("choose-vehicle",bike?"bike0":"car3");await act("start");
   await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.bankShot==="hand");
-  assert.equal(await page.locator(".getaway-film video[src]").count(),0);
+  const bankMovie=page.locator(".getaway-film video[src]:visible");
+  const recorded=await bankMovie.count();
+  if(recorded)assert.ok(await bankMovie.evaluate(v=>v.videoWidth>0 && v.currentTime>0 && v.buffered.length>0));
+  else assert.ok(await page.locator("#stage canvas").isVisible());
   await shot("cash-transfer");
   await page.getByRole("button",{name:"Pause race"}).click();
   const stopped=await page.locator("#hud").getAttribute("data-bank-shot");
+  const movieTime=recorded?await bankMovie.evaluate(v=>v.currentTime):0;
   await page.waitForTimeout(400);
   assert.equal(await page.locator("#hud").getAttribute("data-bank-shot"),stopped);
+  if(recorded)assert.ok(await bankMovie.evaluate((v,t)=>v.paused && Math.abs(v.currentTime-t)<.08,movieTime));
   await act("resume");
   await page.waitForFunction(()=>document.querySelector("#hud")?.dataset.bankShot==="run");
   await shot("run");

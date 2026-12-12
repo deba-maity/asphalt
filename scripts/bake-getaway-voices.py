@@ -22,6 +22,24 @@ types = {i.name:i.type for i in session.get_inputs()}
 key = "input_ids" if "input_ids" in types else "tokens"
 out = Path(__file__).resolve().parents[1] / "src/cinematic/voices"
 lines = {
+    "mira-boost": ("af_heart","woʊ!"),
+    "vega-boost": ("af_bella","oʊ, dæm!"),
+    "hana-boost": ("bf_emma","blʌdi hɛl!"),
+    "sable-boost": ("af_sarah","oʊ, ʃɪt!"),
+    "jules-boost": ("af_nicole","woʊ, oʊkeɪ!"),
+    "noor-boost": ("bf_lily","əʊ, waʊ!"),
+    "mira-pass-1": ("af_heart","baɪ, luzɚ!"),
+    "mira-pass-2": ("af_heart","ðæts ɑɹ leɪn!"),
+    "vega-pass-1": ("af_bella","tu dæm sloʊ!"),
+    "vega-pass-2": ("af_bella","kætʃ ʌs ɪf ju kæn!"),
+    "hana-pass-1": ("bf_emma","tʃɪəz fə ðə ɡæp!"),
+    "hana-pass-2": ("bf_emma","bɪt leɪt, meɪt!"),
+    "sable-pass-1": ("af_sarah","it ɑɹ dʌst!"),
+    "sable-pass-2": ("af_sarah","naɪs tɹaɪ, hɑtʃɑt!"),
+    "jules-pass-1": ("af_nicole","si jə, luzɚ!"),
+    "jules-pass-2": ("af_nicole","ðæt ɔl juv ɡɑt?"),
+    "noor-pass-1": ("bf_lily","maɪnd ðə ɡæp!"),
+    "noor-pass-2": ("bf_lily","kætʃ ju æt ðə fɪnɪʃ!"),
     "mira-kiss": ("af_heart","fɚ lʌk."),
     "vega-kiss": ("af_bella","laɪk ðæt?"),
     "hana-kiss": ("bf_emma","ɡəʊ hænsəm."),
@@ -107,6 +125,17 @@ def record(voice, phonemes, speed=1., intimate=0.):
                              "speed":np.array([rate],speed_type)})[0].ravel()
 
 
+def trim_take(pcm):
+    # Preserve consonant attacks and tails when joining two original takes.
+    rms=np.sqrt(np.maximum(0,np.convolve(pcm**2,np.ones(240)/240,"same")))
+    voiced=np.flatnonzero(rms>.009)
+    if len(voiced):
+        pcm=pcm[max(0,voiced[0]-660):min(len(pcm),voiced[-1]+1000)].copy()
+    fade=min(len(pcm)//2,240)
+    pcm[:fade]*=np.linspace(0,1,fade);pcm[-fade:]*=np.linspace(1,0,fade)
+    return pcm
+
+
 def close_read(voice, phonemes, stem):
     role=stem.split("-")[0]
     beats=[s.strip() for s in re.findall(r"[^.!?]+[.!?]?",phonemes) if s.strip()]
@@ -116,13 +145,7 @@ def close_read(voice, phonemes, stem):
     for i,beat in enumerate(beats):
         leaning=quiet or i>0
         pcm=record(voice,beat,(.94 if leaning else 1.02),(.40 if quiet else .24 if leaning else .12))
-        # Preserve consonant attacks and tails when joining two original takes.
-        rms=np.sqrt(np.maximum(0,np.convolve(pcm**2,np.ones(240)/240,"same")))
-        voiced=np.flatnonzero(rms>.009)
-        if len(voiced):
-            pcm=pcm[max(0,voiced[0]-660):min(len(pcm),voiced[-1]+1000)].copy()
-        fade=min(len(pcm)//2,240)
-        pcm[:fade]*=np.linspace(0,1,fade);pcm[-fade:]*=np.linspace(1,0,fade)
+        pcm=trim_take(pcm)
         if i:parts.append(np.zeros(round(24000*pause),dtype="<f4"))
         parts.append(pcm*(.91 if leaning else 1.))
     return np.concatenate([np.zeros(650),*parts,np.zeros(850)])
@@ -132,8 +155,13 @@ for filename,(voice,phonemes) in lines.items():
     if len(sys.argv)>2 and filename not in sys.argv[2:]:
         continue
     close=filename.endswith(("-hello","-stakes","-victory","-kiss")) or filename in ("driver-walk","driver-deal")
-    pcm=close_read(voice,phonemes,filename) if close else record(voice,phonemes)
+    if filename.endswith("-boost"):
+        pcm=trim_take(record(voice,phonemes,1.07))
+    else:
+        pcm=close_read(voice,phonemes,filename) if close else record(voice,phonemes)
     effect=""
+    if "-pass-" in filename or filename.endswith("-boost"):
+        effect="highpass=f=145,equalizer=f=2100:t=q:w=1:g=2.4,acompressor=threshold=-20dB:ratio=2.5:attack=6:release=80:makeup=1.6,alimiter=limit=0.93"
     if filename.startswith("air-"):
         effect="highpass=f=325,lowpass=f=2750,acompressor=threshold=-19dB:ratio=3.5"
     if close:

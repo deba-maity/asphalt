@@ -17,7 +17,8 @@ const vertexShader = `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 const fragmentShader = `
-  uniform float night, brake, boost;
+  uniform float night, brake, boost, tailWidth;
+  uniform vec2 outlets;
   varying float isRear, mask;
   varying vec2 roadUV;
 
@@ -32,8 +33,14 @@ const fragmentShader = `
     vec3 light = mix(vec3(.54, .72, .78), vec3(.82, .86, .79), t);
     float strength = cones * edge * night * .25;
     if (isRear > .5) {
-      light = mix(vec3(1.0, .035, .016), vec3(.04, .44, 1.0), boost);
-      strength = cones * edge * (.035 * night + .23 * brake + .28 * boost);
+      float across=x*(tailWidth+1.3*t);
+      vec2 dist=(vec2(across)-outlets)/(.22+.86*t);
+      float plume=exp(-min(dist.x*dist.x,dist.y*dist.y));
+      float tail=cones*(.035*night+.23*brake);
+      float jet=plume*boost*(.09+.22*night);
+      vec3 exhaust=mix(vec3(.96,.35,.05),vec3(.085,.57,1.),smoothstep(.18,.70,boost));
+      light=(vec3(1.,.035,.016)*tail+exhaust*jet)/max(tail+jet,.0001);
+      strength=(tail+jet)*edge;
     }
     gl_FragColor = vec4(light, strength * mask);
     #include <colorspace_fragment>
@@ -93,6 +100,8 @@ export class RoadLights {
         night: { value: this.ambientNight },
         brake: { value: 0 },
         boost: { value: 0 },
+        outlets: { value: new THREE.Vector2() },
+        tailWidth: { value: 1.4 },
       },
       blending: THREE.AdditiveBlending,
       transparent: true,
@@ -107,6 +116,7 @@ export class RoadLights {
     this.mesh.renderOrder = 1;
     scene.add(this.mesh);
     this.probe = { x: 0, z: 0 };
+    this.nozzle=new THREE.Vector3();
     this.last = { x: NaN, z: NaN, yaw: NaN, road: null };
   }
 
@@ -125,6 +135,13 @@ export class RoadLights {
     this.material.uniforms.night.value = night;
     this.material.uniforms.brake.value = actor.mesh.userData.brakeAmount || 0;
     this.material.uniforms.boost.value = actor.nitroPressure ?? Number(!!actor.boosting);
+    if(this.litVehicle!==actor.mesh){
+      const nozzles=actor.mesh.userData.flames??[];
+      const localX=jet=>jet?actor.mesh.worldToLocal(jet.getWorldPosition(this.nozzle)).x:0;
+      this.material.uniforms.outlets.value.set(localX(nozzles[0]),localX(nozzles.at(-1)));
+      this.material.uniforms.tailWidth.value=actor.spec.kind==="bike"?.65:1.4;
+      this.litVehicle=actor.mesh;
+    }
     if (
       x === this.last.x &&
       z === this.last.z &&

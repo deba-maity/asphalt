@@ -14,6 +14,8 @@ Hold **W** or **Up** to accelerate. Steer with **A/D** or **Left/Right**. Follow
 
 To **drift**, build speed, steer into a bend and hold **Space**, then release it to regain grip. Sliding on the road earns nitro with distance. To **boost**, hold **Shift** above 57 km/h. Drive through the cyan N₂O canisters to add up to 36 percentage points of nitro. They are marked on the minimap and return on your next lap. Touch has **DRIFT** and **NITRO** buttons. Use **X** and **RB** on a standard controller.
 
+On a motorcycle, your passenger takes the spare helmet from the rack before you leave. Watch her grip tighten when boost kicks in and turn up the game audio to hear what she says when you pass a rival.
+
 In a solo run, open **Pause → Photo mode** to photograph your current car and district. Drag to orbit, choose a camera angle and tap **Save photo** for a clean JPEG. Return to Pause to resume from the same instant.
 
 The corner display calls bends earlier at higher speeds. Amber cues on the minimap show when to brake. Choose **Via shortcuts** on the district screen for guidance through each optional cut. Lit arches mark the deck and an exit cue guides you back to the main road. Pause offers **Return to last gate** and **Restart run**. Under the timer, the race shows your lead in metres or the gap to the next place. Sector splits briefly take priority. The race stays open after your rivals finish. The results show your place, gap to the winner and three sector times per lap. A rematch compares sectors against your best run with the same district, mode, lap count and difficulty.
@@ -43,7 +45,7 @@ In **Police Escape**, the crew takes the cash at Meridian Reserve, runs through 
 
 After at least ten seconds and at three or more stars, the patrol helicopter can fire short bursts. The tracers and ground strikes show where each shot lands. Overhead cover interrupts fire. A shot that hits the vehicle leaves 1 HP and reddens the screen. A second confirmed hit ends the escape with **Wasted**. If you stay stopped beside an active cruiser, officers get out, approach and call **Busted**. Drive clear during the warning to break the arrest. Stay at least 90 metres ahead of every unit and out of air contact for six seconds to lose a wanted star.
 
-At the extraction line the pair get out of your car or off your bike, board Kite Two and lift off. Both story films have captions and a **Skip scene** button. The small-screen and Battery versions download a smaller movie.
+At the extraction line the pair get out of your car or off your bike, board Kite Two and lift off. Both story films have captions and a **Skip scene** button. On Balanced and Battery, the pub and bank can preload a landscape or portrait recording of the game's opening shots during setup. **Explore the pub** takes you straight to the walkable floor as soon as it is ready. Your chosen crew, vehicle and finish scene use the live game models. The extraction also has a smaller download for compact screens.
 
 Complete a **Time Trial** to record a pace ghost for that district. On the next run, the violet outline follows your recorded line and the timer compares matching gates. The ghost and your best time live in the current browser. The ghost can be switched off in Settings.
 

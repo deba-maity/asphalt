@@ -40,6 +40,8 @@ async function boot() {
       pause: paused => ui?.pause(paused),
       display: lost => ui?.displayStatus(lost),
       awaitingFilm: game => ui?.getawayStory.awaitingFirstFrame(game),
+      bankReady: () => !!ui?.getawayStory.bankFilm.start(),
+      bankAdvance: (age,garageReady) => ui?.getawayStory.bankFilm.advance(age,garageReady),
       pickupAdvance: (game,dt) => ui?.getawayStory.pickupAdvance(game,dt),
       covered: game => ui?.getawayStory.coversRoad(game)
     });

@@ -1,7 +1,7 @@
 import { flyoverLayouts, flyoverEnd, flyoverHalfWidth, distanceToFlyover, flyoverSurface } from "./flyover.js";
 import { followingSpeed, hullReach, modelFootprint } from "./contact.js";
 import * as THREE from "three";
-import { districtTexture, districtFacades, regionalPhoto, skies, warmDistrict } from "./district-images.js";
+import { districtTexture, districtFacades, districtShadow, regionalPhoto, skies, warmDistrict } from "./district-images.js";
 import {districtLayout, loadDistrictLayout} from "./district-layout.js";
 import { gravelAt } from "./race-format.js";
 import {lightProbe} from "./light-probe.js";
@@ -433,7 +433,6 @@ export class World {
   }
 
   addDistrictShadows() {
-    const file = this.map.id + (this.lowPower ? "-compact" : "");
     const material = this.basic({
       color: 0x17212b,
       transparent: true,
@@ -454,8 +453,8 @@ export class World {
     shade.renderOrder = -1;
     this.group.add(shade);
     const strength = { value: 0 };
-    const texture = new THREE.TextureLoader().load(
-      new URL(`./shadows/${file}.webp`, import.meta.url).href,
+    const texture = districtTexture(
+      districtShadow(this.map.id,this.lowPower),"#000",
       () => {
         if (this.disposed) return;
         shade.visible = true;
@@ -2187,8 +2186,7 @@ export class World {
 
     yield* this.generateCityBuildings();
 
-    this.buildLandmarks();
-    yield;
+    yield* this.buildLandmarks();
 
     this.buildCityStreetScenes();
     yield;
@@ -3141,7 +3139,7 @@ export class World {
     return first;
   }
 
-  buildLandmarks() {
+  *buildLandmarks() {
     for (const landmark of this.landmarkAnchors) {
       switch (landmark.type) {
         case "spire":
@@ -3175,6 +3173,7 @@ export class World {
         default:
           break;
       }
+      yield;
     }
   }
 

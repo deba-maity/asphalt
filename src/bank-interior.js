@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {sceneSidearm} from "./scene-sidearm.js";
+import {bankShotAt} from "./getaway-timeline.js";
 import {warmDraws,waitForPicture} from "./course-warmup.js";
 import {filmPhotoTexture} from "./film-photo.js";
 import {filmLight} from "./film-light.js";
@@ -499,14 +500,13 @@ export function buildBank([hall,street,lighting,stone,facade,paving],teller=null
     if(hearsSiren>.002){target.set(1.9,1.36,exitZ+4.8);courier.attend(target,hearsSiren*.31,hearsSiren*.87);}
     courier.settleHair(t);driver.settleHair(t);
     const z=courier.root.position.z;
-    let shot;
-    if(t<1.52){
-      shot="counter";const f=smooth(t,0,1.52);
+    const shot=bankShotAt(t);
+    if(shot==="counter"){
+      const f=smooth(t,0,1.52);
       const recognition=smooth(t,.25,.89);
       view.set(-1.65+.075*f,1.52+.035*recognition,-.11-.045*f);
       focus.set(-.88,1.32+.16*recognition,-1.34);camera.fov=38-3*recognition;
-    }else if(t<3.12){
-      shot="hand";
+    }else if(shot==="hand"){
       if(t<2.30){
         view.set(-.97,1.58,-2.54);
         focus.set(-.19,1.38,.24);camera.fov=46;
@@ -515,18 +515,18 @@ export function buildBank([hall,street,lighting,stone,facade,paving],teller=null
         view.set(-2.17+.07*lean,1.89+.035*lean,-1.44+.05*lean);
         focus.set(-1.48,1.37-.070*drop,-.49);camera.fov=35+2.0*lean;
       }
-    }else if(t<4.70){
-      shot="alarm";const turn=smooth(t,3.79,4.60);
+    }else if(shot==="alarm"){
+      const turn=smooth(t,3.79,4.60);
       view.set(.33+.29*turn,1.42+.13*turn,-1.65+.19*turn);
       focus.set(-1.23+.70*turn,1.26+.12*turn,-.21+.51*turn);camera.fov=38+5*turn;
-    }else if(t<7.55){
-      shot="run";const rise=smooth(t,5.03,6.13),lead=smooth(t,6.27,7.55);
+    }else if(shot==="run"){
+      const rise=smooth(t,5.03,6.13),lead=smooth(t,6.27,7.55);
       const step=reduced?0:.029*Math.sin(courierD*3.6);
       view.set(-2.33-1.02*rise+.28*lead,.44+1.00*rise+step,z+.74+.82*rise);
       focus.set(-.48+.57*lead,.56+.75*rise,z+.36+.72*lead);camera.fov=47+3*rise;
     }else{
       // Cut across the glass to the pavement, keeping the actors on the same sides of frame.
-      shot="exit";const cross=smooth(t,7.55,9.25);
+      const cross=smooth(t,7.55,9.25);
       view.set(-1.73-.69*cross,1.41-.14*cross,Math.max(12.64,z+2.42));
       focus.set(.34-.58*cross,1.22,z+.57);camera.fov=43+3*cross;
     }

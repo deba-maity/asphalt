@@ -4825,5 +4825,11 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
 #hud #event-feed .crew-dare strong { color: #a8eae1; margin-right: .45em; }
 #hud #event-feed .crew-dare span { display: inline; color: #f6f1e8; font: inherit; white-space: normal; }
 #hud #event-feed .crew-dare[data-state="missed"] strong { color: #ffc28b; }
+.passenger-caption {
+  position:absolute; bottom:clamp(112px,19%,210px); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:80%; padding:.34em .72em; border-radius:.28em;
+  color:white; background:rgba(12,15,21,.82); text-align:center;
+  font:600 clamp(.94rem,1.5vw,1.22rem)/1.25 "Barlow Condensed",sans-serif; pointer-events:none;
+}
 .dare-result { margin: .5em 0; font: 500 .95rem/1.3 "Barlow Condensed", sans-serif; }
 .dare-result b { color: #a8eae1; margin-right: .4em; }

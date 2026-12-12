@@ -36,8 +36,8 @@ export function warmStreetCast(){
 
 export function warmGetawayCast(){return Promise.all([requestModel(crewModels["./models/crew/noor.glb"]),requestModel(driverFile)]);}
 
-export function getawayCastMember(role,closeup=false){
-  return getawayPerformer(role,closeup,null,role==="courier"?"noor":"driver");
+export function getawayCastMember(role,closeup=false,beforeRig){
+  return getawayPerformer(role,closeup,beforeRig,role==="courier"?"noor":"driver");
 }
 
 export function mouthAt(line,seconds){
@@ -171,7 +171,9 @@ export async function getawayPerformer(role,closeup=false,beforeRig,appearance=r
   let lastStride=0;
   const footfall={count:0,side:"L",pace:0};
   function pose(seconds,metres=0,pace=0,{climb=0,reach=0,talk=0,look=0,nod=0,crouch=0,dance=0,cheer=0,drink=0,mouth=0,beat=seconds*6.04,hurry=0,onFoot=true,gradeX=0,gradeZ=0}={}){
-    if(root.userData.roadHelmet)root.userData.roadHelmet.visible=false;
+    const helmet=root.userData.roadHelmet;
+    if(onFoot && helmet)root.userData.fitHelmetHair(false);
+    if(helmet && (helmet.parent===root || helmet.parent?.parent===bones.Bip01Head))helmet.visible=false;
     for(let i=shiftCount-1;i>=0;i--)shifts[i].joint.position.copy(shifts[i].position);
     shiftCount=0;lastMouth=mouth;
     for(const face of expressiveFaces)face.morphTargetInfluences.fill(0);
@@ -256,8 +258,8 @@ export async function getawayPerformer(role,closeup=false,beforeRig,appearance=r
     if(onFoot && contacts.length && !dance){
       const relaxed=(1-Math.max(cheer,reach,climb,drink))*(1-.60*crouch);
       const phase=metres*4.32+blinkOffset;
-      relaxHand("L",relaxed*(.16+.043*Math.sin(phase)));
-      relaxHand("R",relaxed*(.19-.039*Math.sin(phase)));
+      curlFingers("L",relaxed*(.16+.043*Math.sin(phase)));
+      curlFingers("R",relaxed*(.19-.039*Math.sin(phase)));
     }
     for(const side of ["R","L"]){accent(bones["Bip01"+side+"Thigh"],1,0,0,-.91*crouch);accent(bones["Bip01"+side+"Calf"],1,0,0,1.39*crouch);}
     if(onFoot && contacts.length && (contactStep || gradeX || gradeZ))followGround(gradeX,gradeZ,contactStep);
@@ -448,13 +450,18 @@ export async function getawayPerformer(role,closeup=false,beforeRig,appearance=r
   function pointAt(side,destination,weight){
     aimJoint(bones["Bip01"+side+"Hand"],bones["Bip01"+side+"Finger12"],destination,weight);
   }
-  function leanOnBike(weight,driver,bank=0,brake=0,look=0){
+  function leanOnBike(weight,driver,bank=0,brake=0,look=0,overShoulder=0){
     const pitch=weight*(driver?.65:.37);
     accent(bones.Bip01Pelvis,1,0,0,pitch*.38);
     accent(bones.Bip01Spine,1,0,0,pitch*.38);
     accent(bones.Bip01Spine1,1,0,0,pitch*.24);
     accent(bones.Bip01Neck,1,0,0,-pitch*(driver?.74:.58));
     accent(bones.Bip01Spine1,0,0,1,bank*(driver?.13:.075));
+    if(overShoulder){
+      accent(bones.Bip01Spine,0,0,1,overShoulder*.13);
+      accent(bones.Bip01Spine1,0,0,1,overShoulder*.085);
+      accent(bones.Bip01Neck,0,0,1,-overShoulder*.12);
+    }
     accent(bones.Bip01Spine2,0,1,0,look*(driver?.18:.32));
     accent(bones.Bip01Spine2,1,0,0,-brake*(driver?.12:.055));
     accent(bones.Bip01Head,0,0,1,-bank*(driver?.21:.17));
@@ -546,9 +553,12 @@ export async function getawayPerformer(role,closeup=false,beforeRig,appearance=r
     accent(bones.Bip01Head,0,1,0,-side*.18*Math.sin(progress*Math.PI));
   }
   const across=new THREE.Vector3(),toward=new THREE.Vector3(),knuckleNormal=new THREE.Vector3();
-  function relaxHand(side,strength){
+  function curlFingers(side,strength,indexStraight=false){
     if(strength<=0)return;
-    for(const [joint,curl] of restingHands[side]){
+    // Each entry is the knuckle's own curl in local space. The same grip
+    // follows a moving handlebar or waist without traversing the full rig.
+    for(const [joint,curl,forefinger] of restingHands[side]){
+      if(indexStraight && forefinger)continue;
       rememberJoint(joint);joint.quaternion.multiply(delta.identity().slerp(curl,strength));
     }
   }
@@ -576,18 +586,22 @@ export async function getawayPerformer(role,closeup=false,beforeRig,appearance=r
   function settleFingers(side,sample,weight){
     if(!sample || weight<.015)return;
     sample(padPoints,padNormals);
+    fitPads(side,weight,.004);
+  }
+  function fitPads(side,weight,clearance,wrap=false,closest=null){
     for(let finger=0;finger<5;finger++){
       const prefix="Bip01"+side+"Finger"+finger,base=bones[prefix],mid=bones[prefix+"1"],tip=bones[prefix+"2"];
       if(!base || !mid || !tip)continue;
       // The middle knuckle pins the hand. Leave it planted and straighten
       // just its outer joint. The other digits share the bend with their bases.
-      for(let pass=finger===2?1:0;pass<2;pass++){
+      for(let pass=finger===2 && !wrap?1:0;pass<2;pass++){
         tip.getWorldPosition(fingerPad);mid.getWorldPosition(padJoint);
         fingerPad.addScaledVector(from.subVectors(fingerPad,padJoint),.65);
+        if(closest && pass===0)closest(fingerPad,padPoints[finger],padNormals[finger]);
         const normal=padNormals[finger],distance=from.subVectors(fingerPad,padPoints[finger]).dot(normal);
         // Four millimetres separates the bone-derived fingertip centre from
         // the fabric. The fleshy pad, rather than the skeleton, makes contact.
-        const correction=THREE.MathUtils.clamp(.004-distance,-.012,.048)*weight;
+        const correction=THREE.MathUtils.clamp(clearance-distance,-.012,.048)*weight;
         if(Math.abs(correction)<.001)break;
         const joint=pass?mid:base;
         joint.getWorldPosition(padJoint);
@@ -601,6 +615,42 @@ export async function getawayPerformer(role,closeup=false,beforeRig,appearance=r
         rememberJoint(joint);joint.quaternion.premultiply(delta.slerp(identity,1-influence));
       }
     }
+  }
+  const ridingHands={},handSpace=new THREE.Vector3(),handOrigin=new THREE.Vector3(),handBasis=new THREE.Quaternion();
+  function gripJacket(side,sample,weight,curl){
+    if(weight<.015)return;
+    sample(padPoints,padNormals);
+    if(weight<.995){fitPads(side,weight,.007,true);return;}
+    const hand=bones["Bip01"+side+"Hand"];
+    hand.getWorldPosition(handOrigin);hand.getWorldQuaternion(handBasis).invert();
+    let previous=ridingHands[side];
+    if(!previous){
+      const joints=[];
+      for(let digit=0;digit<5;digit++)for(const suffix of ["","1"]){
+        const joint=bones["Bip01"+side+"Finger"+digit+suffix];
+        if(joint)joints.push([joint,new THREE.Quaternion()]);
+      }
+      previous=ridingHands[side]={points:padPoints.map(()=>new THREE.Vector3()),normals:padNormals.map(()=>new THREE.Vector3()),joints,curl:-1};
+    }
+    // In steady riding the sleeve and the hand move together. Reuse the
+    // finger pose until a contact mark actually moves in wrist space.
+    let same=Math.abs(curl-previous.curl)<.06;
+    for(let i=0;same && i<5;i++){
+      handSpace.subVectors(padPoints[i],handOrigin).applyQuaternion(handBasis);
+      same=handSpace.distanceToSquared(previous.points[i])<.000016 &&
+        handSpace.copy(padNormals[i]).applyQuaternion(handBasis).distanceToSquared(previous.normals[i])<.0144;
+    }
+    if(same){
+      for(const [joint,rotation] of previous.joints){rememberJoint(joint);joint.quaternion.copy(rotation);}
+      return;
+    }
+    for(let i=0;i<5;i++){
+      previous.points[i].subVectors(padPoints[i],handOrigin).applyQuaternion(handBasis);
+      previous.normals[i].copy(padNormals[i]).applyQuaternion(handBasis);
+    }
+    fitPads(side,1,.007,true);fitPads(side,1,.006,true,sample.closest);
+    for(const [joint,rotation] of previous.joints)rotation.copy(joint.quaternion);
+    previous.curl=curl;
   }
   const pinchTip=new THREE.Vector3(),pinchPad=new THREE.Vector3();
   // Wrap the thumb around a rigid edge. Its intermediate joint stays on
@@ -637,6 +687,7 @@ export async function getawayPerformer(role,closeup=false,beforeRig,appearance=r
     if(retired)return;retired=true;portrait?.release();portraitGeometry?.release();wardrobe?.release();mixer.stopAllAction();mixer.uncacheRoot(body);
     const skeletons=new Set();body.traverse(n=>{if(n.skeleton)skeletons.add(n.skeleton);});
     for(const skeleton of skeletons)skeleton.dispose();
+    root.userData.roadHelmet?.removeFromParent();
     root.removeFromParent();
   }
   const contacts=[],footRotation=new THREE.Quaternion();
@@ -856,10 +907,10 @@ export async function getawayPerformer(role,closeup=false,beforeRig,appearance=r
     const start=layerCount;grasp(side,1);
     for(let i=start;i<layerCount;i++){
       const {joint,rotation}=layers[i];
-      restingHands[side].push([joint,rotation.clone().invert().multiply(joint.quaternion)]);
+      restingHands[side].push([joint,rotation.clone().invert().multiply(joint.quaternion),i-start<3]);
       joint.quaternion.copy(rotation);
     }
     layerCount=start;
   }
-  return {role,root,body,bones,pose,footfall,focusFace,settleHair,lipContact,bodyTake,attend,expression,speak,reachFor,holdHand,turnPalm,palmLength,ankleHeight,pointAt,grasp,pinch,braceThumb,settleFingers,enterSeat,leanOnBike,fitBars,balanceLoad,leanToContact,kissPosture,cradlePosture,stepFoot,dispose};
+  return {role,root,body,bones,pose,footfall,focusFace,settleHair,lipContact,bodyTake,attend,expression,speak,reachFor,holdHand,turnPalm,palmLength,ankleHeight,pointAt,grasp,curlFingers,pinch,braceThumb,settleFingers,gripJacket,enterSeat,leanOnBike,fitBars,balanceLoad,leanToContact,kissPosture,cradlePosture,stepFoot,dispose};
 }

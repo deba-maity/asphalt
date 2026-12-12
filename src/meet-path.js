@@ -51,6 +51,27 @@ export function meetFloor(blocks){
   function route(from,to,free){
     const a=point(from.x,from.z),b=point(to.x,to.z);
     if(!open(b.x,b.z) || free && !free(b.x,b.z))return null;
+    if(!open(a.x,a.z)){
+      // A conversation can leave the walk mark in the clearance margin
+      // around the bar or a stool. Walk the few centimetres back into the
+      // aisle before ordinary pathfinding instead of losing the whole walk.
+      const exits=[];
+      for(const [left,right,back,front] of blocks){
+        if(a.x<left || a.x>right || a.z<back || a.z>front)continue;
+        exits.push(point(left-.01,a.z),point(right+.01,a.z),point(a.x,back-.01),point(a.x,front+.01));
+      }
+      exits.sort((p,q)=>p.distanceToSquared(a)-q.distanceToSquared(a));
+      for(const exit of exits){
+        if(exit.distanceTo(a)>.42 || !open(exit.x,exit.z) || free && !free(exit.x,exit.z))continue;
+        const onward=route(exit,b,free);
+        if(!onward)continue;
+        const path=new THREE.CurvePath();
+        path.add(new THREE.LineCurve3(a,exit));
+        for(const segment of onward.curves)path.add(segment);
+        return path;
+      }
+      return null;
+    }
     let corners=[a,b];
     if(!clear(a,b,free)){
       const start=nearby(a,free),end=nearby(b,free);if(start<0||end<0)return null;

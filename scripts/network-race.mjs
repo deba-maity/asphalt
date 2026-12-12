@@ -109,7 +109,10 @@ try {
   await guest.locator('[data-action="rematch"]').click();
   assert(await guest.locator('.result').isVisible(),'Waiting guest retains the result and home button');
   await host.locator('[data-action="rematch"]').click();
-  for(const page of pages)await page.waitForFunction(()=>window.__nightshift.game.phase==='countdown' && window.__nightshift.game.time<1);
+  for(const page of pages)await page.waitForFunction(()=>{
+    const {game,ui}=window.__nightshift;
+    return game.running && !ui.hud.hidden && game.phase==='countdown' && game.time<1;
+  });
   await stepPeers();
   for(let index=0;index<pages.length;index++){
     assert(await pages[index].evaluate(id=>!!window.__nightshift.game.remotes.get(id)?.target,ids[1-index]),'Rematch sends positions without waiting for the previous elapsed time');

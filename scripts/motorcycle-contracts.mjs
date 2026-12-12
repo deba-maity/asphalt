@@ -10,15 +10,29 @@ try{
   const page=await browser.newPage();
   await page.route("**/rider-studio",route=>route.fulfill({contentType:"text/html",body:"<main></main>"}));
   await page.goto(new URL("rider-studio",server.resolvedUrls.local[0]).href);
-  const report=await page.evaluate(async()=>{
-    const {Group,Vector3,Raycaster}=await import("/node_modules/three/build/three.module.js");
+  const report=await page.evaluate(async passenger=>{
+    const {Group,Vector3,Triangle,Raycaster}=await import("/node_modules/three/build/three.module.js");
     const {vehicles}=await import("/src/data.js");
-    const {createVehicle,disposeVehicle,alignVehicleToSurface,animateVehicle,loadVehicleDetail}=await import("/src/vehicle.js");
+    const {createVehicle,disposeVehicle,alignVehicleToSurface,animateVehicle,loadVehicleDetail,seatBikePassenger}=await import("/src/vehicle.js");
+    const {passengerById}=await import("/src/street-meet.js");
     const {motorcyclePerformance}=await import("/src/motorcycle-performance.js");
+    const {soloSpare}=await import("/src/riding-helmet.js");
     const {getawayPerformer}=await import("/src/getaway-cast.js");
     const scene=new Group(),a=new Vector3(),b=new Vector3();
-    const driver=await getawayPerformer("driver"),guest=await getawayPerformer("jules");
+    const driver=await getawayPerformer("driver"),guest=await getawayPerformer(passenger);
     scene.add(driver.root,guest.root);
+    let coat;driver.body.traverse(n=>{if(n.isSkinnedMesh && n.material.name==="m014_body")coat=n;});
+    const verts=Array.from({length:coat.geometry.attributes.position.count},()=>new Vector3());
+    const tri=new Triangle(),point=new Vector3(),nearest=new Vector3(),normal=new Vector3(),delta=new Vector3(),indices=coat.geometry.index;
+    function coatDistance(p){
+      let gap=Infinity,signed=Infinity;
+      for(let j=0;j<indices.count;j+=3){
+        tri.set(verts[indices.getX(j)],verts[indices.getX(j+1)],verts[indices.getX(j+2)]);tri.closestPointToPoint(p,nearest);
+        const d=nearest.distanceToSquared(p);
+        if(d<gap){gap=d;signed=delta.subVectors(p,nearest).dot(tri.getNormal(normal));}
+      }
+      return [Math.sqrt(gap),signed];
+    }
     const bikes=[],soles=[driver,guest].map(actor=>["L","R"].map(side=>{
       const foot=actor.bones["Bip01"+side+"Foot"],sole=foot.getWorldPosition(new Vector3());
       sole.y=0;sole.z+=.085;return foot.worldToLocal(sole);
@@ -28,6 +42,13 @@ try{
       await loadVehicleDetail(spec);
       const bike=createVehicle(spec,spec.color),rig=bike.userData.rider;
       scene.add(bike);alignVehicleToSurface(bike,0);
+      const spare=soloSpare(bike),rack=bike.userData.leanRig;
+      const dock=rack.worldToLocal(spare.getWorldPosition(new Vector3()));
+      rack.rotation.z=.43;
+      const rackError=spare.getWorldPosition(a).distanceTo(rack.localToWorld(b.copy(dock)));
+      if(rackError>.001)throw Error(spec.id+" left the spare behind when the solo bike banked");
+      spare.removeFromParent();rack.rotation.z=0;
+      seatBikePassenger(bike,passengerById(passenger));
       const motion=motorcyclePerformance(bike);
       for(let i=0;i<36;i++)animateVehicle(bike,0,false,i/30,0,false,false,1/30);
       const seat=rig.hips.getWorldPosition(a).y;
@@ -38,6 +59,43 @@ try{
       }
       const parkedAnkle=driver.bones.Bip01LFoot.getWorldPosition(a).y;
       const data=bike.userData,body=data.bikeParts.bodies[0];
+      let helmetStep=0,parkSlip=0,palmGap=0,padGap=0,sunk=0,headGap=Infinity,helmetSeat=0;
+      let deepest=null,liftGrip=0,secondGrip=0;
+      const parked=new Vector3(),lastShell=new Vector3(),rim=new Vector3(),knuckle=new Vector3();
+      function sampleGrip(time){
+        motion.perform(driver,false,1,time);motion.perform(guest,true,1,time);
+        driver.root.updateMatrixWorld(true);coat.skeleton.update();
+        for(let i=0;i<verts.length;i++)coat.getVertexPosition(i,verts[i]).applyMatrix4(coat.matrixWorld);
+        for(const side of ["L","R"]){
+          const prefix="Bip01"+side;
+          guest.bones[prefix+"Hand"].getWorldPosition(point).lerp(guest.bones[prefix+"Finger2"].getWorldPosition(b),.67);
+          palmGap=Math.max(palmGap,coatDistance(point)[0]);
+          for(let i=0;i<5;i++){
+            const digit=prefix+"Finger"+i;
+            guest.bones[digit+"2"].getWorldPosition(point);guest.bones[digit+"1"].getWorldPosition(b);
+            point.addScaledVector(a.subVectors(point,b),.65);
+            const [gap,signed]=coatDistance(point);padGap=Math.max(padGap,gap);
+            if(-signed>sunk){sunk=-signed;deepest={side,finger:i,time,flinch:rig.startle,pressure:data.nitroPressure};}
+          }
+        }
+      }
+      for(let i=0;i<=120;i++){
+        motion.perform(guest,true,i/120,1+i/60);
+        const shell=guest.roadHelmet.getWorldPosition(a);
+        if(!i)parked.copy(shell);else helmetStep=Math.max(helmetStep,lastShell.distanceTo(shell));
+        if(i<=9)parkSlip=Math.max(parkSlip,parked.distanceTo(shell));
+        lastShell.copy(shell);
+        for(const side of ["L","R"]){
+          const first=side==="R";
+          if(i<(first?11:35) || i>61)continue;
+          guest.bones["Bip01"+side+"Hand"].getWorldPosition(point);
+          point.lerp(guest.bones["Bip01"+side+"Finger2"].getWorldPosition(knuckle),.67);
+          guest.roadHelmet.localToWorld(rim.set(first?-.102:.102,first?-.045:-.058,first?.022:.025));
+          if(first)liftGrip=Math.max(liftGrip,point.distanceTo(rim));
+          else secondGrip=Math.max(secondGrip,point.distanceTo(rim));
+        }
+      }
+      sampleGrip(3);
       const seats=[[driver,data.footrest,body],[guest,data.rearFootrest,data.passengerPegHardware??body]];
       for(const [,peg,hardware] of seats){
         hardware.updateWorldMatrix(true,true);
@@ -47,9 +105,22 @@ try{
           hardwareGap=Math.max(hardwareGap,hit?Math.abs(hit.distance-.035):1);
         }
       }
-      for(const [speed,steer,boost,brake] of [[9,-.5,false,false],[28,.65,true,false],[18,-.3,false,true]]){
-        for(let i=0;i<45;i++)animateVehicle(bike,speed,boost,4+i/30,steer,brake,false,1/30);
-        motion.perform(driver,false,1,6);motion.perform(guest,true,1,6);
+      let startles=0,maxStartle=0,wasStartled=false,maxHold=0,settled=0;
+      for(const [start,end,steer,boost,brake] of [[5,9,-.5,false,false],[9,28,.65,true,false],[28,15,-.3,false,true],[15,31,0,true,false]]){
+        for(let i=0;i<60;i++){
+          const fraction=i/59;
+          data.nitroPressure=boost?Math.min(1,fraction*2):0;
+          animateVehicle(bike,start+(end-start)*fraction,boost,4+i/30,steer,brake,false,1/30);
+          const startled=rig.startle>.45;
+          if(startled && !wasStartled)startles++;
+          wasStartled=startled;maxStartle=Math.max(maxStartle,rig.startle);maxHold=Math.max(maxHold,rig.clutch);
+          if(boost && i===10)sampleGrip(4+i/30);
+        }
+        if(boost)settled=Math.max(settled,rig.startle);
+        sampleGrip(6);
+        headGap=Math.min(headGap,driver.bones.Bip01Head.getWorldPosition(a).distanceTo(guest.bones.Bip01Head.getWorldPosition(b)));
+        guest.bones.Bip01LEye.getWorldPosition(a).lerp(guest.bones.Bip01REye.getWorldPosition(b),.5);
+        helmetSeat=Math.max(helmetSeat,a.distanceTo(guest.roadHelmet.getWorldPosition(b)));
         for(const [i,side] of ["L","R"].entries()){
           const palm=driver.bones["Bip01"+side+"Hand"].getWorldPosition(a);
           palm.lerp(driver.bones["Bip01"+side+"Finger2"].getWorldPosition(b),.67);
@@ -65,6 +136,18 @@ try{
         rig.frame.worldToLocal(guest.bones.Bip01Pelvis.getWorldPosition(b));
         maxSeatGap=Math.max(maxSeatGap,Math.abs(b.x-a.x));
       }
+      const glances=[],eyeTurns=[];
+      for(const side of [-1,1]){
+        rig.call={stem:passenger+"-pass-1",side,time:10};rig.callTime=10.55;
+        motion.perform(driver,false,1,10.55);motion.perform(guest,true,1,10.55);
+        const eye=guest.bones.Bip01LEye,forward=eye.quaternion.clone();
+        rig.call.rivalPosition=new Vector3(side*3,0,2);rig.call.rivalEyeHeight=1.35;
+        motion.perform(driver,false,1,10.55);motion.perform(guest,true,1,10.55);
+        eyeTurns.push(eye.quaternion.angleTo(forward));
+        guest.helmetSocket.getWorldDirection(a);
+        glances.push(side*a.x);
+      }
+      rig.call=null;
       motion.perform(guest,true,0,10);motion.perform(driver,false,0,11);
       const ground=driver.bones.Bip01Pelvis.getWorldPosition(a);
       const dismountGap=Math.abs(ground.x-motion.stand(false,-1,b).x);
@@ -95,7 +178,8 @@ try{
         const foot=driver.bones.Bip01LFoot.getWorldPosition(a);
         slopeError=Math.max(slopeError,Math.abs(foot.y-(1.7+sx*foot.x+sz*foot.z+.085)));
       }
-      bikes.push({id:spec.id,clearance:highest-seat,parkedAnkle,maxGrip,maxSeatGap,pegGap,hardwareGap,dismountGap,slopeError,reverseFeet});
+      bikes.push({id:spec.id,clearance:highest-seat,parkedAnkle,maxGrip,maxSeatGap,pegGap,hardwareGap,dismountGap,slopeError,reverseFeet,
+        helmetStep,parkSlip,liftGrip,secondGrip,palmGap,padGap,sunk,deepest,helmetSeat,headGap,startles,maxStartle,maxHold,settled,glances,eyeTurns});
       disposeVehicle(bike);
     }
     const walks=[];
@@ -121,7 +205,7 @@ try{
       walks.push({role:actor.role,planted,swing,turnDrift,stepsAtStop,pivotSteps:stepsAtRest-stepsAtStop,stepsAfter:actor.footfall.count-silent-stepsAtRest});
     }
     driver.dispose();guest.dispose();return {bikes,walks};
-  });
+  },process.env.RACE_PASSENGER||"jules");
   console.log(JSON.stringify(report));
   assert.ok(report.bikes.length>=10);
   for(const bike of report.bikes){
@@ -137,6 +221,12 @@ try{
       assert.ok(foot.slip<.009,"The supporting boot must stay on the pavement while the bike rolls "+row);
     }
     assert.ok(bike.dismountGap<.095,"Dismount must finish beside the bike "+row);
+    assert.ok(bike.parkSlip<.001 && bike.helmetStep<.061 && bike.helmetSeat<.079,"Helmet stays on the rack, follows the hands and seats against the skull "+row);
+    assert.ok(bike.liftGrip<.036 && bike.secondGrip<.024,"Both palms must follow the rim while lifting the spare "+row);
+    assert.ok(bike.headGap>.25 && bike.palmGap<.022 && bike.sunk<.0045 && bike.padGap<.012,"Passenger clears the driver's head and grips the actual jacket surface "+row);
+    assert.ok(bike.startles===2 && bike.maxStartle>.94 && bike.settled<.02 && bike.maxHold>.88,"Each new boost startles once, followed by a sustained grip "+row);
+    assert.ok(bike.glances.every(angle=>angle>.23),"Passenger must turn toward the rival on either side "+row);
+    assert.ok(bike.eyeTurns.every(angle=>angle>.06 && angle<.19),"Both overtakes must shift the gaze within a natural eye range "+row);
   }
   for(const row of report.walks){
     assert.ok(row.planted>=13 && row.swing>=12,JSON.stringify(row));

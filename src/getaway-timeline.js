@@ -1,4 +1,10 @@
 export const bankFilmSeconds=10.5;
+export function bankShotAt(t){
+  if(t<1.52)return "counter";
+  if(t<3.12)return "hand";
+  if(t<4.70)return "alarm";
+  return t<7.55?"run":"exit";
+}
 export const releaseSeconds=2.9;
 export const gridSeconds=3.2;
 export const openingCountdown=bankFilmSeconds+releaseSeconds+gridSeconds;

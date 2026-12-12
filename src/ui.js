@@ -7,7 +7,7 @@ import { eventLaps, tankRange } from "./race-format.js";
 import { lapChallengeLink, readLapChallenge } from "./lap-challenge.js";
 import { shortcutMarkerIndex } from "./shortcut-guide.js";
 import pubLines from "./cinematic/pub-lines.json" with {type:"json"};
-import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice } from "./street-meet.js";
+import { gridPhoto, hasStreetMeet, passengerById, playCrewVoice, playVoice, warmVoice } from "./street-meet.js";
 import { pullingIntoPit } from "./pit-lane.js";
 import { openPitScene, warmPit } from "./event-cutscenes.js";
 import {playStreetFilm,meetPoster,prepareStreetOpening,releaseStreetOpening,prepareStreetFinish,releaseStreetFinish} from "./street-film.js";
@@ -137,6 +137,9 @@ export class UI {
     this.darePanel.hidden = true;
     this.darePanel.innerHTML = '<strong></strong><span></span><small class="sr-only" role="status"></small>';
     this.navigator.append(this.darePanel);
+    this.passengerCaption=document.createElement("output");
+    this.passengerCaption.className="passenger-caption";this.passengerCaption.hidden=true;
+    this.hud.append(this.passengerCaption);
     this.navigatorIcon = this.navigator.querySelector("path");
     this.navigatorPlace = this.navigator.querySelector("#route-location");
     this.advisorySpeed = this.navigator.querySelector("#corner-speed");
@@ -252,7 +255,7 @@ export class UI {
       if(!connection?.saveData && !["slow-2g","2g","3g"].includes(connection?.effectiveType)) {
         if (this.mode.id === "escape" && !this.networked) this.getawayStory.warmOpening(this.game);
         if(hasStreetMeet(this.mode.id) && !this.networked)import("./getaway-cast.js").then(({warmStreetCast})=>warmStreetCast()).catch(()=>{});
-        if(!this.networked && (this.mode.id==="escape" || hasStreetMeet(this.mode.id)))this.game.reserveDistrict(this.map,this.mode.id);
+        if(!this.networked)this.game.reserveDistrict(this.map,this.mode.id);
         else this.game.warmCourse(this.map,this.mode.id).catch(() => {});
         warmDistrict(this.map.id,this.game.qualityMode);
       }
@@ -771,7 +774,7 @@ export class UI {
       onDeparture:()=>this.game.prepareGrid(this.raceConfig(),true),
       onPassenger:chosen=>{this.passenger=chosen;storage.setItem("nightshift-co-driver",chosen?.id??"solo");},
       walkYard:(atPartner=false)=>{if(this.game.stagedGrid)this.game.stop();this.pubFilm=null;this.cancelIntro=null;this.showMeet(false,!atPartner);},
-      done:()=>{this.pubFilm=null;this.cancelIntro=null;this.beginPreparedRace();}});
+      done:()=>{this.pubFilm=null;this.cancelIntro=null;return this.beginPreparedRace();}});
     this.pubFilm=film;
     this.cancelIntro=()=>{film.close();this.pubFilm=null;if(this.game.stagedGrid)this.game.stop();};
   }
@@ -847,6 +850,11 @@ export class UI {
     if(eventLaps(this.mode.id,this.raceLaps)>tankRange(this.vehicle,this.passenger?.id))warmPit(this.vehicle.kind,this.pitVignette && this.passenger);
     this.announcedLap = 1;
     this.shownDare = null;
+    this.lastPassengerCall=null;this.passengerCaption.hidden=true;
+    if(this.passenger && hasStreetMeet(this.mode.id) && this.game.audio.enabled){
+      warmVoice(this.passenger.id+"-pass-1");
+      if(this.vehicle.kind==="bike")warmVoice(this.passenger.id+"-boost");
+    }
     this.resumeDareVoice = false;
     this.darePanel.hidden = true;
     this.hud.dataset.district = this.map.id;
@@ -864,14 +872,12 @@ export class UI {
     this.runTicket = runId();
     const started = this.game.start(this.raceConfig(flagDropped));
     this.game.touch.active = matchMedia("(pointer: coarse)").matches;
-    if (this.networked) this.game.setRemotePlayers(this.network.players);
     return started.then(()=>{
       if(!loading.isConnected || !this.game.running)return;
+      if(this.networked)this.game.setRemotePlayers(this.network.players);
       loading.remove();this.hud.hidden=false;
-      if(!this.networked && hasStreetMeet(this.mode.id)) {
-        prepareStreetFinish({spec:this.vehicle,color:this.color,person:this.passenger,district:this.map,
-          compact:this.game.lowPower,balanced:this.game.qualityMode==="balanced",reducedMotion:this.game.reducedMotion});
-      }
+      this.updateHUD(this.game.hudState());
+      this.warmFinishDuringRace=!this.networked && hasStreetMeet(this.mode.id);
     }).catch(error => {
       console.error("Let’s Race Baby course startup failed", error);
       this.exitToHome();
@@ -967,7 +973,7 @@ export class UI {
       }
       if (e.target.id === "pace-ghost") storage.setItem("nightshift-ghost", e.target.checked);
       if (e.target.id === "reduced-motion") {
-        this.game.reducedMotion = e.target.checked;
+        this.game.setReducedMotion(e.target.checked);
         document.documentElement.classList.toggle('reduced-motion',e.target.checked);
         storage.setItem("nightshift-reduced-motion", e.target.checked);
       }
@@ -1091,9 +1097,23 @@ export class UI {
   }
   updateHUD(s) {
     if (this.hud.hidden) return;
+    if(this.warmFinishDuringRace && this.game.phase==="play" && this.game.elapsed>1.5){
+      this.warmFinishDuringRace=false;
+      prepareStreetFinish({spec:this.vehicle,color:this.color,person:this.passenger,district:this.map,
+        compact:this.game.lowPower,balanced:this.game.qualityMode==="balanced",reducedMotion:this.game.reducedMotion});
+    }
     if(this.game.getaway)this.getawayStory.update(this.game,s.dispatch);
     this.updateService(s.serviceRemaining,s.player);
     this.updateDare(s.dare, !!s.serviceRemaining);
+    const call=s.passengerCall;
+    if(call!==this.lastPassengerCall){
+      this.lastPassengerCall=call;this.passengerCaption.hidden=!call;
+      if(call){
+        this.passengerCaption.textContent=(this.passenger?.name??"Passenger")+" — "+call.text;
+        this.crewVoice=playVoice(call.stem,this.game.audio.enabled,this.crewVoice);
+        if(this.game.audio.enabled)warmVoice(call.upcoming);
+      }
+    }
     const driver=s.player;
     this.nitroLabel.textContent=driver.boosting?"BOOSTING":"NITRO";
     const skill=driver.pickupNotice>0 ? (driver.lastRefill ? "NITRO +"+driver.lastRefill+"%" : "NITRO FULL") :
@@ -1396,24 +1416,31 @@ export class UI {
       receipt.textContent = "+" + coins + " coins · Balance " + this.career.driver.coins + (this.career.persisted ? "" : " · Session only");
     });
     this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});
-    const queuePhoto = () => {
+    const queuePhoto = (releaseRoad = false) => {
       if (!hasPhoto) return;
       const holder = this.layer.querySelector(".finish-photo");
       const finishedWorld = this.game.world;
       requestAnimationFrame(() => {
-        if (!holder.isConnected || finishedWorld !== this.game.world) return;
-        const image = captureFinishPhoto(this.game, data.title, data.time);
-        if (!image) return;
-        holder.querySelector("figure").append(image);
-        holder.hidden = false;
-        holder.open = matchMedia("(min-width: 1040px) and (min-height: 490px)").matches;
+        if (!holder?.isConnected || !finishedWorld || finishedWorld !== this.game.world) return;
+        try {
+          const image = captureFinishPhoto(this.game, data.title, data.time);
+          if (!image) return;
+          holder.querySelector("figure").append(image);
+          holder.hidden = false;
+          holder.open = matchMedia("(min-width: 1040px) and (min-height: 490px)").matches;
+        } finally {
+          if (releaseRoad && this.game.phase === "finished") this.game.stop();
+        }
       });
     };
     if(hasStreetMeet(this.mode.id) && (data.standings || (this.networked && /PLACE|WINS|FINISHED/.test(data.title)))){
       this.afterDrive=playStreetFilm(this.layer,{kind:"finish",district:this.map,spec:this.vehicle,color:this.color,person:partner,frameRate:this.game.targetFPS,
         won:data.standings?!!data.standings[0]?.me:data.title==="FIRST PLACE",compact:this.game.lowPower,balanced:this.game.qualityMode==="balanced",
         reducedMotion:this.game.reducedMotion,audio:()=>this.game.audio.enabled,
-        done:()=>{this.afterDrive=null;queuePhoto();this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});}});
+        done:()=>{this.afterDrive=null;this.layer.querySelector('[data-action="rematch"]')?.focus({preventScroll:true});}});
+      // Photograph the actual crossing under the finish cover. The race's
+      // three-second cleanup runs long before the hotel scene ends.
+      queuePhoto(!this.networked);
     } else queuePhoto();
   }
   pause(paused) {
@@ -1422,7 +1449,7 @@ export class UI {
     this.game.getaway?.arrest?.pause(paused);
     this.game.getaway?.crew?.pause(paused);
     this.pitScene?.pause(paused);
-    if (paused && !this.darePanel.hidden && this.crewVoice && !this.crewVoice.paused) {
+    if (paused && this.crewVoice && !this.crewVoice.paused) {
       this.resumeDareVoice = true;
       this.crewVoice.pause();
     } else if (!paused && this.resumeDareVoice) {

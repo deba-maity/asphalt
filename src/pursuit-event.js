@@ -105,9 +105,9 @@ function streaks(world) {
 }
 
 export class Getaway {
-  constructor(world,difficulty) {
+  constructor(world,difficulty,recordedBank=false) {
     this.world=world;
-    this.crew=new GetawayBoarding(world);
+    this.crew=new GetawayBoarding(world,recordedBank);
     this.arrest=new ArrestScene(world);
     this.drivers=new PatrolDrivers(world,difficulty);
     const kit=makeSceneryKit(world);

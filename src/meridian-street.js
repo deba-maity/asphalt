@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { districtTexture, surfaces } from "./district-images.js";
+import { districtTexture, surfaces, shopSigns } from "./district-images.js";
 import { placeCityBlock } from "./meridian-blocks.js";
 
 export function paverTexture(){
@@ -28,7 +28,7 @@ const signFaces=Array.from({length:4},(_,index)=>{
 
 export function streetFrontage(world,random,box) {
   const batches=new Map(), plots=[], dummy=new THREE.Object3D();
-  const signs=new THREE.TextureLoader().load(new URL("./architecture/shop-signs.webp",import.meta.url).href);
+  const signs=districtTexture(shopSigns,"#555");
   signs.colorSpace=THREE.SRGBColorSpace;signs.anisotropy=4;
   const signMaterial=world.basic({map:signs,color:0xffffff,toneMapped:false});
   const along=new THREE.Vector3(), cross=new THREE.Vector3(), point=new THREE.Vector3();

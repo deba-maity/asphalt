@@ -1,5 +1,6 @@
 import {playVoice} from "./street-meet.js";
-import {getawayBeat,openingDuration,dismountSeconds,gridSeconds,rescueFilmSeconds} from "./getaway-timeline.js";
+import {bankShotAt,getawayBeat,openingDuration,dismountSeconds,gridSeconds,rescueFilmSeconds} from "./getaway-timeline.js";
+import {BankFilm} from "./bank-film.js";
 
 const pickupStills=[
   new URL("./cinematic/getaway-pickup-still-0.webp",import.meta.url).href,
@@ -22,8 +23,8 @@ function movieSources(name,compact,video) {
     .filter(([type])=>video.canPlayType(type)).map(([,ext])=>sources[stem+"."+ext]).filter(Boolean);
 }
 
-// The simulation directs the bank and the walk to the helicopter. Inside
-// the cabin the native decoder owns the edit, the dialogue and the last cut.
+// Both bank presentations follow the same edit clock. The curb and the
+// walk to the helicopter use the live crew and chosen vehicle.
 export class GetawayStory {
   constructor(hud) {
     this.hud=hud;
@@ -38,6 +39,7 @@ export class GetawayStory {
     hud.querySelector("#event-feed").append(this.dispatch);
     this.image=this.root.querySelector("img");
     this.video=null;
+    this.bankFilm=new BankFilm();
     this.clear();
   }
   pickupScreen(){
@@ -47,7 +49,8 @@ export class GetawayStory {
     this.video.addEventListener("error",()=>{if((this.chapter || this.prepared) && this.video.error)this.nextSource();});
     return this.video;
   }
-  clear() {
+  clear(keepBank=false) {
+    if(!keepBank)this.bankFilm.release();
     this.suspended=false;this.bankDeadline=null;this.stopMovie();this.bankAudio?.pause();this.bankAudio=null;this.bankPlay=null;
     delete this.hud.dataset.bankShot;
     this.voice?.pause();this.voice=null;
@@ -59,6 +62,8 @@ export class GetawayStory {
   pause(paused) {
     this.suspended=paused;this.mediaProgressAt=performance.now();
     if(paused)this.bankAudio?.pause();
+    if(paused)this.bankFilm.video.pause();
+    else this.bankFilm.lastMove=performance.now();
     if(this.chapter){if(paused)this.video.pause();else this.playMovie();}
     if(!this.voice)return;
     if(paused){
@@ -142,6 +147,7 @@ export class GetawayStory {
   }
   awaitingFirstFrame(game) {
     const crew=game.getaway?.crew;
+    if(crew?.recordedBank && getawayBeat(game)==="bank")return !this.bankFilm.ready;
     if(crew && getawayBeat(game)==="bank" && (crew.bankLoading || crew.bank && !crew.bank.ready)){
       this.bankDeadline??=performance.now()+7000;
       return performance.now()<this.bankDeadline;
@@ -156,15 +162,17 @@ export class GetawayStory {
   }
   warmOpening(game) {
     this.wantsBank=true;
+    const loadingFilm=this.bankFilm.reserve(game);
     this.bankPoster??=new Image();
     if(this.bankPoster.getAttribute("src")!==bankCover())this.bankPoster.src=bankCover();
     import("./film-light.js").then(({filmLight})=>filmLight("curb")).catch(()=>{});
     import("./bank-opening.js").then(module=>{
-      this.bankModule=module;if(this.wantsBank && !game.running)module.reserveBankOpening(game);
+      this.bankModule=module;if(this.wantsBank && !game.running)module.reserveBankOpening(game,!loadingFilm);
     }).catch(()=>{});
   }
-  leaveSetup(){this.wantsBank=false;this.bankModule?.clearBankOpening();}
+  leaveSetup(){this.wantsBank=false;this.bankModule?.clearBankOpening();this.bankFilm.release();}
   coversRoad(game) {
+    if(game.getaway?.crew.recordedBank && getawayBeat(game)==="bank")return true;
     return !!game.getaway && !this.root.hidden && (this.beat==="boarding" || this.beat==="away") && this.beat===getawayBeat(game) &&
       ((!game.reducedMotion && this.video?.readyState>=2 && !this.video.hidden) ||
         (!this.image.hidden && this.image.complete && this.image.naturalWidth>0));
@@ -203,11 +211,16 @@ export class GetawayStory {
     }
     if(beat==="bank"){
       const seconds=openingDuration(game)-game.countdown;
+      if(chase.crew.recordedBank){
+        if(!this.bankFilm.show(this.root,game.audio.enabled) && this.bankFilm.video.error)chase.crew.loadBank();
+        else chase.crew.bankShot=bankShotAt(seconds);
+      }
+      if(!chase.crew.recordedBank && this.bankFilm.source)this.bankFilm.release();
       const loading=chase.crew.bankLoading || chase.crew.bank && !chase.crew.bankShot;
       this.image.hidden=!loading;
       if(loading && this.image.getAttribute("src")!==bankCover())this.image.src=bankCover();
       if(chase.crew.bankShot)this.hud.dataset.bankShot=chase.crew.bankShot;
-      if(game.audio.enabled && !game.paused && !document.hidden && !loading){
+      if(game.audio.enabled && !game.paused && !document.hidden && !loading && !chase.crew.recordedBank){
         this.bankAudio??=new Audio(bankSound);
         if(this.bankAudio.readyState>=1 && Math.abs(this.bankAudio.currentTime-seconds)>.32)this.bankAudio.currentTime=seconds;
         if(this.bankAudio.paused && !this.bankAudio.ended && !this.bankPlay)
@@ -217,6 +230,7 @@ export class GetawayStory {
       const line=seconds>=.86 && seconds<3.18?"Cashier · Okay. Just take it.":seconds>=3.24 && seconds<5.62?"Courier · I’ve got the bag. Let’s move.":seconds>=8.06 && seconds<10.17?"Lookout · Door’s open. Come on!":"";
       if(caption.textContent!==line)caption.textContent=line;
     }else{
+      if(this.bankFilm.source)this.bankFilm.release();
       delete this.hud.dataset.bankShot;this.bankDeadline=null;
       this.bankAudio?.pause();this.bankAudio=null;
     }

@@ -1,6 +1,17 @@
 import * as THREE from "three";
 import {decodeFilmPhoto} from "./film-photo.js";
 
+export function districtShadow(id,compact){
+  const file=id+(compact?"-compact":"");
+  return new URL(`./shadows/${file}.webp`,import.meta.url).href;
+}
+export function avenueLighting(compact){
+  return compact?new URL("./architecture/avenue-compact.webp",import.meta.url).href:
+    new URL("./architecture/avenue.webp",import.meta.url).href;
+}
+export const meridianFacades=new URL("./architecture/neighborhood.webp",import.meta.url).href;
+export const shopSigns=new URL("./architecture/shop-signs.webp",import.meta.url).href;
+
 export const skies = {
   neon: new URL("./horizons/neon.webp",import.meta.url).href,
   coast: new URL("./horizons/coast.webp",import.meta.url).href,
@@ -78,6 +89,10 @@ function imageFor(url) {
 export function warmDistrict(id, profile) {
   if (!skies[id]) return;
   const images = new Set([skies[id],surfaces[id],foliageAtlas(profile)]);
+  images.add(districtShadow(id,profile==="battery"));
+  if(id==="neon"){
+    images.add(avenueLighting(profile==="battery"));images.add(meridianFacades);images.add(shopSigns);
+  }
   images.add(surfaces.asphalt);
   for (const url of landCover[id] || []) images.add(url);
   if (districtFacades[id]) images.add(districtFacades[id]);

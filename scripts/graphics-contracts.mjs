@@ -15,7 +15,7 @@ try {
     Object.defineProperty(navigator,"deviceMemory",{get:()=>2});
   });
   const errors=[],images=[];
-  page.on("request",r=>{if(r.resourceType()==="image")images.push(r.url())});
+  page.on("request",r=>{if(/\.webp(?:$|\?)/.test(r.url()))images.push(r.url())});
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto(origin);
   await page.waitForFunction(()=>window.__nightshift);
@@ -38,7 +38,7 @@ try {
   });
   assert.deepEqual(manual.slice(0,3),["quality","quality",60]);
   await click("modes");await click("choose-mode","time");await click("choose-map","coast");await click("start");
-  await page.waitForFunction(()=>window.__nightshift.game.world);
+  await page.waitForFunction(()=>window.__nightshift.game.running && !document.querySelector("#hud").hidden);
   const high=await page.evaluate(()=>{
     const {game:g,ui}=window.__nightshift;
     g.phase="play";ui.updateHUD(g.hudState());
@@ -107,7 +107,7 @@ try {
   assert(paused[0] && paused[1]===30 && !paused[2] && paused[3]<high.scale && paused[4]<high.far);
   await page.evaluate(()=>{document.querySelector("#speed").textContent="198";document.querySelector("#countdown").textContent="";});
   await click("restart-solo");
-  await page.waitForFunction(()=>window.__nightshift.game.world?.lowPower && window.__nightshift.game.world.textureProfile==="battery");
+  await page.waitForFunction(()=>window.__nightshift.game.running && window.__nightshift.game.world?.lowPower && window.__nightshift.game.world.textureProfile==="battery");
   const compact=await page.evaluate(()=>{
     const g=window.__nightshift.game;
     return {aa:g.renderer.getContext().getContextAttributes().antialias,scale:g.renderer.getPixelRatio()};
@@ -175,7 +175,7 @@ try {
   });
   await page.getByRole("button",{name:"Pause race"}).tap();await page.locator(".pause-graphics summary").tap();
   await page.locator("#pause-graphics").selectOption("quality");await click("restart-solo");
-  await page.waitForFunction(()=>window.__nightshift.game.world?.textureProfile==="quality" && !window.__nightshift.game.world.lowPower);
+  await page.waitForFunction(()=>window.__nightshift.game.running && window.__nightshift.game.world?.textureProfile==="quality" && !window.__nightshift.game.world.lowPower);
   const switched=await page.evaluate(()=>{
     const g=window.__nightshift.game;
     const aa=g.renderer.getContext().getContextAttributes().antialias;
@@ -207,7 +207,7 @@ try {
   await metered.waitForLoadState("networkidle");
   assert(!requested.some(url=>url.includes("dock-compact.json") || url.includes("dock-ground.webp")),
     "Browsing the garage on a metered phone downloaded the district");
-  await tap("start");await metered.waitForFunction(()=>window.__nightshift.game.world?.map.id==="dock");
+  await tap("start");await metered.waitForFunction(()=>window.__nightshift.game.running && window.__nightshift.game.world?.map.id==="dock");
   await metered.waitForLoadState("networkidle");
   assert(requested.some(url=>url.includes("dock-compact.json")) && requested.some(url=>url.includes("dock-ground.webp")),
     "Deploy should fetch the chosen district and ground texture on a metered phone");

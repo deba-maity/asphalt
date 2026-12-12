@@ -4,7 +4,7 @@ import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {chromium} from 'playwright';
 const url='http://127.0.0.1:5191';
-const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'5191',HMR_PORT:'24696',VITE_CACHE_DIR:'node_modules/.vite-modes'},stdio:'ignore',windowsHide:true});
+const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'5191',NIGHTSHIFT_NO_HMR:'1',VITE_CACHE_DIR:'node_modules/.vite-modes'},stdio:'ignore',windowsHide:true});
 let browser;
 try {
   let ready=false;
@@ -140,7 +140,7 @@ try {
           rival.mesh.position.set(1000+width+clearance,0,1000);
           check(g.collisions(hero) === (clearance < 0), 'Rendered paint clearance ' + clearance + 'm');
         }
-        ui.start(); g.phase = 'play'; g.elapsed = 40;
+        await ui.start(); g.phase = 'play'; g.elapsed = 40;
         const finisher = g.player, follower = g.actors[1];
         const line = g.world.finishLine, forward = g.world.finishForward;
         finisher.next = 0; finisher.lap = 2;
@@ -153,7 +153,7 @@ try {
         }
         g.simulate(1/60);
         check(finisher.lap === 3 && finisher.finishedAt != null, 'A contact nudge across the finish is scored on the same step');
-        ui.start(); g.phase = 'play';
+        await ui.start(); g.phase = 'play';
       }
       if (map.id === 'neon' && mode.id === 'time') {
         const p = g.player, w = g.world, road = w.shortcutRoads.find(r => r.label === 'FLYOVER');
@@ -174,7 +174,7 @@ try {
         const exitArch=w.passedArch.position, exitPoint=road.points.at(-1);
         check(w.passedArch.visible && Math.hypot(exitArch.x-exitPoint.x,exitArch.z-exitPoint.z)<.01,
           'The last shortcut arch lingers when the driver merges on the outside lane');
-        ui.start(); g.phase = 'play'; g.elapsed = 30;
+        await ui.start(); g.phase = 'play'; g.elapsed = 30;
       }
       if (competitive) {
         g.elapsed = 0;
@@ -188,7 +188,7 @@ try {
             map.name + ': the entire grid leaves room for a delayed player launch');
         }
         g.keys.ArrowUp = false;
-        ui.start(); g.phase = 'play'; g.elapsed = 0;
+        await ui.start(); g.phase = 'play'; g.elapsed = 0;
         for (const rival of g.actors.slice(1)) {
           const start = rival.mesh.position.clone();
           check(g.world.constrainToRoad(rival), 'Starting grid fits on the asphalt');
@@ -490,7 +490,7 @@ try {
         }
         check(document.querySelectorAll('.sector-sheet tbody tr').length===required,'A whole race has a timing row for every lap');
         check(document.querySelector('.finish-summary > span').textContent.includes('NEW BEST'),'Finishing establishes a solo reference time');
-        ui.start();g.phase='play';const rival=g.actors[1];
+        await ui.start();g.phase='play';const rival=g.actors[1];
         const line = g.world.finishLine, direction = g.world.finishForward;
         rival.lap = required - 1; rival.next = 0;
         rival.mesh.position.copy(line).addScaledVector(direction, -.05);
@@ -508,9 +508,13 @@ try {
         g.resolveRaceFinish();
         check(g.phase === 'finished' && document.querySelector('.result h1').textContent === 'SECOND PLACE', 'Player earns second place at the stripe');
         check(document.querySelector('.classification .your-finish').textContent.includes('+3.'), 'Standings show the gap to the winner');
+        await new Promise(requestAnimationFrame);
+        const print=document.querySelector('.finish-photo canvas');
+        check(print?.width===960 && !print.closest('details').hidden && !g.world,
+          'The classified result keeps the crossing photo and releases the hidden road during the ending');
       }
       if (mode.id === 'escape') {
-        ui.start();
+        await ui.start();
         g.phase = 'play';
         const parked = g.player.mesh.position.clone();
         for (let frame = 0; frame < 60 * 120 && g.phase === 'play'; frame++) g.simulate(1 / 60);
@@ -527,13 +531,13 @@ try {
     ui.map=maps.find(map=>map.id==='neon');
     ui.mode=modes.find(mode=>mode.id==='sprint');
     ui.vehicle=vehicles.find(vehicle=>vehicle.kind==='bike');
-    ui.start();
+    await ui.start();
     check(g.actors.length===6 && g.actors.every(actor=>actor.spec.kind==='bike'),
       'A motorcycle meet has six motorcycle riders');
     check(new Set(g.actors.map(actor=>actor.spec.id)).size===6,'Each motorcycle has a distinct rider and machine');
     // Enter through the game loop. A direct updatePlayer() call alone bypasses
     // the production collision/timing phase and can hide a broken pickup.
-    ui.vehicle=vehicles[0];ui.mode=modes.find(mode=>mode.id==='time');ui.start();g.phase='play';
+    ui.vehicle=vehicles[0];ui.mode=modes.find(mode=>mode.id==='time');await ui.start();g.phase='play';
     const hero=g.player, bottle=g.bottles.items[0], dt=1/60;
     const aim=new Vector3(Math.sin(bottle.yaw),0,Math.cos(bottle.yaw));
     hero.mesh.position.set(bottle.x-aim.x*8,bottle.y,bottle.z-aim.z*8);
@@ -567,7 +571,7 @@ try {
     const original=Object.getOwnPropertyDescriptor(navigator,'getGamepads');
     try {
       for(const throttle of [.25,1]){
-        ui.map=maps[0];ui.mode=modes.find(m=>m.id==='time');ui.vehicle=vehicles[0];ui.start();g.phase='play';
+        ui.map=maps[0];ui.mode=modes.find(m=>m.id==='time');ui.vehicle=vehicles[0];await ui.start();g.phase='play';
         const pad={axes:[0,0],buttons:Array.from({length:17},()=>({value:0,pressed:false}))};pad.buttons[7].value=throttle;
         Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
         for(let i=0;i<60;i++)g.updatePlayer(1/60);

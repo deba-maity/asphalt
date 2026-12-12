@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {warmDraws,warmDirectionalShadows} from "./course-warmup.js";
+import {warmDraws,warmDirectionalShadows,waitForPicture} from "./course-warmup.js";
 import {GroundedSkybox} from "three/addons/objects/GroundedSkybox.js";
 import {filmLight} from "./film-light.js";
 import {stagedPhoto} from "./film-photo.js";
@@ -70,6 +70,7 @@ export class GetawayCurb {
     try{
       renderer.shadowMap.enabled=!game.lowPower;
       if(!this.shaderStep || this.warmCar!==car){
+        this.readyShaders=false;
         const room=new THREE.Scene(),cam=new THREE.PerspectiveCamera();cam.layers.enableAll();
         room.environment=this.light;room.children=[this.key,this.rim,this.fill,crew.reflector];
         const props=[car,this.group,crew.props.bag,...crew.actors.map(a=>a.root)];
@@ -81,6 +82,44 @@ export class GetawayCurb {
       }
       if(this.shaderStep()){this.shaderStep=null;this.readyShaders=true;}
     }finally{renderer.shadowMap.enabled=previous;}
+  }
+
+  preparePicture(game,crew){
+    if(this.pictureReady || this.pendingPicture || !this.readyShaders)return;
+    const renderer=game.renderer;
+    if(!this.picture){
+      const draws=[];
+      for(const root of [this.group,crew.rigCar,crew.group])root.traverseVisible(mesh=>{
+        if(mesh.geometry && mesh.material)draws.push([mesh,mesh.layers.mask]);
+      });
+      this.picture={draws,first:0,scissor:new THREE.Vector4()};
+    }
+    const work=this.picture,{draws,first}=work;
+    if(first>=draws.length){
+      this.render(game,crew);this.pendingPicture=work;
+      waitForPicture(renderer,()=>this.dead || this.picture!==work).finally(()=>{
+        if(this.pendingPicture!==work)return;
+        this.pendingPicture=null;
+        if(!this.dead && this.picture===work){this.pictureReady=true;this.picture=null;}
+      });
+      return;
+    }
+    // The native bank shot covers the canvas. Bind a few real getaway
+    // meshes at a time, then leave a complete garage frame under the cut.
+    const end=Math.min(first+6,draws.length),clipped=renderer.getScissorTest();
+    renderer.getScissor(work.scissor);
+    try{
+      for(let i=0;i<draws.length;i++)if(i<first || i>=end)draws[i][0].layers.disable(curbLayer);
+      renderer.setScissor(0,0,2,2);renderer.setScissorTest(true);
+      this.render(game,crew);
+    }finally{
+      for(const [mesh,mask] of draws)mesh.layers.mask=mask;
+      renderer.setScissor(work.scissor);renderer.setScissorTest(clipped);
+    }
+    work.first=end;this.pendingPicture=work;
+    waitForPicture(renderer,()=>this.dead || this.picture!==work).finally(()=>{
+      if(this.pendingPicture===work)this.pendingPicture=null;
+    });
   }
 
   render(game,crew){
@@ -143,6 +182,7 @@ export class GetawayCurb {
     return true;
   }
   hide(){
+    this.picture=null;this.pendingPicture=null;this.pictureReady=false;
     this.group.visible=false;
     for(const [obj,mask] of this.enabled)obj.layers.mask=mask;
     this.enabled.length=0;

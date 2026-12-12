@@ -148,8 +148,24 @@ export function updateRider(data, speed, steering, boosting, braking, dt, time=0
   const seatLift=(data.saddleY??1.34)-1.34-.032;
   const hip = r.hips.position.set(r.lean * .105 - r.footDown * .035, .70+seatLift+.13*r.standing, hipZ + r.brace * .035-.055*r.standing);
   if(data.pillion){
-    data.pillion.rotation.z=r.lean*.075;data.pillion.rotation.x=-r.tuck*.30;
-    data.pillion.position.set(r.lean*.075,hip.y+.095,hip.z+.46);
+    const pressure=data.nitroPressure??Number(boosting);
+    const acceleration=THREE.MathUtils.clamp((speed-(r.priorPillionSpeed??speed))/Math.max(dt,.001),-18,19);
+    r.priorPillionSpeed=speed;
+    r.pillionLoad=damp(r.pillionLoad||0,acceleration/19,5,dt);
+    r.pillionBank=damp(r.pillionBank||0,r.lean,3.9,dt);
+    r.windTuck=damp(r.windTuck||0,THREE.MathUtils.smoothstep(pace,6,35),3.8,dt);
+    if(pressure<.07)r.boostArmed=true;
+    if(r.boostArmed!==false && pressure>.18 && boosting && acceleration>1.2 && speed>2){
+      r.startleAge=0;r.boostArmed=false;
+    }
+    r.startleAge=(r.startleAge??3)+dt;
+    const age=r.startleAge,smooth=THREE.MathUtils.smoothstep;
+    r.startle=smooth(age,0,.16)*(1-smooth(age,.19,.51));
+    r.clutch=damp(r.clutch||0,pressure*smooth(age,.16,.65),6,dt);
+    r.followGrip=damp(r.followGrip||0,r.clutch,6,dt);
+    data.pillion.rotation.z=r.pillionBank*.075;
+    data.pillion.rotation.x=-r.tuck*.30+r.startle*.08-r.clutch*.13;
+    data.pillion.position.set(r.pillionBank*.075,hip.y+.095,hip.z+.46+.018*r.pillionLoad);
   }
   shoulder.set(
     r.lean * .205, 1.10 + breathing + seatLift + upright + .079*r.standing - r.tuck * .68 + r.brace * .085, hipZ - .48 + upright*.65 - r.tuck + r.brace * .11,

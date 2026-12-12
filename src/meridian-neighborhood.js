@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import plans from "./models/neighborhood.json";
 
-const textureURL=new URL("./architecture/neighborhood.webp",import.meta.url).href;
+import {districtTexture,meridianFacades} from "./district-images.js";
 const cityTiles=new Map();
 
 // Four photographed elevations share a sheet with the tar and stone details.
@@ -85,7 +85,7 @@ function neighborhoodTiles(compact) {
 }
 
 export function addNeighborhood(world) {
-  const atlas=new THREE.TextureLoader().load(textureURL);
+  const atlas=districtTexture(meridianFacades,"#777");
   atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=2;
   const material=world.basic({map:atlas,vertexColors:true,color:0xc4bfc4});
   for(const lot of plans[world.lowPower?"compact":"full"]){

@@ -9,8 +9,8 @@ import {createVehicle,loadVehicleDetail,alignVehicleToSurface,disposeVehicle,sea
 import {rigBoardingDoors} from "./boarding-doors.js";
 import {loadDuet,loadStreetPerformances} from "./dance-duet.js";
 
-import {sceneBuildTurns,warmDraws,warmDirectionalShadows,waitForPicture} from "./course-warmup.js";
-import {prepareRoadHelmet} from "./riding-helmet.js";
+import {retireDraws,sceneBuildTurns,warmDraws,warmDirectionalShadows,waitForPicture} from "./course-warmup.js";
+import {prepareRoadHelmet,parkRoadHelmet,passParkedHelmet} from "./riding-helmet.js";
 import {createCinematicLens} from "./cinematic-lens.js";
 import {dressDeck} from "./meet-deck.js";
 import {buildMarlow} from "./marlow-entrance.js";
@@ -49,7 +49,7 @@ function stepRate(t,start,end){
 }
 
 // Metres, seconds and a common ground plane keep the close-ups continuous with the wide shots.
-export async function createStreetFilm(canvas,{spec,color,person,compact=false,balanced=false,capture=false,opening=false,won=false,cancelled}){
+export async function createStreetFilm(canvas,{spec,color,person,compact=false,balanced=false,capture=false,opening=false,won=false,waitForSet,cancelled}){
   const leadRole=person?.id||"mira";
   const crew=["vega","hana","sable","noor","jules","mira"].filter(id=>id!==leadRole);
   const crowdRoles=["driver",leadRole,crew[0],"courier",crew[1],crew[2],crew[3],crew[4]];
@@ -69,11 +69,15 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
   };
   let doors,soles,water,cabin,extrasCrowd,porter,service,dead=false;
   function dispose(){
-    if(dead)return;dead=true;service?.dispose();porter?.dispose();extrasCrowd?.dispose();water?.dispose();cabin?.dispose();doors?.dispose();soles?.dispose();
-    for(const actor of actors)actor.dispose();
-    for(const car of cars)disposeVehicle(car);
-    for(const item of new Set([...geometries,...materials,...textures]))item.dispose();
-    lens?.dispose();shadowKey?.shadow.dispose();if(renderer)releaseFilmRenderer(renderer);
+    if(dead)return;dead=true;
+    const release=()=>{
+      service?.dispose();porter?.dispose();extrasCrowd?.dispose();water?.dispose();cabin?.dispose();doors?.dispose();soles?.dispose();
+      for(const actor of actors)actor.dispose();
+      for(const car of cars)disposeVehicle(car);
+      for(const item of new Set([...geometries,...materials,...textures]))item.dispose();
+      lens?.dispose();shadowKey?.shadow.dispose();if(renderer)releaseFilmRenderer(renderer);
+    };
+    if(renderer)retireDraws(renderer,release);else release();
   }
   try{
     const hasLobby=!opening && !!person;
@@ -93,6 +97,9 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       if(i<crowdRoles.length)actors.push(result.value);
       else if(i<crowdRoles.length+plates.length)textures.push(result.value);
     }
+    // Compact devices can load the cast while racing. Build the hotel and
+    // acquire its WebGL context while the finish photo is on screen.
+    if(waitForSet)await waitForSet;
     if(cancelled?.()){dispose();return null;}
     const failed=[...assets,...performances].find(a=>a.status==="rejected");if(failed)throw failed.reason;
     // A car or course can change during a download. Allocate the GPU context
@@ -119,6 +126,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     }
     const spectators=curbSpectators();if(opening)spectators.push(...pubSpectators());
     extrasCrowd=raceSideline(scene,spectators,renderer);
+    if(beforeRig && !await beforeRig()){dispose();return null;}
     const entrance=hasLobby?buildMarlow(hotel,hotelMap,lobbyMap,{brassMap,pavingMap,tileMap,mesh,std,basic,geometries},porter):null;
     const skyFill=new THREE.HemisphereLight(0xe7dcde,0x443940,.88),rigLights=[];
     scene.add(skyFill);
@@ -231,6 +239,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     mesh(phone,new THREE.BoxGeometry(.075,.15,.014),steel);
     mesh(phone,new THREE.PlaneGeometry(.065,.135),basic(0x889caf),0,0,.008);
 
+    if(beforeRig && !await beforeRig()){dispose();return null;}
     const car=createVehicle(spec,color,false,!!heroDetail),parked=createVehicle(extras,opening?"#376d51":"#713c52");
     cars.push(car,parked);scene.add(car);party.add(parked);
     car.rotation.y=Math.PI/2;parked.rotation.y=.73;parked.position.set(-7.55,0,-5.48);
@@ -274,7 +283,8 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     const cups=places.slice(0,actors.length-3).map(loc=>loc[3]==="drink"?makeCup():null);
     const local=v(),look=v(),joined=v(),driver=actors[0];let guest=actors[1];
     cabin=doors?cabinPerformance(car,doors):null;
-    const ending=finishPerformances(takes,driver,actors[3],guest);
+    if(beforeRig && !await beforeRig()){dispose();return null;}
+    const ending=opening?null:finishPerformances(takes,driver,actors[3],guest);
     const kissPerformance=!opening && person?victoryKiss(driver,guest,samplePerson):null;
     let kiss=won?kissPerformance:null;
     const front=spec.kind==="bike"?.57:doors.halfWidth+.43;
@@ -371,6 +381,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       if(state){greeting.x=state.x;greeting.z=state.z;leftPub=true;}
       if(chosen){
         const other=people.get(chosen.id),i=actors.indexOf(other);
+        if(motorcycle)passParkedHelmet(guest,other,car);
         coDriverMark.x=other.root.position.x;coDriverMark.z=other.root.position.z;
         [actors[1],actors[i]]=[other,guest];guest=other;
         if(biker && chosen.id!==person?.id){if(pillion)pillion.visible=false;pillion=seatBikePassenger(car,chosen);}
@@ -567,12 +578,16 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       focusDistance=Math.hypot(tx-x,ty-y,tz-z);
       camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);camera.fov=fov;camera.updateProjectionMatrix();
     }
-    function draw(kind,t,sequence=streetSequence(person),cue=null,reduced=false,liveLine=null){
+    function draw(kind,t,sequence=streetSequence(person),cue=null,reduced=false,liveLine=null,poseOnly=false){
       cabin?.reset();
       const finish=kind==="finish",carrying=finish && !!kiss && t>=liftStart,inHotel=carrying && t>=hotelCut;
       const entry=opening && !finish && !leftPub && !person && !pub.state && t<=2.16;
       entryWalk.age=t;
       const walking=pub.state || (entry?entryWalk:null);
+      if(motorcycle){
+        if(!finish && (walking || t<sequence.board) || finish && t>=6.05)parkRoadHelmet(driver,car,false);
+        if(!finish && (walking || t<sequence.board) || finish && (!person || t>=4.89))parkRoadHelmet(guest,car,true);
+      }
       party.visible=!inHotel;hotel.visible=inHotel;extraShadow.visible=!inHotel;
       car.visible=!inHotel;for(const c of cups)if(c)c.visible=!inHotel;
       phone.visible=false;if(handset)handset.phone.visible=false;headphones.visible=!inHotel;
@@ -673,6 +688,12 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
           const u=reduced?.52:smooth(t,2.02,3.92);
           const a=actors[2].root.position,b=actors[3].root.position,x=(a.x+b.x)*.5,z=(a.z+b.z)*.5;
           cameraAt(x-2.16+.67*u,.98+.49*u,z+1.93+.37*u,x,1.05+.18*u,z,45);
+        }else if(kind==="pub-intro" && t<5.67){
+          const move=smooth(t,3.92,5.67);
+          cameraAt(2.16+.22*move,1.61+.045*move,-5.10-.16*move,3.46,1.38,-6.91,camera.aspect<1?46:36);
+        }else if(kind==="pub-intro"){
+          const move=smooth(t,5.67,6.93);
+          cameraAt(-4.35+.29*move,1.58+.04*move,1.16-.17*move,-.81,1.27,-4.15,camera.aspect<1?58:47);
         }else if(t<7.35){
           const u=reduced?.50:approach,p=driver.root.position;
           cameraAt(p.x-.52-.18*u,1.49+.16*u,p.z+1.64+.30*u,lerp(p.x,guestX,.71),1.33,lerp(p.z,guestZ,.71),47);
@@ -700,9 +721,13 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
         }else if(t<grid){
           const u=smooth(t,board,grid);
           if(motorcycle){
-            const rear=smooth(t,board+1.26,board+2.65);
-            // Track the passenger from the aisle between the bikes and the moving grid.
-            cameraAt(-1.58+.64*rear,1.24+.14*u,2.79-.12*u,.99+.32*rear,1.04,partyCarZ+.02,49);
+            if(person && t>=board+1.22){
+              // Stay broadside so her shoulder never hides the spare on the
+              // tail. Follow it up to her eyes, then settle back onto the bike.
+              const lift=smooth(t,board+1.62,board+2.70),settled=smooth(t,board+2.90,grid);
+              cameraAt(.85+.18*lift+.09*settled,1.64+.09*lift,3.68-.12*settled,
+                1.45+.04*lift-.19*settled,1.09+.12*lift-.14*settled,partyCarZ+.29,50+2*settled);
+            }else cameraAt(-1.58+.23*u,1.24+.14*u,2.79-.12*u,.99+.16*u,1.04,partyCarZ+.02,49);
           }else cameraAt(-2.31+.29*u,1.36,4.01-.22*u,1.05+.12*u,1.03,partyCarZ,43);
         }
       }else if(walking && !finish){
@@ -998,10 +1023,12 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       if(!inHotel)water.draw(t,{opening:!finish,launch:0,arrival:finish?t:0,
         mirrorVisible:finish?t<1.91 || t>3.05 && t<10.26:t<1.14 || t>=2.02 && t<7.35,
         reduced,height:renderer.domElement.height});
-      if(lens){
-        const fStop=walking?(walking.partner?9:5):inHotel?8:finish?7:t<3.92?8:t>=sequence.depart?5:11.0;
-        lens.render(scene,camera,focusDistance,fStop);
-      }else renderer.render(scene,camera);
+      const fStop=walking?(walking.partner?9:5):inHotel?8:finish?7:t<3.92?8:t>=sequence.depart?5:11.0;
+      if(poseOnly)return fStop;
+      expose(fStop);
+    }
+    function expose(fStop){
+      if(lens)lens.render(scene,camera,focusDistance,fStop);else renderer.render(scene,camera);
     }
     function resize(w,h){
       // Preserve the horizontal composition on wide displays. Portrait cameras follow the active pair.
@@ -1015,26 +1042,64 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
       if(reframed){camera.aspect=aspect;camera.updateProjectionMatrix();}
       return resized || reframed;
     }
+    const warmViewport=new THREE.Vector4();
+    function smallExposure(fStop){
+      // The same actors, shaders and textures enter the GPU at the shot's
+      // true aspect. Keep hidden fill small while a different camera is live.
+      renderer.getViewport(warmViewport);
+      const scale=Math.min(1,208/Math.max(warmViewport.z,warmViewport.w));
+      renderer.setViewport(0,0,Math.max(1,Math.round(warmViewport.z*scale)),Math.max(1,Math.round(warmViewport.w*scale)));
+      try{expose(fStop);}finally{renderer.setViewport(warmViewport);}
+    }
+    function rehearse(kind,t,sequence){
+      smallExposure(draw(kind,t,sequence,null,false,null,true));
+    }
+    function shotMeshes(){
+      const meshes=[];
+      scene.traverseVisible(object=>{
+        if(object.geometry && object.material && camera.layers.test(object.layers))meshes.push(object);
+      });
+      return meshes;
+    }
     // The street uses a moving spot. Behind the hotel doors a point light
     // replaces it. Both light lists need their own linked material variants.
-    let finishStep=person?0:2, warmShot=null;
-    function prepareFinish(){
-      if(finishStep===4)return true;
-      if(finishStep===1 || finishStep===3){
-        draw("finish",finishStep===1 && person?hotelCut+.1:0);
-        finishStep++;
-        return finishStep===4;
+    // The cabin insert and the mid-dismount helmet transfer expose different
+    // surfaces from either parked pose. The porter opens a second lobby view.
+    const vehicleInsert=motorcycle?4.14:2.35;
+    const streetViews=[0,1.48,vehicleInsert,5.35,7.62,...(person?[11.42,13.82,17.62]:[10.37])];
+    const lobbyViews=person?[hotelCut+.1,20.22,21.06,22.52,24.16]:[];
+    const finishSets=person?[lobbyViews,streetViews]:[streetViews];
+    let viewIndex=0,warmShot=null;
+    const visibleInSet=new Set();
+    function linkFinish(behindRace){
+      const views=finishSets[0];
+      if(!views)return true;
+      // Limit compilation to what can appear in this light setup. Walking
+      // through the hidden set would link the entire hotel against street lights.
+      if(viewIndex<views.length){
+        draw("finish",views[viewIndex++],undefined,null,false,null,true);
+        for(const mesh of shotMeshes())visibleInSet.add(mesh);
+        return false;
       }
       if(!warmShot){
-        const interior=finishStep===0 && !!person;
-        party.visible=!interior;hotel.visible=interior;
-        const subjects=interior?scene.children.filter(object=>object!==party && object!==car):[scene];
-        const shadows=warmDirectionalShadows(renderer,scene,camera,subjects,materials);
-        const colour=warmDraws(renderer,scene,camera,subjects,lens?.compile);
-        warmShot=()=>shadows() && colour();
+        const shadows=warmDirectionalShadows(renderer,scene,camera,visibleInSet,materials,true);
+        const colour=warmDraws(renderer,scene,camera,visibleInSet,lens?.compile,[],true);
+        warmShot=smallBatch=>shadows(smallBatch) && colour(smallBatch);
       }
-      if(warmShot()){warmShot=null;finishStep++;}
-      return false;
+      if(!warmShot(behindRace))return false;
+      finishSets.shift();visibleInSet.clear();viewIndex=0;warmShot=null;
+      return !finishSets.length;
+    }
+    async function exposeFinish(){
+      // Integrated drivers can spend a full video frame or more building a
+      // pipeline on its first actual draw, even after successful linking.
+      // Complete those draws under the finish cover before its clock starts.
+      const times=won && person?[...lobbyViews,...streetViews]:[0,1.48,vehicleInsert,5.35,7.62,person?11.65:10.37];
+      for(const time of times){
+        if(dead || cancelled?.())return;
+        rehearse("finish",time);
+        await waitForPicture(renderer,()=>dead || !!cancelled?.());
+      }
     }
     let warmOpening=null;
     function prepareOpening(behindMenu=false){
@@ -1050,7 +1115,7 @@ export async function createStreetFilm(canvas,{spec,color,person,compact=false,b
     await extrasCrowd?.ready;
     extrasCrowd?.reveal();
     if(cancelled?.()){dispose();return null;}
-    return {draw,resize,pub,driver,...(capture?{camera,guests:people}:{}),get companion(){return person?guest:null;},selectPartner,dispose,prepareFinish,prepareOpening,
+    return {draw,rehearse,resize,pub,driver,...(capture?{camera,guests:people}:{}),get companion(){return person?guest:null;},selectPartner,dispose,linkFinish,exposeFinish,prepareOpening,
       waitForPicture:()=>waitForPicture(renderer,()=>dead || !!cancelled?.()),
       outcome(value){won=value;kiss=won?kissPerformance:null;}};
   }catch(error){dispose();throw error;}

@@ -1,7 +1,7 @@
 import {shoeSounds} from "./footsteps.js";
 import {heightBesideVehicle} from "./road-projection.js";
 import {motorcyclePerformance} from "./motorcycle-performance.js";
-import {prepareRoadHelmet} from "./riding-helmet.js";
+import {prepareRoadHelmet,parkRoadHelmet} from "./riding-helmet.js";
 import * as THREE from "three";
 import {seatAt} from "./getaway-cast.js";
 import {takeBankOpening} from "./bank-opening.js";
@@ -18,17 +18,24 @@ const saddleSound=new URL("./cinematic/getaway-saddle.mp3",import.meta.url).href
 
 // The bank and curb share the same two performers and holdall. The curb uses the player's vehicle.
 export class GetawayBoarding {
-  constructor(world){
+  constructor(world,recordedBank=false){
     this.cast=takeBankOpening();this.shoes=shoeSounds();
     const {group,actors,props}=this.cast;this.group=group;this.actors=actors;this.props=props;
     world.group.add(group);this.closed=false;
     this.reflector=new THREE.PointLight(0x7398d8,0,9,2);this.group.add(this.reflector);
     this.local=new THREE.Vector3();this.point=new THREE.Vector3();this.heading=new THREE.Vector3();this.grip=new THREE.Vector3();this.seatTarget=new THREE.Vector3();this.sole=new THREE.Vector3();
     this.curb=new GetawayCurb(world);
-    this.bankLoading=true;
+    this.recordedBank=recordedBank;this.bankLoading=false;
     this.ready=this.cast.ready.then(()=>{
       if(!this.closed && this.curb.group.visible)for(const actor of this.actors)if(actor)this.curb.include(actor.root);
     });
+    if(!recordedBank)this.loadBank();
+  }
+  loadBank(){
+    this.recordedBank=false;
+    if(this.rehearsed)this.stow(false);
+    if(this.bankLoading || this.bank)return;
+    this.bankLoading=true;
     this.cast.interior.then(bank=>{if(!this.closed)this.bank=bank;this.bankLoading=false;});
   }
 
@@ -40,18 +47,27 @@ export class GetawayBoarding {
     this.sound.preload="auto";this.sound.volume=.79;
     const model=detailed && filmFleet(spec.asset);
     if(!model)return;
+    this.waitingVehicle=true;
     model.load(true).then(()=>{
       if(this.closed)return;
       this.hero=createVehicle(spec,color,false,true);
       this.hero.visible=false;this.group.parent.add(this.hero);
-    }).catch(()=>{});
+    }).catch(()=>{}).finally(()=>{this.waitingVehicle=false;});
   }
   prepareDoors(car){
     if(this.preparedCar===car)return;
     this.preparedDoors?.dispose();this.preparedCar=car;
     this.preparedDoors=car.userData.spec.kind==="bike"?null:rigBoardingDoors(car);
   }
-  stage(game,time,leaving){
+  preparePicture(game){
+    if(this.waitingVehicle || !this.recordedBank || !this.curb.readyShaders)return;
+    if(!this.rehearsed){
+      this.stage(game,0,false,true);this.rehearsed=true;
+    }
+    game.getaway.frameDeparture(game);
+    this.curb.preparePicture(game,this);
+  }
+  stage(game,time,leaving,rehearsal=false){
     this.bank?.release();
     const player=game.player,bike=player.spec.kind==="bike";
     if(this.active && this.sourceCar!==player.mesh)this.stow();
@@ -89,7 +105,7 @@ export class GetawayBoarding {
     if(this.rider)this.rider.visible=!this.actors[1] && t>2.12;
     if(this.pillion)this.pillion.visible=!this.actors[0] && t>2.36;
     for(const [i,actor] of this.actors.entries())if(actor)this.arrive(game,t,i,actor);
-    const audible=game.audio.enabled && !game.paused && !document.hidden;
+    const audible=!rehearsal && game.audio.enabled && !game.paused && !document.hidden;
     if(this.sound){
       if(!audible && !this.sound.paused)this.sound.pause();
       if(audible && Math.abs(this.sound.currentTime-t)>.26 && this.sound.readyState>=1)this.sound.currentTime=t;
@@ -155,6 +171,7 @@ export class GetawayBoarding {
     this.motorcycle.stand(rear,-1,this.local);
     const face=car.rotation.y+Math.PI;
     if(t<end){
+      parkRoadHelmet(actor,car,rear);
       this.point.set(-remain*(rear?.54:.26),0,remain*distance).applyQuaternion(car.quaternion);
       actor.root.position.copy(this.local).add(this.point);
       actor.root.position.y=heightBesideVehicle(player,actor.root.position)+.003;
@@ -252,9 +269,12 @@ export class GetawayBoarding {
     if(paused){this.sound?.pause();this.shoes.pause();}else this.soundBlocked=false;
   }
   stow(riding=true){
-    this.bank?.release();this.shoes.pause();
+    this.bank?.release();this.shoes.pause();this.rehearsed=false;
     if(!this.active)return;
     this.sound?.pause();this.active=false;this.group.visible=false;this.curb.hide();this.doors?.dispose();this.doors=null;
+    for(const actor of this.actors)if(actor?.roadHelmet?.parent===this.rigCar){
+      actor.root.add(actor.roadHelmet);actor.roadHelmet.visible=false;
+    }
     if(this.rider)this.rider.visible=riding;
     if(this.pillion)this.pillion.visible=riding;
     this.motorcycle=null;

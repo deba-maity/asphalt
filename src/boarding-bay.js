@@ -7,7 +7,7 @@ import {rigBoardingDoors} from "./boarding-doors.js";
 import {pixelRatioFor,presentationDeadline} from "./timing.js";
 import {warmDraws} from "./course-warmup.js";
 import {stagedPhoto} from "./film-photo.js";
-import {prepareRoadHelmet} from "./riding-helmet.js";
+import {parkRoadHelmet} from "./riding-helmet.js";
 
 const bayPlate=new URL("./cinematic/yard-front.webp",import.meta.url).href;
 const asphalt=new URL("./architecture/asphalt.webp",import.meta.url).href;
@@ -122,7 +122,7 @@ export function openBoardingBay(layer,game,{spec,color,person,back,ready}) {
     loads.push(getawayPerformer(role).then(actor=>{
       if(closed){actor.dispose();return;}
       if(role==="driver")actorDriver=actor;else actorGuest=actor;
-      if(bike)prepareRoadHelmet(actor);
+      if(bike)parkRoadHelmet(actor,car,role!=="driver");
       scene.add(actor.root);
     }));
   }

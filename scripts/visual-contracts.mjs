@@ -53,6 +53,40 @@ try {
     }
     sampleSwatch(0);await loaded;sampleSwatch(1);
     texture.dispose();plane.dispose();swatchMat.dispose();
+    // Read the actual post-process pixels. The same movement should stretch
+    // peripheral markings while keeping the rider and brake light sharp.
+    const {nitroLens}=await import('/src/nitro-lens.js');
+    const exposure=nitroLens(renderer),surface=new THREE.Scene(),quad=new THREE.PlaneGeometry(2,2);
+    const bands=new THREE.ShaderMaterial({vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader:'void main(){float light=step(.5,fract(gl_FragCoord.x/7.));gl_FragColor=vec4(vec3(light),1.);}'});
+    surface.add(new THREE.Mesh(quad,bands));
+    const view=new THREE.PerspectiveCamera(60,1.6,.1,200);view.position.set(0,2,5.7);view.lookAt(0,1.1,-2);view.updateMatrixWorld();
+    const rider={mesh:new THREE.Group(),spec:{kind:"bike"},speed:36,nitroPressure:0,velocityX:0,velocityZ:-36};
+    function readExposure(width,height){
+      renderer.render(surface,ortho);exposure.render(rider,view);
+      const pixels=new Uint8Array(width*height*4);
+      gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;
+    }
+    const exposureResults=[];
+    for(const [width,height] of [[480,300],[240,450]]){
+      renderer.setSize(width,height);view.aspect=width/height;view.updateProjectionMatrix();
+      rider.nitroPressure=0;const dry=readExposure(width,height);
+      rider.nitroPressure=1;rider.speed=0;const stationary=readExposure(width,height);
+      rider.speed=36;const wet=readExposure(width,height);let edgeTotal=0,edgePixels=0,centreChange=0;
+      const eye=new THREE.Vector3(0,1.08,0).project(view);
+      const centreX=(eye.x+1)*width/2,centreY=(eye.y+1)*height/2;
+      for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+        const i=(y*width+x)*4,change=Math.abs(wet[i]-dry[i]);
+        if(dry[i]!==stationary[i])throw Error("Road exposure at a standstill");
+        if((x<width*.13 || x>width*.87) && y>height*.20 && y<height*.75){edgeTotal+=change;edgePixels++;}
+        if(Math.abs(x-centreX)<height*.065 && Math.abs(y-centreY)<height*.075)centreChange=Math.max(centreChange,change);
+      }
+      const edgeMean=edgeTotal/edgePixels;exposureResults.push({width,height,edgeMean,centreChange});
+      if(edgeMean<8 || centreChange>1 || gl.getError()!==gl.NO_ERROR)
+        throw Error("Nitro exposure lost its peripheral trail or softened the rider: "+JSON.stringify(exposureResults));
+    }
+    renderer.setSize(480,300);
+    exposure.dispose();quad.dispose();bands.dispose();
     const trafficScene=new THREE.Scene(),trafficCamera=new THREE.PerspectiveCamera(37,1.6,.1,50);
     trafficScene.add(new THREE.HemisphereLight(0xffffff,0x444444,.7));
     trafficCamera.position.set(0,1.15,5.9);trafficCamera.lookAt(0,.84,0);
@@ -216,6 +250,30 @@ try {
     Game.prototype.updateCamera.call(chase,1/60);
     if(chase.lookingBack || chase.camera.position.z<=chase.player.mesh.position.z)
       throw Error("Releasing the rear-view control must restore the chase camera");
+    const boostShots=[];
+    for(const rate of [30,60,120]){
+      const test={...chase,reducedMotion:false,cameraReady:false,boostPull:0,cameraAnchor:new THREE.Vector3(),
+        cameraLook:new THREE.Vector3(),cameraVelocity:new THREE.Vector3(),camera:new THREE.PerspectiveCamera(57,1.6,.1,250),
+        player:{mesh:new THREE.Group(),spec:{kind:"bike"},speed:31,nitroPressure:0,nitroSpool:0}};
+      const step=()=>Game.prototype.updateCamera.call(test,1/rate);
+      for(let i=0;i<2*rate;i++)step();
+      const base=test.camera.fov,back=test.camera.position.z,sequence=[];
+      for(let i=1;i<=2*rate;i++){
+        const t=i/rate;test.player.boosting=true;test.player.nitroSpool=Math.min(1,t*2.2);
+        test.player.nitroPressure=Math.min(1,t*.92);const last=test.camera.fov;step();
+        if(Math.abs(last-test.camera.fov)>.71)throw Error("Abrupt nitro change in field of view");
+        if(i===Math.round(rate*.4) || i===2*rate)sequence.push(test.camera.fov-base);
+      }
+      if(sequence[0]<.5 || sequence[0]>sequence[1] || test.camera.position.z-back<.30)throw Error("Missing camera pull on boost");
+      test.player.boosting=false;test.player.nitroSpool=test.player.nitroPressure=0;
+      for(let i=0;i<2*rate;i++)step();
+      if(Math.abs(test.camera.fov-base)>.03 || Math.abs(test.camera.position.z-back)>.02)throw Error("TPP did not settle after boost");
+      test.reducedMotion=true;test.player.nitroPressure=test.player.nitroSpool=1;test.player.boosting=true;
+      for(let i=0;i<2*rate;i++)step();
+      if(Math.abs(test.camera.fov-57)>.02 || Math.abs(test.camera.position.z-back)>.02)throw Error("Reduced motion introduced camera pull");
+      boostShots.push(sequence);
+    }
+    if(Math.abs(boostShots[0][0]-boostShots[2][0])>.18)throw Error("Boost response changes with refresh rate");
     const streetCar=createVehicle(vehicles.find(v=>v.id==="car3"));
     scene.add(streetCar);
     camera.position.set(5,3,-8);camera.lookAt(0,.6,0);renderer.render(scene,camera);
@@ -271,7 +329,7 @@ try {
       renderer.getPixelRatio()!==.7) throw Error('Photo resolution, navigation overlay or restored race buffer: '+JSON.stringify(exposures));
     const shaders=renderer.info.programs.length;
     effects.dispose();skids.dispose();disposeVehicle(car);renderer.dispose();renderer.forceContextLoss();
-    return {fleet:results,triangles:{near,far,closeStreet,farStreet},shaders,scope:'Software-rendered asset contracts; no desktop window, native GPU or driving acceptance'};
+    return {fleet:results,triangles:{near,far,closeStreet,farStreet},exposureResults,shaders,scope:'Software-rendered asset contracts; no desktop window, native GPU or driving acceptance'};
   });
   assert.deepEqual(errors,[],'No shader or browser errors');
   await mkdir('artifacts',{recursive:true});await writeFile('artifacts/visual-contracts.json',JSON.stringify(report,null,2));

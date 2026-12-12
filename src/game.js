@@ -5,10 +5,11 @@ import { TrafficPasses } from "./traffic-passes.js";
 import { openingDuration,getawayBeat } from "./getaway-timeline.js";
 import { eventLaps } from "./race-format.js";
 import { advanceService, beginService, paintPitBoxes, serviceRemaining } from "./pit-lane.js";
-import {courseWarmup,warmDraws,warmGridGeometry,warmTextures} from "./course-warmup.js";
+import {courseWarmup,retireDraws,sceneBuildTurns,warmDraws,warmGridGeometry,warmTextures,waitForPicture} from "./course-warmup.js";
 import {startGrid} from "./start-grid.js";
 import { courseFlag } from "./finish-marshal.js";
 import { storage } from "./storage.js";
+import {filmPhotoTexture} from "./film-photo.js";
 import { PaceLap } from "./pace-lap.js";
 import { PursuitHeat, breakawayDistance, breakawaySeconds } from "./pursuit-heat.js";
 import { nearestPointOnPath } from "./road-projection.js";
@@ -39,6 +40,8 @@ import { QUALITY, createEnvironment } from "./rendering.js";
 import {RendererResources} from "./renderer-resources.js";
 import { FixedClock, damp, spring, pixelRatioFor, presentationDeadline } from "./timing.js";
 import { addNitroPickups } from "./nitro-pickups.js";
+import {nitroLens} from "./nitro-lens.js";
+import {racePassenger} from "./race-passenger.js";
 import { scoreDrift, driveStep } from "./driving.js";
 import { createCrewDare } from "./crew-dare.js";
 import { Tachometer } from "./tachometer.js";
@@ -51,6 +54,8 @@ import { rivalDrivers, rivalPassenger, passengerById } from "./street-meet.js";
 const clamp = THREE.MathUtils.clamp;
 const chasePosition = new THREE.Vector3();
 const chaseAim = new THREE.Vector3();
+const riderFrustum=new THREE.Frustum(),riderProjection=new THREE.Matrix4();
+const riderBounds=new THREE.Sphere(new THREE.Vector3(),3.1);
 
 function contactMass(actor) {
   return ({bike: .55, heavy: 2.1, monster: 2.4})[actor.spec.kind] || 1;
@@ -141,6 +146,7 @@ export class Game {
       this.applyRenderScale();
 
       this.renderer.setSize(innerWidth, innerHeight);
+      this.speedLens?.prepare();
       if (this.running && this.paused) this.renderScene();
     };
 
@@ -183,6 +189,14 @@ export class Game {
     addEventListener("keyup", (e) => {
       this.keys[e.code] = false;
     });
+  }
+
+  setReducedMotion(reduced){
+    this.reducedMotion=reduced;this.boostPull=0;
+    if(!reduced && this.running && !this.speedLens){
+      this.speedLens=nitroLens(this.renderer);
+      this.speedLens.prepare();
+    }
   }
 
   prepareRenderer() {
@@ -490,7 +504,7 @@ export class Game {
     this.studioLighting().then(texture=>{
       if(active && scene.environment!==texture){scene.environment=texture;changedMaterials();}
     });
-    this.workshopPlate??=new THREE.TextureLoader().loadAsync(new URL("./garage/workshop.webp",import.meta.url).href)
+    this.workshopPlate??=filmPhotoTexture(new URL("./garage/workshop.webp",import.meta.url).href)
       .then(texture=>{texture.colorSpace=THREE.SRGBColorSpace;return texture;})
       .catch(()=>{this.workshopPlate=null;});
     this.workshopPlate.then(texture=>{
@@ -517,21 +531,15 @@ export class Game {
         document.removeEventListener("visibilitychange", visibility);
         observer.disconnect();
         this.gpuResources.remember(scene);
-        vehicle.userData.roadCast?.dispose();
-
-        scene.traverse((o) => {
-          if (
-            o.geometry &&
-            (!o.userData.vehiclePart || o.geometry.userData.disposeWithActor)
-          ) {
-            o.geometry.dispose?.();
-          }
-
-          if (Array.isArray(o.material)) {
-            o.material.forEach(cleanupMaterial);
-          } else {
-            cleanupMaterial(o.material);
-          }
+        // The showroom and the road use the same chassis, fittings and
+        // wardrobe. Retire just this instance before releasing the studio.
+        retireDraws(renderer,()=>{
+          disposeVehicle(vehicle);
+          scene.traverse(o=>{
+            o.geometry?.dispose();
+            if(Array.isArray(o.material))o.material.forEach(cleanupMaterial);
+            else cleanupMaterial(o.material);
+          });
         });
       },
     };
@@ -625,6 +633,8 @@ export class Game {
       await slot.ready;
       if (this.stagedGrid !== slot) return;
       if (slot.failed) { this.stop(); return this.start(config); }
+      await this.presentGrid();
+      if(this.stagedGrid!==slot)return;
       this.stagedGrid = null;
       this.activateRun();
       return;
@@ -665,17 +675,20 @@ export class Game {
     this.cameraVelocity.set(0, 0, 0);
 
     const compactDistrict = this.qualityMode === "battery";
-    this.world = preparedWorld ?? new this.World(this.scene, config.map, compactDistrict, config.mode.id, undefined, this.qualityMode, !!staging);
-    if (staging && !preparedWorld && !await this.world.finishBuild(()=>this.stagedGrid!==staging)) return;
-    if(staging){
-      await new Promise(requestAnimationFrame);
-      if(this.pendingStart!==request)return;
-    }
+    const buildInTurns=!!staging || !config.network;
+    const buildTurn=buildInTurns?sceneBuildTurns(()=>this.pendingStart!==request):null;
+    this.world = preparedWorld ?? new this.World(this.scene, config.map, compactDistrict, config.mode.id, undefined, this.qualityMode, buildInTurns);
+    if(buildInTurns && !preparedWorld && !await this.world.finishBuild(()=>this.pendingStart!==request))return;
+    if(buildTurn && !await buildTurn())return;
     this.bottles=addNitroPickups(this.world);
     this.camera.far = QUALITY[this.qualityMode].distance + this.world.clipPadding;
     this.camera.updateProjectionMatrix();
 
     this.effects = new Effects(this.scene);
+    if(!this.reducedMotion){
+      this.speedLens=nitroLens(this.renderer);
+      this.speedLens.prepare();
+    }
     this.skids = new SkidTrails(this.scene);
     this.roadLights = new RoadLights(this.scene, config.map.id);
 
@@ -744,9 +757,10 @@ export class Game {
     this.scene.add(sun);
 
     this.scene.add(new THREE.AmbientLight(0x273149, 1.1));
+    if(buildTurn && !await buildTurn())return;
     this.player = this.makeActor(config.vehicle, config.color, false, "YOU");
-
-    this.getaway = config.mode.id === "escape" ? new this.Getaway(this.world,config.difficulty) : null;
+    if(buildTurn && !await buildTurn())return;
+    this.getaway = config.mode.id === "escape" ? new this.Getaway(this.world,config.difficulty,this.callbacks.bankReady?.()) : null;
     this.getaway?.crew.prepareVehicle(config.vehicle,config.color,!this.lowPower);
     const startGate = this.getaway?.departureGate ?? 0;
     const startLine = this.world.gateLines[startGate];
@@ -765,10 +779,11 @@ export class Game {
       this.startGrid=grid;
     }
     const ridingWith=this.getaway?{id:"courier",name:"Courier",color:"#42564e"}:passengerById(this.player.passengerId);
+    if(buildTurn && !await buildTurn())return;
     seatBikePassenger(this.player.mesh,ridingWith);
-    this.player.mesh.userData.presentRider=true;
-    dressRoadBike(this.player.mesh,this.getaway?"lookout":"driver",ridingWith?.id);
+    dressRoadBike(this.player.mesh,this.getaway?"lookout":"driver",ridingWith?.id,buildTurn);
     this.crewDare = createCrewDare(this.player.passengerId, config.mode.id);
+    this.racePassenger=competitive?racePassenger(this.player.passengerId):null;
     if (this.lapGoal() > 1) paintPitBoxes(this.world);
     if (competitive) {
       this.player.mesh.position.addScaledVector(this.world.finishForward, -2.5);
@@ -849,7 +864,30 @@ export class Game {
       }
       return;
     }
+    if(!this.getaway && (competitive || !config.network)){
+      if(!competitive){
+        const warm=courseWarmup(this);
+        while(!warm()){
+          await new Promise(requestAnimationFrame);
+          if(this.pendingStart!==request)return;
+        }
+      }
+      await this.presentGrid();
+      if(this.pendingStart!==request)return;
+    }
     this.activateRun();
+  }
+
+  async presentGrid(){
+    const request=this.pendingStart;
+    await this.player.detailReady;
+    if(this.pendingStart!==request)return;
+    await this.player.mesh.userData.roadCast?.ready;
+    if(this.pendingStart!==request)return;
+    this.player.mesh.userData.roadCast?.update(0);
+    this.updateCamera(0);
+    this.renderScene(false);
+    await waitForPicture(this.renderer,()=>this.pendingStart!==request || this.displayLost);
   }
 
   async primeGrid(staging) {
@@ -862,10 +900,9 @@ export class Game {
       await new Promise(requestAnimationFrame);
       if(this.stagedGrid!==staging)return;
     }
-    const renderer=this.renderer;
     // Keep the second graphics context on a small budget while the pub or
     // boarding camera is on screen, even after the passenger has accepted.
-    if(staging.released){renderer.render(this.scene,this.camera);return;}
+    if(staging.released)return;
     await warmGridGeometry(this,()=>this.stagedGrid===staging && !staging.released);
   }
 
@@ -873,14 +910,17 @@ export class Game {
     // The vehicles can be staged before anyone leaves the pub. If the
     // driver invites somebody else, only the affected seats need redressing.
     this.startGrid.selectStarter(selected);
+    const staging=this.stagedGrid;
+    const beforeRig=sceneBuildTurns(()=>this.stagedGrid!==staging);
     for(const [index,actor] of this.actors.entries()){
       const passenger=index?rivalPassenger(index-1,selected):selected;
       if(actor.passengerId===passenger)continue;
       actor.passengerId=passenger;
       seatBikePassenger(actor.mesh,passengerById(passenger));
-      dressRoadBike(actor.mesh,index?rivalDrivers[index-1].toLowerCase():"driver",passenger);
+      dressRoadBike(actor.mesh,index?rivalDrivers[index-1].toLowerCase():"driver",passenger,beforeRig);
     }
     this.crewDare=createCrewDare(selected,this.config.mode.id);
+    this.racePassenger=racePassenger(selected);
   }
 
   activateRun() {
@@ -901,6 +941,7 @@ export class Game {
     this.keys = {};
     this.touch = {};
     this.lookingBack=this.rearPad=false;
+    this.boostPull=0;
     this.pinnedTime=0;
 
     this.audio.stop();
@@ -911,7 +952,9 @@ export class Game {
     this.pace = null;
     this.raceTiming = null;
     this.crewDare = null;
+    this.racePassenger=null;
     this.trafficPasses=null;
+    this.speedLens?.dispose();this.speedLens=null;
     this.ghost = null;
     this.skids?.dispose(); this.skids = null;
     this.roadLights?.dispose(); this.roadLights = null;
@@ -958,6 +1001,7 @@ export class Game {
 
   makeActor(spec, color, police = false, name = "DRIVER") {
     const mesh = createVehicle(spec, color, police);
+    mesh.userData.presentRider=true;
     mesh.userData.presentationFPS=this.targetFPS;
     applyStreetLighting(mesh, this.world?.streetLighting);
 
@@ -1012,7 +1056,10 @@ export class Game {
     const profile = QUALITY[this.qualityMode];
     const ratio = pixelRatioFor(innerWidth, innerHeight, devicePixelRatio || 1,
       this.renderScale, profile.pixels, profile.height);
-    if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
+    if(ratio!==this.renderer.getPixelRatio()){
+      this.renderer.setPixelRatio(ratio);
+      this.speedLens?.prepare();
+    }
   }
 
   applyQuality(choice, save = true) {
@@ -1928,6 +1975,7 @@ export class Game {
     const p = this.player;
     if (p.pit) { this.togglePause(); return; }
     this.crewDare?.settle("missed");
+    this.racePassenger?.reset();
     this.trafficPasses?.pending.clear();p.passNotice=0;
     const previous = mod(p.next - 1, this.world.route.length);
     p.cut = null;
@@ -1978,7 +2026,15 @@ export class Game {
   }
 
   renderScene(covered = this.callbacks.covered?.(this)) {
-    if (this.displayLost || covered) return;
+    if(this.displayLost)return;
+    if(this.getaway?.crew.recordedBank && getawayBeat(this)==="bank"){
+      const crew=this.getaway.crew;
+      if(!crew.curb.readyShaders || crew.curb.warmCar!==(crew.hero||this.player.mesh))crew.curb.warm(this,crew);
+      else if(!crew.roadWarm)this.warmGetawayRoad(crew);
+      else if(!crew.waitingVehicle && !crew.curb.pictureReady && !crew.curb.pendingPicture)crew.preparePicture(this);
+      return;
+    }
+    if(covered)return;
     // Resizing clears WebGL's drawing buffer. Paint the road in the same frame.
     this.applyRenderScale();
     if(this.getaway && getawayBeat(this)==="bank"){
@@ -2014,6 +2070,9 @@ export class Game {
       this.roadLights?.update(this.player, this.world);
     }
     this.renderer.render(this.scene, this.camera);
+    if(this.phase==="play" && !this.lookingBack && !this.reducedMotion && !this.player.pit){
+      this.speedLens?.render(this.player,this.camera);
+    }
   }
 
   eachMovingMesh(callback) {
@@ -2062,9 +2121,18 @@ export class Game {
         mesh.position.lerpVectors(pose.previous, pose.saved, this.clock.fraction);
         mesh.quaternion.slerpQuaternions(pose.rotation, pose.savedRotation, this.clock.fraction);
       });
-      const data=this.player.mesh.userData;
-      data.roadCast?.update(this.time+this.clock.fraction/60);
       this.updateCamera(dt);
+      this.camera.updateWorldMatrix(true,false);
+      riderFrustum.setFromProjectionMatrix(riderProjection.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
+      const pictureTime=this.time+this.clock.fraction/60;
+      for(const {mesh} of this.actors){
+        const data=mesh.userData;
+        if(!data.roadCast || !mesh.visible || !data.rider.lod.visible)continue;
+        riderBounds.center.copy(mesh.position);riderBounds.center.y+=1;
+        if(!riderFrustum.intersectsSphere(riderBounds))continue;
+        data.rider.lod.updateWorldMatrix(true,false);data.rider.lod.update(this.camera);
+        data.roadCast.update(pictureTime);
+      }
     }
     this.renderScene(covered);
     if(showRoad)this.eachMovingMesh((mesh) => {
@@ -2080,14 +2148,18 @@ export class Game {
 
   simulate(dt) {
     if (!this.running || !this.world) return;
-    const indoors=this.getaway && getawayBeat(this)==="bank" && this.getaway.crew.bank;
+    const indoors=this.getaway && getawayBeat(this)==="bank" && (this.getaway.crew.bank || this.getaway.crew.recordedBank);
     const pickupMovie=this.phase==="extraction" && this.callbacks.covered?.(this);
     if(!indoors && !pickupMovie)this.eachMovingMesh((mesh) => this.rememberPose(mesh));
     this.time += dt;
 
     const racing = this.phase === "play";
     if (this.phase === "countdown") {
-      if (!this.getaway || !this.callbacks.awaitingFilm?.(this)) this.countdown -= dt;
+      if(this.getaway?.crew.recordedBank && getawayBeat(this)==="bank"){
+        const age=openingDuration(this)-this.countdown;
+        const step=this.callbacks.bankAdvance?.(age,this.getaway.crew.curb.pictureReady);
+        if(step==null)this.getaway.crew.loadBank();else this.countdown-=step;
+      }else if (!this.getaway || !this.callbacks.awaitingFilm?.(this)) this.countdown -= dt;
       this.world.setStartingLights(this.countdown > 2 ? 1 : this.countdown > 1 ? 2 : this.countdown > 0 ? 3 : 4);
 
       const value =
@@ -2224,6 +2296,11 @@ export class Game {
         this.shake=Math.max(this.shake,.28+.72*trapped);
       } else this.pinnedTime=0;
       this.crewDare?.update(this.player, this.world, this.lapGoal(), dt);
+      this.racePassenger?.sample(this.player,this.actors,this.world,this.elapsed);
+      if(this.player.mesh.userData.rider){
+        this.player.mesh.userData.rider.call=this.racePassenger?.call;
+        this.player.mesh.userData.rider.callTime=this.elapsed;
+      }
       this.resolveRaceFinish();
       if (this.player.health <= 0) {
         this.finish("WRECKED");
@@ -2275,8 +2352,15 @@ export class Game {
     const rear=this.phase==="play" && !player.pit && !!(this.keys.KeyC || this.touch.KeyC || this.rearPad);
     if(rear!==this.lookingBack){this.cameraReady=false;this.lookingBack=rear;}
     const bike=player.spec.kind==="bike",pressure=player.nitroPressure||0;
+    const atSpeed=THREE.MathUtils.smoothstep(speed,8,26);
+    const exposure=rear || this.reducedMotion?0:atSpeed*THREE.MathUtils.smoothstep(pressure,.035,.92);
+    // A short pull on ignition precedes full pressure. The spring settles
+    // onto the regular chase boom as the exhaust and road exposure build.
+    const ignition=player.boosting && !rear && !this.reducedMotion
+      ? Math.max(0,atSpeed*THREE.MathUtils.smoothstep(player.nitroSpool||0,.025,.52)-exposure):0;
+    this.boostPull=damp(this.boostPull||0,ignition,ignition?8:5,dt);
     const boom=bike?5.35+Math.min(speed*.010,.48):7.3+Math.min(speed*.023,1.15);
-    const back=rear?(bike?-4.05:-5.8):boom-grid*(bike?1.4:2.5)+(this.reducedMotion?0:pressure*(bike?.36:.55));
+    const back=rear?(bike?-4.05:-5.8):boom-grid*(bike?1.4:2.5)+exposure*(bike?.42:.67)+this.boostPull*(bike?.31:.47);
     const lateral=grid*3.8;
     const grade = THREE.MathUtils.clamp(
       -(player.roadSlopeX || 0) * sin - (player.roadSlopeZ || 0) * cos, -.30, .30,
@@ -2315,7 +2399,7 @@ export class Game {
     }
     this.shake = Math.max(0, this.shake - dt * 2.7);
     this.camera.lookAt(target);
-    const fov=this.reducedMotion?(bike?57:63):(bike?53:59)+Math.min(speed*.14,bike?6:8)+pressure*(bike?6:7.2);
+    const fov=this.reducedMotion?(bike?57:63):(bike?53:59)+Math.min(speed*.14,bike?6:8)+exposure*(bike?6:7.2)+this.boostPull*(bike?2.7:3.4);
     this.camera.fov = damp(this.camera.fov, fov, 5, dt);
     this.camera.updateProjectionMatrix();
   }
@@ -2540,6 +2624,7 @@ export class Game {
       pace: this.pace,
       raceTiming: this.raceTiming,
       dare: this.crewDare,
+      passengerCall: this.racePassenger?.call,
       ghost: this.ghost?.visible ? this.ghost.position : null,
 
       map: this.world.map,

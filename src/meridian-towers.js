@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const up=new THREE.Vector3(0,1,0);
+const towerBars=new Map();
 
 // Metre-spaced UVs follow the perimeter of each tower. Setbacks, window bands
 // and crowns share a few local meshes and use the same baked city lighting.
@@ -28,6 +29,8 @@ export function midtownRoof(index){return skylineGeometry[index%skylineGeometry.
 
 function towerKit(world,landmark) {
   const batches=new Map();
+  const mid=new THREE.Vector3(),end=new THREE.Vector3(),direction=new THREE.Vector3();
+  const rotation=new THREE.Quaternion(),scale=new THREE.Vector3(),place=new THREE.Matrix4();
   function add(material,geometry) {
     if(!batches.has(material)) batches.set(material,[]);
     batches.get(material).push(geometry);
@@ -42,11 +45,12 @@ function towerKit(world,landmark) {
     add(material,wall);
   }
   function bar(material,a,b,radius,sides=7) {
-    const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b);
-    const direction=end.clone().sub(start);
-    const tube=new THREE.CylinderGeometry(radius,radius,direction.length(),sides);
-    tube.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up,direction.normalize()));
-    const mid=start.lerp(end,.5);tube.translate(mid.x,mid.y,mid.z);
+    if(!towerBars.has(sides))towerBars.set(sides,new THREE.CylinderGeometry(1,1,1,sides));
+    mid.fromArray(a);end.fromArray(b);direction.subVectors(end,mid);
+    scale.set(radius,direction.length(),radius);
+    rotation.setFromUnitVectors(up,direction.normalize());
+    place.compose(mid.lerp(end,.5),rotation,scale);
+    const tube=new THREE.BufferGeometry().copy(towerBars.get(sides)).applyMatrix4(place);
     add(material,tube);
   }
   function slab(material,x,y,z,width,height,depth) {

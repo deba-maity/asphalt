@@ -15,7 +15,7 @@ function speedStreaks(scene){
       vec2 p=axis*(r+position.y*(.045+.14*pressure)*u)+across*position.x*(.001+.0013*u);
       gl_Position=vec4(p.x,p.y+.045,0.,1.);v=uv;fade=sin(u*3.14159);}`,
     fragmentShader:`varying vec2 v;varying float fade;uniform float pressure;void main(){
-      float a=sin(3.14159*v.x)*sin(3.14159*v.y)*fade*pressure*.62;
+      float a=sin(3.14159*v.x)*sin(3.14159*v.y)*fade*pressure*.27;
       gl_FragColor=vec4(mix(vec3(.28,.53,.85),vec3(.87,.95,1.),v.y),a);}`});
   const mesh=new THREE.Mesh(geometry,material);mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=50;scene.add(mesh);
   return {update(dt,charge,speed,reduced){uniforms.clock.value+=dt*(.65+.55*charge);
@@ -37,13 +37,15 @@ export function nitroWake(scene){
   }
   geometry.setAttribute("position",position);geometry.setAttribute("uv",uv);geometry.setIndex(indices);
   const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
-    uniforms:{charge:{value:0}},
+    uniforms:{charge:{value:0},flow:{value:0}},
     vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader:`varying vec2 v;uniform float charge;void main(){
+    fragmentShader:`varying vec2 v;uniform float charge,flow;void main(){
       float core=1.-abs(v.x*2.-1.);float fade=1.-smoothstep(0.,.18+.82*charge,v.y);
-      vec3 color=mix(vec3(.13,.79,1.),vec3(.54,.21,.96),smoothstep(.06,.92,v.y));
-      color=mix(color,vec3(.53,.86,1.),.55*pow(core,5.)*(1.-v.y));
-      gl_FragColor=vec4(color,charge*fade*smoothstep(0.,.78,core)*.68);
+      vec3 root=mix(vec3(.97,.43,.085),vec3(.10,.63,1.),smoothstep(.15,.65,charge));
+      vec3 color=mix(root,vec3(.24,.37,.84),smoothstep(.06,.92,v.y));
+      color=mix(color,vec3(.76,.94,1.),.63*pow(core,4.)*(1.-v.y));
+      float ripple=.87+.13*cos(v.y*23.-flow)*(1.-v.y);
+      gl_FragColor=vec4(color,charge*fade*fade*smoothstep(0.,.78,core)*ripple*.55);
       #include <colorspace_fragment>
     }`});
   const mesh=new THREE.Mesh(geometry,material);mesh.visible=false;mesh.frustumCulled=false;scene.add(mesh);
@@ -51,6 +53,7 @@ export function nitroWake(scene){
   return {
     sample(actor,dt,reduced){
       const charge=actor.nitroPressure||0,flames=actor.mesh.userData.flames||[];
+      material.uniforms.flow.value=(material.uniforms.flow.value+dt*(8+charge*9))%(2*Math.PI);
       streaks.update(dt,charge,Math.abs(actor.speed),reduced);
       if(reduced || charge<.012 || !flames.length){mesh.visible=false;length=0;elapsed=0;return;}
       elapsed+=dt;
@@ -64,11 +67,17 @@ export function nitroWake(scene){
         lane[head].copy(at);
       }
       length=reset?1:Math.min(samples,length+1);const yaw=actor.mesh.rotation.y;
-      const reach=2.1+4.3*charge;
+      const bike=actor.spec?.kind==="bike",reach=bike?.85+2.45*charge:1.3+3.25*charge;
+      const acrossX=Math.cos(yaw),acrossZ=-Math.sin(yaw);
       for(let k=0;k<used;k++)for(let j=0;j<samples;j++){
-        const p=lanes[k][(head-Math.min(j,length-1)+samples)%samples],w=(.046+.065*charge)*(1-.69*j/(samples-1));
-        const x=Math.cos(yaw)*w,z=-Math.sin(yaw)*w,i=2*(k*samples+j);
-        const trail=Math.min(1,lanes[k][head].distanceTo(p)/reach);uv.setY(i,trail);uv.setY(i+1,trail);
+        const lane=lanes[k],p=lane[(head-Math.min(j,length-1)+samples)%samples];
+        const newer=lane[(head-Math.max(0,Math.min(j-1,length-1))+samples)%samples];
+        const older=lane[(head-Math.min(j+1,length-1)+samples)%samples];
+        const dx=older.x-newer.x,dz=older.z-newer.z,span=Math.hypot(dx,dz);
+        const trail=Math.min(1,lane[head].distanceTo(p)/reach);
+        const w=(bike?.043:.058)*(1+.88*charge)*(1-.72*trail);
+        const x=w*(span>.002?dz/span:acrossX),z=w*(span>.002?-dx/span:acrossZ),i=2*(k*samples+j);
+        uv.setY(i,trail);uv.setY(i+1,trail);
         position.setXYZ(i,p.x-x,p.y+.025,p.z-z);position.setXYZ(i+1,p.x+x,p.y+.025,p.z+z);
       }
       position.needsUpdate=true;uv.needsUpdate=true;geometry.setDrawRange(0,used*(samples-1)*6);material.uniforms.charge.value=charge;
