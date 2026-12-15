@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=auto,user-scalable=no">
+  <title>Ramayana · The promise at Mithila</title>
+  <meta name="theme-color" content="#0b1919">
+  <meta name="description" content="Travel to Mithila with Rama and Lakshmana. Follow a musician’s call from the river to the marriage of Rama and Sita.">
+  <link rel="icon" href="index.icon.png">
+  <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+  <link rel="preload" as="image" href="title.webp">
+  <style>
+    * { box-sizing:border-box }
+    html,body,canvas { width:100%;height:100%;margin:0;border:0;overflow:hidden;overscroll-behavior:none }
+    body { background:#0b1919;color:#fff4d7;font:16px system-ui,sans-serif }
+    canvas { position:fixed;inset:0;outline:none;touch-action:none }
+    #arrival { position:fixed;inset:0;background:linear-gradient(90deg,rgba(4,16,15,.97),rgba(4,16,15,.64) 43%,rgba(4,16,15,.07) 79%),url(title.webp) center center / cover no-repeat;display:flex;align-items:center;padding:max(5vw,env(safe-area-inset-left)) }
+    #arrival.fade { opacity:0;transition:opacity .32s;pointer-events:none }
+    main { width:min(480px,46vw) }
+    header { color:#f2ca80;letter-spacing:.39em;font:clamp(13px,1.55vw,22px) Georgia,serif;letter-spacing:.39em }
+    h1 { font:400 clamp(38px,5.7vw,88px)/1.15 Georgia,serif;letter-spacing:.045em;margin:.33em 0 .16em; font-variant:small-caps }
+    h2 { font:480 clamp(14px,1.6vw,22px)/1.5 system-ui;margin:0 0 1em }
+    #status { margin-top:min(9vh,80px);font-size:clamp(13px,1.26vw,17px);display:flex;justify-content:space-between;gap:1em;align-items:center;color:#fae2bc }
+    #bar { height:3px;margin:.85em 0 1em;background:#ebce893b }
+    #fill { height:100%;background:#f7ca78;transform-origin:left;transform:scaleX(0);transition:transform .18s ease-out }
+    #value { font-variant-numeric:tabular-nums }
+    p { font-size:clamp(12px,1.1vw,16px);line-height:1.6;margin:.68em 0;color:#d6d7c9 }
+    button { font:inherit;color:#12201d;background:#f5cf8b;border:none;border-radius:3px;padding:.75em 1.65em;cursor:pointer }
+    #turn, #rotation { display:none }
+    @media(orientation:portrait) and (pointer:coarse) and (max-aspect-ratio:4/5) {
+      #rotation { position:fixed;inset:0;display:grid;place-content:center;justify-items:center;padding:8vw;text-align:center;background:linear-gradient(#07191799,#071917ed),url(title.webp) 70% center / cover no-repeat }
+      #rotation svg { color:#ebc986;width:64px;margin-bottom:26px }
+      #rotation h2 {font:30px Georgia,serif;line-height:1.25;margin:0}
+      #rotation p {font-size:16px;max-width:19em}
+    }
+    @media(orientation:portrait) {
+      #arrival { background:linear-gradient(0deg,#081818 2%,rgba(4,16,15,.92) 37%,rgba(4,16,15,.07) 78%),url(title.webp) 80% center / cover no-repeat;align-items:flex-end;padding:8vw 8vw max(11vh,env(safe-area-inset-bottom)) }
+      main {width:100%}
+      #status {margin-top:4vh}
+      #turn {display:block}
+    }
+    @media(prefers-reduced-motion:reduce) { #fill, #arrival.fade {transition:none} }
+  </style>
+</head>
+<body>
+  <canvas tabindex="0" id="canvas" aria-label="The promise at Mithila"></canvas>
+  <aside id="rotation" role="status">
+    <svg viewBox="0 0 64 64" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" aria-hidden="true">
+      <rect width="51" height="27" x="6" y="29" rx="5"/>
+      <path d="M49 40v5M16 21A20 20 0 0 1 51 16M40 16h12V4"/>
+    </svg>
+    <h2>Turn your phone sideways</h2>
+    <p>The story and controls fit best in landscape.</p>
+  </aside>
+  <div id="arrival">
+    <main>
+      <header>RAMAYANA</header>
+      <h1>Mithila</h1>
+      <h2>Chapter I · The promise at Mithila</h2>
+      <div id="status" role="status"><span id="line">Opening the chapter</span><span id="value"></span></div>
+      <div id="bar" role="progressbar" aria-label="Loading the title" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+      <p id="turn">Turn your phone sideways for a wider view.</p>
+      <button hidden id="retry">Try again</button>
+      <noscript>This game requires JavaScript.</noscript>
+    </main>
+  </div>
+  <script src="index.js?v=d4b667d33872cdbe"></script>
+  <script>
+'use strict';
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1631724,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const assets = {"engine":{"length":39514754,"chunks":[{"file":"packs/engine-0.bin","hash":"7841427a78628cad234faa9a0a5430fb17bce729ec0fd0d675185a7741e610f8","length":1631222,"out":5242880,"type":"gzip"},{"file":"packs/engine-1.bin","hash":"c2e2d73a0e1916afd0423c068c59e0d389e5f8c6eaa15de7e6cc2ce62c9eb910","length":1499492,"out":5242880,"type":"gzip"},{"file":"packs/engine-2.bin","hash":"c64cb705ce717d30a40c1ad1ca02fae9b51d6ac9c82252fe8b51b39c94e26064","length":1132682,"out":5242880,"type":"gzip"},{"file":"packs/engine-3.bin","hash":"ef4ffcc5ba695c5599767ef04ef777313d77f62361c6c81237c7d79ef9a3d3a0","length":1004517,"out":5242880,"type":"gzip"},{"file":"packs/engine-4.bin","hash":"e4d9808c9be3d45658b4daf012864ea358d9ef9b82de5f3aa09716d7f4afe5b0","length":1143182,"out":5242880,"type":"gzip"},{"file":"packs/engine-5.bin","hash":"3faa890f93b9c36a70d04744e0c20e067a55acbc19388a968c96243e16e0e90e","length":1118852,"out":5242880,"type":"gzip"},{"file":"packs/engine-6.bin","hash":"6eae19049e645abb24bc23d2dbadf3229a56b4c5625c69c7bf0c7e43f2a56fe4","length":1471561,"out":5242880,"type":"gzip"},{"file":"packs/engine-7.bin","hash":"45ae6b98cfcf642c63f7e5f13b963d476c394e3dcfa40879d4378f329be2fbf0","length":1243329,"out":2814594,"type":"gzip"}]},"title":{"length":1631724,"chunks":[{"file":"packs/title-0.bin","hash":"000ba5125eb1ba4da7203291140c6f6a07c9b73430e149d6cbc364bf368b327e","length":1355172,"out":1631724,"type":"gzip"}]},"road":{"length":22689888,"chunks":[{"file":"packs/road-0.bin","hash":"bcc006e5fe2d8327cb7f9a6be4b2fc4a78083545bbc7531c479033760e5eafb8","length":4977500,"out":5242880,"type":"gzip"},{"file":"packs/road-1.bin","hash":"353d778dc87fd44ee4014ff7f510e2bdbce7c011cd2d036ac4e29dfb7ad7621f","length":5185256,"out":5242880,"type":"gzip"},{"file":"packs/road-2.bin","hash":"4beaae07edbd145a839d6be14d4a07b61b6211b7626f4c1437d4fce54aa840ba","length":5198881,"out":5242880,"type":"gzip"},{"file":"packs/road-3.bin","hash":"d92bbcdd1ea842b4fc653517e6fb5e0feeb38dab492950a28753eaea8620fe06","length":4964436,"out":5242880,"type":"gzip"},{"file":"packs/road-4.bin","hash":"6e81e67b09fea00bae987d62abfafcc647e03db17d8aa556e6705bb74ef0b7c1","length":1670402,"out":1718368,"type":"gzip"}]},"festival":{"length":18844416,"chunks":[{"file":"packs/festival-0.bin","hash":"db748cdc533a55e0de85a74fa59d167eddde48e740520689b2c6ca6ed1456314","length":4942150,"out":5242880,"type":"gzip"},{"file":"packs/festival-1.bin","hash":"06632a0237ce2a0f95e69579e4a18f0bcf6030325699ff9dda9d7ea07d16ae27","length":4941808,"out":5242880,"type":"gzip"},{"file":"packs/festival-2.bin","hash":"926f7fa317cd656ac92f3c858781bdd458090ac937c2d397b7080549f931e6f5","length":4828015,"out":5242880,"type":"gzip"},{"file":"packs/festival-3.bin","hash":"114c9a2ebf6ef9d2eb3421a03ac8081ad33dce55c09cfae984b0f4819a5fe951","length":3106773,"out":3115776,"type":"gzip"}]},"assembly":{"length":14335148,"chunks":[{"file":"packs/assembly-0.bin","hash":"cfac63de657ac1c92d1bc473cf8128fdfbb527ddceca6504d21e5352b8baf3f7","length":4689055,"out":5242880,"type":"gzip"},{"file":"packs/assembly-1.bin","hash":"ee2754e5c989473189e2c447805e7d263698cf50cd1e7230ab4fe5ccaa1a2b23","length":5086663,"out":5242880,"type":"gzip"},{"file":"packs/assembly-2.bin","hash":"8909c33b423fbac3d052693d1cec2536c0c59b2ffa7e1fc277ad14a420bb96f2","length":3758452,"out":3849388,"type":"gzip"}]}};
+const panel=document.getElementById('arrival');
+const line=document.getElementById('line');
+const fill=document.getElementById('fill');
+const bar=document.getElementById('bar');
+const value=document.getElementById('value');
+const retry=document.getElementById('retry');
+retry.addEventListener('click',()=>location.reload());
+function reportFailure(e){
+  console.error(e);
+  panel.classList.remove('fade');
+  line.textContent=e?.message||'The download was interrupted. Check your connection.';
+  bar.hidden=true;
+  value.hidden=true;
+  retry.hidden=false;
+}
+const loaded={};
+const tiers=['title','road','festival','assembly'];
+const chapters=[null,{},{},{}];
+let game,needed=1;
+const delay=t=>new Promise(r=>setTimeout(r,t));
+async function checksum(data){
+  const sum=await crypto.subtle.digest('SHA-256',data);
+  return Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function showProgress(){
+  const max=assets.engine.length+assets.title.length;
+  const current=Math.min(max,(loaded.engine||0)+(loaded.title||0));
+  const percent=Math.floor(current/max*100);
+  value.textContent=percent+'%';
+  fill.style.transform='scaleX('+(current/max)+')';
+  bar.setAttribute('aria-valuenow',percent);
+  if(current>=max){
+    line.textContent='Preparing the title';
+    // Download the walk to the river while the browser compiles WebAssembly.
+    warm(1);
+  }
+}
+async function chunk(part,onProgress){
+  let failure;
+  const url=new URL(part.file+'?v='+part.hash.substring(0,20),location.href);
+  for(let n=0;n<3;++n){
+    const cancel=new AbortController();
+    let timer;
+    function watch(){
+      clearTimeout(timer);
+      timer=setTimeout(()=>cancel.abort(),40000);
+    }
+    watch();
+    try {
+      const response=await fetch(url,{cache:n?'reload':'force-cache',signal:cancel.signal});
+      if(!response.ok) throw Error('The download was interrupted.');
+      const reader=response.body.getReader();
+      const data=new Uint8Array(part.length);
+      let position=0;
+      while(true){
+        const result=await reader.read();
+        if(result.done)break;
+        data.set(result.value,position);
+        position+=result.value.byteLength;
+        onProgress(Math.min(.975,position/part.length));
+        watch();
+      }
+      if(position!==part.length || await checksum(data)!==part.hash)throw Error('The game files changed during download. Please reload.');
+      let bytes=data;
+      if(part.type==='gzip'){
+        const stream=new Response(data).body.pipeThrough(new DecompressionStream('gzip'));
+        bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+      if(bytes.length!==part.out)throw Error('A game file did not load completely.');
+      onProgress(1);
+      return bytes;
+    } catch(error) {
+      failure=error;
+      if(n<2)await delay(500*2**n);
+    } finally {clearTimeout(timer);}
+  }
+  throw failure;
+}
+async function fetchPack(label){
+  const descriptor=assets[label];
+  const buffer=new Uint8Array(descriptor.length);
+  let next=0;
+  const counters=descriptor.chunks.map(()=>0);
+  async function worker(){
+    while(next<descriptor.chunks.length){
+      const pos=next++,part=descriptor.chunks[pos];
+      const block=await chunk(part,amount=>{
+        counters[pos]=Math.floor(part.out*amount);
+        loaded[label]=counters.reduce((a,b)=>a+b,0);
+        if(label==='engine'||label==='title')showProgress();
+      });
+      const offset=descriptor.chunks.slice(0,pos).reduce((total,p)=>total+p.out,0);
+      buffer.set(block,offset);
+    }
+  }
+  // Queue the whole opening before engine startup blocks the main thread.
+  // For later chapters two transfers at a time keep memory use down.
+  const count=label==='road'?descriptor.chunks.length:2;
+  await Promise.all(Array.from({length:count},worker));
+  return buffer;
+}
+window.ramayanaLoad=async function(file){
+  const label=file==='index.pck'?'title':file==='index.wasm'?'engine':null;
+  if(!label)return fetch(file);
+  return new Response(await fetchPack(label),{headers:{'Content-Type':label==='engine'?'application/wasm':'application/octet-stream'}});
+};
+function warm(i){
+  const section=chapters[i];
+  if(!section||section.busy||section.bytes||section.mounted)return;
+  section.failed=false;
+  section.busy=true;
+  fetchPack(tiers[i]).then(data=>{section.bytes=data;}).catch(e=>{
+    console.warn('An area will need another download.',e);
+    section.failed=true;
+  }).finally(()=>{section.busy=false;});
+}
+window.mithilaRequest=n=>{
+  needed=n;
+  const unfinished=chapters.findIndex((p,i)=>i>0&&i<=needed&&!p.mounted);
+  if(unfinished>0)warm(unfinished);
+};
+window.mithilaPack=i=>{
+  const section=chapters[i];
+  if(section.failed)return -1;
+  if(section.mounted)return 1;
+  if(section.bytes){
+    game.copyToFS('/tmp/mithila-'+i+'.pck',section.bytes);
+    section.mounted=true;
+    section.bytes=null;
+    if(i<3)setTimeout(()=>warm(i+1),i<needed?0:550);
+    return 1;
+  }
+  if(!section.busy)warm(i);
+  const prior=loaded[tiers[i]]||0;
+  return Math.min(.99,prior/assets[tiers[i]].length);
+};
+async function openGame(){
+  if(!globalThis.Engine||!globalThis.DecompressionStream||!globalThis.crypto?.subtle)
+    throw Error('Open this page over HTTPS in a current browser to play.');
+  const missing=Engine.getMissingFeatures({threads:false});
+  if(missing.length)throw Error('This game needs WebGL 2 and WebAssembly. Enable hardware acceleration or use a compatible browser.');
+  game=new Engine(GODOT_CONFIG);
+  const canvas=document.getElementById('canvas');
+  await game.startGame({canvas});
+  canvas.focus();
+  panel.classList.add('fade');
+  setTimeout(()=>panel.remove(),550);
+  warm(1);
+}
+openGame().catch(reportFailure);
+  </script>
+</body>
+</html>
