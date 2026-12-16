@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Ramayana · Faces of Mithila</title>
+<style>
+:root{--ink:#f6eacf;--gold:#e6b775;--dim:#bbc4bd;--line:#374640;--green:#14211e;--black:#09110f;--font:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at top right,#213730 0,transparent 55rem),var(--black);font:16px/1.45 system-ui,sans-serif;min-height:100dvh}
+main{width:min(2120px,94vw);margin:auto;padding-block:clamp(14px,2vw,38px) 36px}
+header,.row,nav,footer,.views,.label,.identity,.path{display:flex;align-items:center;gap:14px}
+header,footer,.row{justify-content:space-between}
+.identity{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.21em;color:var(--gold)}
+.identity svg{width:44px;height:39px;fill:none;stroke:currentColor;stroke-width:1.4;flex:none}
+h1,h2{font:400 clamp(27px,3.2vw,56px)/1.1 var(--font);letter-spacing:-.018em}
+h1{margin:.32em 0 .52em}
+h2{font-size:clamp(22px,2.1vw,40px);margin:.44em 0}
+a{color:var(--gold);text-decoration-color:#987851;text-underline-offset:5px}
+a:hover{color:#fff6e5}
+button,select{font:inherit;line-height:1.25;color:var(--ink);background:var(--green);border:1px solid var(--line);padding:10px 15px;border-radius:5px;cursor:pointer;min-height:44px}
+button[aria-pressed=true],button.current{background:#e4b77d;color:#141e1b;border-color:#edc996}
+button:hover,select:hover{border-color:#b89462}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #ffd383;outline-offset:4px}
+nav{gap:6px;flex-wrap:wrap}
+nav button{min-height:36px;font-size:14px;padding:8px 13px}
+.panel{border-block:1px solid #97794b66;padding-block:14px;margin-top:19px}
+.views{margin-left:auto;gap:6px}
+.views button{font-size:14px}
+.path{gap:6px;max-width:55%}
+select{max-width:100%;min-width:0}
+#count{font-variant-numeric:tabular-nums;color:var(--gold);white-space:nowrap}
+.frame{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}
+figure{margin:0;position:relative;min-width:0}
+figure img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;cursor:zoom-in;border:1px solid #b7975b41;border-radius:4px}
+figcaption{display:flex;align-items:baseline;justify-content:space-between;margin-top:8px;gap:4px}
+figcaption b,.tag{text-transform:uppercase;letter-spacing:.15em;font-size:12px;font-weight:650;color:var(--gold)}
+figcaption small,footer,.note{font-size:13px;color:var(--dim)}
+.caption{margin:0;color:#e0d8c5;max-width:78ch}
+footer{padding-top:17px;gap:22px}
+footer p{margin:0;max-width:76ch}
+.frame.early,.frame.late{display:block;margin-inline:auto;max-width:max(60vw,880px)}
+.frame.early .late,.frame.late .early{display:none}
+.frame.early img,.frame.late img{max-height:67vh}
+dialog{background:#090e0c;color:var(--ink);padding:9px;border:1px solid #ae956d;max-width:98vw;max-height:99dvh;border-radius:5px}
+dialog::backdrop{background:#050907f5}
+dialog img{display:block;max-height:calc(99dvh - 82px);max-width:calc(98vw - 24px);margin:auto;cursor:zoom-out}
+dialog .row{padding:8px 3px 0}
+#zoomed{color:var(--gold);margin:0}
+@media(max-width:880px){.row.controls{flex-wrap:wrap;gap:8px}.views{margin-left:0}.path{max-width:100%}.frame{grid-template-columns:1fr}.frame.early,.frame.late{max-width:100%}footer{display:block}footer p+p{margin-top:10px}}
+@media(max-width:540px){.identity{font-size:10px;letter-spacing:.12em;gap:7px}.identity svg{width:31px}header a{font-size:13px}button,select{font-size:14px;padding-inline:10px}nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{font-size:13px;padding:5px}.views{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.path{width:100%}.path select{flex:1}#count{font-size:13px}.panel{margin-top:12px}.caption{font-size:15px}figcaption small{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="identity">
+<svg viewBox="0 0 54 42" aria-hidden="true"><path d="M27 2 Q12 21 27 37 Q42 21 27 2 Z M27 37 Q10 35 8 11 Q18 14 21 21 M27 37 Q44 35 46 11 Q36 14 33 21 M27 37 Q8 40 2 24 Q9 24 13 26 M27 37 Q46 40 52 24 Q45 24 41 26 M14 40 H40"/></svg>
+Ramayana · Chapter I
+</div>
+<a href="https://deba-maity.github.io/asphalt/ramayana/" target="_blank" rel="noopener">Play Chapter I ↗</a>
+</header>
+<h1>Faces of Mithila</h1>
+<nav aria-label="Choose a group" id="groups"></nav>
+<section class="panel" aria-label="Compare the two builds">
+<div class="row controls">
+<div class="path"><button id="prev" aria-label="Previous scene">←</button><select aria-label="Scene" id="scenes"></select><button id="next" aria-label="Next scene">→</button></div>
+<div class="views" role="group" aria-label="Comparison view">
+<button data-mode="both" aria-pressed="true">Together</button>
+<button data-mode="early" aria-pressed="false">Before</button>
+<button data-mode="late" aria-pressed="false">After</button>
+</div>
+</div>
+<div id="photos" class="frame">
+<figure class="early"><img id="early" role="button" tabindex="0" alt="Before"><figcaption><b>Before</b><small id="earlyres"></small></figcaption></figure>
+<figure class="late"><img id="late" role="button" tabindex="0" alt="After"><figcaption><b>After</b><small id="lateres"></small></figcaption></figure>
+</div>
+<div class="row"><h2 id="scene-title" aria-live="polite"></h2><span id="count"></span></div>
+<p class="caption" id="caption"></p>
+</section>
+<footer>
+<p>Both images come from the playable game. Each pair shows the same story beat. Camera framing, gestures and the internal render size can vary between runs.</p>
+<p>Choose a frame to enlarge it. Use ← and → to change scenes, B to switch between builds and Esc to close.</p>
+</footer>
+</main>
+<dialog id="lightbox" aria-labelledby="zoomed"><img alt="" id="full"><div class="row"><p id="zoomed"></p><button id="flip">Show after</button><button id="close">Close</button></div></dialog>
+<script id="data" type="application/json">[[SCENES]]</script>
+<script>
+'use strict'
+const get=name=>document.getElementById(name)
+const data=JSON.parse(get("data").textContent)
+get("data").remove()
+const select=get("scenes"), dlg=get("lightbox")
+let active=0, mode="both", side="late"
+const names={early:"Before",late:"After"}
+const jump=n=>{
+  active=(n+data.length)%data.length
+  const current=data[active]
+  select.value=String(active)
+  get("count").textContent=String(active+1).padStart(2,"0")+" / "+data.length
+  get("scene-title").textContent=current.title
+  get("caption").textContent=current.caption
+  for(const btn of get("groups").children)btn.setAttribute("aria-pressed",String(current.group===btn.textContent))
+  for(const which of ["early","late"]){
+    const picture=get(which)
+    picture.src="data:image/jpeg;base64,"+current[which].frame
+    picture.alt=names[which]+" · "+current.title
+    get(which+"res").textContent=current[which].pixels+" internal render"
+  }
+  if(dlg.open)expand(side)
+}
+const other=s=>s==="early"?"late":"early"
+const expand=which=>{
+  side=which
+  get("full").src=get(side).src
+  get("full").alt=get(side).alt
+  get("zoomed").textContent=get(side).alt
+  get("flip").textContent="Show "+names[other(side)].toLowerCase()
+  if(!dlg.open)dlg.showModal()
+}
+const layout=s=>{
+  get("photos").className="frame "+s
+  mode=s
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)))
+}
+let group
+data.forEach((s,i)=>{
+  if(!group||group.label!==s.group){
+    group=document.createElement("optgroup")
+    group.label=s.group
+    select.appendChild(group)
+    const button=document.createElement("button")
+    button.textContent=s.group
+    button.onclick=()=>jump(i)
+    get("groups").appendChild(button)
+  }
+  group.appendChild(new Option(s.title,i))
+})
+get("prev").onclick=()=>jump(active-1)
+get("next").onclick=()=>jump(active+1)
+select.onchange=()=>jump(Number(select.value))
+for(const which of ["early","late"]){
+  get(which).onclick=()=>expand(which)
+  get(which).onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();expand(which)}}
+}
+get("flip").onclick=()=>expand(other(side))
+get("close").onclick=get("full").onclick=()=>dlg.close()
+dlg.onclick=e=>{if(e.target===dlg)dlg.close()}
+for(const button of document.querySelectorAll("[data-mode]"))button.onclick=()=>layout(button.dataset.mode)
+window.addEventListener("keydown",e=>{
+  if(e.target===select||e.metaKey||e.altKey||e.ctrlKey)return
+  if(e.key==="ArrowRight")jump(active+1)
+  if(e.key==="ArrowLeft")jump(active-1)
+  if(e.key.toLowerCase()==="b")dlg.open?expand(other(side)):layout(other(mode))
+})
+jump(0)
+</script>
+</body>
+</html>

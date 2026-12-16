@@ -1,4 +1,7 @@
 art_reference/.godot/
+.ruff_cache/
+# Local implementation brief with this machine's Git handoff.
+/docs/rama-one-hour.md
 __pycache__/
 *.pyc
 tools/engine/

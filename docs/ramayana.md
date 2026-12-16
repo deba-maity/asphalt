@@ -2,6 +2,14 @@
 
 An original single-player Ramayana action-adventure. Begin in Mithila for the campaign, choose **Play the golden deer** to enter at Sita’s sighting, or choose **Lanka rooftop trial** for Hanuman’s separate traversal course. Continue journey restores the campaign scene and the most recent forest sign. Chapter replay and the two shortcuts have their own in-session retry points.
 
+## Full campaign proposal
+
+The [standalone Mithila chapter](mithila-chapter-one.md) runs from the road to the wedding. An [automated touch playthrough](mithila-cast.md) took 56 minutes 7 seconds. [Play Chapter 1 in your browser](https://deba-maity.github.io/asphalt/ramayana/).
+
+The earlier three-chapter campaign takes about 6 minutes 3 seconds in an automated run with normal dialogue. The original [Mithila preview](mithila-preview.md) covers its shorter version of Chapter 1 in about 1 minute 29 seconds.
+
+The [full campaign plan](ramayana-campaign-plan.md) proposes ten chapters from Mithila to the homecoming in Ayodhya. It budgets 7 hours 30 minutes of required play and an hour of skippable scenes. It also covers touch controls, browser downloads, performance tests, and a full-time production estimate. The playing guide below describes the existing three-chapter build.
+
 ## Playing
 
 | Moment | Keyboard and mouse | Touch |

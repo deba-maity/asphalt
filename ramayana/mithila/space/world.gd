@@ -34,6 +34,7 @@ var scale_factor:=1.
 var target_pixels:=Vector2i.ZERO
 var frame_ready:=false
 var prepared:=false
+var public_gallery: RefCounted
 var adapting:=0.
 var late:=0.
 var on_time:=0.
@@ -62,6 +63,7 @@ var interval_count:=0
 func make(owner_director,id: String) -> void:
 	director=owner_director
 	location=id
+	pigments.location=id
 	intervals.resize(240)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -139,6 +141,8 @@ func apply_quality(level: int) -> void:
 func build(cache: Dictionary) -> void:
 	if prepared: return
 	if phase==0:
+		pigments.fire=location=="wedding"
+		pigments.sunset=.90 if pigments.fire else 0.
 		set_root=cache[ASSETS.environment_path(location)].instantiate()
 		world.add_child(set_root)
 		register_solid_walls(set_root)
@@ -153,6 +157,7 @@ func build(cache: Dictionary) -> void:
 			elif mesh.name=="DistantHillPainting":
 				var horizon:=ShaderMaterial.new()
 				horizon.shader=preload("res://mithila/space/horizon.gdshader")
+				horizon.set_shader_parameter("sunset",pigments.sunset)
 				horizon.set_shader_parameter("painting",preload("res://mithila/space/art/horizon.webp"))
 				mesh.material_override=horizon
 			elif mesh.name in ["MarbleCourt", "Riverbank"]:
@@ -192,6 +197,11 @@ func build(cache: Dictionary) -> void:
 				if mesh.name=="SacredFireCourt": light_ground(mesh,cache[ASSETS.floor_light(location)],true)
 				pigments.finish_mesh(mesh)
 			make_fire()
+		if location!="road":
+			public_gallery=preload("res://mithila/space/promise/festival.gd").new()
+			public_gallery.guests(world,cache,location=="wedding")
+			public_gallery.ground_ink.set_shader_parameter("span",48.)
+			public_gallery.ground_ink.set_shader_parameter("cover_map",cache[ASSETS.floor_light(location)])
 		prepared=true
 	phase+=1
 
@@ -206,6 +216,8 @@ func light_ground(mesh: MeshInstance3D, light_map: Texture2D,only_inlay:=false) 
 			painted.set_shader_parameter("cloth_and_stone",original.albedo_texture)
 		painted.set_shader_parameter("tint",original.albedo_color)
 		painted.set_shader_parameter("ground_light",light_map)
+		painted.set_shader_parameter("meadow",original.resource_name=="turf")
+		pigments.tint(painted)
 		silhouette.receive(painted)
 		mesh.set_surface_override_material(index,painted)
 
@@ -231,11 +243,19 @@ func performance_delta(id: String,dt: float,principal: bool) -> float:
 		animation_age[id]=0.
 		return dt
 	var who=actors[id]
-	var head: Vector3=who.position+Vector3.UP*1.48
-	var seen:=camera.is_position_in_frustum(head)
-	var hz:=8. if not seen else (30. if camera.position.distance_squared_to(head)<12.25 else 20.)
+	# Frame the entire body, including the reach of an arm outside the
+	# head's silhouette. A long lens can make a distant listener prominent.
+	var relative: Vector3=who.position+Vector3.UP*.94-camera.global_position
+	var basis:=camera.global_basis
+	var depth:=-relative.dot(basis.z)
+	var half_height:=maxf(.0,depth)*tan(deg_to_rad(camera.fov*.5))
+	var half_width:=half_height*float(viewport.size.x)/maxf(1.,viewport.size.y)
+	var seen:=depth>-.66 and absf(relative.dot(basis.y))<half_height+1.13 and absf(relative.dot(basis.x))<half_width+.94
+	var featured:=seen and half_height<3.53
 	var age:=float(animation_age.get(id,0.))+dt
-	if age<1./hz-.001:
+	# Never round a nearly-on-time foreground frame down to half speed.
+	var period:=.061 if seen else .119
+	if not featured and age<period:
 		animation_age[id]=age
 		return -1.
 	animation_age[id]=0.
@@ -247,11 +267,11 @@ func place_actor(id: String,actor) -> void:
 		places={"rama":Vector3(.1,0,6.4),"lakshmana":Vector3(-1.08,0,7.53),"vishvamitra":Vector3(.96,0,3.75)}
 		actor.rotation.y=PI
 	elif location=="wedding":
-		if id!="janaka":
+		if id in ["rama","sita"]:
 			actor.transform=preload("res://scripts/paired_performance.gd").mark(id,true)
 			return
-		places={"janaka":Vector3(-1.72,0,-1.68)}
-		actor.rotation.y=.54
+		places={"janaka":Vector3(-2.24,0,-1.38),"dasharatha":Vector3(2.32,0,-1.65),"lakshmana":Vector3(2.95,0,-2.81)}
+		actor.rotation.y=.96 if id=="janaka" else -.92
 	else:
 		places={"rama":Vector3(-.39,0,3.45) if location=="lift" else STANCE,"janaka":Vector3(1.5,0,-2.24),"sita":Vector3(2.53,0,-1.59),"vishvamitra":Vector3(1.53,0,1.34)}
 		actor.rotation.y={"rama":STANCE_YAW,"janaka":-.42,"sita":-.64,"vishvamitra":-2.34}[id]
@@ -292,20 +312,7 @@ func place_bow() -> void:
 	else: bow.pose_with_load(CEREMONY.REST,CEREMONY.draw_hand(0.),0.)
 
 func make_fire() -> void:
-	for j in 4:
-		var flame:=MeshInstance3D.new()
-		var quad:=QuadMesh.new()
-		quad.size=Vector2(.46,.46+.035*(j%2))
-		flame.mesh=quad
-		flame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mat:=ShaderMaterial.new()
-		mat.shader=preload("res://mithila/space/fire.gdshader")
-		mat.set_shader_parameter("flame",load("res://mithila/art/flame-"+str(1 if j%2==0 else 3)+".webp"))
-		mat.set_shader_parameter("phase",j*1.71)
-		flame.material_override=mat
-		world.add_child(flame)
-		flame.position=Vector3(.025*sin(j*1.31),.64,-1.25+.025*cos(j*1.31))
-		flame.rotation.y=j*PI*.25
+	preload("res://mithila/space/promise/hearth.gd").new().build(world)
 
 func grip_bow(t: float) -> void:
 	var hero=actors.rama
@@ -317,9 +324,7 @@ func grip_bow(t: float) -> void:
 func sync_staff() -> void:
 	if not staff or not actors.has("vishvamitra"): return
 	var sage=actors.vishvamitra
-	var hand: Transform3D=sage.rig.global_transform*sage.rig.get_bone_global_pose(sage.wrist_l)
-	var axes:=hand.basis.orthonormalized()*preload("res://scripts/chapter_hand.gd").on_handle(Basis.IDENTITY).transposed()
-	staff.global_transform=Transform3D(axes,hand*preload("res://scripts/chapter_hand.gd").marker(.0205)-axes.y*1.155)
+	staff.global_transform=sage.pilgrim.staff_transform()
 
 func sync_shadow(id: String) -> void:
 	if quality==0 and shadows.has(id): shadows[id].sample(actors[id].position)
@@ -400,6 +405,7 @@ func frame(eye: Vector3,focus: Vector3,lens: float,dt: float,immediate:=false,di
 
 func render(dt: float) -> void:
 	if frozen: return
+	if public_gallery: public_gallery.refresh(Vector3.ZERO,quality,dt,camera)
 	elapsed+=dt
 	if actors.has("rama"): silhouette.expose(actors.rama.position,dt)
 	var now:=Time.get_ticks_usec()
@@ -409,6 +415,8 @@ func render(dt: float) -> void:
 		timing_cursor=(timing_cursor+1)%intervals.size()
 		interval_count=mini(intervals.size(),interval_count+1)
 	if not director.profile.adaptive:
+		if quality==2 and viewport.msaa_3d!=Viewport.MSAA_2X:
+			viewport.msaa_3d=Viewport.MSAA_2X
 		scale_factor=1.
 		adapting=0.
 		late=0.
@@ -418,7 +426,13 @@ func render(dt: float) -> void:
 		if seconds>1.25/float(director.profile.fps): late+=seconds
 		if adapting>=1.5:
 			if late>adapting*.26:
-				scale_factor=maxf(.70,scale_factor-.09)
+				# At Ultra HD, preserve the eye, thread and lip detail before
+				# dropping pixels. Keep the lighter mode through the current
+				# scene so slow and fast cuts can't toggle MSAA repeatedly.
+				if quality==2 and viewport.msaa_3d==Viewport.MSAA_2X:
+					viewport.msaa_3d=Viewport.MSAA_DISABLED
+				else:
+					scale_factor=maxf(.70,scale_factor-.09)
 				on_time=0.
 			elif late<adapting*.065:
 				on_time+=adapting

@@ -29,9 +29,12 @@ func _initialize() -> void:
 func collect(actor) -> void:
 	var piece: MeshInstance3D
 	for candidate: MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
-		if candidate.skin:
-			piece=candidate
-			break
+		if not candidate.skin: continue
+		for i in candidate.mesh.get_surface_count():
+			if candidate.mesh.surface_get_material(i).resource_name=="Skin":
+				piece=candidate
+				break
+		if piece: break
 	for i in piece.mesh.get_surface_count():
 		if piece.mesh.surface_get_material(i).resource_name=="Skin":
 			body=piece.mesh.surface_get_arrays(i)
@@ -40,14 +43,34 @@ func collect(actor) -> void:
 		binds.append(piece.skin.get_bind_pose(i))
 		bones.append(actor.rig.find_bone(piece.skin.get_bind_name(i)))
 	var verts: PackedVector3Array=body[Mesh.ARRAY_VERTEX]
-	var uv: PackedVector2Array=body[Mesh.ARRAY_TEX_UV]
+	# Find the open topological boundary after welding UV duplicates.
+	# The portrait need not sit at the bottom of a texture page.
+	var faces:PackedInt32Array=body[Mesh.ARRAY_INDEX]
+	var representative:Dictionary={}
+	var ids:=PackedInt32Array()
+	var edge_counts:Dictionary={}
+	var ring:Dictionary={}
+	for vertex in verts:
+		var key:=Vector3i((vertex*100000.).round())
+		if not representative.has(key):representative[key]=representative.size()
+		ids.append(representative[key])
+	for i in range(0,faces.size(),3):
+		if maxf(verts[faces[i]].y,maxf(verts[faces[i+1]].y,verts[faces[i+2]].y))<1.57:continue
+		for k in 3:
+			var u:=ids[faces[i+k]]
+			var w:=ids[faces[i+(k+1)%3]]
+			var edge:=Vector2i(mini(u,w),maxi(u,w))
+			edge_counts[edge]=int(edge_counts.get(edge,0))+1
+	for edge:Vector2i in edge_counts:
+		if edge_counts[edge]==1:
+			ring[edge.x]=true
+			ring[edge.y]=true
 	jaw_positions=actor.portrait.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var seen: Dictionary={}
 	for i in verts.size():
 		var v:=verts[i]
-		if uv[i].y>.996:
-			var rest: Vector3=binds[body[Mesh.ARRAY_BONES][4*i]]*v
-			var local: Vector3=actor.rig.get_bone_global_rest(actor.head_index).basis*rest
+		if v.y>1.58 and ring.has(ids[i]):
+			var local:Vector3=v-actor.rig.get_bone_global_rest(actor.head_index).origin
 			var best: int=0
 			for j in jaw_positions.size():
 				if local.distance_squared_to(jaw_positions[j])<local.distance_squared_to(jaw_positions[best]):
@@ -134,28 +157,38 @@ func measure(actor) -> void:
 	samples+=1
 
 func check() -> void:
+	# Each brother keeps one fitted body and face across the whole chapter.
+	var role:="lakshmana" if OS.get_cmdline_user_args().has("lakshmana") else "rama"
+	var spoken:=0 if role=="lakshmana" else 2
+	var equipment:=ASSETS.files(role,"road")
 	for location in ASSETS.CAST:
-		for who in ASSETS.CAST[location]:
-			var expected: bool=who=="rama" and location=="road"
-			if ASSETS.files(who,location)[0].get_file().begins_with("road-rama-")!=expected:
-				push_error("Road costume selection failed at "+location)
+		if not ASSETS.CAST[location].has(role):continue
+		if ASSETS.files(role,location)!=equipment or equipment[0].get_file()!="promise-"+role+".glb":
+			push_error(role+" continuity failed at "+location)
+			quit(1)
+			return
+	for area in ASSETS.QUARTERS:
+		var required:=ASSETS.walk_assets(area)
+		for path in equipment:
+			if not required.has(path):
+				push_error("Missing "+path+" in "+area)
 				quit(1)
 				return
 	var cache: Dictionary={}
-	for path in ASSETS.files("rama","road")+[ASSETS.DIALOGUE,ASSETS.MOTION,ASSETS.ROAD_QUESTION,ASSETS.ROAD_STRIDE]:
+	for path in ASSETS.files(role,"road")+[ASSETS.DIALOGUE,ASSETS.MOTION,ASSETS.ROAD_QUESTION,ASSETS.ROAD_STRIDE]:
 		cache[path]=load(path)
-	var speech: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/performances.json"))["road-2"]
+	var speech: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/performances.json"))["road-"+str(spoken)]
 	var moving_clips: Dictionary={}
 	var shapes_played: Dictionary={}
 	var cycle_actor=ACTOR.new()
 	root.add_child(cycle_actor)
-	cycle_actor.assemble("rama","road",cache)
+	cycle_actor.assemble(role,"road",cache)
 	check_jog(cycle_actor)
 	cycle_actor.free()
 	for fps in [30,60]:
 		var actor=ACTOR.new()
 		root.add_child(actor)
-		actor.assemble("rama","road",cache)
+		actor.assemble(role,"road",cache)
 		if neck.is_empty():
 			collect(actor)
 			check_eye_directions(actor)
@@ -168,14 +201,19 @@ func check() -> void:
 			elif t>=3.11 and t<4.44: wish=Vector3(0.,0.,-1.62)
 			var speaking:=t>.62 and t<(1.64 if fps==30 else 3.21)
 			var before: float=actor.river_motion.gesture_weight
-			actor.spoken_line=2 if speaking else -1
+			actor.spoken_line=spoken if speaking else -1
 			actor.walk(wish,dt,ROAD_BOUNDS,t,speech if speaking else {},t-.62,Vector3(1.3,1.55,3.9))
 			moving_clips[actor.motion]=true
 			if not speaking and before>.001:
 				interrupted_drop=maxf(interrupted_drop,before-actor.river_motion.gesture_weight)
 			if actor.pivot_span>0.:
-				for angle: Vector2 in actor.trimmings.angles:
-					max_turn_sway=maxf(max_turn_sway,absf(angle.x))
+				if actor.curls:
+					for joint:int in actor.curls.joints:
+						var origin:Quaternion=actor.rig.get_bone_rest(joint).basis.get_rotation_quaternion()
+						max_turn_sway=maxf(max_turn_sway,origin.angle_to(actor.rig.get_bone_pose_rotation(joint)))
+				else:
+					for angle:Vector2 in actor.trimmings.angles:
+						max_turn_sway=maxf(max_turn_sway,absf(angle.x))
 			for k in actor.river_motion.silk.size():
 				var i: int=actor.river_motion.silk[k]
 				var theta: float=actor.rig.get_bone_pose_rotation(i).angle_to(actor.river_motion.silk_rest[k])
@@ -194,7 +232,7 @@ func check() -> void:
 		"silk_settled_degrees":rad_to_deg(settled_silk),"largest_release_step":interrupted_drop,
 		"jog_elbow_clearance_m":jog_elbow_drop,"jog_wrist_speed_mps":jog_wrist_speed,"jog_loop_gap_mm":1000.*jog_loop_gap,
 		"takes":moving_clips.keys(),"active_face_shapes":shapes_played.keys()}
-	print("ROAD_RAMA_RIG ",JSON.stringify(metrics))
+	print("ROAD_"+role.to_upper()+"_RIG ",JSON.stringify(metrics))
 	if neck.size()<18 or shoulder.size()<10 or samples<130 or moving_clips.size()<4 or shapes_played.size()<5 or worst_neck>.0005 or worst_shoulder>.0005 or worst_expression_seam>.0003 or smallest_eye_shift<.001 or max_turn_sway<.009 or max_silk_angle<.003 or settled_silk>.028 or interrupted_drop>.201 or jog_elbow_drop<.155 or jog_loop_gap>.004 or jog_wrist_speed>3.5:
 		push_error("The road rig failed its moving seam or performance check")
 		quit(1)

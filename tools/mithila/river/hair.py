@@ -3,7 +3,7 @@
 import math
 import numpy as np
 from forge_trial_costumes import Part
-from beads import seed
+from cast.gold import bind_knot, kundala
 from hair_paint import grain_angle, curl_panel
 
 TAU = math.tau
@@ -34,6 +34,9 @@ class HairSurface(Part):
     def __init__(self):
         super().__init__()
         self.tangents = []
+        self.guides = []
+        self.fibre_uv = []
+        self.flutter = []
 
     def fibre_grid(self, rows, sweep=0.0):
         # The painted sides use a planar UV projection. Its texture axes change
@@ -41,6 +44,9 @@ class HairSurface(Part):
         # Carry actual root-to-tip flow in the skin's tangent frame for lighting.
         rows = np.asarray(rows)
         start = len(self.normals)
+        from fibres import flow_coords
+        self.fibre_uv.extend(flow_coords(rows,len(self.guides),sweep).reshape(-1,2))
+        self.guides.append((start,rows))
         self.grid(rows, 0, closed=True)
         height, width = rows.shape[:2]
         ring = rows[:, :-1]
@@ -52,6 +58,55 @@ class HairSurface(Part):
         if np.min(np.linalg.norm(tangent, axis=1)) < 0.95:
             raise ValueError("Collapsed hair tangent at the end of a curl")
         self.tangents.extend(np.column_stack((tangent, np.ones(len(tangent)))))
+
+
+def swept_crown(crown, angles, hairline, radius):
+    """Comb the roots back along curved meridians shared by the mesh and pigment."""
+    from scipy.interpolate import CubicSpline
+
+    roll = CubicSpline(
+        [0.0, 0.06, 0.16, 0.29, 0.40, 0.52, 0.67, 0.83, 1.0],
+        [[10, 0], [23, 5], [31, 13], [36, 20], [31, 25], [17, 25], [4, 19], [0, 11], [0, 7]],
+    )
+    # Let the temple hair travel farther back than the wave over the brow.
+    # The order of adjacent meridians is preserved all the way to the knot.
+    rows = []
+    for t in np.linspace(0.0, 1.0, 38):
+        span = np.sin(np.pi * t)
+        theta = angles + (1.65 * t / (1.0 + 1.0 * t) + 0.16 * span) * np.sin(angles)
+        theta += 0.165 * t + 0.056 * np.sin(t * 6.7) + 0.029 * span * np.sin(angles * 4.0 - 3.2 * t)
+        front = np.maximum(0.0, np.cos(theta))
+        start = np.arcsin(np.clip((np.interp(theta % TAU, angles, hairline) - 0.069) / 0.136, -0.9, 0.9))
+        phi = start + (np.pi * 0.497 - start) * t
+        rho = np.interp(theta % TAU, angles, radius) * np.cos(phi) / np.cos(start)
+        h = 0.069 + 0.136 * np.sin(phi)
+        crownward = t * t * (3.0 - 2.0 * t)
+        flow = grain_angle(angles, t)
+        sweep = TAU * (17.0 * flow + 0.19 * np.sin(4.0 * TAU * flow - t * 0.84))
+        lobes = (0.5 + 0.5 * np.cos(sweep)) ** 1.28
+        partings = (0.5 - 0.5 * np.cos(sweep + 0.47)) ** 3
+        ridges = (0.0049 * lobes - 0.0014 * partings) * (0.34 + 0.66 * span)
+        ridges += 0.0011 * np.sin(39.0 * TAU * flow + 2.4 * t) * span
+        outward, rise = 0.001 * roll(t)
+        rho += outward * front**1.55 + ridges + 0.0063 * span**1.2
+        h += 0.007 * crownward + (rise - 0.007 * crownward) * (0.38 + 0.62 * front)
+        h += ridges * np.sin(t * np.pi * 0.70)
+        z = -0.022 - 0.039 * crownward
+        rows.append(np.column_stack((rho * np.sin(theta), 1.64 + h, z + rho * np.cos(theta))))
+    # The short return at the roots is beneath the swept fringe. Match its
+    # outline to the forehead without slicing into the exposed temple.
+    edge = rows[0].copy()
+    outward = np.column_stack((np.sin(angles), np.zeros_like(angles), np.cos(angles)))
+    edge[:, 1] += 0.0012 * np.sin(angles * 19.0 + 0.44) + 0.0007 * np.sin(angles * 31.0)
+    rows[0] = edge
+    inset = 0.009 + 0.011 * np.maximum(np.cos(angles), 0.0) ** 2
+    inner = edge - outward * inset[:, None]
+    inner[:, 1] -= 0.005
+    middle = edge - outward * 0.0038
+    middle[:, 1] -= 0.0026
+    crown.fibre_grid([inner, middle] + rows)
+    vvalues = np.r_[0.0, 0.003, np.linspace(0.008, 1.0, len(rows))]
+    crown.uv = [(u / TAU, 1.021 + 0.963 * v) for v in vvalues for u in angles]
 
 
 def transport_frames(tangents, outer):
@@ -73,19 +128,26 @@ def transport_frames(tangents, outer):
 
 
 def lock(part, controls, width, index, outer, tiny=False, profile_ink=None):
-    points = curve(controls, 29 if tiny else 45)
+    points = curve(controls, 31 if tiny else 51)
     t = np.linspace(0.0, 1.0, len(points))
     tangent = unit(np.gradient(points, axis=0))
     radial = transport_frames(tangent, np.asarray(outer, float))
     width_axis = unit(np.cross(tangent, radial))
+    # Roll the flattened section as the lock bends. Each ribbon exposes
+    # some of its narrow edge and then turns its broad face back to the light.
+    if not tiny:
+        twist = (0.55 * np.sin(t * 9.8 + index * 1.79) + 0.32 * np.sin(t * 19.0 + index))[:, None]
+        radial = np.cos(twist) * radial + np.sin(twist) * width_axis
+        width_axis = unit(np.cross(tangent, radial))
     a = np.linspace(0.0, TAU, 9 if tiny else 13)
     # A pair of low ridges breaks the highlight across each irregular, flattened lock.
     phase = index * 1.79 + t[:, None] * 2.4
     profile = 1.0 + 0.080 * np.cos(3.0 * a + phase) + 0.054 * np.sin(5.0 * a - 0.7 * phase)
-    radius = width * (0.68 + 0.32 * np.sin(np.pi * t * 0.84)) * (1.0 - 0.978 * t**3.2)
+    radius = width * (0.72 + 0.28 * np.sin(np.pi * t * 0.84)) * (1.0 - 0.990 * t**3.5)
     # Sink the tapered root into its parent lock to keep rectangular cut ends off the crown.
     root = np.clip(t / 0.14, 0.0, 1.0)
-    radius *= 0.14 + 0.86 * root * root * (3.0 - 2.0 * root)
+    radius *= 0.042 + 0.958 * root * root * (3.0 - 2.0 * root)
+    radius *= 1.0 + (0.046 if tiny else 0.128) * np.sin(t * 19.7 + index * 2.4)
     rows = points[:, None] + radius[:, None, None] * profile[:, :, None] * (
         width_axis[:, None] * np.cos(a)[None, :, None] + 0.62 * radial[:, None] * np.sin(a)[None, :, None]
     )
@@ -107,23 +169,25 @@ def lock(part, controls, width, index, outer, tiny=False, profile_ink=None):
     )
 
 
-# Registration of the artist's profile against the road rig in its bind pose.
-PAINT_Y = [0, 54, 97, 145, 168, 206, 228, 251, 277, 296, 324, 340, 379, 410]
-SCULPT_Y = [1.930, 1.882, 1.849, 1.811, 1.783, 1.747, 1.732, 1.702, 1.692, 1.666, 1.64, 1.625, 1.592, 1.565]
+# In the neutral listening pose, the head inclines by twelve degrees. Register
+# the curls in that plane, then take them back to the skeleton's bind space.
+PROFILE_ORIGIN = np.array([197.0, 301.0])
+PROFILE_SCALE = 1065.0
+PROFILE_ROTATION = np.array([[math.cos(0.208), math.sin(0.208)], [-math.sin(0.208), math.cos(0.208)]])
+HEAD_YZ = np.array([1.64, -0.010])
 
 
 def profile_coordinates(points):
-    x = (points[:, 2] + 0.006) * 1100.0 + 204.0
-    y = np.interp(points[:, 1], SCULPT_Y[::-1], PAINT_Y[::-1])
-    return np.column_stack((np.clip(x, 1.0, 363.0) / 365.0 * 0.625, np.clip(y, 1.0, 457.0) / 459.0))
+    local = points[:, [2, 1]] - HEAD_YZ[::-1]
+    pixels = PROFILE_ORIGIN + (local @ PROFILE_ROTATION.T) * [PROFILE_SCALE, -PROFILE_SCALE]
+    return np.clip(pixels, [1.0, 1.0], [363.0, 457.0]) / [365.0, 459.0] * [0.625, 1.0]
 
 
 def from_paint(points, widths, sign):
     # Artist's profile coordinates measured on the 365 x 459 registration image.
-    a = np.asarray(points, float)
-    z = -0.006 + (a[:, 0] - 204.0) / 1100.0
-    y = np.interp(a[:, 1], PAINT_Y, SCULPT_Y)
-    x = sign * np.interp(np.linspace(0.0, 1.0, len(a)), np.linspace(0.0, 1.0, len(widths)), widths)
+    coordinates = (np.asarray(points, float) - PROFILE_ORIGIN) / [PROFILE_SCALE, -PROFILE_SCALE]
+    z, y = (coordinates @ PROFILE_ROTATION + HEAD_YZ[::-1]).T
+    x = sign * np.interp(np.linspace(0.0, 1.0, len(y)), np.linspace(0.0, 1.0, len(widths)), widths)
     return np.column_stack((x, y, z))
 
 
@@ -133,6 +197,10 @@ def hairline_height(angles):
     # Arch over the helix and grow down in front of the ear, as in the side painting.
     around_ear = np.exp(-(((np.cos(angles) + 0.055) / 0.41) ** 2))
     hairline += 0.029 * around_ear
+    # A raised temple and a small asymmetric peak break up the frontal arc.
+    arc = np.arccos(np.cos(angles))
+    hairline += 0.013 * np.exp(-(((arc - 0.424) / 0.277) ** 2))
+    hairline += 0.0024 * np.exp(-((arc / 0.7) ** 2))
     return hairline + 0.0022 * np.sin(angles * 3.0 + 0.6)
 
 
@@ -142,7 +210,7 @@ def make_hair():
     page = hair_pigment()
     pigment = np.asarray(page, float)
     crown, locks, jewels = HairSurface(), HairSurface(), Part()
-    angles = np.linspace(0.0, TAU, 97)
+    angles = np.linspace(0.0, TAU, 193)
     hairline = hairline_height(angles)
     # Register the hairline to the real head once. Above it a smooth swept shell
     # encloses the skull; it does not inherit the donor mesh's scanned pompadour.
@@ -151,51 +219,28 @@ def make_hair():
     rim = scalp_surface(angles, hairline)
     radius = np.hypot(rim[:, 0], rim[:, 2] + 0.022)
     smooth_radius = gaussian_filter1d(radius[:-1], 1.05, mode="wrap")
-    radius = np.maximum(radius - 0.0015, np.r_[smooth_radius, smooth_radius[0]])
-    start = np.arcsin(np.clip((hairline - 0.069) / 0.136, -0.9, 0.9))
-    rows = []
-    for t in np.linspace(0.0, 1.0, 27):
-        phi = start + (np.pi * 0.497 - start) * t
-        rho = radius * np.cos(phi) / np.cos(start)
-        h = 0.069 + 0.136 * np.sin(phi)
-        crownward = t * t * (3.0 - 2.0 * t)
-        flow = grain_angle(angles, t)
-        sweep = TAU * (12.0 * flow + 0.19 * np.sin(3.0 * TAU * flow - t * 0.84))
-        lobes = (0.5 + 0.5 * np.cos(sweep)) ** 1.6
-        ridges = 0.0048 * lobes * (0.41 + 0.59 * np.sin(np.pi * t))
-        rho += ridges + 0.0059 * np.sin(np.pi * t) ** 1.2
-        z = -0.022 - 0.039 * crownward
-        rows.append(np.column_stack((rho * np.sin(angles), 1.64 + h, z + rho * np.cos(angles))))
-    # Turn the silk-like roots under the fringe. The overlapping return keeps the
-    # scalp and forehead connected even when their silhouettes cross in profile.
-    edge = rows[0].copy()
-    outward = np.column_stack((np.sin(angles), np.zeros_like(angles), np.cos(angles)))
-    broken = 0.0012 * np.sin(angles * 19.0 + 0.44) + 0.0007 * np.sin(angles * 31.0)
-    edge[:, 1] += broken
-    rows[0] = edge
-    inner = edge - outward * 0.009
-    inner[:, 1] -= 0.0042
-    middle = edge - outward * 0.0026
-    middle[:, 1] -= 0.0025
-    rows = [inner, middle] + rows
-    crown.fibre_grid(rows, 1.36 * np.sin(angles + 0.17))
-    vvalues = np.r_[0.0, 0.003, np.linspace(0.008, 1.0, len(rows) - 2)]
-    crown.uv = [(k / (len(angles) - 1), 1.021 + 0.963 * v) for v in vvalues for k in range(len(angles))]
+    radius = np.maximum(radius - 0.0030, np.r_[smooth_radius, smooth_radius[0]])
+    radius = gaussian_filter1d(radius, 1.45, mode="wrap")
+    swept_crown(crown, angles, hairline, radius)
     # Tied oval coil, tilted towards the forehead. Both beaded rows follow the same ellipsoid.
-    tilt = np.deg2rad(34.0)
+    tilt = np.deg2rad(36.0)
     forward = np.array([0.0, np.sin(tilt), np.cos(tilt)])
     up = np.array([0.0, np.cos(tilt), -np.sin(tilt)])
     right = np.array([1.0, 0.0, 0.0])
-    centre = np.array([-0.0015, 1.850, -0.065])
+    centre = np.array([-0.0015, 1.850, -0.080])
 
     def bun(lat, a, grooves=True):
         fraction = (
-            1.0 + (0.049 * np.cos(8.0 * a + 4.1 * lat) + 0.022 * np.sin(13.0 * a - lat)) if grooves else 1.0
+            1.0
+            + (0.058 * np.cos(8.0 * a + 4.1 * lat) + 0.032 * np.sin(13.0 * a - lat))
+            * np.clip((lat + 0.36) / 0.67, 0.09, 1.0)
+            if grooves
+            else 1.0
         )
         return (
             centre
-            + np.sin(lat) * 0.041 * up
-            + np.cos(lat) * fraction * (0.056 * right * np.sin(a) + 0.067 * forward * np.cos(a))
+            + np.sin(lat) * 0.045 * up
+            + np.cos(lat) * fraction * (0.058 * right * np.sin(a) + 0.073 * forward * np.cos(a))
         )
 
     start = len(crown.uv)
@@ -204,24 +249,14 @@ def make_hair():
         sweep=4.7,
     )
     coil_uv(crown, start)
-    for lat, beads in ((-0.69, 35), (-0.47, 38)):
-        band = [
-            bun(lat, a, True) + 0.0006 * unit(right * np.sin(a) + forward * np.cos(a))
-            for a in np.linspace(0.0, TAU, 49)
-        ]
-        jewels.tube(band, 0.00145, 0, sides=5)
-        for a in np.linspace(0.0, TAU, beads, endpoint=False):
-            axis = unit(right * np.sin(a) + forward * np.cos(a))
-            jewel = bun(lat, a, True) + axis * 0.0023
-            # A small faceted bead keeps a clear umber gap between successive beads.
-            seed(jewels, jewel, (0.0041, 0.00375, 0.0041), sides=8, bands=5, phase=float(a))
+    bind_knot(jewels,centre,right,forward,up)
     # The shadowed mass under the waves follows the occiput down to the collar.
     # It closes the hair silhouette when viewed through the gaps between the outer curls.
     t_values = np.array([0.0, 0.12, 0.25, 0.42, 0.58, 0.73, 0.86, 0.94, 1.0])
-    ys = [1.805, 1.784, 1.754, 1.718, 1.680, 1.642, 1.611, 1.589, 1.577]
-    rx = [0.056, 0.077, 0.078, 0.075, 0.078, 0.085, 0.081, 0.057, 0.008]
-    rz = [0.044, 0.054, 0.055, 0.055, 0.054, 0.050, 0.047, 0.037, 0.009]
-    cz = [-0.045, -0.053, -0.059, -0.065, -0.072, -0.084, -0.105, -0.123, -0.133]
+    ys = [1.805, 1.784, 1.754, 1.718, 1.680, 1.640, 1.604, 1.578, 1.563]
+    rx = [0.053, 0.065, 0.068, 0.067, 0.065, 0.065, 0.058, 0.043, 0.008]
+    rz = [0.044, 0.054, 0.055, 0.053, 0.049, 0.048, 0.044, 0.032, 0.009]
+    cz = [-0.045, -0.053, -0.059, -0.064, -0.068, -0.077, -0.092, -0.112, -0.126]
     rings = []
     angles_c = np.linspace(0.0, TAU, 45)
     for t in np.linspace(0.0, 1.0, 24):
@@ -261,7 +296,7 @@ def make_hair():
                 (96, 320),
                 (98, 315),
             ],
-            [0.063, 0.072, 0.079, 0.075, 0.067, 0.052, 0.049],
+            [0.047, 0.069, 0.079, 0.080, 0.077, 0.066, 0.062],
             0.0165,
         ),
         (
@@ -283,7 +318,7 @@ def make_hair():
                 (49, 360),
                 (48, 354),
             ],
-            [0.057, 0.065, 0.074, 0.077, 0.072, 0.064, 0.058, 0.048],
+            [0.046, 0.068, 0.079, 0.081, 0.077, 0.070, 0.058, 0.048],
             0.0195,
         ),
         (
@@ -308,7 +343,7 @@ def make_hair():
                 (34, 375),
                 (45, 370),
             ],
-            [0.032, 0.051, 0.060, 0.062, 0.063, 0.060, 0.049, 0.039],
+            [0.032, 0.050, 0.062, 0.067, 0.066, 0.058, 0.043, 0.030],
             0.019,
         ),
         (
@@ -341,12 +376,12 @@ def make_hair():
             lock(
                 locks,
                 points,
-                w * 1.08,
+                w * 1.13,
                 i + (5 if sign > 0 else 0),
                 [sign * 0.94, 0.0, -0.34],
                 profile_ink=(page, pigment, i + (4 if sign > 0 else 0)),
             )
-            if i in (1, 2):
+            if i in (0, 1, 2):
                 # One fine end escapes the outer wave as it rolls up at the collar.
                 # Keep it on the same surface and the same three hair bones.
                 end = curve(points, 37)[21:].copy()
@@ -358,70 +393,183 @@ def make_hair():
                 lock(locks, end, 0.0021, 41 + i + (3 if sign > 0 else 0), [sign, 0.0, -0.34], True)
         # Overlapping waves grow fuller at the base of the neck. The ends brush
         # the trapezius and remain visible outside the jaw from the normal rear camera.
-        for j, delta in enumerate((0.0, -0.009)):
-            side_width = 0.010 if sign < 0 else 0.002
-            path = [
-                [sign * (0.058 + delta), 1.732, -0.068],
-                [sign * (0.071 + delta), 1.708, -0.078],
-                [sign * (0.081 + delta), 1.688, -0.066],
-                [sign * (0.084 + delta), 1.665, -0.074],
-                [sign * (0.072 + delta), 1.643, -0.099],
-                [sign * (0.079 + delta), 1.622, -0.113],
-                [sign * (0.092 + delta + side_width), 1.603, -0.100],
-                [sign * (0.096 + delta + side_width), 1.584, -0.085],
-                [sign * (0.088 + delta), 1.562, -0.081],
-                [sign * (0.083 + delta), 1.548 + j * 0.010, -0.094],
-                [sign * (0.090 + delta), 1.551 + j * 0.010, -0.102],
-            ]
-            if j:
-                for k, p in enumerate(path):
-                    u = k / (len(path) - 1)
-                    p[1] += 0.019 * u * u
-                    p[2] -= 0.012 * np.sin(np.pi * u)
-            lock(locks, path, 0.017 - j * 0.0027, 26 + j + (2 if sign > 0 else 0), [sign * 0.74, 0.0, -0.64])
-        # A single hooked sideburn outlines the temple. The lobe stays open.
-        tendril = from_paint(
+        for j, (path, distances, width) in enumerate(
             [
-                (267, 164),
-                (253, 174),
-                (241, 184),
-                (232, 198),
-                (228, 215),
-                (232, 229),
-                (237, 238),
-                (237, 246),
-                (232, 250),
-                (226, 249),
-                (225, 245),
-            ],
-            [0.062, 0.071, 0.073, 0.074, 0.071],
-            sign,
+                (
+                    [
+                        (190, 182),
+                        (179, 200),
+                        (177, 221),
+                        (166, 242),
+                        (151, 258),
+                        (149, 272),
+                        (155, 289),
+                        (154, 304),
+                        (143, 313),
+                        (132, 310),
+                        (130, 301),
+                    ],
+                    [0.053, 0.067, 0.075, 0.072, 0.067, 0.059],
+                    0.0135,
+                ),
+                (
+                    [
+                        (158, 210),
+                        (148, 237),
+                        (136, 255),
+                        (130, 271),
+                        (132, 288),
+                        (122, 310),
+                        (104, 322),
+                        (81, 322),
+                        (65, 334),
+                        (63, 353),
+                        (52, 365),
+                        (37, 361),
+                        (35, 353),
+                    ],
+                    [0.064, 0.078, 0.085, 0.081, 0.070, 0.056, 0.050],
+                    0.016,
+                ),
+            ]
+        ):
+            wave = from_paint(path, distances, sign)
+            wave[:, 1] += sign * 0.0047 * np.sin(np.linspace(0.0, 6.0, len(wave)))
+            lock(locks, wave, width, 26 + j + (2 if sign > 0 else 0), [sign * 0.91, 0.0, -0.36])
+        # A wide, swept root splits into two fine hooks in front of the ear.
+        # These stay on the head joint while the longer hair drapes from the nape.
+        tendril = 0.001 * np.array(
+            [
+                [64, 138, 73],
+                [74, 122, 65],
+                [82, 112, 51],
+                [80, 99, 41],
+                [76, 85, 35],
+                [76, 75, 33],
+                [76, 69, 37],
+                [74, 63, 46],
+                [73, 55, 48],
+                [72, 52, 39],
+                [73, 56, 34],
+                [74, 64, 36],
+            ]
         )
-        lock(crown, tendril, 0.0060, 11 + sign, [sign, 0.05, 0.0], True)
+        tendril[:, 0] *= sign
+        tendril += [0.0, 1.640, -0.010]
+        lock(crown, tendril, 0.0074, 11 + sign, [sign, 0.05, 0.0], True)
+        wisp = tendril[3:].copy()
+        extent = np.linspace(0.0, 1.0, len(wisp))
+        wisp[:, 0] += sign * 0.004 * np.sin(np.pi * extent)
+        wisp[:, 1] -= 0.0050 * extent
+        wisp[:, 2] += 0.0070 * np.sin(extent * TAU - 0.6)
+        lock(crown, wisp, 0.00165, 48 + sign, [sign, 0.0, -0.10], True)
+        # The temple folds cross the upright sweep. Start them below the crown
+        # surface, lift over the ear, then bury their tapered ends in the knot.
+        for j, (path, widths, thickness) in enumerate(
+            [
+                (
+                    [
+                        (286, 156),
+                        (278, 170),
+                        (261, 178),
+                        (238, 177),
+                        (216, 169),
+                        (195, 159),
+                        (173, 138),
+                        (160, 111),
+                        (164, 91),
+                    ],
+                    [0.072, 0.083, 0.085, 0.082, 0.078, 0.076, 0.070, 0.060, 0.038],
+                    0.0097,
+                ),
+                (
+                    [
+                        (298, 149),
+                        (283, 157),
+                        (259, 165),
+                        (232, 157),
+                        (212, 141),
+                        (195, 119),
+                        (186, 96),
+                        (187, 71),
+                    ],
+                    [0.061, 0.080, 0.084, 0.078, 0.074, 0.067, 0.059, 0.033],
+                    0.0098,
+                ),
+                (
+                    [
+                        (271, 175),
+                        (256, 185),
+                        (240, 184),
+                        (217, 174),
+                        (193, 167),
+                        (170, 148),
+                        (153, 121),
+                        (151, 105),
+                    ],
+                    [0.076, 0.083, 0.082, 0.077, 0.076, 0.074, 0.056, 0.035],
+                    0.0081,
+                ),
+            ]
+        ):
+            fold = from_paint(path, widths, sign)
+            fold[:, 1] += sign * 0.0025 * np.sin(np.linspace(0.0, 5.0, len(path)))
+            # Taper the free end into the hairline. The other end sits under the band.
+            lock(crown, fold[::-1], thickness, 55 + j + sign * 2, [sign, 0.25, 0.15], True)
+            if j == 0:
+                loose = fold[:6].copy()
+                loose[:, 1] -= np.array([0.0, 0.008, 0.010, 0.011, 0.010, 0.002])
+                loose[:, 0] += sign * 0.003
+                lock(crown, loose, 0.00165, 64, [sign, 0.0, 0.0], True)
     # These five clumps give the back its own volume and converge between the shoulders.
     for i, x in enumerate([-0.044, -0.022, 0.0, 0.022, 0.044]):
         wave = -1.0 if i in (0, 3) else 1.0
         controls = [
             [x * 0.56, 1.812, -0.080],
-            [x * 0.88, 1.781, -0.109],
+            [x * 0.88, 1.781, -0.112],
             [x + 0.010 * wave, 1.75, -0.122],
-            [x + 0.014 * wave, 1.724, -0.113],
+            [x + 0.019 * wave, 1.724, -0.118],
             [x - 0.003 * wave, 1.70, -0.119],
-            [x - 0.012 * wave, 1.68, -0.143],
+            [x - 0.015 * wave, 1.68, -0.142],
             [x + 0.002 * wave, 1.652, -0.152],
-            [x + 0.013 * wave, 1.633, -0.138],
-            [x + 0.007 * wave, 1.61, -0.143],
-            [x - 0.008 * wave, 1.577 + 0.008 * np.cos(i), -0.151],
-            [x - 0.012 * wave, 1.563 + 0.009 * np.cos(i), -0.139],
-            [x - 0.006 * wave, 1.565 + 0.01 * np.cos(i), -0.126],
+            [x + 0.018 * wave, 1.633, -0.137],
+            [x + 0.013 * wave, 1.612, -0.140],
+            [x - 0.009 * wave, 1.595 + 0.006 * np.cos(i), -0.149],
+            [x - 0.016 * wave, 1.576 + 0.011 * np.cos(i), -0.151],
+            [x - 0.005 * wave, 1.554 + 0.012 * np.cos(i), -0.142],
+            [x + 0.010 * wave, 1.548 + 0.012 * np.cos(i), -0.132],
+            [x + 0.016 * wave, 1.557 + 0.014 * np.cos(i), -0.125],
+            [x + 0.013 * wave, 1.567 + 0.014 * np.cos(i), -0.123],
         ]
-        lock(locks, controls, 0.0185 if i % 2 else 0.017, 18 + i, [x * 6.0, -0.05, -1.0])
+        # Stagger the crests from side to side instead of repeating one wave.
+        points = np.asarray(controls)
+        t = np.linspace(0.0, 1.0, len(points))
+        points[:, 1] += 0.015 * np.sin(t * 5.0 + 2.6 * i) * np.sin(np.pi * t)
+        points[:, 2] -= 0.006 * np.sin(t * 7.5 + i * 2.2)
+        lock(locks, points, 0.0185 if i % 2 else 0.017, 18 + i, [x * 6.0, -0.05, -1.0])
+        # Smaller ringlets cross the main mass at alternating heights.
+        # Their tips re-enter the dark side of the wave above the nape.
+        if i in (1, 3):
+            strand = curve(points, 50)[6:44].copy()
+            extent = np.linspace(0.0, 1.0, len(strand))
+            swell = np.sin(np.pi * extent)
+            strand[:, 0] += wave * 0.019 * np.sin(9.4 * extent) * swell
+            strand[:, 1] -= 0.009 * np.sin(8.4 * extent + i)
+            strand[:, 2] -= 0.017 * swell
+            lock(locks, strand, 0.0098, 72 + i, [0.22 * wave, 0.0, -1.0])
+        if i % 2 == 0:
+            flyaway = curve(points, 40)[15:].copy()
+            turn = np.linspace(0.0, 1.0, len(flyaway))
+            flyaway[:, 0] += 0.015 * np.sin(turn * 7.1 - 0.17)
+            flyaway[:, 1] -= 0.005 * turn
+            flyaway[:, 2] -= 0.013 * np.sin(np.pi * turn)
+            lock(locks, flyaway, 0.0021, 67 + i, [0.0, 0.0, -1.0], True)
     # Locate the piercing on the real neutral lobe, not at an assumed head radius.
     from portrait import head_triangles
 
     triangles = head_triangles()
     yz = triangles[:, :, 1:3]
-    sample = np.array([0.052, 0.012])
+    sample = np.array([0.051, 0.013])
     for sign in (-1.0, 1.0):
         hits = []
         for tri, plane in zip(triangles, yz):
@@ -432,21 +580,15 @@ def make_hair():
             if b.min() >= 0.0 and b.sum() <= 1.0:
                 hits.append(sign * (tri[0, 0] + b @ (tri[1:, 0] - tri[0, 0])))
         ear = np.array([sign * max(hits), 1.64 + sample[0], -0.01 + sample[1]])
-        jewels.stud(ear + np.array([sign * 0.0012, 0.0, 0.0]), (0.0035, 0.0037, 0.0035))
-        hoop = []
-        for a in np.linspace(0.0, TAU, 31):
-            hoop.append(
-                ear
-                + [
-                    sign * (0.003 + 0.0031 * (1.0 - np.cos(a))),
-                    -0.0116 * (1.0 - np.cos(a)),
-                    0.01225 * np.sin(a) - 0.0010 * (1.0 - np.cos(a)),
-                ]
-            )
-        jewels.tube(hoop, 0.0037, 0, sides=10)
+        kundala(jewels, ear, sign)
     # The upper half of the atlas is shared by the profile pigment and loose fibres;
     # the lower half follows the whole crown without projected skin at the hairline.
     for piece in (crown, locks):
         piece.uv = [(u, v * 0.5) for u, v in piece.uv]
+    from fibres import separate
+    separate(crown, True)
+    separate(locks, False)
+    if len(crown.verts)+len(locks.verts)>65535:
+        raise ValueError("Hair no longer fits in the mobile index buffer")
     page.save(ART / "road-rama-hair.webp", quality=95, method=5)
     return crown, locks, jewels

@@ -2,18 +2,41 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D painting : source_color, filter_linear_mipmap, repeat_disable;
 uniform float crown = 0.0;
-varying float leaf_light;
+uniform float sunset = 0.0;
+varying vec3 leaf_light;
+varying vec3 air;
 void vertex() {
-    vec3 w = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
-    float tips = crown > 0.5 ? 1.0-UV.y : 1.0-fract(UV.y*2.0);
-    float wind = sin(w.x*1.33+w.z*.82+TIME*.92)+.37*sin(w.z*2.13+TIME*1.66);
-    VERTEX.x += tips*tips*wind*mix(.024,.068,crown);
-    VERTEX.z += tips*tips*.015*sin(w.x+TIME);
-    leaf_light = mix(.78,1.08,tips)*mix(.87,1.0,COLOR.r);
+    vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+    vec3 sight=CAMERA_POSITION_WORLD-p;
+    vec3 sun=normalize(vec3(-.364,.743,.561));
+    float tip=crown>.5?1.-UV.y:1.-fract(UV.y*2.+.0001);
+    // A gust crosses a whole canopy before the lighter outer sprays respond.
+    float gust=sin(dot(p.xz,vec2(.442,.731))+TIME*.903);
+    float curl=sin(dot(p.xz,vec2(1.049,-1.378))+TIME*1.697);
+    float wind=gust+.376*curl+.118*sin(p.y*4.18+TIME*2.043);
+    float sway=tip*tip*mix(.032,.067,crown);
+    VERTEX+=sway*vec3(wind,(-.101*wind*wind+.052*curl)*crown,.301*wind+.31*curl);
+
+    vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+    float upper=smoothstep(.067,4.83,p.y);
+    float direct=abs(dot(n,sun));
+    float layer=smoothstep(.0,.97,COLOR.r);
+    float key=.34*direct+.54*upper+.12*tip;
+    float depth=mix(.576,.85,crown)+.157*tip;
+    float edge=pow(clamp(dot(-normalize(sight),sun),0.,1.),4.);
+    vec3 open=mix(vec3(.656,.853,.904),vec3(1.21,1.14,.81),key);
+    vec3 light=open*(depth+.094*direct)*mix(.61,1.,layer);
+    light+=vec3(.358,.206,.064)*edge*tip;
+    leaf_light=light*mix(vec3(1.),vec3(.656,.621,.817),sunset);
+    float distance_haze=smoothstep(18.,77.,length(sight));
+    leaf_light*=1.-.34*distance_haze;
+    air=mix(vec3(.605,.71,.744),vec3(.365,.41,.51),sunset)*(.314*distance_haze);
 }
 void fragment() {
     vec4 leaf=texture(painting,UV);
-    ALBEDO=leaf.rgb*leaf_light;
+    float grey=dot(leaf.rgb,vec3(.227,.70,.073));
+    vec3 gathering=mix(leaf.rgb,vec3(grey),.119);
+    ALBEDO=gathering*leaf_light+air;
     ALPHA=leaf.a;
-    ALPHA_SCISSOR_THRESHOLD=.42;
+    ALPHA_SCISSOR_THRESHOLD=.398;
 }

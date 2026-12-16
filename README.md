@@ -1,6 +1,14 @@
 # Ramayana · The Bow and the Bough
 
-**Play Chapter 1 in 3D** with `Play-Mithila.cmd` on Windows. Walk or run to Mithila with Lakshmana and Vishvamitra, orbit Janaka’s courtyard, lift the bow and witness the wedding. The preview keeps its own save and defaults to Smooth at 30 FPS on first launch. [Chapter 1 guide and performance measurements](docs/mithila-preview.md) · [Watch the recorded playthrough](docs/evidence/mithila/chapter-1.mp4)
+[Play Chapter 1 in your browser](https://deba-maity.github.io/asphalt/ramayana/) or launch `Play-Mithila.cmd` on Windows. Follow Ram and Lakshmana across the river, join the procession through Mithila and meet Sita in Janaka’s court. The chapter has 42 objectives and ends at the wedding. It keeps its own save and defaults to Smooth at 30 FPS.
+
+[Chapter 1 controls and build instructions](docs/mithila-chapter-one.md) · [Character work and performance results](docs/mithila-cast.md) · [Campaign plan](docs/ramayana-campaign-plan.md)
+
+This branch contains the game source and the tools for building it. The browser release is under `ramayana/` on the `gh-pages` branch. Download links under `exports/` in the notes refer to files in the local workspace.
+
+## Earlier builds
+
+[Short Mithila preview](docs/mithila-preview.md) · [Preview recording](docs/evidence/mithila/chapter-1.mp4)
 
 Earlier campaign footage and laptop measurements are available in the [Chapters 1–3 animation notes](docs/chapter-animation.md).
 

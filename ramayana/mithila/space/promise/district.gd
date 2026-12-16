@@ -1,0 +1,284 @@
+extends RefCounted
+const FILES:=preload("res://mithila/space/assets.gd")
+const PERFORMER:=preload("res://mithila/space/performer.gd")
+const SHADOW:=preload("res://scripts/ground_shadow.gd")
+const WATER:=preload("res://mithila/space/river.gdshader")
+const GROUND:=preload("res://mithila/space/promise/avenue.gdshader")
+const GRADE:=preload("res://mithila/space/promise/grade.gdshader")
+const SKY:=preload("res://mithila/space/horizon.gdshader")
+const GLOW:=preload("res://mithila/space/promise/glow.gdshader")
+const HILLS:=preload("res://mithila/space/art/horizon.webp")
+var view
+var layout: Dictionary
+var area: String
+var grade:=ShaderMaterial.new()
+var water:=ShaderMaterial.new()
+var ground:=ShaderMaterial.new()
+var pieces: Dictionary={}
+var template: Node3D
+var horizon: MeshInstance3D
+var batches: Dictionary={}
+var terraces:=preload("res://mithila/space/promise/terraces.gd").new()
+var lamps: Array[Node3D]=[]
+var shimmers: Array[Node3D]=[]
+var pontoons: Array[Node3D]=[]
+var walkway: Array[Node3D]=[]
+var blocks:=StaticBody3D.new()
+var birds:=preload("res://mithila/space/promise/doves.gd").new()
+var drum: MeshInstance3D
+var carrier:=preload("res://mithila/space/promise/drum.gd").new()
+var pipe: MeshInstance3D
+var woodwind:=preload("res://mithila/space/promise/pipe.gd").new()
+var root:=Node3D.new()
+var clock:=0.
+var last_mask:=-1
+var crowd:=preload("res://mithila/space/promise/festival.gd").new()
+var flicker:=ShaderMaterial.new()
+var glow_shape:=QuadMesh.new()
+var middle_channel: MeshInstance3D
+var wheel: MeshInstance3D
+var spring: MeshInstance3D
+var wicks: Array=[]
+
+func attach(v,id: String,data: Dictionary) -> void:
+	view=v
+	layout=data
+	area=id
+	view.pigments.sunset=.56 if area=="vigil" else 0.
+	view.world.add_child(root)
+	root.add_child(blocks)
+	blocks.collision_layer=16
+	blocks.collision_mask=0
+	view.has_camera_solids=true
+	view.camera.far=128.
+	grade.shader=GRADE
+	grade.set_shader_parameter("dusk",1. if area=="vigil" else 0.)
+	view.picture.material=grade
+	terraces.surfaces(FILES,view.pigments.sunset)
+	water.shader=WATER
+	water.set_shader_parameter("hills",HILLS)
+	water.set_shader_parameter("channel",area=="ford")
+	ground.shader=GROUND
+	ground.set_shader_parameter("evening",area=="vigil")
+	ground.set_shader_parameter("country",area=="ford")
+	ground.set_shader_parameter("courtyard",preload("res://mithila/space/art/earth.webp") if area=="ford" else preload("res://mithila/space/art/paving.webp"))
+	ground.set_shader_parameter("road",preload("res://mithila/space/art/river-path.webp") if area=="ford" else preload("res://mithila/space/art/sandstone.webp"))
+	view.silhouette.receive(ground)
+	flicker.shader=GLOW
+	glow_shape.size=Vector2(1.48,1.48)
+
+func prepare(cache: Dictionary) -> void:
+	template=cache[FILES.KIT].instantiate()
+	root.add_child(template)
+	template.visible=false
+	var map: String="city" if area=="vigil" else area
+	ground.set_shader_parameter("shade",cache[FILES.BASE+"promise-"+map+".webp"])
+	for source: MeshInstance3D in template.find_children("*","MeshInstance3D",true,false):
+		pieces[String(source.name)]=source
+		if source.name=="DistantHillPainting":
+			horizon=source.duplicate()
+			var mat:=ShaderMaterial.new()
+			mat.shader=SKY
+			mat.set_shader_parameter("sunset",.89 if area=="vigil" else .0)
+			mat.set_shader_parameter("painting",HILLS)
+			horizon.material_override=mat
+			root.add_child(horizon)
+			continue
+		# Each material instance belongs to this view. GLB imports are shared by the asset cache.
+		view.pigments.finish_mesh(source)
+		for i in source.mesh.get_surface_count():
+			var surface:=source.mesh.surface_get_material(i)
+			if surface!=null and surface.resource_name=="inlay" and source.name=="Ring":
+				var disc:=ground.duplicate() as ShaderMaterial
+				disc.set_shader_parameter("mandala",surface.albedo_texture)
+				disc.set_shader_parameter("medallion",true)
+				view.silhouette.receive(disc)
+				source.set_surface_override_material(i,disc)
+			if surface!=null and surface.resource_name=="water": source.set_surface_override_material(i,water)
+			if surface!=null and surface.resource_name=="facade": source.set_surface_override_material(i,terraces.paint)
+	for shape in layout.solids:
+		var collision:=CollisionShape3D.new()
+		var box:=BoxShape3D.new()
+		box.size=Vector3(shape[2],shape[4],shape[3])
+		collision.shape=box
+		collision.position=Vector3(shape[0],shape[4]*.5,shape[1])
+		blocks.add_child(collision)
+	var z:=-94.
+	# Route order is south to north. Emit the actual floor from low Z to high Z
+	# so the strips on the far bank never cover an earlier stretch of water.
+	var bands: Array=layout.water.duplicate()
+	bands.sort_custom(func(a,b):return float(a[0])<float(b[0]))
+	for band in bands:
+		floor_strip(z,band[0],ground,-.008)
+		var brook:=floor_strip(band[0]-.02,band[1]+.02,water,-.18)
+		if area=="ford" and band[0]<0 and band[1]>0: middle_channel=brook
+		for edge in band:
+			var bank:=MeshInstance3D.new()
+			var shape:=BoxMesh.new()
+			shape.size=Vector3(155.,.44,.27)
+			bank.mesh=shape
+			bank.position=Vector3(0.,-.227,edge)
+			bank.material_override=ground
+			root.add_child(bank)
+		z=band[1]
+	floor_strip(z,94.,ground,-.008)
+	if area=="ford":
+		wheel=object("Wheel",Vector3(-42.,1.55,9.))
+		for k in 4:
+			pontoons.append(object("Ferry",Vector3(-33,0,26.+4.*k)))
+		for k in 24:
+			walkway.append(object("Weir",Vector3(31,0,-18.5+k)))
+	if area in ["city","vigil"]:
+		spring=object("Spring",Vector3(25.7,0,0))
+	for row in layout.items:
+		var at:=Vector3(row[1],row[5],row[2])
+		var pose:=Transform3D(Basis(Vector3.UP,float(row[3])).scaled(Vector3.ONE*float(row[4])),at)
+		var kind:=str(row[0])
+		if not batches.has(kind): batches[kind]=[]
+		batches[kind].append(pose)
+	# Clear any patch whose outer leaves enter a ceremonial inlay. Work on
+	# the render batches only, leaving pathfinding and map data unchanged.
+	if batches.has("Grass") and batches.has("Ring"):
+		var grass: Array=batches.Grass
+		var patch_shape: AABB=pieces.Grass.get_aabb()
+		var radius:=Vector2(patch_shape.size.x,patch_shape.size.z).length()*.5
+		for ring:Transform3D in batches.Ring:
+			for i in range(grass.size()-1,-1,-1):
+				var patch:Transform3D=grass[i]
+				var centre:=patch*patch_shape.get_center()
+				var reach:=ring.basis.x.length()*2.58+patch.basis.x.length()*radius
+				if Vector2(centre.x-ring.origin.x,centre.z-ring.origin.z).length_squared()<reach*reach:
+					grass.remove_at(i)
+	for kind: String in batches: terraces.add(view,root,pieces,kind,batches[kind])
+	if area in ["vigil","court"]:
+		for p in layout.lamps:
+			var loc:=Vector3(p[0],1.35,p[1])
+			var candle:=object("Ember",loc)
+			lamps.append(candle)
+			var light:=MeshInstance3D.new()
+			light.mesh=glow_shape
+			light.material_override=flicker
+			light.position=loc+Vector3.UP*.09
+			light.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(light)
+			shimmers.append(light)
+	if "ketu" in FILES.COMPANY[area]:
+		drum=MeshInstance3D.new()
+		root.add_child(drum)
+		pipe=MeshInstance3D.new()
+		root.add_child(pipe)
+	crowd.meet(root,cache,layout.crowd,false,area=="vigil")
+	crowd.ground_ink.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
+	view.prepared=true
+
+func object(key: String,at: Vector3) -> MeshInstance3D:
+	var copy: MeshInstance3D=pieces[key].duplicate()
+	copy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	copy.position=at
+	root.add_child(copy)
+	return copy
+
+func floor_strip(a: float,b: float,mat: Material,h: float) -> MeshInstance3D:
+	var strip:=MeshInstance3D.new()
+	var tile:=PlaneMesh.new()
+	tile.size=Vector2(158.,b-a)
+	if mat==water:
+		tile.subdivide_width=94
+		tile.subdivide_depth=12
+	strip.mesh=tile
+	strip.material_override=mat
+	strip.position=Vector3(0.,h,(a+b)*.5)
+	strip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(strip)
+	return strip
+
+func character(id: String,cache: Dictionary) -> void:
+	var person:=PERFORMER.new()
+	var role: String=id
+	var costume:=FILES.costume(id)
+	view.figure_root.add_child(person)
+	person.assemble(role,costume,cache)
+	var f:=FILES.files(role,costume)
+	var custom: String={"dasharatha":"Elder","janaka":"Elder","malini":"Piper","ketu":"Drummer"}.get(id,"")
+	if custom!="":
+		person.rest_clip="promise/Rest"+custom
+		person.pace_clip="promise/Pace"+custom
+		person.pace_offset=.37
+		person.chaperone=true
+		person.pose(person.rest_clip,0.)
+	if id in ["malini","ketu"]:
+		person.scale*=.985 if id=="malini" else .935
+	view.pigments.finish_tree(person,role)
+	if cache.has(FILES.silhouette_path(f[0])):
+		view.silhouette.cast_actor(person,cache[FILES.silhouette_path(f[0])])
+	if id=="vishvamitra":
+		var staff:Node3D=cache[FILES.STAFF].instantiate()
+		person.add_child(staff)
+		view.pigments.finish_tree(staff)
+		view.silhouette.cast_tree(staff)
+		person.pilgrim.walking_stick=staff
+		staff.global_transform=person.pilgrim.staff_transform()
+	if id=="ketu":carrier.bind(person,drum,cache,view.pigments.sunset)
+	if id=="malini":woodwind.bind(person,pipe,cache,view.pigments.sunset)
+	view.actors[id]=person
+	var patch:=MeshInstance3D.new()
+	root.add_child(patch)
+	var shadow:=SHADOW.new()
+	shadow.bind(patch,person.rig,view.sun)
+	view.shadow_planes[id]=patch
+	view.shadows[id]=shadow
+	patch.hide()
+	person.hide()
+	person.rotation.y=PI
+	person.position=Vector3(0,0,78)
+
+func mooring(index: int) -> float:
+	return [5.6,-7.36,6.18,.0][index]
+
+func flow_water(progress: float) -> void:
+	if middle_channel:middle_channel.position.y=lerpf(-.012,-.248,progress)
+	for k in walkway.size():
+		var part: Node3D=walkway[k]
+		var depth:=smoothstep(.0,.57,progress-float(23-k)/23.*.38)
+		part.position.y=-.33*(1.-depth)
+		part.visible=depth>.0
+
+func effects(dt: float,mask: int,step: int) -> void:
+	clock+=dt
+	var hero: Node3D=view.actors.rama
+	horizon.position=Vector3(hero.position.x,0.,hero.position.z)
+	crowd.refresh(hero.position,view.quality,dt,view.camera)
+	birds.tick(hero.position,dt,view.quality)
+	terraces.frame(view)
+	if area=="ford":
+		if step>5: wheel.rotation.z+=dt*.68
+		for i in pontoons.size():
+			var pontoon:=pontoons[i]
+			var joined: bool=bool(mask&1)
+			pontoon.position.x=-33.+(.0 if joined else mooring(i))
+			pontoon.rotation.y=.0
+			pontoon.rotation.z=(.0018 if joined else .011)*sin(1.61*clock+i)
+			pontoon.position.y=(.005 if joined else .024)*sin(1.7*clock+i*.63)
+		if mask!=last_mask:
+			last_mask=mask
+			flow_water(1. if mask&2 else .0)
+	if spring:
+		spring.visible=step>4 or area=="vigil"
+		spring.scale.y=1.+.031*sin(clock*3.8)
+	if drum:
+		carrier.follow()
+		woodwind.follow()
+	for i in lamps.size():
+		var lamp:=lamps[i]
+		var active:=false
+		if area=="court": active=step>=5 and lamp.position.x<0.
+		elif area=="vigil":
+			active=step>=10 or (step>=2 and lamp.position.z< -35.) or (step>=4 and lamp.position.x<0.) or (step>=8 and lamp.position.z>0.)
+			if not active:
+				for lit in wicks:
+					if absf(lamp.position.z-lit[1])<.2 and absf(lamp.position.x-lit[0])<3.2:
+						active=true
+						break
+		lamp.visible=active and lamp.position.distance_squared_to(hero.position)<1200.
+		shimmers[i].visible=lamp.visible
+		if lamp.visible: lamp.scale.y=1.+.15*sin(clock*9.+i)+.087*sin(clock*14.3+i*3.)

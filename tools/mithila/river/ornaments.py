@@ -16,7 +16,9 @@ def join_parts(build, mesh, material, sections, wood=False):
         p = np.asarray(part.verts)
         bindings = np.zeros((len(p), 4), dtype=np.uint16)
         influence = np.zeros((len(p), 4))
-        for i, point in enumerate(p):
+        anchors=getattr(part,"attachments",p)
+        if len(anchors)!=len(p):raise ValueError('No joint anchor for a jewel')
+        for i, point in enumerate(anchors):
             for k, (joint, amount) in enumerate(bind(point)):
                 bindings[i, k] = joint
                 influence[i, k] = amount

@@ -1,0 +1,85 @@
+shader_type spatial;
+render_mode unshaded, cull_back;
+#include "res://mithila/space/promise/dermis.gdshaderinc"
+
+uniform sampler2D pigment : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_disable;
+uniform sampler2D contact : filter_linear_mipmap, repeat_disable;
+uniform sampler2D hands : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool paint_hands=false;
+uniform vec3 complexion=vec3(1.);
+uniform mat4 companion;
+
+float pad_shadow(vec4 pad, vec3 position, vec3 normal) {
+	vec3 toward=pad.xyz-position;
+	float reach=max(.0003,length(toward));
+	float separation=1.-smoothstep(pad.w*.69,pad.w*2.22,reach);
+	return separation*smoothstep(-.27,.854,dot(toward,normal)/reach);
+}
+uniform vec3 wardrobe = vec3(1.,0.,0.);
+varying vec3 point;
+varying vec3 view_direction;
+varying vec3 macro_normal;
+varying vec3 tangent_axis;
+varying vec3 bi_axis;
+
+void vertex() {
+	point = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	view_direction = CAMERA_POSITION_WORLD-point;
+	macro_normal = MODEL_NORMAL_MATRIX*NORMAL;
+	illumination=actor_light(point,normalize(macro_normal),1.);
+	if(companion[0].w>.0 && COLOR.b>.01){
+		vec3 n=normalize(macro_normal);
+		float palm=pad_shadow(companion[3],point,n);
+		float tips=max(pad_shadow(companion[0],point,n),pad_shadow(companion[1],point,n));
+		tips=max(tips,pad_shadow(companion[2],point,n));
+		illumination*=1.-vec2(.51,.54)*max(tips,.83*palm);
+	}
+	tangent_axis = MODEL_NORMAL_MATRIX*TANGENT;
+	bi_axis = MODEL_NORMAL_MATRIX*BINORMAL;
+}
+
+void fragment() {
+	vec3 n = normalize(macro_normal);
+	vec3 v = normalize(view_direction);
+	vec3 rgb = texture(pigment,UV).rgb*complexion;
+	vec2 grain = texture(relief,UV).rg*2.-1.;
+	vec3 detail = texture(pores,UV*20.712).rgb-.5;
+	vec2 slope = .39*grain+.92*detail.xy;
+	vec3 normal = normalize(n+tangent_axis*slope.x+bi_axis*slope.y);
+	float access = dot(wardrobe,texture(contact,UV).rgb);
+	rgb *= 1.+.215*dot(normal-n,DAY_KEY)+.09*detail.z;
+	float oil=.30;
+	float thin=.0;
+	if(paint_hands){
+		vec2 du=dFdx(UV2);
+		vec2 dv=dFdy(UV2);
+		vec3 dx=dFdx(point);
+		vec3 dy=dFdy(point);
+		if(COLOR.g>.005){
+			float inside=1.-smoothstep(.36,.64,COLOR.r);
+			vec4 back=textureGrad(hands,UV2,du,dv);
+			vec4 palm=textureGrad(hands,UV2+vec2(0.,.5),du,dv);
+			vec4 relief_map=mix(back,palm,inside);
+			float blend=COLOR.g*smoothstep(.011,.23,dot(v,n));
+			float nail=blend*clamp((relief_map.a-.125)/.875,0.,1.);
+			// The two sides share the same rest projection. Recover the
+			// gradient on the moving surface, including bent fingertips.
+			vec3 along=cross(dy,n);
+			vec3 across=cross(n,dx);
+			float det=dot(dx,along);
+			vec2 gradient=(relief_map.rg-.5)*vec2(.192,.2304);
+			vec3 perturb=dot(gradient,du)*along+dot(gradient,dv)*across;
+			perturb*=sign(det)/max(.000000001,abs(det));
+			normal=normalize(normal+perturb*blend*.89);
+			float emphasis=(relief_map.b-.5)*blend;
+			rgb*=1.+emphasis*mix(.76,.58,inside);
+			rgb+=vec3(.051,.032,.043)*inside*blend;
+			rgb+=vec3(.083,.067,.079)*nail;
+			rgb+=vec3(.136,.206,.225)*max(emphasis,0.)*nail;
+			oil+=nail*1.38;
+			thin=.052*COLOR.b;
+		}
+	}
+	ALBEDO = dermis(rgb,n,n,normal,v,point,access,oil,thin,TIME);
+}

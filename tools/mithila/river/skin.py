@@ -15,13 +15,18 @@ def tone(p):
     x, y, z = p.T
     width = np.abs(x)
     # Corrective colour follows bone landmarks rather than a pre-lit front photograph.
-    front = np.clip((z + 0.007) / 0.105, 0.0, 1.0)
+    front = np.clip((z + 0.007) / 0.093, 0.0, 1.0)
     back = np.clip((-z + 0.006) / 0.080, 0.0, 1.0)
     collar = 1.484 - 0.036 * np.cos(np.minimum(width / 0.164, 1.0) * np.pi * 0.82)
     collar_mask = np.exp(-(((width - 0.080) / 0.084) ** 4))
     clavicle = collar_mask * (
         5.6 * np.exp(-(((y - collar) / 0.010) ** 2)) - 6.8 * np.exp(-(((y - collar + 0.016) / 0.015) ** 2))
     )
+    # The paired ridges turn out towards the ear as they leave the collar.
+    height = np.clip((y - 1.461) / 0.105, 0.0, 1.0)
+    track = width - (0.011 + 0.031 * height)
+    ridge = 11.5 * np.exp(-((track / 0.012) ** 2)) - 8.7 * np.exp(-(((track - 0.017) / 0.010) ** 2))
+    clavicle += np.sin(height * np.pi) * (ridge - 7.0 * np.exp(-((x / 0.018) ** 2)))
     pec = 1.310 + 0.018 * np.cos((width - 0.072) * 19.0)
     breast = np.exp(-(((width - 0.088) / 0.076) ** 4)) * (
         7.0 * np.exp(-(((y - pec - 0.051) / 0.053) ** 2)) - 6.6 * np.exp(-(((y - pec) / 0.019) ** 2))
@@ -33,8 +38,7 @@ def tone(p):
     )
     scapula = width - (0.099 + 0.31 * (y - 1.365))
     shoulder_blade = np.exp(-(((y - 1.386) / 0.106) ** 4)) * (
-        5.2 * np.exp(-(((scapula - 0.009) / 0.041) ** 2))
-        - 5.7 * np.exp(-(((scapula + 0.043) / 0.020) ** 2))
+        5.2 * np.exp(-(((scapula - 0.009) / 0.041) ** 2)) - 5.7 * np.exp(-(((scapula + 0.043) / 0.020) ** 2))
     )
     spine = -4.9 * np.exp(-((x / 0.019) ** 2) - ((y - 1.33) / 0.154) ** 4)
     deltoid_edge = 1.459 - 0.35 * (width - 0.212)
@@ -74,7 +78,7 @@ def body_paint(rgb, points, uv, triangles):
         ys, xs = yy[valid], xx[valid]
         target, weight = project(pos)
         planes = tone(pos)[:, None] * [1.0, 0.82, 0.65]
-        correction[ys, xs] = target * weight[:, None] + (1.55 - 0.29 * weight[:, None]) * planes
+        correction[ys, xs] = target * weight[:, None] + (1.89 - 0.24 * weight[:, None]) * planes
         mask[yy[valid], xx[valid]] = True
     feather_gutters(correction, mask, 5)
     return np.clip(rgb + correction, 0, 255)

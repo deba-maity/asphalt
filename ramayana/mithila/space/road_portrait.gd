@@ -1,20 +1,68 @@
 extends RefCounted
 
 const PIGMENT := preload("res://mithila/space/road_portrait.gdshader")
+const ASSETS := preload("res://mithila/space/assets.gd")
+const CLOTH:=["RoadIndigo","RoadJourneyBrocade","RoadSaffron"]
 
-static func paint(source: StandardMaterial3D, hair: bool, vertex_tone: bool) -> ShaderMaterial:
+static func woven(panel: int, pigment: Texture2D, weave: Texture2D, scene: String) -> ShaderMaterial:
+	var fabric:=ShaderMaterial.new()
+	fabric.shader=preload("res://mithila/space/promise/brocade.gdshader")
+	fabric.set_shader_parameter("painting",pigment)
+	fabric.set_shader_parameter("needlework",weave)
+	fabric.set_shader_parameter("panel",panel)
+	fabric.set_shader_parameter("ceremony",scene=="wedding")
+	fabric.set_shader_parameter("wardrobe",Vector3.RIGHT if scene=="road" else (Vector3.BACK if scene=="wedding" else Vector3.UP))
+	return fabric
+
+static func hair(source: StandardMaterial3D, strands: Texture2D) -> ShaderMaterial:
 	var finish := ShaderMaterial.new()
-	finish.shader = PIGMENT
+	finish.shader = preload("res://mithila/space/promise/hair.gdshader")
 	finish.set_shader_parameter("pigment", source.albedo_texture)
-	finish.set_shader_parameter("hair", hair)
-	finish.set_shader_parameter("vertex_tone", 1.0 if vertex_tone else 0.0)
-	if source.normal_texture and not hair:
-		finish.set_shader_parameter("relief", source.normal_texture)
-		finish.set_shader_parameter("microrelief", 0.045 if vertex_tone else 0.022)
+	finish.set_shader_parameter("strands", strands)
 	return finish
 
-static func fit(actor: Node3D, head: MeshInstance3D) -> void:
-	head.material_override = paint(head.material_override as StandardMaterial3D, false, false)
+static func face(source: StandardMaterial3D, transfer: Texture2D, detail: Texture2D) -> ShaderMaterial:
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://mithila/space/promise/portrait.gdshader")
+	finish.set_shader_parameter("pigment", source.albedo_texture)
+	finish.set_shader_parameter("relief", source.normal_texture)
+	finish.set_shader_parameter("visibility", transfer)
+	finish.set_shader_parameter("pores", detail)
+	return finish
+
+static func skin(source: StandardMaterial3D, contact: Texture2D, detail: Texture2D, scene: String) -> ShaderMaterial:
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://mithila/space/promise/skin.gdshader")
+	finish.set_shader_parameter("pigment", source.albedo_texture)
+	finish.set_shader_parameter("relief", source.normal_texture)
+	finish.set_shader_parameter("contact", contact)
+	finish.set_shader_parameter("pores", detail)
+	var weights := Vector3.RIGHT if scene=="road" else (Vector3.BACK if scene=="wedding" else Vector3.UP)
+	finish.set_shader_parameter("wardrobe", weights)
+	return finish
+
+static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: String, role: String) -> void:
+	var paths:=ASSETS.files(role,scene)
+	var younger:=role=="lakshmana"
+	var weave:=ASSETS.FOREST if younger else ASSETS.FOIL
+	var detail: Texture2D=cache[ASSETS.SKIN_DETAIL]
+	head.material_override = face(head.material_override as StandardMaterial3D, cache[paths[4]], detail)
+	if role in ["vishvamitra"]:
+		var eyes:=head.material_override as ShaderMaterial
+		eyes.set_shader_parameter("collar_pigment",Vector3(.627,.374,.244))
+		eyes.set_shader_parameter("corneal_centre",Vector3(.02947,.09115,.07907))
+	if role=="janaka":
+		var eyes:=head.material_override as ShaderMaterial
+		eyes.set_shader_parameter("collar_pigment",Vector3(.623,.364,.241))
+		eyes.set_shader_parameter("corneal_centre",Vector3(.02947,.09016,.07978))
+	if role=="dasharatha":
+		var eyes:=head.material_override as ShaderMaterial
+		eyes.set_shader_parameter("collar_pigment",Vector3(.646,.357,.213))
+		eyes.set_shader_parameter("corneal_centre",Vector3(.02947,.09115,.07908))
+	if role=="ketu":
+		var eyes:=head.material_override as ShaderMaterial
+		eyes.set_shader_parameter("collar_pigment",Vector3(.634,.361,.212))
+		eyes.set_shader_parameter("corneal_centre",Vector3(.02947,.09115,.07908))
 	var hair_material: ShaderMaterial
 	var gold_material: ShaderMaterial
 	for piece: MeshInstance3D in actor.find_children("*", "MeshInstance3D", true, false):
@@ -25,16 +73,72 @@ static func fit(actor: Node3D, head: MeshInstance3D) -> void:
 			if source == null:
 				continue
 			if source.resource_name == "Skin":
-				piece.set_surface_override_material(index, paint(source, false, true))
+				var body:=skin(source, cache[paths[5]], detail, scene)
+				body.set_shader_parameter("hands",cache[ASSETS.HANDS])
+				body.set_shader_parameter("paint_hands",true)
+				if role=="vishvamitra":body.set_shader_parameter("complexion",Vector3(1.032,.918,.882))
+				if role=="janaka":body.set_shader_parameter("complexion",Vector3(1.012,.936,.902))
+				if role=="dasharatha":body.set_shader_parameter("complexion",Vector3(1.07,.85,.808))
+				if role=="ketu":body.set_shader_parameter("complexion",Vector3(1.041,.896,.757))
+				piece.set_surface_override_material(index,body)
+			elif source.resource_name in CLOTH:
+				var panel:=CLOTH.find(source.resource_name)
+				var silk:=woven(panel,source.albedo_texture,cache[weave[panel]],scene)
+				if role=="vishvamitra":
+					silk.set_shader_parameter("ascetic",true)
+					silk.set_shader_parameter("ceremony",false)
+				if role=="janaka":
+					silk.set_shader_parameter("ceremony",true)
+					silk.set_shader_parameter("silk_colour",Vector3(.034,.293,.292) if panel==0 else Vector3(.46,.107,.075))
+				if role=="dasharatha":
+					silk.set_shader_parameter("ceremony",true)
+					silk.set_shader_parameter("royal_blue",true)
+					silk.set_shader_parameter("silk_colour",Vector3(.051,.192,.412) if panel==0 else Vector3(.392,.056,.074))
+				if role=="ketu":
+					silk.set_shader_parameter("ceremony",true)
+					silk.set_shader_parameter("procession",true)
+					silk.set_shader_parameter("silk_colour",Vector3(.039,.417,.378) if panel==0 else Vector3(.079,.218,.411))
+				if younger:
+					silk.set_shader_parameter("ceremony",false)
+					if scene=="wedding":silk.set_shader_parameter("dye",Vector3(1.07,1.04,1.05))
+				piece.set_surface_override_material(index,silk)
+			elif source.resource_name == "Rudraksha":
+				var beads:=ShaderMaterial.new()
+				beads.shader=preload("res://mithila/space/promise/mala.gdshader")
+				beads.set_shader_parameter("seed_relief",cache[ASSETS.SEEDS])
+				if role in ["janaka","dasharatha"]:beads.set_shader_parameter("court",true)
+				piece.set_surface_override_material(index,beads)
+			elif source.resource_name == "BraidedBindings":
+				var band:=ShaderMaterial.new()
+				band.shader=preload("res://mithila/space/promise/bindings.gdshader")
+				band.set_shader_parameter("trim",cache[ASSETS.TRIM])
+				piece.set_surface_override_material(index,band)
 			elif source.resource_name == "SweptHair":
 				if hair_material == null:
-					hair_material = paint(source, true, false)
+					hair_material = hair(source, cache[ASSETS.STRANDS])
+					if younger:hair_material.set_shader_parameter("undertone",Vector3(1.20,1.05,.953))
 				piece.set_surface_override_material(index, hair_material)
+			elif source.resource_name=="CourtSilk":
+				var stole:=ShaderMaterial.new()
+				stole.shader=preload("res://mithila/space/promise/mantle.gdshader")
+				stole.set_shader_parameter("silk",cache[weave[0]])
+				piece.set_surface_override_material(index,stole)
+			elif source.resource_name=="Diadem":
+				var crown:=ShaderMaterial.new()
+				crown.shader=preload("res://mithila/space/promise/diadem.gdshader")
+				if role=="dasharatha":
+					crown.set_shader_parameter("stone",Vector3(.50,.022,.045))
+					crown.set_shader_parameter("velvet",Vector3(.037,.102,.185))
+				if role=="ketu":
+					crown.set_shader_parameter("stone",Vector3(.571,.091,.053))
+					crown.set_shader_parameter("velvet",Vector3(.124,.283,.384))
+					crown.set_shader_parameter("headcloth",true)
+				piece.set_surface_override_material(index,crown)
 			elif source.resource_name == "KnotBinding":
 				if gold_material == null:
 					gold_material = ShaderMaterial.new()
 					gold_material.shader = PIGMENT
-					gold_material.set_shader_parameter("gold", true)
+					gold_material.set_shader_parameter("chased", true)
 				piece.set_surface_override_material(index, gold_material)
 
 
@@ -44,3 +148,15 @@ static func seat_head(rig: Skeleton3D, head_index: int) -> void:
 		if socket.bone_name == "Head":
 			socket.transform = rig.get_bone_global_pose(head_index)
 			break
+
+static func wardrobe(actor: Node3D, scene: String) -> void:
+	for piece: MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
+		if not piece.mesh or not piece.skin: continue
+		for i in piece.mesh.get_surface_count():
+			var material:=piece.mesh.surface_get_material(i) as StandardMaterial3D
+			if not material: continue
+			match material.resource_name:
+				"Leather","Fletching":
+					piece.visible=scene=="road"
+				"TiedFlowers":
+					piece.visible=scene=="wedding"

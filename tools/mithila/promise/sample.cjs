@@ -1,0 +1,171 @@
+// Run the release Web export only in Chromium's dedicated, windowless shell.
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('../../qa/node_modules/playwright');
+const root=path.resolve(__dirname,'../../..');
+const opt=(key,def='')=>process.argv.find(a=>a.startsWith('--'+key+'='))?.split('=')[1]||def;
+const label=opt('label','promise-lab');
+if(!/^[a-zA-Z0-9-]+$/.test(label))throw Error('Invalid output label');
+const output=path.join(root,'exports/ramayana-evidence',label);
+fs.mkdirSync(output,{recursive:true});
+const pages=process.argv.includes('--pages');
+const normal=process.argv.includes('--normal');
+const before=process.argv.includes('--before');
+const movie=process.argv.includes('--movie');
+const dir=process.argv.includes('--pre-handoff')?path.join(root,'tools/cache/cast16/pre-handoff/ramayana-pages-compact'):process.argv.includes('--cast-start')?path.join(root,'tools/cache/cast16/original/ramayana-web-mithila'):path.join(root,'exports',before?'ramayana-evidence/chapter-1-before-1215/ramayana-web-mithila':process.argv.includes('--compact')?'ramayana-pages-compact':pages?'ramayana-pages':'ramayana-web-mithila');
+const cache=path.join(process.env.LOCALAPPDATA,'ms-playwright');
+const shell=fs.readdirSync(cache).filter(k=>k.startsWith('chromium_headless_shell-')).sort().reverse().map(k=>path.join(cache,k,'chrome-headless-shell-win64','chrome-headless-shell.exe')).find(fs.existsSync);
+if(!shell) throw Error('A headless shell is required');
+const mime={'.js':'text/javascript','.pck':'application/octet-stream','.wasm':'application/wasm','.html':'text/html','.png':'image/png'};
+const args=['--','--external-input','--mithila-preview','--label='+label,...process.argv.slice(2).filter(s=>!s.startsWith('--label='))];
+const server=http.createServer((req,res)=>{
+ const pathname=new URL(req.url,'http://localhost').pathname;
+ const file=path.join(dir,pathname.startsWith('/packs/')?'packs':'',path.basename(pathname)||'index.html');
+ if(!fs.existsSync(file))return res.writeHead(404).end();
+ res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');
+ if(args.includes('--network'))res.setHeader('Cache-Control','public, max-age=600');
+ if(file.endsWith('html'))res.end(fs.readFileSync(file,'utf8').replace('"args":[]','"args":'+JSON.stringify(normal?[]:args)));
+ else fs.createReadStream(file).pipe(res);
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch({headless:true,executablePath:shell,args:['--mute-audio','--autoplay-policy=no-user-gesture-required','--enable-webgl','--use-angle=d3d11','--enable-gpu','--disable-software-rasterizer','--js-flags=--wasm-num-compilation-tasks=1']});
+ const touch=args.includes('--touch');
+ const [width,height]=opt('size',touch?'915x412':'1280x720').split('x').map(Number);
+ const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,hasTouch:touch,isMobile:touch});
+ const errors=[];
+ const log=msg=>fs.appendFileSync(path.join(output,'sample.log'),msg+'\n');
+ const pause=ms=>page.waitForTimeout(ms);
+ const state=()=>page.evaluate(()=>window.ramayanaInputState);
+ const shot=async name=>{await page.screenshot({path:path.join(output,name+'.jpg'),type:'jpeg',quality:94});};
+ const button=async key=>{
+  const s=await state(),p=s.buttons[key];
+  if(!p)throw Error(key+' missing in '+JSON.stringify(s.buttons));
+  if(touch)await page.touchscreen.tap(p[0]*width,p[1]*height);
+  else await page.mouse.click(p[0]*width,p[1]*height);
+ };
+ try{
+  page.on('console',m=>{const msg=m.text();log(msg);if(/SCRIPT ERROR|ERROR:|Uncaught|Shader compilation failed/i.test(msg)){if(errors.length<10)console.log(msg);errors.push(msg)}});
+  page.on('pageerror',e=>{errors.push(String(e));log(String(e))});
+  const wait=async(fn,ms=60000)=>await page.waitForFunction(fn,null,{timeout:ms});
+  if(args.includes('--public-play')){
+   // The published export is unchanged. Only the isolated test tab requests
+   // the read-only input observer. Never allow navigation or fixture commands.
+   const url=opt('url');
+   if(!url.startsWith('https://')||normal||args.includes('--inspect-promise')||!args.includes('--walkthrough'))throw Error('Invalid public play session');
+   await page.route(url,async route=>{
+     const res=await route.fetch();
+     const local=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+     const actual=await res.text();
+     if(!res.ok()||actual!==local){await route.abort();return;}
+     const switches=['--','--external-input','--mithila-preview','--label='+label];
+     if(args.includes('--east'))switches.push('--east');
+     await route.fulfill({response:res,body:actual.replace('"args":[]','"args":'+JSON.stringify(switches))});
+   });
+  }
+  if(args.includes('--network')){
+   const net=await page.context().newCDPSession(page);
+   await net.send('Network.enable');
+   await net.send('Network.emulateNetworkConditions',{offline:false,latency:80,downloadThroughput:2500000,uploadThroughput:1250000,connectionType:'wifi'});
+  }
+  if(args.includes('--interrupt-download')){
+   let requests=0;
+   await page.route('**/packs/road-1.bin*',r=>{
+    requests++;
+    if(requests<=2) return r.abort();
+    return r.continue();
+   });
+  }
+  if(args.includes('--audit'))await page.addInitScript(()=>window.mithilaAudit=true);
+  if(args.includes('--draws'))await require('../cast/draws.cjs')(page);
+  if(args.includes('--probe'))await require('./probe.cjs')(page);
+  if(movie&&!args.includes('--observe'))await require('../../record_ramayana_motion.cjs')(page,output);
+  await page.goto(opt('url','http://127.0.0.1:'+server.address().port+'/'));
+  log('Page type '+await page.evaluate(()=>typeof window.mithilaPack));
+  if(normal){
+   await require('./launch.cjs')({page,wait,pause,shot,output,width,height,touch,opt,log});
+   return;
+  }
+  if(args.includes('--loading')){
+   await require('./loading.cjs')({page,wait,pause,button,state,output,shot});
+   return;
+  }
+  await wait(()=>window.ramayanaInputState?.mode==='menu');
+  await pause(570);
+  await shot('title');
+  if(opt('road-trial')){
+    await require('../cast/road.cjs')({page,wait,pause,shot,button,state,width,height,output,opt});
+    return;
+  }
+  if(args.includes('--music-check')){
+    await require('../cast/compass.cjs')({page,wait,pause,shot,state,button,width,height,output,touch});
+    return;
+  }
+  if(args.includes('--trial-handoff')){
+    await require('../cast/handoff.cjs')({page,wait,pause,button,state,output,opt,shot});
+    return;
+  }
+  if(args.includes('--repeat-stage')){
+    await require('./repeat.cjs')({page,wait,pause,button,state,output,shot,opt});
+    return;
+  }
+  if(args.includes('--rotate')){
+    await require('./rotate.cjs')({page,wait,pause,button,state,output,shot,width,height});
+    return;
+  }
+  if(movie&&args.includes('--performances')){
+   await require('../cast/performances.cjs')({page,wait,pause,shot,state,output,button,opt});
+   return;
+  }
+  if(movie){
+   await require('./movie.cjs')({page,wait,pause,shot,state,output,button,opt,before});
+   return;
+  }
+  if(args.includes('--inspect-promise')&&!args.includes('--walkthrough')){
+   await require('./coverage.cjs')({page,wait,pause,shot,state,output,button,opt});
+   return;
+  }
+  if(args.includes('--walkthrough')){
+   await require('./play.cjs')({page,wait,pause,shot,state,output,button,opt,width,height,touch,log});
+   return;
+  }
+  await button('Begin in Mithila');
+  await wait(()=>window.ramayanaInputState?.film_ready);
+  await pause(500);
+  await shot('opening');
+  await button('Skip scene');
+  await wait(()=>window.ramayanaInputState.scene==='ford'&&window.ramayanaInputState.ready,95000);
+  await pause(900);
+  await shot('ford');
+  await page.keyboard.down('w');
+  await pause(5200);
+  await page.keyboard.up('w');
+  await pause(800);
+  await shot('ford-close');
+  await page.keyboard.press('m');
+  await pause(300);
+  await shot('map');
+  await page.keyboard.press('m');
+  await page.keyboard.press('e');
+  await pause(1800);
+  await shot('exchange');
+  await pause(3200);
+  await shot('reverse');
+  console.log(JSON.stringify(await state()).slice(0,1200));
+ }catch(e){console.log(e.message);log(JSON.stringify(await state())||'no snapshot');await shot('failure');process.exitCode=1}
+ finally{
+  // Finish timing before the browser serializes the much larger WebGL draw report.
+  if(args.includes('--probe')){
+    const trace=await page.evaluate(()=>window.ramayanaProbe?.()).catch(()=>null);
+    if(trace)fs.writeFileSync(path.join(output,'trace.json'),JSON.stringify(trace));
+  }
+  if(args.includes('--draws')){
+    const audit=await page.evaluate(()=>window.mithilaDrawReport?.()).catch(()=>null);
+    if(audit)fs.writeFileSync(path.join(output,'draws.json'),JSON.stringify(audit));
+  }
+  fs.writeFileSync(path.join(output,'errors.json'),JSON.stringify(errors.slice(0,30),null,2));
+  console.log('errors',errors.length);
+  if(errors.length)process.exitCode=1;
+  await browser.close();
+  server.close();
+ }
+})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

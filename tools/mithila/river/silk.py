@@ -5,6 +5,13 @@ from portrait import smooth
 
 
 def add_silk_joints(build, bones):
+    add_joints(build,bones,[
+        ("RoadSilkThigh", "thigh_r", [-0.11, 0.87, 0.008]),
+        ("RoadSilkCalf", "calf_r", [-0.159, 0.56, 0.027]),
+    ])
+
+
+def add_joints(build,bones,items):
     skin = build.doc["skins"][0]
     table = build.doc["accessors"][skin["inverseBindMatrices"]]
     view = build.doc["bufferViews"][table["bufferView"]]
@@ -17,10 +24,7 @@ def add_silk_joints(build, bones):
         .copy()
     )
     nodes = build.doc["nodes"]
-    for name, parent, pivot in [
-        ("RoadSilkThigh", "thigh_r", [-0.11, 0.87, 0.008]),
-        ("RoadSilkCalf", "calf_r", [-0.159, 0.56, 0.027]),
-    ]:
+    for name, parent, pivot in items:
         joint = bones[parent]
         rest = np.eye(4)
         rest[:3, 3] = pivot

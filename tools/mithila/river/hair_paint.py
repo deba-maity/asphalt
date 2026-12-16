@@ -8,8 +8,8 @@ from scipy.ndimage import map_coordinates, gaussian_filter
 
 def grain_angle(theta, v):
     # The same coordinate defines the raised locks in geometry and their finer pigment.
-    drift = 1.12 * np.sin(theta + 0.17) * v**0.83 + 0.31 * np.sin(2.0 * theta - 0.53) * np.sin(np.pi * v)
-    drift += 0.16 * v + 0.08 * np.sin(theta * 3.0 + v * 2.0) * np.sin(np.pi * v)
+    drift = 0.023 * np.sin(theta * 3.0 + v * 6.0) + 0.028 * np.sin(5.0 * theta - 5.7 * v)
+    drift += 0.008 * np.sin(13.0 * theta + 10.0 * v) * np.sin(np.pi * v)
     return (theta - drift) / math.tau
 
 
@@ -46,10 +46,10 @@ def crown_panel(reference, hair_mask):
 
     clump = noise(flow, 24, 21)
     fibres = noise(flow + 0.002 * np.sin(angle * 9.0 + v * 27.0), 211, 53)
-    lock = math.tau * (12.0 * flow + 0.19 * np.sin(3.0 * math.tau * flow - v * 0.84))
+    lock = math.tau * (17.0 * flow + 0.19 * np.sin(4.0 * math.tau * flow - v * 0.84))
     crest = 0.5 + 0.5 * np.cos(lock)
     highlight = (0.46 + 0.54 * np.cos(2.3 * side - 4.7 * v) ** 2) * crest**1.33
-    shade = 27.0 + 4.9 * clump + 4.7 * noise(flow, 75, 31) + 3.3 * fibres + 17.0 * highlight + 3.3 * crest
+    shade = 22.0 + 5.7 * clump + 7.8 * noise(flow, 84, 31) + 7.9 * fibres + 22.0 * highlight + 6.9 * crest
     shade += np.clip(fibres + 0.22 * clump - 0.3, 0.0, 1.0) * highlight * 8.0
     # Broad waves in the illustration sweep from the temple almost horizontally
     # into the knot. Keep patches of the actual brushwork between the raised locks.
@@ -60,11 +60,23 @@ def crown_panel(reference, hair_mask):
         * np.clip(0.55 + 0.25 * intervals + 0.33 * np.sin(v * 15.0 + angle * 4.0), 0.0, 1.0)
         * highlight
     )
-    shade += 25.0 * copper
-    strength = (0.31 + 0.37 * np.sin(np.pi * side) ** 0.75) * valid
+    shade += 46.0 * copper
+    strength = (0.19 + 0.19 * np.sin(np.pi * side) ** 0.75) * valid
     grey = shade * (1.0 - strength) + np.clip(sampled, 13.0, 110.0) * strength
+    # Fine strands track the same curved meridians as the broader waves.
+    # Vary their value over a short length, so highlights break at the bends.
+    thread = noise(flow + 0.0007 * np.sin(15.0 * angle + v * 37.0), 509, 401)
+    break_up = noise(flow + 0.12 * v, 66, 332)
+    glint = np.clip(0.55 * break_up + 0.75 * highlight, 0.0, 1.0)
+    grey += (6.0 + 15.0 * glint) * thread + 4.1 * noise(flow, 308, 28)
+    grey += 5.0 * np.sin(16 * math.tau * flow + 2.8) * np.sin(math.pi * v)
+    # Break long highlights into short strands, with dark root and tip values.
+    bristle = noise(flow + 0.0017 * np.sin(14.0 * angle + 29.0 * v), 993, 120)
+    stroke = np.maximum(bristle - 0.45, 0.0) * np.clip(break_up + 0.1, 0.0, 1.0)
+    grey = 26.0 + 0.60 * (grey - 28.0) + 11.0 * bristle + 29.0 * stroke
+    grey *= 0.61 + 0.39 * np.clip(np.minimum(v, 1.0 - v) / 0.13, 0.0, 1.0)
     rgb = np.stack((grey * 1.155 + 3.0 + copper * 5.0, grey * 0.89 + 1.7, grey * 0.82 + 1.3), axis=2)
-    return Image.fromarray(np.uint8(np.clip(rgb, 0, 255)))
+    return Image.fromarray(np.uint8(np.clip(rgb, 9, 255)))
 
 
 def curl_panel(page, source, slot, projected, normals, uv):
@@ -91,13 +103,13 @@ def curl_panel(page, source, slot, projected, normals, uv):
     fibres = np.sin(37.0 * phi + 0.9 * np.sin(6.0 * phi + 4.0 * v))
     breaks = np.maximum(0.0, np.sin(v * 15.2 + slot + 0.6 * np.cos(2.0 * phi)))
     strands = np.clip((fibres + 0.28 * np.cos(53.0 * phi - 4.0 * v) - 0.4) * 1.7, 0.0, 1.0)
-    value = 27.6 + 5.5 * bundles + 4.6 * np.sin(9.0 * phi + 2.5 * v) + 2.2 * fibres
+    value = 21.8 + 6.5 * bundles + 7.6 * np.sin(9.0 * phi + 2.5 * v) + 5.2 * fibres
     value += 6.6 * np.sin(math.pi * v) + (5.0 + 11.0 * breaks) * strands * (
         0.42 + 0.58 * (bundles * 0.5 + 0.5)
     )
     lengthwise = np.stack((value * 1.18 + 3.0, value * 0.91 + 1.0, value * 0.81 + 2.0), axis=-1)
     blend = np.clip((face - 0.32) / 0.56, 0.0, 1.0)
-    blend = (0.78 * blend * blend * (3.0 - 2.0 * blend))[..., None]
+    blend = (0.60 * blend * blend * (3.0 - 2.0 * blend))[..., None]
     rgb = lengthwise + blend * (pigment - lengthwise)
     left = (slot % 4) * cols
     top = 145 + (slot // 4) * rows

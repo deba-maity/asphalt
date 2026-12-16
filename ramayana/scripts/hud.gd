@@ -217,7 +217,7 @@ func menu() -> void:
 	var big:=label("Mithila" if director.mithila_preview else "The Bow and\nthe Bough",57,CREAM,true)
 	big.add_theme_constant_override("line_spacing",-10)
 	box.add_child(big)
-	if director.mithila_preview: box.add_child(label("Chapter I  ·  The bow of Shiva",24,CREAM))
+	if director.mithila_preview: box.add_child(label("Chapter I  ·  The promise at Mithila",24,CREAM))
 	var gap:=Control.new()
 	gap.custom_minimum_size.y=12
 	box.add_child(gap)
@@ -230,12 +230,19 @@ func menu() -> void:
 		buttons.add_child(button("Continue journey",director.resume_journey,true))
 		buttons.add_child(button("Begin in Mithila",director.new_journey))
 	else: buttons.add_child(button("Begin in Mithila",director.new_journey,true))
+	if director.mithila_preview and director.profile.checkpoint=="end":
+		buttons.add_child(button("Watch the wedding",director.replay.bind("wedding")))
 	if not director.mithila_preview:
 		buttons.add_child(button("Choose a chapter",chapters))
 		buttons.add_child(button("Play the golden deer",director.play_fragment))
 		buttons.add_child(button("Lanka rooftop trial",director.rooftop_trial))
 	buttons.add_child(button("Display and sound",func(): director.settings(false)))
-	buttons.add_child(button("Quit",director.quit_game))
+	if director.mithila_preview and (director.force_touch or DisplayServer.is_touchscreen_available()):
+		buttons.add_theme_constant_override("separation",14)
+		for key: Button in buttons.get_children():
+			key.custom_minimum_size.y=72.
+			key.add_theme_font_size_override("font_size",23)
+	if not OS.has_feature("web"): buttons.add_child(button("Quit",director.quit_game))
 	var footer:=label("THE BOW AND THE BOUGH" if director.mithila_preview else "VALMIKI’S RAMAYANA    /    BOOKS I–III",14,MUTE)
 	pin(footer,safe,0,1,1,1,Vector4(78,-53,-200,-26))
 	var credit:=button("Credits",credits)
@@ -418,6 +425,24 @@ func story(id: String,texture: Texture2D) -> void:
 			subtitle.add_theme_font_size_override("font_size",22)
 			subtitle.add_theme_color_override("font_shadow_color",Color("30241c"))
 			subtitle.add_theme_constant_override("shadow_outline_size",2)
+			if director.force_touch or DisplayServer.is_touchscreen_available():
+				for key: Button in [pause,skip,next]:
+					key.add_theme_font_size_override("font_size",20)
+				skip.offset_left=-296
+				skip.offset_right=-141
+				skip.offset_top=24
+				skip.offset_bottom=96
+				pause.offset_left=-130
+				pause.offset_top=24
+				pause.offset_bottom=96
+				next.offset_left=-135
+				next.offset_top=-99
+				next.offset_bottom=-27
+				speaker.offset_top=-113
+				speaker.offset_bottom=-85
+				speaker.add_theme_font_size_override("font_size",20)
+				subtitle.offset_top=-86
+				subtitle.add_theme_font_size_override("font_size",25)
 			setup_road_controls()
 	art_texture=texture
 	chapter_art=data[0]
@@ -464,8 +489,8 @@ func setup_road_controls() -> void:
 	location_details.add_child(road_help)
 	road_left=button("Back",Callable())
 	road_right=button("Forward",Callable())
-	pin(road_left,safe,0,1,0,1,Vector4(25,-155,113,-98))
-	pin(road_right,safe,0,1,0,1,Vector4(122,-155,212,-98))
+	pin(road_left,safe,0,1,0,1,Vector4(25,-196,121,-124))
+	pin(road_right,safe,0,1,0,1,Vector4(134,-196,261,-124))
 	road_left.button_down.connect(func(): if film and painted_story: film.set_road_touch(-1,true))
 	road_left.button_up.connect(func(): if film and painted_story: film.set_road_touch(-1,false))
 	road_right.button_down.connect(func(): if film and painted_story: film.set_road_touch(1,true))
@@ -487,12 +512,28 @@ func mithila_end() -> void:
 	scene_bg()
 	backdrop.texture=load(preload("res://mithila/catalog.gd").plate("wedding",director.profile.quality))
 	shade(.88,true)
-	var box:=stack(78,125,580)
+	var box:=stack(78,97,580)
 	box.add_child(label("Mithila",24,GOLD,true))
 	box.add_child(label("The promise fulfilled",48,CREAM,true))
 	box.add_child(label("Chapter 1 complete",22,CREAM))
-	box.add_child(button("Replay Mithila",director.replay.bind("road"),true))
+	var travel: Dictionary=director.route_data
+	if travel.is_empty() and director.profile.checkpoint=="end":
+		travel=director.profile.pilgrimage
+	var picked: Dictionary=travel.get("choices",{})
+	if picked.has("ford") and picked.has("city"):
+		var crossing: String="Western ferry" if picked.ford=="rope1" else "Eastern shallows"
+		var street: String="Potters’ lane" if picked.city=="rope3" else "Weavers’ street"
+		box.add_child(label(crossing+"    ·    "+street,21,GOLD))
+		var played:=int(travel.get("play",director.played_seconds) if not director.route_data else director.played_seconds)
+		var film_time:=int(travel.get("film",director.directed_seconds) if not director.route_data else director.directed_seconds)
+		box.add_child(label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film_time/60,film_time%60],19,MUTE))
+	var restart:=button("Replay Mithila",director.new_journey if director.mithila_preview else director.replay.bind("road"),true)
+	box.add_child(restart)
+	if director.mithila_preview: box.add_child(button("Watch the wedding",director.replay.bind("wedding")))
 	box.add_child(button("Return to title",director.show_menu))
+	if director.force_touch or DisplayServer.is_touchscreen_available():
+		for item in box.get_children():
+			if item is Button: item.custom_minimum_size.y=69.
 	if not director.mithila_preview: box.add_child(button("Continue to Ayodhya",director.continue_from_mithila))
 	initial_focus.grab_focus()
 

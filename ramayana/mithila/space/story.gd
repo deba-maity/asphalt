@@ -3,6 +3,8 @@ extends Control
 const SPACE:=preload("res://mithila/space/world.gd")
 const FILES:=preload("res://mithila/space/assets.gd")
 const PAIR:=preload("res://scripts/paired_performance.gd")
+var vows:=preload("res://mithila/space/promise/vows.gd").new()
+var court_glass:=preload("res://mithila/space/promise/focus.gd").new()
 var director
 var view
 var viewport: SubViewport
@@ -25,6 +27,13 @@ var gate:=false
 var departing:=false
 var departure_time:=0.
 var world_time:=0.
+var road_turn:=0.
+var opening_arm:=Vector3.ZERO
+var opening_target:=Vector3.ZERO
+var opening_lens:=42.
+var observing:=true
+var reply_cut:=-1
+const FOLLOW_TIME:=1.92
 
 func attach(owner_director) -> void:
 	director=owner_director
@@ -41,6 +50,8 @@ func shot(id: String,line: int) -> void:
 		active=false;opening_presented=false;opening_submitted=false
 		gate_view_drawn=false
 		world_time=0.;gate=false;road_note="";departing=false;departure_time=0.
+		road_turn=0.;opening_arm=Vector3.ZERO
+		observing=true;reply_cut=-1
 		view=SPACE.new()
 		add_child(view)
 		view.make(director,id)
@@ -88,7 +99,9 @@ func first_drawn(expected=null) -> void:
 	if expected!=null and expected!=view: return
 	opening_presented=is_visible_in_tree()
 	opening_submitted=opening_presented
-	if opening_presented: view.picture.show()
+	if opening_presented:
+		view.resume_render()
+		view.picture.show()
 
 func tick(dt: float,total: float,line_seconds: float) -> void:
 	if not active: return
@@ -99,12 +112,12 @@ func tick(dt: float,total: float,line_seconds: float) -> void:
 
 func compose(dt: float,total: float,line_seconds: float,first: bool) -> void:
 	var speaker: String=str(director.STORY.SCENES[location][4][line_index][0]).to_lower()
-	var voice: Dictionary=director.audio.performances.get(location+"-"+str(line_index),{})
+	var voice: Dictionary=director.audio.performances.get(director.STORY.voice_key(location,line_index),{})
 	var speech_time: float=director.audio.speech.get_playback_position() if director.audio.speech.playing else line_seconds
 	if location=="road":
 		road(dt,total,speaker,voice,speech_time,first)
 	elif location=="wedding":
-		wedding(dt,total,speaker,voice,speech_time,first)
+		vows.play(self,dt,total,speaker,voice,speech_time,first)
 	else:
 		court(dt,total,speaker,voice,speech_time,first)
 
@@ -141,19 +154,122 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 	if road_note!=note:
 		road_note=note
 		director.hud.road_instruction(note)
-	if not view.manual_camera and (not departing or departure_time<1.75):
-		if raw.length()>.05 or world_time>2.45: departing=true
-		if departing: departure_time+=dt
+	if river_reply(dt,raw,speech_time):return
+	if not view.manual_camera and (not departing or departure_time<FOLLOW_TIME):
+		# While the player listens, follow the first question from Rama
+		# to his brother. The first movement always starts the handoff.
+		if not departing:
+			if raw.length()>.05 or speaker!="lakshmana":
+				departing=true
+				opening_arm=view.camera_eye-view.focus_point
+				opening_target=view.focus_point-hero.position
+				opening_lens=view.camera.fov
+			else:
+				road_turn=smoothstep(1.19,3.54,world_time)
+		if departing:
+			departure_time+=dt
+			road_turn=.0
 		view.orbit_input(dt)
-		var cut:=smoothstep(0.,1.75,departure_time)
-		var angle:=lerpf(2.32,.08,cut)
-		var focus: Vector3=hero.position+Vector3.UP*lerpf(1.25,1.08,cut)+Vector3(.09,0,0)
-		var eye:=focus+Vector3(sin(angle)*3.05,lerpf(.34,.61,cut),cos(angle)*3.05)
-		view.frame(view.clear_sight(focus,eye),focus,lerpf(42.,48.,cut),dt,first)
+		var cut:=smoothstep(0.,FOLLOW_TIME,departure_time)
+		# Keep the two-shot clear of Rama's shoulder until the lens
+		# has travelled to the far side of the path.
+		var reveal:=smoothstep(0.,2.75,world_time)
+		var close:=(1.-.36*reveal)*(1.-smoothstep(0.,.96,departure_time))
+		var angle:=lerpf(3.02-.18*reveal,.08,cut)
+		var side:=Vector3(cos(angle),0.,-sin(angle))
+		var height:=lerpf(1.25,1.08,cut)+.334*close
+		var lead:=Vector3(.09,0,0).lerp(side*.205,close)
+		var focus: Vector3=hero.position+Vector3.UP*height+lead
+		var radius:=3.05-1.02*close
+		var eye:=focus+Vector3(sin(angle)*radius,lerpf(.34,.61,cut)-.248*close,cos(angle)*radius)
+		var lens:=lerpf(42.,48.,cut)-20.5*close
+		if road_turn>.0001:
+			var shoulder:Vector3=actors.lakshmana.position
+			var look:=shoulder+Vector3(.144,1.526,-.042)
+			var from:=shoulder+Vector3(.608,1.633,-1.84)
+			var curve:=sin(PI*road_turn)
+			eye=eye.lerp(from,road_turn)+Vector3(-.649,.064,-.296)*curve
+			focus=focus.lerp(look,road_turn)
+			lens=lerpf(lens,23.1,road_turn)+1.28*curve
+		if departing and opening_arm.length_squared()>.5:
+			# Preserve the camera's actual bearing, also when the player
+			# interrupts the move mid-phrase. A single arc avoids the
+			# sudden pan from blending two differently centred orbits.
+			var travel:=smoothstep(.0,1.18,departure_time)
+			var pivot:=atan2(opening_arm.x,opening_arm.z)
+			if pivot<.0:pivot+=TAU
+			var bearing:=lerpf(pivot,.0,cut)
+			var sweep:=Vector3(sin(bearing),.0,cos(bearing))
+			var near:=Vector2(opening_arm.x,opening_arm.z).length()
+			var reach:=lerpf(near,cos(.19)*3.16,travel)
+			var follow:=Vector3(cos(bearing)*.22,1.08,-sin(bearing)*.22)
+			focus=hero.position+opening_target.lerp(follow,travel)
+			eye=focus+sweep*reach+Vector3.UP*lerpf(opening_arm.y,sin(.19)*3.16,travel)
+			lens=lerpf(opening_lens,48.,travel)
+		view.frame(view.clear_sight(focus,eye),focus,lens,dt,first)
 	else: view.frame_orbit(hero.position,dt,first)
+
+# Listening is optional even on the first line. A step or a change of
+# camera ends these angles for the rest of the walk.
+func river_reply(dt:float,move:Vector2,at:float)->bool:
+	var hero=actors.rama
+	if view.manual_camera or move.length()>.05:
+		observing=false
+	if not observing:
+		if reply_cut>=0:
+			reply_cut=-1
+			departing=true
+			departure_time=FOLLOW_TIME
+			view.frame_orbit(hero.position,dt,true)
+			return true
+		return false
+	if line_index<1:return false
+	view.orbit_input(dt)
+	if view.manual_camera:
+		observing=false
+		return false
+	var sage=actors.vishvamitra
+	var focus:Vector3
+	var eye:Vector3
+	var lens:float
+	var angle:=line_index*2
+	var toward:Vector3=(hero.position-sage.position).normalized()
+	var across:=Vector3(toward.z,0.,-toward.x)
+	if line_index==1 and maxf(clock,at)>4.01:
+		angle+=1
+		var t:=smoothstep(4.01,7.67,clock)
+		focus=hero.position+Vector3(-2.08-1.74*t,1.52+.18*t,-4.51)
+		eye=hero.position+Vector3(1.102-.29*t,1.88+.24*t,.94)
+		lens=44.7
+	elif line_index==2:
+		# A reverse across the left of the road preserves the brothers'
+		# screen direction and leaves room for Rama's question.
+		var t:=smoothstep(.0,2.72,clock)
+		focus=hero.position+Vector3(.087,1.554,.012)
+		eye=hero.position-toward*1.63-across*(.917-.096*t)+Vector3.UP*1.689
+		lens=23.67
+	elif line_index==1 or (line_index==3 and clock<3.82):
+		var t:=smoothstep(.0,3.96,clock)
+		var second:=line_index==3
+		focus=sage.position+Vector3.UP*(1.493 if second else 1.417)
+		focus-=across*(.115 if second else .12)
+		eye=sage.position+toward*((1.65 if second else 2.1)-.179*t)+Vector3.UP*1.584
+		eye-=across*((.47 if second else .765)+.123*t)
+		lens=21.3 if second else 26.78
+	else:
+		observing=false
+		reply_cut=-1
+		departing=true
+		departure_time=FOLLOW_TIME
+		view.frame_orbit(hero.position,dt,true)
+		return true
+	view.frame(view.clear_sight(focus,eye),focus,lens,dt,reply_cut!=angle)
+	reply_cut=angle
+	return true
 
 func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: float,first: bool) -> void:
 	var talking: String=speaker if actors.has(speaker) else "janaka"
+	if first and location in ["janaka","thunder"]:court_glass.fit(view.camera)
 	for id: String in actors:
 		var actor=actors[id]
 		var subject:=id==speaker
@@ -168,6 +284,21 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 			clip={"janaka":"chapter/Welcome" if line_index==0 else "chapter/KeepTheBow","rama":"chapter/Answer","vishvamitra":"chapter/RestVishvamitra","sita":"chapter/SitaInCourt"}.get(id,"Speak")
 		var listener: String=("janaka" if talking=="rama" else "rama") if id==talking else talking
 		var focus: Vector3=actors[listener].eye_position()
+		if id=="janaka":
+			actor.gaze_weight=.83 if subject else .65
+			if subject and actor.phrases and actor.phrases.available(voice):
+				clip=actor.rest_clip
+				if location=="thunder" and line_index==2:
+					focus=focus.lerp(actors.sita.eye_position(),smoothstep(3.43,3.72,speech_time)*.78)
+		if id=="sita" and location=="janaka":
+			actor.gaze_weight=.87 if subject else .63
+			if subject:
+				# Her first words are for her father. Then she picks out Ram
+				# and follows his attention down to the centre of the court.
+				focus=actors.janaka.eye_position().lerp(focus,smoothstep(.31,.61,speech_time))
+				var glance:=smoothstep(1.72,1.91,speech_time)*(1.-smoothstep(2.67,2.94,speech_time))
+				focus+=actor.global_basis.x.normalized()*.91*glance
+				focus=focus.lerp(Vector3(-.28,1.04,.07),smoothstep(3.88,4.23,speech_time)*.86)
 		var sample_dt: float=view.performance_delta(id,dt,subject or location=="thunder" and line_index==0 and id=="rama")
 		if sample_dt<0.: continue
 		actor.acting(clip,sample_dt,pose_time,total,voice if subject else {},speech_time,"wonder" if location=="thunder" and line_index==0 else "warm",focus,clip==actor.rest_clip or clip=="Speak")
@@ -177,6 +308,7 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 		var palm: Vector3=view.bow.to_local(actors.rama.palm(true,true))
 		view.bow.at_rest_after_break(clock if line_index==0 else 3.5,palm)
 	if view.manual_camera:
+		if location in ["janaka","thunder"]:court_glass.plane.hide()
 		view.frame_orbit(actors[talking].position,dt,first)
 		return
 	view.orbit_input(dt)
@@ -185,9 +317,14 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 	var lens:=39.
 	var beat:=smoothstep(.25,3.6,clock)
 	if line_index==0 and (clock<2.1 or location=="thunder"):
-		eye=Vector3(3.11,1.62,4.04).lerp(Vector3(2.78,1.46,3.68),beat)
-		focus=Vector3(-.72,.99,-.78)
-		lens=43.
+		if location=="thunder":
+			eye=Vector3(-2.06,1.55,3.58).lerp(Vector3(-1.76,1.42,3.12),beat)
+			focus=Vector3(-.35,1.06,.02)
+			lens=39.
+		else:
+			eye=Vector3(-3.83,1.64,2.04).lerp(Vector3(-3.52,1.54,1.76),beat)
+			focus=Vector3(-.91,1.11,-.91)
+			lens=42.
 	else:
 		var lead=actors[talking]
 		var forward: Vector3=lead.global_basis.z.normalized()
@@ -195,52 +332,39 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 		eye=lead.position+forward*(2.83-.20*beat)+right*.94+Vector3.UP*1.57
 		focus=lead.position+Vector3.UP*1.23+right*.12
 		lens=37.
+		if talking=="janaka":
+			# Gradually move toward his eyes as the reception gives way
+			# to a personal admission. Keep room for the outward gesture.
+			var move:=smoothstep(2.12,7.37,clock) if location=="janaka" else smoothstep(.0,4.7,clock)
+			var side:=.771 if location=="janaka" else .604
+			if location=="thunder" and line_index==2:side=1.009
+			eye=lead.position+forward*lerpf(2.41,1.96,move)+right*(side-.11*move)+Vector3.UP*1.592
+			focus=lead.position+Vector3.UP*lerpf(1.416,1.504,move)-right*.094
+			lens=lerpf(26.8,23.6,move)
+		if location=="janaka" and talking=="sita":
+			# Let the father's shoulder fall away as she reaches the
+			# observation that distinguishes Ram from the other visitors.
+			var move:=smoothstep(.29,4.48,clock)
+			eye=lead.position+forward*lerpf(2.32,1.81,move)+right*lerpf(.81,.72,move)+Vector3.UP*1.532
+			focus=lead.position+Vector3.UP*lerpf(1.304,1.383,move)-right*.076
+			lens=lerpf(28.4,25.2,move)
 	var take:=line_index+1
 	if line_index==0 and (clock<2.1 or location=="thunder"): take=0
 	frame_performance(take,eye,focus,lens,dt,first)
+	if location in ["janaka","thunder"]:
+		# Leave the establishing shot and the lower tiers unfiltered. Keep
+		# the speaking eyes in focus through each close camera move.
+		var aperture:=1.34 if talking=="sita" else 1.184
+		court_glass.rack(view,actors[talking].eye_position(),aperture if take!=0 and view.quality==2 else .0)
+		if first and view.quality==2:
+			court_glass.plane.show()
+			court_glass.glass.set_shader_parameter("stop",.0)
 
 func frame_performance(take: int,eye: Vector3,focus: Vector3,lens: float,dt: float,opening: bool) -> void:
 	# A cut across the court preserves the eyeline; the dolly within a shot stays continuous.
 	var cut:=opening or coverage!=take
 	coverage=take
 	view.frame(eye,focus,lens,dt,cut)
-
-func wedding(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: float,first: bool) -> void:
-	for id: String in actors:
-		var actor=actors[id]
-		var partner=actors["sita" if id=="rama" else "rama"]
-		var subject:=speaker==id
-		var clip: String=actor.rest_clip
-		if line_index==3 and id!="janaka": clip="chapter/"+("GiveHand" if id=="sita" else "TakeHand")
-		elif subject and id=="rama": clip="chapter/Answer"
-		var sample_dt: float=view.performance_delta(id,dt,subject or line_index==3 and id!="janaka")
-		if sample_dt<0.: continue
-		var gaze: Vector3=partner.eye_position()
-		if line_index==3 and id!="janaka":
-			var regard:=smoothstep(.11,.97,clock)*(1.-smoothstep(2.50,4.35,clock))
-			gaze=gaze.lerp((actor.palm(false)+partner.palm(false))*.5,regard)
-		actor.acting(clip,sample_dt,clock,total,voice if subject else {},speech_time,"vow" if line_index==3 else "tender",gaze,clip==actor.rest_clip or clip=="Speak")
-		view.sync_shadow(id)
-	if view.manual_camera:
-		view.frame_orbit(Vector3.ZERO,dt,first)
-		return
-	view.orbit_input(dt)
-	var beat:=smoothstep(0.,4.,clock)
-	var eye:=Vector3(1.38,1.61,3.36)
-	var focus:=Vector3(0.,1.08,-.01)
-	var lens:=41.
-	if line_index==0:
-		eye=Vector3(-2.33,1.70,4.35).lerp(Vector3(-1.80,1.59,3.95),beat)
-		focus=Vector3(0.,.98,-.39)
-	elif line_index==3:
-		eye=Vector3(.21,1.46,2.40).lerp(Vector3(.38,1.42,2.19),beat)
-		focus=Vector3(0.,1.28,.08)
-		lens=37.
-	elif speaker=="sita":
-		eye=Vector3(1.1,1.52,2.38);focus=actors.sita.position+Vector3.UP*1.27
-	else:
-		eye=Vector3(-1.12,1.54,2.47);focus=actors.rama.position+Vector3.UP*1.31
-	frame_performance(line_index,eye,focus,lens,dt,first)
 
 func reached_gate() -> bool: return gate
 

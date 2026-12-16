@@ -1,0 +1,626 @@
+{
+  "ford": [
+    [
+      "Lakshmana",
+      "Listen. Someone is keeping time across the water.",
+      "promiseford-0",
+      3.113
+    ],
+    [
+      "Rama",
+      "And someone on this bank keeps missing a beat.",
+      "promiseford-1",
+      2.699
+    ],
+    [
+      "Lakshmana",
+      "They have lost sight of one another. There, by the fig tree.",
+      "promiseford-2",
+      3.539
+    ]
+  ],
+  "drummer": [
+    [
+      "Ketu",
+      "I play for the procession. My sister leads it. The water rose between us.",
+      "promisedrummer-0",
+      5.281
+    ],
+    [
+      "Rama",
+      "What does she play?",
+      "promisedrummer-1",
+      1.483
+    ],
+    [
+      "Ketu",
+      "A reed pipe. When she was little, I used to wish she would put it down.",
+      "promisedrummer-2",
+      4.374
+    ],
+    [
+      "Rama",
+      "I think I heard it. Can you teach me the call?",
+      "promisedrummer-3",
+      2.967
+    ]
+  ],
+  "choice": [
+    [
+      "Lakshmana",
+      "Two ways across. The ferry to the west, if we can free the line.",
+      "promisechoice-0",
+      3.999
+    ],
+    [
+      "Rama",
+      "And to the east?",
+      "promisechoice-1",
+      1.567
+    ],
+    [
+      "Lakshmana",
+      "A row of stones. Watch the water. Some disappear altogether.",
+      "promisechoice-2",
+      4.296
+    ]
+  ],
+  "rope": [
+    [
+      "Ketu",
+      "The rope twisted in the night. Lift one loop over another until they all run clear.",
+      "promiserope-0",
+      5.264
+    ],
+    [
+      "Rama",
+      "Hold the end for me.",
+      "promiserope-1",
+      1.749
+    ]
+  ],
+  "stones": [
+    [
+      "Lakshmana",
+      "See the white seams? They stay above the current. The dark stones dip with the swell.",
+      "promisestones-0",
+      5.065
+    ],
+    [
+      "Rama",
+      "We can get the line across before the drums get wet.",
+      "promisestones-1",
+      3.191
+    ]
+  ],
+  "reed": [
+    [
+      "Rama",
+      "There it is again. Three notes, and a long silence.",
+      "promisereed-0",
+      3.247
+    ],
+    [
+      "Ketu",
+      "She hears us. But that is where the road used to be.",
+      "promisereed-1",
+      3.61
+    ]
+  ],
+  "gates": [
+    [
+      "Lakshmana",
+      "The gardeners turned these channels towards their fields. The water has nowhere left to go.",
+      "promisegates-0",
+      5.684
+    ],
+    [
+      "Rama",
+      "Open a way to the lotus pond. The path beneath us will drain.",
+      "promisegates-1",
+      4.074
+    ]
+  ],
+  "sister": [
+    [
+      "Malini",
+      "I have played that call so many times I can hear it even when I stop.",
+      "promisesister-0",
+      4.108
+    ],
+    [
+      "Ketu",
+      "So can the entire valley.",
+      "promisesister-1",
+      2.217
+    ],
+    [
+      "Malini",
+      "You came back for my brother?",
+      "promisesister-2",
+      1.922
+    ],
+    [
+      "Rama",
+      "He brought us to you.",
+      "promisesister-3",
+      1.685
+    ]
+  ],
+  "reunion": [
+    [
+      "Malini",
+      "Our old musicians know the road by the sound of our feet. Walk ahead and we will follow.",
+      "promisereunion-0",
+      5.191
+    ],
+    [
+      "Lakshmana",
+      "And if the river takes the road again?",
+      "promisereunion-1",
+      2.346
+    ],
+    [
+      "Malini",
+      "Then we shall play for the fish.",
+      "promisereunion-2",
+      2.091
+    ]
+  ],
+  "threshold": [
+    [
+      "Vishvamitra",
+      "There are two ways to enter a city. As a guest, or as the answer to somebody's prayer.",
+      "promisethreshold-0",
+      6.132
+    ],
+    [
+      "Rama",
+      "I thought we were coming as guests.",
+      "promisethreshold-1",
+      2.185
+    ],
+    [
+      "Vishvamitra",
+      "So did I.",
+      "promisethreshold-2",
+      1.45
+    ]
+  ],
+  "city": [
+    [
+      "Malini",
+      "We cannot reach the square together through that crowd. Take the potters' lane or the weavers' street.",
+      "promisecity-0",
+      5.277
+    ],
+    [
+      "Lakshmana",
+      "Which is faster?",
+      "promisecity-1",
+      1.375
+    ],
+    [
+      "Malini",
+      "That depends on what your brother stops to mend.",
+      "promisecity-2",
+      2.775
+    ]
+  ],
+  "potter": [
+    [
+      "Ketu",
+      "These pots carry the festival lamps. The cords crossed when the cart tipped.",
+      "promisepotter-0",
+      4.793
+    ],
+    [
+      "Rama",
+      "Then we had better get them clear before the ox moves.",
+      "promisepotter-1",
+      3.03
+    ]
+  ],
+  "weaver": [
+    [
+      "Malini",
+      "The dyers know which way the street turns. Follow the coloured threads through the loom.",
+      "promiseweaver-0",
+      4.613
+    ],
+    [
+      "Rama",
+      "The two ends of a single thread ought to meet.",
+      "promiseweaver-1",
+      2.827
+    ]
+  ],
+  "drums": [
+    [
+      "Lakshmana",
+      "There are a hundred drums in this street. Which one are we following?",
+      "promisedrums-0",
+      3.859
+    ],
+    [
+      "Rama",
+      "Close your eyes. Listen for the one that leaves a little room for a pipe.",
+      "promisedrums-1",
+      4.137
+    ]
+  ],
+  "shade": [
+    [
+      "Malini",
+      "The elders cannot cross the square in this heat. There used to be a fountain here.",
+      "promiseshade-0",
+      4.507
+    ],
+    [
+      "Lakshmana",
+      "Those old channels run all the way to the shaded steps.",
+      "promiseshade-1",
+      3.593
+    ],
+    [
+      "Rama",
+      "Let us see if the spring still flows.",
+      "promiseshade-2",
+      2.38
+    ]
+  ],
+  "welcome": [
+    [
+      "Ketu",
+      "A thousand people waiting, and no one wants to sound the first note.",
+      "promisewelcome-0",
+      4.397
+    ],
+    [
+      "Rama",
+      "Start the way you did at the river. Play for just one person.",
+      "promisewelcome-1",
+      3.581
+    ],
+    [
+      "Malini",
+      "Little brother. When you are ready.",
+      "promisewelcome-2",
+      2.365
+    ]
+  ],
+  "palace": [
+    [
+      "Malini",
+      "The palace guard has opened the garden for you. Walk under the blue silk.",
+      "promisepalace-0",
+      4.239
+    ],
+    [
+      "Rama",
+      "Will I hear that song again?",
+      "promisepalace-1",
+      2.08
+    ],
+    [
+      "Malini",
+      "We play it when someone comes home.",
+      "promisepalace-2",
+      2.337
+    ]
+  ],
+  "pool": [
+    [
+      "Lakshmana",
+      "A king with four gardens, and not a single sign for his guests.",
+      "promisepool-0",
+      3.977
+    ],
+    [
+      "Rama",
+      "There is one. Look where the pennants fall in the water.",
+      "promisepool-1",
+      3.339
+    ],
+    [
+      "Lakshmana",
+      "I see them. The colours are different at every gate.",
+      "promisepool-2",
+      3.094
+    ]
+  ],
+  "blue": [
+    [
+      "Sita",
+      "When I was small, I could find my father's court with my eyes shut.",
+      "promiseblue-0",
+      3.849
+    ],
+    [
+      "Janaka",
+      "You used to count the steps.",
+      "promiseblue-1",
+      1.927
+    ],
+    [
+      "Sita",
+      "I listened to the wind in the banners. You have moved them again.",
+      "promiseblue-2",
+      3.573
+    ]
+  ],
+  "sun": [
+    [
+      "Lakshmana",
+      "The sun is stitched in gold. A thread runs from it to the edge of the cloth.",
+      "promisesun-0",
+      4.748
+    ],
+    [
+      "Rama",
+      "It has a companion across the water. There is a pattern here.",
+      "promisesun-1",
+      3.689
+    ]
+  ],
+  "lotus": [
+    [
+      "Rama",
+      "A lotus gathers its petals at dusk. Someone has made a little night in this garden.",
+      "promiselotus-0",
+      5.121
+    ],
+    [
+      "Lakshmana",
+      "Then perhaps we can give it a morning.",
+      "promiselotus-1",
+      2.453
+    ]
+  ],
+  "court": [
+    [
+      "Vishvamitra",
+      "Many have come to this hall hoping to be seen. Before you enter, tell me what you have seen.",
+      "promisecourt-0",
+      6.035
+    ],
+    [
+      "Rama",
+      "A river that lost its road. A brother who would not leave his sister.",
+      "promisecourt-1",
+      3.925
+    ],
+    [
+      "Vishvamitra",
+      "Keep that answer.",
+      "promisecourt-2",
+      1.652
+    ]
+  ],
+  "assembly": [
+    [
+      "Sita",
+      "What happens when someone keeps your promise, Father?",
+      "promiseassembly-0",
+      2.882
+    ],
+    [
+      "Janaka",
+      "I will ask you what I should have asked you before I made it.",
+      "promiseassembly-1",
+      3.695
+    ],
+    [
+      "Sita",
+      "Then ask me yourself. When the hall is quiet.",
+      "promiseassembly-2",
+      3.097
+    ]
+  ],
+  "return": [
+    [
+      "Sita",
+      "You sent word to his father before the dust had settled.",
+      "promisereturn-0",
+      3.317
+    ],
+    [
+      "Janaka",
+      "I did. And you have waited long enough for my question.",
+      "promisereturn-1",
+      3.371
+    ],
+    [
+      "Sita",
+      "I have seen how he treats a stranger. I would like to walk beside him.",
+      "promisereturn-2",
+      4.044
+    ],
+    [
+      "Janaka",
+      "Then let us welcome his family.",
+      "promisereturn-3",
+      2.481
+    ]
+  ],
+  "evening": [
+    [
+      "Lakshmana",
+      "The riders are back. I thought I would hear the wheels of Father's chariot all the way up here.",
+      "promiseevening-0",
+      5.353
+    ],
+    [
+      "Rama",
+      "The streets have filled since morning. We shall have to light a path for him.",
+      "promiseevening-1",
+      3.976
+    ]
+  ],
+  "flowers": [
+    [
+      "Malini",
+      "For the two families we make a single garland. Our mothers taught us different patterns.",
+      "promiseflowers-0",
+      4.916
+    ],
+    [
+      "Rama",
+      "Where do the patterns meet?",
+      "promiseflowers-1",
+      1.941
+    ],
+    [
+      "Malini",
+      "At the flower in the middle. Neither family owns that one.",
+      "promiseflowers-2",
+      3.618
+    ]
+  ],
+  "father": [
+    [
+      "Dasharatha",
+      "I leave my sons with a sage for a few days. A messenger comes back asking me to attend a wedding.",
+      "promisefather-0",
+      7.691
+    ],
+    [
+      "Rama",
+      "I had hoped to tell you myself.",
+      "promisefather-1",
+      2.091
+    ],
+    [
+      "Dasharatha",
+      "I would have liked that very much.",
+      "promisefather-2",
+      2.411
+    ]
+  ],
+  "escort": [
+    [
+      "Dasharatha",
+      "The men insist on carrying me in a litter. I have been sitting in a chariot for days.",
+      "promiseescort-0",
+      6.421
+    ],
+    [
+      "Rama",
+      "Then walk with us, Father. I know a way through the shops.",
+      "promiseescort-1",
+      3.238
+    ],
+    [
+      "Dasharatha",
+      "Show me this city of yours.",
+      "promiseescort-2",
+      2.167
+    ]
+  ],
+  "household": [
+    [
+      "Janaka",
+      "The last time I stood here I was afraid no one would come.",
+      "promisehousehold-0",
+      4.397
+    ],
+    [
+      "Dasharatha",
+      "If you had told me how far away the gate was, I might have asked for that litter.",
+      "promisehousehold-1",
+      5.323
+    ],
+    [
+      "Lakshmana",
+      "We have a little further to go.",
+      "promisehousehold-2",
+      1.919
+    ]
+  ],
+  "lamps": [
+    [
+      "Malini",
+      "The lights in this square are linked. When one changes, its neighbours change with it.",
+      "promiselamps-0",
+      4.635
+    ],
+    [
+      "Rama",
+      "And the elders will see the way from both sides.",
+      "promiselamps-1",
+      2.881
+    ],
+    [
+      "Malini",
+      "They will, if we can persuade the last lamp to stay lit.",
+      "promiselamps-2",
+      3.518
+    ]
+  ],
+  "quiet": [
+    [
+      "Ketu",
+      "One more call, before the vows?",
+      "promisequiet-0",
+      2.528
+    ],
+    [
+      "Rama",
+      "The one your sister taught you. I promised I would remember it.",
+      "promisequiet-1",
+      3.763
+    ],
+    [
+      "Ketu",
+      "You remembered who taught whom.",
+      "promisequiet-2",
+      2.305
+    ]
+  ],
+  "home": [
+    [
+      "Malini",
+      "I told you when we first came through this gate. We play it when someone comes home.",
+      "promisehome-0",
+      4.687
+    ],
+    [
+      "Rama",
+      "I thought you meant my father.",
+      "promisehome-1",
+      2.047
+    ],
+    [
+      "Malini",
+      "So did I.",
+      "promisehome-2",
+      1.397
+    ]
+  ],
+  "vow": [
+    [
+      "Janaka",
+      "Sita, my daughter, has chosen to share your path. May you hear one another, even in a crowded hall.",
+      "promisevow-0",
+      7.323
+    ],
+    [
+      "Sita",
+      "Rama, where there is joy, let us be generous with it. Where there is sorrow, let neither of us bear it alone.",
+      "promisevow-1",
+      6.261
+    ],
+    [
+      "Rama",
+      "I will listen for your voice before I take the next step.",
+      "promisevow-2",
+      3.286
+    ],
+    [
+      "Sita",
+      "Then take this one with me.",
+      "promisevow-3",
+      1.911
+    ]
+  ]
+}

@@ -14,7 +14,12 @@ def refine(points, normals, uv, faces, eye_mask):
         & (centre[:, 1] > -0.017)
         & (centre[:, 1] < 0.164)
     )
-    keep = facial & ~eye_mask[a] & ~eye_mask[b] & (length > 0.0115)
+    # Resolve the chin, nasal tip and helix more finely than broad planes.
+    # The original lid and lip contact edges stay intact in every shape.
+    x, y, z = centre.T
+    outline = (abs(x) < 0.033) & (z > 0.088) & ((y < 0.014) | ((y > 0.042) & (y < 0.087)))
+    outline |= (abs(x) > 0.066) & (abs(z) < 0.025) & (y > 0.043)
+    keep = (facial | outline) & ~eye_mask[a] & ~eye_mask[b] & (length > np.where(outline, 0.0044, 0.0092))
     chosen = edges[keep]
     a, b = chosen.T
     # Weld the normal at texture seams for the curved midpoint calculation.
@@ -25,11 +30,12 @@ def refine(points, normals, uv, faces, eye_mask):
     mid = (points[a] + points[b]) * 0.5
     support_a = shared[geometric[a]]
     support_b = shared[geometric[b]]
-    bend = -0.39 * (
+    bend = -0.30 * (
         support_a * ((mid - points[a]) * support_a).sum(1)[:, None]
         + support_b * ((mid - points[b]) * support_b).sum(1)[:, None]
     )
-    bend *= np.minimum(1.0, 0.0026 / np.maximum(np.linalg.norm(bend, axis=1), 1e-8))[:, None]
+    limit = np.minimum(0.0022, 0.14 * length[keep])
+    bend *= np.minimum(1.0, limit / np.maximum(np.linalg.norm(bend, axis=1), 1e-8))[:, None]
     final_p = np.vstack((points, mid + bend))
     normal = normals[a] + normals[b]
     normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-8)

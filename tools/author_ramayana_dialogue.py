@@ -42,7 +42,10 @@ def parse():
         found=re.match(r'^\s*\[("(?:[^"\\]|\\.)*"),("(?:[^"\\]|\\.)*"),([0-9.]+)\]',line)
         if not found:continue
         who,words=map(json.loads,found.groups()[:2])
-        if not words.startswith("["):yield scene,index,who or "Narrator",words
+        # The four new vows are recorded by mithila/promise/voice.py.
+        # Retain the original performance IDs for the narration and the fire exchange.
+        if words and not words.startswith("[") and (scene!="wedding" or index in (0,6,7,8)):
+            yield scene,index-5 if scene=="wedding" and index>=6 else index,who or "Narrator",words
         index+=1
     hunt=(ROOT/"ramayana/scripts/hunt.gd").read_text(encoding="utf-8")
     lines=json.loads(re.search(r"^const LINES := (.+)$",hunt,re.M)[1])

@@ -21,6 +21,7 @@ def pigment(hex_value):
 
 # Surface descriptions are shared by the palace, pavilion and river road.
 SURFACES = {
+    "jali": ("lotus-screen.webp", "fff8e8"), "courtbrocade": ("pomegranate.webp","ffdcc5"),
     "stone": ("sandstone.webp", "ffead3"), "carving": ("lotus-frieze.webp", "fff3d5"),
     "marble": ("paving.webp", "fff6dd"), "inlay": ("mandala.webp", "ffedd4"),
     "ivory": (None, "f3d9a7"), "vermilion": (None, "ba5841"), "gold": (None, "eab75d"),
@@ -111,7 +112,16 @@ class Set:
 
     def bent_bough(self, stations, radii, sides):
         # Connected rings follow the changing tangent of a real limb; bark flows along its length.
+        from scipy.interpolate import CubicSpline, PchipInterpolator
         stations=np.asarray(stations,float)
+        radii=np.asarray(radii,float)
+        # Subdivide the silhouette at the base of the tree and at the first fork.
+        steps=11 if sides>=13 else (7 if sides>7 else 4)
+        if steps>4:
+            x=np.arange(4)
+            u=np.linspace(0.,3.,steps)
+            stations=CubicSpline(x,stations,bc_type="natural")(u)
+            radii=PchipInterpolator(x,radii)(u)
         basis=np.array([1.,0.,0.])
         rings=[];normals=[];dist=[0.]
         for j,point in enumerate(stations):
@@ -122,8 +132,19 @@ class Set:
             basis/=np.linalg.norm(basis)
             radial=np.cross(tangent,basis)
             axes=[basis*math.cos(TAU*i/sides)+radial*math.sin(TAU*i/sides) for i in range(sides)]
-            normals.append(axes)
-            rings.append([point+axis*radii[j]*(1+.065*math.sin(i*2.5+j*.23)) for i,axis in enumerate(axes)])
+            # Incline the normals at the buttress. Keep the bark continuous.
+            lo=max(0,j-1);hi=min(j+1,len(stations)-1)
+            slope=(radii[hi]-radii[lo])/max(.001,np.linalg.norm(stations[hi]-stations[lo]))
+            t=j/(len(stations)-1)
+            phi=TAU*np.arange(sides)/sides
+            spread=1.+.065*np.sin(phi*3.+.85*t)+.048*np.cos(phi*5.-t)
+            if sides>=13:
+                spread+=.143*np.sin(6.*phi-.62*t)*math.exp(-4.*t)
+            radial=np.array(axes)*spread[:,None]
+            tangent_phi=np.roll(radial,-1,0)-np.roll(radial,1,0)
+            ns=np.cross(tangent_phi,tangent)-slope*tangent*np.linalg.norm(tangent_phi,axis=1)[:,None]
+            normals.append(ns/np.maximum(.0001,np.linalg.norm(ns,axis=1)[:,None]))
+            rings.append(point+radial*radii[j])
             if j: dist.append(dist[-1]+np.linalg.norm(point-stations[j-1]))
         for j in range(len(rings)-1):
             for i in range(sides):
@@ -233,11 +254,17 @@ def gallery(s,center,angle,bays=4,span=3.5):
 
 
 def kiosk(s,x,z,width=2.1):
-    s.place((x,0,z));s.box("stone",(0,.12,0),(width+.35,.24,width+.35))
+    s.place((x,0,z))
+    s.box("stone",(0,-.127,0),(width+.29,.672,width+.29))
+    s.box("carving",(0,.123,0),(width+.384,.129,width+.384),(3,1))
+    s.box("ivory",(0,.221,0),(width+.407,.058,width+.407))
     for a in [-1,1]:
         for b in [-1,1]:
             s.lathe("carving",a*width*.40,b*width*.40,[(.24,.15),(.40,.13),(2.05,.09),(2.19,.20)],10)
-    s.box("ivory",(0,2.23,0),(width,.18,width))
+    s.box("darkgold",(0,2.115,0),(width+.064,.076,width+.064))
+    s.box("carving",(0,2.216,0),(width+.193,.168,width+.193),(3,1))
+    s.box("ivory",(0,2.313,0),(width+.285,.063,width+.285))
+    s.lathe("darkgold",0,0,[(2.332,width*.525),(2.392,width*.543)],28,8)
     s.lathe("stone",0,0,[(2.30,width*.50),(2.42,width*.54),(2.58,width*.51),(2.87,width*.41),(3.16,width*.25),(3.29,width*.08)],28,8)
     s.lathe("gold",0,0,[(3.28,.12),(3.37,.15),(3.49,.065),(3.67,.001)],16);s.place()
 
@@ -256,11 +283,46 @@ def skyline(s):
 def tree(s,x,z,size=1):
     s.place((x,0,z),rng.random()*TAU)
     s.block((0,.86*size,0),(.48*size,1.72*size,.48*size))
+    trunk=[]
+    # Keep the tree's additional leaf whorls on an independent random stream.
+    # Changing the number of leaves must not move later props or camera solids.
+    canopy=random.Random(round((x+173.)*812.+(z+66.)*513.+size*9171.))
+    def spray(start,angle,scale,dip,shade):
+        normal=np.array([math.cos(angle),0.,math.sin(angle)])
+        fan=np.array([-normal[2],.134*math.sin(angle*3.71),normal[0]])*scale
+        roll=canopy.uniform(.05,.49)
+        center=start+(normal*.461+[.0,dip*.372+roll,.0])*scale
+        end=start+(normal*.776+[.0,dip,.0])*scale
+        floor=1.87 if s.zone.startswith("MangoGrove") else 1.51
+        center[1]=max(center[1],floor)
+        end[1]=max(end[1],floor)
+        s.face('leaves',[start-fan*.128,start+fan*.128,center+fan*.523,center-fan*.523],
+               [(0,1),(1,1),(1,.5),(0,.5)],shade)
+        s.face('leaves',[center-fan*.523,center+fan*.523,end+fan*.401,end-fan*.401],
+               [(0,.5),(1,.5),(1,0),(0,0)],shade)
+    detailed=s.zone in ('MangoGrove0','MangoGrove1','Mango','Fig')
     def bough(a,b,radius,depth):
         a,b=np.asarray(a,dtype=float),np.asarray(b,dtype=float)
         sideways=np.array([rng.uniform(-.22,.22),rng.uniform(-.06,.06),rng.uniform(-.22,.22)])*size
         stations=[a, a*.70+b*.30+sideways*.66, a*.33+b*.67+sideways, b]
-        s.bent_bough(stations,[radius*1.22,radius*.90,radius*.74,radius*.55],11 if depth==2 else 7)
+        if depth==2:
+            stations[0]=stations[0]+[.0,-.122*size,.0]
+            trunk.extend(stations)
+            s.bent_bough(stations,np.array([1.76,1.012,.791,.637])*radius,18 if detailed else 13)
+        else:
+            s.bent_bough(stations,[radius*1.22,radius*.90,radius*.74,radius*.55],9 if depth==1 and detailed else 7)
+        if depth==1:
+            # Lower sprays grow out from the second fork. The shaded side
+            # hangs below the crown, breaking up the long horizontal profile.
+            axis=math.atan2(b[2],b[0])
+            for k in [-1,1]:
+                angle=axis+k*canopy.uniform(.69,1.65)
+                start=.29*stations[2]+.71*b
+                tip=start+size*np.array([.59*math.cos(angle),canopy.uniform(-.093,.383),.59*math.sin(angle)])
+                s.limb('bark',start,tip,.046*size,.012*size,5)
+                for j in range(4):
+                    turn=angle+canopy.uniform(-1.55,1.55)
+                    spray(tip,turn,size*canopy.uniform(.69,1.188),canopy.uniform(-.773,.237),canopy.uniform(.526,.842))
         if depth:
             angle=rng.uniform(0,TAU)
             for branch in range(3 if depth==2 else 2):
@@ -269,6 +331,10 @@ def tree(s,x,z,size=1):
                 tip=b+np.array([math.cos(phi)*span,size*rng.uniform(.50,1.0),math.sin(phi)*span])
                 bough(b,tip,radius*.53,depth-1)
         else:
+            # A second tier inclines upward and catches more sky.
+            for j in range(4):
+                phi=TAU*(j*.25+canopy.random()*.143)
+                spray(b,phi,size*canopy.uniform(.633,1.09),canopy.uniform(.41,1.236),canopy.uniform(.804,.986))
             for j in range(7):
                 phi=TAU*(j/7+rng.random()*.13)
                 length=size*rng.uniform(.83,1.39)
@@ -282,10 +348,26 @@ def tree(s,x,z,size=1):
                 s.face('leaves',[middle-side,middle+side,tip+side*.72,tip-side*.72],[(0,.5),(1,.5),(1,0),(0,0)],shade)
     top=(size*rng.uniform(-.34,.34),size*rng.uniform(1.38,2.19),size*rng.uniform(-.38,.38))
     bough((0,0,0),top,.25*size,2)
+    from scipy.interpolate import CubicSpline
+    limb=CubicSpline(np.arange(4),np.asarray(trunk),bc_type="natural")
     for i in range(5):
         a=TAU*(i/5+rng.uniform(-.06,.06));d=np.array([math.sin(a),0.,math.cos(a)])
-        s.bent_bough([d*.07*size+[0,.60*size,0],d*.27*size+[0,.13*size,0],d*.63*size,d*.88*size-[0,.04,0]],
-                    [.15*size,.12*size,.06*size,.002],7)
+        cross=np.array([-d[2],0.,d[0]])
+        # Begin inside the bent trunk to avoid exposing the cut ends of roots.
+        start=limb(.72+.15*math.sin(5.1*a))
+        foot=limb(.347)*[1.,.0,1.]
+        p=foot+size*(d*(.275+.037*math.sin(a))+[.0,.175,.0])
+        tip=foot+size*(d*.64+cross*.082*math.sin(3.*a)+[0.,.005,0.])
+        end=foot+size*(d*(.85+.17*math.sin(8.*a))+[0.,-.084,.0])
+        if -5.<x<0. and s.zone.startswith('MangoGrove'):
+            # The riverbank descends to the left. Roots crossing it turn down
+            # into the wet bank instead of tapering horizontally over water.
+            for point in [p,tip,end]:
+                wx,wy,wz=s.local(point)
+                shore=-4.88+.48*math.sin(wz*.29)+.18*math.cos(wz*.74)
+                dip=max(.0,min(1.,(shore-wx+.195)/.676))
+                point[1]-=.374*dip*dip*(3.-2.*dip)
+        s.bent_bough([start,p,tip,end],size*np.array([.103,.152,.063,.005]),9 if detailed else 7)
     s.place()
 
 
@@ -302,7 +384,7 @@ def plant(s,x,z,y,size,kind):
         shade=rng.uniform(.82,1.)
         for low,high,lo,hi,lo_u,hi_u in [(a,b,1.,.5,.58,.93),(b,c,.5,0.,.93,1.)]:
             s.face('herbs',[low-side*lo_u,low+side*lo_u,high+side*hi_u,high-side*hi_u],
-                   [(u,v+lo*.5),(u+.5,v+lo*.5),(u+.5,v+hi*.5),(u,v+hi*.5)],shade)
+                   [(u,v+.002+lo*.496),(u+.5,v+.002+lo*.496),(u+.5,v+.002+hi*.496),(u,v+.002+hi*.496)],shade)
     s.place()
 
 
@@ -332,16 +414,43 @@ def flower_urn(s,x,z,scale):
         plant(s,x+math.sin(a)*.12*scale,z+math.cos(a)*.12*scale,.595*scale,rng.uniform(.34,.49)*scale,2 if i%3 else 1)
 
 
+def screen(s,x,y,z,w,h,finish="darkgold",brackets=False):
+    # Place one recessed panel between a shaded surround and the projecting sill.
+    # The front face alone takes the relief map so it cannot wrap up the sides.
+    def inset(material,wide,high,forward):
+        a,b=wide*.5,high*.5
+        s.face(material,[(x-a,y-b,z+forward),(x+a,y-b,z+forward),
+                         (x+a,y+b,z+forward),(x-a,y+b,z+forward)])
+    s.box(finish,(x,y,z+.026),(w+.113,h+.116,.127))
+    inset("jali",w,h,.094)
+    s.box("carving",(x,y-h*.5-.045,z+.061),(w+.248,.118,.330))
+    s.box("ivory",(x,y+h*.5+.043,z+.085),(w+.213,.079,.306))
+    for side in (-1,1):
+        s.box("terracotta",(x+side*(.5*w+.046),y,z+.112),(.071,h+.023,.082))
+        if brackets:
+            b=x+side*(.5*w-.082)
+            s.lathe("darkgold",b,z+.098,[(y-h*.5-.274,.029),(y-h*.5-.12,.096),(y-h*.5-.075,.089)],6)
+
+
 def city_pavilion(s,center,angle,width):
     """A two-storey residential pavilion above the garden wall, open below its domed chhatri."""
     s.place(center,angle)
     s.box('stone',(0,1.66,0),(width,3.32,width*.68),(3.,2.))
-    s.box('relief',(0,.57,width*.343),(width*.985,.84,.10),(3,1))
-    s.box('carving',(0,2.94,width*.347),(width*1.04,.33,.16),(4,1))
-    for x in [-.35*width,0,.35*width]:
-        s.box('darkgold',(x,1.88,width*.346),(.76,1.32,.09))
-        s.box('teal',(x,1.87,width*.354),(.58,1.10,.08))
-        for offset in (-.18,0,.18):s.box('gold',(x+offset,1.90,width*.365),(.033,1.12,.04))
+    # The garden paths circle these buildings and the camera often looks
+    # across the narrow elevation during the walk with Janaka.
+    s.box('relief',(0,.57,0),(width+.12,.84,width*.68+.12),(3,1))
+    s.box('carving',(0,2.94,0),(width+.22,.33,width*.68+.22),(4,1))
+    s.box('ivory',(0,.155,0),(width+.27,.09,width*.68+.27),(4,1))
+    s.box('darkgold',(0,1.032,0),(width+.19,.083,width*.68+.19))
+    for side in range(4):
+        s.place(center,angle+side*TAU*.25)
+        if side%2:
+            for t in [-.164,.164]:
+                screen(s,t*width,1.88,width*.5,.794,1.285)
+        else:
+            for t in [-.342,0,.342]:
+                screen(s,t*width,1.88,width*.34,.794,1.285)
+    s.place(center,angle)
     for y,h,overhang,mat in [(3.30,.19,.19,'carving'),(3.45,.12,.37,'ivory'),(3.56,.12,.48,'vermilion')]:
         s.box(mat,(0,y,0),(width+overhang,h,width*.68+overhang),(4,1))
     for ix in (-1,0,1):
@@ -414,6 +523,35 @@ def palais():
     bake(s, ART / 'courtyard-light.webp')
 
 
+def islet(s,x,z,radius):
+    # Behind the road, two large trees grow at the water's edge. Give each
+    # a raised patch of sediment extending from the trunk past the buttresses.
+    s.place()
+    s.zone='Riverbank'
+    n=21
+    def point(i,r,y):
+        a=TAU*i/n
+        distance=radius*(1.+.091*math.sin(3.*a)+.047*math.sin(5.*a+1.1))*r
+        return (x+math.sin(a)*distance,y+.026*r*math.sin(5.*a),z+math.cos(a)*distance*1.36)
+    def surface(mat,corners):
+        s.face(mat,corners,[((u-x)*.43,(v-z)*.43) for u,y,v in corners],shade=.884)
+    for i in range(n):
+        surface("earth",[point(i,1.14,-.375),point(i+1,1.14,-.375),
+                         point(i+1,.86,-.032),point(i,.86,-.032)])
+        surface("turf",[point(i,.86,-.032),point(i+1,.86,-.032),
+                        point(i+1,.52,.039),point(i,.52,.039)])
+        surface("turf",[point(i,.52,.039),point(i+1,.52,.039),(x,.047,z)])
+    for i in range(n):
+        s.zone="RiverStones"
+        u,_,v=point(i,rng.uniform(.806,.985),-.20)
+        b=rng.uniform(.227,.448)
+        boulder(s,u,v,(b,b*.826,b*1.115),-.172)
+        s.zone="RiverGarden"
+        u,y,v=point(i,rng.uniform(.558,.81),-.057)
+        plant(s,u,v,y,rng.uniform(.294,.586),3 if i%2 else (0 if i%4 else 1))
+    s.place()
+
+
 def riverroad():
     s=Set();s.zone='Riverbank'
     shoreline=lambda z:-4.88+.48*math.sin(z*.29)+.18*math.cos(z*.74)
@@ -435,20 +573,26 @@ def riverroad():
         s.face('water',[(bb+.35,-.202,zz),(ll-.37,-.202,zz),(l-.37,-.202,z),(bank+.35,-.202,z)])
         s.zone='Riverbank'
     s.zone='RiverGarden'
+    def outside_gate(x,z):
+        # Keep ferns and river stones clear of the tiled plinths on the two
+        # gate pavilions. Preserve the random stream for neighbouring props.
+        if abs(abs(x)-6.25)<1.86 and abs(z+9.2)<1.97:
+            return -9.2+math.copysign(1.97+.08*abs(z+9.2),z+9.2)
+        return z
     for i in range(220):
         z=rng.uniform(-15,17); side=rng.choice([-1,1])
         edge=2.9+.59*math.sin(z*.38)
         x=side*rng.uniform(edge,5.2 if side==-1 else 10.0)
         kind=3 if x< -4.55 else rng.choices([0,1,2],weights=[4,5,1])[0]
-        plant(s,x,z,-.04,rng.uniform(.15,.54)*(1.36 if kind==3 else 1),kind)
+        plant(s,x,outside_gate(x,z),-.04,rng.uniform(.15,.54)*(1.36 if kind==3 else 1),kind)
     s.zone='RiverStones'
     for i in range(74):
         z=rng.uniform(-18,16);x=-5.02+.56*math.sin(z*.32)+rng.uniform(-.42,.52)
         scale=rng.uniform(.11,.58)
-        boulder(s,x,z,(scale,scale*rng.uniform(.63,1.04),scale*rng.uniform(.66,1.35)), -.16 if x<shoreline(z) else -.07)
+        boulder(s,x,outside_gate(x,z),(scale,scale*rng.uniform(.63,1.04),scale*rng.uniform(.66,1.35)), -.16 if x<shoreline(z) else -.07)
     for i in range(24):
         x=rng.choice([-1,1])*rng.uniform(3.2,5.9);z=rng.uniform(-9,14);scale=rng.uniform(.12,.46)
-        boulder(s,x,z,(scale,scale*.69,scale*1.26))
+        boulder(s,x,outside_gate(x,z),(scale,scale*.69,scale*1.26))
     s.zone='RiverGate';gallery(s,(0,0,-9.),0,3,3.25)
     for x in [-6.25,6.25]:kiosk(s,x,-9.2,2.7)
     for side in [-1,1]:
@@ -482,6 +626,74 @@ def riverroad():
     s.zone='WelcomeStandards'
     for x,z,y in [(-7.6,-14.5,7.05),(7.2,-15,7.05),(-4.87,-9.,4.97),(4.87,-9.,4.97)]:pennant(s,x,z,y,1.40,.5)
     for x in (-2.28,2.30): court_lamp(s,x,-8.45)
+    # A bank of grasses beyond the walk limit breaks the hard join with
+    # the lower hills. Keep the middle low so Mithila is visible on approach.
+    state=rng.getstate()
+    rng.seed(731)
+    for i in range(25):
+        x=-4.2+i*.47+rng.uniform(-.19,.19)
+        z=17.72+1.82*math.sin(x*.956)+rng.uniform(-.61,.64)
+        height=.41+.23*math.cos(x*1.872)+rng.uniform(.03,.436)
+        s.zone='RiverStones'
+        boulder(s,x,z,(height*.833,height*.582,height*.71),-.115)
+        s.zone='RiverGarden'
+        for j in range(6):
+            size=height*rng.uniform(.38,1.316)
+            plant(s,x+rng.uniform(-.74,.74),z+rng.uniform(-1.0,1.0),-.065,size,rng.choices([0,1,2],[5,3,1])[0])
+    # Smaller clusters of fresh shoots at the near edge of the path.
+    for i in range(127):
+        z=rng.uniform(-8.,13.5)
+        x=rng.choice([-1.,1.])*(2.612+.25*math.sin(z*.78)+rng.uniform(-.22,.69))
+        plant(s,x,z,-.023,rng.uniform(.096,.286),rng.randrange(2))
+    # The reverse looks across the verge east of the path and the gates.
+    # The rolling meadow starts outside the walk and collision volumes.
+    def hill(x,z):
+        distance=max(.0,min(1.,(x-7.4)/9.6))
+        volume=distance**2*(3.-2.*distance)
+        return -.114+volume*(1.135+.241*math.cos(z*.611+x*.31)+.293*math.cos(z*.37-.61*x))
+    s.zone='Riverbank'
+    for x in range(7,27):
+        for z in range(-31,24,2):
+            grid=[(x,z+2),(x+1,z+2),(x+1,z),(x,z)]
+            s.face('turf',[(a,hill(a,b),b) for a,b in grid],[(a*.29,b*.29) for a,b in grid])
+    s.zone='RiverGarden'
+    for i in range(61):
+        x=rng.uniform(8.4,19.3)
+        z=rng.uniform(-18.3,15.6)
+        if x<11.7 and z< -7.0:continue
+        scale=rng.uniform(.44,1.33)
+        for j in range(5):
+            dx=x+rng.uniform(-1.02,1.02)
+            dz=z+rng.uniform(-1.,1.)
+            h=hill(dx,dz)-.054
+            plant(s,dx,dz,h,scale*rng.uniform(.648,1.22),rng.choices([0,1,2],[7,4,1])[0])
+    # Staggered hedges on the crest of the field. Break up the silhouette
+    # with overlapping leaves, leaving the distant palace above the treetops.
+    for j in range(76):
+        z=-20.+j*.524
+        x=17.7+.972*math.cos(.697*z)
+        h=hill(x,z)
+        scale=.844+.328*math.sin(z*1.073)+rng.uniform(.0,.49)
+        plant(s,x,z,h-.09,scale,0 if j%3 else 1)
+    s.zone='RiverStones'
+    for k in range(9):
+        z=6.23+.193*k
+        size=rng.uniform(.19,.382)
+        boulder(s,shoreline(z)-.128,z,(size,size*.86,size*.94),-.138)
+    s.zone='RiverGarden'
+    for k in range(14):
+        z=rng.uniform(6.,7.91)
+        plant(s,shoreline(z)+.103,z,-.094,rng.uniform(.26,.505),3 if k%3 else 0)
+    s.zone='FarRiverGarden'
+    for j in range(92):
+        z=-25.+j*.52
+        x=opposite(z)-rng.uniform(.49,2.6)
+        plant(s,x,z,-.145,rng.uniform(.535,1.068),rng.choices([0,1,2],[4,6,1])[0])
+        h=.42*(1.+math.sin(z*1.06))+.721
+        plant(s,x-rng.uniform(2.,3.3),z+.173,-.16,h,1)
+    islet(s,-6.,16.,1.916)
+    islet(s,-13.,-12.,1.543)
+    rng.setstate(state)
     skyline(s);s.save('river-gate')
     bake(s, ART / 'road-light.webp')
 
@@ -500,16 +712,44 @@ def wedding_pavilion():
     for x in [-2.52,2.52]:
         for z in [-2.65,2.05]:
             s.block((x,1.80,z),(.23,3.6,.23))
-            s.lathe('gold',x,z,[(0,.20),(.10,.22),(.20,.12),(.35,.09),(3.21,.075),(3.37,.16),(3.57,.08),(3.77,.001)],16)
-    s.box('crimson',(0,3.52,-.30),(5.25,.09,4.90))
+            s.lathe('gold',x,z,[(0,.238),(.068,.236),(.129,.177),(.18,.129),(.252,.146),(.31,.102),(.437,.093),(3.105,.083),(3.206,.115),(3.32,.167),(3.447,.112),(3.496,.095),(3.61,.132),(3.77,.001)],16,8)
+            # Carved brass collars and a woven crimson sleeve. Leave the spiral
+            # of inset marigolds clear of the shaft's silhouette.
+            s.lathe('courtbrocade',x,z,[(.38,.101),(1.682,.091),(3.11,.091)],18)
+            for y in [.305,.404,.492,1.024,1.685,2.354,2.965,3.095]:
+                s.lathe('gold',x,z,[(y-.026,.099),(y-.019,.112),(y+.014,.112),(y+.028,.096)],16)
+            s.lathe('carving',x,z,[(.063,.237),(.163,.199),(.196,.161)],20)
+    s.box('courtbrocade',(0,3.52,-.30),(5.25,.09,4.90),(5.,5.))
+    for i in [-2,-1,0,1,2]:
+        s.box('darkgold',(0,3.472,-.30+i*1.08),(5.17,.013,.037))
+    for k in range(4):
+        x=-2.52+k*1.68
+        s.limb('gold',(x,3.191,-2.618),(x,3.49,-2.618),.014,.014,6)
+    for x in [-2.52,2.52]:
+        for k in range(5):
+            z=-2.26+k*.98
+            s.limb('gold',(x,3.279,z),(x,3.491,z),.015,.015,6)
     for center,yaw,width in [((0,0,2.05),0,5.04),((0,0,-2.65),math.pi,5.04),((-2.52,0,-.30),-math.pi/2,4.70),((2.52,0,-.30),math.pi/2,4.70)]:
         s.place(center,yaw)
         for i in range(40):
             x=-width/2+width*i/40;xx=x+width/40
             def hem(v):return 3.35-.31*abs(math.sin((v/width+.5)*math.pi*4))
-            s.face('carving',[(x,hem(x),.02),(xx,hem(xx),.02),(xx,3.52,.02),(x,3.52,.02)],[(i/12,1),((i+1)/12,1),((i+1)/12,0),(i/12,0)])
-            y=hem(x)-.06
-            s.lathe('petal' if i%5 else 'creamflower',x,.025,[(y-.06,.022),(y-.025,.068),(y+.035,.065),(y+.065,.020)],6)
+            bottom=[(x,hem(x),.022),(xx,hem(xx),.022)]
+            edge=[(x,hem(x)+.042,.023),(xx,hem(xx)+.042,.023)]
+            inside=[(x,3.52,.022),(xx,3.52,.022)]
+            stitch=[(x,hem(x)+.069,.023),(xx,hem(xx)+.069,.023)]
+            for cloth,a,b in [('gold',bottom,edge),('darkgold',edge,stitch),('courtbrocade',stitch,inside)]:
+                uv=[(i/7,1),((i+1)/7,1),((i+1)/7,0),(i/7,0)]
+                p=[a[0],a[1],b[1],b[0]]
+                s.face(cloth,p,uv)
+                s.face(cloth,p[::-1],uv[::-1],.86)
+            # A turned brass tassel at each low point of the valance.
+            y=hem(x)
+            if i%5==0:
+                s.lathe('gold',x,.021,[(y-.124,.003),(y-.1,.023),(y-.076,.018),(y-.061,.056),(y-.042,.041),(y-.018,.021),(y+.026,.011)],9)
+            if i%10==5:
+                for side in (-1,1):
+                    s.limb('darkgold',(x,y-.028,.021),(x+.108*side,hem(x+.108*side)+.022,.021),.012,.008,6)
     s.place();s.save('wedding-pavilion')
 
 

@@ -1,7 +1,7 @@
 """Place the arm and wrist seeds along true sections of the posed skin mesh."""
 
 import numpy as np
-from beads import seed
+from cast.mala import grain
 
 
 def section(points, normals, faces, sign, level):
@@ -41,13 +41,6 @@ def armlets(part, points, normals, faces):
                 center = np.array([np.interp(at, steps, col) for col in p.T])
                 normal = np.array([np.interp(at, steps, col) for col in n.T])
                 normal /= max(1.0e-8, np.linalg.norm(normal))
-                center += normal * 0.0029
-                seed(
-                    part,
-                    center,
-                    (radius * 0.95, radius, radius),
-                    sides=7,
-                    bands=4,
-                    grooves=0.065,
-                    phase=i * 2.4,
-                )
+                center += normal * .00427
+                axis=np.array([sign,.16,0.])
+                grain(part,center,np.cross(axis,normal),radius,i,small=True)

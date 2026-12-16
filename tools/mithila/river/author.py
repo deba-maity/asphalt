@@ -17,9 +17,9 @@ from dress_rama import add_part, hair_chain, ornament
 from author_ramayana_wedding import front_depth
 from portrait import portrait
 from hair import make_hair
-from beads import seed
+from cast.mala import normal_page, strand, warm_occlusion
 from armlets import armlets
-from occlusion import dress_shadows
+from occlusion import dress_shadows, hair_shadows
 from ornaments import join_parts
 from silk import add_silk_joints
 from anatomy import upper_body, smooth_normals, carry_fit
@@ -68,6 +68,15 @@ def sculpt(points):
     flex = np.exp(-(((a - 0.349) / 0.080) ** 2) - ((y - 1.45) / 0.063) ** 2)
     p[:, 2] += 0.0049 * flex * np.tanh((z + 0.008) / 0.025)
     p[:, 0] += np.sign(x) * 0.009 * chest * envelope(a, 0.062, 0.165)
+    # Carry the slope of the trapezius into the back of the neck. Apply the
+    # same deformation to the wrap and strap before solving their contacts.
+    rise = envelope(y, 1.462, 1.538) * (1.0 - envelope(y, 1.554, 1.602))
+    collar = rise * (1.0 - envelope(a, 0.064, 0.19)) * (1.0 - envelope(abs(z), 0.063, 0.113))
+    p[:, 1] += collar * (0.004 + 0.007 * envelope(-z, -0.01, 0.047))
+    p[:, 0] += collar * 0.068 * x
+    p[:, 2] += collar * (0.089 * z - 0.0045)
+    tendon = np.exp(-(((a - 0.016 - 0.40 * (y - 1.484)) / 0.015) ** 2))
+    p[:, 2] += 0.0041 * tendon * collar * envelope(z, -0.01, 0.031)
     calf = np.exp(-(((y - 0.36) / 0.115) ** 2)) * envelope(a, 0.05, 0.14) * (1.0 - envelope(a, 0.27, 0.34))
     p[:, 2] += (z + 0.02) * 0.084 * calf
     return p
@@ -129,7 +138,7 @@ def travel_leather(build, source, bones):
     plume["POSITION"] = build.array(vane, "VEC3")
 
 
-def dress():
+def dress(hair_parts):
     source = Source(ROOT / "ramayana/actors/rama.glb")
     b = Builder()
     b.doc = deepcopy(source.doc)
@@ -161,7 +170,10 @@ def dress():
     index = cKDTree(original)
     triangle = source.array(body["indices"]).reshape(-1, 3)
     skin_points = sculpt(fitted)
+    from cast.deformation import apply_fit
+    apply_fit(skin_points,binding_j,binding_w,'rama')
     surface_normals = smooth_normals(skin_points, triangle, source.array(base["NORMAL"]), active)
+    apply_fit(skin_points,binding_j,binding_w,'rama','local')
     fabric = {}
     pieces = {}
     surface_index = cKDTree(skin_points)
@@ -264,9 +276,10 @@ def dress():
     clasp, belt_binding = wrap(
         b, pieces["JourneyBrocade"], skin_points, triangle, binding_j, binding_w, pp, pt, sp[st]
     )
-    hair, locks, gold = make_hair()
-    amber = Part()
-    cord = Part()
+    hair, locks, gold = hair_parts
+    inner,outer,cuffs = Part(),Part(),Part()
+    spacers = [Part(),Part()]
+    cords = [Part(),Part()]
     head = lambda pos: [(bones["Head"], 1.0)]
 
     def draped(pos):
@@ -291,8 +304,17 @@ def dress():
     mesh["primitives"][-1]["attributes"]["TANGENT"] = b.array(
         np.vstack((hair.tangents, locks.tangents)), "VEC4"
     )
+    hair_shadows(b, mesh["primitives"][-1], hair, locks)
     metal = ornament(b, materials, "KnotBinding", [0.67, 0.401, 0.129], 0.34)
-    join_parts(b, mesh, metal, [(gold, head), (clasp, lambda point: belt_binding)])
+    from silk import add_joints
+    from cast.gold import gold_contacts
+    add_joints(b,bones,[(name,"Head",pivot) for name,pivot in gold.pivots.items()])
+    def piercings(p):
+        if p[1]>1.74:
+            return head(p)
+        return [(bones["KundalaR" if p[0]<0 else "KundalaL"],1.)]
+    add_joints(b,bones,[("MalaInner","spine_03",[0.,1.442,.13]),
+                        ("MalaOuter","spine_03",[0.,1.322,.14])])
     fitted_cords(
         b,
         mesh,
@@ -308,24 +330,41 @@ def dress():
     cover = np.concatenate((skin_points[triangle], sp[st]))
     center = cover.mean(1)
     cover = cover[(center[:, 1] > 1.235) & (center[:, 1] < 1.60) & (abs(center[:, 0]) < 0.20)]
+    # Follow the top of the shoulder where a forward ray through the chest
+    # would lose contact. The heavier outer strand sits lower across the back.
+    from scipy.ndimage import gaussian_filter1d
+
+    shoulder_cover = cover[:, :, [0, 2, 1]]
+    back_cover = cover * [1.0, 1.0, -1.0]
     for radius, drop, size in [(0.079, 0.097, 0.0049), (0.106, 0.221, 0.0064)]:
         path = []
         for angle in np.linspace(0.0, TAU, 117):
-            front = max(0.0, math.cos(angle))
+            front = math.cos(angle)
             x = radius * math.sin(angle)
-            y = 1.536 - drop * front**1.45
-            z = -0.010 + (0.136 if front else 0.071) * math.cos(angle)
-            if front > 0.02:
-                gain = float(envelope(front, 0.02, 0.36))
-                z += (front_depth(cover, x, y) + 0.006 - z) * gain
+            y = 1.536 - drop * max(front, 0.0) ** 1.45
+            z = -0.010 + (0.15 if front > 0.0 else 0.078 + (radius - 0.079) * 0.34) * front
+            gain = float(envelope(front, 0.04, 0.47))
+            if gain > 0.0:
+                z += gain * (front_depth(cover, x, y) + size + 0.0013 - z)
+            rear = float(envelope(-front, 0.38, 0.79))
+            if gain < 1.0 and rear < 1.0:
+                top = front_depth(shoulder_cover, x, z)
+                if top > 1.48:
+                    y += (1.0 - gain) * (top + size + 0.001 - y)
+            if rear > 0.0:
+                # A downward ray can miss the nape entirely. Trace outwards
+                # from the spine across the back instead.
+                back_y = 1.553 - (radius - 0.079) * 0.69
+                back_z = -front_depth(back_cover, x, back_y) - size - 0.0015
+                y += rear * (back_y - y)
+                z += rear * (back_z - z)
             path.append([x, y, z])
         path = np.asarray(path)
-        cord.tube(path, 0.0018, 0, sides=4)
-        lengths = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-        for at in np.arange(0.002, lengths[-1] - 0.002, size * 2.25):
-            point = np.array([np.interp(at, lengths, v) for v in path.T])
-            # Low-sided seeds have flat facets and slightly irregular outlines.
-            seed(amber, point, (size, size * 1.08, size), sides=9, bands=5, grooves=0.075, phase=at * 16.0)
+        path[:-1] = gaussian_filter1d(path[:-1], 0.83, axis=0, mode="wrap")
+        path[-1] = path[0]
+        path[:,2]+=.0013*envelope(path[:,2],.027,.103)
+        band=int(drop>.14)
+        strand((inner,outer)[band],spacers[band],cords[band],path,size,drop)
 
     def torso(point):
         d, idx = surface_index.query(point, k=4)
@@ -336,10 +375,35 @@ def dress():
         rank = np.argsort(-mass)[:4]
         return list(zip(rank, mass[rank] / mass[rank].sum()))
 
-    add_part(b, mesh, cord, ornament(b, materials, "MalaThread", [0.062, 0.024, 0.013]), torso)
-    armlets(amber, skin_points, surface_normals, triangle)
+    def necklace(label):
+        def follow(point):
+            binding=torso(point)
+            mass=dict(binding)
+            weight=mass.get(bones['spine_03'],0.)
+            gain=envelope(point[2],.022,.104)*envelope(1.54-point[1],.004,.073)
+            if gain*weight>.000001:
+                mass[bones['spine_03']]-=gain*weight
+                mass[bones[label]]=gain*weight
+            amount=sorted(mass.items(),key=lambda pair:-pair[1])[:4]
+            total=sum(x[1] for x in amount)
+            return [(idx,v/total) for idx,v in amount]
+        return follow
+    high,low=necklace('MalaInner'),necklace('MalaOuter')
+    thread=ornament(b,materials,"MalaThread",[0.062,0.024,0.013])
+    join_parts(b,mesh,thread,[(cords[0],high),(cords[1],low)])
+    armlets(cuffs,skin_points,surface_normals,triangle)
+    join_parts(b,mesh,metal,[(gold,piercings),(clasp,lambda point:belt_binding),
+                            (spacers[0],high),(spacers[1],low)])
+    gold_pr=mesh["primitives"][-1]
     wood = ornament(b, materials, "Rudraksha", [0.225, 0.103, 0.047], 0.055)
-    join_parts(b, mesh, wood, [(amber, torso)], wood=True)
+    join_parts(b,mesh,wood,[(inner,high),(outer,low),(cuffs,torso)])
+    wood_pr=mesh["primitives"][-1]
+    warm_occlusion(b,wood_pr)
+    gold_contacts(b,gold_pr)
+    from cast.collar import tailor
+    tailor(b)
+    from cast.rounding import round_body
+    round_body(b,body)
     dress_shadows(b, mesh, body)
     b.doc["asset"]["generator"] = "Mithila character workshop"
     for m in materials:
@@ -350,7 +414,11 @@ def dress():
 
 
 if __name__ == "__main__":
-    portrait()
+    hair_parts = make_hair()
+    portrait(hair_parts)
     textiles()
+    normal_page()
     paint_girdle()
-    dress()
+    from cast.loom import silk
+    silk()
+    dress(hair_parts)

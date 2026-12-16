@@ -1,0 +1,159 @@
+# Every group is an exchange at a place, with two mutually exclusive crossings and markets.
+[ford]
+Lakshmana|Listen. Someone is keeping time across the water.
+Rama|And someone on this bank keeps missing a beat.
+Lakshmana|They have lost sight of one another. There, by the fig tree.
+
+[drummer]
+Ketu|I play for the procession. My sister leads it. The water rose between us.
+Rama|What does she play?
+Ketu|A reed pipe. When she was little, I used to wish she would put it down.
+Rama|I think I heard it. Can you teach me the call?
+
+[choice]
+Lakshmana|Two ways across. The ferry to the west, if we can free the line.
+Rama|And to the east?
+Lakshmana|A row of stones. Watch the water. Some disappear altogether.
+
+[rope]
+Ketu|The rope twisted in the night. Lift one loop over another until they all run clear.
+Rama|Hold the end for me.
+
+[stones]
+Lakshmana|See the white seams? They stay above the current. The dark stones dip with the swell.
+Rama|We can get the line across before the drums get wet.
+
+[reed]
+Rama|There it is again. Three notes, and a long silence.
+Ketu|She hears us. But that is where the road used to be.
+
+[gates]
+Lakshmana|The gardeners turned these channels towards their fields. The water has nowhere left to go.
+Rama|Open a way to the lotus pond. The path beneath us will drain.
+
+[sister]
+Malini|I have played that call so many times I can hear it even when I stop.
+Ketu|So can the entire valley.
+Malini|You came back for my brother?
+Rama|He brought us to you.
+
+[reunion]
+Malini|Our old musicians know the road by the sound of our feet. Walk ahead and we will follow.
+Lakshmana|And if the river takes the road again?
+Malini|Then we shall play for the fish.
+
+[threshold]
+Vishvamitra|There are two ways to enter a city. As a guest, or as the answer to somebody's prayer.
+Rama|I thought we were coming as guests.
+Vishvamitra|So did I.
+
+[city]
+Malini|We cannot reach the square together through that crowd. Take the potters' lane or the weavers' street.
+Lakshmana|Which is faster?
+Malini|That depends on what your brother stops to mend.
+
+[potter]
+Ketu|These pots carry the festival lamps. The cords crossed when the cart tipped.
+Rama|Then we had better get them clear before the ox moves.
+
+[weaver]
+Malini|The dyers know which way the street turns. Follow the coloured threads through the loom.
+Rama|The two ends of a single thread ought to meet.
+
+[drums]
+Lakshmana|There are a hundred drums in this street. Which one are we following?
+Rama|Close your eyes. Listen for the one that leaves a little room for a pipe.
+
+[shade]
+Malini|The elders cannot cross the square in this heat. There used to be a fountain here.
+Lakshmana|Those old channels run all the way to the shaded steps.
+Rama|Let us see if the spring still flows.
+
+[welcome]
+Ketu|A thousand people waiting, and no one wants to sound the first note.
+Rama|Start the way you did at the river. Play for just one person.
+Malini|Little brother. When you are ready.
+
+[palace]
+Malini|The palace guard has opened the garden for you. Walk under the blue silk.
+Rama|Will I hear that song again?
+Malini|We play it when someone comes home.
+
+[pool]
+Lakshmana|A king with four gardens, and not a single sign for his guests.
+Rama|There is one. Look where the pennants fall in the water.
+Lakshmana|I see them. The colours are different at every gate.
+
+[blue]
+Sita|When I was small, I could find my father's court with my eyes shut.
+Janaka|You used to count the steps.
+Sita|I listened to the wind in the banners. You have moved them again.
+
+[sun]
+Lakshmana|The sun is stitched in gold. A thread runs from it to the edge of the cloth.
+Rama|It has a companion across the water. There is a pattern here.
+
+[lotus]
+Rama|A lotus gathers its petals at dusk. Someone has made a little night in this garden.
+Lakshmana|Then perhaps we can give it a morning.
+
+[court]
+Vishvamitra|Many have come to this hall hoping to be seen. Before you enter, tell me what you have seen.
+Rama|A river that lost its road. A brother who would not leave his sister.
+Vishvamitra|Keep that answer.
+
+[assembly]
+Sita|What happens when someone keeps your promise, Father?
+Janaka|I will ask you what I should have asked you before I made it.
+Sita|Then ask me yourself. When the hall is quiet.
+
+[return]
+Sita|You sent word to his father before the dust had settled.
+Janaka|I did. And you have waited long enough for my question.
+Sita|I have seen how he treats a stranger. I would like to walk beside him.
+Janaka|Then let us welcome his family.
+
+[evening]
+Lakshmana|The riders are back. I thought I would hear the wheels of Father's chariot all the way up here.
+Rama|The streets have filled since morning. We shall have to light a path for him.
+
+[flowers]
+Malini|For the two families we make a single garland. Our mothers taught us different patterns.
+Rama|Where do the patterns meet?
+Malini|At the flower in the middle. Neither family owns that one.
+
+[father]
+Dasharatha|I leave my sons with a sage for a few days. A messenger comes back asking me to attend a wedding.
+Rama|I had hoped to tell you myself.
+Dasharatha|I would have liked that very much.
+
+[escort]
+Dasharatha|The men insist on carrying me in a litter. I have been sitting in a chariot for days.
+Rama|Then walk with us, Father. I know a way through the shops.
+Dasharatha|Show me this city of yours.
+
+[household]
+Janaka|The last time I stood here I was afraid no one would come.
+Dasharatha|If you had told me how far away the gate was, I might have asked for that litter.
+Lakshmana|We have a little further to go.
+
+[lamps]
+Malini|The lights in this square are linked. When one changes, its neighbours change with it.
+Rama|And the elders will see the way from both sides.
+Malini|They will, if we can persuade the last lamp to stay lit.
+
+[quiet]
+Ketu|One more call, before the vows?
+Rama|The one your sister taught you. I promised I would remember it.
+Ketu|You remembered who taught whom.
+
+[home]
+Malini|I told you when we first came through this gate. We play it when someone comes home.
+Rama|I thought you meant my father.
+Malini|So did I.
+
+[vow]
+Janaka|Sita, my daughter, has chosen to share your path. May you hear one another, even in a crowded hall.
+Sita|Rama, where there is joy, let us be generous with it. Where there is sorrow, let neither of us bear it alone.
+Rama|I will listen for your voice before I take the next step.
+Sita|Then take this one with me.

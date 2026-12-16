@@ -19,7 +19,7 @@ func capture() -> void:
 	var wardrobe := ASSETS.files("rama", "road")
 	var inputs := ["res://actors/rama.glb","res://actors/rama-head.glb","res://actors/portrait-skin.webp","res://actors/portrait-skin-normal.webp"]
 	for i in wardrobe.size():
-		cache[wardrobe[i]] = load(inputs[i])
+		cache[wardrobe[i]] = load(inputs[i] if i<inputs.size() else wardrobe[i])
 	for path in [ASSETS.DIALOGUE, ASSETS.MOTION,ASSETS.ROAD_QUESTION,ASSETS.ROAD_STRIDE]:
 		cache[path] = load(path)
 	actor.assemble("rama", "road", cache)

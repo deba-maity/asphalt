@@ -120,6 +120,7 @@ func approach(dt: float) -> void:
 	if hero.step_side!="": director.audio.effect("stone-step",-25.,1.02 if hero.step_side=="l" else .94)
 
 func perform(dt: float,immediate:=false) -> void:
+	view.public_gallery.alarm=clock-MOTION.BREAK if braced else -2.
 	if braced:
 		hero.pose("chapter/CeremonialLift",clock,.18)
 		var load_amount:=smoothstep(2.19,3.07,clock)*(1.-smoothstep(MOTION.BREAK,MOTION.BREAK+.08,clock))

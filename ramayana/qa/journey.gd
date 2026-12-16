@@ -2,6 +2,7 @@ extends Node
 
 # Real menu callbacks and movement/action input drive the same state machine as a player.
 var director
+var walker:=preload("res://qa/procession.gd").new()
 var started := 0
 var prev_us := 0
 var windows := {}
@@ -117,7 +118,7 @@ func _ready() -> void:
 		if arg=="--film": study_film=true
 		if arg=="--contact-shots":
 			study_film=true
-			film_shots=[["wedding",3],["sandals",3],["witness",1]]
+			film_shots=[["wedding",8],["sandals",3],["witness",1]]
 		if arg=="--court-shots":
 			study_film=true
 			film_shots=[["janaka",0],["thunder",0],["boons",0],["boons",1],["boons",3],["stranger",1],["stranger",2]]
@@ -184,6 +185,7 @@ func _process(delta: float) -> void:
 	second+=delta
 	if total<60.: first_minute.append(ms)
 	var bucket:String=director.mode+("/"+director.scene_id if director.mode in ["stage","story"] else "")
+	if director.mode=="travel" and director.walk: bucket=director.walk.phase+"/"+director.scene_id
 	if director.mode=="story" and director.opening_pending: bucket="preparing/"+director.scene_id
 	if director.mode=="stage" and director.scene_id=="lift" and director.stage and director.stage.braced:
 		var trial=director.stage
@@ -319,7 +321,8 @@ func _process(delta: float) -> void:
 			director.continue_from_mithila()
 			return
 		cycles+=1
-		check(run_path==["road","janaka","lift","thunder","wedding"],"All five Mithila scenes reach the chapter ending")
+		check(run_path==["road","ford","city","court","janaka","lift","thunder","vigil","wedding"],"Four walks and all ceremonial scenes reach the wedding")
+		print("PROMISE_FINISH ",JSON.stringify({"play":director.played_seconds,"film":director.directed_seconds,"objectives":walker.log_rows.size(),"puzzles":walker.puzzles,"scenes":walker.scenes,"distance":walker.traversed,"choices":director.route_data.get("choices",{})}))
 		completed_paths.append({"seconds":snappedf(total-run_started,.01),"scenes":run_path.duplicate()})
 		run_path.clear()
 		run_started=total
@@ -337,7 +340,7 @@ func _process(delta: float) -> void:
 		cycles+=1
 		completed_paths.append({"seconds":snappedf(total-run_started,.01),"scenes":run_path.duplicate()})
 		if not fast_story and not fragment_only:
-			var expected: Array=director.STORY.ORDER.slice(0,-1)
+			var expected: Array=["road","ford","city","court","janaka","lift","thunder","vigil"]+director.STORY.ORDER.slice(4,-1)
 			check(run_path==expected,"Every chapter scene played in sequence on run "+str(cycles))
 		run_path.clear()
 		run_started=total
@@ -359,6 +362,10 @@ func _process(delta: float) -> void:
 		if not path.has(current): path.append(current)
 		if run_path.is_empty() or run_path.back()!=current: run_path.append(current)
 		step_age=0.
+	if director.mode=="travel":
+		walker.tick(director.walk,delta,fast_story)
+		if walker.bad!="": fail(walker.bad)
+		return
 	if director.mode=="story":
 		if recording=="ceremonial-lift": motion_clip("ceremonial-lift",false)
 		if recording=="rama-draw": motion_clip("rama-draw",false)
@@ -558,7 +565,7 @@ func motion_clip(id: String,start: bool) -> void:
 	JavaScriptBridge.eval("window.ramayanaMotion("+JSON.stringify(id)+","+("true" if start else "false")+")",true)
 
 func review_chapter_line() -> bool:
-	var takes:={"road":[0,"road-to-mithila"],"glint":[0,"gold-in-the-leaves"],"wedding":[3,"wedding-vow"],"sandals":[3,"bharata-promise"],"regent":[0,"bharata-installs-sandals"],"seasons":[0,"the-forest-years"],"sky":[2,"jatayu-interposes"],"boons":[0,"two-wishes"],"witness":[1,"last-witness"]}
+	var takes:={"road":[0,"road-to-mithila"],"glint":[0,"gold-in-the-leaves"],"wedding":[8,"wedding-vow"],"sandals":[3,"bharata-promise"],"regent":[0,"bharata-installs-sandals"],"seasons":[0,"the-forest-years"],"sky":[2,"jatayu-interposes"],"boons":[0,"two-wishes"],"witness":[1,"last-witness"]}
 	if recording in ["road-to-mithila","gold-in-the-leaves","wedding-vow","bharata-promise","bharata-installs-sandals","the-forest-years","jatayu-interposes","two-wishes","last-witness"]:
 		if not takes.has(current) or director.line_idx!=takes[current][0]:
 			motion_clip(recording,false)

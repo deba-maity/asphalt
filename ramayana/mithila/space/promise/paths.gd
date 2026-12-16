@@ -1,0 +1,125 @@
+extends RefCounted
+# Walkable cells and the map share the same authored footprints as the scenery.
+# Narrow contacts are resolved at the continuous position. The grid only gives directions.
+const LIMITS:=Rect2(-51.8,-81.9,103.6,163.8)
+const STEP:=.5
+const GRID:=Rect2i(-103,-163,207,327)
+var scenery: Array[Rect2]=[]
+var blocked: Array[Rect2]=[]
+var by_row: Dictionary={}
+var grid:=AStarGrid2D.new()
+var district: Dictionary
+var area: String
+var crossings:=0
+var sluice:=false
+var past_stones:=false
+
+func build(id: String,layout: Dictionary,mask: int) -> void:
+	area=id
+	district=layout
+	for shape in layout.solids:
+		var p:=Vector2(shape[0],shape[1])
+		var extent:=Vector2(shape[2],shape[3])
+		scenery.append(Rect2(p-extent*.5,extent).grow(.32))
+	for person in layout.crowd:
+		scenery.append(Rect2(Vector2(person[0],person[1])-Vector2(.43,.43),Vector2(.86,.86)))
+	update(mask)
+
+func update(mask: int) -> void:
+	crossings=mask
+	blocked=scenery.duplicate()
+	if area=="ford":
+		add_banks(24,40,[[-34.38,-31.62],[30.,36.]] if mask&1 else [[30.,36.]])
+		add_banks(-19,5,[[29.1,32.9]] if mask&2 else [])
+		add_banks(-62,-48,[[-23.85,-20.15]])
+	grid.region=GRID
+	grid.cell_size=Vector2.ONE*STEP
+	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE
+	grid.update()
+	grid.fill_solid_region(GRID,false)
+	by_row.clear()
+	for rect in blocked:
+		# Keep the drawn walking line clear of the physical limit even when a stride
+		# rounds a ninety-degree corner a fraction of a metre early.
+		var margin:=rect.grow(.26 if area=="ford" else .44) if rect.size.x<50. else rect
+		var start:=Vector2i((margin.position/STEP).ceil())
+		var end:=Vector2i((margin.end/STEP).floor())+Vector2i.ONE
+		var cells:=Rect2i(start,end-start).intersection(GRID)
+		if cells.has_area(): grid.fill_solid_region(cells,true)
+		for row in range(floori((rect.position.y-1.)/5.),floori((rect.end.y+1.)/5.)+1):
+			if not by_row.has(row): by_row[row]=[]
+			by_row[row].append(rect)
+	if area=="ford":
+		# The eastern stepping stones are a controllable crossing once the musician is ready.
+		if mask&4==0: grid.fill_solid_region(Rect2i(58,48,17,33))
+		else:
+			for z in range(48,81):
+				for x in range(59,74):
+					if z<=49 or z>=79:
+						grid.set_point_solid(Vector2i(x,z),abs(x-66)>1)
+					elif not on_stone(Vector2(x,z)*STEP): grid.set_point_solid(Vector2i(x,z))
+
+func add_banks(lo: float,hi: float,gaps: Array) -> void:
+	var x:=-60.
+	for gap in gaps:
+		blocked.append(Rect2(x,lo,gap[0]-x,hi-lo))
+		x=gap[1]
+	blocked.append(Rect2(x,lo,60.-x,hi-lo))
+
+func on_stone(p: Vector2) -> bool:
+	if p.y<=24. or p.y>=40.: return true
+	if (p.y<=24.85 or p.y>=39.15) and absf(p.x-33.)<1.18: return true
+	for stone in district.steps:
+		if p.distance_squared_to(Vector2(stone[0],stone[1]))<=1.31: return true
+	return false
+
+func can_stand(p: Vector2) -> bool:
+	if not LIMITS.has_point(p): return false
+	if area=="ford" and p.x>=30. and p.x<=36. and p.y>24. and p.y<40.:
+		if crossings&4==0 or not on_stone(p): return false
+	for obstacle: Rect2 in by_row.get(floori(p.y/5.),[]):
+		if obstacle.has_point(p): return false
+	return true
+
+func slide(start: Vector3,finish: Vector3) -> Vector3:
+	var p:=Vector2(finish.x,finish.z)
+	if can_stand(p): return finish
+	if can_stand(Vector2(start.x,p.y)): return Vector3(start.x,start.y,p.y)
+	if can_stand(Vector2(p.x,start.z)): return Vector3(p.x,start.y,start.z)
+	return start
+
+func nearest(p: Vector2) -> Vector2i:
+	var root:=Vector2i((p/STEP).round()).clamp(GRID.position,GRID.end-Vector2i.ONE)
+	if not grid.is_point_solid(root): return root
+	for radius in range(1,22):
+		var pick:=root
+		var best:=INF
+		for i in range(-radius,radius+1):
+			for j in [-radius,radius]:
+				for delta in [Vector2i(i,j),Vector2i(j,i)]:
+					var at: Vector2i=root+delta
+					if not GRID.has_point(at) or grid.is_point_solid(at): continue
+					var distance: float=p.distance_squared_to(Vector2(at)*STEP)
+					if distance<best:
+						pick=at
+						best=distance
+		if best<INF: return pick
+	return root
+
+func route(a: Vector2,b: Vector2) -> PackedVector2Array:
+	var first:=nearest(a)
+	var end:=nearest(b)
+	if grid.is_point_solid(first) or grid.is_point_solid(end): return PackedVector2Array()
+	var walk:=grid.get_point_path(first,end)
+	if walk.size()<2: return walk
+	# Collapse collinear points while retaining corners in the clearance corridor.
+	var result:=PackedVector2Array([walk[0]])
+	var dir:=walk[1]-walk[0]
+	for i in range(2,walk.size()):
+		var next:=walk[i]-walk[i-1]
+		if next!=dir:
+			result.append(walk[i-1])
+			dir=next
+	result.append(walk[-1])
+	return result

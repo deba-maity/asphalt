@@ -3,6 +3,13 @@ extends Node
 const HUD := preload("res://scripts/hud.gd")
 const STORY := preload("res://scripts/story.gd")
 const MITHILA:=preload("res://mithila/catalog.gd")
+const WALK := "res://mithila/space/promise/walk.gd"
+var packages:=preload("res://mithila/space/promise/packages.gd").new()
+const TERRITORY := preload("res://mithila/space/assets.gd")
+var walk
+var route_data: Dictionary={}
+var played_seconds:=0.
+var directed_seconds:=0.
 const PROFILE := preload("res://scripts/profile.gd")
 const AUDIO := preload("res://scripts/soundtrack.gd")
 const BUDGET := preload("res://scripts/display_budget.gd")
@@ -62,6 +69,7 @@ func _ready() -> void:
 	force_touch="--touch" in args
 	mithila_preview=OS.has_feature("mithila_preview") or "--mithila-preview" in args
 	if mithila_preview: get_tree().root.disable_3d=true
+	packages.bind(self)
 	if "--sample-audio" in args and "--soak" in args and OS.has_feature("web"):
 		get_tree().node_added.connect(func(node: Node):
 			if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
@@ -74,6 +82,8 @@ func _ready() -> void:
 	add_child(hud)
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.0001,profile.volume)))
 	get_tree().root.size_changed.connect(refresh_budget)
+	if mithila_preview and OS.has_feature("web") and (force_touch or DisplayServer.is_touchscreen_available()):
+		get_tree().root.size_changed.connect(on_screen_turn,CONNECT_DEFERRED)
 	show_menu()
 	startup_ms=Time.get_ticks_msec()
 	print("RAMAYANA_TITLE_READY ms=",startup_ms," display=",DisplayServer.get_name())
@@ -85,14 +95,29 @@ func _ready() -> void:
 		test.director=self
 		add_child(test)
 
+func on_screen_turn() -> void:
+	# Phones can change orientation while a finger is holding a control.
+	# Pause first so a held input cannot play through a scene unseen.
+	var pixels:=get_window().size
+	if pixels.x*5<=pixels.y*4 and mode in ["travel","story","stage","loading"]:
+		pause_game()
+
 func can_continue() -> bool:
+	if profile.checkpoint in TERRITORY.QUARTERS: return true
 	return profile.checkpoint in MITHILA.LOCATIONS if mithila_preview else profile.checkpoint in STORY.ORDER and profile.checkpoint!="end"
 
 func new_journey() -> void:
+	route_data={}
+	played_seconds=0.
+	directed_seconds=0.
 	start_at("road",true,0)
 
 func resume_journey() -> void:
-	if can_continue(): start_at(profile.checkpoint,true,profile.hunt_mark)
+	if not can_continue(): return
+	route_data=profile.pilgrimage.duplicate(true)
+	played_seconds=maxf(0.,float(route_data.get("play",0.)))
+	directed_seconds=maxf(0.,float(route_data.get("film",0.)))
+	start_at(profile.checkpoint,true,profile.hunt_mark)
 
 func play_fragment() -> void:
 	start_at("glint",false,0)
@@ -101,6 +126,9 @@ func rooftop_trial() -> void:
 	start_at("roof",false,0)
 
 func replay(id: String) -> void:
+	route_data={}
+	played_seconds=0.
+	directed_seconds=0.
 	start_at(id,false,0)
 
 func start_at(id: String,save_campaign: bool,mark: int) -> void:
@@ -115,6 +143,9 @@ func remember_trail(value: int) -> void:
 func save_checkpoint() -> void:
 	if campaign_save:
 		profile.checkpoint=scene_id
+		route_data.play=played_seconds
+		route_data.film=directed_seconds
+		profile.pilgrimage=route_data.duplicate(true)
 		profile.hunt_mark=active_mark if scene_id=="hunt" else 0
 		var saved: bool=profile.save()
 		if not saved: push_warning("Saving "+scene_id+" failed. "+profile.last_error)
@@ -199,7 +230,40 @@ func reset_input() -> void:
 	fresh_press=false
 	if hud: hud.joystick(Vector2.ZERO)
 
+func close_walk() -> void:
+	if not is_instance_valid(walk): return
+	walk.release()
+	walk.get_parent().remove_child(walk)
+	walk.queue_free()
+	walk=null
+	resources.need([])
+
+func start_walk(id: String) -> void:
+	discard_preparation()
+	resources.need([],"next_film")
+	resources.need([],"stage")
+	ready_assets.clear()
+	next_asset=""
+	stage_demand=""
+	wanted=""
+	story_texture=null
+	mode="travel"
+	hud.fresh()
+	walk=load(WALK).new()
+	hud.root.add_child(walk)
+	walk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	walk.begin(self,id)
+	refresh_budget()
+
+func after_scene() -> void:
+	match scene_id:
+		"road": enter("ford")
+		"thunder": enter("vigil")
+		"wedding": finish_mithila()
+		_: enter(STORY.next(scene_id))
+
 func show_menu() -> void:
+	close_walk()
 	resources.need([],"next_film")
 	opening_pending=false
 	hud.release_held_story()
@@ -220,10 +284,12 @@ func show_menu() -> void:
 	refresh_budget()
 
 func enter(id: String) -> void:
+	close_walk()
+	if packages.demand(id): return
 	if id not in MITHILA.LOCATIONS: resources.need([],"next_film")
 	opening_pending=false
 	hud.release_held_story()
-	if id not in STORY.ORDER and id!="roof": id="road"
+	if id not in STORY.ORDER and id!="roof" and id not in TERRITORY.QUARTERS: id="road"
 	transition_serial+=1
 	if id!="cry" or audio.current_line!="cry-0": audio.finish_line()
 	dispose_stage()
@@ -233,6 +299,9 @@ func enter(id: String) -> void:
 	elapsed=0.
 	scene_elapsed=0.
 	if id not in ["hunt","roof"]: active_mark=0
+	if id in TERRITORY.QUARTERS:
+		start_walk(id)
+		return
 	save_checkpoint()
 	if id=="end":
 		mode="end"
@@ -260,9 +329,12 @@ func enter(id: String) -> void:
 	refresh_budget()
 
 func preload_mithila_handoff() -> void:
-	var following: String={"road":"janaka","janaka":"thunder","lift":"thunder","thunder":"wedding"}.get(scene_id,"")
+	# Janaka's audience and the trial share the same court. After the
+	# trial we walk through the city, which releases the next film's group.
+	# Loading the wedding here would stall the cut and discard those assets.
 	var next_cast: Array[String]=[]
-	if following!="": next_cast=preload("res://mithila/space/assets.gd").needs(following)
+	if scene_id in ["janaka","lift"]:
+		next_cast=TERRITORY.needs("thunder")
 	resources.need(next_cast,"next_film")
 
 func asset_for(id: String) -> String:
@@ -350,7 +422,7 @@ func activate(resource: Resource) -> void:
 	refresh_budget()
 	if mode=="story":
 		# The next handoff is allowed to load while its establishing shot plays.
-		next_asset=asset_for(STORY.next(scene_id))
+		next_asset="" if scene_id in ["road","thunder"] else asset_for(STORY.next(scene_id))
 		if next_asset!=wanted: queue_asset(next_asset)
 		preload_mithila_handoff()
 	prune_assets()
@@ -358,8 +430,15 @@ func activate(resource: Resource) -> void:
 func _process(delta: float) -> void:
 	chapter_clock.sync()
 	if not focused or (test and test.freeze_review): return
+	if mode=="download":
+		packages.pump(delta)
+		return
 	if not in_flight.is_empty(): pump_loads()
-	var loading_allowed:=mode in ["story","loading"]
+	var loading_allowed:=mode in ["story","loading","travel"]
+	if mode=="travel" and is_instance_valid(walk):
+		resources.pump(not walk.ready_to_play)
+		walk.tick(minf(.099,delta))
+		return
 	if not resources.pending.is_empty() or loading_allowed: resources.pump(loading_allowed)
 	if loading_allowed: pump_stage_asset()
 	pump_preparation()
@@ -381,6 +460,10 @@ func _process(delta: float) -> void:
 				update_line()
 			return
 		scene_elapsed+=delta
+		if scene_id in MITHILA.LOCATIONS:
+			if scene_id=="road":
+				if hud.film and hud.film.actors.has("rama") and hud.film.actors.rama.travelling: played_seconds+=delta
+			else: directed_seconds+=delta
 		elapsed+=delta
 		hud.move_camera(clampf(scene_elapsed/maxf(1.,scene_length),0.,1.),STORY.SCENES[scene_id][1])
 		if hud.film:
@@ -393,15 +476,18 @@ func _process(delta: float) -> void:
 		if elapsed>=line_duration(line_idx): advance_line()
 	elif mode=="stage" and is_instance_valid(stage):
 		budget.observe(get_tree().root,profile)
+		if scene_id=="lift" and (stage.held or stage.hero.travelling): played_seconds+=delta
 		stage.step(minf(.075,delta))
 
 func line_duration(index: int) -> float:
-	return audio.line_seconds(scene_id+"-"+str(index),STORY.SCENES[scene_id][4][index][2])
+	return audio.line_seconds(STORY.voice_key(scene_id,index),STORY.SCENES[scene_id][4][index][2])
 
 func update_line() -> void:
 	var l:Array=STORY.SCENES[scene_id][4][line_idx]
 	hud.line(l[0],l[1])
-	if not opening_pending: audio.speak(scene_id+"-"+str(line_idx))
+	if not opening_pending:
+		if scene_id=="wedding" and line_idx>=6: audio.request_music("promise-fire")
+		audio.speak(STORY.voice_key(scene_id,line_idx))
 
 func advance_line() -> void:
 	if mode!="story": return
@@ -409,14 +495,12 @@ func advance_line() -> void:
 	line_idx+=1
 	elapsed=0.
 	if line_idx>=STORY.SCENES[scene_id][4].size():
-		if scene_id=="wedding": finish_mithila()
-		else: enter(STORY.next(scene_id))
+		after_scene()
 	else: update_line()
 
 func skip_scene() -> void:
 	if mode=="story":
-		if scene_id=="wedding": finish_mithila()
-		else: enter(STORY.next(scene_id))
+		after_scene()
 
 func finish_mithila() -> void:
 	resources.need([],"next_film")
@@ -429,6 +513,9 @@ func finish_mithila() -> void:
 	mode="chapter_end"
 	if campaign_save:
 		profile.checkpoint="end" if mithila_preview else "boons"
+		route_data.play=played_seconds
+		route_data.film=directed_seconds
+		profile.pilgrimage=route_data.duplicate(true)
 		profile.hunt_mark=0
 		var saved: bool=profile.save()
 		if not saved: push_warning("Saving the chapter ending failed. "+profile.last_error)
@@ -465,7 +552,7 @@ func stage_action(pressed: bool) -> void:
 var paused_take_clock:=0.
 
 func pause_game() -> void:
-	if mode not in ["story","stage","loading"]: return
+	if mode not in ["story","stage","loading","travel"]: return
 	paused_take_clock=hud.film.clock if mode=="story" and is_instance_valid(hud.film) and hud.film.active else 0.
 	last_mithila_reading=""
 	if mode=="story" and scene_id in MITHILA.LOCATIONS and is_instance_valid(hud.film) and hud.film.active:
@@ -473,6 +560,9 @@ func pause_game() -> void:
 	elif mode=="stage" and scene_id=="lift" and is_instance_valid(stage):
 		last_mithila_reading=stage.view.frame_summary()
 	if mode=="story": hud.hold_story()
+	if mode=="travel":
+		walk.suspend()
+		last_mithila_reading=walk.view.frame_summary()
 	previous_mode=mode
 	mode="pause"
 	if stage:
@@ -486,6 +576,11 @@ func pause_game() -> void:
 func unpause() -> void:
 	mode=previous_mode
 	audio.suspend(false)
+	if mode=="travel":
+		hud.fresh()
+		walk.resume()
+		refresh_budget()
+		return
 	if mode=="story":
 		var held: bool=is_instance_valid(hud.paused_film)
 		hud.story(scene_id,story_texture)
@@ -528,6 +623,7 @@ func change_quality(value: int) -> void:
 		next_asset=asset_for(STORY.next(scene_id))
 		prune_assets()
 	profile.save()
+	if walk: walk.view.apply_quality(profile.quality)
 	if stage: stage.apply_quality(profile.quality)
 	elif is_instance_valid(prepared_stage) and (prepared_stage.stage_id=="lift" or prepared_stage.build_phase>=6):
 		prepared_stage.apply_quality(profile.quality)
@@ -556,7 +652,7 @@ func change_volume(value: float) -> void:
 	profile.save()
 
 func refresh_budget() -> void:
-	if hud: budget.apply(get_tree().root,profile,mode in ["story","stage","loading"],focused)
+	if hud: budget.apply(get_tree().root,profile,mode in ["story","stage","loading","travel"],focused)
 	if focused and mode in ["story","loading"]:
 		story_frame_rate=profile.fps if mode=="story" and hud.film and hud.film.active and hud.film.visible else 30
 		Engine.max_fps=story_frame_rate
@@ -567,6 +663,7 @@ func apply_chapter_clock() -> void:
 		chapter_clock.configure(Engine.max_fps,scene_id!="roof" or mode in ["menu","chapters"])
 
 func location() -> String:
+	if walk: return walk.page_name()
 	if stage: return stage.state_description()
 	if STORY.SCENES.has(scene_id): return STORY.SCENES[scene_id][2]
 	return "Ramayana"
@@ -575,7 +672,7 @@ func _notification(what: int) -> void:
 	if not is_node_ready(): return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
 		focused=false
-		if mode in ["stage","story","loading"]: pause_game()
+		if mode in ["stage","story","loading","travel"]: pause_game()
 		audio.suspend(true)
 		refresh_budget()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -588,12 +685,17 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.echo: return
 	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 		match mode:
-			"story","stage","loading": pause_game()
+			"story","stage","loading","travel": pause_game()
 			"pause": unpause()
 			"settings": close_settings()
 			"engine_credits": hud.credits()
-			"chapters","credits","end","chapter_end","trial_end","error": show_menu()
+			"chapters","credits","end","chapter_end","trial_end","error","download": show_menu()
 		get_viewport().set_input_as_handled()
+		return
+	if mode=="travel" and walk:
+		if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_START and event.pressed:
+			pause_game()
+		else: walk.handle(event)
 		return
 	if mode=="story" and scene_id in MITHILA.LOCATIONS and is_instance_valid(hud.film):
 		hud.film.handle_input(event)
@@ -688,6 +790,7 @@ func hovered_button() -> bool:
 
 func quit_game(code: int=0) -> void:
 	if mode=="quit": return
+	close_walk()
 	hud.release_held_story()
 	mode="quit"
 	wanted=""

@@ -23,11 +23,17 @@ const SCENES := {
 		["","[The bow’s report echoes from one end of the hall to the other.]",3.5],
 		["Janaka","I have kept an old promise so long I had almost forgotten it could be fulfilled.",5.7],
 		["Janaka","Send riders to Ayodhya. Let his father come and meet his daughter.",4.7]]],
-	"wedding":["mithila",3,"Beside the sacred fire","river-road",[
+	"wedding":["mithila",3,"Beside the sacred fire","promise-garden",[
 		["","When Dasharatha arrives, the two households gather around the fire.",4.7],
+		["Janaka","Sita, my daughter, has chosen to share your path. May you hear one another, even in a crowded hall.",5.55],
+		["Sita","Rama, where there is joy, let us be generous with it. Where there is sorrow, let neither of us bear it alone.",6.86],
+		["Rama","I will listen for your voice before I take the next step.",3.75],
+		["Sita","Then take this one with me.",2.82],
+		["","",10.9],
 		["Sita","Everyone will remember the noise you made in my father’s hall.",4.4],
 		["Rama","What would you have me remember?",3.8],
-		["Sita","This moment. We can hear the fire.",5.5]]],
+		["Sita","This moment. We can hear the fire.",5.5],
+		["","",5.4]]],
 	"boons":["exile",0,"Ayodhya · the eve of the coronation","empty-throne",[
 		["Kaikeyi","When I saved you in battle, you gave me two wishes. You asked me to keep them until I had need.",6.4],
 		["Dasharatha","Ask me for anything that leaves my son here in the morning.",4.5],
@@ -86,6 +92,13 @@ const SCENES := {
 		["Rama","Rest, friend of my father. You will have the rites I could not give him.",6.3],
 		["","The brothers stand beside the Godavari until the last ember fades.",5.1]]],
 }
+
+static func voice_key(id: String,i: int) -> String:
+	if id=="wedding":
+		if i>=1 and i<=4: return "promisevow-"+str(i-1)
+		if i==5 or i==9: return ""
+		if i>=6: return "wedding-"+str(i-5)
+	return id+"-"+str(i)
 
 static func next(id: String) -> String:
 	var i:=ORDER.find(id)

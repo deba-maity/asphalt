@@ -49,6 +49,24 @@ def gaze(name, points, delta, eyes):
     return delta
 
 
+def margins(color, x, y, z):
+    """Place lashes, lid fold, waterline and inner corner on the deforming skin."""
+    t = x * 1000.0
+    mm = y * 1000.0
+    upper = np.interp(t, [16, 20, 25, 31, 35, 39, 43, 49], [90, 91.4, 94.4, 95.3, 95.1, 94, 91.5, 92.3])
+    lower = np.interp(t, [16, 21, 24, 27, 32, 36, 40, 43], [90, 88.6, 86.8, 85.5, 85.3, 85.6, 87.3, 89.8])
+    falloff = np.clip((z - 0.079) / 0.010, 0.0, 1.0)
+    span = np.clip((t - 15.0) / 6.0, 0.0, 1.0) * np.clip((49.0 - t) / 6.0, 0.0, 1.0) * falloff
+    lash = np.exp(-(((mm - upper) / 1.15) ** 2))
+    fold = np.exp(-(((mm - upper - 3.4) / 0.90) ** 2))
+    edge = np.exp(-(((mm - lower) / 0.86) ** 2))
+    tear = np.exp(-(((mm - lower + 0.97) / 0.59) ** 2))
+    line = span * (0.93 * lash + 0.45 * fold + 0.62 * edge)
+    color += np.minimum(line, 0.94)[:, None] * ([31, 16, 12] - color)
+    color += (span * tear)[:, None] * [23.0, 15.0, 10.0]
+    return color
+
+
 def iris(albedo, uv, eyes):
     h, w = albedo.shape[:2]
     coords = uv[eyes[0]]
@@ -60,24 +78,26 @@ def iris(albedo, uv, eyes):
     y, x = np.mgrid[int(lo[1] * h) - 2 : int(hi[1] * h) + 3, int(lo[0] * w) - 2 : int(hi[0] * w) + 3]
     u = ((x + 0.5) / w - centre[0]) / spread[0]
     v = ((y + 0.5) / h - centre[1]) / spread[1]
-    r = np.hypot(u, v - 0.010)
-    theta = np.arctan2(v - 0.010, u)
+    r = np.hypot(u, v - 0.022)
+    theta = np.arctan2(v - 0.022, u)
     shade = np.clip(0.68 + 0.30 * (1.0 - np.minimum(np.hypot(u, v), 1.0)) + 0.07 * v, 0.0, 1.0)
-    sclera = shade[:, :, None] * [199.0, 183.0, 161.0]
-    rim = np.clip((0.374 - r) * 36.0, 0.0, 1.0)
+    sclera = shade[:, :, None] * [206.0, 191.0, 172.0]
+    rim = np.clip((0.380 - r) * 38.0, 0.0, 1.0)
     light = 7.0 * np.sin(theta * 29.0 + 0.4 * np.sin(theta * 7.0)) + 3.0 * np.cos(theta * 51.0)
     gold = np.clip((v + 0.27) * 1.7, 0.0, 1.0)
-    pigment = np.array([77.0, 52.0, 32.0]) + ((0.57 * light + 13.0 * gold) * np.clip(r / 0.36, 0.0, 1.0))[
+    pigment = np.array([49.0, 28.0, 16.0]) + ((0.93 * light + 22.0 * gold) * np.clip(r / 0.36, 0.0, 1.0))[
         :, :, None
     ] * [1.0, 0.76, 0.47]
     limbal = np.clip((r - 0.273) / 0.076, 0.0, 1.0)[:, :, None]
-    pigment = pigment * (1.0 - 0.64 * limbal) + (0.64 * limbal) * [30.0, 23.0, 20.0]
-    pupil = np.clip((0.159 - r) * 40.0, 0.0, 1.0)[:, :, None]
-    pigment = pigment * (1.0 - pupil) + [25.0, 20.0, 17.0] * pupil
+    pigment = pigment * (1.0 - 0.64 * limbal) + (0.64 * limbal) * [13.0, 9.0, 8.0]
+    pupil = np.clip((0.188 - r) * 40.0, 0.0, 1.0)[:, :, None]
+    pigment = pigment * (1.0 - pupil) + [11.0, 7.0, 6.0] * pupil
     rgb = sclera * (1.0 - rim[:, :, None]) + pigment * rim[:, :, None]
     # The upper lid shades the iris. Keep the corneal reflection inside the
     # visible opening even when he glances up towards Vishvamitra.
-    glint = np.exp(-(((u + 0.085) / 0.075) ** 2) - ((v + 0.023) / 0.052) ** 2)
-    glint = glint**0.83
-    rgb += glint[:, :, None] * [178.0, 169.0, 148.0]
+    lid = 1.0 - 0.39 * np.clip((0.068 - v) / 0.34, 0.0, 1.0)
+    rgb *= lid[:, :, None]
+    glint = np.exp(-(((u + 0.118) / 0.056) ** 2) - ((v + 0.024) / 0.046) ** 2)
+    glint += 0.56 * np.exp(-(((u + 0.007) / 0.030) ** 2) - ((v + 0.051) / 0.031) ** 2)
+    rgb += glint[:, :, None] * [269.0, 262.0, 242.0]
     albedo[y, x] = rgb

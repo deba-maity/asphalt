@@ -1,0 +1,119 @@
+extends RefCounted
+
+# At street level, keep the carved windows and garlands. Distant roofs
+# have the same silhouette and palette with fewer visible surfaces.
+const FINISH=preload("res://mithila/space/promise/facade.gdshader")
+const TEXTURES={
+	"sandstone":"sandstone","plaster":"palace-relief","lotus":"lotus-frieze",
+	"timber":"mango-bark","saffron":"saffron-silk","teal":"jade-brocade",
+	"vermilion":"pomegranate","marble":"paving","river":"river-stone","jali":"lotus-screen"
+}
+const HOUSES=["House","Manor"]
+const LANDMARKS=["House","Manor","Fig","Mango","Tower","Dome","Arch"]
+const SMALL=["Bed","Urn","Lamp","Rock","Rails","Step","Grass","Shoal","Pad"]
+var paint:=ShaderMaterial.new()
+var rows: Array=[]
+var previous:=Vector3.INF
+var direction:=Vector3.ZERO
+var last_level:=-1
+var width:=-1.
+var lod_radius:=31.
+
+func surfaces(files,sunset: float) -> void:
+	paint.shader=FINISH
+	paint.set_shader_parameter("sunset",sunset)
+	for k in TEXTURES:
+		var path: String=files.BASE+TEXTURES[k]+".webp"
+		paint.set_shader_parameter(k,load(path))
+
+func mesh_for(root: Node3D,src: MeshInstance3D,count: int) -> MultiMesh:
+	var mesh:=src.mesh.duplicate() as ArrayMesh
+	for k in mesh.get_surface_count():mesh.surface_set_material(k,src.get_active_material(k))
+	var batch:=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.mesh=mesh
+	batch.instance_count=count
+	batch.visible_instance_count=0
+	var group:=MultiMeshInstance3D.new()
+	group.multimesh=batch
+	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	group.lod_bias=.67
+	root.add_child(group)
+	return batch
+
+class Row:
+	var source: Array
+	var body: MultiMesh
+	var far: MultiMesh
+	var radius:=.0
+	var cut:=.0
+	var street: bool
+	var near_indices:=PackedInt32Array()
+	var far_indices:=PackedInt32Array()
+
+	func rebuild(eye: Vector3,front: Vector3,half_view: float,lod: float,level: int) -> void:
+		var full_count:=0
+		var far_count:=0
+		var reach:=cut*(1. if level==0 else (1.13 if level==1 else 1.29))
+		for i in source.size():
+			var pose: Transform3D=source[i]
+			var delta: Vector3=pose.origin-eye
+			var xz_squared:=delta.x*delta.x+delta.z*delta.z
+			if xz_squared>reach*reach: continue
+			# Include an angular margin for quick turns between refreshes.
+			var along:=delta.dot(front)
+			if half_view>0.:
+				if along< -radius:continue
+				if along<0. or along*along<half_view*half_view*xz_squared:
+					if along+radius<half_view*sqrt(xz_squared):continue
+			if street and xz_squared>lod*lod:
+				if far_indices[far_count]!=i:
+					far.set_instance_transform(far_count,pose)
+					far_indices[far_count]=i
+				far_count+=1
+			else:
+				if near_indices[full_count]!=i:
+					body.set_instance_transform(full_count,pose)
+					near_indices[full_count]=i
+				full_count+=1
+		if body.visible_instance_count!=full_count:body.visible_instance_count=full_count
+		if street and far.visible_instance_count!=far_count:far.visible_instance_count=far_count
+
+func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void:
+	var row:=Row.new()
+	row.source=poses
+	row.body=mesh_for(root,pieces[kind],poses.size())
+	row.near_indices.resize(poses.size())
+	row.near_indices.fill(-1)
+	row.street=kind in HOUSES
+	if row.street:
+		row.far=mesh_for(root,pieces[kind+"Far"],poses.size())
+		row.far_indices.resize(poses.size())
+		row.far_indices.fill(-1)
+		view.environment_meshes+=1
+	var extent: Vector3=pieces[kind].get_aabb().size
+	row.radius=4.6+extent.length()*.72
+	row.cut=83. if kind in LANDMARKS else (38. if kind in SMALL else 58.)
+	if kind in ["Step","Weir","Flag","Ring","Basin","Fountain","Flowers"]:row.cut=67.
+	rows.append(row)
+	view.environment_meshes+=1
+
+func frame(view) -> void:
+	if not view.has_shown:return
+	var camera: Camera3D=view.camera
+	var eye:=camera.position
+	var front: Vector3=-camera.global_basis.z
+	var steep:=absf(front.y)>.79
+	front.y=0.
+	front=front.normalized()
+	var aspect:=float(view.target_pixels.x)/float(maxi(view.target_pixels.y,1))
+	var arc:=atan(tan(deg_to_rad(camera.fov)*.5)*aspect)
+	var cone:=cos(minf(PI*.49,arc+.224)) if not steep else -1.
+	if previous.distance_squared_to(eye)<.88 and direction.dot(front)>.993 and last_level==view.quality and absf(cone-width)<.04:return
+	previous=eye
+	direction=front
+	width=cone
+	last_level=view.quality
+	lod_radius=[24.,33.,45.][last_level]
+	for row: Row in rows:
+		row.rebuild(eye,front,cone,lod_radius,last_level)

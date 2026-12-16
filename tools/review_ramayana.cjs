@@ -34,10 +34,12 @@ const args = titleOnly?['--','--measure-title']:
     ['--', inputTest?'--external-input':(timed?'--soak':'--verify'), ...(timed||inputTest||motionStudy?[]:['--capture']), '--label='+label, ...opts.filter(k=>!k.startsWith('--label='))];
 const mime = {'.js':'text/javascript','.pck':'application/octet-stream','.wasm':'application/wasm','.html':'text/html','.png':'image/png'};
 const crypto=require('node:crypto');
-const packDigest=crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,'index.pck'))).digest('hex');
+// The split release manifest includes a verified hash for every range.
+const packFile=fs.existsSync(path.join(dir,'index.pck'))?'index.pck':'index.html';
+const packDigest=crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,packFile))).digest('hex');
 const server = http.createServer((req,res) => {
     const pathname = new URL(req.url, 'http://localhost').pathname;
-    const file = path.join(dir,path.basename(pathname) || 'index.html');
+    const file = path.join(dir,pathname.startsWith('/packs/')?'packs':'',path.basename(pathname) || 'index.html');
     if (!fs.existsSync(file)) { res.writeHead(404).end(); return; }
     res.setHeader('Content-Type',mime[path.extname(file)] || 'application/octet-stream');
     res.setHeader('Cross-Origin-Opener-Policy','same-origin');
@@ -70,6 +72,7 @@ const server = http.createServer((req,res) => {
         browser=await chromium.launch({executablePath:shell,headless:true,args:shellArgs});
         const page=await browser.newPage({viewport,deviceScaleFactor:1,hasTouch:touchTest,isMobile:touchTest});
         if (roadReview) await roadReview.observe(page);
+        if(inputTest&&opts.includes('--probe'))await require('./mithila/promise/probe.cjs')(page);
         if(motionStudy)await require('./record_ramayana_motion.cjs')(page,output);
         if(opts.includes('--trace-cpu')||opts.includes('--trace-gpu'))await page.addInitScript(()=>{
             let phase='boot';
@@ -142,6 +145,9 @@ const server = http.createServer((req,res) => {
         page.on('console', msg=>{
             const s=msg.text();
             logs.push(s);
+            if (opts.includes('--mithila-only') && /MITHILA_STOP |PROMISE_FINISH |ERROR:|RAMAYANA_RESULT |RAMAYANA_TITLE_READY/.test(s)) {
+                fs.appendFileSync(path.join(output,'journey.log'),new Date().toISOString()+' '+s+'\n');
+            }
             if (observeExit && s.startsWith('MITHILA_ENGINE_EXIT ')) {
                 engineExitCode = Number(s.slice('MITHILA_ENGINE_EXIT '.length));
                 reportExit();
@@ -177,7 +183,7 @@ const server = http.createServer((req,res) => {
         });
         let timeout;
         // A timed run finishes its current journey, including the final spoken line.
-        const finishAllowance=opts.includes('--real-story')?480:160;
+        const finishAllowance=opts.includes('--mithila-only')?4200:(opts.includes('--real-story')?480:160);
         const timer = new Promise(resolve=>{ timeout=setTimeout(()=>resolve('timeout'),Math.max(240000,(seconds+finishAllowance)*1000)); });
         const finished = await Promise.race([result,timer]);
         clearTimeout(timeout);
@@ -199,7 +205,7 @@ const server = http.createServer((req,res) => {
             const info=gl?.getExtension('WEBGL_debug_renderer_info');
             return info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):null;
         });
-        const summary={headless_shell:shell,adapter,pack_sha256:packDigest,launch_to_title_seconds:titleAfterLaunch,launch_to_first_presented_seconds:firstPresented,result:finished,errors,
+        const summary={headless_shell:shell,adapter,[packFile==='index.pck'?'pack_sha256':'manifest_sha256']:packDigest,launch_to_title_seconds:titleAfterLaunch,launch_to_first_presented_seconds:firstPresented,result:finished,errors,
             wasm_compiler_threads:opts.includes('--single-compiler')?1:'browser default',
             peak_browser_working_set_mib:samples.length?Math.max(...samples.map(s=>s.working_set_bytes))/1048576:null,
             elapsed_seconds:(performance.now()-launch)/1000};

@@ -1,0 +1,245 @@
+{
+  "date_local": "2026-12-14",
+  "method": "One automated completion per build at normal dialogue pace. The preview overlaps the full route. Windows headless results are for timing only. The browser used local HTTP and headless Chromium. No human completion or physical phone results.",
+  "windows_campaign": {
+    "engine": "4.7.2-stable (official)",
+    "display": "headless",
+    "label": "campaign-plan-1214",
+    "quality": "Normal",
+    "fps_cap": 30,
+    "completed_paths": [
+      {
+        "scenes": [
+          "road",
+          "janaka",
+          "lift",
+          "thunder",
+          "wedding",
+          "boons",
+          "departure",
+          "sandals",
+          "regent",
+          "seasons",
+          "janasthana",
+          "counsel",
+          "glint",
+          "hunt",
+          "cry",
+          "stranger",
+          "sky",
+          "witness"
+        ],
+        "seconds": 362.83
+      }
+    ],
+    "seconds": 362.833254,
+    "passed": true,
+    "failures": [],
+    "executable_sha256": "dec132980609f553039dd7137ce1fb0e243d596150b8289b7eb17b4fb6365b98",
+    "arguments": "--headless --audio-driver Dummy -- --verify --real-story --quality=0 --cap=30 --label=campaign-plan-1214"
+  },
+  "web_preview": {
+    "engine": "4.7.2-stable (official)",
+    "display": "web",
+    "label": "mithila-plan-1214",
+    "quality": "Smooth",
+    "fps_cap": 30,
+    "completed_paths": [
+      {
+        "scenes": [
+          "road",
+          "janaka",
+          "lift",
+          "thunder",
+          "wedding"
+        ],
+        "seconds": 88.99
+      }
+    ],
+    "seconds": 88.987565,
+    "passed": true,
+    "failures": [],
+    "scene_intervals": {
+      "preparing/janaka": {
+        "frames": 8,
+        "max_ms": 67.98,
+        "mean_ms": 37.11875,
+        "over_1000_ms": 0,
+        "over_100_ms": 0,
+        "over_250_ms": 0,
+        "over_50_ms": 1,
+        "p50_ms": 33.62,
+        "p95_ms": 47.4,
+        "p99_ms": 47.4
+      },
+      "preparing/road": {
+        "frames": 29,
+        "max_ms": 2804.4,
+        "mean_ms": 140.219827586207,
+        "over_1000_ms": 1,
+        "over_100_ms": 4,
+        "over_250_ms": 1,
+        "over_50_ms": 6,
+        "p50_ms": 33.73,
+        "p95_ms": 178.175,
+        "p99_ms": 190.325
+      },
+      "preparing/thunder": {
+        "frames": 8,
+        "max_ms": 65.89,
+        "mean_ms": 29.36375,
+        "over_1000_ms": 0,
+        "over_100_ms": 0,
+        "over_250_ms": 0,
+        "over_50_ms": 1,
+        "p50_ms": 26.735,
+        "p95_ms": 41.035,
+        "p99_ms": 41.035
+      },
+      "preparing/wedding": {
+        "frames": 7,
+        "max_ms": 261.98,
+        "mean_ms": 65.2657142857143,
+        "over_1000_ms": 0,
+        "over_100_ms": 1,
+        "over_250_ms": 1,
+        "over_50_ms": 1,
+        "p50_ms": 34.26,
+        "p95_ms": 48.575,
+        "p99_ms": 48.575
+      },
+      "stage/lift": {
+        "frames": 228,
+        "max_ms": 74.025,
+        "mean_ms": 33.4911403508772,
+        "over_1000_ms": 0,
+        "over_100_ms": 0,
+        "over_250_ms": 0,
+        "over_50_ms": 1,
+        "p50_ms": 33.34,
+        "p95_ms": 34.775,
+        "p99_ms": 36.1
+      },
+      "story/janaka": {
+        "frames": 618,
+        "max_ms": 51.07,
+        "mean_ms": 33.3041019417476,
+        "over_1000_ms": 0,
+        "over_100_ms": 0,
+        "over_250_ms": 0,
+        "over_50_ms": 1,
+        "p50_ms": 33.32,
+        "p95_ms": 34.745,
+        "p99_ms": 35.53
+      },
+      "story/road": {
+        "frames": 660,
+        "max_ms": 74.88,
+        "mean_ms": 33.3128409090909,
+        "over_1000_ms": 0,
+        "over_100_ms": 0,
+        "over_250_ms": 0,
+        "over_50_ms": 2,
+        "p50_ms": 33.34,
+        "p95_ms": 34.59,
+        "p99_ms": 35.115
+      },
+      "story/thunder": {
+        "frames": 436,
+        "max_ms": 39.165,
+        "mean_ms": 33.3249770642202,
+        "over_1000_ms": 0,
+        "over_100_ms": 0,
+        "over_250_ms": 0,
+        "over_50_ms": 0,
+        "p50_ms": 33.365,
+        "p95_ms": 34.365,
+        "p99_ms": 34.755
+      },
+      "story/wedding": {
+        "frames": 556,
+        "max_ms": 51.96,
+        "mean_ms": 33.3245503597122,
+        "over_1000_ms": 0,
+        "over_100_ms": 0,
+        "over_250_ms": 0,
+        "over_50_ms": 1,
+        "p50_ms": 33.295,
+        "p95_ms": 34.955,
+        "p99_ms": 35.755
+      }
+    },
+    "command": "node tools/review_ramayana.cjs --web-build=ramayana-web-mithila --single-compiler --timed --real-story --mithila-only --mithila-preview --viewport=1280x720 --quality=0 --cap=30 --seconds=1 --label=mithila-plan-1214",
+    "browser": {
+      "adapter": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "pack_sha256": "b3e3f10f1ee817b063eedde0425cd276407d0034f643d13fb6e028e151538118",
+      "launch_to_title_seconds": 5.530137,
+      "peak_browser_working_set_mib": 1196.0625,
+      "elapsed_seconds": 94.6060663,
+      "errors": []
+    }
+  },
+  "earlier_loaded_road_runs": [
+    {
+      "label": "rama-hour-road",
+      "graphics": "Smooth",
+      "seconds": 20.132525,
+      "frames": 604,
+      "mean_fps": 30.001204518558897,
+      "p95_ms": 33.335,
+      "p99_ms": 33.335,
+      "max_ms": 33.34,
+      "turns": 5,
+      "final_3d_pixels": [
+        1152,
+        648
+      ]
+    },
+    {
+      "label": "rama-hour-road-extended",
+      "graphics": "Smooth",
+      "seconds": 60.0476,
+      "frames": 1801,
+      "mean_fps": 29.992872321291774,
+      "p95_ms": 33.335,
+      "p99_ms": 33.335,
+      "max_ms": 49.995,
+      "turns": 16,
+      "final_3d_pixels": [
+        1152,
+        648
+      ]
+    }
+  ],
+  "size_method": "Sum over all files in each Web export. Each file compressed separately with Python gzip level 6, mtime 0. These are simulated transfer sizes.",
+  "web_export_sizes": {
+    "ramayana-web-mithila": {
+      "raw_bytes": 114802837,
+      "gzip6_bytes": 79106239,
+      "pack": {
+        "bytes": 74922748,
+        "gzip6": 68722333,
+        "sha256": "b3e3f10f1ee817b063eedde0425cd276407d0034f643d13fb6e028e151538118"
+      },
+      "engine": {
+        "bytes": 39514754,
+        "gzip6": 10241681,
+        "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
+      }
+    },
+    "ramayana-web": {
+      "raw_bytes": 167477958,
+      "gzip6_bytes": 110961202,
+      "pack": {
+        "bytes": 127597868,
+        "gzip6": 100577294,
+        "sha256": "ad1fbbbad2c3b76b86fd181eb8bcf81fa6f0b9264404ec64c173f63c7ff63c62"
+      },
+      "engine": {
+        "bytes": 39514754,
+        "gzip6": 10241681,
+        "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
+      }
+    }
+  }
+}

@@ -13,6 +13,13 @@ actors/chapter-vermilion-silk.webp
 actors/chapter-woven-selvage.webp
 actors/chapter_dialogue.res
 actors/grey-fibre.webp
+actors/bharata-face.webp
+actors/bharata-head.glb
+actors/bharata-normal.webp
+actors/dasharatha-face.webp
+actors/dasharatha-head.glb
+actors/dasharatha-normal.webp
+actors/chapter-court-indigo.webp
 actors/janaka-face.webp
 actors/janaka-head.glb
 actors/janaka-normal.webp
@@ -20,7 +27,6 @@ actors/knotted-fibre.webp
 actors/lakshmana-face.webp
 actors/lakshmana-head.glb
 actors/lakshmana-normal.webp
-actors/lakshmana.glb
 actors/portrait-skin-normal.webp
 actors/portrait-skin.webp
 actors/quiver-hide.webp
@@ -32,7 +38,9 @@ actors/sita-head.glb
 actors/sita-normal.webp
 actors/sita-skin-normal.webp
 actors/sita-skin.webp
-actors/sita.glb
+actors/kaikeyi-face.webp
+actors/kaikeyi-head.glb
+actors/kaikeyi-normal.webp
 actors/skin-normal.webp
 actors/skin.webp
 actors/straight-fibre.webp
@@ -43,7 +51,6 @@ actors/threaded-waist-silk.webp
 actors/vishvamitra-face.webp
 actors/vishvamitra-head.glb
 actors/vishvamitra-normal.webp
-actors/vishvamitra.glb
 art/Cinzel.ttf
 art/bow-and-bough.svg
 lift.tscn
@@ -65,6 +72,7 @@ project.godot
 qa/chapter_power_profile.gd
 qa/forest_profile.gd
 qa/input_state.gd
+qa/procession.gd
 qa/journey.gd
 scripts/arrow.gd
 scripts/bend_rig.gd

@@ -3,17 +3,23 @@ extends "res://scripts/film_actor.gd"
 const ROAD_PORTRAIT := preload("res://mithila/space/road_portrait.gd")
 const ROAD_RAMA := preload("res://mithila/space/road_rama_motion.gd")
 const ASSETS:=preload("res://mithila/space/assets.gd")
+const PORTRAIT_ACTING:=preload("res://mithila/space/promise/acting.gd")
 const HAND:=preload("res://scripts/chapter_hand.gd")
 const TURN:=preload("res://scripts/trail_turn.gd")
 const ROAD:=preload("res://scripts/road_blocking.gd")
-var blending:=preload("res://scripts/trail_pose_blend.gd").new()
+var blending:=preload("res://mithila/space/promise/transition.gd").new()
 const COURT_WALK:=preload("res://mithila/space/court_walk.gd")
+const PHRASES:=preload("res://mithila/space/promise/phrases.gd")
+var phrases:PHRASES
 var river_motion: ROAD_RAMA
-var walk_clearance: COURT_WALK
+var walk_clearance: RefCounted
 var feet:=preload("res://mithila/space/footwork.gd").new()
 var road_hands:=preload("res://mithila/space/road_gestures.gd").new()
 var spoken_line:=-1
 var gait_phase:=0.
+# Calibrated against heel contact and knee speed on four rigs at 20–60 Hz.
+var takeoff:=.205
+var stride_blend:=.277
 var travelling:=false
 var running:=false
 var rest_clip:=""
@@ -22,6 +28,7 @@ var jog_clip:="chapter/Jog"
 var pace_offset:=0.
 var velocity:=Vector3.ZERO
 var yaw_speed:=0.
+var body_lean:=Vector2.ZERO
 var pivot_angle:=0.
 var pivot_time:=0.
 var pivot_start:=0.
@@ -29,7 +36,26 @@ var pivot_span:=0.
 var motion:=""
 var motion_time:=0.
 var step_side:=""
+var cautious:=false
+var chaperone:=false
 var head_index: int
+var gaze_weight:=.57
+var finery:=preload("res://mithila/space/promise/silk.gd").new()
+const BODY_SHADOW:=preload("res://mithila/space/promise/occluders.gd")
+var shadows:BODY_SHADOW
+const LOCKS:=preload("res://mithila/space/promise/tresses.gd")
+var curls:LOCKS
+const GROOM:=preload("res://mithila/space/promise/groom.gd")
+var facial_hair:GROOM
+const PILGRIM:=preload("res://mithila/space/promise/pilgrim.gd")
+var pilgrim:PILGRIM
+const TRAIN:=preload("res://mithila/space/promise/train.gd")
+var train:TRAIN
+const SARI:=preload("res://mithila/space/promise/sari.gd")
+var sari:SARI
+var delay_sari:=false
+const REACH:=preload("res://mithila/space/promise/reach.gd")
+var reach:REACH
 var wrist_l: int
 var wrist_r: int
 var torso: int
@@ -38,27 +64,109 @@ var foot_l: int
 var foot_r: int
 
 func assemble(identity: String,scene: String,cache: Dictionary) -> void:
+	stride_blend=.153 if identity=="rama" else .277
 	var f:=ASSETS.files(identity,scene)
+	if f.has(ASSETS.SPEECH): face_acting=PORTRAIT_ACTING.new()
 	dress(identity,cache[f[0]],cache[f[1]],cache[f[2]],cache[f[3]],cache[ASSETS.DIALOGUE])
+	if face_acting is PORTRAIT_ACTING: face_acting.prepare(cache[ASSETS.SPEECH],identity)
 	portrait.material_override.resource_name="Portrait"
 	player.add_animation_library("chapter",cache[ASSETS.MOTION])
+	if identity=="janaka":player.add_animation_library("regent",preload("res://mithila/space/janaka-performance.res"))
+	if identity=="dasharatha":player.add_animation_library("regent",preload("res://mithila/space/dasharatha-performance.res"))
+	if identity=="ketu":player.add_animation_library("regent",preload("res://mithila/space/ketu-performance.res"))
+	if identity=="malini":player.add_animation_library("regent",preload("res://mithila/space/malini-performance.res"))
+	player.add_animation_library("promise",preload("res://mithila/space/promise-performance.res"))
 	for piece: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
 		piece.lod_bias=1.15 if piece==portrait else 1.0
 	blending.bind(rig)
+	if identity in ["rama","lakshmana"]:
+		ROAD_PORTRAIT.wardrobe(self,scene)
+		ROAD_PORTRAIT.fit(self, portrait, cache, scene, identity)
+		shadows=BODY_SHADOW.new()
+		shadows.bind(self)
+		curls=LOCKS.new()
+		curls.bind(rig)
+		reach=REACH.new()
+		reach.bind(rig,identity=="lakshmana")
+		if not curls.joints.is_empty():trimmings.braid.clear()
+	if identity in ["vishvamitra","janaka","dasharatha","ketu"]:
+		ROAD_PORTRAIT.fit(self,portrait,cache,scene,identity)
+		if identity=="ketu":
+			phrases=PHRASES.new()
+			phrases.bind(rig,preload("res://mithila/space/ketu-lines.res"),true)
+		if identity=="dasharatha":
+			phrases=PHRASES.new()
+			phrases.bind(rig,preload("res://mithila/space/dasharatha-lines.res"))
+			reach=REACH.new()
+			reach.bind(rig,false,true)
+		if identity=="janaka":
+			phrases=PHRASES.new()
+			phrases.bind(rig,preload("res://mithila/space/janaka-lines.res"))
+			train=TRAIN.new()
+			train.bind(rig)
+			reach=REACH.new()
+			reach.bind(rig,false,true)
+		if identity=="vishvamitra":
+			phrases=PHRASES.new()
+			phrases.bind(rig,preload("res://mithila/space/vishvamitra-lines.res"))
+			pilgrim=PILGRIM.new()
+			pilgrim.bind_to(rig)
+		facial_hair=GROOM.new()
+		facial_hair.bind(portrait,cache[ASSETS.BASE+identity+"-groom.res"],cache[ASSETS.STRANDS])
+		shadows=BODY_SHADOW.new()
+		shadows.bind(self)
+	if identity in ["sita","malini"]:
+		preload("res://mithila/space/promise/videha.gd").fit(self,portrait,cache,scene,identity)
+		curls=LOCKS.new()
+		curls.bind(rig,true)
+		sari=SARI.new()
+		sari.bind(rig)
+		if identity=="sita":
+			player.add_animation_library("videha",preload("res://mithila/space/sita-procession.res"))
+			phrases=PHRASES.new()
+			phrases.bind(rig,preload("res://mithila/space/sita-lines.res"))
+		else:
+			phrases=PHRASES.new()
+			phrases.bind(rig,preload("res://mithila/space/malini-lines.res"))
+		if not curls.joints.is_empty():trimmings.braid.clear()
+		shadows=BODY_SHADOW.new()
+		shadows.bind(self)
+	if face_acting is PORTRAIT_ACTING:face_acting.install()
+	if identity=="lakshmana":
+		phrases=PHRASES.new()
+		phrases.bind(rig,preload("res://mithila/space/lakshmana-lines.res"))
 	if scene=="road" and identity=="rama":
-		ROAD_PORTRAIT.fit(self, portrait)
 		river_motion=ROAD_RAMA.new()
 		var question: Animation=cache.get(ASSETS.ROAD_QUESTION)
 		if question==null: question=load(ASSETS.ROAD_QUESTION)
 		river_motion.bind(rig,question)
+	elif scene=="road" and identity=="lakshmana":
+		river_motion=ROAD_RAMA.new()
+		river_motion.bind(rig,cache[ASSETS.MOTION].get_animation("RoadGesture0"),0)
+	elif scene=="road" and not phrases: road_hands.bind(rig,cache[ASSETS.MOTION])
+	if scene=="road" and identity in ["rama","lakshmana"]:
 		var stride: AnimationLibrary=cache.get(ASSETS.ROAD_STRIDE)
 		if stride==null: stride=load(ASSETS.ROAD_STRIDE)
 		player.add_animation_library("road",stride)
 		jog_clip="road/Jog"
-	elif scene=="road": road_hands.bind(rig,cache[ASSETS.MOTION])
+	finery.bind(rig)
 	feet.bind(rig)
+	feet.bridal_soles=sari!=null
 	rest_clip="chapter/Rest"+identity.capitalize()
 	pace_clip="chapter/Pace"+identity.capitalize()
+	if identity=="dasharatha":
+		rest_clip="promise/WitnessElder" if scene=="wedding" else "promise/RestElder"
+		pace_clip="promise/PaceElder"
+	if identity=="ketu":
+		rest_clip="promise/RestDrummer"
+		pace_clip="promise/PaceDrummer"
+	if identity=="malini":
+		rest_clip="promise/RestPiper"
+		pace_clip="promise/PacePiper"
+		chaperone=true
+	if not player.has_animation(rest_clip): rest_clip="Breathe"
+	if identity=="sita":pace_clip="videha/Procession"
+	if not player.has_animation(pace_clip): pace_clip="chapter/PaceLakshmana"
 	pace_offset=ROAD.PHASE.get(identity,0.)
 	head_index=rig.find_bone("Head")
 	wrist_l=rig.find_bone("hand_l")
@@ -69,15 +177,36 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 	torso_parent=rig.get_bone_parent(torso)
 	pose(rest_clip,.17)
 	finish_pose(0.,0.,{},0.,"warm",Vector3.INF)
-	if river_motion:
+	if face_acting is PORTRAIT_ACTING:
 		ROAD_PORTRAIT.seat_head(rig, head_index)
 
 func choose(clip: String,fade: float=.18) -> void:
+	if train:train.restore()
+	if pilgrim:pilgrim.restore()
+	if reach:reach.restore()
+	if motion!=clip:
+		if face_acting.was_adjusted and rig.get_bone_pose_rotation(head_index).is_equal_approx(face_acting.saved_final):
+			rig.set_bone_pose_rotation(head_index,face_acting.saved_base)
+		if river_motion:river_motion.release_turn()
+	if phrases:phrases.restore()
+	feet.restore_height()
 	if motion==clip: return
-	if motion!="": blending.begin(fade)
+	# A hard edit starts a new performance. Leave the arm response
+	# continuous when the character blends into a new take.
+	if reach and fade<=.0001:reach.reset()
+	if phrases and fade<=.0001:phrases.release()
+	if motion!="":
+		blending.moving_change=motion in [pace_clip,jog_clip,rest_clip] and clip in [pace_clip,jog_clip,rest_clip]
+		if actor=="ketu":blending.carry_weight=.0 if motion=="promise/Pulse" else .16
+		if actor=="malini":
+			blending.lifting_pipe=1 if clip=="promise/Reed" else (-1 if motion=="promise/Reed" else 0)
+			blending.carry_weight=.0 if blending.lifting_pipe!=0 else .11
+			if blending.lifting_pipe!=0 and fade>.01:fade=.51
+		blending.begin(fade)
 	motion=clip
 	motion_time=0.
-	player.play(clip,0.)
+	var personal:="regent/"+clip.get_file()
+	player.play(personal if player.has_animation(personal) else clip,0.)
 	player.advance(0.)
 
 func pose(clip: String,at: float,fade: float=.18) -> void:
@@ -87,21 +216,48 @@ func pose(clip: String,at: float,fade: float=.18) -> void:
 
 func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: float,mood: String,focus: Vector3,ground_feet:=false) -> void:
 	blending.sample(dt)
-	if ground_feet:
-		if travelling: feet.stride(gait_phase,running)
-		else: feet.settle(dt)
+	if pivot_span>.0:
+		feet.keep_contact(self,true)
+	elif ground_feet:
+		if travelling:
+			var grip:=.85*smoothstep(.23,1.01,absf(yaw_speed)) if not running else 0.
+			feet.stride(gait_phase,running,grip)
+			feet.keep_contact(self,not running)
+		elif not feet.stopping_from.is_empty():
+			feet.settle(dt)
+			feet.keep_contact(self,true)
 	var attention:=focus if focus.is_finite() else to_global(Vector3(.06,1.46,4.2))
+	if phrases:
+		attention=phrases.perform(dt,voice,speech_time,attention,travelling or pivot_span>0.)
+		face_acting.line_emotion=phrases.emotion
 	if river_motion:
 		river_motion.act(dt,spoken_line if not voice.is_empty() else -1,speech_time,.46 if running or pivot_span>0. else 1.)
 		attention=river_motion.attend(dt,attention,velocity.length(),pivot_span>0.)
-		river_motion.settle_silk(dt)
-	elif not voice.is_empty(): road_hands.sample(spoken_line,speech_time,.46 if running or pivot_span>0. else 1.)
+		river_motion.settle_silk(dt,velocity.length())
+	elif not phrases and not voice.is_empty(): road_hands.sample(spoken_line,speech_time,.46 if running or pivot_span>0. else 1.)
+	if reach:
+		reach.sample(dt,motion==rest_clip or motion==pace_clip or motion==jog_clip or motion.begins_with("chapter/Pivot") or motion=="promise/Balance",phrases.influence if phrases else .0)
+	if pilgrim:pilgrim.pose(self,dt,gait_phase,travelling,pivot_time/pivot_span if pivot_span>.0 else .0)
 	bends.sample()
 	if not river_motion: trimmings.sample(dt)
 	travel_kit.sample(dt)
 	face_acting.speak(dt,scene_time,speech_time,voice,mood,not voice.is_empty())
-	face_acting.look_at_mark(attention,dt,.57,mood,scene_time,not voice.is_empty())
+	# Her eyes can still follow the traveller, but her lips keep their
+	# seal on the pipe while the breath and hand tracks play.
+	var playing:=actor=="malini" and motion=="promise/Reed"
+	if playing:
+		face_acting.head_turn=Vector2.ZERO
+		var breath:=.181+.043*sin(scene_time*3.29)
+		face_acting.shape("Mouth14",smoothstep(.13,.392,motion_time)*breath)
+	face_acting.look_at_mark(attention,dt,.0 if playing else gaze_weight,mood,scene_time,not voice.is_empty())
+	if face_acting is PORTRAIT_ACTING:face_acting.submit()
+	if facial_hair:facial_hair.follow(face_acting.last,dt)
 	if river_motion: trimmings.sample(dt,true)
+	finery.tick(dt)
+	if train:train.sample(dt)
+	if curls:curls.sample(dt)
+	if sari and not delay_sari:sari.tick(dt)
+	if shadows:shadows.update(rig,head_index,palm(true),palm(false))
 
 func acting(clip: String,dt: float,at: float,scene_time: float,voice: Dictionary,speech_time: float,mood: String,focus: Vector3,loop: bool=false) -> void:
 	choose(clip,.22)
@@ -114,6 +270,7 @@ func stop() -> void:
 	velocity=Vector3.ZERO
 	pivot_span=0.
 	yaw_speed=0.
+	body_lean=Vector2.ZERO
 	step_side=""
 	feet.reset()
 
@@ -160,10 +317,18 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 	if travel<.00001 and dt>0.: velocity=Vector3.ZERO
 	var moving:=speed>.062
 	if travelling and not moving: feet.begin_stop()
-	running=speed>2.46 and actor!="vishvamitra"
+	running=speed>2.46 and actor!="vishvamitra" and not (cautious or chaperone)
+	if moving and not travelling:
+		body_lean=Vector2.ZERO
+		var left: Vector3=feet.midpoint(0)
+		var right: Vector3=feet.midpoint(1)
+		# Enter on the foot already forward. The other leg can swing through
+		# without forcing the planted foot back to the start of a cycle.
+		gait_phase=fposmod(takeoff+(.49267 if (right-left).dot(global_basis.z)>.026 else .0),1.)
+		feet.reset()
 	travelling=moving
-	var clip: String=(jog_clip if running else pace_clip) if moving else rest_clip
-	choose(clip,.17 if moving else .22)
+	var clip: String=(jog_clip if running else ("promise/Balance" if cautious else pace_clip)) if moving else rest_clip
+	choose(clip,stride_blend if moving else .22)
 	blending.restore()
 	if not moving:
 		player.advance(dt)
@@ -178,7 +343,9 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 			var left_to_strike:=fposmod(strike-old_phase,1.)
 			if left_to_strike>.000001 and left_to_strike<=travel/cycle: step_side="l" if i==0 else "r"
 		var parent:=rig.get_bone_global_pose(torso_parent).basis.get_rotation_quaternion()
-		var lean:=Quaternion(Vector3.RIGHT,clampf((speed-speed_before)/maxf(.001,dt)*.008,-.055,.053))*Quaternion(Vector3.BACK,clampf(-yaw_speed*speed*.011,-.10,.10))
+		var load_lean:=Vector2(clampf((speed-speed_before)/maxf(.001,dt)*.008,-.055,.053),clampf(-yaw_speed*speed*.011,-.10,.10))
+		body_lean=body_lean.lerp(load_lean,1.-exp(-17.2*dt))
+		var lean:=Quaternion(Vector3.RIGHT,body_lean.x)*Quaternion(Vector3.BACK,body_lean.y)
 		rig.set_bone_pose_rotation(torso,(parent.inverse()*lean*parent*rig.get_bone_pose_rotation(torso)).normalized())
 	finish_pose(dt,clock,voice,speech_time,"warm",focus,true)
 
@@ -196,7 +363,7 @@ func palm(left: bool,grip:=false) -> Vector3:
 	return rig.to_global(rig.get_bone_global_pose(index)*marker)
 
 func eye_position() -> Vector3:
-	return rig.to_global(rig.get_bone_global_pose(head_index).origin)+Vector3.UP*.085
+	return face_acting.eyes_world()
 
 func sole(left: bool) -> Vector3:
 	return rig.to_global(rig.get_bone_global_pose(foot_l if left else foot_r).origin)

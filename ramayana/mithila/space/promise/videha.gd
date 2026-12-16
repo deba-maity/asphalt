@@ -1,0 +1,45 @@
+extends RefCounted
+
+const Wardrobe:=preload("res://mithila/space/road_portrait.gd")
+const Files:=preload("res://mithila/space/assets.gd")
+
+static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,role:String) -> void:
+	var paths:=Files.files(role,scene)
+	var detail:Texture2D=cache[Files.SKIN_DETAIL]
+	var face:=Wardrobe.face(head.material_override as StandardMaterial3D,cache[paths[4]],detail)
+	face.set_shader_parameter("corneal_centre",Vector3(.0282,.08284,.07928))
+	face.set_shader_parameter("eye_radius_scale",.924)
+	head.material_override=face
+	for piece:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
+		if piece==head or not piece.mesh:continue
+		for i in piece.mesh.get_surface_count():
+			var source:=piece.get_active_material(i) as StandardMaterial3D
+			if not source:continue
+			if source.resource_name=="Skin":
+				var silk:=Wardrobe.skin(source,cache[paths[5]],detail,scene)
+				piece.set_surface_override_material(i,silk)
+			elif source.resource_name in ["Drape","Choli"]:
+				var trim:=Files.SARI if source.resource_name=="Drape" else Files.CHOLI
+				var brocade:=Wardrobe.woven(2,source.albedo_texture,cache[trim],scene)
+				brocade.set_shader_parameter("ceremony",false)
+				if role=="malini":
+					brocade.set_shader_parameter("river_silk",true)
+					brocade.set_shader_parameter("dye",Vector3(.044,.341,.232) if trim==Files.SARI else Vector3(.028,.142,.145))
+				elif scene!="wedding":
+					brocade.set_shader_parameter("dye",Vector3(.91,1.13,1.21))
+				piece.set_surface_override_material(i,brocade)
+			elif source.resource_name=="WeddingVeil":
+				var veil:=Wardrobe.woven(2,source.albedo_texture,cache[Files.VEIL],scene)
+				veil.set_shader_parameter("ceremony",false)
+				piece.set_surface_override_material(i,veil)
+			elif source.resource_name in ["Jewellery","VeilGold"]:
+				var metal:=ShaderMaterial.new()
+				metal.shader=Wardrobe.PIGMENT
+				metal.set_shader_parameter("set_stones",source.resource_name=="Jewellery")
+				piece.set_surface_override_material(i,metal)
+			elif source.resource_name=="Hair":
+				var locks:=Wardrobe.hair(source,cache[Files.STRANDS])
+				locks.set_shader_parameter("undertone",Vector3(1.176,1.076,1.024))
+				locks.set_shader_parameter("wind",.684)
+				locks.set_shader_parameter("combed",true)
+				piece.set_surface_override_material(i,locks)

@@ -1,58 +1,93 @@
 shader_type spatial;
 render_mode unshaded, cull_back;
 
-uniform sampler2D pigment : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform bool hair = false;
-uniform bool gold = false;
-uniform float microrelief = 0.0;
-uniform float vertex_tone = 0.0;
-varying vec3 diffuse_tone;
-varying vec3 sheen;
-varying vec2 tangent_light;
+#include "res://mithila/space/promise/lamplight.gdshaderinc"
+#include "res://mithila/space/promise/reflection.gdshaderinc"
+
+uniform bool chased = false;
+uniform bool set_stones = false;
+varying vec3 position;
+varying vec3 light_normal;
+varying vec3 to_camera;
+varying vec3 fire_response;
+const vec3 SUN = vec3(-.46,.72,.55);
 
 void vertex() {
-    vec3 normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
-    vec3 position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-    vec3 eye = normalize(CAMERA_POSITION_WORLD - position);
-    vec3 sun = normalize(vec3(-0.46, 0.72, 0.55));
-    vec3 halfway = normalize(eye + sun);
-    float facing = clamp(dot(normal, eye), 0.0, 1.0);
-    float direct = dot(normal, sun);
-    float key = smoothstep(-0.38, 0.82, direct);
-    float edge = pow(1.0 - facing, 3.0);
-    tangent_light = vec2(dot(MODEL_NORMAL_MATRIX*TANGENT,sun), dot(MODEL_NORMAL_MATRIX*BINORMAL,sun));
-    if (gold) {
-        float angle = max(0.0, dot(normal, halfway));
-        float bounce = 0.5 + 0.5*normal.y;
-        diffuse_tone = mix(vec3(0.36,0.16,0.045),vec3(0.90,0.62,0.25),0.14*bounce+0.86*key);
-        sheen = vec3(0.63,0.50,0.25)*(pow(angle,18.0)+0.60*pow(angle,65.0));
-        sheen += vec3(0.19,0.11,0.047)*edge*key;
-    } else if (hair) {
-        vec3 tangent = MODEL_NORMAL_MATRIX * BINORMAL;
-        tangent /= max(length(tangent), 0.0001);
-        float alignment = dot(tangent, halfway);
-        float crosslight = max(0.0, 1.0-alignment*alignment);
-        float cover = key*smoothstep(-0.12,0.75,direct);
-        float gloss = 0.047*pow(crosslight,25.0) + 0.011*pow(crosslight,5.0);
-        diffuse_tone = mix(vec3(0.69,0.65,0.65),vec3(1.13,1.06,1.00),key);
-        sheen = vec3(1.0,0.66,0.43)*gloss*cover + vec3(0.017,0.009,0.005)*edge*key;
-    } else {
-        vec3 shade = mix(vec3(0.72,0.68,0.68),vec3(0.88,0.85,0.83),0.5+0.5*normal.y);
-        diffuse_tone = mix(shade,vec3(1.11,1.055,0.99),key);
-        diffuse_tone += vec3(0.055,0.031,0.020)*(1.0-abs(2.0*key-1.0));
-        diffuse_tone += vec3(0.047,0.041,0.035)*facing;
-        float gloss = pow(max(0.0,dot(normal,halfway)),33.0);
-        sheen = vec3(0.99,0.76,0.56)*(0.013*gloss+0.008*edge*key);
-    }
+	position=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	light_normal=MODEL_NORMAL_MATRIX*NORMAL;
+	to_camera=CAMERA_POSITION_WORLD-position;
+	fire_response=vec3(1.);
+	if (sunset>.001) {
+		fire_response=lit_at_dusk(position,normalize(light_normal),normalize(to_camera),TIME,.95);
+	}
+}
+
+// Shallow, double-line tooling across the edge of the hoop and the rolled
+// lips of the knot beads. Integrate it into a plain edge at distance.
+float chasing(vec2 coord) {
+	float ink=0.;
+	if (coord.y>3.99) {
+		float crown=1.-cos(coord.y*6.283185);
+		float x=abs(fract(coord.x*2.)-.5);
+		float mobile=1.-smoothstep(.026,.127,fwidth(coord.x));
+		float border=1.-smoothstep(.011,.042,abs(x-.19));
+		float petals=pow(.5+.5*cos(coord.y*144.513+4.*sin(coord.x*12.566)),3.);
+		ink=mobile*smoothstep(.09,.72,crown)*(.29*border+.108*petals*(1.-smoothstep(.07,.16,x)));
+	} else if (coord.y>1.99) {
+		float u=abs(coord.y-2.5);
+		float mobile=1.-smoothstep(.035,.27,fwidth(coord.y));
+		ink=.186*mobile*(1.-smoothstep(.01,.06,abs(u-.312)));
+	}
+	return 1.-ink;
 }
 
 void fragment() {
-    vec3 paint = texture(pigment, UV).rgb;
-    float grain = 1.0;
-    if (microrelief > 0.0) {
-        vec2 bump = texture(relief, UV).rg*2.0-1.0;
-        grain += dot(bump,tangent_light)*microrelief;
-    }
-    ALBEDO = gold ? diffuse_tone+sheen : paint*mix(vec3(1.0),COLOR.rgb,vertex_tone)*diffuse_tone*grain+sheen;
+	vec3 n=normalize(light_normal);
+	float spread=length(fwidth(n));
+	float integrate=smoothstep(.185,.792,spread);
+	vec3 eye=normalize(to_camera);
+	vec3 r=reflect(-eye,n);
+	float nv=clamp(dot(n,eye),0.,1.);
+	// Polished metal reflects the actual tree line, sandstone or canopy.
+	// Restore sky range and combine it with the direct sun separately.
+	vec3 world=nearby_light(r);
+	// A seed smaller than a few pixels reflects many directions inside
+	// each sample. Preserve its mean radiance as the specular lobe widens.
+	world=mix(world,vec3(.499,.432,.338),integrate*.78);
+	float value=dot(world,vec3(.26,.59,.15));
+	vec3 light=mix(world,vec3(value),.48);
+	vec3 tint=mix(vec3(.96,.604,.216),vec3(.99,.91,.72),pow(1.-nv,4.));
+	float upper=smoothstep(-.30-.69*integrate,.60+.49*integrate,r.y);
+	float floor_glow=1.-smoothstep(-.98-.35*integrate,-.34+.43*integrate,r.y);
+	vec3 room=vec3(.096,.051,.018)+floor_glow*vec3(.134,.067,.026);
+	room+=tint*light*(.92+.48*upper);
+	room+=vec3(.082,.074,.051)*smoothstep(.32,.91,r.y);
+	float sun=max(0.,dot(r,normalize(SUN)));
+	float bounce=max(0.,dot(r,normalize(vec3(.74,.38,-.57))));
+	float blur=clamp(spread*1.22,.0,.92);
+	float sparkle=pow(sun,mix(93.,19.,blur))*(1.-.76*blur);
+	float lobe=.42*pow(sun,9.)+sparkle*.68;
+	room+=mix(vec3(1.,.847,.534),vec3(1.,.96,.85),sparkle)*lobe*(1.-.59*sunset);
+	room+=vec3(.366,.257,.159)*pow(bounce,14.);
+	room=mix(room,vec3(.726,.426,.173),integrate*.41);
+	if (chased) room*=chasing(UV)*(.091+.909*COLOR.r);
+	if (set_stones) {
+		// Small cabochons have a coloured body below the moving reflected
+		// surface. The pale beads scatter light across a broader area.
+		float gem=floor(.36-UV.y);
+		float diffuse=clamp(.62+.43*dot(n,normalize(SUN)),.17,1.);
+		float daylight=1.-.62*sunset;
+		float glint=(.76*sparkle+.39*pow(bounce,26.))*daylight;
+		vec3 stone=gem<1.5?vec3(.019,.339,.239):vec3(.53,.029,.054);
+		vec3 band=stone*(.39+.53*diffuse+.73*pow(1.-nv,2.));
+		band+=vec3(.257,.241,.202)*light+vec3(.91,.936,.817)*glint;
+		band+=stone*.281*smoothstep(.34,.89,-r.y);
+		vec3 nacre=mix(vec3(.66,.484,.397),vec3(.991,.91,.763),diffuse);
+		nacre*=.65+.39*diffuse;
+		nacre+=.149*world+.105*vec3(.79,.924,.999)*pow(1.-nv,2.);
+		nacre+=vec3(1.,.96,.87)*glint*.42;
+		room=mix(room,mix(band,nacre,step(2.5,gem)),step(.5,gem));
+		room*=.18+.82*COLOR.r;
+	}
+	ALBEDO=fire_response*room;
 }

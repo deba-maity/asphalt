@@ -4,6 +4,29 @@ const path=require('node:path');
 
 module.exports=async function mithila({page,touch,output,box,state,wait,confirm,checks,click,send,finger}) {
     const start=Date.now();
+    // The original preview below remains testable from the archived export.
+    // In the expanded chapter, keep driving real inputs across all four districts.
+    if(typeof (await state()).play==='number'){
+        const opt=(key,value)=>process.argv.find(k=>k.startsWith('--'+key+'='))?.split('=')[1]||value;
+        const shot=name=>page.screenshot({path:path.join(output,name+'.jpg'),type:'jpeg',quality:94});
+        const log=msg=>fs.appendFileSync(path.join(output,'controls.log'),msg+'\n');
+        await require('./mithila/promise/play.cjs')({page,state,output,touch,shot,button:click,opt,log,
+            pause:ms=>page.waitForTimeout(ms),width:box.width,height:box.height,
+            wait:(fn,timeout=60000)=>page.waitForFunction(fn,null,{timeout})});
+        const end=await state();
+        const run=JSON.parse(fs.readFileSync(path.join(output,'play.json'),'utf8'));
+        confirm(end.mode==='chapter_end'&&end.checkpoint==='end','Chapter I reached its own ending.');
+        confirm(run.objectives===42&&run.puzzles>=26&&run.actions>100,'The complete route was played.');
+        await click('Watch the wedding');
+        await wait(s=>s.scene==='wedding'&&s.film_ready,'Replay the wedding');
+        await click('Skip scene');
+        await wait(s=>s.mode==='chapter_end'&&s.checkpoint==='end','The wedding replay preserved completion.');
+        await click('Replay Mithila');
+        await wait(s=>s.scene==='road'&&s.film_ready&&s.checkpoint==='road','Replay a fresh chapter');
+        confirm(true,'Wedding and chapter replay both work.');
+        fs.writeFileSync(path.join(output,'input.json'),JSON.stringify({touch,viewport:box,checks,run,seconds:(Date.now()-start)/1000},null,2));
+        return 'RAMAYANA_RESULT '+JSON.stringify({ok:true,source:'Mithila external input',checks:checks.length});
+    }
     const observations=[];
     const capture=async(name)=>{
         observations.push({name,seconds:(Date.now()-start)/1000,state:await state()});
