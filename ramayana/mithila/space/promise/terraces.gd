@@ -8,7 +8,7 @@ const TEXTURES={
 	"timber":"mango-bark","saffron":"saffron-silk","teal":"jade-brocade",
 	"vermilion":"pomegranate","marble":"paving","river":"river-stone","jali":"lotus-screen"
 }
-const DETAILED=["House","Manor","Mango","Fig"]
+const DETAILED=["House","Manor","Mango","Fig","Silks","Pots","Sweets","Flowers"]
 const LANDMARKS=["House","Manor","Fig","Mango","Tower","Dome","Arch"]
 const SMALL=["Bed","Urn","Lamp","Rock","Rails","Step","Grass","Shoal","Pad","Rushes"]
 var paint:=ShaderMaterial.new()

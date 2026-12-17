@@ -1,0 +1,64 @@
+extends RefCounted
+# The same 6 rows by 10 lamps appear in the court and on the wedding
+# road. The lit bits drive the actual flames and the light on the paving.
+var wick:MultiMesh
+var halo:MultiMesh
+var ink:=ShaderMaterial.new()
+var glow:ShaderMaterial
+var bulbs:=PackedVector3Array()
+var lit:=PackedInt32Array([0,0,0,0,0,0])
+var previous:=PackedInt32Array()
+
+func batch(root:Node3D,shape:Mesh,material:ShaderMaterial) -> MultiMesh:
+	var group:=MultiMesh.new()
+	group.transform_format=MultiMesh.TRANSFORM_3D
+	group.mesh=shape
+	group.instance_count=bulbs.size()
+	group.visible_instance_count=0
+	var item:=MultiMeshInstance3D.new()
+	item.multimesh=group
+	item.material_override=material
+	item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(item)
+	return group
+
+func set_up(root:Node3D,locations:Array,flame:Mesh,sprite:Mesh,light:ShaderMaterial) -> void:
+	for point:Array in locations:
+		bulbs.append(Vector3(point[0],1.35,point[1]))
+	ink.shader=preload("res://mithila/space/promise/wick.gdshader")
+	glow=light
+	wick=batch(root,flame,ink)
+	halo=batch(root,sprite,glow)
+
+func update(area:String,hero:Vector3,step:int,saved:Array,ground:ShaderMaterial) -> void:
+	if not wick:return
+	var rows:=PackedInt32Array([0,0,0,0,0,0])
+	var count:=0
+	for i in bulbs.size():
+		var p:=bulbs[i]
+		var active:=step>=5 and p.x<0.
+		if area=="vigil":
+			active=step>=10 or (step>=2 and p.z< -35.) or (step>=4 and p.x<0.) or (step>=8 and p.z>0.)
+			if not active:
+				for loc in saved:
+					if absf(p.z-loc[1])<.2 and absf(p.x-loc[0])<3.2:
+						active=true
+						break
+		if not active:continue
+		var row:=5 if p.z>48. else roundi((p.z+54.)/24.)
+		var pair:=roundi(p.x/22.)
+		var column:=(pair+2)*2+int(p.x>pair*22.)
+		rows[row]|=1<<column
+		if p.distance_squared_to(hero)>1200.:continue
+		if previous.size()<=count:previous.append(-1)
+		if previous[count]!=i:
+			previous[count]=i
+			wick.set_instance_transform(count,Transform3D(Basis.IDENTITY,p))
+			halo.set_instance_transform(count,Transform3D(Basis.IDENTITY,p+Vector3.UP*.09))
+		count+=1
+	if count!=wick.visible_instance_count:
+		wick.visible_instance_count=count
+		halo.visible_instance_count=count
+	if lit!=rows:
+		lit=rows
+		ground.set_shader_parameter("wick_rows",lit)

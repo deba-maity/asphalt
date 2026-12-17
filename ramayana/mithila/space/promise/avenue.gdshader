@@ -8,6 +8,7 @@ uniform bool medallion = false;
 uniform bool country = false;
 uniform float stream_height = -.18;
 uniform bool evening = false;
+uniform int wick_rows[6];
 uniform sampler2D silhouette_map : filter_linear, repeat_disable, hint_default_black;
 uniform bool use_silhouette = false;
 uniform mat4 light_view;
@@ -114,13 +115,26 @@ void fragment(){
 	}
 	vec3 sun=mix(vec3(1.064,1.03,.988),vec3(.477,.564,.721),mask.r);
 	vec3 broad=mix(vec3(1.0),vec3(.61,.58,.58),mask.g);
-	float warm=0.0;
-	if(evening){
-		float nearest=min(abs(mod(w.x+14.,22.)-11.),abs(mod(w.x+8.,22.)-11.));
-		vec2 v=vec2(nearest,min(abs(mod(w.z+18.,24.)-12.),abs(w.z-54.)));
-		warm=exp(-.39*dot(v,v))*step(abs(w.z),57.);
-		sun=sun*vec3(.80,.67,.66)+vec3(1.15,.64,.21)*warm;
+	if(!country && abs(w.z)<60. && abs(w.x)<54.) {
+		int row=w.z>48.?5:clamp(int(floor((w.z+66.)/24.)),0,4);
+		int pair=clamp(int(floor(w.x/22.+.5)),-2,2);
+		bool right=w.x>float(pair)*22.;
+		int column=2*(pair+2)+(right?1:0);
+		vec2 wick=vec2(float(pair)*22.+(right?3.:-3.),row==5?54.:float(row)*24.-54.);
+		vec2 v=w.xz-wick;
+		float lit=float((wick_rows[row]>>column)&1);
+		float r2=dot(v,v);
+		float phase=wick.x*1.5+wick.y*4.51;
+		float flicker=.979+.041*sin(TIME*10.+phase)+.058*sin(TIME*13.+phase*.34);
+		float warm=lit*exp(-.648*r2)*flicker;
+		vec2 towards=normalize(CAMERA_POSITION_WORLD.xz-w.xz+vec2(.0001));
+		float beam=dot(towards,v);
+		float shine=exp(-.99*(r2-.84*beam*beam))*smoothstep(.0,1.11,beam);
+		sun*=.57+.43*smoothstep(.02,.287,r2);
+		sun+=vec3(1.175,.536,.186)*warm*(evening?1.:.373);
+		floor_color+=vec3(.339,.181,.066)*lit*shine*(evening?.94:.31);
 	}
+	if(evening)sun*=vec3(.807,.676,.702);
 	float actors=0.;
 	if(use_silhouette && all(greaterThan(shadow_uv,vec2(.004))) && all(lessThan(shadow_uv,vec2(.996)))){
 		vec2 d=1./vec2(textureSize(silhouette_map,0));

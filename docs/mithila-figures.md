@@ -87,3 +87,12 @@ At the gardeners’ sluice the braced timber stand, stone bath and axle are fixe
 The ground slopes into six irregular banks. As the middle channel falls, the exposed rocks and soil show the wet edge. Lotuses follow the height of the water and the tips of the reeds move in the same gusts as the trees. The water uses a distorted sample of the bank’s shade map to suggest the grove on the opposite shore. The reflection is approximate. The deck, stones and causeway receive the existing moving shadows in HD and Ultra HD.
 
 The detailed fig and mango each have 1,824 bark triangles and 504 leaf triangles. At a distance the trunk and branches use 426 triangles with the same canopy. Both detail levels share a baked estimate of how much sky reaches each part of the canopy. The gameplay paths, the positions of the crossing stones and the goal markers are unchanged.
+
+
+## The palace gardens and the procession
+
+The potter’s stall carries glazed bowls and handled vessels. The weaver’s stall has folded silks under a new canopy. Brass bells, draped marigold strands, individual leaves and wrapped columns frame the trip to the wedding. Close and distant versions of the stalls and arches share their placement. The palace basin has curved lotus petals and floating leaves, with reflections animated separately from the flowing water at the ford.
+
+The oil lamps in the gardens and on the wedding road use two instanced meshes for the flames and their soft halos. The light on the pavement follows the same lamp state, including after a reload. Run `tools/mithila/promise/test_lanterns.gd` in the staged project. It checks 176 combinations across both districts and four observer positions. In Ultra HD, dialogue uses the speaker’s eye height for focus. The opening shot transfers focus to Lakshmana and the player gets a clear view when movement resumes.
+
+The web captures at 1600 × 900 are development measurements on a single machine. They do not establish a guaranteed frame rate on other devices.

@@ -114,44 +114,14 @@ def villa(fabric,upper=False):
         s.lathe("gold",0,0,[(8.6,.18),(8.84,.27),(9.51,.001)],10)
 
 def stall(mat,goods):
-    for a in (-1,1):
-        for b in (-1,1):
-            s.lathe("woodlight",a*1.83,b*1.04,[(0,.07),(2.64,.055),(2.72,.12),(2.89,.01)],8)
-    s.box("woodlight",(0,.4,0),(3.84,.73,2.1),(4,1))
-    s.box("brass",(0,.79,0),(3.98,.09,2.14))
-    s.box(mat,(0,.48,1.07),(3.25,.67,.045),(3,1))
-    s.box("gold",(0,.19,1.12),(3.25,.04,.023))
-    for i in range(12):
-        x0=-2.15+4.3*i/12;x1=x0+4.3/12
-        cloth=mat if i%2==0 else "canvas"
-        for side in (-1,1):
-            def pt(x,t): return (x,3.01-.57*t-.16*math.sin(t*math.pi),side*1.44*t)
-            for t in (0,.5):
-                p=[pt(x0,t+.5),pt(x1,t+.5),pt(x1,t),pt(x0,t)]
-                s.face(cloth,p);s.face(cloth,p[::-1],shade=.65)
-            s.face(cloth,[pt(x1,1),pt(x0,1),((x0+x1)*.5,2.15,1.44*side)])
-        if goods=="cotton":
-            x=(x0+x1)*.47
-            fabric=["suncloth","bluecloth","greencloth","lotuscloth"][i%4]
-            # Finish both exposed ends of the bolts and leave a small inset core.
-            s.limb(fabric,(x,.983,-.59),(x,.983,.85),.15,.15,10)
-            for sign,z in ((-1.,-.568),(1.,.827)):
-                def edge(distance):return (x,.983,z+sign*distance)
-                s.limb("gold",edge(-.016),edge(.024),.153,.153,10)
-                s.limb(fabric,edge(.024),edge(.032),.153,.039,10)
-                s.limb("shade",edge(.031),edge(.033),.041,.001,10)
-    if goods=="pots":
-        for i in range(9):
-            v=rng.uniform(.23,.55)
-            s.lathe("copper",-1.40+(i%3)*1.40,(i//3-1)*.6,[(.83,.2),(.93,.26),(.99+v*.5,.22),(1+v,.13),(1.06+v,.18),(1.06+v,.139),(1.02+v,.11)],10)
-    if goods=="fruit":
-        for j in range(4):
-            x=(j-1.5)*.94
-            s.lathe("wicker",x,.32,[(.84,.28),(1.06,.43),(1.12,.41)],12)
-            for i in range(13):
-                a=TAU*i/9; r=.28 if i<9 else .11; h=1.09 if i<9 else 1.22
-                s.lathe(["lemon","fresh","rose","creamflower"][j],x+r*math.cos(a),.32+r*math.sin(a),[(h-.11,.02),(h,.11),(h+.09,.055),(h+.1,.01)],6)
+    heights=[rng.uniform(.23,.55) for _ in range(9)] if goods=="pots" else []
+    craftworks.stall(s,mat,goods,True,heights)
     string_flowers((-1.82,2.47,1.26),(1.82,2.47,1.26),24,.41,.055)
+    name=s.zone
+    module(name+"Far")
+    craftworks.stall(s,mat,goods,False,heights)
+    module(name)
+
 
 def ferry():
     craftworks.pontoon(s)
@@ -287,10 +257,9 @@ def pieces():
     for side in (-1,1):
         s.lathe("stone",side*2.89,0,[(0,.31),(.84,.29),(.92,.33),(1.16,.14),(1.24,.001)],10)
     module("Flowers")
-    for k in [-1,1]:
-        s.lathe("woodlight",k*3.55,0,[(0,.095),(4.73,.055),(4.88,.13),(5.26,.001)],9)
-    for j in range(3):
-        string_flowers((-3.55,4.61-j*.14,0),(3.55,4.61-j*.14,0),54,1.02+j*.25,.08)
+    craftworks.festival_arch(s,True)
+    module("FlowersFar")
+    craftworks.festival_arch(s,False)
     module("Basin")
     for side in range(4):
         s.place(angle=TAU*side/4)
@@ -303,9 +272,7 @@ def pieces():
     for i in range(36):
         a=rng.uniform(0,TAU);r=rng.uniform(2,6.38)
         x,z=r*math.sin(a),r*math.cos(a)
-        s.lathe("fresh",x,z,[(.18,.19),(.24,.29),(.197,.01)],9)
-        if i%3==1:
-            s.lathe("rose",x,z,[(.21,.02),(.34,.19),(.41,.08),(.31,.001)],10,5)
+        river_plants.palace_lily(s,x,z,i)
     for name,cloth in [("River","bluecloth"),("Sun","suncloth"),("Lotus","lotuscloth"),("Leaf","greencloth")]:
         module(name)
         s.lathe("darkgold",0,0,[(0,.18),(.24,.18),(.28,.059),(4.91,.049),(5.16,.104),(5.39,.002)],10)

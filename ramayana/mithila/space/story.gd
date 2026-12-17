@@ -154,6 +154,8 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 	if road_note!=note:
 		road_note=note
 		director.hud.road_instruction(note)
+	if not court_glass.plane:court_glass.fit(view.camera)
+	court_glass.plane.hide()
 	if river_reply(dt,raw,speech_time):return
 	if not view.manual_camera and (not departing or departure_time<FOLLOW_TIME):
 		# While the player listens, follow the first question from Rama
@@ -207,6 +209,12 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 			eye=focus+sweep*reach+Vector3.UP*lerpf(opening_arm.y,sin(.19)*3.16,travel)
 			lens=lerpf(opening_lens,48.,travel)
 		view.frame(view.clear_sight(focus,eye),focus,lens,dt,first)
+		if view.quality==2:
+			# The focus crosses from Rama to his brother just after the
+			# camera clears the near shoulder. A step opens up the view.
+			var subject:Vector3=hero.eye_position().lerp(actors.lakshmana.eye_position(),smoothstep(.26,.79,road_turn))
+			var stop:=lerpf(.914,1.133,road_turn)*(1.-smoothstep(.0,.512,departure_time))
+			court_glass.rack(view,subject,stop)
 	else: view.frame_orbit(hero.position,dt,first)
 
 # Listening is optional even on the first line. A step or a change of
@@ -264,6 +272,9 @@ func river_reply(dt:float,move:Vector2,at:float)->bool:
 		view.frame_orbit(hero.position,dt,true)
 		return true
 	view.frame(view.clear_sight(focus,eye),focus,lens,dt,reply_cut!=angle)
+	if view.quality==2 and lens<30.:
+		var subject:Vector3=hero.eye_position() if line_index==2 else sage.eye_position()
+		court_glass.rack(view,subject,1.16)
 	reply_cut=angle
 	return true
 

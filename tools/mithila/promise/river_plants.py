@@ -101,3 +101,16 @@ def lotuses(s):
             leaf(s,[centre,edge(j+1),edge(j)],colour,[.66,light*1.07,light],True)
         if i in (1,4,8):
             flower(s,centre+UP*.056+ray(i*2.15)*.087,rng.uniform(.107,.148),i*1.22)
+
+
+def palace_lily(s,x,z,i):
+    radius=.298+.063*sin(2.26*i)
+    p=np.array([x,.171+.0027*(i%4),z])
+    colour=[(85,126,84),(103,134,71),(88,134,91),(66,102,74)][i%4]
+    for j in range(16):
+        def edge(k):
+            a=(tau-.41)*k/16.+3.1*i
+            return p+radius*(ray(a)*(1.+.044*cos(a*3.))+UP*(.11+.068*sin(7.*a)))
+        leaf(s,[p,edge(j+1),edge(j)],colour,[.678,1.083,.921],True)
+    if i%3==1:
+        flower(s,p+UP*.072+ray(i*3.1)*.092,.195+.024*cos(i*1.76),i*1.72)

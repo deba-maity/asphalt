@@ -51,11 +51,18 @@ const ACTING:={
 }
 var look_history: Dictionary={}
 
+var portrait:=preload("res://mithila/space/promise/focus.gd").new()
+
 func start(owner) -> void:
 	walk=owner
 	view=owner.view
 	hero=owner.hero
 	cast=view.actors
+	portrait.fit(view.camera)
+	if view.quality==2:
+		# Warm the same depth pass underneath the loading card.
+		portrait.glass.set_shader_parameter("stop",.0)
+		portrait.plane.show()
 
 func showing(id: String,on: bool) -> void:
 	cast[id].visible=on
@@ -227,6 +234,7 @@ func begin_shot() -> void:
 	arrival=0.
 
 func end_shot() -> void:
+	portrait.plane.hide()
 	if brothers:
 		hero.rotation.y=arrival_yaw
 		brothers=false
@@ -302,6 +310,7 @@ func frame_scene(dt: float) -> void:
 	if across.dot(lens_axis)<0.: across=-across
 	across*=-look_side
 	var t:=smoothstep(.0,walk.line_time,walk.line_clock)
+	var paired:=false
 	var group: bool=(walk.line==0 and walk.target.scene not in ["home","return","sister","father","welcome","household","drummer","potter","weaver","lamps","palace","shade","flowers"]) or (walk.line==walk.lines.size()-1 and principal.size()>2)
 	var focus: Vector3
 	var eye: Vector3
@@ -363,6 +372,7 @@ func frame_scene(dt: float) -> void:
 			eye=h+across*(1.48-.309*move)+gaze*(1.973-.241*move)+Vector3.UP*(height+.116-.056*move)
 			fov=32.79-1.63*move
 	elif brothers and walk.line==0:
+		paired=true
 		# First establish both travellers, then edge towards the speaker.
 		# Keep space between the hands and the caption panel.
 		var distance:=h.distance_to(l)
@@ -394,6 +404,13 @@ func frame_scene(dt: float) -> void:
 		var opposite: Vector3=view.clear_sight(focus,eye-across*(eye-focus).dot(across)*2.)
 		if opposite.distance_to(focus)>checked.distance_to(focus): checked=opposite
 	view.frame(checked,focus,fov,dt,camera_change and (walk.line>0 or shared or brothers or ensemble))
+	# During a cut keep the leading face in focus. Establishing shots
+	# and wide two-shots retain both characters and their surroundings.
+	var frame_width:=.0
+	if view.quality==2 and not group and not paired:
+		var rack:=smoothstep(.0,.38,walk.line_clock) if walk.line==0 else 1.
+		frame_width=rack*(.919 if fov>30. else 1.126)
+	portrait.rack(view,subject.eye_position(),frame_width)
 	camera_change=false
 
 func follow_mark(index: int) -> Vector3:

@@ -84,6 +84,10 @@ func load_stage(walk) -> void:
 		contact.mesh=view.shadow_planes.rama.mesh
 		contact.material_override=view.shadow_planes.rama.material_override
 		root.add_child(contact)
+	var wicks=walk.district.lanterns
+	if wicks.wick:
+		sample(wicks.wick,wicks.ink)
+		sample(wicks.halo,wicks.glow)
 	var wick:=MeshInstance3D.new()
 	wick.mesh=walk.district.glow_shape
 	wick.material_override=walk.district.flicker

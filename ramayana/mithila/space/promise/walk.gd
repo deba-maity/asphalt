@@ -149,6 +149,7 @@ func prepare() -> void:
 		view.render(.0)
 	else:
 		view.resume_render()
+		acting.portrait.plane.hide()
 		view.picture.show()
 		phase="roam"
 		ready_to_play=true
@@ -366,6 +367,7 @@ func tick(dt: float) -> void:
 		acting.frame_scene(dt)
 		if line_clock>=line_time: next_line()
 	elif phase=="roam":
+		acting.portrait.plane.hide()
 		guide_time+=dt
 		var raw: Vector2=manual_move if test_move else view.movement()
 		var running: bool=Input.is_physical_key_pressed(KEY_SHIFT) or (view.move_finger>=0 and raw.length()>.90)

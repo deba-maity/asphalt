@@ -15,21 +15,36 @@ uniform sampler2D jali : source_color,filter_linear_mipmap,repeat_disable;
 varying flat int layer;
 varying vec3 pigment;
 varying float haze;
+varying vec3 grazing;
+varying vec2 soleil;
+varying float warm_metal;
 void vertex(){
 	vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	projected=project_shadow(w);
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-w);
 	vec3 sun=normalize(vec3(-.364,.743,.561));
-	float key=smoothstep(-.39,.89,dot(n,sun));
-	vec3 shade=mix(vec3(.64,.62,.62),vec3(.84,.87,.89),n.y*.5+.5);
+	float key=smoothstep(-.317,.888,dot(n,sun));
+	soleil=(VIEW_MATRIX*vec4(sun,0.)).xy;
+	grazing=vec3(w.y,smoothstep(13.,32.,distance(CAMERA_POSITION_WORLD,w)),abs(dot(n,eye)));
+	vec3 shade=mix(vec3(.482,.495,.564),vec3(.836,.888,.963),n.y*.5+.5);
 	vec3 light=mix(shade,vec3(1.13,1.06,.96),key);
 	float slot=COLOR.a*255.;
 	layer=int(floor(slot*.05));
+	warm_metal=.0;
 	if(mod(slot,20.)>8.){
-		float shine=pow(max(0.,dot(n,normalize(sun+eye))),18.);
-		light+=vec3(.26,.19,.09)*shine;
+		// Alternate bands of reflected sky, stone and dark soil around
+		// the rounded lamp stems. Narrow glints follow the camera.
+		vec3 direction=reflect(-eye,n);
+		float shine=pow(max(0.,dot(n,normalize(sun+eye))),27.);
+		float strip=pow(max(.0,1.-abs(direction.y-.146)),6.);
+		float cornice=smoothstep(.01,.69,direction.y);
+		light*=.56+.491*cornice+.259*key;
+		light+=vec3(.427,.343,.258)*strip+vec3(.74,.51,.31)*shine;
+		warm_metal=.068*cornice+.255*strip+.773*shine;
 	}
+	light*=.795+.205*smoothstep(-.06,.671,w.y);
+	light+=vec3(.069,.037,.021)*(1.-key)*smoothstep(.08,.9,-n.y);
 	if(sunset>.001)light*=lit_at_dusk(w,n,eye,TIME,.0);
 	pigment=COLOR.rgb*light;
 	haze=smoothstep(25.,92.,distance(CAMERA_POSITION_WORLD,w))*.39;
@@ -46,5 +61,13 @@ void fragment(){
 	else if(layer==8)tile=texture(marble,UV).rgb;
 	else if(layer==9)tile=texture(river,UV).rgb;
 	else if(layer==10)tile=texture(jali,UV).rgb;
-	ALBEDO=mix(pigment*tile*crossing_light(),mix(vec3(.80,.708,.567),vec3(.385,.359,.403),sunset),haze);
+	float value=dot(tile,vec3(.201,.687,.112));
+	vec2 slope=vec2(dFdx(value),dFdy(value));
+	float contrast=clamp(dot(slope,soleil),-.116,.104);
+	// A fine directional relief in the carved bands and the timber.
+	float detail=(layer==2||layer==3||layer==4||layer==10)?1.19:.369;
+	float footprint=(1.-grazing.y)*smoothstep(.138,.42,grazing.z);
+	tile*=1.+contrast*detail*footprint;
+	vec3 local=pigment*tile+vec3(.956,.743,.416)*warm_metal*(1.-.54*sunset);
+	ALBEDO=mix(local*crossing_light(),mix(vec3(.767,.73,.636),vec3(.385,.359,.403),sunset),haze);
 }

@@ -20,7 +20,7 @@ def batch(scene,materials):
         chosen=[]
         for key in group:
             tex,hexcode=materials[key]
-            if tex not in PIGMENTS or key in ['water','horizon','leaves','herbs','banner','paintedsilk']:continue
+            if tex not in PIGMENTS or key in ['water','horizon','leaves','herbs','banner','paintedsilk','rushes']:continue
             chosen.append(key)
         if len(chosen)<2:continue
         slot=[[],[],[],[]]
@@ -31,7 +31,7 @@ def batch(scene,materials):
             rgb=np.asarray([int(hexcode[i:i+2],16) for i in [0,2,4]])/255.
             # Quantize once at export. The selector is flat across each triangle.
             colors[:,:3]*=rgb
-            colors[:,3]=(PIGMENTS.index(tex)*20+4+int(key=='gold')*10)/255.
+            colors[:,3]=(PIGMENTS.index(tex)*20+4+int(key in ('gold','edgegold','ochre','brass','darkgold','patina'))*10)/255.
             for dst,src in zip(slot,(p,n,uv,colors.tolist())):dst.extend(src)
         group['facade']=slot
 

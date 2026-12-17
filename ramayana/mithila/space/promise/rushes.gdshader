@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform float stream_height = -.18;
+uniform bool garden = false;
 uniform sampler2D cover_map : filter_linear_mipmap, repeat_disable;
 varying vec3 pigment;
 varying vec2 cover;
@@ -18,7 +19,8 @@ void vertex() {
 	if(COLOR.a>.6){
 		float wave=.012*sin(p.x*1.16-p.z*1.36-TIME*2.)+.006*cos(p.x*.61+p.z*1.7+TIME*1.8);
 		float target=abs(p.z+7.)<16.?stream_height:-.18;
-		VERTEX.y+=(target-MODEL_MATRIX[3].y+wave+.008)/length(MODEL_MATRIX[1].xyz);
+		if(garden)VERTEX.y+=.51*wave;
+		else VERTEX.y+=(target-MODEL_MATRIX[3].y+wave+.008)/length(MODEL_MATRIX[1].xyz);
 		VERTEX.xz+=vec2(.028,.011)*(gust+.4*curl);
 		light+=.154;
 	}else{

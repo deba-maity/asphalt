@@ -21,8 +21,7 @@ var template: Node3D
 var horizon: MeshInstance3D
 var batches: Dictionary={}
 var terraces:=preload("res://mithila/space/promise/terraces.gd").new()
-var lamps: Array[Node3D]=[]
-var shimmers: Array[Node3D]=[]
+var lanterns:=preload("res://mithila/space/promise/lanterns.gd").new()
 var pontoons: Array[Node3D]=[]
 var walkway: Array[Node3D]=[]
 var blocks:=StaticBody3D.new()
@@ -57,9 +56,10 @@ func attach(v,id: String,data: Dictionary) -> void:
 	grade.set_shader_parameter("dusk",1. if area=="vigil" else 0.)
 	view.picture.material=grade
 	terraces.surfaces(FILES,view.pigments.sunset)
-	water.shader=WATER
+	water.shader=WATER if area=="ford" else preload("res://mithila/space/promise/cistern.gdshader")
 	water.set_shader_parameter("hills",HILLS)
-	water.set_shader_parameter("channel",area=="ford")
+	if area=="ford":water.set_shader_parameter("channel",true)
+	else:water.set_shader_parameter("dusk",view.pigments.sunset)
 	ground.shader=GROUND
 	ground.set_shader_parameter("evening",area=="vigil")
 	ground.set_shader_parameter("country",area=="ford")
@@ -87,8 +87,9 @@ func prepare(cache: Dictionary) -> void:
 		view.silhouette.receive(stone)
 		bridge=terraces.paint.duplicate() as ShaderMaterial
 		view.silhouette.receive(bridge)
-		rushes.shader=preload("res://mithila/space/promise/rushes.gdshader")
-		rushes.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
+	rushes.shader=preload("res://mithila/space/promise/rushes.gdshader")
+	rushes.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
+	rushes.set_shader_parameter("garden",area=="court")
 	for source: MeshInstance3D in template.find_children("*","MeshInstance3D",true,false):
 		pieces[String(source.name)]=source
 		if source.name=="DistantHillPainting":
@@ -112,7 +113,7 @@ func prepare(cache: Dictionary) -> void:
 				source.set_surface_override_material(i,disc)
 			if surface!=null and surface.resource_name=="water": source.set_surface_override_material(i,water)
 			if surface!=null and surface.resource_name=="mossrock":source.set_surface_override_material(i,stone)
-			if area=="ford" and surface!=null and surface.resource_name=="rushes":
+			if surface!=null and surface.resource_name=="rushes":
 				source.set_surface_override_material(i,rushes)
 			if surface!=null and surface.resource_name=="facade":
 				var footing:=area=="ford" and source.name in ["Ferry","Weir"]
@@ -185,17 +186,7 @@ func prepare(cache: Dictionary) -> void:
 					grass.remove_at(i)
 	for kind: String in batches: terraces.add(view,root,pieces,kind,batches[kind])
 	if area in ["vigil","court"]:
-		for p in layout.lamps:
-			var loc:=Vector3(p[0],1.35,p[1])
-			var candle:=object("Ember",loc)
-			lamps.append(candle)
-			var light:=MeshInstance3D.new()
-			light.mesh=glow_shape
-			light.material_override=flicker
-			light.position=loc+Vector3.UP*.09
-			light.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(light)
-			shimmers.append(light)
+		lanterns.set_up(root,layout.lamps,pieces.Ember.mesh,glow_shape,flicker)
 	if "ketu" in FILES.COMPANY[area]:
 		drum=MeshInstance3D.new()
 		root.add_child(drum)
@@ -351,17 +342,4 @@ func effects(dt: float,mask: int,step: int) -> void:
 	if drum:
 		carrier.follow()
 		woodwind.follow()
-	for i in lamps.size():
-		var lamp:=lamps[i]
-		var active:=false
-		if area=="court": active=step>=5 and lamp.position.x<0.
-		elif area=="vigil":
-			active=step>=10 or (step>=2 and lamp.position.z< -35.) or (step>=4 and lamp.position.x<0.) or (step>=8 and lamp.position.z>0.)
-			if not active:
-				for lit in wicks:
-					if absf(lamp.position.z-lit[1])<.2 and absf(lamp.position.x-lit[0])<3.2:
-						active=true
-						break
-		lamp.visible=active and lamp.position.distance_squared_to(hero.position)<1200.
-		shimmers[i].visible=lamp.visible
-		if lamp.visible: lamp.scale.y=1.+.15*sin(clock*9.+i)+.087*sin(clock*14.3+i*3.)
+	lanterns.update(area,hero.position,step,wicks,ground)
