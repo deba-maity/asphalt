@@ -6,6 +6,7 @@ render_mode unshaded, cull_back;
 
 uniform bool chased = false;
 uniform bool set_stones = false;
+uniform bool plait_flowers = false;
 varying vec3 position;
 varying vec3 light_normal;
 varying vec3 to_camera;
@@ -87,6 +88,11 @@ void fragment() {
 		nacre+=.149*world+.105*vec3(.79,.924,.999)*pow(1.-nv,2.);
 		nacre+=vec3(1.,.96,.87)*glint*.42;
 		room=mix(room,mix(band,nacre,step(2.5,gem)),step(.5,gem));
+		if(plait_flowers && gem>3.5){
+			vec3 ivory=vec3(.991,.95,.821)*(.62+.41*diffuse);
+			vec3 calyx=vec3(.085,.254,.116)*(.57+.43*diffuse);
+			room=mix(ivory,calyx,step(4.5,gem))+.061*light;
+		}
 		room*=.18+.82*COLOR.r;
 	}
 	ALBEDO=fire_response*room;

@@ -323,6 +323,7 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 				focus.y-=.21*smoothstep(1.78,2.02,clock)*(1.-smoothstep(2.07,2.49,clock))
 		var sample_dt: float=view.performance_delta(id,dt,subject or location=="thunder" and line_index==0 and id in ["rama","sita"])
 		if sample_dt<0.: continue
+		if id=="sita":actor.phrases.cue(location,line_index,clock)
 		actor.acting(clip,sample_dt,pose_time,total,voice if subject else {},speech_time,"wonder" if location=="thunder" and line_index==0 else "warm",focus,clip==actor.rest_clip or clip=="Speak")
 		view.sync_shadow(id)
 	view.sync_staff()

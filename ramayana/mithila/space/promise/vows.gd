@@ -225,6 +225,7 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 			var span: float=actor.player.get_animation(clip).length
 			pose_t=clampf(t/maxf(1.,film.director.line_duration(beat)),0.,1.)*span
 		if clip==actor.rest_clip: pose_t=total+float(id.hash()%43)*.119
+		if id=="sita":actor.phrases.cue("wedding",beat,t)
 		actor.acting(clip,sample,pose_t,total,voice if lead else {},speech_time,"vow" if pair or beat in [2,3,4] else "tender",look,clip==actor.rest_clip)
 		view.sync_shadow(id)
 	if actors.rama.shadows:actors.rama.shadows.touch(actors.sita.rig if pair or fire else null)
@@ -238,6 +239,7 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 	var eye:=Vector3(-1.78,1.69,5.72).lerp(Vector3(-1.05,1.52,5.23),advance)
 	var focus:=Vector3(0.,1.03,-.45)
 	var lens:=41.
+	var listening:=beat==3 and t>=1.27
 	var meeting:=pair and t>=.78 and t<3.61
 	var take:=beat*2
 	match beat:
@@ -253,9 +255,11 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 			lens=34.
 			# The first half of her promise belongs to the pair. Hold
 			# on Sita as she names sorrow and lets the smile recede.
-			if speech_time>=3.09:
+			# The camera follows the line clock. A buffered audio cursor
+			# can stall or advance in jumps on the single-threaded web build.
+			if t>=3.09:
 				take+=1
-				var turn:=smoothstep(3.10,6.15,speech_time)
+				var turn:=smoothstep(3.10,6.15,t)
 				eye=Vector3(.517,1.584,1.139).lerp(Vector3(.426,1.573,1.031),turn)
 				focus=actors.sita.position+Vector3(.035,1.498,.018)
 				lens=lerpf(24.3,23.3,turn)
@@ -263,6 +267,14 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 			eye=Vector3(-1.29,1.59,1.92).lerp(Vector3(-1.11,1.58,1.66),advance)
 			focus=actors.rama.position+Vector3(-.08,1.43,.013)
 			lens=31.
+			# Stay on her until the invitation. Use the same side of
+			# the line as her promise and let Rama finish off camera.
+			if listening:
+				take+=1
+				var assent:=smoothstep(1.27,3.75,t)
+				eye=Vector3(.764,1.594,1.134).lerp(Vector3(.626,1.584,1.066),assent)
+				focus=actors.sita.position+Vector3(.085,1.475,.022)
+				lens=23.8
 		4:
 			var lead:=smoothstep(.0,2.6,t)
 			eye=Vector3(.42,1.48,1.94).lerp(Vector3(.06,1.29,2.36),lead)
@@ -305,7 +317,10 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 	film.frame_performance(take,eye,focus,lens,dt,first)
 	var target: Vector3=focus
 	var width:=.0
-	if beat in [1,2,3,4,6,7]:
+	if listening:
+		target=actors.sita.eye_position()
+		width=1.19
+	elif beat in [1,2,3,4,6,7]:
 		target=actors[speaker].eye_position() if actors.has(speaker) else focus
 		width=1.19
 	elif meeting:

@@ -1,0 +1,163 @@
+extends "res://mithila/space/promise/phrases.gd"
+# A listener has no voice key. Stage each silent reply against the
+# current shot clock so skipping a sentence cannot replay it elsewhere.
+var scene:=""
+var beat:=-1
+var seconds:=.0
+var inclined:=false
+var back:Quaternion
+var nape:Quaternion
+var response:=Vector3.ZERO
+var chest:=Vector3.ZERO
+var inclination:=Vector3.ZERO
+
+func cue(location:String,index:int,elapsed:float) -> void:
+	scene=location
+	beat=index
+	seconds=elapsed
+
+func restore() -> void:
+	# Remove the listening pose before the underlying spoken gesture.
+	if inclined:
+		rig.set_bone_pose_rotation(spine,back)
+		rig.set_bone_pose_rotation(neck,nape)
+		inclined=false
+	super.restore()
+
+func window(a:float,b:float,c:float,d:float) -> float:
+	return smoothstep(a,b,seconds)*(1.-smoothstep(c,d,seconds))
+
+func court() -> void:
+	match beat:
+		0:
+			var visitor:=window(.94,1.51,2.11,2.88)
+			# She notices the visitor before turning back to Janaka.
+			response=Vector3(.19,.0,.14)*visitor
+			inclination.z=-.046*visitor
+			chest.y=.018*visitor
+		1:
+			var watchers:=window(1.51,1.97,2.61,3.18)
+			var bow:=window(3.64,4.25,4.62,5.47)
+			chest=Vector3(.023*watchers,.014*bow,-.012*watchers)
+			inclination=Vector3(.0,.026*bow-.017*watchers,.041*watchers-.032*bow)
+		2:
+			var request:=window(.31,1.17,1.88,3.13)
+			response=Vector3(.13,.04,.07)*request
+			inclination.z=.047*request
+
+func report() -> void:
+	if beat==0:
+		# The eyes move first. Hold a breath, release it through
+		# the shoulders and settle towards the unhurt Rama.
+		var draw:=window(.06,.39,.97,1.81)
+		var ease:=window(1.27,2.18,2.46,3.46)
+		chest=Vector3(.0,-.041*draw+.017*ease,-.009*draw)
+		inclination=Vector3(.0,.018*draw+.033*ease,-.049*ease)
+	elif beat==2:
+		var relief:=window(2.89,3.71,4.21,5.23)
+		response=Vector3(.0,.0,.28)*relief
+		inclination.y=.048*relief
+
+func daughter() -> void:
+	# Her father remembers the steps. She remembers listening to the
+	# wind, and turns a little towards it before correcting him.
+	if scene=="blue":
+		if beat==0:
+			inclination.z=-.071*window(2.47,3.12,3.55,4.23)
+		elif beat==1:
+			var memory:=window(.23,.78,1.36,2.22)
+			response=Vector3(.08,.0,.21)*memory
+			inclination.z=.054*memory
+		elif beat==2:
+			var silk:=window(.69,1.38,1.91,2.44)
+			inclination.x=-.083*silk
+			inclination.y=-.056*silk
+			response.z=.11*window(2.06,2.9,3.1,3.95)
+	elif scene=="assembly":
+		if beat==1:
+			var wait:=window(.24,.85,1.43,2.31)
+			var hear:=window(1.88,2.69,3.01,3.9)
+			inclination.y=-.041*wait+.056*hear
+			response=Vector3(.162*wait,.15*hear,-.16*hear)
+		elif beat==2:
+			var quiet:=window(1.16,1.85,2.65,3.4)
+			chest.y=.016*quiet
+			inclination.z=.038*quiet
+			response.z=-.127*quiet
+	elif scene=="return":
+		# Question, pause and decision. Hold her gaze on Janaka at
+		# the end of her answer even after the hand has dropped.
+		match beat:
+			0:
+				var ask:=window(.43,1.27,2.01,3.18)
+				inclination.z=-.049*ask
+				response=Vector3(.083,.051,-.103)*ask
+			1:
+				var pause:=window(1.05,1.74,2.34,3.55)
+				inclination.y=.051*pause
+				response=Vector3(.0,.125,-.104)*pause
+			2:
+				var decision:=window(1.76,2.65,3.68,4.41)
+				inclination.y=-.034*decision
+				chest.y=.011*decision
+				response.z=.147*decision
+			3:
+				var joy:=window(.26,.96,1.97,2.85)
+				response.z=.27*joy
+				inclination.z=.051*joy
+
+func ceremony() -> void:
+	match beat:
+		1:
+			var blessing:=window(2.11,2.74,3.89,4.76)
+			inclination.z=.041*blessing
+			response=Vector3(.064,.0,.25)*blessing
+		2:
+			var joy:=window(.28,1.06,1.99,2.84)
+			var sorrow:=window(3.02,3.86,4.57,5.54)
+			var together:=window(4.86,5.53,5.87,6.78)
+			chest=Vector3(.0,.013*joy-.011*sorrow+.018*together,.0)
+			inclination=Vector3(.0,.023*sorrow-.024*together,.027*joy-.045*sorrow)
+		3:
+			# "I will listen for your voice." A small nod as her
+			# eyes lower, then a smile on the return to eye contact.
+			var nod:=window(1.46,1.83,1.89,2.34)
+			var rise:=window(1.94,2.61,3.05,3.74)
+			chest.y=.018*nod
+			inclination=Vector3(.0,.054*nod-.016*rise,.044*rise)
+			response=Vector3(.13*window(.94,1.42,1.56,1.93),.0,.32*rise+.084*nod)
+		6:
+			# Hold the smile a little past the memory of the noise.
+			var smile:=window(.73,1.47,2.21,3.55)
+			inclination=Vector3(.0,-.025*smile,-.049*smile)
+			chest.y=.018*window(1.97,2.73,3.31,4.34)
+		7:
+			var question:=window(.46,1.22,1.94,3.56)
+			inclination.z=.05*question
+			response=Vector3(.064,.0,.16)*question
+		8:
+			# Keep both arms and the shoulders on the paired hand keys.
+			response.z=.23*window(3.13,4.39,4.89,5.49)
+
+func perform(delta:float,voice:Dictionary,stamp:float,mark:Vector3,moving:bool) -> Vector3:
+	emotion=Vector3.ZERO
+	var target:=super.perform(delta,voice,stamp,mark,moving)
+	if beat<0:return target
+	chest=Vector3.ZERO
+	inclination=Vector3.ZERO
+	response=Vector3.ZERO
+	match scene:
+		"janaka":court()
+		"thunder":report()
+		"wedding":ceremony()
+		"blue","assembly","return":daughter()
+	beat=-1
+	if moving:return target
+	emotion+=response
+	if chest.is_zero_approx() and inclination.is_zero_approx():return target
+	back=rig.get_bone_pose_rotation(spine)
+	nape=rig.get_bone_pose_rotation(neck)
+	inclined=true
+	if not chest.is_zero_approx():lean(spine,chest.x,chest.y,chest.z)
+	lean(neck,inclination.x,inclination.y,inclination.z)
+	return target

@@ -10,6 +10,7 @@ var invited: Array[String]=[]
 var principal: Array[String]=[]
 var speech:=""
 var partner:=""
+var sita_memory:=false
 var shared:=false
 var mark_positions: Dictionary={}
 var before: Dictionary={}
@@ -245,6 +246,7 @@ func end_shot() -> void:
 	view.yaw=wrapf(hero.rotation.y+PI,-PI,PI)
 
 func speaker_changed() -> void:
+	sita_memory=false
 	var last:=speech
 	speech=str(walk.lines[walk.line][0]).to_lower()
 	partner=principal[0]
@@ -307,6 +309,13 @@ func frame_scene(dt: float) -> void:
 	var t:=smoothstep(.0,walk.line_time,walk.line_clock)
 	var paired:=false
 	var group: bool=(walk.line==0 and walk.target.scene not in ["home","return","sister","father","welcome","household","drummer","potter","weaver","lamps","palace","shade","flowers"]) or (walk.line==walk.lines.size()-1 and principal.size()>2)
+	# Hold the two-shot until she begins to describe the sound of the
+	# court. Cut once and let her close and reopen her eyes in frame.
+	if speech=="sita" and walk.target.scene=="blue" and walk.line==0 and walk.line_clock>=1.94:
+		group=false
+		if not sita_memory:
+			sita_memory=true
+			camera_change=true
 	var focus: Vector3
 	var eye: Vector3
 	var fov:=36.
@@ -340,6 +349,19 @@ func frame_scene(dt: float) -> void:
 			focus=h+Vector3.UP*(height-.116)+.086*gaze
 			eye=h+across*(.809-.103*t)+gaze*(1.507-.086*t)+Vector3.UP*(height+.047-.037*t)
 			fov=27.59
+	elif speech=="sita" and not group and walk.target.scene in ["return","assembly","blue"]:
+		# Keep her opening gesture in view, then ease closer as she
+		# answers her father. Leave room in the direction of his face.
+		var height:float=subject.eye_position().y
+		var answer:bool=walk.line==2
+		var push:=smoothstep(.075,.925,t)
+		var lift:=.241-.099*push if answer else .187-.062*push
+		focus=h+Vector3.UP*(height-lift)+(.121-.041*push)*gaze
+		eye=h+across*(.892-.121*push)+gaze*(1.74-.41*push)+Vector3.UP*(height+.039-.043*push)
+		fov=lerpf(32.4 if answer else 29.3,25.6,push)
+		if sita_memory:
+			focus=h+Vector3.UP*(height-.088)+.064*gaze
+			fov=24.9
 	elif brothers and walk.line==0 and walk.target.scene in ["pool","drums","evening","sun","stones","gates"]:
 		# After the two-shot at the ford the brothers already have their
 		# places on screen. Hold this side of the line through the reply.
@@ -398,7 +420,7 @@ func frame_scene(dt: float) -> void:
 	if checked.distance_to(focus)<1.18:
 		var opposite: Vector3=view.clear_sight(focus,eye-across*(eye-focus).dot(across)*2.)
 		if opposite.distance_to(focus)>checked.distance_to(focus): checked=opposite
-	view.frame(checked,focus,fov,dt,camera_change and (walk.line>0 or shared or brothers or ensemble))
+	view.frame(checked,focus,fov,dt,camera_change and (walk.line>0 or shared or brothers or ensemble or sita_memory))
 	# During a cut keep the leading face in focus. Establishing shots
 	# and wide two-shots retain both characters and their surroundings.
 	var frame_width:=.0
@@ -563,5 +585,6 @@ func while_speaking(dt: float) -> void:
 			if leading and take!=person.rest_clip:
 				var span: float=person.player.get_animation(take).length
 				at=clampf(speech_at/maxf(1.,walk.line_time-.42),0.,1.)*span
+			if id=="sita":person.phrases.cue(walk.target.scene,line,walk.line_clock)
 			person.acting(take,dt,at,walk.clock,voice if leading else {},speech_at,mood,gaze,take==person.rest_clip)
 		if view.shadow_planes[id].visible: view.shadows[id].sample(person.position)

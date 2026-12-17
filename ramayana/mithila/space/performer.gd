@@ -132,7 +132,7 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 		sari.bind(rig)
 		if identity=="sita":
 			player.add_animation_library("videha",preload("res://mithila/space/sita-procession.res"))
-			phrases=PHRASES.new()
+			phrases=preload("res://mithila/space/promise/sita_phrases.gd").new()
 			phrases.bind(rig,preload("res://mithila/space/sita-lines.res"))
 		else:
 			phrases=PHRASES.new()

@@ -9,6 +9,7 @@ from scipy.sparse import coo_matrix
 from study import ART, WORK, ROOT, PIVOT, Source, Surface, warp, smooth, np
 from study import copy_scene, parts, reader, save, shape_quality, unit
 from portrait import expression_delta
+from vaidehi import contour, Silhouette, temples, pendants, hinges, swept_hair, fine_hair, pleats, palm, sleeve_border, clasp, shoulder_edge, waist_fold
 
 REFERENCE='454444d997db69265b4003cec346e978dbeb9278'
 BASE=WORK/'videha18'
@@ -32,6 +33,10 @@ def crown(p):
     low=smooth(z,51.,82.)*smooth(y,-19.,1.)
     f=np.maximum(full,low)
     return p+np.stack((.107*x,.111*y+2.,.074*z-1.),axis=1)*f[:,None]
+
+
+def head_fit(p):
+    return swept_hair(temples(crown(p)))
 
 
 def likeness(p):
@@ -87,9 +92,12 @@ def costume(p):
     # Follow the rib cage into the waistband. Keep the long skirt full.
     waist=smooth(y,962.,1135.)*(1.-smooth(y,1198.,1420.))*(1.-smooth(u,165.,278.))
     upper_arm=smooth(u,316.,380.)*(1.-smooth(u,500.,662.))*upper
-    dx=-side*(5.*pinch+1.5*cap)-.026*x*waist
-    dy=-(y-1447.)*(.072*sleeve+.039*cap+.038*upper_arm)-4.2*cap
-    dz=-(z+9.)*(.076*sleeve+.050*cap+.036*upper_arm)-.019*z*waist
+    # Give the inner sleeve enough ease when it folds between the rib
+    # cage and arm. The outer shoulder still slopes towards the upper arm.
+    ease=(1.-smooth(u,196.,285.))*(1.-.53*smooth(y,1471.,1535.))
+    dx=-side*(5.*pinch+1.5*cap)*(1.-.42*ease)-.026*x*waist
+    dy=-((y-1447.)*(.072*sleeve+.039*cap+.038*upper_arm)+4.2*cap)*(1.-.735*ease)
+    dz=-(z+9.)*(.076*sleeve+.050*cap+.036*upper_arm)*(1.-.74*ease)-.019*z*waist
     return p+np.stack((dx,dy,dz),axis=1)
 
 
@@ -110,7 +118,7 @@ def soften(g):
         for _ in range(2):
             p+=.58*weight[:,None]*(matrix@p/total-p)
             n=unit(n+.34*weight[:,None]*(matrix@n/total-n))
-        return p,n
+        return warp(contour, p, n)
     return deform
 
 
@@ -127,21 +135,8 @@ def portrait():
     fit=soften(g)
     p,n=fit(g.p,g.n)
     assert seam.sum()==23 and np.max(abs(p[seam]-g.p[seam]))<1e-7
-    old=shape_quality(g.p,g.n,g.tri)
-    new=shape_quality(p,n,g.tri)
-    assert not ((old>0.)&(new<0.)).any(),'Portrait triangle changed orientation'
-    pr['attributes']['POSITION']=b.array(p)
-    pr['attributes']['NORMAL']=b.array(n)
-    for key in pr['targets']:
-        dp=expression_delta(src,key['POSITION'])
-        dn=expression_delta(src,key['NORMAL'])
-        q,m=fit(g.p+dp,g.n+dn)
-        delta=q-p
-        delta[seam]=0.
-        assert np.isfinite(m).all() and np.linalg.norm(delta,axis=1).max()<.085
-        key['POSITION']=b.array(delta)
-        key['NORMAL']=b.array(m-n)
-    print('Sita portrait',len(pr['targets']),'expressions',len(p),'vertices')
+    shell=Silhouette(g,p,n,seam)
+    shell.bake(b,src,pr,g,fit,expression_delta)
     save(b,ART/name)
 
 
@@ -153,10 +148,11 @@ class Setting:
         self.uv=[]
         self.tri=[]
         self.moving=[]
+        self.flowers=[]
 
-    def bead(self,centre,size,gem=0,angle=0.,sides=7):
+    def bead(self,centre,size,gem=0,angle=0.,sides=7,frame=None):
         offset=len(self.p)
-        rot=np.array([[np.cos(angle),-np.sin(angle),0],[np.sin(angle),np.cos(angle),0],[0,0,1]])
+        rot=frame if frame is not None else np.array([[np.cos(angle),-np.sin(angle),0],[np.sin(angle),np.cos(angle),0],[0,0,1]])
         def add(point):
             v=np.array(point)
             self.p.append(centre+rot@(size*v))
@@ -174,13 +170,13 @@ class Setting:
             c,d=a+sides,b+sides
             self.tri.extend([(offset,b,a),(a,b,c),(c,b,d),(c,d,offset+2*sides+1)])
 
-    def thread(self,path,radius=1.04):
+    def thread(self,path,radius=1.04,axis=(0.,0.,1.)):
         # Continuous gold wire between the sockets. A narrow, smooth
         # reflected line joins the pearls even at the smaller mip levels.
         sides=6
         for k,centre in enumerate(path):
             tangent=unit(path[min(k+1,len(path)-1)]-path[max(k-1,0)])
-            up=unit(np.cross(tangent,[0.,0.,1.]))
+            up=unit(np.cross(tangent,axis))
             side=np.cross(up,tangent)
             start=len(self.p)
             for j in range(sides):
@@ -192,7 +188,7 @@ class Setting:
                 if k:
                     a=start+j
                     b=start+(j+1)%sides
-                    self.tri.extend([(a-sides,b-sides,a),(b-sides,b,a)])
+                    self.tri.extend([(a-sides,a,b-sides),(b-sides,a,b)])
 
     def dress(self,bride):
         # Paired strands follow the forehead out to the temple. At the
@@ -243,18 +239,45 @@ class Setting:
                 mid.append(np.array([0.,y,z]))
                 self.bead([0.,y,z],[1.83,2.87,1.86])
             self.thread(mid)
-            # A small circlet of jasmine around the braid.
-            start=len(self.p)
-            for j in range(13):
-                a=np.pi*2*j/13
-                centre=np.array([8.+35.*np.sin(a),3.+9.*np.cos(a),-100.+29.*np.cos(a)])
-                for k in range(5):
-                    b=2*np.pi*k/5+j*.51
-                    petal=centre+np.array([np.cos(b)*4.,np.sin(b)*4.,-2.])
-                    self.bead(petal,[5.05,3.24,4.25],3,b,5)
-                self.bead(centre+[0.,0.,-6.],[2.64,2.64,2.35])
+            self.jasmine()
 
-            self.moving.append((start,len(self.p),'BraidNape'))
+    def jasmine(self):
+        # Flower faces turn around the plait rather than all facing the
+        # same camera. Derive the path from the first 40 mm of the braid.
+        def anchor(theta):
+            return np.array([8.6+30.*np.sin(theta), -4.1+7.*np.cos(theta),
+                             -101.2+24.7*np.cos(theta)])
+        def weight(c):
+            return float(smooth(-c[1], -26., 34.))
+        stems=[]
+        for i in range(41):
+            a=2.*np.pi*i/40.
+            c=anchor(a)
+            stems.append(c)
+            # Fine leaves on each side of the cord fill the narrow spaces
+            # where two open cups meet. Petals have their own matte finish.
+            if i%2 or i==40:continue
+            out=unit(np.array([np.sin(a),-.17,np.cos(a)]))
+            tangent=unit(np.cross([0.,1.,0.],out))
+            up=unit(np.cross(out,tangent))
+            start=len(self.p)
+            self.bead(c-2.21*out,[4.45,5.3,3.8],5,float(i),5)
+            for k in range(6):
+                b=2.*np.pi*k/6.+.34*i
+                axis=tangent*np.cos(b)+up*np.sin(b)
+                centre=c+axis*4.04+.92*out
+                # Tilt the petal out from the point where it meets the calyx.
+                long=unit(axis+.41*out)
+                cross=unit(np.cross(out,axis))
+                r=np.stack([long,cross,np.cross(long,cross)],1)
+                self.bead(centre,[4.64,3.06,2.75],4,sides=5,frame=r)
+            self.bead(c+out*2.66,[2.56,2.29,2.37],0,.0,5)
+            self.flowers.append((start,len(self.p),weight(c)))
+        # Surround the braid with a continuous thread.
+        start=len(self.p)
+        self.thread(stems,1.39,axis=[0.,1.,0.])
+        for k,c in enumerate(stems):
+            self.flowers.append((start+k*6,start+(k+1)*6,weight(c)))
 
     def append(self,b,src,pr,pos,norm):
         attrs=pr['attributes']
@@ -265,12 +288,16 @@ class Setting:
         joints=np.tile([bones['Head'],0,0,0],(count,1))
         for start,end,bone in self.moving:
             joints[start:end,0]=bones[bone]
-        additions={'POSITION':crown(np.array(self.p))*.001+PIVOT,
+        weights=np.tile([1.,0.,0.,0.],(count,1))
+        for start,end,t in self.flowers:
+            joints[start:end,1]=bones['BraidNape']
+            weights[start:end,:2]=[1.-t,t]
+        additions={'POSITION':pendants(np.array(self.p),head_fit)*.001+PIVOT,
                    'NORMAL':unit(np.array(self.n)),
                    'TEXCOORD_0':self.uv,
                    'COLOR_0':np.tile([1.,1.,1.,1.],(count,1)),
                    'JOINTS_0':joints,
-                   'WEIGHTS_0':np.tile([1.,0.,0.,0.],(count,1))}
+                   'WEIGHTS_0':weights}
         for key in attrs:
             original=pos if key=='POSITION' else (norm if key=='NORMAL' else src.array(attrs[key]))
             attrs[key]=b.array(np.vstack([original,additions[key]]),component=5123 if key=='JOINTS_0' else 5126)
@@ -287,16 +314,25 @@ def wardrobe(bride):
         g=Surface.read(src,pr)
         def combined(mm):
             base=costume(mm)
+            if label=='Drape':return pleats(base)
+            if label=='WovenBorder':return sleeve_border(base)
             if label in ('Hair','Jewellery','VeilGold','WeddingVeil'):
                 local=mm-PIVOT*1000.
-                top=crown(local)+PIVOT*1000.
+                top=pendants(local,head_fit) if label=='Jewellery' else head_fit(local)
+                top+=PIVOT*1000.
                 # Free the veil from the hair gradually below the ears.
                 a=smooth(mm[:,1],1580.,1638.)*(1.-smooth(abs(mm[:,0]),101.,166.))
                 return base+(top-base)*a[:,None]
             return base
         p,n=warp(combined,g.p,g.n)
+        if label=='Skin':palm(b,src,pr)
+        if label=='WovenBorder':clasp(g,p,n)
+        if label=='Hair':
+            fine_hair(b,src,pr,g,combined,p,n)
         if label=='Drape':
             # Keep the pleated pallu over the blouse as the shoulder turns.
+            waist_fold(b,src,pr)
+            shoulder_edge(g,p,n)
             left=smooth(p[:,0],.045,.099)
             over=smooth(p[:,1],1.362,1.483)
             p+=np.array([.0006,.0031,.0008])*(left*over)[:,None]
@@ -305,6 +341,7 @@ def wardrobe(bride):
         folds=((old>1.e-5)&(new<0.)).sum()
         if folds:raise ValueError((label,folds,'changed triangle orientation'))
         if label=='Jewellery':
+            hinges(b,src,head_fit)
             setting=Setting()
             setting.dress(bride)
             setting.append(b,src,pr,p,n)

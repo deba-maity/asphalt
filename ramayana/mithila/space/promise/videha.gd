@@ -14,8 +14,8 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 	face.set_shader_parameter("videha",true)
 	if role=="sita":
 		face.set_shader_parameter("princess",true)
-		face.set_shader_parameter("corneal_centre",Vector3(.0312,.09404,.0852))
-		face.set_shader_parameter("eye_radius_scale",.895)
+		face.set_shader_parameter("corneal_centre",Vector3(.03119,.09393,.08327))
+		face.set_shader_parameter("eye_radius_scale",.892)
 	head.material_override=face
 	for piece:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
 		if piece==head or not piece.mesh:continue
@@ -56,10 +56,11 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 				var metal:=ShaderMaterial.new()
 				metal.shader=Wardrobe.PIGMENT
 				metal.set_shader_parameter("set_stones",source.resource_name=="Jewellery")
+				if role=="sita" and scene!="wedding":metal.set_shader_parameter("plait_flowers",true)
 				piece.set_surface_override_material(i,metal)
 			elif source.resource_name=="Hair":
 				var locks:=Wardrobe.hair(source,cache[Files.STRANDS])
-				locks.set_shader_parameter("undertone",Vector3(1.176,1.076,1.024))
+				locks.set_shader_parameter("undertone",Vector3(.927,.967,1.063) if role=="sita" else Vector3(1.176,1.076,1.024))
 				locks.set_shader_parameter("wind",.684)
 				locks.set_shader_parameter("combed",true)
 				piece.set_surface_override_material(i,locks)
