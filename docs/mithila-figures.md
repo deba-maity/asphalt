@@ -107,3 +107,35 @@ The Smooth preset uses a smaller mesh for each lamp and blossom. The number of t
 `tools/mithila/promise/test_pavilion.gd` checked eight quality changes, the feet of all 52 lamps, clearances and all 292 triangles used for shadows and reflected light. The closest rim clearance was 17.7 mm. `tools/mithila/cast/showers.gd` and `petal_check.py` checked 240 petal trajectories at 24, 30, 60 and 120 Hz. No sampled flight crossed the canopy roof, the hearth or the exclusion areas around the actors.
 
 At a 915 × 412 touch viewport on this computer, seven sampled ceremony shots ran at 29.68 fps over 621 measured frames with the 30 fps cap. The slowest frame took 51 ms. The 1920 × 1080 Ultra HD viewport averaged 25.86 fps in an extended ceremony capture with adaptive internal resolution. These browser tests use different selections of shots. A physical phone may run differently.
+
+
+## Jaw and cheek movement
+
+The face checks follow 13 pairs of points down the sides of each face. A horizontal slice through the model finds each pair, taking only the portion in front of the plane at Z = 50 mm. The points stay attached to the same triangles as the jaw moves. At a height of 15 mm in local head coordinates, Rama’s jaw narrows from 118 to 106 mm, and Lakshmana’s from 116 to 99 mm. At 60 mm, both brothers keep approximately the same cheek width. Sita’s jaw narrows from 87 to 85 mm and her cheek section fills out from 119 to 122 mm.
+
+The imported neutral head and all 28 expression shapes matched the source at every vertex used by the mesh. Across 25,018 recorded speech poses at 60 Hz for the eight speaking roles, the adjacent points stayed in order with at least 4.79 mm of the initial 5 mm vertical separation. The check measures local distortion. View the portrait pairs and the performances to judge the shape in perspective.
+
+Run `tools/mithila/figure/jawline.py` with one or more folders in the figure cache containing the matching data from `compare_faces.gd` and `verify_speech.gd`. Each role should be present in just one folder.
+
+## Motion under load
+
+I followed two narrow rings of skin on each arm through the animated poses. Each ring starts where the resting model intersects a plane 400 or 570 mm from the centre of the body. The intersections stay attached to the same triangle edges through the recorded bone matrices. This tests whether the fuller arms stay full as the elbows bend.
+
+The 333,779 pose samples include takes for all eight main and supporting performers, two costumes for Sita and a separate retry test for the bow. Across the four rings, the smallest circumference was 94.35% of its resting value and the largest was 101.84%. The lowest value for Rama was 94.86%, for Lakshmana 94.47% and for Sita 97.27%. These checks cover the sampled cross sections only.
+
+`tools/mithila/figure/arm_circuits.py` also records the projected area of each ring. The projection varies when a ring bends out of plane. The measurements describe the digital models and have no historical significance.
+
+## Comparing the two builds
+
+Open `exports/Mithila-Character-Review.html` locally. Use the group buttons or arrow keys to move between comparisons. Use the slider to reveal either side of the frame, or open a single image to zoom and save it. The gallery includes 21 pairs of fixed poses from Godot and 46 pairs of in-game captures. The original build appears on the left. Gameplay images use a 1920 × 1080 viewport. The internal rendering resolution can change with load. The two builds can be a few frames apart within a gesture.
+
+The three portrait sheets in `exports/ramayana-evidence/mithila-portraits` show the fixed poses above their in-game scenes. The scenery sheet includes the river, market, pool, wedding road and pavilion. After collecting both sets of captures, run `tools/mithila/figure/gallery.cjs` and `sheets.cjs` with Node to regenerate the review. The offline test in `review_check.cjs` decoded all 134 images and checked the four viewing modes at six sizes from 320 × 640 to 1440 × 900.
+
+## Testing the release
+
+Source for the playable build is `f4ce0d03bb7f0f0b669d37418c2afa9a48e39c40`. The Pages release is `80f7987b0a0e77a64053e3aafff841a92261e583`. All 37 live files matched the checked package by byte count and SHA-256, including 851 packed resources. On a fresh browser profile with touch input, the public game opened, entered the first conversation at the ford and restored the same area, objective and coordinates after a reload.
+
+The Windows archive contains the executable and a controls file. Extraction and byte comparisons passed. Tests launched the extracted executable in headless mode. Both route choices reached Chapter I’s ending with 42 objectives and 30 encounters, with 28 puzzles on the western route and 27 on the eastern route. A second pass through the western route kept the dialogue and films, with a simulation step of 1/60 second. The recorded times reflect simulated game time. These checks do not measure graphics performance in the native window.
+
+
+Separate browser tests covered walking, running, turning the camera and advancing a line in the opening conversation. The touch tests turned the viewport during the opening and at the ford, checked pause and resume, opened the map and changed the picture quality. These use browser emulation on the development machine.

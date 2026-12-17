@@ -55,7 +55,9 @@ module.exports=async({page,wait,pause,shot,state,output,button,opt})=>{
    const s=window.ramayanaInputState;
    return s.ready&&s.scene===area&&s.part==='roam'&&s.leg===leg&&!window.mithilaInspection;
   },{area,leg},{timeout:65000});
-  if(site) {
+  // A cold start restores position first. Apply custom camera angles after
+  // the walk exists, as on a repeat shot in an already loaded district.
+  if(site||heading||pitch) {
     await issue(request);
     await page.waitForFunction(()=>!window.mithilaInspection);
   }

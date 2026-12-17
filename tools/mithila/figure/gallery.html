@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Mithila · A portrait study</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#f5e9cf;--accent:#f0bc75;--line:#bda77749;--dim:#bcc5bc;--bg:#0a1212;--moss:#162521;--ratio:16/9}
+body{margin:0;background:radial-gradient(ellipse at 14% 0,#19332f66,transparent 59em),var(--bg);color:var(--ink);font:16px/1.48 "Segoe UI",sans-serif}
+header,nav,.tools,.tabs,.pager,.meta,.title,.caption,.zoomrow,.identity{display:flex;align-items:center;gap:12px}
+header,.title,.tools,.meta,.caption,.zoomrow{justify-content:space-between}
+main{width:min(95vw,2150px);margin:auto;padding:22px 0 24px}
+.identity,.eyebrow,.folio,.label{color:var(--accent);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.17em}
+.identity svg{width:38px;fill:none;stroke:currentColor;stroke-width:1.4}
+h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.16;margin:0}
+h1{font-size:clamp(28px,3.2vw,55px);letter-spacing:-.019em}
+h2{font-size:clamp(24px,2vw,36px)}
+p{margin:0}
+header{padding-bottom:7px}
+.title{margin-bottom:19px}
+a{color:var(--accent);font-size:14px;text-underline-offset:5px;text-decoration-color:#b88755}
+a:hover{color:white}
+button,select{font:inherit;color:var(--ink);background:var(--moss);cursor:pointer;border:1px solid var(--line);border-radius:6px;min-height:43px;padding:8px 15px;line-height:1.25}
+button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed=true]{background:#eac08b;border-color:#f6d299;color:#10211e}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffe6b7;outline-offset:3px}
+nav{gap:6px;flex-wrap:wrap}
+nav button{background:transparent;font-size:15px;min-width:94px}
+.tools{flex-wrap:wrap;border-top:1px solid var(--line);padding:14px 0 12px}
+.tabs,.pager{gap:6px}
+.pager{flex:1;max-width:490px;min-width:0}
+.pager button{font-size:20px;padding:6px 15px}
+select{min-width:0;flex:1}
+.tabs button{font-size:14px}
+.folio{font-variant-numeric:tabular-nums;white-space:nowrap}
+#stage{position:relative;margin:auto;--fraction:50%;width:100%}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;position:relative}
+figure{margin:0;min-width:0;position:relative}
+.open{padding:0;display:block;width:100%;border:0;cursor:zoom-in;background:transparent}
+img{display:block}
+.open img{width:100%;height:auto;aspect-ratio:var(--ratio);object-fit:contain;border-radius:5px;background:#080f0f}
+#stage[data-model=yes]{max-width:min(1320px,132vh)}
+#stage[data-layout=old],#stage[data-layout=new],#stage[data-layout=wipe]{max-width:min(1450px,115vh)}
+#stage[data-model=yes]:not([data-layout=pair]){max-width:min(900px,70vh)}
+#stage:not([data-layout=pair]) .shots{display:block}
+#stage[data-layout=old] .new,#stage[data-layout=new] .old{display:none}
+.badge{position:absolute;left:10px;bottom:11px;color:#fff3d8;letter-spacing:.14em;background:#091412d9;font-weight:600;text-transform:uppercase;padding:5px 9px;border-radius:3px;font-size:12px;pointer-events:none;border:1px solid var(--line)}
+.new .badge{left:auto;right:10px}
+[data-layout=wipe] .new{position:absolute;inset:0;clip-path:inset(0 0 0 var(--fraction))}
+#slider,.divider{display:none}
+[data-layout=wipe] #slider{display:block;position:absolute;inset:0;z-index:4;width:100%;height:100%;opacity:.001;cursor:ew-resize;margin:0;touch-action:pan-y}
+[data-layout=wipe] .divider{display:block;position:absolute;top:0;bottom:0;left:var(--fraction);width:2px;background:#f5d59e;box-shadow:0 0 4px #091510;pointer-events:none}
+.divider span{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:20px;border:1px solid #ecc48a;background:#152825;border-radius:100%;display:grid;place-items:center;width:39px;height:39px}
+#slider:focus-visible+.divider span{outline:3px solid white}
+[data-layout=wipe] .shots{overflow:hidden;border-radius:5px}
+.meta{padding:9px 0 4px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+#source{color:var(--accent)}
+.caption{margin-top:12px;align-items:flex-start;gap:18px;border-top:1px solid var(--line);padding:15px 0}
+.caption p{max-width:70ch;color:#d6ddd3}
+footer{color:var(--dim);font-size:13px;max-width:124ch}
+footer p+p{margin-top:6px}
+dialog{background:#091412;border:1px solid var(--line);max-width:99vw;max-height:99dvh;border-radius:6px;padding:8px}
+dialog::backdrop{background:#030706f5}
+dialog img{max-width:calc(98vw - 20px);max-height:calc(98dvh - 94px);margin:auto;object-fit:contain}
+.zoomrow{padding:8px 0 0}
+.zoomrow button{padding-inline:12px}
+#zoomTitle{font-size:15px}
+@media(max-width:1050px){.title{align-items:flex-start;flex-direction:column}.tools{gap:8px}.tabs{gap:4px}.tabs button{padding-inline:11px}.caption{display:block}.caption p{margin-top:6px}}
+@media(max-width:800px){main{padding-top:10px}.title{gap:10px;margin-bottom:12px}nav{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{font-size:13px;padding:6px 1px;min-width:0}.tabs,.pager{max-width:100%;flex-basis:100%}.tabs{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.tabs button{padding-inline:3px}select{font-size:15px}.folio{font-size:11px;letter-spacing:.12em}.identity{gap:5px;font-size:11px}.identity svg{width:30px}.meta{font-size:12px;gap:4px}.tools{padding:10px 0}.badge{font-size:10px;padding:4px 6px}.zoomrow{flex-wrap:wrap}.zoomrow p{width:100%}}
+@media(max-width:640px) and (orientation:portrait){[data-layout=pair] .shots{grid-template-columns:1fr;gap:8px}nav{grid-template-columns:repeat(6,1fr)}nav button{grid-column:span 2}nav button:nth-child(n+4){grid-column:span 3}.meta{display:grid;grid-template-columns:1fr;gap:2px}.caption{margin-top:6px;padding:9px 0}.zoomrow{gap:4px}.zoomrow button{font-size:14px}}
+@media(max-width:430px){.identity{font-size:10px;letter-spacing:.11em}header a{font-size:12px}.title h1{font-size:27px}.pager button{padding:5px 10px}.pager{gap:4px}.folio{letter-spacing:.04em}.tabs button{font-size:13px}select{font-size:14px;padding-inline:4px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="identity">
+<svg viewBox="0 0 48 38" aria-hidden="true"><path d="M24 2Q8 22 24 33Q40 22 24 2ZM24 33Q8 30 7 10Q14 12 18 18M24 33Q40 30 41 10Q34 12 30 18M4 34H44M16 31Q6 29 2 22L9 23M32 31Q42 29 46 22L39 23"/></svg>
+Ramayana · Chapter I</div>
+<a href="https://deba-maity.github.io/asphalt/ramayana/" rel="noopener" target="_blank">Play Mithila ↗</a>
+</header>
+<div class="title"><h1>A portrait of Mithila</h1><nav id="groups" aria-label="Character or setting"></nav></div>
+<section aria-label="Compare Chapter I">
+<div class="tools">
+<div class="pager">
+<button id="prev" aria-label="Previous pair">←</button>
+<select id="list" aria-label="Choose a view"></select>
+<button id="next" aria-label="Next pair">→</button>
+<span class="folio" id="count"></span>
+</div>
+<div class="tabs" role="group" aria-label="Comparison layout">
+<button data-view="pair">Together</button><button data-view="wipe">Slider</button><button data-view="old">Before</button><button data-view="new">After</button>
+</div>
+</div>
+<div id="stage" data-layout="pair">
+<div class="shots">
+<figure class="old"><button class="open"><img id="old" alt="Before"></button><figcaption class="badge">Before</figcaption></figure>
+<figure class="new"><button class="open"><img id="new" alt="After"></button><figcaption class="badge">After</figcaption></figure>
+<input type="range" min="0" max="100" value="50" id="slider" aria-label="Move the divider between before and after">
+<div class="divider"><span>↔</span></div>
+</div>
+<div class="meta"><span id="source"></span><span id="render"></span></div>
+</div>
+<div class="caption"><h2 id="heading" aria-live="polite"></h2><p id="note"></p></div>
+</section>
+<footer>
+<p>Studio views use the game models in the same pose, lighting and camera. Chapter views show the same story moment in each build. Gestures and adaptive render sizes can vary.</p>
+<p>Open a picture to enlarge it. Use ← and → to change views, B to switch builds and Esc to return. In Slider mode, drag the divider to compare.</p>
+</footer>
+</main>
+<dialog id="zoom" aria-labelledby="zoomTitle">
+<img id="full" alt="">
+<div class="zoomrow"><p id="zoomTitle"></p><a id="save" download>Save picture</a><button id="flip">See after</button><button id="close">Close</button></div>
+</dialog>
+<script id="records" type="application/json">[[PAIRS]]</script>
+<script>
+"use strict"
+const byId=id=>document.getElementById(id)
+const pairs=JSON.parse(byId("records").textContent)
+byId("records").remove()
+const stage=byId("stage"), list=byId("list"), slider=byId("slider"), zoom=byId("zoom")
+let current=0,focusSide=1,layout="pair"
+let group
+pairs.forEach((p,i)=>{
+  if(group?.label!==p.group){
+    group=document.createElement("optgroup")
+    group.label=p.group
+    list.append(group)
+    const button=document.createElement("button")
+    button.textContent=p.group
+    button.onclick=()=>show(i)
+    byId("groups").append(button)
+  }
+  group.append(new Option(p.title,i))
+})
+function show(n){
+  current=(n+pairs.length)%pairs.length
+  const p=pairs[current]
+  list.value=current
+  byId("count").textContent=String(current+1).padStart(2,"0")+" / "+pairs.length
+  byId("heading").textContent=p.title
+  byId("note").textContent=p.note
+  byId("source").textContent=p.pose?"Godot studio · Fixed pose":"Chapter I · Browser capture"
+  stage.dataset.model=p.pose?"yes":"no"
+  stage.style.setProperty("--ratio",p.pose?"64/59":"16/9")
+  byId("render").textContent=p.pose?p.files[0].render+" per render":"Internal resolution · "+p.files.map(f=>f.render).join("  /  ")
+  for(const item of byId("groups").children)item.setAttribute("aria-pressed",String(item.textContent===p.group))
+  for(const [side,id] of ["old","new"].entries()){
+    const image=byId(id)
+    image.alt=p.group+" · "+p.title+" · "+(side?"After":"Before")
+    image.src=p.files[side].src
+  }
+  if(zoom.open)enlarge(focusSide)
+}
+function enlarge(side){
+  focusSide=side
+  const pic=byId(side?"new":"old")
+  byId("full").src=pic.src
+  byId("full").alt=pic.alt
+  byId("zoomTitle").textContent=pic.alt
+  byId("flip").textContent=side?"See before":"See after"
+  byId("save").href=pic.src
+  byId("save").download="Mithila-"+pairs[current].key.replaceAll("/","-")+(side?"-after":"-before")+(pairs[current].pose?".png":".jpg")
+  if(!zoom.open)zoom.showModal()
+}
+function mode(which){
+  stage.dataset.layout=layout=which
+  for(const button of document.querySelectorAll("[data-view]"))button.setAttribute("aria-pressed",button.dataset.view===which)
+  for(const button of document.querySelectorAll(".open"))button.tabIndex=layout==="wipe"?-1:0
+}
+byId("prev").onclick=()=>show(current-1)
+byId("next").onclick=()=>show(current+1)
+list.onchange=()=>show(Number(list.value))
+for(const button of document.querySelectorAll("[data-view]"))button.onclick=()=>mode(button.dataset.view)
+slider.oninput=()=>stage.style.setProperty("--fraction",slider.value+"%")
+for(const [i,button] of [...document.querySelectorAll(".open")].entries())button.onclick=()=>enlarge(i)
+byId("flip").onclick=()=>enlarge(1-focusSide)
+byId("close").onclick=()=>zoom.close()
+zoom.onclick=e=>{if(e.target===zoom||e.target===byId("full"))zoom.close()}
+window.onkeydown=e=>{
+  if(e.metaKey||e.altKey||e.ctrlKey||e.target===list||(e.target===slider&&e.key.startsWith('Arrow')))return
+  if(e.key==="ArrowLeft")show(current-1)
+  if(e.key==="ArrowRight")show(current+1)
+  if(e.key.toLowerCase()==="b")zoom.open?enlarge(1-focusSide):mode(layout==="old"?"new":"old")
+}
+mode("pair")
+show(0)
+</script>
+</body>
+</html>
