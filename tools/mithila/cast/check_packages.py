@@ -42,6 +42,22 @@ def check(target):
     assert set(names)==other
     original=parse((released/'index.pck').read_bytes())
     assert {key:item[1] for key,item in original.items()}==unpacked
+    for path in original:
+        assert not re.search(r'/(board|craft|business|rounds)\.gd[.c]', path), path
+        assert not re.search(r'/(promise-(?:note\d+|reed|drum|water|stream|bells))\.ogg', path), path
+    scenes=json.loads(original['voices/procession.json'][0])
+    routes=json.loads(original['voices/quarters.json'][0])['routes']
+    used={'vow'}
+    for area in routes.values():
+        for row in area:
+            for destination in row.get('options',[row]):
+                assert destination['task'] in {'practice','bridge','stones','sluice',''}
+                if destination['scene']:
+                    used.add(destination['scene'])
+    assert set(scenes)==used and len(scenes['palace'])==1
+    for lines in scenes.values():
+        for line in lines:
+            assert 'voices/'+line[2]+'.ogg.import' in original, line[2]
     for name in sorted(other):
         file=target/name
         assert not file.is_symlink() and file.resolve().is_relative_to(target.resolve())

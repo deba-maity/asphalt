@@ -11,6 +11,17 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
     }
     if (!$lock) { throw 'Another Mithila import is still running.' }
     try {
+        # The offline motion tools still reference earlier takes. Ship only
+        # the spoken lines used by the current walk and the wedding film.
+        $dialogue = Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $source 'voices/procession.json') | ConvertFrom-Json
+        $scriptLines = [ordered]@{}
+        $takes = @{}
+        foreach ($scene in 'gates','threshold','city','palace','pool','blue','assembly','return','evening','father','escort','household','vow') {
+            $lines = $dialogue.$scene
+            if ($scene -eq 'palace') { $lines = ,$lines[0] }
+            $scriptLines[$scene]=$lines
+            foreach ($line in $lines) { $takes[$line[2]]=$true }
+        }
         $files = @(
             foreach ($folder in 'mithila/space','credits') {
                 Get-ChildItem -LiteralPath (Join-Path $source $folder) -File -Recurse |
@@ -24,9 +35,9 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
                 }
             }
             Get-ChildItem -LiteralPath (Join-Path $source 'voices') -File |
-                Where-Object { $_.Name -match '^(procession\.json$|quarters\.json$|promise|road-|janaka-|thunder-|wedding-|performances\.json$)' }
+                Where-Object { $_.Name -match '^(procession\.json$|quarters\.json$|road-|janaka-|thunder-|wedding-|performances\.json$)' -or $takes.ContainsKey(($_.Name -split '\.')[0]) }
             Get-ChildItem -LiteralPath (Join-Path $source 'audio') -File |
-                Where-Object { $_.Name -match '^(promise-.*|river-road|stone-step|leaf-step|loose|bow-creak|bow-thunder|gold-between-trees)\.' }
+                Where-Object { $_.Name -match '^(promise-(?:arrival|breeze|chirp[0-3]|current|outflow|tumble|fire|garden|lights|kindle)|river-road|stone-step|leaf-step|loose|bow-creak|bow-thunder|gold-between-trees)\.' }
         )
         $manifest = Join-Path $cache 'import.json'
         $prior = @{}
@@ -45,12 +56,15 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             if ($StreamTextures -and $file.Name -match '^(?:road-rama-head|(?:lakshmana|sita|vishvamitra|janaka|dasharatha|bharata|kaikeyi|ketu|malini)-portrait)\.glb(?:\.import)?$') { continue }
             $target = Join-Path $project $relative
             $digest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+            if ($file.Name -eq 'procession.json') { $digest = 'routes1-' + $digest }
             $forWeb = $StreamTextures -and $relative -match '\.webp\.import$' -and $relative -notmatch 'title\.webp|normal\.webp'
             if ($forWeb) { $digest = 'web1-' + $digest }
             $current[$relative]=$digest
             if ($prior[$relative] -eq $digest -and (Test-Path -LiteralPath $target -PathType Leaf)) { continue }
             [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
-            if ($forWeb) {
+            if ($file.Name -eq 'procession.json') {
+                [IO.File]::WriteAllText($target,($scriptLines | ConvertTo-Json -Depth 6 -Compress))
+            } elseif ($forWeb) {
                 # Keep native pixel dimensions and mip chains. Use the WebP importer
                 # on the staging copy so Windows and editor assets stay lossless.
                 $quality = if ($relative -match 'face|skin|hair|brocade|silk|goldwork') {'0.955'} else {'0.89'}

@@ -13,7 +13,7 @@ func after_task(w) -> void:
 	w.hero.stop()
 	w.view.resume_render()
 	w.guide.refresh()
-	w.director.audio.effect("promise-stream",-11.)
+	w.director.audio.effect("promise-outflow",-11.)
 	w.district.last_mask=w.crossing
 	w.district.flow_water(0.)
 

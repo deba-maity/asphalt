@@ -196,6 +196,7 @@ func prepare(cache: Dictionary) -> void:
 				var reach:=ring.basis.x.length()*2.58+patch.basis.x.length()*radius
 				if Vector2(centre.x-ring.origin.x,centre.z-ring.origin.z).length_squared()<reach*reach:
 					grass.remove_at(i)
+	if area in ["ford","court"]: falling_leaves()
 	for kind: String in batches: terraces.add(view,root,pieces,kind,batches[kind])
 	if area in ["vigil","court"]:
 		lanterns.set_up(root,layout.lamps,pieces.Ember.mesh,glow_shape,flicker)
@@ -348,3 +349,34 @@ func effects(dt: float,mask: int,step: int,ignition:float=-1.) -> void:
 		carrier.follow()
 	if pipe: woodwind.follow()
 	lanterns.update(area,hero.position,step,wicks,ground,ignition)
+
+func falling_leaves()->void:
+	# One instanced surface for all trees, with no particle simulation on the CPU.
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=512
+	var positions:Array[Vector3]=[]
+	for kind in ["Fig","Mango"]:
+		for stem:Transform3D in batches.get(kind,[]):
+			if absf(stem.origin.x)>52. or absf(stem.origin.z)>82.:continue
+			for i in 6:
+				var angle:=TAU*rng.randf()
+				positions.append(stem.origin+Vector3(cos(angle),0,sin(angle))*rng.randf_range(.57,2.74))
+	if positions.is_empty():return
+	var leaves:=MultiMesh.new()
+	var mesh:=QuadMesh.new()
+	mesh.size=Vector2(1.,.46)
+	leaves.mesh=mesh
+	leaves.transform_format=MultiMesh.TRANSFORM_3D
+	leaves.use_custom_data=true
+	leaves.instance_count=positions.size()
+	for i in positions.size():
+		leaves.set_instance_transform(i,Transform3D(Basis.IDENTITY,positions[i]))
+		leaves.set_instance_custom_data(i,Color(rng.randf(),rng.randf(),rng.randf(),rng.randf()))
+	var layer:=MultiMeshInstance3D.new()
+	layer.multimesh=leaves
+	layer.extra_cull_margin=5.
+	layer.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var paint:=ShaderMaterial.new()
+	paint.shader=preload("res://mithila/space/promise/falling.gdshader")
+	layer.material_override=paint
+	root.add_child(layer)

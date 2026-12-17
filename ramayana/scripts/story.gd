@@ -9,7 +9,7 @@ const CHAPTERS := [
 const ORDER := ["road","janaka","lift","thunder","wedding","boons","departure","sandals","regent","seasons","janasthana","counsel","glint","hunt","cry","stranger","sky","witness","end"]
 # Camera plate, quadrant, location, music, subtitle lines.
 const SCENES := {
-	"road":["mithila",0,"The road to Mithila","river-road",[
+	"road":["mithila",0,"The road to Mithila","promise-breeze",[
 		["Lakshmana","Yesterday we guarded your fire. Today you have us walking towards another king’s.",5.1],
 		["Vishvamitra","Janaka is holding a sacrifice. We shall be his guests. See the pale line above the river? That is Mithila.",6.4],
 		["Rama","And the bow the travellers spoke of?",3.6],

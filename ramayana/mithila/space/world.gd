@@ -335,6 +335,14 @@ func sync_shadow(id: String) -> void:
 func axes(input: Vector2) -> Vector3:
 	return Vector3(cos(yaw)*input.x+sin(yaw)*input.y,0.,-sin(yaw)*input.x+cos(yaw)*input.y)
 
+func sprinting(raw:Vector2)->bool:
+	if Input.is_physical_key_pressed(KEY_SHIFT):return true
+	if move_finger>=0 and raw.length()>.84:return true
+	for pad in Input.get_connected_joypads():
+		if Input.is_joy_button_pressed(pad,JOY_BUTTON_LEFT_STICK):return true
+		if Vector2(Input.get_joy_axis(pad,JOY_AXIS_LEFT_X),Input.get_joy_axis(pad,JOY_AXIS_LEFT_Y)).length()>.88:return true
+	return false
+
 func movement() -> Vector2:
 	var right:=Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
 	var left:=Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)

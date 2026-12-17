@@ -8,7 +8,7 @@ const HUD=preload("res://mithila/space/promise/guide.gd")
 const ACT=preload("res://mithila/space/promise/blocking.gd")
 const NAMES:={"ford":"The river crossing","city":"The procession","court":"The palace gardens","vigil":"The wedding road"}
 const NEXT:={"ford":"city","city":"court","court":"janaka","vigil":"wedding"}
-const MUS:={"ford":"water","city":"bells","court":"garden","vigil":"lights"}
+const MUS:={"ford":"breeze","city":"breeze","court":"breeze","vigil":"lights"}
 const REACH:=2.57
 var archery:=preload("res://mithila/space/promise/archery.gd").new()
 var district:=GARDENS.new()
@@ -63,6 +63,26 @@ var goal:=Vector2.INF
 var stuck_for:=0.
 var solved_here: Dictionary={}
 var step_sum:=0.
+var optional_range:=false
+var return_pose:=Transform3D.IDENTITY
+var saved_camera:=Vector3.ZERO
+var current:AudioStreamPlayer
+var next_call:=randf_range(5.,11.)
+var bird_call:=randi_range(0,3)
+
+func listen(dt:float)->void:
+	if current:
+		var bank:=INF
+		for span in district.layout.water:
+			bank=minf(bank,absf(hero.position.z-clampf(hero.position.z,span[0],span[1])))
+		var gain:float=(1.-smoothstep(.0,14.,bank))*(.08 if phase=="scene" or phase=="reveal" else .2)
+		current.volume_linear=lerpf(current.volume_linear,gain,1.-exp(-3.*dt))
+	if area not in ["ford","court"] or phase!="roam":return
+	next_call-=dt
+	if next_call<=0.:
+		bird_call=(bird_call+randi_range(1,3))%4
+		director.audio.effect("promise-chirp%d"%bird_call,randf_range(-20.,-15.),randf_range(.93,1.05))
+		next_call=randf_range(11.,26.)
 
 func begin(owner_director,id: String) -> void:
 	director=owner_director
@@ -134,7 +154,15 @@ func prepare() -> void:
 		view.pitch=.19
 		view.distance=3.81
 		acting.start(self)
-		if area=="ford": archery.build(self)
+		if area=="ford":
+			archery.build(self)
+			current=AudioStreamPlayer.new()
+			add_child(current)
+			var recording:=load("res://audio/promise-current.ogg") as AudioStreamOggVorbis
+			recording.loop=true
+			current.stream=recording
+			current.volume_db=-65.
+			current.play()
 		choose_objective(true)
 		district.birds.arrive(district.root,area,paths)
 		preview.load_stage(self)
@@ -213,14 +241,21 @@ func destination_velocity(dt:float) -> Vector3:
 	while steer_to.size()>1 and at().distance_to(steer_to[0])<.43:
 		steer_to.remove_at(0)
 	var vector:=steer_to[0]-at()
-	var speed:=minf(3.14,at().distance_to(goal)*2.9)
+	var speed:=minf(hero.SPRINT,at().distance_to(goal)*3.4)
 	if steer_to.size()>1:speed=minf(speed,maxf(1.25,vector.length()*2.))
 	return place(vector.normalized())*speed
 
+func roll()->void:
+	if not is_walking() or not ready_to_play:return
+	if hero.start_roll(view.axes(view.movement()),PATHS.LIMITS,clock):
+		steer_to.clear()
+		director.audio.effect("promise-tumble",-12.)
+
 func toggle_map() -> void:
-	if phase!="roam": return
+	if phase!="roam" or hero.rolling: return
 	steer_to.clear()
 	show_map=not show_map
+	if current: current.stream_paused=show_map
 	hero.stop()
 	view.hold()
 	if not show_map: view.resume_render()
@@ -234,6 +269,12 @@ func message_for(words: String,duration:=3.4) -> void:
 	message=words
 	toast_clock=duration
 
+func nearby_range()->int:
+	if not ready_to_play or area!="ford" or leg==0 or phase!="roam":return 0
+	if at().distance_to(Vector2(0,78))<3.3:return 1
+	if leg==3 and at().distance_to(archery.WOOD.FAR_LINE)<3.85:return 2
+	return 0
+
 func action() -> void:
 	if not ready_to_play or director.mode!="travel" or interact_lock>0.: return
 	if phase=="reveal":
@@ -245,7 +286,14 @@ func action() -> void:
 	if show_map:
 		toggle_map()
 		return
-	if phase!="roam": return
+	if phase!="roam" or hero.rolling: return
+	var station:=nearby_range()
+	if station!=0:
+		optional_range=true
+		return_pose=hero.transform
+		saved_camera=Vector3(view.yaw,view.pitch,view.distance)
+		start_shooting(false,station==2)
+		return
 	if distance>REACH:
 		arrows=true
 		message_for("Follow the gold trail to "+target.title+".")
@@ -296,18 +344,40 @@ func end_scene() -> void:
 
 func do_task() -> void:
 	if target.task in ["practice","sluice"]:
-		phase="range"
-		view.hold()
-		view.resume_render()
-		hero.stop()
-		archery.begin(target.task=="sluice")
-		guide.refresh()
+		start_shooting(target.task=="sluice",false)
 	else:
 		complete_objective()
+
+func start_shooting(gate:bool,swinging:bool)->void:
+	steer_to.clear()
+	phase="range"
+	view.hold()
+	view.resume_render()
+	hero.stop()
+	archery.begin(gate,swinging)
+	guide.refresh()
 
 func finish_shooting(skipped:=false) -> void:
 	if phase!="range" or (skipped and archery.sluice): return
 	archery.end()
+	if optional_range:
+		optional_range=false
+		phase="roam"
+		hero.transform=return_pose
+		view.yaw=saved_camera.x
+		view.pitch=saved_camera.y
+		view.distance=saved_camera.z
+		view.frame_orbit(hero.position,0.,true)
+		interact_lock=.36
+		if not skipped:
+			var key:="swing_best" if archery.moving else "score"
+			var best:=maxi(archery.score,int(chosen.get(key,0)))
+			if key=="score" and archery.score>=best:chosen["shots"]=archery.shots
+			chosen[key]=best
+			message_for("Range   %d / 30      ·      Best   %d / 30"%[archery.score,best])
+			checkpoint()
+		guide.refresh()
+		return
 	var sluice: bool=archery.sluice
 	if sluice:
 		crossing|=2
@@ -322,7 +392,7 @@ func finish_shooting(skipped:=false) -> void:
 		view.recenter()
 		view.distance=3.81
 		view.frame_orbit(hero.position,0.,true)
-		message_for("Left side to move   ·   Right side to look or tap the ground" if touch else "WASD or click ground   ·   Shift to run   ·   Drag to look   ·   Wheel to zoom",7.)
+		message_for("Push left stick fully to sprint   ·   Drag right to look or tap the ground" if touch else "WASD or click ground   ·   Shift to sprint   ·   R to roll   ·   Drag to look",7.)
 
 func complete_objective() -> void:
 	var previous: String=target.title
@@ -352,6 +422,8 @@ func tick(dt: float) -> void:
 	toast_clock-=dt
 	interact_lock-=dt
 	if show_map: return
+	listen(dt)
+	if area=="ford" and not (phase=="range" and archery.moving):archery.swing(dt)
 	if phase=="range":
 		archery.tick(dt)
 		district.effects(dt,crossing,step_id())
@@ -374,9 +446,8 @@ func tick(dt: float) -> void:
 		acting.portrait.plane.hide()
 		guide_time+=dt
 		var raw: Vector2=manual_move if test_move else view.movement()
-		var running: bool=Input.is_physical_key_pressed(KEY_SHIFT) or (view.move_finger>=0 and raw.length()>.90)
-		if Input.get_connected_joypads().size() and Input.is_joy_button_pressed(Input.get_connected_joypads()[0],JOY_BUTTON_LEFT_STICK): running=true
-		var velocity: Vector3=view.axes(raw)*(3.20 if running else 1.43)
+		var running:=view.sprinting(raw)
+		var velocity:Vector3=view.axes(raw)*(hero.SPRINT if running else 1.62)
 		hero.cautious=area=="ford" and hero.position.x>26. and hero.position.z<40.55 and hero.position.z>23.61
 		if raw.length()>.05: steer_to.clear()
 		elif not steer_to.is_empty():
@@ -390,7 +461,7 @@ func tick(dt: float) -> void:
 		if hero.step_side!="":
 			var effect: String="leaf-step" if area=="ford" else "stone-step"
 			director.audio.effect(effect,-21. if running else -24.,.96 if hero.step_side=="l" else 1.04)
-		if hero.travelling or hero.pivot_span>0. or view.hand_drag or view.orbit_finger>=0:
+		if hero.rolling or hero.travelling or hero.pivot_span>0. or view.hand_drag or view.orbit_finger>=0:
 			director.played_seconds+=dt
 		step_sum+=hero.position.distance_to(before)
 		if footpath.is_empty() or hero.position.distance_squared_to(footpath[-1])>.095:
@@ -420,6 +491,7 @@ func handle(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
 		if event.echo: return
 		match event.keycode:
+			KEY_R: roll()
 			KEY_M,KEY_TAB: toggle_map()
 			KEY_G,KEY_H: toggle_path()
 			KEY_V: view.recenter()
@@ -429,6 +501,7 @@ func handle(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	if event is InputEventJoypadButton and event.pressed:
 		match event.button_index:
+			JOY_BUTTON_B: roll()
 			JOY_BUTTON_A: action()
 			JOY_BUTTON_X: end_scene()
 			JOY_BUTTON_BACK: toggle_map()
@@ -481,14 +554,16 @@ func handle(event: InputEvent) -> void:
 			view.look(event.relative)
 
 func suspend() -> void:
+	if current: current.stream_paused=true
 	steer_to.clear()
 	press_at=Vector2.INF
 	if phase=="range": archery.cancel()
 	view.hold()
-	if hero: hero.stop()
+	if hero and not hero.rolling: hero.stop()
 	hide()
 
 func resume() -> void:
+	if current: current.stream_paused=show_map
 	show()
 	move_to_front()
 	view.resume_render()

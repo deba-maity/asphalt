@@ -52,6 +52,11 @@ func snapshot() -> Dictionary:
 			data.camera=camera_info(w.view)
 			data.surface=surface_info(w.view)
 			data.rig=player_info(w.hero)
+			data.station=w.nearby_range()
+			data.rolling=w.hero.rolling
+			data.roll_age=w.hero.roll_age
+			data.walk_speed=w.hero.velocity.length()
+			if w.current:data.water_gain=w.current.volume_linear
 			data.map=w.show_map
 			data.time=w.acting_clock
 			data.film=director.directed_seconds
@@ -71,6 +76,7 @@ func snapshot() -> Dictionary:
 					if not w.archery.hit[i]: data.targets.append(pair(w.archery.projected(i)))
 				data.fire=w.archery.release_time<0. and not w.archery.pending
 				data.score=w.archery.score
+				data.hits=w.archery.hits
 				data.pull=w.archery.pull
 				data.shots=w.archery.shots
 			data.stats=[Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)]

@@ -47,7 +47,15 @@ module.exports=async ({page,wait,pause,shot,state,button,width,height,touch,opt,
  await shot('three-hits');
  await wait(()=>window.ramayanaInputState.leg===1);
  await pause(380);await shot('trail');
+ assert((await state()).water_gain<.01,'Audible water at the starting line');
  if(touch){
+   await button('Map');await pause(300);await shot('map');await button('Close');await pause(390);
+   await button('Bow practice');await wait(()=>window.ramayanaInputState.part==='range');
+   await button('Leave range');await wait(()=>window.ramayanaInputState.part==='roam');
+   await pause(480);
+   await button('Roll');await wait(()=>window.ramayanaInputState.rolling);await shot('tuck');
+   await wait(()=>!window.ramayanaInputState.rolling);
+   assert((await state()).hero[2]<75,'Touch roll failed');
    const s=await state();
    await tap([.625,.71]);
    await pause(1070);
@@ -62,6 +70,8 @@ module.exports=async ({page,wait,pause,shot,state,button,width,height,touch,opt,
    await pause(2600);await page.keyboard.up('a');await pause(360);
    const s=await state();
    assert(s.hero[0]<-4,'Did not reach tree');
+   await page.keyboard.press('r');await pause(320);
+   assert(!(await state()).rolling,'Rolling through a tree');
    await page.mouse.move(width*.65,height*.36);
    await page.mouse.down();
    await page.mouse.move(width*.65+1.57/.005*width/s.logical[0],height*.36,{steps:11});
@@ -85,6 +95,43 @@ module.exports=async ({page,wait,pause,shot,state,button,width,height,touch,opt,
    await pause(2440);await shot('drain');
    await wait(()=>window.ramayanaInputState.part==='roam');
    await pause(510);await shot('cross');await check('cross');
+   const bank=await state();
+   assert(bank.water_gain>.08,'No river near the bank');
+   await page.keyboard.down('Shift'); await page.keyboard.down('w');
+   await wait(()=>window.ramayanaInputState.rig.clip==='agile/Sprint'&&window.ramayanaInputState.walk_speed>5.5,9000);
+   log('sprint '+(await state()).walk_speed);
+   await shot('sprint');
+   await page.keyboard.press('r');
+   await wait(()=>window.ramayanaInputState.rolling,5000);
+   await wait(()=>window.ramayanaInputState.roll_age>.23,5000);
+   await shot('tuck');
+   await wait(()=>!window.ramayanaInputState.rolling,5000);
+   await shot('recovery');
+   await wait(()=>window.ramayanaInputState.hero[2]<-21.8,30000);
+   await page.keyboard.up('w');await page.keyboard.up('Shift');await pause(700);
+   const arrival=await state();
+   log('station '+arrival.hero+' '+arrival.station);
+   assert.equal(arrival.station,2);
+   await shot('second-line');
+   await page.keyboard.press('e');await wait(()=>window.ramayanaInputState.part==='range',6000);
+   await pause(420);await shot('pendulum');
+   for(let n=0;n<10;n++){
+     await wait(()=>window.ramayanaInputState.fire||window.ramayanaInputState.part==='roam',7000);
+     const start=await state();
+     if(start.part==='roam')break;
+     const x=start.targets[0][0];await pause(150);
+     const live=await state(),point=live.targets[0];
+     const dx=point[0]-x;
+     point[0]+=Math.sign(dx)*.058;
+     await tap(point);
+     await wait(()=>!window.ramayanaInputState.fire,3000);
+     await pause(450);
+   }
+   await wait(()=>window.ramayanaInputState.part==='roam',6000);
+   const end=await state();
+   assert.equal(end.leg,3);
+   assert(Math.hypot(...end.hero.map((v,i)=>v-arrival.hero[i]))<.06,'Practice lost the return point');
+   await shot('return');
  }
  console.log('Passed archery and camera controls');
 };

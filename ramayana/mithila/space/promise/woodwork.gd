@@ -1,6 +1,9 @@
 extends RefCounted
 # Batch each rigid assembly into one surface, including the lashings.
 const MARKS:=[Vector3(-1.63,1.34,70.5),Vector3(1.12,1.55,65.4),Vector3(2.89,1.18,69.94)]
+const FAR_LINE:=Vector2(31,-23)
+const PIVOT:=Vector3(31,3.59,-35)
+const DROP:=Vector3(0,-2.21,.115)
 const PIN:=Vector3(34.52,1.51,1.41)
 const OAK:=Color("764226")
 const DARK:=Color("45281c")
@@ -67,6 +70,31 @@ static func target(parent:Node3D,p:Vector3) -> Node3D:
 			for pt in [a*r,a*inner,b*r,a*inner,b*inner,b*r]:
 				face.surface.add_vertex(pt+Vector3.BACK*.008)
 	return face.finish(root)
+
+static func swinging_target(root:Node3D,disc:MeshInstance3D)->Node3D:
+	var frame:=new()
+	for sign_x in [-1.,1.]:
+		var top:Vector3=PIVOT+Vector3.RIGHT*2.41*sign_x
+		for sign_z in [-1.,1.]:
+			frame.beam(Vector3(top.x,0,top.z+sign_z*.91),top,.091,OAK)
+		frame.beam(top-Vector3.UP*.73,top-Vector3.RIGHT*sign_x*.83,.066,DARK)
+		frame.bands(top-Vector3.UP*.22,.126)
+	frame.beam(PIVOT-Vector3.RIGHT*2.72,PIVOT+Vector3.RIGHT*2.72,.11,OAK)
+	# A brass line embedded in the earth marks the archers' stance.
+	var p:=Vector3(FAR_LINE.x,.022,FAR_LINE.y)
+	frame.beam(p-Vector3.RIGHT*1.33,p+Vector3.RIGHT*1.33,.026,GILT)
+	frame.finish(root)
+	var arm:=new()
+	arm.beam(Vector3.ZERO,DROP,.045,ROPE)
+	arm.beam(Vector3.FORWARD*.13,Vector3.BACK*.18,.154,GILT)
+	var hinge:=arm.finish(root)
+	hinge.position=PIVOT
+	var board:=MeshInstance3D.new()
+	board.mesh=disc.mesh
+	board.visibility_range_end=56.
+	board.position=DROP
+	hinge.add_child(board)
+	return board
 
 static func crossing(d) -> void:
 	var fixed:=new()

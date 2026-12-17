@@ -6,6 +6,9 @@ const CREAM:=Color("fdf2d9")
 const MUTED:=Color("c8d0c1")
 const GOLD:=Color("f3ca79")
 const MINT:=Color("92dbc7")
+var atlas:=preload("res://mithila/space/promise/atlas.gd").new()
+var map_sheet:=false
+var map_texture:TextureRect
 var walk
 var hud
 var button_map: Button
@@ -13,6 +16,7 @@ var button_pause: Button
 var button_skip: Button
 var button_help: Button
 var button_act: Button
+var button_roll:Button
 var button_look: Button
 var controls: Array[Button]=[]
 var fill:=.0
@@ -37,6 +41,7 @@ func build(journey) -> void:
 	button_skip=btn("Skip scene",walk.end_scene)
 	button_act=btn("E   ·   Interact",walk.action,true)
 	button_help=btn("Guide",walk.toggle_path)
+	button_roll=btn("Roll",walk.roll)
 	button_look=btn("Centre",walk.view.recenter)
 	refresh()
 	resized.connect(refresh)
@@ -82,17 +87,24 @@ func refresh() -> void:
 	var free: bool=walk.phase=="roam"
 	var cinema: bool=walk.phase=="scene"
 	var opened: bool=walk.show_map
-	var can: bool=free and walk.distance<=walk.REACH and walk.options.size()==1 and not opened
+	if opened and not is_instance_valid(map_texture):render_map()
+	if not opened and is_instance_valid(map_texture):
+		map_texture.queue_free()
+		map_texture=null
+	var station:int=walk.nearby_range()
+	var can: bool=free and (station!=0 or (walk.distance<=walk.REACH and walk.options.size()==1)) and not opened
 	var h:=71. if walk.touch else 48.
 	set_btn(button_pause,size.x-124,24,100,h,true)
-	set_btn(button_skip,size.x-275,24,142,h,cinema or walk.phase=="reveal" or (walk.phase=="range" and not walk.archery.sluice),"Skip practice" if walk.phase=="range" else "Skip scene")
+	set_btn(button_skip,size.x-275,24,142,h,cinema or walk.phase=="reveal" or (walk.phase=="range" and not walk.archery.sluice),("Leave range" if walk.optional_range else "Skip practice") if walk.phase=="range" else "Skip scene")
 	set_btn(button_map,size.x-244,24,110,h,free,"Close" if opened else "Map")
-	set_btn(button_help,size.x-376,24,122,h,free,"Hide trail" if walk.arrows else "Guide")
+	set_btn(button_help,size.x-376,24,122,h,free and not opened,"Hide trail" if walk.arrows else "Guide")
+	set_btn(button_roll,size.x-180,size.y-205,142,72 if walk.touch else 56,free and not opened,"Roll" if walk.touch else "Roll    [R]")
 	set_btn(button_look,size.x-247,size.y-109,208,72,free and not opened and not can,"Centre view" if walk.touch else "Centre view   [V]")
 	if cinema:
 		set_btn(button_act,size.x-135,size.y-97,109,72 if walk.touch else 54,true,"Next")
 	else:
 		var main_label: String="Draw bow" if walk.target.get("task","")=="practice" else "Interact"
+		if station!=0: main_label="Moving target" if station==2 else "Bow practice"
 		set_btn(button_act,size.x-260,size.y-116,226,78,can,main_label if walk.touch else main_label+"   [E]")
 	queue_redraw()
 
@@ -114,8 +126,31 @@ func strip(box: Rect2) -> void:
 	draw_line(box.position,box.position+Vector2(0,box.size.y),GOLD,3.)
 	draw_line(box.end-Vector2(box.size.x,0),box.end,Color("b2996263"),1.)
 
+func render_map()->void:
+	# Walking is paused here. Rasterise the many paths, labels and tree
+	# crowns once per opening and release their buffer when closed.
+	var canvas:=SubViewport.new()
+	canvas.disable_3d=true
+	canvas.size=Vector2i(1280,720)
+	canvas.render_target_update_mode=SubViewport.UPDATE_ONCE
+	var layer=new()
+	layer.size=Vector2(1280,720)
+	layer.walk=walk
+	layer.map_sheet=true
+	canvas.add_child(layer)
+	map_texture=TextureRect.new()
+	map_texture.add_child(canvas)
+	add_child(map_texture)
+	move_child(map_texture,0)
+	map_texture.texture=canvas.get_texture()
+	map_texture.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	map_texture.set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_MINSIZE)
+
 func _draw() -> void:
 	if not walk: return
+	if map_sheet:
+		atlas.draw(self)
+		return
 	if not walk.ready_to_play:
 		draw_rect(Rect2(Vector2.ZERO,size),INK)
 		var p:=size*.5
@@ -141,7 +176,7 @@ func _draw() -> void:
 		return
 	if walk.phase!="roam": return
 	if walk.show_map:
-		map()
+		draw_rect(Rect2(Vector2.ZERO,size),atlas.OCEAN)
 		return
 	if walk.arrows: trail()
 	if not walk.steer_to.is_empty():
@@ -172,7 +207,7 @@ func _draw() -> void:
 	elif done!="" and now-done_age<3.:
 		bottom(done+"   ·   "+("Checkpoint saved" if walk.director.campaign_save and walk.director.profile.last_error=="" else "Complete"))
 	elif walk.leg==0 and walk.guide_time<7. and not walk.touch:
-		bottom("WASD   Move     Shift   Run     Drag   Look     V   Centre     M   Map")
+		bottom("WASD   Move     Shift   Sprint     R   Roll     Drag   Look     V   Centre     M   Map")
 	elif walk.leg==0 and walk.touch and walk.guide_time<9.:
 		bottom("Drag left to walk or run. Drag right to look.")
 	if walk.touch:
@@ -257,42 +292,3 @@ func film() -> void:
 	draw_multiline_string(ThemeDB.fallback_font,p+Vector2(14,60),row[1],HORIZONTAL_ALIGNMENT_CENTER,w-28.,22,3,CREAM)
 	if walk.acting_clock<2.3:
 		text_ink(walk.target.title,Vector2(37,72),24,CREAM,641.,false,true)
-
-func map() -> void:
-	var centre:=size*.5
-	var frame:=Rect2(centre-Vector2(552,305),Vector2(1104,610))
-	draw_rect(Rect2(Vector2.ZERO,size),Color("071514b9"))
-	draw_rect(frame,Color("102725fc"))
-	draw_rect(frame,GOLD,false,1.8)
-	var origin:=centre+Vector2(251,0)
-	var scale_:=3.26
-	var left:=frame.position+Vector2(51,0)
-	text_ink("M I T H I L A   /   C H A P T E R   I",left+Vector2(0,82),16,GOLD,504)
-	text_ink(walk.page_name(),left+Vector2(0,143),36,CREAM,515,false,true)
-	text_ink("OBJECTIVE   %02d  /  %02d"%[walk.leg+1,walk.rows.size()],left+Vector2(0,213),15,MINT,423)
-	var top:=257.
-	for item in walk.options:
-		diamond(left+Vector2(9,top-8),9.,GOLD)
-		text_ink(item.action,left+Vector2(32,top),22,CREAM,463)
-		top+=42.
-	text_ink("NORTH",origin+Vector2(0,-279),13,GOLD,105,true)
-	var grid:=Rect2(origin-Vector2(53,83)*scale_,Vector2(106,166)*scale_)
-	draw_rect(grid,Color("233e37"))
-	for water in walk.district.layout.water:
-		draw_rect(Rect2(grid.position.x,origin.y+water[0]*scale_,grid.size.x,(water[1]-water[0])*scale_),Color("31757c"))
-	for rect: Rect2 in walk.paths.scenery:
-		draw_rect(Rect2(origin+rect.position*scale_,rect.size*scale_),Color("716347") if rect.size.x>3 else Color("90845c"))
-	for i in range(1,walk.route.size()):
-		draw_line(origin+walk.route[i-1]*scale_,origin+walk.route[i]*scale_,GOLD,2.4,true)
-	for item in walk.options:
-		diamond(origin+Vector2(item.x,item.z)*scale_,12.,GOLD)
-	var here: Vector2=origin+walk.at()*scale_
-	var dir:=Vector2(sin(walk.hero.rotation.y),cos(walk.hero.rotation.y))
-	draw_circle(here,10.,INK)
-	draw_colored_polygon(PackedVector2Array([here+dir*12.,here-dir*6.+dir.orthogonal()*6.,here-dir*6.-dir.orthogonal()*6.]),MINT)
-	text_ink("Rama",left+Vector2(27,397),20,MINT,201)
-	diamond(left+Vector2(9,390),8.,MINT)
-	text_ink("Destination",left+Vector2(27,433),20,GOLD,220)
-	diamond(left+Vector2(9,426),8.,GOLD)
-	text_ink("Drag to look. Click the ground to move.",left+Vector2(0,505),20,MUTED,515)
-	text_ink("Your journey saves after each objective.",left+Vector2(0,542),18,MUTED,520)

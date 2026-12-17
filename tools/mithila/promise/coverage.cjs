@@ -65,6 +65,21 @@ module.exports=async({page,wait,pause,shot,state,output,button,opt})=>{
     await page.keyboard.press('e');
     await pause(+(duration||1660));
   }
+  if(type==='map'){
+    await button('Map');await wait(()=>window.ramayanaInputState.map);
+    await pause(350);await capture(token.replaceAll(':','-'));
+    await button('Close');await wait(()=>!window.ramayanaInputState.map);
+    continue;
+  }
+  if(type==='sprint'){
+    await page.keyboard.down('Shift');await page.keyboard.down('d');
+    await wait(()=>window.ramayanaInputState.walk_speed>5.4,7500);
+    for(let i=0;i<4;i++)await capture('run-'+i);
+    await page.keyboard.press('r');await wait(()=>window.ramayanaInputState.rolling,3000);
+    await page.keyboard.up('d');await page.keyboard.up('Shift');
+    for(let i=0;i<6;i++)await capture('roll-'+i);
+    continue;
+  }
   await capture(token.replaceAll(':','-'));
  }
 };

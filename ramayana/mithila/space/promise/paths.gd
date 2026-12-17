@@ -22,6 +22,8 @@ func build(id: String,layout: Dictionary,mask: int) -> void:
 		var extent:=Vector2(shape[2],shape[3])
 		scenery.append(Rect2(p-extent*.5,extent).grow(.32))
 	if id=="ford":
+		var centre:=preload("res://mithila/space/promise/woodwork.gd").PIVOT
+		scenery.append(Rect2(centre.x-2.81,centre.z-1.15,5.62,2.30))
 		for pos in preload("res://mithila/space/promise/woodwork.gd").MARKS:
 			scenery.append(Rect2(Vector2(pos.x-.89,pos.z-1.03),Vector2(1.78,1.56)))
 	for person in layout.crowd:

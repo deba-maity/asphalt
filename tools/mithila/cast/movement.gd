@@ -192,31 +192,26 @@ func delivery(actor:Actor,scene:String,rate:int,interrupt:bool) -> void:
 	if total!=actor.phrases.phrases.size():issues+=1
 
 func strikes(actor:Actor,scene:String,rate:int)->void:
-	var cue=preload("res://mithila/space/promise/rounds.gd").new()
+	# Retain the offline hand-contact regression samples for the musicians.
+	const STROKES:=[.0,.335,.79,1.22]
 	var clip:="promise/Reed" if role=="malini" else "promise/Pulse"
 	var dt:=1./rate
-	cue.mode="search"
 	for tempo:float in [.995,1.032,1.085]:
-		cue.call_rate=tempo
-		cue.call_time=.0
 		for i in range(-ceili(rate*.45),ceili(rate*1.12)):
 			var t:=float(i)*dt
-			cue.call_time=.0 if t>=.0 else -10.
-			cue.clocks=t if t>=.0 else 2.35+t
-			cue.drum=2.35-t if t>=.0 else -t
-			var at:float=cue.music_time(role)
-			actor.acting(clip,dt,at,cue.clocks,{},.0,"warm",Vector3.INF,true)
+			var clock:=t if t>=.0 else 2.35+t
+			var at:=t*tempo
+			if t<0.:at=7.32-clampf(-t*tempo,.0,.188)
+			elif at>=1.032:at=1.22-clampf((2.35-t)*tempo,.0,.188)
+			actor.acting(clip,dt,at,clock,{},.0,"warm",Vector3.INF,true)
 			record(actor,scene,dt,t)
 			capture.samples[-1].append(at)
 			capture.samples[-1].append(tempo)
-	cue.mode="dance"
 	for i in ceili(4.4*rate):
 		var t:=float(i)*dt
-		cue.clocks=t
-		cue.last_note=floori(t/.55)
-		cue.tune_clock=cue.last_note*.55
-		cue.sample=0
-		var at:float=cue.music_time(role)
+		var note:=floori(t/.55)
+		var k:=note%3
+		var at:=1.22*floorf(float(note%18)/3.)+lerpf(STROKES[k],STROKES[k+1],clampf(t/.55-note,.0,1.))
 		actor.acting(clip,dt,at,t,{},.0,"warm",Vector3.INF,true)
 		record(actor,scene,dt,t)
 		capture.samples[-1][1]="score/"+clip.get_file()

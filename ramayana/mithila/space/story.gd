@@ -125,8 +125,8 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 	var hero=actors.rama
 	var raw: Vector2=view.movement()
 	raw.y+=float(touch_back)-float(touch_forward)
-	var sprint:=Input.is_physical_key_pressed(KEY_SHIFT)
-	var wish: Vector3=view.axes(raw.limit_length(1.))*(3.05 if sprint else 1.43)
+	var sprint:bool=view.sprinting(raw) or touch_forward
+	var wish: Vector3=view.axes(raw.limit_length(1.))*(hero.SPRINT if sprint else 1.62)
 	var listener_partner: String = "vishvamitra" if speaker == "rama" else speaker
 	var gaze: Vector3 = actors[listener_partner].eye_position()
 	hero.spoken_line=line_index if speaker=="rama" else -1
@@ -141,7 +141,7 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 		var mark: Vector3=hero.position+offset
 		mark.x=clampf(mark.x,-2.88,2.9);mark.z=clampf(mark.z,-7.95,10.85)
 		var gap: Vector3=mark-companion.position
-		var speed:=minf(2.96,gap.length()*1.82) if gap.length()>.13 else 0.
+		var speed:=minf(6.1 if id=="lakshmana" else 2.96,gap.length()*2.1) if gap.length()>.13 else 0.
 		var follow: Vector3=gap.normalized()*speed
 		var sample_dt: float=view.performance_delta(id,dt,speaker==id)
 		if sample_dt<0.: continue
@@ -161,7 +161,7 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 		# While the player listens, follow the first question from Rama
 		# to his brother. The first movement always starts the handoff.
 		if not departing:
-			if raw.length()>.05 or speaker!="lakshmana":
+			if raw.length()>.05 or hero.rolling or speaker!="lakshmana":
 				departing=true
 				opening_arm=view.camera_eye-view.focus_point
 				opening_target=view.focus_point-hero.position
@@ -221,7 +221,7 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 # camera ends these angles for the rest of the walk.
 func river_reply(dt:float,move:Vector2,at:float)->bool:
 	var hero=actors.rama
-	if view.manual_camera or move.length()>.05:
+	if view.manual_camera or hero.rolling or move.length()>.05:
 		observing=false
 	if not observing:
 		if reply_cut>=0:
@@ -392,6 +392,10 @@ func set_road_touch(direction: int,pressed: bool) -> void:
 
 func handle_input(event: InputEvent) -> void:
 	if not active or not view: return
+	if location=="road" and ((event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_R) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B)):
+		if actors.rama.start_roll(view.axes(view.movement()),SPACE.ROAD_BOUNDS,clock):
+			director.audio.effect("promise-tumble",-12.)
+		return
 	if (event is InputEventKey and event.pressed and event.keycode==KEY_V) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_RIGHT_STICK):
 		view.recenter()
 	elif event is InputEventMouseButton:
@@ -424,7 +428,7 @@ func clear_input() -> void:
 	touch_forward=false;touch_back=false
 	if view:
 		view.hold()
-		if actors.has("rama"): actors.rama.stop()
+		if actors.has("rama") and not actors.rama.rolling: actors.rama.stop()
 
 func apply_quality(tier: int) -> void:
 	if view: view.apply_quality(tier)

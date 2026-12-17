@@ -24,6 +24,13 @@ var travelling:=false
 var running:=false
 var rest_clip:=""
 var pace_clip:=""
+const SPRINT:=5.65
+const ROLL_SECONDS:=.82
+var rolling:=false
+var roll_age:=0.
+var roll_until:=0.
+var roll_start:=Vector3.ZERO
+var roll_vector:=Vector3.ZERO
 var jog_clip:="chapter/Jog"
 var pace_offset:=0.
 var velocity:=Vector3.ZERO
@@ -150,6 +157,7 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 		var stride: AnimationLibrary=cache.get(ASSETS.ROAD_STRIDE)
 		if stride==null: stride=load(ASSETS.ROAD_STRIDE)
 		player.add_animation_library("road",stride)
+		player.add_animation_library("agile",preload("res://mithila/space/agility.res"))
 		jog_clip="road/Jog"
 	finery.bind(rig)
 	feet.bind(rig)
@@ -198,7 +206,7 @@ func choose(clip: String,fade: float=.18) -> void:
 	if reach and fade<=.0001:reach.reset()
 	if phrases and fade<=.0001:phrases.release()
 	if motion!="":
-		blending.moving_change=motion in [pace_clip,jog_clip,rest_clip] and clip in [pace_clip,jog_clip,rest_clip]
+		blending.moving_change=motion in [pace_clip,jog_clip,"agile/Sprint",rest_clip] and clip in [pace_clip,jog_clip,"agile/Sprint",rest_clip]
 		if actor=="ketu":blending.carry_weight=.0 if motion=="promise/Pulse" else .16
 		if actor=="malini":
 			blending.lifting_pipe=1 if clip=="promise/Reed" else (-1 if motion=="promise/Reed" else 0)
@@ -232,12 +240,12 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 	if phrases:
 		attention=phrases.perform(dt,voice,speech_time,attention,travelling or pivot_span>0.)
 		face_acting.line_emotion=phrases.emotion
-	if river_motion:
+	if river_motion and not rolling:
 		river_motion.act(dt,spoken_line if not voice.is_empty() else -1,speech_time,.46 if running or pivot_span>0. else 1.)
 		attention=river_motion.attend(dt,attention,velocity.length(),pivot_span>0.)
 		river_motion.settle_silk(dt,velocity.length())
 	elif not phrases and not voice.is_empty(): road_hands.sample(spoken_line,speech_time,.46 if running or pivot_span>0. else 1.)
-	if reach:
+	if reach and not rolling:
 		var loose:=motion==rest_clip or motion==pace_clip or motion==jog_clip or motion.begins_with("chapter/Pivot") or motion=="promise/Balance"
 		# Continue guiding the resting hand while a greeting or a reply
 		# blends out of a walk. A raised hand has its own keyed gesture.
@@ -256,7 +264,7 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 		face_acting.head_turn=Vector2.ZERO
 		var breath:=.181+.043*sin(scene_time*3.29)
 		face_acting.shape("Mouth14",smoothstep(.13,.392,motion_time)*breath)
-	face_acting.look_at_mark(attention,dt,.0 if playing else gaze_weight,mood,scene_time,not voice.is_empty())
+	face_acting.look_at_mark(attention,dt,.0 if playing or rolling else gaze_weight,mood,scene_time,not voice.is_empty())
 	if face_acting is PORTRAIT_ACTING:face_acting.submit()
 	if facial_hair:facial_hair.follow(face_acting.last,dt)
 	if river_motion: trimmings.sample(dt,true)
@@ -274,6 +282,7 @@ func acting(clip: String,dt: float,at: float,scene_time: float,voice: Dictionary
 	finish_pose(dt,scene_time,voice,speech_time,mood,focus)
 
 func stop() -> void:
+	rolling=false
 	velocity=Vector3.ZERO
 	pivot_span=0.
 	yaw_speed=0.
@@ -281,7 +290,46 @@ func stop() -> void:
 	step_side=""
 	feet.reset()
 
+func start_roll(direction:Vector3,bounds:Rect2,clock:float)->bool:
+	if rolling or cautious or clock<roll_until or not player.has_animation("agile/Roll"):return false
+	var axis:=direction.normalized() if direction.length()>.1 else basis.z.normalized()
+	# Check every part of the stride before committing. The ford stones
+	# need deliberate foot placement, even when starting on dry ground.
+	var length:=0.
+	for i in range(1,43):
+		var candidate:=position+axis*(i*.08)
+		var p:=Vector2(candidate.x,candidate.z)
+		if not bounds.has_point(p):break
+		if walk_clearance:
+			if not walk_clearance.can_stand(p):break
+			if walk_clearance.area=="ford" and p.x>26. and p.y<40.55 and p.y>23.61:break
+		length=i*.08
+	if length<2.4:return false
+	stop()
+	roll_start=position
+	roll_vector=axis*length
+	rotation.y=atan2(axis.x,axis.z)
+	roll_age=0.
+	roll_until=clock+ROLL_SECONDS+.21
+	rolling=true
+	travelling=false
+	running=false
+	return true
+
+func advance_roll(dt:float,clock:float)->void:
+	roll_age=minf(ROLL_SECONDS,roll_age+dt)
+	var p:=roll_age/ROLL_SECONDS
+	position=roll_start+roll_vector*lerpf(p,smoothstep(.0,1.,p),.72)
+	pose("agile/Roll",p*.94,.095)
+	finish_pose(dt,clock,{},0.,"warm",Vector3.INF)
+	if p>=1.:
+		rolling=false
+		feet.reset()
+
 func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictionary={},speech_time:=0.,focus:=Vector3.INF) -> void:
+	if rolling:
+		advance_roll(dt,clock)
+		return
 	var along:=wish.length()
 	var difference:=angle_difference(rotation.y,atan2(wish.x,wish.z)) if along>.08 else 0.
 	# Free movement can reverse while a turn is already under way. Steer
@@ -317,7 +365,7 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 		return
 	var old:=position
 	var speed_before:=velocity.length()
-	velocity=velocity.move_toward(Vector3.ZERO if braking else wish,dt*((13. if along<.1 or absf(difference)>1. else 8.8) if steer else (9.6 if braking or along<.1 else 5.0)))
+	velocity=velocity.move_toward(Vector3.ZERO if braking else wish,dt*((24. if along<.1 or absf(difference)>1. else 16.) if steer else (9.6 if braking or along<.1 else 5.0)))
 	if steer:
 		if along<=.08: yaw_speed=lerpf(yaw_speed,0.,1.-exp(-9.*dt))
 	elif velocity.length()>.045:
@@ -344,14 +392,16 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 		gait_phase=fposmod(takeoff+(.49267 if (right-left).dot(global_basis.z)>.026 else .0),1.)
 		feet.reset()
 	travelling=moving
-	var clip: String=(jog_clip if running else ("promise/Balance" if cautious else pace_clip)) if moving else rest_clip
-	choose(clip,stride_blend if moving else .22)
+	var sprint:=running and speed>(3.45 if motion=="agile/Sprint" else 3.85) and player.has_animation("agile/Sprint")
+	feet.jog_support=.245 if sprint else .394
+	var clip: String=(("agile/Sprint" if sprint else jog_clip) if running else ("promise/Balance" if cautious else pace_clip)) if moving else rest_clip
+	choose(clip,.105 if sprint or motion.begins_with("agile/") else (stride_blend if moving else .22))
 	blending.restore()
 	if not moving:
 		player.advance(dt)
 	else:
 		var old_phase:=gait_phase
-		var cycle: float=(2.20 if running else ROAD.CYCLE_METRES)*scale.x
+		var cycle: float=((3.36 if sprint else 2.20) if running else ROAD.CYCLE_METRES)*scale.x
 		gait_phase=fposmod(gait_phase+travel/cycle,1.)
 		var fraction:=gait_phase if running else fposmod(gait_phase-pace_offset,1.)
 		player.seek(fraction*player.current_animation_length,true)

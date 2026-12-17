@@ -468,7 +468,7 @@ func update(dt: float,initial:=false) -> void:
 				person.stop()
 				person.position=mark
 			elif gap.length()>.19:
-				wish=gap.normalized()*minf(3.17,gap.length()*1.91)
+				wish=gap.normalized()*minf(6.1 if id=="lakshmana" else 3.17,gap.length()*2.18)
 			wish=room_to_pass(id,person,wish)
 			if wish.length()<.14:wish=Vector3.ZERO
 		else:

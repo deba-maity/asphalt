@@ -15,6 +15,19 @@ var lodged:Array[Node3D]=[]
 var marks:Array[Vector3]=[]
 var hit:Array[bool]=[]
 var sluice:=false
+var swing_face:Node3D
+var moving:=false
+var phase:=0.
+var hits:=0
+
+func angle_after(seconds:float)->float:
+	return .61*sin(phase+seconds*(1.24+.28*hits))
+
+func swing(dt:float)->void:
+	phase=fposmod(phase+dt*(1.24+.28*hits),TAU)
+	swing_face.get_parent().rotation.z=angle_after(0.)
+	if moving and not marks.is_empty():marks[0]=swing_face.global_position
+
 var score:=0
 var shots:=0
 var aim:=Vector2(.51,.47)
@@ -46,11 +59,16 @@ func build(walk) -> void:
 	for i in WOOD.MARKS.size():
 		faces.append(w.district.works.get_node("Stand%d/Face"%i))
 
-func begin(gate: bool) -> void:
+	swing_face=WOOD.swinging_target(w.district.root,faces[0])
+
+func begin(gate: bool,pendulum:=false) -> void:
+	moving=pendulum
+	hits=0
 	sluice=gate
 	marks.clear()
 	hit.clear()
 	if gate: marks.append(WOOD.PIN)
+	elif moving: marks.append(swing_face.global_position)
 	else:
 		for p in WOOD.MARKS: marks.append(p)
 	for p in marks: hit.append(false)
@@ -64,7 +82,7 @@ func begin(gate: bool) -> void:
 	aim=Vector2(.52,.45)
 	hero.travelling=false
 	hero.spoken_line=-1
-	hero.position=Vector3(31,0,9) if gate else Vector3(0,0,78)
+	hero.position=Vector3(31,0,9) if gate else (w.place(WOOD.FAR_LINE) if moving else Vector3(0,0,78))
 	hero.rotation.y=PI
 	hero.travel_kit.draw_from_bag(true)
 	hero.blending.restore()
@@ -72,6 +90,7 @@ func begin(gate: bool) -> void:
 	w.acting.showing("lakshmana",false)
 	shoulder=hero.position+Vector3(1.04,1.73,2.57)
 	var centre:Vector3=Vector3(32.7,1.17,1.) if gate else Vector3(.02,1.31,69.5)
+	if moving:centre=WOOD.PIVOT+Vector3.DOWN*1.94
 	w.view.frame(shoulder,centre,33.,0.,true)
 	yaw=PI
 	pose(0.)
@@ -186,7 +205,10 @@ func loose_arrow() -> void:
 	for i in marks.size():
 		var at:=(marks[i].z-origin.z)/minf(-.01,velocity.z)
 		if at<=0. or at>=duration:continue
-		var r:=position_at(at).distance_to(marks[i])
+		# Test where the hanging board will be at impact, including the
+		# flight time. The sight stays on the player's chosen point.
+		var centre:=WOOD.PIVOT+WOOD.DROP.rotated(Vector3.BACK,angle_after(at)) if moving else marks[i]
+		var r:=position_at(at).distance_to(centre)
 		if r<=(.435 if sluice else .686):
 			duration=at
 			struck=i
@@ -209,12 +231,13 @@ func land() -> void:
 		if sluice:
 			flight.reparent(w.district.lever)
 		else:
-			flight.reparent(faces[struck])
+			flight.reparent(swing_face if moving else faces[struck])
 		lodged.append(flight)
 		if lodged.size()>12: lodged.pop_front().queue_free()
 		if hit[struck]: feedback="Already hit"
 		else:
-			hit[struck]=true
+			hits+=1
+			hit[struck]=not moving or hits==3
 			var points:=10 if radius<.13 else (7 if radius<.35 else 4)
 			score+=points
 			feedback="Gate released" if sluice else ("Bullseye    +10" if points==10 else "Hit    +%d"%points)
@@ -243,6 +266,7 @@ func tick(dt:float) -> void:
 		pull=minf(1.,pull+dt/DRAW_TIME)
 	pose(dt)
 	if pending and pull>=1.: loose_arrow()
+	if moving: swing(minf(dt,duration-travel) if flight else dt)
 	if flight:
 		travel=minf(duration,travel+dt)
 		var tangent:=(velocity+GRAVITY*travel).normalized()
@@ -251,9 +275,10 @@ func tick(dt:float) -> void:
 
 func draw_hud(g) -> void:
 	var header:="THE RIVER GATE" if sluice else "BOW PRACTICE     /     %d OF 3     /     %d PTS"%[hit.count(true),score]
+	if moving:header="SWINGING TARGET     /     %d OF 3     /     %d PTS"%[hits,score]
 	g.strip(Rect2(28,24,411,81))
 	g.text_ink(header,Vector2(46,50),16,g.GOLD,384)
-	g.text_ink("Hit the red release arm" if sluice else "Hit each straw target once",Vector2(46,85),23,g.CREAM,384)
+	g.text_ink("Hit the red release arm" if sluice else ("Aim ahead and land three hits" if moving else "Hit each straw target once"),Vector2(46,85),23,g.CREAM,384)
 	for i in marks.size():
 		if hit[i] or sluice:
 			var q:Vector2=projected(i)*g.size

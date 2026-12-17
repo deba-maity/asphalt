@@ -6,31 +6,38 @@ The browser edition is at https://deba-maity.github.io/asphalt/ramayana/
 
 Choose Begin in Mithila. Walk toward the gate or choose Skip scene.
 Practise on three straw targets or choose Skip practice. Each first hit
-scores 4, 7 or 10 points. You have unlimited arrows.
+scores 4, 7 or 10 points. You have unlimited arrows. To practise again,
+return to the starting line and choose Bow practice.
 
 Take the pontoon bridge on the left or the pale stepping stones on the
 right. Follow the trail to the sluice, then shoot the round red release
-to drain the causeway. The gold trail points toward your next objective.
+to drain the causeway. On the far shore, stop at the brass line and choose
+Moving target for an optional challenge. Aim ahead of the swinging board.
+Land three hits or leave the range whenever you like. The gold trail
+always leads toward the next story objective.
 
 Move                 WASD or arrow keys
-Run                  Hold Shift while moving
+Sprint               Hold Shift while moving
+Roll                 R during free movement with room to land
 Choose a destination Click open ground during free movement
 Look around          Drag either mouse button, or use J/L and I/K
 Zoom                 Mouse wheel
 Centre view          V
 Interact             E or the on-screen button
 Shoot                Click, or hold and release. Arrows and Space also work.
-Map                  M
+Map                  M to see the journey from Ayodhya and your local area
 Toggle trail         G
 Pause                Escape
 Dialogue             Next to advance, Skip scene to move on
 
-On a touchscreen, drag on the left side to move. On the right side,
+On a touchscreen, drag on the left side to move. Push all the way
+for a sprint. Tap Roll to roll in the direction of travel. On the right,
 drag to look, double-tap to centre or tap open ground to move. Tap
 a target to shoot, or aim with a drag and release your finger.
 
 On a gamepad, move with the left stick and look with the right. Click
-the right stick to centre. At the range, aim with the left stick and
+the right stick to centre. Push the left stick fully to sprint. Press B
+to roll. Cross the narrow stepping stones at walking pace. At the range, aim with the left stick and
 hold A to draw, then release to shoot.
 
 Continue journey resumes the last checkpoint. The Windows and browser

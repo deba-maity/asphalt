@@ -33,7 +33,7 @@ promise-vishvamitra.glb chapter-forest-uttariya.webp chapter-ochre-weave.webp
 chapter-ascetic-cotton.webp chapter-woven-selvage.webp chapter-ivory-silk.webp
 threaded-waist-silk.webp threaded-waist-river.webp threaded-waist-mithila.webp
 grey-fibre.webp portrait-skin-normal.webp bow-grip.webp bow-laminate.webp
-loose.ogg bow-creak.ogg leaf-step.ogg stone-step.ogg river-road.ogg
+loose.ogg bow-creak.ogg leaf-step.ogg stone-step.ogg river-road.ogg promise-tumble.ogg promise-breeze.ogg
 """.split()
 COURT = """
 janakas-courtyard.glb wedding-pavilion.glb promise-bride.glb promise-janaka.glb
