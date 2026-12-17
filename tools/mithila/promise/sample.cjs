@@ -17,7 +17,11 @@ if(snapshot&&(!process.argv.includes('--compact')||opt('url')||
   fs.readFileSync(path.join(frozen,'source.txt'),'utf8').trim()!=='30e6ee3202028bd18cb41da0ec0be7f753ffd32f')){
   throw Error('The Chapter I comparison requires the local release snapshot');
 }
-const dir=snapshot?path.join(frozen,'ramayana-pages-compact'):process.argv.includes('--pre-handoff')?path.join(root,'tools/cache/cast16/pre-handoff/ramayana-pages-compact'):process.argv.includes('--cast-start')?path.join(root,'tools/cache/cast16/original/ramayana-web-mithila'):path.join(root,'exports',before?'ramayana-evidence/chapter-1-before-1215/ramayana-web-mithila':process.argv.includes('--compact')?'ramayana-pages-compact':pages?'ramayana-pages':'ramayana-web-mithila');
+const staged=process.argv.includes('--staged-pages');
+if(staged&&(snapshot||opt('url')||!process.argv.includes('--compact'))){
+  throw Error('Use the local Pages worktree with --compact');
+}
+const dir=staged?path.join(root,'tools/cache/mithila-pages/ramayana'):snapshot?path.join(frozen,'ramayana-pages-compact'):process.argv.includes('--pre-handoff')?path.join(root,'tools/cache/cast16/pre-handoff/ramayana-pages-compact'):process.argv.includes('--cast-start')?path.join(root,'tools/cache/cast16/original/ramayana-web-mithila'):path.join(root,'exports',before?'ramayana-evidence/chapter-1-before-1215/ramayana-web-mithila':process.argv.includes('--compact')?'ramayana-pages-compact':pages?'ramayana-pages':'ramayana-web-mithila');
 const cache=path.join(process.env.LOCALAPPDATA,'ms-playwright');
 const shell=fs.readdirSync(cache).filter(k=>k.startsWith('chromium_headless_shell-')).sort().reverse().map(k=>path.join(cache,k,'chrome-headless-shell-win64','chrome-headless-shell.exe')).find(fs.existsSync);
 if(!shell) throw Error('A headless shell is required');

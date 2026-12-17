@@ -60,6 +60,26 @@ func wardrobe(walk) -> void:
 		swatch.position=Vector3((index-.5*float(inks.size()-1))*.23,1.22,1.04)
 		index+=1
 
+# Ask for the instanced water plants before crossing the first draw distance
+# at the ford. The wedding urn and the petal in Rama's hand are standalone
+# meshes, so they need different programs from the street decorations.
+func props(walk) -> void:
+	if not OS.has_feature("web"):return
+	var district=walk.district
+	if walk.area in ["ford","court"]:
+		for row in district.terraces.rows:
+			var group:MultiMesh=row.body
+			for index in group.mesh.get_surface_count():
+				if group.mesh.surface_get_material(index)==district.rushes:
+					sample(group,district.rushes)
+					return
+	elif walk.area=="vigil":
+		walk.rounds.icons.prop("Urn",Vector3(0.,.65,1.),root,.32)
+		var petal:MeshInstance3D=walk.rounds.performance.dust.duplicate()
+		root.add_child(petal)
+		petal.position=Vector3(.37,1.,1.)
+		petal.show()
+
 func load_stage(walk) -> void:
 	if DisplayServer.get_name()=="headless":return
 	var view=walk.view
@@ -68,6 +88,7 @@ func load_stage(walk) -> void:
 	root=Node3D.new()
 	view.world.add_child(root)
 	wardrobe(walk)
+	props(walk)
 	if birds.wings.instance_count>0:
 		sample(birds.wings,birds.material)
 	if crowd.contact.instance_count>0:
