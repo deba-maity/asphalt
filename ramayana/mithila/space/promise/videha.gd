@@ -12,6 +12,10 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 	var neck:=Vector3(.671,.423,.273) if role=="sita" else Vector3(.623,.365,.233)
 	face.set_shader_parameter("neck_tone",neck)
 	face.set_shader_parameter("videha",true)
+	if role=="sita":
+		face.set_shader_parameter("princess",true)
+		face.set_shader_parameter("corneal_centre",Vector3(.0312,.09404,.0852))
+		face.set_shader_parameter("eye_radius_scale",.895)
 	head.material_override=face
 	for piece:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
 		if piece==head or not piece.mesh:continue
@@ -37,7 +41,12 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 					brocade.set_shader_parameter("river_silk",true)
 					brocade.set_shader_parameter("dye",Vector3(.044,.341,.232) if trim==Files.SARI else Vector3(.028,.142,.145))
 				elif scene!="wedding":
-					brocade.set_shader_parameter("dye",Vector3(.91,1.13,1.21))
+					# Peacock silk and a dark mulberry blouse, with the gold thread
+					# controlled separately from the dye by the brocade mask.
+					brocade.set_shader_parameter("river_silk",true)
+					brocade.set_shader_parameter("dye",Vector3(.02,.327,.455) if trim==Files.SARI else Vector3(.34,.026,.119))
+				else:
+					brocade.set_shader_parameter("dye",Vector3(1.12,.916,.85))
 				piece.set_surface_override_material(i,brocade)
 			elif source.resource_name=="WeddingVeil":
 				var veil:=Wardrobe.woven(2,source.albedo_texture,cache[Files.VEIL],scene)

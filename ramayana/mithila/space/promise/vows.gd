@@ -187,7 +187,12 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 					var turn:=smoothstep(1.67,2.04,speech_time)-.52*smoothstep(4.93,5.36,speech_time)
 					look=actors.sita.eye_position().lerp(actors.rama.eye_position(),turn)
 					actor.gaze_weight=.87
-			else: look=actors.janaka.eye_position()
+			else:
+				look=actors.janaka.eye_position()
+				if id=="sita":
+					var turn:=smoothstep(1.96,2.36,t)*(1.-smoothstep(4.12,4.65,t))
+					look=look.lerp(actors.rama.eye_position(),turn)
+					actor.gaze_weight=.77
 		if beat in [2,3,4] and lead: clip="promise/Promise" if id=="sita" else "promise/Word"
 		if beat==4 and id=="sita":clip="promise/VowSita"
 		if beat==4 and id=="lakshmana": clip="promise/Salute"
@@ -200,6 +205,16 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 			clip="chapter/GiveHand" if id=="sita" else "chapter/TakeHand"
 			var regard:=smoothstep(.11,.97,t)*(1.-smoothstep(2.50,4.35,t))
 			look=look.lerp((actor.palm(false)+partner.palm(false))*.5,regard)
+		if beat in [2,3] and id=="sita":
+			# Lower her eyes briefly to the hand over her heart. When he
+			# answers she takes in the words and nods once, without talking.
+			actor.gaze_weight=.93
+			if beat==2:
+				var glance:=smoothstep(2.31,2.65,t)*(1.-smoothstep(2.78,3.29,t))
+				look=look.lerp(actor.palm(false),glance*.79)
+			else:
+				var assent:=smoothstep(1.34,1.74,t)*(1.-smoothstep(1.77,2.29,t))
+				look.y-=.31*assent
 		if beat==6 and id=="sita":
 			look=look.lerp(FLAME,smoothstep(.0,.69,t)*(1.-smoothstep(.92,1.48,t)))
 		if beat==7 and id=="rama":

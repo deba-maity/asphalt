@@ -145,6 +145,16 @@ func speak(delta: float,scene_time: float,line_time: float,voice: Dictionary,act
 		answer(signature,line_time,delta,acting,open)
 	if role in ["sita","vishvamitra","janaka"]:
 		measured_phrase(signature,line_time,delta,acting,open)
+	if role=="sita" and acting=="wonder":
+		# Let the surprise subside before she smiles. Keep the jaw quiet
+		# here so the intake of breath is not read as another line.
+		var recover:=smoothstep(1.23,2.87,line_time)
+		shape("Notice",.66-.55*recover)
+		shape("Concern",.255*(1.-recover))
+		shape("Welcome",.43*recover)
+		shape("Smile",.21*recover)
+		shape("Breath",.32*phrase_shape(line_time,.16,.65,1.14,1.88))
+		remembering=phrase_shape(line_time,1.51,1.595,1.634,1.763)
 	if role=="lakshmana":
 		# The brows anticipate the second line of thought. When he waits
 		# for an answer let the sharper edge of the expression recede.
@@ -210,8 +220,15 @@ func measured_phrase(key:String,t:float,dt:float,mood:String,soft:float) -> void
 	if mood not in ["warm","vow","tender"]:return
 	shape("Notice",clampf(.044+.059*intent+shade.x+line_emotion.x,.0,.69))
 	shape("Concern",clampf(lifting+shade.y+line_emotion.y,.0,.57))
-	shape("Welcome",clampf(smile*1.45+.051*soft+shade.z+line_emotion.z,.0,.67))
-	shape("Smile",clampf(corners*.45+.43*(shade.z+line_emotion.z),.0,.38))
+	var welcome:=smile*1.45+.051*soft+shade.z+line_emotion.z
+	var expression:=corners*.45+.43*(shade.z+line_emotion.z)
+	if role=="sita":
+		# Her neutral mouth has a natural lift. Let the corners relax as
+		# she shapes each vowel and bring them back when she listens.
+		welcome*=.78-.18*envelope
+		expression*=.72-.22*envelope
+	shape("Welcome",clampf(welcome,.0,.67))
+	shape("Smile",clampf(expression,.0,.38))
 
 func look_at_mark(mark: Vector3,delta: float,head_weight: float,acting: String,scene_time: float,primary: bool) -> void:
 	if not mark.is_finite():return

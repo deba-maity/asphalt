@@ -303,6 +303,11 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 					focus=focus.lerp(actors.sita.eye_position(),smoothstep(3.43,3.72,speech_time)*.78)
 		if id=="sita" and location=="janaka":
 			actor.gaze_weight=.87 if subject else .63
+			if not subject and line_index==0:
+				# Notice the visitor as Janaka addresses him, then return
+				# her attention to her father before she answers.
+				var visitor:=smoothstep(.87,1.39,clock)*(1.-smoothstep(2.18,2.74,clock))
+				focus=focus.lerp(actors.rama.eye_position(),visitor)
 			if subject:
 				# Her first words are for her father. Then she picks out Ram
 				# and follows his attention down to the centre of the court.
@@ -310,7 +315,13 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 				var glance:=smoothstep(1.72,1.91,speech_time)*(1.-smoothstep(2.67,2.94,speech_time))
 				focus+=actor.global_basis.x.normalized()*.91*glance
 				focus=focus.lerp(Vector3(-.28,1.04,.07),smoothstep(3.88,4.23,speech_time)*.86)
-		var sample_dt: float=view.performance_delta(id,dt,subject or location=="thunder" and line_index==0 and id=="rama")
+		if id=="sita" and location=="thunder":
+			actor.gaze_weight=.95 if line_index==0 else .61
+			if line_index==0:
+				# The broken stave draws her eye, then she checks Rama's face.
+				focus=actors.rama.palm(true,true).lerp(actors.rama.eye_position(),smoothstep(.74,1.39,clock))
+				focus.y-=.21*smoothstep(1.78,2.02,clock)*(1.-smoothstep(2.07,2.49,clock))
+		var sample_dt: float=view.performance_delta(id,dt,subject or location=="thunder" and line_index==0 and id in ["rama","sita"])
 		if sample_dt<0.: continue
 		actor.acting(clip,sample_dt,pose_time,total,voice if subject else {},speech_time,"wonder" if location=="thunder" and line_index==0 else "warm",focus,clip==actor.rest_clip or clip=="Speak")
 		view.sync_shadow(id)
@@ -368,13 +379,26 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 			lens=lerpf(28.4,25.2,ask)
 	var take:=line_index+1
 	if line_index==0 and (clock<2.1 or location=="thunder"): take=0
+	var reaction:=location=="thunder" and line_index==0 and clock>=1.22
+	if reaction:
+		var sita=actors.sita
+		var towards:Vector3=sita.global_basis.z.normalized()
+		var side:Vector3=sita.global_basis.x.normalized()
+		var drift:=smoothstep(1.22,3.49,clock)
+		eye=sita.position+towards*lerpf(1.33,1.17,drift)+side*lerpf(.784,.664,drift)+Vector3.UP*1.59
+		focus=sita.position+Vector3.UP*1.48-side*.132
+		lens=19.92
+		take=11
 	frame_performance(take,eye,focus,lens,dt,first)
 	if location in ["janaka","thunder"]:
-		# Leave the establishing shot and the lower tiers unfiltered. Keep
-		# the speaking eyes in focus through each close camera move.
-		var aperture:=1.34 if talking=="sita" else 1.184
-		court_glass.rack(view,actors[talking].eye_position(),aperture if take!=0 and view.quality==2 else .0)
-		if first and view.quality==2:
+		# The court stays in focus until we cut to a face. The glass
+		# skips its depth pass on low settings, even for the reaction.
+		var portrait:=talking=="sita" or reaction
+		var aperture:=1.34 if portrait else 1.184
+		var close_up:bool=take!=0 and (view.quality==2 or portrait)
+		var subject_eye:Vector3=actors["sita" if reaction else talking].eye_position()
+		court_glass.rack(view,subject_eye,aperture if close_up else .0)
+		if first and view.quality>=1:
 			court_glass.plane.show()
 			court_glass.glass.set_shader_parameter("stop",.0)
 

@@ -10,6 +10,7 @@ uniform sampler2D visibility : filter_linear_mipmap, repeat_disable;
 uniform vec3 corneal_centre = vec3(.031,.090,.097);
 uniform float eye_radius_scale = 1.;
 uniform bool videha = false;
+uniform bool princess = false;
 uniform vec3 collar_pigment = vec3(0.);
 varying vec3 head_position;
 varying vec3 point;
@@ -99,6 +100,10 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 	float moisture=1.-.69*lid;
 	c += (.059*vec3(.68,.83,1.)*dome+reflected*(.071+.122*dome+fresnel))*moisture;
 	c += vec3(.98,.941,.869)*(glint*.39 + soft*.202 + window*.796 + second*.36);
+	if(princess){
+		float iris_mask=1.-smoothstep(.24,.36,r);
+		c+=vec3(.97,.827,.643)*iris_mask*(.153*window+.039*pow(sat(-q.y*3.6),2.));
+	}
 	return c;
 }
 
@@ -113,6 +118,7 @@ void fragment() {
 			// The braided hair ends behind the ears. Blend out the old nape
 			// pigment below the lobes and return a little light under the lids.
 			vec3 h = head_position;
+			if(princess)h=(h-vec3(.0,.002,-.001))/vec3(1.107,1.111,1.074);
 			float side = smoothstep(.034,.049,abs(h.x))*(1.-smoothstep(.017,.044,h.z));
 			neck = max(neck,side*(1.-smoothstep(.013,.031,h.y)));
 			vec3 lower = vec3(abs(h.x)-.029,h.y-.068,h.z-.084)/vec3(.022,.010,.022);
@@ -124,6 +130,29 @@ void fragment() {
 	vec3 v = normalize(view_direction);
 	vec3 n = normalize(macro_normal);
 	vec3 p = head_position;
+	if(princess){
+		// Work in the original complexion chart. Lip colour travels with the
+		// mouth during consonants and stays off the teeth and mouth lining.
+		vec2 lip_uv=vec2(abs(UV.x-.5),UV.y);
+		float u=clamp(lip_uv.x/.05,0.,1.);
+		float bow=.389+.016*u*u-.003*exp(-pow(abs(u-.231)*6.,2.));
+		float edge=.424-.018*u*u;
+		float colour=smoothstep(bow-.004,bow+.003,lip_uv.y)*(1.-smoothstep(edge-.004,edge+.005,lip_uv.y));
+		colour*=1.-smoothstep(.039,.053,lip_uv.x);
+		paint=mix(paint,paint*vec3(1.094,.643,.769),colour*.72);
+		// A tapered shadow under the individual brow hairs. UV space keeps
+		// it registered to the skin when the brow follows the question.
+		float arc_x=clamp((lip_uv.x-.024)/.107,0.,1.);
+		float ridge=.248-.012*sin(arc_x*3.4)+.009*pow(arc_x,5.);
+		ridge-=.0014*smoothstep(.498,.502,UV.x);
+		float radius=.0051*(1.-.58*smoothstep(.42,.99,arc_x));
+		float brow=1.-smoothstep(.22,1.21,abs(UV.y-ridge)/radius);
+		brow*=smoothstep(.024,.037,lip_uv.x)*(1.-smoothstep(.102,.132,lip_uv.x));
+		paint=mix(paint,vec3(.156,.072,.057),.78*brow);
+		p=(p-vec3(0.,.002,-.001))/vec3(1.107,1.111,1.074);
+		vec2 cheeks=vec2(abs(p.x)-.041,p.y-.059)/vec2(.025,.017);
+		paint*=1.+vec3(.055,-.013,.007)*exp(-dot(cheeks,cheeks))*smoothstep(.061,.094,p.z);
+	}
 	vec3 transfer = (texture(visibility,UV).rgb-vec3(.50196))*2.008;
 	float access = sat(length(transfer));
 	float join = 1.-smoothstep(-.008,.018,p.y);
@@ -145,7 +174,17 @@ void fragment() {
 	oil *= smoothstep(.18,.46,paint.r)*(1.-smoothstep(.78,.94,paint.r));
 	float fine = dot(normal-n,DAY_KEY);
 	paint *= 1.+.23*fine+.136*detail.z;
+	if(princess){
+		// Broad reflected light above the courtyard floor softens the
+		// shadow below the orbital rim, particularly in the evening.
+		float socket=smoothstep(.048,.072,p.y)*(1.-smoothstep(.087,.108,p.y))*front;
+		access=mix(access,max(.82,access),socket*.49);
+	}
 	vec3 lit = dermis(paint,n,bent,normal,v,point,access,oil,ear,TIME);
+	if(princess){
+		vec3 bounce=vec3(1.,.859,.71)*(.053+(wedding_fire?.149:.238)*sunset);
+		lit+=paint*bounce*smoothstep(-.016,.032,p.y)*(.5+.5*sat(dot(n,v)));
+	}
 	if (UV.x<-.9) {
 		// A narrow patch of reflected light from the lip on the incisal edge.
 		// The gum and the unlit back of the arch stay in the mouth's shadow.
@@ -171,7 +210,7 @@ void fragment() {
 	}
 	vec2 eye_zone = abs(UV-vec2(.26355,.9324));
 	if (eye_zone.x<.05641 && eye_zone.y<.05753) {
-		vec3 orb = p-vec3(sign(p.x)*corneal_centre.x,corneal_centre.yz);
+		vec3 orb = head_position-vec3(sign(p.x)*corneal_centre.x,corneal_centre.yz);
 		vec3 lens = normalize(mat3(MODEL_MATRIX)*normalize(orb));
 		vec3 glow = mix(DAY_KEY,normalize(wick_at(point,TIME)),sunset);
 		vec3 white = mix(vec3(.94,.946,.976),vec3(.97,.827,.72),sunset);
