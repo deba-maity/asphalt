@@ -96,3 +96,14 @@ The potter’s stall carries glazed bowls and handled vessels. The weaver’s st
 The oil lamps in the gardens and on the wedding road use two instanced meshes for the flames and their soft halos. The light on the pavement follows the same lamp state, including after a reload. Run `tools/mithila/promise/test_lanterns.gd` in the staged project. It checks 176 combinations across both districts and four observer positions. In Ultra HD, dialogue uses the speaker’s eye height for focus. The opening shot transfers focus to Lakshmana and the player gets a clear view when movement resumes.
 
 The web captures at 1600 × 900 are development measurements on a single machine. They do not establish a guaranteed frame rate on other devices.
+
+
+## The wedding pavilion
+
+A carved border follows each step of the hearth, with 32 additional flowers on the ledges. The 52 oil lamps stand at three different heights on the marble and two inlays. The pools of light split at the seams of the inlays so the shadows stay in contact. One group now draws all 21 ascending sparks.
+
+The Smooth preset uses a smaller mesh for each lamp and blossom. The number of triangles for the combined decorations drops from 91,064 to 29,096. These figures exclude the characters and the rest of the scenery. Switching between Smooth, HD and Ultra HD leaves the actors, poses and timing unchanged.
+
+`tools/mithila/promise/test_pavilion.gd` checked eight quality changes, the feet of all 52 lamps, clearances and all 292 triangles used for shadows and reflected light. The closest rim clearance was 17.7 mm. `tools/mithila/cast/showers.gd` and `petal_check.py` checked 240 petal trajectories at 24, 30, 60 and 120 Hz. No sampled flight crossed the canopy roof, the hearth or the exclusion areas around the actors.
+
+At a 915 × 412 touch viewport on this computer, seven sampled ceremony shots ran at 29.68 fps over 621 measured frames with the 30 fps cap. The slowest frame took 51 ms. The 1920 × 1080 Ultra HD viewport averaged 25.86 fps in an extended ceremony capture with adaptive internal resolution. These browser tests use different selections of shots. A physical phone may run differently.

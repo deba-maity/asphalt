@@ -40,6 +40,7 @@ func build(root: Node3D) -> void:
 	var texture:=ImageTexture.create_from_image(noise.get_seamless_image(160,160))
 	fire.set_shader_parameter("smoke",texture)
 	ash.set_shader_parameter("bark",texture)
+	preload("res://mithila/space/promise/altar.gd").new().build(root,texture,CENTRE)
 	var plate:=BoxMesh.new()
 	plate.size=Vector3.ONE
 	var trim: Array=[]

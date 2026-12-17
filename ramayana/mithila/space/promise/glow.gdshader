@@ -11,5 +11,5 @@ void vertex(){
 void fragment(){
 	float q=length(UV*2.-1.);
 	ALBEDO=vec3(1.0,.52,.18);
-	ALPHA=(pow(max(0.,1.-q),3.)*.46+smoothstep(.17,.0,q)*.48)*energy;
+	ALPHA=(pow(max(0.,1.-q),3.)*.46+(1.-smoothstep(.0,.17,q))*.48)*energy;
 }

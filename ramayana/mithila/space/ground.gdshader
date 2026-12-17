@@ -57,6 +57,14 @@ void fragment() {
         audience*=1.-smoothstep(2.6,3.83,foot.y);
         ALBEDO*=mix(vec3(1.),vec3(.48,.505,.662)+vec3(1.46,.69,.21)*flutter(TIME)*light,sunset);
         ALBEDO*=1.-.20*audience;
+        if(wedding_fire && d<1.18){
+            // Warm bounce on the exposed stone falls away behind the steps.
+            vec2 to_base=abs(hearth)-vec2(.552);
+            float edge=length(max(to_base,vec2(0.)));
+            float shelter=1.-smoothstep(.0,.27,edge);
+            float seam=1.-smoothstep(.0,.052,edge);
+            ALBEDO*=vec3(1.)-vec3(.344,.367,.3)*shelter-vec3(.408,.353,.35)*seam;
+        }
         if(d<12.0){
             float r=contact_shade(court_point.xz,rama_feet.xy,contact.x);
             r+=contact_shade(court_point.xz,rama_feet.zw,contact.y);

@@ -12,24 +12,28 @@ var glass:=preload("res://mithila/space/promise/focus.gd").new()
 
 func setup(view) -> void:
 	glass.fit(view.camera)
-	ceremony.mount(view.world)
+	ceremony.mount(view.world,view.quality)
 	surface=ShaderMaterial.new()
 	surface.shader=TINT
 	surface.set_shader_parameter("dusk",.24)
 	surface.set_shader_parameter("gold",.43)
 	view.picture.material=surface
-	for i in range(22):
-		var point:=MeshInstance3D.new()
-		var quad:=QuadMesh.new()
-		quad.size=Vector2(1.74,1.41) if i==0 else Vector2(.026,.042)*(.8+.28*cos(i))
-		var mat:=ShaderMaterial.new()
-		mat.shader=GLOW if i==0 else SPARK
-		if i!=0: mat.set_shader_parameter("seed",i*.977)
-		point.mesh=quad
-		point.material_override=mat
-		point.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		view.world.add_child(point)
-		point.position=FLAME
+	var glow:=QuadMesh.new()
+	glow.size=Vector2(1.74,1.41)
+	var veil:=ShaderMaterial.new()
+	veil.shader=GLOW
+	ceremony.batch(view.world,glow,veil,[[FLAME,1.,Color.WHITE]])
+	# The whole plume travels in one batch. Keep the existing distribution
+	# of phases and give the culling box room for the rising embers.
+	var ember:=QuadMesh.new()
+	ember.size=Vector2(.026,.042)
+	var spark:=ShaderMaterial.new()
+	spark.shader=SPARK
+	var sparks:Array=[]
+	for i in range(1,22):
+		sparks.append([FLAME,1.,Color.WHITE,Color(i/21.,.8+.28*cos(i),.0,1.)])
+	var plume:=ceremony.batch(view.world,ember,spark,sparks)
+	plume.extra_cull_margin=1.59
 	# The brother and the visiting king follow the couple with their eyes.
 	view.actors.dasharatha.rest_clip="promise/WitnessElder"
 	view.actors.janaka.rest_clip="promise/WitnessElder"
@@ -155,6 +159,7 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 	var actors: Dictionary=film.actors
 	var beat: int=film.line_index
 	var t: float=film.clock
+	ceremony.quality(view.quality)
 	ceremony.perform(beat,t)
 	var advance:=smoothstep(.1,4.09,t)
 	var pair: bool=beat==8

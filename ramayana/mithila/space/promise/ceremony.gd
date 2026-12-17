@@ -1,6 +1,6 @@
 extends RefCounted
-# The lamps and blossoms echo the processional tasks. Three shared meshes
-# carry the whole canopy, including the flowers that settle on the floor.
+# Share meshes across all the oil lamps, light pools, strings of blossoms
+# and the flowers that settle on the floor.
 # Launch depths in metres for throws that would cross a face or the couple's
 # circular path. Regenerate from the seeded batch with petal_check.py --plan.
 const PETAL_DEPTHS={
@@ -15,6 +15,11 @@ const WICK=preload("res://mithila/space/promise/diyas.gdshader")
 const BLOOM=preload("res://mithila/space/promise/floret.gdshader")
 const PETAL=preload("res://mithila/space/promise/petals.gdshader")
 var drop: ShaderMaterial
+var lamp_batch:MultiMesh
+var bloom_batch:MultiMesh
+var detail:=true
+var lamp_meshes:Array[ArrayMesh]=[null,null]
+var bloom_meshes:Array[ArrayMesh]=[null,null]
 var random:=RandomNumberGenerator.new()
 var dye: Array[Color]=[Color("f99a16"),Color("fdd945"),Color("faeebf"),Color("e53d36")]
 
@@ -38,8 +43,9 @@ func batch(root: Node3D,mesh: Mesh,ink: ShaderMaterial,items: Array) -> MultiMes
 	root.add_child(group)
 	return group
 
-func profile(tool: SurfaceTool,shape: Array,flame: float) -> void:
-	var segments:=10 if flame==0. else 7
+func profile(tool: SurfaceTool,shape: Array,flame: float,high:bool) -> void:
+	var segments:=18 if flame==0. else 9
+	if not high:segments=9 if flame==0. else 5
 	for i in segments:
 		var a:=TAU*i/segments
 		var b:=TAU*(i+1)/segments
@@ -56,17 +62,37 @@ func profile(tool: SurfaceTool,shape: Array,flame: float) -> void:
 				tool.set_uv(Vector2((pt.y-.04)/.087 if flame>.5 else pt.y/.049,flame))
 				tool.add_vertex(u*pt.x+Vector3.UP*pt.y)
 
-func lamps(root: Node3D) -> void:
+# Match the three floor planes in author_courtyard.palais and wedding_pavilion.
+# The small turned foot supports the bowl on the higher side of a seam.
+func pavement(x:float,z:float,pad:=.0) -> float:
+	if absf(x)<=2.12+pad and z>=-2.42-pad and z<=1.82+pad:return .007
+	if absf(x)<=2.25+pad and z>=-1.90-pad and z<=2.60+pad:return -.006
+	return -.012
+
+func lamp_mesh(high:bool) -> ArrayMesh:
+	var index:=int(high)
+	if lamp_meshes[index]:return lamp_meshes[index]
 	var tool:=SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	profile(tool,[Vector2(.028,0.),Vector2(.052,.01),Vector2(.079,.043),Vector2(.076,.049),Vector2(.066,.043),Vector2(.003,.037)],.0)
-	profile(tool,[Vector2(.009,.04),Vector2(.017,.061),Vector2(.014,.084),Vector2(.001,.127)],1.)
+	var bowl:=[Vector2(.034,0.),Vector2(.035,.004),Vector2(.031,.007),
+		Vector2(.047,.011),Vector2(.069,.026),Vector2(.075,.036),Vector2(.073,.037),
+		Vector2(.079,.043),Vector2(.078,.047),Vector2(.075,.049),Vector2(.071,.048),
+		Vector2(.066,.043),Vector2(.063,.039),Vector2(.003,.039)]
+	if not high:bowl=[bowl[0],bowl[1],bowl[3],bowl[4],bowl[7],bowl[9],bowl[11],bowl[13]]
+	profile(tool,bowl,.0,high)
+	profile(tool,[Vector2(.003,.039),Vector2(.014,.055),Vector2(.017,.068),
+		Vector2(.013,.082),Vector2(.006,.097),Vector2(.0007,.127)],1.,high)
 	tool.index()
+	lamp_meshes[index]=tool.commit()
+	return lamp_meshes[index]
+
+func lamps(root: Node3D) -> void:
 	var lamps_list: Array=[]
 	for side: float in [-1.,1.]:
 		for n in range(13):
 			var p:=Vector3((2.11+.105*sin(.91*n))*side,.017,-3.59+.373*n)
 			if n in [4,5,6,7,8]:continue
+			if n==0:p.z-=.10
 			lamps_list.append([p,1.24,Color.WHITE])
 		for n in 9:
 			lamps_list.append([Vector3(side*(.92+n*.34),.019,-3.51),.95,Color.WHITE])
@@ -75,9 +101,48 @@ func lamps(root: Node3D) -> void:
 		for n in 4:
 			var a:=PI*(.25+.5*n)
 			lamps_list.append([Vector3(side*2.52+.345*sin(a),.019,2.05+.345*cos(a)),1.13,Color.WHITE])
+	var pools:=SurfaceTool.new()
+	pools.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for item:Array in lamps_list:
+		var base:Vector3=item[0]
+		var size:float=item[1]
+		base.y=pavement(base.x,base.z,.035*size)
+		item[0]=base
+		pool(pools,base,size)
 	var ink:=ShaderMaterial.new()
 	ink.shader=WICK
-	batch(root,tool.commit(),ink,lamps_list)
+	lamp_batch=batch(root,lamp_mesh(detail),ink,lamps_list).multimesh
+	pools.index()
+	var wash:=ShaderMaterial.new()
+	wash.shader=preload("res://mithila/space/promise/pool.gdshader")
+	var floor_light:=MeshInstance3D.new()
+	floor_light.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	floor_light.mesh=pools.commit()
+	floor_light.material_override=wash
+	root.add_child(floor_light)
+
+# Split the patch at both inlay borders. This avoids floating shadows and
+# keeps the light under the low line of petals at the end of the ceremony.
+func edges(at:float,r:float,seams:Array) -> PackedFloat32Array:
+	var cuts:=PackedFloat32Array([at-r])
+	for seam:float in seams:
+		if absf(seam-at)<r-.0001:cuts.append(seam)
+	cuts.append(at+r)
+	return cuts
+
+func pool(tool:SurfaceTool,base:Vector3,size:float) -> void:
+	var x:=edges(base.x,.345*size,[-2.25,-2.12,2.12,2.25])
+	var z:=edges(base.z,.345*size,[-2.42,-1.90,1.82,2.60])
+	var seed:=base.x*2.39+base.z*7.16
+	for j in z.size()-1:
+		for i in x.size()-1:
+			var h:=pavement((x[i]+x[i+1])*.5,(z[j]+z[j+1])*.5)+.00094
+			for k in [0,1,2,2,1,3]:
+				var p:=Vector3(x[i+k%2],h,z[j+int(k/2)])
+				tool.set_normal(Vector3.UP)
+				tool.set_uv(Vector2(p.x-base.x,p.z-base.z)/size)
+				tool.set_uv2(Vector2(seed,size))
+				tool.add_vertex(p)
 
 func marigold() -> ArrayMesh:
 	# Three overlapping collars and a small pleated heart. UV.x describes
@@ -125,8 +190,40 @@ func marigold() -> ArrayMesh:
 	tool.index()
 	return tool.commit()
 
+# On small screens retain the scalloped outer edge and change of colour
+# at the tips. The individual interior folds would be smaller than a pixel.
+func bud() -> ArrayMesh:
+	var tool:=SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side:float in [-1.,1.]:
+		for i in 6:
+			for j:int in [0,1,2,2,1,3,3,4,2]:
+				if j==4:
+					tool.set_normal(Vector3.UP*side)
+					tool.set_uv(Vector2(.71,.67))
+					tool.add_vertex(Vector3.UP*.041*side)
+					continue
+				var cap:=j>=2
+				var k:=(i+int(j)%2)%6
+				var angle:=TAU*(float(k)+(.288*side if cap else .0))/6.
+				var curl:float=.004 if k%2==0 else -.003
+				var radial:=Vector3(cos(angle),.0,sin(angle))
+				var radius:=.036+.43*curl if cap else .052+curl
+				var h:float=(.029+curl)*side if cap else -curl
+				var tilt:float=.93*side if cap else -18.*curl
+				tool.set_normal((radial+Vector3.UP*tilt).normalized())
+				tool.set_uv(Vector2(.626+.026*k,.79 if k%2==0 else .19))
+				tool.add_vertex(radial*radius+Vector3.UP*h)
+	tool.index()
+	return tool.commit()
+
+func blossom(high:bool) -> ArrayMesh:
+	var index:=int(high)
+	if not bloom_meshes[index]:bloom_meshes[index]=marigold() if high else bud()
+	return bloom_meshes[index]
+
 func strings(root: Node3D) -> void:
-	var model:=marigold()
+	var model:=blossom(detail)
 	var blooms: Array=[]
 	for x: float in [-2.52,2.52]:
 		for z: float in [-2.65,2.05]:
@@ -150,13 +247,22 @@ func strings(root: Node3D) -> void:
 			var u:=float(i)/33.
 			var start:=Vector3(-2.52+(u+float(k))*1.68,2.96-.45*sin(u*PI),-2.617)
 			blooms.append([start,1.03,dye[2 if (i+3)%11<4 else 0]])
+	# Rest small clusters on the broad ledges, clear of the logs and flames.
+	for i in 4:
+		var face:=Basis(Vector3.UP,PI*.5*i)
+		for end:float in [-1.,1.]:
+			for n in 3:
+				var p:=Vector3(end*(.456-.076*n),.184,.513+.003*cos(i+n))
+				blooms.append([Vector3(0.,0.,-1.25)+face*p,.69,dye[(i+n)%4]])
+			var high:=Vector3(end*.336,.398,.389)
+			blooms.append([Vector3(0.,0.,-1.25)+face*high,.54,dye[0 if i%2==0 else 3]])
 	for j in blooms.size():
 		# Stagger the petal overlaps without consuming the shower's random stream.
 		blooms[j].append(Color.WHITE)
 		blooms[j].append(Basis.from_euler(Vector3(1.54*sin(j*.84),j*2.399,-.71*cos(j*1.117))))
 	var ink:=ShaderMaterial.new()
 	ink.shader=BLOOM
-	batch(root,model,ink,blooms)
+	bloom_batch=batch(root,model,ink,blooms).multimesh
 
 func shower(root: Node3D) -> void:
 	# A curved, cupped petal. Local xz lies flat on landing.
@@ -185,7 +291,15 @@ func shower(root: Node3D) -> void:
 	var group:=batch(root,shape.commit(),drop,leaves)
 	group.extra_cull_margin=4.
 
-func mount(world: Node3D) -> void:
+func quality(level:int) -> void:
+	var high:=level>0
+	if detail==high:return
+	detail=high
+	if lamp_batch:lamp_batch.mesh=lamp_mesh(detail)
+	if bloom_batch:bloom_batch.mesh=blossom(detail)
+
+func mount(world: Node3D,level:=2) -> void:
+	quality(level)
 	random.seed=64013
 	lamps(world)
 	strings(world)
