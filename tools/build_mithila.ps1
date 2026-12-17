@@ -11,6 +11,7 @@ $presets = $presets.Replace('res://../tools/export_templates', $templates)
 $out = Join-Path $script:RepoRoot 'exports/Mithila'
 [IO.Directory]::CreateDirectory($out) | Out-Null
 Invoke-Godot $engine @('--headless','--audio-driver','Dummy','--path',$project,'--export-release','Mithila Windows',(Join-Path $out 'Mithila.exe')) (Join-Path $PSScriptRoot 'logs/mithila-windows.log')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'mithila/How to play.txt') -Destination (Join-Path $out 'How to play.txt')
 if ($Web) {
     $webOut = Join-Path $script:RepoRoot 'exports/ramayana-web-mithila'
     [IO.Directory]::CreateDirectory($webOut) | Out-Null

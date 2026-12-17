@@ -73,12 +73,6 @@ func props(walk) -> void:
 				if group.mesh.surface_get_material(index)==district.rushes:
 					sample(group,district.rushes)
 					return
-	elif walk.area=="vigil":
-		walk.rounds.icons.prop("Urn",Vector3(0.,.65,1.),root,.32)
-		var petal:MeshInstance3D=walk.rounds.performance.dust.duplicate()
-		root.add_child(petal)
-		petal.position=Vector3(.37,1.,1.)
-		petal.show()
 
 func load_stage(walk) -> void:
 	if DisplayServer.get_name()=="headless":return
@@ -97,7 +91,6 @@ func load_stage(walk) -> void:
 			if crowd.groups[i].instance_count>0:
 				sample(crowd.groups[i],crowd.inks[i])
 				break
-	walk.rounds.icons.stamp(root,Vector3.UP*.1,1.,Color.WHITE)
 	# On HD the two brothers use sun shadows. The first musician brings
 	# in the projected foot shadow later, when the camera is already live.
 	if view.shadow_planes.has("rama"):

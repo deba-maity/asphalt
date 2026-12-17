@@ -21,6 +21,9 @@ func build(id: String,layout: Dictionary,mask: int) -> void:
 		var p:=Vector2(shape[0],shape[1])
 		var extent:=Vector2(shape[2],shape[3])
 		scenery.append(Rect2(p-extent*.5,extent).grow(.32))
+	if id=="ford":
+		for pos in preload("res://mithila/space/promise/woodwork.gd").MARKS:
+			scenery.append(Rect2(Vector2(pos.x-.89,pos.z-1.03),Vector2(1.78,1.56)))
 	for person in layout.crowd:
 		scenery.append(Rect2(Vector2(person[0],person[1])-Vector2(.43,.43),Vector2(.86,.86)))
 	update(mask)
@@ -51,7 +54,7 @@ func update(mask: int) -> void:
 			if not by_row.has(row): by_row[row]=[]
 			by_row[row].append(rect)
 	if area=="ford":
-		# The eastern stepping stones are a controllable crossing once the musician is ready.
+		# Only pale stones have a stable footing.
 		if mask&4==0: grid.fill_solid_region(Rect2i(58,48,17,33))
 		else:
 			for z in range(48,81):

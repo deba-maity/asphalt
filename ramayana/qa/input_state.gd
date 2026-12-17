@@ -44,10 +44,8 @@ func snapshot() -> Dictionary:
 				var role=w.view.actors[id]
 				if role.visible:data.company[id]=xyz(role.position)
 			data.leg=w.leg
-			data.field=w.rounds.mode
-			data.site=w.rounds.stop
-			data.aim=w.rounds.aligned() if w.rounds.rooted() else false
-			data.bearing=w.rounds.mirror_error() if w.rounds.mode=="mirror" else .0
+			data.field=w.target.task
+			data.site=w.step_id()
 			data.to_go=w.distance
 			data.target=[w.target_point.x,w.target_point.y]
 			data.line=w.line
@@ -67,13 +65,14 @@ func snapshot() -> Dictionary:
 				var target:=Vector2(choice.x,choice.z)
 				data.alt={"title":choice.title,"target":pair(target),"to_go":w.at().distance_to(target),"route":[]}
 				for p in w.paths.route(w.at(),target): data.alt.route.append(pair(p))
-			if w.phase=="puzzle":
-				data.task=w.target.task
-				data.solved=w.board.model.solved
-				data.waiting=w.board.model.showing
-				data.hint=w.board.model.step_hint()
-				data.anchors=[]
-				for p in w.board.anchors: data.anchors.append(pair(p/dims))
+			if w.phase=="range":
+				data.targets=[]
+				for i in w.archery.marks.size():
+					if not w.archery.hit[i]: data.targets.append(pair(w.archery.projected(i)))
+				data.fire=w.archery.release_time<0. and not w.archery.pending
+				data.score=w.archery.score
+				data.pull=w.archery.pull
+				data.shots=w.archery.shots
 			data.stats=[Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)]
 	if director.stage:
 		var st=director.stage
@@ -158,7 +157,6 @@ func inspect_shot(query: Dictionary) -> void:
 	var maps: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/quarters.json"))
 	var n:=clampi(int(query.get("leg",0)),0,maps.routes[id].size()-1)
 	var row: Dictionary=maps.routes[id][n]
-	var rounds: Dictionary={str(n):int(query.get("round",1000))}
 	var targets: Array=row.get("options",[row])
 	var spot: Dictionary=targets[mini(targets.size()-1,int(query.get("option",0)))]
 	var heading:=float(query.get("yaw",PI))
@@ -167,9 +165,7 @@ func inspect_shot(query: Dictionary) -> void:
 	var z: float=spot.z-cos(heading)*distance
 	if director.mode=="travel" and director.scene_id==id and director.walk.ready_to_play:
 		var w=director.walk
-		if w.board:
-			w.board.queue_free()
-			w.board=null
+		if w.phase=="range": w.archery.end()
 		director.audio.finish_line()
 		w.acting.before.clear()
 		w.hero.position=Vector3(x,0,z)
@@ -182,25 +178,15 @@ func inspect_shot(query: Dictionary) -> void:
 		w.view.has_shown=false
 		w.solved_here={}
 		w.leg=n
-		w.rounds.state=rounds
-		w.crossing=7
-		w.paths.update(7)
+		w.crossing=5 if id=="ford" and n<=2 else 7
+		w.paths.update(w.crossing)
 		w.phase="roam"
 		w.show_map=false
 		w.view.resume_render()
 		w.choose_objective(true)
-		if w.rounds.active():
-			var point: Vector2=w.rounds.origin
-			var staging:=point-Vector2(sin(heading),cos(heading))*distance
-			w.hero.position=w.acting.safe_mark(w.place(staging))
-			w.hero.rotation.y=atan2(point.x-w.hero.position.x,point.y-w.hero.position.z)
-			w.view.yaw=wrapf(w.hero.rotation.y+PI,-PI,PI)
-			w.target_index=-1
-			w.update_target()
-			w.acting.change_cast(true)
 		w.toast_clock=0.
 		w.guide.done=""
 		w.guide.refresh()
 		return
-	director.route_data={"area":id,"leg":n,"x":x,"z":z,"crossing":7,"heading":heading,"rounds":rounds}
+	director.route_data={"area":id,"leg":row.step,"x":x,"z":z,"crossing":(5 if id=="ford" and n<=2 else 7),"heading":heading}
 	director.start_at(id,false,0)

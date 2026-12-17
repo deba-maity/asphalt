@@ -1,5 +1,5 @@
 extends RefCounted
-# Exercise ordinary walk steering, both forks, the puzzle rules and each skippable conversation.
+# Exercise ordinary walk steering, both forks, archery and each skippable conversation.
 # No position edits, no direct changes to solved flags or checkpoints.
 var marker:=""
 var route:=PackedVector2Array()
@@ -20,7 +20,7 @@ var patient:="--paced" in OS.get_cmdline_user_args()
 var local_time:=.0
 var inspected: Dictionary={}
 var current_area:=""
-var puzzles:=0
+var shots:=0
 var scenes:=0
 var traversed:=0.
 var old_at:=Vector2.INF
@@ -69,44 +69,28 @@ func tick(w,dt: float,quick: bool) -> void:
 	old_at=here
 	w.test_move=true
 	w.manual_move=Vector2.ZERO
-	if w.phase=="puzzle":
-		var game=w.board.model
-		if game.solved or game.showing or pressed>0. or w.interact_lock>.0: return
-		var index: int=game.step_hint()
-		if index<0 or taps>165:
-			bad="Puzzle failed to progress "+marker
+	if w.phase=="range":
+		var arch=w.archery
+		if arch.pending or arch.release_time>=0. or pressed>0.: return
+		for i in arch.hit.size():
+			if arch.hit[i]: continue
+			arch.point(arch.projected(i)*w.size)
+			arch.press(true)
+			arch.press(false)
+			shots+=1
+			taps+=1
+			pressed=.22
 			return
-		if taps==0: puzzles+=1
-		w.play_focus=8.
-		w.board.press(index)
-		taps+=1
-		pressed=(.11 if quick else (.38 if game.kind=="echo" else (.95 if not patient else 1.45)))
 		return
 	if w.phase=="scene":
 		if quick and w.acting_clock>.47: w.end_scene()
 		return
 	if w.phase!="roam": return
-	var game=w.rounds
-	if game.version!=version:
-		version=game.version
-		route.clear()
-		stalled=0.
-		prior=Vector2.INF
-		if game.active():
-			field_checks+=1
-			print("MITHILA_PATH ",marker," ",game.action_type," ",game.stop," ",game.mode," ",game.steps," @ ",w.target_point)
-	if game.mode=="offer":
-		if quick and w.interact_lock<=0.:w.action()
-		return
-	if game.rooted():
-		if game.mode=="mirror":w.view.yaw+=clampf(game.mirror_error(),-dt*2.2,dt*2.2)
-		if game.aligned() and w.interact_lock<=0.:w.action()
-		return
 	if route.is_empty():
 		var point: Dictionary=w.options[1 if alt and w.options.size()>1 else 0]
 		pathfind(w,Vector2(point.x,point.z))
 		if bad!="": return
-	if here.distance_to(route_end)<1.78 and not game.dancing():
+	if here.distance_to(route_end)<1.78:
 		if w.interact_lock<=0.:
 			w.action()
 			if w.phase=="scene": scenes+=1

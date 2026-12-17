@@ -1,0 +1,40 @@
+RAMAYANA
+Chapter I · The promise at Mithila
+
+Extract the folder and open Mithila.exe to play offline on Windows.
+The browser edition is at https://deba-maity.github.io/asphalt/ramayana/
+
+Choose Begin in Mithila. Walk toward the gate or choose Skip scene.
+Practise on three straw targets or choose Skip practice. Each first hit
+scores 4, 7 or 10 points. You have unlimited arrows.
+
+Take the pontoon bridge on the left or the pale stepping stones on the
+right. Follow the trail to the sluice, then shoot the round red release
+to drain the causeway. The gold trail points toward your next objective.
+
+Move                 WASD or arrow keys
+Run                  Hold Shift while moving
+Choose a destination Click open ground during free movement
+Look around          Drag either mouse button, or use J/L and I/K
+Zoom                 Mouse wheel
+Centre view          V
+Interact             E or the on-screen button
+Shoot                Click, or hold and release. Arrows and Space also work.
+Map                  M
+Toggle trail         G
+Pause                Escape
+Dialogue             Next to advance, Skip scene to move on
+
+On a touchscreen, drag on the left side to move. On the right side,
+drag to look, double-tap to centre or tap open ground to move. Tap
+a target to shoot, or aim with a drag and release your finger.
+
+On a gamepad, move with the left stick and look with the right. Click
+the right stick to centre. At the range, aim with the left stick and
+hold A to draw, then release to shoot.
+
+Continue journey resumes the last checkpoint. The Windows and browser
+editions save separately. Watch the wedding replays the ending.
+Replay Mithila starts a new journey and replaces the previous checkpoint.
+
+Use Display and sound to switch between Smooth, HD and Ultra HD.

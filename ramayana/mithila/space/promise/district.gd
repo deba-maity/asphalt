@@ -23,7 +23,9 @@ var batches: Dictionary={}
 var terraces:=preload("res://mithila/space/promise/terraces.gd").new()
 var lanterns:=preload("res://mithila/space/promise/lanterns.gd").new()
 var pontoons: Array[Node3D]=[]
-var walkway: Array[Node3D]=[]
+var works:Node3D
+var sluice:Node3D
+var lever:Node3D
 var blocks:=StaticBody3D.new()
 var birds:=preload("res://mithila/space/promise/doves.gd").new()
 var drum: MeshInstance3D
@@ -118,7 +120,13 @@ func prepare(cache: Dictionary) -> void:
 			if surface!=null and surface.resource_name=="facade":
 				var footing:=area=="ford" and source.name in ["Ferry","Weir"]
 				source.set_surface_override_material(i,bridge if footing else terraces.paint)
+	# Trunks still block walking. Hide an intervening tree in the scenery
+	# batch rather than pushing the camera against the character.
+	var trees: Dictionary={}
+	for item in layout.items:
+		if item[0] in ["Fig","Mango"]: trees[Vector2(item[1],item[2]).snapped(Vector2.ONE*.1)]=true
 	for shape in layout.solids:
+		if trees.has(Vector2(shape[0],shape[1]).snapped(Vector2.ONE*.1)): continue
 		var collision:=CollisionShape3D.new()
 		var box:=BoxShape3D.new()
 		box.size=Vector3(shape[2],shape[4],shape[3])
@@ -143,7 +151,11 @@ func prepare(cache: Dictionary) -> void:
 		for k in 4:
 			pontoons.append(object("Ferry",Vector3(-33,0,26.+4.*k)))
 		for k in 24:
-			walkway.append(object("Weir",Vector3(31,0,-18.5+k)))
+			object("Weir",Vector3(31,0,-18.5+k))
+		works=preload("res://mithila/space/ford-works.res").instantiate()
+		root.add_child(works)
+		sluice=works.get_node("Outlet")
+		lever=works.get_node("Release")
 	if area in ["city","vigil"]:
 		spring=object("Spring",Vector3(25.7,0,0))
 	for row in layout.items:
@@ -190,6 +202,7 @@ func prepare(cache: Dictionary) -> void:
 	if "ketu" in FILES.COMPANY[area]:
 		drum=MeshInstance3D.new()
 		root.add_child(drum)
+	if "malini" in FILES.COMPANY[area]:
 		pipe=MeshInstance3D.new()
 		root.add_child(pipe)
 	crowd.meet(root,cache,layout.crowd,false,area=="vigil")
@@ -301,20 +314,15 @@ func character(id: String,cache: Dictionary) -> void:
 	person.rotation.y=PI
 	person.position=Vector3(0,0,78)
 
-func mooring(index: int) -> float:
-	return [5.6,-7.36,6.18,.0][index]
-
 func flow_water(progress: float) -> void:
 	if middle_channel:
-		middle_channel.position.y=lerpf(-.012,-.248,progress)
+		middle_channel.position.y=lerpf(.092,-.248,progress)
 		ground.set_shader_parameter("stream_height",middle_channel.position.y)
 		rushes.set_shader_parameter("stream_height",middle_channel.position.y)
 		stone.set_shader_parameter("stream_height",middle_channel.position.y)
-	for k in walkway.size():
-		var part: Node3D=walkway[k]
-		var depth:=smoothstep(.0,.57,progress-float(23-k)/23.*.38)
-		part.position.y=-.33*(1.-depth)
-		part.visible=depth>.0
+	# The outlet opens downwards. Only the water and the timber gate move.
+	sluice.position.y=-1.03*smoothstep(0.,.31,progress)
+	lever.rotation.z=-1.32*smoothstep(0.,.075,progress)
 
 func effects(dt: float,mask: int,step: int,ignition:float=-1.) -> void:
 	clock+=dt
@@ -324,22 +332,19 @@ func effects(dt: float,mask: int,step: int,ignition:float=-1.) -> void:
 	birds.tick(hero.position,dt,view.quality)
 	terraces.frame(view)
 	if area=="ford":
-		if step>5: wheel.rotation.z+=dt*.68
+		wheel.rotation.z+=dt*.48
 		for i in pontoons.size():
 			var pontoon:=pontoons[i]
-			var joined: bool=bool(mask&1)
-			pontoon.position.x=-33.+(.0 if joined else mooring(i))
-			pontoon.rotation.y=.0
-			pontoon.rotation.z=(.0018 if joined else .011)*sin(1.61*clock+i)
-			pontoon.position.y=(.005 if joined else .024)*sin(1.7*clock+i*.63)
+			pontoon.rotation.z=.0018*sin(1.61*clock+i)
+			pontoon.position.y=.005*sin(1.7*clock+i*.63)
 		if mask!=last_mask:
 			last_mask=mask
-			water.set_shader_parameter("ferry_joined",bool(mask&1))
+			water.set_shader_parameter("ferry_joined",true)
 			flow_water(1. if mask&2 else .0)
 	if spring:
-		spring.visible=step>4 or area=="vigil"
+		spring.visible=true
 		spring.scale.y=1.+.031*sin(clock*3.8)
 	if drum:
 		carrier.follow()
-		woodwind.follow()
+	if pipe: woodwind.follow()
 	lanterns.update(area,hero.position,step,wicks,ground,ignition)

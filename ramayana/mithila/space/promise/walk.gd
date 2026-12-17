@@ -4,20 +4,18 @@ const FILES=preload("res://mithila/space/assets.gd")
 const WORLD=preload("res://mithila/space/world.gd")
 const GARDENS=preload("res://mithila/space/promise/district.gd")
 const PATHS=preload("res://mithila/space/promise/paths.gd")
-const CRAFT=preload("res://mithila/space/promise/board.gd")
 const HUD=preload("res://mithila/space/promise/guide.gd")
 const ACT=preload("res://mithila/space/promise/blocking.gd")
 const NAMES:={"ford":"The river crossing","city":"The procession","court":"The palace gardens","vigil":"The wedding road"}
 const NEXT:={"ford":"city","city":"court","court":"janaka","vigil":"wedding"}
 const MUS:={"ford":"water","city":"bells","court":"garden","vigil":"lights"}
 const REACH:=2.57
-var rounds:=preload("res://mithila/space/promise/rounds.gd").new()
+var archery:=preload("res://mithila/space/promise/archery.gd").new()
 var district:=GARDENS.new()
 var paths:=PATHS.new()
 var view:=WORLD.new()
 var acting:=ACT.new()
 var guide
-var board
 var director
 var hero
 var area: String
@@ -46,13 +44,12 @@ var message:=""
 var toast_clock:=0.
 var route:=PackedVector2Array()
 var show_map:=false
-var arrows:=false
+var arrows:=true
 var last_position:=Vector2.INF
 var plan_time:=0.
 var interact_lock:=.0
 var checkpoint_pos:=Vector2.ZERO
 var crossing:=0
-var last_motion:=0.
 var current_checkpoint: Dictionary={}
 var return_heading:=PI
 var reveal:=preload("res://mithila/space/promise/flow.gd").new()
@@ -60,17 +57,12 @@ var guide_time:=0.
 var footpath:=PackedVector3Array()
 var manual_move:=Vector2.ZERO
 var test_move:=false
+var press_at:=Vector2.INF
+var steer_to:=PackedVector2Array()
+var goal:=Vector2.INF
+var stuck_for:=0.
 var solved_here: Dictionary={}
-var cadence:=0.
 var step_sum:=0.
-var nav_axis:=Vector2.ZERO
-var last_selection:=-1
-var play_focus:=0.
-var used_puzzle_hints:=0
-var camera_start:=Vector3.ZERO
-var last_vel:=Vector3.ZERO
-var last_dist:=INF
-var release_input:=false
 
 func begin(owner_director,id: String) -> void:
 	director=owner_director
@@ -82,8 +74,14 @@ func begin(owner_director,id: String) -> void:
 	var layout: Dictionary=data.maps["city" if id=="vigil" else id]
 	var saved: Dictionary=director.route_data
 	var resuming: bool=saved.get("area","")==area
-	leg=clampi(int(saved.get("leg",0)),0,rows.size()-1) if resuming else 0
+	# Steps are stable across chapter revisions. Resume a retired stop at the
+	# next story beat without losing the saved position or a drained channel.
+	var step:=int(saved.get("leg",0)) if resuming else 0
+	while leg<rows.size()-1 and rows[leg].step<step: leg+=1
 	crossing=int(saved.get("crossing",0)) if resuming else 0
+	if area=="ford":
+		crossing|=5
+		if rows[leg].step>6: crossing|=2
 	chosen=saved.get("choices",{}).duplicate()
 	solved_here=saved.get("solved",{}).duplicate() if resuming else {}
 	paths.build(id,layout,crossing)
@@ -111,8 +109,8 @@ func key_down() -> bool: return Input.is_physical_key_pressed(KEY_E) or Input.is
 func is_walking() -> bool: return phase=="roam" and not show_map
 
 func checkpoint() -> void:
-	director.route_data={"area":area,"leg":leg,"choices":chosen.duplicate(),"crossing":crossing,
-		"x":checkpoint_pos.x,"z":checkpoint_pos.y,"heading":return_heading,"solved":solved_here.duplicate(),"rounds":rounds.state.duplicate(true)}
+	director.route_data={"area":area,"leg":rows[leg].step,"choices":chosen.duplicate(),"crossing":crossing,
+		"x":checkpoint_pos.x,"z":checkpoint_pos.y,"heading":return_heading,"solved":solved_here.duplicate()}
 	director.save_checkpoint()
 
 func prepare() -> void:
@@ -136,14 +134,14 @@ func prepare() -> void:
 		view.pitch=.19
 		view.distance=3.81
 		acting.start(self)
-		rounds.connect_world(self,director.route_data)
+		if area=="ford": archery.build(self)
 		choose_objective(true)
 		district.birds.arrive(district.root,area,paths)
 		preview.load_stage(self)
 	elif build_step==total+2:
 		preview.end(view)
 		acting.update(.0,true)
-		district.effects(.0,crossing,leg)
+		district.effects(.0,crossing,step_id())
 		view.frame_orbit(hero.position,.0,true)
 		district.terraces.frame(view)
 		view.render(.0)
@@ -154,12 +152,14 @@ func prepare() -> void:
 		phase="roam"
 		ready_to_play=true
 		guide.reveal()
-		message_for("Follow the gold diamond. Open the map to see the routes.",5.)
+		if area=="ford" and leg==0 and distance<=REACH: do_task()
 	build_step+=1
 
+func step_id() -> int:
+	return int(rows[mini(leg,rows.size()-1)].step)
+
 func choose_objective(first:=false) -> void:
-	if not rounds.refresh():
-		options=rows[leg].get("options",[rows[leg]])
+	options=rows[leg].get("options",[rows[leg]])
 	target_index=-1
 	update_target()
 	acting.change_cast(first)
@@ -186,8 +186,40 @@ func update_target() -> void:
 		plan_time=.41
 		last_position=at()
 
+# A short tap/click on visible ground sets a destination. Dragging the
+# view, tapping a button and double-tapping to recenter never issue a move.
+func move_to_screen(screen:Vector2) -> void:
+	if guide.hits_button(screen) or screen.y<115.: return
+	var ray:Vector3=view.camera.project_ray_normal(screen*Vector2(view.viewport.size)/size)
+	if ray.y>=-.04:return
+	var eye:=view.camera.position
+	var point:=eye-ray*(eye.y/ray.y)
+	var p:=Vector2(point.x,point.z)
+	if at().distance_to(p)>34. or not paths.can_stand(p): return
+	var path:=paths.route(at(),p)
+	if path.is_empty() or path[-1].distance_to(p)>.84: return
+	goal=p
+	steer_to=path
+	steer_to[-1]=goal
+	stuck_for=0.
+
+func destination_velocity(dt:float) -> Vector3:
+	if test_move or steer_to.is_empty():return Vector3.ZERO
+	if hero.velocity.length()<.08: stuck_for+=dt
+	else: stuck_for=0.
+	if stuck_for>.8 or at().distance_to(goal)<.25:
+		steer_to.clear()
+		return Vector3.ZERO
+	while steer_to.size()>1 and at().distance_to(steer_to[0])<.43:
+		steer_to.remove_at(0)
+	var vector:=steer_to[0]-at()
+	var speed:=minf(3.14,at().distance_to(goal)*2.9)
+	if steer_to.size()>1:speed=minf(speed,maxf(1.25,vector.length()*2.))
+	return place(vector.normalized())*speed
+
 func toggle_map() -> void:
 	if phase!="roam": return
+	steer_to.clear()
 	show_map=not show_map
 	hero.stop()
 	view.hold()
@@ -214,18 +246,17 @@ func action() -> void:
 		toggle_map()
 		return
 	if phase!="roam": return
-	if rounds.active() and (rounds.mode!="search" or distance<=REACH):
-		rounds.interact()
-		return
 	if distance>REACH:
 		arrows=true
 		message_for("Follow the gold trail to "+target.title+".")
 		return
+	steer_to.clear()
 	hero.stop()
 	view.hold()
 	view.resume_render()
 	if options.size()>1: chosen[area]=target.task
 	lines=book.get(target.scene,[])
+	if target.scene=="palace": lines=lines.slice(0,1)
 	if not lines.is_empty() and not solved_here.has(str(leg)+"_"+target.scene):
 		phase="scene"
 		acting_clock=0.
@@ -251,6 +282,9 @@ func next_line() -> void:
 	else: cue()
 
 func end_scene() -> void:
+	if phase=="range":
+		finish_shooting(true)
+		return
 	if phase=="reveal":
 		reveal.finish(self)
 		return
@@ -261,57 +295,34 @@ func end_scene() -> void:
 	do_task()
 
 func do_task() -> void:
-	var task: String=target.task
-	if task!="" and task!="stones":
-		open_board(task)
-	elif task=="stones":
-		crossing|=4
-		paths.update(crossing)
-		complete_objective()
-		message_for("Stay on the pale stones. Look down to follow the bend.",6.)
+	if target.task in ["practice","sluice"]:
+		phase="range"
+		view.hold()
+		view.resume_render()
+		hero.stop()
+		archery.begin(target.task=="sluice")
+		guide.refresh()
 	else:
 		complete_objective()
 
-func open_board(task: String) -> void:
-	phase="puzzle"
-	interact_lock=.26
-	view.touch_axes=Vector2.ZERO
-	view.move_finger=-1
-	view.orbit_finger=-1
-	view.hand_drag=false
-	guide.refresh()
-	if is_instance_valid(board) and board.code!=task:
-		board.queue_free()
-		board=null
-	if not is_instance_valid(board):
-		board=CRAFT.new()
-		add_child(board)
-		board.make(self,task)
-		board.z_index=3
-	board.show()
-	play_focus=7.
-
-func leave_puzzle() -> void:
-	if phase!="puzzle": return
-	board.hide()
-	phase="roam"
-	interact_lock=.24
-	guide.refresh()
-
-func finished_puzzle() -> void:
-	if phase!="puzzle": return
-	used_puzzle_hints+=board.model.hints
-	board.queue_free()
-	board=null
-	if target.task=="rope1":
-		crossing|=1
-		paths.update(crossing)
-	if area=="ford" and target.task=="canal2":
+func finish_shooting(skipped:=false) -> void:
+	if phase!="range" or (skipped and archery.sluice): return
+	archery.end()
+	var sluice: bool=archery.sluice
+	if sluice:
 		crossing|=2
 		paths.update(crossing)
-	var outcome: String=target.task
+	elif not skipped:
+		chosen["score"]=archery.score
+		chosen["shots"]=archery.shots
 	complete_objective()
-	reveal.after_task(self,outcome)
+	if sluice:
+		reveal.after_task(self)
+	else:
+		view.recenter()
+		view.distance=3.81
+		view.frame_orbit(hero.position,0.,true)
+		message_for("Left side to move   ·   Right side to look or tap the ground" if touch else "WASD or click ground   ·   Shift to run   ·   Drag to look   ·   Wheel to zoom",7.)
 
 func complete_objective() -> void:
 	var previous: String=target.title
@@ -331,9 +342,6 @@ func complete_objective() -> void:
 	guide.stamp(previous)
 	guide.refresh()
 
-func tone(which: int,db:=-9.) -> void:
-	director.audio.effect("promise-note"+str(which),db)
-
 func tick(dt: float) -> void:
 	if not ready_to_play:
 		prepare()
@@ -344,16 +352,12 @@ func tick(dt: float) -> void:
 	toast_clock-=dt
 	interact_lock-=dt
 	if show_map: return
-	if phase=="puzzle":
-		play_focus-=dt
-		if board.model.showing or play_focus>0.: director.played_seconds+=dt
-		board.tick(dt)
-		if phase=="puzzle":
-			# A static background is intentional. Do not count board time as
-			# the cost of a single 3D frame when the player resumes walking.
-			view.last_sample=0
-			guide.refresh()
-			return
+	if phase=="range":
+		archery.tick(dt)
+		district.effects(dt,crossing,step_id())
+		guide.refresh()
+		view.render(dt)
+		return
 	if phase=="out":
 		after_time+=dt
 		district.grade.set_shader_parameter("cut",smoothstep(.0,.49,after_time))
@@ -372,36 +376,36 @@ func tick(dt: float) -> void:
 		var raw: Vector2=manual_move if test_move else view.movement()
 		var running: bool=Input.is_physical_key_pressed(KEY_SHIFT) or (view.move_finger>=0 and raw.length()>.90)
 		if Input.get_connected_joypads().size() and Input.is_joy_button_pressed(Input.get_connected_joypads()[0],JOY_BUTTON_LEFT_STICK): running=true
-		var velocity: Vector3=view.axes(raw)*(2.89 if running else 1.76)
-		if rounds.rooted():velocity=Vector3.ZERO
-		if rounds.dancing(): velocity=velocity.limit_length(1.94)
+		var velocity: Vector3=view.axes(raw)*(3.20 if running else 1.43)
 		hero.cautious=area=="ford" and hero.position.x>26. and hero.position.z<40.55 and hero.position.z>23.61
-		if hero.cautious: velocity=velocity.limit_length(1.61)
+		if raw.length()>.05: steer_to.clear()
+		elif not steer_to.is_empty():
+			velocity=destination_velocity(dt)
+			running=velocity.length()>2.34
+		if hero.cautious: velocity=velocity.limit_length(1.38)
 		var before: Vector3=hero.position
 		hero.spoken_line=-1
-		if rounds.performance.carry:velocity=velocity.limit_length(1.91)
 		hero.step_side=""
-		if not rounds.performance.update(dt,rounds):
-			hero.walk(velocity,dt,PATHS.LIMITS,clock)
+		hero.walk(velocity,dt,PATHS.LIMITS,clock)
 		if hero.step_side!="":
 			var effect: String="leaf-step" if area=="ford" else "stone-step"
 			director.audio.effect(effect,-21. if running else -24.,.96 if hero.step_side=="l" else 1.04)
-		if rounds.mode=="offer":
-			director.directed_seconds+=dt
-		elif hero.travelling or hero.pivot_span>0. or view.hand_drag or view.orbit_finger>=0 or (rounds.rooted() and rounds.approach<10.):
+		if hero.travelling or hero.pivot_span>0. or view.hand_drag or view.orbit_finger>=0:
 			director.played_seconds+=dt
 		step_sum+=hero.position.distance_to(before)
 		if footpath.is_empty() or hero.position.distance_squared_to(footpath[-1])>.095:
 			footpath.append(hero.position)
 			if footpath.size()>52: footpath.remove_at(0)
 		update_target()
-		rounds.tick(dt)
+		if target.task in ["bridge","stones"] and (distance<=REACH or at().y<=40.):
+			chosen[area]=target.task
+			complete_objective()
+			message_for("Follow the pale stones across." if chosen[area]=="stones" else "The boats are lashed together. Cross on the planks.")
 		acting.update(dt)
-		if not rounds.camera(dt): view.frame_orbit(hero.position,dt)
+		view.frame_orbit(hero.position,dt)
 	view.sync_shadow("rama")
-	district.crowd.direct(phase=="scene" or rounds.mode in ["offer","mirror","valve"])
-	var ignition:=reveal.time+dt if phase=="reveal" and reveal.perform=="street" else -1.
-	district.effects(dt,crossing,leg,ignition)
+	district.crowd.direct(phase=="scene")
+	district.effects(dt,crossing,step_id())
 	if phase=="reveal":
 		reveal.roll(self,dt)
 		district.terraces.frame(view)
@@ -410,10 +414,8 @@ func tick(dt: float) -> void:
 
 func handle(event: InputEvent) -> void:
 	if not ready_to_play: return
-	if phase=="puzzle":
-		if event is InputEventKey or event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventJoypadButton:
-			play_focus=10.
-		if interact_lock<=0.: board.input(event)
+	if phase=="range":
+		archery.handle(event)
 		return
 	if event is InputEventKey and event.pressed:
 		if event.echo: return
@@ -436,17 +438,31 @@ func handle(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	if not is_walking(): return
 	if event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
-		if event.button_index==MOUSE_BUTTON_RIGHT: view.hand_drag=event.pressed
+		if event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+			if event.pressed:
+				if guide.hits_button(event.position):return
+				view.hand_drag=true
+				press_at=event.position if event.button_index==MOUSE_BUTTON_LEFT else Vector2.INF
+			else:
+				if view.hand_drag and press_at.distance_to(event.position)<7.: move_to_screen(event.position)
+				view.hand_drag=false
+				press_at=Vector2.INF
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			view.zoom_by(-1. if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.)
 	elif event is InputEventMouseMotion and view.hand_drag and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		if press_at.distance_to(event.position)>7.:press_at=Vector2.INF
 		view.look(event.relative)
 	elif event is InputEventScreenTouch:
 		if event.pressed:
 			if guide.hits_button(event.position) or event.position.y<108: return
 			if event.position.x>size.x*.50:
-				if event.double_tap: view.recenter()
-				elif view.orbit_finger<0: view.orbit_finger=event.index
+				if event.double_tap:
+					steer_to.clear()
+					press_at=Vector2.INF
+					view.recenter()
+				elif view.orbit_finger<0:
+					view.orbit_finger=event.index
+					press_at=event.position
 			elif view.move_finger<0:
 				view.move_finger=event.index
 				view.touch_origin=event.position
@@ -454,19 +470,25 @@ func handle(event: InputEvent) -> void:
 			if view.move_finger==event.index:
 				view.move_finger=-1
 				view.touch_axes=Vector2.ZERO
-			if view.orbit_finger==event.index: view.orbit_finger=-1
+			if view.orbit_finger==event.index:
+				if press_at.distance_to(event.position)<12.:move_to_screen(event.position)
+				view.orbit_finger=-1
+				press_at=Vector2.INF
 	elif event is InputEventScreenDrag:
 		if event.index==view.move_finger: view.touch_axes=((event.position-view.touch_origin)/85.).limit_length(1.)
-		elif event.index==view.orbit_finger: view.look(event.relative)
+		elif event.index==view.orbit_finger:
+			if press_at.distance_to(event.position)>12.:press_at=Vector2.INF
+			view.look(event.relative)
 
 func suspend() -> void:
-	if rounds.shout: rounds.shout.stream_paused=true
+	steer_to.clear()
+	press_at=Vector2.INF
+	if phase=="range": archery.cancel()
 	view.hold()
 	if hero: hero.stop()
 	hide()
 
 func resume() -> void:
-	if rounds.shout: rounds.shout.stream_paused=false
 	show()
 	move_to_front()
 	view.resume_render()

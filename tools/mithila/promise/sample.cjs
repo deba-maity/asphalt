@@ -102,6 +102,10 @@ const server=http.createServer((req,res)=>{
   await wait(()=>window.ramayanaInputState?.mode==='menu');
   await pause(570);
   await shot('title');
+  if(args.includes('--range-check')){
+    await require('./range.cjs')({page,wait,pause,shot,state,button,width,height,output,touch,opt,log});
+    return;
+  }
   if(opt('road-trial')){
     await require('../cast/road.cjs')({page,wait,pause,shot,button,state,width,height,output,opt});
     return;

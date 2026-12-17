@@ -82,20 +82,18 @@ func refresh() -> void:
 	var free: bool=walk.phase=="roam"
 	var cinema: bool=walk.phase=="scene"
 	var opened: bool=walk.show_map
-	var can: bool=free and (walk.distance<=walk.REACH or walk.rounds.mode in ["offer","valve","mirror","dance"]) and not opened
+	var can: bool=free and walk.distance<=walk.REACH and walk.options.size()==1 and not opened
 	var h:=71. if walk.touch else 48.
-	set_btn(button_pause,size.x-124,24,100,h,walk.phase!="puzzle")
-	set_btn(button_skip,size.x-275,24,142,h,cinema or walk.phase=="reveal")
+	set_btn(button_pause,size.x-124,24,100,h,true)
+	set_btn(button_skip,size.x-275,24,142,h,cinema or walk.phase=="reveal" or (walk.phase=="range" and not walk.archery.sluice),"Skip practice" if walk.phase=="range" else "Skip scene")
 	set_btn(button_map,size.x-244,24,110,h,free,"Close" if opened else "Map")
 	set_btn(button_help,size.x-376,24,122,h,free,"Hide trail" if walk.arrows else "Guide")
-	set_btn(button_look,size.x-247,size.y-109,208,72,walk.touch and free and not opened and not can,"Centre view")
+	set_btn(button_look,size.x-247,size.y-109,208,72,free and not opened and not can,"Centre view" if walk.touch else "Centre view   [V]")
 	if cinema:
 		set_btn(button_act,size.x-135,size.y-97,109,72 if walk.touch else 54,true,"Next")
 	else:
-		var main_label: String=walk.rounds.label() if walk.rounds.active() else "Interact"
+		var main_label: String="Draw bow" if walk.target.get("task","")=="practice" else "Interact"
 		set_btn(button_act,size.x-260,size.y-116,226,78,can,main_label if walk.touch else main_label+"   [E]")
-	if walk.phase=="puzzle": hide()
-	else: show()
 	queue_redraw()
 
 func text_ink(words: String,p: Vector2,px: int,color: Color,width: float,center:=false,roman:=false) -> void:
@@ -128,6 +126,9 @@ func _draw() -> void:
 		draw_line(p+Vector2(-202,72),p+Vector2(-202+404.*fill,72),GOLD,3.)
 		if load_problem!="": text_ink(load_problem,p+Vector2(0,136),19,CREAM,800,true)
 		return
+	if walk.phase=="range":
+		walk.archery.draw_hud(self)
+		return
 	if walk.phase=="reveal":
 		draw_rect(Rect2(0,0,size.x,22),Color("07100fee"))
 		draw_rect(Rect2(0,size.y-22,size.x,22),Color("07100fee"))
@@ -142,29 +143,27 @@ func _draw() -> void:
 	if walk.show_map:
 		map()
 		return
-	if walk.arrows and not walk.rounds.rooted() and not walk.rounds.dancing(): trail()
+	if walk.arrows: trail()
+	if not walk.steer_to.is_empty():
+		var ground: Vector3=walk.place(walk.goal)+Vector3.UP*.05
+		if walk.view.camera.is_position_in_frustum(ground):
+			var dest:=projected(ground)
+			draw_arc(dest,13.,0.,TAU,32,MINT,2.,true)
+			draw_circle(dest,3.,MINT)
 	var width:=minf(size.x*.48,548.)
 	var p:=Vector2(28,24)
 	strip(Rect2(p,Vector2(width,91)))
 	text_ink(walk.page_name().to_upper()+"     /     %02d   OF   %02d"%[walk.leg+1,walk.rows.size()],p+Vector2(20,24),15,GOLD,width-32.)
 	var words: String=walk.target.action
-	if walk.rounds.active() and walk.rounds.mode=="search":words+="   ·   %d/%d"%[walk.rounds.stop+1,walk.rounds.plan.size()]
 	if walk.options.size()>1 and walk.distance>10:
-		words="Choose the ferry or the stepping stones" if walk.area=="ford" else "Choose the potters’ lane or the weavers’ street"
+		words="Cross by bridge or stepping stones"
 	text_ink(words,p+Vector2(20,56),22,CREAM,width-29.)
 	var portion: float=float(walk.leg)/float(walk.rows.size())
 	draw_line(p+Vector2(21,74),p+Vector2(width-21,74),Color("506159"),2.)
 	draw_line(p+Vector2(21,74),p+Vector2(21+(width-42)*portion,74),GOLD,2.)
-	if not walk.rounds.active() or (walk.rounds.mode=="search" and not walk.rounds.need_compass()):
-		for target in walk.options: marker(target)
-	if walk.rounds.active(): walk.rounds.overlay(self)
+	for target in walk.options: marker(target)
 	var now: float=walk.clock
-	if walk.rounds.mode=="offer":pass
-	elif walk.rounds.rooted():
-		if walk.toast_clock>0.:bottom(walk.message)
-		else:bottom("Press when the diamond is in the gold arc." if walk.rounds.mode=="valve" else "Mark the banner when the circle turns green.")
-	elif walk.rounds.dancing():pass
-	elif walk.distance<=walk.REACH:
+	if walk.distance<=walk.REACH:
 		var label: String=walk.target.title
 		strip(Rect2(size.x*.5-239,size.y-105,478,59))
 		text_ink(label,Vector2(size.x*.5,size.y-68),22,GOLD,462.,true,true)
@@ -173,7 +172,7 @@ func _draw() -> void:
 	elif done!="" and now-done_age<3.:
 		bottom(done+"   ·   "+("Checkpoint saved" if walk.director.campaign_save and walk.director.profile.last_error=="" else "Complete"))
 	elif walk.leg==0 and walk.guide_time<7. and not walk.touch:
-		bottom("WASD   Walk      Shift   Run      Right drag   Look      V   Centre      M   Map")
+		bottom("WASD   Move     Shift   Run     Drag   Look     V   Centre     M   Map")
 	elif walk.leg==0 and walk.touch and walk.guide_time<9.:
 		bottom("Drag left to walk or run. Drag right to look.")
 	if walk.touch:
@@ -186,7 +185,7 @@ func _draw() -> void:
 		text_ink("Save failed. Keep this tab open.",Vector2(34,145),17,Color("ffa793"),480.)
 
 func bottom(copy: String) -> void:
-	var w:=minf(774,size.x-531)
+	var w:=minf(774,size.x-518)
 	draw_rect(Rect2((size.x-w)*.5,size.y-78,w,49.),Color("0f201ed9"))
 	text_ink(copy,Vector2(size.x*.5,size.y-46),18,CREAM,w-16.,true)
 
@@ -295,5 +294,5 @@ func map() -> void:
 	diamond(left+Vector2(9,390),8.,MINT)
 	text_ink("Destination",left+Vector2(27,433),20,GOLD,220)
 	diamond(left+Vector2(9,426),8.,GOLD)
-	text_ink("Guide reveals the route on the ground.",left+Vector2(0,505),20,MUTED,515)
+	text_ink("Drag to look. Click the ground to move.",left+Vector2(0,505),20,MUTED,515)
 	text_ink("Your journey saves after each objective.",left+Vector2(0,542),18,MUTED,520)

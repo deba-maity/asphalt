@@ -37,30 +37,17 @@ module.exports=async({page,wait,pause,shot,output,width,height,touch,log})=>{
  await photo('opening');
  await screen(touch?1061:1100,58);
  await saved('scene="ford"');
- await pause(6150);
+ await wait(()=>typeof chapters!=='undefined'&&chapters[2].mounted,120000);
+ await pause(11300);
  await photo('ford');
- if(touch){
-   const pad=await page.context().newCDPSession(page);
-   const contact=y=>({id:3,x:Math.round(width*.158),y:Math.round(height*.658-y*scale),force:1,radiusX:3,radiusY:3});
-   await pad.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[contact(0)]});
-   await pad.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[contact(73)]});
-   await pause(5900);
-   await pad.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- }else{
-   await page.keyboard.down('w');
-   await pause(5150);
-   await page.keyboard.up('w');
+ // Exercise the optional practice exit through the real HUD.
+ for(let i=0;i<10&&!(await read()).includes('"leg": 3');i++){
+   if(touch)await screen(1076,54);
+   else await page.keyboard.press('f');
+   await pause(1300);
  }
- await pause(600);
- await photo('close');
- if(touch)await screen(1135,644);
- else await page.keyboard.press('e');
- await pause(1330);
- await photo('meeting');
- if(touch)await screen(1076,53);
- else await page.keyboard.press('f');
- await saved('"leg": 1',10000);
- await pause(500);
+ await saved('"leg": 3',15000);
+ await pause(700);
  await photo('first-step');
  const checkpoint=await read();
  await page.reload();

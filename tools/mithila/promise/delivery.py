@@ -33,13 +33,13 @@ promise-vishvamitra.glb chapter-forest-uttariya.webp chapter-ochre-weave.webp
 chapter-ascetic-cotton.webp chapter-woven-selvage.webp chapter-ivory-silk.webp
 threaded-waist-silk.webp threaded-waist-river.webp threaded-waist-mithila.webp
 grey-fibre.webp portrait-skin-normal.webp bow-grip.webp bow-laminate.webp
-leaf-step.ogg stone-step.ogg river-road.ogg
+loose.ogg bow-creak.ogg leaf-step.ogg stone-step.ogg river-road.ogg
 """.split()
 COURT = """
 janakas-courtyard.glb wedding-pavilion.glb promise-bride.glb promise-janaka.glb
 promise-dasharatha.glb promise-court.webp hall.webp wedding.webp
 chapter-court-indigo.webp chapter-vermilion-silk.webp chapter-goldwork.webp
-chapter-goldwork-normal.webp gold-between-trees.ogg bow-creak.ogg bow-thunder.ogg
+chapter-goldwork-normal.webp gold-between-trees.ogg bow-thunder.ogg
 """.split()
 
 def where(path):

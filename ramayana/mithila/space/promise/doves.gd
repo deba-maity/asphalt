@@ -2,9 +2,9 @@ extends RefCounted
 # A flock uses one instanced mesh. Wing joints, tail fan and the dipping
 # head are animated in the vertex stage. Only the flight paths run here.
 const BIRD:=preload("res://mithila/space/promise/doves.gdshader")
-const CONTACT:=preload("res://mithila/space/promise/grounding.gdshader")
+const CONTACT:=preload("res://mithila/space/promise/dove_shadow.gdshader")
 const SQUARES:={
-	"ford":[[0,72],[-27,57],[6,17],[32,-25],[-22,-70]],
+	"ford":[[-9,73],[-27,57],[6,17],[32,-25],[-22,-70]],
 	"city":[[.3,71],[0,52],[-21,13],[33,-24],[1,-62]],
 	"court":[[-.6,71],[20,47],[-12,0],[43,-31],[0,-41]],
 	"vigil":[[-21,-73],[-.3,-35],[20,23],[-30,48]]

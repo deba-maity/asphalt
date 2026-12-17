@@ -12,7 +12,7 @@ EVIDENCE = ROOT / 'exports/ramayana-evidence'
 sys.path.insert(0, str(ROOT/'tools/mithila/promise'))
 import timeline
 
-WALKS = [('ford', 11), ('city', 9), ('court', 9), ('vigil', 13)]
+WALKS = [('ford', 4), ('city', 2), ('court', 3), ('vigil', 6)]
 STORY = ['road', 'ford', 'city', 'court', 'janaka', 'lift', 'thunder', 'vigil', 'wedding']
 
 
@@ -28,8 +28,8 @@ def native(label):
     result, = [json.loads(line[len('RAMAYANA_RESULT '):]) for line in lines if line.startswith('RAMAYANA_RESULT ')]
     assert result['ok'] and not result['issues']
     assert body['passed'] and not body['failures'] and body['path'] == STORY
-    assert summary['objectives'] == 42 and summary['scenes'] == 30
-    assert summary['puzzles'] in (27, 28)
+    assert summary['objectives'] == 15 and summary['scenes'] == 12
+    assert summary['shots'] == 4 and summary['choices']['score'] == 30
     return dict(mode='accelerated headless', path=body['path'], checks=body['checks'], summary=summary)
 
 
@@ -43,8 +43,8 @@ def browser(label):
     assert expected == observed, observed
     assert data['objectives'] == len(observed)
     count = Counter(e['type'] for e in events)
-    assert count['scene'] == data['encounters'] == 30
-    assert count['puzzle'] == data['puzzles'] and data['puzzles'] in (27, 28)
+    assert count['scene'] == data['encounters'] == 12
+    assert count['puzzle'] == 0 and count['range'] == 2 and data['shots'] == 4
     assert [e['scene'] for e in events if e['type'] == 'film'] == ['road', 'janaka', 'thunder', 'wedding']
     assert events[-1]['type'] == 'ending' and events[-1]['mode'] == 'chapter_end'
     assert events[-1]['scene'] == 'wedding' and abs(data['elapsed'] - events[-1]['t']) < 2.

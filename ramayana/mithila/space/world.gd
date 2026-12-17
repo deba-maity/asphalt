@@ -40,6 +40,9 @@ var late:=0.
 var on_time:=0.
 var last_sample:=0
 var yaw:=0.
+var sight_yaw:=0.
+var sight_pitch:=.19
+var sight_length:=3.81
 var pitch:=.19
 var distance:=3.38
 var camera_eye:=Vector3.ZERO
@@ -350,7 +353,7 @@ func recenter() -> void:
 	directed_frame=false
 	yaw=wrapf(actors.rama.rotation.y+PI,-PI,PI)
 	pitch=.19
-	distance=3.16 if location=="road" else 3.48
+	distance=3.81 if location=="road" else 3.48
 
 func take_camera() -> void:
 	if directed_frame and has_shown:
@@ -381,17 +384,33 @@ func orbit_input(dt: float) -> void:
 
 func zoom_by(direction: float) -> void:
 	take_camera()
-	distance=clampf(distance+direction*.38,2.0,5.75)
+	distance=clampf(distance+direction*.38,2.65,5.75)
 
 func frame_orbit(at: Vector3,dt: float,immediate:=false) -> void:
 	orbit_input(dt)
-	var shoulder:=Vector3(cos(yaw),0.,-sin(yaw))*.22
-	var focus:=at+Vector3.UP*1.08+shoulder
-	var eye:=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
-	if location!="road":
-		eye.x=clampf(eye.x,-8.2,8.2)
-		eye.z=clampf(eye.z,-7.9,9.45)
-	frame(clear_sight(focus,eye),focus,48.,dt,immediate,false)
+	# Turn on an arc. Lerp between opposite camera positions used to pass
+	# through the player. Keep camera-relative steering independent of pitch.
+	var snap:=immediate or directed_frame or not has_shown
+	var gain:=1. if snap else 1.-exp(-18.*dt)
+	sight_yaw=lerp_angle(sight_yaw,yaw,gain)
+	var forward:=Vector3(sin(sight_yaw),0.,cos(sight_yaw))
+	var focus:=at+Vector3.UP*1.19
+	var length:=clampf(distance,2.65,5.75)
+	var angle:=lerpf(sight_pitch,pitch,gain)
+	var arm: Vector3
+	# Lift above nearby walls instead of shortening the boom to chest level.
+	for i in 5:
+		arm=forward*cos(angle)+Vector3.UP*sin(angle)
+		var reach:=clear_sight(focus,focus+arm*length).distance_to(focus)
+		if reach>=2.61 or angle>=1.49:
+			length=clampf(reach,2.61,length)
+			break
+		angle=minf(1.5,maxf(angle+.19,acos(clampf(reach*cos(angle)/2.75,0.,1.))))
+	sight_pitch=angle
+	sight_length=minf(length,lerpf(sight_length,length,1. if snap else 1.-exp(-6.*dt)))
+	var eye:=focus+arm*sight_length
+	var shoulder:=Vector3(cos(sight_yaw),0.,-sin(sight_yaw))*.19
+	frame(eye,focus+shoulder,48.,dt,true,false)
 
 func frame(eye: Vector3,focus: Vector3,lens: float,dt: float,immediate:=false,directed:=true) -> void:
 	directed_frame=directed and not manual_camera

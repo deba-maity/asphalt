@@ -47,11 +47,12 @@ class Row:
 	var far: MultiMesh
 	var radius:=.0
 	var cut:=.0
+	var tree:=false
 	var has_far: bool
 	var near_indices:=PackedInt32Array()
 	var far_indices:=PackedInt32Array()
 
-	func rebuild(eye: Vector3,front: Vector3,half_view: float,lod: float,level: int) -> void:
+	func rebuild(eye: Vector3,front: Vector3,half_view: float,lod: float,level: int,subject: Vector3) -> void:
 		var full_count:=0
 		var far_count:=0
 		var reach:=cut*(1. if level==0 else (1.13 if level==1 else 1.29))
@@ -60,6 +61,11 @@ class Row:
 			var delta: Vector3=pose.origin-eye
 			var xz_squared:=delta.x*delta.x+delta.z*delta.z
 			if xz_squared>reach*reach: continue
+			if tree and xz_squared<54.:
+				var offset:=Vector2(delta.x,delta.z)
+				var line:=Vector2(subject.x-eye.x,subject.z-eye.z)
+				var u:=offset.dot(line)/maxf(.01,line.length_squared())
+				if u<.99 and (offset-line*clampf(u,0.,1.)).length_squared()<1.54: continue
 			# Include an angular margin for quick turns between refreshes.
 			var along:=delta.dot(front)
 			if half_view>0.:
@@ -82,6 +88,7 @@ class Row:
 func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void:
 	var row:=Row.new()
 	row.source=poses
+	row.tree=kind in ["Fig","Mango"]
 	row.body=mesh_for(root,pieces[kind],poses.size())
 	row.near_indices.resize(poses.size())
 	row.near_indices.fill(-1)
@@ -109,11 +116,15 @@ func frame(view) -> void:
 	var aspect:=float(view.target_pixels.x)/float(maxi(view.target_pixels.y,1))
 	var arc:=atan(tan(deg_to_rad(camera.fov)*.5)*aspect)
 	var cone:=cos(minf(PI*.49,arc+.224)) if not steep else -1.
-	if previous.distance_squared_to(eye)<.88 and direction.dot(front)>.993 and last_level==view.quality and absf(cone-width)<.04:return
+	var stable:bool=previous.distance_squared_to(eye)<.88 and direction.dot(front)>.993 and last_level==view.quality and absf(cone-width)<.04
+	if stable:
+		for row: Row in rows:
+			if row.tree:row.rebuild(eye,front,cone,lod_radius,last_level,view.focus_point)
+		return
 	previous=eye
 	direction=front
 	width=cone
 	last_level=view.quality
 	lod_radius=[24.,33.,45.][last_level]
 	for row: Row in rows:
-		row.rebuild(eye,front,cone,lod_radius,last_level)
+		row.rebuild(eye,front,cone,lod_radius,last_level,view.focus_point)

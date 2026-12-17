@@ -284,7 +284,15 @@ func stop() -> void:
 func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictionary={},speech_time:=0.,focus:=Vector3.INF) -> void:
 	var along:=wish.length()
 	var difference:=angle_difference(rotation.y,atan2(wish.x,wish.z)) if along>.08 else 0.
-	var braking:=along>.12 and absf(difference)>1.38
+	# Free movement can reverse while a turn is already under way. Steer
+	# continuously and shorten the step until the pelvis faces the new line.
+	var steer:=actor=="rama" or actor=="lakshmana"
+	if steer and along>.08:
+		var yaw_delta:=clampf(difference,-10.8*dt,10.8*dt)
+		rotation.y+=yaw_delta
+		yaw_speed=lerpf(yaw_speed,yaw_delta/maxf(.001,dt),1.-exp(-9.*dt))
+		wish*=1.-smoothstep(.42,2.15,absf(difference-yaw_delta))
+	var braking:=not steer and along>.12 and absf(difference)>1.38
 	step_side=""
 	if pivot_span<=0. and braking and velocity.length()<.34:
 		var degrees_i: int=TURN.ANGLES[clampi(roundi((absf(rad_to_deg(difference))-90.)/45.),0,2)]
@@ -309,8 +317,10 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 		return
 	var old:=position
 	var speed_before:=velocity.length()
-	velocity=velocity.move_toward(Vector3.ZERO if braking else wish,dt*(9.6 if braking or along<.1 else 5.0))
-	if velocity.length()>.045:
+	velocity=velocity.move_toward(Vector3.ZERO if braking else wish,dt*((13. if along<.1 or absf(difference)>1. else 8.8) if steer else (9.6 if braking or along<.1 else 5.0)))
+	if steer:
+		if along<=.08: yaw_speed=lerpf(yaw_speed,0.,1.-exp(-9.*dt))
+	elif velocity.length()>.045:
 		var d:=angle_difference(rotation.y,atan2(velocity.x,velocity.z))
 		var turn:=clampf(d,-6.0*dt,6.0*dt)
 		rotation.y+=turn
@@ -324,7 +334,7 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 	if travel<.00001 and dt>0.: velocity=Vector3.ZERO
 	var moving:=speed>.062
 	if travelling and not moving: feet.begin_stop()
-	running=speed>2.46 and actor!="vishvamitra" and not (cautious or chaperone)
+	running=speed>(2.08 if running else 2.34) and actor!="vishvamitra" and not (cautious or chaperone)
 	if moving and not travelling:
 		body_lean=Vector2.ZERO
 		var left: Vector3=feet.midpoint(0)
@@ -350,9 +360,9 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 			var left_to_strike:=fposmod(strike-old_phase,1.)
 			if left_to_strike>.000001 and left_to_strike<=travel/cycle: step_side="l" if i==0 else "r"
 		var parent:=rig.get_bone_global_pose(torso_parent).basis.get_rotation_quaternion()
-		var load_lean:=Vector2(clampf((speed-speed_before)/maxf(.001,dt)*.008,-.055,.053),clampf(-yaw_speed*speed*.011,-.10,.10))
+		var load_lean:=Vector2(clampf((speed-speed_before)/maxf(.001,dt)*.008,-.055,.053),clampf(-yaw_speed*speed*.011,-.058,.058))
 		body_lean=body_lean.lerp(load_lean,1.-exp(-17.2*dt))
-		var lean:=Quaternion(Vector3.RIGHT,body_lean.x)*Quaternion(Vector3.BACK,body_lean.y)
+		var lean:=Quaternion(Vector3.RIGHT,body_lean.x+(.060 if steer and not running else 0.))*Quaternion(Vector3.BACK,body_lean.y)
 		rig.set_bone_pose_rotation(torso,(parent.inverse()*lean*parent*rig.get_bone_pose_rotation(torso)).normalized())
 	finish_pose(dt,clock,voice,speech_time,"warm",focus,true)
 

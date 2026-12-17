@@ -1,5 +1,5 @@
 // Control the ordinary web game without writing to it. All movement, interactions,
-// checkpoints and puzzle answers travel through Chromium. Readback is diagnostic.
+// checkpoints and shots travel through Chromium. Readback is diagnostic.
 const path=require('node:path');
 const fs=require('node:fs');
 module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height,touch,log})=>{
@@ -47,20 +47,6 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
     if(!b)throw Error('Missing interact on touch '+JSON.stringify(s.buttons));
     return press(b[1]);
  };
- const turn=async (s,angle)=>{
-    if(touch){
-      const change=-Math.sign(angle)*Math.min(.29,Math.abs(angle)*200/s.logical[0]);
-      const x=change<0?.89:.6;
-      await send('touchStart',finger(6,x,.54));
-      await send('touchMove',finger(6,x+change,.54));
-      await send('touchEnd');
-    }else{
-      const k=angle>0?'j':'l';
-      await page.keyboard.down(k);
-      await pause(Math.min(680,Math.max(62,530*Math.abs(angle))));
-      await page.keyboard.up(k);
-    }
- };
  const walk=async (s,[gx,gz])=>{
     const yaw=s.camera.yaw,x=gx-s.hero[0],z=gz-s.hero[2],d=Math.max(.005,Math.hypot(x,z));
     const v=[(Math.cos(yaw)*x-Math.sin(yaw)*z)/d,(Math.sin(yaw)*x+Math.cos(yaw)*z)/d];
@@ -89,17 +75,11 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
  if(startAt){
    if(!process.argv.includes('--inspect-promise'))throw Error('--from needs an inspection build');
    const [area,leg]=startAt.split('-');
-   const mark={area,leg:Number(leg),distance:Number(opt('distance','7')),round:Number(opt('round','1000'))};
+   const mark={area,leg:Number(leg),distance:Number(opt('distance','7'))};
    await page.evaluate(x=>window.mithilaInspection=x,mark);
-   if(mark.round!==1000){
-     await page.waitForFunction(id=>window.ramayanaInputState.ready&&window.ramayanaInputState.scene===id,area);
-     await page.evaluate(x=>window.mithilaInspection=x,mark);
-     await wait(()=>!window.mithilaInspection);
-     await pause(900);
-   }
  }else await button('Begin in Mithila');
  let marker='',priorPhase='',active='',route=[],idx=0,oldPos=null,lastMoved=Date.now(),lastGoal='',taps=0,step=0;
- const stats={puzzles:0,encounters:0,actions:0,distance:0};
+ const stats={shots:0,encounters:0,actions:0,distance:0};
  const gaps={};
  function checkCast(s){
    if(!s.company||s.part!=='roam')return;
@@ -122,25 +102,6 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
  let lastAt=Date.now(),limit=Date.now()+155000;
  let stalledAt=0,blockedFrames=0;
  const trace=[];
- const checkStreet=process.argv.includes('--check-street');
- let ignition=null,streetShot=0;
- async function observeStreet(s){
-   if(s.scene!=='vigil'||s.leg!==10)return;
-   if(s.part==='reveal'){
-     if(ignition===null)ignition=s.film;
-     const t=s.film-ignition;
-     if(t>6.)throw Error('The lamp reveal did not return to play');
-     if(streetShot<3&&t>=[0,1.75,4.05][streetShot]){
-       await shot('street-'+streetShot++);
-     }
-   }else if(s.part==='roam'&&streetShot!==4){
-     const span=s.film-ignition;
-     if(ignition===null||span<4.35||span>5.2||streetShot!==3)throw Error('Missing lamp sequence '+span);
-     await shot('street-control');
-     streetShot=4;
-     log('Lamp sequence returned to the walk after '+span.toFixed(3)+' s');
-   }
- }
  function recent(s){
    const now=Date.now(),interval=now-lastAt;
    lastAt=now;
@@ -159,14 +120,14 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
     if(s.save_error)throw Error(s.save_error);
     if(s.part==='roam'&&s.alt&&process.argv.includes('--east'))Object.assign(s,s.alt);
     recent(s);checkCast(s);
-    if(checkStreet)await observeStreet(s);
+
     if(['chapter_end','end'].includes(s.mode)){
       await stop();await pause(1500);await record(s,'ending');
       const count=events.filter(e=>e.type==='objective').length;
       const data={elapsed:from(),touch,quality,...stats,objectives:count,play:s.play,film:s.film};
       fs.writeFileSync(path.join(output,'play.json'),JSON.stringify(data,null,2));
       console.log(data);
-      if(!startAt&&(count!==42||stats.puzzles<26))throw Error('Incomplete journey');
+      if(!startAt&&(count!==15||stats.shots!==4))throw Error('Incomplete journey');
       if(process.argv.includes('--probe')){
         const beforeReplay=await page.evaluate(()=>window.ramayanaProbe?.());
         if(beforeReplay)fs.writeFileSync(path.join(output,'chapter-trace.json'),JSON.stringify(beforeReplay));
@@ -247,7 +208,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
       marker=objective;priorPhase='';lastGoal='';
       limit=Date.now()+320000;
       await record(s,'objective');
-      if(checkStreet&&s.scene==='vigil'&&s.leg>10&&streetShot!==4)throw Error('No street handoff');
+
       if(opt('stop')===marker){console.log('Reached requested objective.');return;}
     }
     if(s.part!=='roam'){
@@ -257,29 +218,22 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
          await record(s,s.part);
          taps=0;
          if(s.part==='scene')stats.encounters++;
-         if(s.part==='puzzle')stats.puzzles++;
+         if(s.part==='puzzle')throw Error('Retired puzzle '+marker);
          await pause(850);continue;
       }
       if(s.part==='scene'&&qa&&s.buttons['Skip scene']){
         await button('Skip scene');await pause(420);
       }
-      if(s.part==='puzzle'&&!s.solved&&!s.waiting&&s.to_act<=0&&s.hint>=0){
-        if(++taps>200)throw Error('Puzzle failed '+marker);
-        await press(s.anchors[s.hint]);
-        await pause(s.task==='echo'?290:Number(opt('think',760)));
+      if(s.part==='range'&&s.fire&&s.targets.length){
+        if(++taps>8)throw Error('Target not struck '+marker);
+        await press(s.targets[0]);
+        stats.shots++;
+        await pause(358);
+        if(taps===1)await shot('draw-'+marker);
       }
       continue;
     }
     priorPhase=s.part;
-    if(s.field==='offer'){await stop();continue;}
-    if(s.field==='valve'||s.field==='mirror'){
-       await stop();
-       if(s.aim&&s.to_act<=0){
-         await interact(s);stats.actions++;
-         await pause(320);
-       }else if(s.field==='mirror'&&!s.aim){await turn(s,s.bearing);await pause(170);}
-       continue;
-    }
     const goal=objective+s.field+s.site+s.target.join('/');
     if(goal!==lastGoal){
        lastGoal=goal;oldPos=here;lastMoved=Date.now();blockedFrames=0;
@@ -289,10 +243,10 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
        if(!route.length)route=[s.target];
        route[route.length-1]=s.target;
        idx=0;
-       await pause(s.field==='dance'?375:175);
+       await pause(175);
        continue;
     }
-    if(s.to_go<=1.73&&s.field!=='dance'){
+    if(s.to_go<=1.73){
        await stop();
        if(s.to_act<=0){
          await pause(165);await interact(s);stats.actions++;

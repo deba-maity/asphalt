@@ -71,13 +71,8 @@ func showing(id: String,on: bool) -> void:
 func change_cast(first: bool) -> void:
 	companions=["lakshmana"]
 	invited=[]
-	var count: int=walk.leg
+	var count: int=walk.step_id()
 	match walk.area:
-		"ford":
-			if count>=2: companions.append("ketu")
-			if count>=9: companions.append("malini")
-		"city":
-			companions.append_array(["malini","ketu"])
 		"vigil":
 			if count>=6: companions.append("dasharatha")
 			if count>=9: companions.append("janaka")
@@ -463,35 +458,11 @@ func update(dt: float,initial:=false) -> void:
 			continue
 		var person=cast[id]
 		if not person.visible: continue
-		var music: bool=id in ["ketu","malini"] and (walk.rounds.dancing() or (walk.rounds.mode=="search" and walk.rounds.music() and walk.distance<6.3))
-		var amount: float=view.performance_delta(id,dt,music)
+		var amount: float=view.performance_delta(id,dt,false)
 		if amount<0.: continue
 		var wish:=Vector3.ZERO
-		if music:
-			var origin: Vector3=walk.place(walk.rounds.origin)
-			var where:=safe_mark(origin+Vector3(2.62 if id=="malini" else -2.62,0.,-.91))
-			var shift: Vector3=where-person.position
-			if walk.rounds.mode=="search" and shift.length()>1.85 and person.position.distance_to(hero.position)<3.82:
-				where=person.position
-				shift=Vector3.ZERO
-			if shift.length()>.3 and (person.travelling or shift.length()>.66):
-				var to_stage:=room_to_pass(id,person,shift.normalized()*minf(2.02,shift.length()*2.12))
-				person.walk(to_stage,amount,walk.paths.LIMITS,walk.clock,{},0.,hero.eye_position())
-			else:
-				if person.travelling:person.stop()
-				person.travelling=false
-				var delta: Vector3=hero.position-person.position
-				person.rotation.y=lerp_angle(person.rotation.y,atan2(delta.x,delta.z),minf(1.,amount*2.84))
-				person.acting("promise/Pulse" if id=="ketu" else "promise/Reed",amount,walk.rounds.music_time(id),walk.clock,{},0.,"warm",Vector3.INF,true)
-			if view.shadow_planes[id].visible:view.shadows[id].sample(person.position)
-			continue
 		if id in companions:
 			var mark:=follow_mark(companions.find(id))
-			if walk.rounds.mode in ["dance","valve","offer","mirror"]:
-				var center: Vector3=walk.place(walk.rounds.origin)
-				var away: Vector3=(person.position-center).normalized()
-				if away.length()<.1:away=Vector3.RIGHT
-				mark=safe_mark(center+away*maxf(3.24,person.position.distance_to(center)))
 			var gap: Vector3=mark-person.position
 			if gap.length()>5.15 and not view.camera.is_position_in_frustum(person.position+Vector3.UP*1.3):
 				person.stop()

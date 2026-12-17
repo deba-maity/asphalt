@@ -322,7 +322,7 @@ func _process(delta: float) -> void:
 			return
 		cycles+=1
 		check(run_path==["road","ford","city","court","janaka","lift","thunder","vigil","wedding"],"Four walks and all ceremonial scenes reach the wedding")
-		print("PROMISE_FINISH ",JSON.stringify({"play":director.played_seconds,"film":director.directed_seconds,"objectives":walker.log_rows.size(),"puzzles":walker.puzzles,"scenes":walker.scenes,"distance":walker.traversed,"choices":director.route_data.get("choices",{})}))
+		print("PROMISE_FINISH ",JSON.stringify({"play":director.played_seconds,"film":director.directed_seconds,"objectives":walker.log_rows.size(),"shots":walker.shots,"scenes":walker.scenes,"distance":walker.traversed,"choices":director.route_data.get("choices",{})}))
 		completed_paths.append({"seconds":snappedf(total-run_started,.01),"scenes":run_path.duplicate()})
 		run_path.clear()
 		run_started=total

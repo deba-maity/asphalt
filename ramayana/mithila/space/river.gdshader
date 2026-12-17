@@ -95,6 +95,12 @@ void fragment() {
         float breaking=narrow*smoothstep(.52,1.,ripple)*smoothstep(.18,1.21,shiver+c*.29+beat);
         float flash=catch_light*mix(.13,.638,fine)*(.736+.264*drift);
         ALBEDO=waterline+vec3(.081,.144,.15)*glint+vec3(.97,.91,.66)*flash+vec3(.312,.336,.289)*breaking*fine;
+        if (p.x>33.17 && p.x<35.87 && p.y>-.7 && p.y<5.) {
+            float flow=1.-smoothstep(-.172,.091,riverbed.y);
+            float throat=(1.-smoothstep(.7,1.21,abs(p.x-34.52)))*smoothstep(-.7,1.31,p.y);
+            float froth=sin(p.y*16.-TIME*9.+2.1*a+c)*.28+stream*.29+curl*.4;
+            ALBEDO=mix(ALBEDO,vec3(.65,.78,.67),flow*throat*smoothstep(-.24,.93,froth)*.82);
+        }
         if (riverbed.y>.10) {
             // The paddle race lives above the long channel.
             float blade=1.-smoothstep(.03,.58,abs(p.x+42.+.13*drift));

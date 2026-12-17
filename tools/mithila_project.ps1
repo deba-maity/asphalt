@@ -26,7 +26,7 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             Get-ChildItem -LiteralPath (Join-Path $source 'voices') -File |
                 Where-Object { $_.Name -match '^(procession\.json$|quarters\.json$|promise|road-|janaka-|thunder-|wedding-|performances\.json$)' }
             Get-ChildItem -LiteralPath (Join-Path $source 'audio') -File |
-                Where-Object { $_.Name -match '^(promise-.*|river-road|stone-step|leaf-step|bow-creak|bow-thunder|gold-between-trees)\.' }
+                Where-Object { $_.Name -match '^(promise-.*|river-road|stone-step|leaf-step|loose|bow-creak|bow-thunder|gold-between-trees)\.' }
         )
         $manifest = Join-Path $cache 'import.json'
         $prior = @{}

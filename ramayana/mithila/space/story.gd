@@ -126,7 +126,7 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 	var raw: Vector2=view.movement()
 	raw.y+=float(touch_back)-float(touch_forward)
 	var sprint:=Input.is_physical_key_pressed(KEY_SHIFT)
-	var wish: Vector3=view.axes(raw.limit_length(1.))*(2.77 if sprint else 1.70)
+	var wish: Vector3=view.axes(raw.limit_length(1.))*(3.05 if sprint else 1.43)
 	var listener_partner: String = "vishvamitra" if speaker == "rama" else speaker
 	var gaze: Vector3 = actors[listener_partner].eye_position()
 	hero.spoken_line=line_index if speaker=="rama" else -1
@@ -395,7 +395,8 @@ func handle_input(event: InputEvent) -> void:
 	if (event is InputEventKey and event.pressed and event.keycode==KEY_V) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_RIGHT_STICK):
 		view.recenter()
 	elif event is InputEventMouseButton:
-		if event.button_index==MOUSE_BUTTON_RIGHT: view.hand_drag=event.pressed
+		if event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT] and event.device!=InputEvent.DEVICE_ID_EMULATION:
+			if not event.pressed or not director.hovered_button(): view.hand_drag=event.pressed
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			view.zoom_by(-1. if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.)
 	elif event is InputEventMouseMotion and view.hand_drag and event.device!=InputEvent.DEVICE_ID_EMULATION:

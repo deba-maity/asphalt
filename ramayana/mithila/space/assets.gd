@@ -28,10 +28,10 @@ const KIT := BASE+"promise-kit.glb"
 const DRUM := BASE+"promise-drum.res"
 const PIPE := BASE+"promise-pipe.res"
 const COMPANY := {
-	"ford":["rama","lakshmana","ketu","malini","vishvamitra"],
-	"city":["rama","lakshmana","ketu","malini"],
+	"ford":["rama","lakshmana","vishvamitra"],
+	"city":["rama","lakshmana","malini"],
 	"court":["rama","lakshmana","sita","janaka","vishvamitra"],
-	"vigil":["rama","lakshmana","dasharatha","janaka","sita","malini","ketu"]
+	"vigil":["rama","lakshmana","dasharatha","janaka","sita"]
 }
 static func costume(id: String) -> String:
 	return "road" if id in ["rama","lakshmana","vishvamitra"] else ("malini" if id=="malini" else "janaka")

@@ -1,6 +1,5 @@
 extends SceneTree
 
-const GAME=preload("res://mithila/space/promise/craft.gd")
 const NAV=preload("res://mithila/space/promise/paths.gd")
 const SCENE=preload("res://mithila/space/promise/district.gd")
 
@@ -9,6 +8,7 @@ var errors: Array[String]=[]
 
 func _initialize():
 	var layout: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/quarters.json"))
+	check_channel(layout)
 	for zone in layout.routes:
 		var data=layout.maps["city" if zone=="vigil" else zone]
 		var field=NAV.new()
@@ -28,8 +28,9 @@ func _initialize():
 					var length:=0.
 					for i in range(1,path.size()): length+=path[i].distance_to(path[i-1])
 					leg=minf(leg,length)
-				if target.task!="" and target.task!="stones":
-					run_task(target.task)
+				if target.task not in ["","practice","bridge","stones","sluice"]:
+					errors.append("Unexpected task "+target.task)
+				if target.task!="":total_steps+=1
 			prev=next
 			distance+=leg
 		print(zone," shortest route in metres ",distance)
@@ -59,16 +60,11 @@ func check_flock(area: String,field) -> void:
 	print(area," birds ",birds.flock.size()," return error ",last.distance_to(here))
 	habitat.free()
 
-func run_task(code: String) -> void:
-	var craft=GAME.new()
-	craft.start(code)
-	var total:=0
-	while not craft.solved and total<300:
-		while craft.showing: craft.tick(.2)
-		var tap: int=craft.step_hint()
-		if tap<0: break
-		craft.press(tap)
-		total+=1
-	if not craft.solved: errors.append("Could not finish "+code)
-	print(code," taps=",total)
-	total_steps+=total
+func check_channel(layout:Dictionary) -> void:
+	var paths=NAV.new()
+	paths.build("ford",layout.maps.ford,5)
+	if not paths.can_stand(Vector2(-33,32)) or not paths.can_stand(Vector2(33,32.8)):
+		errors.append("The two crossings must be available on arrival")
+	if paths.can_stand(Vector2(31,0)):errors.append("Road open under high water")
+	paths.update(7)
+	if not paths.can_stand(Vector2(31,0)):errors.append("Road blocked after gate release")

@@ -505,7 +505,7 @@ func road_instruction(words: String) -> void:
 	elif not Input.get_connected_joypads().is_empty():
 		road_help.text+="   ·   Left stick to walk, right stick to look"
 	else:
-		road_help.text+="   ·   WASD to walk, right-drag to look"
+		road_help.text+="   ·   WASD move, drag to look, V centre"
 
 func mithila_end() -> void:
 	fresh()
@@ -520,10 +520,10 @@ func mithila_end() -> void:
 	if travel.is_empty() and director.profile.checkpoint=="end":
 		travel=director.profile.pilgrimage
 	var picked: Dictionary=travel.get("choices",{})
-	if picked.has("ford") and picked.has("city"):
-		var crossing: String="Western ferry" if picked.ford=="rope1" else "Eastern shallows"
-		var street: String="Potters’ lane" if picked.city=="rope3" else "Weavers’ street"
-		box.add_child(label(crossing+"    ·    "+street,21,GOLD))
+	if picked.has("ford"):
+		var crossing: String="Pontoon bridge" if picked.ford in ["rope1","bridge"] else "Eastern shallows"
+		if picked.has("score"): crossing+="    ·    Archery %d/30"%int(picked.score)
+		box.add_child(label(crossing,21,GOLD))
 		var played:=int(travel.get("play",director.played_seconds) if not director.route_data else director.played_seconds)
 		var film_time:=int(travel.get("film",director.directed_seconds) if not director.route_data else director.directed_seconds)
 		box.add_child(label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film_time/60,film_time%60],19,MUTE))
