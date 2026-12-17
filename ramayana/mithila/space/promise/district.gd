@@ -14,6 +14,8 @@ var area: String
 var grade:=ShaderMaterial.new()
 var water:=ShaderMaterial.new()
 var ground:=ShaderMaterial.new()
+var rushes:=ShaderMaterial.new()
+var stone:=ShaderMaterial.new()
 var pieces: Dictionary={}
 var template: Node3D
 var horizon: MeshInstance3D
@@ -73,6 +75,20 @@ func prepare(cache: Dictionary) -> void:
 	template.visible=false
 	var map: String="city" if area=="vigil" else area
 	ground.set_shader_parameter("shade",cache[FILES.BASE+"promise-"+map+".webp"])
+	stone.shader=preload("res://mithila/space/promise/schist.gdshader")
+	stone.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
+	stone.set_shader_parameter("channel",area=="ford")
+	stone.set_shader_parameter("sunset",view.pigments.sunset)
+	stone.set_shader_parameter("stone",preload("res://mithila/space/art/river-stone.webp"))
+	stone.set_shader_parameter("ground",preload("res://mithila/space/art/earth.webp"))
+	var bridge:ShaderMaterial
+	if area=="ford":
+		water.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
+		view.silhouette.receive(stone)
+		bridge=terraces.paint.duplicate() as ShaderMaterial
+		view.silhouette.receive(bridge)
+		rushes.shader=preload("res://mithila/space/promise/rushes.gdshader")
+		rushes.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
 	for source: MeshInstance3D in template.find_children("*","MeshInstance3D",true,false):
 		pieces[String(source.name)]=source
 		if source.name=="DistantHillPainting":
@@ -95,7 +111,12 @@ func prepare(cache: Dictionary) -> void:
 				view.silhouette.receive(disc)
 				source.set_surface_override_material(i,disc)
 			if surface!=null and surface.resource_name=="water": source.set_surface_override_material(i,water)
-			if surface!=null and surface.resource_name=="facade": source.set_surface_override_material(i,terraces.paint)
+			if surface!=null and surface.resource_name=="mossrock":source.set_surface_override_material(i,stone)
+			if area=="ford" and surface!=null and surface.resource_name=="rushes":
+				source.set_surface_override_material(i,rushes)
+			if surface!=null and surface.resource_name=="facade":
+				var footing:=area=="ford" and source.name in ["Ferry","Weir"]
+				source.set_surface_override_material(i,bridge if footing else terraces.paint)
 	for shape in layout.solids:
 		var collision:=CollisionShape3D.new()
 		var box:=BoxShape3D.new()
@@ -112,18 +133,12 @@ func prepare(cache: Dictionary) -> void:
 		floor_strip(z,band[0],ground,-.008)
 		var brook:=floor_strip(band[0]-.02,band[1]+.02,water,-.18)
 		if area=="ford" and band[0]<0 and band[1]>0: middle_channel=brook
-		for edge in band:
-			var bank:=MeshInstance3D.new()
-			var shape:=BoxMesh.new()
-			shape.size=Vector3(155.,.44,.27)
-			bank.mesh=shape
-			bank.position=Vector3(0.,-.227,edge)
-			bank.material_override=ground
-			root.add_child(bank)
 		z=band[1]
+	if not bands.is_empty():river_banks(bands)
 	floor_strip(z,94.,ground,-.008)
 	if area=="ford":
 		wheel=object("Wheel",Vector3(-42.,1.55,9.))
+		wheel.visibility_range_end=92.
 		for k in 4:
 			pontoons.append(object("Ferry",Vector3(-33,0,26.+4.*k)))
 		for k in 24:
@@ -134,8 +149,27 @@ func prepare(cache: Dictionary) -> void:
 		var at:=Vector3(row[1],row[5],row[2])
 		var pose:=Transform3D(Basis(Vector3.UP,float(row[3])).scaled(Vector3.ONE*float(row[4])),at)
 		var kind:=str(row[0])
+		if kind=="Stand":
+			# A single wheel frame shares the ordinary channel-water
+			# shader. A MultiMesh here would compile another water program
+			# mid-crossing, when the sluice first comes into view.
+			var frame:=object(kind,at)
+			frame.transform=pose
+			frame.visibility_range_end=92.
+			continue
 		if not batches.has(kind): batches[kind]=[]
 		batches[kind].append(pose)
+	if area=="ford" and batches.has("Shoal"):
+		# Alternating clumps leave gaps between the taller reeds.
+		var stems: Array=[]
+		var seed_index:=0
+		for shoal:Transform3D in batches.Shoal:
+			var clump:=shoal
+			clump.basis=clump.basis.scaled(Vector3(.784,.83+.26*sin(seed_index*1.84),.91))
+			clump.origin.x+=.64*cos(seed_index*3.93)
+			stems.append(clump)
+			seed_index+=1
+		batches.Rushes=stems
 	# Clear any patch whose outer leaves enter a ceremonial inlay. Work on
 	# the render batches only, leaving pathfinding and map data unchanged.
 	if batches.has("Grass") and batches.has("Ring"):
@@ -170,6 +204,50 @@ func prepare(cache: Dictionary) -> void:
 	crowd.meet(root,cache,layout.crowd,false,area=="vigil")
 	crowd.ground_ink.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
 	view.prepared=true
+
+func river_banks(bands:Array) -> void:
+	# Continue the level path as a single shelf into all six shores.
+	# The lowered channel exposes more of this mesh below the damp line.
+	var positions:=PackedVector3Array()
+	var triangles:=PackedInt32Array()
+	var profile:=[Vector2(-.51,-.012),Vector2(-.106,.004),Vector2(.108,-.007),
+			Vector2(.362,-.043),Vector2(.62,-.152),Vector2(.863,-.259),Vector2(1.21,-.404)]
+	for band in bands:
+		for side in 2:
+			var edge:float=band[side]
+			var sign_z:=1. if side==0 else -1.
+			var first:=positions.size()
+			for i in range(289):
+				var x:=float(i-144)*.551
+				var bend:=.27*sin(.633*x+edge)+.17*sin(1.144*x-.198*edge)+.114*cos(3.18*x+.646*edge)
+				# Slight scallops between the exposed roots, with a narrow
+				# apron where the ferries, stones and causeways meet land.
+				var gap:=minf(absf(absf(x)-33.),minf(absf(x-31.),absf(x+22.)))
+				var spread:=(1.+bend)*lerpf(.47,1.,smoothstep(1.88,4.12,gap))
+				for k in profile.size():
+					var p:Vector2=profile[k]
+					var ridge:=.006*sin(x*3.54+edge+float(k)*.9) if k>0 else .0
+					var z:=edge+sign_z*p.x*spread
+					var here:=positions.size()
+					positions.append(Vector3(x,p.y+ridge,z))
+					if i==0 or k==0:continue
+					var last:=here-profile.size()
+					if side==0:
+						triangles.append_array(PackedInt32Array([last-1,last,here, last-1,here,here-1]))
+					else:
+						triangles.append_array(PackedInt32Array([last-1,here,last, last-1,here-1,here]))
+			assert(positions.size()==first+289*profile.size())
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=positions
+	arrays[Mesh.ARRAY_INDEX]=triangles
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var bank:=MeshInstance3D.new()
+	bank.mesh=mesh
+	bank.material_override=ground
+	bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(bank)
 
 func object(key: String,at: Vector3) -> MeshInstance3D:
 	var copy: MeshInstance3D=pieces[key].duplicate()
@@ -236,7 +314,11 @@ func mooring(index: int) -> float:
 	return [5.6,-7.36,6.18,.0][index]
 
 func flow_water(progress: float) -> void:
-	if middle_channel:middle_channel.position.y=lerpf(-.012,-.248,progress)
+	if middle_channel:
+		middle_channel.position.y=lerpf(-.012,-.248,progress)
+		ground.set_shader_parameter("stream_height",middle_channel.position.y)
+		rushes.set_shader_parameter("stream_height",middle_channel.position.y)
+		stone.set_shader_parameter("stream_height",middle_channel.position.y)
 	for k in walkway.size():
 		var part: Node3D=walkway[k]
 		var depth:=smoothstep(.0,.57,progress-float(23-k)/23.*.38)
@@ -261,6 +343,7 @@ func effects(dt: float,mask: int,step: int) -> void:
 			pontoon.position.y=(.005 if joined else .024)*sin(1.7*clock+i*.63)
 		if mask!=last_mask:
 			last_mask=mask
+			water.set_shader_parameter("ferry_joined",bool(mask&1))
 			flow_water(1. if mask&2 else .0)
 	if spring:
 		spring.visible=step>4 or area=="vigil"

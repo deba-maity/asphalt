@@ -6,6 +6,7 @@ uniform sampler2D shade : filter_linear_mipmap, repeat_disable;
 uniform sampler2D mandala : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool medallion = false;
 uniform bool country = false;
+uniform float stream_height = -.18;
 uniform bool evening = false;
 uniform sampler2D silhouette_map : filter_linear, repeat_disable, hint_default_black;
 uniform bool use_silhouette = false;
@@ -61,20 +62,43 @@ vec3 paving(vec3 clay,vec3 marble,vec2 pos,float path,vec3 eye){
 void fragment(){
 	vec3 mask=texture(shade,w.xz/192.0+vec2(.5)).rgb;
 	vec3 rough=texture(courtyard,w.xz*.146).rgb;
-	vec3 fine=texture(road,w.xz*(country?.13:.227)).rgb;
+
 	float path=smoothstep(.17,.87,mask.b+.25*(rough.r-.5));
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-w);
 	vec3 floor_color;
 	if(country){
-		vec3 under=texture(courtyard,vec2(.613*w.x+.332*w.z,-.332*w.x+.613*w.z)).rgb;
-		float moss=smoothstep(.22,.586,.61*rough.g+.57*under.g-.12);
-		vec3 green=mix(vec3(.179,.21,.102),vec3(.429,.459,.196),moss);
-		green*=.80+under.g*.477;
-		vec3 earth=fine*(.778+.42*under.g);
-		path=smoothstep(.01,.96,path+.571*(under.g-.432));
-		floor_color=mix(green,earth,path);
+		vec2 bank_uv=vec2(.614*w.x+.334*w.z,-.334*w.x+.614*w.z);
+		vec3 under=texture(courtyard,bank_uv).rgb;
+		// Carry fine grains through the path and the roots on either side.
+		// Alternate the cuts from the long road cloth at both seams.
+		float moss=smoothstep(.328,.571,.47*rough.g+.53*under.g);
+		vec3 green=mix(vec3(.172,.207,.133),vec3(.463,.52,.219),moss);
+		green*=.54+under.g*1.04;
+		vec2 cut_uv=w.xz*vec2(.088,.051)+.036*(rough.gb-vec2(.43,.25));
+		vec2 wrap=abs(fract(cut_uv*.5)*2.-1.);
+		vec3 clay=texture(road,wrap).rgb;
+		vec3 earth=mix(clay,under*vec3(1.,1.14,1.19),.37+.21*moss);
+		earth*=.68+.722*rough.g;
+		float weed=under.g*.68+rough.g*.32;
+		path=smoothstep(.09,.936,path+.82*(weed-.434));
+		float verge=1.-smoothstep(.05,.44,abs(path-.5));
+		floor_color=mix(green,earth,path)*(1.-.127*verge);
+		float to_bank=min(abs(abs(w.z-32.)-8.),min(abs(abs(w.z+7.)-12.),abs(abs(w.z+55.)-7.)));
+		float shore=1.-smoothstep(.16,1.34,to_bank+1.41*(weed-.448));
+		float stream=abs(w.z+7.)<15.?stream_height:-.18;
+		float rise=w.y-stream;
+		float damp=1.-smoothstep(.018,.147,rise-.34*(under.g-.41));
+		float exposed=1.-smoothstep(-.071,.002,w.y);
+		vec3 loam=mix(under*vec3(.923,1.104,1.318),clay,.314)*(.516+1.136*rough.g);
+		loam*=mix(vec3(1.),vec3(.528,.588,.654),damp);
+		float glaze=pow(1.-max(.0,eye.y),3.);
+		loam+=vec3(.137,.186,.188)*glaze*damp;
+		floor_color=mix(floor_color,loam,max(exposed,shore*(.58+.42*damp)));
+		vec2 race=abs(w.xz-vec2(-42.,9.));
+		float outer=length(max(vec2(0.),race-vec2(1.791,.886)));
+		floor_color*=.663+.337*smoothstep(.0,.572,outer);
 	}else{
-		floor_color=paving(fine,rough,w.xz,path,eye);
+		floor_color=paving(texture(road,w.xz*.227).rgb,rough,w.xz,path,eye);
 	}
 	// These markers are set into the paving. Blend the painted stone back
 	// into the same ground and let every moving shadow cross the join.

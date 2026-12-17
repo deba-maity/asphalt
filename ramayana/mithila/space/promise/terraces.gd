@@ -1,16 +1,16 @@
 extends RefCounted
 
-# At street level, keep the carved windows and garlands. Distant roofs
-# have the same silhouette and palette with fewer visible surfaces.
+# Keep carved windows, garlands and fine branches near the viewer.
+# Distant roofs and trunks follow the same silhouette with fewer surfaces.
 const FINISH=preload("res://mithila/space/promise/facade.gdshader")
 const TEXTURES={
 	"sandstone":"sandstone","plaster":"palace-relief","lotus":"lotus-frieze",
 	"timber":"mango-bark","saffron":"saffron-silk","teal":"jade-brocade",
 	"vermilion":"pomegranate","marble":"paving","river":"river-stone","jali":"lotus-screen"
 }
-const HOUSES=["House","Manor"]
+const DETAILED=["House","Manor","Mango","Fig"]
 const LANDMARKS=["House","Manor","Fig","Mango","Tower","Dome","Arch"]
-const SMALL=["Bed","Urn","Lamp","Rock","Rails","Step","Grass","Shoal","Pad"]
+const SMALL=["Bed","Urn","Lamp","Rock","Rails","Step","Grass","Shoal","Pad","Rushes"]
 var paint:=ShaderMaterial.new()
 var rows: Array=[]
 var previous:=Vector3.INF
@@ -47,7 +47,7 @@ class Row:
 	var far: MultiMesh
 	var radius:=.0
 	var cut:=.0
-	var street: bool
+	var has_far: bool
 	var near_indices:=PackedInt32Array()
 	var far_indices:=PackedInt32Array()
 
@@ -66,7 +66,7 @@ class Row:
 				if along< -radius:continue
 				if along<0. or along*along<half_view*half_view*xz_squared:
 					if along+radius<half_view*sqrt(xz_squared):continue
-			if street and xz_squared>lod*lod:
+			if has_far and xz_squared>lod*lod:
 				if far_indices[far_count]!=i:
 					far.set_instance_transform(far_count,pose)
 					far_indices[far_count]=i
@@ -77,7 +77,7 @@ class Row:
 					near_indices[full_count]=i
 				full_count+=1
 		if body.visible_instance_count!=full_count:body.visible_instance_count=full_count
-		if street and far.visible_instance_count!=far_count:far.visible_instance_count=far_count
+		if has_far and far.visible_instance_count!=far_count:far.visible_instance_count=far_count
 
 func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void:
 	var row:=Row.new()
@@ -85,8 +85,8 @@ func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void
 	row.body=mesh_for(root,pieces[kind],poses.size())
 	row.near_indices.resize(poses.size())
 	row.near_indices.fill(-1)
-	row.street=kind in HOUSES
-	if row.street:
+	row.has_far=kind in DETAILED
+	if row.has_far:
 		row.far=mesh_for(root,pieces[kind+"Far"],poses.size())
 		row.far_indices.resize(poses.size())
 		row.far_indices.fill(-1)

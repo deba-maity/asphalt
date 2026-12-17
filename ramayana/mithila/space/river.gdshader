@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D hills : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool channel=false;
+uniform bool ferry_joined=false;
+uniform sampler2D cover_map : filter_linear_mipmap, repeat_disable, hint_default_black;
 varying vec3 riverbed;
 void vertex() {
     riverbed=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
@@ -46,15 +48,58 @@ void fragment() {
     ALBEDO=mix(ALBEDO,vec3(.687,.769,.835),.156*rim);
     if(channel){
         float bank=min(abs(abs(p.y-32.)-8.),min(abs(abs(p.y+7.)-12.),abs(abs(p.y+55.)-7.)));
+        float edge_scale=1.+.27*sin(.633*p.x+p.y)+.17*sin(1.144*p.x-.198*p.y)+.114*cos(3.18*p.x+.646*p.y);
+        float shelf=bank-.52*edge_scale;
         float shiver=sin(p.x*6.15+p.y*14.2-3.1*TIME+.43*a);
         float beat=sin(p.y*19.23-p.x*2.04+TIME*3.2+b*1.13);
-        float ripple=.5+.5*sin(11.9*bank+.92*c+TIME*3.44);
-        float narrow=1.-smoothstep(.08,2.27,bank+.43*a);
-        vec3 dyke=mix(vec3(.058,.277,.312),vec3(.206,.479,.451),smoothstep(-.74,.66,a*.52+c*.17));
-        dyke=mix(dyke,vec3(.38,.56,.417),narrow*.84);
+        float ripple=.5+.5*sin(12.3*shelf+.62*c+TIME*2.41);
+        float narrow=1.-smoothstep(.04,2.27,shelf+.29*a);
+        vec3 dyke=mix(vec3(.036,.206,.239),vec3(.216,.435,.371),smoothstep(-.74,.66,a*.39+c*.27+drift*.31));
+        dyke=mix(dyke,vec3(.327,.411,.271),narrow*.89);
         float catch_light=smoothstep(.77,.983,beat*.54+shiver*.19+c*.08+a*.18);
-        vec3 waterline=mix(dyke,sky*vec3(.922,.991,1.08),glaze);
-        float breaking=narrow*smoothstep(.42,1.,ripple)*smoothstep(-.52,.58,shiver+c*.29+beat);
-        ALBEDO=waterline+vec3(.075,.109,.12)*glint+vec3(.837,.739,.532)*catch_light+vec3(.295,.333,.265)*breaking;
+        float edge_shadow=1.-smoothstep(.018,1.94,shelf+.063*b);
+        vec3 waterline=mix(dyke,sky*vec3(.873,.962,.992),glaze*(1.-.48*edge_shadow));
+        waterline*=1.-edge_shadow*(.197+.127*drift+.067*curl);
+        // Reflect the height of the nearer trees through the actual
+        // riverside shade map. One sample approximates the grove above
+        // the bank and a second follows its edge further inland.
+        vec2 band=p.y>12.?vec2(24.,40.):(p.y < -31.?vec2(-62.,-48.):vec2(-19.,5.));
+        float dir=sign(reflected.z);
+        float z_edge=dir>0.?band.y:band.x;
+        float rate=1./max(.125,abs(reflected.z));
+        float ray_len=abs(z_edge-p.y)*rate;
+        float crown=ray_len*reflected.y;
+        vec2 hit=vec2(p.x+ray_len*reflected.x,z_edge);
+        hit+=vec2(.34*a+.19*stream,.36*b+.329*c)*min(4.,1.+ray_len*.135);
+        vec2 near_point=hit+vec2(-1.31,1.74+dir*1.57);
+        vec2 far_point=hit+vec2(-1.57,1.93+dir*4.06)+vec2(reflected.x*rate*1.77,.0);
+        float wood=texture(cover_map,near_point/192.+.5,.6).r;
+        wood=max(wood,texture(cover_map,far_point/192.+.5,.81).r*.914);
+        float tree=(1.-smoothstep(3.07,6.73,crown+.76*drift))*.64;
+        tree*=smoothstep(.079,.223,abs(reflected.z))*smoothstep(.16,.739,wood);
+        vec3 canopy=mix(vec3(.113,.172,.101),vec3(.312,.416,.177),.5+.5*drift);
+        waterline=mix(waterline,canopy,tree);
+        // Surface ripples wrap around the causeways and the joined
+        // pontoons. Hide this contact when the middle gate is flooded.
+        float distance_to_pier=abs(p.x+22.)-2.19;
+        if(p.y>12.){
+            distance_to_pier=ferry_joined?abs(p.x+33.)-1.53:8.;
+        }else if(p.y > -31.){
+            distance_to_pier=abs(p.x-31.)-2.19+smoothstep(-.212,-.163,riverbed.y)*6.;
+        }
+        float pier=distance_to_pier+.081*a-.042*stream;
+        float reach=1.-smoothstep(.0,1.31,abs(pier));
+        float wake=sin(pier*19.-TIME*2.54+drift+.39*shiver);
+        waterline*=1.-.31*reach*reach;
+        waterline+=reach*vec3(.174,.186,.126)*smoothstep(.4,1.,wake)*(.52+.48*c)*fine;
+        float breaking=narrow*smoothstep(.52,1.,ripple)*smoothstep(.18,1.21,shiver+c*.29+beat);
+        float flash=catch_light*mix(.13,.638,fine)*(.736+.264*drift);
+        ALBEDO=waterline+vec3(.081,.144,.15)*glint+vec3(.97,.91,.66)*flash+vec3(.312,.336,.289)*breaking*fine;
+        if (riverbed.y>.10) {
+            // The paddle race lives above the long channel.
+            float blade=1.-smoothstep(.03,.58,abs(p.x+42.+.13*drift));
+            float churn=blade*smoothstep(.04,.91,shiver*.4+beat*.4+c*.23);
+            ALBEDO=mix(vec3(.086,.189,.172),ALBEDO,.54)+vec3(.48,.49,.364)*churn;
+        }
     }
 }

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 #include "res://mithila/space/promise/lamplight.gdshaderinc"
+#include "res://mithila/space/promise/ford_shadow.gdshaderinc"
 uniform sampler2D sandstone : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D plaster : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D lotus : source_color,filter_linear_mipmap,repeat_enable;
@@ -17,6 +18,7 @@ varying float haze;
 void vertex(){
 	vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	projected=project_shadow(w);
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-w);
 	vec3 sun=normalize(vec3(-.364,.743,.561));
 	float key=smoothstep(-.39,.89,dot(n,sun));
@@ -44,5 +46,5 @@ void fragment(){
 	else if(layer==8)tile=texture(marble,UV).rgb;
 	else if(layer==9)tile=texture(river,UV).rgb;
 	else if(layer==10)tile=texture(jali,UV).rgb;
-	ALBEDO=mix(pigment*tile,mix(vec3(.80,.708,.567),vec3(.385,.359,.403),sunset),haze);
+	ALBEDO=mix(pigment*tile*crossing_light(),mix(vec3(.80,.708,.567),vec3(.385,.359,.403),sunset),haze);
 }

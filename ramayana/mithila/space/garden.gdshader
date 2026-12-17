@@ -21,12 +21,21 @@ void vertex() {
     float upper=smoothstep(.067,4.83,p.y);
     float direct=abs(dot(n,sun));
     float layer=smoothstep(.0,.97,COLOR.r);
+    float sky=COLOR.b<.052?COLOR.g:clamp(.09+.38*upper+.51*layer,.0,1.);
     float key=.34*direct+.54*upper+.12*tip;
     float depth=mix(.576,.85,crown)+.157*tip;
     float edge=pow(clamp(dot(-normalize(sight),sun),0.,1.),4.);
     vec3 open=mix(vec3(.656,.853,.904),vec3(1.21,1.14,.81),key);
     vec3 light=open*(depth+.094*direct)*mix(.61,1.,layer);
     light+=vec3(.358,.206,.064)*edge*tip;
+    if(crown>.5){
+        // The blue-green lower leaves sit beneath several other sprays.
+        // Full sun brings out the yellow in the tips along the skyline.
+        float show=smoothstep(.06,1.,sky+.092*direct-.083*(1.-tip));
+        vec3 transmission=mix(vec3(.354,.478,.694),vec3(.972,1.02,.982),show);
+        light*=transmission;
+        light+=vec3(.069,.112,.157)*max(.0,1.-direct)*(.96-.6*show);
+    }
     leaf_light=light*mix(vec3(1.),vec3(.656,.621,.817),sunset);
     float distance_haze=smoothstep(18.,77.,length(sight));
     leaf_light*=1.-.34*distance_haze;
@@ -35,7 +44,8 @@ void vertex() {
 void fragment() {
     vec4 leaf=texture(painting,UV);
     float grey=dot(leaf.rgb,vec3(.227,.70,.073));
-    vec3 gathering=mix(leaf.rgb,vec3(grey),.119);
+    vec3 gathering=mix(leaf.rgb,vec3(grey),.135+crown*.062);
+    gathering*=mix(vec3(1.),vec3(.907,.957,1.068),crown);
     ALBEDO=gathering*leaf_light+air;
     ALPHA=leaf.a;
     ALPHA_SCISSOR_THRESHOLD=.398;

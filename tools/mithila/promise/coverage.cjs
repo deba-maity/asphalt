@@ -26,7 +26,7 @@ module.exports=async({page,wait,pause,shot,state,output,button,opt})=>{
   console.log(id,s.scene,s.part,s.line,s.stats,s.surface?.pixels);
  };
  for(const token of list.split(',')){
-  const [name,type='walk',duration='']=token.split(':');
+  const [name,type='walk',duration='',heading='',pitch='']=token.split(':');
   const [area,step='0',optIndex='0']=name.split('-');
   const leg=Number(step),option=Number(optIndex);
   if(['road','janaka','wedding','thunder','lift'].includes(area)){
@@ -45,6 +45,10 @@ module.exports=async({page,wait,pause,shot,state,output,button,opt})=>{
   }
   const site=['site','use','act','begin'].includes(type);
   const request={area,leg,option,distance:['scene','puzzle','reward','use','act','begin'].includes(type)?1.94:+(duration||6),yaw:Math.PI};
+  // Optional angles are in degrees, for checking scenery from the actual
+  // orbit camera without overriding the framing of a spoken scene.
+  if(heading)request.yaw=Number(heading)*Math.PI/180;
+  if(pitch)request.pitch=Number(pitch)*Math.PI/180;
   if(site)request.round=option;
   await issue(request);
   await page.waitForFunction(({area,leg})=>{

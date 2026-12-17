@@ -78,3 +78,12 @@ The sections cross the unposed mesh 40 cm and 57 cm from its centreline. Each fa
 A check at 24, 30, 60 and 90 Hz found no reversed skin triangles in 17,729 samples for Vishvamitra, 26,852 for Janaka, 14,749 for Dasharatha, 24,628 for Ketu and 38,230 for Malini. Tests include interrupted dialogue. The drum strap follows five moving guides. In 2,737 sampled poses the strap cleared the body, cloth and beads. Malini's fitted sleeves and cuffs follow her new arms as she signals the musicians.
 
 Seven guest models received separate adjustments at both detail levels. Checks of 113 poses per guest and detail level found no hand crossings against the head, clothing, torso or opposite hand. The tests measure sampled triangles. Small overlaps are still possible in other poses.
+
+
+## On the river
+
+At the gardeners’ sluice the braced timber stand, stone bath and axle are fixed. The twelve scoops and twin rows of spokes turn after the player opens the sluice. The lowest point of the wheel is about 71 mm above the base. The water sits at 128 mm. The offline check samples a full revolution in one-degree steps.
+
+The ground slopes into six irregular banks. As the middle channel falls, the exposed rocks and soil show the wet edge. Lotuses follow the height of the water and the tips of the reeds move in the same gusts as the trees. The water uses a distorted sample of the bank’s shade map to suggest the grove on the opposite shore. The reflection is approximate. The deck, stones and causeway receive the existing moving shadows in HD and Ultra HD.
+
+The detailed fig and mango each have 1,824 bark triangles and 504 leaf triangles. At a distance the trunk and branches use 426 triangles with the same canopy. Both detail levels share a baked estimate of how much sky reaches each part of the canopy. The gameplay paths, the positions of the crossing stones and the goal markers are unchanged.

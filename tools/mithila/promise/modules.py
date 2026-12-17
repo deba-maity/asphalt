@@ -13,6 +13,11 @@ sys.path.insert(0, str(HERE.parent))
 import author_courtyard as art
 import bake_ground_light as lighting
 import terraces
+import bank_stone
+import branches
+import craftworks
+import river_plants
+import sluice
 
 TAU=math.tau
 rng=random.Random(67073)
@@ -149,18 +154,8 @@ def stall(mat,goods):
     string_flowers((-1.82,2.47,1.26),(1.82,2.47,1.26),24,.41,.055)
 
 def ferry():
-    for k in range(9):
-        x=(k-4)*.33
-        s.box("woodlight",(x,-.085,0),(.317,.16,4.06-.12*abs(k-4)),(.52,4))
-    for k in (-1,1):
-        s.box("wood",(0,-.21,1.33*k),(3.14,.18,.2))
-        s.box("wood",(1.51*k,.11,0),(.09,.39,3.36))
-        for z in (-1.53,1.53):
-            s.lathe("darkgold",k*1.40,z,[(-.13,.096),(.58,.092),(.61,.12),(.66,.01)],10)
-        for j in range(3):
-            s.lathe("wicker",k*1.40,-1.53,[(.31+j*.056,.095),(.34+j*.056,.109),(.37+j*.056,.097)],10)
-    s.box("carving",(0,-.003,0),(1.06,.02,3.3),(1,3))
-    s.place()
+    craftworks.pontoon(s)
+
 
 def flare():
     s.lathe("fire",0,0,[(.0,.008),(.08,.065),(.15,.042),(.28,.001)],8)
@@ -192,7 +187,7 @@ def drum():
 def crown(scale):
     # Three layers of broad, inclined sprays under the sunlit canopy.
     shade_rng=random.Random(4781)
-    art.tree(s,0,0,scale)
+    sockets=branches.tree(s,art,scale)
     for j in range(36):
         angle=TAU*j*.618034
         c,sn=math.cos(angle),math.sin(angle)
@@ -202,9 +197,15 @@ def crown(scale):
         start=np.array([radius*c,height,radius*sn])
         mid=start+np.array([.47*c,-.39,.47*sn])*scale
         end=start+np.array([.80*c,-.86,.80*sn])*scale
+        mid[1]=max(mid[1],1.99)
+        end[1]=max(end[1],1.87)
+        branches.connect(s,scale,start,sockets)
         dye=shade_rng.uniform(.58,.89)
         for a,b,low,top,v in [(start,mid,.6,1.,1.),(mid,end,1.,.74,.5)]:
             s.face('leaves',[a-side*low,a+side*low,b+side*top,b-side*top],[(0,v),(1,v),(1,v-.5),(0,v-.5)],dye)
+
+    branches.shade(s,scale)
+
 
 def fountain():
     s.lathe("carving",0,0,[(-.18,1.68),(.12,1.67),(.18,1.54),(.43,1.62),(.47,1.56),(.47,1.38),(.11,1.32),(.11,0)],40,10)
@@ -224,17 +225,14 @@ def water_arc():
             s.limb("water",edge(j*.1),edge((j+1)*.1),.028-.001*j,.027-.001*j,5)
 
 def wheel():
-    # A timber water wheel centered on the transverse axle.
-    for j in range(14):
-        a=TAU*j/14
-        b=a+TAU/14
-        for d in (-.29,.29):
-            s.limb("wood",(0,0,d),(1.44*math.sin(a),1.44*math.cos(a),d),.038,.059,6)
-            s.limb("brass",(1.36*math.sin(a),1.36*math.cos(a),d),(1.36*math.sin(b),1.36*math.cos(b),d),.072,.073,6)
-        s.limb("woodlight",(1.43*math.sin(a),1.43*math.cos(a),-.47),(1.43*math.sin(a),1.43*math.cos(a),.47),.123,.117,6)
-    s.limb("copper",(0,0,-.74),(0,0,.77),.164,.156,16)
+    sluice.wheel(s)
+
 
 def pieces():
+    craftworks.pigments(art)
+    sluice.paints(art)
+    bank_stone.paints(art)
+    art.SURFACES["rushes"]=(None,"ffffff")
     for name,unit in [("Fig",lambda:crown(1.45)),("Mango",lambda:crown(1.09)),
                       ("Arch",lambda:art.gallery(s,(0,0,0),0,1,6.6)),("House",lambda:villa("suncloth")),
                       ("Manor",lambda:villa("bluecloth",True)),("Tower",lambda:art.city_pavilion(s,(0,0,0),0,5.1)),
@@ -247,6 +245,8 @@ def pieces():
                       ("Ring",lambda:s.ground("inlay",-2.6,-2.6,2.6,2.6,.014))]:
         module(name)
         unit()
+        if name=="Rock":
+            bank_stone.round_bank(s)
     module("HouseFar")
     terraces.street_silhouette(s,"suncloth",False)
     module("ManorFar")
@@ -258,22 +258,21 @@ def pieces():
     module("Wheel")
     wheel()
     module("Stand")
-    for side in (-1,1):
-        s.box("woodlight",(0,.77,side*.56),(.21,1.77,.16),(1,3))
-        s.box("gold",(0,1.47,side*.56),(.32,.48,.19))
-        for dx in (-1,1):
-            s.limb("wood",(0,1.23,side*.56),(dx*.86,-.14,side*.56),.077,.139,5)
+    sluice.stand(s)
     module("Shoal")
     for i in range(7):
         art.boulder(s,rng.uniform(-1.74,1.73),rng.uniform(-.53,.47),(rng.uniform(.39,.83),rng.uniform(.23,.47),.58),-.25)
+    bank_stone.round_bank(s)
     module("Grass")
     for j in range(8):
         art.plant(s,rng.uniform(-1.23,1.23),rng.uniform(-.41,.41),-.035,rng.uniform(.24,.53),rng.randrange(2))
+    # Retain the existing sequence of placements for the flower beds.
+    for _ in range(26):
+        rng.random()
     module("Pad")
-    for j in range(13):
-        x,z=rng.uniform(-1.6,1.6),rng.uniform(-.95,.95)
-        s.lathe('fresh',x,z,[(-.012,.095),(.012,.232),(.014,.01)],9)
-        if j%4==0:s.lathe('rose',x,z,[(.0,.037),(.076,.143),(.154,.046),(.13,.01)],10,5)
+    river_plants.lotuses(s)
+    module("Rushes")
+    river_plants.banks(s)
     module("Bed")
     for j in range(15):
         art.plant(s,rng.uniform(-1.35,1.35),rng.uniform(-.69,.69),0,rng.uniform(.32,1.12),rng.randrange(4))
@@ -281,10 +280,7 @@ def pieces():
     s.lathe("mossrock",0,0,[(-.46,1.),(-.032,1.02),(.001,.89),(.001,.0)],12,3)
     s.lathe("ivory",0,0,[(.003,.70),(.004,.58)],12,3)
     module("Weir")
-    s.box("stone",(0,-.24,0),(4,.46,1.04),(3,1))
-    s.box("relief",(0,-.03,0),(4.36,.054,.94),(3,1))
-    for side in (-1,1):
-        s.box("brass",(side*2.15,.04,0),(.12,.11,1.03))
+    bank_stone.weir(s)
     module("Rails")
     s.box("relief",(0,.37,0),(5.78,.74,.29),(3,1))
     s.box("ivory",(0,.80,0),(5.88,.15,.37),(3,1))
@@ -336,7 +332,7 @@ def pieces():
     # Bake each module in isolation. Overlapping modules here are prototypes, never a single building.
     def separate(scene,artwork):
         for zone,groups in scene.zones.items():
-            if zone in ("Step","DistantHillPainting","Bed","Grass","Spring","Pad"): continue
+            if zone in ("Step","DistantHillPainting","Bed","Grass","Spring","Pad","Rushes"): continue
             item=art.Set()
             item.zones[zone]=groups
             lighting.vertex_light(item,artwork)
