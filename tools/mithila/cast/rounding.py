@@ -168,7 +168,8 @@ def round_body(b,primitive,label='rama-acting'):
     else:data=np.load(path)
     attr=primitive['attributes']
     for name,k in [('POSITION','position'),('NORMAL','normal'),('JOINTS_0','joints'),('WEIGHTS_0','weights'),
-                   ('TEXCOORD_0',None),('COLOR_0',None)]:
+                   ('TEXCOORD_0',None),('COLOR_0',None),('TEXCOORD_1',None)]:
+        if name not in attr:continue
         a=src.array(attr[name])
         midpoint=data[k] if k else a[data['edges']].mean(1)
         attr[name]=b.array(np.vstack((a,midpoint)),component=5123 if k=='joints' else 5126)

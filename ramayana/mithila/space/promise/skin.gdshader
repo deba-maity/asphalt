@@ -8,6 +8,7 @@ uniform sampler2D contact : filter_linear_mipmap, repeat_disable;
 uniform sampler2D hands : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool paint_hands=false;
 uniform vec3 complexion=vec3(1.);
+uniform float relief_strength=0.;
 uniform mat4 companion;
 
 float pad_shadow(vec4 pad, vec3 position, vec3 normal) {
@@ -43,19 +44,40 @@ void fragment() {
 	vec3 n = normalize(macro_normal);
 	vec3 v = normalize(view_direction);
 	vec3 rgb = texture(pigment,UV).rgb*complexion;
-	vec2 grain = texture(relief,UV).rg*2.-1.;
+	// Alpha carries height on the rest neck. It stays put as the head
+	// tilts down or turns, including on the low detail browser model.
+	float neck = (neck_tone.r>.0 ? 1.-COLOR.a : .0);
+	rgb = mix(rgb,neck_tone,neck);
+	vec3 grain = texture(relief,UV).rgb;
 	vec3 detail = texture(pores,UV*20.712).rgb-.5;
-	vec2 slope = .39*grain+.92*detail.xy;
-	vec3 normal = normalize(n+tangent_axis*slope.x+bi_axis*slope.y);
-	float access = dot(wardrobe,texture(contact,UV).rgb);
-	rgb *= 1.+.215*dot(normal-n,DAY_KEY)+.09*detail.z;
-	float oil=.30;
+	vec2 slope = .92*detail.xy;
+	vec3 plane = n;
+	vec3 dx = dFdx(point);
+	vec3 dy = dFdy(point);
+	vec3 along = cross(dy,n);
+	vec3 across = cross(n,dx);
+	float det = dot(dx,along);
+	float inverse_area = sign(det)/max(1.e-10,abs(det));
+	if (relief_strength>.0) {
+		// The archer atlas stores derivatives of height in metres per
+		// UV unit. Use the moving surface so a turning forearm and its
+		// mirrored chart receive the light from the same world direction.
+		vec2 gradient = (grain.rg-vec2(.50196))*1.57618;
+		vec3 change = (dot(gradient,dFdx(UV))*along + dot(gradient,dFdy(UV))*across)*inverse_area;
+		float amount = relief_strength*smoothstep(.04,.32,dot(n,v));
+		plane = normalize(n-change*amount*min(1.,.42*inversesqrt(max(1.e-6,dot(change,change)))));
+		rgb *= 1.+.094*amount*(grain.b-.50196);
+	} else {
+		slope += .39*(grain.rg*2.-1.);
+	}
+	vec3 normal = normalize(plane+tangent_axis*slope.x+bi_axis*slope.y);
+	float access = mix(dot(wardrobe,texture(contact,UV).rgb),.90,neck*neck);
+	rgb *= 1.+.215*dot(normal-plane,DAY_KEY)+.09*detail.z;
+	float oil=.354+.098*detail.z;
 	float thin=.0;
 	if(paint_hands){
 		vec2 du=dFdx(UV2);
 		vec2 dv=dFdy(UV2);
-		vec3 dx=dFdx(point);
-		vec3 dy=dFdy(point);
 		if(COLOR.g>.005){
 			float inside=1.-smoothstep(.36,.64,COLOR.r);
 			vec4 back=textureGrad(hands,UV2,du,dv);
@@ -65,12 +87,9 @@ void fragment() {
 			float nail=blend*clamp((relief_map.a-.125)/.875,0.,1.);
 			// The two sides share the same rest projection. Recover the
 			// gradient on the moving surface, including bent fingertips.
-			vec3 along=cross(dy,n);
-			vec3 across=cross(n,dx);
-			float det=dot(dx,along);
 			vec2 gradient=(relief_map.rg-.5)*vec2(.192,.2304);
 			vec3 perturb=dot(gradient,du)*along+dot(gradient,dv)*across;
-			perturb*=sign(det)/max(.000000001,abs(det));
+			perturb*=inverse_area;
 			normal=normalize(normal+perturb*blend*.89);
 			float emphasis=(relief_map.b-.5)*blend;
 			rgb*=1.+emphasis*mix(.76,.58,inside);
@@ -81,5 +100,5 @@ void fragment() {
 			thin=.052*COLOR.b;
 		}
 	}
-	ALBEDO = dermis(rgb,n,n,normal,v,point,access,oil,thin,TIME);
+	ALBEDO = dermis(rgb,n,plane,normal,v,point,access,oil,thin,TIME);
 }

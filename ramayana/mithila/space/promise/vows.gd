@@ -1,6 +1,6 @@
 extends RefCounted
 
-const PAIR=preload("res://scripts/paired_performance.gd")
+const PAIR=preload("res://mithila/space/promise/pair.gd")
 const SPARK=preload("res://mithila/space/promise/offering.gdshader")
 const GLOW=preload("res://mithila/space/promise/glow.gdshader")
 const TINT=preload("res://mithila/space/promise/grade.gdshader")

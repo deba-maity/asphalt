@@ -62,36 +62,42 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 	float r = length(q)*eye_radius_scale;
 	float aa = clamp(fwidth(r),.009,.11);
 	float angle = atan(q.y,q.x);
-	float fibres = .028*sin(angle*37.+4.*r) + .019*sin(angle*63.-r*8.);
+	// Two rings of pigment with the folds radiating from the pupil.
+	float fold = angle*36.+3.2*sin(angle*9.)+r*8.;
+	float fibres = .037*sin(fold)+.024*sin(angle*59.-r*11.+.43*sin(fold));
 	fibres *= 1.-smoothstep(.018,.049,aa);
-	vec3 iris = mix(vec3(.083,.048,.028),vec3(.274,.152,.074),smoothstep(-.135,.19,q.y));
+	vec3 iris = mix(vec3(.076,.041,.028),vec3(.315,.172,.075),smoothstep(-.087,.216,q.y));
+	iris += vec3(.066,.027,.008)*(1.-smoothstep(.006,.051,abs(r-.216)));
 	iris += vec3(1.,.714,.354)*fibres;
-	iris = mix(iris, vec3(.067,.033,.022),smoothstep(.242,.337,r));
+	iris = mix(iris, vec3(.067,.033,.022),smoothstep(.251,.349,r));
 	iris = mix(vec3(.027,.017,.014),iris,smoothstep(.165-aa,.17+aa,r));
-	float lid = smoothstep(-.006,.006,head_position.y-corneal_centre.y);
+	float height = head_position.y-corneal_centre.y;
+	float lid = smoothstep(-.005,.006,height);
+	float corners = smoothstep(.004,.0165,abs(abs(head_position.x)-corneal_centre.x));
 	float duct = 1.-smoothstep(.012,.025,abs(head_position.x));
 	vec3 white = mix(vec3(.555,.491,.439),vec3(.768,.715,.661),1.-smoothstep(.22,.762,r));
 	white = mix(white,vec3(.507,.263,.201),duct*.79);
-	white *= .93-.46*lid;
-	vec3 c = mix(iris,white,smoothstep(.349-aa,.363+aa,r));
+	white *= (1.-.497*lid)*mix(1.,.707,corners);
+	vec3 c = mix(iris,white,smoothstep(.344-aa,.367+aa,r));
+	c *= 1.-.25*smoothstep(.0015,.0065,height);
 	vec3 reflect_dir = reflect(-eye,cornea);
 	float dome = smoothstep(.08,.57,reflect_dir.y);
-	float glint = smoothstep(.964,.999,dot(reflect_dir,light));
+	float glint = smoothstep(.977,.999,dot(reflect_dir,light));
 	float soft = pow(sat(dot(reflect_dir,normalize(eye+vec3(-.28,.19,.07)))),77.);
 	// A broad source on the camera side remains visible behind the upper lid
 	// even when the sun passes behind the performer. Project onto the cornea.
 	vec3 local_eye = normalize(to_head*eye);
 	vec3 local_light = normalize(to_head*light);
-	vec2 centre = vec2(.069,-.012) + vec2(1.,-1.)*(.123*local_eye.xy+.061*local_light.xy);
+	vec2 centre = vec2(.064,-.027) + vec2(1.,-1.)*(.123*local_eye.xy+.061*local_light.xy);
 	float spec_r = length((q-centre)*vec2(1.,1.38));
-	float window = 1.-smoothstep(.022,.055+aa*.38,spec_r);
-	float second = 1.-smoothstep(.011,.028+aa*.30,length(q-centre-vec2(-.095,.013)));
+	float window = 1.-smoothstep(.019,.047+aa*.38,spec_r);
+	float second = 1.-smoothstep(.007,.021+aa*.29,length(q-centre-vec2(-.095,.013)));
 	c *= contact;
 	vec3 reflected=nearby_light(reflect_dir);
 	float fresnel=.052+.21*pow(1.-sat(dot(cornea,eye)),3.);
 	float moisture=1.-.69*lid;
 	c += (.059*vec3(.68,.83,1.)*dome+reflected*(.071+.122*dome+fresnel))*moisture;
-	c += vec3(.98,.941,.869)*(glint*.49 + soft*.28 + window*.862 + second*.454);
+	c += vec3(.98,.941,.869)*(glint*.39 + soft*.202 + window*.796 + second*.36);
 	return c;
 }
 
@@ -99,6 +105,10 @@ void fragment() {
 	vec3 paint = texture(pigment, UV).rgb;
 	if(collar_pigment.r>.0){
 		paint=mix(collar_pigment,paint,smoothstep(.02,.98,COLOR.r));
+	}
+	if(neck_tone.r>.0) {
+		float neck = (1.-smoothstep(-.012,.009,head_position.y))*(1.-smoothstep(.056,.078,head_position.z));
+		paint = mix(paint,neck_tone,neck);
 	}
 	vec3 v = normalize(view_direction);
 	vec3 n = normalize(macro_normal);
@@ -111,17 +121,19 @@ void fragment() {
 	vec3 bent = normalize(mix(n,world_bent/max(length(world_bent),.001),.83*smoothstep(.06,.52,access)*(1.-join)));
 	vec2 grain = texture(relief,UV).rg*2.-1.;
 	vec3 detail = texture(pores,UV*6.748).rgb-.5;
-	vec2 slope = .41*grain+.862*detail.xy;
+	vec2 slope = .576*grain+.865*detail.xy;
 	vec3 normal = normalize(n+tangent_axis*slope.x+bi_axis*slope.y);
 	float front = smoothstep(.074,.107,p.z);
 	float central = 1.-smoothstep(.012,.033,abs(p.x));
 	float lips = (1.-smoothstep(.004,.010,abs(p.y-.026)))*(1.-smoothstep(.019,.030,abs(p.x)))*front;
 	float bridge = central*front*smoothstep(.032,.046,p.y);
 	float ear = smoothstep(.064,.078,abs(p.x))*(1.-smoothstep(.012,.027,abs(p.z)));
-	float oil = .34+.42*bridge+.49*lips+.36*detail.z;
+	float cheek = smoothstep(.016,.034,abs(p.x))*(1.-smoothstep(.045,.061,abs(p.x)));
+	cheek *= smoothstep(.041,.069,p.y)*(1.-smoothstep(.072,.087,p.y))*front;
+	float oil = .286+.378*bridge+.59*lips+.198*cheek+.36*detail.z;
 	oil *= smoothstep(.18,.46,paint.r)*(1.-smoothstep(.78,.94,paint.r));
 	float fine = dot(normal-n,DAY_KEY);
-	paint *= 1.+.227*fine+.111*detail.z;
+	paint *= 1.+.23*fine+.136*detail.z;
 	vec3 lit = dermis(paint,n,bent,normal,v,point,access,oil,ear,TIME);
 	if (UV.x<-.9) {
 		// A narrow patch of reflected light from the lip on the incisal edge.
@@ -134,10 +146,17 @@ void fragment() {
 		lit = UV.x< -1.72 ? vec3(.138,.052,.043) : enamel + .119*glass*UV.y;
 	} else if (UV.x<-.1) {
 		// Actual lid margins, including a narrow meniscus that moves in a blink.
-		vec3 lashes = mix(vec3(.183,.105,.067),vec3(.052,.027,.021),UV.y);
+		vec3 lashes = mix(vec3(.204,.112,.078),vec3(.068,.038,.029),UV.y);
 		float wet = pow(sat(dot(v,n)),5.);
 		vec3 tear = mix(vec3(.249,.102,.081),vec3(.582,.393,.285),wet*UV.y);
+		float line = sat(dot(normalize(v+DAY_KEY),n));
+		tear += vec3(.285,.232,.187)*pow(line,39.)*UV.y;
 		lit = UV.x<-.4 ? tear : lashes;
+		if (UV.x>-.4 && UV.x<-.306) {
+			// Brow filaments rise above the pigment and turn with the ridge.
+			vec3 hair = mix(vec3(.274,.157,.099),vec3(.079,.047,.032),UV.y);
+			lit = hair*(.76+.51*sat(dot(n,DAY_KEY)))+line*line*vec3(.024,.019,.014);
+		}
 	}
 	vec2 eye_zone = abs(UV-vec2(.26355,.9324));
 	if (eye_zone.x<.05641 && eye_zone.y<.05753) {

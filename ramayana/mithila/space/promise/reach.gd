@@ -86,13 +86,18 @@ class ArmRig:
 		var offset:=Quaternion((space.inverse()*axis).normalized(),amount)
 		rig.set_bone_pose_rotation(id,(offset*key).normalized())
 
-	func update(rig:Skeleton3D,chest:Transform3D,dt:float,free:bool) -> void:
+	func update(rig:Skeleton3D,chest:Transform3D,dt:float,free:bool,gesture:bool) -> void:
 		shoulder_key=rig.get_bone_pose_rotation(shoulder)
 		elbow_key=rig.get_bone_pose_rotation(elbow)
 		wrist_key=rig.get_bone_pose_rotation(hand)
 		var target:=0.
 		var push:=0.
 		var axis:=Vector3.BACK
+		var hanging:=1.
+		if gesture:
+			var wrist:=chest*rig.get_bone_global_pose(hand).origin
+			hanging=(1.-smoothstep(1.147,1.241,wrist.y))*smoothstep(.111,.18,sign_x*wrist.x)
+			free=hanging>.00001
 		if free:
 			# During a tight pivot the upper arm can cross behind the ribs.
 			# Guide the inside of the armlet away from the upper chest.
@@ -104,7 +109,14 @@ class ArmRig:
 			var potential:=.0
 			for marker in tips:
 				var p:=cloth_inv*rig.get_bone_global_pose(marker).origin
-				potential=maxf(potential,overlap(p,.014))
+				var radius:=.014
+				if not tied and not court and sign_x<0. and marker==tips[3]:
+					# The little finger traces the embroidered edge of the
+					# belt as the palm turns inwards during a reply.
+					var trim:=smoothstep(.049,.114,p.z)*(1.-smoothstep(.157,.204,p.z))
+					trim*=smoothstep(.72,.819,p.y)*(1.-smoothstep(1.,1.053,p.y))
+					radius+=(.041 if gesture else .022)*trim
+				potential=maxf(potential,overlap(p,radius))
 			var mid:=(rig.get_bone_global_pose(tips[1]).origin+rig.get_bone_global_pose(hand).origin)*.5
 			potential=maxf(potential,overlap(cloth_inv*mid,.026))
 			var cap:=.15
@@ -115,7 +127,8 @@ class ArmRig:
 				var across:=smoothstep(.048,.116,thumb.z)*(1.-smoothstep(.16,.238,thumb.z))
 				var crease:=1.-smoothstep(.808,.939,thumb.y)
 				cap=.141+.092*across*crease
-			target=minf(cap,potential*1.955)
+			target=minf(cap,potential*1.955)*hanging
+			push*=hanging
 		var reset:=dt<=.0001 or dt>.15
 		angle=target if reset else maxf(target,lerpf(angle,target,1.-exp(-15.*dt)))
 		extra=push if reset else maxf(push,lerpf(extra,push,1.-exp(-21.*dt)))
@@ -154,8 +167,8 @@ func reset() -> void:
 		side.angle=.0
 		side.extra=.0
 
-func sample(dt:float,free:bool,speech_weight:float=.0) -> void:
+func sample(dt:float,free:bool,speech_weight:float=.0,gesture:bool=false) -> void:
 	var chest:=chest_rest*rig.get_bone_global_pose(spine).affine_inverse()
 	for side in arms:
 		side.speaking=speech_weight
-		side.update(rig,chest,dt,free)
+		side.update(rig,chest,dt,free,gesture)

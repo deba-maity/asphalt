@@ -26,6 +26,8 @@ var close_lids:=0.
 var lifting:=0.
 var corners:=0.
 
+const RAMA=preload("res://mithila/space/promise/rama_cues.gd")
+var beats:Array=[]
 var role:=""
 var line_emotion:=Vector3.ZERO
 const DISCOVERY:="3dca0011ecc037de7e6aba68f7ddc8770cf994b8dd19ed033539eb4b4c7036d8"
@@ -94,6 +96,7 @@ func speak(delta: float,scene_time: float,line_time: float,voice: Dictionary,act
 	var signature: String=voice.get("key","") if primary else ""
 	if current_signature!=signature:
 		current_signature=signature
+		if role=="rama":beats=RAMA.BEATS.get(signature,[])
 		fitted=atlas.get(signature,PackedByteArray())
 		quiet_time=0.
 		release_energy=0.
@@ -138,6 +141,8 @@ func speak(delta: float,scene_time: float,line_time: float,voice: Dictionary,act
 		shape("Smile",corners*.49)
 		shape("Welcome",clampf(smile*1.46+.068*open,.0,.56))
 
+	if role=="rama":
+		answer(signature,line_time,delta,acting,open)
 	if role in ["sita","vishvamitra","janaka"]:
 		measured_phrase(signature,line_time,delta,acting,open)
 	if role=="lakshmana":
@@ -155,6 +160,23 @@ func speak(delta: float,scene_time: float,line_time: float,voice: Dictionary,act
 		if acting in ["warm","vow","tender"]:
 			shape("Welcome",clampf(smile*1.34+.025*open+.131*query+line_emotion.z,.0,.61))
 			shape("Smile",clampf(corners*.49+.65*line_emotion.z,.0,.40))
+
+func answer(key:String,t:float,dt:float,mood:String,soft:float) -> void:
+	# The eyebrows lead a question. Let the corners of the mouth follow
+	# after a short pause, softening them while the lips form a syllable.
+	var goal:=RAMA.sample(beats,t) if not key.is_empty() else Vector3.ZERO
+	shade.x=lerpf(shade.x,goal.x,1.-exp(-15.*dt))
+	shade.y=lerpf(shade.y,goal.y,1.-exp(-11.4*dt))
+	shade.z=lerpf(shade.z,goal.z,1.-exp(-8.27*dt))
+	var closed:=phrase_shape(t,.63,.781,1.137,1.359) if key==RAMA.LISTEN else .0
+	remembering=lerpf(remembering,closed,1.-exp(-dt*35.))
+	if mood not in ["warm","vow","tender"]:return
+	var warm:=shade.z*(1.-.31*envelope)
+	shape("Notice",clampf(.024+.04*intent+shade.x,.0,.53))
+	shape("Concern",clampf(lifting+shade.y,.0,.386))
+	shape("Welcome",clampf(smile*1.28+.04*soft+warm,.0,.68))
+	shape("Smile",clampf(corners*.43+.57*warm,.0,.315))
+	shape("Steady",clampf(-.89*warm,.0,.116))
 
 func phrase_shape(t:float,begin:float,peak:float,hold:float,end:float) -> float:
 	return smoothstep(begin,peak,t)*(1.-smoothstep(hold,end,t))

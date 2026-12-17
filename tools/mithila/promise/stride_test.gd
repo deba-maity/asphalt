@@ -4,7 +4,7 @@ extends SceneTree
 const FILES=preload("res://mithila/space/assets.gd")
 const PERSON=preload("res://mithila/space/performer.gd")
 const WEDDING=preload("res://mithila/space/promise/vows.gd")
-const MARKS=preload("res://scripts/paired_performance.gd")
+const MARKS=preload("res://mithila/space/promise/pair.gd")
 var cache: Dictionary={}
 var vows:=WEDDING.new()
 var output: FileAccess

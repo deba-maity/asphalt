@@ -32,7 +32,8 @@ class Chain:
                 p=part.mesh.p[ids]
                 if name=='Rudraksha':
                     if len(ids)!=66:continue
-                elif len(ids)!=88 or p[:,1].max()>1.61 or p[:,1].min()<1.276:continue
+                elif (len(ids)!=88 or p[:,1].max()>1.61 or p[:,1].min()<1.276
+                      or abs(p[:,0]).max()>.18):continue
                 # Both sides of a seam have identical skin influences.
                 unique[len(pts)]=ids
                 center=(p.reshape(-1,11,3)[:,:10].mean((0,1)))
@@ -44,7 +45,11 @@ class Chain:
         self.j=np.array(bones)
         self.w=np.array(weights)
         thread=Skinned(source,'MalaThread')
-        loops=thread.mesh.p[:2*117*7].reshape(2,117,7,3)
+        # Both brothers wear the same arm and wrist strands. Only Rama
+        # has a second circle across the chest. Ignore the short arm loops.
+        self.strands=int(np.sum(np.bincount(connected(thread.mesh))==117*7))
+        assert self.strands in (1,2)
+        loops=thread.mesh.p[:self.strands*117*7].reshape(self.strands,117,7,3)
         self.curve=loops[:,:,:6].mean(2)*1000.
         self.thread=thread
         self.radius=np.zeros(len(pts))
@@ -53,7 +58,7 @@ class Chain:
         self.next=np.zeros(len(pts),int)
         disks=self.curve[:,1:]-self.curve[:,:-1]
         steps=np.linalg.norm(disks,axis=2)
-        cum=np.c_[np.zeros(2),np.cumsum(steps,axis=1)]
+        cum=np.c_[np.zeros(self.strands),np.cumsum(steps,axis=1)]
         diff=self.p[:,None,None]-self.curve[None,:,:-1]
         u=np.clip(dot(diff,disks[None])/(steps[None]**2),0.,1.)
         d=np.linalg.norm(diff-u[:,:,:,None]*disks,axis=3)
@@ -61,12 +66,13 @@ class Chain:
         path=best//116
         ix=best%116
         err=d[ids,path,ix]
-        if np.max(err)>1.2:raise ValueError('Unexpected clasp '+str(err.max()))
+        # Scale the registration tolerance with the length of this loop.
+        if np.max(err/cum[path,-1])>.0017:raise ValueError('Unexpected clasp '+str(err.max()))
         self.order=cum[path,ix]+steps[path,ix]*u[ids,path,ix]
         self.length=np.empty(len(pts))
         self.knot=np.empty(len(pts),int)
         self.cum=cum
-        for k in range(2):
+        for k in range(self.strands):
             loop=np.flatnonzero(path==k)
             loop=loop[np.argsort(self.order[loop])]
             self.loops.append(loop)
@@ -152,7 +158,7 @@ class Chain:
             bind/=bind.sum(1,keepdims=True)
             all_j.extend(np.repeat(ix,7,axis=0))
             all_w.extend(np.repeat(bind,7,axis=0))
-        rem=2*117*7
+        rem=self.strands*117*7
         item=self.thread
         self.put(b,'MalaThread',np.vstack([np.vstack(all_p).reshape(-1,3),item.mesh.p[rem:]]),
                  np.vstack([np.vstack(all_n).reshape(-1,3),item.mesh.n[rem:]]),

@@ -10,7 +10,7 @@ const SHOTS = [
 var camera := Camera3D.new()
 var model: Actor
 var other:Actor
-const Pair=preload("res://scripts/paired_performance.gd")
+const Pair=preload("res://mithila/space/promise/pair.gd")
 var cache := {}
 var paints := Materials.new()
 var speech: Dictionary
@@ -160,6 +160,15 @@ func isolate_passes() -> void:
 	if(debug_layer==6) ALBEDO=vec3(UV,.0);
 	if(debug_layer==7) ALBEDO=vec3(sat(dot(n,DAY_KEY)));
 	if(debug_layer==8) ALBEDO=vec3(normalize(cross(dFdx(point),dFdy(point)))*.5+.5);
+	if(debug_layer==9) {
+		vec2 a=dFdx(UV);
+		vec2 b=dFdy(UV);
+		float orientation=sign(a.x*b.y-b.x*a.y);
+		vec3 du=normalize(b.y*dFdx(point)-a.y*dFdy(point))*orientation;
+		vec3 dv=normalize(a.x*dFdy(point)-b.x*dFdx(point))*orientation;
+		ALBEDO=.5+.5*vec3(dot(tangent_axis,du),dot(bi_axis,dv),dot(n,normalize(cross(du,dv))));
+	}
+	if(debug_layer==10) ALBEDO=normal*.5+.5;
 }
 """
 			shader.code=mat.shader.code.left(mat.shader.code.rfind("}")).replace("void fragment()", "uniform int debug_layer;\nvoid fragment()")+output
@@ -328,6 +337,16 @@ func compose(shot: String) -> void:
 		target=model.to_global(Vector3(.0,1.449,.12))
 		camera.size=.385
 		ray=Vector3(.0,.0,1.)
+		if shot.ends_with("_torso") or shot.ends_with("_back"):
+			target=model.to_global(Vector3(.0,1.265,.0))
+			camera.size=.977
+			if shot.ends_with("_back"):ray=Vector3(.0,.0,-1.)
+		if shot.ends_with("_arm"):
+			var upper:=model.rig.get_bone_global_pose(model.rig.find_bone("upperarm_r"))
+			var hand:=model.rig.get_bone_global_pose(model.wrist_r)
+			target=model.rig.to_global(upper.origin.lerp(hand.origin,.43))
+			ray=Vector3(-.62,.033,.948)
+			camera.size=.623
 	if pan:
 		var f:=float(shot.get_slice("_",1))
 		var height:=float(get_viewport().get_visible_rect().size.y)
@@ -396,6 +415,12 @@ func compose(shot: String) -> void:
 		if shot.ends_with("_nail"):
 			target+=basis.basis*Vector3(-.045 if right else .045,0.,0.)
 			camera.size=.121
+	if shot.begins_with("arc_"):
+		var angle:=deg_to_rad(shot.get_slice("_",1).to_float())
+		var eye_level:=shot.ends_with("_head")
+		target=head+Vector3(0.,-.041,-.046) if eye_level else model.to_global(Vector3(.0,1.291,.0))
+		camera.size=.387 if eye_level else 1.075
+		ray=Vector3(sin(angle),.016,cos(angle))
 	if shot.ends_with("_pose"):
 		target=model.to_global(Vector3(.0,1.29,.0))
 		ray=Vector3(.014,.018,1.)

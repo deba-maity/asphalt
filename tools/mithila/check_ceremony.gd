@@ -4,7 +4,7 @@ const FILES:=preload("res://mithila/space/assets.gd")
 const PERFORMER:=preload("res://mithila/space/performer.gd")
 const BOW:=preload("res://mithila/space/palace_stave.gd")
 const MOTION:=preload("res://scripts/ceremonial_bow.gd")
-const PAIR:=preload("res://scripts/paired_performance.gd")
+const PAIR:=preload("res://mithila/space/promise/pair.gd")
 var failures: Array[String]=[]
 
 func _initialize() -> void: call_deferred("measure")

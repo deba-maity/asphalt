@@ -74,9 +74,9 @@ void fragment() {
 	vec3 base=mix(vec3(.064,.056,.059),paint,.38)*undertone*vec3(.84,.90,.98);
 	base*=mix(vec3(.62,.65,.77),vec3(1.02,.97,.951),smoothstep(-.27,.78,light));
 	base*=.61+.69*grain.r;
-	vec3 gloss=vec3(.145,.139,.134)*direct.x+vec3(.079,.043,.029)*direct.y;
-	gloss+=vec3(.108,.118,.139)*indirect.x+vec3(.042,.037,.033)*indirect.y;
-	gloss+=edge*(vec3(.19,.135,.078)*smoothstep(-.36,.47,light)+vec3(.094,.105,.118)*smoothstep(-.19,.58,sky));
+	vec3 gloss=vec3(.188,.176,.163)*direct.x+vec3(.113,.064,.046)*direct.y;
+	gloss+=vec3(.141,.154,.179)*indirect.x+vec3(.061,.049,.041)*indirect.y;
+	gloss+=edge*(vec3(.335,.211,.121)*smoothstep(-.36,.47,light)+vec3(.139,.142,.169)*smoothstep(-.19,.58,sky));
 	if (combed) {
 		// A combed wave picks up a wider band of window light.
 		vec3 broad=normalize(vec3(.41,.66,.63));
@@ -88,5 +88,10 @@ void fragment() {
 		base+=vec3(.064,.048,.038)*roots*(.763+.51*grain.r);
 		gloss*=1.-.714*roots;
 	}
-	ALBEDO=twilight*(base*veil+gloss*root*veil*veil);
+	// The outer crown and the oiled waves collect more sky than the
+	// locks underneath. Shade the roots while preserving the strand grain.
+	float band = smoothstep(-.07,.79,n.y);
+	float shell = veil*(.16+.84*veil);
+	vec3 crown = vec3(.029,.022,.019)*band*(.33+.67*root);
+	ALBEDO=twilight*((base+crown)*veil+gloss*root*shell);
 }

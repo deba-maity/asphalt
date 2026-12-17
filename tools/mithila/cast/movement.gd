@@ -95,7 +95,54 @@ func performance(actor: Actor,scene: String,rate: int) -> void:
 			if role in ["ketu","malini"]:capture.samples[-1].append(t)
 			clock+=dt
 
+# Rama's chapter gestures are full animation clips. The road question
+# additionally overlays the arm action on the player's real stride.
+func rama_delivery(actor:Actor,scene:String,rate:int,interrupt:bool) -> void:
+	var voices:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/performances.json"))
+	var blocking:=preload("res://mithila/space/promise/blocking.gd")
+	var clock:=.0
+	var dt:=1./rate
+	var total:=0
+	for key:String in voices:
+		var voice:Dictionary=voices[key]
+		if str(voice.speaker).to_lower()!="rama" or not actor.face_acting.atlas.has(voice.key):continue
+		var slug:=key.trim_prefix("promise").get_slice("-",0)
+		var slot:=key.get_slice("-",1).to_int()
+		var room:="road" if slug=="road" else ("wedding" if slug in ["vow","wedding"] else "janaka")
+		if room!=scene:continue
+		var actions:Array=blocking.ACTING.get(slug,[])
+		var clip:String=actions[slot] if slot<actions.size() else "promise/Answer"
+		if slug=="janaka":clip="chapter/Answer"
+		if room=="wedding":clip="promise/Word"
+		if not actor.player.has_animation(clip):clip=actor.rest_clip
+		var length:float=actor.player.get_animation(clip).length
+		var duration:float=voice.seconds
+		var exit_at:=duration*(.514 if interrupt else 1.)+.32
+		for i in range(-roundi(rate*.26),ceili(rate*(exit_at+.76))):
+			var t:=float(i)*dt
+			var talking:=t>=.0 and t<exit_at
+			var focus:=actor.to_global(Vector3(1.31*sin(clock*1.59),1.65+.09*sin(t*3.1),1.68))
+			var at:=clampf(t,.0,duration+.32)
+			var line:Dictionary=voice if talking else {}
+			if room=="road":
+				actor.spoken_line=slot if talking else -1
+				var walk:=Vector3(.68,.0,1.44) if interrupt else Vector3.ZERO
+				actor.walk(walk,dt,BOUNDS,clock,line,at,focus)
+			else:
+				var position:=length*clampf(at/maxf(1.,duration),.0,1.)
+				actor.acting(clip if talking else actor.rest_clip,dt,position if talking else clock,clock,line,at,
+					"tender" if room=="wedding" else "warm",focus,not talking)
+			record(actor,scene,dt,t)
+			capture.samples[-1][1]="take/"+key
+			clock+=dt
+		total+=1
+	print("RAMA_LINES ",scene," ",total," skipped ",interrupt)
+	if total==0:issues+=1
+
 func delivery(actor:Actor,scene:String,rate:int,interrupt:bool) -> void:
+	if role=="rama":
+		rama_delivery(actor,scene,rate,interrupt)
+		return
 	var voices:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/performances.json"))
 	var dt:=1./float(rate)
 	var current:=.0

@@ -4,7 +4,7 @@ extends SceneTree
 # groom. The independent geometric check measures their actual hand surfaces.
 const ASSETS:=preload("res://mithila/space/assets.gd")
 const PERFORMER:=preload("res://mithila/space/performer.gd")
-const PAIR:=preload("res://scripts/paired_performance.gd")
+const PAIR:=preload("res://mithila/space/promise/pair.gd")
 var cache:Dictionary={}
 var file:FileAccess
 var prefix:String

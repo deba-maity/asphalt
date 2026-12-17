@@ -268,7 +268,7 @@ func place_actor(id: String,actor) -> void:
 		actor.rotation.y=PI
 	elif location=="wedding":
 		if id in ["rama","sita"]:
-			actor.transform=preload("res://scripts/paired_performance.gd").mark(id,true)
+			actor.transform=preload("res://mithila/space/promise/pair.gd").mark(id,true)
 			return
 		places={"janaka":Vector3(-2.24,0,-1.38),"dasharatha":Vector3(2.32,0,-1.65),"lakshmana":Vector3(2.95,0,-2.81)}
 		actor.rotation.y=.96 if id=="janaka" else -.92

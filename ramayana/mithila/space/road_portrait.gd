@@ -44,9 +44,18 @@ static func skin(source: StandardMaterial3D, contact: Texture2D, detail: Texture
 static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: String, role: String) -> void:
 	var paths:=ASSETS.files(role,scene)
 	var younger:=role=="lakshmana"
+	var neck:=Vector3(.643,.439,.311) if younger else Vector3(.612,.409,.281)
 	var weave:=ASSETS.FOREST if younger else ASSETS.FOIL
 	var detail: Texture2D=cache[ASSETS.SKIN_DETAIL]
 	head.material_override = face(head.material_override as StandardMaterial3D, cache[paths[4]], detail)
+	# Reflect from the centre of each sculpted eye. The portrait heads
+	# have different sockets, even where they share expression names.
+	if role in ["rama","lakshmana"]:
+		var eyes:=head.material_override as ShaderMaterial
+		var centre:=Vector3(.02905,.09281,.09234) if younger else Vector3(.02897,.09214,.09276)
+		eyes.set_shader_parameter("corneal_centre",centre)
+		eyes.set_shader_parameter("neck_tone",neck)
+		eyes.set_shader_parameter("eye_radius_scale",.971 if younger else .979)
 	if role in ["vishvamitra"]:
 		var eyes:=head.material_override as ShaderMaterial
 		eyes.set_shader_parameter("collar_pigment",Vector3(.627,.374,.244))
@@ -76,6 +85,11 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 				var body:=skin(source, cache[paths[5]], detail, scene)
 				body.set_shader_parameter("hands",cache[ASSETS.HANDS])
 				body.set_shader_parameter("paint_hands",true)
+				if role in ["rama","lakshmana"]:body.set_shader_parameter("neck_tone",neck)
+				body.set_shader_parameter("relief_strength",{
+					"rama":1.39,"lakshmana":1.22,"ketu":.78,
+					"janaka":.66,"dasharatha":.79,"vishvamitra":.73
+				}.get(role,.0))
 				if role=="vishvamitra":body.set_shader_parameter("complexion",Vector3(1.032,.918,.882))
 				if role=="janaka":body.set_shader_parameter("complexion",Vector3(1.012,.936,.902))
 				if role=="dasharatha":body.set_shader_parameter("complexion",Vector3(1.07,.85,.808))

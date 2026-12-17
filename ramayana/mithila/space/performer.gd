@@ -236,7 +236,11 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 		river_motion.settle_silk(dt,velocity.length())
 	elif not phrases and not voice.is_empty(): road_hands.sample(spoken_line,speech_time,.46 if running or pivot_span>0. else 1.)
 	if reach:
-		reach.sample(dt,motion==rest_clip or motion==pace_clip or motion==jog_clip or motion.begins_with("chapter/Pivot") or motion=="promise/Balance",phrases.influence if phrases else .0)
+		var loose:=motion==rest_clip or motion==pace_clip or motion==jog_clip or motion.begins_with("chapter/Pivot") or motion=="promise/Balance"
+		# Continue guiding the resting hand while a greeting or a reply
+		# blends out of a walk. A raised hand has its own keyed gesture.
+		var gesture:=actor=="rama" and motion in ["chapter/Answer","promise/Answer","promise/Word","promise/Listen","promise/River","promise/Indicate","promise/Salute"]
+		reach.sample(dt,loose,phrases.influence if phrases else .0,gesture)
 	if pilgrim:pilgrim.pose(self,dt,gait_phase,travelling,pivot_time/pivot_span if pivot_span>.0 else .0)
 	bends.sample()
 	if not river_motion: trimmings.sample(dt)
