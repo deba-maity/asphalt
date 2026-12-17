@@ -234,6 +234,36 @@ func circle(actor:Actor,rate:int) -> void:
 
 # Guest studies use the cast skeleton but no facial expression layers.
 # The artist can inspect every joint, including the sari and hair supports.
+# Pause at the latch, then let the string retreat before a full draw.
+# Elapsed time and animation time diverge while the player releases Lift.
+func draw(actor:Actor,scene:String,rate:int) -> void:
+	const Bow=preload("res://scripts/ceremonial_bow.gd")
+	var dt:=1./rate
+	var t:=.0
+	var elapsed:=.0
+	var latched:=-1.
+	var speed:=.0
+	while elapsed<13.:
+		elapsed+=dt
+		if t>=Bow.BREAK:
+			t+=dt
+		else:
+			var upper:=latched<.0
+			var held:=upper or (elapsed-latched>.95 and elapsed-latched<1.64) or elapsed-latched>2.95
+			var weight:=smoothstep(.53,1.09,t)*(1.-smoothstep(1.35,1.83,t)) if upper else smoothstep(2.30,3.10,t)
+			speed=move_toward(speed,1.065-.29*weight if held else -.79,dt*(6.9 if held else 8.8))
+			t=clampf(t+speed*dt,.0 if upper else Bow.LATCH,Bow.LATCH if upper else Bow.BREAK)
+			if upper and t>=Bow.LATCH:
+				speed=.0
+				latched=elapsed
+		if t>Bow.END:return
+		actor.pose("chapter/CeremonialLift",t,.18)
+		actor.take_weight(smoothstep(2.19,3.07,t)*(1.-smoothstep(Bow.BREAK,Bow.BREAK+.08,t)),elapsed)
+		var gaze:=actor.to_global(Vector3(.11,.61,.49)).lerp(actor.to_global(Vector3(.02,1.51,4.15)),smoothstep(.79,1.96,t))
+		actor.finish_pose(dt,elapsed,{},.0,"alarm" if t>=Bow.BREAK else "resolve",gaze)
+		record(actor,scene,dt,t)
+	issues+=1
+
 func company(actor:Actor,scene:String) -> void:
 	var library:Dictionary={
 		"malini":[[0,"Call",[.34,.627,.917,1.32]],[3,"Salute",[.534,1.11,1.636,2.08]],[6,"Raise",[.134,.448,.738,1.226]]],
@@ -268,6 +298,7 @@ func test() -> void:
 			if args.size()>4 and args[4]=="company":company(actor,scene)
 			elif args.size()>4 and args[4]=="strikes":strikes(actor,scene,int(rate))
 			elif args.size()>4 and args[4]=="circle":circle(actor,int(rate))
+			elif args.size()>4 and args[4]=="draw":draw(actor,scene,int(rate))
 			elif args.size()>4:delivery(actor,scene,int(rate),args[4]=="interrupt")
 			elif scene=="road":walk(actor,int(rate))
 			else:performance(actor,scene,int(rate))

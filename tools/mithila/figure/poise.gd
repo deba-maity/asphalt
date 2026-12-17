@@ -113,7 +113,10 @@ func adjust(clip:String,t:float) -> void:
 			var sweep:=beat(t,.03,.245,.421,.697)
 			knee(.581*beat(t,.019,.35,.91,1.34))
 			arm("_l",Vector3(.071,.064,.19)*sweep,Vector3(.118,.02,.076)*sweep)
-			arm("_r",Vector3(-.047*release-.088*down,.0,.015*draw+.132*release+.012*beat(t,1.59,1.72,2.02,2.16)+.018*beat(t,1.2,1.41,1.49,1.65)),Vector3(-.057*down,.0,.056*draw+.164*release))
+			# Lift the inside of the wrist just clear of the upper beads.
+			var contact:=beat(t,1.59,1.766,2.019,2.21)
+			var wrist:=.021*contact+.018*beat(t,1.2,1.41,1.49,1.65)
+			arm("_r",Vector3(-.047*release-.088*down-.012*contact,.0,.015*draw+.132*release+wrist),Vector3(-.057*down,.0,.056*draw+.164*release))
 		"ReturnTheBow":
 			var release:=1.-smoothstep(.58,.99,t)
 			var sweep:=beat(t,1.79,2.25,2.709,3.156)
@@ -192,6 +195,7 @@ func run() -> void:
 	var role:=args[2] if args.size()>2 else "rama"
 	var selected:Dictionary={"mithila":["GiveHand"]} if role=="sita" else SELECTED
 	if role=="dasharatha":selected={"dasharatha":["GatherHands"]}
+	if args.size()>3:selected={"mithila":["CeremonialLift"]}
 	for path in Files.files(role,"janaka")+[Files.MOTION,Files.DIALOGUE]:cache[path]=load(path)
 	stage=Actor.new()
 	root.add_child(stage)
@@ -200,8 +204,11 @@ func run() -> void:
 	for prefix:String in selected:
 		var file:=prefix+"-performance.res"
 		var library:AnimationLibrary=ResourceLoader.load(args[0].path_join(file),"",ResourceLoader.CACHE_MODE_IGNORE)
+		var original:=library
+		if args.size()>3:
+			library=ResourceLoader.load(args[3].path_join(file),"",ResourceLoader.CACHE_MODE_IGNORE)
 		for clip:String in selected[prefix]:
-			var result:=bake(clip,library.get_animation(clip))
+			var result:=bake(clip,original.get_animation(clip))
 			library.remove_animation(clip)
 			library.add_animation(clip,result)
 		if ResourceSaver.save(library,args[1].path_join(file),ResourceSaver.FLAG_COMPRESS)!=OK:
