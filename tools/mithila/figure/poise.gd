@@ -51,14 +51,14 @@ func arm(tag:String,shift:Vector3,guide:Vector3,join:=.0) -> void:
 	var sign_x:=1. if tag=="_l" else -1.
 	if join>.0:
 		# Slight tent between the thenar pads and a paired line of fingers.
-		palm=Basis(Vector3.BACK,sign_x*.218*join)*palm
+		palm=Basis(Vector3.BACK,sign_x*.2176*join)*palm
 		var along:=(palm*rig.get_bone_global_rest(c).basis.inverse()*Vector3.RIGHT).normalized()
-		palm=Basis(along,-.221*join)*palm
+		palm=Basis(along,-.123*join)*palm
 	turn(c,palm)
 	if join>.0:
 		var thumb:=rig.find_bone("thumb_01"+tag)
 		var longitudinal:=(palm*rig.get_bone_global_rest(c).basis.inverse()*Vector3.RIGHT).normalized()
-		turn(thumb,Basis(longitudinal,-.32*join)*rig.get_bone_global_pose(thumb).basis)
+		turn(thumb,Basis(longitudinal,-.700*join)*rig.get_bone_global_pose(thumb).basis)
 
 # Open the knee during the squat, keeping the ankle, foot sole and toe
 # stationary around the planted leg. The silk follows that wider stance.
@@ -108,7 +108,7 @@ func adjust(clip:String,t:float) -> void:
 			var lift:=beat(t,.13,.84,3.42,4.85)
 			for tag:String in ["_l","_r"]:
 				var side:=1. if tag=="_l" else -1.
-				arm(tag,Vector3(side*.042,-side*.004,.036)*lift,Vector3(side*.02,.0,.064)*lift,lift)
+				arm(tag,Vector3(side*.02803,-side*.004,.036)*lift,Vector3(side*.02,.0,.064)*lift,lift)
 
 func bake(clip:String,source:Animation) -> Animation:
 	var dst:=Animation.new()

@@ -44,7 +44,7 @@ static func skin(source: StandardMaterial3D, contact: Texture2D, detail: Texture
 static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: String, role: String) -> void:
 	var paths:=ASSETS.files(role,scene)
 	var younger:=role=="lakshmana"
-	var neck:=Vector3(.643,.439,.311) if younger else Vector3(.612,.409,.281)
+	var neck:=Vector3(.649,.409,.252) if younger else Vector3(.612,.393,.239)
 	var weave:=ASSETS.FOREST if younger else ASSETS.FOIL
 	var detail: Texture2D=cache[ASSETS.SKIN_DETAIL]
 	head.material_override = face(head.material_override as StandardMaterial3D, cache[paths[4]], detail)
@@ -85,9 +85,11 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 				var body:=skin(source, cache[paths[5]], detail, scene)
 				body.set_shader_parameter("hands",cache[ASSETS.HANDS])
 				body.set_shader_parameter("paint_hands",true)
-				if role in ["rama","lakshmana"]:body.set_shader_parameter("neck_tone",neck)
+				if role in ["rama","lakshmana"]:
+					body.set_shader_parameter("neck_tone",neck)
+					body.set_shader_parameter("complexion",Vector3(1.019,.985,.947) if younger else Vector3(1.011,.993,.969))
 				body.set_shader_parameter("relief_strength",{
-					"rama":1.39,"lakshmana":1.22,"ketu":.78,
+					"rama":1.73,"lakshmana":1.53,"ketu":.78,
 					"janaka":.66,"dasharatha":.79,"vishvamitra":.73
 				}.get(role,.0))
 				if role=="vishvamitra":body.set_shader_parameter("complexion",Vector3(1.032,.918,.882))

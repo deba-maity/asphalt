@@ -66,7 +66,10 @@ void fragment() {
 		vec3 change = (dot(gradient,dFdx(UV))*along + dot(gradient,dFdy(UV))*across)*inverse_area;
 		float amount = relief_strength*smoothstep(.04,.32,dot(n,v));
 		plane = normalize(n-change*amount*min(1.,.42*inversesqrt(max(1.e-6,dot(change,change)))));
-		rgb *= 1.+.094*amount*(grain.b-.50196);
+		// Narrow furrows collect less skylight even on the shaded arm.
+		float fold = (grain.b-.50196)*amount;
+		rgb *= 1.+.156*fold+.043*min(fold,.0);
+		rgb += vec3(.018,.003,.001)*abs(fold);
 	} else {
 		slope += .39*(grain.rg*2.-1.);
 	}

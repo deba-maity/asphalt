@@ -21,3 +21,18 @@ The new body carries more weight through the upper back, ribs, shoulders, forear
 Six gestures were adjusted for the new build. Watch the thumbs at the greeting, the knee and lower silk as the bow comes up, the drawing elbow at release, and the free hand over the wedding flowers. Rama stands slightly farther around the circle. His path keeps the same radius around the fire and his forearm reaches farther to meet Sita.
 
 Each of the 31 recorded lines has its own timing for the brows and mouth corners. In the drum exchange he briefly closes his eyes to listen. The question about the bow, his reply to his father and his vow to Sita each have a different expression.
+
+
+## Lakshmana
+
+His build follows the family resemblance in Hanuman’s description. He has a lighter rib cage than Rama with a developed drawing forearm and rounded shoulders. His upper arm went from 28.0 to 37.6 cm and the chest section from 77.6 to 96.0 cm. The neck, cheeks and lower face are fuller. The original level brow, triple line, red mark and hairstyle still distinguish him from Rama. Short hairs follow the edge of each brother’s own swept hair, including where it meets the curls at the temple.
+
+The arm bands follow the new muscle contours. The gold bevels take their light from the same side as the arms. The beads and quiver were fitted on the moving body. The resting fingers steer past the tied silk while he listens and when he comes out of a bow. His scenes at the stepping stones, channels, drums, pools, embroidered sun and returning riders use closer views. Watch his face when he speaks about his father.
+
+## Checks on the brothers
+
+The geometry tests use the animated bone matrices from Godot. They check the signed area of every skin triangle against its moving normals. The final greeting was retested on all changed joint frames and every triangle affected by the last thumb corrections, including the rest of the chapter. The final set covers 103,707 poses for Rama and 65,521 for Lakshmana at 20, 24, 30, 45, 60, 90 and 120 Hz. No reversed skin triangles remained in that set. This test cannot detect all possible intersections between different surfaces.
+
+A separate hand test found no collisions between Lakshmana's two hands, or between his thumbs and palms, in 1,908 samples of the greeting. In the close part of the gesture the nearest vertices were a median 1 mm apart. The moving lower hoops cleared his cheeks in 16,381 samples. A sampled check of Rama’s hands detected a brief touch against his prayer beads during the bow draw.
+
+Across six speech rates from 20 through 90 Hz, the 31 lines for Rama and 17 for Lakshmana passed the recorded lip closure and interruption checks. At 60 Hz the largest difference between the browser and desktop expression geometry was 0.016 mm for Rama and 0.021 mm for Lakshmana. Both pairs of eyes closed over the corneas. The comparison measures vertex animation. Screen appearance and device performance require separate tests.

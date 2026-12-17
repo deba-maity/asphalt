@@ -68,7 +68,10 @@ void fragment() {
 	vec2 indirect=lobes(t,n,v,secondary,40.);
 	float fibre=clamp((grain.r-.25)*1.6,.0,1.);
 	float root=clamp(.33+.72*fibre,.19,1.14);
-	float veil=COLOR.r;
+	// Short hairs emerge gradually from the skin. The crown and curls
+	// retain their ordinary occlusion factor in the red channel.
+	float temple=smoothstep(.72,.96,COLOR.b-COLOR.g);
+	float veil=mix(COLOR.r,.855,temple);
 	// Long-wave colour from the profile painting. The fine field follows
 	// the physical path of a lock, including on its returning side.
 	vec3 base=mix(vec3(.064,.056,.059),paint,.38)*undertone*vec3(.84,.90,.98);
@@ -93,5 +96,6 @@ void fragment() {
 	float band = smoothstep(-.07,.79,n.y);
 	float shell = veil*(.16+.84*veil);
 	vec3 crown = vec3(.029,.022,.019)*band*(.33+.67*root);
-	ALBEDO=twilight*((base+crown)*veil+gloss*root*shell);
+	vec3 fringe=vec3(.439,.248,.155)*(.72+.33*smoothstep(-.45,.9,light));
+	ALBEDO=twilight*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r);
 }

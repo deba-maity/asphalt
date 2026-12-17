@@ -20,6 +20,31 @@ def throat(b, source):
     print('Blended throat:',(hood>.01).sum(),'vertices')
 
 
+def bindings(b, source):
+    # The inherited bevels have the X component of their normals reversed.
+    # Recalculate them in the fitted shape, including across the UV split.
+    band=Skinned(source,'BraidedBindings')
+    geom=band.mesh
+    cells=geom.tri
+    a,c,d=geom.p[cells].transpose(1,0,2)
+    normal=unit(np.cross(c-a,d-a))
+    weld=np.unique(np.rint(geom.p*1.e6),axis=0,return_inverse=True)[1]
+    total=np.zeros_like(geom.p)
+    for j in range(3):
+        np.add.at(total,weld[cells[:,j]],normal)
+    n=unit(total[weld])
+    if np.min(np.sum(normal*unit(n[cells].mean(1)),axis=1)) < .5:
+        raise ValueError('Inconsistent braid surface')
+    attrs=dict(parts(reader(b)))['BraidedBindings']['attributes']
+    attrs['NORMAL']=b.array(n)
+    if 'TANGENT' in attrs:
+        frame=source.array(attrs['TANGENT']).copy()
+        t=frame[:,:3].copy()
+        frame[:,:3]=unit(t-n*np.sum(n*t,axis=1)[:,None])
+        attrs['TANGENT']=b.array(frame)
+    print('Rebuilt band bevels:',len(n),'normals')
+
+
 def forged(b, source, role):
     ring=Skinned(source,'KnotBinding')
     final=ring.mesh.p.copy()
@@ -42,7 +67,8 @@ def forged(b, source, role):
     dict(parts(reader(b)))['KnotBinding']['attributes']['POSITION']=b.array(final)
 
 
-def temples(b,source):
+def temples(b,source,role):
+    from hairline import sweep
     hair=Skinned(source,'SweptHair')
     part=dict(parts(reader(b)))['SweptHair']
     groups=connected(hair.mesh)
@@ -85,19 +111,24 @@ def temples(b,source):
                 values.append(add)
             pieces.append(local+offset)
             offset+=len(p)
+    tri,count=sweep(arrays,role)
+    pieces.append(offset+tri)
+    offset+=count
     for key,values in arrays.items():
         a[key]=b.array(np.vstack(values),component=5123 if key=='JOINTS_0' else 5126)
     assert offset<65536
     part['indices']=b.array(np.vstack(pieces).ravel(),component=5123)
-    print('Temple wisps',len(pieces)-1,'vertices',offset-len(hair.mesh.p))
+    print('Temple wisps',len(pieces)-2,'vertices',offset-count-len(hair.mesh.p))
 
 
 def apply(source,role,path):
     b=copy_scene(source)
     throat(b,source)
+    if 'BraidedBindings' in dict(parts(source)):
+        bindings(b,source)
     if role in ['rama','lakshmana']:
         forged(b,source,role)
-        temples(b,source)
+        temples(b,source,role)
     save(b,path)
 
 

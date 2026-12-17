@@ -19,7 +19,7 @@ def throat(points, role):
     x, y, z = points.T
     u = abs(x)
     sign = np.tanh(x / 13.)
-    scale = {'rama': .78, 'lakshmana': .712, 'sita': .52}.get(role, .73)
+    scale = {'rama': .78, 'lakshmana': .712, 'sita': .916}.get(role, .73)
     inside = (1.-smooth(u, 64., 116.)) * (1.-smooth(abs(z), 68., 115.))
     height = smooth(y, -173., -95.) * (1.-smooth(y, -31., 17.))
     # From under the ear down to the inner end of the clavicle.
@@ -76,7 +76,109 @@ def rama(p):
     return np.stack([sign*dx, dy, dz], 1) * area[:, None]
 
 
-FEATURES = {'rama': rama}
+
+def lakshmana(p):
+    x, y, z = p.T
+    u = abs(x)
+    side = np.tanh(x/14.)
+    front = smooth(z, 44., 95.)
+    cheek = smooth(z, 14., 55.)
+
+    def patch(a,b,c,d):
+        return ellipse(u,y,a,b,c,d)
+
+    # Turn the sharp rear corner in and up while bringing the chin
+    # forward. The upper cheeks are fuller and the jaw has a long arc.
+    angle = patch(55.,12.,18.5,21.) * smooth(z,6.,36.)
+    line = patch(44.,6.,19.,18.) * smooth(z,26.,61.)
+    chin = patch(7.,-2.,25.,14.) * smooth(z,61.,98.)
+    jaw = patch(26.,4.,14.,15.) * smooth(z,51.,81.)
+    low = patch(40.,38.,23.,29.) * cheek
+    high = patch(37.,64.,23.,16.) * smooth(z,46.,86.)
+    dx = -5.86*angle - 2.34*line + 1.69*jaw + 1.26*chin
+    dy = 4.76*angle + 1.08*line - 1.06*jaw + .49*chin
+    dz = -1.17*angle + 2.51*jaw + 3.44*chin
+    dx += 2.73*low+1.81*high
+    dy += .56*high-1.43*low
+    dz += 3.06*low+3.45*high
+    # Carry the cheek down around the mouth. Let it turn back into the
+    # neck gradually, keeping the strip against the lower lip mobile.
+    sweep = patch(34.,17.,20.,22.) * smooth(z,40.,81.)
+    plane = patch(52.,34.,12.,21.) * smooth(z,13.,55.)
+    sub = patch(26.,-1.5,19.,10.) * smooth(z,39.,76.)
+    dx += 4.13*sweep-.34*plane+1.54*sub
+    dy += -.96*sweep+1.51*sub+.42*plane
+    dz += 4.39*sweep+.43*plane+.71*sub
+    roundness = patch(43.,23.,21.,23.)*smooth(z,21.,56.)
+    dx += 1.55*roundness
+    dy += .66*roundness
+    dz += 1.23*roundness
+    # Preserve the younger brother's high forehead and level brow, with
+    # a slightly raised left eyebrow and a softer nasal tip.
+    brow = patch(32.,111.,28.,10.)*front
+    bridge = patch(5.,73.,10.,24.)*smooth(z,95.,119.)
+    tip = patch(4.,50.,11.,10.)*smooth(z,105.,125.)
+    rim = patch(15.,47.,9.,9.)*front
+    lip = patch(8.,24.,25.,11.)*front
+    dx += .4*brow-.46*rim+.18*lip+.53*tip
+    dy += (.78*side-.33)*brow+1.7*tip+.84*rim+(.68+.48*side)*lip
+    dy += 1.76*patch(25.,25.,13.,11.)*front
+    dz += .51*brow-2.61*tip-.82*bridge+1.22*rim+1.38*lip
+    orbit = np.sqrt(((u-31.)/22.)**2+((y-91.)/10.6)**2)
+    lid = (1.-smooth(orbit,.752,1.46))*smooth(z,57.,84.)
+    area = (1.-smooth(u,59.,72.))*(1.-lid)
+    area *= smooth(y,-31.,-13.)*(1.-smooth(y,122.,143.))
+    return np.stack([side*dx,dy,dz],1)*area[:,None]
+
+
+def sita(p):
+    x,y,z=p.T
+    u=abs(x)
+    side=np.tanh(x/11.)
+    def patch(a,b,c,d):
+        return ellipse(u,y,a,b,c,d)
+
+    # Long, continuous turn under the cheek, with a soft pad on either
+    # side of the mouth. Preserve the asymmetry of her original smile.
+    front=smooth(z,49.,85.)
+    jaw=patch(46.,17.,19.,16.)*smooth(z,11.,34.)
+    lower=patch(34.,24.,18.,23.)*smooth(z,30.,63.)
+    cheek=patch(43.,44.,22.,22.)*smooth(z,23.,47.)
+    apple=patch(36.,61.,20.,17.)*smooth(z,44.,74.)
+    chin=patch(9.,2.,19.,14.)*smooth(z,51.,87.)
+    turn=patch(23.,7.,16.,15.)*smooth(z,55.,83.)
+    dx=-3.92*jaw+3.61*lower+2.49*cheek+1.68*apple+.86*turn+.71*chin
+    dy=3.21*jaw-.72*lower-1.05*cheek+.43*apple-.62*turn+1.21*chin
+    dz=-1.04*jaw+3.42*lower+2.63*cheek+3.4*apple+1.06*chin+1.21*turn
+    # Mid-face and alar curve. Avoid changing the expression seam
+    # between the lips or the round shape of the eyeballs.
+    ridge=patch(.0,69.,11.,20.)*smooth(z,97.,111.)
+    tip=patch(4.,48.,11.,12.)*smooth(z,95.,117.)
+    rim=patch(12.,46.,7.4,7.8)*front
+    mouth=patch(6.,25.,21.,12.)*front
+    smile=patch(19.,25.,14.,11.)*front
+    dx+=.56*rim+.21*tip-.26*smile
+    dy+=.71*tip+.94*rim+(.64+.19*side)*smile
+    dz+=.85*mouth+.29*smile-1.24*tip-1.01*ridge+.56*rim
+    # Sweep the brow up towards the outer third. Keep its two roots
+    # clear of the bindi and leave the hair part and circlet in place.
+    arch=patch(35.,102.,19.,9.)*front
+    dy+=1.37*arch-.53*front*patch(15.,101.,8.,8.)
+    dz+=.68*arch
+    # Keep the narrow rim beside the nose on a single moving plane.
+    fold=np.sqrt(((u-14.)/4.6)**2+((y-51.)/5.3)**2)
+    anchor=(1.-smooth(fold,.52,1.91))*smooth(z,79.,94.)*(1.-smooth(z,103.,112.))
+    dx+=anchor*(.978/np.maximum(.69,np.abs(side))-dx)
+    dy+=anchor*(.43-dy)
+    dz+=anchor*(1.68-dz)
+    socket=np.sqrt(((u-28.4)/21.)**2+((y-82.8)/10.)**2)
+    lid=(1.-smooth(socket,.804,1.56))*smooth(z,55.,78.)
+    area=(1.-smooth(u,52.,67.))*(1.-lid)
+    area*=smooth(y,-19.,-5.)*(1.-smooth(y,107.,123.))
+    return np.stack([side*dx,dy,dz],1)*area[:,None]
+
+
+FEATURES = {'rama': rama, 'lakshmana': lakshmana, 'sita': sita}
 
 
 def sculpt(role, p):

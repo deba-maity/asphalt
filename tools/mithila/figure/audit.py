@@ -67,9 +67,27 @@ def measure(source, rig, seq, label, material='Skin'):
     return report
 
 
+def changed_rows(motion,baseline):
+    """Identify changed joint frames between takes with identical timelines."""
+    old=Motion(baseline)
+    if old.name!=motion.name or old.header['skeleton']!=motion.header['skeleton']:
+        raise ValueError('Mismatched performers')
+    if len(old.samples)!=len(motion.samples) or old.mem.size!=motion.mem.size:
+        raise ValueError('Mismatched take lengths')
+    stamps=np.array([p[4]//4 for p in motion.samples])
+    if stamps[0]!=0 or np.any(np.diff(stamps)<=0):
+        raise ValueError('Expected a consecutive capture')
+    if any(a[:5]!=b[:5] for a,b in zip(old.samples,motion.samples)):
+        raise ValueError('Mismatched times or sample order')
+    different=np.logical_or.reduceat(old.mem!=motion.mem,stamps)
+    print('Joint frames differing from',baseline,int(different.sum()),'of',len(stamps))
+    return np.flatnonzero(different)
+
+
 def test(args):
     motion = Motion(args.motion)
-    rows = np.arange(0, len(motion.samples), args.stride)
+    rows = changed_rows(motion,args.changed) if args.changed else np.arange(len(motion.samples))
+    rows = rows[::args.stride]
     costumes = wardrobe(motion.name)
     for costume in costumes:
         indices = rows
@@ -87,5 +105,6 @@ if __name__ == '__main__':
     parser.add_argument('label')
     parser.add_argument('--stride',type=int,default=1)
     parser.add_argument('--source',type=Path)
+    parser.add_argument('--changed',help='Repeat on frames that differ from another capture of this motion')
     parser.add_argument('--material',default='Skin')
     test(parser.parse_args())

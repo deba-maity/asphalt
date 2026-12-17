@@ -68,17 +68,17 @@ class ArmRig:
 			# side the single apron angles back into the waist at the top.
 			var flare:=1.-smoothstep(.835,1.026,p.y)
 			var border:=smoothstep(-.01,.115,z)
-			hem+=.012+flare*(.017+.023*border) if right else .009+.013*flare
+			hem+=.012+flare*(.017+.023*border) if right else .016+.015*flare
 			if right:
 				# The folded end stands proud of the thigh as the knee
 				# rises under it. Round the fingertip path over this crest.
 				var crest:=smoothstep(.049,.133,z)*(1.-smoothstep(.159,.212,z))
 				hem+=crest*(.010+.039*flare)
-			elif speaking>.0:
+			else:
 				# While settling from the last step the left fingertips sweep
 				# over the raised edge of the pleats under the knotted apron.
 				var crest:=smoothstep(.057,.119,z)*(1.-smoothstep(.169,.225,z))
-				hem+=.024*crest*speaking*(1.-smoothstep(.927,1.011,p.y))
+				hem+=.034*crest*(.86+.14*speaking)*(1.-smoothstep(.927,1.011,p.y))
 		return hem+r-sign_x*p.x
 
 	func rotate(rig:Skeleton3D,id:int,parent:int,key:Quaternion,axis:Vector3,amount:float) -> void:

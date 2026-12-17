@@ -1,8 +1,8 @@
-"""Rama's athletic silhouette, in the bind coordinates of the Mithila rig.
+"""The two archers' athletic builds, in the bind coordinates of the Mithila rig.
 
 These fields describe separate muscle groups. The wrapping cloth, chains
-and arm bands use the same continuous fit as the moving surface. Proportions
-are artistic choices, not measurements assigned to the epic.
+and arm bands use the same continuous fit as the moving surface. Their proportions
+are artistic choices for this chapter.
 """
 from study import np, unit, smooth, gauss, ellipse, mix
 from planes import throat
@@ -123,4 +123,15 @@ def legs(p):
 
 def physique(p, role):
     local = p-[0., 1640., -10.]
+    if role == 'lakshmana':
+        # Similar shoulders and a strong drawing forearm. The rib cage is
+        # more tapered and the upper arms and calves a little less heavy.
+        x,y,z = p.T
+        shoulder = gauss((abs(x)-266.)/77.)
+        bow_arm = gauss((abs(x)-587.)/79.)
+        volume = (.863+.074*shoulder+.102*bow_arm)[:,None]
+        sternum = gauss((y-1411.)/97.)
+        depth = .854+.095*sternum
+        ribs = thorax(p)*np.stack([.855+.059*sternum,.837+.067*sternum,depth],1)
+        return p+throat(local,role)+ribs+volume*arm(p)+.793*legs(p)
     return p + throat(local, role) + thorax(p) + arm(p) + legs(p)

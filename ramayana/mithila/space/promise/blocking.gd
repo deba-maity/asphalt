@@ -336,6 +336,32 @@ func frame_scene(dt: float) -> void:
 			focus=h+Vector3.UP*(height-.116)+.086*gaze
 			eye=h+across*(.809-.103*t)+gaze*(1.507-.086*t)+Vector3.UP*(height+.047-.037*t)
 			fov=27.59
+	elif brothers and walk.line==0 and walk.target.scene in ["pool","drums","evening","sun","stones","gates"]:
+		# After the two-shot at the ford the brothers already have their
+		# places on screen. Hold this side of the line through the reply.
+		group=false
+		var height:float=clampf(subject.eye_position().y,1.41,1.77)
+		if walk.target.scene=="evening":
+			# Give the riders a little space, then stay with the change
+			# in his face when he mentions his father's chariot.
+			var move:=smoothstep(.015,.86,t)
+			focus=h+Vector3.UP*(height-.206+.103*move)+gaze*(.161-.074*move)
+			eye=h+across*(1.18-.46*move)+gaze*(1.77-.28*move)+Vector3.UP*(height+.048-.059*move)
+			fov=31.42-7.14*move
+		elif walk.target.scene in ["drums","pool"]:
+			# The palms come up in the question. Open on the whole
+			# gesture and let the smile finish it.
+			var move:=smoothstep(.148,.974,t)
+			focus=h+Vector3.UP*(height-.225+.095*move)+gaze*(.136-.044*move)
+			eye=h+across*(.913+.045*move)+gaze*(1.926-.493*move)+Vector3.UP*(height+.035-.041*move)
+			fov=32.4-5.26*move
+		else:
+			# Keep the pointing hand in shot at the channels and the
+			# embroidered sign. Leave room in the direction of his look.
+			var move:=smoothstep(.0,.83,t)
+			focus=h+Vector3.UP*(height-.251+.053*move)+gaze*(.238-.061*move)
+			eye=h+across*(1.48-.309*move)+gaze*(1.973-.241*move)+Vector3.UP*(height+.116-.056*move)
+			fov=32.79-1.63*move
 	elif brothers and walk.line==0:
 		# First establish both travellers, then edge towards the speaker.
 		# Keep space between the hands and the caption panel.
