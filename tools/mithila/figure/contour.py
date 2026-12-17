@@ -139,6 +139,21 @@ def refine(source, path, strength=.84, budget=680):
     attr['POSITION'] = b.array(rest)
     attr['NORMAL'] = b.array(normal)
     pr['indices'] = b.array(new.ravel(), component=5123)
+    # A narrow patch of the upper lid stopped short on the left.
+    # Adjust the blink key here so fixed and animated brows agree.
+    role = source.stem.split('-portrait')[0]
+    travel = {'dasharatha': .143, 'ketu': .088, 'janaka': .137, 'vishvamitra': .157}
+    if role in travel:
+        from eyes import groups
+        i = b.doc['meshes'][0]['extras']['targetNames'].index('Blink')
+        posed = poses[i+1][0]
+        left, right = groups(p,tri[g.uv[tri,0].min(1)>=.0])
+        x = p[:,0]*1.e3
+        motion = travel[role]*gauss((x+28.)/6.73)
+        if role == 'janaka':
+            motion += .161*gauss((x-19.)/5.)
+        posed[:,1] += (posed[:,1]-p[:,1])*motion
+        posed[left|right,2] -= .00018
     for target, (q,m) in zip(pr['targets'], poses[1:]):
         pos, norm = expand(q, m, edges)
         target['POSITION'] = b.array(pos-rest)

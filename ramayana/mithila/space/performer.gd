@@ -111,6 +111,8 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 			phrases.bind(rig,preload("res://mithila/space/vishvamitra-lines.res"))
 			pilgrim=PILGRIM.new()
 			pilgrim.bind_to(rig)
+			reach=REACH.new()
+			reach.bind(rig,false,false,true)
 		facial_hair=GROOM.new()
 		facial_hair.bind(portrait,cache[ASSETS.BASE+identity+"-groom.res"],cache[ASSETS.STRANDS])
 		shadows=BODY_SHADOW.new()
@@ -240,6 +242,7 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 		# Continue guiding the resting hand while a greeting or a reply
 		# blends out of a walk. A raised hand has its own keyed gesture.
 		var gesture:=actor in ["rama","lakshmana"] and motion in ["chapter/Answer","promise/Answer","promise/Word","promise/Listen","promise/River","promise/Indicate","promise/Salute"]
+		if pilgrim:gesture=true
 		reach.sample(dt,loose,phrases.influence if phrases else .0,gesture)
 	if pilgrim:pilgrim.pose(self,dt,gait_phase,travelling,pivot_time/pivot_span if pivot_span>.0 else .0)
 	bends.sample()

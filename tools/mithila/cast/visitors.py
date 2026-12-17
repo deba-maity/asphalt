@@ -12,6 +12,12 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
 import fast_simplification
 import struct
+from pathlib import Path
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'figure'))
+from guest_forms import refit
+from guest_cuffs import bracelets
 
 NAMES = ('kaikeyi','bharata','dasharatha','sita','lakshmana','vishvamitra','sita')
 # Triangles per part, after eliminating the royal regalia.
@@ -23,16 +29,6 @@ TINT = ((1.,.975,.97),(.948,.938,.945),(.963,.952,.907),(.848,.798,.768),
         (.884,.888,.921),(.937,.963,.965),(1.,.989,.962))
 
 
-def sculpt(kind, p):
-    # Deform the supporting hairstyle, earrings and head together above the neck.
-    a,b,c=((1.096,-.038,.010),(.961,.042,.074),(.951,.017,-.016),(1.018,.018,.012),
-           (1.099,-.025,-.042),(1.112,-.041,.025),(.957,.043,-.063))[kind]
-    x,y,z=(p-PIVOT).T
-    blend=smooth(y,-.098,-.018)*(1.-smooth(abs(x),.105,.156))
-    jaw=np.exp(-((y-.007)/.047)**2)*smooth(z,-.054,.072)
-    return p+np.stack((x*(a-1.+c*jaw),y*b,(z-.015)*(.31*b-.41*c*jaw)),1)*blend[:,None]
-
-
 def portrait(kind, motion, seq):
     s=Source(ACTORS/(NAMES[kind]+'-head.glb'))
     pr=next(parts(s))[1]
@@ -41,7 +37,8 @@ def portrait(kind, motion, seq):
     def shape(key):
         return expression_delta(s,pr['targets'][targets.index(key)]['POSITION'])
     welcome=(.29,.145,.22,.31,.248,.12,.341)[kind]
-    g.p=sculpt(kind,g.p+PIVOT+.06*shape('Breath')+welcome*shape('Welcome')+.29*shape('Smile'))
+    g.p=g.p+PIVOT+.06*shape('Breath')+welcome*shape('Welcome')+.29*shape('Smile')
+    refit(kind,g)
     neck=motion.matrices(seq,['Head'])[:,0]
     transform=np.broadcast_to(neck[:,None],(4,len(g.p),3,4))
     blink=shape('Blink')@neck[:,:,:3].mean(0).T
@@ -55,7 +52,7 @@ def dress(kind, motion, seq):
     for k,pr in parts(src):
         if k not in BUDGET or (k=='Hair' and kind in (1,2)) or k=='JourneyBrocade':continue
         g=Surface.read(src,pr)
-        g.p=sculpt(kind,g.p)
+        refit(kind,g)
         if k=='Skin' and kind in (0,3,6):
             x,y,z=g.p.T
             throat=(1.-smooth(y,1.515,1.558))*smooth(y,1.433,1.462)*(1.-smooth(abs(x),.074,.117))
@@ -208,12 +205,16 @@ def arrange(kind,data,lod):
         batches.append((p,n,uv,palette,eyelid,tri+base))
         base+=len(pos)
     support=(np.concatenate(rest),np.concatenate([b[0] for b in batches],1),np.concatenate([b[-1] for b in batches]))
+    surface_tags=np.concatenate([piece[3][:,3] for piece in batches])
     p,n,tri,uv,rgb=waistband(kind,lod,*support)
     palette=np.column_stack((rgb,np.full(len(rgb),1.)))
     rest.append(p[0])
     batches.append((p,n,uv,palette,np.zeros_like(p[0]),tri+base))
     base+=len(rgb)
-    for pos,p,n,tri,color,tag in ornaments(kind,lod,head,*support):
+    details=list(ornaments(kind,lod,head,*support))
+    if not lod:
+        details.extend(bracelets(kind,*support,surface_tags))
+    for pos,p,n,tri,color,tag in details:
         uv=np.zeros((len(pos),2))
         palette=np.full((len(pos),4),tag/8)
         palette[:,:3]=color
@@ -247,11 +248,17 @@ def assembly(kind,data,lod):
     bx,by,bz=np.rint(blink.T*np.array([[3450.],[4700.],[2400.]])).astype(int)
     lid=(bx.clip(-8,7)+8)+16*(by.clip(-64,63)+64)+2048*(bz.clip(-16,15)+16)
     normals+=65536.*np.column_stack((lid%256,lid//256))
+    x,y,z=(rest-PIVOT).T
+    # Blend the old portrait albedo into the tint of this guest's neck.
+    # Use the spare components in the three existing motion channels.
+    seam=(1.-smooth(y,-.015,.012))*(1.-smooth(z,.054,.085))
+    tone=TONES[kind]
+    join=np.column_stack([1.-seam,np.full_like(x,tone[0]),np.full_like(x,tone[1])])
     assert np.isfinite(p).all() and np.isfinite(palette).all()
     print(kind,lod,len(p[0]),len(tri),'triangles')
     return b''.join([struct.pack('<II',len(p[0]),tri.size),
         *(a.astype('<f').tobytes() for a in [p[0],n[0],uv,palette]),
-        *(np.column_stack((p[i+1]-p[0],np.zeros(len(blink)))).astype('<f2').tobytes() for i in range(3)),
+        *(np.column_stack((p[i+1]-p[0],join[:,i])).astype('<f2').tobytes() for i in range(3)),
         normals.tobytes(),tri[:,[0,2,1]].astype('<i').tobytes()])
 
 

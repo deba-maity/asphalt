@@ -123,6 +123,9 @@ def legs(p):
 
 def physique(p, role):
     local = p-[0., 1640., -10.]
+    if role not in ('rama', 'lakshmana'):
+        from court_forms import form
+        return p + throat(local, role) + form(p, role, thorax, arm, legs)
     if role == 'lakshmana':
         # Similar shoulders and a strong drawing forearm. The rib cage is
         # more tapered and the upper arms and calves a little less heavy.

@@ -122,10 +122,10 @@ def sling(c):
     low=np.array([162.,-213.,-57.])
     high=np.array([67.,212.,-159.])
     controls=np.array([origin+b@low,
-                       [218.,1116.,232.],[120.,1223.,207.],[29.,1314.,179.],
-                       [-58.,1405.,139.],[-101.,1447.,81.],[-124.,1468.,20.],
-                       [-129.,1473.,-45.],[-128.,1464.,-91.],[-123.,1420.,-139.],
-                       [-139.,1322.,-126.],[-178.,1236.,-72.],[-183.,1173.,-2.],
+                       [218.,1116.,243.],[120.,1223.,237.],[29.,1314.,195.],
+                       [-58.,1405.,114.],[-101.,1447.,62.],[-124.,1486.,22.],
+                       [-129.,1495.,-45.],[-128.,1483.,-110.],[-123.,1421.,-154.],
+                       [-146.,1322.,-140.],[-162.,1236.,-73.],[-164.,1173.,-2.],
                        [-166.,1122.,72.],origin+b@high])
     knots=np.r_[.0,np.cumsum(np.linalg.norm(np.diff(controls,axis=0),axis=1))]
     knots/=knots[-1]
@@ -139,7 +139,9 @@ def sling(c):
                      [-1.,.31,.16],[-.98,.39,.321],[-.8,.54,.04]])
     across=unit(np.cross(tangent,CubicSpline(knots,guides)(t)))
     normal=unit(np.cross(across,tangent))
-    weight=np.interp(t,knots,[.0,.08,.21,.36,.74,.93,.99,1.,1.,.957,.58,.32,.14,.023,.0])
+    # Pin the brass rings to the drum. Blend the leather into the
+    # four body anchors on the climb and return around the shoulder.
+    weight=np.interp(t,knots,[.0,.27,.70,.99,1.,1.,1.,1.,1.,1.,1.,1.,.86,.55,.0])
     u=np.linspace(-1.,1.,7)
     for side in (-1.,1.):
         q=centre[:,None,:]+across[:,None,:]*14.3*u[None,:,None]+normal[:,None,:]*((2.7-.7*u*u)*side)[None,:,None]

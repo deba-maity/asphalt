@@ -4,7 +4,11 @@ render_mode unshaded,cull_disabled;
 
 uniform sampler2D grain : filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D fibres : filter_linear_mipmap_anisotropic,repeat_enable;
+uniform vec3 chest=vec3(.0);
 uniform vec3 shoulder=vec3(.0);
+uniform vec3 blade=vec3(.0);
+uniform vec3 back_mount=vec3(.0);
+uniform vec3 waist=vec3(.0);
 uniform vec3 left_palm=vec3(100.);
 uniform vec3 right_palm=vec3(100.);
 varying vec3 light;
@@ -18,7 +22,14 @@ float shade(vec3 p,vec3 palm){
 	return 1.-.52*exp(-127.*dot(v,v));
 }
 void vertex(){
-	VERTEX+=COLOR.b*shoulder;
+	if(COLOR.b>.0){
+		// The strap and its two piping strips share one arc coordinate.
+		vec3 delta=mix(chest,shoulder,smoothstep(.29,.531,UV.x));
+		delta=mix(delta,blade,smoothstep(.564,.687,UV.x));
+		delta=mix(delta,back_mount,smoothstep(.688,.774,UV.x));
+		delta=mix(delta,waist,smoothstep(.763,.891,UV.x));
+		VERTEX+=COLOR.b*delta;
+	}
 	local=VERTEX;
 	position=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	normal_world=normalize(MODEL_NORMAL_MATRIX*NORMAL);

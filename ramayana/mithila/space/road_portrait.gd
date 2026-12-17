@@ -45,6 +45,12 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 	var paths:=ASSETS.files(role,scene)
 	var younger:=role=="lakshmana"
 	var neck:=Vector3(.649,.409,.252) if younger else Vector3(.612,.393,.239)
+	neck={
+		"vishvamitra":Vector3(.627,.374,.244),
+		"janaka":Vector3(.623,.364,.241),
+		"dasharatha":Vector3(.646,.357,.213),
+		"ketu":Vector3(.634,.361,.212)
+	}.get(role,neck)
 	var weave:=ASSETS.FOREST if younger else ASSETS.FOIL
 	var detail: Texture2D=cache[ASSETS.SKIN_DETAIL]
 	head.material_override = face(head.material_override as StandardMaterial3D, cache[paths[4]], detail)
@@ -58,19 +64,19 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 		eyes.set_shader_parameter("eye_radius_scale",.971 if younger else .979)
 	if role in ["vishvamitra"]:
 		var eyes:=head.material_override as ShaderMaterial
-		eyes.set_shader_parameter("collar_pigment",Vector3(.627,.374,.244))
+		eyes.set_shader_parameter("collar_pigment",neck)
 		eyes.set_shader_parameter("corneal_centre",Vector3(.02947,.09115,.07907))
 	if role=="janaka":
 		var eyes:=head.material_override as ShaderMaterial
-		eyes.set_shader_parameter("collar_pigment",Vector3(.623,.364,.241))
+		eyes.set_shader_parameter("collar_pigment",neck)
 		eyes.set_shader_parameter("corneal_centre",Vector3(.02947,.09016,.07978))
 	if role=="dasharatha":
 		var eyes:=head.material_override as ShaderMaterial
-		eyes.set_shader_parameter("collar_pigment",Vector3(.646,.357,.213))
+		eyes.set_shader_parameter("collar_pigment",neck)
 		eyes.set_shader_parameter("corneal_centre",Vector3(.02947,.09115,.07908))
 	if role=="ketu":
 		var eyes:=head.material_override as ShaderMaterial
-		eyes.set_shader_parameter("collar_pigment",Vector3(.634,.361,.212))
+		eyes.set_shader_parameter("collar_pigment",neck)
 		eyes.set_shader_parameter("corneal_centre",Vector3(.02947,.09115,.07908))
 	var hair_material: ShaderMaterial
 	var gold_material: ShaderMaterial
@@ -85,12 +91,12 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 				var body:=skin(source, cache[paths[5]], detail, scene)
 				body.set_shader_parameter("hands",cache[ASSETS.HANDS])
 				body.set_shader_parameter("paint_hands",true)
+				body.set_shader_parameter("neck_tone",neck)
 				if role in ["rama","lakshmana"]:
-					body.set_shader_parameter("neck_tone",neck)
 					body.set_shader_parameter("complexion",Vector3(1.019,.985,.947) if younger else Vector3(1.011,.993,.969))
 				body.set_shader_parameter("relief_strength",{
-					"rama":1.73,"lakshmana":1.53,"ketu":.78,
-					"janaka":.66,"dasharatha":.79,"vishvamitra":.73
+					"rama":1.73,"lakshmana":1.53,"ketu":1.23,
+					"janaka":.91,"dasharatha":1.22,"vishvamitra":1.09
 				}.get(role,.0))
 				if role=="vishvamitra":body.set_shader_parameter("complexion",Vector3(1.032,.918,.882))
 				if role=="janaka":body.set_shader_parameter("complexion",Vector3(1.012,.936,.902))

@@ -120,6 +120,25 @@ func adjust(clip:String,t:float) -> void:
 			knee(.559*beat(t,.84,1.36,2.41,2.99))
 			arm("_l",Vector3(-.042,.066,.183)*sweep,Vector3(.0,.04,.086)*sweep)
 			arm("_r",Vector3(-.047,.0,.132)*release,Vector3(.0,.0,.164)*release)
+		"GatherHands":
+			# With the larger ribcage, guide the elbows around the ribs
+			# while the wrists follow their original arc into prayer.
+			var lift:=beat(t,.068,.464,2.97,3.445)
+			var palms:=beat(t,.51,.849,2.334,2.678)
+			for tag:String in ["_l","_r"]:
+				var side:=1. if tag=="_l" else -1.
+				var crest:=beat(t,1.43,2.02,2.463,2.764)
+				var guide:=Vector3(.214+.046*crest,.075+.04*crest,-.025)
+				if side<.0:
+					guide=Vector3(-.353-.181*crest,-.019+.095*crest,.028)
+				var pass_by:=beat(t,.06,.298,.544,.864)+beat(t,2.23,2.488,3.106,3.458)
+				var away:=.002-.018*crest
+				if side<.0:away-=.053*pass_by
+				arm(tag,Vector3(side*(.0029+.019*pass_by),.0,away)*lift,guide*lift)
+				var hand:=rig.find_bone("hand"+tag)
+				turn(hand,Basis(Vector3.BACK,side*.0291*palms)*rig.get_bone_global_pose(hand).basis)
+				var thumb:=rig.find_bone("thumb_01"+tag)
+				turn(thumb,Basis(Vector3.BACK,-side*.037*palms)*rig.get_bone_global_pose(thumb).basis)
 		"Salute":
 			var lift:=beat(t,.13,.84,3.42,4.85)
 			for tag:String in ["_l","_r"]:
@@ -143,9 +162,9 @@ func bake(clip:String,source:Animation) -> Animation:
 		if id>=0:paths[j]=id
 		if kind==Animation.TYPE_ROTATION_3D and id>=0:
 			var edit:=label.trim_suffix("_r").trim_suffix("_l") in ["upperarm","lowerarm","hand"]
-			edit=edit and (label.ends_with("_r") or clip in ["Salute","TakeHand","GiveHand","CeremonialLift","ReturnTheBow","Answer"])
+			edit=edit and (label.ends_with("_r") or clip in ["GatherHands","Salute","TakeHand","GiveHand","CeremonialLift","ReturnTheBow","Answer"])
 			if clip in ["CeremonialLift","ReturnTheBow"] and label in ["thigh_l","foot_l"]:edit=true
-			if edit or (clip=="Salute" and label.begins_with("thumb_01")):
+			if edit or (clip in ["Salute","GatherHands"] and label.begins_with("thumb_01")):
 				changed[j]=id
 				continue
 		for k in source.track_get_key_count(j):
@@ -170,8 +189,9 @@ func bake(clip:String,source:Animation) -> Animation:
 func run() -> void:
 	var args:=OS.get_cmdline_user_args()
 	var cache:Dictionary={}
-	var role:="sita" if args.size()>2 and args[2]=="sita" else "rama"
+	var role:=args[2] if args.size()>2 else "rama"
 	var selected:Dictionary={"mithila":["GiveHand"]} if role=="sita" else SELECTED
+	if role=="dasharatha":selected={"dasharatha":["GatherHands"]}
 	for path in Files.files(role,"janaka")+[Files.MOTION,Files.DIALOGUE]:cache[path]=load(path)
 	stage=Actor.new()
 	root.add_child(stage)

@@ -148,11 +148,14 @@ class ArmRig:
 			rotate(rig,hand,elbow,wrist_key,Vector3.BACK,sign_x*angle*.29)
 		set_pose=true
 
-func bind(skeleton:Skeleton3D,tied:bool=false,court:bool=false) -> void:
+func bind(skeleton:Skeleton3D,tied:bool=false,court:bool=false,staff:bool=false) -> void:
 	rig=skeleton
 	spine=rig.find_bone("spine_03")
 	chest_rest=rig.get_bone_global_rest(spine)
 	for suffix in ["_l","_r"]:
+		# The sage plants his staff with the left hand. Only the
+		# unencumbered arm swings close to the side of his robe.
+		if staff and suffix=="_l":continue
 		var side:=ArmRig.new()
 		side.tied=tied
 		side.court=court

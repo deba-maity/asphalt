@@ -98,7 +98,8 @@ def fasten(b,role):
     g=connected(jewels.mesh)
     order=np.bincount(g)
     hoops=np.flatnonzero(order==735)
-    if len(hoops) not in [1,3]:raise ValueError((role,len(hoops)))
+    if len(hoops) not in ([2] if role=='malini' else [1,3]):
+        raise ValueError((role,len(hoops)))
     p=jewels.mesh.p*1e3
     q=p.copy()
     bone=jewels.joints.copy()
@@ -136,7 +137,8 @@ def fasten(b,role):
         if dist[a]>17.:raise ValueError((role,i,centre))
         d=(a+1)%len(move)
         assign(r,move[a]+(move[d]-move[a])*f[a],w[a]+(w[d]-w[a])*f[a])
-    pins(b,src,jewels,q)
+    if role!='malini':
+        pins(b,src,jewels,q)
     a=dict(parts(src))['Jewellery']['attributes']
     a['POSITION']=b.array(q*.001)
     a['JOINTS_0']=b.array(bone,component=5123)

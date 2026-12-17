@@ -31,7 +31,7 @@ The arm bands follow the new muscle contours. The gold bevels take their light f
 
 ## Checks on the brothers
 
-The geometry tests use the animated bone matrices from Godot. They check the signed area of every skin triangle against its moving normals. The final greeting was retested on all changed joint frames and every triangle affected by the last thumb corrections, including the rest of the chapter. The final set covers 103,707 poses for Rama and 65,521 for Lakshmana at 20, 24, 30, 45, 60, 90 and 120 Hz. No reversed skin triangles remained in that set. This test cannot detect all possible intersections between different surfaces.
+The geometry tests use the animated bone matrices from Godot. They check the signed area of every skin triangle against its moving normals. After the last thumb, breathing and procession changes, the full surfaces were checked again. The final set covers 107,986 poses for Rama and 65,521 for Lakshmana at 20, 24, 30, 45, 60, 90 and 120 Hz. No reversed skin triangles remained in that set. This test cannot detect all possible intersections between different surfaces.
 
 A separate hand test found no collisions between Lakshmana's two hands, or between his thumbs and palms, in 1,908 samples of the greeting. In the close part of the gesture the nearest vertices were a median 1 mm apart. The moving lower hoops cleared his cheeks in 16,381 samples. A sampled check of Rama’s hands detected a brief touch against his prayer beads during the bow draw.
 
@@ -57,3 +57,24 @@ At 60 Hz, the highest vertical speed of Rama's eyes during the procession droppe
 The final motion tests for Sita cover 34,820 poses, including both costumes, turns, procession, speech, interrupted speech and the handoff. The 9,132 wedding poses were checked again after fitting the fingers. Neither the exposed skin nor the blouse showed an inverted triangle in the sample. In 2,433 paired poses the largest overlap measured from Rama's hand vertices to Sita's hand surface during the hold was 0.11 mm. This directional measurement is an approximation.
 
 All 11 recorded lines passed the closure and interruption checks across the six speech rates. The maximum measured difference in face positions between the browser and desktop expression paths was 0.030 mm at 60 Hz. Both eyes closed in each of five sampled gaze directions.
+
+
+## In the court and on the road
+
+[Vishvamitra's history as a king](https://sanskritdocuments.org/sites/valmikiramayan/baala/sarga51/bala_51_prose.htm) and [his life of austerity](https://sanskritdocuments.org/sites/valmikiramayan/baala/sarga65/bala_65_prose.htm) guided his bearing. He has defined shoulders and a lean waist. His free arm swings clear of the ochre fold while his other hand plants the staff.
+
+[Dasharatha's prowess as a chariot warrior](https://sanskritdocuments.org/sites/valmikiramayan/baala/sarga6/bala_6_prose.htm) suggested a heavy chest and upper arm. The elbows open around the new rib cage as he joins his hands. [Janaka tells the story of the bow and ploughing the field](https://sanskritdocuments.org/sites/valmikiramayan/baala/sarga66/bala_66_prose.htm). I gave him a sturdy mature build. Ketu and Malini were designed around the work they do in this game's procession. The proportions for all five are artistic choices.
+
+| Character | Upper arm before and after (cm) | Forearm before and after (cm) |
+| --- | --- | --- |
+| Vishvamitra | 26.0 → 34.5 | 19.7 → 26.3 |
+| Janaka | 29.6 → 37.6 | 22.1 → 29.2 |
+| Dasharatha | 29.6 → 40.6 | 22.1 → 30.0 |
+| Ketu | 29.4 → 38.0 | 23.2 → 32.6 |
+| Malini | 22.3 → 29.7 | 19.1 → 24.9 |
+
+The sections cross the unposed mesh 40 cm and 57 cm from its centreline. Each face has its own cheek, chin and jaw contour. The eye closure was fitted for each performer. Across 47 lines the recorded closures and interruptions passed at six rates. The largest difference between the desktop and web expressions measured 0.030 mm at 60 Hz. At full blink neither eye showed through the lids in the five sampled directions for each actor.
+
+A check at 24, 30, 60 and 90 Hz found no reversed skin triangles in 17,729 samples for Vishvamitra, 26,852 for Janaka, 14,749 for Dasharatha, 24,628 for Ketu and 38,230 for Malini. Tests include interrupted dialogue. The drum strap follows five moving guides. In 2,737 sampled poses the strap cleared the body, cloth and beads. Malini's fitted sleeves and cuffs follow her new arms as she signals the musicians.
+
+Seven guest models received separate adjustments at both detail levels. Checks of 113 poses per guest and detail level found no hand crossings against the head, clothing, torso or opposite hand. The tests measure sampled triangles. Small overlaps are still possible in other poses.

@@ -13,7 +13,23 @@ from surface import (
 from eyes import groups
 
 
-def bake(head, body, out, size=768, rays=512, obstacles=None):
+def groom_surface(path):
+    # The groom is animated separately from the head. Registered roots
+    # shade the temples, hairline and skin beneath the beard. Discard
+    # the swinging ends so they cannot paint a shadow across a moving lip.
+    with open(path, 'rb') as f:
+        count, size = map(int, np.fromfile(f, '<u4', 2))
+        positions = np.fromfile(f, '<f4', 3*count).reshape(-1,3)
+        f.seek(count*9*4, 1)
+        swing = np.fromfile(f, '<f4', 2*count).reshape(-1,2)[:,1]
+        f.seek(count*4*4, 1)
+        tri = np.fromfile(f, '<i4', size).reshape(-1,3)
+        assert (tri>=0).all() and tri.max()<count
+        keep = swing[tri].max(1)<.257
+        return positions[tri[keep]]
+
+
+def bake(head, body, out, size=768, rays=512, obstacles=None, groom=None):
     start = time.monotonic()
     head_scene, body_scene = Source(head), Source(body)
     face = Surface.read(head_scene,next(parts(head_scene))[1])
@@ -32,6 +48,8 @@ def bake(head, body, out, size=768, rays=512, obstacles=None):
         geo = Surface.read(body_scene,primitive)
         cloud = geo.cloud(-PIVOT)
         solids.append(cloud[cloud[:,:,1].max(1)>-.19])
+    if groom is not None:
+        solids.append(groom_surface(groom))
     tracer = Tracer(np.concatenate(solids))
     print('Lighting',head.name,len(atlas.p),'samples per direction,',rays,'rays per sample',flush=True)
     # Geometric lift avoids shading the underside of the very polygon
@@ -68,5 +86,6 @@ if __name__ == '__main__':
     parser.add_argument('--output',default='road-rama-scatter.webp')
     parser.add_argument('--size',type=int,default=768)
     parser.add_argument('--rays',type=int,default=512)
+    parser.add_argument('--groom')
     a = parser.parse_args()
-    bake(ART/a.head,ART/a.body,ART/a.output,a.size,a.rays)
+    bake(ART/a.head,ART/a.body,ART/a.output,a.size,a.rays,groom=a.groom)

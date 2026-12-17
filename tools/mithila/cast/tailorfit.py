@@ -4,8 +4,8 @@ from deformation import Fit
 from argparse import ArgumentParser
 
 
-def fit(stem,take,label,piece,passes):
-    src=Source(CACHE/(stem+'-promise-videha.glb'))
+def fit(stem,take,label,piece,passes,costume='videha'):
+    src=Source(CACHE/(stem+'-promise-'+costume+'.glb'))
     take=Motion(take)
     item=Skinned(src,piece)
     g=item.mesh

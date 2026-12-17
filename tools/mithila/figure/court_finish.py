@@ -99,9 +99,9 @@ def finish(role,skin,cloth,tag):
         b=copy_scene(model)
         attach(b,base,role,skin,cloth,tag)
         hand_atlas(b,role)
+        from pearls import fasten
+        fasten(b,costume)
         if role=='sita':
-            from pearls import fasten
-            fasten(b,costume)
             from parting import combed
             combed(b,role)
         save(b,ART/body_name(costume))

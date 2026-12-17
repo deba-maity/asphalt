@@ -10,6 +10,7 @@ uniform vec3 attention = vec3(.0,-2.,.0);
 uniform float turn_limit = 1.;
 varying vec3 paint;
 varying vec3 reflection;
+varying vec3 collar;
 varying flat float cloth_type;
 
 vec3 decode_normal(float value) {
@@ -26,6 +27,7 @@ vec3 slope(vec3 a,vec3 b) {
 }
 
 void vertex() {
+	collar=vec3(CUSTOM0.w,CUSTOM1.w,CUSTOM2.w);
 	float seed=INSTANCE_CUSTOM.a;
 	float now=house_clock*mix(.82,1.17,seed)+37.91*seed;
 	float swing=now*mix(.93,.443,solemn)+.16*sin(now*1.76);
@@ -135,7 +137,9 @@ void vertex() {
 void fragment(){
 	vec3 c=paint;
 	if(cloth_type==1.){
-		c*=texture(portrait,UV).rgb;
+		vec3 colour=texture(portrait,UV).rgb;
+		vec3 neck=vec3(collar.g,collar.b,collar.b*.654);
+		c*=mix(neck,colour,collar.r);
 	}
 	if(cloth_type>=5.){
 		vec2 loop=UV*vec2(270.,154.);

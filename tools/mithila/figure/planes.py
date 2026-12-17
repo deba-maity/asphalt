@@ -12,6 +12,8 @@ from portrait import expression_delta
 from drape_scan import connected
 from scipy.spatial import cKDTree
 from argparse import ArgumentParser
+from functools import partial
+import court_forms
 
 
 def throat(points, role):
@@ -19,7 +21,8 @@ def throat(points, role):
     x, y, z = points.T
     u = abs(x)
     sign = np.tanh(x / 13.)
-    scale = {'rama': .78, 'lakshmana': .712, 'sita': .916}.get(role, .73)
+    scale = {'rama': .78, 'lakshmana': .712, 'sita': .916, 'malini': .904,
+             'janaka': .716, 'dasharatha': .928, 'vishvamitra': .714, 'ketu': .753}[role]
     inside = (1.-smooth(u, 64., 116.)) * (1.-smooth(abs(z), 68., 115.))
     height = smooth(y, -173., -95.) * (1.-smooth(y, -31., 17.))
     # From under the ear down to the inner end of the clavicle.
@@ -29,7 +32,7 @@ def throat(points, role):
     dz = .126*(z+8.) + 2.72*tendon
     dz += 1.58*gauss(x/11.)*gauss((y+55.)/15.)*smooth(z, 12., 39.)
     dy = -1.37*gauss(x/24.)*gauss((z-41.)/38.)
-    if role=='sita':
+    if role in ('sita', 'malini'):
         # Round the join between the atlas and the nape, including the
         # edge ring shared with the costume. Preserve the angular tendons
         # on the front and fill out the hollow behind the larynx.
@@ -205,7 +208,8 @@ def sita(p):
     return change
 
 
-FEATURES = {'rama': rama, 'lakshmana': lakshmana, 'sita': sita}
+FEATURES = {'rama': rama, 'lakshmana': lakshmana, 'sita': sita, 'malini': court_forms.malini}
+FEATURES.update({role: partial(court_forms.portrait, role=role) for role in court_forms.FEATURES})
 
 
 def sculpt(role, p):
@@ -225,6 +229,9 @@ def author(role, target):
     # the outside at a UV seam. Match the contour at the lip margin.
     islands = connected(geo)
     shell = islands == np.bincount(islands).argmax()
+    if role in court_forms.FEATURES:
+        # The men with beards have a separate neck strip at the UV seam.
+        shell |= np.isin(islands, np.unique(islands[geo.p[:, 1] < -.033]))
     inner = (~shell) & (geo.p[:, 1] < .061) & (abs(geo.p[:, 0]) < .042)
     enamel = geo.uv[:, 0] < -.9
     iris = (abs(geo.uv[:, 0]-.26355) < .05641) & (abs(geo.uv[:, 1]-.9324) < .05753)
