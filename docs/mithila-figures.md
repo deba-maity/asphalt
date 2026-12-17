@@ -36,3 +36,24 @@ The geometry tests use the animated bone matrices from Godot. They check the sig
 A separate hand test found no collisions between Lakshmana's two hands, or between his thumbs and palms, in 1,908 samples of the greeting. In the close part of the gesture the nearest vertices were a median 1 mm apart. The moving lower hoops cleared his cheeks in 16,381 samples. A sampled check of Rama’s hands detected a brief touch against his prayer beads during the bow draw.
 
 Across six speech rates from 20 through 90 Hz, the 31 lines for Rama and 17 for Lakshmana passed the recorded lip closure and interruption checks. At 60 Hz the largest difference between the browser and desktop expression geometry was 0.016 mm for Rama and 0.021 mm for Lakshmana. Both pairs of eyes closed over the corneas. The comparison measures vertex animation. Screen appearance and device performance require separate tests.
+
+## Sita
+
+Sita has a fuller, rounded cheek below the outer corner of each eye, a softer line under the jaw, distinct arched brows and a small lift at the corners of the mouth. A shared strip around the neck connects the face to both costumes. The combed hair has 258 short strands along the part and hairline, with a few loose curls in front of the ears. Both earring pivots moved with the lobes. Light and shade were recalculated on the face, arms, hands and feet.
+
+The silhouette widens across the upper back and the rib cage. The upper arm section on the model measures 30.4 cm, up from 22.3 cm. The wrist measures 14.1 cm, up from 11.2 cm. The shoulder cap, fitted sleeves, cuffs and brocade all follow the new outline. Below the skirt the ankle and foot carry the change. The toes follow the ball of the correct foot through the return turn.
+
+The gold wire follows the skin beneath it between the settings. At the handoff her free hand rests over the flowers. Her right index leads, then the other fingers settle over Rama's palm. The motion is fitted to the other actor in the recorded performance and stored in the animation library. The player's browser needs no additional hand collision solver.
+
+## From the hall to the sacred fire
+
+The camera moves closer as Sita turns her attention to the bow in court. Rama asks Janaka for permission in a closer reverse angle. The first part of Sita's vow keeps both people in frame. The camera comes closer for the second half and follows their joined hands when she asks Rama to remember the moment. These shots use the live characters and the existing controls for skipping and camera movement.
+
+The turn at the end of the circle now begins with a shorter last step. Sita's left heel lands where it will support the turn. Rama's stride uses the knees to soften his change of support as he matches her pace. The ordinary road gait retains its earlier timing. The waiting poses use a smooth segment across the join between the first and final breath.
+
+At 60 Hz, the highest vertical speed of Rama's eyes during the procession dropped from 1.09 to 0.36 m/s. Sita's peak sliding speed fell from 1.09 to 0.39 m/s. The slide measure uses the slowest heel or toe within 12 mm of the floor on two consecutive frames. Some sliding remains during pivots. These velocities are movement measurements in the scene and say nothing about how fast a device draws frames.
+
+
+The final motion tests for Sita cover 34,820 poses, including both costumes, turns, procession, speech, interrupted speech and the handoff. The 9,132 wedding poses were checked again after fitting the fingers. Neither the exposed skin nor the blouse showed an inverted triangle in the sample. In 2,433 paired poses the largest overlap measured from Rama's hand vertices to Sita's hand surface during the hold was 0.11 mm. This directional measurement is an approximation.
+
+All 11 recorded lines passed the closure and interruption checks across the six speech rates. The maximum measured difference in face positions between the browser and desktop expression paths was 0.030 mm at 60 Hz. Both eyes closed in each of five sampled gaze directions.

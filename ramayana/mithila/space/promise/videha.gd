@@ -9,6 +9,10 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 	var face:=Wardrobe.face(head.material_override as StandardMaterial3D,cache[paths[4]],detail)
 	face.set_shader_parameter("corneal_centre",Vector3(.0282,.08284,.07928))
 	face.set_shader_parameter("eye_radius_scale",.924)
+	var neck:=Vector3(.671,.423,.273)
+	if role=="sita":
+		face.set_shader_parameter("neck_tone",neck)
+		face.set_shader_parameter("videha",true)
 	head.material_override=face
 	for piece:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
 		if piece==head or not piece.mesh:continue
@@ -17,6 +21,12 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 			if not source:continue
 			if source.resource_name=="Skin":
 				var silk:=Wardrobe.skin(source,cache[paths[5]],detail,scene)
+				if role=="sita":
+					silk.set_shader_parameter("neck_tone",neck)
+					silk.set_shader_parameter("complexion",Vector3(.958,.904,.884))
+					silk.set_shader_parameter("hands",cache[Files.HANDS])
+					silk.set_shader_parameter("paint_hands",true)
+					silk.set_shader_parameter("rose",.94 if scene=="wedding" else .729)
 				piece.set_surface_override_material(i,silk)
 			elif source.resource_name in ["Drape","Choli"]:
 				var trim:=Files.SARI if source.resource_name=="Drape" else Files.CHOLI

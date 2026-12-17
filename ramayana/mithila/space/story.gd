@@ -345,9 +345,16 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 			# Let the father's shoulder fall away as she reaches the
 			# observation that distinguishes Ram from the other visitors.
 			var move:=smoothstep(.29,4.48,clock)
-			eye=lead.position+forward*lerpf(2.32,1.81,move)+right*lerpf(.81,.72,move)+Vector3.UP*1.532
-			focus=lead.position+Vector3.UP*lerpf(1.304,1.383,move)-right*.076
-			lens=lerpf(28.4,25.2,move)
+			eye=lead.position+forward*lerpf(2.32,1.36,move)+right*lerpf(.81,.58,move)+Vector3.UP*1.533
+			focus=lead.position+Vector3.UP*lerpf(1.304,1.478,move)-right*.076
+			lens=lerpf(28.4,23.6,move)
+		if location=="janaka" and talking=="rama":
+			# Her glance lands on the bow. On the reverse angle we see
+			# Rama lift his eyes to request permission from the king.
+			var ask:=smoothstep(.12,2.16,clock)
+			eye=lead.position+forward*lerpf(1.97,1.69,ask)+right*lerpf(.81,.67,ask)+Vector3.UP*1.611
+			focus=lead.position+Vector3.UP*lerpf(1.44,1.536,ask)+right*.093
+			lens=lerpf(28.4,25.2,ask)
 	var take:=line_index+1
 	if line_index==0 and (clock<2.1 or location=="thunder"): take=0
 	frame_performance(take,eye,focus,lens,dt,first)

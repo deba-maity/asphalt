@@ -53,6 +53,33 @@ func phase_curve(seconds: float) -> float:
 	if time>span-RATE_TIME:return 1.-.5*pow(span-time,2.)/(RATE_TIME*extent)
 	return (time-.5*RATE_TIME)/extent
 
+func plant_for_turn(feet,t:float) -> void:
+	# Shorten her last stride while the left foot is still in the air.
+	# This heel will support the first step of the return pivot.
+	var weight:=smoothstep(9.30,9.568,t)*(1.-smoothstep(10.154,10.242,t))
+	if weight<=.0:return
+	var target:=PAIR.mark("sita",true).origin+Vector3(-.03,.0,.171)
+	var point:Vector3=feet.mark(0,true)
+	var delta:=target-point
+	delta.y=.0
+	feet.translate_sole(0,delta*weight)
+
+func steady_stride(actor,t:float,phase:float) -> void:
+	# On the circle Rama matches a slower ceremonial pace. Carry the
+	# pelvis smoothly over the supporting leg and let the knees absorb
+	# the difference from his longer step on the open road.
+	var weight:=smoothstep(STEP_IN,1.42,t)*(1.-smoothstep(9.44,STEP_OUT,t))
+	if weight<=.0:return
+	var feet=actor.feet
+	var rig:Skeleton3D=actor.rig
+	var hip:int=feet.hip_joint
+	var raw:Vector3=rig.to_global(rig.get_bone_global_pose(hip).origin)
+	var goal:=.893-.0165*cos(2.*TAU*(phase-.019))
+	var shift:=Vector3.UP*(goal-raw.y)*weight
+	var parent:=rig.global_basis*rig.get_bone_global_pose(feet.hip_parent).basis
+	rig.set_bone_pose_position(hip,rig.get_bone_pose_position(hip)+parent.inverse()*shift)
+	for i in 2:feet.translate_sole(i,-shift)
+
 func walk_round(actor,id: String,dt: float,t: float,total: float) -> void:
 	var start:=PAIR.mark(id,true)
 	var offset:=start.origin-CENTRE
@@ -80,6 +107,7 @@ func walk_round(actor,id: String,dt: float,t: float,total: float) -> void:
 			actor.acting(clip,dt,fraction*TURN.seconds(180),total,{},t,"tender",look)
 		else:
 			actor.acting(actor.rest_clip,dt,total,total,{},t,"tender",look,true)
+		if lead and not entering:plant_for_turn(actor.feet,t)
 		actor.feet.keep_contact(actor,true)
 		return
 	actor.rotation.y=theta-PI*.5
@@ -91,8 +119,14 @@ func walk_round(actor,id: String,dt: float,t: float,total: float) -> void:
 	actor.delay_sari=lead
 	actor.acting(clip,dt,sample*actor.player.get_animation(clip).length,total,{},t,"tender",Vector3.INF,true)
 	actor.delay_sari=false
+	var base:Vector3=actor.rig.get_bone_pose_position(actor.feet.hip_joint)
+	if not lead:steady_stride(actor,t,strike)
 	actor.feet.stride(strike,false,grip)
+	if lead:plant_for_turn(actor.feet,t)
 	actor.feet.keep_contact(actor,true)
+	if not lead:
+		actor.feet.lowered=true
+		actor.feet.pelvis_base=base
 	if actor.sari:actor.sari.tick(dt)
 
 func ground(view) -> void:
@@ -184,6 +218,7 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 	var eye:=Vector3(-1.78,1.69,5.72).lerp(Vector3(-1.05,1.52,5.23),advance)
 	var focus:=Vector3(0.,1.03,-.45)
 	var lens:=41.
+	var meeting:=pair and t>=.78 and t<3.61
 	var take:=beat*2
 	match beat:
 		1:
@@ -196,6 +231,14 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 			eye=Vector3(1.12,1.59,1.77).lerp(Vector3(.98,1.57,1.59),advance)
 			focus=actors.sita.position+Vector3(.068,1.34,0)
 			lens=34.
+			# The first half of her promise belongs to the pair. Hold
+			# on Sita as she names sorrow and lets the smile recede.
+			if speech_time>=3.09:
+				take+=1
+				var turn:=smoothstep(3.10,6.15,speech_time)
+				eye=Vector3(.517,1.584,1.139).lerp(Vector3(.426,1.573,1.031),turn)
+				focus=actors.sita.position+Vector3(.035,1.498,.018)
+				lens=lerpf(24.3,23.3,turn)
 		3:
 			eye=Vector3(-1.29,1.59,1.92).lerp(Vector3(-1.11,1.58,1.66),advance)
 			focus=actors.rama.position+Vector3(-.08,1.43,.013)
@@ -203,7 +246,7 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 		4:
 			var lead:=smoothstep(.0,2.6,t)
 			eye=Vector3(.42,1.48,1.94).lerp(Vector3(.06,1.29,2.36),lead)
-			focus=Vector3(.0,1.39,.116).lerp(Vector3(.0,1.14,.0),lead)
+			focus=Vector3(.0,1.417,.116).lerp(Vector3(.0,1.18,.0),lead)
 			lens=34.
 		5:
 			var u:=smoothstep(0.,10.78,t)
@@ -222,6 +265,18 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 			eye=Vector3(.21,1.46,2.40).lerp(Vector3(.38,1.42,2.19),advance)
 			focus=Vector3(0.,1.28,.08)
 			lens=37.
+			# Follow the shared lift, beginning before their fingers
+			# touch. Return to their faces as their eyes meet again.
+			if meeting:
+				take+=1
+				var reach:=smoothstep(.78,3.61,t)
+				focus=PAIR.ORIGINAL.vow(t)+Vector3(.009,.005,.013)
+				eye=focus+Vector3(-.194,.25,.887).lerp(Vector3(.077,.147,.816),reach)
+				lens=21.7
+			elif t>=3.61:
+				focus=Vector3(.0,1.395,.087)
+				eye=Vector3(.218,1.502,1.874)
+				lens=31.2
 		9:
 			eye=FLAME+Vector3(-.19,.292,-1.94).lerp(Vector3(-.304,.087,-1.34),advance)
 			focus=FLAME+Vector3.UP*lerpf(.254,.063,advance)
@@ -233,6 +288,9 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 	if beat in [1,2,3,4,6,7]:
 		target=actors[speaker].eye_position() if actors.has(speaker) else focus
 		width=1.19
+	elif meeting:
+		target=focus
+		width=1.4
 	elif pair:
 		target=actors.sita.eye_position().lerp(actors.rama.eye_position(),.5)
 		width=1.03

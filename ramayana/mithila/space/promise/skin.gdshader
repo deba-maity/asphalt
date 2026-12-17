@@ -7,6 +7,7 @@ uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform sampler2D contact : filter_linear_mipmap, repeat_disable;
 uniform sampler2D hands : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool paint_hands=false;
+uniform float rose=0.;
 uniform vec3 complexion=vec3(1.);
 uniform float relief_strength=0.;
 uniform mat4 companion;
@@ -100,8 +101,20 @@ void fragment() {
 			rgb+=vec3(.083,.067,.079)*nail;
 			rgb+=vec3(.136,.206,.225)*max(emphasis,0.)*nail;
 			oil+=nail*1.38;
+			if(rose>.0) {
+				float tip=smoothstep(.595,.903,UV2.x);
+				float warm=blend*rose*mix(.23,1.,max(tip,.67*inside));
+				rgb*=vec3(1.,1.-.163*warm,1.-.109*warm);
+				rgb+=vec3(.073,.019,.035)*warm;
+				oil+=.67*rose*nail;
+			}
 			thin=.052*COLOR.b;
 		}
+	}
+	if(rose>.0) {
+		float sole=rose*smoothstep(.58,.92,UV2.y);
+		rgb*=vec3(1.,1.-.156*sole,1.-.074*sole);
+		rgb+=vec3(.064,.016,.029)*sole;
 	}
 	ALBEDO = dermis(rgb,n,plane,normal,v,point,access,oil,thin,TIME);
 }

@@ -59,11 +59,11 @@ def guides(role, seed):
     middle[:,1] += .39*length
     centres = np.stack([start,middle,finish],1)
     lateral = unit((finish-start)[:,::-1]*[-1.,1.])
-    width = (.107 if role=='sita' else .155)*rng.uniform(.62,1.26,len(u))
+    width = (.104 if role=='sita' else .155)*rng.uniform(.62,1.26,len(u))
     points = centres[:,[0,0,1,1,2]]
     points += lateral[:,None,:]*width[:,None,None]*np.array([-1.,1.,-.71,.71,.0])[None,:,None]
     lift = np.array([.063,.063,.403,.403,.723])[None,:]*length[:,None]
-    colour = (.68 if role=='sita' else .78)+rng.uniform(-.36,.18,len(u))
+    colour = (.59 if role=='sita' else .78)+rng.uniform(-.36,.18,len(u))
     return points.reshape(-1,2), lift.ravel(), np.repeat(colour,5)
 
 
@@ -126,8 +126,17 @@ def apply(role,src_file,output):
     colour=src.array(attr['COLOR_0'])
     attr['COLOR_0']=b.array(np.vstack([colour,np.ones((len(tint),colour.shape[1]))]))
     pr['indices']=b.array(np.vstack([g.tri,cells]).ravel(),component=5123)
-    for key in pr['targets']:
-        pos,norm=attach(g.p+expression_delta(src,key['POSITION']),unit(g.n+expression_delta(src,key['NORMAL'])))
+    names=src.doc['meshes'][0]['extras']['targetNames']
+    for name,key in zip(names,pr['targets']):
+        posed=g.p+expression_delta(src,key['POSITION'])
+        if role=='sita' and name=='Blink':
+            # A slight retraction under the closing lids keeps the
+            # corneal dome behind the upper lid as the gaze shifts.
+            from eyes import groups as eye_shells
+            visible=g.tri[g.uv[g.tri,0].min(1)>=.0]
+            left,right=eye_shells(g.p,visible)
+            posed[left|right,2]-=.000175
+        pos,norm=attach(posed,unit(g.n+expression_delta(src,key['NORMAL'])))
         key['POSITION']=b.array(pos-p)
         key['NORMAL']=b.array(norm-n)
     print('Hairs on brow',len(tint)//5,'lashes',len(links),'vertices',len(p))

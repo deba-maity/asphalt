@@ -83,6 +83,22 @@ func adjust(clip:String,t:float) -> void:
 		"Word":
 			var touch:=beat(t,.65,1.23,4.52,5.36)
 			arm("_r",Vector3(-.005,.0,.048)*touch,Vector3(-.016,.0,.049)*touch)
+		"GiveHand":
+			# Sita keeps her right palm on the meeting mark. Carry the
+			# free hand over the marigolds, then settle on the jasmine.
+			var arc:=beat(t,.42,1.052,1.16,1.45)
+			var drape:=smoothstep(.057,.87,t)
+			var bow:=beat(t,1.06,1.89,2.31,3.62)
+			var cloth:=.034+.017*bow+.009*beat(t,2.51,3.1,3.8,4.17)-.029*smoothstep(4.,4.81,t)+.006*smoothstep(5.12,5.57,t)
+			arm("_l",Vector3(.017,.0,cloth)*drape,Vector3(.014,.01,.071)*drape)
+			var passing:=beat(t,.0,.081,.186,.426)
+			# Lift from the palm to the fingers as the two hands rotate.
+			# A sub-millimetre correction prevents the index tips crossing.
+			var fingers:=.00024*beat(t,1.30,1.45,1.68,1.97)+.000448*beat(t,2.12,2.49,2.727,2.9)
+			var pad:=.000247*beat(t,3.34,3.91,5.13,5.58)
+			var palm:=Vector3(-.026,.0,.027)*arc+Vector3(-.074,.0,.041)*passing
+			if arc+passing+pad+fingers>.000001:
+				arm("_r",palm+Vector3(-pad,fingers,.0),Vector3(-.084,.0,.056)*arc)
 		"TakeHand":
 			var other:=smoothstep(.056,.433,t)
 			var bend:=beat(t,.32,.67,4.20,5.23)
@@ -127,7 +143,7 @@ func bake(clip:String,source:Animation) -> Animation:
 		if id>=0:paths[j]=id
 		if kind==Animation.TYPE_ROTATION_3D and id>=0:
 			var edit:=label.trim_suffix("_r").trim_suffix("_l") in ["upperarm","lowerarm","hand"]
-			edit=edit and (label.ends_with("_r") or clip in ["Salute","TakeHand","CeremonialLift","ReturnTheBow","Answer"])
+			edit=edit and (label.ends_with("_r") or clip in ["Salute","TakeHand","GiveHand","CeremonialLift","ReturnTheBow","Answer"])
 			if clip in ["CeremonialLift","ReturnTheBow"] and label in ["thigh_l","foot_l"]:edit=true
 			if edit or (clip=="Salute" and label.begins_with("thumb_01")):
 				changed[j]=id
@@ -154,15 +170,17 @@ func bake(clip:String,source:Animation) -> Animation:
 func run() -> void:
 	var args:=OS.get_cmdline_user_args()
 	var cache:Dictionary={}
-	for path in Files.files("rama","janaka")+[Files.MOTION,Files.DIALOGUE]:cache[path]=load(path)
+	var role:="sita" if args.size()>2 and args[2]=="sita" else "rama"
+	var selected:Dictionary={"mithila":["GiveHand"]} if role=="sita" else SELECTED
+	for path in Files.files(role,"janaka")+[Files.MOTION,Files.DIALOGUE]:cache[path]=load(path)
 	stage=Actor.new()
 	root.add_child(stage)
-	stage.assemble("rama","janaka",cache)
+	stage.assemble(role,"janaka",cache)
 	rig=stage.rig
-	for prefix:String in SELECTED:
+	for prefix:String in selected:
 		var file:=prefix+"-performance.res"
 		var library:AnimationLibrary=ResourceLoader.load(args[0].path_join(file),"",ResourceLoader.CACHE_MODE_IGNORE)
-		for clip:String in SELECTED[prefix]:
+		for clip:String in selected[prefix]:
 			var result:=bake(clip,library.get_animation(clip))
 			library.remove_animation(clip)
 			library.add_animation(clip,result)

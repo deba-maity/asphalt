@@ -9,6 +9,7 @@ uniform sampler2D visibility : filter_linear_mipmap, repeat_disable;
 
 uniform vec3 corneal_centre = vec3(.031,.090,.097);
 uniform float eye_radius_scale = 1.;
+uniform bool videha = false;
 uniform vec3 collar_pigment = vec3(0.);
 varying vec3 head_position;
 varying vec3 point;
@@ -108,6 +109,16 @@ void fragment() {
 	}
 	if(neck_tone.r>.0) {
 		float neck = (1.-smoothstep(-.012,.009,head_position.y))*(1.-smoothstep(.056,.078,head_position.z));
+		if(videha) {
+			// The braided hair ends behind the ears. Blend out the old nape
+			// pigment below the lobes and return a little light under the lids.
+			vec3 h = head_position;
+			float side = smoothstep(.034,.049,abs(h.x))*(1.-smoothstep(.017,.044,h.z));
+			neck = max(neck,side*(1.-smoothstep(.013,.031,h.y)));
+			vec3 lower = vec3(abs(h.x)-.029,h.y-.068,h.z-.084)/vec3(.022,.010,.022);
+			float soft = 1.-smoothstep(.17,1.24,length(lower));
+			paint = mix(paint,mix(neck_tone,vec3(.68,.365,.233),.44),.228*soft);
+		}
 		paint = mix(paint,neck_tone,neck);
 	}
 	vec3 v = normalize(view_direction);

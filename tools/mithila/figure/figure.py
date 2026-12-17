@@ -32,12 +32,15 @@ def build(role, costume, target):
     source = Source(original(body_name(costume)))
     b = copy_scene(source)
     collar = np.load(WORK/(role+'-interface.npz'))
-    fn = partial(physique, role=role)
+    silks = role in ('sita','malini')
+    if silks:
+        from court_dress import dress, sleeves
+    fn = partial(dress if silks else physique, role=role)
     for name, pr in parts(reader(b)):
         geo = Surface.read(source, pr)
         p = geo.p.astype(float)
         n = geo.n.astype(float)
-        if name == 'SweptHair':
+        if name in ('SweptHair','Hair'):
             continue
         if name in ('Leather', 'Fletching'):
             obj = Skinned(source, name)
@@ -51,6 +54,8 @@ def build(role, costume, target):
             pos[rigid] += [-.006, .006, -.017]
         else:
             pos, normal = warp(fn, p, n)
+        if silks and name == 'Choli':
+            pos, normal = sleeves(geo, pos, normal, role)
         if name in ('Rudraksha', 'KnotBinding', 'TiedFlowers'):
             pos, normal = jewellery(p, pos, n, normal, geo, name)
         if name == 'Skin':

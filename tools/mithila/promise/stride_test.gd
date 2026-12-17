@@ -9,6 +9,7 @@ var cache: Dictionary={}
 var vows:=WEDDING.new()
 var output: FileAccess
 var rate: float=30.
+var telemetry:FileAccess
 
 func _initialize() -> void: call_deferred("sweep")
 func sweep() -> void:
@@ -16,13 +17,20 @@ func sweep() -> void:
 	if args.is_empty():quit(2);return
 	output=FileAccess.open(args[0],FileAccess.WRITE)
 	if not output:quit(3);return
+	if args.size()>2:telemetry=FileAccess.open(args[2],FileAccess.WRITE)
 	cache[FILES.MOTION]=load(FILES.MOTION)
 	cache[FILES.DIALOGUE]=load(FILES.DIALOGUE)
 	for id in ["sita","rama"]:
 		for path in FILES.files(id,"wedding"):
 			if not cache.has(path):cache[path]=load(path)
-		for fps in [30.,60.,24.,20.]:
+		var single:=args.size()>1 and args[1]=="live"
+		var rates:=[20.,24.,30.,45.,60.,90.,120.] if single else [30.,60.,24.,20.]
+		for fps in rates:
 			rate=fps
+			if single:
+				var live:=test(id)
+				output.store_line(JSON.stringify([id,fps]+live))
+				continue
 			for response in [0.,.3,.63,.89,1.]:
 				vows.grip=response
 				for n in 32:
@@ -68,6 +76,15 @@ func test(id: String) -> Array:
 		sole_error=maxf(sole_error,absf(.004-floor_y))
 		if is_finite(speed):foot_speed.append(speed)
 		var v: Vector3=(p.eye_position()-last_head)*rate
+		if telemetry:
+			var head:Vector3=p.eye_position()
+			var hip:Vector3=p.rig.to_global(p.rig.get_bone_global_pose(p.feet.hip_joint).origin)
+			var row:=[id,int(rate),t,head.x,head.y,head.z,hip.x,hip.y,hip.z,p.rotation.y,speed if is_finite(speed) else -1.]
+			for point in last_foot:row.append_array([point.x,point.y,point.z])
+			var hip_parent:Transform3D=p.rig.global_transform*p.rig.get_bone_global_pose(p.feet.hip_parent)
+			var uncorrected:Vector3=hip_parent*p.feet.pelvis_base if p.feet.lowered else hip
+			row.append_array([uncorrected.y,p.feet.lowered,MARKS.mark(id,true).origin.distance_to(vows.CENTRE)])
+			telemetry.store_line(JSON.stringify(row))
 		if i>0:
 			head_v=maxf(head_v,v.length())
 			max_vertical=maxf(max_vertical,absf(v.y))

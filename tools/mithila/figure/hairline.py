@@ -75,6 +75,14 @@ def sweep(arrays, role, count=436):
     norm=grid('NORMAL',3,a+turn)
     variation=(.139*np.cos(a*2.315))[:,None,None]
     t=np.linspace(.0,1.,n)[None,:,None]
+    coords=(1.-t)*grid('TEXCOORD_0',1,a)[:,None]+t*grid('TEXCOORD_0',4,a+turn)[:,None]
+    weave=(1.-t)*grid('TEXCOORD_1',1,a)[:,None]+t*grid('TEXCOORD_1',4,a+turn)[:,None]
+    return filaments(arrays,role,route,direction,norm,variation,width,coords,weave)
+
+
+def filaments(arrays,role,route,direction,norm,variation,width,coords,weave,valid=None):
+    count,n=route.shape[:2]
+    t=np.linspace(.0,1.,n)[None,:,None]
     along=unit(np.gradient(route,axis=1))
     guide=unit(direction[:,None]*(1.-t)+norm[:,None]*t)
     tangent=unit(np.cross(along,guide))
@@ -87,9 +95,8 @@ def sweep(arrays, role, count=436):
         return np.repeat(x.reshape(count*n,-1),2,axis=0)
     def repeat(x):
         return np.repeat(x,2*n,axis=0)
-    coords=(1.-t)*grid('TEXCOORD_0',1,a)[:,None]+t*grid('TEXCOORD_0',4,a+turn)[:,None]
     frame=np.c_[both(tangent),np.ones(2*n*count)]
-    weave=both((1.-t)*grid('TEXCOORD_1',1,a)[:,None]+t*grid('TEXCOORD_1',4,a+turn)[:,None])
+    weave=both(weave)
     weave[::2,0]-=.004
     shade=np.broadcast_to(np.array([1.,.756,.41,.189,.073,.05,.0])[None,:],(count,n))
     color=both(np.stack([shade,np.zeros_like(shade),np.ones_like(shade),np.ones_like(shade)],-1))
@@ -107,6 +114,7 @@ def sweep(arrays, role, count=436):
     keep=np.min(quality.reshape(count,-1),axis=1)>.001
     length=np.linalg.norm(np.diff(route,axis=1),axis=2)
     keep &= (length[:,:3].max(1)<.0057)&(length[:,3:5].max(1)<.0088)
+    if valid is not None:keep &= valid
     for k,v in arrays.items():
         assert np.isfinite(data[k]).all() and data[k].shape==(2*n*count,v[0].shape[1])
         v.append(data[k][np.repeat(keep,2*n)])

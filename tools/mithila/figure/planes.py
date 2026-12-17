@@ -29,6 +29,15 @@ def throat(points, role):
     dz = .126*(z+8.) + 2.72*tendon
     dz += 1.58*gauss(x/11.)*gauss((y+55.)/15.)*smooth(z, 12., 39.)
     dy = -1.37*gauss(x/24.)*gauss((z-41.)/38.)
+    if role=='sita':
+        # Round the join between the atlas and the nape, including the
+        # edge ring shared with the costume. Preserve the angular tendons
+        # on the front and fill out the hollow behind the larynx.
+        side=1.-smooth(z,4.,31.)
+        crest=gauss((y+21.)/15.)*side
+        hollow=gauss((y+57.)/19.)*side
+        dx+=x*(-.077*crest+.027*hollow)
+        dz+=(7.99*crest-6.21*hollow)*(1.-smooth(z,-34.,-9.))
     return np.stack([dx, dy, dz], 1) * (inside*height*scale)[:, None]
 
 
@@ -147,9 +156,9 @@ def sita(p):
     apple=patch(36.,61.,20.,17.)*smooth(z,44.,74.)
     chin=patch(9.,2.,19.,14.)*smooth(z,51.,87.)
     turn=patch(23.,7.,16.,15.)*smooth(z,55.,83.)
-    dx=-3.92*jaw+3.61*lower+2.49*cheek+1.68*apple+.86*turn+.71*chin
+    dx=-3.27*jaw+5.84*lower+3.72*cheek+2.49*apple+1.85*turn+.91*chin
     dy=3.21*jaw-.72*lower-1.05*cheek+.43*apple-.62*turn+1.21*chin
-    dz=-1.04*jaw+3.42*lower+2.63*cheek+3.4*apple+1.06*chin+1.21*turn
+    dz=-1.04*jaw+3.82*lower+3.06*cheek+3.73*apple+1.24*chin+1.29*turn
     # Mid-face and alar curve. Avoid changing the expression seam
     # between the lips or the round shape of the eyeballs.
     ridge=patch(.0,69.,11.,20.)*smooth(z,97.,111.)
@@ -158,8 +167,8 @@ def sita(p):
     mouth=patch(6.,25.,21.,12.)*front
     smile=patch(19.,25.,14.,11.)*front
     dx+=.56*rim+.21*tip-.26*smile
-    dy+=.71*tip+.94*rim+(.64+.19*side)*smile
-    dz+=.85*mouth+.29*smile-1.24*tip-1.01*ridge+.56*rim
+    dy+=.71*tip+.94*rim+(2.39+.36*side)*smile
+    dz+=1.37*mouth+.36*smile-1.24*tip-1.01*ridge+.56*rim
     # Sweep the brow up towards the outer third. Keep its two roots
     # clear of the bindi and leave the hair part and circlet in place.
     arch=patch(35.,102.,19.,9.)*front
@@ -175,7 +184,25 @@ def sita(p):
     lid=(1.-smooth(socket,.804,1.56))*smooth(z,55.,78.)
     area=(1.-smooth(u,52.,67.))*(1.-lid)
     area*=smooth(y,-19.,-5.)*(1.-smooth(y,107.,123.))
-    return np.stack([side*dx,dy,dz],1)*area[:,None]
+    change=np.stack([side*dx,dy,dz],1)*area[:,None]
+    # Turn the bottom of the ear into the jaw and nape. Retain the
+    # pierced lobes and the shared ring where the portrait meets the neck.
+    patch_side=smooth(y,-19.,-7.)*(1.-smooth(y,3.,22.))
+    nape=smooth(u,24.,55.)*patch_side*(1.-smooth(z,8.,34.))
+    nape*=smooth(z,-65.,-27.)
+    more=1.-.17*side
+    change[:,0]-=x*.229*more*nape
+    change[:,1]+=2.9*nape
+    change[:,2]-=1.22*nape
+    # Set each ear closer to the swept hair. Keep the lower edge
+    # round behind the pierced studs. Both bells follow their sockets.
+    shell=smooth(u,43.,77.)*(1.-smooth(z,30.,54.))*smooth(z,-39.,4.)
+    shell*=smooth(y,-4.,16.)*(1.-smooth(y,58.,86.))
+    edge=gauss((y-20.)/13.)
+    change[:,0]-=side*(5.42+1.18*edge+.91*smooth(y,39.,53.))*shell
+    change[:,1]+=2.73*edge*shell
+    change[:,2]-=.99*shell
+    return change
 
 
 FEATURES = {'rama': rama, 'lakshmana': lakshmana, 'sita': sita}
