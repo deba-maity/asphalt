@@ -8,7 +8,8 @@ const records=path.join(root,"exports/ramayana-evidence")
 const studio=path.join(root,"tools/cache/mithila-portraits")
 const dest=path.join(root,"exports/Mithila-Character-Review.html")
 const rows=[]
-const gameSets=["figure-baseline","figure-release"]
+const finalCapture="figure-last-pass"
+const gameSets=["figure-baseline",finalCapture]
 function json(...parts){return JSON.parse(fs.readFileSync(path.join(records,...parts),"utf8"))}
 function frame(file,render,format="jpeg"){
   const bytes=fs.readFileSync(file)
@@ -30,8 +31,8 @@ function pose(group,model,id,title,note){
   })
   addPair(group,model+"/"+id,title,note,files,true)
 }
-const locations=["figure-scene-original","figure-scene-current"]
-const garden=["figure-garden-original","figure-garden-current"]
+const locations=["figure-scene-original",finalCapture]
+const garden=["figure-garden-original",finalCapture]
 for(const folder of [...locations,...garden])assert.deepEqual(json(folder,"errors.json"),[])
 function game(group,id,title,note,folders=gameSets){
   const files=folders.map(folder=>{
@@ -116,6 +117,8 @@ const games=rows.filter(r=>!r.pose)
 const baseline=json(gameSets[0],"photos.json").map(r=>r[0])
 assert.equal(games.length,baseline.length+8)
 for(const key of baseline)assert.ok(keys.includes(key),key)
+const captured=json(finalCapture,"photos.json").map(row=>row[0])
+assert.deepEqual(captured.sort(),games.map(pair=>pair.key).sort())
 const template=fs.readFileSync(path.join(__dirname,"gallery.html"),"utf8")
 fs.writeFileSync(dest,template.replace("[[PAIRS]]",()=>JSON.stringify(rows)))
 console.log("Studio pairs",rows.length-games.length,"Game pairs",games.length,"Bytes",fs.statSync(dest).size)

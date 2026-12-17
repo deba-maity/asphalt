@@ -50,7 +50,7 @@ const src=file=>{
   return pathToFileURL(file).href
 }
 const action=(i,shot,place="")=>{
-  const folder=place?"figure-"+place+(i?"-current":"-original"):(i?"figure-release":"figure-baseline")
+  const folder=i?"figure-last-pass":(place?"figure-"+place+"-original":"figure-baseline")
   return `<img class="game" src="${src(path.join(base,folder,shot+".jpg"))}">`
 }
 const model=(i,id,view)=>`<img src="${src(path.join(studio,"fig-"+id+(i?"-final":"-original"),view+".png"))}">`

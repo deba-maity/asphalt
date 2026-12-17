@@ -22,7 +22,6 @@ Six gestures were adjusted for the new build. Watch the thumbs at the greeting, 
 
 Each of the 31 recorded lines has its own timing for the brows and mouth corners. In the drum exchange he briefly closes his eyes to listen. The question about the bow, his reply to his father and his vow to Sita each have a different expression.
 
-
 ## Lakshmana
 
 His build follows the family resemblance in Hanuman’s description. He has a lighter rib cage than Rama with a developed drawing forearm and rounded shoulders. His upper arm went from 28.0 to 37.6 cm and the chest section from 77.6 to 96.0 cm. The neck, cheeks and lower face are fuller. The original level brow, triple line, red mark and hairstyle still distinguish him from Rama. Short hairs follow the edge of each brother’s own swept hair, including where it meets the curls at the temple.
@@ -53,11 +52,9 @@ The turn at the end of the circle now begins with a shorter last step. Sita's le
 
 At 60 Hz, the highest vertical speed of Rama's eyes during the procession dropped from 1.09 to 0.36 m/s. Sita's peak sliding speed fell from 1.09 to 0.39 m/s. The slide measure uses the slowest heel or toe within 12 mm of the floor on two consecutive frames. Some sliding remains during pivots. These velocities are movement measurements in the scene and say nothing about how fast a device draws frames.
 
-
 The final motion tests for Sita cover 34,820 poses, including both costumes, turns, procession, speech, interrupted speech and the handoff. The 9,132 wedding poses were checked again after fitting the fingers. Neither the exposed skin nor the blouse showed an inverted triangle in the sample. In 2,433 paired poses the largest overlap measured from Rama's hand vertices to Sita's hand surface during the hold was 0.11 mm. This directional measurement is an approximation.
 
 All 11 recorded lines passed the closure and interruption checks across the six speech rates. The maximum measured difference in face positions between the browser and desktop expression paths was 0.030 mm at 60 Hz. Both eyes closed in each of five sampled gaze directions.
-
 
 ## In the court and on the road
 
@@ -79,7 +76,6 @@ A check at 24, 30, 60 and 90 Hz found no reversed skin triangles in 17,729 sampl
 
 Seven guest models received separate adjustments at both detail levels. Checks of 113 poses per guest and detail level found no hand crossings against the head, clothing, torso or opposite hand. The tests measure sampled triangles. Small overlaps are still possible in other poses.
 
-
 ## On the river
 
 At the gardeners’ sluice the braced timber stand, stone bath and axle are fixed. The twelve scoops and twin rows of spokes turn after the player opens the sluice. The lowest point of the wheel is about 71 mm above the base. The water sits at 128 mm. The offline check samples a full revolution in one-degree steps.
@@ -88,15 +84,13 @@ The ground slopes into six irregular banks. As the middle channel falls, the exp
 
 The detailed fig and mango each have 1,824 bark triangles and 504 leaf triangles. At a distance the trunk and branches use 426 triangles with the same canopy. Both detail levels share a baked estimate of how much sky reaches each part of the canopy. The gameplay paths, the positions of the crossing stones and the goal markers are unchanged.
 
-
 ## The palace gardens and the procession
 
 The potter’s stall carries glazed bowls and handled vessels. The weaver’s stall has folded silks under a new canopy. Brass bells, draped marigold strands, individual leaves and wrapped columns frame the trip to the wedding. Close and distant versions of the stalls and arches share their placement. The palace basin has curved lotus petals and floating leaves, with reflections animated separately from the flowing water at the ford.
 
-The oil lamps in the gardens and on the wedding road use two instanced meshes for the flames and their soft halos. The light on the pavement follows the same lamp state, including after a reload. Run `tools/mithila/promise/test_lanterns.gd` in the staged project. It checks 176 combinations across both districts and four observer positions. In Ultra HD, dialogue uses the speaker’s eye height for focus. The opening shot transfers focus to Lakshmana and the player gets a clear view when movement resumes.
+The oil lamps in the gardens and on the wedding road use two instanced meshes for the flames and their soft halos. The light on the pavement follows the same lamp state, including after a reload. Run `tools/mithila/promise/test_lanterns.gd` in the staged project. The 1,177 checks cover two districts, four observer positions, the lighting sequence at 20, 30, 60 and 90 Hz and skips at five different times. In Ultra HD, dialogue uses the speaker’s eye height for focus. The opening shot transfers focus to Lakshmana and the player gets a clear view when movement resumes.
 
 The web captures at 1600 × 900 are development measurements on a single machine. They do not establish a guaranteed frame rate on other devices.
-
 
 ## The wedding pavilion
 
@@ -107,7 +101,6 @@ The Smooth preset uses a smaller mesh for each lamp and blossom. The number of t
 `tools/mithila/promise/test_pavilion.gd` checked eight quality changes, the feet of all 52 lamps, clearances and all 292 triangles used for shadows and reflected light. The closest rim clearance was 17.7 mm. `tools/mithila/cast/showers.gd` and `petal_check.py` checked 240 petal trajectories at 24, 30, 60 and 120 Hz. No sampled flight crossed the canopy roof, the hearth or the exclusion areas around the actors.
 
 At a 915 × 412 touch viewport on this computer, seven sampled ceremony shots ran at 29.68 fps over 621 measured frames with the 30 fps cap. The slowest frame took 51 ms. The 1920 × 1080 Ultra HD viewport averaged 25.86 fps in an extended ceremony capture with adaptive internal resolution. These browser tests use different selections of shots. A physical phone may run differently.
-
 
 ## Jaw and cheek movement
 
@@ -129,13 +122,60 @@ The 333,779 pose samples include takes for all eight main and supporting perform
 
 Open `exports/Mithila-Character-Review.html` locally. Use the group buttons or arrow keys to move between comparisons. Use the slider to reveal either side of the frame, or open a single image to zoom and save it. The gallery includes 21 pairs of fixed poses from Godot and 46 pairs of in-game captures. The original build appears on the left. Gameplay images use a 1920 × 1080 viewport. The internal rendering resolution can change with load. The two builds can be a few frames apart within a gesture.
 
-The three portrait sheets in `exports/ramayana-evidence/mithila-portraits` show the fixed poses above their in-game scenes. The scenery sheet includes the river, market, pool, wedding road and pavilion. After collecting both sets of captures, run `tools/mithila/figure/gallery.cjs` and `sheets.cjs` with Node to regenerate the review. The offline test in `review_check.cjs` decoded all 134 images and checked the four viewing modes at six sizes from 320 × 640 to 1440 × 900.
+The three portrait sheets in `exports/ramayana-evidence/mithila-portraits` show the fixed poses above their in-game scenes. The scenery sheet includes the river, market, pool, wedding road and pavilion. The final 46 in-game images were captured again from the published package in the `figure-last-pass` test. After collecting both sets of captures, run `tools/mithila/figure/gallery.cjs` and `sheets.cjs` with Node to regenerate the review. The offline test in `review_check.cjs` decoded all 134 images and checked the four viewing modes at six sizes from 320 × 640 to 1440 × 900.
 
 ## Testing the release
 
-Source for the playable build is `f4ce0d03bb7f0f0b669d37418c2afa9a48e39c40`. The Pages release is `80f7987b0a0e77a64053e3aafff841a92261e583`. All 37 live files matched the checked package by byte count and SHA-256, including 851 packed resources. On a fresh browser profile with touch input, the public game opened, entered the first conversation at the ford and restored the same area, objective and coordinates after a reload.
+Source for the playable build is `46bec132e175c540e751300eb4a237951207505e`. The Pages release is `cb96406c40b76eb34f1fd55021e047c9ec8ded2c`. All 37 live files matched the checked package by byte count and SHA-256, including 851 packed resources. In fresh browser profiles, both the touch test at 915 × 412 and the keyboard test at 1600 × 900 entered the first conversation at the ford. Both reloaded the public page and continued at the saved area, objective and coordinates. A transient HTTP 503 occurred during the touch test. The game retrieved the pack on retry. A separate local test deliberately interrupted two downloads of the same road pack and verified that both gameplay and the subsequent reload worked.
 
-The Windows archive contains the executable and a controls file. Extraction and byte comparisons passed. Tests launched the extracted executable in headless mode. Both route choices reached Chapter I’s ending with 42 objectives and 30 encounters, with 28 puzzles on the western route and 27 on the eastern route. A second pass through the western route kept the dialogue and films, with a simulation step of 1/60 second. The recorded times reflect simulated game time. These checks do not measure graphics performance in the native window.
-
+The Windows archive contains the executable and a controls file. Its SHA-256 is `0e09883b6f123433c116ca421dddd5f26c89cbfd111e4e1f39873afd38530f67`. Extraction and byte comparisons passed. Tests launched the extracted executable in headless mode. Both route choices reached Chapter I’s ending with 42 objectives and 30 encounters, with 28 puzzles on the western route and 27 on the eastern route. The final route tests kept the dialogue and films, with a simulation step of 1/60 second in the west and 1/20 second in the east. The recorded times reflect simulated game time. These checks do not measure graphics performance in the native window.
 
 Separate browser tests covered walking, running, turning the camera and advancing a line in the opening conversation. The touch tests turned the viewport during the opening and at the ford, checked pause and resume, opened the map and changed the picture quality. These use browser emulation on the development machine.
+
+### The lighting sequence
+
+An editor run of the first release stalled after the final lamp puzzle. The code that moves the camera still referred to individual lamps after the district switched to instanced meshes. The packaged game got past that point, which is why a test of progression alone missed the error. The corrected sequence uses the district’s lamp positions and one clock for the flames, halos and pools of light. The final lamp reaches full brightness by 4.59 seconds. The camera returns to play at 4.87 seconds. Skipping the shot immediately restores the complete row pattern.
+
+The focused browser test starts before the conversation at “A thousand flames”, solves the puzzle through touch controls and observes the transfer back to the road. The observer measured 4.72 seconds from first detecting the shot to seeing the walking controls again in the initial fix and 4.79 seconds in the final release. The observer samples at intervals, so it can miss the first few frames of the shot. Run `tools/mithila/promise/sample.cjs` with `--compact --inspect-promise --walkthrough --from=vigil-9 --distance=6 --touch --probe --east --check-replay --check-street` against the local package. The inspection flag chooses the starting area and cannot be used on the public site through this test.
+
+### Repeated visits to the pavilion
+
+The first headless test retained every frame time from six runs. Peak process memory increased each time. To isolate the cost of the measurements, `tools/mithila/figure/replay_memory.gd` runs the staged project five times and releases prior timing samples. The observer logged the same shot at 4.05 seconds into the ceremony, with a fixed 20 Hz simulation step. Godot reported 150 nodes, 597 resources and no orphan nodes each time. Its static memory varied between 370.15 and 370.47 MiB before the test records were cleared. Removing the records released 4.8 to 5.8 MiB per pass. The first four passes cleared their measurements. The fifth closed normally.
+
+This is an editor diagnostic. The dummy texture driver logged initialization errors during the repeated headless run. Neither the release executable’s route tests nor the touch browser tests reported these errors. Process memory and engine allocation statistics measure different things. This check cannot rule out a memory leak on other configurations.
+
+### Touch playthrough
+
+The full browser run used a 915 × 412 touch viewport and Smooth graphics. From the title to the ending it took 56 minutes 28 seconds, including 44 minutes 46 seconds of game activity and 8 minutes 39 seconds of directed scenes. The rest includes loads, transitions and waits in the automated test. The route included all 42 objectives, 30 encounters, 27 puzzles and the draw and release of Shiva’s bow. The test replayed the wedding, reloaded the page and restarted the chapter.
+
+That run began on the first release. The 87,100 measured active frame intervals averaged 29.97 fps. The 95th percentile was 35.7 ms. Two intervals exceeded 100 ms, with the longest at 852.8 ms near the ford. The GPU trace showed shader compilation during that interval. The last four objectives, ceremony and replay were also tested on the corrected lighting build. That test averaged 29.58 fps over 8,200 active frames, with two pauses over 100 ms near the first flower urn. Other tests were active on the computer during portions of these runs.
+
+### Preparing the river plants and flowers
+
+The browser can pause the first time a new shader is needed. The final build draws a sample of the river vegetation, urn and petal on the hidden layer before the walk starts. This requests the same programs and materials the player will see. The extra samples disappear before the first playable frame. There is no change to the controls, art assets or path through the district.
+
+For a comparison under the same conditions I repeated the opening in two fresh browser profiles. Each ran at 915 × 412 with Smooth graphics, touch input and the same 30 fps limit. Each entered the ford at about 42 seconds on the test clock. The earlier version compiled six plant programs during the walk and had a 361.7 ms frame. The final version compiled them while loading and its longest frame at the ford was 36.8 ms. A separate run measured 36.2 ms. These short runs cover the opening conversation and the first objective at the ford.
+
+Starting at the final lamp puzzle, the revised build recorded 8,312 active frame intervals through the wedding, with an average of 30.00 fps and a longest frame of 55.2 ms. The trace showed the urn and petal programs during loading. The earlier full chapter test and the focused follow-up tests are separate measurements. No complete frame-rate guarantee is possible from these samples.
+
+### Remaining pause on a direct start in the gardens
+
+In a new browser profile, a direct start at the palace pools can stall during the conversation immediately after the first banner activity. At 1280 × 720 with touch input I measured a peak interval of 821.1 ms in HD and 803.4 ms in Smooth. Six program variants compiled at that transition. Both tests continued to the gardeners’ wheels. In the earlier continuous playthrough the browser had prepared these programs along the road, and the worst interval in the garden was 83.7 ms. The direct-start test uses the inspection fixture to enter the court. It does not prove that every saved game will show the pause.
+
+For the cold test, use `tools/mithila/promise/sample.cjs` with `--compact --inspect-promise --walkthrough --from=court-0 --distance=10 --probe --touch --size=1280x720 --quality=1 --speed=run --stop=court-3`. Use `--quality=0` and `--stop=court-2` for the shorter Smooth run.
+
+## Performances
+
+`exports/Mithila-Performances.mp4` shows seven pairs of real-time takes, 2 minutes 36 seconds in total. The left side uses the starting Pages snapshot. The right side uses the revised game, with its own dialogue and sound. Recording preceded the last change to shader preparation. All the still pairs use the final character models and the in-game stills use the final release. The source recordings are 1280 × 720 browser captures in HD mode. The starting location for each take is selected in the test harness. Walking, talking and drawing the bow use the game’s ordinary controls. The two performances are aligned to the first spoken or action cue and play at their original speed. Later cues differ by up to 106 ms.
+
+| Start | What to look for |
+| --- | --- |
+| 0:00 | The brothers talk on the road, then Rama walks forward |
+| 0:25 | Ketu’s arms and the strap over his shoulder |
+| 0:43 | Malini’s wrist and expression as she answers |
+| 0:56 | Sita and Janaka at court |
+| 1:15 | Rama releases the bowstring and takes hold again |
+| 1:26 | Dasharatha speaks on the wedding road |
+| 1:41 | The complete ceremony, including the turn and hand contact |
+
+`tools/mithila/cast/paired_reel.py --figures` assembles the captures and checks the decoded movie. The video contains both game canvases in full below the headings. The hands were tracked by the chapter’s own markers. For the raw wedding takes, the closest distance between marker origins was 62.9 mm before and 62.6 mm after. These are not measurements between skin surfaces.

@@ -94,7 +94,48 @@ module.exports=async({page,wait,pause,shot,state,output,button,opt})=>{
     await mark(take,'return');
     await finish(take);
   }
+  async function bow(){
+    // Capture a real release and second pull at the latch. Only the
+    // inspection request at the start chooses a scene.
+    await goto({area:'lift'});
+    await wait(()=>window.ramayanaInputState.stage==='lift'&&window.ramayanaInputState.surface?.presented,85000);
+    await pause(850);
+    const take=await start('bow');
+    await page.evaluate(()=>{
+      const records=window.bowTrack=[];
+      function tick(){
+        const s=window.ramayanaInputState;
+        if(s?.stage!=='lift')return;
+        if(s.braced)records.push([performance.now(),s.clock,s.part,s.grip_error,s.string_error]);
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+    await pause(510);
+    const hold=async(test,ms)=>{
+      await page.keyboard.down('Space');
+      try{await wait(test,ms)}finally{await page.keyboard.up('Space')}
+    };
+    await mark(take,'approach');
+    await hold(()=>window.ramayanaInputState.part===1,26000);
+    await mark(take,'latch');
+    await wait(()=>window.ramayanaInputState.ready,7000);
+    await pause(380);
+    await hold(()=>window.ramayanaInputState.clock>2.61,10000);
+    await mark(take,'let down');
+    await wait(()=>window.ramayanaInputState.part===1&&window.ramayanaInputState.clock<=1.921,7000);
+    await mark(take,'recovered');
+    await pause(220);
+    await hold(()=>window.ramayanaInputState.part===2,10500);
+    await mark(take,'break');
+    await wait(()=>window.ramayanaInputState.clock>4.57||window.ramayanaInputState.stage!=='lift',8000);
+    await finish(take);
+    const samples=await page.evaluate(()=>window.bowTrack);
+    fs.writeFileSync(path.join(output,'bow-track.json'),JSON.stringify(samples));
+    await wait(()=>window.ramayanaInputState.scene==='thunder'&&window.ramayanaInputState.film_ready,55000);
+  }
   const actions={
+    bow,
     road:()=>story('road','road'),
     drummer:()=>walk('drummer','ford',1,11,3),
     piper:()=>walk('piper','ford',8,2.6,3),
