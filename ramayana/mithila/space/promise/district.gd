@@ -316,7 +316,7 @@ func flow_water(progress: float) -> void:
 		part.position.y=-.33*(1.-depth)
 		part.visible=depth>.0
 
-func effects(dt: float,mask: int,step: int) -> void:
+func effects(dt: float,mask: int,step: int,ignition:float=-1.) -> void:
 	clock+=dt
 	var hero: Node3D=view.actors.rama
 	horizon.position=Vector3(hero.position.x,0.,hero.position.z)
@@ -342,4 +342,4 @@ func effects(dt: float,mask: int,step: int) -> void:
 	if drum:
 		carrier.follow()
 		woodwind.follow()
-	lanterns.update(area,hero.position,step,wicks,ground)
+	lanterns.update(area,hero.position,step,wicks,ground,ignition)

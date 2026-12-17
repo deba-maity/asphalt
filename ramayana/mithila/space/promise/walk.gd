@@ -400,7 +400,8 @@ func tick(dt: float) -> void:
 		if not rounds.camera(dt): view.frame_orbit(hero.position,dt)
 	view.sync_shadow("rama")
 	district.crowd.direct(phase=="scene" or rounds.mode in ["offer","mirror","valve"])
-	district.effects(dt,crossing,leg)
+	var ignition:=reveal.time+dt if phase=="reveal" and reveal.perform=="street" else -1.
+	district.effects(dt,crossing,leg,ignition)
 	if phase=="reveal":
 		reveal.roll(self,dt)
 		district.terraces.frame(view)

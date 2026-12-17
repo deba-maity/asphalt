@@ -91,13 +91,7 @@ func roll(w,dt: float) -> void:
 			eye=Vector3(19.23,1.15,1.59).lerp(Vector3(21.63,1.83,2.88),p)
 			lens=36.+p*4.
 		"street":
-			for i in d.lamps.size():
-				var lamp=d.lamps[i]
-				var delay:=absf(lamp.position.z+24.)*.112+absf(lamp.position.x)*.048
-				var size:=smoothstep(delay,delay+.32,time)
-				lamp.scale.y*=size
-				lamp.visible=lamp.visible and size>.01
-				d.shimmers[i].visible=lamp.visible
+			# District effects light the batched flames and the paving together.
 			eye=Vector3(1.56,1.07,-16.56).lerp(Vector3(-.66,3.09,-20.12),p)
 			look=Vector3(0,1.36,-30.26).lerp(Vector3(0,1.67,-40.51),p)
 			lens=49.

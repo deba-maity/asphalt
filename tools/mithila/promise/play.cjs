@@ -122,6 +122,25 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
  let lastAt=Date.now(),limit=Date.now()+155000;
  let stalledAt=0,blockedFrames=0;
  const trace=[];
+ const checkStreet=process.argv.includes('--check-street');
+ let ignition=null,streetShot=0;
+ async function observeStreet(s){
+   if(s.scene!=='vigil'||s.leg!==10)return;
+   if(s.part==='reveal'){
+     if(ignition===null)ignition=s.film;
+     const t=s.film-ignition;
+     if(t>6.)throw Error('The lamp reveal did not return to play');
+     if(streetShot<3&&t>=[0,1.75,4.05][streetShot]){
+       await shot('street-'+streetShot++);
+     }
+   }else if(s.part==='roam'&&streetShot!==4){
+     const span=s.film-ignition;
+     if(ignition===null||span<4.35||span>5.2||streetShot!==3)throw Error('Missing lamp sequence '+span);
+     await shot('street-control');
+     streetShot=4;
+     log('Lamp sequence returned to the walk after '+span.toFixed(3)+' s');
+   }
+ }
  function recent(s){
    const now=Date.now(),interval=now-lastAt;
    lastAt=now;
@@ -140,6 +159,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
     if(s.save_error)throw Error(s.save_error);
     if(s.part==='roam'&&s.alt&&process.argv.includes('--east'))Object.assign(s,s.alt);
     recent(s);checkCast(s);
+    if(checkStreet)await observeStreet(s);
     if(['chapter_end','end'].includes(s.mode)){
       await stop();await pause(1500);await record(s,'ending');
       const count=events.filter(e=>e.type==='objective').length;
@@ -227,6 +247,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
       marker=objective;priorPhase='';lastGoal='';
       limit=Date.now()+320000;
       await record(s,'objective');
+      if(checkStreet&&s.scene==='vigil'&&s.leg>10&&streetShot!==4)throw Error('No street handoff');
       if(opt('stop')===marker){console.log('Reached requested objective.');return;}
     }
     if(s.part!=='roam'){

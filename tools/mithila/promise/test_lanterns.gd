@@ -44,6 +44,37 @@ func exercise() -> void:
 					verify(display.wick.visible_instance_count==visible.size(),area+" wick")
 					for j in visible.size():
 						verify(display.previous[j]==visible[j],area+" order")
+		if area=="vigil":
+			for rate:int in [20, 30, 60, 90]:
+				var hero:=Vector3(1.26,0.,-22.79)
+				var previous:=PackedInt32Array([0,0,0,0,0,0])
+				var growing:=false
+				for frame in range(ceili(rate*4.87)+1):
+					tests+=1
+					var t:=float(frame)/rate
+					display.update(area,hero,10,[],ground,t)
+					var count:int=display.wick.visible_instance_count
+					verify(count==display.halo.visible_instance_count,"paired halo")
+					if frame==0:verify(count==0,"street dark at start")
+					for row in 6:
+						verify((previous[row]&display.lit[row])==previous[row],"light went out")
+					previous=display.lit.duplicate()
+					for i in count:
+						var j:int=display.previous[i]
+						verify(bool(previous[j/10]&(1<<(j%10))),"wick without reflection")
+						var height:float=display.heights[i]
+						verify(height>.01 and height<=1.,"wick height")
+						if height<.95:growing=true
+				verify(growing,"street lights rise over time")
+				var complete:PackedInt32Array=display.lit.duplicate()
+				var amount:int=display.wick.visible_instance_count
+				verify(complete==PackedInt32Array([1023,1023,1023,1023,1023,1023]),"all rows lit")
+				for cut:float in [.0,.8,1.3,2.9,4.4]:
+					tests+=1
+					display.update(area,hero,10,[],ground,cut)
+					display.update(area,hero,10,[],ground)
+					verify(display.lit==complete and amount==display.wick.visible_instance_count,"skip state")
+					for i in amount:verify(display.heights[i]==1.,"full height after skip")
 		scene.free()
 	print("Lantern tests ",tests,", failures ",failures)
 	quit(1 if failures else 0)
