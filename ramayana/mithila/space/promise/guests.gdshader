@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled;
 
+#include "res://mithila/space/promise/guest_motion.gdshaderinc"
+
 uniform sampler2D portrait : source_color, filter_linear_mipmap, repeat_disable;
 uniform float house_clock = 0.0;
 uniform float solemn = 0.0;
@@ -8,6 +10,9 @@ uniform bool directed = false;
 uniform float twilight = 0.0;
 uniform vec3 attention = vec3(.0,-2.,.0);
 uniform float turn_limit = 1.;
+uniform vec3 silks[15];
+uniform int trade;
+uniform float recollection = -1.;
 varying vec3 paint;
 varying vec3 reflection;
 varying vec3 collar;
@@ -26,12 +31,51 @@ vec3 slope(vec3 a,vec3 b) {
 	return sign(a)*step(vec3(0.),a*b)*min(.41*abs(a+b),1.75*min(abs(a),abs(b)));
 }
 
+
+// The forward foot stays in place in world space during support. A short
+// swing recovers the length of the step, clearing the toe before contact.
+vec3 stride(float p) {
+	float swing=clamp((p-.54)/.46,0.,1.);
+	float up=sin(3.141593*swing);
+	return vec3(.27-p+smoothstep(.0,1.,swing),up*(.079-.026*swing),up);
+}
+void travel(float weight,float cycle,float wave,vec4 mask,inout vec3 v,inout vec3 normal) {
+	vec3 foot=mix(stride(fract(cycle+.5)),stride(cycle),mask.r);
+	float leg=mask.g;
+	float ankle=mask.a;
+	float arm=mask.b;
+	float carry=smoothstep(.36,.99,v.y);
+	float high=smoothstep(.91,1.49,v.y);
+	float beat=cos(12.56637*cycle);
+	float step_side=sin(6.283185*cycle);
+	float across=.028*step_side;
+	float turn=wave*(.111*high-.064*carry);
+	vec3 d=vec3(across*carry-turn*v.z,.017*(1.-beat)*carry,turn*v.x);
+	// Keep the stance narrower in motion, letting the fabric swing
+	// across the two legs rather than splitting down the middle.
+	d.x-=leg*v.x*.277;
+	d.z+=leg*foot.x+leg*(1.-ankle)*.079*foot.z;
+	d.y+=leg*foot.y+ankle*(v.z+.016)*(.12*(1.-foot.z)*foot.x-.28*foot.z);
+	d.z-=arm*wave*sign(v.x)*.132;
+	d.y+=arm*wave*wave*.021;
+	v+=weight*d;
+	normal.xz+=weight*turn*vec2(-normal.z,normal.x);
+	normal.yz+=weight*leg*(.42*foot.x-.23*foot.z)*vec2(normal.z,-normal.y);
+}
+
 void vertex() {
+	vec2 bits=round(UV/16.);
+	UV-=bits*16.;
+	bits/=127.;
+	vec4 gait=vec4(bits.x,max(bits.y,.0),max(-bits.y,.0),1.-smoothstep(.021,.391,VERTEX.y));
 	collar=vec3(CUSTOM0.w,CUSTOM1.w,CUSTOM2.w);
 	float seed=INSTANCE_CUSTOM.a;
-	float now=house_clock*mix(.82,1.17,seed)+37.91*seed;
-	float swing=now*mix(.93,.443,solemn)+.16*sin(now*1.76);
-	float t=smoothstep(.06,.94,.5-.5*cos(swing));
+	float now=local_time(house_clock,seed);
+	float moving=INSTANCE_CUSTOM.b;
+	float cycle=INSTANCE_CUSTOM.g;
+	float wave=cos(6.283185*cycle);
+	float strain=anticipation(recollection,seed);
+	float t=work_cycle(now,solemn,seed,moving,wave,strain);
 	float phase=3.*t;
 	// Each frame contains a complete skinned pose. Smooth starts and stops,
 	// with tangent continuity through the middle two samples.
@@ -66,7 +110,6 @@ void vertex() {
 	vec3 off_axis=to_guest+INV_VIEW_MATRIX[2].xyz*distance_fwd;
 	bool blocked=length(to_guest)<.69;
 	if(directed&&distance_fwd<3.24&&distance_fwd>-.2&&length(off_axis)<.80)blocked=true;
-	if(blocked)VERTEX=vec3(.0);
 
 	vec3 middle=decode_normal(UV2.x);
 	vec3 last=decode_normal(UV2.y);
@@ -79,8 +122,14 @@ void vertex() {
 		vec2 toward=approach*inversesqrt(max(distance_sq,.026));
 		float glance=(1.-solemn)*(1.-smoothstep(1.8,16.,distance_sq));
 		glance*=smoothstep(-.38,.33,dot(toward,MODEL_MATRIX[2].xz));
-		float yaw=.064*sin(.81*now)+glance*.448*dot(toward,MODEL_MATRIX[0].xz);
+		float notice=.5+.5*sin(.997*now+seed*19.);
+		glance*=smoothstep(.14,.84,notice)*smoothstep(.1,.34,seed);
+		float yaw=.078*sin(.81*now)+glance*.544*dot(toward,MODEL_MATRIX[0].xz);
 		float tilt=.069*shock-.065*settle+.023*sin(1.41*now+seed);
+		// The reader checks the leaves. Others look at what they hold
+		// or at a neighbour, returning briefly to the approaching player.
+		float inspect=trade==2?.233:((trade==0||trade==5)?.106:.046);
+		tilt+=inspect*(1.-moving)*(1.-glance)*(.3+.7*t)+.09*strain;
 		float weight=smoothstep(1.385,1.535,VERTEX.y)*turn_limit;
 		weight*=1.-smoothstep(.151,.266,length(VERTEX.xz));
 		// Small-angle rotation in the visitor's own axes.
@@ -97,6 +146,14 @@ void vertex() {
 		axis.xz=about_y*axis.xz;
 		axis.yz=about_x*axis.yz;
 	}
+	if(moving>.0)travel(moving,cycle,wave,gait,VERTEX,axis);
+	// Individual weight changes are felt at the hips and shoulder line,
+	// with no sliding of the planted feet or the pole.
+	float support=(1.-moving)*smoothstep(.17,1.,VERTEX.y);
+	if(trade!=4){
+		VERTEX.x+=support*.031*sin(.781*now+seed*7.6);
+		VERTEX.z+=support*(.019*cos(.869*now)+.094*strain);
+	}
 	vec3 n=normalize(MODEL_NORMAL_MATRIX*axis);
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	vec3 v=normalize(CAMERA_POSITION_WORLD-p);
@@ -109,7 +166,7 @@ void vertex() {
 	vec3 light=mix(sky,vec3(1.207,1.13,1.052),key);
 	vec3 evening=vec3(.604,.637,.723)+vec3(.583,.288,.116)*lamp;
 	light=mix(light,evening,twilight);
-	vec3 dye=INSTANCE_CUSTOM.rgb;
+	vec3 dye=silks[int(clamp(floor(INSTANCE_CUSTOM.r*14.+.5),0.,14.))];
 	vec3 base=COLOR.rgb;
 	cloth_type=floor(COLOR.a*8.+.5);
 	if(cloth_type>4.5) {
@@ -132,6 +189,8 @@ void vertex() {
 	float haze=smoothstep(9.,38.,length(p-CAMERA_POSITION_WORLD))*.205;
 	reflection=mix(reflection,vec3(.79,.73,.61),haze);
 	paint*=1.-haze;
+	// Collapse only after all position changes, including animated feet.
+	if(blocked)VERTEX=vec3(.0);
 }
 
 void fragment(){

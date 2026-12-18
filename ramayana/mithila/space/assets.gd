@@ -109,6 +109,11 @@ static func needs(scene: String) -> Array[String]:
 		result.append(silhouette_path(wardrobe[0]))
 		for path in wardrobe:
 			if not result.has(path): result.append(path)
+	if scene=="janaka":
+		var courtier:=files("ketu",scene)
+		result.append(silhouette_path(courtier[0]))
+		for path in courtier:
+			if not result.has(path):result.append(path)
 	if scene in ["road","janaka","thunder"]: result.append(STAFF)
 	if scene=="wedding": result.append(BASE+"wedding-pavilion.glb")
 	return result

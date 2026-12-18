@@ -209,6 +209,26 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
       limit=Date.now()+320000;
       await record(s,'objective');
 
+      if(marker==='city-1'&&process.argv.includes('--reload-city')){
+        // Reload a real save after the street conversation. The guide now
+        // belongs at the palace, with the brothers still at the old corner.
+        await page.reload();
+        await wait(()=>window.ramayanaInputState?.buttons?.['Continue journey']);
+        await pause(650);
+        await button('Continue journey');
+        await wait(()=>window.ramayanaInputState?.scene==='city'&&window.ramayanaInputState.ready);
+        await pause(850);
+        const resumed=await state();
+        const guide=resumed.company?.malini;
+        if(resumed.leg!==1||resumed.part!=='roam'||resumed.title!==s.title||
+           Math.hypot(resumed.hero[0]-here[0],resumed.hero[2]-here[1])>.65||
+           !guide||Math.hypot(guide[0]-s.target[0],guide[2]-s.target[1])>1.5){
+          throw Error('Incorrect street checkpoint or guide position');
+        }
+        await shot('market-resumed');
+        console.log('Market checkpoint restored',resumed.hero,'guide at gate',guide);
+        continue;
+      }
       if(opt('stop')===marker){console.log('Reached requested objective.');return;}
     }
     if(s.part!=='roam'){

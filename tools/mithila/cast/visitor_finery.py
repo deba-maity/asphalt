@@ -74,7 +74,80 @@ def headcloth(kind,lod):
     yield np.column_stack([x.ravel(),y.ravel(),z.ravel()]),n,lattice(*a.shape),field*.91,3
 
 
-def accents(kind,lod):
+def veil(lod):
+    # The flower seller's upper sari end runs from one temple over the
+    # parting and down the other side. A light falling panel covers her
+    # braid. It stays clear of the basket throughout the offer.
+    width = 22 if lod else 44
+    rings = 12 if lod else 22
+    u,h = np.meshgrid(np.linspace(-1.,1.,width+1),np.linspace(.0,1.,rings))
+    a = 2.27*u
+    top = np.minimum(h*1.7,1.)*1.571
+    fall = np.maximum(h-.57,.0)/.43
+    puff = .005*np.sin(22.*a+h*2.8)*(.21+.79*h)
+    x = np.sin(a)*((.106+puff)*np.sin(top)+.053*fall**2)
+    y = 1.72+.131*np.cos(top)-.244*fall+.038*fall**3*np.cos(a)
+    z = .044*np.cos(top)-.028-(.142+puff)*np.cos(a)*np.sin(top)-.045*fall
+    v = np.stack([x,y,z],-1)
+    n = unit(np.cross(np.gradient(v,axis=1),np.gradient(v,axis=0)))
+    n *= np.where(np.sum(n*(v-[0.,1.69,-.036]),axis=-1,keepdims=True)<0.,-1.,1.)
+    field = np.clip(.75+.136*np.sin(22.*a+h*2.8),.51,.951)
+    dye = field[:,:,None]*np.array([.98,.91,.77])
+    yield v.reshape(-1,3),n.reshape(-1,3),lattice(*u.shape,False),dye.reshape(-1,3),8
+    for j in (0,-1):
+        band = v[:,j]+n[:,j]*.001
+        ribbon = np.stack((band-[.005,.0,.0],band+[.005,.0,.0]),1)
+        normal = np.tile(n[:,j,None,:],(1,2,1))
+        yield ribbon.reshape(-1,3),normal.reshape(-1,3),lattice(rings,2,False),GOLD,4
+
+
+def forehead_band(kind,lod,head):
+    # Follow the actual hairline, including its asymmetric parting.
+    soldier = kind==4
+    count = 32 if lod else 58
+    center = np.array([.0,0.,-.008])
+    def ring(a,y,inset):
+        rays = np.column_stack([np.sin(a),np.zeros_like(a),np.cos(a)])
+        origin = center+.173*rays
+        origin[:,1]=y
+        depth=.173-head.first(origin,-rays,.18)
+        valid=(depth>.027)&(depth<.151)
+        if not valid.all():
+            depth=np.interp(a,a[valid],depth[valid],period=TWO_PI)
+        radius=gaussian_filter1d(depth,.76,mode='wrap')
+        r=np.maximum(depth-.001,radius)+inset
+        return origin+(r-.173)[:,None]*rays
+    a=np.arange(count)*TWO_PI/count
+    heave=.009*np.cos(a)+.005*np.sin(a)
+    for layer in ([0,1] if soldier else [0]):
+        height=.019 if soldier and not layer else .005
+        heights=1.766+heave-.004*layer
+        section=np.linspace(.0,1.,5)
+        pieces=np.stack([ring(a,heights+height*t,.0026+.001*np.sin(t*np.pi)) for t in section])
+        n=unit(np.cross(np.roll(pieces,-1,axis=1)-np.roll(pieces,1,axis=1),np.gradient(pieces,axis=0)))
+        shade = (.39,.093,.062) if soldier and not layer else GOLD
+        yield pieces.reshape(-1,3),n.reshape(-1,3),lattice(len(section),count),shade,3 if soldier and not layer else 4
+    if not soldier:
+        for j,p in enumerate(pieces[2]):
+            if j%2==0 and (j<.28*count or j>.72*count):
+                yield *sphere(p,[.0043,.0049,.0044],4 if lod else 6),IVORY,4
+        drop=pieces[2,0]+np.array([.0,-.012,.011])
+        yield *sphere(drop,[.0085,.013,.006]),GOLD,4
+        yield *sphere(drop+[0.,.0,.005],[.005,.008,.004]),ROSE,3
+
+
+def accents(kind,lod,head):
+    if kind==0:
+        yield from veil(lod)
+    if kind in (4,6):
+        yield from forehead_band(kind,lod,head)
+    if kind==3:
+        yield *sphere([.0,1.716,-.125],[.068,.067,.059],7 if lod else 14),(.098,.067,.052),2
+        for j in range(9 if lod else 16):
+            angle = j*TWO_PI/(9 if lod else 16)
+            p = [.066*np.sin(angle),1.712+.067*np.cos(angle),-.132]
+            yield *sphere(p,[.013,.012,.012],4 if lod else 6),IVORY if j%2 else ROSE,3
+
     if kind in (1,2):
         yield from headcloth(kind,lod)
     if kind in (0,3,6):
@@ -127,8 +200,8 @@ def necklace(kind,neck,p,names,tri,lod):
             yield centre[:,None]+v,np.broadcast_to(n,(4,*n.shape)),t,color,3
 
 
-def ornaments(kind,lod,head,rest,p,tri):
-    for vertex,n,faces,color,tag in accents(kind,lod):
+def ornaments(kind,lod,head,rest,p,tri,portrait):
+    for vertex,n,faces,color,tag in accents(kind,lod,portrait):
         pose=np.einsum('bij,nj->bni',head[:,:,:3],vertex)+head[:,None,:,3]
         normal=unit(np.einsum('bij,nj->bni',head[:,:,:3],n))
         yield vertex,pose,normal,faces,color,tag

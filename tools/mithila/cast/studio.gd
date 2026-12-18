@@ -95,7 +95,7 @@ func company(shots:Array) -> void:
 	var cast:=preload("res://mithila/space/promise/festival.gd").new()
 	var group:=[]
 	for k in Assets.GUESTS:
-		group.append([(k-3)*2.21,.0,.0,k])
+		group.append([(k-3)*6.1,.0,.0,k])
 		cache[Assets.visitor(k)]=load(Assets.visitor(k))
 		cache[Assets.guest_face(k)]=load(Assets.guest_face(k))
 	cast.meet(self,cache,group,false,scene=="vigil")
@@ -107,9 +107,14 @@ func company(shots:Array) -> void:
 		var name_:String=shots[i]
 		var index:=name_.get_slice("_",1).to_int()
 		var second:=name_.get_slice("_",2).to_float()*.1
-		var focal:=Vector3((index-3)*2.21,1.254,.0)
+		var focal:=Vector3((index-3)*6.1,1.254,.0)
 		camera.size=1.372
-		if name_.begins_with("full"):
+		if name_.begins_with("step"):
+			var walker=cast.people[index][0]
+			walker.dye.g=second*.1
+			walker.dye.b=1.
+			cast.previous=-1
+		if name_.begins_with("full") or name_.begins_with("step"):
 			focal.y=.961
 			camera.size=2.154
 		if name_.begins_with("face"):
@@ -124,6 +129,11 @@ func company(shots:Array) -> void:
 		camera.reset_physics_interpolation()
 		cast.time=second
 		cast.refresh(focal,2,.0,camera)
+		for guest in Assets.GUESTS:
+			if guest!=index:
+				cast.nearby[guest].visible_instance_count=0
+				cast.groups[guest].visible_instance_count=0
+		cast.previous=-1
 		if name_.begins_with("far"):
 			var near:MultiMesh=cast.nearby[index]
 			var far:MultiMesh=cast.groups[index]
@@ -242,6 +252,10 @@ func compose(shot: String) -> void:
 	var ray:=Vector3(.29,.018,.96)
 	camera.size=.49
 	match shot:
+		"side","sideback":
+			target=Vector3(0.,.955,0.)*model.scale.x
+			camera.size=2.09
+			ray=Vector3(-1.,.012,-.025 if shot=="side" else -.31)
 		"painting","dress","dress_l","dress_r":
 			target=model.to_global(Vector3(.0,.982,.02))
 			camera.size=2.09

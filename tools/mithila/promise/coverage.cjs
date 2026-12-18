@@ -35,6 +35,15 @@ module.exports=async({page,wait,pause,shot,state,output,button,opt})=>{
     await issue({area});
     await page.waitForFunction(id=>window.ramayanaInputState.scene===id&&window.ramayanaInputState.film_ready,area,{timeout:55000});
    }
+   if(type==='memory' && area==='janaka'){
+    const start=(await state()).film;
+    for(let i=0;i<20;i++){
+     const moment=start+1.75+i*.345;
+     await page.waitForFunction(t=>window.ramayanaInputState.film>=t||window.ramayanaInputState.line>0,moment,{timeout:12000});
+     await capture('assembly-'+i);
+    }
+    continue;
+   }
    if(leg!==0){
     await issue({area:'line',leg});
     await page.waitForFunction(l=>window.ramayanaInputState.line===l,leg,{timeout:7000});
@@ -60,6 +69,41 @@ module.exports=async({page,wait,pause,shot,state,output,button,opt})=>{
     await page.waitForFunction(()=>!window.mithilaInspection);
   }
   await pause(820);
+  if(type==='depart'&&area==='city'&&leg===0){
+   await wait(()=>window.ramayanaInputState.to_go<2.58&&window.ramayanaInputState.to_act<=0,9000);
+   const mark=(await state()).company.malini;
+   await page.keyboard.press('e');
+   await wait(()=>window.ramayanaInputState.part==='scene');
+   await pause(1210);
+   await capture(name+'-guidance-'+duration);
+   const here=(await state()).company.malini;
+   if(Math.hypot(here[0]-mark[0],here[2]-mark[2])>.05)throw Error('Guide jumped into road');
+   await page.keyboard.press('f');
+   await wait(()=>window.ramayanaInputState.leg===1);
+   let clearance=Infinity;
+   await page.keyboard.down('Shift');
+   await page.keyboard.down('w');
+   try{
+    for(let frame=0;frame<34;frame++){
+     await pause(55);
+     const {company:{rama,malini}}=await state();
+     clearance=Math.min(clearance,Math.hypot(rama[0]-malini[0],rama[2]-malini[2]));
+    }
+   }finally{
+    await page.keyboard.up('w');
+    await page.keyboard.up('Shift');
+   }
+   if(clearance<.61)throw Error('Passed through guide '+clearance);
+   await capture(name+'-leaving-'+duration);
+   continue;
+  }
+  if(type==='watch'){
+   for(let i=0;i<6;i++){
+    await capture(name+'-pause-'+i);
+    await pause(1110);
+   }
+   continue;
+  }
   if(['scene','use'].includes(type)){
     await wait(()=>window.ramayanaInputState.to_go<2.58&&window.ramayanaInputState.to_act<=0,9000);
     await page.keyboard.press('e');

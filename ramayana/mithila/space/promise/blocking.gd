@@ -7,6 +7,8 @@ var cast: Dictionary
 var hero
 var companions: Array[String]=[]
 var invited: Array[String]=[]
+const DUTIES=preload("res://mithila/space/promise/duties.gd")
+var hosts:Dictionary={}
 var principal: Array[String]=[]
 var speech:=""
 var partner:=""
@@ -69,6 +71,18 @@ func showing(id: String,on: bool) -> void:
 	cast[id].visible=on
 	view.shadow_planes[id].visible=on and view.quality==0
 
+# The quarter compiler reserves 2.1 m around each conversation. A
+# second setup (checkpoint, camera reset) must not reject the host's
+# own reserved place as a pedestrian obstruction.
+static func host_mark(paths,target:Dictionary) -> Vector3:
+	var at:=Vector3(target.x,0.,target.z)
+	var wing:=Vector3(-1.19,0.,.27)
+	if target.scene=="palace":wing=Vector3(1.22,0.,-.21)
+	elif target.person=="dasharatha":wing=Vector3(1.13,0.,.28)
+	elif target.person=="janaka":wing=Vector3(.25,0.,-1.13)
+	var beside:=at+wing
+	return beside if paths.clear_floor(Vector2(beside.x,beside.z)) else at
+
 func change_cast(first: bool) -> void:
 	companions=["lakshmana"]
 	invited=[]
@@ -79,14 +93,22 @@ func change_cast(first: bool) -> void:
 			if count>=9: companions.append("janaka")
 	for target in walk.options:
 		var id: String=target.person
+		if target.scene=="threshold":id="vishvamitra"
 		if id.is_empty() or id in companions or id in invited: continue
 		invited.append(id)
 		var who=cast[id]
-		who.stop()
-		who.position=Vector3(target.x,0.,target.z)
-		who.rotation.y=atan2(hero.position.x-who.position.x,hero.position.z-who.position.z)
+		var at:=host_mark(walk.paths,target)
+		who.walk_clearance=walk.paths
+		if id=="malini" and hosts.has(id) and target.scene=="palace" and not first:
+			hosts[id].relocate=at
+			continue
+		var duty:=DUTIES.new()
+		hosts[id]=duty
+		var heading:=atan2(hero.position.x-at.x,hero.position.z-at.z)
+		duty.arrive(who,at,heading+.43,target.scene=="palace")
 	for id: String in cast:
 		showing(id,id=="rama" or id in companions or id in invited)
+		cast[id].set_meta("waiting_host",id in invited)
 		if id in companions and (first or cast[id].position.distance_to(hero.position)>9.):
 			var n:=companions.find(id)
 			cast[id].position=arrival_mark(n)
@@ -182,6 +204,13 @@ func begin_shot() -> void:
 		principal.push_front("rama")
 	brothers=principal.size()==2 and principal[1]=="lakshmana" and walk.lines[0][0]=="Lakshmana"
 	ensemble="ketu" in principal or "malini" in principal
+	# Keep the guide beside the road where Rama met her. Recentring
+	# her in the lane here would put her in his first running stride.
+	var corner:=false
+	if walk.target.scene=="city":
+		var toward:Vector3=cast.malini.position-anchor
+		corner=toward.length()>=1.09 and toward.length()<=2.76
+		if corner:facing=toward.normalized()
 	var marks:Array[Vector3]=[]
 	arrival_yaw=hero.rotation.y
 	var selected:=anchor
@@ -197,7 +226,8 @@ func begin_shot() -> void:
 		elif i==2: place+=facing*.74+lens_axis*look_side*1.26
 		elif i==3: place+=facing*.81-lens_axis*look_side*1.37
 		if ensemble:
-			if i>0:place=room_for_cast(place,anchor,marks)
+			if corner and id=="malini":place=cast.malini.position
+			elif i>0:place=room_for_cast(place,anchor,marks)
 			marks.append(place)
 		else:
 			place=selected if brothers and i==1 else safe_mark(place)
@@ -231,7 +261,7 @@ func begin_shot() -> void:
 
 func end_shot() -> void:
 	portrait.plane.hide()
-	if brothers:
+	if brothers or walk.target.scene=="city":
 		hero.rotation.y=arrival_yaw
 		brothers=false
 	for id: String in before: cast[id].transform=before[id]
@@ -494,10 +524,18 @@ func update(dt: float,initial:=false) -> void:
 			wish=room_to_pass(id,person,wish)
 			if wish.length()<.14:wish=Vector3.ZERO
 		else:
-			var delta: Vector3=hero.position-person.position
-			person.rotation.y=lerp_angle(person.rotation.y,atan2(delta.x,delta.z),minf(1.,amount*3.3))
+			person.spoken_line=-1
+			hosts[id].work(person,hero,amount,walk.clock,view.camera)
+			if view.shadow_planes[id].visible:view.shadows[id].sample(person.position)
+			continue
 		person.spoken_line=-1
-		person.walk(wish,amount,walk.paths.LIMITS,walk.clock,{},0.,hero.eye_position() if wish.length()<.51 else Vector3.INF)
+		var resting:bool=wish.length()<.51
+		var attention:Vector3=hero.eye_position() if resting else Vector3.INF
+		if resting and id in ["janaka","dasharatha"]:
+			var tick:float=walk.clock+(1.16 if id=="janaka" else .0)
+			if sin(.73*tick)>.08:
+				attention=person.to_global(Vector3(1.51*sin(.87*tick),1.47+.24*sin(1.75*tick),2.6))
+		person.walk(wish,amount,walk.paths.LIMITS,walk.clock,{},0.,attention)
 		if view.shadow_planes[id].visible: view.shadows[id].sample(person.position)
 
 	keep_space(dt,initial)
@@ -577,11 +615,20 @@ func while_speaking(dt: float) -> void:
 			if leading:
 				var list: Array=ACTING.get(walk.target.scene,[])
 				take=list[line] if line<list.size() else {"rama":"promise/Answer","sita":"chapter/SitaInCourt","malini":"chapter/SitaInCourt","janaka":"chapter/Welcome","ketu":"promise/RestDrummer","lakshmana":"promise/Listen"}.get(id,person.rest_clip)
+			# Let a listener respond to the line after hearing the opening
+			# words. Keep the speaking actor's authored hand and face tracks.
+			var listening:=not leading and id in ["janaka","dasharatha","vishvamitra","malini"]
+			var cue_time:float=walk.line_clock-(.47+.18*float(line%3))
+			if listening and cue_time>.0 and cue_time<3.21:
+				take={"janaka":"chapter/WitnessJanaka","dasharatha":"promise/WitnessElder",
+					"vishvamitra":"promise/Listen","malini":"promise/RestPiper"}[id]
+				if cue_time<.58:gaze=other.palm(true).lerp(gaze,smoothstep(.0,.58,cue_time))
 			if leading and person.phrases and person.phrases.available(voice):
 				take=person.rest_clip
 			if not person.player.has_animation(take): take=person.rest_clip
 			var mood: String="warm" if walk.area!="vigil" else "tender"
 			var at: float=speech_at if leading else walk.clock
+			if listening and take!=person.rest_clip:at=cue_time
 			if leading and take!=person.rest_clip:
 				var span: float=person.player.get_animation(take).length
 				at=clampf(speech_at/maxf(1.,walk.line_time-.42),0.,1.)*span

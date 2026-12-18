@@ -5,6 +5,8 @@ const LIMITS:=Rect2(-51.8,-81.9,103.6,163.8)
 const STEP:=.5
 const GRID:=Rect2i(-103,-163,207,327)
 var scenery: Array[Rect2]=[]
+var bodies:=PackedVector2Array()
+var lanes:Array[Vector2]=[]
 var blocked: Array[Rect2]=[]
 var by_row: Dictionary={}
 var grid:=AStarGrid2D.new()
@@ -27,7 +29,10 @@ func build(id: String,layout: Dictionary,mask: int) -> void:
 		for pos in preload("res://mithila/space/promise/woodwork.gd").MARKS:
 			scenery.append(Rect2(Vector2(pos.x-.89,pos.z-1.03),Vector2(1.78,1.56)))
 	for person in layout.crowd:
-		scenery.append(Rect2(Vector2(person[0],person[1])-Vector2(.43,.43),Vector2(.86,.86)))
+		var home:=Vector2(person[0],person[1])
+		var goal:=Vector2(person[4],person[5]) if person.size()>=7 else home
+		var n:=maxi(1,ceili(home.distance_to(goal)*2.))
+		for i in n+1:lanes.append(home.lerp(goal,float(i)/n))
 	update(mask)
 
 func update(mask: int) -> void:
@@ -43,6 +48,11 @@ func update(mask: int) -> void:
 	grid.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE
 	grid.update()
 	grid.fill_solid_region(GRID,false)
+	# The guide avoids the edges used by pedestrians. Unlike scenery
+	# those edges remain walkable whenever the pedestrian moves on.
+	for p in lanes:
+		var cell:=Vector2i((p/STEP).round())
+		grid.fill_solid_region(Rect2i(cell-Vector2i.ONE,Vector2i(3,3)).intersection(GRID))
 	by_row.clear()
 	for rect in blocked:
 		# Keep the drawn walking line clear of the physical limit even when a stride
@@ -80,6 +90,12 @@ func on_stone(p: Vector2) -> bool:
 	return false
 
 func can_stand(p: Vector2) -> bool:
+	if not clear_floor(p):return false
+	for person in bodies:
+		if p.distance_squared_to(person)<.3844:return false
+	return true
+
+func clear_floor(p: Vector2) -> bool:
 	if not LIMITS.has_point(p): return false
 	if area=="ford" and p.x>=30. and p.x<=36. and p.y>24. and p.y<40.:
 		if crossings&4==0 or not on_stone(p): return false
@@ -87,11 +103,25 @@ func can_stand(p: Vector2) -> bool:
 		if obstacle.has_point(p): return false
 	return true
 
+func clear_step(origin:Vector2,next:Vector2) -> bool:
+	if not clear_floor(next):return false
+	var step:=next-origin
+	for person in bodies:
+		# New saves and scene exits can reintroduce the player beside
+		# someone. Always permit a step out, even during a short frame.
+		if origin.distance_squared_to(person)<.3844:
+			if next.distance_squared_to(person)<origin.distance_squared_to(person):return false
+			continue
+		var t:=clampf((person-origin).dot(step)/maxf(.000001,step.length_squared()),.0,1.)
+		if (origin+t*step).distance_squared_to(person)<.3844:return false
+	return true
+
 func slide(start: Vector3,finish: Vector3) -> Vector3:
+	var from:=Vector2(start.x,start.z)
 	var p:=Vector2(finish.x,finish.z)
-	if can_stand(p): return finish
-	if can_stand(Vector2(start.x,p.y)): return Vector3(start.x,start.y,p.y)
-	if can_stand(Vector2(p.x,start.z)): return Vector3(p.x,start.y,start.z)
+	if clear_step(from,p):return finish
+	if p.y!=start.z and clear_step(from,Vector2(start.x,p.y)):return Vector3(start.x,start.y,p.y)
+	if p.x!=start.x and clear_step(from,Vector2(p.x,start.z)):return Vector3(p.x,start.y,start.z)
 	return start
 
 func nearest(p: Vector2) -> Vector2i:

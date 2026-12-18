@@ -2,6 +2,9 @@ extends RefCounted
 const FILES=preload("res://mithila/space/assets.gd")
 const INK=preload("res://mithila/space/promise/guests.gdshader")
 const SILKS=["c58248","e3532d","8c3550","518899","1e787a","bf7b5b","83597c","e4b55f","d98f2e","d3b77c","41635c","efd7ae","8c493b","7c5582","4e7292"]
+const WALKER=preload("res://mithila/space/promise/bystander.gd")
+var paths
+var party:Dictionary
 var groups: Array[MultiMesh]=[]
 var people: Array[Array]=[]
 var nearby: Array[MultiMesh]=[]
@@ -53,6 +56,10 @@ func direct(enabled:bool) -> void:
 	ground_ink.set_shader_parameter("directed",enabled)
 	for ink in inks:ink.set_shader_parameter("directed",enabled)
 
+func remember(t:float) -> void:
+	ground_ink.set_shader_parameter("recollection",t)
+	for ink in inks:ink.set_shader_parameter("recollection",t)
+
 func batch(shape:Mesh) -> MultiMesh:
 	var result:=MultiMesh.new()
 	result.transform_format=MultiMesh.TRANSFORM_3D
@@ -83,12 +90,18 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 	shadows.material_override=ground_ink
 	shadows.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(shadows)
+	var yarn:=PackedVector3Array()
+	for hex:String in SILKS:
+		var colour:=Color(hex)
+		yarn.append(Vector3(colour.r,colour.g,colour.b))
 	for i in FILES.GUESTS:
 		var mesh: ArrayMesh=cache[FILES.visitor(i)]
 		groups.append(batch(mesh.get_meta("distant")))
 		nearby.append(batch(mesh))
 		var ink:=ShaderMaterial.new()
 		ink.shader=INK
+		ink.set_shader_parameter("silks",yarn)
+		ink.set_shader_parameter("trade",i)
 		ink.set_shader_parameter("solemn",float(solemn))
 		ink.set_shader_parameter("twilight",float(twilight))
 		ink.set_shader_parameter("portrait",cache[FILES.guest_face(i)])
@@ -101,14 +114,11 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 		var index: int=rng.randi_range(0,FILES.GUESTS-1)
 		if solemn: index=[3,2,5,3,2,1][rng.randi_range(0,5)]
 		if place.size()>3: index=int(place[3])
-		var dye:=Color(SILKS[rng.randi_range(0,SILKS.size()-1)])
+		var dye:=Color(float(rng.randi_range(0,SILKS.size()-1))/14.,.0,.0)
 		dye.a=rng.randf_range(.03,.995)
 		var height:=rng.randf_range(.9,1.01)
 		if index in [3,0,6]:height*=.949
-		var at:=Vector3(place[0],0.,place[1])
-		var axes:=Basis(Vector3.UP,float(place[2])).scaled(Vector3(rng.randf_range(.93,1.03),height,height))
-		var sun_angle:=fposmod(float(place[2])*16./TAU,16.)
-		people[index].append([Transform3D(axes,at),dye,false,Color(sun_angle/16.,float(index)/7.,dye.a,height)])
+		people[index].append(WALKER.new(place,dye,index,height,rng.randf_range(.94,1.055)))
 	for j in groups.size():
 		if people[j].is_empty():continue
 		for family: MultiMesh in [groups[j],nearby[j]]:
@@ -121,6 +131,27 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 			root.add_child(tier)
 	refresh(Vector3.ZERO,1,.0)
 
+# Keep close-range contacts live while the player stands still. Actors
+# outside the camera can still be met when the player turns around.
+func passersby(center:Vector3,quality:int,dt:float) -> void:
+	if paths==null:return
+	var player:=Vector2(center.x,center.z)
+	paths.bodies.clear()
+	var neighbours:Array[Vector2]=[]
+	for other:Node3D in party.values():
+		if other.visible:
+			var mark:=Vector2(other.position.x,other.position.z)
+			neighbours.append(mark)
+			if other.get_meta("waiting_host",false) and mark.distance_squared_to(player)<36.:
+				paths.bodies.append(mark)
+	var reach:float=[33.5,41.5,50.5][quality]
+	for family in people:
+		for person:WALKER in family:
+			if person.home.distance_squared_to(player)>reach*reach:continue
+			person.sample(time,dt,player,neighbours,paths)
+			var at:=Vector2(person.pose.origin.x,person.pose.origin.z)
+			if player.distance_squared_to(at)<196.:paths.bodies.append(at)
+
 func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> void:
 	time+=delta
 	if groups.is_empty():return
@@ -131,7 +162,8 @@ func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> 
 		inks[i].set_shader_parameter("attention",Vector3(center.x,alarm,center.z))
 	var frame:=camera!=null
 	var changed:=frame and update_view(camera)
-	if not changed and last.distance_squared_to(center)<13.3 and previous==quality:return
+	if paths!=null:passersby(center,quality,delta)
+	elif not changed and last.distance_squared_to(center)<13.3 and previous==quality:return
 	previous=quality
 	last=center
 	var distance: float=[24.,32.,41.][quality]
@@ -147,24 +179,24 @@ func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> 
 		if people[i].is_empty():continue
 		var count:=0
 		var close:=0
-		for person in people[i]:
-			var pose: Transform3D=person[0]
+		for person:WALKER in people[i]:
+			var pose: Transform3D=person.pose
 			if frame and outside(pose.origin):continue
 			if not still and center.distance_squared_to(pose.origin)>distance*distance:continue
-			var threshold:float=near_limit*(1.12 if person[2] else .94)
+			var threshold:float=near_limit*(1.12 if person.detailed else .94)
 			var detailed:=frame and view_origin.distance_squared_to(pose.origin+Vector3.UP)<threshold*threshold
-			person[2]=detailed
+			person.detailed=detailed
 			var target:=nearby[i] if detailed else groups[i]
 			var slot:=close if detailed else count
 			target.set_instance_transform(slot,pose)
 			target.set_instance_color(slot,Color.WHITE)
-			target.set_instance_custom_data(slot,person[1])
+			target.set_instance_custom_data(slot,person.dye)
 			if detailed:close+=1
 			else:count+=1
-			var projection:Color=person[3]
+			var projection:Color=person.ground
 			var stretch:=Basis.IDENTITY.scaled(Vector3(projection.a,1.,projection.a))
 			contact.set_instance_transform(feet,Transform3D(stretch,pose.origin+Vector3.UP*(.049 if still else .022)))
-			contact.set_instance_color(feet,Color.WHITE)
+			contact.set_instance_color(feet,Color(person.dye.g,person.dye.b,.0))
 			contact.set_instance_custom_data(feet,projection)
 			feet+=1
 		groups[i].visible_instance_count=count
@@ -176,7 +208,7 @@ func guests(root: Node3D,cache: Dictionary,ceremony: bool) -> void:
 	for side in [-1.,1.]:
 		# Alternate ages and poses. The families form two arcs with gaps
 		# for the side aisles, the elders and Lakshmana.
-		var line: Array=[3,1,2,6,5,1,3] if side<.0 else [1,3,5,1,3,2,6]
+		var line: Array=[3,0,5,6,3,5,4] if side<.0 else [4,5,3,0,6,3,5]
 		var n:=0
 		for z in [-5.05,-4.19,-3.31,-1.83,-.83,.13,1.24]:
 			var x: float=side*(4.3+.15*cos(z*4.22))
@@ -192,5 +224,5 @@ func guests(root: Node3D,cache: Dictionary,ceremony: bool) -> void:
 			for i in 5:
 				var x: float=side*(5.08+.13*sin(1.74*i))
 				var z: float=-4.76+1.14*i
-				positions.append([x,z,atan2(-x,-z-.69)-.13*sin(z),[5,0,2,3,1][4-i if side<0. else i]])
+				positions.append([x,z,atan2(-x,-z-.69)-.13*sin(z),[5,0,6,3,0][4-i if side<0. else i]])
 	meet(root,cache,positions,true,ceremony)

@@ -18,6 +18,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'figure'))
 from guest_forms import refit
 from guest_cuffs import bracelets
+from handwork import take_hold, handwork, fingers, fall, soles
 
 NAMES = ('kaikeyi','bharata','dasharatha','sita','lakshmana','vishvamitra','sita')
 # Triangles per part, after eliminating the royal regalia.
@@ -49,6 +50,7 @@ def dress(kind, motion, seq):
     src=Source(ACTORS/(NAMES[kind]+'.glb'))
     names=[src.doc['nodes'][n]['name'] for n in src.doc['skins'][0]['joints']]
     poses=motion.matrices(seq,['pelvis' if n.startswith('TravelHem') else n for n in names])
+    take_hold(kind,poses,names)
     for k,pr in parts(src):
         if k not in BUDGET or (k=='Hair' and kind in (1,2)) or k=='JourneyBrocade':continue
         g=Surface.read(src,pr)
@@ -146,13 +148,15 @@ def gesture(kind,rest,pose):
     # Preserve elbow and upper-arm placement while opening the wrist slightly
     # for a heavier garment. Both render distances share these corrections.
     x=rest[:,0]
-    left=smooth(x,.427,.654)
     right=smooth(-x,.427,.654)
-    if kind==2:
-        pose[:,:,2]+=.021*left
+    fingers(kind,rest,pose)
     if kind==3:
         # Palms come together at the midline. Splay the wrists and roll the
         # inward pointing thumb pad up to the other hand without crossing it.
+        # Start the greeting in front of the ribcage so intermediate
+        # frames cannot cut diagonally through the shoulder wrap.
+        pose[0,:,2]+=.122*smooth(abs(x),.25,.661)
+        pose[1:,:,2]+=.033*smooth(abs(x),.31,.616)[None,:]
         for k in (1,2,3):
             side=np.sign(x)
             gap=side*pose[k,:,0]
@@ -162,10 +166,10 @@ def gesture(kind,rest,pose):
             contact=.5*(gap+np.sqrt(gap*gap+.000019))+.00063
             pose[k,:,0]+=side*pressure*(contact-gap)
     if kind==4:
-        pose[:,:,0]+=.014*left
+        pose[:,:,0]+=.014*smooth(x,.427,.654)
     if kind==5:
         pose[:,:,0]-=.014*right
-        pose[3,:,0]+=.019*left
+
 
 
 def arrange(kind,data,lod):
@@ -186,6 +190,7 @@ def arrange(kind,data,lod):
         if k=='Skin':gesture(kind,pos,p)
         if k=='Face':head=matrices[:,0]
         n=unit(np.einsum('bnij,nj->bni',matrices[:,:,:,:3],nn))
+        if k=='Skin':soles(kind,pos,nn,p,n)
         if k=='Sash':
             # Leave air between the shoulder sash and the fitted upper layer.
             swell=unit(pos-np.array([.0,1.368,-.006]))
@@ -197,6 +202,8 @@ def arrange(kind,data,lod):
             tuck=smooth(p[:,:,1],.857,.971)
             p[:,:,0]*=1.-.129*tuck
             p[:,:,2]*=1.-.187*tuck
+        if k=='Drape':
+            fall(kind,p,n)
         if k=='Choli':
             p[:,:,1]-=.027*(1.-smooth(pos[:,1],.977,1.154))
         color,tag=pigment(k,kind)
@@ -207,15 +214,23 @@ def arrange(kind,data,lod):
     support=(np.concatenate(rest),np.concatenate([b[0] for b in batches],1),np.concatenate([b[-1] for b in batches]))
     surface_tags=np.concatenate([piece[3][:,3] for piece in batches])
     p,n,tri,uv,rgb=waistband(kind,lod,*support)
+    p[:,:,2]*=.955-.077*smooth(-p[:,:,2],.0,.168)
+    p[:,:,0]*=.974
     palette=np.column_stack((rgb,np.full(len(rgb),1.)))
     rest.append(p[0])
     batches.append((p,n,uv,palette,np.zeros_like(p[0]),tri+base))
     base+=len(rgb)
-    details=list(ornaments(kind,lod,head,*support))
+    portrait=None
+    if kind in (4,6):
+        face=surface_tags==1/8
+        portrait=Tracer(support[0][support[2][face[support[2]].all(1)]])
+    details=list(ornaments(kind,lod,head,*support,portrait))
     if not lod:
         details.extend(bracelets(kind,*support,surface_tags))
+    details.extend(handwork(kind,lod))
     for pos,p,n,tri,color,tag in details:
         uv=np.zeros((len(pos),2))
+        if tag==8:uv[:]=(.431,.527)
         palette=np.full((len(pos),4),tag/8)
         palette[:,:3]=color
         rest.append(pos)
@@ -227,6 +242,30 @@ def arrange(kind,data,lod):
 
 def assembly(kind,data,lod):
     rest,p,n,uv,palette,blink,tri=arrange(kind,data,lod)
+    # Masks for the walking layer. Blend the pleated centre across
+    # both knees but keep individual feet and anklets on their own phase.
+    sx,sy,sz=p[0].T
+    cloth=(palette[:,3]==7/8)
+    leg=(sy<1.01)&(cloth|((palette[:,3]==0)&(rest[:,1]<1.06)))
+    left=smooth(sx,-.104,.104) if kind not in (4,5) else smooth(sx,-.041,.041)
+    left=np.where(cloth,left,rest[:,0]>0.)
+    shin=leg*(1.-smooth(sy,.079,.998))
+    split=np.where(cloth,.965 if kind in (4,5) else .657,1.)
+    arm=(palette[:,3]==0)&(abs(rest[:,0])>.291)
+    arm|=(palette[:,3]==4/8)&(abs(rest[:,0])>.595)&(rest[:,1]>1.31)
+    free=arm*smooth(abs(rest[:,0]),.367,.726)
+    if kind in (0,1,2,4):
+        free*=0.
+    elif kind==5:
+        free*=rest[:,0]<0.
+    elif kind==6:
+        free*=rest[:,0]>0.
+    # The compatibility renderer can drop the fourth custom attribute.
+    # Encode two signed masks above the material's ordinary UV range.
+    # Exactly one of free and shin can be non-zero for any given vertex.
+    assert not np.any(free*shin)
+    assert uv.min()>-7.99 and uv.max()<7.99
+    uv=uv+16.*np.rint(127.*np.column_stack((left,shin*split-free)))
     occ=np.zeros(len(p[0]))
     for frame in (0,2):
         rays=Tracer(p[frame,tri])

@@ -6,6 +6,7 @@ render_mode unshaded,cull_disabled;
 uniform sampler2D strands : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 anchors[10];
 uniform vec3 trail=vec3(.0);
+uniform float grey=0.;
 varying vec3 surface;
 varying vec3 along;
 varying vec3 sight;
@@ -39,7 +40,8 @@ void fragment(){
 	vec3 key=normalize(vec3(-.46,.72,.55));
 	float face=clamp(dot(n,v),.0,1.);
 	float side=.5+.5*dot(n,key);
-	float melanin=COLOR.r;
+	// Streaks at the temples of the second visitor to Janaka's court.
+	float melanin=mix(COLOR.r,.77,grey*smoothstep(.22,.79,sample_hair.r));
 	vec3 base=mix(vec3(.084,.061,.047),vec3(.87,.825,.769),melanin);
 	float detail=clamp(.01+1.83*sample_hair.r,.43,1.43);
 	// A wider curl breaks into fine fibres as it approaches the camera.

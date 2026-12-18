@@ -12,7 +12,9 @@ from scipy.ndimage import gaussian_filter1d
 
 def cuff(kind,side,layer,rest,poses,tri):
     at=(.683 if kind in (0,3,6) else .669)-layer*.016
+    if layer==2:at=.397
     width=(.0115,.0088)[layer] if kind in (0,3,6) else .016
+    if layer==2:width=.032
     steps=22
     x,y,z=rest.T
     mask=(abs(x-side*at)<.088)&(y>1.29)
@@ -22,15 +24,16 @@ def cuff(kind,side,layer,rest,poses,tri):
     axis=np.array([at*side,(y[close].max()+y[close].min())*.5,(z[close].max()+z[close].min())*.5])
     a=np.arange(steps)*(np.pi*2./steps)
     radial=np.stack([a*0.,np.sin(a),np.cos(a)],1)
-    starts=axis+radial*.090
+    span=.119 if layer==2 else .09
+    starts=axis+radial*span
     offsets=np.array([-.5,-.47,-.27,-.18,.18,.27,.47,.5])
     offsets*=width*side
     probe=(starts[None]+offsets[:,None,None]*np.array([1.,.0,.0])).reshape(-1,3)
     normals=np.ascontiguousarray(np.tile(radial,(len(offsets),1)),dtype='f')
     tracer=Tracer(rest[skin])
-    ray=tracer.first(probe,-normals,.099)
+    ray=tracer.first(probe,-normals,span+.009)
     ix=tracer.scene.run(np.ascontiguousarray(probe,dtype='f'),-normals)
-    if (ix<0).any() or ray.max()>.087:raise ValueError((kind,side,layer,'incomplete wrist',len(skin),ray.max(),np.sum(ix<0)))
+    if (ix<0).any() or ray.max()>span-.003:raise ValueError((kind,side,layer,'incomplete wrist',len(skin),ray.max(),np.sum(ix<0)))
     hits=skin[ix]
     centre=probe-ray[:,None]*normals
     a,b,c=rest[hits].transpose(1,0,2)
@@ -62,5 +65,6 @@ def bracelets(kind,rest,p,tri,tags):
     use=tags==0
     skin=tri[use[tri].all(1)]
     for side in (-1,1):
+        if kind==4:yield cuff(kind,side,2,rest,p,skin)
         for layer in range(2 if kind in (0,3,6) else 1):
             yield cuff(kind,side,layer,rest,p,skin)

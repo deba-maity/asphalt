@@ -3,6 +3,8 @@ extends Control
 const SPACE:=preload("res://mithila/space/world.gd")
 const FILES:=preload("res://mithila/space/assets.gd")
 const PAIR:=preload("res://scripts/paired_performance.gd")
+const CLAIMANTS=preload("res://mithila/space/promise/claimants.gd")
+var earlier:CLAIMANTS
 var vows:=preload("res://mithila/space/promise/vows.gd").new()
 var court_glass:=preload("res://mithila/space/promise/focus.gd").new()
 var director
@@ -44,6 +46,7 @@ func shot(id: String,line: int) -> void:
 		if is_instance_valid(view):
 			remove_child(view)
 			view.queue_free()
+		earlier=null
 		location=id
 		line_index=-1
 		coverage=-1
@@ -70,6 +73,10 @@ func prepare_opening(dt: float) -> bool:
 	if not director.resources.ready(): return false
 	if not view.prepared:
 		view.build(director.resources.active)
+		return false
+	if location=="janaka" and line_index==0 and not earlier:
+		earlier=CLAIMANTS.new()
+		earlier.prepare(view,director.resources.active)
 		return false
 	if not opening_submitted:
 		if location=="road" and not gate_view_drawn and DisplayServer.get_name()!="headless":
@@ -281,6 +288,7 @@ func river_reply(dt:float,move:Vector2,at:float)->bool:
 func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: float,first: bool) -> void:
 	var talking: String=speaker if actors.has(speaker) else "janaka"
 	if first and location in ["janaka","thunder"]:court_glass.fit(view.camera)
+	if earlier and earlier.play(self,dt):return
 	for id: String in actors:
 		var actor=actors[id]
 		var subject:=id==speaker

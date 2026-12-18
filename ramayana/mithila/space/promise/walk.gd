@@ -115,6 +115,8 @@ func begin(owner_director,id: String) -> void:
 	view.make(director,"road")
 	view.picture.hide()
 	district.attach(view,id,layout)
+	district.crowd.paths=paths
+	district.crowd.party=view.actors
 	guide=HUD.new()
 	add_child(guide)
 	guide.build(self)

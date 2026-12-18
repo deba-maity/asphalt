@@ -287,7 +287,10 @@ class Quarter:
 
 if __name__=="__main__":
     pieces()
+    from households import households
     out={k:Quarter(k).package() for k in ("ford","city","court")}
+    for name,district in out.items():
+        district["crowd"]=households(name,district,routes)
     for name,legs in routes.items():
         district=out["city" if name=="vigil" else name]
         for event in legs:
