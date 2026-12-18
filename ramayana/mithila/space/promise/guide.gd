@@ -155,7 +155,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO,size),INK)
 		var p:=size*.5
 		diamond(p-Vector2(0,98),22.,GOLD)
-		text_ink("M I T H I L A",p-Vector2(0,37),18,GOLD,330.,true)
+		text_ink(walk.chapter_heading(),p-Vector2(0,37),18,GOLD,330.,true)
 		text_ink(walk.page_name(),p+Vector2(0,24),38,CREAM,760.,true,true)
 		draw_line(p+Vector2(-202,72),p+Vector2(202,72),Color("35524a"),3.)
 		draw_line(p+Vector2(-202,72),p+Vector2(-202+404.*fill,72),GOLD,3.)
@@ -191,7 +191,7 @@ func _draw() -> void:
 	text_ink(walk.page_name().to_upper()+"     /     %02d   OF   %02d"%[walk.leg+1,walk.rows.size()],p+Vector2(20,24),15,GOLD,width-32.)
 	var words: String=walk.target.action
 	if walk.options.size()>1 and walk.distance>10:
-		words="Cross by bridge or stepping stones"
+		words=walk.target.get("fork","Cross by bridge or stepping stones")
 	text_ink(words,p+Vector2(20,56),22,CREAM,width-29.)
 	var portion: float=float(walk.leg)/float(walk.rows.size())
 	draw_line(p+Vector2(21,74),p+Vector2(width-21,74),Color("506159"),2.)
@@ -245,6 +245,9 @@ func marker(item: Dictionary) -> void:
 		var tip:=pos+axis*26.
 		draw_colored_polygon(PackedVector2Array([tip+axis*9.,tip+axis.orthogonal()*6.,tip-axis.orthogonal()*6.]),GOLD)
 	diamond(pos,14.,GOLD)
+	describe_marker(item,pos,distance)
+
+func describe_marker(item:Dictionary,pos:Vector2,distance:float) -> void:
 	var caption: String="%d m"%ceili(distance)
 	if walk.options.size()>1: caption=item.title+"   ·   "+caption
 	var w:=242. if walk.options.size()>1 else 80.

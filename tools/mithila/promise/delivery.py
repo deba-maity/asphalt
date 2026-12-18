@@ -1,4 +1,4 @@
-"""Package the native Web export for this one chapter on GitHub Pages.
+"""Package the native Web export for the campaign on GitHub Pages.
 
 Split the exported Godot 4.7 pack on file boundaries, retaining each byte and
 its engine-generated digest. No source directory is copied to the public site.
@@ -22,7 +22,7 @@ SUFFIX = '-compact' if COMPACT else ''
 ROOT = BASE / ('exports/ramayana-stream' if COMPACT else 'exports/ramayana-web-mithila')
 OUT = BASE / ('exports/ramayana-pages'+SUFFIX)
 ART = BASE / 'ramayana/mithila/art'
-TAG = ('title','road','festival','assembly')
+TAG = ('title','road','festival','assembly','kosala')
 CONFIG = re.compile(r'const GODOT_CONFIG = (.*?);')
 ROAD = """
 river-gate.glb river-cane.glb river-herbs.webp river-stone.webp
@@ -37,27 +37,30 @@ loose.ogg bow-creak.ogg leaf-step.ogg stone-step.ogg river-road.ogg promise-tumb
 """.split()
 COURT = """
 janakas-courtyard.glb wedding-pavilion.glb promise-bride.glb promise-janaka.glb
-promise-dasharatha.glb promise-court.webp hall.webp wedding.webp
+promise-court.webp hall.webp wedding.webp
 chapter-court-indigo.webp chapter-vermilion-silk.webp chapter-goldwork.webp
-chapter-goldwork-normal.webp gold-between-trees.ogg bow-thunder.ogg
+chapter-goldwork-normal.webp bow-thunder.ogg
 """.split()
 
 def where(path):
     name=path.rsplit('/',1)[-1]
+    if name.startswith(('promise-kosala-','kosala-','kosala.','empty-throne.')):return 4
     if name.endswith(('-expressions.scn','-groom.res')):
         if name.startswith(('road-','vishvamitra-','lakshmana-')):return 1
-        if name.startswith(('janaka-','dasharatha-')):return 3
+        if name.startswith('janaka-'):return 3
         return 2
     if name.endswith('.res'):
         if name.startswith(('promise-guest-','shadow-promise-ketu','shadow-promise-malini','promise-drum.','promise-pipe.')):return 2
-        if name.startswith(('shadow-promise-janaka','shadow-promise-bride','shadow-promise-dasharatha')):return 3
+        if name.startswith('shadow-promise-dasharatha'):return 2
+        if name.startswith(('shadow-promise-janaka','shadow-promise-bride')):return 3
         return 1
     if not path.startswith('.godot/imported/'):return 0
     raw=re.sub('-[a-f0-9]{32}\\..+$','',name)
     if raw in ['title.webp','Cinzel.ttf','bow-and-bough.svg']:return 0
     if raw in ROAD or raw.startswith(('road-','vishvamitra-','lakshmana-')):return 1
-    if raw == 'dasharatha-face.webp':return 2
-    if raw in COURT or raw.startswith(('janaka-','wedding-','thunder-','hall-','dasharatha-','promise-fire','promise-garden','promise-lights','promisevow-')):return 3
+    # Both chapters use Dasharatha, the forest score and the firelight.
+    if raw in ('promise-dasharatha.glb','gold-between-trees.ogg') or raw.startswith(('dasharatha-','promise-fire','promise-garden','promise-lights')):return 2
+    if raw in COURT or raw.startswith(('janaka-','wedding-','thunder-','hall-','promisevow-')):return 3
     return 2
 
 def parse(raw):
@@ -82,7 +85,7 @@ def parse(raw):
 def split(raw):
     records=parse(raw)
     check={}
-    for group in range(4):
+    for group in range(len(TAG)):
         parts={k:v for k,v in records.items() if where(k)==group}
         buf=bytearray(raw[:112])
         entries=[]
@@ -117,7 +120,34 @@ def pack(label,blob):
     print(label,round(len(blob)/1048576,2),'MiB ->',round(sum(p['length'] for p in parts)/1048576,2),'MiB')
     return {'length':len(blob),'chunks':parts}
 
+def previous_packs():
+    # An updated pack may shrink. Remember only chunks described by the
+    # preceding local export, so user files in this directory are untouched.
+    page = OUT/'index.html'
+    if not page.is_file():
+        return {}
+    entry = re.search(r'const assets = (.+);', page.read_text(encoding='utf8'))
+    if not entry:
+        return {}
+    try:
+        return {item['file']:item['hash'] for group in json.loads(entry[1]).values()
+                for item in group['chunks']}
+    except (ValueError, KeyError, AttributeError, TypeError):
+        return {}
+
+
+def retire_packs(previous, current):
+    for name in previous.keys() - current:
+        if not re.fullmatch(r'packs/(?:engine|road|title|assembly|festival|kosala)-[0-9]+\.bin', name):
+            continue
+        path = OUT/name
+        if (path.is_file() and not path.is_symlink() and path.resolve().parent == OUT.resolve()/'packs'
+                and hashlib.sha256(path.read_bytes()).hexdigest() == previous[name]):
+            path.unlink()
+
+
 def release():
+    previous = previous_packs()
     OUT.mkdir(exist_ok=True,parents=True)
     (OUT/'packs').mkdir(exist_ok=True)
     settings=json.loads(CONFIG.search((ROOT/'index.html').read_text(encoding='utf-8')).group(1))
@@ -142,7 +172,10 @@ def release():
     exact={'index.html','index.js','title.webp','index.audio.worklet.js','index.audio.position.worklet.js','index.apple-touch-icon.png','index.icon.png'}
     for data in config.values():
         exact.update(p['file'] for p in data['chunks'])
-    (BASE/('tools/cache/promise-public-files'+SUFFIX+'.json')).write_text(json.dumps(sorted(exact),indent=2))
+    ledger = BASE/('tools/cache/promise-public-files'+SUFFIX+'.json')
+    ledger.parent.mkdir(parents=True,exist_ok=True)
+    ledger.write_text(json.dumps(sorted(exact),indent=2))
+    retire_packs(previous,exact)
     print(len(exact),'public files')
     print('Page transfer',sum((OUT/f).stat().st_size for f in exact))
     print('Title transfer',sum((OUT/f).stat().st_size for f in exact if f.startswith(('packs/engine','packs/title','index.','title.'))))

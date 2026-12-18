@@ -1,0 +1,2587 @@
+{
+ "home": [
+  [
+   "Narrator",
+   "Years after their wedding, Rama and Sita live in Ayodhya. On the eve of the coronation the city rises early.",
+   "kosala-home-0",
+   7.343,
+   "sunrise"
+  ],
+  [
+   "Sita",
+   "Look. Even the potters have covered their roofs in flowers.",
+   "kosala-home-1",
+   3.402,
+   "look"
+  ],
+  [
+   "Rama",
+   "When I was little I used to climb up there to watch Father go by.",
+   "kosala-home-2",
+   3.755,
+   "recall"
+  ],
+  [
+   "Sita",
+   "Then leave a gap in the awnings. Someone will want to see you.",
+   "kosala-home-3",
+   3.517,
+   "smile"
+  ]
+ ],
+ "street": [
+  [
+   "Dipika",
+   "My mother stood here when your father was crowned. Today she cannot see over the carts.",
+   "kosala-street-0",
+   4.767,
+   "show"
+  ],
+  [
+   "Lakshmana",
+   "We can take the procession by the river, or clear a way through the flower market.",
+   "kosala-street-1",
+   4.714,
+   "map"
+  ],
+  [
+   "Rama",
+   "Show me both roads. We will keep the one where she can see.",
+   "kosala-street-2",
+   3.581,
+   "assure"
+  ]
+ ],
+ "quay": [
+  [
+   "Dipika",
+   "From these steps even the smallest child will see the canopy.",
+   "kosala-quay-0",
+   3.669,
+   "look"
+  ],
+  [
+   "Rama",
+   "Leave this bank open. Bring the chariots along the river road.",
+   "kosala-quay-1",
+   3.795,
+   "show"
+  ]
+ ],
+ "flowers": [
+  [
+   "Dipika",
+   "We have rolled up the cloth. My mother can see all the way to the palace now.",
+   "kosala-flowers-0",
+   4.292,
+   "smile"
+  ],
+  [
+   "Rama",
+   "The market road, then. The wheels can pass between these stalls.",
+   "kosala-flowers-1",
+   3.785,
+   "map"
+  ]
+ ],
+ "guard": [
+  [
+   "Warden",
+   "There are still people on the practice field. Will you show the new archers how to lead a moving mark?",
+   "kosala-guard-0",
+   5.921,
+   "ask"
+  ],
+  [
+   "Rama",
+   "Only once the field is clear. Every arrow must end in the bank.",
+   "kosala-guard-1",
+   4.087,
+   "firm"
+  ]
+ ],
+ "canopy": [
+  [
+   "Lakshmana",
+   "They have brought water from the sacred rivers. Tomorrow it will run over your head.",
+   "kosala-canopy-0",
+   5.034,
+   "smile"
+  ],
+  [
+   "Rama",
+   "Bharata should be here to laugh at my wet hair.",
+   "kosala-canopy-1",
+   2.764,
+   "recall"
+  ],
+  [
+   "Lakshmana",
+   "By the time a messenger reaches his grandfather the ceremony will be over.",
+   "kosala-canopy-2",
+   4.947,
+   "listen"
+  ]
+ ],
+ "king": [
+  [
+   "Dasharatha",
+   "Do you remember the first matter you ever brought before my court?",
+   "kosala-king-0",
+   4.341,
+   "recall"
+  ],
+  [
+   "Rama",
+   "Two boys who would not share a mango tree.",
+   "kosala-king-1",
+   2.795,
+   "smile"
+  ],
+  [
+   "Dasharatha",
+   "You came in carrying a branch. You wanted me to hear the tree as well.",
+   "kosala-king-2",
+   4.714,
+   "smile"
+  ],
+  [
+   "Dasharatha",
+   "Listen like that tomorrow, my son. Even when the hall grows loud.",
+   "kosala-king-3",
+   4.929,
+   "bless"
+  ]
+ ],
+ "manthara": [
+  [
+   "Manthara",
+   "Look down at the street, my queen. They are calling for Rama while Bharata is far away.",
+   "kosala-manthara-0",
+   5.243,
+   "show"
+  ],
+  [
+   "Kaikeyi",
+   "I have two sons to be proud of. Why should that trouble me?",
+   "kosala-manthara-1",
+   3.585,
+   "ask"
+  ],
+  [
+   "Manthara",
+   "When Rama wears the crown, what will be left for your son? The king still owes you two wishes.",
+   "kosala-manthara-2",
+   5.376,
+   "warn"
+  ],
+  [
+   "Kaikeyi",
+   "I remember. He made that promise on a field of broken chariots.",
+   "kosala-manthara-3",
+   4.021,
+   "recall"
+  ]
+ ],
+ "boons": [
+  [
+   "Dasharatha",
+   "The whole city is lit for dawn. Why are you here in the dark?",
+   "kosala-boons-0",
+   4.394,
+   "ask"
+  ],
+  [
+   "Kaikeyi",
+   "I once drove you out of battle alive. Will you keep the two promises you made me then?",
+   "kosala-boons-1",
+   4.876,
+   "firm"
+  ],
+  [
+   "Dasharatha",
+   "On the life of Rama, I will. Name them.",
+   "kosala-boons-2",
+   3.508,
+   "vow"
+  ],
+  [
+   "Kaikeyi",
+   "Give the crown to Bharata.",
+   "kosala-boons-3",
+   2.084,
+   "firm"
+  ],
+  [
+   "Dasharatha",
+   "And the other?",
+   "kosala-boons-4",
+   1.292,
+   "grief"
+  ],
+  [
+   "Kaikeyi",
+   "Send Rama to live in the forest for fourteen years. Let him wear bark and carry no wealth.",
+   "kosala-boons-5",
+   5.365,
+   "edict"
+  ],
+  [
+   "Dasharatha",
+   "You waited until I swore by him.",
+   "kosala-boons-6",
+   3.017,
+   "fall"
+  ],
+  [
+   "Dasharatha",
+   "How shall I look at him when he comes through that door?",
+   "kosala-boons-7",
+   3.552,
+   "grief"
+  ]
+ ],
+ "call": [
+  [
+   "Sumantra",
+   "My prince, the king is in Queen Kaikeyi's rooms. He asks for you at once.",
+   "kosala-call-0",
+   5.515,
+   "warn"
+  ],
+  [
+   "Rama",
+   "Lakshmana, stay close. I have never seen Sumantra look so afraid.",
+   "kosala-call-1",
+   4.241,
+   "turn"
+  ]
+ ],
+ "word": [
+  [
+   "Rama",
+   "Father? Have I given you cause to turn away?",
+   "kosala-word-0",
+   2.974,
+   "ask"
+  ],
+  [
+   "Dasharatha",
+   "Rama...",
+   "kosala-word-1",
+   1.453,
+   "grief"
+  ],
+  [
+   "Kaikeyi",
+   "Your father owes me two boons. Bharata is to be crowned. You must leave for the forest today.",
+   "kosala-word-2",
+   5.654,
+   "edict"
+  ],
+  [
+   "Rama",
+   "How long, Mother?",
+   "kosala-word-3",
+   1.547,
+   "ask"
+  ],
+  [
+   "Kaikeyi",
+   "Fourteen years.",
+   "kosala-word-4",
+   1.549,
+   "firm"
+  ],
+  [
+   "Rama",
+   "Then I go today. Tell Bharata I will be glad to see the kingdom in his hands.",
+   "kosala-word-5",
+   4.779,
+   "vow"
+  ],
+  [
+   "Rama",
+   "Father, look at me. You will have kept your word.",
+   "kosala-word-6",
+   2.945,
+   "assure"
+  ]
+ ],
+ "mother": [
+  [
+   "Kausalya",
+   "I kept this lamp burning all night for your coronation.",
+   "kosala-mother-0",
+   3.67,
+   "grief"
+  ],
+  [
+   "Rama",
+   "Keep it for my return. Fourteen monsoons, Mother. I will come back to you.",
+   "kosala-mother-1",
+   4.617,
+   "kneel"
+  ],
+  [
+   "Kausalya",
+   "May the good you do in the forest guard you there. Come, let me see your face.",
+   "kosala-mother-2",
+   4.905,
+   "bless"
+  ]
+ ],
+ "wife": [
+  [
+   "Rama",
+   "Sita, stay with my mother. In the forest there are thorns and long nights without shelter.",
+   "kosala-wife-0",
+   5.202,
+   "warn"
+  ],
+  [
+   "Sita",
+   "At the fire you took my hand. Was that only for the easy roads?",
+   "kosala-wife-1",
+   4.02,
+   "ask"
+  ],
+  [
+   "Rama",
+   "I know how hard the path can be. I could not ask it of you.",
+   "kosala-wife-2",
+   3.569,
+   "grief"
+  ],
+  [
+   "Sita",
+   "You have told me where to leave my jewels. You have not asked me where I want to live.",
+   "kosala-wife-3",
+   4.543,
+   "firm"
+  ],
+  [
+   "Sita",
+   "I will walk ahead of you and press the thorns down with my own feet.",
+   "kosala-wife-4",
+   3.797,
+   "vow"
+  ],
+  [
+   "Rama",
+   "Then come with me. Give away what we cannot carry.",
+   "kosala-wife-5",
+   3.205,
+   "assure"
+  ]
+ ],
+ "arms": [
+  [
+   "Lakshmana",
+   "I have been listening outside. Shall I wait until you ask me too?",
+   "kosala-arms-0",
+   3.861,
+   "ask"
+  ],
+  [
+   "Rama",
+   "Someone must look after our mothers.",
+   "kosala-arms-1",
+   2.295,
+   "firm"
+  ],
+  [
+   "Lakshmana",
+   "Bharata will see to them. Let me bring the two bows from our teacher's house.",
+   "kosala-arms-2",
+   4.617,
+   "vow"
+  ]
+ ],
+ "gifts": [
+  [
+   "Sita",
+   "Take the grain to the houses by the river. My necklace goes to our teacher's wife.",
+   "kosala-gifts-0",
+   4.649,
+   "show"
+  ],
+  [
+   "Lakshmana",
+   "There is a man at the fifth gate. He says he has walked all the way from the forest.",
+   "kosala-gifts-1",
+   4.585,
+   "look"
+  ],
+  [
+   "Rama",
+   "Let him in. There is still plenty to give.",
+   "kosala-gifts-2",
+   2.717,
+   "welcome"
+  ]
+ ],
+ "furrow": [
+  [
+   "Trijata",
+   "My name is Trijata. I turn the soil for a living. Some days I bring my children nothing but roots.",
+   "kosala-furrow-0",
+   7.476,
+   "ask"
+  ],
+  [
+   "Rama",
+   "How far can you throw that staff of yours? Every cow between us and the place it lands shall be yours.",
+   "kosala-furrow-1",
+   5.783,
+   "smile"
+  ],
+  [
+   "Trijata",
+   "Give me room, then.",
+   "kosala-furrow-2",
+   2.097,
+   "vow"
+  ]
+ ],
+ "cast": [
+  [
+   "Narrator",
+   "Trijata puts his whole strength into the throw.",
+   "kosala-cast-0",
+   3.084,
+   "throw"
+  ],
+  [
+   "Lakshmana",
+   "Across the Sarayu! It landed beside the bull on the far bank.",
+   "kosala-cast-1",
+   4.171,
+   "show"
+  ],
+  [
+   "Rama",
+   "Forgive my little joke, Trijata. I wanted to see what those arms could do.",
+   "kosala-cast-2",
+   4.715,
+   "smile"
+  ],
+  [
+   "Rama",
+   "Take the cattle to his home. We shall see the first herd through the gate ourselves.",
+   "kosala-cast-3",
+   4.565,
+   "firm"
+  ]
+ ],
+ "drove": [
+  [
+   "Sita",
+   "The calves are calling. Leave the track open between them and their mothers.",
+   "kosala-drove-0",
+   4.212,
+   "show"
+  ],
+  [
+   "Lakshmana",
+   "I will hold this side. Move behind the herd, brother. Give them room to turn.",
+   "kosala-drove-1",
+   4.829,
+   "map"
+  ]
+ ],
+ "blessing": [
+  [
+   "Trijata",
+   "I came hoping for a little grain. You have given my children a future.",
+   "kosala-blessing-0",
+   4.813,
+   "grief"
+  ],
+  [
+   "Rama",
+   "The shepherds will bring the rest. Give the calves the milk they need before you take your share.",
+   "kosala-blessing-1",
+   5.109,
+   "warm"
+  ],
+  [
+   "Trijata",
+   "May the forest receive you as kindly as you received me.",
+   "kosala-blessing-2",
+   4.161,
+   "bless"
+  ]
+ ],
+ "quay_again": [
+  [
+   "Dipika",
+   "You found my mother a place by the river. She has been waiting there with a lamp.",
+   "kosala-quay_again-0",
+   4.327,
+   "grief"
+  ],
+  [
+   "Rama",
+   "When Bharata returns, light his way as you would have lit mine.",
+   "kosala-quay_again-1",
+   3.754,
+   "assure"
+  ]
+ ],
+ "flowers_again": [
+  [
+   "Dipika",
+   "This morning we rolled the awnings back for a king. Now we see you leave on foot.",
+   "kosala-flowers_again-0",
+   4.565,
+   "grief"
+  ],
+  [
+   "Rama",
+   "Leave them open. When my brother comes, let him see every face.",
+   "kosala-flowers_again-1",
+   3.981,
+   "assure"
+  ]
+ ],
+ "farewell": [
+  [
+   "Dasharatha",
+   "Stay for one night. Let me have this one night with you.",
+   "kosala-farewell-0",
+   3.659,
+   "grief"
+  ],
+  [
+   "Rama",
+   "If I stay, tomorrow you will have to ask me to leave again.",
+   "kosala-farewell-1",
+   3.663,
+   "kneel"
+  ],
+  [
+   "Sita",
+   "Father, when we return we will come to this very door.",
+   "kosala-farewell-2",
+   3.219,
+   "assure"
+  ],
+  [
+   "Dasharatha",
+   "Sumantra, bring the chariot. Take them as far as they ask.",
+   "kosala-farewell-3",
+   4.576,
+   "show"
+  ]
+ ],
+ "wheels": [
+  [
+   "Sumantra",
+   "They are running beside us. I know some of these men. They will follow you all day.",
+   "kosala-wheels-0",
+   5.271,
+   "warn"
+  ],
+  [
+   "Rama",
+   "Take care at the bends. We will stop by the Tamasa when the light goes.",
+   "kosala-wheels-1",
+   4.128,
+   "show"
+  ]
+ ],
+ "pursuit": [
+  [
+   "Dasharatha",
+   "Sumantra! Stop! Stop the chariot!",
+   "kosala-pursuit-0",
+   3.313,
+   "alarm"
+  ],
+  [
+   "Kausalya",
+   "Rama! Sita! Lakshmana!",
+   "kosala-pursuit-1",
+   2.462,
+   "grief"
+  ],
+  [
+   "Rama",
+   "Faster, Sumantra.",
+   "kosala-pursuit-2",
+   1.747,
+   "firm"
+  ],
+  [
+   "Sumantra",
+   "But the king is calling me back.",
+   "kosala-pursuit-3",
+   2.211,
+   "ask"
+  ],
+  [
+   "Rama",
+   "Tell him the wheels were too loud. I cannot bear to see them running like this.",
+   "kosala-pursuit-4",
+   4.363,
+   "grief"
+  ]
+ ],
+ "dust": [
+  [
+   "Dasharatha",
+   "There. I can still see the dust.",
+   "kosala-dust-0",
+   2.735,
+   "grief"
+  ],
+  [
+   "Kausalya",
+   "My lord!",
+   "kosala-dust-1",
+   1.406,
+   "alarm"
+  ],
+  [
+   "Kaikeyi",
+   "Let me help you.",
+   "kosala-dust-2",
+   1.39,
+   "offer"
+  ],
+  [
+   "Dasharatha",
+   "No, Kaikeyi. Do not touch me.",
+   "kosala-dust-3",
+   3.141,
+   "firm"
+  ],
+  [
+   "Kausalya",
+   "Give me your hand. Lean on me.",
+   "kosala-dust-4",
+   2.591,
+   "assure"
+  ],
+  [
+   "Dasharatha",
+   "Take me to your rooms, Kausalya.",
+   "kosala-dust-5",
+   2.838,
+   "grief"
+  ]
+ ],
+ "sleep": [
+  [
+   "Lakshmana",
+   "They have made their beds beneath the trees. Even the oldest came this far.",
+   "kosala-sleep-0",
+   4.361,
+   "look"
+  ],
+  [
+   "Rama",
+   "If they wake and see us, they will come again. Their families need them at home.",
+   "kosala-sleep-1",
+   4.479,
+   "recall"
+  ],
+  [
+   "Rama",
+   "Let us cross before dawn. Take the quiet path beyond the sleeping men.",
+   "kosala-sleep-2",
+   4.138,
+   "map"
+  ]
+ ],
+ "tracks": [
+  [
+   "Rama",
+   "Sumantra, drive north a little way. Bring the horses back over the hard ground.",
+   "kosala-tracks-0",
+   4.849,
+   "show"
+  ],
+  [
+   "Sumantra",
+   "They will follow the wheel marks towards the city and think you went home.",
+   "kosala-tracks-1",
+   4.576,
+   "map"
+  ],
+  [
+   "Rama",
+   "I would give much to see my mother wake and find me there.",
+   "kosala-tracks-2",
+   3.393,
+   "grief"
+  ]
+ ],
+ "friend": [
+  [
+   "Guha",
+   "Rama! My friend. The whole of my land is yours. Tell me what you need.",
+   "kosala-friend-0",
+   4.515,
+   "welcome"
+  ],
+  [
+   "Rama",
+   "Grass for these horses, Guha. They have carried us a very long way.",
+   "kosala-friend-1",
+   4.209,
+   "smile"
+  ],
+  [
+   "Guha",
+   "Then they shall eat like kings. Come. I have a bed for you by the river.",
+   "kosala-friend-2",
+   4.388,
+   "show"
+  ],
+  [
+   "Rama",
+   "The earth will do. Tonight we sleep beneath the trees.",
+   "kosala-friend-3",
+   3.447,
+   "vow"
+  ]
+ ],
+ "watch": [
+  [
+   "Guha",
+   "Give me your watch, Lakshmana. You can sleep safely here.",
+   "kosala-watch-0",
+   3.832,
+   "assure"
+  ],
+  [
+   "Lakshmana",
+   "How could I sleep while my brother and Sita lie on the ground?",
+   "kosala-watch-1",
+   3.689,
+   "look"
+  ],
+  [
+   "Lakshmana",
+   "I keep thinking of our father. Who will get him through this night?",
+   "kosala-watch-2",
+   3.498,
+   "grief"
+  ]
+ ],
+ "water": [
+  [
+   "Guha",
+   "The Ganga has risen. See how the foam breaks above the rocks? The deeper channel is dark.",
+   "kosala-water-0",
+   5.509,
+   "map"
+  ],
+  [
+   "Rama",
+   "Let us look from the bank before we put the boat out.",
+   "kosala-water-1",
+   2.869,
+   "look"
+  ]
+ ],
+ "return": [
+  [
+   "Sumantra",
+   "Let me take the boat with you. What answer shall I give your father if I return alone?",
+   "kosala-return-0",
+   5.311,
+   "ask"
+  ],
+  [
+   "Rama",
+   "Tell him you saw us safely to the Ganga. Tell my mother I touched her feet in my thoughts.",
+   "kosala-return-1",
+   5.078,
+   "assure"
+  ],
+  [
+   "Rama",
+   "You must go back. When Kaikeyi sees the empty chariot, she will know the king kept his word.",
+   "kosala-return-2",
+   5.684,
+   "vow"
+  ],
+  [
+   "Sumantra",
+   "The horses will keep turning their heads to look for you.",
+   "kosala-return-3",
+   3.381,
+   "grief"
+  ]
+ ],
+ "prayer": [
+  [
+   "Sita",
+   "Mother Ganga, carry us safely across. When we come home together I will honour you again.",
+   "kosala-prayer-0",
+   5.266,
+   "pray"
+  ]
+ ],
+ "forest": [
+  [
+   "Rama",
+   "Lakshmana, lead us to the shelter of the trees. Sita will walk between us.",
+   "kosala-forest-0",
+   4.725,
+   "map"
+  ],
+  [
+   "Sita",
+   "This morning we had the whole city at our heels. Now I can hear my own footsteps.",
+   "kosala-forest-1",
+   4.788,
+   "recall"
+  ]
+ ],
+ "traces": [
+  [
+   "Lakshmana",
+   "Fresh tracks. Deer came through here to drink.",
+   "kosala-traces-0",
+   2.878,
+   "look"
+  ],
+  [
+   "Sita",
+   "There are ripe figs along the stream, too. We have time to find food before dark.",
+   "kosala-traces-1",
+   4.671,
+   "show"
+  ],
+  [
+   "Rama",
+   "Keep that great tree in sight. We can spend the night beneath it.",
+   "kosala-traces-2",
+   3.709,
+   "map"
+  ]
+ ],
+ "stalk": [
+  [
+   "Lakshmana",
+   "I will wait with Sita. Keep low, brother. The wind is in our favour.",
+   "kosala-stalk-0",
+   4.527,
+   "assure"
+  ]
+ ],
+ "figs": [
+  [
+   "Sita",
+   "See how the parakeets have split the skins? These are ripe. Leave the green ones for another day.",
+   "kosala-figs-0",
+   5.313,
+   "show"
+  ]
+ ],
+ "counsel": [
+  [
+   "Rama",
+   "Our first night without Sumantra. I keep waiting to hear him settling the horses.",
+   "kosala-counsel-0",
+   4.865,
+   "recall"
+  ],
+  [
+   "Rama",
+   "Lakshmana, go back tomorrow. Who will look after our mothers in Ayodhya?",
+   "kosala-counsel-1",
+   4.159,
+   "ask"
+  ],
+  [
+   "Lakshmana",
+   "Would you send me home to tell my mother I left you here alone?",
+   "kosala-counsel-2",
+   3.7,
+   "firm"
+  ],
+  [
+   "Lakshmana",
+   "You have Sita here beside you. You have me, too.",
+   "kosala-counsel-3",
+   3.119,
+   "assure"
+  ],
+  [
+   "Rama",
+   "Then sit with me a little. We have a long watch ahead of us.",
+   "kosala-counsel-4",
+   3.495,
+   "warm"
+  ]
+ ],
+ "smoke": [
+  [
+   "Sita",
+   "See the two colours in the distance. Is that where the rivers meet?",
+   "kosala-smoke-0",
+   3.765,
+   "look"
+  ],
+  [
+   "Rama",
+   "Listen to the water. And there, above the trees, smoke from a sacred fire.",
+   "kosala-smoke-1",
+   4.73,
+   "show"
+  ],
+  [
+   "Lakshmana",
+   "A path through the cut wood. This must be the way to the sage.",
+   "kosala-smoke-2",
+   3.807,
+   "map"
+  ]
+ ],
+ "confluence": [
+  [
+   "Bharadvaja",
+   "You have reached Prayaga. Stay here as long as you wish.",
+   "kosala-confluence-0",
+   4.043,
+   "welcome"
+  ],
+  [
+   "Rama",
+   "People know this road. They will leave their homes again to follow us.",
+   "kosala-confluence-1",
+   3.883,
+   "recall"
+  ],
+  [
+   "Bharadvaja",
+   "Go upstream along the Yamuna. Cross on a raft. Beyond the great banyan lies Chitrakuta.",
+   "kosala-confluence-2",
+   6.762,
+   "map"
+  ]
+ ],
+ "timber": [
+  [
+   "Lakshmana",
+   "This dry wood will float high. We can bind the trunks together with the forest vines.",
+   "kosala-timber-0",
+   5.321,
+   "show"
+  ],
+  [
+   "Sita",
+   "Lakshmana, look at the reeds on the bank. Could you weave me a seat for the crossing?",
+   "kosala-timber-1",
+   4.341,
+   "smile"
+  ]
+ ],
+ "yamuna": [
+  [
+   "Sita",
+   "Mother Yamuna, guard us on our way. May we cross your waters again when our exile is over.",
+   "kosala-yamuna-0",
+   5.28,
+   "pray"
+  ]
+ ],
+ "shade": [
+  [
+   "Sita",
+   "Here is the banyan the sage told us about. Let me rest my hand against its trunk.",
+   "kosala-shade-0",
+   5.045,
+   "look"
+  ],
+  [
+   "Sita",
+   "May I see both our mothers again when we cross this way on our return.",
+   "kosala-shade-1",
+   3.935,
+   "pray"
+  ]
+ ],
+ "sage": [
+  [
+   "Lakshmana",
+   "Someone has swept a path between the trees. Brother, a hermitage!",
+   "kosala-sage-0",
+   4.127,
+   "look"
+  ],
+  [
+   "Rama",
+   "We come from Ayodhya, revered sage. I am Rama. This is Sita, and my brother Lakshmana.",
+   "kosala-sage-1",
+   5.921,
+   "bow"
+  ],
+  [
+   "Valmiki",
+   "Welcome, all three of you. Come, sit in the shade. Tell me what brings you so far from home.",
+   "kosala-sage-2",
+   6.21,
+   "welcome"
+  ],
+  [
+   "Rama",
+   "I have given my father my word. For fourteen years, the forest will be our home.",
+   "kosala-sage-3",
+   4.769,
+   "vow"
+  ],
+  [
+   "Valmiki",
+   "Then walk a little way up the hill. You will find good timber there, and the river close at hand.",
+   "kosala-sage-4",
+   5.632,
+   "show"
+  ]
+ ],
+ "hill": [
+  [
+   "Sita",
+   "Here, where the wind comes through the trees. Can we build our house here?",
+   "kosala-hill-0",
+   3.936,
+   "ask"
+  ],
+  [
+   "Rama",
+   "Above the reach of the river, with the hill behind us. What do you think, Lakshmana?",
+   "kosala-hill-1",
+   4.687,
+   "look"
+  ],
+  [
+   "Lakshmana",
+   "I think I had better find some straight poles before you ask for a palace.",
+   "kosala-hill-2",
+   3.956,
+   "smile"
+  ]
+ ],
+ "threshold": [
+  [
+   "Sita",
+   "Listen. The wind is going through the roof.",
+   "kosala-threshold-0",
+   2.772,
+   "look"
+  ],
+  [
+   "Lakshmana",
+   "Through the leaves, yes. Through the roof? Never.",
+   "kosala-threshold-1",
+   2.895,
+   "smile"
+  ],
+  [
+   "Rama",
+   "Before we go in, we must make the offering. Lakshmana, prepare a black antelope. I will bathe in the river.",
+   "kosala-threshold-2",
+   6.385,
+   "ask"
+  ],
+  [
+   "Sita",
+   "I shall need water for the hearth. Bring the clay pot if you come down with us.",
+   "kosala-threshold-3",
+   4.32,
+   "show"
+  ]
+ ],
+ "atwater": [
+  [
+   "Sita",
+   "Here, where the current runs over the stones. Let the mud settle first.",
+   "kosala-atwater-0",
+   4.297,
+   "show"
+  ],
+  [
+   "Lakshmana",
+   "I can see the bottom. So many little fish!",
+   "kosala-atwater-1",
+   2.805,
+   "smile"
+  ]
+ ],
+ "spoor": [
+  [
+   "Lakshmana",
+   "The tracks turn towards the open ground. I must go on alone.",
+   "kosala-spoor-0",
+   3.913,
+   "look"
+  ]
+ ],
+ "hearth": [
+  [
+   "Lakshmana",
+   "The offering is cooked, brother. The fire is ready.",
+   "kosala-hearth-0",
+   3.188,
+   "present"
+  ],
+  [
+   "Narrator",
+   "Rama gives thanks to the gods and prays for the safety of all who will live under this roof.",
+   "kosala-hearth-1",
+   5.176,
+   "pray"
+  ]
+ ],
+ "house": [
+  [
+   "Lakshmana",
+   "A roof of leaves. A hearth. And a doorway wide enough for you both.",
+   "kosala-house-0",
+   4.427,
+   "show"
+  ],
+  [
+   "Sita",
+   "You even left a window for the river.",
+   "kosala-house-1",
+   2.262,
+   "smile"
+  ],
+  [
+   "Rama",
+   "Come inside, brother. You have given us a home.",
+   "kosala-house-2",
+   3.061,
+   "welcome"
+  ]
+ ],
+ "sixth": [
+  [
+   "Narrator",
+   "In Ayodhya, on the sixth night of Rama's exile, the king wakes at midnight.",
+   "kosala-sixth-0",
+   5.024,
+   "dark"
+  ],
+  [
+   "Dasharatha",
+   "Kausalya. Can you hear that water?",
+   "kosala-sixth-1",
+   2.804,
+   "ask"
+  ],
+  [
+   "Kausalya",
+   "There is no water here. It is the wick in the lamp.",
+   "kosala-sixth-2",
+   3.534,
+   "assure"
+  ],
+  [
+   "Dasharatha",
+   "Before we were married, I went hunting on the Sarayu. I was so proud of my ear.",
+   "kosala-sixth-3",
+   6.048,
+   "grief"
+  ],
+  [
+   "Dasharatha",
+   "I could hit a thing I could not see. That was what they praised me for.",
+   "kosala-sixth-4",
+   5.065,
+   "look"
+  ]
+ ],
+ "downpour": [
+  [
+   "Dasharatha",
+   "It was the season of rain. I left my chariot under a tree and waited by the river.",
+   "kosala-downpour-0",
+   6.475,
+   "dark"
+  ]
+ ],
+ "unseen": [
+  [
+   "Dasharatha",
+   "There, in the reeds. I thought I heard an elephant drinking.",
+   "kosala-unseen-0",
+   4.371,
+   "look"
+  ],
+  [
+   "Dasharatha",
+   "I drew my bow and let the arrow go.",
+   "kosala-unseen-1",
+   3.083,
+   "dark"
+  ],
+  [
+   "Ascetic",
+   "Who has shot me? I came here for water!",
+   "kosala-unseen-2",
+   2.655,
+   "grief"
+  ],
+  [
+   "Dasharatha",
+   "The bow fell out of my hands.",
+   "kosala-unseen-3",
+   2.539,
+   "fall"
+  ]
+ ],
+ "reeds": [
+  [
+   "Prince",
+   "I am Dasharatha. I heard the water. I thought there was an animal here.",
+   "kosala-reeds-0",
+   4.609,
+   "grief"
+  ],
+  [
+   "Ascetic",
+   "My mother and father are waiting. Neither of them can see. They cannot come to find me.",
+   "kosala-reeds-1",
+   5.364,
+   "warn"
+  ],
+  [
+   "Ascetic",
+   "That narrow path goes to our hut. Tell my father what you have done.",
+   "kosala-reeds-2",
+   4.01,
+   "show"
+  ],
+  [
+   "Ascetic",
+   "Please. Take the arrow out.",
+   "kosala-reeds-3",
+   2.014,
+   "ask"
+  ],
+  [
+   "Dasharatha",
+   "He looked at me once as I drew it out. Then he was gone.",
+   "kosala-reeds-4",
+   4.405,
+   "grief"
+  ]
+ ],
+ "parents": [
+  [
+   "Father",
+   "There you are, my son. Your mother thought you had stayed to play in the water.",
+   "kosala-parents-0",
+   4.882,
+   "welcome"
+  ],
+  [
+   "Mother",
+   "Why are you so quiet? Did we say something to hurt you?",
+   "kosala-parents-1",
+   3.447,
+   "ask"
+  ],
+  [
+   "Prince",
+   "I am the prince of Ayodhya. I mistook the sound of his pitcher for an elephant.",
+   "kosala-parents-2",
+   5.219,
+   "grief"
+  ],
+  [
+   "Prince",
+   "The arrow was mine. Your son is dead.",
+   "kosala-parents-3",
+   2.713,
+   "bow"
+  ],
+  [
+   "Father",
+   "You came here and told me yourself.",
+   "kosala-parents-4",
+   2.635,
+   "grief"
+  ],
+  [
+   "Mother",
+   "Give us your hands. Take us to him.",
+   "kosala-parents-5",
+   2.569,
+   "ask"
+  ]
+ ],
+ "lastwater": [
+  [
+   "Mother",
+   "Here is his hair. His face is wet.",
+   "kosala-lastwater-0",
+   2.687,
+   "grief"
+  ],
+  [
+   "Father",
+   "Every morning before dawn I heard you recite. What will wake me tomorrow?",
+   "kosala-lastwater-1",
+   4.896,
+   "grief"
+  ],
+  [
+   "Dasharatha",
+   "They gave him water, there on the riverbank. For a moment we heard his voice again.",
+   "kosala-lastwater-2",
+   5.792,
+   "pray"
+  ],
+  [
+   "Ascetic",
+   "Mother. Father. I am at peace. I have earned this by looking after you.",
+   "kosala-lastwater-3",
+   4.425,
+   "bless"
+  ],
+  [
+   "Father",
+   "Prince, you did this in ignorance. Even so, one day you too will die grieving for your son.",
+   "kosala-lastwater-4",
+   6.451,
+   "edict"
+  ]
+ ],
+ "breath": [
+  [
+   "Dasharatha",
+   "That is the sound I hear, Kausalya. The water going into his jar.",
+   "kosala-breath-0",
+   5.408,
+   "grief"
+  ],
+  [
+   "Dasharatha",
+   "Come closer. I can no longer see you.",
+   "kosala-breath-1",
+   3.125,
+   "ask"
+  ],
+  [
+   "Kausalya",
+   "My hand is here. Take it.",
+   "kosala-breath-2",
+   2.503,
+   "help"
+  ],
+  [
+   "Dasharatha",
+   "Rama. My son.",
+   "kosala-breath-3",
+   2.063,
+   "grief"
+  ],
+  [
+   "Narrator",
+   "At dawn the palace singers come to wake their king. He does not answer.",
+   "kosala-breath-4",
+   4.207,
+   "dark"
+  ]
+ ],
+ "silent": [
+  [
+   "Narrator",
+   "Messengers bring Bharata home from the west. He returns to a city without music.",
+   "kosala-silent-0",
+   5.143,
+   "dark"
+  ],
+  [
+   "Bharata",
+   "Usually you can hear the market from beyond the gates.",
+   "kosala-silent-1",
+   3.507,
+   "look"
+  ],
+  [
+   "Shatrughna",
+   "Even the palace windows are dark.",
+   "kosala-silent-2",
+   2.197,
+   "warn"
+  ]
+ ],
+ "waiting": [
+  [
+   "Dipika",
+   "Take this light, my prince. Your brother asked us to keep one burning for you.",
+   "kosala-waiting-0",
+   4.433,
+   "offer"
+  ],
+  [
+   "Bharata",
+   "Which brother? Where is Rama?",
+   "kosala-waiting-1",
+   2.673,
+   "ask"
+  ],
+  [
+   "Dipika",
+   "He left with Sita and Lakshmana. I saw them go.",
+   "kosala-waiting-2",
+   3.339,
+   "grief"
+  ],
+  [
+   "Shatrughna",
+   "Come. We must find Father.",
+   "kosala-waiting-3",
+   1.835,
+   "firm"
+  ]
+ ],
+ "ashes": [
+  [
+   "Bharata",
+   "Where is my father? Why are the lamps out in the street?",
+   "kosala-ashes-0",
+   3.719,
+   "ask"
+  ],
+  [
+   "Kaikeyi",
+   "He has gone, my son. The kingdom is yours. I sent Rama away so you could have it.",
+   "kosala-ashes-1",
+   5.094,
+   "edict"
+  ],
+  [
+   "Bharata",
+   "You thought I could sit on his throne? I will go to the forest and bring him back.",
+   "kosala-ashes-2",
+   4.968,
+   "grief"
+  ],
+  [
+   "Kaikeyi",
+   "Bharata, I asked for these gifts for you.",
+   "kosala-ashes-3",
+   2.571,
+   "ask"
+  ],
+  [
+   "Bharata",
+   "When I came home I had a father and an elder brother. Give them back to me.",
+   "kosala-ashes-4",
+   4.839,
+   "grief"
+  ]
+ ],
+ "innocence": [
+  [
+   "Kausalya",
+   "You have the kingdom. Will you at least let me go to my son?",
+   "kosala-innocence-0",
+   3.922,
+   "grief"
+  ],
+  [
+   "Bharata",
+   "Mother, by all I hold dear, I knew nothing of this.",
+   "kosala-innocence-1",
+   3.623,
+   "kneel"
+  ],
+  [
+   "Bharata",
+   "I came to put my head at my father's feet. There was no one in his room.",
+   "kosala-innocence-2",
+   4.516,
+   "grief"
+  ],
+  [
+   "Kausalya",
+   "Come here, child. Enough. I believe you.",
+   "kosala-innocence-3",
+   3.393,
+   "bless"
+  ]
+ ],
+ "mercy": [
+  [
+   "Narrator",
+   "After the funeral, the guards bring the queen's maid to the princes.",
+   "kosala-mercy-0",
+   3.869,
+   "dark"
+  ],
+  [
+   "Shatrughna",
+   "This is the woman who put it into her head. Look at what you have done!",
+   "kosala-mercy-1",
+   4.055,
+   "warn"
+  ],
+  [
+   "Bharata",
+   "Let her go. How could we face Rama again if you hurt her?",
+   "kosala-mercy-2",
+   3.89,
+   "firm"
+  ],
+  [
+   "Shatrughna",
+   "He would never forgive me.",
+   "kosala-mercy-3",
+   1.734,
+   "grief"
+  ]
+ ],
+ "council": [
+  [
+   "Vasishtha",
+   "Fourteen days have passed. The people wait for a king. The sacred waters are ready.",
+   "kosala-council-0",
+   5.984,
+   "show"
+  ],
+  [
+   "Bharata",
+   "And whose name was spoken when that water was drawn?",
+   "kosala-council-1",
+   3.625,
+   "ask"
+  ],
+  [
+   "Bharata",
+   "Put the jars in the first chariot. I will take them to my brother.",
+   "kosala-council-2",
+   4.435,
+   "vow"
+  ],
+  [
+   "Sumantra",
+   "I know the way as far as the Ganga. I will take you there.",
+   "kosala-council-3",
+   4.033,
+   "assure"
+  ]
+ ],
+ "shore": [
+  [
+   "Sumantra",
+   "Our banner has been seen. Guha's men are guarding the boats.",
+   "kosala-shore-0",
+   4.225,
+   "warn"
+  ],
+  [
+   "Bharata",
+   "Leave the army here. I will go to him on foot.",
+   "kosala-shore-1",
+   3.549,
+   "firm"
+  ]
+ ],
+ "intent": [
+  [
+   "Guha",
+   "Rama crossed this river with only his wife and brother. Why do you follow him with an army?",
+   "kosala-intent-0",
+   5.258,
+   "ask"
+  ],
+  [
+   "Bharata",
+   "I came to ask him to return. If he will let me, I will stay in the forest in his place.",
+   "kosala-intent-1",
+   5.763,
+   "vow"
+  ],
+  [
+   "Guha",
+   "You can have the kingdom just by staying home. And here you are, on foot.",
+   "kosala-intent-2",
+   4.496,
+   "welcome"
+  ],
+  [
+   "Bharata",
+   "Show me where he slept.",
+   "kosala-intent-3",
+   1.939,
+   "grief"
+  ]
+ ],
+ "ingudi": [
+  [
+   "Guha",
+   "He lay here under the tree. Lakshmana stood beside him all night.",
+   "kosala-ingudi-0",
+   4.368,
+   "show"
+  ],
+  [
+   "Bharata",
+   "The grass is still bent where his shoulders lay.",
+   "kosala-ingudi-1",
+   3.293,
+   "kneel"
+  ],
+  [
+   "Shatrughna",
+   "There is a thread of gold caught in it. From Sita's silk.",
+   "kosala-ingudi-2",
+   3.599,
+   "look"
+  ],
+  [
+   "Bharata",
+   "Then I will sleep as they sleep, and wear what they wear.",
+   "kosala-ingudi-3",
+   3.642,
+   "vow"
+  ]
+ ],
+ "fleet": [
+  [
+   "Guha",
+   "Your family will travel under the white canopy. My people will take the rest across.",
+   "kosala-fleet-0",
+   5.318,
+   "show"
+  ],
+  [
+   "Bharata",
+   "Let the mothers go aboard first.",
+   "kosala-fleet-1",
+   2.505,
+   "assure"
+  ],
+  [
+   "Narrator",
+   "At dawn, the boats cross the Ganga. Beyond the rivers, Bharata turns towards Chitrakuta.",
+   "kosala-fleet-2",
+   5.643,
+   "march"
+  ]
+ ],
+ "noise": [
+  [
+   "Sita",
+   "All the deer are running up the hill.",
+   "kosala-noise-0",
+   2.123,
+   "look"
+  ],
+  [
+   "Rama",
+   "Listen. Wheels and elephants. Lakshmana, climb high enough to see the road.",
+   "kosala-noise-1",
+   4.714,
+   "show"
+  ]
+ ],
+ "sal": [
+  [
+   "Sita",
+   "The dust is rising beyond those trees. Can you see what it is?",
+   "kosala-sal-0",
+   3.861,
+   "look"
+  ],
+  [
+   "Lakshmana",
+   "Not from here. Give me a moment.",
+   "kosala-sal-1",
+   2.144,
+   "assure"
+  ],
+  [
+   "Lakshmana",
+   "There! On the northern road.",
+   "kosala-sal-2",
+   1.907,
+   "show"
+  ]
+ ],
+ "standard": [
+  [
+   "Lakshmana",
+   "The tree of the royal house! It is Bharata. He has brought an army against us.",
+   "kosala-standard-0",
+   4.852,
+   "warn"
+  ],
+  [
+   "Rama",
+   "Lower the bow. What have you ever known Bharata to do that would make you fear him?",
+   "kosala-standard-1",
+   4.501,
+   "firm"
+  ],
+  [
+   "Lakshmana",
+   "I saw the dust. I thought of what his mother had done.",
+   "kosala-standard-2",
+   3.209,
+   "grief"
+  ],
+  [
+   "Rama",
+   "Then look again. He has left the army behind. He is coming to us on foot.",
+   "kosala-standard-3",
+   4.545,
+   "show"
+  ],
+  [
+   "Rama",
+   "There is Father's old elephant. Where is the white parasol? Come down, Lakshmana.",
+   "kosala-standard-4",
+   5.017,
+   "ask"
+  ]
+ ],
+ "search": [
+  [
+   "Bharata",
+   "Keep the chariots here. One wheel could destroy his garden.",
+   "kosala-search-0",
+   4.176,
+   "firm"
+  ],
+  [
+   "Sumantra",
+   "The sage said we would find them above the bend in the river.",
+   "kosala-search-1",
+   4.121,
+   "show"
+  ],
+  [
+   "Bharata",
+   "Shatrughna, come with me. See if you can find a path.",
+   "kosala-search-2",
+   3.839,
+   "ask"
+  ]
+ ],
+ "waymarks": [
+  [
+   "Shatrughna",
+   "A strip of bark. And another on the next tree.",
+   "kosala-waymarks-0",
+   2.939,
+   "look"
+  ],
+  [
+   "Bharata",
+   "Lakshmana ties that knot. He used to mark our way home when it grew dark.",
+   "kosala-waymarks-1",
+   5.031,
+   "smile"
+  ],
+  [
+   "Shatrughna",
+   "Look through the branches. Smoke!",
+   "kosala-waymarks-2",
+   2.239,
+   "show"
+  ]
+ ],
+ "brothers": [
+  [
+   "Bharata",
+   "Rama!",
+   "kosala-brothers-0",
+   1.288,
+   "grief"
+  ],
+  [
+   "Rama",
+   "Bharata? Shatrughna! Come here!",
+   "kosala-brothers-1",
+   2.471,
+   "welcome"
+  ],
+  [
+   "Rama",
+   "How did you find us?",
+   "kosala-brothers-2",
+   1.75,
+   "ask"
+  ]
+ ],
+ "meeting": [
+  [
+   "Bharata",
+   "Brother! I have been looking for the smoke of your fire since sunrise.",
+   "kosala-meeting-0",
+   4.223,
+   "kneel"
+  ],
+  [
+   "Rama",
+   "You have grown so thin. How is our father? Why have you left him alone?",
+   "kosala-meeting-1",
+   4.287,
+   "ask"
+  ],
+  [
+   "Bharata",
+   "He died, Rama. He called for you until he had no voice left.",
+   "kosala-meeting-2",
+   4.546,
+   "grief"
+  ],
+  [
+   "Rama",
+   "Father...",
+   "kosala-meeting-3",
+   1.389,
+   "fall"
+  ],
+  [
+   "Sita",
+   "Water, Lakshmana. Hold his shoulders.",
+   "kosala-meeting-4",
+   2.811,
+   "help"
+  ],
+  [
+   "Rama",
+   "I promised him I would come back.",
+   "kosala-meeting-5",
+   2.313,
+   "grief"
+  ],
+  [
+   "Bharata",
+   "Come down to the Mandakini with me. Let us give him water together.",
+   "kosala-meeting-6",
+   4.541,
+   "assure"
+  ]
+ ],
+ "bearers": [
+  [
+   "Lakshmana",
+   "I have crushed the fruit. This was all I could find.",
+   "kosala-bearers-0",
+   3.167,
+   "grief"
+  ],
+  [
+   "Rama",
+   "It is what his children eat. He will accept it from our hands.",
+   "kosala-bearers-1",
+   3.582,
+   "assure"
+  ],
+  [
+   "Rama",
+   "Sita, go first. Lakshmana, stay close to her. I will follow you both.",
+   "kosala-bearers-2",
+   4.775,
+   "show"
+  ]
+ ],
+ "ford": [
+  [
+   "Sumantra",
+   "Give me your hand, Rama. The bank drops away here.",
+   "kosala-ford-0",
+   3.838,
+   "help"
+  ],
+  [
+   "Rama",
+   "When you drove us out of the city I could still hear him calling you back.",
+   "kosala-ford-1",
+   3.969,
+   "grief"
+  ],
+  [
+   "Sumantra",
+   "I hear him every day.",
+   "kosala-ford-2",
+   2.053,
+   "grief"
+  ]
+ ],
+ "rites": [
+  [
+   "Rama",
+   "Father, this clear water is all I can bring you from the river.",
+   "kosala-rites-0",
+   3.881,
+   "offer"
+  ],
+  [
+   "Rama",
+   "Here is the fruit we eat in the forest. May it reach you wherever you are.",
+   "kosala-rites-1",
+   4.384,
+   "pray"
+  ]
+ ],
+ "widows": [
+  [
+   "Kausalya",
+   "Wait. Look at the grass by the water.",
+   "kosala-widows-0",
+   2.852,
+   "look"
+  ],
+  [
+   "Kausalya",
+   "My son has given his father a handful of crushed fruit. Is this what he lives on now?",
+   "kosala-widows-1",
+   5.525,
+   "grief"
+  ],
+  [
+   "Vasishtha",
+   "Come, Mother. They are waiting for you.",
+   "kosala-widows-2",
+   2.727,
+   "help"
+  ]
+ ],
+ "welcome": [
+  [
+   "Rama",
+   "Mother.",
+   "kosala-welcome-0",
+   1.023,
+   "kneel"
+  ],
+  [
+   "Kausalya",
+   "Come here, Sita. Let me hold you.",
+   "kosala-welcome-1",
+   2.927,
+   "help"
+  ],
+  [
+   "Sita",
+   "I am well, Mother. You should see the home Lakshmana made us.",
+   "kosala-welcome-2",
+   3.498,
+   "assure"
+  ],
+  [
+   "Kausalya",
+   "You are trying to comfort me. Even here.",
+   "kosala-welcome-3",
+   2.861,
+   "grief"
+  ]
+ ],
+ "plea": [
+  [
+   "Bharata",
+   "I never asked for the crown. The people have come to take you home. Hear them, Rama.",
+   "kosala-plea-0",
+   5.633,
+   "ask"
+  ],
+  [
+   "Rama",
+   "I hear them. And I can still hear our father making his promise.",
+   "kosala-plea-1",
+   3.727,
+   "recall"
+  ],
+  [
+   "Bharata",
+   "Let me take your place in the forest. You can go home today.",
+   "kosala-plea-2",
+   4.203,
+   "kneel"
+  ],
+  [
+   "Rama",
+   "I cannot give you my part of his word. Rule well for the years I owe him.",
+   "kosala-plea-3",
+   4.374,
+   "vow"
+  ]
+ ],
+ "counselors": [
+  [
+   "Vasishtha",
+   "Bharata, your brother will keep his word. Ask for his sandals. Let him rule through them.",
+   "kosala-counselors-0",
+   5.856,
+   "show"
+  ],
+  [
+   "Bharata",
+   "Fourteen years. I will count each morning until he returns.",
+   "kosala-counselors-1",
+   4.169,
+   "vow"
+  ]
+ ],
+ "sandals": [
+  [
+   "Bharata",
+   "Then put your feet upon these sandals. Give me something of yours to take home.",
+   "kosala-sandals-0",
+   5.224,
+   "present"
+  ],
+  [
+   "Rama",
+   "They will go with you. Look after our mothers, Bharata. Be gentle with Kaikeyi.",
+   "kosala-sandals-1",
+   4.761,
+   "step"
+  ],
+  [
+   "Bharata",
+   "For fourteen years I will live outside the city. When you return, the kingdom will be yours.",
+   "kosala-sandals-2",
+   6.043,
+   "lift"
+  ]
+ ],
+ "parting": [
+  [
+   "Rama",
+   "Go in peace. Give my love to everyone at home.",
+   "kosala-parting-0",
+   3.161,
+   "bless"
+  ],
+  [
+   "Bharata",
+   "Come, Shatrughna. We will take them to Nandigrama.",
+   "kosala-parting-1",
+   4.021,
+   "assure"
+  ]
+ ],
+ "outskirts": [
+  [
+   "Narrator",
+   "Bharata brought his mothers home to Ayodhya. He asked to live beyond its walls.",
+   "kosala-outskirts-0",
+   4.849,
+   "narrate"
+  ],
+  [
+   "Bharata",
+   "We will hear the people at Nandigrama. Take me there, Sumantra.",
+   "kosala-outskirts-1",
+   4.401,
+   "firm"
+  ]
+ ],
+ "ground": [
+  [
+   "Shatrughna",
+   "The ministers have come, and the people behind them. Where shall I put the seat?",
+   "kosala-ground-0",
+   4.613,
+   "ask"
+  ],
+  [
+   "Bharata",
+   "Under the trees. Any man or woman should be able to walk up to it.",
+   "kosala-ground-1",
+   4.497,
+   "show"
+  ]
+ ],
+ "consecrate": [
+  [
+   "Bharata",
+   "The kingdom belongs to Rama. Hold the canopy over his sandals.",
+   "kosala-consecrate-0",
+   4.523,
+   "vow"
+  ],
+  [
+   "Sumantra",
+   "My prince, people from the river road are here.",
+   "kosala-consecrate-1",
+   3.168,
+   "ask"
+  ]
+ ],
+ "milk": [
+  [
+   "Dipika",
+   "The little ones at the river steps are hungry. Our stores ran out while we were away.",
+   "kosala-milk-0",
+   4.512,
+   "ask"
+  ],
+  [
+   "Bharata",
+   "What do they need tonight?",
+   "kosala-milk-1",
+   2.005,
+   "ask"
+  ],
+  [
+   "Dipika",
+   "Milk. My mother has jars enough for every household.",
+   "kosala-milk-2",
+   3.495,
+   "show"
+  ],
+  [
+   "Shatrughna",
+   "I saw a herd on the pasture. The man with it knew our brother.",
+   "kosala-milk-3",
+   3.741,
+   "look"
+  ]
+ ],
+ "pasture": [
+  [
+   "Trijata",
+   "Every one of these cows was a gift from Rama. I can spare the milk. How will you carry it?",
+   "kosala-pasture-0",
+   6.36,
+   "ask"
+  ],
+  [
+   "Shatrughna",
+   "We have a boat by the landing, or we could take the jars by cart.",
+   "kosala-pasture-1",
+   3.857,
+   "show"
+  ]
+ ],
+ "landing": [
+  [
+   "Bharata",
+   "Take the river. Put straw between the jars so they do not break.",
+   "kosala-landing-0",
+   4.219,
+   "firm"
+  ],
+  [
+   "Dipika",
+   "I know the landing. I will go with them.",
+   "kosala-landing-1",
+   2.685,
+   "assure"
+  ]
+ ],
+ "wagon": [
+  [
+   "Bharata",
+   "Let the chariot carry the jars. Sumantra, take the road by the fields.",
+   "kosala-wagon-0",
+   5.079,
+   "show"
+  ],
+  [
+   "Sumantra",
+   "I have driven kings. I can take a little milk to the children.",
+   "kosala-wagon-1",
+   4.31,
+   "smile"
+  ]
+ ],
+ "distribute": [
+  [
+   "Dipika",
+   "Mother, here. Take the first bowl to the children.",
+   "kosala-distribute-0",
+   3.089,
+   "offer"
+  ],
+  [
+   "Bharata",
+   "Save some for yourself, too. I remember who kept a lamp burning for us.",
+   "kosala-distribute-1",
+   4.766,
+   "assure"
+  ]
+ ],
+ "report": [
+  [
+   "Shatrughna",
+   "The milk reached them before nightfall. No one has asked for payment.",
+   "kosala-report-0",
+   4.166,
+   "smile"
+  ],
+  [
+   "Bharata",
+   "Rama, the cattle you gave to one family have fed a whole street.",
+   "kosala-report-1",
+   4.42,
+   "recall"
+  ]
+ ],
+ "regent": [
+  [
+   "Narrator",
+   "At Nandigrama, Bharata gives the place of honour to Rama's sandals.",
+   "kosala-regent-0",
+   4.599,
+   "throne"
+  ],
+  [
+   "Bharata",
+   "Bring the first petition here. Let my brother hear it before I do.",
+   "kosala-regent-1",
+   4.486,
+   "bow"
+  ]
+ ],
+ "empty": [
+  [
+   "Narrator",
+   "The throne in Ayodhya remains empty.",
+   "kosala-empty-0",
+   2.71,
+   "last"
+  ]
+ ],
+ "walk_quay": [
+  [
+   "Lakshmana",
+   "That woman at the steps. She carried you on her hip once.",
+   "kosala-walk_quay-0",
+   3.232,
+   "warm"
+  ],
+  [
+   "Rama",
+   "She still calls me little prince.",
+   "kosala-walk_quay-1",
+   2.228,
+   "warm"
+  ]
+ ],
+ "walk_flowers": [
+  [
+   "Lakshmana",
+   "Do you remember hiding under those flower carts?",
+   "kosala-walk_flowers-0",
+   3.039,
+   "warm"
+  ],
+  [
+   "Rama",
+   "Until you sneezed. Half the market heard you.",
+   "kosala-walk_flowers-1",
+   3.022,
+   "warm"
+  ]
+ ],
+ "walk_summons": [
+  [
+   "Lakshmana",
+   "Perhaps Father has changed the hour of the ceremony.",
+   "kosala-walk_summons-0",
+   3.208,
+   "tender"
+  ],
+  [
+   "Rama",
+   "Last night he kept calling me back each time I bowed to leave.",
+   "kosala-walk_summons-1",
+   3.829,
+   "tender"
+  ]
+ ],
+ "walk_promise": [
+  [
+   "Lakshmana",
+   "Say the word and I will hold the gates for you.",
+   "kosala-walk_promise-0",
+   2.975,
+   "resolve"
+  ],
+  [
+   "Rama",
+   "And whose sons would you have to fight at those gates?",
+   "kosala-walk_promise-1",
+   2.912,
+   "tender"
+  ],
+  [
+   "Lakshmana",
+   "I know them all.",
+   "kosala-walk_promise-2",
+   1.215,
+   "loss"
+  ]
+ ],
+ "walk_lamp": [
+  [
+   "Rama",
+   "How do I tell Sita?",
+   "kosala-walk_lamp-0",
+   1.919,
+   "loss"
+  ],
+  [
+   "Lakshmana",
+   "She will know before you speak.",
+   "kosala-walk_lamp-1",
+   1.929,
+   "tender"
+  ]
+ ],
+ "walk_staff": [
+  [
+   "Sita",
+   "How many cows were you ready to part with?",
+   "kosala-walk_staff-0",
+   2.474,
+   "warm"
+  ],
+  [
+   "Rama",
+   "All of them. Did you see how he held that staff?",
+   "kosala-walk_staff-1",
+   3.017,
+   "warm"
+  ]
+ ],
+ "walk_market": [
+  [
+   "Sita",
+   "The flowers are still fresh.",
+   "kosala-walk_market-0",
+   1.889,
+   "tender"
+  ],
+  [
+   "Rama",
+   "When Bharata comes home, they will need fresh ones.",
+   "kosala-walk_market-1",
+   3.03,
+   "tender"
+  ]
+ ],
+ "walk_steps": [
+  [
+   "Sita",
+   "Will the potters keep their place on the steps?",
+   "kosala-walk_steps-0",
+   2.559,
+   "tender"
+  ],
+  [
+   "Rama",
+   "Yes. When Bharata comes home, he will see them there.",
+   "kosala-walk_steps-1",
+   3.335,
+   "tender"
+  ]
+ ],
+ "walk_gate": [
+  [
+   "Lakshmana",
+   "Shall I go back and see how Father fares?",
+   "kosala-walk_gate-0",
+   2.602,
+   "loss"
+  ],
+  [
+   "Rama",
+   "If you turn back, I think I will too.",
+   "kosala-walk_gate-1",
+   2.545,
+   "loss"
+  ]
+ ],
+ "walk_horses": [
+  [
+   "Sita",
+   "One of the mares kept looking back at the chariot.",
+   "kosala-walk_horses-0",
+   2.795,
+   "warm"
+  ],
+  [
+   "Rama",
+   "She knows which side Sumantra keeps the grain on.",
+   "kosala-walk_horses-1",
+   3.115,
+   "warm"
+  ]
+ ],
+ "walk_forest": [
+  [
+   "Sita",
+   "Lakshmana, if you find a tree you know, tell me its name.",
+   "kosala-walk_forest-0",
+   3.239,
+   "warm"
+  ],
+  [
+   "Lakshmana",
+   "Then I hope you are in no hurry.",
+   "kosala-walk_forest-1",
+   2.207,
+   "warm"
+  ]
+ ],
+ "walk_figs": [
+  [
+   "Rama",
+   "You left the best figs on the tree.",
+   "kosala-walk_figs-0",
+   2.379,
+   "warm"
+  ],
+  [
+   "Sita",
+   "The birds showed us where to look. They deserve a share.",
+   "kosala-walk_figs-1",
+   3.215,
+   "warm"
+  ]
+ ],
+ "walk_deer": [
+  [
+   "Lakshmana",
+   "The meat will keep until morning if I roast it now.",
+   "kosala-walk_deer-0",
+   3.487,
+   "warm"
+  ],
+  [
+   "Rama",
+   "Leave the fire to me. Rest your feet.",
+   "kosala-walk_deer-1",
+   2.707,
+   "tender"
+  ]
+ ],
+ "walk_banyan": [
+  [
+   "Sita",
+   "How shall I know the tree he spoke of?",
+   "kosala-walk_banyan-0",
+   2.315,
+   "warm"
+  ],
+  [
+   "Lakshmana",
+   "Look for the branches that reach all the way to the ground.",
+   "kosala-walk_banyan-1",
+   3.477,
+   "warm"
+  ]
+ ],
+ "walk_roof": [
+  [
+   "Sita",
+   "Bring the broad leaves. I can lay one over the other like tiles.",
+   "kosala-walk_roof-0",
+   3.859,
+   "warm"
+  ],
+  [
+   "Lakshmana",
+   "Then we may sleep through the rain after all.",
+   "kosala-walk_roof-1",
+   2.515,
+   "warm"
+  ]
+ ],
+ "walk_silence": [
+  [
+   "Shatrughna",
+   "Even the children have gone indoors.",
+   "kosala-walk_silence-0",
+   2.246,
+   "tender"
+  ],
+  [
+   "Bharata",
+   "At dawn they used to race our horses to the gate.",
+   "kosala-walk_silence-1",
+   3.285,
+   "loss"
+  ]
+ ],
+ "walk_father": [
+  [
+   "Bharata",
+   "Why did the messengers say so little?",
+   "kosala-walk_father-0",
+   2.784,
+   "tender"
+  ],
+  [
+   "Shatrughna",
+   "They rode through the night. I thought they were tired.",
+   "kosala-walk_father-1",
+   2.937,
+   "tender"
+  ]
+ ],
+ "walk_water": [
+  [
+   "Shatrughna",
+   "If Rama will not come back, what will you tell the people?",
+   "kosala-walk_water-0",
+   3.461,
+   "tender"
+  ],
+  [
+   "Bharata",
+   "I have been asking myself that since I left our mother's room.",
+   "kosala-walk_water-1",
+   4.139,
+   "loss"
+  ]
+ ],
+ "walk_dust": [
+  [
+   "Lakshmana",
+   "The sound is getting nearer. There must be hundreds of them.",
+   "kosala-walk_dust-0",
+   3.413,
+   "alarm"
+  ],
+  [
+   "Rama",
+   "Get a clear look at their banner before you judge them.",
+   "kosala-walk_dust-1",
+   2.976,
+   "resolve"
+  ]
+ ],
+ "walk_jars": [
+  [
+   "Dipika",
+   "Let me put the jars in the shade until the milk comes.",
+   "kosala-walk_jars-0",
+   3.201,
+   "warm"
+  ],
+  [
+   "Bharata",
+   "How many families are waiting?",
+   "kosala-walk_jars-1",
+   2.409,
+   "tender"
+  ],
+  [
+   "Dipika",
+   "By the time we get there, the whole street.",
+   "kosala-walk_jars-2",
+   2.369,
+   "warm"
+  ]
+ ]
+}

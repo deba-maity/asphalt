@@ -214,10 +214,10 @@ func menu() -> void:
 	var box:=stack(77,72,525)
 	var k:=label("R A M A Y A N A",23,GOLD,true)
 	box.add_child(k)
-	var big:=label("Mithila" if director.mithila_preview else "The Bow and\nthe Bough",57,CREAM,true)
+	var big:=label("The Bow and the Bough" if director.mithila_preview else "The Bow and\nthe Bough",35 if director.mithila_preview else 57,CREAM,true)
 	big.add_theme_constant_override("line_spacing",-10)
 	box.add_child(big)
-	if director.mithila_preview: box.add_child(label("Chapter I  ·  The promise at Mithila",24,CREAM))
+	if director.mithila_preview: box.add_child(label("Chapters I & II    ·    Mithila to exile",24,CREAM))
 	var gap:=Control.new()
 	gap.custom_minimum_size.y=12
 	box.add_child(gap)
@@ -226,10 +226,17 @@ func menu() -> void:
 	buttons.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	buttons.add_theme_constant_override("separation",8)
 	box.add_child(buttons)
-	if director.can_continue():
-		buttons.add_child(button("Continue journey",director.resume_journey,true))
-		buttons.add_child(button("Begin in Mithila",director.new_journey))
-	else: buttons.add_child(button("Begin in Mithila",director.new_journey,true))
+	var in_exile:bool=director.mithila_preview and director.profile.ayodhya.get("area","") in director.KOSALA.AREAS
+	var in_mithila:bool=director.can_continue()
+	if in_exile:
+		buttons.add_child(button(director.KOSALA.caption(director),director.KOSALA.begin.bind(director),true))
+	if in_mithila:
+		buttons.add_child(button("Continue Mithila" if in_exile else "Continue journey",director.resume_journey,not in_exile))
+	buttons.add_child(button("Begin in Mithila",director.new_journey,not in_exile and not in_mithila))
+	if director.mithila_preview and not in_exile:
+		buttons.add_child(button(director.KOSALA.caption(director),director.KOSALA.begin.bind(director)))
+	if director.mithila_preview and not director.profile.ayodhya.get("solved",{}).get("visits",{}).is_empty():
+		buttons.add_child(button("Revisit a place",director.KOSALA.VISITS.open.bind(director)))
 	if director.mithila_preview and director.profile.checkpoint=="end":
 		buttons.add_child(button("Watch the wedding",director.replay.bind("wedding")))
 	if not director.mithila_preview:
@@ -238,12 +245,17 @@ func menu() -> void:
 		buttons.add_child(button("Lanka rooftop trial",director.rooftop_trial))
 	buttons.add_child(button("Display and sound",func(): director.settings(false)))
 	if director.mithila_preview and (director.force_touch or DisplayServer.is_touchscreen_available()):
-		buttons.add_theme_constant_override("separation",14)
+		var crowded:=buttons.get_child_count()>=5
+		buttons.add_theme_constant_override("separation",9 if crowded else 14)
 		for key: Button in buttons.get_children():
-			key.custom_minimum_size.y=72.
+			key.custom_minimum_size.y=63. if crowded else 72.
 			key.add_theme_font_size_override("font_size",23)
 	if not OS.has_feature("web"): buttons.add_child(button("Quit",director.quit_game))
-	var footer:=label("THE BOW AND THE BOUGH" if director.mithila_preview else "VALMIKI’S RAMAYANA    /    BOOKS I–III",14,MUTE)
+	var summary:="THE BOW AND THE BOUGH" if director.mithila_preview else "VALMIKI’S RAMAYANA    /    BOOKS I–III"
+	if in_exile:
+		var stop:Array=preload("res://mithila/space/kosala/atlas.gd").KEY[director.profile.ayodhya.area]
+		summary="CHAPTER II   ·   "+stop[0].to_upper()+"   /   "+stop[1]
+	var footer:=label(summary,16 if in_exile else 14,MUTE)
 	pin(footer,safe,0,1,1,1,Vector4(78,-53,-200,-26))
 	var credit:=button("Credits",credits)
 	credit.add_theme_font_size_override("font_size",16)
@@ -329,7 +341,7 @@ func settings(paused: bool) -> void:
 		b.button_group=group
 		b.button_pressed=i==director.profile.quality
 		levels.add_child(b)
-	col.add_child(label(["Mithila up to 648p · projected character shadows","Mithila up to 900p · moving sun shadows","Mithila up to 1080p · sun shadows and antialiasing"][director.profile.quality],17,MUTE))
+	col.add_child(label(["Up to 648p · projected character shadows","Up to 900p · moving sun shadows","Up to 1080p · sun shadows and antialiasing"][director.profile.quality],17,MUTE))
 	col.add_child(label("Gameplay frame rate",19,GOLD))
 	var caps:=HBoxContainer.new()
 	col.add_child(caps)
@@ -512,7 +524,7 @@ func mithila_end() -> void:
 	scene_bg()
 	backdrop.texture=load(preload("res://mithila/catalog.gd").plate("wedding",director.profile.quality))
 	shade(.88,true)
-	var box:=stack(78,97,580)
+	var box:=stack(78,62,580)
 	box.add_child(label("Mithila",24,GOLD,true))
 	box.add_child(label("The promise fulfilled",48,CREAM,true))
 	box.add_child(label("Chapter 1 complete",22,CREAM))
@@ -527,7 +539,10 @@ func mithila_end() -> void:
 		var played:=int(travel.get("play",director.played_seconds) if not director.route_data else director.played_seconds)
 		var film_time:=int(travel.get("film",director.directed_seconds) if not director.route_data else director.directed_seconds)
 		box.add_child(label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film_time/60,film_time%60],19,MUTE))
-	var restart:=button("Replay Mithila",director.new_journey if director.mithila_preview else director.replay.bind("road"),true)
+	if director.mithila_preview:
+		var onward:Button=button("Continue to Ayodhya",director.KOSALA.begin.bind(director),true)
+		box.add_child(onward)
+	var restart:=button("Replay Mithila",director.new_journey if director.mithila_preview else director.replay.bind("road"),not director.mithila_preview)
 	box.add_child(restart)
 	if director.mithila_preview: box.add_child(button("Watch the wedding",director.replay.bind("wedding")))
 	box.add_child(button("Return to title",director.show_menu))
@@ -663,6 +678,12 @@ func pause_page() -> void:
 	c.add_child(button("Retry checkpoint",director.retry))
 	c.add_child(button("Display and sound",func(): director.settings(true)))
 	c.add_child(button("Return to title",director.show_menu))
+	if director.walk and director.walk.has_method("add_journal"):
+		if not director.campaign_save:c.add_child(label("Revisit   ·   Main save unchanged",18,MUTE))
+		if director.walk.touch:
+			for child in c.get_children():
+				if child is Button:child.custom_minimum_size.y=69.
+		director.walk.add_journal(self)
 	initial_focus.grab_focus()
 
 func ending() -> void:

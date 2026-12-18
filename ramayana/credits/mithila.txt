@@ -7,6 +7,17 @@ The walkable palace, river garden, wedding pavilion, costume details and lightin
 The voice track was produced offline with Kokoro. The outdoor soundscape includes edited wind, birds and river recordings from Park Ambiences by Thimras (CC0).
 https://opengameart.org/content/park-ambiences
 
+AYODHYA · THE EMPTY THRONE
+
+Adapted from the Ayodhya Kanda of Valmiki’s Ramayana. The dialogue, the potters’ household and the milk delivery at Nandigrama were written for the game. The spoken performances use Kokoro. The forest and palace scenes use the same cast, animation and landscape sources credited above.
+
+Field recordings · CC0 1.0
+Cow and calf by Félix Blume, mastered by Adriana Santiago. Edited for the herds at the Sarayu and Nandigrama.
+https://freesound.org/people/felix.blume/sounds/391026/
+Horse Snort.wav by black_trillium. Two excerpts accompany Sumantra’s horses.
+https://freesound.org/people/black_trillium/sounds/397236/
+https://creativecommons.org/publicdomain/zero/1.0/
+
 Story reference  https://valmikiramayan.net
 MakeHuman  https://github.com/makehumancommunity
 Microsoft Rocketbox  https://github.com/microsoft/Microsoft-Rocketbox

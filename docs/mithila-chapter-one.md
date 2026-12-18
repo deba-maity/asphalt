@@ -2,7 +2,7 @@
 
 [Latest Chapter I character work, recordings and test results](mithila-cast.md)
 
-The original chapter release notes follow. The browser and Windows links open the latest build.
+The original release notes follow. The current [two-chapter release](ayodhya.md) opens with separate choices for Mithila and Ayodhya. Mithila now has 15 objectives. The original 42-objective route, puzzle list and timings below are historical.
 
 [Play Chapter I](https://deba-maity.github.io/asphalt/ramayana/) · [Campaign plan](ramayana-campaign-plan.md) · [Local comparison](../exports/ramayana-evidence/mithila-review/index.html) · [Download the review as a ZIP](../exports/ramayana-evidence/Mithila-before-and-after.zip) · [Windows ZIP](../exports/Mithila-Windows.zip)
 

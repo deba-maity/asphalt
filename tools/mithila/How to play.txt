@@ -1,8 +1,20 @@
 RAMAYANA
-Chapter I · The promise at Mithila
+The Bow and the Bough
+Chapters I and II
 
 Extract the folder and open Mithila.exe to play offline on Windows.
 The browser edition is at https://deba-maity.github.io/asphalt/ramayana/
+
+PLAY THE STORY
+
+Choose Chapter II at the title to go straight to Ayodhya, or finish the
+wedding in Chapter I and choose Continue to Ayodhya. Each chapter has
+its own checkpoint. You can leave a chapter and return to it later.
+Choose Revisit a place to try an earlier part of Chapter II without
+changing your save. Return to the title and choose Continue Ayodhya
+to pick up your main journey.
+
+CHAPTER I  ·  THE PROMISE AT MITHILA
 
 Choose Begin in Mithila. Walk toward the gate or choose Skip scene.
 Practise on three straw targets or choose Skip practice. Each first hit
@@ -15,6 +27,39 @@ to drain the causeway. On the far shore, stop at the brass line and choose
 Moving target for an optional challenge. Aim ahead of the swinging board.
 Land three hits or leave the range whenever you like. The gold trail
 always leads toward the next story objective.
+
+CHAPTER II  ·  THE EMPTY THRONE
+
+Start with Rama above the south gate. The gold trail shows the way to
+your next meeting. At a fork, open Map and select a numbered trail.
+Walk to either destination and interact to commit your choice. The
+road you clear for the coronation matters on the way out. Travel map
+shows the brothers’ journeys. Local map returns to the nearby paths.
+
+Lookouts         Drag the view or use WASD. Follow the pointer and
+                 hold the landmark in the ring for a moment.
+Archery          Lead the moving target. You can return for another
+                 round at the captain's line before leaving the city.
+Herd             Walk behind the calves. Give them room to move.
+Chariot or boat  W goes forward, S backs up. Steer with A and D.
+                 Follow the route around bends and avoid shoals.
+                 The green arrow shows the current. Steer into it.
+                 Drag to look. V centres the view. Return to route
+                 brings you back to the last bend you passed.
+Forest           Pick three ripe red figs or approach the stag quietly.
+                 Stop if it startles. Raise the bow when close enough.
+                 Choose Other path or press F to change plans.
+Companions       Keep close to the water bearers. Lead the parents
+                 along the marked path. You cannot roll with a load.
+
+Pause to read The story so far. Use Earlier or Later to turn the page.
+Listen plays the lines on that page. Resume returns to the exact spot
+you paused, including mid-sentence. The map pauses road conversations.
+
+On touch, drag on the left to steer a vehicle and on the right to look.
+Tap a ripe fig to pick it. At a lookout you can drag across the screen.
+
+CONTROLS
 
 Move                 WASD or arrow keys
 Sprint               Hold Shift while moving
@@ -37,11 +82,15 @@ a target to shoot, or aim with a drag and release your finger.
 
 On a gamepad, move with the left stick and look with the right. Click
 the right stick to centre. Push the left stick fully to sprint. Press B
-to roll. Cross the narrow stepping stones at walking pace. At the range, aim with the left stick and
-hold A to draw, then release to shoot.
+to roll. Cross the narrow stepping stones at walking pace. At the range,
+aim with the left stick and hold A to draw, then release to shoot.
 
-Continue journey resumes the last checkpoint. The Windows and browser
-editions save separately. Watch the wedding replays the ending.
-Replay Mithila starts a new journey and replaces the previous checkpoint.
+SAVING AND PERFORMANCE
+
+Continue journey or Continue Mithila resumes Chapter I. Continue Ayodhya
+resumes Chapter II. Retry checkpoint returns to the start of the current
+objective. Replay Ayodhya starts over in Chapter II. Watch the wedding
+replays the ending of Chapter I. Windows and browser saves are separate.
 
 Use Display and sound to switch between Smooth, HD and Ultra HD.
+Start with Smooth, 30 FPS and adaptive resolution on a slower device.

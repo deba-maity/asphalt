@@ -1,0 +1,145 @@
+extends RefCounted
+# Each member of the household has a fitted silhouette, bone-mounted
+# accessories and a facial structure local to this role. The neutral
+# portraits retain their speech, gaze and eyelid animations.
+const SHAPES:={
+	"prince":[Vector4(.11,.046,.007,.003),Vector4(.068,.002,.006,2),Vector3(1.036,1.104,1.097)],
+	"ascetic":[Vector4(-.039,.056,.002,.003),Vector4(.09,-.001,.011,3),Vector3(.94,.954,.918)],
+	"father":[Vector4(.074,.048,.002,.002),Vector4(1.,-.009,.013,1),Vector3(.826,.894,.841)],
+	"mother":[Vector4(.049,.044,.003,.002),Vector4(.983,-.005,.015,1),Vector3(.891,.848,.811)],
+	# Jaw, cheek, bridge and chin. The second vector defines the age
+	# lines, brow, temple width and type of forehead marking.
+	"kaikeyi":[Vector4(.053,.094,.0039,.001),Vector4(.36,.0015,-.013,1),Vector3(1.058,1.01,.974)],
+	"kausalya":[Vector4(.087,.119,-.0017,.0029),Vector4(.62,-.0018,.015,1),Vector3(1.103,1.077,1.061)],
+	"manthara":[Vector4(-.071,.117,.0062,.0054),Vector4(.97,.003,.039,0),Vector3(.883,.881,.865)],
+	"potter":[Vector4(.091,.116,.0032,.004),Vector4(.731,-.0016,.029,1),Vector3(.933,.874,.842)],
+	"dipika":[Vector4(-.112,.032,-.0022,-.0007),Vector4(.0,-.001,.0,1),Vector3(.931,.943,.966)],
+	"guha":[Vector4(.117,.119,.004,.002),Vector4(.27,.003,.019,3),Vector3(.769,.706,.689)],
+	"ferryman":[Vector4(.064,.109,.003,.005),Vector4(.48,.001,.019,3),Vector3(.911,.841,.772)],
+	"pilot":[Vector4(-.084,.043,.001,.004),Vector4(.18,.002,-.012,0),Vector3(.821,.827,.802)],
+	"sumantra":[Vector4(.063,-.026,.005,.005),Vector4(.915,.0021,-.004,3),Vector3(.946,.92,.9)],
+	"warden":[Vector4(.068,.047,.003,.002),Vector4(.39,.0021,.0,0),Vector3(.914,.93,.923)],
+	"bharata":[Vector4(-.057,.023,.001,.001),Vector4(.0,.0008,-.017,2),Vector3(1.076,1.112,1.132)],
+	"trijata":[Vector4(-.06,.101,.003,.004),Vector4(.95,-.0008,.014,0),Vector3(.92,.855,.763)],
+	"shatrughna":[Vector4(.024,-.053,.0027,.002),Vector4(.0,-.003,.013,2),Vector3(1.019,.978,.941)],
+	"vasishtha":[Vector4(.057,.084,.0026,.0047),Vector4(1.,-.002,.011,3),Vector3(.923,.951,.938)],
+	"valmiki":[Vector4(-.055,.09,.008,.002),Vector4(1.,-.007,.007,3),Vector3(1.027,.982,.92)],
+	"bharadvaja":[Vector4(.088,.036,-.002,.003),Vector4(.95,.002,.019,2),Vector3(.957,.933,.943)]
+}
+const SIZE:={
+	"prince":Vector3(1.079,1.042,1.131),"ascetic":Vector3(1.019,.968,.992),
+	"father":Vector3(.989,.941,.977),"mother":Vector3(1.034,.904,1.054),
+	"valmiki":Vector3(1.117,1.034,1.034),
+	"shatrughna":Vector3(1.013,.969,1.021),"vasishtha":Vector3(1.052,.966,.977),
+	"kaikeyi":Vector3(1.09,.987,1.02), "manthara":Vector3(1.085,.904,1.012),
+	"potter":Vector3(1.138,.911,1.02),"kausalya":Vector3(1.118,.975,1.047),"dipika":Vector3(.981,.925,.959),
+	"guha":Vector3(1.186,1.059,1.111),"sumantra":Vector3(1.041,.968,1.028),
+	"warden":Vector3(1.094,1.014,1.068),"bharata":Vector3(1.092,1.026,1.061),
+	"trijata":Vector3(1.031,.962,.992),"pilot":Vector3(1.067,.978,1.051),"ferryman":Vector3(1.12,1.011,1.072),"bharadvaja":Vector3(1.039,.982,1.012)
+}
+const SILVER:={"father":.984,"mother":.951,"valmiki":.951,"vasishtha":1.,"potter":.68,"trijata":.77,"manthara":.88,"sumantra":.86,"kausalya":.381,"kaikeyi":.087,"guha":.177,"warden":.093,"bharadvaja":.73}
+const HEADS:={"prince":"younger_band","mother":"nurse","shatrughna":"younger_band","bharata":"prince","kaikeyi":"kekaya","kausalya":"koshala","manthara":"nurse","guha":"river_lord","pilot":"river_turban","sumantra":"driver"}
+const GEMS:={"prince":"prince_chain","ascetic":"river_beads","kaikeyi":"ruby_torque","kausalya":"pearls","bharata":"prince_chain","guha":"river_beads"}
+const SILK:={
+	"prince":["99621c","264951"],"mother":["8f6649","583627"],
+	"shatrughna":["326359","e5c580"],"vasishtha":["d6b977","ece5be"],
+	"potter":["285349","a66121"],
+	"trijata":["ded1a6","774523"],
+	"dipika":["d97822","914221"],"kaikeyi":["92123d","361645"],"kausalya":["eab86c","78251e"],
+	"manthara":["56444b","372637"],"guha":["1b4c41","874c25"],"warden":["98231f","d9b76d"],
+	"sumantra":["723626","e1aa60"],"bharata":["153e80","9e4525"],"pilot":["904522","e5c285"],"ferryman":["245c62","ceb463"]
+}
+
+static func hue(code:String) -> Vector3:
+	var col:=Color(code)
+	return Vector3(col.r,col.g,col.b)
+
+static func outfit(id:String,world,props) -> void:
+	var who=world.actors[id]
+	who.name=id.capitalize()
+	# The archers set their arms down before greeting their brothers.
+	if id in ["rama","lakshmana","shatrughna","ascetic"] and props.w.area in ["brothers","paduka","nandigrama","monsoon"]:
+		var gear:Node3D=who.find_child("RiverKit",true,false)
+		if gear:gear.hide()
+	if id in ["rama","lakshmana"]:
+		if props.w.area not in ["ayodhya","farewell","sarayu","departure"]:forest_clothing(who)
+		return
+	if id not in SHAPES:return
+	var silvery:float=SILVER.get(id,.0)
+	var size:Vector3=SIZE[id]
+	who.scale*=size
+	who.portrait.scale*=Vector3((1.+size.x*.065)/size.x,1.0,1.)
+	var portrait:=who.portrait.material_override as ShaderMaterial
+	portrait.set_shader_parameter("sculpted",true)
+	portrait.set_shader_parameter("face_shape",SHAPES[id][0])
+	portrait.set_shader_parameter("expression_lines",SHAPES[id][1])
+	portrait.set_shader_parameter("skin_filter",SHAPES[id][2])
+	if who.facial_hair:
+		who.facial_hair.fibre.set_shader_parameter("grey",silvery)
+	if id=="warden":
+		var cloth=preload("res://mithila/space/promise/crest.gd").new().make(world.pigments,true)
+		who.portrait.add_child(cloth)
+	if id in HEADS:
+		var veil=props.part(HEADS[id],who.portrait,Vector3.ZERO,.0,false)
+		if id=="bharata":
+			who.set_meta("royal_attire",[veil])
+			var hair=props.part("prince_matted",who.portrait,Vector3.ZERO,.0,false)
+			hair.hide()
+			who.set_meta("matted",hair)
+		veil.scale=Vector3(.976,.94,.99) if id in ["kausalya","manthara"] else Vector3.ONE
+	if id in GEMS:
+		var base:=BoneAttachment3D.new()
+		who.rig.add_child(base)
+		base.bone_name="spine_03"
+		var gem:MeshInstance3D=props.part(GEMS[id],base,Vector3.ZERO,.0,false)
+		if id=="bharata":who.get_meta("royal_attire").append(gem)
+		gem.transform=who.rig.get_bone_global_rest(base.bone_idx).affine_inverse()
+	for mesh:MeshInstance3D in who.find_children("*","MeshInstance3D",true,false):
+		if not mesh.mesh:continue
+		for i in mesh.mesh.get_surface_count():
+			var mat:=mesh.get_active_material(i) as ShaderMaterial
+			if not mat or not mat.shader:continue
+			var kind:=mat.shader.resource_path.get_file()
+			match kind:
+				"brocade.gdshader":
+					if not SILK.has(id):continue
+					var a:=hue(SILK[id][0])
+					var b:=hue(SILK[id][1])
+					if id=="shatrughna":
+						mat.set_shader_parameter("ceremony",false)
+						mat.set_shader_parameter("river_silk",true)
+						mat.set_shader_parameter("dye",a)
+					elif who.actor=="malini":
+						var fabric=mat.get_shader_parameter("needlework")
+						var choli:bool=fabric and fabric.resource_path.ends_with("sita-choli-weave.webp")
+						mat.set_shader_parameter("dye",b if choli else a)
+					else:
+						mat.set_shader_parameter("silk_colour",a)
+						mat.set_shader_parameter("border_colour",b)
+						mat.set_shader_parameter("procession",false)
+				"skin.gdshader":
+					var tone:Vector3=mat.get_shader_parameter("complexion")
+					var neck:Vector3=mat.get_shader_parameter("neck_tone")
+					mat.set_shader_parameter("complexion",tone*SHAPES[id][2])
+					mat.set_shader_parameter("neck_tone",neck*SHAPES[id][2])
+				"hair.gdshader":mat.set_shader_parameter("silver_fraction",silvery)
+
+	if id=="ascetic":forest_clothing(who)
+	if id=="bharata" and props.w.area in ["chitrakuta","brothers","paduka","nandigrama"]:forest_clothing(who)
+
+static func forest_clothing(who) -> void:
+	if who.has_meta("exile_cloth"):return
+	who.set_meta("exile_cloth",true)
+	if who.has_meta("matted"):
+		who.get_meta("matted").show()
+		for attachment in who.get_meta("royal_attire"):attachment.hide()
+	for mesh:MeshInstance3D in who.find_children("*","MeshInstance3D",true,false):
+		if not mesh.mesh:continue
+		for i in mesh.mesh.get_surface_count():
+			var mat:=mesh.get_active_material(i) as ShaderMaterial
+			if mat and mat.shader and mat.shader.resource_path.ends_with("brocade.gdshader"):
+				mat.set_shader_parameter("ceremony",false)
+				mat.set_shader_parameter("ascetic",true)
+				var tint:=Vector3(.827,.903,.792) if who.actor=="lakshmana" else Vector3(1.09,1.071,.966)
+				if who.has_meta("matted"):tint=Vector3(.822,.713,.661)
+				mat.set_shader_parameter("hermit_dye",tint)

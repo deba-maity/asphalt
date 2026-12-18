@@ -100,7 +100,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
  let p0=null,oldScene='';
  const dist=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
  let lastAt=Date.now(),limit=Date.now()+155000;
- let stalledAt=0,blockedFrames=0;
+ let detours=0,blockedFrames=0;
  const trace=[];
  function recent(s){
    const now=Date.now(),interval=now-lastAt;
@@ -256,7 +256,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
     priorPhase=s.part;
     const goal=objective+s.field+s.site+s.target.join('/');
     if(goal!==lastGoal){
-       lastGoal=goal;oldPos=here;lastMoved=Date.now();blockedFrames=0;
+       lastGoal=goal;oldPos=here;lastMoved=Date.now();blockedFrames=0;detours=0;
        await stop();
        await record(s,'goal');
        route=s.route.slice();
@@ -281,7 +281,16 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
     if(stalled>6800&&blockedFrames>45)throw Error('Walk blocked at '+JSON.stringify({marker,here,route,idx,d:s.to_go,field:s.field,keys,target:s.target}));
     if(blockedFrames%15===0&&blockedFrames>=15){
        await stop();await pause(390);
-       if(s.route.length>=2){route=s.route.slice();route[route.length-1]=s.target;idx=0;}
+       // A pedestrian can reach a corner while the test is holding the same
+       // two keys. Take one real sideways step before reading the next route.
+       let next=s;
+       if(blockedFrames>=30&&detours<2){
+          const [x,z]=route[idx],sign=detours++===0?1:-1;
+          log('Step around '+marker+' near '+JSON.stringify(here));
+          await walk(s,[here[0]+sign*(z-here[1]),here[1]-sign*(x-here[0])]);
+          await pause(790);await stop();await pause(352);next=await state();
+       }
+       if(next?.route?.length>=2){route=next.route.slice();route[route.length-1]=next.target;idx=0;}
        continue;
     }
     await walk(s,route[idx]);

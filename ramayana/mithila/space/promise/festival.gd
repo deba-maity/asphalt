@@ -10,6 +10,7 @@ var people: Array[Array]=[]
 var nearby: Array[MultiMesh]=[]
 var inks: Array[ShaderMaterial]=[]
 var directed:=false
+var held:=false
 var alarm:=-2.
 var time:=0.
 var last:=Vector3.INF
@@ -155,6 +156,12 @@ func passersby(center:Vector3,quality:int,dt:float) -> void:
 func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> void:
 	time+=delta
 	if groups.is_empty():return
+	if held:
+		for batch in groups:batch.visible_instance_count=0
+		for batch in nearby:batch.visible_instance_count=0
+		contact.visible_instance_count=0
+		last=Vector3.INF
+		return
 	ground_ink.set_shader_parameter("house_clock",time)
 	for i in groups.size():
 		if people[i].is_empty():continue

@@ -12,6 +12,7 @@ uniform float eye_radius_scale = 1.;
 uniform bool videha = false;
 uniform bool princess = false;
 uniform vec3 collar_pigment = vec3(0.);
+#include "res://mithila/space/kosala/lineage.gdshaderinc"
 varying vec3 head_position;
 varying vec3 point;
 varying vec3 view_direction;
@@ -49,6 +50,7 @@ void vertex() {
 		BINORMAL = cross(NORMAL,TANGENT)*sign(parity);
 	}
 	head_position = VERTEX;
+	if(sculpted) VERTEX=facial_structure(VERTEX);
 	point = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	view_direction = CAMERA_POSITION_WORLD-point;
 	macro_normal = MODEL_NORMAL_MATRIX*NORMAL;
@@ -181,6 +183,7 @@ void fragment() {
 	vec3 bent = normalize(mix(n,world_bent/max(length(world_bent),.001),.83*smoothstep(.06,.52,access)*(1.-join)));
 	vec2 grain = texture(relief,UV).rg*2.-1.;
 	vec3 detail = texture(pores,UV*6.748).rgb-.5;
+	if(sculpted)paint=finish_complexion(paint,p,detail.z);
 	vec2 slope = .576*grain+.865*detail.xy;
 	vec3 normal = normalize(n+tangent_axis*slope.x+bi_axis*slope.y);
 	float front = smoothstep(.074,.107,p.z);

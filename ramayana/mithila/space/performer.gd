@@ -16,6 +16,7 @@ var walk_clearance: RefCounted
 var feet:=preload("res://mithila/space/footwork.gd").new()
 var road_hands:=preload("res://mithila/space/road_gestures.gd").new()
 var spoken_line:=-1
+var walk_exchange:Dictionary={}
 var gait_phase:=0.
 # Calibrated against heel contact and knee speed on four rigs at 20–60 Hz.
 var takeoff:=.205
@@ -25,6 +26,8 @@ var running:=false
 var rest_clip:=""
 var pace_clip:=""
 const SPRINT:=5.65
+var controlled:=false
+var turn_speed:=10.8
 const ROLL_SECONDS:=.82
 var rolling:=false
 var roll_age:=0.
@@ -330,13 +333,19 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 	if rolling:
 		advance_roll(dt,clock)
 		return
+	var feeling:="warm"
+	if not walk_exchange.is_empty():
+		voice=walk_exchange.voice
+		speech_time=walk_exchange.time
+		focus=walk_exchange.focus
+		feeling=walk_exchange.mood
 	var along:=wish.length()
 	var difference:=angle_difference(rotation.y,atan2(wish.x,wish.z)) if along>.08 else 0.
 	# Free movement can reverse while a turn is already under way. Steer
 	# continuously and shorten the step until the pelvis faces the new line.
-	var steer:=actor=="rama" or actor=="lakshmana"
+	var steer:=controlled or actor=="rama" or actor=="lakshmana"
 	if steer and along>.08:
-		var yaw_delta:=clampf(difference,-10.8*dt,10.8*dt)
+		var yaw_delta:=clampf(difference,-turn_speed*dt,turn_speed*dt)
 		rotation.y+=yaw_delta
 		yaw_speed=lerpf(yaw_speed,yaw_delta/maxf(.001,dt),1.-exp(-9.*dt))
 		wish*=1.-smoothstep(.42,2.15,absf(difference-yaw_delta))
@@ -358,7 +367,7 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 		pivot_time=minf(pivot_span,pivot_time+dt)
 		rotation.y=pivot_start+pivot_angle*TURN.progress(pivot_time/pivot_span)
 		pose(motion,pivot_time)
-		finish_pose(dt,clock,voice,speech_time,"warm",focus)
+		finish_pose(dt,clock,voice,speech_time,feeling,focus)
 		if pivot_time>=pivot_span:
 			pivot_span=0.
 			feet.reset()
@@ -414,7 +423,7 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 		body_lean=body_lean.lerp(load_lean,1.-exp(-17.2*dt))
 		var lean:=Quaternion(Vector3.RIGHT,body_lean.x+(.060 if steer and not running else 0.))*Quaternion(Vector3.BACK,body_lean.y)
 		rig.set_bone_pose_rotation(torso,(parent.inverse()*lean*parent*rig.get_bone_pose_rotation(torso)).normalized())
-	finish_pose(dt,clock,voice,speech_time,"warm",focus,true)
+	finish_pose(dt,clock,voice,speech_time,feeling,focus,true)
 
 func take_weight(amount: float,at: float) -> void:
 	if amount<=0.: return

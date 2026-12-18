@@ -1,0 +1,211 @@
+{
+  "chapter": "The empty throne",
+  "engine": "Godot 4.7.2",
+  "source": "Automated verification",
+  "page": "93648e33fa597acf2dfc3b8c3feab0c1664f7107e68cb3ab27a55409eeef70b0",
+  "public_files": 38,
+  "transfer_bytes": 114045804,
+  "windows": {
+    "Mithila/Mithila.exe": "935046ad44cd58ae2b95f4697bbba05a4ca7fb5c9df98ad209a90d28aa085484",
+    "Mithila/How to play.txt": "11f01d0219fea21b231b98b637316fb3ade0ab9695a1a8c065dc8afa8363ac1d",
+    "Mithila-Windows.zip": "b0406ed7a57ee1d788502d2cf49c48e5dc5565e07922d438681b042cf3ba9557"
+  },
+  "browser": [
+    {
+      "controls": "touch",
+      "viewport": [
+        915,
+        412
+      ],
+      "pace": "walk",
+      "skipped": false,
+      "route": [
+        "flowers",
+        "figs",
+        "The high pass",
+        "water",
+        "wagon"
+      ],
+      "objectives": 88,
+      "scenes": 88,
+      "checks": {
+        "map": 10,
+        "retry": 3,
+        "reload": 8
+      },
+      "testing_s": 110.21,
+      "ready_title_to_end_s": 5047.96,
+      "journey_s": 4910.2,
+      "control_s": 3301.03,
+      "directed_s": 1458.86,
+      "timing": {
+        "roam": {
+          "samples": 85896,
+          "estimated_fps": 29.9,
+          "highest_area_p95_ms": 47.2,
+          "worst_ms": 706.9,
+          "over_100_ms": 20
+        },
+        "range": {
+          "samples": 142,
+          "estimated_fps": 30.0,
+          "highest_area_p95_ms": 34.3,
+          "worst_ms": 35.4,
+          "over_100_ms": 0
+        },
+        "scene": {
+          "samples": 39363,
+          "estimated_fps": 29.7,
+          "highest_area_p95_ms": 45.4,
+          "worst_ms": 786.9,
+          "over_100_ms": 5
+        },
+        "activity": {
+          "samples": 16381,
+          "estimated_fps": 29.3,
+          "highest_area_p95_ms": 56.3,
+          "worst_ms": 597.5,
+          "over_100_ms": 2
+        }
+      },
+      "page_sha256": "008c8eb80f1b32dfc7481d7cf7997f76a4302e60eadd5d6e7d6ddc22642549f2"
+    },
+    {
+      "controls": "keyboard",
+      "viewport": [
+        1280,
+        720
+      ],
+      "pace": "sprint",
+      "skipped": false,
+      "route": [
+        "quay",
+        "venison",
+        "Bamboo path",
+        "antelope",
+        "barge"
+      ],
+      "objectives": 88,
+      "scenes": 88,
+      "checks": {},
+      "testing_s": 0,
+      "ready_title_to_end_s": 2801.93,
+      "journey_s": 2768.72,
+      "control_s": 1215.95,
+      "directed_s": 1423.94,
+      "timing": {
+        "roam": {
+          "samples": 23597,
+          "estimated_fps": 29.9,
+          "highest_area_p95_ms": 37.8,
+          "worst_ms": 926,
+          "over_100_ms": 17
+        },
+        "range": {
+          "samples": 143,
+          "estimated_fps": 29.7,
+          "highest_area_p95_ms": 34.5,
+          "worst_ms": 87.6,
+          "over_100_ms": 0
+        },
+        "scene": {
+          "samples": 38805,
+          "estimated_fps": 29.6,
+          "highest_area_p95_ms": 50.6,
+          "worst_ms": 686.7,
+          "over_100_ms": 5
+        },
+        "activity": {
+          "samples": 15815,
+          "estimated_fps": 29.6,
+          "highest_area_p95_ms": 44.7,
+          "worst_ms": 561.3,
+          "over_100_ms": 2
+        }
+      },
+      "page_sha256": "e1a819572f0543501458e98cf5f51a89bdec54a7ef64eecfaa27a38a08704496"
+    }
+  ],
+  "windows_pack": {
+    "west": {
+      "checks": 1710,
+      "checkpoint_reloads": 18,
+      "revisits": 16,
+      "simulated_s": 4228.87,
+      "control_s": 2777.37,
+      "directed_s": 1423.93,
+      "scenes": 88,
+      "arrows": 3
+    },
+    "east": {
+      "checks": 1713,
+      "checkpoint_reloads": 18,
+      "revisits": 16,
+      "simulated_s": 4214.47,
+      "control_s": 2739.97,
+      "directed_s": 1447.87,
+      "scenes": 88,
+      "arrows": 3
+    }
+  },
+  "route_sweep": {
+    "mode": "accelerated, skip scenes",
+    "alternatives": {
+      "road": [
+        "quay",
+        "flowers"
+      ],
+      "meal": [
+        "venison",
+        "figs"
+      ],
+      "ascent": [
+        "Bamboo path",
+        "The high pass"
+      ],
+      "hearth": [
+        "antelope",
+        "water"
+      ],
+      "supply": [
+        "barge",
+        "wagon"
+      ]
+    },
+    "objectives_per_route": 88,
+    "checks_by_route": {
+      "00000": 993,
+      "00001": 993,
+      "00010": 993,
+      "00011": 993,
+      "00100": 993,
+      "00101": 993,
+      "00110": 993,
+      "00111": 993,
+      "01000": 994,
+      "01001": 994,
+      "01010": 994,
+      "01011": 994,
+      "01100": 994,
+      "01101": 994,
+      "01110": 994,
+      "01111": 994,
+      "10000": 993,
+      "10001": 993,
+      "10010": 993,
+      "10011": 993,
+      "10100": 993,
+      "10101": 993,
+      "10110": 993,
+      "10111": 993,
+      "11000": 994,
+      "11001": 994,
+      "11010": 994,
+      "11011": 994,
+      "11100": 994,
+      "11101": 994,
+      "11110": 994,
+      "11111": 994
+    }
+  }
+}

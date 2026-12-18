@@ -7,6 +7,10 @@ const ARROW:=preload("res://scripts/arrow.gd")
 const DRAW_TIME:=.52
 const GRAVITY:=Vector3(0,-9.81,0)
 const SPEED:=34.
+var range_shift:=Vector3.ZERO
+var backstop:=Vector3.INF
+var straw_hit:=false
+var shaft_ink:ShaderMaterial
 var w
 var hero
 var bow
@@ -49,7 +53,8 @@ var finish_in:=-1.
 var yaw:=PI
 var shoulder:=Vector3.ZERO
 
-func build(walk) -> void:
+func build(walk,shift:=Vector3.ZERO) -> void:
+	range_shift=shift
 	w=walk
 	hero=w.hero
 	hero.player.add_animation_library("range",preload("res://mithila/space/archery.res"))
@@ -59,7 +64,10 @@ func build(walk) -> void:
 	for i in WOOD.MARKS.size():
 		faces.append(w.district.works.get_node("Stand%d/Face"%i))
 
-	swing_face=WOOD.swinging_target(w.district.root,faces[0])
+	var rack:=Node3D.new()
+	w.district.root.add_child(rack)
+	rack.position=range_shift
+	swing_face=WOOD.swinging_target(rack,faces[0])
 
 func begin(gate: bool,pendulum:=false) -> void:
 	moving=pendulum
@@ -82,7 +90,7 @@ func begin(gate: bool,pendulum:=false) -> void:
 	aim=Vector2(.52,.45)
 	hero.travelling=false
 	hero.spoken_line=-1
-	hero.position=Vector3(31,0,9) if gate else (w.place(WOOD.FAR_LINE) if moving else Vector3(0,0,78))
+	hero.position=Vector3(31,0,9) if gate else (w.place(WOOD.FAR_LINE)+range_shift if moving else Vector3(0,0,78))
 	hero.rotation.y=PI
 	hero.travel_kit.draw_from_bag(true)
 	hero.blending.restore()
@@ -90,7 +98,7 @@ func begin(gate: bool,pendulum:=false) -> void:
 	w.acting.showing("lakshmana",false)
 	shoulder=hero.position+Vector3(1.04,1.73,2.57)
 	var centre:Vector3=Vector3(32.7,1.17,1.) if gate else Vector3(.02,1.31,69.5)
-	if moving:centre=WOOD.PIVOT+Vector3.DOWN*1.94
+	if moving:centre=range_shift+WOOD.PIVOT+Vector3.DOWN*1.94
 	w.view.frame(shoulder,centre,33.,0.,true)
 	yaw=PI
 	pose(0.)
@@ -124,6 +132,12 @@ func press(down:bool) -> void:
 
 func point(p:Vector2) -> void:
 	aim=(p/w.size).clamp(Vector2(.015,.06),Vector2(.985,.93))
+	if backstop.is_finite():
+		# Keep the shot inside the earthen bank behind the city range.
+		var surface:=aim_on_plane(backstop.z)
+		surface.x=clampf(surface.x,backstop.x-3.22,backstop.x+3.22)
+		surface.y=clampf(surface.y,.026,backstop.y)
+		aim=w.view.camera.unproject_position(surface)/Vector2(w.view.viewport.size)
 
 func handle(event:InputEvent) -> void:
 	if event is InputEventKey and not event.echo:
@@ -207,14 +221,21 @@ func loose_arrow() -> void:
 		if at<=0. or at>=duration:continue
 		# Test where the hanging board will be at impact, including the
 		# flight time. The sight stays on the player's chosen point.
-		var centre:=WOOD.PIVOT+WOOD.DROP.rotated(Vector3.BACK,angle_after(at)) if moving else marks[i]
+		var centre:=range_shift+WOOD.PIVOT+WOOD.DROP.rotated(Vector3.BACK,angle_after(at)) if moving else marks[i]
 		var r:=position_at(at).distance_to(centre)
 		if r<=(.435 if sluice else .686):
 			duration=at
 			struck=i
 			radius=r
+	straw_hit=false
+	if struck<0 and backstop.is_finite():
+		var stop:float=(backstop.z-origin.z)/minf(-.01,velocity.z)
+		if stop<duration and stop>.0:
+			duration=stop
+			straw_hit=true
 	flight=ARROW.new()
 	w.district.root.add_child(flight)
+	if shaft_ink:flight.get_child(0).material_override=shaft_ink
 	travel=0.
 	w.director.audio.effect("loose",-7.)
 
@@ -225,7 +246,11 @@ func land() -> void:
 	show_for=1.3
 	if struck<0:
 		feedback="Miss"
-		flight.queue_free()
+		if straw_hit:
+			w.director.audio.effect("leaf-step",-9.,.72)
+			lodged.append(flight)
+			if lodged.size()>12:lodged.pop_front().queue_free()
+		else:flight.queue_free()
 	else:
 		w.director.audio.effect("stone-step" if sluice else "leaf-step",-5.,.63)
 		if sluice:

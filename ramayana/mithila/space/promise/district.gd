@@ -9,6 +9,7 @@ const SKY:=preload("res://mithila/space/horizon.gdshader")
 const GLOW:=preload("res://mithila/space/promise/glow.gdshader")
 const HILLS:=preload("res://mithila/space/art/horizon.webp")
 var view
+var countryside:=false
 var layout: Dictionary
 var area: String
 var grade:=ShaderMaterial.new()
@@ -47,7 +48,8 @@ func attach(v,id: String,data: Dictionary) -> void:
 	view=v
 	layout=data
 	area=id
-	view.pigments.sunset=.56 if area=="vigil" else 0.
+	countryside=area=="ford" or layout.has("course") and not layout.water.is_empty()
+	view.pigments.sunset=float(layout.get("dusk",.56 if area=="vigil" else 0.))
 	view.world.add_child(root)
 	root.add_child(blocks)
 	blocks.collision_layer=16
@@ -55,18 +57,18 @@ func attach(v,id: String,data: Dictionary) -> void:
 	view.has_camera_solids=true
 	view.camera.far=128.
 	grade.shader=GRADE
-	grade.set_shader_parameter("dusk",1. if area=="vigil" else 0.)
+	grade.set_shader_parameter("dusk",minf(1.,view.pigments.sunset/.56))
 	view.picture.material=grade
 	terraces.surfaces(FILES,view.pigments.sunset)
-	water.shader=WATER if area=="ford" else preload("res://mithila/space/promise/cistern.gdshader")
+	water.shader=WATER if countryside else preload("res://mithila/space/promise/cistern.gdshader")
 	water.set_shader_parameter("hills",HILLS)
-	if area=="ford":water.set_shader_parameter("channel",true)
+	if countryside:water.set_shader_parameter("channel",true)
 	else:water.set_shader_parameter("dusk",view.pigments.sunset)
 	ground.shader=GROUND
 	ground.set_shader_parameter("evening",area=="vigil")
-	ground.set_shader_parameter("country",area=="ford")
-	ground.set_shader_parameter("courtyard",preload("res://mithila/space/art/earth.webp") if area=="ford" else preload("res://mithila/space/art/paving.webp"))
-	ground.set_shader_parameter("road",preload("res://mithila/space/art/river-path.webp") if area=="ford" else preload("res://mithila/space/art/sandstone.webp"))
+	ground.set_shader_parameter("country",countryside)
+	ground.set_shader_parameter("courtyard",preload("res://mithila/space/art/earth.webp") if countryside else preload("res://mithila/space/art/paving.webp"))
+	ground.set_shader_parameter("road",preload("res://mithila/space/art/river-path.webp") if countryside else preload("res://mithila/space/art/sandstone.webp"))
 	view.silhouette.receive(ground)
 	flicker.shader=GLOW
 	glow_shape.size=Vector2(1.48,1.48)
@@ -75,16 +77,16 @@ func prepare(cache: Dictionary) -> void:
 	template=cache[FILES.KIT].instantiate()
 	root.add_child(template)
 	template.visible=false
-	var map: String="city" if area=="vigil" else area
+	var map: String=layout.get("lightmap","city" if area=="vigil" else area)
 	ground.set_shader_parameter("shade",cache[FILES.BASE+"promise-"+map+".webp"])
 	stone.shader=preload("res://mithila/space/promise/schist.gdshader")
 	stone.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
-	stone.set_shader_parameter("channel",area=="ford")
+	stone.set_shader_parameter("channel",countryside)
 	stone.set_shader_parameter("sunset",view.pigments.sunset)
 	stone.set_shader_parameter("stone",preload("res://mithila/space/art/river-stone.webp"))
 	stone.set_shader_parameter("ground",preload("res://mithila/space/art/earth.webp"))
 	var bridge:ShaderMaterial
-	if area=="ford":
+	if countryside:
 		water.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
 		view.silhouette.receive(stone)
 		bridge=terraces.paint.duplicate() as ShaderMaterial
@@ -98,7 +100,7 @@ func prepare(cache: Dictionary) -> void:
 			horizon=source.duplicate()
 			var mat:=ShaderMaterial.new()
 			mat.shader=SKY
-			mat.set_shader_parameter("sunset",.89 if area=="vigil" else .0)
+			mat.set_shader_parameter("sunset",minf(1.,view.pigments.sunset*1.59))
 			mat.set_shader_parameter("painting",HILLS)
 			horizon.material_override=mat
 			root.add_child(horizon)
@@ -124,8 +126,12 @@ func prepare(cache: Dictionary) -> void:
 	# batch rather than pushing the camera against the character.
 	var trees: Dictionary={}
 	for item in layout.items:
-		if item[0] in ["Fig","Mango"]: trees[Vector2(item[1],item[2]).snapped(Vector2.ONE*.1)]=true
+		# The city's narrow banner poles are handled by the same line
+		# of sight as trunks. They retain their full walking collision.
+		if item[0] in ["Fig","Mango"] or (view.clear_party and item[0] in terraces.POLES):
+			trees[Vector2(item[1],item[2]).snapped(Vector2.ONE*.1)]=true
 	for shape in layout.solids:
+		if shape[4]<.2:continue
 		if trees.has(Vector2(shape[0],shape[1]).snapped(Vector2.ONE*.1)): continue
 		var collision:=CollisionShape3D.new()
 		var box:=BoxShape3D.new()
@@ -196,17 +202,17 @@ func prepare(cache: Dictionary) -> void:
 				var reach:=ring.basis.x.length()*2.58+patch.basis.x.length()*radius
 				if Vector2(centre.x-ring.origin.x,centre.z-ring.origin.z).length_squared()<reach*reach:
 					grass.remove_at(i)
-	if area in ["ford","court"]: falling_leaves()
+	if countryside or area=="court": falling_leaves()
 	for kind: String in batches: terraces.add(view,root,pieces,kind,batches[kind])
 	if area in ["vigil","court"]:
 		lanterns.set_up(root,layout.lamps,pieces.Ember.mesh,glow_shape,flicker)
-	if "ketu" in FILES.COMPANY[area]:
+	if "ketu" in FILES.COMPANY.get(area,[]):
 		drum=MeshInstance3D.new()
 		root.add_child(drum)
-	if "malini" in FILES.COMPANY[area]:
+	if "malini" in FILES.COMPANY.get(area,[]):
 		pipe=MeshInstance3D.new()
 		root.add_child(pipe)
-	crowd.meet(root,cache,layout.crowd,false,area=="vigil")
+	crowd.meet(root,cache,layout.crowd,false,view.pigments.sunset>.48)
 	crowd.ground_ink.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
 	view.prepared=true
 
@@ -275,10 +281,10 @@ func floor_strip(a: float,b: float,mat: Material,h: float) -> MeshInstance3D:
 	root.add_child(strip)
 	return strip
 
-func character(id: String,cache: Dictionary) -> void:
+func character(id: String,cache: Dictionary,identity: String="") -> void:
 	var person:=PERFORMER.new()
-	var role: String=id
-	var costume:=FILES.costume(id)
+	var role: String=id if identity.is_empty() else identity
+	var costume:=FILES.costume(role)
 	view.figure_root.add_child(person)
 	person.assemble(role,costume,cache)
 	var f:=FILES.files(role,costume)
@@ -294,7 +300,7 @@ func character(id: String,cache: Dictionary) -> void:
 	view.pigments.finish_tree(person,role)
 	if cache.has(FILES.silhouette_path(f[0])):
 		view.silhouette.cast_actor(person,cache[FILES.silhouette_path(f[0])])
-	if id=="vishvamitra":
+	if role=="vishvamitra":
 		var staff:Node3D=cache[FILES.STAFF].instantiate()
 		person.add_child(staff)
 		view.pigments.finish_tree(staff)
@@ -327,7 +333,7 @@ func flow_water(progress: float) -> void:
 
 func effects(dt: float,mask: int,step: int,ignition:float=-1.) -> void:
 	clock+=dt
-	var hero: Node3D=view.actors.rama
+	var hero: Node3D=view.actors[view.lead]
 	horizon.position=Vector3(hero.position.x,0.,hero.position.z)
 	crowd.refresh(hero.position,view.quality,dt,view.camera)
 	birds.tick(hero.position,dt,view.quality)

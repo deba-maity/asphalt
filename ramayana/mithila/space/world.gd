@@ -18,6 +18,7 @@ var world:=Node3D.new()
 var camera:=Camera3D.new()
 var sun:=DirectionalLight3D.new()
 var actors: Dictionary={}
+var lead:="rama"
 var animation_age: Dictionary={}
 var shadows: Dictionary={}
 var pigments:=preload("res://mithila/space/pigments.gd").new()
@@ -42,6 +43,9 @@ var last_sample:=0
 var yaw:=0.
 var sight_yaw:=0.
 var sight_pitch:=.19
+var clear_party:=false
+var party_lift:=.0
+var awnings:Array[Vector4]=[]
 var sight_length:=3.81
 var pitch:=.19
 var distance:=3.38
@@ -356,10 +360,10 @@ func movement() -> Vector2:
 	return v.limit_length(1.)
 
 func recenter() -> void:
-	if not actors.has("rama"): return
+	if not actors.has(lead): return
 	manual_camera=false
 	directed_frame=false
-	yaw=wrapf(actors.rama.rotation.y+PI,-PI,PI)
+	yaw=wrapf(actors[lead].rotation.y+PI,-PI,PI)
 	pitch=.19
 	distance=3.81 if location=="road" else 3.48
 
@@ -394,6 +398,49 @@ func zoom_by(direction: float) -> void:
 	take_camera()
 	distance=clampf(distance+direction*.38,2.65,5.75)
 
+# Keep the player's yaw and steering fixed as a companion crosses the
+# boom. Start to rise before a shoulder obscures the lead. Ease back down
+# more slowly, so a moving arm or a stride cannot bounce the camera.
+func above_party(at:Vector3,axis:Vector3,length:float,dt:float,snap:bool) -> float:
+	var target:=pitch
+	var side:=Vector3(axis.z,.0,-axis.x)
+	# Ease above the awning before the camera boom touches the cart.
+	# Use the horizontal footprint, including the overhang at each end.
+	var ground:=Vector2(at.x,at.z)
+	var across:=Vector2(side.x,side.z)
+	var toward:=Vector2(axis.x,axis.z)
+	for box in awnings:
+		var gap:=Vector2(box.x,box.y)-ground
+		if gap.length_squared()>67.:continue
+		var reach:=gap.dot(toward)
+		var depth:=gap.length()-box.z
+		if reach<=.0 or depth>length+.31:continue
+		var cross:=absf(gap.dot(across))
+		var ease_side:=1.-smoothstep(box.z+.21,box.z+1.07,cross)
+		var ease_depth:=1.-smoothstep(length-1.,length+.31,depth)
+		var aim:=atan2(box.w-1.19+.354,maxf(depth,1.56))
+		target=maxf(target,lerpf(pitch,aim,ease_side*ease_depth))
+	var runner=actors[lead]
+	for id in actors:
+		if id==lead:continue
+		var who=actors[id]
+		if not who.visible:continue
+		var delta:Vector3=who.position-at
+		if delta.length_squared()>(length+1.26)*(length+1.26):continue
+		var fore:=delta.dot(axis)
+		if fore<.26 or fore>length+1.1:continue
+		var sideways:=delta.dot(side)-.19*(1.-fore/length)
+		var change:float=(who.velocity-runner.velocity).dot(side)
+		var predicted:=minf(absf(sideways),absf(sideways+change*.151))
+		var width:=1.-smoothstep(.28,.942,predicted)
+		var overlap:=smoothstep(.26,.72,fore)*(1.-smoothstep(length+.02,length+.81,fore))
+		var angle:=clampf(atan2(1.037,fore),.19,.673)
+		target=maxf(target,lerpf(pitch,angle,overlap*width))
+	var lift:=target-pitch
+	var ease:=1. if snap else 1.-exp(-dt*(12.8 if lift>party_lift else 3.52))
+	party_lift=lerpf(party_lift,lift,ease)
+	return minf(.713,pitch+party_lift)
+
 func frame_orbit(at: Vector3,dt: float,immediate:=false) -> void:
 	orbit_input(dt)
 	# Turn on an arc. Lerp between opposite camera positions used to pass
@@ -404,7 +451,8 @@ func frame_orbit(at: Vector3,dt: float,immediate:=false) -> void:
 	var forward:=Vector3(sin(sight_yaw),0.,cos(sight_yaw))
 	var focus:=at+Vector3.UP*1.19
 	var length:=clampf(distance,2.65,5.75)
-	var angle:=lerpf(sight_pitch,pitch,gain)
+	var chosen:=above_party(at,forward,length,dt,snap) if clear_party else pitch
+	var angle:=lerpf(sight_pitch,chosen,gain)
 	var arm: Vector3
 	# Lift above nearby walls instead of shortening the boom to chest level.
 	for i in 5:
@@ -434,7 +482,7 @@ func render(dt: float) -> void:
 	if frozen: return
 	if public_gallery: public_gallery.refresh(Vector3.ZERO,quality,dt,camera)
 	elapsed+=dt
-	if actors.has("rama"): silhouette.expose(actors.rama.position,dt)
+	if actors.has(lead): silhouette.expose(actors[lead].position,dt)
 	var now:=Time.get_ticks_usec()
 	var seconds:=(now-last_sample)*.000001
 	if last_sample and seconds>0.:

@@ -12,7 +12,9 @@ uniform bool ceremony=false;
 uniform bool royal_blue=false;
 uniform bool procession=false;
 uniform bool ascetic=false;
+uniform vec3 hermit_dye=vec3(1.);
 uniform bool river_silk=false;
+uniform vec3 border_colour=vec3(-1.);
 uniform vec3 silk_colour=vec3(.43,.069,.128);
 uniform vec3 dye=vec3(1.);
 varying vec3 normal_axis;
@@ -60,7 +62,7 @@ void fragment(){
 		float base=panel==2 ? surface.r : surface.g;
 		vec3 bark=panel==0 ? vec3(.638,.291,.103) :
 			(panel==1 ? vec3(.229,.057,.026) : vec3(.476,.197,.064));
-		ground=bark*fibre*clamp((panel==2 ? .50+.81*base : .773+1.8*base),.61,1.18);
+		ground=hermit_dye*bark*fibre*clamp((panel==2 ? .50+.81*base : .773+1.8*base),.61,1.18);
 		ground=mix(ground,vec3(.74,.465,.216)*fibre,foil*.43);
 		gold=.0;
 	}
@@ -71,6 +73,7 @@ void fragment(){
 			vec3 cream=vec3(.886,.797,.636)*clamp(.205+surface.r*.952,.48,1.16);
 			if(royal_blue) cream=vec3(.071,.195,.431)*clamp(.37+surface.r*.92,.7,1.36);
 			if(procession) cream=vec3(.036,.364,.353)*clamp(.328+surface.r*.967,.68,1.29);
+			if(border_colour.r>=.0)cream=border_colour*clamp(.37+surface.r*.91,.73,1.39);
 			ground=mix(cream,surface,.95*foil);
 		}else{
 			vec3 red=silk_colour*clamp(.137+surface.g*2.75,.44,1.21);

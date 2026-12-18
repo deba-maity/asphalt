@@ -27,7 +27,15 @@ func sample(group: MultiMesh,ink: ShaderMaterial) -> void:
 func wardrobe(walk) -> void:
 	if not OS.has_feature("web"): return
 	var inks: Dictionary={}
-	for role in ["ketu","janaka","dasharatha","vishvamitra"]:
+	var kosala=walk.get("props")
+	var cast:=["ketu","janaka","dasharatha","vishvamitra"]
+	if kosala:
+		cast=walk.view.actors.keys()
+		if kosala.shafts:inks["laminate"]=kosala.shafts
+		if kosala.palace:
+			inks["palace"]=kosala.palace.ceiling
+			inks["wick"]=kosala.palace.glow
+	for role in cast:
 		if not walk.view.actors.has(role): continue
 		var actor: Node=walk.view.actors[role]
 		for item: MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
@@ -36,7 +44,7 @@ func wardrobe(walk) -> void:
 				var ink:=item.get_active_material(surface) as ShaderMaterial
 				if not ink or not ink.shader: continue
 				var file:=ink.shader.resource_path.get_file()
-				if file in ["diadem.gdshader","mantle.gdshader","mala.gdshader"]:
+				if file in ["diadem.gdshader","mantle.gdshader","mala.gdshader"] or (kosala and file=="groom.gdshader"):
 					inks[file]=ink
 	if walk.view.actors.has("ketu"):
 		inks["music.gdshader"]=walk.district.drum.material_override
@@ -93,10 +101,10 @@ func load_stage(walk) -> void:
 				break
 	# On HD the two brothers use sun shadows. The first musician brings
 	# in the projected foot shadow later, when the camera is already live.
-	if view.shadow_planes.has("rama"):
+	if view.shadow_planes.has(view.lead):
 		var contact:=MeshInstance3D.new()
-		contact.mesh=view.shadow_planes.rama.mesh
-		contact.material_override=view.shadow_planes.rama.material_override
+		contact.mesh=view.shadow_planes[view.lead].mesh
+		contact.material_override=view.shadow_planes[view.lead].material_override
 		root.add_child(contact)
 	var wicks=walk.district.lanterns
 	if wicks.wick:

@@ -4,6 +4,9 @@ var requested: Array[String]=[]
 var groups: Dictionary={}
 var active: Dictionary={}
 var pending: Dictionary={}
+# The headless renderer can allocate two dummy texture handles at once
+# when districts change. Feed its texture storage a single request at a time.
+var in_flight_limit:=1 if DisplayServer.get_name()=="headless" else 2
 
 func need(paths: Array,group: String="film") -> void:
 	if groups.get(group,[])==paths: return
@@ -28,13 +31,25 @@ func pump(allow_start: bool=true) -> void:
 		elif requested.has(path):
 			active[path]=null
 			push_warning("Could not load "+path)
-	if not allow_start or pending.size()>=2: return
+	if not allow_start or pending.size()>=in_flight_limit: return
 	for path in requested:
 		if active.has(path) or pending.has(path): continue
 		var result:=ResourceLoader.load_threaded_request(path,"",false)
 		if result in [OK,ERR_BUSY]: pending[path]=true
 		else: active[path]=null
 		break
+
+# Pages has already verified and mounted the requested pack in memory.
+# During the loading screen, use the rest of this frame for small assets.
+# Bound both work and request count. Do not stall play on background work.
+func prepare_mounted() -> void:
+	var until:=Time.get_ticks_usec()+5300
+	for i in 8:
+		var pending_before:=pending.size()
+		var active_before:=active.size()
+		pump()
+		if pending_before==pending.size() and active_before==active.size():break
+		if Time.get_ticks_usec()>=until:break
 
 func ready(group: String="film") -> bool:
 	var demand: Array=groups.get(group,[])

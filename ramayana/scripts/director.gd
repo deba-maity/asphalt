@@ -3,6 +3,7 @@ extends Node
 const HUD := preload("res://scripts/hud.gd")
 const STORY := preload("res://scripts/story.gd")
 const MITHILA:=preload("res://mithila/catalog.gd")
+const KOSALA:=preload("res://mithila/space/kosala/catalog.gd")
 const WALK := "res://mithila/space/promise/walk.gd"
 var packages:=preload("res://mithila/space/promise/packages.gd").new()
 const TERRITORY := preload("res://mithila/space/assets.gd")
@@ -140,15 +141,21 @@ func remember_trail(value: int) -> void:
 	active_mark=value
 	save_checkpoint()
 
+func persist_profile() -> void:
+	var written:bool=profile.save()
+	if not written:push_warning("Saving "+scene_id+" failed. "+profile.last_error)
+
 func save_checkpoint() -> void:
+	if scene_id in KOSALA.AREAS:
+		KOSALA.checkpoint(self)
+		return
 	if campaign_save:
 		profile.checkpoint=scene_id
 		route_data.play=played_seconds
 		route_data.film=directed_seconds
 		profile.pilgrimage=route_data.duplicate(true)
 		profile.hunt_mark=active_mark if scene_id=="hunt" else 0
-		var saved: bool=profile.save()
-		if not saved: push_warning("Saving "+scene_id+" failed. "+profile.last_error)
+		persist_profile()
 
 func dispose_stage() -> void:
 	if is_instance_valid(stage):
@@ -249,7 +256,7 @@ func start_walk(id: String) -> void:
 	story_texture=null
 	mode="travel"
 	hud.fresh()
-	walk=load(WALK).new()
+	walk=load(KOSALA.JOURNEY if id in KOSALA.AREAS else WALK).new()
 	hud.root.add_child(walk)
 	walk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	walk.begin(self,id)
@@ -289,7 +296,7 @@ func enter(id: String) -> void:
 	if id not in MITHILA.LOCATIONS: resources.need([],"next_film")
 	opening_pending=false
 	hud.release_held_story()
-	if id not in STORY.ORDER and id!="roof" and id not in TERRITORY.QUARTERS: id="road"
+	if id not in STORY.ORDER and id!="roof" and id not in TERRITORY.QUARTERS and id not in KOSALA.AREAS: id="road"
 	transition_serial+=1
 	if id!="cry" or audio.current_line!="cry-0": audio.finish_line()
 	dispose_stage()
@@ -299,7 +306,7 @@ func enter(id: String) -> void:
 	elapsed=0.
 	scene_elapsed=0.
 	if id not in ["hunt","roof"]: active_mark=0
-	if id in TERRITORY.QUARTERS:
+	if id in TERRITORY.QUARTERS or id in KOSALA.AREAS:
 		start_walk(id)
 		return
 	save_checkpoint()
@@ -436,7 +443,9 @@ func _process(delta: float) -> void:
 	if not in_flight.is_empty(): pump_loads()
 	var loading_allowed:=mode in ["story","loading","travel"]
 	if mode=="travel" and is_instance_valid(walk):
-		resources.pump(not walk.ready_to_play)
+		if packages.active and not walk.ready_to_play and scene_id in KOSALA.AREAS:
+			resources.prepare_mounted()
+		else:resources.pump(not walk.ready_to_play)
 		walk.tick(minf(.099,delta))
 		return
 	if not resources.pending.is_empty() or loading_allowed: resources.pump(loading_allowed)

@@ -30,6 +30,7 @@ def deliver():
                 print(name,digest(check),check.stat().st_size)
         package.replace(destination)
     ledger=directory/'ramayana-evidence/cast-windows.sha256'
+    ledger.parent.mkdir(parents=True,exist_ok=True)
     ledger.write_text(''.join(f"{digest(directory/name)}  {name}\n" for name in names+[destination.name]))
     print(destination.name,digest(destination),destination.stat().st_size)
 

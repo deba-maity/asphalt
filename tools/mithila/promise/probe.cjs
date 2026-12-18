@@ -56,7 +56,7 @@ module.exports=async page=>{
     (samples[phase]??=[]).push(...timing.slice(Math.max(3,timing.length-n)));
   }
   const raf=requestAnimationFrame.bind(window);
-  const audit=[],stack=[];
+  const audit=[],stack=[],preparation=[];
   const observed=new URL(location.href).searchParams.has('audit')||window.mithilaAudit;
   if(observed&&PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')){
     const observer=new PerformanceObserver(list=>{
@@ -68,6 +68,7 @@ module.exports=async page=>{
     const tick=now(),phase=key(),s=state();
     if(observed&&phase.startsWith('lift')&&audit.length<20000)audit.push([tick,stamp,window.ramayanaChapterClock?.frames,s.surface?.timing?.[0],phase,s.active_cap]);
     seeFrame(s,phase);
+    if(s.preparation&&preparation.length<4096)preparation.push([tick,s.scene,...s.preparation]);
     if(phase!==previous){
        previous=phase;
        marks.push([tick,phase,s.hero,s.surface?.pixels]);
@@ -82,6 +83,6 @@ module.exports=async page=>{
     raf(event);
   }
   raf(event);
-  window.ramayanaProbe=()=>({marks,intervals,hitches,links,hardware,objects,samples,audit,stack});
+  window.ramayanaProbe=()=>({marks,intervals,hitches,links,hardware,objects,samples,audit,stack,preparation});
  });
 };

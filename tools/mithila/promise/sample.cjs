@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('../../qa/node_modules/playwright');
 const root=path.resolve(__dirname,'../../..');
-const opt=(key,def='')=>process.argv.find(a=>a.startsWith('--'+key+'='))?.split('=')[1]||def;
+const opt=(key,def='')=>process.argv.find(a=>a.startsWith('--'+key+'='))?.slice(key.length+3)||def;
 const label=opt('label','promise-lab');
 if(!/^[a-zA-Z0-9-]+$/.test(label))throw Error('Invalid output label');
 const output=path.join(root,'exports/ramayana-evidence',label);
@@ -21,15 +21,23 @@ const staged=process.argv.includes('--staged-pages');
 if(staged&&(snapshot||opt('url')||!process.argv.includes('--compact'))){
   throw Error('Use the local Pages worktree with --compact');
 }
-const dir=staged?path.join(root,'tools/cache/mithila-pages/ramayana'):snapshot?path.join(frozen,'ramayana-pages-compact'):process.argv.includes('--pre-handoff')?path.join(root,'tools/cache/cast16/pre-handoff/ramayana-pages-compact'):process.argv.includes('--cast-start')?path.join(root,'tools/cache/cast16/original/ramayana-web-mithila'):path.join(root,'exports',before?'ramayana-evidence/chapter-1-before-1215/ramayana-web-mithila':process.argv.includes('--compact')?'ramayana-pages-compact':pages?'ramayana-pages':'ramayana-web-mithila');
+const review=opt('review-dir');
+if(review&&!/^[a-z0-9-]+$/.test(review))throw Error('Use a simple review label');
+const dir=review?path.join(root,'tools/cache/kosala',review):staged?path.join(root,'tools/cache/mithila-pages/ramayana'):snapshot?path.join(frozen,'ramayana-pages-compact'):process.argv.includes('--pre-handoff')?path.join(root,'tools/cache/cast16/pre-handoff/ramayana-pages-compact'):process.argv.includes('--cast-start')?path.join(root,'tools/cache/cast16/original/ramayana-web-mithila'):path.join(root,'exports',before?'ramayana-evidence/chapter-1-before-1215/ramayana-web-mithila':process.argv.includes('--compact')?'ramayana-pages-compact':pages?'ramayana-pages':'ramayana-web-mithila');
 const cache=path.join(process.env.LOCALAPPDATA,'ms-playwright');
 const shell=fs.readdirSync(cache).filter(k=>k.startsWith('chromium_headless_shell-')).sort().reverse().map(k=>path.join(cache,k,'chrome-headless-shell-win64','chrome-headless-shell.exe')).find(fs.existsSync);
 if(!shell) throw Error('A headless shell is required');
 const mime={'.js':'text/javascript','.pck':'application/octet-stream','.wasm':'application/wasm','.html':'text/html','.png':'image/png'};
 const args=['--','--external-input','--mithila-preview','--label='+label,...process.argv.slice(2).filter(s=>!s.startsWith('--label='))];
+const prior=opt('upgrade-from');
+if(prior&&(!normal||!args.includes('--kosala')||opt('url')||!/^[a-z0-9-]+$/.test(prior))){
+ throw Error('Use a local release snapshot with --normal --kosala for save upgrades');
+}
+let served=prior?path.join(root,'tools/cache/kosala',prior):dir;
+const upgrade=prior?()=>{served=dir;}:null;
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
- const file=path.join(dir,pathname.startsWith('/packs/')?'packs':'',path.basename(pathname)||'index.html');
+ const file=path.join(served,pathname.startsWith('/packs/')?'packs':'',path.basename(pathname)||'index.html');
  if(!fs.existsSync(file))return res.writeHead(404).end();
  res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');
  if(args.includes('--network'))res.setHeader('Cache-Control','public, max-age=600');
@@ -43,6 +51,7 @@ const server=http.createServer((req,res)=>{
  const [width,height]=opt('size',touch?'915x412':'1280x720').split('x').map(Number);
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,hasTouch:touch,isMobile:touch});
  const errors=[];
+ let failedPackWarnings=0;
  const log=msg=>fs.appendFileSync(path.join(output,'sample.log'),msg+'\n');
  const pause=ms=>page.waitForTimeout(ms);
  const state=()=>page.evaluate(()=>window.ramayanaInputState);
@@ -54,7 +63,19 @@ const server=http.createServer((req,res)=>{
   else await page.mouse.click(p[0]*width,p[1]*height);
  };
  try{
-  page.on('console',m=>{const msg=m.text();log(msg);if(/SCRIPT ERROR|ERROR:|Uncaught|Shader compilation failed/i.test(msg)){if(errors.length<10)console.log(msg);errors.push(msg)}});
+  page.on('console',m=>{
+    const msg=m.text();log(msg);
+    // Only the fault-injection test deliberately exhausts a pack's retries.
+    if(args.includes('--lost-chapter')&&m.type()==='warning'&&
+       msg.startsWith('An area will need another download. TypeError: Failed to fetch')){
+       failedPackWarnings++;
+       return;
+    }
+    if(/SCRIPT ERROR|ERROR:|Uncaught|Shader compilation failed/i.test(msg)){
+       if(errors.length<10)console.log(msg);
+       errors.push(msg);
+    }
+  });
   page.on('pageerror',e=>{errors.push(String(e));log(String(e))});
   const wait=async(fn,ms=60000)=>await page.waitForFunction(fn,null,{timeout:ms});
   if(args.includes('--public-play')){
@@ -92,7 +113,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(opt('url','http://127.0.0.1:'+server.address().port+'/'));
   log('Page type '+await page.evaluate(()=>typeof window.mithilaPack));
   if(normal){
-   await require('./launch.cjs')({page,wait,pause,shot,output,width,height,touch,opt,log});
+   await require(args.includes('--kosala')?'../kosala/launch.cjs':'./launch.cjs')({page,wait,pause,shot,output,width,height,touch,opt,log,upgrade});
    return;
   }
   if(args.includes('--loading')){
@@ -102,6 +123,10 @@ const server=http.createServer((req,res)=>{
   await wait(()=>window.ramayanaInputState?.mode==='menu');
   await pause(570);
   await shot('title');
+  if(args.includes('--kosala')){
+    await require('../kosala/play.cjs')({page,wait,pause,shot,state,button,width,height,output,touch,opt,log,args});
+    return;
+  }
   if(args.includes('--range-check')){
     await require('./range.cjs')({page,wait,pause,shot,state,button,width,height,output,touch,opt,log});
     return;
@@ -176,6 +201,7 @@ const server=http.createServer((req,res)=>{
     const audit=await page.evaluate(()=>window.mithilaDrawReport?.()).catch(()=>null);
     if(audit)fs.writeFileSync(path.join(output,'draws.json'),JSON.stringify(audit));
   }
+  if(args.includes('--lost-chapter')&&failedPackWarnings!==1)errors.push('Expected one recovery warning, got '+failedPackWarnings);
   fs.writeFileSync(path.join(output,'errors.json'),JSON.stringify(errors.slice(0,30),null,2));
   console.log('errors',errors.length);
   if(errors.length)process.exitCode=1;

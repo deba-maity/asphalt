@@ -10,6 +10,7 @@ const TEXTURES={
 }
 const DETAILED=["House","Manor","Mango","Fig","Silks","Pots","Sweets","Flowers"]
 const LANDMARKS=["House","Manor","Fig","Mango","Tower","Dome","Arch"]
+const POLES=["Leaf","River","Lotus","Sun"]
 const SMALL=["Bed","Urn","Lamp","Rock","Rails","Step","Grass","Shoal","Pad","Rushes"]
 var paint:=ShaderMaterial.new()
 var rows: Array=[]
@@ -48,6 +49,8 @@ class Row:
 	var radius:=.0
 	var cut:=.0
 	var tree:=false
+	var post:=false
+	var room_for_crown:=false
 	var has_far: bool
 	var near_indices:=PackedInt32Array()
 	var far_indices:=PackedInt32Array()
@@ -61,11 +64,26 @@ class Row:
 			var delta: Vector3=pose.origin-eye
 			var xz_squared:=delta.x*delta.x+delta.z*delta.z
 			if xz_squared>reach*reach: continue
-			if tree and xz_squared<54.:
+			if post and xz_squared<51.:
+				var delta2:=Vector2(delta.x,delta.z)
+				var axis:=Vector2(subject.x-eye.x,subject.z-eye.z)
+				var along2:=delta2.dot(axis)/maxf(.01,axis.length_squared())
+				if along2<.99 and (delta2-axis*clampf(along2,.0,1.)).length_squared()<.377:continue
+			if tree and xz_squared<(266. if room_for_crown else 54.):
 				var offset:=Vector2(delta.x,delta.z)
 				var line:=Vector2(subject.x-eye.x,subject.z-eye.z)
 				var u:=offset.dot(line)/maxf(.01,line.length_squared())
-				if u<.99 and (offset-line*clampf(u,0.,1.)).length_squared()<1.54: continue
+				var span:=1.54
+				if room_for_crown:
+					# The outer chase camera and river lookout pass under the crown,
+					# even when the trunk itself is well clear of the sightline.
+					var along_ray:=clampf(u,.0,1.)
+					var height:=lerpf(eye.y,subject.y,along_ray)
+					var size:=pose.basis.y.length()
+					var leaves:=smoothstep(1.83,3.27,height/size)
+					var clearance:=lerpf(1.26,3.247*size+.78,leaves)
+					span=clearance*clearance
+				if u<.99 and (offset-line*clampf(u,0.,1.)).length_squared()<span: continue
 			# Include an angular margin for quick turns between refreshes.
 			var along:=delta.dot(front)
 			if half_view>0.:
@@ -89,6 +107,7 @@ func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void
 	var row:=Row.new()
 	row.source=poses
 	row.tree=kind in ["Fig","Mango"]
+	row.post=view.clear_party and kind in POLES
 	row.body=mesh_for(root,pieces[kind],poses.size())
 	row.near_indices.resize(poses.size())
 	row.near_indices.fill(-1)
@@ -119,7 +138,7 @@ func frame(view) -> void:
 	var stable:bool=previous.distance_squared_to(eye)<.88 and direction.dot(front)>.993 and last_level==view.quality and absf(cone-width)<.04
 	if stable:
 		for row: Row in rows:
-			if row.tree:row.rebuild(eye,front,cone,lod_radius,last_level,view.focus_point)
+			if row.tree or row.post:row.rebuild(eye,front,cone,lod_radius,last_level,view.focus_point)
 		return
 	previous=eye
 	direction=front

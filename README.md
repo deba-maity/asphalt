@@ -1,8 +1,11 @@
 # Ramayana · The Bow and the Bough
 
-[Play Chapter 1 in your browser](https://deba-maity.github.io/asphalt/ramayana/) or launch `Play-Mithila.cmd` on Windows. Follow Ram and Lakshmana across the river, join the procession through Mithila and meet Sita in Janaka’s court. The chapter has 42 objectives and ends at the wedding. It keeps its own save and defaults to Smooth at 30 FPS.
+[Play Chapters I and II in your browser](https://deba-maity.github.io/asphalt/ramayana/) or launch `Play-Mithila.cmd` on Windows. The game opens on a choice of chapters. Each has its own checkpoint. Smooth at 30 FPS is the default.
 
-[Chapter 1 controls and build instructions](docs/mithila-chapter-one.md) · [Character work and performance results](docs/mithila-cast.md) · [Campaign plan](docs/ramayana-campaign-plan.md)
+- **Begin in Mithila** follows Rama and Lakshmana to Janaka’s court, the bow trial and the wedding. At the end, choose **Continue to Ayodhya**.
+- **Chapter II · Ayodhya** starts on the eve of the coronation. Follow the family into exile and return as Bharata. The chapter runs through the regency at Nandigrama. Select **Revisit a place** to explore an unlocked location without replacing your checkpoint.
+
+[Chapter II guide, story sources and tests](docs/ayodhya.md) · [Chapter I controls and build](docs/mithila-chapter-one.md) · [Supporting cast](docs/mithila-households.md) · [Campaign plan](docs/ramayana-campaign-plan.md)
 
 This branch contains the game source and the tools for building it. The browser release is under `ramayana/` on the `gh-pages` branch. Download links under `exports/` in the notes refer to files in the local workspace.
 

@@ -1,10 +1,10 @@
 # The Bow and the Bough · Full campaign plan
 
-**Campaign design · 14 December 2026 · Chapter I results added 15 December 2026**
+**Campaign design · 14 December 2026 · Chapters I and II updated 18 December 2026**
 
-[Play Chapter I](https://deba-maity.github.io/asphalt/ramayana/) · [Controls, build notes and measured limits](mithila-chapter-one.md)
+[Play Chapters I and II](https://deba-maity.github.io/asphalt/ramayana/) · [Mithila release history](mithila-chapter-one.md) · [Ayodhya guide and measurements](ayodhya.md)
 
-The standalone Mithila chapter now reaches Rama and Sita’s wedding through 42 objectives. Observed play time exceeded the 38-minute control budget in two automated, normal-speed runs. Human first clears, physical phone tests and integration with the later campaign remain open. Chapters 2–10 below are design targets.
+The public campaign reaches the regency at Nandigrama. Chapter I has 15 objectives through the wedding. Chapter II has 88 across 16 locations and story stages. Start either chapter from the title or move straight from Mithila to Ayodhya. The two checkpoints are independent. Chapters III–X remain design targets.
 
 Build one campaign from the road to Mithila through the homecoming in Ayodhya. Target **7 h 30 min of required play**, plus **60 min of skippable scenes**. A first playthrough with the story intact should take about **8 h 30 min**. The first release should stand on its own at the coronation. A later Uttara Kanda adaptation would need its own narrative review.
 
@@ -13,6 +13,10 @@ Build one campaign from the road to Mithila through the homecoming in Ayodhya. T
 [Current length](#current-length) · [Chapter plan](#chapter-plan) · [Camera and control](#camera-and-control) · [Technology](#technology) · [Performance tests](#performance-tests) · [Schedule](#schedule)
 
 ## Current length
+
+See the [Chapter II timing report](ayodhya.md#timing) for the current release. Its walking and running routes measure time in control and directed scenes separately. The tests below predate the changes to Mithila. The earlier release included music and puzzle tasks that have since been removed.
+
+### Archived runs
 
 | Playable route | Time with normal dialogue | What the number means |
 | --- | ---: | --- |
@@ -26,7 +30,7 @@ Each of the first two rows is a complete run through the same chapter. The earli
 
 The [archived three-chapter trace](evidence/ramayana/chapters-1-3-animation.json) contains 16 story states and two action stages. Multiplying frame counts by mean interval gives about **5 s in the ceremony and 31 s in the forest encounter** on that build. Those state labels describe the old route. The new road lets the player move during dialogue. The separate preview's road and trial scenes lasted about 22 s and 8 s respectively, including scripted motion. The new Chapter I build measures active play and directed time separately. Puzzle time uses a recent-input window. See the measurement notes for the limits of those counters.
 
-The standalone chapter and the older campaign have separate exports. The local campaign executable matches the archived animation run's Windows checksum. The older campaign Web pack and Android APK match the [December 3 session](ramayana-session.md). The new Rama and camera were released in the separate Mithila preview. First merge the chosen content into one versioned campaign. Keep separate test and preview saves during migration.
+The [December 3 session](ramayana-session.md) covers an earlier executable, Web pack and Android APK. The current two-chapter version has its own browser and Windows builds and separate progress records.
 
 ## Chapter plan
 
@@ -52,10 +56,10 @@ The 90-minute margin above six hours protects the target if players take 20% les
 
 ### What the player actually does
 
-The three playable leads are Rama, Hanuman and Lakshmana. Rama carries most of the journey. Hanuman adds vertical routes, observation and flight. Lakshmana shares the brothers' basic movement and has a distinct late-game viewpoint. Keep companions capable of catching up and continuing dialogue after a route change. Sita, Tara, Bharata and Vibhishana make consequential decisions in their own scenes. Player choices govern how people reach the established events and which conversations unfold along the way.
+The current playable characters are Rama, Lakshmana, Bharata and the young Dasharatha in a memory. Later chapters add Hanuman for vertical routes, observation and flight. Keep companions capable of catching up and continuing dialogue after a route change. Player choices govern how people reach the established events and which conversations unfold along the way.
 
-1. **Mithila.** As Rama, follow the changing riverbank with Lakshmana. Reunite a stranded procession with its musicians, pick a path through the festival and read the coloured courtyard banners to reach Janaka's assembly. Keep the existing ceremonial interaction brief. The spectacle and the wedding vows play automatically. Between them, reconnect the two households and escort their elders through a city the player now knows. End on the quiet fire that Rama and Sita will remember later.
-2. **Ayodhya.** Learn the city while everyone prepares for the coronation. Let the audience witness Kaikeyi and Dasharatha in private. Return control to Rama on the same streets after the news, find the family through a dispersing crowd, then guide the travellers to Guha and identify a safe river crossing. Recognise Bharata's approaching party from the ridge and bring the brothers together. The sandals and the regency resolve the chapter. Save the festival route for the homecoming.
+1. **Mithila.** As Rama, follow the riverbank with Lakshmana. Practise with the bow, choose a crossing and shoot the sluice release. Meet Sita in Mithila. Janaka recalls the failed attempts before Rama’s trial. The two households come together at the wedding.
+2. **Ayodhya.** Choose a coronation route. Open a path for the bearers and see Kaikeyi claim the two promises. Return to the road you chose as the city gathers to follow Rama. Take the chariot through the shallows, cross with Guha’s help and build a shelter. After Dasharatha’s memory, return as Bharata. Follow signs to the brothers’ meeting at Chitrakuta. Carry the sandals to Nandigrama and hear the first petition. See the [full route and adaptation notes](ayodhya.md#the-route).
 3. **Dandaka.** Read changing water levels, guide an isolated family to a hermitage and reopen a storm-damaged trail. Find the banyans by the Godavari, choose paths between water and shelter, and meet Jatayu before the crisis. Short seasonal transitions carry the passing years. Show Shurpanakha's grievance and the consequences of Janasthana with context. The player helps people regroup as danger reaches the settlement.
 4. **Panchavati.** Reuse the existing deer fragment as the culmination of the pursuit. Animal sounds, moving reflections and disrupted tracks teach the player to distinguish a convincing illusion from evidence. Change the route on the return journey so the familiar forest becomes unsettling. Cut away for Sita's refusal, the abduction and Jatayu's intervention. Return to Rama outside the empty hut. Have the player reconstruct the direction of flight from scattered signs and reach Jatayu in time for his testimony. Let the funeral play without a score or rating.
 5. **Kishkindha.** Follow the route through Kabandha's guidance and Shabari's hospitality to Pampa. Let Hanuman's questions reveal how he recognises the disguised travellers. Earn Sugriva's trust, examine what each brother believes happened and play the changing situation around their confrontation. Give Vali, Tara and Rama space to address its moral consequences. The monsoon passes in a short scene. The player reconnects with the search parties when the rains end.
@@ -200,11 +204,11 @@ Assume one person who can integrate existing and licensed assets, review output 
 
 The first two rows together put the first polished playable sequence at **week 15–24**. The estimate assumes highly reusable assets and short performances. Creating the entire cast and every movement from scratch, matching a large studio's facial acting throughout, or adding several fully voiced languages would need a larger team or a longer schedule. Six extra side stories would add roughly 600–1,200 hours at 100–200 hours apiece if they reuse existing locations, characters and systems. Quote them again after the first chapter.
 
-### Chapter I implementation checkpoint
+### Chapters I and II implementation checkpoint
 
-The four playable districts now use the chapter’s 3D cast, with conversation cameras, a map, two route choices, moving companions, puzzles, automatic saves and an optional replay of the wedding. The Web page loads the later districts in separate verified packs. Timed tests and comparisons are in the [Chapter I report](mithila-chapter-one.md). The road, ceremony and wedding still share the older story identifiers. Keep the full campaign’s separate save intact when integrating these districts.
+Mithila and Ayodhya share one title and one player. The save keeps their locations, choices and histories separate. The Web player mounts the required asset packs on demand. Revisit an unlocked location from the title to explore the other route. The [Chapter I cast notes](mithila-households.md) cover the bow attempts and the [Chapter II report](ayodhya.md) covers exile through the regency.
 
-Retain 38 minutes as the design allowance until independent players have tried both routes. The cutscenes currently exceed the six-minute target by roughly two minutes and forty seconds. Review whether the extra dialogue earns that time before expanding the film budget for later chapters.
+Keep the original table as the production budget. Compare against a human first clear before revising it. Walking and running produce different totals. Count the time in directed scenes separately, and leave out loading, retries, replays and paused menus when evaluating the six-hour target.
 
 ### Original first-week evaluation plan
 

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=auto,user-scalable=no">
-  <title>Ramayana · The promise at Mithila</title>
+  <title>Ramayana · The Bow and the Bough</title>
   <meta name="theme-color" content="#0b1919">
-  <meta name="description" content="Travel to Mithila with Rama and Lakshmana. Follow a musician’s call from the river to the marriage of Rama and Sita.">
+  <meta name="description" content="Play the Ramayana from Rama and Sita’s wedding in Mithila through exile, the reunion at Chitrakuta and Bharata’s regency at Nandigrama.">
   <link rel="icon" href="index.icon.png">
   <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
   <link rel="preload" as="image" href="title.webp">
@@ -18,7 +18,7 @@
     #arrival.fade { opacity:0;transition:opacity .32s;pointer-events:none }
     main { width:min(480px,46vw) }
     header { color:#f2ca80;letter-spacing:.39em;font:clamp(13px,1.55vw,22px) Georgia,serif;letter-spacing:.39em }
-    h1 { font:400 clamp(38px,5.7vw,88px)/1.15 Georgia,serif;letter-spacing:.045em;margin:.33em 0 .16em; font-variant:small-caps }
+    h1 { font:400 clamp(29px,5.1vw,67px)/1.15 Georgia,serif;letter-spacing:.045em;margin:.33em 0 .16em; font-variant:small-caps }
     h2 { font:480 clamp(14px,1.6vw,22px)/1.5 system-ui;margin:0 0 1em }
     #status { margin-top:min(9vh,80px);font-size:clamp(13px,1.26vw,17px);display:flex;justify-content:space-between;gap:1em;align-items:center;color:#fae2bc }
     #bar { height:3px;margin:.85em 0 1em;background:#ebce893b }
@@ -43,7 +43,7 @@
   </style>
 </head>
 <body>
-  <canvas tabindex="0" id="canvas" aria-label="The promise at Mithila"></canvas>
+  <canvas tabindex="0" id="canvas" aria-label="Ramayana · Mithila and Ayodhya"></canvas>
   <aside id="rotation" role="status">
     <svg viewBox="0 0 64 64" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" aria-hidden="true">
       <rect width="51" height="27" x="6" y="29" rx="5"/>
@@ -55,9 +55,9 @@
   <div id="arrival">
     <main>
       <header>RAMAYANA</header>
-      <h1>Mithila</h1>
-      <h2>Chapter I · The promise at Mithila</h2>
-      <div id="status" role="status"><span id="line">Opening the chapter</span><span id="value"></span></div>
+      <h1>The Bow and<br>the Bough</h1>
+      <h2>Chapters I &amp; II · Mithila to Ayodhya</h2>
+      <div id="status" role="status"><span id="line">Opening the game</span><span id="value"></span></div>
       <div id="bar" role="progressbar" aria-label="Loading the title" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
       <p id="turn">Turn your phone sideways for a wider view.</p>
       <button hidden id="retry">Try again</button>
@@ -85,8 +85,8 @@ function reportFailure(e){
   retry.hidden=false;
 }
 const loaded={};
-const tiers=['title','road','festival','assembly'];
-const chapters=[null,{},{},{}];
+const tiers=['title','road','festival','assembly','kosala'];
+const chapters=[null,{},{},{},{}];
 let game,needed=1;
 const delay=t=>new Promise(r=>setTimeout(r,t));
 async function checksum(data){
@@ -187,8 +187,9 @@ function warm(i){
 }
 window.mithilaRequest=n=>{
   needed=n;
-  const unfinished=chapters.findIndex((p,i)=>i>0&&i<=needed&&!p.mounted);
-  if(unfinished>0)warm(unfinished);
+  const order=n===4?[1,2,4]:[1,2,3];
+  const unfinished=order.find(i=>i<=needed&&!chapters[i].mounted);
+  if(unfinished)warm(unfinished);
 };
 window.mithilaPack=i=>{
   const section=chapters[i];
@@ -198,7 +199,9 @@ window.mithilaPack=i=>{
     game.copyToFS('/tmp/mithila-'+i+'.pck',section.bytes);
     section.mounted=true;
     section.bytes=null;
-    if(i<3)setTimeout(()=>warm(i+1),i<needed?0:550);
+    // Only the road and town packs are shared between the chapters.
+    // A direct start in Ayodhya skips the wedding and Janaka's court.
+    if(i<3)setTimeout(()=>warm(i===2&&needed===4?4:i+1),i<needed?0:550);
     return 1;
   }
   if(!section.busy)warm(i);

@@ -37,6 +37,8 @@ func snapshot() -> Dictionary:
 		var w=director.walk
 		data.ready=w.ready_to_play
 		data.part=w.phase
+		if not w.ready_to_play:
+			data.preparation=[director.resources.active.size(),director.resources.requested.size(),w.build_step]
 		if w.ready_to_play:
 			data.hero=xyz(w.hero.position)
 			data.company={}
@@ -70,6 +72,8 @@ func snapshot() -> Dictionary:
 				var target:=Vector2(choice.x,choice.z)
 				data.alt={"title":choice.title,"target":pair(target),"to_go":w.at().distance_to(target),"route":[]}
 				for p in w.paths.route(w.at(),target): data.alt.route.append(pair(p))
+			if w.area in director.KOSALA.AREAS:
+				sample_book_two(w,data)
 			if w.phase=="range":
 				data.targets=[]
 				for i in w.archery.marks.size():
@@ -159,6 +163,9 @@ func inspect_shot(query: Dictionary) -> void:
 	if id in director.MITHILA.LOCATIONS:
 		director.start_at(id,false,0)
 		return
+	if id in director.KOSALA.AREAS:
+		inspect_book_two(query,id)
+		return
 	if id not in director.TERRITORY.QUARTERS: return
 	var maps: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/quarters.json"))
 	var n:=clampi(int(query.get("leg",0)),0,maps.routes[id].size()-1)
@@ -195,4 +202,82 @@ func inspect_shot(query: Dictionary) -> void:
 		w.guide.refresh()
 		return
 	director.route_data={"area":id,"leg":row.step,"x":x,"z":z,"crossing":(5 if id=="ford" and n<=2 else 7),"heading":heading}
+	director.start_at(id,false,0)
+
+func sample_book_two(w,data:Dictionary) -> void:
+	data.lead=w.view.lead
+	data.saving=director.campaign_save
+	data.visits=director.profile.ayodhya.get("solved",{}).get("visits",{}).size()
+	data.nearby_calls=w.foley.animal_calls
+	data.scene_key=w.passage
+	data.saved=director.profile.ayodhya.duplicate()
+	# The browser probe polls several times per second. Send history counts
+	# and the open page, instead of serializing the growing text list.
+	data.saved.erase("solved")
+	data.history=w.solved_here.get("history",[]).size()
+	if director.mode=="pause":
+		var panel=director.hud.safe.get_node_or_null("Chronicle")
+		if panel:
+			var page:Dictionary=panel.pages[panel.cursor]
+			data.journal={"index":panel.cursor,"size":panel.pages.size(),"key":page.scene,"count":page.lines.size(),"voice":panel.voice.playing,"line":panel.playing}
+	data.decisions=w.chosen
+	data.line_time=w.line_clock
+	data.play_time=w.clock
+	if w.exchange.speaking:data.exchange=[w.exchange.key,w.exchange.slot,w.exchange.time]
+	data.names=w.options.map(func(row):return row.title)
+	if w.options.size()>1:
+		var point:Dictionary=w.options[1 if "--east" in OS.get_cmdline_user_args() else 0]
+		var loc:=Vector2(point.x,point.z)
+		data.option={"title":point.title,"target":pair(loc),"to_go":w.at().distance_to(loc),"route":[]}
+		for p in w.paths.route(w.at(),loc):data.option.route.append(pair(p))
+	if w.phase!="activity":return
+	var a=w.tasks
+	data.task=a.mode
+	data.preparing=a.preparing
+	if a.mode=="view":
+		var l=a.lookout
+		data.seek=pair(l.error)
+		data.focus=l.confirmation
+		data.discovered=l.located
+		data.sight=l.index
+	elif a.mode in a.RIDES and not a.preparing:
+		var r=a.ride
+		data.vessel={"at":pair(r.pilot),"speed":r.speed,"rudder":r.rudder,"course":r.course(),
+			"heading":r.heading,"next":pair(r.path[r.index]),"index":r.index,"current":pair(r.current),
+			"warnings":r.warnings,"idle":r.inactivity,"time":r.elapsed}
+	elif a.mode=="hunt":
+		var hunt=a.hunt
+		var p:Vector2=w.view.camera.unproject_position(hunt.stag.centre())/Vector2(w.view.viewport.size)
+		data.hunt={"stage":hunt.state,"distance":hunt.distance,"ready":hunt.ready,"alarm":hunt.wood.alarm,"edge":hunt.range_min.y,
+			"pos":pair(p),"held":hunt.holding,"draw":hunt.pull,"shots":hunt.shots,"pending":hunt.pending,
+			"flight":hunt.flight!=null,"miss":hunt.after_miss}
+	elif a.mode=="gather":
+		var figs=a.figs
+		var available=[]
+		for j in figs.wood.fruit.size():
+			if j not in figs.picked:available.append([j,pair(figs.position(j)/w.size)])
+		data.gather={"items":available,"picked":figs.picked,"green":figs.until>.0,"hand":figs.selection,"t":figs.started}
+	elif a.mode=="herd":
+		var h=w.props.herd
+		data.herd={"stand":pair(h.stand),"centre":pair(h.centre),"progress":h.distance,"total":h.total,"speed":h.speed}
+	elif a.mode in a.ESCORTS:
+		var e=a.escort
+		var p:Vector2=e.path[-1] if e.mode=="quiet" else e.path[e.index]
+		data.escort={"goal":pair(p),"path":[],"behind":e.behind,"wait":e.wait_for_others,"index":e.index,"end":float(e.arriving)}
+		for v in e.route:data.escort.path.append(pair(v))
+	else:data.insert=a.work.elapsed
+
+func inspect_book_two(query:Dictionary,id:String) -> void:
+	if not FileAccess.file_exists(director.KOSALA.WAYS):return
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(director.KOSALA.WAYS))
+	var legs:Array=data.areas[id].legs
+	var leg:Dictionary=legs[clampi(int(query.get("leg",0)),0,legs.size()-1)]
+	var options:Array=leg.get("options",[leg])
+	var spot:Dictionary=options[clampi(int(query.get("option",0)),0,options.size()-1)]
+	var angle:=float(query.get("yaw",PI))
+	var dist:=float(query.get("distance",1.95))
+	var at_x:float=44. if spot.get("branch",false) and query.get("choices",{}).get("road","")=="flowers" else spot.x
+	var x:float=query.get("x",at_x-sin(angle)*dist)
+	var z:float=query.get("z",spot.z-cos(angle)*dist)
+	director.route_data={"area":id,"leg":leg.step,"x":x,"z":z,"heading":angle,"choices":query.get("choices",{"road":"quay"})}
 	director.start_at(id,false,0)

@@ -495,7 +495,7 @@ func room_to_pass(id: String,person,wish: Vector3) -> Vector3:
 		var separation:=.93 if actor=="ketu" or id=="ketu" else .79
 		if gap<separation:
 			var side: Vector3=space/gap if gap>.002 else (Vector3.RIGHT if actor<id else Vector3.LEFT)
-			correction+=side*(separation-gap)*(4.4 if actor=="rama" else 2.96)
+			correction+=side*(separation-gap)*(4.4 if actor==view.lead else 2.96)
 		elif closing.length_squared()<separation*separation and closing.dot(space)>.0:
 			correction+=space.normalized()*(separation-closing.length())*3.47
 	return (wish+correction).limit_length(3.37)
@@ -505,7 +505,7 @@ func update(dt: float,initial:=false) -> void:
 		while_speaking(dt)
 		return
 	for id: String in cast:
-		if id=="rama":
+		if id==view.lead:
 			if initial: hero.walk(Vector3.ZERO,0.,walk.paths.LIMITS,0.)
 			continue
 		var person=cast[id]

@@ -7,6 +7,6 @@ if ($GodotPath) { $setupArguments.GodotPath=$GodotPath }
 $engine = Resolve-Godot $GodotPath
 . (Join-Path $PSScriptRoot 'mithila_project.ps1')
 $project = Initialize-MithilaProject $engine
-if ($PrepareOnly) { Write-Output "Chapter I is prepared at $project"; return }
+if ($PrepareOnly) { Write-Output "Chapters I and II are prepared at $project"; return }
 & $engine --path $project -- --mithila-preview
 exit $LASTEXITCODE

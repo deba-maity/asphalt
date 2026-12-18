@@ -1,4 +1,4 @@
-# Build a source-faithful cache containing the Chapter I assets and their normal game entry points.
+# Stage Chapters I and II with their normal game entry points.
 function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path $PSScriptRoot 'cache/mithila-player'), [switch]$SkipImport, [switch]$StreamTextures) {
     $source = (Resolve-Path -LiteralPath (Join-Path $script:RepoRoot 'ramayana')).Path
     $project = [IO.Path]::GetFullPath((Join-Path $cache 'project'))
@@ -35,9 +35,9 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
                 }
             }
             Get-ChildItem -LiteralPath (Join-Path $source 'voices') -File |
-                Where-Object { $_.Name -match '^(procession\.json$|quarters\.json$|road-|janaka-|thunder-|wedding-|performances\.json$)' -or $takes.ContainsKey(($_.Name -split '\.')[0]) }
+                Where-Object { $_.Name -match '^(kosala[-.]|procession\.json$|quarters\.json$|road-|janaka-|thunder-|wedding-|performances\.json$)' -or $takes.ContainsKey(($_.Name -split '\.')[0]) }
             Get-ChildItem -LiteralPath (Join-Path $source 'audio') -File |
-                Where-Object { $_.Name -match '^(promise-(?:arrival|breeze|chirp[0-3]|current|outflow|tumble|fire|garden|lights|kindle)|river-road|stone-step|leaf-step|loose|bow-creak|bow-thunder|gold-between-trees)\.' }
+                Where-Object { $_.Name -match '^(empty-throne|kosala-[a-z-]+|promise-(?:arrival|breeze|chirp[0-3]|current|outflow|tumble|fire|garden|lights|kindle)|river-road|stone-step|leaf-step|loose|bow-creak|bow-thunder|gold-between-trees)\.' }
         )
         $manifest = Join-Path $cache 'import.json'
         $prior = @{}
@@ -54,6 +54,11 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             # The streamed browser build reads the packed expression scenes directly.
             # Keep full native morphs in the Windows and comparison projects only.
             if ($StreamTextures -and $file.Name -match '^(?:road-rama-head|(?:lakshmana|sita|vishvamitra|janaka|dasharatha|bharata|kaikeyi|ketu|malini)-portrait)\.glb(?:\.import)?$') { continue }
+            # Current performers use expressive heads, Videha/bridal Sita
+            # and the retargeted younger prince. Leave retired versions and
+            # their individual texture sets in the source art collection.
+            if ($relative -match '^actors[\\/](?:[a-z]+-head\.glb|(?:sita-)?skin(?:-normal)?\.webp)(?:\.import)?$') { continue }
+            if ($file.Name -match '^(?:promise-(?:sita|bharata)\.glb(?:\.import)?|shadow-promise-(?:sita|bharata)\.res)$') { continue }
             $target = Join-Path $project $relative
             $digest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
             if ($file.Name -eq 'procession.json') { $digest = 'routes1-' + $digest }

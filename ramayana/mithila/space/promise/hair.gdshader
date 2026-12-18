@@ -5,6 +5,7 @@ render_mode unshaded,cull_back;
 uniform sampler2D pigment : source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D strands : filter_linear_mipmap_anisotropic,repeat_enable;
 uniform vec3 undertone = vec3(1.,.879,.767);
+uniform float silver_fraction = 0.;
 uniform float wind = 1.;
 uniform bool combed = false;
 varying vec3 across;
@@ -77,6 +78,7 @@ void fragment() {
 	vec3 base=mix(vec3(.064,.056,.059),paint,.38)*undertone*vec3(.84,.90,.98);
 	base*=mix(vec3(.62,.65,.77),vec3(1.02,.97,.951),smoothstep(-.27,.78,light));
 	base*=.61+.69*grain.r;
+	if(silver_fraction>.0)base=mix(base,vec3(.56,.534,.474)*(.6+.81*grain.r),silver_fraction*smoothstep(.09,.66,grain.b));
 	vec3 gloss=vec3(.188,.176,.163)*direct.x+vec3(.113,.064,.046)*direct.y;
 	gloss+=vec3(.141,.154,.179)*indirect.x+vec3(.061,.049,.041)*indirect.y;
 	gloss+=edge*(vec3(.335,.211,.121)*smoothstep(-.36,.47,light)+vec3(.139,.142,.169)*smoothstep(-.19,.58,sky));

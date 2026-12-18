@@ -1,13 +1,15 @@
 extends RefCounted
 
 # The downloadable Windows game and standard Web export already contain the
-# complete chapter. The Pages build presents the title first and mounts the
-# next district's assets while the previous one is being played.
+# full campaign. On Pages the first two packs are shared. The last pair
+# can be mounted in either order when switching chapters or resuming.
 var active:=false
-var loaded:=0
+const PARTS:=[[],[1],[1,2],[1,2,3],[1,2,4]]
+var mounted:={}
+var order:Array[int]=[]
+var started:=0
 var poll_in:=0.
 var next_scene:=""
-var need:=0
 var director
 var failed:=false
 
@@ -20,14 +22,18 @@ func bind(owner) -> void:
 
 func demand(id: String) -> bool:
 	if not active: return false
-	need=1 if id=="road" else (2 if id in ["ford","city"] else 3)
-	if loaded>=need:return false
+	var need:=4 if id in director.KOSALA.AREAS else 1 if id=="road" else (2 if id in ["ford","city"] else 3)
+	order.clear()
+	for part:int in PARTS[need]:
+		if not mounted.has(part):order.append(part)
+	started=order.size()
+	if started==0:return false
 	failed=false
 	poll_in=.0
 	next_scene=id
 	director.mode="download"
 	director.audio.finish_line()
-	director.hud.loading(["","The road to Mithila","The river crossing","Janaka’s court"][need])
+	director.hud.loading(["","The road to Mithila","The river crossing","Janaka’s court","Ayodhya and exile"][need])
 	JavaScriptBridge.eval("window.mithilaRequest("+str(need)+")",true)
 	return true
 
@@ -36,21 +42,22 @@ func pump(dt: float) -> void:
 		poll_in-=dt
 		return
 	poll_in=.115
-	var part:=loaded+1
+	var part:int=order[0]
 	var result=JavaScriptBridge.eval("window.mithilaPack("+str(part)+")",true)
 	if result==null or float(result)<0.:
 		problem("Could not download the next area. Go back to retry.")
 		return
 	var progress: float=float(result)
-	director.hud.load_progress((loaded+minf(progress,1.))/float(need))
+	director.hud.load_progress((started-order.size()+minf(progress,1.))/float(started))
 	if progress<1.:return
 	var path: String="/tmp/mithila-"+str(part)+".pck"
 	if not ProjectSettings.load_resource_pack(path,false):
 		problem("This area could not open. Reload the page to retry.")
 		return
-	loaded=part
-	print("MITHILA_MOUNTED ",loaded)
-	if loaded>=need:
+	mounted[part]=true
+	order.pop_front()
+	print("MITHILA_MOUNTED ",part)
+	if order.is_empty():
 		director.enter(next_scene)
 
 func problem(message: String) -> void:

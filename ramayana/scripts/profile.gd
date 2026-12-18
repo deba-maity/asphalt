@@ -12,6 +12,7 @@ var captions := true
 var adaptive := true
 var checkpoint := ""
 var hunt_mark := 0
+var ayodhya:Dictionary={}
 var pilgrimage: Dictionary={}
 var last_error := ""
 
@@ -32,6 +33,8 @@ func restore(testing: bool,mithila_preview: bool=false) -> void:
 	volume=clampf(float(config.get_value("sound","volume",.74)),0.,1.)
 	adaptive=bool(config.get_value("display","adaptive",true))
 	checkpoint=str(config.get_value("journey","scene",""))
+	var exile=config.get_value("journey","ayodhya_v1",{})
+	ayodhya=exile.duplicate(true) if exile is Dictionary else {}
 	var record=config.get_value("journey","mithila_v2",{})
 	pilgrimage=record.duplicate(true) if record is Dictionary else {}
 	hunt_mark=clampi(int(config.get_value("journey","trail",0)),0,4)
@@ -47,6 +50,7 @@ func save() -> bool:
 	config.set_value("journey","scene",checkpoint)
 	config.set_value("journey","trail",hunt_mark)
 	config.set_value("journey","mithila_v2",pilgrimage)
+	config.set_value("journey","ayodhya_v1",ayodhya)
 	# IndexedDB flushes on the browser's schedule. A checkpoint also needs to survive an immediate reload.
 	if OS.has_feature("web"):
 		var persisted=JavaScriptBridge.eval("try { localStorage.setItem("+JSON.stringify(storage_key())+","+JSON.stringify(config.encode_to_text())+"); true } catch (_) { false }",true)

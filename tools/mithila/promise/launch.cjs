@@ -1,6 +1,6 @@
 // Fresh browser profile, no engine flags, no fixture or saved-game injection.
 const path=require('node:path'),fs=require('node:fs');
-module.exports=async({page,wait,pause,shot,output,width,height,touch,log})=>{
+module.exports=async({page,wait,pause,shot,output,width,height,touch,log,upgrade})=>{
  const t0=Date.now();
  const key='org.bowandbough.ramayana/mithila.cfg';
  const read=()=>page.evaluate(k=>localStorage.getItem(k),key);
@@ -30,7 +30,7 @@ module.exports=async({page,wait,pause,shot,output,width,height,touch,log})=>{
  await photo('loading');
  await title();
  await photo('title');
- await screen(206,287);
+ await screen(206,upgrade?287:(touch?271:259));
  await saved('scene="road"');
  await wait(()=>typeof chapters!=='undefined'&&chapters[1].mounted,120000);
  await pause(8600);
@@ -53,7 +53,7 @@ module.exports=async({page,wait,pause,shot,output,width,height,touch,log})=>{
  await page.reload();
  await title();
  await photo('continue');
- await screen(206,287);
+ await screen(206,upgrade?287:(touch?271:259));
  await wait(()=>typeof chapters!=='undefined'&&chapters[2].mounted,120000);
  await pause(6200);
  await photo('after-reload');

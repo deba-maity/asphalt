@@ -1,0 +1,453 @@
+# The Empty Throne. The third field directs the speaker's movement.
+[home]
+Narrator|Years after their wedding, Rama and Sita live in Ayodhya. On the eve of the coronation the city rises early.|sunrise
+Sita|Look. Even the potters have covered their roofs in flowers.|look
+Rama|When I was little I used to climb up there to watch Father go by.|recall
+Sita|Then leave a gap in the awnings. Someone will want to see you.|smile
+[street]
+Dipika|My mother stood here when your father was crowned. Today she cannot see over the carts.|show
+Lakshmana|We can take the procession by the river, or clear a way through the flower market.|map
+Rama|Show me both roads. We will keep the one where she can see.|assure
+[quay]
+Dipika|From these steps even the smallest child will see the canopy.|look
+Rama|Leave this bank open. Bring the chariots along the river road.|show
+[flowers]
+Dipika|We have rolled up the cloth. My mother can see all the way to the palace now.|smile
+Rama|The market road, then. The wheels can pass between these stalls.|map
+[guard]
+Warden|There are still people on the practice field. Will you show the new archers how to lead a moving mark?|ask
+Rama|Only once the field is clear. Every arrow must end in the bank.|firm
+[canopy]
+Lakshmana|They have brought water from the sacred rivers. Tomorrow it will run over your head.|smile
+Rama|Bharata should be here to laugh at my wet hair.|recall
+Lakshmana|By the time a messenger reaches his grandfather the ceremony will be over.|listen
+[king]
+Dasharatha|Do you remember the first matter you ever brought before my court?|recall
+Rama|Two boys who would not share a mango tree.|smile
+Dasharatha|You came in carrying a branch. You wanted me to hear the tree as well.|smile
+Dasharatha|Listen like that tomorrow, my son. Even when the hall grows loud.|bless
+[manthara]
+Manthara|Look down at the street, my queen. They are calling for Rama while Bharata is far away.|show
+Kaikeyi|I have two sons to be proud of. Why should that trouble me?|ask
+Manthara|When Rama wears the crown, what will be left for your son? The king still owes you two wishes.|warn
+Kaikeyi|I remember. He made that promise on a field of broken chariots.|recall
+[boons]
+Dasharatha|The whole city is lit for dawn. Why are you here in the dark?|ask
+Kaikeyi|I once drove you out of battle alive. Will you keep the two promises you made me then?|firm
+Dasharatha|On the life of Rama, I will. Name them.|vow
+Kaikeyi|Give the crown to Bharata.|firm
+Dasharatha|And the other?|grief
+Kaikeyi|Send Rama to live in the forest for fourteen years. Let him wear bark and carry no wealth.|edict
+Dasharatha|You waited until I swore by him.|fall
+Dasharatha|How shall I look at him when he comes through that door?|grief
+[call]
+Sumantra|My prince, the king is in Queen Kaikeyi's rooms. He asks for you at once.|warn
+Rama|Lakshmana, stay close. I have never seen Sumantra look so afraid.|turn
+[word]
+Rama|Father? Have I given you cause to turn away?|ask
+Dasharatha|Rama...|grief
+Kaikeyi|Your father owes me two boons. Bharata is to be crowned. You must leave for the forest today.|edict
+Rama|How long, Mother?|ask
+Kaikeyi|Fourteen years.|firm
+Rama|Then I go today. Tell Bharata I will be glad to see the kingdom in his hands.|vow
+Rama|Father, look at me. You will have kept your word.|assure
+[mother]
+Kausalya|I kept this lamp burning all night for your coronation.|grief
+Rama|Keep it for my return. Fourteen monsoons, Mother. I will come back to you.|kneel
+Kausalya|May the good you do in the forest guard you there. Come, let me see your face.|bless
+[wife]
+Rama|Sita, stay with my mother. In the forest there are thorns and long nights without shelter.|warn
+Sita|At the fire you took my hand. Was that only for the easy roads?|ask
+Rama|I know how hard the path can be. I could not ask it of you.|grief
+Sita|You have told me where to leave my jewels. You have not asked me where I want to live.|firm
+Sita|I will walk ahead of you and press the thorns down with my own feet.|vow
+Rama|Then come with me. Give away what we cannot carry.|assure
+[arms]
+Lakshmana|I have been listening outside. Shall I wait until you ask me too?|ask
+Rama|Someone must look after our mothers.|firm
+Lakshmana|Bharata will see to them. Let me bring the two bows from our teacher's house.|vow
+[gifts]
+Sita|Take the grain to the houses by the river. My necklace goes to our teacher's wife.|show
+Lakshmana|There is a man at the fifth gate. He says he has walked all the way from the forest.|look
+Rama|Let him in. There is still plenty to give.|welcome
+[furrow]
+Trijata|My name is Trijata. I turn the soil for a living. Some days I bring my children nothing but roots.|ask
+Rama|How far can you throw that staff of yours? Every cow between us and the place it lands shall be yours.|smile
+Trijata|Give me room, then.|vow
+[cast]
+Narrator|Trijata puts his whole strength into the throw.|throw
+Lakshmana|Across the Sarayu! It landed beside the bull on the far bank.|show
+Rama|Forgive my little joke, Trijata. I wanted to see what those arms could do.|smile
+Rama|Take the cattle to his home. We shall see the first herd through the gate ourselves.|firm
+[drove]
+Sita|The calves are calling. Leave the track open between them and their mothers.|show
+Lakshmana|I will hold this side. Move behind the herd, brother. Give them room to turn.|map
+[blessing]
+Trijata|I came hoping for a little grain. You have given my children a future.|grief
+Rama|The shepherds will bring the rest. Give the calves the milk they need before you take your share.|warm
+Trijata|May the forest receive you as kindly as you received me.|bless
+[quay_again]
+Dipika|You found my mother a place by the river. She has been waiting there with a lamp.|grief
+Rama|When Bharata returns, light his way as you would have lit mine.|assure
+[flowers_again]
+Dipika|This morning we rolled the awnings back for a king. Now we see you leave on foot.|grief
+Rama|Leave them open. When my brother comes, let him see every face.|assure
+[farewell]
+Dasharatha|Stay for one night. Let me have this one night with you.|grief
+Rama|If I stay, tomorrow you will have to ask me to leave again.|kneel
+Sita|Father, when we return we will come to this very door.|assure
+Dasharatha|Sumantra, bring the chariot. Take them as far as they ask.|show
+[wheels]
+Sumantra|They are running beside us. I know some of these men. They will follow you all day.|warn
+Rama|Take care at the bends. We will stop by the Tamasa when the light goes.|show
+[pursuit]
+Dasharatha|Sumantra! Stop! Stop the chariot!|alarm
+Kausalya|Rama! Sita! Lakshmana!|grief
+Rama|Faster, Sumantra.|firm
+Sumantra|But the king is calling me back.|ask
+Rama|Tell him the wheels were too loud. I cannot bear to see them running like this.|grief
+[dust]
+Dasharatha|There. I can still see the dust.|grief
+Kausalya|My lord!|alarm
+Kaikeyi|Let me help you.|offer
+Dasharatha|No, Kaikeyi. Do not touch me.|firm
+Kausalya|Give me your hand. Lean on me.|assure
+Dasharatha|Take me to your rooms, Kausalya.|grief
+[sleep]
+Lakshmana|They have made their beds beneath the trees. Even the oldest came this far.|look
+Rama|If they wake and see us, they will come again. Their families need them at home.|recall
+Rama|Let us cross before dawn. Take the quiet path beyond the sleeping men.|map
+[tracks]
+Rama|Sumantra, drive north a little way. Bring the horses back over the hard ground.|show
+Sumantra|They will follow the wheel marks towards the city and think you went home.|map
+Rama|I would give much to see my mother wake and find me there.|grief
+[friend]
+Guha|Rama! My friend. The whole of my land is yours. Tell me what you need.|welcome
+Rama|Grass for these horses, Guha. They have carried us a very long way.|smile
+Guha|Then they shall eat like kings. Come. I have a bed for you by the river.|show
+Rama|The earth will do. Tonight we sleep beneath the trees.|vow
+[watch]
+Guha|Give me your watch, Lakshmana. You can sleep safely here.|assure
+Lakshmana|How could I sleep while my brother and Sita lie on the ground?|look
+Lakshmana|I keep thinking of our father. Who will get him through this night?|grief
+[water]
+Guha|The Ganga has risen. See how the foam breaks above the rocks? The deeper channel is dark.|map
+Rama|Let us look from the bank before we put the boat out.|look
+[return]
+Sumantra|Let me take the boat with you. What answer shall I give your father if I return alone?|ask
+Rama|Tell him you saw us safely to the Ganga. Tell my mother I touched her feet in my thoughts.|assure
+Rama|You must go back. When Kaikeyi sees the empty chariot, she will know the king kept his word.|vow
+Sumantra|The horses will keep turning their heads to look for you.|grief
+[prayer]
+Sita|Mother Ganga, carry us safely across. When we come home together I will honour you again.|pray
+[forest]
+Rama|Lakshmana, lead us to the shelter of the trees. Sita will walk between us.|map
+Sita|This morning we had the whole city at our heels. Now I can hear my own footsteps.|recall
+[traces]
+Lakshmana|Fresh tracks. Deer came through here to drink.|look
+Sita|There are ripe figs along the stream, too. We have time to find food before dark.|show
+Rama|Keep that great tree in sight. We can spend the night beneath it.|map
+[stalk]
+Lakshmana|I will wait with Sita. Keep low, brother. The wind is in our favour.|assure
+[figs]
+Sita|See how the parakeets have split the skins? These are ripe. Leave the green ones for another day.|show
+[counsel]
+Rama|Our first night without Sumantra. I keep waiting to hear him settling the horses.|recall
+Rama|Lakshmana, go back tomorrow. Who will look after our mothers in Ayodhya?|ask
+Lakshmana|Would you send me home to tell my mother I left you here alone?|firm
+Lakshmana|You have Sita here beside you. You have me, too.|assure
+Rama|Then sit with me a little. We have a long watch ahead of us.|warm
+[smoke]
+Sita|See the two colours in the distance. Is that where the rivers meet?|look
+Rama|Listen to the water. And there, above the trees, smoke from a sacred fire.|show
+Lakshmana|A path through the cut wood. This must be the way to the sage.|map
+[confluence]
+Bharadvaja|You have reached Prayaga. Stay here as long as you wish.|welcome
+Rama|People know this road. They will leave their homes again to follow us.|recall
+Bharadvaja|Go upstream along the Yamuna. Cross on a raft. Beyond the great banyan lies Chitrakuta.|map
+[timber]
+Lakshmana|This dry wood will float high. We can bind the trunks together with the forest vines.|show
+Sita|Lakshmana, look at the reeds on the bank. Could you weave me a seat for the crossing?|smile
+[yamuna]
+Sita|Mother Yamuna, guard us on our way. May we cross your waters again when our exile is over.|pray
+[shade]
+Sita|Here is the banyan the sage told us about. Let me rest my hand against its trunk.|look
+Sita|May I see both our mothers again when we cross this way on our return.|pray
+[sage]
+Lakshmana|Someone has swept a path between the trees. Brother, a hermitage!|look
+Rama|We come from Ayodhya, revered sage. I am Rama. This is Sita, and my brother Lakshmana.|bow
+Valmiki|Welcome, all three of you. Come, sit in the shade. Tell me what brings you so far from home.|welcome
+Rama|I have given my father my word. For fourteen years, the forest will be our home.|vow
+Valmiki|Then walk a little way up the hill. You will find good timber there, and the river close at hand.|show
+[hill]
+Sita|Here, where the wind comes through the trees. Can we build our house here?|ask
+Rama|Above the reach of the river, with the hill behind us. What do you think, Lakshmana?|look
+Lakshmana|I think I had better find some straight poles before you ask for a palace.|smile
+[threshold]
+Sita|Listen. The wind is going through the roof.|look
+Lakshmana|Through the leaves, yes. Through the roof? Never.|smile
+Rama|Before we go in, we must make the offering. Lakshmana, prepare a black antelope. I will bathe in the river.|ask
+Sita|I shall need water for the hearth. Bring the clay pot if you come down with us.|show
+[atwater]
+Sita|Here, where the current runs over the stones. Let the mud settle first.|show
+Lakshmana|I can see the bottom. So many little fish!|smile
+[spoor]
+Lakshmana|The tracks turn towards the open ground. I must go on alone.|look
+[hearth]
+Lakshmana|The offering is cooked, brother. The fire is ready.|present
+Narrator|Rama gives thanks to the gods and prays for the safety of all who will live under this roof.|pray
+[house]
+Lakshmana|A roof of leaves. A hearth. And a doorway wide enough for you both.|show
+Sita|You even left a window for the river.|smile
+Rama|Come inside, brother. You have given us a home.|welcome
+[sixth]
+Narrator|In Ayodhya, on the sixth night of Rama's exile, the king wakes at midnight.|dark
+Dasharatha|Kausalya. Can you hear that water?|ask
+Kausalya|There is no water here. It is the wick in the lamp.|assure
+Dasharatha|Before we were married, I went hunting on the Sarayu. I was so proud of my ear.|grief
+Dasharatha|I could hit a thing I could not see. That was what they praised me for.|look
+[downpour]
+Dasharatha|It was the season of rain. I left my chariot under a tree and waited by the river.|dark
+[unseen]
+Dasharatha|There, in the reeds. I thought I heard an elephant drinking.|look
+Dasharatha|I drew my bow and let the arrow go.|dark
+Ascetic|Who has shot me? I came here for water!|grief
+Dasharatha|The bow fell out of my hands.|fall
+[reeds]
+Prince|I am Dasharatha. I heard the water. I thought there was an animal here.|grief
+Ascetic|My mother and father are waiting. Neither of them can see. They cannot come to find me.|warn
+Ascetic|That narrow path goes to our hut. Tell my father what you have done.|show
+Ascetic|Please. Take the arrow out.|ask
+Dasharatha|He looked at me once as I drew it out. Then he was gone.|grief
+[parents]
+Father|There you are, my son. Your mother thought you had stayed to play in the water.|welcome
+Mother|Why are you so quiet? Did we say something to hurt you?|ask
+Prince|I am the prince of Ayodhya. I mistook the sound of his pitcher for an elephant.|grief
+Prince|The arrow was mine. Your son is dead.|bow
+Father|You came here and told me yourself.|grief
+Mother|Give us your hands. Take us to him.|ask
+[lastwater]
+Mother|Here is his hair. His face is wet.|grief
+Father|Every morning before dawn I heard you recite. What will wake me tomorrow?|grief
+Dasharatha|They gave him water, there on the riverbank. For a moment we heard his voice again.|pray
+Ascetic|Mother. Father. I am at peace. I have earned this by looking after you.|bless
+Father|Prince, you did this in ignorance. Even so, one day you too will die grieving for your son.|edict
+[breath]
+Dasharatha|That is the sound I hear, Kausalya. The water going into his jar.|grief
+Dasharatha|Come closer. I can no longer see you.|ask
+Kausalya|My hand is here. Take it.|help
+Dasharatha|Rama. My son.|grief
+Narrator|At dawn the palace singers come to wake their king. He does not answer.|dark
+[silent]
+Narrator|Messengers bring Bharata home from the west. He returns to a city without music.|dark
+Bharata|Usually you can hear the market from beyond the gates.|look
+Shatrughna|Even the palace windows are dark.|warn
+[waiting]
+Dipika|Take this light, my prince. Your brother asked us to keep one burning for you.|offer
+Bharata|Which brother? Where is Rama?|ask
+Dipika|He left with Sita and Lakshmana. I saw them go.|grief
+Shatrughna|Come. We must find Father.|firm
+[ashes]
+Bharata|Where is my father? Why are the lamps out in the street?|ask
+Kaikeyi|He has gone, my son. The kingdom is yours. I sent Rama away so you could have it.|edict
+Bharata|You thought I could sit on his throne? I will go to the forest and bring him back.|grief
+Kaikeyi|Bharata, I asked for these gifts for you.|ask
+Bharata|When I came home I had a father and an elder brother. Give them back to me.|grief
+[innocence]
+Kausalya|You have the kingdom. Will you at least let me go to my son?|grief
+Bharata|Mother, by all I hold dear, I knew nothing of this.|kneel
+Bharata|I came to put my head at my father's feet. There was no one in his room.|grief
+Kausalya|Come here, child. Enough. I believe you.|bless
+[mercy]
+Narrator|After the funeral, the guards bring the queen's maid to the princes.|dark
+Shatrughna|This is the woman who put it into her head. Look at what you have done!|warn
+Bharata|Let her go. How could we face Rama again if you hurt her?|firm
+Shatrughna|He would never forgive me.|grief
+[council]
+Vasishtha|Fourteen days have passed. The people wait for a king. The sacred waters are ready.|show
+Bharata|And whose name was spoken when that water was drawn?|ask
+Bharata|Put the jars in the first chariot. I will take them to my brother.|vow
+Sumantra|I know the way as far as the Ganga. I will take you there.|assure
+[shore]
+Sumantra|Our banner has been seen. Guha's men are guarding the boats.|warn
+Bharata|Leave the army here. I will go to him on foot.|firm
+[intent]
+Guha|Rama crossed this river with only his wife and brother. Why do you follow him with an army?|ask
+Bharata|I came to ask him to return. If he will let me, I will stay in the forest in his place.|vow
+Guha|You can have the kingdom just by staying home. And here you are, on foot.|welcome
+Bharata|Show me where he slept.|grief
+[ingudi]
+Guha|He lay here under the tree. Lakshmana stood beside him all night.|show
+Bharata|The grass is still bent where his shoulders lay.|kneel
+Shatrughna|There is a thread of gold caught in it. From Sita's silk.|look
+Bharata|Then I will sleep as they sleep, and wear what they wear.|vow
+[fleet]
+Guha|Your family will travel under the white canopy. My people will take the rest across.|show
+Bharata|Let the mothers go aboard first.|assure
+Narrator|At dawn, the boats cross the Ganga. Beyond the rivers, Bharata turns towards Chitrakuta.|march
+[noise]
+Sita|All the deer are running up the hill.|look
+Rama|Listen. Wheels and elephants. Lakshmana, climb high enough to see the road.|show
+[sal]
+Sita|The dust is rising beyond those trees. Can you see what it is?|look
+Lakshmana|Not from here. Give me a moment.|assure
+Lakshmana|There! On the northern road.|show
+[standard]
+Lakshmana|The tree of the royal house! It is Bharata. He has brought an army against us.|warn
+Rama|Lower the bow. What have you ever known Bharata to do that would make you fear him?|firm
+Lakshmana|I saw the dust. I thought of what his mother had done.|grief
+Rama|Then look again. He has left the army behind. He is coming to us on foot.|show
+Rama|There is Father's old elephant. Where is the white parasol? Come down, Lakshmana.|ask
+[search]
+Bharata|Keep the chariots here. One wheel could destroy his garden.|firm
+Sumantra|The sage said we would find them above the bend in the river.|show
+Bharata|Shatrughna, come with me. See if you can find a path.|ask
+[waymarks]
+Shatrughna|A strip of bark. And another on the next tree.|look
+Bharata|Lakshmana ties that knot. He used to mark our way home when it grew dark.|smile
+Shatrughna|Look through the branches. Smoke!|show
+[brothers]
+Bharata|Rama!|grief
+Rama|Bharata? Shatrughna! Come here!|welcome
+Rama|How did you find us?|ask
+[meeting]
+Bharata|Brother! I have been looking for the smoke of your fire since sunrise.|kneel
+Rama|You have grown so thin. How is our father? Why have you left him alone?|ask
+Bharata|He died, Rama. He called for you until he had no voice left.|grief
+Rama|Father...|fall
+Sita|Water, Lakshmana. Hold his shoulders.|help
+Rama|I promised him I would come back.|grief
+Bharata|Come down to the Mandakini with me. Let us give him water together.|assure
+[bearers]
+Lakshmana|I have crushed the fruit. This was all I could find.|grief
+Rama|It is what his children eat. He will accept it from our hands.|assure
+Rama|Sita, go first. Lakshmana, stay close to her. I will follow you both.|show
+[ford]
+Sumantra|Give me your hand, Rama. The bank drops away here.|help
+Rama|When you drove us out of the city I could still hear him calling you back.|grief
+Sumantra|I hear him every day.|grief
+[rites]
+Rama|Father, this clear water is all I can bring you from the river.|offer
+Rama|Here is the fruit we eat in the forest. May it reach you wherever you are.|pray
+[widows]
+Kausalya|Wait. Look at the grass by the water.|look
+Kausalya|My son has given his father a handful of crushed fruit. Is this what he lives on now?|grief
+Vasishtha|Come, Mother. They are waiting for you.|help
+[welcome]
+Rama|Mother.|kneel
+Kausalya|Come here, Sita. Let me hold you.|help
+Sita|I am well, Mother. You should see the home Lakshmana made us.|assure
+Kausalya|You are trying to comfort me. Even here.|grief
+[plea]
+Bharata|I never asked for the crown. The people have come to take you home. Hear them, Rama.|ask
+Rama|I hear them. And I can still hear our father making his promise.|recall
+Bharata|Let me take your place in the forest. You can go home today.|kneel
+Rama|I cannot give you my part of his word. Rule well for the years I owe him.|vow
+[counselors]
+Vasishtha|Bharata, your brother will keep his word. Ask for his sandals. Let him rule through them.|show
+Bharata|Fourteen years. I will count each morning until he returns.|vow
+[sandals]
+Bharata|Then put your feet upon these sandals. Give me something of yours to take home.|present
+Rama|They will go with you. Look after our mothers, Bharata. Be gentle with Kaikeyi.|step
+Bharata|For fourteen years I will live outside the city. When you return, the kingdom will be yours.|lift
+[parting]
+Rama|Go in peace. Give my love to everyone at home.|bless
+Bharata|Come, Shatrughna. We will take them to Nandigrama.|assure
+[outskirts]
+Narrator|Bharata brought his mothers home to Ayodhya. He asked to live beyond its walls.|narrate
+Bharata|We will hear the people at Nandigrama. Take me there, Sumantra.|firm
+[ground]
+Shatrughna|The ministers have come, and the people behind them. Where shall I put the seat?|ask
+Bharata|Under the trees. Any man or woman should be able to walk up to it.|show
+[consecrate]
+Bharata|The kingdom belongs to Rama. Hold the canopy over his sandals.|vow
+Sumantra|My prince, people from the river road are here.|ask
+[milk]
+Dipika|The little ones at the river steps are hungry. Our stores ran out while we were away.|ask
+Bharata|What do they need tonight?|ask
+Dipika|Milk. My mother has jars enough for every household.|show
+Shatrughna|I saw a herd on the pasture. The man with it knew our brother.|look
+[pasture]
+Trijata|Every one of these cows was a gift from Rama. I can spare the milk. How will you carry it?|ask
+Shatrughna|We have a boat by the landing, or we could take the jars by cart.|show
+[landing]
+Bharata|Take the river. Put straw between the jars so they do not break.|firm
+Dipika|I know the landing. I will go with them.|assure
+[wagon]
+Bharata|Let the chariot carry the jars. Sumantra, take the road by the fields.|show
+Sumantra|I have driven kings. I can take a little milk to the children.|smile
+[distribute]
+Dipika|Mother, here. Take the first bowl to the children.|offer
+Bharata|Save some for yourself, too. I remember who kept a lamp burning for us.|assure
+[report]
+Shatrughna|The milk reached them before nightfall. No one has asked for payment.|smile
+Bharata|Rama, the cattle you gave to one family have fed a whole street.|recall
+[regent]
+Narrator|At Nandigrama, Bharata gives the place of honour to Rama's sandals.|throne
+Bharata|Bring the first petition here. Let my brother hear it before I do.|bow
+[empty]
+Narrator|The throne in Ayodhya remains empty.|last
+
+# Short exchanges on foot. The player retains movement, camera and actions.
+[walk_quay]
+Lakshmana|That woman at the steps. She carried you on her hip once.|warm
+Rama|She still calls me little prince.|warm
+[walk_flowers]
+Lakshmana|Do you remember hiding under those flower carts?|warm
+Rama|Until you sneezed. Half the market heard you.|warm
+[walk_summons]
+Lakshmana|Perhaps Father has changed the hour of the ceremony.|tender
+Rama|Last night he kept calling me back each time I bowed to leave.|tender
+[walk_promise]
+Lakshmana|Say the word and I will hold the gates for you.|resolve
+Rama|And whose sons would you have to fight at those gates?|tender
+Lakshmana|I know them all.|loss
+[walk_lamp]
+Rama|How do I tell Sita?|loss
+Lakshmana|She will know before you speak.|tender
+[walk_staff]
+Sita|How many cows were you ready to part with?|warm
+Rama|All of them. Did you see how he held that staff?|warm
+[walk_market]
+Sita|The flowers are still fresh.|tender
+Rama|When Bharata comes home, they will need fresh ones.|tender
+[walk_steps]
+Sita|Will the potters keep their place on the steps?|tender
+Rama|Yes. When Bharata comes home, he will see them there.|tender
+[walk_gate]
+Lakshmana|Shall I go back and see how Father fares?|loss
+Rama|If you turn back, I think I will too.|loss
+[walk_horses]
+Sita|One of the mares kept looking back at the chariot.|warm
+Rama|She knows which side Sumantra keeps the grain on.|warm
+[walk_forest]
+Sita|Lakshmana, if you find a tree you know, tell me its name.|warm
+Lakshmana|Then I hope you are in no hurry.|warm
+[walk_figs]
+Rama|You left the best figs on the tree.|warm
+Sita|The birds showed us where to look. They deserve a share.|warm
+[walk_deer]
+Lakshmana|The meat will keep until morning if I roast it now.|warm
+Rama|Leave the fire to me. Rest your feet.|tender
+[walk_banyan]
+Sita|How shall I know the tree he spoke of?|warm
+Lakshmana|Look for the branches that reach all the way to the ground.|warm
+[walk_roof]
+Sita|Bring the broad leaves. I can lay one over the other like tiles.|warm
+Lakshmana|Then we may sleep through the rain after all.|warm
+[walk_silence]
+Shatrughna|Even the children have gone indoors.|tender
+Bharata|At dawn they used to race our horses to the gate.|loss
+[walk_father]
+Bharata|Why did the messengers say so little?|tender
+Shatrughna|They rode through the night. I thought they were tired.|tender
+[walk_water]
+Shatrughna|If Rama will not come back, what will you tell the people?|tender
+Bharata|I have been asking myself that since I left our mother's room.|loss
+[walk_dust]
+Lakshmana|The sound is getting nearer. There must be hundreds of them.|alarm
+Rama|Get a clear look at their banner before you judge them.|resolve
+[walk_jars]
+Dipika|Let me put the jars in the shade until the milk comes.|warm
+Bharata|How many families are waiting?|tender
+Dipika|By the time we get there, the whole street.|warm

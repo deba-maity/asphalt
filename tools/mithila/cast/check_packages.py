@@ -1,4 +1,4 @@
-"""Verify the exact bytes used by the streamed Chapter I page and Windows ZIP."""
+"""Verify the exact bytes used by the streamed campaign page."""
 from pathlib import Path
 from hashlib import sha256
 import json,gzip,re,sys,zipfile
@@ -58,6 +58,63 @@ def check(target):
     for lines in scenes.values():
         for line in lines:
             assert 'voices/'+line[2]+'.ogg.import' in original, line[2]
+    # Branch dialogue and both mid-crossing prayers are fired by the
+    # game while the player is under way, outside the route's scene list.
+    kosala=json.loads(original['voices/kosala.json'][0])
+    book=json.loads(original['voices/kosala-ways.json'][0])
+    assert list(book['areas'])[0]=='ayodhya' and list(book['areas'])[-1]=='nandigrama'
+    used={'flowers_again','yamuna','prayer'}
+    footsteps=set()
+    for key,area in book['areas'].items():
+        assert area['map'] in book['maps'], key
+        assert area.get('lead','rama') in area['cast'], key
+        previous=0
+        for mark in area['legs']:
+            assert mark['step']>previous, (key,mark)
+            previous=mark['step']
+            for option in mark.get('options',[mark]):
+                if option['person']:
+                    assert option['person'] in area['cast'],(key,option)
+                if option['scene']:
+                    used.add(option['scene'])
+                used.update(option.get('after',[]))
+                if 'exchange' in option:
+                    source=option['exchange']
+                    if isinstance(source,dict):
+                        assert len(source)==1
+                        exchanges=next(iter(source.values())).values()
+                    else:
+                        exchanges=[source]
+                    for name in exchanges:
+                        assert name.startswith('walk_') and name not in footsteps
+                        actors={line[0].lower() for line in kosala[name]}
+                        assert len(actors)==2 and actors<=set(area['cast']),(key,actors)
+                        footsteps.add(name)
+    scenes_total=len(used)
+    used.update(footsteps)
+    assert set(kosala)==used, set(kosala)^used
+    script={}
+    for row in (ROOT/'tools/mithila/kosala/verses.txt').read_text(encoding='utf8').splitlines():
+        if row.startswith('['):
+            key=row[1:-1]
+            assert key not in script
+            script[key]=[]
+        elif row and not row.startswith('#'):
+            script[key].append(row.split('|'))
+    assert set(script)==used
+    cues=json.loads(original['voices/performances.json'][0])
+    for scene,lines in kosala.items():
+        assert script[scene]==[[row[0],row[1],row[4]] for row in lines],scene
+        for i,(speaker,text,clip,seconds,pose) in enumerate(lines):
+            assert speaker and text and seconds>.1 and pose, (scene,i)
+            assert clip==f'kosala-{scene}-{i}'
+            assert cues[clip]['seconds']==seconds,clip
+            assert 'voices/'+clip+'.ogg.import' in original,clip
+    for folder,pattern in [('audio','kosala-*.ogg'),('mithila/space/art','kosala-*.webp')]:
+        for file in (ROOT/'ramayana'/folder).glob(pattern):
+            assert folder+'/'+file.name+'.import' in original,file.name
+    assert 'mithila/space/art/kosala-craft.res' in original
+    print('Validated',scenes_total,'scenes,',len(footsteps),'walking conversations and',sum(map(len,kosala.values())),'lines in Chapter II')
     for name in sorted(other):
         file=target/name
         assert not file.is_symlink() and file.resolve().is_relative_to(target.resolve())
@@ -73,6 +130,7 @@ if __name__=='__main__':
     observed=check(target)
     ledger=ROOT/'exports/ramayana-evidence/cast-public-manifest.json'
     if target==local:
+        ledger.parent.mkdir(parents=True,exist_ok=True)
         ledger.write_text(json.dumps(observed,indent=2)+'\n')
     else:
         assert observed==json.loads(ledger.read_text())

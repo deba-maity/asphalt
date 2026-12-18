@@ -124,6 +124,7 @@ func begin(owner_director,id: String) -> void:
 	director.audio.request_music("promise-"+MUS[id])
 	if not resuming: checkpoint()
 
+func chapter_heading() -> String:return "M I T H I L A"
 func page_name() -> String: return NAMES[area]
 func at() -> Vector2: return Vector2(hero.position.x,hero.position.z) if hero else checkpoint_pos
 func place(p: Vector2) -> Vector3: return Vector3(p.x,0,p.y)
@@ -196,7 +197,7 @@ func choose_objective(first:=false) -> void:
 	interact_lock=.31
 	guide_time=0.
 
-func update_target() -> void:
+func nearest_option() -> int:
 	distance=INF
 	var pick:=-1
 	for i in options.size():
@@ -205,6 +206,10 @@ func update_target() -> void:
 		if d<distance:
 			distance=d
 			pick=i
+	return pick
+
+func update_target() -> void:
+	var pick:=nearest_option()
 	if pick!=target_index:
 		target_index=pick
 		target=options[pick]
@@ -396,6 +401,9 @@ func finish_shooting(skipped:=false) -> void:
 		view.frame_orbit(hero.position,0.,true)
 		message_for("Push left stick fully to sprint   ·   Drag right to look or tap the ground" if touch else "WASD or click ground   ·   Shift to sprint   ·   R to roll   ·   Drag to look",7.)
 
+func footstep_sound() -> String:
+	return "leaf-step" if area=="ford" else "stone-step"
+
 func complete_objective() -> void:
 	var previous: String=target.title
 	var note: String=target.task
@@ -413,6 +421,9 @@ func complete_objective() -> void:
 	checkpoint()
 	guide.stamp(previous)
 	guide.refresh()
+
+func next_area() -> void:
+	director.enter(NEXT[area])
 
 func tick(dt: float) -> void:
 	if not ready_to_play:
@@ -435,7 +446,7 @@ func tick(dt: float) -> void:
 	if phase=="out":
 		after_time+=dt
 		district.grade.set_shader_parameter("cut",smoothstep(.0,.49,after_time))
-		if after_time>.53: director.enter(NEXT[area])
+		if after_time>.53: next_area()
 		return
 	if phase=="scene":
 		line_clock+=dt
@@ -461,7 +472,7 @@ func tick(dt: float) -> void:
 		hero.step_side=""
 		hero.walk(velocity,dt,PATHS.LIMITS,clock)
 		if hero.step_side!="":
-			var effect: String="leaf-step" if area=="ford" else "stone-step"
+			var effect: String=footstep_sound()
 			director.audio.effect(effect,-21. if running else -24.,.96 if hero.step_side=="l" else 1.04)
 		if hero.rolling or hero.travelling or hero.pivot_span>0. or view.hand_drag or view.orbit_finger>=0:
 			director.played_seconds+=dt
@@ -476,7 +487,7 @@ func tick(dt: float) -> void:
 			message_for("Follow the pale stones across." if chosen[area]=="stones" else "The boats are lashed together. Cross on the planks.")
 		acting.update(dt)
 		view.frame_orbit(hero.position,dt)
-	view.sync_shadow("rama")
+	view.sync_shadow(view.lead)
 	district.crowd.direct(phase=="scene")
 	district.effects(dt,crossing,step_id())
 	if phase=="reveal":
