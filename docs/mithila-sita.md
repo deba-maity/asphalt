@@ -1,6 +1,6 @@
 # Sita in Mithila
 
-Chapter I uses one face through the conversations, the assembly, the breaking of the bow and the wedding. The court and bridal costumes have separate bodies and share the same expression library. This pass starts from the Chapter I release at `d29224b`.
+Chapter I uses one face through the conversations, the assembly, the breaking of the bow and the wedding. The court and bridal costumes have separate bodies and share the same expression library. The wedding comparison starts with the game at `46c9a5d`.
 
 ## Visual references
 
@@ -13,19 +13,31 @@ No historical likeness is known. The design interprets descriptions and art from
 
 The small flower on the left side of the nose, the bridal ring and the pearl chain are artistic choices. All references stayed outside the game assets. In [Ayodhya Kanda 39](https://sanskritdocuments.org/sites/valmikiramayan/ayodhya/sarga39/ayodhya_39_prose.htm), Dasharatha arranges clothing and ornaments for Sita. Her journey costume keeps some jewellery and uses a simpler ochre weave. The colour is an art direction choice.
 
+### Screen references for the wedding
+
+I reviewed [a wedding still from the 1987 Ramayan](https://www.imdb.com/title/tt8976984/), the [Swayamvar still from Siya Ke Ram](https://watch.plex.tv/show/siya-ke-ram/season/3/episode/14) and its [bridal close-up](https://www.imdb.com/title/tt9605750/). The red bindi has space beneath the centre part, the veil rests close to the temples and the pearl strands follow the collar. A [short exchange from Siya Ke Ram](https://tenor.com/view/siya-ke-ram-siya-sita-devi-sita-mata-sita-gif-18296414) and a [reaction from Shrimad Ramayan](https://tenor.com/view/shrimad-ramayan-ram-sita-ram-siya-prachi-bansal-sujay-reu-gif-2482821597646509736) helped with posture and the slight head tilt as the listener responds. The game uses the original rig and costume.
+
 ## Current meshes and lighting
 
 The same face appears in the court, the wedding, Ayodhya and the forest. The court and wedding bodies have different garlands and ornaments. The eight additional calf controls in each garment join the moving waist to the hem. In `sari.gd`, the knee, calf, heel and toes drive different parts of the cloth. The side facing the next footfall opens first. Costume parameters in `performer.gd` and `kosala/wardrobe.gd` control length, front pleats, border and the cut at rest. The festival visitors use separate, simpler meshes.
 
-The finished game reads the exported assets directly. To reproduce them, use the environment in [the figure notes](mithila-figures.md) and run from the repository root. Preserve Git revision `0ebe9ff5bb2e0f362b19b61148191e84d3cd8421`, the source for the current pass. Running the earlier `videha.py` export on its own overwrites the new fit.
+The game reads the exported assets directly. Use the environment in [the figure notes](mithila-figures.md). The [rebuild recipe](mithila-rebuild.md#sita) lists the exact three clean inputs. A general cast rebuild overwrites the fitted models.
 
-1. Run `./tools/mithila/figure/rebuild_cast.ps1` to regenerate the cast. It runs `finish_cast.py` with `lotus_silk.py` for the garment and jewellery work, then `lotus_portrait.py` for the face and its 28 expressions. It also rebuilds the browser expression library, shadow meshes, visitors and palace ornaments.
+1. Run `sita_court.py` as described in the recipe. It fits all 28 poses, adds the temple curls and floral maang tikka, seats the veil on the crown and attaches the ruby settings to the existing pearl collar. Run `bake.ps1 -Roles @('sita')` after installing the three GLBs.
 2. Run `./tools/mithila/figure/check_silk.ps1` to replay the listening, speech and interrupted lines at six frame rates. The script records the expression weights after the final pose. It checks the added triangles for inversions and probes the ring for contact against the animated cheek. The tests cover the sampled performances.
 3. To regenerate directional light and contact after changing the meshes, run `./tools/mithila/figure/check_silk.ps1 -BakeLight -SkipMotion`. The full-resolution lighting pass uses the offline ray tracer and can take over an hour. Sita uses a 1536-pixel face map and 1280-pixel body map. Malini uses 1280 and 1152. Only the finished textures ship.
 
 ## Rehearsal and checks
 
 `sita_phrases.gd` adds neck, shoulder and expression changes timed to individual lines. Each cue is consumed once. The underlying spoken gesture and listening pose are restored before another pose is sampled. Her hands remain on the paired animation during the wedding handoff.
+
+The first comparison is the reaction to Rama at `wedding-3:scene:980`. The second is the invitation at `wedding-4:scene:1050`. The resting wrist follows the forearm while the fingers open in sequence. Check the joined hands at `wedding-8:scene:2440` to confirm that the invitation pose has released. Review the same face in daylight at `court-1:scene:3000`. For comparisons, retain the capture order, resolution and quality. The sampler waits in real time after selecting each line. Its clock can differ from the scene clock during first load or a slow frame. Beat 3 cuts from Rama to Sita when the scene clock reaches 1.27 seconds. If the first capture still shows Rama, include `wedding-3:scene:1430` and `wedding-3:scene:2260` to check her nod and return glance. Fire and falling petals can differ between runs.
+
+```powershell
+node tools/mithila/promise/sample.cjs --compact --inspect-promise --quality=2 --size=1920x1080 --shots=wedding-3:scene:980,wedding-4:scene:1050,wedding-8:scene:2440,court-1:scene:3000 --label=sita-rehearsal
+```
+
+For the narrow landscape test, repeat with `--size=915x412 --touch --quality=0` and a different label. Check that the opening palm stays clear of the flame, that her eyes meet Rama’s again as the line ends and that neither gesture covers the subtitle.
 
 Use the capture scripts as Godot `--script` arguments in the staged project. After `--`, pass `sita`, an absolute output stem in `tools/cache/cast16`, `20,24,30,45,60,90`, the scenes and the optional mode. Use a separate output stem for each row.
 

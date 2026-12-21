@@ -239,6 +239,8 @@ func menu() -> void:
 		var later:=in_exile or in_forest
 		buttons.add_child(button("Continue Mithila" if later else "Continue journey",director.resume_journey,not later))
 	buttons.add_child(button("Begin in Mithila",director.new_journey,not in_forest and not in_exile and not in_mithila))
+	if director.mithila_preview:
+		buttons.add_child(button("Begin with Tataka",director.begin_with_tataka))
 	if director.mithila_preview and not in_exile:
 		buttons.add_child(button(director.KOSALA.caption(director),director.KOSALA.begin.bind(director)))
 	if director.mithila_preview and not in_forest:

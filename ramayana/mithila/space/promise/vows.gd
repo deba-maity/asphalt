@@ -215,8 +215,8 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 				var glance:=smoothstep(2.31,2.65,t)*(1.-smoothstep(2.78,3.29,t))
 				look=look.lerp(actor.palm(false),glance*.79)
 			else:
-				var assent:=smoothstep(1.34,1.74,t)*(1.-smoothstep(1.77,2.29,t))
-				look.y-=.31*assent
+				var assent:=smoothstep(1.28,1.72,t)*(1.-smoothstep(1.81,2.39,t))
+				look.y-=.168*assent
 		if beat==6 and id=="sita":
 			look=look.lerp(FLAME,smoothstep(.0,.69,t)*(1.-smoothstep(.92,1.48,t)))
 		if beat==7 and id=="rama":
@@ -279,7 +279,9 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 				lens=23.8
 		4:
 			var lead:=smoothstep(.0,2.6,t)
-			eye=Vector3(.42,1.48,1.94).lerp(Vector3(.06,1.29,2.36),lead)
+			# Move along Rama's side of the line. In profile the fire can
+			# swallow her fingertips as she turns her palm towards him.
+			eye=Vector3(.607,1.386,2.015).lerp(Vector3(.191,1.218,2.36),lead)
 			focus=Vector3(.0,1.417,.116).lerp(Vector3(.0,1.18,.0),lead)
 			lens=34.
 		5:

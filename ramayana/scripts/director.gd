@@ -6,6 +6,7 @@ const MITHILA:=preload("res://mithila/catalog.gd")
 const KOSALA:=preload("res://mithila/space/kosala/catalog.gd")
 const DANDAKA:=preload("res://mithila/space/dandaka/catalog.gd")
 const WALK := "res://mithila/space/promise/walk.gd"
+const TATAKA := "res://mithila/space/promise/tataka.gd"
 var packages:=preload("res://mithila/space/promise/packages.gd").new()
 const TERRITORY := preload("res://mithila/space/assets.gd")
 var walk
@@ -106,6 +107,7 @@ func on_screen_turn() -> void:
 
 func can_continue() -> bool:
 	if profile.checkpoint in TERRITORY.QUARTERS: return true
+	if mithila_preview and profile.checkpoint=="tataka": return true
 	return profile.checkpoint in MITHILA.LOCATIONS if mithila_preview else profile.checkpoint in STORY.ORDER and profile.checkpoint!="end"
 
 func new_journey() -> void:
@@ -113,6 +115,12 @@ func new_journey() -> void:
 	played_seconds=0.
 	directed_seconds=0.
 	start_at("road",true,0)
+
+func begin_with_tataka() -> void:
+	route_data={}
+	played_seconds=0.
+	directed_seconds=0.
+	start_at("tataka",true,0)
 
 func resume_journey() -> void:
 	if not can_continue(): return
@@ -265,7 +273,7 @@ func start_walk(id: String) -> void:
 	mode="travel"
 	hud.fresh()
 	var book=travel_book(id)
-	walk=load(book.JOURNEY if book else WALK).new()
+	walk=load(TATAKA if id=="tataka" else (book.JOURNEY if book else WALK)).new()
 	hud.root.add_child(walk)
 	walk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	walk.begin(self,id)
@@ -301,11 +309,16 @@ func show_menu() -> void:
 
 func enter(id: String) -> void:
 	close_walk()
-	if packages.demand(id): return
+	# The forest prologue uses the same cast and scenery packs as the ford.
+	if packages.demand("ford" if id=="tataka" else id):
+		if id=="tataka":
+			packages.next_scene=id
+			hud.loading("Tataka’s forest")
+		return
 	if id not in MITHILA.LOCATIONS: resources.need([],"next_film")
 	opening_pending=false
 	hud.release_held_story()
-	if id not in STORY.ORDER and id!="roof" and id not in TERRITORY.QUARTERS and not travel_book(id): id="road"
+	if id not in STORY.ORDER and id not in ["roof","tataka"] and id not in TERRITORY.QUARTERS and not travel_book(id): id="road"
 	transition_serial+=1
 	if id!="cry" or audio.current_line!="cry-0": audio.finish_line()
 	dispose_stage()
@@ -315,7 +328,7 @@ func enter(id: String) -> void:
 	elapsed=0.
 	scene_elapsed=0.
 	if id not in ["hunt","roof"]: active_mark=0
-	if id in TERRITORY.QUARTERS or travel_book(id):
+	if id=="tataka" or id in TERRITORY.QUARTERS or travel_book(id):
 		start_walk(id)
 		return
 	save_checkpoint()
@@ -613,6 +626,10 @@ func unpause() -> void:
 	refresh_budget()
 
 func retry() -> void:
+	if previous_mode=="travel" and scene_id=="tataka" and walk and walk.ready_to_play:
+		unpause()
+		walk.restart_phase()
+		return
 	audio.suspend(false)
 	enter(scene_id)
 

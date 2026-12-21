@@ -43,6 +43,7 @@ void vertex(){
 // The same UVs are carried by the leg and shoulder pleats. The border
 // changes with the wearer, while thread normals and light stay on the silk.
 uniform int sari_weave=0;
+uniform bool bridal_edge=false;
 
 float zari_line(float distance_to_edge,float width,float aa) {
 	return 1.-smoothstep(width-aa,width+aa,distance_to_edge);
@@ -170,6 +171,27 @@ void fragment(){
 		}
 	}
 	if(sari_weave>0)woven_panel(UV,stitch,ground,gold);
+	if(bridal_edge){
+		// The front selvages meet at the centre part. The falling silk
+		// widens from the crown, so compensate for its changing width.
+		float crosswise=min(UV.x,1.-UV.x)*mix(7.,23.,smoothstep(.012,.34,UV.y));
+		float distance_along=UV.y*39.;
+		float cell=abs(fract(distance_along)-.5);
+		float aa=clamp(.57*fwidth(crosswise)+.28*fwidth(distance_along),.014,.63);
+		float edge=zari_line(abs(crosswise-.51),.489,aa);
+		float lines=zari_line(abs(abs(crosswise-.51)-.407),.046,aa);
+		float chain=zari_line(abs(cell+.84*abs(crosswise-.51)-.31),.049,aa);
+		float seed=zari_line(length(vec2(crosswise-.51,cell)),.104,aa);
+		float detail=max(chain,max(lines,seed));
+		float wire=mix(detail,.461,smoothstep(.12,.54,aa));
+		float thread=clamp(.71+.327*stitch.r+.25*stitch.g,.65,1.24);
+		float arch=abs(crosswise-.52)-(.12+.16*cos(6.28318*distance_along));
+		float inset=zari_line(abs(arch),.031,aa);
+		float purl=mix(max(wire,.71*inset),.59,smoothstep(.23,.61,aa));
+		vec3 edging=mix(vec3(.429,.118,.048),vec3(.986,.723,.336),purl)*thread;
+		ground=mix(ground*vec3(.804,.776,.922),edging,edge);
+		gold=mix(gold,.23+.76*purl,edge);
+	}
 	// Woven return on the free edge. Both sides of this line are on
 	// the same moving panel, so the diamond chain follows every fold.
 	if(abs(fold_trim.w)>.1 && UV.y<.64 && (sari_weave<4 || sari_weave>6)){
@@ -203,6 +225,17 @@ void fragment(){
 	vec3 v=normalize(eye_ray);
 	vec3 geometric=normalize(normal_axis)*(FRONT_FACING?1.:-1.);
 	vec2 bump=(stitch.xy-.5)*(panel==2?.73:1.12);
+	float valley=.0;
+	if(bridal_edge){
+		// Long gathers fan out below the pins at the temples. Filter
+		// the shallow pleats out before they can shimmer at a distance.
+		float hanging=smoothstep(.128,.41,UV.y);
+		float phase=UV.x*130.+2.3*sin(11.*UV.y+18.*UV.x);
+		float resolved=1.-smoothstep(.31,2.91,fwidth(phase));
+		float pleat=sin(phase)+.31*sin(phase*2.-.74);
+		bump.x+=.33*hanging*resolved*pleat;
+		valley=.5*hanging*(1.+cos(phase)*resolved);
+	}
 	vec3 t=normalize(warp);
 	vec3 b=normalize(weft);
 	vec3 n=normalize(geometric+bump.x*t+bump.y*b);
@@ -238,6 +271,15 @@ void fragment(){
 		float band=pow(max(.0,dot(n,normalize(v+card))),19.);
 		zari+=vec3(.413,.292,.153)*band;
 		cloth=mix(cloth,zari,gold);
+	}
+	if(bridal_edge){
+		// Light through the inner red silk fades below the shoulder.
+		// The embroidered border is denser and stays opaque to the flame.
+		vec3 reflected=nearby_light(reflect(-v,n));
+		float gauze=(1.-gold)*(1.-smoothstep(.28,.89,UV.y));
+		float through=dot(reflected,vec3(.41,.46,.13));
+		cloth*=1.-.243*valley;
+		cloth+=vec3(.25,.047,.039)*gauze*through*(.31+.69*rim);
 	}
 	if (shoulder_wrap) {
 		// The flat metallic yarn bends around the folds. A broad sheen

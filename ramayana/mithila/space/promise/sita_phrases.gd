@@ -11,6 +11,56 @@ var response:=Vector3.ZERO
 var chest:=Vector3.ZERO
 var inclination:=Vector3.ZERO
 
+var palm_left:=-1
+var palm_right:=-1
+var index_base:=-1
+var small_base:=-1
+var hand_keys:Array[int]=[]
+var relaxed:Array[Quaternion]=[]
+
+func bind(skeleton:Skeleton3D,library:Resource,drummer:bool=false) -> void:
+	super.bind(skeleton,library,drummer)
+	palm_left=rig.find_bone("hand_l")
+	palm_right=rig.find_bone("hand_r")
+	index_base=rig.find_bone("index_01_l")
+	small_base=rig.find_bone("pinky_01_l")
+	hand_keys=[palm_left,palm_right]
+	for finger:String in ["index","middle","ring","pinky","thumb"]:
+		for segment in range(1,4):
+			hand_keys.append(rig.find_bone("%s_0%d_r"%[finger,segment]))
+
+func invitation() -> void:
+	var reach:=window(.23,.82,1.98,2.72)
+	if reach<=.0:return
+	for bone in hand_keys:relaxed.append(rig.get_bone_pose_rotation(bone))
+	# Let the left hand settle in the direction of the forearm instead
+	# of holding a hard bend while the right hand makes the invitation.
+	var elbow:=rig.get_bone_parent(palm_left)
+	var wrist:=rig.get_bone_global_pose(palm_left).origin
+	var arm:=rig.get_bone_global_pose(elbow)
+	var knuckles:=rig.get_bone_global_pose(index_base).origin.lerp(rig.get_bone_global_pose(small_base).origin,.5)
+	var ease:=Quaternion((knuckles-wrist).normalized(),(wrist-arm.origin).normalized())
+	var mount:=arm.basis.get_rotation_quaternion()
+	var turn:=Quaternion.IDENTITY.slerp(ease,.45*reach)
+	rig.set_bone_pose_rotation(palm_left,(mount.inverse()*turn*mount*relaxed[0]).normalized())
+	# Open from index to little finger. The thumb stays turned away
+	# from the palm, then releases as the wrist draws back.
+	var release:=window(.71,1.14,1.62,2.23)
+	lean(palm_right,.046*reach,-.01*release,-.037*reach)
+	for digit in 5:
+		var delay:=.044*digit
+		var open:=window(.32+delay,.82+delay,1.82-delay,2.54-delay)
+		var curl:float=[.112,.141,.182,.231,.146][digit]
+		var spread:float=[-.05,-.012,.03,.083,.085][digit]
+		for segment in 3:
+			var index:=2+3*digit+segment
+			var joint:=hand_keys[index]
+			var rest:=rig.get_bone_rest(joint).basis
+			var angle:float=curl*[.72,1.43,.86][segment]+.055*(1.-release)
+			var side:=spread if segment==0 else .0
+			var pose:=rest*Basis(Vector3.RIGHT,angle)*Basis(Vector3.BACK,side)
+			rig.set_bone_pose_rotation(joint,relaxed[index].slerp(pose.get_rotation_quaternion(),open))
+
 func cue(location:String,index:int,elapsed:float) -> void:
 	scene=location
 	beat=index
@@ -18,6 +68,8 @@ func cue(location:String,index:int,elapsed:float) -> void:
 
 func restore() -> void:
 	# Remove the listening pose before the underlying spoken gesture.
+	for i in relaxed.size():rig.set_bone_pose_rotation(hand_keys[i],relaxed[i])
+	relaxed.clear()
 	if inclined:
 		rig.set_bone_pose_rotation(spine,back)
 		rig.set_bone_pose_rotation(neck,nape)
@@ -124,9 +176,15 @@ func ceremony() -> void:
 			var nod:=window(1.46,1.83,1.89,2.34)
 			var rise:=window(1.94,2.61,3.05,3.74)
 			chest.y=.018*nod
-			inclination=Vector3(.0,.054*nod-.016*rise,.044*rise)
+			inclination=Vector3(.0,.039*nod-.016*rise,.044*rise+.046*window(.0,.86,1.32,2.21))
 			var answer:=window(.07,.74,1.18,1.89)
-			response=Vector3(.083*window(.94,1.42,1.56,1.93),-.063*answer,.33*answer+.48*rise+.13*nod)
+			response=Vector3(.083*window(.94,1.42,1.56,1.93),-.063*answer,.39*answer+.56*rise+.08*nod)
+		4:
+			var offer:=window(.0,.76,2.34,2.84)
+			chest.y-=.072*offer
+			inclination.y-=.109*offer
+			inclination.z+=.036*offer
+			response.z=.27*window(.11,.58,1.26,1.72)+.35*window(1.62,2.16,2.51,2.96)
 		6:
 			# Hold the smile a little past the memory of the noise.
 			var smile:=window(.73,1.47,2.21,3.55)
@@ -141,6 +199,12 @@ func ceremony() -> void:
 			# Keep both arms and the shoulders on the paired hand keys.
 			response.z=.23*window(3.13,4.39,4.89,5.49)
 
+	# Balance over the hips before the reply. Retract the neck at the
+	# root while the head bows slightly, keeping the hand free to offer.
+	if beat in [2,3,4,6,7]:
+		chest.y-=.036
+		inclination.y-=.073
+
 func perform(delta:float,voice:Dictionary,stamp:float,mark:Vector3,moving:bool) -> Vector3:
 	emotion=Vector3.ZERO
 	var target:=super.perform(delta,voice,stamp,mark,moving)
@@ -153,6 +217,7 @@ func perform(delta:float,voice:Dictionary,stamp:float,mark:Vector3,moving:bool) 
 		"thunder":report()
 		"wedding":ceremony()
 		"blue","assembly","return":daughter()
+	var inviting:=scene=="wedding" and beat==4
 	beat=-1
 	if moving:return target
 	emotion+=response
@@ -162,4 +227,5 @@ func perform(delta:float,voice:Dictionary,stamp:float,mark:Vector3,moving:bool) 
 	inclined=true
 	if not chest.is_zero_approx():lean(spine,chest.x,chest.y,chest.z)
 	lean(neck,inclination.x,inclination.y,inclination.z)
+	if inviting:invitation()
 	return target

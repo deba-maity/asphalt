@@ -1,0 +1,234 @@
+extends RefCounted
+
+const GUARD=preload("res://mithila/space/promise/tataka_guard.gd")
+var guard=GUARD.new()
+var w
+var sapling:Node3D
+var branches:Array[Node3D]=[]
+var burst:Array[Node3D]=[]
+var grit:=Vector3.ZERO
+var minute:=-1.
+var falling:Node3D
+var elapsed:=.0
+var axis:=1.
+var warning:AudioStreamPlayer2D
+var stride:=0.
+var past:=Vector3.ZERO
+var brace_until:=-1.
+var counter_hit:=false
+var kicked:=.0
+var step_count:=0
+
+func build(walk) -> void:
+	w=walk
+	# A light tree marks the first impact. A pair of trunks in the dry
+	# lane shares a footprint. They come down one at a time.
+	sapling=w.district.object("Mango",w.place(w.paths.SAPLING))
+	sapling.scale=Vector3(.78,1.22,.78)
+	for i in 2:
+		var part:Node3D=w.district.object("Mango",w.place(w.paths.TREE)+Vector3.RIGHT*(-.26+i*.53))
+		part.scale=Vector3(1.26,1.47,1.22)
+		branches.append(part)
+	for i in 14:
+		var splinter:Node3D=w.district.object("Rock",Vector3.ZERO)
+		splinter.scale=Vector3(.074,.082,.042)*(1.+.47*cos(i*3.231))
+		splinter.hide()
+		burst.append(splinter)
+	warning=AudioStreamPlayer2D.new()
+	warning.stream=load("res://audio/promise-timbers.ogg")
+	warning.volume_db=-6.
+	warning.max_distance=4096.
+	warning.panning_strength=1.38
+	w.add_child(warning)
+	w.foe.scale*=Vector3(2.08,1.88,1.99)
+	guard.bind(w.foe)
+
+func reset() -> void:
+	minute=-1.
+	warning.stop()
+	for fragment in burst:fragment.hide()
+	falling=null
+	sapling.visible=w.paths.sapling
+	sapling.position.y=.0
+	sapling.rotation=Vector3(.0,-.61,-.043)
+	for i in 2:
+		branches[i].rotation=Vector3(.0,i*2.23,.093-i*.221)
+		branches[i].position.y=.0
+		branches[i].visible=i<w.paths.remaining
+	brace_until=-1.
+	counter_hit=false
+	past=Vector3.INF
+
+func sound_step(lane:int) -> void:
+	# Use the same side and pulse as the visible subtitle and ground cue.
+	warning.position=w.size*Vector2(.5+.422*lane,.5)
+	warning.pitch_scale=.77+lane*.14
+	warning.play()
+
+# Feed the same short-lived ground events as a footfall. The strike
+# off the bank and an unseen foot disturb real leaf litter at that point.
+func disturb(spot:Vector3,direction:float,weight:float) -> void:
+	var mark=w.district.footfalls
+	var i:int=mark.cursor
+	mark.mesh.show()
+	mark.awake=true
+	mark.batch.set_instance_transform(i,Transform3D(Basis(Vector3.UP,direction),spot))
+	mark.batch.set_instance_custom_data(i,Color(mark.time,weight,1.,float(step_count%2)))
+	mark.batch.visible_instance_count=mini(mark.CAPACITY,mark.batch.visible_instance_count+1)
+	mark.cursor=(i+1)%mark.CAPACITY
+	mark.end=mark.time+8.
+	step_count+=1
+
+func scatter(at:Vector3) -> void:
+	grit=at
+	minute=.0
+	if grit.y<.3:
+		for i in 6:disturb(Vector3(at.x,.014,at.z),TAU*i/6.,1.38)
+	for shard in burst:
+		shard.show()
+		shard.position=grit
+
+func chop(first:bool) -> void:
+	if falling:falling.hide()
+	elapsed=.0
+	if first:
+		falling=sapling
+		w.paths.sapling=false
+		axis=1.
+	else:
+		w.paths.remaining=maxi(0,w.paths.remaining-1)
+		falling=branches[w.paths.remaining]
+		axis=-1.
+	w.fx("promise-timbers",-4.,.78)
+
+func effects(dt:float) -> void:
+	kicked-=dt
+	if w.leg==3 and w.phase=="windup" and kicked<=.0:
+		var q:Vector3=w.battle.echo(w.battle.lane)
+		var t:float=w.battle.age/w.battle.windup()
+		var track:=Vector3(q.x+(.19 if step_count%2==0 else -.19),.016,q.z-2.21+2.21*t)
+		disturb(track,.0,1.69)
+		kicked=.154
+	if falling:
+		elapsed+=dt
+		falling.rotation.z=axis*(.072+1.81*smoothstep(.0,.77,elapsed))
+		falling.position.y=-2.4*smoothstep(.58,1.09,elapsed)
+		if elapsed>1.09:
+			falling.hide()
+			falling.position.y=.0
+			falling=null
+	if minute<.0:return
+	minute+=dt
+	var t:=minute
+	for i in burst.size():
+		var shard:=burst[i]
+		var angle:=i*2.4
+		var amount:=1.78+1.28*cos(i*3.73)
+		var v:=Vector3(sin(angle)*amount,.84+1.74*sin(i*.93),cos(angle)*amount)
+		var at:=grit+v*t+Vector3.DOWN*(4.905*t*t)
+		if at.y<-.1 or t>1.34:shard.hide()
+		else:
+			shard.position=at
+			shard.rotate_y((4.+i)*dt)
+	if minute>1.34:minute=-1.
+
+func place_party() -> void:
+	w.brother.position=Vector3(-1.47,0.,76.56) if w.leg==0 else Vector3(-4.7,0.,63.72)
+	if w.leg>=5:w.brother.position=Vector3(-5.23,.0,54.79)
+	w.sage.position=Vector3(3.71,0.,74.12) if w.leg<5 else Vector3(1.84,.0,58.11)
+	w.brother.rotation.y=PI
+	w.sage.rotation.y=PI
+	w.foe.position=Vector3(0.,0.,45.11)
+	w.foe.rotation.y=.0
+	w.sage.show()
+	w.brother.show()
+	w.foe.hide()
+	w.brother.stop()
+	w.sage.stop()
+	reset()
+
+func party(dt:float) -> void:
+	var brother=w.brother
+	var destination:=Vector3(-4.7,0.,63.72)
+	if w.leg==0:
+		if w.phase=="approach":
+			destination=Vector3(-2.84,.0,maxf(64.55,w.hero.position.z-1.21))
+		else:destination=Vector3(-5.62,.0,63.46)
+	elif w.phase=="counter":
+		# Follow her actual flank. Either bank can be the last throwing site.
+		destination=w.foe.position+Vector3(-signf(w.foe.position.x)*.74,.0,1.03)
+	elif w.leg==2:
+		destination=Vector3(-4.31,.0,59.82)
+	elif w.leg==3:
+		destination=Vector3(-3.01,.0,51.37)
+	elif w.leg>=4:destination=Vector3(-5.01,.0,54.75)
+	var d:Vector3=destination-brother.position
+	var velocity:=d.normalized()*minf(5.91 if w.phase=="counter" else 4.67,d.length()*4.)
+	if w.phase=="counter" and d.length()<.39:
+		if not counter_hit:
+			counter_hit=true
+			brother.stop()
+			w.fx("promise-peg",-7.,1.19)
+			scatter(w.foe.position+Vector3(0.,2.99,.33))
+		var turn:Vector3=w.foe.position-brother.position
+		brother.rotation.y=atan2(turn.x,turn.z)
+		brother.acting("promise/Protect",dt,1.29+w.battle.age*.46,w.clock,{},.0,"resolve",w.foe.position+Vector3.UP*2.)
+	elif w.clock<brace_until:
+		brother.acting("promise/Protect",dt,.43+w.clock-brace_until+1.,w.clock,{},.0,"resolve",w.foe.position)
+	else:
+		brother.walk(velocity,dt,w.paths.LIMITS,w.clock,{},.0,w.foe.position+Vector3.UP*2.)
+	var sage=w.sage
+	var next:=Vector3(3.71,0.,74.12) if w.leg==0 else Vector3(1.95,0.,73.6)
+	if w.leg>=5:next=Vector3(1.84 if w.phase=="lesson" else 4.93,0.,58.11)
+	var towards:Vector3=next-sage.position
+	sage.walk(towards.normalized()*minf(1.49,towards.length()*2.3),dt,w.paths.LIMITS,w.clock,{},.0,w.hero.position+Vector3.UP*1.52)
+	w.paths.bodies=PackedVector2Array([Vector2(brother.position.x,brother.position.z),Vector2(sage.position.x,sage.position.z)])
+
+func hand() -> Vector3:
+	var palm:Vector3=w.foe.palm(w.leg>=2)
+	return palm+Vector3.UP*.19+Vector3.BACK*.21
+
+func foe_pose(dt:float) -> void:
+	var foe=w.foe
+	foe.visible=w.phase in ["answer","counter","charge","fall"] or (w.leg in [1,2] and w.phase!="down")
+	if not foe.visible:return
+	var point:Vector3=w.hero.position+Vector3.UP*1.4
+	if w.battle.protect:point=w.brother.position+Vector3.UP*1.3
+	var d:Vector3=point-foe.position
+	var yaw:=atan2(d.x,d.z)
+	foe.rotation.y=lerp_angle(foe.rotation.y,yaw,1.-exp(-8.*dt))
+	var age:float=w.battle.age
+	var clip:="promise/Protect"
+	var time:=.65+age*.53
+	if w.phase in ["answer","windup"]:
+		clip="promise/Raise"
+		time=.28+1.137*clampf(age/maxf(.01,w.battle.windup()),.0,1.)
+	elif w.phase=="flight":
+		clip="promise/Raise"
+		time=1.417+age
+	elif w.phase in ["charge","shift"]:
+		clip="regent/PacePiper"
+		if past.is_finite():stride+=past.distance_to(foe.position)*.31
+		time=stride
+	elif w.phase=="exposed":
+		clip="promise/Balance"
+		time=.24+age*.41
+	elif w.phase=="fall":
+		clip="promise/Protect"
+		time=.84+age*.53
+		var tilt:=-1.526*smoothstep(.06,.87,age)
+		foe.rotation.x=tilt
+		foe.position.y=.36*smoothstep(.06,.9,age)
+	past=foe.position
+	foe.acting(clip,dt,time,w.clock,{},.0,"resolve",point,true)
+	guard.update(2 if w.phase=="counter" else clampi(w.leg-1,0,2))
+	if w.phase in ["windup","answer"] and w.leg!=3:w.flight.put_stone(hand())
+
+func actors(dt:float) -> void:
+	foe_pose(dt)
+	party(dt)
+	effects(dt)
+	for id in w.view.actors:
+		var visible:bool=w.view.actors[id].visible
+		if w.view.quality==0:w.view.shadow_planes[id].visible=visible
+		if visible:w.view.sync_shadow(id)

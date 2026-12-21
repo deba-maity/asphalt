@@ -8,6 +8,7 @@ uniform vec3 undertone = vec3(1.,.879,.767);
 uniform float silver_fraction = 0.;
 uniform float wind = 1.;
 uniform bool combed = false;
+uniform bool temple_curls = false;
 varying vec3 across;
 varying vec3 flow;
 varying vec3 surface;
@@ -34,6 +35,14 @@ void vertex() {
 		float beat=3.26*TIME+UV2.y*.87;
 		vec3 sway=vec3(sin(beat)+.28*sin(1.76*beat),-.14*cos(beat),.37*sin(beat-.67));
 		VERTEX+=wind*.00418*flutter_mask*sway;
+		if(temple_curls){
+			// The short and long locks take different arcs. Use the
+			// centreline parameter so all vertices in a ring move together.
+			float turn=UV.y*9.56+.37*sin(1.86*TIME+UV.y);
+			float bend=smoothstep(.095,.544,flutter_mask);
+			vec3 wavelet=vec3(.0059*sin(turn),.00092*cos(turn),.0068*cos(turn));
+			VERTEX+=wavelet*bend;
+		}
 	}else{
 		VERTEX+=wind*flutter_mask*.00179*ripple*NORMAL;
 	}
@@ -118,6 +127,13 @@ void fragment() {
 		float roots=COLOR.g*(1.-smoothstep(.0,.194,COLOR.b));
 		base+=vec3(.064,.048,.038)*roots*(.763+.51*grain.r);
 		gloss*=1.-.714*roots;
+		if(temple_curls){
+			float wave_light=lobes(t,n,v,secondary,23.).x;
+			float moving=smoothstep(.079,.53,1.-COLOR.a);
+			vec3 glaze=vec3(.129,.082,.056)*(.41+.96*grain.r);
+			gloss+=glaze*(wave_light+.253*streak)*(.62+.47*moving);
+			base+=vec3(.045,.031,.032)*moving*(.4+.6*grain.r);
+		}
 	}
 	// The outer crown and the oiled waves collect more sky than the
 	// locks underneath. Shade the roots while preserving the strand grain.

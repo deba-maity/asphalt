@@ -73,7 +73,17 @@ vec3 facial_structure(vec3 p){
 			float pad=exp(-dot(corner,corner))*smoothstep(.069,.104,p.z);
 			q.y+=.00217*mouth*(1.-inner)+.00038*pad;
 			q.z+=.00023*mouth+.00093*pad;
-			q.x-=p.x*.018*pad;
+			q.x+=.004*p.x*pad;
+			// The centre of the chin turns out under the lip before it
+			// meets the jaw. Carry this curve through each spoken vowel.
+			vec2 lower=vec2(p.x/.024,(p.y-.007)/.009);
+			float cushion=exp(-dot(lower,lower))*smoothstep(.058,.092,p.z);
+			float roll=smoothstep(-.013,-.004,p.y)*(1.-smoothstep(-.004,.007,p.y));
+			// Let the chin curve end below the moving lower lip.
+			float groove=smoothstep(.008,.014,p.y)*(1.-smoothstep(.014,.019,p.y));
+			q.z+=.0047*cushion-mid*front*(.0046*roll+.00053*groove);
+			q.y+=front*(.00148*roll+.00091*cushion)-.00094*mouth*inner;
+			q.x+=p.x*(.044*cushion+.032*roll*front);
 		}else{
 			// Each performance uses the same set of phonemes, so shape the
 			// working lips, lining and teeth together. Blend from the chin

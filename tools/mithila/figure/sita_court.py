@@ -16,8 +16,66 @@ from pathlib import Path
 from study import (Source, Surface, copy_scene, gauss, np, save,
                    shape_quality, smooth, warp)
 from drape_balance import retain_seams
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
+
+
+def lotus_planes(p):
+    """Fit the moving lids, lips and jaw in the same coordinates as the eyes.
+
+    Positions are millimetres. Smooth fields carry the shape through each
+    vowel, blink and glance as well as the teeth and the moving tear line.
+    """
+    x, y, z = p.T
+    a = abs(x)
+    sign = np.tanh(x / 11.)
+    front = smooth(z, 12., 80.)
+    def area(cx, cy, rx, ry):
+        return gauss((a-cx)/rx)*gauss((y-cy)/ry)
+
+    # A longer curve from the zygoma into a short rounded chin. Keep the
+    # ear roots and both neck rings on the existing attachment.
+    border = smooth(z, -6., 48.) * smooth(y, -15., 0.)
+    jaw = border*area(50., 34., 28., 33.)
+    chin = front*area(29., 11., 20., 19.)
+    point = front*area(4., .0, 23., 17.)
+    cheek = front*area(36., 76., 25., 16.)
+    hollow = front*area(35., 40., 24., 22.)
+    dx = sign*(-6.41*jaw-1.5*chin-1.52*cheek)
+    dy = 5.17*jaw+4.61*chin+3.6*point+.21*cheek
+    dz = -1.8*jaw-.61*chin-8.9*point-4.19*cheek+.48*hollow
+    # Roll the front of the chin into the shadow below the lip instead
+    # of continuing a vertical edge down to the underside of the jaw.
+    dz += front*(1.2*area(9., 8., 18., 9.)-1.5*area(6., 17., 15., 7.))
+    dz -= 3.48*area(26., .0, 36., 9.)*front
+
+    # The lip line lies behind the base of the nose. Reduce the permanent
+    # lift at the commissures so the listening and smiling poses differ.
+    lip = area(0., 35., 33., 23.)*smooth(z, 55., 102.)
+    corner = area(24., 36., 16., 17.)*smooth(z, 72., 101.)
+    lower = area(5., 22., 16., 8.)*smooth(z, 84., 104.)
+    bow = area(6., 40., 6., 6.)*smooth(z, 93., 111.)
+    dx += .95*sign*corner
+    dy += -2.38*corner+2.02*lower+.13*bow
+    dz += -5.26*lip-1.24*corner+.68*lower+.11*bow
+    # Narrow the alae without shifting the point of the bridal ring.
+    tip = area(5., 64., 9., 9.)*smooth(z, 104., 120.)
+    ala = area(14., 56., 8., 8.)*smooth(z, 93., 114.)
+    bridge = area(8., 82., 11., 15.)*smooth(z, 94., 113.)
+    stay = area(13., 63., 5., 6.)*smooth(z, 109., 116.)
+    dx -= sign*(1.1*tip+1.6*ala+1.08*bridge)*(1.-stay)
+    dy -= (.66*tip+.48*ala)*(1.-stay)
+    dz += (1.57*tip-.23*ala-.46*bridge)*(1.-stay)
+
+    # Carry both eye caps through the orbital change. Keep a wide soft
+    # transition to the brow and leave the temple hairline untouched.
+    socket = area(31., 94., 29., 18.)*smooth(z, 55., 87.)
+    brow = area(32., 115., 23., 10.)*front
+    outer = area(49., 95., 13., 10.)*front
+    dx += sign*((a-31.)*.085*socket+.54*outer)
+    dy += (.137*(y-94.)+.011*(a-31.))*socket+.51*outer
+    dy -= 3.21*brow
+    dz += 2.06*socket-.7*brow+1.64*front*area(31., 85., 20., 12.)
+    fall = smooth(y, -15., 0.)*(1.-smooth(y, 118., 139.))
+    return p + np.column_stack((dx, dy, dz))*fall[:, None]
 
 
 def portrait_form(p):
@@ -46,7 +104,7 @@ def portrait_form(p):
     dy -= .51*pad
 
     # The socket turns into the bridge. Fan the outer canthus towards the
-    # temple and lift its tip, leaving the pupil and the moving globe intact.
+    # temple and lift its tip, before applying the new eye proportions.
     lid = arc(32., 94., 24., 11.) * smooth(z, 61., 90.)
     tail = arc(47., 94., 13., 9.) * front
     orbit = arc(31., 81., 20., 10.) * front
@@ -76,25 +134,7 @@ def portrait_form(p):
     dy += -1.92*corner+.83*upper+.34*lower
     dz += .21*upper-.49*lower-.68*corner-3.19*muzzle
     falloff = smooth(y, -15., 1.)*(1.-smooth(y, 119., 141.))
-    return p + np.column_stack((dx, dy, dz))*falloff[:, None]
-
-
-def globes(surface):
-    # The two detached eye caps have duplicate UV vertices at their seams.
-    # Preserve the calibrated centres, radii and rotations in every pose.
-    p, remap = np.unique(surface.p.round(6), axis=0, return_inverse=True)
-    t = remap[surface.tri]
-    edges = coo_matrix((np.ones(t.size), (t.ravel(), t[:, [1, 2, 0]].ravel())),
-                       shape=(len(p), len(p)))
-    _, islands = connected_components(edges, directed=False)
-    found = []
-    for k in np.unique(islands):
-        q = p[islands == k]
-        if q[:, 2].min() > .08 and q[:, 1].min() > .065 and np.ptp(q[:, 1]) > .03:
-            found.append(k)
-    if len(found) != 2:
-        raise ValueError('Missing separate eye caps')
-    return np.isin(islands[remap], found)
+    return lotus_planes(p + np.column_stack((dx, dy, dz))*falloff[:, None])
 
 
 def portrait(source, output):
@@ -103,7 +143,7 @@ def portrait(source, output):
     out = copy_scene(src)
     pr = out.doc['meshes'][0]['primitives'][0]
     g = Surface.read(src, pr)
-    fixed = globes(g) | (g.p[:, 1] < -.015)
+    fixed = g.p[:, 1] < -.015
     def project(p, normals):
         q, n = warp(portrait_form, p, normals)
         q[fixed], n[fixed] = p[fixed], normals[fixed]
@@ -147,10 +187,12 @@ def portrait(source, output):
 
 def collection(source, output, poses, rays):
     from sita_dress import dress
+    from sita_adorn import finish
     from sita_silk_light import measure, apply
     if not poses.is_file():
         raise FileNotFoundError(poses)
     dress(source, output)
+    finish(output, output)
     portrait(source, output)
     fields = measure(output, poses, rays)
     apply(output, output, fields)

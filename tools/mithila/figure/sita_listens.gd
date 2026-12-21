@@ -40,11 +40,19 @@ func performance(actor:Actor,scene:String,rate:int) -> void:
 					actor.acting(clip,dt,at,time,spoken,t,mood,focus,clip==actor.rest_clip)
 					record(actor,scene,dt,time)
 					# A second restore must not change the clean pose.
+					var in_offer:bool=moment=="wedding" and line==4 and t>.23 and t<2.72
+					if in_offer and player.relaxed.size()!=17:issues+=1
+					if not in_offer and not player.relaxed.is_empty():issues+=1
 					player.restore()
+					var fingers:Array[Quaternion]=[]
+					if in_offer:
+						for joint in player.hand_keys:fingers.append(actor.rig.get_bone_pose_rotation(joint))
 					var a:=actor.rig.get_bone_pose_rotation(player.spine)
 					var b:=actor.rig.get_bone_pose_rotation(player.neck)
 					player.restore()
-					if player.beat>=0 or player.held or player.inclined:issues+=1
+					if player.beat>=0 or player.held or player.inclined or not player.relaxed.is_empty():issues+=1
+					for k in fingers.size():
+						if actor.rig.get_bone_pose_rotation(player.hand_keys[k])!=fingers[k]:issues+=1
 					if a!=actor.rig.get_bone_pose_rotation(player.spine):issues+=1
 					if b!=actor.rig.get_bone_pose_rotation(player.neck):issues+=1
 					time+=dt

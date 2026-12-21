@@ -124,6 +124,10 @@ const server=http.createServer((req,res)=>{
   await wait(()=>window.ramayanaInputState?.mode==='menu');
   await pause(570);
   await shot('title');
+  if(args.includes('--tataka')){
+    await require('../tataka/play.cjs')({page,wait,pause,shot,state,button,opt,output,errors,log});
+    return;
+  }
   if(args.includes('--kosala')){
     await require('../kosala/play.cjs')({page,wait,pause,shot,state,button,width,height,output,touch,opt,log,args});
     return;

@@ -16,10 +16,10 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 	face.set_shader_parameter("likeness",Vector4(.105,.045,-.093,-.015))
 	if role=="sita":
 		face.set_shader_parameter("princess",true)
-		face.set_shader_parameter("likeness",Vector4(.093,-.017,-.055,.014))
-		face.set_shader_parameter("face_shape",Vector4(.015,-.034,.00039,.00028))
-		face.set_shader_parameter("corneal_centre",Vector3(.03119,.09393,.08327))
-		face.set_shader_parameter("eye_radius_scale",.998)
+		face.set_shader_parameter("likeness",Vector4(.037,.004,-.035,.009))
+		face.set_shader_parameter("face_shape",Vector4(-.011,-.017,.00031,.00009))
+		face.set_shader_parameter("corneal_centre",Vector3(.03119,.09393,.08523))
+		face.set_shader_parameter("eye_radius_scale",1.008)
 	head.material_override=face
 	for piece:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
 		if piece==head or not piece.mesh:continue
@@ -41,6 +41,7 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 				var trim:=Files.SARI if source.resource_name=="Drape" else Files.CHOLI
 				var brocade:=Wardrobe.woven(2,source.albedo_texture,cache[trim],scene)
 				brocade.set_shader_parameter("ceremony",false)
+				if role=="sita":brocade.set_shader_parameter("shoulder_wrap",true)
 				if trim==Files.SARI:
 					var border:=Vector4(.37,.044,.132,-.88) if role=="sita" else Vector4(.094,.162,.151,.78)
 					if scene=="wedding" and role=="sita":
@@ -56,11 +57,13 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 					brocade.set_shader_parameter("river_silk",true)
 					brocade.set_shader_parameter("dye",Vector3(.022,.321,.336) if trim==Files.SARI else Vector3(.381,.069,.158))
 				else:
-					brocade.set_shader_parameter("dye",Vector3(1.12,.916,.85))
+					brocade.set_shader_parameter("dye",Vector3(1.096,.928,.963))
 				piece.set_surface_override_material(i,brocade)
 			elif source.resource_name=="WeddingVeil":
 				var veil:=Wardrobe.woven(2,source.albedo_texture,cache[Files.VEIL],scene)
 				veil.set_shader_parameter("ceremony",false)
+				veil.set_shader_parameter("bridal_edge",true)
+				veil.set_shader_parameter("shoulder_wrap",true)
 				piece.set_surface_override_material(i,veil)
 			elif source.resource_name in ["Jewellery","VeilGold"]:
 				var metal:=ShaderMaterial.new()
@@ -70,7 +73,8 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 				piece.set_surface_override_material(i,metal)
 			elif source.resource_name=="Hair":
 				var locks:=Wardrobe.hair(source,cache[Files.STRANDS])
-				locks.set_shader_parameter("undertone",Vector3(.927,.967,1.063) if role=="sita" else Vector3(1.176,1.076,1.024))
+				locks.set_shader_parameter("undertone",Vector3(1.013,.911,.902) if role=="sita" else Vector3(1.176,1.076,1.024))
 				locks.set_shader_parameter("wind",.684)
 				locks.set_shader_parameter("combed",true)
+				locks.set_shader_parameter("temple_curls",role=="sita")
 				piece.set_surface_override_material(i,locks)

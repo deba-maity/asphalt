@@ -113,6 +113,18 @@ void fragment() {
 		nacre+=.149*world+.105*vec3(.79,.924,.999)*pow(1.-nv,2.);
 		nacre+=vec3(1.,.96,.87)*glint*.42;
 		room=mix(room,mix(band,nacre,step(2.5,gem)),step(.5,gem));
+		if(plait_flowers && gem<3.5){
+			// The pearl collar and hammered gold surround the darker
+			// stones. A broad reflection survives across a small setting.
+			float fold=pow(max(0.,dot(r,normalize(vec3(-.39,.41,.82)))),mix(41.,7.,blur));
+			float gold=1.-step(.5,gem);
+			float translucent=step(.5,gem)*(1.-step(2.5,gem));
+			vec3 metal=mix(room,vec3(.92,.612,.201),integrate*.29);
+			metal+=vec3(.096,.082,.041)*(.4+.6*diffuse);
+			room=mix(room,metal,gold);
+			room+=translucent*stone*(.112+.25*max(0.,-r.y));
+			room+=vec3(1.,.886,.72)*fold*mix(.46,.12,integrate);
+		}
 		if(plait_flowers && gem>3.5){
 			vec3 ivory=vec3(.991,.95,.821)*(.62+.41*diffuse);
 			vec3 calyx=vec3(.085,.254,.116)*(.57+.43*diffuse);

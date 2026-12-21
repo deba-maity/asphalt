@@ -7,9 +7,11 @@ The browser edition is at https://deba-maity.github.io/asphalt/ramayana/
 
 PLAY THE STORY
 
-Choose Begin in Mithila, Chapter II for Ayodhya or Chapter III for
-Dandaka. You can also follow the story through the wedding and into
-exile. Each chapter keeps its own checkpoint.
+Begin with Tataka and Begin in Mithila both start a new Chapter I
+save. Use Continue journey or Continue Mithila to keep your checkpoint.
+You can follow the story through the wedding into exile, or choose
+Chapter II for Ayodhya or Chapter III for Dandaka. Each chapter keeps
+its own checkpoint.
 
 Use Revisit a place in Chapter II or Revisit Dandaka in Chapter III
 to return to a part of the journey you have reached. Your main save
@@ -17,7 +19,17 @@ stays where you left it.
 
 CHAPTER I  ·  THE PROMISE AT MITHILA
 
-Choose Begin in Mithila. Walk toward the gate or choose Skip scene.
+Choose Begin with Tataka to enter the forest. Walk to the fig tree.
+Hold Space and release to sound the bow. Intercept a stone with E,
+roll with R or take cover. Shoot the bronze ring when Tataka turns.
+Watch for Lakshmana. In the dust, select an echo with 1, 2 or 3
+and shoot with E. Wait for green before stopping the final charge.
+
+Approach the sage. Use E to learn the arrow, E to release it and E
+to call it back in flight. Right-drag to look and press V to face
+the threat. Skip to road lets you leave the forest early.
+
+Begin in Mithila starts on the road. Walk to the gate or skip the scene.
 Practise on three straw targets or choose Skip practice. Each first hit
 scores 4, 7 or 10 points. You have unlimited arrows. To practise again,
 return to the starting line and choose Bow practice.

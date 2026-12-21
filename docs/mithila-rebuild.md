@@ -33,10 +33,15 @@ Take Rama and Lakshmana from `WORK/archers` and the other four characters from `
 
 ## Sita
 
-Use the same original input set for both costumes. Here `ART` is a clean directory containing `promise-videha.glb`, `promise-bride.glb` and `sita-portrait.glb` after `tools/mithila/figure/finish_cast.py` and `tools/mithila/figure/lotus_portrait.py`. Keep `sita_cuffs.json` beside `sita_cuffs.py`.
+Use the same original input set for both costumes. Here `ART` is a clean directory containing `promise-videha.glb`, `promise-bride.glb` and `sita-portrait.glb` after `tools/mithila/figure/finish_cast.py` and `tools/mithila/figure/lotus_portrait.py`. Keep `sita_cuffs.json` beside `sita_cuffs.py`. The inputs for this version are also available at `67985d4`. Extract them in an empty working folder under `tools/cache` to avoid applying the fit twice.
 
-```text
-python tools/mithila/figure/sita_court.py --source ART --output WORK/sita --poses tools/cache/cast16/sita-poses.json
+Use the Sita pose capture from `tools/mithila/cast/contact_poses.gd` for the court and wedding. The lighting command below can produce this JSON if it is missing. The command runs a full lighting bake for both Sita and Malini, so a direct capture with the same headless arguments from `check_silk.ps1` is faster when preparing the inputs.
+
+```powershell
+New-Item -ItemType Directory -Force tools/cache/sita-source | Out-Null
+git archive -o tools/cache/sita-source/models.tar 67985d4:ramayana/mithila/space/art promise-videha.glb promise-bride.glb sita-portrait.glb
+tar -xf tools/cache/sita-source/models.tar -C tools/cache/sita-source
+python tools/mithila/figure/sita_court.py --source tools/cache/sita-source --output tools/cache/sita-fit --poses tools/cache/cast16/sita-poses.json
 ```
 
 Copy the three resulting GLBs to `ramayana/mithila/space/art` before the expression, silhouette and skin bakes. The initial cast rebuild can overwrite the tailored bodies, so run it only before these steps.

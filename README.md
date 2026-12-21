@@ -7,6 +7,8 @@
 
 [Chapter II guide, story sources and tests](docs/ayodhya.md) · [Chapter I controls and build](docs/mithila-chapter-one.md) · [Supporting cast](docs/mithila-households.md) · [Campaign plan](docs/ramayana-campaign-plan.md)
 
+The latest local build also offers **Begin with Tataka**. This starts a new Chapter I save in the forest. Use **Continue** to keep an existing checkpoint. See the [controls and test route](docs/ramayana-gameplay-handoff.md), [Sita’s wedding rehearsal](docs/mithila-sita.md) and [screen study and next steps](docs/ramayana-screen-study.md).
+
 This branch contains the game source and the tools for building it. The browser release is under `ramayana/` on the `gh-pages` branch. Download links under `exports/` in the notes refer to files in the local workspace.
 
 ## Earlier builds

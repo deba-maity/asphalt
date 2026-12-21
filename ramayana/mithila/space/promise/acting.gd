@@ -260,14 +260,15 @@ func measured_phrase(key:String,t:float,dt:float,mood:String,soft:float) -> void
 	if role=="sita":
 		# Her neutral mouth has a natural lift. Let the corners relax as
 		# she shapes each vowel and bring them back when she listens.
-		welcome*=.78-.18*envelope
-		expression*=.72-.22*envelope
+		welcome*=.49-.21*envelope
+		expression*=.44-.16*envelope
 		if mood=="vow":
 			# Carry the expression into her cheeks between syllables.
 			# The vow track remains in charge of the lips during speech.
 			var quiet:=listening*soft
-			welcome+=.077*quiet
-			expression+=quiet*(.116+.039*maxf(.0,line_emotion.z))
+			var warmth:=quiet*maxf(.0,line_emotion.z)
+			welcome+=.03*quiet+.137*warmth
+			expression+=.055*quiet+.106*warmth
 	shape("Welcome",clampf(welcome,.0,.67))
 	shape("Smile",clampf(expression,.0,.38))
 
@@ -276,7 +277,7 @@ func eye_line(mark:Vector3)->Vector2:
 	var v:=axes.inverse()*(mark-eyes_world()).normalized()
 	return Vector2(atan2(v.x,v.z),atan2(v.y,Vector2(v.x,v.z).length()))
 
-func attend(mark:Vector3,dt:float,weight:float)->void:
+func attend(mark:Vector3,dt:float,weight:float,acting:String)->void:
 	if weight<.004:
 		orientation=Vector2.ZERO
 		fixation=Vector2.ZERO
@@ -286,6 +287,13 @@ func attend(mark:Vector3,dt:float,weight:float)->void:
 	var gap:=eye_line(mark)
 	var yaw:=gap.x*.53+signf(gap.x)*maxf(.0,absf(gap.x)-.324)*.47
 	var pitch:=gap.y*.62
+	if role=="sita":
+		# When Rama stands above her, allow the eyes to finish the
+		# upward glance. Keep the head level through the spoken gesture.
+		var look:=rig.global_basis.orthonormalized()*rig.get_bone_global_pose(head).basis.orthonormalized()*head_rest.inverse()
+		var lift:=asin(clampf(look.z.y,-1.,1.))
+		var upward:=smoothstep(-.094,.14,gap.y+lift)
+		pitch-=upward*((.132 if acting=="vow" else .054)+.42*maxf(.0,lift))
 	var desired:=Vector2(clampf(yaw,-.384,.384),clampf(pitch,-.231,.294))*weight
 	var trail:=orientation.lerp(desired,1.-exp(-dt*8.4))
 	orientation=orientation.move_toward(trail,2.67*dt)
@@ -299,6 +307,10 @@ func attend(mark:Vector3,dt:float,weight:float)->void:
 	# Each painted dome turns .33 radians sideways, .22 up or .23 down
 	# at full shape weight. Respect the usable aperture of the eyelids.
 	var target:=Vector2(clampf(ray.x/.33,-.814,.814),clampf(ray.y/(.22 if ray.y>.0 else .23),-.776,.698))
+	if role=="sita":
+		# Her open upper lid leaves a smaller margin for a high gaze.
+		# Above this arc the iris slips under the lid before the head turns.
+		target.y=minf(target.y,.617 if acting=="vow" else .521)
 	fixation=fixation.lerp(target,1.-exp(-dt*43.))
 	var base:=Vector2(clampf(gaze.x/.59,-.81,.81),clampf(gaze.y/.53,-.77,.63))
 	var eye:=base.lerp(fixation,weight*.953)
@@ -322,10 +334,15 @@ func look_at_mark(mark: Vector3,delta: float,head_weight: float,acting: String,s
 	var look:=mark+side*(.031*glance-.012)*near
 	look.y-=.057*down*near*hold
 	super.look_at_mark(look,delta,head_weight,acting,scene_time,primary)
-	attend(look,delta,attention if head_weight>.001 else .0)
+	attend(look,delta,attention if head_weight>.001 else .0,acting)
+	if role=="sita" and acting=="vow":
+		# Raise the lower lid with the cheek after the base gaze has settled.
+		add_expression("Squint",.189*listening*maxf(.0,line_emotion.z),.21)
 	var blink_index: int=slots.get("Blink",-1)
 	if blink_index<0:return
-	close_lids=lerpf(close_lids,.029+.041*listening*near+.025*maxf(0.,-gaze.y),1.-exp(-6.2*delta))
+	var rest:=.029+.041*listening*near+.025*maxf(0.,-gaze.y)
+	if role=="sita":rest*=.34
+	close_lids=lerpf(close_lids,rest,1.-exp(-6.2*delta))
 	var blink:=maxf(eyelid(held_blink),last[blink_index])
 	blink_age+=delta
 	if blink>.009 and not started_blink:
