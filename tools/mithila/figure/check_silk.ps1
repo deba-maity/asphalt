@@ -1,7 +1,7 @@
 # Optional lighting and expression checks for the two fitted female rigs.
 # The game only needs the finished textures and meshes. Recreate after
 # rebuilding the cast or when changing the facial rig or bridal jewellery.
-param([switch]$BakeLight, [switch]$SkipMotion)
+param([switch]$BakeLight, [switch]$SkipMotion, [switch]$SitaOnly)
 $ErrorActionPreference = 'Stop'
 $tools = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $tools 'common.ps1')
@@ -38,6 +38,7 @@ if ($BakeLight) {
     $art = Join-Path $script:RepoRoot 'ramayana/mithila/space/art'
     $capture = Join-Path $tools 'mithila/cast/contact_poses.gd'
     foreach ($role in @('sita','malini')) {
+        if ($SitaOnly -and $role -ne 'sita') { continue }
         $poses = (Join-Path $work "$role-poses.json").Replace('\','/')
         if ($role -eq 'sita') {
             $scenes = 'janaka,wedding'

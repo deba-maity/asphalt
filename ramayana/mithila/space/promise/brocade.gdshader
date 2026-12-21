@@ -121,8 +121,17 @@ void woven_panel(vec2 uv, vec3 stitch, inout vec3 silk, inout float metal) {
 }
 
 void fragment(){
-	vec3 surface=texture(painting,UV).rgb;
-	vec3 stitch=texture(needlework,UV).rgb;
+	// The bridal cloth narrows as it turns over the hair. Keep the
+	// brocade on the same edge, stretching its chart with the cloth.
+	vec2 chart=UV;
+	if(bridal_edge){
+		float fraction=min(UV.x,1.-UV.x);
+		float span=1./mix(7.,23.,smoothstep(.012,.34,UV.y));
+		float inset=.045*min(1.,fraction/span)+.455*max(.0,(fraction-span)/(.5-span));
+		chart.x=UV.x<.5?inset:1.-inset;
+	}
+	vec3 surface=texture(painting,chart).rgb;
+	vec3 stitch=texture(needlework,chart).rgb;
 	float foil=smoothstep(.025,.946,stitch.b);
 	float gold=foil;
 	vec3 ground=surface*dye;
@@ -189,8 +198,12 @@ void fragment(){
 		float inset=zari_line(abs(arch),.031,aa);
 		float purl=mix(max(wire,.71*inset),.59,smoothstep(.23,.61,aa));
 		vec3 edging=mix(vec3(.429,.118,.048),vec3(.986,.723,.336),purl)*thread;
-		ground=mix(ground*vec3(.804,.776,.922),edging,edge);
-		gold=mix(gold,.23+.76*purl,edge);
+		// Let the lotus and bud weave show through the small chain.
+		vec3 silk=surface*vec3(1.024,.89,.946)+vec3(.026,.006,.014);
+		vec3 setting=mix(silk,vec3(.878,.509,.153),.36*foil);
+		float border=edge*(.18+.67*lines+.085*inset);
+		ground=mix(setting,edging,border);
+		gold=mix(foil,.19+.81*purl,border);
 	}
 	// Woven return on the free edge. Both sides of this line are on
 	// the same moving panel, so the diamond chain follows every fold.
@@ -233,7 +246,9 @@ void fragment(){
 		float phase=UV.x*130.+2.3*sin(11.*UV.y+18.*UV.x);
 		float resolved=1.-smoothstep(.31,2.91,fwidth(phase));
 		float pleat=sin(phase)+.31*sin(phase*2.-.74);
-		bump.x+=.33*hanging*resolved*pleat;
+		bump*=1.22;
+		bump.x+=.401*hanging*resolved*pleat;
+		bump.y+=.146*hanging*resolved*cos(phase*.91+UV.y*21.);
 		valley=.5*hanging*(1.+cos(phase)*resolved);
 	}
 	vec3 t=normalize(warp);
@@ -279,7 +294,7 @@ void fragment(){
 		float gauze=(1.-gold)*(1.-smoothstep(.28,.89,UV.y));
 		float through=dot(reflected,vec3(.41,.46,.13));
 		cloth*=1.-.243*valley;
-		cloth+=vec3(.25,.047,.039)*gauze*through*(.31+.69*rim);
+		cloth+=vec3(.179,.041,.038)*gauze*through*(.31+.69*rim);
 	}
 	if (shoulder_wrap) {
 		// The flat metallic yarn bends around the folds. A broad sheen

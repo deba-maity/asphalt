@@ -21,11 +21,11 @@ I reviewed [a wedding still from the 1987 Ramayan](https://www.imdb.com/title/tt
 
 The same face appears in the court, the wedding, Ayodhya and the forest. The court and wedding bodies have different garlands and ornaments. The eight additional calf controls in each garment join the moving waist to the hem. In `sari.gd`, the knee, calf, heel and toes drive different parts of the cloth. The side facing the next footfall opens first. Costume parameters in `performer.gd` and `kosala/wardrobe.gd` control length, front pleats, border and the cut at rest. The festival visitors use separate, simpler meshes.
 
-The game reads the exported assets directly. Use the environment in [the figure notes](mithila-figures.md). The [rebuild recipe](mithila-rebuild.md#sita) lists the exact three clean inputs. A general cast rebuild overwrites the fitted models.
+The game reads the exported assets directly. Use the environment in [the figure notes](mithila-figures.md). The [rebuild recipe](mithila-rebuild.md#sita) lists the clean inputs for the face and both costumes. A general cast rebuild overwrites the fitted models.
 
-1. Run `sita_court.py` as described in the recipe. It fits all 28 poses, adds the temple curls and floral maang tikka, seats the veil on the crown and attaches the ruby settings to the existing pearl collar. Run `bake.ps1 -Roles @('sita')` after installing the three GLBs.
+1. Build the head and both outfits with `sita_court.py` and the two Blender texture bakes in the recipe. The sculpt fits all 28 poses. It preserves the eyelid rims and mouth lining while subdividing the cheeks, nose, jaw and chin. The bridal and court outfits use the same head. Run `bake.ps1 -Roles @('sita')` after installing the three GLBs and their textures.
 2. Run `./tools/mithila/figure/check_silk.ps1` to replay the listening, speech and interrupted lines at six frame rates. The script records the expression weights after the final pose. It checks the added triangles for inversions and probes the ring for contact against the animated cheek. The tests cover the sampled performances.
-3. To regenerate directional light and contact after changing the meshes, run `./tools/mithila/figure/check_silk.ps1 -BakeLight -SkipMotion`. The full-resolution lighting pass uses the offline ray tracer and can take over an hour. Sita uses a 1536-pixel face map and 1280-pixel body map. Malini uses 1280 and 1152. Only the finished textures ship.
+3. To regenerate directional light and contact after changing the meshes, run `./tools/mithila/figure/check_silk.ps1 -BakeLight -SkipMotion -SitaOnly`. The full-resolution lighting pass uses the offline ray tracer and can take over an hour. Sita uses a 1536-pixel face map and 1280-pixel body map. Only the finished textures ship.
 
 ## Rehearsal and checks
 

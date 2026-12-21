@@ -12,14 +12,13 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 	var neck:=Vector3(.671,.423,.273) if role=="sita" else Vector3(.623,.365,.233)
 	face.set_shader_parameter("neck_tone",neck)
 	face.set_shader_parameter("videha",true)
-	face.set_shader_parameter("sculpted",true)
+	# Sita's portrait and all her expressions are already fitted in 3D.
+	face.set_shader_parameter("sculpted",role!="sita")
 	face.set_shader_parameter("likeness",Vector4(.105,.045,-.093,-.015))
 	if role=="sita":
 		face.set_shader_parameter("princess",true)
-		face.set_shader_parameter("likeness",Vector4(.037,.004,-.035,.009))
-		face.set_shader_parameter("face_shape",Vector4(-.011,-.017,.00031,.00009))
-		face.set_shader_parameter("corneal_centre",Vector3(.03119,.09393,.08523))
-		face.set_shader_parameter("eye_radius_scale",1.008)
+		face.set_shader_parameter("corneal_centre",Vector3(.03155,.0937,.0812))
+		face.set_shader_parameter("eye_radius_scale",1.0)
 	head.material_override=face
 	for piece:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
 		if piece==head or not piece.mesh:continue

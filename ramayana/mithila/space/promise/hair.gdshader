@@ -40,7 +40,7 @@ void vertex() {
 			// centreline parameter so all vertices in a ring move together.
 			float turn=UV.y*9.56+.37*sin(1.86*TIME+UV.y);
 			float bend=smoothstep(.095,.544,flutter_mask);
-			vec3 wavelet=vec3(.0059*sin(turn),.00092*cos(turn),.0068*cos(turn));
+			vec3 wavelet=vec3(.0036*sin(turn),.00089*cos(turn),.0043*cos(turn));
 			VERTEX+=wavelet*bend;
 		}
 	}else{
@@ -89,7 +89,7 @@ void fragment() {
 	// One displaced highlight spans several strands. It fades before
 	// those strands become subpixel at the action camera distance.
 	float fibres=0.;
-	if(!combed){
+	if(!combed || temple_curls){
 		clump=textureGrad(strands,clump_uv,du,dv).rgb;
 		// Rebuild a frame after the hair rig bends at the nape.
 		t=normalize(t-n*dot(t,n));
@@ -134,11 +134,15 @@ void fragment() {
 		base+=vec3(.064,.048,.038)*roots*(.763+.51*grain.r);
 		gloss*=1.-.714*roots;
 		if(temple_curls){
+			// Keep the larger colour bands on the combed parting as it
+			// turns into the light. Thin temple curls are warmer in shadow.
+			base*=vec3(1.084,1.018,.967)*(.99+.68*fibres);
+			gloss*=vec3(.937,.858,.776)*(.96+.79*fibres);
 			float wave_light=lobes(t,n,v,secondary,23.).x;
 			float moving=smoothstep(.079,.53,1.-COLOR.a);
 			vec3 glaze=vec3(.129,.082,.056)*(.41+.96*grain.r);
 			gloss+=glaze*(wave_light+.253*streak)*(.62+.47*moving);
-			base+=vec3(.045,.031,.032)*moving*(.4+.6*grain.r);
+			base+=vec3(.079,.054,.039)*moving*(.4+.6*grain.r);
 		}
 	}
 	// The outer crown and the oiled waves collect more sky than the

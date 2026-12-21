@@ -84,8 +84,8 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 	if(princess){
 		// The two corneal charts have the same UV orientation. Register
 		// the pigment to the sculpted optical axes with opposing offsets.
-		q+=vec2(sign(head_position.x)*.029,-.034);
-		q.y*=1.056;
+		q+=vec2(sign(head_position.x)*.012,-.032);
+		q*=vec2(1.102,1.11);
 	}
 	float r = length(q)*eye_radius_scale;
 	float aa = clamp(fwidth(r),.009,.11);
@@ -164,7 +164,7 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 		float iris_mask=1.-smoothstep(.24,.36,r);
 		float aperture=smoothstep(.31,.45,r)*(1.-smoothstep(.007,.018,abs(height)));
 		// Darken the wet outer corners and roll the window light off at the lids.
-		c+=vec3(.122,.119,.111)*aperture*(1.-.81*corners)*(1.-.31*lid);
+		c+=vec3(.072,.064,.048)*aperture*(1.-.81*corners)*(1.-.31*lid);
 		c*=1.-vec3(.04,.087,.092)*aperture*corners;
 		float skylight=pow(sat(dot(reflect_dir,normalize(eye+vec3(-.265,.25,.18)))),36.);
 		c+=vec3(.102,.113,.128)*skylight*(1.-.74*lid);
@@ -177,13 +177,13 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 		float rim=smoothstep(.22,.35,r)*(1.-smoothstep(.35,.42,r));
 		float lower=sat(q.y*3.2);
 		c+=vec3(.247,.231,.196)*pow(window,.82);
-		c+=vec3(.109,.068,.039)*arc*(.41+.59*lower);
-		c+=vec3(.097,.063,.039)*lower*iris_mask*sat(6.*r-.97);
-		c*=1.-(.16*iris_mask+.18*rim)*(1.-window);
+		c+=vec3(.045,.026,.013)*arc*(.41+.59*lower);
+		c+=vec3(.036,.022,.014)*lower*iris_mask*sat(6.*r-.97);
+		c*=1.-(.324*iris_mask+.26*rim)*(1.-window);
 		// Soft reflection in the upper half of the iris, behind the glint.
 		float sky=smoothstep(-.04,.218,-q.y)*(1.-.46*lid);
 		c+=vec3(.054,.059,.072)*sky*iris_mask;
-		c+=vec3(1.,.847,.711)*iris_mask*(.195*window+.043*lower*lower);
+		c+=vec3(1.,.847,.711)*iris_mask*(.156*window+.017*lower*lower);
 		c+=vec3(.034,.021,.014)*(1.-iris_mask)*(1.-lid)*moisture;
 	}
 	return c;
@@ -229,7 +229,7 @@ void fragment() {
 		float base=cheek_plane*(below_eye+.57*above_eye);
 		float jaw=(1.-smoothstep(.400,.446,abs(UV.y)))*smoothstep(.367,.395,UV.y);
 		base=max(base,jaw*smoothstep(.04,.06,lip_uv.x)*(1.-smoothstep(.089,.12,lip_uv.x)));
-		soften_plane=base*(princess?.91:1.-.85*expression_lines.x);
+		soften_plane=base*(princess?.33:1.-.85*expression_lines.x);
 		vec3 soft_tone=neck_tone*vec3(1.045,1.036,1.039);
 		vec3 pigment_average=textureLod(pigment,UV,3.).rgb;
 		paint=mix(paint,mix(pigment_average,soft_tone,.54),.59*soften_plane);
@@ -237,7 +237,7 @@ void fragment() {
 		float edge=.424-.018*u*u;
 		float colour=smoothstep(bow-.004,bow+.003,lip_uv.y)*(1.-smoothstep(edge-.004,edge+.005,lip_uv.y));
 		colour*=1.-smoothstep(.039,.053,lip_uv.x);
-		vec3 rouge=princess?vec3(1.003,.615,.682):vec3(1.146,.754,.817);
+		vec3 rouge=princess?vec3(1.032,.863,.871):vec3(1.146,.754,.817);
 		paint=mix(paint,paint*rouge,colour*(princess?.683:.684-.294*expression_lines.x));
 		lip_film=colour*smoothstep(.401,.409,lip_uv.y)*(1.-smoothstep(.417,.424,lip_uv.y));
 		// Let a little light return from the cheek into the lower lid.
@@ -245,7 +245,7 @@ void fragment() {
 		vec2 lid=(vec2(lip_uv.x,under)-vec2(.066,.314))/vec2(.047,.030);
 		lower_lid=exp(-dot(lid,lid))*smoothstep(.285,.302,under);
 		lower_lid*=princess?1.:.81-.59*expression_lines.x;
-		paint=mix(paint,neck_tone*vec3(1.037,.982,.961),(princess?.565:.476)*lower_lid);
+		paint=mix(paint,neck_tone*vec3(1.037,.982,.961),(princess?.36:.476)*lower_lid);
 		// A tapered shadow under the individual brow hairs. UV space keeps
 		// it registered to the skin when the brow follows the question.
 		float arc_x=clamp((lip_uv.x-.024)/.107,0.,1.);
@@ -254,14 +254,14 @@ void fragment() {
 		float radius=.0057*(1.-.68*smoothstep(.42,.99,arc_x));
 		float brow=1.-smoothstep(.22,1.21,abs(UV.y-ridge)/radius);
 		brow*=smoothstep(.024,.037,lip_uv.x)*(1.-smoothstep(.102,.132,lip_uv.x));
-		paint=mix(paint,vec3(.121,.057,.048),(princess?.349:.52)*brow);
+		paint=mix(paint,vec3(.121,.057,.048),(princess?.09:.52)*brow);
 		if(princess){
 			// Soften the base of the brow under the hairs. Keep a
 			// tapered tail and a warm transition at the temple.
 			float arch=(UV.y-ridge)/radius;
 			float hairs=sin((lip_uv.x+.0017*arch)*1730.)*.5+.5;
 			float comb=(.73+.27*hairs)*(1.-smoothstep(.12,.73,fwidth(lip_uv.x)*195.));
-			paint=mix(paint,vec3(.211,.125,.094),brow*(.32+.12*comb));
+			paint=mix(paint,vec3(.098,.054,.042),brow*(.12+.08*comb));
 			// Keep the lip corners soft and retain a clean vermilion edge.
 			float lip=smoothstep(.005,.023,lip_uv.x)*(1.-smoothstep(.028,.046,lip_uv.x));
 			float line=lip_uv.y-(.405-.002*u);
@@ -275,7 +275,7 @@ void fragment() {
 		// Resolve the vermilion disc on the same UV chart, even at a
 		// distance where the original pigment spans only a few pixels.
 		vec2 mark_centre=princess?vec2(.5,.2373):vec2(.5,.2338);
-		vec2 kumkum=(UV-mark_centre)/(princess?vec2(.0046,.0053):vec2(.0051,.0059)*(.85+expression_lines.x*.31));
+		vec2 kumkum=(UV-mark_centre)/(princess?vec2(.0043,.0049):vec2(.0051,.0059)*(.85+expression_lines.x*.31));
 		float dot_radius=length(kumkum);
 		float softness=clamp(fwidth(dot_radius),.12,.57);
 		vec3 vermilion=mix(vec3(.659,.091,.054),vec3(.43,.032,.018),smoothstep(.23,1.,dot_radius));
@@ -395,7 +395,12 @@ void fragment() {
 			float cheek_soft=exp(-dot(mask,mask))*side*clear_skin;
 			vec3 round_plane=normalize(mat3(MODEL_MATRIX)*vec3(p.x*9.6,(p.y-.062)*5.4,1.));
 			float lower=face*(1.-smoothstep(.014,.025,p.y))*smoothstep(-.006,.005,p.y);
-			float strength=.42*cheek_soft+.21*lower;
+			float strength=.26*cheek_soft+.16*lower;
+			oil*=1.-.35*cheek_soft-.24*cheek;
+			// Keep the specular on the skin below the wet eye highlight.
+			oil*=1.-.72*bridge;
+			paint*=1.-.083*bridge;
+			paint*=mix(vec3(1.),vec3(.962,.978,.946),clear_skin*face);
 			bent=normalize(mix(bent,round_plane,strength));
 			normal=normalize(mix(normal,round_plane,.61*strength));
 			access=mix(access,.935,.53*strength);
@@ -460,7 +465,14 @@ void fragment() {
 		// and let the near corner keep its natural recessed shadow.
 		float rim_light=lower_lid*smoothstep(.018,.033,abs(p.x));
 		float scatter=clear_skin*(.89+.11*detail_tone.z)*rim_light;
-		lit+=paint*vec3(.132,.165,.156)*scatter;
+		lit+=paint*vec3(.092,.122,.121)*scatter;
+		// A wide source returns light into the orbit without tinting the
+		// lashes, sclera or lid margin. Roll off the bridge as it turns.
+		vec2 orbital=vec2(abs(p.x)-.024,p.y-.084)/vec2(.029,.019);
+		float orbit=exp(-dot(orbital,orbital))*smoothstep(.043,.084,p.z);
+		lit+=vec3(.087,.062,.048)*orbit*smoothstep(.088,.38,paint.r);
+		vec3 high=max(vec3(0.),lit-vec3(.671,.426,.327));
+		lit-=high*(.58*bridge+.29*rose);
 		float fill=sat(dot(n,v));
 		vec3 bounce=vec3(1.,.934,.894)*(.079+(wedding_fire?.161:.229)*sunset);
 		// A broad, cool return on the temple opposite the warm key.
@@ -474,10 +486,10 @@ void fragment() {
 		lit+=paint*bounce*smoothstep(-.012,.036,p.y)*(.36+.38*sat(dot(n,v)));
 		float reflection=sat(dot(normal,normalize(v*.89+vec3(-.24,.38,.15))));
 		lit+=vec3(1.,.78,.68)*.18*lip_film*pow(reflection,22.);
-		lit+=vec3(.042,.025,.018)*lip_film*(1.+detail.z);
+		lit+=vec3(.027,.016,.012)*lip_film*(1.+detail.z);
 		// The broad return rolls around the upper cheek toward the ear.
 		float gloss=pow(sat(dot(normal,normalize(pool+v))),32.);
-		lit+=vec3(.096,.074,.064)*rose*(.45+.55*access)*gloss;
+		lit+=vec3(.061,.045,.043)*rose*(.45+.55*access)*gloss;
 		// Break up the sheen in soft daylight without adding hard relief.
 		lit+=vec3(.031,.026,.021)*clear_skin*rose*(detail_tone.z+detail.z*.41);
 		float temples=smoothstep(.039,.087,abs(head_position.x));
@@ -533,7 +545,7 @@ void fragment() {
 			// Brow filaments rise above the pigment and turn with the ridge.
 			vec3 hair = mix(vec3(.274,.157,.099),vec3(.079,.047,.032),UV.y);
 			lit = hair*(.76+.51*sat(dot(n,DAY_KEY)))+line*line*vec3(.024,.019,.014);
-			if(princess)lit+=vec3(.079,.057,.041)*(.83+.31*line);
+			if(princess)lit*=vec3(.76,.71,.68);
 		}
 	}
 	vec2 eye_zone = abs(UV-vec2(.26355,.9324));

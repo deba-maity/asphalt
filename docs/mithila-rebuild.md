@@ -33,25 +33,41 @@ Take Rama and Lakshmana from `WORK/archers` and the other four characters from `
 
 ## Sita
 
-Use the same original input set for both costumes. Here `ART` is a clean directory containing `promise-videha.glb`, `promise-bride.glb` and `sita-portrait.glb` after `tools/mithila/figure/finish_cast.py` and `tools/mithila/figure/lotus_portrait.py`. Keep `sita_cuffs.json` beside `sita_cuffs.py`. The inputs for this version are also available at `67985d4`. Extract them in an empty working folder under `tools/cache` to avoid applying the fit twice.
-
-Use the Sita pose capture from `tools/mithila/cast/contact_poses.gd` for the court and wedding. The lighting command below can produce this JSON if it is missing. The command runs a full lighting bake for both Sita and Malini, so a direct capture with the same headless arguments from `check_silk.ps1` is faster when preparing the inputs.
+Rebuild from the neutral expression cage in `67985d4` and the two fitted costumes and skin atlas in `ae03f63`. Applying the sculpt to the shipped head a second time would move the mouth and eyes off their marks. The tools use Python with the packages in the figure notes, Blender 4.5 LTS and Godot. Run from the repository root in PowerShell. The commands in the first block write to the cache.
 
 ```powershell
-New-Item -ItemType Directory -Force tools/cache/sita-source | Out-Null
-git archive -o tools/cache/sita-source/models.tar 67985d4:ramayana/mithila/space/art promise-videha.glb promise-bride.glb sita-portrait.glb
-tar -xf tools/cache/sita-source/models.tar -C tools/cache/sita-source
-python tools/mithila/figure/sita_court.py --source tools/cache/sita-source --output tools/cache/sita-fit --poses tools/cache/cast16/sita-poses.json
+$w = 'tools/cache/sita-rebuild'
+$art = 'ramayana/mithila/space/art'
+$figure = 'tools/mithila/figure'
+New-Item -ItemType Directory -Force -Path "$w/cage","$w/tailor","$w/fit" | Out-Null
+git archive -o "$w/head.tar" 67985d4:ramayana/mithila/space/art sita-portrait.glb
+tar -xf "$w/head.tar" -C "$w/cage"
+git archive -o "$w/dress.tar" ae03f63:ramayana/mithila/space/art promise-videha.glb promise-bride.glb sita-pigment.webp
+tar -xf "$w/dress.tar" -C "$w/tailor"
+python "$figure/sita_court.py" --source "$w/cage" --costumes "$w/tailor" --output "$w/fit"
+if ($LASTEXITCODE) { throw 'Sita geometry failed' }
+$blender = 'tools/cache/blender/blender-4.5.16-windows-x64/blender.exe'
+foreach ($task in @("sita_complexion.py -- $w/tailor/sita-pigment.webp source_assets/ramayana/sita-turn.png $w/fit/sita-pigment.webp", "bridal_weave.py -- source_assets/ramayana/wedding-lotus.png $w/fit")) {
+    $result = Start-Process -FilePath $blender -ArgumentList "--background --factory-startup --threads 2 --python-exit-code 1 --python $figure/$task" -WindowStyle Hidden -PassThru -Wait
+    if ($result.ExitCode) { throw "Sita map failed $task" }
+}
 ```
 
-Copy the three resulting GLBs to `ramayana/mithila/space/art` before the expression, silhouette and skin bakes. The initial cast rebuild can overwrite the tailored bodies, so run it only before these steps.
+The two-view plate is an original AI-generated design reference. Its front view supplies skin pigment for the Blender bake. The profile guides the depth of the nose, lips and chin. The 28 expressions use the same subdivision stencil and head-local coordinates. The gold hoop follows the pin. `court_gold.py` and `temple_waves.py` fit the two bodies, including the temple roots against the newly built face.
+
+After inspecting the results, install the three meshes and three textures, rebuild the expression data and silhouettes and test the rig. The lighting pass samples the court and wedding poses for Sita alone.
 
 ```powershell
+foreach ($asset in 'sita-portrait.glb','promise-videha.glb','promise-bride.glb','sita-pigment.webp','kumkum.webp','sita-veil-weave.webp') {
+    Copy-Item -LiteralPath "$w/fit/$asset" -Destination $art -Force
+}
 & ./tools/mithila/figure/bake.ps1 -Roles @('sita')
-& ./tools/mithila/figure/check_silk.ps1 -BakeLight -SkipMotion
+& ./tools/mithila/figure/check_silk.ps1
+& ./tools/mithila/figure/check_silk.ps1 -BakeLight -SkipMotion -SitaOnly
+& ./tools/mithila/figure/sita_studio/build.ps1 -Check
 ```
 
-Check the folded sari in the garden as well as the handoff at the fire. A useful view of the lifted cuff is the fifth line at the wedding. For the full veil, follow the pair as they circle the fire.
+The last command writes an editable, packed bridal scene in `tools/cache/sita23/studio/package-test/Sita.blend` and reopens it for verification. See the [studio notes](../tools/mithila/figure/sita_studio/README.md). Check Sita speaking in the garden, turning and walking at the fire, leaving Ayodhya and speaking in the forest.
 
 ## River, buildings and sound
 
