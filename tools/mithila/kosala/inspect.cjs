@@ -1,7 +1,7 @@
-// For visual review only. Enter through a normal Chapter II launch so
+// For visual review only. Enter through a normal chapter launch so
 // streamed resources have been mounted before requesting an isolated mark.
-module.exports=async({state,pause,button,page,until,interact,record,shot,opt,axis,stop,drag,click})=>{
- const sequence=opt('list','ayodhya.7.king.1,ayodhya.7.boons.3,farewell.3.wife.1,ganga.0.friend.1,paduka.3.sandals.2,paduka.3.regent.0');
+module.exports=async({state,pause,button,page,until,interact,record,shot,opt,flag,axis,stop,drag,click})=>{
+ const sequence=opt('list','ayodhya.7.king.1,ayodhya.7.boons.3,farewell.3.wife.1,ganga.0.friend.1,paduka.3.sandals.2,nandigrama.1.consecrate.0');
  const marks=sequence.split(',');
  for(const position of marks){
   const [area,n,key,number='0',yaw,delay='.53',distance]=position.split('.');
@@ -54,9 +54,15 @@ module.exports=async({state,pause,button,page,until,interact,record,shot,opt,axi
     }
   }
   const wait=delay==='.53'?530:Number(delay);
+  const clip=flag('movie')?Math.min(90000,Math.max(1,Number(opt('clip-ms','6500')))):0;
+  if(clip)await page.evaluate(id=>window.ramayanaMotion(id,true),name);
   await pause(wait);
   s=await state();
   await record(s,name);
+  if(clip){
+    await pause(Math.max(0,clip-wait));
+    await page.evaluate(()=>window.finishRamayanaMotion());
+  }
   if(s.map){await button('Close');await pause(236);}
  }
  console.log('Reviewed '+marks.length+' shots.');

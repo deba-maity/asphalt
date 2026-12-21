@@ -24,3 +24,4 @@ func rack(view,at: Vector3,width: float) -> void:
 		var distance: float=view.camera.global_basis.z.dot(view.camera.global_position-at)
 		glass.set_shader_parameter("distance_m",maxf(distance,.1))
 		glass.set_shader_parameter("stop",width)
+		glass.set_shader_parameter("detail",view.quality)

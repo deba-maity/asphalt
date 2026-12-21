@@ -120,6 +120,7 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 		var height:=rng.randf_range(.9,1.01)
 		if index in [3,0,6]:height*=.949
 		people[index].append(WALKER.new(place,dye,index,height,rng.randf_range(.94,1.055)))
+	if not solemn:neighbours()
 	for j in groups.size():
 		if people[j].is_empty():continue
 		for family: MultiMesh in [groups[j],nearby[j]]:
@@ -131,6 +132,31 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 			family.visible_instance_count=0
 			root.add_child(tier)
 	refresh(Vector3.ZERO,1,.0)
+
+func neighbours()->void:
+	# Give stationary neighbours an exchange across their existing marks.
+	# Keep carriers on their routes and the warden on watch.
+	var available:Array[WALKER]=[]
+	for family in people:
+		for person:WALKER in family:
+			if not person.walking and person.trade not in [0,4]:available.append(person)
+	for person in available:
+		if person.conversation>=.0:continue
+		var partner:WALKER
+		var closest:=3.26*3.26
+		for other in available:
+			if person==other or other.conversation>=.0:continue
+			var line:=other.home-person.home
+			if line.length_squared()>closest:continue
+			var angle:=atan2(line.x,line.y)
+			if absf(angle_difference(person.facing,angle))>1.912:continue
+			if absf(angle_difference(other.facing,angle+PI))>1.912:continue
+			partner=other
+			closest=line.length_squared()
+		if partner:
+			var start:=person.dye.a*10.217+2.32
+			person.neighbour(partner.home,start)
+			partner.neighbour(person.home,start-1.74)
 
 # Keep close-range contacts live while the player stands still. Actors
 # outside the camera can still be met when the player turns around.
@@ -197,13 +223,13 @@ func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> 
 			var slot:=close if detailed else count
 			target.set_instance_transform(slot,pose)
 			target.set_instance_color(slot,Color.WHITE)
-			target.set_instance_custom_data(slot,person.dye)
+			target.set_instance_custom_data(slot,person.colour())
 			if detailed:close+=1
 			else:count+=1
 			var projection:Color=person.ground
 			var stretch:=Basis.IDENTITY.scaled(Vector3(projection.a,1.,projection.a))
 			contact.set_instance_transform(feet,Transform3D(stretch,pose.origin+Vector3.UP*(.049 if still else .022)))
-			contact.set_instance_color(feet,Color(person.dye.g,person.dye.b,.0))
+			contact.set_instance_color(feet,Color(person.dye.g,person.dye.b,person.welcome))
 			contact.set_instance_custom_data(feet,projection)
 			feet+=1
 		groups[i].visible_instance_count=count

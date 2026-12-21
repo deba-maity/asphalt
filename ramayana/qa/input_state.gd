@@ -72,8 +72,8 @@ func snapshot() -> Dictionary:
 				var target:=Vector2(choice.x,choice.z)
 				data.alt={"title":choice.title,"target":pair(target),"to_go":w.at().distance_to(target),"route":[]}
 				for p in w.paths.route(w.at(),target): data.alt.route.append(pair(p))
-			if w.area in director.KOSALA.AREAS:
-				sample_book_two(w,data)
+			if director.travel_book(w.area):
+				sample_travel(w,data)
 			if w.phase=="range":
 				data.targets=[]
 				for i in w.archery.marks.size():
@@ -163,8 +163,8 @@ func inspect_shot(query: Dictionary) -> void:
 	if id in director.MITHILA.LOCATIONS:
 		director.start_at(id,false,0)
 		return
-	if id in director.KOSALA.AREAS:
-		inspect_book_two(query,id)
+	if director.travel_book(id):
+		inspect_travel(query,id)
 		return
 	if id not in director.TERRITORY.QUARTERS: return
 	var maps: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/quarters.json"))
@@ -204,13 +204,15 @@ func inspect_shot(query: Dictionary) -> void:
 	director.route_data={"area":id,"leg":row.step,"x":x,"z":z,"crossing":(5 if id=="ford" and n<=2 else 7),"heading":heading}
 	director.start_at(id,false,0)
 
-func sample_book_two(w,data:Dictionary) -> void:
+func sample_travel(w,data:Dictionary) -> void:
+	var in_forest:bool=w.area in director.DANDAKA.AREAS
+	var record:Dictionary=director.profile.dandaka if in_forest else director.profile.ayodhya
 	data.lead=w.view.lead
 	data.saving=director.campaign_save
-	data.visits=director.profile.ayodhya.get("solved",{}).get("visits",{}).size()
+	data.visits=record.get("solved",{}).get("visits",{}).size()
 	data.nearby_calls=w.foley.animal_calls
 	data.scene_key=w.passage
-	data.saved=director.profile.ayodhya.duplicate()
+	data.saved=record.duplicate()
 	# The browser probe polls several times per second. Send history counts
 	# and the open page, instead of serializing the growing text list.
 	data.saved.erase("solved")
@@ -231,6 +233,9 @@ func sample_book_two(w,data:Dictionary) -> void:
 		data.option={"title":point.title,"target":pair(loc),"to_go":w.at().distance_to(loc),"route":[]}
 		for p in w.paths.route(w.at(),loc):data.option.route.append(pair(p))
 	if w.phase!="activity":return
+	if in_forest:
+		w.sample_activity(data)
+		return
 	var a=w.tasks
 	data.task=a.mode
 	data.preparing=a.preparing
@@ -267,9 +272,10 @@ func sample_book_two(w,data:Dictionary) -> void:
 		for v in e.route:data.escort.path.append(pair(v))
 	else:data.insert=a.work.elapsed
 
-func inspect_book_two(query:Dictionary,id:String) -> void:
-	if not FileAccess.file_exists(director.KOSALA.WAYS):return
-	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(director.KOSALA.WAYS))
+func inspect_travel(query:Dictionary,id:String) -> void:
+	var book=director.travel_book(id)
+	if not FileAccess.file_exists(book.WAYS):return
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(book.WAYS))
 	var legs:Array=data.areas[id].legs
 	var leg:Dictionary=legs[clampi(int(query.get("leg",0)),0,legs.size()-1)]
 	var options:Array=leg.get("options",[leg])

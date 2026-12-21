@@ -1,0 +1,168 @@
+extends RefCounted
+
+# A rolling perimeter behind the playable paths. The river can still run
+# uninterrupted through a gap at either end of every open channel.
+const BOUNDS:=preload("res://mithila/space/promise/paths.gd").LIMITS
+const RIDGE:=preload("res://mithila/space/promise/woodline.gdshader")
+var rng:=RandomNumberGenerator.new()
+var channels:Array=[]
+var edge_vertices:=0
+var strength:=1.
+var turn:=.0
+var crown:Array[Transform3D]=[]
+var crowns:=PackedColorArray()
+var leaves:Array[Transform3D]=[]
+var shrubs:=PackedColorArray()
+
+func run(root:Node3D,grove,layout:Dictionary,soil:Texture2D)->void:
+	channels=layout.water
+	var name_key:String=grove.locale
+	strength=1.29 if name_key in ["ridge","rain"] else (.71 if name_key in ["sarayu","ford"] else 1.)
+	rng.seed=772371+absi(name_key.hash())
+	turn=rng.randf_range(.0,TAU)
+	var ridge:=SurfaceTool.new()
+	ridge.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# The short sides include the corners. All four start below the level
+	# field so there is no terrain seam under a low camera.
+	for side in [-1.,1.]:
+		bank(ridge,Vector2(side,.0),Vector2(.0,1.),82.,30.,74)
+		bank(ridge,Vector2(.0,side),Vector2(1.,.0),86.,23.,72)
+	var earth:=ShaderMaterial.new()
+	earth.shader=RIDGE
+	earth.set_shader_parameter("soil",soil)
+	earth.set_shader_parameter("evening",grove.evening)
+	var bluff:=MeshInstance3D.new()
+	bluff.mesh=ridge.commit()
+	bluff.layers|=4
+	bluff.material_override=earth
+	bluff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(bluff)
+	var models:=forms()
+	plant(root,models[0],grove.canopy,crown,crowns)
+	plant(root,models[1],grove.canopy,leaves,shrubs)
+
+func coast(z:float)->float:
+	var factor:=1.
+	for band:Array in channels:
+		var delta:=maxf(float(band[0])-z,z-float(band[1]))
+		factor=minf(factor,smoothstep(-.18,3.37,delta))
+	return factor
+
+func rise(p:Vector2)->float:
+	var q:Vector2=p.abs()-BOUNDS.end
+	var v:=maxf(q.x*.061,q.y*.081)
+	var winds:=sin(p.x*.119+p.y*.041+turn)+.74*cos(p.y*.124-p.x*.052+turn)
+	var t:=clampf(v+.044*winds,.0,1.)
+	var rim:=smoothstep(.016,1.,t)
+	var ledge:=.59*sin(p.x*.484+p.y*.345)+.37*cos(.438*p.y+turn)
+	return -.317+(2.72+1.37*winds+1.15*strength+ledge)*rim*strength*coast(p.y)
+
+func position(p:Vector2)->Vector3:
+	return Vector3(p.x,rise(p),p.y)
+
+func bank(rock:SurfaceTool,outer:Vector2,along:Vector2,span:float,width:float,steps:int)->void:
+	var edge:Vector2=outer*BOUNDS.end
+	const ROWS:=9
+	var start:=edge_vertices
+	edge_vertices+=(steps+1)*(ROWS+1)
+	for i in steps+1:
+		var s:float=lerpf(-span,span,float(i)/steps)
+		var line:=edge+s*along
+		for j in ROWS+1:
+			var p:=line+outer*(width*float(j)/ROWS-.1)
+			var point:=position(p)
+			rock.set_uv(p)
+			rock.set_color(Color(.0,.0,.0,smoothstep(2.,9.,outer.dot(p-edge))))
+			rock.add_vertex(point)
+			if i*j==0:continue
+			var k:=start+i*(ROWS+1)+j
+			for index in [k-ROWS-2,k-1,k,k,k-ROWS-1,k-ROWS-2]:rock.add_index(index)
+		if i==steps:continue
+		# Three offset layers with clusters and clearings. Keep the plants
+		# rooted on their own slope even as the ridge rolls away from us.
+		var space:=3.41+1.54*cos(.188*s+turn)
+		for row in 3:
+			var t:=float(row)+rng.randf()
+			var p:Vector2=line+outer*(space+width*.288*t)+along*rng.randf_range(-1.44,1.44)
+			if coast(p.y)<.46:continue
+			var base:=position(p)
+			var sun:=rng.randf()
+			var group:=.5+.5*sin(s*.171+turn+t*.414)
+			if row!=0 or rng.randf()<.53:
+				var h:=rng.randf_range(.71,1.47)*(.79+.576*group)*(.92+t*.096)
+				var w:=h*rng.randf_range(.65,1.178)
+				var pose:=Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(w,h,w))
+				crown.append(Transform3D(pose,base-Vector3.UP*.59))
+				crowns.append(Color(.0,sun,minf(1.,group*.453+sun*.543),float(i%2)))
+			if row<2:
+				var bush:=rng.randf_range(.76,1.58)
+				var growth:=Vector3(1.4+bush,bush*.92,1.82+bush*.276)
+				leaves.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(growth),base-Vector3.UP*.36))
+				shrubs.append(Color(.0,sun,.43*group+.31*sun,.0))
+
+func plant(root:Node3D,model:ArrayMesh,ink:ShaderMaterial,poses:Array[Transform3D],dyes:PackedColorArray)->void:
+	var mass:=MultiMesh.new()
+	mass.transform_format=MultiMesh.TRANSFORM_3D
+	mass.use_custom_data=true
+	mass.use_colors=true
+	mass.mesh=model
+	mass.instance_count=poses.size()
+	for i in poses.size():
+		mass.set_instance_transform(i,poses[i])
+		mass.set_instance_color(i,Color.WHITE)
+		mass.set_instance_custom_data(i,dyes[i])
+	var stand:=MultiMeshInstance3D.new()
+	stand.multimesh=mass
+	stand.layers|=4
+	stand.material_override=ink
+	stand.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(stand)
+
+# Four faces of a tapering stem and layered sprays from the same atlas
+# as the playable trees. One copy of each mesh per district.
+func forms()->Array[ArrayMesh]:
+	var trunk:=SurfaceTool.new()
+	trunk.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var split:=Vector3(.12,3.04,.21)
+	stem(trunk,Vector3.ZERO,split,.217)
+	for k in 5:
+		var axis:=Vector3.FORWARD.rotated(Vector3.UP,float(k)*2.4)
+		var top:=split+axis*(1.354 if k<4 else .177)+Vector3.UP*(1.77 if k<4 else 3.253)
+		stem(trunk,split,top,.126)
+		for j in 6:
+			var angle:=j*2.37+k*1.38
+			var ray:=axis.rotated(Vector3.UP,angle)
+			var offset:=ray*(1.63 if j<3 else 1.)+Vector3.UP*(.26 if j<3 else 1.533)
+			var plane:=ray.cross(Vector3.UP).normalized()*1.68
+			# Adjacent foliage leans at different inclinations so the
+			# canopy has a broken edge in silhouette and in overhead shots.
+			spray(trunk,top-Vector3.UP*.73,top+offset,plane+Vector3.UP*.64*sin(angle),16,k==4)
+	var cover:=SurfaceTool.new()
+	cover.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 9:
+		var ray:=Vector3.FORWARD.rotated(Vector3.UP,k*2.39)
+		var origin:=ray*.224
+		var end:=origin+ray*.68+Vector3.UP*(1.141+.64*sin(.72*k))
+		spray(cover,origin,end,ray.cross(Vector3.UP)*.87,22,k>4)
+	return [trunk.commit(),cover.commit()]
+
+func stem(tree:SurfaceTool,a:Vector3,b:Vector3,r:float)->void:
+	var axis:=(b-a).normalized()
+	var side:=axis.cross(Vector3.RIGHT).normalized()
+	tree.set_color(Color(.61,.238,.0,29./255.))
+	tree.set_uv(Vector2(.5,.5))
+	for j in 4:
+		var u:=side.rotated(axis,j*PI*.5)
+		var v:=side.rotated(axis,(j+1)*PI*.5)
+		tree.set_normal((u+v).normalized())
+		for p in [a+u*r,a+v*r,b+v*r*.522,a+u*r,b+v*r*.522,b+u*r*.522]:
+			tree.add_vertex(p)
+
+func spray(tree:SurfaceTool,a:Vector3,b:Vector3,half:Vector3,tile:int,lit:bool)->void:
+	var launch:=(b-a).normalized()
+	tree.set_normal((launch+Vector3.UP*.721).normalized())
+	for uv:Vector2 in [Vector2.DOWN,Vector2.ONE,Vector2.ZERO,Vector2.ZERO,Vector2.ONE,Vector2.RIGHT]:
+		var tip:=1.-uv.y
+		tree.set_color(Color(.72 if lit else .49,(.563 if lit else .317)+.414*tip,.165+.65*tip,tile/255.))
+		tree.set_uv(uv*.972+Vector2.ONE*.014)
+		tree.add_vertex(a.lerp(b,tip)+half*(uv.x*2.-1.)*(.59+.41*tip))

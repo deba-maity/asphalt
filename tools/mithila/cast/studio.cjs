@@ -19,7 +19,7 @@ const server = http.createServer((req,res)=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true,executablePath:shell,args:['--enable-webgl','--use-angle=d3d11','--disable-software-rasterizer','--enable-gpu','--mute-audio','--js-flags=--wasm-num-compilation-tasks=1']});
  try {
-  const viewport=role==='probes'?{width:768,height:768}:{width:1024,height:944};
+  const viewport=role==='probes'?{width:768,height:768}:role==='cast'?(scene==='large'?{width:1920,height:1200}:{width:1120,height:700}):{width:1024,height:944};
   const page=await browser.newPage({viewport,deviceScaleFactor:1});
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
@@ -30,8 +30,9 @@ const server = http.createServer((req,res)=>{
   });
   await page.addInitScript(cfg=>window.studioConfig=cfg,{role,scene,views});
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
-  for(let i=0; i<64;i++){
-    await page.waitForFunction(i=>window.pose?.i===i,i,{timeout:i?12000:60000});
+  const limit=role==='cast' && views.startsWith('reel_')?601:64;
+  for(let i=0; i<limit;i++){
+    await page.waitForFunction(i=>window.pose?.i===i,i,{timeout:role==='cast'?90000:i?12000:60000});
     const view=await page.evaluate(()=>window.pose.name);
     if(view==='end')break;
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));

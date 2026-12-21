@@ -218,6 +218,11 @@ def waistband(kind,lod,rest,p,tri):
     a,h=np.meshgrid(np.linspace(.0,TWO_PI,steps+1),np.linspace(.0,1.,6 if lod else 11))
     radial=np.stack([np.sin(a),np.zeros_like(a),np.cos(a)],-1)
     height=(.867 if kind in (4,5) else .887)+(.133 if kind in (4,5) else .111)*h
+    sari=kind in (0,3,6)
+    if sari:
+        # Tuck directly into the top pleat. The facing follows the hip
+        # instead of standing out horizontally like the men's broad sash.
+        height=.911+{0:.073,3:.064,6:.059}[kind]*h
     height+=.009*np.sin(a+.4*kind)+.004*np.sin(a*2.-h*.8)
     contour=(rest[:,1]>.715)&(rest[:,1]<1.291)&(abs(rest[:,0])<.342)
     body=tri[contour[tri].all(1)]
@@ -231,9 +236,14 @@ def waistband(kind,lod,rest,p,tri):
         depth=maximum_filter1d(depth,3,axis=0,mode='nearest')
         depth=gaussian_filter1d(depth,.61,axis=1,mode='wrap')
         depth=gaussian_filter1d(depth,.55,axis=0,mode='nearest')
-        depth+=.009+.004*np.sin(h*14.+2.*np.sin(a))
-        depth[0]-=.015
-        depth[-1]-=.064
+        if sari:
+            depth+=.0064+.0018*np.sin(h*9.+2.*np.sin(a))
+            depth[0]-=.009
+            depth[-1]-=.015
+        else:
+            depth+=.014+.003*np.sin(h*14.+2.*np.sin(a))
+            depth[0]-=.004
+            depth[-1]-=.028
         depth[:,-1]=depth[:,0]
         q=radial*depth[:,:,None]
         q[:,:,1]=height

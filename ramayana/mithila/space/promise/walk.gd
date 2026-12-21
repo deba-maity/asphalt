@@ -43,6 +43,7 @@ var after_time:=0.
 var message:=""
 var toast_clock:=0.
 var route:=PackedVector2Array()
+var inlays
 var show_map:=false
 var arrows:=true
 var last_position:=Vector2.INF
@@ -115,6 +116,8 @@ func begin(owner_director,id: String) -> void:
 	view.make(director,"road")
 	view.picture.hide()
 	district.attach(view,id,layout)
+	inlays=preload("res://mithila/space/kosala/trail.gd").new()
+	inlays.build(self)
 	district.crowd.paths=paths
 	district.crowd.party=view.actors
 	guide=HUD.new()
@@ -434,6 +437,7 @@ func tick(dt: float) -> void:
 	plan_time-=dt
 	toast_clock-=dt
 	interact_lock-=dt
+	if inlays:inlays.tick(dt)
 	if show_map: return
 	listen(dt)
 	if area=="ford" and not (phase=="range" and archery.moving):archery.swing(dt)
@@ -473,6 +477,7 @@ func tick(dt: float) -> void:
 		hero.walk(velocity,dt,PATHS.LIMITS,clock)
 		if hero.step_side!="":
 			var effect: String=footstep_sound()
+			district.footfalls.land(hero,effect=="leaf-step",area)
 			director.audio.effect(effect,-21. if running else -24.,.96 if hero.step_side=="l" else 1.04)
 		if hero.rolling or hero.travelling or hero.pivot_span>0. or view.hand_drag or view.orbit_finger>=0:
 			director.played_seconds+=dt

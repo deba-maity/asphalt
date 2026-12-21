@@ -6,6 +6,7 @@ render_mode unshaded,cull_disabled;
 
 uniform sampler2D painting:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D needlework:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform vec4 fold_trim=vec4(.0);
 uniform vec3 wardrobe=vec3(1.,0.,0.);
 uniform int panel=0;
 uniform bool ceremony=false;
@@ -14,6 +15,7 @@ uniform bool procession=false;
 uniform bool ascetic=false;
 uniform vec3 hermit_dye=vec3(1.);
 uniform bool river_silk=false;
+uniform bool journey_silk=false;
 uniform vec3 border_colour=vec3(-1.);
 uniform vec3 silk_colour=vec3(.43,.069,.128);
 uniform vec3 dye=vec3(1.);
@@ -37,6 +39,85 @@ void vertex(){
 	occlusion=dot(COLOR.rgb,wardrobe);
 }
 
+// The same UVs are carried by the leg and shoulder pleats. The border
+// changes with the wearer, while thread normals and light stay on the silk.
+uniform int sari_weave=0;
+
+float zari_line(float distance_to_edge,float width,float aa) {
+	return 1.-smoothstep(width-aa,width+aa,distance_to_edge);
+}
+
+void woven_panel(vec2 uv, vec3 stitch, inout vec3 silk, inout float metal) {
+	bool pallu=uv.y>.64;
+	bool plain=sari_weave>=4 && sari_weave<=6;
+	float side=abs(uv.y-.826)/.166;
+	float crosswise=pallu?1.-side:uv.y/.638;
+	float repeat_count=pallu?12.:18.;
+	float x=fract(uv.x*repeat_count)-.5;
+	float detail=length(fwidth(uv)*vec2(repeat_count,pallu?7.:13.));
+	float aa=clamp(detail*.47,.015,.228);
+	float fibre=.695+.31*stitch.r+.261*stitch.g;
+	vec3 contrast=fold_trim.xyz*fibre;
+	vec3 sun=vec3(.964,.724,.353)*fibre;
+	float scale=pallu?1.84:6.08;
+	float h=crosswise*scale;
+	float inside=1.-smoothstep(.87,1.04,h);
+	float piping=zari_line(abs(h-.194),.094,aa*.31);
+	if(plain) {
+		// Cotton checks on a potter's wrap. The nurse has a single muted
+		// stripe and the forest costume has two madder-coloured selvedges.
+		vec3 base=dye*fibre;
+		float ribs=smoothstep(.18,.61,h);
+		float warp_line=zari_line(abs(x),.057,aa);
+		float weft_line=zari_line(abs(fract(h*2.4)-.5),.05,aa);
+		float check=sari_weave==4?max(warp_line,weft_line):.0;
+		float bands=zari_line(abs(h-.53),.056,aa*.35);
+		if(sari_weave==5)bands=zari_line(abs(h-.45),.17,aa*.35);
+		float yarn=max(piping,bands);
+		vec3 fabric=base*(.95-.19*check*(1.-smoothstep(.16,.49,detail)));
+		fabric=mix(fabric,contrast*.96,yarn);
+		float keep=clamp((sari_weave==4?.08:.28)+.20*ribs,.0,.49);
+		silk=mix(fabric,silk,keep*(1.-.76*inside));
+		silk+=sun*.27*zari_line(abs(h-.342),.019,aa*.26);
+		metal*=.16;
+	} else if(sari_weave==7) {
+		// The piper's striped border echoes the brass windings on the reed.
+		float group=abs(fract(3.*h)-.5);
+		float narrow=zari_line(group,.16,aa);
+		float yarn=inside*mix(narrow,.29,smoothstep(.19,.54,detail));
+		silk=mix(silk,contrast,inside*.69);
+		silk=mix(silk,sun,yarn*.87);
+		metal=mix(metal,yarn,inside);
+	} else {
+		float top=1.-smoothstep(.42,.72,h);
+		// A line of small lotus buds in the cloth. Opposed almond shapes
+		// form each pair of petals. The broader shoulder weave uses the
+		// same design as the lower border.
+		float v=(h-.48)*2.6;
+		float bend=abs(x)-.187+v*.185;
+		float outer=abs(bend)*3.86+abs(v)*1.18;
+		float leaf=zari_line(abs(outer-.48),.097,aa);
+		float bud=zari_line(abs(x)*3.+abs(v+.185),.283,aa);
+		float flower=max(leaf,bud);
+		float arc=.62+.24*(1.-4.*x*x);
+		float curve=zari_line(abs(h-arc),.029,aa*.39);
+		float pin=zari_line(length(vec2(x,h-arc-.095)),.051,aa*.68);
+		float pattern=max(piping,flower);
+		if(sari_weave==2)pattern=max(pattern,max(curve,pin));
+		if(sari_weave==3) {
+			float peak=abs(.84-1.04*abs(x)-h);
+			float jewel=zari_line(peak,.046,aa*.58);
+			pattern=max(piping,max(jewel,bud));
+			top=inside;
+		}
+		float coverage=smoothstep(.18,.59,detail);
+		pattern=mix(pattern,.29,coverage)*inside;
+		silk=mix(silk,contrast,top*(sari_weave==2?.27:.73));
+		silk=mix(silk,sun,.93*pattern);
+		metal=max(metal,pattern);
+	}
+}
+
 void fragment(){
 	vec3 surface=texture(painting,UV).rgb;
 	vec3 stitch=texture(needlework,UV).rgb;
@@ -54,6 +135,12 @@ void fragment(){
 		float fibre=.719+.288*stitch.r+.265*stitch.g;
 		vec3 silk=dye*fibre*clamp(.44+surface.r*1.15,.53,1.27);
 		ground=mix(silk,surface*vec3(1.,1.12,1.26),foil);
+		if(journey_silk) {
+			// A warm ochre ground, with the small motifs woven in dyed
+			// yarn. Reserve the metallic thread for the narrow border.
+			ground=mix(silk,vec3(.923,.682,.402)*fibre,.39*foil);
+			gold*=.15;
+		}
 	}
 	if(ascetic) {
 		// Uneven madder and ochre in a plain hand-woven cloth. The
@@ -81,6 +168,37 @@ void fragment(){
 			ground=mix(red,surface,foil);
 		}
 	}
+	if(sari_weave>0)woven_panel(UV,stitch,ground,gold);
+	// Woven return on the free edge. Both sides of this line are on
+	// the same moving panel, so the diamond chain follows every fold.
+	if(abs(fold_trim.w)>.1 && UV.y<.64 && (sari_weave<4 || sari_weave>6)){
+		float d=sign(fold_trim.w);
+		float breadth=abs(fold_trim.w);
+		float y=UV.y/.638;
+		float turn=.037+.174*pow(max(.0,1.-y),1.57)*(.64+.26*breadth);
+		float x=(UV.x-.5)*d-turn;
+		float w=.027*breadth;
+		float seam=x/w;
+		float filter_size=clamp(fwidth(seam)*.61,.009,1.4);
+		float strip=1.-smoothstep(1.-filter_size,1.+filter_size,abs(seam));
+		float seam_y=(y+.127*x)*18.;
+		float space=abs(fract(seam_y)-.5);
+		float diamonds=abs(abs(seam)*.684+space-.343);
+		float diamonds_aa=1.-smoothstep(.023,.061+filter_size*.44,diamonds);
+		float pin=1.-smoothstep(.004,.091+filter_size*.57,length(vec2(seam*.74,space)));
+		float line=1.-smoothstep(.023,.055+filter_size*.71,abs(abs(seam)-.824));
+		float wire=max(max(diamonds_aa,pin),line);
+		float pattern=mix(wire,.32,smoothstep(.17,.93,filter_size));
+		float inside=smoothstep(.076,.148,y)*(1.-smoothstep(.876,.941,y));
+		vec3 piping=fold_trim.xyz*(.76+.34*stitch.r+.17*stitch.g);
+		vec3 edge=mix(piping,vec3(.952,.671,.298),pattern);
+		float return_shadow=1.-smoothstep(.0,.45,abs(seam-1.14));
+		float tucks=1.-smoothstep(.07,.162,abs(UV.x-.508));
+		float narrow=smoothstep(-.28,.86,cos(190.*UV.x+1.25*y))*tucks;
+		ground*=1.-(.048*narrow+.22*return_shadow)*inside;
+		ground=mix(ground,edge,strip*inside);
+		gold=mix(gold,pattern,strip*inside);
+	}
 	vec3 v=normalize(eye_ray);
 	vec3 geometric=normalize(normal_axis)*(FRONT_FACING?1.:-1.);
 	vec2 bump=(stitch.xy-.5)*(panel==2?.73:1.12);
@@ -102,7 +220,11 @@ void fragment(){
 	float spindle=dot(h,t);
 	float yarn=pow(max(.0,1.-spindle*spindle),25.)*pow(nh,4.);
 	float crossgrain=pow(max(.0,1.-pow(abs(dot(h,b)),2.)),42.)*pow(nh,8.);
-	float gleam=.089*yarn+.052*crossgrain+.174*rim*(.33+.67*direct);
+	vec3 camera_axis=INV_VIEW_MATRIX[0].xyz;
+	vec3 card=normalize(.712*cross(camera_axis,vec3(.0,1.,.0))-.693*camera_axis+vec3(.0,.396,.0));
+	float soft=smoothstep(-.46,.91,dot(n,card));
+	diffuse+=vec3(.193,.156,.121)*soft*(1.-.71*direct);
+	float gleam=.132*yarn+.071*crossgrain+.226*rim*(.33+.67*direct);
 	vec3 sheen=(vec3(.41,.377,.37)+.83*ground)*gleam;
 	float visibility=smoothstep(.01,1.,occlusion);
 	vec3 cloth=ground*diffuse+sheen;
@@ -112,6 +234,8 @@ void fragment(){
 		float spark=pow(nh,31.);
 		vec3 zari=ground*(.555+.34*direct)+vec3(.31,.184,.076)*dot(reflected,vec3(.32,.57,.11));
 		zari+=vec3(.73,.46,.207)*(.30*crossgrain+.29*yarn+.48*spark+.18*rim);
+		float band=pow(max(.0,dot(n,normalize(v+card))),19.);
+		zari+=vec3(.413,.292,.153)*band;
 		cloth=mix(cloth,zari,gold);
 	}
 	ALBEDO=twilight*cloth*(.24+.30*visibility+.46*occlusion);

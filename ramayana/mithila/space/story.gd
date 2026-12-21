@@ -121,6 +121,8 @@ func compose(dt: float,total: float,line_seconds: float,first: bool) -> void:
 	var speaker: String=str(director.STORY.SCENES[location][4][line_index][0]).to_lower()
 	var voice: Dictionary=director.audio.performances.get(director.STORY.voice_key(location,line_index),{})
 	var speech_time: float=director.audio.speech.get_playback_position() if director.audio.speech.playing else line_seconds
+	for id:String in actors:
+		actors[id].response.cue(id,location,line_index,speaker,"",speech_time,voice)
 	if location=="road":
 		road(dt,total,speaker,voice,speech_time,first)
 	elif location=="wedding":
@@ -161,6 +163,7 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 	if road_note!=note:
 		road_note=note
 		director.hud.road_instruction(note)
+	director.hud.road_focus(observing and not departing and raw.length()<=.05 and not view.manual_camera,world_time,dt)
 	if not court_glass.plane:court_glass.fit(view.camera)
 	court_glass.plane.hide()
 	if river_reply(dt,raw,speech_time):return
@@ -216,7 +219,7 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 			eye=focus+sweep*reach+Vector3.UP*lerpf(opening_arm.y,sin(.19)*3.16,travel)
 			lens=lerpf(opening_lens,48.,travel)
 		view.frame(view.clear_sight(focus,eye),focus,lens,dt,first)
-		if view.quality==2:
+		if view.quality>=1:
 			# The focus crosses from Rama to his brother just after the
 			# camera clears the near shoulder. A step opens up the view.
 			var subject:Vector3=hero.eye_position().lerp(actors.lakshmana.eye_position(),smoothstep(.26,.79,road_turn))
@@ -260,9 +263,9 @@ func river_reply(dt:float,move:Vector2,at:float)->bool:
 		# A reverse across the left of the road preserves the brothers'
 		# screen direction and leaves room for Rama's question.
 		var t:=smoothstep(.0,2.72,clock)
-		focus=hero.position+Vector3(.087,1.554,.012)
-		eye=hero.position-toward*1.63-across*(.917-.096*t)+Vector3.UP*1.689
-		lens=23.67
+		focus=hero.position+Vector3(.12-.03*t,1.535+.031*t,.012)
+		eye=hero.position-toward*(1.73-.192*t)-across*(.963-.198*t)+Vector3.UP*(1.668-.046*t)
+		lens=24.63-2.21*t
 	elif line_index==1 or (line_index==3 and clock<3.82):
 		var t:=smoothstep(.0,3.96,clock)
 		var second:=line_index==3
@@ -279,7 +282,7 @@ func river_reply(dt:float,move:Vector2,at:float)->bool:
 		view.frame_orbit(hero.position,dt,true)
 		return true
 	view.frame(view.clear_sight(focus,eye),focus,lens,dt,reply_cut!=angle)
-	if view.quality==2 and lens<30.:
+	if view.quality>=1 and lens<30.:
 		var subject:Vector3=hero.eye_position() if line_index==2 else sage.eye_position()
 		court_glass.rack(view,subject,1.16)
 	reply_cut=angle
@@ -404,7 +407,7 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 		# skips its depth pass on low settings, even for the reaction.
 		var portrait:=talking=="sita" or reaction
 		var aperture:=1.34 if portrait else 1.184
-		var close_up:bool=take!=0 and (view.quality==2 or portrait)
+		var close_up:bool=take!=0 and (view.quality>=1 or portrait)
 		var subject_eye:Vector3=actors["sita" if reaction else talking].eye_position()
 		court_glass.rack(view,subject_eye,aperture if close_up else .0)
 		if first and view.quality>=1:

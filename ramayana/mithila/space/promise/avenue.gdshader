@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled;
 uniform sampler2D courtyard : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D litter : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D road : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D shade : filter_linear_mipmap, repeat_disable;
 uniform sampler2D mandala : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -84,6 +85,15 @@ void fragment(){
 		path=smoothstep(.09,.936,path+.82*(weed-.434));
 		float verge=1.-smoothstep(.05,.44,abs(path-.5));
 		floor_color=mix(green,earth,path)*(1.-.127*verge);
+		// Pebbles, sticks and leaves in a small, side-lit patch of loam.
+		// Vary the amount of debris across the worn path while keeping
+		// the direction of cast shadows consistent with the trees.
+		vec2 drift=vec2(sin(dot(w.xz,vec2(.321,.712))),cos(dot(w.xz,vec2(1.172,-.297))));
+		vec3 debris=texture(litter,(w.xz+.136*drift)/4.413).rgb;
+		float drifted=smoothstep(-.72,.33,dot(drift,vec2(.421,.51))+.73*(rough.g-.437));
+		float scatter=mix(.437,1.,drifted)*(.62+.24*path+.24*verge);
+		vec3 fine=clamp(2.*debris,vec3(.263),vec3(1.89));
+		floor_color*=mix(vec3(1.),fine,scatter);
 		float to_bank=min(abs(abs(w.z-32.)-8.),min(abs(abs(w.z+7.)-12.),abs(abs(w.z+55.)-7.)));
 		float shore=1.-smoothstep(.16,1.34,to_bank+1.41*(weed-.448));
 		float stream=abs(w.z+7.)<15.?stream_height:-.18;
@@ -91,7 +101,7 @@ void fragment(){
 		float damp=1.-smoothstep(.018,.147,rise-.34*(under.g-.41));
 		float exposed=1.-smoothstep(-.071,.002,w.y);
 		vec3 loam=mix(under*vec3(.923,1.104,1.318),clay,.314)*(.516+1.136*rough.g);
-		loam*=mix(vec3(1.),vec3(.528,.588,.654),damp);
+		loam*=mix(vec3(1.),fine,.674*scatter)*mix(vec3(1.),vec3(.528,.588,.654),damp);
 		float glaze=pow(1.-max(.0,eye.y),3.);
 		loam+=vec3(.137,.186,.188)*glaze*damp;
 		floor_color=mix(floor_color,loam,max(exposed,shore*(.58+.42*damp)));
@@ -113,8 +123,8 @@ void fragment(){
 		float cut=smoothstep(.482-aa,.496+aa,r);
 		floor_color=mix(art,floor_color,cut);
 	}
-	vec3 sun=mix(vec3(1.064,1.03,.988),vec3(.477,.564,.721),mask.r);
-	vec3 broad=mix(vec3(1.0),vec3(.61,.58,.58),mask.g);
+	vec3 sun=mix(vec3(1.051,1.026,.977),vec3(.387,.516,.698),mask.r);
+	vec3 broad=mix(vec3(1.0),vec3(.469,.477,.546),mask.g);
 	if(!country && abs(w.z)<60. && abs(w.x)<54.) {
 		int row=w.z>48.?5:clamp(int(floor((w.z+66.)/24.)),0,4);
 		int pair=clamp(int(floor(w.x/22.+.5)),-2,2);
@@ -144,6 +154,6 @@ void fragment(){
 		actors+=.15*texture(silhouette_map,shadow_uv+d*vec2(-1.,1.)).r;
 		actors+=.15*texture(silhouette_map,shadow_uv+d*vec2(1.,-1.)).r;
 	}
-	vec3 base=floor_color*sun*broad*mix(vec3(1.),vec3(.46,.50,.56),actors);
+	vec3 base=floor_color*sun*broad*mix(vec3(1.),vec3(.344,.407,.516),actors);
 	ALBEDO=mix(base,vec3(.77,.71,.56),smoothstep(28.,96.,distance(w,CAMERA_POSITION_WORLD))*.52);
 }

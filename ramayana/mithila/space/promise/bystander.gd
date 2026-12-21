@@ -25,8 +25,15 @@ var offset:=Vector2.ZERO
 var held:=.0
 var last_sample:=-1.
 var available:=true
+var trade:=0
+var partner_yaw:=.0
+var conversation:=-1.
+var welcome:=.0
+var seen:=false
+var noticed:=-10.
 
 func _init(place:Array,tint:Color,kind:int,size_y:float,size_x:float) -> void:
+	trade=kind
 	height=size_y
 	width=size_x
 	dye=tint
@@ -51,6 +58,42 @@ func _init(place:Array,tint:Color,kind:int,size_y:float,size_x:float) -> void:
 	available=kind!=4
 	plant(home,facing)
 
+func neighbour(other:Vector2,start:float)->void:
+	conversation=start
+	partner_yaw=atan2(other.x-home.x,other.y-home.y)
+
+func colour()->Color:
+	# Keep the dye and the current action in one channel so the same
+	# visitor meshes can be drawn in a single batch at both distances.
+	var shade:=roundf(dye.r*14.)
+	return Color((shade+.063+.866*welcome)/15.,dye.g,dye.b,dye.a)
+
+func notice(clock:float,dt:float,at:Vector2,yaw:float,moving:float,hero:Vector2)->float:
+	var gap:=hero-at
+	var d2:=gap.length_squared()
+	var look:=atan2(gap.x,gap.y)
+	var eye:=angle_difference(yaw,look)
+	var greeting:=.0
+	if not seen and d2<13.7 and absf(eye)<1.72:
+		seen=true
+		noticed=clock+.116+.258*dye.a
+	elif seen and d2>26.:
+		seen=false
+	if seen:
+		var t:=clock-noticed
+		var end:=1.34+1.31*dye.a
+		greeting=smoothstep(.0,.42,t)*(1.-smoothstep(end,end+.78,t))
+		greeting*=1.-smoothstep(1.48,2.44,absf(eye))
+		yaw+=clampf(eye,-.89,.89)*greeting*(.68-.55*moving)*(.32 if trade in [0,4] else 1.)
+	if conversation>=.0 and not seen:
+		var time:=fposmod(clock+conversation,12.4)
+		var listen:=smoothstep(.0,1.14,time)*(1.-smoothstep(4.77,6.26,time))
+		yaw+=clampf(angle_difference(yaw,partner_yaw),-1.17,1.17)*listen
+		greeting+=smoothstep(.53,1.189,time)*(1.-smoothstep(2.12,3.16,time))*.87
+	# Smoothly release a greeting if the player runs behind a carrier.
+	welcome=lerpf(welcome,greeting,1.-exp(-12.*dt))
+	return yaw
+
 func plant(at:Vector2,yaw:float) -> void:
 	var axes:=Basis(Vector3.UP,yaw).scaled_local(Vector3(width,height,height))
 	pose=Transform3D(axes,Vector3(at.x,.0,at.y))
@@ -63,7 +106,7 @@ func sample(clock:float,delta:float,hero:Vector2,cast:Array[Vector2],paths) -> v
 	var strength:=.0
 	var phase:=.0
 	var nearby:=home.distance_squared_to(hero)<225.
-	if not walking and not nearby and offset==Vector2.ZERO and last_sample<.0:return
+	if not walking and not nearby and offset==Vector2.ZERO and last_sample<.0 and conversation<.0:return
 	var old:=Vector2(pose.origin.x,pose.origin.z)
 	var stop:=false
 	if walking:
@@ -111,6 +154,8 @@ func sample(clock:float,delta:float,hero:Vector2,cast:Array[Vector2],paths) -> v
 			var angle:=angle_difference(yaw,look)
 			if absf(angle)<1.85:
 				yaw+=angle*(1.-smoothstep(.72,1.96,distance))*(.41-.25*strength)
+	if nearby or seen or conversation>=.0 or welcome>.001:
+		yaw=notice(clock,dt,at,yaw,strength,hero)
 	var change:=offset.move_toward(room,dt*(1.04 if room!=Vector2.ZERO else .64))
 	var shift:=change.distance_to(offset)
 	offset=change

@@ -41,9 +41,22 @@ void fragment(){
 	float shine=pow(max(.0,dot(normalize(light+eye),n)),14.);
 	float rim=pow(1.-clamp(dot(eye,n),0.,1.),3.);
 	vec3 daylight=mix(vec3(.54,.65,.78),vec3(1.15,1.13,1.07),smoothstep(-.462,.924,dot(light,n)));
-	vec3 colour=clay*daylight*mix(.85,1.09,COLOR.r);
+	// Each fissure keeps its own occlusion and iron oxide tint. The
+	// broken surfaces pick up warm light on the upper exposed ledges.
+	float grain=dot(rock,vec3(.21,.68,.11));
+	float upper=smoothstep(.041,.626,rise);
+	float cut=COLOR.b;
+	float crevice=COLOR.g;
+	vec3 quartz=mix(vec3(1.094,.894,.692),vec3(.784,.777,.801),smoothstep(.354,.659,grain));
+	vec3 seam=mix(quartz,vec3(.539,.392,.327),.63*cut);
+	clay*=mix(vec3(1.),seam,.89*upper);
+	clay*=.76+.23*crevice+.21*(fine.g-.47);
+	clay*=1.-.233*cut;
+	float body=.61+.57*smoothstep(-.057,.594,world.y);
+	float self=clamp((crevice-.7)*.85+.79,.35,1.);
+	vec3 colour=clay*daylight*self*body*mix(.76,1.14,COLOR.r);
 	colour+=vec3(.613,.817,.821)*(.077+.29*damp)*(shine+.5*rim);
 	colour*=mix(vec3(1.),vec3(.653,.716,.858),ao);
 	colour*=mix(vec3(1.),vec3(.67,.627,.74),sunset);
-	ALBEDO=mix(colour*crossing_light(),vec3(.706,.734,.682),.47*smoothstep(18.,84.,distance(CAMERA_POSITION_WORLD,world)));
+	ALBEDO=mix(colour*crossing_light(),mix(vec3(.56,.653,.684),vec3(.218,.23,.363),sunset),.563*smoothstep(17.,81.,distance(CAMERA_POSITION_WORLD,world)));
 }

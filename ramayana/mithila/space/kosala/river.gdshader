@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
+#include "res://mithila/space/skylight.gdshaderinc"
+#include "res://mithila/space/promise/river_view.gdshaderinc"
 uniform sampler2D hills : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D swell : filter_linear_mipmap, repeat_enable;
 uniform sampler2D cover_map : filter_linear_mipmap, repeat_disable, hint_default_black;
@@ -69,13 +71,7 @@ void fragment(){
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-waterline);
 	vec3 normal=normalize(vec3(slope.x,1.,slope.y));
 	vec3 reflected=reflect(-eye,normal);
-	float panel=fract(atan(reflected.x,reflected.z)*.15915494)*3.;
-	float u=mod(floor(panel),2.)<1.?fract(panel):1.-fract(panel);
-	float v=clamp((.287-reflected.y)/.475,.012,.988);
-	if(wilderness)u=.023+.493*(1.-abs(fract(u)*2.-1.));
-	vec3 panorama=texture(hills,vec2(u,v),1.34).rgb;
-	vec3 sky=mix(panorama,vec3(.587,.741,.826),.24+.34*smoothstep(.33,.67,reflected.y));
-	sky=mix(sky,vec3(.143,.177,.331)+panorama*vec3(.421,.246,.187),dusk);
+	vec3 sky=valley(hills,reflected,min(1.,dusk*1.59),wilderness,1.56);
 	// Project the reflected view onto the correct bank for this region.
 	// Use the grove masks beyond its edge to estimate the mirrored trees.
 	float sign_z=sign(reflected.z);
@@ -91,6 +87,7 @@ void fragment(){
 	wood*=smoothstep(.09,.24,abs(reflected.z));
 	vec3 trees=mix(vec3(.073,.135,.101),vec3(.197,.294,.166),a.z+.5);
 	sky=mix(sky,trees*(1.-.44*dusk),.92*wood);
+	sky=bank_reflection(sky,waterline,slope,1.);
 	float angle=1.-clamp(dot(eye,normal),.0,1.);
 	float fresnel=.127+.781*pow(angle,3.19);
 	vec3 blue=mix(vec3(.046,.232,.208),vec3(.032,.161,.178),deep);

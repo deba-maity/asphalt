@@ -197,7 +197,8 @@ func check() -> void:
 			var t:=float(step)*dt
 			var wish:=Vector3.ZERO
 			if t>.28 and t<1.56: wish=Vector3(0.,0.,1.70)
-			elif t>=1.56 and t<2.55: wish=Vector3(.8,0.,3.2)
+			elif t>=1.56 and t<1.94: wish=Vector3(.8,0.,3.2)
+			elif t>=1.94 and t<2.55: wish=Vector3(.84,0.,5.43)
 			elif t>=3.11 and t<4.44: wish=Vector3(0.,0.,-1.62)
 			var speaking:=t>.62 and t<(1.64 if fps==30 else 3.21)
 			var before: float=actor.river_motion.gesture_weight
@@ -206,7 +207,9 @@ func check() -> void:
 			moving_clips[actor.motion]=true
 			if not speaking and before>.001:
 				interrupted_drop=maxf(interrupted_drop,before-actor.river_motion.gesture_weight)
-			if actor.pivot_span>0.:
+			# The brothers steer continuously through a turn. The elder
+			# still uses a fixed-length pivot take with a planted staff.
+			if actor.pivot_span>0. or absf(actor.yaw_speed)>.85:
 				if actor.curls:
 					for joint:int in actor.curls.joints:
 						var origin:Quaternion=actor.rig.get_bone_rest(joint).basis.get_rotation_quaternion()

@@ -62,7 +62,13 @@ void fragment(){
 		c*=.683+erosion*.63+grit*.193+vein*.124;
 	}
 	if(kind==4.)c*=.889+.205*texture(fabric,uv*vec2(2.45,3.62)).r;
-	if(kind==7.)c*=.82+.39*texture(bark,uv*vec2(5.,1.1)).r;
+	if(kind==7.){
+		// Strands combed from the hairline to a tied knot, faded in the distance.
+		float arc=atan(local.x,local.z+.042)+local.y*5.2;
+		float phase=arc*171.+sin(arc*5.+local.y*107.);
+		float strand=(1.-smoothstep(.53,3.4,fwidth(phase)))*cos(phase);
+		c*=.82+.43*texture(bark,uv*vec2(12.,3.1)).r+.136*strand;
+	}
 	if(kind==3.){
 		c*=.79+.41*texture(fabric,uv).r;
 	}

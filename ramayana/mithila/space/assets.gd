@@ -25,6 +25,13 @@ static func visitor(index: int) -> String:
 
 const QUARTERS := ["ford","city","court","vigil"]
 const KIT := BASE+"promise-kit.glb"
+const SPRAYS := BASE+"road-sprays.webp"
+const STONEWORK := BASE+"promise-stonework.res"
+const FORESHADE := BASE+"promise-foreshade.webp"
+const HEAVENS := BASE+"road-heavens.webp"
+const ARBOUR := BASE+"road-arbour.webp"
+const SOIL := BASE+"road-forest-floor.webp"
+const BOUGH := BASE+"groves.res"
 const DRUM := BASE+"promise-drum.res"
 const PIPE := BASE+"promise-pipe.res"
 const COMPANY := {
@@ -38,7 +45,8 @@ static func costume(id: String) -> String:
 
 static func walk_assets(area: String) -> Array[String]:
 	var map := area if area!="vigil" else "city"
-	var result: Array[String]=[KIT, BASE+"promise-"+map+".webp",DIALOGUE,MOTION,ROAD_QUESTION,ROAD_STRIDE]
+	var result: Array[String]=[KIT, STONEWORK, FORESHADE, SPRAYS, BOUGH, ARBOUR, HEAVENS, BASE+"promise-"+map+".webp",DIALOGUE,MOTION,ROAD_QUESTION,ROAD_STRIDE]
+	if area=="ford":result.append(SOIL)
 	visitors(result)
 	if "vishvamitra" in COMPANY[area]:result.append(STAFF)
 	if "ketu" in COMPANY[area]:result.append(DRUM)
@@ -100,7 +108,7 @@ static func silhouette_path(body: String) -> String:
 	return BASE+"shadow-"+body.get_file().get_basename()+".res"
 
 static func needs(scene: String) -> Array[String]:
-	var result:Array[String]=[environment_path(scene),floor_light(scene),DIALOGUE,MOTION]
+	var result:Array[String]=[environment_path(scene),floor_light(scene),DIALOGUE,MOTION,SPRAYS,BOUGH,ARBOUR,HEAVENS]
 	if scene=="road": result.append_array([ROAD_QUESTION, ROAD_STRIDE])
 	else:
 		visitors(result)

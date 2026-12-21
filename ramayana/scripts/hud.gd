@@ -24,6 +24,7 @@ var instruction: Label
 var loading_name:=""
 var loading_meter: ProgressBar
 var hint_panel: ColorRect
+var lift_controls:Label
 var stage_subtitle: Label
 var meter: ProgressBar
 var sight: Control
@@ -217,7 +218,8 @@ func menu() -> void:
 	var big:=label("The Bow and the Bough" if director.mithila_preview else "The Bow and\nthe Bough",35 if director.mithila_preview else 57,CREAM,true)
 	big.add_theme_constant_override("line_spacing",-10)
 	box.add_child(big)
-	if director.mithila_preview: box.add_child(label("Chapters I & II    ·    Mithila to exile",24,CREAM))
+	if director.mithila_preview:
+		box.add_child(label("Chapters I–III    ·    Mithila to Dandaka",21,MUTE))
 	var gap:=Control.new()
 	gap.custom_minimum_size.y=12
 	box.add_child(gap)
@@ -226,36 +228,46 @@ func menu() -> void:
 	buttons.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	buttons.add_theme_constant_override("separation",8)
 	box.add_child(buttons)
+	var in_forest:bool=director.mithila_preview and director.profile.dandaka.get("area","") in director.DANDAKA.AREAS
 	var in_exile:bool=director.mithila_preview and director.profile.ayodhya.get("area","") in director.KOSALA.AREAS
 	var in_mithila:bool=director.can_continue()
+	if in_forest:
+		buttons.add_child(button(director.DANDAKA.caption(director),director.DANDAKA.begin.bind(director),true))
 	if in_exile:
-		buttons.add_child(button(director.KOSALA.caption(director),director.KOSALA.begin.bind(director),true))
+		buttons.add_child(button(director.KOSALA.caption(director),director.KOSALA.begin.bind(director),not in_forest))
 	if in_mithila:
-		buttons.add_child(button("Continue Mithila" if in_exile else "Continue journey",director.resume_journey,not in_exile))
-	buttons.add_child(button("Begin in Mithila",director.new_journey,not in_exile and not in_mithila))
+		var later:=in_exile or in_forest
+		buttons.add_child(button("Continue Mithila" if later else "Continue journey",director.resume_journey,not later))
+	buttons.add_child(button("Begin in Mithila",director.new_journey,not in_forest and not in_exile and not in_mithila))
 	if director.mithila_preview and not in_exile:
 		buttons.add_child(button(director.KOSALA.caption(director),director.KOSALA.begin.bind(director)))
-	if director.mithila_preview and not director.profile.ayodhya.get("solved",{}).get("visits",{}).is_empty():
-		buttons.add_child(button("Revisit a place",director.KOSALA.VISITS.open.bind(director)))
-	if director.mithila_preview and director.profile.checkpoint=="end":
-		buttons.add_child(button("Watch the wedding",director.replay.bind("wedding")))
+	if director.mithila_preview and not in_forest:
+		buttons.add_child(button(director.DANDAKA.caption(director),director.DANDAKA.begin.bind(director)))
 	if not director.mithila_preview:
 		buttons.add_child(button("Choose a chapter",chapters))
 		buttons.add_child(button("Play the golden deer",director.play_fragment))
 		buttons.add_child(button("Lanka rooftop trial",director.rooftop_trial))
 	buttons.add_child(button("Display and sound",func(): director.settings(false)))
-	if director.mithila_preview and (director.force_touch or DisplayServer.is_touchscreen_available()):
-		var crowded:=buttons.get_child_count()>=5
-		buttons.add_theme_constant_override("separation",9 if crowded else 14)
-		for key: Button in buttons.get_children():
-			key.custom_minimum_size.y=63. if crowded else 72.
-			key.add_theme_font_size_override("font_size",23)
 	if not OS.has_feature("web"): buttons.add_child(button("Quit",director.quit_game))
+	if director.mithila_preview:
+		var extras:=stack(425,226,296)
+		if not director.profile.ayodhya.get("solved",{}).get("visits",{}).is_empty():
+			extras.add_child(button("Revisit a place",director.KOSALA.VISITS.open.bind(director)))
+		if not director.profile.dandaka.get("solved",{}).get("visits",{}).is_empty():
+			extras.add_child(button("Revisit Dandaka",director.DANDAKA.VISITS.open.bind(director)))
+		if director.profile.checkpoint=="end":
+			extras.add_child(button("Watch the wedding",director.replay.bind("wedding")))
+		preload("res://mithila/space/promise/frontispiece.gd").arrange(self,buttons,extras,director.force_touch or DisplayServer.is_touchscreen_available())
 	var summary:="THE BOW AND THE BOUGH" if director.mithila_preview else "VALMIKI’S RAMAYANA    /    BOOKS I–III"
-	if in_exile:
+	if in_forest:
+		var index:int=director.DANDAKA.AREAS.find(director.profile.dandaka.area)
+		summary="CHAPTER III   ·   DANDAKA   /   "+director.DANDAKA.NAMES[index]
+	elif in_exile:
 		var stop:Array=preload("res://mithila/space/kosala/atlas.gd").KEY[director.profile.ayodhya.area]
 		summary="CHAPTER II   ·   "+stop[0].to_upper()+"   /   "+stop[1]
-	var footer:=label(summary,16 if in_exile else 14,MUTE)
+	elif director.mithila_preview:
+		summary="MITHILA      /      AYODHYA      /      DANDAKA"
+	var footer:=label(summary,16 if in_exile or in_forest else 14,MUTE)
 	pin(footer,safe,0,1,1,1,Vector4(78,-53,-200,-26))
 	var credit:=button("Credits",credits)
 	credit.add_theme_font_size_override("font_size",16)
@@ -397,7 +409,9 @@ func story(id: String,texture: Texture2D) -> void:
 		if painted:
 			var place:=PanelContainer.new()
 			place.mouse_filter=Control.MOUSE_FILTER_IGNORE
-			var plaque:=style(Color("12221fdd"),Color("938565ab"),2)
+			var plaque:=style(Color.TRANSPARENT,Color.TRANSPARENT)
+			heading.add_theme_color_override("font_outline_color",Color("07110fc9"))
+			heading.add_theme_constant_override("outline_size",3)
 			plaque.content_margin_top=7.
 			plaque.content_margin_bottom=8.
 			place.add_theme_stylebox_override("panel",plaque)
@@ -456,11 +470,15 @@ func story(id: String,texture: Texture2D) -> void:
 				subtitle.offset_top=-86
 				subtitle.add_theme_font_size_override("font_size",25)
 			setup_road_controls()
+			for key:Button in [pause,skip,next,road_left,road_right]:
+				preload("res://mithila/space/promise/screen_ink.gd").controls(key,director.force_touch or DisplayServer.is_touchscreen_available())
 	art_texture=texture
 	chapter_art=data[0]
 	if painted:
 		backdrop.texture=texture
 		heading.text=data[2]
+		heading.modulate.a=1.
+		road_help.modulate.a=1.
 		road_help.visible=id=="road"
 		var touch: bool=director.force_touch or DisplayServer.is_touchscreen_available()
 		road_left.visible=id=="road" and touch
@@ -495,9 +513,17 @@ func painted_caption_wash() -> void:
 	wash.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	wash.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	pin(wash,screen,0,1,1,1,Vector4(0,-156,0,0))
+	var sky:=TextureRect.new()
+	sky.texture=tex
+	sky.flip_v=true
+	sky.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	sky.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pin(sky,screen,0,0,1,0,Vector4(0,0,0,143))
 
 func setup_road_controls() -> void:
 	road_help=label("",17,CREAM)
+	road_help.add_theme_color_override("font_outline_color",Color("09100fec"))
+	road_help.add_theme_constant_override("outline_size",4)
 	location_details.add_child(road_help)
 	road_left=button("Back",Callable())
 	road_right=button("Forward",Callable())
@@ -507,6 +533,13 @@ func setup_road_controls() -> void:
 	road_left.button_up.connect(func(): if film and painted_story: film.set_road_touch(-1,false))
 	road_right.button_down.connect(func(): if film and painted_story: film.set_road_touch(1,true))
 	road_right.button_up.connect(func(): if film and painted_story: film.set_road_touch(1,false))
+
+# The opening is playable throughout. Keep skip, pause and touch input
+# available even when the lens is following one of the speakers.
+func road_focus(listening:bool,elapsed:float,dt:float)->void:
+	if not is_instance_valid(road_help):return
+	heading.modulate.a=1.-smoothstep(1.72,2.59,elapsed) if listening else 1.
+	road_help.modulate.a=move_toward(road_help.modulate.a,.0 if listening else 1.,dt*2.86) if elapsed>.05 else (.0 if listening else 1.)
 
 func road_instruction(words: String) -> void:
 	if not is_instance_valid(road_help): return
@@ -635,6 +668,31 @@ func game() -> void:
 	pin(controls,safe,0,1,.78,1,Vector4(29,-45,0,-17))
 	touch_active=DisplayServer.is_touchscreen_available() or director.force_touch
 	controls.visible=not touch_active
+	lift_controls=null
+	if director.scene_id=="lift":
+		lift_controls=controls
+		var ink:=preload("res://mithila/space/promise/screen_ink.gd")
+		ink.controls(action_button,touch_active,true)
+		ink.controls(pause,touch_active)
+		if touch_active:
+			pause.offset_bottom=99
+			action_button.offset_left=-249
+			action_button.offset_right=-27
+			action_button.offset_bottom=-37
+		heading.add_theme_color_override("font_color",GOLD)
+		heading.add_theme_font_size_override("font_size",18)
+		instruction.add_theme_font_size_override("font_size",18)
+		instruction.add_theme_color_override("font_outline_color",Color("0d1814"))
+		instruction.add_theme_constant_override("outline_size",3)
+		heading.add_theme_color_override("font_outline_color",Color("0d1814"))
+		heading.add_theme_constant_override("outline_size",3)
+		bg.color=Color("09131087")
+		meter.offset_left=-156
+		meter.offset_right=156
+		meter.offset_top=-63
+		meter.offset_bottom=-57
+		stage_subtitle.offset_top=-85
+		stage_subtitle.offset_bottom=-17
 	stick=Panel.new()
 	var ring:=style(Color("15272273"),Color("d5c28f98"),54)
 	stick.add_theme_stylebox_override("panel",ring)
@@ -661,6 +719,11 @@ func game_hint(title: String,detail: String,action: String,value: float,listen: 
 		else: hint_panel.offset_bottom=113
 		action_button.text=action+("" if touch_active or action.is_empty() else ("  [E]" if listen else "  [Space]"))
 		action_button.visible=action!=""
+	if is_instance_valid(lift_controls):
+		var free:bool=action=="Lift" and value<=.0
+		lift_controls.visible=free and not touch_active
+		stick.visible=free and touch_active
+		hint_panel.visible=not title.is_empty() and (free or value<=.0)
 	meter.visible=value>=0.
 	if value>=0.: meter.value=clampf(value,0.,1.)
 

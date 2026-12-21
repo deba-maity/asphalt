@@ -48,7 +48,9 @@ static func finish(director) -> void:
 	var played:=int(director.played_seconds)
 	var film:=int(director.directed_seconds)
 	box.add_child(ui.label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film/60,film%60],20,ui.GOLD))
-	box.add_child(ui.button("Return to title",director.show_menu,true))
+	if director.campaign_save:
+		box.add_child(ui.button("Continue to Dandaka",director.DANDAKA.begin.bind(director),true))
+	box.add_child(ui.button("Return to title",director.show_menu,not director.campaign_save))
 	if not director.profile.ayodhya.get("solved",{}).get("visits",{}).is_empty():
 		box.add_child(ui.button("Revisit a place",VISITS.open.bind(director)))
 	if director.campaign_save:

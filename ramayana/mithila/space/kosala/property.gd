@@ -89,21 +89,11 @@ func prepare(owner_walk) -> void:
 	material.set_shader_parameter("dusk",w.view.pigments.sunset)
 
 func dress_bow(bow) -> void:
-	# A released arrow uses the same ink as the arrow on the string.
-	for i in 3:
-		var ink:ShaderMaterial=shafts.duplicate()
-		ink.set_shader_parameter("surface_kind",i+1)
-		var parts:Array=bow.wood if i==0 else [bow.grip_wrap] if i==1 else bow.cord
-		for part_mesh:MeshInstance3D in parts:part_mesh.material_override=ink
-	bow.arrow.get_child(0).material_override=shafts
+	preload("res://mithila/space/promise/fieldwork.gd").dress_bow(bow,shafts)
 
 func build() -> void:
 	if w.area in ["ayodhya","monsoon","vatsa","hermitage"]:
-		shafts=ShaderMaterial.new()
-		shafts.shader=preload("res://mithila/space/kosala/archer.gdshader")
-		shafts.set_shader_parameter("dusk",w.view.pigments.sunset)
-		shafts.set_shader_parameter("grain",preload("res://actors/bow-laminate.webp"))
-		shafts.set_shader_parameter("leather",preload("res://actors/bow-grip.webp"))
+		shafts=preload("res://mithila/space/promise/fieldwork.gd").paint(w.view.pigments.sunset)
 	if w.area=="ayodhya":part("archersbank",root,Vector3(0.,0.,8.7))
 	if w.area in ["ayodhya","departure","farewell","bereft"]:
 		street=preload("res://mithila/space/kosala/street.gd").new()

@@ -1,0 +1,223 @@
+# The departure from Chitrakuta. Ayodhya 116–119.
+[leavetree]
+Narrator|At Nandigrama, Bharata kept watch beside a pair of sandals. At Chitrakuta the paths were emptying.|sunrise
+Sita|Even the ash from their fires has been swept up. Where have the hermits gone?|look
+Lakshmana|Khara’s men came again. The families are moving south.|warn
+Rama|Everywhere I turn on this hill, I see Bharata leaving. Let us go too.|grief
+[walk_threads]
+Sita|I found a strand of gold caught in the mat this morning.|tender
+Rama|From the border of your wedding silk?|warm
+Sita|From the sandals. Your brother held them here.|tender
+[atria]
+Atri|Rama, welcome. Leave your bows by the door. For tonight, no one stands guard.|bless
+Atri|My wife Anasuya has been waiting for you, Sita. Ask her what kept this forest alive through ten dry years.|show
+[fabric]
+Anasuya|Here, feel the edge of this cloth. You may walk the forest in it and the threads will never fray.|offer
+Sita|At my wedding I twisted a border like this round my finger until it hurt.|recall
+Anasuya|Were you afraid of the man your father had chosen?|ask
+Sita|Of the silence. Rama had broken the bow. He was waiting for his father’s word. Then I heard the bells of Ayodhya.|smile
+Anasuya|Keep it, child. Tomorrow, when you put it on, come and show me.|bless
+[limit]
+Lakshmana|A woodpecker followed us all the way from the hermitage.|look
+Sita|He’s gone quiet.|turn
+Rama|Stay between us. This is Dandaka.|firm
+
+# Aranya 2–4.
+[seizure]
+Sita|Rama! His hand!|fall
+Viradha|Two hermits bearing arms. What right have you in Viradha’s wood?|edict
+Rama|Put her down.|firm
+[boonv]
+Sita|I’m clear. Look at the arrows!|warn
+Viradha|They fall out like dry thorns. Brahma granted that no weapon could take my life.|edict
+Lakshmana|Then take the spear out of his hands.|look
+[steelv]
+Narrator|The spear broke. Their swords could do no more than their arrows. Viradha caught them both and strode into the trees.|warn
+Sita|You’re carrying away everyone I have in the world. Take me instead!|grief
+Rama|Lakshmana, his left arm. I’ll take his right.|firm
+[releasev]
+Viradha|Rama. I know you now. The curse has run its course.|grief
+Viradha|Bury this body. A little way south you will find Sharabhanga. He has waited a long time for you.|show
+Narrator|The brothers laid him in the earth. From the pit rose a voice clear enough to carry over the trees.|pray
+Tumburu|I was the singer Tumburu before I became Viradha. I can go home at last.|smile
+
+# Aranya 5–11. The separated family and their work are original.
+[oldfire]
+Sharabhanga|I sent Indra away. Before I left this body I wanted to see the son of Dasharatha.|welcome
+Sharabhanga|Follow the stream to Sutikshna’s grove. Listen to the people you meet on the way.|map
+Narrator|The old sage entered the fire. A youth rose from the flame and went up into the sky.|sunrise
+[fields]
+Mala|I saw you from the field. Is the road safe yet? My brother has been sleeping in a tree.|ask
+Rama|Show us where he went up.|assure
+[brotherv]
+Venu|Mala! I thought you’d gone on ahead.|turn
+Mala|And leave you to the monkeys? Come on, the sage has room for both of us.|smile
+[grovev]
+Sutikshna|See those empty huts? We have buried friends along every path into this grove. Who will protect the ones still living?|grief
+Rama|I will. My brother and I will go where you need us.|vow
+[walk_stones]
+Lakshmana|Mala’s brother has gone back to the tree.|warm
+Sita|To fetch the monkeys their share of the fruit.|warm
+[warning]
+Sita|May I tell you a story before we go any further?|ask
+Sita|A hermit once agreed to keep a soldier’s sword safe. He carried it even when he gathered fruit.|recall
+Sita|In time he found reasons to use it. Rama, what if carrying that bow changes what you see in the forest?|warn
+Rama|I gave my word to people who came to us afraid. I cannot withdraw it.|vow
+Rama|Stay close to me, Sita. I need to hear what you see.|assure
+[walkingyears]
+Narrator|They spent a season at one hermitage, a year at another. Children they had carried began to run ahead of them.|sunrise
+[hooves]
+Lakshmana|Three deer. Why are they running straight at us?|look
+Sita|Those are fangs. Rama, look at their mouths!|warn
+[escapehorn]
+Lakshmana|Two down. The third turned as soon as he heard the string.|turn
+Rama|He knew the sound.|recall
+
+# An original crossing during Aranya 11.
+[wash]
+Venu|The river took the path in the night. I saw our roof go by just after dawn.|grief
+Lakshmana|Mala is across there with the others. We can get you to her.|assure
+[walk_rain]
+Sita|Can you hear the stones rolling under the water?|resolve
+Lakshmana|Yes. Keep to the higher ground.|resolve
+[stemd]
+Venu|The old footbridge is still hanging on by one vine. Upstream there’s a ledge of stone.|map
+Rama|Look for the water marks. We need a clear run to the far bank.|firm
+[treed]
+Lakshmana|That trunk is holding back half the river. Cut the creepers and let it turn with the current.|look
+[rejoinv]
+Mala|There you are! I counted everyone in this place three times.|turn
+Venu|There’s one more to count. A kingfisher rode the branch all the way across.|smile
+[tenrains]
+Sita|Ten years of coming and going. This is the first time I’ve seen you sit through a whole shower.|smile
+Rama|I had forgotten what rain sounds like on a roof.|recall
+Sutikshna|Then ask Agastya where to raise one of your own. Take the southern trail.|map
+
+# Aranya 12–16.
+[bowstand]
+Agastya|I heard your footsteps outside and wondered which of you would ask first.|welcome
+Sita|Where can we build a home?|ask
+Agastya|You shall have one. But first, Rama, take up this bow.|offer
+[agastyabow]
+Agastya|Vishnu bore it in battle. Take these two quivers that never empty, the sword and the arrow as well.|present
+Rama|I will remember whose hands placed them in mine.|bow
+[directions]
+Agastya|Follow the line of hills. Look for a great banyan and a stretch of level ground by the Godavari.|show
+Agastya|The place is called Panchavati. You’ll find fruit and flowers there even in the cold season.|bless
+[wing]
+Lakshmana|That shadow covered all three of us.|turn
+Rama|Who are you, up there on the branch?|ask
+Jatayu|An old friend of your father. Lower your bow, son of Dasharatha.|assure
+[perch]
+Jatayu|My name is Jatayu. Sampati is my elder brother. These old wings can still cover a good stretch of river.|show
+Sita|Then come and see us often. Tell us about our father when he was young.|welcome
+Jatayu|Gladly. When the brothers are away, I’ll keep watch with you.|vow
+[roots]
+Rama|Five banyans. The river just beyond. Choose where we’ll build, Lakshmana.|show
+Lakshmana|I would rather you chose. You know where Sita wants to see the morning light.|smile
+[walk_godavari]
+Sita|That sound from the river. A crane, or your stomach?|warm
+Lakshmana|A crane. A very hungry crane.|warm
+[shingle]
+Sita|We can carry our jars up the short way. The flat stones stay warm till evening.|show
+[reedbed]
+Sita|Even with the river in flood, the roots make a stair all the way up the bank.|show
+[polesv]
+Lakshmana|Forked posts for the corners. Put the long pole aside for the ridge.|look
+[homev]
+Rama|You knew we would want a seat here. How did you know how high to make it?|ask
+Lakshmana|I measured the step where you used to sit with Father.|recall
+Rama|With you here, I almost feel he is still looking after us.|grief
+[wintry]
+Lakshmana|The grass is white with dew. Bharata will be stepping into the cold river at this very hour.|recall
+Rama|I can almost hear him catch his breath.|smile
+Sita|Hush. Someone is coming.|turn
+
+# Aranya 17–22.
+[stranger]
+Shurpanakha|I am Shurpanakha. Ravana is my brother. I go where I like in these woods. Who are you?|ask
+Rama|Rama, son of Dasharatha. This is my wife Sita, and my brother Lakshmana.|welcome
+Shurpanakha|Come with me, Rama. We could wander every hill in this forest together.|show
+Rama|And make you share a husband? Try my brother there.|smile
+Lakshmana|I serve him. Why be a servant’s wife? Ask him again.|smile
+Shurpanakha|You send me back and forth. Is she the reason? Then I will devour her!|warn
+[scars]
+Rama|Enough. We should never have made a game of this. Lakshmana!|warn
+Narrator|Rama pulled Sita clear. At his command Lakshmana drew his sword and cut Shurpanakha’s nose and ears.|grief
+Shurpanakha|Look at me. Will you look at me now?|grief
+[appeal]
+Shurpanakha|Khara, two men have come to live beside the river. Brother, see what they have done to me.|grief
+Khara|Fourteen of my strongest will go with you. Show them the way.|firm
+[riders]
+Rama|You have come armed to a hermitage. Turn back while you can.|warn
+Narrator|All fourteen answered together, raising their lances.|look
+[secondappeal]
+Shurpanakha|I watched every one of them fall. Will you stay here now and call yourself lord of Janasthana?|grief
+Khara|Dushana! Bring the army. Harness my chariot.|edict
+
+# Aranya 23–30.
+[cloud]
+Lakshmana|The dust has reached the tops of the trees. I can see ranks all the way back to the hills.|look
+Rama|Take Sita to the cave and guard the entrance.|firm
+Lakshmana|I can fight beside you.|vow
+Rama|I know. That is why I entrust her to you. Please go.|assure
+[walk_cave]
+Sita|You keep looking back.|tender
+Lakshmana|He was smiling when he sent us away.|resolve
+[highpath]
+Sita|Venu has been here. He ties a knot at every bend.|look
+[lowpath]
+Sita|Our own footprints. This is the path we take for water.|look
+[listenbow]
+Lakshmana|Stand where the rock turns. They won’t see you from the valley.|help
+Sita|I can hear his bow from here.|turn
+[surround]
+Narrator|Fourteen thousand marched out of Janasthana. Khara’s first flights of arrows closed over Rama from every side.|sunrise
+Rama|The standards are turning. There’s a gap to the left.|look
+[gandharva]
+Rama|The ranks close faster than I can loose. Now, the Gandharva weapon.|firm
+[axe]
+Dushana|Five thousand forward! I’ll drive between him and the hill.|edict
+[iron]
+Narrator|His chariot and bow in pieces, Dushana came on foot with an iron bar.|warn
+[trio]
+Narrator|Dushana fell. Mahakapala, Sthulaksha and Pramathi closed in with trident, curved sword and axe.|warn
+[thousands]
+Narrator|The five thousand bore down. Rama set an arrow on the string.|look
+[captains]
+Khara|My twelve captains, take your places!|edict
+[three]
+Trishira|Hold your chariot, Khara. You will see one of us fall. Him or me.|firm
+Narrator|Three arrows struck Rama’s brow.|warn
+Rama|Flowers, Trishira? Let me send you some in return.|firm
+[onfoot]
+Narrator|The chariot stopped. Trishira sprang down and reached for his bow.|look
+[challenge]
+Khara|I saw you sway when he struck you. How much longer can you hold that bow?|ask
+Rama|Come and see.|firm
+[shattered]
+Narrator|Khara’s arrow broke the bow in Rama’s hand. A second flight tore away his armour.|fall
+Rama|Agastya, I remember.|recall
+[brokenwheel]
+Rama|The hermits you hunted had no chariots. Now you stand as they stood.|firm
+Khara|You are tired, Rama. See if you can still lift your arm!|edict
+[sala]
+Narrator|His mace lay broken on the ground. Khara tore a sala tree out by the roots.|warn
+[indra]
+Rama|One arrow. The one Indra gave me.|vow
+[quiet]
+Narrator|Khara fell. The dust settled so slowly that the flowers reached the ground before it did.|sunrise
+[recovery]
+Sita|Do you know how long the silence lasted after your last arrow?|grief
+Rama|I was listening for you.|assure
+Lakshmana|We should go home.|tender
+[walk_reeds]
+Sita|I can smell wood smoke. Someone has lit the fire.|warm
+Lakshmana|Mala must have come back for us.|warm
+[rollcall]
+Mala|We’re all here. Venu took the old couple in first. I came back for you.|welcome
+Sita|Thank you. Sit with us a while.|assure
+[embersv]
+Lakshmana|I hung the bows up outside.|recall
+Rama|Good.|smile
+Sita|Leave the door open. I want to hear the river.|tender

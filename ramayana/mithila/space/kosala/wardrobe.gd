@@ -9,11 +9,11 @@ const SHAPES:={
 	"mother":[Vector4(.049,.044,.003,.002),Vector4(.983,-.005,.015,1),Vector3(.891,.848,.811)],
 	# Jaw, cheek, bridge and chin. The second vector defines the age
 	# lines, brow, temple width and type of forehead marking.
-	"kaikeyi":[Vector4(.053,.094,.0039,.001),Vector4(.36,.0015,-.013,1),Vector3(1.058,1.01,.974)],
-	"kausalya":[Vector4(.087,.119,-.0017,.0029),Vector4(.62,-.0018,.015,1),Vector3(1.103,1.077,1.061)],
-	"manthara":[Vector4(-.071,.117,.0062,.0054),Vector4(.97,.003,.039,0),Vector3(.883,.881,.865)],
-	"potter":[Vector4(.091,.116,.0032,.004),Vector4(.731,-.0016,.029,1),Vector3(.933,.874,.842)],
-	"dipika":[Vector4(-.112,.032,-.0022,-.0007),Vector4(.0,-.001,.0,1),Vector3(.931,.943,.966)],
+	"kaikeyi":[Vector4(-.083,.035,.0031,.0021),Vector4(.228,.0015,-.022,1),Vector3(1.058,1.01,.974)],
+	"kausalya":[Vector4(.047,.026,-.0029,.001),Vector4(.56,-.0018,.006,1),Vector3(1.103,1.077,1.061)],
+	"manthara":[Vector4(-.067,.032,.0054,.0044),Vector4(.97,.003,.039,0),Vector3(.883,.881,.865)],
+	"potter":[Vector4(.063,.038,.0032,.002),Vector4(.731,-.0016,.029,1),Vector3(.933,.874,.842)],
+	"dipika":[Vector4(-.058,.015,-.0012,.0007),Vector4(.0,-.001,.0,1),Vector3(.931,.943,.966)],
 	"guha":[Vector4(.117,.119,.004,.002),Vector4(.27,.003,.019,3),Vector3(.769,.706,.689)],
 	"ferryman":[Vector4(.064,.109,.003,.005),Vector4(.48,.001,.019,3),Vector3(.911,.841,.772)],
 	"pilot":[Vector4(-.084,.043,.001,.004),Vector4(.18,.002,-.012,0),Vector3(.821,.827,.802)],
@@ -26,23 +26,52 @@ const SHAPES:={
 	"valmiki":[Vector4(-.055,.09,.008,.002),Vector4(1.,-.007,.007,3),Vector3(1.027,.982,.92)],
 	"bharadvaja":[Vector4(.088,.036,-.002,.003),Vector4(.95,.002,.019,2),Vector3(.957,.933,.943)]
 }
+const FEATURES:={
+	"kaikeyi":Vector4(.112,.075,-.147,-.024),
+	"kausalya":Vector4(.102,-.063,.081,-.085),
+	"manthara":Vector4(-.108,.034,-.118,-.219),
+	"dipika":Vector4(.205,.02,-.121,-.075),
+	"mother":Vector4(-.031,-.063,.216,.135),
+	"potter":Vector4(.074,-.052,.173,.096)
+}
 const SIZE:={
 	"prince":Vector3(1.079,1.042,1.131),"ascetic":Vector3(1.019,.968,.992),
 	"father":Vector3(.989,.941,.977),"mother":Vector3(1.034,.904,1.054),
 	"valmiki":Vector3(1.117,1.034,1.034),
 	"shatrughna":Vector3(1.013,.969,1.021),"vasishtha":Vector3(1.052,.966,.977),
-	"kaikeyi":Vector3(1.09,.987,1.02), "manthara":Vector3(1.085,.904,1.012),
-	"potter":Vector3(1.138,.911,1.02),"kausalya":Vector3(1.118,.975,1.047),"dipika":Vector3(.981,.925,.959),
+	"kaikeyi":Vector3(1.012,.989,1.02), "manthara":Vector3(1.038,.904,1.012),
+	"potter":Vector3(1.039,.927,1.02),"kausalya":Vector3(1.041,.975,1.018),"dipika":Vector3(.981,.925,.959),
 	"guha":Vector3(1.186,1.059,1.111),"sumantra":Vector3(1.041,.968,1.028),
 	"warden":Vector3(1.094,1.014,1.068),"bharata":Vector3(1.092,1.026,1.061),
 	"trijata":Vector3(1.031,.962,.992),"pilot":Vector3(1.067,.978,1.051),"ferryman":Vector3(1.12,1.011,1.072),"bharadvaja":Vector3(1.039,.982,1.012)
 }
 const SILVER:={"father":.984,"mother":.951,"valmiki":.951,"vasishtha":1.,"potter":.68,"trijata":.77,"manthara":.88,"sumantra":.86,"kausalya":.381,"kaikeyi":.087,"guha":.177,"warden":.093,"bharadvaja":.73}
-const HEADS:={"prince":"younger_band","mother":"nurse","shatrughna":"younger_band","bharata":"prince","kaikeyi":"kekaya","kausalya":"koshala","manthara":"nurse","guha":"river_lord","pilot":"river_turban","sumantra":"driver"}
+const BEARDS:={
+	"valmiki":Vector3(.063,-.33,.063),"vasishtha":Vector3(.023,.29,.119),
+	"bharadvaja":Vector3(-.012,.098,-.229),"father":Vector3(.031,-.27,-.064),
+	"guha":Vector3(.018,.24,-.063),"ferryman":Vector3(.011,.071,.054),
+	"sumantra":Vector3(.014,-.23,.28),"trijata":Vector3(.02,.011,.2)
+}
+const OCHRE:={
+	"valmiki":Vector3(.87,.68,.63),"vasishtha":Vector3(1.31,2.19,4.12),
+	"bharadvaja":Vector3(1.21,1.59,1.39),"father":Vector3(.87,1.04,1.43)
+}
+const WEAVES:={"kaikeyi":3,"kausalya":1,"potter":4,"dipika":7,"manthara":5,"mother":5}
+const BORDER:={"kausalya":1.28,"kaikeyi":-1.12,"manthara":.66,"mother":-.51,
+	"dipika":.97,"potter":-.73}
+const PENDANTS:={
+	"kaikeyi":["lotus_drop",Vector3(.516,.037,.092)],
+	"kausalya":["pearl_fan",Vector3(.783,.568,.357)],
+	"potter":["hammered_silver",Vector3(.456,.281,.143)],
+	"dipika":["bell_bud",Vector3(.61,.046,.031)],
+	"mother":["",Vector3(.484,.359,.229)],
+	"manthara":["",Vector3(.177,.083,.066)]
+}
+const HEADS:={"dipika":"hair_buds","valmiki":"forest_knot","vasishtha":"court_knot","bharadvaja":"ash_knot","prince":"younger_band","mother":"nurse","shatrughna":"younger_band","bharata":"prince","kaikeyi":"kekaya","kausalya":"koshala","manthara":"nurse","guha":"river_lord","pilot":"river_turban","sumantra":"driver"}
 const GEMS:={"prince":"prince_chain","ascetic":"river_beads","kaikeyi":"ruby_torque","kausalya":"pearls","bharata":"prince_chain","guha":"river_beads"}
 const SILK:={
 	"prince":["99621c","264951"],"mother":["8f6649","583627"],
-	"shatrughna":["326359","e5c580"],"vasishtha":["d6b977","ece5be"],
+	"shatrughna":["326359","e5c580"],
 	"potter":["285349","a66121"],
 	"trijata":["ded1a6","774523"],
 	"dipika":["d97822","914221"],"kaikeyi":["92123d","361645"],"kausalya":["eab86c","78251e"],
@@ -64,18 +93,27 @@ static func outfit(id:String,world,props) -> void:
 	if id in ["rama","lakshmana"]:
 		if props.w.area not in ["ayodhya","farewell","sarayu","departure"]:forest_clothing(who)
 		return
+	if id=="sita":
+		journey_silk(who,props.w.area)
+		return
 	if id not in SHAPES:return
+	if who.sari and id in BORDER:who.sari.cut(id)
 	var silvery:float=SILVER.get(id,.0)
 	var size:Vector3=SIZE[id]
 	who.scale*=size
-	who.portrait.scale*=Vector3((1.+size.x*.065)/size.x,1.0,1.)
+	# A separately scaled portrait tears the shared neck ring on a turn.
+	if who.actor!="malini":
+		who.portrait.scale*=Vector3((1.+size.x*.065)/size.x,1.0,1.)
 	var portrait:=who.portrait.material_override as ShaderMaterial
 	portrait.set_shader_parameter("sculpted",true)
+	if id in FEATURES:
+		portrait.set_shader_parameter("likeness",FEATURES[id])
 	portrait.set_shader_parameter("face_shape",SHAPES[id][0])
 	portrait.set_shader_parameter("expression_lines",SHAPES[id][1])
 	portrait.set_shader_parameter("skin_filter",SHAPES[id][2])
 	if who.facial_hair:
 		who.facial_hair.fibre.set_shader_parameter("grey",silvery)
+		if id in BEARDS:who.facial_hair.fibre.set_shader_parameter("beard_cut",BEARDS[id])
 	if id=="warden":
 		var cloth=preload("res://mithila/space/promise/crest.gd").new().make(world.pigments,true)
 		who.portrait.add_child(cloth)
@@ -86,7 +124,13 @@ static func outfit(id:String,world,props) -> void:
 			var hair=props.part("prince_matted",who.portrait,Vector3.ZERO,.0,false)
 			hair.hide()
 			who.set_meta("matted",hair)
-		veil.scale=Vector3(.976,.94,.99) if id in ["kausalya","manthara"] else Vector3.ONE
+		veil.scale=Vector3(.93,.946,.953) if id=="kaikeyi" else Vector3.ONE
+	if id in PENDANTS and PENDANTS[id][0]!="":
+		for side in [-1,1]:
+			var hook:=BoneAttachment3D.new()
+			who.rig.add_child(hook)
+			hook.bone_name="BellL" if side>0 else "BellR"
+			props.part(PENDANTS[id][0],hook,Vector3(side*.003,0.,.001),side*.36,false)
 	if id in GEMS:
 		var base:=BoneAttachment3D.new()
 		who.rig.add_child(base)
@@ -102,6 +146,9 @@ static func outfit(id:String,world,props) -> void:
 			var kind:=mat.shader.resource_path.get_file()
 			match kind:
 				"brocade.gdshader":
+					if id in OCHRE:
+						mat.set_shader_parameter("hermit_dye",OCHRE[id])
+						continue
 					if not SILK.has(id):continue
 					var a:=hue(SILK[id][0])
 					var b:=hue(SILK[id][1])
@@ -113,10 +160,29 @@ static func outfit(id:String,world,props) -> void:
 						var fabric=mat.get_shader_parameter("needlework")
 						var choli:bool=fabric and fabric.resource_path.ends_with("sita-choli-weave.webp")
 						mat.set_shader_parameter("dye",b if choli else a)
+						if not choli and id in BORDER:
+							mat.set_shader_parameter("sari_weave",WEAVES[id])
+							mat.set_shader_parameter("fold_trim",Vector4(b.x,b.y,b.z,BORDER[id]))
 					else:
 						mat.set_shader_parameter("silk_colour",a)
 						mat.set_shader_parameter("border_colour",b)
 						mat.set_shader_parameter("procession",false)
+				"mantle.gdshader":
+					if mesh.has_meta("household_mantle") and id in ["bharata","vasishtha"]:
+						mesh.show()
+						if id=="bharata":
+							who.get_meta("royal_attire").append(mesh)
+							mat.set_shader_parameter("dye",Vector3(.105,.157,.383))
+						else:
+							mat.set_shader_parameter("dye",Vector3(.734,.523,.332))
+							mat.set_shader_parameter("plain",true)
+				"diadem.gdshader":
+					if id=="bharata":
+						mat.set_shader_parameter("velvet",Vector3(.096,.062,.053))
+				"road_portrait.gdshader":
+					if id in PENDANTS and mat.get_shader_parameter("set_stones"):
+						mat.set_shader_parameter("separate_pendant",true)
+						mat.set_shader_parameter("jewel_tone",PENDANTS[id][1])
 				"skin.gdshader":
 					var tone:Vector3=mat.get_shader_parameter("complexion")
 					var neck:Vector3=mat.get_shader_parameter("neck_tone")
@@ -126,6 +192,28 @@ static func outfit(id:String,world,props) -> void:
 
 	if id=="ascetic":forest_clothing(who)
 	if id=="bharata" and props.w.area in ["chitrakuta","brothers","paduka","nandigrama"]:forest_clothing(who)
+
+static func journey_silk(who,area:String) -> void:
+	# The chain and earrings stay with her on the road. Gather one side
+	# above the foot and change the weave after the departure from the city.
+	var city:=area in ["ayodhya","farewell","sarayu","departure"]
+	if who.sari:who.sari.cut("palace" if city else "journey")
+	var border:=Vector4(.48,.088,.122,1.12) if city else Vector4(.415,.112,.059,-.59)
+	var blouse:=Vector3(.434,.063,.142) if city else Vector3(.397,.114,.074)
+	var wrap:=Vector3(.087,.206,.462) if city else Vector3(.791,.401,.123)
+	for mesh:MeshInstance3D in who.find_children("*","MeshInstance3D",true,false):
+		if not mesh.mesh:continue
+		for i in mesh.mesh.get_surface_count():
+			var mat:=mesh.get_active_material(i) as ShaderMaterial
+			if not mat or not mat.shader or not mat.shader.resource_path.ends_with("brocade.gdshader"):continue
+			var pattern:=mat.get_shader_parameter("needlework") as Texture2D
+			if not pattern:continue
+			var top:=pattern.resource_path.ends_with("sita-choli-weave.webp")
+			mat.set_shader_parameter("dye",blouse if top else wrap)
+			mat.set_shader_parameter("journey_silk",not city)
+			if not top:
+				mat.set_shader_parameter("sari_weave",3 if city else 6)
+				mat.set_shader_parameter("fold_trim",border)
 
 static func forest_clothing(who) -> void:
 	if who.has_meta("exile_cloth"):return

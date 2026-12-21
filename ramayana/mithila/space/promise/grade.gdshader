@@ -1,32 +1,89 @@
 shader_type canvas_item;
-uniform float dusk = 0.0;
-uniform float cut = 0.0;
+uniform float dusk=0.;
+uniform float cut=0.;
 uniform float watch=0.;
-uniform float gold = 0.0;
+uniform float gold=0.;
 uniform float storm=0.;
 uniform float lightning=0.;
+uniform int quality=0;
+const vec3 LUMA=vec3(.243,.678,.079);
+
+// Light passing through the lens spreads onto darker pixels. Work with the
+// highlights only. Several radii keep tiny gems local and open up the flame.
+vec3 flare(vec3 value){
+	float l=dot(value,LUMA);
+	float hot=max(l,.79*value.r);
+	return value*value*smoothstep(.663,.965,hot);
+}
+
+vec3 negative(vec3 x){
+	// Soft shoulder, slightly raised black floor and more separation
+	// in the midtones. This input has already been display encoded.
+	x=max(vec3(.0),x);
+	vec3 toe=x*x*(3.-2.*min(vec3(1.),x));
+	vec3 c=mix(x,toe,.26);
+	vec3 t=max(vec3(.0),c-.814);
+	return .011+c-t+t/(1.+t*1.87);
+}
+
 void fragment(){
-	vec4 c=texture(TEXTURE,UV);
+	vec4 original=texture(TEXTURE,UV);
+	vec3 c=original.rgb;
 	vec2 d=UV-.5;
-	float y=dot(c.rgb,vec3(.24,.68,.08));
-	vec3 grey=mix(vec3(y),c.rgb,.935+dusk*.08);
-	vec3 key=mix(vec3(.017,.027,.045),vec3(.038,.018,.0),smoothstep(.14,.85,y));
-	vec3 base=(grey-.38)*1.036+.38+key*.59;
-	vec3 twilight=base*mix(vec3(.52,.60,.78),vec3(1.,.789,.582),smoothstep(.18,.92,y));
-	twilight+=vec3(.088,.027,-.028)*smoothstep(.3,.96,c.r-c.b*.31);
-	base=mix(base,twilight,dusk);
-	base+=vec3(.067,.012,-.043)*gold*smoothstep(.24,.8,y);
-	float vignette=1.-smoothstep(.10,.56,dot(d,d))*.23;
+	float night=clamp(dusk,0.,1.);
+	vec3 halation=vec3(0.);
+	if(quality>0){
+		// Use the internal 3D resolution, independent of UI scaling.
+		vec2 u=TEXTURE_PIXEL_SIZE;
+		vec3 b=texture(TEXTURE,UV+vec2(u.x,0.)).rgb;
+		vec3 a=texture(TEXTURE,UV-vec2(u.x,0.)).rgb;
+		vec3 l=texture(TEXTURE,UV+vec2(0.,u.y)).rgb;
+		vec3 r=texture(TEXTURE,UV-vec2(0.,u.y)).rgb;
+		vec3 lo=min(min(a,b),min(l,r));
+		vec3 hi=max(max(a,b),max(l,r));
+		vec3 mean=(a+b+l+r)*.25;
+		float span=dot(hi-lo,LUMA);
+		// Recover fabric and face detail after adaptive resolution. Avoid
+		// sharpening glint edges and very fine strands against the sky.
+		float strength=.29-.48*smoothstep(.15,.48,span);
+		c=clamp(c+(c-mean)*strength,min(c,lo),max(c,hi));
+		halation=.29*flare(mean);
+		vec2 arm=vec2(1.,0.);
+		mat2 turn=mat2(vec2(-.737369,.67549),vec2(-.67549,-.737369));
+		int count=quality==2?12:6;
+		for(int i=0;i<12;i++){
+			if(i>=count)break;
+			float t=(float(i)+.54)/float(count);
+			vec2 px=arm*(.0022+.020*t*t)*vec2(u.x/u.y,1.);
+			vec3 near=texture(TEXTURE,clamp(UV+px,vec2(.0),vec2(1.))).rgb;
+			halation+=flare(near)*(.71/float(count));
+			arm=turn*arm;
+		}
+	}
+	float y=dot(c,LUMA);
+	float warmth=smoothstep(.25,.86,y);
+	float open=1.-smoothstep(.04,.46,y);
+	vec3 grey=mix(vec3(y),c,.923+night*.063-.085*open);
+	vec3 key=mix(vec3(-.004,.006,.018),vec3(.052,.023,-.013),warmth);
+	vec3 base=grey+key;
+	vec3 twilight=base*mix(vec3(.586,.697,.868),vec3(1.028,.823,.659),smoothstep(.15,.88,y));
+	twilight+=vec3(.087,.025,-.019)*smoothstep(.28,.87,c.r-c.b*.31);
+	base=mix(base,twilight,night);
+	base+=vec3(.062,.019,-.029)*gold*smoothstep(.2,.8,y);
 	if(watch>.0){
 		vec2 delta=(UV-vec2(.49,.752))*vec2(1.45,1.);
 		float pool=exp(-dot(delta,delta)*5.25)*(.916+.059*sin(TIME*5.3)+.024*cos(TIME*13.72));
-		vec3 night=base*vec3(.411,.529,.681)+vec3(.008,.012,.023);
+		vec3 dark=base*vec3(.411,.529,.681)+vec3(.008,.012,.023);
 		vec3 fire=base*vec3(1.173,.62,.242)+vec3(.042,.006,.0);
-		base=mix(base,night+fire*pool,watch);
+		base=mix(base,dark+fire*pool,watch);
 	}
 	if(storm>.0){
-		vec3 haze=mix(c.rgb,vec3(y),.237)*vec3(.754,.899,1.11)+vec3(.003,.014,.026);
+		vec3 haze=mix(c,vec3(y),.237)*vec3(.754,.899,1.11)+vec3(.003,.014,.026);
 		base=mix(base,haze+lightning*vec3(.271,.337,.381)*(.42+.74*y),storm);
 	}
-	COLOR=vec4(base*vignette*(1.-cut),c.a);
+	vec3 film=negative(base*(1.053+.026*night)+vec3(.012));
+	film+=vec3(.018,.029,.043)*open;
+	film+=halation*mix(vec3(.177,.152,.122),vec3(.368,.215,.119),night)*(1.-film*.816);
+	float vignette=1.-smoothstep(.043,.57,dot(d,d))*(.27-.064*warmth);
+	COLOR=vec4(film*vignette*(1.-cut),original.a);
 }

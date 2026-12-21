@@ -1,0 +1,109 @@
+extends RefCounted
+
+# The court and river introduction have hand-placed trees embedded in the
+# set instead of the walk kit. The meshes in the library were grown from
+# the 90 branch forks of each of those trees. Keep each original bole,
+# the blocked areas around the roots and all other parts of the set.
+const GROVE:=preload("res://mithila/space/promise/grove.gd")
+const SEASON:=preload("res://mithila/space/promise/season.gd")
+const COURT=[
+	[-13.,-4.,1.6,4],[14.,-8.,1.65,5],[-13.,6.,1.75,6],
+	[13.,10.,1.45,4],[3.,15.,1.55,5],[-6.,-15.,1.65,4]]
+const ROAD=[
+	[-3.9,6.9,1.18,6],[5.9,4.2,1.56,0],[5.4,-3.1,1.42,4],
+	[-4.4,-5.6,1.28,0],[6.8,12.9,1.66,7],[-13.,-12.,1.44,0],
+	[11.,-12.,1.6,6],[-6.,16.,1.75,5],[15.,.0,1.55,0],[14.,10.,1.42,0]]
+
+# Frame the open intervals between pavilions, behind the parade of guests.
+const UPRIVER=[
+	[-3.68,18.42,1.1,0],[4.16,16.34,1.328,6],
+	[-2.42,22.21,1.08,5],[1.83,24.1,.752,0],[8.95,19.3,1.33,7],
+	[-21.8,20.62,1.53,0],[-25.16,15.91,1.22,6],[-26.68,22.03,1.69,0]]
+const GARDEN=[
+	[-10.81,9.37,1.23,5],[7.36,11.23,1.46,4],[-4.31,12.23,1.12,4],
+	[-10.32,-8.87,1.243,6],[9.54,-9.25,1.25,5],[3.62,-10.34,1.071,4],
+	[-3.74,-10.14,1.15,5],[-10.45,.76,1.215,4],[10.89,3.07,1.19,6]]
+var grove:=GROVE.new()
+var season:=SEASON.new()
+var bark:Material
+var urns:ShaderMaterial
+
+func dress(node:MeshInstance3D)->void:
+	var name:=str(node.name)
+	var crown:bool=grove.meshes.has_meta(name) and (name.begins_with("MangoGrove") or name in ["GardenTrees","FarRiverGarden"])
+	var replacement:=ArrayMesh.new() if crown else null
+	for i in node.mesh.get_surface_count():
+		var base:=node.mesh.surface_get_material(i)
+		if base==null:continue
+		if base.resource_name=="herbs":node.set_surface_override_material(i,urns)
+		if not crown:continue
+		var mat:=node.get_active_material(i)
+		var surface:Array
+		if base.resource_name=="leaves":
+			var leaves:ArrayMesh=grove.meshes.get_meta(name)
+			surface=leaves.surface_get_arrays(0)
+			mat=grove.canopy
+		else:
+			if base.resource_name=="bark":bark=mat
+			surface=node.mesh.surface_get_arrays(i)
+		replacement.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface)
+		replacement.surface_set_material(i,mat)
+		node.set_surface_override_material(i,null)
+	if crown:node.mesh=replacement
+
+func register_site(row:Array,index:int)->Transform3D:
+	var t:=Vector3(row[0],0.,row[1])
+	var scale:=Vector3.ONE*float(row[2])
+	var yaw:=float(index%4)*PI*.5
+	grove.planted[Vector2(t.x,t.z).snapped(Vector2.ONE*.01)]=row[3]
+	return Transform3D(Basis(Vector3.UP,yaw).scaled(scale),t)
+
+func add_row(root:Node3D,kind:String,transforms:Array)->void:
+	var mesh:=grove.model(kind,null)
+	if kind=="Mango":
+		var wood:ArrayMesh=grove.meshes.get_meta("Wood")
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,wood.surface_get_arrays(0))
+		mesh.surface_set_material(1,bark)
+	var batch:=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.mesh=mesh
+	batch.use_colors=true
+	batch.use_custom_data=true
+	batch.instance_count=transforms.size()
+	var mix_colours:=grove.colours(kind,transforms)
+	for i in transforms.size():
+		batch.set_instance_transform(i,transforms[i])
+		batch.set_instance_color(i,Color.WHITE)
+		batch.set_instance_custom_data(i,mix_colours[i])
+	var patch:=MultiMeshInstance3D.new()
+	patch.multimesh=batch
+	patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(patch)
+
+func build(root:Node3D,cache:Dictionary,river:bool,dusk:float)->void:
+	grove.begin(cache,"ford" if river else "court",{},dusk)
+	urns=grove.canopy.duplicate() as ShaderMaterial
+	urns.set_shader_parameter("potted",true)
+	for mesh:MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):dress(mesh)
+	var all_trees:Array=[]
+	var beds:Array=[]
+	for row:Array in (ROAD if river else COURT):
+		all_trees.append(register_site(row,all_trees.size()))
+	var alley:Array=[]
+	for row:Array in (UPRIVER if river else GARDEN):
+		var t:=register_site(row,all_trees.size())
+		alley.append(t)
+		all_trees.append(t)
+		for sign_x:float in [-1.,1.]:
+			beds.append(Transform3D(t.basis,t.origin+Vector3(.92*sign_x,0.,.62)))
+	if river:
+		# Frame the reverse from the river. Vary the depth and height
+		# of the flowering verge below the distant valley.
+		for k in 12:
+			var x:=-3.89+.883*k
+			var z:=15.38+1.45*cos(x*.92)+.51*sin(x*2.33)
+			var shape:=Vector3(1.24,.91+.38*cos(x*1.618)+.04*absf(x),1.31)
+			beds.append(Transform3D(Basis(Vector3.UP,k*2.39).scaled(shape),Vector3(x,-.035,z)))
+	add_row(root,"Mango",alley)
+	add_row(root,"Thicket",beds)
+	season.build(root,grove,{"Mango":all_trees,"Thicket":beds},{"islet":river},cache,0. if river else -.005)

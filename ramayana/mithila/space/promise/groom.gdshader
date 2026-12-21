@@ -7,6 +7,8 @@ uniform sampler2D strands : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 anchors[10];
 uniform vec3 trail=vec3(.0);
 uniform float grey=0.;
+// Head-local length, flare and colour. Preserve the animated lip roots.
+uniform vec3 beard_cut=vec3(0.);
 varying vec3 surface;
 varying vec3 along;
 varying vec3 sight;
@@ -16,6 +18,11 @@ varying vec2 lock_uv;
 void vertex(){
 	int k=clamp(int(UV2.x),0,9);
 	vec3 shifted=mix(anchors[k],anchors[1],fract(UV2.x));
+	float fall=smoothstep(.006,.061,-VERTEX.y);
+	float free_end=max(fall,UV2.y*.81)*smoothstep(.021,.067,VERTEX.z);
+	VERTEX.y-=beard_cut.x*free_end;
+	VERTEX.x*=1.+beard_cut.y*free_end;
+	VERTEX.z+=beard_cut.x*.22*free_end*free_end;
 	VERTEX+=shifted+trail*UV2.y;
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	surface=MODEL_NORMAL_MATRIX*NORMAL;
@@ -41,7 +48,7 @@ void fragment(){
 	float face=clamp(dot(n,v),.0,1.);
 	float side=.5+.5*dot(n,key);
 	// Streaks at the temples of the second visitor to Janaka's court.
-	float melanin=mix(COLOR.r,.77,grey*smoothstep(.22,.79,sample_hair.r));
+	float melanin=clamp(mix(COLOR.r,.77,grey*smoothstep(.22,.79,sample_hair.r))+beard_cut.z,0.,1.);
 	vec3 base=mix(vec3(.084,.061,.047),vec3(.87,.825,.769),melanin);
 	float detail=clamp(.01+1.83*sample_hair.r,.43,1.43);
 	// A wider curl breaks into fine fibres as it approaches the camera.

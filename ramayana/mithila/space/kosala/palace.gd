@@ -102,9 +102,15 @@ func sky(s:String) -> Vector3:
 	var c:=Color(s)
 	return Vector3(c.r,c.g,c.b)
 
-func light(amount:float) -> void:
+func light(amount:float,rig:=Vector4.ZERO) -> void:
 	for group:Array in occupants.values():
-		for surface_mat:ShaderMaterial in group:surface_mat.set_shader_parameter("sunset",amount)
+		for surface_mat:ShaderMaterial in group:
+			surface_mat.set_shader_parameter("sunset",amount)
+			surface_mat.set_shader_parameter("chamber_lights",rig)
+	var shafts:ShaderMaterial=w.district.season.light.shafts
+	shafts.set_shader_parameter("chamber_lights",rig)
+	shafts.set_shader_parameter("curtain_dusk",amount)
+	for material in rooms:material.set_shader_parameter("chamber_lights",rig)
 
 func enter(scene:String) -> void:
 	var s:Array=ROOMS[scene]
@@ -116,7 +122,6 @@ func enter(scene:String) -> void:
 		mat.set_shader_parameter("evening",sky(s[3]))
 		mat.set_shader_parameter("wick",float(s[4]))
 	glow.set_shader_parameter("strength",float(s[4]))
-	light(float(s[0]))
 	var court:=scene in ["king","farewell","regent","council"]
 	seat.visible=court
 	bed.visible=not court and scene not in ["mother","innocence"]
@@ -128,6 +133,10 @@ func enter(scene:String) -> void:
 		lamp.visible=i%2==0 or scene in ["king","regent"]
 		lamp.position=Vector3(2.17*sgn,.0,2.26 if i%2 else -2.26)
 		if scene=="mother":lamp.position=Vector3(.8*sgn,.0,-1.157)
+	# Share the actual lamp layout with the cast, floor and air in this shot.
+	var anchor:Vector3=lamps[0].position
+	var row:float=absf(anchor.z)*(1. if lamps[1].visible else -1.)
+	light(float(s[0]),Vector4(CHAMBER.x,absf(anchor.x),row,float(s[4])))
 	hall.show()
 
 func leave() -> void:

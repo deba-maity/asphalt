@@ -35,6 +35,10 @@ func bind(skeleton: Skeleton3D, take: Animation, line_index:int=2) -> void:
 	head=rig.find_bone("Head")
 	for i in question.get_track_count():
 		arm.append(rig.find_bone(question.track_get_path(i).get_concatenated_subnames()))
+	bind_silk(rig)
+
+func bind_silk(skeleton:Skeleton3D)->void:
+	rig=skeleton
 	for label in ["RoadSilkThigh","RoadSilkCalf"]:
 		var joint:=rig.find_bone(label)
 		if joint<0: continue
@@ -136,7 +140,7 @@ func act(dt: float, line: int, speech_time: float, intensity: float) -> void:
 		var pose:=question.rotation_track_interpolate(i,gesture_time)
 		rig.set_bone_pose_rotation(joint,rig.get_bone_pose_rotation(joint).slerp(pose,gesture_weight))
 
-func settle_silk(dt: float, speed: float) -> void:
+func settle_silk(dt: float, speed: float,phase:=.0,rolling:=false) -> void:
 	# The free edge hangs on the right. A pivot carries it forward or back
 	# even when neither leg swings. Brake and let the hem continue forward.
 	var reset:=not warm or dt<=.0001 or dt>.14
@@ -145,8 +149,13 @@ func settle_silk(dt: float, speed: float) -> void:
 	var carry:=Vector2.ZERO
 	if not reset:
 		var spin:=clampf(angle_difference(last_heading,heading)/dt,-7.,7.)
-		var acceleration:=clampf((speed-last_speed)/dt,-10.,6.)
-		carry=Vector2(.0068*acceleration+.007*spin,.00095*spin*spin)
+		var acceleration:=clampf((speed-last_speed)/dt,-13.,12.)
+		var wake:=smoothstep(.34,5.51,speed)
+		# Airflow lifts the free edge off the right thigh. The fold sags
+		# through the next contact and peels outward on a sharp turn.
+		var flutter:=wake*(.059*sin(TAU*phase-.391)+.029*sin(TAU*2.*phase+.617))
+		carry=Vector2(.011*acceleration+.013*spin+.193*wake+flutter,
+			.037*wake+.0022*spin*spin+.009*spin)
 	last_heading=heading
 	last_speed=speed
 	# The calf is a separate child of the leg. Transfer part of the upper
@@ -160,23 +169,27 @@ func settle_silk(dt: float, speed: float) -> void:
 			angular_velocity=Vector2(angle_difference(previous[k].x,orientation.x),
 				angle_difference(previous[k].y,orientation.y))/dt
 		previous[k]=orientation
-		var target:=-angular_velocity*(.048 if k==0 else .036)
+		var target:=(-angular_velocity*(.042 if k==0 else .026)).limit_length(.19)
 		if k==0:
 			upper=bends[k]
-			target+=carry*.48
+			target+=carry*.69
 		else:
-			target+=carry+.31*upper
-		target=target.limit_length(.095 if k==0 else .092)
+			target+=carry+.38*upper
+		target=target.limit_length((.172 if k==0 else .272) if not rolling else .092)
 		if reset:
 			bends[k]=Vector2.ZERO
 			rates[k]=Vector2.ZERO
 		else:
-			var frequency:=15. if k==0 else 11.6
+			var frequency:=19.1 if k==0 else 15.6
+			var damping:=.67 if k==0 else .536
+			var decay:=damping*frequency
+			var damped:=sqrt(frequency*frequency-decay*decay)
+			var c:=cos(dt*damped)
+			var s:=sin(dt*damped)/damped
 			var offset:=bends[k]-target
-			var term:=rates[k]+frequency*offset
-			var decay:=exp(-frequency*dt)
-			bends[k]=target+(offset+term*dt)*decay
-			rates[k]=(rates[k]-frequency*dt*term)*decay
+			var loss:=exp(-decay*dt)
+			bends[k]=target+loss*(offset*c+(rates[k]+offset*decay)*s)
+			rates[k]=loss*(rates[k]*c-(rates[k]*decay+offset*frequency*frequency)*s)
 		if k==0: upper=(upper+bends[k])*.5
 		var pose:=Quaternion.from_euler(Vector3(bends[k].x,.14*bends[k].y,-bends[k].y))
 		rig.set_bone_pose_rotation(silk[k],(silk_rest[k]*pose).normalized())

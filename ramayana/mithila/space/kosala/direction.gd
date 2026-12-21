@@ -163,6 +163,8 @@ func play(group,dt:float) -> void:
 	var voice:Dictionary=w.director.audio.performances.get(w.lines[w.line][2],{})
 	var talking:AudioStreamPlayer=w.director.audio.speech
 	var speech_time:float=talking.get_playback_position() if talking.playing else time
+	for id:String in names:
+		group.cast[id].response.cue(id,scene,w.line,speaker,beat,speech_time,voice)
 	if w.props.exile and scene in w.props.exile.SCENES:
 		w.props.exile.play(self,dt,fraction,voice,speech_time)
 		frames+=1
@@ -176,8 +178,15 @@ func play(group,dt:float) -> void:
 		var interest:Vector3=group.cast[other].eye_position() if other!=id else anchor+Vector3.UP+front*2.
 		if scene=="house":
 			interest=w.props.shelter.ceremony.sight(id,w.line,fraction,interest)
-		if scene=="rites" or leading and beat in ["pray","offer","grief","present","step","bow"]:
+		if scene=="rites" or leading and beat in ["pray","offer","present","step","bow"]:
 			interest=anchor+Vector3.UP*.55+front*.69
+		elif leading and beat=="grief":
+			# Keep the plea addressed to the other person. Let the eyes
+			# drop during a difficult phrase and find them again.
+			var dip:=smoothstep(.081,.29,fraction)*(1.-smoothstep(.44,.768,fraction))
+			if scene=="farewell" or (scene=="boons" and w.line==4):dip*=.42
+			if scene=="boons" and w.line==7:dip=smoothstep(.36,.73,fraction)
+			interest.y-=minf(.38,actor.position.distance_to(interest)*.157)*dip
 		if scene in ["consecrate","report"]:interest=Vector3(.0,.563,11.614)
 		if scene=="outskirts":interest=group.cast["sumantra"].eye_position() if id=="bharata" else group.cast["sumantra"].position+Vector3(.0,1.293,-6.)
 		if scene=="ground" and w.line==1 and fraction>.42:interest=Vector3(.0,.51,11.47)
@@ -216,9 +225,6 @@ func play(group,dt:float) -> void:
 		if scene=="home":interest=w.props.street.roof.sight(id,w.line,fraction)
 		if w.props.memory:interest=w.props.memory.sight(id,scene,w.line,interest)
 		var ray:Vector3=interest-actor.position
-		var local:=time+(.16*names.find(id))
-		var nod:=sin(PI*smoothstep(.45,1.57,local))
-		if not leading:interest.y-=nod*.42
 		if scene=="regent":interest=anchor+Vector3.UP*.614
 		if scene=="word" and id=="dasharatha":interest.y-=.35
 		if scene=="mother" and id=="kausalya" and w.line>0:interest.y-=.64
@@ -232,15 +238,15 @@ func play(group,dt:float) -> void:
 		if leading:
 			take=GESTURES.get(beat,actor.rest_clip)
 			if id=="sita" and beat=="vow":take="promise/VowSita"
+			take=actor.response.delivery(take)
 			if beat in ["grief","pray","help","bless","kneel","offer","recall"]:mood="tender"
 			if beat in ["warn","fall"]:mood="alarm"
 			if beat in ["firm","edict","vow"]:mood="resolve"
-		elif beat in ["edict","fall","grief"] and local>.56:
-			take="promise/HearCall"
-			mood="alarm"
-		elif names.size()>1 and id==listener and local>.38:
-			take="promise/Listen"
-			mood="tender"
+		elif names.size()>1:
+			take=actor.response.listen(actor.rest_clip,id==listener)
+			if beat in ["edict","fall","warn"]:mood="alarm"
+			elif beat=="grief":mood="loss"
+			elif id==listener:mood="tender"
 		if id=="potter":
 			if scene in ["flowers_again","quay_again"]:mood="loss"
 			if w.line==1:take="promise/Salute"
@@ -315,8 +321,9 @@ func play(group,dt:float) -> void:
 		if scene=="cast" and w.line==0 and id=="trijata":take="promise/Indicate"
 		if not actor.player.has_animation(take):take=actor.rest_clip
 		var length:float=actor.player.get_animation(take).length
-		var sample:=fraction*length if leading else fposmod(w.acting_clock+names.find(id)*.77,maxf(.001,length))
-		if take==actor.pace_clip:sample=w.line_clock*.986
+		var sample:float=actor.response.delivery_phase(fraction)*length if leading else actor.response.listen_time(length)
+		if take==actor.rest_clip:sample=fposmod(w.acting_clock+names.find(id)*.77,maxf(.001,length))
+		if take==actor.pace_clip:sample=actor.directed_stride(dt,length)
 		if scene=="ford" and take==actor.pace_clip:sample=fposmod(w.line_clock*.574,length)
 		if scene=="friend" and w.line==0 and id in ["rama","guha"] and (fraction<.226 or (fraction>.61 and fraction<.798)):
 			take=actor.pace_clip
@@ -357,7 +364,14 @@ func camera(group,dt:float) -> void:
 	var clear:Vector3=w.view.clear_sight(centre,eye)
 	if clear.distance_to(centre)>.86:eye=clear
 	w.view.frame(eye,centre,lens,dt,instant or cut!=shot)
-	group.portrait.rack(w.view,centre,.0 if wide else .87)
+	var focus:=centre
+	var aperture:=.0 if wide else .87
+	if not wide and special.is_empty() and speaker in names:
+		# With a foreground listener, lock the focal plane to the speaking
+		# eyes instead of the empty space allowed for the gaze.
+		focus=group.cast[speaker].eye_position()
+		aperture=1.23 if lens_plan.intimate else 1.05
+	group.portrait.rack(w.view,focus,aperture)
 	instant=false
 	shot=cut
 

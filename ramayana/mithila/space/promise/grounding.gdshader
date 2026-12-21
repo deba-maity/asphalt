@@ -19,7 +19,8 @@ void vertex(){
 	// Match the phase of the visible guest, including holds at either end.
 	float seed=INSTANCE_CUSTOM.b;
 	float now=local_time(house_clock,seed);
-	float t=3.*work_cycle(now,solemn,seed,COLOR.g,cos(COLOR.r*6.283185),anticipation(recollection,seed));
+	int task=int(floor(INSTANCE_CUSTOM.g*7.+.5));
+	float t=3.*work_cycle(now,solemn,seed,COLOR.g,cos(COLOR.r*6.283185),anticipation(recollection,seed),task,COLOR.b);
 	vec3 k=smoothstep(vec3(.0,1.,2.),vec3(1.,2.,3.),vec3(t));
 	weight=vec4(1.-k.x,k.x-k.y,k.y-k.z,k.z);
 	float angle=INSTANCE_CUSTOM.r*16.;

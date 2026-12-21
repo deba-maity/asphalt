@@ -23,12 +23,12 @@ func batch(root:Node3D,shape:Mesh,material:ShaderMaterial) -> MultiMesh:
 	root.add_child(item)
 	return group
 
-func set_up(root:Node3D,locations:Array,flame:Mesh,sprite:Mesh,light:ShaderMaterial) -> void:
+func set_up(root:Node3D,locations:Array,brass,sprite:Mesh,light:ShaderMaterial) -> void:
 	for point:Array in locations:
 		bulbs.append(Vector3(point[0],1.35,point[1]))
-	ink.shader=preload("res://mithila/space/promise/wick.gdshader")
+	ink=brass.ink
 	glow=light
-	wick=batch(root,flame,ink)
+	wick=batch(root,brass.casting("Wick"),ink)
 	halo=batch(root,sprite,glow)
 
 func update(area:String,hero:Vector3,step:int,saved:Array,ground:ShaderMaterial,ignition:float=-1.) -> void:
@@ -72,3 +72,4 @@ func update(area:String,hero:Vector3,step:int,saved:Array,ground:ShaderMaterial,
 	if lit!=rows:
 		lit=rows
 		ground.set_shader_parameter("wick_rows",lit)
+		ink.set_shader_parameter("wick_rows",lit)

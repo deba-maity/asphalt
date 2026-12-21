@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://mithila/space/promise/ford_shadow.gdshaderinc"
+#include "res://mithila/space/kosala/chamber.gdshaderinc"
 
 uniform sampler2D bark : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D cloth : source_color,filter_linear_mipmap,repeat_enable;
@@ -15,6 +16,7 @@ uniform bool furniture=false;
 varying vec3 place;
 varying vec3 tint;
 varying vec3 gleam;
+varying vec3 world_n;
 varying vec2 fibres;
 varying flat float type;
 varying float illuminant;
@@ -39,6 +41,7 @@ void vertex(){
 	}
 	vec3 light=normalize(vec3(-.46,.73,.39));
 	vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+	world_n=n;
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-world);
 	vec3 gold=vec3(1.,.76,.41);
 	vec3 shadow=vec3(.42,.38,.43);
@@ -57,11 +60,12 @@ void vertex(){
 	vec3 reflection=reflect(-eye,n);
 	float windows=smoothstep(.21,.55,cos(reflection.x*14.)*sin(reflection.y*9.));
 	vec3 sun=vec3(1.195,.897,.568);
-	vec3 rays=vec3(abs(place.x)-2.17,place.y-1.278,abs(place.z)-2.26);
-	float nearby=wick*1.45/(1.47+dot(rays,rays));
+	vec3 rays=to_lamp(world,place.x<0.?-1.:1.);
+	float nearby=wick*1.53/(1.13+dot(rays,rays));
 	illuminant=nearby;
 	vec3 fill=vec3(.39,.367,.468)+vec3(.31,.19,.09)*key;
-	vec3 lit=mix(ambient,fill,dusk)+nearby*bounce*swing*(.29+.71*dusk);
+	vec3 skylight=vec3(.119,.168,.254)*smoothstep(-.6,.7,dot(n,normalize(vec3(-.77,.23,-.49))));
+	vec3 lit=mix(ambient*.828,fill*.712+skylight,dusk)+nearby*bounce*swing*(.46+1.04*dusk);
 	lit*=mix(.87,1.,edge)*mix(1.,.79,fade);
 	tint=body*lit;
 	gleam=sun*((.037+.39*metal)*sheen+(.052+.117*metal)*rim*key);
@@ -113,7 +117,7 @@ void fragment(){
 		float occlusion=1.-.46*seat-.35*columns-.41*pots;
 		float sunbeam=smoothstep(.41,.76,stripe)*(1.-.136*length(p));
 		vec3 light=mix(vec3(.78,.706,.69)+sunbeam*vec3(.25,.198,.124),vec3(.39,.358,.415),dusk);
-		vec2 pool=abs(p)-vec2(2.17,2.26);
+		vec2 pool=to_lamp(place+origin,place.x<.0?-1.:1.).xz;
 		light+=wick*vec3(.381,.262,.106)*flutter(TIME)/(1.27+dot(pool,pool));
 		c*=occlusion*light*crossing_light();
 		glint=vec3(.0);
@@ -125,7 +129,33 @@ void fragment(){
 		glint=vec3(.0);
 	}else if(type==3.)c*=.789+.48*texture(cloth,fibres).g;
 	else if(type==1.||type==2.)c*=.781+.726*texture(bark,fibres*vec2(1.77,.66)).g;
+	vec3 n=normalize(world_n);
+	vec3 incident=normalize(place+origin-CAMERA_POSITION_WORLD);
+	vec3 reflected=reflect(incident,n);
+	if(type==2.){
+		// The reflected window runs along the polished edges of brass.
+		float split=abs(fract(.5+(reflected.z+.64*reflected.y)*3.16)-.5);
+		float opening=smoothstep(.14,.83,-reflected.x)*smoothstep(-.38,.19,reflected.y);
+		float glimmer=opening*(.13+.48*smoothstep(.15,.29,split));
+		vec3 gold=vec3(1.,.794,.45);
+		glint*=.63;
+		glint+=gold*glimmer*(1.-.65*dusk);
+		vec3 r=to_lamp(place+origin,place.x<0.?-1.:1.);
+		float near=dot(reflected,normalize(r));
+		glint+=vec3(1.,.65,.214)*wick*pow(max(.0,near),22.)*.71;
+		c*=.92+.25*reflected.y;
+	}
+	if(type!=8.&&type!=6.){
+		// Shafts cast by the west lattice onto the weave and carved stone.
+		vec2 at=place.zy+vec2(-.636,.283)*(place.x+6.153);
+		float band=abs(fract((at.x+.492)/3.109+.5)-.5);
+		float border=1.-smoothstep(.265,.486,band);
+		float leaf=.5+.5*cos(11.63*at.x)*cos(10.08*at.y);
+		float pattern=(.323+.677*leaf)*border*(1.-smoothstep(2.7,3.78,at.y));
+		float fill=clamp(dot(n,normalize(vec3(-.77,.23,-.49)))+.21,.0,1.);
+		c*=.92+pattern*fill*mix(vec3(1.38,1.1,.777),vec3(.172,.276,.412),dusk);
+	}
 	float back=smoothstep(2.8,7.3,length(place.xz));
 	vec3 haze=mix(vec3(.739,.457,.216),vec3(.199,.184,.203),dusk);
-	ALBEDO=mix(c+glint,haze,back*.12);
+	ALBEDO=mix(c+glint,haze,back*.083);
 }

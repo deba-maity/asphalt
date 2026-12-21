@@ -25,6 +25,9 @@ var clock:=0.
 var close_lids:=0.
 var lifting:=0.
 var corners:=0.
+var attention:=.0
+var orientation:=Vector2.ZERO
+var fixation:=Vector2.ZERO
 
 const RAMA=preload("res://mithila/space/promise/rama_cues.gd")
 var beats:Array=[]
@@ -64,6 +67,30 @@ func install() -> void:
 
 func submit() -> void:
 	if shape_material:shape_material.set_shader_parameter("speech_weights",last)
+
+# The listening performance adds to the same expression channels as a
+# spoken line. Leave the timed lips and tongue entirely with the voice.
+func add_expression(label:String,value:float,limit:float)->void:
+	var index:int=slots.get(label,-1)
+	if index<0 or absf(value)<.002:return
+	write_slot(index,clampf(last[index]+value,.0,limit))
+
+func respond(response)->void:
+	if response.weight<.002:return
+	var brows:Vector3=response.face_pose
+	var effort:Vector3=response.breath_pose
+	var smile_shift:=brows.z*(1.-envelope*.42)
+	add_expression("Notice",brows.x,.87)
+	add_expression("Concern",brows.y,.76)
+	add_expression("Welcome",smile_shift,.81)
+	add_expression("Smile",smile_shift*.58,.48)
+	add_expression("Squint",maxf(.0,smile_shift)*.32+effort.x*.29,.53)
+	add_expression("Focus",effort.x,.63)
+	add_expression("Loss",effort.y,.91)
+	add_expression("Breath",effort.z*(1.-envelope*.82),.49)
+	if response.closing>.003:
+		add_expression("Blink",response.closing,1.)
+		blink_age=.0
 
 func prepare(library: Resource,identity:String="") -> void:
 	role=identity
@@ -108,7 +135,15 @@ func speak(delta: float,scene_time: float,line_time: float,voice: Dictionary,act
 		sample_a=floori(frame)*14
 		sample_b=mini(end*14,sample_a+14)
 		sample_t=frame-floorf(frame)
-	speaking=primary and not voice.is_empty()
+	var audible:=primary and not voice.is_empty()
+	if speaking and not audible:
+		# An interrupted word can end on a value below the sparse write
+		# threshold. Clear the whole mouth once on the return to listening.
+		for index in mouth_slots:
+			if index<0 or last[index]==.0:continue
+			last[index]=.0
+			if not web_shapes:face.set_blend_shape_value(index,.0)
+	speaking=audible
 	# The short cached track overrides the raw tongue and lip weights. Let
 	# the parent continue to drive the other expression slots from the audio.
 	super.speak(delta,scene_time,line_time,voice,acting,primary)
@@ -227,8 +262,50 @@ func measured_phrase(key:String,t:float,dt:float,mood:String,soft:float) -> void
 		# she shapes each vowel and bring them back when she listens.
 		welcome*=.78-.18*envelope
 		expression*=.72-.22*envelope
+		if mood=="vow":
+			# Carry the expression into her cheeks between syllables.
+			# The vow track remains in charge of the lips during speech.
+			var quiet:=listening*soft
+			welcome+=.077*quiet
+			expression+=quiet*(.116+.039*maxf(.0,line_emotion.z))
 	shape("Welcome",clampf(welcome,.0,.67))
 	shape("Smile",clampf(expression,.0,.38))
+
+func eye_line(mark:Vector3)->Vector2:
+	var axes:=rig.global_basis.orthonormalized()*rig.get_bone_global_pose(head).basis.orthonormalized()*head_rest.inverse()
+	var v:=axes.inverse()*(mark-eyes_world()).normalized()
+	return Vector2(atan2(v.x,v.z),atan2(v.y,Vector2(v.x,v.z).length()))
+
+func attend(mark:Vector3,dt:float,weight:float)->void:
+	if weight<.004:
+		orientation=Vector2.ZERO
+		fixation=Vector2.ZERO
+		return
+	# Read the actual head direction after the take, the listening pose
+	# and the first head turn. Let the eyes find a new target first.
+	var gap:=eye_line(mark)
+	var yaw:=gap.x*.53+signf(gap.x)*maxf(.0,absf(gap.x)-.324)*.47
+	var pitch:=gap.y*.62
+	var desired:=Vector2(clampf(yaw,-.384,.384),clampf(pitch,-.231,.294))*weight
+	var trail:=orientation.lerp(desired,1.-exp(-dt*8.4))
+	orientation=orientation.move_toward(trail,2.67*dt)
+	if orientation.length_squared()>.000002:
+		var x:Vector3=(rig.get_bone_global_pose(head).basis.orthonormalized()*head_rest.inverse()).x
+		var parent:=rig.get_bone_global_pose(rig.get_bone_parent(head)).basis.get_rotation_quaternion()
+		var twist:=Quaternion(Vector3.UP,orientation.x)*Quaternion(x,-orientation.y)
+		saved_final=(parent.inverse()*twist*parent*saved_final).normalized()
+		rig.set_bone_pose_rotation(head,saved_final)
+	var ray:=eye_line(mark)
+	# Each painted dome turns .33 radians sideways, .22 up or .23 down
+	# at full shape weight. Respect the usable aperture of the eyelids.
+	var target:=Vector2(clampf(ray.x/.33,-.814,.814),clampf(ray.y/(.22 if ray.y>.0 else .23),-.776,.698))
+	fixation=fixation.lerp(target,1.-exp(-dt*43.))
+	var base:=Vector2(clampf(gaze.x/.59,-.81,.81),clampf(gaze.y/.53,-.77,.63))
+	var eye:=base.lerp(fixation,weight*.953)
+	shape("LookLeft",maxf(.0,eye.x))
+	shape("LookRight",maxf(.0,-eye.x))
+	shape("LookUp",maxf(.0,eye.y))
+	shape("LookDown",maxf(.0,-eye.y))
 
 func look_at_mark(mark: Vector3,delta: float,head_weight: float,acting: String,scene_time: float,primary: bool) -> void:
 	if not mark.is_finite():return
@@ -245,6 +322,7 @@ func look_at_mark(mark: Vector3,delta: float,head_weight: float,acting: String,s
 	var look:=mark+side*(.031*glance-.012)*near
 	look.y-=.057*down*near*hold
 	super.look_at_mark(look,delta,head_weight,acting,scene_time,primary)
+	attend(look,delta,attention if head_weight>.001 else .0)
 	var blink_index: int=slots.get("Blink",-1)
 	if blink_index<0:return
 	close_lids=lerpf(close_lids,.029+.041*listening*near+.025*maxf(0.,-gaze.y),1.-exp(-6.2*delta))

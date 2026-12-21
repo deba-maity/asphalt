@@ -12,6 +12,7 @@ const COURT_WALK:=preload("res://mithila/space/court_walk.gd")
 const PHRASES:=preload("res://mithila/space/promise/phrases.gd")
 var phrases:PHRASES
 var river_motion: ROAD_RAMA
+var cloth_motion:ROAD_RAMA
 var walk_clearance: RefCounted
 var feet:=preload("res://mithila/space/footwork.gd").new()
 var road_hands:=preload("res://mithila/space/road_gestures.gd").new()
@@ -30,6 +31,9 @@ var controlled:=false
 var turn_speed:=10.8
 const ROLL_SECONDS:=.82
 var rolling:=false
+var short_step:=false
+var combat:=preload("res://mithila/space/promise/combat_motion.gd").new()
+var response:=preload("res://mithila/space/promise/response.gd").new()
 var roll_age:=0.
 var roll_until:=0.
 var roll_start:=Vector3.ZERO
@@ -38,13 +42,16 @@ var jog_clip:="chapter/Jog"
 var pace_offset:=0.
 var velocity:=Vector3.ZERO
 var yaw_speed:=0.
-var body_lean:=Vector2.ZERO
+var steering:=.0
+var balance:=preload("res://mithila/space/promise/balance.gd").new()
 var pivot_angle:=0.
 var pivot_time:=0.
 var pivot_start:=0.
 var pivot_span:=0.
 var motion:=""
 var motion_time:=0.
+var staging_point:=Vector3.INF
+var staging_phase:=.0
 var step_side:=""
 var cautious:=false
 var chaperone:=false
@@ -75,6 +82,7 @@ var foot_r: int
 
 func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 	stride_blend=.153 if identity=="rama" else .277
+	travel_kit=preload("res://mithila/space/promise/archer_kit.gd").new()
 	var f:=ASSETS.files(identity,scene)
 	if f.has(ASSETS.SPEECH): face_acting=PORTRAIT_ACTING.new()
 	dress(identity,cache[f[0]],cache[f[1]],cache[f[2]],cache[f[3]],cache[ASSETS.DIALOGUE])
@@ -89,6 +97,9 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 	for piece: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
 		piece.lod_bias=1.15 if piece==portrait else 1.0
 	blending.bind(rig)
+	combat.bind(rig)
+	response.bind(rig)
+	balance.bind(rig,identity)
 	if identity in ["rama","lakshmana"]:
 		ROAD_PORTRAIT.wardrobe(self,scene)
 		ROAD_PORTRAIT.fit(self, portrait, cache, scene, identity)
@@ -133,8 +144,12 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 		curls.bind(rig,true)
 		sari=SARI.new()
 		sari.bind(rig)
+		sari.cut(("bride" if scene=="wedding" else "videha") if identity=="sita" else "malini")
 		if identity=="sita":
 			player.add_animation_library("videha",preload("res://mithila/space/sita-procession.res"))
+			# On a long pursuit the procession step cannot cover the same
+			# ground as the brothers. Give her the full flight phase too.
+			player.add_animation_library("agile",preload("res://mithila/space/agility.res"))
 			phrases=preload("res://mithila/space/promise/sita_phrases.gd").new()
 			phrases.bind(rig,preload("res://mithila/space/sita-lines.res"))
 		else:
@@ -156,6 +171,10 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 		river_motion=ROAD_RAMA.new()
 		river_motion.bind(rig,cache[ASSETS.MOTION].get_animation("RoadGesture0"),0)
 	elif scene=="road" and not phrases: road_hands.bind(rig,cache[ASSETS.MOTION])
+	cloth_motion=river_motion
+	if not cloth_motion and identity in ["rama","lakshmana","ketu"]:
+		cloth_motion=ROAD_RAMA.new()
+		cloth_motion.bind_silk(rig)
 	if scene=="road" and identity in ["rama","lakshmana"]:
 		var stride: AnimationLibrary=cache.get(ASSETS.ROAD_STRIDE)
 		if stride==null: stride=load(ASSETS.ROAD_STRIDE)
@@ -189,6 +208,7 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 	torso=rig.find_bone("spine_02")
 	torso_parent=rig.get_bone_parent(torso)
 	pose(rest_clip,.17)
+	feet.stance()
 	finish_pose(0.,0.,{},0.,"warm",Vector3.INF)
 	if face_acting is PORTRAIT_ACTING:
 		ROAD_PORTRAIT.seat_head(rig, head_index)
@@ -197,12 +217,15 @@ func choose(clip: String,fade: float=.18) -> void:
 	if train:train.restore()
 	if pilgrim:pilgrim.restore()
 	if reach:reach.restore()
-	if motion!=clip:
-		if face_acting.was_adjusted and rig.get_bone_pose_rotation(head_index).is_equal_approx(face_acting.saved_final):
-			rig.set_bone_pose_rotation(head_index,face_acting.saved_base)
-		if river_motion:river_motion.release_turn()
+	response.restore()
+	if face_acting.was_adjusted and rig.get_bone_pose_rotation(head_index).is_equal_approx(face_acting.saved_final):
+		rig.set_bone_pose_rotation(head_index,face_acting.saved_base)
+	if river_motion:river_motion.release_turn()
 	if phrases:phrases.restore()
+	combat.restore()
+	feet.release_cut()
 	feet.restore_height()
+	balance.restore()
 	if motion==clip: return
 	# A hard edit starts a new performance. Leave the arm response
 	# continuous when the character blends into a new take.
@@ -216,6 +239,8 @@ func choose(clip: String,fade: float=.18) -> void:
 			blending.carry_weight=.0 if blending.lifting_pipe!=0 else .11
 			if blending.lifting_pipe!=0 and fade>.01:fade=.51
 		blending.begin(fade)
+		if response.pending and not blending.moving_change and fade>.08 and blending.lifting_pipe==0:
+			blending.arm_span=maxf(blending.arm_span,.356)
 	motion=clip
 	motion_time=0.
 	var personal:="regent/"+clip.get_file()
@@ -224,30 +249,55 @@ func choose(clip: String,fade: float=.18) -> void:
 
 func pose(clip: String,at: float,fade: float=.18) -> void:
 	choose(clip,fade)
+	# A fresh arrow uses the same clip. Ease back to the ready stance
+	# instead of snapping from the end of the previous follow-through.
+	if clip=="range/Shoot" and combat.last_shot>2.17 and at<1.35:
+		blending.moving_change=false
+		blending.begin(.269)
+	elif response.pending and not blending.pending and combat.stamp-at>.24 and clip!=pace_clip and clip!=rest_clip and clip.begins_with("promise/"):
+		# Consecutive lines can use the same take. Carry the hands across
+		# the rewind just as they would carry into a different gesture.
+		blending.begin(.29)
+	combat.stamp=at
 	blending.restore()
 	player.seek(clampf(at,0.,maxf(0.,player.current_animation_length-.0001)),true)
 
 func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: float,mood: String,focus: Vector3,ground_feet:=false) -> void:
 	blending.sample(dt)
+	# The hips take the load before either leg solves for the ground.
+	balance.sample(self,dt,ground_feet and (motion in [rest_clip,pace_clip,jog_clip,"agile/Sprint"]),not voice.is_empty())
+	combat.sample(self,dt,scene_time,focus)
 	if pivot_span>.0:
 		feet.keep_contact(self,true)
 	elif ground_feet:
 		if travelling:
-			var grip:=.85*smoothstep(.23,1.01,absf(yaw_speed)) if not running else 0.
-			feet.stride(gait_phase,running,grip)
-			feet.keep_contact(self,not running)
+			var grip:=(.62 if running else .91)*smoothstep(.23,1.01,absf(yaw_speed))
+			feet.stride(gait_phase,running,grip,balance.hip_shift)
+			feet.plant_cut(self)
+			var grounded:bool=not running and (feet.turning_in_place or feet.cut_weight<.014)
+			feet.keep_contact(self,grounded or feet.cut_weight>.925)
+		elif feet.cut_weight>.0001:
+			feet.plant_cut(self)
+			feet.keep_contact(self,true)
 		elif not feet.stopping_from.is_empty():
-			feet.settle(dt)
+			feet.settle(dt,balance.hip_shift)
 			feet.keep_contact(self,true)
 	var attention:=focus if focus.is_finite() else to_global(Vector3(.06,1.46,4.2))
+	if combat.trial.active:attention=attention.lerp(combat.trial.gaze,combat.trial.attention)
+	if not focus.is_finite() and balance.survey.length_squared()>.00001:
+		attention+=global_basis*Vector3(5.51*balance.survey.y,-4.5*balance.survey.x,.0)
 	if phrases:
 		attention=phrases.perform(dt,voice,speech_time,attention,travelling or pivot_span>0.)
 		face_acting.line_emotion=phrases.emotion
 	if river_motion and not rolling:
 		river_motion.act(dt,spoken_line if not voice.is_empty() else -1,speech_time,.46 if running or pivot_span>0. else 1.)
 		attention=river_motion.attend(dt,attention,velocity.length(),pivot_span>0.)
-		river_motion.settle_silk(dt,velocity.length())
 	elif not phrases and not voice.is_empty(): road_hands.sample(spoken_line,speech_time,.46 if running or pivot_span>0. else 1.)
+	attention=response.sample(self,dt,mood,attention)
+	if cloth_motion:
+		var pace:=velocity.length() if travelling else .0
+		if rolling:pace=roll_vector.length()/(combat.STEP_SECONDS if short_step else ROLL_SECONDS)
+		cloth_motion.settle_silk(dt,pace,gait_phase,rolling)
 	if reach and not rolling:
 		var loose:=motion==rest_clip or motion==pace_clip or motion==jog_clip or motion.begins_with("chapter/Pivot") or motion=="promise/Balance"
 		# Continue guiding the resting hand while a greeting or a reply
@@ -259,7 +309,11 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 	bends.sample()
 	if not river_motion: trimmings.sample(dt)
 	travel_kit.sample(dt)
+	if motion=="range/Shoot" and mood=="warm":mood="resolve"
 	face_acting.speak(dt,scene_time,speech_time,voice,mood,not voice.is_empty())
+	if combat.tension>.0 or combat.impact>.0:
+		face_acting.shape("Focus",.139+.342*combat.tension+.14*combat.impact)
+		face_acting.shape("Breath",.048+.27*combat.impact)
 	# Her eyes can still follow the traveller, but her lips keep their
 	# seal on the pipe while the breath and hand tracks play.
 	var playing:=actor=="malini" and motion=="promise/Reed"
@@ -267,8 +321,14 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 		face_acting.head_turn=Vector2.ZERO
 		var breath:=.181+.043*sin(scene_time*3.29)
 		face_acting.shape("Mouth14",smoothstep(.13,.392,motion_time)*breath)
+	if face_acting is PORTRAIT_ACTING:
+		var attendance:=.67 if travelling or pivot_span>.0 else 1.
+		face_acting.attention=maxf(.814 if combat.trial.active else .0,response.weight*attendance)
 	face_acting.look_at_mark(attention,dt,.0 if playing or rolling else gaze_weight,mood,scene_time,not voice.is_empty())
-	if face_acting is PORTRAIT_ACTING:face_acting.submit()
+	if combat.trial.active:combat.trial.face(face_acting)
+	if face_acting is PORTRAIT_ACTING:
+		face_acting.respond(response)
+		face_acting.submit()
 	if facial_hair:facial_hair.follow(face_acting.last,dt)
 	if river_motion: trimmings.sample(dt,true)
 	finery.tick(dt)
@@ -276,6 +336,18 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 	if curls:curls.sample(dt)
 	if sari and not delay_sari:sari.tick(dt)
 	if shadows:shadows.update(rig,head_index,palm(true),palm(false))
+
+func directed_stride(dt:float,length:float)->float:
+	# Film blocking can take several strides during a single line. Follow
+	# the actual mark instead of clamping to the final frame of one step.
+	var stride:=ROAD.CYCLE_METRES*scale.x
+	var travel:=global_position.distance_to(staging_point)
+	if not staging_point.is_finite() or motion!=pace_clip or travel>.73:
+		staging_phase=fposmod(takeoff-pace_offset,1.)
+	else:
+		staging_phase=fposmod(staging_phase+minf(travel,dt*3.23)/stride,1.)
+	staging_point=global_position
+	return length*staging_phase
 
 func acting(clip: String,dt: float,at: float,scene_time: float,voice: Dictionary,speech_time: float,mood: String,focus: Vector3,loop: bool=false) -> void:
 	choose(clip,.22)
@@ -285,11 +357,17 @@ func acting(clip: String,dt: float,at: float,scene_time: float,voice: Dictionary
 	finish_pose(dt,scene_time,voice,speech_time,mood,focus)
 
 func stop() -> void:
+	response.reset()
+	staging_point=Vector3.INF
+	balance.reset()
 	rolling=false
+	short_step=false
+	running=false
+	travelling=false
 	velocity=Vector3.ZERO
 	pivot_span=0.
 	yaw_speed=0.
-	body_lean=Vector2.ZERO
+	steering=.0
 	step_side=""
 	feet.reset()
 
@@ -307,26 +385,38 @@ func start_roll(direction:Vector3,bounds:Rect2,clock:float)->bool:
 			if not walk_clearance.can_stand(p):break
 			if walk_clearance.area=="ford" and p.x>26. and p.y<40.55 and p.y>23.61:break
 		length=i*.08
-	if length<2.4:return false
+	if length<.64:return false
+	# Keep the ford's channel edges, stepping stones and sluice puzzles
+	# on the original full-clearance rule.
+	if length<2.4 and walk_clearance and walk_clearance.area=="ford":return false
 	stop()
 	roll_start=position
-	roll_vector=axis*length
-	rotation.y=atan2(axis.x,axis.z)
+	short_step=length<2.4
+	roll_vector=axis*(minf(length-.104,.92) if short_step else length)
+	if not short_step:rotation.y=atan2(axis.x,axis.z)
 	roll_age=0.
-	roll_until=clock+ROLL_SECONDS+.21
+	roll_until=clock+(combat.STEP_SECONDS if short_step else ROLL_SECONDS)+.21
 	rolling=true
 	travelling=false
 	running=false
 	return true
 
 func advance_roll(dt:float,clock:float)->void:
-	roll_age=minf(ROLL_SECONDS,roll_age+dt)
-	var p:=roll_age/ROLL_SECONDS
-	position=roll_start+roll_vector*lerpf(p,smoothstep(.0,1.,p),.72)
-	pose("agile/Roll",p*.94,.095)
-	finish_pose(dt,clock,{},0.,"warm",Vector3.INF)
+	var duration:=combat.STEP_SECONDS if short_step else ROLL_SECONDS
+	roll_age=minf(duration,roll_age+dt)
+	var p:=roll_age/duration
+	if short_step:
+		position=roll_start+roll_vector*smoothstep(.103,.865,p)
+		pose(rest_clip,.17+roll_age,.112)
+	else:
+		# Load, drive off the rear foot and slow into the staggered landing.
+		position=roll_start+roll_vector*lerpf(p,smoothstep(.053,.926,p),.79)
+		var turn:=p+.019*sin(TAU*p)
+		pose("agile/Roll",turn*.94,.121)
+	finish_pose(dt,clock,{},0.,"resolve",Vector3.INF)
 	if p>=1.:
 		rolling=false
+		short_step=false
 		feet.reset()
 
 func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictionary={},speech_time:=0.,focus:=Vector3.INF) -> void:
@@ -344,6 +434,8 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 	# Free movement can reverse while a turn is already under way. Steer
 	# continuously and shorten the step until the pelvis faces the new line.
 	var steer:=controlled or actor=="rama" or actor=="lakshmana"
+	steering=difference if steer else .0
+	if steer:feet.turn_step(self,dt)
 	if steer and along>.08:
 		var yaw_delta:=clampf(difference,-turn_speed*dt,turn_speed*dt)
 		rotation.y+=yaw_delta
@@ -373,7 +465,6 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 			feet.reset()
 		return
 	var old:=position
-	var speed_before:=velocity.length()
 	velocity=velocity.move_toward(Vector3.ZERO if braking else wish,dt*((24. if along<.1 or absf(difference)>1. else 16.) if steer else (9.6 if braking or along<.1 else 5.0)))
 	if steer:
 		if along<=.08: yaw_speed=lerpf(yaw_speed,0.,1.-exp(-9.*dt))
@@ -389,22 +480,35 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 	var travel:=position.distance_to(old)
 	var speed:=travel/maxf(.001,dt)
 	if travel<.00001 and dt>0.: velocity=Vector3.ZERO
-	var moving:=speed>.062
+	var moving:=speed>.062 or (travelling and feet.cut_weight>.05)
 	if travelling and not moving: feet.begin_stop()
 	running=speed>(2.08 if running else 2.34) and actor!="vishvamitra" and not (cautious or chaperone)
 	if moving and not travelling:
-		body_lean=Vector2.ZERO
 		var left: Vector3=feet.midpoint(0)
 		var right: Vector3=feet.midpoint(1)
 		# Enter on the foot already forward. The other leg can swing through
 		# without forcing the planted foot back to the start of a cycle.
 		gait_phase=fposmod(takeoff+(.49267 if (right-left).dot(global_basis.z)>.026 else .0),1.)
-		feet.reset()
+		feet.reset(true)
 	travelling=moving
+	if actor=="ketu" and name==&"Bharata" and not player.has_animation_library("agile"):
+		player.add_animation_library("agile",preload("res://mithila/space/agility.res"))
 	var sprint:=running and speed>(3.45 if motion=="agile/Sprint" else 3.85) and player.has_animation("agile/Sprint")
 	feet.jog_support=.245 if sprint else .394
 	var clip: String=(("agile/Sprint" if sprint else jog_clip) if running else ("promise/Balance" if cautious else pace_clip)) if moving else rest_clip
 	choose(clip,.105 if sprint or motion.begins_with("agile/") else (stride_blend if moving else .22))
+	if moving and feet.resume_stride and feet.cut_weight>.41 and along>.38:
+		# Exit on the free foot. Leave enough of the approach in the
+		# stride to carry its heel over the ground before contact.
+		feet.resume_stride=false
+		var remain:float=maxf(.0,feet.cut_span*.72-feet.cut_time+dt)
+		var gap:=maxf(.0,along-speed)
+		var distance:=maxf(.0,remain*along-gap*gap/36.)
+		var cycle:float=(3.36 if along>3.85 else (2.20 if along>2.34 else ROAD.CYCLE_METRES))*scale.x
+		gait_phase=fposmod((1-feet.lead)*.493+.063-distance/cycle,1.)
+		if not blending.pending:
+			blending.moving_change=true
+			blending.begin(.14)
 	blending.restore()
 	if not moving:
 		player.advance(dt)
@@ -418,11 +522,6 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 			var strike: float=i*(.50 if running else .49267)
 			var left_to_strike:=fposmod(strike-old_phase,1.)
 			if left_to_strike>.000001 and left_to_strike<=travel/cycle: step_side="l" if i==0 else "r"
-		var parent:=rig.get_bone_global_pose(torso_parent).basis.get_rotation_quaternion()
-		var load_lean:=Vector2(clampf((speed-speed_before)/maxf(.001,dt)*.008,-.055,.053),clampf(-yaw_speed*speed*.011,-.058,.058))
-		body_lean=body_lean.lerp(load_lean,1.-exp(-17.2*dt))
-		var lean:=Quaternion(Vector3.RIGHT,body_lean.x+(.060 if steer and not running else 0.))*Quaternion(Vector3.BACK,body_lean.y)
-		rig.set_bone_pose_rotation(torso,(parent.inverse()*lean*parent*rig.get_bone_pose_rotation(torso)).normalized())
 	finish_pose(dt,clock,voice,speech_time,feeling,focus,true)
 
 func take_weight(amount: float,at: float) -> void:

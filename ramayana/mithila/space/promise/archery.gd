@@ -68,6 +68,15 @@ func build(walk,shift:=Vector3.ZERO) -> void:
 	w.district.root.add_child(rack)
 	rack.position=range_shift
 	swing_face=WOOD.swinging_target(rack,faces[0])
+	if w.area=="ford":
+		const FINISH=preload("res://mithila/space/promise/fieldwork.gd")
+		shaft_ink=FINISH.paint(w.view.pigments.sunset)
+		FINISH.dress_bow(bow,shaft_ink)
+		var straw:=shaft_ink.duplicate() as ShaderMaterial
+		straw.set_shader_parameter("surface_kind",4)
+		for assembly:Node3D in [w.district.works,rack]:
+			for piece:MeshInstance3D in assembly.find_children("*","MeshInstance3D",true,false):
+				piece.material_override=straw if piece in faces or piece==swing_face else shaft_ink
 
 func begin(gate: bool,pendulum:=false) -> void:
 	moving=pendulum

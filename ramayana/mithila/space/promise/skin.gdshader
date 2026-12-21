@@ -41,6 +41,37 @@ void vertex() {
 	bi_axis = MODEL_NORMAL_MATRIX*BINORMAL;
 }
 
+// A small bridal lotus on the hand chart. The UVs stay in the palm's
+// rest coordinates when the fingers fold, so the dye bends with the skin.
+float bridal_lotus(vec2 uv, float palm, float pixel){
+	vec2 q=uv*vec2(192.,230.4)-vec2(62.,44.);
+	float radius=length(q);
+	float theta=atan(q.y,q.x+.00001);
+	float lobe=.5+.5*cos(theta*8.);
+	float petal=11.8+7.2*lobe;
+	float aa=clamp(.69*pixel,.38,3.9);
+	float ring=abs(radius-7.76)-.94;
+	float outline=abs(radius-petal)-.96;
+	float bud=radius-4.5;
+	float spot=length(vec2(radius-23.8,7.4*sin(theta*8.)))-1.56;
+	float stem=abs(q.y+3.8*sin(q.x*.137))-.8;
+	float chain=max(stem,max(q.x+18.,-q.x-36.));
+	float link=abs(q.x+37.+1.9*sin(q.y*.43))-1.14;
+	float motif=min(min(min(bud,ring),min(outline,spot)),min(chain,link));
+	float flower=1.-smoothstep(-aa,aa,motif);
+	float fine=1.-smoothstep(1.16,5.35,pixel);
+	float stamp=1.-smoothstep(5.-aa,8.+aa,radius);
+	float ink=mix(stamp,flower,fine);
+	// Position the bands separately on the finger joints and taper
+	// the colour of the fingertips before the edge of the nail.
+	float along=q.x+smoothstep(17.,34.,-q.y)*14.;
+	float finger=1.-smoothstep(32.,43.,abs(q.y+2.7));
+	float stripe=min(abs(along-54.)-1.4,abs(along-60.4)-.8);
+	float band=1.-smoothstep(-aa,aa,stripe);
+	float tips=smoothstep(84.,91.,along);
+	return clamp(ink*(.67+.24*palm)+finger*(fine*.73*band+.67*tips),.0,1.);
+}
+
 void fragment() {
 	vec3 n = normalize(macro_normal);
 	vec3 v = normalize(view_direction);
@@ -74,6 +105,7 @@ void fragment() {
 	} else {
 		slope += .39*(grain.rg*2.-1.);
 	}
+	if(paint_hands)slope*=1.-neck*neck;
 	vec3 normal = normalize(plane+tangent_axis*slope.x+bi_axis*slope.y);
 	float access = mix(dot(wardrobe,texture(contact,UV).rgb),.90,neck*neck);
 	rgb *= 1.+.215*dot(normal-plane,DAY_KEY)+.09*detail.z;
@@ -107,6 +139,11 @@ void fragment() {
 				rgb*=vec3(1.,1.-.163*warm,1.-.109*warm);
 				rgb+=vec3(.073,.019,.035)*warm;
 				oil+=.67*rose*nail;
+				if(rose>.90){
+					float pixel=max(length(du*vec2(192.,230.4)),length(dv*vec2(192.,230.4)));
+					float stain=bridal_lotus(UV2,inside,pixel)*blend*(1.-nail);
+					rgb=mix(rgb,rgb*vec3(.541,.185,.166),stain);
+				}
 			}
 			thin=.052*COLOR.b;
 		}
@@ -116,5 +153,5 @@ void fragment() {
 		rgb*=vec3(1.,1.-.156*sole,1.-.074*sole);
 		rgb+=vec3(.064,.016,.029)*sole;
 	}
-	ALBEDO = dermis(rgb,n,plane,normal,v,point,access,oil,thin,TIME);
+	ALBEDO = dermis(rgb,n,plane,normal,v,point,access,oil,thin,TIME,INV_VIEW_MATRIX[0].xyz);
 }

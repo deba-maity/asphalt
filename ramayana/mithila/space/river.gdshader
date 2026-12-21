@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
+#include "res://mithila/space/skylight.gdshaderinc"
+#include "res://mithila/space/promise/river_view.gdshaderinc"
 uniform sampler2D hills : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool channel=false;
 uniform bool ferry_joined=false;
@@ -28,12 +30,7 @@ void fragment() {
     vec3 n=normalize(vec3(slope.x,1.,slope.y));
     vec3 eye=normalize(CAMERA_POSITION_WORLD-riverbed);
     vec3 reflected=reflect(-eye,n);
-    float angle=atan(reflected.x,reflected.z)/6.2831853;
-    float panel=fract(angle)*3.0;
-    float u=mod(floor(panel),2.0)<1.0?fract(panel):1.0-fract(panel);
-    float v=clamp((.287-reflected.y)/.475,.012,.988);
-    vec3 sky=texture(hills,vec2(u,v),1.36).rgb;
-    sky=mix(sky,vec3(.763,.82,.886),.18);
+    vec3 sky=valley(hills,reflected,0.,channel,1.58);
     float shore=-4.88+.48*sin(p.y*.29)+.18*cos(p.y*.74);
     float shoal=smoothstep(shore-3.0,shore-.36,p.x);
     vec3 water=mix(vec3(.105,.305,.306),vec3(.31,.44,.32),shoal);
@@ -79,6 +76,7 @@ void fragment() {
         tree*=smoothstep(.079,.223,abs(reflected.z))*smoothstep(.16,.739,wood);
         vec3 canopy=mix(vec3(.113,.172,.101),vec3(.312,.416,.177),.5+.5*drift);
         waterline=mix(waterline,canopy,tree);
+        waterline=bank_reflection(waterline,riverbed,slope,.171+.923*glaze);
         // Surface ripples wrap around the causeways and the joined
         // pontoons. Hide this contact when the middle gate is flooded.
         float distance_to_pier=abs(p.x+22.)-2.19;

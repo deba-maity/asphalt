@@ -27,7 +27,16 @@ void vertex() {
 	float flutter_mask=1.-COLOR.a;
 	float wave=TIME*3.7+VERTEX.y*15.3+UV2.x*2.3;
 	float ripple=sin(wave)+.31*sin(wave*2.15+.83);
-	VERTEX+=wind*flutter_mask*.00179*ripple*NORMAL;
+	if (combed && UV2.y< -1.) {
+		// All vertices of one tapered section share a displacement.
+		// Offsetting along each normal could turn the fine ends inside out.
+		UV2.y+=8.;
+		float beat=3.26*TIME+UV2.y*.87;
+		vec3 sway=vec3(sin(beat)+.28*sin(1.76*beat),-.14*cos(beat),.37*sin(beat-.67));
+		VERTEX+=wind*.00418*flutter_mask*sway;
+	}else{
+		VERTEX+=wind*flutter_mask*.00179*ripple*NORMAL;
+	}
 	twilight=vec3(1.);
 	secondary=vec3(.724,.56,-.405);
 	if (sunset>.001) {
@@ -97,7 +106,20 @@ void fragment() {
 	// locks underneath. Shade the roots while preserving the strand grain.
 	float band = smoothstep(-.07,.79,n.y);
 	float shell = veil*(.16+.84*veil);
-	vec3 crown = vec3(.029,.022,.019)*band*(.33+.67*root);
+	vec3 camera_axis=INV_VIEW_MATRIX[0].xyz;
+	vec3 bounce_dir=normalize(.647*cross(camera_axis,vec3(.0,1.,.0))-.704*camera_axis+vec3(.0,.455,.0));
+	float card_glint=lobes(t,n,v,bounce_dir,48.).x;
+	gloss+=vec3(.17,.149,.137)*card_glint*(.31+.69*band);
+	// Pick up the rear key along strands, with warm transmission on the
+	// outer curls and a cooler secondary reflection towards the canopy.
+	vec3 tracing=normalize(.766*camera_axis-.576*INV_VIEW_MATRIX[2].xyz+vec3(.0,.48,.0));
+	vec2 catchlight=lobes(t,n,v,tracing,39.);
+	float sunward=smoothstep(-.38,.82,dot(n,tracing));
+	float silky=.63+.74*grain.g;
+	gloss+=sunward*silky*(vec3(.34,.22,.147)*catchlight.x+vec3(.17,.084,.048)*catchlight.y);
+	gloss+=vec3(.345,.233,.131)*sunward*edge*(.62+.87*grain.r);
+	gloss+=vec3(.037,.047,.069)*band*band*grain.b;
+	vec3 crown = vec3(.037,.028,.023)*band*(.33+.67*root);
 	vec3 fringe=vec3(.439,.248,.155)*(.72+.33*smoothstep(-.45,.9,light));
 	ALBEDO=twilight*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r);
 }

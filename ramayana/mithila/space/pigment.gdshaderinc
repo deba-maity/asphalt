@@ -1,4 +1,5 @@
 #include "res://mithila/space/promise/lamplight.gdshaderinc"
+#include "res://mithila/space/promise/air.gdshaderinc"
 uniform sampler2D pigment : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec4 dye : source_color = vec4(1.0);
@@ -13,13 +14,18 @@ uniform vec2 offset = vec2(0.0);
 varying vec3 daylight_color;
 varying vec3 metal_light;
 varying vec3 light_direction;
-varying float aerial;
+varying vec4 aerial;
 void vertex() {
     vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
     vec3 sun=normalize(vec3(-0.364,0.743,0.561));
     vec3 world=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
     vec3 eye=normalize(CAMERA_POSITION_WORLD-world);
-    aerial=timber?.326*smoothstep(18.,77.,distance(CAMERA_POSITION_WORLD,world)):0.;
+    aerial=vec4(0.);
+    if(timber){
+        float scatter=pow(max(0.,dot(-eye,sun)),5.);
+        float mist=woodland_fog(distance(CAMERA_POSITION_WORLD,world),world.y);
+        aerial=vec4(woodland_light(min(1.,sunset*1.256),scatter),mist);
+    }
     float ndl=dot(n,sun);
     float key=smoothstep(-0.39,0.89,ndl);
     vec3 shade=mix(vec3(0.64,0.62,0.62),vec3(0.84,0.87,0.89),n.y*0.5+0.5);
@@ -72,5 +78,5 @@ void fragment() {
         fine_light+=.30*dot(bump,light_direction.xy);
     }
     ALBEDO=base*daylight_color*fine_light*(1.0+.055*skin)+metal_light;
-    if(timber)ALBEDO=mix(ALBEDO,mix(vec3(.605,.71,.744),vec3(.365,.41,.51),sunset),aerial);
+    if(timber)ALBEDO=mix(ALBEDO,aerial.rgb,aerial.a);
 }

@@ -120,7 +120,14 @@ func sample(dt:float) -> void:
 		velocity=speed
 	last_point=at
 	warm=true
-	var down:=(Vector3.DOWN*9.81-.32*load_vector).normalized()
+	# Air resistance trails the curls behind a run. Project the incoming
+	# air onto the plane of the shoulders, so a roll cannot flip the ends
+	# through the skull. The lower braid retains more of its own weight.
+	var travel:=velocity.slide(Vector3.UP).limit_length(6.4)
+	var air:=travel*travel.length()*(.068 if plait else .124)
+	var down:=(Vector3.DOWN*9.81-(.33 if plait else .422)*load_vector-air).normalized()
+	if ribs.y.dot(Vector3.UP)<.45:
+		down=down.lerp(-ribs.y,smoothstep(.0,.897,.45-ribs.y.dot(Vector3.UP))*.83).normalized()
 	var parent:=skull
 	for i in joints.size():
 		var k:=float(i)
@@ -139,7 +146,7 @@ func sample(dt:float) -> void:
 		var rel:=parent.inverse()*Basis(q)
 		var bend:=rel.get_rotation_quaternion()
 		if bend.w<0.:bend=-bend
-		var limit:=.314+.044*k
+		var limit:=.314+.044*k+(.0 if plait else .088*smoothstep(1.4,5.55,travel.length()))
 		var arc:=bend.get_angle()
 		if arc>limit:q=(parent*Basis(Quaternion.IDENTITY.slerp(bend,limit/arc))).get_rotation_quaternion()
 		# Slide along the curve of the shoulder if the lock would enter

@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 module.exports=async function installRecorder(page,output) {
     await page.exposeFunction('saveRamayanaClip',(id,encoded)=>{
-        if(!/^[a-z-]+$/.test(id))throw new Error('Invalid motion clip name');
+        if(!/^[a-z][a-z0-9-]*$/.test(id))throw new Error('Invalid motion clip name');
         fs.writeFileSync(path.join(output,id+'.webm'),Buffer.from(encoded,'base64'));
     });
     await page.addInitScript(()=>{

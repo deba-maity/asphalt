@@ -5,6 +5,7 @@ render_mode unshaded,cull_disabled;
 #include "res://mithila/space/promise/reflection.gdshaderinc"
 
 uniform sampler2D silk:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform bool plain=false;
 uniform vec3 dye=vec3(.493,.061,.097);
 varying vec3 sight;
 varying vec3 surface;
@@ -76,5 +77,9 @@ void fragment(){
 	vec3 room=nearby_light(reflect(-v,n));
 	vec3 gilt=vec3(.944,.679,.282)*(.266+.47*direct+.615*room);
 	gilt+=vec3(.533,.337,.156)*pow(glint,19.)+.083*sheen;
+	if(plain){
+		foil=seam*.84+twine*.34;
+		gilt=cloth*vec3(.67,.38,.22);
+	}
 	ALBEDO=light*mix(cloth,gilt,clamp(foil,.0,1.))*(.18+.88*COLOR.r);
 }

@@ -11,20 +11,17 @@ No historical likeness is known. The design interprets descriptions and art from
 - [The Marriage Ceremony of Rama and Sita](https://artsandculture.google.com/asset/the-marriage-ceremony-of-rama-and-sita/oAFbpv8EfEOuHg) guided the red veil and wedding palette.
 - [Sita as Goddess](https://artsandculture.google.com/asset/IwFEwS5mZJZdBQ) was a reference for the silhouette of the head and the jewellery.
 
-The small flower on the left side of the nose is an artistic choice. All references stayed outside the game assets.
+The small flower on the left side of the nose, the bridal ring and the pearl chain are artistic choices. All references stayed outside the game assets. In [Ayodhya Kanda 39](https://sanskritdocuments.org/sites/valmikiramayan/ayodhya/sarga39/ayodhya_39_prose.htm), Dasharatha arranges clothing and ornaments for Sita. Her journey costume keeps some jewellery and uses a simpler ochre weave. The colour is an art direction choice.
 
-## Authoring
+## Current meshes and lighting
 
-Use the environment from [the figure notes](mithila-figures.md). Run from the repository root with the Python paths for `tools/mithila/figure`, `tools/mithila/cast` and `tools/mithila/river` available. The authoring tool reads the original meshes from Git at the revision recorded in `videha.py`. Keep that history available when regenerating them.
+The same face appears in the court, the wedding, Ayodhya and the forest. The court and wedding bodies have different garlands and ornaments. The eight additional calf controls in each garment join the moving waist to the hem. In `sari.gd`, the knee, calf, heel and toes drive different parts of the cloth. The side facing the next footfall opens first. Costume parameters in `performer.gd` and `kosala/wardrobe.gd` control length, front pleats, border and the cut at rest. The festival visitors use separate, simpler meshes.
 
-1. Run `python tools/mithila/figure/videha.py`. It applies `vaidehi.py` to both costumes and to the rest face and all 28 moving face shapes. The gold setting follows a triangle on the nose through each expression. The earring pivots, inverse bind matrices and jasmine weights move with the portrait and braid.
-2. Run `./tools/mithila/figure/bake.ps1 -Roles sita` to regenerate both shadow meshes and the expression scene. The face shader recognises the new setting from its UV range. Deploy the mesh, expression scene and shader together.
-3. For lighting, run `tools/mithila/cast/contact_poses.gd` with the staged Godot project and user arguments `sita janaka,wedding <absolute-path-to-tools/cache/cast16/sita-poses.json>`. The two offline lighting commands below write the contact maps. They take longer than the mesh export.
+The finished game reads the exported assets directly. To reproduce them, use the environment in [the figure notes](mithila-figures.md) and run from the repository root. Preserve Git revision `0ebe9ff5bb2e0f362b19b61148191e84d3cd8421`, the source for the current pass. Running the earlier `videha.py` export on its own overwrites the new fit.
 
-```powershell
-python tools/mithila/cast/face_light.py --head sita-portrait.glb --body promise-videha.glb --output sita-scatter.webp --size 1536 --rays 2048
-python tools/mithila/cast/body_light.py --role sita --head sita-portrait.glb --source promise-videha.glb --output sita-contact.webp --size 1152 --rays 384
-```
+1. Run `./tools/mithila/figure/rebuild_cast.ps1` to regenerate the cast. It runs `finish_cast.py` with `lotus_silk.py` for the garment and jewellery work, then `lotus_portrait.py` for the face and its 28 expressions. It also rebuilds the browser expression library, shadow meshes, visitors and palace ornaments.
+2. Run `./tools/mithila/figure/check_silk.ps1` to replay the listening, speech and interrupted lines at six frame rates. The script records the expression weights after the final pose. It checks the added triangles for inversions and probes the ring for contact against the animated cheek. The tests cover the sampled performances.
+3. To regenerate directional light and contact after changing the meshes, run `./tools/mithila/figure/check_silk.ps1 -BakeLight -SkipMotion`. The full-resolution lighting pass uses the offline ray tracer and can take over an hour. Sita uses a 1536-pixel face map and 1280-pixel body map. Malini uses 1280 and 1152. Only the finished textures ship.
 
 ## Rehearsal and checks
 

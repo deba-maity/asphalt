@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=auto,user-scalable=no">
   <title>Ramayana · The Bow and the Bough</title>
   <meta name="theme-color" content="#0b1919">
-  <meta name="description" content="Play the Ramayana from Rama and Sita’s wedding in Mithila through exile, the reunion at Chitrakuta and Bharata’s regency at Nandigrama.">
+  <meta name="description" content="Journey through the Ramayana from the wedding at Mithila to exile in Ayodhya and Rama’s defence of the hermitages in Dandaka.">
   <link rel="icon" href="index.icon.png">
   <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
   <link rel="preload" as="image" href="title.webp">
@@ -43,7 +43,7 @@
   </style>
 </head>
 <body>
-  <canvas tabindex="0" id="canvas" aria-label="Ramayana · Mithila and Ayodhya"></canvas>
+  <canvas tabindex="0" id="canvas" aria-label="Ramayana · Mithila, Ayodhya and Dandaka"></canvas>
   <aside id="rotation" role="status">
     <svg viewBox="0 0 64 64" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" aria-hidden="true">
       <rect width="51" height="27" x="6" y="29" rx="5"/>
@@ -56,7 +56,7 @@
     <main>
       <header>RAMAYANA</header>
       <h1>The Bow and<br>the Bough</h1>
-      <h2>Chapters I &amp; II · Mithila to Ayodhya</h2>
+      <h2>Chapters I–III · From Mithila to Dandaka</h2>
       <div id="status" role="status"><span id="line">Opening the game</span><span id="value"></span></div>
       <div id="bar" role="progressbar" aria-label="Loading the title" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
       <p id="turn">Turn your phone sideways for a wider view.</p>
@@ -85,8 +85,9 @@ function reportFailure(e){
   retry.hidden=false;
 }
 const loaded={};
-const tiers=['title','road','festival','assembly','kosala'];
-const chapters=[null,{},{},{},{}];
+const tiers=['title','road','festival','assembly','kosala','dandaka'];
+const chapters=tiers.map((_,i)=>i===0?null:{});
+const routes=[[],[1],[1,2],[1,2,3],[1,2,4],[1,2,4,5]];
 let game,needed=1;
 const delay=t=>new Promise(r=>setTimeout(r,t));
 async function checksum(data){
@@ -187,8 +188,7 @@ function warm(i){
 }
 window.mithilaRequest=n=>{
   needed=n;
-  const order=n===4?[1,2,4]:[1,2,3];
-  const unfinished=order.find(i=>i<=needed&&!chapters[i].mounted);
+  const unfinished=routes[needed].find(i=>!chapters[i].mounted);
   if(unfinished)warm(unfinished);
 };
 window.mithilaPack=i=>{
@@ -199,9 +199,10 @@ window.mithilaPack=i=>{
     game.copyToFS('/tmp/mithila-'+i+'.pck',section.bytes);
     section.mounted=true;
     section.bytes=null;
-    // Only the road and town packs are shared between the chapters.
-    // A direct start in Ayodhya skips the wedding and Janaka's court.
-    if(i<3)setTimeout(()=>warm(i===2&&needed===4?4:i+1),i<needed?0:550);
+    // Dandaka reuses the exile cast. Only a Mithila player needs the wedding.
+    const next=routes[needed].find(part=>!chapters[part].mounted);
+    if(next)warm(next);
+    else if(i<3)setTimeout(()=>{ if(needed===i)warm(i+1); },550);
     return 1;
   }
   if(!section.busy)warm(i);

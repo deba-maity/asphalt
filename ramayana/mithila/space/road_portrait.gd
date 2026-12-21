@@ -62,6 +62,10 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 		eyes.set_shader_parameter("corneal_centre",centre)
 		eyes.set_shader_parameter("neck_tone",neck)
 		eyes.set_shader_parameter("eye_radius_scale",.971 if younger else .979)
+		eyes.set_shader_parameter("sculpted",true)
+		var bone:=Vector4(-.039,.029,-.0018,.0017) if younger else Vector4(.051,.061,-.0014,.0012)
+		eyes.set_shader_parameter("face_shape",bone)
+		eyes.set_shader_parameter("expression_lines",Vector4(.0,-.0006,.006,.0) if younger else Vector4(.0,.0008,.009,.0))
 	if role in ["vishvamitra"]:
 		var eyes:=head.material_override as ShaderMaterial
 		eyes.set_shader_parameter("collar_pigment",neck)
@@ -140,7 +144,10 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 					hair_material = hair(source, cache[ASSETS.STRANDS])
 					if younger:hair_material.set_shader_parameter("undertone",Vector3(1.20,1.05,.953))
 				piece.set_surface_override_material(index, hair_material)
-			elif source.resource_name=="CourtSilk":
+			elif source.resource_name in ["CourtSilk","HouseholdMantle"]:
+				if source.resource_name=="HouseholdMantle":
+					piece.hide()
+					piece.set_meta("household_mantle",true)
 				var stole:=ShaderMaterial.new()
 				stole.shader=preload("res://mithila/space/promise/mantle.gdshader")
 				stole.set_shader_parameter("silk",cache[weave[0]])

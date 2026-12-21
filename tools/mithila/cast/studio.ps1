@@ -11,7 +11,7 @@ $templates=(Join-Path $tools 'export_templates').Replace('\','/')
 $cfg=[IO.File]::ReadAllText((Join-Path $script:RepoRoot 'ramayana/export_presets.cfg'))
 [IO.File]::WriteAllText((Join-Path $project 'export_presets.cfg'),$cfg.Replace('res://../tools/export_templates',$templates))
 # Do not replace the player's scene in any project used for a release export.
-$sceneScript=if ($Role -eq 'probes') {'probes.gd'} else {'studio.gd'}
+$sceneScript=if ($Role -eq 'probes') {'probes.gd'} elseif ($Role -eq 'cast') {'../figure/cast_stage.gd'} else {'studio.gd'}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot $sceneScript) -Destination (Join-Path $project 'studio.gd') -Force
 $sceneText=@'
 [gd_scene load_steps=2 format=3]

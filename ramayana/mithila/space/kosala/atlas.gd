@@ -49,8 +49,10 @@ func capt(g,label:String,point:Vector2,area_width:float) -> void:
 func draw(g) -> void:
 	var w=g.walk
 	var data:Dictionary=w.layout
-	var idx:int=w.BOOK.AREAS.find(w.area)
-	var labels:Array=KEY[w.area]
+	var book=w.director.travel_book(w.area)
+	var idx:int=book.AREAS.find(w.area)
+	var labels:Array=KEY[w.area] if w.area in KEY else w.map_labels()
+	var chapter:String="II     /     THE EMPTY THRONE" if w.area in KEY else w.map_heading()
 	var city:bool=w.segment.map=="kosala"
 	layers.clear()
 	var area:=Rect2(atlas(Vector2(-52,-82)),Vector2(104,164)*SCALE)
@@ -115,7 +117,7 @@ func draw(g) -> void:
 	g.diamond(Vector2(1148,193),17.,BRASS,false)
 	g.draw_line(Vector2(1093,623),Vector2(1163,623),PAPER,2.)
 	g.text_ink("20 m",Vector2(1128,648),17,PAPER,110,true)
-	g.text_ink("II     /     THE EMPTY THRONE",Vector2(48,86),16,BRASS,343)
+	g.text_ink(chapter,Vector2(48,86),16,BRASS,343)
 	g.text_ink(labels[0],Vector2(48,149),32 if labels[0].length()>12 else 40,PAPER,361,false,true)
 	g.text_ink(labels[1],Vector2(48,189),20,GREEN,334)
 	g.draw_line(Vector2(48,220),Vector2(373,220),Color("836845"),1.)
@@ -129,7 +131,7 @@ func draw(g) -> void:
 	g.text_ink("THE JOURNEY",Vector2(49,397),16,BRASS,312)
 	g.text_ink("Towards "+labels[2],Vector2(49,431),23,PAPER,334)
 	g.draw_line(Vector2(49,457),Vector2(372,457),Color("776d54"),2.)
-	for n in w.BOOK.AREAS.size():g.diamond(Vector2(50+n*322./float(w.BOOK.AREAS.size()-1),457),11. if n==idx else 6.,BRASS if n<=idx else Color("a2987b"),n<=idx)
+	for n in book.AREAS.size():g.diamond(Vector2(50+n*322./float(book.AREAS.size()-1),457),11. if n==idx else 6.,BRASS if n<=idx else Color("a2987b"),n<=idx)
 	g.draw_circle(Vector2(59,501),7.,g.MINT)
 	g.text_ink("Dasharatha" if w.view.lead=="prince" else w.view.lead.capitalize(),Vector2(92,507),19,PAPER,320)
 	g.diamond(Vector2(59,534),12.,BRASS)

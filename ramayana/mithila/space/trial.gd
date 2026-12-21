@@ -23,6 +23,7 @@ var thunder:=false
 var suspended:=false
 var elapsed:=0.
 var near_stand:=false
+var lens:=preload("res://mithila/space/promise/bow_camera.gd").new()
 var effort_speed:=0.
 var approach_path:=PackedVector3Array()
 var approach_index:=0
@@ -134,19 +135,11 @@ func perform(dt: float,immediate:=false) -> void:
 		var clip: String="chapter/Witness"+id.capitalize() if braced else actor.rest_clip
 		var sample_dt: float=view.performance_delta(id,dt,part==2)
 		if sample_dt<0.: continue
+		if braced:actor.combat.trial.witness(bow.to_global(bow.grip))
 		actor.acting(clip,sample_dt,clock if braced else elapsed+(0. if id=="janaka" else .61),elapsed,{},maxf(0.,clock-MOTION.BREAK),"alarm" if part==2 else "warm",look,not braced)
 		view.sync_shadow(id)
 	view.sync_shadow("rama")
-	if braced and not view.manual_camera:
-		var lift:=smoothstep(.12,1.82,clock)
-		var settle:=smoothstep(3.48,4.80,clock)
-		var eye:=Vector3(3.38,1.27,1.72).lerp(Vector3(3.22,1.46,-1.73),lift)
-		var focus:=SPACE.STANCE+Vector3(-.19,.96+.25*lift-.08*settle,-.45)
-		var recoil:=maxf(0.,clock-MOTION.BREAK)
-		eye.y+=.035*sin(recoil*32.)*exp(-8.8*recoil)
-		view.orbit_input(dt)
-		view.frame(eye,focus,45.-1.8*lift+1.6*settle,dt,immediate)
-	else: view.frame_orbit(hero.position,dt,immediate)
+	lens.play(self,dt,immediate)
 	view.render(dt)
 
 func grip_error() -> float: return hero.palm(true,true).distance_to(bow.to_global(bow.grip))

@@ -12,6 +12,7 @@ var view
 var countryside:=false
 var layout: Dictionary
 var area: String
+var heavens:Texture2D
 var grade:=ShaderMaterial.new()
 var water:=ShaderMaterial.new()
 var ground:=ShaderMaterial.new()
@@ -22,6 +23,9 @@ var template: Node3D
 var horizon: MeshInstance3D
 var batches: Dictionary={}
 var terraces:=preload("res://mithila/space/promise/terraces.gd").new()
+var sward:=preload("res://mithila/space/promise/meadow.gd").new()
+var season:=preload("res://mithila/space/promise/season.gd").new()
+var footfalls:=preload("res://mithila/space/promise/footfalls.gd").new()
 var lanterns:=preload("res://mithila/space/promise/lanterns.gd").new()
 var pontoons: Array[Node3D]=[]
 var works:Node3D
@@ -51,6 +55,7 @@ func attach(v,id: String,data: Dictionary) -> void:
 	countryside=area=="ford" or layout.has("course") and not layout.water.is_empty()
 	view.pigments.sunset=float(layout.get("dusk",.56 if area=="vigil" else 0.))
 	view.world.add_child(root)
+	footfalls.make(root)
 	root.add_child(blocks)
 	blocks.collision_layer=16
 	blocks.collision_mask=0
@@ -74,6 +79,10 @@ func attach(v,id: String,data: Dictionary) -> void:
 	glow_shape.size=Vector2(1.48,1.48)
 
 func prepare(cache: Dictionary) -> void:
+	terraces.interiors(cache,FILES)
+	terraces.grove.begin(cache,area,layout,view.pigments.sunset)
+	heavens=cache[FILES.HEAVENS]
+	water.set_shader_parameter("heavens",heavens)
 	template=cache[FILES.KIT].instantiate()
 	root.add_child(template)
 	template.visible=false
@@ -87,6 +96,7 @@ func prepare(cache: Dictionary) -> void:
 	stone.set_shader_parameter("ground",preload("res://mithila/space/art/earth.webp"))
 	var bridge:ShaderMaterial
 	if countryside:
+		ground.set_shader_parameter("litter",cache[FILES.SOIL])
 		water.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
 		view.silhouette.receive(stone)
 		bridge=terraces.paint.duplicate() as ShaderMaterial
@@ -102,6 +112,8 @@ func prepare(cache: Dictionary) -> void:
 			mat.shader=SKY
 			mat.set_shader_parameter("sunset",minf(1.,view.pigments.sunset*1.59))
 			mat.set_shader_parameter("painting",HILLS)
+			mat.set_shader_parameter("heavens",heavens)
+			mat.set_shader_parameter("wilderness",area=="ford")
 			horizon.material_override=mat
 			root.add_child(horizon)
 			continue
@@ -149,7 +161,10 @@ func prepare(cache: Dictionary) -> void:
 		var brook:=floor_strip(band[0]-.02,band[1]+.02,water,-.18)
 		if area=="ford" and band[0]<0 and band[1]>0: middle_channel=brook
 		z=band[1]
-	if not bands.is_empty():river_banks(bands)
+	if not bands.is_empty():
+		river_banks(bands)
+		view.river_view=preload("res://mithila/space/promise/river_view.gd").new()
+		view.river_view.bind(water,bands)
 	floor_strip(z,94.,ground,-.008)
 	if area=="ford":
 		wheel=object("Wheel",Vector3(-42.,1.55,9.))
@@ -202,10 +217,17 @@ func prepare(cache: Dictionary) -> void:
 				var reach:=ring.basis.x.length()*2.58+patch.basis.x.length()*radius
 				if Vector2(centre.x-ring.origin.x,centre.z-ring.origin.z).length_squared()<reach*reach:
 					grass.remove_at(i)
-	if countryside or area=="court": falling_leaves()
+	terraces.grove.stone=stone
+	terraces.grove.naturalise(batches)
+	season.build(root,terraces.grove,batches,layout,cache)
+	if terraces.grove.forest:
+		var water_edges:PackedVector2Array=season.colour.get_shader_parameter("rivers")
+		sward.begin(root,terraces.grove,ground.get_shader_parameter("shade"),water_edges)
+		var woodline:=preload("res://mithila/space/promise/woodline.gd").new()
+		woodline.run(root,terraces.grove,layout,ground.get_shader_parameter("courtyard"))
 	for kind: String in batches: terraces.add(view,root,pieces,kind,batches[kind])
 	if area in ["vigil","court"]:
-		lanterns.set_up(root,layout.lamps,pieces.Ember.mesh,glow_shape,flicker)
+		lanterns.set_up(root,layout.lamps,terraces.brass,glow_shape,flicker)
 	if "ketu" in FILES.COMPANY.get(area,[]):
 		drum=MeshInstance3D.new()
 		root.add_child(drum)
@@ -264,6 +286,7 @@ func object(key: String,at: Vector3) -> MeshInstance3D:
 	var copy: MeshInstance3D=pieces[key].duplicate()
 	copy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	copy.position=at
+	if key in ["Ferry","Weir","Wheel"]:copy.layers|=4
 	root.add_child(copy)
 	return copy
 
@@ -338,6 +361,9 @@ func effects(dt: float,mask: int,step: int,ignition:float=-1.) -> void:
 	crowd.refresh(hero.position,view.quality,dt,view.camera)
 	birds.tick(hero.position,dt,view.quality)
 	terraces.frame(view)
+	footfalls.tick(dt,view.quality)
+	season.frame(view.camera,view.quality,hero.position,dt)
+	sward.frame(hero.position,view.quality)
 	if area=="ford":
 		wheel.rotation.z+=dt*.48
 		for i in pontoons.size():
@@ -355,34 +381,3 @@ func effects(dt: float,mask: int,step: int,ignition:float=-1.) -> void:
 		carrier.follow()
 	if pipe: woodwind.follow()
 	lanterns.update(area,hero.position,step,wicks,ground,ignition)
-
-func falling_leaves()->void:
-	# One instanced surface for all trees, with no particle simulation on the CPU.
-	var rng:=RandomNumberGenerator.new()
-	rng.seed=512
-	var positions:Array[Vector3]=[]
-	for kind in ["Fig","Mango"]:
-		for stem:Transform3D in batches.get(kind,[]):
-			if absf(stem.origin.x)>52. or absf(stem.origin.z)>82.:continue
-			for i in 6:
-				var angle:=TAU*rng.randf()
-				positions.append(stem.origin+Vector3(cos(angle),0,sin(angle))*rng.randf_range(.57,2.74))
-	if positions.is_empty():return
-	var leaves:=MultiMesh.new()
-	var mesh:=QuadMesh.new()
-	mesh.size=Vector2(1.,.46)
-	leaves.mesh=mesh
-	leaves.transform_format=MultiMesh.TRANSFORM_3D
-	leaves.use_custom_data=true
-	leaves.instance_count=positions.size()
-	for i in positions.size():
-		leaves.set_instance_transform(i,Transform3D(Basis.IDENTITY,positions[i]))
-		leaves.set_instance_custom_data(i,Color(rng.randf(),rng.randf(),rng.randf(),rng.randf()))
-	var layer:=MultiMeshInstance3D.new()
-	layer.multimesh=leaves
-	layer.extra_cull_margin=5.
-	layer.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var paint:=ShaderMaterial.new()
-	paint.shader=preload("res://mithila/space/promise/falling.gdshader")
-	layer.material_override=paint
-	root.add_child(layer)

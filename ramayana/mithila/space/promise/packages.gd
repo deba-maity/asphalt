@@ -1,10 +1,10 @@
 extends RefCounted
 
 # The downloadable Windows game and standard Web export already contain the
-# full campaign. On Pages the first two packs are shared. The last pair
-# can be mounted in either order when switching chapters or resuming.
+# full campaign. The streamed version shares the road, festival and exile
+# cast across chapters, with distinct story packs mounted on demand.
 var active:=false
-const PARTS:=[[],[1],[1,2],[1,2,3],[1,2,4]]
+const PARTS:=[[],[1],[1,2],[1,2,3],[1,2,4],[1,2,4,5]]
 var mounted:={}
 var order:Array[int]=[]
 var started:=0
@@ -22,7 +22,9 @@ func bind(owner) -> void:
 
 func demand(id: String) -> bool:
 	if not active: return false
-	var need:=4 if id in director.KOSALA.AREAS else 1 if id=="road" else (2 if id in ["ford","city"] else 3)
+	var need:=1 if id=="road" else (2 if id in ["ford","city"] else 3)
+	if id in director.KOSALA.AREAS:need=4
+	if id in director.DANDAKA.AREAS:need=5
 	order.clear()
 	for part:int in PARTS[need]:
 		if not mounted.has(part):order.append(part)
@@ -33,7 +35,7 @@ func demand(id: String) -> bool:
 	next_scene=id
 	director.mode="download"
 	director.audio.finish_line()
-	director.hud.loading(["","The road to Mithila","The river crossing","Janaka’s court","Ayodhya and exile"][need])
+	director.hud.loading(["","The road to Mithila","The river crossing","Janaka’s court","Ayodhya and exile","The forest of Dandaka"][need])
 	JavaScriptBridge.eval("window.mithilaRequest("+str(need)+")",true)
 	return true
 

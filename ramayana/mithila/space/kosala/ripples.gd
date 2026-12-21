@@ -30,6 +30,7 @@ func setup(journey) -> void:
 	waves.set_shader_parameter("confluence",w.area=="vatsa")
 	waves.set_shader_parameter("cover_map",w.district.ground.get_shader_parameter("shade"))
 	waves.set_shader_parameter("hills",w.district.HILLS)
+	waves.set_shader_parameter("heavens",w.district.heavens)
 	waves.set_shader_parameter("swell",preload("res://mithila/space/art/kosala-water-normal.webp"))
 	waves.set_shader_parameter("dusk",w.view.pigments.sunset)
 	waves.set_shader_parameter("flow",-.71 if w.area in ["ganga","ingudi","paduka","nandigrama"] else 1.)

@@ -25,7 +25,8 @@ func chapter_heading() -> String:return "II     /     T H E   E M P T Y   T H R 
 func page_name() -> String:return segment.name
 
 func resources() -> Array[String]:
-	var requests:Array[String]=[FILES.KIT,FILES.BASE+"promise-"+layout.lightmap+".webp",FILES.DIALOGUE,FILES.MOTION,FILES.ROAD_QUESTION,FILES.ROAD_STRIDE]
+	var requests:Array[String]=[FILES.KIT,FILES.STONEWORK,FILES.FORESHADE,FILES.SPRAYS,FILES.BOUGH,FILES.ARBOUR,FILES.HEAVENS,FILES.BASE+"promise-"+layout.lightmap+".webp",FILES.DIALOGUE,FILES.MOTION,FILES.ROAD_QUESTION,FILES.ROAD_STRIDE]
+	if not layout.water.is_empty():requests.append(FILES.SOIL)
 	if not layout.crowd.is_empty() or area=="tamasa":FILES.visitors(requests)
 	for id:String in cast:
 		var base:String=COMPANY.BODIES.get(id,id)
@@ -153,6 +154,7 @@ func prepare() -> void:
 		var horizon:=ShaderMaterial.new()
 		horizon.shader=preload("res://mithila/space/kosala/hills.gdshader")
 		horizon.set_shader_parameter("painting",district.HILLS)
+		horizon.set_shader_parameter("heavens",cache[FILES.HEAVENS])
 		horizon.set_shader_parameter("wilderness",segment.map not in ["kosala","sarayu"])
 		var night:=minf(1.,view.pigments.sunset*1.59)
 		horizon.set_shader_parameter("sunset",night)

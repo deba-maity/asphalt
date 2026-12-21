@@ -8,6 +8,7 @@ var anchor:=Vector3.ZERO
 var tracking:=Vector3.ZERO
 var elevation:=.0
 var tight:=false
+var intimate:=false
 var coverage:=.0
 
 func score(take,group,face:Vector3,direction:Vector3,span:float,ideal:Vector3) -> float:
@@ -46,6 +47,7 @@ func cut(take,group,look:Vector3) -> void:
 	talk.y=.0
 	if talk.length()<.1:talk=take.front
 	tight=take.beat in ["ask","grief","fall","edict","firm","recall","pray","vow","kneel"]
+	intimate=take.names.size()==2 and talk.length()>.58 and talk.length()<1.04 and take.scene in group.walk.props.INDOORS
 	var axis:=talk.normalized()
 	var across:float=signf(axis.dot(take.side))
 	if across==.0:across=1.
@@ -63,6 +65,11 @@ func cut(take,group,look:Vector3) -> void:
 		if s>best:
 			best=s
 			arm=direction*span
+	# For a private conversation the near shoulder can frame the speaker.
+	# A wide clearance test would push the lens square to both profiles.
+	if intimate:
+		var turn:=.762 if tight else .685
+		arm=(axis*turn+take.front*sqrt(1.-turn*turn)).normalized()*(1.63 if tight else 1.87)
 	coverage=best
 	elevation=.035 if tight else -.026
 	if take.beat in ["firm","edict"]:elevation=-.063
@@ -82,9 +89,15 @@ func portrait(take,group,dt:float,t:float) -> Array:
 	var axis:=arm.normalized()
 	var across:=Vector3(axis.z,.0,-axis.x)
 	if across.dot(facing)<.0:across=-across
+	if intimate:
+		var advance:=smoothstep(.0,.91,t)
+		var centre:=tracking+across*(.146-.026*advance)-Vector3.UP*(.131-.034*advance)
+		var eye:=tracking+arm*(1.-.079*advance)+Vector3.UP*(elevation+.022*(1.-advance))
+		eye+=across*(.091*advance-.036)
+		return [eye,centre,(25.1 if tight else 28.1)-1.16*advance]
 	var centre:=tracking+across*(.133 if tight else .217)-Vector3.UP*(.119 if tight else .226)
 	var drift:=.045 if tight else .118
 	var aim:=arm*(1.-t*(.097 if tight else .133))+Vector3.UP*elevation
 	var eye:=tracking+aim+across*drift*(t-.5)
 	frame_count+=1
-	return [eye,centre,27.71 if tight else 32.19]
+	return [eye,centre,25.2 if tight else 31.14]

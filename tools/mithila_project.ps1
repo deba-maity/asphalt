@@ -35,7 +35,7 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
                 }
             }
             Get-ChildItem -LiteralPath (Join-Path $source 'voices') -File |
-                Where-Object { $_.Name -match '^(kosala[-.]|procession\.json$|quarters\.json$|road-|janaka-|thunder-|wedding-|performances\.json$)' -or $takes.ContainsKey(($_.Name -split '\.')[0]) }
+                Where-Object { $_.Name -match '^((?:kosala|dandaka)[-.]|procession\.json$|quarters\.json$|road-|janaka-|thunder-|wedding-|performances\.json$)' -or $takes.ContainsKey(($_.Name -split '\.')[0]) }
             Get-ChildItem -LiteralPath (Join-Path $source 'audio') -File |
                 Where-Object { $_.Name -match '^(empty-throne|kosala-[a-z-]+|promise-(?:arrival|breeze|chirp[0-3]|current|outflow|tumble|fire|garden|lights|kindle)|river-road|stone-step|leaf-step|loose|bow-creak|bow-thunder|gold-between-trees)\.' }
         )

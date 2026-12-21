@@ -69,6 +69,9 @@ func map_controls() -> void:
 		var caption:="" if not show_pin else "%d    %s"%[i+1,walk.options[i].title]
 		set_btn(pins[i],left+48,top+413+79*i,331.,71.,show_pin,caption)
 
+func has_caption()->bool:
+	return super.has_caption() or walk.exchange.speaking
+
 func refresh() -> void:
 	super.refresh()
 	if is_instance_valid(switch_map):map_controls()
@@ -191,26 +194,16 @@ func describe_marker(item:Dictionary,pos:Vector2,distance:float) -> void:
 	text_ink(caption,center+Vector2(.0,6.5),18,tint,width-6.,true)
 
 func film() -> void:
-	draw_rect(Rect2(.0,.0,size.x,21),Color("07100fee"))
-	draw_rect(Rect2(.0,size.y-21.,size.x,21.),Color("07100fee"))
+	# Both chapters use the same dialogue layout.
 	caption_line(walk.lines[walk.line],minf(958.,size.x-301.))
 	location_label()
 
 func caption_line(row:Array,width:float) -> void:
-	var mid:=size.x*.5
-	var script_font:=ThemeDB.fallback_font
-	var fontsize:=23 if walk.touch else 22
 	var text:=str(row[1])
-	var lines:=script_font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_CENTER,width-34.,fontsize)
-	var box_h:=maxf(78.,lines.y+47.)
-	var top:=size.y-27.-box_h
-	var caption:=Rect2(mid-width*.5,top,width,box_h)
-	draw_rect(caption,Color("081312cf"))
 	var speaker:=str(row[0])
 	if speaker=="Prince":speaker="Dasharatha   ·   Prince of Ayodhya"
 	if speaker=="Warden":speaker="Captain of the archers"
-	text_ink(speaker,Vector2(mid,top+26.),18,GOLD,width-14.,true,true)
-	draw_multiline_string(script_font,Vector2(caption.position.x+17.,top+56.),text,HORIZONTAL_ALIGNMENT_CENTER,width-34.,fontsize,4,CREAM)
+	INKWORK.line(self,speaker,text,width,walk.phase=="scene")
 
 func location_label() -> void:
 	var last:bool=walk.passage=="empty"
@@ -218,11 +211,7 @@ func location_label() -> void:
 	if age<2.76:
 		var location:String="Ayodhya" if last else CAPTIONS.get(walk.passage,walk.target.title)
 		var alpha:=1.-smoothstep(2.,2.76,age)
-		var length:float=ThemeDB.fallback_font.get_string_size(location.to_upper(),HORIZONTAL_ALIGNMENT_LEFT,-1,20).x
-		var label:=Rect2(28,35,length+43.,44)
-		draw_rect(label,Color(Color("0e1a1a"),.764*alpha))
-		draw_rect(Rect2(label.position,Vector2(3.,44.)),Color(GOLD,alpha))
-		text_ink(location.to_upper(),label.position+Vector2(20,29),20,Color(CREAM,alpha),length+9.)
+		INKWORK.heading(self,location,alpha)
 
 func piloting() -> void:
 	var v=walk.view
@@ -349,7 +338,3 @@ func guide_on_foot(e) -> void:
 	header(NEEDS[e.mode],subtitle)
 	marker({"x":dest.x,"z":dest.y})
 	if walk.touch:piloting()
-
-func trail() -> void:
-	# The chapter uses depth-tested marks on the ground.
-	pass

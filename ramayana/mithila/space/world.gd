@@ -14,6 +14,9 @@ var director
 var location:=""
 var viewport:=SubViewport.new()
 var picture:=TextureRect.new()
+const LENS=preload("res://mithila/space/promise/grade.gdshader")
+var last_grade:ShaderMaterial
+var grade_level:=-1
 var world:=Node3D.new()
 var camera:=Camera3D.new()
 var sun:=DirectionalLight3D.new()
@@ -22,10 +25,13 @@ var lead:="rama"
 var animation_age: Dictionary={}
 var shadows: Dictionary={}
 var pigments:=preload("res://mithila/space/pigments.gd").new()
+var contact:=preload("res://mithila/space/promise/sole.gd").new()
 var silhouette:=preload("res://mithila/space/shadow_study.gd").new()
 var environment_meshes:=0
+var river_view:RefCounted
 var figure_root: Node3D
 var set_root: Node3D
+var orchard
 var bow
 var staff: Node3D
 var phase:=0
@@ -47,6 +53,9 @@ var clear_party:=false
 var party_lift:=.0
 var awnings:Array[Vector4]=[]
 var sight_length:=3.81
+var tracking:=Vector3.ZERO
+var tracking_rate:=Vector3.ZERO
+var sprint_fov_weight:=.0
 var pitch:=.19
 var distance:=3.38
 var camera_eye:=Vector3.ZERO
@@ -113,11 +122,17 @@ func make(owner_director,id: String) -> void:
 	world.add_child(figure_root)
 	picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	picture.texture=viewport.get_texture()
+	# Use the same colour response for free play, the road and the assembly.
+	# The wedding and the walking stages supply their own light cues.
+	var grade:=ShaderMaterial.new()
+	grade.shader=LENS
+	picture.material=grade
 	picture.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	add_child(picture)
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	silhouette.attach(self,viewport,0)
+	contact.setup(world)
 	apply_quality(director.profile.quality)
 	match id:
 		"road": yaw=.08;distance=3.16
@@ -159,11 +174,13 @@ func build(cache: Dictionary) -> void:
 			if mesh.name=="River":
 				var water:=ShaderMaterial.new()
 				water.shader=preload("res://mithila/space/river.gdshader")
+				water.set_shader_parameter("heavens",cache[ASSETS.HEAVENS])
 				water.set_shader_parameter("hills",preload("res://mithila/space/art/horizon.webp"))
 				mesh.material_override=water
 			elif mesh.name=="DistantHillPainting":
 				var horizon:=ShaderMaterial.new()
 				horizon.shader=preload("res://mithila/space/horizon.gdshader")
+				horizon.set_shader_parameter("heavens",cache[ASSETS.HEAVENS])
 				horizon.set_shader_parameter("sunset",pigments.sunset)
 				horizon.set_shader_parameter("painting",preload("res://mithila/space/art/horizon.webp"))
 				mesh.material_override=horizon
@@ -172,6 +189,8 @@ func build(cache: Dictionary) -> void:
 				mesh.position.y+=.017 if mesh.name=="Riverbank" else .006
 				light_ground(mesh, cache[ASSETS.floor_light(location)])
 			else: pigments.finish_mesh(mesh)
+		orchard=preload("res://mithila/space/promise/film_grove.gd").new()
+		orchard.build(set_root,cache,location=="road",pigments.sunset)
 	elif phase<=ASSETS.CAST[location].size():
 		var identity: String=ASSETS.CAST[location][phase-1]
 		var actor:=PERFORMER.new()
@@ -441,6 +460,36 @@ func above_party(at:Vector3,axis:Vector3,length:float,dt:float,snap:bool) -> flo
 	party_lift=lerpf(party_lift,lift,ease)
 	return minf(.713,pitch+party_lift)
 
+# Settle the shoulder camera with a critically damped spring. Steering
+# still uses yaw, not the extra look-room or framing of the character.
+# The three components are travel speed, lateral intent and roll weight.
+func track_motion(at:Vector3,side:Vector3,dt:float,snap:bool)->void:
+	var moving=actors.get(lead)
+	var goal:=Vector3.ZERO
+	if moving and moving.visible and moving.position.distance_squared_to(at)<.64:
+		var v:Vector3=moving.velocity
+		var dive:=.0
+		if moving.rolling:
+			var progress:float=moving.roll_age/moving.ROLL_SECONDS
+			dive=sin(PI*progress)
+			v=moving.roll_vector.normalized()*lerpf(3.1,5.65,dive)
+		var speed:=v.length()
+		goal=Vector3(smoothstep(1.86,5.58,speed),clampf(side.dot(v)/4.,-1.,1.),dive)
+	if snap:
+		tracking=goal
+		tracking_rate=Vector3.ZERO
+		sprint_fov_weight=goal.x
+		return
+	var t:=clampf(dt,.0,.12)
+	var freq:=12.6
+	var decay:=exp(-freq*t)
+	var error:=tracking-goal
+	var gain:=tracking_rate+freq*error
+	tracking=goal+(error+gain*t)*decay
+	tracking_rate=(tracking_rate-freq*t*gain)*decay
+	# The lens breathes out after the shoulders have started accelerating.
+	sprint_fov_weight=lerpf(sprint_fov_weight,tracking.x,1.-exp(-t*(6.5 if tracking.x>sprint_fov_weight else 3.9)))
+
 func frame_orbit(at: Vector3,dt: float,immediate:=false) -> void:
 	orbit_input(dt)
 	# Turn on an arc. Lerp between opposite camera positions used to pass
@@ -449,8 +498,10 @@ func frame_orbit(at: Vector3,dt: float,immediate:=false) -> void:
 	var gain:=1. if snap else 1.-exp(-18.*dt)
 	sight_yaw=lerp_angle(sight_yaw,yaw,gain)
 	var forward:=Vector3(sin(sight_yaw),0.,cos(sight_yaw))
-	var focus:=at+Vector3.UP*1.19
-	var length:=clampf(distance,2.65,5.75)
+	var side:=Vector3(forward.z,.0,-forward.x)
+	track_motion(at,side,dt,snap)
+	var focus:=at+Vector3.UP*(1.128-.168*tracking.z-.041*tracking.x)
+	var length:=clampf(distance+.11*tracking.x,2.65,5.75)
 	var chosen:=above_party(at,forward,length,dt,snap) if clear_party else pitch
 	var angle:=lerpf(sight_pitch,chosen,gain)
 	var arm: Vector3
@@ -465,8 +516,11 @@ func frame_orbit(at: Vector3,dt: float,immediate:=false) -> void:
 	sight_pitch=angle
 	sight_length=minf(length,lerpf(sight_length,length,1. if snap else 1.-exp(-6.*dt)))
 	var eye:=focus+arm*sight_length
-	var shoulder:=Vector3(cos(sight_yaw),0.,-sin(sight_yaw))*.19
-	frame(eye,focus+shoulder,48.,dt,true,false)
+	var clearance:=smoothstep(2.55,3.39,sight_length)*(1.-smoothstep(.45,1.05,angle))
+	var side_room:=.18+clearance*(.131+.074*tracking.x+.29*tracking.y)
+	var lead_room:=Vector3.UP*(.091*tracking.x+.043*tracking.z)
+	var lens:=46.25+5.1*sprint_fov_weight+1.08*tracking.z
+	frame(eye,focus+side*side_room+lead_room,lens,dt,true,false)
 
 func frame(eye: Vector3,focus: Vector3,lens: float,dt: float,immediate:=false,directed:=true) -> void:
 	directed_frame=directed and not manual_camera
@@ -480,9 +534,17 @@ func frame(eye: Vector3,focus: Vector3,lens: float,dt: float,immediate:=false,di
 
 func render(dt: float) -> void:
 	if frozen: return
+	var grade:=picture.material as ShaderMaterial
+	if grade and grade.shader==LENS and (grade!=last_grade or grade_level!=quality):
+		last_grade=grade
+		grade_level=quality
+		grade.set_shader_parameter("quality",quality)
+	if orchard:orchard.season.frame(camera,quality)
 	if public_gallery: public_gallery.refresh(Vector3.ZERO,quality,dt,camera)
 	elapsed+=dt
 	if actors.has(lead): silhouette.expose(actors[lead].position,dt)
+	contact.update(actors,camera,quality,location=="wedding")
+	if river_view:river_view.update(self,dt)
 	var now:=Time.get_ticks_usec()
 	var seconds:=(now-last_sample)*.000001
 	if last_sample and seconds>0.:

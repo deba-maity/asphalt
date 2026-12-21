@@ -8,11 +8,15 @@ const TEXTURES={
 	"timber":"mango-bark","saffron":"saffron-silk","teal":"jade-brocade",
 	"vermilion":"pomegranate","marble":"paving","river":"river-stone","jali":"lotus-screen"
 }
-const DETAILED=["House","Manor","Mango","Fig","Silks","Pots","Sweets","Flowers"]
+const DETAILED=["Lamp","Nymphaea","Rock","Spur","Scarp","Crag","House","Manor","Mango","Fig","Silks","Pots","Sweets","Flowers"]
 const LANDMARKS=["House","Manor","Fig","Mango","Tower","Dome","Arch"]
 const POLES=["Leaf","River","Lotus","Sun"]
-const SMALL=["Bed","Urn","Lamp","Rock","Rails","Step","Grass","Shoal","Pad","Rushes"]
+const SMALL=["Bed","Urn","Lamp","Rock","Rails","Step","Grass","Shoal","Pad","Rushes","Verge","Thicket"]
+var grove:=preload("res://mithila/space/promise/grove.gd").new()
+var brass:=preload("res://mithila/space/promise/bronze.gd").new()
 var paint:=ShaderMaterial.new()
+var studied:ShaderMaterial
+var architecture:Resource
 var rows: Array=[]
 var previous:=Vector3.INF
 var direction:=Vector3.ZERO
@@ -21,33 +25,60 @@ var width:=-1.
 var lod_radius:=31.
 
 func surfaces(files,sunset: float) -> void:
+	brass.ink.set_shader_parameter("dusk",sunset)
 	paint.shader=FINISH
 	paint.set_shader_parameter("sunset",sunset)
 	for k in TEXTURES:
 		var path: String=files.BASE+TEXTURES[k]+".webp"
 		paint.set_shader_parameter(k,load(path))
 
-func mesh_for(root: Node3D,src: MeshInstance3D,count: int) -> MultiMesh:
-	var mesh:=src.mesh.duplicate() as ArrayMesh
-	for k in mesh.get_surface_count():mesh.surface_set_material(k,src.get_active_material(k))
+func interiors(cache:Dictionary,files)->void:
+	architecture=cache[files.STONEWORK]
+	studied=paint.duplicate() as ShaderMaterial
+	studied.set_shader_parameter("under_eaves",true)
+	studied.set_shader_parameter("sky_visibility",cache[files.FORESHADE])
+
+func mesh_for(root: Node3D,src: MeshInstance3D,count: int,kind:String,botanical:bool) -> MultiMesh:
+	var mesh:ArrayMesh
+	if kind in ["Lamp","LampFar"]:
+		mesh=brass.model(kind)
+	elif architecture and architecture.has_meta(kind):
+		var base:ArrayMesh=architecture.get_meta(kind)
+		mesh=base.duplicate() as ArrayMesh
+		mesh.surface_set_material(0,studied)
+	elif botanical:
+		mesh=grove.model(kind,src)
+	else:
+		mesh=src.mesh.duplicate() as ArrayMesh
+		for k in mesh.get_surface_count():mesh.surface_set_material(k,src.get_active_material(k))
 	var batch:=MultiMesh.new()
 	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.use_colors=botanical
+	batch.use_custom_data=botanical
 	batch.mesh=mesh
 	batch.instance_count=count
+	# Explicit white preserves each surface’s vertex colours in WebGL
+	# when the instance also carries custom species data.
+	if botanical:
+		for k in count:batch.set_instance_color(k,Color.WHITE)
 	batch.visible_instance_count=0
 	var group:=MultiMeshInstance3D.new()
 	group.multimesh=batch
 	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	group.lod_bias=.67
+	if kind.trim_suffix("Far") in ["Fig","Mango","Arch","House","Manor","Basin","Ferry","Rock","Spur","Crag","Scarp","Shoal","Tower","Step","Hedge","Weir"]:
+		group.layers|=4
 	root.add_child(group)
 	return batch
 
 class Row:
 	var source: Array
+	var growth:=PackedColorArray()
 	var body: MultiMesh
 	var far: MultiMesh
 	var radius:=.0
 	var cut:=.0
+	var detail_limit:=1.
 	var tree:=false
 	var post:=false
 	var room_for_crown:=false
@@ -58,6 +89,7 @@ class Row:
 	func rebuild(eye: Vector3,front: Vector3,half_view: float,lod: float,level: int,subject: Vector3) -> void:
 		var full_count:=0
 		var far_count:=0
+		lod*=detail_limit
 		var reach:=cut*(1. if level==0 else (1.13 if level==1 else 1.29))
 		for i in source.size():
 			var pose: Transform3D=source[i]
@@ -93,11 +125,13 @@ class Row:
 			if has_far and xz_squared>lod*lod:
 				if far_indices[far_count]!=i:
 					far.set_instance_transform(far_count,pose)
+					if not growth.is_empty():far.set_instance_custom_data(far_count,growth[i])
 					far_indices[far_count]=i
 				far_count+=1
 			else:
 				if near_indices[full_count]!=i:
 					body.set_instance_transform(full_count,pose)
+					if not growth.is_empty():body.set_instance_custom_data(full_count,growth[i])
 					near_indices[full_count]=i
 				full_count+=1
 		if body.visible_instance_count!=full_count:body.visible_instance_count=full_count
@@ -108,18 +142,30 @@ func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void
 	row.source=poses
 	row.tree=kind in ["Fig","Mango"]
 	row.post=view.clear_party and kind in POLES
-	row.body=mesh_for(root,pieces[kind],poses.size())
+	row.growth=grove.colours(kind,poses)
+	row.body=mesh_for(root,pieces.get(kind),poses.size(),kind,not row.growth.is_empty())
 	row.near_indices.resize(poses.size())
 	row.near_indices.fill(-1)
 	row.has_far=kind in DETAILED
 	if row.has_far:
-		row.far=mesh_for(root,pieces[kind+"Far"],poses.size())
+		row.far=mesh_for(root,pieces.get(kind+"Far"),poses.size(),kind+"Far",not row.growth.is_empty())
 		row.far_indices.resize(poses.size())
 		row.far_indices.fill(-1)
 		view.environment_meshes+=1
-	var extent: Vector3=pieces[kind].get_aabb().size
+	var extent: Vector3=row.body.mesh.get_aabb().size
 	row.radius=4.6+extent.length()*.72
 	row.cut=83. if kind in LANDMARKS else (38. if kind in SMALL else 58.)
+	if kind in ["Spur","Scarp","Crag"]:row.cut=64.
+	if kind=="Lamp":row.detail_limit=.52
+	if kind=="Nymphaea":
+		row.cut=21.
+		row.detail_limit=.294
+	if kind in ["Spur","Scarp","Crag","Rock"]:row.detail_limit=.673
+	if kind in ["Cascade","Relief"]:row.cut=43.
+	if kind=="Verge":row.cut=22.
+	if kind=="Thicket":row.cut=35.
+	if kind=="Hedge":row.cut=73.
+	if kind in ["ArchVine","Climber"]:row.cut=32.
 	if kind in ["Step","Weir","Flag","Ring","Basin","Fountain","Flowers"]:row.cut=67.
 	rows.append(row)
 	view.environment_meshes+=1

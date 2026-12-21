@@ -49,14 +49,20 @@ void travel(float weight,float cycle,float wave,vec4 mask,inout vec3 v,inout vec
 	float beat=cos(12.56637*cycle);
 	float step_side=sin(6.283185*cycle);
 	float across=.028*step_side;
-	float turn=wave*(.111*high-.064*carry);
+	float loaded=(trade==0||trade==1||trade==2)?1.:0.;
+	float turn=wave*(.149*high-.074*carry)*(1.-.54*loaded);
 	vec3 d=vec3(across*carry-turn*v.z,.017*(1.-beat)*carry,turn*v.x);
+	// Keep the arms near a carried vessel. Its weight shifts the body
+	// over the supporting leg and damps the bounce at the shoulders.
+	d.y-=loaded*.026*high;
+	d.x+=loaded*.014*step_side*high;
+	d.z+=high*(.042-.072*loaded-.017*beat);
 	// Keep the stance narrower in motion, letting the fabric swing
 	// across the two legs rather than splitting down the middle.
 	d.x-=leg*v.x*.277;
 	d.z+=leg*foot.x+leg*(1.-ankle)*.079*foot.z;
 	d.y+=leg*foot.y+ankle*(v.z+.016)*(.12*(1.-foot.z)*foot.x-.28*foot.z);
-	d.z-=arm*wave*sign(v.x)*.132;
+	d.z-=arm*wave*sign(v.x)*(.164-.136*loaded);
 	d.y+=arm*wave*wave*.021;
 	v+=weight*d;
 	normal.xz+=weight*turn*vec2(-normal.z,normal.x);
@@ -75,7 +81,9 @@ void vertex() {
 	float cycle=INSTANCE_CUSTOM.g;
 	float wave=cos(6.283185*cycle);
 	float strain=anticipation(recollection,seed);
-	float t=work_cycle(now,solemn,seed,moving,wave,strain);
+	float dye_slot=INSTANCE_CUSTOM.r*15.;
+	float welcome=clamp((fract(dye_slot)-.063)/.866,0.,1.);
+	float t=work_cycle(now,solemn,seed,moving,wave,strain,trade,welcome);
 	float phase=3.*t;
 	// Each frame contains a complete skinned pose. Smooth starts and stops,
 	// with tangent continuity through the middle two samples.
@@ -124,12 +132,13 @@ void vertex() {
 		glance*=smoothstep(-.38,.33,dot(toward,MODEL_MATRIX[2].xz));
 		float notice=.5+.5*sin(.997*now+seed*19.);
 		glance*=smoothstep(.14,.84,notice)*smoothstep(.1,.34,seed);
-		float yaw=.078*sin(.81*now)+glance*.544*dot(toward,MODEL_MATRIX[0].xz);
+		float yaw=.112*sin(.81*now)+glance*.544*dot(toward,MODEL_MATRIX[0].xz);
 		float tilt=.069*shock-.065*settle+.023*sin(1.41*now+seed);
 		// The reader checks the leaves. Others look at what they hold
 		// or at a neighbour, returning briefly to the approaching player.
 		float inspect=trade==2?.233:((trade==0||trade==5)?.106:.046);
-		tilt+=inspect*(1.-moving)*(1.-glance)*(.3+.7*t)+.09*strain;
+		tilt+=inspect*(1.-moving)*(1.-max(glance,welcome))*(.3+.7*t)+.09*strain;
+		tilt+=welcome*(trade==3?.15:(trade==4?.086:-.069));
 		float weight=smoothstep(1.385,1.535,VERTEX.y)*turn_limit;
 		weight*=1.-smoothstep(.151,.266,length(VERTEX.xz));
 		// Small-angle rotation in the visitor's own axes.
@@ -153,6 +162,9 @@ void vertex() {
 	if(trade!=4){
 		VERTEX.x+=support*.031*sin(.781*now+seed*7.6);
 		VERTEX.z+=support*(.019*cos(.869*now)+.094*strain);
+		float bow=welcome*support*(trade==3?.143:(trade==6?.084:.035));
+		VERTEX.yz+=vec2(-VERTEX.z,VERTEX.y-.861)*bow;
+		axis.yz+=vec2(-axis.z,axis.y)*bow;
 	}
 	vec3 n=normalize(MODEL_NORMAL_MATRIX*axis);
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -166,7 +178,7 @@ void vertex() {
 	vec3 light=mix(sky,vec3(1.207,1.13,1.052),key);
 	vec3 evening=vec3(.604,.637,.723)+vec3(.583,.288,.116)*lamp;
 	light=mix(light,evening,twilight);
-	vec3 dye=silks[int(clamp(floor(INSTANCE_CUSTOM.r*14.+.5),0.,14.))];
+	vec3 dye=silks[int(clamp(floor(dye_slot),0.,14.))];
 	vec3 base=COLOR.rgb;
 	cloth_type=floor(COLOR.a*8.+.5);
 	if(cloth_type>4.5) {
@@ -177,6 +189,14 @@ void vertex() {
 		base*=mix(vec3(.891,.74,.61),vec3(1.,.971,.914),seed);
 	}else if(cloth_type<1.5){
 		base*=mix(vec3(.83,.799,.823),vec3(1.071,1.094,1.128),seed);
+	}
+	if((trade==0 || trade==3 || trade==6) && cloth_type<1.5) {
+		// Return a little sky to the face and the underside of the jaw.
+		// On the coarse mesh each corner can light most of one eyelid.
+		float face=smoothstep(1.28,1.53,VERTEX.y);
+		vec3 fill=mix(vec3(1.054,1.026,1.009),vec3(.913,.806,.769),twilight);
+		light=mix(light,fill,.42*face);
+		base*=1.+.092*face;
 	}
 	paint=base*light*(.62+.38*smoothstep(.0,.49,VERTEX.y));
 	vec3 half_angle=normalize(v+mix(sun,fire,twilight));
@@ -198,6 +218,25 @@ void fragment(){
 	if(cloth_type==1.){
 		vec3 colour=texture(portrait,UV).rgb;
 		vec3 neck=vec3(collar.g,collar.b,collar.b*.654);
+		if(trade==0 || trade==3 || trade==6){
+			// The close and far visitors use one UV chart. Keep the
+			// forehead mark and the eyelids on their animated vertices.
+			vec2 q=vec2(abs(UV.x-.5),UV.y);
+			vec2 lips=vec2(q.x,q.y-.404)*vec2(19.,49.);
+			vec2 lid=(q-vec2(.066,.309))/vec2(.044,.019);
+			vec2 cheek=(q-vec2(.074,.344))/vec2(.057,.042);
+			float soften=exp(-dot(lid,lid))*.47+exp(-dot(cheek,cheek))*.22;
+			colour=mix(colour,neck*vec3(1.108,1.005,.986),soften);
+			colour*=1.+vec3(.087,-.147,-.169)*(1.-smoothstep(.42,1.13,length(lips)));
+			vec2 mark=(q-vec2(.0,.2308))/vec2(.0057,.0063);
+			float edge=clamp(fwidth(mark.y),.17,1.4);
+			float dot_radius=length(mark);
+			colour=mix(colour,vec3(.531,.041,.028),1.-smoothstep(1.-edge,1.+edge,dot_radius));
+			vec2 iris=(UV-vec2(.26355,.9324))/vec2(.05628,.0571);
+			float scale=clamp(length(fwidth(iris)),.084,1.32);
+			float glint=1.-smoothstep(.035,.063+.39*scale,length(iris-vec2(.061,-.087)));
+			colour+=vec3(.67,.58,.43)*glint*(1.-smoothstep(.32,1.18,scale));
+		}
 		c*=mix(neck,colour,collar.r);
 	}
 	if(cloth_type>=5.){
@@ -205,6 +244,26 @@ void fragment(){
 		vec2 fade=1.-smoothstep(vec2(.26),vec2(.58),fwidth(loop));
 		vec2 stitches=cos(loop*6.283185)*fade;
 		c*=1.+dot(stitches,vec2(.064,.042));
+		if(cloth_type==7. && (trade==0 || trade==3 || trade==6)){
+			float edge=(UV.x-.5)*(trade==3?1.:-1.);
+			float span=trade==6?.020:.028;
+			float turn=(trade==0?.028:.055)+(trade==3?.073:.127)*(1.-UV.y)*(1.-UV.y);
+			float u=abs(edge-turn);
+			float aa=clamp(.62*fwidth(edge),.001,.041);
+			float inside=smoothstep(.018,.05,UV.y)*(1.-smoothstep(.84,.939,UV.y));
+			float overlap=1.-smoothstep(span-aa,span+aa,u);
+			float trim=1.-smoothstep(.001,.002+aa,abs(u-span*.61));
+			vec3 border=mix(c*vec3(.61,.55,.68),vec3(.93,.73,.418),trim);
+			c=mix(c,border,inside*overlap);
+			float rows=trade==6?2.:3.;
+			float hem=UV.y*(trade==6?9.:12.);
+			float stripe=abs(fract(hem*rows)-.5);
+			float room=clamp(fwidth(hem)*rows*.53,.006,.32);
+			float gilt=1.-smoothstep(.13-room,.13+room,stripe);
+			vec3 warp_colour=trade==0?vec3(.382,.123,.144):(trade==3?vec3(.046,.205,.271):vec3(.461,.079,.145));
+			vec3 woven=mix(c,warp_colour,.74);
+			c=mix(c,mix(woven,vec3(.973,.715,.309),gilt*.87),1.-smoothstep(.89,1.,hem));
+		}
 		if(cloth_type!=6.){
 			// Block-printed lozenges between a pair of gilt threads. Reduce
 			// to a single quiet band when the design spans less than a pixel.

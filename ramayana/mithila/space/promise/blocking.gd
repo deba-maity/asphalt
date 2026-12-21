@@ -433,12 +433,13 @@ func frame_scene(dt: float) -> void:
 		if principal.size()>2: midpoint=midpoint.lerp(cast[principal[2]].position,.16)
 		focus=midpoint+Vector3.UP*(1.21+.073*t)
 		eye=midpoint+across*(3.62-.43*t+clampf(h.distance_to(l)-1.6,0.,1.86))+.61*gaze+Vector3.UP*1.58
-		fov=36.8
+		eye+=gaze*(.43*t-.21)
+		fov=36.8-1.13*t
 	else:
 		var height: float=clampf(subject.eye_position().y,1.37,1.78)
 		focus=h+Vector3.UP*(height-.185)+.13*gaze
 		eye=h+gaze*(1.56-.19*t)+across*(.87+.115*t)+Vector3.UP*(height+.054-.041*t)
-		fov=31.2
+		fov=30.8-2.82*t
 		if speech=="lakshmana" and walk.target.scene in ["ford","choice","reunion","shade","pool","lotus","household"]:
 			focus+=.109*gaze-Vector3.UP*.044
 			eye+=across*.42+gaze*.24
@@ -454,7 +455,7 @@ func frame_scene(dt: float) -> void:
 	# During a cut keep the leading face in focus. Establishing shots
 	# and wide two-shots retain both characters and their surroundings.
 	var frame_width:=.0
-	if view.quality==2 and not group and not paired:
+	if view.quality>=1 and not group and not paired:
 		var rack:=smoothstep(.0,.38,walk.line_clock) if walk.line==0 else 1.
 		frame_width=rack*(.919 if fov>30. else 1.126)
 	portrait.rack(view,subject.eye_position(),frame_width)
@@ -531,6 +532,8 @@ func update(dt: float,initial:=false) -> void:
 		person.spoken_line=-1
 		var resting:bool=wish.length()<.51
 		var attention:Vector3=hero.eye_position() if resting else Vector3.INF
+		if walk.phase=="roam":
+			person.response.companion.notice(person,id,hero,cast,companions,invited,walk.area,amount)
 		if resting and id in ["janaka","dasharatha"]:
 			var tick:float=walk.clock+(1.16 if id=="janaka" else .0)
 			if sin(.73*tick)>.08:
@@ -601,6 +604,7 @@ func while_speaking(dt: float) -> void:
 		var offset: Vector3=mark_positions.get(id,person.position)-person.position
 		var line: int=walk.line
 		person.spoken_line=-1
+		person.response.cue(id,walk.target.scene,line,speech,"",speech_at,voice)
 		if id!="rama" and offset.length()>.13 and arrival<2.62:
 			person.walk(offset.normalized()*minf(offset.length()*2.47,1.63),dt,walk.paths.LIMITS,walk.clock,voice if leading else {},speech_at,gaze)
 		else:

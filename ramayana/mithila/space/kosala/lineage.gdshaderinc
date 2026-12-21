@@ -4,6 +4,8 @@
 uniform bool sculpted=false;
 uniform vec4 face_shape=vec4(0.); // jaw, cheeks, nose, chin
 uniform vec4 expression_lines=vec4(0.); // years, brow, temple, forehead mark
+// Eyelid opening, outer canthus lift, nasal width and mouth width.
+uniform vec4 likeness=vec4(0.);
 uniform vec3 skin_filter=vec3(1.);
 
 vec3 facial_structure(vec3 p){
@@ -20,6 +22,50 @@ vec3 facial_structure(vec3 p){
 	q.x*=1.+front*(face_shape.x*jaw*flank+face_shape.y*cheek*flank+expression_lines.z*temple*flank);
 	q.y-=front*(chin*face_shape.w+flank*cheek*expression_lines.x*.0024);
 	q.z+=front*(mid*bridge*face_shape.z+flank*cheek*face_shape.y*.049+mid*chin*face_shape.w*.56+brow*expression_lines.y);
+	if(videha){
+		// Keep the eyelash geometry and the iris on the same moving surface.
+		// Use smooth weights across each anatomical boundary. The bases of
+		// the ears, the jewellery and the collar retain their exact fit.
+		vec2 around=vec2(abs(p.x)-corneal_centre.x,p.y-corneal_centre.y);
+		vec2 disc=around/vec2(.032,.021);
+		float eyes=exp(-dot(disc,disc))*smoothstep(.049,.084,p.z);
+		float inner=smoothstep(.0,.019,abs(p.x));
+		q.y+=eyes*(likeness.x*around.y+likeness.y*around.x*inner);
+		q.x+=eyes*likeness.x*.34*sign(p.x)*inner*around.x;
+		q.z+=eyes*likeness.x*.012;
+		q.y+=inner*brow*front*(around.x*likeness.y*.49+likeness.x*.004);
+		vec2 nose=vec2(p.x/.016,(p.y-(princess?.061:.049))/.013);
+		vec2 lips=vec2(p.x/.029,(p.y-(princess?.033:.024))/.013);
+		float wings=exp(-dot(nose,nose))*smoothstep(.089,.108,p.z);
+		float mouth=exp(-dot(lips,lips))*smoothstep(.066,.099,p.z);
+		q.x+=p.x*(wings*likeness.z+mouth*likeness.w);
+		q.y+=mouth*(.0015+.075*(p.y-.024))*inner;
+		if(princess){
+			// Blend the central lip to the lifting corners in three-quarter
+			// views. Raise the lower cheek slightly with the mouth.
+			vec2 corner=vec2((abs(p.x)-.027)/.016,(p.y-.032)/.022);
+			float pad=exp(-dot(corner,corner))*smoothstep(.069,.104,p.z);
+			q.y+=.00217*mouth*(1.-inner)+.00038*pad;
+			q.z+=.00023*mouth+.00093*pad;
+			q.x-=p.x*.018*pad;
+		}else{
+			// Each performance uses the same set of phonemes, so shape the
+			// working lips, lining and teeth together. Blend from the chin
+			// through the cheeks without moving the neck or lobes.
+			float years=expression_lines.x;
+			float fullness=1.-years;
+			vec2 smile=vec2((abs(p.x)-.032)/.011,(p.y-.023)/.017);
+			float tip=exp(-dot(smile,smile))*smoothstep(.059,.092,p.z);
+			float narrow=1.-smoothstep(.015,.043,abs(p.x));
+			q.y+=mouth*narrow*(.00079-.00063*years);
+			q.y+=tip*(.0037*fullness-.0006*years+likeness.y*.009);
+			q.z+=mouth*(-.00064*fullness+.0002)+tip*.00138;
+			q.z+=cheek*flank*front*(.0008+.0019*fullness);
+			q.y+=cheek*flank*front*(.0024*fullness-.0014*years);
+			q.y+=inner*brow*front*expression_lines.y*.67;
+		}
+		q.z-=wings*likeness.z*.006+mouth*likeness.w*.01;
+	}
 	return q;
 }
 
@@ -38,8 +84,8 @@ vec3 finish_complexion(vec3 base,vec3 p,float grain){
 		c*=1.-frontal*years*(.13*orbital+.164*fold+.052*lines*f-.115*grain);
 	}
 	float mark=expression_lines.w;
-	if(mark>0.){
-		float y=p.y-(videha?.105:.116);
+	if(mark>0. && !videha){
+		float y=p.y-.116;
 		vec2 mark_pos=vec2(x,y)/vec2(.0041,.0045);
 		if(mark>=2.)mark_pos=vec2(x,y)/vec2(.0023,.014);
 		float circle=length(mark_pos);

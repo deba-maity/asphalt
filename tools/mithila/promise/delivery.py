@@ -22,7 +22,7 @@ SUFFIX = '-compact' if COMPACT else ''
 ROOT = BASE / ('exports/ramayana-stream' if COMPACT else 'exports/ramayana-web-mithila')
 OUT = BASE / ('exports/ramayana-pages'+SUFFIX)
 ART = BASE / 'ramayana/mithila/art'
-TAG = ('title','road','festival','assembly','kosala')
+TAG = ('title','road','festival','assembly','kosala','dandaka')
 CONFIG = re.compile(r'const GODOT_CONFIG = (.*?);')
 ROAD = """
 river-gate.glb river-cane.glb river-herbs.webp river-stone.webp
@@ -44,6 +44,7 @@ chapter-goldwork-normal.webp bow-thunder.ogg
 
 def where(path):
     name=path.rsplit('/',1)[-1]
+    if name.startswith(('dandaka-','dandaka.')):return 5
     if name.startswith(('promise-kosala-','kosala-','kosala.','empty-throne.')):return 4
     if name.endswith(('-expressions.scn','-groom.res')):
         if name.startswith(('road-','vishvamitra-','lakshmana-')):return 1
@@ -138,7 +139,7 @@ def previous_packs():
 
 def retire_packs(previous, current):
     for name in previous.keys() - current:
-        if not re.fullmatch(r'packs/(?:engine|road|title|assembly|festival|kosala)-[0-9]+\.bin', name):
+        if not re.fullmatch(r'packs/(?:engine|road|title|assembly|festival|kosala|dandaka)-[0-9]+\.bin', name):
             continue
         path = OUT/name
         if (path.is_file() and not path.is_symlink() and path.resolve().parent == OUT.resolve()/'packs'

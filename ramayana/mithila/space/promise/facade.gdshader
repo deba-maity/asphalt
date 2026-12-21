@@ -12,6 +12,9 @@ uniform sampler2D vermilion : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D marble : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D river : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D jali : source_color,filter_linear_mipmap,repeat_disable;
+uniform bool under_eaves=false;
+uniform sampler2D sky_visibility:filter_linear_mipmap,repeat_disable;
+varying flat vec4 face_weights;
 varying flat int layer;
 varying vec3 pigment;
 varying float haze;
@@ -19,6 +22,11 @@ varying vec3 grazing;
 varying vec2 soleil;
 varying float warm_metal;
 void vertex(){
+	// Four possible orientations on the street grid. Each channel has
+	// the same skylight but a separate sun direction behind the eaves.
+	vec2 axis=normalize(MODEL_MATRIX[2].zx);
+	vec4 directions=max(vec4(.0),vec4(axis,-axis));
+	face_weights=directions/max(.001,dot(directions,vec4(1.)));
 	vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	projected=project_shadow(w);
@@ -27,8 +35,8 @@ void vertex(){
 	float key=smoothstep(-.317,.888,dot(n,sun));
 	soleil=(VIEW_MATRIX*vec4(sun,0.)).xy;
 	grazing=vec3(w.y,smoothstep(13.,32.,distance(CAMERA_POSITION_WORLD,w)),abs(dot(n,eye)));
-	vec3 shade=mix(vec3(.482,.495,.564),vec3(.836,.888,.963),n.y*.5+.5);
-	vec3 light=mix(shade,vec3(1.13,1.06,.96),key);
+	vec3 shade=mix(vec3(.352,.408,.533),vec3(.742,.851,.971),n.y*.5+.5);
+	vec3 light=mix(shade,vec3(1.166,1.075,.943),key);
 	float slot=COLOR.a*255.;
 	layer=int(floor(slot*.05));
 	warm_metal=.0;
@@ -69,5 +77,12 @@ void fragment(){
 	float footprint=(1.-grazing.y)*smoothstep(.138,.42,grazing.z);
 	tile*=1.+contrast*detail*footprint;
 	vec3 local=pigment*tile+vec3(.956,.743,.416)*warm_metal*(1.-.54*sunset);
+	if(under_eaves){
+		float depth=dot(texture(sky_visibility,UV2),face_weights);
+		float dusk_light=1.-.42*sunset;
+		float influence=mix(.92,.36,grazing.y)*dusk_light;
+		vec3 indirect=mix(vec3(.217,.319,.486),vec3(1.168,1.076,1.009),smoothstep(.119,.967,depth));
+		local*=mix(vec3(1.),indirect,influence);
+	}
 	ALBEDO=mix(local*crossing_light(),mix(vec3(.767,.73,.636),vec3(.385,.359,.403),sunset),haze);
 }

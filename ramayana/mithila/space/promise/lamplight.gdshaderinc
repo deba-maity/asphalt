@@ -2,10 +2,12 @@
 // A shared flame frequency affects the floor, silk, portraits and metal.
 uniform float sunset = 0.0;
 uniform bool wedding_fire = false;
+#include "res://mithila/space/kosala/chamber.gdshaderinc"
 float flutter(float t) {
 	return 1.0 + sin(t*8.731)*.052 + sin(t*13.01+.5)*.03 + sin(t*2.315+1.91)*.057;
 }
 vec3 lit_at_dusk(vec3 at,vec3 n,vec3 towards_eye,float t,float gloss){
+	if(chamber_lights.w>.0)return silk_light(at,n,towards_eye,t,gloss,sunset);
 	vec3 ray;
 	float flux;
 	if(wedding_fire){

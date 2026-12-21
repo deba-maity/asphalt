@@ -1,4 +1,5 @@
 extends Control
+const INKWORK=preload("res://mithila/space/promise/screen_ink.gd")
 const SERIF=preload("res://art/Cinzel.ttf")
 const DARK:=Color("102321e8")
 const INK:=Color("0e1b1b")
@@ -49,6 +50,7 @@ func build(journey) -> void:
 func btn(caption: String,callback: Callable,main:=false) -> Button:
 	var b: Button=hud.button(caption,callback,main)
 	b.add_theme_font_size_override("font_size",20 if main else 18)
+	INKWORK.controls(b,walk.touch,main)
 	b.focus_mode=Control.FOCUS_NONE
 	add_child(b)
 	controls.append(b)
@@ -57,6 +59,7 @@ func btn(caption: String,callback: Callable,main:=false) -> Button:
 func set_btn(b: Button,x: float,y: float,w: float,h: float,on: bool,caption: String="") -> void:
 	b.visible=on
 	if not on: return
+	b.mouse_filter=Control.MOUSE_FILTER_IGNORE if modulate.a<.47 or resume_buttons>Time.get_ticks_msec() else Control.MOUSE_FILTER_STOP
 	if not caption.is_empty() and caption!=b.text: b.text=caption
 	b.position=Vector2(x,y)
 	b.size=Vector2(w,h)
@@ -82,6 +85,44 @@ func stamp(previous: String) -> void:
 	done=previous
 	done_age=walk.clock
 
+# "Hide trail" also clears the view after a quiet pause. Any input,
+# a new objective, or a line of speech restores the controls immediately.
+var last_input:=.0
+var resume_buttons:=0
+
+func has_caption()->bool:
+	return walk.toast_clock>0.
+
+func wake_up()->void:
+	last_input=walk.clock
+	if modulate.a<.47:
+		# A browser may deliver a synthetic mouse press after a touch.
+		resume_buttons=Time.get_ticks_msec()+174
+	if modulate.a<1.:modulate.a=1.
+
+func _input(event:InputEvent)->void:
+	if not walk or walk.arrows or walk.director.mode!="travel":return
+	if event is InputEventJoypadMotion and absf(event.axis_value)<.18:return
+	if event is InputEventMouseMotion and event.relative.is_zero_approx():return
+	if modulate.a<.47 and (event is InputEventScreenTouch or event is InputEventMouseButton):
+		# Never trigger an unseen action when a tap wakes the interface.
+		if event.pressed and hits_button(event.position):
+			get_viewport().set_input_as_handled()
+	wake_up()
+
+func settle(can_act:bool)->void:
+	if walk.arrows or walk.phase!="roam" or walk.show_map or not walk.ready_to_play:
+		wake_up()
+		return
+	if can_act or walk.distance<=walk.REACH or has_caption() or walk.clock-done_age<3.:
+		wake_up()
+		return
+	if walk.hero.travelling or walk.hero.rolling or walk.view.hand_drag or walk.view.orbit_finger>=0 or walk.view.move_finger>=0:
+		wake_up()
+		return
+	var amount:=1.-smoothstep(3.25,4.16,walk.clock-last_input)
+	if modulate.a!=amount:modulate.a=amount
+
 func refresh() -> void:
 	if not walk or not is_instance_valid(button_map): return
 	var free: bool=walk.phase=="roam"
@@ -93,6 +134,7 @@ func refresh() -> void:
 		map_texture=null
 	var station:int=walk.nearby_range()
 	var can: bool=free and (station!=0 or (walk.distance<=walk.REACH and walk.options.size()==1)) and not opened
+	settle(can)
 	var h:=71. if walk.touch else 48.
 	set_btn(button_pause,size.x-124,24,100,h,true)
 	set_btn(button_skip,size.x-275,24,142,h,cinema or walk.phase=="reveal" or (walk.phase=="range" and not walk.archery.sluice),("Leave range" if walk.optional_range else "Skip practice") if walk.phase=="range" else "Skip scene")
@@ -178,7 +220,6 @@ func _draw() -> void:
 	if walk.show_map:
 		draw_rect(Rect2(Vector2.ZERO,size),atlas.OCEAN)
 		return
-	if walk.arrows: trail()
 	if not walk.steer_to.is_empty():
 		var ground: Vector3=walk.place(walk.goal)+Vector3.UP*.05
 		if walk.view.camera.is_position_in_frustum(ground):
@@ -187,11 +228,17 @@ func _draw() -> void:
 			draw_circle(dest,3.,MINT)
 	var width:=minf(size.x*.48,548.)
 	var p:=Vector2(28,24)
-	strip(Rect2(p,Vector2(width,91)))
+	INKWORK.wash(self,Rect2(0.,0.,size.x,136.),Color("040c0e8c"),false)
+	var fade_edge:=width+305.
+	var shade:=Color("061115b5")
+	var clear:=Color(shade,.0)
+	draw_polygon(PackedVector2Array([Vector2.ZERO,Vector2(fade_edge,0),Vector2(fade_edge,170),Vector2(0,170)]),
+		PackedColorArray([shade,Color(shade,.30),clear,clear]))
 	text_ink(walk.page_name().to_upper()+"     /     %02d   OF   %02d"%[walk.leg+1,walk.rows.size()],p+Vector2(20,24),15,GOLD,width-32.)
 	var words: String=walk.target.action
 	if walk.options.size()>1 and walk.distance>10:
 		words=walk.target.get("fork","Cross by bridge or stepping stones")
+	draw_string_outline(ThemeDB.fallback_font,p+Vector2(20,56),words,HORIZONTAL_ALIGNMENT_LEFT,width-29.,22,4,Color("060f0f9e"))
 	text_ink(words,p+Vector2(20,56),22,CREAM,width-29.)
 	var portion: float=float(walk.leg)/float(walk.rows.size())
 	draw_line(p+Vector2(21,74),p+Vector2(width-21,74),Color("506159"),2.)
@@ -221,7 +268,7 @@ func _draw() -> void:
 
 func bottom(copy: String) -> void:
 	var w:=minf(774,size.x-518)
-	draw_rect(Rect2((size.x-w)*.5,size.y-78,w,49.),Color("0f201ed9"))
+	INKWORK.wash(self,Rect2(0,size.y-138.,size.x,138.),Color("040e0ddd"),false,true)
 	text_ink(copy,Vector2(size.x*.5,size.y-46),18,CREAM,w-16.,true)
 
 func projected(pos: Vector3) -> Vector2:
@@ -263,35 +310,7 @@ func describe_marker(item:Dictionary,pos:Vector2,distance:float) -> void:
 	draw_rect(Rect2(x-w*.5,y,w,28.),Color("0c1e1ac9"))
 	text_ink(caption,Vector2(x,y+20),16,CREAM,w,true)
 
-func trail() -> void:
-	var last: Vector2=walk.at()
-	var total:=0.
-	var skip:=1.33
-	for p: Vector2 in walk.route:
-		var delta:=p-last
-		var length:=delta.length()
-		while skip<=length:
-			var pt:=last+delta.normalized()*skip
-			var world:=Vector3(pt.x,.057,pt.y)
-			if not walk.view.camera.is_position_behind(world):
-				var q:=projected(world)
-				if q.y>144 and q.y<size.y-89:
-					diamond(q,maxf(3.4,9.-total*.12),GOLD,false)
-			skip+=1.64
-			if total+skip>27.: return
-		skip-=length
-		last=p
-		total+=length
-
 func film() -> void:
-	var mid:=size.x*.5
-	var row: Array=walk.lines[walk.line]
-	draw_rect(Rect2(0,0,size.x,22),Color("07100fee"))
-	draw_rect(Rect2(0,size.y-22,size.x,22),Color("07100fee"))
-	var w:=minf(941.,size.x-316.)
-	var p:=Vector2(mid-w*.5,size.y-136)
-	draw_rect(Rect2(p,Vector2(w,108)),Color("071311ba"))
-	text_ink(row[0],Vector2(mid,p.y+27),18,GOLD,w-16,true,true)
-	draw_multiline_string(ThemeDB.fallback_font,p+Vector2(14,60),row[1],HORIZONTAL_ALIGNMENT_CENTER,w-28.,22,3,CREAM)
-	if walk.acting_clock<2.3:
-		text_ink(walk.target.title,Vector2(37,72),24,CREAM,641.,false,true)
+	var row:Array=walk.lines[walk.line]
+	INKWORK.line(self,row[0],row[1],minf(941.,size.x-316.),true)
+	INKWORK.heading(self,walk.target.title,1.-smoothstep(1.74,2.53,walk.acting_clock))

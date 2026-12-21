@@ -63,7 +63,7 @@ func next() -> void:
 	for actor in speakers:
 		actor.face_acting.cue()
 		var voice:Dictionary=sound.performances.get(clip,{}) if actor==speaker else {}
-		actor.walk_exchange={"voice":voice,"time":.0,"mood":row[4],"focus":Vector3.INF}
+		actor.walk_exchange={"voice":voice,"time":.0,"mood":row[4],"focus":Vector3.INF,"id":walk.view.actors.find_key(actor)}
 
 func tick(dt:float) -> void:
 	if finished or rows.is_empty():return
@@ -83,7 +83,11 @@ func tick(dt:float) -> void:
 		if not speaking:return
 	var player=walk.director.audio.speech
 	var at:float=player.get_playback_position() if player.playing else time
+	var source:String=rows[slot][0].to_lower()
 	for actor in speakers:
+		# Every listener hears this recording. Only the speaker gets
+		# mouth shapes in walk_exchange.
+		actor.response.cue(actor.walk_exchange.id,key,slot,source,rows[slot][4],at,speaker.walk_exchange.voice)
 		var other=speaker if actor!=speaker else speakers[1] if actor==speakers[0] else speakers[0]
 		# A short glance to the side, keeping their eyes on the road
 		# while turning. The companion can be directly behind the lead.

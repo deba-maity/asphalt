@@ -114,10 +114,19 @@ module.exports=async env=>{
   await pause(619);
   console.log('Recovery after '+losses+' failed requests, retained shared packs');
  }
- await click(await state(),/Ayodhya/);
+ const forest=flag('dandaka');
+ await click(await state(),forest?/Dandaka/:/Ayodhya/);
  const begin=await until(s=>s.mode==='travel'&&s.ready&&s.surface?.presented,150000);
  await record(begin,'first-frame');
  const api={...env,record,axis,walk,interact,stop,drag,until,point,click,sec,flag,touchEvent,finger};
+ if(forest){
+    if(begin.scene!=='atri')throw Error('Expected Dandaka, opened '+begin.scene);
+    const active=await page.evaluate(()=>chapters.map(pack=>!!pack?.mounted));
+    if(!active[1]||!active[2]||active[3]||!active[4]||!active[5])throw Error('Unexpected direct-start packs '+active);
+    if(flag('forest-switch'))return require('./forest_switch.cjs')(api);
+    if(flag('inspect-promise')&&opt('list',''))return require('./inspect.cjs')(api);
+    if(!flag('smoke'))throw Error('Use --forest-switch, --smoke or --inspect-promise --list=... with --dandaka');
+ }
  if(flag('inspect-promise')&&flag('welcome-test')){
     // Let Guha walk out first. Approach the person with normal inputs
     // and stop at conversational distance, outside the static camp ring.

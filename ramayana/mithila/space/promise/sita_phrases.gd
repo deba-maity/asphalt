@@ -125,12 +125,14 @@ func ceremony() -> void:
 			var rise:=window(1.94,2.61,3.05,3.74)
 			chest.y=.018*nod
 			inclination=Vector3(.0,.054*nod-.016*rise,.044*rise)
-			response=Vector3(.13*window(.94,1.42,1.56,1.93),.0,.32*rise+.084*nod)
+			var answer:=window(.07,.74,1.18,1.89)
+			response=Vector3(.083*window(.94,1.42,1.56,1.93),-.063*answer,.33*answer+.48*rise+.13*nod)
 		6:
 			# Hold the smile a little past the memory of the noise.
 			var smile:=window(.73,1.47,2.21,3.55)
 			inclination=Vector3(.0,-.025*smile,-.049*smile)
 			chest.y=.018*window(1.97,2.73,3.31,4.34)
+			response.z=.186*smile
 		7:
 			var question:=window(.46,1.22,1.94,3.56)
 			inclination.z=.05*question

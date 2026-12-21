@@ -75,6 +75,10 @@ Toggle trail         G
 Pause                Escape
 Dialogue             Next to advance, Skip scene to move on
 
+For a clear view, select Hide trail and stand still for about four
+seconds away from an action. Move the mouse, press a key or tap the
+screen to bring the controls back. Select Guide to restore the trail.
+
 On a touchscreen, drag on the left side to move. Push all the way
 for a sprint. Tap Roll to roll in the direction of travel. On the right,
 drag to look, double-tap to centre or tap open ground to move. Tap

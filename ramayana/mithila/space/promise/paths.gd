@@ -18,6 +18,7 @@ var past_stones:=false
 
 func build(id: String,layout: Dictionary,mask: int) -> void:
 	area=id
+	preload("res://mithila/space/promise/grove.gd").plant(id,layout)
 	district=layout
 	for shape in layout.solids:
 		var p:=Vector2(shape[0],shape[1])

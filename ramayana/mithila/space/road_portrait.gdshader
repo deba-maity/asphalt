@@ -7,6 +7,8 @@ render_mode unshaded, cull_back;
 uniform bool chased = false;
 uniform bool set_stones = false;
 uniform bool plait_flowers = false;
+uniform bool separate_pendant = false;
+uniform vec3 jewel_tone = vec3(.019,.339,.239);
 varying vec3 position;
 varying vec3 light_normal;
 varying vec3 to_camera;
@@ -14,6 +16,8 @@ varying vec3 fire_response;
 const vec3 SUN = vec3(-.46,.72,.55);
 
 void vertex() {
+	// When a Bell attachment is fitted, collapse only the original drop.
+	if(separate_pendant && COLOR.b<.5)VERTEX=vec3(0.);
 	position=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	light_normal=MODEL_NORMAL_MATRIX*NORMAL;
 	to_camera=CAMERA_POSITION_WORLD-position;
@@ -79,7 +83,7 @@ void fragment() {
 		float diffuse=clamp(.62+.43*dot(n,normalize(SUN)),.17,1.);
 		float daylight=1.-.62*sunset;
 		float glint=(.76*sparkle+.39*pow(bounce,26.))*daylight;
-		vec3 stone=gem<1.5?vec3(.019,.339,.239):vec3(.53,.029,.054);
+		vec3 stone=gem<1.5?jewel_tone:vec3(.53,.029,.054);
 		vec3 band=stone*(.39+.53*diffuse+.73*pow(1.-nv,2.));
 		band+=vec3(.257,.241,.202)*light+vec3(.91,.936,.817)*glint;
 		band+=stone*.281*smoothstep(.34,.89,-r.y);
@@ -91,7 +95,8 @@ void fragment() {
 		if(plait_flowers && gem>3.5){
 			vec3 ivory=vec3(.991,.95,.821)*(.62+.41*diffuse);
 			vec3 calyx=vec3(.085,.254,.116)*(.57+.43*diffuse);
-			room=mix(ivory,calyx,step(4.5,gem))+.061*light;
+			vec3 rose=mix(vec3(.437,.034,.068),vec3(.942,.243,.293),diffuse);
+			room=mix(mix(ivory,calyx,step(4.5,gem)),rose,step(5.5,gem))+.061*light;
 		}
 		room*=.18+.82*COLOR.r;
 	}
