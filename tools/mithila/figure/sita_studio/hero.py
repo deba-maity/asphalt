@@ -1,4 +1,4 @@
-"""Render the original playable Mithila wedding rig from a captured performance.
+"""Render the two playable Sita rigs from a captured performance.
 
 Blender 4.5 LTS background mode. This creates a new empty scene, imports the
 two shipped glTFs, translates game shader masks into Cycles materials and
@@ -44,7 +44,24 @@ def read(path):
     return [o for o in bpy.data.objects if o not in before]
 
 
-body = read(assets / "promise-bride.glb")
+parser = argparse.ArgumentParser()
+parser.add_argument("--name", default="study")
+parser.add_argument("--width", type=int, default=512)
+parser.add_argument("--samples", type=int, default=8)
+parser.add_argument("--yaw", type=float)
+parser.add_argument("--height", type=float, default=0.477)
+parser.add_argument("--final", action="store_true")
+parser.add_argument("--check", action="store_true")
+parser.add_argument("--daylight", action="store_true")
+opt = parser.parse_args(args)
+if opt.check:
+    out = cache / "package-test"
+if Path(opt.name).name != opt.name or opt.width < 1 or opt.samples < 1 or opt.height <= 0:
+    parser.error("Use a plain filename and positive dimensions, sample count and height.")
+
+body_name = "promise-videha.glb" if opt.daylight else "promise-bride.glb"
+scene_name = "Sita-Daylight" if opt.daylight else "Sita"
+body = read(assets / body_name)
 arm = next(o for o in body if o.type == "ARMATURE")
 dress = max((o for o in body if o.type == "MESH"), key=lambda o: len(o.data.vertices))
 head = next(o for o in read(assets / "sita-portrait.glb") if o.type == "MESH")
@@ -73,21 +90,8 @@ def mesh_digest(mesh):
 
 for obj in (dress, head):
     obj["import digest"] = mesh_digest(obj.data)
-parser = argparse.ArgumentParser()
-parser.add_argument("--name", default="study")
-parser.add_argument("--width", type=int, default=512)
-parser.add_argument("--samples", type=int, default=8)
-parser.add_argument("--yaw", type=float, default=24.0)
-parser.add_argument("--height", type=float, default=0.477)
-parser.add_argument("--final", action="store_true")
-parser.add_argument("--check", action="store_true")
-opt = parser.parse_args(args)
-if opt.check:
-    out = cache / "package-test"
-if Path(opt.name).name != opt.name or opt.width < 1 or opt.samples < 1 or opt.height <= 0:
-    parser.error("Use a plain filename and positive dimensions, sample count and height.")
 sc = bpy.context.scene
-sc.name = "Sita | Mithila wedding"
+sc.name = "Sita | Court of Janaka" if opt.daylight else "Sita | Mithila wedding"
 sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"
 sc.render.threads_mode = "FIXED"
@@ -118,16 +122,16 @@ sc.render.image_settings.compression = 30
 sc.display.shading.color_type = "MATERIAL"
 
 # Each capture stores a 3 x 4 matrix per bone, in glTF rest-space metres.
-# The lossless extract contains one wedding beat, so rebuilds require no
+# The lossless extract contains one dialogue beat, so rebuilds require no
 # raw capture archive or game executable. The conversion maps glTF metres
 # to Blender axes before applying the bone offsets to the local rest rig.
-with open(here / "vow.json") as f:
+with open(here / ("witness.json" if opt.daylight else "vow.json")) as f:
     capture = json.load(f)
 sample = capture["sample"]
 joint_names = capture["skeleton"]
 raw = base64.b64decode(capture["matrices"])
 assert hashlib.sha256(raw).hexdigest() == capture["sha256"]
-assert sample[0] == "wedding"
+assert sample[0] == ("janaka" if opt.daylight else "wedding")
 assert len(raw) == 48 * len(joint_names)
 poses = np.frombuffer(raw, dtype="<f").reshape(-1, 4, 3).transpose(0, 2, 1)
 basis = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -145,7 +149,10 @@ assert len(keys) == 29 and set(keys.keys()[1:]) == set(weights)
 for name, weight in weights.items():
     keys[name].value = weight
 arm.name = "01 | Sita | performance rig"
-dress.name = "02 | Bridal sari, veil, ornaments and hair"
+dress.name = (
+    "02 | Court sari, lotus earrings and jasmine" if opt.daylight
+    else "02 | Bridal sari, veil, ornaments and hair"
+)
 head.name = "03 | Sita | portrait and 28 expressions"
 head.data.shape_keys.name = "Mithila | Sita facial performance"
 arm.data.display_type = "OCTAHEDRAL"
@@ -181,7 +188,7 @@ arm["capture"] = capture["source"]
 arm["sample"] = capture["index"]
 arm["clip"] = sample[1]
 arm["time_seconds"] = sample[2]
-for obj, filename in [(dress, "promise-bride.glb"), (head, "sita-portrait.glb")]:
+for obj, filename in [(dress, body_name), (head, "sita-portrait.glb")]:
     obj["glTF source"] = filename
     obj["SHA256"] = hashlib.sha256((assets / filename).read_bytes()).hexdigest()
     obj["imported vertices"] = len(obj.data.vertices)
@@ -344,11 +351,11 @@ def portrait():
         v = eye.vec(
             "SUBTRACT",
             v,
-            (0.26355 - side * 0.012 * 0.05628, 1.0 - (0.9324 + 0.032 * 0.05710), 0.0),
+            (0.26355 - side * 0.026 * 0.05628, 1.0 - (0.9324 + 0.049 * 0.05710), 0.0),
             -1540,
             230,
         )
-        v = eye.vec("MULTIPLY", v, (1.102 / 0.05628, 1.11 / 0.0571, 1.0), -1340, 230)
+        v = eye.vec("MULTIPLY", v, (1.189 / 0.05628, 1.031 / 0.0571, 1.0), -1340, 230)
         radius = eye.vec("LENGTH", v, None, -1130, 210)
         colours = eye.ramp(
             radius,
@@ -435,9 +442,21 @@ def silk(label, cloth, thread, dye, veil=False):
     sep = s.node("SeparateColor", -861, -15, "Woven gold")
     s.link(thread_map, sep.inputs[0])
     mask = sep.outputs[2]
-    copper = s.mix(cloth_colour, dye, 1.0, -846, 433, "MULTIPLY")
+    if opt.daylight:
+        # In court the red channel carries the weave, with a second
+        # dye for the choli. The gold thread keeps its own reflectance.
+        warp = s.node("SeparateColor", -1032, 455, "Warp")
+        s.link(cloth_colour, warp.inputs[0])
+        strength = s.node("Math", -815, 510, "Fibre")
+        strength.operation = "MULTIPLY_ADD"
+        s.link(warp.outputs[0], strength.inputs[0])
+        strength.inputs[1].default_value = 1.15
+        strength.inputs[2].default_value = 0.44
+        cloth_colour = strength.outputs[0]
+        s.mat.diffuse_color = (*dye, 1.0)
+    ground = s.mix(cloth_colour, dye, 1.0, -605, 433, "MULTIPLY")
     thread_colour = s.mix((0.485, 0.159, 0.026), (0.959, 0.595, 0.172), mask, -597, 210)
-    s.input("Base Color", s.mix(copper, thread_colour, mask, -257, 240))
+    s.input("Base Color", s.mix(ground, thread_colour, mask, -257, 240))
     s.input("Metallic", s.mix((0.018, 0.018, 0.018), (0.643, 0.643, 0.643), mask, -251, -95))
     s.input("Roughness", s.mix((0.43, 0.43, 0.43), (0.295, 0.295, 0.295), mask, -527, -126))
     s.bump(mask, 0.00036, 0.43)
@@ -473,10 +492,14 @@ def costume():
     floral.layer_name = "Color"
     flowers.input("Base Color", floral.outputs[0])
     choli = silk(
-        "Silk | Fitted bodice", "sita-choli.webp", "sita-choli-weave.webp", (0.95, 0.534, 0.437)
+        "Silk | Fitted bodice", "sita-choli.webp", "sita-choli-weave.webp",
+        (0.153, 0.012, 0.037) if opt.daylight else (0.95, 0.534, 0.437)
     )
-    sari = silk("Silk | Copper sari", "sita-sari.webp", "sita-sari-weave.webp", (1.241, 1.315, 0.811))
-    veil = silk("Silk | Bridal veil", "kumkum.webp", "sita-veil-weave.webp", (1.35, 1.05, 0.755), True)
+    sari = silk(
+        "Silk | Peacock sari" if opt.daylight else "Silk | Copper sari",
+        "sita-sari.webp", "sita-sari-weave.webp",
+        (0.005, 0.110, 0.123) if opt.daylight else (1.241, 1.315, 0.811)
+    )
     border = Surface("Silk | Woven gold border", (0.703, 0.344, 0.073), 0.39, 0.42, 0.38)
     border.input("Base Color", border.tex(repo / "ramayana/actors/chapter-woven-selvage.webp"))
     border.cloth()
@@ -496,7 +519,10 @@ def costume():
         "Glass": emerald,
         "TiedFlowers": flowers,
     }
-    slots["WeddingVeil"] = veil
+    if not opt.daylight:
+        slots["WeddingVeil"] = silk(
+            "Silk | Bridal veil", "kumkum.webp", "sita-veil-weave.webp", (1.35, 1.05, 0.755), True
+        )
     names = [m.name.split(".")[0] for m in mesh.materials]
     assert set(names) <= slots.keys(), set(names) - slots.keys()
     for i, name in enumerate(names):
@@ -573,7 +599,9 @@ camera_data.lens = 105.0
 camera_data.sensor_fit = "VERTICAL"
 camera_data.sensor_height = 36.0
 distance = opt.height * 105.0 / 36.0
-yaw = radians(opt.yaw)
+# The court and wedding poses turn the head through different arcs.
+# Frame each gaze from the open side without rotating any pose bones.
+yaw = radians(opt.yaw if opt.yaw is not None else (14.0 if opt.daylight else 17.0))
 toward = Vector((-sin(yaw), -cos(yaw), 0))
 right = Vector((cos(yaw), -sin(yaw), 0))
 up = Vector((0, 0, 1))
@@ -630,13 +658,13 @@ for obj in (dress, head):
     assert obj["import digest"] == mesh_digest(obj.data), obj.name
 if opt.final or opt.check:
     out.mkdir(parents=True, exist_ok=True)
-    sc.render.filepath = "//Sita.png"
+    sc.render.filepath = f"//{scene_name}.png"
     note = bpy.data.texts.new("READ ME | Sita")
     note.write(
-        "SITA IN MITHILA\n\nEditable study of the playable wedding rig.\n\n"
-        "The scene contains the complete bridal rig and fitted 28-key head. "
+        "SITA IN MITHILA\n\nEditable study of the playable rig.\n\n"
+        "The scene contains the complete body rig and fitted 28-key head. "
         "The camera shows the bust. Orbit outside the camera for the full figure. "
-        "Select 01 for pose controls, 02 for the bridal materials and 03 for expression keys. "
+        "Select 01 for pose controls, 02 for the costume materials and 03 for expression keys. "
         "Use F12 to render the saved portrait. All used textures are packed.\n\n"
         f"Pose from {sample[1]} at {sample[2]:.3f} seconds, capture {arm['sample']}. "
         "The Cycles materials interpret the original game maps and jewellery IDs. "
@@ -648,8 +676,8 @@ if opt.final or opt.check:
     assert all(i.packed_file for i in packed)
     report("packed", len(packed))
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / "Sita.blend"))
-    sc.render.filepath = str(out / "Sita.png")
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / (scene_name + ".blend")))
+    sc.render.filepath = str(out / (scene_name + ".png"))
 else:
     sc.render.filepath = str(cache / (opt.name + ".png"))
 if not opt.check:

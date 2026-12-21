@@ -137,6 +137,10 @@ func lens(line:int,f:float) -> Array:
 		var at:=king+Vector3(.127,-.151,.0)
 		return [at+Vector3(.955+.472*f,.138-.064*f,-1.948+.131*f),at,27.,5]
 	if f<.61:
-		var at:=queen+Vector3(-.11,-.099,.0)
-		return [at+Vector3(-1.267,.142,-1.39+.277*f),at,30.,6]
+		# Sita turns from the rooftops to Rama. Look along his side of the
+		# rail so the lamps clear her profile until the cut to both of them.
+		var lean:=smoothstep(.0,.61,f)
+		var at:=queen+Vector3(-.008,-.039,.032)
+		var eye:=queen+Vector3(-.891+.019*lean,.024,-.201)
+		return [eye,at,23.66,6]
 	return [mid+Vector3(.294+.32*f,.082,-3.897+.301*f),mid,29.,7]

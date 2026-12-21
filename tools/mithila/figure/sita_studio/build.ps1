@@ -3,6 +3,7 @@ param(
     [Parameter(ParameterSetName='Quick')][switch]$Preview,
     [Parameter(ParameterSetName='Render')][switch]$Check,
     [Parameter(ParameterSetName='Render')][switch]$VerifyOnly,
+    [switch]$Daylight,
     [string]$BlenderPath
 )
 
@@ -27,6 +28,7 @@ function Invoke-SitaBlenderStage {
     param([string]$Script, [string[]]$Options)
     $stdout = Join-Path $cache "studio-build-$Script.log"
     $stderr = Join-Path $cache "studio-build-$Script.err"
+    if ($Daylight -and $Script -eq 'hero') { $Options += '--daylight' }
     $parameters = $common + @('--python', "$source/$Script.py", '--') + $Options
     $result = Start-Process -FilePath $blender -WorkingDirectory $root -ArgumentList $parameters -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     if ($result.ExitCode -ne 0) {
@@ -44,7 +46,8 @@ if ($Preview) {
 }
 
 $mode = if ($Check) { '--check' } else { '--final' }
-$scene = if ($Check) { "$stage/package-test/Sita.blend" } else { 'exports/Portraits/Studio/Sita.blend' }
+$filename = if ($Daylight) { 'Sita-Daylight.blend' } else { 'Sita.blend' }
+$scene = if ($Check) { "$stage/package-test/$filename" } else { "exports/Portraits/Studio/$filename" }
 if (!$VerifyOnly) {
     Invoke-SitaBlenderStage -Script 'hero' -Options @($mode, '--width', '1280', '--samples', '320')
 }

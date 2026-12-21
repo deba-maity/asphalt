@@ -500,6 +500,17 @@ func mithila()->void:
 
 func kosala()->void:
 	match scene:
+		"fabric":
+			if role=="sita" and subject and intent=="smile":
+				# Recall the bow, pause at his father's word, then hear the
+				# bells. Her eyes leave the cloth ahead of the first smile.
+				var glance:=window(.02,.38,.65,1.29)
+				var bow:=window(.71,1.84,2.76,3.72)
+				var bells:=window(4.33,5.29,6.43,6.94)
+				eyes.y+=.036*bow+.044*bells-.156*glance
+				neck.x+=.049*glance
+				neck.z=.137*bow+.092*bells
+				expression.z+=.293*bow+.311*bells
 		"home","king":
 			if intent in ["recall","smile"] or (scene=="king" and line==0):
 				var recall:=window(.23,.699,1.13,1.69)

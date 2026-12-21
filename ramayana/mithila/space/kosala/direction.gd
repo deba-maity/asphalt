@@ -270,7 +270,24 @@ func play(group,dt:float) -> void:
 			elif id=="dasharatha":mood="loss"
 			elif w.line<5:mood=["tender","loss","alarm","resolve","loss"][w.line]
 		if scene=="mother" and id=="kausalya" and w.line<2:mood="loss"
-		if scene=="wife" and id=="sita" and w.line in [0,1,3,4]:mood="resolve"
+		if scene=="wife" and id=="sita":
+			# She remembers their wedding, challenges him, then takes his hand.
+			if w.line==0:mood="resolve"
+			elif leading:
+				match beat:
+					"ask":
+						mood="tender"
+						# The glance at her hands leads the bow.
+						interest.y+=.035-.282*actor.response.window(.04,.242,.455,.803)
+					"firm":
+						mood="resolve"
+						interest.y+=.035-.274*actor.response.window(.28,.601,1.12,1.53)
+					"vow":
+						mood="vow"
+						# Lift her chin to meet Rama's gaze without pushing
+						# either pupil past the moving upper lid.
+						interest.y+=.092
+		if scene=="fabric" and id=="sita" and leading and beat=="smile":mood="vow"
 		if scene=="farewell" and id=="dasharatha":mood="loss"
 		if scene in ["meeting","rites","ashes"] and (scene!="meeting" or w.line>1):mood="loss"
 		if scene=="mercy":

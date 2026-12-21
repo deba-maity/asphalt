@@ -192,5 +192,26 @@ void fragment() {
 		shell=veil*(.39+.61*veil);
 		incident=mix(twilight,twilight*vec3(1.115,1.056,.914),sunset*.66);
 	}
+	if(temple_curls) {
+		// The parting on the uncovered crown carries a half-blue
+		// marker. Taper its visible scalp into the auburn roots.
+		float part=smoothstep(.221,.495,COLOR.b)*(1.-smoothstep(.5,.668,COLOR.b));
+		part*=smoothstep(.49,.949,COLOR.g);
+		float warmth=.88+.24*grain.r+.56*fibres;
+		vec3 scalp=vec3(.561,.311,.176)*(.79+.27*warmth);
+		base=mix(base+vec3(.036,.021,.008)*warmth,scalp,part);
+		// Keep broad highlights but compress bright edge reflections
+		// on locks that only cover a fraction of a screen pixel.
+		// A ribbon of sky across the curved crown breaks into smaller
+		// reflections on the layered waves above the ears.
+		float curve=dot(t,normalize(v+key));
+		float sweep=exp2(-28.*curve*curve)*smoothstep(-.53,.63,light);
+		float threads=.64+.56*grain.r+.93*fibres;
+		gloss+=vec3(.172,.142,.137)*sweep*threads;
+		base+=vec3(.039,.024,.013)*smoothstep(-.17,.48,n.y)*threads;
+		vec3 cuticle=gloss*vec3(1.14,1.025,.952);
+		gloss=cuticle*(1.17-.93*part)/(vec3(1.)+.96*cuticle);
+		fringe*=vec3(.745,.799,.843);
+	}
 	ALBEDO=incident*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r);
 }

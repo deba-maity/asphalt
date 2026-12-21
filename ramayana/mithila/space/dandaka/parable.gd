@@ -143,9 +143,7 @@ func lens(i:int,f:float) -> Array:
 	if section==2:
 		var focus:=center+Vector3(-.136,1.157,.173)
 		return [focus+Vector3(.399,.074,1.733),focus,36.,fresh]
-	if i==2:
-		var sita:Vector3=w.view.actors.sita.eye_position()-Vector3.UP*.146
-		return [sita+Vector3(.826,-.033,1.58-.351*f),sita,31.,fresh]
+	# Return to the dialogue camera as Sita asks Rama about his bow.
 	return []
 
 func leave() -> void:

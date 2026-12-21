@@ -13,122 +13,189 @@ from study import (Source, Surface, copy_scene, gauss, np, save,
 from drape_balance import retain_seams
 
 # The original expression mesh ends with the nose pin. All additional
-# lip, lid and jewellery vertices are checked by portrait_motion.py.
+# facial and jewellery vertices are checked by portrait_motion.py.
 BASE_VERTEX_COUNT = 7625
 
 
-# The frontal view uses ~4 pixels/mm. The profile fixes the bridge, the
-# two lip rolls and the return under the chin, measured from the ear root.
-# The neutral animation cage is the 67985d4 topology before fitting. These
-# cross sections are in mm relative to it. Columns run from midline to ear,
-# rows from y=-10 mm under the chin to y=140 mm, at 10 mm intervals.
-_DEPTH = np.array([
-    [-6, -6, -5, -4, -2,  0,  0, 0, 0],
-    [-4, -4, -5, -6, -6, -4, -2, 0, 0],
-    [-1, -2, -5, -9,-12, -9, -4, 0, 0],
-    [-3, -4, -7,-12,-15,-13, -6, 0, 0],
-    [-6, -6, -8,-13,-16,-16,-10, 0, 0],
-    [-6, -7, -9,-12,-16,-17,-11, 0, 0],
-    [-5, -6, -7,-10,-13,-16,-11, 0, 0],
-    [-2, -4, -5, -7,-11,-13,-10, 0, 0],
-    [ 0, -4, -5, -7,-10,-11, -8, 0, 0],
-    [-2, -5, -7, -9,-10,-11, -8, 0, 0],
-    [-4, -5, -5, -5, -6, -7, -6, 0, 0],
-    [-5, -5, -5, -5, -5, -6, -5, 0, 0],
-    [-2, -2, -3, -3, -3, -4, -3, 0, 0],
-    [ 0, -1, -2, -2, -2, -2, -2, 0, 0],
-    [ 0,  0, -1, -1, -1, -1, -1, 0, 0],
-    [ 0,  0,  0,  0,  0,  0,  0, 0, 0],
+# The profile and frontal sit at about 3.8 px per mm with a pupil
+# separation of 60 mm. The eye line is at 94 mm. Build the depth of the
+# facial mask from sagittal sections before turning the alae, vermilion,
+# cheeks and sockets. Columns are 10 mm apart, from the median to the ear.
+# Values are the depth change from the 67985d4 animation cage in mm.
+_RELIEF = np.array([
+    [-3, -3, -4, -5, -4,  0,  0,  0, 0],   # under the jaw
+    [-4, -4, -5, -7, -7, -4, -1,  0, 0],   # chin
+    [-5, -5, -7, -9,-10, -7, -3,  0, 0],
+    [-9, -9, -9,-11,-13,-12, -5,  0, 0],
+    [-9,-10,-11,-13,-16,-17,-10, -2, 0],
+    [-9,-10,-11,-15,-17,-17,-10, -2, 0],   # upper lip
+    [-7, -6, -7,-12,-14,-14,-10, -2, 0],
+    [-3, -3, -6, -9,-10,-11, -8, -2, 0],   # alar base
+    [-3, -4, -6, -8, -8, -9, -7, -2, 0],
+    [-4, -5, -6, -7, -7, -7, -5, -1, 0],
+    [-5, -5, -6, -5, -5, -5, -3,  0, 0],   # inner canthus
+    [-6, -6, -6, -6, -6, -6, -4,  0, 0],
+    [-5, -5, -5, -5, -5, -5, -4,  0, 0],   # brow
+    [-4, -4, -4, -4, -4, -4, -2,  0, 0],
+    [-1, -1, -1, -1, -1, -1, -1,  0, 0],
+    [ 0,  0,  0,  0,  0,  0,  0,  0, 0],
 ], dtype=float)
 
 
 def portrait_form(p):
-    """Fit a single, continuous head volume, including the mobile eyes and teeth."""
-    from scipy.ndimage import map_coordinates
+    """Reconstruct the front, three-quarter and profile on the same volume.
 
+    The field extends into the skull to move the gums, tongue and inner
+    lids with the outer envelope. The hair, ears and neck have fixed seats.
+    Work in millimetres. Lay out the primary volumes, then fit the eyelid
+    folds, smile lines, alar rims and lip seal in that same space. The
+    last pass uses the displaced depth to turn the wing into the cheek.
+    """
+    from scipy.ndimage import map_coordinates
     x, y, z = p.T
     a = abs(x)
-    s = np.tanh(x / 7.)
-    mask = smooth(y, -15., -3.) * (1. - smooth(y, 125., 140.))
-    cheek = smooth(z, 16., 82.)
-    face = smooth(z, 44., 85.)
-    oral = smooth(z, 54., 100.)
+    s = np.tanh(x/6.)
+    mask = smooth(y, -15., -5.) * (1.-smooth(y, 124., 142.))
+    side = smooth(z, 19., 72.)
+    face = smooth(z, 49., 86.)
+    mouth = smooth(z, 62., 101.)
 
-    def pad(u, v, rx, ry):
-        return gauss((a-u)/rx)*gauss((y-v)/ry)
+    def oval(u, v, w, h):
+        return gauss((a-u)/w)*gauss((y-v)/h)
 
-    dz = map_coordinates(_DEPTH, (1.+y*.1, a*.1), mode='nearest') * cheek
-    # Rounded cheeks with a continuous taper where the lower jaw meets the chin.
-    angle = pad(48., 31., 23., 33.)*smooth(z, 4., 55.)
-    edge = pad(31., 10., 25., 20.)*cheek
-    chin = pad(0., 1., 19., 18.)*face
-    dx = s*(-2.7*angle-1.87*edge+.73*chin-.42*pad(55., 81., 20., 28.)*cheek)
-    dy = 4.44*angle+3.18*edge+5.53*chin
-    dz += (1.26*pad(0., 7., 16., 9.)+.56*pad(5., 17., 12., 6.))*face
-    dz += 2.81*pad(36., 56., 24., 25.)*cheek
-    # Turn the jaw into the cheek in three-quarter view. Maintain the neck
-    # seam and keep the earlobe stationary against the hanging ornament.
-    dx += s*cheek*(2.25*pad(42., 57., 22., 28.)-.88*pad(21., 7., 12., 15.))
-    dz -= 3.96*pad(17., -1., 29., 11.)*cheek
-    dz += 4.28*pad(29., 25., 19., 22.)*face
+    # Build an oval lower face with a full malar curve into the temple.
+    # Depth drops behind the mouth without a ledge at the commissure.
+    dz = map_coordinates(_RELIEF, (1.+y*.1, a*.1), mode='nearest')*side
+    angle = oval(48., 28., 23., 26.)*side
+    roll = oval(28., 9., 21., 17.)*side
+    chin = oval(0., 1., 20., 16.)*face
+    cheek = oval(43., 59., 24., 27.)*side
+    pad = oval(30., 60., 16., 20.)*side
+    dx = s*(1.04*angle-.12*roll+1.12*chin+2.57*cheek)
+    dy = 1.02*angle+1.41*roll+2.57*chin-.09*cheek
+    dz += 1.71*chin+2.12*pad+1.65*cheek-.83*roll
+    dz += face*(1.68*oval(27., 31., 16., 19.)-.81*oval(3., 14., 12., 6.))
+    dz -= side*1.14*oval(56., 52., 13., 36.)
 
-    # The eye opening is carried as one unit with the waterline and limbus.
-    # The inner corners are low. Arch the upper lid and let the outer tip rest.
-    orbit = pad(31., 94., 30., 18.)*face
-    inner = pad(17., 94., 11., 12.)*face
-    outer = pad(47., 95., 14., 12.)*face
-    brow = pad(28., 114., 26., 10.)*face
-    tail = pad(47., 115., 13., 12.)*face
-    dx += s*(-.26*orbit-1.83*inner-1.63*outer-2.87*brow)
-    dy += (.043*(y-94.)-.42)*orbit+1.23*inner-.78*outer
-    dy += -5.77*brow-1.21*tail+1.26*pad(37., 116., 13., 9.)*face
-    dz += (.63*pad(33., 95., 17., 10.)+2.02*pad(20., 79., 17., 10.))*face
-    # Sweep the brow tail and give the two sides slightly different arcs.
-    dy += s*(.52*brow+.22*tail)
-    dx += s*.68*tail
+    # Continuous curvature around the orbital margin. Move the cornea,
+    # waterline, lash roots and lid folds together. The highest point of
+    # the arch sits just outward of the iris and falls at the temple.
+    orbit = oval(31., 94., 31., 19.)*face
+    inner = oval(16., 93., 10., 10.)*face
+    outer = oval(47., 94., 14., 10.)*face
+    centre = oval(30., 94., 14., 9.)*face
+    brow = oval(27., 114., 26., 11.)*face
+    tail = oval(48., 115., 13., 10.)*face
+    root = oval(15., 112., 14., 11.)*face
+    dx -= s*(2.35*orbit-.17*inner+.52*outer+2.13*root+1.88*brow)
+    dy += centre*(y-93.)*.096-.52*inner-.12*outer+1.03*centre
+    dy += (-5.87+.41*s)*brow-.26*root-5.32*tail
+    dy += 1.04*oval(40., 116., 13., 10.)*face
+    dz += .56*orbit+1.11*inner-.95*brow
+    dz += face*(1.22*oval(23., 80., 15., 9.)-.57*oval(28., 103., 15., 5.))
 
-    # A soft, rounded tip with a small columella, continuous dorsum and
-    # shallow alar grooves. Keep the nostril width as the bridge narrows.
-    tip = pad(2., 62., 9., 9.)*oral
-    alar = pad(13., 61., 7., 8.)*oral
-    bridge = pad(6., 80., 8., 14.)*oral
-    dx += s*(-.43*tip-.89*alar-.79*bridge)
-    dy += -.44*tip+.51*alar-.22*bridge
-    dz += -1.62*tip-.51*alar-.77*bridge+.96*pad(4., 56., 6., 5.)*oral
-    dz -= 2.42*pad(0., 69., 15., 18.)*oral
+    # Lower lid embraces the globe in a cup, without the straight
+    # lower edge of the speech cage. Curl the lash line into the fold.
+    floor = oval(29., 88., 19., 6.)*face
+    dy += .52*floor + face*(.82*oval(42., 90., 7., 4.)+.53*oval(20., 88., 6., 4.))
+    dz += face*(.71*oval(29., 89., 17., 4.)-.47*oval(30., 84., 15., 5.))
+    dy -= .29*oval(39., 100., 11., 6.)*face
+    dz -= 1.26*oval(46., 113., 15., 9.)*face
 
-    # Project both lips from the profile, ease the bow down at the centre,
-    # bring the corners forward and carry the lower lip into the jaw roll.
-    lip = pad(10., 34., 21., 14.)*oral
-    corner = pad(27., 34., 15., 14.)*oral
-    upper = pad(4., 39., 10., 6.)*oral
-    lower = pad(3., 25., 13., 6.)*oral
-    dx -= s*(2.48*corner-.94*lip)
-    dy += .72*lip-.09*corner+1.84*upper+.33*lower+.34*s*corner
-    dz += .44*upper+.6*lower+.44*corner-1.35*pad(6., 42., 10., 3.1)*oral
-    dz += .85*pad(0., 46., 11., 4.)*oral+.37*pad(6., 32., 12., 3.)*oral
-    # Flatten the central V in the expression cage. Roll the sides of
-    # the vermilion away from the teeth and soften the nasal sill.
-    dy += oral*(2.12*pad(0., 31., 5., 5.4)+1.28*pad(0., 21., 5., 6.)
-                -.61*pad(12., 32., 8., 6.)-1.01*pad(6., 59., 5., 3.))
-    dz += oral*(1.07*pad(8., 58., 5., 4.)-1.27*pad(5., 22., 12., 4.))
-    dz -= 2.24*pad(0., 33., 16., 12.)*oral
-    dz += 1.47*pad(16., 32., 16., 17.)*oral
-    dy -= .91*pad(11., 24., 9., 5.)*oral
-    # Upper and lower profile anchors. The chin sits just behind the
-    # vermilion. The soft tissue outside the mouth carries its corners.
-    dz += (5.45*pad(2., 4., 19., 12.)-1.89*pad(11., 30., 12., 6.))*face
-    dz += (3.61*pad(29., 30., 15., 21.)+.93*pad(41., 40., 19., 16.))*face
-    dx += s*cheek*(2.6*pad(42., 26., 22., 18.)+1.2*pad(28., 12., 17., 13.))
-    dy -= (1.79*pad(25., 37., 14., 14.)+.8*pad(7., 36., 12., 6.))*oral
-    # Ease the tip up and back, round the bridge and widen the transition
-    # into the ala. Lower the break at the brow into the eye socket.
-    dz += (1.12*pad(0., 65., 8., 8.)-2.15*pad(0., 58., 6., 5.5))*oral
-    dx += s*oral*(1.77*pad(5., 62., 6., 8.)+.75*pad(6., 77., 6., 12.))
-    dy += 1.54*tip-1.84*brow-1.83*tail
-    dz += (1.26*pad(1., 32., 6., 7.)-.9*pad(10., 37., 10., 9.))*oral
-    dy -= .85*pad(10., 26., 12., 9.)*oral
-    return p + np.column_stack((dx, dy, dz))*mask[:, None]
+    # Tilt the orbital surface forward above the pupil. The cornea and
+    # rims share the same shear, including at both ends of a blink.
+    dz += (y-94.)*.271*oval(31., 94., 21., 11.)*face
+    dy += face*(.47*oval(36., 100., 8., 5.)-.19*oval(33., 89., 8., 6.))
+    dz += .53*oval(17., 90., 9., 10.)*face
+
+    # Rounded cartilaginous tip, narrow bridge, visible nostril wings.
+    # Place the sill just above the philtrum, under the turning tip.
+    bridge = oval(0., 78., 10., 18.)*mouth
+    radix = oval(0., 97., 9., 11.)*mouth
+    tip = oval(1., 62., 11., 10.)*mouth
+    wing = oval(14., 61., 7., 8.)*mouth
+    base = oval(5., 55., 10., 6.)*mouth
+    dx += s*(.32*wing+1.37*tip-.17*bridge)
+    dy += -.33*tip+.58*base-1.39*wing
+    dz += -1.64*tip-.34*base-1.63*bridge-1.24*radix+.83*wing
+    dz += mouth*(.31*oval(9., 57., 5., 5.)-.86*oval(17., 59., 5., 9.))
+    dy += mouth*(-1.74*oval(10., 56., 5., 5.)+.26*oval(0., 57., 5., 4.))
+
+    # The two lip volumes meet on a shallow curve. Soften the central
+    # notch, retaining the lining for the lip seal, and make the smile
+    # fall away slightly more on her right.
+    corner = oval(25., 35., 14., 13.)*mouth
+    centre = oval(5., 33., 14., 11.)*mouth
+    upper = oval(5., 39., 13., 6.)*mouth
+    lower = oval(4., 24., 14., 7.)*mouth
+    dx += s*(-.49*corner+1.66*lower+1.31*upper)
+    dy += (-1.94+.39*s)*corner+2.21*upper+.46*lower-.64*centre
+    dy += mouth*(1.24*oval(0., 31., 6., 5.)+1.17*oval(0., 21., 5., 6.))
+    dy -= mouth*(.57*oval(11., 32., 9., 7.)+2.14*oval(16., 26., 9., 10.))
+    dz += .77*upper-.76*lower+.55*corner
+    dz += mouth*(2.03*oval(16., 29., 10., 11.)-.76*oval(9., 31., 8., 6.))
+    dz -= mouth*.61*oval(6., 42., 12., 4.)
+
+    # Describe the turn below the zygoma with a softly defined smile
+    # line, sitting lateral to the moving edge of the lip.
+    naris = 19.+.43*(51.-y)
+    dz += face*(1.32*oval(24., 46., 19., 16.)
+                -.96*gauss((a-naris)/5.)*gauss((y-44.)/14.))
+    dx += s*1.23*oval(34., 21., 21., 14.)*side
+
+    # Deep-set eyes. Cup the upper fold around the globe instead of
+    # letting a diagonal edge pinch the outer third of the aperture.
+    # Its lateral crest turns down just before the temple.
+    crease = 100.2-.016*(a-32.)**2
+    high = oval(39., 98., 10., 6.)*face
+    outer_lid = oval(45., 91., 7., 4.)*face
+    lid = gauss((y-crease)/3.3)*gauss((a-31.)/16.5)*face
+    hood = gauss((y-crease-4.1)/2.6)*gauss((a-31.)/17.)*face
+    dx += s*(-.69*high-.93*outer_lid+.43*inner-1.29*root)
+    dy += 1.58*high+.26*outer_lid+.53*inner-.36*lid
+    dz += 1.28*lid-.82*hood+.15*high
+
+    # Reduce the brow peak while lifting the point above the tear duct.
+    dy += face*(.97*oval(18., 113., 14., 10.)-1.44*oval(42., 115., 15., 10.))
+    dz -= .82*brow
+
+    # Turn the alar wings into the cheek, and the root into the inner
+    # eye. Avoid the strong notches on either side of the tip in profile.
+    dx += s*(.78*tip+.44*bridge-.54*wing)
+    dz += face*(1.49*oval(18., 62., 7., 11.)+1.2*oval(8., 73., 7., 12.))
+    dz -= .43*tip+.69*radix
+    dy += mouth*(-1.47*oval(1., 63., 12., 9.)+.97*oval(7., 55., 10., 6.))
+
+    # Round out the diagonal jaw and compress the ledge above the upper
+    # lip. Carry the side pads of the chin into the cheek during speech.
+    dx += s*side*(.87*oval(43., 38., 18., 26.)+1.42*oval(56., 83., 14., 21.))
+    dz += side*(2.18*oval(38., 32., 27., 24.)+2.41*oval(27., 10., 12., 15.))
+    dz += 1.09*chin-.67*roll
+    dy += .37*chin-.93*angle
+    dz += mouth*(-1.56*oval(4., 40., 13., 6.)+1.38*oval(15., 35., 12., 13.))
+    dz += mouth*(1.41*oval(0., 32., 12., 4.)-.46*oval(12., 28., 11., 6.))
+    dy += mouth*(.49*oval(11., 33., 12., 6.)-.83*oval(5., 40., 10., 6.))
+    dy += .74*lower+.43*corner
+    dx += .91*s*corner
+
+    # Under load the wing turns into the cheek over a very short fold.
+    # Pull the deep part forward, retaining the convex nose tip and the
+    # clearance inside each nostril. The pin follows this same mapping.
+    wing_roll = oval(14.8, 64., 6.7, 8.3)*smooth(z, 94., 108.)
+    dz += .48*wing_roll*(110.4-(z+dz))
+    dz += face*1.23*oval(13., 70., 9., 10.)
+    dy -= mouth*.47*oval(1., 61., 7., 7.)
+
+    # Ease open the upper vermilion and return volume near the bow.
+    # Stretch away from the lip seal and toward the philtrum.
+    dy += mouth*(1.61*oval(6., 39., 13., 5.1)-.63*oval(2., 32., 14., 4.8))
+    dy -= mouth*.61*oval(21., 35., 10., 13.)
+    dz += mouth*(.89*oval(5., 38., 12., 6.)-.49*oval(5., 24., 13., 8.))
+
+    # Let the lower eyelid rise into each corner, tapering the outer lid.
+    dy += face*(.42*oval(17., 88., 7., 4.)-.19*oval(30., 89., 8., 4.))
+    dx += s*face*(.49*oval(22., 93., 9., 11.)-.44*oval(42., 92., 11., 9.))
+    return p+np.column_stack((dx, dy, dz))*mask[:, None]
 
 
 def perform(label, g, p, n, q, m):
@@ -137,6 +204,16 @@ def perform(label, g, p, n, q, m):
     Keep all 28 names, eye rotations and tongue and jaw channels intact.
     The neck and the fixed back of the head stay on the original rig.
     """
+    if label == 'Blink':
+        # Let each globe recede under the closing lids. Their arcs differ
+        # across the two eyes. Move each entire corneal island together
+        # so a moving iris cannot break through the lid during a glance.
+        u, v = g.uv.T
+        globe = (abs(u-.26355) < .0571) & (abs(v-.9324) < .05765)
+        if globe.sum() != 146 or np.any(globe[g.tri].any(1) != globe[g.tri].all(1)):
+            raise ValueError('Expected two complete corneal islands')
+        q[globe, 2] -= np.where(p[globe, 0] < 0., .0011, .0019)
+        return q, m
     if label not in ('LookUp', 'Notice', 'Squint', 'Smile', 'Welcome'):
         return q, m
     x, y, z = p.T*1000.
@@ -181,7 +258,7 @@ def perform(label, g, p, n, q, m):
 
 
 def round_planes(g, p, n, keys, colour):
-    """Subdivide the visible cheek, jaw, chin and nose on all 28 keys.
+    """Subdivide the cheeks, jaw, chin, nose, eyelids and lips on all 28 keys.
 
     Share midpoints along interior edges only. Preserve the original vertex
     order, material flags, seams, mouth lining and eye rims. The stencil is
@@ -196,11 +273,22 @@ def round_planes(g, p, n, keys, colour):
     jaw = (1.-smooth(y, 19., 26.))*smooth(y, -9., 0.)
     cheek = smooth(a, 24., 35.)*(1.-smooth(a, 56., 65.))*smooth(y, 3., 18.)
     cheek *= 1.-smooth(y, 70., 86.)
-    mobility = np.maximum.reduce([nose, jaw, cheek])*smooth(z, 34., 78.)
+    # A narrow belt between the brow and upper lid needs enough vertices
+    # for a rounded fold. Hold the lash roots and the moving lip seal fixed.
+    t = g.uv[:, 1]
+    fold = smooth(a, 13., 20.)*(1.-smooth(a, 44., 53.))
+    fold *= smooth(t, .228, .248)*(1.-smooth(t, .264, .273))
+    upper = (1.-smooth(a, 15., 26.))*smooth(t, .368, .38)*(1.-smooth(t, .39, .399))
+    lower = (1.-smooth(a, 12., 22.))*smooth(t, .41, .421)*(1.-smooth(t, .428, .44))
+    mobility = np.maximum.reduce([nose, jaw, cheek, .72*fold, upper, lower])*smooth(z, 34., 78.)
     skin = (g.uv[:, 0] > .18) & (g.uv[:, 0] < .82) & (g.uv[:, 1] < .55)
     safe = skin & (np.arange(len(p)) < BASE_VERTEX_COUNT)
-    safe &= (y < 82.) | ((a < 10.) & (y < 91.))
+    safe &= (y < 82.) | ((a < 10.) & (y < 91.)) | ((t < .277) & (y > 94.))
+    mobile = (fold+upper+lower) > 0.
     good = safe[g.tri].all(1) & (shape_quality(p, n, g.tri) > .155)
+    local = np.flatnonzero(mobile[g.tri].any(1) & good)
+    for dp, dn in keys:
+        good[local] &= shape_quality(p+dp, n+dn, g.tri[local]) > .089
     # Only ease original vertices inside a complete ring of skin.
     abc = np.vstack([np.roll(g.tri, -i, axis=1) for i in range(3)])
     pairs, order, counts = np.unique(np.sort(abc[:, :2], axis=1),
@@ -340,6 +428,7 @@ def portrait(source, output):
     pr = out.doc['meshes'][0]['primitives'][0]
     g = Surface.read(src, pr)
     fixed = g.p[:, 1] < -.015
+
     def project(p, normals):
         q, n = warp(portrait_form, p, normals)
         q[fixed], n[fixed] = p[fixed], normals[fixed]

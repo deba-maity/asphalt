@@ -84,8 +84,10 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 	if(princess){
 		// The two corneal charts have the same UV orientation. Register
 		// the pigment to the sculpted optical axes with opposing offsets.
-		q+=vec2(sign(head_position.x)*.012,-.032);
-		q*=vec2(1.102,1.11);
+		q+=vec2(sign(head_position.x)*.026,-.049);
+		// The horizontal and vertical diameters project to 12.1 and
+		// 10.5 mm on the neutral cornea over half a chart radius.
+		q*=vec2(1.189,1.031);
 	}
 	float r = length(q)*eye_radius_scale;
 	float aa = clamp(fwidth(r),.009,.11);
@@ -121,6 +123,15 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 		float amber=(1.-.67*corners)*(1.-lid);
 		white+=vec3(.051,.065,.081)*amber;
 		white*=1.-vec3(.083,.109,.117)*maturity;
+	}
+	if(princess){
+		// Gradual shade directly below the upper lashes, and a little
+		// warm reflected colour along the wet lower rim.
+		float sublid=smoothstep(-.005,.005,height);
+		white*=vec3(.846,.797,.751)*(1.-.175*corners);
+		white+=vec3(.051,.016,.005)*(1.-sublid)*corners;
+		iris*=vec3(.966,.833,.791);
+		iris+=vec3(.042,.029,.023)*(1.-sublid)*(1.-smoothstep(.30,.36,r));
 	}
 	vec3 c = mix(iris,white,smoothstep(.344-aa,.367+aa,r));
 	c *= 1.-.25*smoothstep(.0015,.0065,height);
@@ -164,7 +175,7 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 		float iris_mask=1.-smoothstep(.24,.36,r);
 		float aperture=smoothstep(.31,.45,r)*(1.-smoothstep(.007,.018,abs(height)));
 		// Darken the wet outer corners and roll the window light off at the lids.
-		c+=vec3(.072,.064,.048)*aperture*(1.-.81*corners)*(1.-.31*lid);
+		c+=vec3(.049,.036,.027)*aperture*(1.-.89*corners)*(1.-.31*lid);
 		c*=1.-vec3(.04,.087,.092)*aperture*corners;
 		float skylight=pow(sat(dot(reflect_dir,normalize(eye+vec3(-.265,.25,.18)))),36.);
 		c+=vec3(.102,.113,.128)*skylight*(1.-.74*lid);
@@ -176,15 +187,26 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 		// window separate from pigment so it can cross the pupil.
 		float rim=smoothstep(.22,.35,r)*(1.-smoothstep(.35,.42,r));
 		float lower=sat(q.y*3.2);
-		c+=vec3(.247,.231,.196)*pow(window,.82);
-		c+=vec3(.045,.026,.013)*arc*(.41+.59*lower);
-		c+=vec3(.036,.022,.014)*lower*iris_mask*sat(6.*r-.97);
-		c*=1.-(.324*iris_mask+.26*rim)*(1.-window);
+		// The warm floor reflection on the lower iris is separate
+		// from the soft, cool reflection of sky on the tear film.
+		float dome_reflex=exp(-17.*dot(q-vec2(.043,-.153),q-vec2(.043,-.153)));
+		c+=vec3(.037,.041,.051)*dome_reflex*iris_mask;
+		c+=vec3(.323,.301,.253)*pow(window,.82);
+		c+=vec3(.034,.021,.013)*arc*(.41+.59*lower);
+		c+=vec3(.025,.018,.012)*lower*iris_mask*sat(6.*r-.97);
+		c*=1.-(.198*iris_mask+.21*rim)*(1.-window);
 		// Soft reflection in the upper half of the iris, behind the glint.
 		float sky=smoothstep(-.04,.218,-q.y)*(1.-.46*lid);
-		c+=vec3(.054,.059,.072)*sky*iris_mask;
+		c+=vec3(.054,.047,.049)*sky*iris_mask;
+		// The uprights reflected by the cornea break up the large
+		// catchlight. They merge into its halo at dialogue distance.
+		vec2 pane=(q-centre+vec2(.029,.004))*vec2(1.,1.33);
+		float blur=min(.049,aa*.78);
+		float glass=1.-smoothstep(.053-blur,.081+blur,length(pane));
+		float bar=smoothstep(.009,.023+blur,abs(pane.x+.016));
+		c+=vec3(.134,.113,.079)*glass*bar*(1.-window);
 		c+=vec3(1.,.847,.711)*iris_mask*(.156*window+.017*lower*lower);
-		c+=vec3(.034,.021,.014)*(1.-iris_mask)*(1.-lid)*moisture;
+		c+=vec3(.031,.014,.009)*(1.-iris_mask)*(1.-lid)*moisture;
 	}
 	return c;
 }
@@ -237,7 +259,7 @@ void fragment() {
 		float edge=.424-.018*u*u;
 		float colour=smoothstep(bow-.004,bow+.003,lip_uv.y)*(1.-smoothstep(edge-.004,edge+.005,lip_uv.y));
 		colour*=1.-smoothstep(.039,.053,lip_uv.x);
-		vec3 rouge=princess?vec3(1.032,.863,.871):vec3(1.146,.754,.817);
+		vec3 rouge=princess?vec3(1.044,.913,.92):vec3(1.146,.754,.817);
 		paint=mix(paint,paint*rouge,colour*(princess?.683:.684-.294*expression_lines.x));
 		lip_film=colour*smoothstep(.401,.409,lip_uv.y)*(1.-smoothstep(.417,.424,lip_uv.y));
 		// Let a little light return from the cheek into the lower lid.
@@ -245,7 +267,7 @@ void fragment() {
 		vec2 lid=(vec2(lip_uv.x,under)-vec2(.066,.314))/vec2(.047,.030);
 		lower_lid=exp(-dot(lid,lid))*smoothstep(.285,.302,under);
 		lower_lid*=princess?1.:.81-.59*expression_lines.x;
-		paint=mix(paint,neck_tone*vec3(1.037,.982,.961),(princess?.36:.476)*lower_lid);
+		paint=mix(paint,neck_tone*vec3(1.037,.982,.961),(princess?.193:.476)*lower_lid);
 		// A tapered shadow under the individual brow hairs. UV space keeps
 		// it registered to the skin when the brow follows the question.
 		float arc_x=clamp((lip_uv.x-.024)/.107,0.,1.);
@@ -261,21 +283,48 @@ void fragment() {
 			float arch=(UV.y-ridge)/radius;
 			float hairs=sin((lip_uv.x+.0017*arch)*1730.)*.5+.5;
 			float comb=(.73+.27*hairs)*(1.-smoothstep(.12,.73,fwidth(lip_uv.x)*195.));
-			paint=mix(paint,vec3(.098,.054,.042),brow*(.12+.08*comb));
+			paint=mix(paint,vec3(.114,.073,.049),brow*(.145+.113*comb));
 			// Keep the lip corners soft and retain a clean vermilion edge.
 			float lip=smoothstep(.005,.023,lip_uv.x)*(1.-smoothstep(.028,.046,lip_uv.x));
 			float line=lip_uv.y-(.405-.002*u);
 			float corners=smoothstep(-.008,-.002,line)*(1.-smoothstep(.009,.017,line));
-			paint=mix(paint,paint*vec3(1.036,.916,.961),lip*corners);
+			paint=mix(paint,paint*vec3(1.009,.988,.994),lip*corners);
 			float kajal=smoothstep(.021,.037,lip_uv.x)*(1.-smoothstep(.088,.105,lip_uv.x));
+			float lid_edge=.296+.0018*smoothstep(.064,.094,lip_uv.x);
+			float lower=smoothstep(lid_edge-.004,lid_edge+.001,UV.y);
+			lower*=1.-smoothstep(.304,.321,UV.y);
+			// Fade the heavy painted lower lashes beneath the mesh.
+			// Keep each glistening rim attached to the moving eyelid.
+			vec3 tissue=mix(neck_tone*vec3(1.063,.923,.89),textureLod(pigment,UV,3.).rgb,.48);
+			paint=mix(paint,tissue,.49*lower*kajal);
+			// A peach waterline above the soft fold under the eye.
+			float well=clamp((lip_uv.x-.033)*15.6,0.,1.);
+			float valley=UV.y-(.303+.013*sin(well*3.142)-.011*well);
+			float roll=exp(-pow(abs(valley)/.0043,2.));
+			float fold_shadow=exp(-pow(abs(valley+.0048)/.0028,2.));
+			paint*=1.+kajal*(.084*roll-.112*fold_shadow);
+			// The crease lies above the lashes and flattens toward
+			// the outer corner. Both lines move on the lid UVs.
+			float along=(lip_uv.x-.068)/.033;
+			float curved=min(1.6,along*along);
+			float crease=UV.y-(.262+.013*curved-.003*along);
+			float light_band=exp(-pow(abs(crease-.005)/.0045,2.));
+			float dark_band=exp(-pow(abs(crease)/.0024,2.));
+			paint*=1.+kajal*(.116*light_band-.192*dark_band);
+			float lining=UV.y-(.294-.006*curved);
+			float rim=1.-smoothstep(.0009,.0034,abs(lining));
+			paint+=vec3(.071,.043,.029)*kajal*rim;
+			// Lose the painted wing beyond the true outer canthus.
+			vec2 tail=vec2((lip_uv.x-.103)/.016,(UV.y-.282)/.01);
+			paint=mix(paint,tissue,.43*exp(-dot(tail,tail)));
 			float fold=.298-.027*pow(abs((lip_uv.x-.057)*19.),2.);
 			float root=1.-smoothstep(.0008,.0058,abs(UV.y-fold));
-			paint=mix(paint,vec3(.214,.122,.081),.099*root*kajal);
+			paint=mix(paint,vec3(.214,.122,.081),.044*root*kajal);
 		}
 		// Resolve the vermilion disc on the same UV chart, even at a
 		// distance where the original pigment spans only a few pixels.
 		vec2 mark_centre=princess?vec2(.5,.2373):vec2(.5,.2338);
-		vec2 kumkum=(UV-mark_centre)/(princess?vec2(.0043,.0049):vec2(.0051,.0059)*(.85+expression_lines.x*.31));
+		vec2 kumkum=(UV-mark_centre)/(princess?vec2(.0043,.00397):vec2(.0051,.0059)*(.85+expression_lines.x*.31));
 		float dot_radius=length(kumkum);
 		float softness=clamp(fwidth(dot_radius),.12,.57);
 		vec3 vermilion=mix(vec3(.659,.091,.054),vec3(.43,.032,.018),smoothstep(.23,1.,dot_radius));
@@ -284,7 +333,7 @@ void fragment() {
 			// Fine gold rim around the vermilion. In a wide frame the
 			// subpixel thread gives way to the solid centre.
 			float halo=1.-smoothstep(.063,.21+softness*.49,abs(dot_radius-1.13));
-			paint=mix(paint,vec3(.91,.601,.256),halo*.79*(1.-smoothstep(.17,.54,softness)));
+			paint=mix(paint,vec3(.91,.601,.256),halo*.28*(1.-smoothstep(.17,.54,softness)));
 		}
 		if(princess)p=(p-vec3(0.,.002,-.001))/vec3(1.107,1.111,1.074);
 		vec2 cheeks=vec2(abs(p.x)-.041,p.y-.059)/vec2(.031,.024);
@@ -395,11 +444,24 @@ void fragment() {
 			float cheek_soft=exp(-dot(mask,mask))*side*clear_skin;
 			vec3 round_plane=normalize(mat3(MODEL_MATRIX)*vec3(p.x*9.6,(p.y-.062)*5.4,1.));
 			float lower=face*(1.-smoothstep(.014,.025,p.y))*smoothstep(-.006,.005,p.y);
-			float strength=.26*cheek_soft+.16*lower;
+			float strength=.28*cheek_soft+.183*lower;
+			// Shape the transition between the lit cheek, the alar
+			// groove and the underside of the nose. The holes remain
+			// in full contact shade when the cheek lifts.
+			vec2 wing=(vec2(abs(UV.x-.5),UV.y)-vec2(.031,.346))/vec2(.024,.024);
+			float return_light=exp(-dot(wing,wing))*(1.-smoothstep(.349,.358,UV.y));
+			vec3 nose_normal=normalize(mat3(MODEL_MATRIX)*vec3(p.x*21.,.02,1.));
+			bent=normalize(mix(bent,nose_normal,.341*return_light));
+			normal=normalize(mix(normal,nose_normal,.163*return_light));
+			access=mix(access,max(access,.872),.462*return_light);
+			vec2 root=vec2((abs(p.x)-.022)/.025,(p.y-.084)/.014);
+			float orbital=exp(-dot(root,root))*face;
+			bent=normalize(mix(bent,round_plane,.175*orbital));
+			access=mix(access,max(.86,access),.34*orbital);
 			oil*=1.-.35*cheek_soft-.24*cheek;
 			// Keep the specular on the skin below the wet eye highlight.
 			oil*=1.-.72*bridge;
-			paint*=1.-.083*bridge;
+			paint*=1.-.056*bridge;
 			paint*=mix(vec3(1.),vec3(.962,.978,.946),clear_skin*face);
 			bent=normalize(mix(bent,round_plane,strength));
 			normal=normalize(mix(normal,round_plane,.61*strength));
@@ -460,7 +522,7 @@ void fragment() {
 		// the cheek. Leave the moving lids and the edges of the lips crisp.
 		vec2 malar=vec2((abs(p.x)-.038)/.022,(p.y-.063)/.019);
 		float rose=exp(-dot(malar,malar))*smoothstep(.051,.098,p.z);
-		lit*=1.+rose*vec3(.011,-.023,-.008);
+		lit*=1.+rose*vec3(.014,-.026,-.009);
 		// Warm indirect light follows the orbital rim. Stop at the lash line
 		// and let the near corner keep its natural recessed shadow.
 		float rim_light=lower_lid*smoothstep(.018,.033,abs(p.x));
@@ -470,7 +532,15 @@ void fragment() {
 		// lashes, sclera or lid margin. Roll off the bridge as it turns.
 		vec2 orbital=vec2(abs(p.x)-.024,p.y-.084)/vec2(.029,.019);
 		float orbit=exp(-dot(orbital,orbital))*smoothstep(.043,.084,p.z);
-		lit+=vec3(.087,.062,.048)*orbit*smoothstep(.088,.38,paint.r);
+		lit+=vec3(.073,.046,.031)*orbit*smoothstep(.088,.38,paint.r);
+		// Broad daylight returns to the dim half of the face. Ease
+		// the warm highlights without losing the hue of the pigment.
+		vec3 skin_hue=max(paint,vec3(.03));
+		float deep=1.-smoothstep(.06,.67,lit.r);
+		float mask=smoothstep(.24,.46,paint.r)*smoothstep(.043,.083,p.z);
+		lit+=skin_hue*vec3(.116,.083,.074)*deep*mask;
+		float highlight=smoothstep(.78,1.05,lit.r);
+		lit*=1.-.095*highlight*mask;
 		vec3 high=max(vec3(0.),lit-vec3(.671,.426,.327));
 		lit-=high*(.58*bridge+.29*rose);
 		float fill=sat(dot(n,v));
@@ -489,12 +559,17 @@ void fragment() {
 		lit+=vec3(.027,.016,.012)*lip_film*(1.+detail.z);
 		// The broad return rolls around the upper cheek toward the ear.
 		float gloss=pow(sat(dot(normal,normalize(pool+v))),32.);
-		lit+=vec3(.061,.045,.043)*rose*(.45+.55*access)*gloss;
+		lit+=vec3(.096,.068,.054)*rose*(.45+.55*access)*gloss;
+		// Glancing light winds around the cheek into the temple.
+		// The fine normals break up the reflection on the skin.
+		float satin=pow(sat(dot(normal,normalize(v+DAY_KEY))),16.);
+		float golden=rose+.53*bridge+.37*orbit;
+		lit+=vec3(.072,.049,.025)*satin*golden*clear_skin*mask;
 		// Break up the sheen in soft daylight without adding hard relief.
 		lit+=vec3(.031,.026,.021)*clear_skin*rose*(detail_tone.z+detail.z*.41);
 		float temples=smoothstep(.039,.087,abs(head_position.x));
 		lit*=1.-vec3(.082,.071,.053)*temples*smoothstep(.034,.108,p.y);
-		lit*=mix(vec3(1.),vec3(1.,1.029,1.024),smoothstep(-.019,.007,p.y));
+		lit*=mix(vec3(1.),vec3(1.018,1.021,.974),smoothstep(-.019,.007,p.y));
 	}
 	if(videha && !princess){
 		float beauty=smoothstep(-.014,.023,p.y);
@@ -516,9 +591,10 @@ void fragment() {
 			float edge=smoothstep(.043,.637,UV.y);
 			float mid=1.-smoothstep(.012,.024,abs(head_position.x));
 			float upper=smoothstep(-1.402,-1.325,UV.x);
-			vec3 ivory_light=mix(vec3(.262,.119,.09),vec3(.895,.78,.644),sqrt(edge));
-			float soft_light=.621+.212*sat(dot(n,v))+.167*sat(dot(n,primary));
-			enamel=mix(enamel,ivory_light*soft_light,(.21+.42*upper)*mid);
+			vec3 ivory_light=mix(vec3(.179,.086,.065),vec3(.924,.829,.711),sqrt(edge));
+			float soft_light=.698+.169*sat(dot(n,v))+.133*sat(dot(n,primary));
+			soft_light*=.72+.28*edge;
+			enamel=mix(enamel,ivory_light*soft_light,(.28+.45*upper)*mid);
 		}
 		lit = UV.x< -1.72 ? vec3(.138,.052,.043) : enamel + .119*glass*UV.y;
 	} else if (princess && UV.x<-.65) {
@@ -545,7 +621,12 @@ void fragment() {
 			// Brow filaments rise above the pigment and turn with the ridge.
 			vec3 hair = mix(vec3(.274,.157,.099),vec3(.079,.047,.032),UV.y);
 			lit = hair*(.76+.51*sat(dot(n,DAY_KEY)))+line*line*vec3(.024,.019,.014);
-			if(princess)lit*=vec3(.76,.71,.68);
+			if(princess){
+				// Match the individual strands to the umber underneath.
+				// A glancing hair should not become a black pixel.
+				float filament=smoothstep(.011,.019,abs(head_position.x));
+				lit=mix(vec3(.286,.184,.131),lit*vec3(.931,.864,.82),.43+.15*filament);
+			}
 		}
 	}
 	vec2 eye_zone = abs(UV-vec2(.26355,.9324));

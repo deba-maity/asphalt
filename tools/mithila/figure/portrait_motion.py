@@ -1,4 +1,4 @@
-"""Check Sita's moving face, pin and wire hoop on captured performances.
+"""Check Sita's eyelids, moving face and nose ring on captured performances.
 
 From the repository root, generate the three captures and run the check with
 
@@ -71,6 +71,45 @@ class NoseRing:
         return distance[self.free], distance[~self.free]
 
 
+def check_eyelids(g, dp, names, mix):
+    """Trace the pupil cores through the moving eyelids in head space.
+
+    Follow the centre vertex and a small ring inside the pupil on each
+    corneal fan. Test both eyes on every near-closed blink and sample the
+    open gaze throughout the take, including the start and end poses.
+    """
+    u, v = g.uv.T
+    globe = (abs(u-.26355) < .0571) & (abs(v-.9324) < .05765)
+    centre = globe & (abs(u-.26355) < .004) & (abs(v-.9324) < .004)
+    rings = []
+    for eye in np.flatnonzero(centre):
+        rim = np.unique(g.tri[(g.tri == eye).any(1)])
+        rings.append((eye, rim))
+    assert len(rings) == 2 and all(len(rim) == 19 for _, rim in rings)
+    # Ray origins stay on the piecewise linear surface of the eye.
+    # Exclude the globes themselves and anything behind the eyes.
+    x, y, z = g.p.T
+    socket = (abs(x) < .060) & (y > .066) & (y < .125) & (z > .061)
+    lid = g.tri[(~globe & socket)[g.tri].all(1)]
+    blink = mix[:, names.index('Blink')]
+    shut = np.flatnonzero(blink > .92)
+    opened = np.flatnonzero(blink < .05)
+    assert len(opened) and len(shut)
+    opened = np.unique(np.r_[opened[::45], opened[-1]])
+    for i in np.r_[shut, opened]:
+        p = g.p + (mix[i] @ dp.reshape(len(dp), -1)).reshape(g.p.shape)
+        sample = np.vstack([p[eye]*.77 + p[rim]*.23 for eye, rim in rings])
+        direction = np.zeros_like(sample)
+        direction[:, 2] = 1.
+        distance = Tracer(p[lid]).first(sample, direction, .04)
+        blocked = (distance < .04).reshape(2, -1)
+        if blink[i] > .92 and not blocked.all():
+            raise ValueError(f'Pupil exposed during blink at frame {i}')
+        if blink[i] < .05 and blocked.all(1).any():
+            raise ValueError(f'Pupil hidden during open gaze at frame {i}')
+    print(len(shut), 'blink frames and', len(opened), 'open frames checked in both eyes', flush=True)
+
+
 def evaluate(label):
     motion = Motion(label)
     src = Source(ART/head_name('sita'))
@@ -83,6 +122,7 @@ def evaluate(label):
     assert np.isfinite(mix).all() and np.any(mix[:, 0] > .55)
     dp = np.array([src.array(a['POSITION']) for a in prim['targets']])
     dn = np.array([src.array(a['NORMAL']) for a in prim['targets']])
+    check_eyelids(g, dp, names, mix)
     hoop = NoseRing(g, dp, dn)
     new = g.tri[(g.tri >= BASE_VERTEX_COUNT).any(1)]
     n_tested, rays, overlaps, detached, folded = 0, 0, 0, 0, 0

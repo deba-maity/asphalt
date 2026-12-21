@@ -47,13 +47,15 @@ tar -xf "$w/dress.tar" -C "$w/tailor"
 python "$figure/sita_court.py" --source "$w/cage" --costumes "$w/tailor" --output "$w/fit"
 if ($LASTEXITCODE) { throw 'Sita geometry failed' }
 $blender = 'tools/cache/blender/blender-4.5.16-windows-x64/blender.exe'
-foreach ($task in @("sita_complexion.py -- $w/tailor/sita-pigment.webp source_assets/ramayana/sita-turn.png $w/fit/sita-pigment.webp", "bridal_weave.py -- source_assets/ramayana/wedding-lotus.png $w/fit")) {
+foreach ($task in @("sita_complexion.py -- $w/tailor/sita-pigment.webp source_assets/ramayana/sita-painting.png $w/fit/sita-pigment.webp", "bridal_weave.py -- source_assets/ramayana/wedding-lotus.png $w/fit")) {
     $result = Start-Process -FilePath $blender -ArgumentList "--background --factory-startup --threads 2 --python-exit-code 1 --python $figure/$task" -WindowStyle Hidden -PassThru -Wait
     if ($result.ExitCode) { throw "Sita map failed $task" }
 }
 ```
 
-The two-view plate is an original AI-generated design reference. Its front view supplies skin pigment for the Blender bake. The profile guides the depth of the nose, lips and chin. The 28 expressions use the same subdivision stencil and head-local coordinates. The gold hoop follows the pin. `court_gold.py` and `temple_waves.py` fit the two bodies, including the temple roots against the newly built face.
+The original AI-generated portrait in `source_assets/ramayana/sita-painting.png` is the likeness and colour reference. The earlier front and profile plate in `source_assets/ramayana/sita-turn.png` helps establish the depth of the nose, lips and chin. `sita_court.py` fits the facial planes, eyelids, mouth lining and inner eye to a common volume. All 28 expressions share the same subdivision stencil and head-local coordinates. The gold hoop follows the moving nose pin.
+
+`sita_complexion.py` registers the two sides of the three-quarter painting separately to the facial UVs and bakes pigment in Blender. The iris, eyelid margins and mouth interior remain independent moving surfaces. `court_gold.py` and `temple_waves.py` fit the gold, jasmine and hairline to both costumes. The game loads the same head and expression library in Mithila, Ayodhya and Dandaka.
 
 After inspecting the results, install the three meshes and three textures, rebuild the expression data and silhouettes and test the rig. The lighting pass samples the court and wedding poses for Sita alone.
 
@@ -65,9 +67,10 @@ foreach ($asset in 'sita-portrait.glb','promise-videha.glb','promise-bride.glb',
 & ./tools/mithila/figure/check_silk.ps1
 & ./tools/mithila/figure/check_silk.ps1 -BakeLight -SkipMotion -SitaOnly
 & ./tools/mithila/figure/sita_studio/build.ps1 -Check
+& ./tools/mithila/figure/sita_studio/build.ps1 -Daylight -Check
 ```
 
-The last command writes an editable, packed bridal scene in `tools/cache/sita23/studio/package-test/Sita.blend` and reopens it for verification. See the [studio notes](../tools/mithila/figure/sita_studio/README.md). Check Sita speaking in the garden, turning and walking at the fire, leaving Ayodhya and speaking in the forest.
+The last two commands pack and reopen `Sita.blend` and `Sita-Daylight.blend` under `tools/cache/sita23/studio/package-test/` for verification. See the [studio notes](../tools/mithila/figure/sita_studio/README.md). Check Sita speaking in the garden, turning and walking at the fire, leaving Ayodhya and speaking in the forest.
 
 ## River, buildings and sound
 

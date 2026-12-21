@@ -115,7 +115,11 @@ func daughter() -> void:
 	# wind, and turns a little towards it before correcting him.
 	if scene=="blue":
 		if beat==0:
-			inclination.z=-.071*window(2.47,3.12,3.55,4.23)
+			# Return her smile to Janaka as her eyes reopen on the
+			# last word. Release it before he starts to answer.
+			var warmth:=window(3.21,3.75,4.03,4.31)
+			inclination.z=-.071*window(2.47,3.12,3.55,4.23)+.043*warmth
+			response.z=.236*warmth
 		elif beat==1:
 			var memory:=window(.23,.78,1.36,2.22)
 			response=Vector3(.08,.0,.21)*memory
@@ -175,8 +179,12 @@ func ceremony() -> void:
 			# eyes lower, then a smile on the return to eye contact.
 			var nod:=window(1.46,1.83,1.89,2.34)
 			var rise:=window(1.94,2.61,3.05,3.74)
+			# Let her ear incline towards him as she listens, then
+			# straighten ahead of the answering hand gesture.
+			var listen:=window(1.31,2.52,3.08,3.81)
 			chest.y=.018*nod
-			inclination=Vector3(.0,.039*nod-.016*rise,.044*rise+.046*window(.0,.86,1.32,2.21))
+			var tilt:=.069*listen+.044*rise+.046*window(.0,.86,1.32,2.21)
+			inclination=Vector3(.0,.039*nod-.016*rise,tilt)
 			var answer:=window(.07,.74,1.18,1.89)
 			response=Vector3(.083*window(.94,1.42,1.56,1.93),-.063*answer,.39*answer+.56*rise+.08*nod)
 		4:

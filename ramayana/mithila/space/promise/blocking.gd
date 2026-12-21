@@ -390,8 +390,13 @@ func frame_scene(dt: float) -> void:
 		eye=h+across*(.892-.121*push)+gaze*(1.74-.41*push)+Vector3.UP*(height+.039-.043*push)
 		fov=lerpf(32.4 if answer else 29.3,25.6,push)
 		if sita_memory:
-			focus=h+Vector3.UP*(height-.088)+.064*gaze
-			fov=24.9
+			# After the two-shot, stay on Janaka's side of the garden.
+			# Settle at eye height as she recalls finding the court by ear.
+			var recall:=smoothstep(1.94,3.91,walk.line_clock)
+			focus=h+Vector3.UP*(height-.061)+.119*gaze-.041*across
+			eye=h+across*(.598-.052*recall)+gaze*(1.371-.077*recall)
+			eye+=Vector3.UP*(height+.021-.01*recall)
+			fov=20.9
 	elif brothers and walk.line==0 and walk.target.scene in ["pool","drums","evening","sun","stones","gates"]:
 		# After the two-shot at the ford the brothers already have their
 		# places on screen. Hold this side of the line through the reply.

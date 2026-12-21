@@ -274,9 +274,10 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 			if listening:
 				take+=1
 				var assent:=smoothstep(1.27,3.75,t)
-				eye=Vector3(.764,1.594,1.134).lerp(Vector3(.626,1.584,1.066),assent)
-				focus=actors.sita.position+Vector3(.085,1.475,.022)
-				lens=23.8
+				# Stay level with Sita's eyes as she looks up from her nod.
+				eye=Vector3(.809,1.638,1.058).lerp(Vector3(.752,1.623,.984),assent)
+				focus=actors.sita.position+Vector3(.071,1.474,.023)
+				lens=20.9
 		4:
 			var lead:=smoothstep(.0,2.6,t)
 			# Move along Rama's side of the line. In profile the fire can

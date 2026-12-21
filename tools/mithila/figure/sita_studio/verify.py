@@ -56,7 +56,8 @@ for obj in (dress, head):
         len(obj.data.polygons),
         "faces, geometry digest verified.",
     )
-assert len(arm.pose.bones) == 111
+daylight = dress["glTF source"] == "promise-videha.glb"
+assert len(arm.pose.bones) == (108 if daylight else 111)
 assert head.parent == arm and head.parent_bone == "Head"
 assert len(head.data.shape_keys.key_blocks) == 29
 assert any(m.type == "ARMATURE" and m.object == arm for m in dress.modifiers)
@@ -70,7 +71,7 @@ for i in used:
 assert not bpy.data.libraries
 # Compare the reopened pose against the saved capture, independently of
 # the original working directory or animation cache.
-record = json.loads((Path(__file__).parent / "vow.json").read_text())
+record = json.loads((Path(__file__).parent / ("witness.json" if daylight else "vow.json")).read_text())
 assert arm["sample"] == record["index"] and arm["clip"] == record["sample"][1]
 assert abs(arm["time_seconds"] - record["sample"][2]) < 1.0e-6
 for name, weight in zip(record["channels"], record["sample"][-1]):

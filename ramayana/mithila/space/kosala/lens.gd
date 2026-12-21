@@ -9,6 +9,7 @@ var tracking:=Vector3.ZERO
 var elevation:=.0
 var tight:=false
 var intimate:=false
+var sita_reply:=false
 var coverage:=.0
 
 func score(take,group,face:Vector3,direction:Vector3,span:float,ideal:Vector3) -> float:
@@ -48,6 +49,7 @@ func cut(take,group,look:Vector3) -> void:
 	if talk.length()<.1:talk=take.front
 	tight=take.beat in ["ask","grief","fall","edict","firm","recall","pray","vow","kneel"]
 	intimate=take.names.size()==2 and talk.length()>.58 and talk.length()<1.04 and take.scene in group.walk.props.INDOORS
+	sita_reply=take.scene=="wife" and take.speaker=="sita"
 	var axis:=talk.normalized()
 	var across:float=signf(axis.dot(take.side))
 	if across==.0:across=1.
@@ -69,13 +71,16 @@ func cut(take,group,look:Vector3) -> void:
 	# A wide clearance test would push the lens square to both profiles.
 	if intimate:
 		var turn:=.762 if tight else .685
+		if sita_reply:turn=.827
 		arm=(axis*turn+take.front*sqrt(1.-turn*turn)).normalized()*(1.63 if tight else 1.87)
 	coverage=best
 	elevation=.035 if tight else -.026
 	if take.beat in ["firm","edict"]:elevation=-.063
 	if take.beat in ["grief","pray"]:elevation=.083
 	anchor=look
-	tracking=look
+	# Carry the previous eye position through Sita's consecutive lines.
+	if not sita_reply or take.beat!="vow" or tracking.distance_to(look)>.18:
+		tracking=look
 	frame_count=0
 
 func portrait(take,group,dt:float,t:float) -> Array:
@@ -91,6 +96,15 @@ func portrait(take,group,dt:float,t:float) -> Array:
 	if across.dot(facing)<.0:across=-across
 	if intimate:
 		var advance:=smoothstep(.0,.91,t)
+		if sita_reply:
+			# Stay near her eye level, with Rama's shoulder in the foreground.
+			# Her answer and vow share one push before the cut to their hands.
+			if take.beat=="firm":advance*=.5
+			if take.beat=="vow":advance=.5+.5*advance
+			var target:=tracking+across*(.119-.016*advance)-Vector3.UP*(.098-.020*advance)
+			var camera:=tracking+arm*(1.-.061*advance)+Vector3.UP*.023
+			camera+=across*(.039*advance-.019)
+			return [camera,target,21.9-1.38*advance]
 		var centre:=tracking+across*(.146-.026*advance)-Vector3.UP*(.131-.034*advance)
 		var eye:=tracking+arm*(1.-.079*advance)+Vector3.UP*(elevation+.022*(1.-advance))
 		eye+=across*(.091*advance-.036)

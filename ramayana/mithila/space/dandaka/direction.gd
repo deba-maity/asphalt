@@ -44,6 +44,10 @@ func begin(group) -> void:
 	if names.size()==1:marks[0]=Vector2.ZERO
 	if scene in ["fabric","recovery","homev","warning","brotherv","embersv","agastyabow"]:
 		marks=[Vector2(-.46,.043),Vector2(.46,.0),Vector2(-1.49,-.62),Vector2(1.55,-.79)]
+	if scene=="listenbow":
+		# The cave lip reaches past the dialogue point at forehead height.
+		# Keep Sita on the same mark outside it throughout both shots.
+		marks[names.find("sita")]=Vector2(1.106,.336)
 	if scene in ["seizure","boonv","steelv","releasev"]:
 		marks=[Vector2(-1.28,.51),Vector2(1.32,-.81),Vector2(-2.41,.23),Vector2(2.75,-.47)]
 	if scene in ["challenge","brokenwheel","onfoot","sala","indra","shattered","quiet"]:
@@ -99,6 +103,30 @@ func change(group) -> void:
 			listener="rama"
 	if scene=="quiet":group.showing("warden",false)
 
+func sita_reply(group,dt:float,t:float) -> void:
+	# Stay on the open side of the eyeline. Leave room toward Anasuya
+	# or Rama on the right, and toward Lakshmana on the left in the cave.
+	var w=group.walk
+	var eyes:Vector3=group.cast.sita.eye_position()
+	var axis:=Vector3(.875,.0,.484)
+	var advance:=t
+	if scene=="warning":
+		# Keep Lakshmana clear of her silhouette beyond the near bank.
+		axis=Vector3(.669,.0,.743)
+		advance=smoothstep(.22,.96,t)
+	elif scene=="listenbow":
+		axis=Vector3(-.918,.0,.397)
+	var room:=Vector3(axis.z,.0,-axis.x)*signf(axis.x)
+	var height:=.097 if scene=="warning" else .031
+	var span:=lerpf(1.542,1.339,advance)
+	if scene=="warning":span+=.079
+	var camera:=eyes+axis*span+Vector3.UP*height
+	var aim:=eyes+room*lerpf(.102,.078,advance)-Vector3.UP*lerpf(.097,.076,advance)
+	w.view.frame(camera,aim,24.5,dt,instant or shot!=w.line)
+	group.portrait.rack(w.view,eyes,1.13)
+	instant=false
+	shot=w.line
+
 func camera(group,dt:float) -> void:
 	var w=group.walk
 	var t:=smoothstep(.0,w.line_time,w.line_clock)
@@ -106,8 +134,13 @@ func camera(group,dt:float) -> void:
 		var frame:Array=moment.lens(w.line,t)
 		if not frame.is_empty():
 			w.view.frame(frame[0],frame[1],frame[2],dt,instant or frame[3])
+			# Release focus for the wide handover after Sita's memory.
+			if scene=="fabric" and w.line==4:group.portrait.plane.hide()
 			instant=false
 			return
+	if speaker=="sita" and (scene=="listenbow" or (scene=="fabric" and beat=="smile") or (scene=="warning" and beat=="warn")):
+		sita_reply(group,dt,t)
+		return
 	if scene in ["seizure","steelv"] and (w.line==0 or speaker=="guha"):
 		var face:Vector3=group.cast.guha.eye_position()
 		var general:bool=w.line==0 and scene!="releasev"
