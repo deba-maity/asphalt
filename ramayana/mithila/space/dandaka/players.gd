@@ -51,6 +51,10 @@ func change_cast(first:bool) -> void:
 		person.position=mark
 		person.rotation.y=atan2(side.x,side.y)
 		hosts[host]=Waiter.new(float(walk.leg)*.731,person.rotation.y)
+		if walk.target.task=="bough":
+			person.position=walk.place(walk.target_point)+preload("res://mithila/space/dandaka/rescue.gd").LEDGE
+			hosts[host].home=person.position
+			hosts[host].facing=-.324
 	for id:String in cast:
 		var actor=cast[id]
 		var active:bool=id==view.lead or id in companions or id in invited
@@ -65,3 +69,7 @@ func change_cast(first:bool) -> void:
 
 func forest_path() -> bool:
 	return walk.view.lead=="rama" and companions.size()>=2 and companions[0]=="lakshmana" and companions[1]=="sita" and walk.area in ["atri","agastya","torrent","dandaka"]
+
+func update(dt:float,initial:=false) -> void:
+	super.update(dt,initial)
+	if walk.props.porter:walk.props.porter.update()

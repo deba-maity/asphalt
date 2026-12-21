@@ -57,7 +57,7 @@ func build(journey,who,which:String,parent:Node3D) -> void:
 					g.rod(va,vb,.011,.011,IRON,5)
 				g.rod(Vector3(.0,.69,s*.072),Vector3(.0,.823,s*.067),.046,.044,BRASS)
 			reach=.83
-		"sword":
+		"sword","blade":
 			g.rod(Vector3.DOWN*.205,Vector3.UP*.124,.023,.027,WOOD)
 			g.rod(Vector3(.0,.12,-.103),Vector3(.0,.12,.105),.017,.018,BRASS)
 			var last:=Vector3.UP*.119
@@ -123,7 +123,7 @@ func arm(dt:float,_age:float,winding:float,active:bool) -> void:
 		weapon.pose(left,right,cant,brace,release,right,t,Vector3.BACK)
 		weapon_tip=weapon.to_global(weapon.nock)
 		return
-	var blade:=kind in ["sword","axe"]
+	var blade:=kind in ["sword","axe","blade"]
 	var swing:=smoothstep(.53,.91,winding) if active else .0
 	var lift:=smoothstep(.0,.533,winding) if active else .0
 	var lateral:Vector3=actor.global_basis.x.normalized()

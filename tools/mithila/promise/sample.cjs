@@ -113,7 +113,8 @@ const server=http.createServer((req,res)=>{
   await page.goto(opt('url','http://127.0.0.1:'+server.address().port+'/'));
   log('Page type '+await page.evaluate(()=>typeof window.mithilaPack));
   if(normal){
-   await require(args.includes('--kosala')?'../kosala/launch.cjs':'./launch.cjs')({page,wait,pause,shot,output,width,height,touch,opt,log,upgrade});
+   const launch=args.includes('--dandaka')?'../dandaka/launch.cjs':args.includes('--kosala')?'../kosala/launch.cjs':'./launch.cjs';
+   await require(launch)({page,wait,pause,shot,output,width,height,touch,opt,log,upgrade});
    return;
   }
   if(args.includes('--loading')){

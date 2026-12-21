@@ -25,6 +25,7 @@ const GARDEN=[
 	[-3.74,-10.14,1.15,5],[-10.45,.76,1.215,4],[10.89,3.07,1.19,6]]
 var grove:=GROVE.new()
 var season:=SEASON.new()
+var flowering:=preload("res://mithila/space/promise/bank_flowers.gd").new()
 var bark:Material
 var urns:ShaderMaterial
 
@@ -80,6 +81,62 @@ func add_row(root:Node3D,kind:String,transforms:Array)->void:
 	patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(patch)
 
+func far_bank(root:Node3D)->void:
+	var shrubs:Array=[]
+	var treetops:Array=[]
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=37162
+	for i in 27:
+		var bank:=Transform3D(Basis(Vector3.UP,.91),Vector3(-42.,0.,-26.))
+		var pos:=bank*Vector3(-35.7+2.79*i,.0,rng.randf_range(5.72,8.317))
+		var angle:=.91+rng.randf_range(-.33,.33)
+		var rise:=rng.randf_range(.971,1.79)
+		var scale:=Vector3(rng.randf_range(.96,1.51),rise,1.083)
+		shrubs.append(Transform3D(Basis(Vector3.UP,angle).scaled(scale),pos))
+		if i%3==0:
+			var h:=rng.randf_range(.912,1.41)
+			treetops.append(Transform3D(Basis(Vector3.UP,i*2.41).scaled(Vector3.ONE*h),pos-Vector3.UP*1.316))
+	# The avenue bends beyond the near gate. Keep the centre open so the
+	# receding porticos remain visible between the two colonnades.
+	for s:float in [-1.,1.]:
+		for i in 8:
+			var pos:=Vector3(s*(6.21+1.54*i),.0,-39.+1.33*sin(i*2.172))
+			shrubs.append(Transform3D(Basis(Vector3.UP,.141*i).scaled(Vector3(1.,.821+.54*cos(i),1.)),pos))
+			if i%3==1:
+				treetops.append(Transform3D(Basis(Vector3.UP,i*1.42).scaled(Vector3.ONE*.873),pos-Vector3.UP*1.32))
+	add_row(root,"Hedge",shrubs)
+	add_row(root,"MangoFar",treetops)
+
+func verge(root:Node3D,river:bool,dusk:float,plants:Dictionary)->void:
+	var sites:Array[Transform3D]=[]
+	var grass:Array=[]
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=426
+	for i in (29 if river else 21):
+		# Leave the road clear for a roll and the aisles around the guests
+		# clear for the procession. Close the gap under the old plantings.
+		var site:=Vector3.ZERO
+		if river:
+			if i<13:
+				var x:=-3.91+i*.754
+				site=Vector3(x,-.04,13.41+.86*cos(x*.91)+rng.randf_range(-.3,.36))
+			else:
+				var side:=-1. if i%2==0 else 1.
+				site=Vector3(side*rng.randf_range(3.89,4.36),-.053,-7.45+float((i-13)/2)*2.45+rng.randf_range(-.71,.71))
+		else:
+			var row:Array=GARDEN[i%GARDEN.size()]
+			var centre:=Vector3(row[0],-.038,row[1])
+			site=centre+Vector3.RIGHT.rotated(Vector3.UP,i*2.4)*1.04
+		var angle:=rng.randf_range(-PI,PI)
+		var scale:=Vector3.ONE*rng.randf_range(.703,1.367)
+		sites.append(Transform3D(Basis(Vector3.UP,angle).scaled(scale),site))
+		for j in 3:
+			var local:=Vector3.RIGHT.rotated(Vector3.UP,angle+j*2.078)*rng.randf_range(.16,.62)
+			grass.append(Transform3D(Basis(Vector3.UP,2.414*j-angle).scaled(Vector3(1.41,1.269,1.54)),site+local))
+	flowering.plant(root,sites,dusk)
+	add_row(root,"Grass",grass)
+	plants["Bed"]=sites
+
 func build(root:Node3D,cache:Dictionary,river:bool,dusk:float)->void:
 	grove.begin(cache,"ford" if river else "court",{},dusk)
 	urns=grove.canopy.duplicate() as ShaderMaterial
@@ -97,6 +154,7 @@ func build(root:Node3D,cache:Dictionary,river:bool,dusk:float)->void:
 		for sign_x:float in [-1.,1.]:
 			beds.append(Transform3D(t.basis,t.origin+Vector3(.92*sign_x,0.,.62)))
 	if river:
+		far_bank(root)
 		# Frame the reverse from the river. Vary the depth and height
 		# of the flowering verge below the distant valley.
 		for k in 12:
@@ -106,4 +164,6 @@ func build(root:Node3D,cache:Dictionary,river:bool,dusk:float)->void:
 			beds.append(Transform3D(Basis(Vector3.UP,k*2.39).scaled(shape),Vector3(x,-.035,z)))
 	add_row(root,"Mango",alley)
 	add_row(root,"Thicket",beds)
-	season.build(root,grove,{"Mango":all_trees,"Thicket":beds},{"islet":river},cache,0. if river else -.005)
+	var plants:={"Mango":all_trees,"Thicket":beds}
+	verge(root,river,dusk,plants)
+	season.build(root,grove,plants,{"islet":river},cache,0. if river else -.005)

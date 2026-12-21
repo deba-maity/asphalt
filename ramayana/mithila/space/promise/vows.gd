@@ -12,6 +12,8 @@ var glass:=preload("res://mithila/space/promise/focus.gd").new()
 
 func setup(view) -> void:
 	glass.fit(view.camera)
+	glass.glass.set_shader_parameter("altar",true)
+	glass.glass.set_shader_parameter("plume",view.warm_air)
 	ceremony.mount(view.world,view.quality)
 	surface=ShaderMaterial.new()
 	surface.shader=TINT

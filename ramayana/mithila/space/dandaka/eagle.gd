@@ -33,6 +33,7 @@ func build(p) -> Node3D:
 
 func tick(w,dt:float) -> void:
 	age+=dt
+	if w.phase=="activity" and w.tasks.mode=="soar":return
 	var speaking:bool=w.phase=="scene" and w.line<w.lines.size() and w.lines[w.line][0]=="Jatayu"
 	var t:float=w.line_clock if speaking else .0
 	var q:=absf(sin(12.4*t)*.76+.24*sin(21.1*t))

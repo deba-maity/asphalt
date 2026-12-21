@@ -75,7 +75,28 @@ void fragment() {
 	room+=mix(vec3(1.,.847,.534),vec3(1.,.96,.85),sparkle)*lobe*(1.-.59*sunset);
 	room+=vec3(.366,.257,.159)*pow(bounce,14.);
 	room=mix(room,vec3(.726,.426,.173),integrate*.41);
-	if (chased) room*=chasing(UV)*(.091+.909*COLOR.r);
+	// The same opening above the altar lights the skin and the
+	// metalwork. A narrow image of the flame moves in the lower
+	// hemisphere as a pendant or an earring turns.
+	if (wedding_fire || chased) {
+		vec3 window=normalize(vec3(.31,.633,.713));
+		float aperture=clamp(dot(r,window),.0,1.);
+		vec3 sheen=pow(aperture,mix(29.,9.,blur))*vec3(.406,.34,.259);
+		float line=pow(1.-nv,3.)*smoothstep(-.38,.69,r.y);
+		sheen+=vec3(.218,.185,.151)*line;
+		if (wedding_fire){
+			vec3 flame=vec3(.045*sin(4.11*TIME),.831,-1.25)-position;
+			float facing=max(.0,dot(r,normalize(flame)));
+			float sharp=pow(facing,mix(96.,18.,blur));
+			float fire=(.73*sharp+.33*pow(facing,9.))*flutter(TIME);
+			sheen+=vec3(1.37,.814,.341)*fire/(.61+.714*dot(flame,flame));
+		}
+		room+=sheen*(1.-.62*integrate);
+	}
+	if (chased) {
+		room*=chasing(UV)*(.174+.826*COLOR.r);
+		room*=vec3(1.089,1.133,1.118);
+	}
 	if (set_stones) {
 		// Small cabochons have a coloured body below the moving reflected
 		// surface. The pale beads scatter light across a broader area.

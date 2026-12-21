@@ -13,6 +13,7 @@ uniform bool ceremony=false;
 uniform bool royal_blue=false;
 uniform bool procession=false;
 uniform bool ascetic=false;
+uniform bool shoulder_wrap=false;
 uniform vec3 hermit_dye=vec3(1.);
 uniform bool river_silk=false;
 uniform bool journey_silk=false;
@@ -238,5 +239,28 @@ void fragment(){
 		zari+=vec3(.413,.292,.153)*band;
 		cloth=mix(cloth,zari,gold);
 	}
-	ALBEDO=twilight*cloth*(.24+.30*visibility+.46*occlusion);
+	if (shoulder_wrap) {
+		// The flat metallic yarn bends around the folds. A broad sheen
+		// appears along a fold, a fine stripe crosses it in the other
+		// direction. Suppress the tight reflection on rough bark cloth.
+		float cross_light=dot(n,card);
+		vec3 source=normalize(v+card);
+		float width=dot(source,b);
+		float strand=dot(source,t);
+		float plane=clamp(dot(source,n),.0,1.);
+		float cloth_lobe=exp2(-8.5*width*width-2.4*strand*strand)*plane;
+		float wire=exp2(-74.*strand*strand-8.3*width*width)*plane;
+		float light_edge=rim*smoothstep(-.67,.48,cross_light);
+		float glancing=cloth_lobe*(.35+.84*stitch.r)+.72*light_edge;
+		vec3 filament=mix(vec3(.24,.258,.294),vec3(.397,.258,.213),sunset);
+		float surface_lustre=ascetic?.083:(panel==2?.163:.323);
+		cloth+=glancing*surface_lustre*(filament+ground*.395)*(1.-.51*gold);
+		vec3 gold_return=vec3(.594,.382,.168)*(.823+.37*stitch.g);
+		cloth+=gold*gold_return*(.69*wire+.143*glancing);
+		vec3 output_light=twilight*cloth*(.167+.332*visibility+.501*occlusion);
+		vec3 high=max(vec3(.0),output_light-.763);
+		ALBEDO=output_light-high+high/(1.+2.682*high);
+	}else{
+		ALBEDO=twilight*cloth*(.24+.30*visibility+.46*occlusion);
+	}
 }

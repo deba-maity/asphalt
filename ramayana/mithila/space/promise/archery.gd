@@ -74,9 +74,16 @@ func build(walk,shift:=Vector3.ZERO) -> void:
 		FINISH.dress_bow(bow,shaft_ink)
 		var straw:=shaft_ink.duplicate() as ShaderMaterial
 		straw.set_shader_parameter("surface_kind",4)
+		var timber:=shaft_ink.duplicate() as ShaderMaterial
+		timber.set_shader_parameter("surface_kind",5)
 		for assembly:Node3D in [w.district.works,rack]:
 			for piece:MeshInstance3D in assembly.find_children("*","MeshInstance3D",true,false):
-				piece.material_override=straw if piece in faces or piece==swing_face else shaft_ink
+				if piece.name=="Spray":
+					var foam:=shaft_ink.duplicate() as ShaderMaterial
+					foam.set_shader_parameter("surface_kind",6)
+					piece.material_override=foam
+				elif piece.name=="Joinery":piece.material_override=timber
+				else:piece.material_override=straw if piece in faces or piece==swing_face else shaft_ink
 
 func begin(gate: bool,pendulum:=false) -> void:
 	moving=pendulum
@@ -105,8 +112,8 @@ func begin(gate: bool,pendulum:=false) -> void:
 	hero.blending.restore()
 	bow.show()
 	w.acting.showing("lakshmana",false)
-	shoulder=hero.position+Vector3(1.04,1.73,2.57)
-	var centre:Vector3=Vector3(32.7,1.17,1.) if gate else Vector3(.02,1.31,69.5)
+	shoulder=hero.position+(Vector3(.66,1.69,2.24) if gate else Vector3(1.04,1.73,2.57))
+	var centre:Vector3=Vector3(32.96,1.21,1.) if gate else Vector3(.02,1.31,69.5)
 	if moving:centre=range_shift+WOOD.PIVOT+Vector3.DOWN*1.94
 	w.view.frame(shoulder,centre,33.,0.,true)
 	yaw=PI
@@ -247,6 +254,8 @@ func loose_arrow() -> void:
 	if shaft_ink:flight.get_child(0).material_override=shaft_ink
 	travel=0.
 	w.director.audio.effect("loose",-7.)
+	if w.area=="ford" and w.district.birds.startle(origin):
+		w.director.audio.effect("promise-flight",-11.7,randf_range(.94,1.043))
 
 func position_at(t:float) -> Vector3:
 	return origin+velocity*t+GRAVITY*(.5*t*t)
@@ -256,15 +265,16 @@ func land() -> void:
 	if struck<0:
 		feedback="Miss"
 		if straw_hit:
-			w.director.audio.effect("leaf-step",-9.,.72)
+			w.director.audio.effect("promise-straw",-11.,.87)
 			lodged.append(flight)
 			if lodged.size()>12:lodged.pop_front().queue_free()
 		else:flight.queue_free()
 	else:
-		w.director.audio.effect("stone-step" if sluice else "leaf-step",-5.,.63)
 		if sluice:
+			w.director.audio.effect("promise-peg",-5.8)
 			flight.reparent(w.district.lever)
 		else:
+			w.director.audio.effect("promise-straw",-6.8,randf_range(.953,1.047))
 			flight.reparent(swing_face if moving else faces[struck])
 		lodged.append(flight)
 		if lodged.size()>12: lodged.pop_front().queue_free()

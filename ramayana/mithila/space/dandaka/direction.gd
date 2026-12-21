@@ -7,6 +7,7 @@ const STAGING:={
 	"fabric":["sita","mother"],"seizure":["rama","guha","lakshmana","sita"],
 	"boonv":["guha","rama","sita","lakshmana"],"steelv":["guha","rama","lakshmana","sita"],
 	"releasev":["guha","rama","lakshmana","prince"],"brotherv":["potter","pilot","sita","rama"],
+	"agastyabow":["vasishtha","rama","sita","lakshmana"],
 	"wing":["rama","lakshmana","sita"],"perch":["sita","rama","lakshmana"],
 	"stranger":["kaikeyi","rama","lakshmana","sita"],"scars":["kaikeyi","rama","lakshmana","sita"],
 	"appeal":["kaikeyi","warden"],"secondappeal":["kaikeyi","warden"],
@@ -16,6 +17,8 @@ const STAGING:={
 	"sala":["warden","rama"],"indra":["rama","warden"],"quiet":["rama","warden"],
 	"recovery":["rama","sita","lakshmana"],"embersv":["sita","rama","lakshmana"]}
 
+const MOMENTS=preload("res://mithila/space/dandaka/passages.gd")
+var moment
 var struggle:=preload("res://mithila/space/dandaka/struggle.gd").new()
 
 func gather(group) -> Array:
@@ -39,7 +42,7 @@ func begin(group) -> void:
 	side=Vector3.RIGHT
 	var marks:=[Vector2(-.814,.0),Vector2(.815,.0),Vector2(-1.88,-.79),Vector2(1.91,-.59)]
 	if names.size()==1:marks[0]=Vector2.ZERO
-	if scene in ["fabric","recovery","homev","warning","brotherv","embersv"]:
+	if scene in ["fabric","recovery","homev","warning","brotherv","embersv","agastyabow"]:
 		marks=[Vector2(-.46,.043),Vector2(.46,.0),Vector2(-1.49,-.62),Vector2(1.55,-.79)]
 	if scene in ["seizure","boonv","steelv","releasev"]:
 		marks=[Vector2(-1.28,.51),Vector2(1.32,-.81),Vector2(-2.41,.23),Vector2(2.75,-.47)]
@@ -56,11 +59,30 @@ func begin(group) -> void:
 		who.set_meta("waiting_host",false)
 		who.rotation.y=atan2(-p.x,.21)
 		who.pose(who.rest_clip,.03,.0)
+	if scene=="homev" and w.props.bench:w.props.bench.staged()
+	if scene=="warning":
+		moment=preload("res://mithila/space/dandaka/parable.gd").new()
+		moment.start(w,scene,anchor)
+	elif scene=="tenrains":
+		moment=preload("res://mithila/space/dandaka/tenrains.gd").new()
+		moment.start(w,scene,anchor)
+	elif scene=="fabric":
+		moment=preload("res://mithila/space/dandaka/silk.gd").new()
+		moment.start(w,scene,anchor)
+	elif scene in MOMENTS.SCENES:
+		moment=MOMENTS.new()
+		moment.start(w,scene,anchor)
 	w.view.has_shown=false
 	w.view.manual_camera=false
 	w.district.crowd.direct(true)
 	shot=-1
 	speaker=""
+
+func end(group) -> void:
+	if moment:
+		moment.leave()
+		moment=null
+	super.end(group)
 
 func change(group) -> void:
 	var last:=speaker
@@ -80,12 +102,29 @@ func change(group) -> void:
 func camera(group,dt:float) -> void:
 	var w=group.walk
 	var t:=smoothstep(.0,w.line_time,w.line_clock)
-	if scene in ["seizure","boonv","steelv","releasev"] and (w.line==0 or speaker=="guha"):
+	if moment:
+		var frame:Array=moment.lens(w.line,t)
+		if not frame.is_empty():
+			w.view.frame(frame[0],frame[1],frame[2],dt,instant or frame[3])
+			instant=false
+			return
+	if scene in ["seizure","steelv"] and (w.line==0 or speaker=="guha"):
 		var face:Vector3=group.cast.guha.eye_position()
 		var general:bool=w.line==0 and scene!="releasev"
 		var centre:Vector3=anchor+Vector3.UP*1.89 if general else face-Vector3.UP*.256
 		var offset:=Vector3(1.-t*1.33,.02,8.-.51*t) if general else Vector3(1.7 if scene!="seizure" else -1.7,-.76,2.74-.54*t)
 		w.view.frame(centre+offset,centre,36.,dt,instant)
+		instant=false
+		return
+	if scene=="shattered":
+		var archer=group.cast.rama
+		var target:Vector3=archer.eye_position()-Vector3.UP*.253
+		if w.line==0:
+			var side:=smoothstep(.323,.782,t)
+			var lens:=Vector3(1.319+.54*side,.13-.217*side,3.097-2.19*side)
+			w.view.frame(target+lens,target+Vector3(.369-.261*side,-.117*side,.0),36.,dt,instant)
+		else:
+			w.view.frame(target+Vector3(1.67,-.26,1.719-.351*t),target+Vector3.UP*.156,33.,dt,instant)
 		instant=false
 		return
 	super.camera(group,dt)
@@ -94,7 +133,17 @@ func play(group,dt:float) -> void:
 	super.play(group,dt)
 	var w=group.walk
 	var f:=smoothstep(.0,w.line_time,w.line_clock)
-	if scene=="seizure":
+	if moment:
+		moment.pose(f)
+	elif scene=="embersv":
+		w.props.bench.seated()
+	elif scene=="agastyabow":
+		w.props.heirloom.offer(anchor,w.line,f)
+	elif scene=="shattered":
+		w.props.heirloom.break_bow(w.line,f)
+		if w.line==0:w.props.plate.shatter(f)
+		else:w.props.plate.discard()
+	elif scene=="seizure":
 		var giant=group.cast.guha
 		giant.rotation.y=-.461
 		struggle.seize(w,giant,w.acting_clock,.186+.177*sin(w.acting_clock*1.544))
@@ -102,12 +151,6 @@ func play(group,dt:float) -> void:
 		var giant=group.cast.guha
 		giant.rotation.y=.461
 		struggle.brothers(w,giant,w.acting_clock,.253+.195*sin(3.4*w.acting_clock),0)
-	elif scene=="releasev" and w.line<3:
-		var giant=group.cast.guha
-		giant.rotation.z=1.31
-		giant.position.y=-.17-(3.72*f if w.line==2 else 0.)
-	elif scene=="scars" and w.line>0:
-		group.cast.kaikeyi.rotation.y=lerp_angle(-1.61,-2.38,f)
 	elif scene in ["perch","wing"] and w.props.eagle:
 		for id in names:
 			var who=group.cast[id]

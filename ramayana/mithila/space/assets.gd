@@ -59,6 +59,7 @@ static func walk_assets(area: String) -> Array[String]:
 		if not result.has(proxy): result.append(proxy)
 	return result
 
+const CITADEL := BASE+"road-videha.res"
 const ROAD_QUESTION := BASE+"road-rama-question.res"
 const ROAD_STRIDE := BASE+"road-rama-stride.res"
 const SKIN_DETAIL := BASE+"road-skin-detail.webp"
@@ -109,7 +110,7 @@ static func silhouette_path(body: String) -> String:
 
 static func needs(scene: String) -> Array[String]:
 	var result:Array[String]=[environment_path(scene),floor_light(scene),DIALOGUE,MOTION,SPRAYS,BOUGH,ARBOUR,HEAVENS]
-	if scene=="road": result.append_array([ROAD_QUESTION, ROAD_STRIDE])
+	if scene=="road": result.append_array([ROAD_QUESTION, ROAD_STRIDE, CITADEL])
 	else:
 		visitors(result)
 	for actor: String in CAST[scene]:

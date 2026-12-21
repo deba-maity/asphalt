@@ -97,26 +97,25 @@ func prayer_beads() -> void:
 	mount(g,"spine_03","SeedBeads")
 
 func ivory() -> void:
-	var brow_piece:=FORM.new()
-	for i in 4:
-		arc(brow_piece,Vector3(0,.1+i*.011,-.004),.115,.124,-PI,PI,.009,HIDE if i<3 else BONE,.021)
-	for side in [-1.,1.]:
-		var p:=Vector3(side*.111,.132,.019)
-		var prev:=p
-		for i in range(1,14):
-			var t:=i/13.
-			var q:=p+Vector3(side*(.117*sin(t*PI*.75)),.227*t*t,-.107*t)
-			brow_piece.rod(prev,q,.047*(1.08-t),.047*(1.-t)+.001,BONE.darkened(t*.51))
-			prev=q
-		brow_piece.rod(p+Vector3.DOWN*.094,p+Vector3(.018*side,-.21,.016),.018,.001,BRASS)
-	portrait(brow_piece,"WildHorn")
-	var g:=FORM.new()
-	for j in range(-8,9):
-		var t:=j*.177
-		var p:=Vector3(.183*sin(t),1.458-.11*cos(t),.161*cos(t))
-		g.oval(p,Vector3.ONE*.014,BRASS if j%2==0 else SHADE,4)
-		g.rod(p,p+Vector3(.027*sin(t),-.092-.03*cos(t),.024),.017,.001,BONE)
-	mount(g,"spine_03","TuskCollar")
+	var scene:PackedScene=load("res://mithila/space/dandaka/dandaka-viradha.glb")
+	var dressed:Node3D=scene.instantiate()
+	var textile:=ShaderMaterial.new()
+	textile.shader=preload("res://mithila/space/dandaka/pelt.gdshader")
+	textile.set_shader_parameter("hide",preload("res://mithila/space/art/mango-bark.webp"))
+	for piece:MeshInstance3D in dressed.find_children("*","MeshInstance3D"):
+		piece.material_override=textile
+		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.owner=null
+		piece.get_parent().remove_child(piece)
+		if piece.name=="Mane":
+			figure.portrait.add_child(piece)
+		else:
+			var hook:=BoneAttachment3D.new()
+			figure.rig.add_child(hook)
+			hook.bone_name={"Pelt":"clavicle_l","Hide":"spine_03","Girdle":"spine_01"}[String(piece.name)]
+			hook.add_child(piece)
+			piece.transform=figure.rig.get_bone_global_rest(hook.bone_idx).affine_inverse()
+	dressed.free()
 
 func helm() -> void:
 	var g:=FORM.new()

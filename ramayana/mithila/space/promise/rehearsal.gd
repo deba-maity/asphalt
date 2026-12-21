@@ -44,7 +44,9 @@ func wardrobe(walk) -> void:
 				var ink:=item.get_active_material(surface) as ShaderMaterial
 				if not ink or not ink.shader: continue
 				var file:=ink.shader.resource_path.get_file()
-				if file in ["diadem.gdshader","mantle.gdshader","mala.gdshader"] or (kosala and file=="groom.gdshader"):
+				# Vishvamitra enters again as soon as the outlet opens. Warm
+				# the beard material here so the cut cannot block on WebGL.
+				if file in ["diadem.gdshader","mantle.gdshader","mala.gdshader","groom.gdshader"]:
 					inks[file]=ink
 	if walk.view.actors.has("ketu"):
 		inks["music.gdshader"]=walk.district.drum.material_override

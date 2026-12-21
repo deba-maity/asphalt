@@ -23,6 +23,8 @@ func setup(journey) -> void:
 	var river:Array=w.layout.water[0]
 	edge=Vector2(river[0],river[1])
 	rng.seed=3231
+	w.district.ground.set_shader_parameter("banks",edge)
+	w.district.ground.set_shader_parameter("dusk",w.view.pigments.sunset)
 	waves=w.district.water
 	waves.shader=preload("res://mithila/space/kosala/river.gdshader")
 	waves.set_shader_parameter("banks",edge)

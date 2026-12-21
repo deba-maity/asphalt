@@ -170,7 +170,7 @@ func prepare() -> void:
 			current.volume_db=-65.
 			current.play()
 		choose_objective(true)
-		district.birds.arrive(district.root,area,paths)
+		district.birds.arrive(district.root,area,paths,area=="ford")
 		preview.load_stage(self)
 	elif build_step==total+2:
 		preview.end(view)

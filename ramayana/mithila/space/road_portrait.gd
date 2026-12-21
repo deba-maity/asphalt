@@ -54,6 +54,15 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 	var weave:=ASSETS.FOREST if younger else ASSETS.FOIL
 	var detail: Texture2D=cache[ASSETS.SKIN_DETAIL]
 	head.material_override = face(head.material_override as StandardMaterial3D, cache[paths[4]], detail)
+	var portrait:=head.material_override as ShaderMaterial
+	# Iris pigment and the return from the lower lid differ by performer.
+	var umber:Vector3={
+		"rama":Vector3(1.071,.939,.821),"lakshmana":Vector3(.909,.891,.878),
+		"vishvamitra":Vector3(.875,1.018,1.099),"janaka":Vector3(1.091,1.051,.861),
+		"dasharatha":Vector3(.983,.932,.892),"ketu":Vector3(.812,.784,.755)
+	}.get(role,Vector3.ONE)
+	portrait.set_shader_parameter("iris_tint",umber)
+	portrait.set_shader_parameter("maturity",{"vishvamitra":.89,"janaka":.53,"dasharatha":.71,"ketu":.19}.get(role,.0))
 	# Reflect from the centre of each sculpted eye. The portrait heads
 	# have different sockets, even where they share expression names.
 	if role in ["rama","lakshmana"]:
@@ -63,7 +72,8 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 		eyes.set_shader_parameter("neck_tone",neck)
 		eyes.set_shader_parameter("eye_radius_scale",.971 if younger else .979)
 		eyes.set_shader_parameter("sculpted",true)
-		var bone:=Vector4(-.039,.029,-.0018,.0017) if younger else Vector4(.051,.061,-.0014,.0012)
+		eyes.set_shader_parameter("archer",2 if younger else 1)
+		var bone:=Vector4(-.027,.039,-.0015,.0017) if younger else Vector4(.027,.045,-.0005,.00213)
 		eyes.set_shader_parameter("face_shape",bone)
 		eyes.set_shader_parameter("expression_lines",Vector4(.0,-.0006,.006,.0) if younger else Vector4(.0,.0008,.009,.0))
 	if role in ["vishvamitra"]:
@@ -97,6 +107,7 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 				body.set_shader_parameter("paint_hands",true)
 				body.set_shader_parameter("neck_tone",neck)
 				if role in ["rama","lakshmana"]:
+					body.set_shader_parameter("shade_throat",true)
 					body.set_shader_parameter("complexion",Vector3(1.019,.985,.947) if younger else Vector3(1.011,.993,.969))
 				body.set_shader_parameter("relief_strength",{
 					"rama":1.73,"lakshmana":1.53,"ketu":1.23,
@@ -110,6 +121,7 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 			elif source.resource_name in CLOTH:
 				var panel:=CLOTH.find(source.resource_name)
 				var silk:=woven(panel,source.albedo_texture,cache[weave[panel]],scene)
+				silk.set_shader_parameter("shoulder_wrap",true)
 				if role=="vishvamitra":
 					silk.set_shader_parameter("ascetic",true)
 					silk.set_shader_parameter("ceremony",false)

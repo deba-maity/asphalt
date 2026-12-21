@@ -63,6 +63,9 @@ const GESTURES:={
 	"offer":"promise/GuideWater","help":"promise/Protect","present":"promise/GatherHands",
 	"step":"promise/WitnessElder","lift":"promise/Raise","bow":"promise/Salute"
 }
+# Time to let each answer land. Kaikeyi already knows the term of
+# exile. It takes Rama a breath to accept it. Skips still use cue().
+const WORD_PAUSES:=[.66,.23,.55,.18,1.10,.28,.4]
 var anchor:=Vector3.ZERO
 var front:=Vector3.BACK
 var side:=Vector3.RIGHT
@@ -109,7 +112,7 @@ func begin(group) -> void:
 	if names.size()==1:positions[0]=Vector2.ZERO
 	if scene=="king":positions=[Vector2(-.364,.02),Vector2(.362,.0)]
 	if scene in ["consecrate","regent"]:positions=[Vector2(.843,-.37),Vector2(-1.04,.563),Vector2(1.744,-1.291),Vector2(-1.475,-1.49)]
-	if scene=="word":positions[2]=Vector2(.0,-2.174)
+	if scene=="word":positions=[Vector2(-.936,-.39),Vector2(.99,.43),Vector2(.0,-2.174)]
 	if scene=="mother":positions=[Vector2(-.392,.0),Vector2(.379,.053)]
 	if scene=="wife":positions=[Vector2(-.386,.0),Vector2(.375,.046)]
 	if scene=="farewell":positions=[Vector2(-.346,.0),Vector2(.355,.062),Vector2(-1.73,-.647),Vector2(1.869,-.836)]
@@ -129,7 +132,10 @@ func begin(group) -> void:
 		var gaze:Vector3=front*.51-side*place.x
 		if scene=="rites":gaze=Vector3.BACK
 		if scene in ["silent","cast"]:gaze=Vector3.FORWARD
-		if scene=="word" and id=="dasharatha":gaze=Vector3.BACK
+		if scene=="word":
+			if id=="dasharatha":gaze=Vector3(-.142,.0,1.)
+			elif id=="rama":gaze=Vector3(.936,.0,-1.784)
+			else:gaze=Vector3(-1.926,.0,-.82)
 		if scene in ["king","mother","wife","farewell","friend","return"] and ix<=1:gaze=front*.065-side*place.x
 		who.rotation.y=atan2(gaze.x,gaze.z)
 		who.pose(who.rest_clip,.03,.0)
@@ -148,6 +154,7 @@ func change(group) -> void:
 	if last in names and last!=speaker and w.line>0:listener=last
 	elif listener==speaker and names.size()>1:listener=names[1]
 	if scene=="word":
+		if w.line<WORD_PAUSES.size():w.line_time=float(row[3])+WORD_PAUSES[w.line]
 		if w.line in [0,6]:listener="dasharatha"
 		elif speaker=="kaikeyi":listener="rama"
 	if scene in ["quay","flowers","street"] and w.line==0:listener="rama"
@@ -160,6 +167,10 @@ func play(group,dt:float) -> void:
 	var time:float=w.line_clock
 	var duration:float=w.line_time
 	var fraction:=clampf(time/maxf(.25,duration),.0,1.)
+	if scene=="word" and w.line==4:
+		# The room goes quiet as Kaikeyi lowers her wrist.
+		var fall:=float(w.lines[w.line][3])+.074
+		if time>=fall and time-dt<fall:w.foley.play("bangle",-21.5)
 	var voice:Dictionary=w.director.audio.performances.get(w.lines[w.line][2],{})
 	var talking:AudioStreamPlayer=w.director.audio.speech
 	var speech_time:float=talking.get_playback_position() if talking.playing else time
@@ -224,14 +235,14 @@ func play(group,dt:float) -> void:
 			elif w.line==3 and id=="kaikeyi":interest=anchor+Vector3(.68,1.124,2.5)
 		if scene=="home":interest=w.props.street.roof.sight(id,w.line,fraction)
 		if w.props.memory:interest=w.props.memory.sight(id,scene,w.line,interest)
+		if scene=="word":interest=w.props.family.word_sight(id,w.line,time)
 		var ray:Vector3=interest-actor.position
 		if scene=="regent":interest=anchor+Vector3.UP*.614
-		if scene=="word" and id=="dasharatha":interest.y-=.35
 		if scene=="mother" and id=="kausalya" and w.line>0:interest.y-=.64
 		if scene=="farewell" and id=="dasharatha" and w.line==1:interest.y-=.46
-		if scene!="rites" and ray.length()>.55:
+		# The seated king turns at the waist. His feet stay planted.
+		if scene!="rites" and not (scene=="word" and id=="dasharatha") and ray.length()>.55:
 			var facing:=atan2(ray.x,ray.z)
-			if scene=="word" and id=="dasharatha":facing=clampf(facing,-.173,.173)
 			actor.rotation.y=rotate_toward(actor.rotation.y,facing,dt*1.45)
 		var take:String=actor.rest_clip
 		var mood:="warm"
@@ -257,7 +268,7 @@ func play(group,dt:float) -> void:
 		if scene=="word":
 			if id=="kaikeyi":mood="resolve"
 			elif id=="dasharatha":mood="loss"
-			elif w.line<5:mood="tender" if w.line==0 else "alarm"
+			elif w.line<5:mood=["tender","loss","alarm","resolve","loss"][w.line]
 		if scene=="mother" and id=="kausalya" and w.line<2:mood="loss"
 		if scene=="wife" and id=="sita" and w.line in [0,1,3,4]:mood="resolve"
 		if scene=="farewell" and id=="dasharatha":mood="loss"
@@ -336,7 +347,7 @@ func play(group,dt:float) -> void:
 func camera(group,dt:float) -> void:
 	var w=group.walk
 	var t:=smoothstep(.0,w.line_time,w.line_clock)
-	var wide:bool=speaker=="narrator" or w.line==0 and names.size()>1
+	var wide:bool=speaker=="narrator" or w.line==0 and names.size()>1 and scene!="word"
 	var centre:=anchor+Vector3.UP*1.1
 	var eye:=centre+front*(5.36 if names.size()>2 else 4.)+Vector3.UP*.47
 	var lens:=36.
@@ -344,7 +355,7 @@ func camera(group,dt:float) -> void:
 	if wide:
 		eye+=side*lerpf(-.68,.19,t)-front*.58*t
 		if beat=="sunrise":eye+=Vector3(.43,3.,4.)*(1.-t*.83)
-	elif speaker in names:
+	elif speaker in names and scene!="word":
 		var who=group.cast[speaker]
 		var look:Vector3=who.eye_position()
 		var frame:=lens_plan.portrait(self,group,dt,t)
@@ -360,10 +371,11 @@ func camera(group,dt:float) -> void:
 		eye=special[0]
 		centre=special[1]
 		lens=special[2]
-		cut+=int(special[3])*60
+		cut=int(special[3]) if scene=="word" else cut+int(special[3])*60
 	var clear:Vector3=w.view.clear_sight(centre,eye)
 	if clear.distance_to(centre)>.86:eye=clear
-	w.view.frame(eye,centre,lens,dt,instant or cut!=shot)
+	# The camera can stay on the listener when a line changes.
+	w.view.frame(eye,centre,lens,dt,cut!=shot or instant and scene!="word")
 	var focus:=centre
 	var aperture:=.0 if wide else .87
 	if not wide and special.is_empty() and speaker in names:

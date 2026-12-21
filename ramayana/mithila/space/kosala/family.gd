@@ -189,6 +189,81 @@ func paired_hands(one,two,amount:float) -> void:
 	one.bends.sample()
 	two.bends.sample()
 
+# His father's word. Look from one person to the next within a
+# sentence. The king's seated eye level is below his standing rig.
+func word_sight(id:String,line:int,t:float) -> Vector3:
+	var party:Dictionary=w.view.actors
+	var here:Vector3=w.acting.take.anchor
+	var king:=here+Vector3(-.05,1.25,-1.906)
+	var son:Vector3=party.rama.eye_position()
+	var queen:Vector3=party.kaikeyi.eye_position()
+	if id=="rama":
+		if line<=1 or line==6:return king
+		if line==2:return king.lerp(queen,smoothstep(.23,1.24,t))
+		if line==4:queen.y-=.63*(smoothstep(.61,1.54,t)-smoothstep(2.,2.63,t))
+		if line==5:return queen.lerp(king,smoothstep(3.08,4.61,t))
+		return queen
+	if id=="kaikeyi":
+		if line==0:return son.lerp(king,smoothstep(1.58,2.64,t))
+		if line==1:return king.lerp(son,smoothstep(.79,1.52,t))
+		if line==5:return son.lerp(king,smoothstep(3.89,5.04,t))
+		return king if line==6 else son
+	var below:=here+Vector3(-.43,.78,-.87)
+	match line:
+		0:return below.lerp(son,smoothstep(1.76,3.57,t))
+		1:return son.lerp(below,smoothstep(.81,1.65,t))
+		2:return below.lerp(queen,.74*(smoothstep(.22,1.12,t)-smoothstep(1.92,3.12,t)))
+		4:return below.lerp(son,.39*smoothstep(1.52,2.63,t))
+		5:return below.lerp(son,.39+.21*sin(t*.62))
+		6:return below.lerp(son,.39+.61*smoothstep(.36,1.57,t))
+	return below
+
+func word_grip(king,line:int,t:float) -> void:
+	# He tries to call Rama closer. When the order comes, the
+	# hand comes down on his knee and his fingers close on the cloth.
+	var lift:=.0
+	var clench:=.0
+	var offer:=.0
+	match line:
+		0:
+			lift=.64*smoothstep(1.86,3.6,t)
+			var breath:=smoothstep(2.59,3.35,t)
+			king.face_acting.shape("Mouth14",.135*breath)
+			if king.face_acting.has_method("submit"):king.face_acting.submit()
+		1:
+			lift=.64+.36*smoothstep(.0,.48,t)-smoothstep(.9,1.68,t)
+			offer=smoothstep(.06,.67,t)-smoothstep(.86,1.62,t)
+		2:
+			lift=.39*(smoothstep(.1,.94,t)-smoothstep(1.77,2.47,t))
+			clench=smoothstep(2.07,2.93,t)
+		3,4:clench=1.
+		5:clench=1.-.51*smoothstep(.94,2.47,t)
+		6:
+			lift=smoothstep(.57,1.88,t)
+			clench=.49*(1.-lift)
+	var lean:=.26+.089*clench-.178*lift+.017*sin(w.acting_clock*2.2)
+	var pose:=body(king)
+	pose.lower(1.,lean,false,true)
+	for i in 2:
+		var sole:Vector3=king.feet.midpoint(i)
+		sole.y=king.position.y
+		pose.plant(king,i,sole,.0)
+	pose.bend("neck_01",-.077-.175*lift)
+	pose.bend("Head",-.055-.071*lift+.034*clench)
+	var across:Vector3=king.global_basis.x.normalized()
+	var forward:Vector3=king.global_basis.z.normalized()
+	for s:float in [-1.,1.]:
+		var reach:=offer if s<.0 else .0
+		# The folded border builds up higher over his right leg.
+		var fold:=Vector3(-.065,.202,-.027) if s>.0 else Vector3(.033,.207,.013)
+		var knee:=bind_point(king,"calf_l" if s>.0 else "calf_r",fold)
+		var palm:=knee+Vector3(-.113,.297,.149)*reach
+		var normal:=Vector3.DOWN+across*(s*.114)-forward*.098
+		var wrist:=forward+Vector3(.0,-.11+.66*reach,.0)
+		normal=normal.rotated(forward,1.82*reach).slide(wrist.normalized())
+		w.props.hands.touch(king,s>.0,palm,normal,wrist,1.,.16+.52*clench-.11*reach)
+	king.bends.sample()
+
 func shape(scene:String,line:int,f:float) -> void:
 	var actors:Dictionary=w.view.actors
 	var rama=w.hero
@@ -207,11 +282,7 @@ func shape(scene:String,line:int,f:float) -> void:
 			var frail=actors.dasharatha
 			body(frail).lower(shock,.43+.169*sin(PI*f),true,false)
 			if line==6:body(actors.kaikeyi).bow(.086*sin(PI*f))
-		"word":
-			var elder=actors.dasharatha
-			var grief:=.343+.052*sin(w.acting_clock*2.)
-			if line in [1,6]:grief*=.73-.32*sin(f*PI)
-			body(elder).lower(1.,grief,false,true)
+		"word":word_grip(actors.dasharatha,line,w.line_clock)
 		"mother":
 			if line<1:return
 			var low:=smoothstep(.034,.441,f) if line==1 else (1.-smoothstep(.682,1.,f))
@@ -247,6 +318,34 @@ func shape(scene:String,line:int,f:float) -> void:
 			if sita.sari:sita.sari.sleeves()
 			sita.bends.sample()
 
+func word_lens(line:int,t:float) -> Array:
+	var here:Vector3=w.acting.take.anchor
+	var king:Vector3=w.view.actors.dasharatha.eye_position()
+	var son:Vector3=w.view.actors.rama.eye_position()
+	var queen:Vector3=w.view.actors.kaikeyi.eye_position()
+	# Rama's question and his father's one-word answer share a slow push.
+	if line<=1:
+		var near:=smoothstep(.0,5.18,w.acting_clock)
+		var centre:=king.lerp(here+Vector3(-.111,1.245,-1.89),.68)-Vector3.UP*(.165-.043*near)
+		return [here+Vector3(.417-.28*near,1.34,.467-.828*near),centre,27.2,1]
+	if line==2 and t<2.:
+		return [here+Vector3(-.64,1.546,.885),queen+Vector3(-.14,-.121,-.067),26.8,2]
+	# Hold the king's face and both hands together on "Bharata".
+	if line==2 and t<3.73:
+		return [here+Vector3(.636,1.111,.244),here+Vector3(-.06,.924,-1.963),32.6,3]
+	if line<=3:
+		return [here+Vector3(.332,1.636,1.222),son+Vector3(.169,-.126,-.017),25.1,4]
+	if line==4 and t<1.14:
+		return [here+Vector3(-.389,1.537,.726),queen+Vector3(-.115,-.098,-.05),25.,5]
+	# Hear the end of "Fourteen years" on Rama. Stay for his answer.
+	if line==4 or line==5 and t<3.11:
+		var near:=smoothstep(.0,3.1,t) if line==5 else .0
+		return [here+Vector3(.212+.141*near,1.579,1.123+.138*near),
+			son+Vector3(.113,-.106-.022*near,.0),23.6+2.*near,6]
+	if line==5 or t<1.363:
+		return [here+Vector3(2.928,1.544,-.38),here+Vector3(-.449,1.292,-1.261),31.,7]
+	return [here+Vector3(.254,1.413,-.297),king+Vector3(-.083,-.117,.0),25.6,8]
+
 func lens(scene:String,line:int,f:float) -> Array:
 	var actors:Dictionary=w.view.actors
 	var rama=w.hero
@@ -262,9 +361,7 @@ func lens(scene:String,line:int,f:float) -> Array:
 		var p:Vector3=actors.dasharatha.eye_position()
 		var focus:=p.lerp(anchor+Vector3(.0,1.,.0),.24)-Vector3.UP*.193
 		return [focus+Vector3(1.029,.071+.284*f,2.23-.42*f),focus,30.,8]
-	if scene=="word" and line==1:
-		var p:Vector3=actors.dasharatha.eye_position()-Vector3.UP*.153
-		return [p+Vector3(-.511,.232,1.723-.211*f),p,29.,8]
+	if scene=="word":return word_lens(line,w.line_clock)
 	if (scene=="mother" and line>0) or (scene=="farewell" and line==1):
 		var head:Vector3=rama.eye_position()
 		var focus:=anchor+Vector3(.095,1.061+.34*(head.y-1.232),.127)

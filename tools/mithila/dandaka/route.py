@@ -41,7 +41,7 @@ place("atri", "Atri and Anasuya", "ridge", [0, -20, .35], "valmiki mother",
 stops(
     stop(0, -20, "Chitrakuta", "Leave the hill", "leavetree", auto=True),
     stop(29, 15, "Atri’s grove", "Follow the departing families to Atri", "atria", person="valmiki", talk="walk_threads"),
-    stop(35, 23, "A wedding remembered", "Bring Sita to Anasuya", "fabric", person="mother"),
+    stop(35, 23, "A wedding remembered", "Bring Sita to Anasuya", "fabric", "silk", person="mother"),
     stop(-33, 34, "The last birdcall", "Follow the river into Dandaka", "limit", verb="Listen"),
 )
 place("viradha", "The invulnerable one", "rain", [-20, 53, 2.72], "guha prince", dusk=.33, music="empty-throne",
@@ -51,18 +51,26 @@ stops(
     stop(0, 15, "Viradha’s boon", "Face Viradha beside the spear", "boonv", "spear", verb="Face him"),
     stop(0, 11, "The two brothers", "Take the right arm with Lakshmana", "steelv", "grip", after="releasev", verb="Break free"),
 )
-place("dandaka", "The forest paths", "vatsa", [-31, 76, pi], "valmiki bharadvaja potter pilot",
+# Preserve the old saved keys on either side of the close fight.
+page["legs"].insert(2,dict(stop(0,13,"Steel against a boon","Close with Viradha beside Lakshmana",
+                                    task="steel", verb="Draw swords"),step=25))
+place("dandaka", "The forest paths", "vatsa", [-31, 76, pi], "valmiki bharadvaja potter pilot prince",
       houses=[(-7, 48), (37, 16), (-36, -21), (-26, -24)], dusk=.13,
       marks=[(-7, 48, "Sharabhanga"), (37, 16, "The field"), (-36, -21, "Sutikshna"), (0, -52, "Stream")])
 stops(
     stop(-6, 53, "Sharabhanga", "Find the sage by his fire", "oldfire", person="valmiki"),
     stop(35, 21, "Abandoned field", "Speak to the woman at the field", "fields", person="potter"),
-    stop(-36, 19, "The fig tree", "Help Mala find her brother", "brotherv", person="pilot", company="lakshmana sita potter"),
+    stop(-36, 19, "The fig tree", "Help Mala find her brother", task="bough", after="brotherv", person="pilot", company="lakshmana sita potter", verb="Cast a rope"),
     stop(-35, -16, "Sutikshna’s grove", "Lead the family to safety", "grovev", person="bharadvaja", company="lakshmana sita potter pilot"),
     stop(20, -46, "The sword", "Hear Sita by the stream", "warning", talk="walk_stones", person="sita"),
     stop(30, 3, "Seasons", "Return to the hermitage paths", "walkingyears", verb="Go on"),
     stop(0, 34, "A sound of hooves", "Find the source of the hoofbeats", "hooves", "antlers", after="escapehorn", verb="Look closer"),
 )
+# Steps 55 and 57 leave both the warning and the later seasons loadable from old saves.
+page["legs"][5:5]=[
+    dict(stop(5, -44, "Prints in the mud", "Look with Sita at the tracks", "tracks", "tracks", person="sita", verb="Read tracks"), step=55),
+    dict(stop(-23, -42, "A foot in a snare", "Follow the tracks under the trees", "snare", "snare", after="young", verb="Help her"), step=57),
+]
 place("torrent", "Monsoon crossing", "tamasa", [0, 73, pi], "pilot potter bharadvaja",
       dusk=.39, music="river-road", houses=[(-28, -61), (-18, -67)],
       marks=[(20, 49, "Flood marks"), (-23, 13, "Footbridge"), (29, 10, "Ledge"), (0, -20, "Fallen tree"), (-28, -61, "High ground")])
@@ -80,9 +88,9 @@ place("agastya", "The sage’s gift", "rain", [36, 69, pi], "vasishtha", music="
       houses=[(29, 47), (18, 46)], marks=[(29, 47, "Agastya"), (-34, -17, "High branch"), (-14, -31, "To Panchavati")])
 stops(
     stop(29, 52, "The southern sage", "Visit Agastya’s hermitage", "bowstand", person="vasishtha"),
-    stop(20, 51, "The bow of Vishnu", "Receive the bow from Agastya", "agastyabow", person="vasishtha", verb="Take bow", after="directions"),
+    stop(20, 51, "The bow of Vishnu", "Receive the bow from Agastya", "agastyabow", "oath", person="vasishtha", verb="Take bow", after="directions"),
     stop(-34, -17, "A shadow overhead", "Find the shadow among the branches", "wing", verb="Call out"),
-    stop(-19, -31, "An old friend", "Meet Jatayu by the water", "perch", verb="Greet Jatayu"),
+    stop(-19, -31, "An old friend", "Meet Jatayu by the water", "perch", "soar", verb="Greet Jatayu"),
 )
 place("panchavati", "Panchavati", "vatsa", [-31, 76, pi], lead="lakshmana", music="river-road",
       houses=[(-8, -16)], marks=[(-8, -16, "New home"), (-34, -47, "Banyan stair"), (35, -49, "Shingle"), (0, -68, "Godavari")])
@@ -90,7 +98,7 @@ stops(
     stop(-9, -9, "Five banyans", "Find the banyans by the Godavari", "roots", person="rama", talk="walk_godavari"),
     [stop(x,z,name,"Follow the "+name.lower(),scene,verb="Choose path",fork="Find a path from the water to the cottage",route=name,key="water")
      for x,z,name,scene in [(-34,-47,"Banyan stair","reedbed"),(35,-49,"Shingle","shingle")]],
-    stop(32, 22, "Forked branches", "Select timber for the cottage", "polesv", verb="Gather poles"),
+    stop(32, 22, "Forked branches", "Select timber for the cottage", "polesv", "timber", verb="Gather poles"),
     stop(-8, -11, "A roof for three", "Raise the cottage beside the banyans", task="build", after="homev", verb="Raise frame"),
     stop(0, -53, "Winter morning", "Walk with Rama to the river", "wintry", person="rama"),
 )
@@ -104,7 +112,7 @@ place("refuge", "The cave", "vatsa", [-8, -11, .2], lead="lakshmana", music="emp
       houses=[(-8,-16)], marks=[(-8,-16,"Cottage"), (0, -68,"Godavari"), (34,55,"Cave")])
 stops(
     stop(-8,-11,"A rising cloud","Listen to Rama", "cloud", auto=True),
-    [stop(x,z,name,"Guide Sita along the "+name.lower(),scene,company="sita",verb="Take path",fork="Lead Sita by the rocks or by the stream",
+    [stop(x,z,name,"Guide Sita along the "+name.lower(),scene,task="knots" if x<0 else "reeds",company="sita",verb="Take path",fork="Lead Sita by the rocks or by the stream",
           route=name,key="shelter")
      for x,z,name,scene in [(-36,18,"Rock path","highpath"), (32,-43,"Stream path","lowpath")]],
     stop(34,53,"The cave","Bring Sita to the cave", "listenbow",person="sita",company="sita",talk="walk_cave"),
@@ -138,7 +146,7 @@ place("homefire", "The evening fire", "vatsa", [26, 63, pi], "potter", dusk=.52,
 stops(
     stop(26,63,"The quiet","Join Sita and Lakshmana","recovery",auto=True),
     stop(-6, 13,"A count of hands","Find the families at the tree line","rollcall",person="potter",talk="walk_reeds"),
-    stop(-8,-11,"The evening fire","Return home together","embersv",verb="Sit together"),
+    stop(-8,-11,"The evening fire","Return home together","threshold","seat",verb="Take a seat",after="embersv"),
 )
 if __name__ == "__main__":
     (OUT / "dandaka-ways.json").write_text(json.dumps({"areas": areas}, indent=1)+"\n", encoding="utf8")

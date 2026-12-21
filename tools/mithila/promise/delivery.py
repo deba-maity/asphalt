@@ -39,7 +39,7 @@ COURT = """
 janakas-courtyard.glb wedding-pavilion.glb promise-bride.glb promise-janaka.glb
 promise-court.webp hall.webp wedding.webp
 chapter-court-indigo.webp chapter-vermilion-silk.webp chapter-goldwork.webp
-chapter-goldwork-normal.webp bow-thunder.ogg
+chapter-goldwork-normal.webp
 """.split()
 
 def where(path):
@@ -59,6 +59,9 @@ def where(path):
     raw=re.sub('-[a-f0-9]{32}\\..+$','',name)
     if raw in ['title.webp','Cinzel.ttf','bow-and-bough.svg']:return 0
     if raw in ROAD or raw.startswith(('road-','vishvamitra-','lakshmana-')):return 1
+    # Direct entry to Dandaka skips the Mithila assembly. Both Khara's
+    # final arrow and Shiva's bow need this sample in the shared pack.
+    if raw=='bow-thunder.ogg':return 2
     # Both chapters use Dasharatha, the forest score and the firelight.
     if raw in ('promise-dasharatha.glb','gold-between-trees.ogg') or raw.startswith(('dasharatha-','promise-fire','promise-garden','promise-lights')):return 2
     if raw in COURT or raw.startswith(('janaka-','wedding-','thunder-','hall-','promisevow-')):return 3

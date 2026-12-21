@@ -92,6 +92,42 @@ func route_check(area:String,layout:Dictionary,legs:Array)->void:
 						verify(closest.distance_to(site)>.72,area+" path through planted tree")
 		previous=destinations
 
+# Build the distant embankments with the same dimensioned map records
+# used in the game. The camera can see the far water edge in both books.
+func shores(name_key:String,layout:Dictionary)->void:
+	var coastline:=preload("res://mithila/space/promise/woodline.gd").new()
+	var grove:=PLANTS.new()
+	grove.locale=name_key
+	var stand:=Node3D.new()
+	var before:=layout.hash()
+	coastline.run(stand,grove,layout,preload("res://mithila/space/art/earth.webp"))
+	verify(before==layout.hash(),name_key+" backdrop modified the playable map")
+	verify(stand.get_child_count()==3,name_key+" terrain, trees and brush batches")
+	var terrain:=stand.get_child(0) as MeshInstance3D
+	surface(terrain.mesh,name_key+" embankment")
+	var positions:PackedVector3Array=terrain.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	verify(positions.size()==coastline.edge_vertices,name_key+" terrain vertex count")
+	var unit_normals:=true
+	for n:Vector3 in terrain.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:
+		if !n.is_normalized() or n.y<=.0:unit_normals=false
+	verify(unit_normals,name_key+" invalid terrain normal")
+	for stream:Array in layout.water:
+		var channel:float=.5*(stream[0]+stream[1])
+		verify(coastline.channel_lip(Vector2(51.,channel))==.0,name_key+" blocked vessel path")
+		for side in [-76.,76.]:
+			verify(coastline.rise(Vector2(side,channel))>.0,name_key+" exposed river end")
+	if name_key=="rain":
+		var edge:float=layout.water[0][0]
+		var low:=INF
+		var high:=-INF
+		for i in range(-65,66):
+			var tip:=coastline.spit(i)
+			low=minf(low,tip)
+			high=maxf(high,tip)
+			verify(tip<edge+9. and coastline.spit_top(i,.0)<-.23 and coastline.spit_top(i,3.31)>.0,"Monsoon bank profile")
+		verify(high-low>4.,"Monsoon reach needs an irregular waterline")
+	stand.free()
+
 func _initialize()->void:
 	check_assets()
 	var city:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/quarters.json"))
@@ -100,6 +136,9 @@ func _initialize()->void:
 		beds(area,data,city.routes[area])
 		route_check(area,data,city.routes[area])
 	var chapter:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/kosala-ways.json"))
+	for map_name:String in chapter.maps:
+		var layout:Dictionary=chapter.maps[map_name]
+		if not layout.water.is_empty():shores(map_name,layout)
 	for area:String in chapter.areas:
 		var segment:Dictionary=chapter.areas[area]
 		var data:Dictionary=chapter.maps[segment.map].duplicate(true)

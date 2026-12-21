@@ -82,7 +82,13 @@ module.exports=async env=>{
   while(Date.now()<end){
    s=await state();
    if(s&&fn(s))return s;
-   if(Date.now()>trace){log("Waiting "+JSON.stringify(s)?.slice(0,550));trace=Date.now()+14500;await shot("wait-"+Math.floor(sec()));}
+   if(Date.now()>trace){
+     log("Waiting "+JSON.stringify(s)?.slice(0,550));
+     trace=Date.now()+14500;
+     // Avoid a GPU readback while the first scene compiles. Its loading
+     // card doesn't change and a stalled screenshot hides the real result.
+     if(s?.part!=='load')await shot("wait-"+Math.floor(sec()));
+   }
    await pause(93);
   }
   throw Error('Timed out at '+JSON.stringify(s).slice(0,900));

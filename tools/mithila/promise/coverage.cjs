@@ -52,6 +52,15 @@ module.exports=async({page,wait,pause,shot,state,output,button,opt})=>{
    await capture(token.replaceAll(':','-'));
    continue;
   }
+  // Archery starts as soon as the ford is ready. Its active state never
+  // enters free exploration until the player finishes or skips practice.
+  if(area==='ford'&&leg===0&&type==='range'){
+   await issue({area,leg,option,distance:6,yaw:Math.PI});
+   await wait(()=>window.ramayanaInputState.scene==='ford'&&window.ramayanaInputState.part==='range',65000);
+   await pause(+(duration||750));
+   await capture(token.replaceAll(':','-'));
+   continue;
+  }
   const request={area,leg,option,distance:['scene','use'].includes(type)?1.94:+(duration||6),yaw:Math.PI};
   // Optional angles are in degrees, for checking scenery from the actual
   // orbit camera without overriding the framing of a spoken scene.

@@ -11,6 +11,21 @@ uniform sampler2D pores : filter_linear_mipmap_anisotropic, repeat_enable;
 
 float sat(float a) { return clamp(a,0.,1.); }
 
+
+// Use the two moving head markers to estimate the loss of skylight under
+// the chin. Apply the same world-space falloff on both sides of the joint.
+// In a profile the far side of the neck stays open to the sky.
+float throat_light(vec3 p,vec3 n){
+	vec4 jaw=occluders[1];
+	vec3 below=jaw.xyz-p;
+	float r=max(.0001,jaw.w);
+	float d=dot(below,below);
+	float distance2=d/(r*r);
+	float under=smoothstep(.18,1.27,below.y/r);
+	float facing=smoothstep(-.42,.31,dot(n,below)*inversesqrt(max(.000001,d)));
+	return 1.-.318*under*facing*(1.-smoothstep(.87,6.82,distance2));
+}
+
 vec3 wick_at(vec3 p, float t) {
 	if(chamber_lights.w>.0)return to_lamp(p,p.x<chamber_lights.x?-1.:1.);
 	if (wedding_fire) return vec3(.045*sin(t*4.11),.786+.055*sin(t*5.12),-1.25)-p;
@@ -111,6 +126,16 @@ vec3 dermis(vec3 base, vec3 n, vec3 bent, vec3 bump, vec3 v,
 		fire_spec += vec3(.945,.61,.349)*skin_lobes(bump,v,afterglow,oil);
 		spec = mix(spec,fire_spec,sunset);
 		peach += sunset*edge*vec3(.32,.136,.054)*smoothstep(-.58,.46,late);
+		if(wedding_fire){
+			// A broad opening in the north of the pavilion lets the sky
+			// pick out the features above the lower, moving flame.
+			vec3 opening=normalize(vec3(.31,.633,.713));
+			vec3 sky_tint=vec3(.28,.42,.648);
+			vec3 veil=vec3(.138,.126,.18)+sky_tint*scatter_light(dot(bent,opening));
+			irradiance=irradiance*vec3(.827,.894,.906)+veil*(.587+.33*sky);
+			spec+=sky_tint*skin_lobes(bump,v,opening,oil)*1.21;
+			peach+=edge*sky_tint*.24*smoothstep(-.12,.74,dot(n,opening));
+		}
 	}
 	// The shaded side of a face picks up a broad return from the open
 	// court. Work in the horizontal plane so tilting the camera never
@@ -143,5 +168,13 @@ vec3 dermis(vec3 base, vec3 n, vec3 bent, vec3 bump, vec3 v,
 	vec3 contact = mix(vec3(.23,.127,.098),vec3(1.),open*mix(.875,1.,open));
 	vec3 colour = base*base*irradiance*contact;
 	colour += through*contact + (spec*shadow + peach)*open;
-	return sqrt(max(vec3(.0),colour*illumination.x));
+	colour=max(vec3(.0),colour*illumination.x);
+	// Compress the brightest reflection as a whole. Clipping each
+	// channel to the framebuffer separately gives cheeks a flat red band.
+	float hot=max(colour.r,max(colour.g,colour.b));
+	float shoulder=max(.0,hot-.61);
+	float rolled=hot-shoulder+shoulder/(1.+2.43*shoulder);
+	colour*=rolled/max(.00001,hot);
+	colour=mix(colour,vec3(rolled),.153*smoothstep(.0,.81,shoulder));
+	return sqrt(colour);
 }

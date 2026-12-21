@@ -6,7 +6,10 @@ uniform sampler2D road : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D shade : filter_linear_mipmap, repeat_disable;
 uniform sampler2D mandala : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool medallion = false;
+#include "res://mithila/space/promise/air.gdshaderinc"
 uniform bool country = false;
+uniform vec2 banks = vec2(.0);
+uniform float dusk = .0;
 uniform float stream_height = -.18;
 uniform bool evening = false;
 uniform int wick_rows[6];
@@ -95,8 +98,10 @@ void fragment(){
 		vec3 fine=clamp(2.*debris,vec3(.263),vec3(1.89));
 		floor_color*=mix(vec3(1.),fine,scatter);
 		float to_bank=min(abs(abs(w.z-32.)-8.),min(abs(abs(w.z+7.)-12.),abs(abs(w.z+55.)-7.)));
+		bool regional=banks.x<banks.y;
+		if(regional)to_bank=min(abs(w.z-banks.x),abs(w.z-banks.y));
 		float shore=1.-smoothstep(.16,1.34,to_bank+1.41*(weed-.448));
-		float stream=abs(w.z+7.)<15.?stream_height:-.18;
+		float stream=!regional && abs(w.z+7.)<15.?stream_height:-.18;
 		float rise=w.y-stream;
 		float damp=1.-smoothstep(.018,.147,rise-.34*(under.g-.41));
 		float exposed=1.-smoothstep(-.071,.002,w.y);
@@ -107,7 +112,7 @@ void fragment(){
 		floor_color=mix(floor_color,loam,max(exposed,shore*(.58+.42*damp)));
 		vec2 race=abs(w.xz-vec2(-42.,9.));
 		float outer=length(max(vec2(0.),race-vec2(1.791,.886)));
-		floor_color*=.663+.337*smoothstep(.0,.572,outer);
+		if(!regional)floor_color*=.663+.337*smoothstep(.0,.572,outer);
 	}else{
 		floor_color=paving(texture(road,w.xz*.227).rgb,rough,w.xz,path,eye);
 	}
@@ -155,5 +160,18 @@ void fragment(){
 		actors+=.15*texture(silhouette_map,shadow_uv+d*vec2(1.,-1.)).r;
 	}
 	vec3 base=floor_color*sun*broad*mix(vec3(1.),vec3(.344,.407,.516),actors);
-	ALBEDO=mix(base,vec3(.77,.71,.56),smoothstep(28.,96.,distance(w,CAMERA_POSITION_WORLD))*.52);
+	vec3 ray=w-CAMERA_POSITION_WORLD;
+	float depth=length(ray);
+	if(country) {
+		// Same air as the tree line, including the damp earth at its
+		// base. Distant strips used to pick up a constant ochre haze.
+		float late=clamp(dusk*1.256,.0,1.);
+		float haze=woodland_fog(depth,w.y)*.875;
+		float toward=max(.0,dot(ray,vec3(-.364,.743,.561))/max(.001,depth));
+		vec3 tint=woodland_light(late,pow(toward,5.));
+		vec3 light=mix(vec3(1.),vec3(.71,.72,.844),late*.778);
+		ALBEDO=mix(base*light,tint,haze);
+	}else{
+		ALBEDO=mix(base,vec3(.77,.71,.56),smoothstep(28.,96.,depth)*.52);
+	}
 }

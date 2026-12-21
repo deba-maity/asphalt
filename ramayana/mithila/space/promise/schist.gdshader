@@ -11,6 +11,44 @@ uniform float sunset = 0.;
 varying vec3 world;
 varying vec3 norm;
 
+
+// Follow the long bedding planes across a group of boulders. A pair of
+// oblique fractures breaks the edge at intervals of a few metres. Use
+// metre-scale grain here so a distant bank survives the texture mipmaps.
+vec3 ledges(vec3 clay, vec3 n, vec3 p, float lift, float damp){
+	vec2 beds=vec2(dot(p.xz,vec2(.71,-.73)),dot(p.xz,vec2(.68,.62)));
+	vec2 band=vec2(beds.x+.47*p.y,beds.y-.76*p.y);
+	vec3 seams=texture(ground,.047*band,.78).rgb;
+	vec3 earth=texture(stone,vec2(.16*beds.x-.052*beds.y,.103*beds.y+.073*p.y),.61).rgb;
+	float relief=clamp((seams.r-.633)*8.79,-.51,.53);
+	float flint=clamp((earth.b-.43)*6.33,-.46,.48);
+	float lode=1.741*p.y-.141*beds.x+.208*beds.y;
+	lode+=.178*sin(.728*beds.y+.596*beds.x)+.46*relief+.163*flint;
+	float face=1.-smoothstep(.45,.93,abs(n.y));
+	float seam=abs(fract(lode)-.5);
+	float slope=length(vec2(dFdx(lode),dFdy(lode)));
+	float cut=1.-smoothstep(.012,.083+.36*slope,seam);
+	float chip=1.-smoothstep(.025,.131+.19*slope,abs(fract(lode-.156)-.5));
+	vec2 split=vec2(.682*beds.x+.44*beds.y+.135*p.y,.411*beds.x-.408*beds.y-.311*p.y);
+	split+=.21*relief+.085*flint;
+	vec2 gaps=1.-smoothstep(vec2(.002),vec2(.033,.021)+fwidth(split)*.39,abs(fract(split)-.5));
+	float line=clamp(.66*cut+.71*gaps.x+.69*gaps.y,.0,1.);
+	float clear=1.-smoothstep(.26,.74,slope);
+	float dark=line*clear*face;
+	float glint=chip*clear*face;
+	clay*=1.+.51*relief+.304*flint-.367*dark+.17*glint;
+	vec3 iron=vec3(.41,.262,.156);
+	clay=mix(clay,iron,.27*smoothstep(.11,.48,relief-.47*flint));
+	// Moss grows on the broken upward planes, with a few darker
+	// drips down the face below them. Retain the wet band at water level.
+	float sheltered=smoothstep(-.21,.94,n.y+.9*relief-.36*flint);
+	float colony=smoothstep(-.05,.49,relief-1.21*flint+.21*n.y);
+	vec3 lichen=mix(vec3(.194,.224,.118),vec3(.438,.477,.251),sheltered);
+	float growth=clamp(.217*sheltered+.76*colony,.0,.863);
+	clay=mix(clay,lichen*(.89+relief*.73-.18*dark),growth*sheltered*lift*(1.-damp));
+	return clay;
+}
+
 void vertex(){
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	norm=normalize(MODEL_NORMAL_MATRIX*NORMAL);
@@ -52,6 +90,7 @@ void fragment(){
 	clay*=mix(vec3(1.),seam,.89*upper);
 	clay*=.76+.23*crevice+.21*(fine.g-.47);
 	clay*=1.-.233*cut;
+	clay=ledges(clay,n,world,upper,damp);
 	float body=.61+.57*smoothstep(-.057,.594,world.y);
 	float self=clamp((crevice-.7)*.85+.79,.35,1.);
 	vec3 colour=clay*daylight*self*body*mix(.76,1.14,COLOR.r);

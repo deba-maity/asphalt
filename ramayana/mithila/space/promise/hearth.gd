@@ -26,7 +26,7 @@ func group(root: Node3D,shape: Mesh,ink: ShaderMaterial,items: Array) -> void:
 func pose(p: Vector3,angle: float,rad: Vector3) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP,angle)*Basis.IDENTITY.scaled(rad),p)
 
-func build(root: Node3D) -> void:
+func build(root: Node3D) -> Texture2D:
 	rng.seed=827244
 	var fire:=ShaderMaterial.new()
 	fire.shader=BURN
@@ -93,3 +93,4 @@ func build(root: Node3D) -> void:
 		var spin:=Color(rng.randf(),height,width,.0)
 		tongues.append([Transform3D(Basis.IDENTITY,loc),spin])
 	group(root,flame,fire,tongues)
+	return texture

@@ -31,7 +31,14 @@ def record(book, roles, names):
                            for scene, rows in scenes.items() for i, line in enumerate(rows))
     out = audio.ROOT / "ramayana/voices"
     audio.OUT = audio.ROOT / "tools/cache/dandaka/recordings" / book
+    # Cache new scenes while the previous route remains playable. Once
+    # its objectives are ready, publish the complete book in a second run.
+    isolated = "--cache-only" in sys.argv
+    if isolated:
+        sys.argv.remove("--cache-only")
     audio.main()
+    if isolated:
+        return
     takes = json.loads((audio.OUT / "performances.json").read_text())
     cues = {}
     for rows in scenes.values():
@@ -39,7 +46,10 @@ def record(book, roles, names):
             key = row[2]
             cues[key] = takes[key]
             row[3] = takes[key]["seconds"]
-            shutil.copyfile(audio.OUT / (key + ".ogg"), out / (key + ".ogg"))
+            src = audio.OUT / (key + ".ogg")
+            dst = out / (key + ".ogg")
+            if not dst.is_file() or src.read_bytes() != dst.read_bytes():
+                shutil.copyfile(src, dst)
     (out / (book + ".json")).write_text(json.dumps(scenes, indent=1)+"\n", encoding="utf8")
     (out / (book + "-acting.json")).write_text(json.dumps(cues, separators=(",", ":"))+"\n", encoding="utf8")
     print(len(scenes), "scenes,", len(cues), "lines,", sum(x["seconds"] for x in cues.values()), "seconds")

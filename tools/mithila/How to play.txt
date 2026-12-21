@@ -1,18 +1,19 @@
 RAMAYANA
 The Bow and the Bough
-Chapters I and II
+Chapters I, II and III
 
 Extract the folder and open Mithila.exe to play offline on Windows.
 The browser edition is at https://deba-maity.github.io/asphalt/ramayana/
 
 PLAY THE STORY
 
-Choose Chapter II at the title to go straight to Ayodhya, or finish the
-wedding in Chapter I and choose Continue to Ayodhya. Each chapter has
-its own checkpoint. You can leave a chapter and return to it later.
-Choose Revisit a place to try an earlier part of Chapter II without
-changing your save. Return to the title and choose Continue Ayodhya
-to pick up your main journey.
+Choose Begin in Mithila, Chapter II for Ayodhya or Chapter III for
+Dandaka. You can also follow the story through the wedding and into
+exile. Each chapter keeps its own checkpoint.
+
+Use Revisit a place in Chapter II or Revisit Dandaka in Chapter III
+to return to a part of the journey you have reached. Your main save
+stays where you left it.
 
 CHAPTER I  ·  THE PROMISE AT MITHILA
 
@@ -59,6 +60,22 @@ you paused, including mid-sentence. The map pauses road conversations.
 On touch, drag on the left to steer a vehicle and on the right to look.
 Tap a ripe fig to pick it. At a lookout you can drag across the screen.
 
+CHAPTER III  ·  A HOME IN THE FOREST
+
+Follow Rama, Sita and Lakshmana from Chitrakuta to Panchavati.
+Read the current objective in the upper left. Watch for the change
+of action in the lower right as an enemy closes in.
+
+Close combat    Watch the attacker. Press E for the indicated action
+                or R to roll clear. On touch, use the action and Roll
+                buttons. Leave yourself room to move.
+Archery         Click or tap a target to aim and shoot. Lead moving
+                enemies. In a volley, move out of the arrow lanes.
+River           Follow the bridge and brace against the current.
+                Keep the others close enough to reach them.
+Shelter         Compare the timber, carry the beams together and
+                line up the forked posts before setting them down.
+
 CONTROLS
 
 Move                 WASD or arrow keys
@@ -92,9 +109,10 @@ aim with the left stick and hold A to draw, then release to shoot.
 SAVING AND PERFORMANCE
 
 Continue journey or Continue Mithila resumes Chapter I. Continue Ayodhya
-resumes Chapter II. Retry checkpoint returns to the start of the current
-objective. Replay Ayodhya starts over in Chapter II. Watch the wedding
-replays the ending of Chapter I. Windows and browser saves are separate.
+resumes Chapter II. Continue Dandaka resumes Chapter III. Retry
+checkpoint returns to the start of the current objective. Replay
+starts that chapter over. Watch the wedding replays the ending of
+Chapter I. Windows and browser saves are separate.
 
 Use Display and sound to switch between Smooth, HD and Ultra HD.
 Start with Smooth, 30 FPS and adaptive resolution on a slower device.

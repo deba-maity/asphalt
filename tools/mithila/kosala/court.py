@@ -128,6 +128,77 @@ def room():
     m.cable([(3.92*(u-.5),3.366-.474*sin(pi*u),.105*math.cos(u*71)) for u in np.linspace(.0,1.,61)],.021,gilt,7,2)
 
 
+def cushion(m,x,shade,index):
+    """A filled case with a pinched centre and a corded outer seam."""
+    angle=np.linspace(0,tau,33)
+    a=np.cos(angle)
+    b=np.sin(angle)
+    b[-1]=b[0]
+    def power(q,n):
+        return np.sign(q)*np.abs(q)**n
+    lean=.037*sin(2.13+index*1.982)
+    def outline(radius,depth):
+        bow=.018*np.sin(4*angle+3.781*index)
+        width=.282*radius*(1.+bow)
+        h=.236*radius
+        xx=power(a,.713)*width
+        yy=power(b,.731)*h
+        seam=.008*(.43+.57*radius)*np.sin(5.*angle+1.117*index)
+        return np.column_stack((x+xx+lean*yy,.749+yy-lean*xx,
+                                -.322+depth-.113*yy+seam))
+    rings=[]
+    tone=[]
+    # A few unequal gathers run out from the button, then vanish at
+    # the seam. Leave space for the embroidery between them.
+    for arc in np.linspace(-1.554,1.554,17):
+        radius=max(.004,cos(arc))**.8
+        depth=.174*power(sin(arc),.79)
+        fold=np.sin(angle*10.+index*.73+radius*1.5)+.57*np.sin(angle*17.31-radius*5.4)
+        fold[-1]=fold[0]
+        tuft=np.exp(-radius**2*17.)*max(.0,sin(arc))
+        pull=.0063*fold*(1.-radius)**.568*max(.0,sin(arc))
+        rings.append(outline(radius,depth-.048*tuft+pull))
+        tone.append(.823+.154*b*radius+.053*fold*(1.-radius)-.257*tuft)
+    m.grid(rings,shade,3,closed=True,tint=array(tone))
+    m.cable(outline(.999,.005),.0063,'b47534',6,2)
+    # Two concentric strands and chased brass on the fastening.
+    m.cable(outline(.872,.114),.0038,'e9aa58',5,2)
+    p=array([x,.749,-.188])
+    m.bulb(p,(.034,.035,.024),brass,2,12,6)
+    m.bulb(p+.021*along,(.017,.018,.01),saffron_gold,2,10,4)
+
+
+def daybed(m):
+    # The fitted seat retains the original support plane at .526.
+    xz=np.linspace(.0,tau,49)
+    rim=np.column_stack((np.sign(np.cos(xz))*np.abs(np.cos(xz))**.24,np.zeros(49),
+                         np.sign(np.sin(xz))*np.abs(np.sin(xz))**.24))
+    rim[-1]=rim[0]
+    def contour(y,r):
+        return rim*array([1.18,.0,.553])*r+up*y
+    frame=[(.336,.938),(.341,.975),(.361,.997),(.394,1.003),(.438,.998),
+           (.469,1.004),(.506,.997),(.522,.954),(.526,.883),(.526,.004)]
+    m.grid([contour(y,r) for y,r in frame],'96332a',3,True,True)
+    for y,r in [(.385,1.004),(.493,1.004)]:
+        m.cable(contour(y,r),.0059,'d4943e',6,2)
+    for i in range(4):
+        cushion(m,-.822+.55*i,vermilion if i%2 else dyed,i)
+    # Soft cylindrical armrests with folded ends and gold piping.
+    for s in [-1.,1.]:
+        x=.999*s
+        base=array((x,.66,.0))
+        profile=[(-.243,.103),(-.211,.134),(-.16,.137),(-.12,.131),
+                 (-.097,.139),(.1,.142),(.243,.141),(.311,.136),(.34,.142),
+                 (.369,.138),(.395,.14),(.424,.142),(.451,.134),(.468,.112),
+                 (.478,.089),(.483,.061),(.487,.015)]
+        m.turn(base,profile,'b95232',3,24,axes=array((east,along,-up)))
+        for j,z in enumerate([-.122,-.087,.317,.352,.416,.47]):
+            m.beam(base+z*along,base+(z+.01)*along,[.14,.144,.143,.147,.146,.112][j],gilt,n=24,mat=2,cap=False)
+        # Fold the silk in toward a small round finial.
+        m.bulb(base+.487*along,(.041,.041,.018),gold,2,16,6)
+        m.bulb(base+.503*along,(.024,.024,.014),teak,2,12,5)
+
+
 def furniture():
     m=Mesh('courtyard_lamp')
     m.turn((.0,0,.0),[(0,.226),(.046,.23),(.061,.186),(.088,.211),(.11,.212),(.143,.131),
@@ -154,21 +225,9 @@ def furniture():
             m.bulb((x,.967,z),(.063,.099,.063),gold,2,8,6)
         m.beam((x,.788,.531),(x,.788,-.531),.048,brass,n=10,mat=2)
     m.box((0,.308,0),(2.54,.134,1.219),teak,1)
-    m.box((0,.43,0),(2.36,.192,1.11),'883122',3)
+    daybed(m)
     m.box((0,.323,.623),(2.429,.049,.036),brass,2)
     m.box((0,.657,-.542),(2.36,.481,.075),teak,1)
-    for i in range(4):
-        c=vermilion if i%2 else dyed
-        x=-.822+.55*i
-        m.bulb((x,.719,-.31),(.307,.294,.147),c,3,12,8)
-        m.bulb((x,.763,-.17),(.037,.037,.021),brass,2,8,4)
-    # Bolsters with metallic silk end caps.
-    for s in [-1,1]:
-        x=.999*s
-        m.beam((x,.651,-.236),(x,.651,.46),.142,'b85132',n=16,mat=3)
-        m.beam((x,.651,.369),(x,.651,.392),.148,gilt,n=16,mat=2)
-        m.bulb((x,.651,.46),(.123,.132,.047),gilt,2,12,8)
-        m.bulb((x,.651,.507),(.045,.045,.021),teak,2,10,6)
     m=Mesh('flower_bowl')
     m.turn((.0,.0,.0),[(0,.23),(.02,.261),(.037,.179),(.122,.093),(.167,.151),
         (.18,.201),(.196,.19),(.341,.442),(.382,.472),(.394,.472),(.387,.419),(.364,.0)],bronze,2,16)

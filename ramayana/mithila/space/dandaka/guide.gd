@@ -9,7 +9,7 @@ func refresh() -> void:
 	if walk.phase=="activity":
 		var a=walk.tasks
 		var label:String=a.prompt()
-		var evade:bool=a.mode not in a.PASSAGE+a.CLOSE+["barrage","vines"]
+		var evade:bool=a.duel!=null and a.mode not in ["grip","intercept","barrage"] or not a.service and a.mode not in a.PASSAGE+a.CLOSE+["barrage","vines"]
 		set_btn(button_act,size.x-253,size.y-117,221,81,true,label if walk.touch else label+"   [E]")
 		set_btn(button_roll,size.x-193,size.y-207,161,72,evade,"Roll" if walk.touch else "Roll   [R]")
 
@@ -24,18 +24,43 @@ func _draw() -> void:
 	var a=walk.tasks
 	var subtitle:String=a.advice()
 	var title:String=a.heading()
-	if a.total()>1:title+="     ·     %d / %d"%[a.count,a.total()]
-	strip(Rect2(27,24,minf(771.,size.x-177.),91))
-	text_ink(title,Vector2(46,60),23,CREAM,692.)
-	text_ink(subtitle,Vector2(46,93),18,GOLD,711.)
-	if a.mode not in ["build","vines"]:
-		for j in 3:diamond(Vector2(49+j*29,139.),10.,GOLD if j<a.hearts else INK,j<a.hearts)
+	if a.mode=="triple":title+="     ·     %d / 3"%[a.count if a.count<3 else a.count-3]
+	elif a.total()>1:title+="     ·     %d / %d"%[a.count,a.total()]
+	# Leave the centre of the shot open for tall or advancing opponents.
+	var font:=ThemeDB.fallback_font
+	var space:=minf(461.,size.x*.385-33.)
+	var title_size:=21
+	while title_size>16 and font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x>space:
+		title_size-=1
+	var header:=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x
+	var body:=font.get_string_size(subtitle,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+	var panel:=minf(space,maxf(header,body)+3.)
+	var lower:=66. if subtitle.is_empty() else 91. if body<=space else 113.
+	strip(Rect2(23,18,panel+32.,lower-18.))
+	text_ink(title,Vector2(39,48),title_size,CREAM,panel)
+	draw_multiline_string(font,Vector2(39,75),subtitle,HORIZONTAL_ALIGNMENT_LEFT,panel,17,2,GOLD)
+	if not a.service and a.mode not in ["build","vines"]:
+		for j in 3:diamond(Vector2(41+j*27,lower+23.),9.,GOLD if j<a.hearts else INK,j<a.hearts)
 	if a.retrying>.0:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.25,.024,.011,.26))
-	if a.end_in>=.0:return
+	if a.end_in>=.0 or a.sweep.elapsed>=.0:return
+	if a.service:
+		a.service.overlay(self,a)
+		return
+	if a.salvos:
+		a.salvos.overlay(self,a)
+		return
+	if a.duel:
+		a.duel.overlay(self,a)
+		return
+	if a.sweep.active:a.sweep.draw(self,walk,a.enemy.army)
 	if a.mode in a.PASSAGE:
+		if walk.props.flood.state in ["back","lift"]:
+			walk.props.flood.draw(self)
+			return
 		var foot:Vector3=walk.hero.position
-		var dot:=projected(Vector3(a.base.x+a.rail,.17,foot.z-1.33))
+		var ahead:float=walk.props.crossing_offset(a.mode=="fordrope",foot.z-2.727)
+		var dot:=projected(Vector3(a.base.x+ahead,.17,foot.z-2.727))
 		diamond(dot,17.,MINT if absf(foot.x-a.base.x-a.rail)<.66 else GOLD)
 		var start:=Vector2(size.x*.5-172.,size.y-85.)
 		draw_line(start,start+Vector2.RIGHT*344.,INK,9.)
@@ -76,7 +101,7 @@ func _draw() -> void:
 			arrow(seek,38.,Vector2(85.,207.),GOLD)
 			var movement:="Move" if walk.touch else "WASD   -   Move"
 			text_ink(movement,Vector2(146.,213.),18,CREAM,210.)
-	if walk.touch and a.mode not in ["grip","vines"]:piloting()
+	if walk.touch and a.mode!="grip":piloting()
 
 func journey_map() -> void:
 	var b=walk.volume

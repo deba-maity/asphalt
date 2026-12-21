@@ -84,5 +84,25 @@ void fragment(){
 		vec3 sunk=mix(dark,foil,.517+.113*gloss);
 		color=mix(sunk,foil+vec3(.103,.072,.027),print_mask);
 	}
-	ALBEDO=color*evening;
+	if(label<=.79) {
+		// A narrow highlight crossing the chased metal and a softer
+		// reflection in the rounded gems. Broaden both over tiny facets.
+		vec3 card=normalize(.68*INV_VIEW_MATRIX[2].xyz-.57*INV_VIEW_MATRIX[0].xyz+vec3(.0,.58,.0));
+		float shine_card=pow(max(.0,dot(r,card)),mix(59.,7.,edge));
+		float opening=smoothstep(-.46,.79,r.y);
+		float moss=pow(max(.0,dot(r,normalize(vec3(.785,.65,-.154)))),12.);
+		vec3 reflection=vec3(.829,.763,.694)*shine_card*(1.-.59*edge);
+		reflection+=vec3(.216,.247,.276)*moss;
+		if (wedding_fire) {
+			vec3 centre=CAMERA_POSITION_WORLD-sight;
+			vec3 torch=normalize(vec3(.0,.791,-1.25)-centre);
+			float flicker=flutter(TIME);
+			reflection+=vec3(1.,.555,.177)*pow(max(.0,dot(r,torch)),mix(21.,7.,edge))*flicker*.59;
+		}
+		if (label>.54) color+=reflection*(.76+.22*rim)+stone*opening*.127;
+		else color=color*vec3(1.092,1.127,1.078)+reflection*vec3(.93,.758,.498);
+	}
+	vec3 light=color*evening;
+	vec3 excess=max(vec3(.0),light-.793);
+	ALBEDO=light-excess+excess/(1.+2.664*excess);
 }

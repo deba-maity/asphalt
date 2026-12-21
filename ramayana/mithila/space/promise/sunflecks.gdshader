@@ -199,6 +199,10 @@ void fragment(){
 	float shafts=0.;
 	float fringes=0.;
 	float ground=0.;
+	float openings=0.;
+	float presence=0.;
+	float canopy_light=0.;
+	float previous=0.;
 	for(int i=0;i<12;i++){
 		if(i>=taps)break;
 		float t=(float(i)+.31+.36*j)*step_m;
@@ -206,6 +210,16 @@ void fragment(){
 		float direct=1.-canopy(sun_space(q),q.y);
 		float particle=(1.-smoothstep(2.7,7.21,q.y))*smoothstep(.15,3.65,t);
 		shafts+=direct*direct*particle;
+		// Integrate short paths under the nearest overhanging branches.
+		// Clear sky alone cannot make a shaft. Attenuate a patch of clear
+		// air by the amount of adjacent canopy this ray traverses.
+		float near_air=particle*(1.-smoothstep(5.6,16.,t));
+		float shadow=1.-direct;
+		float raylet=smoothstep(.369,.883,direct);
+		presence+=shadow*near_air;
+		openings+=raylet*near_air;
+		canopy_light+=abs(raylet-previous)*near_air;
+		previous=raylet;
 		// Short bright passages through the crown where visibility
 		// alternates between solid foliage and open sky.
 		fringes+=direct*(1.-direct)*particle*(1.-smoothstep(9.,21.,t));
@@ -213,13 +227,24 @@ void fragment(){
 	}
 	float sun=shafts*step_m*(forest?.0078:.0039)*(.38+.71*arc+1.68*arc*arc);
 	sun+=fringes*step_m*(forest?.063:.044)*(.64+.79*arc);
-	sun*=(1.-.77*dusk)*(1.-.68*cloud);
-	float low=ground*step_m*(.0061+.007*dusk);
+	float bordering=smoothstep(.19,2.87,presence*step_m);
+	float islands=bordering*min(6.,step_m*(.71*openings+.226*canopy_light));
+	float shafts_light=islands*(.013+.011*arc)*(1.-.84*dusk)*(1.-.769*cloud);
+	if(film)shafts_light*=.521;
+	sun*=(1.-.79*dusk)*(1.-.68*cloud);
+	sun+=shafts_light;
+	float low=ground*step_m*(.0078+.008*dusk);
 	float air=(forest?.00319:.00227)*min(61.,d)*smoothstep(4.,18.,d);
 	float proximity=smoothstep(1.54,5.68,d);
 	vec3 fog=mix(vec3(.504,.675,.831),vec3(.25,.312,.463),dusk);
 	vec3 light=mix(vec3(1.,.846,.526),vec3(.964,.521,.217),dusk);
 	vec3 scattered=fog*(air+low)+light*sun;
+	// The portion of a shaft that falls beside a branch scatters warm
+	// light, with a cool reflected fill from the sky in the shadow.
+	scattered+=vec3(.223,.097,-.046)*shafts_light;
+	float patch=ground_weight*(1.-smoothstep(8.,23.,d));
+	float dancing=smoothstep(.14,.89,cover)*(1.-dusk)*patch;
+	shade+=dancing*(film?.042:.093)*(1.-shade);
 	// Blue return on overcast planes next to the warm pools of sunlight.
 	float pool=edge_gap*ground_weight*(1.-dusk)*(1.-smoothstep(16.,39.,d));
 	scattered+=pool*vec3(.027,.016,.002);

@@ -2,6 +2,7 @@
 // the eyes, hairline, earlobes and base of the neck. Unlike scaling a
 // whole head, this keeps the wet line and each lip shape registered.
 uniform bool sculpted=false;
+uniform int archer=0;
 uniform vec4 face_shape=vec4(0.); // jaw, cheeks, nose, chin
 uniform vec4 expression_lines=vec4(0.); // years, brow, temple, forehead mark
 // Eyelid opening, outer canthus lift, nasal width and mouth width.
@@ -22,6 +23,31 @@ vec3 facial_structure(vec3 p){
 	q.x*=1.+front*(face_shape.x*jaw*flank+face_shape.y*cheek*flank+expression_lines.z*temple*flank);
 	q.y-=front*(chin*face_shape.w+flank*cheek*expression_lines.x*.0024);
 	q.z+=front*(mid*bridge*face_shape.z+flank*cheek*face_shape.y*.049+mid*chin*face_shape.w*.56+brow*expression_lines.y);
+	// The brothers have the same basic expression rig. Pull the tail of
+	// Rama's brow higher than the inner edge and break its arc over the
+	// temple. The eye and its shaped lid keep their shared socket.
+	if(archer!=0){
+		float x=abs(p.x);
+		float older=archer==1?1.:.0;
+		float brow_y=smoothstep(.097,.108,p.y)*(1.-smoothstep(.112,.127,p.y))*front;
+		float angle=smoothstep(.009,.039,x)-.56*smoothstep(.041,.063,x);
+		float outside=smoothstep(.002,.014,x)*(1.-smoothstep(.051,.071,x));
+		q.y+=brow_y*outside*(angle-.61)*mix(.0034,.00586,older);
+		q.z+=brow_y*outside*mix(.0007,.0015,older);
+		// The nose, jaw and the line from zygoma to mouth need to read
+		// from both the side and the low camera over the brothers' bows.
+		float line=1.-smoothstep(.003,.014,x);
+		float nose=front*bridge*line;
+		q.z+=nose*mix(-.00036,.00234,older);
+		q.y-=nose*mix(.0005,.00247,older);
+		q.x-=p.x*(front*bridge*(1.-smoothstep(.011,.026,x)))*(.024+.028*older);
+		float cheekbone=cheek*flank*front;
+		q.y+=cheekbone*mix(.00047,.00148,older);
+		q.z+=cheekbone*mix(.00142,.00058,older);
+		float corner=front*jaw*smoothstep(.012,.028,x)*(1.-smoothstep(.028,.044,x));
+		q.y+=corner*mix(.00124,.00071,older);
+		q.x+=p.x*corner*mix(.019,-.021,older);
+	}
 	if(videha){
 		// Keep the eyelash geometry and the iris on the same moving surface.
 		// Use smooth weights across each anatomical boundary. The bases of

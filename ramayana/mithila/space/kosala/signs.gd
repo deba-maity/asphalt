@@ -122,6 +122,17 @@ func render_map() -> void:
 	map_texture.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	map_texture.set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_MINSIZE)
 
+func bottom(copy:String) -> void:
+	# On short roads the first line can start before the checkpoint
+	# notice fades. Keep that notice with the objective from the start.
+	if walk.phase=="roam" and walk.exchange.needs_early_start() and walk.toast_clock<=.0 and done!="" and walk.clock-done_age<3.:
+		var width:=minf(size.x*.48,548.)-42.
+		var label:=Vector2(48,125)
+		draw_string_outline(ThemeDB.fallback_font,label,copy,HORIZONTAL_ALIGNMENT_LEFT,width,17,4,Color("060f0f9e"))
+		text_ink(copy,label,17,GOLD,width)
+		return
+	super.bottom(copy)
+
 func _draw() -> void:
 	if not walk:return
 	if map_sheet:

@@ -31,7 +31,7 @@ func begin(which:String) -> void:
 		"roof":
 			for i in 2:
 				var board:Node3D=house.yard.get_child(i)
-				board.position=Vector3(3.439,.0,.829+.922*i)
+				board.position=Vector3(3.568,.0,.829+.922*i)
 				board.scale.y=1.953
 				board.rotation.y=PI*.5
 			house.yard.show()
@@ -239,6 +239,27 @@ func fronds(dt:float,f:float) -> void:
 		var point:=centre+Vector3(.0,1.243,.0)
 		house.frame(9,point+Vector3(1.276-.391*f,.596,-3.117),point,29.,dt)
 
+func brace(person,index:int,lift:float,tuck:float) -> void:
+	# Let the legs take the weight of the panel. The two men have
+	# opposite feet forward on their stools, with room for the toes.
+	var body=p.family.body(person)
+	var rig:Skeleton3D=person.rig
+	var hip:int=body.preserve("pelvis")
+	var weight:=1.-smoothstep(.0,.87,lift)
+	var press:=smoothstep(.33,.76,lift)*(1.-smoothstep(.69,1.,tuck))
+	var lead:=1. if index==0 else -1.
+	var at:=Vector3(.012*lead*weight,.874-.078*weight+.007*tuck,.043*press-.055*weight)
+	var parent:=rig.get_bone_global_pose(rig.get_bone_parent(hip))
+	rig.set_bone_pose_position(hip,parent.affine_inverse()*at)
+	body.rotation("pelvis",body.rest.pelvis.basis,.91)
+	body.rotation("spine_01",body.rest.spine_01.basis,.73)
+	body.rotation("spine_02",body.rest.spine_02.basis,.48)
+	for i in 2:
+		var s:=1. if i==0 else -1.
+		var mark:Vector3=person.to_global(Vector3(s*.143,.0,s*lead*.064))
+		body.plant(person,i,mark,.0)
+	body.bow(.386*weight+.031*press)
+
 func roof(dt:float,f:float) -> void:
 	# One prepared section goes over the eave. Both hands follow the
 	# same underside during the lift. The last transform is the actual
@@ -258,7 +279,7 @@ func roof(dt:float,f:float) -> void:
 		var feet:Vector3=origin+house.yard.get_child(j).position+Vector3.UP*.455
 		var person=a[id]
 		house.pose_at(id,feet,-PI*.5,dt,target)
-		p.family.body(person).bow(.354*(1.-raise))
+		brace(person,j,raise,tuck)
 		for s:float in [-1.,1.]:
 			var point:=sheet.to_global(Vector3(3.162,2.077,feet.z-origin.z+s*.143))
 			var gap:float=p.hands.touch(person,s>0.,point,Vector3.UP,Vector3.LEFT,grip,.337)

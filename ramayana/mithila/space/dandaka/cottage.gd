@@ -22,15 +22,16 @@ var centered:=false
 var err:=.0
 var grip_error:=.0
 var ready:=false
+var residuals:=[.0,.0,.0]
 
 func prepare(owner_walk) -> void:
 	w=owner_walk
 	p=w.props
 	tools=p.bundle(p.home,Vector3.ZERO)
 	for s in POSTS:
-		timber.append(p.part("cut_pole",tools,Vector3(s,.0,2.)))
+		timber.append(p.porter.pole(tools,0 if s<.0 else 3))
 		boards.append(p.part("stool",tools,Vector3(s,.0,2.54)))
-	bundle=p.part("leaf_wrap",tools,Vector3(-1.94,.815,3.53))
+	bundle=p.part("leaf_wrap",tools,Vector3(-1.88,.076,2.77))
 	ready=true
 
 func gap() -> Vector2:return TARGETS[step]-cursor
@@ -85,12 +86,12 @@ func update(dt:float,i:int,input:Vector2) -> void:
 		var feet:Vector3
 		if step==0:
 			var pole:=timber[j]
-			var a:=.85*(1.-lift)
+			var a:=.526*(1.-lift)
 			var axis:=Vector3(.13*error.x,cos(a),sin(a)).normalized()
-			var base:=Vector3(POSTS[j],-.55*lift,2.)
-			pole.transform=Transform3D(Basis.looking_at(axis,Vector3.BACK,true),base+axis*1.32)
-			hold=base+axis*(1.22+.58*lift)
-			feet=Vector3(POSTS[j]+s*.134,.0,hold.z+.423)
+			var base:=Vector3(POSTS[j],-.215*lift,2.)
+			pole.transform=Transform3D(Basis(Quaternion(Vector3.UP,axis)),base)
+			hold=base+axis*((1.24+.17*lift-base.y)/axis.y)
+			feet=Vector3(hold.x+s*.211,.0,hold.z+.364)
 			along=axis
 		elif step==1:
 			hold=p.cabin[3].transform*Vector3(s*.66,-.077,.028)
@@ -103,17 +104,28 @@ func update(dt:float,i:int,input:Vector2) -> void:
 			boards[j].rotation.y=PI*.5
 			along=Vector3.BACK
 		person.position=origin+feet
-		person.rotation.y=PI if step<2 else -PI*.5
+		person.rotation.y=atan2(hold.x-feet.x,hold.z-feet.z)
 		person.acting("promise/Raise",dt,1.06+lift*.593,w.clock,{},.0,"resolve",origin+hold)
+		var across:=Vector3.RIGHT if step==0 else Vector3.UP
+		for k in 4:
+			for sign_x in [-1.,1.]:
+				var target:Vector3=origin+hold+along*sign_x*(.103 if step==0 else .167)
+				var correction:Vector3=p.hands.slot(person,sign_x>0.).correction(target,across,along)
+				if step==0:correction.y=.0
+				person.position-=correction
+		if step>0:
+			var board:=boards[j]
+			board.position=person.position-origin-Vector3.UP*person.position.y
+			board.scale.y=person.position.y/.233
 		for sign_x in [-1.,1.]:
 			var target:Vector3=origin+hold+along*sign_x*(.103 if step==0 else .167)
-			var across:=Vector3.RIGHT if step==0 else Vector3.UP
 			var gap_to:float=p.hands.touch(person,sign_x>0.,target,across,along,1.,.687)
 			grip_error=maxf(grip_error,gap_to)
+			residuals[step]=maxf(residuals[step],gap_to)
 		w.view.sync_shadow(id)
 	var sita=w.view.actors.sita
-	sita.position=origin+Vector3(-1.92,.0,3.142)
-	sita.rotation.y=1.737
+	sita.position=origin+(Vector3(2.837,.0,2.819) if step<2 else Vector3(2.033,.0,3.154))
+	sita.rotation.y=-1.837 if step<2 else 1.619
 	sita.acting("promise/GatherHands",dt,w.clock,w.clock,{},.0,"warm",origin+post,true)
 	w.view.sync_shadow("sita")
 	w.view.frame(view,center,37.,dt,transition)
@@ -128,7 +140,7 @@ func complete() -> void:
 	ready=false
 
 func hud(g) -> void:
-	var middle:=Vector2(236.,g.size.y*.52)
+	var middle:=Vector2(163.,g.size.y*.538)
 	var goal:Vector2=middle+TARGETS[step]*91.
 	var point:=middle+cursor*91.
 	g.draw_circle(middle,121.,Color("071911a7"),true,-1,true)

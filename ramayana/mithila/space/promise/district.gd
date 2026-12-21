@@ -31,6 +31,7 @@ var pontoons: Array[Node3D]=[]
 var works:Node3D
 var sluice:Node3D
 var lever:Node3D
+var spray:MeshInstance3D
 var blocks:=StaticBody3D.new()
 var birds:=preload("res://mithila/space/promise/doves.gd").new()
 var drum: MeshInstance3D
@@ -177,6 +178,7 @@ func prepare(cache: Dictionary) -> void:
 		root.add_child(works)
 		sluice=works.get_node("Outlet")
 		lever=works.get_node("Release")
+		spray=works.get_node("Spray")
 	if area in ["city","vigil"]:
 		spring=object("Spring",Vector3(25.7,0,0))
 	for row in layout.items:
@@ -350,9 +352,14 @@ func flow_water(progress: float) -> void:
 		ground.set_shader_parameter("stream_height",middle_channel.position.y)
 		rushes.set_shader_parameter("stream_height",middle_channel.position.y)
 		stone.set_shader_parameter("stream_height",middle_channel.position.y)
-	# The outlet opens downwards. Only the water and the timber gate move.
-	sluice.position.y=-1.03*smoothstep(0.,.31,progress)
-	lever.rotation.z=-1.32*smoothstep(0.,.075,progress)
+	# The toe must clear the pin before the outlet drops. Its upper
+	# rail finishes below the depleted water line, even on a skip.
+	lever.rotation.z=-1.14*smoothstep(.0,.082,progress)
+	sluice.position.y=-1.64*smoothstep(.037,.264,progress)
+	spray.visible=progress>.11 and progress<.548
+	if spray.visible:
+		spray.position.y=middle_channel.position.y
+		spray.material_override.set_shader_parameter("outlet_time",3.04*progress)
 
 func effects(dt: float,mask: int,step: int,ignition:float=-1.) -> void:
 	clock+=dt

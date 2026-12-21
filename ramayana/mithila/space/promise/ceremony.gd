@@ -302,6 +302,7 @@ func mount(world: Node3D,level:=2) -> void:
 	quality(level)
 	random.seed=64013
 	lamps(world)
+	preload("res://mithila/space/promise/lampstand.gd").new().mount(self,world)
 	strings(world)
 	shower(world)
 

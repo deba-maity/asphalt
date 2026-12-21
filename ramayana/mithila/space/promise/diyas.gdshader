@@ -6,6 +6,10 @@ void vertex(){
 	float seed=p.x*2.39+p.z*7.16;
 	float flicker=.96+sin(seed+TIME*9.18)*.079+sin(seed*.93+TIME*7.34)*.086;
 	float t=UV.x;
+	if(UV.y<-.5){
+		if(VERTEX.y>.97)VERTEX.y=INSTANCE_CUSTOM.x;
+		t=.85;
+	}
 	if(UV.y>.5){
 		t=clamp(t,0.,1.);
 		VERTEX.x+=t*t*(.010*sin(TIME*4.7+seed)+.006*sin(TIME*7.8+1.6*seed));
@@ -30,6 +34,11 @@ void vertex(){
 		vec3 bronze=vec3(.539,.268,.089)*(.67+.34*n.y+side*ribs*.66);
 		light=mix(clay,bronze,smoothstep(.67,.88,t));
 		light+=vec3(.93,.528,.132)*(cast*.85+flicker*(brass*.75+.72*max(0.,dot(n,wick))));
+		if(UV.y<-.5) {
+			float copper=smoothstep(-.058,.017,VERTEX.y);
+			light=mix(light*vec3(.851,.89,.982),vec3(.961,.55,.153),.39*copper);
+			light*=1.-.71*smoothstep(.0,.45,VERTEX.y);
+		}
 		if(n.y>.99&&t<.85)light=vec3(.316,.107,.011)+brass*vec3(1.1,.863,.43);
 	}
 }

@@ -39,6 +39,14 @@ def check(target):
             assert where(path)==TAG.index(group),path
             unpacked[path]=digest
         print(group,len(records),'entries')
+    # The final shot is shared with Mithila. A direct forest launch
+    # mounts title, road, festival, Kosala and Dandaka, skipping assembly.
+    thunder=[p for p in unpacked if p.startswith('.godot/imported/bow-thunder.ogg-')]
+    assert len(thunder)==1 and TAG[where(thunder[0])]=='festival',thunder
+    for effect in ('flight','straw','peg','timbers','outflow'):
+        prefix='.godot/imported/promise-'+effect+'.ogg-'
+        hits=[p for p in unpacked if p.startswith(prefix)]
+        assert len(hits)==1 and TAG[where(hits[0])] in ('road','festival'),(effect,hits)
     assert set(names)==other
     original=parse((released/'index.pck').read_bytes())
     assert {key:item[1] for key,item in original.items()}==unpacked

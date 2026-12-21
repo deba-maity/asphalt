@@ -31,6 +31,7 @@ var environment_meshes:=0
 var river_view:RefCounted
 var figure_root: Node3D
 var set_root: Node3D
+var warm_air:Texture2D
 var orchard
 var bow
 var staff: Node3D
@@ -176,6 +177,9 @@ func build(cache: Dictionary) -> void:
 				water.shader=preload("res://mithila/space/river.gdshader")
 				water.set_shader_parameter("heavens",cache[ASSETS.HEAVENS])
 				water.set_shader_parameter("hills",preload("res://mithila/space/art/horizon.webp"))
+				if location=="road":
+					water.set_shader_parameter("videha",cache[ASSETS.CITADEL].get_meta("reflection"))
+					water.set_shader_parameter("on_approach",true)
 				mesh.material_override=water
 			elif mesh.name=="DistantHillPainting":
 				var horizon:=ShaderMaterial.new()
@@ -189,6 +193,15 @@ func build(cache: Dictionary) -> void:
 				mesh.position.y+=.017 if mesh.name=="Riverbank" else .006
 				light_ground(mesh, cache[ASSETS.floor_light(location)])
 			else: pigments.finish_mesh(mesh)
+		if location=="road":
+			var city:=MeshInstance3D.new()
+			city.mesh=cache[ASSETS.CITADEL]
+			var plaster:=ShaderMaterial.new()
+			plaster.shader=preload("res://mithila/space/promise/videha.gdshader")
+			city.material_override=plaster
+			city.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			set_root.add_child(city)
+			environment_meshes+=1
 		orchard=preload("res://mithila/space/promise/film_grove.gd").new()
 		orchard.build(set_root,cache,location=="road",pigments.sunset)
 	elif phase<=ASSETS.CAST[location].size():
@@ -338,7 +351,7 @@ func place_bow() -> void:
 	else: bow.pose_with_load(CEREMONY.REST,CEREMONY.draw_hand(0.),0.)
 
 func make_fire() -> void:
-	preload("res://mithila/space/promise/hearth.gd").new().build(world)
+	warm_air=preload("res://mithila/space/promise/hearth.gd").new().build(world)
 
 func grip_bow(t: float) -> void:
 	var hero=actors.rama
@@ -539,7 +552,9 @@ func render(dt: float) -> void:
 		last_grade=grade
 		grade_level=quality
 		grade.set_shader_parameter("quality",quality)
-	if orchard:orchard.season.frame(camera,quality)
+	if orchard:
+		orchard.flowering.frame(camera,quality)
+		orchard.season.frame(camera,quality)
 	if public_gallery: public_gallery.refresh(Vector3.ZERO,quality,dt,camera)
 	elapsed+=dt
 	if actors.has(lead): silhouette.expose(actors[lead].position,dt)

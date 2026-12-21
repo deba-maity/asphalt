@@ -13,6 +13,7 @@ uniform float wick=1.;
 uniform bool drapery=false;
 uniform vec3 origin;
 uniform bool furniture=false;
+uniform bool repose=false;
 varying vec3 place;
 varying vec3 tint;
 varying vec3 gleam;
@@ -99,6 +100,92 @@ vec3 woven(vec2 p,float grain){
 	return mix(base,vec3(.892,.576,.243)*(.64+.57*grain),min(1.,.57*wheel+band+motif+line));
 }
 
+// A brocade motif in physical units. Shade each head cushion on the
+// curved case instead of projecting the same pattern across the whole
+// bench. Fade the thread and the narrow borders with the lens footprint.
+float thread(float d,float width,float px) {
+	return 1.-smoothstep(max(.0,width-px),width+px,abs(d));
+}
+float rosette(vec2 p,float px) {
+	float radius=length(p);
+	float a=atan(p.y,p.x+.00001);
+	float petal=.225+.132*cos(8.*a+.39);
+	float blossom=thread(radius-petal,.031,px);
+	float leaf=smoothstep(.53,1.,sin(8.*a+1.6))*(1.-smoothstep(.08,.415,radius));
+	float inner=thread(radius-.137,.028,px);
+	return clamp(blossom+.84*inner+.46*leaf,.0,1.);
+}
+
+vec3 brocade(vec3 c,vec3 n,vec3 eye){
+	vec3 q=place+vec3(.0,.0,repose?2.51:2.31);
+	vec2 weave=q.xy;
+	float hem=0.;
+	float filigree=0.;
+	float raised=0.;
+	float depth=1.;
+	float power=.29;
+	float size=.133;
+	if(drapery){
+		weave.x+=.032*sin(12.3*q.x+q.y*.18);
+		float selvage=abs(mod(abs(q.x)+.515,1.03)-.515);
+		hem=thread(selvage-.103,.015,.007)+thread(selvage-.057,.006,.006);
+		power=.265;
+		size=.192;
+	}else if(repose){
+		// The head cushions, seat and armrests each have a different
+		// warp direction. Darken the inner seams that touch the frame.
+		if(q.z<-.139 && place.y>.527){
+			float centre=-.822+.55*clamp(round((q.x+.822)/.55),.0,3.);
+			weave-=vec2(centre,.749);
+			vec2 scaled=abs(weave)/vec2(.282,.236);
+			float radius=pow(pow(scaled.x,2.8)+pow(scaled.y,2.8),.35714);
+			float blur=clamp(fwidth(radius),.002,.126);
+			hem=thread(radius-.886,.023,blur)+.86*thread(radius-.751,.016,blur);
+			filigree=rosette(weave/.393,blur*.56)*.713;
+			raised=thread(radius-.606,.047,blur);
+			float tuck=1.-smoothstep(.147,.439,radius);
+			depth=(1.-.48*tuck)*(1.-.26*smoothstep(.901,1.157,radius));
+			power=.193;
+			size=.096;
+		}else if(place.y>.527){
+			vec2 axis=vec2(abs(q.x)-.999,q.y-.66);
+			weave=vec2(q.z,.139*atan(axis.y,axis.x+.0001));
+			hem=thread(q.z-.272,.009,.004)+.73*thread(q.z+.047,.006,.004);
+			if(q.z>.448){
+				weave=axis;
+				filigree=rosette(axis/.31,.032);
+			}
+			depth=.743+.257*smoothstep(.524,.673,q.y);
+			size=.109;
+			power=.434;
+		}else{
+			weave=vec2(q.x,q.z+.003)*vec2(1.,.936);
+			if(abs(n.y)<.5)weave.y=place.y;
+			hem=thread(place.y-.438,.008,.007);
+			depth=1.-.49*(1.-smoothstep(.028,.31,abs(q.z+.19)));
+			size=.119;
+		}
+	}else{
+		hem=thread(abs(q.x)-.574,.014,.008)+.84*thread(abs(q.x)-.515,.009,.007);
+		power=.229;
+	}
+	vec2 texel=weave/size;
+	texel.x+=.196*sin(texel.y*3.141593);
+	vec2 cell=fract(texel)-.5;
+	float pixel=clamp(length(fwidth(texel)),.006,.7);
+	float coverage=1.-smoothstep(.114,.417,pixel);
+	float diamond=thread(abs(cell.x)+abs(cell.y)-.436,.018,pixel*.5);
+	float petals=rosette(cell,.68*pixel);
+	float stamen=1.-smoothstep(.052,.108+pixel,length(cell));
+	float raised_thread=coverage*(.37*diamond+.764*petals+stamen);
+	float stitch=clamp(power*raised_thread+.69*hem+filigree,.0,1.);
+	float grazing=pow(1.-clamp(abs(dot(n,eye)),.0,1.),2.);
+	vec3 gold=vec3(.862,.585,.241)*(.547+.227*n.y+illuminant*2.1);
+	float lustre=.728+.398*pow(abs(dot(n,normalize(eye+vec3(-.47,.73,.46)))),9.);
+	vec3 velvet=c*(1.103+.087*raised)+grazing*vec3(.091,.079,.111);
+	return mix(velvet,gold*lustre,stitch)*depth;
+}
+
 void fragment(){
 	vec3 c=tint;
 	vec3 glint=gleam;
@@ -132,6 +219,7 @@ void fragment(){
 	vec3 n=normalize(world_n);
 	vec3 incident=normalize(place+origin-CAMERA_POSITION_WORLD);
 	vec3 reflected=reflect(incident,n);
+	if(type==3. && furniture)c=brocade(c,n,-incident);
 	if(type==2.){
 		// The reflected window runs along the polished edges of brass.
 		float split=abs(fract(.5+(reflected.z+.64*reflected.y)*3.16)-.5);

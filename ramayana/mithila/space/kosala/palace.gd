@@ -123,6 +123,7 @@ func enter(scene:String) -> void:
 		mat.set_shader_parameter("wick",float(s[4]))
 	glow.set_shader_parameter("strength",float(s[4]))
 	var court:=scene in ["king","farewell","regent","council"]
+	relief.set_shader_parameter("repose",not court)
 	seat.visible=court
 	bed.visible=not court and scene not in ["mother","innocence"]
 	for bowl in flowers:bowl.visible=scene in ["mother","wife","king"]

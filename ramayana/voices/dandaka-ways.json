@@ -78,7 +78,7 @@
      "title": "A wedding remembered",
      "action": "Bring Sita to Anasuya",
      "scene": "fabric",
-     "task": "",
+     "task": "silk",
      "person": "mother",
      "step": 30
     },
@@ -151,6 +151,17 @@
     },
     {
      "x": 0,
+     "z": 13,
+     "title": "Steel against a boon",
+     "action": "Close with Viradha beside Lakshmana",
+     "scene": "",
+     "task": "steel",
+     "person": "",
+     "verb": "Draw swords",
+     "step": 25
+    },
+    {
+     "x": 0,
      "z": 11,
      "title": "The two brothers",
      "action": "Take the right arm with Lakshmana",
@@ -183,7 +194,8 @@
     "valmiki",
     "bharadvaja",
     "potter",
-    "pilot"
+    "pilot",
+    "prince"
    ],
    "houses": [
     [
@@ -251,9 +263,13 @@
      "z": 19,
      "title": "The fig tree",
      "action": "Help Mala find her brother",
-     "scene": "brotherv",
-     "task": "",
+     "scene": "",
+     "task": "bough",
      "person": "pilot",
+     "after": [
+      "brotherv"
+     ],
+     "verb": "Cast a rope",
      "company": [
       "lakshmana",
       "sita",
@@ -287,6 +303,31 @@
      "person": "sita",
      "exchange": "walk_stones",
      "step": 50
+    },
+    {
+     "x": 5,
+     "z": -44,
+     "title": "Prints in the mud",
+     "action": "Look with Sita at the tracks",
+     "scene": "tracks",
+     "task": "tracks",
+     "person": "sita",
+     "verb": "Read tracks",
+     "step": 55
+    },
+    {
+     "x": -23,
+     "z": -42,
+     "title": "A foot in a snare",
+     "action": "Follow the tracks under the trees",
+     "scene": "snare",
+     "task": "snare",
+     "person": "",
+     "after": [
+      "young"
+     ],
+     "verb": "Help her",
+     "step": 57
     },
     {
      "x": 30,
@@ -544,7 +585,7 @@
      "title": "The bow of Vishnu",
      "action": "Receive the bow from Agastya",
      "scene": "agastyabow",
-     "task": "",
+     "task": "oath",
      "person": "vasishtha",
      "after": [
       "directions"
@@ -569,7 +610,7 @@
      "title": "An old friend",
      "action": "Meet Jatayu by the water",
      "scene": "perch",
-     "task": "",
+     "task": "soar",
      "person": "",
      "verb": "Greet Jatayu",
      "step": 40
@@ -669,7 +710,7 @@
      "title": "Forked branches",
      "action": "Select timber for the cottage",
      "scene": "polesv",
-     "task": "",
+     "task": "timber",
      "person": "",
      "verb": "Gather poles",
      "step": 30
@@ -827,7 +868,7 @@
        "title": "Rock path",
        "action": "Guide Sita along the rock path",
        "scene": "highpath",
-       "task": "",
+       "task": "knots",
        "person": "",
        "verb": "Take path",
        "fork": "Lead Sita by the rocks or by the stream",
@@ -843,7 +884,7 @@
        "title": "Stream path",
        "action": "Guide Sita along the stream path",
        "scene": "lowpath",
-       "task": "",
+       "task": "reeds",
        "person": "",
        "verb": "Take path",
        "fork": "Lead Sita by the rocks or by the stream",
@@ -1192,10 +1233,13 @@
      "z": -11,
      "title": "The evening fire",
      "action": "Return home together",
-     "scene": "embersv",
-     "task": "",
+     "scene": "threshold",
+     "task": "seat",
      "person": "",
-     "verb": "Sit together",
+     "after": [
+      "embersv"
+     ],
+     "verb": "Take a seat",
      "step": 30
     }
    ]

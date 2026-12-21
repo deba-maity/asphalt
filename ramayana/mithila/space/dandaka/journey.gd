@@ -73,6 +73,7 @@ func prepare() -> void:
 		current.play()
 
 func listen(dt:float) -> void:
+	march(dt)
 	if current and props.get("shower"):
 		current.volume_linear=lerpf(current.volume_linear,.194 if phase=="scene" else .37,1.-exp(-4.*dt))
 	elif area in ["viradha","janasthana","trishira","khara","lances"]:
@@ -81,6 +82,7 @@ func listen(dt:float) -> void:
 
 func choose_objective(first:=false) -> void:
 	super.choose_objective(first)
+	if area=="panchavati":view.distance=4.853 if target.task=="build" else 3.81
 	if not first and options.size()==1 and distance>REACH:
 		# The path may double back after an encounter. The first step from
 		# rest should always head for the new objective, even after a retry.
@@ -112,3 +114,70 @@ func map_labels() -> Array:
 	var n:int=volume.AREAS.find(area)
 	var region:String="Chitrakuta" if n==0 else "Dandaka" if n<=4 else "Panchavati" if n<=7 or n==11 else "Janasthana"
 	return [region,page_name(),volume.NAMES[n+1] if n<volume.NAMES.size()-1 else "the cottage"]
+
+# Once a foe closes, keep the player in the encounter. The shared objective
+# transition still saves an independently loadable checkpoint at every turn.
+const FOLLOW_THROUGH:={
+	"rescue":"spear", "spear":"steel", "steel":"grip",
+	"flank":"gandharva", "axle":"club", "club":"commanders",
+	"storm":"captains", "circuit":"triple",
+	"barrage":"wheel", "wheel":"mace", "mace":"tree", "tree":"last"}
+
+func complete_objective() -> void:
+	var chain:String=FOLLOW_THROUGH.get(target.task,"")
+	super.complete_objective()
+	if chain.is_empty() or phase!="roam" or target.task!=chain:return
+	if target.scene.is_empty():do_task()
+	else:start_passage(target.scene)
+
+# Keep the Chapter III palette on this chapter's pack and use the existing
+# effect bus so suspending the game also freezes the clang and impact tails.
+const SOUND_ROOT:="res://mithila/space/dandaka/"
+var host_audio:AudioStreamPlayer
+
+func impact(which:String,level:float,pitch:=1.) -> void:
+	var key:="dandaka-"+which
+	var bus=director.audio
+	if not bus.effects.has(key):bus.effects[key]=load(SOUND_ROOT+key+".ogg")
+	bus.effect(key,level,pitch)
+
+func march(dt:float) -> void:
+	if area not in ["refuge","janasthana","trishira"]:return
+	if not host_audio:
+		host_audio=AudioStreamPlayer.new()
+		add_child(host_audio)
+		host_audio.name="ApproachingHost"
+		var bed:AudioStreamOggVorbis=load(SOUND_ROOT+"dandaka-march.ogg")
+		bed.loop=true
+		host_audio.stream=bed
+		host_audio.volume_db=-60.
+		host_audio.play()
+	var gain:=.218 if area=="refuge" else .643 if area=="janasthana" else .084
+	if area=="refuge":gain*=1.-.61*smoothstep(10.,53.,hero.position.z)
+	elif area=="janasthana":
+		if leg==6:gain=.106
+		elif leg==5 and phase=="activity" and tasks.end_in>.0:
+			gain*=smoothstep(.42,1.86,tasks.end_in)
+		elif leg>1:gain=.413
+	else:gain*=1.-smoothstep(.0,7.,clock)
+	if phase=="scene" or exchange.speaking:gain*=.38
+	host_audio.volume_linear=lerpf(host_audio.volume_linear,gain,1.-exp(-dt*2.73))
+
+func toggle_map() -> void:
+	super.toggle_map()
+	if host_audio:host_audio.stream_paused=show_map
+
+func suspend() -> void:
+	if host_audio:host_audio.stream_paused=true
+	super.suspend()
+
+func resume() -> void:
+	super.resume()
+	if host_audio:host_audio.stream_paused=show_map
+
+func add_journal(ui) -> void:
+	if ready_to_play:preload("res://mithila/space/dandaka/record.gd").new().open(ui,self)
+
+func carrying() -> bool:
+	if area=="panchavati" and target.get("task","")=="build" and phase=="roam":return true
+	return super.carrying()

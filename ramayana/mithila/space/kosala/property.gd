@@ -62,6 +62,9 @@ func part(label:String,parent:Node3D,at:Vector3=Vector3.ZERO,angle:float=.0,shad
 	if label=="walls":
 		out.material_override=material.duplicate()
 		out.material_override.set_shader_parameter("walls",true)
+	elif label in ["roof","last_leaves"]:
+		out.material_override=material.duplicate()
+		out.material_override.set_shader_parameter("thatch",true)
 	out.position=at
 	out.rotation.y=angle
 	out.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

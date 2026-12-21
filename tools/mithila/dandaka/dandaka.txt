@@ -221,3 +221,24 @@ Sita|Thank you. Sit with us a while.|assure
 Lakshmana|I hung the bows up outside.|recall
 Rama|Good.|smile
 Sita|Leave the door open. I want to hear the river.|tender
+
+# Original story in the interval between Sita's warning and the years in the forest.
+[tracks]
+Lakshmana|Someone ran down this bank in the night.|look
+Sita|Look closer. You can see the two halves of a hoof.|show
+Rama|And a much smaller pair beside them. Where did they go?|ask
+[snare]
+Sita|There. Under the branches. She’s caught her foot in a snare.|warn
+Lakshmana|Let me cut the rope.|help
+Rama|Wait. Every time she pulls, the loop tightens. Give me a little slack from your end.|firm
+[young]
+Sita|Stay still. Watch where she’s looking.|tender
+Lakshmana|All that time, the little one was right beside us.|smile
+Rama|Sita. Thank you for making me look twice.|assure
+
+# An original moment at the cottage, after the families return.
+[threshold]
+Lakshmana|Will you take the other end? I promised Sita we’d move this seat.|ask
+Rama|Where does she want it?|warm
+Sita|Close to the fire. Somewhere we can still see the river.|show
+Rama|As close as that? We shall be taking turns to cool our feet.|smile

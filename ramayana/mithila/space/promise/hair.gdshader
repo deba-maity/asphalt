@@ -67,6 +67,23 @@ void fragment() {
 	vec3 t=normalize(flow);
 	vec3 side=normalize(across);
 	vec3 n=normalize(surface);
+	// Two sizes of grouping run along each bent lock. The staggered
+	// second sample breaks up the uniform parallel ridges of the comb.
+	// Keep gradients outside the branch so the strands filter cleanly
+	// as the camera pulls back from a portrait to the chase camera.
+	vec2 clump_uv=UV2*vec2(.417,.639)+vec2(.375,.127);
+	vec2 du=dFdx(clump_uv);
+	vec2 dv=dFdy(clump_uv);
+	vec3 clump=vec3(.5);
+	float resolve=1.-smoothstep(.011,.056,max(length(du),length(dv)));
+	if(!combed){
+		clump=textureGrad(strands,clump_uv,du,dv).rgb;
+		// Rebuild a frame after the hair rig bends at the nape.
+		t=normalize(t-n*dot(t,n));
+		side=normalize(side-n*dot(n,side)-t*dot(t,side));
+		n=normalize(n+side*(clump.g-.5)*.493*resolve);
+		t=normalize(t+(.18*side+.347*n)*(clump.b-.5)*resolve);
+	}
 	n=normalize(n+side*(grain.g-.5)*.91);
 	t=normalize(t+n*((grain.b-.5)*.67+.036*sin(UV2.y*15.)));
 	vec3 key=normalize(vec3(-.46,.72,.55));
@@ -121,5 +138,29 @@ void fragment() {
 	gloss+=vec3(.037,.047,.069)*band*band*grain.b;
 	vec3 crown = vec3(.037,.028,.023)*band*(.33+.67*root);
 	vec3 fringe=vec3(.439,.248,.155)*(.72+.33*smoothstep(-.45,.9,light));
-	ALBEDO=twilight*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r);
+	vec3 incident=twilight;
+	if(!combed) {
+		float streaks=(clump.r-.502)*resolve;
+		float scatter=dot(n,tracing);
+		// A cool, wide reflection from above and fine amber filaments
+		// seen through the backlit perimeter. A stronger accumulation of
+		// light at glancing angles gives dark hair a softer silhouette.
+		float light_band=1.-smoothstep(.083,.458,abs(t.y+.197*t.z));
+		float loft=band*(.44+.56*light_band);
+		vec3 sky_fill=vec3(.056,.064,.081)*loft;
+		float centre=dot(t,normalize(.742*tracing+v))+.109;
+		float line=exp2(-135.*centre*centre);
+		float backlit=smoothstep(-.465,.54,scatter);
+		float through=backlit*(line*.49+edge*.51);
+		vec3 amber=vec3(.258,.164,.084)*through*(.62+grain.r);
+		float separation=.945+.744*streaks;
+		base*=vec3(1.115,1.048,.934)*separation;
+		crown*=vec3(1.06,1.,.946);
+		gloss*=(.794+.29*root)*vec3(1.046,.989,.895)*(.96+streaks);
+		gloss+=sky_fill+amber;
+		root=clamp(root+.044+.31*streaks,.27,1.15);
+		shell=veil*(.39+.61*veil);
+		incident=mix(twilight,twilight*vec3(1.115,1.056,.914),sunset*.66);
+	}
+	ALBEDO=incident*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r);
 }

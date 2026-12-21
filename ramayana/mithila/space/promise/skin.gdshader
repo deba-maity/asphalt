@@ -7,6 +7,7 @@ uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform sampler2D contact : filter_linear_mipmap, repeat_disable;
 uniform sampler2D hands : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool paint_hands=false;
+uniform bool shade_throat=false;
 uniform float rose=0.;
 uniform vec3 complexion=vec3(1.);
 uniform float relief_strength=0.;
@@ -96,8 +97,15 @@ void fragment() {
 		// mirrored chart receive the light from the same world direction.
 		vec2 gradient = (grain.rg-vec2(.50196))*1.57618;
 		vec3 change = (dot(gradient,dFdx(UV))*along + dot(gradient,dFdy(UV))*across)*inverse_area;
-		float amount = relief_strength*smoothstep(.04,.32,dot(n,v));
-		plane = normalize(n-change*amount*min(1.,.42*inversesqrt(max(1.e-6,dot(change,change)))));
+		// The clavicle normal is already part of the skinned mesh. Fade
+		// the chest treatment over its upper boundary and limit the
+		// gradient where the moving arm folds into the rib cage.
+		float amount=relief_strength*smoothstep(.04,.32,dot(n,v));
+		amount*=1.-smoothstep(.012,.63,neck);
+		vec3 gradient_m=amount*change;
+		float length_sq=dot(gradient_m,gradient_m);
+		float radius=.249;
+		plane=normalize(n-gradient_m*radius*inversesqrt(radius*radius+length_sq));
 		// Narrow furrows collect less skylight even on the shaded arm.
 		float fold = (grain.b-.50196)*amount;
 		rgb *= 1.+.156*fold+.043*min(fold,.0);
@@ -107,7 +115,19 @@ void fragment() {
 	}
 	if(paint_hands)slope*=1.-neck*neck;
 	vec3 normal = normalize(plane+tangent_axis*slope.x+bi_axis*slope.y);
-	float access = mix(dot(wardrobe,texture(contact,UV).rgb),.90,neck*neck);
+	float occlusion=dot(wardrobe,texture(contact,UV).rgb);
+	// The shoulder and neck can use the second chart outside the
+	// hands. Scatter some fill light into the upper edge of the arm
+	// crease. Keep the contact underneath the arm and collar intact.
+	if (relief_strength>.0) {
+		float mask=1.-step(.003,COLOR.g);
+		float fill=mask*max(.67*UV2.x,.25*UV2.y);
+		occlusion+=max(.0,.75-occlusion)*fill;
+	}
+	float access=mix(occlusion,.90,smoothstep(.014,.795,neck));
+	if(shade_throat && neck>.0 && occluders[1].w>.0) {
+		access*=mix(1.,throat_light(point,n),smoothstep(.015,.49,neck));
+	}
 	rgb *= 1.+.215*dot(normal-plane,DAY_KEY)+.09*detail.z;
 	float oil=.354+.098*detail.z;
 	float thin=.0;

@@ -139,6 +139,8 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 	var listener_partner: String = "vishvamitra" if speaker == "rama" else speaker
 	var gaze: Vector3 = actors[listener_partner].eye_position()
 	hero.spoken_line=line_index if speaker=="rama" else -1
+	if first and line_index==0:hero.quiver=hero.QUIVER.new(hero.rig)
+	if hero.quiver:hero.quiver.cue(world_time,dt,raw.length()>.05 or line_index!=0 or view.manual_camera)
 	hero.walk(wish,dt,SPACE.ROAD_BOUNDS,total,voice if speaker=="rama" else {},speech_time,gaze)
 	view.sync_shadow("rama")
 	if hero.step_side!="": director.audio.effect("leaf-step",-22. if sprint else -25.,1.04 if hero.step_side=="l" else .95)
@@ -189,10 +191,11 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 		var close:=(1.-.36*reveal)*(1.-smoothstep(0.,.96,departure_time))
 		var angle:=lerpf(3.02-.18*reveal,.08,cut)
 		var side:=Vector3(cos(angle),0.,-sin(angle))
-		var height:=lerpf(1.25,1.08,cut)+.334*close
+		var lift:=1.-smoothstep(.18,1.26,world_time) if line_index==0 else .0
+		var height:=lerpf(1.25,1.08,cut)+(.334-.122*lift)*close
 		var lead:=Vector3(.09,0,0).lerp(side*.205,close)
 		var focus: Vector3=hero.position+Vector3.UP*height+lead
-		var radius:=3.05-1.02*close
+		var radius:=3.05-(1.02+.127*lift)*close
 		var eye:=focus+Vector3(sin(angle)*radius,lerpf(.34,.61,cut)-.248*close,cos(angle)*radius)
 		var lens:=lerpf(42.,48.,cut)-20.5*close
 		if road_turn>.0001:
@@ -255,10 +258,14 @@ func river_reply(dt:float,move:Vector2,at:float)->bool:
 	var across:=Vector3(toward.z,0.,-toward.x)
 	if line_index==1 and maxf(clock,at)>4.01:
 		angle+=1
-		var t:=smoothstep(4.01,7.67,clock)
-		focus=hero.position+Vector3(-2.08-1.74*t,1.52+.18*t,-4.51)
-		eye=hero.position+Vector3(1.102-.29*t,1.88+.24*t,.94)
-		lens=44.7
+		# Rise from Rama's shoulder as the sage names Mithila. The high
+		# terrace comes into view above the trees across the water.
+		var t:=smoothstep(4.01,7.317,maxf(clock,at))
+		var rise:=smoothstep(4.176,7.26,maxf(clock,at))
+		eye=hero.position+Vector3(1.102-1.306*t,1.88+2.17*rise,.94-1.38*t)
+		var way:=Vector3(-3.18-2.631*t,-.36+.88*rise,-5.45+1.014*t)
+		focus=eye+way
+		lens=44.7-9.81*t
 	elif line_index==2:
 		# A reverse across the left of the road preserves the brothers'
 		# screen direction and leaves room for Rama's question.

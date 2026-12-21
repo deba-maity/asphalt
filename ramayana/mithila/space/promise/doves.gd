@@ -46,7 +46,35 @@ func batch(root: Node3D,group: MultiMesh,mesh: Mesh,surface: Material,data: bool
 	holder.extra_cull_margin=.7
 	root.add_child(holder)
 
-func arrive(root: Node3D,area: String,paths) -> void:
+func near_targets(paths,rng:RandomNumberGenerator) -> void:
+	# Feed outside the legs of the three stands. Loose arrows fly through
+	# the centre of the lane and the startled flock banks away from it.
+	for pos:Vector2 in [Vector2(-4.57,66.33),Vector2(-5.33,65.35),Vector2(-5.97,64.82),
+			Vector2(5.24,65.27),Vector2(5.81,63.81),Vector2(6.31,65.22)]:
+		if not paths.can_stand(pos):continue
+		var dove:=Dove.new()
+		dove.home=Vector3(pos.x,.013,pos.y)
+		dove.seed=rng.randf()
+		dove.yaw=signf(pos.x)*rng.randf_range(1.573,2.272)
+		dove.scale=rng.randf_range(1.12,1.31)
+		dove.body=.835+.15*rng.randf()
+		dove.length=rng.randf_range(11.2,13.33)
+		flock.append(dove)
+
+func startle(source:Vector3) -> bool:
+	var change:=false
+	for d in flock:
+		if d.elapsed>=-1.:continue
+		var metres:=source.distance_to(d.home)
+		if metres>16.3:continue
+		# The first bird reacts to the snap of the string. The rest see
+		# their neighbours lift. Another shot won't restart a climb.
+		d.elapsed=-.038-metres/342.-.26*d.seed
+		d.loops=1
+		change=true
+	return change
+
+func arrive(root: Node3D,area: String,paths,range_side:=false) -> void:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=13914
 	cream=area in ["ford","court"]
@@ -69,6 +97,7 @@ func arrive(root: Node3D,area: String,paths) -> void:
 			dove.body=.95 if (rng.randf()<(.80 if cream else .16)) else dove.seed*.42
 			flock.append(dove)
 			places.append(p)
+	if range_side:near_targets(paths,rng)
 	if flock.is_empty():return
 	if not bird_mesh:bird_mesh=build()
 	material.shader=BIRD

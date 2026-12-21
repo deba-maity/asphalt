@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://mithila/space/skylight.gdshaderinc"
 #include "res://mithila/space/promise/river_view.gdshaderinc"
+#include "res://mithila/space/promise/air.gdshaderinc"
 uniform sampler2D hills : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D swell : filter_linear_mipmap, repeat_enable;
 uniform sampler2D cover_map : filter_linear_mipmap, repeat_disable, hint_default_black;
@@ -107,5 +108,11 @@ void fragment(){
 	float foam=(.177*lip+.46*splash+.081*max(.0,ripples))*smoothstep(-.352,.217,b.z+c.z);
 	water+=foam*vec3(.733,.861,.778);
 	water+=vec3(1.,.846,.556)*highlight*(.64-.297*dusk);
-	ALBEDO=water;
+	// At a grazing angle the mirrored tree line lies behind the same
+	// column of moist air as the exposed bank on the far side.
+	float reach=length(waterline-CAMERA_POSITION_WORLD);
+	float haze=woodland_fog(reach,.0);
+	float towards=max(.0,dot(-eye,vec3(-.364,.743,.561)));
+	vec3 air=woodland_light(min(1.,dusk*1.256),pow(towards,5.));
+	ALBEDO=mix(water,air,.84*haze);
 }

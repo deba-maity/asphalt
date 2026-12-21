@@ -6,12 +6,18 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D leather : source_color, filter_linear_mipmap, repeat_enable;
 uniform int surface_kind=0;
+uniform float outlet_time=0.;
 uniform float dusk=.0;
 varying vec3 light;
 varying float polish;
 varying vec3 local_pos;
 
 void vertex(){
+	if(surface_kind==6){
+		float t=outlet_time-UV.x;
+		VERTEX.xz+=UV2*t;
+		VERTEX.y+=t*(UV.y-4.905*t)-.026;
+	}
 	local_pos=VERTEX;
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
@@ -55,6 +61,21 @@ void fragment(){
 		float sheen=.53+.42*dot(strand,vec3(.6,.52,.19));
 		ink*=mix(.753,sheen+nearby*(ridges+twist),smoothstep(.001,.007,local_pos.z));
 		shine=.11;
+	}else if(surface_kind==5){
+		// Restrict samples to undecorated laminate between the bow's bands.
+		vec2 grain_uv=vec2(UV.x+.037*sin(6.*UV.y),.365+.15*sin(3.53*UV.y+UV.x));
+		float wood=texture(grain,grain_uv).r;
+		float pores=texture(leather,UV*vec2(2.6,.62)).g;
+		float brass=UV2.x;
+		float join=smoothstep(.0,.064,UV2.y);
+		float wet=1.-smoothstep(-.06,.34,(MODEL_MATRIX*vec4(local_pos,1.)).y);
+		vec3 patina=mix(vec3(1.),vec3(.51,.73,.71),wet);
+		ink*=patina*mix(.61+wood*1.18+pores*.54,.73+pores*.71,brass);
+		ink*=mix(.71+.29*join,1.,brass);
+		shine=mix(.105+.39*wet,.85+.64*pores,brass);
+	}else if(surface_kind==6){
+		shine=1.34;
+		ink=ink*.73+vec3(.08,.16,.19);
 	}
 	ALBEDO=ink*light+vec3(1.,.844,.607)*polish*shine;
 }

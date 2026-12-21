@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 uniform float dusk=0.;
 uniform bool walls=false;
+uniform bool thatch=false;
 uniform bool curtains=false;
 uniform vec3 pigment=vec3(1.);
 uniform sampler2D bark : source_color, filter_linear_mipmap, repeat_enable;
@@ -71,6 +72,39 @@ void fragment(){
 	}
 	if(kind==3.){
 		c*=.79+.41*texture(fabric,uv).r;
+	}
+	if(walls && kind==0.){
+		// Each upright cane has its own spacing between nodes. Derive the
+		// stem from the surrounding wall's actual pitch in metres.
+		bool gable=abs(local.z)>1.805&&abs(local.x)<2.556;
+		float across=gable?local.x/.126:(local.z+1.874)/.124;
+		float stem=floor(across+.5);
+		float seed=fract(sin(stem*12.733+2.744)*542.331);
+		float row=local.y*mix(2.246,2.946,seed)+seed*.97;
+		float band=abs(fract(row)-.49);
+		float footprint=clamp(fwidth(local.y)*2.82,.002,.36);
+		float joint=1.-smoothstep(.018,.044+footprint,band);
+		float lip=1.-smoothstep(.006,.014+footprint,abs(band-.036));
+		float near_view=1.-smoothstep(.046,.191,footprint);
+		vec2 fibres=vec2(across*.31,local.y*.382+seed);
+		vec2 reed=texture(bark,fibres).gr;
+		float edge=smoothstep(.257,.54,abs(across-stem));
+		c*=.821+.641*reed.x-.198*edge;
+		c*=1.+near_view*(.166*lip-.308*joint);
+		float base=1.-smoothstep(.017,.306+reed.y*.58,local.y);
+		c*=mix(vec3(1.),vec3(.599,.671,.653),base);
+	}
+	if(thatch && kind==0.){
+		float x=abs(local.x);
+		vec2 weave=vec2(local.z*2.11,x*.633);
+		vec2 leaf=texture(bark,weave).rg;
+		float edge=abs(fract(x/.61+.13+.094*leaf.g)-.5);
+		float rib=local.z*107.+x*14.4+leaf.x*2.4;
+		float fibres=cos(rib)*(1.-smoothstep(.48,3.18,fwidth(rib)));
+		c*=vec3(.83,.928,.74)*(.831+.71*leaf.y+.14*edge+.077*fibres);
+		// Green under the ridge. Straw gold on tips exposed to the sun.
+		float dry=smoothstep(2.31,3.13,x+.2*leaf.x)+smoothstep(2.33,2.64,abs(local.z));
+		c*=mix(vec3(1.),vec3(1.27,1.048,.842),min(1.,dry));
 	}
 	if(walls){
 		// Deep eaves, the inner wall and the strip of sun from the doorway.

@@ -1,7 +1,7 @@
 extends RefCounted
 const FORM=preload("res://mithila/space/dandaka/carving.gd")
 const ARROW=preload("res://scripts/arrow.gd")
-const FOE:={"rescue":"guha","spear":"guha","grip":"guha","intercept":"kaikeyi",
+const FOE:={"rescue":"guha","spear":"guha","grip":"guha","steel":"guha","intercept":"kaikeyi",
 	"flank":"pilot","axle":"guha","club":"guha","commanders":"pilot","circuit":"guha","triple":"guha",
 	"barrage":"warden","wheel":"warden","mace":"warden","tree":"warden","last":"warden"}
 const CART:=["axle","circuit","wheel","barrage"]
@@ -10,10 +10,11 @@ var w
 var stage:Node3D
 var army
 var wagon
-var deer:Array=[]
-var stems:Array[Node3D]=[]
+var rider
+var herd
 var shots:Array[Node3D]=[]
 var volley:MultiMeshInstance3D
+var storm
 var tool:Node3D
 var sala
 var enemy
@@ -22,7 +23,6 @@ var defenders:Array=[]
 var flags:Array[Node3D]=[]
 var base:Vector3
 var mode:String
-var hoof:=.0
 var struggle:=preload("res://mithila/space/dandaka/struggle.gd").new()
 
 func weapon(kind:String) -> Node3D:
@@ -59,13 +59,13 @@ func create(walk,kind:String,point:Vector3) -> void:
 		wagon.build(w.props)
 		wagon.cart.reparent(stage,false)
 		wagon.cart.rotation.y=PI*.5
-		for item in wagon.carriage.get_children():
-			if item.name=="canopy":item.hide()
+		rider=preload("res://mithila/space/dandaka/chariot.gd").new()
+		rider.set_up(self)
 	if kind in MASS:
 		army=preload("res://mithila/space/dandaka/formation.gd").new()
 		var count:=7 if kind=="fourteen" else 6 if kind=="captains" else 15
 		army.form(w,stage,count,2 if count<10 else 7)
-	if kind in ["spear","mace"]:tool=weapon(kind)
+	if kind=="spear":tool=weapon(kind)
 	if kind=="tree":
 		sala=preload("res://mithila/space/dandaka/sala.gd").new()
 		tool=sala.build(w,stage)
@@ -77,23 +77,16 @@ func create(walk,kind:String,point:Vector3) -> void:
 			var hand:=preload("res://mithila/space/dandaka/combatant.gd").new()
 			hand.build(w,person,["trident","sword","axe"][fighters.size()] if kind=="commanders" else "bow",stage)
 			fighters.append(hand)
-	elif kind in ["circuit","triple","barrage","axle","wheel","club","last"]:
+	elif kind in ["circuit","triple","barrage","axle","wheel","club"]:
 		var hand:=preload("res://mithila/space/dandaka/combatant.gd").new()
-		hand.build(w,enemy,"bar" if kind=="club" else "sword" if kind=="last" else "bow",stage)
+		hand.build(w,enemy,"bar" if kind=="club" else "bow",stage)
 		fighters.append(hand)
 	if kind=="antlers":
-		for i in 3:
-			var stag:=preload("res://mithila/space/kosala/chital.gd").new()
-			stag.build(w.props,stage,true,1.34 if i==2 else 1.21)
-			deer.append(stag)
+		herd=preload("res://mithila/space/dandaka/charge.gd").new()
+		herd.build(self)
 	if kind in ["rescue","intercept","grip"]:
 		w.acting.showing("sita",true)
 		if kind=="grip":w.acting.showing("lakshmana",true)
-	if kind=="vines":
-		for i in 3:
-			var knot:MeshInstance3D=w.props.part("cord",stage,Vector3(-5.25+i*2.17,1.127,-7.),.0,false)
-			for v in knot.mesh.get_surface_count():knot.set_surface_override_material(v,w.props.material)
-			stems.append(knot)
 	for i in 3:
 		var shot:=ARROW.new()
 		stage.add_child(shot)
@@ -101,7 +94,11 @@ func create(walk,kind:String,point:Vector3) -> void:
 		shot.scale=Vector3(3.,3.,1.74)
 		shot.hide()
 		shots.append(shot)
-	if army:make_volley()
+	if army:
+		make_volley()
+		if mode in ["storm","gandharva"]:
+			storm=preload("res://mithila/space/dandaka/volley.gd").new()
+			storm.build(self)
 
 func secondary(id:String,person) -> void:
 	w.acting.showing(id,true)
@@ -116,12 +113,15 @@ func make_volley() -> void:
 	var mm:=MultiMesh.new()
 	mm.mesh=shots[0].get_child(0).mesh
 	mm.transform_format=MultiMesh.TRANSFORM_3D
-	mm.instance_count=army.total if army.total<20 else 180 if w.view.quality==0 else 480
+	mm.instance_count=army.total if army.total<20 else 91 if w.view.quality==0 else 158
 	volley.multimesh=mm
 	volley.hide()
 
 func release_flight(f:float) -> void:
 	if not volley:return
+	if storm:
+		storm.blast(self,f)
+		return
 	volley.show()
 	var g:=volley.multimesh
 	for j in g.instance_count:
@@ -151,32 +151,15 @@ func animate(dt:float,age:float,attack:float,index:int,aim_x:float) -> Vector3:
 	var target:=Vector3(0,1.18,-9.3)
 	if army:
 		target=army.order(mode,index,attack,aim_x,dt)
-	if wagon:
-		var speed:=5.4 if mode=="circuit" else 3.47
-		var x:=sin(age*speed*.137)*5.2
-		var v:=cos(age*speed*.137)*speed*.712
-		wagon.cart.position=Vector3(x,0.,-11.5-1.4*cos(age*speed*.137))
-		wagon.cart.rotation.y=atan2(v,1.32*sin(age*speed*.137))
-		wagon.motion(absf(v),dt,.21)
-		hoof-=dt
-		if hoof<=.0:
-			w.foley.play("hoof-earth",-17.)
-			hoof=.219
-		var seat:Vector3=wagon.carriage.global_position-base+Vector3.UP*.22
-		opponent(enemy,seat,dt,age,attack)
-		target=wagon.wheels[index%2].global_position-base if mode in ["wheel","axle","circuit"] else seat+Vector3.UP*1.31
+		if storm and index==2:
+			# One arrow crosses this point as it becomes the full flight.
+			target=Vector3(.13*sin(attack*PI),2.39,-6.37)
+	if rider:
+		target=rider.follow(self,dt,attack,index,aim_x)
 	elif mode=="antlers":
-		for i in deer.size():
-			var stag=deer[i]
-			var at:=Vector3([-3.2,3.2,.0][i],.0,-14.-i*1.1+attack*10.4)
-			stag.deer.position=at
-			stag.deer.visible=i>=index
-			stag.deer.rotation.y=atan2(aim_x-at.x,-at.z)
-			stag.pose(dt,4.2,.0,1.,w.hero.eye_position())
-		target=deer[mini(index,2)].centre()-base
+		target=herd.chase(self,dt,attack,index,aim_x)
 	elif mode=="vines":
-		for i in stems.size():stems[i].visible=i>=index
-		target=stems[mini(index,2)].position
+		target=w.props.snag.mark(index)-base
 	elif enemy:
 		var point:=Vector3(.0,.0,-7.9)
 		var charge:=mode in ["club","flank","commanders","last"]
@@ -222,24 +205,16 @@ func animate(dt:float,age:float,attack:float,index:int,aim_x:float) -> Vector3:
 				struggle.seize(w,enemy,age,attack)
 				target.x=.62
 		if mode=="tree":target=sala.pose(enemy,age,index,attack,base+Vector3.RIGHT*aim_x)-base
-		if mode=="mace":
-			var f:=smoothstep(.34,1.,attack)
-			var grip:Vector3=enemy.global_position+Vector3(.327,1.281+.27*sin(PI*attack),.472)
-			var normal:=Vector3.LEFT
-			var direction:=Vector3.UP
-			var hand=w.props.hands.slot(enemy,true)
-			grip+=hand.correction(grip,normal,direction)
-			hand.target(grip,normal,direction,1.-smoothstep(.24,.41,attack),.82)
-			tool.position=(grip-base).lerp(Vector3(aim_x,1.1,.0),f)+Vector3.UP*sin(f*PI)*1.42
-			tool.rotation=Vector3(.146+1.27*f,.0,-.117+6.24*f)
-			target=tool.position+tool.basis.y*1.217
 		if mode=="spear":target=struggle.spear(w,enemy,tool,age,attack)-base
-	if fighters.size()==1:fighters[0].arm(dt,age,attack,true)
+	if fighters.size()==1 and not (rider and rider.shaft_down):
+		fighters[0].arm(dt,age,attack,true)
+		if rider:target=rider.aim_at(self)
 	for i in shots.size():
 		var shaft:Node3D=shots[i]
-		shaft.visible=mode not in ["fourteen","captains","intercept","grip","rescue","vines","club","mace","tree","spear","antlers","commanders","last"] and attack>.54 and (i==0 or mode in ["triple","circuit","barrage"])
+		shaft.visible=mode!="barrage" and not (rider and (rider.shaft_down or rider.current=="charge")) and mode not in ["fourteen","captains","intercept","grip","rescue","vines","club","mace","tree","spear","antlers","commanders","last"] and attack>.54 and (i==0 or mode in ["triple","circuit","barrage"])
 		if shaft.visible:
-			var end:=Vector3(aim_x+(1.43 if i==1 else -1.43 if i==2 else .0),1.12,.0)
+			var width:=2.31 if mode=="barrage" and index==2 else 1.43
+			var end:=Vector3(aim_x+(width if i==1 else -width if i==2 else .0),1.12,.0)
 			var start:=target+Vector3(i*.12,.16,.0)
 			if not fighters.is_empty():
 				var archer=fighters[index] if fighters.size()>1 else fighters[0]

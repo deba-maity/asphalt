@@ -31,5 +31,13 @@ vec3 lit_at_dusk(vec3 at,vec3 n,vec3 towards_eye,float t,float gloss){
 	sky+=vec3(.259,.148,.086)*max(0.,dot(n,back)) + vec3(.48,.255,.121)*rim;
 	float bounce= .22 + .79*wrap + highlight*(.205+gloss*.85);
 	vec3 light=sky+vec3(1.24,.697,.27)*(bounce*atten*flutter(t));
+	if(wedding_fire){
+		vec3 opening=normalize(vec3(.31,.633,.713));
+		float incident=max(.0,dot(opening,n));
+		vec3 half_ray=normalize(opening+towards_eye);
+		float reflection=pow(max(.0,dot(half_ray,n)),18.)*gloss;
+		light*=vec3(.895,.932,.96);
+		light+=vec3(.118,.185,.362)*(.22+.73*incident+.58*reflection);
+	}
 	return mix(vec3(1.),light,sunset);
 }

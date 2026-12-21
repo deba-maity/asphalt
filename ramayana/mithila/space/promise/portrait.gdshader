@@ -9,6 +9,8 @@ uniform sampler2D visibility : filter_linear_mipmap, repeat_disable;
 
 uniform vec3 corneal_centre = vec3(.031,.090,.097);
 uniform float eye_radius_scale = 1.;
+uniform vec3 iris_tint = vec3(1.);
+uniform float maturity = .0;
 uniform bool videha = false;
 uniform bool princess = false;
 uniform vec3 collar_pigment = vec3(0.);
@@ -50,7 +52,22 @@ void vertex() {
 		BINORMAL = cross(NORMAL,TANGENT)*sign(parity);
 	}
 	head_position = VERTEX;
-	if(sculpted) VERTEX=facial_structure(VERTEX);
+	if(sculpted){
+		VERTEX=facial_structure(VERTEX);
+		// Carry the smooth normals with the re-sculpted planes in both
+		// native blend shapes and the sparse Web speech stream. Evaluate
+		// the two local derivatives only on the affected portrait heads.
+		if(archer!=0){
+			vec3 tu=facial_structure(head_position+.00062*TANGENT)-VERTEX;
+			vec3 tv=facial_structure(head_position+.00062*BINORMAL)-VERTEX;
+			vec3 plane=cross(tu,tv);
+			if(dot(plane,plane)>1.e-15){
+				NORMAL=normalize(plane)*sign(dot(plane,NORMAL));
+				TANGENT=normalize(tu);
+				BINORMAL=normalize(tv-dot(TANGENT,tv)*TANGENT);
+			}
+		}
+	}
 	point = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	view_direction = CAMERA_POSITION_WORLD-point;
 	macro_normal = MODEL_NORMAL_MATRIX*NORMAL;
@@ -88,6 +105,16 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 	vec3 white = mix(vec3(.555,.491,.439),vec3(.768,.715,.661),1.-smoothstep(.22,.762,r));
 	white = mix(white,vec3(.507,.263,.201),duct*.79);
 	white *= (1.-.497*lid)*mix(1.,.707,corners);
+	if (!videha) {
+		iris*=iris_tint;
+		// Keep the pupil deep in shadow, with warmer brown returning on
+		// the lower iris. The sclera darkens toward the corners of the eye.
+		float lower=smoothstep(-.04,.326,q.y);
+		iris+=vec3(.119,.064,.021)*arc*lower*(.638+.362*mottling);
+		float amber=(1.-.67*corners)*(1.-lid);
+		white+=vec3(.051,.065,.081)*amber;
+		white*=1.-vec3(.083,.109,.117)*maturity;
+	}
 	vec3 c = mix(iris,white,smoothstep(.344-aa,.367+aa,r));
 	c *= 1.-.25*smoothstep(.0015,.0065,height);
 	vec3 reflect_dir = reflect(-eye,cornea);
@@ -112,6 +139,20 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 	c+=vec3(.111,.105,.083)*tear_band*highlight*moisture;
 	c+=vec3(.98,.941,.869)*(glint*.44+soft*.207+window*.89+second*.33);
 	c+=vec3(.134,.084,.036)*arc*sat(q.y*4.2)*(.36+.64*dome);
+	if(!videha){
+		// Reflected sky sits above a warmer, narrower image of the
+		// ground. Its position changes with the eye rather than the UV.
+		float horizon=1.-smoothstep(.034,.184,abs(reflect_dir.y-.11));
+		float rim=smoothstep(.21,.321,r)*(1.-smoothstep(.34,.41,r));
+		c*=1.-.257*rim*moisture;
+		c+=vec3(.042,.058,.079)*horizon*moisture*(.5+.5*dome);
+		c+=vec3(1.,.869,.671)*(.167*window+.185*second);
+		if(wedding_fire){
+			vec3 torch=normalize(wick_at(point,TIME));
+			float ember=pow(sat(dot(reflect_dir,torch)),71.);
+			c+=vec3(.846,.455,.137)*ember*moisture*flutter(TIME);
+		}
+	}
 	if(princess){
 		float iris_mask=1.-smoothstep(.24,.36,r);
 		// A dark umber limbus around the warmer fibres. Keep the reflected
@@ -209,12 +250,52 @@ void fragment() {
 	float access = sat(length(transfer));
 	float join = 1.-smoothstep(-.008,.018,p.y);
 	access = mix(access,.90,join);
+	if(archer!=0 && join>.0 && occluders[1].w>.0) {
+		access*=mix(1.,throat_light(point,n),join);
+	}
 	vec3 world_bent = mat3(MODEL_MATRIX)*transfer;
 	vec3 bent = normalize(mix(n,world_bent/max(length(world_bent),.001),.83*smoothstep(.06,.52,access)*(1.-join)));
 	vec2 grain = texture(relief,UV).rg*2.-1.;
 	vec3 detail = texture(pores,UV*6.748).rgb-.5;
 	if(sculpted)paint=finish_complexion(paint,p,detail.z);
 	vec2 slope = .576*grain+.865*detail.xy;
+	if(!videha){
+		// The orbital rim is lit indirectly by the cheek. Keep a thin
+		// shadow under the lashes and a softer transition to the cheek.
+		vec2 center=vec2(abs(p.x)-corneal_centre.x,p.y-corneal_centre.y);
+		vec2 ring=(center+vec2(.0,.010))/vec2(.024,.012);
+		float eye_area=exp(-dot(ring,ring))*smoothstep(.043,.081,p.z);
+		float fade=eye_area*(1.-.54*maturity);
+		access=mix(access,max(.813,access),.571*fade);
+		slope*=.794+.133*maturity-.281*fade;
+		vec3 cheeks=normalize(mat3(MODEL_MATRIX)*vec3(p.x*6.2,.067,1.));
+		bent=normalize(mix(bent,cheeks,.159*fade));
+		vec3 earth=paint*vec3(1.057,1.086,1.057)+vec3(.027,.015,.011);
+		paint=mix(paint,earth,.68*fade);
+	}
+	if(archer!=0){
+		// Brow hairs curve up from the root, then out toward the temple.
+		// Keep their shadows in the moving face chart. At gameplay sizes
+		// the filtered brow resolves to a single tapered stroke.
+		float u=abs(UV.x-.5);
+		float root=smoothstep(.022,.083,u);
+		float tail=smoothstep(.083,.118,u);
+		float ridge=mix(.247,.2394,root)+.0078*tail;
+		float half_width=mix(.0091,.0043,tail)*(archer==1?1.:.895);
+		float across=(UV.y-ridge)/half_width;
+		float ends=smoothstep(.018,.03,u)*(1.-smoothstep(archer==1?.098:.088,archer==1?.127:.106,u));
+		float fade=ends*(1.-smoothstep(.61,1.54,abs(across)));
+		float phase=(u+.0053*across*(.228+root)+across*across*.00052)*315.;
+		float resolve=1.-smoothstep(.143,.627,fwidth(phase));
+		float tuft=.5+.5*sin(6.283185*phase);
+		float comb=.43+.42*resolve*(tuft-.5)+.11*detail.z;
+		vec3 ink=mix(vec3(.074,.042,.033),vec3(.201,.112,.077),comb);
+		paint=mix(paint,ink,fade*(.794-.168*comb));
+		vec2 zone=vec2((abs(p.x)-.029)/.023,(p.y-.111)/.009);
+		float orbit=exp(-dot(zone,zone))*smoothstep(.066,.093,p.z);
+		slope.y+=.077*fade*resolve*(tuft-.5);
+		bent=normalize(mix(bent,n,.267*orbit+.122*smoothstep(.063,.115,p.z)));
+	}
 	if(videha){
 		// Diffuse return from the lower orbital rim and a warm cheek plane.
 		float soften=princess?.60:(.67+.24*expression_lines.x);
@@ -264,7 +345,21 @@ void fragment() {
 		oil=mix(oil*(1.-.61*lower_lid),.354,transition);
 	}
 	float fine = dot(normal-n,DAY_KEY);
-	paint *= 1.+.23*fine+(videha?.076:.136)*detail.z;
+	paint *= 1.+.23*fine+(videha?.076:.104)*detail.z;
+	if(!videha) {
+		// Vary the colour and width of the chin and cheek sheen without
+		// changing the eyebrows, tilak, lips or the registration at the ear.
+		float beard=(1.-smoothstep(.006,.057,p.y))*smoothstep(.021,.052,abs(p.x));
+		float jaw=beard*smoothstep(-.006,.016,p.y);
+		paint*=1.+clear_skin*(vec3(.017,.024,.015)*cheek+vec3(-.073,-.031,.005)*jaw);
+		oil*=1.-.17*maturity+.14*cheek;
+		if(neck_tone.r>.0) {
+			float match_tone=1.-smoothstep(-.021,.004,p.y);
+			paint=mix(paint,neck_tone*skin_filter,match_tone);
+			normal=normalize(mix(normal,n,match_tone));
+			oil=mix(oil,.354,match_tone);
+		}
+	}
 	if(videha){
 		// Broad reflected light above the courtyard floor softens the
 		// shadow below the orbital rim, particularly in the evening.

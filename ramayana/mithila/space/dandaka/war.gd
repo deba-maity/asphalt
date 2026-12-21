@@ -120,6 +120,11 @@ func advance() -> void:
 	pressure=.33 if area=="janasthana" and leg<6 else .19 if area=="trishira" else .14
 
 func tick(dt:float) -> void:
+	# The marching host flushes the doves that usually feed beside the path.
+	for dove in w.district.birds.flock:
+		if absf(dove.home.x)<14. and absf(dove.home.z)<24. and dove.elapsed< -1.:
+			dove.elapsed=-.36*dove.seed
+			dove.loops=31
 	phase+=dt
 	screen.set_shader_parameter("drift",phase)
 	screen.set_shader_parameter("depth",pressure+.04*sin(.71*phase))

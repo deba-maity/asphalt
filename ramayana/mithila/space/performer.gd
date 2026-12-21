@@ -66,6 +66,8 @@ const GROOM:=preload("res://mithila/space/promise/groom.gd")
 var facial_hair:GROOM
 const PILGRIM:=preload("res://mithila/space/promise/pilgrim.gd")
 var pilgrim:PILGRIM
+const QUIVER:=preload("res://mithila/space/promise/quiver.gd")
+var quiver:QUIVER
 const TRAIN:=preload("res://mithila/space/promise/train.gd")
 var train:TRAIN
 const SARI:=preload("res://mithila/space/promise/sari.gd")
@@ -215,6 +217,9 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 
 func choose(clip: String,fade: float=.18) -> void:
 	if train:train.restore()
+	if quiver:
+		quiver.restore()
+		if quiver.done:quiver=null
 	if pilgrim:pilgrim.restore()
 	if reach:reach.restore()
 	response.restore()
@@ -306,6 +311,7 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 		if pilgrim:gesture=true
 		reach.sample(dt,loose,phrases.influence if phrases else .0,gesture)
 	if pilgrim:pilgrim.pose(self,dt,gait_phase,travelling,pivot_time/pivot_span if pivot_span>.0 else .0)
+	if quiver:attention=quiver.sample(self,attention)
 	bends.sample()
 	if not river_motion: trimmings.sample(dt)
 	travel_kit.sample(dt)
@@ -324,6 +330,7 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 	if face_acting is PORTRAIT_ACTING:
 		var attendance:=.67 if travelling or pivot_span>.0 else 1.
 		face_acting.attention=maxf(.814 if combat.trial.active else .0,response.weight*attendance)
+		if quiver:face_acting.attention=maxf(face_acting.attention,quiver.gaze)
 	face_acting.look_at_mark(attention,dt,.0 if playing or rolling else gaze_weight,mood,scene_time,not voice.is_empty())
 	if combat.trial.active:combat.trial.face(face_acting)
 	if face_acting is PORTRAIT_ACTING:

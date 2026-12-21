@@ -4,9 +4,36 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://mithila/space/promise/river_view.gdshaderinc"
 uniform sampler2D hills : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool channel=false;
+uniform sampler2D videha:source_color,filter_linear_mipmap,repeat_disable,hint_default_black;
+uniform bool on_approach=false;
 uniform bool ferry_joined=false;
 uniform sampler2D cover_map : filter_linear_mipmap, repeat_disable, hint_default_black;
 varying vec3 riverbed;
+
+// The palace elevation is baked from the actual river-facing masonry.
+// Intersect the moving reflected direction with the fronts of the town
+// and tree line separately. The near silhouettes break up the gold.
+vec3 videha_sky(vec3 sky,vec3 p,vec3 ray,float ripple) {
+    vec2 toward=vec2(.789504,.613746);
+    vec2 across=vec2(toward.y,-toward.x);
+    vec2 relative=p.xz+vec2(42.,26.);
+    float facing=-dot(ray.xz,toward);
+    float metres=(dot(relative,toward)+3.3)/max(.12,facing);
+    vec2 plane=relative+ray.xz*metres;
+    float u=.5+dot(plane,across)/80.;
+    float v=1.-(p.y+1.+ray.y*metres)/26.25;
+    vec4 front=textureLod(videha,vec2(u,v),1.07+.71*abs(ripple));
+    float scope=(1.-smoothstep(.462,.5,max(abs(u-.5),abs(v-.5))))*smoothstep(.17,.62,facing);
+    sky=mix(sky,front.rgb,scope*front.a*.87);
+    float span=(p.x+19.84)/max(.13,-ray.x);
+    float z=p.z+span*ray.z;
+    float h=p.y+ray.y*span;
+    float crown=4.32+1.33*sin(z*.86)+.56*cos(z*2.63)+.321*ripple;
+    float cover=1.-smoothstep(crown-.731,crown+.71,h);
+    float growth=cover*smoothstep(.08,.397,-ray.x)*(1.-smoothstep(19.,24.,abs(z)));
+    vec3 canopy=mix(vec3(.133,.216,.126),vec3(.433,.519,.229),smoothstep(-1.,5.74,h+.62*ripple));
+    return mix(sky,canopy,growth*.853);
+}
 void vertex() {
     riverbed=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
     if(channel) {
@@ -31,6 +58,7 @@ void fragment() {
     vec3 eye=normalize(CAMERA_POSITION_WORLD-riverbed);
     vec3 reflected=reflect(-eye,n);
     vec3 sky=valley(hills,reflected,0.,channel,1.58);
+    if(on_approach)sky=videha_sky(sky,riverbed,reflected,stream+.36*b);
     float shore=-4.88+.48*sin(p.y*.29)+.18*cos(p.y*.74);
     float shoal=smoothstep(shore-3.0,shore-.36,p.x);
     vec3 water=mix(vec3(.105,.305,.306),vec3(.31,.44,.32),shoal);
@@ -94,10 +122,20 @@ void fragment() {
         float flash=catch_light*mix(.13,.638,fine)*(.736+.264*drift);
         ALBEDO=waterline+vec3(.081,.144,.15)*glint+vec3(.97,.91,.66)*flash+vec3(.312,.336,.289)*breaking*fine;
         if (p.x>33.17 && p.x<35.87 && p.y>-.7 && p.y<5.) {
-            float flow=1.-smoothstep(-.172,.091,riverbed.y);
-            float throat=(1.-smoothstep(.7,1.21,abs(p.x-34.52)))*smoothstep(-.7,1.31,p.y);
-            float froth=sin(p.y*16.-TIME*9.+2.1*a+c)*.28+stream*.29+curl*.4;
-            ALBEDO=mix(ALBEDO,vec3(.65,.78,.67),flow*throat*smoothstep(-.24,.93,froth)*.82);
+            float open=clamp((.092-riverbed.y)/.34,.0,1.);
+            float downstream=p.y-1.1;
+            float race=clamp(open*5.7-1.06,.0,1.)*(1.-.84*smoothstep(.44,1.,open));
+            float bank=abs(p.x-34.52);
+            float throat=1.-smoothstep(.76,1.16,bank);
+            float run=downstream+.11*shiver+.087*a;
+            float boil=1.-smoothstep(.1,1.19,abs(run-.2));
+            float front=1.-smoothstep(-.07,.33,run-(open-.22)*8.6);
+            float trails=sin(run*14.-TIME*10.+2.1*a+c)*.3+stream*.23+curl*.37;
+            float eddy=sin(p.x*41.+.71*sin(run*14.-TIME*6.)+trails*2.);
+            float lace=smoothstep(.09,.87,trails+.21*eddy+.42*boil);
+            float spill=smoothstep(-1.31,-.37,run)*(1.-smoothstep(2.47,3.81,run));
+            ALBEDO*=1.-.43*(1.-smoothstep(.0,.27,abs(bank-1.15)))*spill;
+            ALBEDO=mix(ALBEDO,vec3(.69,.86,.82),race*throat*front*spill*min(1.,lace+.22*boil));
         }
         if (riverbed.y>.10) {
             // The paddle race lives above the long channel.

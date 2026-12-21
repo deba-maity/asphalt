@@ -46,11 +46,11 @@ func motes(i:int,p:Vector3,width:float,glint:float) -> void:
 	light.set_instance_transform(i,Transform3D(Basis.IDENTITY,p))
 	light.set_instance_custom_data(i,Color(width,i*2.37+running*1.73,glint,.0))
 
-func charge(w,dt:float) -> void:
+func charge(w,dt:float,held_bow=null) -> void:
 	if age<.0:return
 	age+=dt
 	running+=dt
-	var bow=w.archery.bow
+	var bow=held_bow if held_bow else w.archery.bow
 	var head:Vector3=bow.to_global(bow.nock)
 	node.show()
 	origin=node.to_local(head)

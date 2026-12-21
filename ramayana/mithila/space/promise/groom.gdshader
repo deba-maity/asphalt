@@ -63,5 +63,21 @@ void fragment(){
 	float veil=.336+.677*COLOR.g;
 	vec3 ambient=mix(vec3(.594,.585,.606),vec3(1.054,1.012,.97),smoothstep(.07,.84,side));
 	vec3 gloss=vec3(.14,.125,.109)*sparkle+.105*grazing*vec3(.94,.89,.86);
-	ALBEDO=tint*(base*ambient*detail+gloss*veil)*veil;
+	// A grey hair transmits more skylight than a dark moustache.
+	// Roll the glint along the lock instead of lighting its root white.
+	vec3 window=normalize(vec3(.641,.474,-.72));
+	float through=dot(strand,normalize(v+window))-.108;
+	float sheen=exp2(-39.*through*through);
+	float lit=smoothstep(-.315,.65,dot(n,window));
+	float silver=smoothstep(.32,.93,melanin);
+	float broken=clamp(.811+.814*(sample_hair.r-.426),.34,1.12);
+	gloss+=vec3(.117,.156,.193)*lit*(.37+.63*silver)*broken*(.63*sheen+.55*grazing);
+	vec3 edge=mix(vec3(.167,.123,.081),vec3(.197,.153,.114),silver);
+	gloss+=edge*grazing*(.16+.84*side)*broken;
+	float shadow=1.-smoothstep(.041,.572,COLOR.g);
+	base*=mix(vec3(1.),vec3(.735,.79,.843),shadow*silver);
+	vec3 light=tint*(base*ambient*detail+gloss*veil)*veil;
+	// Retain individual silver strands on the firelit side as well.
+	vec3 peak=max(vec3(.0),light-.717);
+	ALBEDO=light-peak+peak/(1.+2.41*peak);
 }

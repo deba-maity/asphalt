@@ -19,16 +19,33 @@ module.exports=async({state,pause,button,page,until,interact,record,shot,opt,fla
   await until(s=>s.scene===area&&s.ready&&s.surface.presented&&s.leg===Number(n)&&s.play_time>.47,61000);
   await pause(463);
   let s=await state();
+  // Large encounters can spend several frames compiling their materials.
+  // Wait for the game's input lock to clear instead of pressing through it.
+  const readyForInput=async current=>current.to_act>0
+    ?until(v=>v.part!==current.part||v.scene_key!==current.scene_key||v.to_act<=0,18000)
+    :current;
+  const skip=async current=>{
+    const active=await readyForInput(current);
+    if(active.part!=='scene'||active.scene_key!==current.scene_key)return active;
+    if(!active.buttons['Skip scene'])return null;
+    await click(active,/^Skip scene/);
+    return until(v=>v.part!=='scene'||v.scene_key!==active.scene_key,18000);
+  };
   if(key==='map'){
     await button('Map');await until(q=>q.map);await pause(480);
   }else if(key&&key!=='walk'){
     if(!['scene','activity'].includes(s.part)){
       if(s.to_go>2.56)throw Error(name+' distance '+s.to_go);
-      await interact(s);s=await until(q=>['activity','scene','range'].includes(q.part),8500);await pause(305);s=await state();
+      s=await readyForInput(s);
+      if(s.part==='roam')await interact(s);
+      s=await until(q=>['activity','scene','range'].includes(q.part),18000);
+      await pause(305);s=await state();
     }
     if(key==='act'){
       for(let i=0;i<6&&s.part==='scene';i++){
-        const oldKey=s.scene_key;if(!s.buttons['Skip scene'])break;await click(s,/^Skip scene/);s=await until(v=>v.part!=='scene'||v.scene_key!==oldKey,5000);await pause(153);
+        const next=await skip(s);
+        if(!next)break;
+        await pause(153);s=await state();
       }
       if(s.part==='activity'&&s.escort&&Number(number)>0){
         await axis(s,0,-1,false);await pause(Number(number)*1000);await stop();
@@ -41,7 +58,9 @@ module.exports=async({state,pause,button,page,until,interact,record,shot,opt,fla
       }
     }else{
       for(let i=0;i<8&&s.part==='scene'&&s.scene_key!==key;i++){
-        const oldKey=s.scene_key;if(!s.buttons['Skip scene'])break;await click(s,/^Skip scene/);s=await until(v=>v.part!=='scene'||v.scene_key!==oldKey,5000);await pause(247);
+        const next=await skip(s);
+        if(!next)break;
+        await pause(247);s=await state();
       }
       if(s.part==='activity'&&s.insert!==undefined)s=await until(q=>q.part==='scene',8200);
       if(s.scene_key!==key)throw Error('missing '+name+' got '+s.scene_key+' '+s.part);
@@ -56,6 +75,13 @@ module.exports=async({state,pause,button,page,until,interact,record,shot,opt,fla
   const wait=delay==='.53'?530:Number(delay);
   const clip=flag('movie')?Math.min(90000,Math.max(1,Number(opt('clip-ms','6500')))):0;
   if(clip)await page.evaluate(id=>window.ramayanaMotion(id,true),name);
+  if(flag('forest-actions')&&key==='act'&&s.activity){
+    const ok=await require('../dandaka/inputs.cjs')({state,pause,page,axis,stop,record,interact},name,s);
+    if(clip)await page.evaluate(()=>window.finishRamayanaMotion());
+    await record(await state(),name);
+    if(!ok)throw Error('Incomplete control test for '+name);
+    continue;
+  }
   await pause(wait);
   s=await state();
   await record(s,name);

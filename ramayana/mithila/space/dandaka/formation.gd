@@ -1,6 +1,7 @@
 extends "res://mithila/space/kosala/column.gd"
 # Near ranks carry individual shields and launch all fourteen spears.
 # The host farther back uses a lighter sculpt with the same grip and gait.
+const STANDARD=preload("res://mithila/space/dandaka/standard.gd")
 const HOST="res://mithila/space/dandaka/dandaka-host.glb"
 const BRONZE=preload("res://mithila/space/dandaka/rank.gdshader")
 const GRIP:=Vector3(-.383,1.228,.316)
@@ -12,6 +13,7 @@ var ranks:=0
 var stations:Array[Vector3]=[]
 var spacing:=1.63
 var flags:Array[Node3D]=[]
+var tilted:=[.0,.0,.0]
 var fallen:=.0
 var throws:MultiMesh
 var index:=0
@@ -54,9 +56,9 @@ func form(journey,stage:Node3D,files:int,depth:int) -> void:
 		var row:=floori(j/float(width))
 		var x:=(j%width-(width-1)*.5)*spacing+.18*sin(j*1.812)
 		stations.append(Vector3(x,.0,-row*2.26+.34*cos(j*.68)))
-		if j%width==1 and files>8:
-			var flag:MeshInstance3D=w.props.part("dhvaja",root,stations[j]+Vector3(.0,2.87,0),.0,false)
-			flags.append(flag)
+	if files==6 or files>8:
+		for team in 3:
+			flags.append(STANDARD.make(w,root,team))
 	advance(.0,.0)
 
 func division(j:int) -> int:
@@ -83,9 +85,8 @@ func order(kind:String,step:int,attack:float,aim:float,dt:float) -> Vector3:
 		var retired:=kind=="captains" and division(j)<step or kind=="fourteen" and step>0
 		var fire:=kind=="fourteen" or division(j)==step
 		if retired:
-			var f:=smoothstep(.0,.226,attack) if kind=="fourteen" else 1.
-			spear.origin=Vector3(stations[j].x*.68,.075+(1.-f)*1.31,-.23+2.63*cos(j*5.141)+4.1)
-			spear.basis=Basis.from_euler(Vector3(PI*.5+2.32*(1.-f),j*1.483,.0))
+			spear.origin=Vector3(stations[j].x*.68,.075,3.87+2.63*cos(j*5.141))
+			spear.basis=Basis.from_euler(Vector3(PI*.5,j*1.483,.0))
 		elif fire:
 			var deflection:float=(j%width-3.)*.49+.154*sin(j*4.61)
 			var mark:=Vector3(aim+deflection,.97+.17*sin(j*3.1),-root.position.z)
@@ -96,6 +97,7 @@ func order(kind:String,step:int,attack:float,aim:float,dt:float) -> Vector3:
 			pressure=pressure or launch>.0
 		throws.set_instance_transform(j,spear)
 		if j==selected and not retired:stage_mark=spear.origin+spear.basis.y*.411
+	if kind=="captains":return root.position+flags[step].transform*STANDARD.BIND
 	if pressure or total<20 and (kind=="fourteen" and step==0 or kind=="captains"):
 		return root.position+stage_mark
 	return root.position+stations[selected]+Vector3.UP*1.43
@@ -119,4 +121,16 @@ func advance(dt:float,pace:float) -> void:
 			var body:Transform3D=batches[COATS[j%3]].get_instance_transform(floori(j/3.))
 			throws.set_instance_transform(j,body*turn(GRIP,.31+.14*sin(.78*time+j),.0,-.093))
 	for i in flags.size():
-		flags[i].rotation.z=.18*sin(time*1.4+i)-1.213*smoothstep(i*.09,i*.09+.36,fallen)
+		var lead:int=([0,4,2] if width==6 else [11,2,7] if group=="gandharva" else [2,7,11] if group=="flank" else [2,11,7])[i]
+		var pos:=stations[lead]+Vector3(-.424,.0,.131)
+		if group=="captains":
+			if i==index:pos.z+=1.67*pose
+			elif i<index:pos.z+=1.67
+		else:pos.z-=.491
+		var down:float=1. if i<index else tilted[i] if i==index and group in ["flank","gandharva","storm"] else .0
+		tilted[i]=move_toward(tilted[i],down,dt*1.46)
+		var sink:=maxf(smoothstep(.0,1.,tilted[i]),smoothstep(i*.084,i*.084+.378,fallen))
+		var active:=.0 if i!=index else sin(pose*PI)
+		var tilt:=.056*sin(time*1.651+i)+active*.113
+		flags[i].position=pos+Vector3.UP*sink*.085
+		flags[i].rotation=Vector3(-.117-.486*sink,.291,lerpf(tilt,-1.56,sink))

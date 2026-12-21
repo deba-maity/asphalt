@@ -749,15 +749,15 @@
   [
    "Narrator",
    "Rama pulled Sita clear. At his command Lakshmana drew his sword and cut Shurpanakha\u2019s nose and ears.",
-   "",
-   6.961612903225806,
+   "dandaka-scars-1",
+   6.83,
    "grief"
   ],
   [
    "Shurpanakha",
    "Look at me. Will you look at me now?",
-   "",
-   2.8325806451612907,
+   "dandaka-scars-2",
+   2.194,
    "grief"
   ]
  ],
@@ -765,15 +765,15 @@
   [
    "Shurpanakha",
    "Khara, two men have come to live beside the river. Brother, see what they have done to me.",
-   "",
-   6.316451612903226,
+   "dandaka-appeal-0",
+   5.007,
    "grief"
   ],
   [
    "Khara",
    "Fourteen of my strongest will go with you. Show them the way.",
-   "",
-   4.445483870967742,
+   "dandaka-appeal-1",
+   3.893,
    "firm"
   ]
  ],
@@ -781,15 +781,15 @@
   [
    "Rama",
    "You have come armed to a hermitage. Turn back while you can.",
-   "",
-   4.380967741935484,
+   "dandaka-riders-0",
+   3.528,
    "warn"
   ],
   [
    "Narrator",
    "All fourteen answered together, raising their lances.",
-   "",
-   3.9293548387096777,
+   "dandaka-riders-1",
+   3.454,
    "look"
   ]
  ],
@@ -797,15 +797,15 @@
   [
    "Shurpanakha",
    "I watched every one of them fall. Will you stay here now and call yourself lord of Janasthana?",
-   "",
-   6.574516129032258,
+   "dandaka-secondappeal-0",
+   5.419,
    "grief"
   ],
   [
    "Khara",
    "Dushana! Bring the army. Harness my chariot.",
-   "",
-   3.3487096774193548,
+   "dandaka-secondappeal-1",
+   3.439,
    "edict"
   ]
  ],
@@ -813,29 +813,29 @@
   [
    "Lakshmana",
    "The dust has reached the tops of the trees. I can see ranks all the way back to the hills.",
-   "",
-   6.316451612903226,
+   "dandaka-cloud-0",
+   5.525,
    "look"
   ],
   [
    "Rama",
    "Take Sita to the cave and guard the entrance.",
-   "",
-   3.4132258064516128,
+   "dandaka-cloud-1",
+   3.114,
    "firm"
   ],
   [
    "Lakshmana",
    "I can fight beside you.",
-   "",
-   1.9938709677419355,
+   "dandaka-cloud-2",
+   1.619,
    "vow"
   ],
   [
    "Rama",
    "I know. That is why I entrust her to you. Please go.",
-   "",
-   3.8648387096774197,
+   "dandaka-cloud-3",
+   3.656,
    "assure"
   ]
  ],
@@ -843,15 +843,15 @@
   [
    "Sita",
    "You keep looking back.",
-   "",
-   1.9293548387096775,
+   "dandaka-walk_cave-0",
+   1.592,
    "tender"
   ],
   [
    "Lakshmana",
    "He was smiling when he sent us away.",
-   "",
-   2.8325806451612907,
+   "dandaka-walk_cave-1",
+   2.356,
    "resolve"
   ]
  ],
@@ -859,8 +859,8 @@
   [
    "Sita",
    "Venu has been here. He ties a knot at every bend.",
-   "",
-   3.671290322580645,
+   "dandaka-highpath-0",
+   3.421,
    "look"
   ]
  ],
@@ -868,8 +868,8 @@
   [
    "Sita",
    "Our own footprints. This is the path we take for water.",
-   "",
-   4.058387096774194,
+   "dandaka-lowpath-0",
+   3.579,
    "look"
   ]
  ],
@@ -877,15 +877,15 @@
   [
    "Lakshmana",
    "Stand where the rock turns. They won\u2019t see you from the valley.",
-   "",
-   4.574516129032258,
+   "dandaka-listenbow-0",
+   3.349,
    "help"
   ],
   [
    "Sita",
    "I can hear his bow from here.",
-   "",
-   2.3809677419354838,
+   "dandaka-listenbow-1",
+   2.167,
    "turn"
   ]
  ],
@@ -893,15 +893,15 @@
   [
    "Narrator",
    "Fourteen thousand marched out of Janasthana. Khara\u2019s first flights of arrows closed over Rama from every side.",
-   "",
-   7.606774193548387,
+   "dandaka-surround-0",
+   7.483,
    "sunrise"
   ],
   [
    "Rama",
    "The standards are turning. There\u2019s a gap to the left.",
-   "",
-   3.9293548387096777,
+   "dandaka-surround-1",
+   3.117,
    "look"
   ]
  ],
@@ -909,8 +909,8 @@
   [
    "Rama",
    "The ranks close faster than I can loose. Now, the Gandharva weapon.",
-   "",
-   4.83258064516129,
+   "dandaka-gandharva-0",
+   4.245,
    "firm"
   ]
  ],
@@ -918,8 +918,8 @@
   [
    "Dushana",
    "Five thousand forward! I\u2019ll drive between him and the hill.",
-   "",
-   4.316451612903226,
+   "dandaka-axe-0",
+   4.022,
    "edict"
   ]
  ],
@@ -927,8 +927,8 @@
   [
    "Narrator",
    "His chariot and bow in pieces, Dushana came on foot with an iron bar.",
-   "",
-   4.961612903225806,
+   "dandaka-iron-0",
+   4.527,
    "warn"
   ]
  ],
@@ -936,8 +936,8 @@
   [
    "Narrator",
    "Dushana fell. Mahakapala, Sthulaksha and Pramathi closed in with trident, curved sword and axe.",
-   "",
-   6.639032258064516,
+   "dandaka-trio-0",
+   6.457,
    "warn"
   ]
  ],
@@ -945,8 +945,8 @@
   [
    "Narrator",
    "The five thousand bore down. Rama set an arrow on the string.",
-   "",
-   4.445483870967742,
+   "dandaka-thousands-0",
+   4.147,
    "look"
   ]
  ],
@@ -954,8 +954,8 @@
   [
    "Khara",
    "My twelve captains, take your places!",
-   "",
-   2.8970967741935487,
+   "dandaka-captains-0",
+   2.979,
    "edict"
   ]
  ],
@@ -963,22 +963,22 @@
   [
    "Trishira",
    "Hold your chariot, Khara. You will see one of us fall. Him or me.",
-   "",
-   4.703548387096774,
+   "dandaka-three-0",
+   4.283,
    "firm"
   ],
   [
    "Narrator",
    "Three arrows struck Rama\u2019s brow.",
-   "",
-   2.574516129032258,
+   "dandaka-three-1",
+   2.433,
    "warn"
   ],
   [
    "Rama",
    "Flowers, Trishira? Let me send you some in return.",
-   "",
-   3.735806451612903,
+   "dandaka-three-2",
+   3.329,
    "firm"
   ]
  ],
@@ -986,8 +986,8 @@
   [
    "Narrator",
    "The chariot stopped. Trishira sprang down and reached for his bow.",
-   "",
-   4.768064516129032,
+   "dandaka-onfoot-0",
+   4.067,
    "look"
   ]
  ],
@@ -995,15 +995,15 @@
   [
    "Khara",
    "I saw you sway when he struck you. How much longer can you hold that bow?",
-   "",
-   5.219677419354839,
+   "dandaka-challenge-0",
+   4.459,
    "ask"
   ],
   [
    "Rama",
    "Come and see.",
-   "",
-   1.85,
+   "dandaka-challenge-1",
+   1.396,
    "firm"
   ]
  ],
@@ -1011,15 +1011,15 @@
   [
    "Narrator",
    "Khara\u2019s arrow broke the bow in Rama\u2019s hand. A second flight tore away his armour.",
-   "",
-   5.735806451612903,
+   "dandaka-shattered-0",
+   5.658,
    "fall"
   ],
   [
    "Rama",
    "Agastya, I remember.",
-   "",
-   1.85,
+   "dandaka-shattered-1",
+   2.055,
    "recall"
   ]
  ],
@@ -1027,15 +1027,15 @@
   [
    "Rama",
    "The hermits you hunted had no chariots. Now you stand as they stood.",
-   "",
-   4.897096774193548,
+   "dandaka-brokenwheel-0",
+   4.277,
    "firm"
   ],
   [
    "Khara",
    "You are tired, Rama. See if you can still lift your arm!",
-   "",
-   4.122903225806452,
+   "dandaka-brokenwheel-1",
+   3.846,
    "edict"
   ]
  ],
@@ -1043,8 +1043,8 @@
   [
    "Narrator",
    "His mace lay broken on the ground. Khara tore a sala tree out by the roots.",
-   "",
-   5.348709677419355,
+   "dandaka-sala-0",
+   4.95,
    "warn"
   ]
  ],
@@ -1052,8 +1052,8 @@
   [
    "Rama",
    "One arrow. The one Indra gave me.",
-   "",
-   2.639032258064516,
+   "dandaka-indra-0",
+   2.675,
    "vow"
   ]
  ],
@@ -1061,8 +1061,8 @@
   [
    "Narrator",
    "Khara fell. The dust settled so slowly that the flowers reached the ground before it did.",
-   "",
-   6.251935483870968,
+   "dandaka-quiet-0",
+   5.37,
    "sunrise"
   ]
  ],
@@ -1070,22 +1070,22 @@
   [
    "Sita",
    "Do you know how long the silence lasted after your last arrow?",
-   "",
-   4.51,
+   "dandaka-recovery-0",
+   3.595,
    "grief"
   ],
   [
    "Rama",
    "I was listening for you.",
-   "",
-   2.0583870967741937,
+   "dandaka-recovery-1",
+   1.834,
    "assure"
   ],
   [
    "Lakshmana",
    "We should go home.",
-   "",
-   1.85,
+   "dandaka-recovery-2",
+   1.332,
    "tender"
   ]
  ],
@@ -1093,15 +1093,15 @@
   [
    "Sita",
    "I can smell wood smoke. Someone has lit the fire.",
-   "",
-   3.671290322580645,
+   "dandaka-walk_reeds-0",
+   3.271,
    "warm"
   ],
   [
    "Lakshmana",
    "Mala must have come back for us.",
-   "",
-   2.574516129032258,
+   "dandaka-walk_reeds-1",
+   2.067,
    "warm"
   ]
  ],
@@ -1109,15 +1109,15 @@
   [
    "Mala",
    "We\u2019re all here. Venu took the old couple in first. I came back for you.",
-   "",
-   5.090645161290323,
+   "dandaka-rollcall-0",
+   4.502,
    "welcome"
   ],
   [
    "Sita",
    "Thank you. Sit with us a while.",
-   "",
-   2.51,
+   "dandaka-rollcall-1",
+   2.093,
    "assure"
   ]
  ],
@@ -1125,23 +1125,122 @@
   [
    "Lakshmana",
    "I hung the bows up outside.",
-   "",
-   2.2519354838709678,
+   "dandaka-embersv-0",
+   2.003,
    "recall"
   ],
   [
    "Rama",
    "Good.",
-   "",
-   1.85,
+   "dandaka-embersv-1",
+   0.958,
    "smile"
   ],
   [
    "Sita",
    "Leave the door open. I want to hear the river.",
-   "",
-   3.477741935483871,
+   "dandaka-embersv-2",
+   2.949,
    "tender"
+  ]
+ ],
+ "tracks": [
+  [
+   "Lakshmana",
+   "Someone ran down this bank in the night.",
+   "dandaka-tracks-0",
+   2.623,
+   "look"
+  ],
+  [
+   "Sita",
+   "Look closer. You can see the two halves of a hoof.",
+   "dandaka-tracks-1",
+   3.073,
+   "show"
+  ],
+  [
+   "Rama",
+   "And a much smaller pair beside them. Where did they go?",
+   "dandaka-tracks-2",
+   3.43,
+   "ask"
+  ]
+ ],
+ "snare": [
+  [
+   "Sita",
+   "There. Under the branches. She\u2019s caught her foot in a snare.",
+   "dandaka-snare-0",
+   3.421,
+   "warn"
+  ],
+  [
+   "Lakshmana",
+   "Let me cut the rope.",
+   "dandaka-snare-1",
+   1.449,
+   "help"
+  ],
+  [
+   "Rama",
+   "Wait. Every time she pulls, the loop tightens. Give me a little slack from your end.",
+   "dandaka-snare-2",
+   5.091,
+   "firm"
+  ]
+ ],
+ "young": [
+  [
+   "Sita",
+   "Stay still. Watch where she\u2019s looking.",
+   "dandaka-young-0",
+   2.316,
+   "tender"
+  ],
+  [
+   "Lakshmana",
+   "All that time, the little one was right beside us.",
+   "dandaka-young-1",
+   3.157,
+   "smile"
+  ],
+  [
+   "Rama",
+   "Sita. Thank you for making me look twice.",
+   "dandaka-young-2",
+   2.689,
+   "assure"
+  ]
+ ],
+ "threshold": [
+  [
+   "Lakshmana",
+   "Will you take the other end? I promised Sita we\u2019d move this seat.",
+   "dandaka-threshold-0",
+   3.977,
+   "ask"
+  ],
+  [
+   "Rama",
+   "Where does she want it?",
+   "dandaka-threshold-1",
+   1.619,
+   "warm"
+  ],
+  [
+   "Sita",
+   "Close to the fire. Somewhere we can still see the river.",
+   "dandaka-threshold-2",
+   3.249,
+   "show"
+  ],
+  [
+   "Rama",
+   "As close as that? We shall be taking turns to cool our feet.",
+   "dandaka-threshold-3",
+   3.783,
+   "smile"
   ]
  ]
 }

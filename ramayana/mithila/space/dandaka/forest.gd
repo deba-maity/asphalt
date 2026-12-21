@@ -6,16 +6,21 @@ var shower
 var home:Node3D
 var cabin:Array=[]
 var crossing:Array=[]
+var flood
+var wild
+var bench
 var eagle:Node3D
 var raptor
 var knot:Node3D
-var logjam:Node3D
+var snag
 var gift:Node3D
 var stone:Node3D
 var field:Node3D
 var battle
-var quiver:Node3D
-var first_bow:Mesh
+var porter
+var heirloom
+var plate
+var groves:=preload("res://mithila/space/dandaka/glade.gd").new()
 var clearings:Array[Rect2]=[]
 var glades:Array[Vector2]=[]
 
@@ -30,14 +35,30 @@ func landscape(journey) -> void:
 	if w.segment.map=="ridge":w.segment.map="chitrakuta"
 	if w.area in ["janasthana","trishira","khara","viradha"]:
 		clearings.append(Rect2(-14.,-35.,28.,69.))
-	if w.area=="dandaka":clearings.append(Rect2(-9.,15.,18.,23.))
+	if w.area=="dandaka":
+		clearings.append(Rect2(-9.,15.,18.,23.))
+		clearings.append(Rect2(-42.,10.,15.,16.))
+		clearings.append(Rect2(-29.,-52.,39.,18.))
+	if w.area=="refuge":
+		clearings.append(Rect2(-41.,11.1,34.,17.1))
+		clearings.append(Rect2(22.,-47.4,16.,34.28))
 	if w.area=="torrent":
 		for x:float in [-23.,29.]:clearings.append(Rect2(x-3.,-13.,6.,27.))
-		clearings.append(Rect2(-7.,-30.,14.,15.))
+		clearings.append(Rect2(-12.,-30.,24.,15.))
 	if w.area in ["panchavati","lances","refuge","homefire"]:
 		clearings.append(Rect2(-12.,-24.,24.,33.))
 		for tree:Vector2 in CROWNS:glades.append(tree)
-	w.layout.items=w.layout.items.filter(func(i):return i[0] in ["Grass","Bed","Pad"] or not reserved(Vector2(i[1],i[2])))
+	w.layout.items=w.layout.items.filter(func(i):
+		var point:=Vector2(i[1],i[2])
+		if w.area in ["panchavati","lances","refuge","homefire"] and i[0] in ["Grass","Bed","Pad"] and Rect2(-11.6,-18.4,8.1,9.87).has_point(point):return false
+		if w.area=="torrent" and i[0] in ["Grass","Bed","Pad"] and Rect2(-10.,-27.3,20.,6.814).has_point(point):return false
+		if w.area=="dandaka" and i[0] in ["Grass","Bed","Pad"] and Rect2(-29.,-52.,39.,18.).has_point(point):
+			for at:Vector3 in preload("res://mithila/space/dandaka/tracking.gd").SPOTS:
+				if point.distance_to(Vector2(5.+at.x,-44.+at.z))<2.03:return false
+		if i[0]=="Bed" and w.area in ["lances","viradha","janasthana","dandaka","trishira","khara","refuge"]:
+			for clearing:Rect2 in clearings:
+				if clearing.has_point(point) and (absf(point.x)<8.26 or w.area=="refuge"):return false
+		return i[0] in ["Grass","Bed","Pad"] or not reserved(point))
 	w.layout.solids=w.layout.solids.filter(func(i):return i[2]>80 or not reserved(Vector2(i[0],i[1])))
 	for h in w.segment.houses:w.layout.solids.append([h[0],h[1],5.31,4.06,3.52])
 	if w.area in ["panchavati","lances","refuge","homefire"]:
@@ -46,6 +67,13 @@ func landscape(journey) -> void:
 			w.layout.solids.append([tree.x,tree.y,2.14,2.17,4.])
 			w.layout.items.append(["Fig",tree.x,tree.y,1.642*i,2.46*(.68+.051*i),.0])
 	if w.area=="refuge":w.layout.solids.append([34.,48.,8.,4.,4.])
+	if w.area=="dandaka":
+		w.layout.items.append(["Fig",-18.575,-47.703,1.122,1.451,.0])
+		w.layout.solids.append([-18.575,-47.703,1.338,1.337,3.824])
+		w.layout.items.append(["Bed",-19.18,-47.04,.913,.766,.0])
+		w.layout.items.append(["Fig",-33.23,12.74,1.73,2.026,.0])
+		w.layout.solids.append([-33.23,12.74,2.44,2.31,4.])
+	groves.terrain(w)
 
 func reserved(point:Vector2) -> bool:
 	for box in clearings:
@@ -54,10 +82,20 @@ func reserved(point:Vector2) -> bool:
 		if p.distance_squared_to(point)<13.69:return true
 	return false
 
+func crossing_offset(rope:bool,world_z:float) -> float:
+	var step:=clampf((5.4-world_z)/1.55,.0,7.)
+	var lower:=floori(step)
+	var span:=.45 if rope else .74
+	var bend:=.7 if rope else 1.18
+	var x:=lerpf(sin(bend*lower),sin(bend*(lower+1)),step-lower)
+	return x*span*smoothstep(-8.34,-5.45,world_z)
+
 func build() -> void:
 	super.build()
 	shafts=FIELD.paint(w.view.pigments.sunset)
 	field=bundle(root,Vector3.ZERO)
+	groves.build(self)
+	if w.area=="dandaka":preload("res://mithila/space/dandaka/rescue.gd").branch(self)
 	for house in w.segment.houses:
 		var base:=bundle(root,Vector3(house[0],0,house[1]))
 		if not home:home=base
@@ -72,9 +110,15 @@ func build() -> void:
 		for i in CROWNS.size():
 			var tree:=part("shyama",root,w.place(CROWNS[i]),1.642*i,false)
 			tree.scale=Vector3.ONE*(.68+.051*i)
+	if w.area=="dandaka":
+		wild=preload("res://mithila/space/dandaka/deer.gd").new()
+		wild.build(w)
+		wild.scene.hide()
 	if w.area=="panchavati":
-		part("woodpile",root,Vector3(33.6,.0,21.1))
-		part("cord",root,Vector3(32.2,.0,20.6))
+		porter=preload("res://mithila/space/dandaka/framewood.gd").new()
+		porter.carry(w)
+		part("woodpile",root,Vector3(35.2,.0,17.1))
+		part("cord",root,Vector3(33.9,.0,17.6))
 	if w.area=="refuge":
 		for j in 3:
 			var mouth:MeshInstance3D=w.district.object("Rock",Vector3(34.+(-1. if j==0 else 1. if j==1 else .0)*2.72,2.05 if j==2 else .0,49.2))
@@ -85,54 +129,65 @@ func build() -> void:
 		shower.build(w)
 		shower.sky(true)
 		for i in 8:
-			var x:=-23.+.45*sin(i*.7)
-			var plank:=part("raft",root,Vector3(x,-.154,5.4-1.55*i),.07*cos(i),false)
+			var z:=5.4-1.55*i
+			var x:=-23.+crossing_offset(true,z)
+			var plank:=part("raft",root,Vector3(x,-.154,z),.07*cos(i),false)
 			plank.scale=Vector3(.59,.81,.391)
 			crossing.append(plank)
-			var ledge:MeshInstance3D=w.district.object("Rock",Vector3(29.+.74*sin(i*1.18),-.42,5.4-1.55*i))
+			var ledge:MeshInstance3D=w.district.object("Rock",Vector3(29.+crossing_offset(false,z),-.42,z))
 			ledge.scale=Vector3(1.92,.67,1.8)
 			ledge.rotation.y=i*2.377
-		logjam=bundle(root,Vector3(-3.6,.38,-24.))
-		var logpiece:=part("woodpile",logjam,Vector3.ZERO,PI*.5)
-		logpiece.scale=Vector3(1.3,1.55,2.53)
-		for x:float in [-2.1,2.1]:part("cord",logjam,Vector3(x,.45,.0))
+		flood=preload("res://mithila/space/dandaka/flood.gd").new()
+		flood.build(w)
+		snag=preload("res://mithila/space/dandaka/snag.gd").new()
+		snag.build(w)
+	if w.area in ["agastya","khara","homefire"]:
+		heirloom=preload("res://mithila/space/dandaka/heirloom.gd").new()
+		heirloom.build(w)
 	if w.area=="agastya":
-		gift=part("river_bow",root,Vector3(18.78,1.12,51.2),PI*.5)
-		gift.material_override=material.duplicate()
-		gift.material_override.set_shader_parameter("pigment",Vector3(1.65,1.23,.51))
-		part("bowstand",root,Vector3(18.,0,51.1))
+		gift=heirloom.gift
+		part("bowstand",root,Vector3(20.,0,50.146))
 		raptor=preload("res://mithila/space/dandaka/eagle.gd").new()
 		eagle=raptor.build(self)
 		eagle.position=Vector3(-31.7,2.366,-19.921)
 		eagle.rotation.y=-.69
 		part("flowering_sal",root,Vector3(-30.,0,-21.),1.34,false)
 	if w.area in ["janasthana","trishira","khara"]:
+		plate=preload("res://mithila/space/dandaka/cuirass.gd").new()
+		plate.build(w)
 		battle=preload("res://mithila/space/dandaka/war.gd").new()
 		battle.build(self)
-	if w.area=="khara":
-		first_bow=armoury.carried[0].mesh
-		quiver=part("river_bow",root,Vector3.ZERO,.0,false)
-		quiver.hide()
+	if heirloom:heirloom.update_leg()
+	if w.area in ["panchavati","lances","refuge","homefire"]:
+		bench=preload("res://mithila/space/dandaka/seat.gd").new()
+		bench.build(w)
 
 func update_leg() -> void:
 	super.update_leg()
 	if battle:battle.advance()
+	if wild:wild.update_leg()
+	if bench:bench.update_leg()
 	if w.area=="panchavati":home.visible=w.leg>=4
-	if logjam:logjam.visible=w.leg<=3
-	if gift:gift.visible=w.leg<=1
+	if snag:snag.update_leg()
+	if heirloom:heirloom.update_leg()
 	if w.area=="homefire" and w.leg==2:
 		for bow in armoury.carried:bow.hide()
-	if w.area=="khara" and w.leg>1:
-		armoury.carried[0].mesh=quiver.mesh
-		armoury.carried[0].material_override=material.duplicate()
-		armoury.carried[0].material_override.set_shader_parameter("pigment",Vector3(1.8,1.23,.52))
 	if w.area=="agastya" and w.leg==3:eagle.position=Vector3(-16.8,1.34,-32.4)
+
+func leave() -> void:
+	if plate and last_scene=="shattered":plate.discard()
+	if heirloom:heirloom.leave(last_scene)
+	super.leave()
 
 func tick(dt:float) -> void:
 	super.tick(dt)
 	if battle:battle.tick(dt)
+	if wild:wild.tick(dt)
+	groves.tick(dt)
 	if shower:
+		snag.tick(dt)
 		shower.tick(dt)
+		flood.river(dt)
 		for i in crossing.size():
 			var plank:Node3D=crossing[i]
 			plank.position.y=-.154+.072*sin(time*2.73+i*.73)
@@ -140,9 +195,16 @@ func tick(dt:float) -> void:
 	if raptor:raptor.tick(w,dt)
 
 func lens(scene:String,beat:String,line:int,f:float) -> Array:
+	if bench and scene=="embersv":return bench.lens(line,f)
+	if bench and scene=="homev" and line==0 and f<.341:
+		# Match the cloth close-up from Atri to the new seat by the door.
+		var motif:Vector3=bench.table.global_position+Vector3(.0,.362,.371)
+		return [motif+Vector3(.263+.671*f,.193+.17*f,.798+.434*f),motif,32.,0]
+	if snag and scene=="rejoinv" and line==1:return snag.lens(f)
+	if wild and scene in ["snare","young"]:return wild.lens(scene,line,f)
 	if (scene=="wing" and line in [0,2]) or (scene=="perch" and line!=1):
 		var eye:Vector3=raptor.head.global_position
 		return [eye+Vector3(-1.43+f*.81,-.33,2.32-.47*f),eye-Vector3.UP*.26,34.,0]
 	if scene=="agastyabow" and line==0:
-		return [gift.position+Vector3(.53,1.16-f,2.84),gift.position,32.,0]
+		return [gift.position+Vector3(.53,.36-.29*f,3.32),gift.position+Vector3.UP*.107,35.,0]
 	return super.lens(scene,beat,line,f)

@@ -3,6 +3,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform float drift=.0;
 uniform float depth=.281;
+uniform vec3 shade=vec3(.501,.341,.193);
+uniform vec3 tint=vec3(.93,.767,.49);
 varying float rolling;
 varying float fade;
 
@@ -36,6 +38,6 @@ void fragment(){
 	vec2 field=q*vec2(3.,1.8)+vec2(rolling-drift*.36,drift*.146);
 	float plume=grit(field)*.67+grit(field*2.1)*.33;
 	float body=1.-smoothstep(.014,1.037,dot(q,q)+.439*(1.-plume));
-	ALBEDO=mix(vec3(.501,.341,.193),vec3(.93,.767,.49),plume);
+	ALBEDO=mix(shade,tint,plume);
 	ALPHA=body*depth*fade;
 }
