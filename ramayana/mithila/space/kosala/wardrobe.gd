@@ -34,6 +34,13 @@ const FEATURES:={
 	"mother":Vector4(-.031,-.063,.216,.135),
 	"potter":Vector4(.074,-.052,.173,.096)
 }
+const GLANCES:={
+	"kaikeyi":[1.017,Vector3.ONE],"kausalya":[.988,Vector3.ONE],"manthara":[1.046,Vector3.ONE],
+	"bharata":[.984,Vector3(.863,.802,.754)],"warden":[1.004,Vector3(.827,.749,.642)],
+	"guha":[.982,Vector3(.776,.658,.596)],"sumantra":[1.026,Vector3(.942,.834,.767)],
+	"vasishtha":[1.034,Vector3(.923,.841,.764)],"valmiki":[1.024,Vector3(.821,.721,.654)],
+	"bharadvaja":[1.007,Vector3(.897,.734,.648)],"prince":[.995,Vector3(.973,.905,.813)]
+}
 const SIZE:={
 	"prince":Vector3(1.079,1.042,1.131),"ascetic":Vector3(1.019,.968,.992),
 	"father":Vector3(.989,.941,.977),"mother":Vector3(1.034,.904,1.054),
@@ -72,11 +79,11 @@ const GEMS:={"prince":"prince_chain","ascetic":"river_beads","kaikeyi":"ruby_tor
 const SILK:={
 	"prince":["99621c","264951"],"mother":["8f6649","583627"],
 	"shatrughna":["326359","e5c580"],
-	"potter":["285349","a66121"],
+	"potter":["27594e","955029"],
 	"trijata":["ded1a6","774523"],
-	"dipika":["d97822","914221"],"kaikeyi":["92123d","361645"],"kausalya":["eab86c","78251e"],
-	"manthara":["56444b","372637"],"guha":["1b4c41","874c25"],"warden":["98231f","d9b76d"],
-	"sumantra":["723626","e1aa60"],"bharata":["153e80","9e4525"],"pilot":["904522","e5c285"],"ferryman":["245c62","ceb463"]
+	"dipika":["d97822","914221"],"kaikeyi":["851837","321d3b"],"kausalya":["da9f51","67251f"],
+	"manthara":["534550","362835"],"guha":["19554d","864322"],"warden":["98231f","d9b76d"],
+	"sumantra":["723626","e1aa60"],"bharata":["223f6a","94381e"],"pilot":["904522","e5c285"],"ferryman":["245c62","ceb463"]
 }
 
 static func hue(code:String) -> Vector3:
@@ -96,7 +103,13 @@ static func outfit(id:String,world,props) -> void:
 	if id=="sita":
 		journey_silk(who,props.w.area)
 		return
+	if id=="dasharatha":
+		# The king keeps his Mithila portrait and indigo court clothes.
+		preload("res://mithila/space/promise/court_attire.gd").fit(who,id)
+		return
 	if id not in SHAPES:return
+	var ornaments:=preload("res://mithila/space/kosala/finery.gd").new()
+	ornaments.make(props,id)
 	if who.sari and id in BORDER:who.sari.cut(id)
 	var silvery:float=SILVER.get(id,.0)
 	var size:Vector3=SIZE[id]
@@ -106,22 +119,36 @@ static func outfit(id:String,world,props) -> void:
 		who.portrait.scale*=Vector3((1.+size.x*.065)/size.x,1.0,1.)
 	var portrait:=who.portrait.material_override as ShaderMaterial
 	portrait.set_shader_parameter("sculpted",true)
+	portrait.set_shader_parameter("court_portrait",true)
+	if id in GLANCES:
+		portrait.set_shader_parameter("eye_radius_scale",GLANCES[id][0])
+		portrait.set_shader_parameter("iris_tint",GLANCES[id][1])
 	if id in FEATURES:
 		portrait.set_shader_parameter("likeness",FEATURES[id])
 	portrait.set_shader_parameter("face_shape",SHAPES[id][0])
 	portrait.set_shader_parameter("expression_lines",SHAPES[id][1])
 	portrait.set_shader_parameter("skin_filter",SHAPES[id][2])
 	if who.facial_hair:
+		# Carry roots and sideburns over the same planes as the portrait.
+		who.facial_hair.fibre.set_shader_parameter("sculpted",true)
+		who.facial_hair.fibre.set_shader_parameter("face_shape",SHAPES[id][0])
+		who.facial_hair.fibre.set_shader_parameter("expression_lines",SHAPES[id][1])
 		who.facial_hair.fibre.set_shader_parameter("grey",silvery)
+		if silvery>.71:who.facial_hair.fibre.set_shader_parameter("silver_body",silvery*.689)
 		if id in BEARDS:who.facial_hair.fibre.set_shader_parameter("beard_cut",BEARDS[id])
 	if id=="warden":
 		var cloth=preload("res://mithila/space/promise/crest.gd").new().make(world.pigments,true)
 		who.portrait.add_child(cloth)
 	if id in HEADS:
 		var veil=props.part(HEADS[id],who.portrait,Vector3.ZERO,.0,false)
+		# Chapter III supplies separate headgear on two borrowed rigs.
+		if (id=="guha" and props.w.area not in ["ganga","ingudi"]) or (id=="kaikeyi" and props.w.area=="lances"):
+			veil.hide()
+		else:ornaments.crown(veil,id)
 		if id=="bharata":
 			who.set_meta("royal_attire",[veil])
 			var hair=props.part("prince_matted",who.portrait,Vector3.ZERO,.0,false)
+			hair.material_override=ornaments.alloy
 			hair.hide()
 			who.set_meta("matted",hair)
 		veil.scale=Vector3(.93,.946,.953) if id=="kaikeyi" else Vector3.ONE
@@ -130,12 +157,14 @@ static func outfit(id:String,world,props) -> void:
 			var hook:=BoneAttachment3D.new()
 			who.rig.add_child(hook)
 			hook.bone_name="BellL" if side>0 else "BellR"
-			props.part(PENDANTS[id][0],hook,Vector3(side*.003,0.,.001),side*.36,false)
+			var drop:MeshInstance3D=props.part(PENDANTS[id][0],hook,Vector3(side*.003,0.,.001),side*.36,false)
+			drop.material_override=ornaments.alloy
 	if id in GEMS:
 		var base:=BoneAttachment3D.new()
 		who.rig.add_child(base)
 		base.bone_name="spine_03"
 		var gem:MeshInstance3D=props.part(GEMS[id],base,Vector3.ZERO,.0,false)
+		gem.material_override=ornaments.alloy
 		if id=="bharata":who.get_meta("royal_attire").append(gem)
 		gem.transform=who.rig.get_bone_global_rest(base.bone_idx).affine_inverse()
 	for mesh:MeshInstance3D in who.find_children("*","MeshInstance3D",true,false):
@@ -188,6 +217,10 @@ static func outfit(id:String,world,props) -> void:
 					var neck:Vector3=mat.get_shader_parameter("neck_tone")
 					mat.set_shader_parameter("complexion",tone*SHAPES[id][2])
 					mat.set_shader_parameter("neck_tone",neck*SHAPES[id][2])
+					if who.actor in ["vishvamitra","ketu"]:
+						portrait.set_shader_parameter("neck_tone",neck)
+						mat.set_shader_parameter("shade_throat",true)
+						mat.set_shader_parameter("relief_strength",1.42 if who.actor=="vishvamitra" else 1.17)
 				"hair.gdshader":mat.set_shader_parameter("silver_fraction",silvery)
 
 	if id=="ascetic":forest_clothing(who)

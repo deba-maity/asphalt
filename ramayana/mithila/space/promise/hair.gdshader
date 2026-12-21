@@ -85,13 +85,19 @@ void fragment() {
 	vec2 dv=dFdy(clump_uv);
 	vec3 clump=vec3(.5);
 	float resolve=1.-smoothstep(.011,.056,max(length(du),length(dv)));
+	// Follow the parting with a broader, filtered change in direction.
+	// One displaced highlight spans several strands. It fades before
+	// those strands become subpixel at the action camera distance.
+	float fibres=0.;
 	if(!combed){
 		clump=textureGrad(strands,clump_uv,du,dv).rgb;
 		// Rebuild a frame after the hair rig bends at the nape.
 		t=normalize(t-n*dot(t,n));
 		side=normalize(side-n*dot(n,side)-t*dot(t,side));
 		n=normalize(n+side*(clump.g-.5)*.493*resolve);
-		t=normalize(t+(.18*side+.347*n)*(clump.b-.5)*resolve);
+		fibres=(clump.r-.48)*resolve;
+		float angle=.077*sin(17.6*clump_uv.x+4.1*clump_uv.y)*resolve;
+		t=normalize(t+(.24*side+.488*n)*(clump.b-.5)*resolve+n*angle);
 	}
 	n=normalize(n+side*(grain.g-.5)*.91);
 	t=normalize(t+n*((grain.b-.5)*.67+.036*sin(UV2.y*15.)));
@@ -156,7 +162,7 @@ void fragment() {
 	vec3 fringe=vec3(.439,.248,.155)*(.72+.33*smoothstep(-.45,.9,light));
 	vec3 incident=twilight;
 	if(!combed) {
-		float streaks=(clump.r-.502)*resolve;
+		float streaks=fibres;
 		float scatter=dot(n,tracing);
 		// A cool, wide reflection from above and fine amber filaments
 		// seen through the backlit perimeter. A stronger accumulation of
@@ -169,11 +175,15 @@ void fragment() {
 		float backlit=smoothstep(-.465,.54,scatter);
 		float through=backlit*(line*.49+edge*.51);
 		vec3 amber=vec3(.258,.164,.084)*through*(.62+grain.r);
-		float separation=.945+.744*streaks;
+		float separation=.982+1.03*streaks;
+		// The edge of an overlapping lock has several fine reflections,
+		// while the valley between the locks stays dark and cool.
+		float sheen=.86+.27*smoothstep(.19,.74,grain.r);
+		vec3 scatter_fill=vec3(.015,.019,.027)*(.44+.56*band)*separation;
 		base*=vec3(1.115,1.048,.934)*separation;
 		crown*=vec3(1.06,1.,.946);
-		gloss*=(.794+.29*root)*vec3(1.046,.989,.895)*(.96+streaks);
-		gloss+=sky_fill+amber;
+		gloss*=(.68+.335*root)*vec3(.98,.96,.911)*(.91+1.23*streaks);
+		gloss+=sky_fill*sheen+amber*separation+scatter_fill;
 		root=clamp(root+.044+.31*streaks,.27,1.15);
 		shell=veil*(.39+.61*veil);
 		incident=mix(twilight,twilight*vec3(1.115,1.056,.914),sunset*.66);

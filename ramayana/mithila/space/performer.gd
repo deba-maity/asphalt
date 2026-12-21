@@ -82,7 +82,7 @@ var torso_parent: int
 var foot_l: int
 var foot_r: int
 
-func assemble(identity: String,scene: String,cache: Dictionary) -> void:
+func assemble(identity: String,scene: String,cache: Dictionary,mithila:bool=true) -> void:
 	stride_blend=.153 if identity=="rama" else .277
 	travel_kit=preload("res://mithila/space/promise/archer_kit.gd").new()
 	var f:=ASSETS.files(identity,scene)
@@ -160,6 +160,8 @@ func assemble(identity: String,scene: String,cache: Dictionary) -> void:
 		if not curls.joints.is_empty():trimmings.braid.clear()
 		shadows=BODY_SHADOW.new()
 		shadows.bind(self)
+	if mithila and identity in ["malini","janaka","dasharatha","vishvamitra"]:
+		preload("res://mithila/space/promise/court_attire.gd").fit(self,identity)
 	if face_acting is PORTRAIT_ACTING:face_acting.install()
 	if identity=="lakshmana":
 		phrases=PHRASES.new()

@@ -7,8 +7,11 @@ shadow bakes. Start from the unmodified output of those two generators.
 
 SITA_POSES is the Sita JSON capture from cast/contact_poses.gd. This form
 writes the three fitted GLBs into WORK, including light on the moving
-cloth. Omit --poses to fit the portrait alone. Use the finished GLBs for
-the cast/face_light.py and cast/body_light.py passes in check_silk.ps1.
+cloth. Omit --poses to fit the portrait alone. After installing the GLBs
+in ART, use bake.ps1 -Roles @('sita') for the web blend shapes. Recreate
+the directional map for this portrait with the following command.
+
+    python ../cast/face_light.py --head sita-portrait.glb --body promise-videha.glb --size 1536 --rays 1024 --output sita-scatter.webp
 """
 import argparse
 from pathlib import Path
@@ -78,6 +81,80 @@ def lotus_planes(p):
     return p + np.column_stack((dx, dy, dz))*fall[:, None]
 
 
+def facial_contours(p):
+    """Fit the orbit, malar fat pad and jaw after the head and nath fit.
+
+    Use the same rest-frame millimetres for all moving tissue, including
+    the lower lash, teeth and corneal caps. The neck pins remain fixed.
+    """
+    x, y, z = p.T
+    a = abs(x)
+    side = np.tanh(x/6.)
+
+    def patch(cx, cy, sx, sy):
+        return gauss((a-cx)/sx)*gauss((y-cy)/sy)
+
+    # Preserve iris registration by carrying both corneas, tear ducts and
+    # the lash rims through the same three-dimensional orbital field.
+    face = smooth(z, 27., 82.)
+    mask = smooth(y, -15., 0.)*(1.-smooth(y, 122., 139.))
+    socket = patch(31., 94., 33., 17.)*smooth(z, 54., 84.)*smooth(a, 4., 13.)
+    tail = patch(47., 95., 14., 10.)*smooth(z, 62., 83.)
+    brow = patch(33., 113., 26., 12.)*face
+    lower = patch(34., 84., 21., 9.)*face
+    inner = patch(16., 95., 10., 12.)*face
+    dx = side*(.27-.219*(a-31.))*socket
+    dy = (-.167*(y-94.)-.013*(a-31.)+.67)*socket
+    dy += .47*tail - .72*brow
+    dy -= .53*patch(37., 116., 11., 12.)*face
+    dz = (-1.39+.074*(98.-z))*socket
+    dz += (.46*brow + .91*lower - .37*inner - .53*tail)
+
+    # The round of the cheek is carried by the zygoma, with a separate
+    # soft pad under the lid. Let the lower cheek recede at the mouth.
+    support = patch(48., 68., 21., 18.)*smooth(z, 24., 68.)
+    apple = patch(30., 61., 16., 17.)*face
+    hollow = patch(43., 43., 22., 18.)*face
+    jaw = patch(49., 34., 24., 25.)*smooth(z, 5., 61.)
+    angle = patch(36., 21., 25., 23.)*smooth(z, 20., 75.)
+    dx += side*(2.12*support+.09*hollow)
+    dx += side*(1.25*jaw+1.55*angle)
+    dy += .59*support-2.37*jaw-.64*angle
+    dz += 2.04*support
+    dz += 1.16*apple-2.55*hollow
+    dz -= .63*jaw
+
+    # A continuous bridge, a slightly lower tip and clearly turned alae.
+    # Keep the fastening for the small nose flower and bridal nath.
+    root = patch(0., 91., 10., 16.)*smooth(z, 89., 105.)
+    bridge = patch(1., 76., 6.9, 15.)*smooth(z, 100., 115.)
+    tip = patch(3., 62., 9., 10.)*smooth(z, 101., 117.)
+    wing = patch(12., 59., 9., 8.)*smooth(z, 92., 107.)
+    seat = patch(12., 62., 6., 7.)*smooth(z, 102., 115.)
+    dx += side*(-.74*bridge-.96*wing-.76*tip)*(1.-seat)
+    dy -= (1.77*tip+1.25*wing+.64*bridge)*(1.-seat)
+    dz += (1.12*bridge-.93*root-.48*tip-.51*wing)*(1.-seat)
+
+    # A soft bow at the philtrum. The mouth corners roll into the cheeks,
+    # allowing an attentive rest face to read separately from a smile.
+    lips = patch(4., 33., 26., 15.)*smooth(z, 71., 102.)
+    corner = patch(21., 36., 11., 13.)*smooth(z, 71., 99.)
+    lobe = patch(6., 39., 5.7, 6.)*smooth(z, 94., 110.)
+    roll = patch(7., 28., 15., 6.)*smooth(z, 94., 108.)
+    chin = patch(10., 10., 23., 17.)*face
+    base = patch(19., 2., 29., 15.)*smooth(z, 27., 83.)
+    groove = patch(3., 19., 14., 5.)*face
+    dx += side*(1.16*corner+.42*chin)
+    dy += .57*lobe-1.60*corner-.58*roll-1.36*lips
+    dy -= 1.44*chin+1.65*base
+    dz += 1.93*lips-.98*corner+.41*lobe+.59*roll
+    dz += 3.62*chin+.64*base-1.43*groove
+
+    # A slight asymmetry in the rising brow and the cheek under it.
+    dy += .51*side*brow+.26*side*corner
+    return p+np.column_stack((dx, dy, dz))*mask[:, None]
+
+
 def portrait_form(p):
     """Work in the head's rest frame in mm. Include both sides of each lip."""
     x, y, z = p.T
@@ -134,7 +211,35 @@ def portrait_form(p):
     dy += -1.92*corner+.83*upper+.34*lower
     dz += .21*upper-.49*lower-.68*corner-3.19*muzzle
     falloff = smooth(y, -15., 1.)*(1.-smooth(y, 119., 141.))
-    return lotus_planes(p + np.column_stack((dx, dy, dz))*falloff[:, None])
+    rest = p + np.column_stack((dx, dy, dz))*falloff[:, None]
+    return facial_contours(lotus_planes(rest))
+
+
+def support_lining(p, n, triangles):
+    """Leave room for the lip lining to roll under during consonants.
+
+    The added vertices split long edges of the original 7,625-vertex
+    expression mesh. Move the centre of a nearly straight split by a
+    fraction of a millimetre. Its animation deltas and UV stay unchanged.
+    """
+    added = triangles >= 7625
+    slim = (added.sum(1) == 1) & (shape_quality(p, n, triangles) < .018)
+    adjusted = p.copy()
+    for face in triangles[slim]:
+        i, j, k = np.roll(face, -np.argmax(face >= 7625))
+        a, b, c = p[[i, j, k]]
+        axis = n[face].sum(0)
+        axis /= np.linalg.norm(axis)
+        u, v = b-a, c-a
+        target = .019*(u@u+v@v-u@v)/np.sqrt(3.)
+        force = np.cross(b-c, axis)
+        if force@force < 1.e-15:
+            raise ValueError('Degenerate lip split')
+        move = (target-np.cross(u, v)@axis)*force/(force@force)
+        if np.linalg.norm(move) > .00011:
+            raise ValueError('Lining clearance exceeds the lip surface')
+        adjusted[(p == a).all(1)] += move
+    return adjusted
 
 
 def portrait(source, output):
@@ -175,6 +280,8 @@ def portrait(source, output):
             after = shape_quality(p+(q-p)*amount, n+(m-n)*amount, g.tri)
             if np.any((before > .001) & (after < -.001)):
                 raise ValueError('Face inversion in '+label)
+    # Apply to the common rest positions after solving all channel deltas.
+    p = support_lining(p.astype('f'), n.astype('f'), g.tri)
     pr['attributes']['POSITION'] = out.array(p)
     pr['attributes']['NORMAL'] = out.array(n)
     for target, (dp, dn) in zip(pr['targets'], keys):

@@ -104,7 +104,7 @@ void fragment() {
 		amount*=1.-smoothstep(.012,.63,neck);
 		vec3 gradient_m=amount*change;
 		float length_sq=dot(gradient_m,gradient_m);
-		float radius=.249;
+		float radius=.183;
 		plane=normalize(n-gradient_m*radius*inversesqrt(radius*radius+length_sq));
 		// Narrow furrows collect less skylight even on the shaded arm.
 		float fold = (grain.b-.50196)*amount;
@@ -121,15 +121,21 @@ void fragment() {
 	// crease. Keep the contact underneath the arm and collar intact.
 	if (relief_strength>.0) {
 		float mask=1.-step(.003,COLOR.g);
-		float fill=mask*max(.67*UV2.x,.25*UV2.y);
+		float fill=mask*max(.75*UV2.x,.31*UV2.y);
 		occlusion+=max(.0,.75-occlusion)*fill;
 	}
 	float access=mix(occlusion,.90,smoothstep(.014,.795,neck));
 	if(shade_throat && neck>.0 && occluders[1].w>.0) {
 		access*=mix(1.,throat_light(point,n),smoothstep(.015,.49,neck));
 	}
-	rgb *= 1.+.215*dot(normal-plane,DAY_KEY)+.09*detail.z;
-	float oil=.354+.098*detail.z;
+	// Low-frequency pigmentation breaks up large bare shoulders. Keep
+	// it off the collar (shared with the head) and the painted fingers.
+	vec3 tone=texture(pores,UV*4.26).rgb-.5;
+	float patch_weight=(1.-neck)*(1.-.87*COLOR.g);
+	float relief_mix=patch_weight*(tone.z+.5*detail.z);
+	rgb+=vec3(.074,.035,.019)*relief_mix;
+	rgb*=1.+.211*dot(normal-plane,DAY_KEY)+.082*detail.z;
+	float oil=.334+.15*detail.z+.216*relief_mix;
 	float thin=.0;
 	if(paint_hands){
 		vec2 du=dFdx(UV2);

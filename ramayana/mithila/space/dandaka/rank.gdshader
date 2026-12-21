@@ -18,6 +18,14 @@ void vertex(){
 	float rim=pow(clamp(1.-abs(dot(n,eye)),.0,1.),3.);
 	float flash=pow(max(.0,dot(normalize(eye+sun),n)),mix(19.,51.,gold));
 	finish=dye*mix(vec3(1.),copper,gold)*mix(vec3(1.),sash,silk);
+	// Only the dressed ranks have a dyed sash. Weapons and offerings
+	// keep their original metals even when they share this shader.
+	if(length(sash-vec3(1.))>.01){
+		float issue=fract(sin(float(INSTANCE_ID)*77.151+2.68)*13548.23);
+		vec3 madder=mix(vec3(.61,.73,.96),vec3(1.082,.92,.81),issue);
+		finish*=mix(vec3(1.),madder,silk);
+		finish*=mix(vec3(1.),mix(vec3(.71,.58,.47),vec3(.934,.88,.83),fract(issue*4.296)),gold);
+	}
 	finish*=mix(vec3(.473,.443,.449),vec3(1.112,1.05,.972),facing);
 	shine=vec3(1.,.837,.56)*(rim*.095*facing+flash*(.024+.496*gold));
 	local_position=VERTEX;

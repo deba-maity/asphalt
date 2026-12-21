@@ -6,6 +6,7 @@ render_mode unshaded,cull_disabled;
 
 uniform vec3 stone=vec3(.024,.351,.268);
 uniform bool headcloth=false;
+uniform bool burnished=false;
 uniform vec3 velvet=vec3(.229,.041,.062);
 varying vec3 sight;
 varying vec3 surface;
@@ -101,6 +102,31 @@ void fragment(){
 		}
 		if (label>.54) color+=reflection*(.76+.22*rim)+stone*opening*.127;
 		else color=color*vec3(1.092,1.127,1.078)+reflection*vec3(.93,.758,.498);
+	}
+	if(burnished){
+		// Each gold strip has a darker hammered bed with its own
+		// reflected horizon. Only polished rims return the hard sun.
+		float depth=smoothstep(-.57,.38,r.y);
+		float horizon=1.-smoothstep(.036,.19+edge,abs(r.y-.048));
+		vec3 specular=vec3(.947,.846,.669)*shine*(1.-.78*edge);
+		if(label<.34){
+			vec3 patina=mix(vec3(.549,.46,.393),vec3(.963,.935,.89),depth);
+			float bevel=label>.11?.67+.27*smoothstep(.18,.44,abs(UV.y-.5)):.91;
+			color*=patina*bevel;
+			color+=vec3(.169,.119,.087)*horizon*(1.-edge)+specular*.47;
+			color+=vec3(.077,.089,.116)*sky*rim;
+		}else if(label>.54 && label<=.79){
+			// The rim of a cabochon catches the sky over a dark bezel.
+			color*=.58+.49*smoothstep(.16,.91,ndv);
+			color+=vec3(.129,.151,.165)*horizon*(1.-edge)+specular*.27;
+		}else if(label>.79){
+			// A broad satin return resolves even when individual pleats
+			// become smaller than a pixel in the assembly memory.
+			float thread=sin(397.61*UV.x+7.32*UV.y);
+			float sharp=1.-smoothstep(.002,.012,fwidth(UV.x));
+			color*=.84+.076*thread*sharp;
+			color+=vec3(.117,.088,.079)*(.49*rim+.33*gloss);
+		}
 	}
 	vec3 light=color*evening;
 	vec3 excess=max(vec3(.0),light-.793);

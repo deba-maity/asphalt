@@ -1,6 +1,16 @@
 extends "res://mithila/space/kosala/company.gd"
 # Wardrobe keys refer to fitted bodies. A speaker's public name and voice
 # always come from this book, including when a performer plays a second part.
+# Sash and dhoti retain each commander's colours under the breastplate.
+const WAR_CLOTH:={
+	"khara":[Vector3(.46,.094,.105),Vector3(.354,.064,.083)],
+	"trishira":[Vector3(.091,.337,.334),Vector3(.178,.229,.321)],
+	"viradha":[Vector3(.31,.174,.084),Vector3(.348,.181,.105)],
+	"dushana":[Vector3(.53,.127,.067),Vector3(.111,.237,.213)],
+	"axe":[Vector3(.3,.168,.061),Vector3(.371,.25,.164)],
+	"trident":[Vector3(.043,.247,.201),Vector3(.348,.156,.121)]
+}
+
 func _init() -> void:
 	take=preload("res://mithila/space/dandaka/direction.gd").new()
 
@@ -10,11 +20,11 @@ func dress(id:String,world,props) -> void:
 	var costume:={"guha":"viradha" if props.w.area=="viradha" else "trishira" if props.w.area=="trishira" else "dushana",
 		"warden":"khara","kaikeyi":"shurpanakha","vasishtha":"agastya","ferryman":"axe"}
 	if props.w.area=="janasthana":costume.pilot="trident"
+	preload("res://mithila/space/dandaka/forest_costumes.gd").identity(who,id,costume.get(id,""),props)
 	if id in costume:preload("res://mithila/space/dandaka/harness.gd").new().fit(who,costume[id],props)
 	var battle:bool=props.w.area in ["viradha","janasthana","trishira","khara","lances"]
 	if id=="guha" and props.w.area=="viradha":
 		who.scale*=Vector3(2.41,2.05,2.26)
-		who.portrait.material_override.set_shader_parameter("face_shape",Vector4(.28,.16,.008,.02))
 	elif id=="kaikeyi":
 		who.portrait.material_override.set_shader_parameter("likeness",Vector4(-.17,.06,.11,.19))
 		who.portrait.material_override.set_shader_parameter("face_shape",Vector4(.055,.12,.005,-.008))
@@ -27,12 +37,16 @@ func dress(id:String,world,props) -> void:
 			var cloth:=mesh.get_active_material(j) as ShaderMaterial
 			if not cloth or not cloth.shader or not cloth.shader.resource_path.ends_with("brocade.gdshader"):continue
 			if id=="kaikeyi":
-				cloth.set_shader_parameter("dye",Vector3(.21,.105,.32))
-				cloth.set_shader_parameter("fold_trim",Vector4(.86,.40,.14,1.12))
+				var fabric=cloth.get_shader_parameter("needlework")
+				var blouse:bool=fabric and fabric.resource_path.ends_with("sita-choli-weave.webp")
+				cloth.set_shader_parameter("dye",Vector3(.122,.149,.26) if blouse else Vector3(.36,.082,.196))
+				if not blouse:
+					cloth.set_shader_parameter("sari_weave",2)
+					cloth.set_shader_parameter("fold_trim",Vector4(.75,.365,.124,1.12))
 			else:
-				var tone:Vector3={"guha":Vector3(.225,.094,.061),"warden":Vector3(.276,.025,.042),"pilot":Vector3(.03,.21,.17),"ferryman":Vector3(.29,.18,.06)}[id]
-				cloth.set_shader_parameter("silk_colour",tone)
-				cloth.set_shader_parameter("border_colour",Vector3(.79,.48,.22))
+				var kit:Array=WAR_CLOTH[costume.get(id,"trident")]
+				cloth.set_shader_parameter("silk_colour",kit[0])
+				cloth.set_shader_parameter("border_colour",kit[1])
 
 func change_cast(first:bool) -> void:
 	companions.clear()

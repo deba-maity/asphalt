@@ -52,7 +52,7 @@ func prepare(view,cache:Dictionary) -> void:
 			if mat and mat.shader and mat.shader.resource_path.ends_with("brocade.gdshader"):
 				textiles.append(mat)
 	for other in [false,true]:
-		var crown:=CREST.new().make(view.pigments,other)
+		var crown:=CREST.new().make(view.pigments,other,true)
 		contender.portrait.add_child(crown)
 		crowns.append(crown)
 	contender.hide()
@@ -78,13 +78,12 @@ func change(view,which:int) -> void:
 	contender.face_acting.cue()
 	var second:=which==1
 	contender.portrait.scale=Vector3(1.089,.967,1.036) if second else Vector3(.967,1.031,.987)
-	contender.facial_hair.fibre.set_shader_parameter("grey",.81 if second else .0)
+	preload("res://mithila/space/promise/court_attire.gd").claimant(contender,second,textiles)
 	crowns[0].visible=not second
 	crowns[1].visible=second
 	for silk in textiles:
 		silk.set_shader_parameter("procession",false)
 		silk.set_shader_parameter("royal_blue",second)
-		silk.set_shader_parameter("silk_colour",Vector3(.08,.252,.479) if second else Vector3(.548,.068,.037))
 
 func rotate_joint(index:int,goal:Basis) -> void:
 	var parent:=rig.get_bone_parent(index)

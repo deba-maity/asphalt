@@ -32,14 +32,14 @@ vec3 facial_structure(vec3 p){
 		float brow_y=smoothstep(.097,.108,p.y)*(1.-smoothstep(.112,.127,p.y))*front;
 		float angle=smoothstep(.009,.039,x)-.56*smoothstep(.041,.063,x);
 		float outside=smoothstep(.002,.014,x)*(1.-smoothstep(.051,.071,x));
-		q.y+=brow_y*outside*(angle-.61)*mix(.0034,.00586,older);
+		q.y+=brow_y*outside*(angle-.55)*mix(.00276,.00389,older);
 		q.z+=brow_y*outside*mix(.0007,.0015,older);
 		// The nose, jaw and the line from zygoma to mouth need to read
 		// from both the side and the low camera over the brothers' bows.
 		float line=1.-smoothstep(.003,.014,x);
 		float nose=front*bridge*line;
-		q.z+=nose*mix(-.00036,.00234,older);
-		q.y-=nose*mix(.0005,.00247,older);
+		q.z+=nose*mix(-.00113,-.00056,older);
+		q.y+=nose*mix(.00056,.00106,older);
 		q.x-=p.x*(front*bridge*(1.-smoothstep(.011,.026,x)))*(.024+.028*older);
 		float cheekbone=cheek*flank*front;
 		q.y+=cheekbone*mix(.00047,.00148,older);
@@ -47,6 +47,24 @@ vec3 facial_structure(vec3 p){
 		float corner=front*jaw*smoothstep(.012,.028,x)*(1.-smoothstep(.028,.044,x));
 		q.y+=corner*mix(.00124,.00071,older);
 		q.x+=p.x*corner*mix(.019,-.021,older);
+		// Keep a strong jaw angle on Rama. The front plane turns under
+		// the lower lip, while Lakshmana's cheek rounds into a shorter jaw.
+		float jaw_turn=front*smoothstep(-.015,.012,p.y)*(1.-smoothstep(.014,.051,p.y));
+		vec2 chin_centre=vec2(p.x/.024,(p.y-.009)/.013);
+		float pad=exp(-dot(chin_centre,chin_centre))*smoothstep(.059,.097,p.z);
+		q.x+=p.x*jaw_turn*mix(-.051,-.024,older);
+		q.y+=jaw_turn*flank*mix(.00326,.00164,older);
+		q.z+=pad*mix(.00142,.00285,older);
+		// Set the globe and lids together behind the orbital ridge. A
+		// small asymmetry follows the outer brow, clear of the hairline.
+		vec2 local=vec2((x-corneal_centre.x)/.029,(p.y-corneal_centre.y)/.016);
+		float socket=exp(-dot(local,local))*front;
+		q.z-=socket*mix(.00162,.00232,older);
+		q.y+=brow_y*outside*p.x*.014;
+		vec2 lip_area=vec2(p.x/.031,(p.y-.034)/.013);
+		float lips=exp(-dot(lip_area,lip_area))*smoothstep(.067,.104,p.z);
+		q.z+=lips*mix(.001,.00137,older);
+		q.y-=lips*mix(.00051,.00095,older)*smoothstep(.009,.028,x);
 	}
 	if(videha){
 		// Keep the eyelash geometry and the iris on the same moving surface.

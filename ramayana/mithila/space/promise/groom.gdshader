@@ -3,17 +3,27 @@ render_mode unshaded,cull_disabled;
 #include "res://mithila/space/promise/lamplight.gdshaderinc"
 #include "res://mithila/space/promise/occluders.gdshaderinc"
 
+// The beard and brow are separate meshes. Keep the roots seated through
+// the same sculpt as the face, after their speech offsets have been applied.
+const bool videha=false;
+const bool princess=false;
+const vec3 corneal_centre=vec3(.02947,.09115,.07908);
+#include "res://mithila/space/kosala/lineage.gdshaderinc"
+
 uniform sampler2D strands : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 anchors[10];
 uniform vec3 trail=vec3(.0);
 uniform float grey=0.;
 // Head-local length, flare and colour. Preserve the animated lip roots.
 uniform vec3 beard_cut=vec3(0.);
+uniform float silver_body=0.;
 varying vec3 surface;
 varying vec3 along;
 varying vec3 sight;
 varying vec3 tint;
 varying vec2 lock_uv;
+varying vec3 falloff;
+varying vec2 silver_fill;
 
 void vertex(){
 	int k=clamp(int(UV2.x),0,9);
@@ -24,6 +34,37 @@ void vertex(){
 	VERTEX.x*=1.+beard_cut.y*free_end;
 	VERTEX.z+=beard_cut.x*.22*free_end*free_end;
 	VERTEX+=shifted+trail*UV2.y;
+	falloff=vec3(0.);
+	silver_fill=vec2(0.);
+	if(sculpted){
+		VERTEX=facial_structure(VERTEX);
+		// The free wave turns inward from the cheeks under the chin.
+		// Keep the patch below the lip clear even when he is speaking.
+		float long_hair=smoothstep(.003,.022,beard_cut.x);
+		float sweep=free_end*long_hair;
+		float curl=VERTEX.x*139.+VERTEX.y*77.;
+		VERTEX.x+=sweep*(.0028*sin(curl)+.0013*cos(2.41*curl));
+		VERTEX.x+=sweep*.0027*sin(VERTEX.y*107.);
+		VERTEX.z+=sweep*(.0014*cos(curl)+.0033*smoothstep(.0,.062,-VERTEX.y));
+		// Silver runs from the temple into the sage's knot. Ease the
+		// upper coils off centre, leaving the tied base on the scalp.
+		float coils=long_hair*smoothstep(.173,.215,VERTEX.y);
+		VERTEX.x+=coils*.0058;
+		VERTEX.y+=coils*(.0039*sin(113.*VERTEX.z+47.*VERTEX.x)+.0031);
+		float under=smoothstep(.021,.084,VERTEX.z)*(1.-smoothstep(.051,.085,VERTEX.y));
+		float jaw=1.-smoothstep(.0,.074,abs(VERTEX.x));
+		float shadow=1.-smoothstep(.068,.105,VERTEX.z);
+		falloff=vec3(under,jaw,shadow);
+		// A low-frequency lobe follows the volume of the whole beard.
+		// This gives the deepest locks skylight even when individual
+		// fibres fall below one pixel. Keep the lip and brow hair dark.
+		vec3 roundness=vec3(VERTEX.x*18.,-.22,(VERTEX.z-.052)*17.);
+		vec3 up=normalize(MODEL_NORMAL_MATRIX*normalize(roundness));
+		float broad=.78+.21*dot(up,vec3(-.47,.69,.55));
+		float body=k>=1 && k<=3 ? 1. : (k==0?.146*long_hair:.17);
+		float lining=1.-.34*shadow;
+		silver_fill=vec2(broad*mix(lining,1.26,coils),body+.48*coils);
+	}
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	surface=MODEL_NORMAL_MATRIX*NORMAL;
 	along=MODEL_NORMAL_MATRIX*TANGENT;
@@ -51,6 +92,20 @@ void fragment(){
 	float melanin=clamp(mix(COLOR.r,.77,grey*smoothstep(.22,.79,sample_hair.r))+beard_cut.z,0.,1.);
 	vec3 base=mix(vec3(.084,.061,.047),vec3(.87,.825,.769),melanin);
 	float detail=clamp(.01+1.83*sample_hair.r,.43,1.43);
+	if(sculpted){
+		// Silver is clearest along the outside locks. Broad shadow runs
+		// down the lining so a beard still reads as one mass from afar.
+		float exposed=smoothstep(.56,.98,COLOR.g);
+		float fill=mix(.64,.88,exposed);
+		float clump=falloff.x*(.28+.44*falloff.y+.28*falloff.z);
+		float strand_tone=mix(.17,.76,smoothstep(.13,.95,melanin));
+		float pale=mix(melanin,strand_tone,.48*clump);
+		vec3 chestnut=vec3(.046,.034,.026);
+		vec3 pewter=mix(vec3(.492,.475,.453),vec3(.757,.731,.704),exposed);
+		base=mix(chestnut,pewter,pale);
+		base*=mix(1.,fill*(1.-.29*falloff.z),clump);
+		detail=mix(detail,.88+.17*locks.r,.44+.34*clump);
+	}
 	// A wider curl breaks into fine fibres as it approaches the camera.
 	float thread=lock_uv.x*3012.+3.6*sin(lock_uv.y*49.+lock_uv.x*78.);
 	float visible=1.-smoothstep(.88,3.54,fwidth(thread));
@@ -74,9 +129,25 @@ void fragment(){
 	gloss+=vec3(.117,.156,.193)*lit*(.37+.63*silver)*broken*(.63*sheen+.55*grazing);
 	vec3 edge=mix(vec3(.167,.123,.081),vec3(.197,.153,.114),silver);
 	gloss+=edge*grazing*(.16+.84*side)*broken;
+	if(sculpted){
+		// Attenuate individual glints at a distance. Keep the wrap of the
+		// much broader reflected sky around the cheek and temple.
+		float wrap=.5+.5*dot(n,vec3(-.773,.542,.321));
+		float lit_tips=smoothstep(.24,.93,COLOR.b)*smoothstep(.56,.98,COLOR.g);
+		gloss*=.46+.23*visible;
+		gloss+=vec3(.067,.077,.088)*silver*wrap*lit_tips;
+	}
 	float shadow=1.-smoothstep(.041,.572,COLOR.g);
 	base*=mix(vec3(1.),vec3(.735,.79,.843),shadow*silver);
 	vec3 light=tint*(base*ambient*detail+gloss*veil)*veil;
+	if(silver_body>.0){
+		float wave=.9+.12*melanin+.06*sample_hair.r;
+		vec3 diffuse=vec3(.921,.912,.877)*silver_fill.x*wave*silver_body;
+		// Warm bounce in the royal torchlight, pale sky on the road.
+		vec3 fill=mix(vec3(.751,.783,.826),vec3(.78,.614,.523),sunset);
+		diffuse*=mix(fill,tint,.49);
+		light=mix(light,diffuse,.537*silver_fill.y);
+	}
 	// Retain individual silver strands on the firelit side as well.
 	vec3 peak=max(vec3(.0),light-.717);
 	ALBEDO=light-peak+peak/(1.+2.41*peak);

@@ -90,6 +90,7 @@ func prepare(owner_walk) -> void:
 	material.set_shader_parameter("bark",load(FILES.BASE+"mango-bark.webp"))
 	material.set_shader_parameter("fabric",load(FILES.BASE+"saffron-silk.webp"))
 	material.set_shader_parameter("dusk",w.view.pigments.sunset)
+	preload("res://mithila/space/kosala/finery.gd").gathering(w.district.crowd,w.area)
 
 func dress_bow(bow) -> void:
 	preload("res://mithila/space/promise/fieldwork.gd").dress_bow(bow,shafts)

@@ -7,6 +7,7 @@ uniform sampler2D portrait : source_color, filter_linear_mipmap, repeat_disable;
 uniform float house_clock = 0.0;
 uniform float solemn = 0.0;
 uniform bool directed = false;
+uniform bool mithila = false;
 uniform float twilight = 0.0;
 uniform vec3 attention = vec3(.0,-2.,.0);
 uniform float turn_limit = 1.;
@@ -122,6 +123,27 @@ void vertex() {
 	vec3 middle=decode_normal(UV2.x);
 	vec3 last=decode_normal(UV2.y);
 	vec3 axis=mix(mix(NORMAL,middle,t),mix(middle,last,t),t);
+	// A continuous fitting around each torso and head. Apply the same
+	// cut to skin, silks, hair and anything held in the hands. Leave the
+	// planted feet and the watchman's staff at their original marks.
+	float years=fract(seed*3.971+.397*float(trade));
+	if(mithila){
+		float stock=fract(seed*8.129)-.5;
+		float build=fract(seed*5.331+.21)-.5;
+		float hip=smoothstep(.31,.87,VERTEX.y)*(1.-smoothstep(.957,1.236,VERTEX.y));
+		float chest=smoothstep(.88,1.247,VERTEX.y)*(1.-smoothstep(1.353,1.498,VERTEX.y));
+		float skull=smoothstep(1.451,1.581,VERTEX.y);
+		float width=stock*(.158*hip+.152*chest)+.139*build*skull;
+		float girth=stock*(.21*hip+.117*chest)-.086*build*skull;
+		float profile=1.-smoothstep(.142,.257,length(VERTEX.xz));
+		if(trade==4){
+			width*=profile;
+			girth*=profile;
+		}
+		vec2 cut=1.+vec2(width,girth);
+		VERTEX.xz*=cut;
+		axis.xz/=cut;
+	}
 	// A passer-by holds the eye for a moment. Turn on a flexible neck
 	// instead of pivoting the whole person on the floor.
 	if(VERTEX.y>1.385){
@@ -190,6 +212,23 @@ void vertex() {
 	}else if(cloth_type<1.5){
 		base*=mix(vec3(.83,.799,.823),vec3(1.071,1.094,1.128),seed);
 	}
+	if(mithila){
+		if(cloth_type>4.5){
+			// Hand-dyed yarn grows pale on the outside of a fold and
+			// deepens where the silk turns underneath the waistband.
+			float roll=smoothstep(.65,.98,VERTEX.y)*(1.-smoothstep(.98,1.107,VERTEX.y));
+			float bleach=years*(1.-roll)*smoothstep(-.61,.83,n.y);
+			base=mix(base,vec3(.608,.497,.36),.126*bleach);
+			base*=1.-.143*roll-.088*(1.-key);
+		}else if(cloth_type<1.5){
+			float neck=smoothstep(1.31,1.43,VERTEX.y)*(1.-smoothstep(1.474,1.553,VERTEX.y));
+			base*=1.-neck*.245;
+			base*=mix(vec3(.818,.769,.781),vec3(1.067,1.058,1.034),fract(seed*6.134));
+		}else if(cloth_type<2.5){
+			float grey=smoothstep(.61,.97,years)*smoothstep(1.455,1.64,VERTEX.y);
+			base=mix(base,vec3(.416,.394,.375),grey*.696);
+		}
+	}
 	if((trade==0 || trade==3 || trade==6) && cloth_type<1.5) {
 		// Return a little sky to the face and the underside of the jaw.
 		// On the coarse mesh each corner can light most of one eyelid.
@@ -206,6 +245,13 @@ void vertex() {
 	vec3 amber=mix(vec3(1.,.875,.724),vec3(1.,.695,.32),twilight);
 	reflection=amber*(pow(shine,19.)*(.057+.29*metal)+rim*(.072+.126*metal)*key);
 	reflection+=amber*metal*pow(shine,73.)*.36;
+	if(mithila){
+		// Separate compact highlights on a bracelet from the wider
+		// response of skin, hair and the cotton below it.
+		float woven=smoothstep(4.5,5.,cloth_type);
+		reflection*=1.-.42*woven-.28*metal;
+		reflection+=vec3(.054,.063,.074)*rim*(1.-twilight)*key*(1.-woven);
+	}
 	float haze=smoothstep(9.,38.,length(p-CAMERA_POSITION_WORLD))*.205;
 	reflection=mix(reflection,vec3(.79,.73,.61),haze);
 	paint*=1.-haze;
@@ -235,7 +281,25 @@ void fragment(){
 			vec2 iris=(UV-vec2(.26355,.9324))/vec2(.05628,.0571);
 			float scale=clamp(length(fwidth(iris)),.084,1.32);
 			float glint=1.-smoothstep(.035,.063+.39*scale,length(iris-vec2(.061,-.087)));
-			colour+=vec3(.67,.58,.43)*glint*(1.-smoothstep(.32,1.18,scale));
+			if(!mithila)colour+=vec3(.67,.58,.43)*glint*(1.-smoothstep(.32,1.18,scale));
+		}
+		if(mithila){
+			vec2 chart=vec2(abs(UV.x-.5),UV.y);
+			vec2 socket=(chart-vec2(.063,.314))/vec2(.044,.023);
+			vec2 cheek=(chart-vec2(.085,.361))/vec2(.061,.054);
+			float blush=exp(-dot(cheek,cheek));
+			float lid=exp(-dot(socket,socket));
+			colour*=1.+vec3(.086,-.017,-.006)*blush-vec3(.094,.077,.048)*lid;
+			vec2 eye=(UV-vec2(.26355,.9324))/vec2(.05628,.05710);
+			// A whole iris can be smaller than a pixel behind the couple.
+			// Keep the socket dark when the catchlight is unresolved.
+			float radius=length(eye);
+			float limit=1.-smoothstep(.23,.59,length(fwidth(eye)));
+			float glint=1.-smoothstep(.042,.141,length(eye-vec2(.086,-.083)));
+			float lens=1.-smoothstep(.81,1.,radius);
+			float iris=1.-smoothstep(.224,.426,radius);
+			colour*=1.-lens*(.16+.32*solemn)-.183*iris;
+			colour+=vec3(.437,.386,.327)*glint*limit*(1.-.76*solemn);
 		}
 		c*=mix(neck,colour,collar.r);
 	}

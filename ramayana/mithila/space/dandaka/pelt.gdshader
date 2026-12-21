@@ -33,11 +33,18 @@ void fragment(){
 		float ox=sin((p.x+p.y*.379)*193.);
 		tint*=.882+.244*base+.071*ox;
 	}else if(style<2.5){
-		float body=p.y*55.16+.97*sin(p.x*31.+p.z*17.3)+4.72*base+.73*cos(p.z*48.);
-		float stripe=smoothstep(.43,.717,cos(body)+.256*sin(body*2.173+p.x*9.31));
-		float hair=sin(611.*(p.x+.283*p.y+.334*p.z)+7.*streak);
+		// Layer tawny guard hairs over the softer undercoat, bending
+		// the stripe around the shoulder and fading its edge at distance.
+		float wisp=p.x+.279*p.y+.337*p.z;
+		float clump=texture(hide,vec2(wisp*5.52,p.y*1.815)).g;
+		float body=p.y*55.16+.97*sin(p.x*31.+p.z*17.3)+4.18*base+.73*cos(p.z*48.)+1.79*clump;
+		float padding=clamp(fwidth(body)*.18,.049,.23);
+		float stripe=smoothstep(.335-padding,.798+padding,cos(body)+.256*sin(body*2.173+p.x*9.31));
+		float hair=sin(611.*wisp+7.*streak+15.*clump);
 		float strands=hair*(1.-smoothstep(.8,3.,fwidth(q.x*611.)));
-		tint*=mix(vec3(.926,.958,.942),vec3(.327,.329,.372),stripe)*(.81+.59*streak+.132*strands);
+		vec3 gold=mix(vec3(.77,.784,.796),vec3(1.061,1.15,1.33),smoothstep(.05,.44,clump));
+		tint*=mix(gold,vec3(.271,.292,.338),stripe)*(.865+.418*streak+.107*strands);
+		tint+=vec3(.021,.014,.009)*clamp(.42+strands+.78*streak,.0,1.);
 	}else if(style<3.5)tint*=.773+.63*base;
 	else if(style<4.5)tint*=.92+.364*streak;
 	else tint*=.73+.61*base+.41*streak;

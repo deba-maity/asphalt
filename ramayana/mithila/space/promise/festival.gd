@@ -2,6 +2,9 @@ extends RefCounted
 const FILES=preload("res://mithila/space/assets.gd")
 const INK=preload("res://mithila/space/promise/guests.gdshader")
 const SILKS=["c58248","e3532d","8c3550","518899","1e787a","bf7b5b","83597c","e4b55f","d98f2e","d3b77c","41635c","efd7ae","8c493b","7c5582","4e7292"]
+# Madder, lac, faded indigo and undyed linen. Both visitor meshes use
+# the same dye index and seed as a person approaches the camera.
+const MITHILA_SILKS=["996035","a3452f","813841","446777","366461","965f45","6e4959","b99558","ae6e31","bc9568","414e41","d6bd91","793f30","59435a","374760"]
 const WALKER=preload("res://mithila/space/promise/bystander.gd")
 var paths
 var party:Dictionary
@@ -69,7 +72,7 @@ func batch(shape:Mesh) -> MultiMesh:
 	result.mesh=shape
 	return result
 
-func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=false) -> void:
+func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=false,mithila:=false) -> void:
 	still=solemn
 	if places.is_empty():return
 	var shadows:=MultiMeshInstance3D.new()
@@ -92,7 +95,8 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 	shadows.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(shadows)
 	var yarn:=PackedVector3Array()
-	for hex:String in SILKS:
+	var palette:=MITHILA_SILKS if mithila else SILKS
+	for hex:String in palette:
 		var colour:=Color(hex)
 		yarn.append(Vector3(colour.r,colour.g,colour.b))
 	for i in FILES.GUESTS:
@@ -101,6 +105,7 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 		nearby.append(batch(mesh))
 		var ink:=ShaderMaterial.new()
 		ink.shader=INK
+		ink.set_shader_parameter("mithila",mithila)
 		ink.set_shader_parameter("silks",yarn)
 		ink.set_shader_parameter("trade",i)
 		ink.set_shader_parameter("solemn",float(solemn))
@@ -258,4 +263,4 @@ func guests(root: Node3D,cache: Dictionary,ceremony: bool) -> void:
 				var x: float=side*(5.08+.13*sin(1.74*i))
 				var z: float=-4.76+1.14*i
 				positions.append([x,z,atan2(-x,-z-.69)-.13*sin(z),[5,0,6,3,0][4-i if side<0. else i]])
-	meet(root,cache,positions,true,ceremony)
+	meet(root,cache,positions,true,ceremony,true)

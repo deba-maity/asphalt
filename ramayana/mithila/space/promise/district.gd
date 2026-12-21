@@ -236,7 +236,8 @@ func prepare(cache: Dictionary) -> void:
 	if "malini" in FILES.COMPANY.get(area,[]):
 		pipe=MeshInstance3D.new()
 		root.add_child(pipe)
-	crowd.meet(root,cache,layout.crowd,false,view.pigments.sunset>.48)
+	var mithila:=area in FILES.QUARTERS and not layout.has("course")
+	crowd.meet(root,cache,layout.crowd,false,view.pigments.sunset>.48,mithila)
 	crowd.ground_ink.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
 	view.prepared=true
 
@@ -311,7 +312,8 @@ func character(id: String,cache: Dictionary,identity: String="") -> void:
 	var role: String=id if identity.is_empty() else identity
 	var costume:=FILES.costume(role)
 	view.figure_root.add_child(person)
-	person.assemble(role,costume,cache)
+	# An explicit identity borrows the body for a different cast.
+	person.assemble(role,costume,cache,identity.is_empty())
 	var f:=FILES.files(role,costume)
 	var custom: String={"dasharatha":"Elder","janaka":"Elder","malini":"Piper","ketu":"Drummer"}.get(id,"")
 	if custom!="":

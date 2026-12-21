@@ -42,19 +42,52 @@ func band(base:float,span:float,depth:float,tilt:float,pattern:float,scallop:flo
 	stitch(count,81,6)
 	count+=486
 
-func make(paints,second:bool) -> MeshInstance3D:
+func gathered_silk(second:bool) -> void:
+	# The cap rises through the arches and twists as the cloth gathers
+	# beneath the small brass knot. The older prince wears a higher wrap.
+	var radius:=Vector3(.104,.077,.113) if second else Vector3(.098,.069,.109)
+	var origin:=Vector3(.0,.193,.0) if second else Vector3(.0,.181,.0)
+	for j in 14:
+		var t:=j/13.
+		var angle:=lerpf(-.44,PI*.5-.002,t)
+		var ca:=cos(angle)
+		var sa:=sin(angle)
+		for i in 97:
+			var phi:=i*TAU/96.
+			var radial:=Vector3(sin(phi),.0,cos(phi))
+			var arc:=Vector3(cos(phi),.0,-sin(phi))
+			var twist:=16.*phi+2.14*t+.25*cos(phi*3.+t)
+			var fold:=.77*cos(twist)+.23*cos(2.*twist)
+			var roll:=.77*sin(twist)+.46*sin(2.*twist)
+			var dome:=radial*ca+Vector3.UP*sa
+			var p:=origin+dome*radius+dome*(.0037*ca*fold)
+			p.z-=.012*t*t
+			p.y-=.004*smoothstep(.89,1.,t)
+			var normal:=(dome/radius).normalized()+arc*(.559*roll)
+			point(p,normal,Vector2(i/96.,t),1.)
+	stitch(count,97,14)
+	count+=97*14
+	var knot:=origin+Vector3(.0,radius.y-.002,-.012)
+	setting(knot,Vector3(.014,.006,.014),.0)
+	setting(knot+Vector3.UP*.003,Vector3(.009,.006,.009),.61)
+
+func make(paints,second:bool,prince:=false) -> MeshInstance3D:
 	var gem:=Vector3(.017,.32,.23) if second else Vector3(.39,.016,.031)
 	var fabric:=Vector3(.053,.156,.368) if second else Vector3(.462,.073,.037)
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if prince:
+		gathered_silk(second)
+		gem=Vector3(.038,.233,.176) if second else Vector3(.339,.031,.047)
+		fabric=Vector3(.071,.137,.237) if second else Vector3(.261,.058,.047)
 	if second:
-		setting(Vector3(.0,.193,.0),Vector3(.104,.071,.113),1.)
+		if not prince:setting(Vector3(.0,.193,.0),Vector3(.104,.071,.113),1.)
 		for i in 5:
 			var tilt:=(.017 if i%2==0 else -.022)*(1.-.18*i)
 			band(.116+i*.019,.035,.105+.009*sin(i*.82),tilt,.99,.0)
 		band(.096,.033,.111,-.013,.21,.0)
 		band(.126,.007,.119,-.013,.0,.0)
 	else:
-		setting(Vector3(.0,.182,.0),Vector3(.093,.065,.107),.86)
+		if not prince:setting(Vector3(.0,.182,.0),Vector3(.093,.065,.107),.86)
 		band(.12,.067,.098,.0,.86,.024)
 		band(.116,.043,.103,.0,.25,.0)
 		band(.156,.012,.103,.0,.0,.056)
@@ -79,6 +112,7 @@ func make(paints,second:bool) -> MeshInstance3D:
 	crown.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ink:=ShaderMaterial.new()
 	ink.shader=INK
+	ink.set_shader_parameter("burnished",prince)
 	ink.set_shader_parameter("velvet",fabric)
 	ink.set_shader_parameter("stone",gem)
 	paints.finish_portrait(ink)

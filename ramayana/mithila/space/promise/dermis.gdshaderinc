@@ -50,14 +50,14 @@ float skin_lobes(vec3 n, vec3 v, vec3 l, float oil) {
 	float nl=sat(dot(n,l));
 	float nv=sat(dot(n,v));
 	float vh=sat(dot(v,h));
-	float a2=mix(.074,.018,sat(oil*1.09));
+	float a2=mix(.105,.026,sat(oil*1.04));
 	float d=1.-nh*nh*(1.-a2);
 	float coat=a2/(d*d);
 	float wide=1.-nh*nh*.81;
 	float broad=.19/(wide*wide);
 	float f=.028+.972*pow(1.-vh,5.);
 	float cover=nl/((.74*nv+.26)*(.74*nl+.26));
-	float reflectance=.091*f*cover;
+	float reflectance=.078*f*cover;
 	return min(.41,reflectance*(1.72*broad+(1.06+1.11*oil)*coat))+.008*nl;
 }
 
@@ -151,14 +151,14 @@ vec3 dermis(vec3 base, vec3 n, vec3 bent, vec3 bump, vec3 v,
 	// A large source can tint the brow and cheek without flattening the
 	// opposite temple. Maintain a soft gradient across the upper chest.
 	float facing_card=smoothstep(-.35,.81,dot(n,card));
-	irradiance+=bounce*soft_key*fill_weight*wrap*(.55+1.25*facing_card);
+	irradiance+=bounce*soft_key*fill_weight*wrap*(.47+1.22*facing_card);
 	float flag=smoothstep(-.23,.86,dot(bent,-side))*(1.-sat(day)*.87);
-	irradiance*=mix(vec3(.873,.899,.929),vec3(1.07,1.04,1.015),flag);
+	irradiance*=mix(vec3(.792,.847,.914),vec3(1.055,1.032,1.017),flag);
 	// Grazing sunlight on hair-fine skin detail and a soft reflected
 	// glint above the cheekbone continue over the neck and shoulders.
 	float separation=smoothstep(.02,.94,dot(n,edge_light))*(.064+.936*edge);
 	vec3 rim_light=mix(vec3(.323,.256,.149),vec3(.432,.171,.054),sunset);
-	peach+=rim_light*separation*1.21;
+	peach+=rim_light*separation*.96;
 	float edge_back=dot(bent,edge_light);
 	irradiance+=mix(vec3(1.42,1.168,.832),vec3(1.5,.736,.333),sunset)
 		*sat(edge_back)*smoothstep(-.12,.72,edge_back)*(.57+.43*sky);
@@ -166,6 +166,11 @@ vec3 dermis(vec3 base, vec3 n, vec3 bent, vec3 bump, vec3 v,
 		*skin_lobes(bump,v,edge_light,oil)*.87;
 	spec+=vec3(1.,.852,.698)*(.47+.15*sunset)*skin_lobes(bump,v,card,.58*oil)*fill_weight;
 	vec3 contact = mix(vec3(.23,.127,.098),vec3(1.),open*mix(.875,1.,open));
+	// The broad return from the open sky is cooler than the sand and
+	// fire. Keep reflected light on the shaded side of a moving muscle.
+	vec3 indirect=vec3(.046,.061,.083)*(.35+.65*sky)*(1.-soft_key*.58);
+	float lightness=dot(irradiance,vec3(.248,.669,.083));
+	irradiance=mix(irradiance,vec3(lightness),.09)+indirect;
 	vec3 colour = base*base*irradiance*contact;
 	colour += through*contact + (spec*shadow + peach)*open;
 	colour=max(vec3(.0),colour*illumination.x);
@@ -176,5 +181,10 @@ vec3 dermis(vec3 base, vec3 n, vec3 bent, vec3 bump, vec3 v,
 	float rolled=hot-shoulder+shoulder/(1.+2.43*shoulder);
 	colour*=rolled/max(.00001,hot);
 	colour=mix(colour,vec3(rolled),.153*smoothstep(.0,.81,shoulder));
-	return sqrt(colour);
+	vec3 skin=sqrt(colour);
+	float value=dot(skin,vec3(.26,.65,.09));
+	float roll=smoothstep(.19,.82,value);
+	// Retain the warmth of the key, with less of an orange cast across
+	// mid-tone skin. A common response keeps collars and jaws continuous.
+	return mix(skin,vec3(value),.096+.048*sunset)*mix(.957,1.018,roll);
 }
