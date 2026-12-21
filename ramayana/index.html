@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=auto,user-scalable=no">
   <title>Ramayana · The Bow and the Bough</title>
   <meta name="theme-color" content="#0b1919">
-  <meta name="description" content="Play the Ramayana from Rama and Sita’s wedding in Mithila through exile, the reunion at Chitrakuta and Bharata’s regency at Nandigrama.">
+  <meta name="description" content="Journey through the Ramayana from the wedding at Mithila to exile in Ayodhya and Rama’s defence of the hermitages in Dandaka.">
   <link rel="icon" href="index.icon.png">
   <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
   <link rel="preload" as="image" href="title.webp">
@@ -43,7 +43,7 @@
   </style>
 </head>
 <body>
-  <canvas tabindex="0" id="canvas" aria-label="Ramayana · Mithila and Ayodhya"></canvas>
+  <canvas tabindex="0" id="canvas" aria-label="Ramayana · Mithila, Ayodhya and Dandaka"></canvas>
   <aside id="rotation" role="status">
     <svg viewBox="0 0 64 64" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" aria-hidden="true">
       <rect width="51" height="27" x="6" y="29" rx="5"/>
@@ -56,7 +56,7 @@
     <main>
       <header>RAMAYANA</header>
       <h1>The Bow and<br>the Bough</h1>
-      <h2>Chapters I &amp; II · Mithila to Ayodhya</h2>
+      <h2>Chapters I–III · From Mithila to Dandaka</h2>
       <div id="status" role="status"><span id="line">Opening the game</span><span id="value"></span></div>
       <div id="bar" role="progressbar" aria-label="Loading the title" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
       <p id="turn">Turn your phone sideways for a wider view.</p>
@@ -67,8 +67,8 @@
   <script src="index.js?v=d4b667d33872cdbe"></script>
   <script>
 'use strict';
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2776404,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const assets = {"engine":{"length":39514754,"chunks":[{"file":"packs/engine-0.bin","hash":"7841427a78628cad234faa9a0a5430fb17bce729ec0fd0d675185a7741e610f8","length":1631222,"out":5242880,"type":"gzip"},{"file":"packs/engine-1.bin","hash":"c2e2d73a0e1916afd0423c068c59e0d389e5f8c6eaa15de7e6cc2ce62c9eb910","length":1499492,"out":5242880,"type":"gzip"},{"file":"packs/engine-2.bin","hash":"c64cb705ce717d30a40c1ad1ca02fae9b51d6ac9c82252fe8b51b39c94e26064","length":1132682,"out":5242880,"type":"gzip"},{"file":"packs/engine-3.bin","hash":"ef4ffcc5ba695c5599767ef04ef777313d77f62361c6c81237c7d79ef9a3d3a0","length":1004517,"out":5242880,"type":"gzip"},{"file":"packs/engine-4.bin","hash":"e4d9808c9be3d45658b4daf012864ea358d9ef9b82de5f3aa09716d7f4afe5b0","length":1143182,"out":5242880,"type":"gzip"},{"file":"packs/engine-5.bin","hash":"3faa890f93b9c36a70d04744e0c20e067a55acbc19388a968c96243e16e0e90e","length":1118852,"out":5242880,"type":"gzip"},{"file":"packs/engine-6.bin","hash":"6eae19049e645abb24bc23d2dbadf3229a56b4c5625c69c7bf0c7e43f2a56fe4","length":1471561,"out":5242880,"type":"gzip"},{"file":"packs/engine-7.bin","hash":"45ae6b98cfcf642c63f7e5f13b963d476c394e3dcfa40879d4378f329be2fbf0","length":1243329,"out":2814594,"type":"gzip"}]},"title":{"length":2776404,"chunks":[{"file":"packs/title-0.bin","hash":"e3f224bd615148c9e1aa0ea8709511b627f031a3da2e32bd6275da9e99cb8e4d","length":2218249,"out":2776404,"type":"gzip"}]},"road":{"length":38636004,"chunks":[{"file":"packs/road-0.bin","hash":"e2518094f40ca5351a1f46f6dddaa88514a1435e2d4e057a1319dc36777caf66","length":5230928,"out":5242880,"type":"gzip"},{"file":"packs/road-1.bin","hash":"6bcc9d78ce9cc5a061d743c66933abfb2bf1e33d58a26c90b23f9c17e0a190d1","length":5172162,"out":5242880,"type":"gzip"},{"file":"packs/road-2.bin","hash":"dabf3d4154f66f72f09089f181a412552d4da6c264015b124cbdb60549f65266","length":5171690,"out":5242880,"type":"gzip"},{"file":"packs/road-3.bin","hash":"a8074f9dd1bc95a2f91049fb6bb8ba51ae585d841c05880d3140c827c8cff627","length":5183932,"out":5242880,"type":"gzip"},{"file":"packs/road-4.bin","hash":"8a6bd7b7744808b1fd0f4ee817fffbe330118770d78ea13d338423678699e3e9","length":5176181,"out":5242880,"type":"gzip"},{"file":"packs/road-5.bin","hash":"37705d18c758c8b673f34f6b11ad88a40b125ddb540866776ad45e0a4d8afeed","length":5207169,"out":5242880,"type":"gzip"},{"file":"packs/road-6.bin","hash":"8ee81e9a7427c11a25d839d7408093d5b6af5118e02a1b4c1f84e1ba01532186","length":5151616,"out":5242880,"type":"gzip"},{"file":"packs/road-7.bin","hash":"16b558a5b3fa5f89962fb73d1c7af2faa1082e4cb764190c228126185f5fdc09","length":1891482,"out":1935844,"type":"gzip"}]},"festival":{"length":32518632,"chunks":[{"file":"packs/festival-0.bin","hash":"2d582878c2638b85ff81be86472a6a5262acb0b96e8896952b6ebc70e3def50e","length":5174211,"out":5242880,"type":"gzip"},{"file":"packs/festival-1.bin","hash":"880276873adcd8d8c8fdc7d23abe83f30d9c00fd49c6c372de1a8b155e963d3c","length":5120640,"out":5242880,"type":"gzip"},{"file":"packs/festival-2.bin","hash":"08c026b6b49afb7374c597ac4ae53cab5f78b252eff9cd7b08b586e9bb84deea","length":5149064,"out":5242880,"type":"gzip"},{"file":"packs/festival-3.bin","hash":"bb2b30e61cad8fd8ac520f59a9a12213d05b79c05fc464b13a8cfdaea66980ce","length":5072543,"out":5242880,"type":"gzip"},{"file":"packs/festival-4.bin","hash":"3faaf5776b194490cfcccc7ffe64746fe1105b7960dbe864707b1ec50002aef1","length":5094554,"out":5242880,"type":"gzip"},{"file":"packs/festival-5.bin","hash":"36c3c75a8e655dbc48761155fb8a70da2ef268dc1e55f14ab847fc01638ef0e2","length":5217496,"out":5242880,"type":"gzip"},{"file":"packs/festival-6.bin","hash":"ac69b200009a2aaa8fe99e168505fa270d88daca292e399f270cee66b7101838","length":1055382,"out":1061352,"type":"gzip"}]},"assembly":{"length":14653376,"chunks":[{"file":"packs/assembly-0.bin","hash":"254734f2928ef30379028f28b697d62e572be8d9abc47a8b3417c4f2e5786d60","length":5144419,"out":5242880,"type":"gzip"},{"file":"packs/assembly-1.bin","hash":"bf76592866794acb8f24d12d7eea0acbbd29d0420ae9834091cd2302def8a1ba","length":5185338,"out":5242880,"type":"gzip"},{"file":"packs/assembly-2.bin","hash":"4859a0ec742c9d5b47f0ca933b7e56a741b03533c65df5f80e4514df81241e0e","length":4097238,"out":4167616,"type":"gzip"}]},"kosala":{"length":18608612,"chunks":[{"file":"packs/kosala-0.bin","hash":"e45ef57de619aa7b7ad3736d14de78b36215813d95d6c9903af0b791d95a8c28","length":4463667,"out":5242880,"type":"gzip"},{"file":"packs/kosala-1.bin","hash":"5b761882a21fb869d762c40bb988c824c75ad96ffe0ef6ec04426f6fad42adda","length":4467245,"out":5242880,"type":"gzip"},{"file":"packs/kosala-2.bin","hash":"b5bd5febf4ce1fa66b8c9905ddf26f7304a300370233dfff114a19a660a66a10","length":4995956,"out":5242880,"type":"gzip"},{"file":"packs/kosala-3.bin","hash":"684a0a4ebb3b313c37e6305cc07554945095dd012e16130e63a3972334a44f35","length":2306735,"out":2879972,"type":"gzip"}]}};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3711808,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const assets = {"engine":{"length":39514754,"chunks":[{"file":"packs/engine-0.bin","hash":"7841427a78628cad234faa9a0a5430fb17bce729ec0fd0d675185a7741e610f8","length":1631222,"out":5242880,"type":"gzip"},{"file":"packs/engine-1.bin","hash":"c2e2d73a0e1916afd0423c068c59e0d389e5f8c6eaa15de7e6cc2ce62c9eb910","length":1499492,"out":5242880,"type":"gzip"},{"file":"packs/engine-2.bin","hash":"c64cb705ce717d30a40c1ad1ca02fae9b51d6ac9c82252fe8b51b39c94e26064","length":1132682,"out":5242880,"type":"gzip"},{"file":"packs/engine-3.bin","hash":"ef4ffcc5ba695c5599767ef04ef777313d77f62361c6c81237c7d79ef9a3d3a0","length":1004517,"out":5242880,"type":"gzip"},{"file":"packs/engine-4.bin","hash":"e4d9808c9be3d45658b4daf012864ea358d9ef9b82de5f3aa09716d7f4afe5b0","length":1143182,"out":5242880,"type":"gzip"},{"file":"packs/engine-5.bin","hash":"3faa890f93b9c36a70d04744e0c20e067a55acbc19388a968c96243e16e0e90e","length":1118852,"out":5242880,"type":"gzip"},{"file":"packs/engine-6.bin","hash":"6eae19049e645abb24bc23d2dbadf3229a56b4c5625c69c7bf0c7e43f2a56fe4","length":1471561,"out":5242880,"type":"gzip"},{"file":"packs/engine-7.bin","hash":"45ae6b98cfcf642c63f7e5f13b963d476c394e3dcfa40879d4378f329be2fbf0","length":1243329,"out":2814594,"type":"gzip"}]},"title":{"length":3711808,"chunks":[{"file":"packs/title-0.bin","hash":"3010d9548754ad1a14e8d19400ab26496cc2e7f1a4f29aad09eae1a7f6a9087c","length":3027880,"out":3711808,"type":"gzip"}]},"road":{"length":45774536,"chunks":[{"file":"packs/road-0.bin","hash":"c12453573bd7c9c8b44c2689ddf260c373377f39175d174f60b12e8974ff7112","length":5230928,"out":5242880,"type":"gzip"},{"file":"packs/road-1.bin","hash":"243e12ba0b17a541c59dfa03e83a90670333770956b96e1162a1a65286eb3af6","length":5170300,"out":5242880,"type":"gzip"},{"file":"packs/road-2.bin","hash":"d98351c59bb6b180cb8c36a097b9c4fefdc6b32a3e98cbcf079c622c2e95206f","length":5175621,"out":5242880,"type":"gzip"},{"file":"packs/road-3.bin","hash":"1d7a176d5cec31201d1683ae89452098c94cc04a5ba3c48d96ddc8052eaf0a56","length":5177544,"out":5242880,"type":"gzip"},{"file":"packs/road-4.bin","hash":"856f867f5a07e9f69860cab8f09804014c5a0179a5cfada0455171e5c804ec94","length":5184942,"out":5242880,"type":"gzip"},{"file":"packs/road-5.bin","hash":"b60e90e12e4cff9dd0f59f3d4e3ea98ebedbe6b9a55913475ef9339a8f500e92","length":5222962,"out":5242880,"type":"gzip"},{"file":"packs/road-6.bin","hash":"fbdfb0076e641ddbea7d64740c0a83a18e064103b672870e1cbc29a78b11c9eb","length":5150029,"out":5242880,"type":"gzip"},{"file":"packs/road-7.bin","hash":"25656a4182111d85ea2716daa32511ae8affd8abb1f6e2e3ee0f410ba3ec7f69","length":5096294,"out":5242880,"type":"gzip"},{"file":"packs/road-8.bin","hash":"f3f77922a778ecdc145ac90169caba88eff5aa2dc94fe0576ea519f0a66a2c2a","length":3692979,"out":3831496,"type":"gzip"}]},"festival":{"length":42046824,"chunks":[{"file":"packs/festival-0.bin","hash":"bc8de6ec56e1128ea4097f83033f93a138cd6cbf19cf068df9ee0614c9f99a70","length":5174850,"out":5242880,"type":"gzip"},{"file":"packs/festival-1.bin","hash":"b1acb1112b26dde0615b95ee65e8352503783e6da2d3ef81ba0f6d5084607b6a","length":5200278,"out":5242880,"type":"gzip"},{"file":"packs/festival-2.bin","hash":"a1f314f0a1f77acbce7ae91e50bb7237af8ccbe51988f71627620869b09dea98","length":5132774,"out":5242880,"type":"gzip"},{"file":"packs/festival-3.bin","hash":"f8bca3c025a112483d3b5292513c5e2c6265f69b142775ddc0e0d04f3bd6f48f","length":5144709,"out":5242880,"type":"gzip"},{"file":"packs/festival-4.bin","hash":"34499c9e60148b8735d6cd9f4ff41df527397db5b04b28a8309cf47d83c59c0c","length":5072214,"out":5242880,"type":"gzip"},{"file":"packs/festival-5.bin","hash":"c19d515d692347cc90c9e17c289e424e1079b5d72dcc4313b6b66f7ea5da7798","length":5149747,"out":5242880,"type":"gzip"},{"file":"packs/festival-6.bin","hash":"cf5b3628d57404db43d70ff81c754300abd5755492dd8ed569459f299462d5d9","length":5172815,"out":5242880,"type":"gzip"},{"file":"packs/festival-7.bin","hash":"ff84e9ec2884f2f2456eeae8b494cb479e58d9fc5a4302943ad66631e57c1d0d","length":5231374,"out":5242880,"type":"gzip"},{"file":"packs/festival-8.bin","hash":"477ee8c1d2c48f1c27342d9e9cd6e803d55fae46a24bdd5e4d4870d71f5c7af7","length":97812,"out":103784,"type":"gzip"}]},"assembly":{"length":16125000,"chunks":[{"file":"packs/assembly-0.bin","hash":"35ae59ec6ecdfc303439276a83b0c947d3c596583749693dca4f3b656dd9f0d9","length":5145412,"out":5242880,"type":"gzip"},{"file":"packs/assembly-1.bin","hash":"5dcfa4c89e387fd6d9d22f544df382724e6d94efb14b7ac51920430998b4c9cb","length":5186178,"out":5242880,"type":"gzip"},{"file":"packs/assembly-2.bin","hash":"af415756b3e16f7de759d8bc8e0c568fb96d8ffea88171d01c37ff66dd652b5b","length":5174574,"out":5242880,"type":"gzip"},{"file":"packs/assembly-3.bin","hash":"b5211fa582e30ff862be366acabfbd08fe1099e289bb944defd1cdc41d2cd5c6","length":379298,"out":396360,"type":"gzip"}]},"kosala":{"length":20417684,"chunks":[{"file":"packs/kosala-0.bin","hash":"2b1dbe5a596555e014637fe14cbb7ea79f777e86e8eea1f447fd0215661b24b2","length":4463667,"out":5242880,"type":"gzip"},{"file":"packs/kosala-1.bin","hash":"5b761882a21fb869d762c40bb988c824c75ad96ffe0ef6ec04426f6fad42adda","length":4467245,"out":5242880,"type":"gzip"},{"file":"packs/kosala-2.bin","hash":"68c46aec6780c3db615367846d48c9522502831f70d907c08ad70edd5015e380","length":5001299,"out":5242880,"type":"gzip"},{"file":"packs/kosala-3.bin","hash":"a9d16c1d24336eb4e57431a9a9b4a62c46730ee220a352d540129961f368e6f0","length":4027034,"out":4689044,"type":"gzip"}]},"dandaka":{"length":8951436,"chunks":[{"file":"packs/dandaka-0.bin","hash":"8ca3918e4b7c4db0a7627979b6727f43e3bc6e2416ac57dae794b22c6998b26e","length":4801545,"out":5242880,"type":"gzip"},{"file":"packs/dandaka-1.bin","hash":"55b439eb0fffb9d4a5d980a34e96d843d80b1febd5df5d39ba5037cb5ab59ad9","length":3242107,"out":3708556,"type":"gzip"}]}};
 const panel=document.getElementById('arrival');
 const line=document.getElementById('line');
 const fill=document.getElementById('fill');
@@ -85,8 +85,9 @@ function reportFailure(e){
   retry.hidden=false;
 }
 const loaded={};
-const tiers=['title','road','festival','assembly','kosala'];
-const chapters=[null,{},{},{},{}];
+const tiers=['title','road','festival','assembly','kosala','dandaka'];
+const chapters=tiers.map((_,i)=>i===0?null:{});
+const routes=[[],[1],[1,2],[1,2,3],[1,2,4],[1,2,4,5]];
 let game,needed=1;
 const delay=t=>new Promise(r=>setTimeout(r,t));
 async function checksum(data){
@@ -187,8 +188,7 @@ function warm(i){
 }
 window.mithilaRequest=n=>{
   needed=n;
-  const order=n===4?[1,2,4]:[1,2,3];
-  const unfinished=order.find(i=>i<=needed&&!chapters[i].mounted);
+  const unfinished=routes[needed].find(i=>!chapters[i].mounted);
   if(unfinished)warm(unfinished);
 };
 window.mithilaPack=i=>{
@@ -199,9 +199,10 @@ window.mithilaPack=i=>{
     game.copyToFS('/tmp/mithila-'+i+'.pck',section.bytes);
     section.mounted=true;
     section.bytes=null;
-    // Only the road and town packs are shared between the chapters.
-    // A direct start in Ayodhya skips the wedding and Janaka's court.
-    if(i<3)setTimeout(()=>warm(i===2&&needed===4?4:i+1),i<needed?0:550);
+    // Dandaka reuses the exile cast. Only a Mithila player needs the wedding.
+    const next=routes[needed].find(part=>!chapters[part].mounted);
+    if(next)warm(next);
+    else if(i<3)setTimeout(()=>{ if(needed===i)warm(i+1); },550);
     return 1;
   }
   if(!section.busy)warm(i);
