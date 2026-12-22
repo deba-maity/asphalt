@@ -17,6 +17,10 @@ function Invoke-FigureStudy([string]$Tool, [string[]]$Arguments) {
 }
 
 if (!$SkipMotion) {
+    $layout = Join-Path $PSScriptRoot 'vaidehi/verify_bake.gd'
+    $report = Join-Path $tools 'logs/vaidehi-verify.log'
+    Invoke-Godot $engine ($flags + @($layout)) $report
+    Get-Content -LiteralPath $report | Select-String 'Vaidehi'
     $labels = @()
     foreach ($case in @('listen','speech','interrupt')) {
         $label = "lilyface-$case"

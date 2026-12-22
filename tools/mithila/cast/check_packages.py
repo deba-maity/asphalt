@@ -39,6 +39,13 @@ def check(target):
             assert where(path)==TAG.index(group),path
             unpacked[path]=digest
         print(group,len(records),'entries')
+    # A direct departure or forest launch skips the assembly pack. Sita's
+    # shared portrait and its new UV atlas must already be in the festival.
+    head='mithila/space/art/sita-expressions.scn'
+    assert head in unpacked and TAG[where(head)]=='festival',head
+    for chart in ('sita-pigment','sita-scatter','sita-contact','vaidehi-normal'):
+        matches=[p for p in unpacked if p.startswith('.godot/imported/'+chart+'.webp-')]
+        assert len(matches)==1 and TAG[where(matches[0])]=='festival',matches
     # The final shot is shared with Mithila. A direct forest launch
     # mounts title, road, festival, Kosala and Dandaka, skipping assembly.
     thunder=[p for p in unpacked if p.startswith('.godot/imported/bow-thunder.ogg-')]
@@ -49,6 +56,7 @@ def check(target):
         assert len(hits)==1 and TAG[where(hits[0])] in ('road','festival'),(effect,hits)
     assert set(names)==other
     original=parse((released/'index.pck').read_bytes())
+    assert original[head][0]==(ROOT/'ramayana'/head).read_bytes(), 'Stale Sita expression scene'
     assert {key:item[1] for key,item in original.items()}==unpacked
     for path in original:
         assert not re.search(r'/(board|craft|business|rounds)\.gd[.c]', path), path

@@ -33,34 +33,41 @@ Take Rama and Lakshmana from `WORK/archers` and the other four characters from `
 
 ## Sita
 
-Rebuild from the neutral expression cage in `67985d4` and the two fitted costumes and skin atlas in `ae03f63`. Applying the sculpt to the shipped head a second time would move the mouth and eyes off their marks. The tools use Python with the packages in the figure notes, Blender 4.5 LTS and Godot. Run from the repository root in PowerShell. The commands in the first block write to the cache.
+The Vaidehi head is shared by Mithila, Ayodhya and Dandaka. Its source is the independent Blender surface in `02-Vaidehi.blend`. The tracked `tools/mithila/figure/vaidehi/head.npz` stores the game-resolution samples in sculpt millimetres, their original vertex indices, triangle layout, parameter coordinates and linear pigment. The private Blender source is only needed to resample the sculpt.
+
+Use Python with the packages in the figure notes, Godot and Blender 4.5 LTS for the studio check. Run from the repository root in PowerShell. Extract the fittings and the costumes from the same revision so the original neck and earring positions remain in register.
 
 ```powershell
-$w = 'tools/cache/sita-rebuild'
+$w = 'tools/cache/vaidehi-rebuild'
 $art = 'ramayana/mithila/space/art'
-$figure = 'tools/mithila/figure'
-New-Item -ItemType Directory -Force -Path "$w/cage","$w/tailor","$w/fit" | Out-Null
-git archive -o "$w/head.tar" 67985d4:ramayana/mithila/space/art sita-portrait.glb
-tar -xf "$w/head.tar" -C "$w/cage"
-git archive -o "$w/dress.tar" ae03f63:ramayana/mithila/space/art promise-videha.glb promise-bride.glb sita-pigment.webp
-tar -xf "$w/dress.tar" -C "$w/tailor"
-python "$figure/sita_court.py" --source "$w/cage" --costumes "$w/tailor" --output "$w/fit"
-if ($LASTEXITCODE) { throw 'Sita geometry failed' }
-$blender = 'tools/cache/blender/blender-4.5.16-windows-x64/blender.exe'
-foreach ($task in @("sita_complexion.py -- $w/tailor/sita-pigment.webp source_assets/ramayana/sita-painting.png $w/fit/sita-pigment.webp", "bridal_weave.py -- source_assets/ramayana/wedding-lotus.png $w/fit")) {
-    $result = Start-Process -FilePath $blender -ArgumentList "--background --factory-startup --threads 2 --python-exit-code 1 --python $figure/$task" -WindowStyle Hidden -PassThru -Wait
-    if ($result.ExitCode) { throw "Sita map failed $task" }
-}
+$figure = 'tools/mithila/figure/vaidehi'
+New-Item -ItemType Directory -Force -Path "$w/source","$w/fit" | Out-Null
+git archive -o "$w/source.tar" 7113428:ramayana/mithila/space/art sita-portrait.glb promise-videha.glb promise-bride.glb
+tar -xf "$w/source.tar" -C "$w/source"
+python "$figure/portrait.py" --source "$w/source" --output "$w/fit"
+if ($LASTEXITCODE) { throw 'Vaidehi fitting failed' }
 ```
 
-The original AI-generated portrait in `source_assets/ramayana/sita-painting.png` is the likeness and colour reference. The earlier front and profile plate in `source_assets/ramayana/sita-turn.png` helps establish the depth of the nose, lips and chin. `sita_court.py` fits the facial planes, eyelids, mouth lining and inner eye to a common volume. All 28 expressions share the same subdivision stencil and head-local coordinates. The gold hoop follows the moving nose pin.
-
-`sita_complexion.py` registers the two sides of the three-quarter painting separately to the facial UVs and bakes pigment in Blender. The iris, eyelid margins and mouth interior remain independent moving surfaces. `court_gold.py` and `temple_waves.py` fit the gold, jasmine and hairline to both costumes. The game loads the same head and expression library in Mithila, Ayodhya and Dandaka.
-
-After inspecting the results, install the three meshes and three textures, rebuild the expression data and silhouettes and test the rig. The lighting pass samples the court and wedding poses for Sita alone.
+To resample a local copy of the original Blender study, use the optional step below. The first script reads the original quad layout, restores the lip and eyelid openings, closes both poles and selects the denser rows at the lids and lips. If the sample count or order changes, update the identity check and the expected vertex count in `verify_bake.gd` after reviewing the new topology.
 
 ```powershell
-foreach ($asset in 'sita-portrait.glb','promise-videha.glb','promise-bride.glb','sita-pigment.webp','kumkum.webp','sita-veil-weave.webp') {
+$blender = 'tools/cache/blender/blender-4.5.16-windows-x64/blender.exe'
+$study = 'exports/Sita-Next/Designs/2/02-Vaidehi.blend'
+$job = Start-Process -FilePath $blender -WindowStyle Hidden -Wait -PassThru -ArgumentList @(
+    '--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
+    '--python',"$figure/vaidehi_extract.py",'--',$study,"$w/head.npz"
+)
+if ($job.ExitCode) { throw 'Sculpt extraction failed' }
+python "$figure/portrait.py" --grid "$w/head.npz" --source "$w/source" --output "$w/fit"
+if ($LASTEXITCODE) { throw 'Vaidehi fitting failed' }
+```
+
+`portrait.py` fits the crown under the veil, builds the eyes, eyelids and oral lining, registers the lobes and joins the head to the costume boundary. The input portrait supplies only the teeth, nose ornament, expression names and the location of the shared boundary. `vaidehi_motion.py` defines the new expressions in the same coordinate system as the sculpt. `vaidehi_skin.py` builds the UV atlas for the new topology. The two costumes remain at the source revision. The earlier `sita_court.py` and `sita_complexion.py` create a different head and atlas.
+
+Install the fitted files together. Regenerate both Web expressions and light transfer after geometry changes. The Web player uses the packed expression scene, and Windows loads the GLB directly.
+
+```powershell
+foreach ($asset in 'sita-portrait.glb','sita-pigment.webp','vaidehi-normal.webp') {
     Copy-Item -LiteralPath "$w/fit/$asset" -Destination $art -Force
 }
 & ./tools/mithila/figure/bake.ps1 -Roles @('sita')

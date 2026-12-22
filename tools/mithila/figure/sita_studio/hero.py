@@ -302,38 +302,16 @@ def portrait():
     skin.skin(0.211)
     base = skin.tex("sita-pigment.webp", -825, 70)
     uv = skin.uv(-1580, 420)
-    vec = skin.vec("SUBTRACT", uv, (0.5, 1.0 - 0.2373, 0), -1370, 420)
-    vec = skin.vec("DIVIDE", vec, (0.0043, 0.0049, 1), -1150, 420)
-    vec = skin.vec("LENGTH", vec, None, -950, 420)
-    scale = skin.node("Math", -738, 420, "Bindi radius")
-    scale.operation = "MULTIPLY"
-    scale.inputs[1].default_value = 0.5
-    skin.link(vec, scale.inputs[0])
-    mark = skin.ramp(
-        scale.outputs[0],
-        [
-            (0.0, (0.47, 0.012, 0.008)),
-            (0.442, (0.205, 0.006, 0.004)),
-            (0.5, (0.14, 0.006, 0.004)),
-            (0.537, (0.42, 0.108, 0.019)),
-            (0.57, (0.674, 0.28, 0.044)),
-            (0.611, (0.317, 0.104, 0.013)),
-        ],
-        -550,
-        680,
-    )
-    strength = skin.ramp(
-        scale.outputs[0], [(0.583, (1.0, 1.0, 1.0)), (0.633, (0.0, 0.0, 0.0))], -530, 375
-    )
+    # The new UV atlas already includes the vermilion, individual brow
+    # hairs and gold edging. Avoid a second mark on the old UV chart.
     # Moisture and rouge in the mouth UV patch, following the game material.
-    lip = skin.vec("SUBTRACT", uv, (0.5, 1.0 - 0.406, 0), -1390, -805)
-    lip = skin.vec("DIVIDE", lip, (0.05, 0.019, 1.0), -1170, -805)
+    lip = skin.vec("SUBTRACT", uv, (0.5, 1.0 - 0.675, 0), -1390, -805)
+    lip = skin.vec("DIVIDE", lip, (0.154, 0.042, 1.0), -1170, -805)
     lip = skin.vec("LENGTH", lip, None, -930, -805)
     lm = skin.ramp(
         lip, [(0.49, (1.0, 1.0, 1.0)), (0.77, (0.86, 0.86, 0.86)), (0.995, (0.0, 0.0, 0.0))], -665, -766
     )
-    paint = skin.mix(base, mark, strength, -220, 323)
-    pigment = skin.mix(paint, (1.084, 0.847, 0.838), lm, 10, 294, "MULTIPLY")
+    pigment = skin.mix(base, (1.084, 0.847, 0.838), lm, 10, 294, "MULTIPLY")
     skin.bs.location = (281.0, 283.0)
     skin.out.location = (638.0, 283.0)
     skin.input("Base Color", pigment)
@@ -351,11 +329,11 @@ def portrait():
         v = eye.vec(
             "SUBTRACT",
             v,
-            (0.26355 - side * 0.026 * 0.05628, 1.0 - (0.9324 + 0.049 * 0.05710), 0.0),
+            (0.26355, 1.0 - 0.9324, 0.0),
             -1540,
             230,
         )
-        v = eye.vec("MULTIPLY", v, (1.189 / 0.05628, 1.031 / 0.0571, 1.0), -1340, 230)
+        v = eye.vec("MULTIPLY", v, (1.173 / 0.05628, 1.0 / 0.0571, 1.0), -1340, 230)
         radius = eye.vec("LENGTH", v, None, -1130, 210)
         colours = eye.ramp(
             radius,
@@ -388,7 +366,8 @@ def portrait():
     lining = Surface("Sita 05 | Mouth lining", (0.091, 0.013, 0.009), 0.41, 0.0, 0.32)
     enamel = Surface("Sita 06 | Enamel", (0.555, 0.422, 0.324), 0.34, 0.0, 0.27)
     enamel.skin(0.26)
-    slots = [skin, *iris, brow, lid, lining, enamel, gold, pearl]
+    tongue = Surface("Sita 07 | Tongue", (0.206, 0.036, 0.030), 0.48, 0.0, 0.26)
+    slots = [skin, *iris, brow, lid, lining, enamel, gold, pearl, tongue]
     mesh = head.data
     mesh.materials.clear()
     for m in slots:
@@ -403,7 +382,9 @@ def portrait():
         u, v = uvs[face.loop_start]
         px, py, pz = pos[face.vertices[0]]
         slot = 0
-        if u < -1.72:
+        if u < -2.5:
+            slot = 9
+        elif u < -1.72:
             slot = 5
         elif u < -0.92:
             slot = 6
@@ -413,10 +394,8 @@ def portrait():
             slot = 4
         elif u < -0.1:
             slot = 3
-        elif v > 0.84 and pz > 0.07 and 0.18 < u < 0.35:
+        elif abs(v - 0.9324) < 0.05753 and abs(u - 0.26355) < 0.05641:
             slot = 1 if px < 0 else 2
-        elif v > 0.6 and 0.012 < pz < 0.058:
-            slot = 5
         face.material_index = slot
     report("portrait slots", np.bincount([f.material_index for f in mesh.polygons]))
 

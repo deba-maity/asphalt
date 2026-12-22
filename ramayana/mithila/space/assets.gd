@@ -93,7 +93,7 @@ static func files(identity: String,scene: String) -> Array[String]:
 	if identity=="sita":
 		var dress:="bride" if scene=="wedding" else "videha"
 		return [BASE+"promise-"+dress+".glb",BASE+("sita-expressions.scn" if OS.has_feature("web") else "sita-portrait.glb"),BASE+"sita-pigment.webp",
-			ACTORS+"sita-normal.webp",BASE+"sita-scatter.webp",BASE+"sita-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI,VEIL]
+			BASE+"vaidehi-normal.webp",BASE+"sita-scatter.webp",BASE+"sita-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI,VEIL]
 	var name:=identity
 	var portrait: String=identity
 	var body:=BASE+"promise-"+name+".glb"

@@ -17,7 +17,7 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 	face.set_shader_parameter("likeness",Vector4(.105,.045,-.093,-.015))
 	if role=="sita":
 		face.set_shader_parameter("princess",true)
-		face.set_shader_parameter("corneal_centre",Vector3(.0305,.0943,.082))
+		face.set_shader_parameter("corneal_centre",Vector3(.0307,.0943,.084))
 		face.set_shader_parameter("eye_radius_scale",1.0)
 	head.material_override=face
 	for piece:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):

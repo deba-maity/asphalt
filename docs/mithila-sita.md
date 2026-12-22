@@ -23,8 +23,8 @@ The same face appears in the court, the wedding, Ayodhya and the forest. The cou
 
 The game reads the exported assets directly. Use the environment in [the figure notes](mithila-figures.md). The [rebuild recipe](mithila-rebuild.md#sita) lists the clean inputs for the face and both costumes. A general cast rebuild overwrites the fitted models.
 
-1. Build the head and both outfits with `sita_court.py` and the two Blender texture bakes in the recipe. The sculpt fits all 28 poses. It preserves the eyelid rims and mouth lining while subdividing the cheeks, nose, jaw and chin. The bridal and court outfits use the same head. Run `bake.ps1 -Roles @('sita')` after installing the three GLBs and their textures.
-2. Run `./tools/mithila/figure/check_silk.ps1` to replay the listening, speech and interrupted lines at six frame rates. The script records the expression weights after the final pose. It checks the added triangles for inversions and probes the ring for contact against the animated cheek. The tests cover the sampled performances.
+1. Use the [Vaidehi recipe](mithila-rebuild.md#sita). The game samples the independent Blender sculpt at 18,999 points. The complete portrait contains 23,614 vertices including the UV cut, throat, ears, eyes, mouth and ornament. It has 28 new shape keys under the existing channel names. Keep the fitted body files from the same source revision.
+2. Run `./tools/mithila/figure/check_silk.ps1` to compare the Windows and Web meshes, UVs and all 28 expression displacements. The test then captures Sita listening, speaking and stopping mid-line at six frame rates. It verifies the fitted surface against the Blender samples, the costume joins, lip separation, blink closure, triangle orientation and moving nose ring. These checks cover the sampled performances.
 3. To regenerate directional light and contact after changing the meshes, run `./tools/mithila/figure/check_silk.ps1 -BakeLight -SkipMotion -SitaOnly`. The full-resolution lighting pass uses the offline ray tracer and can take over an hour. Sita uses a 1536-pixel face map and 1280-pixel body map. Only the finished textures ship.
 
 ## Rehearsal and checks
