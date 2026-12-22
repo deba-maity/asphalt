@@ -19,9 +19,10 @@ def match_sculpt(g):
     from study import PIVOT
     folder = Path(__file__).resolve().parent/'vaidehi'
     sys.path.insert(0, str(folder))
-    from portrait import rig
+    from portrait import rig, lower_face
     with np.load(folder/'head.npz') as grid:
-        expected = rig(grid['p'].astype(float))*.001
+        p = grid['p'].astype(float)
+        expected = (rig(p)+lower_face(p, grid['q'], grid['theta']))*.001
     assert len(expected) == 18999
     gap = np.linalg.norm(g.p[:len(expected)]-expected, axis=1)
     assert gap.max() < 1.e-7, 'Head differs from the fitted Blender sample'
@@ -145,6 +146,19 @@ def check_lips(g, dp, names, mix, skin):
     distance, _ = cKDTree(g.p[np.unique(skin)]).query(g.p[lining])
     upper, lower = np.split(lining[distance < 1.e-7], 2)
     assert len(upper) > 20 and np.max(abs(g.p[upper, 0]-g.p[lower, 0])) < .0005
+    # Check that both returns meet the back wall and side caps at rest
+    # and throughout every channel. Independent normals need duplicate
+    # vertices, but their positions must follow the same lip landmarks.
+    front_top, back_top, front_base, back_base = np.split(lining, 4)
+    assert np.array_equal(upper, front_top) and np.array_equal(lower, front_base)
+    rear = np.flatnonzero(np.isclose(g.uv[:, 0], -2.1))
+    attach = np.r_[back_base, back_top, lower[0], back_base[0], back_top[0],
+                   lower[-1], back_top[-1], back_base[-1]]
+    assert np.array_equal(g.p[rear], g.p[attach]), 'Detached oral lining'
+    assert np.array_equal(dp[:, rear], dp[:, attach]), 'Oral lining slips during speech'
+    tips = np.array([0, -1])
+    assert np.allclose(g.p[upper[tips]], g.p[lower[tips]], atol=1.e-6)
+    assert np.max(abs(dp[:, upper[tips]]-dp[:, lower[tips]])) < 1.e-6
     rest = g.p[upper, 1]-g.p[lower, 1]
     motion = dp[:, upper, 1]-dp[:, lower, 1]
     assert (rest+motion[names.index('Mouth10')]).max() > .012, 'Missing open vowel'

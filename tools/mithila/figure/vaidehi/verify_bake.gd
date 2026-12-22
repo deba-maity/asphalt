@@ -24,7 +24,7 @@ func compare(desktop: ArrayMesh, web: ArrayMesh) -> String:
 	var b := web.surface_get_arrays(0)
 	var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var n := p.size()
-	if n != 23614 or b[Mesh.ARRAY_VERTEX] != p or a[Mesh.ARRAY_INDEX] != b[Mesh.ARRAY_INDEX]:
+	if n != 24195 or b[Mesh.ARRAY_VERTEX] != p or a[Mesh.ARRAY_INDEX] != b[Mesh.ARRAY_INDEX]:
 		return "The Web and Windows rest meshes do not match the Vaidehi head"
 	if a[Mesh.ARRAY_TEX_UV] != b[Mesh.ARRAY_TEX_UV]:
 		return "The Web head has a different UV atlas"

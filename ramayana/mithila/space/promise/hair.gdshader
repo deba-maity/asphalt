@@ -199,7 +199,7 @@ void fragment() {
 		part*=smoothstep(.49,.949,COLOR.g);
 		float warmth=.88+.24*grain.r+.56*fibres;
 		vec3 scalp=vec3(.561,.311,.176)*(.79+.27*warmth);
-		base=mix(base+vec3(.036,.021,.008)*warmth,scalp,part);
+		base=mix(base+vec3(.011,.006,.004)*warmth,scalp,part);
 		// Keep broad highlights but compress bright edge reflections
 		// on locks that only cover a fraction of a screen pixel.
 		// A ribbon of sky across the curved crown breaks into smaller
@@ -207,11 +207,21 @@ void fragment() {
 		float curve=dot(t,normalize(v+key));
 		float sweep=exp2(-28.*curve*curve)*smoothstep(-.53,.63,light);
 		float threads=.64+.56*grain.r+.93*fibres;
-		gloss+=vec3(.172,.142,.137)*sweep*threads;
-		base+=vec3(.039,.024,.013)*smoothstep(-.17,.48,n.y)*threads;
+		gloss+=vec3(.097,.087,.105)*sweep*threads;
+		base+=vec3(.021,.012,.009)*smoothstep(-.17,.48,n.y)*threads;
 		vec3 cuticle=gloss*vec3(1.14,1.025,.952);
-		gloss=cuticle*(1.17-.93*part)/(vec3(1.)+.96*cuticle);
-		fringe*=vec3(.745,.799,.843);
+		gloss=cuticle*(.92-.68*part)/(vec3(1.)+1.74*cuticle);
+		fringe*=vec3(.64,.68,.78);
+		// The inside of each overlapping lock reflects the adjoining hair.
+		// Limit the darkest grooves so the fringe reads as one hairline.
+		float coat=smoothstep(.10,.71,COLOR.r);
+		veil=mix(veil,.61+.33*veil,.76*coat);
+		shell=.32+.68*shell;
+		root=.56+.49*root;
+		base=mix(base,vec3(.067,.048,.049)*(.8+.37*grain.r),.38*(1.-part));
+		gloss*=vec3(.83,.82,.84);
+		gloss+=vec3(.013,.014,.019)*sweep*coat;
+		crown*=.75;
 	}
 	ALBEDO=incident*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r);
 }

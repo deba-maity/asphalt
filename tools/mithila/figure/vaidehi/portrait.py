@@ -17,6 +17,7 @@ from surface import Tracer
 from vaidehi_motion import deltas, jaw
 from vaidehi_skin import bake, relief
 from vaidehi_ears import ears, tint
+from vaidehi_contour import lower_face
 
 
 def rig(p):
@@ -111,6 +112,7 @@ def skin(head, src):
     movement = deltas(p, q, th, upper, head.names)
     points = rig(p)
     dp = np.stack([rig(p+a)-points for a in movement])
+    points += lower_face(p, q, th)
     n = normals(points, f)
     dn = np.stack([normals(points+a, f)-n for a in dp])
     # Duplicate only the meridian underneath the hair. Keep matching
@@ -198,6 +200,54 @@ def eyes(head, side):
     head.add('eye '+str(side), p, f, uv, motions)
 
 
+def lashes(head, base, rim, travel, side, top):
+    """Two rows of swept, tapered lashes bound to the moving lid margins."""
+    # Each strand follows a single material point on the wet line. Interpolate
+    # between samples so none of the tips has to slide during a blink.
+    rng = np.random.default_rng(1553+side+3*int(top))
+    count = 52 if top else 24
+    t = (np.arange(count)+rng.uniform(.16, .84, count))/count
+    t = (.038+.954*t) if top else (.13+.80*t)
+    x = np.abs(base[:, 0])
+    u = np.interp(16.+31.*t, x, np.arange(len(x)))
+    j = np.minimum(u.astype(int), len(x)-2)
+    w = (u-j)[:, None]
+    roots = base+rim*(.82 if top else .68)
+    origin = roots[j]*(1.-w)+roots[j+1]*w
+    moves = travel[:, j]*(1.-w)+travel[:, j+1]*w
+
+    v = 2.*t-1.
+    # Lash roots leave the lid almost horizontally before curling upward.
+    length = rng.uniform(4.45, 7.35, count)*(.59+.41*np.cos(v-.4))
+    length *= smooth(t, .01, .25)*smooth(t, 1.065, .91)
+    if not top:
+        length *= .51
+    spread = .36+.37*v+rng.uniform(-.17, .18, count)
+    curl = rng.uniform(.50, .75, count)*(1.-.54*np.maximum(v, 0.))
+    pitch = rng.uniform(-.14, .04, count)
+    if not top:
+        pitch, curl = rng.uniform(.24, .36, count), .36
+    width = rng.uniform(.116, .207, count) if top else rng.uniform(.069, .113, count)
+    direction = 1. if top else -1.
+    def path(s, edge):
+        dx = side*length*s*spread+width*edge
+        dy = direction*length*s*(pitch+s*curl)
+        dz = .13+.54*length*np.sin(1.84*s)
+        return origin+np.stack([dx, dy, dz], axis=1)
+
+    shafts = np.stack([path(0., -1.), path(0., 1.), path(.53, -.6),
+                       path(.53, .6), path(1., 0.)], axis=1)
+    indices = np.array([[0, 1, 3], [0, 3, 2], [2, 3, 4]])
+    if not top:
+        indices = indices[:, ::-1]
+    f = (np.arange(count)[:, None, None]*5+indices).reshape(-1, 3)
+    opacity = [.97, .97, .88, .88, .46] if top else [.48, .48, .38, .38, .12]
+    uv = np.tile(np.column_stack([np.full(5, -.28), opacity]), (count, 1))
+    vertices = shafts.reshape(-1, 3)
+    head.add('lashes %s %s'%(side, top), vertices, f, uv, moves.repeat(5, axis=1),
+             n=normals(vertices, f))
+
+
 def edges(head, p, dp, q, th, upper):
     # The wet line, lash fans and oral lining grow out of the two open
     # boundary loops and share every movement of their attachment points.
@@ -216,40 +266,41 @@ def edges(head, p, dp, q, th, upper):
             color = np.repeat([.32,.66,.85] if top else [.34,.53,.74], len(ids))
             uv = np.c_[np.full(len(layer), -.24 if top else -.53), color]
             head.add('lid %s %s'%(side,top), layer, idx, uv, np.tile(dp[:,ids], (1,3,1)))
-            if not top:
-                continue
-            # Slender triangular fans. A low shared base avoids glints from
-            # disconnected lash cards in a blinking close-up.
-            t = progress
-            rise = (.88+.21*np.cos(t*65.)+1.05*t)*curve
-            fan = np.c_[side*(t-.24)*2.45*curve, rise, (1.7+t)*curve]
-            tip = base+rim+fan
-            a = np.arange(len(t)-1)
-            strips = np.stack([base[a], base[a+1]+rim[a+1]*.64, tip[a]],1)
-            ff = np.arange(strips.size//3).reshape(-1,3)
-            if side<0:
-                ff = ff[:,::-1]
-            uv = np.tile([[-.24,.90],[-.24,.83],[-.24,.68]], (len(a), 1))
-            attachment = np.stack([ids[a], ids[a+1], ids[a]],1).ravel()
-            head.add('lash '+str(side), strips.reshape(-1,3), ff, uv, dp[:,attachment])
+            lashes(head, base, rim, dp[:, ids], side, top)
 
+    # Continue the two lip borders into the mouth, with normals facing
+    # the inside of the chamber. Share displacements with the lips all
+    # the way back so the corners stay closed when speaking in profile.
+    aperture = (q == -61.) & (abs(th) < .49)
+    returns = []
+    anchors = []
     for top in (True, False):
-        ids = np.flatnonzero((q == -61.) & (upper == top) & (abs(th)<.49))
+        ids = np.flatnonzero(aperture & (upper == top))
         base = p[ids]
         behind = base.copy()
-        behind[:,2] -= 17.
-        behind[:,1] += 4. if top else -3.
+        # The central vault leaves the animated tongue and incisors visible.
+        behind[:, 2] -= 17.+8.*smooth(abs(base[:, 0]), 18., 8.)
+        behind[:, 1] += 4. if top else -3.
+        returns.append(behind)
+        anchors.append(ids)
         layer = np.vstack((base, behind))
-        f = faces(np.arange(len(layer)).reshape(2,-1), reverse=not top)
-        head.add('lining '+str(top), layer, f, np.tile([-2.,0.], (len(layer),1)),
-                 np.tile(dp[:,ids], (1,2,1)))
-    # A dark, recessed oral cavity stays behind the teeth as the jaw opens.
-    x,y = np.meshgrid(np.linspace(-26,26,21), np.linspace(12.,48.,7))
-    shell = np.stack((x,y,85.-.033*x*x),-1).reshape(-1,3)
-    lower = smooth(shell[:,1], 40., 24.)
-    moves = jaw(head.names)[:,None,[0,2,1]]*lower[None,:,None]
-    head.add('palate', shell, faces(np.arange(x.size).reshape(x.shape)),
-             np.tile([-2.,0.], (len(shell),1)), moves)
+        f = faces(np.arange(len(layer)).reshape(2, -1), reverse=top)
+        head.add('lining '+str(top), layer, f, np.tile([-2., 0.], (len(layer), 1)),
+                 np.tile(dp[:, ids], (1, 2, 1)))
+
+    # Separate edge normals for the back and sides. Both lip curves
+    # already share their endpoints on the sculpt.
+    high, low = anchors
+    upper_wall, lower_wall = returns
+    shell = np.vstack([lower_wall, upper_wall])
+    rear = faces(np.arange(len(shell)).reshape(2, -1))
+    left = np.stack([p[low[0]], lower_wall[0], upper_wall[0]])
+    right = np.stack([p[low[-1]], upper_wall[-1], lower_wall[-1]])
+    ends = len(shell)+np.arange(6).reshape(2, 3)
+    shell = np.vstack([shell, left, right])
+    ids = np.r_[low, high, low[0], low[0], high[0], low[-1], high[-1], low[-1]]
+    head.add('palate', shell, np.vstack([rear, ends]),
+             np.tile([-2.1, 0.], (len(shell), 1)), dp[:, ids])
 
 
 def tongue(head):

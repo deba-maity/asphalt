@@ -20,21 +20,21 @@ def _bell(x, width):
 # Columns give mandibular drop, separation below the lip line, upper lip
 # lift, lateral stretch (negative for rounding), projection and corner lift.
 _MOUTH = {
-    'Mouth01': ( 0.0,  0.0, 0.0, -1.3,  0.40, .00),   # p b m
-    'Mouth02': ( 1.1,  0.6, 2.5,  0.5, -0.55, .10),   # f v
-    'Mouth03': ( 3.2,  3.4, 2.3,  1.1,  0.20, .20),   # th
-    'Mouth04': ( 6.9,  7.2, 2.0,  1.2, -0.25, .20),   # t d
-    'Mouth05': ( 5.7,  5.7, 1.3,  0.6, -0.15, .00),   # k g ng
-    'Mouth06': ( 3.9,  4.2, 1.8, -4.4,  3.00, .10),   # sh ch j
-    'Mouth07': ( 1.2,  1.9, 1.8,  3.6, -0.55, .60),   # s z
-    'Mouth08': ( 4.2,  4.5, 1.9,  1.0,  0.10, .30),   # n l
-    'Mouth09': ( 3.6,  3.8, 1.1, -2.8,  1.85, .00),   # r
-    'Mouth10': (13.6, 16.5, 2.6,  0.5, -0.30, .00),   # a
-    'Mouth11': ( 6.2,  6.7, 2.1,  2.7, -0.55, .60),   # e
-    'Mouth12': ( 3.4,  3.9, 2.6,  4.1, -0.85, .90),   # i
-    'Mouth13': ( 9.1, 10.9, 1.4, -6.3,  3.75, .00),   # o
-    'Mouth14': ( 2.4,  3.0, 0.8, -7.6,  4.25, .00),   # u w
-    'Breath':  ( 1.8,  1.9, 0.1,  0.0,  0.00, .00),
+    'Mouth01': ( 0.0,  0.0, 0.0, -0.8,  0.55, .00),   # p b m
+    'Mouth02': ( 1.1,  0.5, 1.9,  0.4, -0.24, .08),   # f v
+    'Mouth03': ( 3.2,  3.0, 1.8,  0.6,  0.34, .08),   # th
+    'Mouth04': ( 6.9,  6.2, 1.5,  0.7,  0.10, .10),   # t d
+    'Mouth05': ( 5.7,  5.1, 1.1,  0.4,  0.12, .00),   # k g ng
+    'Mouth06': ( 3.9,  3.6, 1.3, -3.6,  2.80, .06),   # sh ch j
+    'Mouth07': ( 1.2,  1.5, 1.4,  2.3, -0.20, .24),   # s z
+    'Mouth08': ( 4.2,  4.0, 1.4,  0.8,  0.23, .14),   # n l
+    'Mouth09': ( 3.6,  3.4, 0.9, -2.3,  1.86, .00),   # r
+    'Mouth10': (13.6, 13.3, 1.7,  0.2,  0.32, .00),   # a
+    'Mouth11': ( 6.2,  5.8, 1.5,  1.7, -0.12, .22),   # e
+    'Mouth12': ( 3.4,  3.4, 1.9,  2.7, -0.40, .38),   # i
+    'Mouth13': ( 9.1,  9.1, 1.2, -5.9,  3.65, -.42),   # o
+    'Mouth14': ( 2.4,  2.6, 0.8, -6.8,  4.10, -.24),   # u w
+    'Breath':  ( 1.8,  0.2, 0.0,  0.0,  0.00, .00),
 }
 
 
@@ -64,32 +64,43 @@ def deltas(p, q, theta, upper, names):
         v[:, 1] += dd
         v[:, 2] += dz
 
-    # Lower jaw under the chin turns back toward the joint. The maxilla
-    # stays fixed. Let both corners follow the nearby cheek continuously,
-    # moving the middle of the lower lip with the teeth underneath.
+    # Keep the lip seal continuous at the corners. The inner aperture
+    # follows the vowel. Tissues over the teeth follow a broader arc, so
+    # the jaw can turn without dragging down the sides of the upper lip.
     distance = q+61.
     top = (distance > 0.) | ((distance == 0.) & upper)
     radius = 53.24762718*longitude
     u = radius/25.25
-    split = front*np.maximum(1.-u*u, 0.)**1.35
-    oral = split*_ramp(abs(distance), 19., 1.)
+    split = front*np.maximum(1.-u**2.28, 0.)**2.12*_ramp(u, .995, .70)
+    oral = split*_ramp(abs(distance), 20., 2.)
+    seal = front*_ramp(radius, 33., 8.)*_ramp(abs(distance), 23., 1.)
     hinge = _ramp(d, -41., 83.)*_ramp(z, -34., -77.)
-    vertical = hinge*(1.-oral)
-    setback = hinge*np.clip((20.+z)/145., -.55, 0.)*(1.-oral)
-    spread = front*_bell(distance, 13.)*_ramp(radius, 52., 25.)
+    vertical = hinge*(1.-seal)
+    setback = vertical*np.clip((20.+z)/145., -.55, 0.)
+    spread = front*_bell(distance, 14.)*_ramp(radius, 52., 23.)
     lateral = spread*np.sin(np.minimum(1., radius/22.)*np.pi*.5)*np.sign(theta)
     barrel = front*_bell(distance, 11.)*_bell(radius, 24.)
-    corner = front*_bell(radius-25., 14.)*_bell(distance, 13.)
+    corner = front*_bell(radius-24., 16.)*_bell(distance, 16.)
+
+    # Roll the vermilion out from the contact line, retaining the upper
+    # bow and the lower pad as she releases a syllable into a smile.
+    volume = front*_bell(radius, 18.)*_bell(distance, 10.)
+    roll = volume*distance/4.30
+    curl = volume*(.36+.40*_bell(abs(distance)-3.2, 2.8))
     for key, (drop, part, lift, width, pout, rise) in _MOUTH.items():
         dz = -drop*vertical+oral*np.where(top, lift, -part)+rise*corner
-        dd = drop*(setback-.267*oral*(~top))+pout*barrel
+        dd = drop*(setback-.247*oral*(~top))+pout*barrel
         if key == 'Mouth01':
-            # A bilabial contact slightly compresses both lip rolls.
-            dz -= .90*np.tanh(distance/4.)*barrel
-            dd -= .45*barrel
-        if key == 'Mouth02':
+            # A bilabial contact compresses both rolls before release.
+            dz -= .32*np.tanh(distance/4.)*barrel
+            dd -= .28*barrel
+        elif key == 'Mouth02':
             # The lower lip tucks under the upper incisors.
-            dd -= 2.2*oral*(~top)
+            dd -= 2.1*oral*(~top)
+        else:
+            strength = .28 if key == 'Breath' else .59
+            dz += strength*roll
+            dd += strength*curl
         add(key, width*lateral, dd, dz)
     ala = _bell(a-13., 6.)*_bell(z+31., 5.)*front
     add('Breath', .65*side*ala, .25*ala, .24*ala)
@@ -149,24 +160,28 @@ def deltas(p, q, theta, upper, names):
     add('LookUp', dz=.56*full)
     add('LookDown', dz=-.39*full)
 
-    # Cheek lift continues down into the corner of the lip. Use the grid
-    # coordinate at the oral seam so upper and lower rolls move together.
-    cheek = front*_bell(a-40., 17.)*_bell(z+26., 18.)*_ramp(z, -6., -15.)
-    crease = front*_bell(radius-24., 5.)*_bell(distance-6., 9.)
-    chin = front*_bell(radius, 21.)*_bell(distance+18., 9.)
-    for key, pull, lift, pad in (
-        ('Smile',    3.7,  5.4, 1.),
-        ('Welcome',  1.9,  2.6, .52),
-        ('Concern', -.53, -1.8, .09),
-        ('Loss',    -.98, -3.5, .14),
-        ('Steady',  -.43,  -.8, .04),
-        ('Squint',   .11,   .2, .52),
+    # Let the cheek carry the smile while the lip seal keeps its shape.
+    # The sculpt already has a slight lift. In the vow both Welcome and
+    # Smile act at once, and Squint adds a smaller malar movement.
+    cheek = front*_bell(a-37., 18.)*_bell(z+28., 18.)*_ramp(z, -6., -15.)
+    crease = front*_bell(radius-26., 7.)*_bell(distance-5., 11.)
+    chin = front*_bell(radius, 21.)*_bell(distance+18., 10.)
+    asymmetry = np.tanh(x/15.)
+    arch = _ramp(radius, 2., 26.)
+    lift_field = (.37+.63*arch)*front*_bell(distance, 16.)*_ramp(radius, 46., 25.)
+    for key, pull, lift, pad, fullness in (
+        ('Smile',    1.62,  2.72, 1.00, .93),
+        ('Welcome',   .74,  1.04,  .59, .84),
+        ('Concern',  -.40, -1.37,  .10, .27),
+        ('Loss',     -.79, -3.30,  .14, .23),
+        ('Steady',   -.34,  -.77,  .05, .24),
+        ('Squint',    .07,   .12,  .38, .09),
     ):
-        draw = corner*(1.-.13*side)
-        dx = np.tanh(x/13.)*(pull*draw+.93*pad*cheek)
-        dd = -.49*pull*draw+pad*(1.5*cheek-.81*crease)
-        dz = lift*draw+pad*(2.65*cheek+.33*chin)
-        add(key, dx, dd, dz)
+        draw = corner*(1.-.052*asymmetry)
+        dx = asymmetry*(pull*draw+.77*pad*cheek)
+        dd = -.31*pull*draw+pad*(1.21*cheek-.38*crease)+fullness*curl
+        dz = lift*lift_field*(1.-.074*asymmetry)+pad*(2.51*cheek+.28*chin)
+        add(key, dx, dd, dz+fullness*roll)
     add('Loss', dd=.88*chin+.49*barrel, dz=.93*chin)
     add('Concern', dd=.34*chin, dz=.41*chin)
     add('Steady', dd=-.66*barrel, dz=-.50*np.tanh(distance/4.)*barrel)
