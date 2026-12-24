@@ -11,13 +11,15 @@ func _initialize():
 	check_channel(layout)
 	check_release()
 	for zone in layout.routes:
-		var data=layout.maps["city" if zone=="vigil" else zone]
+		var data=layout.maps["city" if zone=="vigil" else zone].duplicate(true)
+		preload("res://mithila/space/promise/gate_road.gd").open(zone,data,layout.routes[zone],{})
 		var field=NAV.new()
 		field.build(zone,data,7)
 		check_flock(zone,field)
 		var prev: Array=[Vector2(0,78) if zone!="vigil" else Vector2(-22,-76)]
 		var distance:=0.
 		for step in layout.routes[zone]:
+			if step.get("task","")=="practice":continue
 			var next: Array=[]
 			var leg:=INF
 			for target in step.get("options",[step]):

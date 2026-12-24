@@ -5,9 +5,17 @@ const ACTOR=preload("res://mithila/space/performer.gd")
 const CREST=preload("res://mithila/space/promise/crest.gd")
 const FILES=preload("res://mithila/space/assets.gd")
 const BOW=preload("res://scripts/ceremonial_bow.gd")
-const START:=2.11
-const CHANGE:=4.97
-const END:=8.33
+const START:=1.327
+const CHANGE:=3.981
+const END:=7.076
+const TIDY:=8.661
+var hand:=preload("res://mithila/space/kosala/grip.gd").new()
+var stance_body:=preload("res://mithila/space/kosala/family.gd").new()
+var attendance:={}
+var court_position:Transform3D
+var stood:=false
+var in_hand:=false
+var contact:=.0
 var contender:ACTOR
 var rig:Skeleton3D
 var crowns:Array[MeshInstance3D]=[]
@@ -63,7 +71,10 @@ func prepare(view,cache:Dictionary) -> void:
 
 func change(view,which:int) -> void:
 	if take==which:return
+	clear_king(view)
 	take=which
+	view.bow_table.powder(-1.)
+	view.bow_table.shift(.0)
 	var present:=which<0
 	view.figure_root.visible=present
 	view.staff.visible=present
@@ -75,6 +86,7 @@ func change(view,which:int) -> void:
 		view.public_gallery.alarm=-2.
 		view.public_gallery.remember(-1.)
 		return
+	if which==2:return
 	contender.face_acting.cue()
 	var second:=which==1
 	contender.portrait.scale=Vector3(1.089,.967,1.036) if second else Vector3(.967,1.031,.987)
@@ -178,20 +190,81 @@ func act(t:float,dt:float) -> void:
 	face.submit()
 	eyes=contender.eye_position()
 
+# Janaka stays with the unmoved bow for a moment after the last
+# prince backs away. The same tassel stays under his fingers as it turns.
+func clear_king(view) -> void:
+	hand.restore()
+	stance_body.restore()
+	if not stood:return
+	for key:String in view.actors:view.actors[key].visible=attendance[key]
+	view.actors.janaka.transform=court_position
+	view.actors.janaka.face_acting.cue()
+	attendance.clear()
+	stood=false
+
+func attend(story,t:float,dt:float) -> void:
+	var view=story.view
+	var king=view.actors.janaka
+	var table=view.bow_table
+	change(view,2)
+	hand.restore()
+	stance_body.restore()
+	if not stood:
+		for key:String in view.actors:
+			attendance[key]=view.actors[key].visible
+			view.actors[key].visible=key=="janaka"
+		court_position=king.transform
+		stood=true
+		view.figure_root.show()
+		view.staff.hide()
+		contender.hide()
+		patch.hide()
+		view.public_gallery.alarm=-2.
+		view.public_gallery.remember(3.)
+	var near:Vector3=table.right_tip
+	king.position=near+Vector3(-.079,-near.y,-.464)
+	king.rotation.y=.06
+	var hand_in:=smoothstep(.0,.391,t)*(1.-smoothstep(.993,1.457,t))
+	var straighten:=smoothstep(.428,.938,t)
+	table.shift(1.-straighten)
+	var target:Vector3=table.tassel()
+	var lean:=smoothstep(.0,.479,t)*(1.-smoothstep(1.08,1.621,t))
+	king.acting(king.rest_clip,dt,t,t,{},.0,"resolve",target,true)
+	var limbs=stance_body.body(king)
+	limbs.lower(.868,.439+.269*lean,true,false,.047)
+	limbs.bend("neck_01",-.291)
+	limbs.bend("Head",-.217)
+	var touching:float=hand.touch(king,true,target,Vector3.RIGHT,Vector3(.18,-.51,.976),hand_in,.548)
+	if hand_in>.99:
+		contact=maxf(contact,touching)
+		in_hand=true
+	view.sync_shadow("janaka")
+	# Start on the corner, then include Janaka's face as he releases it.
+	var ease:=smoothstep(.936,1.523,t)
+	var eye:=near+Vector3(.562,.203,.161).lerp(Vector3(.721,.473,1.187),ease)
+	var focus:Vector3=target.lerp(king.eye_position(),.075+.658*ease)
+	story.frame_performance(14,eye,focus,29.71+8.727*ease,dt,false)
+	story.court_glass.rack(view,focus,.543)
+
 func play(story,dt:float) -> bool:
 	var view=story.view
 	var clock:float=story.clock
-	if story.line_index!=0 or clock<START or clock>=END or view.manual_camera:
+	if story.line_index!=0 or clock<START or clock>=TIDY or view.manual_camera:
 		change(view,-1)
 		return false
 	view.orbit_input(dt)
 	if view.manual_camera:
 		change(view,-1)
 		return false
+	if clock>=END:
+		attend(story,clock-END,dt)
+		return true
 	var second:=clock>=CHANGE
 	var t:=clock-(CHANGE if second else START)
 	change(view,1 if second else 0)
 	act(t,dt)
+	view.bow_table.powder(t-.79 if not second else -1.)
+	view.bow_table.shift(.25+.75*smoothstep(1.618,2.11,t) if second else .25*smoothstep(1.41,1.793,t))
 	view.public_gallery.alarm=t-(2.16 if second else 1.67)
 	view.public_gallery.remember(t)
 	if view.quality==0:shadow.sample(contender.position)
@@ -203,6 +276,10 @@ func play(story,dt:float) -> bool:
 	eye+=Vector3(.35 if second else -.22,.48,-.46)*out
 	var center:=anchor.lerp(eyes,.47+.08*out)+Vector3.UP*.055
 	var lens:=38.-4.*force+3.*out
+	if not second:
+		var down:=smoothstep(.58,.98,t)*(1.-smoothstep(1.534,1.963,t))
+		center.y-=.331*down
+		lens+=15.2*down
 	story.frame_performance(12+take,eye,center,lens,dt,false)
 	story.court_glass.rack(view,center,.69)
 	return true

@@ -6,6 +6,8 @@ render_mode unshaded, cull_back;
 
 uniform bool chased = false;
 uniform bool set_stones = false;
+uniform bool janaki_metal = false;
+uniform int ceremony_item=0;
 uniform bool plait_flowers = false;
 uniform bool separate_pendant = false;
 uniform vec3 jewel_tone = vec3(.019,.339,.239);
@@ -130,8 +132,115 @@ void fragment() {
 			vec3 calyx=vec3(.085,.254,.116)*(.57+.43*diffuse);
 			vec3 rose=mix(vec3(.437,.034,.068),vec3(.942,.243,.293),diffuse);
 			room=mix(mix(ivory,calyx,step(4.5,gem)),rose,step(5.5,gem))+.061*light;
+            if(janaki_metal){
+                // The roots of the petals can shelter one another even when
+                // the entire braid is on the sunlit side of the head.
+                float openness=clamp(COLOR.g,.0,1.);
+                float tip=smoothstep(.0,.88,(.12235+UV.y+gem)/.054);
+                float day=clamp(.377+.63*dot(n,normalize(eye-.456*INV_VIEW_MATRIX[0].xyz+.659*INV_VIEW_MATRIX[1].xyz)),0.,1.);
+                float glancing=pow(1.-nv,2.);
+                float fold=.712+.288*day;
+                if(gem>5.5){
+                    vec3 madder=mix(vec3(.354,.011,.042),vec3(.996,.187,.232),tip*fold);
+                    float thread=sin(51.23*UV.x+.92*tip);
+                    float edge_glow=glancing*smoothstep(.21,.997,tip);
+                    room=madder*(.621+.41*day)*(.93+.14*openness);
+                    room+=vec3(.331,.116,.093)*edge_glow+.031*thread*tip;
+                }else if(gem<4.5){
+                    room*=.81+.19*tip;
+                    room+=vec3(.11,.073,.045)*day;
+                }
+                room*=vec3(.409,.311,.271)+vec3(.612,.708,.735)*openness;
+            }
 		}
-		room*=.18+.82*COLOR.r;
+		if(janaki_metal && gem<3.5){
+            vec3 frame_x=INV_VIEW_MATRIX[0].xyz;
+            vec3 frame_y=INV_VIEW_MATRIX[1].xyz;
+            vec3 window_dir=normalize(eye-frame_x*.67+frame_y*.81);
+            float soft_lobe=max(.0,dot(r,window_dir));
+            float key=pow(soft_lobe,mix(41.,7.,integrate));
+            float sky=clamp(dot(n,window_dir)*.5+.5,.0,1.);
+            float rim=pow(1.-nv,2.5);
+            float veil_reflection=smoothstep(-.12,.39,-r.y);
+            float pearl_atmosphere=smoothstep(.05,.89,nv);
+            float amber=clamp(.43+.31*dot(r,frame_x)+.57*dot(r,frame_y),.0,1.);
+            float glint_line=smoothstep(.0,.25,r.y)*(1.-smoothstep(.25,.58,r.y));
+            if(gem>2.5){
+                // Pearl body colour, warm internal bounce, slight cool edge and reflected key.
+                vec3 milk=mix(vec3(.406,.303,.243),vec3(.972,.943,.914),sky*sky);
+                milk=mix(milk,vec3(.683,.619,.547),rim*.68);
+                milk+=vec3(.084,.086,.11)*pow(soft_lobe,6.);
+                milk+=vec3(.154,.032,.006)*veil_reflection*(1.-pearl_atmosphere);
+                room=mix(room,milk,.86)+vec3(.56,.531,.51)*key;
+            }else if(gem>.5) {
+                // A polished face over colour returned from the pavillion facets.
+                vec3 mineral=gem<1.5?vec3(.054,.352,.244):vec3(.608,.029,.112);
+                float facet=.28+.532*sky+.43*max(.0,-r.y)+.31*rim;
+                vec3 body=mineral*facet+vec3(.067,.022,.007)*upper;
+                body+=vec3(.94,.878,.846)*key*.74+world*.064;
+                body+=mineral*.23*glint_line;
+                room=mix(room,body,.857);
+            }else{
+                vec3 alloy=mix(vec3(.288,.107,.049),vec3(1.015,.784,.413),amber);
+                alloy+=vec3(.336,.231,.106)*glint_line+vec3(.674,.639,.534)*key;
+                float gleam=pow(max(0.,dot(r,normalize(eye+frame_x*.82+frame_y*.271))),mix(41.,8.,integrate));
+                vec3 warm_edge=vec3(.86,.533,.237)*gleam;
+                room=mix(room,alloy,.686)*vec3(1.,.978,.936)+warm_edge*.64;
+            }
+            room*=.846+.173*max(.0,dot(n,window_dir));
+            // Neighbouring beads and recessed stones occlude the broad
+            // reflection. The hottest part of the window still resolves.
+            float seating=clamp(1.-COLOR.g,.0,1.);
+            room*=vec3(1.)-vec3(.502,.584,.64)*seating*(1.-.371*key);
+            vec3 point_spark=vec3(.382,.291,.187)*pow(soft_lobe,89.)*(1.-seating);
+            room+=point_spark*(1.-.75*integrate);
+        }
+        room*=.18+.82*COLOR.r;
 	}
-	ALBEDO=fire_response*room;
+	if(ceremony_item>0) {
+        vec3 frame_right=INV_VIEW_MATRIX[0].xyz;
+        vec3 frame_up=INV_VIEW_MATRIX[1].xyz;
+        vec3 source=normalize(eye-.56*frame_right+.858*frame_up);
+        float key_cos=clamp(dot(n,source),.0,1.);
+        float pale=clamp(dot(r,source),.0,1.);
+        float sharp=pow(pale,mix(45.,9.,integrate));
+        float sheen=pow(pale,7.);
+        float rim=pow(1.-nv,2.);
+        if(ceremony_item==1){
+            // Polished emerald. The lower facets return light through the
+            // interior, leaving the upper edge dark against the gold bezel.
+            vec2 q=vec2(sin(6.283185*UV.x)*sin(3.141593*UV.y),-cos(3.141593*UV.y));
+            float radius=length(q);
+            float angle=atan(q.y,q.x);
+            float radial=.5+.5*cos(10.*angle+.44*radius);
+            float side=1.-smoothstep(.72,.996,radius);
+            vec3 inside=mix(vec3(.02,.188,.129),vec3(.019,.515,.375),smoothstep(.67,1.68,1.-q.y));
+            float facets=mix(.775,1.118,radial)*(.517+.483*side);
+            float lower=pow(max(.0,-q.y),1.5);
+            vec3 crystal=inside*(.35+.81*facets)+vec3(.014,.118,.086)*lower;
+            vec2 window_edge=q-vec2(-.297,.551)+.162*vec2(dot(r,frame_right),dot(r,frame_up));
+            window_edge.y+=window_edge.x*.27;
+            vec2 aperture=abs(window_edge)-vec2(.192,.107);
+            float crown=1.-smoothstep(.0,.148+fwidth(radius),length(max(aperture,vec2(.0))));
+            crystal+=vec3(.314,.398,.341)*crown;
+            crystal+=vec3(.193,.345,.338)*exp(-dot(q-vec2(.4,-.40),q-vec2(.4,-.40))*16.);
+            room=crystal+vec3(.52,.582,.544)*sharp+.046*world;
+        }else if(ceremony_item==2){
+            float broad=clamp(dot(r,frame_up)*.5+.51,.0,1.);
+            vec3 gilt=mix(vec3(.49,.186,.057),vec3(.961,.688,.319),broad);
+            room=mix(room,gilt,.526)+vec3(.436,.353,.254)*sharp+vec3(.184,.106,.038)*sheen;
+        }else if(ceremony_item==3){
+            room=mix(vec3(.304,.205,.164),vec3(.949,.905,.839),.193+.823*pow(key_cos,1.49));
+            room=mix(room,vec3(.682,.579,.507),rim*.71);
+            room+=vec3(.47,.445,.413)*sharp+vec3(.141,.132,.127)*sheen+.083*world;
+        }else{
+            room=mix(vec3(.274,.028,.037),vec3(.755,.051,.044),.09+.91*key_cos);
+            room+=vec3(.37,.304,.248)*sharp+vec3(.147,.084,.046)*sheen+.064*world+.106*rim*vec3(1.,.42,.29);
+        }
+    }
+    ALBEDO=fire_response*room;
+    if(janaki_metal){
+        vec3 hot=max(vec3(.0),ALBEDO-.815);
+        ALBEDO-=hot-hot/(1.+hot*3.18);
+    }
 }

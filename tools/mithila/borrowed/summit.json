@@ -1,0 +1,479 @@
+{
+  "areas": {
+    "wreckwatch": {
+      "name": "Lanterns among the fallen",
+      "map": "vatsa",
+      "dusk": 0.94,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Lanterns among the fallen"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The wounded ranks",
+          "action": "Take Vibhishana’s torch across the field",
+          "scene": "",
+          "task": "summit_watch",
+          "person": "",
+          "verb": "Search",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The oldest voice",
+          "action": "Find Jambavan among the silent ranks",
+          "scene": "",
+          "task": "summit_bear",
+          "person": "",
+          "verb": "Call",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The four herbs",
+          "action": "Listen to Jambavan’s directions to the mountain",
+          "scene": "",
+          "task": "summit_advice",
+          "person": "",
+          "verb": "Listen",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The slope above Lanka",
+          "action": "Choose a course north of the sea",
+          "scene": "",
+          "task": "summit_ready",
+          "person": "",
+          "verb": "Choose",
+          "company": [],
+          "step": 40,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ]
+    },
+    "malaya": {
+      "name": "The Malaya heights",
+      "map": "ridge",
+      "dusk": 0.88,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        26,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          26,
+          "The Malaya heights"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 26,
+          "title": "From Trikuta",
+          "action": "Ride the updraft out of Lanka",
+          "scene": "",
+          "task": "summit_summon",
+          "person": "",
+          "verb": "Jump",
+          "company": [],
+          "step": 50,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "Across the strait",
+          "action": "Follow the line of the bridge beneath the clouds",
+          "scene": "",
+          "task": "summit_water",
+          "person": "",
+          "verb": "Soar",
+          "company": [],
+          "step": 60,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -22,
+          10,
+          44,
+          34
+        ]
+      ]
+    },
+    "northridge": {
+      "name": "Above the rivers",
+      "map": "ridge",
+      "dusk": 0.81,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        26,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          26,
+          "Above the rivers"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 26,
+          "title": "Beyond the forest",
+          "action": "Find a course towards the snow peaks",
+          "scene": "",
+          "task": "summit_upland",
+          "person": "",
+          "verb": "Fly",
+          "company": [],
+          "step": 70,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "Kailasa and Rishabha",
+          "action": "Identify the two great mountains and the ridge between them",
+          "scene": "",
+          "task": "summit_peaks",
+          "person": "",
+          "verb": "Look",
+          "company": [],
+          "step": 80,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -22,
+          10,
+          44,
+          34
+        ]
+      ]
+    },
+    "himalaya": {
+      "name": "The hidden lights",
+      "map": "ridge",
+      "dusk": 0.81,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        26,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          26,
+          "The hidden lights"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 26,
+          "title": "The high saddle",
+          "action": "Climb the shelf above the cascades",
+          "scene": "",
+          "task": "summit_ascent",
+          "person": "",
+          "verb": "Climb",
+          "company": [],
+          "step": 90,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "A light in the heather",
+          "action": "Follow the first gleam to its source",
+          "scene": "",
+          "task": "summit_gleam",
+          "person": "",
+          "verb": "Search",
+          "company": [],
+          "step": 100,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "When the leaves close",
+          "action": "Examine the remaining lights before they withdraw",
+          "scene": "",
+          "task": "summit_search",
+          "person": "",
+          "verb": "Follow",
+          "company": [],
+          "step": 110,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -22,
+          10,
+          44,
+          34
+        ]
+      ]
+    },
+    "medicine": {
+      "name": "The lifted mountain",
+      "map": "ridge",
+      "dusk": 0.79,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        26,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          26,
+          "The lifted mountain"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 26,
+          "title": "Below the crest",
+          "action": "Find a line beneath all four lights",
+          "scene": "",
+          "task": "summit_roots",
+          "person": "",
+          "verb": "Grip",
+          "company": [],
+          "step": 120,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "A strength recalled",
+          "action": "Lift the summit clear of the mountainside",
+          "scene": "",
+          "task": "summit_raise",
+          "person": "",
+          "verb": "Lift",
+          "company": [],
+          "step": 130,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -22,
+          10,
+          44,
+          34
+        ]
+      ]
+    },
+    "peakroad": {
+      "name": "The load above the clouds",
+      "map": "ridge",
+      "dusk": 0.78,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        26,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          26,
+          "The load above the clouds"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 26,
+          "title": "The southern descent",
+          "action": "Balance the weight through the mountain pass",
+          "scene": "",
+          "task": "summit_balance",
+          "person": "",
+          "verb": "Fly",
+          "company": [],
+          "step": 140,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "The hot winds",
+          "action": "Carry the peak across the changing current",
+          "scene": "",
+          "task": "summit_gale",
+          "person": "",
+          "verb": "Steady",
+          "company": [],
+          "step": 150,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "Above Trikuta",
+          "action": "Find the lights of the company and descend",
+          "scene": "",
+          "task": "summit_descent",
+          "person": "",
+          "verb": "Land",
+          "company": [],
+          "step": 160,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -22,
+          10,
+          44,
+          34
+        ]
+      ]
+    },
+    "firstlight": {
+      "name": "A scent on the wind",
+      "map": "vatsa",
+      "dusk": 0.83,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "A scent on the wind"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The night wind",
+          "action": "Carry the fragrance to the brothers and the wounded ranks",
+          "scene": "",
+          "task": "summit_breath",
+          "person": "",
+          "verb": "Turn",
+          "company": [],
+          "step": 170,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The company rises",
+          "action": "Rejoin the allies on the field",
+          "scene": "",
+          "task": "summit_rise",
+          "person": "",
+          "verb": "Gather",
+          "company": [],
+          "step": 180,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ]
+    }
+  },
+  "lines": {}
+}

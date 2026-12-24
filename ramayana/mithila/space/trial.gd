@@ -23,6 +23,8 @@ var thunder:=false
 var suspended:=false
 var elapsed:=0.
 var near_stand:=false
+var strike:AudioStreamPlayer
+var father_turn:=.0
 var lens:=preload("res://mithila/space/promise/bow_camera.gd").new()
 var effort_speed:=0.
 var approach_path:=PackedVector3Array()
@@ -78,7 +80,9 @@ func step(dt: float) -> void:
 				else:
 					part=2
 					thunder=true
+					director.audio.clear_effects()
 					director.audio.effect("bow-thunder",-3.)
+					strike=director.audio.sfx[director.audio.pointer]
 			if part==0 and clock<=.0001 and not held and (view.movement()+touch_move).length()>.14:
 				braced=false
 		else:
@@ -91,7 +95,7 @@ func step(dt: float) -> void:
 
 func approach(dt: float) -> void:
 	var raw: Vector2=qa_move if use_qa_move else (view.movement()+touch_move).limit_length(1.)
-	var wish: Vector3=view.axes(raw)*(2.85 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.70)
+	var wish: Vector3=view.axes(raw)*(2.85 if director.profile.held(KEY_SHIFT) else 1.70)
 	var offset: Vector3=SPACE.STANCE-hero.position
 	var gap:=offset.length()
 	if held:
@@ -121,7 +125,14 @@ func approach(dt: float) -> void:
 	if hero.step_side!="": director.audio.effect("stone-step",-25.,1.02 if hero.step_side=="l" else .94)
 
 func perform(dt: float,immediate:=false) -> void:
-	view.public_gallery.alarm=clock-MOTION.BREAK if braced else -2.
+	var shock:=clock-MOTION.BREAK if braced else -2.
+	view.public_gallery.alarm=shock
+	view.bow_table.drop(shock-.644)
+	if is_instance_valid(strike) and strike.playing:
+		# The sharp attack gives way to a brief, local loss of sound. The
+		# hall tail returns as the broken halves come back into focus.
+		var silence:=smoothstep(.086,.167,shock)*(1.-smoothstep(.493,.79,shock))
+		strike.volume_db=-3.-57.*silence
 	if braced:
 		hero.pose("chapter/CeremonialLift",clock,.18)
 		var load_amount:=smoothstep(2.19,3.07,clock)*(1.-smoothstep(MOTION.BREAK,MOTION.BREAK+.08,clock))
@@ -135,7 +146,19 @@ func perform(dt: float,immediate:=false) -> void:
 		var clip: String="chapter/Witness"+id.capitalize() if braced else actor.rest_clip
 		var sample_dt: float=view.performance_delta(id,dt,part==2)
 		if sample_dt<0.: continue
-		if braced:actor.combat.trial.witness(bow.to_global(bow.grip))
+		if braced:
+			var object:Vector3=bow.to_global(bow.grip)
+			var turn:=.0
+			if id=="janaka":
+				# His first check is his daughter's face. The two pieces
+				# draw his attention only after she is visibly all right.
+				turn=smoothstep(.11,.426,shock)*(1.-smoothstep(.816,1.298,shock))
+				var daughter:Vector3=view.actors.sita.eye_position()
+				actor.rotation.y=.735-.326*turn
+				object=object.lerp(daughter,turn)
+				look=look.lerp(daughter,turn)
+				father_turn=turn
+			actor.combat.trial.witness(object,turn)
 		actor.acting(clip,sample_dt,clock if braced else elapsed+(0. if id=="janaka" else .61),elapsed,{},maxf(0.,clock-MOTION.BREAK),"alarm" if part==2 else "warm",look,not braced)
 		view.sync_shadow(id)
 	view.sync_shadow("rama")

@@ -9,6 +9,16 @@ const output=path.join(root,'exports/ramayana-evidence',label);
 fs.mkdirSync(output,{recursive:true});
 const pages=process.argv.includes('--pages');
 const normal=process.argv.includes('--normal');
+const recovery=opt('recovery');
+if(recovery&&(!['offline','changed'].includes(recovery)||normal||opt('url')||!process.argv.includes('--touch')||!process.argv.includes('--compact'))){
+ throw Error('--recovery=offline or --recovery=changed requires a local --compact --touch run');
+}
+if(opt('start')&&(!normal||!['mithila','kosala','dandaka'].includes(opt('start'))||opt('url'))){
+ throw Error('--start requires a local --normal stream and a chapter id');
+}
+if(opt('revisits')&&(normal||!process.argv.includes('--inspect-promise')||!process.argv.includes('--memory')||opt('url'))){
+ throw Error('--revisits requires --inspect-promise and --memory on a local stream');
+}
 const before=process.argv.includes('--before');
 const movie=process.argv.includes('--movie');
 const snapshot=process.argv.includes('--figure-baseline');
@@ -48,7 +58,7 @@ const server=http.createServer((req,res)=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const browser=await chromium.launch({headless:true,executablePath:shell,args:['--mute-audio','--autoplay-policy=no-user-gesture-required','--enable-webgl','--use-angle=d3d11','--enable-gpu','--disable-software-rasterizer','--js-flags=--wasm-num-compilation-tasks=1']});
  const touch=args.includes('--touch');
- const [width,height]=opt('size',touch?'915x412':'1280x720').split('x').map(Number);
+ const [width,height]=opt('size',recovery?'667x375':touch?'915x412':'1280x720').split('x').map(Number);
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,hasTouch:touch,isMobile:touch});
  const errors=[];
  let failedPackWarnings=0;
@@ -66,6 +76,10 @@ const server=http.createServer((req,res)=>{
   page.on('console',m=>{
     const msg=m.text();log(msg);
     // Only the fault-injection test deliberately exhausts a pack's retries.
+    if(recovery&&m.type()==='warning'&&msg.startsWith('An area will need another download.')){
+       failedPackWarnings++;
+       return;
+    }
     if(args.includes('--lost-chapter')&&m.type()==='warning'&&
        msg.startsWith('An area will need another download. TypeError: Failed to fetch')){
        failedPackWarnings++;
@@ -95,8 +109,10 @@ const server=http.createServer((req,res)=>{
   }
   if(args.includes('--network')){
    const net=await page.context().newCDPSession(page);
+   const speed=Number(opt('mbps','20'))*125000;
+   if(!Number.isFinite(speed)||speed<=0)throw Error('Supply a positive connection speed');
    await net.send('Network.enable');
-   await net.send('Network.emulateNetworkConditions',{offline:false,latency:80,downloadThroughput:2500000,uploadThroughput:1250000,connectionType:'wifi'});
+   await net.send('Network.emulateNetworkConditions',{offline:false,latency:80,downloadThroughput:speed,uploadThroughput:speed/2,connectionType:'wifi'});
   }
   if(args.includes('--interrupt-download')){
    let requests=0;
@@ -108,10 +124,42 @@ const server=http.createServer((req,res)=>{
   }
   if(args.includes('--audit'))await page.addInitScript(()=>window.mithilaAudit=true);
   if(args.includes('--draws'))await require('../cast/draws.cjs')(page);
-  if(args.includes('--probe'))await require('./probe.cjs')(page);
+  if(args.includes('--memory'))await require('./memory.cjs')(page);
+  if(args.includes('--probe')||args.includes('--memory'))await require('./probe.cjs')(page);
   if(movie&&!args.includes('--observe'))await require('../../record_ramayana_motion.cjs')(page,output);
+  // Legacy launch checks exercise the engine menu, including after a reload.
+  // Earlier snapshots used six tiers. Translate only in the test tab.
+  await page.addInitScript(()=>{
+    const labels=['title','road','festival','assembly','kosala','dandaka'];
+    window.qaMounted=label=>typeof stream!=='undefined'&&stream.isMounted
+      ?stream.isMounted(label):typeof chapters!=='undefined'&&!!chapters[labels.indexOf(label)]?.mounted;
+    window.qaPackList=()=>labels.map(window.qaMounted);
+  });
+  if(!opt('start')&&!opt('revisits')&&!recovery)page.on('domcontentloaded',async()=>{
+    const menu=page.locator('#play-menu');
+    if(await menu.count())await menu.click();
+  });
   await page.goto(opt('url','http://127.0.0.1:'+server.address().port+'/'));
   log('Page type '+await page.evaluate(()=>typeof window.mithilaPack));
+  if(recovery){
+   await require('./recovery.cjs')({page,pause,shot,state,wait,kind:recovery});
+   return;
+  }
+  if(opt('start')){
+   await require('./first_play.cjs')({page,pause,shot,output,touch,opt});
+   return;
+  }
+  if(opt('revisits')){
+   const downloads=[];
+   page.on('response',r=>{if(r.url().includes('/packs/'))downloads.push(r.url())});
+   const issue=async request=>page.evaluate(x=>window.mithilaInspection=x,request);
+   const save=(name,value)=>fs.writeFileSync(path.join(output,name+'.json'),JSON.stringify(value,null,2));
+   await page.locator('#saver').setChecked(true);
+   await page.locator('#quality').selectOption(opt('quality','0'));
+   await page.locator('#play-dandaka').click();
+   await require('./revisits.cjs')({page,wait,pause,issue,save,shot,downloads,opt});
+   return;
+  }
   if(normal){
    const launch=args.includes('--dandaka')?'../dandaka/launch.cjs':args.includes('--kosala')?'../kosala/launch.cjs':'./launch.cjs';
    await require(launch)({page,wait,pause,shot,output,width,height,touch,opt,log,upgrade});
@@ -125,7 +173,7 @@ const server=http.createServer((req,res)=>{
   await pause(570);
   await shot('title');
   if(args.includes('--tataka')){
-    await require('../tataka/play.cjs')({page,wait,pause,shot,state,button,opt,output,errors,log});
+    await require('../tataka/play.cjs')({page,wait,pause,shot,state,button,opt,output,errors,log,width,height,touch,connected:args.includes('--through-wedding')});
     return;
   }
   if(args.includes('--kosala')){
@@ -198,7 +246,7 @@ const server=http.createServer((req,res)=>{
  }catch(e){console.log(e.message);log(JSON.stringify(await state())||'no snapshot');await shot('failure');process.exitCode=1}
  finally{
   // Finish timing before the browser serializes the much larger WebGL draw report.
-  if(args.includes('--probe')){
+  if(args.includes('--probe')||args.includes('--memory')){
     const trace=await page.evaluate(()=>window.ramayanaProbe?.()).catch(()=>null);
     if(trace)fs.writeFileSync(path.join(output,'trace.json'),JSON.stringify(trace));
   }
@@ -206,7 +254,7 @@ const server=http.createServer((req,res)=>{
     const audit=await page.evaluate(()=>window.mithilaDrawReport?.()).catch(()=>null);
     if(audit)fs.writeFileSync(path.join(output,'draws.json'),JSON.stringify(audit));
   }
-  if(args.includes('--lost-chapter')&&failedPackWarnings!==1)errors.push('Expected one recovery warning, got '+failedPackWarnings);
+  if((args.includes('--lost-chapter')||recovery)&&failedPackWarnings!==1)errors.push('Expected one recovery warning, got '+failedPackWarnings);
   fs.writeFileSync(path.join(output,'errors.json'),JSON.stringify(errors.slice(0,30),null,2));
   console.log('errors',errors.length);
   if(errors.length)process.exitCode=1;

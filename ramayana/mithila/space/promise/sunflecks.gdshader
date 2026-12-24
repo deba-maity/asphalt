@@ -8,6 +8,7 @@ uniform float span=192.;
 uniform float night=0.;
 uniform bool forest=false;
 uniform bool film=false;
+uniform vec4 bride_head = vec4(0.);
 uniform int taps=8;
 uniform vec2 channels[3];
 #include "res://mithila/space/kosala/chamber.gdshaderinc"
@@ -154,6 +155,22 @@ void fragment(){
 	vec3 delta=mat3(INV_VIEW_MATRIX)*view.xyz;
 	float d=length(delta)/max(.00001,view.w);
 	vec3 ray=normalize(delta);
+	// This pass is blended after the lens. A sharp depth test here used
+	// to draw silhouettes and the petal shadows over defocused colours.
+	// Use the same eye plane, measured along the optical axis. Evaluate
+	// distant haze at its mean depth, keeping the near skin in full detail.
+	float defocused=0.;
+	if(taps>=10 && bride_head.w>.5){
+		vec3 forward=-INV_VIEW_MATRIX[2].xyz;
+		float eye_plane=dot(bride_head.xyz-eye,forward);
+		float axial=max(.01,d*dot(ray,forward));
+		float portrait=film && night>.65 ? smoothstep(3.38,3.79,abs(PROJECTION_MATRIX[1][1])) : smoothstep(4.87,5.83,abs(PROJECTION_MATRIX[1][1]));
+		portrait*=smoothstep(.6,1.04,eye_plane)*(1.-smoothstep(2.48,3.02,eye_plane));
+		float relative_depth=1.-eye_plane/axial;
+		defocused=portrait*smoothstep(.069,.258,abs(relative_depth));
+		float far_field=portrait*smoothstep(.205,.487,relative_depth);
+		d=mix(d,(eye_plane+5.98)/max(.65,dot(ray,forward)),far_field);
+	}
 	vec3 point=eye+ray*d;
 	vec2 p=sun_space(point);
 	float wind=sin(dot(point.xz,vec2(.442,.731))+TIME*.903);
@@ -179,7 +196,7 @@ void fragment(){
 	vec2 slope=2.*vec2(INV_PROJECTION_MATRIX[0].x,INV_PROJECTION_MATRIX[1].y)*offset_px;
 	float contact=0.;
 	float penumbra=0.;
-	if(d<16.){
+	if(d<16. && defocused<.998){
 		vec3 lamp=normalize(vec3(-.77,.35,-.54));
 		if(film && dusk>.65)lamp=normalize(vec3(.0,.79,-1.25)-point);
 		vec3 direct=normalize(mix(vec3(-.45314,.70926,.54179),lamp,dusk));
@@ -188,7 +205,15 @@ void fragment(){
 		float lens=1.-smoothstep(.36,.86,abs(INV_PROJECTION_MATRIX[1].y));
 		float weight=1.-smoothstep(6.9,16.,d);
 		weight*=1.-lens*smoothstep(2.3,5.1,d);
-		contact=occ.x*weight*.83;
+		weight*=1.-defocused;
+		// Keep a softer penumbra at the animated face and jewellery.
+        // The short horizon rays otherwise pick up the gold nose hoop
+        // and earrings a second time in the facial occlusion.
+        vec3 delta_head=point-bride_head.xyz;
+        delta_head.y*=.766;
+        float nearby=1.-smoothstep(.111,.199,length(delta_head));
+        weight*=1.-.91*nearby*bride_head.w;
+        contact=occ.x*weight*.83;
 		penumbra=occ.y*weight*(.129-.033*dusk)*(1.-shade);
 	}
 	float facing=max(0.,dot(ray,normalize(vec3(-.49,mix(1.,.137,dusk),.76))));
@@ -259,6 +284,9 @@ void fragment(){
 		scattered=volume.rgb;
 		proximity=1.;
 	}
+	// The broad sky fill is visible through the stop. Fine canopy
+	// shadows must not be resolved a second time over the lens output.
+	shade*=1.-.58*defocused;
 	float blocked=1.-(1.-contact)*(1.-penumbra)*(1.-shade);
 	vec3 indirect=vec3(.042,.088,.137)*shade+vec3(.048,.070,.104)*penumbra+vec3(.030,.018,.012)*contact;
 	float veil=min(.45,(air+low+sun+.016*pool)*proximity);

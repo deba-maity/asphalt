@@ -48,7 +48,7 @@ const CAST:={
 	"sandals":["rama","bharata","sita","lakshmana","shatrughna","vasishtha"],"regent":["bharata","sumantra","vasishtha","shatrughna"],
 	"outskirts":["bharata","shatrughna","sumantra"],"ground":["shatrughna","bharata","sumantra"],
 	"consecrate":["bharata","sumantra","vasishtha","shatrughna"],
-	"milk":["dipika","bharata","shatrughna"],"pasture":["trijata","bharata","shatrughna","dipika"],
+	"milk":["dipika","bharata","shatrughna","sumantra"],"pasture":["trijata","bharata","shatrughna","dipika"],
 	"landing":["bharata","dipika","shatrughna","pilot","ferryman"],"wagon":["bharata","sumantra","shatrughna","dipika"],
 	"distribute":["dipika","potter","bharata","shatrughna"],
 	"report":["shatrughna","bharata","vasishtha","sumantra"],"empty":[]
@@ -110,7 +110,9 @@ func begin(group) -> void:
 			var spot:Vector3=w.props.street.roof.STONE[i]
 			positions[i]=Vector2(spot.x,spot.z)
 	if names.size()==1:positions[0]=Vector2.ZERO
+	if scene=="shore":positions=[Vector2(-.901,.0),Vector2(.91,.0),Vector2(-1.92,-.378)]
 	if scene=="king":positions=[Vector2(-.364,.02),Vector2(.362,.0)]
+	if scene=="search":positions=[Vector2(-1.352,.21),Vector2(.014,-.946),Vector2(1.352,.21)]
 	if scene in ["consecrate","regent"]:positions=[Vector2(.843,-.37),Vector2(-1.04,.563),Vector2(1.744,-1.291),Vector2(-1.475,-1.49)]
 	if scene=="word":positions=[Vector2(-.936,-.39),Vector2(.99,.43),Vector2(.0,-2.174)]
 	if scene=="mother":positions=[Vector2(-.392,.0),Vector2(.379,.053)]
@@ -172,8 +174,7 @@ func play(group,dt:float) -> void:
 		var fall:=float(w.lines[w.line][3])+.074
 		if time>=fall and time-dt<fall:w.foley.play("bangle",-21.5)
 	var voice:Dictionary=w.director.audio.performances.get(w.lines[w.line][2],{})
-	var talking:AudioStreamPlayer=w.director.audio.speech
-	var speech_time:float=talking.get_playback_position() if talking.playing else time
+	var speech_time:float=w.director.audio.dialogue_seconds(time)
 	for id:String in names:
 		group.cast[id].response.cue(id,scene,w.line,speaker,beat,speech_time,voice)
 	if w.props.exile and scene in w.props.exile.SCENES:
@@ -207,9 +208,12 @@ func play(group,dt:float) -> void:
 			interest=group.cast.kausalya.eye_position() if id in ["sita","rama"] else group.cast.kaikeyi.eye_position() if id=="lakshmana" else group.cast.lakshmana.eye_position() if id=="kaikeyi" else group.cast.rama.eye_position() if w.line==0 else group.cast.sita.eye_position()
 		if scene=="rites":interest=Vector3(5.,.09,44.142 if w.line==0 else 41.31)
 		if scene=="ford" and id in ["sita","bharata","shatrughna","lakshmana"]:interest=group.cast.rama.eye_position()
-		if scene=="shore" and w.line==1:interest=Vector3(13.,2.379,65.)
+		if scene=="shore" and (w.line==1 or w.props.fleet.signalled):interest=Vector3(13.,2.379,65.)
+		if scene=="search" and w.tasks.mode=="disarm" and id!="sumantra":
+			interest=anchor+Vector3(-1.62 if id=="bharata" else 1.62,.071,.927)
 		if scene=="ingudi":
 			interest=w.props.fleet.thread if w.line==2 else anchor
+			if w.tasks.mode=="grass":interest=w.props.fleet.thread if w.tasks.bharata.mark==1 else w.props.fleet.CAMP+w.props.fleet.BEDS[0]
 			if w.line==3:interest=group.cast.guha.eye_position() if leading else w.hero.eye_position()
 		if scene in ["brothers","meeting"]:
 			interest=group.cast.bharata.eye_position() if id=="rama" else group.cast.rama.eye_position()
@@ -234,7 +238,10 @@ func play(group,dt:float) -> void:
 				interest=w.props.street.gift.ornament.global_position
 			elif w.line==3 and id=="kaikeyi":interest=anchor+Vector3(.68,1.124,2.5)
 		if scene=="home":interest=w.props.street.roof.sight(id,w.line,fraction)
+		if scene in ["wing","perch"] and w.props.raptor:interest=w.props.raptor.head.global_position
 		if w.props.memory:interest=w.props.memory.sight(id,scene,w.line,interest)
+		if scene=="king" and id=="rama" and w.line<3 and w.props.palace.mango.choice==1:
+			interest=w.props.palace.mango.piece.global_position
 		if scene=="word":interest=w.props.family.word_sight(id,w.line,time)
 		var ray:Vector3=interest-actor.position
 		if scene=="regent":interest=anchor+Vector3.UP*.614
@@ -270,24 +277,7 @@ func play(group,dt:float) -> void:
 			elif id=="dasharatha":mood="loss"
 			elif w.line<5:mood=["tender","loss","alarm","resolve","loss"][w.line]
 		if scene=="mother" and id=="kausalya" and w.line<2:mood="loss"
-		if scene=="wife" and id=="sita":
-			# She remembers their wedding, challenges him, then takes his hand.
-			if w.line==0:mood="resolve"
-			elif leading:
-				match beat:
-					"ask":
-						mood="tender"
-						# The glance at her hands leads the bow.
-						interest.y+=.035-.282*actor.response.window(.04,.242,.455,.803)
-					"firm":
-						mood="resolve"
-						interest.y+=.035-.274*actor.response.window(.28,.601,1.12,1.53)
-					"vow":
-						mood="vow"
-						# Lift her chin to meet Rama's gaze without pushing
-						# either pupil past the moving upper lid.
-						interest.y+=.092
-		if scene=="fabric" and id=="sita" and leading and beat=="smile":mood="vow"
+		if scene=="wife" and id=="sita" and w.line in [0,1,3,4]:mood="resolve"
 		if scene=="farewell" and id=="dasharatha":mood="loss"
 		if scene in ["meeting","rites","ashes"] and (scene!="meeting" or w.line>1):mood="loss"
 		if scene=="mercy":

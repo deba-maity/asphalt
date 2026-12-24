@@ -1,0 +1,472 @@
+extends RefCounted
+# The hall of Dasharatha at the end of the exile. Receive the four sea
+# bearers as Shatrughna, return to the throne as Rama, then play as Sita.
+const ROOM:=Vector3(164.,.0,.0)
+const SET=preload("res://mithila/space/borrowed/embassy_set.gd")
+const ART=preload("res://mithila/space/borrowed/pushpaka.gd")
+const G=preload("res://mithila/space/dandaka/carving.gd")
+const LAMP=preload("res://mithila/space/kosala/lamplight.gd")
+const CLOTH=preload("res://mithila/space/dandaka/silk.gd")
+const QUEENS:=["kausalya","mother","kaikeyi"]
+const MOTHERS:=["kausalya","sumitra","kaikeyi"]
+const WELCOME:=[Vector3(-1.732,.0,-.872),Vector3(.0,.0,-1.243),Vector3(1.764,.0,-.828)]
+const SEAS:=["East","South","West","North"]
+const BEARERS:=["sushena","rishabha","gavaya","nala"]
+const EXCHANGE:=[Vector3(-2.815,.0,-.3),Vector3(-2.779,.0,1.253),Vector3(2.783,.0,1.316),Vector3(2.807,.0,-.186)]
+const SEALS:=[Color("669c42"),Color("b23d2d"),Color("25699b"),Color("8e446f")]
+const STOOLS:=[Vector3(-.861,.467,-1.262),Vector3(-.343,.467,-1.252),Vector3(.339,.467,-1.252),Vector3(.873,.467,-1.262)]
+const FAMILY:={"kausalya":Vector3(-3.849,.0,-1.051),"kaikeyi":Vector3(-4.143,.0,.347),
+	"mother":Vector3(-3.791,.0,1.469),"lakshmana":Vector3(2.982,.0,-1.726),
+	"bharata":Vector3(-2.946,.0,-1.706),"shatrughna":Vector3(3.728,.0,-.786)}
+const SEATS:=[Vector3(-.447,.0,-1.993),Vector3(.453,.0,-1.987)]
+const GOLD:=ART.GOLD
+const LEAF:=ART.LEAF
+const PEARL:=Color("fff3d5")
+var h
+var w
+var key:String
+var at:=Vector3.ZERO
+var dest:=Vector3.ZERO
+var marks:Array[Vector3]=[]
+var ready:=[]
+var choice:=0
+var held:=-1
+var subject:=""
+var near:=false
+var assist:=false
+var line_up:=false
+var vessels:Array[Node3D]=[]
+var crowns:Array[Node3D]=[]
+var lamps:Array[Node3D]=[]
+var chain:Node3D
+var cup:Node3D
+var sprinkle:Node3D
+var seat_light:Node3D
+var presented:=false
+var colour:=.0
+var pass_at:=Vector3.ZERO
+var heading:=Vector3.FORWARD
+
+func setup(session) -> void:
+	h=session
+	w=h.w
+	key=h.key
+	w.props.palace.enter("regent" if key in ["threshold","return"] else "council")
+	w.props.palace.seat.visible=key in ["threshold","return","oceans"]
+	h.mover="rama"
+	if key in ["threshold","return"]:
+		for i in 3:h.actor(QUEENS[i],ROOM+WELCOME[i],.0)
+		h.actor("sita",ROOM+Vector3(1.418,.0,1.891),PI)
+		h.actor("lakshmana",ROOM+Vector3(-1.583,.0,1.782),PI)
+		h.actor("bharata",ROOM+Vector3(-2.962,.0,.959),1.847)
+		h.actor("shatrughna",ROOM+Vector3(2.97,.0,.881),-1.988)
+		at=Vector3(.0,.0,2.746)
+		h.actor("rama",ROOM+at,PI)
+		if w.chosen.get("home_lamp",false):
+			seat_light=LAMP.make(w.props,h.stage,false)
+			seat_light.position=ROOM+Vector3(-1.417,.022,-1.897)
+			seat_light.show()
+		if w.chosen.get("home_present","")=="flowers":
+			w.props.part("flower_bowl",h.stage,ROOM+Vector3(-1.725,.0,-1.612),.381,false)
+		for p:Vector3 in WELCOME:marks.append(p+Vector3.BACK*.856)
+		if key=="return":
+			h.cast.rama.global_position=ROOM+Vector3(-.804,.0,.214)
+			h.cast.sita.global_position=ROOM+Vector3(.643,.0,.312)
+			h.faced={"sita":"kausalya","kausalya":"rama","rama":"kausalya"}
+			h.say("return")
+		else:resume("seek")
+		return
+	if key=="oceans":
+		h.mover="shatrughna"
+		at=Vector3(.0,.0,1.934)
+		h.actor(h.mover,ROOM+at,PI)
+		h.actor("vasishtha",ROOM+Vector3(.0,.0,-1.903),.0)
+		h.actor("hanuman",ROOM+Vector3(-2.376,.0,-1.671),1.196)
+		h.actor("jambavan",ROOM+Vector3(2.389,.0,-1.661),-1.173)
+		var table:=G.new()
+		for i in 4:
+			var p:Vector3=EXCHANGE[i]
+			var side:=signf(p.x)
+			h.actor(BEARERS[i],ROOM+p,-PI*.5*side)
+			marks.append(p+Vector3.LEFT*.841*side)
+			var vessel:=water_jar(i)
+			vessels.append(vessel)
+			vessel.global_position=ROOM+p+Vector3(-.354*side,.984,.0)
+			var base:Vector3=STOOLS[i]
+			table.rod(base-Vector3.UP*.456,base,.14,.14,ART.DARK,9)
+			table.rod(base-Vector3.UP*.034,base,.228,.227,GOLD,11)
+			table.rod(base-Vector3.UP*.198,base-Vector3.UP*.079,.154,.154,SEALS[i],11)
+		table.finish(h.stage,ROOM)
+		if w.chosen.get("home_present","")=="quay":
+			w.props.part("kalasha",h.stage,ROOM+Vector3(.0,.0,-1.184),.0,false).scale=Vector3.ONE*.711
+		h.say("oceans","seek")
+		return
+	for id:String in FAMILY:
+		var p:Vector3=FAMILY[id]
+		h.actor(id,ROOM+p,signf(p.x)*-1.283)
+	h.actor("vasishtha",ROOM+Vector3(-1.426,.0,-1.434),1.854)
+	h.actor("rama",ROOM+SEATS[0],.0)
+	h.actor("sita",ROOM+SEATS[1],.0)
+	h.actor("hanuman",ROOM+Vector3(1.803,.0,1.417),-2.539)
+	h.actor("sugriva",ROOM+Vector3(3.581,.0,.729),-1.881)
+	h.actor("tara",ROOM+Vector3(3.427,.0,1.928),-2.199)
+	ceremony()
+	if key=="crown":
+		at=Vector3(-.447,.0,2.903)
+		marks.append(SEATS[0])
+		h.cast.rama.global_position=ROOM+at
+		h.cast.sita.global_position=ROOM+at+Vector3.RIGHT*.9
+		h.cast.rama.rotation.y=PI
+		h.cast.sita.rotation.y=PI
+		h.say("crown","seek")
+	elif key=="pearls":
+		h.mover="sita"
+		at=SEATS[1]
+		marks.append(Vector3(1.124,.0,.796))
+		h.faced.hanuman="sita"
+		h.say("pearls","seek")
+	else:
+		presented=true
+		h.actor("jambavan",ROOM+Vector3(-2.753,.0,1.027),1.889)
+		h.say("reign")
+
+func water_jar(i:int) -> Node3D:
+	var g:=G.new()
+	g.rod(Vector3.ZERO,Vector3.UP*.064,.081,.121,GOLD,12)
+	g.oval(Vector3.UP*.143,Vector3(.141,.121,.141),GOLD,10)
+	g.rod(Vector3.UP*.211,Vector3.UP*.294,.086,.078,SEALS[i],14)
+	g.rod(Vector3.UP*.292,Vector3.UP*.314,.098,.101,LEAF,14)
+	g.rod(Vector3.UP*.312,Vector3.UP*.315,.077,.076,Color("61bbd0"),13)
+	for j in 10:
+		var a:=TAU*j/10.
+		var p:=Vector3(cos(a)*.138,.131,sin(a)*.138)
+		g.oval(p,Vector3.ONE*.018,SEALS[i],4)
+		if i==1:g.rod(p+Vector3.UP*.219,p*.279+Vector3.UP*.273,.012,.006,Color("a6391a"),5)
+	return g.finish(h.stage)
+
+func crown(sita:bool) -> Node3D:
+	var g:=G.new()
+	var width:=.139 if sita else .161
+	var bottom:=Vector3(.0,.106,-.031)
+	var dy:=.121 if sita else .263
+	var top:=bottom+Vector3.UP*dy
+	var jewel:=Color("9a1b37") if sita else Color("218574")
+	g.rod(bottom,top,width,width*.64,GOLD,24)
+	for j in 4:
+		var p:=bottom.lerp(top,j*.323)
+		g.rod(p,p+Vector3.UP*.016,width*(1.08-.114*j),width*(1.07-.114*j),LEAF,24)
+	for j in 18:
+		var a:=TAU*j/18.
+		var r:=Vector3(sin(a),.0,cos(a))
+		var p:=bottom+r*width*1.067+Vector3.UP*.025
+		g.oval(p,Vector3(.013,.016,.013),jewel if j%3==0 else PEARL,5)
+		g.rod(top+r*.084,top+r*.069+Vector3.UP*(.058 if j%3==0 else .028),.021,.002,LEAF,6)
+	g.oval(bottom+Vector3(.0,.056,width),Vector3(.036,.054,.023),LEAF,7)
+	g.oval(bottom+Vector3(.0,.056,width+.019),Vector3(.023,.034,.013),jewel,8)
+	if not sita:
+		g.rod(top,top+Vector3.UP*.096,.074,.014,LEAF,9)
+		g.oval(top+Vector3.UP*.098,Vector3.ONE*.026,jewel,7)
+	return g.finish(h.stage)
+
+func ceremony() -> void:
+	var g:=G.new()
+	for s:float in [-1.,1.]:
+		var base:=Vector3(.779*s,.0,-2.219)
+		g.rod(base,base+Vector3.UP*.399,.129,.149,GOLD,10)
+		var top:=base+Vector3.UP*1.542
+		g.rod(base,top,.096,.083,ART.DARK,9)
+		g.oval(top,Vector3(.135,.235,.139),LEAF,8)
+	SET.box(g,Vector3(.0,.434,-2.243),Vector3(1.913,.105,.912),GOLD)
+	SET.box(g,Vector3(.0,.516,-2.245),Vector3(1.846,.093,.872),ART.DARK)
+	SET.box(g,Vector3(.0,.931,-2.646),Vector3(1.981,.949,.111),ART.DARK)
+	for j in 24:
+		var p:=Vector3(-.927+j*.08,1.472+.063*cos(j*1.764),-2.648)
+		g.rod(p-Vector3.UP*.116,p,.029,.012,LEAF,6)
+		g.oval(p,Vector3.ONE*.031,PEARL,5)
+	g.finish(h.stage,ROOM)
+	if "thread" in w.chosen:
+		var shelf:Node3D=w.props.bundle(h.stage,ROOM+Vector3(.0,.06,-2.189))
+		CLOTH.border(shelf,clampi(int(w.chosen.thread),0,2))
+	for s:float in [-1.,1.]:
+		var lamp:=LAMP.make(w.props,h.stage,false)
+		lamp.position=ROOM+Vector3(1.986*s,.0,-.706)
+		lamp.show()
+		lamps.append(lamp)
+		w.props.part("flower_bowl",h.stage,ROOM+Vector3(1.904*s,.0,-1.296),.21*s,false)
+	for i in 2:crowns.append(crown(i==1))
+	if key=="crown":
+		cup=water_jar(0)
+		cup.hide()
+		var drops:=G.new()
+		for j in 19:
+			var p:=Vector3(.048*cos(j*1.78),-.019*j,.051*sin(j*1.56))
+			drops.oval(p,Vector3(.007,.023,.007),Color("b7edf4"),4)
+		sprinkle=drops.finish(h.stage)
+		sprinkle.hide()
+	else:
+		var necklace:=G.new()
+		for j in 56:
+			var a:=TAU*j/56.
+			var p:=Vector3(.197*sin(a),-.296*cos(a),.15*cos(a))
+			necklace.oval(p,Vector3.ONE*(.019 if j%7==0 else .014),LEAF if j%7==0 else PEARL,4)
+		necklace.oval(Vector3(.0,-.338,.162),Vector3(.033,.057,.029),GOLD,6)
+		necklace.oval(Vector3(.0,-.338,.186),Vector3(.019,.039,.014),Color("a93524"),6)
+		chain=necklace.finish(h.stage)
+
+func resume(tag:String) -> void:
+	if tag=="next":
+		other()
+		h.faced.clear()
+	h.enter("seek")
+	dest=marks[choice]
+	near=false
+	assist=false
+
+func extra() -> String:
+	if h.state=="seek" and held<0 and marks.size()-ready.size()>1:return "Change"
+	return ""
+
+func other() -> void:
+	for i in marks.size():
+		choice=(choice+1)%marks.size()
+		if choice not in ready:break
+	dest=marks[choice]
+	near=at.distance_to(dest)<.5
+	assist=false
+
+func accept(_i:int) -> void:pass
+
+func hint() -> String:
+	if h.state!="seek":return ""
+	match key:
+		"threshold":return "Greet "+MOTHERS[choice].capitalize()+" and take her blessing.   %d / 3"%ready.size()
+		"oceans":
+			if held>=0:return "Bring the vessel to the matching stand at the throne."
+			return "Receive the "+SEAS[choice].to_lower()+"ern water from "+BEARERS[choice].capitalize()+".   %d / 4"%ready.size()
+		"crown":return "Walk to the seat together."
+		"pearls":return "Approach Hanuman with the necklace."
+	return ""
+
+func verb() -> String:
+	if h.state!="seek":return ""
+	if not near:return "Walk"
+	match key:
+		"threshold":return "Bow"
+		"oceans":return "Receive" if held<0 else "Place"
+		"crown":return "Sit"
+		"pearls":return "Offer"
+	return ""
+
+func press() -> void:
+	if h.state!="seek":return
+	if not near:
+		assist=true
+		return
+	assist=false
+	h.phase=ready.size()
+	match key:
+		"threshold":
+			h.cast.rama.rotation.y=PI
+			h.faced={"rama":QUEENS[choice],QUEENS[choice]:"rama"}
+			ready.append(choice)
+			h.say(MOTHERS[choice],"next" if ready.size()<3 else "end")
+		"oceans":
+			if held<0:
+				held=choice
+				h.faced.shatrughna=BEARERS[held]
+				dest=STOOLS[held]*Vector3(1.,.0,1.)+Vector3.BACK*.667
+				near=false
+				h.enter("receive",false)
+			else:
+				h.faced.erase("shatrughna")
+				h.cast.shatrughna.rotation.y=PI
+				pass_at=vessels[held].global_position
+				h.enter("set",false)
+		"crown":
+			h.enter("enthroned")
+			w.chosen.anointed=true
+		"pearls":
+			h.faced.sita="hanuman"
+			h.enter("pearls")
+
+func tap(p:Vector2) -> void:
+	if h.state!="seek":return
+	if held<0:
+		var best:=104.
+		for i in marks.size():
+			if i in ready:continue
+			var pt:Vector2=w.guide.projected(ROOM+marks[i]+Vector3.UP*.378)
+			if p.distance_to(pt)<best:
+				best=p.distance_to(pt)
+				choice=i
+				dest=marks[i]
+				near=at.distance_to(dest)<.536
+	press()
+
+func update(dt:float,axis:Vector2) -> void:
+	if h.state=="seek":
+		var drive:=Vector3(axis.x,.0,axis.y)
+		if drive.length()>.137:assist=false
+		if assist:drive=((dest-at)*2.061).limit_length()
+		var start:=at
+		at+=drive*2.246*dt
+		at=at.clamp(Vector3(-2.174,.0,-.717),Vector3(2.174,.0,3.361))
+		if key=="crown":
+			at.x=SEATS[0].x
+			at.z=clampf(start.z+drive.z*dt*2.176,SEATS[0].z,3.192)
+		if key=="pearls":at.z=clampf(start.z+drive.z*dt*2.243,-1.976,2.789)
+		var offset:=at-start
+		h.distance+=offset.length()
+		var pace:=offset/maxf(.001,dt)
+		h.step(h.mover,ROOM+at,pace,dt)
+		if key=="crown":h.step("sita",ROOM+at+Vector3.RIGHT*.9,pace,dt)
+		if not assist and held<0:
+			for i in marks.size():
+				if i not in ready and at.distance_to(marks[i])<.528:
+					choice=i
+					dest=marks[i]
+					break
+		near=at.distance_to(dest)<.464
+		if near and assist:assist=false
+		h.busy=assist
+	elif h.state=="receive":
+		if h.t>.714:
+			h.enter("seek",false)
+			h.faced.clear()
+	elif h.state=="set":
+		if h.t>1.161:
+			ready.append(held)
+			held=-1
+			if ready.size()==4:
+				w.chosen.home_seas=ready.duplicate()
+				h.enter("end")
+			else:
+				other()
+				h.enter("seek",false)
+	elif h.state=="enthroned":
+		if h.t>6.317:h.enter("end")
+	elif h.state=="pearls":
+		if h.t>2.517:
+			presented=true
+			w.chosen.pearls_given=true
+			h.say("gift")
+
+func blessing() -> void:
+	var mother=h.cast[QUEENS[choice]]
+	var son=h.cast.rama
+	var amount:=smoothstep(.0,.722,h.t) if h.line==0 else 1.-smoothstep(.0,.88,h.t)
+	h.family.body(son).lower(amount,.212,false,false)
+	h.family.namaste(son,amount,.047)
+	var point:Vector3=h.family.bind_point(son,"Head",Vector3(-.03,.181,.019))
+	h.family.body(mother).bow(.129*amount)
+	h.family.raise_hand(mother,true,point,amount)
+	if h.after=="next" and h.line==h.rows.size()-1 and h.t>.116 and choice in ready:
+		h.faced.erase(QUEENS[choice])
+		h.faced.erase("rama")
+
+func serve() -> void:
+	var receiver=h.cast.shatrughna
+	for i in 4:
+		if i in ready:continue
+		var source=h.cast[BEARERS[i]]
+		var start:Vector3=source.to_global(Vector3(.0,1.142,.366))
+		if held==i:
+			var take:=smoothstep(.0,.65,h.t) if h.state=="receive" else 1.
+			if h.state=="set":
+				var set_down:=smoothstep(.0,.697,h.t)
+				var release:=1.-smoothstep(.598,1.13,h.t)
+				vessels[i].global_position=pass_at.lerp(ROOM+STOOLS[i],set_down)
+				h.family.body(receiver).lower(set_down*release,.247,true,false)
+				h.hands.carry(receiver,vessels[i].global_position+Vector3.UP*.124,.129,release,.203)
+			else:
+				var fit:Vector3=h.family.bind_point(receiver,"spine_03",Vector3(.0,-.131,.431))
+				fit=h.hands.balance(receiver,fit,.129)
+				vessels[i].global_position=start.lerp(fit-Vector3.UP*.124,take)
+				h.hands.carry(receiver,vessels[i].global_position+Vector3.UP*.124,.129,take,.213)
+			source.hands.carry(source,start+Vector3.UP*.093,.13,1.-take,.17)
+		else:
+			source.hands.carry(source,start+Vector3.UP*.093,.13,1.,.17)
+			vessels[i].global_position=start
+
+func royal() -> void:
+	var seated:=1.
+	var crown_level:=1.
+	if key=="crown":
+		seated=smoothstep(.18,1.076,h.t) if h.state=="enthroned" else .0
+		crown_level=smoothstep(3.841,5.476,h.t) if h.state=="enthroned" else .0
+		if h.state=="enthroned":
+			cup.visible=h.t>=1.076 and h.t<3.841
+			if cup.visible:
+				var f:=smoothstep(1.943,3.135,h.t)
+				var top:Vector3=ROOM+SEATS[0].lerp(SEATS[1],f)+Vector3.UP*1.889
+				cup.global_position=top
+				cup.rotation.z=.759+sin(h.t*3.05)*.325
+				h.cast.vasishtha.global_position=top+Vector3(-.297,-1.889,.641)
+				h.cast.vasishtha.rotation.y=2.836
+				h.hands.carry(h.cast.vasishtha,top+Vector3.UP*.086,.133,1.,.242)
+				sprinkle.global_position=top+Vector3(-.093,.0,.0)
+				sprinkle.visible=h.t>1.385
+				sprinkle.rotation.y=h.age*12.27
+			else:sprinkle.hide()
+	for i in 2:
+		var person=h.cast[["rama","sita"][i]]
+		if key!="pearls" or i==0:
+			if key!="crown" or h.state=="enthroned":
+				person.global_position=ROOM+SEATS[i]
+				person.rotation.y=.0
+			h.family.body(person).lower(seated,.063,false,true)
+		crowns[i].visible=crown_level>.002
+		crowns[i].global_transform=person.portrait.global_transform
+		crowns[i].global_position+=Vector3.UP*(1.-crown_level)*.42
+	if not chain:return
+	var hero=h.cast.hanuman
+	var queen=h.cast.sita
+	var u:=smoothstep(.51,1.925,h.t) if h.state=="pearls" else 1. if presented else .0
+	var p:Vector3=h.family.bind_point(queen,"spine_03",Vector3(.0,.059,.374))
+	var q:Vector3=hero.to_global(Vector3(.0,1.437,.078))
+	chain.global_position=p.lerp(q,u)+Vector3.UP*sin(PI*u)*.56
+	chain.rotation.y=lerp_angle(queen.rotation.y,hero.rotation.y,u)
+	if u<1.:h.hands.carry(queen,chain.global_position,.163,1.-smoothstep(.56,.969,u),.137)
+
+func render(dt:float) -> void:
+	if key=="oceans":serve()
+	if key in ["crown","reign","pearls"]:royal()
+	if key=="threshold" and h.state=="talk":
+		blessing()
+		var focus:Vector3=ROOM+WELCOME[choice]+Vector3(.0,1.212,.413)
+		h.frame(dt,focus+Vector3(1.836 if choice!=2 else -1.836,.246,1.816),focus,37.)
+	elif key=="reign" and h.line>=2:
+		h.frame(dt,ROOM+Vector3(.0,2.547,4.861),ROOM+Vector3(.0,1.163,-1.428),44.)
+	elif h.state=="talk":
+		if key=="return" and h.line==0:
+			h.frame(dt,ROOM+Vector3(2.214,1.771,2.748),ROOM+Vector3(-.713,1.104,-1.81),41.)
+		else:h.face(dt,-1. if h.line%2 else 1.,1.72)
+	elif h.state=="enthroned":
+		h.frame(dt,ROOM+Vector3(.0,1.686,2.437),ROOM+Vector3(.0,1.13,-1.832),35.)
+	elif h.state=="pearls":
+		h.frame(dt,ROOM+Vector3(3.121,1.691,-.824),ROOM+Vector3(1.431,1.322,1.046),39.)
+	else:
+		h.frame(dt,ROOM+Vector3(.0,4.184,4.841),ROOM+Vector3(.0,.573,.041),53.)
+
+func paint(g) -> void:
+	if h.state!="seek":return
+	if held>=0:
+		h.mark(g,ROOM+STOOLS[held]+Vector3.UP*.147,true,SEAS[held])
+		return
+	for i in marks.size():
+		if i in ready:continue
+		var label:String=SEAS[i] if key=="oceans" else MOTHERS[i].capitalize() if key=="threshold" else ""
+		h.mark(g,ROOM+marks[i]+Vector3.UP*.426,i==choice,label)
+
+func sample(data:Dictionary) -> void:
+	data.ready=ready
+	data.held=held
+	data.assist=assist
+	data.near=near
+	data.focus=choice
+	data.at=[at.x,at.z]
+	data.goal=[dest.x,dest.z]
+
+func end() -> void:
+	w.props.palace.leave()
+	h=null

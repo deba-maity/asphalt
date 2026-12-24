@@ -1,0 +1,814 @@
+{
+  "areas": {
+    "brothergate": {
+      "name": "A king disarmed",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.17,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "sumantra"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Centre"
+        ],
+        [
+          0,
+          -35,
+          "Gateway"
+        ],
+        [
+          -11,
+          -24,
+          "East line"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The eastern line",
+          "action": "Clear Prahasta’s escort for Nila",
+          "task": "giant_advance",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A chariot at the centre",
+          "action": "Strip the king’s chariot and weapon",
+          "task": "giant_challenge",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The last arrow",
+          "action": "Give Ravana a path back to the city",
+          "task": "giant_mercy",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true,
+          "hide_end": true
+        }
+      ],
+      "bow": true
+    },
+    "drumsbelow": {
+      "name": "The long sleep",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "ferryman",
+      "music": "",
+      "dusk": 0.71,
+      "cast": [
+        "ferryman",
+        "guha",
+        "warden"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "The sleeper"
+        ],
+        [
+          -6,
+          -11,
+          "Drums"
+        ],
+        [
+          8,
+          -10,
+          "Passage"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Ravana’s order",
+          "action": "Lead the attempts to wake Kumbhakarna",
+          "task": "giant_wake",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The elephants",
+          "action": "Bring the column over the stone floor",
+          "task": "giant_weight",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The truth from a brother",
+          "action": "Speak plainly to the king",
+          "task": "giant_counsel",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The road to the gate",
+          "action": "Take up the giant’s spear",
+          "task": "giant_armour",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "stonepath": {
+      "name": "Where the earth shakes",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.26,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "guha",
+        "pilot"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Command post"
+        ],
+        [
+          0,
+          -35,
+          "Gate"
+        ],
+        [
+          -9,
+          -16,
+          "Rock shelf"
+        ],
+        [
+          9,
+          -16,
+          "Lower road"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The first sight",
+          "action": "Bring fleeing companions back to Angada’s banner",
+          "task": "giant_rally",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Broken ground",
+          "action": "Keep the company clear of each step",
+          "task": "giant_fault",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Buried in dust",
+          "action": "Reach the stranded fighters before another blow",
+          "task": "giant_recover",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Angada’s stand",
+          "action": "Open a path to the giant",
+          "task": "giant_stand",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "liftedking": {
+      "name": "A king on his shoulder",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.28,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "guha",
+        "pilot"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -17,
+          "Sugriva’s line"
+        ],
+        [
+          0,
+          -35,
+          "Archway"
+        ],
+        [
+          0,
+          -12,
+          "Command post"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The peak",
+          "action": "Sugriva takes Angada’s place",
+          "task": "giant_boulder",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A spear in flight",
+          "action": "Intercept the throw as Hanuman",
+          "task": "giant_spike",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The prisoner",
+          "action": "Help Sugriva recover his senses",
+          "task": "giant_shoulder",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Under the gate",
+          "action": "Break the grip and return to Rama",
+          "task": "giant_escape",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "thunderbolt": {
+      "name": "The last charge",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.37,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "guha",
+        "pilot"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Brothers"
+        ],
+        [
+          0,
+          -35,
+          "Gate"
+        ],
+        [
+          4,
+          -18,
+          "Broken road"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Lakshmana’s challenge",
+          "action": "Turn the hammer away from the company",
+          "task": "giant_deflect",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Above the field",
+          "action": "Break the falling peak before it strikes",
+          "task": "giant_peak",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Hold him fast",
+          "action": "Climb beyond the reach of the giant’s hands",
+          "task": "giant_climb",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Rama’s last shots",
+          "action": "Meet the charge in the open",
+          "task": "giant_storm",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "When the dust lifts",
+          "action": "Gather the survivors at the fallen standard",
+          "task": "giant_fallen",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 50,
+          "direct": true,
+          "hide_end": true
+        }
+      ],
+      "bow": true
+    },
+    "lastsons": {
+      "name": "What the night hid",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.75,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "guha",
+        "pilot",
+        "prince"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -35,
+          "Gate"
+        ],
+        [
+          0,
+          -12,
+          "Camp"
+        ],
+        [
+          -4,
+          -19,
+          "The brothers"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The empty place",
+          "action": "Hear Ravana’s grief and his sons’ answer",
+          "task": "giant_grief",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Sons of Lanka",
+          "action": "Hold the crossing as the next charge comes",
+          "task": "giant_remnant",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Atikaya’s armour",
+          "action": "Face the prince as Lakshmana",
+          "task": "giant_armoured",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A voice on the wind",
+          "action": "Find the power that can pierce the armour",
+          "task": "giant_wind",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "No archer in sight",
+          "action": "Get the company to cover",
+          "task": "giant_cloud",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 50,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The silence after the arrows",
+          "action": "Let the hidden archer believe he has won",
+          "task": "giant_silence",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 60,
+          "direct": true,
+          "hide_end": true
+        }
+      ],
+      "bow": true
+    }
+  },
+  "lines": {
+    "giant_advance": [
+      ["Nila", "More men have come out under Prahasta’s banner. I can reach him if you break their shield line.", "giant-advance-0", 5.59, "firm"],
+      ["Rama", "Watch for the opening. I will keep the spears off you.", "giant-advance-1", 3.33, "look"]
+    ],
+    "giant_chariot": [
+      ["Nila", "Prahasta has fallen. His men are running back to Lanka.", "giant-chariot-0", 3.39, "firm"],
+      ["Lakshmana", "The king himself is coming through them.", "giant-chariot-1", 2.56, "warn"],
+      ["Hanuman", "Stand on my shoulders, Rama. You can meet him at his own height.", "giant-chariot-2", 3.88, "firm"]
+    ],
+    "giant_release": [
+      ["Rama", "Your chariot is broken. You are weary. Go back to Lanka.", "giant-release-0", 3.44, "firm"],
+      ["Rama", "Rest. Return armed if you still choose battle.", "giant-release-1", 2.89, "firm"],
+      ["Ravana", "He could have killed me. Instead he let my people see me walk home.", "giant-release-2", 4.05, "grief"]
+    ],
+    "giant_order": [
+      ["Ravana", "Wake Kumbhakarna. Tell him his brother calls.", "giant-order-0", 2.84, "firm"],
+      ["Guard", "He has only just fallen asleep.", "giant-order-1", 2.07, "alarm"],
+      ["Ravana", "Then bring every drum in Lanka.", "giant-order-2", 2.07, "firm"]
+    ],
+    "giant_breath": [
+      ["Guard", "His breath could blow us off our feet. Try the other side as he breathes in.", "giant-breath-0", 4.54, "warn"]
+    ],
+    "giant_heavy": [
+      ["Guard", "Water, conches, kettle drums. He hasn’t moved.", "giant-heavy-0", 2.89, "look"],
+      ["Guard", "Bring the elephants through.", "giant-heavy-1", 1.9, "firm"]
+    ],
+    "giant_eyes": [
+      ["Kumbhakarna", "What disturbed me? Has something happened to the king?", "giant-eyes-0", 3.33, "look"],
+      ["Guard", "The enemy is here. Prahasta has fallen. Your brother needs you.", "giant-eyes-1", 3.83, "grief"]
+    ],
+    "giant_brother": [
+      ["Ravana", "They built a road over the sea. They have killed the men I sent. What am I to do?", "giant-brother-0", 4.82, "grief"],
+      ["Kumbhakarna", "Brother, do you want the truth from me?", "giant-brother-1", 2.51, "look"]
+    ],
+    "giant_truth": [
+      ["Kumbhakarna", "We warned you before the army came. You put desire first and asked for counsel afterwards.", "giant-truth-0", 5.31, "firm"],
+      ["Kumbhakarna", "You drove Vibhishana away for telling you what a king needed to hear.", "giant-truth-1", 4.16, "firm"]
+    ],
+    "giant_city": [
+      ["Kumbhakarna", "Leave your window and look at the houses by the wall. The cost has fallen on them already.", "giant-city-0", 5.31, "grief"]
+    ],
+    "giant_family": [
+      ["Ravana", "I cannot undo what I have done. If you mean to help me, help me now.", "giant-family-0", 4.1, "grief"],
+      ["Kumbhakarna", "I will go. I cannot leave my brother alone when death comes for him.", "giant-family-1", 4.1, "firm"]
+    ],
+    "giant_march": [
+      ["Kumbhakarna", "Open the gate. I can see their banners from here.", "giant-march-0", 3.06, "firm"]
+    ],
+    "giant_huge": [
+      ["Rama", "Vibhishana, who is that above the wall?", "giant-huge-0", 2.51, "alarm"],
+      ["Vibhishana", "My brother Kumbhakarna. A curse takes him into a sleep so deep that a whole city struggles to wake him.", "giant-huge-1", 6.03, "grief"],
+      ["Angada", "The front ranks are breaking! Nila, bring the standard here.", "giant-huge-2", 3.66, "warn"]
+    ],
+    "giant_stride": [
+      ["Angada", "Face me! We crossed the sea together. Give the next man a hand and come back together.", "giant-stride-0", 5.09, "firm"],
+      ["Hanuman", "Watch the stones. They lift before his foot comes down.", "giant-stride-1", 3.39, "warn"]
+    ],
+    "giant_lost": [
+      ["Hanuman", "The ground has opened between us. I can hear two voices beyond it.", "giant-lost-0", 3.99, "warn"],
+      ["Nila", "I can still stand. Find Mainda!", "giant-lost-1", 2.07, "look"]
+    ],
+    "giant_rescued": [
+      ["Mainda", "I thought the whole hill had come down.", "giant-rescued-0", 2.51, "look"],
+      ["Nila", "I’m here. Haste now. Angada has gone on alone.", "giant-rescued-1", 2.89, "firm"]
+    ],
+    "giant_charge": [
+      ["Angada", "If I can reach his chest, I can turn him away from our wounded.", "giant-charge-0", 3.83, "firm"],
+      ["Kumbhakarna", "Brave child of Vali. Move aside.", "giant-charge-1", 2.12, "firm"]
+    ],
+    "giant_king": [
+      ["Sugriva", "Angada! Hanuman, get him clear. I will take his place.", "giant-king-0", 3.33, "alarm"],
+      ["Hanuman", "Take the ridge above him. I will hold this side.", "giant-king-1", 3, "firm"]
+    ],
+    "giant_spear": [
+      ["Hanuman", "The rock broke against his chest. Now the spear is coming down.", "giant-spear-0", 3.83, "warn"],
+      ["Sugriva", "I see it!", "giant-spear-1", 1.33, "firm"]
+    ],
+    "giant_taken": [
+      ["Hanuman", "I broke the spear. The second rock struck Sugriva.", "giant-taken-0", 3.11, "alarm"],
+      ["Kumbhakarna", "If they lose their king, the rest will scatter.", "giant-taken-1", 2.95, "firm"]
+    ],
+    "giant_trust": [
+      ["Hanuman", "He is breathing. I know my king. If he wakes he will make his own way out.", "giant-trust-0", 4.43, "look"],
+      ["Hanuman", "Keep the army here. Have faith in him.", "giant-trust-1", 2.45, "firm"]
+    ],
+    "giant_scent": [
+      ["Sugriva", "Water on my face. Flowers. They are welcoming him back to Lanka.", "giant-scent-0", 3.88, "look"],
+      ["Sugriva", "His hands are full. Now.", "giant-scent-1", 1.68, "firm"]
+    ],
+    "giant_returned": [
+      ["Sugriva", "Rama! I am free.", "giant-returned-0", 1.33, "firm"],
+      ["Lakshmana", "He has found a hammer. He is coming back through the gate.", "giant-returned-1", 3.55, "warn"]
+    ],
+    "giant_brothers": [
+      ["Lakshmana", "Turn and fight me. Leave the wounded.", "giant-brothers-0", 2.4, "firm"],
+      ["Kumbhakarna", "You have courage. I have come for your brother.", "giant-brothers-1", 2.95, "look"]
+    ],
+    "giant_stone": [
+      ["Rama", "Get down! He has torn the crest from the hill.", "giant-stone-0", 2.89, "warn"]
+    ],
+    "giant_rise": [
+      ["Lakshmana", "He cannot run under the weight of the whole company. Climb while he’s open!", "giant-rise-0", 4.49, "firm"],
+      ["Hanuman", "With me. When he reaches down, move to the other shoulder.", "giant-rise-1", 3.55, "firm"]
+    ],
+    "giant_summon": [
+      ["Hanuman", "His hands are free again!", "giant-summon-0", 1.74, "alarm"],
+      ["Rama", "Get behind me, Hanuman. Clear the road.", "giant-summon-1", 2.51, "firm"]
+    ],
+    "giant_windbolt": [
+      ["Lakshmana", "There is a tree in his other hand.", "giant-windbolt-0", 2.23, "warn"],
+      ["Rama", "Stay clear when it falls.", "giant-windbolt-1", 1.74, "firm"]
+    ],
+    "giant_field": [
+      ["Lakshmana", "Look how much of the gate lies under him.", "giant-field-0", 2.62, "grief"],
+      ["Vibhishana", "When we were children I could wake him by whispering his name.", "giant-field-1", 3.77, "grief"]
+    ],
+    "giant_loss": [
+      ["Ravana", "My brother used to stand on my right. Who can stand there now?", "giant-loss-0", 3.77, "grief"],
+      ["Ravana", "Vibhishana was right. I sent him away.", "giant-loss-1", 2.45, "grief"],
+      ["Atikaya", "Father, you still have sons.", "giant-loss-2", 1.9, "firm"]
+    ],
+    "giant_reinforce": [
+      ["Angada", "Narantaka is coming straight through the centre.", "giant-reinforce-0", 3, "firm"],
+      ["Hanuman", "More behind him. Hold the crossing. I will take Trishira.", "giant-reinforce-1", 3.5, "warn"]
+    ],
+    "giant_plate": [
+      ["Rama", "One chariot remains. Its banner rises above the trees.", "giant-plate-0", 3.33, "look"],
+      ["Vibhishana", "Atikaya, son of Dhanyamalini. A gift from Brahma shields him.", "giant-plate-1", 3.72, "firm"],
+      ["Atikaya", "Who here has the strength to fight me?", "giant-plate-2", 2.45, "firm"],
+      ["Lakshmana", "Try me.", "giant-plate-3", 1.33, "firm"]
+    ],
+    "giant_mail": [
+      ["Lakshmana", "My arrows fall from his coat. Even fire failed.", "giant-mail-0", 2.95, "alarm"],
+      ["Lakshmana", "A voice in the wind. Only the weapon of Brahma can pass that armour.", "giant-mail-1", 4.1, "look"]
+    ],
+    "giant_vengeance": [
+      ["Ravana", "Atikaya too?", "giant-vengeance-0", 1.33, "grief"],
+      ["Indrajit", "I will see that they pay for him. They will look for me and find only the sky.", "giant-vengeance-1", 4.65, "firm"]
+    ],
+    "giant_hidden": [
+      ["Vibhishana", "He offered sacrifice before he came. Now he is hidden in the dark.", "giant-hidden-0", 3.99, "warn"],
+      ["Hanuman", "Get below the ridge. Follow the flight of the arrows.", "giant-hidden-1", 3.28, "warn"]
+    ],
+    "giant_bow": [
+      ["Rama", "The force he invokes is Brahma’s. Lower your bow, Lakshmana. Let him think we have fallen.", "giant-bow-0", 5.31, "firm"],
+      ["Lakshmana", "Will he withdraw?", "giant-bow-1", 1.33, "look"],
+      ["Rama", "He wants to bring his father news of our deaths.", "giant-bow-2", 3, "look"]
+    ],
+    "giant_still": [
+      ["Vibhishana", "No voice from the line. I cannot see where they fell.", "giant-still-0", 3.28, "grief"],
+      ["Hanuman", "Then we search together.", "giant-still-1", 1.68, "firm"]
+    ]
+  },
+  "sources": {
+    "advance and mercy": [
+      "Yuddha 52–59",
+      "Following Garuda’s departure, the fighting condenses to Prahasta’s defeat. Rama disarms Ravana and sends him away to return rested. Shot timing and the retreat lane are adaptations."
+    ],
+    "the sleeper": [
+      "Yuddha 60–65",
+      "A few visible elephants represent the host. Their weight finally breaks the sleep. The two orders of the brothers’ exchange preserve Kumbhakarna’s criticism and decision to defend Ravana."
+    ],
+    "the ranks": [
+      "Yuddha 65–67",
+      "Angada rallies the retreat. The broken ground, warning signs, approach routes and rescue orders are created for play."
+    ],
+    "the king": [
+      "Yuddha 67",
+      "Hanuman intercepts the spike. A thrown crag brings down Sugriva. He wakes in the city and wins his own escape. The blows are suggested with movement and reactions."
+    ],
+    "the last charge": [
+      "Yuddha 67–68",
+      "Lakshmana diverts the giant, Rama breaks the crag, and the vanaras climb. Successive arrows bring down the giant. The final injuries are implied through falling weapons and a silhouette."
+    ],
+    "the sons": [
+      "Yuddha 68–73",
+      "The brothers’ sorrow and Ravana’s sons, the armoured Atikaya and the unseen attack lead to the search for the wounded. The formations and refuge choices are invented."
+    ],
+    "index": "https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga67/yuddha_67_prose.htm"
+  }
+}

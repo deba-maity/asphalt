@@ -283,6 +283,8 @@ func score(mood:String)->void:
 # A turn of the palm leads the explanation. Use the free hand on takes
 # with a named gesture, and let the leading wrist finish the phrase.
 func gesture(stress:float,reply:float)->void:
+	# The balcony already stages both arms and the hand on the rail.
+	if role=="sita" and scene=="home" and line in [1,3]:return
 	if scene not in ["road","janaka","blue","assembly","father","quiet","household","home","king","arms","mother","wife","boons","word","guard","watch","street","quay","flowers","plea","counselors","widows","welcome","traces","figs","counsel","forest","smoke","sage","hill"]:return
 	if role in ["ketu","malini","vishvamitra","manthara","trijata","vasishtha","potter"]:return
 	var active_hand:=window(.06,.568,maxf(.69,duration-.79),maxf(.91,duration))
@@ -500,17 +502,6 @@ func mithila()->void:
 
 func kosala()->void:
 	match scene:
-		"fabric":
-			if role=="sita" and subject and intent=="smile":
-				# Recall the bow, pause at his father's word, then hear the
-				# bells. Her eyes leave the cloth ahead of the first smile.
-				var glance:=window(.02,.38,.65,1.29)
-				var bow:=window(.71,1.84,2.76,3.72)
-				var bells:=window(4.33,5.29,6.43,6.94)
-				eyes.y+=.036*bow+.044*bells-.156*glance
-				neck.x+=.049*glance
-				neck.z=.137*bow+.092*bells
-				expression.z+=.293*bow+.311*bells
 		"home","king":
 			if intent in ["recall","smile"] or (scene=="king" and line==0):
 				var recall:=window(.23,.699,1.13,1.69)

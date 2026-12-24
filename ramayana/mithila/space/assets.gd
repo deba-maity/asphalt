@@ -43,11 +43,11 @@ const COMPANY := {
 static func costume(id: String) -> String:
 	return "road" if id in ["rama","lakshmana","vishvamitra"] else ("malini" if id=="malini" else "janaka")
 
-static func walk_assets(area: String) -> Array[String]:
+static func walk_assets(area: String,with_guests:=true) -> Array[String]:
 	var map := area if area!="vigil" else "city"
 	var result: Array[String]=[KIT, STONEWORK, FORESHADE, SPRAYS, BOUGH, ARBOUR, HEAVENS, BASE+"promise-"+map+".webp",DIALOGUE,MOTION,ROAD_QUESTION,ROAD_STRIDE]
 	if area=="ford":result.append(SOIL)
-	visitors(result)
+	if with_guests:visitors(result)
 	if "vishvamitra" in COMPANY[area]:result.append(STAFF)
 	if "ketu" in COMPANY[area]:result.append(DRUM)
 	if "malini" in COMPANY[area]:result.append(PIPE)
@@ -74,13 +74,43 @@ const FOIL: Array[String]=[BASE+"road-wrap-weave.webp",BASE+"road-girdle-weave.w
 const FOREST: Array[String]=[BASE+"lakshmana-wrap-weave.webp",BASE+"lakshmana-girdle-weave.webp",BASE+"lakshmana-dhoti-weave.webp"]
 const SPEECH := "res://mithila/space/cast-speech.res"
 
+const RAMA_BODY := BASE+"promise-rama-v2.glb"
+const RAMA_HEAD := BASE+"road-rama-v2-head.glb"
+const RAMA_WEB := BASE+"road-rama-v2-expressions.scn"
+const RAMA_FACE := BASE+"road-rama-v2-face.webp"
+const SITA_HEAD := BASE+"sita-v2-portrait.glb"
+const SITA_WEB := BASE+"sita-v2-expressions.scn"
+const SITA_FACE := BASE+"sita-v2-pigment.webp"
+const REGENTS:=["janaka","dasharatha","ketu","malini"]
+const PHRASES:=["janaka","dasharatha","ketu","malini","vishvamitra","lakshmana","sita"]
+const PERFORMANCE_DIR:="res://mithila/space/"
+const PROCESSION:=PERFORMANCE_DIR+"sita-procession.res"
+
+static func expression_path(identity: String) -> String:
+	if identity=="rama":return RAMA_WEB
+	if identity=="sita":return SITA_WEB
+	return BASE+identity+"-expressions.scn"
+
 static func files(identity: String,scene: String) -> Array[String]:
+	var items:=model_files(identity,scene)
+	if identity in PHRASES:items.append(PERFORMANCE_DIR+identity+"-lines.res")
+	if identity in REGENTS:items.append(PERFORMANCE_DIR+identity+"-performance.res")
+	if identity=="sita":items.append(PROCESSION)
+	return items
+
+# Older native rehearsal tools supply partial dictionaries. Keep their direct
+# loading fallback while the running game schedules the complete cast list.
+static func library(cache:Dictionary,path:String) -> Resource:
+	if cache.has(path):return cache[path]
+	return load(path)
+
+static func model_files(identity:String,scene:String) -> Array[String]:
 	if identity=="rama":
-		return [BASE+"promise-rama.glb",BASE+("road-rama-expressions.scn" if OS.has_feature("web") else "road-rama-head.glb"),BASE+"road-rama-face.webp",
-			ACTORS+"portrait-skin-normal.webp",BASE+"road-rama-scatter.webp",BASE+"road-rama-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,SEEDS,FOIL[0],FOIL[1],FOIL[2],TRIM,HANDS]
+		return [RAMA_BODY,expression_path(identity) if OS.has_feature("web") else RAMA_HEAD,RAMA_FACE,
+			ACTORS+"portrait-skin-normal.webp",BASE+"road-rama-scatter.webp",BASE+"road-rama-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,SEEDS,FOIL[0],FOIL[1],FOIL[2],TRIM,HANDS,BASE+"rama-hairline.res"]
 	if identity=="lakshmana":
 		return [BASE+"promise-lakshmana.glb",BASE+("lakshmana-expressions.scn" if OS.has_feature("web") else "lakshmana-portrait.glb"),BASE+"lakshmana-pigment.webp",
-			ACTORS+"portrait-skin-normal.webp",BASE+"lakshmana-scatter.webp",BASE+"lakshmana-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,SEEDS,FOREST[0],FOREST[1],FOREST[2],TRIM,HANDS]
+			ACTORS+"portrait-skin-normal.webp",BASE+"lakshmana-scatter.webp",BASE+"lakshmana-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,SEEDS,FOREST[0],FOREST[1],FOREST[2],TRIM,HANDS,BASE+"lakshmana-hairline.res"]
 	if identity in ["vishvamitra","janaka","dasharatha","ketu"]:
 		var base:="bharata" if identity=="ketu" else identity
 		var expression:=identity+("-expressions.scn" if OS.has_feature("web") else "-portrait.glb")
@@ -92,8 +122,8 @@ static func files(identity: String,scene: String) -> Array[String]:
 			SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI]
 	if identity=="sita":
 		var dress:="bride" if scene=="wedding" else "videha"
-		return [BASE+"promise-"+dress+".glb",BASE+("sita-expressions.scn" if OS.has_feature("web") else "sita-portrait.glb"),BASE+"sita-pigment.webp",
-			BASE+"vaidehi-normal.webp",BASE+"sita-scatter.webp",BASE+"sita-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI,VEIL]
+		return [BASE+"promise-"+dress+"-v2.glb",expression_path(identity) if OS.has_feature("web") else SITA_HEAD,SITA_FACE,
+			ACTORS+"sita-normal.webp",BASE+"sita-scatter.webp",BASE+"sita-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI,VEIL]
 	var name:=identity
 	var portrait: String=identity
 	var body:=BASE+"promise-"+name+".glb"

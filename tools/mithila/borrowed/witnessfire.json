@@ -1,0 +1,909 @@
+{
+  "areas": {
+    "agroverevisited": {
+      "name": "The news under the Ashoka tree",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "sita",
+      "music": "",
+      "dusk": 0.274,
+      "cast": [
+        "sita",
+        "rama",
+        "lakshmana",
+        "pilot",
+        "kaikeyi"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Ashoka tree"
+        ],
+        [
+          0,
+          -5,
+          "Trijata"
+        ],
+        [
+          0,
+          7,
+          "Grove gate"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The messenger returns",
+          "action": "Find the Ashoka grove as Hanuman",
+          "verb": "Go",
+          "task": "assembly_garden",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Two brothers live",
+          "action": "Tell Sita what has happened",
+          "verb": "Tell",
+          "task": "testimony_news",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_news",
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Mercy in the grove",
+          "action": "Hear Sita’s answer to Hanuman",
+          "verb": "Listen",
+          "task": "testimony_mercy",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_mercy",
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A message of her own",
+          "action": "Bring her words to Rama",
+          "verb": "Return",
+          "task": "assembly_back",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Vibhishana comes",
+          "action": "Meet the new king of Lanka",
+          "verb": "Listen",
+          "task": "testimony_escort",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_escort",
+          "step": 50
+        }
+      ],
+      "bow": false,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          108
+        ]
+      ]
+    },
+    "opentothepeople": {
+      "name": "The gathered people",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "sita",
+      "music": "",
+      "dusk": 0.274,
+      "cast": [
+        "sita",
+        "rama",
+        "lakshmana",
+        "pilot"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          2,
+          "The litter"
+        ],
+        [
+          0,
+          -12,
+          "A path opens"
+        ],
+        [
+          0,
+          -27,
+          "The assembly"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The road from the grove",
+          "action": "Lead the company to the assembly",
+          "verb": "Lead",
+          "task": "assembly_procession",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "No one is turned away",
+          "action": "Hear Rama’s instruction",
+          "verb": "Listen",
+          "task": "testimony_gate",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_gate",
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The last few steps",
+          "action": "Walk with Sita to Rama",
+          "verb": "Walk",
+          "task": "assembly_walk",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        }
+      ],
+      "bow": false,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          108
+        ]
+      ]
+    },
+    "whatsitasaid": {
+      "name": "Sita speaks",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "sita",
+      "music": "",
+      "dusk": 0.381,
+      "cast": [
+        "sita",
+        "rama",
+        "lakshmana",
+        "pilot",
+        "vasishtha"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Sita"
+        ],
+        [
+          0,
+          -17,
+          "Rama"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The words of Rama",
+          "action": "Hear Rama’s answer",
+          "verb": "Listen",
+          "task": "testimony_words",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_words",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Sita’s answer",
+          "action": "Listen to Sita",
+          "verb": "Listen",
+          "task": "testimony_reply",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_reply",
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Witness at the wedding",
+          "action": "Hear Sita address the fire",
+          "verb": "Listen",
+          "task": "testimony_oath",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_oath",
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The witness",
+          "action": "Hear Brahma and Agni",
+          "verb": "Listen",
+          "task": "testimony_gods",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_gods",
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Before the assembly",
+          "action": "Stay with Sita and Rama",
+          "verb": "Listen",
+          "task": "testimony_agni",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_agni",
+          "step": 50
+        }
+      ],
+      "bow": false,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          108
+        ]
+      ]
+    },
+    "thefallenrise": {
+      "name": "The gifts of the morning",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "sita",
+      "music": "",
+      "dusk": 0.183,
+      "cast": [
+        "sita",
+        "rama",
+        "lakshmana",
+        "pilot",
+        "dasharatha"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The brothers"
+        ],
+        [
+          -9,
+          -16,
+          "The company"
+        ],
+        [
+          6,
+          -20,
+          "The king’s tent"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A father returns",
+          "action": "Hear the king speak to his children",
+          "verb": "Listen",
+          "task": "testimony_father",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_father",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A gift for the fallen",
+          "action": "Hear what Rama asks of Indra",
+          "verb": "Listen",
+          "task": "testimony_rise",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_rise",
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Their first steps home",
+          "action": "Walk among those who have risen",
+          "verb": "Greet",
+          "task": "assembly_rise",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Before they leave",
+          "action": "Help Vibhishana honour the returning companies",
+          "verb": "Gather",
+          "task": "assembly_gifts",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The flying car",
+          "action": "Hear the decision to return home",
+          "verb": "Listen",
+          "task": "testimony_flight",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_witness_flight",
+          "hide_end": true,
+          "step": 50
+        }
+      ],
+      "bow": false,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          108
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "x_witness_news": [
+      [
+        "Hanuman",
+        "Lady, I have come with the king’s blessing.",
+        "x-x_witness_news-0",
+        3.13,
+        "look"
+      ],
+      [
+        "Sita",
+        "Whose blessing?",
+        "x-x_witness_news-1",
+        2.04,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "Vibhishana’s. Ravana has fallen. Rama and Lakshmana are safe. They send you word.",
+        "x-x_witness_news-2",
+        5.5,
+        "look"
+      ],
+      [
+        "Sita",
+        "Both of them?",
+        "x-x_witness_news-3",
+        2.621,
+        "tender"
+      ],
+      [
+        "Hanuman",
+        "Both. And they are waiting to hear from you.",
+        "x-x_witness_news-4",
+        3.19,
+        "look"
+      ],
+      [
+        "Sita",
+        "I have been trying to think what I could possibly give you for that news.",
+        "x-x_witness_news-5",
+        5,
+        "tender"
+      ],
+      [
+        "Hanuman",
+        "You have spoken to me again. That is more than enough.",
+        "x-x_witness_news-6",
+        3.82,
+        "look"
+      ]
+    ],
+    "x_witness_mercy": [
+      [
+        "Hanuman",
+        "I remember what the women who guarded this place said to you. Give me leave to punish them.",
+        "x-x_witness_mercy-0",
+        6.13,
+        "warn"
+      ],
+      [
+        "Sita",
+        "They served a king who could have killed them for disobeying.",
+        "x-x_witness_mercy-1",
+        4.25,
+        "look"
+      ],
+      [
+        "Sita",
+        "Now that he is gone, why should they have to fear us?",
+        "x-x_witness_mercy-2",
+        3.75,
+        "firm"
+      ],
+      [
+        "Sita",
+        "Even someone who has done wrong may ask for mercy. Who among us has never made a mistake?",
+        "x-x_witness_mercy-3",
+        6,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "What shall I take back to Rama?",
+        "x-x_witness_mercy-4",
+        2.38,
+        "look"
+      ],
+      [
+        "Sita",
+        "Tell him I want to see him. I have nothing else to ask.",
+        "x-x_witness_mercy-5",
+        3.88,
+        "tender"
+      ]
+    ],
+    "x_witness_escort": [
+      [
+        "Vibhishana",
+        "The women of the palace have brought water and fresh clothes. Rama asks me to bring you to him in honour.",
+        "x-x_witness_escort-0",
+        7,
+        "look"
+      ],
+      [
+        "Sita",
+        "I would go now, just as I am.",
+        "x-x_witness_escort-1",
+        2.25,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "I gave him my word.",
+        "x-x_witness_escort-2",
+        2.04,
+        "look"
+      ],
+      [
+        "Sita",
+        "Very well. Have them wait for me by the gate.",
+        "x-x_witness_escort-3",
+        3.25,
+        "look"
+      ]
+    ],
+    "x_witness_gate": [
+      [
+        "Vibhishana",
+        "Clear the way. Let the litter through.",
+        "x-x_witness_gate-0",
+        2.82,
+        "look"
+      ],
+      [
+        "Rama",
+        "Why are you pushing these people away? They stood with me in the battle.",
+        "x-x_witness_gate-1",
+        4.94,
+        "look"
+      ],
+      [
+        "Rama",
+        "Let them stay. Sita can come to me on foot.",
+        "x-x_witness_gate-2",
+        3.13,
+        "look"
+      ],
+      [
+        "Sita",
+        "I know the way from here.",
+        "x-x_witness_gate-3",
+        2.04,
+        "look"
+      ]
+    ],
+    "x_witness_words": [
+      [
+        "Sita",
+        "Rama.",
+        "x-x_witness_words-0",
+        2.971,
+        "tender"
+      ],
+      [
+        "Rama",
+        "Ravana is dead. What was done to you has been answered.",
+        "x-x_witness_words-1",
+        3.88,
+        "look"
+      ],
+      [
+        "Rama",
+        "Hanuman crossed the sea. Sugriva gave his army. Vibhishana turned against his own house.",
+        "x-x_witness_words-2",
+        5.94,
+        "look"
+      ],
+      [
+        "Rama",
+        "I have defended the honour of my family. I cannot take you back.",
+        "x-x_witness_words-3",
+        4.44,
+        "grief"
+      ],
+      [
+        "Rama",
+        "You have lived in another man’s house. The world will question you.",
+        "x-x_witness_words-4",
+        4.63,
+        "look"
+      ],
+      [
+        "Rama",
+        "You are free to go wherever you choose.",
+        "x-x_witness_words-5",
+        2.88,
+        "look"
+      ],
+      [
+        "Sita",
+        "You know me. How could you speak to me like that?",
+        "x-x_witness_words-6",
+        4.19,
+        "grief"
+      ]
+    ],
+    "x_witness_reply": [
+      [
+        "Sita",
+        "I was taken by force. What he did was beyond my power.",
+        "x-x_witness_reply-0",
+        3.82,
+        "firm"
+      ],
+      [
+        "Sita",
+        "What was mine to give was my heart. It never left you.",
+        "x-x_witness_reply-1",
+        3.82,
+        "look"
+      ],
+      [
+        "Sita",
+        "If this is what you had decided, why did you send Hanuman to me?",
+        "x-x_witness_reply-2",
+        4.44,
+        "look"
+      ],
+      [
+        "Sita",
+        "You could have told me then. You could have spared these men the war.",
+        "x-x_witness_reply-3",
+        4.75,
+        "grief"
+      ],
+      [
+        "Sita",
+        "Do you remember the girl whose hand you took at Mithila? I remember every word.",
+        "x-x_witness_reply-4",
+        5.38,
+        "firm"
+      ],
+      [
+        "Sita",
+        "Lakshmana. Prepare a fire.",
+        "x-x_witness_reply-5",
+        3.971,
+        "firm"
+      ],
+      [
+        "Lakshmana",
+        "Sita…",
+        "x-x_witness_reply-6",
+        2.37,
+        "grief"
+      ],
+      [
+        "Sita",
+        "I have given my answer. Let it be heard.",
+        "x-x_witness_reply-7",
+        2.94,
+        "firm"
+      ]
+    ],
+    "x_witness_oath": [
+      [
+        "Sita",
+        "Fire, you were there when we walked together at our wedding.",
+        "x-x_witness_oath-0",
+        4.19,
+        "look"
+      ],
+      [
+        "Sita",
+        "You see what is hidden from the eyes of men.",
+        "x-x_witness_oath-1",
+        3.19,
+        "look"
+      ],
+      [
+        "Sita",
+        "If I have been true to Rama in thought, word and deed, be my witness and protect me.",
+        "x-x_witness_oath-2",
+        6.36,
+        "firm"
+      ]
+    ],
+    "x_witness_gods": [
+      [
+        "Brahma",
+        "Rama, why do you stand silent while Sita enters the fire?",
+        "x-x_witness_gods-0",
+        4,
+        "look"
+      ],
+      [
+        "Rama",
+        "I know myself as a man. I am Rama, Dasharatha’s son. Tell me what you see.",
+        "x-x_witness_gods-1",
+        5.07,
+        "look"
+      ],
+      [
+        "Brahma",
+        "You are Narayana. Sita is Lakshmi. You came to free the world from Ravana.",
+        "x-x_witness_gods-2",
+        5.07,
+        "look"
+      ],
+      [
+        "Agni",
+        "Rama, here is Sita. She has done no wrong.",
+        "x-x_witness_gods-3",
+        3.07,
+        "firm"
+      ]
+    ],
+    "x_witness_agni": [
+      [
+        "Agni",
+        "She was carried away against her will. She held you in her heart through every threat and every sorrow.",
+        "x-x_witness_agni-0",
+        6.88,
+        "look"
+      ],
+      [
+        "Agni",
+        "Receive her with the honour she is owed.",
+        "x-x_witness_agni-1",
+        2.94,
+        "firm"
+      ],
+      [
+        "Rama",
+        "I knew that her heart was mine. I wanted those who would speak against her to hear the truth.",
+        "x-x_witness_agni-2",
+        6.25,
+        "look"
+      ],
+      [
+        "Rama",
+        "I could no more leave her than the sun could leave its light.",
+        "x-x_witness_agni-3",
+        4.25,
+        "tender"
+      ],
+      [
+        "Sita",
+        "They have heard you. Let them remember what I said.",
+        "x-x_witness_agni-4",
+        4.667,
+        "firm"
+      ]
+    ],
+    "x_witness_father": [
+      [
+        "Dasharatha",
+        "My sons. I have longed to hold you both again.",
+        "x-x_witness_father-0",
+        3.32,
+        "tender"
+      ],
+      [
+        "Rama",
+        "Father, please take back the words you spoke against Kaikeyi and Bharata when we left.",
+        "x-x_witness_father-1",
+        5.82,
+        "look"
+      ],
+      [
+        "Dasharatha",
+        "I take them back. Let there be no anger between us.",
+        "x-x_witness_father-2",
+        3.63,
+        "look"
+      ],
+      [
+        "Dasharatha",
+        "Sita, what you have endured will not be forgotten.",
+        "x-x_witness_father-3",
+        3.57,
+        "look"
+      ],
+      [
+        "Sita",
+        "I want to go home.",
+        "x-x_witness_father-4",
+        2.04,
+        "look"
+      ]
+    ],
+    "x_witness_rise": [
+      [
+        "Indra",
+        "Rama, ask for a gift.",
+        "x-x_witness_rise-0",
+        2.04,
+        "look"
+      ],
+      [
+        "Rama",
+        "The men who left their families for me should live to see them again.",
+        "x-x_witness_rise-1",
+        4.75,
+        "look"
+      ],
+      [
+        "Rama",
+        "Restore our fallen friends. Let them wake in a land with food and water for all.",
+        "x-x_witness_rise-2",
+        5.44,
+        "look"
+      ],
+      [
+        "Indra",
+        "It shall be so.",
+        "x-x_witness_rise-3",
+        2.04,
+        "look"
+      ],
+      [
+        "Jambavan",
+        "Listen to them calling one another by name.",
+        "x-x_witness_rise-4",
+        3.13,
+        "tender"
+      ]
+    ],
+    "x_witness_flight": [
+      [
+        "Vibhishana",
+        "Stay and let us honour those who have made this day possible.",
+        "x-x_witness_flight-0",
+        4.25,
+        "look"
+      ],
+      [
+        "Rama",
+        "Honour them before we go. Then I must see Bharata. He is counting the days.",
+        "x-x_witness_flight-1",
+        5.13,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "Pushpaka will carry you home.",
+        "x-x_witness_flight-2",
+        2.25,
+        "look"
+      ],
+      [
+        "Sita",
+        "There are people I want to see on the way.",
+        "x-x_witness_flight-3",
+        3.07,
+        "tender"
+      ]
+    ]
+  }
+}

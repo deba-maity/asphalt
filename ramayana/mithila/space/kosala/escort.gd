@@ -106,8 +106,9 @@ func on_foot(dt:float,hero,velocity:Vector3) -> bool:
 	var camp=w.props.camp
 	camp.outer_road(dt)
 	var nearest:float=camp.nearest()
-	var close:=nearest<3.43
-	exposed=clampf(exposed+dt*(1.12 if close and velocity.length()>3.6 else -.416),.0,1.)
+	var fast:=nearest<3.43 and velocity.length()>3.6
+	var moving_close:bool=nearest<2.04 and velocity.length()>1.34 and hero.mobility.low<.416
+	exposed=clampf(exposed+dt*(1.12 if fast else .681 if moving_close else -.416),.0,1.)
 	if exposed>=.858 and not hurried:
 		hurried=true
 		w.message_for("The sleepers are stirring. Give them room.",2.4)
@@ -126,12 +127,15 @@ func tick(dt:float,raw:Vector2) -> bool:
 	if moving:w.steer_to.clear()
 	elif not w.steer_to.is_empty():velocity=w.destination_velocity(dt)
 	if mode=="guide":velocity=velocity.limit_length(2.36 if run else 1.386)
+	if mode=="quiet" and w.hero.mobility.crouched:
+		velocity=velocity.limit_length(1.142)
+		run=false
 	var who=w.hero
 	who.step_side=""
 	who.walk(velocity,dt,w.PATHS.LIMITS,w.clock)
 	if moving or who.travelling:w.director.played_seconds+=dt
 	if who.step_side!="":
-		w.director.audio.effect("stone-step" if mode=="procession" else "leaf-step",-21. if run else -24.,.98)
+		w.director.audio.effect("stone-step" if mode=="procession" else "leaf-step",-31. if who.mobility.crouched else -21. if run else -24.,.98)
 	if on_foot(dt,who,velocity):return true
 	if cooldown<=.0:update_mark()
 	distance=w.at().distance_to(path[index])
@@ -145,6 +149,9 @@ func tick(dt:float,raw:Vector2) -> bool:
 
 func end() -> void:
 	if mode=="guide":w.props.memory.arrive()
+	if mode=="quiet":
+		w.hero.mobility.reset()
+		w.hero.mobility.lower(w.hero,.0)
 	w.view.distance=original_distance
 	w.view.pitch=original_pitch
 	w.hero.walk_clearance=w.paths

@@ -1,6 +1,9 @@
 extends RefCounted
 # Rama marks both ranks of seven lances, then cuts all fourteen out of
 # the air. A sweep can be made with a stick, the movement keys or a drag.
+const COURSE=preload("res://mithila/space/dandaka/watercourse.gd")
+var axis:=1.
+var planted:=false
 var active:=false
 var marked:=0
 var position:=.0
@@ -10,6 +13,24 @@ var dragging:=false
 var elapsed:=-1.
 var spears:Array[Transform3D]=[]
 var clattered:=false
+
+func remember(choices:Dictionary) -> void:
+	axis=-signf(COURSE.flank(choices))
+	if axis==.0:axis=1.
+	planted=choices.has("dry_side")
+
+func foot(index:int) -> Vector2:
+	return Vector2(-2.723*axis,.0) if index==0 else Vector2(2.73*axis,.0)
+
+func move_help(index:int) -> String:
+	if index==0:
+		return "Stand on the flat stones to your right." if axis<.0 else "Take the dry roots to your left."
+	return "Cross left and answer both ranks." if axis<.0 else "Cross right and answer both ranks."
+
+func sweep_help(w) -> String:
+	var turn:="right" if axis>.0 else "left"
+	if w.touch:return "Sweep "+turn+" over both ranks with the stick or a drag."
+	return "Hold %s or drag %s across both ranks."%[w.key_label(KEY_D if axis>.0 else KEY_A),turn]
 
 func reset() -> void:
 	active=false
@@ -30,7 +51,7 @@ func sight(w) -> void:
 	w.director.audio.effect("bow-creak",-14.,.77)
 
 func lane(army,f:float) -> Vector3:
-	var center:float=lerpf(-3.,3.,f)*army.spacing
+	var center:float=lerpf(-3.,3.,f)*army.spacing*axis
 	var depth:float=army.stations[0].z
 	return army.root.to_global(Vector3(center,1.822,depth))
 
@@ -48,7 +69,7 @@ func move(w,army,dt:float,stick:float) -> Vector3:
 	if dragging:
 		position=move_toward(position,aim,dt*1.33)
 		if is_equal_approx(position,aim):dragging=false
-	else:position=clampf(position+dt*stick*.451,.0,1.)
+	else:position=clampf(position+dt*stick*axis*(.586 if planted else .451),.0,1.)
 	var previous:=marked
 	marked=maxi(marked,1+mini(6,floori(position*6.+.362)))
 	if marked>previous:
@@ -59,8 +80,10 @@ func draw(guide,w,army) -> void:
 	for i in 7:
 		var at:Vector3=army.root.to_global(army.stations[i]+Vector3.UP*2.159)
 		var point:Vector2=guide.projected(at)
-		var tinted:bool=i<marked
+		var tinted:bool=(i if axis>.0 else 6-i)<marked
 		guide.diamond(point,8.,guide.MINT if tinted else guide.GOLD,tinted)
+	if marked<7:
+		guide.arrow(Vector2(axis,.0),34.,Vector2(w.size.x*.5,w.size.y*.712),guide.GOLD)
 	var position_x:float=w.size.x*.5
 	var foot:=Vector2(position_x,w.size.y-56.)
 	guide.strip(Rect2(foot-Vector2(177.,29.),Vector2(354.,54.)))

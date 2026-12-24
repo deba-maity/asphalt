@@ -1,0 +1,713 @@
+{
+  "areas": {
+    "silentbough": {
+      "name": "The Ashoka grove",
+      "map": "vatsa",
+      "start": [
+        0,
+        -11.5,
+        0
+      ],
+      "lead": "sita",
+      "music": "",
+      "dusk": 0.573,
+      "cast": [
+        "sita",
+        "rama",
+        "lakshmana",
+        "warden",
+        "kaikeyi"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Shyama tree"
+        ],
+        [
+          0,
+          1,
+          "Inner gate"
+        ],
+        [
+          -9,
+          -5,
+          "Watch"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -11.5,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "simsapa_pool",
+          "step": 5,
+          "title": "The lotus pool",
+          "action": "Walk the leaves or cross the outer boughs to look for Sita",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "Beyond the wall",
+          "action": "Use the branches to search without alerting the guards",
+          "verb": "Look",
+          "task": "ashoka_watch",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "The ornaments",
+          "action": "Match the signs on the tree",
+          "verb": "Listen",
+          "task": "ashoka_braid",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_ashoka",
+          "film": true,
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "A blade of grass",
+          "action": "Hear Sita’s warning",
+          "verb": "Listen",
+          "task": "ashoka_straw",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_straw",
+          "film": true,
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "Trijata’s dream",
+          "action": "Wait for Ravana to leave the grove",
+          "verb": "Listen",
+          "task": "ashoka_dream",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_trijata",
+          "film": true,
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "A voice from home",
+          "action": "Consider how to reach Sita",
+          "verb": "Think",
+          "task": "ashoka_caution",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_goodnews",
+          "film": true,
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "Above the leaves",
+          "action": "Find a branch where only Sita can hear",
+          "verb": "Move",
+          "task": "ashoka_close",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        }
+      ],
+      "clearings": [
+        [
+          -14,
+          -26,
+          28,
+          29
+        ]
+      ]
+    },
+    "sitasring": {
+      "name": "A sign from Rama",
+      "map": "vatsa",
+      "start": [
+        0,
+        -11.5,
+        0
+      ],
+      "lead": "sita",
+      "music": "",
+      "dusk": 0.522,
+      "cast": [
+        "sita",
+        "rama",
+        "lakshmana"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Ornaments"
+        ],
+        [
+          1,
+          -10,
+          "A messenger"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "The first words",
+          "action": "Choose where Hanuman begins the story",
+          "verb": "Speak",
+          "task": "ashoka_start",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "From Ayodhya to Pampa",
+          "action": "Tell her the story",
+          "verb": "Speak",
+          "task": "ashoka_tell",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_ayodhya",
+          "film": true,
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "In plain sight",
+          "action": "Come down from the tree",
+          "verb": "Descend",
+          "task": "ashoka_meet",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_meeting",
+          "film": true,
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "tokens_ask",
+          "step": 35,
+          "title": "Sita’s questions",
+          "action": "Ask the messenger who is with Rama and how they found her",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "The king’s signet",
+          "action": "Hold the ring where Sita can read it",
+          "verb": "Turn",
+          "task": "ashoka_ring",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "What Sita asks",
+          "action": "Listen to her answer",
+          "verb": "Listen",
+          "task": "ashoka_read",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_engraved",
+          "film": true,
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "tokens_remember",
+          "step": 55,
+          "title": "Only Rama would know",
+          "action": "Choose which moments to revisit at Chitrakuta",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "For Rama alone",
+          "action": "Hear the memory Sita entrusts to Hanuman",
+          "verb": "Listen",
+          "task": "ashoka_crow",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_crow",
+          "film": true,
+          "step": 60
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "A second message",
+          "action": "As Sita, choose the other memory to send",
+          "verb": "Choose",
+          "task": "ashoka_second",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 70
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "Words to carry",
+          "action": "Entrust him with the message",
+          "verb": "Tell him",
+          "task": "ashoka_words",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_lakshmana",
+          "film": true,
+          "step": 80
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "tokens_bind",
+          "step": 85,
+          "title": "For the flight",
+          "action": "Protect the jewel on its journey to the shore",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -11.5,
+          "title": "The crest jewel",
+          "action": "Give Hanuman the jewel from Mithila",
+          "verb": "Give jewel",
+          "task": "ashoka_jewel",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "vii_jewel",
+          "film": true,
+          "step": 90
+        }
+      ],
+      "clearings": [
+        [
+          -14,
+          -26,
+          28,
+          29
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "vii_ashoka": [
+      [
+        "Hanuman",
+        "A single braid. No ornaments. Guards beneath every tree.",
+        "vii-vii_ashoka-0",
+        3.94,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "Those are the ornaments Rama described, hanging from the branch.",
+        "vii-vii_ashoka-1",
+        4.44,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "The gates have opened again. Someone is coming.",
+        "vii-vii_ashoka-2",
+        3.38,
+        "warn"
+      ]
+    ],
+    "vii_straw": [
+      [
+        "Ravana",
+        "The gates of Lanka are mine. You can spend what time you have left under these trees, or beside me.",
+        "vii-vii_straw-0",
+        6.63,
+        "firm"
+      ],
+      [
+        "Sita",
+        "A blade of grass will do to mark the distance between us.",
+        "vii-vii_straw-1",
+        4,
+        "firm"
+      ],
+      [
+        "Sita",
+        "Look after your own people, Ravana. You are leading them to their deaths.",
+        "vii-vii_straw-2",
+        5,
+        "warn"
+      ],
+      [
+        "Sita",
+        "Return me to Rama. Make a friend of him while you can.",
+        "vii-vii_straw-3",
+        3.82,
+        "resolve"
+      ],
+      [
+        "Ravana",
+        "Two months, Sita. I will wait no longer.",
+        "vii-vii_straw-4",
+        2.94,
+        "warn"
+      ]
+    ],
+    "vii_trijata": [
+      [
+        "Trijata",
+        "Let her be. Last night I saw Lanka in a dream.",
+        "vii-vii_trijata-0",
+        3.32,
+        "warn"
+      ],
+      [
+        "Trijata",
+        "I saw the two brothers dressed in white, and Sita rising to meet them.",
+        "vii-vii_trijata-1",
+        4.82,
+        "look"
+      ],
+      [
+        "Trijata",
+        "In that same dream Ravana was going south, alone.",
+        "vii-vii_trijata-2",
+        3.5,
+        "grief"
+      ],
+      [
+        "Sita",
+        "If you saw truly, may you and these women be safe.",
+        "vii-vii_trijata-3",
+        3.57,
+        "vow"
+      ]
+    ],
+    "vii_goodnews": [
+      [
+        "Hanuman",
+        "If I speak like a scholar she may think Ravana has changed his shape again.",
+        "vii-vii_goodnews-0",
+        5.13,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "Let her hear a story she knows, in words she heard at home.",
+        "vii-vii_goodnews-1",
+        4.13,
+        "resolve"
+      ]
+    ],
+    "vii_ayodhya": [
+      [
+        "Hanuman",
+        "In Ayodhya there lived a king called Dasharatha. Rama, his eldest son, kept his father’s word.",
+        "vii-vii_ayodhya-0",
+        6.32,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "His wife Sita and his brother Lakshmana went into the forest with him.",
+        "vii-vii_ayodhya-1",
+        4.82,
+        "look"
+      ],
+      [
+        "Sita",
+        "Who here knows my father’s house? Who knows my husband’s name?",
+        "vii-vii_ayodhya-2",
+        4.32,
+        "ask"
+      ]
+    ],
+    "vii_pampa": [
+      [
+        "Hanuman",
+        "At Pampa, where the blue lotuses grow, Rama turned to ask Sita what they were called.",
+        "vii-vii_pampa-0",
+        5.75,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "For a moment he had forgotten she was gone.",
+        "vii-vii_pampa-1",
+        3.13,
+        "grief"
+      ],
+      [
+        "Sita",
+        "Who is there? Come down where I can see you.",
+        "vii-vii_pampa-2",
+        3.19,
+        "ask"
+      ]
+    ],
+    "vii_meeting": [
+      [
+        "Hanuman",
+        "My name is Hanuman. Rama sent me. He and Lakshmana are safe.",
+        "vii-vii_meeting-0",
+        4.19,
+        "welcome"
+      ],
+      [
+        "Sita",
+        "Ravana came to me in a different shape once. Stand where you are.",
+        "vii-vii_meeting-1",
+        4.5,
+        "warn"
+      ],
+      [
+        "Hanuman",
+        "Of course. You need come no nearer.",
+        "vii-vii_meeting-2",
+        2.63,
+        "look"
+      ],
+      [
+        "Sita",
+        "How did my husband come to know you?",
+        "vii-vii_meeting-3",
+        2.69,
+        "ask"
+      ],
+      [
+        "Hanuman",
+        "I met him on the shore of Pampa. I took him to Sugriva. They made a pact before the fire.",
+        "vii-vii_meeting-4",
+        6,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "Rama gave me something for you.",
+        "vii-vii_meeting-5",
+        2.38,
+        "welcome"
+      ]
+    ],
+    "vii_engraved": [
+      [
+        "Sita",
+        "His name, just here. I used to see it when we walked hand in hand.",
+        "vii-vii_engraved-0",
+        4.57,
+        "grief"
+      ],
+      [
+        "Sita",
+        "Is he eating? Does he sleep? Tell me exactly how he is.",
+        "vii-vii_engraved-1",
+        3.88,
+        "ask"
+      ],
+      [
+        "Hanuman",
+        "He sleeps very little. There is no thought of giving up.",
+        "vii-vii_engraved-2",
+        3.94,
+        "firm"
+      ],
+      [
+        "Hanuman",
+        "I could carry you across the sea tonight.",
+        "vii-vii_engraved-3",
+        3,
+        "offer"
+      ],
+      [
+        "Sita",
+        "Above the sea, with Ravana’s men after us? If I fell, what would you tell Rama?",
+        "vii-vii_engraved-4",
+        5.38,
+        "warn"
+      ],
+      [
+        "Sita",
+        "Let him come with you. I want him to see what has been done here.",
+        "vii-vii_engraved-5",
+        4.5,
+        "firm"
+      ],
+      [
+        "Hanuman",
+        "What shall I say that only he could understand?",
+        "vii-vii_engraved-6",
+        3.38,
+        "ask"
+      ]
+    ],
+    "vii_crow": [
+      [
+        "Sita",
+        "Tell him of Chitrakuta. He was asleep with his head in my lap.",
+        "vii-vii_crow-0",
+        4.32,
+        "grief"
+      ],
+      [
+        "Sita",
+        "A crow would not leave me alone. At first I tried to drive it off myself.",
+        "vii-vii_crow-1",
+        5,
+        "look"
+      ],
+      [
+        "Sita",
+        "A drop of blood woke him. He charged a single blade of grass and sent it after the crow.",
+        "vii-vii_crow-2",
+        5.94,
+        "firm"
+      ],
+      [
+        "Sita",
+        "It went everywhere for help. In the end it came back and lay at his feet.",
+        "vii-vii_crow-3",
+        5,
+        "grief"
+      ],
+      [
+        "Sita",
+        "He spared it. It lost its right eye, but it lived.",
+        "vii-vii_crow-4",
+        3.57,
+        "look"
+      ],
+      [
+        "Sita",
+        "Ask him if he remembers how quickly he came to my aid then.",
+        "vii-vii_crow-5",
+        4.13,
+        "vow"
+      ]
+    ],
+    "vii_cheek": [
+      [
+        "Sita",
+        "Once the mark on my brow had worn away. He picked up a piece of red earth.",
+        "vii-vii_cheek-0",
+        5.07,
+        "look"
+      ],
+      [
+        "Sita",
+        "He made another mark, just here on my cheek. Tell him I remember.",
+        "vii-vii_cheek-1",
+        4.5,
+        "grief"
+      ]
+    ],
+    "vii_lakshmana": [
+      [
+        "Sita",
+        "And Lakshmana. He cared for us as a son cares for a mother and father.",
+        "vii-vii_lakshmana-0",
+        4.82,
+        "grief"
+      ],
+      [
+        "Sita",
+        "Bow to him for me. I want him to know I remember that.",
+        "vii-vii_lakshmana-1",
+        3.82,
+        "vow"
+      ]
+    ],
+    "vii_jewel": [
+      [
+        "Sita",
+        "I wore this jewel on our wedding day. Rama will know it. He will remember Mithila.",
+        "vii-vii_jewel-0",
+        6,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "I will keep it with me until I can put it in his hands.",
+        "vii-vii_jewel-1",
+        3.88,
+        "vow"
+      ],
+      [
+        "Sita",
+        "Tell him to hurry. I count my strength now in days.",
+        "vii-vii_jewel-2",
+        3.63,
+        "grief"
+      ],
+      [
+        "Hanuman",
+        "Look out towards the sea. You will see us coming.",
+        "vii-vii_jewel-3",
+        3.5,
+        "firm"
+      ]
+    ]
+  }
+}

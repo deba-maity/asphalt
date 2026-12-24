@@ -22,6 +22,9 @@ var camera:=Camera3D.new()
 var sun:=DirectionalLight3D.new()
 var actors: Dictionary={}
 var lead:="rama"
+var shoulder_weight:=.0
+var shoulder_side:=1.
+var aim_lens:=.0
 var animation_age: Dictionary={}
 var shadows: Dictionary={}
 var pigments:=preload("res://mithila/space/pigments.gd").new()
@@ -34,6 +37,7 @@ var set_root: Node3D
 var warm_air:Texture2D
 var orchard
 var bow
+var bow_table
 var staff: Node3D
 var phase:=0
 var quality:=0
@@ -315,8 +319,8 @@ func place_actor(id: String,actor) -> void:
 		places={"rama":Vector3(-.39,0,3.45) if location=="lift" else STANCE,"janaka":Vector3(1.5,0,-2.24),"sita":Vector3(2.53,0,-1.59),"vishvamitra":Vector3(1.53,0,1.34)}
 		actor.rotation.y={"rama":STANCE_YAW,"janaka":-.42,"sita":-.64,"vishvamitra":-2.34}[id]
 		if id in ["janaka","sita"]:
-			places[id]=Vector3(-1.86,0,-1.78) if id=="janaka" else Vector3(-2.38,0,-2.90)
-			actor.rotation.y=.76
+			places[id]=Vector3(-1.84,0,-2.36) if id=="janaka" else Vector3(-2.86,0,-1.66)
+			actor.rotation.y=.735 if id=="janaka" else 1.078
 	actor.position=places[id]
 
 func place_bow() -> void:
@@ -332,6 +336,8 @@ func place_bow() -> void:
 	var rest_rig:=Skeleton3D.new()
 	mount.add_child(rest_rig)
 	stands.build(bow,rest_rig)
+	bow_table=preload("res://mithila/space/promise/court_rest.gd").new()
+	bow_table.build(self)
 	if location=="lift":
 		var floor_plan:=preload("res://mithila/space/court_walk.gd").new()
 		for witness in ["janaka","sita"]:
@@ -372,7 +378,7 @@ func axes(input: Vector2) -> Vector3:
 	return Vector3(cos(yaw)*input.x+sin(yaw)*input.y,0.,-sin(yaw)*input.x+cos(yaw)*input.y)
 
 func sprinting(raw:Vector2)->bool:
-	if Input.is_physical_key_pressed(KEY_SHIFT):return true
+	if director.profile.held(KEY_SHIFT):return true
 	if move_finger>=0 and raw.length()>.84:return true
 	for pad in Input.get_connected_joypads():
 		if Input.is_joy_button_pressed(pad,JOY_BUTTON_LEFT_STICK):return true
@@ -380,10 +386,10 @@ func sprinting(raw:Vector2)->bool:
 	return false
 
 func movement() -> Vector2:
-	var right:=Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
-	var left:=Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
-	var forward:=Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
-	var back:=Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+	var right:bool=director.profile.held(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
+	var left:bool=director.profile.held(KEY_A) or Input.is_key_pressed(KEY_LEFT)
+	var forward:bool=director.profile.held(KEY_W) or Input.is_key_pressed(KEY_UP)
+	var back:bool=director.profile.held(KEY_S) or Input.is_key_pressed(KEY_DOWN)
 	var v:=Vector2(float(right)-float(left),float(back)-float(forward))+touch_axes
 	if Input.get_connected_joypads().size():
 		var d:=Input.get_connected_joypads()[0]
@@ -411,13 +417,14 @@ func take_camera() -> void:
 	manual_camera=true
 
 func look(relative: Vector2) -> void:
+	relative*=director.profile.sensitivity
 	take_camera()
 	yaw=wrapf(yaw-relative.x*.005,-PI,PI)
 	pitch=clampf(pitch+relative.y*.003,-.05,.69)
 
 func orbit_input(dt: float) -> void:
-	var horizontal:=float(Input.is_physical_key_pressed(KEY_L))-float(Input.is_physical_key_pressed(KEY_J))
-	var vertical:=float(Input.is_physical_key_pressed(KEY_K))-float(Input.is_physical_key_pressed(KEY_I))
+	var horizontal:=float(director.profile.held(KEY_L))-float(director.profile.held(KEY_J))
+	var vertical:=float(director.profile.held(KEY_K))-float(director.profile.held(KEY_I))
 	if Input.get_connected_joypads().size():
 		var d:=Input.get_connected_joypads()[0]
 		var pad:=Vector2(Input.get_joy_axis(d,JOY_AXIS_RIGHT_X),Input.get_joy_axis(d,JOY_AXIS_RIGHT_Y))
@@ -514,7 +521,16 @@ func frame_orbit(at: Vector3,dt: float,immediate:=false) -> void:
 	var side:=Vector3(forward.z,.0,-forward.x)
 	track_motion(at,side,dt,snap)
 	var focus:=at+Vector3.UP*(1.128-.168*tracking.z-.041*tracking.x)
-	var length:=clampf(distance+.11*tracking.x,2.65,5.75)
+	var actor=actors.get(lead)
+	if actor and "mobility" in actor:
+		focus.y-=actor.mobility.low*.419
+		if actor.mobility.airborne:
+			focus.y-=.69*(at.y-actor.mobility.start.y)
+	# Offset the entire boom while the bow is raised, including its
+	# clearance test. Keep free-look yaw independent of the crop.
+	var offset:=shoulder_weight
+	focus+=Vector3.UP*(.419*offset)+side*(.821*offset*shoulder_side)
+	var length:=clampf(distance+.11*tracking.x-1.36*offset,2.65,5.75)
 	var chosen:=above_party(at,forward,length,dt,snap) if clear_party else pitch
 	var angle:=lerpf(sight_pitch,chosen,gain)
 	var arm: Vector3
@@ -532,8 +548,8 @@ func frame_orbit(at: Vector3,dt: float,immediate:=false) -> void:
 	var clearance:=smoothstep(2.55,3.39,sight_length)*(1.-smoothstep(.45,1.05,angle))
 	var side_room:=.18+clearance*(.131+.074*tracking.x+.29*tracking.y)
 	var lead_room:=Vector3.UP*(.091*tracking.x+.043*tracking.z)
-	var lens:=46.25+5.1*sprint_fov_weight+1.08*tracking.z
-	frame(eye,focus+side*side_room+lead_room,lens,dt,true,false)
+	var lens:=46.25+(0. if director.profile.reduce_motion else 5.1*sprint_fov_weight+1.08*tracking.z)-2.84*offset-2.*aim_lens
+	frame(eye,focus+side*side_room*lerpf(1.,shoulder_side,offset)+lead_room,lens,dt,true,false)
 
 func frame(eye: Vector3,focus: Vector3,lens: float,dt: float,immediate:=false,directed:=true) -> void:
 	directed_frame=directed and not manual_camera

@@ -8,7 +8,7 @@ module.exports=async env=>{
  const started=Date.now(),measurements=[];
  const record=async name=>{
    const info=await page.evaluate(()=>({
-     packs:chapters.map(group=>Boolean(group?.mounted)),
+     packs:window.qaPackList(),
      transferred:performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.transferSize,0),
      probe:!!window.ramayanaInputState,
      viewport:[innerWidth,innerHeight],
@@ -33,8 +33,8 @@ module.exports=async env=>{
    await pause(1635);
  }
  async function mount(){
-   await wait(()=>typeof chapters!=='undefined'&&chapters[1].mounted&&chapters[2].mounted&&chapters[4].mounted,156000);
-   assert(!await page.evaluate(()=>!!chapters[3].mounted),'Mithila assembly downloaded on a fresh exile route');
+   await wait(()=>window.qaMounted('road')&&window.qaMounted('festival')&&window.qaMounted('kosala'),156000);
+   assert(!await page.evaluate(()=>!!window.qaMounted('assembly')),'Mithila assembly downloaded on a fresh exile route');
    await page.waitForFunction(k=>(localStorage.getItem(k)||'').includes('"area": "ayodhya"'),key,{timeout:39000});
  }
  // For an upgrade the real previous release must create its own save.
@@ -81,12 +81,12 @@ module.exports=async env=>{
    assert.equal(previous(saved),old,'Ayodhya replaced the old Mithila slot');
    await page.reload();await title();await record('both');
    await tap(205,touch?341:313);
-   await wait(()=>typeof chapters!=='undefined'&&chapters[2].mounted,120000);
+   await wait(()=>window.qaMounted('festival'),120000);
    await pause(9600);await record('old-ford');
    const restored=await progress();
    assert(restored.includes('scene="ford"')&&restored.includes('"area": "ayodhya"'));
    assert.equal(previous(restored),old,'Changed the saved ford');
-   assert(!await page.evaluate(()=>!!chapters[4].mounted),'Resuming the ford fetched Ayodhya');
+   assert(!await page.evaluate(()=>!!window.qaMounted('kosala')),'Resuming the ford fetched Ayodhya');
    console.log('Upgraded the old save, played Ayodhya, and returned to the same ford');
  }
  console.log('Chapter II ready on both visits, separate save preserved');

@@ -122,9 +122,10 @@ func reset(a) -> void:
 		p.show()
 	flight.hide()
 	sparks.reset()
-	tumble.clear()
-	grounded=[.0,.0]
-	hits=0
+	if a.count==0:
+		tumble.clear()
+		grounded=[.0,.0]
+	hits=a.count
 	exploded=false
 	wind(a)
 	pose(a,.0,true)
@@ -232,6 +233,22 @@ func cast(dt:float,a) -> void:
 			danger=w.hero.position+Vector3.UP*1.231
 			w.impact("swing",-6.,.61)
 
+func in_air(progress:float) -> Transform3D:
+	var height:=1.769 if phase=="windup" else .858
+	var u:=clampf((progress-RELEASE)/(.951-RELEASE),.0,1.) if phase=="windup" else clampf(progress/.963,.0,1.)
+	var lift:=Vector3.UP*(4.*u*(1.-u)*height)
+	var sweep:=Vector3.RIGHT*(1.21 if step%2 else -.776)*sin(u*PI)
+	var spin:=Basis(Vector3.RIGHT,u*3.139)*Basis(Vector3.BACK,u*4.71)
+	return Transform3D(spin*release.basis,release.origin.lerp(danger,u)+lift+sweep)
+
+func contact() -> Vector3:
+	return Vector3.DOWN*([1.061,.419,.0][step])
+
+func intercept(a,seconds:float) -> Vector3:
+	var span:float=LENGTH[step] if phase=="open" else LENGTH[0]
+	var projected:float=(time+a.warning(seconds,attack))/(span+minf(1.463,attempts*.397))
+	return in_air(projected)*contact()
+
 func pose(a,dt:float,instant:=false) -> void:
 	var point:Vector3=start.origin.lerp(base+Vector3(.047,.0,-9.128),smoothstep(.0,1.461,time)) if phase=="windup" else khara.global_position
 	if phase=="recover":
@@ -242,16 +259,11 @@ func pose(a,dt:float,instant:=false) -> void:
 		a.enemy.opponent(khara,point-base,dt,a.age,attack,phase=="recover" or attack<.183)
 	if phase=="windup":cast(dt,a)
 	if incoming and phase in ["windup","open"]:
-		var height:=1.769 if phase=="windup" else .858
-		var u:=clampf((attack-RELEASE)/(.951-RELEASE),.0,1.) if phase=="windup" else clampf(attack/.963,.0,1.)
-		var lift:=Vector3.UP*(4.*u*(1.-u)*height)
-		var sweep:=Vector3.RIGHT*(1.21 if step%2 else -.776)*sin(u*PI)
-		var spin:=Basis(Vector3.RIGHT,u*3.139)*Basis(Vector3.BACK,u*4.71)
-		head.global_transform=Transform3D(spin*release.basis,release.origin.lerp(danger,u)+lift+sweep)
+		head.global_transform=in_air(attack)
 	elif phase=="recover":
 		head.global_position=drop.lerp(Vector3(drop.x,.447,drop.z),smoothstep(.0,.48,time))
 	pieces(dt)
-	a.focus=head.to_global(Vector3.DOWN*([1.061,.419,.0][step]))
+	a.focus=head.to_global(contact())
 	a.frame(dt,instant)
 
 func burst(a,dt:float) -> void:
@@ -287,7 +299,7 @@ func burst(a,dt:float) -> void:
 		a.finish()
 
 func tick(a,dt:float) -> void:
-	time+=dt
+	time+=a.warning(dt,attack) if phase in ["windup","open"] else dt
 	sparks.tick(dt)
 	if phase=="burst":
 		burst(a,dt)

@@ -208,7 +208,7 @@ func step(dt:float,raw:Vector2) -> bool:
 	return finished
 
 func hud(g) -> void:
-	var how:="Tap a ripe red fig" if w.touch else "Click a red fig or use A / D and E"
+	var how:String="Tap a ripe red fig" if w.touch else "Click a red fig or use %s and %s"%[w.steer_keys(),w.key_label(KEY_E)]
 	g.header("One ripe fig each     ·     %d / 3"%picked.size(),message if until>.0 else how)
 	if selection>=0:return
 	for j in wood.fruit.size():

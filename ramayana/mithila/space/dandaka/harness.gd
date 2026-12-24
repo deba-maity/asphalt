@@ -2,6 +2,8 @@ extends RefCounted
 # The new cast wear different cut metal, carved horn and bound-leather
 # silhouettes. Geometry is fitted in bind space, then follows the joint.
 const FORM=preload("res://mithila/space/dandaka/carving.gd")
+const FITTINGS=preload("res://mithila/space/kosala/atelier.gd")
+const COURSES:="res://mithila/space/dandaka/dandaka-captains.glb"
 const BRASS:=Color("dda252")
 const GOLD:=Color("f4c875")
 const SHADE:=Color("401c19")
@@ -30,18 +32,31 @@ func fit(person,id:String,p) -> void:
 	ground={"khara":Color("531927"),"trishira":Color("153844"),"dushana":Color("1c4039"),"viradha":Color("432c1b"),"axe":Color("342926")}.get(role,HIDE)
 	inlay=RUBY if role in ["khara","shurpanakha","axe"] else JADE
 	metal={"trishira":Color("6c8e9c"),"axe":IRON,"dushana":Color("a86339"),"viradha":HIDE,"khara":Color("d09243")}.get(role,BRASS)
-	if role=="shurpanakha":
-		brow()
-		return
+	if role=="shurpanakha":return
 	if role=="agastya":
 		prayer_beads()
 		return
-	if role=="viradha":ivory()
+	var kit:=FITTINGS.new()
+	kit.prepare(figure,p)
+	kit.cover(["MalaThread","Rudraksha","Diadem"])
+	if role=="viradha":
+		ivory()
+		kit.head("Giant",COURSES)
+	elif role in ["khara","trishira","dushana"]:
+		kit.cloth.set_shader_parameter("hammering",load("res://mithila/space/dandaka/dandaka-alloy.webp"))
+		kit.cloth.set_shader_parameter("embossed",true)
+		var title:=role.capitalize()
+		kit.head(title+"Crown",COURSES)
+		kit.joint(title+"Breastplate","spine_03",COURSES)
+		kit.joint(title+"Left","clavicle_l",COURSES)
+		kit.joint(title+"Right","clavicle_r",COURSES)
+		kit.drape(title+"Mantle",COURSES)
+		if role=="trishira":triple()
+		fauld()
 	else:
 		helm()
 		cuirass()
 		for side in [-1.,1.]:pauldron(side)
-		if role=="trishira":triple()
 		fauld()
 	for side in [-1.,1.]:
 		bracer(side)
@@ -73,22 +88,6 @@ func arc(g,center:Vector3,rx:float,rz:float,start:float,end:float,r:float,tint:C
 func gem(g,p:Vector3,r:float,tint:Color) -> void:
 	g.oval(p,Vector3(r*.87,r,r*.42),GOLD,5)
 	g.oval(p+Vector3.BACK*r*.34,Vector3(r*.64,r*.793,r*.326),tint,6)
-
-func brow() -> void:
-	var crest:=FORM.new()
-	for i in 3:arc(crest,Vector3(0,.095+i*.006,.004),.102,.116,-2.8,2.8,.0036,BRASS if i!=1 else RUBY,.017)
-	for i in range(-8,9):
-		var t:=i*.137
-		var p:=Vector3(sin(t)*.103,.102+.017*cos(t),.116*cos(t)+.005)
-		var end:=p+Vector3(.004*sin(t),.016+.027*exp(-t*t*5.),.004*cos(t))
-		crest.rod(p,end,.0068,.0018,GOLD)
-		gem(crest,p,.0047,inlay)
-	for side in [-1.,1.]:
-		for j in 3:
-			var p:=Vector3(side*(.101+j*.012),.121+j*.004,.011)
-			crest.rod(p,p+Vector3(.018*side,.045+j*.014,-.014),.013,.001,BRASS)
-	gem(crest,Vector3(0,.124,.125),.013,RUBY)
-	portrait(crest,"PoppyFan")
 
 func prayer_beads() -> void:
 	var g:=FORM.new()
@@ -122,33 +121,46 @@ func ivory() -> void:
 	dressed.free()
 
 func helm() -> void:
+	# Foot soldiers share the coat of scales. The axe bears a wide,
+	# beaten iron cap and the trident a higher three-ribbed crest.
 	var g:=FORM.new()
-	var tall:=role=="khara"
-	var dim:=1.04 if tall else .94
-	g.oval(Vector3(0,.154,.0),Vector3(.121,.119,.136)*dim,ground,17)
-	for i in 5:
-		arc(g,Vector3(0,.096+.009*i,-.003),.119*dim,.133*dim,-PI,PI,.008,metal if i%2==0 else ground,.023)
-	for j in range(-10,11):
-		var angle:=j*.199
-		var p:=Vector3(.118*dim*sin(angle),.143+.02*cos(angle),.134*dim*cos(angle))
-		var t:=1.-absf(j*.09)
-		var q:=Vector3(p.x*.78,p.y+.066+.104*t*t*(1. if tall else .47),p.z*.79)
-		g.rod(p,q,.014,.004,metal if j%2 else BRASS)
-		g.oval(p,Vector3.ONE*.009,inlay if j%3==0 else GOLD,4)
-	gem(g,Vector3(.0,.157,.135*dim),.021,inlay)
+	var broad:=role=="axe"
+	var width:=.119 if broad else .114
+	var top:=.104 if broad else .135
+	g.oval(Vector3(0,.143,-.009),Vector3(width,top,.137),ground,17)
+	for i in 3:
+		arc(g,Vector3(0,.095+.011*i,-.003),width+.004,.134,-PI,PI,.007,metal if i!=1 else ground,.023)
+	for j in range(-5,6):
+		var angle:=j*.336
+		var last:=Vector3(width*sin(angle),.126+.019*cos(angle),.135*cos(angle)-.004)
+		for k in range(1,10):
+			var arc_angle:=k*.171
+			var p:=Vector3((width+.006)*sin(angle)*cos(arc_angle),.148+(top+.005)*sin(arc_angle),.142*cos(angle)*cos(arc_angle)-.009)
+			g.rod(last,p,.0048,.0046,metal,6)
+			last=p
 	for s in [-1.,1.]:
-		var temple:=Vector3(.109*s,.135,.025)
+		var temple:=Vector3(.107*s,.135,.025)
 		cheek(g,s,temple)
-		g.rod(temple,temple+Vector3(.012*s,-.122,.024),.033,.023,metal)
-		g.oval(temple+Vector3(.006*s,-.036,.018),Vector3(.021,.037,.031),BRASS,7)
-		if tall:
-			for j in 5:
-				var point:=temple+Vector3(.092*s,.103+.021*j,-.077+j*.011)
-				g.rod(temple,point,.017,.003,metal if j%2 else GOLD)
-	if role=="dushana":
-		for i in range(-6,7):
-			var z:=i*.019
-			g.rod(Vector3(0,.205,z),Vector3(.0,.36-.02*absf(i),z-.08),.021,.004,RUBY)
+		g.rod(temple,temple+Vector3(.012*s,-.122,.024),.033,.021,metal)
+		g.oval(temple+Vector3(.006*s,-.036,.018),Vector3(.021,.037,.031),metal,7)
+	if broad:
+		arc(g,Vector3(0,.119,-.002),.138,.146,-1.58,1.58,.009,IRON,.018)
+		for j in range(-8,8):
+			var a:=.19*j
+			var b:=a+.191
+			var p:=Vector3(.138*sin(a),.119+.018*cos(a),.146*cos(a)-.002)
+			var q:=Vector3(.138*sin(b),.119+.018*cos(b),.146*cos(b)-.002)
+			g.section(p,q,q*.81+Vector3.UP*.059,p*.81+Vector3.UP*.059,IRON,ground)
+	else:
+		for j in range(-1,2):
+			var x:=.038*j
+			var high:=.307-.039*absf(j)
+			var p:=Vector3(x,.14,.132-.006*absf(j))
+			var q:=Vector3(x,high,-.061)
+			var elbow:=Vector3(x,high-.019,.106)
+			g.section(p,elbow,q,Vector3(x,.209,-.088),metal,ground)
+			g.rod(p,elbow,.009,.007,metal)
+			g.rod(elbow,q,.007,.002,metal)
 	portrait(g,"Crest")
 
 func cuirass() -> void:
@@ -299,47 +311,23 @@ func fauld() -> void:
 	mount(g,"spine_01","HipPlates")
 
 func badge(g) -> void:
-	var centre:=Vector3(.0,1.324,.205)
-	g.oval(centre,Vector3(.077,.078,.012),metal,12)
-	var face:=centre+Vector3.BACK*.013
-	var captain:=role in ["khara","trishira","dushana"]
-	if captain:
-		g.oval(face,Vector3(.067,.067,.008),ground,10)
-		face+=Vector3.BACK*.008
-		# Link the boss with each shoulder. The low row follows the top
-		# of the scales, the upper one picks up the edge of the collar.
+	# Repeat each weapon on the small, pressed boss at the sternum.
+	var centre:=Vector3(.0,1.324,.201)
+	g.oval(centre,Vector3(.069,.068,.013),metal,12)
+	var p:=centre+Vector3.BACK*.012
+	g.oval(p,Vector3(.055,.053,.008),ground,9)
+	p.z+=.008
+	if role=="axe":
+		var rise:=Vector3(.029,.034,.0)
+		var cut:=Vector3(.021,-.019,.0)
+		g.rod(p-rise,p+rise,.004,.006,IRON,6)
 		for side in [-1.,1.]:
-			var last:=Vector3(.0,1.397,.198)
-			for j in range(1,14):
-				var f:=j/13.
-				var p:=Vector3(side*.206*f,1.397+.081*f*f,.198-.084*f*f)
-				g.rod(last,p,.008,.008,metal,6)
-				var drop:=Vector3(.0,-.021,.002)
-				g.rod(last+drop,p+drop,.003,.003,BRASS,5)
-				g.rod(last,p+drop,.0027,.0027,metal,5)
-				if j%2==0:g.oval(p,Vector3.ONE*.009,inlay if j%4 else GOLD,5)
-				last=p
-	if role=="dushana":
-		# Raked blades echo the axe that Dushana carries from the chariot.
-		for s in [-1.,1.]:
-			var a:=Vector3(.046*s,.043,.0)
-			var t:=Vector3(.043*s,-.046,.0)
-			g.rod(face-a,face+a,.005,.007,BRASS,6)
-			var neck:=face+a*.76
-			var cut:=neck+t*.57
-			g.section(neck-a*.18,neck+a*.146,cut+a*.329,cut-a*.432,IRON,BONE)
-			g.rod(cut+a*.329,cut-a*.432,.002,.003,GOLD,5)
-	elif role=="trishira":
-		for j in 3:
-			var a:=TAU*j/3.
-			var p:=face+Vector3(.042*sin(a),.042*cos(a),.001)
-			gem(g,p,.018,JADE)
-			for side in [-1.,1.]:
-				var border:Vector3=p+Vector3(.02*cos(a)*side,-.02*sin(a)*side,.0)
-				g.rod(face,border,.003,.002,IRON,5)
+			var base:=p+rise*.41
+			var tip:Vector3=base+cut*side
+			g.section(base-rise*.212,base+rise*.234,tip+rise*.242,tip-rise*.502,metal,IRON)
 	else:
-		for i in 12:
-			var t:=i*PI/6.
-			var r:=.062 if i%2 else .084
-			g.rod(face,face+Vector3(r*sin(t),r*cos(t),-.003),.011,.002,GOLD,6)
-	gem(g,face+Vector3.BACK*.008,.028 if role=="khara" else .021,inlay)
+		g.rod(p+Vector3.DOWN*.043,p+Vector3.UP*.043,.004,.003,BRASS,6)
+		for s in [-1.,1.]:
+			var tip:=p+Vector3(s*.027,.009,.0)
+			g.rod(p+Vector3.DOWN*.008,tip,.003,.005,BRASS,5)
+			g.rod(tip,tip+Vector3.UP*.022,.005,.001,BRASS,5)

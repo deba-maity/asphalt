@@ -1,0 +1,482 @@
+{
+  "areas": {
+    "swordroad": {
+      "name": "An unsheathed sword",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "warden",
+      "music": "",
+      "dusk": 0.77,
+      "cast": [
+        "warden",
+        "sumantra",
+        "sita"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "The grove"
+        ],
+        [
+          0,
+          -1,
+          "Entry"
+        ],
+        [
+          0,
+          -23,
+          "The king’s road"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A voice in the grove",
+          "action": "Intercede as Suparshva",
+          "task": "spear_word",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The road out of the grove",
+          "action": "Bring the king back to the council road",
+          "task": "spear_turn",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "ashenflank": {
+      "name": "The last advance",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.51,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "warden"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -35,
+          "North gate"
+        ],
+        [
+          0,
+          -12,
+          "Command post"
+        ],
+        [
+          -12,
+          -21,
+          "Left flank"
+        ],
+        [
+          12,
+          -21,
+          "Right flank"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The falling banners",
+          "action": "Open a passage for the returning companies",
+          "task": "spear_advance",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Sugriva’s answer",
+          "action": "Meet Mahodara before the line closes",
+          "task": "spear_counter",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Angada and Jambavan",
+          "action": "Break the other charge together",
+          "task": "spear_pair",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Darkness over the field",
+          "action": "Cover the retreat as the king enters the battle",
+          "task": "spear_shadow",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ],
+      "bow": true
+    },
+    "eightbells": {
+      "name": "The eight bells",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.39,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "warden"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -35,
+          "Gate"
+        ],
+        [
+          -3,
+          -19,
+          "The broken axle"
+        ],
+        [
+          0,
+          -12,
+          "The brothers"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The king’s bow",
+          "action": "Cut the bow in Ravana’s hand",
+          "task": "spear_archer",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A brother’s mace",
+          "action": "Strike the chariot team as Vibhishana",
+          "task": "spear_team",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Three arrows",
+          "action": "Break the first spear in flight",
+          "task": "spear_triple",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The second spear",
+          "action": "Cross in front of Vibhishana",
+          "task": "spear_shield",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ],
+      "bow": true
+    },
+    "lanternroad": {
+      "name": "The road to Sushena",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.38,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "warden"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Healer’s tent"
+        ],
+        [
+          0,
+          -22,
+          "First aid"
+        ],
+        [
+          8,
+          -17,
+          "Eastern lane"
+        ],
+        [
+          -8,
+          -17,
+          "Western lane"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "No one can move it",
+          "action": "Reach Lakshmana and break the weapon",
+          "task": "spear_lift",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A road for the litter",
+          "action": "Choose and clear a way through the wounded",
+          "task": "spear_path",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The weight between you",
+          "action": "Bring Lakshmana safely to the healer",
+          "task": "spear_carry",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The physician",
+          "action": "Bring Sushena to Rama’s side",
+          "task": "spear_pulse",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    }
+  },
+  "lines": {
+    "spear_news": [
+      ["Ravana", "They have brought me my son’s bow. He will never take it up again.", "spear-news-0", 3.99, "grief"],
+      ["Suparshva", "My king, why have you drawn your sword here?", "spear-news-1", 2.78, "alarm"],
+      ["Sita", "His face is full of rage. O Rama, what has happened beyond the wall?", "spear-news-2", 4.1, "grief"]
+    ],
+    "spear_counsel": [
+      ["Suparshva", "You have heard the words of the sages. What honour is there in raising a sword against a captive?", "spear-counsel-0", 5.7, "firm"],
+      ["Suparshva", "If you must fight, take your chariot against Rama.", "spear-counsel-1", 3.11, "firm"]
+    ],
+    "spear_leave": [
+      ["Ravana", "Call out the companies that remain.", "spear-leave-0", 2.29, "firm"],
+      ["Suparshva", "I will bring your orders to the gate.", "spear-leave-1", 2.4, "look"]
+    ],
+    "spear_breach": [
+      ["Rama", "Their foremost ranks have come out again. Look at the gaps between our banners.", "spear-breach-0", 4.71, "warn"],
+      ["Hanuman", "Give me room to bring the wounded through.", "spear-breach-1", 2.67, "firm"]
+    ],
+    "spear_withdraw": [
+      ["Lakshmana", "The first companies are clear. There is movement at the gate again.", "spear-withdraw-0", 4.05, "look"],
+      ["Vibhishana", "The cries from the houses carry this far. My brother has heard them too.", "spear-withdraw-1", 4.32, "grief"]
+    ],
+    "spear_mace": [
+      ["Sugriva", "Mahodara has cut through the front. Let his chariot pass me, then close behind it.", "spear-mace-0", 4.87, "firm"],
+      ["Hanuman", "I will keep his escort back.", "spear-mace-1", 1.9, "look"]
+    ],
+    "spear_next": [
+      ["Angada", "Mahaparshva is coming round the other way!", "spear-next-0", 2.67, "warn"],
+      ["Jambavan", "Let me bring his chariot down. You take the opening.", "spear-next-1", 3.22, "firm"]
+    ],
+    "spear_shade": [
+      ["Vibhishana", "My brother is here. That darkness is his weapon.", "spear-shade-0", 3, "warn"],
+      ["Rama", "Find the standards. Cover any company still caught in the open.", "spear-shade-1", 3.83, "firm"]
+    ],
+    "spear_horse": [
+      ["Lakshmana", "I can reach the bow in his hand.", "spear-horse-0", 2.12, "firm"],
+      ["Vibhishana", "When his bow falls, I will take the team.", "spear-horse-1", 2.62, "firm"]
+    ],
+    "spear_debt": [
+      ["Ravana", "My own brother has taken my chariot. Come closer, Vibhishana!", "spear-debt-0", 3.72, "firm"],
+      ["Lakshmana", "His spear! Move!", "spear-debt-1", 1.33, "alarm"]
+    ],
+    "spear_second": [
+      ["Vibhishana", "The first broke. He has another.", "spear-second-0", 2.12, "alarm"],
+      ["Lakshmana", "Fall back behind me!", "spear-second-1", 1.46, "firm"]
+    ],
+    "spear_aim": [
+      ["Ravana", "Twice you have saved my brother. Now I turn the spear on you.", "spear-aim-0", 3.72, "firm"],
+      ["Rama", "Lakshmana! May that weapon lose its power.", "spear-aim-1", 2.67, "alarm"]
+    ],
+    "spear_hands": [
+      ["Hanuman", "I cannot move it. The point has gone into the earth.", "spear-hands-0", 3.22, "grief"],
+      ["Rama", "Give me room. Keep the arrows from him.", "spear-hands-1", 2.51, "firm"]
+    ],
+    "spear_carry": [
+      ["Rama", "For fourteen years he never once let me face danger alone.", "spear-carry-0", 3.55, "grief"],
+      ["Rama", "Hanuman, Sugriva, take him to Sushena. I will cover you.", "spear-carry-1", 3.44, "firm"]
+    ],
+    "spear_west": [
+      ["Sugriva", "The litter crews cleared the west lane. Keep to the banners.", "spear-west-0", 3.66, "look"]
+    ],
+    "spear_east": [
+      ["Hanuman", "There is room beside the water carriers on the east side.", "spear-east-0", 3.5, "look"]
+    ],
+    "spear_road": [
+      ["Sugriva", "The road is broken. Lead the way. I will follow your feet.", "spear-road-0", 3.55, "warn"]
+    ],
+    "spear_breath": [
+      ["Rama", "What use is victory if I must tell Sumitra her son will never return?", "spear-breath-0", 4.16, "grief"],
+      ["Sushena", "Rama, look again. There is warmth in his hands. He still draws breath.", "spear-breath-1", 4.21, "firm"],
+      ["Rama", "Tell me what he needs.", "spear-breath-2", 1.57, "look"]
+    ],
+    "spear_herbs": [
+      ["Sushena", "Hanuman, come here. You must go back to the mountain.", "spear-herbs-0", 3.28, "firm"],
+      ["Sushena", "Bring the herbs that draw out weapons, restore colour, mend broken limbs and bring back life.", "spear-herbs-1", 5.48, "firm"],
+      ["Hanuman", "Keep him warm. I will be back.", "spear-herbs-2", 2.01, "firm"]
+    ]
+  },
+  "sources": {
+    "the sword": [
+      "Yuddha 92",
+      "Suparshva’s intervention and Ravana’s grief are retained. The audience approaches as the councillor. Sita’s own words and courage remain outside any player test."
+    ],
+    "the counterattack": [
+      "Yuddha 93–99",
+      "Separate advances are condensed into the assault on the companies and two countercharges. Routes and counter timing are original."
+    ],
+    "chariot and spears": [
+      "Yuddha 100",
+      "Lakshmana breaks Ravana’s bow. Vibhishana’s mace brings down the horse team. Lakshmana breaks the first spear with three arrows and draws the next to himself. The two approaches are invented."
+    ],
+    "the road to camp": [
+      "Yuddha 100–101",
+      "Rama pulls the weapon clear, guards his brother and entrusts him to the company. The covered litter route is a playable adaptation. Sushena finds signs of life and calls for Hanuman."
+    ],
+    "index": "https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga100/yuddha_100_prose.htm"
+  }
+}

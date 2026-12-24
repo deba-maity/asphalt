@@ -113,22 +113,25 @@ module.exports=async env=>{
   await until(s=>s.mode==='error'&&s.buttons.Back,157000);
   if(losses!==3)throw Error('Failed to use three attempts '+losses);
   await pause(633);await shot('download-retry');
-  const loaded=await page.evaluate(()=>chapters.map(group=>!!group?.mounted));
+  const loaded=await page.evaluate(()=>window.qaPackList());
   if(!loaded[1]||!loaded[2]||loaded[3]||loaded[4])throw Error('Wrong packs '+JSON.stringify(loaded));
   await page.unroute(piece,block);
   await button('Back');await until(s=>s.mode==='menu');
   await pause(619);
   console.log('Recovery after '+losses+' failed requests, retained shared packs');
  }
- const forest=flag('dandaka');
+ const forest=flag('dandaka')||flag('forest-route');
  await click(await state(),forest?/Dandaka/:/Ayodhya/);
  const begin=await until(s=>s.mode==='travel'&&s.ready&&s.surface?.presented,150000);
  await record(begin,'first-frame');
  const api={...env,record,axis,walk,interact,stop,drag,until,point,click,sec,flag,touchEvent,finger};
  if(forest){
     if(begin.scene!=='atri')throw Error('Expected Dandaka, opened '+begin.scene);
-    const active=await page.evaluate(()=>chapters.map(pack=>!!pack?.mounted));
-    if(!active[1]||!active[2]||active[3]||!active[4]||!active[5])throw Error('Unexpected direct-start packs '+active);
+    if(!(flag('forest-route')&&flag('offline-web'))){
+      const active=await page.evaluate(()=>window.qaPackList());
+      if(!active[1]||!active[2]||active[3]||!active[4]||!active[5])throw Error('Unexpected direct-start packs '+active);
+    }
+    if(flag('forest-route'))return require('../dandaka/route.cjs')(api);
     if(flag('forest-switch'))return require('./forest_switch.cjs')(api);
     if(flag('inspect-promise')&&opt('list',''))return require('./inspect.cjs')(api);
     if(!flag('smoke'))throw Error('Use --forest-switch, --smoke or --inspect-promise --list=... with --dandaka');

@@ -1,6 +1,7 @@
 extends RefCounted
 const FILES=preload("res://mithila/space/assets.gd")
-const PARTS=preload("res://mithila/space/art/kosala-craft.res")
+const SHARED=preload("res://mithila/space/art/kosala-craft.res")
+var PARTS:Resource=SHARED
 const COACH=preload("res://mithila/space/kosala/coach.gd")
 const CHAMBER:=Vector3(164.,0.,0.)
 const INDOORS:=["king","manthara","boons","word","mother","wife","farewell","ashes","innocence","council","empty"]
@@ -78,8 +79,24 @@ func bundle(parent:Node3D,at:Vector3) -> Node3D:
 	result.position=at
 	return result
 
+# The streamed build divides the shared library by actual use. Request
+# those meshes on the same loading thread as the cast, including a direct
+# checkpoint or Revisit. Native and unsplit builds keep the full library.
+func craft_for(area:String) -> Array:
+	var routes:Dictionary=SHARED.get_meta("craft_routes",{})
+	return routes.get(area,[])
+
 func prepare(owner_walk) -> void:
 	w=owner_walk
+	var extras:=craft_for(w.area)
+	if not extras.is_empty():
+		PARTS=Resource.new()
+		for key in SHARED.get_meta_list():
+			if key!=&"craft_routes":PARTS.set_meta(key,SHARED.get_meta(key))
+		for file:String in extras:
+			var section:Resource=w.director.resources.active[file]
+			for key in section.get_meta_list():
+				PARTS.set_meta(key,section.get_meta(key))
 	family.w=w
 	root=w.district.root
 	path.build(w)
@@ -98,6 +115,7 @@ func dress_bow(bow) -> void:
 func build() -> void:
 	if w.area in ["ayodhya","monsoon","vatsa","hermitage"]:
 		shafts=preload("res://mithila/space/promise/fieldwork.gd").paint(w.view.pigments.sunset)
+	if w.area=="ayodhya" and w.opening_defence:return
 	if w.area=="ayodhya":part("archersbank",root,Vector3(0.,0.,8.7))
 	if w.area in ["ayodhya","departure","farewell","bereft"]:
 		street=preload("res://mithila/space/kosala/street.gd").new()
@@ -236,6 +254,7 @@ func tick(dt:float) -> void:
 	hands.restore()
 	family.restore()
 	path.tick(dt)
+	if street:street.recall()
 	if herd and w.phase!="activity":herd.idle(dt)
 	if boat and w.phase!="activity" and not crew.praying and (not builder or w.leg>3):
 		boat.position.y=-.149+.029*sin(1.17*time)
@@ -252,6 +271,7 @@ func tick(dt:float) -> void:
 
 func stage(scene:String,point:Vector3) -> Vector3:
 	last_scene=scene
+	if scene=="guard":return Vector3(.0,.0,24.)
 	if scene=="home":return street.roof.DECK
 	if returning:returning.stage(scene,point)
 	if fleet:return fleet.stage(scene,point)
@@ -315,6 +335,7 @@ func lens(scene:String,_beat:String,_line:int,f:float) -> Array:
 	return []
 
 func leave() -> void:
+	if last_scene=="wife":family.jewel.leave()
 	hands.restore()
 	family.restore()
 	if exile:exile.leave(last_scene)

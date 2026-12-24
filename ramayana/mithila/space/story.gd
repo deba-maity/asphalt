@@ -120,7 +120,7 @@ func tick(dt: float,total: float,line_seconds: float) -> void:
 func compose(dt: float,total: float,line_seconds: float,first: bool) -> void:
 	var speaker: String=str(director.STORY.SCENES[location][4][line_index][0]).to_lower()
 	var voice: Dictionary=director.audio.performances.get(director.STORY.voice_key(location,line_index),{})
-	var speech_time: float=director.audio.speech.get_playback_position() if director.audio.speech.playing else line_seconds
+	var speech_time: float=director.audio.dialogue_seconds(line_seconds)
 	for id:String in actors:
 		actors[id].response.cue(id,location,line_index,speaker,"",speech_time,voice)
 	if location=="road":

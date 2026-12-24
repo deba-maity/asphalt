@@ -148,6 +148,6 @@ func hud(g) -> void:
 	g.draw_line(point,goal,Color("edd499"),1.7,true)
 	g.draw_arc(goal,20.,.0,TAU,32,g.MINT if centered else g.GOLD,3.,true)
 	g.diamond(point,10.,g.CREAM)
-	var label:="Move the left stick" if w.touch else "WASD    ·    Align timber"
+	var label:String="Move the stick" if w.touch else "%s    ·    Align timber"%w.move_keys()
 	if centered:label="Fasten now"
 	g.text_ink(label,middle+Vector2(.0,149.),19,g.MINT if centered else g.CREAM,305.,true)

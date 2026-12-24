@@ -130,10 +130,9 @@ func act(a) -> void:
 			return
 		a.shoot()
 		if a.hits:
-			a.flight_time=.691
 			aimed=true
 			frame=a.flight_from
-			forward=frame.direction_to(a.focus)
+			forward=frame.direction_to(a.flight_end)
 			w.director.audio.effect("bow-thunder",-8.,.814)
 			w.props.battle.pressure=.057
 
@@ -273,7 +272,7 @@ func fall(a,dt:float) -> void:
 
 func tick(a,dt:float) -> void:
 	var slow:float=.173 if aimed and a.arrow else 1.
-	t+=dt*slow
+	t+=(a.warning(dt,attack) if phase in ["windup","open"] else dt)*slow
 	halo.tick(dt)
 	if phase=="fall":
 		fall(a,dt)

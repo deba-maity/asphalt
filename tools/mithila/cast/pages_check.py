@@ -17,7 +17,7 @@ def check(file):
     assert not file.startswith('/') and '..' not in file.split('/')
     url=BASE+('' if file=='index.html' else file)
     if file.startswith('packs/'):
-        url+='?v='+info['sha256'][:20]
+        url+='?v='+info['sha256']
     elif file!='index.html':
         url+='?release='+tag
     start=time.monotonic()

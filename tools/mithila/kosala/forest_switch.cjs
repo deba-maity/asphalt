@@ -64,7 +64,7 @@ module.exports=async({page,state,pause,shot,button,until,record,click,log})=>{
  assert.equal(sky.checkpoint,'ford');
  assert.equal(sky.saving,true);
  assert.equal(sky.save_error,'');
- const list=await page.evaluate(()=>chapters.map(pack=>!!pack?.mounted));
+ const list=await page.evaluate(()=>window.qaPackList());
  assert.equal(list[3],false,'Assembly was fetched on a forest restart');
  log('Independent saves after reload at Dandaka '+initial+', Ayodhya '+resume+' and Mithila ford. Revisit preserved progress.');
 };

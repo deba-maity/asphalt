@@ -2,7 +2,7 @@ extends RefCounted
 # At the leaf cottage, use the same characters and reed seat from arrival
 # through the news of Dasharatha. Only Rama changes his place on the mat.
 const HOME:=Vector3(.0,.028,-21.968)
-const LAKSHMANA:=HOME+Vector3(-1.523,-.028,-.342)
+const LAKSHMANA:=HOME+Vector3(-2.719,-.028,-.462)
 const SITA:=HOME+Vector3(1.537,-.028,-.479)
 const WELCOME:=["rama","lakshmana","sita"]
 const PRINCES:=["bharata","shatrughna"]
@@ -12,6 +12,8 @@ var w
 var mat:MeshInstance3D
 var cup:MeshInstance3D
 var droplets:Array[MeshInstance3D]=[]
+var hands_met:=false
+var clasp_error:=.0
 var arrival:=.0
 var touched:=false
 var sound:=false
@@ -32,7 +34,7 @@ func build(journey) -> void:
 		droplets.append(drop)
 	for sign_x in [-1.,1.]:
 		var item:MeshInstance3D=p.part("surya_bow" if sign_x>0. else "river_bow",p.root,
-			Vector3(sign_x*1.421,.828,-23.536),.0,false)
+			Vector3(sign_x*1.632,.828,-23.536),.0,false)
 		item.rotation=Vector3(-.232,sign_x*.471,sign_x*.114)
 
 func update_leg() -> void:
@@ -215,7 +217,7 @@ func loss(line:int,f:float) -> void:
 		w.props.hands.touch(rama,hand,aim+grip,Vector3.RIGHT,bottom,1.,.147+.12*revive)
 	rama.bends.sample()
 	var back:Vector3=b.bind_point(rama,"neck_01",Vector3(.0,-.024,-.012))
-	brother.position=LAKSHMANA+Vector3(1.272*catch,.0,-.676*catch+.35*revive)
+	brother.position=LAKSHMANA+Vector3(2.468*catch,.0,-.556*catch+.35*revive)
 	brother.rotation.y=lerp_angle(1.18,.34,catch)
 	b.body(brother).lower(catch,.412+.582*keep,true,false,.129*keep)
 	var action:=smoothstep(.25,.97,keep)
@@ -226,11 +228,11 @@ func loss(line:int,f:float) -> void:
 	if still>.981:touched=true
 	for j in 2:
 		var child=a[PRINCES[j]]
-		var lean:=.134+(.31 if line==2 else .123)*sin(f*PI)+.718*keep
-		child.position=HOME+Vector3(1.107 if j else -.743,-.028,.822 if j else .362)
+		var lean:=.134+(.121 if line==2 else .123)*sin(f*PI)+.718*keep
+		child.position=HOME+Vector3(1.107 if j else -.837,-.028,.822 if j else .362)
 		child.position.z-=.337*keep
-		if j==0:child.position.x+=.071*keep
-		child.rotation.y=lerp_angle(-2.151,-1.867,keep) if j else lerp_angle(1.961,2.147,keep)
+		if j==0:child.position.x+=.071*keep+.094*catch
+		child.rotation.y=lerp_angle(-2.151,-1.867,keep) if j else lerp_angle(1.846+.115*catch,2.147,keep)
 		b.body(child).lower(1.,lean,true,false,.029)
 		if j==0:
 			var arm:Vector3=b.bind_point(rama,"upperarm_r",Vector3(-.047,.029,.077))
@@ -239,9 +241,31 @@ func loss(line:int,f:float) -> void:
 				var at:Vector3=b.bind_point(rama,"upperarm_r",Vector3(.0,.043,.043))
 				b.raise_hand(child,true,at,smoothstep(.144,.667,f),.174)
 		child.bends.sample()
+	# Keep their hands together as the news sinks in. On the collapse
+	# the same hand moves to Rama's arm, leaving room for Lakshmana.
+	var hold:=smoothstep(.57,.971,f) if line==1 else 1. if line==2 else 1.-smoothstep(.0,.233,f) if line==3 else .0
+	if hold>.0:brothers(rama,a.bharata,hold)
 	aid(line,f)
 	eyes=rama.eye_position()
 	if still>.947 and line==4:faded=eyes.y
+
+func brothers(rama,bharata,amount:float) -> void:
+	var p=w.props
+	var left=p.hands.slot(bharata,true)
+	var right=p.hands.slot(rama,false)
+	var to_brother:Vector3=Vector3(-1.,-.18,.393).normalized()
+	var spot:=HOME+Vector3(-.394,.597,.357)
+	for i in 4:
+		spot+=right.correction(spot-Vector3.UP*.021,Vector3.UP,to_brother)
+		spot+=left.correction(spot+Vector3.UP*.021,Vector3.DOWN,-to_brother)
+	var hand:Vector3=right.position.lerp(spot-Vector3.UP*.021,amount)
+	var gap:float=p.hands.touch(rama,false,hand,Vector3.UP,to_brother,1.,.309)
+	gap=maxf(gap,p.hands.touch(bharata,true,spot+Vector3.UP*.021,Vector3.DOWN,-to_brother,amount,.321))
+	if amount>.999:
+		clasp_error=maxf(clasp_error,gap)
+		hands_met=true
+	rama.bends.sample()
+	bharata.bends.sample()
 
 func pose(scene:String,line:int,f:float) -> void:
 	if scene=="brothers":kneel(line,f)
@@ -274,15 +298,15 @@ func lens(scene:String,line:int,f:float) -> Array:
 			var head:Vector3=a.rama.eye_position()-Vector3.UP*.093
 			return [head+Vector3(-.281+.306*f,.193,1.981-.36*f),head,24.17,2]
 		if line==2:
-			var head:Vector3=a.bharata.eye_position()+Vector3(.069,-.041,.033)
-			return [head+Vector3(.828+.076*f,.12,1.756-.096*f),head,22.694,3]
+			var both:=HOME+Vector3(-.36,.724,.224)
+			return [both+Vector3(.385+.041*f,.194,2.521-.091*f),both,28.66,3]
 		if line==3:
 			var focus:=HOME+Vector3(-.062,.68-.14*f,.0)
-			return [focus+Vector3(-.452-.462*f,1.14+.634*f,2.971),focus,33.8,4]
+			return [focus+Vector3(.619+.394*f,1.24+1.036*f,2.919),focus,34.8,4]
 		if line==4:
 			if f<.41:
-				var spot:=HOME+Vector3(.251,.661,-.411)
-				return [spot+Vector3(-.446,1.757,2.131),spot,37.,5]
+				var spot:=HOME+Vector3(.027,.598,-.193)
+				return [spot+Vector3(.993,2.488,2.338),spot,38.,5]
 			var at:Vector3=a.rama.eye_position()+Vector3(.071,.092,.0)
 			return [at+Vector3(-.557,.891,1.063),at,24.94,6]
 		if line==5:

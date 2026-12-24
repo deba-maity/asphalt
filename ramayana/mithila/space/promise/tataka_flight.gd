@@ -6,6 +6,7 @@ const TIME:=.70
 const SPEED:=43.
 const RADIUS:=.36
 var w
+var marks
 var stone:MeshInstance3D
 var arrow:Node3D
 var origin:=Vector3.ZERO
@@ -30,6 +31,9 @@ func build(walk) -> void:
 	w.district.root.add_child(arrow)
 	arrow.get_child(0).material_override=w.archery.shaft_ink
 	arrow.hide()
+	if w.area=="tataka":
+		marks=preload("res://mithila/space/promise/stone_marks.gd").new()
+		marks.build(w,self)
 
 func clear() -> void:
 	nocked_at=-3.
@@ -37,6 +41,7 @@ func clear() -> void:
 	lifetime=-1.
 	elapsed=-1.
 	stone.hide()
+	if marks:marks.shadow.hide()
 	arrow.hide()
 
 func stone_at(seconds:float) -> Vector3:
@@ -46,6 +51,7 @@ func stone_at(seconds:float) -> Vector3:
 
 func put_stone(center:Vector3) -> void:
 	stone.show()
+	if marks:marks.cast(center)
 	stone.position=center-stone.basis*stone.get_aabb().get_center()
 
 func launch(start:Vector3,end:Vector3) -> void:
@@ -110,6 +116,7 @@ func fly(dt:float) -> void:
 		if age>=lifetime:
 			lifetime=-1.
 			arrow.hide()
+			if marks:marks.stick(self)
 			w.battle.land_arrow(purpose,to)
 	if elapsed<.0:return
 	elapsed+=dt
@@ -122,16 +129,17 @@ func fly(dt:float) -> void:
 	elif w.leg==0 or w.battle.protect:
 		if elapsed>=TIME:w.battle.land_stone("friend" if w.battle.protect else "sapling",p)
 	else:
-		var chest:Vector3=w.hero.position+Vector3.UP*1.05
+		var chest:Vector3=w.hero.position+Vector3.UP*(1.05-.416*w.hero.mobility.low)
 		var q:=Geometry3D.get_closest_point_to_segment(chest,previous,p)
 		var low:bool=w.hero.rolling and not w.hero.short_step and w.hero.roll_age>.146 and w.hero.roll_age<.568
-		if chest.distance_squared_to(q)<.76 and not low:
+		if chest.distance_squared_to(q)<(.76-.245*w.hero.mobility.low) and not low:
 			w.battle.land_stone("hit",q)
 		elif elapsed>=TIME:
 			w.battle.land_stone("dodge",Vector3(p.x,.13,p.z))
 	previous=p
 
 func end_stone() -> void:
+	if marks:marks.shadow.hide()
 	elapsed=-1.
 	stone.hide()
 

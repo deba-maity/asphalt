@@ -6,6 +6,8 @@ uniform float reach=16.;
 uniform float dusk=0.;
 uniform vec2 rivers[3];
 uniform vec3 walker=vec3(0.);
+// Optional occupied patch in world XZ, then half-width and half-depth.
+uniform vec4 clearing=vec4(0.);
 varying vec3 tint;
 varying float distance_factor;
 
@@ -32,6 +34,10 @@ void vertex(){
 	vec2 wind=vec2(sin(.442*pos.x+.731*pos.y+.903*TIME),sin(1.049*pos.x-1.378*pos.y+1.697*TIME));
 	float lush=.41+.317*sin(.891*pos.x+.37*pos.y)+.191*cos(.617*pos.y-1.42*pos.x)+.194*phase;
 	float growth=focus*(1.-road)*smoothstep(-.02,.244,border)*(.342+.657*clamp(lush,.0,1.));
+	if(clearing.z>0. && clearing.w>0.){
+		vec2 edge=max(abs(pos-clearing.xy)-clearing.zw,vec2(0.));
+		growth*=smoothstep(.059,.47,length(edge));
+	}
 	float scale=(.167+.251*COLOR.r)*growth;
 	float width=(.101+.296*COLOR.r)*sqrt(growth);
 	float h=VERTEX.y;

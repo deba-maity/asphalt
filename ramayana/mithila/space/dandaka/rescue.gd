@@ -116,7 +116,7 @@ func prompt() -> String:
 func help(touch:bool) -> String:
 	if state=="sight":
 		if open():return "The fork will hold. Throw the loop over it."
-		return "Slide the loop over the fork with the stick or tap the fork." if touch else "WASD to aim, or click the fork above Venu."
+		return "Slide the loop over the fork with the stick or tap the fork." if touch else "Use the movement keys or click the fork above Venu."
 	if state=="flight":return "Keep the line steady as Venu takes hold."
 	if state=="lower":
 		if open():return "Set him down beside Lakshmana."

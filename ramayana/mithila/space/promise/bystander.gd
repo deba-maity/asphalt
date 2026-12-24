@@ -20,6 +20,7 @@ var outbound: float
 var inbound: float
 var interval: float
 var walking:=false
+var carrier:=false
 var metres:=.0
 var offset:=Vector2.ZERO
 var held:=.0
@@ -100,6 +101,7 @@ func plant(at:Vector2,yaw:float) -> void:
 	ground.r=fposmod(yaw/TAU,1.)
 
 func sample(clock:float,delta:float,hero:Vector2,cast:Array[Vector2],paths) -> void:
+	if carrier:return
 	var at:=home
 	var yaw:=facing
 	var dt:=minf(.085,delta)

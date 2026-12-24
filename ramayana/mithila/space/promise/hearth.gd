@@ -32,6 +32,10 @@ func build(root: Node3D) -> Texture2D:
 	fire.shader=BURN
 	var ash:=ShaderMaterial.new()
 	ash.shader=GLOW
+	var centre:=root.to_global(CENTRE)
+	for mat:ShaderMaterial in [fire,ash]:
+		mat.set_shader_parameter("fire_pit",centre)
+		mat.set_shader_parameter("pit_scale",maxf(root.global_basis.x.length(),.001))
 	var noise:=FastNoiseLite.new()
 	noise.seed=15314
 	noise.frequency=.067

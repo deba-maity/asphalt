@@ -34,6 +34,17 @@ void fragment(){
 		density*=smoothstep(-.09,.21,max(rivers[i].x-p.y,p.y-rivers[i].y));
 	}
 	if(islet)density*=smoothstep(-.12,.12,p.x+4.88-.48*sin(p.y*.29)-.18*cos(p.y*.74))*(1.-smoothstep(6.15,6.35,p.x));
+	// This transparent, depth-tested decal is drawn after the lens.
+	// In long-lens daylight views the distant ground receives the
+	// canopy fill, with only the broadest contact left in the decal.
+	float portrait=smoothstep(5.06,5.83,abs(PROJECTION_MATRIX[1][1]));
+	float distance_z=dot(CAMERA_POSITION_WORLD-world,INV_VIEW_MATRIX[2].xyz);
+	float beyond=smoothstep(2.42,3.5,distance_z);
+	float daylight=.924*portrait*(1.-smoothstep(.047,.265,evening));
+	// The longer portrait and the hand-offering angle look through
+	// the foreground garland to those garden beds at twilight.
+	float ceremony=smoothstep(.764,.874,evening)*smoothstep(3.53,3.79,abs(PROJECTION_MATRIX[1][1]));
+	density*=1.-max(daylight,.946*ceremony)*beyond;
 	ALBEDO=vec3(1.)-density*vec3(.648,.503,.306);
 	ALPHA=1.;
 }

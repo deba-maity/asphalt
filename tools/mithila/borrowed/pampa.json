@@ -1,0 +1,844 @@
+{
+  "areas": {
+    "longarms": {
+      "name": "The clearing of Kabandha",
+      "map": "rain",
+      "start": [
+        16,
+        53,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.23,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "prince"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          16,
+          53,
+          "Thorn scrub"
+        ],
+        [
+          6,
+          31,
+          "Ravine"
+        ],
+        [
+          -21,
+          23,
+          "West path"
+        ]
+      ],
+      "legs": [
+        {
+          "step": 5,
+          "x": 10,
+          "z": 44,
+          "title": "A break in the thorns",
+          "action": "Find a way through for the two of you",
+          "verb": "Find a gap",
+          "task": "thornroad_stems",
+          "person": "",
+          "company": [
+            "lakshmana"
+          ],
+          "scene": ""
+        },
+        {
+          "x": 6,
+          "z": 31,
+          "title": "The shaking trees",
+          "action": "Look for the cause of the disturbance",
+          "verb": "Investigate",
+          "task": "kabandha_rush",
+          "scene": "briers",
+          "person": "",
+          "step": 10
+        },
+        {
+          "x": 6,
+          "z": 31,
+          "title": "Caught together",
+          "action": "Give Lakshmana room to draw his sword",
+          "verb": "Brace",
+          "task": "kabandha_brace",
+          "scene": "boundbrothers",
+          "person": "",
+          "auto": true,
+          "step": 20
+        },
+        {
+          "x": 6,
+          "z": 31,
+          "title": "Two swords",
+          "action": "Strike both arms together",
+          "verb": "Draw",
+          "task": "kabandha_strike",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "step": 30
+        },
+        {
+          "x": 6,
+          "z": 31,
+          "title": "An old curse",
+          "action": "Hear Kabandha’s counsel",
+          "verb": "Listen",
+          "task": "kabandha_flame",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "passage": "deliverkabandha",
+          "step": 40
+        },
+        {
+          "x": -21,
+          "z": 23,
+          "title": "A path to the west",
+          "action": "Find the sal trees above the trail",
+          "verb": "Continue",
+          "task": "",
+          "scene": "burningtree",
+          "person": "",
+          "step": 50
+        }
+      ],
+      "clearings": [
+        [
+          -7,
+          17,
+          26,
+          26
+        ],
+        [
+          6,
+          35,
+          8,
+          11
+        ]
+      ],
+      "trail": [
+        [
+          "branch",
+          7.3,
+          35.23,
+          0.667
+        ],
+        [
+          "branch",
+          3.7,
+          31.36,
+          -1.32
+        ],
+        [
+          "sal",
+          16.13,
+          30.7
+        ],
+        [
+          "sal",
+          -17.1,
+          26.6
+        ],
+        [
+          "sal",
+          -17.1,
+          21.6
+        ]
+      ]
+    },
+    "matanga": {
+      "name": "Shabari’s vigil",
+      "map": "ridge",
+      "start": [
+        37,
+        -32,
+        -1.6
+      ],
+      "lead": "rama",
+      "music": "river-road",
+      "dusk": 0.197,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "mother"
+      ],
+      "houses": [
+        [
+          -8,
+          -16
+        ],
+        [
+          -15,
+          -20
+        ]
+      ],
+      "marks": [
+        [
+          37,
+          -32,
+          "West path"
+        ],
+        [
+          15,
+          -18,
+          "Garden"
+        ],
+        [
+          10,
+          -39,
+          "Stone path"
+        ],
+        [
+          -8,
+          -16,
+          "Hermitage"
+        ],
+        [
+          -13,
+          1,
+          "Altars"
+        ]
+      ],
+      "legs": [
+        {
+          "options": [
+            {
+              "x": 15,
+              "z": -18,
+              "title": "The fruit trees",
+              "action": "Follow the path through the orchard",
+              "verb": "Take orchard",
+              "task": "westpath_orchard",
+              "scene": "westgarden",
+              "person": "",
+              "choice": "grove_path",
+              "fork": "Follow Kabandha’s directions to Matanga’s grove",
+              "route": "orchard"
+            },
+            {
+              "x": 10,
+              "z": -39,
+              "title": "Steps in the rock",
+              "action": "Take the path of the ascetics",
+              "verb": "Take steps",
+              "task": "westpath_steps",
+              "scene": "westpass",
+              "person": "",
+              "choice": "grove_path",
+              "fork": "Follow Kabandha’s directions to Matanga’s grove",
+              "route": "steps"
+            }
+          ],
+          "step": 10
+        },
+        {
+          "x": -8,
+          "z": -11.3,
+          "title": "The waiting host",
+          "action": "Join Shabari by the door",
+          "verb": "Greet",
+          "task": "matanga_fruit",
+          "scene": "shabari",
+          "person": "mother",
+          "step": 20
+        },
+        {
+          "x": -12.91,
+          "z": 1.23,
+          "title": "Matanga’s altars",
+          "action": "Walk with Shabari to her teachers’ offering place",
+          "verb": "See altars",
+          "task": "matanga_altars",
+          "scene": "",
+          "person": "",
+          "company": [
+            "mother",
+            "lakshmana"
+          ],
+          "step": 30
+        },
+        {
+          "x": -12.91,
+          "z": 1.23,
+          "title": "A promise kept",
+          "action": "Take leave of Shabari",
+          "verb": "Listen",
+          "task": "matanga_release",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "passage": "redembers",
+          "company": [
+            "mother",
+            "lakshmana"
+          ],
+          "step": 40
+        }
+      ],
+      "roles": {
+        "shabari": "mother"
+      },
+      "clearings": [
+        [
+          -19,
+          -25,
+          20,
+          34
+        ],
+        [
+          8,
+          -23,
+          14,
+          11
+        ],
+        [
+          7,
+          -42,
+          6,
+          6
+        ]
+      ],
+      "trail": [
+        [
+          "sal",
+          17,
+          -16
+        ],
+        [
+          "sal",
+          13,
+          -19
+        ],
+        [
+          "sal",
+          10,
+          -17
+        ],
+        [
+          "mat",
+          -8.23,
+          -11.64
+        ],
+        [
+          "wood",
+          -4,
+          -12.7
+        ],
+        [
+          "bowl",
+          -7.135,
+          -11.43
+        ],
+        [
+          "petals",
+          -11,
+          1.66,
+          0.791
+        ],
+        [
+          "petals",
+          -16,
+          1.74,
+          -0.88
+        ],
+        [
+          "petals",
+          -13.1,
+          -0.46,
+          1.47
+        ]
+      ]
+    },
+    "pampalake": {
+      "name": "The lotuses of Pampa",
+      "map": "ridge",
+      "start": [
+        -6,
+        24,
+        0
+      ],
+      "lead": "lakshmana",
+      "music": "river-road",
+      "dusk": 0.093,
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -6,
+          24,
+          "Garden"
+        ],
+        [
+          -8,
+          39,
+          "Lotus beds"
+        ],
+        [
+          -26,
+          35,
+          "Crest"
+        ],
+        [
+          -37,
+          37,
+          "Rishyamuka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -8,
+          "z": 39,
+          "title": "The lotus beds",
+          "action": "Show Rama the path beside the water",
+          "verb": "Listen",
+          "task": "matanga_lake",
+          "scene": "greatlake",
+          "person": "",
+          "after": [
+            "keepfaith"
+          ],
+          "step": 10
+        },
+        {
+          "step": 15,
+          "x": -13.53,
+          "z": 39.6,
+          "title": "The blue lotus",
+          "action": "Stay with Rama from shore to shore",
+          "verb": "Walk beside",
+          "task": "pairwalk_lake",
+          "person": "",
+          "company": [
+            "rama"
+          ],
+          "scene": ""
+        },
+        {
+          "x": -26,
+          "z": 35,
+          "title": "On the shore",
+          "action": "Find a path the two brothers can use",
+          "verb": "Lead on",
+          "task": "matanga_shore",
+          "scene": "",
+          "person": "",
+          "step": 20
+        },
+        {
+          "x": -37,
+          "z": 37,
+          "title": "Eyes on the ridge",
+          "action": "Leave the bow at your side",
+          "verb": "Wait",
+          "task": "",
+          "scene": "highlook",
+          "person": "",
+          "step": 30
+        }
+      ],
+      "clearings": [
+        [
+          -43,
+          30,
+          46,
+          16
+        ]
+      ],
+      "trail": [
+        [
+          "branch",
+          -21,
+          33,
+          0.617
+        ],
+        [
+          "sal",
+          -32,
+          32.15
+        ],
+        [
+          "sal",
+          -34.6,
+          30.6
+        ]
+      ],
+      "lotus": true
+    }
+  },
+  "lines": {
+    "briers": [
+      [
+        "Lakshmana",
+        "That noise again. Like a storm tearing the crowns off the trees.",
+        "v-briers-0",
+        4.44,
+        "warn"
+      ],
+      [
+        "Rama",
+        "The air is still. Look at the path.",
+        "v-briers-1",
+        2.63,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "Brother, behind you!",
+        "v-briers-2",
+        2.04,
+        "warn"
+      ]
+    ],
+    "boundbrothers": [
+      [
+        "Lakshmana",
+        "Leave me to him, Rama. Find Sita.",
+        "v-boundbrothers-0",
+        2.5,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Look at me. We both leave this place.",
+        "v-boundbrothers-1",
+        2.75,
+        "firm"
+      ],
+      [
+        "Rama",
+        "When he draws us close, take the arm on your side. I will take the other.",
+        "v-boundbrothers-2",
+        5,
+        "warn"
+      ]
+    ],
+    "deliverkabandha": [
+      [
+        "Kabandha",
+        "Who are you, with the strength to strike off both my arms?",
+        "v-deliverkabandha-0",
+        4.07,
+        "firm"
+      ],
+      [
+        "Lakshmana",
+        "We are the sons of Dasharatha. We seek Sita, carried away by Ravana.",
+        "v-deliverkabandha-1",
+        4.69,
+        "look"
+      ],
+      [
+        "Kabandha",
+        "Rama … I have waited for you. They call me Kabandha.",
+        "v-deliverkabandha-2",
+        3.69,
+        "grief"
+      ],
+      [
+        "Kabandha",
+        "I used my strength to frighten those who lived here in peace. A sage cursed me.",
+        "v-deliverkabandha-3",
+        5.38,
+        "grief"
+      ],
+      [
+        "Kabandha",
+        "Give this body to the fire. When I see clearly again I can guide you.",
+        "v-deliverkabandha-4",
+        4.75,
+        "vow"
+      ],
+      [
+        "Rama",
+        "We will do as you ask.",
+        "v-deliverkabandha-5",
+        3.78,
+        "firm"
+      ],
+      [
+        "Kabandha",
+        "Seek a friend whose grief is like your own. His name is Sugriva.",
+        "v-deliverkabandha-6",
+        4.44,
+        "look"
+      ],
+      [
+        "Kabandha",
+        "His brother Vali drove him out. He lives on Rishyamuka, with four companions.",
+        "v-deliverkabandha-7",
+        5.25,
+        "firm"
+      ],
+      [
+        "Kabandha",
+        "Make your pact before the fire. His people know the hidden roads of the world.",
+        "v-deliverkabandha-8",
+        5.32,
+        "look"
+      ],
+      [
+        "Kabandha",
+        "Go west to Pampa, past the hermitage of Matanga. Shabari waits there.",
+        "v-deliverkabandha-9",
+        4.75,
+        "vow"
+      ]
+    ],
+    "burningtree": [
+      [
+        "Rama",
+        "The sal trees have grown together over the old road.",
+        "v-burningtree-0",
+        3.69,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "There is smoke beyond them. Someone is tending a fire.",
+        "v-burningtree-1",
+        3.82,
+        "firm"
+      ]
+    ],
+    "westpass": [
+      [
+        "Lakshmana",
+        "Here is the path the ascetics wore into the stone. We have found Matanga’s grove.",
+        "v-westpass-0",
+        5.5,
+        "look"
+      ],
+      [
+        "Rama",
+        "The way is swept clean, all the way to the water.",
+        "v-westpass-1",
+        3.5,
+        "welcome"
+      ]
+    ],
+    "westgarden": [
+      [
+        "Lakshmana",
+        "Fruit has been gathered here. And every thorn has been cleared from the path.",
+        "v-westgarden-0",
+        5.25,
+        "look"
+      ],
+      [
+        "Rama",
+        "Someone has been expecting guests.",
+        "v-westgarden-1",
+        2.57,
+        "welcome"
+      ]
+    ],
+    "shabari": [
+      [
+        "Shabari",
+        "Rama. Lakshmana. At last. Let me bring water for your feet.",
+        "v-shabari-0",
+        4.13,
+        "welcome"
+      ],
+      [
+        "Rama",
+        "Mother, are you well here? Is your practice bringing you peace?",
+        "v-shabari-1",
+        4.38,
+        "look"
+      ],
+      [
+        "Shabari",
+        "My teachers left this place long ago. They told me to wait for you.",
+        "v-shabari-2",
+        4.63,
+        "grief"
+      ],
+      [
+        "Shabari",
+        "Every morning I walked into the woods and gathered what was ripe.",
+        "v-shabari-3",
+        4.5,
+        "welcome"
+      ],
+      [
+        "Lakshmana",
+        "Every morning?",
+        "v-shabari-4",
+        2.04,
+        "look"
+      ],
+      [
+        "Shabari",
+        "How else could I be ready today? Sit. Eat with me.",
+        "v-shabari-5",
+        3.57,
+        "welcome"
+      ]
+    ],
+    "shabarisal": [
+      [
+        "Shabari",
+        "Once, the old men could no longer carry wood. Their students went for them.",
+        "v-shabarisal-0",
+        5.13,
+        "look"
+      ],
+      [
+        "Shabari",
+        "Flowers came up wherever the young men’s sweat fell. Here they are, still fresh.",
+        "v-shabarisal-1",
+        5.44,
+        "welcome"
+      ],
+      [
+        "Rama",
+        "Let me see the place where your teachers lived.",
+        "v-shabarisal-2",
+        3.38,
+        "look"
+      ]
+    ],
+    "shabarisprings": [
+      [
+        "Shabari",
+        "When they could no longer journey to the seven seas, my teachers called the waters here.",
+        "v-shabarisprings-0",
+        5.94,
+        "look"
+      ],
+      [
+        "Shabari",
+        "See the offerings on the bank. I remember every hand that laid them there.",
+        "v-shabarisprings-1",
+        5.07,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Will you show us the grove?",
+        "v-shabarisprings-2",
+        2.13,
+        "welcome"
+      ]
+    ],
+    "redembers": [
+      [
+        "Shabari",
+        "Their bark garments are still wet from the last time they went to bathe.",
+        "v-redembers-0",
+        4.94,
+        "grief"
+      ],
+      [
+        "Shabari",
+        "I thought the waiting would be long. Now you are here, it seems so short.",
+        "v-redembers-1",
+        5,
+        "welcome"
+      ],
+      [
+        "Rama",
+        "Your welcome has fed us both. Go to your teachers in peace.",
+        "v-redembers-2",
+        4.13,
+        "vow"
+      ],
+      [
+        "Shabari",
+        "Follow the lake to Rishyamuka. The path is clear.",
+        "v-redembers-3",
+        3.5,
+        "look"
+      ],
+      [
+        "Narrator",
+        "Shabari entered the sacred fire. Radiant once more, she went to join her teachers.",
+        "v-redembers-4",
+        5.842,
+        "vow"
+      ]
+    ],
+    "greatlake": [
+      [
+        "Rama",
+        "Look at the lotuses, Lakshmana. Sita would have known the name of every one.",
+        "v-greatlake-0",
+        5.19,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Even that bird calls to its mate and hears an answer.",
+        "v-greatlake-1",
+        3.75,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Rest here a little. I will look for the path along the lake.",
+        "v-greatlake-2",
+        4.19,
+        "look"
+      ]
+    ],
+    "keepfaith": [
+      [
+        "Lakshmana",
+        "You once carried me through a stream I could have crossed myself.",
+        "v-keepfaith-0",
+        4.5,
+        "look"
+      ],
+      [
+        "Rama",
+        "You had fallen asleep.",
+        "v-keepfaith-1",
+        2.04,
+        "welcome"
+      ],
+      [
+        "Lakshmana",
+        "Then allow me to lead while your heart is heavy.",
+        "v-keepfaith-2",
+        3.44,
+        "firm"
+      ],
+      [
+        "Rama",
+        "You are right, brother. Show me the way.",
+        "v-keepfaith-3",
+        2.94,
+        "resolve"
+      ]
+    ],
+    "highlook": [
+      [
+        "Lakshmana",
+        "Someone is watching from the ridge.",
+        "v-highlook-0",
+        2.63,
+        "warn"
+      ],
+      [
+        "Rama",
+        "Leave the arrows where they are. We came to find a friend.",
+        "v-highlook-1",
+        4.07,
+        "firm"
+      ]
+    ]
+  }
+}

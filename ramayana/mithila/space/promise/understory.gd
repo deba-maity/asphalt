@@ -82,3 +82,4 @@ func attach(camera:Camera3D,level:int,trees)->void:
 	pane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pane.extra_cull_margin=3.
 	camera.add_child(pane)
+	pane.add_to_group(&"face_contact_receivers")

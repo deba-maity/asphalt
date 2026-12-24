@@ -1,13 +1,19 @@
 extends "res://mithila/space/kosala/actions.gd"
-# An objective owns one encounter. Defeat retries that encounter in place.
+# An objective owns one encounter. Retry the missed move in a loaded arena.
 # The next route checkpoint is committed only after the closing performance.
 const ARMS=preload("res://mithila/space/dandaka/armaments.gd")
 const BOW=preload("res://scripts/bow.gd")
 const ARROW=preload("res://scripts/arrow.gd")
 const ESCORT=preload("res://mithila/space/dandaka/escort.gd")
-const WORK:={"soar":preload("res://mithila/space/dandaka/soar.gd"),"silk":preload("res://mithila/space/dandaka/silk.gd"),"seat":preload("res://mithila/space/dandaka/seat.gd"),"snare":preload("res://mithila/space/dandaka/snare.gd"),"tracks":preload("res://mithila/space/dandaka/tracking.gd"),"oath":preload("res://mithila/space/dandaka/teaching.gd"),"timber":preload("res://mithila/space/dandaka/framewood.gd"),"bough":preload("res://mithila/space/dandaka/rescue.gd"),"knots":ESCORT,"reeds":ESCORT}
+const IN_SCENE:={"wing":[2,"trustwing"],"listenbow":[0,"cavewatch"],"homev":[2,"springwater"]}
+const WORK:={"harvest":preload("res://mithila/space/dandaka/harvest.gd"),"springwater":preload("res://mithila/space/dandaka/springwater.gd"),"cavewatch":preload("res://mithila/space/dandaka/cavewatch.gd"),"trustwing":preload("res://mithila/space/dandaka/trustwing.gd"),"watchroad":preload("res://mithila/space/dandaka/watchroad.gd"),"soar":preload("res://mithila/space/dandaka/soar.gd"),"silk":preload("res://mithila/space/dandaka/silk.gd"),"seat":preload("res://mithila/space/dandaka/seat.gd"),"snare":preload("res://mithila/space/dandaka/snare.gd"),"tracks":preload("res://mithila/space/dandaka/tracking.gd"),"oath":preload("res://mithila/space/dandaka/teaching.gd"),"timber":preload("res://mithila/space/dandaka/framewood.gd"),"bough":preload("res://mithila/space/dandaka/rescue.gd"),"knots":ESCORT,"reeds":ESCORT}
 var service
 const TARGETS:={
+	"harvest":["The changing field",3,.0],
+	"springwater":["The first rain at home",3,.0],
+	"cavewatch":["Listen from the cave",2,.0],
+	"trustwing":["A friend of Dasharatha",1,.0],
+	"watchroad":["Keep the grove open after dark",3,.0],
 	"soar":["Watch the river as Jatayu",4,.0],
 	"silk":["Anasuya’s gift",1,.0],
 	"seat":["Bring the seat to the fire",3,.0],
@@ -21,7 +27,7 @@ const TARGETS:={
 	"rescue":["Force Viradha to release Sita",1,3.7],
 	"spear":["Break his spear before he lunges",2,3.1],
 	"steel":["Close with Viradha",2,.0],
-	"grip":["Break free together",3,.0],
+	"grip":["Break free and pin Viradha",4,.0],
 	"antlers":["Meet the three charging deer",3,3.15],
 	"vines":["Cut the three bindings",3,.0],
 	"build":["Fit the house together",3,.0],
@@ -37,6 +43,7 @@ const TARGETS:={
 	"circuit":["Stop Trishira’s chariot",4,2.81],
 	"triple":["Answer Trishira’s three arrows",6,.0],
 	"barrage":["Survive Khara’s opening volleys",4,2.4],
+	"rearm":["Recover Agastya’s bow",2,.0],
 	"wheel":["Bring down Khara’s chariot",5,2.62],
 	"mace":["Shatter the mace in flight",3,.0],
 	"tree":["Split the falling sala tree",1,2.63],
@@ -49,6 +56,7 @@ const CLOSE_FIGHT=preload("res://mithila/space/dandaka/clash.gd")
 const DUELS:={
 	"steel":CLOSE_FIGHT,"club":CLOSE_FIGHT,
 	"barrage":preload("res://mithila/space/dandaka/crossfire.gd"),
+	"rearm":preload("res://mithila/space/dandaka/rearm.gd"),
 	"intercept":preload("res://mithila/space/dandaka/intercept.gd"),
 	"grip":preload("res://mithila/space/dandaka/pin.gd"),
 	"commanders":preload("res://mithila/space/dandaka/commanders.gd"),
@@ -76,7 +84,10 @@ var end_span:=.69
 var release_at:=-1.
 var base:=Vector3.ZERO
 var input:=Vector2.ZERO
+var drawing=preload("res://mithila/space/dandaka/draw.gd").new()
+var ward=preload("res://mithila/space/dandaka/ward.gd").new()
 var arrow
+var path=preload("res://mithila/space/dandaka/trajectory.gd").new()
 var flight_from:=Vector3.ZERO
 var flight_end:=Vector3.ZERO
 var flight_time:=.0
@@ -91,7 +102,10 @@ var played:=.0
 var dodges:=0
 var hit_count:=0
 var shots:=0
+var missed_shots:=0
 var retrying:=.0
+var failed:=""
+var resume_step:=0
 const ASTRA=preload("res://mithila/space/dandaka/astra.gd")
 var astra:=ASTRA.new()
 var sweep:=preload("res://mithila/space/dandaka/sweep.gd").new()
@@ -121,7 +135,11 @@ func start(which:String) -> void:
 	w.toast_clock=.0
 	release()
 	mode=which
+	if mode=="fourteen":sweep.remember(w.chosen)
+	missed_shots=0
 	attempts=0
+	resume_step=0
+	failed=""
 	base=w.place(w.target_point)
 	if which=="build":base+=Vector3.BACK*1.13
 	saved.clear()
@@ -133,7 +151,8 @@ func start(which:String) -> void:
 	duel=null
 	salvos=null
 	service=WORK[mode].new() if mode in WORK else null
-	bow_ready=not service and (mode=="club" or mode not in CLOSE+PASSAGE+["barrage"])
+	bow_ready=not service and (mode=="club" or mode not in CLOSE+PASSAGE+["barrage","rearm"])
+	if mode=="wheel":w.props.plate.discard()
 	if bow_ready:
 		if w.area=="khara" and w.leg>=1:w.props.heirloom.fit(w.archery.bow)
 		if mode=="last":w.props.heirloom.indra(w.archery.bow.arrow)
@@ -143,7 +162,8 @@ func start(which:String) -> void:
 		w.archery.yaw=PI
 	if not service and mode not in PASSAGE+["build"]:
 		enemy=ARMS.new()
-		enemy.create(w,mode,base)
+		enemy.create(w,"barrage" if mode=="rearm" else mode,base)
+		if mode=="captains":enemy.army.prepare()
 		if mode in ASTRA.LIGHT:
 			astra=ASTRA.new()
 			astra.build(w,enemy.stage,mode)
@@ -156,6 +176,8 @@ func start(which:String) -> void:
 	reset()
 
 func reset() -> void:
+	release()
+	ward.reset(self)
 	sweep.reset()
 	if mode in ASTRA.LIGHT:astra.disarm()
 	w.hero.stop()
@@ -164,7 +186,7 @@ func reset() -> void:
 	w.hero.rotation.y=PI
 	age=.0
 	cycle=.0
-	count=0
+	count=resume_step
 	hearts=3
 	show_for=.0
 	end_in=-1.
@@ -177,9 +199,10 @@ func reset() -> void:
 	retrying=.0
 	rail=.0
 	dodges=0
-	hit_count=0
+	hit_count=resume_step
 	if mode in PASSAGE:w.props.flood.reset(mode)
 	if service:
+		if in_scene():w.hero.transform=saved[w.view.lead][0]
 		service.setup(self)
 		return
 	if salvos:
@@ -194,13 +217,20 @@ func reset() -> void:
 		for item in w.props.cabin:item.hide()
 		cottage.prepare(w)
 	if enemy:
-		if enemy.army:enemy.army.fallen=.0
-		if enemy.rider:enemy.rider.reset()
-		if enemy.herd:enemy.herd.reset()
-		focus=enemy.animate(.0,.0,.0,0,.0)
+		if enemy.army and count==0:enemy.army.fallen=.0
+		if enemy.rider:
+			if count==0:
+				enemy.rider.reset()
+				if not enemy.fighters.is_empty():enemy.fighters[0].weapon.show()
+			else:enemy.rider.next_pass()
+		if enemy.herd and count==0:enemy.herd.reset()
+		if mode=="antlers" and count>0:enemy.herd.active=-1
+		focus=enemy.animate(.0,.0,.0,count,.0)
 	frame(.0,true)
 
 func release() -> void:
+	drawing.clear(self)
+	ward.clear()
 	super.release()
 	input=Vector2.ZERO
 
@@ -220,7 +250,13 @@ func charged_shot() -> bool:return mode in ASTRA.LIGHT and count==total()-1
 func bearing_down() -> bool:
 	return enemy and enemy.rider and enemy.rider.current=="charge"
 
+func debris():
+	if enemy and enemy.rider:return enemy.rider.wreck
+	return null
+
 func prompt() -> String:
+	if ward.blade:
+		return "Strike" if ward.close(self) else "Guard" if duel.phase=="windup" else "Ready"
 	if salvos and salvos.reply>=.0:return "Stay clear"
 	if service:return service.prompt()
 	if duel:return duel.prompt()
@@ -236,10 +272,16 @@ func prompt() -> String:
 	if mode=="barrage" or bearing_down():return "Evade"
 	return "Shoot"
 
+func offer_warning() -> bool:
+	if service or mode in PASSAGE+["build","vines",""] or end_in>=.0:return false
+	return patient or attempts>0 or hearts<3 or missed_shots>=2
+
 func advice() -> String:
-	if retrying>.0:return "Regain your footing   ·   This encounter will restart"
+	if retrying>.0:return failed
 	if end_in>=.0:return ""
 	if show_for>.0:return result
+	if ward.blade:return ward.hint(self)
+	if drawing.latched:return "Tap again to release when the ring fills."
 	if salvos:return salvos.advice(self)
 	if service:return service.help(w.touch)
 	if duel:return duel.advice(self)
@@ -249,10 +291,19 @@ func advice() -> String:
 		if cycle<.417:return "The horses are turning. Wait for the driver to commit."
 		if cycle<.694:return "Sidestep the charge or roll clear as they close."
 		return "Roll sideways now!"
-	if not aligned():return TACTICS.help(mode,count)
+	var wreck=debris()
+	if wreck and mode=="axle" and not aligned():
+		if wreck.shelter and wreck.prior in ["bow","rim"]:return "Shoot from the left edge of the cart."
+		if wreck.prior=="bow":return "Cross left to break his bow, or wait behind the cart."
+	if mode=="captains" and not enemy.army.committed:
+		return "Move toward either outer standard. The centre will follow."
+	if not aligned():return movement_help()
+	if mode=="captains" and enemy.army.disrupted(count) and cycle<.512:
+		return "Shoot now. Their ranks are broken." if window() else "Your first shot scattered this wing. Take the early opening."
+	if wreck and wreck.hidden:return "Wood blocks the shot. Track him past the edge."
 	if mode=="fourteen" and count==0:
 		if not sweep.active:return "Sight the raised lances before you shoot."
-		if sweep.marked<7:return "Sweep right over both ranks with the stick or a drag." if w.touch else "Hold D or drag right across both ranks."
+		if sweep.marked<7:return sweep.sweep_help(w)
 		return "Release the volley now."
 	if charged_shot():
 		if not astra.active():return "Draw once. Shoot again when the light fills the ring."
@@ -284,8 +335,13 @@ func period() -> float:
 	var span:float=TARGETS[mode][2]
 	if span<=.0:return .0
 	var demand:=.0
-	if count>0:demand=TACTICS.mark(mode,count).distance_to(TACTICS.mark(mode,count-1))
+	if count>0:demand=TACTICS.mark(mode,order(count)).distance_to(TACTICS.mark(mode,order(count-1)))
 	return span+maxf(.0,(demand-2.57)*.252)+minf(1.65,.392*attempts)+(1.54 if charged_shot() else .0)
+
+func ring_start() -> float:
+	var onset:=TACTICS.opening(mode,attempts)
+	if mode=="captains" and enemy.army.disrupted(count):return maxf(.234,onset-.178)
+	return onset
 
 func window() -> bool:
 	if mode=="vines":return w.props.snag.opening()
@@ -293,11 +349,12 @@ func window() -> bool:
 	if service:return service.open()
 	if duel:return duel.opening()
 	if bearing_down() or mode=="barrage":return cycle>.733
+	if debris() and debris().hidden:return false
 	if mode in PASSAGE:return true
 	if mode=="build":return cottage.centered
 	if mode=="fourteen" and count==0:return sweep.marked==7 and cycle<.997
 	if charged_shot() and not astra.drawn():return false
-	var start:=TACTICS.opening(mode,attempts)
+	var start:=ring_start()
 	if start>.0:return cycle>=start and cycle<.981
 	return true
 
@@ -311,8 +368,21 @@ func aligned() -> bool:
 	if mode=="vines" and count==2:tolerance=.558
 	return absf(to.x)<tolerance and absf(to.y)<tolerance*1.06
 
+func order(i:int) -> int:
+	return enemy.army.slot(i) if mode=="captains" else i
+
+func movement_help() -> String:
+	if mode=="fourteen":return sweep.move_help(count)
+	return TACTICS.help(mode,order(count))
+
+func mark_for_attack() -> Vector2:
+	if mode=="fourteen":return sweep.foot(count)
+	var wreck=debris()
+	if wreck:return wreck.edge(self)
+	return TACTICS.mark(mode,order(count))
+
 func footing() -> Vector2:
-	return Vector2(base.x,base.z)+TACTICS.mark(mode,count)
+	return Vector2(base.x,base.z)+mark_for_attack()
 
 func note(line:String,span:=.9) -> void:
 	result=line
@@ -320,23 +390,42 @@ func note(line:String,span:=.9) -> void:
 
 func sample(data:Dictionary) -> void:
 	var u:=cursor()
-	var mark:=TACTICS.mark(mode,count)
+	var mark:=mark_for_attack()
 	data.activity={"mode":mode,"phase":cycle,"count":count,"total":total(),"hearts":hearts,
 		"goal":[u.x,u.y],"footing":[mark.x,mark.y],"open":window(),"aligned":aligned(),"ready":ready(),"aim":[aim.x,aim.y],
 		"rail":rail,"x":w.hero.position.x-base.x,"z":w.hero.position.z-base.z,"age":age,
-		"attempts":attempts,"dodges":dodges,"hits":hit_count,"shots":shots}
+		"attempts":attempts,"resume":resume_step,"retry":retrying,"dodges":dodges,"hits":hit_count,"shots":shots,"focus":drawing.focused,
+		"aiming":drawing.aim_source,"drawing":drawing.source,"held":drawing.holding,"latched":drawing.latched}
+	if mode=="captains":
+		data.activity.wing={"chosen":enemy.army.committed,"first":order(0),"active":order(count),
+			"broken":enemy.army.disrupted(count),"other":[TACTICS.mark(mode,order(1)).x,TACTICS.mark(mode,order(1)).y]}
+	if mode in ward.DUELS:
+		data.activity.guard={"sword":ward.blade,"active":ward.edge>.0,"near":ward.close(self),"parries":ward.stops,"answers":ward.answers}
 	if duel:
 		var seek:Vector2=duel.input_target()
 		data.activity.melee={"state":duel.phase,"seek":[seek.x,seek.y],"deflections":duel.hits}
 		if mode in ["commanders","triple","mace","last","grip"]:data.activity.melee.progress=duel.attack
+		if mode=="grip":
+			data.activity.melee.balanced=duel.planted
+			if duel.ground:
+				var partner:Vector3=duel.ground.brother.position-duel.ground.site
+				data.activity.melee.partner=[duel.ground.next,partner.x,partner.y,partner.z]
+			data.activity.melee.heel=duel.ground.heel_gap if duel.ground else .0
+			data.activity.melee.held=duel.ground.weight if duel.ground else .0
+		if mode=="commanders":data.activity.melee.trap=duel.ground.sample(duel)
 		if mode=="triple":data.activity.melee.evaded=duel.slipped
+		if mode=="rearm":
+			data.activity.melee.progress=duel.attack
+			data.activity.change={"hand":duel.hand_error,"reach":duel.reach_error,"set":duel.committed.is_finite(),"binding":duel.collected,"seconds":duel.age}
 		if mode=="barrage":
 			data.activity.melee.progress=duel.attack
 			data.activity.salvo={"side":duel.touch,"roll":duel.dodge,"launched":duel.released,"past":duel.landed,"sent":duel.mesh.visible_instance_count,"safe":duel.close_enough()}
 		if mode=="intercept":data.activity.grasp=[duel.contact,duel.grasp]
 	if mode=="fourteen" and count==0:
-		var right:=sweep.project(w,sweep.lane(enemy.army,1.))
-		data.activity.arc={"active":sweep.active,"marked":sweep.marked,"right":[right.x,right.y]}
+		var end:=sweep.project(w,sweep.lane(enemy.army,1.))
+		var right:=sweep.project(w,sweep.lane(enemy.army,.0 if sweep.axis<.0 else 1.))
+		data.activity.arc={"active":sweep.active,"marked":sweep.marked,"right":[right.x,right.y],
+			"end":[end.x,end.y],"axis":sweep.axis,"prepared":sweep.planted}
 	if charged_shot():
 		data.activity.need_draw=not astra.active()
 		data.activity.tension=astra.amount()
@@ -349,6 +438,10 @@ func sample(data:Dictionary) -> void:
 	if enemy and enemy.herd:data.activity.herd={"down":enemy.herd.struck.size(),"escaping":enemy.herd.turn>=.0,"miss":enemy.herd.rest}
 	if enemy and enemy.rider:
 		data.activity.chariot={"target":enemy.rider.current,"charge":bearing_down(),"broken":enemy.rider.gone.keys(),"rolling":enemy.rider.speed}
+		var wreck=debris()
+		if wreck:
+			data.activity.cover={"masked":wreck.hidden,"lost":wreck.lost,"held":wreck.covered,"shelter":wreck.shelter,"early":wreck.early,
+				"blocked":wreck.blocked,"lee":[wreck.LEE.x,wreck.LEE.y]}
 	if enemy and enemy.storm:
 		data.activity.flight={"amount":enemy.storm.count,"impacts":enemy.storm.sound,"progress":enemy.storm.at}
 	if mode=="build":
@@ -365,8 +458,11 @@ func ready() -> bool:
 	return end_in<.0 and retrying<=.0 and sweep.elapsed<.0 and cooldown<=.0 and not arrow and not w.hero.rolling
 
 func act() -> void:
-	if not ready():return
+	if not ready() or drawing.source!="" and not drawing.owned:return
 	recent=.73
+	if ward.blade:
+		ward.respond(self)
+		return
 	if service:
 		service.act(self)
 		return
@@ -384,7 +480,11 @@ func act() -> void:
 		evade()
 		return
 	if not aligned():
-		note(TACTICS.help(mode,count),.55)
+		var wreck=debris()
+		if wreck and mode=="axle" and wreck.prior=="bow" and not wreck.shelter and wreck.hidden:
+			shoot()
+			return
+		note(movement_help(),.55)
 		return
 	if mode=="vines" and not window():
 		if w.props.snag.perched():w.props.snag.tap(self)
@@ -429,20 +529,21 @@ func shoot() -> void:
 	w.archery.release_time=.0
 	w.archery.pull=1.
 	w.archery.pose(.0)
+	w.archery.footing.clear()
 	var rig=w.archery
 	w.props.armoury.carried[0].hide()
 	rig.bow.show()
 	flight_from=rig.bow.to_global(rig.bow.nock)
 	var dist:float=((pin-spot)*Vector2(w.size)).length()
-	hits=dist<=clampf(w.size.y*.085,47.,91.) and window()
-	flight_end=focus if dist<80. else rig.aim_on_plane(focus.z)
+	hits=dist<=clampf(w.size.y*.085,47.,91.)*w.director.profile.aim_assist and window()
+	flight_end=focus if hits else rig.aim_on_plane(focus.z)
 	if mode=="antlers" and count==2 and hits:enemy.herd.loose(self)
 	arrow=ARROW.new()
 	w.district.root.add_child(arrow)
 	arrow.get_child(0).material_override=w.props.shafts
 	if mode=="last":w.props.heirloom.indra(arrow)
 	arrow.position=flight_from
-	flight_time=maxf(.081,flight_from.distance_to(flight_end)/41.)
+	path.start(self)
 	release_at=.0
 	cooldown=.48
 	w.director.audio.effect("loose",-8.)
@@ -452,20 +553,32 @@ func tick_arrow(dt:float) -> void:
 	release_at+=dt
 	if not arrow:return
 	var u:=minf(1.,release_at/flight_time)
-	if hits and not (mode=="antlers" and count==2):flight_end=focus
+	var cart:bool=enemy!=null and enemy.rider!=null
 	var delta:=flight_end-flight_from
-	var travel:=flight_from.lerp(flight_end,u)+Vector3.UP*(4.905*flight_time*flight_time*u*(1.-u))
+	var travel:Vector3=path.advance(self,dt)
 	var tangent:Vector3=(delta+Vector3.UP*(4.905*flight_time*flight_time*(1.-2.*u))).normalized()
+	if path.stopped or path.landed:u=1.
+	if u>=1.:
+		hits=path.landed
+		if cart:enemy.rider.shot_lock=false
 	arrow.align_from(travel-tangent*ARROW.LENGTH,tangent)
 	if charged_shot():astra.flight(u,flight_end)
 	if u>=1.:
-		arrow.queue_free()
+		var pinned:bool=cart and hits and enemy.rider.lodge(arrow,focus,tangent)
+		if cart and path.stopped:enemy.rider.wreck.embed(enemy,travel,tangent,true)
+		if not pinned:arrow.queue_free()
 		arrow=null
 		if hits:
-			if mode!="antlers":w.director.audio.effect("stone-step",-6.,.68)
+			if mode=="vines":w.foley.play("leaves",-13.)
+			if mode=="spear" and count==0:w.impact("iron",-13.,1.46)
+			if mode=="rescue":w.impact("swing",-13.,1.28)
 			strike()
 		else:
+			missed_shots+=1
 			if charged_shot():astra.disarm()
+			if cart and path.stopped:
+				note("Your arrow struck the cart. Find a clear line.",.98)
+				return
 			note("Wait for the ring to close." if not window() else "Wide. Try the marked point.",.62)
 
 func strike(committed:=false) -> void:
@@ -490,6 +603,7 @@ func strike(committed:=false) -> void:
 	if count>=total():
 		if mode=="mace":w.impact("iron",-5.,.64)
 		elif mode=="spear":w.impact("splinter",-7.,1.43)
+		elif mode=="captains":w.chosen.first_standard=1 if enemy.army.first_right else -1
 		end_in=1.44 if mode in ["storm","gandharva","fourteen","captains"] else .69
 		if enemy and enemy.rider and mode!="barrage":end_in=enemy.rider.DESTRUCTION
 		if mode=="vines":end_in=w.props.snag.SPAN
@@ -506,22 +620,100 @@ func strike(committed:=false) -> void:
 	elif mode=="antlers":note("Watch the other side.")
 	else:show_for=.0
 
+# Walking, drawing and evading use the same floor. The rocks beneath the
+# third vine extend farther out only at the narrow end of the path.
+func ground_limits(local_x:float) -> Rect2:
+	var half:=4.3
+	var north:=-2.94
+	var south:=1.26
+	match mode:
+		"club","steel":
+			half=5.
+			north=-5.2
+			south=1.67
+		"commanders":north=-7.79
+		"last":south=4.461
+		"intercept":north=-3.92
+		"vines":
+			if count==2:
+				var entry:=1.-smoothstep(.663,1.592,absf(local_x-.426))
+				north=lerpf(-3.391,-4.632,entry)
+	return Rect2(base.x-half,base.z+north,2.*half,south-north)
+
+func keep_ground() -> void:
+	var p:Vector3=w.hero.position
+	var floor_box:=ground_limits(p.x-base.x)
+	w.hero.position.x=clampf(p.x,floor_box.position.x,floor_box.end.x)
+	w.hero.position.z=clampf(p.z,floor_box.position.y,floor_box.end.y)
+
+# Clip the leading edge of the rectangle to the first contact on the
+# requested ray. A diagonal roll must stop in front of a fallen wheel.
+func stop_before(box:Rect2,axis:Vector2,point:Vector3,radius:float) -> Rect2:
+	var from:Vector2=w.at()
+	var delta:=Vector2(point.x,point.z)-from
+	var along:=axis.dot(delta)
+	var normal:=axis.cross(delta)
+	if along<=.0 or absf(normal)>=radius:return box
+	var distance:=maxf(.0,along-sqrt(radius*radius-normal*normal)-.013)
+	var stop:=from+axis*distance
+	var low:=box.position
+	var high:=box.end
+	if absf(axis.x)>=absf(axis.y):
+		if axis.x<.0:low.x=maxf(low.x,stop.x)
+		else:high.x=minf(high.x,stop.x)
+	else:
+		if axis.y<.0:low.y=maxf(low.y,stop.y)
+		else:high.y=minf(high.y,stop.y)
+	return Rect2(low,high-low)
+
 func evade() -> void:
 	if service or mode in ["grip","intercept"] or not ready() or (mode in PASSAGE+CLOSE and not duel) or sweep.active:return
 	if duel and duel.phase not in ["closing","windup","open","recover"]:return
-	var toward:=signf(input.x)
-	if toward==.0:toward=-1. if w.hero.position.x>=base.x else 1.
-	if w.hero.start_roll(Vector3.RIGHT*toward,Rect2(base.x-5.,base.z-4.,10.,8.),w.clock):
+	# The kingfisher perch and the narrow end of this bank have no
+	# roll lane. Match the touch controls throughout the three cuts.
+	if mode=="vines":return
+	var axis:Vector2=w.manual_move if w.test_move else w.view.movement()
+	if axis.length()<.16:axis=Vector2.LEFT if w.hero.position.x>=base.x else Vector2.RIGHT
+	else:axis=axis.normalized()
+	drawing.clear(self)
+	ward.clear()
+	var bounds:=ground_limits(w.hero.position.x-base.x)
+	if mode in ["club","steel"]:
+		bounds=stop_before(bounds,axis,duel.actor.position,1.113 if duel.giant else .798)
+		if duel.rim:bounds=stop_before(bounds,axis,duel.rim.global_position,1.011)
+	elif mode=="commanders":
+		bounds=stop_before(bounds,axis,duel.actors[duel.index].position,1.483)
+	if w.hero.start_roll(Vector3(axis.x,.0,axis.y),bounds,w.clock):
 		w.director.audio.effect("promise-tumble",-11.)
 		dodges+=1
 		recent=1.
+	elif w.hero.brace_until>w.clock:note("No room to dodge. Bracing.",1.1)
+
+func last_threat() -> String:
+	match mode:
+		"steel","spear","rescue":return "Viradha caught you. Step outside his reach."
+		"grip":return "The grip slipped. Pull with your brother."
+		"antlers":return "The charge got through. Watch the antlers."
+		"fourteen":return "A lance got through. Follow the raised points."
+		"flank","gandharva","storm","captains":return "Caught in the volley. Watch for the gap."
+		"club":return "The bar caught you. Step inside the swing."
+		"commanders":return ["The trident reached you. Guard or roll.","The sword caught you. Move across the shield.","The axe came down. Step off his line."][count]
+		"axle","circuit","wheel":return "The team hit you. Move as the driver commits." if bearing_down() else "The arrow got through. Leave the marked line."
+		"barrage","triple","rearm":return "Caught by the flight. Wait for the release."
+		"mace":return "The mace got through. Shoot it in flight."
+		"tree":return "The trunk swept you away. Split it in the air."
+		"last":return "Khara closed the gap. Make room to draw."
+	return "Find your footing. Try that move again."
 
 func hurt() -> void:
 	hearts-=1
 	w.foley.play("breath",-8.)
 	if hearts==0:
+		failed=last_threat()
+		resume_step=count if mode not in PASSAGE+["last","intercept"] else 0
+		release()
 		attempts+=1
-		retrying=.93
+		retrying=1.476
 		if arrow:
 			arrow.queue_free()
 			arrow=null
@@ -532,23 +724,27 @@ func hurt() -> void:
 func motion(dt:float) -> void:
 	if mode in ["build","grip"] or sweep.active:return
 	var p:Vector3=w.hero.position
+	var stance=w.archery.footing
 	if w.hero.rolling:
+		stance.clear()
 		w.hero.walk(Vector3.ZERO,dt,w.paths.LIMITS,w.clock)
 		return
-	var wish:=Vector3(input.x,.0,input.y)*3.61
+	var wish:=Vector3(input.x,.0,input.y)
 	if mode=="intercept":wish.z=minf(wish.z,.0)
-	if wish.length()>.1:
-		w.hero.walk(wish,dt,w.paths.LIMITS,w.clock)
-		move_time=.227
-	elif move_time>.0:w.hero.walk(Vector3.ZERO,dt,w.paths.LIMITS,w.clock)
-	var local:Vector3=w.hero.position-base
-	local.x=clampf(local.x,-4.3,4.3)
-	var limit:=-3.92 if mode=="intercept" else -2.94
-	if mode=="vines" and count==2:
-		var entry:=1.-smoothstep(.663,1.592,absf(local.x-.426))
-		limit=lerpf(-3.391,-4.632,entry)
-	local.z=clampf(local.z,limit,4.461 if mode=="last" else 1.26)
-	w.hero.position=base+local
+	# Stay in the shooting pose throughout the step, including the transfer
+	# to the standing foot. The last shot at Khara requires stillness.
+	var drawn:bool=bow_ready and not arrow and mode!="last" and (drawing.source!="" or charged_shot() and astra.active())
+	if drawn:
+		if move_time>.0:w.hero.stop()
+		move_time=.0
+		stance.advance(w.hero,wish.limit_length(1.)*(1.34 if w.view.lead=="lakshmana" else .91),dt,w.paths.LIMITS,w.paths)
+	else:
+		stance.clear()
+		if wish.length()>.028:
+			w.hero.walk(wish*3.61,dt,w.paths.LIMITS,w.clock)
+			move_time=.227
+		elif move_time>.0:w.hero.walk(Vector3.ZERO,dt,w.paths.LIMITS,w.clock)
+	keep_ground()
 	if p.distance_to(w.hero.position)>.001:recent=.5
 
 func crossing(dt:float) -> void:
@@ -593,6 +789,7 @@ func crossing(dt:float) -> void:
 		w.hero.stop()
 
 func frame(dt:float,instant:=false) -> void:
+	if bow_ready:path.observe(self,dt)
 	var hero=w.hero
 	var heel:Vector3=hero.position
 	if mode in PASSAGE:
@@ -614,20 +811,32 @@ func frame(dt:float,instant:=false) -> void:
 		eye.z=heel.z+4.351
 		center=base+Vector3((heel.x-base.x)*.482,.867,-6.12)
 	eye.z=maxf(heel.z+2.23,eye.z)
-	if mode=="last" and duel:
+	if drawing.locking>.001 and drawing.available(self):
+		# Preserve the lane underfoot. A narrower angle gives moving
+		# parts more screen space without obscuring incoming marks.
+		var shift:=smoothstep(.0,1.,drawing.locking)
+		if w.director.profile.reduce_motion:shift*=.277
+		var shoulder:Vector3=heel+Vector3(1.34,2.387,3.721)
+		eye=eye.lerp(shoulder,shift*.861)
+		center=center.lerp(focus,shift*.674)
+		w.view.frame(eye,center,47.-6.49*shift,dt,instant)
+	elif mode=="last" and duel:
 		var shot:Array=duel.lens(self)
 		w.view.frame(shot[0],shot[1],shot[2],dt,instant)
 	else:w.view.frame(eye,center,49. if mode in CLOSE else 47.,dt,instant)
-	if bow_ready:
-		var drawing:bool=not hero.rolling and move_time<=.0
-		w.archery.bow.visible=drawing
-		w.props.armoury.carried[0].visible=not drawing
-		if drawing:
+	if ward.blade:
+		ward.pose(self,dt)
+	elif bow_ready:
+		var show_bow:bool=not hero.rolling and move_time<=.0
+		w.archery.bow.visible=show_bow
+		w.props.armoury.carried[0].visible=not show_bow
+		if show_bow:
 			w.archery.shoulder=w.view.camera.position
 			w.archery.marks.assign([focus])
 			w.archery.aim=aim if pinned_aim else cursor()
 			w.archery.pull=smoothstep(.0,.4,age) if release_at<.0 else smoothstep(.28,.62,release_at)
 			if charged_shot() and not arrow:w.archery.pull=astra.amount()
+			elif drawing.active() and not arrow:w.archery.pull=smoothstep(.0,drawing.PULL,drawing.holding)
 			w.archery.release_time=release_at if release_at<.4 else -1.
 			w.archery.pose(dt)
 	elif not hero.rolling and move_time<=.0:
@@ -638,6 +847,8 @@ func frame(dt:float,instant:=false) -> void:
 
 func tick(dt:float) -> void:
 	input=w.manual_move if w.test_move else w.view.movement()
+	drawing.tick(self,dt)
+	ward.tick(self,dt)
 	show_for-=dt
 	cooldown-=dt
 	move_time-=dt
@@ -651,6 +862,7 @@ func tick(dt:float) -> void:
 		if sweep.elapsed<.0:show_for=.67
 		return
 	if end_in>=.0:
+		w.archery.footing.clear()
 		end_in-=dt
 		if enemy:
 			if bow_ready and release_at>=.0 and w.archery.bow.visible and not duel:
@@ -695,12 +907,16 @@ func tick(dt:float) -> void:
 	if charged_shot() and astra.active() and not arrow and (w.hero.rolling or not aligned()):
 		astra.disarm()
 		note("The draw broke. Take a steady stance.",.64)
-	if period()>.0:cycle+=dt/period()
+	if period()>.0:cycle+=warning(dt,cycle)/period()
+	if mode=="captains":enemy.army.choose(self)
 	if cycle<.42:aim_x=w.hero.position.x
 	if enemy:
 		var pulse:=cycle
 		if mode=="fourteen" and count==0 and sweep.marked<7:pulse=cycle*.53
 		focus=enemy.animate(dt,age,pulse,count,aim_x-base.x)
+		if drawing.focused and debris() and debris().hidden:
+			drawing.focused=false
+			drawing.locking=.0
 		if sweep.active and sweep.marked<7:
 			focus=sweep.move(w,enemy.army,dt,input.x)
 			if sweep.marked==7:
@@ -715,18 +931,36 @@ func tick(dt:float) -> void:
 		if mode in ["intercept","grip"]:evaded=false
 		if mode=="fourteen" and count==0:sweep.reset()
 		if charged_shot():astra.disarm()
-		if evaded and (mode=="barrage" or bearing_down()):strike()
+		if mode=="axle" and enemy.rider.shaft_down:
+			# Dushana cannot fire after losing his bow. Missing a pass
+			# brings the chariot back around instead of a phantom arrow.
+			if bearing_down():
+				if not evaded and not debris().screen(self):hurt()
+				enemy.rider.returning=false
+			else:
+				enemy.rider.returning=true
+				note("The horses are turning back. Get clear.",.913)
+		elif not evaded and debris() and debris().screen(self):
+			if bearing_down():strike()
+		elif evaded and (mode=="barrage" or bearing_down()):strike()
 		elif not evaded:hurt()
 		else:note("Clear. Answer the next attack.",.86)
 		cycle=.0
 		aim_x=w.hero.position.x
 
+func in_scene() -> bool:
+	return w.passage in IN_SCENE and mode==IN_SCENE[w.passage][1]
+
 func finish() -> void:
+	if w.replay_goal:
+		w.replay_goal.concluded=true
+		return
 	var finish_pos:Vector3=w.hero.position if mode in PASSAGE+["knots","reeds","tracks"] else base
 	if service:
 		service.clear(w)
 		service=null
 	if enemy:
+		if mode=="axle" and debris():w.chosen["wheel_line"]="right" if debris().early else "left"
 		enemy.clear()
 		enemy=null
 	if bow_ready:
@@ -740,11 +974,26 @@ func finish() -> void:
 		who.transform=saved[id][0]
 		who.walk_clearance=w.paths
 		w.acting.showing(id,saved[id][1])
+	if in_scene():
+		release()
+		mode=""
+		w.finish_insert()
+		return
+	if mode=="rearm":
+		w.chosen.erase("broken_bow")
+		w.chosen.rearm=true
+		duel=null
+		release()
+		mode=""
+		w.finish_insert()
+		return
 	w.hero.position=finish_pos
 	w.hero.rotation.y=PI
 	w.chosen[mode]=true
 	duel=null
 	salvos=null
+	ward.blade=false
+	ward.hand=null
 	release()
 	w.view.has_shown=false
 	mode=""
@@ -755,6 +1004,10 @@ func aim_at(point:Vector2) -> void:
 	aim=(point/w.size).clamp(Vector2(.02,.05),Vector2(.98,.94))
 
 func handle(event:InputEvent) -> void:
+	if mode=="snare" and service.state=="approach" and (event is InputEventKey and event.keycode==KEY_C or event is InputEventJoypadButton and event.button_index==JOY_BUTTON_LEFT_SHOULDER):
+		if event.pressed and not event.is_echo():service.change_height(self)
+		return
+	if ward.handle(self,event) or drawing.handle(self,event):return
 	var choosing:bool=mode=="silk" or mode=="oath" and service.state=="gifts" or mode=="tracks" and service.state=="compare"
 	if sweep.active and sweep.marked<7:
 		if event is InputEventScreenDrag or (event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT)!=0):
@@ -780,7 +1033,7 @@ func handle(event:InputEvent) -> void:
 		if event.pressed:
 			if w.guide.hits_button(event.position):return
 			var mark:Vector2=cursor()*w.size
-			if mode!="timber" and not choosing and event.position.x<w.size.x*.43 and event.position.distance_to(mark)>95.:
+			if mode!="timber" and not choosing and not (mode=="trustwing" and service.hits(event.position)) and w.director.profile.stick_side(event.position,w.size) and event.position.distance_to(mark)>95.:
 				w.view.move_finger=event.index
 				w.view.touch_origin=event.position
 			else:

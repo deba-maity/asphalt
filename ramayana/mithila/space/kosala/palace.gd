@@ -31,6 +31,7 @@ var relief:=ShaderMaterial.new()
 var ceiling:=ShaderMaterial.new()
 var silk:=ShaderMaterial.new()
 var glow:=ShaderMaterial.new()
+var mango:=preload("res://mithila/space/kosala/mango.gd").new()
 var visit:String=""
 var dusk:=.0
 var occupants:Dictionary={}
@@ -115,6 +116,7 @@ func light(amount:float,rig:=Vector4.ZERO) -> void:
 func enter(scene:String) -> void:
 	var s:Array=ROOMS[scene]
 	visit=scene
+	if visit=="king":mango.show_in(hall)
 	for mat:ShaderMaterial in rooms:
 		mat.set_shader_parameter("dusk",float(s[0]))
 		mat.set_shader_parameter("carpet",sky(s[1]))
@@ -142,6 +144,7 @@ func enter(scene:String) -> void:
 
 func leave() -> void:
 	if visit.is_empty():return
+	if visit=="king":mango.clear()
 	hall.hide()
 	light(dusk)
 	visit=""

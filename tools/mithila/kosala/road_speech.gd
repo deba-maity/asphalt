@@ -153,6 +153,11 @@ func travel(road:String,mode:String) -> void:
 			if w.distance<5.4 and not rolled:
 				w.roll()
 				rolled=w.hero.rolling
+		# With a manually advanced game clock the live mixer runs on
+		# wall time. Signal its estimated end only in this synthetic run.
+		# --mix always waits for the real voice to drain.
+		if not capture and playing>=0 and talk.time>=float(talk.rows[playing][3]):
+			d.audio.speech.stop()
 		d._process(dt)
 		elapsed+=dt
 		require(elapsed<32.,"route timeout")

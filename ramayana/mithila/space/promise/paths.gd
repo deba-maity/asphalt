@@ -25,10 +25,12 @@ func build(id: String,layout: Dictionary,mask: int) -> void:
 		var extent:=Vector2(shape[2],shape[3])
 		scenery.append(Rect2(p-extent*.5,extent).grow(.32))
 	if id=="ford":
+		const RANGE=preload("res://mithila/space/promise/river_range.gd")
+		scenery.append(Rect2(RANGE.STOP.x-RANGE.HALF-.66,RANGE.STOP.z-3.02,2.*RANGE.HALF+1.32,3.4))
 		var centre:=preload("res://mithila/space/promise/woodwork.gd").PIVOT
 		scenery.append(Rect2(centre.x-2.81,centre.z-1.15,5.62,2.30))
 		for pos in preload("res://mithila/space/promise/woodwork.gd").MARKS:
-			scenery.append(Rect2(Vector2(pos.x-.89,pos.z-1.03),Vector2(1.78,1.56)))
+			scenery.append(Rect2(Vector2(pos.x+RANGE.SHIFT.x-.89,pos.z-1.03),Vector2(1.78,1.56)))
 	for person in layout.crowd:
 		var home:=Vector2(person[0],person[1])
 		var goal:=Vector2(person[4],person[5]) if person.size()>=7 else home
@@ -49,6 +51,11 @@ func update(mask: int) -> void:
 	grid.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE
 	grid.update()
 	grid.fill_solid_region(GRID,false)
+	if area=="city":
+		# Plan by travel time. The near level strip runs from z 45
+		# to -17. Allow the same clearance on the market alternative.
+		grid.fill_weight_scale_region(GRID,1.38)
+		grid.fill_weight_scale_region(Rect2i(-46,-34,5,125),1.)
 	# The guide avoids the edges used by pedestrians. Unlike scenery
 	# those edges remain walkable whenever the pedestrian moves on.
 	for p in lanes:
@@ -121,6 +128,19 @@ func slide(start: Vector3,finish: Vector3) -> Vector3:
 	var from:=Vector2(start.x,start.z)
 	var p:=Vector2(finish.x,finish.z)
 	if clear_step(from,p):return finish
+	# Skimming a stationary person's shoulder should allow forward
+	# progress. Project only a glancing step onto the tangent to the
+	# clearance circle. Never push a direct approach to either side.
+	if area in ["vigil","city","court"] and clear_floor(p):
+		var step:=p-from
+		for person in bodies:
+			if p.distance_squared_to(person)>=.3844:continue
+			var axis:=from-person
+			if axis.length_squared()<.381:continue
+			var tangent:=step.slide(axis.normalized())
+			if tangent.length_squared()<step.length_squared()*.395:continue
+			var around:=from+tangent
+			if clear_step(from,around):return Vector3(around.x,start.y,around.y)
 	if p.y!=start.z and clear_step(from,Vector2(start.x,p.y)):return Vector3(start.x,start.y,p.y)
 	if p.x!=start.x and clear_step(from,Vector2(p.x,start.z)):return Vector3(p.x,start.y,start.z)
 	return start

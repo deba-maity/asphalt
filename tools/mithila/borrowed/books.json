@@ -1,0 +1,104 @@
+[
+  {
+    "key": "borrowed",
+    "title": "The borrowed voice",
+    "numeral": "IV",
+    "place": "Panchavati",
+    "end": "southbound",
+    "closing": "Jatayu has given them a direction. The brothers turn south.",
+    "parts": [
+      "hunt",
+      "refusal",
+      "wing",
+      "traces"
+    ]
+  },
+  {
+    "key": "kishkindha",
+    "title": "The brothers of Kishkindha",
+    "numeral": "V",
+    "place": "Kishkindha",
+    "end": "fourwinds",
+    "closing": "The rains have passed. Hanuman carries Rama’s ring to the south.",
+    "parts": [
+      "pampa",
+      "monkey",
+      "alliance",
+      "rains"
+    ]
+  },
+  {
+    "key": "south",
+    "title": "Where the land ends",
+    "numeral": "VI",
+    "place": "The southern search",
+    "end": "cityshore",
+    "closing": "Hanuman has crossed the sea. He waits for night above the city of Lanka.",
+    "parts": [
+      "search",
+      "sampati",
+      "ocean"
+    ]
+  },
+  {
+    "key": "lanka",
+    "title": "A sign from Sita",
+    "numeral": "VII",
+    "place": "Lanka",
+    "end": "jewelreturned",
+    "closing": "Rama holds the jewel from Mithila. There is an ocean between them.",
+    "parts": [
+      "roofs",
+      "ashoka",
+      "court",
+      "returnsky",
+      "message"
+    ]
+  },
+  {
+    "key": "crossing",
+    "title": "The bridge to Lanka",
+    "numeral": "VIII",
+    "place": "The southern shore",
+    "end": "warcamp",
+    "closing": "Angada has returned. The camp prepares for the siege of Lanka.",
+    "parts": [
+      "shorecamp",
+      "bridge",
+      "embassy"
+    ]
+  },
+  {
+    "key": "night",
+    "title": "A night without dawn",
+    "numeral": "IX",
+    "place": "The siege",
+    "end": "nikumbhilaquiet",
+    "closing": "Indrajit has fallen. The prince and his companions return to the camp.",
+    "parts": [
+      "siege",
+      "giant",
+      "summit",
+      "illusion",
+      "nikumbhila"
+    ]
+  },
+  {
+    "key": "dawn",
+    "title": "The final dawn",
+    "numeral": "X",
+    "place": "The final battle",
+    "end": "crowned",
+    "closing": "The brothers have come home. The streets of Ayodhya fill with lamps.",
+    "parts": [
+      "spear",
+      "secondflight",
+      "twokings",
+      "sunroad",
+      "seven",
+      "aftermath",
+      "witnessfire",
+      "homecoming"
+    ]
+  }
+]

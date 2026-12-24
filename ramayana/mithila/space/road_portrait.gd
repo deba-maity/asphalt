@@ -181,6 +181,15 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 					gold_material.shader = PIGMENT
 					gold_material.set_shader_parameter("chased", true)
 				piece.set_surface_override_material(index, gold_material)
+	if hair_material and role in ["rama","lakshmana"]:
+		# The little roots stay on the forehead during a turn. Use the
+		# same strand material and dusk lighting as the swept locks.
+		var edge:=MeshInstance3D.new()
+		edge.name="HeroHairline"
+		edge.mesh=cache[ASSETS.BASE+role+"-hairline.res"]
+		edge.material_override=hair_material
+		edge.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		head.add_child(edge)
 
 
 static func seat_head(rig: Skeleton3D, head_index: int) -> void:

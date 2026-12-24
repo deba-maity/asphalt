@@ -1,0 +1,47 @@
+# Build into a private staging tree. Existing Mithila builds and player
+# profiles are independent of the new chapter data.
+param([string]$GodotPath,[switch]$StageOnly,[switch]$Web)
+$ErrorActionPreference = 'Stop'
+$tools = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+. (Join-Path $tools 'common.ps1')
+. (Join-Path $tools 'mithila_project.ps1')
+Assert-BuildPython
+$cache = Join-Path $tools 'cache/dec24/campaign'
+$target = Join-Path $script:RepoRoot 'exports/Dec24/Campaign'
+$oldData = $env:APPDATA
+try {
+    $env:APPDATA = Join-Path $cache 'isolated'
+    [IO.Directory]::CreateDirectory($env:APPDATA) | Out-Null
+    $engine = Resolve-Godot $GodotPath
+    $sources = Join-Path $PSScriptRoot 'assemble.py'
+    if ($StageOnly) { & python $sources --partial } else { & python $sources }
+    if ($LASTEXITCODE) { throw 'Unable to assemble the campaign.' }
+    $project = Initialize-MithilaProject $engine -Cache $cache
+    $base = [IO.File]::ReadAllText((Join-Path $script:RepoRoot 'ramayana/export_presets.cfg'))
+    $templates = (Join-Path $tools 'export_templates').Replace('\','/')
+    [IO.File]::WriteAllText((Join-Path $project 'export_presets.cfg'),$base.Replace('res://../tools/export_templates',$templates))
+    if ($StageOnly) {
+        Write-Output "Staged $project"
+        return
+    }
+    [IO.Directory]::CreateDirectory($target) | Out-Null
+    $file = Join-Path $target 'Ramayana.exe'
+    $parameters = @('--headless','--audio-driver','Dummy','--path',$project,'--export-release')
+    Invoke-Godot $engine ($parameters+@('Mithila Windows',$file)) (Join-Path $cache 'export-windows.log')
+    if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw 'Windows export is missing.' }
+    Get-FileHash -LiteralPath $file -Algorithm SHA256 | Format-List Path,Hash
+    if ($Web) {
+        $webFile = 'Godot/export_templates/4.7.2.stable/web_nothreads_release.zip'
+        $webTemplate = Join-Path $oldData $webFile
+        $webPrivate = Join-Path $env:APPDATA $webFile
+        if (Test-Path -LiteralPath $webTemplate -PathType Leaf) {
+            [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($webPrivate)) | Out-Null
+            Copy-Item -LiteralPath $webTemplate -Destination $webPrivate -Force
+        }
+        $webRoot = Join-Path $target 'Web'
+        [IO.Directory]::CreateDirectory($webRoot) | Out-Null
+        Invoke-Godot $engine ($parameters+@('Mithila Web',(Join-Path $webRoot 'index.html'))) (Join-Path $cache 'export-web.log')
+    }
+} finally {
+    $env:APPDATA = $oldData
+}

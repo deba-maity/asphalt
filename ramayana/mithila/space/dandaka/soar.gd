@@ -6,7 +6,12 @@ const BIRD=preload("res://mithila/space/dandaka/flightshadow.gdshader")
 const ROCKS:=Vector3(-34.2,-.12,-57.31)
 const REEDS:=Vector3(29.75,-.13,-46.21)
 const LINE:=Vector3(19.69,.0,29.58)
-const NAMES:=["White water","The reed island","The southern trail","Sita at the river"]
+const PATH:=Vector3(-26.69,.0,31.12)
+var names:=["White water","The reed island","Shingle path","Sita at the river"]
+var inland:="Shingle"
+var reverse:=false
+var drift:=.0
+var shelter:=1.
 const SPAN:=[10.741,9.267,13.463,10.436]
 const ALT:=[5.133,6.316,16.829,14.813]
 const MAX_BANK:=.768
@@ -120,7 +125,12 @@ func setup(a) -> void:
 	form=w.props.raptor
 	body=form.root.find_child("Mantle",true,false)
 	perch=body.global_transform
-	route=[ROCKS,REEDS,LINE,perch.origin]
+	reverse=w.chosen.get("sky_first","rocks")=="reeds"
+	if reverse:
+		inland="Banyan stair"
+		names=["The reed island","White water",inland,"Sita at the river"]
+		route=[REEDS,ROCKS,PATH,perch.origin]
+	else:route=[ROCKS,REEDS,LINE,perch.origin]
 	location=perch.origin
 	start=perch
 	head=atan2(perch.basis.z.x,perch.basis.z.z)
@@ -149,7 +159,10 @@ func heading() -> float:
 
 func bearing() -> float:return angle_difference(head,heading())
 
-func open() -> bool:return state=="flight" and distance()<=SPAN[section]
+func landmark() -> int:
+	return 1-section if reverse and section<2 else section
+
+func open() -> bool:return state=="flight" and distance()<=SPAN[landmark()]
 
 func prompt() -> String:
 	if state=="land":return "Home"
@@ -160,13 +173,14 @@ func help(touch:bool) -> String:
 	if state=="launch":return "As Jatayu, follow the river from the air."
 	if state=="land":return "The way is clear. Return to Sita."
 	if open():
-		return ["Mark the shallows between the rocks.","Mark the reeds on the far side.","Mark where the path leaves the trees.","Settle on the branch beside Sita."][section]
+		return ["Mark the shallows between the rocks.","Mark the reeds on the far side.","Remember this way up to the cottage.","Settle on the branch beside Sita."][landmark()]
 	if home:return "You’re at the edge of the valley. Turn inland."
-	if over:return "Circle back to "+["the rocks.","the reeds.","the path.","Sita."][section]
+	if over:return "Circle back to "+["the rocks.","the reeds.","the path.","Sita."][landmark()]
+	if absf(drift)>1.132 and absf(bearing())<.76:return "Crosswind. Bank "+("right." if drift<.0 else "left.")+" Push forward to cut through."
 	if absf(bearing())>.863:
 		var turn:="left" if bearing()>.0 else "right"
-		return "Bank "+turn+" or tap Bank to follow the wind." if touch else "Bank "+turn+" with "+("A" if turn=="left" else "D")+". Press E to follow the wind."
-	return "Steer with the stick. Push up to fly faster." if touch else "Steer with A / D. Hold W for a faster glide."
+		return "Bank "+turn+" or tap Bank to follow the wind." if touch else "Bank %s with %s. Press %s to follow the wind."%[turn,w.key_label(KEY_A if turn=="left" else KEY_D),w.key_label(KEY_E)]
+	return "Steer with the stick. Push up to fly faster." if touch else "Steer with %s. Hold %s to glide faster."%[w.steer_keys(),w.key_label(KEY_W)]
 
 func seek() -> Vector2:
 	var angle:=bearing()
@@ -187,6 +201,7 @@ func act(a) -> void:
 	over=false
 	steering=.0
 	a.count+=1
+	if section==2:w.chosen.sky_path=inland
 	if section==3:
 		state="land"
 		t=.0
@@ -203,7 +218,7 @@ func take_off() -> void:
 	var u:=smoothstep(.077,1.627,t)
 	var turn:=smoothstep(.124,.924,t)
 	head=lerp_angle(atan2(perch.basis.z.x,perch.basis.z.z),heading(),turn)
-	location=perch.origin.lerp(ROCKS,.221*u)+Vector3.UP*(3.987*u+.317*sin(PI*u))
+	location=perch.origin.lerp(route[0],(.132 if reverse else .221)*u)+Vector3.UP*((4.814 if reverse else 3.987)*u+.317*sin(PI*u))
 	feathers=smoothstep(.0,.491,t)
 	speed=6.273*u
 	swing=.49*sin(turn*PI)
@@ -241,6 +256,13 @@ func fly(a,dt:float) -> void:
 	var omega:=AIR*tan(swing)/maxf(3.873,speed)
 	head=wrapf(head+omega*dt,-PI,PI)
 	var velocity:=Vector3(sin(head),.0,cos(head))*speed
+	# The wind is channelled along the gorge, then falls away behind the
+	# ridge. An early bank into it preserves the direct flight line.
+	var exposure:=smoothstep(-49.,-33.,location.z)*(1.-smoothstep(-9.,13.,location.z))
+	var gust:=1.987+.667*sin(age*1.926)
+	drift=(1. if reverse else -1.)*exposure*gust if section==2 else .0
+	shelter=1.-.533*smoothstep(5.98,8.659,speed)
+	velocity+=Vector3(cos(head),.0,-sin(head))*drift*shelter
 	location+=velocity*dt
 	path_length+=speed*dt
 	var bank_z:=maxf(location.z,location.z+velocity.z*1.47)
@@ -251,7 +273,7 @@ func fly(a,dt:float) -> void:
 	old_y=location.y
 	var air:=.377*sin(1.131*age)+.114*sin(age*2.78)-.741*absf(swing)
 	location.y=move_toward(location.y,height+air,dt*6.471)
-	if old_distance<=SPAN[section] and distance()>SPAN[section]:over=true
+	if old_distance<=SPAN[landmark()] and distance()>SPAN[landmark()]:over=true
 	if home and dt>.0:bank_clock+=dt
 	else:bank_clock=.0
 	if bank_clock>5.456:
@@ -293,7 +315,7 @@ func currents(dt:float) -> void:
 		var p:Vector3=wing.to_global(Vector3(2.387*side,.043,-.497))
 		var ribbon:=trails[j]
 		for i in ribbon.size():
-			ribbon[i]+=Vector3(.331,-.471,.0)*dt
+			ribbon[i]+=(Vector3(.331,-.471,.0)+Vector3(cos(head),.0,-sin(head))*drift)*dt
 		ribbon.insert(0,p)
 		if ribbon.size()>14:ribbon.resize(14)
 		if ribbon.size()<3 or amount<.11:continue
@@ -386,9 +408,15 @@ func overlay(g,a) -> void:
 	var mid:=Vector2(g.size.x*.5,g.size.y-71.)
 	var width:=488.
 	g.strip(Rect2(mid-Vector2(width*.5,35.),Vector2(width,69.)))
-	var caption:String=NAMES[j]+"     ·     "+str(ceili(distance()))+" m" if not open() else NAMES[j]
+	var caption:String=names[j]+"     ·     "+str(ceili(distance()))+" m" if not open() else names[j]
 	g.text_ink(caption,mid+Vector2.DOWN*7.,21,ink,width-16.,true,true)
 	if state=="launch":return
+	if absf(drift)>.333:
+		var gust_mark:=mid+Vector2(.0,-53.)
+		var change:=28.*drift
+		g.draw_line(gust_mark-Vector2(change,.0),gust_mark+Vector2(change,.0),g.INK,9.,true)
+		g.draw_line(gust_mark-Vector2(change,.0),gust_mark+Vector2(change,.0),g.CREAM,4.,true)
+		g.arrow(Vector2(drift,.0),17.,gust_mark+Vector2(change,.0),g.CREAM)
 	var steer:=bearing()
 	var place:Vector2=g.projected(a.focus)
 	var bounds:=Rect2(71.,149.,g.size.x-142.,g.size.y-301.)
@@ -409,7 +437,7 @@ func sample(data:Dictionary) -> void:
 	var input:=seek()
 	data.soar={"state":state,"point":section,"distance":distance(),"bank":swing,
 		"altitude":location.y,"seek":[input.x,input.y],"ready":open(),"length":path_length,
-		"beats":beat,"assist":steering>.0,"commands":commands,"recovery":rescued}
+		"beats":beat,"assist":steering>.0,"commands":commands,"recovery":rescued,"first":"reeds" if reverse else "rocks","watch":inland,"wind":drift}
 
 func clear(_walk) -> void:
 	body.global_transform=perch

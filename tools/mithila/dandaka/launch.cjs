@@ -17,7 +17,7 @@ module.exports=async({page,wait,pause,shot,output,width,height,touch})=>{
   };
   const mark=async name=>{
     const info=await page.evaluate(()=>({
-      mounted:chapters.map(x=>Boolean(x?.mounted)),
+      mounted:window.qaPackList(),
       inspection:!!window.ramayanaInputState,
       bytes:performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.transferSize,0)
     }));
@@ -31,8 +31,8 @@ module.exports=async({page,wait,pause,shot,output,width,height,touch})=>{
     await pause(1730);
   };
   const entry=async()=>{
-    await wait(()=>typeof chapters!=='undefined'&&[1,2,4,5].every(i=>chapters[i]?.mounted),160000);
-    assert.equal(await page.evaluate(()=>Boolean(chapters[3].mounted)),false,'Unexpected assembly pack');
+    await wait(()=>['road','festival','kosala','dandaka'].every(window.qaMounted),160000);
+    assert.equal(await page.evaluate(()=>Boolean(window.qaMounted('assembly'))),false,'Unexpected assembly pack');
     await page.waitForFunction(k=>(localStorage.getItem(k)||'').includes('"area": "atri"'),key,{timeout:100000});
     await pause(9940);
   };

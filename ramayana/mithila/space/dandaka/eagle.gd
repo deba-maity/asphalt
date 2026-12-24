@@ -11,9 +11,12 @@ var legs:Node3D
 var wings:Array[MeshInstance3D]=[]
 var age:=.0
 var nod:=.0
+var descent=preload("res://mithila/space/dandaka/descent.gd").new()
 
 func build(p) -> Node3D:
 	root=p.bundle(p.root,Vector3.ZERO)
+	descent.build(p)
+	root.hide()
 	var bird:PackedScene=load(MODEL)
 	var actor:Node3D=bird.instantiate()
 	root.add_child(actor)
@@ -45,7 +48,7 @@ func tick(w,dt:float) -> void:
 	neck.rotation.x=.021*sin(1.92*age)+.59*nod
 	neck.rotation.y=.072*cos(age*.83)
 	var spread:=.0
-	if w.phase=="scene" and w.passage=="wing":spread=1.-smoothstep(.12,3.7,w.acting_clock)
+	if w.phase=="scene" and w.passage=="wing":spread=descent.approach(w,root)
 	var fan:=maxf(spread,.043*pow(maxf(.0,sin(.912*age)),7.))
 	legs.rotation.x=spread*1.1
 	for wing in wings:

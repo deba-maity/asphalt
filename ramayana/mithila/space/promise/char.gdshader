@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D bark: filter_linear, repeat_enable;
+uniform vec3 fire_pit=vec3(.0,.0,-1.25);
+uniform float pit_scale=1.;
 varying vec3 billet;
 varying vec3 p;
 varying vec3 n;
@@ -29,7 +31,7 @@ void vertex(){
 		VERTEX.x+=.005*sin(13.*VERTEX.y+seed*12.);
 	}
 	billet=VERTEX;
-	p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz+vec3(0.,0.,1.25);
+	p=((MODEL_MATRIX*vec4(VERTEX,1.)).xyz-fire_pit)/pit_scale;
 	float flicker=1.+.12*sin(TIME*7.38+seed)+.08*cos(TIME*11.586+seed*8.);
 	heat=(1.-smoothstep(.016,.39,length(p.xz)))*flicker;
 }

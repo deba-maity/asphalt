@@ -14,6 +14,8 @@ var animals:Array=[]
 var carriage
 var banner:MeshInstance3D
 var marching
+var arms
+var knots
 var dust:Node3D
 var motes:=ShaderMaterial.new()
 var ground:=.0
@@ -79,11 +81,17 @@ func build(journey) -> void:
 		puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		dust.add_child(puff)
 	if w.area=="brothers":
+		arms=preload("res://mithila/space/kosala/disarm.gd").new()
+		arms.start(w,CAMP)
 		marching.halt()
 		marching.distance=6.12
 		marching.assemble(.0)
 
 func update_leg() -> void:
+	if arms:arms.update_leg()
+	if w.area=="brothers" and w.leg==2 and not knots:
+		knots=preload("res://mithila/space/kosala/knots.gd").new()
+		knots.begin(w,MARKS)
 	family.visible=w.area!="hermitage"
 	if not carriage:return
 	var advancing:bool=w.area=="chitrakuta" and w.leg==1
@@ -96,6 +104,7 @@ func update_leg() -> void:
 		for animal in animals:animal.deer.visible=not advancing
 
 func tick(dt:float) -> void:
+	if knots and w.phase=="roam" and w.leg==2:knots.tick()
 	tick_time+=dt
 	plume.set_shader_parameter("elapsed",tick_time)
 	if not carriage:return
@@ -111,7 +120,7 @@ func tick(dt:float) -> void:
 		if dust.visible:
 			motes.set_shader_parameter("clock",tick_time)
 			next_hoof-=dt
-			if (w.phase=="activity" or w.passage=="sal") and next_hoof<=.0:
+			if not marching.held and (w.phase=="activity" or w.passage=="sal") and next_hoof<=.0:
 				w.foley.play("hoof-earth",-22.)
 				next_hoof=.389+.076*sin(tick_time*2.31)
 	elif w.area=="chitrakuta":
@@ -144,6 +153,7 @@ func pose(scene:String,line:int,f:float) -> void:
 	var a=w.view.actors
 	match scene:
 		"sal":climb.rise(line,f)
+		"search":arms.pose(line)
 		"standard":climb.hear(line,f)
 		"noise":
 			for j in 3:
@@ -173,7 +183,10 @@ func lens(scene:String,line:int,f:float) -> Array:
 			return [centre+Vector3(2.197,.686,5.703),centre,33.3,9]
 		return [WATER+Vector3(-1.242+.637*f,1.116,-4.917),WATER+Vector3(.0,1.26,.0),31.9,8]
 	if scene=="search":
-		if line==0:return [CAMP+Vector3(-2.173,2.16,7.031-2.623*f),CAMP+Vector3(-.25,1.775,-1.318),36.4,7]
+		if line==0:return [CAMP+Vector3(-1.982,2.242,7.031-1.55*f),CAMP+Vector3(-.183,1.19,-.347),36.4,7]
+		if line==1:
+			var steward:Vector3=w.view.actors.sumantra.eye_position()-Vector3.UP*.154
+			return [steward+Vector3(-.767,.213,2.184),steward,32.,3]
 		if line==2:return [CAMP+Vector3(.871,1.291,3.267-.39*f),CAMP+Vector3(-1.25,1.49,-.349),29.81,2]
 	if scene=="waymarks":
 		if line==0:

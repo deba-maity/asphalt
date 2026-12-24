@@ -21,6 +21,8 @@ var selected:=0
 var pose:=.0
 var stage_mark:=Vector3.ZERO
 var group:=""
+var first_right:=false
+var committed:=false
 
 func form(journey,stage:Node3D,files:int,depth:int) -> void:
 	w=journey
@@ -61,6 +63,25 @@ func form(journey,stage:Node3D,files:int,depth:int) -> void:
 			flags.append(STANDARD.make(w,root,team))
 	advance(.0,.0)
 
+# The four captains under a standard stay with their own banner. Only
+# the order in which the wings commit changes. The centre is last.
+func prepare() -> void:
+	first_right=w.chosen.get("first_break",-1)==1
+	committed=false
+
+func choose(a) -> void:
+	if committed or a.count!=0:return
+	var x:float=w.hero.position.x-a.base.x
+	if absf(x)<.718 and a.cycle<.303:return
+	if absf(x)>=.718:first_right=x>.0
+	committed=true
+
+func slot(i:int) -> int:
+	return 1-i if first_right and i<2 else i
+
+func disrupted(step:int) -> bool:
+	return step<2 and w.chosen.get("broken_flights",0)>0 and (w.chosen.get("first_break",-1)==1)==(slot(step)==1)
+
 func division(j:int) -> int:
 	var loc:=j%width
 	var wing:=floori(width/3.)
@@ -71,7 +92,7 @@ func order(kind:String,step:int,attack:float,aim:float,dt:float) -> Vector3:
 	index=step
 	pose=attack
 	var middle:=floori(width*.5)
-	selected=[middle-2,middle+2,middle][step%3]
+	selected=[middle-2,middle+2,middle][slot(step)%3]
 	advance(dt,.621 if distance<1.63 else .0)
 	root.position.z-=12.9
 	var pressure:=false
@@ -82,8 +103,8 @@ func order(kind:String,step:int,attack:float,aim:float,dt:float) -> Vector3:
 		var rank:=floori(j/float(width))
 		var raise:=smoothstep(.057,.49,attack)
 		var launch:=smoothstep(.39+.047*rank,.987,attack)
-		var retired:=kind=="captains" and division(j)<step or kind=="fourteen" and step>0
-		var fire:=kind=="fourteen" or division(j)==step
+		var retired:=kind=="captains" and slot(division(j))<step or kind=="fourteen" and step>0
+		var fire:=kind=="fourteen" or slot(division(j))==step
 		if retired:
 			spear.origin=Vector3(stations[j].x*.68,.075,3.87+2.63*cos(j*5.141))
 			spear.basis=Basis.from_euler(Vector3(PI*.5,j*1.483,.0))
@@ -97,7 +118,7 @@ func order(kind:String,step:int,attack:float,aim:float,dt:float) -> Vector3:
 			pressure=pressure or launch>.0
 		throws.set_instance_transform(j,spear)
 		if j==selected and not retired:stage_mark=spear.origin+spear.basis.y*.411
-	if kind=="captains":return root.position+flags[step].transform*STANDARD.BIND
+	if kind=="captains":return root.position+flags[slot(step)].transform*STANDARD.BIND
 	if pressure or total<20 and (kind=="fourteen" and step==0 or kind=="captains"):
 		return root.position+stage_mark
 	return root.position+stations[selected]+Vector3.UP*1.43
@@ -110,11 +131,11 @@ func advance(dt:float,pace:float) -> void:
 		var pos:=stations[j]
 		var rank:=floori(j/float(width))
 		var retreat:=smoothstep(rank*.09,rank*.09+.33,fallen)
-		if group=="captains" and division(j)<index:retreat=1.
+		if group=="captains" and slot(division(j))<index:retreat=1.
 		if group=="fourteen" and index>0:
 			pos.z+=smoothstep(.0,.94,pose)*4.28
 			pace=1.
-		if group=="captains" and division(j)==index:pos.z+=1.67*pose
+		if group=="captains" and slot(division(j))==index:pos.z+=1.67*pose
 		var base:=turn(pos+Vector3(0,retreat*.11,.0),-retreat*1.466,.041*sin(time+j),.0)
 		marcher(j,base,clampf(pace,0.,1.))
 		if total>=20 or fallen>.0:
@@ -124,13 +145,13 @@ func advance(dt:float,pace:float) -> void:
 		var lead:int=([0,4,2] if width==6 else [11,2,7] if group=="gandharva" else [2,7,11] if group=="flank" else [2,11,7])[i]
 		var pos:=stations[lead]+Vector3(-.424,.0,.131)
 		if group=="captains":
-			if i==index:pos.z+=1.67*pose
-			elif i<index:pos.z+=1.67
+			if slot(i)==index:pos.z+=1.67*pose
+			elif slot(i)<index:pos.z+=1.67
 		else:pos.z-=.491
-		var down:float=1. if i<index else tilted[i] if i==index and group in ["flank","gandharva","storm"] else .0
+		var down:float=1. if slot(i)<index else tilted[i] if slot(i)==index and group in ["flank","gandharva","storm"] else .0
 		tilted[i]=move_toward(tilted[i],down,dt*1.46)
 		var sink:=maxf(smoothstep(.0,1.,tilted[i]),smoothstep(i*.084,i*.084+.378,fallen))
-		var active:=.0 if i!=index else sin(pose*PI)
+		var active:=.0 if slot(i)!=index else sin(pose*PI)
 		var tilt:=.056*sin(time*1.651+i)+active*.113
 		flags[i].position=pos+Vector3.UP*sink*.085
 		flags[i].rotation=Vector3(-.117-.486*sink,.291,lerpf(tilt,-1.56,sink))

@@ -8,10 +8,14 @@ uniform sampler2D contact : filter_linear_mipmap, repeat_disable;
 uniform sampler2D hands : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool paint_hands=false;
 uniform bool shade_throat=false;
+uniform bool fitted_necklace=false;
 uniform float rose=0.;
 uniform vec3 complexion=vec3(1.);
 uniform float relief_strength=0.;
 uniform mat4 companion;
+
+
+#include "res://mithila/space/promise/videha_skin.gdshaderinc"
 
 float pad_shadow(vec4 pad, vec3 position, vec3 normal) {
 	vec3 toward=pad.xyz-position;
@@ -31,7 +35,7 @@ void vertex() {
 	view_direction = CAMERA_POSITION_WORLD-point;
 	macro_normal = MODEL_NORMAL_MATRIX*NORMAL;
 	illumination=actor_light(point,normalize(macro_normal),1.);
-	if(companion[0].w>.0 && COLOR.b>.01){
+	if(companion[0].w>.0 && COLOR.b>.01 && (!fitted_necklace || COLOR.g>.001)){
 		vec3 n=normalize(macro_normal);
 		float palm=pad_shadow(companion[3],point,n);
 		float tips=max(pad_shadow(companion[0],point,n),pad_shadow(companion[1],point,n));
@@ -44,33 +48,43 @@ void vertex() {
 
 // A small bridal lotus on the hand chart. The UVs stay in the palm's
 // rest coordinates when the fingers fold, so the dye bends with the skin.
+// Bridal lotus stamped in hand-chart millimetres. The wrist stays clear.
 float bridal_lotus(vec2 uv, float palm, float pixel){
-	vec2 q=uv*vec2(192.,230.4)-vec2(62.,44.);
+	vec2 q=uv*vec2(192.,230.4)-mix(vec2(64.,45.),vec2(90.,43.),palm);
 	float radius=length(q);
 	float theta=atan(q.y,q.x+.00001);
 	float lobe=.5+.5*cos(theta*8.);
-	float petal=11.8+7.2*lobe;
-	float aa=clamp(.69*pixel,.38,3.9);
-	float ring=abs(radius-7.76)-.94;
-	float outline=abs(radius-petal)-.96;
-	float bud=radius-4.5;
-	float spot=length(vec2(radius-23.8,7.4*sin(theta*8.)))-1.56;
-	float stem=abs(q.y+3.8*sin(q.x*.137))-.8;
-	float chain=max(stem,max(q.x+18.,-q.x-36.));
-	float link=abs(q.x+37.+1.9*sin(q.y*.43))-1.14;
-	float motif=min(min(min(bud,ring),min(outline,spot)),min(chain,link));
+	float petal=10.1+5.7*lobe;
+	float aa=clamp(.67*pixel,.36,3.8);
+	float ring=abs(radius-6.07)-.77;
+	float outline=abs(radius-petal)-.84;
+	float bud=radius-3.36;
+	float satellite=length(vec2(radius-19.03,6.25*sin(theta*4.)))-1.31;
+	float pollen=length(vec2(radius-13.72,6.57*cos(theta*4.)))-.99;
+	float stem=length(vec2(q.y+2.5*sin(q.x*.173),2.4*sin(.547*(q.x+18.8))))-1.03;
+	float chain=max(stem,max(q.x+21.,-q.x-32.6));
+	float motif=min(min(min(bud,ring),min(outline,satellite)),min(chain,pollen));
 	float flower=1.-smoothstep(-aa,aa,motif);
 	float fine=1.-smoothstep(1.16,5.35,pixel);
-	float stamp=1.-smoothstep(5.-aa,8.+aa,radius);
+	float stamp=1.-smoothstep(4.-aa,6.+aa,radius);
 	float ink=mix(stamp,flower,fine);
-	// Position the bands separately on the finger joints and taper
-	// the colour of the fingertips before the edge of the nail.
-	float along=q.x+smoothstep(17.,34.,-q.y)*14.;
-	float finger=1.-smoothstep(32.,43.,abs(q.y+2.7));
-	float stripe=min(abs(along-54.)-1.4,abs(along-60.4)-.8);
-	float band=1.-smoothstep(-aa,aa,stripe);
+	vec2 d=uv*vec2(192.,230.4)-vec2(62.,44.);
+	float along=d.x+smoothstep(17.,34.,-d.y)*14.;
+	float finger=1.-smoothstep(32.,43.,abs(d.y+2.7));
 	float tips=smoothstep(84.,91.,along);
-	return clamp(ink*(.67+.24*palm)+finger*(fine*.73*band+.67*tips),.0,1.);
+	// Distances along the five digits are in millimetres on the rest hand.
+    // Two fine mehndi bands echo the central lotus. Filter them as their
+    // projected width approaches a pixel during the offer.
+    vec2 mm=uv*vec2(192.,230.4);
+    float end_x=157.+18.*smoothstep(16.,27.,mm.y)+7.*smoothstep(36.,48.,mm.y)-7.4*smoothstep(57.,68.,mm.y);
+    float thumb=(1.-smoothstep(107.,122.,mm.x))*smoothstep(76.,89.,mm.y);
+    float gap=mix(end_x-mm.x,dot(vec2(109.,102.)-mm,vec2(.817,.577)),thumb);
+    float digit=max(smoothstep(103.,119.,mm.x),thumb*smoothstep(69.,91.,mm.x));
+    float join=min(abs(gap-22.8)-.88,abs(gap-18.5)-.676);
+    float trace=1.-smoothstep(-aa,aa,join);
+    float pad=1.-smoothstep(10.-aa,14.1+aa,gap);
+    float henna=(.116+.447*pad+.284*trace*fine)*digit*(.62+.38*palm);
+    return clamp(ink*(.817+.182*palm)+max(finger*.155*tips,henna),.0,1.);
 }
 
 void fragment() {
@@ -113,9 +127,16 @@ void fragment() {
 	} else {
 		slope += .39*(grain.rg*2.-1.);
 	}
-	if(paint_hands)slope*=1.-neck*neck;
+	// Both sides of the head joint use the geometric normal and the
+	// same oil layer. Ease out the atlas texture in the upper throat.
+	float collar=smoothstep(.43,.985,neck);
+	slope*=1.-collar;
 	vec3 normal = normalize(plane+tangent_axis*slope.x+bi_axis*slope.y);
 	float occlusion=dot(wardrobe,texture(contact,UV).rgb);
+	// Offset the imprint of the old necklace only under the new settings.
+	if (wedding_fire && fitted_necklace && COLOR.g < .001) {
+		occlusion=mix(occlusion,max(occlusion,.907),clamp(-UV2.y,.0,1.));
+	}
 	// The shoulder and neck can use the second chart outside the
 	// hands. Scatter some fill light into the upper edge of the arm
 	// crease. Keep the contact underneath the arm and collar intact.
@@ -134,8 +155,8 @@ void fragment() {
 	float patch_weight=(1.-neck)*(1.-.87*COLOR.g);
 	float relief_mix=patch_weight*(tone.z+.5*detail.z);
 	rgb+=vec3(.074,.035,.019)*relief_mix;
-	rgb*=1.+.211*dot(normal-plane,DAY_KEY)+.082*detail.z;
-	float oil=.334+.15*detail.z+.216*relief_mix;
+	rgb*=1.+(.211*dot(normal-plane,DAY_KEY)+.082*detail.z)*(1.-collar);
+	float oil=mix(.334+.15*detail.z+.216*relief_mix,.354,collar);
 	float thin=.0;
 	if(paint_hands){
 		vec2 du=dFdx(UV2);
@@ -149,18 +170,18 @@ void fragment() {
 			float nail=blend*clamp((relief_map.a-.125)/.875,0.,1.);
 			// The two sides share the same rest projection. Recover the
 			// gradient on the moving surface, including bent fingertips.
-			vec2 gradient=(relief_map.rg-.5)*vec2(.192,.2304);
+			vec2 gradient=(relief_map.rg-.5)*vec2(.116,.127);
 			vec3 perturb=dot(gradient,du)*along+dot(gradient,dv)*across;
 			perturb*=inverse_area;
 			normal=normalize(normal+perturb*blend*.89);
 			float emphasis=(relief_map.b-.5)*blend;
-			rgb*=1.+emphasis*mix(.76,.58,inside);
-			rgb+=vec3(.051,.032,.043)*inside*blend;
+			rgb*=1.+emphasis*mix(.637,.374,inside);
+			rgb+=vec3(.058,.042,.047)*inside*blend;
 			rgb+=vec3(.083,.067,.079)*nail;
 			rgb+=vec3(.136,.206,.225)*max(emphasis,0.)*nail;
 			oil+=nail*1.38;
 			if(rose>.0) {
-				float tip=smoothstep(.595,.903,UV2.x);
+				float tip=smoothstep(.601,.914,UV2.x);
 				float warm=blend*rose*mix(.23,1.,max(tip,.67*inside));
 				rgb*=vec3(1.,1.-.163*warm,1.-.109*warm);
 				rgb+=vec3(.073,.019,.035)*warm;
@@ -168,7 +189,8 @@ void fragment() {
 				if(rose>.90){
 					float pixel=max(length(du*vec2(192.,230.4)),length(dv*vec2(192.,230.4)));
 					float stain=bridal_lotus(UV2,inside,pixel)*blend*(1.-nail);
-					rgb=mix(rgb,rgb*vec3(.541,.185,.166),stain);
+					rgb=mix(rgb,rgb*vec3(.587,.28,.263),stain*.78);
+                    rgb=mix(rgb,vec3(.492,.051,.058),nail*.846);
 				}
 			}
 			thin=.052*COLOR.b;
@@ -180,4 +202,56 @@ void fragment() {
 		rgb+=vec3(.064,.016,.029)*sole;
 	}
 	ALBEDO = dermis(rgb,n,plane,normal,v,point,access,oil,thin,TIME,INV_VIEW_MATRIX[0].xyz);
+    if(rose>.72) {
+        vec3 source=normalize(v-.51*INV_VIEW_MATRIX[0].xyz+.65*INV_VIEW_MATRIX[1].xyz);
+        vec3 key=vec3(.658,.612,.576)+vec3(.416,.43,.451)*smoothstep(-.51,1.03,dot(normal,source));
+        ALBEDO=mix(ALBEDO,rgb*key*(.832+.168*access),.38*(1.-collar));
+        vec3 left=normalize(v-.656*INV_VIEW_MATRIX[0].xyz+.554*INV_VIEW_MATRIX[1].xyz);
+        vec3 bounce=normalize(v+1.34*INV_VIEW_MATRIX[0].xyz+.164*INV_VIEW_MATRIX[1].xyz);
+        vec3 throat=videha_throat(point,n,v,left,bounce);
+        float temple=pow(sat(dot(n,normalize(v+left))),9.);
+        float transition=smoothstep(.045,.812,neck);
+        float narrow=1.-smoothstep(.74,1.,neck);
+        throat+=vec3(.034,.031,.028)*temple*narrow;
+        throat+=vec3(.057,.054,.047)*(tone.z+.4*detail.z)*narrow;
+        // Feather the collar reflection across the neck, which is skinned
+        // independently of the separate head mesh.
+        float clavicle=sat(dot(n,normalize(left+vec3(.0,.75,.0))));
+        float notch=4.*transition*(1.-transition);
+        vec3 stem=vec3(.049,.041,.033)*notch*clavicle;
+        ALBEDO=mix(ALBEDO,throat,transition)+stem;
+        if(wedding_fire && fitted_necklace && COLOR.a>.821) {
+            // The upward-facing palm picks up light from the canopy. On the
+            // outside of the forearm the lower edge faces the fire instead.
+            vec3 world_up=vec3(0.,1.,0.);
+            float up=dot(normal,world_up);
+            float backlit=sat(dot(normal,normalize(-.54*v+1.094*INV_VIEW_MATRIX[0].xyz+.443*world_up)));
+            vec3 lamp=normalize(wick_at(point,TIME));
+            float torch=smoothstep(-.024,.964,dot(normal,lamp));
+            float grazing=pow(1.-sat(dot(normal,v)),2.27);
+            float smooth_key=smoothstep(-.45,.75,up);
+            float veil_contact=smoothstep(.11,.82,access);
+            float layer=smoothstep(.821,.989,COLOR.a)*(.463+.537*veil_contact);
+            float glow=pow(sat(dot(normal,normalize(v+world_up*.724-INV_VIEW_MATRIX[0].xyz*.067))),13.);
+            vec3 hue=mix(vec3(.844,.781,.772),vec3(1.026,1.018,1.019),smooth_key);
+            vec3 soft=ALBEDO*hue+vec3(.061,.038,.031)*glow;
+            soft+=vec3(.265,.082,.026)*(torch*.323+.29*torch*grazing+.79*backlit*grazing);
+            soft+=vec3(.05,.036,.031)*grazing*smooth_key;
+            // A warm, diffuse return passes through the raised fingers.
+            float hand=COLOR.g*pow(sat(dot(-v,lamp)),1.65);
+            soft+=vec3(.117,.038,.012)*hand*(.57+.61*grazing);
+            ALBEDO=mix(ALBEDO,soft,layer);
+        }
+        if(fitted_necklace && !wedding_fire) {
+             float shoulder=smoothstep(.39,.982,COLOR.a);
+             float near_light=pow(sat(dot(normal,normalize(-.731*INV_VIEW_MATRIX[0].xyz+.81*INV_VIEW_MATRIX[1].xyz+.533*v))),2.);
+             ALBEDO*=mix(vec3(1.),mix(vec3(.909,.916,.949),vec3(1.084,1.03,.971),near_light),shoulder);
+        }
+        // Local visibility from the nearest necklace beads and gold thread.
+        // COLOR.g belongs to the hand chart. The neck has its own alpha band.
+        if(fitted_necklace && COLOR.g<.001 && COLOR.a<.998){
+            float density=smoothstep(.0,.988,COLOR.b);
+            ALBEDO*=1.-vec3(.23,.279,.316)*density;
+        }
+    }
 }

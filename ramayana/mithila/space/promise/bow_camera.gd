@@ -31,7 +31,7 @@ func play(trial,dt:float,immediate:bool)->void:
 	if t>.87 or last>0:take=1
 	if phase==1 and (t>2.137 or last==2):take=2
 	if phase==2 and shock<.117:take=2
-	if phase==2 and shock>=.117:take=3
+	if phase==2 and shock>=.117:take=3 if shock<.819 else 4
 	var eye:Vector3
 	var aim:Vector3
 	var subject:Vector3
@@ -64,16 +64,25 @@ func play(trial,dt:float,immediate:bool)->void:
 			subject=face.lerp(grip,.141)
 			fov=28.7-4.18*draw
 			focus=.862
+		3:
+			var king:Vector3=view.actors.janaka.eye_position()
+			var daughter:Vector3=view.actors.sita.eye_position()
+			var reach:=smoothstep(.12,.656,shock)
+			eye=Vector3(-.407,1.505,-.719).lerp(Vector3(-.516,1.534,-.784),reach)
+			aim=king.lerp(daughter,.403+.119*reach)+Vector3.DOWN*.061
+			subject=aim
+			fov=29.23
+			focus=.859
 		_:
 			# Give the two halves room to separate. Settle with the crowd
 			# and the witnesses visible beyond the empty rest.
-			var still:=smoothstep(.13,1.62,shock)
-			eye=Vector3(3.657,1.371,-2.235).lerp(Vector3(3.435,1.562,-2.541),still)
-			aim=Vector3(-.13,1.104,-.432).lerp(Vector3(-.045,.856,-.315),still)
+			var still:=smoothstep(.824,1.622,shock)
+			eye=Vector3(2.363,.944,-2.184).lerp(Vector3(3.435,1.491,-2.541),still)
+			aim=Vector3(-.061,.741,-.382).lerp(Vector3(-.045,.814,-.315),still)
 			subject=grip
-			fov=41.3-3.42*still
+			fov=44.38-4.433*still
 			focus=.297*(1.-still)
-	if shock>.0:
+	if shock>.0 and not trial.director.profile.reduce_motion:
 		var impulse:=exp(-7.81*shock)
 		eye+=Vector3(.046*sin(shock*51.),.056*sin(shock*42.),-.096*sin(shock*25.))*impulse
 		aim.y+=.064*sin(shock*32.)*impulse

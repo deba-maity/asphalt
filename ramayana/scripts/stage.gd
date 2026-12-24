@@ -151,8 +151,8 @@ func hint(title: String,detail: String,action: String="",meter: float=-1.,listen
 func step(delta: float) -> void:
 	time+=delta
 	shadow.position=Vector3(hero.position.x,.013,hero.position.z)
-	var v:=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_action_pressed("ui_right"))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_action_pressed("ui_left")),
-		float(Input.is_physical_key_pressed(KEY_S) or Input.is_action_pressed("ui_down"))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_action_pressed("ui_up")))
+	var v:=Vector2(float(director.profile.held(KEY_D) or Input.is_action_pressed("ui_right"))-float(director.profile.held(KEY_A) or Input.is_action_pressed("ui_left")),
+		float(director.profile.held(KEY_S) or Input.is_action_pressed("ui_down"))-float(director.profile.held(KEY_W) or Input.is_action_pressed("ui_up")))
 	if Input.get_connected_joypads().size()>0:
 		var device:=Input.get_connected_joypads()[0]
 		var pad:=Vector2(Input.get_joy_axis(device,JOY_AXIS_LEFT_X),Input.get_joy_axis(device,JOY_AXIS_LEFT_Y))

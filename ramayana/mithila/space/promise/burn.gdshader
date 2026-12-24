@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_back, depth_draw_never, shadows_disabled;
 uniform sampler2D smoke : filter_linear, repeat_enable;
+uniform vec3 fire_pit=vec3(.0,.0,-1.25);
+uniform float pit_scale=1.;
 varying float fuel;
 varying float age;
 varying float drift;
@@ -16,7 +18,7 @@ void vertex(){
 	float eddy=sin(y*27.-t*9.6+seed)+.39*sin(36.*y-t*16.3+.34*seed);
 	float swirl=sin(y*18.-t*7.9)+.48*sin(y*31.-t*15.01+seed);
 	float taper=.89-.62*h+.18*eddy+.097*sin(t*15.01-27.*y);
-	vec2 base=MODEL_MATRIX[3].xz+vec2(.0,1.25);
+	vec2 base=(MODEL_MATRIX[3].xz-fire_pit.xz)/pit_scale;
 	vec2 flow=vec2(.037*swirl+.019*eddy,.025*cos(seed-t*9.6+y*16.))-.392*base;
 	vec2 p=VERTEX.xz*max(.07,taper)*INSTANCE_CUSTOM.b*.98+flow*h;
 	VERTEX=vec3(p.x,y,p.y);

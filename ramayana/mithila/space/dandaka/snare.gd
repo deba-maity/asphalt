@@ -64,10 +64,10 @@ func help(touch:bool) -> String:
 		"lower":return "Lakshmana is holding the other end."
 		"feed":
 			if open():return "There’s room to lift her hoof now."
-			return "Push right to slacken the line." if touch else "Hold D to feed the line towards the doe."
+			return "Push right to slacken the line." if touch else "Hold %s to feed the line towards the doe."%w.key_label(KEY_D)
 		"slip":
 			if open():return "The hoof is clear. Let go."
-			return "Pull down to slip the loop off." if touch else "Hold S to slip the loop off the hoof."
+			return "Pull down to slip the loop off." if touch else "Hold %s to slip the loop off the hoof."%w.key_label(KEY_S)
 	return "Give her space to find her fawn."
 
 func sample(event:Dictionary) -> void:
@@ -78,12 +78,16 @@ func sample(event:Dictionary) -> void:
 
 func point(_a,_pixel:Vector2) -> void:pass
 
+func change_height(a) -> void:
+	if state!="approach" or not w.hero.mobility.toggle(w.hero):return
+	quiet=w.hero.mobility.crouched
+	w.foley.play("leaves",-18.)
+	a.show_for=.0
+	a.cooldown=.221
+
 func act(a) -> void:
 	if state=="approach" and not quiet:
-		w.foley.play("leaves",-18.)
-		quiet=true
-		a.show_for=.0
-		a.cooldown=.221
+		change_height(a)
 		return
 	if not open():return
 	a.show_for=.0
@@ -117,9 +121,11 @@ func tick(a,dt:float) -> void:
 			if not warned:w.foley.play("hoof-earth",-12.)
 			warned=true
 			alarm=1.
-		if quiet:settle=minf(1.,settle+dt*2.636)
+		settle=w.hero.mobility.low
 	elif state=="lower":
 		prep=minf(1.,prep+dt*.936)
+		w.hero.mobility.low=settle*(1.-smoothstep(.0,.863,prep))
+		if prep>.863:w.hero.mobility.reset()
 		w.hero.position=w.hero.position.move_toward(bearing,dt*1.449)
 		if prep>=1.:state="feed"
 	elif state=="feed":
@@ -179,7 +185,7 @@ func render(a,dt:float,instant:=false) -> void:
 	if state=="approach":
 		a.focus=bearing+Vector3.UP*.087
 		var at:Vector3=hero.position.lerp(animal.centre(),.681)+Vector3.UP*.313
-		var eye:Vector3=hero.position+Vector3(2.61,2.436,3.511)
+		var eye:Vector3=hero.position+Vector3(2.61,2.436-.419*settle,3.511)
 		w.view.frame(eye,at,44.,dt,instant)
 	else:
 		a.focus=toe+Vector3.UP*.16
@@ -207,6 +213,7 @@ func overlay(g,a) -> void:
 		if w.touch:g.piloting()
 
 func clear(world) -> void:
+	world.hero.mobility.reset()
 	world.props.family.restore()
 	world.props.hands.restore()
 	wild.active=false

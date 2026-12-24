@@ -180,7 +180,7 @@ func prompt() -> String:
 func open() -> bool:return state=="compare" and KIND[index][selected]=="pair"
 
 func help(touch:bool) -> String:
-	if state=="compare":return "Tap to compare. Follow the pair." if touch else "A / D to compare. Follow the pair of deer."
+	if state=="compare":return "Tap to compare. Follow the pair." if touch else "%s to compare. Follow the pair of deer."%w.steer_keys()
 	if state=="lead":return "Follow their trail. Look down for the next tracks."
 	return "Two animals passed this way."
 

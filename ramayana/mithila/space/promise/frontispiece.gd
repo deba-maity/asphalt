@@ -13,8 +13,7 @@ static func arrange(ui,choices:VBoxContainer,revisits:VBoxContainer,touch:bool) 
 	page.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	page.buttons=choices
 	page.extras=revisits
-	var count:=choices.get_child_count()
-	var interval:=minf(86.,414./float(count)) if touch else 55.
+	var interval:=94. if touch else 55.
 	for group in [choices,revisits]:
 		group.add_theme_constant_override("separation",7)
 		for choice:Button in group.get_children():

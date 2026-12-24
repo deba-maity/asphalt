@@ -4,6 +4,11 @@ const COPPER:=Color("f39667")
 const SHADE:=Color("081712c7")
 var confirm_until:=-1.
 var lanes:Array[Button]=[]
+var duck_btn:Button
+var leap_btn:Button
+var focus_btn:Button
+var cancel_btn:Button
+var aid:Button
 
 func build(journey) -> void:
 	walk=journey
@@ -16,6 +21,11 @@ func build(journey) -> void:
 	button_act=btn("Shoot",walk.action,true)
 	button_roll=btn("Dodge",walk.roll)
 	button_look=btn("Face threat",walk.face_threat)
+	duck_btn=btn("Crouch",walk.duck)
+	leap_btn=btn("Jump",walk.leap)
+	cancel_btn=btn("Lower",walk.aim_cancel)
+	focus_btn=btn("Focus",walk.toggle_focus)
+	aid=btn("Longer warning",change_assist)
 	for side in [-1,0,1]:
 		lanes.append(btn(["Left","Centre","Right"][side+1],blind_shot.bind(side)))
 	refresh()
@@ -33,6 +43,7 @@ func blind_shot(side:int) -> void:
 	walk.action()
 
 func prompt() -> String:
+	if walk.phase=="barrage":return "Intercept"
 	match walk.phase:
 		"string":return "Ring the string"
 		"guard":return "Stand ready"
@@ -47,41 +58,82 @@ func prompt() -> String:
 		"grant":return "Receive"
 		"invoke":return "Invoke"
 		"outbound":return "Recall"
-		"return":return "To Mithila"
+		"return":return "To the rite"
 	return "Shoot"
+
+func change_assist() -> void:
+	if not aid.visible:return
+	walk.battle.patient=not walk.battle.patient
+	walk.checkpoint()
+	walk.toast("More time to read her next throw" if walk.battle.patient else "Standard timing",1.65)
+	refresh()
+
+func aid_label(patient:bool) -> String:
+	var caption:="Standard timing" if patient else "Longer warning"
+	if walk.touch:return caption
+	return caption+"   [G]"
 
 func refresh() -> void:
 	if not walk or not is_instance_valid(button_act):return
 	var ready:bool=walk.ready_to_play
-	var h:=68. if walk.touch else 48.
-	var live:bool=ready and walk.phase not in ["fall","counter","down","answer_end"]
+	var h:=87. if walk.touch else 48.
+	var live:bool=ready and (walk.touch or not opening()) and walk.phase not in ["fall","counter","down","answer_end"]
 	var blind:bool=walk.phase=="exposed" and walk.leg==3
+	var offer:bool=ready and walk.leg in [1,2,3,4] and walk.phase in ["guard","escort","recover","down","flank"]
+	set_btn(aid,25.,130.,250.,h,offer,aid_label(walk.battle.patient))
 	var show_action:bool=ready and walk.phase in ["string","flight","guard","charge","exposed","down","return","grant","invoke","outbound"] and not blind
+	if walk.phase=="barrage":show_action=ready and walk.shower.relay==walk.shower.AIR
 	var e:="" if walk.touch else "   [E]"
-	if not Input.get_connected_joypads().is_empty():e="   [A]"
 	set_btn(button_pause,size.x-122,22.,98.,h,true)
-	set_btn(button_skip,size.x-286,22.,153.,h,true,"Confirm skip" if confirm_until>walk.clock else "Skip to road")
-	set_btn(button_act,size.x-240,size.y-108.,216.,72.,show_action,prompt()+e)
-	set_btn(button_roll,size.x-185,size.y-192.,161.,h,live and walk.leg<5,"Dodge" if walk.touch else "Dodge   [R]")
+	set_btn(button_skip,size.x-309,22.,153.,h,true,"Confirm skip" if confirm_until>walk.clock else ("Leave goal" if walk.director.mithila_goal.active!="" else "Skip to road"))
+	set_btn(button_act,size.x-240,size.y-108.,216.,87. if walk.touch else 72.,show_action,prompt()+e)
+	set_btn(button_roll,size.x-185,size.y-206.,161.,h,live and walk.leg<5,"Dodge" if walk.touch else "Dodge   [R]")
 	set_btn(button_look,size.x-194,size.y-108.,170.,h,live and not show_action,"Face ahead" if walk.touch else "Face ahead  [V]")
+	var stance:bool=ready and walk.is_walking() and not blind
+	var prompt_jump:bool=ready and not opening() and walk.leg==0 and walk.phase=="approach" and not walk.hero.mobility.airborne and walk.hero.position.z>70.89
+	var low:bool=ready and walk.hero.mobility.crouched
+	set_btn(focus_btn,28.,size.y-408.,158.,h,walk.touch and live and not blind and walk.can_draw() and walk.visible_threat() and walk.leg!=3,"Free look" if walk.focus_locked else "Focus")
+	set_btn(duck_btn,28.,size.y-312.,158.,h,stance and (walk.touch or low or prompt_jump),("Stand" if low else "Crouch")+("" if walk.touch else "  [C]"))
+	var vault:bool=ready and walk.field.log_crossing(walk.at(),Vector2.UP)>.0
+	set_btn(leap_btn,size.x-185.,size.y-303.,161.,h,stance and (walk.touch or prompt_jump) and not low and not walk.drawing,("Vault" if vault else "Jump")+("" if walk.touch else "  [Q]"))
+	set_btn(cancel_btn,size.x-185.,size.y-303.,161.,h,live and walk.drawing and not blind,"Lower" if walk.touch else "Lower  [Z]")
 	for i in 3:
 		var words:String=["Left","Centre","Right"][i]
-		if not walk.touch:words=str(i+1)+"    "+words
-		set_btn(lanes[i],size.x*.5-232+i*158,size.y-95.,147.,64.,blind,words)
+		if not walk.touch:words=(["←","↓","→"][i] if pad_hints else str(i+1))+"    "+words
+		if walk.phase=="flank":
+			words=["Left bank","Either","Right bank"][i]
+			if not walk.touch:words+="  ["+str(i+1)+"]"
+		set_btn(lanes[i],size.x*.5-232+i*158,size.y-108.,147.,87. if walk.touch else 64.,blind or walk.phase=="flank",words)
 	queue_redraw()
 
 func instruction() -> String:
-	var pad:=not Input.get_connected_joypads().is_empty()
+	if walk.phase in ["flank","barrage"]:return walk.shower.hint()
+	var pad:bool=pad_hints and not walk.touch
 	var touch:bool=walk.touch
+	if walk.director.profile.tap_draw and walk.can_draw() and walk.phase in ["string","invoke","exposed"] and walk.leg!=3:
+		return "Press again to release. Lower to cancel." if walk.drawing else "Tap to draw. Press again to release."
 	match walk.phase:
 		"approach":
-			if touch:return "Drag lower left to walk around the fig. Drag right to look."
-			if pad:return "Left stick to walk around the fig. Right stick to look."
-			return "WASD around the fig    ·    Shift to sprint    ·    Right-drag to look"
+			var foot:Vector2=walk.at()
+			var profile=walk.director.profile
+			if not walk.hero.mobility.airborne:
+				if walk.field.BOUGH.grow(.98).has_point(foot) and not walk.hero.mobility.crouched:
+					var command:String="Crouch" if touch else "LB" if pad else OS.get_keycode_string(profile.key(KEY_C))
+					return "Tap Crouch to pass beneath the roots." if touch else "Press %s to crouch under the roots."%command
+				if walk.field.log_crossing(foot,Vector2.UP)>.0 and not walk.hero.mobility.crouched:
+					if profile.auto_vault:return "Keep moving toward the log to vault."
+					var command:String="Vault" if touch else "RB" if pad else OS.get_keycode_string(profile.key(KEY_Q))
+					return "Tap Vault to clear the trunk." if touch else "Press %s to vault the trunk."%command
+			if not pad and not touch and not walk.director.profile.bindings.is_empty():
+				var p=walk.director.profile
+				return "Move with %s %s %s %s    ·    Crouch %s    ·    Vault %s"%[OS.get_keycode_string(p.key(KEY_W)),OS.get_keycode_string(p.key(KEY_A)),OS.get_keycode_string(p.key(KEY_S)),OS.get_keycode_string(p.key(KEY_D)),OS.get_keycode_string(p.key(KEY_C)),OS.get_keycode_string(p.key(KEY_Q))]
+			if touch:return "Crouch left, vault right or walk around the fig."
+			if pad:return "LB to crouch at the roots. RB to vault the log."
+			return "WASD to move    ·    C under roots    ·    Q over the log"
 		"string":
 			if touch:return "Tap the clearing or hold and release to sound the bow."
 			if pad:return "Hold A to draw. Release to sound the bow."
-			return "Hold and release Space or the mouse to sound your bow."
+			return "Hold and release %s or the mouse to sound your bow."%keyboard(KEY_SPACE)
 		"answer","answer_end":return "Watch where the first stone lands."
 		"guard":
 			if walk.leg==4:return "Wait for her crest to dip. A steady shot ends the charge."
@@ -98,16 +150,16 @@ func instruction() -> String:
 		"flight":
 			if walk.battle.protect:return "Intercept for Lakshmana!"
 			if pad:return "A to intercept    ·    B to dodge"
-			return "Tap the stone or dodge now!" if touch else "E to intercept    ·    R to dodge    ·    Click the stone to aim"
+			return "Tap the stone or dodge now!" if touch else "%s to intercept    ·    %s to dodge    ·    Click the stone to aim"%[keyboard(KEY_E),keyboard(KEY_R)]
 		"exposed":
 			if walk.leg==3:
 				if pad:return "Choose left, down or right on the D-pad. Release A."
 				if touch:return "Strike where the ground moved."
-				return "Choose 1, 2 or 3 and fire with E, or click the echo."
+				return "Choose 1, 2 or 3 and fire with %s, or click the echo."%keyboard(KEY_E)
 			if walk.field.blocked_by_tree(walk.hero.position,walk.focus_at()):return "Step clear of the trunk. Strike her throwing arm."
 			if not walk.battle.perfect and walk.battle.hit_distance()>16.2:
 				if touch:return "Hold the bronze ring until the bow bends. Release."
-				return "Hold A to draw fully, then release." if pad else "Hold Space, then release to pierce her guard."
+				return "Hold A to draw fully, then release." if pad else "Hold %s, then release to pierce her guard."%keyboard(KEY_SPACE)
 			return "Now! Hit the bronze ring on her arm."
 		"counter":return "Lakshmana closes the gap. Tataka vanishes."
 		"listen":return "Stand ready. Listen for her next step."
@@ -119,15 +171,86 @@ func instruction() -> String:
 		"invoke":return "Send one arrow across the river."
 		"outbound":return "Recall it now!" if walk.recall.progress()>.12 else "Let the arrow leave the string."
 		"inbound":return "Your arrow returns."
-		"return":return "Continue to the road with Lakshmana and Vishvamitra."
+		"return":return "Join the watch at Siddhashrama."
 	return ""
 
+# The action hint and the exchange above it share the centre gutter.
+# Size the captions first so accessibility text gains a row instead of
+# silently shrinking back to the standard size.
+var measured:Dictionary={}
+var dialogue_rect:=Rect2()
+var hint_rect:=Rect2()
+
+func lines_high(words:String,width:float,px:int) -> float:
+	var k:=[words,width,px]
+	if not measured.has(k):
+		if measured.size()>48:measured.clear()
+		measured[k]=ceilf(ThemeDB.fallback_font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_CENTER,width,px).y)
+	return measured[k]
+
+func centred(text:String,rect:Rect2,pixels:int) -> void:
+	var font:=ThemeDB.fallback_font
+	var start:=rect.position+Vector2(.0,font.get_ascent(pixels))
+	draw_multiline_string_outline(font,start,text,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,pixels,-1,3,Color("060d0bb0"))
+	draw_multiline_string(font,start,text,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,pixels,-1,CREAM)
+
+func exchange(hint:String,baseline:float,width:float) -> void:
+	var large:bool=walk.director.profile.large_text
+	var dark:Color=Color("050d0bf2") if walk.director.profile.contrast else SHADE
+	var bottom:=baseline+16.
+	var gap:=minf(width,size.x-480.)
+	hint_rect=Rect2()
+	dialogue_rect=Rect2()
+	if not hint.is_empty():
+		var px:=25 if large else 22 if walk.touch else 20
+		var rows:=lines_high(hint,gap-24.,px)
+		var height:=maxf(rows+16.,47.)
+		hint_rect=Rect2((size.x-gap)*.5,bottom-height,gap,height)
+		draw_rect(hint_rect,dark)
+		centred(hint,Rect2(hint_rect.position+Vector2(12.,(height-rows)*.5),Vector2(gap-24.,rows)),px)
+		bottom=hint_rect.position.y-14.
+	if walk.text_time<=.0:return
+	var pixels:=29 if large else 24 if walk.touch else 22
+	var line_width:=minf(835.,size.x-448.)
+	var tot:=lines_high(walk.caption,line_width-28.,pixels)
+	var bar:=41. if large else 34.
+	var top:=bottom-tot-bar-9.
+	dialogue_rect=Rect2((size.x-line_width)*.5,top,line_width,bottom-top)
+	draw_rect(dialogue_rect,dark)
+	caption_line(walk.speaker.to_upper(),top+bar-9.,line_width-27.,16,GOLD)
+	centred(walk.caption,Rect2(dialogue_rect.position+Vector2(14.,bar),Vector2(line_width-28.,tot)),pixels)
+
 func caption_line(words:String,y:float,width:float,font_size:int,ink:Color) -> void:
+	if walk.director.profile.large_text:font_size=ceili(font_size*1.23)
+	if walk.director.profile.contrast and ink==GOLD:ink=Color("ffed45")
 	var needed:=ThemeDB.fallback_font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
 	var px:=mini(font_size,floori(font_size*width/maxf(needed,1.)))
 	text_ink(words,Vector2(size.x*.5,y),maxi(14,px),ink,width,true)
 
+func opening() -> bool:
+	return "first_string" in walk and walk.first_string.active
+
+func goal_panel() -> void:
+	var attempt=walk.director.mithila_goal
+	if attempt.active.is_empty():return
+	var text:String=attempt.tally(walk)
+	var span:=minf(size.x-799.,344.)
+	if span<274.:return
+	var rect:=Rect2((size.x-span)*.5,22.,span,47.)
+	draw_rect(rect,SHADE)
+	text_ink(text,rect.position+Vector2(span*.5,31.),19,CREAM,span-8.,true)
+
 func panel() -> void:
+	if opening():
+		var text:="Move or look around at any time"
+		if walk.touch:text="Drag to walk or look around"
+		elif not pad_hints:text="Move [%s] or right-drag to look"%OS.get_keycode_string(walk.director.profile.key(KEY_W))
+		var span:=minf(445.,size.x-472.)
+		var top:=24.
+		var x:=32.
+		draw_rect(Rect2(x,top,span,47.),SHADE)
+		text_ink(text,Vector2(x+span*.5,top+30.),19,CREAM,span-16.,true)
+		return
 	var fight:bool=walk.leg in [1,2,3,4]
 	var width:=minf(328.,size.x-342.)
 	strip(Rect2(23.,22.,width,76.))
@@ -141,19 +264,14 @@ func panel() -> void:
 			draw_line(p+Vector2(37*i,0),p+Vector2(37*i+32,0),MINT if i<walk.battle.successful else INK,4.)
 	var text:=instruction()
 	if walk.toast_clock>.0 and not walk.battle.danger():text=walk.message
-	if walk.text_time>.0:
-		var width2:=minf(833.,size.x-340.)
-		var where:=size.y-166.
-		draw_rect(Rect2((size.x-width2)*.5,where-47.,width2,71.),SHADE)
-		caption_line(walk.speaker.to_upper(),where-23.,width2-20.,15,GOLD)
-		caption_line(walk.caption,where+8.,width2-20.,21,CREAM)
-	var y:=size.y-(127. if walk.phase=="exposed" and walk.leg==3 else 56.)
-	var width3:=minf(797.,size.x-502.)
-	if not text.is_empty():
-		draw_rect(Rect2((size.x-width3)*.5,y-31.,width3,48.),SHADE)
-		caption_line(text,y,width3-18.,20,CREAM)
+	var y:=size.y-(140. if walk.phase=="flank" or walk.phase=="exposed" and walk.leg==3 else 56.)
+	exchange(text,y,785.)
 
 func reticle(point:Vector3,radius:float,ink:Color,fraction:float=1.) -> void:
+	var strong:bool=walk.director.profile.contrast
+	if strong:
+		ink=Color("ffeb21") if ink!=MINT else Color("3affef")
+		radius+=3.
 	if not walk.facing(point):
 		var direction:Vector3=walk.view.camera.to_local(point)
 		var sign_x:float=-1. if direction.x<.0 else 1.
@@ -161,14 +279,23 @@ func reticle(point:Vector3,radius:float,ink:Color,fraction:float=1.) -> void:
 		draw_polyline(PackedVector2Array([pos+Vector2(0,-12),pos+Vector2(14*sign_x,0),pos+Vector2(0,12)]),GOLD,5.,true)
 		return
 	var p:Vector2=walk.project(point)
-	draw_arc(p,radius,-PI*.5,PI*1.5,48,INK,5.,true)
-	if fraction>0.:draw_arc(p,radius,-PI*.5,-PI*.5+TAU*fraction,48,ink,2.7,true)
+	draw_arc(p,radius,-PI*.5,PI*1.5,48,INK,9. if strong else 5.,true)
+	if fraction>0.:draw_arc(p,radius,-PI*.5,-PI*.5+TAU*fraction,48,ink,5.5 if strong else 2.7,true)
 	for i in 4:
 		var axis:=Vector2.RIGHT.rotated(PI*.5*i)
 		draw_line(p+axis*(radius-4.),p+axis*(radius+5.),INK,4.,true)
 		draw_line(p+axis*(radius-4.),p+axis*(radius+5.),CREAM,1.7,true)
 
+func unobstructed(point:Vector3) -> bool:
+	if not walk.facing(point):return false
+	var centre:Vector2=projected(walk.hero.position+Vector3.UP)
+	var margin:=Vector2(size.y*.168,size.y*.419)
+	return not Rect2(centre-margin,margin*2.).has_point(projected(point))
+
 func cues() -> void:
+	if walk.phase in ["flank","barrage"]:
+		walk.shower.cues(walk,self)
+		return
 	var b=walk.battle
 	if walk.leg==3 and walk.phase in ["windup","flight","exposed"]:
 		var where:Vector3=b.echo(b.lane)-Vector3.UP*1.94
@@ -193,11 +320,11 @@ func cues() -> void:
 		else:reticle(point,21.,GOLD)
 	elif walk.phase=="escort":
 		var point:Vector3=walk.brother.position+Vector3.UP*2.03
-		if walk.facing(point):diamond(projected(point),11.,GOLD)
+		if unobstructed(point):diamond(projected(point),11.,GOLD)
 	elif walk.phase=="approach":
 		for side in [-1,1]:
-			var point:=Vector3(2.05*side,.52,69.8)
-			if walk.facing(point):diamond(projected(point),10.,GOLD)
+			var point:=Vector3(-4.22 if side<0 else 2.91,.64,69.8)
+			if unobstructed(point) and walk.hero.position.z>73.45:diamond(projected(point),10.,GOLD)
 	if walk.phase=="windup":
 		var t:float=clampf(b.age/b.windup(),.0,1.)
 		reticle(walk.focus_at(),39.-t*15.,COPPER,t)
@@ -224,14 +351,15 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.54,.123,.04,.23*(1.-smoothstep(.0,.52,walk.clock-walk.hurt_at))))
 	if walk.phase=="down":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("061315b7"))
-		caption_line("Regroup with Lakshmana",size.y*.49,size.x-80.,34,CREAM)
+		caption_line(walk.battle.cause,size.y*.49,size.x-122.,30,CREAM)
 		caption_line("Retrying this exchange",size.y*.56,size.x-80.,21,GOLD)
 		return
-	cues()
+	if not opening():cues()
 	panel()
+	goal_panel()
 	if walk.touch and walk.is_walking():
 		var v=walk.view
-		var p:Vector2=v.touch_origin if v.move_finger>=0 else Vector2(132.,size.y-132.)
+		var p:Vector2=v.touch_origin if v.move_finger>=0 else walk.director.profile.stick_rest(size)
 		draw_circle(p,69.,Color(INK,.39))
 		draw_arc(p,69.,.0,TAU,48,Color(GOLD,.66),2.,true)
 		draw_circle(p+v.touch_axes*50.,22.,Color(CREAM,.64))

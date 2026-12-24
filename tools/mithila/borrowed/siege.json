@@ -1,0 +1,588 @@
+{
+  "areas": {
+    "fourfronts": {
+      "name": "The gates of Lanka",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.274,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "guha"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Camp"
+        ],
+        [
+          0,
+          -35,
+          "North gate"
+        ],
+        [
+          -19,
+          -26,
+          "West road"
+        ],
+        [
+          19,
+          -26,
+          "East road"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "At first light",
+          "action": "Hear the plan for the gates",
+          "verb": "Listen",
+          "task": "night_plan",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_dawn",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Before the assault",
+          "action": "Post the captains where they are needed",
+          "verb": "Deploy",
+          "task": "siege_captains",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -14,
+          "title": "The gap in the ranks",
+          "action": "Shoot the lances before they reach Lakshmana",
+          "verb": "Draw",
+          "task": "field_lances",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -19,
+          "title": "A brother’s shield",
+          "action": "Lead Lakshmana forward between incoming volleys",
+          "verb": "Advance",
+          "task": "siege_cover",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -21,
+          "title": "Relief for the west",
+          "action": "Break the shield wall from the flank",
+          "verb": "Intercept",
+          "task": "field_wall",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -21,
+          "title": "The gate runners",
+          "action": "Make a lane for the separated companies",
+          "verb": "Rally",
+          "task": "siege_return",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        },
+        {
+          "x": 0,
+          "z": -16,
+          "title": "Last light",
+          "action": "Listen for the call from the southern wall",
+          "verb": "Listen",
+          "task": "night_dusk",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_evening",
+          "step": 70
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "bow": true
+    },
+    "arrowcoils": {
+      "name": "A bow in the dark",
+      "map": "vatsa",
+      "start": [
+        0,
+        -17,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.607,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "guha"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -17,
+          "The prince"
+        ],
+        [
+          -8,
+          -29,
+          "Last torch"
+        ],
+        [
+          6,
+          -22,
+          "Broken wheel"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -17,
+          "title": "A broken chariot",
+          "action": "Stand with Angada against Indrajit",
+          "verb": "Challenge",
+          "task": "siege_mace",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10,
+          "script": "ambush"
+        },
+        {
+          "x": 0,
+          "z": -17,
+          "title": "In the dark",
+          "action": "Listen to Vibhishana’s warning",
+          "verb": "Listen",
+          "task": "night_chariot",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_chariot",
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -17,
+          "title": "Where the bow sounds",
+          "action": "As Lakshmana, read the disturbances in the dark",
+          "verb": "Look",
+          "task": "siege_dark",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30,
+          "script": "ambush"
+        },
+        {
+          "x": 0,
+          "z": -17,
+          "title": "A shelter of arrows",
+          "action": "Intercept the shafts aimed at the wounded",
+          "verb": "Defend",
+          "task": "field_shadow",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -17,
+          "title": "The serpent weapon",
+          "action": "See what has caught the brothers",
+          "verb": "Watch",
+          "task": "night_coil",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_knots",
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -17,
+          "title": "The unbroken circle",
+          "action": "Bring the sentries around the fallen brothers",
+          "verb": "Call",
+          "task": "siege_watch",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        },
+        {
+          "x": 0,
+          "z": -17,
+          "title": "Stay with them",
+          "action": "Hear Vibhishana",
+          "verb": "Listen",
+          "task": "night_hill",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_hill",
+          "step": 70
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "bow": true
+    },
+    "wingsatnight": {
+      "name": "The friend in the storm",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.478,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "sita",
+        "kaikeyi"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama and Lakshmana"
+        ],
+        [
+          0,
+          -35,
+          "Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Above the field",
+          "action": "Stay with Sita and Trijata",
+          "verb": "Watch",
+          "task": "night_above",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_above",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Under the wind",
+          "action": "Hold the perimeter as the wind rises",
+          "verb": "Protect",
+          "task": "siege_wind",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The friend in the storm",
+          "action": "See the serpent bonds fall away",
+          "verb": "Watch",
+          "task": "night_heal",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wind",
+          "hide_end": true,
+          "step": 30
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "ix_dawn": [
+      [
+        "Rama",
+        "Angada has given him every chance. Open the roads to the gates.",
+        "ix-ix_dawn-0",
+        4.38,
+        "firm"
+      ],
+      [
+        "Vibhishana",
+        "Prahasta holds the east. Indrajit guards the west. Ravana waits in the north.",
+        "ix-ix_dawn-1",
+        5.25,
+        "warn"
+      ],
+      [
+        "Rama",
+        "Nila, take the east. Hanuman, the west. Angada, go south.",
+        "ix-ix_dawn-2",
+        4,
+        "firm"
+      ],
+      [
+        "Rama",
+        "Lakshmana, you come with me. Make sure the rear can see our standard.",
+        "ix-ix_dawn-3",
+        4.75,
+        "vow"
+      ]
+    ],
+    "ix_evening": [
+      [
+        "Lakshmana",
+        "Brother! There is no light left between the walls and the camp.",
+        "ix-ix_evening-0",
+        4.38,
+        "warn"
+      ],
+      [
+        "Rama",
+        "Call out before you strike. Keep our people within reach of one another.",
+        "ix-ix_evening-1",
+        4.94,
+        "firm"
+      ],
+      [
+        "Hanuman",
+        "I have word from the south. Angada is fighting Indrajit.",
+        "ix-ix_evening-2",
+        3.94,
+        "warn"
+      ]
+    ],
+    "ix_chariot": [
+      [
+        "Angada",
+        "I broke his chariot. I saw him fall. Then he was gone.",
+        "ix-ix_chariot-0",
+        3.82,
+        "warn"
+      ],
+      [
+        "Vibhishana",
+        "He is still here. When he is hidden even the gods cannot see him.",
+        "ix-ix_chariot-1",
+        4.5,
+        "firm"
+      ],
+      [
+        "Lakshmana",
+        "If he draws his bow he will give away his position.",
+        "ix-ix_chariot-2",
+        3.63,
+        "look"
+      ]
+    ],
+    "ix_knots": [
+      [
+        "Indrajit",
+        "Search the sky now, sons of Dasharatha. Can you see me?",
+        "ix-ix_knots-0",
+        3.88,
+        "warn"
+      ],
+      [
+        "Rama",
+        "Lakshmana! The shafts are moving.",
+        "ix-ix_knots-1",
+        2.5,
+        "warn"
+      ],
+      [
+        "Lakshmana",
+        "They have wound themselves around my arms.",
+        "ix-ix_knots-2",
+        3.07,
+        "grief"
+      ],
+      [
+        "Indrajit",
+        "Take word to my father. The brothers are down.",
+        "ix-ix_knots-3",
+        3.32,
+        "firm"
+      ]
+    ],
+    "ix_hill": [
+      [
+        "Sugriva",
+        "When I called to him, Rama did not answer.",
+        "ix-ix_hill-0",
+        3.07,
+        "grief"
+      ],
+      [
+        "Vibhishana",
+        "They still breathe. See that the others do not break.",
+        "ix-ix_hill-1",
+        3.75,
+        "firm"
+      ],
+      [
+        "Hanuman",
+        "Close the circle around them. Keep the way to the water open.",
+        "ix-ix_hill-2",
+        4.25,
+        "warn"
+      ]
+    ],
+    "ix_above": [
+      [
+        "Sita",
+        "Those are their bows. Both of them, there on the earth.",
+        "ix-ix_above-0",
+        3.88,
+        "grief"
+      ],
+      [
+        "Trijata",
+        "Look at their friends. They are guarding them. No one has turned away.",
+        "ix-ix_above-1",
+        4.82,
+        "look"
+      ],
+      [
+        "Trijata",
+        "Look once more, Sita. These two are alive.",
+        "ix-ix_above-2",
+        3.07,
+        "vow"
+      ],
+      [
+        "Sita",
+        "May your words be true, Trijata. Take me back.",
+        "ix-ix_above-3",
+        3.32,
+        "grief"
+      ]
+    ],
+    "ix_wind": [
+      [
+        "Hanuman",
+        "The sea is rising. The trees have bent to the ground.",
+        "ix-ix_wind-0",
+        3.75,
+        "warn"
+      ],
+      [
+        "Vibhishana",
+        "The serpents are afraid of something.",
+        "ix-ix_wind-1",
+        2.75,
+        "look"
+      ],
+      [
+        "Garuda",
+        "Rama, wake. The serpents have fled.",
+        "ix-ix_wind-2",
+        2.63,
+        "firm"
+      ],
+      [
+        "Rama",
+        "You have given me back my brother. Who are you?",
+        "ix-ix_wind-3",
+        3.38,
+        "ask"
+      ],
+      [
+        "Garuda",
+        "A friend. I am Garuda. You must be watchful. Your enemy does not fight in the open.",
+        "ix-ix_wind-4",
+        5.63,
+        "vow"
+      ],
+      [
+        "Lakshmana",
+        "There are voices at every gate again.",
+        "ix-ix_wind-5",
+        2.75,
+        "welcome"
+      ]
+    ]
+  }
+}

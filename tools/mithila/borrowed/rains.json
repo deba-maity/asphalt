@@ -1,0 +1,408 @@
+{
+  "areas": {
+    "rainsend": {
+      "name": "After the monsoon",
+      "map": "ridge",
+      "start": [
+        -18,
+        37,
+        -2.177
+      ],
+      "lead": "lakshmana",
+      "music": "river-road",
+      "dusk": 0.214,
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "houses": [
+        [
+          -19,
+          -2
+        ],
+        [
+          -8,
+          -2
+        ],
+        [
+          12,
+          -31
+        ],
+        [
+          2,
+          -31
+        ]
+      ],
+      "marks": [
+        [
+          -18,
+          37,
+          "Prasravana"
+        ],
+        [
+          -14,
+          3,
+          "Kishkindha gate"
+        ],
+        [
+          7,
+          -26,
+          "Council"
+        ],
+        [
+          23,
+          -46,
+          "Search parties"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -18,
+          "z": 37,
+          "title": "Four months",
+          "action": "Wait with Rama through the rains",
+          "verb": "Watch",
+          "task": "rains_clouds",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "film": true,
+          "passage": "v_prasravana",
+          "step": 10
+        },
+        {
+          "x": -14,
+          "z": 3,
+          "title": "The closed gates",
+          "action": "Find the captains as Lakshmana",
+          "verb": "Call out",
+          "task": "rains_gates",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "film": true,
+          "passage": "v_gates",
+          "step": 20
+        },
+        {
+          "x": -14,
+          "z": 3,
+          "title": "At the threshold",
+          "action": "Hear from Tara or Angada before going to Sugriva",
+          "verb": "Listen",
+          "task": "rains_peace",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "step": 30
+        },
+        {
+          "x": -14,
+          "z": 3,
+          "title": "A way inside",
+          "action": "Put aside the quarrel",
+          "verb": "Listen",
+          "task": "rains_answer",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "film": true,
+          "passage": "v_queen",
+          "step": 40
+        },
+        {
+          "x": 7,
+          "z": -26,
+          "title": "The king’s summons",
+          "action": "Hear Sugriva’s command",
+          "verb": "Enter",
+          "task": "rains_command",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "film": true,
+          "passage": "v_summons",
+          "step": 50
+        },
+        {
+          "x": 23,
+          "z": -46,
+          "title": "The four roads",
+          "action": "Reconnect the scouts to the search parties",
+          "verb": "Survey",
+          "task": "rains_parties",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "step": 60
+        },
+        {
+          "x": 23,
+          "z": -46,
+          "title": "The southern party",
+          "action": "Send Hanuman to Rama",
+          "verb": "Meet",
+          "task": "rains_south",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "film": true,
+          "passage": "v_southcamp",
+          "step": 70
+        },
+        {
+          "x": 23,
+          "z": -46,
+          "title": "A sign for Sita",
+          "action": "Entrust Rama’s ring to Hanuman",
+          "verb": "Give ring",
+          "task": "rains_token",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "film": true,
+          "passage": "v_token",
+          "step": 80
+        }
+      ],
+      "clearings": [
+        [
+          -29,
+          31,
+          24,
+          12
+        ],
+        [
+          -22,
+          -6,
+          18,
+          18
+        ],
+        [
+          0,
+          -33,
+          16,
+          16
+        ],
+        [
+          12,
+          -56,
+          22,
+          20
+        ]
+      ],
+      "trail": [
+        [
+          "sal",
+          -17,
+          15
+        ],
+        [
+          "sal",
+          -4,
+          -18
+        ],
+        [
+          "sal",
+          20,
+          -38
+        ],
+        [
+          "petals",
+          -15,
+          1.63,
+          1.41
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "v_prasravana": [
+      [
+        "Rama",
+        "Four months of rain. Somewhere beyond those clouds, she is counting them too.",
+        "v-v_prasravana-0",
+        5.25,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Even the deer have left the paths. We could lose an army in that water.",
+        "v-v_prasravana-1",
+        4.88,
+        "look"
+      ],
+      [
+        "Rama",
+        "I know. But every night I hear the same promise. When the rains end.",
+        "v-v_prasravana-2",
+        4.69,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Look, Rama. The cranes are back in the shallows.",
+        "v-v_prasravana-3",
+        3.44,
+        "welcome"
+      ],
+      [
+        "Rama",
+        "The ford is open. Go and remind our friend of his word.",
+        "v-v_prasravana-4",
+        3.88,
+        "firm"
+      ],
+      [
+        "Lakshmana",
+        "He sits on a throne we won him while you sleep on stone.",
+        "v-v_prasravana-5",
+        3.94,
+        "warn"
+      ],
+      [
+        "Rama",
+        "Take my words, Lakshmana. Leave your anger with me.",
+        "v-v_prasravana-6",
+        3.63,
+        "firm"
+      ]
+    ],
+    "v_gates": [
+      [
+        "Angada",
+        "There is a bow at the gate. The guards have run to the walls.",
+        "v-v_gates-0",
+        4.25,
+        "warn"
+      ],
+      [
+        "Lakshmana",
+        "Ask Sugriva whether he remembers the fire we stood beside.",
+        "v-v_gates-1",
+        4.07,
+        "firm"
+      ],
+      [
+        "Tara",
+        "He remembers. Men have come down from the hills. Riders are still on the road.",
+        "v-v_gates-2",
+        5.32,
+        "look"
+      ],
+      [
+        "Tara",
+        "If you enter with an arrow drawn, how will they know you are their ally?",
+        "v-v_gates-3",
+        4.94,
+        "firm"
+      ]
+    ],
+    "v_heir": [
+      [
+        "Angada",
+        "I buried my father here. I will lead the search for Sita.",
+        "v-v_heir-0",
+        4,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Bring me to your uncle. I will listen.",
+        "v-v_heir-1",
+        2.82,
+        "look"
+      ]
+    ],
+    "v_queen": [
+      [
+        "Tara",
+        "I have lost more to that bow than anyone within these walls. I am asking you to come in.",
+        "v-v_queen-0",
+        5.94,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "I hear you, Tara. Show me where the captains are gathering.",
+        "v-v_queen-1",
+        4.13,
+        "look"
+      ]
+    ],
+    "v_summons": [
+      [
+        "Sugriva",
+        "I lost a kingdom once. I nearly lost a friend by forgetting what it cost to win it back.",
+        "v-v_summons-0",
+        5.94,
+        "grief"
+      ],
+      [
+        "Sugriva",
+        "Send the captains to the plain. Every valley, every cave, every shore must be searched.",
+        "v-v_summons-1",
+        5.88,
+        "firm"
+      ],
+      [
+        "Jambavan",
+        "We will take word of Sita to the farthest coast.",
+        "v-v_summons-2",
+        3.44,
+        "vow"
+      ]
+    ],
+    "v_southcamp": [
+      [
+        "Sugriva",
+        "Angada will lead the southern party. Jambavan will go with him. And Hanuman.",
+        "v-v_southcamp-0",
+        5.19,
+        "firm"
+      ],
+      [
+        "Rama",
+        "Hanuman. A moment, before the others leave.",
+        "v-v_southcamp-1",
+        3.13,
+        "look"
+      ]
+    ],
+    "v_token": [
+      [
+        "Rama",
+        "Sita will know this ring. My name is cut into it.",
+        "v-v_token-0",
+        3.5,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "If I find her in a land of strangers, what else shall I tell her?",
+        "v-v_token-1",
+        4.5,
+        "ask"
+      ],
+      [
+        "Rama",
+        "Tell her that at Pampa I saw the blue lotuses and turned to ask her what they were called.",
+        "v-v_token-2",
+        6.07,
+        "grief"
+      ],
+      [
+        "Hanuman",
+        "I will place it in her hands. And I will bring you her answer.",
+        "v-v_token-3",
+        4.32,
+        "vow"
+      ]
+    ]
+  }
+}

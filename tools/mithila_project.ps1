@@ -1,4 +1,4 @@
-# Stage Chapters I and II with their normal game entry points.
+# Stage the campaign chapters with their normal game entry points.
 function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path $PSScriptRoot 'cache/mithila-player'), [switch]$SkipImport, [switch]$StreamTextures) {
     $source = (Resolve-Path -LiteralPath (Join-Path $script:RepoRoot 'ramayana')).Path
     $project = [IO.Path]::GetFullPath((Join-Path $cache 'project'))
@@ -35,7 +35,7 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
                 }
             }
             Get-ChildItem -LiteralPath (Join-Path $source 'voices') -File |
-                Where-Object { $_.Name -match '^((?:kosala|dandaka)[-.]|procession\.json$|quarters\.json$|road-|janaka-|thunder-|wedding-|performances\.json$)' -or $takes.ContainsKey(($_.Name -split '\.')[0]) }
+                Where-Object { $_.Name -match '^((?:kosala|dandaka|borrowed)[-.]|procession\.json$|quarters\.json$|road-|janaka-|thunder-|wedding-|performances\.json$)' -or $takes.ContainsKey(($_.Name -split '\.')[0]) }
             Get-ChildItem -LiteralPath (Join-Path $source 'audio') -File |
                 Where-Object { $_.Name -match '^(empty-throne|kosala-[a-z-]+|promise-(?:arrival|breeze|chirp[0-3]|current|outflow|tumble|flight|peg|straw|timbers|fire|garden|lights|kindle)|river-road|stone-step|leaf-step|loose|bow-creak|bow-thunder|gold-between-trees)\.' }
         )
@@ -53,7 +53,13 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             $relative = $file.FullName.Substring($source.Length+1)
             # The streamed browser build reads the packed expression scenes directly.
             # Keep full native morphs in the Windows and comparison projects only.
-            if ($StreamTextures -and $file.Name -match '^(?:road-rama-head|(?:lakshmana|sita|vishvamitra|janaka|dasharatha|bharata|kaikeyi|ketu|malini)-portrait)\.glb(?:\.import)?$') { continue }
+            if ($StreamTextures -and $file.Name -match '^(?:road-rama(?:-v2)?-head|(?:lakshmana|sita(?:-v2)?|vishvamitra|janaka|dasharatha|bharata|kaikeyi|ketu|malini)-portrait)\.glb(?:\.import)?$') { continue }
+            # Keep the original Rama source files available for offline checks.
+            # Neither live build needs a second copy of his body or portrait.
+            if ($file.Name -match '^(?:(?:shadow-)?promise-rama\.(?:glb|res)|road-rama-(?:head\.glb|face\.webp|expressions\.scn))(?:\.import)?$') { continue }
+            # Both Sita costumes have matching shadow meshes. Preserve the
+            # source versions on disk but exclude them from the export.
+            if ($file.Name -match '^(?:(?:shadow-)?promise-(?:bride|videha)\.(?:glb|res)|sita-(?:portrait\.glb|pigment\.webp|expressions\.scn))(?:\.import)?$') { continue }
             # Current performers use expressive heads, Videha/bridal Sita
             # and the retargeted younger prince. Leave retired versions and
             # their individual texture sets in the source art collection.
@@ -62,8 +68,14 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             $target = Join-Path $project $relative
             $digest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
             if ($file.Name -eq 'procession.json') { $digest = 'routes1-' + $digest }
-            $forWeb = $StreamTextures -and $relative -match '\.webp\.import$' -and $relative -notmatch 'title\.webp|normal\.webp'
-            if ($forWeb) { $digest = 'web1-' + $digest }
+            # The V2 face painterly detail uses the same lossless mip chain
+            # as the character review. Refresh the two fabric settings that
+            # older streamed staging caches kept in their original format.
+            $forWeb = $StreamTextures -and $relative -match '\.webp\.import$' -and $relative -notmatch 'title\.webp|normal\.webp|sita-v2-pigment\.webp'
+            if ($forWeb) {
+                $revision = if ($file.Name -in 'sita-sari.webp.import','chapter-woven-selvage.webp.import') {'web2-'} else {'web1-'}
+                $digest = $revision + $digest
+            }
             $current[$relative]=$digest
             if ($prior[$relative] -eq $digest -and (Test-Path -LiteralPath $target -PathType Leaf)) { continue }
             [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null

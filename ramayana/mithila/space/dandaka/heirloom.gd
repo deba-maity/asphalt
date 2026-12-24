@@ -19,6 +19,12 @@ var carried:MeshInstance3D
 var initial:Mesh
 var original:Material
 var rung:=false
+var binding:MeshInstance3D
+var knot=preload("res://mithila/space/promise/first_string.gd").new()
+var empty:=false
+var hold_error:=.0
+var idle_thumb:=Vector3.ZERO
+var recoil:=Transform3D.IDENTITY
 
 func build(walk) -> void:
 	w=walk
@@ -49,6 +55,9 @@ func build(walk) -> void:
 		old=BOW.new()
 		w.props.root.add_child(old)
 		w.props.dress_bow(old)
+		binding=knot.thread(false)
+		binding.material_override=w.props.shafts
+		old.add_child(binding)
 		old.hide()
 		arrow=ARROW.new()
 		w.props.root.add_child(arrow)
@@ -91,24 +100,47 @@ func offer(anchor:Vector3,line:int,f:float) -> void:
 	w.props.hands.touch(prince,true,handle-n*.062,Vector3.LEFT,n,
 		smoothstep(.539,.894,f) if line==0 else 1.,.83)
 
+# The right thumb seeks the serving by feel. With the limbs already on
+# the ground the fingers close on air while the left hand opens.
+func hesitate(prince,palm:Vector3,axis:Basis,f:float) -> void:
+	var body=w.props.family.body(prince)
+	var recall:=smoothstep(.593,.829,f)*(1.-smoothstep(.902,.998,f))
+	var testing:=1.-smoothstep(.237,.382,f)
+	var feel:=maxf(recall,testing)
+	body.bend("neck_01",.163*recall)
+	body.bend("Head",.152*recall)
+	if feel<.001:return
+	var thread:Vector3=old.to_global(old.nock) if testing>.0 else palm-axis.z*.139
+	thread+=axis.y*.011
+	var drift:float=.063*(1.-feel)
+	var palm_r:=thread-axis.x*(.02037+drift)-axis.z*.0081-axis.y*.00824
+	w.props.hands.touch(prince,false,palm_r,-axis.y+.16*axis.x,axis.x+.365*axis.z,feel,.521-.178*recall)
+	knot.test_thread(prince,body,thread-axis.x*.008,feel)
+	if recall>.999:
+		empty=true
+		idle_thumb=knot.pad
+
 func break_bow(line:int,f:float) -> void:
 	var prince=w.view.actors.rama
 	var attacker=w.view.actors.warden
 	var x:Vector3=prince.global_basis.x.normalized()
 	var z:Vector3=prince.global_basis.z.normalized()
-	var palm:Vector3=prince.position+x*.136+Vector3.UP*1.228+z*.523
+	var palm:Vector3=prince.position+x*.101+Vector3.UP*1.232+z*.492
 	var hand=w.props.hands.slot(prince,true)
-	palm+=hand.correction(palm,-x,Vector3.UP)
+	var b:Basis=prince.global_basis.orthonormalized()
 	carried.hide()
 	if line==0:
 		var draw:=smoothstep(.0,.238,f)
 		var drop:=smoothstep(.285,.692,f)
-		old.show()
+		palm+=hand.correction(palm,b.y,z-.18*x)
+		old.visible=drop<.998
 		gift.hide()
-		old.position=palm
 		old.broken=f>=.234
-		var cant:Basis=prince.global_basis.orthonormalized()
-		old.pose(Vector3.ZERO,Vector3.ZERO,cant,.0,.0,Vector3.ZERO,-1.,z)
+		if not rung:recoil=Transform3D(b,palm)
+		old.position=recoil.origin
+		old.pose(Vector3.ZERO,Vector3.ZERO,recoil.basis,.0,.0,Vector3.ZERO,-1.,z)
+		binding.transform=Transform3D(recoil.basis,old.nock)
+		binding.visible=not old.broken
 		if old.broken:
 			if not rung:
 				w.impact("splinter",-6.,1.226)
@@ -122,16 +154,27 @@ func break_bow(line:int,f:float) -> void:
 		var ray:Vector3=(palm-from).normalized()
 		arrow.visible=f<.41
 		arrow.align_from(from.lerp(palm,draw)-ray*ARROW.LENGTH-Vector3.UP*drop,ray)
-		w.props.hands.touch(prince,true,palm,-x,Vector3.UP,1.-drop,.938)
+		var shock:=smoothstep(.235,.332,f)*(1.-smoothstep(.338,.647,f))
+		var open:=smoothstep(.274,.513,f)
+		palm-=z*(.11*shock+.079*open)+Vector3.UP*.121*open
+		var relaxed:Vector3=b.y+z*.483*open
+		palm+=hand.correction(palm,relaxed,z-.18*x)
+		var error:float=w.props.hands.touch(prince,true,palm,relaxed,z-.18*x,1.,.938-.712*open)
+		hold_error=maxf(hold_error,error)
+		hesitate(prince,palm,b,f)
+		prince.bends.sample()
 	else:
 		old.hide()
 		arrow.hide()
 		gift.show()
 		var lift:=smoothstep(.0,.617,f)
 		palm-=Vector3.UP*.31*(1.-lift)
+		gift.global_basis=b*Basis(Vector3.BACK,.914*(1.-lift))
+		palm+=hand.correction(palm,-x,gift.global_basis.y)
 		gift.global_position=palm
-		gift.global_basis=prince.global_basis.orthonormalized()*Basis(Vector3.BACK,.914*(1.-lift))
-		w.props.hands.touch(prince,true,palm,-x,gift.global_basis.y,1.,.936)
+		var error:float=w.props.hands.touch(prince,true,palm,-x,gift.global_basis.y,1.,.936)
+		hold_error=maxf(hold_error,error)
+		prince.bends.sample()
 
 func leave(scene:String) -> void:
 	if scene=="agastyabow":gift.hide()

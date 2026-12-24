@@ -1,0 +1,463 @@
+{
+  "areas": {
+    "nalasline": {
+      "name": "Nala’s measuring line",
+      "map": "ridge",
+      "dusk": 0.22,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -16,
+        37,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -16,
+          37,
+          "Nala’s measuring line"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -16,
+          "z": 37,
+          "title": "The builder",
+          "action": "Hear Nala’s plan for a crossing",
+          "scene": "",
+          "task": "bridge_plans",
+          "person": "",
+          "verb": "Listen",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Mark the shallows",
+          "action": "Take the measuring pole to three shoals",
+          "scene": "",
+          "task": "bridge_sound",
+          "person": "",
+          "verb": "Sound",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "The first great stone",
+          "action": "Lever the block onto rollers and haul it through the bends",
+          "verb": "Continue",
+          "task": "bridge_quarry",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 25,
+          "script": "nala_quarry"
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "A first foundation",
+          "action": "Set four blocks along the measured line",
+          "scene": "",
+          "task": "bridge_stone",
+          "person": "",
+          "verb": "Place",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Stretch the cord",
+          "action": "Carry the line to the outer stakes",
+          "scene": "",
+          "task": "bridge_cord",
+          "person": "",
+          "verb": "Tie",
+          "company": [],
+          "step": 40,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Fourteen yojanas",
+          "action": "Lead Nala to the end of the first day’s work",
+          "scene": "",
+          "task": "bridge_test",
+          "person": "",
+          "verb": "Advance",
+          "company": [],
+          "step": 50,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -22,
+          30,
+          13,
+          11
+        ]
+      ]
+    },
+    "stonecauseway": {
+      "name": "The timber road",
+      "map": "ridge",
+      "dusk": 0.16,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -16,
+        37,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -16,
+          37,
+          "The timber road"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -16,
+          "z": 37,
+          "title": "A trunk between two bearers",
+          "action": "Carry timber lengthwise or abreast over the trestles",
+          "verb": "Continue",
+          "task": "bridge_beams",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 55,
+          "script": "nala_beam"
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Spanning the cuts",
+          "action": "Join the gaps with timber and stone",
+          "scene": "",
+          "task": "bridge_join",
+          "person": "",
+          "verb": "Place",
+          "company": [],
+          "step": 60,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "The loose joints",
+          "action": "Bind the logs against the swell",
+          "scene": "",
+          "task": "bridge_lash",
+          "person": "",
+          "verb": "Lash",
+          "company": [],
+          "step": 70,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Twenty more",
+          "action": "Guide the first bearers along the new deck",
+          "scene": "",
+          "task": "bridge_run",
+          "person": "",
+          "verb": "Advance",
+          "company": [],
+          "step": 80,
+          "direct": true
+        }
+      ]
+    },
+    "splitwater": {
+      "name": "The broken reach",
+      "map": "ridge",
+      "dusk": 0.29,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -16,
+        37,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -16,
+          37,
+          "The broken reach"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Two possible beds",
+          "action": "Choose how to cross the deep channel",
+          "scene": "",
+          "task": "bridge_fork",
+          "person": "",
+          "verb": "Choose",
+          "company": [],
+          "step": 90,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "The middle channel",
+          "action": "Build on the chosen bed",
+          "scene": "",
+          "task": "bridge_deep",
+          "person": "",
+          "verb": "Place",
+          "company": [],
+          "step": 100,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Nila beyond the breach",
+          "action": "Bring Nila back from the broken spur",
+          "scene": "",
+          "task": "bridge_nila",
+          "person": "",
+          "verb": "Leap",
+          "company": [],
+          "step": 110,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "The washed bank",
+          "action": "Rejoin the last broken stretch",
+          "scene": "",
+          "task": "bridge_close",
+          "person": "",
+          "verb": "Mend",
+          "company": [],
+          "step": 120,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Fifty-five yojanas",
+          "action": "Bring the builders back together",
+          "scene": "",
+          "task": "bridge_third",
+          "person": "",
+          "verb": "Advance",
+          "company": [],
+          "step": 130,
+          "direct": true
+        }
+      ]
+    },
+    "tidemark": {
+      "name": "The rising tide",
+      "map": "ridge",
+      "dusk": 0.51,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -16,
+        37,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -16,
+          37,
+          "The rising tide"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Beyond the wash",
+          "action": "Follow Mainda’s signal through the surf",
+          "scene": "",
+          "task": "bridge_mainda",
+          "person": "",
+          "verb": "Leap",
+          "company": [],
+          "step": 140,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Above high water",
+          "action": "Raise the vulnerable stones above the flood",
+          "scene": "",
+          "task": "bridge_raise",
+          "person": "",
+          "verb": "Place",
+          "company": [],
+          "step": 150,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "The second line",
+          "action": "Carry a safety line across the new stones",
+          "scene": "",
+          "task": "bridge_secure",
+          "person": "",
+          "verb": "Tie",
+          "company": [],
+          "step": 160,
+          "direct": true
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Seventy-seven yojanas",
+          "action": "Guide the party across the flooded reach",
+          "scene": "",
+          "task": "bridge_fourth",
+          "person": "",
+          "verb": "Advance",
+          "company": [],
+          "step": 170,
+          "direct": true
+        }
+      ]
+    },
+    "bridgehead": {
+      "name": "The bridge to Lanka",
+      "map": "vatsa",
+      "dusk": 0.28,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The bridge to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The final span",
+          "action": "Place the last stones on the southern shore",
+          "scene": "",
+          "task": "bridge_key",
+          "person": "",
+          "verb": "Place",
+          "company": [],
+          "step": 180,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "One hundred yojanas",
+          "action": "See the five days of work joined together",
+          "scene": "",
+          "task": "bridge_reveal",
+          "person": "",
+          "verb": "Next",
+          "company": [],
+          "step": 190,
+          "direct": true,
+          "film": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The crossing",
+          "action": "Lead the first ranks to Lanka",
+          "scene": "",
+          "task": "bridge_cross",
+          "person": "",
+          "verb": "Advance",
+          "company": [],
+          "step": 200,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The southern shore",
+          "action": "Bring the company into camp",
+          "scene": "",
+          "task": "bridge_bank",
+          "person": "",
+          "verb": "Gather",
+          "company": [],
+          "step": 210,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -14,
+          -26,
+          28,
+          29
+        ]
+      ]
+    }
+  },
+  "lines": {},
+  "sources": {
+    "quarry": [
+      "Yuddha, Nala’s crossing",
+      "Construction uses stone, timber and measuring lines. The rollers, lifting technique and marked turns are player inventions."
+    ],
+    "beams": [
+      "Yuddha, the bridge",
+      "Carrying trunks across the trestles in tandem is an invented handling challenge."
+    ]
+  }
+}

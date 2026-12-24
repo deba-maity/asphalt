@@ -1,0 +1,300 @@
+{
+  "areas": {
+    "citygate": {
+      "name": "The guardian of Lanka",
+      "map": "vatsa",
+      "dusk": 0.84,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "kaikeyi",
+        "ferryman",
+        "potter"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The guardian of Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The last gate",
+          "action": "Pass the city’s guardian with restraint",
+          "scene": "",
+          "task": "roofs_guardian",
+          "person": "",
+          "verb": "Speak",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "eaves_stair",
+          "step": 15,
+          "title": "Climbing the outer wall",
+          "action": "Slip over seven ledges between sweeps of the watchman’s lamp",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Over the rampart",
+          "action": "Reach the blue court without raising the watch",
+          "scene": "",
+          "task": "roofs_wall",
+          "person": "",
+          "verb": "Cross",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The blue court",
+          "action": "See what moves beneath the night lamps",
+          "scene": "",
+          "task": "roofs_beacons",
+          "person": "",
+          "verb": "Observe",
+          "company": [],
+          "step": 30,
+          "direct": true
+        }
+      ]
+    },
+    "highlanes": {
+      "name": "The high lanes",
+      "map": "vatsa",
+      "dusk": 0.92,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "potter",
+        "ferryman"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The high lanes"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Two ways through",
+          "action": "Choose the copper awning or the dyer’s ledge",
+          "scene": "",
+          "task": "roofs_turn",
+          "person": "",
+          "verb": "Cross",
+          "company": [],
+          "step": 40,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "eaves_street",
+          "step": 45,
+          "title": "Above the workshops",
+          "action": "Cross the dyer’s lines or the coppersmiths’ hearths",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Words behind shutters",
+          "action": "Overhear the residents without disturbing them",
+          "scene": "",
+          "task": "roofs_listen",
+          "person": "",
+          "verb": "Listen",
+          "company": [],
+          "step": 50,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The night delivery",
+          "action": "Identify which path the carrier takes",
+          "scene": "",
+          "task": "roofs_sign",
+          "person": "",
+          "verb": "Inspect",
+          "company": [],
+          "step": 60,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The bell terrace",
+          "action": "Cross under the bell as the watch turns away",
+          "scene": "",
+          "task": "roofs_merge",
+          "person": "",
+          "verb": "Cross",
+          "company": [],
+          "step": 70,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The watch changes",
+          "action": "Find the guard post the king has doubled",
+          "scene": "",
+          "task": "roofs_bells",
+          "person": "",
+          "verb": "Listen",
+          "company": [],
+          "step": 80,
+          "direct": true
+        }
+      ]
+    },
+    "nightwatch": {
+      "name": "The unsearched garden",
+      "map": "vatsa",
+      "dusk": 0.95,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "potter",
+        "ferryman"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The unsearched garden"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Along the moonlit wall",
+          "action": "Slip past the patrol to Tamarind House",
+          "scene": "",
+          "task": "roofs_tamarind",
+          "person": "",
+          "verb": "Cross",
+          "company": [],
+          "step": 90,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The garden watch",
+          "action": "Follow a tray of fruit to its destination",
+          "scene": "",
+          "task": "roofs_eaves",
+          "person": "",
+          "verb": "Trace",
+          "company": [],
+          "step": 100,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "eaves_inner",
+          "step": 105,
+          "title": "The inner patrol",
+          "action": "Find a path above the water channel where the lamps do not reach",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The inner awning",
+          "action": "Leap to the last roof beside the palace",
+          "scene": "",
+          "task": "roofs_awning",
+          "person": "",
+          "verb": "Cross",
+          "company": [],
+          "step": 110,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The last roofs",
+          "action": "Examine the courtyards and the palace garden",
+          "scene": "",
+          "task": "roofs_survey",
+          "person": "",
+          "verb": "Look",
+          "company": [],
+          "step": 120,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "One place left",
+          "action": "Put the sightings together and choose where to search",
+          "scene": "",
+          "task": "roofs_decide",
+          "person": "",
+          "verb": "Search",
+          "company": [],
+          "step": 130,
+          "direct": true
+        }
+      ]
+    }
+  },
+  "lines": {}
+}

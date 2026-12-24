@@ -6,7 +6,7 @@ const CLUES:={
 	"avenue":["Find the blue sign above the steps","Find the lotus over the market"],
 	"ganga":["Locate the white water over the rocks","Find the pennant on the far bank"],
 	"hills":["Locate the sun over the eastern pass","Find the leaf by the bamboo grove"],
-	"army":["Find the sun standard of Kosala","Identify the tree on the second banner"]
+	"army":["Find the sun standard of Kosala","Identify the tree on the second banner","Find the king’s elephant. Look above the saddle."]
 }
 var w
 var eye:=Vector3.ZERO
@@ -42,9 +42,16 @@ func start(owner_walk) -> void:
 	photograph(.0)
 
 func locate() -> void:
-	var node:MeshInstance3D=w.props.targets[key][index]
-	var box:=node.get_aabb()
-	subject=node.to_global(box.get_center()+Vector3.UP*box.size.y*.19)
+	if key=="army" and index==2:
+		# The third clue is an absence. Aim at the actual lead elephant's
+		# saddle once the column halts, without adding a phantom marker.
+		var column=w.props.ridge.marching
+		column.halt()
+		subject=column.front*Vector3(.0,3.336,.0)
+	else:
+		var node:MeshInstance3D=w.props.targets[key][index]
+		var box:=node.get_aabb()
+		subject=node.to_global(box.get_center()+Vector3.UP*box.size.y*.19)
 	if key=="echo":subject=Vector3(-34.,-.116,-36.66) if index==0 else Vector3(-19.,-.113,-36.73)
 	var delta:=subject-eye
 	wanted=Vector2(atan2(delta.x,-delta.z),asin(-delta.normalized().y))
@@ -82,7 +89,7 @@ func tick(dt:float,raw:Vector2) -> bool:
 		if confirmation<=.0:
 			confirmation=.0
 			index+=1
-			if index==w.props.targets[key].size():
+			if index==CLUES[key].size():
 				if key=="army":w.view.actors.lakshmana.show()
 				if key=="echo":w.acting.showing("prince",true)
 				w.chosen[key]=located.duplicate()
@@ -97,9 +104,9 @@ func tick(dt:float,raw:Vector2) -> bool:
 		held=held+dt if centred else .0
 		zoom=move_toward(zoom,minf(.33,held),dt*1.86)
 		if held>=.47:
-			found=w.props.LOOKOUT[key][index][0]
+			found="No white parasol" if key=="army" and index==2 else w.props.LOOKOUT[key][index][0]
 			if key!="echo":w.director.audio.effect("promise-arrival",-18.)
 			located.append(found)
-			confirmation=1.39
+			confirmation=2.21 if key=="army" and index==2 else 1.39
 	photograph(dt)
 	return false

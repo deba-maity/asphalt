@@ -1,0 +1,532 @@
+{
+  "areas": {
+    "wallwatch": {
+      "name": "The four gates",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.19,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Camp"
+        ],
+        [
+          0,
+          -35,
+          "Gatehouse"
+        ],
+        [
+          -15,
+          -21,
+          "West watch"
+        ],
+        [
+          15,
+          -21,
+          "East watch"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The far bank",
+          "action": "Carry the first standard beyond the landing",
+          "task": "embassy_landing",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Outside the walls",
+          "action": "Inspect at least two of Lanka’s gates",
+          "task": "embassy_scout",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Four posts",
+          "action": "Bring the scouts’ report to Rama",
+          "task": "embassy_council",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Orders for the siege",
+          "action": "Place the companies at their assigned gates",
+          "task": "embassy_standards",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "suvela": {
+      "name": "The heights of Suvela",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.48,
+      "cast": [
+        "rama",
+        "warden",
+        "pilot",
+        "lakshmana"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Council"
+        ],
+        [
+          0,
+          -20,
+          "Suvela"
+        ],
+        [
+          0,
+          -35,
+          "Gateway"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Above the city",
+          "action": "Climb to the summit with Sugriva",
+          "task": "embassy_ascent",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A king at the gate",
+          "action": "Cross to Ravana and strike his crown",
+          "task": "embassy_crown",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "No foothold",
+          "action": "Break the king’s holds and return to safety",
+          "task": "embassy_wrestle",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A king’s duty",
+          "action": "Carry Rama’s terms as Angada",
+          "task": "embassy_errand",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "valisson": {
+      "name": "The final embassy",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "warden",
+      "music": "",
+      "dusk": 0.23,
+      "cast": [
+        "warden",
+        "guha",
+        "ferryman",
+        "pilot",
+        "prince"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Hall"
+        ],
+        [
+          0,
+          -21,
+          "Throne"
+        ],
+        [
+          0,
+          -35,
+          "Roof"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The prince of Kishkindha",
+          "action": "Find the approach to Ravana’s court",
+          "task": "embassy_approach",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Rama’s terms",
+          "action": "Deliver the message before the court",
+          "task": "embassy_parley",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Four of Ravana’s guards",
+          "action": "Choose the moment to break their hold",
+          "task": "embassy_grasp",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The palace roof",
+          "action": "Break the roof and clear the guards",
+          "task": "embassy_roof",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Above the gates",
+          "action": "Take a route through the defenders and return",
+          "task": "embassy_flight",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 50,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "lastterms": {
+      "name": "What the envoy saw",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.26,
+      "cast": [
+        "rama",
+        "pilot",
+        "lakshmana"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Council"
+        ],
+        [
+          0,
+          -35,
+          "Gatehouse"
+        ],
+        [
+          10,
+          -13,
+          "Pitchers"
+        ],
+        [
+          -9,
+          -11,
+          "Litters"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The answering call",
+          "action": "Reach Rama’s command post",
+          "task": "embassy_rally",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The cost of refusal",
+          "action": "Tell the council what happened",
+          "task": "embassy_report",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Before the walls open",
+          "action": "Choose which company receives help first",
+          "task": "embassy_ready",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    }
+  },
+  "lines": {
+    "viii_shore": [
+      ["Rama", "Wait for the rear ranks to leave the bridge. We need a path wide enough for them to pass.", "viii-shore-0", 5.26, "look"],
+      ["Hanuman", "I will take a standard forward. They will see it above the rocks.", "viii-shore-1", 3.94, "firm"]
+    ],
+    "viii_circuit": [
+      ["Vibhishana", "The four who went ahead of us are back. They know who holds each gate.", "viii-circuit-0", 4.21, "look"],
+      ["Hanuman", "I can check the approaches before the council meets.", "viii-circuit-1", 3.22, "look"],
+      ["Vibhishana", "Then take two watches at least. I will bring my men to Rama.", "viii-circuit-2", 3.66, "look"]
+    ],
+    "viii_east": [
+      ["Hanuman", "A single column shifts left as one man. Prahasta holds the east.", "viii-east-0", 3.88, "look"]
+    ],
+    "viii_west": [
+      ["Hanuman", "Now I see them. Archers drawn up under the wall. Indrajit has the west.", "viii-west-0", 4.27, "look"]
+    ],
+    "viii_north": [
+      ["Hanuman", "A white parasol above a dark line of spears. Ravana keeps the north gate himself.", "viii-north-0", 4.82, "firm"]
+    ],
+    "viii_south": [
+      ["Hanuman", "Two standards. Mahaparshva on one side, Mahodara on the other. They hold the south.", "viii-south-0", 4.93, "look"]
+    ],
+    "viii_plan": [
+      ["Vibhishana", "My scouts confirm it. Prahasta in the east. Mahaparshva and Mahodara in the south.", "viii-plan-0", 4.87, "firm"],
+      ["Vibhishana", "Indrajit commands the west. My brother himself watches the north.", "viii-plan-1", 3.94, "look"],
+      ["Rama", "Nila will take the east. Angada, hold the southern approach. Hanuman, the west is yours.", "viii-plan-2", 5.2, "firm"],
+      ["Rama", "Lakshmana and I will go north. Sugriva, keep Jambavan and Vibhishana with you at the centre.", "viii-plan-3", 5.42, "look"]
+    ],
+    "viii_night": [
+      ["Rama", "Suvela will shelter the camp tonight. In the morning I want to see the city from above.", "viii-night-0", 5.15, "look"],
+      ["Sugriva", "The narrow way reaches the ridge first. The other brings you up past the fig trees.", "viii-night-1", 4.93, "look"]
+    ],
+    "viii_crest": [
+      ["Sugriva", "The gardens shine all the way up Trikuta.", "viii-crest-0", 2.62, "look"],
+      ["Sugriva", "Who stands above the gateway? I know that crown.", "viii-crest-1", 3, "firm"]
+    ],
+    "viii_defiance": [
+      ["Sugriva", "Ravana! I am Rama’s friend. You will answer for what you have done.", "viii-defiance-0", 4.05, "firm"],
+      ["Ravana", "A king who has strayed far from his people.", "viii-defiance-1", 2.73, "firm"]
+    ],
+    "viii_sorcery": [
+      ["Sugriva", "The air folds under his hands. He means to catch me in a spell.", "viii-sorcery-0", 3.83, "firm"]
+    ],
+    "viii_return": [
+      ["Rama", "You are a king. What would we tell your people if you had fallen there?", "viii-return-0", 4.27, "firm"],
+      ["Sugriva", "I saw the man who carried Sita away. For a moment I could see nothing else.", "viii-return-1", 4.49, "look"],
+      ["Rama", "Then stand beside me. One more message must reach him before the fighting begins.", "viii-return-2", 4.82, "look"]
+    ],
+    "viii_terms": [
+      ["Rama", "Angada, speak for me. Tell Ravana to return Sita with honour and ask for peace.", "viii-terms-0", 4.71, "firm"],
+      ["Rama", "Otherwise he must come out and face me. Vibhishana will rule Lanka.", "viii-terms-1", 4.05, "firm"],
+      ["Angada", "I am Vali’s son. I will carry every word.", "viii-terms-2", 2.62, "look"]
+    ],
+    "viii_entry": [
+      ["Angada", "The guard has changed since Hanuman came. I must reach the king where all his ministers can hear.", "viii-entry-0", 5.7, "look"]
+    ],
+    "viii_name": [
+      ["Angada", "My name is Angada, son of Vali. I bring you the words of Rama, son of Kausalya.", "viii-name-0", 4.71, "firm"],
+      ["Ravana", "Another messenger. What does he ask?", "viii-name-1", 2.34, "look"]
+    ],
+    "viii_peace": [
+      ["Angada", "You took Sita from the forest. Return her with honour and seek Rama’s mercy while you can.", "viii-peace-0", 5.31, "firm"]
+    ],
+    "viii_challenge": [
+      ["Angada", "If you choose battle, come out and face him. Use all the strength you used against her.", "viii-challenge-0", 5.15, "firm"],
+      ["Angada", "You will fall. Vibhishana will be king of Lanka.", "viii-challenge-1", 3, "firm"]
+    ],
+    "viii_refusal": [
+      ["Ravana", "Seize him. Let him die here.", "viii-refusal-0", 1.9, "firm"],
+      ["Angada", "Four guards. Let them think they have me.", "viii-refusal-1", 2.62, "look"]
+    ],
+    "viii_call": [
+      ["Angada", "Remember who stood before you. Angada, son of Vali!", "viii-call-0", 3.17, "firm"]
+    ],
+    "viii_arrival": [
+      ["Lakshmana", "There! Above the rampart. He’s coming back.", "viii-arrival-0", 2.73, "look"],
+      ["Rama", "Leave a way through the ranks.", "viii-arrival-1", 2.01, "look"]
+    ],
+    "viii_orders": [
+      ["Angada", "I gave him your words. He answered by ordering my death.", "viii-orders-0", 3.44, "firm"],
+      ["Rama", "Then he has heard the last offer we can make.", "viii-orders-1", 2.84, "look"]
+    ],
+    "viii_walls": [
+      ["Angada", "The roof gave way under me. The men on the wall saw me leave.", "viii-walls-0", 3.72, "look"],
+      ["Vibhishana", "The orders are already passing from tower to tower. They will open the gates soon.", "viii-walls-1", 4.87, "firm"]
+    ],
+    "viii_morning": [
+      ["Rama", "Water for those in the first ranks. Keep the path behind them clear for the wounded.", "viii-morning-0", 4.98, "look"],
+      ["Lakshmana", "How many litters should I have them make?", "viii-morning-1", 2.62, "look"],
+      ["Rama", "As many as they can.", "viii-morning-2", 1.46, "look"]
+    ],
+    "viii_close": [
+      ["Angada", "I left the southern line for this errand. I should be with them.", "viii-close-0", 3.88, "look"],
+      ["Rama", "Go. Keep your people together.", "viii-close-1", 2.01, "firm"]
+    ]
+  },
+  "sources": {
+    "landing and wallwatch": [
+      "Yuddha 37",
+      "The scouts return with the city’s dispositions. Watching two to four outposts first and selecting the order of inspection are original gameplay."
+    ],
+    "council and standards": [
+      "Yuddha 37",
+      "The plan of the four gates follows Rama’s assignments. The counters and their field placement are adaptations."
+    ],
+    "ascent and crown": [
+      "Yuddha 38–40",
+      "Suvela’s heights, the gateway and Sugriva’s leap are compressed into one continuous landscape."
+    ],
+    "duel and errand": [
+      "Yuddha 40–41",
+      "The holds and counters in the fight are designed for play. Sugriva returns safely and Rama sends Angada as envoy."
+    ],
+    "mission, parley, captors and roof": [
+      "Yuddha 41",
+      "The messenger gives Rama’s full terms. Angada permits four captors to seize him, sheds them during the leap, breaks the roof and calls out his name. The timing, handholds and escape route are adaptations."
+    ],
+    "flight and camp": [
+      "Yuddha 41",
+      "Angada returns. The order of the report and preparations in camp are invented to show the cost of refusal."
+    ],
+    "index": "https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga41/yuddha_41_prose.htm"
+  }
+}

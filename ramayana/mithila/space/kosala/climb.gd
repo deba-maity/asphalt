@@ -16,6 +16,9 @@ var feet:=.0
 var last:=-1
 var step:=.0
 var lowered:=.0
+var lowering:=false
+var quiet_time:=.0
+var next_breath:=.0
 var grip_positions:=[Vector3.ZERO,Vector3.ZERO]
 var sole_positions:=[Vector3.ZERO,Vector3.ZERO]
 
@@ -157,7 +160,7 @@ func hear(line:int,f:float) -> void:
 		brother.position=Vector3(25.+tier,.0,-68.019-.181*j+walk*(6.019-.68*j))
 		brother.rotation.y=.0
 		w.view.sync_shadow("shatrughna" if j else "bharata")
-	var down:=.0 if line==0 else smoothstep(.09,.737,f) if line==1 else 1.
+	var down:=.0 if line==0 else lowered if line==1 else 1.
 	lowered=down
 	if line<4:above(1.,1.-.949*down)
 	else:
@@ -174,6 +177,42 @@ func hear(line:int,f:float) -> void:
 			w.props.family.body(who).bow(.231*sin(PI*turn)+.119*turn)
 			w.view.sync_shadow("lakshmana")
 	w.view.sync_shadow("rama")
+
+# A deliberate choice after Rama's question, even when the conversation
+# was skipped. Keep everyone in place and resume with the next reply.
+func wait_for_bow() -> void:
+	lowering=false
+	lowered=.0
+	quiet_time=.0
+	next_breath=.12
+	w.props.ridge.marching.halt()
+
+func steady(dt:float) -> bool:
+	quiet_time+=dt
+	next_breath-=dt
+	if lowering:
+		lowered=smoothstep(.0,1.14,quiet_time)
+		w.director.played_seconds+=dt
+	if next_breath<=.0:
+		w.director.audio.effect("kosala-breath",-18.-lowered*4.,1.092-.233*lowered)
+		next_breath=2.39+lowered*.87
+	w.acting_clock+=dt
+	w.acting.while_speaking(dt)
+	var actor=w.view.actors.lakshmana
+	var centre:Vector3=actor.eye_position()+Vector3(.22,-.397-.103*lowered,.0)
+	var sway:=.021*sin(quiet_time*2.57)*(1.-lowered)
+	w.view.frame(centre+Vector3(2.043,.186+sway,1.967+.27*lowered),centre,35.96,dt,true)
+	if lowering and quiet_time>=1.68:
+		w.chosen.bow_lowered=true
+		return true
+	return false
+
+func lower() -> void:
+	if lowering:return
+	lowering=true
+	quiet_time=.0
+	next_breath=.64
+	w.foley.play("leaves",-24.)
 
 func leave() -> void:
 	bow.hide()

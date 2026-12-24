@@ -1,4 +1,6 @@
 extends RefCounted
+const GOALS=preload("res://mithila/space/kosala/goals.gd")
+
 
 static func open(d) -> void:
 	var saved:Dictionary=d.profile.dandaka
@@ -13,9 +15,11 @@ static func open(d) -> void:
 	var title=ui.label("Return to the forest",39,ui.CREAM,true)
 	ui.pin(title,ui.safe,0.,0.,0.,0.,Vector4(74,64,871,121))
 	var note=ui.label("Revisit any place you’ve reached. Your saved journey stays where you left it.",21,ui.MUTE)
-	ui.pin(note,ui.safe,0.,0.,0.,0.,Vector4(74,125,1195,158))
+	ui.pin(note,ui.safe,0.,0.,0.,0.,Vector4(74,136,1195,169))
+	var goals=ui.button("Optional goals",GOALS.open.bind(d,true))
+	ui.pin(goals,ui.safe,0.,0.,0.,0.,Vector4(755,47,1010,134))
 	var back=ui.button("Back",d.show_menu)
-	ui.pin(back,ui.safe,0.,0.,0.,0.,Vector4(1032,47,1197,112))
+	ui.pin(back,ui.safe,0.,0.,0.,0.,Vector4(1032,47,1197,134))
 	var first:Button
 	for n:int in d.DANDAKA.AREAS.size():
 		var place:String=d.DANDAKA.AREAS[n]

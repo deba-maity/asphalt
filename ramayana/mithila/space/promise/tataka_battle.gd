@@ -22,7 +22,9 @@ var rush_dir:=Vector3.ZERO
 var first_side:=1
 var last_lane:=-2
 var retries:=0
-var counters:={"intercepts":0,"dodges":0,"blocks":0,"hits":0,"shots":0,"wide":0,"misread":0}
+var patient:=false
+var cause:=""
+var counters:={"throws":0,"intercepts":0,"dodges":0,"blocks":0,"hits":0,"shots":0,"wide":0,"misread":0}
 var seed_source:=RandomNumberGenerator.new()
 
 func build(walk) -> void:
@@ -33,6 +35,9 @@ func set_phase(id:String) -> void:
 	age=.0
 	w.phase=id
 	w.acting_clock=.0
+
+func warning_story() -> void:
+	w.say("Vishvamitra","Tataka was a yaksha. Agastya’s curse turned her into a rakshasi.",6.8)
 
 func reset() -> void:
 	w.flight.clear()
@@ -47,10 +52,11 @@ func reset() -> void:
 	lane=0
 	last_lane=-2
 	w.foe.position=RIDGE
+	if w.shower.enter(w):return
 	match w.leg:
 		0:
 			set_phase("approach")
-			w.say("Vishvamitra","Tataka was a yaksha. Agastya’s curse turned her into a rakshasi.",6.8)
+			if not w.first_string.active:warning_story()
 		1:
 			set_phase("guard")
 			w.say("Rama","If I can stop her hands, must she die?",3.5)
@@ -68,12 +74,14 @@ func reset() -> void:
 			w.say("Lakshmana","Listen. The first bird has come back.",3.8)
 		6:
 			set_phase("return")
-			w.say("Siddhashrama  ·  Six days later","The rite is safe. Maricha lives, cast far out to sea. Mithila lies ahead.",3600.)
+			w.say("Vishvamitra","At Siddhashrama I must keep silence. Guard the fire with your brother.",8.2)
 
 func windup() -> float:
 	if w.leg==0:return 1.43
-	if protect:return 1.51
-	return 1.2
+	return (1.51 if protect else 1.2)*(1.5 if patient else 1.)
+
+func charge_warning() -> float:
+	return 1.54 if patient else 1.01
 
 func ring() -> void:
 	if w.phase!="string":return
@@ -132,6 +140,7 @@ func echo(side:int) -> Vector3:
 	return Vector3(side*5.48,2.06,48.13+absf(side)*1.2)
 
 func throw() -> void:
+	if w.leg>0:counters.throws+=1
 	var p:Vector3=w.hero.position+Vector3.UP*1.1
 	var start:Vector3=w.clearing.hand()
 	if w.leg==0:p=w.place(w.paths.SAPLING)+Vector3.UP*1.07
@@ -156,6 +165,8 @@ func open_window(clean:bool) -> void:
 		if w.leg==3:w.clearing.sound_step(lane)
 
 func damage(message:String) -> void:
+	cause=message
+	w.cancel_draw()
 	hp-=1
 	counters.hits+=1
 	w.hurt_at=w.clock
@@ -163,7 +174,6 @@ func damage(message:String) -> void:
 	w.toast(message,1.65)
 	protect=false
 	if hp<=0:
-		w.cancel_draw()
 		w.flight.clear()
 		w.hero.stop()
 		retries+=1
@@ -172,6 +182,7 @@ func damage(message:String) -> void:
 
 func land_stone(result:String,point:Vector3) -> void:
 	w.flight.end_stone()
+	w.flight.marks.leave_rock(point,w.flight.impact-w.flight.origin)
 	w.clearing.scatter(point)
 	w.fx("stone-step",-5.,.63)
 	match result:
@@ -184,10 +195,10 @@ func land_stone(result:String,point:Vector3) -> void:
 			w.clearing.chop(false)
 			w.toast("The split tree has one hit left." if w.paths.remaining>0 else "The tree has fallen. The path is clear.",1.42)
 			open_window(false)
-		"hit":damage("Move after release, or shoot the flying stone.")
+		"hit":damage("A stone hit you. Move after release or shoot it in flight.")
 		"friend":
 			w.clearing.brace_until=w.clock+1.07
-			damage("Intercept the stone aimed at Lakshmana.")
+			damage("The stone struck Lakshmana. Intercept the next one.")
 		"dodge":
 			counters.dodges+=1
 			open_window(false)
@@ -195,6 +206,9 @@ func land_stone(result:String,point:Vector3) -> void:
 func land_arrow(kind:String,point:Vector3) -> void:
 	if w.phase=="down":return
 	match kind:
+		"rain":
+			w.shower.answer(w,point)
+			return
 		"stone":
 			if w.phase=="flight" and w.flight.elapsed>=.0:
 				counters.intercepts+=1
@@ -266,6 +280,9 @@ func tick(dt:float) -> void:
 	age+=dt
 	w.acting_clock=age
 	w.flight.fly(dt)
+	if w.shower.active:
+		w.shower.tick(w,dt)
+		return
 	match w.phase:
 		"approach":
 			if w.hero.position.z<w.paths.SHOOTING_LINE:
@@ -299,7 +316,7 @@ func tick(dt:float) -> void:
 		"listen":
 			if age>=(.41 if feint else 1.07):warning()
 		"rush_cue":
-			if age>=1.01:
+			if age>=charge_warning():
 				w.fx("promise-tumble",-8.,.8)
 				set_phase("charge")
 		"charge":

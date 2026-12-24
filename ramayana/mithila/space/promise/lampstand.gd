@@ -40,8 +40,8 @@ func metal(ceremony)->ArrayMesh:
 func flames(ceremony)->ArrayMesh:
 	var tool:=SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	ceremony.profile(tool,[Vector2(.006,.039),Vector2(.017,.06),Vector2(.013,.086),
-		Vector2(.001,.152)],1.,false)
+	ceremony.profile(tool,[Vector2(.007,.039),Vector2(.018,.049),Vector2(.022,.066),Vector2(.021,.077),
+		Vector2(.016,.095),Vector2(.01,.11),Vector2(.003,.133)],1.,false)
 	tool.index()
 	return tool.commit()
 

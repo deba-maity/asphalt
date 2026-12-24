@@ -173,7 +173,7 @@ func district()->void:
 			g.draw_circle(point,9.,PALE)
 			g.draw_circle(point,6.,Color("ac4c2e"))
 			g.draw_circle(point,2.,PALE)
-		point_name("Mithila gate",0,-76,false)
+		point_name("Mithila gate",w.rows[-1].x,w.rows[-1].z,false,-9.)
 		point_name("North ford",-22,-55,true,22.)
 		point_name("Moving target",31,-23,false)
 		point_name("Sluice",31,9,false)
@@ -181,11 +181,12 @@ func district()->void:
 		point_name("Stones",33,32,false)
 		point_name("Bow range",0,78,true,-12.)
 	elif w.area=="court":
-		point_name("Janaka’s hall",0,-77,false)
-		point_name("Blue pennant",-44,48,true)
+		point_name("Janaka’s hall",w.rows[-1].x,w.rows[-1].z,false)
+		point_name("Blue pennant",w.rows[1].x,w.rows[1].z,true)
 		point_name("Royal pools",0,65,false)
 	else:
-		point_name("Garden gate",-22,-72,true)
+		if w.area=="city":point_name("Garden gate",w.rows[-1].x,w.rows[-1].z,true)
+		else:point_name("Garden gate",-22,-72,true)
 		point_name("Palace",0,-74,false)
 		point_name("Market",-44,48,true)
 		point_name("South gate",0,72,false)
@@ -215,7 +216,7 @@ func draw(guide)->void:
 	region()
 	g.text_ink("CURRENT AREA",Vector2(46,590),16,g.MINT,460)
 	g.text_ink(w.page_name(),Vector2(46,625),26,g.CREAM,575,false,true)
-	var task:String=w.target.action if w.options.size()==1 else "Cross by pontoon or stepping stones"
+	var task:String=w.target.action if w.options.size()==1 else w.target.get("fork","Cross by pontoon or stepping stones")
 	g.diamond(Vector2(55,656),9.,g.GOLD)
 	g.text_ink(task,Vector2(79,663),20,g.CREAM,530)
 	district()

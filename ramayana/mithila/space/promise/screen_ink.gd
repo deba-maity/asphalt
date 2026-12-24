@@ -49,11 +49,11 @@ static func heading(g:Control,words:String,alpha:=1.) -> void:
 static func line(g:Control,nameplate:String,words:String,width:float,cinema:bool) -> void:
 	var mid:=g.size.x*.5
 	var face:=ThemeDB.fallback_font
-	var pixels:=24 if g.walk.touch else 23
+	var pixels:=30 if g.walk.director.profile.large_text else 24 if g.walk.touch else 23
 	var span:=width-26.
 	var height:=face.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_CENTER,span,pixels).y
 	var top:=g.size.y-85.-height
-	var origin:=Vector2(mid-span*.5,top+57.)
+	var origin:=Vector2(mid-span*.5,top+59. if pixels>25 else top+57.)
 	# Natural falloff from the lower edge leaves the centre unobstructed.
 	wash(g,Rect2(0,top-52.,g.size.x,g.size.y-top+52.),Color("040a0be6"),false,true)
 	if cinema:

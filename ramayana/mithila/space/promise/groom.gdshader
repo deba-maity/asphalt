@@ -17,6 +17,7 @@ uniform float grey=0.;
 // Head-local length, flare and colour. Preserve the animated lip roots.
 uniform vec3 beard_cut=vec3(0.);
 uniform float silver_body=0.;
+uniform vec3 court_silver=vec3(0.);
 varying vec3 surface;
 varying vec3 along;
 varying vec3 sight;
@@ -55,15 +56,47 @@ void vertex(){
 		float jaw=1.-smoothstep(.0,.074,abs(VERTEX.x));
 		float shadow=1.-smoothstep(.068,.105,VERTEX.z);
 		falloff=vec3(under,jaw,shadow);
-		// A low-frequency lobe follows the volume of the whole beard.
-		// This gives the deepest locks skylight even when individual
-		// fibres fall below one pixel. Keep the lip and brow hair dark.
-		vec3 roundness=vec3(VERTEX.x*18.,-.22,(VERTEX.z-.052)*17.);
-		vec3 up=normalize(MODEL_NORMAL_MATRIX*normalize(roundness));
-		float broad=.78+.21*dot(up,vec3(-.47,.69,.55));
-		float body=k>=1 && k<=3 ? 1. : (k==0?.146*long_hair:.17);
-		float lining=1.-.34*shadow;
-		silver_fill=vec2(broad*mix(lining,1.26,coils),body+.48*coils);
+		if(court_silver.x>.0){
+			// The reflected sky turns around whole curls, even when a
+			// strand becomes smaller than a pixel. The fine lobes still
+			// follow the actual direction of each hair in fragment().
+			bool beard=k>=1 && k<=3;
+			bool brow=k==6 || k==7;
+			float crown=smoothstep(.12,.205,VERTEX.y);
+			vec3 bend=vec3(VERTEX.x*15.,.09-.72*fall,max(.21,(VERTEX.z-.052)*14.));
+			if(k==0){
+				bend=vec3(VERTEX.x*13.,.08+.56*crown,(VERTEX.z-.01)*11.);
+			}
+			vec3 hull=normalize(MODEL_NORMAL_MATRIX*bend);
+			float sky=.803+.257*dot(hull,vec3(-.46,.72,.55));
+			float phase=VERTEX.x*183.+1.61*sin(77.*VERTEX.y+.87*sin(VERTEX.x*69.));
+			float ripple=.938+.101*cos(phase)+.051*sin(phase*2.34+VERTEX.y*65.);
+			float lining=.931+.069*smoothstep(.54,.99,COLOR.g);
+			float silver=court_silver.z;
+			float weight=brow?.68:.53;
+			if(beard){
+				silver=court_silver.x;
+				lining*=1.-.16*shadow;
+				weight=.864;
+			}else if(k==0){
+				silver=court_silver.y*(1.-.09*crown);
+				weight=.664-.048*crown;
+				// Follow the horizontal turns of the sage's high knot.
+				// Keep the underside of each turn and its binding dark.
+				float turn=VERTEX.y*352.-1.39*sin(VERTEX.z*82.+VERTEX.x*64.);
+				float coil=coils*smoothstep(.39,.83,COLOR.g);
+				silver*=1.+coil*(.251+.099*cos(turn));
+				weight+=.107*coil;
+			}
+			silver_fill=vec2(sky*silver*ripple*lining,weight);
+		}else{
+			vec3 roundness=vec3(VERTEX.x*18.,-.22,(VERTEX.z-.052)*17.);
+			vec3 up=normalize(MODEL_NORMAL_MATRIX*normalize(roundness));
+			float broad=.78+.21*dot(up,vec3(-.47,.69,.55));
+			float body=k>=1 && k<=3 ? 1. : (k==0?.146*long_hair:.17);
+			float lining=1.-.34*shadow;
+			silver_fill=vec2(broad*mix(lining,1.26,coils),body+.48*coils);
+		}
 	}
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	surface=MODEL_NORMAL_MATRIX*NORMAL;
@@ -140,7 +173,15 @@ void fragment(){
 	float shadow=1.-smoothstep(.041,.572,COLOR.g);
 	base*=mix(vec3(1.),vec3(.735,.79,.843),shadow*silver);
 	vec3 light=tint*(base*ambient*detail+gloss*veil)*veil;
-	if(silver_body>.0){
+	if(court_silver.x>.0){
+		// Warm skin bounce near the root merges with the silver tips.
+		// Keep the broad light independent of individual card normals.
+		vec3 colour=mix(vec3(1.,.841,.732),vec3(.983,.946,.889),silver);
+		vec3 bounce=mix(vec3(.95,.954,.953),vec3(.85,.672,.519),sunset);
+		float thread_light=.915+.104*melanin+.08*sample_hair.r;
+		vec3 mass=colour*mix(bounce,tint,.32)*silver_fill.x*thread_light;
+		light=mix(light,mass,silver_fill.y);
+	}else if(silver_body>.0){
 		float wave=.9+.12*melanin+.06*sample_hair.r;
 		vec3 diffuse=vec3(.921,.912,.877)*silver_fill.x*wave*silver_body;
 		// Warm bounce in the royal torchlight, pale sky on the road.

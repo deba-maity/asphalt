@@ -9,12 +9,16 @@ var effects := {}
 var pointer := 0
 var bed_volume := -11.0
 var speech := AudioStreamPlayer.new()
+var dialogue_mode := speech.playback_type
 var current_line := ""
+var sample_start_usec := -1
+var sample_pause_usec := -1
 var performances := {}
 var duck := 0.
 
 func _ready() -> void:
 	add_child(speech)
+	dialogue_mode=speech.playback_type
 	speech.finished.connect(finish_line)
 	set_process(false)
 
@@ -67,6 +71,15 @@ func line_seconds(id: String,preferred: float) -> float:
 	prepare_audio()
 	return maxf(preferred,float(performances.get(id,{}).get("seconds",0.))+.38)
 
+# Godot's Web sample position reporter stays reset for the first second,
+# even as the browser plays the voice. Keep speakers and listeners on the
+# same clock from play() through the last syllable, excluding menu time.
+func dialogue_seconds(fallback:float) -> float:
+	if sample_start_usec>=0:
+		var now:=sample_pause_usec if sample_pause_usec>=0 else Time.get_ticks_usec()
+		return minf((now-sample_start_usec)*.000001,speech.stream.get_length())
+	return speech.get_playback_position() if speech.playing else fallback
+
 func speak(id: String) -> void:
 	prepare_audio()
 	if current_line==id and speech.playing: return
@@ -75,13 +88,23 @@ func speak(id: String) -> void:
 	speech.stream=load("res://voices/"+id+".ogg") as AudioStream
 	if speech.stream:
 		current_line=id
+		# Decode Rama's and Sita's short lines once on the web audio thread. The web
+		# stream mixer can underrun when a close-up takes longer than its
+		# audio buffer, stretching the recorded syllables out of time.
+		if OS.has_feature("web") and str(performances[id].get("speaker","")).to_lower() in ["rama","sita"]:
+			speech.playback_type=AudioServer.PLAYBACK_TYPE_SAMPLE
 		speech.volume_db=-1.0
 		speech.play()
+		if OS.has_feature("web") and speech.playback_type==AudioServer.PLAYBACK_TYPE_SAMPLE:
+			sample_start_usec=Time.get_ticks_usec()
 		set_process(true)
 
 func finish_line() -> void:
+	sample_start_usec=-1
+	sample_pause_usec=-1
 	speech.stop()
 	speech.stream=null
+	if speech.playback_type!=dialogue_mode:speech.playback_type=dialogue_mode
 	current_line=""
 
 func effect(id: String, db: float=-8., pitch: float=1.) -> void:
@@ -96,8 +119,17 @@ func effect(id: String, db: float=-8., pitch: float=1.) -> void:
 	p.pitch_scale=pitch
 	p.play()
 
-func suspend(flag: bool) -> void:
+func pause_dialogue(flag: bool) -> void:
+	if sample_start_usec>=0:
+		if flag and sample_pause_usec<0:
+			sample_pause_usec=Time.get_ticks_usec()
+		elif not flag and sample_pause_usec>=0:
+			sample_start_usec+=Time.get_ticks_usec()-sample_pause_usec
+			sample_pause_usec=-1
 	speech.stream_paused=flag
+
+func suspend(flag: bool) -> void:
+	pause_dialogue(flag)
 	for p in beds: p.stream_paused=flag
 	for p in sfx: p.stream_paused=flag
 

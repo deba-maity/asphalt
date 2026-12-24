@@ -17,7 +17,7 @@ varying flat vec4 feet;
 
 void vertex(){
 	// Match the phase of the visible guest, including holds at either end.
-	float seed=INSTANCE_CUSTOM.b;
+	float seed=fract(INSTANCE_CUSTOM.b);
 	float now=local_time(house_clock,seed);
 	int task=int(floor(INSTANCE_CUSTOM.g*7.+.5));
 	float t=3.*work_cycle(now,solemn,seed,COLOR.g,cos(COLOR.r*6.283185),anticipation(recollection,seed),task,COLOR.b);
@@ -34,7 +34,7 @@ void vertex(){
 	vec3 to_guest=MODEL_MATRIX[3].xyz+vec3(.0,1.278,.0)-CAMERA_POSITION_WORLD;
 	float forward=dot(to_guest,-INV_VIEW_MATRIX[2].xyz);
 	vec3 side=to_guest+INV_VIEW_MATRIX[2].xyz*forward;
-	if(length(to_guest)<.69||(directed&&forward<3.24&&forward>-.2&&length(side)<.80))VERTEX=vec3(.0);
+	if(length(to_guest)<.69||(directed&&INSTANCE_CUSTOM.b<1.099&&forward<3.24&&forward>-.2&&length(side)<.80))VERTEX=vec3(.0);
 }
 
 void fragment() {

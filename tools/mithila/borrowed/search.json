@@ -1,0 +1,595 @@
+{
+  "areas": {
+    "southern": {
+      "name": "The southern party",
+      "map": "ridge",
+      "start": [
+        0,
+        32,
+        3.141592653589793
+      ],
+      "lead": "mother",
+      "music": "gold-between-trees",
+      "dusk": 0.257,
+      "cast": [
+        "mother"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          32,
+          "The high stone"
+        ],
+        [
+          -3,
+          17,
+          "The broken pass"
+        ],
+        [
+          1,
+          -1,
+          "A path below"
+        ],
+        [
+          0,
+          -17,
+          "The far lip"
+        ],
+        [
+          3,
+          -37,
+          "Birds in the heat"
+        ],
+        [
+          3,
+          -26,
+          "Two voices in the gullies"
+        ],
+        [
+          3,
+          -33,
+          "The dust rolls in"
+        ]
+      ],
+      "clearings": [
+        [
+          -19,
+          -59,
+          38,
+          99
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 32,
+          "title": "The high stone",
+          "action": "Scout the dry valley as Hanuman",
+          "verb": "Continue",
+          "task": "search_scout",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 10
+        },
+        {
+          "x": -3,
+          "z": 17,
+          "title": "The broken pass",
+          "action": "Bring the others across the ravine",
+          "verb": "Continue",
+          "task": "search_crossing",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 20
+        },
+        {
+          "x": 1,
+          "z": -1,
+          "title": "A path below",
+          "action": "Guide Angada by the landmarks",
+          "verb": "Continue",
+          "task": "search_signals",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -17,
+          "title": "The far lip",
+          "action": "Bring the party back together",
+          "verb": "Continue",
+          "task": "search_vine",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 40
+        },
+        {
+          "x": 3,
+          "z": -26,
+          "title": "Two voices in the gullies",
+          "action": "Track the missing scouts and free them both",
+          "verb": "Continue",
+          "task": "search_gullies",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 43,
+          "script": "search_gullies"
+        },
+        {
+          "x": 3,
+          "z": -33,
+          "title": "The dust rolls in",
+          "action": "Bring everyone to the shelter of the two stones",
+          "verb": "Continue",
+          "task": "search_wash",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 47,
+          "script": "search_wash"
+        },
+        {
+          "x": 3,
+          "z": -37,
+          "title": "Birds in the heat",
+          "action": "Find a sign of water",
+          "verb": "Continue",
+          "task": "search_wings",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 50,
+          "hide_end": true
+        }
+      ]
+    },
+    "darkcave": {
+      "name": "Beneath the Vindhyas",
+      "map": "ridge",
+      "start": [
+        0,
+        24,
+        3.141592653589793
+      ],
+      "lead": "mother",
+      "music": "",
+      "dusk": 0.81,
+      "cast": [
+        "mother"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          24,
+          "In the dark"
+        ],
+        [
+          0,
+          7,
+          "Returning sounds"
+        ],
+        [
+          0,
+          -14,
+          "The sunken ledge"
+        ],
+        [
+          0,
+          -36,
+          "Beyond the mist"
+        ],
+        [
+          0,
+          -3,
+          "The drowned floor"
+        ]
+      ],
+      "clearings": [
+        [
+          -17,
+          -68,
+          34,
+          104
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 24,
+          "title": "In the dark",
+          "action": "Choose the order of the line and keep close",
+          "verb": "Continue",
+          "task": "search_chain",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": 7,
+          "title": "Returning sounds",
+          "action": "Follow the long echo through the stone",
+          "verb": "Continue",
+          "task": "search_echo",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -3,
+          "title": "The drowned floor",
+          "action": "Sound out the submerged stones under the pool",
+          "verb": "Continue",
+          "task": "search_soundings",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 25,
+          "script": "search_soundings"
+        },
+        {
+          "x": 0,
+          "z": -14,
+          "title": "The sunken ledge",
+          "action": "Find where the water crosses the path",
+          "verb": "Continue",
+          "task": "search_rift",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -36,
+          "title": "Beyond the mist",
+          "action": "Lead the party out of the darkness",
+          "verb": "Continue",
+          "task": "search_lamps",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 40,
+          "hide_end": true
+        }
+      ]
+    },
+    "goldengrove": {
+      "name": "The grove of Hema",
+      "map": "ridge",
+      "start": [
+        0,
+        22,
+        3.141592653589793
+      ],
+      "lead": "mother",
+      "music": "river-road",
+      "dusk": 0.164,
+      "cast": [
+        "mother"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          22,
+          "A light underground"
+        ],
+        [
+          4,
+          8,
+          "Water and fruit"
+        ],
+        [
+          0,
+          -8,
+          "A month has passed"
+        ],
+        [
+          0,
+          -20,
+          "Closed eyes"
+        ]
+      ],
+      "clearings": [
+        [
+          -18,
+          -50,
+          36,
+          87
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 22,
+          "title": "A light underground",
+          "action": "Find the keeper of the grove",
+          "verb": "Continue",
+          "task": "search_sanctuary",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 10
+        },
+        {
+          "x": 4,
+          "z": 8,
+          "title": "Water and fruit",
+          "action": "Share Swayamprabha’s hospitality",
+          "verb": "Continue",
+          "task": "search_rest",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -8,
+          "title": "A month has passed",
+          "action": "Tell her why you entered the cave",
+          "verb": "Continue",
+          "task": "search_errand",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -20,
+          "title": "Closed eyes",
+          "action": "Gather everyone before the crossing",
+          "verb": "Continue",
+          "task": "search_eyes",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 40,
+          "hide_end": true
+        }
+      ]
+    },
+    "saltcliff": {
+      "name": "The southern sea",
+      "map": "ridge",
+      "start": [
+        -25,
+        27,
+        3.141592653589793
+      ],
+      "lead": "mother",
+      "music": "",
+      "dusk": 0.384,
+      "cast": [
+        "mother"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -25,
+          27,
+          "On the headland"
+        ],
+        [
+          -25,
+          35,
+          "The prince’s fear"
+        ]
+      ],
+      "clearings": [
+        [
+          -45,
+          16,
+          41,
+          27
+        ]
+      ],
+      "legs": [
+        {
+          "x": -25,
+          "z": 27,
+          "title": "On the headland",
+          "action": "Find both companions in the salt mist",
+          "verb": "Continue",
+          "task": "search_shore",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 10
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "The prince’s fear",
+          "action": "Stay with Angada above the sea",
+          "verb": "Continue",
+          "task": "search_counsel",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 20,
+          "hide_end": true
+        }
+      ]
+    }
+  },
+  "lines": {
+    "vi_south": [
+      ["Angada", "We searched every ridge as my uncle ordered. There’s no sign of Sita. Even the riverbed is dry.", "vi-south-0", 5.59, "grief"],
+      ["Jambavan", "A party can vanish in these gullies. Hanuman, see what lies beyond the high stone.", "vi-south-1", 4.87, "look"],
+      ["Hanuman", "If I find a way you cannot take, I’ll find a second one.", "vi-south-2", 3.44, "assure"]
+    ],
+    "vi_ridge": [
+      ["Hanuman", "The fig on the high shelf has red fruit. Two white stones stand below it.", "vi-ridge-0", 4.38, "show"],
+      ["Angada", "Two paths, then. Show us which you want.", "vi-ridge-1", 2.56, "look"]
+    ],
+    "vi_long": [
+      ["Jambavan", "Those white stones are close enough for us to cross together.", "vi-long-0", 3.72, "look"],
+      ["Angada", "The shelf narrows after the second one. Keep me in sight.", "vi-long-1", 3.5, "warn"]
+    ],
+    "vi_short": [
+      ["Hanuman", "I can clear the gap beneath the fig. Wait for my signal before you follow.", "vi-short-0", 4.43, "show"],
+      ["Jambavan", "I can see a lower shelf. I will take Angada that way.", "vi-short-1", 3.28, "look"]
+    ],
+    "vi_split": [
+      ["Angada", "Hanuman! The wall has cut us off. We can’t see beyond the next turn.", "vi-split-0", 4.1, "warn"],
+      ["Hanuman", "I can see the whole path. Look up when I raise my hand.", "vi-split-1", 3.39, "assure"]
+    ],
+    "vi_call": [
+      ["Jambavan", "The last foothold gave way beneath us.", "vi-call-0", 2.45, "warn"],
+      ["Hanuman", "Hold on to the roots. I’ll lower a vine.", "vi-call-1", 2.56, "show"]
+    ],
+    "vi_dry": [
+      ["Angada", "My throat is so dry I can scarcely speak.", "vi-dry-0", 2.62, "grief"],
+      ["Jambavan", "The birds have finished feeding. Why are they still coming out of the rock?", "vi-dry-1", 4.49, "look"]
+    ],
+    "vi_wet": [
+      ["Hanuman", "Water on their wings. And green leaves among those dry roots.", "vi-wet-0", 3.72, "show"],
+      ["Angada", "We go in together. If the light fails, take the hand in front of you.", "vi-wet-1", 4.16, "resolve"]
+    ],
+    "vi_black": [
+      ["Jambavan", "Stone underfoot. I can no longer see the branches above the entrance.", "vi-black-0", 4.16, "warn"],
+      ["Hanuman", "Keep the line short. When we reach a bend, call to the one behind you.", "vi-black-1", 4.21, "show"]
+    ],
+    "vi_cavevoice": [
+      ["Angada", "Our footsteps came back from the left almost before we moved.", "vi-cavevoice-0", 3.72, "look"],
+      ["Jambavan", "Test the passages. A longer answer means room ahead.", "vi-cavevoice-1", 3.22, "show"]
+    ],
+    "vi_flow": [
+      ["Hanuman", "The floor drops away here. Feel how cold the water is.", "vi-flow-0", 3.33, "warn"],
+      ["Jambavan", "It runs over a shelf. Watch where the white foam goes.", "vi-flow-1", 3.33, "show"]
+    ],
+    "vi_lamps": [
+      ["Angada", "Is that daylight?", "vi-lamps-0", 1.33, "look"],
+      ["Hanuman", "The glimmer moves when we move. Something shines under the water.", "vi-lamps-1", 3.94, "look"]
+    ],
+    "vi_gold": [
+      ["Jambavan", "Golden leaves. Golden fish. And somewhere above us, a mountain of solid stone.", "vi-gold-0", 4.65, "look"],
+      ["Angada", "Someone is sitting beneath that tree.", "vi-gold-1", 2.4, "warn"]
+    ],
+    "vi_host": [
+      ["Hanuman", "Lady, we followed the birds here looking for water. May we rest?", "vi-host-0", 3.88, "bow"],
+      ["Swayamprabha", "Drink first. There is fruit beside the pool. Bring your friends.", "vi-host-1", 3.88, "welcome"]
+    ],
+    "vi_kept": [
+      ["Swayamprabha", "Maya made this place. I care for it for my friend Hema. My name is Swayamprabha.", "vi-kept-0", 4.76, "recall"],
+      ["Swayamprabha", "Now tell me what brought you so far underground.", "vi-kept-1", 3, "ask"]
+    ],
+    "vi_lost": [
+      ["Hanuman", "Ravana carried Sita away. Rama trusted me with his ring so she would know who sent me.", "vi-lost-0", 5.09, "grief"],
+      ["Swayamprabha", "How long have you been looking for her?", "vi-lost-1", 2.51, "ask"]
+    ],
+    "vi_sent": [
+      ["Angada", "Sugriva sent our party south. He allowed us one month to find Sita.", "vi-sent-0", 4.05, "recall"],
+      ["Hanuman", "We spent what remained of it looking for a way through this mountain.", "vi-sent-1", 4.16, "grief"]
+    ],
+    "vi_aid": [
+      ["Hanuman", "We cannot find the road back. Can you help us leave?", "vi-aid-0", 3.22, "ask"],
+      ["Swayamprabha", "Those who enter cannot walk out again. I can bring you through. Gather everyone close.", "vi-aid-1", 5.09, "assure"]
+    ],
+    "vi_blind": [
+      ["Swayamprabha", "Close your eyes. Keep them closed until you feel the wind.", "vi-blind-0", 3.55, "show"]
+    ],
+    "vi_sea": [
+      ["Hanuman", "Salt on the wind. The sea!", "vi-sea-0", 1.79, "look"],
+      ["Jambavan", "Call to the others. The edge is near.", "vi-sea-1", 2.4, "warn"]
+    ],
+    "vi_angada": [
+      ["Angada", "We were given a month. What am I to tell Sugriva now?", "vi-angada-0", 3.28, "grief"],
+      ["Angada", "Rama made me heir. I do not know if my uncle ever wanted me there.", "vi-angada-1", 3.99, "grief"]
+    ],
+    "vi_hope": [
+      ["Hanuman", "Your uncle listens to your mother. He knows what he owes your father. Go home and speak to him.", "vi-hope-0", 5.59, "assure"],
+      ["Angada", "I led them here. I cannot go back with nothing.", "vi-hope-1", 2.95, "grief"]
+    ],
+    "vi_kin": [
+      ["Jambavan", "Look around you, Angada. We chose to follow you. You have brought us all this far.", "vi-kin-0", 4.87, "assure"],
+      ["Angada", "Then sit with me a little while. I am afraid to go home.", "vi-kin-1", 3.44, "grief"]
+    ],
+    "vi_fast": [
+      ["Angada", "If I cannot keep my word, I will stay here and fast.", "vi-fast-0", 3.22, "grief"],
+      ["Hanuman", "Think of Jatayu. He gave everything trying to stop Ravana.", "vi-fast-1", 3.55, "grief"]
+    ],
+    "vi_lostvoices": [
+      ["Angada", "I’ve counted twice. Nila and Mainda are still out there.", "vi-lostvoices-0", 3.75, "grief"],
+      ["Jambavan", "The river has left three beds in the rock. Even a whisper carries down them.", "vi-lostvoices-1", 4.71, "look"],
+      ["Hanuman", "I’ll take one of you with me. The other can watch the mouth of the valley.", "vi-lostvoices-2", 4.61, "assure"]
+    ],
+    "vi_foundvoices": [
+      ["Nila", "We walked the other bank to find water for the party. There wasn’t a drop.", "vi-foundvoices-0", 4.61, "look"],
+      ["Mainda", "From the shelf I saw a cloud rising over the wash. It was dust.", "vi-foundvoices-1", 4.09, "grief"]
+    ],
+    "vi_sand": [
+      ["Angada", "There are two white stones at each bend. We can shelter behind them.", "vi-sand-0", 4.33, "look"],
+      ["Nila", "A short run between the rocks, if the air stays clear.", "vi-sand-1", 3.65, "look"],
+      ["Mainda", "Or take the longer way. The trees stood firm in the last gust.", "vi-sand-2", 4.04, "look"]
+    ],
+    "vi_endwash": [
+      ["Hanuman", "There are birds beyond the next rise. Stay in the lee of these stones while I look.", "vi-endwash-0", 5.05, "look"]
+    ],
+    "vi_beneath": [
+      ["Hanuman", "Here the rock runs under water. I can feel a flat stone under my heel.", "vi-beneath-0", 4.42, "look"],
+      ["Jambavan", "Strike it. The others will send back a ring if they are close. Bubbles mean a drop.", "vi-beneath-1", 5.05, "look"],
+      ["Angada", "We’ll tread exactly where you tread.", "vi-beneath-2", 2.79, "look"]
+    ]
+  },
+  "sources": {
+    "scout crossing signals vine": [
+      "Kishkindha 48–49",
+      "The dry search and Angada’s encouragement frame an original ravine crossing. Landmarks, route choices and rescue are gameplay inventions."
+    ],
+    "wings chain echo rift lamps": [
+      "Kishkindha 50",
+      "Wet birds, green growth, the darkness and the searchers holding together come from the episode. The cavern paths, echoes and ledges are invented."
+    ],
+    "sanctuary rest errand eyes": [
+      "Kishkindha 51–52",
+      "Maya built the hidden grove and Swayamprabha tends it for Hema. Sharing food, reporting the journey and closing the party’s eyes precede her intervention. The order of assistance is interactive."
+    ],
+    "shore counsel": [
+      "Kishkindha 52–55",
+      "The group reaches the sea after the deadline. The reunion on the headland is an adaptation. Angada’s decision and the party’s fears lead to Sampati."
+    ],
+    "index": "https://www.valmikiramayan.net/kish/kishkindha_contents.htm",
+    "gullies": "An invented search inside the dry valley. Nila and Mainda’s detour and the forked tributaries develop the party’s search and difficulty finding water.",
+    "wash": [
+      "Kishkindha 50",
+      "The dry wash, gust fronts and optional shelters are a gameplay invention before the sight of the birds."
+    ],
+    "soundings": [
+      "Kishkindha 50",
+      "The two submerged crossings are an invented traversal within the dark cave."
+    ]
+  }
+}

@@ -166,7 +166,7 @@ func prompt() -> String:
 func help(touch:bool) -> String:
 	if count==3:return "A level pair and a ridge. Bring them to the cottage."
 	if chosen[cursor]:return "Choose another piece or put this one back."
-	if count==0:return "Tap the longest straight pole for the ridge." if touch else "A / D to compare. Save the longest straight pole."
+	if count==0:return "Tap the longest straight pole for the ridge." if touch else "%s to compare. Save the longest straight pole."%w.steer_keys()
 	if count==1:return "Select a post with a fork to hold the lintel."
 	return "Find a second fork that holds the beam level."
 
@@ -280,7 +280,7 @@ func overlay(g,a) -> void:
 	if not a.w.touch:
 		var mid:=Vector2(g.size.x*.5,g.size.y-67.)
 		g.strip(Rect2(mid-Vector2(123.,27.),Vector2(246.,51.)))
-		g.text_ink("A / D    Compare",mid+Vector2(.0,6.),17,g.CREAM,229.,true)
+		g.text_ink("%s    Compare"%w.steer_keys(),mid+Vector2(.0,6.),17,g.CREAM,229.,true)
 
 func clear(_w) -> void:
 	pile.queue_free()

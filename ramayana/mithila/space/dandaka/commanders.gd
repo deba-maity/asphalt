@@ -33,6 +33,7 @@ var flash:MultiMesh
 var embers:MultiMeshInstance3D
 var spark:=-1.
 var drop_at:=Transform3D.IDENTITY
+var ground=preload("res://mithila/space/dandaka/entangle.gd").new()
 
 func setup(a) -> void:
 	w=a.w
@@ -54,16 +55,17 @@ func setup(a) -> void:
 	embers.custom_aabb=AABB(Vector3(-2.,-2.,-2.),Vector3(4.,4.,4.))
 
 func reset(a) -> void:
-	for i in 3:
+	ground.reset(a)
+	for i in range(a.count,3):
 		var actor=actors[i]
 		actor.position=a.base+POST[i]
 		actor.rotation=Vector3.ZERO
 		actor.show()
 		gear[i].weapon.show()
 		if gear[i].shield:gear[i].shield.show()
-	a.enemy.enemy=actors[0]
-	index=0
-	hits=0
+	index=a.count
+	a.enemy.enemy=actors[index]
+	hits=index
 	armed=true
 	embers.hide()
 	spark=-1.
@@ -76,6 +78,7 @@ func start(next:String) -> void:
 	attack=.0
 	if phase=="closing":
 		aim=w.hero.position
+		ground.locked=false
 		cue=false
 		released=false
 		fired=""
@@ -105,6 +108,8 @@ func prompt() -> String:
 	return "Shoot"
 
 func advice(a) -> String:
+	var option:String=ground.hint(self)
+	if not option.is_empty():return option
 	if phase=="closing":
 		return ["Watch the trident. Shoot the shaft or roll as it flies.",
 			"Step to either side of his shield or roll past his sword.",
@@ -169,6 +174,7 @@ func stagger(a,parried:bool) -> void:
 	origin=actors[index].position
 	drop_at=gear[index].weapon.global_transform
 	if gear[index].shield:shield_pose=gear[index].shield.global_transform
+	if index==1 and parried:ground.cast_off(self)
 	start("deflect")
 	if index==0 or parried and index==2:armed=false
 
@@ -184,12 +190,16 @@ func motion(a,dt:float) -> void:
 	if a.w.hero.rolling or phase in ["closing","windup","open","recover"]:
 		a.motion(dt)
 	var delta:Vector3=w.hero.position-actors[index].position
+	delta.y=.0
 	if delta.length()<1.483:
 		if delta.length()<.1:delta=Vector3.BACK
-		w.hero.position=actors[index].position+delta.normalized()*1.483
+		var feet:Vector3=actors[index].position+delta.normalized()*1.483
+		feet.y=w.hero.position.y
+		w.hero.position=feet
+		a.keep_ground()
 
 func next(a,dt:float) -> void:
-	timer+=dt
+	timer+=a.warning(dt,attack) if phase=="windup" else dt
 	var hero=w.hero
 	var actor=actors[index]
 	if phase=="closing":
@@ -202,6 +212,7 @@ func next(a,dt:float) -> void:
 		if attack<.395:
 			aim=hero.position
 			target=aim
+		if attack>=.395:ground.locked=ground.tracks(index,target)
 		if attack>=.411 and not cue:
 			w.impact("swing",-10.,1.31 if index==0 else 1.12 if index==1 else .67)
 			cue=true
@@ -212,11 +223,18 @@ func next(a,dt:float) -> void:
 			actor.position=origin+step*lunge
 			if index==2:actor.position.y+=.47*sin(lunge*PI)
 		a.cycle=attack
+		if index==1 and ground.locked and attack>=.732 and not (a.arrow and a.hits):
+			ground.catch_sword(a,self)
+			return
 		if attack>=HIT[index] and not (a.arrow and a.hits):
 			var gap:float=target.distance_to(hero.position)
 			if index==2:sparks(a,target+Vector3.UP*.119,true)
-			if hero.rolling or gap>OUT[index]:
-				stagger(a,false)
+			if a.ward.facing(a) and gap<=OUT[index]:
+				a.ward.block(a)
+			elif hero.rolling or gap>OUT[index]:
+				if index==0:ground.set_line(self)
+				if index==2 and ground.locked:ground.catch_axe(a,self)
+				else:stagger(a,false)
 			else:
 				a.hurt()
 				released=false
@@ -240,6 +258,8 @@ func next(a,dt:float) -> void:
 		actor.rotation.x=-1.431
 		if index==2:
 			phase="finish"
+			w.chosen.hooked_sword=ground.caught
+			w.chosen.held_axe=ground.buried
 			a.finish()
 			return
 		index+=1
@@ -268,10 +288,13 @@ func pose(a,dt:float,instant:=false) -> void:
 			body.position=origin+Vector3(.0,.174,-.504)*fall
 		if phase in ["deflect","open","answer"]:
 			var s:=smoothstep(.0,.46,timer) if phase!="open" else 1.
-			if armed and phase!="answer":hand.arm(dt,a.age,.87,true)
+			if index==0 and ground.stake.is_finite():ground.plant(hand.weapon,drop_at,s)
+			elif index==2 and ground.buried:ground.lodge(hand.weapon,drop_at,actor,s)
+			elif armed and phase!="answer":hand.arm(dt,a.age,.87,true)
 			else:collapse(hand.weapon,drop_at,s,-1.,.0)
 			if hand.shield and (phase=="answer" or countered):
-				collapse(hand.shield,shield_pose,s,1.,.016)
+				if index==1 and ground.disk.is_finite():ground.drop(hand.shield,shield_pose,s)
+				else:collapse(hand.shield,shield_pose,s,1.,.016)
 			continue
 		hand.arm(dt,a.age,attack_time,true)
 		if j==0 and phase=="windup" and attack>.533:
@@ -302,6 +325,7 @@ func tick(a,dt:float) -> void:
 
 func overlay(g,a) -> void:
 	if phase in ["answer","recover"]:return
+	ground.overlay(g,self)
 	var at:Vector2=a.cursor()*g.size
 	var ready:bool=opening() and a.ready()
 	var shade:Color=g.MINT if ready else g.GOLD

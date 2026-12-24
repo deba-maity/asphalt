@@ -19,6 +19,7 @@ var embroidery:MeshInstance3D
 var thread:=Vector3.ZERO
 var pin:=Vector3.ZERO
 var crossed:=false
+var signalled:=false
 var dt:=.0
 var elapsed:=.0
 var sunset:=.0
@@ -29,8 +30,11 @@ var second:=.0
 func build(journey) -> void:
 	w=journey
 	var p=w.props
+	w.district.sward.material.set_shader_parameter("clearing",Vector4(CAMP.x,CAMP.z-1.316,1.569,1.247))
+	column.distance=-7.421
 	column.begin(w,false)
-	for bed in BEDS:p.part("kusa",p.root,CAMP+bed,.0,false)
+	for j in BEDS.size():
+		preload("res://mithila/space/kosala/sedge.gd").scatter(p.root,CAMP+BEDS[j],j==1)
 	thread=CAMP+BEDS[1]+Vector3(.025,.042,-.151)
 	embroidery=p.part("silk_thread",p.root,thread,.08,false)
 	var tree:=p.part("camp_embers",p.root,CAMP+RIVER.EMBERS,.0,false) as MeshInstance3D
@@ -59,18 +63,16 @@ func build(journey) -> void:
 	sunset=w.district.grade.get_shader_parameter("dusk")
 
 func update_leg() -> void:
-	if w.leg>0:
+	if w.leg>0 and not column.held:
 		column.halt()
-		column.distance=4.17
+		column.distance=clampf(float(w.chosen.get("halt_metre",4.17)),-7.421,4.17)
 	if w.leg==3:
 		w.acting.WARDROBE.forest_clothing(w.hero)
 		w.district.grade.set_shader_parameter("dusk",.229)
 
 func stage(scene:String,point:Vector3) -> Vector3:
 	match scene:
-		"shore":
-			column.halt()
-			return SHORE
+		"shore":return SHORE
 		"ingudi":
 			w.district.grade.set_shader_parameter("dusk",.559)
 			w.district.crowd.held=true
@@ -119,8 +121,11 @@ func bed(line:int,f:float) -> void:
 	prince.rotation.y=1.493
 	brother.position=CAMP+BEDS[1]+Vector3(.944,.0,-.015)
 	brother.rotation.y=-1.708
-	b.body(prince).lower(lean,.346+1.48*press-1.574*draw,true,false,.123*press*(1.-draw))
-	b.body(brother).lower(next,.42+1.241*reach-1.104*draw,true,false,.094*reach*(1.-draw))
+	b.body(prince).lower(lean,.316+1.174*press-1.221*draw,true,false,.176*press*(1.-draw))
+	b.body(prince).bend("neck_01",-.339*press*(1.-draw))
+	b.body(prince).bend("Head",-.164*press*(1.-draw))
+	b.body(brother).lower(next,.396+1.066*reach-.912*draw,true,false,.142*reach*(1.-draw))
+	b.body(brother).bend("neck_01",-.316*reach*(1.-draw))
 	pin=CAMP+BEDS[0]+Vector3(-.133,.063,.287-.109*smoothstep(.731,.991,f) if line==1 else .178)
 	first=maxf(first,touch_grass(prince,false,pin,press*(1.-smoothstep(.0,.279,f) if line==3 else 1.)))
 	var fleck:=thread+Vector3(.327,.084,.021)
@@ -170,12 +175,18 @@ func pose(scene:String,line:int,f:float) -> void:
 		"shore":
 			var focus:=smoothstep(.103,.428,f) if line==1 else .0
 			var swivel:=smoothstep(.74,.974,f) if line==1 else .0
+			if signalled:
+				focus=smoothstep(.0,.419,w.tasks.bharata.elapsed) if line==0 else 1.
 			a.bharata.rotation.y=lerp_angle(-1.126,1.298,focus)-2.686*swivel
-			if line==1:
+			if focus>.0:
 				var stop:Vector3=w.props.family.bind_point(a.bharata,"upperarm_r",Vector3(-.121,.149,.426))
 				w.props.hands.touch(a.bharata,false,stop,-a.bharata.global_basis.z.normalized(),Vector3.UP,focus*(1.-swivel),.015)
 				a.bharata.bends.sample()
-		"ingudi":bed(line,f)
+		"ingudi":
+			if w.tasks.mode=="grass" and w.tasks.bharata.responding and w.tasks.bharata.mark==0:
+				bed(1,.243*smoothstep(.0,.66,w.tasks.bharata.elapsed))
+			elif line==1 and w.chosen.get("kusa",false):bed(line,lerpf(.243,1.,f))
+			else:bed(line,f)
 		"fleet":
 			if line==0:w.district.grade.set_shader_parameter("cut",.0)
 			if line==1:

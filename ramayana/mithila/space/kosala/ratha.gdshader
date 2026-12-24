@@ -7,6 +7,7 @@ uniform int section=0; // travelling deck, canopy, wheel
 uniform float dusk=0.;
 uniform vec2 breeze=vec2(0.);
 uniform bool covered=true;
+uniform float broken=0.;
 uniform vec2 riders[4];
 varying vec3 norm;
 varying vec3 eye;
@@ -135,6 +136,17 @@ void fragment(){
 			float centre=(1.-smoothstep(.817,1.271,abs(local.x)))*(1.-smoothstep(1.137,1.672,abs(local.z)));
 			ao*=1.-.334*centre;
 		}
+	}
+	if(broken>.0){
+		// Soot and splinters on the abandoned carts, where the riders
+		// would otherwise cast their moving shadows across the weave.
+		vec2 damage=uv+vec2(.673,.825)*broken;
+		float ash=texture(timber,damage*vec2(.428,.282)).r;
+		float charcoal=smoothstep(.096,.317,ash*.713+grain*.416);
+		vec3 grey=mix(vec3(.142,.108,.091),vec3(.426,.288,.174),charcoal);
+		c=mix(c,grey*(.55+.74*grain),clamp(broken*(1.28-.65*charcoal),.0,1.));
+		gloss*=.108;
+		sheen*=.173;
 	}
 	vec3 day=mix(vec3(.487,.45,.429),vec3(1.254,1.187,1.104),key)+.061*max(n.y,.0);
 	vec3 late=vec3(.439,.408,.53)+key*vec3(.737,.482,.241);

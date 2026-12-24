@@ -1,0 +1,582 @@
+{
+  "areas": {
+    "braceletofwar": {
+      "name": "The charioteer’s bracelet",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.204,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra",
+        "vasishtha"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A king and his driver",
+          "action": "Listen by the road to Lanka",
+          "verb": "Listen",
+          "task": "kings_order",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_order",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A pause in the battle",
+          "action": "Walk with Matali and gather the scattered team",
+          "verb": "Find",
+          "task": "lastfield_team",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The sage at the bank",
+          "action": "Meet Agastya by the river",
+          "verb": "Listen",
+          "task": "kings_agastya",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_agastya",
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Between water and sunrise",
+          "action": "Climb the river bank with Agastya",
+          "verb": "Walk",
+          "task": "lastfield_sun",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The heart of the sun",
+          "action": "Hear the prayer",
+          "verb": "Listen",
+          "task": "kings_sun",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_sun",
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Two roads to the field",
+          "action": "Mark where the returning chariot will pass",
+          "verb": "Mark",
+          "task": "lastfield_tracks",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    },
+    "returningtide": {
+      "name": "Back to the field",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.168,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The dust in the east",
+          "action": "Speak with Matali",
+          "verb": "Speak",
+          "task": "kings_same",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_same",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The racing team",
+          "action": "Take a line across the wheel ruts",
+          "verb": "Guide",
+          "task": "cloudroad_ruts",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Falling shafts",
+          "action": "Turn between the two approaching volleys",
+          "verb": "Dodge",
+          "task": "cloudroad_storm",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The second approach",
+          "action": "Check the king’s charge before he reaches the flank",
+          "verb": "Draw",
+          "task": "golden_charge",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Above the chariots",
+          "action": "Read the signs with Matali",
+          "verb": "Listen",
+          "task": "kings_omens",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_omens",
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Clear of the companies",
+          "action": "Force the fight out onto open ground",
+          "verb": "Ride",
+          "task": "cloudroad_open",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    },
+    "standardsoflanka": {
+      "name": "The two standards",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.235,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Aiming high",
+          "action": "Defend the standard above Matali",
+          "verb": "Defend",
+          "task": "golden_standard",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Side by side",
+          "action": "Hold both chariots abreast",
+          "verb": "Guide",
+          "task": "cloudroad_parallel",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Across the drawbar",
+          "action": "Keep the horses clear of the king’s bow",
+          "verb": "Answer",
+          "task": "trident_reins",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The standard of Lanka",
+          "action": "Strike the fastening when the banner lifts",
+          "verb": "Draw",
+          "task": "golden_banner",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A banner in the dust",
+          "action": "Listen to Ravana",
+          "verb": "Listen",
+          "task": "kings_empty",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_empty",
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Those who lay down their arms",
+          "action": "Let the last companies leave the field",
+          "verb": "Lead",
+          "task": "lastfield_mercy",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "hide_end": true,
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "x_kings_order": [
+      [
+        "Ravana",
+        "Did you think I would be grateful to see the city while I could still fight?",
+        "x-x_kings_order-0",
+        5.19,
+        "warn"
+      ],
+      [
+        "Charioteer",
+        "I have driven you into more battles than your sons ever saw.",
+        "x-x_kings_order-1",
+        4.19,
+        "look"
+      ],
+      [
+        "Charioteer",
+        "It is my duty to read the ground and the horses. Yours too, my king. Even when you cannot tell me to stop.",
+        "x-x_kings_order-2",
+        7.07,
+        "look"
+      ],
+      [
+        "Ravana",
+        "You have served me faithfully. Take this bracelet.",
+        "x-x_kings_order-3",
+        3.57,
+        "look"
+      ],
+      [
+        "Ravana",
+        "Now drive me back.",
+        "x-x_kings_order-4",
+        2.04,
+        "firm"
+      ]
+    ],
+    "x_kings_agastya": [
+      [
+        "Agastya",
+        "Rama, I have watched you fight. Your arms have done all you asked of them.",
+        "x-x_kings_agastya-0",
+        5.07,
+        "look"
+      ],
+      [
+        "Agastya",
+        "Lift your eyes for a moment. The sun shines alike on the road from Lanka and the road from the sea.",
+        "x-x_kings_agastya-1",
+        6.63,
+        "look"
+      ],
+      [
+        "Agastya",
+        "Remember the Aditya Hridaya. Let your mind dwell on the heart of the sun.",
+        "x-x_kings_agastya-2",
+        5,
+        "look"
+      ],
+      [
+        "Rama",
+        "I hear you, revered one.",
+        "x-x_kings_agastya-3",
+        2.04,
+        "tender"
+      ]
+    ],
+    "x_kings_sun": [
+      [
+        "Rama",
+        "I turn to the light that wakes all living things.",
+        "x-x_kings_sun-0",
+        3.5,
+        "tender"
+      ],
+      [
+        "Agastya",
+        "The sun who sees every road will see you to the end of this one.",
+        "x-x_kings_sun-1",
+        4.44,
+        "look"
+      ],
+      [
+        "Rama",
+        "Matali, take me back to the field.",
+        "x-x_kings_sun-2",
+        2.57,
+        "firm"
+      ]
+    ],
+    "x_kings_same": [
+      [
+        "Rama",
+        "Do you see the chariot in the dust?",
+        "x-x_kings_same-0",
+        2.63,
+        "look"
+      ],
+      [
+        "Matali",
+        "I know that team. They are gathering speed.",
+        "x-x_kings_same-1",
+        3.13,
+        "look"
+      ],
+      [
+        "Rama",
+        "Guard against his turn at the last moment. Forgive me. You were driving before I could hold a bow.",
+        "x-x_kings_same-2",
+        6.57,
+        "look"
+      ],
+      [
+        "Matali",
+        "I am listening. Which way shall we take him?",
+        "x-x_kings_same-3",
+        3.19,
+        "look"
+      ]
+    ],
+    "x_kings_omens": [
+      [
+        "Matali",
+        "See how the birds wheel above him? The wind is pressing his banner against the staff.",
+        "x-x_kings_omens-0",
+        5.75,
+        "look"
+      ],
+      [
+        "Rama",
+        "And our horses are pulling at the reins.",
+        "x-x_kings_omens-1",
+        2.94,
+        "look"
+      ],
+      [
+        "Matali",
+        "When you raise the bow, I will give you the whole field.",
+        "x-x_kings_omens-2",
+        3.94,
+        "look"
+      ]
+    ],
+    "x_kings_empty": [
+      [
+        "Ravana",
+        "Do you think the cloth on a pole made me king?",
+        "x-x_kings_empty-0",
+        3.32,
+        "warn"
+      ],
+      [
+        "Rama",
+        "Your men see where it has fallen. They can leave the field.",
+        "x-x_kings_empty-1",
+        4.13,
+        "look"
+      ],
+      [
+        "Ravana",
+        "Your eyes should be on me.",
+        "x-x_kings_empty-2",
+        2.07,
+        "firm"
+      ]
+    ]
+  }
+}

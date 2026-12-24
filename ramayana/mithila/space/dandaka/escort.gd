@@ -12,6 +12,7 @@ const PACE:=2.76
 const WIDTH:=3.41
 const OFFSET:=Vector2(-.573,-.718)
 const SAFE_RADIUS:=1.19
+var guarded:=preload("res://mithila/space/dandaka/guarded_path.gd").new()
 var key:=""
 var path:Array=[]
 var floor_node:Node3D
@@ -103,6 +104,7 @@ func setup(a) -> void:
 	floor_node.rotation.y=-PI*.5 if key=="knots" else PI
 	a.saved.sita[1]=true
 	ground(w)
+	guarded.setup(self,w)
 	formation=HOST.new()
 	formation.form(w,floor_node,2,12)
 	for j in 4:
@@ -134,14 +136,18 @@ func column(dt:float) -> void:
 	sight=lead< -4.39 or lead>4.827
 	distance=lead
 
-func open() -> bool:return state=="lead" and close and sight
+func active_guard() -> bool:return state in ["pass","screen"]
+
+func open() -> bool:return guarded.open(self) if active_guard() else state=="lead" and close and sight
 
 func prompt() -> String:
+	if active_guard():return guarded.prompt(self)
 	if state=="cross":return "Crossing"
 	if state=="arrived":return "Safe"
 	return "Signal Sita" if open() else "Wait"
 
 func help(touch:bool) -> String:
+	if active_guard():return guarded.help(self)
 	if state=="arrived":return "The column has passed. The path to the cave is clear."
 	if state=="cross":return "Hold this position until Sita reaches cover."
 	if open():return "The standard has passed. Signal Sita now."
@@ -153,8 +159,12 @@ func sample(data:Dictionary) -> void:
 	var seek:=destination-hero_at
 	data.escort={"state":state,"place":step,"seek":[seek.x,-seek.y],"clear":sight,"ready":open(),"standard":distance,
 		"close":close,"separation":player.position.distance_to(sita.position),"group":formation.total}
+	if active_guard():guarded.sample(self,data.escort)
 
 func act(a) -> void:
+	if active_guard():
+		guarded.act(self,a)
+		return
 	if state!="lead":return
 	if not close:
 		a.note("Move to the next cover first.",.72)
@@ -206,24 +216,34 @@ func beckon(a,dt:float) -> void:
 	turn(player,sita.eye_position(),dt,"promise/Indicate",w)
 	var rate:=smoothstep(.26,.617,crossing)
 	sita.walk((delta*4.78).limit_length(4.48*rate),dt,w.paths.LIMITS,w.clock)
-	if delta.length()<.261:
-		sita.stop()
-		step+=1
-		a.count=step
-		a.w.foley.play("leaves",-14.)
-		stance=.0
-		if step==3:
-			state="arrived"
-			a.saved.sita=[sita.transform,true]
-			return
-		state="lead"
-		close=false
-		start=destination
-		destination=path[step]
+	if delta.length()<.261:arrive(a)
+
+func arrive(a) -> void:
+	sita.stop()
+	step+=1
+	a.count=step
+	a.w.foley.play("leaves",-14.)
+	stance=.0
+	if step==3:
+		state="arrived"
+		a.saved.sita=[sita.transform,true]
+		return
+	close=false
+	start=destination
+	destination=path[step]
+	if step==1:guarded.start(self,a)
+	elif step==2:guarded.screen(self,a)
+	else:state="lead"
 
 func camera(a,dt:float,instant:=false) -> void:
 	var focus:=hero_at
 	var angle:=.0
+	if active_guard():
+		var seen:=hero_at.lerp(local(sita),.427)
+		var look_at:=at(seen+Vector2(.94,1.229),1.06)
+		var camera_at:=at(seen+Vector2(-2.264,-5.127),6.078)
+		a.w.view.frame(camera_at,look_at,56.,dt,instant)
+		return
 	if state=="cross":
 		focus=hero_at.lerp(local(sita),.57)
 		angle=sin(minf(PI,crossing*1.304))
@@ -237,6 +257,8 @@ func tick(a,dt:float) -> void:
 	column(dt)
 	if state=="lead":lead(a,dt)
 	elif state=="cross":beckon(a,dt)
+	elif state=="pass":guarded.along(self,a,dt)
+	elif state=="screen":guarded.guard(self,a,dt)
 	elif stance>.534:
 		a.finish()
 		return
@@ -244,6 +266,9 @@ func tick(a,dt:float) -> void:
 	camera(a,dt)
 
 func overlay(g,a) -> void:
+	if active_guard():
+		guarded.overlay(self,g)
+		return
 	if state=="lead":
 		var spot:Vector2=g.projected(at(destination,.134))
 		var where:=spot.clamp(Vector2(66.,181.),g.size-Vector2(83.,121.))
@@ -259,5 +284,8 @@ func overlay(g,a) -> void:
 		g.diamond(mid+Vector2(13.66*distance,17.),9.,g.CREAM,true)
 	if a.w.touch:g.piloting()
 
-func clear(_w) -> void:
+func clear(w) -> void:
+	w.props.hands.restore()
+	sita.mobility.reset()
+	player.mobility.reset()
 	floor_node.queue_free()

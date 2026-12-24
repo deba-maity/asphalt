@@ -20,6 +20,9 @@ var battle
 var porter
 var heirloom
 var plate
+var course
+var pin_site:=Vector3.INF
+var watch_bank
 var groves:=preload("res://mithila/space/dandaka/glade.gd").new()
 var clearings:Array[Rect2]=[]
 var glades:Array[Vector2]=[]
@@ -37,7 +40,9 @@ func landscape(journey) -> void:
 		clearings.append(Rect2(-14.,-35.,28.,69.))
 	if w.area=="dandaka":
 		clearings.append(Rect2(-9.,15.,18.,23.))
+		clearings.append(Rect2(22.,-7.431,16.,18.04))
 		clearings.append(Rect2(-42.,10.,15.,16.))
+		clearings.append(Rect2(-41.,-18.,20.,17.))
 		clearings.append(Rect2(-29.,-52.,39.,18.))
 	if w.area=="refuge":
 		clearings.append(Rect2(-41.,11.1,34.,17.1))
@@ -52,6 +57,7 @@ func landscape(journey) -> void:
 		var point:=Vector2(i[1],i[2])
 		if w.area in ["panchavati","lances","refuge","homefire"] and i[0] in ["Grass","Bed","Pad"] and Rect2(-11.6,-18.4,8.1,9.87).has_point(point):return false
 		if w.area=="torrent" and i[0] in ["Grass","Bed","Pad"] and Rect2(-10.,-27.3,20.,6.814).has_point(point):return false
+		if w.area=="dandaka" and i[0] in ["Grass","Bed","Pad"] and Rect2(-40.,-14.,18.8,8.).has_point(point):return false
 		if w.area=="dandaka" and i[0] in ["Grass","Bed","Pad"] and Rect2(-29.,-52.,39.,18.).has_point(point):
 			for at:Vector3 in preload("res://mithila/space/dandaka/tracking.gd").SPOTS:
 				if point.distance_to(Vector2(5.+at.x,-44.+at.z))<2.03:return false
@@ -111,9 +117,15 @@ func build() -> void:
 			var tree:=part("shyama",root,w.place(CROWNS[i]),1.642*i,false)
 			tree.scale=Vector3.ONE*(.68+.051*i)
 	if w.area=="dandaka":
+		watch_bank=preload("res://mithila/space/dandaka/watch_bank.gd").new()
+		watch_bank.build(root)
+		watch_bank.show_route(w.chosen.get("sages_watch",""))
 		wild=preload("res://mithila/space/dandaka/deer.gd").new()
 		wild.build(w)
 		wild.scene.hide()
+	if w.area in ["panchavati","lances","refuge","homefire"] and (w.chosen.has("dry_side") or w.area=="lances"):
+		course=preload("res://mithila/space/dandaka/watercourse.gd").new()
+		course.make(self,false,course.flank(w.chosen))
 	if w.area=="panchavati":
 		porter=preload("res://mithila/space/dandaka/framewood.gd").new()
 		porter.carry(w)
@@ -153,7 +165,7 @@ func build() -> void:
 		eagle.rotation.y=-.69
 		part("flowering_sal",root,Vector3(-30.,0,-21.),1.34,false)
 	if w.area in ["janasthana","trishira","khara"]:
-		plate=preload("res://mithila/space/dandaka/cuirass.gd").new()
+		plate=preload("res://mithila/space/dandaka/cuirass_v2.gd").new()
 		plate.build(w)
 		battle=preload("res://mithila/space/dandaka/war.gd").new()
 		battle.build(self)
@@ -172,9 +184,10 @@ func update_leg() -> void:
 	if heirloom:heirloom.update_leg()
 	if w.area=="homefire" and w.leg==2:
 		for bow in armoury.carried:bow.hide()
-	if w.area=="agastya" and w.leg==3:eagle.position=Vector3(-16.8,1.34,-32.4)
+	if raptor:raptor.descent.remain(w,eagle)
 
 func leave() -> void:
+	if raptor and last_scene=="wing":raptor.descent.leave(w)
 	if plate and last_scene=="shattered":plate.discard()
 	if heirloom:heirloom.leave(last_scene)
 	super.leave()
@@ -202,6 +215,9 @@ func lens(scene:String,beat:String,line:int,f:float) -> Array:
 		return [motif+Vector3(.263+.671*f,.193+.17*f,.798+.434*f),motif,32.,0]
 	if snag and scene=="rejoinv" and line==1:return snag.lens(f)
 	if wild and scene in ["snare","young"]:return wild.lens(scene,line,f)
+	if scene=="wing":
+		var take:Array=raptor.descent.lens(w,line,f)
+		if not take.is_empty():return take
 	if (scene=="wing" and line in [0,2]) or (scene=="perch" and line!=1):
 		var eye:Vector3=raptor.head.global_position
 		return [eye+Vector3(-1.43+f*.81,-.33,2.32-.47*f),eye-Vector3.UP*.26,34.,0]

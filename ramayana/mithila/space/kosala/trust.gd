@@ -46,7 +46,7 @@ func pose(scene:String,line:int,f:float) -> void:
 	a.bharata.rotation.y=PI
 	if scene=="sandals":
 		match line:
-			0:offer(f)
+			0:offer(f if w.phase=="activity" else f*.261)
 			1:step(f)
 			2:give(f)
 	else:farewell(line,f)

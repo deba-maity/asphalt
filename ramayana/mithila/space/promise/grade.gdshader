@@ -1,4 +1,5 @@
 shader_type canvas_item;
+uniform int sita_portrait=0;
 uniform float dusk=0.;
 uniform float cut=0.;
 uniform float watch=0.;
@@ -46,6 +47,7 @@ void fragment(){
 		// Recover fabric and face detail after adaptive resolution. Avoid
 		// sharpening glint edges and very fine strands against the sky.
 		float strength=.29-.48*smoothstep(.15,.48,span);
+		if(sita_portrait>0)strength=.179-.373*smoothstep(.087,.39,span);
 		c=clamp(c+(c-mean)*strength,min(c,lo),max(c,hi));
 		halation=.29*flare(mean);
 		vec2 arm=vec2(1.,0.);
@@ -84,6 +86,32 @@ void fragment(){
 	vec3 film=negative(base*(1.053+.026*night)+vec3(.012));
 	film+=vec3(.018,.029,.043)*open;
 	film+=halation*mix(vec3(.177,.152,.122),vec3(.368,.215,.119),night)*(1.-film*.816);
+	if(sita_portrait>0) {
+        // Preserve luminance on the ivory while giving the deeper
+        // shadows a little of the blue hour or open garden.
+        float day=sita_portrait==3?1.:.0;
+        vec3 warmth_bias=mix(vec3(1.014,.991,.964),vec3(1.032,1.004,.942),day);
+        vec3 blue=mix(vec3(.010,.023,.039),vec3(.004,.022,.025),day);
+        float value=dot(film,LUMA);
+        float lit=smoothstep(.262,.83,value);
+        float shade=1.-smoothstep(.027,.366,value);
+        // Filmic compression on bright skin and metal, with fine,
+        // high-frequency grain confined to the moving 3D picture.
+        vec3 skin=mix(vec3(value),film,mix(.945,.988,day));
+        skin*=mix(vec3(.987,1.003,1.022),warmth_bias,lit);
+        skin+=mix(vec3(-.021,-.014,-.012),blue,shade)*shade;
+        vec3 e=max(skin-vec3(.763,.764,.717),vec3(0.));
+        skin-=.79*e*e/(.62+e);
+        vec3 veil=halation*mix(vec3(.27,.126,.096),vec3(.126,.109,.071),day);
+        skin+=veil*(1.-.63*skin);
+        vec3 hashp=fract(vec3(FRAGCOORD.xyx)*vec3(.1031,.11369,.13787));
+        hashp+=dot(hashp,hashp.yzx+19.19);
+        float fine=fract((hashp.x+hashp.y)*hashp.z);
+        skin+=vec3((fine-.5)*.011)*(.665+.335*lit);
+        vec3 midtone=skin*(1.-skin);
+        skin+=midtone*(skin-.398)*mix(.13,.106,day);
+        film=skin;
+    }
 	float vignette=1.-smoothstep(.043,.57,dot(d,d))*(.27-.064*warmth);
 	COLOR=vec4(film*vignette*(1.-cut),original.a);
 }

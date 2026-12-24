@@ -36,14 +36,11 @@ var garment_swing:=.0
 var worst_plant:=.0
 var maximum_error:=.0
 
-# The walking exchange between Sita and Lakshmana polls both the clip
-# ID and the player. The headless player stays silent for the whole take.
 class Playback:
 	var performances:Dictionary
 	var speech:=AudioStreamPlayer.new()
-	var current_line:=""
-	func speak(value:String)->void:current_line=value
-	func finish_line()->void:current_line=""
+	func speak(_clip:String)->void:pass
+	func dialogue_seconds(fallback:float)->float:return fallback
 
 func _initialize()->void:
 	call_deferred("run")

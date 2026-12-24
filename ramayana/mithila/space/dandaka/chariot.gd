@@ -18,6 +18,9 @@ var previous:=""
 var gone:Dictionary={}
 var speed:=.0
 var hoof:=.0
+var knock:=.0
+var stagger:=false
+var beat_count:=0
 var flight:=.0
 var steering:=.0
 var approach:=.0
@@ -33,10 +36,19 @@ var saved:=Transform3D.IDENTITY
 var splash:MultiMeshInstance3D
 var dust:ShaderMaterial
 var broken:Node3D
+var wreck
+var recent:=Vector3.INF
+var lead:=Vector3.ZERO
+var shot_lock:=false
+var returning:=false
+var embedded:Dictionary={}
 
 func set_up(a) -> void:
 	mode=a.mode
 	ride=a.wagon
+	if mode in ["axle","circuit"]:
+		wreck=preload("res://mithila/space/dandaka/wreckage.gd").new()
+		wreck.build(a)
 	ride.canopy.hide()
 	flag=a.w.props.part("dhvaja",ride.carriage,Vector3(-.937,2.07,-.607),.0,false)
 	saved=flag.transform
@@ -64,6 +76,13 @@ func set_up(a) -> void:
 func reset() -> void:
 	current=""
 	previous=""
+	returning=false
+	if wreck:wreck.reset()
+	for pin:Node3D in embedded.values():pin.queue_free()
+	embedded.clear()
+	recent=Vector3.INF
+	lead=Vector3.ZERO
+	shot_lock=false
 	gone.clear()
 	first=true
 	flag.transform=saved
@@ -76,16 +95,32 @@ func reset() -> void:
 	shaft_down=false
 	warned=false
 
+func next_pass() -> void:
+	# Preserve the missing bow, standard, harness and rim across a retry.
+	# Reset the driver's run and just the arrows still in flight.
+	first=true
+	previous=""
+	recent=Vector3.INF
+	shot_lock=false
+	warned=false
+	lead=Vector3.ZERO
+	if wreck:
+		wreck.prior=""
+		wreck.hidden=false
+
 func hoop(amount:float) -> void:
 	ride.wheels[0].rotation.z=.052*sin(17.*wind)*amount
 	ride.wheels[1].rotation.z=-.061*sin(13.*wind)*amount
 
 func follow(a,dt:float,attack:float,index:int,aim:float) -> Vector3:
 	var cart:Node3D=ride.cart
-	current=PARTS[mode][index]
+	current="charge" if returning else PARTS[mode][index]
+	if wreck:wreck.tick(a,attack,current)
 	if current!=previous:
 		route_start=cart.position
 		previous=current
+		recent=Vector3.INF
+		shot_lock=false
 		warned=false
 		approach=.0
 	var rate:=.774 if mode=="circuit" else .411 if mode=="barrage" else .564
@@ -103,6 +138,9 @@ func follow(a,dt:float,attack:float,index:int,aim:float) -> Vector3:
 		var brace:=clampf((a.w.hero.position.z-a.base.z)*.74,-1.7,.51)
 		point=Vector3(aim,.0,lerpf(-16.,-5.368+brace,arrival))
 		facing=.046*sin(wind)
+		if wreck and wreck.braked:
+			point.x=lerpf(aim,.0,clampf(wreck.turn()*.421,.0,1.))
+			point.z=minf(point.z,-8.714)
 		if attack>.42 and not warned:
 			a.w.impact("drum",-7.,1.354)
 			warned=true
@@ -121,6 +159,10 @@ func follow(a,dt:float,attack:float,index:int,aim:float) -> Vector3:
 	speed=cart.position.distance_to(start)/maxf(dt,.001)
 	steering=clampf(angle_difference(old,cart.rotation.y)/maxf(.001,1.72*dt),-1.,1.)
 	ride.motion(speed,dt,steering)
+	if wreck:
+		ride.carriage.rotation.z=-wreck.rut*.132
+		ride.carriage.position.y=.77-wreck.rut*.074
+		ride.wheels[0].position.y=.77-wreck.rut*.139
 	hoof-=dt
 	if hoof<=.0 and speed>.121:
 		a.w.foley.play("hoof-earth",-11. if current=="charge" else -16.)
@@ -131,6 +173,14 @@ func follow(a,dt:float,attack:float,index:int,aim:float) -> Vector3:
 		flag.rotation.z=-1.52*fall
 	else:flag.rotation.z=.087*sin(3.33*wind)-.06*steering
 	hoop(1. if "pin" in gone or "rim" in gone else .0)
+	if mode in ["wheel","barrage"] and speed>.18:
+		knock-=dt*speed
+		if knock<=.0:
+			var uneven:bool="strap" in gone or "pin" in gone
+			stagger=not stagger
+			knock=(1.274 if stagger else 3.56) if uneven else 2.419
+			a.w.foley.play("axle",(-11. if stagger else -19.) if uneven else -19.)
+			if uneven:beat_count+=1
 	dirt(steering,speed)
 	var seat:Vector3=ride.carriage.global_position-a.base+Vector3.UP*.23
 	a.opponent(a.enemy,seat,dt,wind,attack)
@@ -155,14 +205,41 @@ func aim_at(a) -> Vector3:
 		"charge":point=cart.to_global(Vector3(.0,1.24,4.11))
 		"strap":point=cart.to_global(Vector3(-.28,1.152,2.28))
 		"pin","rim":
-			wheel_side=1 if ride.wheels[1].global_position.z>ride.wheels[0].global_position.z else 0
+			if not shot_lock:wheel_side=1 if ride.wheels[1].global_position.z>ride.wheels[0].global_position.z else 0
 			point=ride.wheels[wheel_side].global_position
 			if current=="rim":point+=Vector3.UP*.493
 		"axle":point=cart.to_global(Vector3(.0,.57,.0))
 		_:point=a.enemy.eye_position()
 	return point-a.base
 
+func observe(a,point:Vector3,dt:float) -> void:
+	if wreck:wreck.sight(a,point)
+	if recent.is_finite() and dt>.0:
+		var speed_now:Vector3=(point-recent)/dt
+		# A new near wheel can jump across the cart. That is not cart speed.
+		if speed_now.length()<10.67:lead=speed_now
+	else:lead=Vector3.ZERO
+	recent=point
+
+func lodge(shaft:Node3D,hit:Vector3,direction:Vector3) -> bool:
+	# Keep the shaft in the rotating wheel or falling standard, including
+	# the clipped run after a retry. A snapped bow or strap falls away.
+	var holder:Node3D
+	match current:
+		"pennant":holder=flag
+		"pin","rim":holder=ride.wheels[wheel_side]
+		"axle":holder=ride.cart
+		_:return false
+	if current in embedded:return false
+	var axis:=direction.normalized()
+	shaft.align_from(hit-axis*(shaft.LENGTH-.051),axis)
+	shaft.scale=Vector3(1.893,1.893,1.)
+	shaft.reparent(holder,true)
+	embedded[current]=shaft
+	return true
+
 func damage(a,last:bool) -> void:
+	if wreck:wreck.record(current)
 	gone[current]=wind
 	match current:
 		"pennant","strap":a.w.impact("splinter",-12.,1.57)
@@ -172,7 +249,10 @@ func damage(a,last:bool) -> void:
 			a.fighters[0].weapon.hide()
 		"pin","rim","axle":a.w.impact("iron",-11.,1.28 if current=="pin" else .89)
 		"charge":a.w.foley.play("snort",-12.)
-	if current=="strap":ride.cart.get_node("Traces").hide()
+	if current=="strap":
+		ride.cart.get_node("Traces").hide()
+		knock=.241
+		stagger=false
 	if not last or mode=="barrage":return
 	a.w.impact("splinter",-5.,.89)
 	a.fighters[0].weapon.hide()
@@ -211,6 +291,7 @@ func collapse(a,progress:float,dt:float) -> void:
 		a.w.impact("drum",-8.,.74)
 		skid=wind
 	dirt(.14,6.4*(1.-roll))
+	if a.w.director.profile.reduce_motion:drop*=.23
 	var center:Vector3=cart.global_position+Vector3.UP*.99
 	var focus:Vector3=lerp(a.base+Vector3(.0,1.26,-5.71),center,smoothstep(.0,.431,progress))
 	var eye:Vector3=a.base+Vector3(2.13-side*2.31*drop,3.54,4.64-6.83*drop)

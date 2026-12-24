@@ -20,6 +20,7 @@ var distance:=.0
 var heading:=.0
 var last:=-100.
 var held:=false
+var signal_time:=-1.
 var river:=false
 var high:=false
 var rate:=.0
@@ -75,6 +76,7 @@ static func turn(point:Vector3,x:float=.0,y:float=.0,z:float=.0) -> Transform3D:
 	return Transform3D(Basis.from_euler(Vector3(x,y,z)),point)
 
 func halt() -> void:
+	if not held and not high and w.passage=="shore":signal_time=time
 	held=true
 
 func embark() -> void:
@@ -151,7 +153,7 @@ static func limb(start:Vector3,end:Vector3,offset:float,height:float) -> Transfo
 	var angle:=atan2(offset,height)-atan2(arc.z,-arc.y)
 	return turn(start,angle).scaled_local(Vector3(1.,sqrt(maxf(.001,arc.length_squared()-offset*offset))/height,1.))
 
-func marcher(j:int,base:Transform3D,pace:float) -> void:
+func marcher(j:int,base:Transform3D,pace:float) -> Transform3D:
 	var t:=time+j*1.727
 	var step:=distance/1.39+j*.736
 	var oscillation:=sin(TAU*step)
@@ -172,13 +174,16 @@ func marcher(j:int,base:Transform3D,pace:float) -> void:
 		joint.z+=.149*sqrt(maxf(.0,(lift+.011)*10.3))+.078
 		place("guard_thigh",j*2+foot,base*limb(hip,joint,.0,.444))
 		place("guard_calf",j*2+foot,base*limb(joint,sole,.0,.456))
+	return top
 
 func assemble(dt:float) -> void:
 	var pace:=.0
 	if high:
 		pace=1. if w.phase=="activity" and not held and distance<4.763 else .0
 	else:
-		pace=1. if not held and distance<3.672 else .0
+		# Keep a length of clear bank in reserve until Sumantra speaks.
+		var limit:=3.672 if w.passage=="shore" else -6.173
+		pace=1. if not held and distance<limit else .0
 	rate=move_toward(rate,pace,dt*1.71)
 	time+=dt
 	distance+=rate*dt*1.293
@@ -200,7 +205,8 @@ func assemble(dt:float) -> void:
 	if banner:
 		banner.position=front*Vector3(2.748,.0,.829)
 		banner.rotation.y=-1.61
-		banner.rotation.z=.045*cos(time*1.28)
+		var dip:=.0 if signal_time<.0 else smoothstep(.14,.591,time-signal_time)*(1.-smoothstep(.84,1.748,time-signal_time))
+		banner.rotation.z=.045*cos(time*1.28)-.417*dip
 
 func sail(dt:float,f:float,transports:Array[Node3D]) -> void:
 	if not river:embark()

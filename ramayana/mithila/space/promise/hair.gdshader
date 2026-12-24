@@ -193,35 +193,54 @@ void fragment() {
 		incident=mix(twilight,twilight*vec3(1.115,1.056,.914),sunset*.66);
 	}
 	if(temple_curls) {
-		// The parting on the uncovered crown carries a half-blue
-		// marker. Taper its visible scalp into the auburn roots.
-		float part=smoothstep(.221,.495,COLOR.b)*(1.-smoothstep(.5,.668,COLOR.b));
-		part*=smoothstep(.49,.949,COLOR.g);
-		float warmth=.88+.24*grain.r+.56*fibres;
-		vec3 scalp=vec3(.561,.311,.176)*(.79+.27*warmth);
-		base=mix(base+vec3(.011,.006,.004)*warmth,scalp,part);
-		// Keep broad highlights but compress bright edge reflections
-		// on locks that only cover a fraction of a screen pixel.
-		// A ribbon of sky across the curved crown breaks into smaller
-		// reflections on the layered waves above the ears.
-		float curve=dot(t,normalize(v+key));
-		float sweep=exp2(-28.*curve*curve)*smoothstep(-.53,.63,light);
-		float threads=.64+.56*grain.r+.93*fibres;
-		gloss+=vec3(.097,.087,.105)*sweep*threads;
-		base+=vec3(.021,.012,.009)*smoothstep(-.17,.48,n.y)*threads;
-		vec3 cuticle=gloss*vec3(1.14,1.025,.952);
-		gloss=cuticle*(.92-.68*part)/(vec3(1.)+1.74*cuticle);
-		fringe*=vec3(.64,.68,.78);
-		// The inside of each overlapping lock reflects the adjoining hair.
-		// Limit the darkest grooves so the fringe reads as one hairline.
-		float coat=smoothstep(.10,.71,COLOR.r);
-		veil=mix(veil,.61+.33*veil,.76*coat);
-		shell=.32+.68*shell;
-		root=.56+.49*root;
-		base=mix(base,vec3(.067,.048,.049)*(.8+.37*grain.r),.38*(1.-part));
-		gloss*=vec3(.83,.82,.84);
-		gloss+=vec3(.013,.014,.019)*sweep*coat;
-		crown*=.75;
-	}
-	ALBEDO=incident*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r);
+        // Fine longitudinal variation across the locks. The upper band is
+        // aligned to the open side of the canopy rather than the head turn.
+        vec3 window_direction=normalize(v-.744*camera_axis+.667*INV_VIEW_MATRIX[1].xyz);
+        float cross_dot=dot(t,normalize(v+window_direction));
+        float sheen=exp2(-23.*(cross_dot-.085)*(cross_dot-.085));
+        float silky_gloss=exp2(-67.*(cross_dot-.175)*(cross_dot-.175));
+        float sweep=smoothstep(-.12,.87,dot(n,window_direction))*smoothstep(.04,.84,facing);
+        float separation=.83+.94*fibres+.39*(grain.r-.37);
+        float mass=dot(base,vec3(.32,.62,.06));
+        base=mix(vec3(mass)*vec3(.893,.726,.627),base,.13)*.813;
+        base+=vec3(.009,.006,.004)*smoothstep(.05,.64,n.y);
+        crown*=.51;
+        gloss*=vec3(.594,.461,.38);
+        vec3 cuticle=vec3( .142,.113,.091)*(sheen+.71*silky_gloss)*sweep;
+        // Resolve much finer locks along the same UV as each bundle.
+        // Attenuate the comb well before its pitch drops below one pixel.
+        float swept_x=UV2.x+.0037*sin(UV2.y*11.4+UV2.x*4.71);
+        float footprint=length(vec2(dFdx(swept_x),dFdy(swept_x)));
+        float fine=1.-smoothstep(.00173,.0087,footprint);
+        float middle=1.-smoothstep(.0062,.0431,footprint);
+        float band1=sin(swept_x*318.17+sin(UV2.y*3.016)*.641);
+        float band2=sin(swept_x*195.72+UV2.y*1.732);
+        float band3=sin(swept_x*93.1+UV2.y*2.073);
+        float filament=(band1*.61+band2*.51)*fine+.37*band3*middle;
+        float threads=clamp(.876+.513*filament+.94*fibres+.51*(grain.r-.41),.21,1.72);
+        gloss+=cuticle*separation*1.57;
+        gloss*=threads*vec3(.994,.956,.901);
+        base*=threads*vec3(1.113,1.074,.924);
+        base+=vec3(.019,.016,.011)*middle*threads+vec3(.028,.019,.013)*(.63+.55*grain.r);
+        crown*=.79;
+        float front_fill=pow(max(.0,dot(n,normalize(.181*v-.887*camera_axis+.528*INV_VIEW_MATRIX[1].xyz))),3.7);
+        gloss+=vec3(.212,.159,.122)*front_fill*threads*sheen*(1.-sunset);
+        gloss+=vec3(.248,.164,.104)*front_fill*edge*threads;
+        float amber_edge=pow(smoothstep(.131,.957,dot(n,tracing)),1.7)*edge;
+        gloss+=vec3(.294,.155,.085)*amber_edge*threads;
+        // A thin, oiled strand transmits some warm light near its tip.
+        float copper=smoothstep(.46,.97,UV.y);
+        fringe=mix(vec3(.124,.081,.062),vec3(.656,.375,.269),copper);
+        fringe*=.861+.23*grain.r+.116*sheen;
+        float outlying=smoothstep(1.221,1.278,UV.x)*temple;
+        vec3 scatter_through=vec3(.346,.217,.156)*(.51+.77*copper+.43*sheen);
+        fringe=mix(fringe,fringe*.59+scatter_through,outlying);
+        // Allow the three larger waves at the nape to catch a soft
+        // reflection below the earrings when they are against the veil.
+        float braid=smoothstep(19.28,19.43,UV2.x)*(1.-smoothstep(21.12,21.30,UV2.x));
+        base+=vec3(.053,.032,.024)*braid*(.51+.57*grain.r);
+        gloss+=vec3(.096,.054,.033)*braid*silky_gloss;
+
+    }
+    ALBEDO=incident*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r);
 }

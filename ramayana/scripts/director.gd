@@ -5,8 +5,14 @@ const STORY := preload("res://scripts/story.gd")
 const MITHILA:=preload("res://mithila/catalog.gd")
 const KOSALA:=preload("res://mithila/space/kosala/catalog.gd")
 const DANDAKA:=preload("res://mithila/space/dandaka/catalog.gd")
+const BEYOND:=preload("res://mithila/space/borrowed/catalog.gd")
 const WALK := "res://mithila/space/promise/walk.gd"
-const TATAKA := "res://mithila/space/promise/tataka.gd"
+const FOREST_ROUTES := {
+	"homeward":["res://mithila/space/promise/homeward.gd","The road home"],
+	"tataka":["res://mithila/space/promise/tataka.gd","Tataka’s forest"],
+	"siddhashrama":["res://mithila/space/promise/siddhashrama.gd","Siddhashrama"],
+	"ahalya":["res://mithila/space/promise/ahalya.gd","Ahalya’s hermitage"],
+}
 var packages:=preload("res://mithila/space/promise/packages.gd").new()
 const TERRITORY := preload("res://mithila/space/assets.gd")
 var walk
@@ -23,6 +29,7 @@ var stage_demand:=""
 var stage_load_ms: Array[float]=[]
 var audio
 var profile:=PROFILE.new()
+var access:=preload("res://scripts/input_options.gd").new()
 var budget:=BUDGET.new()
 var chapter_clock:=preload("res://scripts/chapter_frame_clock.gd").new()
 var story_frame_rate:=30
@@ -30,6 +37,7 @@ var opening_pending:=false
 var opening_start_us:=0
 var opening_prepare_ms:=0.
 var mode := "menu"
+var mithila_goal:=preload("res://mithila/space/promise/mithila_goals.gd").new()
 var scene_id := ""
 var line_idx := 0
 var elapsed := 0.
@@ -65,9 +73,11 @@ var startup_ms := 0
 var transition_serial := 0
 var story_texture: Texture2D
 var fresh_press := false
+var right_triggers:Dictionary={}
 var bench_start_usec := 0
 
 func _ready() -> void:
+	Input.joy_connection_changed.connect(controller_connection)
 	var args:=OS.get_cmdline_user_args()
 	force_touch="--touch" in args
 	mithila_preview=OS.has_feature("mithila_preview") or "--mithila-preview" in args
@@ -107,8 +117,22 @@ func on_screen_turn() -> void:
 
 func can_continue() -> bool:
 	if profile.checkpoint in TERRITORY.QUARTERS: return true
-	if mithila_preview and profile.checkpoint=="tataka": return true
+	if mithila_preview and profile.checkpoint in FOREST_ROUTES: return true
 	return profile.checkpoint in MITHILA.LOCATIONS if mithila_preview else profile.checkpoint in STORY.ORDER and profile.checkpoint!="end"
+
+# Legacy saves carry only their last scene. Keep access to the parts
+# they passed even if the player starts a different route later.
+const MITHILA_ORDER:=["tataka","siddhashrama","ahalya","road","ford","city","court","janaka","lift","thunder","vigil","wedding","homeward","end"]
+func visited(id:String) -> bool:
+	if profile.mithila_visits.has(id):return true
+	var step:=MITHILA_ORDER.find(id)
+	return step>=0 and MITHILA_ORDER.find(profile.checkpoint)>=step
+
+func remember_mithila() -> void:
+	if not mithila_preview:return
+	var past:=MITHILA_ORDER.find(profile.checkpoint)
+	for i in range(past+1):profile.mithila_visits[MITHILA_ORDER[i]]=true
+	if scene_id in MITHILA_ORDER:profile.mithila_visits[scene_id]=true
 
 func new_journey() -> void:
 	route_data={}
@@ -156,6 +180,7 @@ func persist_profile() -> void:
 
 # Chapters keep distinct routes and saves, even if the player switches books.
 func travel_book(id: String):
+	if id in BEYOND.AREAS:return BEYOND
 	if id in DANDAKA.AREAS:return DANDAKA
 	if id in KOSALA.AREAS:return KOSALA
 	return null
@@ -166,6 +191,7 @@ func save_checkpoint() -> void:
 		book.checkpoint(self)
 		return
 	if campaign_save:
+		remember_mithila()
 		profile.checkpoint=scene_id
 		route_data.play=played_seconds
 		route_data.film=directed_seconds
@@ -240,7 +266,7 @@ func pump_preparation() -> void:
 		mode="stage"
 		hud.game()
 		stage.begin_play()
-		audio.request_music("sea-of-tile" if scene_id=="roof" else ("gold-between-trees" if scene_id=="hunt" and active_mark<2 else ("borrowed-voice" if scene_id=="hunt" else "river-road")))
+		audio.request_music("sea-of-tile" if scene_id=="roof" else ("gold-between-trees" if scene_id=="hunt" and active_mark<2 else ("borrowed-voice" if scene_id=="hunt" else "")))
 		refresh_budget()
 
 func reset_input() -> void:
@@ -273,7 +299,7 @@ func start_walk(id: String) -> void:
 	mode="travel"
 	hud.fresh()
 	var book=travel_book(id)
-	walk=load(TATAKA if id=="tataka" else (book.JOURNEY if book else WALK)).new()
+	walk=load(FOREST_ROUTES[id][0] if id in FOREST_ROUTES else (book.JOURNEY if book else WALK)).new()
 	hud.root.add_child(walk)
 	walk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	walk.begin(self,id)
@@ -287,6 +313,8 @@ func after_scene() -> void:
 		_: enter(STORY.next(scene_id))
 
 func show_menu() -> void:
+	mithila_goal.active=""
+	packages.cancel()
 	close_walk()
 	resources.need([],"next_film")
 	opening_pending=false
@@ -309,16 +337,11 @@ func show_menu() -> void:
 
 func enter(id: String) -> void:
 	close_walk()
-	# The forest prologue uses the same cast and scenery packs as the ford.
-	if packages.demand("ford" if id=="tataka" else id):
-		if id=="tataka":
-			packages.next_scene=id
-			hud.loading("Tataka’s forest")
-		return
+	if packages.demand(id):return
 	if id not in MITHILA.LOCATIONS: resources.need([],"next_film")
 	opening_pending=false
 	hud.release_held_story()
-	if id not in STORY.ORDER and id not in ["roof","tataka"] and id not in TERRITORY.QUARTERS and not travel_book(id): id="road"
+	if id not in STORY.ORDER and id!="roof" and id not in FOREST_ROUTES and id not in TERRITORY.QUARTERS and not travel_book(id): id="road"
 	transition_serial+=1
 	if id!="cry" or audio.current_line!="cry-0": audio.finish_line()
 	dispose_stage()
@@ -328,7 +351,7 @@ func enter(id: String) -> void:
 	elapsed=0.
 	scene_elapsed=0.
 	if id not in ["hunt","roof"]: active_mark=0
-	if id=="tataka" or id in TERRITORY.QUARTERS or travel_book(id):
+	if id in FOREST_ROUTES or id in TERRITORY.QUARTERS or travel_book(id):
 		start_walk(id)
 		return
 	save_checkpoint()
@@ -469,6 +492,8 @@ func _process(delta: float) -> void:
 			resources.prepare_mounted()
 		else:resources.pump(not walk.ready_to_play)
 		walk.tick(minf(.099,delta))
+		if mithila_goal.active!="" and is_instance_valid(walk) and walk.ready_to_play and walk.leg>=5:
+			mithila_goal.finish(self)
 		return
 	if not resources.pending.is_empty() or loading_allowed: resources.pump(loading_allowed)
 	if loading_allowed: pump_stage_asset()
@@ -533,6 +558,14 @@ func skip_scene() -> void:
 	if mode=="story":
 		after_scene()
 
+func take_road_home() -> void:
+	if mode!="chapter_end":return
+	# Keep the wedding outcome intact. The coda joins the same save only
+	# when the player chooses it from a continuing playthrough.
+	route_data.area="homeward"
+	route_data.leg=0
+	enter("homeward")
+
 func finish_mithila() -> void:
 	resources.need([],"next_film")
 	audio.finish_line()
@@ -543,6 +576,7 @@ func finish_mithila() -> void:
 	story_texture=null
 	mode="chapter_end"
 	if campaign_save:
+		remember_mithila()
 		profile.checkpoint="end" if mithila_preview else "boons"
 		route_data.play=played_seconds
 		route_data.film=directed_seconds
@@ -626,7 +660,7 @@ func unpause() -> void:
 	refresh_budget()
 
 func retry() -> void:
-	if previous_mode=="travel" and scene_id=="tataka" and walk and walk.ready_to_play:
+	if previous_mode=="travel" and scene_id in FOREST_ROUTES and walk and walk.ready_to_play:
 		unpause()
 		walk.restart_phase()
 		return
@@ -634,6 +668,7 @@ func retry() -> void:
 	enter(scene_id)
 
 func settings(from_pause: bool) -> void:
+	access.reset()
 	settings_paused=from_pause
 	mode="settings"
 	hud.settings(settings_paused)
@@ -715,14 +750,45 @@ func _notification(what: int) -> void:
 		audio.suspend(mode in ["pause","settings"] and settings_paused or mode=="pause")
 		refresh_budget()
 
+func controller_connection(device:int,attached:bool) -> void:
+	var down:=right_triggers.has(device)
+	right_triggers.erase(device)
+	if attached or mode!="travel" or not walk or travel_book(scene_id) or not walk.ready_to_play:return
+	walk.guide.pad_hints=false
+	if not down:return
+	if scene_id in FOREST_ROUTES:
+		walk.cancel_draw()
+		walk.trigger_down=false
+	elif walk.phase=="range":walk.archery.cancel()
+
+# The analogue trigger continues to send pressure changes while held.
+# Keep the release latch alive across a pause, a new scene or a new bow.
+# Later chapters apply their own thresholds to bow and guard inputs.
+func repeated_trigger(event:InputEventJoypadMotion) -> bool:
+	if event.axis!=JOY_AXIS_TRIGGER_RIGHT:return false
+	if event.axis_value<.235:
+		right_triggers.erase(event.device)
+		return false
+	if right_triggers.has(event.device):return true
+	if event.axis_value>.58 and not travel_book(scene_id):
+		right_triggers[event.device]=true
+	return false
+
 func _input(event: InputEvent) -> void:
 	if mode.is_empty() or hud==null: return
+	if event is InputEventJoypadMotion and repeated_trigger(event):return
 	if event is InputEventKey and event.echo: return
+	if mode=="settings" and access.input(hud,event):
+		get_viewport().set_input_as_handled()
+		return
+	if mode in ["travel","stage","story"]:event=profile.translate(event)
 	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 		match mode:
 			"story","stage","loading","travel": pause_game()
 			"pause": unpause()
-			"settings": close_settings()
+			"settings": access.back(hud)
+			"atlas":hud.atlas.close()
+			"transfers":hud.backup_page.close()
 			"engine_credits": hud.credits()
 			"chapters","credits","end","chapter_end","trial_end","error","download": show_menu()
 		get_viewport().set_input_as_handled()

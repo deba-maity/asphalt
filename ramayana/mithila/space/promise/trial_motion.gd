@@ -7,6 +7,7 @@ var observing:=false
 var active:=false
 var grip:=Vector3.ZERO
 var gaze:=Vector3.ZERO
+var family_glance:=.0
 var attention:=.0
 var previous:=-1.
 var yielding:=.0
@@ -18,7 +19,8 @@ var warmth:=.0
 var breath:=.0
 var focus:=.0
 
-func witness(mark:Vector3)->void:
+func witness(mark:Vector3,concern_for_sita:=.0)->void:
+	family_glance=concern_for_sita
 	observing=true
 	grip=mark
 
@@ -97,9 +99,9 @@ func watch(c,body,t:float,time:float)->void:
 	var sway:=(.068 if daughter else -.044)*startle
 	var scan:=.114*listen+.092*yielding
 	c.transfer(body,Vector3(sway*.33,-.032*startle+.009*listen,.024*brace-.037*startle))
-	c.turn(0,lean*.43,.046*rise,sway)
-	c.turn(1,lean*.57,-.051*brace,.61*sway)
-	c.turn(2,.072*rise-.117*startle+.086*recover,scan-.151*startle,.051*listen-sway)
+	c.turn(0,lean*.43,.046*rise-.32*family_glance,sway)
+	c.turn(1,lean*.57,-.051*brace-.409*family_glance,.61*sway)
+	c.turn(2,.072*rise-.117*startle+.086*recover,scan-.151*startle-.156*family_glance,.051*listen-sway)
 	c.turn(3,-.077*startle,.082*startle,.14*startle)
 	c.turn(4,-.054*brace-.039*listen,.072*startle,-.093*startle)
 	c.turn(5,-.109*startle,.0,.08*startle)

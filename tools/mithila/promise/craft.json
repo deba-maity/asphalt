@@ -1,0 +1,38 @@
+{
+  "palace": {
+    "areas": ["ayodhya", "farewell", "departure", "bereft", "monsoon", "nandigrama"],
+    "items": ["blind", "garlands", "gate_drapes", "gate_gallery", "pushcart", "roller", "terracotta", "canopy_fan", "chamber", "court_drape", "court_pillar", "courtyard_lamp", "flower_bowl", "repose", "stone_screen", "throne", "pots", "kalasha"]
+  },
+  "procession": {
+    "areas": ["ayodhya", "departure", "tamasa", "ganga", "monsoon", "bereft", "chitrakuta", "brothers", "nandigrama", "janasthana", "trishira", "khara"],
+    "items": ["canopy", "crest", "fore", "hind", "hoof", "mare", "pinna", "shoe", "switch", "carriage", "wheel"]
+  },
+  "meadow": {
+    "areas": ["nandigrama", "sarayu"],
+    "items": ["chauri", "cloth_roll", "dais", "furrows", "jar_bed", "petition", "river_steps", "stopper", "cattle_gate", "cow_body", "cow_foot", "cow_front", "cow_head", "cow_rear", "cow_tail", "fence", "walking_staff"]
+  },
+  "river": {
+    "areas": ["prayaga", "ganga", "ingudi", "nandigrama", "torrent"],
+    "items": ["binding", "cross_poles", "crossbars", "drawbar", "fibre", "paddle", "reeds", "runner_pole", "trunk_0", "trunk_1", "trunk_2", "trunk_3", "trunk_4", "oar", "riverboat", "raft", "river_seat"]
+  },
+  "ridge": {
+    "areas": ["hermitage", "chitrakuta", "brothers", "paduka", "agastya"],
+    "items": ["altar", "knot", "spur", "flowering_sal", "buck", "buck_ear", "buck_foot", "buck_haunch", "buck_head", "buck_horns", "buck_neck", "buck_shin", "buck_tail", "buck_upper", "leaf_wrap", "trestle", "darbha", "forage", "grindstone", "ingudi_fruit", "pestle", "pinda", "pulp", "small_tray"]
+  },
+  "hermitage": {
+    "areas": ["vatsa", "prayaga", "hermitage", "monsoon", "chitrakuta", "brothers", "paduka", "atri", "dandaka", "torrent", "agastya", "panchavati", "lances", "refuge", "homefire"],
+    "items": ["frame", "roof", "walls", "last_leaves", "lintel", "ties"]
+  },
+  "forest": {
+    "areas": ["prayaga", "viradha", "panchavati", "lances", "refuge", "homefire", "vatsa", "chitrakuta", "dandaka"],
+    "items": ["shyama", "green_fig", "low_fig", "provisions", "reed_basket", "chital", "chital_ear", "chital_foot", "chital_haunch", "chital_head", "chital_neck", "chital_shin", "chital_tail", "chital_upper", "chital_horns"]
+  },
+  "escort": {
+    "areas": ["ingudi", "chitrakuta", "brothers", "nandigrama"],
+    "items": ["gaja", "gaja_arm", "gaja_calf", "gaja_ear", "gaja_haunch", "gaja_head", "gaja_lip", "gaja_shoulder", "gaja_tail", "gaja_trunk", "kusa", "silk_thread", "svasti", "kovidara"]
+  },
+  "town": {
+    "areas": ["ayodhya", "nandigrama"],
+    "items": ["chhatra", "clay_home", "kiln", "lime_home", "archersbank", "reward", "roof_flowers"]
+  }
+}

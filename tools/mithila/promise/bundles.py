@@ -1,0 +1,264 @@
+"""Resolve each streamed scene to the same shared resources as a local game."""
+import json
+import re
+from collections import defaultdict
+from pathlib import Path
+
+PROJECT = Path(__file__).resolve().parents[3] / 'ramayana'
+VOICES = PROJECT / 'voices'
+SPACE = PROJECT / 'mithila/space'
+# The opening film needs neither a festival crowd nor the wedding costume.
+# The travelling heroes and their animation libraries are shared everywhere.
+FOUNDATIONS = {
+    'title': [], 'road': [],
+    'gateway': ['road'], 'sage': ['road'],
+    'festival': ['road'], 'river': ['festival', 'sage'],
+    'households': ['festival'], 'guests': ['households'],
+    'ceremony': ['festival'],
+    'ford': ['river', 'guests'],
+    'guard': ['river', 'malini'], 'streets': ['guests'],
+    'silk': ['festival'], 'malini': ['silk'], 'janaki': ['silk'],
+    'videha': ['janaki'], 'bride': ['janaki'],
+    'ketu': ['households'], 'dasharatha': ['households'], 'janaka': ['festival'],
+    'assembly': ['guests', 'janaka', 'sage', 'ceremony'],
+    'wedding': ['assembly', 'dasharatha', 'bride'],
+    'kosala': ['ceremony'], 'dandaka': ['kosala'], 'borrowed': ['dandaka'],
+}
+ROLES = {'rama': 'road', 'lakshmana': 'road', 'vishvamitra': 'sage', 'sita': 'videha'}
+SCENES = {
+    'road': ['gateway', 'sage'],
+    'tataka': ['guard'],
+    'siddhashrama': ['river'],
+    'ahalya': ['river', 'malini'],
+    'homeward': ['river', 'dasharatha', 'bride'],
+    'ford': ['ford'],
+    'city': ['streets', 'malini'],
+    'court': ['streets', 'assembly', 'videha'],
+    'janaka': ['assembly', 'videha', 'ketu'], 'lift': ['assembly', 'videha'],
+    'thunder': ['assembly', 'videha'],
+    'vigil': ['streets', 'assembly', 'videha', 'dasharatha'],
+    'wedding': ['wedding'],
+    'end': ['kosala'],
+}
+NEXT = {
+    'potters': 'ayodhya',
+    'road': 'ford', 'tataka': 'siddhashrama', 'siddhashrama': 'ahalya',
+    'ahalya': 'road', 'ford': 'city', 'city': 'court', 'court': 'janaka',
+    'janaka': 'lift', 'lift': 'thunder', 'thunder': 'vigil', 'vigil': 'wedding', 'wedding': 'homeward',
+}
+# Each pack contains exactly one copy of a resource. Dialogue invoked outside
+# a route (including incidental sounds) stays in its book's common pack.
+DIALOGUE = {}
+HISTORY = {}
+BOOK = {}
+MAPS = {}
+FOUNDATIONS['ascetics'] = ['kosala']
+
+
+def read(name):
+    return json.loads((VOICES/name).read_text(encoding='utf8'))
+
+
+def strings(item):
+    if isinstance(item, str):
+        yield item
+    elif isinstance(item, list):
+        for child in item:
+            yield from strings(child)
+    elif isinstance(item, dict):
+        for child in item.values():
+            yield from strings(child)
+
+
+def add_book(chapter):
+    ways = read(chapter+'-ways.json')
+    areas = ways['areas']
+    speech = read(chapter+'.json')
+    # Follow the production substitution table. For example Kaikeyi uses
+    # Malini's base body even if Malini never appears in a location's cast.
+    script = (SPACE/'kosala/company.gd').read_text(encoding='utf8')
+    aliases = json.loads(re.search(r'const BODIES\s*:=\s*({[^}]+})', script)[1])
+    spoken_at = defaultdict(list)
+    for key, area in areas.items():
+        BOOK[key] = chapter
+        roles = [aliases.get(role, role) for role in area['cast']]
+        SCENES[key] = list(dict.fromkeys([chapter, *(ROLES.get(r, r) for r in roles)]))
+        if chapter == 'kosala' and any(role in area['cast'] for role in ('valmiki','vasishtha','bharadvaja')):
+            SCENES[key].append('ascetics')
+        tag = 'map-'+area['map']
+        MAPS['promise-kosala-'+area['map']+'.webp'] = tag
+        FOUNDATIONS[tag] = ['kosala']
+        SCENES[key].append(tag)
+        if chapter == 'kosala' and (key == 'tamasa' or ways['maps'][area['map']]['crowd']):
+            SCENES[key].append('guests')
+        for scene in set(strings(area['legs'])).intersection(speech):
+            spoken_at[scene].append(key)
+    keys = list(areas)
+    NEXT.update(zip(keys, keys[1:]))
+    HISTORY[chapter] = {}
+    for scene, lines in speech.items():
+        places = spoken_at[scene]
+        if chapter == 'borrowed' or len(places) != 1:
+            continue
+        place = places[0]
+        tag = chapter + '-' + place
+        if tag not in FOUNDATIONS:
+            FOUNDATIONS[tag] = [chapter]
+            SCENES[place].append(tag)
+        HISTORY[chapter][scene] = tag
+        for line in lines:
+            DIALOGUE[line[2]+'.ogg'] = tag
+
+
+for book in ('kosala', 'dandaka', 'borrowed'):
+    add_book(book)
+
+# Generated only for a compact Web release. The unsplit export and native
+# build keep the original single mesh library. The same membership list
+# writes the runtime resource index and the page's area manifest.
+CRAFT = Path(__file__).with_name('craft.json')
+GROUPS = json.loads(CRAFT.read_text(encoding='utf8'))
+PARTS = {'kosala-craft-'+group+'.res': 'craft-'+group for group in GROUPS}
+for key, part in GROUPS.items():
+    tag = 'craft-'+key
+    FOUNDATIONS[tag] = ['kosala']
+    for area in part['areas']:
+        assert area in BOOK
+        SCENES[area].append(tag)
+
+LOCKS = Path(__file__).with_name('locks.json')
+STYLE_GROUPS = json.loads(LOCKS.read_text(encoding='utf8'))
+STYLE_PARTS = {}
+for key, part in STYLE_GROUPS.items():
+    tag = 'style-'+key
+    FOUNDATIONS[tag] = ['kosala']
+    for name in part['items']:
+        filename = 'kosala-lock-'+name.lower()+'.res'
+        assert filename not in STYLE_PARTS
+        STYLE_PARTS[filename] = tag
+    for area in part['areas']:
+        assert area in BOOK
+        SCENES[area].append(tag)
+
+# From Panchavati onwards an encounter may introduce an ascetic, the
+# chariot or a vanara without a corresponding member of the walking party.
+# Keep every dynamic script and its costume in the same downloadable pack.
+for location, book in BOOK.items():
+    if book != 'borrowed':
+        continue
+    for part in ('ascetics', *PARTS.values(), *STYLE_PARTS.values()):
+        if part not in SCENES[location]:
+            SCENES[location].append(part)
+NEXT['homefire'] = 'glint'
+
+TAG = tuple(FOUNDATIONS)
+
+
+def resolve(entry):
+    required = []
+    def add(name):
+        if name not in required:
+            for parent in FOUNDATIONS[name]:
+                add(parent)
+            required.append(name)
+    for part in SCENES[entry]:
+        add(part)
+    return required
+
+
+def itinerary(with_parts=True,with_styles=True):
+    scenes = {scene: resolve(scene) for scene in SCENES}
+    omit = set() if with_parts else set(PARTS.values())
+    if not with_styles:
+        omit.update(STYLE_PARTS.values())
+    if omit:
+        scenes = {key:[tag for tag in groups if tag not in omit] for key, groups in scenes.items()}
+    # The earlier defence uses Rama, Lakshmana, Dipika, her mother and
+    # the warden. Only after the checkpoint do we see the royal family,
+    # guest crowd, terrace dialogue and ceremony. Keep the same saved area.
+    later = {'guests','janaki','videha','dasharatha','kosala-ayodhya','style-queens'}
+    return {
+        'scenes': scenes,
+        'opening': [name for name in scenes['ayodhya'] if name not in later],
+        'next': NEXT, 'history': HISTORY, 'book': BOOK,
+    }
+
+
+# Keep each role's phrase and movement library beside its body. Shared
+# animation, including combat and travel, remains available to every role.
+GATE = set("""
+river-gate.glb road-light.webp road-videha.res
+road.webp road-smooth.webp road-hd.webp
+""".split())
+FABRICS = set("""
+sita-complexion.webp sita-relief.webp sita-choli.webp sita-sari.webp
+sita-sari-weave.webp sita-choli-weave.webp straight-fibre.webp
+""".split())
+ACTOR_FILES = {
+    # Some face maps are shared with the crowd. Keep them independent of
+    # the principal actor's body, hair and expression library.
+    'bharata-face.webp': 'households', 'dasharatha-face.webp': 'households',
+    'lakshmana-face.webp': 'guests', 'sita-face.webp': 'guests',
+    'bharata-normal.webp': 'ketu', 'dasharatha-normal.webp': 'dasharatha',
+    'sita-normal.webp': 'janaki', 'kumkum.webp': 'bride',
+    'sita-lines.res': 'janaki', 'sita-procession.res': 'janaki',
+    'promise-drum.res': 'ketu', 'promise-pipe.res': 'streets',
+    'courtyard-light.webp': 'assembly',
+    # Janaka and the river crossings can be opened from a saved game
+    # without ever playing the film at the gate.
+    'river-road.ogg': 'ceremony', 'promise-lights.ogg': 'ceremony',
+    'promise-garden.ogg': 'ceremony', 'promise-fire.ogg': 'ceremony',
+}
+for role, bundle in [('vishvamitra','sage'), ('ketu','ketu'), ('dasharatha','dasharatha'),
+                     ('malini','malini'), ('janaka','janaka')]:
+    for filename in [role+'-lines.res', role+'-performance.res',
+                     'promise-'+role+'.glb', 'shadow-promise-'+role+'.res',
+                     role+'-expressions.scn', role+'-groom.res', role+'-scatter.webp',
+                     role+'-contact.webp', role+'-normal.webp']:
+        ACTOR_FILES[filename] = bundle
+
+
+def specific(name):
+    """Classify imported payloads by source name, plus unimported native scenes."""
+    if name.startswith(('panchavati-chariot.glb', 'vanara-', 'vanara_motion.', 'hanuman.glb', 'madder-border.webp', 'carved-bronze.webp',
+                        'oil-fire.webp', 'smoke.webp', 'lanka-street.', 'lanka-distant.', 'rooftops.json')):
+        return 'borrowed'
+    if name in STYLE_PARTS:
+        return STYLE_PARTS[name]
+    if name in MAPS:
+        return MAPS[name]
+    if name == 'kosala-sages.glb':
+        return 'ascetics'
+    if name in PARTS:
+        return PARTS[name]
+    if name in DIALOGUE:
+        return DIALOGUE[name]
+    if name in ACTOR_FILES:
+        return ACTOR_FILES[name]
+    if name in GATE or re.fullmatch(r'road-\d+\.ogg',name):
+        return 'gateway'
+    if name == 'river-cane.glb':
+        return 'sage'
+    if name in FABRICS:
+        return 'silk'
+    if name.startswith('sita-v2-') or name in ('sita-veil-weave.webp','sita-scatter.webp','sita-contact.webp'):
+        return 'janaki'
+    if name.startswith(('promise-bride-v2.', 'shadow-promise-bride-v2.')) or name.startswith('wedding') and name.endswith('.webp'):
+        return 'bride'
+    if name.startswith(('promise-videha-v2.', 'shadow-promise-videha-v2.')):
+        return 'videha'
+    if name in ['promise-tataka-guard.glb']:
+        return 'guard'
+    if name.startswith('promise-guest-'):
+        return 'guests'
+    if name == 'promise-ford.webp':
+        return 'river'
+    if name.startswith(('promisegates-', 'promisethreshold-')):
+        return 'ford'
+    if name == 'janaka-face.webp':
+        return 'janaka'
+    if name.startswith(('wedding-', 'wedding.', 'promisevow-')):
+        return 'wedding'
+    if name == 'promise-city.webp' or re.match(r'promise[a-z]+-\d+\.ogg$',name):
+        return 'streets'
+    return None

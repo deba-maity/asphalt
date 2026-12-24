@@ -134,7 +134,7 @@ func prompt() -> String:return "Remember" if open() else "Keep"
 func help(touch:bool) -> String:
 	if not open():return "Sita keeps this pattern for her home."
 	if touch:return "Tap a woven picture. Choose one for Sita’s home."
-	return "A / D to choose a pattern for Sita’s home."
+	return "%s to choose a pattern for Sita’s home."%w.steer_keys()
 
 func select(index:int) -> void:
 	choice=posmod(index,3)
@@ -209,6 +209,9 @@ func overlay(g,a) -> void:
 	g.text_ink(THREADS[choice],centre+Vector2.DOWN*25.,17,g.GOLD,526.,true)
 
 func sample(data:Dictionary) -> void:
-	data.silk={"state":state,"chosen":choice,"gap":gap,"spread":left.distance_to(right)}
+	data.silk={"state":state,"chosen":choice,"gap":gap,"spread":left.distance_to(right),"points":[]}
+	for i in 3:
+		var uv:Vector2=w.view.camera.unproject_position(mark(i))/Vector2(w.view.viewport.size)
+		data.silk.points.append([uv.x,uv.y])
 
 func clear(_walk) -> void:leave()

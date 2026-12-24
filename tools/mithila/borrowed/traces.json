@@ -1,0 +1,906 @@
+{
+  "areas": {
+    "emptyhut": {
+      "name": "No answer",
+      "map": "vatsa",
+      "start": [
+        -0.19,
+        -44,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.43,
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "houses": [
+        [
+          -8,
+          -16
+        ]
+      ],
+      "marks": [
+        [
+          -8,
+          -16,
+          "Cottage"
+        ],
+        [
+          -14,
+          -34,
+          "Dry creek"
+        ],
+        [
+          10,
+          -30,
+          "Thicket"
+        ],
+        [
+          0,
+          -1,
+          "Deer"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -44,
+          "title": "A brother on the path",
+          "action": "Find a way home",
+          "verb": "Listen",
+          "task": "",
+          "scene": "returnedbrother",
+          "person": "",
+          "auto": true,
+          "step": 10
+        },
+        {
+          "options": [
+            {
+              "x": -14,
+              "z": -34,
+              "title": "The broken bank",
+              "action": "Take the dry creek around the tree",
+              "verb": "Creek bed",
+              "task": "fallen_creek",
+              "scene": "bankturned",
+              "person": "",
+              "choice": "way_home",
+              "fork": "Find a way around the fallen trees",
+              "company": [
+                "lakshmana"
+              ],
+              "route": "creek",
+              "script": "fallen_pass"
+            },
+            {
+              "x": 10,
+              "z": -30,
+              "title": "Through the thicket",
+              "action": "Find the path above the grove",
+              "verb": "High path",
+              "task": "fallen_thicket",
+              "scene": "cutthicket",
+              "person": "",
+              "choice": "way_home",
+              "fork": "Find a way around the fallen trees",
+              "company": [
+                "lakshmana"
+              ],
+              "route": "thicket",
+              "script": "fallen_pass"
+            }
+          ],
+          "step": 20
+        },
+        {
+          "x": -8,
+          "z": -11.68,
+          "title": "An open door",
+          "action": "Call to Sita at the door",
+          "verb": "Call Sita",
+          "task": "",
+          "scene": "noreply",
+          "person": "",
+          "step": 30
+        },
+        {
+          "step": 35,
+          "x": -8,
+          "z": -11.44,
+          "title": "Where she waited",
+          "action": "Search the courtyard and the grove",
+          "verb": "Search",
+          "task": "home_search",
+          "person": "",
+          "company": [
+            "lakshmana"
+          ],
+          "scene": "",
+          "direct": true,
+          "script": "home_search"
+        },
+        {
+          "x": -7.66,
+          "z": -9.82,
+          "title": "Two visitors",
+          "action": "Find the prints that stop without turning",
+          "verb": "Inspect",
+          "task": "traces_steps",
+          "scene": "",
+          "person": "",
+          "evidence": [
+            [
+              "Bowl",
+              -7.76,
+              -9.77,
+              0.09,
+              "The guest’s bowl is upside down. There is still water in the clay."
+            ],
+            [
+              "Broad prints",
+              -5.8,
+              -8.4,
+              0.08,
+              "The broad prints lead toward the door, then turn away."
+            ],
+            [
+              "Small prints",
+              -6.7,
+              -7.87,
+              0.07,
+              "A short stride. At the last prints both feet were close together."
+            ]
+          ],
+          "mark": "Small prints",
+          "conclusion": "The small prints stop. Follow them into the grove.",
+          "require": 2,
+          "tip": "Look for the last place where Sita stood.",
+          "after": [
+            "lastfoot"
+          ],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -1,
+          "title": "Those who saw",
+          "action": "Read the deer’s response",
+          "verb": "Watch",
+          "task": "witness_herd",
+          "scene": "askanimals",
+          "person": "",
+          "after": [
+            "southwoods"
+          ],
+          "step": 50
+        }
+      ],
+      "clearings": [
+        [
+          -19,
+          -50,
+          34,
+          33
+        ]
+      ],
+      "trail": [
+        [
+          "sal",
+          -2.45,
+          -46.4
+        ],
+        [
+          "branch",
+          0.06,
+          -34,
+          0.031
+        ],
+        [
+          "branch",
+          1.941,
+          -32,
+          -0.51
+        ],
+        [
+          "branch",
+          -1.81,
+          -34.7,
+          0.825
+        ],
+        [
+          "upturned",
+          -7.76,
+          -9.77
+        ],
+        [
+          "boot",
+          -5.8,
+          -8.4,
+          2.98
+        ],
+        [
+          "print",
+          -6.7,
+          -7.87,
+          0.25
+        ],
+        [
+          "petals",
+          -5.71,
+          -5.26,
+          0.359
+        ],
+        [
+          "sal",
+          -3.8,
+          -3.4
+        ],
+        [
+          "sal",
+          -11.42,
+          -0.51
+        ],
+        [
+          "sal",
+          -12.11,
+          -9.83
+        ]
+      ]
+    },
+    "fallenwheel": {
+      "name": "Gold in the dust",
+      "map": "vatsa",
+      "start": [
+        0,
+        3,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.442,
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          1,
+          "Grove"
+        ],
+        [
+          6,
+          16,
+          "Sal trees"
+        ],
+        [
+          -8,
+          32,
+          "Wreckage"
+        ],
+        [
+          1,
+          57,
+          "Clearing"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 6,
+          "z": 16,
+          "title": "Out of season",
+          "action": "Separate a fallen flower from Sita’s garland",
+          "verb": "Study",
+          "task": "traces_petals",
+          "scene": "",
+          "person": "",
+          "evidence": [
+            [
+              "Sal tree",
+              5.3,
+              15.89,
+              0.23,
+              "The tree is in leaf. It has no flowers to drop."
+            ],
+            [
+              "Blossoms",
+              6.276,
+              17.23,
+              0.079,
+              "The flowers I gave her this morning. The stalks have been cut short."
+            ]
+          ],
+          "mark": "Blossoms",
+          "conclusion": "These came from Sita’s hair. More are caught on a wheel.",
+          "step": 10
+        },
+        {
+          "step": 15,
+          "x": 0.74,
+          "z": 23.741,
+          "title": "Between two branches",
+          "action": "Line up a feather or a scrap of silk with the wreckage",
+          "verb": "Look along",
+          "task": "line_of_flight",
+          "person": "",
+          "company": [
+            "lakshmana"
+          ],
+          "scene": "",
+          "script": "line_of_flight"
+        },
+        {
+          "x": -7.75,
+          "z": 31.48,
+          "title": "Below the chariot",
+          "action": "Learn why the chariot fell",
+          "verb": "Investigate",
+          "task": "traces_battle",
+          "scene": "",
+          "person": "",
+          "evidence": [
+            [
+              "Bow",
+              -8.31,
+              30.6,
+              0.084,
+              "The grip is still whole. The bow was broken in a fight."
+            ],
+            [
+              "Wheel",
+              -7.05,
+              32.94,
+              0.287,
+              "Gold at the hub, but no cart tracks on the ground."
+            ],
+            [
+              "Axle",
+              -9.11,
+              32.54,
+              0.117,
+              "Deep talon marks. A great bird struck the axle from above."
+            ]
+          ],
+          "mark": "Axle",
+          "require": 2,
+          "tip": "Find the marks left by the attacker.",
+          "conclusion": "A bird brought down the chariot. Which way did it fall?",
+          "after": [
+            "brokencart"
+          ],
+          "step": 20
+        },
+        {
+          "x": -5.812,
+          "z": 36.4,
+          "title": "Feathers in the sal trees",
+          "action": "Reconstruct the course of the flight",
+          "verb": "Trace flight",
+          "task": "witness_bearing",
+          "scene": "",
+          "person": "",
+          "step": 30
+        },
+        {
+          "step": 35,
+          "x": 0.38,
+          "z": 53.819,
+          "title": "A familiar cry",
+          "action": "Come alongside the king of birds",
+          "verb": "Approach",
+          "task": "hear_life",
+          "person": "",
+          "company": [
+            "lakshmana"
+          ],
+          "scene": "falconcry",
+          "script": "hear_life"
+        },
+        {
+          "x": 1,
+          "z": 56,
+          "title": "Under the broken bough",
+          "action": "Reach the wounded king of birds",
+          "verb": "Approach",
+          "task": "witness_words",
+          "scene": "",
+          "person": "",
+          "film": true,
+          "passage": "jatayunames",
+          "step": 40,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -16,
+          23,
+          27,
+          23
+        ],
+        [
+          -7,
+          46,
+          19,
+          24
+        ]
+      ],
+      "trail": [
+        [
+          "sal",
+          5.3,
+          15.89
+        ],
+        [
+          "petals",
+          6.276,
+          17.23,
+          0.198
+        ],
+        [
+          "petals",
+          2.3,
+          22.1,
+          -0.55
+        ],
+        [
+          "petals",
+          -5.1,
+          28,
+          -0.744
+        ],
+        [
+          "bow",
+          -8.31,
+          30.6,
+          0.62
+        ],
+        [
+          "wheel",
+          -7.05,
+          32.94,
+          -0.163
+        ],
+        [
+          "axle",
+          -9.11,
+          32.54,
+          -0.64
+        ],
+        [
+          "feather",
+          -6,
+          33.761,
+          0.651
+        ],
+        [
+          "shaft",
+          -6.36,
+          35.759
+        ],
+        [
+          "feather",
+          -3.11,
+          36.781
+        ],
+        [
+          "branch",
+          -3.4,
+          39.61
+        ],
+        [
+          "petals",
+          -2.1,
+          44
+        ],
+        [
+          "feather",
+          -0.2,
+          49.51
+        ],
+        [
+          "branch",
+          2.4,
+          53.102,
+          -0.53
+        ],
+        [
+          "feather",
+          0.61,
+          55.19
+        ],
+        [
+          "vulture",
+          1,
+          57,
+          3.141592653589793
+        ]
+      ]
+    },
+    "kingofbirds": {
+      "name": "Water for a friend",
+      "map": "vatsa",
+      "start": [
+        -10,
+        -50,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.563,
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -10,
+          -51,
+          "Funeral fire"
+        ],
+        [
+          -12,
+          -58,
+          "Godavari"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -10,
+          "z": -51,
+          "title": "Water for a friend",
+          "action": "Honour Jatayu",
+          "verb": "Watch",
+          "task": "witness_rites",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "passage": "waterforfriend",
+          "after": [
+            "aftersmoke"
+          ],
+          "step": 10
+        }
+      ],
+      "clearings": [
+        [
+          -19,
+          -61,
+          20,
+          19
+        ]
+      ],
+      "trail": [
+        [
+          "sal",
+          -14.41,
+          -50.12
+        ],
+        [
+          "sal",
+          -4.5,
+          -47.69
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "returnedbrother": [
+      [
+        "Rama",
+        "Lakshmana! Where is Sita?",
+        "iv-returnedbrother-0",
+        2.04,
+        "warn"
+      ],
+      [
+        "Lakshmana",
+        "She heard you cry out. She was certain you were dying.",
+        "iv-returnedbrother-1",
+        3.82,
+        "grief"
+      ],
+      [
+        "Rama",
+        "It was Maricha. I saw him die with my voice in his mouth.",
+        "iv-returnedbrother-2",
+        4,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "The trees along the path have come down. This way, brother.",
+        "iv-returnedbrother-3",
+        4.13,
+        "firm"
+      ]
+    ],
+    "bankturned": [
+      [
+        "Lakshmana",
+        "These branches snapped well above the ground.",
+        "iv-bankturned-0",
+        3.25,
+        "look"
+      ],
+      [
+        "Rama",
+        "Something passed over the house.",
+        "iv-bankturned-1",
+        2.44,
+        "warn"
+      ]
+    ],
+    "cutthicket": [
+      [
+        "Rama",
+        "Listen. Even the monkeys are quiet.",
+        "iv-cutthicket-0",
+        2.63,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "The trail comes out above the garden. We can see the door from there.",
+        "iv-cutthicket-1",
+        4.75,
+        "firm"
+      ]
+    ],
+    "noreply": [
+      [
+        "Rama",
+        "Sita? I am back.",
+        "iv-noreply-0",
+        3.29,
+        "welcome"
+      ],
+      [
+        "Rama",
+        "She likes to hide behind that screen of leaves.",
+        "iv-noreply-1",
+        3.86,
+        "look"
+      ],
+      [
+        "Rama",
+        "Come out now. Please.",
+        "iv-noreply-2",
+        3.02,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Her basket is still in the grove. I will look by the river.",
+        "iv-noreply-3",
+        4.13,
+        "warn"
+      ]
+    ],
+    "lastfoot": [
+      [
+        "Lakshmana",
+        "I found nothing by the river.",
+        "iv-lastfoot-0",
+        2.25,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Two sets of footprints. The small ones are hers.",
+        "iv-lastfoot-1",
+        3.44,
+        "look"
+      ],
+      [
+        "Rama",
+        "They end here. She did not leave on foot.",
+        "iv-lastfoot-2",
+        3,
+        "warn"
+      ]
+    ],
+    "askanimals": [
+      [
+        "Rama",
+        "You came to her for grain every morning. Did you see her go?",
+        "iv-askanimals-0",
+        4.19,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "They heard you. Watch where they look.",
+        "iv-askanimals-1",
+        2.82,
+        "look"
+      ]
+    ],
+    "southwoods": [
+      [
+        "Lakshmana",
+        "South. When they lift their heads, all three look south.",
+        "iv-southwoods-0",
+        3.94,
+        "firm"
+      ],
+      [
+        "Rama",
+        "Take me where she went.",
+        "iv-southwoods-1",
+        2.04,
+        "resolve"
+      ]
+    ],
+    "brokencart": [
+      [
+        "Rama",
+        "A warrior’s bow. A wheel with a golden hub. Where is the warrior?",
+        "iv-brokencart-0",
+        4.5,
+        "warn"
+      ],
+      [
+        "Lakshmana",
+        "Whatever broke that axle fought in the air.",
+        "iv-brokencart-1",
+        3.13,
+        "look"
+      ],
+      [
+        "Rama",
+        "Whoever did this, I will bring the sky down on him.",
+        "iv-brokencart-2",
+        3.63,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Brother. We have yet to learn who fought for her.",
+        "iv-brokencart-3",
+        3.5,
+        "firm"
+      ]
+    ],
+    "falconcry": [
+      [
+        "Lakshmana",
+        "There is a bird in the clearing. Look at the size of those wings.",
+        "iv-falconcry-0",
+        4.5,
+        "warn"
+      ],
+      [
+        "Rama",
+        "The flowers from her hair are beside him.",
+        "iv-falconcry-1",
+        3,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Lower your bow. He is trying to speak.",
+        "iv-falconcry-2",
+        2.82,
+        "firm"
+      ]
+    ],
+    "jatayunames": [
+      [
+        "Jatayu",
+        "Rama. You are here. Come closer.",
+        "iv-jatayunames-0",
+        3.55,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Forgive me, Jatayu. For a moment I feared you had harmed her.",
+        "iv-jatayunames-1",
+        3.77,
+        "grief"
+      ],
+      [
+        "Jatayu",
+        "Ravana took Sita. I saw it. I broke his bow and brought down his chariot.",
+        "iv-jatayunames-2",
+        5.17,
+        "firm"
+      ],
+      [
+        "Jatayu",
+        "He cut my wings. He carried her away through the air.",
+        "iv-jatayunames-3",
+        3.75,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Which way? Did she speak to you?",
+        "iv-jatayunames-4",
+        2.44,
+        "warn"
+      ],
+      [
+        "Jatayu",
+        "South. She called for you, and for Lakshmana.",
+        "iv-jatayunames-5",
+        4.25,
+        "look"
+      ],
+      [
+        "Jatayu",
+        "The hour he stole her in … what is lost then will be found again.",
+        "iv-jatayunames-6",
+        5.26,
+        "vow"
+      ],
+      [
+        "Rama",
+        "Tell me more. Stay with me.",
+        "iv-jatayunames-7",
+        3.53,
+        "grief"
+      ],
+      [
+        "Rama",
+        "He kept himself alive to tell us this.",
+        "iv-jatayunames-8",
+        4.35,
+        "grief"
+      ]
+    ],
+    "waterforfriend": [
+      [
+        "Rama",
+        "Bring the wood, Lakshmana. We will do for him what we would do for our father.",
+        "iv-waterforfriend-0",
+        5.4,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "You watched over our house. There was no one to watch over you.",
+        "iv-waterforfriend-1",
+        4.38,
+        "grief"
+      ],
+      [
+        "Rama",
+        "May the path ahead be open to you, king of birds.",
+        "iv-waterforfriend-2",
+        4.71,
+        "vow"
+      ],
+      [
+        "Rama",
+        "At the Godavari I offer you this water. Go in peace, my friend.",
+        "iv-waterforfriend-3",
+        5.37,
+        "vow"
+      ]
+    ],
+    "aftersmoke": [
+      [
+        "Lakshmana",
+        "She has a witness now. And we have a name.",
+        "iv-aftersmoke-0",
+        3.07,
+        "resolve"
+      ],
+      [
+        "Rama",
+        "Ravana. Come, Lakshmana. We go south.",
+        "iv-aftersmoke-1",
+        2.75,
+        "vow"
+      ]
+    ]
+  }
+}

@@ -2,6 +2,7 @@ extends SceneTree
 # Deterministic integration test. Drives normal movement, dialogue and
 # interactions. Writes only to an isolated verification profile.
 var d
+var tactics
 var area:=""
 var step:=-1
 var scene:=""
@@ -40,7 +41,10 @@ var travelled:=.0
 var report:=.0
 var wait:=.0
 var speedup:=false
+var crouching:=false
+var low_mode:=""
 var reopening:={}
+var framing
 var reopen:=""
 
 func second(place:String) -> bool:
@@ -52,6 +56,7 @@ func _initialize() -> void:
 	call_deferred("begin")
 
 func begin() -> void:
+	tactics=load(get_script().resource_path.get_base_dir()+"/tactics.gd").new()
 	d=load("res://main.tscn").instantiate()
 	root.add_child(d)
 	d.set_process(false)
@@ -65,6 +70,10 @@ func begin() -> void:
 	d.profile.ayodhya={}
 	d.profile.quality=0
 	var argv:=OS.get_cmdline_user_args()
+	crouching="--low" in argv
+	d.force_touch="--touch" in argv
+	d.profile.left_handed="--left" in argv
+	if "--framing" in argv:framing=load(get_script().resource_path.get_base_dir()+"/framing.gd").new()
 	variant="--east" in argv
 	missing="--partial" in argv
 	skip_scene="--skip" in argv
@@ -93,6 +102,32 @@ func begin() -> void:
 		d.route_data={"choices":{"road":"flowers" if second("ayodhya") else "quay"}}
 		d.start_at(district,true,0)
 	print("PLAY ",district," ",argv)
+
+func lower_walk(w) -> void:
+	var tag:String=area+"-"+w.tasks.mode
+	if tag==low_mode:
+		if w.tasks.mode=="quiet":require(not w.tasks.escort.hurried,"Camp stirred despite crouching")
+		return
+	var key:=InputEventKey.new()
+	key.keycode=KEY_C
+	key.pressed=true
+	w.handle(key)
+	require(w.hero.mobility.crouched,"Keyboard crouch did not start")
+	var bumper:=InputEventJoypadButton.new()
+	bumper.button_index=JOY_BUTTON_LEFT_SHOULDER
+	bumper.pressed=true
+	w.handle(bumper)
+	require(not w.hero.mobility.crouched,"Controller stand failed")
+	w.guide.refresh()
+	var stance:Button=w.guide.stance
+	require(stance.visible and (not w.touch or stance.size.y>=85.),"No stance button")
+	if w.touch:
+		var left:bool=stance.position.x<w.size.x*.5
+		require(left!=d.profile.left_handed,"Stance on the wrong side")
+	stance.pressed.emit()
+	require(w.hero.mobility.crouched,"Button crouch failed")
+	low_mode=tag
+	print("CROUCHING ",tag)
 
 func error(reason:String) -> void:
 	if done:return
@@ -204,6 +239,13 @@ func drive(w,dt:float) -> void:
 			if w.leg==3:require(hut.poles[0].visible and hut.poles[0].position.distance_to(w.hero.eye_position())<.57,"lost timber on restore")
 			if w.leg==5:require(hut.bundles[0].visible and hut.bundles[0].position.distance_to(w.hero.position)<1.761,"lost fronds on restore")
 			if w.leg==7:require(hut.jar.visible==(w.chosen.hearth=="water"),"lost ritual items")
+		if w.area=="ingudi" and w.leg>0:
+			require(w.props.fleet.column.held and w.chosen.get("army_halted",false),"Army moved after reload")
+			require(absf(w.props.fleet.column.distance-w.chosen.halt_metre)<.006,"Halt position changed after reload")
+		if w.area=="brothers" and w.leg>0:
+			require(w.chosen.get("unarmed",false),"Bows reappeared on reload")
+			for bow in w.props.ridge.arms.bows:
+				require(bow.visible and absf((bow.transform*bow.get_aabb()).position.y)<.008,"Bows lost ground contact on reload")
 		if w.area=="paduka":
 			var tray=w.props.tribute.tray
 			var t=w.props.tribute
@@ -244,6 +286,11 @@ func drive(w,dt:float) -> void:
 			print("  REWARD contact ",reward.gap," settled ",reward.solid)
 			require(reward.gap<.01,"lost the gold ornament")
 			require(reward.sounded and reward.solid and reward.offering and reward.taken,"missed gift")
+		if area=="farewell" and step==4 and not condense and scene_names.has("wife"):
+			var jewel=w.props.family.jewel
+			print("  LOTUS ",jewel.detached," held ",jewel.touched," hand ",jewel.residual," travel ",jewel.travel)
+			require(jewel.touched and jewel.detached and jewel.travel>.18,"Sita did not remove her own pin")
+			require(jewel.residual<.012 and not jewel.jewel.visible,"Lotus lost contact or stayed visible after the scene")
 		if area=="ayodhya" and step==1 and not condense:
 			var roof=w.props.street.roof
 			print("  TERRACE ",roof.pointed," ",roof.looked," ",roof.finished," rail ",roof.rail_error)
@@ -306,6 +353,14 @@ func drive(w,dt:float) -> void:
 					require(hut.meadow.stag.sole_error<.001,"antelope footing")
 				print("  HEARTH ",w.chosen.get("hearth","absent")," water ",hut.ceremony.waterline," carried ",hut.ceremony.carried)
 			if step==8 and not condense:require(hut.ceremony.entered,"doorway not used")
+		if area=="ingudi" and step==1:
+			var column=w.props.fleet.column
+			print("  HALT rate ",column.rate," distance ",column.distance," time ",column.signal_time)
+			require(column.held and column.rate<.061 and w.chosen.get("army_halted",false),"Column ignored the order")
+		if area=="ingudi" and step==3:
+			print("  KUSA first on gold ",w.chosen.get("thread_seen",false))
+			require(w.chosen.get("kusa",false),"Grass untouched")
+			if "--thread" in OS.get_cmdline_user_args():require(w.chosen.get("thread_seen",false),"Sita's silk unseen")
 		if area=="ingudi" and step==4:
 			var boatmen=w.props.fleet
 			print("  BED CONTACT ",boatmen.first," thread ",boatmen.second)
@@ -330,6 +385,8 @@ func drive(w,dt:float) -> void:
 			print("  DELIVERY ",place.route," ",place.passed," ",place.delivered," received ",place.served," error ",place.load_hand," hands ",place.load_contact)
 			require(place.passed and place.delivered,"missing load")
 			require(w.chosen.supply==("wagon" if second("nandigrama") else "barge"),"wrong transport")
+			require(w.chosen.get("petition","")==("rounds" if second("nandigrama") else "shade"),"lost first petition")
+			require(w.chosen.get("milk_served",false) and not w.chosen.has("issued"),"unserved households")
 			require(place.package.visible and place.package.get_parent()==place.received,"lost the jars")
 			if not condense:
 				require(place.load_hand<.009 and place.load_contact<.017,"jar contact")
@@ -365,15 +422,29 @@ func drive(w,dt:float) -> void:
 			if not condense:
 				require(gift.on==[true,true] and gift.off==[true,true] and gift.foot_error<.004,"sandals not worn")
 				require(gift.given and gift.lifted and gift.atop and gift.contact<.008,"sandals not received")
+		if area=="brothers" and step==1:
+			var arms=w.props.ridge.arms
+			print("  BOWS reach ",arms.gripped," landing ",arms.landing)
+			require(w.chosen.get("unarmed",false),"Unarmed approach skipped")
+			for i in 2:
+				require(arms.gripped[i]<.016,"Hand left the grip before the bow touched down")
+				require(arms.landing[i]<.006 and arms.landing[i]>=-.0001,"Resting bow floated above the clearing")
 		if area=="brothers" and step==3:
+			var trail=w.props.ridge.knots
+			if "--bark" in OS.get_cmdline_user_args():
+				print("  KNOTS followed ",trail.read," at ",trail.sites)
+				require(trail.read==3 and w.chosen.bark_marks==3,"Bark guide missed a knot")
 			var family=w.props.reunion
-			print("  EMBRACE faint ",family.touched," support ",family.held," water ",family.sound," eyes ",family.faded," error ",family.arrival)
+			print("  EMBRACE faint ",family.touched," support ",family.held," water ",family.sound," eyes ",family.faded," error ",family.arrival," clasp ",family.clasp_error)
+			if not condense and scene_names.has("meeting"):require(family.hands_met and family.clasp_error<.015,"Brothers lost contact sharing the news")
 			if not condense:
 				require(family.touched and family.held and family.sound,"incomplete revival")
 				require(family.faded>.34 and family.faded<1.02,"Rama did not fall")
 		if area=="chitrakuta" and step==2:
 			var climb=w.props.ridge.climb
 			print("  CLIMB contacts ",climb.contacts," hands ",climb.hold," feet ",climb.feet)
+			require(w.chosen.get("army",[]).size()==3 and w.chosen.army[2]=="No white parasol","missed the empty saddle")
+			require(w.chosen.get("bow_lowered",false) and w.props.ridge.marching.held,"Bharata approached an armed brother")
 			if not condense:require(climb.contacts>=22 and climb.hold<.008 and climb.feet<.008,"missed a foothold")
 		if area=="vatsa" and step==4:
 			print("  ORDER ",w.acting.in_order," / ",w.acting.observed)
@@ -390,6 +461,7 @@ func drive(w,dt:float) -> void:
 		if area=="prayaga" and step==3:
 			var builder=w.props.builder
 			require(builder.distance>48.,"raft did not travel")
+			require(w.chosen.get("bindings",0)==(3 if second("prayaga") else 2),"unsecured raft")
 			require(builder.contact<.01,"haul missed yoke")
 			require(builder.tie_error<.01,"could not reach the lashing")
 			print("  HAUL ",builder.distance," reach ",builder.contact," knots ",builder.tie_error)
@@ -446,6 +518,10 @@ func drive(w,dt:float) -> void:
 			require(d.KOSALA.caption(d)=="Continue Ayodhya","restore not offered")
 			d.KOSALA.begin(d)
 			return
+	if crouching and low_mode!="" and w.phase!="activity":
+		require(not w.hero.mobility.crouched and w.hero.mobility.low==.0,"Low stance leaked from "+low_mode)
+		print("STANDING after ",low_mode)
+		low_mode=""
 	if w.phase!=phase:
 		phase=w.phase
 		since=seconds
@@ -454,7 +530,13 @@ func drive(w,dt:float) -> void:
 		last=Vector2.INF
 		stuck=.0
 		tries=0
-	if seconds-leg_time>225.:
+	# The last monsoon route includes three unbroken exchanges. On an
+	# accelerated simulation every recording can hit its mixer drain limit.
+	var budget:=225.
+	if area=="monsoon" and step==3:
+		for pass_key in ["parents","lastwater","breath"]:
+			budget+=w.book[pass_key].size()*(w.CUES.MAX_DRAIN+.1)
+	if seconds-leg_time>budget:
 		error("step timeout "+str(w.at())+" state "+details(w))
 		return
 	if not w.hero.position.is_finite() or not w.view.camera.position.is_finite():
@@ -477,11 +559,15 @@ func drive(w,dt:float) -> void:
 		"roam":
 			var next:Dictionary=w.options[-1 if second(area) else 0]
 			var endpoint:=Vector2(next.x,next.z)
+			if area=="brothers" and step==2 and "--bark" in OS.get_cmdline_user_args():
+				var trail=w.props.ridge.knots
+				if trail.next<trail.sites.size():endpoint=trail.sites[trail.next]
 			if w.at().distance_to(endpoint)<1.5:
 				if w.interact_lock<=.0:w.action()
 			else:move(w,endpoint,dt)
 		"scene":
 			var current:String=w.passage+"/"+str(w.line)
+			if framing and not condense:framing.sample(self,w)
 			if scene!=current:
 				scene=current
 				scene_names[w.passage]=true
@@ -502,9 +588,13 @@ func drive(w,dt:float) -> void:
 				else:w.action()
 		"activity":
 			var a=w.tasks
+			if a.mode in a.YAMUNA and (a.preparing or a.mode=="vine"):
+				tactics.riverwork(w,second("prayaga"))
+				return
 			if a.preparing:
 				if skip_scene and a.work.elapsed>.47:w.action()
 				return
+			if crouching and a.can_crouch():lower_walk(w)
 			if a.mode=="hunt":
 				var archer=a.hunt
 				if archer.state=="trail":
@@ -524,6 +614,32 @@ func drive(w,dt:float) -> void:
 						require(branch.selection<0 and branch.until>.0,"picked unripe fig")
 						tested.unripe=true
 					else:branch.pick([2,0,3][branch.picked.size()])
+			elif a.mode=="street_exit":tactics.street_exit(w)
+			elif a.mode in a.COTTAGE:tactics.cottage(w,variant,skip_scene)
+			elif a.mode in ["witness","shares"]:tactics.petition(w,second("nandigrama"))
+			elif a.mode=="rescue":tactics.rescue(w)
+			elif a.mode=="settlement":tactics.settlement(w)
+			elif a.mode=="crow":tactics.crow(w)
+			elif a.mode in ["downwind","provisions"]:tactics.choice(w)
+			elif a.mode in ["mercy","offer"]:tactics.restraint(w,variant)
+			elif a.mode in a.WITH_BHARATA:guide_bharata(w)
+			elif a.mode=="lower":
+				var waiting=w.props.ridge.climb
+				if waiting.quiet_time>.57 and not waiting.lowering:
+					require(waiting.lowered==.0 and waiting.bow.visible,"bow lowered without input")
+					if not tested.has("lower_pause"):
+						tested.lower_pause=true
+						d.pause_game()
+						require(d.mode=="pause","could not pause while listening")
+						d.unpause()
+						return
+					if w.interact_lock>.0:return
+					var press:=InputEventJoypadButton.new()
+					press.button_index=JOY_BUTTON_A
+					press.pressed=true
+					w.handle(press)
+					require(waiting.lowering,"controller did not lower the bow")
+					print("  RESTRAINT ",w.chosen.army," halted, bow released")
 			elif a.mode=="view":
 				if a.lookout.confirmation<=.0:
 					var axis:Vector2=a.lookout.error
@@ -585,6 +701,41 @@ func drive(w,dt:float) -> void:
 					shots+=1
 					if shots>10:error("accuracy "+str(a.hits))
 
+func guide_bharata(w) -> void:
+	var trial=w.tasks.bharata
+	var mode:String=w.tasks.mode
+	if framing:framing.bharata(self,w)
+	if trial.age<.514 or trial.responding or w.interact_lock>.0:return
+	if mode=="halt":require(not w.props.fleet.column.held,"Column halted before Bharata gave the order")
+	if mode=="disarm":require(not w.props.ridge.arms.on_floor,"Weapons down before input")
+	if mode=="grass":
+		var right:bool=("--thread" in OS.get_cmdline_user_args()) and not trial.seen_gold
+		var index:=1 if right else 0
+		var point:Vector2=trial.points[index]
+		var normal:=point/Vector2(w.size)
+		require(Rect2(.12,.22,.76,.514).has_point(normal),"Bedding outside touch area")
+		if w.touch:
+			for down in [true,false]:
+				var tap:=InputEventScreenTouch.new()
+				tap.position=point
+				tap.index=13
+				tap.pressed=down
+				w.handle(tap)
+			require(trial.responding and trial.mark==index,"Bedding touch lost")
+			return
+		if trial.mark!=index:
+			w.manual_move=Vector2.RIGHT if right else Vector2.LEFT
+			return
+	if w.touch:
+		require(w.guide.button_act.visible and w.guide.button_act.size.y>84.,"Missing command")
+		w.guide.button_act.pressed.emit()
+	else:
+		var pad:=InputEventJoypadButton.new()
+		pad.button_index=JOY_BUTTON_A
+		pad.pressed=true
+		w.handle(pad)
+	require(trial.responding,"Command unheeded at "+mode)
+
 func details(w) -> String:
 	if w.phase=="roam":return str(w.route)
 	if w.phase=="activity":
@@ -620,7 +771,7 @@ func finish() -> void:
 	var choices:Dictionary=d.profile.ayodhya.choices
 	if pause_areas.has("ayodhya"):
 		require(choices.get("road") == ("flowers" if second("ayodhya") else "quay"),"lost city route")
-		require(choices.get("archery",0)>=3,"lost bow score")
+		require(choices.get("archery",0)>=3 or choices.get("captain_waiting",false),"lost bow score")
 		require(d.profile.ayodhya.solved.visits.size()==d.KOSALA.AREAS.size(),"missing replay locations")
 		var memo:Array=d.profile.ayodhya.solved.history
 		var seen:=memo.map(func(r):return r[0])

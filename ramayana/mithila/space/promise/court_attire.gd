@@ -18,6 +18,16 @@ const CUTS:={
 	"younger":Vector3(.0,.0,-.018),
 	"elder":Vector3(.004,.17,.072)
 }
+# Separate reflected light for beard, temples and whiskers. Even the
+# younger claimant's dark stubble picks up warm light from the cheek.
+# The sage's silver continues up into his knot.
+const SILVER:={
+	"vishvamitra":Vector3(.592,.553,.549),
+	"janaka":Vector3(.43,.283,.391),
+	"dasharatha":Vector3(.683,.379,.579),
+	"younger":Vector3(.196,.115,.147),
+	"elder":Vector3(.39,.262,.339)
+}
 # Shoulder, girdle and pleats. The metallic thread keeps its own reflectance.
 const DYESTUFFS:={
 	"janaka":[Vector3(.069,.219,.229),Vector3(.359,.091,.055),Vector3(.817,.721,.562)],
@@ -35,6 +45,7 @@ static func likeness(actor,role:String) -> void:
 	face.set_shader_parameter("expression_lines",profile[1])
 	face.set_shader_parameter("skin_filter",profile[2])
 	if role=="malini":
+		face.set_shader_parameter("pigment",load("res://mithila/space/art/malini-face.webp"))
 		face.set_shader_parameter("likeness",Vector4(.077,.023,-.021,.062))
 		face.set_shader_parameter("eye_radius_scale",.997)
 		return
@@ -48,7 +59,7 @@ static func likeness(actor,role:String) -> void:
 	hair.set_shader_parameter("face_shape",profile[0])
 	hair.set_shader_parameter("expression_lines",profile[1])
 	hair.set_shader_parameter("beard_cut",CUTS[role])
-	hair.set_shader_parameter("silver_body",{"vishvamitra":.64,"dasharatha":.688,"janaka":.52,"elder":.41}.get(role,.0))
+	hair.set_shader_parameter("court_silver",SILVER.get(role,Vector3.ZERO))
 
 static func drape(silk:ShaderMaterial,role:String) -> void:
 	if role=="malini":

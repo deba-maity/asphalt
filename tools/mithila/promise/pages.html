@@ -14,7 +14,7 @@
     html,body,canvas { width:100%;height:100%;margin:0;border:0;overflow:hidden;overscroll-behavior:none }
     body { background:#0b1919;color:#fff4d7;font:16px system-ui,sans-serif }
     canvas { position:fixed;inset:0;outline:none;touch-action:none }
-    #arrival { position:fixed;inset:0;background:linear-gradient(90deg,rgba(4,16,15,.97),rgba(4,16,15,.64) 43%,rgba(4,16,15,.07) 79%),url(title.webp) center center / cover no-repeat;display:flex;align-items:center;padding:max(5vw,env(safe-area-inset-left)) }
+    #arrival { position:fixed;inset:0;background:linear-gradient(90deg,rgba(4,16,15,.97),rgba(4,16,15,.64) 43%,rgba(4,16,15,.07) 79%),url(title.webp) center center / cover no-repeat;display:flex;align-items:center;padding:max(3vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-left)) max(3vh,env(safe-area-inset-bottom)) }
     #arrival.fade { opacity:0;transition:opacity .32s;pointer-events:none }
     main { width:min(480px,46vw) }
     header { color:#f2ca80;letter-spacing:.39em;font:clamp(13px,1.55vw,22px) Georgia,serif;letter-spacing:.39em }
@@ -40,10 +40,45 @@
       #turn {display:block}
     }
     @media(prefers-reduced-motion:reduce) { #fill, #arrival.fade {transition:none} }
+    [hidden] { display:none!important }
+    #rotation { z-index:2 }
+    #arrival { overflow:auto }
+    main { margin:auto 0 }
+    #choose { display:grid;gap:.65em;font:clamp(14px,1.35vw,17px) system-ui,sans-serif }
+    #places {display:grid;gap:8px}
+    #places button {display:flex;align-items:center;justify-content:space-between;gap:.6em;text-align:left;min-height:46px;padding:.76em 1em;color:#fff0ce;background:#0d201de6;border:1px solid #b09760aa}
+    #places button:first-child {background:#f5cf8b;color:#10221d}
+    #places small {font-size:.84em;white-space:nowrap;font-variant-numeric:tabular-nums}
+    button:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid #ffd27c;outline-offset:3px}
+    #places button:hover {filter:brightness(1.13);border-color:#ffd27c}
+    #controls {display:flex;align-items:center;gap:0 .85em;flex-wrap:wrap;color:#f1e0bf;font-size:.92em}
+    #controls label {display:flex;align-items:center;gap:.46em;cursor:pointer;min-height:44px;white-space:nowrap}
+    select {font:inherit;color:inherit;background:#122520;border:1px solid #b0976080;border-radius:3px;padding:.38em .62em;min-height:44px}
+    input {width:1.15em;height:1.15em;margin:0;accent-color:#f5cf8b}
+    #choose p {margin:0;color:#e1dcce;line-height:1.45}
+    #cached {font-variant-numeric:tabular-nums}
+    @media(orientation:landscape) and (max-height:585px) {
+      #arrival {padding:max(2.6vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-left)) max(2.6vh,env(safe-area-inset-bottom));background-image:linear-gradient(90deg,#04100ff7,#04100fb8 51%,#04100f17 79%),url(title.webp)}
+      main {width:min(490px,65vw)}
+      header {letter-spacing:.27em}
+      h1 {font-size:clamp(22px,4vw,35px);margin:.1em 0 .36em}
+      h1 br {display:none}
+      h2 {display:none}
+      #places {grid-template-columns:1fr 1fr;gap:6px}
+      #places button {display:grid;gap:.17em;min-height:48px;padding:.42em .7em;line-height:1.14}
+      #choose {gap:.48em}
+      #controls {gap:0 .65em}
+      #controls select {padding:.32em}
+    }
+    @media(orientation:landscape) and (max-height:360px) {
+      header {display:none}
+      #places button {padding:.38em .7em}
+      #choose {gap:.38em}
+    }
   </style>
 </head>
 <body>
-  <canvas tabindex="0" id="canvas" aria-label="Ramayana · Mithila, Ayodhya and Dandaka"></canvas>
+  <canvas tabindex="0" id="canvas" aria-label="Ramayana · The Bow and the Bough"></canvas>
   <aside id="rotation" role="status">
     <svg viewBox="0 0 64 64" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" aria-hidden="true">
       <rect width="51" height="27" x="6" y="29" rx="5"/>
@@ -55,12 +90,30 @@
   <div id="arrival">
     <main>
       <header>RAMAYANA</header>
-      <h1>The Bow and<br>the Bough</h1>
-      <h2>Chapters I–III · From Mithila to Dandaka</h2>
-      <div id="status" role="status"><span id="line">Opening the game</span><span id="value"></span></div>
-      <div id="bar" role="progressbar" aria-label="Loading the title" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
-      <p id="turn">Turn your phone sideways for a wider view.</p>
-      <button hidden id="retry">Try again</button>
+      <h1>The Bow and <br>the Bough</h1>
+      <h2>The journey from Mithila</h2>
+      <section id="choose" aria-label="Choose a chapter">
+        <div id="places"></div>
+        <div id="controls">
+          <label for="quality">
+            <select id="quality" aria-label="Display quality">
+              <option value="-1">Saved quality</option>
+              <option value="0">Smooth</option>
+              <option value="1">HD</option>
+              <option value="2">Ultra HD</option>
+            </select>
+          </label>
+          <label for="saver"><input id="saver" type="checkbox">Data Saver</label>
+          <label for="keep"><input id="keep" type="checkbox" checked>Keep downloads</label>
+        </div>
+        <p>Sizes include the engine and first area. Data Saver uses lighter art. Browsers may clear downloads. Progress saves separately.</p>
+      </section>
+      <section id="starting" hidden>
+        <div id="status" role="status"><span id="line">Loading the engine and title</span><span id="value"></span></div>
+        <div id="bar" role="progressbar" aria-label="Loading the engine and title" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+        <p id="cached"></p>
+        <button hidden id="retry">Return to chapters</button>
+      </section>
       <noscript>This game requires JavaScript.</noscript>
     </main>
   </div>
@@ -69,160 +122,146 @@
 'use strict';
 const GODOT_CONFIG = __ENGINE__;
 const assets = __GRAPH__;
-const panel=document.getElementById('arrival');
-const line=document.getElementById('line');
-const fill=document.getElementById('fill');
-const bar=document.getElementById('bar');
-const value=document.getElementById('value');
-const retry=document.getElementById('retry');
+const routes = __ROUTES__;
+__STREAM__
+const element=id=>document.getElementById(id);
+const panel=element('arrival');
+const choice=element('choose');
+const starting=element('starting');
+const line=element('line');
+const fill=element('fill');
+const bar=element('bar');
+const value=element('value');
+const retry=element('retry');
+const saver=element('saver');
+const keep=element('keep');
+let game;
+function report({total,done,cached}){
+  const percent=Math.floor(done/total*100);
+  value.textContent=percent+'%';
+  fill.style.transform='scaleX('+(done/total)+')';
+  bar.setAttribute('aria-valuenow',percent);
+  line.textContent=done>=total?'Preparing the game':'Loading the engine and title';
+  element('cached').textContent=done>=total?'':mb(total-done)+' remaining'+(cached?' · '+mb(cached)+' from this device':'');
+}
+const stream=createRamayanaStream(assets,routes,(path,bytes)=>game.copyToFS(path,bytes),report);
+window.ramayanaLoad=stream.engineFile;
+window.mithilaRequest=stream.request;
+// Keep one numeric status across the WebAssembly bridge. A changed
+// file needs a different recovery action from a lost connection.
+window.mithilaPack=name=>stream.changed(name)?-2:stream.stage(name);
+window.mithilaMounted=stream.mounted;
+window.mithilaAhead=stream.ahead;
+window.mithilaCancel=stream.cancel;
+window.mithilaProgress=()=>JSON.stringify(stream.progress());
+window.mithilaFootprint=stream.footprint;
+const prefix='org.bowandbough.ramayana/';
+function read(key){
+  try{return localStorage.getItem(prefix+key)||''}catch{return ''}
+}
+function remember(key,value){
+  try{localStorage.setItem(prefix+key,value)}catch{/* Storage is optional. */}
+}
+window.mithilaRemember=id=>remember('last-area',id);
+window.mithilaReady=id=>{
+  const key='ramayana:presented:'+id;
+  performance.clearMarks(key);
+  performance.mark(key);
+};
+saver.checked=!!navigator.connection?.saveData||read('data-saver')==='on';
+saver.addEventListener('change',()=>remember('data-saver',saver.checked?'on':'off'));
+keep.disabled=!('caches' in globalThis);
+keep.checked=!keep.disabled&&read('keep-downloads')!=='off';
+stream.keep(keep.checked);
+keep.addEventListener('change',()=>{
+  stream.keep(keep.checked);
+  remember('keep-downloads',keep.checked?'on':'off');
+});
+function mb(bytes){return (Math.ceil(bytes/100000)/10).toFixed(1)+' MB'}
 retry.addEventListener('click',()=>location.reload());
-function reportFailure(e){
-  console.error(e);
+function reportFailure(error){
+  stream.cancel();
+  console.error(error);
   panel.classList.remove('fade');
-  line.textContent=e?.message||'The download was interrupted. Check your connection.';
+  line.textContent=error?.message||'The download was interrupted. Check your connection.';
+  element('cached').textContent='';
   bar.hidden=true;
   value.hidden=true;
   retry.hidden=false;
+  retry.focus();
 }
-const loaded={};
-const tiers=['title','road','festival','assembly','kosala','dandaka'];
-const chapters=tiers.map((_,i)=>i===0?null:{});
-const routes=[[],[1],[1,2],[1,2,3],[1,2,4],[1,2,4,5]];
-let game,needed=1;
-const delay=t=>new Promise(r=>setTimeout(r,t));
-async function checksum(data){
-  const sum=await crypto.subtle.digest('SHA-256',data);
-  return Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
-}
-function showProgress(){
-  const max=assets.engine.length+assets.title.length;
-  const current=Math.min(max,(loaded.engine||0)+(loaded.title||0));
-  const percent=Math.floor(current/max*100);
-  value.textContent=percent+'%';
-  fill.style.transform='scaleX('+(current/max)+')';
-  bar.setAttribute('aria-valuenow',percent);
-  if(current>=max){
-    line.textContent='Preparing the title';
-    // Download the walk to the river while the browser compiles WebAssembly.
-    warm(1);
-  }
-}
-async function chunk(part,onProgress){
-  let failure;
-  const url=new URL(part.file+'?v='+part.hash.substring(0,20),location.href);
-  for(let n=0;n<3;++n){
-    const cancel=new AbortController();
-    let timer;
-    function watch(){
-      clearTimeout(timer);
-      timer=setTimeout(()=>cancel.abort(),40000);
-    }
-    watch();
-    try {
-      const response=await fetch(url,{cache:n?'reload':'force-cache',signal:cancel.signal});
-      if(!response.ok) throw Error('The download was interrupted.');
-      const reader=response.body.getReader();
-      const data=new Uint8Array(part.length);
-      let position=0;
-      while(true){
-        const result=await reader.read();
-        if(result.done)break;
-        data.set(result.value,position);
-        position+=result.value.byteLength;
-        onProgress(Math.min(.975,position/part.length));
-        watch();
-      }
-      if(position!==part.length || await checksum(data)!==part.hash)throw Error('The game files changed during download. Please reload.');
-      let bytes=data;
-      if(part.type==='gzip'){
-        const stream=new Response(data).body.pipeThrough(new DecompressionStream('gzip'));
-        bytes=new Uint8Array(await new Response(stream).arrayBuffer());
-      }
-      if(bytes.length!==part.out)throw Error('A game file did not load completely.');
-      onProgress(1);
-      return bytes;
-    } catch(error) {
-      failure=error;
-      if(n<2)await delay(500*2**n);
-    } finally {clearTimeout(timer);}
-  }
-  throw failure;
-}
-async function fetchPack(label){
-  const descriptor=assets[label];
-  const buffer=new Uint8Array(descriptor.length);
-  let next=0;
-  const counters=descriptor.chunks.map(()=>0);
-  async function worker(){
-    while(next<descriptor.chunks.length){
-      const pos=next++,part=descriptor.chunks[pos];
-      const block=await chunk(part,amount=>{
-        counters[pos]=Math.floor(part.out*amount);
-        loaded[label]=counters.reduce((a,b)=>a+b,0);
-        if(label==='engine'||label==='title')showProgress();
-      });
-      const offset=descriptor.chunks.slice(0,pos).reduce((total,p)=>total+p.out,0);
-      buffer.set(block,offset);
-    }
-  }
-  // Queue the whole opening before engine startup blocks the main thread.
-  // For later chapters two transfers at a time keep memory use down.
-  const count=label==='road'?descriptor.chunks.length:2;
-  await Promise.all(Array.from({length:count},worker));
-  return buffer;
-}
-window.ramayanaLoad=async function(file){
-  const label=file==='index.pck'?'title':file==='index.wasm'?'engine':null;
-  if(!label)return fetch(file);
-  return new Response(await fetchPack(label),{headers:{'Content-Type':label==='engine'?'application/wasm':'application/octet-stream'}});
-};
-function warm(i){
-  const section=chapters[i];
-  if(!section||section.busy||section.bytes||section.mounted)return;
-  section.failed=false;
-  section.busy=true;
-  fetchPack(tiers[i]).then(data=>{section.bytes=data;}).catch(e=>{
-    console.warn('An area will need another download.',e);
-    section.failed=true;
-  }).finally(()=>{section.busy=false;});
-}
-window.mithilaRequest=n=>{
-  needed=n;
-  const unfinished=routes[needed].find(i=>!chapters[i].mounted);
-  if(unfinished)warm(unfinished);
-};
-window.mithilaPack=i=>{
-  const section=chapters[i];
-  if(section.failed)return -1;
-  if(section.mounted)return 1;
-  if(section.bytes){
-    game.copyToFS('/tmp/mithila-'+i+'.pck',section.bytes);
-    section.mounted=true;
-    section.bytes=null;
-    // Dandaka reuses the exile cast. Only a Mithila player needs the wedding.
-    const next=routes[needed].find(part=>!chapters[part].mounted);
-    if(next)warm(next);
-    else if(i<3)setTimeout(()=>{ if(needed===i)warm(i+1); },550);
-    return 1;
-  }
-  if(!section.busy)warm(i);
-  const prior=loaded[tiers[i]]||0;
-  return Math.min(.99,prior/assets[tiers[i]].length);
-};
-async function openGame(){
+async function openGame(intent,id,history){
+  choice.hidden=true;
+  starting.hidden=false;
   if(!globalThis.Engine||!globalThis.DecompressionStream||!globalThis.crypto?.subtle)
     throw Error('Open this page over HTTPS in a current browser to play.');
   const missing=Engine.getMissingFeatures({threads:false});
   if(missing.length)throw Error('This game needs WebGL 2 and WebAssembly. Enable hardware acceleration or use a compatible browser.');
+  window.mithilaChoice={intent,quality:Number(element('quality').value)};
+  stream.saver(saver.checked);
   game=new Engine(GODOT_CONFIG);
-  const canvas=document.getElementById('canvas');
-  await game.startGame({canvas});
+  const canvas=element('canvas');
+  const ready=game.startGame({canvas});
+  // Only the selected area warms while the engine starts. The actual save
+  // is always restored by Godot, including any fallback on disk.
+  if(id)stream.request(id,history);
+  await ready;
   canvas.focus();
   panel.classList.add('fade');
   setTimeout(()=>panel.remove(),550);
-  warm(1);
 }
-openGame().catch(reportFailure);
+function addPlace(title,intent,id,history=[]){
+  const packs=id?stream.required(id,history):[];
+  const button=document.createElement('button');
+  button.id='play-'+intent;
+  const name=document.createElement('span');
+  name.textContent=title;
+  const amount=document.createElement('small');
+  const estimate=()=>{
+    const bytes=['engine','title',...packs].reduce((sum,key)=>{
+      const pack=assets[key];
+      return sum+((saver.checked&&pack.saver)||pack).transfer;
+    },0);
+    amount.textContent=mb(bytes);
+  };
+  estimate();
+  saver.addEventListener('change',estimate);
+  button.append(name,amount);
+  button.addEventListener('click',()=>openGame(intent,id,history).catch(reportFailure),{once:true});
+  element('places').appendChild(button);
+}
+// This is a read-only hint for the estimate. No JavaScript edits a save.
+// A completed chapter leads to the game menu's explicit replay choice.
+function choices(){
+  const cfg=read('mithila.cfg');
+  const first=/^scene="([a-z_]+)"/m.exec(cfg)?.[1];
+  const chapters=[
+    ['mithila','Mithila','tataka',first],
+    ['kosala','Ayodhya','ayodhya'],
+    ['dandaka','Dandaka','atri']
+  ];
+  const items=[];
+  for(const [key,name,start,checkpoint] of chapters){
+    const field=key==='kosala'?'ayodhya_v1':'dandaka_v1';
+    const data=key==='mithila'?'':cfg.split('\n'+field+'=')[1]?.split(/\n(?:\w+=|\[\w+\])/)[0]||'';
+    const saved=checkpoint||/"area"\s*:\s*"([a-z_]+)"/.exec(data)?.[1];
+    const valid=saved&&saved!=='end'&&Object.hasOwn(routes.scenes,saved)&&(routes.book[saved]||'mithila')===key;
+    const history=Object.keys(routes.history[key]||{}).filter(k=>data.includes('"'+k+'"'));
+    if(saved&&!valid)continue;
+    const id=valid?saved:start;
+    const leg=Number(/"leg"\s*:\s*(\d+)/.exec(data)?.[1]||0);
+    const earlier=routes.opening&&id==='ayodhya'&&leg<=10&&!/"potters_safe"\s*:\s*true/.test(data);
+    items.push({title:(valid?'Continue ':'')+name,key,id,entry:earlier?'potters':id,history,valid});
+  }
+  const last=read('last-area');
+  const rank=item=>item.valid?(item.id===last?0:1):2;
+  items.sort((a,b)=>rank(a)-rank(b));
+  for(const item of items)addPlace(item.title,item.key,item.entry,item.history);
+  addPlace('Panchavati and beyond','borrowed','');
+  addPlace('Game menu','menu','');
+}
+choices();
+stream.purgeObsolete();
   </script>
 </body>
 </html>

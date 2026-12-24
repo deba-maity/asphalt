@@ -1,0 +1,579 @@
+{
+  "areas": {
+    "southmarch": {
+      "name": "The long column",
+      "map": "rain",
+      "start": [
+        0,
+        64,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "river-road",
+      "dusk": 0.183,
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          64,
+          "Kishkindha"
+        ],
+        [
+          -8,
+          21,
+          "Wild spring"
+        ],
+        [
+          8,
+          -13,
+          "Mahendra"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 64,
+          "title": "The day of departure",
+          "action": "Listen to Rama’s orders",
+          "verb": "Listen",
+          "task": "column_order",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "passage": "viii_depart",
+          "film": true,
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": 64,
+          "title": "The first company",
+          "action": "Keep the leading party together as Nila",
+          "verb": "Lead",
+          "task": "column_vanguard",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "step": 20
+        },
+        {
+          "x": -8,
+          "z": 21,
+          "title": "Above the ford",
+          "action": "See who else uses the crossing",
+          "verb": "Look",
+          "task": "column_ford",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "passage": "viii_stream",
+          "film": true,
+          "step": 30
+        },
+        {
+          "x": -8,
+          "z": 21,
+          "title": "Let the cattle through",
+          "action": "Divert the column along the bank",
+          "verb": "Guide",
+          "task": "column_detour",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "step": 40
+        },
+        {
+          "x": 3,
+          "z": 2,
+          "title": "The broken file",
+          "action": "Go back for the last company",
+          "verb": "Regroup",
+          "task": "column_rear",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "step": 50
+        },
+        {
+          "x": 8,
+          "z": -13,
+          "title": "The ocean below",
+          "action": "Rejoin Rama on Mahendra",
+          "verb": "Look",
+          "task": "column_peak",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "passage": "viii_march",
+          "film": true,
+          "hide_end": true,
+          "step": 60
+        }
+      ],
+      "clearings": [
+        [
+          -25,
+          -26,
+          50,
+          100
+        ]
+      ],
+      "trail": [
+        [
+          "sal",
+          -22,
+          42
+        ],
+        [
+          "sal",
+          16,
+          36
+        ],
+        [
+          "sal",
+          11,
+          26
+        ],
+        [
+          "sal",
+          -21,
+          15
+        ],
+        [
+          "sal",
+          18,
+          1
+        ]
+      ]
+    },
+    "fivefigures": {
+      "name": "Ravana’s brother",
+      "map": "ridge",
+      "start": [
+        -16,
+        37,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.296,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "warden"
+      ],
+      "houses": [
+        [
+          13,
+          14
+        ],
+        [
+          12,
+          22
+        ]
+      ],
+      "marks": [
+        [
+          -16,
+          37,
+          "Shore"
+        ],
+        [
+          -8,
+          30,
+          "Watch"
+        ],
+        [
+          5,
+          17,
+          "Council"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -16,
+          "z": 37,
+          "title": "A last appeal",
+          "action": "Hear the brothers in Lanka",
+          "verb": "Listen",
+          "task": "refuge_brothers",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "passage": "viii_dismiss",
+          "film": true,
+          "step": 10
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "High above the breakers",
+          "action": "Identify the arrivals as Hanuman",
+          "verb": "Signal",
+          "task": "refuge_watch",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "step": 20
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "Five strangers",
+          "action": "Listen to the request",
+          "verb": "Hear him",
+          "task": "refuge_arrival",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "passage": "viii_arrivers",
+          "film": true,
+          "step": 30
+        },
+        {
+          "x": -8,
+          "z": 30,
+          "title": "Carry his words",
+          "action": "Take Sugriva’s warning to Rama",
+          "verb": "Speak",
+          "task": "refuge_warning",
+          "scene": "",
+          "person": "",
+          "company": [
+            "lakshmana"
+          ],
+          "direct": false,
+          "passage": "viii_enemy",
+          "film": true,
+          "step": 40
+        },
+        {
+          "x": 5,
+          "z": 17,
+          "title": "Those who know Lanka",
+          "action": "Gather counsel before Rama speaks",
+          "verb": "Confer",
+          "task": "refuge_counsel",
+          "scene": "",
+          "person": "",
+          "company": [
+            "lakshmana"
+          ],
+          "step": 50
+        },
+        {
+          "x": 5,
+          "z": 17,
+          "title": "An open hand",
+          "action": "Hear Rama’s decision",
+          "verb": "Listen",
+          "task": "refuge_promise",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "passage": "viii_shelter",
+          "film": true,
+          "step": 60
+        },
+        {
+          "x": 5,
+          "z": 17,
+          "title": "Room for four",
+          "action": "Make a place for Vibhishana’s companions in Rama’s camp",
+          "verb": "Continue",
+          "task": "refuge_lodging",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 65,
+          "script": "refuge_camp"
+        },
+        {
+          "x": 5,
+          "z": 17,
+          "title": "The welcome",
+          "action": "Escort Vibhishana to Rama",
+          "verb": "Guide",
+          "task": "refuge_welcome",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "step": 70
+        },
+        {
+          "x": 5,
+          "z": 17,
+          "title": "On the sand",
+          "action": "Witness the promise to Vibhishana",
+          "verb": "Listen",
+          "task": "refuge_pledge",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "passage": "viii_pledge",
+          "film": true,
+          "step": 80
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "A bowl from the sea",
+          "action": "As Lakshmana, draw water to honour the new ally",
+          "verb": "Continue",
+          "task": "refuge_salt",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 90,
+          "script": "refuge_camp"
+        },
+        {
+          "x": 5,
+          "z": 17,
+          "title": "A place beside Rama",
+          "action": "Bring Vibhishana water and ask his counsel",
+          "verb": "Continue",
+          "task": "refuge_answer",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 100,
+          "script": "refuge_camp"
+        }
+      ],
+      "clearings": [
+        [
+          -29,
+          24,
+          32,
+          20
+        ],
+        [
+          -7,
+          9,
+          24,
+          20
+        ]
+      ]
+    },
+    "threewatches": {
+      "name": "The ocean answers",
+      "map": "ridge",
+      "start": [
+        -5,
+        18,
+        -0.341
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.337,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "valmiki"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -5,
+          18,
+          "Camp"
+        ],
+        [
+          -16,
+          37,
+          "Shore"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -16,
+          "z": 37,
+          "title": "A bed of grass",
+          "action": "Follow Vibhishana’s counsel at the water",
+          "verb": "Kneel",
+          "task": "samudra_pray",
+          "scene": "",
+          "person": "",
+          "company": [
+            "lakshmana",
+            "pilot"
+          ],
+          "direct": false,
+          "passage": "viii_threedays",
+          "film": true,
+          "step": 10
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "A voice from the deep",
+          "action": "Hear the ocean’s answer",
+          "verb": "Listen",
+          "task": "samudra_sea",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "passage": "viii_ocean",
+          "film": true,
+          "step": 20
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "The northern arrow",
+          "action": "Turn the arrow away from the water",
+          "verb": "Take aim",
+          "task": "samudra_arrow",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "step": 30
+        },
+        {
+          "x": -16,
+          "z": 37,
+          "title": "The builder",
+          "action": "Meet Nala at the tideline",
+          "verb": "Listen",
+          "task": "samudra_builder",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "passage": "viii_nala",
+          "film": true,
+          "step": 40
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -30,
+          27,
+          32,
+          16
+        ],
+        [
+          -24,
+          -29,
+          17,
+          56
+        ]
+      ],
+      "trail": [
+        [
+          "mat",
+          -16.18,
+          37.42
+        ],
+        [
+          "sal",
+          -7.429,
+          25.21
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "viii_depart": [
+      ["Rama", "Nila, go ahead with the strongest. Look for water and fruit along the road.", "viii-viii_depart-0", 5.13, "firm"],
+      ["Rama", "Keep clear of the towns. The people there have no part in this war.", "viii-viii_depart-1", 4.63, "vow"],
+      ["Sugriva", "Jambavan will bring up the rear. I want word if the line breaks.", "viii-viii_depart-2", 4.44, "firm"],
+      ["Hanuman", "Climb on my shoulders, Rama. We can see the whole road from there.", "viii-viii_depart-3", 4.57, "welcome"]
+    ],
+    "viii_stream": [
+      ["Nila", "Two gullies. The western one comes down by the houses.", "viii-viii_stream-0", 3.82, "look"],
+      ["Jambavan", "Look above the ford. The people are driving their cattle home.", "viii-viii_stream-1", 4.32, "warn"],
+      ["Nila", "We will turn the column round the high bank and keep their crossing clear.", "viii-viii_stream-2", 5.07, "firm"]
+    ],
+    "viii_march": [
+      ["Lakshmana", "The heads of our columns have disappeared down the far side of the hill.", "viii-viii_march-0", 4.94, "look"],
+      ["Rama", "The sea at last. Where are we to find a road across that?", "viii-viii_march-1", 4, "grief"],
+      ["Sugriva", "We have come this far together. Let the companies make camp.", "viii-viii_march-2", 4.19, "firm"]
+    ],
+    "viii_dismiss": [
+      ["Vibhishana", "Brother, I ask you once more. Return Sita to Rama.", "viii-viii_dismiss-0", 3.57, "firm"],
+      ["Ravana", "You have lived under my roof all these years. Is this your loyalty?", "viii-viii_dismiss-1", 4.63, "warn"],
+      ["Vibhishana", "A pleasant lie will not save this city. Let me tell you the truth while there is time.", "viii-viii_dismiss-2", 5.82, "firm"],
+      ["Ravana", "Go. I have no use for a brother who speaks for my enemy.", "viii-viii_dismiss-3", 3.94, "warn"],
+      ["Vibhishana", "May you be well, Ravana. I can do no more for you.", "viii-viii_dismiss-4", 3.57, "grief"]
+    ],
+    "viii_arrivers": [
+      ["Sugriva", "Five figures in the sky. Armed, all of them.", "viii-viii_arrivers-0", 3.19, "warn"],
+      ["Vibhishana", "I am Vibhishana, younger brother of Ravana. I have left Lanka with four companions.", "viii-viii_arrivers-1", 5.63, "look"],
+      ["Vibhishana", "I seek refuge with Rama. Will one of you carry my words to him?", "viii-viii_arrivers-2", 4.38, "ask"]
+    ],
+    "viii_enemy": [
+      ["Sugriva", "His own brother sent Sita an enemy in disguise. He could enter the camp and strike us in our sleep.", "viii-viii_enemy-0", 6.63, "warn"],
+      ["Rama", "I want to hear everyone. What do the others think?", "viii-viii_enemy-1", 3.57, "look"]
+    ],
+    "viii_fear": [
+      ["Angada", "Look at what we may gain, and then at what we may lose. We know little of him.", "viii-viii_fear-0", 5.32, "look"],
+      ["Jambavan", "Why come now, just as our army reaches the shore?", "viii-viii_fear-1", 3.5, "ask"]
+    ],
+    "viii_reason": [
+      ["Hanuman", "Letting a stranger enter our thoughts is dangerous. Asking a true friend to prove himself can lose him.", "viii-viii_reason-0", 6.88, "firm"],
+      ["Hanuman", "He spoke plainly, in full view of the camp. I believe him.", "viii-viii_reason-1", 4.07, "look"]
+    ],
+    "viii_shelter": [
+      ["Rama", "He came to me for shelter. I will give it.", "viii-viii_shelter-0", 3.471, "vow"],
+      ["Rama", "If someone comes to me even once and says, “I am yours,” I promise them safety.", "viii-viii_shelter-1", 5.38, "vow"],
+      ["Rama", "Bring him here, Sugriva. Even if it were Ravana himself, my word would stand.", "viii-viii_shelter-2", 5.25, "firm"],
+      ["Sugriva", "Then let him be a friend to us all. I will bring him myself.", "viii-viii_shelter-3", 4.19, "welcome"]
+    ],
+    "viii_pledge": [
+      ["Vibhishana", "My home, my family and everything I have are on that shore. My life is in your hands.", "viii-viii_pledge-0", 5.75, "grief"],
+      ["Rama", "Rise, Vibhishana. Tell us what we shall face in Lanka.", "viii-viii_pledge-1", 3.82, "welcome"],
+      ["Vibhishana", "Kumbhakarna has the strength of an army. Indrajit can fight unseen.", "viii-viii_pledge-2", 4.63, "warn"],
+      ["Vibhishana", "Before we challenge them, ask the lord of the ocean to show us a way across.", "viii-viii_pledge-3", 5.19, "look"],
+      ["Rama", "Lakshmana, bring water from the sea. Here we will consecrate our friend as king of Lanka.", "viii-viii_pledge-4", 6, "vow"]
+    ],
+    "viii_threedays": [
+      ["Vibhishana", "Your ancestors honoured the ocean. Ask it to help their son.", "viii-viii_threedays-0", 4.19, "look"],
+      ["Rama", "I shall lie here on the grass until the sea gives us an answer.", "viii-viii_threedays-1", 4.38, "firm"],
+      ["Narrator", "Three nights passed. Wave after wave came to the shore.", "viii-viii_threedays-2", 4.683, "look"],
+      ["Rama", "No answer. Bring my bow, Lakshmana.", "viii-viii_threedays-3", 2.63, "warn"],
+      ["Lakshmana", "Brother, you have the power to do this. Think what else lives in that water.", "viii-viii_threedays-4", 5.19, "grief"]
+    ],
+    "viii_ocean": [
+      ["Ocean", "Rama, I cannot abandon my nature. I must remain deep. Even so I can bear a road.", "viii-viii_ocean-0", 5.44, "look"],
+      ["Ocean", "Nala stands among you. He has inherited his father’s skill. I will support the bridge he builds.", "viii-viii_ocean-1", 6.44, "firm"],
+      ["Rama", "This arrow is drawn. Where can I send it?", "viii-viii_ocean-2", 3, "ask"],
+      ["Ocean", "Turn it north, to Drumakulya. Spare the creatures of these waters.", "viii-viii_ocean-3", 4.57, "firm"]
+    ],
+    "viii_nala": [
+      ["Nala", "No one asked me what I could build. Give me timber and stone and I will show you.", "viii-viii_nala-0", 5.5, "welcome"],
+      ["Sugriva", "Then it is your crossing, Nala. Tell us where to begin.", "viii-viii_nala-1", 3.88, "firm"]
+    ]
+  },
+  "sources": {
+    "lodging salt answer": [
+      "Yuddha, Vibhishana’s refuge and consecration",
+      "Rama gives his protection before any of these tasks. Preparing the two shelters and asking first about households or guards are gameplay inventions."
+    ]
+  }
+}

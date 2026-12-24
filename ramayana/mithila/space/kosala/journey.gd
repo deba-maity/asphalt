@@ -1,6 +1,7 @@
 extends "res://mithila/space/promise/walk.gd"
 # Book II shares the free camera, movement, audio, collision and chapter
 # frame clock with Mithila. Its route, checkpoints and set pieces are local.
+const CUES=preload("res://mithila/space/promise/speech_timing.gd")
 const BOOK=preload("res://mithila/space/kosala/catalog.gd")
 const COMPANY=preload("res://mithila/space/kosala/company.gd")
 const SIGNS=preload("res://mithila/space/kosala/signs.gd")
@@ -15,11 +16,34 @@ var tasks:=TASKS.new()
 var acting_group:=COMPANY.new()
 var passage:=""
 var closing:=false
+var played_insert:=false
+var skip_after_insert:=false
 var pinned:=-1
 var following:Array=[]
 const JOURNAL=preload("res://mithila/space/kosala/chronicle.gd")
 var exchange:=preload("res://mithila/space/kosala/conversation.gd").new()
 var foley:=preload("res://mithila/space/kosala/foley.gd").new()
+var replay_goal
+var opening_defence:=false
+
+func select_goal() -> void:
+	if director.campaign_save or not director.route_data.has("goal"):return
+	var candidate=BOOK.VISITS.GOALS.new()
+	if candidate.select(self):replay_goal=candidate
+
+func checkpoint() -> void:
+	# Keep the goal's initial snapshot for Pause → Retry. It must never
+	# leave its temporary progress in the journey or in a saved visit.
+	if not replay_goal:super.checkpoint()
+
+func key_label(code:int) -> String:
+	return OS.get_keycode_string(director.profile.key(code))
+
+func move_keys() -> String:
+	return "WASD" if director.profile.bindings.is_empty() else "%s %s %s %s"%[key_label(KEY_W),key_label(KEY_A),key_label(KEY_S),key_label(KEY_D)]
+
+func steer_keys() -> String:
+	return "%s / %s"%[key_label(KEY_A),key_label(KEY_D)]
 
 func chapter_heading() -> String:return "II     /     T H E   E M P T Y   T H R O N E"
 func page_name() -> String:return segment.name
@@ -27,6 +51,7 @@ func page_name() -> String:return segment.name
 func resources() -> Array[String]:
 	var requests:Array[String]=[FILES.KIT,FILES.STONEWORK,FILES.FORESHADE,FILES.SPRAYS,FILES.BOUGH,FILES.ARBOUR,FILES.HEAVENS,FILES.BASE+"promise-"+layout.lightmap+".webp",FILES.DIALOGUE,FILES.MOTION,FILES.ROAD_QUESTION,FILES.ROAD_STRIDE]
 	if not layout.water.is_empty():requests.append(FILES.SOIL)
+	requests.append_array(props.craft_for(area))
 	if not layout.crowd.is_empty() or area=="tamasa":FILES.visitors(requests)
 	for id:String in cast:
 		var base:String=COMPANY.BODIES.get(id,id)
@@ -40,6 +65,7 @@ func resources() -> Array[String]:
 func begin(owner_director,id:String) -> void:
 	director=owner_director
 	area=id
+	opening_defence=director.packages.opening_defence and area=="ayodhya"
 	touch=director.force_touch or DisplayServer.is_touchscreen_available()
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(BOOK.WAYS))
 	book=JSON.parse_string(FileAccess.get_file_as_string(BOOK.LINES))
@@ -103,8 +129,27 @@ func begin(owner_director,id:String) -> void:
 	if director.campaign_save and not solved_here.visits.has(id):
 		solved_here.visits[id]={"count":solved_here.history.size(),"choices":chosen.duplicate(true)}
 	cast=segment.cast
+	if opening_defence:
+		cast=["rama","lakshmana","potter","dipika","warden"]
+		layout.crowd=[]
+	# Both reuse bodies, walk clips and material sets already in this pack.
+	if area=="ayodhya" and not chosen.get("potters_safe",false) or area=="nandigrama" or (area in ["ayodhya","departure"] and chosen.has("households")):
+		cast=cast.duplicate()
+		cast.append_array(["dyer","miller"])
 	var step:=int(saved.get("leg",0)) if resuming else 0
+	# Preserve the south-gate target in pre-existing final-leg saves.
+	# On a new departure the chariot waits on the street opened earlier.
+	if area=="departure" and (step<30 or chosen.has("reins")):
+		var market:bool=chosen.get("road","")=="flowers"
+		var corner:=1. if market else -1.
+		var outing:Dictionary=rows.back()
+		outing.x=corner*43.
+		outing.z=-26.711
+		outing.action="Meet Sumantra by the flower market" if market else "Meet Sumantra on the quay road"
+		outing.board=true
+		layout.crowd=layout.crowd.filter(func(r):return not (absf(r[0])<3.68 or absf(r[1]+24.)<3.46 and r[0]*corner>.0))
 	while leg<rows.size()-1 and rows[leg].step<step:leg+=1
+	select_goal()
 	for row in rows:
 		if row.has("options"):
 			for opt in row.options:
@@ -213,7 +258,11 @@ func prepare() -> void:
 	elif build_step==total+2:
 		choose_objective(true)
 		district.birds.arrive(district.root,"ford" if not layout.water.is_empty() else "city",paths)
-		preview.load_stage(self)
+		if not opening_defence:preview.load_stage(self)
+	elif build_step==total+3 and opening_defence:
+		# No terrace, crowd or story shot is visible in the earlier battle.
+		# Preserve the covered first settlement draw in the following step.
+		acting.portrait.plane.hide()
 	elif build_step==total+3:
 		preview.end(view)
 		acting.update(.0,true)
@@ -224,10 +273,23 @@ func prepare() -> void:
 		# Draw the actual opening cast before starting the voice clock.
 		# The loading screen still covers the camera and colour grade.
 		view.picture.show()
-		if target.get("auto",false):
+		if replay_goal and replay_goal.forest:
+			acting.portrait.plane.hide()
+			tasks.start(target.task)
+			district.effects(.0,crossing,step_id())
+			view.render(.0)
+		elif area=="ayodhya" and target.scene=="home" and not chosen.get("potters_safe",false):
+			# Pre-stage the earlier road in the existing city district. Do
+			# not begin the terrace narration under a loading screen.
+			acting.portrait.plane.hide()
+			tasks.start("settlement")
+			tasks.settlement.tick(.0,Vector2.ZERO)
+			district.effects(.0,crossing,step_id())
+			view.render(.0)
+		elif target.get("auto",false):
 			stage_passage(target.scene)
 			line_clock=.0
-			line_time=float(lines[0][3])+.47
+			line_time=CUES.duration(lines[0])
 			acting.speaker_changed()
 			acting.update(.0)
 			acting.frame_scene(.0)
@@ -240,7 +302,10 @@ func prepare() -> void:
 		view.render(.0)
 	else:
 		view.resume_render()
-		if target.get("auto",false):
+		if tasks.mode=="settlement" or replay_goal and replay_goal.forest:
+			phase="activity"
+			interact_lock=.27
+		elif target.get("auto",false):
 			phase="scene"
 			cue()
 		else:
@@ -248,15 +313,59 @@ func prepare() -> void:
 			phase="roam"
 		ready_to_play=true
 		guide.reveal()
+		if area=="ayodhya" and target.scene=="king" and chosen.has("under_fire"):
+			# Retry from the current cover or chariot lane. Start the next
+			# spoken line only after the road is clear.
+			closing=true
+			following=["boons"]
+			stage_passage("manthara")
+			line=2
+			line_time=CUES.duration(lines[line])
+			acting.speaker_changed()
+			insert_action(false)
+		if area=="hermitage" and target.task in TASKS.COTTAGE and chosen.get("joinery",{}).get("mode","")==target.task:
+			do_task()
+		if area=="prayaga" and target.task in TASKS.YAMUNA and chosen.get("riverwork",{}).get("mode","")==target.task:
+			do_task()
+		if area=="paduka" and target.scene=="sandals" and chosen.get("paduka_ready",false):
+			start_passage("sandals")
+		if area=="nandigrama" and chosen.get("issued",{}).get("mode","") in ["witness","shares"]:
+			# The first bowl has already passed from Dipika to her mother
+			# when resuming a delivery. Do not replay the arrival or ride.
+			if chosen.issued.mode=="shares":
+				for item:Dictionary in options:
+					if item.task==chosen.get("supply",""):target=item
+			closing=true
+			phase="activity"
+			tasks.start(chosen.issued.mode)
+			guide.refresh()
+		if area=="departure" and target.get("board",false) and chosen.get("reins",{}).has("mark"):
+			take_reins()
+		if area=="hermitage" and target.scene=="hearth" and chosen.has("crow_flight"):
+			following=[]
+			closing=true
+			advance_after()
 		if area=="hermitage" and leg==0:message_for("You are Lakshmana. Follow the path to Valmiki.",4.917)
 	build_step+=1
 
 func choose_objective(first:=false) -> void:
 	pinned=-1
+	if area=="ayodhya" and rows[leg].step==50 and not rows[leg].has("options"):
+		var archers:Dictionary=rows[leg].duplicate(true)
+		var water:Dictionary=rows[leg+1].duplicate(true)
+		water.bypass=true
+		water.exchange=archers.exchange
+		archers.title="Bow lesson (optional)"
+		archers.fork="Practise with the captain or go to the water bearers"
+		water.fork=archers.fork
+		rows[leg]={"step":50,"options":[archers,water]}
 	super.choose_objective(first)
 	props.update_leg()
 	exchange.select_for(self)
 	if area=="departure" and leg>1:
+		if target.get("board",false):
+			if not chosen.has("reins"):chosen.reins={}
+			TASKS.THROUGH.parked(self)
 		for id in ["rama","lakshmana"]:COMPANY.WARDROBE.forest_clothing(view.actors[id])
 
 # A pin steers the trail. A choice takes effect only on interaction.
@@ -312,6 +421,8 @@ func listen(dt:float) -> void:
 func stage_passage(key:String) -> void:
 	exchange.stop()
 	passage=key
+	played_insert=false
+	skip_after_insert=false
 	phase="scene"
 	steer_to.clear()
 	hero.stop()
@@ -339,6 +450,22 @@ func carrying() -> bool:
 	return (area=="monsoon" and leg==3) or (area=="hermitage" and props.shelter and props.shelter.loaded()) or (area=="nandigrama" and leg==1)
 
 func roll() -> void:
+	if phase=="activity" and tasks.mode=="raft" and not tasks.preparing:
+		tasks.ride.brace()
+		return
+	if phase=="activity" and tasks.mode=="rescue" and tasks.rescue and tasks.rescue.state=="path":
+		tasks.rescue.aid.alternate()
+		return
+	if phase=="activity" and tasks.mode=="settlement" and tasks.settlement.state=="households":
+		tasks.settlement.homes.alternate(tasks.settlement)
+		return
+	if phase=="activity" and tasks.mode=="settlement" and tasks.settlement.state=="shoot":
+		var bow=tasks.settlement.shooter
+		bow.reply.take_cover(bow)
+		return
+	if phase=="activity" and tasks.mode=="settlement" and tasks.settlement.state=="advance":
+		tasks.settlement.rush.evade(tasks.settlement,manual_move if test_move else view.movement())
+		return
 	if carrying():
 		message_for("Set your load down before rolling.",1.75)
 		return
@@ -357,6 +484,9 @@ func action() -> void:
 		optional_range=true
 		return_pose=hero.transform
 		saved_camera=Vector3(view.yaw,view.pitch,view.distance)
+		if chosen.get("captain_waiting",false):
+			start_passage("guard")
+			return
 		acting_group.clear_range()
 		start_shooting(false,true)
 		return
@@ -367,12 +497,29 @@ func action() -> void:
 	exchange.stop()
 	steer_to.clear()
 	hero.stop()
+	if area=="ayodhya" and target.get("bypass",false):
+		# The player is at the water bearers. Keep the original step
+		# numbers and go directly into their conversation.
+		chosen.captain_waiting=true
+		leg+=1
+		checkpoint_pos=at()
+		return_heading=hero.rotation.y
+		choose_objective(false)
+		checkpoint()
 	if area=="departure" and leg==1:
 		for id in ["rama","lakshmana"]:COMPANY.WARDROBE.forest_clothing(view.actors[id])
+	if area=="departure" and target.get("board",false):
+		take_reins()
+		return
 	if target.task=="road":chosen.road=target.scene
 	if target.task=="ascent":chosen.ascent=target.title
 	if not target.scene.is_empty():start_passage(target.scene)
 	else:do_task()
+
+func take_reins() -> void:
+	phase="activity"
+	tasks.start("street_exit")
+	guide.refresh()
 
 func cue() -> void:
 	super.cue()
@@ -415,7 +562,59 @@ func add_journal(ui) -> void:
 	if not ready_to_play:return
 	JOURNAL.new().open(ui,self)
 
+# Playable story actions sit between spoken lines. Next and Skip both
+# enter the action, and only Skip discards the rest of the conversation.
+func insert_action(skip:bool) -> bool:
+	if phase!="scene" or played_insert:return false
+	var part:=""
+	var stop_at:=-1
+	if passage=="standard":
+		part="lower"
+		stop_at=1
+	elif passage=="shore":
+		part="halt"
+		stop_at=0
+	elif passage=="ingudi":
+		part="grass"
+		stop_at=0
+	elif passage=="search":
+		part="disarm"
+		stop_at=0
+	elif passage=="manthara":
+		part="rescue"
+		stop_at=2
+	elif passage=="mercy":
+		part="mercy"
+		stop_at=1
+	elif passage=="sandals":
+		part="offer"
+		stop_at=0
+	if part=="" or (not skip and line!=stop_at):return false
+	played_insert=true
+	skip_after_insert=skip
+	director.audio.finish_line()
+	if line!=stop_at:
+		line=stop_at
+		line_time=CUES.duration(lines[line])
+		acting.speaker_changed()
+	line_clock=line_time
+	phase="activity"
+	interact_lock=.35
+	tasks.start(part)
+	guide.refresh()
+	return true
+
+func finish_insert() -> void:
+	phase="scene"
+	view.has_shown=false
+	if skip_after_insert:end_scene()
+	else:next_line()
+
+func next_line() -> void:
+	if not insert_action(false):super.next_line()
+
 func end_scene() -> void:
+	if insert_action(true):return
 	if phase=="scene":remember(passage,lines.size())
 	if phase=="activity" and tasks.mode in tasks.FOOD:
 		tasks.finish_meal(true)
@@ -427,10 +626,16 @@ func end_scene() -> void:
 		finish_shooting(true)
 		return
 	if phase!="scene":return
+	var practice:=optional_range and passage=="guard"
 	director.audio.finish_line()
 	acting.end_shot()
 	phase="roam"
 	passage=""
+	if practice:
+		chosen.erase("captain_waiting")
+		acting_group.clear_range()
+		start_shooting(false,true)
+		return
 	if closing:advance_after()
 	else:do_task()
 
@@ -477,10 +682,36 @@ func advance_after() -> void:
 	if not following.is_empty():
 		start_passage(following.pop_front())
 		return
+	if area=="nandigrama":
+		var hear:bool=target.scene=="milk" and not chosen.has("petition")
+		var serve:bool=target.task in ["wagon","barge"] and chosen.has("petition") and not chosen.get("milk_served",false)
+		if hear or serve:
+			phase="activity"
+			tasks.start("witness" if hear else "shares")
+			guide.refresh()
+			return
+	if (area=="prayaga" and target.scene=="shade" and not chosen.has("yamuna_track")) or (area=="farewell" and target.scene=="arms" and not chosen.has("travel_gear")):
+		phase="activity"
+		tasks.start("downwind" if area=="prayaga" else "provisions")
+		guide.refresh()
+		return
+	if area=="hermitage" and target.scene=="hearth" and not chosen.get("sheltered_crow",false):
+		phase="activity"
+		tasks.start("crow")
+		guide.refresh()
+		return
 	closing=false
+	# The family is already at the cottage. Cross the original save
+	# boundary, then continue Bharata's request in the same gathering.
+	var offering:bool=area=="paduka" and target.scene=="widows"
+	if offering:chosen.paduka_ready=true
+	elif area=="paduka" and target.scene=="sandals":chosen.erase("paduka_ready")
 	view.recenter()
 	view.frame_orbit(hero.position,.0,true)
 	complete_objective()
+	if offering:
+		start_passage("sandals")
+		return
 	if area=="monsoon" and leg==1:
 		message_for("Years earlier     ·     You are the young Dasharatha.",5.39)
 	if area=="brothers" and leg==1:
@@ -490,7 +721,12 @@ func advance_after() -> void:
 	if area=="bereft" and leg==1:
 		message_for("You are Bharata. Find the one lamp left burning.",5.)
 	if area=="ayodhya" and leg==1:
-		message_for("Drag left to move and right to look. Push farther to run." if touch else "WASD   Move     Shift   Run     R   Roll     Drag   Look     V   Centre     M   Map",7.2)
+		var hint:="WASD   Move     Shift   Run     R   Roll     Drag   Look     V   Centre     M   Map"
+		if touch:
+			hint="Drag right to move and left to look. Push farther to run." if director.profile.left_handed else "Drag left to move and right to look. Push farther to run."
+		elif not director.profile.bindings.is_empty():
+			hint="%s   Move     %s   Run     %s   Roll     %s   Centre     %s   Map"%[move_keys(),key_label(KEY_SHIFT),key_label(KEY_R),key_label(KEY_V),key_label(KEY_M)]
+		message_for(hint,7.2)
 
 func next_area() -> void:
 	# Carry choices made on the final leg to the next side of the fade.
@@ -519,7 +755,9 @@ func tick(dt:float) -> void:
 		district.effects(dt,crossing,step_id())
 		guide.refresh()
 		view.render(dt)
-		if line_clock>=line_time:end_scene()
+		if line>=0 and line<lines.size():
+			if CUES.ready(self):end_scene()
+		elif line_clock>=line_time:end_scene()
 		return
 	if phase!="activity":
 		super.tick(dt)
@@ -534,12 +772,85 @@ func tick(dt:float) -> void:
 	toast_clock-=dt
 	listen(dt)
 	tasks.tick(dt)
+	if replay_goal and replay_goal.observe(self):return
 	district.effects(dt,crossing,step_id())
 	view.sync_shadow(view.lead)
 	guide.refresh()
 	view.render(dt)
 
+# Optional QA sampler. Expose only observations for the physical-input
+# driver. Input and hit testing remain identical in every build.
+func sample_activity(data:Dictionary) -> void:
+	var entry:Dictionary={}
+	if tasks.mode in ["mercy","offer"]:entry=tasks.brother.sample()
+	elif tasks.mode in TASKS.YAMUNA and (tasks.preparing or tasks.mode=="vine"):entry=tasks.riverwork.sample()
+	elif tasks.mode in TASKS.COTTAGE:entry=tasks.joinery.sample()
+	elif tasks.mode in ["witness","shares"]:entry=tasks.office.sample()
+	elif tasks.mode=="street_exit":entry=tasks.street_exit.sample()
+	elif tasks.mode=="settlement":
+		var s=tasks.settlement
+		entry={"mode":s.state,"age":s.age,"x":s.position_x,"wave":s.wave,"recover":s.recover,"raised":s.guard,
+			"misses":s.missed,"road":s.road_index,"metres":s.metres,"verb":s.verb(),"guard_time":s.MARK}
+		if s.state=="guard":entry.target=s.WATCH[s.wave]
+		if s.state=="households":s.homes.sample(entry)
+		if s.state=="advance":
+			var path:Vector2=s.rush.recommended()
+			entry.walk=[path.x,path.y]
+			entry.step=s.rush.line
+			entry.rolling=hero.rolling
+			entry.threat=s.rush.progress
+		if s.state=="wheel":
+			var delta:Vector2=s.stuck.goal()-s.stuck.feet
+			entry.walk=[delta.x,delta.y]
+			entry.wheel=s.stuck.phase
+			entry.lift=s.stuck.lift
+		if s.state=="ride":entry.target=s.ROUTE[s.road_index]
+		if s.state=="potter":
+			entry.walk=[s.POTTER.x-s.visit.x,s.POTTER.z-s.visit.y]
+			entry.lamp=[s.kiln.STAND.x-s.visit.x,s.kiln.STAND.y-s.visit.y]
+			entry.phase=s.kiln.phase
+		if s.state=="shoot":
+			var bow=s.shooter
+			entry.points=[]
+			for i in bow.hit.size():
+				var pos:Vector2=bow.projected(i)
+				entry.points.append([pos.x,pos.y,bow.hit[i]])
+			entry.pull=bow.pull
+			entry.blocked=bow.blocked
+			entry.ready=not bow.holding and not bow.pending and bow.release_time<.0 and bow.reply.ready()
+			entry.shots=bow.shots
+			entry.threat=bow.reply.index
+			entry.flight=bow.reply.released and not bow.reply.arrived
+			entry.ducked=bow.reply.avoided
+			entry.counters=bow.reply.counters
+	elif tasks.mode in tasks.WITH_BHARATA:
+		var b=tasks.bharata
+		entry={"mode":tasks.mode,"age":b.age,"verb":b.verb(),"mark":b.mark,"seen_gold":b.seen_gold,"elapsed":b.elapsed}
+		if tasks.mode=="grass":
+			entry.points=[]
+			for point:Vector2 in b.points:entry.points.append([point.x/size.x,point.y/size.y])
+	elif tasks.mode in ["provisions","downwind"]:
+		var pick=tasks.choice
+		entry={"mode":pick.state,"age":pick.age,"verb":pick.options(),"offset":pick.offset,"wind":pick.wind}
+	elif tasks.mode=="crow":
+		var crow=tasks.crow
+		entry={"mode":crow.state,"age":crow.age,"focused":crow.focused,"cursor":crow.cursor,
+			"point":[crow.screen.x,crow.screen.y],"verb":crow.verb()}
+	elif tasks.mode=="rescue":
+		var r=tasks.rescue
+		entry={"mode":r.state,"age":r.age,"step":r.index,"recover":r.recover,"safe":r.safe,
+			"remaining":r.remaining(),"verb":r.verb(),"misses":r.misses,"salvoes":r.salvoes}
+		entry.team={"road":r.aid.path,"secured":r.aid.slide,"shield":r.aid.strength,"lifted":r.aid.lifted}
+		if r.state in ["reach","cross","drive"]:
+			var v:Vector2=r.goal()-r.foot
+			entry.walk=[v.x,v.y]
+	if not entry.is_empty():data.river_road=entry
+
+func hearing_court() -> bool:
+	return ready_to_play and phase=="scene" and passage=="king" and line<3
+
 func handle(event:InputEvent) -> void:
+	if hearing_court() and props.palace.mango.handle(event):return
 	if phase=="activity":
 		tasks.handle(event)
 		return
@@ -560,4 +871,5 @@ func suspend() -> void:
 	if phase=="activity":
 		tasks.release()
 		if tasks.mode=="hunt" and not tasks.hunt.flight:tasks.hunt.cancel()
+		if tasks.mode=="settlement":tasks.settlement.shooter.cancel()
 	super.suspend()

@@ -8,7 +8,7 @@ class Body:
 
 	func bind(s:Skeleton3D) -> void:
 		rig=s
-		for name in ["pelvis","thigh_l","thigh_r","calf_l","calf_r","foot_l","foot_r","ball_l","ball_r","spine_01","spine_02","spine_03","neck_01","Head"]:
+		for name in ["pelvis","thigh_l","thigh_r","calf_l","calf_r","foot_l","foot_r","ball_l","ball_r","spine_01","spine_02","spine_03","neck_01","Head","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r","hand_l","hand_r"]:
 			var j:=rig.find_bone(name)
 			if j>=0:rest[name]=rig.get_bone_global_rest(j)
 
@@ -42,7 +42,7 @@ class Body:
 		var delta:=Quaternion(away.normalized(),target.normalized())
 		rotation(name,Basis(delta)*start.basis,amount)
 
-	func leg(left:bool,original:Vector3,pitch:float,ankle:Vector3,weight:float) -> void:
+	func leg(left:bool,original:Vector3,pitch:float,ankle:Vector3,weight:float,resting:=.0) -> void:
 		var suffix:="_l" if left else "_r"
 		var side:=1. if left else -1.
 		var thigh:="thigh"+suffix
@@ -56,7 +56,7 @@ class Body:
 		var ray:=original.lerp(ankle,weight)-base
 		var length:=clampf(ray.length(),absf(a-b)+.005,a+b-.0004)
 		var axis:=ray.normalized()
-		var pole:=Vector3(side*.095,.0,1.).slide(axis).normalized()
+		var pole:=Vector3(side*.095,.0,1.).lerp(Vector3(side*.427,1.,.0),resting).slide(axis).normalized()
 		var u:=(a*a-b*b+length*length)/(2.*length)
 		var v:=sqrt(maxf(.0,a*a-u*u))
 		var top:=axis*u+pole*v
@@ -118,11 +118,11 @@ class Body:
 
 	# Seated on the rushes, or leaning back in a brother's arms. The
 	# pelvis is supported. Knees soften as the legs extend in front.
-	func recline(faint:float,prop:float,resting_pitch:=.0) -> void:
+	func recline(faint:float,prop:float,resting_pitch:=.0,sleeping:=.0) -> void:
 		var i:=preserve("pelvis")
 		var hip:=rig.get_bone_global_pose(i).origin
 		var pitch:=-.231-.711*faint+.347*prop-resting_pitch
-		var height:=.209-.072*faint+.018*prop
+		var height:=.209-.072*faint+.018*prop-.054*sleeping
 		var at:=Vector3(.0,height,.017-.031*faint)
 		var parent:=rig.get_bone_parent(i)
 		rig.set_bone_pose_position(i,rig.get_bone_global_pose(parent).affine_inverse()*at)
@@ -130,10 +130,31 @@ class Body:
 		for k in 2:
 			var s:=1. if k else -1.
 			var leg_tip:=Vector3(s*(.259-.064*faint),.119,.628+.184*faint+.036*s)
-			leg(k==1,hip,-.451-.364*faint,leg_tip,1.)
+			leg_tip=leg_tip.lerp(Vector3(s*.168,.065,.788+.02*s),sleeping)
+			leg(k==1,hip,-.451-.364*faint,leg_tip,1.,sleeping)
 		bow(.311-.838*faint+.27*prop)
 		bend("neck_01",-.126+.23*faint)
 		bend("Head",.03+.127*faint)
+		if sleeping>.001:
+			for side:float in [-1.,1.]:resting_arm(side,sleeping)
+
+	# Place the elbows on the reeds, then let each hand fall open. Solving
+	# from the shoulder keeps a slow breath from lifting the forearm.
+	func resting_arm(side:float,amount:float) -> void:
+		var suffix:="_l" if side>.0 else "_r"
+		var upper:="upperarm"+suffix
+		var elbow:="lowerarm"+suffix
+		var hand:="hand"+suffix
+		var shoulder:=rig.get_bone_global_pose(rig.find_bone(upper)).origin
+		var target:=Vector3(.313*side,.035,-.267 if side>.0 else -.246)
+		arc(upper,elbow,target-shoulder,amount)
+		var fore:=rig.get_bone_global_pose(rig.find_bone(elbow)).origin
+		var wrist:=Vector3(.292*side,.031 if side>.0 else .021,fore.z+.211)
+		arc(elbow,hand,wrist-fore,amount)
+		var across:=Vector3(side,-.428,.0).normalized()
+		var along:=Vector3(-side*.143,.086,1.).normalized()
+		rotation(hand,Basis(across,along,across.cross(along)).orthonormalized(),amount)
+
 	func bow(lean:float) -> void:
 		bend("spine_01",.42*lean)
 		bend("spine_02",.35*lean)
@@ -142,6 +163,7 @@ class Body:
 		bend("Head",lean*.126)
 
 var bodies:Dictionary={}
+var jewel=preload("res://mithila/space/kosala/pin.gd").new()
 var w
 
 func body(who) -> Body:
@@ -154,6 +176,21 @@ func body(who) -> Body:
 
 func restore() -> void:
 	for b:Body in bodies.values():b.restore()
+
+# Bharata opens the same palm to the silent market and later to
+# the minister, asking him to let the petitioner finish.
+func open_palm(person,amount:float,quiet:=false) -> void:
+	if amount<.001:return
+	var side:Vector3=-person.global_basis.x.normalized()
+	var forward:Vector3=person.global_basis.z.normalized()
+	var facing:=side if quiet else forward
+	var across:=facing.cross(Vector3.UP).normalized()
+	var upright:=Vector3.UP+side*.11+forward*.14
+	var hand:Vector3=person.position+Vector3.UP*(1.352 if quiet else 1.589)
+	hand+=side*(.563 if quiet else .345)+forward*(.192 if quiet else .429)
+	var gap:Vector3=w.props.hands.slot(person,false).correction(hand,across,upright)
+	w.props.hands.touch(person,false,hand+gap,across,upright,amount,.028)
+	person.bends.sample()
 
 func raise_hand(person,left:bool,spot:Vector3,strength:float,grasp:=.11) -> void:
 	var axis:Vector3=person.global_basis.x.normalized()
@@ -294,6 +331,7 @@ func shape(scene:String,line:int,f:float) -> void:
 				var top:=bind_point(rama,"Head",Vector3(-.04,.184,.032))
 				raise_hand(queen,true,top,reach)
 		"wife":
+			jewel.pose(w,line)
 			if line>=4:
 				var warmth:=smoothstep(.457,.936,f) if line==4 else 1.
 				paired_hands(rama,actors.sita,warmth)
@@ -354,6 +392,7 @@ func lens(scene:String,line:int,f:float) -> Array:
 		var focus:=anchor+Vector3(1.333,1.366,.313)
 		if line==0:return [focus+Vector3(1.78-.991*f,.172,3.483-.822*f),focus,31.7,19]
 		return [focus+Vector3(.084,.079-.118*f,1.884+.373*f),focus,32.,19]
+	if scene=="king" and line<3:return w.props.palace.mango.frame(actors.dasharatha,f)
 	if scene=="king" and line==3:
 		var focus:=anchor+Vector3(.0,1.392,.0)
 		return [focus+Vector3(-.74+.39*f,.23,2.941-.38*f),focus,29.,8]
@@ -367,6 +406,7 @@ func lens(scene:String,line:int,f:float) -> Array:
 		var focus:=anchor+Vector3(.095,1.061+.34*(head.y-1.232),.127)
 		var x:=1.096-.511*f if line==2 else -.799+.51*f
 		return [focus+Vector3(x,.246,3.274-.592*f),focus,32.,8]
+	if scene=="wife" and line==3:return jewel.lens(w)
 	if scene=="wife" and line==5:
 		var focus:=anchor+Vector3(.0,1.328,.071)
 		return [focus+Vector3(.911-.464*f,.069,2.286-.173*f),focus,33.,8]

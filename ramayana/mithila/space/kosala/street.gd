@@ -1,7 +1,9 @@
 extends RefCounted
 # The viewing spot chosen for Dipika's mother is the place the family
 # returns to on the way out of Ayodhya. Keep the physical stalls in both.
+const LAMP=preload("res://mithila/space/kosala/lamplight.gd")
 var w
+var lamp:MeshInstance3D
 var roof:=preload("res://mithila/space/kosala/balcony.gd").new()
 var gift:=preload("res://mithila/space/kosala/reward.gd").new()
 var canopy:MeshInstance3D
@@ -13,6 +15,8 @@ var potters:Node3D
 var flower_stall:Node3D
 var shade:=.0
 var dawn:=true
+var neighbours:={}
+var heard:={}
 
 func build(journey) -> void:
 	w=journey
@@ -21,6 +25,7 @@ func build(journey) -> void:
 	potters=cart(Vector3(-2.91,.0,47.7),PI*.5,false)
 	cart(Vector3(-46.53,.0,.0),PI*.5,false)
 	flower_stall=cart(Vector3(46.53,.0,.0),-PI*.5,true)
+	lamp=LAMP.make(w.props,w.props.root)
 	crock=w.props.part("terracotta",w.props.root)
 	crock.hide()
 	if not dawn:
@@ -56,6 +61,12 @@ func open_shade(t:float) -> void:
 	roller.scale=Vector3(1.,1.+.521*t,1.+.521*t)
 
 func update_leg() -> void:
+	if w.area in ["ayodhya","homestreet"] and w.chosen.has("households"):
+		for id in ["dyer","miller"]:
+			if id in neighbours or id+"s" not in w.chosen.households:continue
+			var side:=1. if id=="dyer" else -1.
+			var place:=Vector3(side*46.511,.0,2.914)
+			neighbours[id]=preload("res://mithila/space/kosala/households.gd").goods(w.props.root,id=="dyer",place,-side*1.174,.864)
 	if not dawn:return
 	if w.leg>3 and w.chosen.get("road","")=="flowers":open_shade(1.)
 	if w.leg>=7:
@@ -64,6 +75,18 @@ func update_leg() -> void:
 		for j in 2:
 			urns[j].position=Vector3(2.438 if j==1 else -1.64,.0,-63.865)
 			urns[j].show()
+
+func recall() -> void:
+	if not dawn or w.phase!="roam" or w.leg!=3:return
+	for id in neighbours:
+		if id in heard or id not in w.view.actors:continue
+		var guest=w.view.actors[id]
+		if not guest.visible or guest.position.distance_to(w.hero.position)>6.281:continue
+		var shield:bool=w.chosen.households[id+"s"]=="shield"
+		var thanks:="Dyer   ·   Behind that shield I carried the indigo home." if shield else "Dyer   ·   I still use the gate you opened."
+		if id=="miller":thanks="Miller   ·   I remember every arrow your brother caught." if shield else "Miller   ·   I brought the first grain out by that gate."
+		heard[id]=true
+		w.message_for(thanks,4.782)
 
 func carry_jar(who,jar:MeshInstance3D) -> void:
 	var left:Vector3=who.rig.get_bone_global_pose(who.rig.find_bone("upperarm_l")).origin
@@ -97,6 +120,9 @@ func pose(scene:String,line:int,f:float) -> void:
 		var host=w.view.actors.potter
 		if scene in ["quay_again","flowers_again"]:
 			w.props.family.body(host).bow(.175+.059*sin(w.acting_clock))
+			LAMP.hold(w.props,lamp,host)
+		elif scene=="street" and w.chosen.get("kiln_lamp",false):
+			LAMP.hold(w.props,lamp,host)
 		elif scene=="street":
 			crock.show()
 			var p:Vector3=w.props.family.bind_point(host,"spine_03",Vector3(.0,-.195,.312))
@@ -124,4 +150,5 @@ func leave(scene:String) -> void:
 	if scene=="manthara":gift.leave()
 	if scene=="home":roof.leave()
 	if scene=="flowers":open_shade(1.)
+	lamp.hide()
 	crock.hide()

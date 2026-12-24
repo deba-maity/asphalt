@@ -1,0 +1,1082 @@
+{
+  "areas": {
+    "firepact": {
+      "name": "The pact at Rishyamuka",
+      "map": "ridge",
+      "start": [
+        25,
+        -61,
+        0
+      ],
+      "lead": "rama",
+      "music": "gold-between-trees",
+      "dusk": 0.144,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          25,
+          -61,
+          "Oath fire"
+        ],
+        [
+          33,
+          -49,
+          "The bundle"
+        ],
+        [
+          19,
+          -36,
+          "The cave"
+        ],
+        [
+          2,
+          -19,
+          "Seven salas"
+        ],
+        [
+          8,
+          -28,
+          "Dundubhi"
+        ]
+      ],
+      "clearings": [
+        [
+          18,
+          -68,
+          16,
+          15
+        ],
+        [
+          26,
+          -55,
+          14,
+          12
+        ],
+        [
+          11,
+          -46,
+          17,
+          17
+        ],
+        [
+          -5,
+          -40,
+          15,
+          26
+        ],
+        [
+          -9,
+          -60,
+          36,
+          36
+        ]
+      ],
+      "bow": true,
+      "legs": [
+        {
+          "x": 25,
+          "z": -61,
+          "title": "A friend at the fire",
+          "action": "Walk beside Sugriva",
+          "verb": "Join him",
+          "task": "alliance_fire",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 33,
+          "z": -49,
+          "title": "The yellow cloth",
+          "action": "Examine the bundle Sita dropped",
+          "verb": "Unfold",
+          "task": "alliance_jewels",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 20
+        },
+        {
+          "x": 19,
+          "z": -36,
+          "title": "A stone at the mouth",
+          "action": "Hear both accounts of the cave",
+          "verb": "Look closer",
+          "task": "alliance_cave",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 30
+        },
+        {
+          "step": 35,
+          "x": 8,
+          "z": -28,
+          "title": "The weight of Dundubhi",
+          "action": "Show Sugriva your strength without disturbing the grove",
+          "verb": "Examine",
+          "task": "dundubhi_bones",
+          "person": "",
+          "company": [
+            "lakshmana"
+          ],
+          "scene": ""
+        },
+        {
+          "x": 2,
+          "z": -19,
+          "title": "Seven sala trees",
+          "action": "Answer Sugriva’s test",
+          "verb": "Take aim",
+          "task": "alliance_salas",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 40
+        }
+      ]
+    },
+    "firstduel": {
+      "name": "The two brothers",
+      "map": "ridge",
+      "start": [
+        -29,
+        17,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.273,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -29,
+          17,
+          "Gate"
+        ],
+        [
+          -12,
+          13,
+          "Shelter"
+        ],
+        [
+          -32,
+          -7,
+          "Palace"
+        ]
+      ],
+      "clearings": [
+        [
+          -38,
+          6,
+          20,
+          20
+        ],
+        [
+          -19,
+          5,
+          14,
+          16
+        ],
+        [
+          -42,
+          -18,
+          20,
+          20
+        ]
+      ],
+      "bow": true,
+      "legs": [
+        {
+          "x": -29,
+          "z": 17,
+          "title": "At the gate",
+          "action": "Meet Vali as Sugriva",
+          "verb": "Challenge",
+          "task": "alliance_clash",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": -12,
+          "z": 13,
+          "title": "A mark to follow",
+          "action": "Join Sugriva under the trees",
+          "verb": "Hear him",
+          "task": "alliance_mark",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 20
+        },
+        {
+          "x": -32,
+          "z": -7,
+          "title": "Tara’s warning",
+          "action": "Go back to the gates",
+          "verb": "Return",
+          "task": "alliance_warning",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 30
+        },
+        {
+          "x": -32,
+          "z": -7,
+          "title": "A second challenge",
+          "action": "Watch the garland",
+          "verb": "Draw",
+          "task": "alliance_arrow",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 40,
+          "direct": true
+        }
+      ]
+    },
+    "tara": {
+      "name": "The price of the pact",
+      "map": "ridge",
+      "start": [
+        -32,
+        -7,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "river-road",
+      "dusk": 0.368,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -32,
+          -7,
+          "Gate"
+        ],
+        [
+          -22,
+          20,
+          "Procession"
+        ],
+        [
+          -18,
+          37,
+          "River"
+        ]
+      ],
+      "clearings": [
+        [
+          -42,
+          -18,
+          20,
+          20
+        ],
+        [
+          -30,
+          13,
+          16,
+          14
+        ],
+        [
+          -25,
+          28,
+          16,
+          13
+        ]
+      ],
+      "bow": false,
+      "legs": [
+        {
+          "x": -32,
+          "z": -7,
+          "title": "The hidden archer",
+          "action": "Stand before Vali",
+          "verb": "Answer",
+          "task": "alliance_question",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": -32,
+          "z": -7,
+          "title": "The ones left behind",
+          "action": "Stay with Vali’s family",
+          "verb": "Listen",
+          "task": "alliance_kin",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": -22,
+          "z": 20,
+          "title": "The last journey",
+          "action": "Carry branches to the funeral fire",
+          "verb": "Gather",
+          "task": "alliance_rites",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 30
+        },
+        {
+          "x": -18,
+          "z": 37,
+          "title": "By the river",
+          "action": "Join Angada at the water",
+          "verb": "Offer water",
+          "task": "alliance_river",
+          "scene": "",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 40
+        }
+      ]
+    }
+  },
+  "lines": {
+    "v_befriend": [
+      [
+        "Hanuman",
+        "Sugriva, these are the brothers I met by Pampa.",
+        "v-befriend-0",
+        2.95,
+        "warm"
+      ],
+      [
+        "Sugriva",
+        "Men with bows have hunted me across this mountain. Why should I trust yours?",
+        "v-befriend-1",
+        4.54,
+        "look"
+      ],
+      [
+        "Rama",
+        "You have lost your home. I have lost mine. Let us walk round this fire together.",
+        "v-befriend-2",
+        4.76,
+        "assure"
+      ]
+    ],
+    "v_oath": [
+      [
+        "Sugriva",
+        "My brother drove me from Kishkindha. He took Ruma, my wife.",
+        "v-oath-0",
+        3.61,
+        "grief"
+      ],
+      [
+        "Rama",
+        "You have my word. I will stand with you against Vali.",
+        "v-oath-1",
+        3.28,
+        "vow"
+      ],
+      [
+        "Sugriva",
+        "And my people will search for Sita, wherever Ravana has taken her.",
+        "v-oath-2",
+        3.99,
+        "vow"
+      ],
+      [
+        "Hanuman",
+        "Tell him what we saw from this very ridge.",
+        "v-oath-3",
+        2.67,
+        "show"
+      ]
+    ],
+    "v_bundle": [
+      [
+        "Sugriva",
+        "Five of us were sitting here. A woman called your names as she passed above us.",
+        "v-bundle-0",
+        4.71,
+        "recall"
+      ],
+      [
+        "Sugriva",
+        "She threw down this cloth. It had a knot in one corner.",
+        "v-bundle-1",
+        3.39,
+        "offer"
+      ]
+    ],
+    "v_anklet": [
+      [
+        "Lakshmana",
+        "I know that anklet. I saw it every morning when I bowed at her feet.",
+        "v-anklet-0",
+        4.1,
+        "grief"
+      ],
+      [
+        "Rama",
+        "She knotted it in her shawl so the bells would stay together.",
+        "v-anklet-1",
+        3.72,
+        "grief"
+      ]
+    ],
+    "v_shawl": [
+      [
+        "Rama",
+        "Here, where the red thread doubles back. Sita mended this edge beside the river.",
+        "v-shawl-0",
+        4.76,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "And here is her anklet. I know it well.",
+        "v-shawl-1",
+        2.51,
+        "grief"
+      ]
+    ],
+    "v_flight": [
+      [
+        "Rama",
+        "Which way did he take her?",
+        "v-flight-0",
+        1.79,
+        "look"
+      ],
+      [
+        "Sugriva",
+        "South, until the clouds hid them. We will find her.",
+        "v-flight-1",
+        3.17,
+        "assure"
+      ]
+    ],
+    "v_cavemouth": [
+      [
+        "Sugriva",
+        "Mayavi came to our gates at midnight and challenged my brother. We followed him to a cave.",
+        "v-cavemouth-0",
+        5.31,
+        "recall"
+      ],
+      [
+        "Sugriva",
+        "Vali went in alone. He made me swear I would wait outside.",
+        "v-cavemouth-1",
+        3.55,
+        "grief"
+      ],
+      [
+        "Rama",
+        "What did each of you know when the stone went into place?",
+        "v-cavemouth-2",
+        3.5,
+        "look"
+      ]
+    ],
+    "v_outside": [
+      [
+        "Sugriva",
+        "A year passed. Blood came out of the cave. I could hear demons shouting. I heard nothing from Vali.",
+        "v-outside-0",
+        5.81,
+        "grief"
+      ],
+      [
+        "Sugriva",
+        "I thought he was dead. I rolled a stone over the opening to keep Mayavi in.",
+        "v-outside-1",
+        4.49,
+        "recall"
+      ]
+    ],
+    "v_inside": [
+      [
+        "Vali",
+        "I killed Mayavi. I called to my brother. No answer. A stone barred my way out.",
+        "v-inside-0",
+        4.65,
+        "warn"
+      ],
+      [
+        "Vali",
+        "When I forced my way home, who sat on my throne? The man who left me in the dark.",
+        "v-inside-1",
+        4.82,
+        "firm"
+      ]
+    ],
+    "v_exiled": [
+      [
+        "Sugriva",
+        "Those were his words before the court. The ministers had crowned me. I offered to give the kingdom back.",
+        "v-exiled-0",
+        6.08,
+        "grief"
+      ],
+      [
+        "Sugriva",
+        "He drove me out. He kept Ruma.",
+        "v-exiled-1",
+        2.01,
+        "grief"
+      ],
+      [
+        "Rama",
+        "You gave me your hand. I will keep my word to you.",
+        "v-exiled-2",
+        3.11,
+        "firm"
+      ],
+      [
+        "Sugriva",
+        "Then show me I can survive the day I call him out.",
+        "v-exiled-3",
+        3.11,
+        "ask"
+      ]
+    ],
+    "v_proof": [
+      [
+        "Sugriva",
+        "I saw you send Dundubhi’s bones flying. Vali threw him when the body was still heavy.",
+        "v-proof-0",
+        5.04,
+        "look"
+      ],
+      [
+        "Sugriva",
+        "He could shake a sala bare. Pierce one of these trunks and I will follow you to the gates.",
+        "v-proof-1",
+        5.31,
+        "show"
+      ]
+    ],
+    "v_proofdone": [
+      [
+        "Sugriva",
+        "All seven. And the arrow came back to your hand.",
+        "v-proofdone-0",
+        3,
+        "look"
+      ],
+      [
+        "Sugriva",
+        "Come with me to Kishkindha.",
+        "v-proofdone-1",
+        1.85,
+        "resolve"
+      ]
+    ],
+    "v_brothers": [
+      [
+        "Sugriva",
+        "Vali! Come out and face me!",
+        "v-brothers-0",
+        1.85,
+        "firm"
+      ],
+      [
+        "Vali",
+        "You found the courage to come back, little brother.",
+        "v-brothers-1",
+        3.17,
+        "warn"
+      ]
+    ],
+    "v_withdraw": [
+      [
+        "Rama",
+        "Their voices, their faces, even the way they strike. I cannot tell them apart.",
+        "v-withdraw-0",
+        4.65,
+        "warn"
+      ],
+      [
+        "Lakshmana",
+        "He’s falling back. Take the mountain path!",
+        "v-withdraw-1",
+        2.67,
+        "show"
+      ]
+    ],
+    "v_refuge": [
+      [
+        "Sugriva",
+        "You let him beat me. If you meant to watch, why bring me back?",
+        "v-refuge-0",
+        3.77,
+        "grief"
+      ],
+      [
+        "Rama",
+        "I could have killed you with the arrow meant for him.",
+        "v-refuge-1",
+        3.28,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Lakshmana, a flowering vine. Give me a mark I can follow.",
+        "v-refuge-2",
+        3.5,
+        "show"
+      ]
+    ],
+    "v_flower": [
+      [
+        "Lakshmana",
+        "Hold still. These flowers will show even through the dust.",
+        "v-flower-0",
+        3.55,
+        "assure"
+      ],
+      [
+        "Sugriva",
+        "Keep them in your sight, Rama.",
+        "v-flower-1",
+        2.01,
+        "look"
+      ]
+    ],
+    "v_tara": [
+      [
+        "Tara",
+        "Listen to that challenge. He fled from you a little while ago. Something has changed.",
+        "v-tara-0",
+        5.04,
+        "warn"
+      ],
+      [
+        "Vali",
+        "You would have me stay behind the gate?",
+        "v-tara-1",
+        2.51,
+        "firm"
+      ]
+    ],
+    "v_news": [
+      [
+        "Tara",
+        "Angada’s scouts saw two princes with your brother. One is Rama of Ayodhya.",
+        "v-news-0",
+        4.43,
+        "show"
+      ],
+      [
+        "Tara",
+        "A man who gives shelter to the desperate can be a terrible enemy.",
+        "v-news-1",
+        3.94,
+        "warn"
+      ]
+    ],
+    "v_peace": [
+      [
+        "Tara",
+        "Bring your brother home. Let him stand beside you as heir. No one knows this country as he does.",
+        "v-peace-0",
+        5.64,
+        "assure"
+      ],
+      [
+        "Vali",
+        "You have always loved him.",
+        "v-peace-1",
+        1.79,
+        "grief"
+      ]
+    ],
+    "v_dismiss": [
+      [
+        "Vali",
+        "What quarrel could Rama have with me? I will drive Sugriva back. I give you my word I will spare him.",
+        "v-dismiss-0",
+        5.92,
+        "resolve"
+      ],
+      [
+        "Tara",
+        "Give it to your brother. He is the one outside.",
+        "v-dismiss-1",
+        2.95,
+        "grief"
+      ]
+    ],
+    "v_second": [
+      [
+        "Lakshmana",
+        "I can see the flowers from here.",
+        "v-second-0",
+        2.12,
+        "show"
+      ],
+      [
+        "Rama",
+        "Wait until Sugriva is clear.",
+        "v-second-1",
+        1.9,
+        "firm"
+      ]
+    ],
+    "v_cost": [
+      [
+        "Vali",
+        "Come out from behind that tree. Let me see the man whose arrow I carry.",
+        "v-cost-0",
+        4.27,
+        "grief"
+      ],
+      [
+        "Rama",
+        "I am Rama.",
+        "v-cost-1",
+        1.33,
+        "firm"
+      ]
+    ],
+    "v_cover": [
+      [
+        "Vali",
+        "My hands were raised against my brother. Why did you hide in the trees?",
+        "v-cover-0",
+        4.27,
+        "warn"
+      ],
+      [
+        "Rama",
+        "A hunter can loose an arrow from cover. I did. The choice was mine.",
+        "v-cover-1",
+        4.05,
+        "firm"
+      ],
+      [
+        "Vali",
+        "Tara warned me you were here. I told her a prince would meet me face to face.",
+        "v-cover-2",
+        4.6,
+        "grief"
+      ]
+    ],
+    "v_right": [
+      [
+        "Vali",
+        "What right did a prince from Ayodhya have to judge me here?",
+        "v-right-0",
+        3.61,
+        "ask"
+      ],
+      [
+        "Rama",
+        "Bharata rules this land. Under his authority I must protect those who come to me.",
+        "v-right-1",
+        4.82,
+        "firm"
+      ],
+      [
+        "Rama",
+        "You took Ruma while your brother lived. He came to me for justice. I gave him my word.",
+        "v-right-2",
+        5.09,
+        "firm"
+      ],
+      [
+        "Vali",
+        "Had you come to me, I could have brought Sita home.",
+        "v-right-3",
+        3.17,
+        "grief"
+      ]
+    ],
+    "v_entrust": [
+      [
+        "Vali",
+        "I spoke in anger. Will my son pay for what I have done?",
+        "v-entrust-0",
+        3.39,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Angada will have the protection I would give my own brother.",
+        "v-entrust-1",
+        3.66,
+        "assure"
+      ]
+    ],
+    "v_farewell": [
+      [
+        "Tara",
+        "You sent me inside. I could hear each blow from the doorway. Then it went quiet.",
+        "v-farewell-0",
+        4.76,
+        "grief"
+      ],
+      [
+        "Vali",
+        "Sugriva, forgive me. Take the kingdom. Be a father to Angada.",
+        "v-farewell-1",
+        3.72,
+        "grief"
+      ],
+      [
+        "Vali",
+        "Listen to Tara. She saw danger while I was still laughing at it.",
+        "v-farewell-2",
+        3.88,
+        "tender"
+      ],
+      [
+        "Vali",
+        "Angada, stay close to your uncle. Remember me kindly.",
+        "v-farewell-3",
+        3.28,
+        "tender"
+      ]
+    ],
+    "v_mother": [
+      [
+        "Tara",
+        "This morning I was pleading with a king. Now I have to tell a child his father is gone.",
+        "v-mother-0",
+        5.15,
+        "grief"
+      ],
+      [
+        "Rama",
+        "I will stay here with you.",
+        "v-mother-1",
+        1.79,
+        "grief"
+      ]
+    ],
+    "v_son": [
+      [
+        "Angada",
+        "Who will I bow to when the council meets?",
+        "v-son-0",
+        2.62,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Your uncle will sit on the throne. There will be a place for you beside him.",
+        "v-son-1",
+        4.54,
+        "assure"
+      ]
+    ],
+    "v_responsible": [
+      [
+        "Sugriva",
+        "I wanted my wife and my home. I thought the rest would feel like victory.",
+        "v-responsible-0",
+        4.38,
+        "grief"
+      ],
+      [
+        "Tara",
+        "Then help his son carry him to the river.",
+        "v-responsible-1",
+        2.62,
+        "firm"
+      ]
+    ],
+    "v_branches": [
+      [
+        "Lakshmana",
+        "We need sandalwood for the fire. I will help the bearers.",
+        "v-branches-0",
+        3.5,
+        "show"
+      ],
+      [
+        "Rama",
+        "I will bring the branches.",
+        "v-branches-1",
+        1.79,
+        "tender"
+      ]
+    ],
+    "v_water": [
+      [
+        "Angada",
+        "Father, take this water from my hands.",
+        "v-water-0",
+        2.45,
+        "grief"
+      ]
+    ],
+    "v_succession": [
+      [
+        "Hanuman",
+        "Will you come into Kishkindha for the coronation?",
+        "v-succession-0",
+        3.06,
+        "ask"
+      ],
+      [
+        "Rama",
+        "My father’s word still binds me. I must stay outside the city.",
+        "v-succession-1",
+        3.77,
+        "firm"
+      ],
+      [
+        "Rama",
+        "Crown Sugriva and name Angada his heir. We will wait here.",
+        "v-succession-2",
+        3.55,
+        "assure"
+      ]
+    ],
+    "v_crown": [
+      [
+        "Sugriva",
+        "Angada, stand beside me. Let the council hear its prince.",
+        "v-crown-0",
+        3.5,
+        "vow"
+      ],
+      [
+        "Hanuman",
+        "Ruma is safe at home. The passes will flood soon. We will keep our promise when they open.",
+        "v-crown-1",
+        5.31,
+        "assure"
+      ]
+    ],
+    "v_dundubhi": [
+      [
+        "Sugriva",
+        "Here are the bones of Dundubhi. Vali killed him and hurled him across the forest.",
+        "v-dundubhi-might",
+        5.54,
+        "recall"
+      ],
+      [
+        "Sugriva",
+        "A drop of blood fell on Matanga’s hermitage. The sage cursed Vali. If he comes here he will die.",
+        "v-dundubhi-grove",
+        6.405,
+        "firm"
+      ],
+      [
+        "Lakshmana",
+        "That is why you chose this mountain.",
+        "v-dundubhi-exile",
+        2.651,
+        "look"
+      ],
+      [
+        "Sugriva",
+        "Yes. I must leave its shelter to face him. Show me you can lift what he threw.",
+        "v-dundubhi-lift",
+        5.671,
+        "ask"
+      ]
+    ]
+  },
+  "sources": {
+    "fire": [
+      "Kishkindha 5",
+      "The player walks a clockwise circuit with Sugriva."
+    ],
+    "jewels": [
+      "Kishkindha 6",
+      "The order of inspection is a player choice. Lakshmana recognising the anklet is a traditional reading absent from some editions."
+    ],
+    "cave": [
+      "Kishkindha 8–10",
+      "The two remembered views are reconstructed from Sugriva’s report of Vali’s accusation. Neither is presented as an eyewitness judgment."
+    ],
+    "salas": [
+      "Kishkindha 11–12",
+      "The seven trees are an aiming exercise. The trial with Dundubhi’s remains is condensed into dialogue."
+    ],
+    "clash": [
+      "Kishkindha 12",
+      "The first clash is played as Sugriva and ends in a withdrawal regardless of the player’s defensive skill."
+    ],
+    "mark": [
+      "Kishkindha 12–14",
+      "Lakshmana’s flowering creeper becomes an identification aid during the second challenge."
+    ],
+    "warning": [
+      "Kishkindha 15",
+      "The player chooses which of Tara’s reasons to hear first."
+    ],
+    "arrow": [
+      "Kishkindha 16",
+      "The player must wait for a clear line past Sugriva. The bow remains behind cover."
+    ],
+    "question": [
+      "Kishkindha 17–18",
+      "Vali’s charge and Rama’s answer are both heard. The order of the two questions is interactive."
+    ],
+    "kin": [
+      "Kishkindha 19–24",
+      "Tara arrives before the final instructions to Sugriva and Angada. Rama may attend either mourner first."
+    ],
+    "rites": [
+      "Kishkindha 25",
+      "The route and gathering points are invented. The farewell has no score."
+    ],
+    "river": [
+      "Kishkindha 25–26",
+      "The offering and coronation are condensed. Rama remains outside the city."
+    ],
+    "index": "https://www.valmikiramayan.net/kish/kishkindha_contents.htm"
+  }
+}

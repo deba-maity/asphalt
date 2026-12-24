@@ -1,17 +1,21 @@
 extends "res://mithila/space/kosala/signs.gd"
 
-func refresh() -> void:
-	super.refresh()
+func refresh_layout() -> void:
+	super.refresh_layout()
 	if not walk or not walk.ready_to_play or not is_instance_valid(button_act):return
 	if walk.phase=="roam" and walk.distance<=walk.REACH and not walk.show_map and walk.target.has("verb"):
 		var verb:String=walk.target.verb
-		set_btn(button_act,size.x-260,size.y-116,226,78,true,verb if walk.touch else verb+"   [E]")
+		set_btn(button_act,size.x-260,size.y-116,226,88 if walk.touch else 78,true,verb if walk.touch else verb+"   [E]")
 	if walk.phase=="activity":
 		var a=walk.tasks
+		if a.mode=="rearm" and a.duel.phase=="grasp":
+			button_act.hide()
+			button_roll.hide()
+			return
 		var label:String=a.prompt()
 		var evade:bool=a.duel!=null and a.mode not in ["grip","intercept","barrage"] or not a.service and a.mode not in a.PASSAGE+a.CLOSE+["barrage","vines"]
-		set_btn(button_act,size.x-253,size.y-117,221,81,true,label if walk.touch else label+"   [E]")
-		set_btn(button_roll,size.x-193,size.y-207,161,72,evade,"Roll" if walk.touch else "Roll   [R]")
+		set_btn(button_act,size.x-253,size.y-117,221,88 if walk.touch else 81,a.end_in<.0 and a.retrying<=.0,label if walk.touch else label+"   [E]")
+		set_btn(button_roll,size.x-193,size.y-216,161,88 if walk.touch else 72,evade and a.end_in<.0 and a.retrying<=.0,"Roll" if walk.touch else "Roll   [R]")
 
 func _draw() -> void:
 	if not walk:return
@@ -28,22 +32,28 @@ func _draw() -> void:
 	elif a.total()>1:title+="     ·     %d / %d"%[a.count,a.total()]
 	# Leave the centre of the shot open for tall or advancing opponents.
 	var font:=ThemeDB.fallback_font
-	var space:=minf(461.,size.x*.385-33.)
-	var title_size:=21
+	var big:bool=walk.director.profile.large_text
+	var high:bool=walk.director.profile.contrast
+	var space:=minf(566.,size.x*.459-27.) if big else minf(461.,size.x*.385-33.)
+	var title_size:=25 if big else 21
 	while title_size>16 and font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x>space:
 		title_size-=1
 	var header:=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x
-	var body:=font.get_string_size(subtitle,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+	var body_px:=21 if big else 17
+	var body:=font.get_string_size(subtitle,HORIZONTAL_ALIGNMENT_LEFT,-1,body_px).x
 	var panel:=minf(space,maxf(header,body)+3.)
-	var lower:=66. if subtitle.is_empty() else 91. if body<=space else 113.
+	var lower:=66. if subtitle.is_empty() else (98. if big else 91.) if body<=space else (129. if big else 113.)
 	strip(Rect2(23,18,panel+32.,lower-18.))
-	text_ink(title,Vector2(39,48),title_size,CREAM,panel)
-	draw_multiline_string(font,Vector2(39,75),subtitle,HORIZONTAL_ALIGNMENT_LEFT,panel,17,2,GOLD)
+	text_ink(title,Vector2(39,48),title_size,Color.WHITE if high else CREAM,panel)
+	draw_multiline_string(font,Vector2(39,79 if big else 75),subtitle,HORIZONTAL_ALIGNMENT_LEFT,panel,body_px,2,Color("ffe971") if high else GOLD)
 	if not a.service and a.mode not in ["build","vines"]:
 		for j in 3:diamond(Vector2(41+j*27,lower+23.),9.,GOLD if j<a.hearts else INK,j<a.hearts)
+	if walk.replay_goal:walk.replay_goal.draw(self)
 	if a.retrying>.0:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.25,.024,.011,.26))
 	if a.end_in>=.0 or a.sweep.elapsed>=.0:return
+	a.drawing.overlay(self,a)
+	a.ward.overlay(self,a)
 	if a.service:
 		a.service.overlay(self,a)
 		return
@@ -76,9 +86,10 @@ func _draw() -> void:
 	pos=pos.clamp(Vector2(53.,162.),size-Vector2(60.,109.))
 	var opening:bool=a.window() and a.aligned() and a.ready()
 	var colour:=MINT if opening else GOLD
-	var arc:=35. if a.mode not in a.DEFLECT+a.CLOSE else 41.+69.*maxf(.0,a.TACTICS.opening(a.mode,a.attempts)-a.cycle)
-	draw_arc(pos,arc,.0,TAU,48,INK,6.4,true)
-	draw_arc(pos,arc,.0,TAU,48,colour,2.7,true)
+	if high:colour=Color("38ffe7") if opening else Color("ffd765")
+	var arc:=35. if a.mode not in a.DEFLECT+a.CLOSE else 41.+69.*maxf(.0,a.ring_start()-a.cycle)
+	draw_arc(pos,arc,.0,TAU,48,Color.BLACK if high else INK,8.7 if high else 6.4,true)
+	draw_arc(pos,arc,.0,TAU,48,colour,4.3 if high else 2.7,true)
 	diamond(pos,9.,colour,opening)
 	if a.charged_shot() and a.astra.active():
 		draw_arc(pos,27.,-PI*.5,-PI*.5+TAU*a.astra.amount(),56,MINT,4.3,true)
@@ -88,8 +99,14 @@ func _draw() -> void:
 			var zone:Vector3=Vector3(a.aim_x,.12,a.base.z)
 			var warning:=projected(zone)
 			var span:=absf(projected(zone+Vector3.RIGHT*1.31).x-warning.x)
-			draw_line(warning-Vector2.RIGHT*span,warning+Vector2.RIGHT*span,Color("ff9169"),5.,true)
+			if high:draw_line(warning-Vector2.RIGHT*span,warning+Vector2.RIGHT*span,Color.BLACK,11.,true)
+			draw_line(warning-Vector2.RIGHT*span,warning+Vector2.RIGHT*span,Color("ffca46") if high else Color("ff9169"),6.4 if high else 5.,true)
+	if a.debris():a.debris().overlay(self,a)
 	if a.mode in a.TACTICS.FLOW:
+		if a.mode=="captains" and not a.enemy.army.committed:
+			var other:Vector2=a.TACTICS.mark(a.mode,a.order(1))
+			var free:Vector2=projected(a.base+Vector3(other.x,.113,other.y))
+			diamond(free.clamp(Vector2(69.,171.),size-Vector2(92.,76.)),17.,MINT,false)
 		var next:Vector2=a.footing()
 		var point:Vector3=walk.place(next)+Vector3.UP*.075
 		var feet:Vector2=projected(point)
@@ -99,7 +116,7 @@ func _draw() -> void:
 			diamond(feet,19.,GOLD,false)
 			var seek:Vector2=next-walk.at()
 			arrow(seek,38.,Vector2(85.,207.),GOLD)
-			var movement:="Move" if walk.touch else "WASD   -   Move"
+			var movement:String="Move" if walk.touch else "%s   ·   Move"%walk.move_keys()
 			text_ink(movement,Vector2(146.,213.),18,CREAM,210.)
 	if walk.touch and a.mode!="grip":piloting()
 

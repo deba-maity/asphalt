@@ -9,13 +9,31 @@ var quality := 0
 var fps := 30
 var volume := .74
 var captions := true
+var large_text:=false
+var contrast:=false
+var reduce_motion:=false
+var steady_light:=false
+var left_handed:=false
+var auto_vault:=false
+var tap_draw:=false
+var aim_assist:=1.
+var sensitivity:=1.
+var aim_height:=.0
+var bindings:Dictionary={}
+const ACCESS:={"captions":true,"large_text":false,"contrast":false,"reduce_motion":false,"steady_light":false,"left_handed":false,"auto_vault":false,"tap_draw":false}
+const KEYS:=[KEY_W,KEY_S,KEY_A,KEY_D,KEY_E,KEY_SPACE,KEY_R,KEY_Q,KEY_C,KEY_X,KEY_TAB,KEY_V,KEY_Z,KEY_F,KEY_M,KEY_G,KEY_J,KEY_L,KEY_I,KEY_K,KEY_SHIFT]
+
 var adaptive := true
 var checkpoint := ""
 var hunt_mark := 0
 var ayodhya:Dictionary={}
 var dandaka:Dictionary={}
+var books:Dictionary={}
 var pilgrimage: Dictionary={}
+var mithila_visits: Dictionary={}
 var last_error := ""
+signal storage_status(message:String)
+var warning:=""
 
 func restore(testing: bool,mithila_preview: bool=false) -> void:
 	path="user://mithila.cfg" if mithila_preview else PATH
@@ -32,29 +50,99 @@ func restore(testing: bool,mithila_preview: bool=false) -> void:
 	quality=clampi(int(config.get_value("display","quality",0)),0,MODES.size()-1)
 	fps=60 if config.get_value("display","fps",30)==60 else 30
 	volume=clampf(float(config.get_value("sound","volume",.74)),0.,1.)
+	for prop:String in ACCESS:set(prop,bool(config.get_value("controls",prop,ACCESS[prop])))
+	aim_assist=clampf(float(config.get_value("controls","aim_assist",1.)),.70,1.45)
+	sensitivity=clampf(float(config.get_value("controls","sensitivity",1.)),.5,2.)
+	aim_height=clampf(float(config.get_value("controls","aim_height",.0)),-.2,.2)
+	var overrides=config.get_value("controls","bindings",{})
+	bindings={}
+	if overrides is Dictionary:
+		for k:int in KEYS:
+			if not overrides.has(k):continue
+			var value=overrides[k]
+			if value is int and can_assign(value):assign_key(k,value)
+
 	adaptive=bool(config.get_value("display","adaptive",true))
 	checkpoint=str(config.get_value("journey","scene",""))
 	var exile=config.get_value("journey","ayodhya_v1",{})
 	ayodhya=exile.duplicate(true) if exile is Dictionary else {}
 	var forest=config.get_value("journey","dandaka_v1",{})
 	dandaka=forest.duplicate(true) if forest is Dictionary else {}
+	var shelf=config.get_value("journey","books_v1",{})
+	books=shelf.duplicate(true) if shelf is Dictionary else {}
+	var visits=config.get_value("journey","mithila_visits",{})
+	mithila_visits=visits.duplicate(true) if visits is Dictionary else {}
 	var record=config.get_value("journey","mithila_v2",{})
 	pilgrimage=record.duplicate(true) if record is Dictionary else {}
 	hunt_mark=clampi(int(config.get_value("journey","trail",0)),0,4)
+
+func key(action:int) -> int:
+	return int(bindings.get(action,action))
+
+func held(action:int) -> bool:
+	return Input.is_physical_key_pressed(key(action))
+
+func can_assign(code:int) -> bool:
+	return code in KEYS or code>=KEY_A and code<=KEY_Z
+
+func assign_key(action:int,code:int) -> void:
+	if action not in KEYS or not can_assign(code) or code==key(action):return
+	for other:int in KEYS:
+		if key(other)==code:
+			bindings[other]=key(action)
+			break
+	bindings[action]=code
+	for k:int in bindings.keys():
+		if bindings[k]==k:bindings.erase(k)
+
+func translate(event:InputEvent) -> InputEvent:
+	if not event is InputEventKey:return event
+	var actual:int=event.physical_keycode if event.physical_keycode else event.keycode
+	var mapped:int=bindings.find_key(actual) if bindings.values().has(actual) else KEY_NONE if bindings.has(actual) else actual
+	if mapped==event.keycode:return event
+	var copy:=event.duplicate() as InputEventKey
+	copy.keycode=mapped as Key
+	copy.physical_keycode=mapped as Key
+	return copy
+
+func stick_side(at:Vector2,extent:Vector2) -> bool:
+	return at.y>extent.y*.52 and (at.x>extent.x*.63 if left_handed else at.x<extent.x*.37)
+
+func stick_rest(extent:Vector2) -> Vector2:
+	return Vector2(extent.x-132. if left_handed else 132.,extent.y-132.)
 
 func storage_key() -> String:
 	return "org.bowandbough.ramayana/"+path.get_file()
 
 func save() -> bool:
+	var ok:=write_checkpoint()
+	var message:="" if ok else last_error
+	if ok and OS.has_feature("web") and not OS.is_userfs_persistent():
+		var key:=JSON.stringify(storage_key())
+		if JavaScriptBridge.eval("try { !!localStorage.getItem("+key+") } catch (_) { false }",true)!=true:
+			message="Storage is temporary."
+	if warning!=message:
+		warning=message
+		storage_status.emit(message)
+	return ok
+
+func write_checkpoint() -> bool:
 	config.set_value("display","quality",quality)
 	config.set_value("display","fps",fps)
 	config.set_value("display","adaptive",adaptive)
 	config.set_value("sound","volume",volume)
+	for prop:String in ACCESS:config.set_value("controls",prop,get(prop))
+	config.set_value("controls","aim_assist",aim_assist)
+	config.set_value("controls","sensitivity",sensitivity)
+	config.set_value("controls","aim_height",aim_height)
+	config.set_value("controls","bindings",bindings)
 	config.set_value("journey","scene",checkpoint)
 	config.set_value("journey","trail",hunt_mark)
 	config.set_value("journey","mithila_v2",pilgrimage)
+	config.set_value("journey","mithila_visits",mithila_visits)
 	config.set_value("journey","ayodhya_v1",ayodhya)
 	config.set_value("journey","dandaka_v1",dandaka)
+	config.set_value("journey","books_v1",books)
 	# IndexedDB flushes on the browser's schedule. A checkpoint also needs to survive an immediate reload.
 	if OS.has_feature("web"):
 		var persisted=JavaScriptBridge.eval("try { localStorage.setItem("+JSON.stringify(storage_key())+","+JSON.stringify(config.encode_to_text())+"); true } catch (_) { false }",true)

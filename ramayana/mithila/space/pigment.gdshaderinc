@@ -35,6 +35,18 @@ void vertex() {
     daylight_color+=skin*(vec3(.090,.038,.018)*(1.0-abs(2.0*key-1.0))+vec3(.16,.13,.10)*max(0.0,dot(n,eye)));
     float glint=pow(max(0.0,dot(n,normalize(sun+eye))),18.0);
     metal_light=burnished*(glint*vec3(.27,.21,.11)+rim*vec3(.09,.07,.035));
+    // The chased ribs are part of the leather case and follow its
+    // skeleton. A negative V on this material selects the metalwork.
+    if(stitched && UV.y<-.5){
+        float bounce=clamp(.5+.5*dot(n,normalize(eye+vec3(-.6,.42,.31))),0.,1.);
+        vec3 cast=vec3(.97,.681,.273);
+        if(UV.y< -1.5)cast=vec3(.077,.568,.427);
+        if(UV.y< -2.5)cast=vec3(.831,.122,.066);
+        if(UV.y< -3.5)cast=vec3(.695,.351,.127);
+        daylight_color=cast*(.54+.25*key+.33*bounce);
+        float flash=pow(bounce,29.);
+        metal_light=vec3(1.,.844,.561)*(.39*glint+.284*flash+.139*edge);
+    }
     if(sunset>.001){
         daylight_color=mix(daylight_color,vec3(.978,.964,1.014),sunset*.52)*lit_at_dusk(world,n,eye,TIME,burnished);
         metal_light*=vec3(1.17,.88,.56);
@@ -44,6 +56,7 @@ void vertex() {
 void fragment() {
     vec2 uv=UV*tile+offset;
     vec3 base=texture(pigment,uv).rgb*dye.rgb*mix(vec3(1.0),COLOR.rgb,vertex_dye);
+    if(stitched && UV.y<-.5)base=vec3(1.);
     if(stitched && UV.y>7.) {
         // Rolled shoulder edges and two rows of hand stitching. Filter
         // the dashes out before the stitch period drops below two pixels.

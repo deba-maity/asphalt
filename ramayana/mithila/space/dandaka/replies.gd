@@ -69,7 +69,7 @@ func reset(a) -> void:
 	for item in a.enemy.shots:item.hide()
 	rival.position=base+Vector3(.0,.0,-11.23)
 	rival.rotation=Vector3.ZERO
-	a.count=0
+	if a.count>0:rival.position=base+POS[a.count-1]
 	begin(a)
 	pose(a,.0,true)
 
@@ -159,6 +159,13 @@ func fallout(dt:float) -> void:
 		if item.global_position.y<.0 or broken>.873:item.hide()
 	if broken>.873:broken=-1.
 
+func intercept(a,seconds:float) -> Vector3:
+	var progress:float=(age+a.warning(seconds,attack))/(BEAT[step]+minf(1.47,.293*attempts))
+	var v:=clampf((progress-RELEASE[step])/(.909-RELEASE[step]),.0,1.)
+	var head:=source.lerp(target,v)+Vector3.UP*(1.241*v*(1.-v))
+	var shaft:Vector3=(target-source+Vector3.UP*(1.241-2.482*v)).normalized()
+	return head-shaft*.286
+
 func pose(a,dt:float,instant:=false) -> void:
 	var active:=phase!="recover"
 	var pressure:=smoothstep(.0,.647,age)
@@ -203,7 +210,7 @@ func pose(a,dt:float,instant:=false) -> void:
 	else:a.frame(dt,instant)
 
 func tick(a,dt:float) -> void:
-	age+=dt
+	age+=a.warning(dt,attack) if phase in ["windup","open"] else dt
 	impact.tick(dt)
 	fallout(dt)
 	if phase=="recover":
@@ -227,7 +234,9 @@ func tick(a,dt:float) -> void:
 	a.tick_arrow(dt)
 	if phase=="windup" and attack>=.909 and not (a.arrow and a.hits):
 		var gap:float=(w.hero.position+Vector3.UP*1.22).distance_to(target)
-		if w.hero.rolling or gap>1.036:
+		if a.ward.facing(a) and gap<=1.036:
+			a.ward.block(a)
+		elif w.hero.rolling or gap>1.036:
 			slipped+=1
 			advance(a)
 		else:

@@ -1,0 +1,752 @@
+{
+  "areas": {
+    "fortheson": {
+      "name": "The field of the two kings",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.29,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The promise",
+          "action": "Hear what Lakshmana asks of Rama",
+          "verb": "Listen",
+          "task": "kings_arise",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_arise",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Before the horses come",
+          "action": "Clear a road for those who have left the fight",
+          "verb": "Guide",
+          "task": "lastfield_road",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Hold the ridge",
+          "action": "Keep the passing chariot away from the bearers",
+          "verb": "Cover",
+          "task": "golden_ridge",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Out on foot",
+          "action": "Cross from cover to cover as the chariot passes",
+          "verb": "Move",
+          "task": "lastfield_cross",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The first exchange",
+          "action": "Stop Ravana’s volley from the open ground",
+          "verb": "Draw",
+          "task": "golden_feet",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The second chariot",
+          "action": "Listen above the road",
+          "verb": "Watch",
+          "task": "kings_wheels",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_wheels",
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    },
+    "indrascar": {
+      "name": "The chariot from the sky",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.268,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The landing place",
+          "action": "Call the companies back from the horses",
+          "verb": "Signal",
+          "task": "lastfield_landing",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Matali",
+          "action": "Receive Indra’s gift",
+          "verb": "Listen",
+          "task": "kings_gift",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_gift",
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A place beside the driver",
+          "action": "Walk around the chariot and choose an approach",
+          "verb": "Choose",
+          "task": "lastfield_mount",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The first circuit",
+          "action": "Guide Matali through the broken wagons",
+          "verb": "Guide",
+          "task": "cloudroad_start",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Along the southern bank",
+          "action": "Stay between Ravana and the wounded",
+          "verb": "Ride",
+          "task": "cloudroad_bank",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Serpents in the sky",
+          "action": "Watch the incoming weapon",
+          "verb": "Watch",
+          "task": "kings_snakes",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_snakes",
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    },
+    "wingsanswered": {
+      "name": "The serpent weapon",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.358,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Where the coils meet",
+          "action": "Find the heads of the incoming flight",
+          "verb": "Aim",
+          "task": "golden_coils",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Garuda’s wings",
+          "action": "Turn the weapon away from the team",
+          "verb": "Answer",
+          "task": "trident_wings",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The blinded driver",
+          "action": "Clear Matali’s view of the road",
+          "verb": "Guard",
+          "task": "golden_driver",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A break in the cloud",
+          "action": "Bring the car back into the light",
+          "verb": "Ride",
+          "task": "cloudroad_smoke",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The iron spear",
+          "action": "Watch Ravana’s hand",
+          "verb": "Watch",
+          "task": "kings_iron",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_iron",
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Indra’s gift",
+          "action": "Break the incoming spear with Indra’s weapon",
+          "verb": "Throw",
+          "task": "trident_iron",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    },
+    "theturn": {
+      "name": "When the driver turned",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.346,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Along the axle",
+          "action": "Drive out of the path of the broken spear",
+          "verb": "Ride",
+          "task": "cloudroad_iron",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The exposed approach",
+          "action": "Force the king’s chariot to slow",
+          "verb": "Draw",
+          "task": "golden_flank",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A question unanswered",
+          "action": "Face Ravana across the two chariots",
+          "verb": "Speak",
+          "task": "kings_reproach",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_reproach",
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The king loses his grip",
+          "action": "Break through his guard",
+          "verb": "Draw",
+          "task": "golden_guard",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A driver’s duty",
+          "action": "Watch the charioteer turn",
+          "verb": "Watch",
+          "task": "kings_retire",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_retire",
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The road remains open",
+          "action": "Guide the wounded back over the bank",
+          "verb": "Lead",
+          "task": "lastfield_return",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "hide_end": true,
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "x_kings_arise": [
+      [
+        "Lakshmana",
+        "You made me a promise when we left the forest. Ravana would answer for what he did.",
+        "x-x_kings_arise-0",
+        5.63,
+        "look"
+      ],
+      [
+        "Rama",
+        "Only a little while ago, I thought I had lost you.",
+        "x-x_kings_arise-1",
+        3.57,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "I am here. Keep your promise, brother.",
+        "x-x_kings_arise-2",
+        2.82,
+        "firm"
+      ],
+      [
+        "Rama",
+        "Keep a way open to the shore for the wounded. I will meet him on foot.",
+        "x-x_kings_arise-3",
+        4.82,
+        "look"
+      ]
+    ],
+    "x_kings_wheels": [
+      [
+        "Hanuman",
+        "He rides a chariot. Rama must fight him on the ground.",
+        "x-x_kings_wheels-0",
+        3.82,
+        "look"
+      ],
+      [
+        "Ravana",
+        "Come out where my horses can see you!",
+        "x-x_kings_wheels-1",
+        2.75,
+        "warn"
+      ],
+      [
+        "Rama",
+        "I am in front of you. Leave those who have laid down their weapons.",
+        "x-x_kings_wheels-2",
+        4.63,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "There is another chariot. Look above the northern road.",
+        "x-x_kings_wheels-3",
+        3.88,
+        "look"
+      ]
+    ],
+    "x_kings_gift": [
+      [
+        "Matali",
+        "Rama, Indra has sent his car. I am Matali, his charioteer.",
+        "x-x_kings_gift-0",
+        4.07,
+        "look"
+      ],
+      [
+        "Matali",
+        "Here are his bow and armour. Beside you is the spear that came from his hand.",
+        "x-x_kings_gift-1",
+        5.25,
+        "look"
+      ],
+      [
+        "Rama",
+        "My thanks to Indra. I entrust these reins to you.",
+        "x-x_kings_gift-2",
+        3.5,
+        "look"
+      ],
+      [
+        "Matali",
+        "Tell me where you want to stand when we meet him. I will see you there.",
+        "x-x_kings_gift-3",
+        4.88,
+        "look"
+      ]
+    ],
+    "x_kings_snakes": [
+      [
+        "Matali",
+        "The light has gone from the road.",
+        "x-x_kings_snakes-0",
+        2.5,
+        "look"
+      ],
+      [
+        "Ravana",
+        "Count my arrows, prince. You will run out of breath before I run out of serpents.",
+        "x-x_kings_snakes-1",
+        5.5,
+        "look"
+      ],
+      [
+        "Rama",
+        "I saw the knots fall from my brother’s arms when Garuda came.",
+        "x-x_kings_snakes-2",
+        4.25,
+        "look"
+      ],
+      [
+        "Rama",
+        "His wings will be our answer.",
+        "x-x_kings_snakes-3",
+        2.25,
+        "firm"
+      ]
+    ],
+    "x_kings_iron": [
+      [
+        "Ravana",
+        "You drove away my weapon. Turn this aside if you can!",
+        "x-x_kings_iron-0",
+        3.75,
+        "warn"
+      ],
+      [
+        "Matali",
+        "Iron, tipped with fire. Your arrows cannot break it.",
+        "x-x_kings_iron-1",
+        3.69,
+        "look"
+      ],
+      [
+        "Rama",
+        "Drive straight. Give me Indra’s spear.",
+        "x-x_kings_iron-2",
+        2.82,
+        "firm"
+      ]
+    ],
+    "x_kings_reproach": [
+      [
+        "Rama",
+        "You took her when I had been drawn away. I have thought of that moment every day.",
+        "x-x_kings_reproach-0",
+        5.5,
+        "look"
+      ],
+      [
+        "Rama",
+        "She was alone. Unarmed. Where was your courage then?",
+        "x-x_kings_reproach-1",
+        3.69,
+        "firm"
+      ],
+      [
+        "Ravana",
+        "You have come for an answer. Let me give you one.",
+        "x-x_kings_reproach-2",
+        3.5,
+        "warn"
+      ]
+    ],
+    "x_kings_retire": [
+      [
+        "Charioteer",
+        "My king, take the rail. You are falling.",
+        "x-x_kings_retire-0",
+        2.94,
+        "look"
+      ],
+      [
+        "Ravana",
+        "Who told you to turn?",
+        "x-x_kings_retire-1",
+        2.04,
+        "grief"
+      ],
+      [
+        "Charioteer",
+        "I have watched your hands since we came out. You could no longer hold the bow.",
+        "x-x_kings_retire-2",
+        5.32,
+        "look"
+      ],
+      [
+        "Matali",
+        "They are pulling away. Shall I follow?",
+        "x-x_kings_retire-3",
+        2.82,
+        "look"
+      ],
+      [
+        "Rama",
+        "Let them go. The wounded are still crossing the field.",
+        "x-x_kings_retire-4",
+        3.82,
+        "look"
+      ]
+    ]
+  }
+}

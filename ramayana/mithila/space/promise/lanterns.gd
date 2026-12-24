@@ -1,6 +1,7 @@
 extends RefCounted
 # The same 6 rows by 10 lamps appear in the court and on the wedding
 # road. The lit bits drive the actual flames and the light on the paving.
+var street:=INF
 var wick:MultiMesh
 var halo:MultiMesh
 var ink:=ShaderMaterial.new()
@@ -40,6 +41,8 @@ func update(area:String,hero:Vector3,step:int,saved:Array,ground:ShaderMaterial,
 		var active:=step>=5 and p.x<0.
 		if area=="vigil":
 			active=step>=10 or (step>=2 and p.z< -35.) or (step>=4 and p.x<0.) or (step>=8 and p.z>0.)
+			if is_finite(street) and step<8:
+				active=p.z< -35. or (step>=6 and (p.z>=42. or absf(p.x-(22. if street==0. else -22.))<=3.))
 			if not active:
 				for loc in saved:
 					if absf(p.z-loc[1])<.2 and absf(p.x-loc[0])<3.2:

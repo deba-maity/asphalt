@@ -69,16 +69,19 @@ func prompt() -> String:
 	return "Lower bow"
 
 func help(touch:bool) -> String:
-	if state=="gifts":return "Tap a gift to inspect it or take the bow." if touch else "A / D to inspect the gifts. Take the bow when ready."
+	if state=="gifts":return "Tap a gift to inspect it or take the bow." if touch else "%s to inspect the gifts. Take the bow when ready."%w.steer_keys()
 	if state=="draw":
 		if open():return "Full draw. Ease the string without firing."
 		if manual:return "Wait for the light to settle, then ease the string."
-		return "Push up to draw or press Draw." if touch else "Hold W or press E to draw the string."
+		return "Push up to draw or press Draw." if touch else "Hold %s or press %s to draw the string."%[w.key_label(KEY_W),w.key_label(KEY_E)]
 	return "The bow is yours."
 
 func sample(data:Dictionary) -> void:
 	data.gift={"state":state,"index":focus,"ready":open(),"strength":amount,"considered":selected,
-		"bow":bow.visible,"quivers":relic.display.visible,"assisted":manual}
+		"bow":bow.visible,"quivers":relic.display.visible,"assisted":manual,"points":[]}
+	for j in 4:
+		var uv:Vector2=w.view.camera.unproject_position(station(j))/Vector2(w.view.viewport.size)
+		data.gift.points.append([uv.x,uv.y])
 
 func point(a,p:Vector2) -> void:
 	if state!="gifts":return

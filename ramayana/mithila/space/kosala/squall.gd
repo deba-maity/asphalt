@@ -52,11 +52,12 @@ func tick(dt:float) -> void:
 	if thunder>=.0:
 		thunder-=dt
 		if thunder<.0:w.foley.play("roll",-22.5 if w.phase=="scene" else -16.3)
-	w.district.grade.set_shader_parameter("lightning",lightning)
+	var flash:float=.0 if w.director.profile.steady_light else lightning
+	w.district.grade.set_shader_parameter("lightning",flash)
 	var focus:Vector3=w.view.camera.position
 	var intensity:=.74 if w.phase=="roam" else .487
 	if w.leg>=3:intensity*=.67
-	wet.set_shader_parameter("light",lightning)
+	wet.set_shader_parameter("light",flash)
 	wet.set_shader_parameter("strength",intensity)
 	wet.set_shader_parameter("age",time)
 	wet.set_shader_parameter("origin",Vector3(focus.x,-.18,focus.z))

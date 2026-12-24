@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D painting : source_color, filter_linear_mipmap, repeat_disable;
 uniform float crown = 0.0;
+uniform float foreground = 0.0;
 uniform float sunset = 0.0;
 varying vec3 leaf_light;
 varying vec3 air;
@@ -47,6 +48,15 @@ void fragment() {
     vec3 gathering=mix(leaf.rgb,vec3(grey),.135+crown*.062);
     gathering*=mix(vec3(1.),vec3(.907,.957,1.068),crown);
     ALBEDO=gathering*leaf_light+air;
+    // Only the breakable trees in the clearing share the aim camera.
+    // Open the leaves close to the lens with a stable coverage pattern.
+    if (foreground > 0.) {
+        float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy), vec2(.06711056,.00583715))));
+        float depth = max(0., -VERTEX.z);
+        float gap = smoothstep(.21, .90, length(VERTEX.xy) / max(.22, depth));
+        float cover = max(gap, smoothstep(.52*foreground,foreground,depth));
+        leaf.a *= step(rank,cover);
+    }
     ALPHA=leaf.a;
     ALPHA_SCISSOR_THRESHOLD=.398;
 }

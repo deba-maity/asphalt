@@ -1,0 +1,425 @@
+{
+  "areas": {
+    "fireescape": {
+      "name": "The burning streets",
+      "map": "vatsa",
+      "dusk": 0.9,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita",
+        "pilot",
+        "ferryman",
+        "potter"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The burning streets"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A prayer to Agni",
+          "action": "Ask the fire to spare Hanuman",
+          "scene": "",
+          "task": "returnsky_prayer",
+          "person": "",
+          "verb": "Pray",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The procession",
+          "action": "Use your changing size to slip out of the ropes",
+          "scene": "",
+          "task": "returnsky_bonds",
+          "person": "",
+          "verb": "Grow",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The iron bar",
+          "action": "Break the guards’ line at the gate",
+          "scene": "",
+          "task": "returnsky_gate",
+          "person": "",
+          "verb": "Counter",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A city changed",
+          "action": "Reach the bell terrace as the fire spreads",
+          "scene": "",
+          "task": "returnsky_bell",
+          "person": "",
+          "verb": "Run",
+          "company": [],
+          "step": 40,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A house spared",
+          "action": "Keep the fire from the house of Vibhishana",
+          "scene": "",
+          "task": "returnsky_save",
+          "person": "",
+          "verb": "Turn",
+          "company": [],
+          "step": 50,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Past the bell terrace",
+          "action": "Open a route through the market to the blue court",
+          "verb": "Continue",
+          "task": "returnsky_walkways",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 53,
+          "script": "fire_crossing"
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Under the wet cloth",
+          "action": "Bring both neighbours through the embers",
+          "verb": "Continue",
+          "task": "returnsky_sheltering",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 56,
+          "script": "fire_crossing"
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The road to the water",
+          "action": "Cross the burning district to the sea wall",
+          "scene": "",
+          "task": "returnsky_shelter",
+          "person": "",
+          "verb": "Run",
+          "company": [],
+          "step": 60,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The flames go out",
+          "action": "Douse your tail and look back at the city",
+          "scene": "",
+          "task": "returnsky_foam",
+          "person": "",
+          "verb": "Dive",
+          "company": [],
+          "step": 70,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -14,
+          -26,
+          28,
+          29
+        ]
+      ]
+    },
+    "groveagain": {
+      "name": "After the fire",
+      "map": "vatsa",
+      "dusk": 0.84,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "After the fire"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Under the trees",
+          "action": "Return to Sita and hear her one last time",
+          "scene": "",
+          "task": "returnsky_safe",
+          "person": "",
+          "verb": "Speak",
+          "company": [],
+          "step": 80,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -14,
+          -26,
+          28,
+          29
+        ]
+      ]
+    },
+    "arishta": {
+      "name": "Mount Arishta",
+      "map": "ridge",
+      "dusk": 0.64,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -37,
+        37,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -37,
+          37,
+          "Mount Arishta"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -37,
+          "z": 37,
+          "title": "The northern face",
+          "action": "Climb above the smoke",
+          "scene": "",
+          "task": "returnsky_climb",
+          "person": "",
+          "verb": "Set feet",
+          "company": [],
+          "step": 90,
+          "direct": true
+        },
+        {
+          "x": -37,
+          "z": 37,
+          "title": "The distant shore",
+          "action": "Find the north wind and leap",
+          "scene": "",
+          "task": "returnsky_depart",
+          "person": "",
+          "verb": "Leap",
+          "company": [],
+          "step": 100,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -44,
+          21,
+          31,
+          21
+        ]
+      ]
+    },
+    "northbound": {
+      "name": "The homeward leap",
+      "map": "ridge",
+      "dusk": 0.39,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -24,
+        31,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -24,
+          31,
+          "The homeward leap"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -24,
+          "z": 31,
+          "title": "The golden summit",
+          "action": "Greet Mainaka in passing",
+          "scene": "",
+          "task": "returnsky_friend",
+          "person": "",
+          "verb": "Touch",
+          "company": [],
+          "step": 110,
+          "direct": true
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "The returning wind",
+          "action": "Ride the changing air above the sea on the way home",
+          "verb": "Continue",
+          "task": "returnsky_homewind",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 115,
+          "script": "ocean_current"
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "Above the open sea",
+          "action": "Follow the changing winds back to Mahendra",
+          "scene": "",
+          "task": "returnsky_flight",
+          "person": "",
+          "verb": "Soar",
+          "company": [],
+          "step": 120,
+          "direct": true,
+          "script": "ocean"
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "No wings",
+          "action": "Find the messenger before he reaches Mahendra",
+          "verb": "Continue",
+          "task": "returnsky_signal",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 125,
+          "script": "return_lookout"
+        }
+      ]
+    },
+    "jubilation": {
+      "name": "The cry above Mahendra",
+      "map": "ridge",
+      "dusk": 0.29,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -37,
+        37,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -37,
+          37,
+          "The cry above Mahendra"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -37,
+          "z": 37,
+          "title": "The waiting party",
+          "action": "Let the searchers hear your cry and land among them",
+          "scene": "",
+          "task": "returnsky_land",
+          "person": "",
+          "verb": "Call",
+          "company": [],
+          "step": 130,
+          "direct": true
+        },
+        {
+          "x": -37,
+          "z": 37,
+          "title": "The first words",
+          "action": "Tell the others what you have seen",
+          "scene": "",
+          "task": "returnsky_news",
+          "person": "",
+          "verb": "Speak",
+          "company": [],
+          "step": 140,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -43,
+          26,
+          15,
+          16
+        ]
+      ]
+    }
+  },
+  "lines": {},
+  "sources": {
+    "walkways sheltering": [
+      "Sundara, the burning of Lanka",
+      "The neighbours, awnings and pathways are an adaptation of Hanuman sparing Vibhishana’s house."
+    ],
+    "homewind": [
+      "Sundara, returning to Mahendra",
+      "The return route changes with choices made by the search party on the outward trip."
+    ],
+    "signal": [
+      "Sundara, Hanuman’s return",
+      "The dry-valley scouts take up lookout positions over the water before the joyful cry."
+    ]
+  }
+}

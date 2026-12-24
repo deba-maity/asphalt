@@ -13,6 +13,7 @@ var rest:Array[Vector3]=[]
 var stakes:=false
 var nail:=.0
 var joint:=.0
+var adjustment:=.0
 var panel:=.0
 
 func begin(which:String) -> void:
@@ -136,7 +137,7 @@ func raise_lintel(dt:float,f:float) -> void:
 	var high:=sin(PI*lift)
 	var fade:=smoothstep(.89,1.,f)
 	var mark:Vector3=house.LINTEL.lerp(Vector3(.0,1.406,2.047),1.-lift)
-	mark+=Vector3(.0,.042*(lift-lay),.013*high)
+	mark+=Vector3(adjustment,.042*(lift-lay),.013*high)
 	crossbar.position=mark
 	crossbar.rotation=Vector3(.0,.013*high,.051*high)
 	crossbar.show()
@@ -144,7 +145,7 @@ func raise_lintel(dt:float,f:float) -> void:
 		var s:=1. if j else -1.
 		var id:String=house.KIN[j]
 		var person=a[id]
-		var feet:Vector3=house.HOUSE+house.yard.get_child(j).position+Vector3.UP*.295
+		var feet:Vector3=house.HOUSE+house.yard.get_child(j).position+Vector3.UP*.295+Vector3.RIGHT*adjustment
 		house.pose_at(id,feet,PI,dt,crossbar.global_position+Vector3(.56*s,.0,.0))
 		p.family.body(person).bow(.611*(1.-smoothstep(.023,.419,f)))
 		for sign_x:float in [-1.,1.]:

@@ -3,6 +3,11 @@ extends "res://scripts/film_actor.gd"
 const ROAD_PORTRAIT := preload("res://mithila/space/road_portrait.gd")
 const ROAD_RAMA := preload("res://mithila/space/road_rama_motion.gd")
 const ASSETS:=preload("res://mithila/space/assets.gd")
+const RAMA_ACTING:=preload("res://mithila/space/promise/rama_acting.gd")
+const RAMA_POSTURE:=preload("res://mithila/space/promise/rama_posture.gd")
+var rama_posture:RAMA_POSTURE
+const SITA_POSTURE:=preload("res://mithila/space/promise/sita_posture.gd")
+var sita_posture:SITA_POSTURE
 const PORTRAIT_ACTING:=preload("res://mithila/space/promise/acting.gd")
 const HAND:=preload("res://scripts/chapter_hand.gd")
 const TURN:=preload("res://scripts/trail_turn.gd")
@@ -36,6 +41,8 @@ var combat:=preload("res://mithila/space/promise/combat_motion.gd").new()
 var response:=preload("res://mithila/space/promise/response.gd").new()
 var roll_age:=0.
 var roll_until:=0.
+var brace_until:=-1.
+var mobility:=preload("res://mithila/space/promise/woodland_step.gd").new()
 var roll_start:=Vector3.ZERO
 var roll_vector:=Vector3.ZERO
 var jog_clip:="chapter/Jog"
@@ -86,15 +93,22 @@ func assemble(identity: String,scene: String,cache: Dictionary,mithila:bool=true
 	stride_blend=.153 if identity=="rama" else .277
 	travel_kit=preload("res://mithila/space/promise/archer_kit.gd").new()
 	var f:=ASSETS.files(identity,scene)
-	if f.has(ASSETS.SPEECH): face_acting=PORTRAIT_ACTING.new()
+	if identity=="rama":
+		face_acting=RAMA_ACTING.new()
+		rama_posture=RAMA_POSTURE.new()
+	elif identity=="sita":
+		face_acting=preload("res://mithila/space/promise/sita_acting.gd").new()
+		sita_posture=SITA_POSTURE.new()
+	elif f.has(ASSETS.SPEECH):face_acting=PORTRAIT_ACTING.new()
 	dress(identity,cache[f[0]],cache[f[1]],cache[f[2]],cache[f[3]],cache[ASSETS.DIALOGUE])
 	if face_acting is PORTRAIT_ACTING: face_acting.prepare(cache[ASSETS.SPEECH],identity)
 	portrait.material_override.resource_name="Portrait"
 	player.add_animation_library("chapter",cache[ASSETS.MOTION])
-	if identity=="janaka":player.add_animation_library("regent",preload("res://mithila/space/janaka-performance.res"))
-	if identity=="dasharatha":player.add_animation_library("regent",preload("res://mithila/space/dasharatha-performance.res"))
-	if identity=="ketu":player.add_animation_library("regent",preload("res://mithila/space/ketu-performance.res"))
-	if identity=="malini":player.add_animation_library("regent",preload("res://mithila/space/malini-performance.res"))
+	if identity in ASSETS.REGENTS:
+		var performance:=ASSETS.PERFORMANCE_DIR+identity+"-performance.res"
+		player.add_animation_library("regent",ASSETS.library(cache,performance) as AnimationLibrary)
+	var lines:Resource
+	if identity in ASSETS.PHRASES:lines=ASSETS.library(cache,ASSETS.PERFORMANCE_DIR+identity+"-lines.res")
 	player.add_animation_library("promise",preload("res://mithila/space/promise-performance.res"))
 	for piece: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
 		piece.lod_bias=1.15 if piece==portrait else 1.0
@@ -116,22 +130,22 @@ func assemble(identity: String,scene: String,cache: Dictionary,mithila:bool=true
 		ROAD_PORTRAIT.fit(self,portrait,cache,scene,identity)
 		if identity=="ketu":
 			phrases=PHRASES.new()
-			phrases.bind(rig,preload("res://mithila/space/ketu-lines.res"),true)
+			phrases.bind(rig,lines,true)
 		if identity=="dasharatha":
 			phrases=PHRASES.new()
-			phrases.bind(rig,preload("res://mithila/space/dasharatha-lines.res"))
+			phrases.bind(rig,lines)
 			reach=REACH.new()
 			reach.bind(rig,false,true)
 		if identity=="janaka":
 			phrases=PHRASES.new()
-			phrases.bind(rig,preload("res://mithila/space/janaka-lines.res"))
+			phrases.bind(rig,lines)
 			train=TRAIN.new()
 			train.bind(rig)
 			reach=REACH.new()
 			reach.bind(rig,false,true)
 		if identity=="vishvamitra":
 			phrases=PHRASES.new()
-			phrases.bind(rig,preload("res://mithila/space/vishvamitra-lines.res"))
+			phrases.bind(rig,lines)
 			pilgrim=PILGRIM.new()
 			pilgrim.bind_to(rig)
 			reach=REACH.new()
@@ -148,15 +162,15 @@ func assemble(identity: String,scene: String,cache: Dictionary,mithila:bool=true
 		sari.bind(rig)
 		sari.cut(("bride" if scene=="wedding" else "videha") if identity=="sita" else "malini")
 		if identity=="sita":
-			player.add_animation_library("videha",preload("res://mithila/space/sita-procession.res"))
+			player.add_animation_library("videha",ASSETS.library(cache,ASSETS.PROCESSION) as AnimationLibrary)
 			# On a long pursuit the procession step cannot cover the same
 			# ground as the brothers. Give her the full flight phase too.
 			player.add_animation_library("agile",preload("res://mithila/space/agility.res"))
 			phrases=preload("res://mithila/space/promise/sita_phrases.gd").new()
-			phrases.bind(rig,preload("res://mithila/space/sita-lines.res"))
+			phrases.bind(rig,lines)
 		else:
 			phrases=PHRASES.new()
-			phrases.bind(rig,preload("res://mithila/space/malini-lines.res"))
+			phrases.bind(rig,lines)
 		if not curls.joints.is_empty():trimmings.braid.clear()
 		shadows=BODY_SHADOW.new()
 		shadows.bind(self)
@@ -165,7 +179,7 @@ func assemble(identity: String,scene: String,cache: Dictionary,mithila:bool=true
 	if face_acting is PORTRAIT_ACTING:face_acting.install()
 	if identity=="lakshmana":
 		phrases=PHRASES.new()
-		phrases.bind(rig,preload("res://mithila/space/lakshmana-lines.res"))
+		phrases.bind(rig,lines)
 	if scene=="road" and identity=="rama":
 		river_motion=ROAD_RAMA.new()
 		var question: Animation=cache.get(ASSETS.ROAD_QUESTION)
@@ -185,6 +199,10 @@ func assemble(identity: String,scene: String,cache: Dictionary,mithila:bool=true
 		player.add_animation_library("road",stride)
 		player.add_animation_library("agile",preload("res://mithila/space/agility.res"))
 		jog_clip="road/Jog"
+	if rama_posture:rama_posture.bind(rig)
+	if sita_posture:sita_posture.bind(rig)
+	if identity=="rama": finery=preload("res://mithila/space/promise/rama_finery.gd").new()
+	elif identity=="sita": finery=preload("res://mithila/space/promise/sita_finery.gd").new()
 	finery.bind(rig)
 	feet.bind(rig)
 	feet.bridal_soles=sari!=null
@@ -224,6 +242,8 @@ func choose(clip: String,fade: float=.18) -> void:
 		if quiver.done:quiver=null
 	if pilgrim:pilgrim.restore()
 	if reach:reach.restore()
+	if rama_posture:rama_posture.restore()
+	if sita_posture:sita_posture.restore()
 	response.restore()
 	if face_acting.was_adjusted and rig.get_bone_pose_rotation(head_index).is_equal_approx(face_acting.saved_final):
 		rig.set_bone_pose_rotation(head_index,face_acting.saved_base)
@@ -301,6 +321,8 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 		attention=river_motion.attend(dt,attention,velocity.length(),pivot_span>0.)
 	elif not phrases and not voice.is_empty(): road_hands.sample(spoken_line,speech_time,.46 if running or pivot_span>0. else 1.)
 	attention=response.sample(self,dt,mood,attention)
+	if rama_posture:rama_posture.sample(self,dt,voice,speech_time)
+	if sita_posture:sita_posture.sample(self,dt,voice,speech_time)
 	if cloth_motion:
 		var pace:=velocity.length() if travelling else .0
 		if rolling:pace=roll_vector.length()/(combat.STEP_SECONDS if short_step else ROLL_SECONDS)
@@ -366,6 +388,8 @@ func acting(clip: String,dt: float,at: float,scene_time: float,voice: Dictionary
 	finish_pose(dt,scene_time,voice,speech_time,mood,focus)
 
 func stop() -> void:
+	if rama_posture:rama_posture.reset_stance()
+	if sita_posture:sita_posture.reset_stance()
 	response.reset()
 	staging_point=Vector3.INF
 	balance.reset()
@@ -381,7 +405,7 @@ func stop() -> void:
 	feet.reset()
 
 func start_roll(direction:Vector3,bounds:Rect2,clock:float)->bool:
-	if rolling or cautious or clock<roll_until or not player.has_animation("agile/Roll"):return false
+	if rolling or mobility.airborne or mobility.low>.06 or cautious or clock<roll_until or not player.has_animation("agile/Roll"):return false
 	var axis:=direction.normalized() if direction.length()>.1 else basis.z.normalized()
 	# Check every part of the stride before committing. The ford stones
 	# need deliberate foot placement, even when starting on dry ground.
@@ -394,11 +418,18 @@ func start_roll(direction:Vector3,bounds:Rect2,clock:float)->bool:
 			if not walk_clearance.can_stand(p):break
 			if walk_clearance.area=="ford" and p.x>26. and p.y<40.55 and p.y>23.61:break
 		length=i*.08
-	if length<.64:return false
+	if length<.64:
+		brace_until=clock+combat.BRACE_SECONDS
+		roll_until=brace_until+.08
+		return false
 	# Keep the ford's channel edges, stepping stones and sluice puzzles
 	# on the original full-clearance rule.
-	if length<2.4 and walk_clearance and walk_clearance.area=="ford":return false
+	if length<2.4 and walk_clearance and walk_clearance.area=="ford":
+		brace_until=clock+combat.BRACE_SECONDS
+		roll_until=brace_until+.08
+		return false
 	stop()
+	brace_until=-1.
 	roll_start=position
 	short_step=length<2.4
 	roll_vector=axis*(minf(length-.104,.92) if short_step else length)
@@ -429,6 +460,12 @@ func advance_roll(dt:float,clock:float)->void:
 		feet.reset()
 
 func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictionary={},speech_time:=0.,focus:=Vector3.INF) -> void:
+	if mobility.airborne:
+		mobility.advance(self,dt,clock)
+		return
+	if mobility.crouched or mobility.low>.0:
+		mobility.lower(self,dt)
+		wish=wish.limit_length(1.177)
 	if rolling:
 		advance_roll(dt,clock)
 		return

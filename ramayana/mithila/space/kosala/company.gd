@@ -1,6 +1,6 @@
 extends "res://mithila/space/promise/blocking.gd"
 const DIRECT=preload("res://mithila/space/kosala/direction.gd")
-const BODIES:={"prince":"ketu","ascetic":"lakshmana","mother":"malini","father":"vishvamitra","potter":"malini","dipika":"malini","kaikeyi":"malini","kausalya":"malini","manthara":"malini",
+const BODIES:={"prince":"ketu","ascetic":"lakshmana","mother":"malini","father":"vishvamitra","potter":"malini","dipika":"malini","kaikeyi":"malini","kausalya":"malini","manthara":"malini","dyer":"malini","miller":"ketu",
 	"trijata":"ketu","pilot":"ketu","ferryman":"ketu","guha":"ketu","warden":"ketu","sumantra":"ketu","bharadvaja":"vishvamitra","bharata":"ketu","vasishtha":"vishvamitra","valmiki":"vishvamitra","shatrughna":"lakshmana"}
 const WARDROBE=preload("res://mithila/space/kosala/wardrobe.gd")
 var take:=DIRECT.new()
@@ -132,6 +132,25 @@ func change_cast(first:bool) -> void:
 			mother.stop()
 			invited.append("potter")
 			hosts.potter=Waiter.new(3.04,mother.rotation.y)
+	if walk.area=="ayodhya" and walk.leg>=5 and walk.chosen.get("captain_waiting",false) and "warden" in cast:
+		cast.warden.position=Vector3(1.588,.0,24.)
+		cast.warden.rotation.y=-1.55
+		cast.warden.stop()
+		invited.append("warden")
+		hosts.warden=Waiter.new(1.11,-1.55)
+	# The cloth and grain workers rejoin the same households after rescue.
+	# Restrict these encounters to familiar public streets, never the palace.
+	if (walk.area=="ayodhya" and walk.leg in [1,2,3]) or (walk.area=="nandigrama" and walk.leg in [2,3,4,5]):
+		for id in ["dyer","miller"]:
+			if id not in cast or id+"s" not in walk.chosen.get("households",{}):continue
+			var spot:=Vector2(45.846,1.698) if id=="dyer" else Vector2(-45.762,1.673)
+			if walk.area=="nandigrama":spot=Vector2(-23.82,5.127) if id=="dyer" else Vector2(-20.14,5.326)
+			var resident=cast[id]
+			resident.position=walk.place(spot)
+			resident.rotation.y=-1.71 if id=="dyer" else 1.773
+			resident.stop()
+			invited.append(id)
+			hosts[id]=Waiter.new(.783 if id=="dyer" else 3.146,resident.rotation.y)
 	for id:String in cast:
 		var actor=cast[id]
 		var active:bool=id==walk.view.lead or id in companions or id in invited

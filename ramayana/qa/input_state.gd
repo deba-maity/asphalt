@@ -4,19 +4,51 @@ extends Node
 var director
 var freeze_review:=false
 var sent_at:=0.
+var post_draw_serial:=-1
+var post_draw_us:=0
+
+func _ready() -> void:
+	if OS.has_feature("web"):
+		RenderingServer.frame_post_draw.connect(observe_draw)
+
+func observe_draw() -> void:
+	if post_draw_serial==director.transition_serial:return
+	if director.mode=="travel":
+		if not is_instance_valid(director.walk) or not director.walk.ready_to_play:return
+		if not director.walk.view.frame_ready:return
+	elif director.mode=="story":
+		if director.scene_id not in director.MITHILA.LOCATIONS or director.opening_pending or not is_instance_valid(director.hud.film):return
+		if not director.hud.film.active or not director.hud.film.view or not director.hud.film.view.frame_ready:return
+	else:return
+	post_draw_serial=director.transition_serial
+	post_draw_us=Time.get_ticks_usec()
 
 func snapshot() -> Dictionary:
 	var hud=director.hud
 	var dims: Vector2=hud.root.size
 	var buttons:={}
+	var button_sizes:={}
 	for b: Button in hud.root.find_children("*","Button",true,false):
 		if not b.is_visible_in_tree(): continue
 		var rect:=b.get_global_rect()
+		button_sizes[b.text]=[rect.size.x/dims.x,rect.size.y/dims.y]
 		buttons[b.text]=[rect.get_center().x/dims.x,rect.get_center().y/dims.y]
-	var data:={"mode":director.mode,"scene":director.scene_id,"line":director.line_idx,"buttons":buttons,
+	var data:={"mode":director.mode,"scene":director.scene_id,"line":director.line_idx,"buttons":buttons,"button_sizes":button_sizes,
 		"play":director.played_seconds,"film":director.directed_seconds,
 		"quality":director.profile.quality,"cap":director.profile.fps,"active_cap":director.chapter_clock.requested if director.chapter_clock.synchronized else Engine.max_fps,
 		"checkpoint":director.profile.checkpoint,"save_error":director.profile.last_error,"logical":[dims.x,dims.y],"move_finger":director.moving_touch,"action_finger":director.action_touch,"held":director.fresh_press}
+	# The player's clock is evidence of playback. Device and speaker latency
+	# remain outside the engine and cannot be measured by this observer.
+	var speech:AudioStreamPlayer=director.audio.speech
+	var playing:=is_instance_valid(speech) and speech.playing and not speech.stream_paused
+	data.presentation={"serial":director.transition_serial,"now_us":Time.get_ticks_usec(),
+		"first_draw_us":post_draw_us if post_draw_serial==director.transition_serial else 0,
+		"voice":director.audio.current_line,"playing":playing,"seconds":speech.get_playback_position() if playing else .0,
+		"pose_seconds":director.audio.dialogue_seconds(.0)}
+	data.resources=[Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
+		Performance.get_monitor(Performance.MEMORY_STATIC)]
 	var film=hud.film if is_instance_valid(hud.film) else hud.paused_film
 	if is_instance_valid(film) and film.location in director.MITHILA.LOCATIONS and film.view:
 		data.film_ready=film.active and film.view.frame_ready and not director.opening_pending
@@ -72,6 +104,73 @@ func snapshot() -> Dictionary:
 				var target:=Vector2(choice.x,choice.z)
 				data.alt={"title":choice.title,"target":pair(target),"to_go":w.at().distance_to(target),"route":[]}
 				for p in w.paths.route(w.at(),target): data.alt.route.append(pair(p))
+			if w.area=="vigil":
+				if w.welcome.active:
+					var cups=w.welcome
+					data.welcome={"first":cups.first,"serving":cups.selected,"cup":cups.cup,"flow":cups.flow,"water":cups.amount,"pours":Array(cups.pours)}
+					if cups.selected>=0:
+						data.welcome.next=cups.unfilled()
+						data.welcome.complete=cups.complete()
+				var lamp=w.lights
+				data.lighter={"time":lamp.age,"guard":lamp.guarded,"lit":lamp.lit,"count":lamp.row,
+					"palm":lamp.gap,"contact":lamp.contact if lamp.lit and is_finite(lamp.contact) else -1.,
+					"street":w.chosen.get("vigil",""),"rows":Array(w.district.lanterns.lit)}
+			if w.area=="court" and w.stitch.setup:
+				data.panel=w.stitch.track
+				data.needle_gap=w.stitch.grip_gap
+				data.edge_gap=w.stitch.hold_gap
+				data.stitched=w.stitch.secured
+				data.parted=w.stitch.fold
+				data.blossoms=w.stitch.set_piece.floating
+			if w.area=="ford":
+				data.crossed=w.reveal.passage.passed
+				data.water=w.reveal.passage.stream.position.y
+				data.flushed=w.reveal.passage.washed
+			if w.area in director.FOREST_ROUTES:
+				data.lead=w.view.lead
+				data.drawing=w.drawing
+				data.pull=w.archery.pull
+				data.focus=pair(w.project(w.focus_at())/w.size)
+				if w.area=="tataka":
+					if w.shower.active:
+						var rain=w.shower
+						data.storm={"row":rain.stage,"wave":rain.wave,"air":rain.relay==rain.AIR,"age":rain.age,"kind":rain.kind,"ready":w.can_draw()}
+					var tie=w.first_string
+					data.repair={"active":tie.active,"gap":tie.thread_gap,"shaft":tie.catch_gap,"age":tie.age}
+				if w.area=="homeward":
+					if w.phase=="shelter":
+						data.squall={"mode":w.cover.mode,"wind":w.cover.signed,"position":w.cover.order,"gust":w.cover.progress,"course":w.cover.route}
+					data.time=w.age
+					data.grip=w.give_gap
+					data.calm=w.wind.strength
+					data.heard=w.heard
+					data.clearance=w.shot_safe
+					data.bow_aside=w.laid_down
+					data.firm=w.firm
+					data.pull=w.pull
+					data.lane=w.selected
+				if w.area=="ahalya":
+					data.greeting=w.greeted
+					data.bowl=w.offering.error
+					data.touch_gap=w.touch_gap
+					data.stayed=w.stayed
+					data.time=w.age
+				if w.area=="siddhashrama":
+					if w.phase=="perimeter":
+						var ring=w.perimeter
+						var target_open:bool=ring.pick!=null and not ring.pick.tag and ring.open(ring.pick)
+						data.approach={"live":ring.live,"line":ring.completed[w.leg-2],"open":target_open,"draw":w.can_draw(),"held":w.clock-w.draw_start if w.drawing else -1.,"stopped":ring.stopped}
+					if w.phase=="ward":
+						var cord=w.line_watch
+						data.ward={"started":cord.started,"strength":cord.strength,"chosen":cord.chosen,"fading":cord.fading,"current":cord.current,"stage":cord.stage}
+					data.pass_time=w.shot.time
+					data.pass_length=w.shot.span
+					data.wave=w.wave
+					data.lane=w.lane
+					data.wind=w.wind
+					data.incoming=w.shot.side
+					data.results=w.counters
+					data.time=w.age
 			if director.travel_book(w.area):
 				sample_travel(w,data)
 			if w.phase=="range":
@@ -163,11 +262,23 @@ func inspect_shot(query: Dictionary) -> void:
 	if id in director.MITHILA.LOCATIONS:
 		director.start_at(id,false,0)
 		return
+	if id in director.FOREST_ROUTES:
+		director.route_data={"area":id,"leg":int(query.get("leg",0)),"x":float(query.get("x",.0)),
+			"z":float(query.get("z",66.)),"start":int(query.get("side",-1)),"wind":int(query.get("wind",1)),
+			"upper":bool(query.get("terrace",false))}
+		director.start_at(id,false,0)
+		return
 	if director.travel_book(id):
 		inspect_travel(query,id)
 		return
 	if id not in director.TERRITORY.QUARTERS: return
 	var maps: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/quarters.json"))
+	preload("res://mithila/space/promise/gate_road.gd").open(id,maps.maps["city" if id=="vigil" else id],maps.routes[id],{})
+	if id=="vigil" and query.has("lamps"):
+		var street:=clampi(int(query.get("lamps")),0,1)
+		director.route_data={"area":id,"leg":2,"x":2.08-float(street)*22.,"z":-31.4,"heading":.0}
+		director.start_at(id,false,0)
+		return
 	var n:=clampi(int(query.get("leg",0)),0,maps.routes[id].size()-1)
 	var row: Dictionary=maps.routes[id][n]
 	var targets: Array=row.get("options",[row])
@@ -176,7 +287,7 @@ func inspect_shot(query: Dictionary) -> void:
 	var distance:=float(query.get("distance",1.95))
 	var x: float=spot.x-sin(heading)*distance
 	var z: float=spot.z-cos(heading)*distance
-	if director.mode=="travel" and director.scene_id==id and director.walk.ready_to_play:
+	if id!="vigil" and director.mode=="travel" and director.scene_id==id and director.walk.ready_to_play:
 		var w=director.walk
 		if w.phase=="range": w.archery.end()
 		director.audio.finish_line()
@@ -207,6 +318,7 @@ func inspect_shot(query: Dictionary) -> void:
 func sample_travel(w,data:Dictionary) -> void:
 	var in_forest:bool=w.area in director.DANDAKA.AREAS
 	var record:Dictionary=director.profile.dandaka if in_forest else director.profile.ayodhya
+	if w.area in director.BEYOND.AREAS:record=director.profile.books.get(w.chapter.key,{})
 	data.lead=w.view.lead
 	data.saving=director.campaign_save
 	data.visits=record.get("solved",{}).get("visits",{}).size()
@@ -236,6 +348,7 @@ func sample_travel(w,data:Dictionary) -> void:
 	if in_forest:
 		w.sample_activity(data)
 		return
+	if w.has_method("sample_activity"):w.sample_activity(data)
 	var a=w.tasks
 	data.task=a.mode
 	data.preparing=a.preparing

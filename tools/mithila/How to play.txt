@@ -1,106 +1,327 @@
 RAMAYANA
 The Bow and the Bough
-Chapters I, II and III
+Chapters I through X
 
-Extract the folder and open Mithila.exe to play offline on Windows.
-The browser edition is at https://deba-maity.github.io/asphalt/ramayana/
+Open Ramayana.exe to play the campaign offline on Windows.
+Earlier three-chapter packages use Mithila.exe.
+This local preview includes changes that may be absent online.
 
 PLAY THE STORY
 
 Begin with Tataka and Begin in Mithila both start a new Chapter I
 save. Use Continue journey or Continue Mithila to keep your checkpoint.
 You can follow the story through the wedding into exile, or choose
-Chapter II for Ayodhya or Chapter III for Dandaka. Each chapter keeps
-its own checkpoint.
+Chapter II for Ayodhya or Chapter III for Dandaka.
 
-Use Revisit a place in Chapter II or Revisit Dandaka in Chapter III
-to return to a part of the journey you have reached. Your main save
-stays where you left it.
+Journey map opens all ten chapters. Select the chapter you want and
+choose Begin, Continue or Replay. Replay replaces that chapter's
+checkpoint. From pause, the map lets you inspect progress and resume
+the current scene. Use the title screen to change chapters.
+
+Save transfers on the title screen lets you take your progress to
+another device. Export this journey creates a JSON file. Use Import
+a file on the other device. Check the incoming chapters before you
+choose Replace current journey. Restore previous journey offers one
+undo. Each transfer affects every chapter. Control settings stay local.
+
+Use Revisit Mithila, Revisit a place or Revisit Dandaka to return to
+a part of the journey you have reached. Optional goals take you straight
+to an encounter. Try again restarts that challenge. Your story saves stay
+where you left them.
 
 CHAPTER I  ·  THE PROMISE AT MITHILA
 
-Choose Begin with Tataka to enter the forest. Walk to the fig tree.
-Hold Space and release to sound the bow. Intercept a stone with E,
-roll with R or take cover. Shoot the bronze ring when Tataka turns.
-Watch for Lakshmana. In the dust, select an echo with 1, 2 or 3
-and shoot with E. Wait for green before stopping the final charge.
+Begin with Tataka takes you into the forest. Move to interrupt the bow
+repair. Use C to crouch under the roots, Q to vault the trunk or take
+the open path. Hold Space and release to sound the bow.
 
-Approach the sage. Use E to learn the arrow, E to release it and E
-to call it back in flight. Right-drag to look and press V to face
-the threat. Skip to road lets you leave the forest early.
+Watch Tataka's shoulder. After she throws, press E to intercept or R
+to dodge. The split tree can stop two stones. Shoot the bronze ring
+when she turns. If the tree blocks your shot, move clear of its trunk.
+Guard Lakshmana's flank. When the dust rises, read the ripples and
+select an echo with 1, 2 or 3. Press E to fire. On the final charge,
+wait for the crest to drop. Choose Longer warning for extra time.
 
-Begin in Mithila starts on the road. Walk to the gate or skip the scene.
-Practise on three straw targets or choose Skip practice. Each first hit
-scores 4, 7 or 10 points. You have unlimited arrows. To practise again,
-return to the starting line and choose Bow practice.
+Approach Vishvamitra. Use E to learn the arrow, E to invoke it and E
+to call it back in flight. Right-drag to look and press V to centre
+the view. Skip to road lets you leave the forest early.
 
-Take the pontoon bridge on the left or the pale stepping stones on the
-right. Follow the trail to the sluice, then shoot the round red release
-to drain the causeway. On the far shore, stop at the brass line and choose
-Moving target for an optional challenge. Aim ahead of the swinging board.
-Land three hits or leave the range whenever you like. The gold trail
-always leads toward the next story objective.
+At Siddhashrama choose the terrace or the court. Lakshmana must stop
+the stones from reaching the altar. Dodge the spear or break it with
+a full draw. As Rama, drive Maricha away with a charged shot, aim ahead
+of Subahu as he crosses the smoke and watch which way the wind blows.
+Choose left or right with 1 or 3. Try again begins at the current phase.
+
+Follow the path to the mat at the hermitage. Press E to greet Ahalya.
+Look into the bowl, then up. You can linger to meet Gautama.
+
+Begin in Mithila takes you straight to the road. Walk to the gate or
+skip the scene. The practice range near the ford is optional. Stand at
+the shooting line and choose Bow practice. Each first hit scores 4, 7
+or 10 points. You have unlimited arrows.
+
+Take the pontoon bridge on the left or the pale stepping stones on
+the right. Shoot the sluice release to drain the causeway. On the far
+shore, stop at the brass line and choose Moving target for an optional
+challenge. Aim ahead of the swinging board. Land three hits or leave
+the range whenever you like.
+
+In Mithila look for the blue silk. The raised path on the left is
+quicker. At the trial, hold the lift until Rama stands upright. Let
+go before drawing again. At dusk, choose the avenue or the flower
+market. Take a taper and shield its flame, then follow the lights to
+the south gate and escort your father.
+
+After the wedding choose The road home to meet Parashurama. Keep
+the bow steady through the gust. Wait for his answer and choose clear
+sky to either side before you draw. You can also continue directly
+to Ayodhya.
+
+For extra crossings, look for the flags at the ford. Balance the boat
+or mark the stones as the water drops. In the city, help the potter
+or take a length of silk with Lakshmana. On the evening return Sita
+can give the first water to the riders or to the lamp keepers.
 
 CHAPTER II  ·  THE EMPTY THRONE
 
-Start with Rama above the south gate. The gold trail shows the way to
-your next meeting. At a fork, open Map and select a numbered trail.
-Walk to either destination and interact to commit your choice. The
-road you clear for the coronation matters on the way out. Travel map
-shows the brothers’ journeys. Local map returns to the nearby paths.
+Protect the potters before the brothers return to Ayodhya.
+
+Crossing         As Lakshmana, move into the ring and press E to raise
+                 the shield. Stay in the lane until the arrows pass.
+                 Fetch the lever when the wheel sticks. Set it under
+                 the axle, then hold S or press E to lift.
+Households       Call at either door. Press R to change tactics, E
+                 to choose. Lead the family behind the walls or hold
+                 a shield over them at each ring. Save both families.
+High ground      As Rama, take the clear edge of each volley or roll
+                 through it. Climb the planks and aim for the bows.
+                 A red cross means a family is in the line of fire.
+                 Shoot the marked archer first or duck with C when
+                 he fires. On a controller, use the left bumper.
+Ride home        Steer through the open side of each turn. At the
+                 kiln, take the lamp on the left to Dipika’s mother
+                 or walk straight over to greet them.
+
+Follow the trail to the next meeting. At a fork, open Map and select
+a numbered trail. Walk to either destination and interact to choose.
+The road you clear for the coronation matters on the way out.
+Travel map shows the brothers’ journeys. Local map shows nearby paths.
 
 Lookouts         Drag the view or use WASD. Follow the pointer and
                  hold the landmark in the ring for a moment.
-Archery          Lead the moving target. You can return for another
-                 round at the captain's line before leaving the city.
+Archery          Practise with the captain or go straight to the water
+                 bearers. Return for a lesson before leaving the city.
+The audience     During the mango story use A or D, the direction
+                 pad, or the buttons to look at the branch or father.
+                 Press the same control again to return to both.
+Kaikeyi          Get behind cover before each volley. Climb aboard
+                 the king’s chariot. Pull down to draw him in. Take
+                 the lane or long bend. Raise the board at the end.
+Departure        Stop for the cart or signal a halt. Steer into the
+                 corner or walk the horses. Guide the crowd to one
+                 side, or ask them to part.
 Herd             Walk behind the calves. Give them room to move.
 Chariot or boat  W goes forward, S backs up. Steer with A and D.
-                 Follow the route around bends and avoid shoals.
-                 The green arrow shows the current. Steer into it.
-                 Drag to look. V centres the view. Return to route
-                 brings you back to the last bend you passed.
+                 Follow the bends and avoid shoals. The green arrow
+                 shows the current. Steer into it. Drag to look.
+                 V centres the view. Return to route brings you back
+                 to the last bend you passed.
+Raft             Pull down on the vines to test them. Draw the cord
+                 across each log, pull down and tie. Weave the seat.
+                 Choose left for the rocks or right for open water.
+                 Push up to launch.
+Hut              Match the bands on the posts and avoid splits. Raise
+                 the beam, line it up, then pull the bindings tight.
+                 Draw the ties in turn. Push up to overlap the leaves.
 Forest           Pick three ripe red figs or approach the stag quietly.
                  Stop if it startles. Raise the bow when close enough.
                  Choose Other path or press F to change plans.
+                 Beyond the Yamuna, watch which way the leaves blow.
+Crow             Follow the swoop. Press E when the crow is inside
+                 the ring. On touch, slide to follow and lift to act.
 Companions       Keep close to the water bearers. Lead the parents
-                 along the marked path. You cannot roll with a load.
+                 along the path. You cannot roll with a load.
+Bharata          Stop Shatrughna or go right to summon the guard.
+                 Use E to halt the army. At the Ingudi tree, tap
+                 the bent grass or look at the gold thread first.
+                 On a keyboard use A and D to look and E to inspect.
+                 At the forest edge leave the bows with Sumantra.
+                 Follow the strips of bark, or head for the smoke.
+                 Pull down to lower the sandals before Rama.
+First petition   Hear both workers. Bring the cloth or the basket to
+                 Dipika. Carry the jars to the households or pour at
+                 the table, stopping at the gold mark. Keep a share
+                 for the workers.
 
 Pause to read The story so far. Use Earlier or Later to turn the page.
-Listen plays the lines on that page. Resume returns to the exact spot
-you paused, including mid-sentence. The map pauses road conversations.
+Listen plays the lines on that page. Resume returns to the spot you
+paused, including mid-sentence. The map pauses road conversations.
 
-On touch, drag on the left to steer a vehicle and on the right to look.
-Tap a ripe fig to pick it. At a lookout you can drag across the screen.
+On touch, drag on the movement side to steer and the other side to
+look. Tap a ripe fig to pick it. Drag anywhere at a lookout.
 
 CHAPTER III  ·  A HOME IN THE FOREST
 
 Follow Rama, Sita and Lakshmana from Chitrakuta to Panchavati.
-Read the current objective in the upper left. Watch for the change
-of action in the lower right as an enemy closes in.
+Watch the attacker. The action button changes as an enemy closes
+in. Choose Longer warning for more time to react.
 
-Close combat    Watch the attacker. Press E for the indicated action
-                or R to roll clear. On touch, use the action and Roll
-                buttons. Leave yourself room to move.
-Archery         Click or tap a target to aim and shoot. Lead moving
-                enemies. In a volley, move out of the arrow lanes.
-River           Follow the bridge and brace against the current.
-                Keep the others close enough to reach them.
-Shelter         Compare the timber, carry the beams together and
-                line up the forked posts before setting them down.
+Close combat     Use E for the indicated action or R to roll clear.
+                 Leave room to move. Press X for a short guard when
+                 prompted. Against the commanders and Trishira,
+                 X switches between bow and sword.
+Archery          Click or tap a target for a quick shot. To hold aim,
+                 keep the right mouse button down and draw with the
+                 left. Release the left button to shoot. With a pad,
+                 aim with LT and draw with RT. Release RT to shoot.
+                 Z or Y on a pad lowers the bow. On touch, slide to
+                 Cancel. Use Tab or the middle mouse button to follow
+                 a visible target when Focus is available.
+Battlefield      Move out of arrow lanes. A wrecked cart can stop
+                 an arrow. When your bow breaks, draw Khara’s fire
+                 away from the standard and reach the bow beside it.
+Viradha          Lean against his stride when both wrists are held.
+                 As he falls, move to the near wrist to pin him.
+The grove        Take Venu’s line across the current or turn Mala’s
+                 lamp to light each stone. The family remembers.
+The changing     Toss the grain, steer the tray under the seed
+field            and put the harvest on the ridge or in the shade.
+                 After the rains, follow the dip in the grass and
+                 open the gate ahead of the doe and her fawn.
+Jatayu           Lower Rama’s bow, then choose a bank to watch.
+                 Bank into the wind. Use Bank for help with a turn.
+River            Follow the bridge and brace against the current.
+                 Keep the others close enough to reach them.
+The cave         Watch the standards before signalling Sita.
+                 Take the knots through the rocks, or follow the
+                 stones through the reeds. Stay low for a quiet
+                 crossing. Move with Sita and screen her with the
+                 bough. At the cave, listen for a single bowstring.
+Panchavati       Compare the timbers. Carry the beams together and
+                 align the posts. In the first rain, divert the flow
+                 with bamboo. As Sita, take the dry path beside the
+                 roots or flat stones and offer either brother water.
+The fourteen     Stand on the approach you kept dry. Sight, then
+                 sweep toward the far end of the line of spears.
+                 Shoot to break the lances. Cross and counter.
+The army         Follow the open lane or press forward into bent
+                 grass and shoot before an archer signals the rest.
+                 If the flight gets away, dodge as the arrows fall.
+Commanders       Shoot or evade. A missed trident sticks in the
+                 earth. Lure the sword onto the shaft. Stand on the
+                 fallen shield until the axe commits, then step off.
+                 Each trapped weapon opens the next ranks wider.
+The captains     Start with either outer flag. A wing you broke
+                 earlier offers a faster shot. Cross to the other
+                 four and meet the final four in the centre.
+
+In both chapters, choose Revisit and then Optional goals to try a
+single encounter. Visiting a place unlocks its goals. These attempts
+leave your saved journey where you left it.
+
+CHAPTER IV  ·  THE BORROWED VOICE
+
+E, A or the action button uses the move shown. R, X on the pad or
+the second button offers a different move when one is available.
+
+The grove        As Sita, choose Rama’s flowers. Offer grain and
+                 lead the fawn around the hedge. Moss is quiet.
+                 Walk softly over leaves, or stop and call it back.
+Maricha          Listen for the lower hoofbeats. At the crossing
+                 you can tie a knot before you set out. Balance on
+                 the trunk or steer through the reeds. Look for
+                 moving water, even if another pool shines.
+The pursuit      Keep behind leaves as the stag lifts his head.
+                 Look for the skid in his tracks. Try walking back
+                 toward either tree. Watch who follows. Draw and
+                 release on his turn after the third beat.
+The call         Answer as Lakshmana from either opening. Point out
+                 the branch where the voice comes back.
+The visitor      Bring the traveller’s hand into the light. After
+                 Sita speaks, tie thread to the post or leave a
+                 stain. Look up and call Jatayu.
+Jatayu           Fly into a rising current, then follow the ring to
+                 gain on the chariot. Bank away from arrows or fold
+                 on the first warning to reach the bow early. Take
+                 either corner of the canopy first. Dive for a wheel.
+The wind         As Sita, steer a cast of flowers over the sal roots
+                 or the trail. The moving arc shows the wind.
+Home             Pull the rope back as Lakshmana passes beneath
+                 the trunk. In the thicket, run through a gap or
+                 ask him to hold it. Then hold it for him.
+The search       Look in the basket or behind the screen. You can
+                 ask what Sita said. Compare the signs she left.
+                 Line up a feather or a scrap of torn silk with the
+                 wreckage. Follow the feathers. Lower Rama’s bow
+                 by pulling down and kneel beside Jatayu.
+
+CHAPTER V  ·  THE BROTHERS OF KISHKINDHA
+
+Choose a way through the thorn grove. Look for the wrists before
+striking Kabandha. Visit Shabari and take the path to Pampa. Meet
+Hanuman and follow Sugriva. Listen to both accounts of the cave.
+Watch for the garland during the second fight.
+
+CHAPTER VI  ·  WHERE THE LAND ENDS
+
+Help the missing searchers and find the way out of the cavern.
+Follow Sampati's account of the flight and carry him to the shore.
+On the way over the sea, steer away from spray and watch the
+shadow. Look at the action prompt if the wind changes.
+
+CHAPTER VII  ·  A SIGN FROM SITA
+
+Use left and right to choose a ledge, then E to jump. A green edge
+is clear on arrival. R catches the ledge from below. Wait for the lamp,
+cloth or hanging load to pass before climbing. Both workshops lead
+to the bell terrace.
+
+In the grove follow the outer boughs or shrink to use the lotus pool.
+Reach the Simsapa tree and look for three signs. During the meeting,
+ask questions as Sita, inspect the ring, choose which moments to recall
+and protect the jewel for the journey back. Guide the residents out
+of danger, then take Hanuman back across the water.
+
+CHAPTER VIII  ·  THE BRIDGE TO LANKA
+
+Receive the people seeking shelter and decide what to ask Vibhishana.
+Bring supplies to the crossing. Follow Nala's directions to prepare
+stone and carry timber with a partner. Reach Suvela and take Angada
+into the hall.
+
+CHAPTER IX  ·  A NIGHT WITHOUT DAWN
+
+Move between the fronts, watch the standards and help the wounded.
+Use the changing action prompts during Kumbhakarna's advance. Take
+Hanuman to the mountain, then look for evidence of what happened
+in the clearing. Follow Lakshmana through the wood.
+
+CHAPTER X  ·  THE FINAL DAWN
+
+Bring Lakshmana to safety. Follow the calls of the waiting company
+when you return with the mountain. During the duel, watch the road
+and the opposing chariot. Alternate between the reins and the bow
+as the action changes. After the battle, help survivors and follow
+the party home through the streets of Ayodhya.
 
 CONTROLS
 
 Move                 WASD or arrow keys
 Sprint               Hold Shift while moving
-Roll                 R during free movement with room to land
+Roll or dodge        R while moving. In combat a short step may replace a roll.
+Crouch or stand      C, left bumper or the crouch button where available
+Jump or vault        Q near a low obstacle
+Focus                Tab or middle mouse in forest combat
+Lower the bow        Z in forest combat
+Weapon stance        X in supported sword encounters
 Choose a destination Click open ground during free movement
 Look around          Drag either mouse button, or use J/L and I/K
 Zoom                 Mouse wheel
 Centre view          V
 Interact             E or the on-screen button
-Shoot                Click, or hold and release. Arrows and Space also work.
+Shoot                Click, or hold and release. Use Space for a full draw.
 Map                  M to see the journey from Ayodhya and your local area
-Toggle trail         G
+Toggle trail         G on the road. In combat, G can extend warnings.
 Pause                Escape
 Dialogue             Next to advance, Skip scene to move on
 
@@ -125,6 +346,12 @@ resumes Chapter II. Continue Dandaka resumes Chapter III. Retry
 checkpoint returns to the start of the current objective. Replay
 starts that chapter over. Watch the wedding replays the ending of
 Chapter I. Windows and browser saves are separate.
+
+Display and sound also has Aiming and movement, Captions and motion
+and Keyboard bindings. You can swap keys, move the touch stick to the
+right, change aiming assistance, adjust look sensitivity, use tap draw,
+turn on automatic low vaults, enlarge captions and reduce camera motion
+or flashes.
 
 Use Display and sound to switch between Smooth, HD and Ultra HD.
 Start with Smooth, 30 FPS and adaptive resolution on a slower device.

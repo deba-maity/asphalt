@@ -19,12 +19,8 @@ module.exports=async({page,wait,pause,button,state,shot,width,height})=>{
     await pause(1900);
    }
  }
- // The ford now opens in optional archery practice. Leave the range
- // with its normal touch button before exercising the travel map.
- if((await state()).part==='range'){
-   await button('Skip practice');
-   await wait(()=>window.ramayanaInputState.part==='roam'&&window.ramayanaInputState.buttons.Map,20000);
- }
+ // The ford opens beside the optional range, with the travel map available.
+ if ((await state()).part!=='roam')throw Error('Expected optional ford practice');
  await button('Map');await pause(470);await shot('map');
  await button('Close');await pause(490);
  await button('Pause');await pause(840);

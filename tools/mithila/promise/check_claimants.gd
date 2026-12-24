@@ -30,7 +30,9 @@ func run() -> void:
 	var handle:Transform3D=view.bow.grip_wrap.global_transform
 	var actor:=earlier.contender
 	story.line_index=0
-	for rate:int in [20,60]:
+	var king:Transform3D=view.actors.janaka.transform
+	var table=view.bow_table
+	for rate:int in [14,20,60]:
 		var dt:=1./rate
 		for i in 2:
 			var start:=MEMORY.START if i==0 else MEMORY.CHANGE
@@ -40,11 +42,13 @@ func run() -> void:
 			var distance:=.0
 			var samples:=0
 			var change:=.0
+			var dust:=false
 			var highest:=.0
 			var last:=Vector3.INF
 			for frame in ceili((end-start)*rate):
 				story.clock=start+frame*dt
 				expect(earlier.play(story,dt),"Memory did not play")
+				dust=dust or table.dust.visible
 				expect(actor.visible and not view.figure_root.visible and not view.staff.visible,"Both assemblies shown")
 				expect(handle.is_equal_approx(view.bow.grip_wrap.global_transform) and not view.bow.has_broken,"Bow moved")
 				var hand:=actor.palm(true,true)
@@ -57,11 +61,27 @@ func run() -> void:
 				if earlier.slipped>.99:distance=maxf(distance,hand.distance_to(earlier.anchor))
 				highest=maxf(highest,earlier.eyes.y)
 			print("Attempt ",i+1," @ ",rate," Hz loaded frames ",samples," worst grip ",worst," brace ",brace," withdrawn ",distance," max frame ",change," eyes ",highest)
+			expect(dust==(i==0),"Unexpected dust cue")
 			expect(samples>rate*.62 and worst<.014 and brace<.016,"Hand contact under load")
 			expect(distance>.34 and change<.28 and highest<1.87,"Release and retreat")
 			story.line_index=1
 			expect(not earlier.play(story,dt) and view.figure_root.visible and not actor.visible and view.staff.visible,"Next line left memory active")
 			story.line_index=0
+		for frame in ceili((MEMORY.TIDY-MEMORY.END)*rate):
+			story.clock=MEMORY.END+frame*dt
+			expect(earlier.play(story,dt),"Cushion shot missing")
+			expect(view.actors.janaka.visible and not actor.visible and not view.actors.rama.visible,"King blocked during insert")
+			expect(handle.is_equal_approx(view.bow.grip_wrap.global_transform),"Janaka moved the bow")
+		print("JANAKA contact ",earlier.contact," seated ",table.drift)
+		expect(earlier.in_hand and earlier.contact<.008 and table.drift<.005,"Tassel contact")
+		story.line_index=1
+		expect(not earlier.play(story,dt) and view.actors.janaka.transform.is_equal_approx(king) and view.actors.rama.visible,"Janaka did not return")
+		story.line_index=0
+		story.clock=MEMORY.END+.39
+		earlier.play(story,dt)
+		view.manual_camera=true
+		expect(not earlier.play(story,dt) and view.actors.janaka.transform.is_equal_approx(king) and not table.dust.visible,"Manual royal restore")
+		view.manual_camera=false
 		story.clock=3.4
 		earlier.play(story,dt)
 		view.manual_camera=true

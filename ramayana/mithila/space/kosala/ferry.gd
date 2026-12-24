@@ -149,8 +149,7 @@ func passengers(dt:float) -> void:
 	sita.global_position=seat.to_global(Vector3(.0,.017,.129))
 	sita.rotation.y=craft.rotation.y
 	var data:Dictionary=w.director.audio.performances.get(w.lines[w.line][2],{}) if praying else {}
-	var voice:AudioStreamPlayer=w.director.audio.speech
-	var speech_time:float=voice.get_playback_position() if praying and voice.playing else w.line_clock
+	var speech_time:float=w.director.audio.dialogue_seconds(w.line_clock) if praying else w.line_clock
 	var focus:=seat.to_global(Vector3(1.44,.453,.93))
 	if praying:focus=seat.to_global(Vector3(.167,.448,1.56))
 	sita.acting("promise/Salute" if praying else "promise/GatherHands",dt,w.line_clock if praying else elapsed,w.clock,data,speech_time,"tender",focus,true)
@@ -175,7 +174,8 @@ func stroke(dt:float,speed:float,rudder:float) -> void:
 	for k in 2:
 		var side:=1. if k else -1.
 		var power:=strength*(1.-.531*maxf(.0,steering*side))
-		if raft:paddle(k,dt,cycle+k*.368,power)
+		if raft and w.tasks.ride.held>.0:paddle(k,dt,PI*.5+steering*side*.366,.984)
+		elif raft:paddle(k,dt,cycle+k*.368,power)
 		else:row(k,dt,cycle+k*.112,power)
 	passengers(dt)
 
@@ -191,6 +191,7 @@ func plead() -> void:
 	w.line_clock=.0
 	w.acting_clock=.0
 	w.line_time=w.lines[0][3]+.528
+	w.voiced_last_frame=false
 	w.director.audio.speak(w.lines[0][2])
 	w.interact_lock=.235
 	w.view.actors.sita.face_acting.cue()
@@ -220,6 +221,11 @@ func resume() -> void:
 	ride.rudder=.0
 	ride.inactivity=.0
 	ride.control=Vector2.ZERO
+	if raft and w.chosen.has("riverwork"):
+		ride.held=.0
+		ride.cool=.0
+		w.chosen.riverwork={"mode":"raft","state":"afloat","station":5}
+		w.checkpoint()
 	w.interact_lock=.341
 	w.tasks.release()
 	w.guide.refresh()

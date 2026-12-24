@@ -21,7 +21,7 @@ func exercise() -> void:
 		var ground:=ShaderMaterial.new()
 		ground.shader=GROUND
 		var display=LANTERNS.new()
-		display.set_up(scene,lights,QuadMesh.new(),QuadMesh.new(),ShaderMaterial.new())
+		display.set_up(scene,lights,preload("res://mithila/space/promise/bronze.gd").new(),QuadMesh.new(),ShaderMaterial.new())
 		verify(lights.size()==60,area)
 		for step in [0,1,2,3,4,5,8,9,10,12,0]:
 			for wicks:Array in [[],[[25,18],[-41,-6]]]:

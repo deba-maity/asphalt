@@ -204,7 +204,7 @@ func render(a,dt:float,instant:=false) -> void:
 
 func tick(a,dt:float) -> void:
 	age+=dt
-	t+=dt
+	t+=a.warning(dt,attack) if phase=="close" else dt
 	if phase=="safe" and t>1.017:
 		phase="finish"
 		a.finish()

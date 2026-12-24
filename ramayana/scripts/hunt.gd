@@ -247,7 +247,7 @@ func step(delta: float) -> void:
 
 func walk(delta: float) -> void:
 	var input_dir:=Vector3(input_walk.x,0,input_walk.y).rotated(Vector3.UP,yaw)
-	var run:=Input.is_physical_key_pressed(KEY_SHIFT) or touch_move.length()>.86 or use_qa_move
+	var run:=director.profile.held(KEY_SHIFT) or touch_move.length()>.86 or use_qa_move
 	var target:=input_dir*(3.95 if run else 1.88)
 	velocity=motor.steer(hero,target,delta)
 	var previous: Vector3=hero.position

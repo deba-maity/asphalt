@@ -1,0 +1,510 @@
+{
+  "areas": {
+    "lastbrother": {
+      "name": "The field falls quiet",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.18,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "kausalya"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -22,
+          "The fallen king"
+        ],
+        [
+          1,
+          -14,
+          "Rama"
+        ],
+        [
+          -2,
+          -12,
+          "The chariot"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A brother still",
+          "action": "Walk to Ravana as Vibhishana",
+          "task": "aftermath_brother",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The queen of Lanka",
+          "action": "Accompany Mandodari through the ranks",
+          "task": "aftermath_queen",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "One family",
+          "action": "Go back to Rama with Vibhishana",
+          "task": "aftermath_rites",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "southbier": {
+      "name": "The southern road",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "pilot",
+      "music": "",
+      "dusk": 0.44,
+      "cast": [
+        "pilot",
+        "ferryman",
+        "guha",
+        "sumantra",
+        "kausalya",
+        "prince"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -22,
+          "The linen"
+        ],
+        [
+          0,
+          -13,
+          "The procession"
+        ],
+        [
+          0,
+          -5,
+          "Sandalwood"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The cloth and the flowers",
+          "action": "Bring the family to the bier",
+          "task": "aftermath_linen",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A road south",
+          "action": "Lead the bearers to the funeral ground",
+          "task": "aftermath_south",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "At the water",
+          "action": "Join Vibhishana in the last farewell",
+          "task": "aftermath_water",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "oldawnings": {
+      "name": "Under familiar awnings",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "potter",
+      "music": "",
+      "dusk": 0.31,
+      "cast": [
+        "potter",
+        "pilot",
+        "dipika",
+        "ferryman"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Lane"
+        ],
+        [
+          7,
+          -20,
+          "Copper awning"
+        ],
+        [
+          -7,
+          -20,
+          "The dye pots"
+        ],
+        [
+          0,
+          -3,
+          "Well"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The gathering place",
+          "action": "Learn who is missing",
+          "task": "aftermath_names",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A familiar mark",
+          "action": "Follow the workshop signs and lead one survivor home",
+          "task": "aftermath_signs",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Across the broken stair",
+          "action": "Bring the other survivor through the lanes",
+          "task": "aftermath_second",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The door is open",
+          "action": "Clear a way between the two households",
+          "task": "aftermath_doors",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "wateroflanka": {
+      "name": "Water from the sea",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "rama",
+      "music": "",
+      "dusk": 0.16,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "prince"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Camp"
+        ],
+        [
+          0,
+          -22,
+          "Throne"
+        ],
+        [
+          0,
+          -1,
+          "Sea road"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Indra’s chariot",
+          "action": "Take leave of Matali",
+          "task": "aftermath_farewell",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The golden pot",
+          "action": "Receive the vessel from Lakshmana",
+          "task": "aftermath_vessel",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Water from the sea",
+          "action": "Fill the pot and carry it back with the chiefs",
+          "task": "aftermath_sea",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A king for Lanka",
+          "action": "Accompany Lakshmana to the throne",
+          "task": "aftermath_crown",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Word for Sita",
+          "action": "Receive Rama’s message and ask the king’s leave",
+          "task": "aftermath_request",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 50,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    }
+  },
+  "lines": {
+    "after_field": [
+      ["Vibhishana", "He was my elder brother. I stood below his throne and argued with him. Now I have to look down to see his face.", "after-field-0", 6.47, "grief"],
+      ["Vibhishana", "If only he had listened once.", "after-field-1", 1.96, "grief"],
+      ["Rama", "Stay with him. No one here will hurry you.", "after-field-2", 2.67, "grief"]
+    ],
+    "after_women": [
+      ["Mandodari", "Move aside, please. I know the road. I walked it beside him.", "after-women-0", 3.66, "grief"]
+    ],
+    "after_lament": [
+      ["Mandodari", "You had the strength to master three worlds. You could not master your desire for one woman.", "after-lament-0", 5.42, "grief"],
+      ["Mandodari", "I begged you to give Sita back. I remember the sound of your feet leaving the room.", "after-lament-1", 4.93, "grief"],
+      ["Mandodari", "Indrajit has gone ahead of you. Who will hear me now?", "after-lament-2", 3.28, "grief"]
+    ],
+    "after_family": [
+      ["Vibhishana", "I opposed him to the end. How can I stand here and perform his rites?", "after-family-0", 4.16, "grief"],
+      ["Rama", "The quarrel died with him. He was your brother. Let me grieve for him as one of my own.", "after-family-1", 5.15, "look"],
+      ["Vibhishana", "I will take him home to our people.", "after-family-2", 2.29, "grief"]
+    ],
+    "after_cloth": [
+      ["Vibhishana", "Please bring the linen and the flowers. Our elders will meet us on the southern road.", "after-cloth-0", 5.04, "grief"],
+      ["Mandodari", "Leave a little space beside him. I will walk there.", "after-cloth-1", 3.17, "grief"]
+    ],
+    "after_way": [
+      ["Elder", "The bearers are ready.", "after-way-0", 1.57, "look"],
+      ["Vibhishana", "Follow me. We will take the road south.", "after-way-1", 2.51, "look"]
+    ],
+    "after_farewell": [
+      ["Vibhishana", "This water is for my brother Ravana. May he find peace.", "after-farewell-0", 3.39, "grief"],
+      ["Mandodari", "Take us back to the city. People will be waiting at the doors.", "after-farewell-1", 3.77, "grief"]
+    ],
+    "after_lost": [
+      ["Carrier", "The fighting has stopped. I went to the well and lost my sister in the crowd.", "after-lost-0", 4.6, "alarm"],
+      ["Guard", "My mother was waiting under a copper awning. The stair gave way.", "after-lost-1", 3.88, "grief"],
+      ["Hanuman", "I know these streets. Tell me what to look for.", "after-lost-2", 2.95, "look"]
+    ],
+    "after_dye": [
+      ["Carrier", "Three drops of gold over the dye pots. My sister sits there when the light is good.", "after-dye-0", 4.93, "look"],
+      ["Hanuman", "I remember the cloth.", "after-dye-1", 1.52, "look"]
+    ],
+    "after_copper": [
+      ["Guard", "A single row of studs under the copper roof. Look for a woman in the shadow of the door.", "after-copper-0", 5.2, "look"],
+      ["Hanuman", "The stair is gone, but there is a way around.", "after-copper-1", 2.84, "look"]
+    ],
+    "after_sister": [
+      ["Dyer", "My brother went to find water. Has he come back?", "after-sister-0", 3, "look"],
+      ["Hanuman", "He’s waiting at the well. Come with me.", "after-sister-1", 2.51, "look"]
+    ],
+    "after_mother": [
+      ["Mother", "My son was posted at the gate. I have been watching the street all morning.", "after-mother-0", 4.49, "grief"],
+      ["Hanuman", "He’s safe. I will take you to him.", "after-mother-1", 2.23, "look"]
+    ],
+    "after_golds": [
+      ["Carrier", "I called for you all the way down the lane.", "after-golds-0", 2.73, "grief"],
+      ["Dyer", "Your hands are shaking. Let me take that jar.", "after-golds-1", 2.84, "look"]
+    ],
+    "after_coppers": [
+      ["Guard", "Mother! I thought I had lost you.", "after-coppers-0", 2.18, "grief"],
+      ["Mother", "I could see your spear above the roofs. I kept my eyes on it.", "after-coppers-1", 3.72, "look"]
+    ],
+    "after_clear": [
+      ["Dyer", "When the long beam fell it closed both doors.", "after-clear-0", 2.84, "look"],
+      ["Hanuman", "Stand back. I can lift it if you pull the rope from the other side.", "after-clear-1", 4.05, "firm"]
+    ],
+    "after_doors": [
+      ["Mother", "Come inside. We have rice enough for everyone.", "after-doors-0", 2.89, "look"],
+      ["Hanuman", "There are other families on the road. Leave the lamp where they can see it.", "after-doors-1", 4.49, "look"]
+    ],
+    "after_car": [
+      ["Rama", "Matali, you taught me to read a battle from the height of a chariot. Take my thanks to Indra.", "after-car-0", 5.48, "look"],
+      ["Matali", "I will tell him what I saw. My road leads up from here.", "after-car-1", 3.39, "look"]
+    ],
+    "after_orders": [
+      ["Rama", "Lakshmana, see Vibhishana seated on the throne. Lanka must have a king.", "after-orders-0", 4.27, "look"],
+      ["Lakshmana", "Hanuman, take this golden pot. Bring water from the sea for the installation.", "after-orders-1", 4.6, "firm"]
+    ],
+    "after_shore": [
+      ["Sugriva", "From here you can see the stones we set into the sea.", "after-shore-0", 3.28, "look"],
+      ["Hanuman", "The same water that kept us apart will welcome their king.", "after-shore-1", 3.55, "look"]
+    ],
+    "after_crown": [
+      ["Lakshmana", "Vibhishana, with this water from the sea we welcome you as king of Lanka.", "after-crown-0", 4.38, "firm"],
+      ["Vibhishana", "First open the gates to the families who are still outside. Take food to those whose houses have fallen.", "after-crown-1", 6.08, "look"]
+    ],
+    "after_gifts": [
+      ["Vibhishana", "The people of Lanka have brought fruit and flowers. Please receive their gifts.", "after-gifts-0", 4.71, "look"],
+      ["Rama", "I accept them with gratitude. May they go home in peace.", "after-gifts-1", 3.44, "look"]
+    ],
+    "after_news": [
+      ["Rama", "Hanuman, ask the king’s leave. Go to Sita in the Ashoka grove.", "after-news-0", 3.77, "look"],
+      ["Rama", "Tell her that Lakshmana and I are well. Tell her that Ravana has fallen. Come back with her words.", "after-news-1", 5.75, "look"],
+      ["Hanuman", "My king, may I go to her?", "after-news-2", 1.74, "look"],
+      ["Vibhishana", "Go. The way to the grove is open to you.", "after-news-3", 2.56, "look"]
+    ]
+  },
+  "sources": {
+    "on the field": [
+      "Yuddha 109–111",
+      "Vibhishana approaches his fallen brother. Mandodari’s lament, the women’s grief and Rama ending the enmity are condensed. The scenes never require a right answer."
+    ],
+    "the southward procession": [
+      "Yuddha 111",
+      "Vibhishana leads the covered bier south. The wood, lamps, pyre seen from a distance and water offering stand for the funeral rites."
+    ],
+    "the familiar streets": [
+      "Original connective interlude, following Yuddha 111",
+      "Hanuman helps the families of two Lanka residents. The workshop signs recall the route through the city in Sundara."
+    ],
+    "sea water and the king": [
+      "Yuddha 112",
+      "Matali returns Indra’s chariot. The sea-water errand, installation by Lakshmana, return of the citizens’ gifts and errand to the grove lead into Yuddha 113."
+    ],
+    "index": "https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga112/yuddha_112_prose.htm"
+  }
+}

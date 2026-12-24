@@ -40,6 +40,7 @@ func start_journey(owner_director,id:String) -> void:
 		solved_here.visits[id]={"count":solved_here.history.size(),"choices":chosen.duplicate(true)}
 	var step:=int(saved.get("leg",0)) if resuming else 0
 	while leg<rows.size()-1 and rows[leg].step<step:leg+=1
+	select_goal()
 	props.landscape(self)
 	paths.build(id,layout,7)
 	checkpoint_pos=Vector2(segment.start[0],segment.start[1])
@@ -66,7 +67,16 @@ func start_journey(owner_director,id:String) -> void:
 
 func prepare() -> void:
 	var prior:=build_step
+	var waiting:bool=not ready_to_play
 	super.prepare()
+	if waiting and ready_to_play and area=="khara" and target.task=="wheel" and phase=="roam" and not replay_goal:
+		if chosen.get("broken_bow",false):
+			stage_passage("shattered")
+			line=0
+			line_time=CUES.duration(lines[0])
+			acting.speaker_changed()
+			insert_action(false)
+		elif chosen.get("rearm",false):do_task()
 	if prior==cast.size()+1 and build_step>prior and props.get("shower") and current:
 		current.stream=load("res://audio/kosala-rain.ogg")
 		current.stream.loop=true
@@ -82,7 +92,12 @@ func listen(dt:float) -> void:
 
 func choose_objective(first:=false) -> void:
 	super.choose_objective(first)
-	if area=="panchavati":view.distance=4.853 if target.task=="build" else 3.81
+	if area=="panchavati":
+		view.distance=4.853 if target.task=="build" else 3.81
+		if options.size()==2 and chosen.has("sky_path"):
+			for option in options:
+				if option.route==chosen.sky_path:option.action="Jatayu checked this approach. Follow the "+("banyan stair." if option.route=="Banyan stair" else "shingle.")
+			if not first:message_for("Jatayu saw a dry path at the "+("banyan stair." if chosen.sky_path=="Banyan stair" else "shingle."),4.16)
 	if not first and options.size()==1 and distance>REACH:
 		# The path may double back after an encounter. The first step from
 		# rest should always head for the new objective, even after a retry.
@@ -90,8 +105,44 @@ func choose_objective(first:=false) -> void:
 		hero.rotation.y=yaw
 		view.recenter()
 
+# Keep the same objective number. Both sides of the broken bow have
+# independent checkpoints, including the moment without a weapon.
+func insert_action(skip:bool) -> bool:
+	# A player may skip any of the surrounding lines, but the decision
+	# still belongs to the same saved objective and the same shot.
+	if area in FOREST.AREAS and phase=="scene" and passage in tasks.IN_SCENE and not played_insert:
+		var point:Array=tasks.IN_SCENE[passage]
+		if not skip and line!=point[0]:return false
+		played_insert=true
+		skip_after_insert=skip
+		director.audio.finish_line()
+		if line!=point[0]:
+			line=point[0]
+			line_time=CUES.duration(lines[line])
+			acting.speaker_changed()
+		line_clock=line_time
+		phase="activity"
+		interact_lock=.283
+		tasks.start(point[1])
+		guide.refresh()
+		return true
+	if passage!="shattered":return super.insert_action(skip)
+	if phase!="scene" or played_insert or line!=0:return false
+	played_insert=true
+	skip_after_insert=skip
+	director.audio.finish_line()
+	line_clock=line_time
+	phase="activity"
+	interact_lock=.27
+	chosen.broken_bow=true
+	checkpoint()
+	tasks.start("rearm")
+	guide.refresh()
+	return true
+
 func do_task() -> void:
 	if target.has("choice"):chosen[target.choice]=target.route
+	if target.task=="wheel" and chosen.get("rearm",false):checkpoint()
 	super.do_task()
 
 func roll() -> void:

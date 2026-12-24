@@ -1,0 +1,668 @@
+{
+  "areas": {
+    "pushpaka": {
+      "name": "The flight from Lanka",
+      "map": "vatsa",
+      "dusk": 0.274,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita",
+        "pilot"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The flight from Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Room for everyone",
+          "action": "Bring the company aboard Pushpaka.",
+          "scene": "",
+          "task": "homecoming_departure",
+          "person": "",
+          "verb": "Board",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The line on the water",
+          "action": "Trace the crossing from the island to the far shore.",
+          "scene": "",
+          "task": "homecoming_span",
+          "person": "",
+          "verb": "Look",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The women of Kishkindha",
+          "action": "Bring Pushpaka down to collect Tara and her companions.",
+          "scene": "",
+          "task": "homecoming_kishkindha",
+          "person": "",
+          "verb": "Land",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The bend in the river",
+          "action": "Find the cottage and remember those who helped you.",
+          "scene": "",
+          "task": "homecoming_memories",
+          "person": "",
+          "verb": "Look",
+          "company": [],
+          "step": 40,
+          "direct": true
+        }
+      ],
+      "homecoming": true
+    },
+    "holyroad": {
+      "name": "Fruit out of season",
+      "map": "yamuna",
+      "dusk": 0.343,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita",
+        "bharadvaja"
+      ],
+      "music": "river-road",
+      "start": [
+        27,
+        64,
+        3.141592653589793
+      ],
+      "houses": [],
+      "marks": [
+        [
+          27,
+          64,
+          "Fruit out of season"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 27,
+          "z": 64,
+          "title": "The confluence",
+          "action": "Ask Bharadvaja what has happened to Ayodhya.",
+          "scene": "",
+          "task": "homecoming_blessing",
+          "person": "",
+          "verb": "Greet",
+          "company": [],
+          "step": 50,
+          "direct": true,
+          "film": true
+        },
+        {
+          "x": 7,
+          "z": 66,
+          "title": "The road to the river",
+          "action": "Walk as Sita among the trees along the river.",
+          "scene": "",
+          "task": "homecoming_fruit",
+          "person": "",
+          "verb": "Gather",
+          "company": [],
+          "step": 60,
+          "direct": true
+        },
+        {
+          "x": 7,
+          "z": 66,
+          "title": "The last errand",
+          "action": "Hear what Rama asks of his messenger.",
+          "scene": "",
+          "task": "homecoming_commission",
+          "person": "",
+          "verb": "Listen",
+          "company": [],
+          "step": 70,
+          "direct": true,
+          "film": true
+        }
+      ],
+      "homecoming": true
+    },
+    "messenger": {
+      "name": "An old friend by the Ganga",
+      "map": "ganga",
+      "dusk": 0.223,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "guha",
+        "ferryman",
+        "ascetic"
+      ],
+      "music": "river-road",
+      "start": [
+        -35,
+        56,
+        3.141592653589793
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -35,
+          56,
+          "An old friend by the Ganga"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -35,
+          "z": 56,
+          "title": "Across the river mouths",
+          "action": "Follow the fishing boats to Shringaverapura.",
+          "scene": "",
+          "task": "homecoming_riverflight",
+          "person": "",
+          "verb": "Fly",
+          "company": [],
+          "step": 80,
+          "direct": true
+        },
+        {
+          "x": -23,
+          "z": 31,
+          "title": "A friend at the landing",
+          "action": "Find Guha and tell him who is coming.",
+          "scene": "",
+          "task": "homecoming_ferryman",
+          "person": "",
+          "verb": "Greet",
+          "company": [],
+          "step": 90,
+          "direct": true
+        },
+        {
+          "x": -35,
+          "z": 56,
+          "title": "The path inland",
+          "action": "Give Guha Rama’s message and hear his directions.",
+          "scene": "",
+          "task": "homecoming_guha",
+          "person": "",
+          "verb": "Speak",
+          "company": [],
+          "step": 100,
+          "direct": true,
+          "film": true
+        },
+        {
+          "x": -35,
+          "z": 56,
+          "title": "Smoke above the trees",
+          "action": "Fly ahead and find the village where Bharata lives.",
+          "scene": "",
+          "task": "homecoming_tracks",
+          "person": "",
+          "verb": "Fly",
+          "company": [],
+          "step": 110,
+          "direct": true
+        }
+      ],
+      "homecoming": true
+    },
+    "waitingking": {
+      "name": "Fourteen years at Nandigrama",
+      "map": "saket",
+      "dusk": 0.182,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "bharata",
+        "shatrughna",
+        "sumantra",
+        "ascetic",
+        "potter"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        59,
+        3.141592653589793
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          59,
+          "Fourteen years at Nandigrama"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 59,
+          "title": "An unknown visitor",
+          "action": "Go on foot in a human guise. Listen at the village gate.",
+          "scene": "",
+          "task": "homecoming_disguise",
+          "person": "",
+          "verb": "Walk",
+          "company": [],
+          "step": 120,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 20,
+          "title": "Whose court?",
+          "action": "Look closely at the seat, the petition and the man keeping watch.",
+          "scene": "",
+          "task": "homecoming_watch",
+          "person": "",
+          "verb": "Study",
+          "company": [],
+          "step": 130,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 15,
+          "title": "Rama lives",
+          "action": "Choose the first words Bharata will hear.",
+          "scene": "",
+          "task": "homecoming_greeting",
+          "person": "",
+          "verb": "Speak",
+          "company": [],
+          "step": 140,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 15,
+          "title": "The news from the south",
+          "action": "Tell Bharata how Rama and Sita came through the war.",
+          "scene": "",
+          "task": "homecoming_account",
+          "person": "",
+          "verb": "Tell",
+          "company": [],
+          "step": 150,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 15,
+          "title": "Prepare the road",
+          "action": "Bring the word to Shatrughna and call out the escort.",
+          "scene": "",
+          "task": "homecoming_signal",
+          "person": "",
+          "verb": "Walk",
+          "company": [],
+          "step": 160,
+          "direct": true
+        }
+      ],
+      "homecoming": true
+    },
+    "sandalsback": {
+      "name": "The trust returned",
+      "map": "saket",
+      "dusk": 0.117,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "bharata",
+        "shatrughna",
+        "sumantra",
+        "sita"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        15,
+        3.141592653589793
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          15,
+          "The trust returned"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 15,
+          "title": "The sandals",
+          "action": "Lift the pair from the seat of honour.",
+          "scene": "",
+          "task": "homecoming_pair",
+          "person": "",
+          "verb": "Lift",
+          "company": [],
+          "step": 170,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 13,
+          "title": "A brother’s welcome",
+          "action": "Walk as Bharata with Rama’s sandals to the landing.",
+          "scene": "",
+          "task": "homecoming_bring",
+          "person": "",
+          "verb": "Walk",
+          "company": [],
+          "step": 180,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 54,
+          "title": "A familiar face",
+          "action": "Greet Rama and his companions.",
+          "scene": "",
+          "task": "homecoming_embrace",
+          "person": "",
+          "verb": "Greet",
+          "company": [],
+          "step": 190,
+          "direct": true,
+          "film": true
+        },
+        {
+          "x": 0,
+          "z": 54,
+          "title": "The years of stewardship",
+          "action": "Return Rama’s sandals and the charge of Kosala.",
+          "scene": "",
+          "task": "homecoming_give",
+          "person": "",
+          "verb": "Offer",
+          "company": [],
+          "step": 200,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 54,
+          "title": "To the lord of wealth",
+          "action": "Send Pushpaka back to Kubera.",
+          "scene": "",
+          "task": "homecoming_release",
+          "person": "",
+          "verb": "Release",
+          "company": [],
+          "step": 210,
+          "direct": true
+        }
+      ],
+      "homecoming": true
+    },
+    "homestreet": {
+      "name": "The road through Ayodhya",
+      "map": "kosala",
+      "dusk": 0.126,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita",
+        "potter",
+        "dipika",
+        "ferryman",
+        "warden",
+        "bharata"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        75,
+        3.141592653589793
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          75,
+          "The road through Ayodhya"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 75,
+          "title": "The potters’ cart",
+          "action": "Walk beside Sita. Stop for a lamp or lead on to the crossing.",
+          "scene": "",
+          "task": "homecoming_lamp",
+          "person": "",
+          "verb": "Walk",
+          "company": [],
+          "step": 220,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 24,
+          "title": "The two streets",
+          "action": "Choose a road back through the city.",
+          "scene": "",
+          "task": "homecoming_choice",
+          "person": "",
+          "verb": "Choose",
+          "company": [],
+          "step": 230,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 24,
+          "title": "The old way home",
+          "action": "Visit the stall on your route or continue to the royal avenue.",
+          "scene": "",
+          "task": "homecoming_avenue",
+          "person": "",
+          "verb": "Walk",
+          "company": [],
+          "step": 240,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -24,
+          "title": "Along the avenue",
+          "action": "Lead the procession to the palace steps.",
+          "scene": "",
+          "task": "homecoming_palace",
+          "person": "",
+          "verb": "Walk",
+          "company": [],
+          "step": 250,
+          "direct": true
+        }
+      ],
+      "royal": true,
+      "homecoming": true
+    },
+    "mothers": {
+      "name": "Three mothers",
+      "map": "kosala",
+      "dusk": 0.071,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita",
+        "bharata",
+        "shatrughna",
+        "kaikeyi",
+        "kausalya",
+        "mother"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -65,
+        3.141592653589793
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -65,
+          "Three mothers"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -65,
+          "title": "The threshold",
+          "action": "Enter the hall and greet the mothers together.",
+          "scene": "",
+          "task": "homecoming_threshold",
+          "person": "",
+          "verb": "Enter",
+          "company": [],
+          "step": 260,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -65,
+          "title": "The empty place",
+          "action": "Remember Dasharatha and the years the family spent apart.",
+          "scene": "",
+          "task": "homecoming_return",
+          "person": "",
+          "verb": "Listen",
+          "company": [],
+          "step": 270,
+          "direct": true,
+          "film": true
+        }
+      ],
+      "royal": true,
+      "homecoming": true
+    },
+    "abhisheka": {
+      "name": "The waters of the world",
+      "map": "kosala",
+      "dusk": 0.071,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita",
+        "bharata",
+        "shatrughna",
+        "kaikeyi",
+        "kausalya",
+        "mother",
+        "vasishtha"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -65,
+        3.141592653589793
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -65,
+          "The waters of the world"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -65,
+          "title": "Four seas",
+          "action": "Receive the four vessels and the waters of the rivers.",
+          "scene": "",
+          "task": "homecoming_oceans",
+          "person": "",
+          "verb": "Receive",
+          "company": [],
+          "step": 280,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -65,
+          "title": "The consecration",
+          "action": "Join Sita at the throne. Receive Vasishtha’s blessing.",
+          "scene": "",
+          "task": "homecoming_crown",
+          "person": "",
+          "verb": "Approach",
+          "company": [],
+          "step": 290,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -65,
+          "title": "Sita’s gift",
+          "action": "Bring the pearl necklace to Hanuman.",
+          "scene": "",
+          "task": "homecoming_pearls",
+          "person": "",
+          "verb": "Offer",
+          "company": [],
+          "step": 300,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -65,
+          "title": "Ayodhya",
+          "action": "See the family and the city reunited.",
+          "scene": "",
+          "task": "homecoming_reign",
+          "person": "",
+          "verb": "Continue",
+          "company": [],
+          "step": 310,
+          "direct": true,
+          "film": true
+        }
+      ],
+      "royal": true,
+      "homecoming": true
+    }
+  },
+  "lines": {}
+}

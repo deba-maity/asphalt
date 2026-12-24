@@ -3,7 +3,9 @@ extends RefCounted
 # Never hold the player at a destination to finish an optional exchange.
 # Seconds from one recording's end to the reply. A joke can come
 # straight back, while a hard question takes a breath to answer.
-const MIX_GRACE:=.24
+const ROAD_ALLOWANCE:=.24
+const TIMING=preload("res://mithila/space/promise/speech_timing.gd")
+const LAST_WORD_MARGIN:=.86
 const PAUSES:={
 	"walk_quay":[.31],"walk_flowers":[.21],"walk_summons":[.57],
 	"walk_promise":[.24,.69],"walk_lamp":[.53],"walk_staff":[.28],
@@ -79,7 +81,9 @@ func ready() -> bool:
 		else:
 			var reach:float=4.5 if walk.target.person!="" and walk.target.task=="" else walk.REACH
 			var spare:float=(walk.distance-reach)/walk.hero.SPRINT-length
-			if spare<.0 or (not settled and spare>MIX_GRACE*rows.size()):return false
+			# Preserve room for the final syllables when a busy mixer trails
+			# the scene clock, especially at the banyan and the great tree.
+			if spare<.0 or (not settled and spare>ROAD_ALLOWANCE*rows.size()+LAST_WORD_MARGIN):return false
 	else:
 		var pace:=maxf(1.7,walk.hero.velocity.length())
 		if not settled or walk.distance<walk.REACH+length*pace+2.2:return false
@@ -97,7 +101,7 @@ func stop() -> void:
 
 func set_map(open:bool) -> void:
 	if speaking and walk.director.audio.current_line==clip:
-		walk.director.audio.speech.stream_paused=open
+		walk.director.audio.pause_dialogue(open)
 
 func next() -> void:
 	slot+=1
@@ -130,7 +134,12 @@ func line_complete() -> bool:
 	var playing:bool=sound.current_line==clip and sound.speech.playing
 	var quiet:=not playing and not last_playing
 	last_playing=playing
-	return time>=planned and (quiet or time>=planned+MIX_GRACE)
+	if time<planned:return false
+	if quiet:return true
+	# The final line can drain while control stays live. A real action
+	# always takes the channel at once. There is no reason for a timer
+	# to cut a reply short when the player is still on the road.
+	return slot+1<rows.size() and time>=planned+TIMING.MAX_DRAIN
 
 func tick(dt:float) -> void:
 	if finished or rows.is_empty():return
@@ -141,8 +150,7 @@ func tick(dt:float) -> void:
 		time+=dt
 		if line_complete():next()
 		if not speaking:return
-	var player=walk.director.audio.speech
-	var at:float=player.get_playback_position() if player.playing else time
+	var at:float=walk.director.audio.dialogue_seconds(time)
 	var source:String=rows[slot][0].to_lower()
 	for actor in speakers:
 		# Every listener hears this recording. Only the speaker gets

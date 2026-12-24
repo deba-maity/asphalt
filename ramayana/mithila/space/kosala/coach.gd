@@ -257,9 +257,9 @@ func hitch(active:float) -> void:
 			strap(traces,guide_point,bar,.021,.083-.069*active,.014*s,4)
 	traces.surface_end()
 
-func guide(w,lean:float,dt:float) -> void:
+func guide(w,lean:float,dt:float,driver_id:="sumantra") -> void:
 	rider_shadows(w)
-	var driver=w.view.actors.sumantra
+	var driver=w.view.actors[driver_id]
 	harness.show()
 	tension=lerpf(tension,lean,1.-exp(-dt*9.))
 	reins.clear_surfaces()
@@ -271,6 +271,9 @@ func guide(w,lean:float,dt:float) -> void:
 		var palm:Vector3=driver.to_global(shoulder+Vector3(-side*.061,-.223+.016*sin(clock*3.6+side),.366+tension*side*.42))
 		var towards:Vector3=cart.global_basis.x*(-side)
 		var facing:Vector3=cart.global_basis.z+Vector3.UP*.18
+		if driver_id!="sumantra":
+			# Keep the reins within this driver's own reach at full lock.
+			palm+=w.props.hands.slot(driver,k==1).correction(palm,towards,facing)
 		var residual:float=w.props.hands.touch(driver,k==1,palm,towards,facing,1.,.77)
 		contact=maxf(contact,residual)
 		var a:=cart.to_local(driver.palm(k==1))

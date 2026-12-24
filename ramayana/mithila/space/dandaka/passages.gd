@@ -1,6 +1,7 @@
 extends RefCounted
 # Physical transitions between free movement and combat. All props live
 # beneath one shot root so Skip cannot leave a weapon on the next set.
+const GROUND=preload("res://mithila/space/dandaka/ground_pin.gd")
 const SCENES:=["oldfire","boonv","releasev","scars","appeal","secondappeal","three","onfoot","quiet"]
 const ARROW=preload("res://scripts/arrow.gd")
 const WEAPON=preload("res://mithila/space/dandaka/combatant.gd")
@@ -156,10 +157,15 @@ func thorns(i:int,f:float) -> void:
 
 func burial(i:int,f:float) -> void:
 	var depth:=smoothstep(.0,.736,f) if i==2 else 1. if i>=3 else .0
-	place(enemy,Vector3(-1.621,.539-1.6*depth,.0),.0)
-	enemy.rotation.z=-1.474
-	place(hero,Vector3(1.441,.0,1.567),3.08)
-	place(company.lakshmana,Vector3(-1.501,.0,-1.346),.127)
+	var release:=smoothstep(.49,.961,f) if i==1 else 1. if i>=2 else .0
+	place(enemy,GROUND.GIANT-Vector3.UP*1.6*depth,.0)
+	enemy.rotation.z=GROUND.TURN
+	place(hero,GROUND.RAMA.lerp(Vector3(1.441,.0,1.567),release),PI)
+	place(company.lakshmana,GROUND.BROTHER.lerp(Vector3(-1.501,.0,-1.346),release),.127)
+	if release<1.:
+		var foot:=GROUND.wrist(w,center,enemy,1.-release)
+		GROUND.stand(w,center,hero,foot,1.-release)
+		w.props.family.body(company.lakshmana).lower(.47*(1.-release),.357,false,false)
 	place(company.prince,Vector3(.0,-.319*(1.-smoothstep(.0,.213,f)),.0),.326)
 	earth.position.y=-.64+.596*depth
 	earth.visible=i>=2

@@ -5,6 +5,7 @@ extends RefCounted
 var trial:=preload("res://mithila/space/promise/trial_motion.gd").new()
 const BONES:=["spine_01","spine_02","neck_01","clavicle_l","clavicle_r","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r"]
 const STEP_SECONDS:=.49
+const BRACE_SECONDS:=.43
 var rig:Skeleton3D
 var ids:=PackedInt32Array()
 var parents:=PackedInt32Array()
@@ -58,11 +59,56 @@ func sample(body,dt:float,time:float,focus:Vector3)->void:
 		last_shot=-1.
 		elevation=.0
 		opening=.0
+	if body.mobility.airborne:
+		vault(body)
+		return
 	if body.rolling and body.short_step:
 		sidestep(body)
+	elif body.brace_until>time:
+		# Feet stay planted. A checked step gives no dodge or invulnerability.
+		begin()
+		var p:float=clampf(1.-(body.brace_until-time)/BRACE_SECONDS,.0,1.)
+		var load:=smoothstep(.0,.29,p)*(1.-smoothstep(.46,1.,p))
+		turn(0,.16*load,.13*load,.0)
+		turn(1,.11*load,.19*load,.0)
+		turn(2,-.11*load,-.32*load,.0)
+		turn(5,-.41*load,.0,.26*load)
+		turn(7,-.65*load,.0,.16*load)
+		turn(8,-.36*load,.0,.0)
+		transfer(body,Vector3.DOWN*(.129*load))
 	elif body.motion=="range/Shoot":
 		last_shot=stamp
 		shoot(dt,time,focus)
+	if body.mobility.low>.0:
+		if not loaded:begin()
+		var low:float=body.mobility.low
+		turn(0,.33*low,.0,.0)
+		turn(1,.152*low,.0,.0)
+		turn(2,-.375*low,.0,.0)
+		if legs.is_empty():transfer(body,Vector3(.0,-body.mobility.RISE*low,-.093*low))
+
+func vault(body) -> void:
+	begin()
+	var motion=body.mobility
+	var t:float=motion.stride()
+	var lift:=sin(PI*t)
+	var crouch:float=motion.compression()
+	var tilt:=.217*lift+crouch*1.14
+	turn(0,tilt,.0,.051*lift)
+	turn(1,.67*tilt,.0,.0)
+	turn(2,-tilt,.0,.0)
+	turn(5,-.49*lift,.0,.37*lift)
+	turn(6,.34*lift,.0,-.51*lift)
+	turn(7,-.42*lift,.0,.0)
+	if crouch>.0:transfer(body,Vector3.DOWN*crouch)
+	else:
+		hip_origin=rig.get_bone_pose_position(hip)
+		for i in joints.size():legs.append(rig.get_bone_pose_rotation(joints[i]))
+		for side in 2:
+			var rear:bool=side==motion.foot
+			var pull:float=(.23 if rear else .39)*lift
+			var reach:float=(-.183 if rear else .164)*lift
+			body.feet.translate_sole(side,rig.global_basis*Vector3(.0,pull,reach))
 
 func shoot(dt:float,time:float,focus:Vector3)->void:
 	begin()

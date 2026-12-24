@@ -1,0 +1,345 @@
+{
+  "areas": {
+    "secondcall": {
+      "name": "The physician’s charge",
+      "map": "vatsa",
+      "dusk": 0.65,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The physician’s charge"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The path remembered",
+          "action": "Choose the fastest opening through the storm",
+          "scene": "",
+          "task": "secondflight_leap",
+          "person": "",
+          "verb": "Choose",
+          "company": [],
+          "step": 10,
+          "direct": true,
+          "script": "summit"
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The rising squall",
+          "action": "Climb the storm through shifting openings",
+          "scene": "",
+          "task": "secondflight_squall",
+          "person": "",
+          "verb": "Leap",
+          "company": [],
+          "step": 20,
+          "direct": true,
+          "script": "summit"
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ]
+    },
+    "highstorm": {
+      "name": "Cloud over the passes",
+      "map": "ridge",
+      "dusk": 0.64,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        26,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          26,
+          "Cloud over the passes"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 26,
+          "title": "The storm front",
+          "action": "Cross between the moving banks of cloud",
+          "scene": "",
+          "task": "secondflight_storm",
+          "person": "",
+          "verb": "Fly",
+          "company": [],
+          "step": 30,
+          "direct": true,
+          "script": "summit"
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "The hidden peaks",
+          "action": "Recover the direction of the mountain from its outline",
+          "scene": "",
+          "task": "secondflight_remember",
+          "person": "",
+          "verb": "Look",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "script": "summit"
+        }
+      ],
+      "clearings": [
+        [
+          -22,
+          10,
+          44,
+          34
+        ]
+      ]
+    },
+    "herbcrest": {
+      "name": "The second ascent",
+      "map": "ridge",
+      "dusk": 0.64,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        26,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          26,
+          "The second ascent"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 26,
+          "title": "Where the mountain settled",
+          "action": "Find a path over the fractured ledges",
+          "scene": "",
+          "task": "secondflight_ridge",
+          "person": "",
+          "verb": "Climb",
+          "company": [],
+          "step": 50,
+          "direct": true,
+          "script": "summit"
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "A thousand leaves",
+          "action": "Search for the four herbs named by Sushena",
+          "scene": "",
+          "task": "secondflight_doubt",
+          "person": "",
+          "verb": "Examine",
+          "company": [],
+          "step": 60,
+          "direct": true,
+          "script": "summit"
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "Three pulls",
+          "action": "Grip the whole summit and loosen it in three pulls",
+          "scene": "",
+          "task": "secondflight_shake",
+          "person": "",
+          "verb": "Pull",
+          "company": [],
+          "step": 70,
+          "direct": true,
+          "script": "summit"
+        }
+      ],
+      "clearings": [
+        [
+          -22,
+          10,
+          44,
+          34
+        ]
+      ]
+    },
+    "homebeacons": {
+      "name": "Voices from below",
+      "map": "ridge",
+      "dusk": 0.43,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        26,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          26,
+          "Voices from below"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": 26,
+          "title": "The way home",
+          "action": "Carry the peak towards the answering calls",
+          "scene": "",
+          "task": "secondflight_voices",
+          "person": "",
+          "verb": "Fly",
+          "company": [],
+          "step": 80,
+          "direct": true,
+          "script": "summit"
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "Below the cloud bank",
+          "action": "Keep the camp signals in sight through the mist",
+          "scene": "",
+          "task": "secondflight_cloud",
+          "person": "",
+          "verb": "Turn",
+          "company": [],
+          "step": 90,
+          "direct": true,
+          "script": "summit"
+        },
+        {
+          "x": 0,
+          "z": 26,
+          "title": "Find Sushena",
+          "action": "Set down the peak at the physician’s signal",
+          "scene": "",
+          "task": "secondflight_landing",
+          "person": "",
+          "verb": "Land",
+          "company": [],
+          "step": 100,
+          "direct": true,
+          "script": "summit"
+        }
+      ],
+      "clearings": [
+        [
+          -22,
+          10,
+          44,
+          34
+        ]
+      ]
+    },
+    "returningbreath": {
+      "name": "The breath returns",
+      "map": "vatsa",
+      "dusk": 0.35,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot"
+      ],
+      "music": "river-road",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The breath returns"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The physician’s hands",
+          "action": "Bring Sushena to the mountain",
+          "scene": "",
+          "task": "secondflight_healer",
+          "person": "",
+          "verb": "Guide",
+          "company": [],
+          "step": 110,
+          "direct": true,
+          "script": "summit"
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Open your eyes",
+          "action": "Stay with the brothers as Lakshmana revives",
+          "scene": "",
+          "task": "secondflight_awake",
+          "person": "",
+          "verb": "Next",
+          "company": [],
+          "step": 120,
+          "direct": true,
+          "script": "summit"
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          84
+        ]
+      ]
+    }
+  },
+  "lines": {}
+}

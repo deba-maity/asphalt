@@ -198,6 +198,9 @@ func begin_shot() -> void:
 		for id: String in cast:
 			before[id]=cast[id].transform
 			showing(id,id in principal)
+		if walk.target.scene=="blue":
+			walk.stitch.open(self)
+			return
 	else:
 		if "rama" not in principal: principal.append("rama")
 		principal.erase("rama")
@@ -260,7 +263,12 @@ func begin_shot() -> void:
 	arrival=0.
 
 func end_shot() -> void:
+	var stitching:bool=walk.target.scene=="blue"
+	if stitching:walk.stitch.finish(self)
 	portrait.plane.hide()
+	if view.picture.material is ShaderMaterial:
+		(view.picture.material as ShaderMaterial).set_shader_parameter("sita_portrait",0)
+	if portrait.glass:portrait.glass.set_shader_parameter("palace_portrait",false)
 	if brothers or walk.target.scene=="city":
 		hero.rotation.y=arrival_yaw
 		brothers=false
@@ -274,6 +282,7 @@ func end_shot() -> void:
 	view.pitch=.19
 	view.distance=3.81
 	view.yaw=wrapf(hero.rotation.y+PI,-PI,PI)
+	if stitching:walk.stitch.across(walk,.0)
 
 func speaker_changed() -> void:
 	sita_memory=false
@@ -326,6 +335,9 @@ func clear_portrait(focus:Vector3,eye:Vector3,both:bool) -> float:
 	return best
 
 func frame_scene(dt: float) -> void:
+	if walk.target.scene=="blue":
+		walk.stitch.frame(self,dt)
+		return
 	var subject=cast[speech]
 	var listener=cast[partner]
 	var h: Vector3=subject.position
@@ -390,13 +402,9 @@ func frame_scene(dt: float) -> void:
 		eye=h+across*(.892-.121*push)+gaze*(1.74-.41*push)+Vector3.UP*(height+.039-.043*push)
 		fov=lerpf(32.4 if answer else 29.3,25.6,push)
 		if sita_memory:
-			# After the two-shot, stay on Janaka's side of the garden.
-			# Settle at eye height as she recalls finding the court by ear.
-			var recall:=smoothstep(1.94,3.91,walk.line_clock)
-			focus=h+Vector3.UP*(height-.061)+.119*gaze-.041*across
-			eye=h+across*(.598-.052*recall)+gaze*(1.371-.077*recall)
-			eye+=Vector3.UP*(height+.021-.01*recall)
-			fov=20.9
+			focus=h+Vector3.UP*(height-.073)+.211*gaze-.049*across
+			eye=h+across*(.538-.09*push)+gaze*(1.766-.386*push)+Vector3.UP*(height+.106-.048*push)
+			fov=17.25
 	elif brothers and walk.line==0 and walk.target.scene in ["pool","drums","evening","sun","stones","gates"]:
 		# After the two-shot at the ford the brothers already have their
 		# places on screen. Hold this side of the line through the reply.
@@ -464,9 +472,13 @@ func frame_scene(dt: float) -> void:
 		var rack:=smoothstep(.0,.38,walk.line_clock) if walk.line==0 else 1.
 		frame_width=rack*(.919 if fov>30. else 1.126)
 	portrait.rack(view,subject.eye_position(),frame_width)
+	if view.picture.material is ShaderMaterial:
+		(view.picture.material as ShaderMaterial).set_shader_parameter("sita_portrait",3 if sita_memory and speech=="sita" else 0)
+	if portrait.glass:portrait.glass.set_shader_parameter("palace_portrait",sita_memory and speech=="sita")
 	camera_change=false
 
 func follow_mark(index: int) -> Vector3:
+	if walk.area=="ford" and walk.crossing_party.active:return walk.crossing_party.partner
 	var route: PackedVector3Array=walk.footpath
 	var at: Vector3=hero.position
 	var heading: Vector3=hero.global_basis.z.normalized()
@@ -510,7 +522,9 @@ func update(dt: float,initial:=false) -> void:
 	if walk.phase=="scene":
 		while_speaking(dt)
 		return
+	if walk.area=="court":walk.stitch.on_bank(self,dt)
 	for id: String in cast:
+		if walk.area=="court" and id in ["sita","janaka","vishvamitra"]:continue
 		if id==view.lead:
 			if initial: hero.walk(Vector3.ZERO,0.,walk.paths.LIMITS,0.)
 			continue
@@ -593,11 +607,13 @@ func move_clear(person,axis: Vector3,amount: float) -> float:
 	return clampf((next-old).dot(axis),.0,amount)
 
 func while_speaking(dt: float) -> void:
+	if walk.target.scene=="blue":
+		walk.stitch.act(self,dt)
+		return
 	arrival+=dt
 	var data: Array=walk.lines[walk.line]
 	var voice: Dictionary=walk.director.audio.performances.get(data[2],{})
-	var player: AudioStreamPlayer=walk.director.audio.speech
-	var speech_at: float=player.get_playback_position() if player.playing else walk.line_clock
+	var speech_at: float=walk.director.audio.dialogue_seconds(walk.line_clock)
 	for id: String in cast:
 		var person=cast[id]
 		if not person.visible: continue

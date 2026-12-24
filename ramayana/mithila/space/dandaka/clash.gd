@@ -37,6 +37,9 @@ var cue:=false
 var cycle_start:=Vector3.ZERO
 var follows:=false
 var saved_guard:=Vector3.ZERO
+var rim:MeshInstance3D
+var lane:=1.
+var passed:=false
 
 func setup(a) -> void:
 	w=a.w
@@ -54,6 +57,13 @@ func setup(a) -> void:
 			hand.build(w,who,"blade",a.enemy.stage)
 			weapons.append(hand)
 	else:
+		# The rim rolls into the lane from which the chariot was stopped.
+		# Old checkpoints without this choice keep their original approach.
+		if w.chosen.has("wheel_line"):
+			lane=1. if w.chosen.wheel_line=="right" else -1.
+			rim=w.props.part("wheel",a.enemy.stage,Vector3(1.109*lane,.759,-3.991),1.596,false)
+			rim.material_override=preload("res://mithila/space/kosala/coach.gd").new().finish(w.props,2)
+			rim.rotation.z=.327
 		bolt=ARROW.new()
 		w.district.root.add_child(bolt)
 		bolt.get_child(0).material_override=w.props.shafts
@@ -85,7 +95,8 @@ func reset(a) -> void:
 	risk=1.52 if giant else 1.256
 	timer_flash=-1.
 	flash.hide()
-	actor.position=a.base+Vector3(1.471,.0,-7.123)
+	actor.position=a.base+Vector3(1.471*lane,.0,-7.123)
+	passed=false
 	actor.rotation=Vector3.ZERO
 	aim=w.hero.position
 	target=actor.position+Vector3.UP*1.28
@@ -108,7 +119,9 @@ func prompt() -> String:
 	return "Parry" if giant else "Slip inside"
 
 func advice(a) -> String:
-	if phase=="closing":return "Face his charge. Keep space to roll or parry." if giant else "Watch the iron bar. Get under the swing or roll away."
+	if phase=="closing":
+		if rim and not passed:return "He must pass the wheel. Watch his left." if lane<.0 else "He must pass the wheel. Watch his right."
+		return "Face his charge. Keep space to roll or parry." if giant else "Watch the iron bar. Get under the swing or roll away."
 	if phase=="windup":
 		if guard():return "Parry now or roll past his hand." if giant else "Slip inside the swing now or roll clear."
 		return "Watch his right hand." if giant and side<.0 else "Watch his left hand." if giant else "Wait for the heavy swing."
@@ -174,16 +187,23 @@ func sparks(dt:float) -> void:
 		mm.set_instance_transform(j,Transform3D(Basis.IDENTITY,p))
 		mm.set_instance_custom_data(j,Color(.88 if j==0 else .127,j*2.397,(1.-t)*.976,.0))
 
+func avoid(body:Node3D) -> void:
+	if not rim:return
+	var center:=rim.global_position
+	center.y=body.position.y
+	var d:=body.position-center
+	if d.length()>=1.011:return
+	if d.length()<.001:d=Vector3.RIGHT*-lane
+	body.position=center+d.normalized()*1.011
+
 func movement(a,dt:float) -> void:
 	var hero=w.hero
 	var free:=phase in ["closing","windup","open","recover"]
 	var desired:=Vector3(a.input.x,.0,a.input.y)*4.03
 	if not free or hero.rolling:desired=Vector3.ZERO
 	if hero.rolling or free:hero.walk(desired,dt,w.paths.LIMITS,w.clock)
-	var local:Vector3=hero.position-a.base
-	local.x=clampf(local.x,-5.,5.)
-	local.z=clampf(local.z,-5.2,1.67)
-	hero.position=a.base+local
+	a.keep_ground()
+	avoid(hero)
 	if hero.rolling:return
 	# Prevent either actor's feet crossing into the other's torso.
 	var gap:Vector3=hero.position-actor.position
@@ -191,15 +211,25 @@ func movement(a,dt:float) -> void:
 	if gap.length()<size:
 		if gap.length()<.1:gap=Vector3.BACK
 		hero.position=actor.position+gap.normalized()*size
+		a.keep_ground()
 
 func advance(a,dt:float) -> void:
-	timer+=dt
+	timer+=a.warning(dt,attack) if phase=="windup" else dt
 	var who=w.hero
 	var diff:Vector3=who.position-actor.position
 	if phase=="closing":
 		var pace:=2.117 if giant else 2.71
 		var travel:=maxf(.0,diff.length()-reach)
-		actor.position+=diff.normalized()*minf(travel,dt*pace)
+		var step:=diff
+		if rim and not passed:
+			var bend:Vector3=a.base+Vector3(-.411*lane,.0,-4.319)
+			if actor.position.distance_to(bend)<.12 or actor.position.z>=bend.z or travel<=.21:
+				passed=true
+			else:
+				step=bend-actor.position
+				travel=step.length()
+		actor.position+=step.normalized()*minf(travel,dt*pace)
+		avoid(actor)
 		if travel<.11:
 			phase="windup"
 			cycle_start=actor.position
@@ -215,6 +245,7 @@ func advance(a,dt:float) -> void:
 		var closing:Vector3=aim-cycle_start
 		var charge:float=maxf(.0,closing.length()-reach*.584)
 		actor.position=cycle_start+closing.normalized()*charge*smoothstep(.44,.821,attack)
+		avoid(actor)
 		if attack>.443 and not cue:
 			w.impact("swing",-8.,.68 if giant else .873)
 			cue=true

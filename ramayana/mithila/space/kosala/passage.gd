@@ -29,12 +29,19 @@ var elevation:=.0
 var since_look:=.0
 var bank:=.0
 var driving_time:=.0
+var held:=.0
+var cool:=.0
+var narrows:=false
 
 func start(owner_walk,which:String) -> void:
 	w=owner_walk
 	mode=which
 	wet=mode in ["boat","raft","barge"]
 	var data:Array=w.layout.course if wet else w.tracks[mode]
+	held=.0
+	cool=.0
+	narrows=mode=="raft" and w.chosen.get("yamuna_channel","")=="narrows"
+	if narrows:data=preload("res://mithila/space/kosala/riverwork.gd").SHORT
 	path.clear()
 	for p in data:path.append(Vector2(p[0],p[1]))
 	carrier=w.props.boat if wet or mode=="haul" else w.props.coach.cart
@@ -105,6 +112,7 @@ func warn(reason:String) -> void:
 	fade=1.5
 
 func restart() -> void:
+	held=.0
 	if w.props.camp and not wet and mode!="haul":w.props.camp.marks.break_trail()
 	index=maxi(1,furthest+1)
 	pilot=path[index-1]
@@ -116,6 +124,17 @@ func restart() -> void:
 	warn("Back on course")
 	place(.0,true)
 
+func brace() -> void:
+	if mode!="raft" or cool>.0 or w.props.crew.praying:return
+	held=2.42
+	cool=4.817
+	speed*=.362
+	for i in 2:
+		var blade:Node3D=w.props.crew.oars[i]
+		var point:=blade.to_global(Vector3(.0,-1.89,.0))
+		w.props.ripples.splash(point,-carrier.basis.z*1.46,.968,9)
+	w.foley.stroke(.76)
+
 func steer(input:Vector2,dt:float) -> bool:
 	control=input
 	var desired:=-input.y
@@ -125,6 +144,9 @@ func steer(input:Vector2,dt:float) -> bool:
 	var turn:=1.49 if wet else 1.24 if mode=="haul" else 1.72
 	var throttle:=desired*maximum*(.47 if desired<0. else 1.)
 	var momentum:=(1.41 if wet else 3.85) if desired>=.0 else 5.1
+	if paddling and held>.0:
+		throttle*=.45
+		turn*=1.412
 	if mode=="haul":momentum=1.717
 	var old:=speed
 	rudder=lerpf(rudder,-input.x,1.-exp(-dt*(5.8 if wet else 8.4)))
@@ -137,6 +159,10 @@ func steer(input:Vector2,dt:float) -> bool:
 		var deep:=1.-smoothstep(17.,27.,absf(pilot.y))
 		var reach:=.59+.44*sin(pilot.y*.26+float(index)*.23)
 		current=Vector2(reach*(1. if paddling else -.68),.13*cos(.33*pilot.x))*deep
+		if narrows:
+			var rapid:=1.-smoothstep(1.63,6.83,absf(pilot.y+3.47))
+			current+=Vector2(.514*rapid,-.29*rapid)
+		if paddling and held>.0:current*=.071
 	if mode=="barge":
 		var deep:=1.-smoothstep(6.,13.,absf(pilot.y+65.))
 		current=Vector2(-.823,.181*sin(.393*pilot.x))*deep
@@ -190,6 +216,8 @@ func steer(input:Vector2,dt:float) -> bool:
 
 func tick(dt:float,input:Vector2) -> bool:
 	fade-=dt
+	held=maxf(.0,held-dt)
+	cool=maxf(.0,cool-dt)
 	elapsed+=dt
 	var arrived:=steer(input,dt)
 	place(dt,false)
@@ -265,8 +293,8 @@ func chase(dt:float,snap:bool,ahead:Vector3) -> void:
 	# Track over a rear wheel. At a bend ease towards its outside edge.
 	since_look+=dt
 	if absf(speed)>.8:driving_time+=dt
-	var along:=float(Input.is_physical_key_pressed(KEY_L))-float(Input.is_physical_key_pressed(KEY_J))
-	var high:=float(Input.is_physical_key_pressed(KEY_K))-float(Input.is_physical_key_pressed(KEY_I))
+	var along:=float(w.director.profile.held(KEY_L))-float(w.director.profile.held(KEY_J))
+	var high:=float(w.director.profile.held(KEY_K))-float(w.director.profile.held(KEY_I))
 	if Input.get_connected_joypads().size()>0:
 		var pad:=Input.get_connected_joypads()[0]
 		var stick:=Vector2(Input.get_joy_axis(pad,JOY_AXIS_RIGHT_X),Input.get_joy_axis(pad,JOY_AXIS_RIGHT_Y))
@@ -303,6 +331,7 @@ func chase(dt:float,snap:bool,ahead:Vector3) -> void:
 	w.view.frame(eye,focus,47.6 if wet else 48.4,dt,snap,false)
 
 func end() -> void:
+	if mode in ["haul","raft"]:w.chosen.erase("riverwork")
 	if mode=="haul":w.props.builder.arrive()
 	if mode in ["barge","wagon"]:
 		w.chosen.supply=mode

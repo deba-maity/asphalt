@@ -1,0 +1,265 @@
+{
+  "areas": {
+    "sampati": {
+      "name": "The vulture on the cliff",
+      "map": "ridge",
+      "start": [
+        -25,
+        35,
+        0
+      ],
+      "lead": "mother",
+      "music": "",
+      "dusk": 0.337,
+      "cast": [
+        "mother"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -25,
+          35,
+          "Cliff"
+        ],
+        [
+          -29,
+          41,
+          "Water"
+        ],
+        [
+          -37,
+          37,
+          "Mahendra"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -25,
+          "z": 35,
+          "title": "A name on the wind",
+          "action": "Hear the watcher on the cliff",
+          "verb": "Listen",
+          "task": "sampati_brother",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "company": [],
+          "passage": "vi_brother",
+          "step": 10
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "News of Jatayu",
+          "action": "Choose how to tell his brother",
+          "verb": "Answer",
+          "task": "sampati_word",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "The last flight",
+          "action": "Tell Sampati about Jatayu",
+          "verb": "Tell him",
+          "task": "sampati_memory",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "company": [],
+          "passage": "vi_laststand",
+          "step": 30
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "The race to the sun",
+          "action": "Hear why Sampati can no longer fly",
+          "verb": "Listen",
+          "task": "sampati_sun",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "company": [],
+          "passage": "vi_burntwings",
+          "step": 40
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "Two young wings",
+          "action": "Ride the currents beside Jatayu as the young Sampati",
+          "verb": "Continue",
+          "task": "sampati_race",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 42,
+          "script": "sampati_sunward"
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "A shadow for Jatayu",
+          "action": "Keep your brother in the shade of your wings",
+          "verb": "Continue",
+          "task": "sampati_shade",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 44,
+          "script": "sampati_sunward"
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "A way down",
+          "action": "Choose and clear a path to the edge of the sea",
+          "verb": "Continue",
+          "task": "sampati_margin",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 48,
+          "script": "sampati_coast"
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "Down to the tide",
+          "action": "Guide the party to the water with Sampati",
+          "verb": "Lift",
+          "task": "sampati_carry",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 50
+        },
+        {
+          "x": -29,
+          "z": 41,
+          "title": "A brother’s offering",
+          "action": "Bring Sampati water for Jatayu",
+          "verb": "Continue",
+          "task": "sampati_water",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 55,
+          "script": "sampati_coast"
+        },
+        {
+          "x": -29,
+          "z": 41,
+          "title": "The far shore",
+          "action": "Ask what he saw",
+          "verb": "Listen",
+          "task": "sampati_news",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "company": [],
+          "passage": "vi_vision",
+          "step": 60
+        },
+        {
+          "x": -29,
+          "z": 41,
+          "title": "A vulture’s sight",
+          "action": "Look across the water as Sampati",
+          "verb": "Focus",
+          "task": "sampati_sight",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 70
+        },
+        {
+          "x": -37,
+          "z": 37,
+          "title": "Wings restored",
+          "action": "Hear the news that changes the search",
+          "verb": "Listen",
+          "task": "sampati_wings",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "company": [],
+          "passage": "vi_address",
+          "hide_end": true,
+          "step": 80
+        }
+      ],
+      "clearings": [
+        [
+          -45,
+          19,
+          33,
+          26
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "vi_brother": [
+      ["Sampati", "Who said Jatayu? Come here. I cannot fly down to you.", "vi-vi_brother-0", 3.75, "warn"],
+      ["Angada", "A vulture on the cliff. He has been watching us since we came ashore.", "vi-vi_brother-1", 4.75, "look"],
+      ["Sampati", "Once I could have crossed this sea between two meals. Now I wait for whatever comes my way.", "vi-vi_brother-2", 6.13, "grief"],
+      ["Hanuman", "How do you know Jatayu?", "vi-vi_brother-3", 2.04, "ask"],
+      ["Sampati", "He was my younger brother. Tell me where he is.", "vi-vi_brother-4", 3.38, "grief"]
+    ],
+    "vi_laststand": [
+      ["Hanuman", "There was a chariot in the sky. Your brother saw Sita in it and went up alone.", "vi-vi_laststand-0", 5.32, "look"],
+      ["Hanuman", "He broke the bow of Ravana. He broke his chariot. Ravana struck him down.", "vi-vi_laststand-1", 5, "grief"],
+      ["Sampati", "As a boy he always flew straight into danger.", "vi-vi_laststand-2", 3.25, "grief"]
+    ],
+    "vi_lastwater": [
+      ["Angada", "He held on until Rama came. He named the man who took Sita. Then he died.", "vi-vi_lastwater-0", 5, "grief"],
+      ["Angada", "Rama carried him to the fire and offered water for him as a son would for his father.", "vi-vi_lastwater-1", 5.75, "look"],
+      ["Sampati", "My little brother. How many years since I last saw him?", "vi-vi_lastwater-2", 3.88, "grief"]
+    ],
+    "vi_burntwings": [
+      ["Sampati", "We were young. We raced each other up towards the sun.", "vi-vi_burntwings-0", 3.82, "look"],
+      ["Sampati", "The light blinded him. I spread my wings above him. The heat burned them away.", "vi-vi_burntwings-1", 5.32, "grief"],
+      ["Sampati", "Set me down by the sea. Let me offer him water.", "vi-vi_burntwings-2", 3.38, "ask"]
+    ],
+    "vi_vision": [
+      ["Sampati", "A woman passed this coast in the arms of Ravana. She was calling out for Rama.", "vi-vi_vision-0", 5.32, "firm"],
+      ["Sampati", "Beyond the sea, on a mountain with three peaks, stands his city. I can look that far.", "vi-vi_vision-1", 5.75, "look"]
+    ],
+    "vi_address": [
+      ["Sampati", "Lanka. A hundred yojanas across the sea. I see a walled grove, and guards.", "vi-vi_address-0", 5.07, "firm"],
+      ["Sampati", "Sita is alive.", "vi-vi_address-1", 3.18, "vow"],
+      ["Hanuman", "Angada, you can go home with an answer.", "vi-vi_address-2", 2.88, "welcome"],
+      ["Angada", "We will go home when we have her own words.", "vi-vi_address-3", 3.13, "resolve"],
+      ["Sampati", "Nishakara told me this would happen. That one day I would help Rama’s messengers.", "vi-vi_address-4", 5.5, "look"],
+      ["Sampati", "Look! The feathers have grown back.", "vi-vi_address-5", 3.5, "welcome"],
+      ["Jambavan", "To Mahendra. From there we can see how far we must leap.", "vi-vi_address-6", 3.94, "firm"]
+    ]
+  },
+  "sources": {
+    "race shade": [
+      "Kishkindha, the account of Sampati and Jatayu",
+      "The air currents, manoeuvres and shadow indicator are invented play within Sampati’s memory of protecting his younger brother."
+    ],
+    "margin carry water": [
+      "Sampati’s account to the search party",
+      "The beach, the bough and the marks in the sand are invented. Both routes carry Sampati to the sea for Jatayu’s offering."
+    ]
+  }
+}

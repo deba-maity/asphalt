@@ -61,9 +61,9 @@ stops(
     stop(-6, 53, "Sharabhanga", "Find the sage by his fire", "oldfire", person="valmiki"),
     stop(35, 21, "Abandoned field", "Speak to the woman at the field", "fields", person="potter"),
     stop(-36, 19, "The fig tree", "Help Mala find her brother", task="bough", after="brotherv", person="pilot", company="lakshmana sita potter", verb="Cast a rope"),
-    stop(-35, -16, "Sutikshna’s grove", "Lead the family to safety", "grovev", person="bharadvaja", company="lakshmana sita potter pilot"),
+    stop(-35, -16, "Sutikshna’s grove", "Lead the family to safety", "grovev", "watchroad", person="bharadvaja", company="lakshmana sita potter pilot"),
     stop(20, -46, "The sword", "Hear Sita by the stream", "warning", talk="walk_stones", person="sita"),
-    stop(30, 3, "Seasons", "Return to the hermitage paths", "walkingyears", verb="Go on"),
+    stop(30, 3, "Seasons", "Return to the hermitage paths", "walkingyears", "harvest", verb="Go on"),
     stop(0, 34, "A sound of hooves", "Find the source of the hoofbeats", "hooves", "antlers", after="escapehorn", verb="Look closer"),
 )
 # Steps 55 and 57 leave both the warning and the later seasons loadable from old saves.

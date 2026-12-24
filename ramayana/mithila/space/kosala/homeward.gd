@@ -1,6 +1,7 @@
 extends RefCounted
 # The same street, household and offering the player knew as Rama. One
 # surviving light leads the two younger brothers through a changed city.
+const LAMP=preload("res://mithila/space/kosala/lamplight.gd")
 const BOYS:=["bharata","shatrughna"]
 const AT:=Vector3(164.,.0,.0)
 const TABLE:=AT+Vector3(.0,.0,.681)
@@ -19,19 +20,7 @@ var age:=.0
 func build(journey) -> void:
 	w=journey
 	var p=w.props
-	lamp=p.part("dipika",p.root)
-	var light:=MeshInstance3D.new()
-	var mesh:=QuadMesh.new()
-	mesh.size=Vector2.ONE*.741
-	light.mesh=mesh
-	light.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	light.position=Vector3(.0,.136,.186)
-	var halo:=ShaderMaterial.new()
-	halo.shader=preload("res://mithila/space/kosala/wick.gdshader")
-	halo.set_shader_parameter("strength",1.51)
-	light.material_override=halo
-	lamp.add_child(light)
-	lamp.hide()
+	lamp=LAMP.make(p,p.root)
 	table=p.bundle(p.root,TABLE)
 	dais=p.part("water_table",table)
 	for side in [-1.,1.]:
@@ -55,13 +44,7 @@ func ready(person,ahead:float,height:float) -> Vector3:
 	return w.props.family.bind_point(person,"spine_03",Vector3(.0,height,ahead))
 
 func light(person) -> void:
-	lamp.show()
-	var focus:=ready(person,.396,-.152)
-	var place:Vector3=w.props.hands.balance(person,focus,.108)
-	lamp.position=place-Vector3.UP*.037
-	lamp.rotation.y=person.rotation.y
-	w.props.hands.carry(person,place,.108,1.,.231)
-	person.bends.sample()
+	LAMP.hold(w.props,lamp,person)
 
 func carry() -> void:
 	for j in 2:
@@ -156,10 +139,15 @@ func protect(line:int,f:float) -> void:
 	var p:Vector3=w.acting.take.anchor
 	var close:=smoothstep(.09,.6,f) if line==1 else 1. if line>1 else .0
 	var stop:=smoothstep(.017,.519,f) if line==2 else 1. if line>2 else .0
+	var intervened:bool=line>=2 and w.chosen.has("restraint")
+	if intervened:stop=1.
 	var release:=smoothstep(.08,.974,f) if line==3 else .0
 	brother.position=p+Vector3(-1.247+.611*close-.319*stop,.0,-.036+.167*close)
 	maid.position=p+Vector3(.344+.276*close,.0,-.144-.168*close)
 	captain.position=p+Vector3(1.054,.0,-.961)
+	if intervened and w.chosen.restraint=="guard":
+		captain.position+=Vector3(.08,.0,.302)
+		maid.position+=Vector3(.612,.0,.409)
 	captain.rotation.y=-.894
 	prince.position=p+Vector3(-1.291+.901*stop,.0,-1.439+1.431*stop)
 	brother.rotation.y=1.446+.253*stop-.21*release
@@ -194,6 +182,8 @@ func pose(scene:String,line:int,f:float) -> void:
 	var b=w.props.family
 	match scene:
 		"silent":
+			var wave:=smoothstep(.28,.613,f)*(1.-smoothstep(.716,.997,f)) if line==0 else .0
+			b.open_palm(w.view.actors.bharata,wave)
 			if line==0:w.district.grade.set_shader_parameter("cut",1.-smoothstep(.0,.26,f))
 			else:w.district.grade.set_shader_parameter("cut",.0)
 		"waiting":exchange(f if line==0 else 1.)

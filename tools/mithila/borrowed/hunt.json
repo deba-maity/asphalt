@@ -1,0 +1,473 @@
+{
+  "areas": {
+    "glint": {
+      "name": "The glint in the grove",
+      "map": "vatsa",
+      "start": [
+        -7,
+        0.43,
+        3.141592653589793
+      ],
+      "lead": "sita",
+      "music": "river-road",
+      "dusk": 0.145,
+      "cast": [
+        "rama",
+        "sita",
+        "lakshmana"
+      ],
+      "houses": [
+        [
+          -8,
+          -16
+        ]
+      ],
+      "marks": [
+        [
+          -8,
+          -16,
+          "Cottage"
+        ],
+        [
+          -7,
+          1,
+          "Flower grove"
+        ],
+        [
+          1,
+          -4,
+          "Forest path"
+        ]
+      ],
+      "legs": [
+        {
+          "step": 5,
+          "x": -7,
+          "z": 0.43,
+          "title": "A handful of grain",
+          "action": "Lead the fawn back to the doe",
+          "verb": "Call softly",
+          "task": "hunt_bloom",
+          "person": "",
+          "company": [
+            "rama",
+            "lakshmana"
+          ],
+          "scene": "",
+          "direct": true
+        },
+        {
+          "x": -7,
+          "z": -8,
+          "title": "Among the flowers",
+          "action": "Watch the herd as Sita",
+          "verb": "Watch",
+          "task": "hunt_glint",
+          "scene": "wildflowers",
+          "company": [
+            "rama",
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 10,
+          "auto": true,
+          "after": [
+            "goldinsun"
+          ]
+        },
+        {
+          "x": 1,
+          "z": -4,
+          "title": "The edge of the grove",
+          "action": "Show Rama where the stag went",
+          "verb": "Point out",
+          "task": "hunt_depart",
+          "scene": "leavebow",
+          "company": [
+            "rama",
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 20
+        }
+      ]
+    },
+    "falsepath": {
+      "name": "Maricha’s false trail",
+      "map": "vatsa",
+      "start": [
+        0,
+        -7,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "gold-between-trees",
+      "dusk": 0.248,
+      "cast": [
+        "rama",
+        "sita",
+        "lakshmana",
+        "guha"
+      ],
+      "houses": [
+        [
+          -8,
+          -16
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -7,
+          "Fork"
+        ],
+        [
+          0,
+          -18,
+          "Pools"
+        ],
+        [
+          0,
+          -29,
+          "Soft earth"
+        ],
+        [
+          0,
+          -40,
+          "Split tree"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -7,
+          "title": "An answering call",
+          "action": "Find where the stag left the path",
+          "verb": "Listen",
+          "task": "hunt_listen",
+          "scene": "twiceheard",
+          "company": [],
+          "person": "",
+          "step": 10,
+          "auto": true
+        },
+        {
+          "step": 15,
+          "x": 0,
+          "z": -12.45,
+          "title": "Grass tied to a branch",
+          "action": "Cross the hollow without warning the stag",
+          "verb": "Cross",
+          "task": "hunt_bank",
+          "person": "",
+          "company": [],
+          "scene": ""
+        },
+        {
+          "x": 0,
+          "z": -18,
+          "title": "The rain pools",
+          "action": "Cross by the pool the stag disturbed",
+          "verb": "Study water",
+          "task": "hunt_ripple",
+          "scene": "",
+          "company": [],
+          "person": "",
+          "step": 20
+        },
+        {
+          "step": 25,
+          "x": 0,
+          "z": -23.126,
+          "title": "Sita’s request",
+          "action": "Try to take the stag alive",
+          "verb": "Approach",
+          "task": "hunt_stalk",
+          "person": "",
+          "company": [],
+          "scene": ""
+        },
+        {
+          "x": 0,
+          "z": -29,
+          "title": "The bank",
+          "action": "Read the broken trail",
+          "verb": "Read prints",
+          "task": "hunt_prints",
+          "scene": "",
+          "company": [],
+          "person": "",
+          "step": 30
+        },
+        {
+          "step": 35,
+          "x": 0,
+          "z": -32.372,
+          "title": "The hunter followed",
+          "action": "Find out why he keeps returning",
+          "verb": "Follow",
+          "task": "hunt_turn",
+          "person": "",
+          "company": [],
+          "scene": ""
+        },
+        {
+          "x": 0,
+          "z": -40,
+          "title": "The split tree",
+          "action": "Catch Maricha at the turn",
+          "verb": "Nock arrow",
+          "task": "hunt_shot",
+          "scene": "caughtout",
+          "company": [],
+          "person": "",
+          "step": 40,
+          "after": [
+            "stolencry"
+          ]
+        }
+      ]
+    },
+    "borrowedcry": {
+      "name": "The broken cry",
+      "map": "vatsa",
+      "start": [
+        -8,
+        -10,
+        0
+      ],
+      "lead": "sita",
+      "music": "river-road",
+      "dusk": 0.324,
+      "cast": [
+        "rama",
+        "sita",
+        "lakshmana"
+      ],
+      "houses": [
+        [
+          -8,
+          -16
+        ]
+      ],
+      "marks": [
+        [
+          -8,
+          -16,
+          "Cottage"
+        ],
+        [
+          0,
+          -8,
+          "Forest path"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -8,
+          "z": -10,
+          "title": "Through the trees",
+          "action": "As Sita, find where the cry came from",
+          "verb": "Listen",
+          "task": "hunt_echo",
+          "scene": "hearhim",
+          "company": [
+            "lakshmana"
+          ],
+          "person": "",
+          "step": 10,
+          "auto": true,
+          "after": [
+            "stayhere"
+          ]
+        },
+        {
+          "step": 15,
+          "x": -6.916,
+          "z": -8.376,
+          "title": "A brother’s answer",
+          "action": "Answer the voice as Lakshmana",
+          "verb": "Call back",
+          "task": "hunt_guard",
+          "person": "",
+          "company": [
+            "lakshmana"
+          ],
+          "scene": ""
+        },
+        {
+          "x": -6,
+          "z": -9,
+          "title": "A brother’s duty",
+          "action": "Go back to Lakshmana",
+          "verb": "Speak",
+          "task": "hunt_leave",
+          "scene": "returnalone",
+          "company": [],
+          "person": "",
+          "step": 20
+        }
+      ]
+    }
+  },
+  "lines": {
+    "wildflowers": [
+      [
+        "Sita",
+        "I left the door open all night. This morning there were hoof marks on our mat.",
+        "iv-wildflowers-0",
+        4.52,
+        "smile"
+      ],
+      [
+        "Lakshmana",
+        "Our little visitor from the snare?",
+        "iv-wildflowers-1",
+        1.97,
+        "ask"
+      ],
+      [
+        "Sita",
+        "I thought so. Look, another has come down among the flowers.",
+        "iv-wildflowers-2",
+        3.48,
+        "show"
+      ]
+    ],
+    "goldinsun": [
+      [
+        "Sita",
+        "Even in the shade its coat shines like gold. I’ve never seen a deer like that.",
+        "iv-goldinsun-0",
+        4.52,
+        "warm"
+      ],
+      [
+        "Sita",
+        "Rama, could you bring it back alive? How Mother Kausalya would love to see it!",
+        "iv-goldinsun-1",
+        4.52,
+        "ask"
+      ],
+      [
+        "Lakshmana",
+        "A deer with jewels on its flanks? Brother, I think this is Maricha.",
+        "iv-goldinsun-2",
+        3.89,
+        "warn"
+      ],
+      [
+        "Rama",
+        "He has led hunters to their deaths before. I will see what we have here.",
+        "iv-goldinsun-3",
+        4.18,
+        "firm"
+      ]
+    ],
+    "leavebow": [
+      [
+        "Rama",
+        "If I can take him alive, I will. Lakshmana, stay with Sita.",
+        "iv-leavebow-0",
+        3.42,
+        "assure"
+      ],
+      [
+        "Lakshmana",
+        "Jatayu keeps watch above us. I will stay at the door.",
+        "iv-leavebow-1",
+        3.07,
+        "vow"
+      ]
+    ],
+    "twiceheard": [
+      [
+        "Rama",
+        "The very same call, twice. Yet the second came from behind me.",
+        "iv-twiceheard-0",
+        3.6,
+        "look"
+      ]
+    ],
+    "caughtout": [
+      [
+        "Rama",
+        "You turn every time I turn for home. I know you now, Maricha.",
+        "iv-caughtout-0",
+        3.54,
+        "firm"
+      ]
+    ],
+    "stolencry": [
+      [
+        "Rama",
+        "He called out in my voice. He wanted them to hear.",
+        "iv-stolencry-0",
+        2.9,
+        "grief"
+      ],
+      [
+        "Rama",
+        "Lakshmana, stay with her!",
+        "iv-stolencry-1",
+        1.45,
+        "warn"
+      ]
+    ],
+    "hearhim": [
+      [
+        "Sita",
+        "That was Rama. He called both our names.",
+        "iv-hearhim-0",
+        2.32,
+        "warn"
+      ],
+      [
+        "Lakshmana",
+        "Listen again. The birds are still singing.",
+        "iv-hearhim-1",
+        2.44,
+        "look"
+      ]
+    ],
+    "stayhere": [
+      [
+        "Sita",
+        "You heard him, too. Why are you still here?",
+        "iv-stayhere-0",
+        2.49,
+        "ask"
+      ],
+      [
+        "Lakshmana",
+        "I heard a voice. I have seen what Maricha can do.",
+        "iv-stayhere-1",
+        2.84,
+        "firm"
+      ],
+      [
+        "Lakshmana",
+        "My brother left you in my care.",
+        "iv-stayhere-2",
+        1.8,
+        "vow"
+      ]
+    ],
+    "returnalone": [
+      [
+        "Sita",
+        "You would leave your brother out there alone? What do you hope to gain if he dies?",
+        "iv-returnalone-0",
+        4.76,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Sita. I would give him my life.",
+        "iv-returnalone-1",
+        1.8,
+        "grief"
+      ]
+    ]
+  }
+}

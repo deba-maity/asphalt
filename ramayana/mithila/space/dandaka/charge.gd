@@ -152,6 +152,6 @@ func escape(a,dt:float) -> void:
 		miss.show()
 	elif miss.position.y>.75:miss.position.y=.58
 	var focus:Vector3=last.centre()
-	var move:=smoothstep(.0,.74,turn)
+	var move:=smoothstep(.0,.74,turn)*(.23 if a.w.director.profile.reduce_motion else 1.)
 	var eye:Vector3=a.base+Vector3(1.21+move*2.78,3.24-1.09*move,4.317-3.159*move)
 	a.w.view.frame(eye,focus,47.-11.31*move,dt)

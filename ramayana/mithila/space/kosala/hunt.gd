@@ -62,7 +62,7 @@ func start(journey) -> void:
 	hero.position=wood.START if buck else START
 	hero.rotation.y=PI
 	hero.stop()
-	hero.cautious=true
+	hero.cautious=false
 	old_pitch=w.view.pitch
 	w.view.yaw=.0
 	w.view.pitch=.124
@@ -84,23 +84,25 @@ func stage_camera(dt:float,snap:bool) -> void:
 	w.view.yaw=lerp_angle(w.view.yaw,turn,ease if not snap else 1.)
 	var fwd:=Vector3.FORWARD.rotated(Vector3.UP,w.view.yaw)
 	var right:=Vector3.RIGHT.rotated(Vector3.UP,w.view.yaw)
-	var eye:=p+right*1.07-fwd*2.471+Vector3.UP*1.69
-	var point:=p+right*.826+fwd*4.23+Vector3.UP*1.221
+	var duck:float=hero.mobility.low*.419
+	var eye:=p+right*1.07-fwd*2.471+Vector3.UP*(1.69-duck)
+	var point:=p+right*.826+fwd*4.23+Vector3.UP*(1.221-duck*.61)
 	w.view.frame(eye,point,38.76,dt,snap)
 
 func trail(dt:float,raw:Vector2) -> void:
-	var running_now:bool=Input.is_physical_key_pressed(KEY_SHIFT) and raw.length()>.27 and not w.test_move
+	var running_now:bool=not hero.mobility.crouched and w.director.profile.held(KEY_SHIFT) and raw.length()>.27 and not w.test_move
 	var v:Vector3=Vector3(raw.x,.0,raw.y).rotated(Vector3.UP,w.view.yaw)*(3.47 if running_now else 1.194)
 	if raw.length()<.079:v=Vector3.ZERO
 	var prior:Vector3=hero.position
-	hero.cautious=not running_now
+	hero.cautious=not running_now and not hero.mobility.crouched
 	hero.step_side=""
 	hero.walk(v,dt,w.paths.LIMITS,w.clock)
+	hero.cautious=false
 	hero.position.x=clampf(hero.position.x,range_min.x,range_max.x)
 	hero.position.z=clampf(hero.position.z,range_min.y,range_max.y)
 	approach+=prior.distance_to(hero.position)
 	if v.length()>.05:w.director.played_seconds+=dt
-	if hero.step_side!="":w.foley.play("leaves",-15.1 if running_now else -23.3)
+	if hero.step_side!="":w.foley.play("leaves",-28.2 if hero.mobility.crouched else -15.1 if running_now else -23.3)
 	# Running sends the animal to another stand. Waiting for it to
 	# graze again, or changing position to the opposite side, both work.
 	if running_now and v.length()>2.:
@@ -113,7 +115,7 @@ func trail(dt:float,raw:Vector2) -> void:
 			w.foley.play("leaves",-16.7)
 			running=.0
 	else:running=.0
-	ready=distance<=15.001 and wood.alarm<=.0
+	ready=distance<=(16.501 if hero.mobility.low>.81 else 15.001) and wood.alarm<=.0
 	if ready and not marked:
 		marked=true
 		w.foley.play("leaves",-22.)
@@ -146,7 +148,7 @@ func ready_bow() -> void:
 	yaw=atan2(gap.x,gap.z)
 	var right:=Vector3.LEFT.rotated(Vector3.UP,yaw)
 	var back:=Vector3.FORWARD.rotated(Vector3.UP,yaw)
-	shoulder=hero.position+right*1.097+back*2.22+Vector3.UP*1.647
+	shoulder=hero.position+right*1.097+back*2.22+Vector3.UP*(1.647-.419*hero.mobility.low)
 	w.view.frame(shoulder,point,23.41,.0,true)
 	pose(.0)
 
@@ -164,6 +166,16 @@ func loose_arrow() -> void:
 	struck=-1
 	duration=minf(1.13,(velocity.y+sqrt(velocity.y*velocity.y+19.62*maxf(.0,origin.y)))/9.81)
 
+func cancel_area() -> Rect2:
+	return Rect2(24. if w.director.profile.left_handed else w.size.x-265.,w.size.y-217.,241.,91.)
+
+func handle(event:InputEvent) -> void:
+	if event is InputEventScreenTouch and holding and cancel_area().has_point(event.position):
+		if event.pressed or event.index==finger:
+			cancel()
+			return
+	super.handle(event)
+
 func within(a:Vector3,b:Vector3) -> bool:
 	var shape:=Vector3(.198,.243,.496)
 	var centre:=Vector3(.0,.769,-.034)
@@ -174,7 +186,7 @@ func within(a:Vector3,b:Vector3) -> bool:
 	var at:=clampf(-start.dot(track)/maxf(.000001,track.length_squared()),.0,1.)
 	var miss:=(start+track*at).length()
 	nearest_approach=minf(nearest_approach,miss)
-	return miss<=1.
+	return miss<=w.director.profile.aim_assist
 
 func land() -> void:
 	flight.queue_free()
@@ -236,7 +248,7 @@ func lower_bow() -> void:
 	state="trail"
 	hero.travel_kit.draw_from_bag(false)
 	hero.stop()
-	hero.cautious=true
+	hero.cautious=false
 	w.props.armoury.carried[weapon].show()
 	w.view.has_shown=false
 	ready=false
@@ -271,6 +283,8 @@ func finish(aborted:bool) -> void:
 	bow.hide()
 	hero.travel_kit.draw_from_bag(false)
 	hero.cautious=false
+	hero.mobility.reset()
+	hero.mobility.lower(hero,.0)
 	w.props.armoury.carried[weapon].show()
 	w.district.grade.set_shader_parameter("cut",.0)
 	w.view.pitch=old_pitch
@@ -288,6 +302,7 @@ func hud(g) -> void:
 	if state=="trail":
 		var tip:="Walk to within 15 m. Running will startle the stag."
 		if w.touch:tip="Use the stick to approach within 15 m."
+		if hero.mobility.crouched:tip="Stay low. You can draw at 16.5 m."
 		if wood.alarm>.0:tip="Keep still while it settles."
 		elif ready:tip="Raise your bow while the stag grazes."
 		var name:="Blackbuck" if buck else "Deer trail"
@@ -297,8 +312,13 @@ func hud(g) -> void:
 		if w.touch:g.piloting()
 		if show_for>.0:g.bottom(feedback)
 		return
-	var advice:="Aim with the mouse or WASD. Release click or Space."
+	var advice:String="Aim with the mouse or %s. Release click or %s."%[w.move_keys(),w.key_label(KEY_SPACE)]
 	if w.touch:advice="Touch and drag to aim. Lift your finger to shoot."
+	if w.director.profile.tap_draw:advice="Tap again to release." if holding else "Tap once to draw. Tap again to release."
+	if w.touch and holding:
+		var zone:=cancel_area()
+		g.strip(zone)
+		g.text_ink("Cancel",zone.get_center()+Vector2.DOWN*8.,21,g.CREAM,218.,true)
 	g.header("Draw the bow",advice)
 	var p:Vector2=aim*g.size
 	var r:=18.-7.*pull

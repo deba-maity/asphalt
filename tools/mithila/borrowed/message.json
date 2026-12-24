@@ -1,0 +1,372 @@
+{
+  "areas": {
+    "madhuvana": {
+      "name": "The king’s honey",
+      "map": "ridge",
+      "start": [
+        -37,
+        37,
+        -0.917
+      ],
+      "lead": "mother",
+      "music": "river-road",
+      "dusk": 0.143,
+      "cast": [
+        "mother"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -37,
+          37,
+          "Madhuvana"
+        ],
+        [
+          -23,
+          30,
+          "Keeper’s tree"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -37,
+          "z": 37,
+          "title": "The honey grove",
+          "action": "Bring the company to the orchard",
+          "verb": "Listen",
+          "task": "message_honey",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "honeytrees",
+          "film": true,
+          "step": 10
+        },
+        {
+          "x": -37,
+          "z": 37,
+          "title": "The hanging combs",
+          "action": "Bring the first honey to the scouts",
+          "verb": "Continue",
+          "task": "message_orchard",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 15,
+          "script": "madhuvana"
+        },
+        {
+          "x": -37,
+          "z": 37,
+          "title": "The orchard in uproar",
+          "action": "Guide Angada through the swarm to the keeper",
+          "verb": "Run",
+          "task": "message_bees",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": -23,
+          "z": 30,
+          "title": "The keeper’s complaint",
+          "action": "Give Dadhimukha a message for Sugriva",
+          "verb": "Listen",
+          "task": "message_keeper",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "orchardkeeper",
+          "film": true,
+          "step": 30
+        },
+        {
+          "x": -23,
+          "z": 30,
+          "title": "What the bees left",
+          "action": "Find a freshly broken comb for Sugriva",
+          "verb": "Continue",
+          "task": "message_broken",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 40,
+          "script": "madhuvana",
+          "hide_end": true
+        }
+      ],
+      "clearings": [
+        [
+          -44,
+          21,
+          30,
+          21
+        ]
+      ]
+    },
+    "heranswer": {
+      "name": "A sign from Sita",
+      "map": "ridge",
+      "start": [
+        -20,
+        19,
+        -0.724
+      ],
+      "lead": "lakshmana",
+      "music": "",
+      "dusk": 0.214,
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -20,
+          19,
+          "Council"
+        ],
+        [
+          -25,
+          35,
+          "Rama"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -20,
+          "z": 19,
+          "title": "A broken comb",
+          "action": "Hear Dadhimukha’s report as Lakshmana",
+          "verb": "Listen",
+          "task": "message_news",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "honeynews",
+          "film": true,
+          "step": 10
+        },
+        {
+          "x": -20,
+          "z": 19,
+          "title": "The first sign",
+          "action": "As Lakshmana, bring the news to Rama",
+          "verb": "Continue",
+          "task": "message_notice",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 15,
+          "script": "bearing_home"
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "The southern party",
+          "action": "Go with Rama to meet Hanuman",
+          "verb": "Approach",
+          "task": "message_found",
+          "scene": "",
+          "person": "",
+          "direct": false,
+          "company": [
+            "rama"
+          ],
+          "passage": "sawher",
+          "film": true,
+          "step": 20
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "From Sita’s hand",
+          "action": "Accept the jewel from Hanuman and turn it in the light",
+          "verb": "Continue",
+          "task": "message_receive",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 25,
+          "script": "bearing_home"
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "A gift from Mithila",
+          "action": "Take the jewel from Hanuman",
+          "verb": "Take it",
+          "task": "message_stone",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "crownedstone",
+          "film": true,
+          "step": 30
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "A question for the messenger",
+          "action": "Ask which memory Sita shared with Hanuman",
+          "verb": "Continue",
+          "task": "message_private",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 35,
+          "script": "bearing_home"
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "What only Sita knew",
+          "action": "Hear Sita’s private message",
+          "verb": "Listen",
+          "task": "message_crow",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "crownews",
+          "film": true,
+          "step": 40
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "Word of home",
+          "action": "Listen to Hanuman",
+          "verb": "Listen",
+          "task": "message_home",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "lakshmananews",
+          "film": true,
+          "step": 50
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "The way forward",
+          "action": "Decide where to lead the army",
+          "verb": "Speak",
+          "task": "message_embrace",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "passage": "seabetween",
+          "film": true,
+          "step": 60
+        },
+        {
+          "x": -25,
+          "z": 35,
+          "title": "The two standards",
+          "action": "Send word to Nila and Angada for the southern march",
+          "verb": "Continue",
+          "task": "message_dispatch",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 70,
+          "script": "bearing_home"
+        }
+      ],
+      "clearings": [
+        [
+          -34,
+          11,
+          23,
+          32
+        ]
+      ],
+      "trail": [
+        [
+          "sal",
+          -17.23,
+          14.87
+        ],
+        [
+          "sal",
+          -27.2,
+          27.43
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "honeytrees": [
+      ["Angada", "Madhuvana! No one may take the king’s honey without leave.", "vii-honeytrees-0", 4.07, "look"],
+      ["Hanuman", "Then give them leave, prince. They have been hungry a long time.", "vii-honeytrees-1", 4.44, "welcome"],
+      ["Angada", "Go on then. If my uncle complains, send him to me.", "vii-honeytrees-2", 3.57, "welcome"]
+    ],
+    "orchardkeeper": [
+      ["Dadhimukha", "I keep these trees for the king. You have shaken down half his garden!", "vii-orchardkeeper-0", 4.82, "warn"],
+      ["Angada", "Tell my uncle it was my doing.", "vii-orchardkeeper-1", 2.32, "firm"],
+      ["Dadhimukha", "I shall tell him myself. I have never seen such a homecoming.", "vii-orchardkeeper-2", 4.25, "grief"]
+    ],
+    "honeynews": [
+      ["Dadhimukha", "The prince has let them into Madhuvana. See what they left of it!", "vii-honeynews-0", 4.5, "warn"],
+      ["Sugriva", "Angada? He would never dare. Unless …", "vii-honeynews-1", 2.75, "look"],
+      ["Lakshmana", "Unless they have found her.", "vii-honeynews-2", 2.13, "welcome"],
+      ["Sugriva", "Go back to them, uncle. Tell them they are forgiven. Bring them straight here.", "vii-honeynews-3", 5.32, "firm"]
+    ],
+    "sawher": [
+      ["Hanuman", "I have seen Sita.", "vii-sawher-0", 3.473, "welcome"],
+      ["Rama", "Where is she? How is she? Did she say my name?", "vii-sawher-1", 3.32, "ask"],
+      ["Hanuman", "She is alive, in a grove behind the walls of Lanka. I saw her with my own eyes.", "vii-sawher-2", 5.38, "firm"],
+      ["Hanuman", "I gave her your ring. She sent you this.", "vii-sawher-3", 2.94, "offer"]
+    ],
+    "crownedstone": [
+      ["Rama", "My father was there the day Janaka gave her this jewel.", "vii-crownedstone-0", 3.88, "grief"],
+      ["Rama", "It lay against her hair. Now it lies in my hand.", "vii-crownedstone-1", 3.44, "grief"],
+      ["Rama", "Tell me every word, Hanuman.", "vii-crownedstone-2", 2.19, "ask"]
+    ],
+    "crownews": [
+      ["Hanuman", "She spoke of a crow at Chitrakuta. Of a blade of grass, and the mercy you showed it.", "vii-crownews-0", 5.69, "look"],
+      ["Hanuman", "She told me to ask if you remember how quickly you came to her then.", "vii-crownews-1", 4.69, "grief"],
+      ["Rama", "No one else was with us. Those are her words.", "vii-crownews-2", 3.25, "grief"]
+    ],
+    "brownews": [
+      ["Hanuman", "She remembers the red earth you used on her cheek, when the mark on her brow had faded.", "vii-brownews-0", 5.88, "look"],
+      ["Rama", "Her cheek. I can see it as clearly as I see you.", "vii-brownews-1", 3.44, "grief"]
+    ],
+    "lakshmananews": [
+      ["Hanuman", "Lakshmana, she asked me to bow to you. She remembers how you took care of them.", "vii-lakshmananews-0", 5.38, "look"],
+      ["Lakshmana", "I will bow to her myself when she comes home.", "vii-lakshmananews-1", 3.25, "vow"]
+    ],
+    "seabetween": [
+      ["Hanuman", "She asked me to tell you to hurry.", "vii-seabetween-0", 2.57, "firm"],
+      ["Rama", "You have crossed the sea twice for us. What can I give you equal to that?", "vii-seabetween-1", 5, "grief"],
+      ["Rama", "Come here, my friend.", "vii-seabetween-2", 3.789, "welcome"],
+      ["Sugriva", "Rama, let grief be done for today. Show us where we need to go.", "vii-seabetween-3", 4.38, "resolve"],
+      ["Rama", "To the southern shore. All of us.", "vii-seabetween-4", 2.5, "vow"]
+    ]
+  },
+  "sources": {
+    "orchard broken": [
+      "The visit to Madhuvana",
+      "Feeding the scouts and selecting a comb for the report are inventions within the party’s celebration and the keeper’s complaint."
+    ],
+    "notice receive private dispatch": [
+      "Sundara, the search party’s return and the jewel",
+      "The comb, standards and sequence of private questions are staging choices. Hanuman still speaks for Sita and delivers the jewel in person."
+    ]
+  }
+}

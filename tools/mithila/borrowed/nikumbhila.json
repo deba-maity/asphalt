@@ -1,0 +1,968 @@
+{
+  "areas": {
+    "blacksoil": {
+      "name": "On the road to Nikumbhila",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "lakshmana",
+      "music": "empty-throne",
+      "dusk": 0.371,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "guha"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The watch"
+        ],
+        [
+          -8,
+          -24,
+          "A high trail"
+        ],
+        [
+          8,
+          -21,
+          "The bank"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Along the black soil",
+          "action": "Follow Vibhishana into the wood",
+          "verb": "Listen",
+          "task": "nik_road",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_caution",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Beneath the canopy",
+          "action": "Use your guide’s route to pass the outer watch",
+          "verb": "Move",
+          "task": "banyan_approach",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The prince’s men",
+          "action": "Read the watch and secure the crossing",
+          "verb": "Cross",
+          "task": "banyan_sentinels",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Separate the companies",
+          "action": "Cut the guard off from its reserves",
+          "verb": "Aim",
+          "task": "underwood_flanks",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A gap in the line",
+          "action": "Bring the allies to Vibhishana on the bank",
+          "verb": "Guide",
+          "task": "banyan_muster",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The black line",
+          "action": "Hear the plan for the advance",
+          "verb": "Listen",
+          "task": "nik_line",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_ready",
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          104
+        ]
+      ]
+    },
+    "nikumbhila": {
+      "name": "The banyan sanctuary",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "lakshmana",
+      "music": "empty-throne",
+      "dusk": 0.371,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "guha"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The last rank"
+        ],
+        [
+          3,
+          -26,
+          "Ritual fire"
+        ],
+        [
+          -6,
+          -20,
+          "The banyan"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Break the guard",
+          "action": "Use the gaps when their shields move",
+          "verb": "Draw",
+          "task": "underwood_ranks",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Arrows from the bank",
+          "action": "Cover Hanuman as he forces the men back",
+          "verb": "Protect",
+          "task": "underwood_screen",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The answering challenge",
+          "action": "As Hanuman, bring the guard away from the fire",
+          "verb": "Call",
+          "task": "banyan_challenge",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Uncle and nephew",
+          "action": "Hear Indrajit’s accusation",
+          "verb": "Listen",
+          "task": "nik_uncle",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_banyan",
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "At close range",
+          "action": "Trade arrows with Indrajit",
+          "verb": "Draw",
+          "task": "indrajit_string",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The turn of the fight",
+          "action": "Defend Hanuman and Vibhishana from Indrajit’s arrows",
+          "verb": "Defend",
+          "task": "indrajit_friends",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The brothers’ bond",
+          "action": "Stand with Lakshmana",
+          "verb": "Hear",
+          "task": "nik_armour",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_armour",
+          "step": 70
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Splintered armour",
+          "action": "Watch how Indrajit turns after a shot",
+          "verb": "Wait",
+          "task": "indrajit_plate",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 80
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          104
+        ]
+      ]
+    },
+    "fallenaxle": {
+      "name": "Between two chariots",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "lakshmana",
+      "music": "empty-throne",
+      "dusk": 0.409,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "guha"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The edge of the clearing"
+        ],
+        [
+          -7,
+          -20,
+          "West wheel"
+        ],
+        [
+          0,
+          -27,
+          "The lane to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A moment to breathe",
+          "action": "Let Vibhishana take the front",
+          "verb": "Listen",
+          "task": "nik_breath",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_team",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The wounded and the ready",
+          "action": "As Vibhishana, relieve the men at the front",
+          "verb": "Guide",
+          "task": "banyan_relief",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "First chariot",
+          "action": "Break the chariot’s defence",
+          "verb": "Aim",
+          "task": "indrajit_chariot",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "At the wheels",
+          "action": "Coordinate four vanara fighters",
+          "verb": "Rally",
+          "task": "banyan_wheels",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The second chariot",
+          "action": "Hear the sound coming from the road",
+          "verb": "Listen",
+          "task": "nik_return",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_return",
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A running shot",
+          "action": "Cut down the banner and shield the vanaras",
+          "verb": "Shoot",
+          "task": "indrajit_pursuit",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The returning prince",
+          "action": "Break his second chariot before it circles back",
+          "verb": "Aim",
+          "task": "indrajit_second",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 70
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          104
+        ]
+      ]
+    },
+    "arrowofindra": {
+      "name": "The last exchange",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "lakshmana",
+      "music": "empty-throne",
+      "dusk": 0.47,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "guha"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Lakshmana"
+        ],
+        [
+          0,
+          -24,
+          "The broken wheel"
+        ],
+        [
+          0,
+          -28,
+          "The sanctuary"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Two bows",
+          "action": "Answer Indrajit as he changes his bow",
+          "verb": "Draw",
+          "task": "indrajit_bows",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Opposing forces",
+          "action": "Answer each weapon as Vibhishana calls it",
+          "verb": "Answer",
+          "task": "indrajit_weapons",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The opening",
+          "action": "Stand your ground until the line is clear",
+          "verb": "Ready",
+          "task": "indrajit_final",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The prayer",
+          "action": "Hear Lakshmana’s prayer",
+          "verb": "Watch",
+          "task": "nik_prayer",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_prayer",
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The cost",
+          "action": "Listen beside the banyan",
+          "verb": "Listen",
+          "task": "nik_cost",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_cost",
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Down from the wood",
+          "action": "Return together to the place where the brothers parted",
+          "verb": "Help",
+          "task": "banyan_return",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          104
+        ]
+      ]
+    },
+    "twobrothers": {
+      "name": "One brother returns",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "lakshmana",
+      "music": "empty-throne",
+      "dusk": 0.584,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "pilot",
+        "warden",
+        "sumantra",
+        "sita"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama’s tent"
+        ],
+        [
+          -6,
+          -7,
+          "Sushena"
+        ],
+        [
+          0,
+          -35,
+          "The city"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "As promised",
+          "action": "Meet Rama outside the tent",
+          "verb": "Speak",
+          "task": "nik_embrace",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_brothers",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Sushena’s care",
+          "action": "Carry the dressing to the wounded",
+          "verb": "Help",
+          "task": "banyan_care",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "One son will not return",
+          "action": "In the court of Lanka",
+          "verb": "Watch",
+          "task": "nik_lanka",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_wood_lanka",
+          "hide_end": true,
+          "step": 30
+        }
+      ],
+      "bow": false,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          104
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "ix_wood_caution": [
+      [
+        "Vibhishana",
+        "Once I brought him along this road riding on my shoulders. The branches used to catch his hair.",
+        "ix-ix_wood_caution-0",
+        6.38,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "How far to the banyan?",
+        "ix-ix_wood_caution-1",
+        2.04,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "Beyond the black soil. His guard will stand between us and the roots.",
+        "ix-ix_wood_caution-2",
+        4.75,
+        "warn"
+      ],
+      [
+        "Hanuman",
+        "Call to me if they close around you.",
+        "ix-ix_wood_caution-3",
+        2.69,
+        "look"
+      ]
+    ],
+    "ix_wood_ready": [
+      [
+        "Jambavan",
+        "Two ranks across the path. There will be more beyond the bank.",
+        "ix-ix_wood_ready-0",
+        4.32,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "He must come out to protect them. Keep his men from joining him under the tree.",
+        "ix-ix_wood_ready-1",
+        5.38,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "Angada, guard our flank. Hanuman, I will keep the archers off you.",
+        "ix-ix_wood_ready-2",
+        4.57,
+        "firm"
+      ]
+    ],
+    "ix_wood_banyan": [
+      [
+        "Hanuman",
+        "Indrajit! See what is happening to those you left to guard this place.",
+        "ix-ix_wood_banyan-0",
+        4.82,
+        "look"
+      ],
+      [
+        "Indrajit",
+        "Who has brought them here?",
+        "ix-ix_wood_banyan-1",
+        2.07,
+        "warn"
+      ],
+      [
+        "Vibhishana",
+        "I have.",
+        "ix-ix_wood_banyan-2",
+        2.04,
+        "look"
+      ],
+      [
+        "Indrajit",
+        "Uncle. Your hand held mine when I learnt to draw a bow.",
+        "ix-ix_wood_banyan-3",
+        3.88,
+        "grief"
+      ],
+      [
+        "Indrajit",
+        "Now you bring a stranger here to kill me?",
+        "ix-ix_wood_banyan-4",
+        3,
+        "warn"
+      ],
+      [
+        "Vibhishana",
+        "I begged your father to return a woman he took by force. He drove me from his house.",
+        "ix-ix_wood_banyan-5",
+        5.69,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "I know whose son you are. I know what you are about to do.",
+        "ix-ix_wood_banyan-6",
+        4.07,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Face me, prince. We have already felt your arrows in the dark.",
+        "ix-ix_wood_banyan-7",
+        4.32,
+        "firm"
+      ]
+    ],
+    "ix_wood_armour": [
+      [
+        "Indrajit",
+        "Your brother lay still beside you. You have forgotten what that felt like.",
+        "ix-ix_wood_armour-0",
+        5.07,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "I remember the hand on my shoulder when I woke.",
+        "ix-ix_wood_armour-1",
+        3.38,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "We are here, Lakshmana.",
+        "ix-ix_wood_armour-2",
+        2.04,
+        "firm"
+      ]
+    ],
+    "ix_wood_team": [
+      [
+        "Vibhishana",
+        "He has broken your armour. Let me hold this ground while you bind the wound.",
+        "ix-ix_wood_team-0",
+        5.19,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "You must fight your own brother’s child.",
+        "ix-ix_wood_team-1",
+        2.94,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "If I look long enough, I can still see the boy. Take his chariot from him.",
+        "ix-ix_wood_team-2",
+        5.07,
+        "grief"
+      ]
+    ],
+    "ix_wood_return": [
+      [
+        "Angada",
+        "He ran for the city when the axle broke.",
+        "ix-ix_wood_return-0",
+        2.94,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "He went for another chariot. Hear the wheels.",
+        "ix-ix_wood_return-1",
+        3.25,
+        "warn"
+      ],
+      [
+        "Lakshmana",
+        "Leave me the space between the trees. Come behind me when he fires.",
+        "ix-ix_wood_return-2",
+        4.63,
+        "firm"
+      ]
+    ],
+    "ix_wood_prayer": [
+      [
+        "Lakshmana",
+        "If Rama has kept faith, if he is true to his word, let this arrow of Indra prevail.",
+        "ix-ix_wood_prayer-0",
+        6,
+        "firm"
+      ],
+      [
+        "Vibhishana",
+        "My brother’s son.",
+        "ix-ix_wood_prayer-1",
+        2.71,
+        "grief"
+      ],
+      [
+        "Hanuman",
+        "Lakshmana. Put down your bow. We have you.",
+        "ix-ix_wood_prayer-2",
+        3.41,
+        "tender"
+      ]
+    ],
+    "ix_wood_cost": [
+      [
+        "Vibhishana",
+        "When my brother asks who led you here, say my name.",
+        "ix-ix_wood_cost-0",
+        3.63,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "I will not let you carry this alone.",
+        "ix-ix_wood_cost-1",
+        2.69,
+        "look"
+      ],
+      [
+        "Angada",
+        "The wounded are waiting by the bank.",
+        "ix-ix_wood_cost-2",
+        2.69,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "Give me your arm. You have been walking on one leg since we left the tree.",
+        "ix-ix_wood_cost-3",
+        5.07,
+        "tender"
+      ]
+    ],
+    "ix_wood_brothers": [
+      [
+        "Rama",
+        "I said I would be here.",
+        "ix-ix_wood_brothers-0",
+        2.04,
+        "tender"
+      ],
+      [
+        "Lakshmana",
+        "Indrajit is dead. I could not have reached him without these men.",
+        "ix-ix_wood_brothers-1",
+        4.5,
+        "look"
+      ],
+      [
+        "Rama",
+        "I have my brother back. Let me hold you.",
+        "ix-ix_wood_brothers-2",
+        2.94,
+        "tender"
+      ],
+      [
+        "Rama",
+        "Sushena, look to him. And to Vibhishana and all who went with him.",
+        "ix-ix_wood_brothers-3",
+        4.57,
+        "firm"
+      ]
+    ],
+    "ix_wood_lanka": [
+      [
+        "Ravana",
+        "He rode out the second time. How can there be no word of him?",
+        "ix-ix_wood_lanka-0",
+        4.25,
+        "warn"
+      ],
+      [
+        "Suparshva",
+        "My king, your son fell beneath the banyan at Nikumbhila.",
+        "ix-ix_wood_lanka-1",
+        3.94,
+        "grief"
+      ],
+      [
+        "Ravana",
+        "I was to die before him. His hands were to light my pyre.",
+        "ix-ix_wood_lanka-2",
+        4,
+        "grief"
+      ],
+      [
+        "Ravana",
+        "Has she heard? Has anyone told Sita what this war has taken from me?",
+        "ix-ix_wood_lanka-3",
+        4.69,
+        "warn"
+      ],
+      [
+        "Suparshva",
+        "Put the sword away. A woman in your keeping is no answer to your grief.",
+        "ix-ix_wood_lanka-4",
+        4.88,
+        "firm"
+      ],
+      [
+        "Suparshva",
+        "If you must fight, face Rama in the morning.",
+        "ix-ix_wood_lanka-5",
+        3.19,
+        "look"
+      ],
+      [
+        "Ravana",
+        "Bring my chariot.",
+        "ix-ix_wood_lanka-6",
+        2.04,
+        "firm"
+      ]
+    ]
+  }
+}

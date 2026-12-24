@@ -3,15 +3,17 @@ extends RefCounted
 # accessories and a facial structure local to this role. The neutral
 # portraits retain their speech, gaze and eyelid animations.
 const SHAPES:={
+	"dyer":[Vector4(-.037,.032,.0025,.0033),Vector4(.31,.002,-.014,1),Vector3(1.084,.921,.889)],
+	"miller":[Vector4(.072,-.034,.0021,.002),Vector4(.592,.009,-.018,0),Vector3(.985,.9,.838)],
 	"prince":[Vector4(.11,.046,.007,.003),Vector4(.068,.002,.006,2),Vector3(1.036,1.104,1.097)],
 	"ascetic":[Vector4(-.039,.056,.002,.003),Vector4(.09,-.001,.011,3),Vector3(.94,.954,.918)],
 	"father":[Vector4(.074,.048,.002,.002),Vector4(1.,-.009,.013,1),Vector3(.826,.894,.841)],
 	"mother":[Vector4(.049,.044,.003,.002),Vector4(.983,-.005,.015,1),Vector3(.891,.848,.811)],
 	# Jaw, cheek, bridge and chin. The second vector defines the age
 	# lines, brow, temple width and type of forehead marking.
-	"kaikeyi":[Vector4(-.083,.035,.0031,.0021),Vector4(.228,.0015,-.022,1),Vector3(1.058,1.01,.974)],
+	"kaikeyi":[Vector4(-.024,-.017,.0004,.0017),Vector4(.228,.0015,-.022,1),Vector3(1.058,1.01,.974)],
 	"kausalya":[Vector4(.047,.026,-.0029,.001),Vector4(.56,-.0018,.006,1),Vector3(1.103,1.077,1.061)],
-	"manthara":[Vector4(-.067,.032,.0054,.0044),Vector4(.97,.003,.039,0),Vector3(.883,.881,.865)],
+	"manthara":[Vector4(-.039,.002,.00158,.0028),Vector4(.97,.003,.039,0),Vector3(.883,.881,.865)],
 	"potter":[Vector4(.063,.038,.0032,.002),Vector4(.731,-.0016,.029,1),Vector3(.933,.874,.842)],
 	"dipika":[Vector4(-.058,.015,-.0012,.0007),Vector4(.0,-.001,.0,1),Vector3(.931,.943,.966)],
 	"guha":[Vector4(.117,.119,.004,.002),Vector4(.27,.003,.019,3),Vector3(.769,.706,.689)],
@@ -29,7 +31,7 @@ const SHAPES:={
 const FEATURES:={
 	"kaikeyi":Vector4(.112,.075,-.147,-.024),
 	"kausalya":Vector4(.102,-.063,.081,-.085),
-	"manthara":Vector4(-.108,.034,-.118,-.219),
+	"manthara":Vector4(-.078,.031,-.058,-.079),
 	"dipika":Vector4(.205,.02,-.121,-.075),
 	"mother":Vector4(-.031,-.063,.216,.135),
 	"potter":Vector4(.074,-.052,.173,.096)
@@ -42,6 +44,7 @@ const GLANCES:={
 	"bharadvaja":[1.007,Vector3(.897,.734,.648)],"prince":[.995,Vector3(.973,.905,.813)]
 }
 const SIZE:={
+	"dyer":Vector3(.945,.961,1.),"miller":Vector3(1.117,1.036,1.071),
 	"prince":Vector3(1.079,1.042,1.131),"ascetic":Vector3(1.019,.968,.992),
 	"father":Vector3(.989,.941,.977),"mother":Vector3(1.034,.904,1.054),
 	"valmiki":Vector3(1.117,1.034,1.034),
@@ -74,9 +77,10 @@ const PENDANTS:={
 	"mother":["",Vector3(.484,.359,.229)],
 	"manthara":["",Vector3(.177,.083,.066)]
 }
-const HEADS:={"dipika":"hair_buds","valmiki":"forest_knot","vasishtha":"court_knot","bharadvaja":"ash_knot","prince":"younger_band","mother":"nurse","shatrughna":"younger_band","bharata":"prince","kaikeyi":"kekaya","kausalya":"koshala","manthara":"nurse","guha":"river_lord","pilot":"river_turban","sumantra":"driver"}
+const HEADS:={"dipika":"hair_buds","prince":"younger_band","mother":"nurse","kaikeyi":"kekaya","pilot":"river_turban","sumantra":"driver"}
 const GEMS:={"prince":"prince_chain","ascetic":"river_beads","kaikeyi":"ruby_torque","kausalya":"pearls","bharata":"prince_chain","guha":"river_beads"}
 const SILK:={
+	"dyer":["403375","b9653c"],"miller":["a56e28","36504a"],
 	"prince":["99621c","264951"],"mother":["8f6649","583627"],
 	"shatrughna":["326359","e5c580"],
 	"potter":["27594e","955029"],
@@ -110,16 +114,20 @@ static func outfit(id:String,world,props) -> void:
 	if id not in SHAPES:return
 	var ornaments:=preload("res://mithila/space/kosala/finery.gd").new()
 	ornaments.make(props,id)
+	var tailor:=preload("res://mithila/space/kosala/atelier.gd").new()
+	tailor.prepare(who,props)
 	if who.sari and id in BORDER:who.sari.cut(id)
 	var silvery:float=SILVER.get(id,.0)
+	if id=="potter" and props.w.area in ["dandaka","torrent","homefire"]:silvery=.026
 	var size:Vector3=SIZE[id]
 	who.scale*=size
 	# A separately scaled portrait tears the shared neck ring on a turn.
-	if who.actor!="malini":
+	if who.actor not in ["malini","ketu"]:
 		who.portrait.scale*=Vector3((1.+size.x*.065)/size.x,1.0,1.)
 	var portrait:=who.portrait.material_override as ShaderMaterial
 	portrait.set_shader_parameter("sculpted",true)
 	portrait.set_shader_parameter("court_portrait",true)
+	portrait.set_shader_parameter("maturity",SHAPES[id][1].x)
 	if id in GLANCES:
 		portrait.set_shader_parameter("eye_radius_scale",GLANCES[id][0])
 		portrait.set_shader_parameter("iris_tint",GLANCES[id][1])
@@ -136,21 +144,17 @@ static func outfit(id:String,world,props) -> void:
 		who.facial_hair.fibre.set_shader_parameter("grey",silvery)
 		if silvery>.71:who.facial_hair.fibre.set_shader_parameter("silver_body",silvery*.689)
 		if id in BEARDS:who.facial_hair.fibre.set_shader_parameter("beard_cut",BEARDS[id])
-	if id=="warden":
-		var cloth=preload("res://mithila/space/promise/crest.gd").new().make(world.pigments,true)
-		who.portrait.add_child(cloth)
-	if id in HEADS:
+	if id=="bharata":
+		var heir:=tailor.head("Heir")
+		var vow:=tailor.head("Vow")
+		vow.hide()
+		who.set_meta("royal_attire",[heir])
+		who.set_meta("matted",vow)
+	if id in HEADS and (id!="prince" or props.w.area=="monsoon"):
 		var veil=props.part(HEADS[id],who.portrait,Vector3.ZERO,.0,false)
-		# Chapter III supplies separate headgear on two borrowed rigs.
-		if (id=="guha" and props.w.area not in ["ganga","ingudi"]) or (id=="kaikeyi" and props.w.area=="lances"):
+		if (id=="pilot" and props.w.area in ["dandaka","torrent"]) or (id=="kaikeyi" and props.w.area=="lances"):
 			veil.hide()
 		else:ornaments.crown(veil,id)
-		if id=="bharata":
-			who.set_meta("royal_attire",[veil])
-			var hair=props.part("prince_matted",who.portrait,Vector3.ZERO,.0,false)
-			hair.material_override=ornaments.alloy
-			hair.hide()
-			who.set_meta("matted",hair)
 		veil.scale=Vector3(.93,.946,.953) if id=="kaikeyi" else Vector3.ONE
 	if id in PENDANTS and PENDANTS[id][0]!="":
 		for side in [-1,1]:
@@ -159,7 +163,7 @@ static func outfit(id:String,world,props) -> void:
 			hook.bone_name="BellL" if side>0 else "BellR"
 			var drop:MeshInstance3D=props.part(PENDANTS[id][0],hook,Vector3(side*.003,0.,.001),side*.36,false)
 			drop.material_override=ornaments.alloy
-	if id in GEMS:
+	if id in GEMS and (id!="prince" or props.w.area=="monsoon"):
 		var base:=BoneAttachment3D.new()
 		who.rig.add_child(base)
 		base.bone_name="spine_03"
@@ -197,17 +201,16 @@ static func outfit(id:String,world,props) -> void:
 						mat.set_shader_parameter("border_colour",b)
 						mat.set_shader_parameter("procession",false)
 				"mantle.gdshader":
-					if mesh.has_meta("household_mantle") and id in ["bharata","vasishtha"]:
+					if mesh.has_meta("household_mantle") and (id in ["bharata","vasishtha"] or (id=="prince" and props.w.area=="viradha")):
 						mesh.show()
 						if id=="bharata":
 							who.get_meta("royal_attire").append(mesh)
 							mat.set_shader_parameter("dye",Vector3(.105,.157,.383))
+						elif id=="prince":
+							mat.set_shader_parameter("dye",Vector3(.962,.777,.456))
 						else:
 							mat.set_shader_parameter("dye",Vector3(.734,.523,.332))
 							mat.set_shader_parameter("plain",true)
-				"diadem.gdshader":
-					if id=="bharata":
-						mat.set_shader_parameter("velvet",Vector3(.096,.062,.053))
 				"road_portrait.gdshader":
 					if id in PENDANTS and mat.get_shader_parameter("set_stones"):
 						mat.set_shader_parameter("separate_pendant",true)
@@ -218,11 +221,12 @@ static func outfit(id:String,world,props) -> void:
 					mat.set_shader_parameter("complexion",tone*SHAPES[id][2])
 					mat.set_shader_parameter("neck_tone",neck*SHAPES[id][2])
 					if who.actor in ["vishvamitra","ketu"]:
-						portrait.set_shader_parameter("neck_tone",neck)
+						portrait.set_shader_parameter("collar_pigment",neck)
 						mat.set_shader_parameter("shade_throat",true)
 						mat.set_shader_parameter("relief_strength",1.42 if who.actor=="vishvamitra" else 1.17)
 				"hair.gdshader":mat.set_shader_parameter("silver_fraction",silvery)
 
+	tailor.outfit(id)
 	if id=="ascetic":forest_clothing(who)
 	if id=="bharata" and props.w.area in ["chitrakuta","brothers","paduka","nandigrama"]:forest_clothing(who)
 

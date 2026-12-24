@@ -1,0 +1,724 @@
+{
+  "areas": {
+    "westsally": {
+      "name": "The western gate",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.379,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "guha",
+        "pilot",
+        "sita"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Last watch"
+        ],
+        [
+          -7,
+          -27,
+          "Culvert"
+        ],
+        [
+          0,
+          -35,
+          "Western gate"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The western watch",
+          "action": "Hear Jambavan’s warning",
+          "verb": "Listen",
+          "task": "mirage_breath",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_battle_newday",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A lane through the ranks",
+          "action": "As Hanuman, clear a path to the western gate",
+          "verb": "Lead",
+          "task": "scatter_lines",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A woman in the chariot",
+          "action": "Watch the road from Lanka",
+          "verb": "Watch",
+          "task": "mirage_hostage",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_battle_stranger",
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "At the head of the company",
+          "action": "Carry the boulder through the front rank",
+          "verb": "Move",
+          "task": "scatter_stone",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The sword",
+          "action": "Look to the chariot",
+          "verb": "Watch",
+          "task": "mirage_blade",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_battle_sword",
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Across the broken wall",
+          "action": "Stop the pursuing archers",
+          "verb": "Throw",
+          "task": "scatter_break",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The order to withdraw",
+          "action": "Save those still at the western gate",
+          "verb": "Listen",
+          "task": "mirage_withdraw",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_battle_recall",
+          "step": 70
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The last company",
+          "action": "Bring the separated companies back to the road",
+          "verb": "Call",
+          "task": "scatter_rear",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "hide_end": true,
+          "step": 80
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          96
+        ]
+      ]
+    },
+    "echoofgrief": {
+      "name": "The news at camp",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "lakshmana",
+      "music": "empty-throne",
+      "dusk": 0.379,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "guha",
+        "pilot",
+        "sita"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "The brothers"
+        ],
+        [
+          5,
+          -16,
+          "Physician"
+        ],
+        [
+          -8,
+          -9,
+          "Water jars"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "What Hanuman saw",
+          "action": "Bring word to Rama",
+          "verb": "Tell",
+          "task": "mirage_news",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_battle_report",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Stay with Rama",
+          "action": "As Lakshmana, support your brother and call for water",
+          "verb": "Help",
+          "task": "mirage_support",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "What a promise cost",
+          "action": "Listen to Lakshmana",
+          "verb": "Listen",
+          "task": "mirage_doubt",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_battle_doubt",
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Vibhishana’s answer",
+          "action": "Question what happened at the gate",
+          "verb": "Listen",
+          "task": "mirage_uncle",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_battle_no",
+          "step": 40
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          96
+        ]
+      ]
+    },
+    "signsofash": {
+      "name": "What the chariot left behind",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "lakshmana",
+      "music": "empty-throne",
+      "dusk": 0.42,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "guha",
+        "pilot",
+        "sita"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Hanuman’s report"
+        ],
+        [
+          -9,
+          -18,
+          "Causeway"
+        ],
+        [
+          9,
+          -19,
+          "Track"
+        ],
+        [
+          1,
+          -27,
+          "Western gate"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The ground remembers",
+          "action": "Reconstruct the approach from Hanuman’s account",
+          "verb": "Examine",
+          "task": "proof_track",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The witness and the shadow",
+          "action": "Put the account beside what the ground shows",
+          "verb": "Connect",
+          "task": "proof_compare",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Who left the gate?",
+          "action": "Reconstruct Indrajit’s escape",
+          "verb": "Look",
+          "task": "proof_escape",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The road they opened",
+          "action": "Tell Vibhishana what was cleared",
+          "verb": "Tell",
+          "task": "mirage_trace",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_battle_trace",
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Why he needed time",
+          "action": "Find the road to the sanctuary",
+          "verb": "Mark",
+          "task": "proof_errand",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A promise between brothers",
+          "action": "Hear Rama’s instructions",
+          "verb": "Listen",
+          "task": "mirage_order",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "ix_battle_order",
+          "step": 60
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Out beyond the wall",
+          "action": "Choose a guide to reach Vibhishana at the wood",
+          "verb": "Set out",
+          "task": "proof_supply",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "hide_end": true,
+          "step": 70
+        }
+      ],
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          96
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "ix_battle_newday": [
+      [
+        "Sushena",
+        "Stand up slowly. The pain will tell you where the wound was.",
+        "ix-ix_battle_newday-0",
+        4.19,
+        "tender"
+      ],
+      [
+        "Hanuman",
+        "Even the men I carried down to the sea are here again.",
+        "ix-ix_battle_newday-1",
+        3.82,
+        "look"
+      ],
+      [
+        "Jambavan",
+        "Then take them to the western gate. I can hear wheels behind it.",
+        "ix-ix_battle_newday-2",
+        4.44,
+        "warn"
+      ],
+      [
+        "Angada",
+        "I broke his chariot once. He has a second.",
+        "ix-ix_battle_newday-3",
+        3.07,
+        "firm"
+      ]
+    ],
+    "ix_battle_stranger": [
+      [
+        "Angada",
+        "There is a woman in the chariot.",
+        "ix-ix_battle_stranger-0",
+        2.44,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "The same thin braid. The same cloth she wore beneath the tree.",
+        "ix-ix_battle_stranger-1",
+        4.32,
+        "grief"
+      ],
+      [
+        "Indrajit",
+        "Look closely, messenger. Take this news back to your king.",
+        "ix-ix_battle_stranger-2",
+        4.07,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "Your quarrel is with us. Let her go.",
+        "ix-ix_battle_stranger-3",
+        2.69,
+        "firm"
+      ]
+    ],
+    "ix_battle_sword": [
+      [
+        "Indrajit",
+        "Tell me, who will cross the ocean for her now?",
+        "ix-ix_battle_sword-0",
+        3.32,
+        "warn"
+      ],
+      [
+        "Hanuman",
+        "Stop!",
+        "ix-ix_battle_sword-1",
+        1.92,
+        "grief"
+      ],
+      [
+        "Angada",
+        "Hanuman. His sword came down.",
+        "ix-ix_battle_sword-2",
+        2.25,
+        "grief"
+      ],
+      [
+        "Hanuman",
+        "I saw.",
+        "ix-ix_battle_sword-3",
+        2.84,
+        "grief"
+      ]
+    ],
+    "ix_battle_recall": [
+      [
+        "Hanuman",
+        "Come back! There is no one left here for us to rescue.",
+        "ix-ix_battle_recall-0",
+        3.82,
+        "grief"
+      ],
+      [
+        "Angada",
+        "If I turn, the men on the causeway will follow.",
+        "ix-ix_battle_recall-1",
+        3.38,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "Then lead them out. Rama must hear this from me.",
+        "ix-ix_battle_recall-2",
+        3.44,
+        "firm"
+      ],
+      [
+        "Jambavan",
+        "I will watch the gate until the last of you is through.",
+        "ix-ix_battle_recall-3",
+        3.88,
+        "look"
+      ]
+    ],
+    "ix_battle_report": [
+      [
+        "Rama",
+        "Are there wounded at the western gate?",
+        "ix-ix_battle_report-0",
+        2.82,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "Rama, I saw her in Indrajit’s chariot.",
+        "ix-ix_battle_report-1",
+        2.82,
+        "grief"
+      ],
+      [
+        "Hanuman",
+        "He raised his sword against her. I could not reach her in time.",
+        "ix-ix_battle_report-2",
+        4.38,
+        "grief"
+      ],
+      [
+        "Rama",
+        "You saw Sita?",
+        "ix-ix_battle_report-3",
+        2.04,
+        "grief"
+      ],
+      [
+        "Hanuman",
+        "I saw her fall beneath his sword.",
+        "ix-ix_battle_report-4",
+        2.5,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Rama!",
+        "ix-ix_battle_report-5",
+        2.04,
+        "warn"
+      ]
+    ],
+    "ix_battle_doubt": [
+      [
+        "Lakshmana",
+        "I obeyed you because you said a promise had to be kept.",
+        "ix-ix_battle_doubt-0",
+        3.88,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "You gave up a kingdom for that promise. What did it do for her?",
+        "ix-ix_battle_doubt-1",
+        4.38,
+        "grief"
+      ],
+      [
+        "Lakshmana",
+        "Speak to me, brother. I cannot bear to be angry with you while you lie so still.",
+        "ix-ix_battle_doubt-2",
+        5.44,
+        "tender"
+      ],
+      [
+        "Rama",
+        "Lakshmana.",
+        "ix-ix_battle_doubt-3",
+        2.04,
+        "grief"
+      ],
+      [
+        "Vibhishana",
+        "Your men are coming back from the west. What has happened?",
+        "ix-ix_battle_doubt-4",
+        4.07,
+        "warn"
+      ]
+    ],
+    "ix_battle_no": [
+      [
+        "Lakshmana",
+        "Hanuman saw Indrajit kill Sita.",
+        "ix-ix_battle_no-0",
+        2.38,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "No. I pleaded with Ravana to send her back alive. He would sooner have killed me.",
+        "ix-ix_battle_no-1",
+        5.5,
+        "firm"
+      ],
+      [
+        "Vibhishana",
+        "He would never let his son take her to the gate and strike her down.",
+        "ix-ix_battle_no-2",
+        4.69,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "I knew her. We spoke together in that grove.",
+        "ix-ix_battle_no-3",
+        3.19,
+        "grief"
+      ],
+      [
+        "Vibhishana",
+        "You saw the likeness my nephew made. For whose eyes did he make it?",
+        "ix-ix_battle_no-4",
+        4.63,
+        "look"
+      ]
+    ],
+    "ix_battle_trace": [
+      [
+        "Angada",
+        "We were in front. He waited until we could see her.",
+        "ix-ix_battle_trace-0",
+        3.63,
+        "look"
+      ],
+      [
+        "Hanuman",
+        "Then I did just what he wanted. I led the army away from him.",
+        "ix-ix_battle_trace-1",
+        4.25,
+        "grief"
+      ],
+      [
+        "Vibhishana",
+        "He wanted you to carry the news to Rama. He needed the road clear.",
+        "ix-ix_battle_trace-2",
+        4.57,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "It leads to Nikumbhila, a sanctuary among the trees.",
+        "ix-ix_battle_trace-3",
+        3.69,
+        "firm"
+      ]
+    ],
+    "ix_battle_order": [
+      [
+        "Vibhishana",
+        "My nephew gains a terrible power if he completes his offering beneath the banyan.",
+        "ix-ix_battle_order-0",
+        5.5,
+        "look"
+      ],
+      [
+        "Vibhishana",
+        "Call him out to fight while you can still see him.",
+        "ix-ix_battle_order-1",
+        3.57,
+        "warn"
+      ],
+      [
+        "Rama",
+        "Lakshmana, take Hanuman and Jambavan. Let Vibhishana show you the way.",
+        "ix-ix_battle_order-2",
+        4.82,
+        "look"
+      ],
+      [
+        "Lakshmana",
+        "Will you be here when I come back?",
+        "ix-ix_battle_order-3",
+        2.57,
+        "look"
+      ],
+      [
+        "Rama",
+        "I will be here.",
+        "ix-ix_battle_order-4",
+        2.04,
+        "tender"
+      ]
+    ]
+  }
+}

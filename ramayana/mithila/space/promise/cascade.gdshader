@@ -1,9 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform float evening=0.;
+uniform highp sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
 varying vec3 point;
 varying float section;
 varying float soft;
+varying float portrait_blur;
 varying vec3 axis;
 varying vec2 wake;
 varying vec3 ray;
@@ -37,7 +39,13 @@ void vertex(){
 	// The transparent sheets draw after the portrait lens. Broaden their
 	// penumbra and suppress sparkling details as the lens closes in.
 	soft=smoothstep(2.64,3.37,PROJECTION_MATRIX[1][1])*smoothstep(4.,9.,distance(CAMERA_POSITION_WORLD,MODEL_MATRIX[3].xyz));
-	if(id<.25)p+=side*(UV.x-.5)*.23*soft;
+	// The court's portrait lens can be close to an instance origin even
+	// when the moving sheet itself is several metres behind the actor.
+	float axial=-(MODELVIEW_MATRIX*vec4(p,1.)).z;
+	float portrait=smoothstep(4.38,5.66,abs(PROJECTION_MATRIX[1][1]))*smoothstep(1.91,2.94,axial);
+	portrait_blur=portrait;
+	soft=max(soft,portrait);
+	if(id<.25)p+=side*(UV.x-.5)*(.23+.043*portrait)*soft;
 	VERTEX=p;
 	point=(MODEL_MATRIX*vec4(p,1.)).xyz;
 	ray=CAMERA_POSITION_WORLD-point;
@@ -62,9 +70,36 @@ void fragment(){
 		water=mix(water,pearl,.751*foam);
 		alpha=(.267+.312*streak+.24*shine+.21*foam+.108*rim)*border;
 		alpha*=.87+.13*wake.x;
-		float blur=.317*pow(max(.0,sin(3.14159*UV.x)),1.76);
+		// Feather both ends as well as the left and right of the stream.
+		float edge_falloff=smoothstep(.0,.072,min(UV.y,1.-UV.y));
+		float sheet=.828+.093*cos(7.11*UV.y-1.75*TIME)+.059*wake.x;
+		float blur=mix(.317,.365*sheet*edge_falloff,portrait_blur)*pow(max(.0,sin(3.14159*UV.x)),1.76);
 		alpha=mix(alpha,blur,soft);
 		water=mix(water,vec3(.614,.784,.734),soft*.936);
+		if(portrait_blur>.0){
+			// The sheet is transparent and drawn after the lens. Close
+			// to an opaque rim, fade its contribution by the portion of
+			// the aperture occupied by the nearer solid. Otherwise the
+			// crisp depth test redraws the edge of a defocused bowl.
+			vec2 terms=vec2(INV_PROJECTION_MATRIX[2].w,INV_PROJECTION_MATRIX[3].w);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+			terms=vec2(terms.x*2.,terms.y-terms.x);
+#endif
+			float depth_z=dot(ray,INV_VIEW_MATRIX[2].xyz);
+			vec2 pitch=vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.)*.0103;
+			vec2 disc=vec2(.983,.184);
+			mat2 turn=mat2(vec2(-.737369,.67549),vec2(-.67549,-.737369));
+			float cover=.0;
+			for(int j=0;j<16;j++){
+				float r=sqrt((float(j)+.5)*.0625);
+				float z=textureLod(scene_depth,SCREEN_UV+disc*pitch*r,.0).r;
+				cover+=smoothstep(.002,.019,(terms.x*z+terms.y)*depth_z-1.);
+				disc=turn*disc;
+			}
+			float blocked=smoothstep(.018,.391,cover*.0625);
+			float width=smoothstep(.049,.391,abs(dot(axis,eye)));
+			alpha*=mix(1.,(.287+.653*width)*(1.-.961*blocked),portrait_blur);
+		}
 	}else if(section<.63){
 		float pulse=sin(UV.y*19.64-6.7*TIME+.9*wake.x);
 		water=mix(blue,pearl,.641+.283*pulse);
@@ -77,7 +112,7 @@ void fragment(){
 		water=pearl;
 		alpha=mask*(1.-wake.x*wake.x)*.84;
 	}
-	if(section>.25)alpha*=1.-.874*soft;
+	if(section>.25)alpha*=1.-mix(.874,.951,portrait_blur)*soft;
 	ALBEDO=water*mix(vec3(1.),vec3(.53,.617,.791),evening);
 	ALPHA=alpha*(1.-smoothstep(28.,49.,length(ray)));
 }

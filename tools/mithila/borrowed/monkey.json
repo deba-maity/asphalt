@@ -1,0 +1,239 @@
+{
+  "areas": {
+    "questions": {
+      "name": "A stranger at Pampa",
+      "map": "ridge",
+      "start": [
+        -37,
+        37,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "river-road",
+      "dusk": 0.09,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "ascetic"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -37,
+          37,
+          "Pampa"
+        ],
+        [
+          -31,
+          26,
+          "The travellers"
+        ],
+        [
+          -28,
+          17,
+          "First ascent"
+        ]
+      ],
+      "clearings": [
+        [
+          -43,
+          14,
+          25,
+          28
+        ]
+      ],
+      "legs": [
+        {
+          "x": -37,
+          "z": 37,
+          "title": "Two strangers",
+          "action": "Find out why the travellers are armed",
+          "scene": "",
+          "task": "monkey_watch",
+          "person": "",
+          "verb": "Look",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": -33,
+          "z": 31,
+          "title": "A pilgrim on the path",
+          "action": "Approach without drawing a bow",
+          "scene": "",
+          "task": "monkey_greet",
+          "person": "",
+          "verb": "Greet",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": -31,
+          "z": 26,
+          "title": "What brought you here?",
+          "action": "Learn whom the travellers seek",
+          "scene": "",
+          "task": "monkey_ask",
+          "person": "",
+          "verb": "Ask",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": -28,
+          "z": 17,
+          "title": "A friend in exile",
+          "action": "Tell the brothers who sent you",
+          "scene": "",
+          "task": "monkey_reveal",
+          "person": "",
+          "verb": "Speak",
+          "company": [],
+          "step": 40,
+          "direct": true
+        }
+      ]
+    },
+    "rishyamuka": {
+      "name": "Rishyamuka",
+      "map": "ridge",
+      "start": [
+        -28,
+        17,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "river-road",
+      "dusk": 0.09,
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -28,
+          17,
+          "Pampa trail"
+        ],
+        [
+          -7,
+          12,
+          "Twin ledges"
+        ],
+        [
+          0,
+          -17,
+          "The cleft"
+        ],
+        [
+          6,
+          -38,
+          "High shoulder"
+        ],
+        [
+          25,
+          -61,
+          "Sugriva’s refuge"
+        ]
+      ],
+      "clearings": [
+        [
+          -34,
+          4,
+          33,
+          21
+        ],
+        [
+          -17,
+          -27,
+          26,
+          43
+        ],
+        [
+          -9,
+          -44,
+          24,
+          27
+        ],
+        [
+          0,
+          -67,
+          35,
+          39
+        ]
+      ],
+      "legs": [
+        {
+          "x": -28,
+          "z": 17,
+          "title": "The first rise",
+          "action": "Find a way up the broken stair",
+          "scene": "",
+          "task": "monkey_scout",
+          "person": "",
+          "verb": "Leap",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": -7,
+          "z": 12,
+          "title": "A place on each shoulder",
+          "action": "Carry both princes over the cleft",
+          "scene": "",
+          "task": "monkey_carry",
+          "person": "",
+          "verb": "Leap",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -17,
+          "title": "Wind among the rocks",
+          "action": "Use the shelter of the granite ridge",
+          "scene": "",
+          "task": "monkey_wind",
+          "person": "",
+          "verb": "Leap",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 6,
+          "z": -38,
+          "title": "The summit path",
+          "action": "Descend beyond the high shoulder",
+          "scene": "",
+          "task": "monkey_crest",
+          "person": "",
+          "verb": "Leap",
+          "company": [],
+          "step": 40,
+          "direct": true
+        },
+        {
+          "x": 25,
+          "z": -61,
+          "title": "At the refuge",
+          "action": "Go ahead and give Sugriva word",
+          "scene": "",
+          "task": "monkey_welcome",
+          "person": "",
+          "verb": "Announce",
+          "company": [],
+          "step": 50,
+          "direct": true
+        }
+      ]
+    }
+  },
+  "lines": {}
+}

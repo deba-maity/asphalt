@@ -1,5 +1,13 @@
 shader_type spatial;
+#ifdef WEDDING_GAUZE
+#ifdef OUTER_GAUZE
+render_mode unshaded,cull_back;
+#else
+render_mode unshaded,cull_front;
+#endif
+#else
 render_mode unshaded,cull_disabled;
+#endif
 #include "res://mithila/space/promise/lamplight.gdshaderinc"
 #include "res://mithila/space/promise/occluders.gdshaderinc"
 #include "res://mithila/space/promise/reflection.gdshaderinc"
@@ -26,10 +34,12 @@ varying vec3 weft;
 varying vec3 eye_ray;
 varying vec3 twilight;
 varying float occlusion;
+varying float open_sleeve;
 
 void vertex(){
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	eye_ray=CAMERA_POSITION_WORLD-p;
+	open_sleeve=smoothstep(.032,.096,-VERTEX.x);
 	normal_axis=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	warp=normalize(MODEL_NORMAL_MATRIX*TANGENT);
 	weft=normalize(MODEL_NORMAL_MATRIX*BINORMAL);
@@ -119,6 +129,88 @@ void woven_panel(vec2 uv, vec3 stitch, inout vec3 silk, inout float metal) {
 		metal=max(metal,pattern);
 	}
 }
+
+uniform bool janaki_silk=false;
+uniform int bridal_silk=0;
+float petal(vec2 v,vec2 slope,float radius,float feather){
+    float x=dot(v,vec2(-slope.y,slope.x));
+    float y=dot(v,slope);
+    float d=abs(x)-radius*max(.0,1.-pow(abs(y)*8.0,1.62));
+    return (1.-smoothstep(-feather,feather,d))* (1.-smoothstep(.118-feather,.127+feather,abs(y)));
+}
+float wedding_lotus(vec2 v){
+    vec2 uv=v;
+    float du=clamp(.45*length(fwidth(v)),.006,.297);
+    uv.x+=.5*floor(mod(uv.y,2.));
+    uv=fract(uv)-.5;
+    uv.x=abs(uv.x);
+    // Five filled petals, a spreading pair of leaves and a hanging stem.
+    float bud=petal(uv+vec2(.0,.058),vec2(0.,1.),.049,du);
+    float outer=petal(uv-vec2(.084,-.02),vec2(.45,-.893),.036,du);
+    float side=petal(uv-vec2(.14,.056),vec2(.823,-.566),.032,du);
+    float low=petal(uv-vec2(.094,.123),vec2(.997,.077),.026,du);
+    float dot1=1.-smoothstep(.031-du,.031+du,length(uv-vec2(.0,.185)));
+    float wire=max(max(max(outer,side),max(dot1,bud)),low);
+    float knot=1.-smoothstep(.028-du,.028+du,length(uv-vec2(.103,.081)));
+    float fill=1.-smoothstep(.026-du,.026+du,length(uv-vec2(.208,-.043)));
+    float arched=abs(length((uv-vec2(.134,.164))*vec2(.92,1.14))-.103);
+    float fine=1.-smoothstep(.006,.062,du);
+    float arc=(1.-smoothstep(.006-du,.011+du,arched))*smoothstep(.127,.171,uv.x);
+    wire=max(wire,max(.913*fill,knot)*(.36+.64*fine));
+    wire=max(wire,.77*arc*fine);
+    return mix(wire,.077,smoothstep(.082,.242,du));
+}
+
+// Star blossoms and pairs of mango leaves on Sita's everyday choli.
+// The stitch follows the sleeve UV chart as the shoulder rises.
+float court_buta(vec2 q) {
+    float du=clamp(.44*length(fwidth(q)),.004,.23);
+    q.x+=.5*floor(mod(q.y,2.));
+    vec2 uv=fract(q)-.5;
+    vec2 a=uv-vec2(0.,-.035);
+    float radius=length(a);
+    float angle=atan(a.y,a.x+.0001);
+    float rose=radius-(.126+.041*cos(angle*8.));
+    float outline=1.-smoothstep(.009-du,.015+du,abs(rose));
+    float bud=1.-smoothstep(.04-du,.043+du,radius);
+    float petal_fill=(1.-smoothstep(-du,du,rose))*(.221+.21*cos(angle*8.));
+    vec2 m=vec2(abs(uv.x),uv.y);
+    float leaf=petal(m-vec2(.098,.158),vec2(.722,-.692),.028,du);
+    float drop=1.-smoothstep(.025-du,.026+du,length(m-vec2(0.,.228)));
+    float side=1.-smoothstep(.013-du,.022+du,length(m-vec2(.222,.016)));
+    float flower=max(max(outline,bud),max(leaf,max(drop,side)));
+    return mix(max(.92*flower,petal_fill),.038,smoothstep(.036,.151,du));
+}
+
+
+#ifdef WEDDING_GAUZE
+// The first chart collapses to a single sewn point above the forehead.
+// Recover the true width of the folded band before tracing its gold cord.
+// Across the temples the veil flares from a few millimetres to full width.
+vec3 veil_cord(vec2 q){
+    float along=q.y*74.2;
+    float arc=q.y*108.2;
+    float fan=mix(.136,1.,smoothstep(.0,.154,q.y));
+    float width=mix(34.2,46.,smoothstep(.18,.356,q.y));
+    width=mix(width,31.,smoothstep(.37,.465,q.y));
+    float u=min(q.x,1.-q.x)*width*fan;
+    float aa=clamp(length(fwidth(vec2(u,along)))*.27,.008,.315);
+    float col=1.-smoothstep(.84-aa,.84+aa,u);
+    float edge=min(abs(u-.048),abs(u-.821));
+    float thread=zari_line(edge,.037,aa*.963);
+    float rib=zari_line(min(abs(u-.151),abs(u-.713)),.022,aa);
+    float undulate=.433+.185*cos(along*6.283185);
+    float branch=zari_line(abs(u-undulate),.041,aa);
+    float other=zari_line(abs(.866-u-undulate),.041,aa);
+    // Enclosed leaves accented with a turned grain of gold in the eye.
+    vec2 tile=vec2(u-.433,fract(along*2.+.5)-.5);
+    float eye=zari_line(length(tile*vec2(1.,.6)),.076,aa);
+    float raised=max(max(thread,.88*rib),max(.83*max(branch,other),eye));
+    float wave=sin(arc*31.416+u*27.);
+    float granules=wave*(1.-smoothstep(.042,.147,aa));
+    return vec3(raised*col,col,granules);
+}
+#endif
 
 void fragment(){
 	// The bridal cloth narrows as it turns over the hair. Keep the
@@ -235,7 +327,56 @@ void fragment(){
 		ground=mix(ground,edge,strip*inside);
 		gold=mix(gold,pattern,strip*inside);
 	}
-	vec3 v=normalize(eye_ray);
+    if(janaki_silk && bridal_silk==0 && sari_weave==0) {
+        bool sleeve=UV.y< -1.4;
+        vec2 loom=UV*(sleeve?vec2(8.2,8.61):vec2(11.6,-10.37));
+        float rosette=court_buta(loom);
+        float fibre_value=.877+.278*stitch.g+.084*(stitch.r-.5);
+        vec3 damask=vec3(.432,.084,.172)*fibre_value;
+        float rolled=smoothstep(.05,.82,stitch.g);
+        vec3 foil_thread=mix(vec3(.672,.323,.136),vec3(1.,.768,.421),rolled);
+        vec2 weave=loom*vec2(3.,2.);
+        float line=sin(6.2832*weave.x+1.82*cos(weave.y*1.73))*cos(6.2832*weave.y);
+        float visible=1.-smoothstep(.19,.733,length(fwidth(weave)));
+        damask*=1.+.064*line*visible;
+        ground=mix(mix(ground,damask,.883),foil_thread,rosette*.745);
+        gold=.702*rosette;
+    }
+	if(bridal_silk>0) {
+        // The scarlet shoulder cloth and madder-red blouse share a muted gold weft.
+        float silk_light=clamp(.73+stitch.r*.34+stitch.g*.19,.79,1.21);
+        float silk_density=clamp(.81+.31*surface.r,.87,1.066);
+        vec3 zari_colour=vec3(.876,.639,.361);
+        if(bridal_silk==1) {
+            bool arm=UV.y< -1.4;
+            float motif=wedding_lotus(UV*(arm?vec2(7.7,8.7):vec2(10.,-9.5)));
+            float collar=arm?1.-smoothstep(.028,.043,abs(UV.y+2.385)):0.;
+            float braid=abs(fract(28.*UV.x)-.5);
+            float chain=1.-smoothstep(.056,.12,abs(braid-.31));
+            float stripe=collar*(.33+.58*chain);
+            gold=max(.82*motif,stripe);
+            ground=mix(vec3(.614,.118,.101)*silk_density,zari_colour,gold)*silk_light;
+        }else if(bridal_silk==2){
+            float motif=wedding_lotus(UV*vec2(16.,12.));
+            float open=smoothstep(.084,.131,UV.y)*(1.-smoothstep(.481,.513,UV.y));
+            vec3 yard=mix(vec3(.735,.197,.16)*silk_density,zari_colour,.84*motif);
+            ground=mix(ground,yard*silk_light,open);
+            gold=mix(gold,.84*motif,open);
+            // The free end crossing the blouse is a brighter shade of vermilion.
+            float over=smoothstep(.64,.704,UV.y);
+            ground=mix(ground,mix(vec3(.79,.195,.126),zari_colour,gold)*silk_light,.42*over);
+        }else if(bridal_silk==3) {
+            float join=min(UV.x,1.-UV.x)*mix(7.,23.,smoothstep(.012,.34,UV.y));
+            float hem=1.-smoothstep(.322,.545,join);
+            float petals=wedding_lotus(vec2(UV.x*18.,UV.y*13.));
+            float weave=sin(77.*UV.x+6.*cos(UV.y*21.));
+            vec3 red=vec3(.66,.112,.084)*silk_density*(.957+.043*weave);
+            vec3 border=mix(vec3(.53,.283,.138),vec3(.91,.717,.429),.42+.57*gold);
+            ground=mix(mix(red,zari_colour,petals*.66),border,hem)*silk_light;
+            gold=mix(.63*petals,.57+.43*gold,hem);
+        }
+    }
+    vec3 v=normalize(eye_ray);
 	vec3 geometric=normalize(normal_axis)*(FRONT_FACING?1.:-1.);
 	vec2 bump=(stitch.xy-.5)*(panel==2?.73:1.12);
 	float valley=.0;
@@ -296,7 +437,19 @@ void fragment(){
 		cloth*=1.-.243*valley;
 		cloth+=vec3(.179,.041,.038)*gauze*through*(.31+.69*rim);
 	}
-	if (shoulder_wrap) {
+
+#ifdef WEDDING_GAUZE
+    // A veil transmits more light between the woven motifs and below its crown.
+    float inner=min(UV.x,1.-UV.x)*mix(7.,23.,smoothstep(.012,.34,UV.y));
+    float band=1.-smoothstep(.426,.64,inner);
+    float sheer=smoothstep(.006,.33,UV.y);
+    float base_opacity=mix(.727,.438,sheer);
+    float selvage=clamp(gold*1.36+band,0.,1.);
+    vec3 trim_lace=veil_cord(UV);
+    ALPHA=mix(base_opacity+.136*rim,.994,max(selvage,trim_lace.y));
+#endif
+
+    if (shoulder_wrap) {
 		// The flat metallic yarn bends around the folds. A broad sheen
 		// appears along a fold, a fine stripe crosses it in the other
 		// direction. Suppress the tight reflection on rough bark cloth.
@@ -310,12 +463,94 @@ void fragment(){
 		float light_edge=rim*smoothstep(-.67,.48,cross_light);
 		float glancing=cloth_lobe*(.35+.84*stitch.r)+.72*light_edge;
 		vec3 filament=mix(vec3(.24,.258,.294),vec3(.397,.258,.213),sunset);
-		float surface_lustre=ascetic?.083:(panel==2?.163:.323);
+		float surface_lustre=ascetic?.083:(panel==2?(bridal_silk>0?.255:.163):.323);
 		cloth+=glancing*surface_lustre*(filament+ground*.395)*(1.-.51*gold);
 		vec3 gold_return=vec3(.594,.382,.168)*(.823+.37*stitch.g);
 		cloth+=gold*gold_return*(.69*wire+.143*glancing);
 		vec3 output_light=twilight*cloth*(.167+.332*visibility+.501*occlusion);
-		vec3 high=max(vec3(.0),output_light-.763);
+		if(bridal_silk>0){
+            vec3 cloth_key=normalize(v+INV_VIEW_MATRIX[1].xyz*.65-INV_VIEW_MATRIX[0].xyz*.51);
+            float lit_rim=pow(max(0.,dot(cloth_key,n)),8.);
+            float fibre_hot=pow(max(0.,1.-abs(dot(cloth_key,t))),3.)*clamp(dot(cloth_key,n),.0,1.);
+            output_light=mix(output_light,ground*(.87+.165*sky),.145);
+            output_light+=vec3(.139,.125,.112)*(.23+.77*occlusion)*(.68*lit_rim+.42*fibre_hot);
+            output_light+=ground*vec3(.068,.107,.161)*gold;
+            float wide_flash=pow(clamp(dot(n,normalize(v+cloth_key)),.0,1.),7.3);
+            float faint=clamp(.082+.916*stitch.g,.0,1.);
+            vec3 weft_spill=vec3(.204,.114,.062)*faint*gold;
+            output_light+=weft_spill*lit_rim;
+            if(bridal_silk==1){
+                output_light+=vec3(.102,.084,.067)*wide_flash*(.69+.67*faint);
+            }else if(bridal_silk==3){
+                output_light*=vec3(.962,.954,.961)-vec3(.071,.052,.031)*gold;
+            }
+        }
+        if(janaki_silk){
+            // Resolve a single strand of the spun metal warp only across
+            // nearby folds, retaining the coarser slub at walking distance.
+            vec2 yarn_uv=chart*vec2(247.,189.);
+            float thread_step=length(fwidth(yarn_uv));
+            float thread_aa=1.-smoothstep(.134,.69,thread_step);
+            float cross_aa=1.-smoothstep(.345,1.4,thread_step);
+            float strand_phase=6.28318*yarn_uv.x+.441*sin(yarn_uv.y*.865);
+            float weft_phase=6.28318*yarn_uv.y+.336*sin(yarn_uv.x*.333);
+            float strands=(.52*sin(strand_phase)+.48*sin(weft_phase))*thread_aa;
+            float slub=sin(yarn_uv.x*2.11+.72*sin(yarn_uv.y*.61))*cross_aa;
+            float lustre=clamp(.827+.159*strands+.138*slub+.21*(stitch.r-.47),.28,1.31);
+            vec3 source_ray=normalize(v-.77*camera_axis+INV_VIEW_MATRIX[1].xyz*.683);
+            vec3 half_ray=normalize(source_ray+v);
+            float shine=pow(max(.0,dot(half_ray,n)),4.);
+            float colour_shift=dot(half_ray,b);
+            float silken=exp2(-16.*colour_shift*colour_shift)*shine;
+            float gold_flash=pow(shine,3.2)*(.4+.6*thread_aa);
+            vec3 metallic=vec3(.261,.197,.107)*(.43*glancing+.481*silken+.57*gold_flash);
+            vec3 glimmer=vec3(.12,.066,.042)*(.431*silken+.443*shine+.11*rim);
+            output_light*=1.+(.043*strands+.042*slub)*(1.+.38*gold);
+            output_light+=mix(glimmer,metallic,gold)*lustre*visibility;
+            if(bridal_silk==1){
+                // Deeper garnet in the underside of the arm. A warm return
+                // across the top of each rounded shoulder.
+                float sleeve=1.-smoothstep(-1.71,-1.24,UV.y);
+                float crescent=smoothstep(.125,.86,sky)*smoothstep(.25,.843,soft);
+                vec3 red_velvet=mix(vec3(.889,.774,.836),vec3(1.044,1.027,.962),crescent);
+                output_light*=mix(vec3(1.),red_velvet,(1.-gold)*(.72+.28*sleeve));
+                output_light+=vec3(.044,.031,.023)*silken*lustre*(1.-gold);
+                // Soft vertical reflection on the fitted sleeve.
+                float glint=pow(clamp(dot(v,n),.0,1.),4.)*pow(soft,2.);
+                float open_arm=pow(max(.0,sky),4.)*sleeve;
+                output_light+=vec3(.098,.061,.055)*(.47*glint+.608*open_arm)*lustre;
+                output_light*=mix(vec3(1.),vec3(.953,.873,.934),sleeve*(1.-gold)*.73);
+                // A broad silk reflection crosses the seam as the arm rises.
+                // Keep the gold yarn and the underside of the sleeve separate.
+                vec2 cap=(UV-vec2(.236,-2.815))/vec2(.062,.13);
+                vec2 gather=(UV-vec2(.192-.76*(UV.y+2.59),-2.59))/vec2(.061,.107);
+                float top=exp2(-dot(cap,cap));
+                float under=exp2(-dot(gather,gather));
+                float yoke=sleeve*open_sleeve*(top+under-top*under);
+                float shadow=1.-smoothstep(.106,.341,dot(output_light,vec3(.3,.6,.1)));
+                vec3 lifted=ground*vec3(.941,.77,.688)+vec3(.086,.035,.027);
+                output_light=mix(output_light,lifted,shadow*yoke*(1.-gold)*.806);
+                output_light+=vec3(.166,.069,.046)*yoke*shadow*(.79+.21*lustre);
+                output_light+=vec3(.121,.094,.069)*gold*(.45+.55*lustre);
+            }else if(bridal_silk==3){
+                float rim_wash=pow(1.-facing,1.24)*(.43+.57*sky);
+                output_light+=vec3(.171,.053,.021)*rim_wash*(1.-gold);
+#ifdef WEDDING_GAUZE
+                vec3 brass=vec3(.594,.235,.081)*(.97+.174*stitch.r);
+                vec3 beaten=vec3(1.023,.773,.411)*(.82+.21*stitch.g);
+                vec3 selvedge=mix(brass,beaten,trim_lace.x);
+                vec3 skylight=vec3(.13,.117,.082)*sky;
+                vec3 gold_sheen=vec3(.361,.313,.154)*max(glancing,.225+.53*facing);
+                vec3 brocade=selvedge*(.788+.231*visibility+.167*trim_lace.z)+skylight;
+                brocade+=gold_sheen*(.46+.687*trim_lace.x);
+                output_light=mix(output_light,brocade,trim_lace.y*.948);
+#endif
+            }else if(bridal_silk==0){
+                vec3 sage_tint=mix(vec3(.81,.882,.97),vec3(1.071,1.036,.943),soft);
+                output_light*=mix(sage_tint,vec3(.985,.943,.968),gold);
+            }
+        }
+        vec3 high=max(vec3(.0),output_light-.763);
 		ALBEDO=output_light-high+high/(1.+2.682*high);
 	}else{
 		ALBEDO=twilight*cloth*(.24+.30*visibility+.46*occlusion);

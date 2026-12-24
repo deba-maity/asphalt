@@ -3,8 +3,10 @@ const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const clamp=(a,lo,hi)=>Math.min(hi,Math.max(lo,a));
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const tile=(s)=>[s.hero[0],s.hero[2]];
-module.exports=async({page,state,pause,shot,output,touch,args,opt,button,record,axis,walk,interact,stop,drag,until,point,click,sec,flag,log,touchEvent,finger})=>{
+module.exports=async api=>{
+ const {page,state,pause,shot,output,touch,args,opt,button,record,axis,walk,interact,stop,drag,until,point,click,sec,flag,log,touchEvent,finger}=api;
  const run=opt('speed')==='run', quick=flag('skip'), cue=flag('capture'), audit=flag('audit-chapter');
+ const interludes=require('./interludes.cjs')({page,axis,stop,pause,interact,touch,touchEvent,finger,thread:flag('thread')});
  const forage=require('./forage.cjs')({page,state,stop,axis,point,click,until,pause,record,touch,touchEvent,finger,flag});
  const trace=[],marks=new Set(),scenes=new Set(),recorded=new Set(),timestamps={},samples={},spacing={},pauses=[];
  const notes=path.join(output,'checks.log');
@@ -172,6 +174,7 @@ module.exports=async({page,state,pause,shot,output,touch,args,opt,button,record,
      await record(settled,'ending');
      const report={seconds:sec(),first:startFrame,testing:pauses.reduce((sum,r)=>sum+r.seconds,0),touch,run,quick,actions,scenes:scenes.size,objectives:marks.size,played:s.play,films:s.film,arrows,resets,look};
      fs.writeFileSync(path.join(output,'play.json'),JSON.stringify(report,null,2));console.log(report);
+     if(flag('continue-iii'))return await require('../dandaka/route.cjs')({...api,fromAyodhya:true});
      await click(settled,/Return to title/);
      const t=await until(q=>q.mode==='menu');
      if(flag('arrival-test')){
@@ -247,6 +250,12 @@ module.exports=async({page,state,pause,shot,output,touch,args,opt,button,record,
      await direct(s,h,q.target,q.route,id+q.title,run&&!(flag('journal-test')&&mark==='ayodhya-4'));
     }
    }else if(mode==='activity'){
+    if(s.river_road||s.task==='lower'){
+      const q=s.river_road;
+      if(cue&&q&&q.age>.8)await once(s,s.task+'-'+q.mode);
+      await interludes(s);
+      continue;
+    }
     if(s.preparing||s.insert>=0){
       if(cue&&s.insert>=1.)await once(s,'insert-'+s.task);
       continue;

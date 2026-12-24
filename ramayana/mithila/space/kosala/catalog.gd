@@ -41,7 +41,8 @@ static func finish(director) -> void:
 	ui.fresh()
 	ui.title_background()
 	ui.shade(.72,true)
-	var box=ui.stack(78,102,625)
+	var compact:bool=director.force_touch or DisplayServer.is_touchscreen_available()
+	var box=ui.stack(78,53 if compact else 102,625)
 	box.add_child(ui.label("CHAPTER II    /    COMPLETE" if director.campaign_save else "CHAPTER II    /    REVISIT",20,ui.GOLD))
 	box.add_child(ui.label("The empty throne",47,ui.CREAM,true))
 	box.add_child(ui.label("Bharata keeps faith at Nandigrama.",23,ui.CREAM))
@@ -55,8 +56,8 @@ static func finish(director) -> void:
 		box.add_child(ui.button("Revisit a place",VISITS.open.bind(director)))
 	if director.campaign_save:
 		box.add_child(ui.button("Replay Ayodhya",begin.bind(director,true)))
-	if director.force_touch or DisplayServer.is_touchscreen_available():
+	if compact:
 		for item in box.get_children():
-			if item is Button:item.custom_minimum_size.y=70
+			if item is Button:item.custom_minimum_size.y=88
 	ui.initial_focus.grab_focus()
 	director.refresh_budget()

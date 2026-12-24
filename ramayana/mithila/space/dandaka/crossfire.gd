@@ -53,11 +53,11 @@ func reset(a) -> void:
 	for dust in bursts:dust.reset()
 	mesh.visible_instance_count=0
 	a.enemy.rider.reset()
-	a.count=0
-	bank=0
-	hits=0
-	dodge=0
-	touch=0
+	bank=a.count
+	hits=a.count
+	if a.count==0:
+		dodge=0
+		touch=0
 	begin(a)
 	pose(a,.0,true)
 
@@ -186,7 +186,7 @@ func hit_ground(a) -> void:
 func tick(a,dt:float) -> void:
 	for bits in bursts:bits.tick(dt)
 	a.motion(dt)
-	age+=dt
+	age+=a.warning(dt,attack) if not released else dt
 	attack=clampf(age/(SPAN[step]+minf(1.367,a.attempts*.379)),.0,1.)
 	a.cycle=attack
 	if not released:track()

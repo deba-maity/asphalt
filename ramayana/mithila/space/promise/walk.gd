@@ -1,5 +1,6 @@
 extends Control
 
+const GATE=preload("res://mithila/space/promise/gate_road.gd")
 const FILES=preload("res://mithila/space/assets.gd")
 const WORLD=preload("res://mithila/space/world.gd")
 const GARDENS=preload("res://mithila/space/promise/district.gd")
@@ -38,6 +39,7 @@ var lines: Array=[]
 var line:=0
 var line_clock:=0.
 var line_time:=0.
+var voiced_last_frame:=false
 var acting_clock:=0.
 var after_time:=0.
 var message:=""
@@ -53,6 +55,12 @@ var checkpoint_pos:=Vector2.ZERO
 var crossing:=0
 var current_checkpoint: Dictionary={}
 var return_heading:=PI
+var stitch
+var city_silk:ShaderMaterial
+var lights
+var welcome:=preload("res://mithila/space/promise/guest_water.gd").new()
+var crossing_party:=preload("res://mithila/space/promise/river_party.gd").new()
+var market:=preload("res://mithila/space/promise/street_help.gd").new()
 var reveal:=preload("res://mithila/space/promise/flow.gd").new()
 var guide_time:=0.
 var footpath:=PackedVector3Array()
@@ -94,6 +102,11 @@ func begin(owner_director,id: String) -> void:
 	rows=data.routes[id]
 	var layout: Dictionary=data.maps["city" if id=="vigil" else id]
 	var saved: Dictionary=director.route_data
+	GATE.open(area,layout,rows,saved)
+	if area=="vigil":
+		lights=preload("res://mithila/space/promise/wedding_lights.gd").new()
+		lights.configure(rows,saved)
+		lights.clear_lane(layout)
 	var resuming: bool=saved.get("area","")==area
 	# Steps are stable across chapter revisions. Resume a retired stop at the
 	# next story beat without losing the saved position or a drained channel.
@@ -101,12 +114,16 @@ func begin(owner_director,id: String) -> void:
 	while leg<rows.size()-1 and rows[leg].step<step: leg+=1
 	crossing=int(saved.get("crossing",0)) if resuming else 0
 	if area=="ford":
+		# The first stop used to force the range. Both new entries and old
+		# practice saves now open beside it, facing the two crossings.
+		if leg==0:leg=1
 		crossing|=5
 		if rows[leg].step>6: crossing|=2
 	chosen=saved.get("choices",{}).duplicate()
+	if area=="vigil" and chosen.get("welcome","")=="riders":welcome.advance_gate(rows)
 	solved_here=saved.get("solved",{}).duplicate() if resuming else {}
 	paths.build(id,layout,crossing)
-	checkpoint_pos=Vector2(-22,-76) if area=="vigil" else Vector2(0,78)
+	checkpoint_pos=Vector2(-22,-76) if area=="vigil" else Vector2(0,75.64 if area=="ford" else 78.)
 	if resuming:
 		var candidate:=Vector2(float(saved.get("x",checkpoint_pos.x)),float(saved.get("z",checkpoint_pos.y)))
 		if candidate.is_finite() and paths.can_stand(candidate): checkpoint_pos=candidate
@@ -131,7 +148,7 @@ func chapter_heading() -> String:return "M I T H I L A"
 func page_name() -> String: return NAMES[area]
 func at() -> Vector2: return Vector2(hero.position.x,hero.position.z) if hero else checkpoint_pos
 func place(p: Vector2) -> Vector3: return Vector3(p.x,0,p.y)
-func key_down() -> bool: return Input.is_physical_key_pressed(KEY_E) or Input.is_physical_key_pressed(KEY_SPACE)
+func key_down() -> bool: return director.profile.held(KEY_E) or director.profile.held(KEY_SPACE)
 func is_walking() -> bool: return phase=="roam" and not show_map
 
 func checkpoint() -> void:
@@ -144,10 +161,19 @@ func prepare() -> void:
 		guide.failure("An area could not load. Pause and retry the checkpoint.")
 		return
 	var total: int=FILES.COMPANY[area].size()
-	guide.progress(.66*director.resources.progress("film")+.34*float(build_step)/(total+3.))
+	# New arrivals stand by the invitation. A resume can also start on
+	# the east bank itself. The checkpoint is stable during the rehearsal.
+	var rehearse:=OS.has_feature("web") and area=="ford" and (
+		checkpoint_pos.distance_to(Vector2(.0,78.))<5. or
+		checkpoint_pos.distance_to(Vector2(archery.RANGE.LINE.x,78.))<5.)
+	guide.progress(.66*director.resources.progress("film")+.34*float(build_step)/(total+(5. if rehearse else 3.)))
 	if not director.resources.ready(): return
 	if build_step==0:
 		district.prepare(director.resources.active)
+		if area=="city":
+			GATE.paving(district.root)
+			if float(rows[-1].z)>=GATE.OLD_SILK.y-.01:
+				city_silk=GATE.blue_silk(district.root,float(rows[-1].z))
 	elif build_step<=total:
 		district.character(FILES.COMPANY[area][build_step-1],director.resources.active)
 	elif build_step==total+1:
@@ -160,8 +186,14 @@ func prepare() -> void:
 		view.pitch=.19
 		view.distance=3.81
 		acting.start(self)
+		if lights:lights.build(self)
+		if area in ["city","vigil"]:market.build(self)
+		if area=="court":
+			stitch=preload("res://mithila/space/promise/gold_stitch.gd").new()
+			stitch.build(self)
 		if area=="ford":
 			archery.build(self)
+			reveal.passage.setup(district,bool(crossing&2))
 			current=AudioStreamPlayer.new()
 			add_child(current)
 			var recording:=load("res://audio/promise-current.ogg") as AudioStreamOggVorbis
@@ -172,12 +204,31 @@ func prepare() -> void:
 		choose_objective(true)
 		district.birds.arrive(district.root,area,paths,area=="ford")
 		preview.load_stage(self)
-	elif build_step==total+2:
+	elif rehearse and build_step==total+2:
+		# Draw the held bow at the real firing line under the loading card.
+		# The player has not opted into practice. Never start its timer,
+		# advance a checkpoint, hide a companion on reveal or play a sound.
 		preview.end(view)
+		return_pose=hero.transform
+		archery.begin(false)
+		district.terraces.frame(view)
+		view.render(.0)
+	elif build_step==total+(3 if rehearse else 2):
+		if rehearse:
+			archery.end()
+			archery.marks.clear()
+			archery.hit.clear()
+			hero.transform=return_pose
+		else:preview.end(view)
 		acting.update(.0,true)
 		district.effects(.0,crossing,step_id())
 		view.frame_orbit(hero.position,.0,true)
 		district.terraces.frame(view)
+		view.render(.0)
+	elif rehearse and build_step==total+4:
+		# WebGL can present one frame behind the script. Submit the travel
+		# camera once more before releasing the controls.
+		view.picture.show()
 		view.render(.0)
 	else:
 		view.resume_render()
@@ -185,8 +236,12 @@ func prepare() -> void:
 		view.picture.show()
 		phase="roam"
 		ready_to_play=true
+		if area=="city":market.ready(self)
+		if area=="ford":crossing_party.reopen(self)
+		if area=="vigil":welcome.restore(self)
 		guide.reveal()
-		if area=="ford" and leg==0 and distance<=REACH: do_task()
+		if area=="ford" and leg==1 and nearby_range()==1:
+			message_for("Walk past the targets to the river, or stay to practise.",4.72)
 	build_step+=1
 
 func step_id() -> int:
@@ -220,7 +275,7 @@ func update_target() -> void:
 		last_position=Vector2.INF
 		plan_time=0.
 	if plan_time<=0. and last_position.distance_to(at())>.48:
-		route=paths.route(at(),target_point)
+		route=lights.trail(self,target_point) if lights else paths.route(at(),target_point)
 		plan_time=.41
 		last_position=at()
 
@@ -256,7 +311,7 @@ func destination_velocity(dt:float) -> Vector3:
 	return place(vector.normalized())*speed
 
 func roll()->void:
-	if not is_walking() or not ready_to_play:return
+	if not is_walking() or not ready_to_play or welcome.active:return
 	if hero.start_roll(view.axes(view.movement()),PATHS.LIMITS,clock):
 		steer_to.clear()
 		director.audio.effect("promise-tumble",-12.)
@@ -281,12 +336,21 @@ func message_for(words: String,duration:=3.4) -> void:
 
 func nearby_range()->int:
 	if not ready_to_play or area!="ford" or leg==0 or phase!="roam":return 0
-	if at().distance_to(Vector2(0,78))<3.3:return 1
+	if at().distance_to(Vector2(0,78))<3.3 or at().distance_to(Vector2(archery.RANGE.LINE.x,78))<3.36:return 1
 	if leg==3 and at().distance_to(archery.WOOD.FAR_LINE)<3.85:return 2
 	return 0
 
 func action() -> void:
 	if not ready_to_play or director.mode!="travel" or interact_lock>0.: return
+	if welcome.active and not show_map:
+		welcome.action(self)
+		return
+	if phase=="street":
+		market.action(self)
+		return
+	if phase=="kindle":
+		lights.shield()
+		return
 	if phase=="reveal":
 		reveal.finish(self)
 		return
@@ -297,6 +361,16 @@ func action() -> void:
 		toggle_map()
 		return
 	if phase!="roam" or hero.rolling: return
+	if crossing_party.active:
+		crossing_party.command(self)
+		return
+	if crossing_party.available(self):
+		crossing_party.start(self)
+		return
+	var help:=market.offer(self)
+	if help!="":
+		market.start(self,help)
+		return
 	var station:=nearby_range()
 	if station!=0:
 		optional_range=true
@@ -313,6 +387,9 @@ func action() -> void:
 	view.hold()
 	view.resume_render()
 	if options.size()>1: chosen[area]=target.task
+	if lights and target.task in lights.WAYS:
+		lights.start(self)
+		return
 	lines=book.get(target.scene,[])
 	if target.scene=="palace": lines=lines.slice(0,1)
 	if not lines.is_empty() and not solved_here.has(str(leg)+"_"+target.scene):
@@ -326,8 +403,9 @@ func action() -> void:
 func cue() -> void:
 	interact_lock=.165
 	line_clock=0.
+	voiced_last_frame=false
 	var data: Array=lines[line]
-	line_time=float(data[3])+.47
+	line_time=preload("res://mithila/space/promise/speech_timing.gd").duration(data)
 	director.audio.speak(data[2])
 	for person in view.actors.values(): person.face_acting.cue()
 	acting.speaker_changed()
@@ -340,6 +418,18 @@ func next_line() -> void:
 	else: cue()
 
 func end_scene() -> void:
+	if welcome.active and not show_map:
+		welcome.finish(self,true)
+		return
+	if crossing_party.active and phase=="roam" and not show_map:
+		crossing_party.end(self,false)
+		return
+	if phase=="street":
+		market.finish(self,false)
+		return
+	if phase=="kindle":
+		lights.finish(self)
+		return
 	if phase=="range":
 		finish_shooting(true)
 		return
@@ -353,8 +443,10 @@ func end_scene() -> void:
 	do_task()
 
 func do_task() -> void:
-	if target.task in ["practice","sluice"]:
-		start_shooting(target.task=="sluice",false)
+	if area=="vigil" and target.scene=="return" and not chosen.has("welcome"):
+		welcome.begin(self)
+	elif target.task=="sluice":
+		start_shooting(true,false)
 	else:
 		complete_objective()
 
@@ -402,7 +494,7 @@ func finish_shooting(skipped:=false) -> void:
 		view.recenter()
 		view.distance=3.81
 		view.frame_orbit(hero.position,0.,true)
-		message_for("Push left stick fully to sprint   ·   Drag right to look or tap the ground" if touch else "WASD or click ground   ·   Shift to sprint   ·   R to roll   ·   Drag to look",7.)
+		message_for(guide.travel_hint(),7.)
 
 func footstep_sound() -> String:
 	return "leaf-step" if area=="ford" else "stone-step"
@@ -419,8 +511,10 @@ func complete_objective() -> void:
 		return
 	phase="roam"
 	checkpoint_pos=at()
+	if area=="city" and previous=="Under the flower strings":market.advertise(self)
 	choose_objective()
 	return_heading=atan2(target_point.x-at().x,target_point.y-at().y)
+	if lights and step_id()==5 and not lights.old:return_heading=lights.DEPART
 	checkpoint()
 	guide.stamp(previous)
 	guide.refresh()
@@ -434,13 +528,25 @@ func tick(dt: float) -> void:
 		return
 	if not director.focused: return
 	clock+=dt
+	if city_silk:city_silk.set_shader_parameter("air",clock)
 	plan_time-=dt
 	toast_clock-=dt
 	interact_lock-=dt
 	if inlays:inlays.tick(dt)
 	if show_map: return
 	listen(dt)
-	if area=="ford" and not (phase=="range" and archery.moving):archery.swing(dt)
+	if phase=="offer":
+		welcome.frame(self,dt)
+		return
+	if phase=="street":
+		market.frame(self,dt)
+		return
+	if phase=="kindle":
+		lights.frame(self,dt)
+		return
+	if area=="ford":
+		reveal.passage.tick(self,dt)
+		if not (phase=="range" and archery.moving):archery.swing(dt)
 	if phase=="range":
 		archery.tick(dt)
 		district.effects(dt,crossing,step_id())
@@ -458,7 +564,7 @@ func tick(dt: float) -> void:
 		director.directed_seconds+=dt
 		acting.update(dt)
 		acting.frame_scene(dt)
-		if line_clock>=line_time: next_line()
+		if preload("res://mithila/space/promise/speech_timing.gd").ready(self):next_line()
 	elif phase=="roam":
 		acting.portrait.plane.hide()
 		guide_time+=dt
@@ -471,10 +577,14 @@ func tick(dt: float) -> void:
 			velocity=destination_velocity(dt)
 			running=velocity.length()>2.34
 		if hero.cautious: velocity=velocity.limit_length(1.38)
+		if area=="city" and GATE.street(hero.position.x,hero.position.z)>.087:
+			velocity*=1.14 if running else 1.412
 		var before: Vector3=hero.position
 		hero.spoken_line=-1
 		hero.step_side=""
+		if welcome.active:welcome.grip.restore()
 		hero.walk(velocity,dt,PATHS.LIMITS,clock)
+		if welcome.active:welcome.hold(self,dt)
 		if hero.step_side!="":
 			var effect: String=footstep_sound()
 			district.footfalls.land(hero,effect=="leaf-step",area)
@@ -486,15 +596,20 @@ func tick(dt: float) -> void:
 			footpath.append(hero.position)
 			if footpath.size()>52: footpath.remove_at(0)
 		update_target()
+		if lights:lights.approach(self)
+		if crossing_party.active:crossing_party.update(self,dt)
 		if target.task in ["bridge","stones"] and (distance<=REACH or at().y<=40.):
 			chosen[area]=target.task
 			complete_objective()
 			message_for("Follow the pale stones across." if chosen[area]=="stones" else "The boats are lashed together. Cross on the planks.")
 		acting.update(dt)
+		if area=="city":
+			for body in view.actors.values():GATE.step(body)
 		view.frame_orbit(hero.position,dt)
 	view.sync_shadow(view.lead)
 	district.crowd.direct(phase=="scene")
 	district.effects(dt,crossing,step_id())
+	if crossing_party.active:crossing_party.surface(self)
 	if phase=="reveal":
 		reveal.roll(self,dt)
 		district.terraces.frame(view)
@@ -503,6 +618,9 @@ func tick(dt: float) -> void:
 
 func handle(event: InputEvent) -> void:
 	if not ready_to_play: return
+	guide.input_device(event)
+	if phase=="offer" and welcome.handle(self,event):return
+	if phase=="street" and market.handle(self,event):return
 	if phase=="range":
 		archery.handle(event)
 		return
@@ -546,7 +664,7 @@ func handle(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch:
 		if event.pressed:
 			if guide.hits_button(event.position) or event.position.y<108: return
-			if event.position.x>size.x*.50:
+			if (event.position.x>size.x*.50)!=director.profile.left_handed:
 				if event.double_tap:
 					steer_to.clear()
 					press_at=Vector2.INF
@@ -576,6 +694,7 @@ func suspend() -> void:
 	steer_to.clear()
 	press_at=Vector2.INF
 	if phase=="range": archery.cancel()
+	if phase=="offer":welcome.flow=false
 	view.hold()
 	if hero and not hero.rolling: hero.stop()
 	hide()

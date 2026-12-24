@@ -1,6 +1,7 @@
 extends "res://mithila/space/promise/guide.gd"
 const MAP=preload("res://mithila/space/kosala/atlas.gd")
 const CAPTIONS:={
+	"guard":"The royal archers",
 	"home":"Ayodhya   ·   The eve of the coronation","street":"The potters’ street",
 	"king":"The royal audience","manthara":"Kaikeyi’s apartments","boons":"The two promises",
 	"word":"Before dawn","mother":"Kausalya’s lamp","wife":"Sita’s decision",
@@ -34,17 +35,47 @@ const WORDS:={"guide":"Tell them","pitcher":"Draw water","barge":"Take boat","wa
 
 var regional:=false
 var switch_map:Button
+var timing:Button
+var stance:Button
+var memories:Array[Button]=[]
 var pins:Array[Button]=[]
 var captions:Array[Rect2]=[]
 
 func build(journey) -> void:
 	super.build(journey)
+	timing=btn("Longer warning",change_timing)
+	timing.hide()
+	stance=btn("Crouch",change_height)
+	stance.hide()
+	if journey.area=="ayodhya":
+		for i in 2:
+			var item:=btn("Look",attend.bind(i+1))
+			item.hide()
+			memories.append(item)
 	switch_map=btn("Travel map",flip_map)
+	switch_map.set_meta("fixed_side",true)
 	switch_map.hide()
 	for index in 2:
 		var pin:=btn("Route",select_route.bind(index))
+		pin.set_meta("fixed_side",true)
 		pin.hide()
 		pins.append(pin)
+
+func attend(which:int) -> void:
+	if not walk.hearing_court():return
+	walk.props.palace.mango.look(which)
+	refresh()
+
+func change_height() -> void:
+	if not walk.ready_to_play or walk.phase!="activity":return
+	walk.tasks.change_height()
+	refresh()
+
+func change_timing() -> void:
+	if not walk.ready_to_play or walk.phase!="activity":return
+	var a=walk.tasks
+	a.patient=not a.patient
+	refresh()
 
 func select_route(index:int) -> void:
 	walk.pin_route(index)
@@ -63,31 +94,94 @@ func map_controls() -> void:
 	if not opened:regional=false
 	var left:=(size.x-1280.)*.5
 	var top:=(size.y-720.)*.5
-	set_btn(switch_map,left+48,top+598,331.,71.,opened,"Local map" if regional else "Travel map")
+	set_btn(switch_map,left+48,top+594,331.,88.,opened,"Local map" if regional else "Travel map")
 	for i in pins.size():
 		var show_pin:bool=opened and not regional and walk.options.size()==2
 		var caption:="" if not show_pin else "%d    %s"%[i+1,walk.options[i].title]
-		set_btn(pins[i],left+48,top+413+79*i,331.,71.,show_pin,caption)
+		set_btn(pins[i],left+48,top+398+96*i,331.,88.,show_pin,caption)
 
 func has_caption()->bool:
 	return super.has_caption() or walk.exchange.speaking
 
+# A parent HUD may turn off Act or Roll before the encounter reuses it.
+# Hiding the control, even for a single refresh, drops a held touch before
+# button-up. Apply each pending hide once the most specific layout is done.
+var drawing_layout:=false
+var pending_hide:Dictionary={}
+
+func set_btn(b:Button,x:float,y:float,width:float,height:float,on:bool,caption:String="") -> void:
+	if drawing_layout:
+		if not on:
+			pending_hide[b]=true
+			return
+		pending_hide.erase(b)
+	super.set_btn(b,x,y,width,height,on,caption)
+
 func refresh() -> void:
+	drawing_layout=true
+	refresh_layout()
+	drawing_layout=false
+	for b:Button in pending_hide:b.hide()
+	pending_hide.clear()
+
+func refresh_layout() -> void:
 	super.refresh()
 	if is_instance_valid(switch_map):map_controls()
+	for i in memories.size():
+		var on:bool=walk.hearing_court()
+		var label:="Mango branch" if i==0 else "Father"
+		if on and walk.props.palace.mango.choice==i+1:label="Both of us"
+		if not walk.touch:label+="   [A]" if i==0 else "   [D]"
+		var height:=88. if walk.touch else 57.
+		set_btn(memories[i],28.,128.+i*(height+9.),218.,height,on,label)
+	if is_instance_valid(stance):
+		var low:bool=walk.ready_to_play and walk.phase=="activity" and walk.tasks.can_crouch()
+		var action:="Stand" if low and walk.hero.mobility.crouched else "Crouch"
+		set_btn(stance,33.,size.y-344. if walk.touch else size.y-118.,195.,88. if walk.touch else 62.,low,action if walk.touch else action+"   [C]")
+	if is_instance_valid(timing):
+		var offer:bool=walk.ready_to_play and walk.phase=="activity" and walk.tasks.offer_warning()
+		set_btn(timing,size.x-431.,22.,249.,88. if walk.touch else 55.,offer,"Standard timing" if walk.tasks.patient else "Longer warning")
 	if not walk or not is_instance_valid(button_map) or not walk.ready_to_play:return
 	if walk.carrying():button_roll.hide()
 	var key: String=walk.target.task
-	var h:=75. if walk.touch else 58.
+	var h:=88. if walk.touch else 58.
 	if walk.phase=="roam" and walk.distance<=walk.REACH and not walk.show_map:
-		var word:String=WORDS.get(key,"Speak" if walk.target.person!="" else "Interact")
-		set_btn(button_act,size.x-260,size.y-116,226,78,true,word if walk.touch else word+"   [E]")
+		var word:String="Board" if walk.target.get("board",false) else WORDS.get(key,"Speak" if walk.target.person!="" else "Interact")
+		set_btn(button_act,size.x-260,size.y-116,226,88 if walk.touch else 78,true,word if walk.touch else word+"   [E]")
 		button_look.hide()
 	if walk.phase=="roam" and not walk.show_map and walk.nearby_range()==2:
-		set_btn(button_act,size.x-260,size.y-116,226,78,true,"Shoot again" if walk.touch else "Shoot again   [E]")
+		var lesson:="Meet captain" if walk.chosen.get("captain_waiting",false) else "Shoot again"
+		set_btn(button_act,size.x-260,size.y-116,226,88 if walk.touch else 78,true,lesson if walk.touch else lesson+"   [E]")
 	if walk.phase!="activity":return
 	var a=walk.tasks
-	if key in a.FOOD:
+	# Chapter III reuses the name "rescue" for the Viradha encounter
+	# and owns that HUD in its own subclass.
+	if a.mode=="settlement" and a.settlement.state=="shoot":
+		var bow=a.settlement.shooter
+		set_btn(button_roll,size.x-226.,size.y-228.,191.,91.,bow.reply.can_duck(bow),"Duck" if walk.touch else "Duck   [C]")
+	if a.mode=="settlement" and a.settlement.state=="advance":
+		var offer:bool=a.settlement.rush.line<a.settlement.rush.CUTS.size()
+		set_btn(button_roll,size.x-226.,size.y-129.,191.,91.,offer,"Roll" if walk.touch else "Roll   [R]")
+	if a.mode=="settlement" and a.settlement.state=="households":
+		var other:String=a.settlement.homes.second()
+		set_btn(button_roll,size.x-297.,size.y-229.,260.,91.,other!="",other if walk.touch else other+"   [R]")
+	if a.mode=="rescue" and a.rescue and a.rescue.state=="path":
+		set_btn(button_roll,size.x-297.,size.y-229.,260.,91.,true,"Change road" if walk.touch else "Change road   [R]")
+	if a.mode in ["settlement","street_exit","crow","provisions","downwind"] or (a.mode=="rescue" and a.rescue!=null):
+		var label:String=a.choice.options() if a.mode in ["provisions","downwind"] else a.get(a.mode).verb()
+		set_btn(button_act,size.x-297,size.y-126,260,91,label!="",label if walk.touch else label+"   [E]")
+	elif a.mode in a.YAMUNA and (a.preparing or a.mode=="vine"):
+		var work:String=a.riverwork.verb()
+		set_btn(button_act,size.x-312,size.y-126,280,91,work!="",work if walk.touch else work+"   [E]")
+	elif a.mode in a.COTTAGE or a.mode in ["witness","shares"]:
+		var order:String=a.joinery.verb() if a.mode in a.COTTAGE else a.office.verb()
+		set_btn(button_act,size.x-297,size.y-126,260,91,order!="",order if walk.touch else order+"   [E]")
+	elif a.mode in a.WITH_BHARATA or a.mode in ["mercy","offer"]:
+		var call:String=a.bharata.verb() if a.mode in a.WITH_BHARATA else a.brother.verb()
+		set_btn(button_act,size.x-297.,size.y-126.,260.,91.,not call.is_empty(),call if walk.touch else call+"   [E]")
+	elif a.mode=="lower":
+		set_btn(button_act,size.x-297,size.y-126,260,91,not walk.props.ridge.climb.lowering,"Lower bow" if walk.touch else "Lower bow   [E]")
+	elif key in a.FOOD:
 		set_btn(button_skip,size.x-329,24,194,h,true,"Other path" if walk.touch else "Other path   [F]")
 		if key=="hunt":
 			var draw:bool=a.hunt.state=="bow"
@@ -95,6 +189,9 @@ func refresh() -> void:
 			var ready:bool=a.hunt.ready and a.hunt.state=="trail"
 			set_btn(button_act,size.x-251,size.y-114,211,h,draw or ready,tip if walk.touch else tip+("   [V]" if draw else "   [E]"))
 	elif key in a.RIDES and not a.preparing:
+		if a.mode=="raft":
+			var brace:String="Brace paddles" if a.ride.cool<=.0 else "Recovering"
+			set_btn(button_roll,size.x-288.,size.y-222.,254.,88.,true,brace if walk.touch else brace+"   [R]")
 		var allow:bool=a.ride.inactivity>4.3 or a.ride.warnings>0 or a.ride.elapsed>8.
 		set_btn(button_act,size.x-243,size.y-114,207,h,allow,"Return to route" if walk.touch else "Return to route  [E]")
 	elif key=="rejoin" or a.preparing or key in a.work.BUILD:
@@ -148,6 +245,19 @@ func _draw() -> void:
 	var a=walk.tasks
 	if a.mode in a.FOOD:a.meal.hud(self)
 	elif a.mode=="view":scope(a.lookout)
+	elif a.mode=="rescue":a.rescue.draw(self)
+	elif a.mode=="settlement":a.settlement.draw(self)
+	elif a.mode=="street_exit":a.street_exit.draw(self)
+	elif a.mode in ["witness","shares"]:a.office.draw(self)
+	elif a.mode in a.COTTAGE:a.joinery.draw(self)
+	elif a.mode in a.YAMUNA and (a.preparing or a.mode=="vine"):a.riverwork.draw(self)
+	elif a.mode=="crow":a.crow.draw(self)
+	elif a.mode in ["downwind","provisions"]:a.choice.draw(self)
+	elif a.mode in a.WITH_BHARATA:a.bharata.draw(self)
+	elif a.mode in ["mercy","offer"]:a.brother.draw(self)
+	elif a.mode=="lower":
+		if not walk.props.ridge.climb.lowering:
+			header("Lakshmana   ·   The army is waiting","Bharata has come on foot. Lower the bow.")
 	elif a.mode in a.RIDES and not a.preparing:navigation(a.ride)
 	elif a.mode=="herd":cattle(walk.props.herd)
 	elif a.mode in a.ESCORTS:guide_on_foot(a.escort)
@@ -156,6 +266,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0,size.y-20,size.x,20),Color("07100fee"))
 		text_ink(a.work.display,Vector2(39,72),22,CREAM,641.,false,true)
 		return
+	if walk.replay_goal:walk.replay_goal.draw(self)
 	if walk.toast_clock>0.:bottom(walk.message)
 
 func describe_marker(item:Dictionary,pos:Vector2,distance:float) -> void:
@@ -171,7 +282,7 @@ func describe_marker(item:Dictionary,pos:Vector2,distance:float) -> void:
 	var face:=projected(walk.hero.eye_position())
 	var eye:=Rect2(face-Vector2(93.,96.),Vector2(186.,411.))
 	var view=walk.view
-	var thumb:Vector2=view.touch_origin if view.move_finger>=0 else Vector2(122,size.y-138)
+	var thumb:Vector2=view.touch_origin if view.move_finger>=0 else walk.director.profile.stick_rest(size)
 	var limit:=size.y-189. if fork else size.y-145.
 	var region:=Rect2(x-width*.5,clampf(pos.y+21.,147.,limit),width,35.)
 	var initial:=region.position
@@ -226,16 +337,18 @@ func location_label() -> void:
 
 func piloting() -> void:
 	var v=walk.view
-	var centre:Vector2=v.touch_origin if v.move_finger>=0 else Vector2(122,size.y-138)
+	var centre:Vector2=v.touch_origin if v.move_finger>=0 else walk.director.profile.stick_rest(size)
 	draw_circle(centre,76.,Color("0b231f7d"))
 	draw_arc(centre,76.,.0,TAU,54,Color("ffe8b59c"),2.,true)
 	draw_circle(centre+v.touch_axes*58.,20.,Color("efd9aeda"))
 
 func header(first:String,second:String) -> void:
-	var span:=minf(580.,size.x*.58)
+	var big:bool=walk.director.profile.large_text
+	var span:=minf(737.,size.x*.67) if big else minf(580.,size.x*.58)
 	strip(Rect2(28,24,span,88))
-	text_ink(first,Vector2(46,59),22,CREAM,span-29.)
-	text_ink(second,Vector2(46,92),18,GOLD,span-27.)
+	var high:bool=walk.director.profile.contrast
+	text_ink(first,Vector2(46,59),26 if big else 22,Color.WHITE if high else CREAM,span-29.)
+	text_ink(second,Vector2(46,92),22 if big else 18,Color("ffe971") if high else GOLD,span-27.)
 
 func arrow(axis:Vector2,r:float,origin:Vector2,tone:Color) -> void:
 	var n:=axis.normalized()
@@ -247,7 +360,7 @@ func arrow(axis:Vector2,r:float,origin:Vector2,tone:Color) -> void:
 func scope(look) -> void:
 	var mid:=size*.5
 	var line:String=look.CLUES[look.key][look.index]
-	var tip:="Drag to look. Hold the landmark in the ring." if walk.touch else "WASD or drag to look. Keep the landmark centred."
+	var tip:="Drag to look. Hold the landmark in the ring." if walk.touch else "%s or drag to look. Keep the landmark centred."%walk.move_keys()
 	if look.key=="echo":tip="Turn towards the sound. Watch for the ripples."
 	header(line,tip)
 	var waiting:bool=look.confirmation>.0
@@ -274,7 +387,11 @@ func navigation(r) -> void:
 	var n:int=r.index
 	var dist:float=r.pilot.distance_to(r.path[n])
 	var label: String=NEEDS[r.mode]
-	var controls:="Left to steer and move. Drag right to look." if walk.touch else "W / S   Move     A / D   Steer     Drag   Look"
+	var controls:="W / S   Move     A / D   Steer     Drag   Look"
+	if walk.touch:
+		controls="Right to steer and move. Drag left to look." if walk.director.profile.left_handed else "Left to steer and move. Drag right to look."
+	elif not walk.director.profile.bindings.is_empty():
+		controls="%s / %s   Move     %s   Steer     Drag   Look"%[walk.key_label(KEY_W),walk.key_label(KEY_S),walk.steer_keys()]
 	if r.elapsed>5. and r.speed>.01:
 		if r.mode=="haul":controls="Bring the raft down to the bank" if n==r.path.size()-1 else "Follow the cleared trail"
 		elif r.mode=="ford":controls="Keep between the outcrops"
@@ -317,7 +434,8 @@ func navigation(r) -> void:
 	draw_circle(route_centre,8.,INK)
 	arrow(Vector2.UP,2.,route_centre,CREAM)
 	if walk.touch:piloting()
-	if r.fade>.0:bottom(r.notice)
+	if r.mode=="raft" and r.held>.0:bottom("Both blades in the water. Turn now.")
+	elif r.fade>.0:bottom(r.notice)
 	elif r.wet and absf(r.current.x)>.51:bottom("The green arrow shows the current. Steer into it.")
 
 func cattle(h) -> void:
@@ -342,7 +460,7 @@ func guide_on_foot(e) -> void:
 	if e.mode=="guide":subtitle="Walk together. Follow the path between the trees."
 	elif e.wait_for_others:subtitle="Wait for the bearers to catch up."
 	elif e.mode=="quiet":
-		subtitle="Walk near the camp or take the longer path around it."
+		subtitle="Stay low. Meet Sumantra on the far side." if walk.hero.mobility.crouched else "Crouch near the sleepers or go around the camp."
 		draw_rect(Rect2(32,117,292,5),DARK)
 		draw_rect(Rect2(32,117,292*e.exposed,5),GOLD if not e.hurried else Color("ed865c"))
 		if e.arriving:subtitle="Sumantra is bringing the chariot around."

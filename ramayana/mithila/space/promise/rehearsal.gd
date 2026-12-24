@@ -5,7 +5,7 @@ extends RefCounted
 const LAYER:=1<<12
 var root: Node3D
 
-func sample(group: MultiMesh,ink: ShaderMaterial) -> void:
+func sample(group: MultiMesh,ink: Material) -> void:
 	if not group.mesh:return
 	var copy:=MultiMesh.new()
 	copy.transform_format=MultiMesh.TRANSFORM_3D
@@ -46,7 +46,7 @@ func wardrobe(walk) -> void:
 				var file:=ink.shader.resource_path.get_file()
 				# Vishvamitra enters again as soon as the outlet opens. Warm
 				# the beard material here so the cut cannot block on WebGL.
-				if file in ["diadem.gdshader","mantle.gdshader","mala.gdshader","groom.gdshader"]:
+				if file in ["diadem.gdshader","mantle.gdshader","mala.gdshader","groom.gdshader"] or (kosala and file in ["loom.gdshader","adornment.gdshader"]):
 					inks[file]=ink
 	if walk.view.actors.has("ketu"):
 		inks["music.gdshader"]=walk.district.drum.material_override
@@ -67,7 +67,7 @@ func wardrobe(walk) -> void:
 		swatch.mesh=tile
 		swatch.material_override=inks[key]
 		root.add_child(swatch)
-		swatch.position=Vector3((index-.5*float(inks.size()-1))*.23,1.22,1.04)
+		swatch.position=Vector3((index%6-2.5)*.23,1.31-floorf(index/6.)*.23,1.04)
 		index+=1
 
 # Ask for the instanced water plants before crossing the first draw distance
@@ -76,13 +76,39 @@ func wardrobe(walk) -> void:
 func props(walk) -> void:
 	if not OS.has_feature("web"):return
 	var district=walk.district
-	if walk.area in ["ford","court"]:
+	# A stationary opening shot does not naturally draw any footprints.
+	# Keep the actual event ring empty until a heel lands.
+	sample(district.footfalls.batch,district.footfalls.material)
+	if walk.area=="ayodhya":
+		var path=walk.props.path
+		sample(path.inlays,path.ground.material_override)
+	if walk.area=="ford" and walk.archery.shaft_ink:
+		# A lodged arrow reuses the same mesh, vertex layout and finish.
+		var arrow:=preload("res://scripts/arrow.gd").new()
+		root.add_child(arrow)
+		var shaft:MeshInstance3D=arrow.get_child(0)
+		shaft.reparent(root,false)
+		arrow.free()
+		shaft.position=Vector3(-.31,.87,.72)
+		shaft.rotation.y=PI*.5
+		shaft.material_override=walk.archery.shaft_ink
+		var face:MeshInstance3D=walk.archery.swing_face.duplicate()
+		face.position=Vector3(.35,.94,-.66)
+		root.add_child(face)
+	if walk.area in ["ford","court","ayodhya"]:
+		# The first fountain in Ayodhya lies beyond the starting
+		# camera's draw distance. Its distant mesh is also instanced.
+		var pending: Array=[district.rushes]
+		if walk.area=="ayodhya":pending.append(district.water)
 		for row in district.terraces.rows:
-			var group:MultiMesh=row.body
-			for index in group.mesh.get_surface_count():
-				if group.mesh.surface_get_material(index)==district.rushes:
-					sample(group,district.rushes)
-					return
+			for group:MultiMesh in [row.body,row.far]:
+				if not group or not group.mesh:continue
+				for index in group.mesh.get_surface_count():
+					var ink:=group.mesh.surface_get_material(index)
+					if ink in pending:
+						sample(group,ink)
+						pending.erase(ink)
+						if pending.is_empty():return
 
 func load_stage(walk) -> void:
 	if DisplayServer.get_name()=="headless":return
@@ -112,11 +138,21 @@ func load_stage(walk) -> void:
 	if wicks.wick:
 		sample(wicks.wick,wicks.ink)
 		sample(wicks.halo,wicks.glow)
-	var wick:=MeshInstance3D.new()
-	wick.mesh=walk.district.glow_shape
-	wick.material_override=walk.district.flicker
-	root.add_child(wick)
-	wick.position.y=.84
+	# The hand-held taper and wick are single meshes. The street lamps
+	# above are instanced and use different WebGL programs.
+	if walk.area=="vigil" and walk.lights and is_instance_valid(walk.lights.taper):
+		for part in [walk.lights.taper,walk.lights.light]:
+			var sample_part:=MeshInstance3D.new()
+			sample_part.mesh=part.mesh
+			sample_part.material_override=part.material_override
+			sample_part.position=Vector3(.0,.92,.0)
+			root.add_child(sample_part)
+	if walk.area!="tataka":
+		var wick:=MeshInstance3D.new()
+		wick.mesh=walk.district.glow_shape
+		wick.material_override=walk.district.flicker
+		root.add_child(wick)
+		wick.position.y=.84
 	for mesh: GeometryInstance3D in root.get_children():
 		mesh.layers=LAYER
 		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -5,12 +5,18 @@ const BORDER:=Rect2(-8.2,54.6,16.4,25.4)
 const FORK:=Vector2(0.,72.4)
 const SAPLING:=Vector2(-3.4,62.55)
 const TREE:=Vector2(3.24,60.4)
+const BOUGH:=Rect2(-5.59,71.2,2.63,1.57)
+const LOG:=Rect2(1.57,72.36,2.64,.54)
+const SUPPORTS:=[Vector2(-5.67,72.02),Vector2(-2.72,71.96)]
+const SUPPORT_SQUARED:=[.395,.229]
+const HEADROOM:=1.443
 const SHOOTING_LINE:=68.55
 const BOXES:=[Rect2(-8.2,54.6,1.84,4.2),Rect2(5.9,69.3,2.3,2.6)]
 const NATURAL:=["Fig","Mango","Grass","Shoal","Bed","Rock","Pad"]
 var remaining:=2
 var sapling:=true
 var edge:=80.
+var capsule:=1.829
 
 func clearing() -> Dictionary:
 	var locations:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://voices/quarters.json"))
@@ -51,7 +57,33 @@ func clearing() -> Dictionary:
 	build("tataka",layout,0)
 	return layout
 
+func set_capsule(height:float) -> void:
+	capsule=height
+
+func overhead(p:Vector2) -> bool:return BOUGH.grow(.19).has_point(p)
+
+func log_crossing(p:Vector2,axis:Vector2) -> float:
+	if absf(axis.y)<.44:return .0
+	var forward:float=(LOG.get_center().y-p.y)/axis.y
+	if forward<.47 or forward>1.96:return .0
+	var x:=p.x+forward*axis.x
+	return forward if x>=LOG.position.x-.19 and x<=LOG.end.x+.19 else .0
+
+func air_step(p:Vector2,height:float,landing:bool) -> bool:
+	if overhead(p) or not open_ground(p):return false
+	if LOG.grow(.22).has_point(p) and (landing or height<.395):return false
+	for body in bodies:
+		if p.distance_squared_to(body)<.41:return false
+	return true
+
 func clear_floor(p:Vector2) -> bool:
+	if overhead(p) and capsule>HEADROOM:return false
+	if LOG.grow(.22).has_point(p):return false
+	return open_ground(p)
+
+func open_ground(p:Vector2) -> bool:
+	for i in SUPPORTS.size():
+		if p.distance_squared_to(SUPPORTS[i])<SUPPORT_SQUARED[i]:return false
 	if not BORDER.has_point(p) or p.y>edge:return false
 	if p.distance_squared_to(FORK)<.82:return false
 	if sapling and p.distance_squared_to(SAPLING)<.43:return false
@@ -83,6 +115,16 @@ func slide(start:Vector3,finish:Vector3) -> Vector3:
 	var step:=Vector2(finish.x-start.x,finish.z-start.z)
 	if step.length_squared()<.000001:return start
 	var at:=Vector2(start.x,start.z)
+	# Keep a grazing stride around the convex roots. Stop on direct
+	# contact. Neither case lets a standing player pass under the arch.
+	for i in SUPPORTS.size():
+		var axis:Vector2=at-SUPPORTS[i]
+		if (axis+step).length_squared()>=SUPPORT_SQUARED[i]:continue
+		var skim:=step.slide(axis.normalized())
+		if skim.length_squared()<.29*step.length_squared():return start
+		var around:=at+skim
+		if clear_step(at,around):return Vector3(around.x,start.y,around.y)
+		return start
 	var side:=step.orthogonal().normalized()
 	var circle:=FORK
 	for body in bodies:

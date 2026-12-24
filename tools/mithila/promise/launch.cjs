@@ -32,12 +32,12 @@ module.exports=async({page,wait,pause,shot,output,width,height,touch,log,upgrade
  await photo('title');
  await screen(206,upgrade?287:(touch?271:259));
  await saved('scene="road"');
- await wait(()=>typeof chapters!=='undefined'&&chapters[1].mounted,120000);
+ await wait(()=>window.qaMounted('road'),120000);
  await pause(8600);
  await photo('opening');
  await screen(touch?1061:1100,58);
  await saved('scene="ford"');
- await wait(()=>typeof chapters!=='undefined'&&chapters[2].mounted,120000);
+ await wait(()=>window.qaMounted('festival'),120000);
  await pause(11300);
  await photo('ford');
  // Exercise the optional practice exit through the real HUD.
@@ -54,7 +54,7 @@ module.exports=async({page,wait,pause,shot,output,width,height,touch,log,upgrade
  await title();
  await photo('continue');
  await screen(206,upgrade?287:(touch?271:259));
- await wait(()=>typeof chapters!=='undefined'&&chapters[2].mounted,120000);
+ await wait(()=>window.qaMounted('festival'),120000);
  await pause(6200);
  await photo('after-reload');
  const result=await read();

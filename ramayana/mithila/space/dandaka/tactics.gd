@@ -35,7 +35,7 @@ const FLOW:={
 	"circuit":[["Take the pennant as the chariot comes round.",-3.34,-1.18],
 		["Get clear of the horses.",.0,.0],
 		["Follow Trishira around to the right. Strike the pin.",3.35,.23],
-		["Aim low at the axle. Stop the next circuit.",-1.73,-.92]],
+		["Aim low at the axle. Stop the next circuit.",-.13,-1.95]],
 	"triple":[["Turn aside the first arrow on the left.",-2.91,.0],
 		["Clear the second line on your right.",3.09,.0],["Move inside his final shot. Answer him.",.0,-1.66]],
 	"wheel":[["Turn Agastya’s bow on the standard.",2.83,.0],

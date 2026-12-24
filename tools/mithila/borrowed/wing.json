@@ -1,0 +1,109 @@
+{
+  "areas": {
+    "skywar": {
+      "name": "Above the Godavari",
+      "map": "vatsa",
+      "start": [
+        0,
+        -8,
+        0
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.22,
+      "cast": [
+        "rama",
+        "sita",
+        "lakshmana",
+        "warden"
+      ],
+      "houses": [
+        [
+          -8,
+          -16
+        ]
+      ],
+      "marks": [
+        [
+          -8,
+          -16,
+          "The cottage"
+        ],
+        [
+          0,
+          -68,
+          "Godavari"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -8,
+          "title": "From the banyan",
+          "action": "Catch either rising current and reach Sita",
+          "scene": "",
+          "task": "wing_lift",
+          "person": "",
+          "company": [],
+          "verb": "Fly",
+          "direct": true,
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -5,
+          "title": "Between two arrows",
+          "action": "Evade the arrows and break Ravana’s bow",
+          "scene": "",
+          "task": "wing_bow",
+          "person": "",
+          "company": [],
+          "verb": "Bank",
+          "direct": true,
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -2,
+          "title": "The gilded canopy",
+          "action": "Tear off the canopy and break the axle",
+          "scene": "",
+          "task": "wing_chariot",
+          "person": "",
+          "company": [],
+          "verb": "Dive",
+          "direct": true,
+          "step": 30
+        },
+        {
+          "step": 35,
+          "x": 0,
+          "z": 0,
+          "title": "Flowers on the wind",
+          "action": "Show the brothers which way Sita is being taken",
+          "verb": "Cast flowers",
+          "task": "wing_petals",
+          "person": "",
+          "company": [],
+          "scene": "",
+          "script": "wing_petals",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": 1,
+          "title": "The southern sky",
+          "action": "Stand between Ravana and the south",
+          "scene": "",
+          "task": "wing_last",
+          "person": "",
+          "company": [],
+          "verb": "Intercept",
+          "direct": true,
+          "step": 40
+        }
+      ]
+    }
+  },
+  "lines": {}
+}

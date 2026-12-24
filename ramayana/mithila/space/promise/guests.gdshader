@@ -18,6 +18,54 @@ varying vec3 paint;
 varying vec3 reflection;
 varying vec3 collar;
 varying flat float cloth_type;
+varying flat vec2 family;
+
+// Midpoint of the two corneal caps on each of the seven generated
+// visitors, in the first pose before the look and walk layers. Use the
+// same landmark on both meshes so nobody changes shape at a distance.
+const vec3 EYES[7]=vec3[7](
+	vec3(-.068,1.617,.135),vec3(.006,1.627,.135),vec3(.006,1.616,.163),
+	vec3(.014,1.620,.147),vec3(-.047,1.625,.136),vec3(-.057,1.621,.136),
+	vec3(.008,1.627,.133)
+);
+
+void likeness(vec3 rest,float seed,inout vec3 point,inout vec3 normal){
+	vec3 d=rest-EYES[trade];
+	// Keep the staff, trays and greeting hands outside the sculpt.
+	float head=(1.-smoothstep(.098,.142,abs(d.x)))*smoothstep(-.137,-.094,d.y);
+	float skin=head*smoothstep(-.099,-.036,d.z);
+	float width=fract(seed*11.71+.039)*2.-1.;
+	float height=fract(seed*7.191+.813)*2.-1.;
+	float bridge=fract(seed*19.347+.49)*2.-1.;
+	float jaw=smoothstep(-.11,-.088,d.y)*(1.-smoothstep(-.07,-.035,d.y));
+	float cheek=smoothstep(-.071,-.032,d.y)*(1.-smoothstep(-.027,-.006,d.y));
+	float centre=1.-smoothstep(.009,.028,abs(d.x));
+	float nose=smoothstep(-.054,-.042,d.y)*(1.-smoothstep(-.039,-.003,d.y));
+	vec2 fit=skin*vec2(.107*width*jaw-.047*height*cheek+.052*bridge*centre*nose,
+		height*.065*(1.-smoothstep(-.039,.0,d.y)));
+	point.xy+=d.xy*fit;
+	point.z+=skin*(.0046*bridge*centre*nose+.0023*height*cheek+.0031*width*jaw);
+	normal.xy/=1.+fit;
+	float sweep=fract(seed*14.357+.71)*2.-1.;
+	if(trade==1 || trade==2){
+		// A low broad wrap or taller tilted folds. The lowest turn stays
+		// seated against the temple. Carry the little contrasting hem too.
+		float knot=head*smoothstep(.038,.135,d.y);
+		vec2 crown=knot*vec2(.086*width,-.067*width);
+		point.xz+=vec2(d.x,d.z+.092)*crown;
+		point.y+=knot*(.019*height+.123*d.x*sweep);
+		point.x+=knot*.008*sweep;
+		normal.xz/=1.+crown;
+	}else if(trade==4 || trade==5){
+		float hair=head*smoothstep(.064,.145,d.y);
+		point+=hair*vec3(.014*sweep,.011+.017*height,.012*width);
+	}else{
+		// Flower garlands, the bun and the edge of the veil move together.
+		float coil=head*(1.-smoothstep(-.169,-.108,d.z));
+		coil*=smoothstep(-.045,.021,d.y);
+		point+=coil*vec3(.013*sweep,.016*height,.009*width);
+	}
+}
 
 vec3 decode_normal(float value) {
 	float compact_normal=mod(value,65536.);
@@ -71,12 +119,14 @@ void travel(float weight,float cycle,float wave,vec4 mask,inout vec3 v,inout vec
 }
 
 void vertex() {
+	vec3 rest=VERTEX;
 	vec2 bits=round(UV/16.);
 	UV-=bits*16.;
 	bits/=127.;
 	vec4 gait=vec4(bits.x,max(bits.y,.0),max(-bits.y,.0),1.-smoothstep(.021,.391,VERTEX.y));
 	collar=vec3(CUSTOM0.w,CUSTOM1.w,CUSTOM2.w);
-	float seed=INSTANCE_CUSTOM.a;
+	float young=step(1.099,INSTANCE_CUSTOM.a);
+	float seed=fract(INSTANCE_CUSTOM.a);
 	float now=local_time(house_clock,seed);
 	float moving=INSTANCE_CUSTOM.b;
 	float cycle=INSTANCE_CUSTOM.g;
@@ -108,6 +158,10 @@ void vertex() {
 	float settle=smoothstep(.206,.432,after)*(1.-smoothstep(.448,1.34,after));
 	blink=max(blink,smoothstep(.0,.049,after)*(1.-smoothstep(.072,.22,after)));
 	VERTEX+=blink*offset/vec3(3450.,4700.,2400.);
+	// Scale the young spectator’s cranium separately from the torso.
+	float crown=young*smoothstep(1.367,1.518,rest.y);
+	VERTEX.xz*=1.+.166*crown;
+	VERTEX.y+=.128*(VERTEX.y-1.408)*crown;
 	float upper=smoothstep(.82,1.42,VERTEX.y);
 	VERTEX.y+=upper*(sin(1.724*now)*.0046-.021*shock+.004*settle);
 	VERTEX.z+=upper*(-.061*shock+.014*settle)*(1.18-.37*seed);
@@ -118,7 +172,8 @@ void vertex() {
 	float distance_fwd=dot(to_guest,-INV_VIEW_MATRIX[2].xyz);
 	vec3 off_axis=to_guest+INV_VIEW_MATRIX[2].xyz*distance_fwd;
 	bool blocked=length(to_guest)<.69;
-	if(directed&&distance_fwd<3.24&&distance_fwd>-.2&&length(off_axis)<.80)blocked=true;
+	// Leave the child in Sita’s reverse shot. Keep other bystanders clear of the lens.
+	if(directed&&young<.5&&distance_fwd<3.24&&distance_fwd>-.2&&length(off_axis)<.80)blocked=true;
 
 	vec3 middle=decode_normal(UV2.x);
 	vec3 last=decode_normal(UV2.y);
@@ -127,7 +182,9 @@ void vertex() {
 	// cut to skin, silks, hair and anything held in the hands. Leave the
 	// planted feet and the watchman's staff at their original marks.
 	float years=fract(seed*3.971+.397*float(trade));
+	family=vec2(years,fract(seed*13.719+.316));
 	if(mithila){
+		if(rest.y>1.47 && abs(rest.x)<.232)likeness(rest,seed,VERTEX,axis);
 		float stock=fract(seed*8.129)-.5;
 		float build=fract(seed*5.331+.21)-.5;
 		float hip=smoothstep(.31,.87,VERTEX.y)*(1.-smoothstep(.957,1.236,VERTEX.y));
@@ -201,11 +258,24 @@ void vertex() {
 	vec3 evening=vec3(.604,.637,.723)+vec3(.583,.288,.116)*lamp;
 	light=mix(light,evening,twilight);
 	vec3 dye=silks[int(clamp(floor(dye_slot),0.,14.))];
+	vec3 companion=dye;
+	if(mithila){
+		// Offset within the existing fifteen-dye palette. An ochre skirt
+		// can travel with indigo, madder or a lighter shoulder cloth.
+		int pair=int(mod(floor(dye_slot)+4.+floor(family.y*8.),15.));
+		companion=silks[pair];
+		if(solemn>.5)companion=mix(companion,vec3(.694,.514,.267),.19);
+	}
 	vec3 base=COLOR.rgb;
 	cloth_type=floor(COLOR.a*8.+.5);
 	if(cloth_type>4.5) {
 		vec3 accent=mix(mix(vec3(.143,.173,.217),dye.brg,.465),dye,.227);
-		base*=cloth_type==6.?accent:dye;
+		vec3 pigment=cloth_type==6.?accent:dye;
+		if(mithila && cloth_type!=7.){
+			float match=cloth_type==5.?.18:(cloth_type==6.?.12:.39);
+			pigment=mix(companion,pigment,match);
+		}
+		base*=pigment;
 		base=base*.905+vec3(.046,.023,.019);
 	}else if(cloth_type>3.5){
 		base*=mix(vec3(.891,.74,.61),vec3(1.,.971,.914),seed);
@@ -222,19 +292,32 @@ void vertex() {
 			base*=1.-.143*roll-.088*(1.-key);
 		}else if(cloth_type<1.5){
 			float neck=smoothstep(1.31,1.43,VERTEX.y)*(1.-smoothstep(1.474,1.553,VERTEX.y));
-			base*=1.-neck*.245;
-			base*=mix(vec3(.818,.769,.781),vec3(1.067,1.058,1.034),fract(seed*6.134));
+			base*=1.-neck*.196;
+			base*=mix(vec3(.897,.854,.829),vec3(1.067,1.058,1.034),fract(seed*6.134));
 		}else if(cloth_type<2.5){
 			float grey=smoothstep(.61,.97,years)*smoothstep(1.455,1.64,VERTEX.y);
 			base=mix(base,vec3(.416,.394,.375),grey*.696);
+		}else if(cloth_type==3. && rest.y>1.55){
+			if(trade==1 || trade==2){
+				// Dye the wound layers separately from the final piping.
+				bool stripe=(base.g>base.r*.63)==(trade==1);
+				float relief=base.r/(trade==1?.746:.834);
+				vec3 wrap=mix(companion,dye,.27);
+				vec3 piping=mix(vec3(.87,.67,.432),vec3(.4,.115,.068),step(.66,family.y));
+				base=relief*(stripe?piping:wrap);
+			}else if(trade==0 || trade==3 || trade==6){
+				// Keep jasmine pale. Alternate the smaller knots of flowers.
+				if(base.g<base.r*.52)base=mix(base,vec3(.94,.543,.107),step(.54,family.y));
+			}
 		}
 	}
-	if((trade==0 || trade==3 || trade==6) && cloth_type<1.5) {
+	if((mithila || trade==0 || trade==3 || trade==6) && cloth_type<1.5) {
 		// Return a little sky to the face and the underside of the jaw.
 		// On the coarse mesh each corner can light most of one eyelid.
 		float face=smoothstep(1.28,1.53,VERTEX.y);
 		vec3 fill=mix(vec3(1.054,1.026,1.009),vec3(.913,.806,.769),twilight);
 		light=mix(light,fill,.42*face);
+		if(mithila)light+=vec3(.081,.064,.052)*face*(1.-key)*(1.-twilight);
 		base*=1.+.092*face;
 	}
 	paint=base*light*(.62+.38*smoothstep(.0,.49,VERTEX.y));
@@ -274,7 +357,9 @@ void fragment(){
 			float soften=exp(-dot(lid,lid))*.47+exp(-dot(cheek,cheek))*.22;
 			colour=mix(colour,neck*vec3(1.108,1.005,.986),soften);
 			colour*=1.+vec3(.087,-.147,-.169)*(1.-smoothstep(.42,1.13,length(lips)));
-			vec2 mark=(q-vec2(.0,.2308))/vec2(.0057,.0063);
+			vec2 size=vec2(.0057,.0063);
+			if(mithila)size*=vec2(.79+.38*family.y,.82+.63*family.y);
+			vec2 mark=(q-vec2(.0,.2308))/size;
 			float edge=clamp(fwidth(mark.y),.17,1.4);
 			float dot_radius=length(mark);
 			colour=mix(colour,vec3(.531,.041,.028),1.-smoothstep(1.-edge,1.+edge,dot_radius));
@@ -290,6 +375,20 @@ void fragment(){
 			float blush=exp(-dot(cheek,cheek));
 			float lid=exp(-dot(socket,socket));
 			colour*=1.+vec3(.086,-.017,-.006)*blush-vec3(.094,.077,.048)*lid;
+			// The silver follows the dark roots in each guest's own chart.
+			// Keep the eyelids, lip pigment and earrings outside the mask.
+			float temple=smoothstep(.154,.221,chart.x)*(1.-smoothstep(.382,.421,chart.y));
+			float whiskers=smoothstep(.385,.457,chart.y)*(1.-smoothstep(.494,.536,chart.y));
+			if(trade==0 || trade==3 || trade==6)whiskers=.0;
+			float hair=max(temple,whiskers)*(1.-smoothstep(.11,.28,colour.r));
+			float silver=smoothstep(.6,.96,family.x);
+			colour=mix(colour,colour*.47+vec3(.364,.313,.283),hair*silver*.77);
+			if(trade==1 || trade==2 || trade==4 || trade==5){
+				float mark=1.-smoothstep(.004,.009,abs(UV.x-.503));
+				mark*=smoothstep(.141,.162,UV.y)*(1.-smoothstep(.216,.234,UV.y));
+				vec3 clay=mix(vec3(.594,.178,.086),vec3(.92,.725,.456),step(.43,family.y));
+				colour=mix(colour,clay,.71*mark);
+			}
 			vec2 eye=(UV-vec2(.26355,.9324))/vec2(.05628,.05710);
 			// A whole iris can be smaller than a pixel behind the couple.
 			// Keep the socket dark when the catchlight is unresolved.
@@ -308,6 +407,20 @@ void fragment(){
 		vec2 fade=1.-smoothstep(vec2(.26),vec2(.58),fwidth(loop));
 		vec2 stitches=cos(loop*6.283185)*fade;
 		c*=1.+dot(stitches,vec2(.064,.042));
+		if(mithila && (cloth_type==7. || cloth_type==5.)){
+			// Some cloth is plain. Other dye lots carry small spaced flowers
+			// or a quiet cross-stripe, filtered down to the thread colour.
+			vec2 weave=UV*vec2(13.,9.);
+			vec2 cell=abs(fract(weave)-.5);
+			float width=clamp(length(fwidth(weave)),.016,.63);
+			float clear=1.-smoothstep(.19,.49,width);
+			float centre=cell.x+cell.y;
+			float bud=1.-smoothstep(.089-width,.113+width,centre);
+			vec2 bands=1.-smoothstep(vec2(.031-width),vec2(.053+width),cell);
+			float checks=.41*max(bands.x,bands.y)+.46*bands.x*bands.y;
+			float pattern=family.y<.35?.0:(family.y<.72?bud:checks);
+			c=mix(c,vec3(.79,.579,.299)*(.46+.68*c.r),.51*pattern*clear);
+		}
 		if(cloth_type==7. && (trade==0 || trade==3 || trade==6)){
 			float edge=(UV.x-.5)*(trade==3?1.:-1.);
 			float span=trade==6?.020:.028;

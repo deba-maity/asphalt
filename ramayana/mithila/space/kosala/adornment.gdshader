@@ -74,7 +74,7 @@ void fragment(){
 		float a=atan(surface.x,surface.z+.005);
 		float phase=457.*surface.y+5.31*sin(2.31*a+surface.y*44.);
 		float filter_size=1.-smoothstep(.53,3.27,fwidth(phase));
-		float rib=.13*filter_size*sin(phase);
+		float rib=(veil?.029:.058)*filter_size*sin(phase+3.6*weft+.52*grain_a);
 		float sheen=pow(gloss,8.)*.113+.19*edge;
 		c=base*wool*light*(.715+.51*weft+.19*grain_a+rib);
 		c+=vec3(.652,.548,.477)*sheen;

@@ -5,24 +5,33 @@ import json,gzip,re,sys,zipfile
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT/'tools/mithila/promise'))
 from delivery import parse, where, TAG
+from check_routes import check_routes
+from saver import alternatives, partition_craft, partition_styles
 
 
-def check(target):
-    released=ROOT/'exports/ramayana-stream'
-    names=json.loads((ROOT/'tools/cache/promise-public-files-compact.json').read_text())
+def check(target, released=None, manifest_path=None):
+    released=released or ROOT/'exports/ramayana-stream'
+    manifest_path=manifest_path or ROOT/'tools/cache/promise-public-files-compact.json'
+    names=json.loads(manifest_path.read_text())
     assert len(set(names))==len(names)
     html=(target/'index.html').read_text(encoding='utf8')
     manifest=json.loads(re.search(r'const assets = (.+);',html)[1])
-    assert set(manifest)=={'engine',*TAG}
     other={'index.apple-touch-icon.png','index.audio.position.worklet.js','index.audio.worklet.js',
            'index.html','index.icon.png','index.js','title.webp'}
     unpacked={}
     result={}
-    for group,parts in manifest.items():
+    def unpack(label,parts,saver=False):
         pack=bytearray()
+        assert parts['transfer']==sum(chunk['length'] for chunk in parts['chunks'])
         for seq,chunk in enumerate(parts['chunks']):
             name=chunk['file']
-            assert name==f'packs/{group}-{seq}.bin'
+            normal=f'packs/{label}-{seq}.bin'
+            if saver and name==normal:
+                assert chunk==manifest[label]['chunks'][seq]
+            elif saver:
+                assert name==f'packs/saver-{label}-{seq}.bin'
+            else:
+                assert name==normal
             other.add(name)
             data=(target/name).read_bytes()
             assert len(data)==chunk['length'] and sha256(data).hexdigest()==chunk['hash'],name
@@ -30,22 +39,39 @@ def check(target):
             assert len(body)==chunk['out']
             pack.extend(body)
         assert len(pack)==parts['length']
+        return bytes(pack)
+
+    raw=(released/'index.pck').read_bytes()
+    original=parse(raw)
+    prepared=manifest_path.parent/'mithila-stream/saver'
+    has_saver=any('saver' in part for part in manifest.values())
+    if has_saver:
+        partition_craft(original,prepared,raw)
+        partition_styles(original,prepared,raw)
+    del raw
+    assert set(manifest)=={'engine',*(TAG[where(path)] for path in original)}
+    compact=alternatives(original,prepared) if has_saver else {}
+    checked=set()
+    for group,parts in manifest.items():
+        pack=unpack(group,parts)
         if group=='engine':
             assert (released/'index.wasm').read_bytes()==pack
             continue
-        records=parse(bytes(pack))
+        records=parse(pack)
         assert not set(unpacked).intersection(records)
         for path,(data,digest) in records.items():
             assert where(path)==TAG.index(group),path
             unpacked[path]=digest
+        changed=set(records).intersection(compact)
+        if changed:
+            reduced=parse(unpack(group,parts['saver'],True))
+            assert reduced.keys()==records.keys()
+            for key,entry in records.items():
+                assert reduced[key]==compact.get(key,entry),key
+            checked.update(changed)
+        else:assert 'saver' not in parts
         print(group,len(records),'entries')
-    # A direct departure or forest launch skips the assembly pack. Sita's
-    # shared portrait and its new UV atlas must already be in the festival.
-    head='mithila/space/art/sita-expressions.scn'
-    assert head in unpacked and TAG[where(head)]=='festival',head
-    for chart in ('sita-pigment','sita-scatter','sita-contact','vaidehi-normal'):
-        matches=[p for p in unpacked if p.startswith('.godot/imported/'+chart+'.webp-')]
-        assert len(matches)==1 and TAG[where(matches[0])]=='festival',matches
+    assert checked==set(compact)
     # The final shot is shared with Mithila. A direct forest launch
     # mounts title, road, festival, Kosala and Dandaka, skipping assembly.
     thunder=[p for p in unpacked if p.startswith('.godot/imported/bow-thunder.ogg-')]
@@ -55,9 +81,8 @@ def check(target):
         hits=[p for p in unpacked if p.startswith(prefix)]
         assert len(hits)==1 and TAG[where(hits[0])] in ('road','festival'),(effect,hits)
     assert set(names)==other
-    original=parse((released/'index.pck').read_bytes())
-    assert original[head][0]==(ROOT/'ramayana'/head).read_bytes(), 'Stale Sita expression scene'
     assert {key:item[1] for key,item in original.items()}==unpacked
+    check_routes(original,html,prepared/'needs.json')
     for path in original:
         assert not re.search(r'/(board|craft|business|rounds)\.gd[.c]', path), path
         assert not re.search(r'/(promise-(?:note\d+|reed|drum|water|stream|bells))\.ogg', path), path

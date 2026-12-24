@@ -1,0 +1,396 @@
+{
+  "areas": {
+    "unbrokenbough": {
+      "name": "The tree left standing",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "sita",
+      "music": "empty-throne",
+      "dusk": 0.63,
+      "cast": [
+        "sita",
+        "ferryman",
+        "guha",
+        "pilot"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -15,
+          -28,
+          30,
+          33
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Ashoka grove"
+        ],
+        [
+          0,
+          1,
+          "South gate"
+        ],
+        [
+          0,
+          -24,
+          "Palace"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "One tree untouched",
+          "action": "Choose a way to draw the guards away from Sita",
+          "task": "court_tree",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A challenge to Lanka",
+          "action": "Bring down the orchard without touching Sita’s tree",
+          "task": "court_orchard",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The iron bar",
+          "action": "Meet the guard at the south gate",
+          "task": "court_gate",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Jambumali",
+          "action": "Stop the archer and break the line",
+          "task": "court_guard",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "brahmastra": {
+      "name": "The price of an audience",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "prince",
+      "music": "empty-throne",
+      "dusk": 0.63,
+      "cast": [
+        "prince",
+        "guha",
+        "ferryman",
+        "pilot"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -15,
+          -28,
+          30,
+          33
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Ashoka grove"
+        ],
+        [
+          0,
+          1,
+          "South gate"
+        ],
+        [
+          0,
+          -24,
+          "Palace"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Aksha’s chariot",
+          "action": "Break the aerial pursuit",
+          "task": "court_aksha",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Indrajit",
+          "action": "Escape the volleys between the walls",
+          "task": "court_indrajit",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Brahma’s weapon",
+          "action": "Choose when to let the guards take you",
+          "task": "court_snare",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "A rope of bark",
+          "action": "Keep your purpose hidden from the escort",
+          "task": "court_bonds",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    },
+    "islandcourt": {
+      "name": "The king of Lanka",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        0
+      ],
+      "lead": "warden",
+      "music": "",
+      "dusk": 0.63,
+      "cast": [
+        "warden",
+        "pilot",
+        "sumantra",
+        "ferryman"
+      ],
+      "houses": [],
+      "clearings": [
+        [
+          -15,
+          -28,
+          30,
+          33
+        ]
+      ],
+      "marks": [
+        [
+          0,
+          -12,
+          "Ashoka grove"
+        ],
+        [
+          0,
+          1,
+          "South gate"
+        ],
+        [
+          0,
+          -24,
+          "Palace"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The hall of Lanka",
+          "action": "Stand before the throne",
+          "task": "court_audience",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Sugriva’s message",
+          "action": "Speak as Rama’s envoy",
+          "task": "court_message",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The law of envoys",
+          "action": "Reach the king as Vibhishana",
+          "task": "court_intercede",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 30,
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The order",
+          "action": "Hear Ravana’s sentence",
+          "task": "court_sentence",
+          "person": "",
+          "verb": "Continue",
+          "scene": "",
+          "company": [],
+          "step": 40,
+          "direct": true,
+          "hide_end": true
+        }
+      ]
+    }
+  },
+  "lines": {
+    "vii_resolve": [
+      ["Hanuman", "I have Sita’s word for Rama. He will also need to know how Lanka defends itself.", "vii-resolve-0", 4.76, "look"],
+      ["Hanuman", "If I challenge the king here, he will send his best. I may even reach his council.", "vii-resolve-1", 4.87, "resolve"],
+      ["Hanuman", "I must leave her shelter untouched.", "vii-resolve-2", 2.29, "tender"]
+    ],
+    "vii_challenge": [
+      ["Hanuman", "Come to the gate! I am Hanuman, son of the wind. I serve Rama of Kosala.", "vii-challenge-0", 4.32, "firm"],
+      ["Guard", "He has broken the grove. Bring him down before he reaches the wall.", "vii-challenge-1", 4.05, "warn"]
+    ],
+    "vii_archer": [
+      ["Jambumali", "Hold that bar up, vanara. Let us see if it turns an arrow.", "vii-archer-0", 3.55, "warn"],
+      ["Hanuman", "More soldiers behind him. The ministers’ sons and five commanders.", "vii-archer-1", 3.99, "look"]
+    ],
+    "vii_aksha": [
+      ["Aksha", "My father sent his best men. You will face his son now.", "vii-aksha-0", 3.39, "firm"],
+      ["Hanuman", "A fine archer. If I let him grow stronger, none of our men will be safe.", "vii-aksha-1", 4.32, "look"]
+    ],
+    "vii_son": [
+      ["Indrajit", "Aksha is dead. Even the five captains fell.", "vii-son-0", 2.73, "grief"],
+      ["Indrajit", "Let him try the space between my arrows.", "vii-son-1", 2.56, "firm"]
+    ],
+    "vii_weapon": [
+      ["Indrajit", "Arrows cannot hold him. I invoke the weapon of Brahma.", "vii-weapon-0", 3.33, "firm"],
+      ["Hanuman", "I know this bond. I will honour it. While it holds, they may take me to Ravana.", "vii-weapon-1", 4.71, "look"]
+    ],
+    "vii_bind": [
+      ["Guard", "Bring bark rope. Bind his arms before he rises.", "vii-bind-0", 2.95, "firm"],
+      ["Indrajit", "Stop! Your ropes have undone the very weapon that held him.", "vii-bind-1", 3.61, "warn"],
+      ["Hanuman", "I could leave this instant. I need the king to hear me more.", "vii-bind-2", 3.66, "look"]
+    ],
+    "vii_escort": [
+      ["Guard", "He’s quiet now. Take him before the throne.", "vii-escort-0", 2.73, "look"]
+    ],
+    "vii_throne": [
+      ["Hanuman", "Such power. What a protector this king could have been.", "vii-throne-0", 3.39, "look"],
+      ["Ravana", "Prahasta, ask this creature why he entered my city.", "vii-throne-1", 3.17, "firm"],
+      ["Prahasta", "Who sent you? Indra? Kubera? Speak plainly and you may live.", "vii-throne-2", 3.66, "ask"]
+    ],
+    "vii_identity": [
+      ["Hanuman", "I came here on my own strength. I am Hanuman, the servant of Rama and a messenger of Sugriva.", "vii-identity-0", 5.48, "resolve"],
+      ["Prahasta", "What messenger tears down a garden and kills the men sent to stop him?", "vii-identity-1", 4.21, "ask"],
+      ["Hanuman", "I wanted an audience. I fought when your men attacked. I chose to let them bring me here.", "vii-identity-2", 5.26, "firm"]
+    ],
+    "vii_warn": [
+      ["Hanuman", "Sugriva sent searchers to every quarter. I crossed the sea and saw Sita in your grove.", "vii-warn-0", 5.09, "show"],
+      ["Hanuman", "Return her to Rama. You have time to save your people.", "vii-warn-1", 3.33, "firm"]
+    ],
+    "vii_warnarmy": [
+      ["Hanuman", "Rama kept his word to Sugriva. He brought down Vali with a single arrow.", "vii-warnarmy-0", 4.32, "firm"],
+      ["Hanuman", "An army will cross the sea for Sita. Think of the homes within your walls.", "vii-warnarmy-1", 4.43, "warn"]
+    ],
+    "vii_anger": [
+      ["Ravana", "You killed my son. You threaten me in my own court.", "vii-anger-0", 3.17, "firm"],
+      ["Ravana", "Kill him.", "vii-anger-1", 1.33, "edict"]
+    ],
+    "vii_envoy": [
+      ["Vibhishana", "Brother, he stands here as an envoy. A king must hear even a hateful message without killing its bearer.", "vii-envoy-0", 6.08, "firm"],
+      ["Ravana", "What of the men he killed?", "vii-envoy-1", 1.79, "warn"]
+    ],
+    "vii_sender": [
+      ["Vibhishana", "His death will never reach the men who sent him. Let him carry your answer back.", "vii-sender-0", 4.76, "warn"],
+      ["Vibhishana", "If you want to fight Rama and Lakshmana, send the messenger home.", "vii-sender-1", 3.94, "firm"]
+    ],
+    "vii_sentence": [
+      ["Ravana", "Let the messenger live. Wrap his tail in cloth and oil. Set it alight.", "vii-sentence-0", 4.21, "edict"],
+      ["Ravana", "Take him through the streets. Let his friends see how Lanka answered him.", "vii-sentence-1", 4.38, "firm"]
+    ],
+    "vii_streets": [
+      ["Hanuman", "Through the streets? Then they will show me every gate.", "vii-streets-0", 3.39, "look"]
+    ]
+  },
+  "sources": {
+    "tree and orchard": [
+      "Sundara 41–42",
+      "The grove assault preserves Sita’s tree. Choosing how to split the remaining orchard into falling groups is an adaptation."
+    ],
+    "gate and guard": [
+      "Sundara 42–46",
+      "The iron bar, Jambumali and reinforcements are condensed into encounters at the gate. The commanders’ formations and counters are invented."
+    ],
+    "aksha and indrajit": [
+      "Sundara 47–48",
+      "Aerial pursuit and changing lines of fire are interactive. The prince’s fall and Indrajit’s intervention are retained."
+    ],
+    "snare and bonds": [
+      "Sundara 48",
+      "Hanuman honours Brahma’s weapon, then stays bound by ordinary ropes for an audience. The opportunity to survey another entrance is an adaptation."
+    ],
+    "audience, message, intercession and sentence": [
+      "Sundara 49–53",
+      "The guards, council steps and speaking order are interactive. Vibhishana’s intervention and Ravana’s sentence remain fixed."
+    ],
+    "index": "https://www.valmikiramayan.net/sundara/sundara_contents.htm"
+  }
+}

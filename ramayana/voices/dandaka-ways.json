@@ -283,7 +283,7 @@
      "title": "Sutikshna\u2019s grove",
      "action": "Lead the family to safety",
      "scene": "grovev",
-     "task": "",
+     "task": "watchroad",
      "person": "bharadvaja",
      "company": [
       "lakshmana",
@@ -335,7 +335,7 @@
      "title": "Seasons",
      "action": "Return to the hermitage paths",
      "scene": "walkingyears",
-     "task": "",
+     "task": "harvest",
      "person": "",
      "verb": "Go on",
      "step": 60

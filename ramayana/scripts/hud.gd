@@ -43,6 +43,21 @@ var road_help: Label
 var road_left: Button
 var road_right: Button
 
+var saving_notice:PanelContainer
+
+func storage_status(message:String) -> void:
+	if is_instance_valid(saving_notice):saving_notice.queue_free()
+	if message=="":return
+	saving_notice=PanelContainer.new()
+	saving_notice.z_index=99
+	saving_notice.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	saving_notice.add_theme_stylebox_override("panel",style(Color("472820f5"),GOLD))
+	pin(saving_notice,root,.5,.0,.5,.0,Vector4(-423,6,423,57))
+	var alert:=label(message+"   Export from Save transfers on the title screen.",17,CREAM)
+	alert.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	alert.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	saving_notice.add_child(alert)
+
 func _ready() -> void:
 	root=Control.new()
 	add_child(root)
@@ -50,6 +65,7 @@ func _ready() -> void:
 	root.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	root.clip_contents=true
 	root.resized.connect(fit_safe_area)
+	if director:director.profile.storage_status.connect(storage_status)
 
 func fresh() -> void:
 	if is_instance_valid(screen):
@@ -101,6 +117,24 @@ func release_held_story() -> void:
 	paused_film.queue_free()
 	paused_film=null
 	director.resources.need([])
+
+# Menus and streaming overlays use logical canvas units. A phone may
+# back the WebGL canvas with two or three pixels per CSS pixel.
+func tap_size() -> float:
+	if not (director.force_touch or DisplayServer.is_touchscreen_available()):return 46.
+	var visible:=Vector2(get_window().size)
+	if OS.has_feature("web"):
+		var box=JavaScriptBridge.eval("""(() => {
+			const c = document.querySelector("canvas")
+			if (!c) return ""
+			const r = c.getBoundingClientRect()
+			return r.width + "," + r.height
+		})()""",true)
+		if box is String and "," in box:
+			var axes:String=box
+			visible=Vector2(axes.get_slice(",",0).to_float(),axes.get_slice(",",1).to_float())
+	if visible.x<1. or visible.y<1.:return 88.
+	return maxf(46.,ceilf(44.*maxf(root.size.x/visible.x,root.size.y/visible.y)))
 
 func fit_safe_area() -> void:
 	if not is_instance_valid(safe) or not OS.has_feature("android"): return
@@ -209,17 +243,29 @@ func stack(x: float,y: float,width: float,parent: Control=safe) -> VBoxContainer
 	pin(v,parent,0,0,0,0,Vector4(x,y,x+width,y))
 	return v
 
+var atlas
+var backup_page
+
+func transfer_menu() -> void:
+	backup_page=preload("res://scripts/transfer_page.gd").new()
+	backup_page.open(self)
+
+func travel_map(from_pause:=false) -> void:
+	atlas=preload("res://scripts/chapter_atlas.gd").new()
+	atlas.open(self,from_pause)
+
 func menu() -> void:
 	fresh()
 	title_background()
-	var box:=stack(77,72,525)
+	var compact:bool=director.mithila_preview and (director.force_touch or DisplayServer.is_touchscreen_available())
+	var box:=stack(77,23 if compact else 72,525)
 	var k:=label("R A M A Y A N A",23,GOLD,true)
 	box.add_child(k)
 	var big:=label("The Bow and the Bough" if director.mithila_preview else "The Bow and\nthe Bough",35 if director.mithila_preview else 57,CREAM,true)
 	big.add_theme_constant_override("line_spacing",-10)
 	box.add_child(big)
 	if director.mithila_preview:
-		box.add_child(label("Chapters I–III    ·    Mithila to Dandaka",21,MUTE))
+		box.add_child(label("Chapters I–"+director.BEYOND.BOOKS[-1].numeral+"    ·    Mithila to "+director.BEYOND.BOOKS[-1].place,21,MUTE))
 	var gap:=Control.new()
 	gap.custom_minimum_size.y=12
 	box.add_child(gap)
@@ -238,9 +284,10 @@ func menu() -> void:
 	if in_mithila:
 		var later:=in_exile or in_forest
 		buttons.add_child(button("Continue Mithila" if later else "Continue journey",director.resume_journey,not later))
-	buttons.add_child(button("Begin in Mithila",director.new_journey,not in_forest and not in_exile and not in_mithila))
+	var first:=not in_forest and not in_exile and not in_mithila
 	if director.mithila_preview:
-		buttons.add_child(button("Begin with Tataka",director.begin_with_tataka))
+		buttons.add_child(button("Begin with Tataka",director.begin_with_tataka,first))
+	buttons.add_child(button("Begin in Mithila",director.new_journey,first and not director.mithila_preview))
 	if director.mithila_preview and not in_exile:
 		buttons.add_child(button(director.KOSALA.caption(director),director.KOSALA.begin.bind(director)))
 	if director.mithila_preview and not in_forest:
@@ -249,16 +296,34 @@ func menu() -> void:
 		buttons.add_child(button("Choose a chapter",chapters))
 		buttons.add_child(button("Play the golden deer",director.play_fragment))
 		buttons.add_child(button("Lanka rooftop trial",director.rooftop_trial))
-	buttons.add_child(button("Display and sound",func(): director.settings(false)))
-	if not OS.has_feature("web"): buttons.add_child(button("Quit",director.quit_game))
+	var settings_entry:=button("Display and sound",func(): director.settings(false))
+	if not compact:buttons.add_child(settings_entry)
+	if not OS.has_feature("web"):
+		var quit:=button("Quit",director.quit_game)
+		if compact:pin(quit,safe,1,1,1,1,Vector4(-314,-110,-187,-22))
+		else:buttons.add_child(quit)
 	if director.mithila_preview:
-		var extras:=stack(425,226,296)
+		var extras:=stack(427,172 if compact else 226,309)
+		var onward:=stack(766,172 if compact else 226,378)
+		var book:int=director.BEYOND.last_open(director)
+		var shelf:Button=button(director.BEYOND.caption(director,book),director.BEYOND.open.bind(director,book))
+		shelf.custom_minimum_size.y=88. if compact else 55.
+		onward.add_child(shelf)
+		var map_entry:=button("Journey map",travel_map)
+		map_entry.custom_minimum_size.y=shelf.custom_minimum_size.y
+		onward.add_child(map_entry)
+		var archive:=button("Save transfers",transfer_menu)
+		archive.custom_minimum_size.y=shelf.custom_minimum_size.y
+		onward.add_child(archive)
+		if director.visited("tataka"):
+			extras.add_child(button("Revisit Mithila",revisit_mithila))
 		if not director.profile.ayodhya.get("solved",{}).get("visits",{}).is_empty():
 			extras.add_child(button("Revisit a place",director.KOSALA.VISITS.open.bind(director)))
 		if not director.profile.dandaka.get("solved",{}).get("visits",{}).is_empty():
 			extras.add_child(button("Revisit Dandaka",director.DANDAKA.VISITS.open.bind(director)))
 		if director.profile.checkpoint=="end":
 			extras.add_child(button("Watch the wedding",director.replay.bind("wedding")))
+		if compact:extras.add_child(settings_entry)
 		preload("res://mithila/space/promise/frontispiece.gd").arrange(self,buttons,extras,director.force_touch or DisplayServer.is_touchscreen_available())
 	var summary:="THE BOW AND THE BOUGH" if director.mithila_preview else "VALMIKI’S RAMAYANA    /    BOOKS I–III"
 	if in_forest:
@@ -270,10 +335,10 @@ func menu() -> void:
 	elif director.mithila_preview:
 		summary="MITHILA      /      AYODHYA      /      DANDAKA"
 	var footer:=label(summary,16 if in_exile or in_forest else 14,MUTE)
-	pin(footer,safe,0,1,1,1,Vector4(78,-53,-200,-26))
+	pin(footer,safe,0,1,1,1,Vector4(78,-53,-345 if compact else -200,-26))
 	var credit:=button("Credits",credits)
 	credit.add_theme_font_size_override("font_size",16)
-	pin(credit,safe,1,1,1,1,Vector4(-148,-67,-36,-21))
+	pin(credit,safe,1,1,1,1,Vector4(-174,-110,-36,-22) if compact else Vector4(-148,-67,-36,-21))
 	initial_focus.grab_focus()
 
 func credits(engine_notices: bool=false) -> void:
@@ -285,7 +350,7 @@ func credits(engine_notices: bool=false) -> void:
 	pin(title,safe,.075,0,.9,0,Vector4(0,25,0,93))
 	var scroll:=ScrollContainer.new()
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	pin(scroll,safe,.075,0,.93,1,Vector4(0,111,0,-100))
+	pin(scroll,safe,.075,0,.93,1,Vector4(0,111,0,-127))
 	var copy:=RichTextLabel.new()
 	copy.fit_content=true
 	copy.scroll_active=false
@@ -309,10 +374,10 @@ func credits(engine_notices: bool=false) -> void:
 	copy.text="\n\n".join(notices)
 	scroll.add_child(copy)
 	var back_button:=button("Back",credits if engine_notices else director.show_menu,true)
-	pin(back_button,safe,.075,1,.075,1,Vector4(0,-76,150,-23))
+	pin(back_button,safe,.075,1,.075,1,Vector4(0,-111,150,-23))
 	if not engine_notices:
 		var engine:=button("Engine notices",credits.bind(true))
-		pin(engine,safe,.075,1,.075,1,Vector4(174,-76,356,-23))
+		pin(engine,safe,.075,1,.075,1,Vector4(174,-111,356,-23))
 	back_button.grab_focus()
 
 func trial_end() -> void:
@@ -324,6 +389,42 @@ func trial_end() -> void:
 	col.add_child(label("Hanuman reaches the last terrace.",20,CREAM))
 	col.add_child(button("Run the rooftops again",director.rooftop_trial,true))
 	col.add_child(button("Return to title",director.show_menu))
+	initial_focus.grab_focus()
+
+func revisit_mithila() -> void:
+	director.mode="chapters"
+	fresh()
+	title_background()
+	var book:=stack(78,26,591)
+	book.add_theme_constant_override("separation",6)
+	book.add_child(label("CHAPTER I",21,GOLD,true))
+	book.add_child(label("Revisit Mithila",43,CREAM,true))
+	book.add_child(label("Replaying a scene leaves every chapter save intact.",19,MUTE))
+	var choices:=[
+		["tataka","Tataka’s forest"],
+		["siddhashrama","Guard the fire"],
+		["ahalya","Ahalya’s welcome"],
+		["road","The brothers on the road"],
+		["lift","The bow of Shiva"],
+		["wedding","Beside the sacred fire"],
+		["homeward","The road home    ·    Vishnu’s bow"]]
+	var pad:bool=director.force_touch or DisplayServer.is_touchscreen_available()
+	var later:=stack(697,158,504) if pad else book
+	var count:=0
+	for item:Array in choices:
+		var id:String=item[0]
+		if not director.visited(id):continue
+		var b:=button(item[1],director.replay.bind(id))
+		b.custom_minimum_size.y=88. if pad else 54.
+		if pad and count>=4:later.add_child(b)
+		else:book.add_child(b)
+		count+=1
+	var back:=button("Back",director.show_menu,true)
+	if pad:pin(back,safe,0,0,0,0,Vector4(77,577,490,665))
+	else:book.add_child(back)
+	if director.mithila_goal.available(director):
+		var goals:=button("Optional goals",director.mithila_goal.panel.bind(self))
+		pin(goals,safe,0,0,0,0,Vector4(697,577,1201,665))
 	initial_focus.grab_focus()
 
 func chapters() -> void:
@@ -343,7 +444,9 @@ func settings(paused: bool) -> void:
 	fresh()
 	if paused: fill(screen,Color("0b1515ee"))
 	else: title_background()
-	var col:=stack(76,62,536)
+	var pad:bool=director.force_touch or DisplayServer.is_touchscreen_available()
+	var col:=stack(76,27 if pad else 62,536)
+	if pad:col.add_theme_constant_override("separation",6)
 	col.add_child(label("Display and sound",42,CREAM,true))
 	col.add_child(label("Graphics",19,GOLD))
 	var levels:=HBoxContainer.new()
@@ -354,13 +457,16 @@ func settings(paused: bool) -> void:
 		b.toggle_mode=true
 		b.button_group=group
 		b.button_pressed=i==director.profile.quality
+		if pad:b.custom_minimum_size=Vector2(165.,88.)
 		levels.add_child(b)
 	col.add_child(label(["Up to 648p · projected character shadows","Up to 900p · moving sun shadows","Up to 1080p · sun shadows and antialiasing"][director.profile.quality],17,MUTE))
 	col.add_child(label("Gameplay frame rate",19,GOLD))
 	var caps:=HBoxContainer.new()
 	col.add_child(caps)
 	for fps in [30,60]:
-		caps.add_child(button(str(fps)+" FPS",director.change_fps.bind(fps),fps==director.profile.fps))
+		var cap:=button(str(fps)+" FPS",director.change_fps.bind(fps),fps==director.profile.fps)
+		if pad:cap.custom_minimum_size=Vector2(250.,88.)
+		caps.add_child(cap)
 	col.add_child(button("Adaptive resolution    "+("On" if director.profile.adaptive else "Off"),director.toggle_adaptive))
 	if paused and director.last_mithila_reading!="": col.add_child(label(director.last_mithila_reading,16,MUTE))
 	col.add_child(label("Master volume",19,GOLD))
@@ -369,11 +475,16 @@ func settings(paused: bool) -> void:
 	slider.max_value=1
 	slider.step=.02
 	slider.value=director.profile.volume
-	slider.custom_minimum_size.y=38
+	slider.custom_minimum_size.y=87 if pad else 38
 	col.add_child(slider)
 	slider.value_changed.connect(director.change_volume)
 	var back:=button("Back",director.close_settings,true)
-	col.add_child(back)
+	if pad:
+		for child in col.get_children():
+			if child is Button:child.custom_minimum_size.y=88.
+		pin(back,safe,0,0,0,0,Vector4(674,550,1191,638))
+	else:col.add_child(back)
+	director.access.add_to(self)
 	back.grab_focus()
 
 func story(id: String,texture: Texture2D) -> void:
@@ -456,15 +567,15 @@ func story(id: String,texture: Texture2D) -> void:
 			if director.force_touch or DisplayServer.is_touchscreen_available():
 				for key: Button in [pause,skip,next]:
 					key.add_theme_font_size_override("font_size",20)
-				skip.offset_left=-296
-				skip.offset_right=-141
+				skip.offset_left=-318
+				skip.offset_right=-163
 				skip.offset_top=24
-				skip.offset_bottom=96
+				skip.offset_bottom=111
 				pause.offset_left=-130
 				pause.offset_top=24
-				pause.offset_bottom=96
+				pause.offset_bottom=111
 				next.offset_left=-135
-				next.offset_top=-99
+				next.offset_top=-114
 				next.offset_bottom=-27
 				speaker.offset_top=-113
 				speaker.offset_bottom=-85
@@ -529,8 +640,8 @@ func setup_road_controls() -> void:
 	location_details.add_child(road_help)
 	road_left=button("Back",Callable())
 	road_right=button("Forward",Callable())
-	pin(road_left,safe,0,1,0,1,Vector4(25,-196,121,-124))
-	pin(road_right,safe,0,1,0,1,Vector4(134,-196,261,-124))
+	pin(road_left,safe,0,1,0,1,Vector4(25,-212,121,-124))
+	pin(road_right,safe,0,1,0,1,Vector4(134,-212,261,-124))
 	road_left.button_down.connect(func(): if film and painted_story: film.set_road_touch(-1,true))
 	road_left.button_up.connect(func(): if film and painted_story: film.set_road_touch(-1,false))
 	road_right.button_down.connect(func(): if film and painted_story: film.set_road_touch(1,true))
@@ -559,9 +670,11 @@ func mithila_end() -> void:
 	scene_bg()
 	backdrop.texture=load(preload("res://mithila/catalog.gd").plate("wedding",director.profile.quality))
 	shade(.88,true)
-	var box:=stack(78,62,580)
+	var box:=stack(78,23,603)
+	box.add_theme_constant_override("separation",5)
 	box.add_child(label("Mithila",24,GOLD,true))
-	box.add_child(label("The promise fulfilled",48,CREAM,true))
+	var arrived:bool=director.scene_id=="homeward"
+	box.add_child(label("The road lies open" if arrived else "The promise fulfilled",48,CREAM,true))
 	box.add_child(label("Chapter 1 complete",22,CREAM))
 	var travel: Dictionary=director.route_data
 	if travel.is_empty() and director.profile.checkpoint=="end":
@@ -575,7 +688,8 @@ func mithila_end() -> void:
 		var film_time:=int(travel.get("film",director.directed_seconds) if not director.route_data else director.directed_seconds)
 		box.add_child(label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film_time/60,film_time%60],19,MUTE))
 	if director.mithila_preview:
-		var onward:Button=button("Continue to Ayodhya",director.KOSALA.begin.bind(director),true)
+		if not arrived:box.add_child(button("The road home",director.take_road_home,true))
+		var onward:Button=button("Continue to Ayodhya",director.KOSALA.begin.bind(director),arrived)
 		box.add_child(onward)
 	var restart:=button("Replay Mithila",director.new_journey if director.mithila_preview else director.replay.bind("road"),not director.mithila_preview)
 	box.add_child(restart)
@@ -583,7 +697,7 @@ func mithila_end() -> void:
 	box.add_child(button("Return to title",director.show_menu))
 	if director.force_touch or DisplayServer.is_touchscreen_available():
 		for item in box.get_children():
-			if item is Button: item.custom_minimum_size.y=69.
+			if item is Button: item.custom_minimum_size.y=87.
 	if not director.mithila_preview: box.add_child(button("Continue to Ayodhya",director.continue_from_mithila))
 	initial_focus.grab_focus()
 
@@ -605,8 +719,21 @@ func move_camera(ratio: float,quadrant: int) -> void:
 	backdrop.position=Vector2(lerpf(-.009,.013,t)*root.size.x*sign_x,lerpf(.004,-.006,t)*root.size.y)
 
 func line(who: String,words: String) -> void:
-	speaker.visible=not director.opening_pending
+	speaker.visible=not director.opening_pending and director.profile.captions
 	subtitle.visible=speaker.visible
+	if director.mithila_preview:
+		var enlarged:bool=director.profile.large_text
+		var touch:bool=director.force_touch or DisplayServer.is_touchscreen_available()
+		var height:=31 if enlarged else 25 if touch else 22
+		var span:=Vector2.ZERO
+		if enlarged:
+			var width:=maxf(680.,safe.size.x*.76-42.)
+			span=ThemeDB.fallback_font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_CENTER,width,height)
+		var room:=maxf(79.,ceilf(span.y)+21.) if enlarged else 86. if touch else 73.
+		subtitle.add_theme_font_size_override("font_size",height)
+		subtitle.offset_top=-room
+		speaker.offset_top=-room-28.
+		speaker.offset_bottom=-room
 	speaker.text=who
 	subtitle.text=words
 	if film: film.shot(director.scene_id,director.line_idx)
@@ -626,7 +753,27 @@ func loading(name_: String) -> void:
 	loading_meter.add_theme_stylebox_override("fill",style(GOLD,GOLD))
 	pin(loading_meter,safe,.5,.55,.5,.55,Vector4(-82,0,82,5))
 	var leave:=button("Back",director.show_menu)
-	pin(leave,safe,1,0,1,0,Vector4(-118,32,-30,77))
+	loading_button(leave)
+
+func loading_button(control:Button,retry:=false,side:=0) -> void:
+	if retry:pin(control,safe,.5,.64,.5,.64)
+	else:pin(control,safe,1,0,1,0)
+	# Bound argument lists compare equal on this signal. Give each of
+	# Back, Retry and Reload its own resize callback.
+	safe.resized.connect(func():fit_loading_button(control,retry,side))
+	fit_loading_button(control,retry,side)
+
+func fit_loading_button(control:Button,retry:bool,side:int) -> void:
+	if not is_instance_valid(control):return
+	var unit:=maxf(1.,tap_size()/44.)
+	var height:=maxf(56. if retry else 46.,ceilf(46.*unit))
+	var width:=maxf(168. if retry else 88.,ceilf((126. if retry else 78.)*unit))
+	var centre:=side*(width*.5+8.*unit)
+	control.add_theme_font_size_override("font_size",maxi(19,roundi(16.*unit)))
+	control.offset_left=centre-width*.5 if retry else -width-30.
+	control.offset_right=centre+width*.5 if retry else -30.
+	control.offset_top=.0 if retry else 32.
+	control.offset_bottom=control.offset_top+height
 
 func load_progress(value: float) -> void:
 	if is_instance_valid(loading_meter):
@@ -736,18 +883,20 @@ func joystick(v: Vector2) -> void:
 func pause_page() -> void:
 	fresh()
 	fill(screen,Color("0c1818ed"))
-	var c:=stack(76,85,398)
+	var pad:bool=director.force_touch or DisplayServer.is_touchscreen_available()
+	var c:=stack(76,52 if pad else 85,398)
 	c.add_child(label("Paused",46,CREAM,true))
 	c.add_child(label(director.location(),20,GOLD))
 	c.add_child(button("Resume",director.unpause,true))
 	c.add_child(button("Retry checkpoint",director.retry))
 	c.add_child(button("Display and sound",func(): director.settings(true)))
+	if director.mithila_preview:c.add_child(button("Journey map",travel_map.bind(true)))
 	c.add_child(button("Return to title",director.show_menu))
+	if pad:
+		for child in c.get_children():
+			if child is Button:child.custom_minimum_size.y=88.
 	if director.walk and director.walk.has_method("add_journal"):
 		if not director.campaign_save:c.add_child(label("Revisit   ·   Main save unchanged",18,MUTE))
-		if director.walk.touch:
-			for child in c.get_children():
-				if child is Button:child.custom_minimum_size.y=69.
 		director.walk.add_journal(self)
 	initial_focus.grab_focus()
 

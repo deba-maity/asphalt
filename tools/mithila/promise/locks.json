@@ -1,0 +1,34 @@
+{
+  "market": {
+    "items": ["Daughter", "Potter", "Keeper"],
+    "areas": ["ayodhya", "departure", "bereft", "nandigrama", "dandaka"]
+  },
+  "queens": {
+    "items": ["Kekaya", "Nurse", "KoshalaSilk"],
+    "areas": ["ayodhya", "farewell", "departure", "monsoon", "bereft", "ingudi", "paduka"]
+  },
+  "brothers": {
+    "items": ["Heir", "Vow", "Younger"],
+    "areas": ["bereft", "ingudi", "chitrakuta", "brothers", "paduka", "nandigrama"]
+  },
+  "herd": {
+    "items": ["Cowherd"],
+    "areas": ["sarayu", "nandigrama"]
+  },
+  "boat": {
+    "items": ["Chieftain", "Oarsman"],
+    "areas": ["ganga", "ingudi", "nandigrama"]
+  },
+  "hunter": {
+    "items": ["Hunter", "Novice", "Father"],
+    "areas": ["monsoon"]
+  },
+  "captor": {
+    "items": ["Gandharva"],
+    "areas": ["viradha"]
+  },
+  "foragers": {
+    "items": ["Forager", "Flood"],
+    "areas": ["dandaka", "torrent", "homefire"]
+  }
+}

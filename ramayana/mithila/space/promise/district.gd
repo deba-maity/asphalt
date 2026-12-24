@@ -237,7 +237,16 @@ func prepare(cache: Dictionary) -> void:
 		pipe=MeshInstance3D.new()
 		root.add_child(pipe)
 	var mithila:=area in FILES.QUARTERS and not layout.has("course")
-	crowd.meet(root,cache,layout.crowd,false,view.pigments.sunset>.48,mithila)
+	var company:Array=layout.crowd
+	if area=="ford":
+		company=company.duplicate()
+		var bank:=preload("res://mithila/space/promise/causeway.gd").BANK
+		company.append([bank.x,bank.y,PI,1])
+	if area=="court":
+		company=company.duplicate()
+		var visitor:=preload("res://mithila/space/promise/gold_stitch.gd").CHILD
+		company.append([visitor.x,visitor.z,PI,3])
+	crowd.meet(root,cache,company,false,view.pigments.sunset>.48,mithila)
 	crowd.ground_ink.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
 	view.prepared=true
 
@@ -307,10 +316,10 @@ func floor_strip(a: float,b: float,mat: Material,h: float) -> MeshInstance3D:
 	root.add_child(strip)
 	return strip
 
-func character(id: String,cache: Dictionary,identity: String="") -> void:
+func character(id: String,cache: Dictionary,identity: String="",outfit: String="") -> void:
 	var person:=PERFORMER.new()
 	var role: String=id if identity.is_empty() else identity
-	var costume:=FILES.costume(role)
+	var costume:=FILES.costume(role) if outfit.is_empty() else outfit
 	view.figure_root.add_child(person)
 	# An explicit identity borrows the body for a different cast.
 	person.assemble(role,costume,cache,identity.is_empty())

@@ -1,32 +1,18 @@
-extends "res://mithila/space/promise/walk.gd"
+extends "res://mithila/space/promise/forest_bow.gd"
 
 const FIELD=preload("res://mithila/space/promise/tataka_field.gd")
 const OVERLAY=preload("res://mithila/space/promise/tataka_guide.gd")
-const FINISH=preload("res://mithila/space/promise/fieldwork.gd")
-const BOW=preload("res://scripts/bow.gd")
 const COMPANY:=["rama","lakshmana","vishvamitra","tataka"]
-const CHAPTER:=["The forest path","The broken ridge","A brother’s flank","Through the dust","The last charge","The birds return","The road to Mithila"]
+const CHAPTER:=["The forest path","The broken ridge","A brother’s flank","Through the dust","The last charge","The birds return","To Siddhashrama"]
 var field:=FIELD.new()
+var shower:=preload("res://mithila/space/promise/stone_rain.gd").new()
 var battle:=preload("res://mithila/space/promise/tataka_battle.gd").new()
 var clearing:=preload("res://mithila/space/promise/tataka_stage.gd").new()
 var recall:=preload("res://mithila/space/promise/tataka_recall.gd").new()
-var flight:=preload("res://mithila/space/promise/tataka_flight.gd").new()
+var first_string:=preload("res://mithila/space/promise/first_string.gd").new()
 var foe
-var brother
-var sage
-var brother_bow
-var speaker:=""
-var caption:=""
-var text_time:=.0
-var hurt_at:=-2.
-var loading:=""
-var drawing:=false
-var draw_start:=.0
-var draw_finger:=-1
-var aim:=Vector2.INF
-var buffered:=false
-var skipped:=false
-var last_moved:=-2.
+const COMBAT_STEP:=1./120.
+var fight_lag:=.0
 
 func begin(owner_director,id:String) -> void:
 	director=owner_director
@@ -35,10 +21,12 @@ func begin(owner_director,id:String) -> void:
 	touch=director.force_touch or DisplayServer.is_touchscreen_available()
 	var saved:Dictionary=director.route_data
 	leg=clampi(int(saved.get("leg",0)),0,6) if saved.get("area","")==id else 0
+	shower.configure(saved,leg,director.mithila_goal.active)
 	if leg>0:
 		checkpoint_pos=Vector2(float(saved.get("x",.0)),float(saved.get("z",66.)))
 		field.remaining=clampi(int(saved.get("trunks",2)),0,2)
 		battle.first_side=1 if int(saved.get("side",1))>0 else -1
+		battle.patient=bool(saved.get("longer",false))
 	else:checkpoint_pos=Vector2(.0,78.)
 	field.sapling=leg==0
 	var layout:=field.clearing()
@@ -54,7 +42,7 @@ func begin(owner_director,id:String) -> void:
 	guide=OVERLAY.new()
 	add_child(guide)
 	guide.build(self)
-	var required:=FILES.walk_assets("ford")
+	var required:=FILES.walk_assets("ford",false)
 	for path in FILES.files("malini","malini"):
 		if not required.has(path):required.append(path)
 	required.append(FILES.silhouette_path(FILES.files("malini","malini")[0]))
@@ -68,7 +56,8 @@ func step_id() -> int:return leg
 
 func checkpoint() -> void:
 	current_checkpoint={"area":area,"leg":leg,"x":checkpoint_pos.x,"z":checkpoint_pos.y,
-		"side":battle.first_side,"trunks":field.remaining}
+		"side":battle.first_side,"trunks":field.remaining,"longer":battle.patient}
+	if shower.enabled and leg==2:current_checkpoint.showers=shower.data()
 	director.route_data=current_checkpoint.duplicate(true)
 	director.save_checkpoint()
 
@@ -97,7 +86,9 @@ func prepare() -> void:
 		archery.shaft_ink=FINISH.paint(view.pigments.sunset)
 		archery.bow=weapon(hero)
 		brother_bow=weapon(brother)
+		first_string.build(self)
 		hero.player.add_animation_library("range",preload("res://mithila/space/archery.res"))
+		preload("res://mithila/space/promise/woodland_roots.gd").build(self)
 		clearing.build(self)
 		flight.build(self)
 		recall.build(self)
@@ -107,32 +98,28 @@ func prepare() -> void:
 		for bird in district.birds.flock:
 			if bird.home.z>61.:bird.home.z-=4.21
 		restart_phase()
+		if OS.has_feature("web") and first_string.active:preview.load_stage(self)
 	elif build_step==6:
+		preview.end(view)
 		move_hero(.0,Vector2.ZERO)
 		clearing.actors(.0)
 		view.frame_orbit(hero.position,.0,true)
-		frame(.0)
+		if OS.has_feature("web") and first_string.active:
+			# Walking can dismiss the repair immediately. Present the full
+			# travel camera under cover before the close shot hides the trees.
+			district.effects(.0,0,leg)
+			view.render(.0)
+		else:frame(.0)
 	elif build_step==7:
 		view.picture.show()
-		view.render(.0)
+		if OS.has_feature("web") and first_string.active:frame(.0)
+		else:view.render(.0)
 	elif OS.has_feature("web") and build_step<10:view.render(.0)
 	else:
 		view.resume_render()
 		ready_to_play=true
 		guide.reveal()
 	build_step+=1
-
-func weapon(person):
-	var bow=BOW.new()
-	person.rig.add_child(bow)
-	FINISH.dress_bow(bow,archery.shaft_ink)
-	return bow
-
-func carry(person,bow,dt:float) -> void:
-	var palm:Vector3=person.rig.to_local(person.palm(true))
-	var tilt:=Basis(Vector3.RIGHT,-.81)*Basis(Vector3.UP,.14)
-	bow.carried_step(palm,dt)
-	bow.pose(palm,palm,tilt,.0,.0,palm,-1.,Vector3.BACK)
 
 func restart_phase() -> void:
 	cancel_draw()
@@ -147,10 +134,16 @@ func restart_phase() -> void:
 	field.edge=80. if leg in [0,5,6] else maxf(checkpoint_pos.y+.72,70.22)
 	hero.stop()
 	hero.roll_until=.0
+	hero.brace_until=-1.
+	hero.mobility.reset()
+	field.set_capsule(hero.mobility.capsule())
+	focus_locked=false
 	hero.position=place(checkpoint_pos)
 	hero.rotation.y=PI
 	archery.yaw=PI
 	clearing.place_party()
+	flight.marks.clear()
+	fight_lag=.0
 	battle.reset()
 	view.recenter()
 	update_goal()
@@ -164,7 +157,7 @@ func advance() -> void:
 	# A checkpoint must never restore a moving body or a stone in flight.
 	# A retry rebuilds only this exchange, in the already loaded clearing.
 	checkpoint_pos=at()
-	if not field.clear_floor(checkpoint_pos):checkpoint_pos=Vector2(.0,66.)
+	if field.overhead(checkpoint_pos) or not field.clear_floor(checkpoint_pos):checkpoint_pos=Vector2(.0,66.)
 	field.edge=80. if leg==5 else maxf(checkpoint_pos.y+.72,70.22)
 	checkpoint()
 	battle.reset()
@@ -178,6 +171,9 @@ func advance() -> void:
 func finish() -> void:
 	if director.mode!="travel" or skipped:return
 	skipped=true
+	if director.mithila_goal.active!="":
+		director.mithila_goal.finish(director,true)
+		return
 	cancel_draw()
 	director.route_data={}
 	director.enter("road")
@@ -192,63 +188,91 @@ func update_goal() -> void:
 	distance=at().distance_to(point)
 	target={"title":CHAPTER[leg],"task":phase,"x":point.x,"z":point.y}
 
-func say(who:String,words:String,seconds:float) -> void:
-	speaker=who
-	caption=words
-	text_time=seconds
-
-func toast(words:String,seconds:float) -> void:
-	message_for(words,seconds)
-
-func fx(id:String,db:float=-9.,pitch:float=1.) -> void:
-	director.audio.effect(id,db,pitch)
-
-func hurt() -> bool:return clock-hurt_at<.52
-
 func is_walking() -> bool:
 	return ready_to_play and phase not in ["down","fall","counter","grant","invoke","outbound","inbound","return"]
 
-func direction() -> Vector2:
-	return manual_move if test_move else view.movement()
+func move_to_screen(screen:Vector2) -> void:
+	if first_string.active:
+		first_string.leave(self)
+		view.frame_orbit(hero.position,.0,true)
+	super.move_to_screen(screen)
+
+func duck() -> void:
+	first_string.leave(self)
+	if not is_walking() or hero.mobility.airborne:return
+	if not hero.mobility.toggle(hero) and field.overhead(at()):
+		toast("Clear the roots before you stand.",1.67)
+
+func leap() -> void:
+	first_string.leave(self)
+	if not is_walking() or hero.rolling or hero.mobility.airborne:return
+	var axis:=view.axes(direction())
+	if hero.mobility.start_jump(hero,axis,FIELD.BORDER,clock):
+		cancel_draw()
+		last_moved=clock
+		steer_to.clear()
+		fx("leaf-step",-11.,.81)
+	elif hero.mobility.crouched:toast("Stand in the open before jumping.",1.14)
+	else:toast("Find room to land.",1.13)
 
 func roll() -> void:
-	if not is_walking() or hero.rolling:return
+	first_string.leave(self)
+	if not is_walking() or hero.rolling or hero.mobility.airborne:return
 	var vector:=view.axes(direction())
 	var side:=1. if hero.position.x<.0 else -1.
 	if vector.length()<.15:vector=Vector3.RIGHT*side
 	cancel_draw()
-	for option in [vector,Vector3.RIGHT*side,Vector3.LEFT*side,Vector3.FORWARD,Vector3.BACK]:
-		if hero.start_roll(option,FIELD.BORDER,clock):
-			last_moved=clock
-			steer_to.clear()
-			fx("promise-tumble",-11.)
-			break
+	if hero.start_roll(vector,FIELD.BORDER,clock):
+		last_moved=clock
+		steer_to.clear()
+		fx("promise-tumble",-11.)
+	elif hero.brace_until>clock:
+		steer_to.clear()
+		toast("No room to dodge. Bracing.",1.04)
 
 func move_hero(dt:float,raw:Vector2) -> void:
 	var running:=view.sprinting(raw)
 	var velocity:Vector3=view.axes(raw)*(hero.SPRINT if running else (1.79 if leg in [0,5,6] else 3.34))
+	if leg in [1,2,3,4] and step_at_draw(velocity,dt,FIELD.BORDER):return
 	if drawing or phase in ["down","counter","fall","grant","invoke","outbound","inbound","return"]:velocity=Vector3.ZERO
 	if raw.length()>.05:steer_to.clear()
 	elif not steer_to.is_empty() and phase in ["approach","escort","lesson"]:velocity=destination_velocity(dt)
+	if director.profile.auto_vault and phase=="approach" and not hero.mobility.airborne and not hero.mobility.crouched and velocity.length()>.1:
+		var axis:=Vector2(velocity.x,velocity.z).normalized()
+		var gate:float=field.log_crossing(at(),axis)
+		if gate>.0 and gate<1.45 and hero.mobility.start_jump(hero,velocity.normalized(),FIELD.BORDER,clock):
+			last_moved=clock
+			fx("leaf-step",-11.,.81)
 	var start:Vector3=hero.position
 	if velocity.length()>.1 or hero.rolling:last_moved=clock
 	var bow_at_rest:bool=phase in ["down","counter","approach","lesson","grant","fall","return"]
-	if bow_at_rest or hero.rolling or clock-last_moved<.22:
+	if bow_at_rest or hero.rolling or hero.mobility.airborne or clock-last_moved<.22:
 		hero.step_side=""
 		hero.walk(velocity,dt,FIELD.BORDER,clock)
+		if hero.mobility.land_sound:
+			hero.mobility.land_sound=false
+			clearing.disturb(hero.position,hero.rotation.y,1.37)
+			fx("leaf-step",-8.,.76)
 		if hero.step_side!="":
 			district.footfalls.land(hero,true,area)
 			fx("leaf-step",-21. if running else -24.,.96 if hero.step_side=="l" else 1.04)
 		step_sum+=hero.position.distance_to(start)
-	elif hero.travelling:hero.stop()
+	else:
+		hero.mobility.lower(hero,dt)
+		if hero.travelling:hero.stop()
 
 func frame(dt:float) -> void:
+	focus_step(dt)
+	clearing.shoulder(dt)
 	view.frame_orbit(hero.position,dt)
+	clearing.foreground()
 	carry(brother,brother_bow,dt)
-	var use_bow:bool=not hero.rolling and phase not in ["approach","counter","down","fall","lesson","grant","return"] and (drawing or clock-last_moved>=.22)
+	var use_bow:bool=not hero.rolling and not hero.mobility.airborne and phase not in ["approach","counter","down","fall","lesson","grant","return"] and (drawing or clock-last_moved>=.22)
 	archery.bow.visible=not hero.rolling
 	if use_bow:bow_pose(dt)
 	else:carry(hero,archery.bow,dt)
+	first_string.pose(self)
+	first_string.serve(archery.bow)
 	view.sync_shadow("rama")
 	district.effects(dt,0,leg)
 	view.render(dt)
@@ -264,12 +288,18 @@ func tick(dt:float) -> void:
 	text_time-=dt
 	interact_lock-=dt
 	var raw:=direction()
-	if phase in ["down","answer","answer_end","fall","counter"]:
+	first_string.step(self,dt,raw)
+	if first_string.active or phase in ["down","answer","answer_end","fall","counter"]:
 		director.directed_seconds+=dt
-	elif hero.rolling or raw.length()>.04 or drawing or phase not in ["approach","string","return","lesson","grant","invoke","escort"]:
+	elif hero.rolling or raw.length()>.04 or drawing or phase not in ["approach","flank","string","return","lesson","grant","invoke","escort"]:
 		director.played_seconds+=dt
 	move_hero(dt,raw)
-	battle.tick(dt)
+	# A fast counter and a hit may land inside the same slow video frame.
+	# Resolve the throws and the running attack independently of rendering.
+	fight_lag+=dt
+	while fight_lag>=COMBAT_STEP-.00000001:
+		fight_lag-=COMBAT_STEP
+		battle.tick(COMBAT_STEP)
 	clearing.actors(dt)
 	if buffered and phase=="flight":shoot(aim)
 	update_goal()
@@ -285,6 +315,7 @@ func resume() -> void:
 	super.resume()
 
 func focus_at() -> Vector3:
+	if shower.active:return shower.look(self)
 	if phase=="flight":return flight.previous
 	if phase in ["invoke","outbound","inbound"]:return recall.BANK
 	if leg==3:return battle.echo(battle.lane if phase=="windup" else battle.selected)
@@ -293,62 +324,35 @@ func focus_at() -> Vector3:
 	if phase=="windup":return clearing.hand()
 	return foe.position+Vector3.UP*2.34
 
-func project(point:Vector3) -> Vector2:
-	return view.camera.unproject_position(point)*size/Vector2(view.viewport.size)
-
-func facing(point:Vector3) -> bool:
-	if view.camera.is_position_behind(point):return false
-	return Rect2(Vector2(23.,46.),size-Vector2(46.,81.)).has_point(project(point))
+func visible_threat() -> bool:
+	return leg!=3 and phase not in ["counter","fall","down","lesson","grant","return"]
 
 func face_threat() -> void:
+	first_string.leave(self)
 	var point:=focus_at()
-	if phase=="lesson":point=sage.position
+	if leg==3 and phase!="flight":point=battle.echo(battle.selected)
+	elif phase=="lesson":point=sage.position
 	elif phase=="approach":point=place(Vector2(.0,62.))
 	var delta:Vector3=point-hero.position
 	hero.rotation.y=atan2(delta.x,delta.z)
 	view.recenter()
 
-func bow_pose(dt:float) -> void:
-	var p:=focus_at()
-	if not facing(p) or p.z>=view.camera.position.z-.05:
-		carry(hero,archery.bow,dt)
-		return
-	archery.marks.assign([p])
-	archery.shoulder=view.camera.position
-	archery.aim=(aim if drawing and aim.is_finite() else project(p))/size
-	var time:float=clock-flight.nocked_at
-	archery.release_time=time if time<.39 else -1.
-	archery.pull=smoothstep(.0,.42,clock-draw_start) if drawing else .41
-	archery.yaw=hero.rotation.y
-	archery.pose(dt)
-	if phase in ["string","answer","answer_end","outbound","inbound"]:archery.bow.arrow.hide()
-
 func choose_lane(which:int) -> void:
+	if phase=="flank" and ready_to_play and interact_lock<=.0:
+		shower.choose(which)
+		shower.deploy(self)
 	if leg==3:battle.selected=clampi(which,-1,1)
 
 func can_draw() -> bool:
-	return ready_to_play and not hero.rolling and phase in ["string","windup","flight","charge","exposed","invoke"] and flight.ready()
-
-func start_draw(point:=Vector2.INF) -> void:
-	if not can_draw() or drawing:return
-	drawing=true
-	draw_start=clock
-	aim=point
-	steer_to.clear()
-	fx("bow-creak",-17.)
-
-func cancel_draw() -> void:
-	drawing=false
-	buffered=false
-	aim=Vector2.INF
-	draw_finger=-1
-
-func stop_draw() -> void:
-	if drawing and not buffered:shoot(aim)
+	if phase=="barrage":return ready_to_play and not hero.rolling and not hero.mobility.airborne and shower.relay in [shower.LIFT,shower.AIR] and flight.ready()
+	return ready_to_play and not hero.rolling and not hero.mobility.airborne and phase in ["string","windup","flight","charge","exposed","invoke"] and flight.ready()
 
 func action() -> void:
 	if not ready_to_play or director.mode!="travel" or interact_lock>.0:return
-	if phase=="down":
+	if hero.mobility.airborne:return
+	if phase=="flank":
+		shower.deploy(self)
+	elif phase=="down":
 		restart_phase()
 	elif phase=="guard":
 		battle.start_exchange()
@@ -357,7 +361,9 @@ func action() -> void:
 		say("Vishvamitra","Aim across the water. Call your arrow back before it lands.",5.41)
 	elif phase=="outbound":recall.recall()
 	elif phase=="return":
-		finish()
+		cancel_draw()
+		director.route_data={}
+		director.enter("siddhashrama")
 	elif phase=="approach":
 		face_threat()
 		toast("Walk around the fig tree to reach the clearing.",2.)
@@ -371,6 +377,9 @@ func shoot(point:Vector2) -> void:
 	var full:bool=drawing and clock-draw_start>=.335
 	cancel_draw()
 	if not can_draw():return
+	if phase=="barrage":
+		shower.loose(self,point,full)
+		return
 	if phase=="string":
 		battle.ring()
 		return
@@ -390,7 +399,7 @@ func shoot(point:Vector2) -> void:
 		toast("Face the sound. Draw again.",.93)
 		return
 	var pixel:=project(mark)
-	var radius:=maxf(40.,size.y*(.093 if touch else .068))
+	var radius:float=maxf(40.,size.y*(.093 if touch else .068))*director.profile.aim_assist
 	if full:radius*=1.25
 	var aligned:=guided or pixel.distance_to(point)<=radius
 	if phase=="windup" and battle.windup()-battle.age<.247 and aligned:
@@ -414,110 +423,10 @@ func shoot(point:Vector2) -> void:
 		var eye:=view.camera.position
 		mark=eye+ray*clampf((mark.z-eye.z)/minf(ray.z,-.01),2.,37.)
 		if mark.y<.0:mark=eye-ray*eye.y/minf(-.001,ray.y)
-	hero.stop()
-	hero.rotation.y=atan2(mark.x-hero.position.x,mark.z-hero.position.z)
-	last_moved=-2.
-	archery.yaw=hero.rotation.y
-	archery.shoulder=view.camera.position
-	archery.aim=project(mark)/size
-	archery.marks.assign([mark])
-	archery.release_time=.0
-	archery.pull=1.
-	archery.pose(.0)
+	pose_release(mark)
 	if phase=="invoke":
 		recall.launch(archery.bow.to_global(archery.bow.nock))
 		return
 	flight.release(archery.bow.to_global(archery.bow.nock),mark,kind,full)
 	battle.counters.shots+=1
 	fx("loose",-7.)
-
-func pointer_down(at_screen:Vector2,finger:int) -> void:
-	if guide.hits_button(at_screen):return
-	if phase in ["approach","escort","lesson"]:
-		press_at=at_screen
-		return
-	if phase in ["guard","grant","outbound"]:
-		action()
-		return
-	if can_draw() and not drawing:
-		start_draw(at_screen)
-		draw_finger=finger
-
-func pointer_up(at_screen:Vector2,finger:int) -> void:
-	if draw_finger==finger and drawing:
-		aim=at_screen
-		stop_draw()
-	elif press_at.distance_to(at_screen)<9. and phase in ["approach","escort","lesson"]:
-		move_to_screen(at_screen)
-	press_at=Vector2.INF
-
-func handle(event:InputEvent) -> void:
-	if not ready_to_play:return
-	var input_view:=get_viewport()
-	if event is InputEventKey:
-		if event.echo:return
-		if event.keycode==KEY_SPACE:
-			if event.pressed:
-				if can_draw():start_draw()
-				else:action()
-			else:stop_draw()
-		elif not event.pressed:return
-		else:
-			match event.keycode:
-				KEY_E,KEY_ENTER:action()
-				KEY_R:roll()
-				KEY_V:face_threat()
-				KEY_F:guide.ask_to_skip()
-				KEY_1,KEY_LEFT:choose_lane(-1)
-				KEY_2,KEY_DOWN:choose_lane(0)
-				KEY_3,KEY_RIGHT:choose_lane(1)
-				_:return
-		input_view.set_input_as_handled()
-	elif event is InputEventJoypadButton:
-		if event.button_index==JOY_BUTTON_A:
-			if event.pressed:
-				if can_draw():start_draw()
-				else:action()
-			else:stop_draw()
-		elif event.pressed:
-			match event.button_index:
-				JOY_BUTTON_B:roll()
-				JOY_BUTTON_DPAD_LEFT:choose_lane(-1)
-				JOY_BUTTON_DPAD_DOWN:choose_lane(0)
-				JOY_BUTTON_DPAD_RIGHT:choose_lane(1)
-				JOY_BUTTON_RIGHT_STICK:face_threat()
-				JOY_BUTTON_BACK:guide.ask_to_skip()
-				_:return
-		input_view.set_input_as_handled()
-	elif event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
-		if event.button_index==MOUSE_BUTTON_LEFT:
-			if event.pressed:pointer_down(event.position,-2)
-			else:pointer_up(event.position,-2)
-		elif event.button_index==MOUSE_BUTTON_RIGHT:
-			view.hand_drag=event.pressed and not guide.hits_button(event.position)
-	elif event is InputEventMouseMotion and event.device!=InputEvent.DEVICE_ID_EMULATION:
-		if drawing and draw_finger==-2:aim=event.position
-		elif view.hand_drag:view.look(event.relative)
-	elif event is InputEventScreenTouch:
-		if event.pressed:
-			if guide.hits_button(event.position):return
-			if event.position.x<size.x*.37 and event.position.y>size.y*.52 and view.move_finger<0:
-				view.move_finger=event.index
-				view.touch_origin=event.position
-			elif event.position.y<112. or phase in ["approach","escort","lesson"]:
-				view.orbit_finger=event.index
-				press_at=event.position
-			else:pointer_down(event.position,event.index)
-		else:
-			if view.move_finger==event.index:
-				view.move_finger=-1
-				view.touch_axes=Vector2.ZERO
-			else:
-				if view.orbit_finger==event.index:view.orbit_finger=-1
-				pointer_up(event.position,event.index)
-	elif event is InputEventScreenDrag:
-		if view.move_finger==event.index:view.touch_axes=((event.position-view.touch_origin)/81.).limit_length(1.)
-		elif view.orbit_finger==event.index:
-			if press_at.distance_to(event.position)>10.:press_at=Vector2.INF
-			view.look(event.relative)
-		elif drawing and draw_finger==event.index:aim=event.position

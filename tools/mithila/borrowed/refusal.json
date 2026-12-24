@@ -1,0 +1,277 @@
+{
+  "areas": {
+    "thresholdiv": {
+      "name": "A guest at the door",
+      "map": "vatsa",
+      "start": [
+        -7,
+        -10,
+        0
+      ],
+      "lead": "sita",
+      "music": "empty-throne",
+      "dusk": 0.39,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "sita",
+        "vasishtha",
+        "warden"
+      ],
+      "houses": [
+        [
+          -8,
+          -16
+        ]
+      ],
+      "marks": [
+        [
+          -8,
+          -16,
+          "Cottage"
+        ],
+        [
+          -6,
+          -11,
+          "Water jar"
+        ],
+        [
+          -4,
+          -6,
+          "Banyan"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -7,
+          "z": -10,
+          "title": "A traveller in the grove",
+          "action": "Welcome the stranger as Sita",
+          "verb": "Welcome",
+          "task": "refusal_gift",
+          "scene": "forestguest",
+          "person": "vasishtha",
+          "auto": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "step": 15,
+          "x": -7,
+          "z": -10,
+          "title": "The pilgrim’s hand",
+          "action": "See what the traveller has hidden",
+          "verb": "Examine",
+          "task": "threshold_hand",
+          "person": "",
+          "company": [],
+          "scene": "",
+          "direct": true,
+          "after": [
+            "guestname"
+          ]
+        },
+        {
+          "x": -7,
+          "z": -10,
+          "title": "The king of Lanka",
+          "action": "Hear Sita’s answer",
+          "verb": "Listen",
+          "task": "refusal_answer",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "company": [],
+          "script": "refusal",
+          "passage": "tenfaces",
+          "step": 20
+        },
+        {
+          "step": 25,
+          "x": -7,
+          "z": -10,
+          "title": "Word for the brothers",
+          "action": "Leave a sign for Rama",
+          "verb": "Leave a sign",
+          "task": "threshold_sign",
+          "person": "",
+          "company": [],
+          "scene": "",
+          "direct": true
+        },
+        {
+          "x": -7,
+          "z": -10,
+          "title": "A voice above the trees",
+          "action": "Find a witness in the canopy",
+          "verb": "Call out",
+          "task": "refusal_witness",
+          "scene": "",
+          "person": "",
+          "company": [],
+          "direct": true,
+          "step": 30
+        },
+        {
+          "x": -7,
+          "z": -10,
+          "title": "The chariot rises",
+          "action": "Remember the direction of flight",
+          "verb": "Watch",
+          "task": "refusal_flight",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "film": true,
+          "company": [],
+          "passage": "thewitness",
+          "step": 40
+        }
+      ],
+      "roles": {
+        "visitor": "vasishtha",
+        "ravana": "warden"
+      },
+      "trail": [
+        [
+          "sal",
+          -3.8,
+          -3.4
+        ],
+        [
+          "sal",
+          -11.42,
+          -0.51
+        ],
+        [
+          "sal",
+          -12.11,
+          -9.83
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "forestguest": [
+      [
+        "Visitor",
+        "Is there a place here for a traveller?",
+        "iv-forestguest-0",
+        2.82,
+        "look"
+      ],
+      [
+        "Sita",
+        "The shade is yours. Rest a little before you go.",
+        "iv-forestguest-1",
+        3.44,
+        "welcome"
+      ],
+      [
+        "Visitor",
+        "You speak like a queen. Who has left you alone in this wilderness?",
+        "iv-forestguest-2",
+        4.57,
+        "look"
+      ],
+      [
+        "Sita",
+        "I am Sita, daughter of Janaka. My husband is Rama. He will be back soon.",
+        "iv-forestguest-3",
+        4.94,
+        "firm"
+      ]
+    ],
+    "guestname": [
+      [
+        "Sita",
+        "I gave you my name. Will you tell me yours?",
+        "iv-guestname-0",
+        3.57,
+        "look"
+      ],
+      [
+        "Visitor",
+        "I could give you a city where your feet would never touch these thorns.",
+        "iv-guestname-1",
+        4.88,
+        "resolve"
+      ],
+      [
+        "Sita",
+        "I did not ask you for a city. I asked your name.",
+        "iv-guestname-2",
+        3.44,
+        "firm"
+      ]
+    ],
+    "tenfaces": [
+      [
+        "Ravana",
+        "Ravana. Even the gods know that name.",
+        "iv-tenfaces-0",
+        3.3,
+        "firm"
+      ],
+      [
+        "Ravana",
+        "Come to Lanka. My palace stands above the sea. Be its queen.",
+        "iv-tenfaces-1",
+        4.19,
+        "resolve"
+      ],
+      [
+        "Sita",
+        "You waited until the two of them were gone.",
+        "iv-tenfaces-2",
+        3.13,
+        "warn"
+      ],
+      [
+        "Sita",
+        "You asked for a place to rest. Now you threaten the woman who welcomed you.",
+        "iv-tenfaces-3",
+        4.32,
+        "firm"
+      ],
+      [
+        "Sita",
+        "I chose Rama. I choose him still. Leave this place.",
+        "iv-tenfaces-4",
+        3.63,
+        "vow"
+      ],
+      [
+        "Ravana",
+        "Then call him. See if his arrow can reach me here.",
+        "iv-tenfaces-5",
+        3.57,
+        "firm"
+      ]
+    ],
+    "thewitness": [
+      [
+        "Sita",
+        "Godavari! Trees of Panchavati! Remember who has taken me.",
+        "iv-thewitness-0",
+        4,
+        "warn"
+      ],
+      [
+        "Sita",
+        "Rama! Lakshmana! Ravana is taking me south!",
+        "iv-thewitness-1",
+        3.46,
+        "warn"
+      ],
+      [
+        "Sita",
+        "There, above the trees. Jatayu!",
+        "iv-thewitness-2",
+        3,
+        "look"
+      ]
+    ]
+  }
+}

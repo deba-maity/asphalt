@@ -50,15 +50,15 @@ float skin_lobes(vec3 n, vec3 v, vec3 l, float oil) {
 	float nl=sat(dot(n,l));
 	float nv=sat(dot(n,v));
 	float vh=sat(dot(v,h));
-	float a2=mix(.105,.026,sat(oil*1.04));
+	float a2=mix(.088,.023,sat(oil*1.04));
 	float d=1.-nh*nh*(1.-a2);
 	float coat=a2/(d*d);
-	float wide=1.-nh*nh*.81;
+	float wide=1.-nh*nh*.788;
 	float broad=.19/(wide*wide);
 	float f=.028+.972*pow(1.-vh,5.);
 	float cover=nl/((.74*nv+.26)*(.74*nl+.26));
 	float reflectance=.078*f*cover;
-	return min(.41,reflectance*(1.72*broad+(1.06+1.11*oil)*coat))+.008*nl;
+	return min(.37,reflectance*(1.64*broad+(.991+1.14*oil)*coat))+.005*nl;
 }
 
 vec3 dermis(vec3 base, vec3 n, vec3 bent, vec3 bump, vec3 v,
@@ -165,12 +165,30 @@ vec3 dermis(vec3 base, vec3 n, vec3 bent, vec3 bump, vec3 v,
 	spec+=mix(vec3(1.,.93,.767),vec3(1.,.531,.24),sunset)
 		*skin_lobes(bump,v,edge_light,oil)*.87;
 	spec+=vec3(1.,.852,.698)*(.47+.15*sunset)*skin_lobes(bump,v,card,.58*oil)*fill_weight;
+	// Short-range colour bleeding inside the ear and beneath the eyes.
+	// Ease the occlusion over the thin planes of a face, leaving cloth
+	// contact shadows intact. The grazing lobe is cooler under open sky.
+	float thin_layer=sat(thin);
+	float shelter=(1.-open)*open;
+	float soft_edge=1.-sat(dot(v,bump));
+	float reflected=soft_edge*soft_edge*sky*open;
+	vec3 reflection=mix(vec3(.052,.069,.091),vec3(.071,.049,.031),sunset);
+	spec+=reflection*reflected*(.507+.683*sat(oil));
 	vec3 contact = mix(vec3(.23,.127,.098),vec3(1.),open*mix(.875,1.,open));
+	contact+=vec3(.142,.074,.036)*shelter*(.63+.49*thin_layer);
 	// The broad return from the open sky is cooler than the sand and
 	// fire. Keep reflected light on the shaded side of a moving muscle.
 	vec3 indirect=vec3(.046,.061,.083)*(.35+.65*sky)*(1.-soft_key*.58);
 	float lightness=dot(irradiance,vec3(.248,.669,.083));
-	irradiance=mix(irradiance,vec3(lightness),.09)+indirect;
+	irradiance=mix(irradiance,vec3(lightness),.093)+indirect;
+	// Let the broad, cool fill wrap the far cheek while leaving a
+	// deeper value below the jaw and on the underside of the arms.
+	float roof=smoothstep(-.32,.83,dot(bent,edge_light));
+	float shade=1.-smoothstep(.31,.95,lightness);
+	vec3 soft_sky=mix(vec3(.094,.121,.159),vec3(.078,.094,.128),sunset);
+	irradiance*=.954+.058*soft_key-.045*(1.-sky)*(1.-roof);
+	irradiance+=soft_sky*shade*sky*(.61+.76*roof);
+	through+=thin_layer*vec3(.052,.013,.004)*boundary*(1.-.46*open);
 	vec3 colour = base*base*irradiance*contact;
 	colour += through*contact + (spec*shadow + peach)*open;
 	colour=max(vec3(.0),colour*illumination.x);

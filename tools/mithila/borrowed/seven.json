@@ -1,0 +1,490 @@
+{
+  "areas": {
+    "nootherarmy": {
+      "name": "Seven days on the field",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.367,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Two kings alone",
+          "action": "Hear the challenge",
+          "verb": "Listen",
+          "task": "kings_hours",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_hours",
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "First day   ·   The race",
+          "action": "Keep the team on the inner line",
+          "verb": "Guide",
+          "task": "cloudroad_inner",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "First night   ·   The bows",
+          "action": "Cut through the shafts above the horses",
+          "verb": "Draw",
+          "task": "golden_dark",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Second day   ·   The high cast",
+          "action": "Turn away the spinning weapons",
+          "verb": "Meet",
+          "task": "trident_wheel",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Second night   ·   The crown",
+          "action": "Clear the opening above the rail",
+          "verb": "Draw",
+          "task": "golden_crown",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Faces in the dust",
+          "action": "Look with Rama at the king",
+          "verb": "Watch",
+          "task": "kings_face",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_face",
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    },
+    "thricearound": {
+      "name": "Three circuits of the sun",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.48,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Third day   ·   The answer",
+          "action": "Trace the new opening behind the falling crowns",
+          "verb": "Draw",
+          "task": "golden_many",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Third night   ·   The embankment",
+          "action": "Bring the car down the high road",
+          "verb": "Ride",
+          "task": "cloudroad_night",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Fourth day   ·   Two drivers",
+          "action": "Follow Matali’s crossing signal",
+          "verb": "Pass",
+          "task": "cloudroad_change",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Fourth night   ·   The storm",
+          "action": "Open a route between the weapons",
+          "verb": "Defend",
+          "task": "trident_storm",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Fifth day   ·   Returning fire",
+          "action": "Use the rising wind to place the shot",
+          "verb": "Draw",
+          "task": "golden_wind",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 50
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Fifth night   ·   Sea mist",
+          "action": "Follow the lamps back toward the wall",
+          "verb": "Ride",
+          "task": "cloudroad_lamps",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 60
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    },
+    "weaponofbrahma": {
+      "name": "The last arrow",
+      "map": "vatsa",
+      "start": [
+        0,
+        -12,
+        3.141592653589793
+      ],
+      "lead": "rama",
+      "music": "empty-throne",
+      "dusk": 0.182,
+      "cast": [
+        "rama",
+        "lakshmana",
+        "warden",
+        "prince",
+        "pilot",
+        "sumantra"
+      ],
+      "houses": [],
+      "marks": [
+        [
+          0,
+          -12,
+          "Rama"
+        ],
+        [
+          -8,
+          -23,
+          "The west bank"
+        ],
+        [
+          7,
+          -20,
+          "The ridge"
+        ],
+        [
+          0,
+          -35,
+          "The road to Lanka"
+        ]
+      ],
+      "legs": [
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Sixth day   ·   The heavy mace",
+          "action": "Turn the falling iron aside",
+          "verb": "Defend",
+          "task": "trident_mace",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 10
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Sixth night   ·   The road to dawn",
+          "action": "Keep the last clear line to the king",
+          "verb": "Ride",
+          "task": "cloudroad_final",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 20
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "Seventh day   ·   The final guard",
+          "action": "Silence the king’s bow",
+          "verb": "Aim",
+          "task": "golden_last",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "step": 30
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The charioteer speaks",
+          "action": "Listen to Matali",
+          "verb": "Listen",
+          "task": "kings_silence",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_silence",
+          "step": 40
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "title": "The last arrow",
+          "action": "Stand beside Rama for the final exchange",
+          "verb": "Watch",
+          "task": "kings_last",
+          "scene": "",
+          "person": "",
+          "direct": true,
+          "company": [],
+          "film": true,
+          "passage": "x_kings_last",
+          "hide_end": true,
+          "step": 50
+        }
+      ],
+      "bow": true,
+      "clearings": [
+        [
+          -27,
+          -54,
+          54,
+          116
+        ]
+      ]
+    }
+  },
+  "lines": {
+    "x_kings_hours": [
+      [
+        "Matali",
+        "They have drawn back from us on every side.",
+        "x-x_kings_hours-0",
+        3.13,
+        "look"
+      ],
+      [
+        "Rama",
+        "There is no one else in the field now.",
+        "x-x_kings_hours-1",
+        2.82,
+        "look"
+      ],
+      [
+        "Ravana",
+        "Then we can finish what brought you here.",
+        "x-x_kings_hours-2",
+        3,
+        "firm"
+      ]
+    ],
+    "x_kings_face": [
+      [
+        "Rama",
+        "I saw his crown fall. He stands before me whole.",
+        "x-x_kings_face-0",
+        3.44,
+        "look"
+      ],
+      [
+        "Matali",
+        "Each time one head falls, another rises in its place.",
+        "x-x_kings_face-1",
+        3.75,
+        "look"
+      ],
+      [
+        "Rama",
+        "Then I must look beyond the crown.",
+        "x-x_kings_face-2",
+        2.57,
+        "firm"
+      ]
+    ],
+    "x_kings_silence": [
+      [
+        "Matali",
+        "The sun has risen seven times over us. Why are you still answering each arrow with an arrow?",
+        "x-x_kings_silence-0",
+        6.19,
+        "look"
+      ],
+      [
+        "Rama",
+        "I have never known a weapon to return to me without doing what I asked of it.",
+        "x-x_kings_silence-1",
+        5.25,
+        "look"
+      ],
+      [
+        "Matali",
+        "Remember what Agastya placed in your keeping. The time has come for the weapon of Brahma.",
+        "x-x_kings_silence-2",
+        6,
+        "firm"
+      ]
+    ],
+    "x_kings_last": [
+      [
+        "Rama",
+        "May this be the last arrow of this war.",
+        "x-x_kings_last-0",
+        4.28,
+        "firm"
+      ],
+      [
+        "Matali",
+        "The arrow has returned to your quiver.",
+        "x-x_kings_last-1",
+        4.64,
+        "look"
+      ],
+      [
+        "Rama",
+        "Bring us down beside him.",
+        "x-x_kings_last-2",
+        3.13,
+        "grief"
+      ]
+    ]
+  }
+}

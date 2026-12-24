@@ -2,6 +2,8 @@ extends RefCounted
 # Small copper inlays sit on the physical ground. The same depth buffer
 # as the characters hides a mark behind a robe, tree, wall or horse.
 const SPACING:=1.64
+const CLEARANCE:=1.868
+const CACHE_STEP:=.129
 const COUNT:=24
 var inlays:=MultiMesh.new()
 var ground:MultiMeshInstance3D
@@ -40,6 +42,12 @@ func build(owner_walk) -> void:
 	ground.name="RoadMarks"
 	w.district.root.add_child(ground)
 
+# Even the second leg of a hairpin can pass inside the player's feet.
+# Use radial clearance for the fade and route length for perspective.
+static func mark_size(radius:float,travelled:float) -> float:
+	var scale:=.77+.42*smoothstep(3.,15.,travelled)
+	return scale*smoothstep(CLEARANCE,3.444,radius)
+
 func tick(dt:float) -> void:
 	var escort:bool=w.phase=="activity" and w.tasks.mode in ["quiet","procession","guide"]
 	ground.visible=not w.show_map and ((w.phase=="roam" and w.arrows and w.distance>w.REACH) or escort)
@@ -49,11 +57,14 @@ func tick(dt:float) -> void:
 		return
 	var centre:Vector2=w.at()
 	var path:PackedVector2Array=w.tasks.escort.route if escort else w.route
+	if not escort and w.area=="brothers" and w.leg==2 and w.props.ridge.knots:
+		path=w.props.ridge.knots.through(path)
 	if path.is_empty():
+		last=Vector2.INF
 		inlays.visible_instance_count=0
 		return
 	var to:=path[-1]
-	if leg==w.leg and phase==w.phase and goal==to and centre.distance_to(last)<.56 and next>.0:return
+	if leg==w.leg and phase==w.phase and goal==to and centre.distance_to(last)<CACHE_STEP and next>.0:return
 	last=centre
 	phase=w.phase
 	goal=to
@@ -69,7 +80,7 @@ func tick(dt:float) -> void:
 		length+=p.distance_to(locations[-1])
 		locations.append(p)
 	# Place them relative to the end so they don't slide with the player.
-	var offset:=1.16+fposmod(length-1.16,SPACING)
+	var offset:=CLEARANCE+fposmod(length-CLEARANCE,SPACING)
 	for i in range(1,locations.size()):
 		var start:Vector2=locations[i-1]
 		var delta:Vector2=locations[i]-start
@@ -78,10 +89,14 @@ func tick(dt:float) -> void:
 		while offset<=span and k<COUNT and walked+offset<remain:
 			var p:=start+delta*(offset/span)
 			var point:=Vector3(p.x,.029,p.y)
-			var size:=.77+.42*smoothstep(3.,15.,walked+offset)
+			var size:=mark_size(centre.distance_to(p),walked+offset)
+			if size<.012:
+				offset+=SPACING
+				continue
 			var pose:=Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*size),point)
 			inlays.set_instance_transform(k,pose)
-			inlays.set_instance_color(k,Color("ffdb86") if k%3 else Color("fff5b2"))
+			var from_goal:=roundi((length-walked-offset)/SPACING)
+			inlays.set_instance_color(k,Color("ffdb86") if from_goal%3 else Color("fff5b2"))
 			k+=1
 			offset+=SPACING
 		walked+=span

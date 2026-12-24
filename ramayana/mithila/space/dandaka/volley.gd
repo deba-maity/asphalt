@@ -110,10 +110,14 @@ func blast(a,t:float) -> void:
 	for j in 3:
 		var beat:=t-.283-.191*j
 		if beat>.0:kick+=exp(-21.*beat)*sin(84.*beat)
-	var lift:=smoothstep(.0,.78,t)
-	var look:=Vector3(1.-.54*lift,3.+1.26*lift,4.81-4.16*lift)
-	var eye:Vector3=a.base+look+Vector3(.86*lift,.166*kick,.0)
-	a.w.view.frame(eye,a.base+Vector3(.0,3.911,-13.5),54.,.0,true)
+	# Keep the release hand and shoulder against the sky through all three
+	# ranks. Anchor to where the player actually fired, including a side step.
+	var stable:bool=a.w.director.profile.reduce_motion
+	var lift:=.0 if stable else smoothstep(.0,.781,t)
+	var eye:Vector3=a.w.hero.position+Vector3(1.061+.057*lift,1.873+.147*lift,2.337+.152*lift)
+	if not stable:eye.y+=kick*.049
+	var horizon:Vector3=a.base+Vector3(.0,3.231+.417*lift,-13.5)
+	a.w.view.frame(eye,horizon,54.,.0,true)
 	plume.set_shader_parameter("drift",t*2.3)
 	plume.set_shader_parameter("depth",.821*(1.-smoothstep(.67,1.,t)))
 	for j in sources.size():

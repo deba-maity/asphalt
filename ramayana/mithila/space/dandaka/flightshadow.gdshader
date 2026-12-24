@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform float lift=.0;
+uniform float strength=1.;
 uniform float beating=.0;
 uniform bool ripple=false;
 uniform float age=.0;
@@ -23,6 +24,6 @@ void fragment(){
 		float field=min(min(wing,d),tail);
 		float blur=.038+.131*lift;
 		ALBEDO=vec3(.041,.047,.036);
-		ALPHA=(1.-smoothstep(-blur,blur,field))*(.293-.127*lift);
+		ALPHA=strength*(1.-smoothstep(-blur,blur,field))*(.293-.127*lift);
 	}
 }

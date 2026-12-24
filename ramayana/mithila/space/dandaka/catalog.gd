@@ -41,19 +41,21 @@ static func finish(d) -> void:
 	ui.fresh()
 	ui.title_background()
 	ui.shade(.72,true)
-	var box=ui.stack(78,102,680)
+	var compact:bool=d.force_touch or DisplayServer.is_touchscreen_available()
+	var box=ui.stack(78,53 if compact else 102,680)
 	box.add_child(ui.label("CHAPTER III    /    "+("COMPLETE" if d.campaign_save else "REVISIT"),20,ui.GOLD))
 	box.add_child(ui.label(TITLE,46,ui.CREAM,true))
 	box.add_child(ui.label("The three return to Panchavati.",23,ui.CREAM))
 	var played:=int(d.played_seconds)
 	var film:=int(d.directed_seconds)
 	box.add_child(ui.label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film/60,film%60],20,ui.GOLD))
-	box.add_child(ui.button("Return to title",d.show_menu,true))
+	if d.campaign_save:box.add_child(ui.button("Continue to Panchavati",d.BEYOND.begin.bind(d),true))
+	box.add_child(ui.button("Return to title",d.show_menu,not d.campaign_save))
 	if not d.profile.dandaka.get("solved",{}).get("visits",{}).is_empty():
 		box.add_child(ui.button("Revisit Dandaka",VISITS.open.bind(d)))
 	if d.campaign_save:box.add_child(ui.button("Replay Dandaka",begin.bind(d,true)))
-	if d.force_touch or DisplayServer.is_touchscreen_available():
+	if compact:
 		for item in box.get_children():
-			if item is Button:item.custom_minimum_size.y=70
+			if item is Button:item.custom_minimum_size.y=88
 	ui.initial_focus.grab_focus()
 	d.refresh_budget()

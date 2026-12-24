@@ -1,0 +1,382 @@
+{
+  "areas": {
+    "mahendra": {
+      "name": "The crest of Mahendra",
+      "map": "ridge",
+      "dusk": 0.156,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -37,
+        37,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -37,
+          37,
+          "Jambavan"
+        ],
+        [
+          -24,
+          31,
+          "The summit"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -37,
+          "z": 37,
+          "title": "A strength remembered",
+          "action": "Listen to Jambavan and look out to sea",
+          "scene": "",
+          "task": "ocean_remember",
+          "person": "",
+          "verb": "Look",
+          "company": [],
+          "step": 10,
+          "direct": true
+        },
+        {
+          "x": -37,
+          "z": 37,
+          "title": "The southern face",
+          "action": "Climb to the last rock above the sea",
+          "scene": "",
+          "task": "ocean_ascent",
+          "person": "",
+          "verb": "Set feet",
+          "company": [],
+          "step": 20,
+          "direct": true
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "One bound",
+          "action": "Gather your strength against the mountain",
+          "scene": "",
+          "task": "ocean_spring",
+          "person": "",
+          "verb": "Gather",
+          "company": [],
+          "step": 30,
+          "direct": true
+        }
+      ],
+      "clearings": [
+        [
+          -43,
+          20,
+          29,
+          22
+        ]
+      ]
+    },
+    "openwater": {
+      "name": "The tracks of the wind",
+      "map": "ridge",
+      "dusk": 0.19,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -24,
+        31,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -24,
+          31,
+          "The tracks of the wind"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -24,
+          "z": 31,
+          "title": "Beyond the breakers",
+          "action": "Steer along the rising currents",
+          "scene": "",
+          "task": "ocean_wind",
+          "person": "",
+          "verb": "Ride",
+          "company": [],
+          "step": 40,
+          "direct": true
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "The shoulders of the waves",
+          "action": "Find the low shoulder or climb over the wave",
+          "verb": "Continue",
+          "task": "ocean_backs",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 45,
+          "script": "ocean_current"
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "Crosswind",
+          "action": "Bank through the opening between squalls",
+          "scene": "",
+          "task": "ocean_storm",
+          "person": "",
+          "verb": "Bank",
+          "company": [],
+          "step": 50,
+          "direct": true
+        }
+      ]
+    },
+    "mainaka": {
+      "name": "The golden mountain",
+      "map": "ridge",
+      "dusk": 0.24,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -24,
+        31,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -24,
+          31,
+          "The golden mountain"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -24,
+          "z": 31,
+          "title": "A welcome at sea",
+          "action": "Hear Mainaka and honour his welcome",
+          "scene": "",
+          "task": "ocean_summit",
+          "person": "",
+          "verb": "Salute",
+          "company": [],
+          "step": 60,
+          "direct": true
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "The edge of the storm",
+          "action": "Steer clear of spouts and rocks beyond Mainaka",
+          "verb": "Continue",
+          "task": "ocean_squall",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 65,
+          "script": "ocean_current"
+        }
+      ]
+    },
+    "surasa": {
+      "name": "The mother of serpents",
+      "map": "ridge",
+      "dusk": 0.34,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -24,
+        31,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -24,
+          31,
+          "The mother of serpents"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -24,
+          "z": 31,
+          "title": "Surasa’s challenge",
+          "action": "Find out what her boon requires",
+          "scene": "",
+          "task": "ocean_vow",
+          "person": "",
+          "verb": "Answer",
+          "company": [],
+          "step": 70,
+          "direct": true
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "A way through",
+          "action": "Pass her jaws and emerge alive",
+          "scene": "",
+          "task": "ocean_turn",
+          "person": "",
+          "verb": "Grow",
+          "company": [],
+          "step": 80,
+          "direct": true
+        }
+      ]
+    },
+    "simhika": {
+      "name": "The shadow on the sea",
+      "map": "ridge",
+      "dusk": 0.51,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -24,
+        31,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -24,
+          31,
+          "The shadow on the sea"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -24,
+          "z": 31,
+          "title": "The stolen shadow",
+          "action": "Trace the force holding you still",
+          "scene": "",
+          "task": "ocean_drag",
+          "person": "",
+          "verb": "Follow",
+          "company": [],
+          "step": 90,
+          "direct": true
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "The tightening shadow",
+          "action": "Pull against Simhika until she breaks the surface",
+          "verb": "Continue",
+          "task": "ocean_tether",
+          "scene": "",
+          "direct": true,
+          "company": [],
+          "person": "",
+          "step": 95,
+          "script": "ocean_tether"
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "Break free",
+          "action": "Strike at Simhika and escape her grasp",
+          "scene": "",
+          "task": "ocean_strike",
+          "person": "",
+          "verb": "Dive",
+          "company": [],
+          "step": 100,
+          "direct": true
+        }
+      ]
+    },
+    "landfall": {
+      "name": "The heights of Trikuta",
+      "map": "ridge",
+      "dusk": 0.84,
+      "lead": "rama",
+      "cast": [
+        "rama",
+        "lakshmana"
+      ],
+      "music": "river-road",
+      "start": [
+        -24,
+        31,
+        0
+      ],
+      "houses": [],
+      "marks": [
+        [
+          -24,
+          31,
+          "The heights of Trikuta"
+        ]
+      ],
+      "legs": [
+        {
+          "x": -24,
+          "z": 31,
+          "title": "Across the last reach",
+          "action": "Ride the last winds into the lee of Trikuta",
+          "scene": "",
+          "task": "ocean_shore",
+          "person": "",
+          "verb": "Ride",
+          "company": [],
+          "step": 110,
+          "direct": true
+        },
+        {
+          "x": -24,
+          "z": 31,
+          "title": "The city at dusk",
+          "action": "Find a way in under cover of darkness",
+          "scene": "",
+          "task": "ocean_scout",
+          "person": "",
+          "verb": "Look",
+          "company": [],
+          "step": 120,
+          "direct": true
+        }
+      ]
+    }
+  },
+  "lines": {},
+  "sources": {
+    "backs squall": [
+      "Sundara, Hanuman’s crossing",
+      "Flight around the crest of a wave or over it, and out of a squall after Mainaka, are invented choices on the crossing."
+    ],
+    "tether": [
+      "Sundara, Simhika’s interception",
+      "Enlarging and then contracting are Hanuman’s solution. Three pulls against the moving undertow are an adaptation for player control."
+    ]
+  }
+}

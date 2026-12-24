@@ -157,8 +157,8 @@ func help(touch:bool) -> String:
 		return "Carry the seat to the woven mat by the fire."
 	if state=="turn":
 		if open():return "The feet are square on the mat. Set it down."
-		if tilt>hearth_turn():return "Turn left until the edges line up." if touch else "Hold A to line up the seat with the mat."
-		return "Turn right until the edges line up." if touch else "Hold D to line up the seat with the mat."
+		if tilt>hearth_turn():return "Turn left until the edges line up." if touch else "Hold %s to line up the seat with the mat."%w.key_label(KEY_A)
+		return "Turn right until the edges line up." if touch else "Hold %s to line up the seat with the mat."%w.key_label(KEY_D)
 	return "Let your brother take his share of the weight."
 
 func point(_a,_p:Vector2) -> void:pass

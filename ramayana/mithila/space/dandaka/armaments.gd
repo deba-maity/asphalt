@@ -209,6 +209,7 @@ func animate(dt:float,age:float,attack:float,index:int,aim_x:float) -> Vector3:
 	if fighters.size()==1 and not (rider and rider.shaft_down):
 		fighters[0].arm(dt,age,attack,true)
 		if rider:target=rider.aim_at(self)
+	if rider:rider.observe(self,base+target,dt)
 	for i in shots.size():
 		var shaft:Node3D=shots[i]
 		shaft.visible=mode!="barrage" and not (rider and (rider.shaft_down or rider.current=="charge")) and mode not in ["fourteen","captains","intercept","grip","rescue","vines","club","mace","tree","spear","antlers","commanders","last"] and attack>.54 and (i==0 or mode in ["triple","circuit","barrage"])
@@ -219,6 +220,9 @@ func animate(dt:float,age:float,attack:float,index:int,aim_x:float) -> Vector3:
 			if not fighters.is_empty():
 				var archer=fighters[index] if fighters.size()>1 else fighters[0]
 				if archer.kind=="bow":start=archer.weapon_tip-base
+			if rider and rider.wreck:
+				rider.wreck.incoming(self,shaft,i,attack,start,end)
+				continue
 			shaft.position=start.lerp(end,smoothstep(.54,1.,attack))
 			shaft.basis=Basis.looking_at(end-start,Vector3.UP,true).scaled(Vector3(3.7,3.7,1.74))
 	return target+base

@@ -26,6 +26,8 @@ var radius:=1.47
 var count:=0
 var blocked:=false
 var alert:=false
+var ambush
+var retreating:=false
 
 func setup(a) -> void:
 	w=a.w
@@ -41,6 +43,9 @@ func setup(a) -> void:
 	flight.mesh=a.enemy.shots[0].get_child(0).mesh
 	flight.instance_count=51 if w.view.quality==0 else 81
 	incoming.multimesh=flight
+	if mode=="flank":
+		ambush=preload("res://mithila/space/dandaka/stalks.gd").new()
+		ambush.setup(a)
 
 func begin(a) -> void:
 	count=a.count
@@ -52,17 +57,21 @@ func begin(a) -> void:
 	incoming.hide()
 	centre=a.TACTICS.mark(mode,count)
 	slope=ANGLE[mode][count]
-	radius=1.391+minf(.494,.124*a.attempts)
+	retreating=mode=="storm" and (count==0 and w.chosen.get("hooked_sword",false) or count==1 and w.chosen.get("held_axe",false))
+	radius=1.391+minf(.494,.124*a.attempts)+(.618 if retreating else .0)
 	clear_lane=inside(a)
 	a.pinned_aim=false
 	a.cycle=.0
+	if ambush:
+		ambush.begin(a)
+		ambush.update(a)
 
 func reset(a) -> void:
-	fell=[.0,.0,.0]
-	hits=0
-	lanes=0
-	avoided=0
-	a.enemy.army.tilted=[.0,.0,.0]
+	fell=[1. if a.count>0 else .0,1. if a.count>1 else .0,.0]
+	hits=a.count
+	lanes=a.count
+	avoided=a.count
+	a.enemy.army.tilted=fell.duplicate()
 	a.enemy.army.distance=.0
 	for who in a.enemy.defenders:
 		who.rotation=Vector3.ZERO
@@ -80,16 +89,26 @@ func inside(a) -> bool:
 	var pos:Vector3=w.hero.position-a.base
 	return absf(pos.x-gap(pos.z))<radius
 
-func alignment() -> bool:return clear_lane or arrived and not blocked
+func alignment() -> bool:return clear_lane or arrived and not blocked or ambush!=null and ambush.crossing
 
 func opening(a) -> bool:
 	if reply>=.0 or not alignment():return false
+	if ambush and ambush.crossing:return ambush.ready(a)
 	if a.charged_shot():return a.astra.drawn() and a.cycle>.488
 	return a.cycle>.313 and a.cycle<.996
 
 func advice(a) -> String:
+	if ambush:
+		if ambush.silenced:return "No signal. The archers below him are turning."
+		if ambush.crossing:
+			if ambush.shot and a.arrow:return "Watch for the signal."
+			return "Shoot before he signals!" if ambush.ready(a) else "Hold the gap in the grass."
+		if not clear_lane and a.cycle<ambush.RULE:
+			return "Press into the bent grass to strike first, or take the open lane."
 	if blocked:return "Watch the lane between the arrows."
 	if not alignment():
+		if retreating and a.cycle<.452:
+			return "The sword line broke. Cross the wider gap on the left." if count==0 else "The axe is down. There is more room on the right."
 		if a.cycle>.607:return "Roll through the flight!"
 		return ["Cross to the gap on the left.","Follow the gap through the middle.","Look for ground clear on the right."][clampi(roundi(centre.x*.342)+1,0,2)]
 	if reply>=.0:return "Stay in the gap until the shafts pass."
@@ -115,11 +134,21 @@ func act(a) -> void:
 	if not opening(a):
 		a.note("Wait for the opening.",.254)
 		return
+	if ambush:ambush.shot=ambush.crossing
 	a.shoot()
 
 func hit(a) -> void:
 	reply=.0
 	hits+=1
+	if ambush:
+		if count==0:w.chosen.first_break=1 if ambush.shot else -1
+		if ambush.shot and not sent:
+			ambush.successful+=1
+			ambush.silenced=true
+			arrived=true
+			lanes+=1
+			avoided+=1
+		w.chosen.broken_flights=ambush.successful
 	a.show_for=.0
 	w.impact("splinter" if mode!="flank" else "drum",-11.,1.19 if mode!="flank" else .938)
 
@@ -132,15 +161,16 @@ func strike(a) -> void:
 
 func advance(a,dt:float) -> void:
 	var pace:float=span(a)
-	a.cycle+=dt/pace
+	a.cycle+=a.warning(dt,a.cycle*.537/RELEASE)/pace
 	clear_lane=inside(a)
+	if ambush:ambush.update(a)
 	if a.charged_shot() and a.astra.active() and not a.arrow and (w.hero.rolling or not alignment()):
 		a.astra.disarm()
 		a.note("The draw broke. Find the lane.",.431)
 	if a.cycle>.218 and not alert:
 		alert=true
 		w.impact("drum",-14.,.916+.083*count)
-	if a.cycle>RELEASE and not sent:
+	if a.cycle>RELEASE and not sent and not arrived:
 		sent=true
 		incoming.show()
 		w.impact("shafts",-12.,1.126 if mode=="storm" else 1.264)
@@ -156,7 +186,7 @@ func advance(a,dt:float) -> void:
 			if a.retrying>.0:return
 	if reply>=.0:
 		reply+=dt
-		if arrived and reply>.379 and a.cycle>.878:
+		if arrived and reply>.379 and (a.cycle>.878 or ambush and ambush.silenced and reply>.613):
 			strike(a)
 			return
 	elif a.cycle>=1. and not a.arrow:
@@ -229,22 +259,26 @@ func tick(a,dt:float) -> void:
 	a.tick_arrow(dt)
 
 func sample(event:Dictionary) -> void:
+	if ambush:ambush.sample(event)
 	event.flight_lane={"index":count,"in_gap":clear_lane,"past":arrived,"impact":IMPACT,"struck":reply>=.0,
-		"avoided":avoided,"waves":lanes,"shafts":flight.instance_count,"centre":gap(event.z),"radius":radius}
+		"routed":retreating,"avoided":avoided,"waves":lanes,"shafts":flight.instance_count,"centre":gap(event.z),"radius":radius}
 	# Supply the nearest crossing of the lane. Moving along the lane is
 	# safe as well, so there is no reason to steer to a single spot.
 	event.footing=[clampf(gap(event.z),-4.14,4.14),event.z]
 
 func overlay(g,a) -> void:
+	var high:bool=w.director.profile.contrast
 	var colour:Color=g.MINT if alignment() else g.GOLD
+	if high:colour=Color("45fbe7") if alignment() else Color("ffdf62")
 	if not arrived:
+		if ambush:ambush.overlay(g,a)
 		for dir in [-1.,1.]:
 			var between:=PackedVector2Array()
 			for j in 16:
 				var z:float=lerpf(-3.981,1.226,float(j)/15.)
 				between.append(g.projected(a.base+Vector3(gap(z)+dir*radius,.046,z)))
-			g.draw_polyline(between,g.INK,4.44,true)
-			g.draw_polyline(between,colour,2.09,true)
+			g.draw_polyline(between,Color.BLACK if high else g.INK,9.21 if high else 4.44,true)
+			g.draw_polyline(between,colour,5.06 if high else 2.09,true)
 		var z:float=w.hero.position.z-a.base.z
 		var now:Vector3=a.base+Vector3(gap(z),.11,z)
 		var xy:Vector2=g.projected(now)
@@ -252,13 +286,14 @@ func overlay(g,a) -> void:
 			var limit:=Rect2(64.,160.,g.size.x-162.,g.size.y-263.)
 			g.diamond(xy.clamp(limit.position,limit.end),16.,g.GOLD,false)
 			g.arrow(Vector2(signf(now.x-w.hero.position.x),.0),38.,Vector2(79.,209.),g.GOLD)
-			g.text_ink("Move" if w.touch else "A / D   ·   Move",Vector2(137.,215.),18,g.CREAM,190.)
+			g.text_ink("Move" if w.touch else "%s   ·   Move"%w.steer_keys(),Vector2(137.,215.),18,g.CREAM,190.)
 		if sent:
-			var warning:=Color("f99467")
+			var warning:=Color("ffdb41") if high else Color("f99467")
 			for dir in [-1.,1.]:
 				var edge:Vector2=g.projected(now+Vector3.RIGHT*dir*radius)
 				var far:Vector2=g.projected(a.base+Vector3(5.27*dir,.111,z))
-				if signf(far.x-edge.x)==dir:g.draw_line(edge,far,warning,3.28,true)
+				if signf(far.x-edge.x)==dir:if high:g.draw_line(edge,far,Color.BLACK,9.,true)
+				g.draw_line(edge,far,warning,5.7 if high else 3.28,true)
 	if reply<.0:
 		var at:Vector2=g.size*a.cursor()
 		var armed:bool=opening(a) and a.ready()

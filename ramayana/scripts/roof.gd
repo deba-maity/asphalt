@@ -224,7 +224,7 @@ func step(delta: float) -> void:
 
 func travel(delta: float) -> void:
 	var direction:=Vector3(input_walk.x,0,input_walk.y).rotated(Vector3.UP,camera_yaw*.55)
-	var goal:=direction*(4.47 if Input.is_physical_key_pressed(KEY_SHIFT) or use_qa_move or touch_move.length()>.82 else 2.88)
+	var goal:=direction*(4.47 if director.profile.held(KEY_SHIFT) or use_qa_move or touch_move.length()>.82 else 2.88)
 	velocity=velocity.move_toward(goal,delta*(10. if goal.length()>.1 else 15.))
 	var next: Vector3=hero.position+velocity*delta
 	var r: Dictionary=roofs[current_roof]

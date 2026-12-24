@@ -14,3 +14,9 @@ $presets = $presets.Replace('res://../tools/export_templates', $templates)
 $out = Join-Path $script:RepoRoot 'exports/ramayana-stream'
 [IO.Directory]::CreateDirectory($out) | Out-Null
 Invoke-Godot $engine @('--headless','--audio-driver','Dummy','--path',$project,'--export-release','Mithila Web',(Join-Path $out 'index.html')) (Join-Path $tools 'logs/mithila-stream.log')
+# Use the exact imported meshes that went into the standard export.
+$saver = Join-Path $tools 'cache/mithila-stream/saver'
+Invoke-Godot $engine @('--headless','--audio-driver','Dummy','--path',$project,'--quit-after','5','--script',(Join-Path $PSScriptRoot 'saver.gd'),'--',$saver) (Join-Path $tools 'logs/mithila-saver.log')
+Invoke-Godot $engine @('--headless','--audio-driver','Dummy','--path',$project,'--quit-after','5','--script',(Join-Path $PSScriptRoot 'craft.gd'),'--',$saver,(Join-Path $out 'index.pck')) (Join-Path $tools 'logs/mithila-craft.log')
+Invoke-Godot $engine @('--headless','--audio-driver','Dummy','--path',$project,'--quit-after','5','--script',(Join-Path $PSScriptRoot 'locks.gd'),'--',$saver,(Join-Path $out 'index.pck')) (Join-Path $tools 'logs/mithila-locks.log')
+Invoke-Godot $engine @('--headless','--audio-driver','Dummy','--path',$project,'--quit-after','5','--script',(Join-Path $PSScriptRoot 'inspect_packs.gd'),'--',(Join-Path $saver 'needs.json')) (Join-Path $tools 'logs/mithila-routes.log')

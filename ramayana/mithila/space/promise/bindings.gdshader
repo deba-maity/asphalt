@@ -27,6 +27,10 @@ void vertex(){
 void fragment(){
 	vec3 thread=texture(trim,UV).rgb;
 	vec2 tilt=(thread.rg-.5)*1.27;
+	// A raised clasp is part of the same skinned surface as the cords.
+	// Its gold has a smoother finish than the fibres behind it.
+	float mount=step(.5,-UV.y);
+	tilt*=1.-.87*mount;
 	vec3 n=normalize(normal_axis+tilt.x*warp+tilt.y*weft);
 	vec3 v=normalize(eye);
 	vec3 sun=normalize(vec3(-.46,.72,.55));
@@ -41,5 +45,15 @@ void fragment(){
 	vec3 gilt=vec3(.969,.641,.249)*(.18+.34*key+.62*room);
 	gilt+=vec3(.599,.475,.313)*pow(shine,29.)+rim*vec3(.154,.119,.074);
 	float foil=clamp(thread.b*1.15,.0,1.);
-	ALBEDO=exposure*mix(silk,gilt,foil)*(.17+.91*COLOR.r);
+	vec3 finish=mix(silk,gilt,foil);
+	if(mount>.0){
+		float cut=floor(-UV.y+.5);
+		vec3 alloy=vec3(.96,.623,.207)*(.144+.46*key+.68*room);
+		float gloss=pow(shine,48.);
+		vec3 metal=alloy+vec3(.713,.591,.399)*gloss+vec3(.123,.076,.049)*rim;
+		vec3 cabochon=mix(vec3(.009,.272,.23),vec3(.43,.034,.056),step(2.5,cut));
+		vec3 bevel=cabochon*(.54+.76*key+.56*rim)+.22*room+vec3(.81,.734,.609)*gloss;
+		finish=cut<1.5?metal:(cut>3.5?metal*vec3(.694,.573,.391):bevel);
+	}
+	ALBEDO=exposure*finish*(.17+.91*COLOR.r);
 }

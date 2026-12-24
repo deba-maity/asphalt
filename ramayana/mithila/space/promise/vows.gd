@@ -219,8 +219,6 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 				look.y-=.168*assent
 		if beat==6 and id=="sita":
 			look=look.lerp(FLAME,smoothstep(.0,.69,t)*(1.-smoothstep(.92,1.48,t)))
-		if beat==7 and id=="rama":
-			look=look.lerp(actors.sita.palm(false),smoothstep(1.68,2.27,t)*(1.-smoothstep(2.37,2.76,t))*.59)
 		if fire: look=look.lerp(FLAME,smoothstep(0.,1.7,t))
 		if not couple and speaker in actors and not lead: look=actors[speaker].eye_position()
 		if clip.begins_with("promise/") and clip!=actor.rest_clip and lead:
@@ -242,6 +240,7 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 	var focus:=Vector3(0.,1.03,-.45)
 	var lens:=41.
 	var listening:=beat==3 and t>=1.27
+	surface.set_shader_parameter("sita_portrait",1 if listening else (2 if beat==4 else 0))
 	var meeting:=pair and t>=.78 and t<3.61
 	var take:=beat*2
 	match beat:
@@ -274,17 +273,16 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 			if listening:
 				take+=1
 				var assent:=smoothstep(1.27,3.75,t)
-				# Stay level with Sita's eyes as she looks up from her nod.
-				eye=Vector3(.809,1.638,1.058).lerp(Vector3(.752,1.623,.984),assent)
-				focus=actors.sita.position+Vector3(.071,1.474,.023)
-				lens=20.9
+				eye=Vector3(1.166,1.563,1.211).lerp(Vector3(.998,1.526,1.113),assent)
+				focus=actors.sita.position+Vector3(.102,1.466,.026)
+				lens=14.093
 		4:
 			var lead:=smoothstep(.0,2.6,t)
 			# Move along Rama's side of the line. In profile the fire can
 			# swallow her fingertips as she turns her palm towards him.
-			eye=Vector3(.607,1.386,2.015).lerp(Vector3(.191,1.218,2.36),lead)
-			focus=Vector3(.0,1.417,.116).lerp(Vector3(.0,1.18,.0),lead)
-			lens=34.
+			eye=Vector3(.542,1.466,2.288).lerp(Vector3(.197,1.424,2.188),lead)
+			focus=Vector3(-.021,1.416,.102).lerp(Vector3(.014,1.361,.095),lead)
+			lens=25.29
 		5:
 			var u:=smoothstep(0.,10.78,t)
 			eye=Vector3(-1.12+2.26*u,2.06+.32*sin(u*PI),3.92-.52*u)
@@ -338,6 +336,7 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 		var settle:=smoothstep(.63,2.56,t)
 		target=Vector3(0.,1.182,.196).lerp(FLAME,settle)
 		width=1.28
+	glass.glass.set_shader_parameter("wedding_portrait",2 if listening else (1 if beat==4 else 0))
 	glass.rack(view,target,width)
 	if first and view.quality>=1 and beat==0:
 		# Submit the focus pass under the establishing image so its first

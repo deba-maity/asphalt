@@ -1,0 +1,229 @@
+extends "res://mithila/space/borrowed/court_stage.gd"
+# Both arguments are made. Choosing which to lead with affects who gets
+# to answer first, and the account entered in the journal.
+const KING=preload("res://mithila/space/borrowed/king.gd")
+const FLOOR:=Rect2(-5.17,-17.933,10.34,15.47)
+const SEAT:=Vector3(.0,.724,-21.09)
+const STAND:=Vector3(.0,.0,-14.245)
+const BROTHER:=Vector3(-4.153,.0,-17.16)
+const MARSHAL:=Vector3(3.557,.0,-16.92)
+const GOLDEN:=Color("dfa75d")
+const DARK:=Color("3e3147")
+const WINE:=Color("892432")
+const REDWOOD:=Color("6f392f")
+const STONE:=Color("564656")
+var king=KING.new()
+var guard
+var brother
+var lord
+var between:=Vector3(1.008,.0,-15.06)
+var purpose:=0
+var near:=.0
+var corridor:=PackedVector3Array()
+var late:=false
+var remonstrance:=false
+
+static func tile(g,a:Vector3,dx:float,dz:float,color:Color) -> void:
+	var b:=a+Vector3.RIGHT*dx
+	var c:=b+Vector3.BACK*dz
+	var d:=a+Vector3.BACK*dz
+	g.section(a,b,c,d,color.darkened(.16),color)
+
+static func hall(parent:Node3D) -> Node3D:
+	var g:=G.new()
+	var eaves:=Color("291f33")
+	for i in range(-5,5):
+		for j in range(-13,2):tile(g,Vector3(2*i,.01,2*j),2.,2.,STONE if (i+j)%2 else DARK)
+	for s in [-1,1]:
+		tile(g,Vector3(s*2.18-.054,.019,-18.432),.108,20.,GOLDEN)
+		tile(g,Vector3(s*2.37-.029,.021,-18.432),.059,20.,GOLDEN)
+		g.section(Vector3(s*9.,.0,-26.),Vector3(s*9.,.0,4.),Vector3(s*9.,8.,4.),Vector3(s*9.,8.,-26.),DARK,eaves)
+		for i in 6:
+			var a:=Vector3(6.1*s,.0,-23.+i*4.74)
+			g.rod(a,a+Vector3.UP*7.62,.526,.367,REDWOOD,12)
+			g.rod(a,a+Vector3.UP*.663,.766,.603,GOLDEN,10)
+			for h in [.79,1.194,4.864,5.031,6.83]:
+				g.rod(a+Vector3.UP*h,a+Vector3.UP*(h+.105),.582,.582,GOLDEN,10)
+			g.rod(a+Vector3.UP*6.882,a+Vector3.UP*7.62,.521,.887,GOLDEN,10)
+			var lamp:=a+Vector3(.0,1.542,.659)
+			g.rod(lamp-Vector3.UP*.189,lamp,.064,.271,GOLDEN,8)
+			g.oval(lamp+Vector3.UP*.122,Vector3(.085,.185,.085),Color("ffda89"),7)
+			if s==1:g.rod(a+Vector3.UP*7.633,a+Vector3(-12.2,7.633,.0),.482,.482,REDWOOD,8)
+		for i in 4:
+			var a:=Vector3(s*(1.55+1.876*i),.0,-24.87)
+			g.section(a-Vector3.RIGHT*.778,a+Vector3.RIGHT*.778,a+Vector3(.778,7.,.0),a+Vector3(-.778,7.,.0),WINE,eaves)
+			g.rod(a-Vector3.RIGHT*.84,a+Vector3(-.84,7.,.0),.039,.039,GOLDEN,8)
+			g.oval(a+Vector3.UP*4.396,Vector3(.51,.824,.077),GOLDEN,10)
+	g.section(Vector3(-10.,.0,-25.),Vector3(10.,.0,-25.),Vector3(10.,8.,-25.),Vector3(-10.,8.,-25.),DARK,eaves)
+	tile(g,Vector3(-10.,7.941,-26.),20.,29.,eaves)
+	tile(g,Vector3(-2.15,.016,-18.201),4.3,21.,WINE)
+	for i in 4:
+		var corner:=Vector3(-4.+.33*i,.181*i,-18.5-.337*i)
+		var side:=Vector3.RIGHT*(8.-.66*i)
+		var height:=Vector3.UP*.181
+		g.section(corner,corner+side,corner+side+height,corner+height,GOLDEN,REDWOOD)
+		tile(g,corner+height,side.x,-5.133,REDWOOD.lightened(.08))
+		for x in [corner,corner+side]:
+			g.section(x,x+height,x+height+Vector3.FORWARD*5.133,x+Vector3.FORWARD*5.133,REDWOOD,DARK)
+	var throne:=SEAT+Vector3.FORWARD*1.472
+	g.rod(throne,throne+Vector3.UP*.651,.994,.936,GOLDEN,12)
+	g.oval(throne+Vector3.UP*.654,Vector3(.933,.124,.727),WINE)
+	g.oval(throne+Vector3(.0,1.723,-.667),Vector3(1.527,1.728,.192),GOLDEN,24)
+	g.oval(throne+Vector3(.0,1.721,-.588),Vector3(1.378,1.53,.19),DARK,24)
+	for i in 11:
+		var angle:=PI*i/10.
+		var point:=throne+Vector3(1.687*cos(angle),1.733+1.893*sin(angle),-.647)
+		g.rod(point,point+Vector3(.423*cos(angle),.607*sin(angle),.0),.169,.003,GOLDEN,8)
+	for s in [-1,1]:
+		var p:=throne+Vector3(.894*s,.0,.328)
+		g.rod(p,p+Vector3.UP*.945,.132,.21,GOLDEN,8)
+		g.oval(p+Vector3.UP*.939,Vector3(.211,.214,.38),GOLDEN)
+	return g.finish(parent)
+
+func setup() -> void:
+	courtyard=hall(stage)
+	lord=actor("ravana","warden",SEAT)
+	king.build(lord)
+	king.pose(.0,false)
+	brother=actor("vibhishana","pilot",BROTHER,.928)
+	actor("prahasta","sumantra",MARSHAL,-1.031)
+	guard=actor("guard","ferryman",STAND+Vector3(2.411,.0,.63),-1.989)
+	lead.position=STAND
+	tied=restraints()
+	listener="ravana"
+	match mode:
+		"court_audience":
+			lead.position=Vector3(.0,.0,-2.998)
+			corridor=PackedVector3Array([Vector3(.0,.0,-8.94),STAND])
+			enter("walk")
+		"court_message":enter("warn")
+		"court_intercede":
+			guard.position=Vector3(4.763,.0,-13.67)
+			enter("defend")
+		"court_sentence":
+			brother.position=between
+			guard.position=STAND+Vector3(1.467,.0,.177)
+			tell("sentence","path")
+
+func arrive(phase:String) -> void:
+	match phase:
+		"walk":seek(corridor[purpose])
+		"query":options=["Answer Prahasta","Address the king"]
+		"warn":options=["Speak of Sita","Speak of Rama’s vow"]
+		"defend":
+			mark=between
+			destination=Vector3.INF
+			moving=Vector3.ZERO
+		"argument":options=["An envoy’s rights","A reply for Rama"]
+		"path":options=["Watch the gates","Count the patrols"]
+
+func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="look") -> void:
+	super.face(id,focus,dt,gesture,weight,mood)
+	if id=="ravana":king.pose(time,false)
+
+func shot(role:String,other:String,dt:float) -> bool:
+	if role=="ravana":
+		lens(SEAT+Vector3(1.641,1.51,3.17),eye(role)+Vector3.DOWN*.142,36.,dt)
+		return true
+	if role=="hanuman":
+		lens(lead.position+Vector3(-2.036,1.831,-2.769),eye(role)+Vector3.DOWN*.233,37.,dt)
+		return true
+	return false
+
+func defend(dt:float,axis:Vector2) -> void:
+	var to_man:Vector3=guard.position.direction_to(lead.position)
+	var away:float=guard.position.distance_to(lead.position)
+	if away>1.366:
+		guard.walk(to_man*1.149,dt,FLOOR,w.clock)
+		w.view.sync_shadow("ferryman")
+	else:
+		if not late:
+			late=true
+			say("Vibhishana","Wait! Brother, hear me first.",2.025)
+		face("guard",eye("vibhishana"),dt,"strike",.55)
+	var wish:=Vector3(axis.x,.0,axis.y).limit_length(1.)
+	if wish.length()>.126:destination=Vector3.INF
+	elif destination.is_finite():wish=((destination-brother.position)*1.477).limit_length(1.)
+	brother.walk(wish*3.903,dt,FLOOR,w.clock)
+	w.view.sync_shadow("pilot")
+	distance=brother.position.distance_to(mark)
+	lead.play(time,dt,"guard",guard.position)
+	face("prahasta",eye("vibhishana"),dt)
+	face("ravana",eye("vibhishana"),dt)
+	if distance<.917:
+		w.chosen.vii_stayed_hand=not late
+		enter("argument",false)
+	var centre:Vector3=brother.position.lerp(lead.position,.463)
+	lens(centre+Vector3(.0,3.423,5.368),centre+Vector3(.0,.927,-1.056),53.,dt)
+
+func step(dt:float,axis:Vector2) -> void:
+	if state=="defend":
+		defend(dt,axis)
+		return
+	var focus:=eye("vibhishana") if state=="argument" else eye("hanuman")
+	face("ravana",focus,dt)
+	face("vibhishana",eye("ravana"),dt,"strike" if state=="argument" else "idle",.531)
+	face("prahasta",focus,dt)
+	if state=="walk":
+		run(axis,dt,FLOOR,3.398)
+		guard.position=lead.position+Vector3(1.488,.0,.353)
+		face("guard",lead.position,dt)
+		var p:Vector3=lead.position
+		lens(p+Vector3(.0,2.966,4.768),p.lerp(SEAT,.467)+Vector3.UP*1.33,52.,dt)
+		if distance<1.029:
+			purpose+=1
+			if purpose==corridor.size():tell("throne","query")
+			else:seek(corridor[purpose])
+		return
+	face("guard",focus,dt)
+	var role:="prahasta" if state=="query" and selected==0 else "ravana"
+	face("hanuman",eye(role),dt,"idle")
+	if state=="argument":lens(STAND+Vector3(3.34,2.649,3.121),brother.position+Vector3.UP*1.361,42.,dt)
+	elif state=="path":lens(STAND+Vector3(-3.266,2.399,-3.327),lead.position+Vector3.UP,42.,dt)
+	else:lens(STAND+Vector3(-1.447,2.177,3.286),STAND.lerp(SEAT,.59)+Vector3.UP*1.414,42.,dt)
+
+func press() -> void:
+	match state:
+		"walk","defend":destination=mark
+		"query":
+			listener="prahasta" if selected==0 else "ravana"
+			w.chosen.vii_address=listener
+			tell("identity","finish")
+		"warn":
+			w.chosen.vii_message="sita" if selected==0 else "rama"
+			tell("warn+warnarmy+anger" if selected==0 else "warnarmy+warn+anger","finish")
+		"argument":
+			w.chosen.vii_intercession="law" if selected==0 else "answer"
+			tell("envoy+sender" if selected==0 else "sender+envoy","finish")
+		"path":
+			w.chosen.vii_watch="gates" if selected==0 else "patrols"
+			tell("streets","finish")
+
+func hint() -> String:
+	match state:
+		"walk":return "Walk between the pillars to the throne."
+		"query":return "Who do you answer?"
+		"warn":return "How will you open Sugriva’s message?"
+		"defend":return "As Vibhishana, step between the guard and the envoy."
+		"argument":return "What will make your brother listen?"
+		"path":return "What can you learn as they take you through Lanka?"
+	return ""
+
+func verb() -> String:
+	match state:
+		"walk":return "Advance"
+		"query":return "Answer"
+		"warn":return "Speak"
+		"defend":return "Intercede"
+		"argument":return "Plead"
+		"path":return "Watch"
+	return ""
+
+func report(data:Dictionary) -> void:
+	data.late=late
+	data.walked=purpose
+	if state=="defend":
+		var delta:Vector3=between-brother.position
+		data.between=[delta.x,delta.z]
+
+func leave() -> void:king.end()

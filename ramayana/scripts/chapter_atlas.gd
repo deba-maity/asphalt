@@ -1,0 +1,273 @@
+extends Control
+
+# A story map, not a map of modern borders. The existing walking maps
+# still use world coordinates. Opening this sheet changes no saved data.
+const ROAD:=Color("e3b26c")
+const DIM:=Color("688174")
+const WATER:=Color("224f50")
+const RIVER:=Color("559694")
+const LAND:=Color("203931")
+const INK:=Color("0c2020")
+const LEAF:=Color("80cbb0")
+const NUM:=["I","II","III","IV","V","VI","VII","VIII","IX","X"]
+const PLACES:=["Mithila","Ayodhya","Dandaka","Panchavati","Kishkindha","Southern sea","Lanka","The bridge","The siege","Return"]
+const NODES:=[Vector2(551,102),Vector2(211,110),Vector2(165,274),Vector2(506,234),Vector2(212,396),Vector2(438,363),Vector2(230,591),Vector2(641,394),Vector2(466,526),Vector2(653,618)]
+const STARTS:=["The promise at Mithila","The empty throne","A home in the forest"]
+const GUIDE:=[
+	"Rama and Lakshmana defend a forest rite. In Mithila, Sita has an answer of her own.",
+	"Open the city for a coronation, then follow the family through exile, across the Ganga and into the hills.",
+	"Walk with Sita, Rama and Lakshmana through the forest. Build a home, then hold the line at Janasthana.",
+	"A flash of gold leads away from the cottage. Read the tracks and listen for the voice that comes back.",
+	"Follow the road to Pampa. Meet Hanuman, hear two brothers’ accounts and stand with Sugriva.",
+	"Guide the southern search, find a way through the cavern and take Hanuman across the sea.",
+	"Search the rooftops and gardens. Listen to Sita and carry her message home.",
+	"Give shelter at the seashore. Help Nala keep a way across the water and send word to Lanka.",
+	"Protect separated allies. Cross the mountains, read the evidence and follow Lakshmana into the wood.",
+	"Find a way back for the wounded. Face Ravana, hear Sita’s testimony and take the road to Ayodhya."]
+const MEETS:=["Tataka’s forest","Siddhashrama","Ahalya’s hermitage","The road to Mithila","The river crossing","The city","The palace gardens","Janaka’s hall","Shiva’s bow","The sound of the bow","The wedding road","The wedding","The road home","Mithila"]
+var ui
+var d
+var paused:=false
+var selected:=0
+var current:=-1
+var markers:Array[Button]=[]
+var primary:Button
+var secondary:Button
+var top:Label
+var heading:Label
+var story:Label
+var where:Label
+var track:Label
+var status:Label
+var footer:Button
+
+func data(i:int) -> Dictionary:
+	match i:
+		0:return d.profile.pilgrimage
+		1:return d.profile.ayodhya
+		2:return d.profile.dandaka
+	return d.profile.books.get(d.BEYOND.BOOKS[i-3].key,{})
+
+func location(i:int) -> String:
+	return d.profile.checkpoint if i==0 else str(data(i).get("area",""))
+
+func path(i:int) -> Array:
+	match i:
+		0:return d.MITHILA_ORDER.slice(0,-1)
+		1:return d.KOSALA.AREAS
+		2:return d.DANDAKA.AREAS
+	return d.BEYOND.BOOKS[i-3].areas
+
+func title(i:int) -> String:
+	return STARTS[i] if i<3 else d.BEYOND.BOOKS[i-3].title
+
+func end_of(i:int) -> String:
+	return ["end","regency","stillness"][i] if i<3 else d.BEYOND.BOOKS[i-3].end
+
+func visited(i:int) -> int:
+	var passed:=0
+	var seen:Dictionary=d.profile.mithila_visits if i==0 else data(i).get("solved",{}).get("visits",{})
+	for mark:String in path(i):
+		if mark in seen:passed+=1
+	return passed
+
+func position_name(i:int) -> String:
+	var spot:=location(i)
+	if spot==end_of(i):return "Chapter complete"
+	var found:=path(i).find(spot)
+	if found<0:return "At the beginning"
+	match i:
+		0:return MEETS[found]
+		1:return str(preload("res://mithila/space/kosala/atlas.gd").KEY.get(spot,["Ayodhya"])[0])
+		2:return d.DANDAKA.NAMES[found]
+	return d.BEYOND.NAMES[d.BEYOND.AREAS.find(spot)]
+
+func most_recent() -> int:
+	for n in range(9,-1,-1):
+		if location(n)!="":return n
+	return 0
+
+func add_text(rect:Rect2,words:String,px:int,colour:Color,roman:=false) -> Label:
+	var l:Label=ui.label(words,px,colour,roman)
+	add_child(l)
+	l.position=rect.position
+	l.size=rect.size
+	l.clip_text=true
+	l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+func command(rect:Rect2,words:String,callback:Callable,hot:=false) -> Button:
+	var b:Button=ui.button(words,callback,hot)
+	add_child(b)
+	b.position=rect.position
+	b.size=rect.size
+	b.custom_minimum_size=rect.size
+	return b
+
+func open(hud,from_pause:bool) -> void:
+	ui=hud
+	d=ui.director
+	paused=from_pause
+	d.mode="atlas"
+	ui.fresh()
+	ui.fill(ui.screen,INK)
+	ui.pin(self,ui.safe,.5,.5,.5,.5,Vector4(-628,-351,628,351))
+	clip_contents=true
+	if paused:
+		for i in 10:
+			if d.scene_id in path(i):current=i
+	selected=current if current>=0 else most_recent()
+	for i in 10:
+		var point:Vector2=NODES[i]
+		var select:Button=command(Rect2(point-Vector2(89.,44.),Vector2(178.,88.)),NUM[i]+"   "+PLACES[i],focus_book.bind(i))
+		select.add_theme_font_size_override("font_size",19)
+		select.tooltip_text=title(i)
+		for style in ["normal","hover","pressed","focus"]:select.add_theme_stylebox_override(style,StyleBoxEmpty.new())
+		for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:select.add_theme_color_override(state,ui.CREAM)
+		select.focus_entered.connect(queue_redraw)
+		select.focus_exited.connect(queue_redraw)
+		select.mouse_entered.connect(queue_redraw)
+		select.mouse_exited.connect(queue_redraw)
+		markers.append(select)
+	add_text(Rect2(42,11,693,44),"THE JOURNEY     /     TEN CHAPTERS",19,ui.GOLD,true)
+	top=add_text(Rect2(801,32,416,41),"",18,ui.GOLD)
+	heading=add_text(Rect2(801,74,419,96),"",31,ui.CREAM,true)
+	story=add_text(Rect2(801,174,413,114),"",20,ui.MUTE)
+	where=add_text(Rect2(801,290,421,49),"",21,ui.CREAM)
+	track=add_text(Rect2(801,341,421,34),"",17,LEAF)
+	status=add_text(Rect2(801,386,421,62),"",17,ui.MUTE)
+	primary=command(Rect2(799,448,419,87),"Begin chapter",enter,true)
+	secondary=command(Rect2(799,548,419,87),"Revisit a place",places)
+	footer=command(Rect2(26,595,110,88),"Back",close)
+	for i in 10:
+		markers[i].focus_next=markers[i].get_path_to(markers[i+1] if i<9 else primary)
+		markers[i].focus_previous=markers[i].get_path_to(markers[i-1] if i>0 else footer)
+	focus_book(selected)
+	markers[selected].grab_focus()
+	d.refresh_budget()
+
+func focus_book(index:int) -> void:
+	selected=index
+	var saved:=location(index)
+	var visited_count:=visited(index)
+	top.text="CHAPTER  "+NUM[index]+("     /     YOU ARE HERE" if current==index else "")
+	heading.text=title(index)
+	story.text=GUIDE[index]
+	where.text=position_name(index)
+	track.text="%d of %d places visited"%[visited_count,path(index).size()] if visited_count>0 else "This chapter is available"
+	var s:=int(data(index).get("play",0))
+	var f:=int(data(index).get("film",0))
+	if current==index and d.campaign_save:
+		s=int(d.played_seconds)
+		f=int(d.directed_seconds)
+	status.text="Play   %d min %02d s      Scenes   %d min %02d s"%[s/60,s%60,f/60,f%60] if s+f>0 else "Each chapter has a separate checkpoint."
+	if paused:
+		primary.text="Resume "+NUM[current] if current>=0 else "Resume game"
+		secondary.text="Back to pause menu"
+	else:
+		primary.text="Continue" if saved in path(index) else "Replay chapter" if saved==end_of(index) else "Begin chapter"
+		secondary.text="Chapter and places" if index>=3 else "Revisit a place"
+		secondary.disabled=index<3 and visited_count==0
+		if primary.text=="Replay chapter":status.text="Replay replaces this chapter’s checkpoint. Revisit keeps the current save."
+	queue_redraw()
+
+func enter() -> void:
+	if paused:
+		d.unpause()
+		return
+	match selected:
+		0:
+			if d.can_continue():d.resume_journey()
+			else:d.begin_with_tataka()
+		1:d.KOSALA.begin(d)
+		2:d.DANDAKA.begin(d)
+		_:d.BEYOND.begin(d,selected-3)
+
+func places() -> void:
+	if paused:
+		close()
+		return
+	match selected:
+		0:ui.revisit_mithila()
+		1:d.KOSALA.VISITS.open(d)
+		2:d.DANDAKA.VISITS.open(d)
+		_:d.BEYOND.open(d,selected-3)
+
+func close() -> void:
+	if paused:
+		d.mode="pause"
+		ui.pause_page()
+		d.refresh_budget()
+	else:d.show_menu()
+
+func curve(p:Array) -> PackedVector2Array:
+	var arc:=Curve2D.new()
+	for i in p.size():
+		var point:Vector2=p[i]
+		var v:Vector2=(p[mini(i+1,p.size()-1)]-p[maxi(0,i-1)])*.172
+		arc.add_point(point,-v,v)
+	return arc.get_baked_points()
+
+func river(p:Array,wide:float) -> void:
+	var stream:=curve(p)
+	draw_polyline(stream,WATER.darkened(.34),wide+6.,true)
+	draw_polyline(stream,RIVER,wide,true)
+	draw_polyline(stream,Color("9fcec1"),1.41,true)
+
+func ink(words:String,p:Vector2,colour:Color) -> void:
+	draw_string(ThemeDB.fallback_font,p,words,HORIZONTAL_ALIGNMENT_LEFT,250.,16,colour)
+
+func _draw() -> void:
+	if not d or markers.size()<10:return
+	draw_rect(Rect2(4.,4.,760.,694.),WATER)
+	var coast:=curve([Vector2(4.,353.),Vector2(62.,434.),Vector2(171.,455.),Vector2(305.,418.),Vector2(431.,457.),Vector2(517.,443.),Vector2(599.,465.),Vector2(764.,449.)])
+	coast.append_array(PackedVector2Array([Vector2(764.,4.),Vector2(4.,4.)]))
+	draw_colored_polygon(coast,LAND)
+	var island:=curve([Vector2(118.,561.),Vector2(214.,517.),Vector2(325.,534.),Vector2(383.,496.),Vector2(511.,485.),Vector2(584.,493.),Vector2(733.,554.),Vector2(751.,694.),Vector2(158.,694.)])
+	draw_colored_polygon(island,LAND)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=54175
+	for j in 738:
+		var p:=Vector2(rng.randf_range(14.,752.),rng.randf_range(12.,684.))
+		if p.y>454. and p.y<504.:
+			draw_line(p,p+Vector2(8.,.0),Color("71b2aa4a"),1.)
+			continue
+		var a:=rng.randf_range(1.3,5.4)
+		draw_circle(p,a,Color("c1cf9b10"))
+		if j%7==0:
+			draw_polyline(PackedVector2Array([p+Vector2(-8,0),p+Vector2(-1,-10),p+Vector2(7.,.0)]),Color("e0d8a52f"),1.46,true)
+	river([Vector2(4.,115.),Vector2(186.,155.),Vector2(376.,152.),Vector2(610.,192.),Vector2(764.,184.)],4.)
+	river([Vector2(4.,225.),Vector2(101.,196.),Vector2(263.,166.),Vector2(376.,152.)],2.)
+	river([Vector2(4.,310.),Vector2(231.,332.),Vector2(388.,297.),Vector2(580.,306.),Vector2(764.,326.)],3.)
+	ink("Ganga",Vector2(675,170),LEAF)
+	ink("Chitrakuta",Vector2(246,219),ui.MUTE)
+	ink("Godavari",Vector2(612,291),LEAF)
+	ink("Sea",Vector2(70,503),LEAF)
+	for i in 9:
+		var s:Vector2=NODES[i]
+		var t:Vector2=NODES[i+1]
+		var bend:=s.lerp(t,.49)+Vector2(.0,13.*(-1 if i%2 else 1))
+		if i==1:bend=Vector2(225.,197.)
+		if i==6:bend=Vector2(380.,465.)
+		var road:=curve([s,bend,t])
+		var col:Color=ROAD if i==selected or i+1==selected else DIM
+		draw_polyline(road,INK,5.2,true)
+		draw_polyline(road,col,2.,true)
+		for k in range(5,road.size()-4,4):draw_circle(road[k],2.6,col)
+	for i in 10:
+		var spot:Vector2=NODES[i]
+		var pressed:bool=i==selected
+		var focus:bool=markers[i].has_focus() or markers[i].is_hovered()
+		var color:Color=ROAD if pressed else LEAF if location(i)!="" else DIM
+		var rect:=Rect2(spot-Vector2(88.,32.),Vector2(176.,64.))
+		draw_rect(rect,INK if not pressed else Color("553a23"))
+		draw_rect(rect,color,false,3. if pressed else 1.6)
+		if focus:draw_rect(rect.grow(4.),ui.CREAM,false,1.6)
+		if i==current:draw_circle(spot+Vector2(.0,-38.),7.,ROAD)
+		if location(i)==end_of(i):
+			var head:=spot+Vector2(73.,-32.)
+			draw_circle(head,10.,LEAF)
+			draw_polyline(PackedVector2Array([head+Vector2(-4.,0.),head+Vector2(-1.,4.),head+Vector2(5.,-4.)]),INK,2.,true)
+	draw_rect(Rect2(4.,4.,760.,694.),DIM,false,2.)
+	draw_line(Vector2(800.,383.),Vector2(1216.,383.),DIM,1.)

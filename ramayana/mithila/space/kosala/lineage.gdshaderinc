@@ -8,6 +8,7 @@ uniform vec4 expression_lines=vec4(0.); // years, brow, temple, forehead mark
 // Eyelid opening, outer canthus lift, nasal width and mouth width.
 uniform vec4 likeness=vec4(0.);
 uniform vec3 skin_filter=vec3(1.);
+#include "res://mithila/space/kosala/profiles.gdshaderinc"
 
 vec3 facial_structure(vec3 p){
 	vec3 q=p;
@@ -119,6 +120,7 @@ vec3 facial_structure(vec3 p){
 			q.y+=inner*brow*front*expression_lines.y*.67;
 		}
 		q.z-=wings*likeness.z*.006+mouth*likeness.w*.01;
+		if(fitted_profile && !princess)q+=cast_profile(p);
 	}
 	return q;
 }

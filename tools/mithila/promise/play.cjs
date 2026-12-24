@@ -2,14 +2,14 @@
 // checkpoints and shots travel through Chromium. Readback is diagnostic.
 const path=require('node:path');
 const fs=require('node:fs');
-module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height,touch,log})=>{
+module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height,touch,log,alreadyOnRoad=false})=>{
  const cdp=await page.context().newCDPSession(page);
  const started=Date.now(),from=()=>Math.round((Date.now()-started)/100)/10;
  const journey=path.join(output,'input.jsonl');
  const quality=Number(opt('quality',0)),notes=[],events=[];
  const record=async (s,type)=>{
    const d={t:from(),type,scene:s.scene,leg:s.leg,mode:s.mode,part:s.part,field:s.field,site:s.site,title:s.title,
-           xyz:s.hero,play:s.play,film:s.film,surface:s.surface?.pixels,draw:s.stats};
+           xyz:s.hero,play:s.play,film:s.film,speed:s.walk_speed,quality:s.quality,surface:s.surface?.pixels,draw:s.stats};
    fs.appendFileSync(journey,JSON.stringify(d)+'\n');
    events.push(d);
    if(type==='objective'||type==='ending')console.log(from(),s.scene,s.leg,s.title);
@@ -30,8 +30,13 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
     return send('touchStart',finger(4,...point[1]));
  };
  const qa=process.argv.includes('--skip');
- let keys='',joystick=null,origin=finger(7,.158,.658);
- const change=async next=>{
+ let keys='',sprinting=false,joystick=null,origin=finger(7,.158,.658);
+ const change=async (next,run=false)=>{
+  if(sprinting!==run){
+    if(run)await page.keyboard.down('Shift');
+    else await page.keyboard.up('Shift');
+    sprinting=run;
+  }
   if(keys===next)return;
   for(const k of keys)if(!next.includes(k))await page.keyboard.up(k);
   for(const k of next)if(!keys.includes(k))await page.keyboard.down(k);
@@ -39,7 +44,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
  };
  const stop=async()=>{
     if(joystick){await send('touchEnd');joystick=null;}
-    if(keys)await change('');
+    if(keys||sprinting)await change('');
  };
  const interact=async s=>{
     if(!touch)return page.keyboard.press('e');
@@ -60,10 +65,10 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
       await send('touchMove',p);
       joystick=p;
     }else{
-      await change((Math.abs(v[0])>.39?v[0]<0?'a':'d':'')+(Math.abs(v[1])>.39?v[1]<0?'w':'s':''));
+      await change((Math.abs(v[0])>.39?v[0]<0?'a':'d':'')+(Math.abs(v[1])>.39?v[1]<0?'w':'s':''),opt('speed','walk')==='run'&&d>3.45);
     }
  };
- if(quality>0){
+ if(quality>0&&!alreadyOnRoad){
    await button('Display and sound');
    await wait(()=>window.ramayanaInputState.mode==='settings');
    await button(['Smooth','HD','Ultra HD'][quality]);
@@ -77,7 +82,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
    const [area,leg]=startAt.split('-');
    const mark={area,leg:Number(leg),distance:Number(opt('distance','7'))};
    await page.evaluate(x=>window.mithilaInspection=x,mark);
- }else await button('Begin in Mithila');
+ }else if(!alreadyOnRoad)await button('Begin in Mithila');
  let marker='',priorPhase='',active='',route=[],idx=0,oldPos=null,lastMoved=Date.now(),lastGoal='',taps=0,step=0;
  const stats={shots:0,encounters:0,actions:0,distance:0};
  const gaps={};
@@ -99,7 +104,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
  }
  let p0=null,oldScene='';
  const dist=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
- let lastAt=Date.now(),limit=Date.now()+155000;
+ let topSpeed=0,lastAt=Date.now(),limit=Date.now()+155000;
  let detours=0,blockedFrames=0;
  const trace=[];
  function recent(s){
@@ -118,19 +123,28 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
     if(Date.now()>limit)throw Error('Timeout at '+JSON.stringify(s).slice(0,1200));
     if(!s)continue;
     if(s.save_error)throw Error(s.save_error);
+    if(s.part==='roam')topSpeed=Math.max(topSpeed,s.walk_speed||0);
     if(s.part==='roam'&&s.alt&&process.argv.includes('--east'))Object.assign(s,s.alt);
     recent(s);checkCast(s);
 
     if(['chapter_end','end'].includes(s.mode)){
       await stop();await pause(1500);await record(s,'ending');
       const count=events.filter(e=>e.type==='objective').length;
-      const data={elapsed:from(),touch,quality,...stats,objectives:count,play:s.play,film:s.film};
+      const data={elapsed:from(),touch,quality:s.quality??quality,speed:opt('speed','walk'),peak:topSpeed,...stats,objectives:count,play:s.play,film:s.film};
       fs.writeFileSync(path.join(output,'play.json'),JSON.stringify(data,null,2));
       console.log(data);
-      if(!startAt&&(count!==15||stats.shots!==4))throw Error('Incomplete journey');
+      if(!startAt){
+        if(opt('speed','walk')==='run'&&topSpeed<4.5)throw Error('No sprint measured. Peak '+topSpeed);
+        const route=events.filter(e=>e.type==='objective').map(e=>e.scene+'-'+e.site);
+        const required=['ford-3','ford-6','ford-10','city-0','city-8','court-0','court-1','court-8','vigil-0','vigil-1','vigil-2','vigil-5','vigil-6','vigil-8','vigil-12'];
+        if(required.join('/')!==route.join('/')||stats.shots<1||!stats.street||!stats.flame)throw Error('Incomplete chapter '+route.join('/')+' '+JSON.stringify(stats));
+      }
       if(process.argv.includes('--probe')){
         const beforeReplay=await page.evaluate(()=>window.ramayanaProbe?.());
         if(beforeReplay)fs.writeFileSync(path.join(output,'chapter-trace.json'),JSON.stringify(beforeReplay));
+      }
+      if(process.argv.includes('--coda')||process.argv.includes('--continue-ii')){
+        return await require('./coda.cjs')({page,wait,pause,shot,state,output,button,opt,width,height,touch,log});
       }
       if(process.argv.includes('--check-replay')){
         await button('Watch the wedding');
@@ -175,7 +189,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
               joystick=finger(7,.158,.48);
               await send('touchStart',origin);
               await send('touchMove',joystick);
-           }else await change('w');
+           }else await change('w',opt('speed','walk')==='run');
            await wait(()=>window.ramayanaInputState.gate||window.ramayanaInputState.scene!=='road',24000);
            await stop();
         }
@@ -213,9 +227,9 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
         // Reload a real save after the street conversation. The guide now
         // belongs at the palace, with the brothers still at the old corner.
         await page.reload();
-        await wait(()=>window.ramayanaInputState?.buttons?.['Continue journey']);
+        await wait(()=>{const b=window.ramayanaInputState?.buttons;return b?.['Continue Mithila']||b?.['Continue journey']});
         await pause(650);
-        await button('Continue journey');
+        await button((await state()).buttons['Continue Mithila']?'Continue Mithila':'Continue journey');
         await wait(()=>window.ramayanaInputState?.scene==='city'&&window.ramayanaInputState.ready);
         await pause(850);
         const resumed=await state();
@@ -231,6 +245,10 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
       }
       if(opt('stop')===marker){console.log('Reached requested objective.');return;}
     }
+    if(s.scene==='vigil'&&s.site===5&&s.lighter?.lit){
+      stats.street=s.lighter.street;
+      stats.lampPairs=s.lighter.count;
+    }
     if(s.part!=='roam'){
       await stop();
       if(priorPhase!==s.part){
@@ -243,6 +261,28 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
       }
       if(s.part==='scene'&&qa&&s.buttons['Skip scene']){
         await button('Skip scene');await pause(420);
+      }
+      if(s.part==='offer'&&s.welcome){
+        const a=s.welcome;
+        if(s.to_act<=0){
+          if(a.complete||a.water<.035)await interact(s);
+          else if(a.pours[3*a.serving+a.cup]>.70){
+            if(touch)await button(['Left cup','Middle cup','Right cup'][a.next]);
+            else await page.keyboard.press(String(a.next+1));
+          }else if(!a.flow)await interact(s);
+        }
+        await pause(140);
+        continue;
+      }
+      if(s.part==='kindle'&&s.lighter){
+        if(!s.lighter.guard&&s.to_act<=0&&s.lighter.time>.32){
+          if(touch)await button('Shield flame');else await page.keyboard.press('e');
+          stats.actions++;await pause(280);
+        }else if(s.lighter.lit&&!stats.flame){
+          stats.flame=s.lighter.contact>=0&&s.lighter.contact<.016;
+          if(!stats.flame)throw Error('Missed taper '+JSON.stringify(s.lighter));
+          await shot('lighting');
+        }
       }
       if(s.part==='range'&&s.fire&&s.targets.length){
         if(++taps>8)throw Error('Target not struck '+marker);
@@ -266,7 +306,7 @@ module.exports=async ({page,wait,pause,shot,state,output,button,opt,width,height
        await pause(175);
        continue;
     }
-    if(s.to_go<=1.73){
+    if(s.to_go<=1.59){
        await stop();
        if(s.to_act<=0){
          await pause(165);await interact(s);stats.actions++;

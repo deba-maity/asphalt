@@ -22,7 +22,10 @@ module.exports=async ({page,wait,pause,shot,state,button,width,height,touch,opt,
  await button('Begin in Mithila');
  await wait(()=>window.ramayanaInputState?.film_ready);
  await button('Skip scene');
- await wait(()=>window.ramayanaInputState?.part==='range',120000);
+ await wait(()=>window.ramayanaInputState?.scene==='ford'&&window.ramayanaInputState?.ready&&window.ramayanaInputState.part==='roam',120000);
+ await pause(950);
+ await button('Bow practice');
+ await wait(()=>window.ramayanaInputState?.part==='range',10000);
  await pause(1850);
  await shot('practice');
  const x=(await state()).targets[0];
@@ -45,7 +48,7 @@ module.exports=async ({page,wait,pause,shot,state,button,width,height,touch,opt,
  }
  await wait(()=>window.ramayanaInputState.score===30);
  await shot('three-hits');
- await wait(()=>window.ramayanaInputState.leg===1);
+ await wait(()=>window.ramayanaInputState.leg===1&&window.ramayanaInputState.part==='roam');
  await pause(380);await shot('trail');
  assert((await state()).water_gain<.01,'Audible water at the starting line');
  if(touch){
@@ -64,7 +67,7 @@ module.exports=async ({page,wait,pause,shot,state,button,width,height,touch,opt,
    await shot('tap-walk');
  }else{
    await page.keyboard.down('w');
-   await wait(()=>window.ramayanaInputState.hero[2]<76.28);
+   await wait(()=>window.ramayanaInputState.hero[2]<75.40);
    await page.keyboard.up('w');
    await page.keyboard.down('a');await pause(1650);await shot('stride');
    await pause(2600);await page.keyboard.up('a');await pause(360);

@@ -17,6 +17,12 @@ void vertex(){
 		VERTEX.y+=t*.081*(flicker-1.);
 		light=mix(vec3(1.144,1.097,.771),vec3(1.07,.427,.033),pow(t,1.46));
 		light=mix(vec3(.596,.461,.596),light,smoothstep(0.,.17,t));
+        float lens=smoothstep(2.15,3.1,abs(PROJECTION_MATRIX[1].y));
+        float haze=lens*smoothstep(3.45,5.3,length(p-CAMERA_POSITION_WORLD));
+        light=mix(light,vec3(.92,.581,.186)*(.91+.09*flicker),haze*.849);
+        // Far wicks scatter across the surrounding glow. Collapse
+        // the solid cone into the oil as it leaves the focal plane.
+        VERTEX*=1.-smoothstep(.18,.96,haze);
 	}else{
 		vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 		vec3 world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;

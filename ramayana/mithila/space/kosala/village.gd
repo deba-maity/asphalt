@@ -32,6 +32,8 @@ var passed:=false
 var load_hand:=.0
 var delivered:=false
 var load_contact:=.0
+var neighbours:={}
+var shared_out:=false
 
 func jar(parent:Node3D,where:Vector3,full:=true,lid:=true) -> MeshInstance3D:
 	var vessel:MeshInstance3D=p.part("milk_jar",parent,where,.0,false)
@@ -41,6 +43,11 @@ func jar(parent:Node3D,where:Vector3,full:=true,lid:=true) -> MeshInstance3D:
 
 func build(journey) -> void:
 	w=journey
+	for id in ["dyer","miller"]:
+		if id+"s" in w.chosen.get("households",{}):
+			var side:=1. if id=="miller" else -1.
+			var place:=BENCH+Vector3(side*3.087,.0,-.136)
+			neighbours[id]=preload("res://mithila/space/kosala/households.gd").goods(p.root,id=="dyer",place,-side*.161,.817)
 	boat=p.boat
 	cart=p.coach.cart
 	p.coach.carriage.get_node("canopy").hide()
@@ -162,11 +169,17 @@ func update_leg() -> void:
 			boat.position=Vector3(-36.,-.143,-54.)
 			boat.rotation.y=-.062
 		unload(by)
+		if w.chosen.get("milk_served",false) and w.chosen.has("petition") and not shared_out:
+			shared_out=true
+			preload("res://mithila/space/kosala/first_order.gd").new().remain(w)
 	else:
 		package.hide()
 		handout.hide()
 
 func tick(dt:float) -> void:
+	if w.phase=="roam" and w.leg==2 and not neighbours.is_empty() and w.hero.position.distance_to(BENCH)<8.:
+		w.message_for("The dyers and millers are here with Dipika. They have brought cloth and grain.",4.241)
+		neighbours.clear()
 	frame_time=dt
 	clock+=dt
 	plume.set_shader_parameter("elapsed",clock)
@@ -331,6 +344,14 @@ func petition(line:int,f:float) -> void:
 	a.bharata.rotation.y=-1.582
 	a.shatrughna.position=BENCH+Vector3(1.964,.0,1.229)
 	a.shatrughna.rotation.y=-1.364
+	var enter:=smoothstep(.024,.358,f) if line==0 else 1.
+	var pause:=smoothstep(.19,.373,f)*(1.-smoothstep(.675,.945,f)) if line==0 else .0
+	var step:=enter-.57*smoothstep(.43,.72,f) if line==0 else .43
+	a.sumantra.position=BENCH+Vector3(-.064,.0,.439+.347*step)
+	a.sumantra.rotation.y=.35
+	p.family.body(a.sumantra).bow(.087+.212*pause)
+	p.family.open_palm(a.bharata,pause,true)
+	w.view.sync_shadow("sumantra")
 	var lift:=sin(PI*smoothstep(.0,1.,f)) if line==2 else .0
 	var hold:Vector3=p.family.bind_point(daughter,"spine_03",Vector3(.0,-.179+.143*lift,.353))
 	var mark:Vector3=p.hands.balance(daughter,hold,.15)
@@ -409,6 +430,9 @@ func lens(scene:String,line:int,f:float) -> Array:
 			at+=Vector3(.0,.173,-6.)
 			return [HOME+Vector3(1.044,2.431,2.098),at,37.,5]
 		"milk":
+			if line==0:
+				var at:=BENCH+Vector3(.012,1.351,1.123)
+				return [at+Vector3(.578-.43*f,.096,3.614),at,32.4,12]
 			if line==2:
 				var at:=shown.position+Vector3.UP*.224
 				return [at+Vector3(.754,.313,1.007),at,29.,6]

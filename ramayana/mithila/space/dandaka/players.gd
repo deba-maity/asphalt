@@ -26,8 +26,10 @@ func dress(id:String,world,props) -> void:
 	if id=="guha" and props.w.area=="viradha":
 		who.scale*=Vector3(2.41,2.05,2.26)
 	elif id=="kaikeyi":
-		who.portrait.material_override.set_shader_parameter("likeness",Vector4(-.17,.06,.11,.19))
-		who.portrait.material_override.set_shader_parameter("face_shape",Vector4(.055,.12,.005,-.008))
+		# These adjustments sit under Shurpanakha's own sculpt in atelier.
+		# Keep the profile continuous from the nose to the moving lower lip.
+		who.portrait.material_override.set_shader_parameter("likeness",Vector4(.079,.076,-.027,.046))
+		who.portrait.material_override.set_shader_parameter("face_shape",Vector4(.006,-.008,.00035,.0021))
 	elif battle and id in ["guha","pilot","warden","ferryman"]:
 		who.scale*=Vector3(1.21,1.14,1.22) if id=="warden" else Vector3(1.08,1.05,1.12)
 	else:return

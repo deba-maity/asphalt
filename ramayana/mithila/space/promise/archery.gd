@@ -1,4 +1,5 @@
 extends RefCounted
+const RANGE=preload("res://mithila/space/promise/river_range.gd")
 
 const WOOD:=preload("res://mithila/space/promise/woodwork.gd")
 const HAND:=preload("res://scripts/chapter_hand.gd")
@@ -12,6 +13,7 @@ var backstop:=Vector3.INF
 var straw_hit:=false
 var shaft_ink:ShaderMaterial
 var w
+var footing:=preload("res://mithila/space/promise/draw_footing.gd").new()
 var hero
 var bow
 var faces:Array[Node3D]=[]
@@ -40,6 +42,7 @@ var pending:=false
 var finger:=-1
 var pull:=0.
 var release_time:=-1.
+var trigger_held:=false
 var flight
 var origin:=Vector3.ZERO
 var velocity:=Vector3.ZERO
@@ -47,6 +50,7 @@ var travel:=0.
 var duration:=0.
 var struck:=-1
 var radius:=0.
+var correction:=.0
 var feedback:=""
 var show_for:=0.
 var finish_in:=-1.
@@ -69,6 +73,8 @@ func build(walk,shift:=Vector3.ZERO) -> void:
 	rack.position=range_shift
 	swing_face=WOOD.swinging_target(rack,faces[0])
 	if w.area=="ford":
+		RANGE.mound(w.district.root)
+		for board in faces:board.get_parent().position+=RANGE.SHIFT
 		const FINISH=preload("res://mithila/space/promise/fieldwork.gd")
 		shaft_ink=FINISH.paint(w.view.pigments.sunset)
 		FINISH.dress_bow(bow,shaft_ink)
@@ -91,10 +97,11 @@ func begin(gate: bool,pendulum:=false) -> void:
 	sluice=gate
 	marks.clear()
 	hit.clear()
+	if w.area=="ford":backstop=Vector3.INF if gate or moving else RANGE.STOP
 	if gate: marks.append(WOOD.PIN)
 	elif moving: marks.append(swing_face.global_position)
 	else:
-		for p in WOOD.MARKS: marks.append(p)
+		for p in WOOD.MARKS: marks.append(p+RANGE.SHIFT if w.area=="ford" else p)
 	for p in marks: hit.append(false)
 	shots=0
 	score=0
@@ -106,7 +113,7 @@ func begin(gate: bool,pendulum:=false) -> void:
 	aim=Vector2(.52,.45)
 	hero.travelling=false
 	hero.spoken_line=-1
-	hero.position=Vector3(31,0,9) if gate else (w.place(WOOD.FAR_LINE)+range_shift if moving else Vector3(0,0,78))
+	hero.position=Vector3(31,0,9) if gate else (w.place(WOOD.FAR_LINE)+range_shift if moving else RANGE.LINE if w.area=="ford" else Vector3(0,0,78))
 	hero.rotation.y=PI
 	hero.travel_kit.draw_from_bag(true)
 	hero.blending.restore()
@@ -115,11 +122,14 @@ func begin(gate: bool,pendulum:=false) -> void:
 	shoulder=hero.position+(Vector3(.66,1.69,2.24) if gate else Vector3(1.04,1.73,2.57))
 	var centre:Vector3=Vector3(32.96,1.21,1.) if gate else Vector3(.02,1.31,69.5)
 	if moving:centre=range_shift+WOOD.PIVOT+Vector3.DOWN*1.94
+	elif w.area=="ford" and not sluice:centre+=RANGE.SHIFT
 	w.view.frame(shoulder,centre,33.,0.,true)
 	yaw=PI
 	pose(0.)
 
 func cancel() -> void:
+	footing.clear()
+	trigger_held=false
 	holding=false
 	pending=false
 	finger=-1
@@ -138,6 +148,12 @@ func end() -> void:
 
 func press(down:bool) -> void:
 	if finish_in>=0. or release_time>=0. or pending: return
+	if w.director.profile.tap_draw:
+		if not down:return
+		if holding:
+			holding=false
+			pending=true
+			return
 	if down:
 		if holding: return
 		holding=true
@@ -151,20 +167,34 @@ func point(p:Vector2) -> void:
 	if backstop.is_finite():
 		# Keep the shot inside the earthen bank behind the city range.
 		var surface:=aim_on_plane(backstop.z)
-		surface.x=clampf(surface.x,backstop.x-3.22,backstop.x+3.22)
+		var bound:=RANGE.HALF if w.area=="ford" else 3.22
+		surface.x=clampf(surface.x,backstop.x-bound,backstop.x+bound)
 		surface.y=clampf(surface.y,.026,backstop.y)
 		aim=w.view.camera.unproject_position(surface)/Vector2(w.view.viewport.size)
+
+func touch_point(p:Vector2) -> void:
+	point(p+Vector2(.0,w.director.profile.aim_height*w.size.y))
 
 func handle(event:InputEvent) -> void:
 	if event is InputEventKey and not event.echo:
 		if event.keycode in [KEY_SPACE,KEY_E,KEY_ENTER]: press(event.pressed)
 		if event.keycode==KEY_F and event.pressed: w.finish_shooting(true)
+		if event.keycode in [KEY_BACKSPACE,KEY_Z] and event.pressed:cancel()
+	elif event is InputEventJoypadMotion and event.axis==JOY_AXIS_TRIGGER_RIGHT:
+		if event.axis_value>.58 and not trigger_held:
+			trigger_held=true
+			press(true)
+		elif event.axis_value<.24 and trigger_held:
+			trigger_held=false
+			press(false)
 	elif event is InputEventJoypadButton:
 		if event.button_index==JOY_BUTTON_A: press(event.pressed)
+		if event.button_index==JOY_BUTTON_Y and event.pressed:cancel()
 		if event.button_index==JOY_BUTTON_X and event.pressed: w.finish_shooting(true)
 	elif event is InputEventMouseMotion and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		if not pending and finger<0: point(event.position)
 	elif event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		if event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:cancel()
 		if event.button_index!=MOUSE_BUTTON_LEFT or pending: return
 		if w.guide.hits_button(event.position):
 			if not event.pressed: cancel()
@@ -175,14 +205,17 @@ func handle(event:InputEvent) -> void:
 		if event.pressed:
 			if finger>=0 or w.guide.hits_button(event.position) or pending: return
 			finger=event.index
-			point(event.position)
+			touch_point(event.position)
 			press(true)
 		elif event.index==finger:
 			finger=-1
-			point(event.position)
+			if w.guide.hits_button(event.position):
+				cancel()
+				return
+			touch_point(event.position)
 			press(false)
 	elif event is InputEventScreenDrag and event.index==finger and not pending:
-		point(event.position)
+		touch_point(event.position)
 
 func projected(i:int) -> Vector2:
 	return w.view.camera.unproject_position(marks[i])/Vector2(w.view.viewport.size)
@@ -195,7 +228,7 @@ func closest() -> int:
 	var best:=INF
 	var chosen:=0
 	for i in marks.size():
-		var d:=aim.distance_squared_to(projected(i))
+		var d:float=((aim-projected(i))*w.size).length_squared()
 		if d<best:
 			best=d
 			chosen=i
@@ -208,6 +241,7 @@ func pose(dt:float) -> void:
 	hero.rotation.y=yaw
 	var t:=1.04+pull*.67 if release_time<0. else minf(2.57,1.76+release_time*1.52)
 	hero.acting("range/Shoot",dt,t,w.clock,{},0.,"warm",focus)
+	footing.apply(hero,dt)
 	var wrist:Transform3D=hero.rig.get_bone_global_pose(hero.wrist_l)
 	var left:=wrist*HAND.marker(HAND.FIELD_RADIUS)
 	var right:Vector3=hero.rig.get_bone_global_pose(hero.wrist_r)*Vector3(0,.084,.018)
@@ -216,30 +250,55 @@ func pose(dt:float) -> void:
 	bow.pose(left,right,cant,smoothstep(.62,1.62,t),loose,right,t,Vector3.BACK)
 	w.view.sync_shadow("rama")
 
+func rim() -> float:
+	# Inscribed within the actual polygonal lip of the iron or straw disc.
+	return .441 if sluice else .686
+
+func centre_at(board:int,seconds:float) -> Vector3:
+	if moving:return range_shift+WOOD.PIVOT+WOOD.DROP.rotated(Vector3.BACK,angle_after(seconds))
+	return marks[board]
+
+func solve(point:Vector3) -> float:
+	var displacement:=point-origin
+	var speed2:=SPEED*SPEED
+	var b:=speed2+displacement.dot(GRAVITY)
+	var t2:=2.*displacement.length_squared()/(b+sqrt(maxf(0.,b*b-GRAVITY.length_squared()*displacement.length_squared())))
+	var seconds:=sqrt(maxf(t2,.000001))
+	velocity=displacement/seconds-GRAVITY*(.5*seconds)
+	return seconds
+
+func choose_arc(board:int,point:Vector3) -> void:
+	# Make a single correction at the draw. The projectile cannot turn or
+	# score outside the physical rim, even on the widest assist setting.
+	var seconds:=solve(point)
+	correction=.0
+	var assist:float=w.director.profile.aim_assist
+	if assist<.999:return
+	var edge:=rim()
+	var intended:=centre_at(board,seconds)
+	var excess:=point.distance_to(intended)-edge
+	if excess<=.0 or excess>edge*maxf(.055,assist-1.):return
+	for pass_index in 3:
+		var centre:=centre_at(board,seconds)
+		var target:=centre+(point-centre).limit_length(edge-.027)
+		correction=point.distance_to(target)
+		seconds=solve(target)
+
 func loose_arrow() -> void:
 	shots+=1
 	pending=false
 	release_time=0.
 	origin=bow.to_global(bow.nock)
-	var point_on_face:=aim_on_plane(marks[closest()].z)
-	var displacement:=point_on_face-origin
-	# Solve the low ballistic arc to the sighted plane. A miss continues
-	# past that plane, and an earlier board can intercept the same shot.
-	var speed2:=SPEED*SPEED
-	var b:=speed2+displacement.dot(GRAVITY)
-	var t2:=2.*displacement.length_squared()/(b+sqrt(maxf(0.,b*b-GRAVITY.length_squared()*displacement.length_squared())))
-	var seconds:=sqrt(t2)
-	velocity=displacement/seconds-GRAVITY*(.5*seconds)
+	var board:=closest()
+	choose_arc(board,aim_on_plane(marks[board].z))
+	# The same arc can still encounter a nearer board on the way.
 	duration=minf(.92,(velocity.y+sqrt(velocity.y*velocity.y+19.62*maxf(.0,origin.y)))/9.81)
 	struck=-1
 	for i in marks.size():
 		var at:=(marks[i].z-origin.z)/minf(-.01,velocity.z)
 		if at<=0. or at>=duration:continue
-		# Test where the hanging board will be at impact, including the
-		# flight time. The sight stays on the player's chosen point.
-		var centre:=range_shift+WOOD.PIVOT+WOOD.DROP.rotated(Vector3.BACK,angle_after(at)) if moving else marks[i]
-		var r:=position_at(at).distance_to(centre)
-		if r<=(.435 if sluice else .686):
+		var r:=position_at(at).distance_to(centre_at(i,at))
+		if r<=rim():
 			duration=at
 			struck=i
 			radius=r
@@ -299,7 +358,7 @@ func tick(dt:float) -> void:
 	show_for-=dt
 	var stick:Vector2=w.view.movement()
 	if not pending and stick.length()>.08:
-		point(aim*w.size+stick*dt*(285. if holding else 570.))
+		point(aim*w.size+stick*dt*w.director.profile.sensitivity*(285. if holding else 570.))
 	if holding or pending or release_time>=0. or stick.length()>.08: w.director.played_seconds+=dt
 	if release_time>=0.:
 		release_time+=dt
@@ -336,6 +395,7 @@ func draw_hud(g) -> void:
 	g.draw_circle(p,3.6,g.INK)
 	g.draw_circle(p,2.2,g.GOLD)
 	if pull>0. and release_time<0.:g.draw_arc(p,25.,-PI*.5,-PI*.5+TAU*pull,48,g.GOLD,2.,true)
-	var hint:="Tap a target or drag and release" if w.touch else "Click to shoot    ·    Hold to draw and release    ·    Arrows + Space"
-	if not Input.get_connected_joypads().is_empty():hint="Left stick to aim    ·    Hold A to draw and release"
+	var hint:="Tap a target or drag and release" if w.touch else "Click to shoot    ·    Hold to draw    ·    Arrows + %s"%OS.get_keycode_string(w.director.profile.key(KEY_SPACE))
+	if not w.touch and g.pad_hints:hint="Left stick to aim    ·    Hold A to draw and release"
+	if w.director.profile.tap_draw:hint="Tap again to release" if holding else "Tap to draw, then tap to release"
 	g.bottom(feedback if show_for>0. else hint)

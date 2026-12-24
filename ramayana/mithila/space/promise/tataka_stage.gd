@@ -18,6 +18,8 @@ var brace_until:=-1.
 var counter_hit:=false
 var kicked:=.0
 var step_count:=0
+var choice:=1.
+var canopies:=0
 
 func build(walk) -> void:
 	w=walk
@@ -25,10 +27,12 @@ func build(walk) -> void:
 	# lane shares a footprint. They come down one at a time.
 	sapling=w.district.object("Mango",w.place(w.paths.SAPLING))
 	sapling.scale=Vector3(.78,1.22,.78)
+	trim_crown(sapling)
 	for i in 2:
 		var part:Node3D=w.district.object("Mango",w.place(w.paths.TREE)+Vector3.RIGHT*(-.26+i*.53))
 		part.scale=Vector3(1.26,1.47,1.22)
 		branches.append(part)
+		trim_crown(part)
 	for i in 14:
 		var splinter:Node3D=w.district.object("Rock",Vector3.ZERO)
 		splinter.scale=Vector3(.074,.082,.042)*(1.+.47*cos(i*3.231))
@@ -43,7 +47,60 @@ func build(walk) -> void:
 	w.foe.scale*=Vector3(2.08,1.88,1.99)
 	guard.bind(w.foe)
 
+# Fade the leaves closest to the lens, leaving distant foliage alone.
+# Work on copies. A single leaf material is shared by all the scenic trees.
+func trim_crown(tree:MeshInstance3D) -> void:
+	for surface in tree.mesh.get_surface_count():
+		var material:=tree.get_active_material(surface) as ShaderMaterial
+		if material==null or material.shader!=w.view.pigments.GARDEN:continue
+		var copy:=material.duplicate() as ShaderMaterial
+		copy.set_shader_parameter("foreground",3.21)
+		tree.set_surface_override_material(surface,copy)
+		canopies+=1
+
+func shoulder(dt:float) -> void:
+	var view=w.view
+	if view.shoulder_weight<.02 or w.director.profile.reduce_motion:
+		view.shoulder_side=1.
+		choice=1.
+		return
+	var behind:=Vector2(sin(view.yaw),cos(view.yaw))
+	var side:=Vector2(behind.y,-behind.x)
+	var nearby:=false
+	for trunk:Vector2 in [w.paths.TREE,w.paths.SAPLING]:
+		if trunk==w.paths.TREE and w.paths.remaining<=0:continue
+		if trunk==w.paths.SAPLING and not w.paths.sapling:continue
+		var from_player:Vector2=trunk-w.at()
+		var depth:=behind.dot(from_player)
+		if depth< -1.87 or depth>view.distance+.66:continue
+		var x:=side.dot(from_player)
+		if absf(x)>1.83:continue
+		nearby=true
+		# Dead band prevents oscillation while passing the centre line.
+		if x>.18:choice=-1.
+		elif x<-.18:choice=1.
+		break
+	if not nearby:choice=1.
+	view.shoulder_side=lerpf(view.shoulder_side,choice,1.-exp(-8.42*dt))
+
+func screen_tree(tree:Node3D) -> void:
+	# As in terraces, hide only a trunk between the lens and the player.
+	# A trunk between the player and Tataka remains visible and solid.
+	var camera:Vector3=w.view.camera.position
+	var eye:=Vector2(camera.x,camera.z)
+	var line:Vector2=w.at()-eye
+	var delta:=Vector2(tree.position.x,tree.position.z)-eye
+	var u:=delta.dot(line)/maxf(.01,line.length_squared())
+	var gap:float=.59 if tree.visible else .74
+	tree.visible=u>=.98 or (delta-line*clampf(u,.0,1.)).length_squared()>gap*gap
+
+func foreground() -> void:
+	if w.paths.sapling:screen_tree(sapling)
+	for i in w.paths.remaining:screen_tree(branches[i])
+
 func reset() -> void:
+	choice=1.
+	w.view.shoulder_side=1.
 	minute=-1.
 	warning.stop()
 	for fragment in burst:fragment.hide()
@@ -99,6 +156,7 @@ func chop(first:bool) -> void:
 		w.paths.remaining=maxi(0,w.paths.remaining-1)
 		falling=branches[w.paths.remaining]
 		axis=-1.
+	falling.show()
 	w.fx("promise-timbers",-4.,.78)
 
 func effects(dt:float) -> void:
@@ -133,7 +191,7 @@ func effects(dt:float) -> void:
 	if minute>1.34:minute=-1.
 
 func place_party() -> void:
-	w.brother.position=Vector3(-1.47,0.,76.56) if w.leg==0 else Vector3(-4.7,0.,63.72)
+	w.brother.position=Vector3(-1.26,0.,76.79) if w.leg==0 else Vector3(-4.7,0.,63.72)
 	if w.leg>=5:w.brother.position=Vector3(-5.23,.0,54.79)
 	w.sage.position=Vector3(3.71,0.,74.12) if w.leg<5 else Vector3(1.84,.0,58.11)
 	w.brother.rotation.y=PI
@@ -152,11 +210,17 @@ func party(dt:float) -> void:
 	var destination:=Vector3(-4.7,0.,63.72)
 	if w.leg==0:
 		if w.phase=="approach":
-			destination=Vector3(-2.84,.0,maxf(64.55,w.hero.position.z-1.21))
+			# Lakshmana takes the open strip between the fig and arch.
+			var approach_z:float=maxf(64.55,w.hero.position.z-1.21)
+			var turn:=smoothstep(69.25,71.38,brother.position.z)
+			destination=Vector3(lerpf(-3.72,-1.26,turn),.0,approach_z)
+			if w.first_string.active:destination=brother.position
 		else:destination=Vector3(-5.62,.0,63.46)
 	elif w.phase=="counter":
 		# Follow her actual flank. Either bank can be the last throwing site.
 		destination=w.foe.position+Vector3(-signf(w.foe.position.x)*.74,.0,1.03)
+	elif w.shower.active:
+		destination=w.shower.partner_to
 	elif w.leg==2:
 		destination=Vector3(-4.31,.0,59.82)
 	elif w.leg==3:
@@ -200,7 +264,10 @@ func foe_pose(dt:float) -> void:
 	var age:float=w.battle.age
 	var clip:="promise/Protect"
 	var time:=.65+age*.53
-	if w.phase in ["answer","windup"]:
+	if w.shower.active and w.shower.relay in [w.shower.LIFT,w.shower.AIR]:
+		clip="promise/Raise"
+		time=.28+1.137*clampf(w.shower.age/maxf(.01,w.shower.tell),.0,1.) if w.shower.relay==w.shower.LIFT else 1.417+w.shower.age
+	elif w.phase in ["answer","windup"]:
 		clip="promise/Raise"
 		time=.28+1.137*clampf(age/maxf(.01,w.battle.windup()),.0,1.)
 	elif w.phase=="flight":
@@ -223,6 +290,7 @@ func foe_pose(dt:float) -> void:
 	foe.acting(clip,dt,time,w.clock,{},.0,"resolve",point,true)
 	guard.update(2 if w.phase=="counter" else clampi(w.leg-1,0,2))
 	if w.phase in ["windup","answer"] and w.leg!=3:w.flight.put_stone(hand())
+	if w.shower.active:w.shower.pose(w)
 
 func actors(dt:float) -> void:
 	foe_pose(dt)
