@@ -82,6 +82,8 @@ func _ready() -> void:
 	var args:=OS.get_cmdline_user_args()
 	force_touch="--touch" in args
 	mithila_preview=OS.has_feature("mithila_preview") or "--mithila-preview" in args
+	if mithila_preview and OS.has_feature("android"):
+		get_tree().quit_on_go_back=false
 	if mithila_preview: get_tree().root.disable_3d=true
 	packages.bind(self)
 	if "--sample-audio" in args and "--soak" in args and OS.has_feature("web"):
@@ -752,6 +754,9 @@ func location() -> String:
 
 func _notification(what: int) -> void:
 	if not is_node_ready(): return
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and mithila_preview:
+		navigate_back(true)
+		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
 		focused=false
 		if mode in ["stage","story","loading","travel"]: pause_game()
@@ -786,6 +791,22 @@ func repeated_trigger(event:InputEventJoypadMotion) -> bool:
 		right_triggers[event.device]=true
 	return false
 
+func navigate_back(system_button:=false) -> void:
+	if not hud:return
+	if is_instance_valid(hud.restart_panel):
+		hud.cancel_restart()
+		return
+	match mode:
+		"story","stage","loading","travel":pause_game()
+		"pause":unpause()
+		"settings":access.back(hud)
+		"atlas":hud.atlas.close()
+		"transfers":hud.backup_page.close()
+		"engine_credits":hud.credits()
+		"chapters","credits","end","chapter_end","trial_end","error","download":show_menu()
+		"menu":
+			if system_button:quit_game()
+
 func _input(event: InputEvent) -> void:
 	if mode.is_empty() or hud==null: return
 	if is_instance_valid(hud.restart_panel):
@@ -804,14 +825,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if mode in ["travel","stage","story"]:event=profile.translate(event)
 	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
-		match mode:
-			"story","stage","loading","travel": pause_game()
-			"pause": unpause()
-			"settings": access.back(hud)
-			"atlas":hud.atlas.close()
-			"transfers":hud.backup_page.close()
-			"engine_credits": hud.credits()
-			"chapters","credits","end","chapter_end","trial_end","error","download": show_menu()
+		navigate_back()
 		get_viewport().set_input_as_handled()
 		return
 	if mode=="travel" and walk:
