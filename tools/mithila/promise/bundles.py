@@ -140,13 +140,20 @@ for key, part in STYLE_GROUPS.items():
         assert area in BOOK
         SCENES[area].append(tag)
 
-# From Panchavati onwards an encounter may introduce an ascetic, the
-# chariot or a vanara without a corresponding member of the walking party.
-# Keep every dynamic script and its costume in the same downloadable pack.
-for location, book in BOOK.items():
-    if book != 'borrowed':
-        continue
-    for part in ('ascetics', *PARTS.values(), *STYLE_PARTS.values()):
+# Props may change during an encounter, but the actors in a later area
+# are fixed by its cast. Match the head pieces in atelier and wardrobe.
+LATER_STYLES = {
+    'ascetics': {'valmiki', 'vasishtha', 'bharadvaja'},
+    'style-market': {'dipika', 'potter'},
+    'style-queens': {'kaikeyi', 'kausalya', 'manthara'},
+    'style-brothers': {'bharata', 'shatrughna'},
+    'style-boat': {'ferryman'},
+    'style-hunter': {'ascetic', 'father'},
+    'style-herd': {'trijata'},
+}
+for location, record in read('borrowed-ways.json')['areas'].items():
+    clothes = [tag for tag, roles in LATER_STYLES.items() if roles.intersection(record['cast'])]
+    for part in (*PARTS.values(), *clothes):
         if part not in SCENES[location]:
             SCENES[location].append(part)
 NEXT['homefire'] = 'glint'

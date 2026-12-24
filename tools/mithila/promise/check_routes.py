@@ -106,11 +106,19 @@ def check_routes(records, html, inspected=None):
                         targets.add('mithila/space/kosala/'+file)
             else:
                 targets.add('mithila/space/kosala/kosala-locks.glb')
-            if chapter=='kosala' and any(role in route['cast'] for role in ('valmiki','vasishtha','bharadvaja')):
+            if chapter in ('kosala','borrowed') and any(role in route['cast'] for role in ('valmiki','vasishtha','bharadvaja')):
                 targets.add('mithila/space/kosala/kosala-sages.glb')
             targets.add('mithila/space/art/promise-kosala-'+route['map']+'.webp')
             legs = [] if area=='potters' else route['legs']
             if chapter == 'borrowed':
+                if styles:
+                    heads = {'dipika':['daughter'], 'potter':['potter'], 'kaikeyi':['kekaya'],
+                             'kausalya':['koshalasilk'], 'manthara':['nurse'], 'bharata':['heir','vow'],
+                             'shatrughna':['younger'], 'ferryman':['oarsman'], 'ascetic':['novice'],
+                             'father':['father'], 'trijata':['cowherd']}
+                    for actor in route['cast']:
+                        for mesh in heads.get(actor, []):
+                            targets.add('mithila/space/kosala/kosala-lock-'+mesh+'.res')
                 # Later encounters use captions and choose a performer at
                 # runtime. Inspect that performer's dependencies as well.
                 for leg in legs:
