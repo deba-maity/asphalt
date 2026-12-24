@@ -1,6 +1,6 @@
 # Ramayana · The Bow and the Bough
 
-The [Windows campaign](Play-Mithila.cmd) on this branch spans ten chapters. Each chapter has its own checkpoint. **Journey map** shows where you are in the story.
+The [Windows campaign](Play-Mithila.cmd) on this branch spans ten chapters. Each chapter has its own checkpoint. **Journey map** shows your position. From the title, select a chapter and open **View route** to revisit an earlier place without replacing your save.
 
 - **I · Mithila** follows Rama and Lakshmana through Tataka’s forest, the defence of Siddhashrama, Janaka’s court, the bow trial and the wedding.
 - **II · Ayodhya** follows the family into exile and returns with Bharata to the regency at Nandigrama.
@@ -26,6 +26,6 @@ The Godot version is pinned in [engine-version.json](engine-version.json). Share
 
 On Windows, the campaign exporter accepts `-Android` alongside `-Web`. It uses the project's ARM64 release template, the local JDK in `JAVA_HOME` and the Android tools prepared by [the SDK helper](tools/fetch_ramayana_android.py). The APK is written to `exports/Dec24/Campaign/Android/Ramayana.apk`. It uses the test signing key and its own application ID, `org.bowandbough.ramayana.preview`, so it can coexist with the original app. This build is for local testing only.
 
-For a smaller test app, `-AndroidCompact` uses the Web build?s compressed textures and expression scenes. The compact APK goes to `exports/Dec24/Campaign/AndroidCompact/Ramayana.apk`. Both preview variants share their application ID, signing key and saves. Installing one updates the other. The original Android project remains separate.
+For a smaller test app, `-AndroidCompact` uses the same compressed textures and expression scenes as the Web build. The compact APK goes to `exports/Dec24/Campaign/AndroidCompact/Ramayana.apk`. Both preview variants share their application ID, signing key and saves. Installing one updates the other. The original Android project remains separate.
 
 The packager verifies the signature, alignment, application ID and architecture, then checks the packaged dialogue and route tables against the current campaign. With the project's Android 14 test image installed, `python tools/review_ramayana_android.py --campaign --label=campaign-android` opens the signed preview in the windowless emulator and checks for the title screen. Add `--compact` to check the smaller variant. The command uses the dedicated test emulator only.

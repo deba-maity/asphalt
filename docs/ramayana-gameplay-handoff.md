@@ -47,6 +47,20 @@ The focused checks in [check.ps1](../tools/mithila/borrowed/check.ps1) exercise 
 - Build the compact campaign, then run `node tools/mithila/promise/sample.cjs --campaign --compact --normal --no-shots --touch --bookmark --label=resume-siege` for a browser resume into Chapter IX.
 - Run `node tools/mithila/promise/sample.cjs --campaign --compact --normal --no-shots --quota --label=quota-recovery` to reject the first local storage write in an isolated browser tab. The test waits for Tataka’s save in IndexedDB, reloads, starts Chapter II and verifies that both chapters remain saved.
 
+### Checking a completed journey
+
+An accelerated headless run used the Windows campaign pack and a fresh test profile. It followed the chapter transitions from Tataka to the coronation in one process. The run reached all 155 locations, completed 143 guided walks and recorded 531 replay entrances across Chapters IV through X. It used scripted input and advanced some scenes early. Human play time remains unmeasured.
+
+The final touch change gave the four ally commands at Indrajit's chariot priority over the movement stick. The browser test completed **At the wheels** with four taps. The Windows pack passed the same encounter with both thumbstick layouts. The Android 14 emulator resumed Chapter X after an update, accepted Draw and Release and returned to the title with the checkpoint intact. A physical phone still needs a separate check.
+
+To verify an exported test save, use PowerShell from the game directory. Supply the path to the JSON file made by **Save transfers**.
+
+```powershell
+./tools/mithila/borrowed/check.ps1 -Case completed -CompletedJourney "C:\path\to\journey.json"
+```
+
+The check imports the file into an isolated profile and reads it back from disk. It checks the ending for every chapter, every location and each recorded entrance against the route tables. It then uses the map to launch Ravana's reveal, Kumbhakarna's awakening and arrival, the last arrow and the coronation. It checks that the journey remains unchanged after each replay and after reloading. Partial and older saves can still be played even when they lack the complete set of replay entrances.
+
 ### Browser downloads
 
 The chapter chooser estimates the remaining compressed download for the engine and first area. **Cached** means the expected file keys were on this device when the page opened. The game checks each file again before use. Changing Data Saver recalculates the estimate. Disabling Keep downloads ignores the stored files.

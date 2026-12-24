@@ -17,8 +17,18 @@ Continue opens your last active chapter. On older saves the game
 suggests the furthest unfinished chapter. Journey map opens all ten
 chapters. Select a chapter, then View route to see its places and
 checkpoint. Earlier places and Later places turn the pages. Choose
-Map to return to the chapter list. You can also inspect routes from
-pause and resume the current scene without changing your save.
+Map to return to the chapter list.
+
+From the title map, select a visited place and choose Revisit this
+place. Choose a moment opens any recorded encounters there. In
+Chapter IX, look for The long sleep to see Kumbhakarna wake, or
+Where the earth shakes to return to his arrival at the gate.
+
+The map in the pause menu only shows the route. Press B on a
+controller or Escape on a keyboard to step back to the map, then
+again to return to pause. On Android, Back pauses or resumes play,
+closes the current menu or cancels a restart. Back exits the game
+from the title screen.
 
 Starting over replaces that chapter's checkpoint and choices. Choose
 Keep my progress or press Escape to cancel. Use Revisit or Replay a
