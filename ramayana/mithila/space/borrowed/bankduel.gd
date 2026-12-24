@@ -288,7 +288,12 @@ func draw_more(g) -> void:
 	if not quiver.lifting:
 		for i in guards.size():
 			if guards[i]>0:
-				var q:Vector2=g.projected(stones[i].position+Vector3(.0,.241,1.427))
+				# As Rama ducks behind a rock, its marker can cross the
+				# camera plane. Do not triangulate a point at infinity.
+				var marker:Vector3=stones[i].position+Vector3(.0,.241,1.427)
+				if w.view.camera.is_position_behind(marker):continue
+				var q:Vector2=g.projected(marker)
+				if not q.is_finite() or not Rect2(Vector2.ZERO,g.size).grow(11.).has_point(q):continue
 				g.diamond(q,9.,g.MINT if current_shelter==i else g.GOLD)
 
 func finish() -> void:
