@@ -2,11 +2,18 @@
 [CmdletBinding()]
 param(
     [string]$GodotPath,
-    [ValidateSet('scripts','trail','brothers','ride','khara','echo','beams','roads','companies','herald','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks','walking')]
+    [ValidateSet('scripts','trail','brothers','ride','khara','echo','beams','roads','companies','herald','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks','walking','completed')]
     [string[]]$Case = @('scripts','trail','brothers','ride','khara','echo','beams','roads','herald','companies','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks','walking'),
-    [switch]$UseStagedProject
+    [switch]$UseStagedProject,
+    [string]$CompletedJourney
 )
 $ErrorActionPreference = 'Stop'
+if ($Case -contains 'completed') {
+    if (!$CompletedJourney -or !(Test-Path -LiteralPath $CompletedJourney -PathType Leaf)) {
+        throw 'Use -Case completed -CompletedJourney path/to/journey.json with a finished test journey.'
+    }
+    $CompletedJourney = (Resolve-Path -LiteralPath $CompletedJourney).Path
+}
 $tools = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $tools 'common.ps1')
 $engine = Resolve-Godot $GodotPath
@@ -30,6 +37,7 @@ try {
             '--single-threaded-scene','--fixed-fps','30','--script',$script,
             '--','--external-input','--mithila-preview')
         if ($name -eq 'practice') { $parameters += '--practice' }
+        if ($name -eq 'completed') { $parameters += @('--label=completed','--journey',$CompletedJourney) }
         Invoke-Godot $engine $parameters $log
         $pass = Get-Content -LiteralPath $log | Where-Object { $_ -like 'PASS *' }
         if (!$pass) { throw "No success marker in $log" }
