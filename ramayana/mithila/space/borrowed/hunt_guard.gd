@@ -11,6 +11,8 @@ var side:=0
 var echo:=0
 var beat:=.0
 var returning:=-1.
+var trail_span:=1.267
+var marked:=false
 var pulse:=-1.
 var call:=.0
 var wind:=.0
@@ -41,6 +43,7 @@ func build() -> void:
 
 func setup() -> void:
 	change("stand",true)
+	marked=w.chosen.get("iv_bow_silence",false)
 	brother=w.view.actors.lakshmana
 	w.acting.showing("lakshmana",true)
 	w.acting.showing("rama",false)
@@ -64,7 +67,7 @@ func prompt() -> String:
 func advice() -> String:
 	if state=="stand":return "As Lakshmana, call from the rocks or the thicket."
 	if state=="listen":
-		if beat<1.327:return "Watch which branch returns your call."
+		if beat<1.327:return "Watch for the echo Sita noticed." if marked else "Watch which branch returns your call."
 		return "Which branch held the echo? Move left or right."
 	return ""
 
@@ -91,7 +94,8 @@ func act() -> void:
 	elif state=="listen" and beat>=1.327:
 		if selected!=echo:
 			mistakes+=1
-			returning=1.267
+			trail_span=1.267
+			returning=trail_span
 			say("Lakshmana","There. Even the echo came back whole.",2.131)
 			return
 		w.chosen.iv_lookout="thicket" if side==0 else "stones"
@@ -123,8 +127,10 @@ func hearing(dt:float,axis:Vector2) -> void:
 	call+=dt
 	beat+=dt
 	if call>(1.129 if not arriving else 2.867):
+		# On the first call, Sita can trace the path back from the grove.
+		trail_span=2.38 if marked and not arriving else 1.174
 		arriving=true
-		returning=1.174
+		returning=trail_span
 		call=.0
 		w.foley.play("leaves",-15.)
 		if beat<2.:say("From the trees","Can you hear us?",1.628)
@@ -159,7 +165,12 @@ func overlay(g) -> void:
 		for i in 3:
 			var p:Vector2=g.projected(choices[i])
 			if i==echo and returning>.0:
-				var t:=clampf(returning/1.267,.0,1.)
+				var t:=clampf(returning/trail_span,.0,1.)
+				if trail_span>2.:
+					var ear:Vector2=g.projected(brother.eye_position())
+					var end:=p.lerp(ear,minf(1.,(1.-t)*1.8))
+					g.draw_line(p,end,Color(g.INK,t),5.,true)
+					g.draw_dashed_line(p,end,Color(g.MINT,t),2.5,9.,true,true)
 				g.draw_arc(p,16.+71.*(1.-t),.0,TAU,42,Color(g.INK,t),8.,true)
 				g.draw_arc(p,16.+71.*(1.-t),.0,TAU,42,Color(g.GOLD,t),4.,true)
 			if beat>=1.327 and selected==i:ring(g,choices[i],32.,g.MINT)
@@ -171,6 +182,7 @@ func overlay(g) -> void:
 func report(data:Dictionary) -> void:
 	data.side=side
 	data.echo=echo
+	data.traced=marked
 	data.ready=beat>=1.327
 	data.distance=distance()
 	var delta:Vector3=brother.position-POSTS[side]

@@ -8,6 +8,8 @@ var calls:=0
 var distance:=.0
 var heard:=false
 var answered:=false
+const LISTEN_TIME:=1.65
+var listening:=.0
 var exit_at:=Vector3.ZERO
 var path:=Rect2(-14.,-11.49,20.,18.7)
 var heading:=Vector3.ZERO
@@ -34,24 +36,41 @@ func setup() -> void:
 
 func prompt() -> String:
 	if state=="plea":return "Speak"
-	if state=="echo":return "Call back" if distance<1.61 else "Follow cry"
+	if state in ["echo","quiet"]:return "Call back" if distance<1.61 else "Follow cry"
 	return ""
 
+func secondary() -> String:
+	if state=="echo" and calls==1 and distance<1.61 and w.chosen.get("heard_string",false) and listening==.0:
+		return "Listen"
+	return ""
+
+func alternate() -> void:
+	if secondary().is_empty():
+		act()
+		return
+	moving_to=Vector3.INF
+	playing=false
+	w.hero.stop()
+	change("quiet")
+	say("Sita","At the cave I could hear his bow above an army.",LISTEN_TIME+1.4)
+
 func advice() -> String:
+	if state=="quiet":return "Listen for the bowstring, or call back now."
 	if state=="echo":
+		if not secondary().is_empty():return "Listen for Rama’s bow, or call back now."
 		if distance<1.61:return "Call back to Rama."
 		return "Move towards the cry in the trees."
 	if state=="plea":return "Choose Sita’s words. Move left or right."
 	return ""
 
 func point(p:Vector2) -> void:
-	if state=="echo":act()
+	if state in ["echo","quiet"]:act()
 	elif state=="plea":
 		selected=0 if p.x<w.size.x*.5 else 1
 		act()
 
 func act() -> void:
-	if state=="echo":
+	if state in ["echo","quiet"]:
 		if distance>=1.61:
 			moving_to=choices[calls]
 			return
@@ -72,6 +91,13 @@ func echo(dt:float,axis:Vector2) -> void:
 		if not heard and time>.14:
 			heard=true
 			w.foley.play("leaves",-12.)
+	elif state=="quiet":
+		listening=minf(LISTEN_TIME,listening+dt)
+		w.hero.acting("promise/HearCall",dt,time,w.clock,{},.0,"warn",focus)
+		if listening>=LISTEN_TIME:
+			w.chosen.iv_bow_silence=true
+			change("echo")
+			say("Sita","Only his voice. Lakshmana, listen for what comes back.",3.12)
 	else:
 		w.hero.acting("promise/HearCall",dt,time,w.clock,{},.0,"warn",focus)
 		if time>1.44:
@@ -119,7 +145,12 @@ func update(dt:float,axis:Vector2) -> void:
 	w.view.sync_shadow("lakshmana")
 
 func overlay(g) -> void:
-	if state=="echo":
+	if state=="quiet":
+		var p:Vector2=g.projected(choices[calls]+Vector3.UP*.39)
+		g.draw_arc(p,42.,.0,TAU,52,g.INK,8.,true)
+		g.draw_arc(p,42.,-PI*.5,TAU*listening/LISTEN_TIME-PI*.5,52,g.MINT,4.,true)
+		g.diamond(p,12.,g.GOLD)
+	elif state=="echo":
 		var at:Vector3=choices[calls]+Vector3.UP*.39
 		var p:Vector2=g.projected(at)
 		for i in 3:
@@ -140,6 +171,7 @@ func overlay(g) -> void:
 func report(data:Dictionary) -> void:
 	data.distance=distance
 	data.calls=calls
+	data.listening=listening
 	if mode=="hunt_echo":
 		var delta:Vector3=w.hero.position-choices[calls]
 		data.seek=[delta.x,delta.z]

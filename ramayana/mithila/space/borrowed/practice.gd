@@ -27,6 +27,10 @@ static func result(task:String,choices:Dictionary) -> Dictionary:
 		var n:=int(choices[key])
 		return card(CLEAN[task][1],n==0,"%d missed"%n if n else "Clean run")
 	match task:
+		"hunt_guard":
+			if not choices.has("iv_listened"):return {}
+			var caught:bool=choices.iv_listened
+			return card("Find the echo on your first choice",caught,"First choice" if caught else "Tried another branch")
 		"hunt_bank":
 			var quiet:bool=choices.get("iv_quiet",false)
 			return card("Cross without alerting the deer",quiet,"Quiet crossing" if quiet else "The deer heard a splash")

@@ -53,7 +53,7 @@ static func received(d,index:int) -> Dictionary:
 	var history:Dictionary={}
 	if index==0:
 		var forest:Dictionary=d.profile.dandaka.get("choices",{})
-		for k in ["first_cup","dry_side","field_sign","clean_seed","sky_path","sages_watch"]:
+		for k in ["first_cup","dry_side","field_sign","clean_seed","sky_path","sages_watch","heard_string"]:
 			if k in forest:history[k]=forest[k]
 	else:
 		var parent:Dictionary=d.profile.books.get(BOOKS[index-1].key,{})
