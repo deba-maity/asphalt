@@ -44,7 +44,7 @@ const CARRY:={
 	"south":["v_ring","v_first","v_shore"],
 	"lanka":["vi_jatayu","vi_view","search_front","son_of_wind","vi_scout_first","vi_shore","vi_air"],
 	"crossing":["vii_watch","vii_private","vii_message","vii_intercession","vii_return","vii_landing","vii_residents"],
-	"night":["viii_support","viii_gates","viii_line","viii_report","viii_voice","viii_refuge","vii_private","vii_message","vii_watch"],
+	"night":["viii_clear","viii_support","viii_gates","viii_line","viii_report","viii_voice","viii_refuge","vii_private","vii_message","vii_watch"],
 	"dawn":["viii_support","ix_traces","ix_broken","ix_message","ix_assist","ix_memory","ix_ascent","ix_first_herb","ix_rescue_first","ix_summit_return","ix_herbs","ix_among","vii_private","viii_gates","viii_voice","ix_path","ix_rescued"]
 }
 

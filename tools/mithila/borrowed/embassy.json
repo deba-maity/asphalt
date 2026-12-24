@@ -14,7 +14,9 @@
       "cast": [
         "rama",
         "lakshmana",
-        "pilot"
+        "pilot",
+        "ferryman",
+        "potter"
       ],
       "houses": [],
       "clearings": [
@@ -73,6 +75,20 @@
           "company": [],
           "step": 20,
           "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "embassy_safewalk",
+          "step": 25,
+          "title": "The potter’s road",
+          "action": "Lead two residents through the timber parties",
+          "direct": true,
+          "script": "embassy_lane"
         },
         {
           "x": 0,
@@ -527,6 +543,10 @@
       "Yuddha 41",
       "Angada returns. The order of the report and preparations in camp are invented to show the cost of refusal."
     ],
-    "index": "https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga41/yuddha_41_prose.htm"
+    "index": "https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga41/yuddha_41_prose.htm",
+    "the potter’s road": [
+      "Dramatization",
+      "The households from the fire cross between timber parties. Their road remains open to a company in the next battle."
+    ]
   }
 }

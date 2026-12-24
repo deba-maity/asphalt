@@ -12,6 +12,7 @@ const GATES:=["east","west","south"]
 const FACING:=["west","north","east","south"]
 const ORDER:=["West","North","East","South"]
 const GAPS:=[.453,.764,.941,.608]
+var safe_company:=-1
 var army:=GUARD.new()
 var kit:=SIGN.new()
 var squad:=[]
@@ -66,6 +67,13 @@ func setup() -> void:
 			rocks.finish(stage)
 			volley()
 		"return":
+			# Nila holds the east gate, Hanuman the west. An old save
+			# without the escorted families keeps the original three lanes.
+			safe_company=GATES.find(w.chosen.get("viii_clear",""))
+			if safe_company>=0:
+				actor="Vibhishana"
+				words="The "+GATES[safe_company]+" road is still clear. Bring "+UNITS[safe_company].capitalize()+" through."
+				reply=3.75
 			gather("lakshmana",Vector3.ZERO)
 			hero=standing.lakshmana
 			hero.rotation.y=PI
@@ -217,9 +225,9 @@ func time_update(dt:float) -> void:
 	var wave:=fposmod(elapsed,5.824)
 	var sector:=floori(wave/1.942)
 	army.refresh(dt,.081)
-	for i in 7:army.power[i]=.862 if i/3==sector else .0
-	free_path=sector!=selection
-	position_index=sector
+	position_index=-1 if sector==safe_company else sector
+	for i in 7:army.power[i]=.862 if i/3==position_index else .0
+	free_path=position_index!=selection
 
 func perimeter(dt:float) -> void:
 	cadence+=dt
@@ -343,8 +351,11 @@ func draw(g) -> void:
 			var p:=Vector2(g.size.x*(i+.5)/labels.size(),g.size.y*.693)
 			var c:Color=g.GOLD if selection==i else g.CREAM
 			var back:Color=Color("8c4932d7") if mode=="return" and i==position_index else Color("111917dc")
+			if mode=="return" and i==safe_company:back=Color("195543dc")
 			g.draw_rect(Rect2(p-Vector2(83.,27.),Vector2(166.,54.)),back)
 			g.text_ink(labels[i],p+Vector2(.0,7.),22,c,158.,true)
+			if mode=="return" and i==safe_company and i not in through:
+				g.text_ink("Clear road",p-Vector2(.0,36.),17,g.MINT,147.,true)
 	var amount:int=through.size() if mode=="return" else step
 	var maximum:int=3 if mode in ["captains","return"] else 5 if mode=="wind" else 4
 	for i in maximum:g.diamond(Vector2(mid.x+(i-(maximum-1)*.5)*26.,g.size.y*.773),7.,g.GOLD if i<amount else Color("dfd8c6"))
