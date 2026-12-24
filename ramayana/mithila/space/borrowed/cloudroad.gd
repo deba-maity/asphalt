@@ -34,7 +34,7 @@ const PRINCIPLE:={
 	"night":"Look for the pair of burning lamps on high ground.",
 	"change":"Cross behind the other team when Matali calls.",
 	"lamps":"Follow the lamps. Brake before crossing the ruts.",
-	"final":"Hold a clear line to the king. Catch him on the last straight."}
+	"final":"Pass Ravana before dawn to open his guard. Brake at the ruts."}
 const CALLS:=["West","Middle","East"]
 const SPEED_NAMES:=["Hold back","Steady","Faster"]
 var w
@@ -94,6 +94,8 @@ var last_sound:=-1
 var good_turn:=false
 var ahead:=.0
 var lead:=.0
+var rival_pace:=.0
+var passed_king:=false
 var enemy_side:=1.
 var choice:=""
 var speed_request:=1
@@ -121,6 +123,7 @@ func begin(journey,which:String) -> void:
 	pursuit=mode in ["parallel","inner","change","final"]
 	choice=w.chosen.get("x_racing","west")
 	wide=w.chosen.get("x_forecast","inner")=="outer"
+	if mode=="final":lead=-6.
 	road.build(stage,base,mode)
 	our.hitch(w,base+Vector3.UP*.211,.0,true)
 	hero=w.view.actors.rama
@@ -157,6 +160,7 @@ func map_route() -> void:
 		if mode in ["parallel","final","change"] and i%3==2:call=2
 		if mode in ["lamps","ruts","change"] and i%4==1:call=0
 		if mode=="bank" and choice=="east" and i%3==1:call=2
+		if mode=="final" and i in [4,10]:call=0
 		gates.append({"preferred":lane,"allowed":choices,"at":run,"pace":call})
 	length=run+8.84
 	target=gates[0].preferred
@@ -190,7 +194,9 @@ func tick(dt:float,axis:Vector2) -> void:
 			speed=move_toward(speed,.0,dt*6.739)
 			distance+=dt*speed
 			if finish_age>1.242:
-				w.chosen["x_drive_"+mode]={"line":trace.duplicate(),"safe":rescued,"missed":missed,"time":snappedf(elapsed,.01)}
+				var drive:={"line":trace.duplicate(),"safe":rescued,"missed":missed,"time":snappedf(elapsed,.01)}
+				if mode=="final":drive.overtake=passed_king
+				w.chosen["x_drive_"+mode]=drive
 				w.tasks.complete()
 				return
 	refresh_road()
@@ -256,7 +262,15 @@ func race(dt:float) -> void:
 		if moving>8.026:
 			moving=.0
 			w.impact("march",-17.,.82+speed*.046)
-	if pursuit:
+	if mode=="final":
+		# Distances are relative to Matali. Keep both teams in the shot
+		# even when the player brakes or misses a gate. The rival slows
+		# in the two ruts, then sprints on the last straight.
+		var rival_target:=6.83 if next.pace==0 else (10.23 if next.pace==2 else 9.18)
+		rival_pace=move_toward(rival_pace,rival_target,dt*6.86)
+		lead=clampf(lead+(speed-rival_pace)*dt,-11.,3.65)
+		if finished:passed_king=lead>.0
+	elif pursuit:
 		var rate:=clampf((speed-8.513)*dt*.512,-.21,.21)
 		lead=clampf(lead+rate,-2.974,3.176)
 
@@ -321,8 +335,10 @@ func mouthed(dt:float) -> void:
 	our.driver=guide.palm(false)
 	if not pursuit:return
 	king.restore()
-	var k:=base+Vector3(enemy_side*7.717,.228,-5.117+lead+2.113*sin(elapsed*.432))
-	enemy.drive(k,.046*cos(time),time,dt,speed*.973)
+	var offset:=-5.117+lead+2.113*sin(elapsed*.432)
+	if mode=="final":offset=lead
+	var k:=base+Vector3(enemy_side*7.717,.228,offset)
+	enemy.drive(k,.046*cos(time),time,dt,rival_pace if mode=="final" and not finished else speed*.973)
 	lord.position=enemy.mount_point(0)
 	driver.position=enemy.mount_point(1)
 	lord.rotation.y=-enemy_side*1.703
@@ -336,6 +352,10 @@ func follow(dt:float) -> void:
 	var shake:=.0 if w.director.profile.reduce_motion else impact*.154*sin(elapsed*31.743)
 	var horizon:=base+Vector3(center(distance+9.)+steering*.446,1.086,-8.89)
 	var eye:=base+Vector3(track_x*.913+shake,4.437+shake,6.514)
+	if mode=="final":
+		var middle:=lerpf(track_x,enemy_side*7.717,.44)
+		eye=base+Vector3(middle+shake,5.3+shake,11.82)
+		horizon.x=base.x+middle
 	w.view.frame(eye,horizon,61.,dt,cut)
 
 func act() -> void:
@@ -364,7 +384,9 @@ func event(e:InputEvent) -> bool:
 func point(p:Vector2) -> void:
 	if not started:begin_move()
 	current_lane=clampi(int(p.x*3./w.size.x),0,2)
-	if speed_request!=1 and current_lane==target:pace=speed_request
+	if current_lane==target:
+		if speed_request!=1:pace=speed_request
+		elif pace==0:pace=1
 
 func release() -> void:held=false
 
@@ -384,6 +406,12 @@ func secondary() -> String:return "" if not started or finished else "Steady" if
 
 func draw(g) -> void:
 	var mid:Vector2=g.size*.5
+	if mode=="final" and started:
+		var caption:="Ravana leads by %.1f m"%absf(lead) if lead<.0 else "Matali leads by %.1f m"%lead
+		if finished:caption="Ahead at dawn   ·   The guard is open" if passed_king else "Ravana holds the inside"
+		var at:=Vector2(mid.x,g.size.y*.205)
+		g.strip(Rect2(at-Vector2(232.,22.),Vector2(464.,44.)))
+		g.text_ink(caption,at+Vector2.DOWN*7.,20,g.GOLD if lead>.0 else g.CREAM,444.,true)
 	if finished:return
 	var panel:=Vector2(mid.x,g.size.y*.727)
 	for i in 3:
@@ -403,6 +431,7 @@ func draw(g) -> void:
 
 func sample(data:Dictionary) -> void:
 	data.started=started
+	if mode=="final":data.lead=lead
 	data.progress=distance
 	data.length=length
 	data.pace=pace

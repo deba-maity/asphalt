@@ -42,6 +42,7 @@ var guards:=[]
 var low:=[]
 var shield:MeshInstance3D
 var mirrored:=[]
+var flanked:=false
 var mounted:=false
 var shield_arc:=.0
 var clip:=""
@@ -98,6 +99,7 @@ var wheel_stops:=0
 func equip() -> void:
 	mounted=mode not in ["ridge","feet"]
 	rounds=ROUNDS[mode]
+	flanked=mode=="last" and w.chosen.get("x_drive_final",{}).get("overtake",false)
 	YARD.rampart(stage,Vector3(.0,.0,-35.))
 	SET.scatter(stage,base+Vector3(.0,.0,-9.),1.317)
 	for i in 6:
@@ -185,6 +187,7 @@ func begin_pass() -> void:
 	if mode=="last":clip=FINAL[course]
 	if mode=="dark":slot=(course+1)%3
 	intent=MESSAGE[mode]
+	if flanked and course<2:intent="Matali has passed him. Take the first two shots inside the guard."
 	if mode in ["many","crown"]:king.crown.show()
 	if shield:shield.show()
 	if mode=="coils":
@@ -361,7 +364,9 @@ func chariot_guard() -> void:
 	if shield:
 		open=smoothstep(.431,1.63,turn)
 		if mode=="guard":open=1.-smoothstep(.31,1.94,turn)
-		if mode=="last":open=sin(PI*fposmod(turn,span_time)/span_time)
+		if mode=="last":
+			open=sin(PI*fposmod(turn,span_time)/span_time)
+			if flanked and course<2:open=.63+.37*open
 		shield.position=location+Vector3(-.493*roll_dir*open,1.149-.38*open,.594)
 		shield.rotation.y=.794*open*roll_dir
 	match mode:
@@ -381,7 +386,7 @@ func chariot_guard() -> void:
 			if ready:tip="Strike the bow hand"
 		"last":
 			focus=rival.origin if clip in ["hand","bow"] else theirs.aim(clip)
-			visible=side*roll_dir>.81
+			visible=side*roll_dir>.81 or (flanked and course<2)
 			ready=open>.457 and visible
 			tip="Strike the "+({"rail":"rail","left":"left wheel","right":"right wheel","hand":"bow hand","bow":"bow"}[clip]) if ready else "Move left" if not visible and roll_dir<.0 else "Move right" if not visible else "Wait for him to turn"
 	if failures>=2 or cycle>=2:
@@ -507,6 +512,7 @@ func draw_more(g) -> void:
 func sample(data:Dictionary) -> void:
 	super.sample(data)
 	data.volley=volley
+	data.flanked=flanked
 	data.roll_dir=roll_dir
 	data.answer=answer
 	data.cycle=cycle

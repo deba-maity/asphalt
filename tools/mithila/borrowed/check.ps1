@@ -2,8 +2,8 @@
 [CmdletBinding()]
 param(
     [string]$GodotPath,
-    [ValidateSet('trail','brothers','ride','khara','echo','beams','roads','companies','herald','tremor','reveal','giant','bankduel','wheelhunt','arrow','scores','moments','practice','retry')]
-    [string[]]$Case = @('trail','brothers','ride','khara','echo','beams','roads','herald','companies','tremor','reveal','giant','bankduel','wheelhunt','arrow','scores','moments','practice','retry'),
+    [ValidateSet('scripts','trail','brothers','ride','khara','echo','beams','roads','companies','herald','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry')]
+    [string[]]$Case = @('scripts','trail','brothers','ride','khara','echo','beams','roads','herald','companies','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry'),
     [switch]$UseStagedProject
 )
 $ErrorActionPreference = 'Stop'
