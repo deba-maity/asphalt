@@ -315,6 +315,11 @@ func menu() -> void:
 		var archive:=button("Save transfers",transfer_menu)
 		archive.custom_minimum_size.y=shelf.custom_minimum_size.y
 		onward.add_child(archive)
+		var unlocked:int=director.trials.entries(director).size()
+		if unlocked>0:
+			var trials_entry:=button("Practice   ·   %d goals"%unlocked,director.trials.open.bind(director))
+			trials_entry.custom_minimum_size.y=shelf.custom_minimum_size.y
+			onward.add_child(trials_entry)
 		if director.visited("tataka"):
 			extras.add_child(button("Revisit Mithila",revisit_mithila))
 		if not director.profile.ayodhya.get("solved",{}).get("visits",{}).is_empty():

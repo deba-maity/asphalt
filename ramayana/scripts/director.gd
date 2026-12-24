@@ -37,6 +37,7 @@ var opening_pending:=false
 var opening_start_us:=0
 var opening_prepare_ms:=0.
 var mode := "menu"
+var trials:=preload("res://mithila/space/promise/practice_book.gd").new()
 var mithila_goal:=preload("res://mithila/space/promise/mithila_goals.gd").new()
 var scene_id := ""
 var line_idx := 0
@@ -313,6 +314,7 @@ func after_scene() -> void:
 		_: enter(STORY.next(scene_id))
 
 func show_menu() -> void:
+	trials.browsing=false
 	mithila_goal.active=""
 	packages.cancel()
 	close_walk()

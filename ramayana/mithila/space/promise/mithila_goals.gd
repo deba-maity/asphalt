@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Optional runs have no checkpoint stream. Keep replay statistics in this
-# director only and finish before the next scene or its download starts.
+# Optional runs have no checkpoint stream. Record the result separately
+# and finish before the next scene or its download starts.
 const CARDS:=[
 	["stones","tataka","Break every stone","Intercept every throw aimed at either brother."],
 	["tree","tataka","Out of cover","Let the tree stop a throw, then evade another."],
@@ -114,10 +114,12 @@ func finish(d,abandoned:=false) -> void:
 		if CARDS[n][0]==completed:index=n
 	group.add_child(ui.label(CARDS[index][2].to_upper(),22,ui.GOLD,true))
 	group.add_child(ui.label("Goal reached" if success else "Goal missed",46,ui.CREAM,true))
-	group.add_child(ui.label(result,29,ui.CREAM))
+	var score_text:String=d.trials.record(d,completed,success)
+	group.add_child(ui.label(result+score_text,23,ui.CREAM))
 	group.add_child(ui.label(report,22,ui.MUTE))
 	group.add_child(ui.label(CARDS[index][3],21,ui.GOLD))
-	for b in [ui.button("Try again",start.bind(d,index),true),ui.button("Optional goals",panel.bind(ui)),ui.button("Back",ui.revisit_mithila)]:
+	var goals:Button=ui.button("All practice goals",d.trials.open.bind(d,d.trials.pending_only)) if d.trials.browsing else ui.button("Optional goals",panel.bind(ui))
+	for b in [ui.button("Try again",start.bind(d,index),true),goals,ui.button("Back",ui.revisit_mithila)]:
 		b.custom_minimum_size.y=106.
 		group.add_child(b)
 	ui.initial_focus.grab_focus()

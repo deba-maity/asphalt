@@ -154,9 +154,11 @@ static func finish(d) -> void:
 		box.add_child(ui.label("Your journey is saved where you left it.",21,ui.MUTE))
 	else:
 		box.add_child(ui.label(goal,21,ui.CREAM))
-		box.add_child(ui.label(("Goal reached" if result.met else "Try again")+"   ·   "+result.note,21,ui.GOLD))
+		var scores:String=d.trials.record(d,id+"/"+str(step),result.met)
+		box.add_child(ui.label(("Goal reached" if result.met else "Try again")+"   ·   "+result.note+scores,20,ui.GOLD))
 	clickable(ui,box,"Play again",play.bind(d,page,id,step,goal),true)
 	if goal.is_empty():clickable(ui,box,"More moments here",menu.bind(d,page,id))
+	elif d.trials.browsing:clickable(ui,box,"All practice goals",d.trials.open.bind(d,d.trials.pending_only))
 	else:clickable(ui,box,"Practice goals",PRACTICE.open.bind(d,page))
 	clickable(ui,box,"Back to chapter",d.BEYOND.open.bind(d,page))
 	clickable(ui,box,"Return to title",d.show_menu)

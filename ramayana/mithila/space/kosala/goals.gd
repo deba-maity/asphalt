@@ -159,11 +159,13 @@ func observe(w) -> bool:
 	box.add_child(ui.label("GOAL MET" if clean else "GOAL MISSED",22,ui.GOLD))
 	box.add_child(ui.label(row[2],43,ui.CREAM,true))
 	box.add_child(ui.label(row[3],23,ui.CREAM))
-	var result=ui.label(target_text if clean else "You finished the encounter. Try the goal again.",21,ui.MUTE)
+	var score_text:String=d.trials.record(d,key,clean)
+	var result=ui.label((target_text if clean else "Goal missed")+score_text,21,ui.MUTE)
 	result.name="GoalResult"
 	result.set_meta("achieved",clean)
 	box.add_child(result)
-	for button:Button in [ui.button("Try again",start.bind(d,key),true),ui.button("Optional goals",open.bind(d,forest)),ui.button("Return to Revisit",back_to_places.bind(d,forest))]:
+	var goals:Button=ui.button("All practice goals",d.trials.open.bind(d,d.trials.pending_only)) if d.trials.browsing else ui.button("Optional goals",open.bind(d,forest))
+	for button:Button in [ui.button("Try again",start.bind(d,key),true),goals,ui.button("Return to Revisit",back_to_places.bind(d,forest))]:
 		button.custom_minimum_size.y=88.
 		box.add_child(button)
 	ui.initial_focus.grab_focus()
