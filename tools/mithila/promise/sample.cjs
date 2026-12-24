@@ -18,6 +18,10 @@ if(quota&&(!campaign||!normal||!process.argv.includes('--compact')||opt('url')||
 if(bookmark&&(!campaign||!normal||!process.argv.includes('--compact')||opt('url')||opt('start'))){
  throw Error('--bookmark needs a local --normal --campaign --compact build');
 }
+const transferFiles=opt('transfers');
+if(transferFiles&&(!campaign||normal||!process.argv.includes('--compact')||opt('url')||opt('start')||!/^[-a-z0-9]+$/i.test(transferFiles))){
+ throw Error('--transfers requires a local compact campaign and a test folder under tools/cache/dec24');
+}
 const recovery=opt('recovery');
 if(recovery&&(!['offline','changed','resume'].includes(recovery)||normal||opt('url')||!process.argv.includes('--touch')||!process.argv.includes('--compact'))){
  throw Error('--recovery=offline, changed or resume requires a local --compact --touch run');
@@ -150,6 +154,11 @@ const server=http.createServer((req,res)=>{
   });
   await page.goto(opt('url','http://127.0.0.1:'+server.address().port+'/'));
   log('Page type '+await page.evaluate(()=>typeof window.mithilaPack));
+  if(transferFiles){
+   const folder=path.join(root,'tools/cache/dec24',transferFiles);
+   await require('./transfers.cjs')({page,pause,state,button,folder});
+   return;
+  }
   if(quota){
    await require('./first_play.cjs').quota({page});
    return;
