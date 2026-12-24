@@ -381,6 +381,20 @@ func face_threat() -> void:
 	hero.rotation.y=atan2(delta.x,delta.z)
 	view.recenter()
 
+func call_partner() -> void:
+	if ready_to_play and director.mode=="travel":shower.call_partner(self)
+
+func handle(event:InputEvent) -> void:
+	if ready_to_play and phase=="barrage":
+		var key:bool=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_X
+		var pad:bool=event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X
+		if key or pad:
+			guide.input_device(event)
+			call_partner()
+			get_viewport().set_input_as_handled()
+			return
+	super.handle(event)
+
 func choose_lane(which:int) -> void:
 	if phase=="flank" and ready_to_play and interact_lock<=.0:
 		shower.choose(which)

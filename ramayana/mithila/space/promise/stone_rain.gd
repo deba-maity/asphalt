@@ -13,6 +13,10 @@ const STAGES:=[
 	["shoulder","high","low","friend","fan","pair"],
 	["high","fan","cross","friend","fork","skimmer"],
 	["pair","fork","hail","cross","skimmer","curtain"]]
+# Two optional formations. The story keeps its original three crossings.
+const TRIALS:={
+	"partners":["friend","shoulder","fan","friend","high","fork","pair","curtain"],
+	"downpour":["cross","fan","pair","fork","skimmer","hail","cross","curtain"]}
 const SPOTS:=[Vector3(.0,.0,45.11),Vector3(4.79,.0,47.47),Vector3(-4.98,.0,48.31)]
 const NAMES:=["At the ridge","Above the pool","The open flank"]
 const DIRT:=Color("282017")
@@ -64,6 +68,9 @@ class Incoming:
 		node.hide()
 		shadow.hide()
 
+var trial:=""
+var rescued:=0
+var support:=true
 var enabled:=false
 var active:=false
 var stage:=0
@@ -102,7 +109,8 @@ var partner_to:=Vector3.ZERO
 var rain_state:Dictionary={}
 
 func configure(save:Dictionary,current_leg:int,goal:String) -> void:
-	enabled=goal=="" and (current_leg<2 or current_leg==2 and save.has("showers"))
+	trial=goal if TRIALS.has(goal) else ""
+	enabled=not trial.is_empty() or (goal=="" and (current_leg<2 or current_leg==2 and save.has("showers")))
 	if not enabled or current_leg!=2:return
 	rain_state=save.get("showers",{}).duplicate(true)
 	stage=clampi(int(rain_state.get("stage",0)),0,STAGES.size())
@@ -112,6 +120,14 @@ func configure(save:Dictionary,current_leg:int,goal:String) -> void:
 	moving=int(rain_state.get("evaded",0))
 	chipped=int(rain_state.get("sheltered",0))
 	token=clampi(int(rain_state.get("arrow",0)),0,1)
+
+func formation() -> Array:
+	return STAGES[stage] if trial.is_empty() else TRIALS[trial]
+
+func call_partner(w) -> void:
+	if not active or relay==START or token<=0 or helper_flight>=.0:return
+	support=not support
+	w.toast("Lakshmana will cover you." if support else "Lakshmana will hold his arrow.",.92)
 
 func data() -> Dictionary:
 	return {"stage":stage,"side":path,"caught":strikes,"together":companions,"evaded":moving,"sheltered":chipped,"arrow":token}
@@ -160,6 +176,8 @@ func enter(w) -> bool:
 	var anchor:Dictionary=w.current_checkpoint.get("showers",data())
 	stage=int(anchor.stage)
 	path=int(anchor.side)
+	support=trial!="partners"
+	rescued=0
 	strikes=int(anchor.caught)
 	companions=int(anchor.together)
 	moving=int(anchor.evaded)
@@ -224,13 +242,13 @@ func prepare_wave(w) -> void:
 	hit=false
 	helper_spent=false
 	row_broken=0
-	kind=STAGES[stage][wave]
+	kind=formation()[wave]
 	var cautioned:bool=w.foe.position.x*path<=.0
 	tell=(1.143+.198*float(cautioned)+(.254 if wave==0 else .0))*timing(w)
 	duration=(1.26-.077*stage)*timing(w)
 	if kind in ["fork","cross","pair","curtain"]:duration*=1.147
 	if kind=="skimmer":duration*=.817
-	w.battle.protect=kind in ["friend","fork"]
+	w.battle.protect=kind in ["friend","fork","curtain"]
 	if wave==0 or kind in ["friend","pair","curtain","fork"]:w.clearing.sound_step(path)
 	if kind=="friend":w.say("Lakshmana","Over here!",1.174)
 	if kind=="low" or kind=="skimmer":w.clearing.disturb(w.foe.position,.0,1.45)
@@ -370,17 +388,19 @@ func burst(w,p:Incoming,charged:bool,ally:bool) -> void:
 	p.remove()
 	w.clearing.scatter(contact)
 	w.fx("promise-peg",-8.3,1.12)
+	if not ally and p.to_friend:rescued+=1
 	if ally:companions+=1
 	else:strikes+=1
 	if charged:
 		for pebble in stones:
 			if pebble.active and pebble.pos.distance_squared_to(contact)<4.315:
+				if pebble.to_friend:rescued+=1
 				pebble.remove()
 				strikes+=1
 				row_broken+=1
 	if not ally and p.to_friend:
 		token=1
-		w.toast("Lakshmana has your back on the next throw.",1.732)
+		w.toast("Lakshmana has your back on the next throw." if support else "Call Lakshmana when you need cover.",1.732)
 	elif row_broken>0:w.toast("Your shot broke through the cluster.",1.32)
 
 func answer(w,mark:Vector3) -> void:
@@ -390,7 +410,7 @@ func answer(w,mark:Vector3) -> void:
 
 func brother_shot(w,dt:float) -> void:
 	if helper_flight<.0:
-		if token==0 or age<.24 or helper_spent:return
+		if not support or token==0 or age<.24 or helper_spent:return
 		for p in stones:
 			if not danger(w,p) or p.to_friend or (p==player_target and w.flight.lifetime>.0):continue
 			helper_origin=w.brother.palm(false)
@@ -404,6 +424,7 @@ func brother_shot(w,dt:float) -> void:
 			helper_target=p
 			helper_spent=true
 			token=0
+			support=trial!="partners"
 			helper.show()
 			w.fx("loose",-12.,1.29)
 			break
@@ -480,7 +501,13 @@ func wave_done(w) -> void:
 	if not hit:rank+=1
 	else:rank=0
 	wave+=1
-	if wave>=STAGES[stage].size():
+	if wave>=formation().size():
+		if not trial.is_empty():
+			clear()
+			w.cancel_draw()
+			w.flight.clear()
+			w.battle.set_phase("trial_end")
+			return
 		stage+=1
 		w.checkpoint_pos=w.at() if w.field.clear_floor(w.at()) else Vector2(.0,66.)
 		w.checkpoint()
@@ -495,7 +522,7 @@ func wave_done(w) -> void:
 	from=w.foe.position
 	var sign_x:=1. if (wave+stage)%2==0 else -1.
 	next_point=location(w,stage)+Vector3(sign_x*1.931,.0,.415*sin(wave*1.371))
-	partner_to=hold_position(stage,float(wave)/STAGES[stage].size())
+	partner_to=hold_position(stage,float(wave)/formation().size())
 	delay=.57 if not hit else 1.23
 	age=.0
 	relay=STEP
@@ -519,7 +546,10 @@ func tick(w,dt:float) -> void:
 		if not alive and w.flight.lifetime<.0 and helper_flight<.0:wave_done(w)
 
 func hint() -> String:
+	if relay==START and trial=="partners":return "Pick a bank. Protect Lakshmana, then call him to cover you."
+	if relay==START and trial=="downpour":return "Pick a bank. Protect both brothers for eight throws."
 	if relay==START:return "Send Lakshmana left or right. The nearer bank gives him a covering shot."
+	if relay==STEP and not support and token>0:return "Call for cover to let Lakshmana take the next shot."
 	if relay==STEP:return "Change position before the next throw."
 	match kind:
 		"low","skimmer":return "Ankle height. Jump or shoot the low stone."
@@ -536,11 +566,15 @@ func cues(w,g) -> void:
 	var wide:=minf(w.size.x-686.,387.)
 	if wide>110.:
 		g.strip(Rect2(x-wide*.5,25.,wide,74.))
-		g.text_ink(NAMES[stage]+"    ·    %d / 6"%[mini(wave+1,6)],Vector2(x,55.),19,g.CREAM,wide-12.,true)
+		var total:=formation().size()
+		var title:String=NAMES[stage]+"    ·    %d / %d"%[mini(wave+1,total),total]
+		if not trial.is_empty():title=w.director.mithila_goal.tally(w)
+		g.text_ink(title,Vector2(x,55.),19,g.CREAM,wide-12.,true)
 		var y:=78.
-		for i in 6:
-			var start:=Vector2(x-106.+i*36.,y)
-			g.draw_line(start,start+Vector2(29.,.0),g.MINT if i<wave else g.MUTED,4.)
+		var step:=216./total
+		for i in total:
+			var start:=Vector2(x-106.+i*step,y)
+			g.draw_line(start,start+Vector2(step-7.,.0),g.MINT if i<wave else g.MUTED,4.)
 		if token>0:g.diamond(Vector2(x+126.,y),7.,g.GOLD)
 	if relay==START:
 		for i in [-1,1]:

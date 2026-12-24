@@ -9,6 +9,7 @@ var leap_btn:Button
 var focus_btn:Button
 var cancel_btn:Button
 var aid:Button
+var support_btn:Button
 
 func build(journey) -> void:
 	walk=journey
@@ -26,6 +27,7 @@ func build(journey) -> void:
 	cancel_btn=btn("Lower",walk.aim_cancel)
 	focus_btn=btn("Focus",walk.toggle_focus)
 	aid=btn("Longer warning",change_assist)
+	support_btn=btn("Call for cover",walk.call_partner)
 	for side in [-1,0,1]:
 		lanes.append(btn(["Left","Centre","Right"][side+1],blind_shot.bind(side)))
 	refresh()
@@ -81,6 +83,9 @@ func refresh() -> void:
 	var blind:bool=walk.phase=="exposed" and walk.leg==3
 	var offer:bool=ready and walk.leg in [1,2,3,4] and walk.phase in ["guard","escort","recover","down","flank"]
 	set_btn(aid,25.,130.,250.,h,offer,aid_label(walk.battle.patient))
+	var support_label:="Hold fire" if walk.shower.support else "Call for cover"
+	if not walk.touch:support_label+="   [X]"
+	set_btn(support_btn,25.,130.,245.,h,ready and walk.phase=="barrage" and walk.shower.token>0 and walk.shower.helper_flight<.0,support_label)
 	var show_action:bool=ready and walk.phase in ["string","flight","guard","charge","exposed","down","return","grant","invoke","outbound"] and not blind
 	if walk.phase=="barrage":show_action=ready and walk.shower.relay==walk.shower.AIR
 	var e:="" if walk.touch else "   [E]"
@@ -232,7 +237,7 @@ func opening() -> bool:
 
 func goal_panel() -> void:
 	var attempt=walk.director.mithila_goal
-	if attempt.active.is_empty():return
+	if attempt.active.is_empty() or walk.shower.active:return
 	var text:String=attempt.tally(walk)
 	var span:=minf(size.x-799.,344.)
 	if span<274.:return

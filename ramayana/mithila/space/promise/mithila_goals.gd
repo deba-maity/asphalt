@@ -6,7 +6,9 @@ const CARDS:=[
 	["stones","tataka","Break every stone","Intercept every throw aimed at either brother."],
 	["tree","tataka","Out of cover","Let the tree stop a throw, then evade another."],
 	["five","siddhashrama","Five arrows","Evade the spear. Clear the sky in five shots."],
-	["spear","siddhashrama","Stand your ground","Break the spear and both stones in one defence."]]
+	["spear","siddhashrama","Stand your ground","Break the spear and both stones in one defence."],
+	["partners","tataka","Cover each other","Save Lakshmana twice. Call him to cover you twice."],
+	["downpour","tataka","Through the storm","Survive eight volleys without either brother being hit."]]
 var active:=""
 var completed:=""
 var success:=false
@@ -29,6 +31,11 @@ func start(d,index:int) -> void:
 		d.route_data.x=5.26 if active=="tree" else -2.13
 		d.route_data.z=68.29
 		d.route_data.side=-1 if active=="tree" else 1
+		if active in ["partners","downpour"]:
+			d.route_data.leg=2
+			d.route_data.x=-1.81
+			d.route_data.z=64.74
+			d.route_data.showers={"stage":1 if active=="partners" else 2}
 	d.played_seconds=.0
 	d.directed_seconds=.0
 	d.start_at(card[1],false,0)
@@ -48,10 +55,10 @@ func panel(ui) -> void:
 		var card:Array=CARDS[n]
 		if not d.visited(card[1]):continue
 		var x:=72.+float(count%2)*577.
-		var y:=220.+floorf(count*.5)*157.
+		var y:=188.+floorf(count*.5)*119.
 		var group:VBoxContainer=ui.stack(x,y,539.)
 		var b:Button=ui.button(card[2],start.bind(d,n))
-		b.custom_minimum_size.y=106.
+		b.custom_minimum_size.y=88.
 		group.add_child(b)
 		group.add_child(ui.label(card[3],19,ui.CREAM))
 		count+=1
@@ -61,6 +68,8 @@ func panel(ui) -> void:
 
 func tally(w) -> String:
 	match active:
+		"partners":return "Saved    %d / 2      Cover    %d / 2"%[mini(w.shower.rescued,2),mini(w.shower.companions,2)]
+		"downpour":return "Volleys    %d / 8     Hits    %d"%[w.shower.wave,w.battle.counters.hits]
 		"stones":
 			var c:Dictionary=w.battle.counters
 			return "Stones intercepted    %d / %d"%[c.intercepts,c.throws]
@@ -75,7 +84,12 @@ func tally(w) -> String:
 
 func score(w) -> void:
 	var c:Dictionary=w.battle.counters if w.area=="tataka" else w.counters
-	if w.area=="tataka":
+	if active in ["partners","downpour"]:
+		var s=w.shower
+		result="%d saved    ·    %d covering shots"%[s.rescued,s.companions]
+		report="%d volleys    ·    %d hits    ·    %d stones broken"%[s.wave,c.hits,s.strikes]
+		success=s.wave==8 and (s.rescued>=2 and s.companions>=2 if active=="partners" else c.hits==0)
+	elif w.area=="tataka":
 		var count:int=c.throws
 		result="%d of %d throws intercepted"%[c.intercepts,count]
 		report="%d blocked by the tree    ·    %d evaded    ·    %d hits"%[c.blocks,c.dodges,c.hits]

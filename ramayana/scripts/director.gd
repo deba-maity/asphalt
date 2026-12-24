@@ -494,7 +494,7 @@ func _process(delta: float) -> void:
 			resources.prepare_mounted()
 		else:resources.pump(not walk.ready_to_play)
 		walk.tick(minf(.099,delta))
-		if mithila_goal.active!="" and is_instance_valid(walk) and walk.ready_to_play and walk.leg>=5:
+		if mithila_goal.active!="" and is_instance_valid(walk) and walk.ready_to_play and (walk.leg>=5 or walk.phase=="trial_end"):
 			mithila_goal.finish(self)
 		return
 	if not resources.pending.is_empty() or loading_allowed: resources.pump(loading_allowed)
