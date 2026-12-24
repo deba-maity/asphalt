@@ -9,7 +9,7 @@ from check_routes import check_routes
 from saver import alternatives, partition_craft, partition_styles
 
 
-def check(target, released=None, manifest_path=None):
+def check(target, released=None, manifest_path=None, prepared=None):
     released=released or ROOT/'exports/ramayana-stream'
     manifest_path=manifest_path or ROOT/'tools/cache/promise-public-files-compact.json'
     names=json.loads(manifest_path.read_text())
@@ -43,7 +43,7 @@ def check(target, released=None, manifest_path=None):
 
     raw=(released/'index.pck').read_bytes()
     original=parse(raw)
-    prepared=manifest_path.parent/'mithila-stream/saver'
+    prepared=prepared or manifest_path.parent/'mithila-stream/saver'
     has_saver=any('saver' in part for part in manifest.values())
     if has_saver:
         partition_craft(original,prepared,raw)
@@ -166,6 +166,11 @@ def check(target, released=None, manifest_path=None):
 
 
 if __name__=='__main__':
+    if sys.argv[1:]==['--campaign']:
+        area=ROOT/'tools/cache/dec24/stream'
+        public=ROOT/'exports/Dec24/Campaign/Stream'
+        check(public,area/'export',area/'manifest.json',area/'saver')
+        sys.exit(0)
     local=ROOT/'exports/ramayana-pages-compact'
     target=Path(sys.argv[1]) if len(sys.argv)>1 else local
     observed=check(target)

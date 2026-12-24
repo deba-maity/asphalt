@@ -20,10 +20,16 @@ from saver import alternatives, partition_craft, partition_styles
 
 HERE = Path(__file__).resolve().parent
 BASE = HERE.parents[2]
-COMPACT = '--compact' in sys.argv
+CAMPAIGN = '--campaign' in sys.argv
+COMPACT = CAMPAIGN or '--compact' in sys.argv
 SUFFIX = '-compact' if COMPACT else ''
 ROOT = BASE / ('exports/ramayana-stream' if COMPACT else 'exports/ramayana-web-mithila')
 OUT = BASE / ('exports/ramayana-pages'+SUFFIX)
+PREPARED = BASE / 'tools/cache/mithila-stream/saver'
+if CAMPAIGN:
+    ROOT = BASE / 'tools/cache/dec24/stream/export'
+    OUT = BASE / 'exports/Dec24/Campaign/Stream'
+    PREPARED = ROOT.parent / 'saver'
 ART = BASE / 'ramayana/mithila/art'
 CONFIG = re.compile(r'const GODOT_CONFIG = (.*?);')
 ROAD = """
@@ -51,7 +57,7 @@ chapter-goldwork-normal.webp
 SHARED_SCRIPT = {
     'kosala': {'catalog', 'atlas', 'visits', 'goals', 'column', 'family', 'grip', 'pin', 'finery', 'trail'},
     'dandaka': {'catalog', 'visits', 'carving'},
-    'borrowed': {'catalog', 'contents'},
+    'borrowed': {'catalog', 'contents', 'recollections', 'practice'},
 }
 
 def where(path):
@@ -138,7 +144,7 @@ def build_pack(header, files, mobile):
 
 def split(raw):
     records=parse(raw)
-    prepared=BASE/'tools/cache/mithila-stream/saver'
+    prepared=PREPARED
     if SUFFIX=='-compact':
         partition_craft(records,prepared,raw)
         partition_styles(records,prepared,raw)
@@ -258,7 +264,8 @@ def release():
     (OUT/'index.html').write_text(html,encoding='utf8',newline='\n')
     exact={'index.html','index.js','title.webp','index.audio.worklet.js','index.audio.position.worklet.js','index.apple-touch-icon.png','index.icon.png'}
     exact.update(p['file'] for p in published(config))
-    ledger = BASE/('tools/cache/promise-public-files'+SUFFIX+'.json')
+    ledger = (ROOT.parent/'manifest.json' if CAMPAIGN
+              else BASE/('tools/cache/promise-public-files'+SUFFIX+'.json'))
     ledger.parent.mkdir(parents=True,exist_ok=True)
     ledger.write_text(json.dumps(sorted(exact),indent=2))
     retire_packs(previous,exact)
