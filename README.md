@@ -1,15 +1,20 @@
 # Ramayana · The Bow and the Bough
 
-[Play Chapters I and II in your browser](https://deba-maity.github.io/asphalt/ramayana/) or launch `Play-Mithila.cmd` on Windows. The game opens on a choice of chapters. Each has its own checkpoint. Smooth at 30 FPS is the default.
+The [Windows campaign](Play-Mithila.cmd) on this branch spans ten chapters. Each chapter has its own checkpoint. **Journey map** shows where you are in the story.
 
-- **Begin in Mithila** follows Rama and Lakshmana to Janaka’s court, the bow trial and the wedding. At the end, choose **Continue to Ayodhya**.
-- **Chapter II · Ayodhya** starts on the eve of the coronation. Follow the family into exile and return as Bharata. The chapter runs through the regency at Nandigrama. Select **Revisit a place** to explore an unlocked location without replacing your checkpoint.
+- **I · Mithila** follows Rama and Lakshmana through Tataka’s forest, the defence of Siddhashrama, Janaka’s court, the bow trial and the wedding.
+- **II · Ayodhya** follows the family into exile and returns with Bharata to the regency at Nandigrama.
+- **III · Dandaka** covers the encounter with Viradha, life at Panchavati and the battle against Khara.
+- **IV–VII** follow the golden deer, the brothers’ search, the alliance at Kishkindha and Hanuman’s journey to Sita.
+- **VIII–X** cover the crossing to Lanka, the siege, the last battle and the return to Ayodhya.
+
+**Practice** lists goals from places you have unlocked. Results stay on the device. In Chapters IV–X, **Replay a moment** reopens a completed scene or encounter with the choices you made on the way in. Your campaign checkpoint stays in place.
 
 [Chapter II guide, story sources and tests](docs/ayodhya.md) · [Chapter I controls and build](docs/mithila-chapter-one.md) · [Supporting cast](docs/mithila-households.md) · [Campaign plan](docs/ramayana-campaign-plan.md)
 
-The latest local build also offers **Begin with Tataka**. This starts a new Chapter I save in the forest. Use **Continue** to keep an existing checkpoint. See the [controls and test route](docs/ramayana-gameplay-handoff.md), [Sita’s wedding rehearsal](docs/mithila-sita.md) and [screen study and next steps](docs/ramayana-screen-study.md).
+See the [controls and test route](docs/ramayana-gameplay-handoff.md), [Sita’s wedding rehearsal](docs/mithila-sita.md) and [screen study and next steps](docs/ramayana-screen-study.md).
 
-This branch contains the game source and the tools for building it. The browser release is under `ramayana/` on the `gh-pages` branch. Download links under `exports/` in the notes refer to files in the local workspace.
+This branch contains the game source and the tools for building it. The [published browser version](https://deba-maity.github.io/asphalt/ramayana/) has a separate release history under `ramayana/` on the `gh-pages` branch. Download links under `exports/` in the notes refer to files in the local workspace.
 
 ## Earlier builds
 
@@ -17,9 +22,9 @@ This branch contains the game source and the tools for building it. The browser 
 
 Earlier campaign footage and laptop measurements are available in the [Chapters 1–3 animation notes](docs/chapter-animation.md).
 
-This branch contains a new Godot game in `ramayana/`. The playable campaign starts on the road to Mithila, follows the exile to Panchavati and ends with Jatayu’s testimony. The title screen also opens the golden deer fragment or a separate Hanuman rooftop trial.
+The earlier Godot campaign starts on the road to Mithila, follows the exile to Panchavati and ends with Jatayu’s testimony. The title screen also opens the golden deer fragment or a separate Hanuman rooftop trial.
 
-The local Windows build is `exports/Ramayana/Ramayana.exe`. The signed local-test Android package is `exports/Ramayana-Android/Ramayana.apk`. The default display profile is Smooth at 30 FPS. Graphics quality and the 30 or 60 FPS cap can be changed independently under **Display and sound**.
+The earlier Windows build is `exports/Ramayana/Ramayana.exe`. The signed local-test Android package is `exports/Ramayana-Android/Ramayana.apk`. The default display profile is Smooth at 30 FPS. Graphics quality and the 30 or 60 FPS cap can be changed independently under **Display and sound**.
 
 [Play guide](docs/ramayana.md) · [Laptop and Android test results](docs/ramayana-session.md)
 

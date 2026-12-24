@@ -19,4 +19,22 @@ After rebuilding the compact web export, repeat the keyboard route in headless C
 
 The browser fixture’s ordinary `window.ramayanaInputState` reports `scene`, `ready`, `leg`, `part` and seconds in `time`. After the opening throw, fire at `flight` around 0.2 s and at `exposed` after 0.4 s. During leg 3, the sign of `target[0]` gives the echo lane. Fire at `charge` after 1 s. Walk toward `target` in `lesson`. Recall at `outbound` around 0.6 s. The expected finish is `scene == "road"` with `film_ready` and checkpoint `road`.
 
-The [gameplay review](ramayana-gameplay-review.md) predates playable Dandaka. This pass covers Tataka and the recall lesson. The new dialogue is captioned, with existing music, directional cues and effects. The six-day rite is still summarized. The next playable gap is the defence of Siddhashrama. Test encounter readability and first-clear time on a phone before making this the default. Then route Chapter I’s fresh start through `begin_with_tataka()`, retain the direct road replay, and update the road-first QA scripts to select it.
+## Campaign update, 24 December
+
+The [gameplay review](ramayana-gameplay-review.md) predates the playable defence of Siddhashrama and the later chapters. The campaign now reaches the coronation in Chapter X. The Windows and Web campaign builds share the same gameplay scripts.
+
+### Encounters to try
+
+- **I** · In the two eight-volley Tataka challenges, use **Call for cover** or X to ask Lakshmana for a shot. Watch which brother the next stone is heading for. **Cover each other** requires each brother to save the other twice.
+- **II** · On the ride back to Ayodhya, the dyer and miller will wait by the road. Give them room to cross or keep going. On a new visit to Chapter X, the homecoming remembers who crossed.
+- **III** · In **Crossfire**, use a sidestep and a roll across four volleys. **Khara on foot** carries Rama’s health from the mace to the falling tree to the final charge. Break the mace in three shots, split the tree in two, then make room for Indra’s arrow.
+- **IV** · If Sita identified the bowstring at the cave, **Listen** becomes available at the second cry. Wait for the ring to fill to help Lakshmana trace the echo. Calling back immediately also continues the story.
+- **VIII–X** · Escort people past the timber carriers, take Angada through the palace, rescue fighters between Kumbhakarna’s blows, and fight from the bank and Matali’s chariot. Rama’s final release is under player control.
+
+### Replaying an encounter
+
+In Chapters IV–X the game records the entrance to each newly completed moment. Older saves retain their place. Only moments with recorded entrances can be replayed. **Next moment** uses the next available entrance from the same chapter. An alternate choice during a replay stays in that replay.
+
+**Practice** counts attempts, clears and the current streak separately from the story. **Still to clear** filters out goals you have already beaten. **Next uncleared goal** goes to another unlocked challenge and skips the current one. Practice scores stay local when you transfer a journey. An older score shared by the two spear challenges remains in local storage. Each challenge now starts its own counter.
+
+The focused checks in [check.ps1](../tools/mithila/borrowed/check.ps1) exercise encounters, retries, replay and save isolation. These checks use separate test profiles. They do not establish first-clear times, real phone performance or a continuous playthrough of the entire campaign.
