@@ -115,7 +115,7 @@ func restart_phase() -> void:
 		0:
 			set_part("approach")
 			say("Vishvamitra","We have come to Gautama’s hermitage. Ahalya has waited here alone.",6.64)
-		1:welcome()
+		1:greet_travellers()
 		2:water()
 		3:linger()
 
@@ -135,7 +135,7 @@ func note() -> String:
 		"linger":return "Stay for Gautama’s return, or continue to Mithila."
 	return ""
 
-func welcome() -> void:
+func greet_travellers() -> void:
 	change("welcome",1)
 	hostess.show()
 	say("Lakshmana","Brother, there she is.",2.94)
@@ -183,7 +183,7 @@ func finish() -> void:
 
 func perform(dt:float) -> void:
 	if phase in ["reveal","respect","sky","reunion"]:director.directed_seconds+=dt
-	if phase=="reveal" and age>=1.46:welcome()
+	if phase=="reveal" and age>=1.46:greet_travellers()
 	elif phase=="respect" and age>=3.68:water()
 	elif phase=="reflection" or phase=="sky":
 		look_time+=dt
