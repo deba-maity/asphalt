@@ -213,7 +213,7 @@ func retry(label:String) -> void:
 func finish() -> void:
 	if ending:return
 	ending=true
-	w.chosen[key+"_result"]={"arrows":arrow_count,"retries":retries,"guards":count}
+	w.chosen[key+"_result"]={"arrows":arrow_count,"retries":retries,"guards":count,"misses":misses}
 	w.tasks.complete()
 
 func tick(dt:float,axis:Vector2) -> void:

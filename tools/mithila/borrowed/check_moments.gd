@@ -28,6 +28,7 @@ func main() -> void:
 	d.route_data={"area":"wallwatch","leg":25,"x":0.,"z":-12.,"choices":{"viii_gates":["west","east"],"viii_approach":"east"},"solved":{"visits":visits,"history":[]}}
 	d.start_at("wallwatch",true,0)
 	var before:={}
+	var goal:=("--practice" in args)
 	var replay:=false
 	var clicked:=false
 	var retried:=false
@@ -37,9 +38,13 @@ func main() -> void:
 			await process_frame
 			var left:bool=d.profile.books==before
 			if not replay or not left or not retried:break
-			if not push_key("More moments here"):break
+			var complete:=false
+			for item in d.hud.safe.find_children("*","Label",true,false):
+				if item.text.begins_with("Goal reached"):complete=true
+			if goal and not complete:break
+			if not push_key("Practice goals" if goal else "More moments here"):break
 			await process_frame
-			if not push_key("Choose another place"):break
+			if not push_key("Back to moments" if goal else "Choose another place"):break
 			await process_frame
 			if not push_key("Back to chapter"):break
 			await process_frame
@@ -55,7 +60,7 @@ func main() -> void:
 				if not d.campaign_save or w.chosen.get("viii_clear","")!="west":
 					print("FAIL resume chosen ",w.chosen," campaign ",d.campaign_save)
 					break
-				print("PASS independent moment replay, retry, export and resume")
+				print("PASS ", "practice" if goal else "replay", ", retry, journey export and campaign resume")
 				await d.quit_game()
 				return
 			if replay:break
@@ -70,9 +75,9 @@ func main() -> void:
 			await process_frame
 			if not push_key("Replay a moment"):break
 			await process_frame
-			if not push_key("The four gates"):break
+			if not push_key("Practice goals" if goal else "The four gates"):break
 			await process_frame
-			if not push_key("Play    ·    The potter"):break
+			if not push_key("The potter" if goal else "Play    ·    The potter"):break
 			replay=true
 			continue
 		if w.tasks.mode!="embassy_safewalk":
@@ -81,11 +86,17 @@ func main() -> void:
 		var a=w.tasks.driver
 		if replay and not retried and a.number==1:
 			retried=true
-			d.enter("wallwatch")
+			d.pause_game()
+			d.retry()
 			continue
 		if w.interact_lock>.0:continue
 		if a.state=="road":a.point(w.size*Vector2(.72 if replay else .24,.704))
-		elif a.state=="wait" and a.clear or a.state=="shelter":w.action()
+		elif a.state=="wait" and replay and a.number==1 and a.road=="east":
+			w.test_move=true
+			w.manual_move=Vector2.LEFT
+		else:
+			w.manual_move=Vector2.ZERO
+			if a.state=="wait" and a.clear or a.state=="shelter":w.action()
 		if i%14==0:await process_frame
 	print("FAIL replay ",replay," ",retried," ",clicked," ",d.mode," ",d.route_data)
 	await d.quit_game(2)

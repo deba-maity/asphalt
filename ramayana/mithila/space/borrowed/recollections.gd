@@ -1,4 +1,5 @@
 extends RefCounted
+const PRACTICE=preload("res://mithila/space/borrowed/practice.gd")
 
 # An encounter is replayed from its own entrance, never from the player's
 # latest choices. Only store differences from the first visit to the place.
@@ -27,6 +28,8 @@ static func record(w,entry:Dictionary) -> void:
 	if entry.is_empty() or not w.director.campaign_save:return
 	var visit:Dictionary=w.solved_here.visits.get(w.area,{})
 	if visit.is_empty():return
+	var score:=PRACTICE.result(w.target.task,w.chosen)
+	if not score.is_empty():entry.practice=score
 	if not visit.has("moments"):visit.moments={}
 	visit.moments[str(entry.step)]=entry
 
@@ -55,9 +58,10 @@ static func snapshot(d,page:int,id:String,step:int) -> Dictionary:
 	return {"area":id,"leg":step,"choices":choices,"x":point.x,"z":point.y,
 		"heading":entry.heading,"moment":entry.title,"solved":{"history":history.slice(0,int(entry.index)).duplicate(true)}}
 
-static func play(d,page:int,id:String,step:int) -> void:
+static func play(d,page:int,id:String,step:int,goal:="") -> void:
 	var entry:=snapshot(d,page,id,step)
 	if entry.is_empty():return
+	if not goal.is_empty():entry.practice=goal
 	d.route_data=entry
 	d.played_seconds=.0
 	d.directed_seconds=.0
@@ -110,6 +114,8 @@ static func menu(d,page:int,id:="") -> void:
 	column.add_theme_constant_override("separation",8)
 	frame.add_child(column)
 	if id.is_empty():
+		if not PRACTICE.available(d,page).is_empty():
+			clickable(ui,left,"Practice goals",PRACTICE.open.bind(d,page))
 		for place in places:
 			var label:String=d.BEYOND.NAMES[d.BEYOND.AREAS.find(place)]
 			clickable(ui,column,label+"   ·   "+str(visits[place].moments.size()),menu.bind(d,page,place))
@@ -130,6 +136,9 @@ static func finish(d) -> void:
 	var page:int=d.BEYOND.book_index(id)
 	var step:=int(d.route_data.leg)
 	var title:String=d.route_data.moment
+	var goal:String=d.route_data.get("practice","")
+	var result:Dictionary={}
+	if not goal.is_empty():result=PRACTICE.result(d.walk.target.task,d.walk.chosen)
 	d.close_walk()
 	d.audio.finish_line()
 	d.audio.clear_effects()
@@ -141,9 +150,14 @@ static func finish(d) -> void:
 	var box=ui.stack(74,68,741)
 	box.add_child(ui.label("REPLAY COMPLETE",22,ui.GOLD,true))
 	heading(ui,box,title,38)
-	box.add_child(ui.label("Your journey is saved where you left it.",21,ui.MUTE))
-	clickable(ui,box,"Play again",play.bind(d,page,id,step),true)
-	clickable(ui,box,"More moments here",menu.bind(d,page,id))
+	if result.is_empty():
+		box.add_child(ui.label("Your journey is saved where you left it.",21,ui.MUTE))
+	else:
+		box.add_child(ui.label(goal,21,ui.CREAM))
+		box.add_child(ui.label(("Goal reached" if result.met else "Try again")+"   ·   "+result.note,21,ui.GOLD))
+	clickable(ui,box,"Play again",play.bind(d,page,id,step,goal),true)
+	if goal.is_empty():clickable(ui,box,"More moments here",menu.bind(d,page,id))
+	else:clickable(ui,box,"Practice goals",PRACTICE.open.bind(d,page))
 	clickable(ui,box,"Back to chapter",d.BEYOND.open.bind(d,page))
 	clickable(ui,box,"Return to title",d.show_menu)
 	ui.initial_focus.grab_focus()
