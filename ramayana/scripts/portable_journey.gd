@@ -169,7 +169,7 @@ func read_file(name:String) -> String:
 func store_previous(profile,txt:String) -> bool:
 	if OS.has_feature("web"):
 		var key:=JSON.stringify(profile.storage_key()+"/before-import")
-		return JavaScriptBridge.eval("try { localStorage.setItem("+key+","+JSON.stringify(txt)+"); true } catch (_) { false }",true)==true
+		return bool(JavaScriptBridge.eval("try { localStorage.setItem("+key+","+JSON.stringify(txt)+"); 1 } catch (_) { 0 }",true))
 	var name:String=profile.path+".before-import"
 	var staging:=name+".new"
 	var f:=FileAccess.open(staging,FileAccess.WRITE)

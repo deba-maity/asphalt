@@ -132,3 +132,68 @@ module.exports.bookmark=async({page,touch})=>{
   assert.ok(result.packs>0&&result.packs<=bytes+1,'Incorrect resumed area download estimate');
   console.log('PASS Chapter IX resumed at drumsbelow, I and X preserved, downloaded',result.packs,'bytes');
 };
+
+// Simulate a browser with space for the old local value but no room
+// to replace it. Wait for a real, durable IndexedDB checkpoint, then
+// reopen the game in another chapter with ordinary storage restored.
+module.exports.quota=async({page})=>{
+  const key='org.bowandbough.ramayana/mithila.cfg';
+  await page.evaluate(key=>{
+    localStorage.setItem(key,'[journey]\nscene=""\n');
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(this===localStorage&&k===key){
+        window.blockedWrites=(window.blockedWrites||0)+1;
+        throw new DOMException('Full','QuotaExceededError');
+      }
+      return write.apply(this,arguments);
+    };
+  },key);
+  const play=async (chapter,area)=>{
+    await page.locator('#saver').setChecked(true);
+    await page.locator('#play-'+chapter).click();
+    await page.waitForFunction(id=>performance.getEntriesByName('ramayana:presented:'+id).length>0,area,{timeout:240000});
+  };
+  await play('mithila','tataka');
+  assert.ok(await page.evaluate(()=>window.blockedWrites>0));
+  const onDisk=()=>page.evaluate(async()=>{
+    const databases=await indexedDB.databases();
+    const {name}=databases.find(db=>db.name==='/userfs')||{};
+    if(!name)return 'No user files in '+JSON.stringify(databases);
+    return new Promise(resolve=>{
+      const req=indexedDB.open(name);
+      req.onerror=()=>resolve('No database');
+      req.onsuccess=()=>{
+        const db=req.result;
+        const storage=db.transaction('FILE_DATA').objectStore('FILE_DATA');
+        const keys=storage.getAllKeys();
+        keys.onsuccess=()=>{
+          const name=keys.result.find(k=>k.endsWith('/mithila.cfg'));
+          if(!name)return resolve('Pending '+JSON.stringify(keys.result));
+          const read=storage.get(name);
+          read.onsuccess=()=>{
+            const disk=new TextDecoder().decode(read.result.contents);
+            resolve(disk.match(/^(scene|recent|revision)=.*$/gm)?.join(' ')||'Empty data');
+          };
+          read.onerror=()=>resolve('Unreadable');
+        };
+        keys.onerror=()=>resolve('Unreadable');
+        db.close();
+      };
+    });
+  });
+  let snapshot=await onDisk();
+  for(let i=0;i<60&&!snapshot.includes('scene="tataka"');i++){
+    await page.waitForTimeout(500);
+    snapshot=await onDisk();
+  }
+  assert.match(snapshot,/scene="tataka"/);
+  console.log('Verified on disk after local storage rejected the write',snapshot);
+  await page.reload();
+  await play('kosala','ayodhya');
+  const updated=await page.evaluate(key=>localStorage.getItem(key),key);
+  console.log('Restored values',updated.match(/^(scene|recent|revision)=.*$/gm)?.join(' '));
+  assert.match(updated,/recent="ayodhya"/);
+  assert.ok(updated.includes('scene="tataka"'),'Old local data overwrote a newer checkpoint on disk');
+  console.log('PASS restored the fallback save, then wrote both chapters to local storage');
+};

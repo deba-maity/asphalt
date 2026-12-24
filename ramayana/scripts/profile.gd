@@ -35,6 +35,29 @@ var mithila_visits: Dictionary={}
 var last_error := ""
 signal storage_status(message:String)
 var warning:=""
+var local_write:=false
+
+static func revision(data:ConfigFile) -> int:
+	var value=data.get_value("storage","revision",0)
+	return value if value is int and value>=0 else 0
+
+func load_checkpoint() -> ConfigFile:
+	# A quota error can leave an older, perfectly readable web copy
+	# alongside a newer IndexedDB file. Never mix fields from two saves.
+	var disk:=ConfigFile.new()
+	for candidate in [path,path+".bak"]:
+		if not FileAccess.file_exists(candidate):continue
+		if disk.load(candidate)==OK and not disk.get_sections().is_empty():break
+		disk=ConfigFile.new()
+	if not OS.has_feature("web"):return disk
+	var text=JavaScriptBridge.eval("try { localStorage.getItem("+JSON.stringify(storage_key())+") } catch (_) { null }",true)
+	if text is String and not text.is_empty():
+		var browser:=ConfigFile.new()
+		# Legacy saves lack revision numbers. Keep their original priority
+		# and prefer the synchronous copy for a tie.
+		if browser.parse(text)==OK and not browser.get_sections().is_empty() and revision(browser)>=revision(disk):
+			return browser
+	return disk
 
 func restore(testing: bool,mithila_preview: bool=false) -> void:
 	path="user://mithila.cfg" if mithila_preview else PATH
@@ -43,11 +66,7 @@ func restore(testing: bool,mithila_preview: bool=false) -> void:
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--label="): id=arg.get_slice("=",1).validate_filename()
 		path="user://verification-"+id+".cfg"
-	var web_copy=JavaScriptBridge.eval("try { localStorage.getItem("+JSON.stringify(storage_key())+") } catch (_) { null }",true) if OS.has_feature("web") else null
-	var restored: bool=web_copy is String and not web_copy.is_empty() and config.parse(web_copy)==OK
-	if not restored and config.load(path)!=OK:
-		config = ConfigFile.new()
-		config.load(path+".bak")
+	config=load_checkpoint()
 	quality=clampi(int(config.get_value("display","quality",0)),0,MODES.size()-1)
 	fps=60 if config.get_value("display","fps",30)==60 else 30
 	volume=clampf(float(config.get_value("sound","volume",.74)),0.,1.)
@@ -119,10 +138,8 @@ func storage_key() -> String:
 func save() -> bool:
 	var ok:=write_checkpoint()
 	var message:="" if ok else last_error
-	if ok and OS.has_feature("web") and not OS.is_userfs_persistent():
-		var key:=JSON.stringify(storage_key())
-		if JavaScriptBridge.eval("try { !!localStorage.getItem("+key+") } catch (_) { false }",true)!=true:
-			message="Storage is temporary."
+	if ok and OS.has_feature("web") and not local_write and not OS.is_userfs_persistent():
+		message="Storage is temporary."
 	if warning!=message:
 		warning=message
 		storage_status.emit(message)
@@ -148,8 +165,10 @@ func write_checkpoint() -> bool:
 	config.set_value("journey","books_v1",books)
 	# IndexedDB flushes on the browser's schedule. A checkpoint also needs to survive an immediate reload.
 	if OS.has_feature("web"):
-		var persisted=JavaScriptBridge.eval("try { localStorage.setItem("+JSON.stringify(storage_key())+","+JSON.stringify(config.encode_to_text())+"); true } catch (_) { false }",true)
-		if persisted==true:
+		config.set_value("storage","revision",revision(config)+1)
+		var persisted=JavaScriptBridge.eval("try { localStorage.setItem("+JSON.stringify(storage_key())+","+JSON.stringify(config.encode_to_text())+"); 1 } catch (_) { 0 }",true)
+		local_write=bool(persisted)
+		if local_write:
 			last_error=""
 			return true
 	if config.save(path+".new")!=OK:
