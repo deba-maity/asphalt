@@ -14,6 +14,7 @@ var idle_timer:Timer
 var opening_defence:=false
 var opening_trail:=false
 var trail_requested:=false
+var ridge_held:=false
 var data_saver:=false
 
 func bind(owner) -> void:
@@ -71,6 +72,7 @@ func demand(id: String) -> bool:
 	opening_defence=false
 	opening_trail=false
 	trail_requested=false
+	ridge_held=false
 	order.clear()
 	if active and data_saver and id=="tataka" and director.campaign_save:
 		var trail_save:Dictionary=director.route_data
@@ -110,6 +112,10 @@ func demand(id: String) -> bool:
 	elif id=="wedding":title="Beside the sacred fire"
 	elif id=="ford":title="The river crossing"
 	elif id!="road":title="Janaka’s court"
+	show_download(title)
+	return true
+
+func show_download(title:String) -> void:
 	var ui=director.hud
 	ui.loading(title)
 	detail=ui.label("Checking saved files…",19,ui.MUTE)
@@ -117,7 +123,6 @@ func demand(id: String) -> bool:
 	ui.pin(detail,ui.safe,.06,.59,.94,.69)
 	ui.safe.resized.connect(fit_detail)
 	fit_detail()
-	return true
 
 func fit_detail() -> void:
 	var ui=director.hud
@@ -156,6 +161,7 @@ func cancel() -> void:
 	opening_defence=false
 	opening_trail=false
 	trail_requested=false
+	ridge_held=false
 	order.clear()
 	next_scene=""
 	poll_in=.0
@@ -193,7 +199,14 @@ func finish_trail(dt:float) -> bool:
 		if poll_in>.0:return false
 		poll_in=.05
 		var result:=mount(order[0])
-		if result<0:mount_error(result)
+		if result<0:
+			# The opening forest is already playable. Keep this walk alive
+			# while the missing ridge files are retried from the error page.
+			ridge_held=true
+			director.walk.suspend()
+			director.reset_input()
+			director.audio.suspend(true)
+			mount_error(result)
 		if result<=0:return false
 		order.remove_at(0)
 	if not order.is_empty():return false
@@ -238,19 +251,47 @@ func pump(dt: float) -> void:
 	if result==0:return
 	order.remove_at(0)
 	poll_in=0.
-	if order.is_empty():director.enter(next_scene)
+	if order.is_empty():
+		if ridge_held:resume_approach()
+		else:director.enter(next_scene)
+
+func retry() -> void:
+	if not failed or director.mode!="error":return
+	if not ridge_held:
+		director.enter(next_scene)
+		return
+	var names=JavaScriptBridge.eval('window.mithilaRequest("tataka",[])',true)
+	if not names is String:return
+	order=names.split(",",false)
+	failed=false
+	poll_in=.0
+	if order.is_empty():
+		resume_approach()
+		return
+	director.mode="download"
+	show_download("The ridge ahead")
+
+func resume_approach() -> void:
+	ridge_held=false
+	detail=null
+	director.hud.fresh()
+	director.mode="travel"
+	director.walk.resume()
+	director.audio.suspend(not director.focused)
+	director.refresh_budget()
+	if not director.focused:director.pause_game()
 
 func problem(message: String,check_update:=false) -> void:
 	failed=true
 	director.mode="error"
 	var ui=director.hud
 	ui.loading(message)
-	var retry=ui.button("Retry",director.enter.bind(next_scene),true)
-	ui.loading_button(retry,true,-1 if check_update else 0)
+	var retry_button=ui.button("Retry",retry,true)
+	ui.loading_button(retry_button,true,-1 if check_update else 0)
 	if check_update:
 		var refresh=ui.button("Reload page",reload_page)
 		ui.loading_button(refresh,true,1)
-	retry.grab_focus()
+	retry_button.grab_focus()
 
 func reload_page() -> void:
 	if active and failed and director.mode=="error":

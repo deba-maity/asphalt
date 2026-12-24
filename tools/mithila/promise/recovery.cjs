@@ -36,7 +36,12 @@ module.exports=async({page,pause,shot,state,wait,kind})=>{
   try{
     await page.locator('#saver').setChecked(true);
     await page.locator('#play-mithila').click();
-    await wait(()=>window.ramayanaInputState?.mode==='error',125000);
+    // The guard pack is requested only once the brothers start walking.
+    await wait(()=>performance.getEntriesByName('ramayana:presented:tataka').length>0,125000);
+    await page.keyboard.down('w');
+    try{
+      await wait(()=>window.ramayanaInputState?.mode==='error',65000);
+    }finally{await page.keyboard.up('w')}
     await pause(310);
     const stored=await saves();
     const failure=await state();
@@ -53,9 +58,23 @@ module.exports=async({page,pause,shot,state,wait,kind})=>{
       await wait(()=>window.ramayanaInputState.mode==='download',7000);
       await pause(310);
       await shot('retrying');
-      await tap('Back',21.5);
-      await wait(()=>window.ramayanaInputState.mode==='menu',7000);
-      assert.equal(await page.evaluate(()=>stream.progress().total),0);
+      if(kind==='resume'){
+        release();
+        await wait(()=>window.qaMounted('guard')&&window.ramayanaInputState?.mode==='travel',45000);
+        await pause(400);
+        const resumed=await state();
+        assert.equal(resumed.scene,'tataka');
+        assert.equal(resumed.leg,failure.leg);
+        assert.equal(resumed.ready,true);
+        assert.ok(Math.hypot(resumed.hero[0]-failure.hero[0],resumed.hero[2]-failure.hero[2])<.2,
+          'Retry moved the player back to the forest entrance');
+        assert.equal(attempts,4);
+        console.log('Ridge resumed in place',failure.hero,resumed.hero);
+      }else{
+        await tap('Back',21.5);
+        await wait(()=>window.ramayanaInputState.mode==='menu',7000);
+        assert.equal(await page.evaluate(()=>stream.progress().total),0);
+      }
     }
     assert.deepEqual(await saves(),stored);
     await shot('returned');

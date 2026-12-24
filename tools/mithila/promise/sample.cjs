@@ -19,8 +19,8 @@ if(bookmark&&(!campaign||!normal||!process.argv.includes('--compact')||opt('url'
  throw Error('--bookmark needs a local --normal --campaign --compact build');
 }
 const recovery=opt('recovery');
-if(recovery&&(!['offline','changed'].includes(recovery)||normal||opt('url')||!process.argv.includes('--touch')||!process.argv.includes('--compact'))){
- throw Error('--recovery=offline or --recovery=changed requires a local --compact --touch run');
+if(recovery&&(!['offline','changed','resume'].includes(recovery)||normal||opt('url')||!process.argv.includes('--touch')||!process.argv.includes('--compact'))){
+ throw Error('--recovery=offline, changed or resume requires a local --compact --touch run');
 }
 if(opt('start')&&(!normal||!['mithila','kosala','dandaka'].includes(opt('start'))||opt('url'))){
  throw Error('--start requires a local --normal stream and a chapter id');

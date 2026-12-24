@@ -42,3 +42,11 @@ The focused checks in [check.ps1](../tools/mithila/borrowed/check.ps1) exercise 
 - Use `-Case bookmarks,walking` to check the resume order, restart confirmation, all 155 location names and guided travel by key, touch button and gamepad.
 - Build the compact campaign, then run `node tools/mithila/promise/sample.cjs --campaign --compact --normal --no-shots --touch --bookmark --label=resume-siege` for a browser resume into Chapter IX.
 - Run `node tools/mithila/promise/sample.cjs --campaign --compact --normal --no-shots --quota --label=quota-recovery` to reject the first local storage write in an isolated browser tab. The test waits for Tataka’s save in IndexedDB, reloads, starts Chapter II and verifies that both chapters remain saved.
+
+### Browser downloads
+
+The chapter chooser estimates the remaining compressed download for the engine and first area. **Cached** means the expected file keys were on this device when the page opened. The game checks each file again before use. Changing Data Saver recalculates the estimate. Disabling Keep downloads ignores the stored files.
+
+On the forest approach, a network failure can interrupt the download of the ridge while the brothers are already walking. **Retry** keeps their position. **Back** leaves the area and returns to the menu. If files changed during an update, **Reload page** starts a fresh session from the saved checkpoint.
+
+After a compact campaign build, run `node tools/mithila/promise/sample.cjs --campaign --compact --no-shots --touch --size=667x375 --recovery=resume --label=ridge-retry`. The test disconnects the next download three times, taps Retry and checks the player?s position and save. Use `--recovery=offline` to cancel the retry or `--recovery=changed` to test the page reload. All three tests use an isolated local server.
