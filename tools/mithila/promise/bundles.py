@@ -175,6 +175,10 @@ def resolve(entry):
 
 
 def itinerary(with_parts=True,with_styles=True):
+    # Use the assembled chapter list so a partial build never advertises
+    # a location that has not been included in this export.
+    catalogue = (SPACE / 'borrowed/contents.gd').read_text(encoding='utf8')
+    books = json.loads(re.search(r'^const BOOKS:=(.+)$', catalogue, re.M)[1])
     scenes = {scene: resolve(scene) for scene in SCENES}
     omit = set() if with_parts else set(PARTS.values())
     if not with_styles:
@@ -191,6 +195,7 @@ def itinerary(with_parts=True,with_styles=True):
         'trail': ['road', 'festival', 'river'],
         'opening': [name for name in scenes['ayodhya'] if name not in later],
         'next': NEXT, 'history': HISTORY, 'book': BOOK,
+        'chapters': {area: book['numeral'] for book in books for area in book['areas']},
     }
 
 

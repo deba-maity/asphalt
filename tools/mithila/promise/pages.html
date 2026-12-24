@@ -197,7 +197,7 @@ async function openGame(intent,id,history){
     throw Error('Open this page over HTTPS in a current browser to play.');
   const missing=Engine.getMissingFeatures({threads:false});
   if(missing.length)throw Error('This game needs WebGL 2 and WebAssembly. Enable hardware acceleration or use a compatible browser.');
-  window.mithilaChoice={intent,trail:saver.checked,quality:Number(element('quality').value)};
+  window.mithilaChoice={intent,id,trail:saver.checked,quality:Number(element('quality').value)};
   stream.saver(saver.checked);
   game=new Engine(GODOT_CONFIG);
   const canvas=element('canvas');
@@ -245,7 +245,7 @@ function choices(){
   for(const [key,name,start,checkpoint] of chapters){
     const field=key==='mithila'?'mithila_v2':key==='kosala'?'ayodhya_v1':'dandaka_v1';
     const data=cfg.split('\n'+field+'=')[1]?.split(/\n(?:\w+=|\[\w+\])/)[0]||'';
-    const saved=key==='mithila'?checkpoint:/"area"\s*:\s*"([a-z_]+)"/.exec(data)?.[1];
+    const saved=key==='mithila'?checkpoint:/"area"\s*:\s*"([a-z0-9_]+)"/.exec(data)?.[1];
     const valid=saved&&saved!=='end'&&Object.hasOwn(routes.scenes,saved)&&(routes.book[saved]||'mithila')===key;
     const history=Object.keys(routes.history[key]||{}).filter(k=>data.includes('"'+k+'"'));
     if(saved&&!valid)continue;
@@ -254,11 +254,18 @@ function choices(){
     const earlier=routes.opening&&id==='ayodhya'&&leg<=10&&!/"potters_safe"\s*:\s*true/.test(data);
     items.push({title:(valid?'Continue ':'')+name,key,id,entry:earlier?'potters':id,history,valid,trail:id==='tataka'&&leg===0});
   }
-  const last=read('last-area');
+  const last=/^recent="([a-z0-9_]+)"/m.exec(cfg)?.[1]||read('last-area');
+  const books=cfg.split('\nbooks_v1=')[1]?.split(/\n(?:\w+=|\[\w+\])/)[0]||'';
+  const savedBooks=new Set(Array.from(books.matchAll(/"area"\s*:\s*"([a-z0-9_]+)"/g),match=>match[1]));
+  const later=Object.keys(routes.chapters||{}).filter(id=>savedBooks.has(id)&&Object.hasOwn(routes.scenes,id));
+  if(later.length){
+    const id=later.includes(last)?last:later.at(-1);
+    items.unshift({title:'Continue Chapter '+routes.chapters[id],key:'resume',id,entry:id,valid:true});
+  }
   const rank=item=>item.valid?(item.id===last?0:1):2;
   items.sort((a,b)=>rank(a)-rank(b));
   for(const item of items)addPlace(item.title,item.key,item.entry,item.history,item.trail);
-  addPlace('Panchavati and beyond','borrowed','');
+  addPlace('Chapters IV–X','borrowed','');
   addPlace('Game menu','menu','');
 }
 choices();

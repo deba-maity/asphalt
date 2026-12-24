@@ -10,6 +10,10 @@ const output=path.join(root,campaign?'tools/cache/dec24':'exports/ramayana-evide
 fs.mkdirSync(output,{recursive:true});
 const pages=process.argv.includes('--pages');
 const normal=process.argv.includes('--normal');
+const bookmark=process.argv.includes('--bookmark');
+if(bookmark&&(!campaign||!normal||!process.argv.includes('--compact')||opt('url')||opt('start'))){
+ throw Error('--bookmark needs a local --normal --campaign --compact build');
+}
 const recovery=opt('recovery');
 if(recovery&&(!['offline','changed'].includes(recovery)||normal||opt('url')||!process.argv.includes('--touch')||!process.argv.includes('--compact'))){
  throw Error('--recovery=offline or --recovery=changed requires a local --compact --touch run');
@@ -136,12 +140,16 @@ const server=http.createServer((req,res)=>{
       ?stream.isMounted(label):typeof chapters!=='undefined'&&!!chapters[labels.indexOf(label)]?.mounted;
     window.qaPackList=()=>labels.map(window.qaMounted);
   });
-  if(!opt('start')&&!opt('revisits')&&!recovery)page.on('domcontentloaded',async()=>{
+  if(!opt('start')&&!opt('revisits')&&!recovery&&!bookmark)page.on('domcontentloaded',async()=>{
     const menu=page.locator('#play-menu');
     if(await menu.count())await menu.click();
   });
   await page.goto(opt('url','http://127.0.0.1:'+server.address().port+'/'));
   log('Page type '+await page.evaluate(()=>typeof window.mithilaPack));
+  if(bookmark){
+   await require('./first_play.cjs').bookmark({page,touch});
+   return;
+  }
   if(recovery){
    await require('./recovery.cjs')({page,pause,shot,state,wait,kind:recovery});
    return;

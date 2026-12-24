@@ -101,3 +101,34 @@ module.exports=async({page,pause,shot,output,touch,opt})=>{
     console.log('Ridge packs mounted after setting out.');
   }
 };
+
+// This is the shipped HTML and engine. Only the isolated tab's save is
+// seeded. No engine command, QA controller or scene switch is needed.
+module.exports.bookmark=async({page,touch})=>{
+  const key='org.bowandbough.ramayana/mithila.cfg';
+  const seed=['[journey]','scene="road"','recent="drumsbelow"','books_v1={',
+    '"night": {"area": "drumsbelow", "leg": 0},',
+    '"dawn": {"area": "crowned"}','}'].join('\n');
+  await page.evaluate(([key,value])=>localStorage.setItem(key,value),[key,seed]);
+  await page.reload();
+  const button=page.locator('#places button').first();
+  assert.equal(await button.getAttribute('id'),'play-resume');
+  assert.equal(await button.locator('span').textContent(),'Continue Chapter IX');
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/packs/'))),false);
+  await page.locator('#saver').setChecked(true);
+  const bytes=parseFloat(await button.locator('small').textContent())*1e6;
+  if(touch)await button.tap();
+  else await button.click();
+  await page.waitForFunction(()=>performance.getEntriesByName('ramayana:presented:drumsbelow').length>0,null,{timeout:360000});
+  const result=await page.evaluate(key=>({
+    config:localStorage.getItem(key),
+    debug:!!window.ramayanaInputState,
+    packs:performance.getEntriesByType('resource').filter(r=>r.name.includes('/packs/')).reduce((s,r)=>s+r.encodedBodySize,0)
+  }),key);
+  assert.equal(result.debug,false);
+  assert.match(result.config,/"crowned"/);
+  assert.match(result.config,/scene="road"/);
+  assert.match(result.config,/"drumsbelow"/);
+  assert.ok(result.packs>0&&result.packs<=bytes+1,'Incorrect resumed area download estimate');
+  console.log('PASS Chapter IX resumed at drumsbelow, I and X preserved, downloaded',result.packs,'bytes');
+};

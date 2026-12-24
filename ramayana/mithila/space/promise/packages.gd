@@ -48,6 +48,16 @@ func launch() -> void:
 			else:cancel()
 		"borrowed":
 			director.BEYOND.open.call_deferred(director,director.BEYOND.last_open(director))
+		"resume":
+			# A stale browser hint must never restart a completed chapter or
+			# overwrite a different checkpoint restored from disk.
+			var id=JavaScriptBridge.eval("window.mithilaChoice.id",true)
+			if id is String and id in director.BEYOND.AREAS:
+				var chapter:int=director.BEYOND.book_index(id)+3
+				if director.HUD.ATLAS.saved_area(director,chapter)==id:
+					director.hud.play_chapter.call_deferred(chapter)
+					return
+			cancel()
 		"dandaka":
 			if director.profile.dandaka.get("area","") in director.DANDAKA.AREAS or director.profile.dandaka.is_empty():
 				director.DANDAKA.begin.call_deferred(director)
