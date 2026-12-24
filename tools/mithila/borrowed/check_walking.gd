@@ -59,11 +59,20 @@ func follow(area:String,step:int,device:int) -> bool:
 	if w.guiding() or not w.show_map:return false
 	w.toggle_map()
 	act(w,device)
+	# A person steps onto the centre of the long straight street
+	# after the player sets out. Stay outside the clearance radius.
+	var guest:=Vector2(.0,45.)
+	var straight:PackedVector2Array=w.paths.route(start,goal)
 	for i in 3000:
+		if area=="farewell" and i>5:w.paths.bodies.append(guest)
 		game._process(DT)
+		if area=="farewell" and w.at().distance_to(guest)<.619:return false
 		if i%15==0:await process_frame
 		if not w.guiding():break
 	print("WALK ",area," goal ",goal," reached ",w.at()," gap ",w.distance," after ",start.distance_to(w.at())," m")
+	if area=="farewell":
+		if not w.last_detour.is_finite() or w.paths.route(start,goal)!=straight:return false
+		print("DETOUR ",w.last_detour," around ",guest," grid restored")
 	if w.leg!=leg or w.chosen!=order or w.phase!="roam" or w.target_point!=goal:return false
 	if w.guiding() or w.distance>w.REACH:return false
 	return w.guide.button_act.visible and not w.guide.button_act.text.begins_with("Follow trail")

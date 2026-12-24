@@ -69,6 +69,7 @@ var test_move:=false
 var press_at:=Vector2.INF
 var steer_to:=PackedVector2Array()
 var guided_goal:=Vector2.INF
+var last_detour:=Vector2.INF
 var goal:=Vector2.INF
 var stuck_for:=0.
 var solved_here: Dictionary={}
@@ -302,6 +303,7 @@ func follow_trail() -> void:
 	steer_to=way
 	goal=way[-1]
 	guided_goal=goal
+	last_detour=Vector2.INF
 	stuck_for=.0
 
 # A short tap/click on visible ground sets a destination. Dragging the
@@ -329,7 +331,14 @@ func destination_velocity(dt:float) -> Vector3:
 		return Vector3.ZERO
 	if hero.velocity.length()<.08: stuck_for+=dt
 	else: stuck_for=0.
+	if stuck_for>.51 and guiding() and at().distance_squared_to(last_detour)>4.:
+		last_detour=at()
+		var alternate:=paths.around_people(at(),goal)
+		if not alternate.is_empty() and alternate[-1].distance_to(goal)<.3:
+			steer_to=alternate
+			stuck_for=.0
 	if stuck_for>.8 or at().distance_to(goal)<.25:
+		if guiding() and distance>REACH:message_for("The path is blocked. Step aside and try Follow trail again.")
 		steer_to.clear()
 		return Vector3.ZERO
 	while steer_to.size()>1 and at().distance_to(steer_to[0])<.43:

@@ -179,3 +179,23 @@ func route(a: Vector2,b: Vector2) -> PackedVector2Array:
 			dir=next
 	result.append(walk[-1])
 	return result
+
+# A passer-by can stop on the route after it has been planned. Keep
+# clear of nearby people for this query only, preserving authored walls
+# and the original grid for the next walk or map preview.
+func around_people(start:Vector2,destination:Vector2) -> PackedVector2Array:
+	var added:Array[Vector2i]=[]
+	for person in bodies:
+		if person.distance_squared_to(start)>16.:continue
+		var cell:=Vector2i((person/STEP).round())
+		for x in range(-2,3):
+			for y in range(-2,3):
+				var tile:=cell+Vector2i(x,y)
+				if not GRID.has_point(tile) or grid.is_point_solid(tile):continue
+				if (Vector2(tile)*STEP).distance_squared_to(person)>1.24:continue
+				grid.set_point_solid(tile,true)
+				added.append(tile)
+	if added.is_empty():return PackedVector2Array()
+	var detour:=route(start,destination)
+	for tile in added:grid.set_point_solid(tile,false)
+	return detour
