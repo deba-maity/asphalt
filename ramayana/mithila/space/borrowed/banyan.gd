@@ -477,6 +477,11 @@ func decide() -> void:
 	if mode=="wheels":wheel_signal()
 	else:super.decide()
 
+func command_rect(i:int) -> Rect2:
+	if mode!="wheels":return super.command_rect(i)
+	var span:=Vector2(232.,88. if w.touch else 49.)
+	return Rect2(w.size*Vector2((i+.5)/4.,.627)-span*.5,span)
+
 func point(p:Vector2) -> void:
 	if mode=="wheels":
 		selection=clampi(int(p.x/w.size.x*4.),0,3)
@@ -500,7 +505,7 @@ func advice() -> String:
 		"relief":return "Call the fighters out of the line when the spears turn away." if order.size()<3 else "Meet Lakshmana on the bank."
 		"wheels":return "Call "+WHEELS[command[mini(order_index,3)]]+" as the wheel comes near."
 		"return":return "Support Lakshmana all the way down to the camp."
-	return "Bring Sushena’s dressing to each of the wounded."
+	return "Bring Sushenaâ€™s dressing to each of the wounded."
 
 func prompt() -> String:
 	if mode=="wheels":return "" if moving>=0 else "Call" if active else "Wait"
@@ -518,8 +523,8 @@ func draw(g) -> void:
 	var p:=Vector2(g.size.x*.5,g.size.y*.718)
 	if mode=="wheels":
 		for i in 4:
-			var q:=Vector2(g.size.x*(i+.5)/4.,g.size.y*.627)
-			var area:=Rect2(q-Vector2(116.,24.),Vector2(232.,49.))
+			var area:=command_rect(i)
+			var q:=area.get_center()
 			g.draw_rect(area,Color("684129e3") if command[mini(order_index,3)]==i and active else Color("1a1b16df"))
 			if selection==i:g.draw_rect(area,g.GOLD,false,2.)
 			g.text_ink(WHEELS[i],q+Vector2(.0,7.),21,g.GOLD if i in order else g.CREAM,221.,true)
