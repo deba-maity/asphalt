@@ -156,6 +156,15 @@ func handle(event:InputEvent) -> void:
 	elif event is InputEventScreenTouch:
 		if event.pressed:
 			if w.guide.hits_button(event.position):return
+			# An explicit order takes priority over the movement stick on
+			# either side. Only the drawn targets claim the finger.
+			if w.interact_lock<=.0 and driver.has_method("command_at"):
+				var button:Rect2=driver.command_at(event.position)
+				if button.has_area():
+					recent=.52
+					driver.point(button.get_center())
+					w.get_viewport().set_input_as_handled()
+					return
 			if not freeze and w.director.profile.stick_side(event.position,w.size) and w.view.move_finger<0:
 				w.view.move_finger=event.index
 				w.view.touch_origin=event.position

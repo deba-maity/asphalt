@@ -236,19 +236,37 @@ func prompt() -> String:
 	if mode=="peace":return "Hear Angada" if selection else "Hear Tara"
 	return "Send "+NAMES[selection].to_lower()
 
+func command_at(p:Vector2) -> Rect2:
+	if directed:return Rect2()
+	for i in 4:
+		var box:=command_rect(i)
+		if box.has_point(p):return box
+	return Rect2()
+
+func command_rect(i:int) -> Rect2:
+	var center:Vector2
+	var span:=Vector2(182.,88. if w.touch else 56.)
+	if w.tasks.mode=="rains_peace" and i<2:
+		center=Vector2(w.size.x*(.31 if i==0 else .69),w.size.y*.71)
+	elif w.tasks.mode=="rains_parties":
+		center=w.size*.5+Vector2(DIR[i].x*211.,DIR[i].z*152.)
+	else:return Rect2()
+	return Rect2(center-span*.5,span)
+
 func draw(g) -> void:
 	if directed:
 		super.draw(g)
 		return
 	if mode=="peace":
-		g.text_ink("Tara",Vector2(g.size.x*.31,g.size.y*.71),24,g.GOLD if selection==0 else g.CREAM,213.,true)
-		g.text_ink("Angada",Vector2(g.size.x*.69,g.size.y*.71),24,g.GOLD if selection==1 else g.CREAM,213.,true)
+		for i in 2:
+			var box:=command_rect(i)
+			if w.touch:g.draw_rect(box,Color("151512d4"))
+			g.text_ink("Tara" if i==0 else "Angada",box.get_center()+Vector2.DOWN*7.,24,g.GOLD if selection==i else g.CREAM,173.,true)
 	else:
-		var mid:Vector2=g.size*.5
 		for i in 4:
-			var p:=mid+Vector2(DIR[i].x*211.,DIR[i].z*152.)
+			var box:=command_rect(i)
+			var p:=box.get_center()
 			var tone:Color=g.GOLD if i==selection else Color("96cfa9") if i in completed else g.CREAM
-			var box:=Rect2(p-Vector2(91.,28.),Vector2(182.,56.))
 			g.draw_rect(box,Color("151512d4"))
 			if selection==i:g.draw_rect(box,tone,false,2.)
 			g.text_ink(PARTY[i] if i in completed else NAMES[i],p+Vector2(0.,8.),21,tone,172.,true)

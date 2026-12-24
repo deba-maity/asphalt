@@ -331,15 +331,26 @@ func prompt() -> String:
 		"return":return "Rally" if free_path else "Wait"
 	return "Call back" if mode=="watch" else "Brace" if free_path else "Wait"
 
+func command_rect(i:int) -> Rect2:
+	var center:Vector2
+	var span:=Vector2(166.,88. if w.touch else 54.)
+	if mode in ["watch","wind"]:
+		center=w.size*.5+Vector2(DIR[i].x*228.,DIR[i].z*143.)
+		span=Vector2(132.,88. if w.touch else 50.)
+	elif mode=="captains" or (mode=="return" and i<3):
+		center=Vector2(w.size.x*(i+.5)/(4 if mode=="captains" else 3),w.size.y*.693)
+	else:return Rect2()
+	return Rect2(center-span*.5,span)
+
 func draw(g) -> void:
 	if not words.is_empty():g.speech(actor,words)
 	var mid:Vector2=g.size*.5
 	if mode in ["watch","wind"]:
 		for i in 4:
-			var p:=mid+Vector2(DIR[i].x*228.,DIR[i].z*143.)
+			var at:=command_rect(i)
+			var p:=at.get_center()
 			var target:bool=i==planned[step]
 			var c:Color=g.GOLD if selection==i else g.CREAM
-			var at:=Rect2(p-Vector2(66.,25.),Vector2(132.,50.))
 			g.draw_rect(at,Color("854526ed") if target else Color("171512ce"))
 			if selection==i:g.draw_rect(at,c,false,2.)
 			g.text_ink(NAMES[i],p+Vector2(0,7),20,c,119.,true)
@@ -348,14 +359,15 @@ func draw(g) -> void:
 	else:
 		var labels:Array=ORDER if mode=="captains" else ["Nila","Hanuman","Angada"]
 		for i in labels.size():
-			var p:=Vector2(g.size.x*(i+.5)/labels.size(),g.size.y*.693)
+			var tile:=command_rect(i)
+			var p:=tile.get_center()
 			var c:Color=g.GOLD if selection==i else g.CREAM
 			var back:Color=Color("8c4932d7") if mode=="return" and i==position_index else Color("111917dc")
 			if mode=="return" and i==safe_company:back=Color("195543dc")
-			g.draw_rect(Rect2(p-Vector2(83.,27.),Vector2(166.,54.)),back)
+			g.draw_rect(tile,back)
 			g.text_ink(labels[i],p+Vector2(.0,7.),22,c,158.,true)
 			if mode=="return" and i==safe_company and i not in through:
-				g.text_ink("Clear road",p-Vector2(.0,36.),17,g.MINT,147.,true)
+				g.text_ink("Clear road",p-Vector2(.0,tile.size.y*.5+9.),17,g.MINT,147.,true)
 	var amount:int=through.size() if mode=="return" else step
 	var maximum:int=3 if mode in ["captains","return"] else 5 if mode=="wind" else 4
 	for i in maximum:g.diamond(Vector2(mid.x+(i-(maximum-1)*.5)*26.,g.size.y*.773),7.,g.GOLD if i<amount else Color("dfd8c6"))
