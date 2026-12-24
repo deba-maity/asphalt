@@ -113,6 +113,19 @@
         {
           "x": 0,
           "z": -12,
+          "person": "",
+          "scene": "",
+          "verb": "Draw",
+          "company": [],
+          "task": "bankduel_stand",
+          "step": 55,
+          "title": "Rama on the riverbank",
+          "action": "Hold three positions as Ravana wheels around the ford",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
           "title": "The second chariot",
           "action": "Listen above the road",
           "verb": "Watch",
