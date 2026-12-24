@@ -67,6 +67,7 @@ func setup() -> void:
 		else:say("Sita","Your hand. Have you been hurt?",2.336)
 	else:
 		change("sign",true)
+		guest.scale*=KING.REVEAL_SCALE
 		crown.build(guest)
 		guest.position+=Vector3(.567,.0,1.414)
 		knot=w.chosen.get("iv_lookout","stones")=="thicket"
@@ -147,6 +148,8 @@ func display(dt:float,axis:Vector2) -> void:
 		reveal=move_toward(reveal,1. if visible_mark() else .0,dt*2.318)
 	else:
 		reveal=move_toward(reveal,1.,dt*2.64)
+		# Let the last warm light die as Sita recognises the bowstring.
+		w.district.grade.set_shader_parameter("dread",.68*smoothstep(.44,3.35,time))
 		if time>3.72:w.tasks.complete()
 	item.position=stop+Vector3(.0,.058*sin(time*2.11),offset)
 	var toward:=item.position+Vector3.UP*.137
@@ -189,8 +192,8 @@ func signpost(dt:float,axis:Vector2) -> void:
 		if time>1.39:w.tasks.complete()
 	listen(guest,dt,w.hero.eye_position(),"resolve")
 	crown.pose(time)
-	var center:=Vector3(-8.279,.824,-9.184)
-	lens(center+Vector3(.16,2.866,4.274),center,47.6,dt)
+	var center:=Vector3(-8.09,1.118,-9.184)
+	lens(center+Vector3(.16,3.048,4.963),center,47.6,dt)
 	w.view.sync_shadow("warden")
 
 func update(dt:float,axis:Vector2) -> void:
@@ -223,5 +226,6 @@ func report(data:Dictionary) -> void:
 	data.seek=[delta.x,delta.z]
 
 func end() -> void:
+	w.district.grade.set_shader_parameter("dread",.0)
 	grip.restore()
 	if mode!="threshold_hand":crown.end()

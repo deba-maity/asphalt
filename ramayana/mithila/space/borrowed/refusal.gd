@@ -1,5 +1,6 @@
 extends "res://mithila/space/borrowed/sequence.gd"
 
+const KING=preload("res://mithila/space/borrowed/king.gd")
 const DETAIL=preload("res://mithila/space/borrowed/signwork.gd")
 const BIRD=preload("res://mithila/space/borrowed/vulture.gd")
 const CART=preload("res://mithila/space/borrowed/sky_cart.gd")
@@ -67,10 +68,15 @@ func setup() -> void:
 		bowl.rotation.z=2.702
 		bowl.position=base+Vector3(-.76,.152,.233)
 	ribbon=FLOWERS.put_on(w,stage)
-	if mode=="answer":w.impact("wings",-13.,.781)
+	if mode in ["answer","witness"]:
+		king.scale*=KING.REVEAL_SCALE
+	if mode=="answer":
+		cart.root.hide()
+		w.impact("wings",-13.,.781)
 
 func entered() -> void:
 	cut=(mode=="answer" and index in [0,2,5]) or (mode=="flight" and index==0)
+	if mode=="answer" and index==1:cart.root.show()
 	if mode=="flight" and index==2:w.impact("call",-12.,.92)
 
 func person(who,aim:Vector3,mood:String,dt:float) -> void:
@@ -105,13 +111,21 @@ func offering(axis:Vector2,dt:float) -> void:
 
 func answer(dt:float) -> void:
 	var focus_sita:Vector3=sita.position+Vector3.UP*1.492
-	var focus_king:Vector3=king.position+Vector3.UP*1.633
+	var focus_king:Vector3=king.eye_position()
+	var rise:=smoothstep(.32,2.76,line_age) if index==0 and not w.director.profile.reduce_motion else 1.
+	var gloom:=.97-.25*rise if index==0 else .72-.42*smoothstep(.0,1.89,elapsed-3.3)
+	if index>=2:gloom=.21
+	w.district.grade.set_shader_parameter("dread",gloom)
 	person(sita,focus_king,"resolve",dt)
 	person(king,focus_sita,"resolve",dt)
 	cart.king.pose(elapsed)
-	if index<2:frame(focus_sita+Vector3(.41,-.27,.682),focus_king-Vector3.UP*.063,41.,dt)
-	elif index<5:frame(focus_king+Vector3(-.294,-.033,.631),focus_sita-Vector3.UP*.061,38.,dt)
-	else:frame(base+Vector3(-1.878,1.406,3.49),base+Vector3(.611,1.259,.101),43.,dt)
+	# First the shadow at the door, then the faces on the crown.
+	if index==0:
+		var eye:=focus_sita+Vector3(-.34,-.71,.61)
+		frame(eye,focus_king-Vector3.UP*lerpf(1.66,.034,rise),57.-rise*14.,dt)
+	elif index==1:frame(focus_sita+Vector3(.087,-.21,.612),focus_king+Vector3.UP*.047,43.,dt)
+	elif index<5:frame(focus_king+Vector3(-.294,-.371,.631),focus_sita-Vector3.UP*.061,38.,dt)
+	else:frame(base+Vector3(-1.878,1.263,3.92),base+Vector3(.318,1.514,.101),46.,dt)
 
 func witness(axis:Vector2,dt:float) -> void:
 	if absf(axis.x)<.29:latch=false
@@ -187,6 +201,7 @@ func sample(data:Dictionary) -> void:
 	data.watcher=watcher
 
 func end() -> void:
+	if mode=="answer":w.district.grade.set_shader_parameter("dread",.0)
 	fit.restore()
 	if mode!="gift":cart.end()
 	if mode=="witness" or mode=="flight":bird.end()

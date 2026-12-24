@@ -3,6 +3,9 @@ extends RefCounted
 # The same king steps out of the pilgrim's robes and boards the chariot.
 # The nine gold faces on the rim turn together with the living tenth.
 const G=preload("res://mithila/space/dandaka/carving.gd")
+# When he first casts off the pilgrim's disguise, Ravana towers over
+# the cottage. His seated chariot and court poses use their own rigs.
+const REVEAL_SCALE:=Vector3(1.59,1.47,1.48)
 const BRASS:=Color("c58834")
 const GOLD:=Color("ffe295")
 const OXBLOOD:=Color("762437")

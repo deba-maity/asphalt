@@ -2,6 +2,7 @@ shader_type canvas_item;
 uniform int sita_portrait=0;
 uniform float dusk=0.;
 uniform float cut=0.;
+uniform float dread=0.;
 uniform float watch=0.;
 uniform float gold=0.;
 uniform float storm=0.;
@@ -112,6 +113,15 @@ void fragment(){
         skin+=midtone*(skin-.398)*mix(.13,.106,day);
         film=skin;
     }
+	if(dread>0.){
+		// Blue shadow at the edges, with a narrow amber range for brass
+		// and fire. The passage subtitles are above this picture layer.
+		float rim=smoothstep(.018,.37,dot(d,d));
+		float metal=smoothstep(.27,.76,film.r)*smoothstep(.02,.36,film.r-film.b);
+		vec3 shade=film*vec3(.61,.72,.89)+vec3(.003,.006,.018);
+		vec3 ember=film*vec3(1.13,.91,.68);
+		film=mix(film,mix(shade,ember,metal)*(1.-.48*rim),dread);
+	}
 	float vignette=1.-smoothstep(.043,.57,dot(d,d))*(.27-.064*warmth);
 	COLOR=vec4(film*vignette*(1.-cut),original.a);
 }
