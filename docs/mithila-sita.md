@@ -1,6 +1,6 @@
 # Sita in Mithila
 
-Chapter I uses one face through the conversations, the assembly, the breaking of the bow and the wedding. The court and bridal costumes have separate bodies and share the same expression library. The wedding comparison starts with the game at `46c9a5d`.
+Chapter I uses one face through the conversations, the assembly, the breaking of the bow and the wedding. The court and bridal costumes have separate bodies and share the same expression library.
 
 ## Visual references
 
@@ -21,7 +21,7 @@ I reviewed [a wedding still from the 1987 Ramayan](https://www.imdb.com/title/tt
 
 The same face appears in the court, the wedding, Ayodhya and the forest. The court and wedding bodies have different garlands and ornaments. The eight additional calf controls in each garment join the moving waist to the hem. In `sari.gd`, the knee, calf, heel and toes drive different parts of the cloth. The side facing the next footfall opens first. Costume parameters in `performer.gd` and `kosala/wardrobe.gd` control length, front pleats, border and the cut at rest. The festival visitors use separate, simpler meshes.
 
-The game reads the exported assets directly. Use the environment in [the figure notes](mithila-figures.md). The [rebuild recipe](mithila-rebuild.md#sita) lists the clean inputs for the face and both costumes. A general cast rebuild overwrites the fitted models.
+The game reads the exported assets directly. The [rebuild recipe](mithila-rebuild.md#sita) lists the clean inputs for the face and both costumes. A general cast rebuild overwrites the fitted models.
 
 1. Use the [Vaidehi recipe](mithila-rebuild.md#sita). The game samples the independent Blender sculpt at 18,999 points. The complete portrait contains 24,195 vertices including the UV cut, throat, ears, eyes, mouth and ornament. It has 28 shape keys under the existing channel names. The brow and lip pigment travels with the surface, and the tapered lashes follow the two moving lid margins. Keep the fitted body files from the same source revision.
 2. Run `./tools/mithila/figure/check_silk.ps1` to compare the Windows and Web meshes, UVs and all 28 expression displacements. The test then captures Sita listening, speaking and stopping mid-line at six frame rates. It verifies the fitted surface against the Blender samples, the costume joins, lip separation, blink closure, triangle orientation and moving nose ring. These checks cover the sampled performances.

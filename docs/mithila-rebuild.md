@@ -2,6 +2,18 @@
 
 The finished meshes, texture maps and voice takes are tracked with the game. A normal release build uses those files directly. The following steps are for artists making another pass on the characters.
 
+## Character references
+
+Hanuman describes Rama's broad shoulders, long arms, strong neck, well-covered collarbones and balanced limbs. He also says that Lakshmana resembles his brother. See [Hanuman’s account in Sundara Kanda 35](https://sanskritdocuments.org/sites/valmikiramayan/sundara/sarga35/sundara_35_prose.htm). [Bala Kanda 50](https://valmiki-ramayana.vidhyamitra.com/1/50/) describes how the two young archers look to Janaka.
+
+Sita describes the shape of her brows, her fine dark hair and the proportions of her limbs in [Yuddha Kanda 48](https://sanskritdocuments.org/sites/valmikiramayan/yuddha/sarga48/yuddha_48_prose.htm). [Aranya Kanda 52.19](https://heritage.iitk.ac.in/VRAM/3.52.19) also describes her forehead.
+
+These descriptions guide the silhouettes. The measurements, facial contours, colours, jewellery, expressions and relative amount of muscle are artistic decisions for this game.
+
+[Vishvamitra's history as a king](https://sanskritdocuments.org/sites/valmikiramayan/baala/sarga51/bala_51_prose.htm) and [his life of austerity](https://sanskritdocuments.org/sites/valmikiramayan/baala/sarga65/bala_65_prose.htm) guided his bearing. He has defined shoulders and a lean waist. His free arm swings clear of the ochre fold while his other hand plants the staff.
+
+[Dasharatha's prowess as a chariot warrior](https://sanskritdocuments.org/sites/valmikiramayan/baala/sarga6/bala_6_prose.htm) suggested a heavy chest and upper arm. The elbows open around the new rib cage as he joins his hands. [Janaka tells the story of the bow and ploughing the field](https://sanskritdocuments.org/sites/valmikiramayan/baala/sarga66/bala_66_prose.htm). I gave him a sturdy mature build. Ketu and Malini were designed around the work they do in this game's procession. The proportions for all five are artistic choices.
+
 ## Body and costume sources
 
 Start with the six original `promise-*.glb` bodies from `67985d4` in a separate working directory. Baking the shipped bodies a second time would duplicate parts such as the loose hair and would widen the shoulders again. The tools use the existing portrait build environment with Python, NumPy, SciPy, Pillow and embreex. Work from the repository root. Keep the game's checked-in import identifiers when replacing a GLB.
@@ -78,6 +90,38 @@ foreach ($asset in 'sita-portrait.glb','sita-pigment.webp','vaidehi-normal.webp'
 ```
 
 The last two commands pack and reopen `Sita.blend` and `Sita-Daylight.blend` under `tools/cache/sita23/studio/package-test/` for verification. See the [studio notes](../tools/mithila/figure/sita_studio/README.md). Check Sita speaking in the garden, turning and walking at the fire, leaving Ayodhya and speaking in the forest.
+
+## Supporting cast
+
+1. Run `tools/mithila/figure/household_dress.py` against the pinned pre-change bodies. Rebuild their silhouettes with `./tools/mithila/figure/bake.ps1 -BodyOnly -Roles @('janaka','malini','vishvamitra','dasharatha','ketu')`.
+2. With the company takes from `movement.gd` in the cast cache, run `visitors.py` and `visitor_shadows.py` in that order. Run `tools/mithila/cast/bake_guests.gd` in headless Godot with the absolute cache and art directory paths as user arguments, both with trailing slashes.
+3. Use a fresh staged project from `Initialize-MithilaProject` to run the headless scripts in `tools/mithila/promise`. Run `check.gd` for crossing and route coverage, `check_households.gd` for contact and resumption, `check_hosts.gd` for approaches and `check_claimants.gd` for grips, release and interruption.
+
+## Gardens and lighting
+
+The derived meshes and textures live in `ramayana/mithila/space/art`. The game and regular export use these directly. Rebuild them only when changing the source geometry or lighting. Work from the repository root in PowerShell.
+
+The offline tools use Godot in headless mode, Python with NumPy, SciPy, Pillow and embreex, and the local compiler for the C# sky renderer. The architecture unwrap uses the Blender 4.5 Python interpreter under `tools/cache/blender` and xatlas in `tools/cache/cast16/xatlas311`. A Windows build prepares the staged project used by the texture encoder.
+
+```powershell
+./tools/build_mithila.ps1
+$groves = 'tools/mithila/groves'
+$cache = 'tools/cache/grove19'
+$art = 'ramayana/mithila/space/art'
+
+& "$groves/render.ps1" -Name petal-grove -Size 512 -Samples 48 -Rays 24
+& "$groves/plant.ps1" -Atlas petal-grove
+& "$groves/render.ps1" -Name light-final -Size 768 -Samples 36 -Sun
+& "$groves/render.ps1" -Name forest-dust -Size 1536 -Samples 12 -Rays 12 -Soil
+& "$groves/sky.ps1" -Name sarad -Size 4096 -Samples 25 -Workers 2
+& "$groves/courts.ps1"
+
+Copy-Item -LiteralPath "$cache/light-final.webp" -Destination "$art/road-arbour.webp"
+Copy-Item -LiteralPath "$cache/forest-dust.webp" -Destination "$art/road-forest-floor.webp"
+Copy-Item -LiteralPath "$cache/sarad.webp" -Destination "$art/road-heavens.webp"
+```
+
+The canopy light bake reads the first two tiles of the branch render. Keep the name `petal-grove` when regenerating these tiles. Use `-Resume` on the branch render after an interruption with unchanged models and sample settings.
 
 ## River, buildings and sound
 

@@ -10,24 +10,14 @@ The [Windows campaign](Play-Mithila.cmd) on this branch spans ten chapters. Each
 
 **Practice** lists goals from places you have unlocked. Results stay on the device. In Chapters IV–X, **Replay a moment** reopens a completed scene or encounter with the choices you made on the way in. Your campaign checkpoint stays in place.
 
-[Chapter II guide, story sources and tests](docs/ayodhya.md) · [Chapter I controls and build](docs/mithila-chapter-one.md) · [Supporting cast](docs/mithila-households.md) · [Campaign plan](docs/ramayana-campaign-plan.md)
+## Current guides
 
-See the [controls and test route](docs/ramayana-gameplay-handoff.md), [Sita’s wedding rehearsal](docs/mithila-sita.md) and [screen study and next steps](docs/ramayana-screen-study.md).
+- [Controls and chapter navigation](tools/mithila/How%20to%20play.txt) · [Encounter and replay checks](docs/ramayana-gameplay-handoff.md)
+- [Campaign plan](docs/ramayana-campaign-plan.md) · [Gameplay review](docs/ramayana-gameplay-review.md) · [Ayodhya guide and sources](docs/ayodhya.md)
+- [Cast and scenery rebuild](docs/mithila-rebuild.md) · [Sita](docs/mithila-sita.md) · [Cinematic references](docs/ramayana-screen-study.md)
 
-This branch contains the game source and the tools for building it. The [published browser version](https://deba-maity.github.io/asphalt/ramayana/) has a separate release history under `ramayana/` on the `gh-pages` branch. Download links under `exports/` in the notes refer to files in the local workspace.
+## Builds
 
-## Earlier builds
+The [campaign exporter](tools/mithila/borrowed/build.ps1) prepares Windows and optional Web builds. The [compact Web exporter](tools/mithila/promise/web.ps1) accepts `-Campaign`. Generated builds and test captures stay local under `exports/`. The [published browser version](https://deba-maity.github.io/asphalt/ramayana/) is maintained separately on `gh-pages`.
 
-[Short Mithila preview](docs/mithila-preview.md) · [Preview recording](docs/evidence/mithila/chapter-1.mp4)
-
-Earlier campaign footage and laptop measurements are available in the [Chapters 1–3 animation notes](docs/chapter-animation.md).
-
-The earlier Godot campaign starts on the road to Mithila, follows the exile to Panchavati and ends with Jatayu’s testimony. The title screen also opens the golden deer fragment or a separate Hanuman rooftop trial.
-
-The earlier Windows build is `exports/Ramayana/Ramayana.exe`. The signed local-test Android package is `exports/Ramayana-Android/Ramayana.apk`. The default display profile is Smooth at 30 FPS. Graphics quality and the 30 or 60 FPS cap can be changed independently under **Display and sound**.
-
-[Play guide](docs/ramayana.md) · [Laptop and Android test results](docs/ramayana-session.md)
-
-For a Windows rebuild, run `python tools/fetch_windows_templates.py` once and then `.\tools\build_ramayana.ps1` with the pinned Godot 4.7.2 engine. `-Web` also exports the windowless test version when the matching Web templates are installed. For a signed Android test package, set `JAVA_HOME` to a JDK, run `python tools/fetch_windows_templates.py --android` and `python tools/fetch_ramayana_android.py`, then add `-Android` to the build command.
-
-Double-click **Launch.cmd** to play the Windows campaign. The shared skeleton, motion library and source textures used by the art tools live in `art_reference/`.
+The Godot version is pinned in [engine-version.json](engine-version.json). Shared skeletons, animations and textures live in [art_reference](art_reference/). See the [project licence](LICENSE) and [asset credits](ramayana/credits/).

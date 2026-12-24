@@ -2,9 +2,9 @@
 
 **Campaign design · 14 December 2026 · Chapters I and II updated 18 December 2026**
 
-[Play Chapters I and II](https://deba-maity.github.io/asphalt/ramayana/) · [Mithila release history](mithila-chapter-one.md) · [Ayodhya guide and measurements](ayodhya.md)
+[Published browser version](https://deba-maity.github.io/asphalt/ramayana/) · [Current campaign guide](ramayana-gameplay-handoff.md) · [Ayodhya guide and measurements](ayodhya.md)
 
-The public campaign reaches the regency at Nandigrama. Chapter I has 15 objectives through the wedding. Chapter II has 88 across 16 locations and story stages. Start either chapter from the title or move straight from Mithila to Ayodhya. The two checkpoints are independent. Chapters III–X remain design targets.
+The playable branch now covers Chapters I–X. This document records the original design targets. Durations and device measurements below describe the builds available on the dates indicated.
 
 Build one campaign from the road to Mithila through the homecoming in Ayodhya. Target **7 h 30 min of required play**, plus **60 min of skippable scenes**. A first playthrough with the story intact should take about **8 h 30 min**. The first release should stand on its own at the coronation. A later Uttara Kanda adaptation would need its own narrative review.
 
@@ -22,15 +22,15 @@ See the [Chapter II timing report](ayodhya.md#timing) for the current release. I
 | --- | ---: | --- |
 | Chapter I · western ferry and potters’ lane | 52 min 12 s | Keyboard and mouse on the first Pages build. 41 min 25 s of player time and 8 min 42 s of directed action. |
 | Chapter I · eastern shallows and weavers’ street | 55 min 26 s | Touch input in a phone-sized Chromium viewport on the revised Pages build. 44 min 38 s of player time and 8 min 39 s of directed action. |
-| [Archived Mithila preview](mithila-preview.md) | 1 min 29 s | Fresh automated Web run. All five scenes through the wedding took 88.99 s. Launch to exit was 94.61 s. |
-| [Three-chapter campaign](chapter-animation.md) | 6 min 03 s | Fresh headless verification of the Windows executable. Its internal timer recorded 362.83 s across all 18 scenes through Jatayu's testimony. The earlier rendered Web run took 363.86 s, about 6 min 04 s. |
+| Archived Mithila preview | 1 min 29 s | Fresh automated Web run. All five scenes through the wedding took 88.99 s. Launch to exit was 94.61 s. |
+| Earlier three-chapter campaign | 6 min 03 s | Fresh headless verification of the Windows executable. Its internal timer recorded 362.83 s across all 18 scenes through Jatayu's testimony. The earlier rendered Web run took 363.86 s, about 6 min 04 s. |
 | Golden deer and rooftop trial | Excluded | The deer is already part of the campaign. The standalone Hanuman trial has no story ending. |
 
 Each of the first two rows is a complete run through the same chapter. The earlier preview and three-chapter build overlap with it. Compare the runs individually. The new tests used a fresh browser profile, delivered movement, taps and clicks through the browser, and included transition time in the total. The controller reads the objective, navigation path and next valid puzzle move. A human solving the boards independently may take a different amount of time. Automated play moves promptly and keeps the recorded dialogue. A human may pause to explore, miss an objective or skip scenes. See the [run settings, build checksums and measurements](evidence/ramayana/campaign-planning.json). Human first-clear times remain unmeasured.
 
 The [archived three-chapter trace](evidence/ramayana/chapters-1-3-animation.json) contains 16 story states and two action stages. Multiplying frame counts by mean interval gives about **5 s in the ceremony and 31 s in the forest encounter** on that build. Those state labels describe the old route. The new road lets the player move during dialogue. The separate preview's road and trial scenes lasted about 22 s and 8 s respectively, including scripted motion. The new Chapter I build measures active play and directed time separately. Puzzle time uses a recent-input window. See the measurement notes for the limits of those counters.
 
-The [December 3 session](ramayana-session.md) covers an earlier executable, Web pack and Android APK. The current two-chapter version has its own browser and Windows builds and separate progress records.
+The December 3 [release checks](evidence/ramayana/release-checks.json), [benchmarks](evidence/ramayana/benchmarks.csv) and [thermal traces](evidence/ramayana/thermal-traces.csv.gz) cover an earlier build.
 
 ## Chapter plan
 
@@ -157,7 +157,7 @@ The figures count every file in each Web export once. Transfer estimates exclude
 
 - The current road on Intel Iris Xe in headless Chromium averaged **30.00 FPS for 20.13 s** and **29.99 FPS for 60.05 s** at Smooth. The longer run included 16 turns. Its p95 was 33.335 ms and maximum was 49.995 ms. The [longer road tests](evidence/mithila/road-rama-performance.json) measured **29.98 FPS over 22 minutes at Smooth 30** and **45.91 FPS over 2 minutes at Smooth 60**. These samples cover the loaded road. Keep 30 FPS as the default.
 - The new full preview run at 1280 × 720 recorded individual frame intervals of **2,804 ms during road preparation** and **262 ms during wedding preparation**. The largest active scene interval was **74.88 ms**. The browser process group peaked at about **1,196 MiB** on the laptop. Prioritise cold starts and transitions while retaining the character work.
-- The [earlier endurance test](mithila-preview.md#windowless-measurements) recorded 12 active intervals above 100 ms in 30 minutes, an 883 ms outlier and an allocator error at shutdown. Check repeated chapter changes and exit for retained resources. The [Android evidence](ramayana-session.md#android) comes from an emulator. A touch layout test on desktop gives no estimate of a physical phone's sustained FPS.
+- The earlier endurance test recorded 12 active intervals above 100 ms in 30 minutes, an 883 ms outlier and an allocator error at shutdown. Check repeated chapter changes and exit for retained resources. The Android evidence comes from an emulator. A touch layout test on desktop gives no estimate of a physical phone's sustained FPS.
 
 ### Starting profiles to test
 
@@ -206,7 +206,7 @@ The first two rows together put the first polished playable sequence at **week 1
 
 ### Chapters I and II implementation checkpoint
 
-Mithila and Ayodhya share one title and one player. The save keeps their locations, choices and histories separate. The Web player mounts the required asset packs on demand. Revisit an unlocked location from the title to explore the other route. The [Chapter I cast notes](mithila-households.md) cover the bow attempts and the [Chapter II report](ayodhya.md) covers exile through the regency.
+Mithila and Ayodhya share one title and one player. The save keeps their locations, choices and histories separate. The Web player mounts the required asset packs on demand. Revisit an unlocked location from the title to explore the other route. The [supporting cast checks](mithila-rebuild.md#supporting-cast) cover the bow attempts and the [Chapter II report](ayodhya.md) covers exile through the regency.
 
 Keep the original table as the production budget. Compare against a human first clear before revising it. Walking and running produce different totals. Count the time in directed scenes separately, and leave out loading, retries, replays and paused menus when evaluating the six-hour target.
 

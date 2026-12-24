@@ -2,7 +2,7 @@
 
 **Start with the offered hand at Mithila.** A viewer should be able to tell who decides to take the next step, even with the voices muted. Then apply the same test to a player decision. Can someone see Tataka commit to a throw in time to move or intercept it?
 
-This is a direction and implementation plan for *The Bow and the Bough*. Keep the family resemblance, silhouettes and painted colours established in [the figure studies](mithila-figures.md) and [Sita’s design notes](mithila-sita.md). Borrow the directing principles. Build each pose and action on the existing Ramayana cast.
+This is a direction and implementation plan for *The Bow and the Bough*. Keep the family resemblance, silhouettes and painted colours established in [the character references](mithila-rebuild.md#character-references) and [Sita’s design notes](mithila-sita.md). Borrow the directing principles. Build each pose and action on the existing Ramayana cast.
 
 ## What the footage shows
 
