@@ -15,7 +15,7 @@ On 21 December, the HD browser run at 1280 × 720 reached the road in 47 seconds
 
 Run `./tools/mithila/tataka/check.ps1 -Suite` in PowerShell from the game directory. The script stages a headless copy and separate saves in `tools/cache/tataka`. It exercises guided shots, touch cover and dodge, misses, local retry, disk resumes, slow frames, skipping and the old route. Check each log for **PASS Tataka**.
 
-After rebuilding the compact web export, repeat the keyboard route in headless Chromium with `node tools/mithila/promise/sample.cjs --compact --tataka --inspect-promise --quality=1 --size=1280x720 --label=tataka-repeat`. Inspect `exports/ramayana-evidence/tataka-repeat/forest.json`, `errors.json` and the images. The test passes after all seven stages and the first road checkpoint.
+For the compact campaign export, check the initial download and repeat visit with `node tools/mithila/promise/sample.cjs --campaign --compact --no-shots --normal --start=mithila --quality=0 --saver=1 --label=tataka-repeat`. The browser check writes `first-play.json` and `errors.json` under `tools/cache/dec24/tataka-repeat`. Use a fresh label for each run.
 
 The browser fixture’s ordinary `window.ramayanaInputState` reports `scene`, `ready`, `leg`, `part` and seconds in `time`. After the opening throw, fire at `flight` around 0.2 s and at `exposed` after 0.4 s. During leg 3, the sign of `target[0]` gives the echo lane. Fire at `charge` after 1 s. Walk toward `target` in `lesson`. Recall at `outbound` around 0.6 s. The expected finish is `scene == "road"` with `film_ready` and checkpoint `road`.
 

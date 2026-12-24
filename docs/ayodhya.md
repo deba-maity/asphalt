@@ -6,7 +6,7 @@
 
 Start with **Chapter II · Ayodhya**. If you have just finished the wedding, choose **Continue to Ayodhya**. Rama, Lakshmana and Sita see the city preparing for the coronation. The road you open for the water bearers is the road your family returns to after the king changes his plans.
 
-The chapter has 88 objectives. Five forks change how you reach the next part of the story. You can play either chapter first. Each has a separate checkpoint. On Windows, extract `exports/Mithila-Windows.zip` and run `Mithila.exe`. The ZIP is a local build in the workspace. The browser version works from the link above. Use landscape orientation on a phone.
+The five forks in this chapter change how you reach the next part of the story. Each chapter has its own checkpoint. See the [campaign guide](ramayana-gameplay-handoff.md) for current encounters and replay options. The measurements below describe the 18 December build.
 
 ## Playing
 
@@ -95,28 +95,17 @@ In a sprint through Guha’s camp, Guha stepped between Bharata and the meeting 
 
 ## Rebuilding and checking the release
 
-Use the pinned Godot version and matching export templates from [the engine configuration](../engine-version.json). Run these commands in PowerShell from the repository root. Packaging uses Python 3.11 or newer. The game reads the finished voice recordings, motion and art from the repository. Recreating them with the offline authoring scripts is optional.
-
-```powershell
-.\tools\build_mithila.ps1
-python tools/mithila/cast/zip_windows.py
-.\tools\mithila\promise\web.ps1
-python tools/mithila/promise/delivery.py --compact
-python tools/mithila/cast/check_packages.py
-```
-
-The ZIP contains the executable and controls. The browser release is in `exports/ramayana-pages-compact`. The engine, title and page assets total about 13.3 MB. The player preloads the shared road as the title opens, then requests the festival assets and the selected chapter. A fresh direct start in Ayodhya transfers about 100 MB including shared data. Starting Ayodhya from the title avoids the Mithila assembly pack. The entire site for both chapters is about 114 MB.
+Use the pinned [Godot version](../engine-version.json) and matching export templates. The [campaign exporter](../tools/mithila/borrowed/build.ps1) builds the Windows game with Python 3.11 or newer. For the compact Web build, use the [Web exporter](../tools/mithila/promise/web.ps1) with `-Campaign`.
 
 ### Windows checks
 
 The first two runs use the Windows pack with a fixed 30 Hz step. They test checkpoint recovery, the story journal, replay, movement, character and prop placement, and the last scene. The third uses a larger simulation step and skips scenes to check all 32 combinations. It is unsuitable for measuring playtime.
 
 ```powershell
-$exe = 'tools/cache/cast16/extracted/Mithila/Mithila.exe'
+$exe = 'exports/Dec24/Campaign/Ramayana.exe'
 .\tools\mithila\kosala\verify.ps1 -Pack $exe -Revisit
 .\tools\mithila\kosala\verify.ps1 -Pack $exe -East -Revisit
 .\tools\mithila\kosala\verify.ps1 -Pack $exe -Sweep
-python tools/mithila/kosala/report.py --sweep
 ```
 
 For one particular route use `-Branches 10110` in place of `-East`. Read the digits in story order. Zero selects the first column and one the second.
@@ -131,11 +120,10 @@ For one particular route use `-Branches 10110` in place of `-East`. Read the dig
 
 ### Browser checks
 
-Install the Playwright dependencies in `tools/qa` and Chromium's headless shell before running these commands. Use new labels for each recording. The first test uses a fresh browser and the ordinary page with no test switches passed to the game. The next two use real browser inputs and read the player’s state for timing. They start from the title and play through all 88 objectives. The report command checks the completed runs and writes the [release measurements](evidence/ramayana/ayodhya.json).
+The browser tests use the Playwright dependencies in `tools/qa` and Chromium’s headless shell. Give each run a fresh label. The first run checks the ordinary start screen. The next two exercise touch and keyboard routes. Campaign runs write to `tools/cache/dec24/<label>`. The [December 18 measurements](evidence/ramayana/ayodhya.json) cover the earlier release.
 
 ```powershell
-node tools/mithila/promise/sample.cjs --compact --kosala --normal --label=ayodhya-start
-node tools/mithila/promise/sample.cjs --compact --kosala --touch --east --audit-chapter --capture --label=ayodhya-walk
-node tools/mithila/promise/sample.cjs --compact --kosala --speed=run --quality=1 --label=ayodhya-run
-python tools/mithila/kosala/report.py --release --sweep ayodhya-walk ayodhya-run
+node tools/mithila/promise/sample.cjs --campaign --compact --kosala --normal --label=ayodhya-start
+node tools/mithila/promise/sample.cjs --campaign --compact --kosala --touch --east --audit-chapter --capture --label=ayodhya-walk
+node tools/mithila/promise/sample.cjs --campaign --compact --kosala --speed=run --quality=1 --label=ayodhya-run
 ```
