@@ -2,13 +2,21 @@ extends "res://mithila/space/borrowed/embassy_stage.gd"
 const QUIVER=preload("res://mithila/space/borrowed/quiver.gd")
 const COMPANY=preload("res://mithila/space/borrowed/warband.gd")
 const CART=preload("res://actors/panchavati-chariot.glb")
-const GIANT:=5.814
+# At this scale Guha's foot bones (not the toe markers) are just
+# over two metres above the ground in the planted stance.
+const GROWTH:=5.
+const GIANT:=5.814*GROWTH
 const ENTRY:=Vector3(.0,.0,-28.583)
 const LINE:=Vector3(.0,.0,-18.617)
 const AMBER:=Color("b06829")
 const PLATE:=Color("6f4050")
 var giant
 var factor:=1.
+var paces:=.56
+var tremors:=0
+var aftershock:=.0
+var force:=.0
+var dust:Node3D
 var spike:Node3D
 var hammer:Node3D
 var timber:Node3D
@@ -99,6 +107,61 @@ func chief(at:=ENTRY,large:=GIANT) -> void:
 	dyes.crown=g.finish(giant.portrait)
 	dress.append(dyes)
 
+# The short playable approaches are on the palace floor. Drive the
+# pace take by distance, so a blocked or paused giant cannot stamp.
+func lumber(wish:Vector3,dt:float) -> void:
+	var p:Vector3=giant.position
+	var goal:Vector3=p+wish*dt
+	goal.x=clampf(goal.x,FIELD.position.x,FIELD.end.x)
+	goal.z=clampf(goal.z,FIELD.position.y,FIELD.end.y)
+	var delta:=p.distance_to(goal)
+	if delta<.001:
+		giant.acting(giant.rest_clip,dt,age,w.clock,{},.0,"look",Vector3.INF,true)
+		return
+	giant.rotation.y=rotate_toward(giant.rotation.y,atan2(wish.x,wish.z),dt*2.82)
+	giant.position=goal
+	var old:=floori(paces)
+	paces+=delta/4.38
+	var span:float=giant.player.get_animation(giant.pace_clip).length
+	giant.acting(giant.pace_clip,dt,(paces*.5-giant.pace_offset)*span,w.clock,{},.0,"firm",Vector3.INF,true)
+	if floori(paces)>old:
+		var foot:Vector3=giant.sole(floori(paces)%2==0)
+		foot.y=.09
+		stamp(foot)
+
+func stamp(at:Vector3,power:=1.) -> void:
+	tremors+=1
+	aftershock=.72
+	force=power
+	w.impact("drum",-7.,.59)
+	scatter(at,.98*power,SET.ROCK,12)
+	# Broken arcs of kicked-up soil recede into the ground as the pulse
+	# passes. A footfall is scenery, distinct from the gold jump cue.
+	if not is_instance_valid(dust):
+		var g:=G.new()
+		for i in 48:
+			var angle:=TAU*i/48.
+			var r:=1.+.054*sin(i*7.31)
+			var a:=Vector3(r*cos(angle),.0,r*sin(angle))
+			var b:=Vector3(cos(angle+.076),.0,sin(angle+.076))
+			g.rod(a,b,.021+.012*sin(i*2.1),.009,Color("966747") if i%3 else Color("c69960"),4)
+		dust=g.finish(stage)
+	dust.position=at
+	dust.show()
+
+func tremble(dt:float) -> void:
+	aftershock=maxf(.0,aftershock-dt)
+	var elapsed:=.72-aftershock
+	var r:=1.92+elapsed*18.1
+	dust.scale=Vector3(r,8.*aftershock+.13,r)
+	dust.position.y=.025+sin(elapsed*PI/.72)*.18
+	dust.visible=aftershock>.001
+	if w.director.profile.reduce_motion:return
+	var weight:=force*aftershock*aftershock
+	# frame() caches its unshaken position. Offset only the rendered
+	# camera and let the displacement decay completely before the next.
+	w.view.camera.position=w.view.camera_eye+Vector3(.118*sin(39.*elapsed),.256*sin(26.*elapsed),.0)*weight
+
 func spear() -> Node3D:
 	var g:=G.new()
 	var y:=Vector3.UP
@@ -107,7 +170,9 @@ func spear() -> Node3D:
 	g.rod(y*3.162,y*3.493,.121,.27,GOLD,9)
 	g.rod(y*3.493,y*4.971,.271,.0,Color("d6d9d0"),5)
 	for j in 7:g.rod(y*(.273*j-1.126),y*(.273*j-.998),.092,.097,GOLD,8)
-	return g.finish(stage)
+	var weapon:=g.finish(stage)
+	weapon.scale*=GROWTH
+	return weapon
 
 func mace() -> Node3D:
 	var g:=G.new()
@@ -115,7 +180,9 @@ func mace() -> Node3D:
 	g.rod(Vector3.UP*3.137,Vector3.UP*4.793,.956,.93,SET.SHADE,12)
 	for v:float in [3.147,3.701,4.581]:
 		g.rod(Vector3.UP*v,Vector3.UP*(v+.211),1.051,1.051,SET.BRASS,12)
-	return g.finish(stage)
+	var weapon:=g.finish(stage)
+	weapon.scale*=GROWTH
+	return weapon
 
 func wield(item:Node3D,focus:Vector3,amount:float,other:=false) -> void:
 	var s:=1. if other else -1.
@@ -124,7 +191,14 @@ func wield(item:Node3D,focus:Vector3,amount:float,other:=false) -> void:
 	var right:=shaft.cross(Vector3.RIGHT).normalized()
 	hands.touch(giant,other,p,right,shaft,.94,.98)
 	item.global_position=giant.palm(other)
-	item.global_basis=Basis(right,shaft,right.cross(shaft)).orthonormalized()
+	var size:=Vector3.ONE*GROWTH
+	if item==hammer and amount>.94:
+		# The head of the mace must reach the marked impact point.
+		var strike:=item.global_position.direction_to(focus)
+		shaft=shaft.lerp(strike,smoothstep(.94,1.,amount)).normalized()
+		right=shaft.cross(Vector3.RIGHT).normalized()
+		size.y=lerpf(size.y,item.global_position.distance_to(focus)/4.08,smoothstep(.94,1.,amount))
+	item.global_basis=Basis(right,shaft,right.cross(shaft)).orthonormalized().scaled_local(size)
 
 func chariot(at:Vector3) -> void:
 	cart=CART.instantiate()
@@ -286,6 +360,7 @@ func draw(g) -> void:
 
 func tick(dt:float,axis:Vector2) -> void:
 	super.tick(dt,axis)
+	if aftershock>.0:tremble(dt)
 	for j in range(filings.size()-1,-1,-1):
 		var part:Dictionary=filings[j]
 		part.clock+=dt
@@ -307,6 +382,7 @@ func sample(data:Dictionary) -> void:
 	data.target=target_id
 	data.steps=action_count
 	data.terrain=field_scar
+	data.footfalls=tremors
 
 func leave() -> void:
 	stop_bow()

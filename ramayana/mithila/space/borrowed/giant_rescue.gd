@@ -145,7 +145,7 @@ func ridge(dt:float,axis:Vector2) -> void:
 		"crumble":
 			if time>.464:w.tasks.complete()
 	var p:Vector3=lead.position
-	lens(p+Vector3(2.311,3.278,5.214),p.lerp(giant.eye_position(),.426),54.,dt)
+	lens(p+Vector3(2.311,3.278,5.214),p+Vector3.UP*1.477,54.,dt)
 
 func thrown_point(t:float) -> Vector3:
 	var u:=clampf(t/1.884,.0,1.)
@@ -210,19 +210,20 @@ func intercept(dt:float,axis:Vector2) -> void:
 				poses.sugriva="down"
 				tell("taken","finish")
 	var p:Vector3=lead.position
-	var focus:Vector3=king_ape.position.lerp(giant.eye_position(),.451)
-	lens(Vector3(6.713,4.821,-11.184),focus,55.,dt)
+	var focus:Vector3=STRIKE.lerp(lead.position,.57)+Vector3.UP*1.54
+	if state=="vault":focus=lead.position+Vector3.UP*.96
+	lens(Vector3(9.48,focus.y+3.1,-8.56),focus,58.,dt)
 
 func track_spear() -> void:
 	spike.position=thrown_point(tempo)
 	var forward:=spike.position.direction_to(thrown_point(tempo+.07))
 	if forward.length_squared()>.001:
 		var across:=Vector3.UP.cross(forward).normalized()
-		spike.basis=Basis(across,forward,across.cross(forward)).orthonormalized()
+		spike.basis=Basis(across,forward,across.cross(forward)).orthonormalized().scaled(Vector3.ONE*GROWTH)
 
 func over_gate(dt:float) -> void:
 	var approach:=minf(.978,time*.126)
-	if giant.position.z> -29.817:giant.walk(Vector3.FORWARD*1.798,dt,FIELD,w.clock)
+	if giant.position.z> -29.817:lumber(Vector3.FORWARD*1.798,dt)
 	else:face("kumbhakarna",WALL,dt)
 	place_king(dt,success*.267)
 	var p:Vector3=lead.position
@@ -269,6 +270,7 @@ func escape(dt:float) -> void:
 				listener="lakshmana"
 				tell("returned","finish")
 	if state in ["breakout","twist"]:lens(p+Vector3(-3.616,1.371,2.281),p+Vector3.UP*.92,43.,dt)
+	elif state=="thrown":lens(lead.position+Vector3(7.12,2.71,5.22),lead.position+Vector3.UP*.944,52.,dt)
 	elif state=="free":lens(p+Vector3(5.739,2.672,-3.117),p+Vector3.UP*.853,54.,dt)
 	else:lens(p+Vector3(3.227,3.737,4.53),p+Vector3.UP*1.616,54.,dt)
 

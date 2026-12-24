@@ -104,7 +104,7 @@ func wave(dt:float) -> void:
 	wield(hammer,hit_at,.14+.86*dip)
 	if was<.0 and cast_time>=.0:
 		scatter(hit_at,1.271,SET.ROCK,15)
-		camera_shake=.377
+		camera_shake=.0 if w.director.profile.reduce_motion else .377
 		waves+=1
 	radius=maxf(.0,cast_time*rate)
 	for i in rings.size():

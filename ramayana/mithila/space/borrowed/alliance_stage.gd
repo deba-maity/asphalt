@@ -234,8 +234,10 @@ func draw(g) -> void:
 			g.text_ink(options[i],centre+Vector2.DOWN*7.,22 if w.director.profile.large_text else 20,color,284.,true)
 	if mark.is_finite():
 		var p:Vector2=g.projected(mark+Vector3.UP*.27)
-		g.diamond(p,14.,g.GOLD)
-		g.draw_arc(g.projected(mark+Vector3.UP*.023),25.,.0,TAU,34,g.GOLD,2.3,true)
+		var ring:Vector2=g.projected(mark+Vector3.UP*.023)
+		var screen:=Rect2(Vector2.ZERO,g.size).grow(26.)
+		if screen.has_point(p):g.diamond(p,14.,g.GOLD)
+		if screen.has_point(ring):g.draw_arc(ring,25.,.0,TAU,34,g.GOLD,2.3,true)
 	overlay(g)
 
 func sample(data:Dictionary) -> void:

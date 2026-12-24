@@ -129,8 +129,8 @@ func reset_throw() -> void:
 
 func bow_view(dt:float,id:String,target:Vector3,angle:=47.) -> void:
 	var body=actors[id]
-	var enemy:Vector3=body.position+Vector3(.0,5.387,-16.821)
-	lens(body.position+Vector3(.684,1.842,1.76),enemy.lerp(target,.427),angle,dt)
+	# The hand and crown are well above the old horizontal sightline.
+	lens(body.position+Vector3(.684,1.842,1.76),target,angle,dt)
 	face("lakshmana" if id=="rama" else "rama",target,dt)
 	lead.play(time,dt,"guard",target)
 
@@ -200,7 +200,11 @@ func ascent(dt:float) -> void:
 			if leap(origin,landing,time,1.56,dt,12.164):
 				w.chosen.ix_climb=misses
 				w.tasks.complete()
-	lens(p+Vector3(5.758,2.514,4.611),p.lerp(giant.eye_position(),.223)+Vector3.UP*.564,56.,dt)
+	# Frame both the climber and the next actual handhold.
+	var grip:Vector3=giant.to_global(PADS[mini(number,PADS.size()-1)])
+	var middle:=p.lerp(grip,.5)
+	var wide:=maxf(9.,p.distance_to(grip)*1.29)
+	lens(middle+Vector3(.32,.09,1.)*wide,middle,55.,dt)
 
 func impact(at:Vector3) -> void:
 	match state:
@@ -228,7 +232,7 @@ func impact(at:Vector3) -> void:
 			match target_id:
 				1:
 					stop_bow()
-					hammer.position=giant.position+Vector3(-3.362,.227,.0)
+					hammer.position=giant.position+Vector3(-11.28,4.85,.0)
 					hammer.rotation.z=1.538
 					timber.show()
 					wield(timber,eye("rama"),.316,true)
@@ -244,6 +248,10 @@ func impact(at:Vector3) -> void:
 
 func finish_charge(dt:float,axis:Vector2) -> void:
 	var advance:=minf(.697,target_id*.148+minf(.137,.047*tempo))
+	if target_id>tremors:
+		var foot:Vector3=giant.sole(target_id%2==0)
+		foot.y=.1
+		stamp(foot,.81)
 	giant.position=FIGHT.lerp(LINE,advance)
 	for fighter in walkers:fighter.play(time,dt,"crouch",eye("kumbhakarna"),.76)
 	var u:=.5+.5*sin(tempo*(1.917 if guarded and target_id<2 else 2.333)-.628)
@@ -261,7 +269,7 @@ func finish_charge(dt:float,axis:Vector2) -> void:
 			ok=u<.637
 		2,3:
 			var left:=target_id==2
-			target=giant.sole(left)+Vector3.UP*.433
+			target=giant.sole(left)+Vector3.UP*.433*GROWTH
 			ok=u>.317 if left else u<.597
 		_:
 			target=giant.eye_position()+Vector3.DOWN*.213
@@ -319,8 +327,8 @@ func step(dt:float,axis:Vector2) -> void:
 			settle(fall,dt)
 			if fall>.767 and not released:
 				released=true
-				scatter(giant.position+Vector3.UP*1.953,2.241,SET.ROCK,40)
-			lens(Vector3(7.48,3.96,-6.946),giant.position+Vector3.UP*(4.66-2.991*fall),53.,dt)
+				stamp(giant.position+Vector3.BACK*6.59,1.92)
+			lens(Vector3(33.48,12.96,12.94),giant.position+Vector3.UP*(22.66-18.31*fall),58.,dt)
 			if time>2.644:w.tasks.complete()
 		"regroup":aftermath(dt,axis)
 

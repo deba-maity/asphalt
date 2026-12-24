@@ -251,7 +251,7 @@ func stand(dt:float,axis:Vector2) -> void:
 				w.chosen.ix_angada=true
 				w.tasks.complete()
 			lead.play(time,dt,"down",giant.position,smoothstep(.0,1.322,time))
-	lens(p+Vector3(3.241,3.838,5.618),p.lerp(giant.eye_position(),.379),54.,dt)
+	lens(p+Vector3(3.241,3.838,5.618),p+Vector3.UP*1.437,54.,dt)
 
 func step(dt:float,axis:Vector2) -> void:
 	face("kumbhakarna",lead.eye_position(),dt,"strike",.54+.277*sin(age*2.16),"firm")

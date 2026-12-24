@@ -1,17 +1,14 @@
 extends "res://mithila/space/borrowed/giant_stage.gd"
 const FILE=preload("res://mithila/space/kosala/column.gd")
 const BED:=Vector3(.0,.0,-12.)
-const POSTS_WAKING:=[Vector3(-6.23,.0,-11.68),Vector3(-4.384,.0,-16.691),Vector3(4.941,.0,-16.751)]
+const MARCH_HEIGHT:=600.*2.*.73
+const HALL:=Rect2(-44.,-59.,88.,94.)
+const POSTS_WAKING:=[Vector3(-20.4,.0,-19.7),Vector3(-18.9,.0,-39.9),Vector3(18.9,.0,-39.9)]
 const NAMES:=["the vessel","the conch","the water"]
 var sentry
 var column
-var impulse:=.0
-var whistle:Node3D
-var mark_step:=.0
-var now:=.0
-var first:=0
+var saved_far:=.0
 var windows:=[]
-var extinguish:=.0
 var track:=.0
 var goal:=0
 
@@ -21,8 +18,8 @@ func setup() -> void:
 	listener="kumbhakarna"
 	match mode:
 		"giant_wake","giant_weight":
-			sovereign(Vector3(-7.882,.0,-8.449),2.156)
-			sentry=actor("guard","ferryman",Vector3(-5.524,.0,-8.416),-2.473)
+			sovereign(Vector3(-22.9,.0,-15.1),2.156)
+			sentry=actor("guard","ferryman",Vector3(-20.6,.0,-15.2),-2.473)
 			room()
 			rest(.0)
 			if mode=="giant_wake":
@@ -40,14 +37,14 @@ func setup() -> void:
 				tell("heavy","lead")
 		"giant_counsel":
 			field("north",false)
-			sovereign(BED+Vector3(-1.746,.0,5.658),2.593)
+			sovereign(BED+Vector3(-2.7,.0,12.83),2.593)
 			listener="ravana"
 			tell("brother","answer")
 		"giant_armour":
 			field("north",false)
 			spike=spear()
-			spike.position=BED+Vector3(-4.376,3.477,-4.871)
-			sovereign(BED+Vector3(4.712,.0,-2.473),-1.058)
+			spike.position=BED+Vector3(-8.61,3.477*GROWTH,-5.741)
+			sovereign(BED+Vector3(11.24,.0,-2.473),-1.058)
 			enter("weapon")
 
 func room() -> void:
@@ -62,6 +59,10 @@ func room() -> void:
 			g.rod(column_at,column_at+Vector3.UP*13.,.661,.626,SET.TIMBER,11)
 			g.rod(column_at,column_at+Vector3.UP*1.431,.884,.774,SET.BRASS,11)
 	SET.box(g,BED+Vector3(.0,5.86,-12.331),Vector3(36.5,11.7,.633),floor)
+	var hall:=g.finish(stage)
+	hall.scale=Vector3(GROWTH,2.,GROWTH)
+	hall.position=BED-BED*hall.scale
+	g=G.new()
 	var vessel:Vector3=POSTS_WAKING[0]
 	g.rod(vessel,vessel+Vector3.UP*1.216,.413,.767,SET.BRASS,17)
 	g.rod(vessel+Vector3.UP*1.216,vessel+Vector3.UP*1.236,.763,.777,Color("e5c891"),17)
@@ -99,20 +100,20 @@ func arrive(phase:String) -> void:
 			mark=POSTS_WAKING[number]
 			destination=Vector3.INF
 			# Keep the route outside the arm of the sleeper.
-			windows=[Vector3(.0,.0,-19.557)] if number==2 else []
-			if number==2:windows.push_front(Vector3(-4.273,.0,-19.253))
+			windows.clear()
+			if number==2:windows=[Vector3(-19.15,.0,-43.7),Vector3(19.15,.0,-43.7)]
 		"answer":options=["The warning he ignored","The houses below"]
-		"weapon":mark=spike.position-Vector3.UP*3.477
+		"weapon":mark=Vector3(spike.position.x,.0,spike.position.z)
 		"march":mark=Vector3(.0,.0,-25.406)
 
 func elephants(dt:float) -> void:
 	column.time=age
 	column.rate=move_toward(column.rate,1. if state=="pace" else .0,dt*3.291)
-	track+=dt*column.rate*2.693
+	track+=dt*column.rate*3.91
 	column.distance=track
 	for j in 3:
-		var pos:=BED+Vector3(-5.369+track-j*4.638,.0,1.612)
-		pos.y=1.384*(1.-smoothstep(.687,3.177,absf(pos.x)))
+		var pos:=BED+Vector3(-16.569+track-j*5.138,.0,7.93)
+		pos.y=6.92*(1.-smoothstep(2.13,15.87,absf(pos.x)))
 		column.elephant(j,FILE.turn(pos,.0,PI*.5))
 
 func station(dt:float,axis:Vector2) -> void:
@@ -126,20 +127,20 @@ func station(dt:float,axis:Vector2) -> void:
 		wish=((p-sentry.position)*1.46).limit_length(1.)
 	var breath:=sin(age*1.743)
 	var wind:=Vector3.ZERO
-	if number>0 and breath>.631 and sentry.position.z< -15.24:
+	if number>0 and breath>.631 and sentry.position.z< -34.:
 		wind=Vector3(.0,.0,-2.12)*smoothstep(.631,1.,breath)
-	sentry.walk(wish*4.131+wind,dt,FIELD,w.clock)
+	sentry.walk(wish*5.941+wind,dt,HALL,w.clock)
 	var p:Vector3=sentry.position
-	if p.z>-17.73 and p.z< -6.04 and absf(p.x)<3.236:
-		if p.z< -16.22:p.z=-17.741
-		else:p.x=3.251 if p.x>.0 else -3.251
+	if p.z> -41.5 and p.z<17.5 and absf(p.x)<17.1:
+		if p.z< -40.6:p.z=-41.51
+		else:p.x=17.11 if p.x>.0 else -17.11
 		sentry.position=p
 	w.view.sync_shadow("ferryman")
 	distance=p.distance_to(mark)
 	playing=wish.length()>.115
 	ready=breath<.326 and distance<1.463
-	var q:=p.lerp(BED,.217)
-	lens(q+Vector3(.0,7.981,4.811),q+Vector3.UP*.537,53.,dt)
+	var q:=p+((mark-p)*.33).limit_length(3.4)
+	lens(q+Vector3(.0,10.41,6.46),q+Vector3.UP*.537,53.,dt)
 	if state=="use":
 		face("guard",mark+Vector3.UP,dt,"strike",sin(PI*time/.617))
 		if time>.61:
@@ -154,24 +155,25 @@ func signal_walk(dt:float) -> void:
 	var level:=smoothstep(.0,1.681,time) if state=="rise" else .0
 	rest(level)
 	face("guard",giant.eye_position(),dt)
-	var position_x:=track-5.369-goal*4.638
+	var position_x:=track-16.569-goal*5.138
 	ready=sin(time*2.531)>.316-minf(.991,.164*misses)
 	if state=="pace" and position_x>.137:
-		scatter(BED+Vector3(.0,.171,1.641),.452,SET.SHADE,7)
+		scatter(BED+Vector3(.0,7.031,7.93),.452,SET.SHADE,7)
 		success+=1
 		goal+=1
 		enter("rise" if goal>=3 else "lead",false)
 	if state=="rise" and level>=1.:
+		stamp(sentry.position+Vector3.RIGHT*3.71,1.12)
 		w.chosen.ix_awakened=true
 		tell("eyes","finish")
-	var p:=BED+Vector3(.0,1.262,.0)
-	lens(p+Vector3(6.771,8.281,9.83),p+Vector3.UP*level*2.776,55.,dt)
+	var p:=BED+Vector3(.0,4.11,7.1)
+	lens(p+Vector3(18.71,14.22,22.38),p+Vector3.UP*level*18.88,55.,dt)
 
 func arm(dt:float,axis:Vector2) -> void:
 	var wish:=Vector3(axis.x,.0,axis.y).limit_length(1.)
 	if wish.length()>.146:destination=Vector3.INF
 	elif destination.is_finite():wish=((destination-giant.position)*.59).limit_length(1.)
-	giant.walk(wish*5.137,dt,FIELD,w.clock)
+	lumber(wish*5.137,dt)
 	distance=giant.position.distance_to(mark)
 	playing=wish.length()>.09
 	if state=="march":
@@ -180,7 +182,7 @@ func arm(dt:float,axis:Vector2) -> void:
 			w.chosen.ix_weapon=true
 			tell("march","finish")
 	var p:Vector3=giant.position
-	lens(p+Vector3(3.736,6.213,11.853),p+Vector3(.0,4.043,-2.231),53.,dt)
+	lens(p+Vector3(12.33,15.91,35.87),p+Vector3(.0,18.41,-2.231),68.,dt)
 
 func step(dt:float,axis:Vector2) -> void:
 	match state:
@@ -191,8 +193,51 @@ func step(dt:float,axis:Vector2) -> void:
 		"answer":
 			face("kumbhakarna",lord.eye_position(),dt)
 			face("ravana",giant.eye_position(),dt)
-			lens(BED+Vector3(8.672,4.531,8.612),BED+Vector3(.0,4.431,2.832),57.,dt)
+			lens(BED+Vector3(22.83,2.13,34.62),BED+Vector3(.0,20.43,2.832),68.,dt)
 		"weapon","march":arm(dt,axis)
+
+func shot(id:String,other:String,dt:float) -> bool:
+	var line:String=reading[talk_line][2]
+	if line=="giant-order-1":
+		# Look past the guard and the bronze vessel at the sleeping king.
+		var guard:Vector3=sentry.position
+		lens(guard+Vector3(-4.14,1.13,4.83),guard+Vector3(2.44,2.06,-2.72),51.,dt)
+		return true
+	if line!="giant-march-0":return super.shot(id,other,dt)
+	# Yuddha 65 gives the form on the march in bow lengths. Each
+	# unflexed limb of the field bow in scripts/bow.gd measures .73.
+	# Use the distant form only for the sighting over the rampart.
+	if saved_far==.0:
+		saved_far=w.view.camera.far
+		w.view.camera.far=2400.
+		var crown_height:float=giant.eye_position().y-giant.position.y+.15*giant.scale.y
+		giant.scale*=MARCH_HEIGHT/crown_height
+		giant.position=Vector3(.0,.0,-1024.)
+		giant.rotation.y=.0
+		spike.hide()
+		lord.position=Vector3(-3.2,.0,-13.)
+		lord.rotation.y=PI
+		w.district.grade.set_shader_parameter("dread",.6)
+		stamp(Vector3(-.44,.11,-18.72),1.39)
+	var rise:=1. if w.director.profile.reduce_motion else smoothstep(.0,2.34,time)
+	lens(Vector3(.0,1.06,-6.17),Vector3(.0,lerpf(57.,437.,rise),-1024.),57.,dt)
+	return true
+
+func tick(dt:float,axis:Vector2) -> void:
+	if mode in ["giant_wake","giant_weight"]:
+		# Every exhalation drains the amber light in the sleeping hall.
+		var breath:=.5+.5*sin(age*1.743)
+		var dim:=.41+.27*breath
+		if state=="rise":dim=lerpf(dim,.94,smoothstep(.0,1.63,time))
+		if state=="dialogue" and reading[talk_line][2]=="giant-eyes-0":
+			dim=.92-.63*smoothstep(.0,.96,time)
+		w.district.grade.set_shader_parameter("dread",dim)
+	super.tick(dt,axis)
+
+func leave() -> void:
+	if saved_far>.0:w.view.camera.far=saved_far
+	w.district.grade.set_shader_parameter("dread",.0)
+	super.leave()
 
 func press() -> void:
 	match state:
