@@ -13,10 +13,16 @@ save. Use Continue journey or Continue Mithila to keep your checkpoint.
 You can follow the story through the wedding into exile, or choose
 Chapter II for Ayodhya or Chapter III for Dandaka.
 
-Journey map opens all ten chapters. Select the chapter you want and
-choose Begin, Continue or Replay. Replay replaces that chapter's
-checkpoint. From pause, the map lets you inspect progress and resume
-the current scene. Use the title screen to change chapters.
+Continue opens your last active chapter. On older saves the game
+suggests the furthest unfinished chapter. Journey map opens all ten
+chapters. Select a chapter, then View route to see its places and
+checkpoint. Earlier places and Later places turn the pages. Choose
+Map to return to the chapter list. You can also inspect routes from
+pause and resume the current scene without changing your save.
+
+Starting over replaces that chapter's checkpoint and choices. Choose
+Keep my progress or press Escape to cancel. Use Revisit or Replay a
+moment to return to a scene without replacing your story progress.
 
 Save transfers on the title screen lets you take your progress to
 another device. Export this journey creates a JSON file. Use Import
@@ -315,6 +321,9 @@ Focus                Tab or middle mouse in forest combat
 Lower the bow        Z in forest combat
 Weapon stance        X in supported sword encounters
 Choose a destination Click open ground during free movement
+Follow trail         When offered, press E, press A or tap Follow trail.
+                     Press again or move manually to stop. At a fork
+                     choose a map pin first. Interact when you arrive.
 Look around          Drag either mouse button, or use J/L and I/K
 Zoom                 Mouse wheel
 Centre view          V

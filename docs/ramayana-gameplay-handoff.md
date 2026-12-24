@@ -38,3 +38,7 @@ In Chapters IV–X the game records the entrance to each newly completed moment.
 **Practice** counts attempts, clears and the current streak separately from the story. **Still to clear** filters out goals you have already beaten. **Next uncleared goal** goes to another unlocked challenge and skips the current one. Practice scores stay local when you transfer a journey. An older score shared by the two spear challenges remains in local storage. Each challenge now starts its own counter.
 
 The focused checks in [check.ps1](../tools/mithila/borrowed/check.ps1) exercise encounters, retries, replay and save isolation. These checks use separate test profiles. They do not establish first-clear times, real phone performance or a continuous playthrough of the entire campaign.
+
+- Use `-Case bookmarks,walking` to check the resume order, restart confirmation, all 155 location names and guided travel by key, touch button and gamepad.
+- Build the compact campaign, then run `node tools/mithila/promise/sample.cjs --campaign --compact --normal --no-shots --touch --bookmark --label=resume-siege` for a browser resume into Chapter IX.
+- Run `node tools/mithila/promise/sample.cjs --campaign --compact --normal --no-shots --quota --label=quota-recovery` to reject the first local storage write in an isolated browser tab. The test waits for Tataka’s save in IndexedDB, reloads, starts Chapter II and verifies that both chapters remain saved.

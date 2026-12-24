@@ -152,6 +152,10 @@ func refresh_layout() -> void:
 	if walk.phase=="roam" and not walk.show_map and walk.nearby_range()==2:
 		var lesson:="Meet captain" if walk.chosen.get("captain_waiting",false) else "Shoot again"
 		set_btn(button_act,size.x-260,size.y-116,226,88 if walk.touch else 78,true,lesson if walk.touch else lesson+"   [E]")
+	elif walk.can_follow():
+		var follow:="Stop walking" if walk.guiding() else "Follow trail"
+		set_btn(button_act,size.x-260,size.y-116,226,88. if walk.touch else 78.,true,follow if walk.touch else follow+"   [E]")
+		button_look.hide()
 	if walk.phase!="activity":return
 	var a=walk.tasks
 	# Chapter III reuses the name "rescue" for the Viradha encounter

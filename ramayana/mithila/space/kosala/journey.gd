@@ -19,6 +19,7 @@ var closing:=false
 var played_insert:=false
 var skip_after_insert:=false
 var pinned:=-1
+var guided_goal:=Vector2.INF
 var following:Array=[]
 const JOURNAL=preload("res://mithila/space/kosala/chronicle.gd")
 var exchange:=preload("res://mithila/space/kosala/conversation.gd").new()
@@ -349,6 +350,9 @@ func prepare() -> void:
 	build_step+=1
 
 func choose_objective(first:=false) -> void:
+	if guiding():
+		steer_to.clear()
+	guided_goal=Vector2.INF
 	pinned=-1
 	if area=="ayodhya" and rows[leg].step==50 and not rows[leg].has("options"):
 		var archers:Dictionary=rows[leg].duplicate(true)
@@ -471,6 +475,39 @@ func roll() -> void:
 		return
 	super.roll()
 
+func guiding() -> bool:
+	return guided_goal==goal and goal.is_finite() and not steer_to.is_empty()
+
+# Use the existing ground path and normal movement. The player still
+# chooses at a fork, crosses hazards and initiates the next interaction.
+func can_follow() -> bool:
+	return ready_to_play and is_walking() and arrows and distance>REACH and not hero.rolling \
+		and not carrying() and (options.size()==1 or pinned==target_index) and nearby_range()==0
+
+func follow_trail() -> void:
+	if guiding():
+		steer_to.clear()
+		hero.stop()
+		return
+	var way:=paths.route(at(),target_point)
+	if way.is_empty() or way[-1].distance_to(target_point)>REACH-.43:
+		message_for("Move closer to the gold trail.")
+		return
+	steer_to=way
+	goal=way[-1]
+	guided_goal=goal
+	stuck_for=.0
+
+func move_to_screen(screen:Vector2) -> void:
+	super.move_to_screen(screen)
+	if goal!=guided_goal:guided_goal=Vector2.INF
+
+func destination_velocity(dt:float) -> Vector3:
+	if guiding() and (distance<=REACH-.46 or not arrows or target_point.distance_to(goal)>REACH):
+		steer_to.clear()
+		return Vector3.ZERO
+	return super.destination_velocity(dt)
+
 func action() -> void:
 	if not ready_to_play or director.mode!="travel" or interact_lock>.0:return
 	if phase=="activity":
@@ -491,6 +528,9 @@ func action() -> void:
 		start_shooting(false,true)
 		return
 	if distance>REACH:
+		if can_follow():
+			follow_trail()
+			return
 		arrows=true
 		message_for("Follow the gold trail to "+target.title+".")
 		return

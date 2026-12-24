@@ -2,8 +2,8 @@
 [CmdletBinding()]
 param(
     [string]$GodotPath,
-    [ValidateSet('scripts','trail','brothers','ride','khara','echo','beams','roads','companies','herald','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks')]
-    [string[]]$Case = @('scripts','trail','brothers','ride','khara','echo','beams','roads','herald','companies','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks'),
+    [ValidateSet('scripts','trail','brothers','ride','khara','echo','beams','roads','companies','herald','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks','walking')]
+    [string[]]$Case = @('scripts','trail','brothers','ride','khara','echo','beams','roads','herald','companies','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks','walking'),
     [switch]$UseStagedProject
 )
 $ErrorActionPreference = 'Stop'
