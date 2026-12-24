@@ -474,6 +474,20 @@
         {
           "x": 0,
           "z": -12,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "giant_tremor",
+          "step": 35,
+          "title": "The shock of the hammer",
+          "action": "Bring all three climbers behind Rama between the blows",
+          "direct": true,
+          "script": "giant_tremor"
+        },
+        {
+          "x": 0,
+          "z": -12,
           "title": "Rama’s last shots",
           "action": "Meet the charge in the open",
           "task": "giant_storm",
@@ -803,7 +817,7 @@
     ],
     "the last charge": [
       "Yuddha 67–68",
-      "Lakshmana diverts the giant, Rama breaks the crag, and the vanaras climb. Successive arrows bring down the giant. The final injuries are implied through falling weapons and a silhouette."
+      "Lakshmana diverts the giant, Rama breaks the crag, and the vanaras climb. Successive arrows bring down the giant. The final injuries are implied through falling weapons and a silhouette. The ring of dust and rescues after the climb are playable inventions."
     ],
     "the sons": [
       "Yuddha 68–73",

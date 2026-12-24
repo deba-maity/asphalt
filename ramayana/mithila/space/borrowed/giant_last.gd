@@ -15,6 +15,7 @@ var walkers:=[]
 var shoulder:=0
 var lost:=false
 var crumble:=.0
+var guarded:=false
 var sentry
 var staff:Node3D
 var mark_phase:=.0
@@ -52,6 +53,14 @@ func setup() -> void:
 			listener="hanuman"
 			tell("rise","scramble")
 		"giant_storm":
+			var safe:Array=w.chosen.get("ix_safe_order",[])
+			guarded=safe.size()==3
+			for key in safe:
+				var i:=int(key)
+				if i<0 or i>2:continue
+				var fighter=friend(["nila","sugriva","mainda"][i],Vector3((i-1)*3.71,.0,-7.331),PI)
+				fighter.play(.0,.0,"crouch",eye("kumbhakarna"))
+				walkers.append(fighter)
 			hammer=mace()
 			hammer.position=giant.palm(false)
 			tree()
@@ -236,7 +245,8 @@ func impact(at:Vector3) -> void:
 func finish_charge(dt:float,axis:Vector2) -> void:
 	var advance:=minf(.697,target_id*.148+minf(.137,.047*tempo))
 	giant.position=FIGHT.lerp(LINE,advance)
-	var u:=.5+.5*sin(tempo*2.333-.628)
+	for fighter in walkers:fighter.play(time,dt,"crouch",eye("kumbhakarna"),.76)
+	var u:=.5+.5*sin(tempo*(1.917 if guarded and target_id<2 else 2.333)-.628)
 	face("kumbhakarna",eye("rama"),dt,"strike",.287+.456*u,"firm")
 	var target:Vector3
 	var ok:=true
