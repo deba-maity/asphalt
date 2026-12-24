@@ -314,7 +314,7 @@ func press() -> void:
 			flank="east" if selected else "west"
 			side=1. if selected else -1.
 			w.chosen.viii_line=flank
-			familiar=flank in w.chosen.get("viii_gates",[])
+			familiar=flank in w.chosen.get("viii_gates",[]) or flank in w.chosen.get("viii_court_route",[])
 			enter("cross")
 		"cross":launched=true
 
@@ -338,7 +338,7 @@ func hint() -> String:
 		"accept":return "Leap when all four have hold of you.  %d / 4" % held_by
 		"rafters":return "Leap above the next beam.  %d / 3" % (number+1)
 		"drop":return "Stamp down at the top of the leap."
-		"side":return "Choose an exit. A scouted gate gives a longer warning."
+		"side":return "Choose an exit. A road you saw on the way in gives a longer warning."
 		"cross":return "Move between the arrows as you descend.  %d / 4" % number
 	return ""
 

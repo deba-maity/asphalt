@@ -279,6 +279,20 @@
         {
           "x": 0,
           "z": -12,
+          "person": "",
+          "scene": "",
+          "verb": "Continue",
+          "company": [],
+          "task": "embassy_witness",
+          "step": 15,
+          "title": "An open court",
+          "action": "Cross the hoists and ask the herald for a public hearing",
+          "direct": true,
+          "script": "embassy_eaves"
+        },
+        {
+          "x": 0,
+          "z": -12,
           "title": "Rama’s terms",
           "action": "Deliver the message before the court",
           "task": "embassy_parley",
@@ -547,6 +561,10 @@
     "the potter’s road": [
       "Dramatization",
       "The households from the fire cross between timber parties. Their road remains open to a company in the next battle."
+    ],
+    "an open court": [
+      "Dramatization",
+      "The palace hoists and the herald’s offer of a private chamber give Angada a way to insist that the assembly hear Rama’s message."
     ]
   }
 }
