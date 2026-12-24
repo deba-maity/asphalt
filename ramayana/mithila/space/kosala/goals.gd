@@ -15,7 +15,9 @@ const FOREST:={
 	"axle":["janasthana",30,"The wrecked cart","Let the cart stop an arrow on the first pass."],
 	"storm":["janasthana",60,"Under five thousand","Find every gap. Lose no health."],
 	"triple":["trishira",20,"Three arrows","Parry three times with the sword."],
+	"barrage":["khara",10,"Crossfire","Use both sidesteps and rolls. Take no hits."],
 	"wheel":["khara",20,"The last chariot","Bring Khara down without being hit."],
+	"mace":["khara",30,"Khara on foot","Finish all three attacks in six shots. Take no hits."],
 }
 
 var key:=""
@@ -52,8 +54,8 @@ static func open(d,third:bool) -> void:
 	for id:String in cards:
 		var row:Array=cards[id]
 		var x:=74.+572.*(n%2)
-		var y:=194.+150.*floorf(n/2.)
-		var box:=Vector4(x,y,x+550.,y+132.)
+		var y:=185.+(125. if third else 150.)*floorf(n/2.)
+		var box:=Vector4(x,y,x+550.,y+(110. if third else 132.))
 		n+=1
 		if not reached.has(row[0]):
 			ui.fill(ui.safe,Color("1c2c2b"),Vector4.ZERO,box)
@@ -129,8 +131,23 @@ func story(w) -> bool:
 			return s.state=="dismount"
 	return false
 
+# Only the on-foot trial keeps the same health and arrow count between
+# attacks. The story keeps its dialogue and individual checkpoints.
+func continues(a) -> bool:
+	if key!="mace":return false
+	var next:String={"mace":"tree","tree":"last"}.get(a.mode,"")
+	return next!="" and a.w.leg+1<a.w.rows.size() and a.w.rows[a.w.leg+1].task==next
+
 func combat(a) -> bool:
 	match key:
+		"barrage":
+			var mixed:bool=a.duel.dodge>0 and a.duel.touch>0
+			clean=a.attempts==0 and a.hearts==3 and (not concluded or mixed)
+			target_text="Both moves" if mixed else "Sidestep" if a.duel.dodge else "Roll" if a.duel.touch else "Evade"
+		"mace":
+			clean=clean and a.attempts==0 and a.hearts==3 and a.shots<=6 and a.missed_shots==0
+			if concluded:clean=clean and a.mode=="last" and a.shots==6
+			target_text="%d / 6 shots"%a.shots
 		"spear":
 			clean=a.attempts==0 and a.shots<=2
 			target_text="%d / 2 shots"%a.shots

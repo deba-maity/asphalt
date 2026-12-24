@@ -952,7 +952,7 @@ func in_scene() -> bool:
 	return w.passage in IN_SCENE and mode==IN_SCENE[w.passage][1]
 
 func finish() -> void:
-	if w.replay_goal:
+	if w.replay_goal and not w.replay_goal.continues(self):
 		w.replay_goal.concluded=true
 		return
 	var finish_pos:Vector3=w.hero.position if mode in PASSAGE+["knots","reeds","tracks"] else base
@@ -997,6 +997,13 @@ func finish() -> void:
 	release()
 	w.view.has_shown=false
 	mode=""
+	if w.replay_goal:
+		var health:=hearts
+		w.leg+=1
+		w.choose_objective(true)
+		start(w.target.task)
+		hearts=health
+		return
 	w.resolve()
 
 func aim_at(point:Vector2) -> void:
