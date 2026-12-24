@@ -2,6 +2,7 @@ extends RefCounted
 
 # A separate slot per book. Entering one of these chapters should never
 # roll back a checkpoint in the forest, the city or the wedding.
+const MOMENTS=preload("res://mithila/space/borrowed/recollections.gd")
 const INDEX=preload("res://mithila/space/borrowed/contents.gd")
 const JOURNEY:="res://mithila/space/borrowed/journey.gd"
 const AREAS=INDEX.AREAS
@@ -123,6 +124,8 @@ static func open(d,page:=0) -> void:
 		add_entry(ui,box,"Continue",begin.bind(d,page),true)
 	else:
 		add_entry(ui,box,"Replay chapter" if area==volume.end else "Begin chapter",begin.bind(d,page,true),true)
+	if not MOMENTS.areas(d,page).is_empty():
+		add_entry(ui,box,"Replay a moment",MOMENTS.menu.bind(d,page))
 	if page>0:add_entry(ui,box,"‹  "+BOOKS[page-1].title,open.bind(d,page-1))
 	if page+1<BOOKS.size():add_entry(ui,box,BOOKS[page+1].title+"  ›",open.bind(d,page+1))
 	add_entry(ui,box,"Return to title",d.show_menu)

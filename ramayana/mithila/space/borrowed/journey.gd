@@ -2,6 +2,8 @@ extends "res://mithila/space/dandaka/journey.gd"
 
 const BOOKS=preload("res://mithila/space/borrowed/catalog.gd")
 var chapter:Dictionary={}
+var entry_record:={}
+var one_moment:=false
 
 func chapter_heading() -> String:return chapter.numeral+"     /     "+chapter.title.to_upper()
 func map_heading() -> String:return chapter_heading()
@@ -17,14 +19,26 @@ func begin(owner_director,id:String) -> void:
 	props=preload("res://mithila/space/borrowed/forest.gd").new()
 	tasks=preload("res://mithila/space/borrowed/tasks.gd").new()
 	guide=preload("res://mithila/space/borrowed/guide.gd").new()
+	one_moment=not owner_director.campaign_save and owner_director.route_data.has("moment")
 	start_journey(owner_director,id)
+	entry_record=BOOKS.MOMENTS.entrance(self)
+
+func checkpoint() -> void:
+	if not one_moment:super.checkpoint()
 
 func prepare() -> void:
 	super.prepare()
 	if ready_to_play:enter_mark()
 
 func complete_objective() -> void:
+	if one_moment:
+		phase="out"
+		after_time=.0
+		guide.refresh()
+		return
+	BOOKS.MOMENTS.record(self,entry_record)
 	super.complete_objective()
+	entry_record=BOOKS.MOMENTS.entrance(self)
 	if phase=="roam":enter_mark()
 
 # The starting dialogue is rehearsed under the loading screen by Journey.
@@ -35,6 +49,9 @@ func enter_mark() -> void:
 	elif target.get("auto",false):start_passage(target.scene)
 
 func next_area() -> void:
+	if one_moment:
+		BOOKS.MOMENTS.finish(director)
+		return
 	director.route_data.choices=chosen.duplicate(true)
 	director.route_data.solved=solved_here.duplicate(true)
 	var next:int=chapter.areas.find(area)+1
