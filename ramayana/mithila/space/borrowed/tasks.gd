@@ -8,6 +8,8 @@ var base:=Vector3.ZERO
 var driver
 var done:=false
 var previous:Dictionary={}
+var opening_choices:={}
+var opening_history:=[]
 var keep_position:=false
 var recent:=.0
 var freeze:=false
@@ -39,6 +41,8 @@ func start(which:String) -> void:
 	keep_position=false
 	recent=.0
 	mode=which
+	opening_choices=w.chosen.duplicate(true)
+	opening_history=w.solved_here.get("history",[]).duplicate(true)
 	freeze=bool(w.target.get("film",false))
 	base=w.place(w.target_point)
 	stage=Node3D.new()
@@ -57,6 +61,32 @@ func complete() -> void:
 	done=true
 
 func finish() -> void:
+	clear_encounter(true)
+	w.resolve()
+
+func can_restart_here() -> bool:
+	# Walk-up objectives, exchanges and films still start from the
+	# route checkpoint. Direct activities own the whole interval.
+	return w.phase=="activity" and driver!=null and not done and not w.show_map and w.target.get("direct",false) and not w.target.get("film",false) and mode==w.target.task
+
+func restart_here() -> void:
+	var which:=mode
+	release()
+	w.director.audio.finish_line()
+	w.director.audio.clear_effects()
+	clear_encounter(false)
+	w.chosen=opening_choices.duplicate(true)
+	w.solved_here.history=opening_history.duplicate(true)
+	w.manual_move=Vector2.ZERO
+	w.press_at=Vector2.INF
+	w.interact_lock=.24
+	w.view.touch_axes=Vector2.ZERO
+	w.view.move_finger=-1
+	w.view.hold()
+	start(which)
+	w.guide.refresh()
+
+func clear_encounter(completed:bool) -> void:
 	var activity=driver
 	driver=null
 	activity.end()
@@ -65,9 +95,9 @@ func finish() -> void:
 		var actor=w.view.actors[id]
 		actor.stop()
 		actor.transform=previous[id][0]
-		actor.visible=previous[id][1] and not w.target.get("hide_end",false)
+		actor.visible=previous[id][1] and not (completed and w.target.get("hide_end",false))
 		actor.walk_clearance=previous[id][2]
-	if keep_position and w.paths.clear_floor(Vector2(pos.x,pos.z)):w.hero.position=pos
+	if completed and keep_position and w.paths.clear_floor(Vector2(pos.x,pos.z)):w.hero.position=pos
 	if is_instance_valid(stage):
 		stage.hide()
 		stage.queue_free()
@@ -80,7 +110,6 @@ func finish() -> void:
 	w.view.has_shown=false
 	w.view.recenter()
 	w.view.frame_orbit(w.hero.position,.0,true)
-	w.resolve()
 
 func tick(dt:float) -> void:
 	if not driver:return

@@ -660,6 +660,10 @@ func unpause() -> void:
 	refresh_budget()
 
 func retry() -> void:
+	if previous_mode=="travel" and scene_id in BEYOND.AREAS and walk and walk.ready_to_play and walk.tasks.can_restart_here():
+		unpause()
+		walk.tasks.restart_here()
+		return
 	if previous_mode=="travel" and scene_id in FOREST_ROUTES and walk and walk.ready_to_play:
 		unpause()
 		walk.restart_phase()
