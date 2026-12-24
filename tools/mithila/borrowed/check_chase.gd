@@ -6,6 +6,21 @@ var dt:=.06666667
 func _initialize() -> void:
 	call_deferred("main")
 
+func press_pad(code:int) -> void:
+	for down in [true,false]:
+		var key:=InputEventJoypadButton.new()
+		key.button_index=code
+		key.pressed=down
+		d._input(key)
+
+func tap(p:Vector2) -> void:
+	for down in [true,false]:
+		var touch:=InputEventScreenTouch.new()
+		touch.index=1
+		touch.pressed=down
+		touch.position=p
+		d._input(touch)
+
 func main() -> void:
 	if DisplayServer.get_name()!="headless" or "--external-input" not in args:
 		quit(1)
@@ -23,12 +38,15 @@ func main() -> void:
 	await process_frame
 
 	for sprint in [true,false]:
+		d.force_touch=sprint
+		d.profile.left_handed=sprint
 		d.route_data={"area":"weaponofbrahma","leg":20,"x":.0,"z":-12.,"choices":{}}
 		d.start_at("weaponofbrahma",true,0)
 		var crossed:=false
 		var bonus:=false
 		var finished:=false
 		var took_shots:=0
+		var gate:=-1
 		for i in 4600:
 			d._process(dt)
 			var w=d.walk
@@ -43,8 +61,21 @@ func main() -> void:
 			if not a or w.interact_lock>.0:continue
 			if w.tasks.mode=="cloudroad_final":
 				if a.finished:continue
-				a.point(w.size*Vector2((a.target+.5)/3.,.5))
-				if a.speed_request==1 and a.pace!=(2 if sprint else 1):w.action()
+				if sprint:
+					if gate!=a.course:
+						gate=a.course
+						var cell:Rect2=a.lane_rect(a.target)
+						var offset:=Vector2((1-a.target)*63.,22.) if gate%2 else Vector2.ZERO
+						tap(cell.get_center()+offset)
+						if a.current_lane!=a.target or w.view.move_finger>=0:break
+					if a.speed_request==1 and a.pace!=2:w.guide.button_act.pressed.emit()
+				else:
+					if not a.started:press_pad(JOY_BUTTON_A)
+					if a.current_lane!=a.target:
+						press_pad(JOY_BUTTON_DPAD_LEFT if a.target<a.current_lane else JOY_BUTTON_DPAD_RIGHT)
+					if a.pace!=a.speed_request:
+						press_pad(JOY_BUTTON_B if a.speed_request==0 or a.pace==0 and a.speed_request==1 else JOY_BUTTON_A)
+				if a.missed>0:break
 				if a.lead>0.:crossed=true
 			elif w.tasks.mode=="golden_last":
 				if a.flanked!=sprint or w.chosen.x_drive_final.overtake!=sprint:break
@@ -64,5 +95,5 @@ func main() -> void:
 			print("FAIL ",sprint," ",d.walk.tasks.mode," ",d.walk.chosen," ",took_shots," ",crossed," ",bonus)
 			await d.quit_game(2)
 			return
-	print("PASS both chariot outcomes, including all six bow targets")
+	print("PASS both chariot outcomes using left-handed lane taps and D-pad steering, including all six bow targets")
 	await d.quit_game()

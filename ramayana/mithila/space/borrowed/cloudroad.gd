@@ -286,7 +286,7 @@ func miss(why:int) -> void:
 	distance=maxf(.0,gates[course].at-17.814)
 	speed=2.317
 	last_sound=-1
-	if mistakes>=2 or w.director.profile.auto_vault:
+	if mistakes>=2:
 		current_lane=target
 		if speed_request!=1:pace=speed_request
 
@@ -371,19 +371,40 @@ func alternate() -> void:
 		return
 	pace=0 if pace!=0 else 1
 
+func lane_rect(lane:int) -> Rect2:
+	var center_point:=Vector2(w.size.x*.5+(lane-1)*151.,w.size.y*.727)
+	var extent:=Vector2(140.,88. if w.touch else 56.)
+	return Rect2(center_point-extent*.5,extent)
+
 func event(e:InputEvent) -> bool:
+	if finished or w.interact_lock>.0:return false
+	# Handle a visible lane before the side of the screen can claim
+	# the same finger for the movement stick, including left-handed play.
+	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT and e.device!=InputEvent.DEVICE_ID_EMULATION:
+		if w.guide.hits_button(e.position):return false
+		for lane in 3:
+			if lane_rect(lane).has_point(e.position):
+				take_lane(lane)
+				return true
+	var change:=0
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
-			if not started:begin_move()
-			var k:=-1 if e.keycode in [KEY_LEFT,KEY_A] else 1
-			current_lane=clampi(current_lane+k,0,2)
-			held=true
-			return true
-	return false
+		if e.keycode in [KEY_LEFT,KEY_A]:change=-1
+		elif e.keycode in [KEY_RIGHT,KEY_D]:change=1
+	elif e is InputEventJoypadButton and e.pressed:
+		if e.button_index==JOY_BUTTON_DPAD_LEFT:change=-1
+		elif e.button_index==JOY_BUTTON_DPAD_RIGHT:change=1
+	if change==0:return false
+	if not started:begin_move()
+	current_lane=clampi(current_lane+change,0,2)
+	held=true
+	return true
 
 func point(p:Vector2) -> void:
+	take_lane(clampi(int(p.x*3./w.size.x),0,2))
+
+func take_lane(lane:int) -> void:
 	if not started:begin_move()
-	current_lane=clampi(int(p.x*3./w.size.x),0,2)
+	current_lane=lane
 	if current_lane==target:
 		if speed_request!=1:pace=speed_request
 		elif pace==0:pace=1
@@ -394,6 +415,7 @@ func advice() -> String:
 	if not started:return PRINCIPLE[mode]
 	if not finished and speed_request!=1:
 		return "Brake before the marked ruts." if speed_request==0 else "Urge the team through the opening."
+	if w.guide.pad_hints:return "Steer with the stick or D-pad. Follow Matali’s signal."
 	return "Steer left or right, or tap a lane. Watch for Matali’s signal."
 
 func prompt() -> String:
@@ -413,21 +435,22 @@ func draw(g) -> void:
 		g.strip(Rect2(at-Vector2(232.,22.),Vector2(464.,44.)))
 		g.text_ink(caption,at+Vector2.DOWN*7.,20,g.GOLD if lead>.0 else g.CREAM,444.,true)
 	if finished:return
-	var panel:=Vector2(mid.x,g.size.y*.727)
+	var panel:=lane_rect(1).get_center()
+	var half:=lane_rect(1).size.y*.5
 	for i in 3:
-		var p:=panel+Vector2((i-1)*151.,.0)
-		var rect:=Rect2(p-Vector2(69.,24.),Vector2(138.,48.))
+		var rect:=lane_rect(i)
+		var p:=rect.get_center()
 		var allowed:bool=i in gates[course].allowed
 		g.draw_rect(rect,Color("224236ee") if allowed else Color("271a19e6"))
 		if i==current_lane:g.draw_rect(rect,g.GOLD,false,2.)
 		g.text_ink(CALLS[i] if allowed else "×",p+Vector2(0,7),21,g.GOLD if i==current_lane else g.CREAM,122.,true)
 	var text:String=hint if feedback>.0 else "Matali   ·   "+CALLS[target]
 	if speed_request!=1:text+="    "+SPEED_NAMES[speed_request]
-	g.text_ink(text,panel-Vector2(0,43),22,g.CREAM,649.,true)
-	var at:=panel+Vector2(-216.,51.)
+	g.text_ink(text,panel-Vector2(0,half+22.),22,g.CREAM,649.,true)
+	var at:=panel+Vector2(-216.,half+19.)
 	g.draw_rect(Rect2(at,Vector2(432.,6.)),Color("1a1716cb"))
 	g.draw_rect(Rect2(at,Vector2(432.*clampf(distance/length,.0,1.),6.)),g.GOLD)
-	g.text_ink(str(course)+" / "+str(gates.size())+"    "+SPEED_NAMES[pace],panel+Vector2(.0,85.),18,g.CREAM,391.,true)
+	g.text_ink(str(course)+" / "+str(gates.size())+"    "+SPEED_NAMES[pace],panel+Vector2(.0,half+53.),18,g.CREAM,391.,true)
 
 func sample(data:Dictionary) -> void:
 	data.started=started

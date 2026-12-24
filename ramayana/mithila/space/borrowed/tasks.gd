@@ -139,8 +139,10 @@ func handle(event:InputEvent) -> void:
 			w.roll()
 			w.get_viewport().set_input_as_handled()
 			return
-		if event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X:
+		# The visible secondary prompt is B. Keep the original X shortcut.
+		if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_B,JOY_BUTTON_X]:
 			w.roll()
+			w.get_viewport().set_input_as_handled()
 			return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_ENTER,KEY_E,KEY_SPACE] or (freeze and event.keycode==KEY_F):
