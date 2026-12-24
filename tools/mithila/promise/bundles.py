@@ -12,7 +12,7 @@ SPACE = PROJECT / 'mithila/space'
 FOUNDATIONS = {
     'title': [], 'road': [],
     'gateway': ['road'], 'sage': ['road'],
-    'festival': ['road'], 'river': ['festival', 'sage'],
+    'grove': ['road'], 'festival': ['grove'], 'river': ['festival', 'sage'],
     'households': ['festival'], 'guests': ['households'],
     'ceremony': ['festival'],
     'ford': ['river', 'guests'],
@@ -192,7 +192,7 @@ def itinerary(with_parts=True,with_styles=True):
     return {
         'scenes': scenes,
         # This stretch ends at the fig tree, before the sage and the ridge.
-        'trail': ['road', 'festival', 'river'],
+        'trail': ['road', 'grove', 'river'],
         'opening': [name for name in scenes['ayodhya'] if name not in later],
         'next': NEXT, 'history': HISTORY, 'book': BOOK,
         'chapters': {area: book['numeral'] for book in books for area in book['areas']},
@@ -210,6 +210,14 @@ sita-complexion.webp sita-relief.webp sita-choli.webp sita-sari.webp
 sita-sari-weave.webp sita-choli-weave.webp straight-fibre.webp
 """.split())
 ACTOR_FILES = {
+    # Keep these dependencies of the brothers' first walk separate
+    # from the rest of the town, even on a direct trip to Chapter I.
+    'promise-kit.glb': 'grove', 'promise-foreshade.webp': 'grove',
+    'mandala.webp': 'grove', 'saffron-silk.webp': 'grove',
+    'paving.webp': 'grove', 'jade-brocade.webp': 'grove', 'promise-timbers.ogg': 'grove',
+    'promise-current.ogg': 'grove', 'promise-outflow.ogg': 'grove',
+    'promise-chirp0.ogg': 'grove', 'promise-chirp1.ogg': 'grove',
+    'promise-chirp2.ogg': 'grove', 'promise-chirp3.ogg': 'grove',
     # Some face maps are shared with the crowd. Keep them independent of
     # the principal actor's body, hair and expression library.
     'bharata-face.webp': 'households', 'dasharatha-face.webp': 'households',

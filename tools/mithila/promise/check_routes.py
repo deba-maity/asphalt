@@ -148,6 +148,11 @@ def check_routes(records, html, inspected=None):
                 targets.add('audio/'+name+'.ogg')
         elif area in ('ford', 'city', 'court', 'vigil'):
             walk_script('mithila/space/promise/walk.gd', seen, targets)
+        elif area == 'figtree':
+            # Data Saver still enters the real Tataka script. Only the
+            # later cast and ridge are deferred until the first stop.
+            walk_script('mithila/space/promise/tataka.gd', seen, targets)
+            assert 'guard' not in labels and 'festival' not in labels
         elif area in ('tataka', 'siddhashrama', 'ahalya', 'homeward'):
             walk_script('mithila/space/promise/'+area+'.gd', seen, targets)
             assert 'guests' not in labels

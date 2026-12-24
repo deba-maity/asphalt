@@ -92,19 +92,20 @@ async function demand(stream,id,history=[]){
 function checkChoices(){
   const html=fs.readFileSync(path.join(__dirname,'pages.html'),'utf8');
   const graph={...routes,book:{ayodhya:'kosala',bereft:'kosala',atri:'dandaka',viradha:'dandaka'},
-    scenes:{...routes.scenes,tataka:['road'],bereft:['kosala'],viradha:['dandaka'],end:['kosala']}};
+    chapters:{drumsbelow:'IX'},scenes:{...routes.scenes,drumsbelow:['dandaka'],tataka:['road'],bereft:['kosala'],viradha:['dandaka'],end:['kosala']}};
   const page=html.split('<script>').at(-1).split('</script>')[0]
     .replace('__ENGINE__','{}').replace('__GRAPH__',JSON.stringify(assets))
     .replace('__ROUTES__',JSON.stringify(graph)).replace('__STREAM__',src);
   const saved=(leg,safe=false)=>'[journey]\nscene="ford"\nayodhya_v1={\n"area": "ayodhya",\n"leg": '+leg+
     ',\n"choices": {"potters_safe": '+safe+'}\n}\ndandaka_v1={"area":"viradha"}';
   for(const [save,last,places] of [
-    ['','','tataka potters atri menu'],
-    [saved(10),'ayodhya','potters ford viradha menu'],
-    [saved(10,true),'ayodhya','ayodhya ford viradha menu'],
-    [saved(20),'viradha','viradha ford ayodhya menu'],
-    ['[journey]\nscene="end"\nayodhya_v1={"area":"regency"}\ndandaka_v1={"area":"stillness"}','','menu'],
-    ['[journey]\nscene="unknown"\nayodhya_v1={"area":"__proto__"}','','atri menu']
+    ['','','tataka potters atri borrowed menu'],
+    [saved(20)+'\nrecent="drumsbelow"\nbooks_v1={"9":{"area":"drumsbelow"}}','ford','drumsbelow ford ayodhya viradha borrowed menu'],
+    [saved(10),'ayodhya','potters ford viradha borrowed menu'],
+    [saved(10,true),'ayodhya','ayodhya ford viradha borrowed menu'],
+    [saved(20),'viradha','viradha ford ayodhya borrowed menu'],
+    ['[journey]\nscene="end"\nayodhya_v1={"area":"regency"}\ndandaka_v1={"area":"stillness"}','','borrowed menu'],
+    ['[journey]\nscene="unknown"\nayodhya_v1={"area":"__proto__"}','','atri borrowed menu']
   ]){
     const node=()=>({children:[],addEventListener(kind,fn){this[kind]=fn},
       append(...list){this.children.push(...list)},appendChild(child){this.children.push(child)}});
@@ -174,6 +175,14 @@ function checkChoices(){
   assert.equal(disabled.log.length,assets.road.chunks.length);
   assert.equal(disabled.stream.progress().cached,0);
   const warm=simulate({saved});
+  const index=await warm.stream.purgeObsolete();
+  const names=['engine','title',...warm.stream.required('ayodhya',['flowers'])];
+  assert.equal(warm.stream.estimate(names,true,index),0);
+  const partial=new Set(index);
+  partial.delete(assets.road.chunks[2].hash);
+  assert.equal(warm.stream.estimate(names,true,partial),assets.road.chunks[2].length);
+  assert.equal(disabled.stream.estimate(['road'],true,index),assets.road.transfer);
+  assert.equal(warm.log.length,0);
   await demand(warm.stream,'ayodhya',['flowers']);
   assert.equal(warm.log.length,0);
   assert.equal(warm.stream.progress().cached,warm.stream.progress().total);
@@ -245,7 +254,9 @@ function checkChoices(){
   await demand(compact.stream,'ford');
   assert.equal(compact.stream.progress().done,assets.road.transfer+assets.ford.saver.transfer);
   const full=simulate({saved:compact.saved});
-  await full.stream.purgeObsolete();
+  const inventory=await full.stream.purgeObsolete();
+  assert.equal(full.stream.estimate(['ford'],true,inventory),0);
+  assert.equal(full.stream.estimate(['ford'],false,inventory),assets.ford.chunks[1].length);
   full.stream.saver(false);
   await demand(full.stream,'ford');
   assert.deepEqual(full.log,[base+assets.ford.chunks[1].file+'?v='+assets.ford.chunks[1].hash]);

@@ -31,15 +31,30 @@ function createRamayanaStream(assets, routes, copyToFS, report) {
     return storePromise;
   }
   async function purgeObsolete(){
+    const local=new Set();
     const store=await cacheStore();
-    if(!store)return;
+    if(!store)return local;
     try {
       for(const request of await store.keys()){
         if(!request.url.startsWith(keyBase))continue;
         const digest=request.url.slice(keyBase.length);
-        if(/^[a-f0-9]{64}$/.test(digest)&&!valid.has(digest))await store.delete(request);
+        if(valid.has(digest))local.add(digest);
+        else if(/^[a-f0-9]{64}$/.test(digest))await store.delete(request);
       }
     }catch{/* Private windows can revoke storage between two operations. */}
+    return local;
+  }
+  // The chooser only needs the cache index. No reads of large responses
+  // and no pack selection until Play. Actual loads still verify each part.
+  function estimate(names,compact,local){
+    let bytes=0;
+    for(const name of names){
+      const pack=(compact&&assets[name].saver)||assets[name];
+      for(const part of pack.chunks){
+        if(!keepDownloads||!local.has(part.hash))bytes+=part.length;
+      }
+    }
+    return bytes;
   }
   function section(name){
     if(!packs.has(name)){
@@ -319,7 +334,7 @@ function createRamayanaStream(assets, routes, copyToFS, report) {
     s.status='released';
     return response;
   }
-  return {purgeObsolete,engineFile,request,stage,mounted,ahead,required,progress,footprint,
+  return {purgeObsolete,estimate,engineFile,request,stage,mounted,ahead,required,progress,footprint,
     isMounted:name=>packs.get(name)?.status==='mounted',
     changed:name=>packs.get(name)?.status==='failed'&&packs.get(name).error?.changed===true,
     cancel:()=>cancelExcept([]),

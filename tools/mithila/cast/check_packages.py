@@ -72,14 +72,16 @@ def check(target, released=None, manifest_path=None, prepared=None):
         else:assert 'saver' not in parts
         print(group,len(records),'entries')
     assert checked==set(compact)
-    # The final shot is shared with Mithila. A direct forest launch
-    # mounts title, road, festival, Kosala and Dandaka, skipping assembly.
+    # Require the shared effects on direct entry, without assuming which
+    # of the common bundles owns them or that a player visited the court.
+    routes=json.loads(re.search(r'const routes = (.+);',html)[1])
+    common=set(routes['scenes']['atri']).intersection(routes['scenes']['tataka'],routes['opening'])
     thunder=[p for p in unpacked if p.startswith('.godot/imported/bow-thunder.ogg-')]
     assert len(thunder)==1 and TAG[where(thunder[0])]=='festival',thunder
     for effect in ('flight','straw','peg','timbers','outflow'):
         prefix='.godot/imported/promise-'+effect+'.ogg-'
         hits=[p for p in unpacked if p.startswith(prefix)]
-        assert len(hits)==1 and TAG[where(hits[0])] in ('road','festival'),(effect,hits)
+        assert len(hits)==1 and TAG[where(hits[0])] in common,(effect,hits)
     assert set(names)==other
     assert {key:item[1] for key,item in original.items()}==unpacked
     check_routes(original,html,prepared/'needs.json')

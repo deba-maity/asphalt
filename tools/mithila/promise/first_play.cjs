@@ -67,7 +67,11 @@ module.exports=async({page,pause,shot,output,touch,opt})=>{
     console.log(name,scene,Math.round(result.choiceToDraw),'ms to first uncovered draw',result.payloads,'payloads',result.payloadBytes,'bytes');
     assert.equal(result.qa,false);
     assert.equal(result.checkpoint,scene);
-    if(keep&&resumed)assert.equal(result.payloads,name==='evicted'?1:0);
+    if(keep&&resumed){
+      assert.equal(result.payloads,name==='evicted'?1:0);
+      if(name==='warm')assert.equal(size,'Cached');
+      else assert.equal(size,(Math.ceil(result.payloadBytes/100000)/10).toFixed(1)+' MB');
+    }
     else assert.ok(result.payloads>0);
     if(saver&&process.argv.includes('--campaign')&&chapter==='mithila'){
       assert.equal(await page.evaluate(()=>window.qaMounted('guard')),false);

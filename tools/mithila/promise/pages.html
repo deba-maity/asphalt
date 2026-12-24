@@ -106,7 +106,7 @@
           <label for="saver"><input id="saver" type="checkbox">Data Saver</label>
           <label for="keep"><input id="keep" type="checkbox" checked>Keep downloads</label>
         </div>
-        <p>Sizes include the engine and first area. Data Saver uses lighter art. Browsers may clear downloads. Progress saves separately.</p>
+        <p>Estimates show what’s left to download for the engine and first area. Data Saver uses lighter art. Browsers may clear cached files. Progress saves separately.</p>
       </section>
       <section id="starting" hidden>
         <div id="status" role="status"><span id="line">Loading the engine and title</span><span id="value"></span></div>
@@ -173,9 +173,20 @@ saver.addEventListener('change',()=>remember('data-saver',saver.checked?'on':'of
 keep.disabled=!('caches' in globalThis);
 keep.checked=!keep.disabled&&read('keep-downloads')!=='off';
 stream.keep(keep.checked);
+let cachedParts=new Set();
+const estimates=[];
+let revision=0;
+async function refreshEstimates(){
+  const current=++revision;
+  const local=await stream.purgeObsolete();
+  if(current!==revision)return;
+  cachedParts=local;
+  for(const update of estimates)update();
+}
 keep.addEventListener('change',()=>{
   stream.keep(keep.checked);
   remember('keep-downloads',keep.checked?'on':'off');
+  refreshEstimates();
 });
 function mb(bytes){return (Math.ceil(bytes/100000)/10).toFixed(1)+' MB'}
 retry.addEventListener('click',()=>location.reload());
@@ -219,12 +230,10 @@ function addPlace(title,intent,id,history=[],trail=false){
   const amount=document.createElement('small');
   const estimate=()=>{
     const packs=id?stream.required(entry(),history):[];
-    const bytes=['engine','title',...packs].reduce((sum,key)=>{
-      const pack=assets[key];
-      return sum+((saver.checked&&pack.saver)||pack).transfer;
-    },0);
-    amount.textContent=mb(bytes);
+    const bytes=stream.estimate(['engine','title',...packs],saver.checked,cachedParts);
+    amount.textContent=bytes?mb(bytes):'Cached';
   };
+  estimates.push(estimate);
   estimate();
   saver.addEventListener('change',estimate);
   button.append(name,amount);
@@ -269,7 +278,7 @@ function choices(){
   addPlace('Game menu','menu','');
 }
 choices();
-stream.purgeObsolete();
+refreshEstimates();
   </script>
 </body>
 </html>

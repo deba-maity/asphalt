@@ -4,6 +4,7 @@ extends SceneTree
 # the game. The exported head scenes differ from native blend shape files.
 const FILES:=preload("res://mithila/space/assets.gd")
 const COMPANY:=preload("res://mithila/space/kosala/company.gd")
+const TERRACES:=preload("res://mithila/space/promise/terraces.gd")
 var requirements:={}
 var imports:={}
 
@@ -30,6 +31,11 @@ func included(name:String,dependencies:Dictionary)->void:
 func register(area:String,paths:Array)->void:
 	var required:={}
 	for path in paths:included(path,required)
+	# District binds the entire facade shader palette, even in wooded
+	# areas. These runtime loads are invisible to get_dependencies().
+	if FILES.KIT in paths:
+		for texture in TERRACES.TEXTURES.values():
+			included(FILES.BASE+texture+".webp",required)
 	var keys:=required.keys()
 	keys.sort()
 	requirements[area]=keys
