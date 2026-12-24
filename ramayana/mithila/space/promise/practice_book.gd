@@ -64,19 +64,57 @@ func summary(id:String) -> String:
 	if row[2]>1:text+="   ·   %d in a row"%row[2]
 	return text
 
+# Both Siddhashrama and Viradha called their trial "spear". Never infer a
+# chapter from the old combined counter. Leave it intact in local storage.
+func score_id(place:String,id:String) -> String:
+	return place+"/"+id if id=="spear" else id
+
+func next_open(d) -> Array:
+	var rows:=entries(d)
+	var previous:=-1
+	for i in rows.size():
+		if rows[i][1]==selected:
+			previous=i
+			break
+	for offset in rows.size():
+		var row:Array=rows[(previous+1+offset)%rows.size()]
+		if row[1]!=selected and scores.get(row[1],[0,0,0])[1]==0:return row
+	return []
+
+func offer(d,chapter:String,title:String,description:String,action:String,callback:Callable) -> void:
+	var ui=d.hud
+	ui.fill(ui.safe,Color("112323ed"),Vector4.ZERO,Vector4(859,110,1210,576))
+	var panel=ui.stack(881,135,307)
+	panel.add_theme_constant_override("separation",14)
+	panel.add_child(ui.label("CHAPTER "+chapter,19,ui.GOLD,true))
+	var heading:Label=ui.label(title,27,ui.CREAM,true)
+	heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(heading)
+	var note:Label=ui.label(description,20,ui.MUTE)
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(note)
+	var skip:Button=ui.button(action,callback)
+	skip.custom_minimum_size.y=90.
+	panel.add_child(skip)
+
+func offer_next(d) -> void:
+	var row:=next_open(d)
+	if not row.is_empty():
+		offer(d,row[0],row[2],row[3],"Next uncleared goal",attempt.bind(row[1],row[4]))
+
 func entries(d) -> Array:
 	var options:=[]
 	for i in d.mithila_goal.CARDS.size():
 		var c:Array=d.mithila_goal.CARDS[i]
 		if d.visited(c[1]):
-			options.append(["I",c[0],c[2],c[3],d.mithila_goal.start.bind(d,i)])
+			options.append(["I",score_id(c[1],c[0]),c[2],c[3],d.mithila_goal.start.bind(d,i)])
 	for third in [false,true]:
 		var visits:=GOALS.choices(d,third)
 		var cards:=GOALS.FOREST if third else GOALS.CITY
 		for id in cards:
 			var c:Array=cards[id]
 			if visits.has(c[0]):
-				options.append(["III" if third else "II",id,c[2],c[3],GOALS.start.bind(d,id)])
+				options.append(["III" if third else "II",score_id(c[0],id),c[2],c[3],GOALS.start.bind(d,id)])
 	var later=d.BEYOND.MOMENTS
 	for page in d.BEYOND.BOOKS.size():
 		for pair in later.PRACTICE.available(d,page):

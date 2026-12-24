@@ -121,20 +121,23 @@ func finish(d,abandoned:=false) -> void:
 	d.mode="chapters"
 	ui.fresh()
 	ui.title_background()
-	var group:VBoxContainer=ui.stack(92,52,870.)
+	var group:VBoxContainer=ui.stack(72,48,740.)
 	group.add_theme_constant_override("separation",15)
 	var index:=0
 	for n in CARDS.size():
 		if CARDS[n][0]==completed:index=n
 	group.add_child(ui.label(CARDS[index][2].to_upper(),22,ui.GOLD,true))
 	group.add_child(ui.label("Goal reached" if success else "Goal missed",46,ui.CREAM,true))
-	var score_text:String=d.trials.record(d,completed,success)
-	group.add_child(ui.label(result+score_text,23,ui.CREAM))
+	var score_text:String=d.trials.record(d,d.trials.score_id(CARDS[index][1],completed),success)
+	var detail:Label=ui.label(result+score_text,22,ui.CREAM)
+	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	group.add_child(detail)
 	group.add_child(ui.label(report,22,ui.MUTE))
 	group.add_child(ui.label(CARDS[index][3],21,ui.GOLD))
 	var goals:Button=ui.button("All practice goals",d.trials.open.bind(d,d.trials.pending_only)) if d.trials.browsing else ui.button("Optional goals",panel.bind(ui))
 	for b in [ui.button("Try again",start.bind(d,index),true),goals,ui.button("Back",ui.revisit_mithila)]:
-		b.custom_minimum_size.y=106.
+		b.custom_minimum_size.y=90.
 		group.add_child(b)
+	d.trials.offer_next(d)
 	ui.initial_focus.grab_focus()
 	d.refresh_budget()

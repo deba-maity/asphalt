@@ -131,6 +131,25 @@ static func menu(d,page:int,id:="") -> void:
 	ui.initial_focus.grab_focus()
 	d.refresh_budget()
 
+# Only offer moments that have an actual saved entrance. In particular,
+# older saves can have gaps between places visited before and after replay
+# support was added. Never invent choices to fill a gap.
+static func offer_following(d,page:int,id:String,step:int) -> void:
+	var book:Dictionary=d.BEYOND.BOOKS[page]
+	var visits:Dictionary=d.profile.books.get(book.key,{}).get("solved",{}).get("visits",{})
+	var found:=false
+	for place in areas(d,page):
+		if place==id:found=true
+		if not found:continue
+		var rows:Array=visits[place].moments.values()
+		rows.sort_custom(func(a,b):return int(a.step)<int(b.step))
+		for row in rows:
+			var next:=int(row.step)
+			if place==id and next<=step:continue
+			var where:String=d.BEYOND.NAMES[d.BEYOND.AREAS.find(place)]
+			d.trials.offer(d,book.numeral,row.title,where,"Next moment",play.bind(d,page,place,next))
+			return
+
 static func finish(d) -> void:
 	var id:String=d.scene_id
 	var page:int=d.BEYOND.book_index(id)
@@ -155,12 +174,16 @@ static func finish(d) -> void:
 	else:
 		box.add_child(ui.label(goal,21,ui.CREAM))
 		var scores:String=d.trials.record(d,id+"/"+str(step),result.met)
-		box.add_child(ui.label(("Goal reached" if result.met else "Try again")+"   ·   "+result.note+scores,20,ui.GOLD))
+		var detail:Label=ui.label(("Goal reached" if result.met else "Try again")+"   ·   "+result.note+scores,20,ui.GOLD)
+		detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(detail)
 	clickable(ui,box,"Play again",play.bind(d,page,id,step,goal),true)
 	if goal.is_empty():clickable(ui,box,"More moments here",menu.bind(d,page,id))
 	elif d.trials.browsing:clickable(ui,box,"All practice goals",d.trials.open.bind(d,d.trials.pending_only))
 	else:clickable(ui,box,"Practice goals",PRACTICE.open.bind(d,page))
 	clickable(ui,box,"Back to chapter",d.BEYOND.open.bind(d,page))
 	clickable(ui,box,"Return to title",d.show_menu)
+	if goal.is_empty():offer_following(d,page,id,step)
+	else:d.trials.offer_next(d)
 	ui.initial_focus.grab_focus()
 	d.refresh_budget()

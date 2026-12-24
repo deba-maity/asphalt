@@ -43,10 +43,16 @@ func main():
 	if not click("Practice   ·"):return
 	await process_frame
 	var chapters:=[]
+	var ids:=[]
 	for row in first:
+		if row[1] in ids:return fail_case()
+		ids.append(row[1])
 		if row[0] not in chapters:chapters.append(row[0])
 	if chapters.size()!=10 or not click("Still to clear"):return fail_case()
 	await process_frame
+	if "siddhashrama/spear" not in ids or "viradha/spear" not in ids:return fail_case()
+	d.trials.record(d,"siddhashrama/spear",true)
+	if d.trials.scores.has("viradha/spear"):return fail_case()
 	d.trials.record(d,"stones",true)
 	d.trials.record(d,"stones",true)
 	var isolated=load("res://mithila/space/promise/practice_book.gd").new()
@@ -68,10 +74,20 @@ func main():
 			if d.mithila_goal.active!="stones" or d.campaign_save or not d.trials.browsing:return fail_case()
 			d.mithila_goal.finish(d)
 			await process_frame
+			var next=d.trials.next_open(d)
+			if next.is_empty() or next[1]!="tree" or not click("Next uncleared goal"):return fail_case()
+			for j in 2200:
+				d._process(dt)
+				if d.walk and d.walk.ready_to_play:break
+				await process_frame
+				OS.delay_msec(3)
+			if not d.walk or not d.walk.ready_to_play or d.mithila_goal.active!="tree" or d.campaign_save:return fail_case()
+			d.mithila_goal.finish(d)
+			await process_frame
 			if not click("All practice goals"):return fail_case()
 			await process_frame
 			if d.trials.scores.stones!=[4,2,0] or FileAccess.file_exists(d.profile.path):return fail_case()
-			print("PASS practice across ",chapters.size()," chapters, filter, reload, return and isolated results")
+			print("PASS practice across ",chapters.size()," chapters, isolated spears, next goal, filter and reload")
 			await d.quit_game()
 			return
 		await process_frame

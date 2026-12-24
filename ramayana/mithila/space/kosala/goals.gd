@@ -182,8 +182,9 @@ func observe(w) -> bool:
 	box.add_child(ui.label("GOAL MET" if clean else "GOAL MISSED",22,ui.GOLD))
 	box.add_child(ui.label(row[2],43,ui.CREAM,true))
 	box.add_child(ui.label(row[3],23,ui.CREAM))
-	var score_text:String=d.trials.record(d,key,clean)
+	var score_text:String=d.trials.record(d,d.trials.score_id(row[0],key),clean)
 	var result=ui.label((target_text if clean else "Goal missed")+score_text,21,ui.MUTE)
+	result.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	result.name="GoalResult"
 	result.set_meta("achieved",clean)
 	box.add_child(result)
@@ -191,6 +192,7 @@ func observe(w) -> bool:
 	for button:Button in [ui.button("Try again",start.bind(d,key),true),goals,ui.button("Return to Revisit",back_to_places.bind(d,forest))]:
 		button.custom_minimum_size.y=88.
 		box.add_child(button)
+	d.trials.offer_next(d)
 	ui.initial_focus.grab_focus()
 	d.refresh_budget()
 	return true

@@ -32,8 +32,21 @@ func main() -> void:
 		var ok:=false
 		var tried:=false
 		var traced:=false
+		var replay:=false
+		var advanced:=false
+		var original:={}
 		for i in 4300:
 			d._process(dt)
+			if d.mode=="chapter_end":
+				await process_frame
+				if not replay or advanced:break
+				for b in d.hud.safe.find_children("*","Button",true,false):
+					if b.is_visible_in_tree() and b.text=="Next moment":
+						advanced=true
+						b.pressed.emit()
+						break
+				if not advanced:break
+				continue
 			var w=d.walk
 			if not w or not w.ready_to_play:
 				await process_frame
@@ -41,12 +54,21 @@ func main() -> void:
 				continue
 			if i%12==0:await process_frame
 			if w.interact_lock>.0:continue
+			if advanced and w.phase=="activity":
+				ok=w.tasks.mode=="hunt_guard" and w.tasks.driver.scene.marked and d.profile.books==original and not d.campaign_save
+				break
 			if w.phase=="roam":
 				if w.target.task=="hunt_leave":
 					var mem=d.BEYOND.MOMENTS.snapshot(d,0,"borrowedcry",15)
 					var card=w.solved_here.visits.borrowedcry.moments["15"].practice
 					print("CHECKPOINTS ",route," ",w.chosen," ",card)
 					ok=traced==(route=="listen") and mem.choices.get("iv_bow_silence",false)==traced and card.met==(route!="legacy") and not mem.choices.has("iv_listened")
+					if ok and route=="listen":
+						ok=false
+						replay=true
+						original=d.profile.books.duplicate(true)
+						d.BEYOND.MOMENTS.play(d,0,"borrowedcry",10)
+						continue
 					break
 				if w.distance<=w.REACH:w.action()
 				elif w.steer_to.is_empty():
@@ -78,5 +100,5 @@ func main() -> void:
 			print("FAIL ",route," ",d.walk.phase," ",d.walk.target," ",data)
 			await d.quit_game(2)
 			return
-	print("PASS cave memory, interrupted listen, legacy save and echo practice")
+	print("PASS cave memory, interrupted listen, legacy save, echo practice and next moment")
 	await d.quit_game()
