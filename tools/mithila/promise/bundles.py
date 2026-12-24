@@ -22,13 +22,14 @@ FOUNDATIONS = {
     'ketu': ['households'], 'dasharatha': ['households'], 'janaka': ['festival'],
     'assembly': ['guests', 'janaka', 'sage', 'ceremony'],
     'wedding': ['assembly', 'dasharatha', 'bride'],
-    'kosala': ['ceremony'], 'dandaka': ['kosala'], 'borrowed': ['dandaka'],
+    'ranks': ['road'],
+    'kosala': ['ceremony'], 'dandaka': ['kosala', 'ranks'], 'borrowed': ['dandaka'],
 }
 ROLES = {'rama': 'road', 'lakshmana': 'road', 'vishvamitra': 'sage', 'sita': 'videha'}
 SCENES = {
     'road': ['gateway', 'sage'],
     'tataka': ['guard'],
-    'siddhashrama': ['river'],
+    'siddhashrama': ['river','ranks'],
     'ahalya': ['river', 'malini'],
     'homeward': ['river', 'dasharatha', 'bride'],
     'ford': ['ford'],
@@ -186,6 +187,8 @@ def itinerary(with_parts=True,with_styles=True):
     later = {'guests','janaki','videha','dasharatha','kosala-ayodhya','style-queens'}
     return {
         'scenes': scenes,
+        # This stretch ends at the fig tree, before the sage and the ridge.
+        'trail': ['road', 'festival', 'river'],
         'opening': [name for name in scenes['ayodhya'] if name not in later],
         'next': NEXT, 'history': HISTORY, 'book': BOOK,
     }
@@ -206,6 +209,7 @@ ACTOR_FILES = {
     # the principal actor's body, hair and expression library.
     'bharata-face.webp': 'households', 'dasharatha-face.webp': 'households',
     'lakshmana-face.webp': 'guests', 'sita-face.webp': 'guests',
+    'kaikeyi-normal.webp': 'malini',
     'bharata-normal.webp': 'ketu', 'dasharatha-normal.webp': 'dasharatha',
     'sita-normal.webp': 'janaki', 'kumkum.webp': 'bride',
     'sita-lines.res': 'janaki', 'sita-procession.res': 'janaki',

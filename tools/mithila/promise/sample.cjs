@@ -5,7 +5,8 @@ const root=path.resolve(__dirname,'../../..');
 const opt=(key,def='')=>process.argv.find(a=>a.startsWith('--'+key+'='))?.slice(key.length+3)||def;
 const label=opt('label','promise-lab');
 if(!/^[a-zA-Z0-9-]+$/.test(label))throw Error('Invalid output label');
-const output=path.join(root,'exports/ramayana-evidence',label);
+const campaign=process.argv.includes('--campaign');
+const output=path.join(root,campaign?'tools/cache/dec24':'exports/ramayana-evidence',label);
 fs.mkdirSync(output,{recursive:true});
 const pages=process.argv.includes('--pages');
 const normal=process.argv.includes('--normal');
@@ -33,7 +34,7 @@ if(staged&&(snapshot||opt('url')||!process.argv.includes('--compact'))){
 }
 const review=opt('review-dir');
 if(review&&!/^[a-z0-9-]+$/.test(review))throw Error('Use a simple review label');
-const dir=review?path.join(root,'tools/cache/kosala',review):staged?path.join(root,'tools/cache/mithila-pages/ramayana'):snapshot?path.join(frozen,'ramayana-pages-compact'):process.argv.includes('--pre-handoff')?path.join(root,'tools/cache/cast16/pre-handoff/ramayana-pages-compact'):process.argv.includes('--cast-start')?path.join(root,'tools/cache/cast16/original/ramayana-web-mithila'):path.join(root,'exports',before?'ramayana-evidence/chapter-1-before-1215/ramayana-web-mithila':process.argv.includes('--compact')?'ramayana-pages-compact':pages?'ramayana-pages':'ramayana-web-mithila');
+const dir=campaign?path.join(root,'exports/Dec24/Campaign/Stream'):review?path.join(root,'tools/cache/kosala',review):staged?path.join(root,'tools/cache/mithila-pages/ramayana'):snapshot?path.join(frozen,'ramayana-pages-compact'):process.argv.includes('--pre-handoff')?path.join(root,'tools/cache/cast16/pre-handoff/ramayana-pages-compact'):process.argv.includes('--cast-start')?path.join(root,'tools/cache/cast16/original/ramayana-web-mithila'):path.join(root,'exports',before?'ramayana-evidence/chapter-1-before-1215/ramayana-web-mithila':process.argv.includes('--compact')?'ramayana-pages-compact':pages?'ramayana-pages':'ramayana-web-mithila');
 const cache=path.join(process.env.LOCALAPPDATA,'ms-playwright');
 const shell=fs.readdirSync(cache).filter(k=>k.startsWith('chromium_headless_shell-')).sort().reverse().map(k=>path.join(cache,k,'chrome-headless-shell-win64','chrome-headless-shell.exe')).find(fs.existsSync);
 if(!shell) throw Error('A headless shell is required');
@@ -65,7 +66,7 @@ const server=http.createServer((req,res)=>{
  const log=msg=>fs.appendFileSync(path.join(output,'sample.log'),msg+'\n');
  const pause=ms=>page.waitForTimeout(ms);
  const state=()=>page.evaluate(()=>window.ramayanaInputState);
- const shot=async name=>{await page.screenshot({path:path.join(output,name+'.jpg'),type:'jpeg',quality:94});};
+ const shot=async name=>{if(args.includes('--no-shots'))return;await page.screenshot({path:path.join(output,name+'.jpg'),type:'jpeg',quality:94});};
  const button=async key=>{
   const s=await state(),p=s.buttons[key];
   if(!p)throw Error(key+' missing in '+JSON.stringify(s.buttons));

@@ -13,6 +13,9 @@ var first_string:=preload("res://mithila/space/promise/first_string.gd").new()
 var foe
 const COMBAT_STEP:=1./120.
 var fight_lag:=.0
+var trail_only:=false
+var cast_requested:=false
+var walking_trail:=false
 
 func begin(owner_director,id:String) -> void:
 	director=owner_director
@@ -42,13 +45,50 @@ func begin(owner_director,id:String) -> void:
 	guide=OVERLAY.new()
 	add_child(guide)
 	guide.build(self)
-	var required:=FILES.walk_assets("ford",false)
+	trail_only=leg==0 and director.packages.opening_trail
+	director.resources.need(requests(trail_only))
+	director.audio.request_music("promise-breeze" if leg in [0,5,6] else "gold-between-trees")
+	checkpoint()
+
+func requests(partial:bool) -> Array[String]:
+	var required:=FILES.walk_assets("ford",false,partial)
+	if partial:return required
 	for path in FILES.files("malini","malini"):
 		if not required.has(path):required.append(path)
 	required.append(FILES.silhouette_path(FILES.files("malini","malini")[0]))
-	director.resources.need(required)
-	director.audio.request_music("promise-breeze" if leg in [0,5,6] else "gold-between-trees")
-	checkpoint()
+	return required
+
+# Load the rest of the cast only once the brothers set out. Keep the
+# forest, bowstring repair, camera and player state alive at the handoff.
+func continue_trail(dt:float) -> void:
+	if not walking_trail:
+		if at().distance_to(checkpoint_pos)<.25:return
+		walking_trail=true
+	if not cast_requested and director.packages.finish_trail(dt):
+		director.resources.need(requests(false))
+		cast_requested=true
+	if director.mode!="travel":return
+	if cast_requested:
+		director.resources.pump()
+		if director.resources.failure("film")!="":
+			director.packages.problem("Could not load the ridge. Retry to return to the forest.",true)
+			return
+		if director.resources.ready():
+			var cache:Dictionary=director.resources.active
+			if not foe:
+				district.character("tataka",cache,"malini")
+				foe=view.actors.tataka
+				clearing.outfit()
+			elif hero.position.z<71.7:
+				district.character("vishvamitra",cache,"vishvamitra")
+				sage=view.actors.vishvamitra
+				clearing.position_visitors()
+				trail_only=false
+				toast_clock=.0
+				return
+	if hero.position.z<FIELD.SHOOTING_LINE+.05:
+		hero.position.z=FIELD.SHOOTING_LINE+.05
+		if toast_clock<.31:toast(director.packages.ridge_status(),.69)
 
 func chapter_heading() -> String:return "I     /     BEFORE MITHILA"
 func page_name() -> String:return "Tataka’s forest"
@@ -72,14 +112,15 @@ func prepare() -> void:
 	if build_step==0:district.prepare(cache)
 	elif build_step<=COMPANY.size():
 		var id:String=COMPANY[build_step-1]
-		district.character(id,cache,"malini" if id=="tataka" else id)
+		if not trail_only or id in ["rama","lakshmana"]:
+			district.character(id,cache,"malini" if id=="tataka" else id)
 	elif build_step==5:
 		hero=view.actors.rama
 		hero.controlled=true
 		hero.walk_clearance=field
 		brother=view.actors.lakshmana
-		sage=view.actors.vishvamitra
-		foe=view.actors.tataka
+		sage=view.actors.get("vishvamitra")
+		foe=view.actors.get("tataka")
 		hero.show()
 		archery.w=self
 		archery.hero=hero
@@ -294,6 +335,9 @@ func tick(dt:float) -> void:
 	elif hero.rolling or raw.length()>.04 or drawing or phase not in ["approach","flank","string","return","lesson","grant","invoke","escort"]:
 		director.played_seconds+=dt
 	move_hero(dt,raw)
+	if trail_only:
+		continue_trail(dt)
+		if director.mode!="travel":return
 	# A fast counter and a hit may land inside the same slow video frame.
 	# Resolve the throws and the running attack independently of rendering.
 	fight_lag+=dt

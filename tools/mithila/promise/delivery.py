@@ -67,7 +67,7 @@ def where(path):
     # Siddhashrama and Janasthana share the same vertex-coloured ranks.
     # Keep both the scene and its import record in their common pack.
     if path in ('scripts/vanara.gdc', 'scripts/attention.gdc'):return TAG.index('borrowed')
-    if name.startswith('dandaka-host.glb'):return TAG.index('road')
+    if name.startswith('dandaka-host.glb'):return TAG.index('ranks')
     if path.startswith('.godot/imported/') or name.endswith(('.scn','.res')):
         raw=re.sub(r'-[a-f0-9]{32}\..+$','',name)
         bundle=specific(raw)

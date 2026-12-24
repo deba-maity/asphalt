@@ -226,7 +226,7 @@ function createRamayanaStream(assets, routes, copyToFS, report) {
     current=[];
   }
   function required(id,history=[]){
-    const areas=id==='potters'?routes.opening:routes.scenes[id];
+    const areas=id==='figtree'?routes.trail:id==='potters'?routes.opening:routes.scenes[id];
     if(!areas)throw Error('The selected area is unavailable in this version.');
     const voices=routes.history[routes.book[id]];
     const names=new Set(areas);

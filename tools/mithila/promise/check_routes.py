@@ -76,8 +76,8 @@ def check_routes(records, html, inspected=None):
     dynamic = {}
     if inspected and inspected.is_file():
         dynamic = json.loads(inspected.read_text(encoding='utf8'))
-        assert set(dynamic)==(set(graph['scenes'])-{'end'})|{'potters'}
-    for area, labels in {'title':[], 'potters':graph['opening'], **graph['scenes']}.items():
+        assert set(dynamic)==(set(graph['scenes'])-{'end'})|{'potters','figtree'}
+    for area, labels in {'title':[], 'potters':graph['opening'], 'figtree':graph['trail'], **graph['scenes']}.items():
         location = 'ayodhya' if area=='potters' else area
         assert len(set(labels)) == len(labels)
         allowed = {'title', *labels}
@@ -110,6 +110,8 @@ def check_routes(records, html, inspected=None):
                 targets.add('mithila/space/kosala/kosala-sages.glb')
             targets.add('mithila/space/art/promise-kosala-'+route['map']+'.webp')
             legs = [] if area=='potters' else route['legs']
+            if chapter in ('dandaka','borrowed'):
+                targets.add('mithila/space/dandaka/dandaka-host.glb')
             if chapter == 'borrowed':
                 if styles:
                     heads = {'dipika':['daughter'], 'potter':['potter'], 'kaikeyi':['kekaya'],
@@ -139,6 +141,11 @@ def check_routes(records, html, inspected=None):
                 assert ('guests' in labels) == wants_crowd
             elif chapter == 'dandaka':
                 assert 'guests' not in labels
+        elif area == 'figtree':
+            assert set(labels) < set(graph['scenes']['tataka'])
+            walk_script('mithila/space/promise/tataka.gd', seen, targets)
+            for name in ('promise-breeze','promise-timbers','leaf-step','promise-tumble','bow-creak'):
+                targets.add('audio/'+name+'.ogg')
         elif area in ('ford', 'city', 'court', 'vigil'):
             walk_script('mithila/space/promise/walk.gd', seen, targets)
         elif area in ('tataka', 'siddhashrama', 'ahalya', 'homeward'):

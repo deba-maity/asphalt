@@ -44,6 +44,9 @@ func build(walk) -> void:
 	warning.max_distance=4096.
 	warning.panning_strength=1.38
 	w.add_child(warning)
+	if w.foe:outfit()
+
+func outfit() -> void:
 	w.foe.scale*=Vector3(2.08,1.88,1.99)
 	guard.bind(w.foe)
 
@@ -193,17 +196,20 @@ func effects(dt:float) -> void:
 func place_party() -> void:
 	w.brother.position=Vector3(-1.26,0.,76.79) if w.leg==0 else Vector3(-4.7,0.,63.72)
 	if w.leg>=5:w.brother.position=Vector3(-5.23,.0,54.79)
-	w.sage.position=Vector3(3.71,0.,74.12) if w.leg<5 else Vector3(1.84,.0,58.11)
 	w.brother.rotation.y=PI
+	w.brother.show()
+	w.brother.stop()
+	if w.foe:position_visitors()
+	reset()
+
+func position_visitors() -> void:
+	w.sage.position=Vector3(3.71,0.,74.12) if w.leg<5 else Vector3(1.84,.0,58.11)
 	w.sage.rotation.y=PI
-	w.foe.position=Vector3(0.,0.,45.11)
+	w.foe.position=w.battle.RIDGE
 	w.foe.rotation.y=.0
 	w.sage.show()
-	w.brother.show()
 	w.foe.hide()
-	w.brother.stop()
 	w.sage.stop()
-	reset()
 
 func party(dt:float) -> void:
 	var brother=w.brother
@@ -240,7 +246,11 @@ func party(dt:float) -> void:
 	elif w.clock<brace_until:
 		brother.acting("promise/Protect",dt,.43+w.clock-brace_until+1.,w.clock,{},.0,"resolve",w.foe.position)
 	else:
-		brother.walk(velocity,dt,w.paths.LIMITS,w.clock,{},.0,w.foe.position+Vector3.UP*2.)
+		var look:Vector3=w.foe.position if w.foe else w.battle.RIDGE
+		brother.walk(velocity,dt,w.paths.LIMITS,w.clock,{},.0,look+Vector3.UP*2.)
+	if not w.sage:
+		w.paths.bodies=PackedVector2Array([Vector2(brother.position.x,brother.position.z)])
+		return
 	var sage=w.sage
 	var next:=Vector3(3.71,0.,74.12) if w.leg==0 else Vector3(1.95,0.,73.6)
 	if w.leg>=5:next=Vector3(1.84 if w.phase=="lesson" else 4.93,0.,58.11)
@@ -293,7 +303,7 @@ func foe_pose(dt:float) -> void:
 	if w.shower.active:w.shower.pose(w)
 
 func actors(dt:float) -> void:
-	foe_pose(dt)
+	if w.foe:foe_pose(dt)
 	party(dt)
 	effects(dt)
 	for id in w.view.actors:

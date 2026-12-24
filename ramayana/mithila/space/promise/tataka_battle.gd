@@ -41,7 +41,9 @@ func warning_story() -> void:
 
 func reset() -> void:
 	w.flight.clear()
-	w.foe.rotation=Vector3.ZERO
+	if w.foe:
+		w.foe.rotation=Vector3.ZERO
+		w.foe.position=RIDGE
 	hp=3
 	volley=0
 	protect=false
@@ -51,7 +53,6 @@ func reset() -> void:
 	selected=0
 	lane=0
 	last_lane=-2
-	w.foe.position=RIDGE
 	if w.shower.enter(w):return
 	match w.leg:
 		0:

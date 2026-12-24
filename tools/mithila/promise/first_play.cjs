@@ -45,7 +45,8 @@ module.exports=async({page,pause,shot,output,touch,opt})=>{
     const result=await page.evaluate(({scene,chapter})=>{
       const start=performance.getEntriesByName('selection')[0].startTime;
       const displayed=performance.getEntriesByName('ramayana:presented:'+scene)[0].startTime;
-      const network=performance.getEntriesByType('resource').filter(r=>r.responseEnd<=displayed);
+      const network=[...performance.getEntriesByType('navigation'),...performance.getEntriesByType('resource')]
+        .filter(r=>r.responseEnd<=displayed);
       const packs=network.filter(r=>r.name.includes('/packs/'));
       const cfg=localStorage.getItem('org.bowandbough.ramayana/mithila.cfg')||'';
       const field=chapter==='kosala'?'ayodhya_v1':'dandaka_v1';
@@ -68,6 +69,10 @@ module.exports=async({page,pause,shot,output,touch,opt})=>{
     assert.equal(result.checkpoint,scene);
     if(keep&&resumed)assert.equal(result.payloads,name==='evicted'?1:0);
     else assert.ok(result.payloads>0);
+    if(saver&&process.argv.includes('--campaign')&&chapter==='mithila'){
+      assert.equal(await page.evaluate(()=>window.qaMounted('guard')),false);
+      if(!resumed)assert.ok(result.transferred<35000000,'forest approach exceeds Data Saver budget');
+    }
     if(name==='cold'&&saver){
       assert.ok(result.payloadBytes<=Number.parseFloat(size)*1e6+1,'chooser understated payload size');
     }
@@ -84,5 +89,15 @@ module.exports=async({page,pause,shot,output,touch,opt})=>{
     assert.equal(count,true);
     await page.reload();
     await snapshots('evicted');
+  }
+  if(saver&&process.argv.includes('--campaign')&&chapter==='mithila'&&!touch){
+    await page.keyboard.down('w');
+    try{
+      await page.waitForFunction(()=>window.qaMounted('guard'),null,{timeout:90000});
+    }finally{await page.keyboard.up('w')}
+    for(const pack of ['sage','silk','malini','guard']){
+      assert.equal(await page.evaluate(key=>window.qaMounted(key),pack),true);
+    }
+    console.log('Ridge packs mounted after setting out.');
   }
 };

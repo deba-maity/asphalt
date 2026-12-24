@@ -197,7 +197,7 @@ async function openGame(intent,id,history){
     throw Error('Open this page over HTTPS in a current browser to play.');
   const missing=Engine.getMissingFeatures({threads:false});
   if(missing.length)throw Error('This game needs WebGL 2 and WebAssembly. Enable hardware acceleration or use a compatible browser.');
-  window.mithilaChoice={intent,quality:Number(element('quality').value)};
+  window.mithilaChoice={intent,trail:saver.checked,quality:Number(element('quality').value)};
   stream.saver(saver.checked);
   game=new Engine(GODOT_CONFIG);
   const canvas=element('canvas');
@@ -210,14 +210,15 @@ async function openGame(intent,id,history){
   panel.classList.add('fade');
   setTimeout(()=>panel.remove(),550);
 }
-function addPlace(title,intent,id,history=[]){
-  const packs=id?stream.required(id,history):[];
+function addPlace(title,intent,id,history=[],trail=false){
+  const entry=()=>trail&&saver.checked?'figtree':id;
   const button=document.createElement('button');
   button.id='play-'+intent;
   const name=document.createElement('span');
   name.textContent=title;
   const amount=document.createElement('small');
   const estimate=()=>{
+    const packs=id?stream.required(entry(),history):[];
     const bytes=['engine','title',...packs].reduce((sum,key)=>{
       const pack=assets[key];
       return sum+((saver.checked&&pack.saver)||pack).transfer;
@@ -227,7 +228,7 @@ function addPlace(title,intent,id,history=[]){
   estimate();
   saver.addEventListener('change',estimate);
   button.append(name,amount);
-  button.addEventListener('click',()=>openGame(intent,id,history).catch(reportFailure),{once:true});
+  button.addEventListener('click',()=>openGame(intent,entry(),history).catch(reportFailure),{once:true});
   element('places').appendChild(button);
 }
 // This is a read-only hint for the estimate. No JavaScript edits a save.
@@ -242,21 +243,21 @@ function choices(){
   ];
   const items=[];
   for(const [key,name,start,checkpoint] of chapters){
-    const field=key==='kosala'?'ayodhya_v1':'dandaka_v1';
-    const data=key==='mithila'?'':cfg.split('\n'+field+'=')[1]?.split(/\n(?:\w+=|\[\w+\])/)[0]||'';
-    const saved=checkpoint||/"area"\s*:\s*"([a-z_]+)"/.exec(data)?.[1];
+    const field=key==='mithila'?'mithila_v2':key==='kosala'?'ayodhya_v1':'dandaka_v1';
+    const data=cfg.split('\n'+field+'=')[1]?.split(/\n(?:\w+=|\[\w+\])/)[0]||'';
+    const saved=key==='mithila'?checkpoint:/"area"\s*:\s*"([a-z_]+)"/.exec(data)?.[1];
     const valid=saved&&saved!=='end'&&Object.hasOwn(routes.scenes,saved)&&(routes.book[saved]||'mithila')===key;
     const history=Object.keys(routes.history[key]||{}).filter(k=>data.includes('"'+k+'"'));
     if(saved&&!valid)continue;
     const id=valid?saved:start;
     const leg=Number(/"leg"\s*:\s*(\d+)/.exec(data)?.[1]||0);
     const earlier=routes.opening&&id==='ayodhya'&&leg<=10&&!/"potters_safe"\s*:\s*true/.test(data);
-    items.push({title:(valid?'Continue ':'')+name,key,id,entry:earlier?'potters':id,history,valid});
+    items.push({title:(valid?'Continue ':'')+name,key,id,entry:earlier?'potters':id,history,valid,trail:id==='tataka'&&leg===0});
   }
   const last=read('last-area');
   const rank=item=>item.valid?(item.id===last?0:1):2;
   items.sort((a,b)=>rank(a)-rank(b));
-  for(const item of items)addPlace(item.title,item.key,item.entry,item.history);
+  for(const item of items)addPlace(item.title,item.key,item.entry,item.history,item.trail);
   addPlace('Panchavati and beyond','borrowed','');
   addPlace('Game menu','menu','');
 }

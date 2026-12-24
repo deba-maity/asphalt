@@ -35,6 +35,7 @@ func register(area:String,paths:Array)->void:
 	requirements[area]=keys
 
 func _initialize()->void:
+	register("figtree",FILES.walk_assets("ford",false,true))
 	for area in FILES.CAST:register(area,FILES.needs(area))
 	for area in FILES.QUARTERS:register(area,FILES.walk_assets(area))
 	for area in ["tataka","siddhashrama","ahalya","homeward"]:

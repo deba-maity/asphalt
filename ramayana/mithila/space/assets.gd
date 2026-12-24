@@ -43,15 +43,16 @@ const COMPANY := {
 static func costume(id: String) -> String:
 	return "road" if id in ["rama","lakshmana","vishvamitra"] else ("malini" if id=="malini" else "janaka")
 
-static func walk_assets(area: String,with_guests:=true) -> Array[String]:
+static func walk_assets(area: String,with_guests:=true,brothers_only:=false) -> Array[String]:
 	var map := area if area!="vigil" else "city"
 	var result: Array[String]=[KIT, STONEWORK, FORESHADE, SPRAYS, BOUGH, ARBOUR, HEAVENS, BASE+"promise-"+map+".webp",DIALOGUE,MOTION,ROAD_QUESTION,ROAD_STRIDE]
 	if area=="ford":result.append(SOIL)
 	if with_guests:visitors(result)
-	if "vishvamitra" in COMPANY[area]:result.append(STAFF)
+	if not brothers_only and "vishvamitra" in COMPANY[area]:result.append(STAFF)
 	if "ketu" in COMPANY[area]:result.append(DRUM)
 	if "malini" in COMPANY[area]:result.append(PIPE)
 	for id: String in COMPANY[area]:
+		if brothers_only and id=="vishvamitra":continue
 		var wardrobe:=files(id,costume(id))
 		for path in wardrobe:
 			if not result.has(path): result.append(path)

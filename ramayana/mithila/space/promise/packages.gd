@@ -12,6 +12,9 @@ var failed:=false
 var detail:Label
 var idle_timer:Timer
 var opening_defence:=false
+var opening_trail:=false
+var trail_requested:=false
+var data_saver:=false
 
 func bind(owner) -> void:
 	director=owner
@@ -32,6 +35,7 @@ func launch() -> void:
 	if quality>=0 and quality<director.profile.MODES.size():
 		director.profile.quality=quality
 		director.refresh_budget()
+	data_saver=int(JavaScriptBridge.eval("window.mithilaChoice.trail ? 1 : 0",true))==1
 	var intent=JavaScriptBridge.eval("window.mithilaChoice.intent",true)
 	match intent:
 		"mithila":
@@ -55,6 +59,12 @@ func demand(id: String) -> bool:
 	# resumed settlement needs this smaller first cast. Revisit and
 	# developer fixtures can enter the city at any objective.
 	opening_defence=false
+	opening_trail=false
+	trail_requested=false
+	order.clear()
+	if active and data_saver and id=="tataka" and director.campaign_save:
+		var trail_save:Dictionary=director.route_data
+		opening_trail=int(trail_save.get("leg",0))==0 and director.mithila_goal.active==""
 	if active and id=="ayodhya" and director.campaign_save:
 		var saved:Dictionary=director.route_data
 		opening_defence=int(saved.get("leg",0))<=10 and not saved.get("choices",{}).get("potters_safe",false)
@@ -66,6 +76,7 @@ func demand(id: String) -> bool:
 			if entry is Array and not entry.is_empty():history.append(str(entry[0]))
 	var scene:=JSON.stringify(id)
 	var entry:=JSON.stringify("potters") if opening_defence else scene
+	if opening_trail:entry=JSON.stringify("figtree")
 	var names=JavaScriptBridge.eval("window.mithilaRequest("+entry+","+JSON.stringify(history)+")",true)
 	next_scene=id
 	failed=false
@@ -133,6 +144,8 @@ func cancel() -> void:
 	if not active or not launched:return
 	stop_observing()
 	opening_defence=false
+	opening_trail=false
+	trail_requested=false
 	order.clear()
 	next_scene=""
 	poll_in=.0
@@ -152,6 +165,42 @@ func mount(part:String) -> int:
 	print("MITHILA_MOUNTED ",part)
 	return 1
 
+# Let the brothers keep walking as the ridge downloads. A failed request
+# uses the existing retry screen with the campaign checkpoint intact.
+func finish_trail(dt:float) -> bool:
+	if not active:return true
+	if not trail_requested:
+		trail_requested=true
+		next_scene="tataka"
+		var names=JavaScriptBridge.eval('window.mithilaRequest("tataka",[])',true)
+		if not names is String:
+			problem("The ridge is unavailable. Reload to check for updates.",true)
+			return false
+		order=names.split(",",false)
+		poll_in=.0
+	if not order.is_empty():
+		poll_in-=dt
+		if poll_in>.0:return false
+		poll_in=.05
+		var result:=mount(order[0])
+		if result<0:mount_error(result)
+		if result<=0:return false
+		order.remove_at(0)
+	if not order.is_empty():return false
+	opening_trail=false
+	return true
+
+func ridge_status() -> String:
+	if active and not order.is_empty():
+		var bytes=JSON.parse_string(JavaScriptBridge.eval("window.mithilaProgress()",true))
+		if bytes is Dictionary and bytes.total>bytes.done:
+			return "Ridge ahead   ·   %.1f MB remaining"%(ceilf(float(bytes.total-bytes.done)/100000.)*.1)
+	return "Preparing the ridge…"
+
+func mount_error(result:int) -> void:
+	if result==-2:problem("Files could not be verified. Reload if the game was updated.",true)
+	else:problem("Download interrupted. Check your connection and retry.")
+
 func prepare_next() -> void:
 	if director.mode not in ["travel","story"] or not order.is_empty():return
 	if director.mode=="travel" and (not is_instance_valid(director.walk) or not director.walk.ready_to_play):return
@@ -167,9 +216,7 @@ func pump(dt: float) -> void:
 	var part:=order[0]
 	var result:=mount(part)
 	if result<0:
-		if result==-2:
-			problem("Files could not be verified. Reload if the game was updated.",true)
-		else:problem("Download interrupted. Check your connection and retry.")
+		mount_error(result)
 		return
 	var bytes=JSON.parse_string(JavaScriptBridge.eval("window.mithilaProgress()",true))
 	if bytes is Dictionary and bytes.total>0:
