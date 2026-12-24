@@ -12,7 +12,11 @@ static func entrance(w) -> Dictionary:
 	var delta:={}
 	var removed:=[]
 	for key in w.chosen:
-		if not before.has(key) or before[key]!=w.chosen[key]:delta[key]=w.chosen[key]
+		# A choice can change type, e.g. a pending count becomes a flag.
+		# GDScript rejects comparisons between an int and a bool.
+		var current:Variant=w.chosen[key]
+		if not before.has(key) or typeof(before[key])!=typeof(current) or before[key]!=current:
+			delta[key]=current
 	for key in before:
 		if not w.chosen.has(key):removed.append(key)
 	var row:Dictionary=w.rows[w.leg]

@@ -24,8 +24,8 @@ func main() -> void:
 
 	d.BEYOND.open(d,4)
 	await process_frame
-	var visits:={"wallwatch":{"choices":{"viii_approach":"west","late":false},"count":0}}
-	d.route_data={"area":"wallwatch","leg":25,"x":0.,"z":-12.,"choices":{"viii_gates":["west","east"],"viii_approach":"east"},"solved":{"visits":visits,"history":[]}}
+	var visits:={"wallwatch":{"choices":{"viii_approach":"west","late":false,"progress":0},"count":0}}
+	d.route_data={"area":"wallwatch","leg":25,"x":0.,"z":-12.,"choices":{"viii_gates":["west","east"],"progress":true,"viii_approach":"east"},"solved":{"visits":visits,"history":[]}}
 	d.start_at("wallwatch",true,0)
 	var before:={}
 	var goal:=("--practice" in args)
@@ -66,7 +66,7 @@ func main() -> void:
 			if replay:break
 			before=d.profile.books.duplicate(true)
 			var mem=d.BEYOND.MOMENTS.snapshot(d,4,"wallwatch",25)
-			if mem.is_empty() or mem.choices.has("viii_clear") or mem.choices.has("late") or mem.choices.viii_approach!="east" or mem.choices.viii_gates.size()!=2:break
+			if mem.is_empty() or mem.choices.has("viii_clear") or mem.choices.has("late") or not is_same(mem.choices.get("progress"),true) or mem.choices.viii_approach!="east" or mem.choices.viii_gates.size()!=2:break
 			var transfer=load("res://scripts/portable_journey.gd").new()
 			var packed=transfer.encode(transfer.capture(d.profile))
 			if packed.is_empty() or transfer.decode(packed,d).books!=before:break
