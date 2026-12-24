@@ -64,14 +64,25 @@ def capture(folder,name):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--label",default="android-api34")
+    parser.add_argument("--campaign",action="store_true",help="Open the staged ten-chapter test APK, isolated from the original app")
     parser.add_argument("--interactive-seconds",type=int,default=0)
     parser.add_argument("--gpu",choices=["swangle","host","swiftshader"],default="host")
     parser.add_argument("--play",action="store_true")
     parser.add_argument("--shortcuts-only",action="store_true")
     args=parser.parse_args()
     if not args.label.replace("-","").isalnum():raise ValueError("Invalid evidence label")
-    folder=ROOT/"exports/ramayana-evidence"/args.label;folder.mkdir(exist_ok=True,parents=True)
-    apk=ROOT/"exports/Ramayana-Android/Ramayana.apk"
+    if args.campaign and (args.play or args.shortcuts_only):
+        parser.error("The original demo's scripted shortcuts do not exist in the campaign.")
+    if args.campaign:
+        folder=ROOT/"tools/cache/dec24"/args.label
+        apk=ROOT/"exports/Dec24/Campaign/Android/Ramayana.apk"
+        package=PKG+".preview"
+    else:
+        folder=ROOT/"exports/ramayana-evidence"/args.label
+        apk=ROOT/"exports/Ramayana-Android/Ramayana.apk"
+        package=PKG
+    folder.mkdir(exist_ok=True,parents=True)
+    if not apk.is_file():raise FileNotFoundError(apk)
     if not (EMU.exists() and (SDK/"system-images/android-34/google_apis/x86_64/system.img").exists()):raise RuntimeError("Missing isolated SDK emulator or Android 14 image")
     configure(args.gpu)
     ctypes.windll.kernel32.SetErrorMode(0x0001|0x0002)
@@ -96,16 +107,22 @@ def main():
             shell("svc","power","stayon","true",check=False)
             shell("input","keyevent","KEYCODE_WAKEUP");shell("wm","dismiss-keyguard",check=False)
             data["install"]=adb("install","-r","-t",apk,timeout=150).decode().strip()
-            activity=shell("cmd","package","resolve-activity","--brief",PKG).splitlines()[-1]
+            activity=shell("cmd","package","resolve-activity","--brief",package).splitlines()[-1]
+            if not activity.startswith(package+"/"):raise RuntimeError("The requested app did not register its launcher")
             data["activity"]=activity
             adb("logcat","-c")
             begin=time.monotonic();data["launch"]=shell("am","start","-W","-n",activity,timeout=75)
             startup=wait_for(lambda:adb("logcat","-d","-s","godot:I","Godot:I","AndroidRuntime:E").decode(errors="replace"),
                              lambda line:"RAMAYANA_TITLE_READY" in line,85)
             data["launcher_to_title_seconds"]=round(time.monotonic()-begin,2)
-            time.sleep(1.6);capture(folder,"android-title")
-            from PIL import Image
-            with Image.open(folder/"android-title.png") as frame:data["guest_frame_px"]=list(frame.size)
+            if args.campaign:
+                data["display"]=shell("wm","size")
+                data["app"]=package
+            else:
+                time.sleep(1.6)
+                capture(folder,"android-title")
+                from PIL import Image
+                with Image.open(folder/"android-title.png") as frame:data["guest_frame_px"]=list(frame.size)
             if args.play:
                 from input_ramayana_android import play
                 data["guest_checks"]=play(folder,shortcuts_only=args.shortcuts_only)
@@ -113,7 +130,7 @@ def main():
                 print("AVD_READY "+SERIAL,flush=True)
                 until=time.monotonic()+args.interactive_seconds
                 while process.poll() is None and time.monotonic()<until:time.sleep(1)
-            data["memory"]=shell("dumpsys","meminfo",PKG)
+            data["memory"]=shell("dumpsys","meminfo",package)
         finally:
             checkpoints=folder/"touch-checks.json"
             if "guest_checks" not in data and checkpoints.is_file():

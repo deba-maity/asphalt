@@ -1,6 +1,6 @@
 # Build into a private staging tree. Existing Mithila builds and player
 # profiles are independent of the new chapter data.
-param([string]$GodotPath,[switch]$StageOnly,[switch]$Web)
+param([string]$GodotPath,[switch]$StageOnly,[switch]$Web,[switch]$Android)
 $ErrorActionPreference = 'Stop'
 $tools = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $tools 'common.ps1')
@@ -30,6 +30,10 @@ try {
     Invoke-Godot $engine ($parameters+@('Mithila Windows',$file)) (Join-Path $cache 'export-windows.log')
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw 'Windows export is missing.' }
     Get-FileHash -LiteralPath $file -Algorithm SHA256 | Format-List Path,Hash
+    if ($Android) {
+        & python (Join-Path $tools 'package_ramayana_android.py') --engine $engine --campaign
+        if ($LASTEXITCODE) { throw 'Unable to package the Android campaign preview.' }
+    }
     if ($Web) {
         $webFile = 'Godot/export_templates/4.7.2.stable/web_nothreads_release.zip'
         $webTemplate = Join-Path $oldData $webFile

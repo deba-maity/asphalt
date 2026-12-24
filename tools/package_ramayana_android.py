@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import subprocess
+import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/"tools/cache/ramayana-android"
@@ -18,14 +19,31 @@ def run(args,env=None,quiet=False):
     result.check_returncode()
     return result.stdout+result.stderr
 
+def check_campaign(apk,project):
+    # A successful Android export can still contain the original demo.
+    # Compare all campaign route and dialogue data with this staging tree.
+    with zipfile.ZipFile(apk) as package:
+        for name in ("quarters","procession","kosala","kosala-ways","dandaka","dandaka-ways","borrowed","borrowed-ways"):
+            file=f"voices/{name}.json"
+            if package.read("assets/"+file)!=(project/file).read_bytes():
+                raise RuntimeError("Android campaign has outdated "+file)
+        for chapter in ("kosala","dandaka","borrowed"):
+            package.getinfo(f"assets/mithila/space/{chapter}/journey.gdc")
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--engine",type=Path);parser.add_argument("--sign-only",action="store_true")
+    parser.add_argument("--campaign",action="store_true",help="Use the complete staged Mithila campaign and separate app ID")
     args=parser.parse_args()
+    project=ROOT/"tools/cache/dec24/campaign/project" if args.campaign else ROOT/"ramayana"
+    preset="Mithila Android" if args.campaign else "Android"
+    output=ROOT/"exports/Dec24/Campaign/Android" if args.campaign else OUT
+    work=CACHE/"campaign" if args.campaign else CACHE
+    work.mkdir(parents=True,exist_ok=True)
     jdk=Path(os.environ["JAVA_HOME"]);java=jdk/"bin/java.exe"
     if not (BUILD/"zipalign.exe").exists():raise SystemExit("Run python tools/fetch_ramayana_android.py first")
-    OUT.mkdir(parents=True,exist_ok=True)
-    profile=CACHE/"editorprofile"
-    unsigned=CACHE/"ramayana-unsigned.apk";aligned=CACHE/"aligned.apk";key=CACHE/"ramayana-test.p12"
+    output.mkdir(parents=True,exist_ok=True)
+    profile=work/"editorprofile"
+    unsigned=work/"ramayana-unsigned.apk";aligned=work/"aligned.apk";key=CACHE/"ramayana-test.p12"
     if not args.sign_only:
         cfg=profile/"Godot/editor_settings-4.7.tres"
         cfg.parent.mkdir(parents=True,exist_ok=True)
@@ -33,21 +51,25 @@ def main():
                        +json.dumps(jdk.as_posix())+'\nexport/android/android_sdk_path = '+json.dumps(SDK.as_posix())+'\n',encoding="utf-8")
         env=dict(os.environ,APPDATA=str(profile),ANDROID_HOME=str(SDK),ANDROID_SDK_ROOT=str(SDK))
         engine=args.engine or ROOT/"tools/engine/Godot_v4.7.2-stable_win64_console.exe"
-        log=run([engine,"--headless","--audio-driver","Dummy","--path",ROOT/"ramayana","--export-release","Android",unsigned],env,True)
-        (CACHE/"export.log").write_text(log,encoding="utf-8")
-        if "ERROR:" in log:raise RuntimeError("Android export reported an error; see "+str(CACHE/"export.log"))
+        log=run([engine,"--headless","--audio-driver","Dummy","--path",project,"--export-release",preset,unsigned],env,True)
+        (work/"export.log").write_text(log,encoding="utf-8")
+        if "ERROR:" in log:raise RuntimeError("Android export reported an error; see "+str(work/"export.log"))
     # The key only signs local test builds and lets later builds update the same installation.
     if not key.exists():
         run([jdk/"bin/keytool.exe","-genkeypair","-keyalg","RSA","-keysize","3072","-validity","10000","-storetype","PKCS12",
              "-keystore",key,"-storepass","android","-keypass","android","-alias","androiddebugkey","-dname","CN=Ramayana Local Test Build"])
     run([BUILD/"zipalign.exe","-P","16","-f","4",unsigned,aligned],quiet=True)
     signer=[java,"-jar",BUILD/"lib/apksigner.jar"]
-    apk=OUT/"Ramayana.apk"
+    apk=output/"Ramayana.apk"
     run(signer+["sign","--ks",key,"--ks-key-alias","androiddebugkey","--ks-pass","pass:android","--out",apk,aligned],quiet=True)
     run([BUILD/"zipalign.exe","-c","-P","16","4",apk],quiet=True)
     proof=run(signer+["verify","--verbose","--print-certs",apk],quiet=True)
     manifest=run([BUILD/"aapt.exe","dump","badging",apk],quiet=True)
-    (OUT/"verification.txt").write_text(proof+"\n"+manifest,encoding="utf-8")
+    app_id="org.bowandbough.ramayana"+(".preview" if args.campaign else "")
+    if f"package: name='{app_id}'" not in manifest or "native-code: 'arm64-v8a'" not in manifest:
+        raise RuntimeError("Unexpected application ID or ABI in "+str(apk))
+    if args.campaign:check_campaign(apk,project)
+    (output/"verification.txt").write_text(proof+"\n"+manifest,encoding="utf-8")
     print(apk,apk.stat().st_size)
     print("\n".join(s for s in (proof+manifest).splitlines() if s.startswith(("Verified using","package:","native-code:","sdkVersion:","targetSdkVersion:","launchable-activity:"))))
 if __name__=="__main__":main()

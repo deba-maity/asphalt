@@ -21,3 +21,9 @@ The [Windows campaign](Play-Mithila.cmd) on this branch spans ten chapters. Each
 The [campaign exporter](tools/mithila/borrowed/build.ps1) prepares Windows and optional Web builds. The [compact Web exporter](tools/mithila/promise/web.ps1) accepts `-Campaign`. Generated builds and test captures stay local under `exports/`. The [published browser version](https://deba-maity.github.io/asphalt/ramayana/) is maintained separately on `gh-pages`.
 
 The Godot version is pinned in [engine-version.json](engine-version.json). Shared skeletons, animations and textures live in [art_reference](art_reference/). See the [project licence](LICENSE) and [asset credits](ramayana/credits/).
+
+### Android campaign preview
+
+On Windows, the campaign exporter accepts `-Android` alongside `-Web`. It uses the project's ARM64 release template, the local JDK in `JAVA_HOME` and the Android tools prepared by [the SDK helper](tools/fetch_ramayana_android.py). The APK is written to `exports/Dec24/Campaign/Android/Ramayana.apk`. It uses the test signing key and its own application ID, `org.bowandbough.ramayana.preview`, so it can coexist with the original app. This build is for local testing only.
+
+The packager verifies the signature, alignment, application ID and architecture, then checks the packaged dialogue and route tables against the current campaign. With the project's Android 14 test image installed, `python tools/review_ramayana_android.py --campaign --label=campaign-android` opens the signed preview in the windowless emulator and checks for the title screen. It uses the dedicated test emulator only.
