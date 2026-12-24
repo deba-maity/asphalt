@@ -170,7 +170,11 @@ static func lines(key:String,c:Dictionary) -> Array:
 		"flowers","quay":
 			if c.get("road","")==key:rows.insert(0,["Rama","This is the street we chose the first time. I remember the very stall."])
 			var homes:Dictionary=c.get("households",{})
-			if key=="flowers" and "dyers" in homes:
+			if key=="flowers" and "dyer" in c.get("road_help",[]):
+				rows.insert(0,["Dyer","I remember those horses. You stopped for me on the road to the kiln. Today the whole street is yours."])
+			elif key=="quay" and "miller" in c.get("road_help",[]):
+				rows.insert(0,["Miller","You held the horses while I crossed to the granary. Let me clear the way for you this time."])
+			elif key=="flowers" and "dyers" in homes:
 				rows.insert(0,["Dyer","Lakshmana! I still tell my family how you held that shield." if homes.dyers=="shield" else "We carry the flowers through that gate now. The one you opened for us."])
 			elif key=="quay" and "millers" in homes:
 				rows.insert(0,["Miller","I still hear the sound of arrows striking your shield, Lakshmana." if homes.millers=="shield" else "I made a new pin for our gate. It opens easily now."])

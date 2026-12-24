@@ -804,7 +804,11 @@ func sample_activity(data:Dictionary) -> void:
 			entry.walk=[delta.x,delta.y]
 			entry.wheel=s.stuck.phase
 			entry.lift=s.stuck.lift
-		if s.state=="ride":entry.target=s.ROUTE[s.road_index]
+		if s.state=="ride":
+			entry.target=s.ROUTE[s.road_index]
+			entry.give_way=s.crossing.offer(s)
+			entry.waiting=s.crossing.holding
+			entry.crossed=s.crossing.answered.duplicate()
 		if s.state=="potter":
 			entry.walk=[s.POTTER.x-s.visit.x,s.POTTER.z-s.visit.y]
 			entry.lamp=[s.kiln.STAND.x-s.visit.x,s.kiln.STAND.y-s.visit.y]

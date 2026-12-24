@@ -14,6 +14,7 @@ const SEGMENT:=14.7
 const BOW=preload("res://mithila/space/kosala/hillbow.gd")
 const RANK=preload("res://mithila/space/kosala/column.gd")
 const RANGER=preload("res://mithila/space/kosala/ranger.gd")
+var crossing=preload("res://mithila/space/kosala/crossing_home.gd").new()
 var shooter=BOW.new()
 var rush=preload("res://mithila/space/kosala/slope.gd").new()
 var state:="guard"
@@ -330,6 +331,7 @@ func move_screens(dt:float) -> void:
 
 func act() -> void:
 	match state:
+		"ride":crossing.give_way(self)
 		"wheel":stuck.act(self)
 		"households":homes.act(self)
 		"guard":
@@ -478,13 +480,15 @@ func mount() -> void:
 	pace=.0
 	turn_speed=.0
 	marker.hide()
+	crossing.begin(self)
 
 func ride(dt:float,raw:Vector2) -> void:
 	var raised:=state=="ride"
 	if raised:
 		var speed:=clampf(-raw.y,.0,1.)
-		pace=move_toward(pace,speed*(3.28 if w.tasks.patient else 4.643),dt*4.219)
-		var steer:=raw.x if pace>.14 else .0
+		if crossing.holding>=0:pace=move_toward(pace,.0,dt*crossing.BRAKE)
+		else:pace=move_toward(pace,speed*(3.28 if w.tasks.patient else 4.643),dt*4.219)
+		var steer:=raw.x if pace>.14 and crossing.holding<0 else .0
 		turn_speed=lerpf(turn_speed,steer,1.-exp(-9.3*dt))
 		position_x=clampf(position_x+turn_speed*dt*3.83,-5.476,5.476)
 		metres+=pace*dt
@@ -526,6 +530,9 @@ func ride(dt:float,raw:Vector2) -> void:
 	brother.transform=coach.carriage.global_transform*Transform3D(Basis.IDENTITY,Vector3(.617,.27,-.597))
 	perform("lakshmana",dt,w.hero.eye_position())
 	w.view.shadow_planes.lakshmana.hide()
+	if raised:
+		crossing.tick(self,dt)
+		if crossing.view(self,dt):return
 	var focus:Vector3=coach.cart.position+Vector3(.0,1.529,-2.016)
 	var eye:Vector3=coach.cart.position+Vector3(-position_x*.416,5.28,8.892)
 	w.view.frame(eye,focus,43.16,dt,false,false)
@@ -599,6 +606,7 @@ func tick(dt:float,raw:Vector2) -> bool:
 
 func verb() -> String:
 	match state:
+		"ride":return "Give way" if crossing.offer(self)>=0 else ""
 		"wheel":return stuck.verb()
 		"households":return homes.verb()
 		"guard":return "Raise shield" if not guard else ""
@@ -634,7 +642,7 @@ func draw(ui) -> void:
 			ui.header("Rama   ·   Break the archers’ line   %d / %d"%[shooter.hits,archers.size()],advice)
 			shooter.sights(ui)
 		"ride":
-			ui.header("Rama   ·   Ride home   %d / %d"%[road_index+1,ROUTE.size()],"Take the open side. Give the wagons room.")
+			ui.header("Rama   ·   Ride home   %d / %d"%[road_index+1,ROUTE.size()],crossing.advice(self))
 			if w.touch:ui.piloting()
 			elif road_index==0:ui.bottom("%s    Drive       %s    Steer"%[w.key_label(KEY_W),w.steer_keys()])
 		"dismount":ui.header("The kiln   ·   Ayodhya","Dismount and see how the family fared.")

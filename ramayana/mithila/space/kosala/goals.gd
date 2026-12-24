@@ -6,6 +6,7 @@ const CITY:={
 	"watch":["ayodhya",10,"The shield line","Stop all six arrows at the crossing."],
 	"hill":["ayodhya",10,"The high ground","Break six bows with just six arrows."],
 	"ride":["ayodhya",10,"The road home","Clear eight turns without hitting a cart."],
+	"crossing":["ayodhya",10,"Room on the road","Stop for both workers and clear all eight turns."],
 	"rescue":["ayodhya",80,"Kaikeyi’s escape","Avoid all ten volleys and save the king."],
 }
 const FOREST:={
@@ -80,9 +81,10 @@ static func start(d,id:String) -> void:
 	if not third:
 		choices_at_entry.erase("potters_safe")
 		choices_at_entry.erase("watch")
+		choices_at_entry.erase("road_help")
 		match id:
 			"hill":choices_at_entry.watch={"stage":"shoot","wave":6,"broken":[]}
-			"ride":choices_at_entry.watch={"stage":"ride","wave":6,"road":0,"broken":[0,1,2,3,4,5]}
+			"ride","crossing":choices_at_entry.watch={"stage":"ride","wave":6,"road":0,"broken":[0,1,2,3,4,5]}
 			"rescue":
 				choices_at_entry.potters_safe=true
 				choices_at_entry.under_fire={"escape":false,"index":0}
@@ -117,6 +119,10 @@ func story(w) -> bool:
 			clean=s.shooter.shots<=6 and s.shooter.blocked==0
 			target_text="%d / 6 shots"%s.shooter.shots
 			return s.state=="ride"
+		"crossing":
+			clean=s.missed==0 and s.crossing.answered.size()==2
+			target_text="%d / 2 crossings"%s.crossing.answered.size()
+			return s.state=="dismount"
 		"ride":
 			clean=s.missed==0
 			target_text="%d / 8 turns"%s.road_index

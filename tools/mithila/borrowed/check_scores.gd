@@ -34,7 +34,7 @@ func main():
 		d.profile.books[volume.key]={"solved":{"visits":visits}}
 	var first=d.trials.entries(d)
 	print("CHECKPOINTS ",first.size()," goals")
-	if first.size()!=18:
+	if first.size()!=19:
 		quit(2)
 		return
 	d.campaign_save=false

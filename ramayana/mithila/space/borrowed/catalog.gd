@@ -73,7 +73,7 @@ static func received(d,index:int) -> Dictionary:
 		# Remember the old road exactly as it was on the first visit to X.
 		# A later replay of Ayodhya must not change the homecoming mid-route.
 		var roads:Dictionary=d.profile.ayodhya.get("choices",{})
-		for key in ["petition","households","kiln_lamp","potters_safe","road","bow_lowered","sheltered_crow","supply","thread_seen","unarmed"]:
+		for key in ["petition","households","road_help","kiln_lamp","potters_safe","road","bow_lowered","sheltered_crow","supply","thread_seen","unarmed"]:
 			if key in roads:history[key]=roads[key]
 		var grove:Dictionary=d.profile.dandaka.get("choices",{})
 		if "thread" in grove:history.thread=grove.thread
