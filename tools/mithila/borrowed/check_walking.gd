@@ -25,6 +25,9 @@ func act(w,device:int) -> void:
 func follow(area:String,step:int,device:int) -> bool:
 	game.force_touch=device==1
 	game.route_data={"area":area,"leg":step,"choices":{}}
+	if area=="ford" and step==10:
+		game.route_data.x=31
+		game.route_data.z=9
 	game.start_at(area,false,0)
 	for i in 2600:
 		game._process(DT)
@@ -33,6 +36,8 @@ func follow(area:String,step:int,device:int) -> bool:
 		OS.delay_msec(2)
 	var w=game.walk
 	if not w or not w.ready_to_play or w.phase!="roam":return false
+	if area=="ford" and step<=6 or area=="vigil":
+		return not w.can_follow()
 	if w.options.size()>1:
 		if w.can_follow():return false
 		w.toggle_map()
@@ -73,7 +78,8 @@ func run() -> void:
 	game.set_process(false)
 	game.focused=true
 	game.profile.quality=0
-	for row in [["farewell",20,0],["vatsa",20,1],["agastya",30,2]]:
+	for row in [["ford",3,0],["ford",6,0],["ford",10,0],["vigil",0,0],
+			["city",8,1],["court",8,2],["farewell",20,0],["vatsa",20,1],["agastya",30,2]]:
 		if not await follow(row[0],row[1],row[2]):
 			print("FAIL ",row)
 			await game.quit_game(1)

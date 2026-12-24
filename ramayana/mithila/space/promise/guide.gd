@@ -188,7 +188,8 @@ func refresh() -> void:
 	var serving:bool=walk.phase=="offer"
 	can=can or nearby!="" or walk.crossing_party.available(walk) and not opened
 	if walk.crossing_party.active:can=not opened and walk.crossing_party.prompt()!="" and walk.distance<=walk.REACH
-	settle(can)
+	var follow:bool=free and not opened and (walk.guiding() or (not can and walk.can_follow()))
+	settle(can or follow)
 	var h:=87. if walk.touch else 48.
 	set_btn(button_pause,size.x-124,24,100,h,true)
 	set_btn(button_skip,size.x-300,24,142,h,cinema or walk.phase in ["reveal","kindle"] or (walk.phase=="range" and not walk.archery.sluice),("Leave range" if walk.optional_range else "Skip practice") if walk.phase=="range" else "Skip scene")
@@ -199,7 +200,7 @@ func refresh() -> void:
 	set_btn(button_map,size.x-244,24,110,h,free,"Close" if opened else "Map")
 	set_btn(button_help,size.x-376,24,122,h,free and not opened,"Hide trail" if walk.arrows else "Guide")
 	set_btn(button_roll,size.x-180,size.y-216,142,87 if walk.touch else 56,free and not opened and not walk.welcome.active,"Roll" if walk.touch else "Roll    [R]")
-	set_btn(button_look,size.x-247,size.y-109,208,87 if walk.touch else 72,free and not opened and not can,"Centre view" if walk.touch else "Centre view   [V]")
+	set_btn(button_look,size.x-247,size.y-109,208,87 if walk.touch else 72,free and not opened and not can and not follow,"Centre view" if walk.touch else "Centre view   [V]")
 	set_btn(button_lower,size.x-222.,size.y-124.,198.,h,walk.phase=="range" and walk.archery.holding and walk.director.profile.tap_draw)
 	for i in street_controls.size():
 		var label:String=["Left","Centre","Right"][i] if walk.market.driving else ["Lift left","Lower both","Lift right"][i]
@@ -228,6 +229,9 @@ func refresh() -> void:
 		if walk.crossing_party.available(walk):main_label=walk.crossing_party.OFFER
 		if walk.crossing_party.active:main_label=walk.crossing_party.prompt()
 		if station!=0: main_label="Moving target" if station==2 else "Bow practice"
+		if follow:
+			main_label="Stop walking" if walk.guiding() else "Follow trail"
+			can=true
 		set_btn(button_act,size.x-260,size.y-116,226,87 if walk.touch else 78,can,main_label if walk.touch else main_label+"   [E]")
 	queue_redraw()
 

@@ -131,7 +131,7 @@ func slide(start: Vector3,finish: Vector3) -> Vector3:
 	# Skimming a stationary person's shoulder should allow forward
 	# progress. Project only a glancing step onto the tangent to the
 	# clearance circle. Never push a direct approach to either side.
-	if area in ["vigil","city","court"] and clear_floor(p):
+	if (area in ["vigil","city","court"] or (area=="ford" and p.y< -19.)) and clear_floor(p):
 		var step:=p-from
 		for person in bodies:
 			if p.distance_squared_to(person)>=.3844:continue

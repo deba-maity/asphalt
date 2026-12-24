@@ -68,6 +68,7 @@ var manual_move:=Vector2.ZERO
 var test_move:=false
 var press_at:=Vector2.INF
 var steer_to:=PackedVector2Array()
+var guided_goal:=Vector2.INF
 var goal:=Vector2.INF
 var stuck_for:=0.
 var solved_here: Dictionary={}
@@ -279,6 +280,30 @@ func update_target() -> void:
 		plan_time=.41
 		last_position=at()
 
+func guiding() -> bool:
+	return guided_goal==goal and goal.is_finite() and not steer_to.is_empty()
+
+func can_follow() -> bool:
+	# The ford's two crossings, sluice and the wedding lamps require
+	# deliberate movement. Beyond the sluice the north road is safe.
+	if area not in ["city","court"] and not (area=="ford" and step_id()>6 and at().y<23.):return false
+	return ready_to_play and is_walking() and arrows and distance>REACH and not hero.rolling and not welcome.active \
+		and not crossing_party.active and options.size()==1 and nearby_range()==0
+
+func follow_trail() -> void:
+	if guiding():
+		steer_to.clear()
+		hero.stop()
+		return
+	var way:=paths.route(at(),target_point)
+	if way.is_empty() or way[-1].distance_to(target_point)>REACH-.43:
+		message_for("Move closer to the gold trail.")
+		return
+	steer_to=way
+	goal=way[-1]
+	guided_goal=goal
+	stuck_for=.0
+
 # A short tap/click on visible ground sets a destination. Dragging the
 # view, tapping a button and double-tapping to recenter never issue a move.
 func move_to_screen(screen:Vector2) -> void:
@@ -292,12 +317,16 @@ func move_to_screen(screen:Vector2) -> void:
 	var path:=paths.route(at(),p)
 	if path.is_empty() or path[-1].distance_to(p)>.84: return
 	goal=p
+	guided_goal=Vector2.INF
 	steer_to=path
 	steer_to[-1]=goal
 	stuck_for=0.
 
 func destination_velocity(dt:float) -> Vector3:
 	if test_move or steer_to.is_empty():return Vector3.ZERO
+	if guiding() and (distance<=REACH-.46 or not arrows or target_point.distance_to(goal)>REACH):
+		steer_to.clear()
+		return Vector3.ZERO
 	if hero.velocity.length()<.08: stuck_for+=dt
 	else: stuck_for=0.
 	if stuck_for>.8 or at().distance_to(goal)<.25:
@@ -361,6 +390,9 @@ func action() -> void:
 		toggle_map()
 		return
 	if phase!="roam" or hero.rolling: return
+	if guiding():
+		follow_trail()
+		return
 	if crossing_party.active:
 		crossing_party.command(self)
 		return
@@ -379,6 +411,9 @@ func action() -> void:
 		start_shooting(false,station==2)
 		return
 	if distance>REACH:
+		if can_follow():
+			follow_trail()
+			return
 		arrows=true
 		message_for("Follow the gold trail to "+target.title+".")
 		return

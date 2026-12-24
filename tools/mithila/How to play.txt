@@ -336,6 +336,10 @@ Toggle trail         G on the road. In combat, G can extend warnings.
 Pause                Escape
 Dialogue             Next to advance, Skip scene to move on
 
+In Mithila, Follow trail becomes available beyond the sluice and
+on the city and court paths. Cross the river and carry the wedding
+lights yourself. Stop if you want to help someone along the road.
+
 For a clear view, select Hide trail and stand still for about four
 seconds away from an action. Move the mouse, press a key or tap the
 screen to bring the controls back. Select Guide to restore the trail.
@@ -352,11 +356,11 @@ aim with the left stick and hold A to draw, then release to shoot.
 
 SAVING AND PERFORMANCE
 
-Continue journey or Continue Mithila resumes Chapter I. Continue Ayodhya
-resumes Chapter II. Continue Dandaka resumes Chapter III. Retry
-checkpoint returns to the start of the current objective. Replay
-starts that chapter over. Watch the wedding replays the ending of
-Chapter I. Windows and browser saves are separate.
+Continue resumes your most recent active chapter. Use Journey map to
+return to a different chapter. Retry checkpoint returns to the start
+of the current objective. Restarting a chapter asks for confirmation.
+Watch the wedding replays the ending of Chapter I. Windows and browser
+saves are separate.
 
 Display and sound also has Aiming and movement, Captions and motion
 and Keyboard bindings. You can swap keys, move the touch stick to the
