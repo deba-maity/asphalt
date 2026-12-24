@@ -36,8 +36,12 @@ var secondary:Button
 var top:Label
 var heading:Label
 var story:Label
-var where:Label
-var track:Label
+const PAGE_SIZE:=10
+var route_button:Button
+var map_title:Label
+var earlier:Button
+var later:Button
+var route_page:=-1
 var status:Label
 var footer:Button
 
@@ -93,19 +97,22 @@ func visited(i:int) -> int:
 	var passed:=0
 	var seen:Dictionary=d.profile.mithila_visits if i==0 else data(i).get("solved",{}).get("visits",{})
 	for mark:String in path(i):
-		if mark in seen:passed+=1
+		if mark in seen or (i==0 and d.visited(mark)):passed+=1
 	return passed
 
-func position_name(i:int) -> String:
-	var spot:=location(i)
-	if spot==end_of(i):return "Chapter complete"
+func place_name(i:int,spot:String) -> String:
 	var found:=path(i).find(spot)
 	if found<0:return "At the beginning"
 	match i:
 		0:return MEETS[found]
-		1:return str(preload("res://mithila/space/kosala/atlas.gd").KEY.get(spot,["Ayodhya"])[0])
+		1:return str(preload("res://mithila/space/kosala/atlas.gd").KEY.get(spot,["","Ayodhya"])[1])
 		2:return d.DANDAKA.NAMES[found]
 	return d.BEYOND.NAMES[d.BEYOND.AREAS.find(spot)]
+
+func position_name(i:int) -> String:
+	if i==current:return place_name(i,d.scene_id)
+	if location(i)==end_of(i):return "Chapter complete"
+	return place_name(i,location(i))
 
 func most_recent() -> int:
 	var active:=resume_index(d)
@@ -157,16 +164,20 @@ func open(hud,from_pause:bool) -> void:
 		select.mouse_entered.connect(queue_redraw)
 		select.mouse_exited.connect(queue_redraw)
 		markers.append(select)
-	add_text(Rect2(42,11,693,44),"THE JOURNEY     /     TEN CHAPTERS",19,ui.GOLD,true)
+	map_title=add_text(Rect2(42,11,693,44),"THE JOURNEY     /     TEN CHAPTERS",19,ui.GOLD,true)
 	top=add_text(Rect2(801,32,416,41),"",18,ui.GOLD)
 	heading=add_text(Rect2(801,74,419,96),"",31,ui.CREAM,true)
 	story=add_text(Rect2(801,174,413,114),"",20,ui.MUTE)
-	where=add_text(Rect2(801,290,421,49),"",21,ui.CREAM)
-	track=add_text(Rect2(801,341,421,34),"",17,LEAF)
+	route_button=command(Rect2(799,291,419,87),"View route",toggle_route)
+	route_button.add_theme_font_size_override("font_size",18)
 	status=add_text(Rect2(801,386,421,62),"",17,ui.MUTE)
 	primary=command(Rect2(799,448,419,87),"Begin chapter",enter,true)
 	secondary=command(Rect2(799,548,419,87),"Revisit a place",places)
 	footer=command(Rect2(26,595,110,88),"Back",close)
+	earlier=command(Rect2(166,595,218,88),"Earlier places",turn_page.bind(-1))
+	later=command(Rect2(522,595,218,88),"Later places",turn_page.bind(1))
+	earlier.hide()
+	later.hide()
 	for i in 10:
 		markers[i].focus_next=markers[i].get_path_to(markers[i+1] if i<9 else primary)
 		markers[i].focus_previous=markers[i].get_path_to(markers[i-1] if i>0 else footer)
@@ -181,8 +192,8 @@ func focus_book(index:int) -> void:
 	top.text="CHAPTER  "+NUM[index]+("     /     YOU ARE HERE" if current==index else "")
 	heading.text=title(index)
 	story.text=GUIDE[index]
-	where.text=position_name(index)
-	track.text="%d of %d places visited"%[visited_count,path(index).size()] if visited_count>0 else "This chapter is available"
+	var count:="%d of %d visited"%[visited_count,path(index).size()]
+	route_button.text=position_name(index)+"\n"+("Show map" if route_page>=0 else "View route")+"   ·   "+count
 	var s:=int(data(index).get("play",0))
 	var f:=int(data(index).get("film",0))
 	if current==index and d.campaign_save:
@@ -197,6 +208,36 @@ func focus_book(index:int) -> void:
 		secondary.text="Chapter and places" if index>=3 else "Revisit a place"
 		secondary.disabled=index<3 and visited_count==0
 		if primary.text=="Replay chapter":status.text="Replay replaces this chapter’s checkpoint. Revisit keeps the current save."
+	queue_redraw()
+
+func toggle_route() -> void:
+	var showing:=route_page<0
+	for marker in markers:marker.visible=not showing
+	earlier.visible=showing
+	later.visible=showing
+	footer.text="Map" if showing else "Back"
+	if showing:
+		var stops:=path(selected)
+		var at:String=d.scene_id if current==selected else location(selected)
+		var first:=stops.size()-1 if at==end_of(selected) else maxi(0,stops.find(at))
+		map_title.text="CHAPTER "+NUM[selected]+"     /     "+PLACES[selected].to_upper()
+		route_page=first/PAGE_SIZE
+		turn_page(0)
+	else:
+		map_title.text="THE JOURNEY     /     TEN CHAPTERS"
+		route_page=-1
+		markers[selected].grab_focus()
+	focus_book(selected)
+
+func turn_page(delta:int) -> void:
+	if route_page<0:return
+	var last:=(path(selected).size()-1)/PAGE_SIZE
+	route_page=clampi(route_page+delta,0,last)
+	earlier.disabled=route_page==0
+	later.disabled=route_page==last
+	if not later.disabled:later.grab_focus()
+	elif not earlier.disabled:earlier.grab_focus()
+	else:footer.grab_focus()
 	queue_redraw()
 
 func enter() -> void:
@@ -216,6 +257,9 @@ func places() -> void:
 		_:d.BEYOND.open(d,selected-3)
 
 func close() -> void:
+	if route_page>=0:
+		toggle_route()
+		return
 	if paused:
 		d.mode="pause"
 		ui.pause_page()
@@ -239,8 +283,33 @@ func river(p:Array,wide:float) -> void:
 func ink(words:String,p:Vector2,colour:Color) -> void:
 	draw_string(ThemeDB.fallback_font,p,words,HORIZONTAL_ALIGNMENT_LEFT,250.,16,colour)
 
+func draw_route() -> void:
+	var stops:=path(selected)
+	var seen:Dictionary=d.profile.mithila_visits if selected==0 else data(selected).get("solved",{}).get("visits",{})
+	var checkpoint:=location(selected)
+	var start:=route_page*PAGE_SIZE
+	draw_rect(Rect2(4,4,760,694),LAND)
+	draw_rect(Rect2(4,4,760,694),DIM,false,2.)
+	for i in range(start,mini(stops.size(),start+PAGE_SIZE)):
+		var spot:String=stops[i]
+		var here:bool=selected==current and spot==d.scene_id
+		var saved:=spot==checkpoint
+		var passed:bool=d.visited(spot) if selected==0 else spot in seen
+		var hint:="Here now" if here else "Checkpoint" if saved else "Visited" if passed else ""
+		var tone:Color=ROAD if here or saved else LEAF if passed else ui.MUTE
+		var y:=92.+(i-start)*51.
+		if here or saved:draw_rect(Rect2(24.,y-29.,712.,46.),Color("463b27"))
+		draw_line(Vector2(35,y+18),Vector2(723,y+18),Color(DIM,.47))
+		draw_string(ThemeDB.fallback_font,Vector2(44,y),"%02d"%(i+1),HORIZONTAL_ALIGNMENT_LEFT,53,19,tone)
+		draw_string(ThemeDB.fallback_font,Vector2(104,y),place_name(selected,spot),HORIZONTAL_ALIGNMENT_LEFT,450,22,ui.CREAM)
+		draw_string(ThemeDB.fallback_font,Vector2(563,y),hint,HORIZONTAL_ALIGNMENT_RIGHT,142,18,tone)
+	ink("%d  /  %d"%[route_page+1,1+(stops.size()-1)/PAGE_SIZE],Vector2(425,644),ui.CREAM)
+
 func _draw() -> void:
 	if not d or markers.size()<10:return
+	if route_page>=0:
+		draw_route()
+		return
 	draw_rect(Rect2(4.,4.,760.,694.),WATER)
 	var coast:=curve([Vector2(4.,353.),Vector2(62.,434.),Vector2(171.,455.),Vector2(305.,418.),Vector2(431.,457.),Vector2(517.,443.),Vector2(599.,465.),Vector2(764.,449.)])
 	coast.append_array(PackedVector2Array([Vector2(764.,4.),Vector2(4.,4.)]))

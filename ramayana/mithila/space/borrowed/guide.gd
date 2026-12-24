@@ -39,13 +39,16 @@ func route_map() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0b1716ee"))
 	text_ink(walk.chapter_heading(),Vector2(size.x*.5,84),26,GOLD,size.x-344,true)
 	var stops:Array=walk.chapter.areas
-	var x:=size.x*.5-247.
-	var dy:=minf(74.,420./maxi(1,stops.size()-1))
+	var split:=stops.size()>10
+	var rows:=(stops.size()+1)/2 if split else stops.size()
+	var x:=size.x*.5-(542. if split else 274.)
+	var dy:=minf(54.,434./maxi(1,rows-1))
+	var font_size:=20 if dy<31. else 23
 	for i in stops.size():
-		var p:=Vector2(x,143.+dy*i)
-		if i>0:draw_line(p-Vector2(0.,dy),p,Color("867752"),2.)
+		var p:=Vector2(x+575.*(i/rows),141.+dy*(i%rows))
+		if i%rows!=0:draw_line(p-Vector2(0.,dy),p,Color("867752"),2.)
 		var active:bool=walk.area==stops[i]
 		var ink:=GOLD if active else CREAM
 		draw_circle(p,10. if active else 5.,ink)
 		var name:String=walk.volume.NAMES[walk.volume.AREAS.find(stops[i])]
-		text_ink(name,p+Vector2(32.,8.),23,ink,545.)
+		text_ink("%02d   %s"%[i+1,name],p+Vector2(28.,7.),font_size,ink,510.)

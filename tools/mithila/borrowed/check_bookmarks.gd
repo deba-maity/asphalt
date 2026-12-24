@@ -65,6 +65,26 @@ func run() -> void:
 		click("Keep my progress")
 		click("Journey map")
 		check(ui.atlas.selected==1,"Map disagrees with title")
+		var atlas=ui.atlas
+		var names:=0
+		for chapter in 10:
+			atlas.focus_book(chapter)
+			atlas.route_button.pressed.emit()
+			check(atlas.route_page>=0 and not atlas.markers[chapter].visible,"Map still covers the route")
+			atlas.turn_page(-10)
+			while true:
+				var stops:Array=atlas.path(chapter)
+				var first:int=atlas.route_page*atlas.PAGE_SIZE
+				for index in range(first,mini(first+atlas.PAGE_SIZE,stops.size())):
+					var text:String=atlas.place_name(chapter,stops[index])
+					check(text!="" and ThemeDB.fallback_font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x<=450.,"Route label clipped "+text)
+					names+=1
+				if atlas.later.disabled:break
+				atlas.later.pressed.emit()
+				await process_frame
+			atlas.close()
+			check(game.mode=="atlas" and atlas.markers[chapter].visible,"Back left the atlas")
+		check(names==155,"Expected all 155 place names, got "+str(names))
 		ui.atlas.focus_book(9)
 		click("Replay chapter")
 		click("Keep my progress")
@@ -74,6 +94,15 @@ func run() -> void:
 		click("Replay chapter")
 		click("Keep my progress")
 		check(game.mode=="chapters" and transfer.capture(p)==data,"Cancelled replay changed progress")
+	game.mode="pause"
+	game.scene_id="abhisheka"
+	ui.travel_map(true)
+	ui.atlas.route_button.pressed.emit()
+	check(ui.atlas.route_page==3 and ui.atlas.later.disabled and ui.atlas.position_name(9)!="Chapter complete","Paused route did not open on the current location")
+	ui.atlas.earlier.pressed.emit()
+	check(ui.atlas.route_page==2,"Cannot page back")
+	ui.atlas.close()
+	check(game.mode=="atlas" and transfer.capture(p)==data,"Reading the route changed progress")
 	transfer.apply(p,legacy)
 	check(p.recent_area=="","Old import used a bookmark from another journey")
 	game.show_menu()
