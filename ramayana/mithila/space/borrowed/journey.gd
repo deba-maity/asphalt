@@ -23,6 +23,10 @@ func begin(owner_director,id:String) -> void:
 	start_journey(owner_director,id)
 	entry_record=BOOKS.MOMENTS.entrance(self)
 
+func release() -> void:
+	if tasks:tasks.retire_driver()
+	super.release()
+
 func checkpoint() -> void:
 	if not one_moment:super.checkpoint()
 

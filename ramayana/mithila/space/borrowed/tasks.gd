@@ -86,10 +86,16 @@ func restart_here() -> void:
 	start(which)
 	w.guide.refresh()
 
-func clear_encounter(completed:bool) -> void:
+# Some performances hold their own scene controller, which points
+# back to the performance. End them also when a player leaves mid-scene.
+func retire_driver() -> void:
+	if driver==null:return
 	var activity=driver
 	driver=null
 	activity.end()
+
+func clear_encounter(completed:bool) -> void:
+	retire_driver()
 	var pos:Vector3=w.hero.position
 	for id in previous:
 		var actor=w.view.actors[id]

@@ -23,7 +23,7 @@ func main() -> void:
 	d.show_menu()
 	await process_frame
 	var areas:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(d.BEYOND.WAYS)).areas
-	for spec in [["skywar","wing_lift"],["firstduel","alliance_clash"],["darkcave","search_chain"],["unbrokenbough","court_orchard"],["wallwatch","embassy_safewalk"],["thunderbolt","giant_tremor"],["fortheson","bankduel_stand"],["thricearound","wheelhunt_lamplight"]]:
+	for spec in [["skywar","wing_lift"],["firstduel","alliance_clash"],["darkcave","search_chain"],["unbrokenbough","court_orchard"],["wallwatch","embassy_safewalk"],["thunderbolt","giant_tremor"],["fortheson","bankduel_stand"],["thricearound","wheelhunt_lamplight"],["abhisheka","homecoming_crown"]]:
 		var id:String=spec[0]
 		var point:Dictionary=areas[id].legs.filter(func(x):return x.get("task","")==spec[1])[0]
 		d.BEYOND.open(d,d.BEYOND.book_index(id))
@@ -59,8 +59,13 @@ func main() -> void:
 			print("FAIL restart ",spec," ",d.mode)
 			await d.quit_game(2)
 			return
+		var active:WeakRef=weakref(d.walk.tasks.driver)
 		d.show_menu()
 		await process_frame
 		await process_frame
-	print("PASS encounter retry across seven chapters")
+		if active.get_ref()!=null:
+			print("FAIL activity retained on exit ",spec)
+			await d.quit_game(2)
+			return
+	print("PASS encounter retry and release across seven chapters")
 	await d.quit_game()
