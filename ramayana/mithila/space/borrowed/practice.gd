@@ -41,6 +41,11 @@ static func result(task:String,choices:Dictionary) -> Dictionary:
 			var path:Array=choices.get("viii_corridor" if task=="embassy_safewalk" else "viii_court_route",[])
 			var both:bool="west" in path and "east" in path
 			return card("Use both crossings" if task=="embassy_safewalk" else "Ride both kinds of hoist",both,"Both routes" if both else "One route")
+		"kings_last":
+			var shot:Dictionary=choices.get("x_final_aim",{})
+			if not shot.has("corrections"):return {}
+			var stops:=int(shot.corrections)
+			return card("Wait for a clear line before releasing",stops==0,"A single release" if stops==0 else ("%d early attempts"%stops if stops!=1 else "One early attempt"))
 		"bankduel_stand":
 			var sequence:Array=choices.get("x_bank_methods",[])
 			var used:=0

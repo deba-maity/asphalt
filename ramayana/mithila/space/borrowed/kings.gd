@@ -231,7 +231,7 @@ func last_shot(dt:float) -> void:
 	matali.position=our.mount_point(1).lerp(Vector3(-1.4,.0,-13.),leave)
 	matali.rotation.y=2.716
 	matali.acting(matali.rest_clip,dt,line_age,w.clock,{},.0,"resolve",lord.position,true)
-	var toward:=wagon+Vector3.UP*1.241
+	var toward:=sight_line()
 	if index==0:
 		bow.pose(dt,toward,smoothstep(.0,2.611,line_age),maxf(.0,line_age-2.836))
 		if through>.0 and not fired:
@@ -252,6 +252,12 @@ func last_shot(dt:float) -> void:
 	gleam.visible=last.visible
 	light.position=q
 	light.visible=last.visible
+	framing(dt)
+
+func sight_line() -> Vector3:
+	return wagon+Vector3.UP*1.241
+
+func framing(dt:float) -> void:
 	if index==0 and line_age<2.617:
 		frame(sight("rama")+Vector3(1.217,.207,-1.624),sight("rama")-Vector3.UP*.111,41.,dt)
 	elif index==0:frame(base+Vector3(6.124,3.771,-5.013),base+Vector3(.0,1.117,-5.112),66.,dt)
