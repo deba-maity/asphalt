@@ -234,6 +234,19 @@
         {
           "x": 0,
           "z": -12,
+          "person": "",
+          "scene": "",
+          "verb": "Draw",
+          "company": [],
+          "task": "wheelhunt_lamplight",
+          "step": 45,
+          "title": "Fourth night   ·   Wheel tracks",
+          "action": "Find the old wheel tracks by lamplight and turn the bright shafts aside",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
           "title": "Fifth day   ·   Returning fire",
           "action": "Use the rising wind to place the shot",
           "verb": "Draw",

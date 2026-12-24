@@ -254,6 +254,19 @@
         {
           "x": 0,
           "z": -12,
+          "person": "",
+          "scene": "",
+          "verb": "Draw",
+          "company": [],
+          "task": "wheelhunt_ford",
+          "step": 55,
+          "title": "Between the ruts",
+          "action": "Steer with Matali and fire from the moving chariot",
+          "direct": true
+        },
+        {
+          "x": 0,
+          "z": -12,
           "title": "Clear of the companies",
           "action": "Force the fight out onto open ground",
           "verb": "Ride",
