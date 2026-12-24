@@ -77,8 +77,16 @@ func aim(id:String) -> Vector3:
 		"rail":return frame.to_global(Vector3(0,.633,-.753))
 	return frame.to_global(Vector3(0,.16,.0))
 
+# Debris leaves the carriage hierarchy. Release its local palette
+# while the renderer can still read the original mesh materials.
+static func release_palette(piece:MeshInstance3D) -> void:
+	for i in piece.get_surface_override_material_count():
+		piece.set_surface_override_material(i,null)
+
 func drop(piece:Node3D,kick:Vector3,turn:Vector3,low:float) -> void:
 	piece.reparent(stage,true)
+	if piece is MeshInstance3D:
+		piece.tree_exiting.connect(release_palette.bind(piece),CONNECT_ONE_SHOT)
 	loose.append({"mesh":piece,"velocity":kick,"spin":turn,"floor":base_y+low,"bounce":true})
 
 func damage(id:String) -> void:

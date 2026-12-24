@@ -2,8 +2,8 @@
 [CmdletBinding()]
 param(
     [string]$GodotPath,
-    [ValidateSet('scripts','trail','brothers','ride','khara','echo','beams','roads','companies','herald','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks','walking','completed')]
-    [string[]]$Case = @('scripts','trail','brothers','ride','khara','echo','beams','roads','herald','companies','tremor','reveal','giant','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks','walking'),
+    [ValidateSet('scripts','trail','brothers','ride','khara','echo','beams','roads','companies','herald','tremor','reveal','giant','axle','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks','walking','completed')]
+    [string[]]$Case = @('scripts','trail','brothers','ride','khara','echo','beams','roads','herald','companies','tremor','reveal','giant','axle','bankduel','wheelhunt','chase','arrow','scores','moments','practice','retry','bookmarks','walking'),
     [switch]$UseStagedProject,
     [string]$CompletedJourney
 )
