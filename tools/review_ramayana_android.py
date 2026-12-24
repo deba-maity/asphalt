@@ -64,6 +64,7 @@ def capture(folder,name):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--label",default="android-api34")
+    parser.add_argument("--compact",action="store_true",help="Review the smaller campaign APK")
     parser.add_argument("--campaign",action="store_true",help="Open the staged ten-chapter test APK, isolated from the original app")
     parser.add_argument("--interactive-seconds",type=int,default=0)
     parser.add_argument("--gpu",choices=["swangle","host","swiftshader"],default="host")
@@ -71,11 +72,13 @@ def main():
     parser.add_argument("--shortcuts-only",action="store_true")
     args=parser.parse_args()
     if not args.label.replace("-","").isalnum():raise ValueError("Invalid evidence label")
+    if args.compact and not args.campaign:parser.error("--compact requires --campaign")
     if args.campaign and (args.play or args.shortcuts_only):
         parser.error("The original demo's scripted shortcuts do not exist in the campaign.")
     if args.campaign:
         folder=ROOT/"tools/cache/dec24"/args.label
         apk=ROOT/"exports/Dec24/Campaign/Android/Ramayana.apk"
+        if args.compact:apk=apk.parents[1]/"AndroidCompact"/apk.name
         package=PKG+".preview"
     else:
         folder=ROOT/"exports/ramayana-evidence"/args.label

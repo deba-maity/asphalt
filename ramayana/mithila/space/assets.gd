@@ -106,24 +106,25 @@ static func library(cache:Dictionary,path:String) -> Resource:
 	return load(path)
 
 static func model_files(identity:String,scene:String) -> Array[String]:
+	var compact:=OS.has_feature("web") or OS.has_feature("packed_expressions")
 	if identity=="rama":
-		return [RAMA_BODY,expression_path(identity) if OS.has_feature("web") else RAMA_HEAD,RAMA_FACE,
+		return [RAMA_BODY,expression_path(identity) if compact else RAMA_HEAD,RAMA_FACE,
 			ACTORS+"portrait-skin-normal.webp",BASE+"road-rama-scatter.webp",BASE+"road-rama-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,SEEDS,FOIL[0],FOIL[1],FOIL[2],TRIM,HANDS,BASE+"rama-hairline.res"]
 	if identity=="lakshmana":
-		return [BASE+"promise-lakshmana.glb",BASE+("lakshmana-expressions.scn" if OS.has_feature("web") else "lakshmana-portrait.glb"),BASE+"lakshmana-pigment.webp",
+		return [BASE+"promise-lakshmana.glb",BASE+("lakshmana-expressions.scn" if compact else "lakshmana-portrait.glb"),BASE+"lakshmana-pigment.webp",
 			ACTORS+"portrait-skin-normal.webp",BASE+"lakshmana-scatter.webp",BASE+"lakshmana-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,SEEDS,FOREST[0],FOREST[1],FOREST[2],TRIM,HANDS,BASE+"lakshmana-hairline.res"]
 	if identity in ["vishvamitra","janaka","dasharatha","ketu"]:
 		var base:="bharata" if identity=="ketu" else identity
-		var expression:=identity+("-expressions.scn" if OS.has_feature("web") else "-portrait.glb")
+		var expression:=identity+("-expressions.scn" if compact else "-portrait.glb")
 		return [BASE+"promise-"+identity+".glb",BASE+expression,ACTORS+base+"-face.webp",ACTORS+base+"-normal.webp",
 			BASE+identity+"-scatter.webp",BASE+identity+"-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,SEEDS,FOIL[0],FOIL[1],FOIL[2],TRIM,HANDS,BASE+identity+"-groom.res"]
 	if identity=="malini":
-		return [BASE+"promise-malini.glb",BASE+("malini-expressions.scn" if OS.has_feature("web") else "malini-portrait.glb"),
+		return [BASE+"promise-malini.glb",BASE+("malini-expressions.scn" if compact else "malini-portrait.glb"),
 			ACTORS+"kaikeyi-face.webp",ACTORS+"kaikeyi-normal.webp",BASE+"malini-scatter.webp",BASE+"malini-contact.webp",
 			SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI]
 	if identity=="sita":
 		var dress:="bride" if scene=="wedding" else "videha"
-		return [BASE+"promise-"+dress+"-v2.glb",expression_path(identity) if OS.has_feature("web") else SITA_HEAD,SITA_FACE,
+		return [BASE+"promise-"+dress+"-v2.glb",expression_path(identity) if compact else SITA_HEAD,SITA_FACE,
 			ACTORS+"sita-normal.webp",BASE+"sita-scatter.webp",BASE+"sita-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI,VEIL]
 	var name:=identity
 	var portrait: String=identity

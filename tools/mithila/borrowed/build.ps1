@@ -1,6 +1,6 @@
 # Build into a private staging tree. Existing Mithila builds and player
 # profiles are independent of the new chapter data.
-param([string]$GodotPath,[switch]$StageOnly,[switch]$Web,[switch]$Android)
+param([string]$GodotPath,[switch]$StageOnly,[switch]$Web,[switch]$Android,[switch]$AndroidCompact)
 $ErrorActionPreference = 'Stop'
 $tools = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $tools 'common.ps1')
@@ -33,6 +33,18 @@ try {
     if ($Android) {
         & python (Join-Path $tools 'package_ramayana_android.py') --engine $engine --campaign
         if ($LASTEXITCODE) { throw 'Unable to package the Android campaign preview.' }
+    }
+    if ($AndroidCompact) {
+        $mobileCache = Join-Path $tools 'cache/dec24/mobile'
+        $mobile = Initialize-MithilaProject $engine -Cache $mobileCache -StreamTextures
+        $cfg = $base.Replace('res://../tools/export_templates',$templates)
+        $cfg = $cfg -replace '(name="Mithila Android"\s+custom_features="mithila_preview)"', '$1,packed_expressions"'
+        if (!$cfg.Contains('mithila_preview,packed_expressions')) {
+            throw 'Missing packed expression feature for the compact Android preset.'
+        }
+        [IO.File]::WriteAllText((Join-Path $mobile 'export_presets.cfg'),$cfg)
+        & python (Join-Path $tools 'package_ramayana_android.py') --engine $engine --campaign --compact
+        if ($LASTEXITCODE) { throw 'Unable to package the compact Android campaign preview.' }
     }
     if ($Web) {
         $webFile = 'Godot/export_templates/4.7.2.stable/web_nothreads_release.zip'
