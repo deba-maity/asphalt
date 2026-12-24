@@ -37,6 +37,9 @@ func run() -> void:
 	p.ayodhya={"area":"sarayu","leg":2}
 	p.dandaka={"area":"agastya","leg":1}
 	p.books={"crossing":{"area":"wallwatch","leg":25},"dawn":{"area":"crowned"}}
+	p.books.night={"area":"nikumbhilaquiet","solved":{"history":[],"visits":{"drumsbelow":{
+		"choices":{"viii_report":true},"count":0,"moments":{"0":{"step":0,"title":"The hall","scene":true,"point":Vector2.ZERO,"heading":0.,"index":0}}
+	}}}}
 	p.recent_area=""
 	game.show_menu()
 	await process_frame
@@ -74,17 +77,39 @@ func run() -> void:
 			atlas.turn_page(-10)
 			while true:
 				var stops:Array=atlas.path(chapter)
-				var first:int=atlas.route_page*atlas.PAGE_SIZE
-				for index in range(first,mini(first+atlas.PAGE_SIZE,stops.size())):
+				var first:int=atlas.route_page*atlas.page_size
+				for index in range(first,mini(first+atlas.page_size,stops.size())):
 					var text:String=atlas.place_name(chapter,stops[index])
 					check(text!="" and ThemeDB.fallback_font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x<=450.,"Route label clipped "+text)
+					var row:Button=atlas.rows[index-first]
+					check(row.visible==atlas.known(stops[index]),"Wrong visit available "+text)
+					if touch:check(row.size.y>=88. and row.position.y+row.size.y<atlas.footer.position.y,"Touch visit overlaps navigation")
 					names+=1
 				if atlas.later.disabled:break
 				atlas.later.pressed.emit()
 				await process_frame
-			atlas.close()
+			var back:=InputEventJoypadButton.new()
+			back.button_index=JOY_BUTTON_B
+			back.pressed=true
+			game._input(back)
 			check(game.mode=="atlas" and atlas.markers[chapter].visible,"Back left the atlas")
 		check(names==155,"Expected all 155 place names, got "+str(names))
+		atlas.focus_book(8)
+		atlas.toggle_route()
+		atlas.turn_page(-10)
+		check(atlas.rows[4].visible and not atlas.rows[0].visible and atlas.rows[4].text==atlas.place_name(8,"drumsbelow"),"Wrong siege visit available")
+		atlas.rows[4].pressed.emit()
+		check(atlas.picked=="drumsbelow" and atlas.primary.has_focus(),"Siege selection did not move to confirmation")
+		atlas.later.pressed.emit()
+		check(atlas.picked=="" and atlas.primary.text=="Replay chapter","Selection leaked across pages")
+		atlas.earlier.pressed.emit()
+		atlas.rows[4].pressed.emit()
+		click("Choose a moment   ·   1")
+		click("Scene    ·    The hall")
+		check(game.scene_id=="drumsbelow" and not game.campaign_save and game.route_data.moment=="The hall","Wrong moment")
+		check(transfer.capture(p)==data,"Opening a replay replaced a chapter")
+		game.show_menu()
+		click("Journey map")
 		ui.atlas.focus_book(9)
 		click("Replay chapter")
 		click("Keep my progress")
@@ -98,6 +123,7 @@ func run() -> void:
 	game.scene_id="abhisheka"
 	ui.travel_map(true)
 	ui.atlas.route_button.pressed.emit()
+	check(ui.atlas.rows.is_empty(),"Paused map can start a visit")
 	check(ui.atlas.route_page==3 and ui.atlas.later.disabled and ui.atlas.position_name(9)!="Chapter complete","Paused route did not open on the current location")
 	ui.atlas.earlier.pressed.emit()
 	check(ui.atlas.route_page==2,"Cannot page back")
@@ -115,5 +141,5 @@ func run() -> void:
 	click("Restart chapter")
 	check(game.scene_id=="atri" and game.campaign_save,"Confirmed replay did not start Chapter III")
 	check(p.books.dawn.area=="crowned" and p.books.crossing.leg==25 and p.ayodhya.leg==2,"Chapter restart changed a different slot")
-	if failures==0:print("PASS chapter resume, safe restart, cancellation, disk restore, legacy and current journeys")
+	if failures==0:print("PASS chapter resume, safe restart, map revisits, controller back, disk restore, legacy and current journeys")
 	await game.quit_game(0 if failures==0 else 1)

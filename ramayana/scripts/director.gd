@@ -794,6 +794,10 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventJoypadMotion and repeated_trigger(event):return
+	if mode=="atlas" and event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B:
+		hud.atlas.close()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.echo: return
 	if mode=="settings" and access.input(hud,event):
 		get_viewport().set_input_as_handled()

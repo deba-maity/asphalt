@@ -1,6 +1,6 @@
 # Playing Tataka’s forest
 
-Choose **Begin with Tataka** on the campaign title. This starts a new Chapter I save. **Continue journey** or **Continue Mithila** resumes it. Chapters II and III keep their own saves. **Begin in Mithila** still opens on the old road. Choose **Skip to road** and confirm to leave the forest early.
+Choose **Begin with Tataka** on the campaign title. This starts a new Chapter I save. **Continue journey** or **Continue Mithila** resumes it. Each of the ten chapters keeps its own save. **Begin in Mithila** still opens on the old road. Choose **Skip to road** and confirm to leave the forest early.
 
 1. Use WASD around the fig tree, or drag the lower-left stick. Hold and release Space or the mouse to sound the bow. On a phone, press the clearing and release. The birds lift and the first throw knocks down a sapling.
 2. Press E or tap a flying stone to intercept it, R to dodge, or move behind the split tree on the right. The two trunks fall separately. Hit the bronze shoulder ring while Tataka is exposed. After a dodge or a block at long range, hold Space or the target for half a second before releasing. The **Draw** and **Loose** buttons also work.
@@ -33,6 +33,10 @@ The [gameplay review](ramayana-gameplay-review.md) predates the playable defence
 
 ### Replaying an encounter
 
+From the title, open **Journey map**, select a chapter and choose **View route**. Select a visited place, then **Revisit this place** to return to its entrance. If the place has recorded scenes or encounters, **Choose a moment** opens that list directly. For example, select Chapter IX and open the fifth place to replay Kumbhakarna’s awakening. The sixth place includes his arrival at the rampart.
+
+The map in the pause menu only shows the route. Press B on a controller or Esc on a keyboard to return from the route to the map, then again to return to pause.
+
 In Chapters IV–X the game records the entrance to each newly completed moment. Older saves retain their place. Only moments with recorded entrances can be replayed. **Next moment** uses the next available entrance from the same chapter. An alternate choice during a replay stays in that replay.
 
 **Practice** counts attempts, clears and the current streak separately from the story. **Still to clear** filters out goals you have already beaten. **Next uncleared goal** goes to another unlocked challenge and skips the current one. Practice scores stay local when you transfer a journey. An older score shared by the two spear challenges remains in local storage. Each challenge now starts its own counter.
@@ -49,6 +53,6 @@ The chapter chooser estimates the remaining compressed download for the engine a
 
 On the forest approach, a network failure can interrupt the download of the ridge while the brothers are already walking. **Retry** keeps their position. **Back** leaves the area and returns to the menu. If files changed during an update, **Reload page** starts a fresh session from the saved checkpoint.
 
-After a compact campaign build, run `node tools/mithila/promise/sample.cjs --campaign --compact --no-shots --touch --size=667x375 --recovery=resume --label=ridge-retry`. The test disconnects the next download three times, taps Retry and checks the player?s position and save. Use `--recovery=offline` to cancel the retry or `--recovery=changed` to test the page reload. All three tests use an isolated local server.
+After a compact campaign build, run `node tools/mithila/promise/sample.cjs --campaign --compact --no-shots --touch --size=667x375 --recovery=resume --label=ridge-retry`. The test disconnects the next download three times, taps Retry and checks the player’s position and save. Use `--recovery=offline` to cancel the retry or `--recovery=changed` to test the page reload. All three tests use an isolated local server.
 
 To check transfers in a fresh browser profile, put two different exported test journeys named `first.json` and `second.json` in `tools/cache/dec24/test-journeys/`. Use `node tools/mithila/promise/sample.cjs --campaign --compact --touch --size=740x360 --no-shots --transfers=test-journeys --label=browser-transfer`. This uses the file chooser, previews both saves before confirming, checks the downloaded data, rejects an incomplete file and restores the first journey.

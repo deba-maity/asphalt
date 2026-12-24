@@ -36,7 +36,10 @@ var secondary:Button
 var top:Label
 var heading:Label
 var story:Label
-const PAGE_SIZE:=10
+var page_size:=10
+var step_height:=51.
+var picked:=""
+var rows:Array[Button]=[]
 var route_button:Button
 var map_title:Label
 var earlier:Button
@@ -143,6 +146,9 @@ func open(hud,from_pause:bool) -> void:
 	ui=hud
 	d=ui.director
 	paused=from_pause
+	if not paused and (d.force_touch or DisplayServer.is_touchscreen_available()):
+		page_size=6
+		step_height=88.
 	d.mode="atlas"
 	ui.fresh()
 	ui.fill(ui.screen,INK)
@@ -164,6 +170,23 @@ func open(hud,from_pause:bool) -> void:
 		select.mouse_entered.connect(queue_redraw)
 		select.mouse_exited.connect(queue_redraw)
 		markers.append(select)
+	if not paused:
+		# The pause map remains a guide. Starting a visit from there
+		# would discard the encounter the player just paused.
+		var clear:=StyleBoxEmpty.new()
+		clear.content_margin_left=80
+		clear.content_margin_right=182
+		for j in page_size:
+			var row:=command(Rect2(24,63+j*step_height,712,step_height),"",choose_stop.bind(j))
+			for state in ["normal","pressed","hover"]:row.add_theme_stylebox_override(state,clear)
+			for state in ["font_pressed_color","font_hover_color"]:row.add_theme_color_override(state,ROAD)
+			row.alignment=HORIZONTAL_ALIGNMENT_LEFT
+			row.add_theme_font_size_override("font_size",22)
+			row.clip_text=true
+			row.mouse_entered.connect(queue_redraw)
+			row.mouse_exited.connect(queue_redraw)
+			row.hide()
+			rows.append(row)
 	map_title=add_text(Rect2(42,11,693,44),"THE JOURNEY     /     TEN CHAPTERS",19,ui.GOLD,true)
 	top=add_text(Rect2(801,32,416,41),"",18,ui.GOLD)
 	heading=add_text(Rect2(801,74,419,96),"",31,ui.CREAM,true)
@@ -208,10 +231,36 @@ func focus_book(index:int) -> void:
 		secondary.text="Chapter and places" if index>=3 else "Revisit a place"
 		secondary.disabled=index<3 and visited_count==0
 		if primary.text=="Replay chapter":status.text="Replay replaces this chapter’s checkpoint. Revisit keeps the current save."
+		if route_page>=0 and visited_count>0:
+			story.text="Select a visited place to return there without changing your journey."
+	queue_redraw()
+
+func known(spot:String) -> bool:
+	if selected==0:return d.visited(spot)
+	return data(selected).get("solved",{}).get("visits",{}).has(spot)
+
+func moment_count() -> int:
+	if selected<3 or picked.is_empty():return 0
+	return data(selected).get("solved",{}).get("visits",{}).get(picked,{}).get("moments",{}).size()
+
+func choose_stop(row:int) -> void:
+	if paused or route_page<0:return
+	var stops:=path(selected)
+	var i:=route_page*page_size+row
+	if i>=stops.size() or not known(stops[i]):return
+	picked=stops[i]
+	heading.text=place_name(selected,picked)
+	story.text="Return to the start of this place with the choices you made on the way here."
+	status.text="Your story checkpoint stays where you left it."
+	primary.text="Revisit this place"
+	var count:=moment_count()
+	secondary.text="Choose a moment   ·   %d"%count if count>0 else "Back to chapter"
+	primary.grab_focus()
 	queue_redraw()
 
 func toggle_route() -> void:
 	var showing:=route_page<0
+	picked=""
 	for marker in markers:marker.visible=not showing
 	earlier.visible=showing
 	later.visible=showing
@@ -221,18 +270,26 @@ func toggle_route() -> void:
 		var at:String=d.scene_id if current==selected else location(selected)
 		var first:=stops.size()-1 if at==end_of(selected) else maxi(0,stops.find(at))
 		map_title.text="CHAPTER "+NUM[selected]+"     /     "+PLACES[selected].to_upper()
-		route_page=first/PAGE_SIZE
+		route_page=first/page_size
 		turn_page(0)
 	else:
+		for row in rows:row.hide()
 		map_title.text="THE JOURNEY     /     TEN CHAPTERS"
 		route_page=-1
 		markers[selected].grab_focus()
-	focus_book(selected)
+		focus_book(selected)
 
 func turn_page(delta:int) -> void:
 	if route_page<0:return
-	var last:=(path(selected).size()-1)/PAGE_SIZE
+	picked=""
+	var stops:=path(selected)
+	var last:=(stops.size()-1)/page_size
 	route_page=clampi(route_page+delta,0,last)
+	for j in rows.size():
+		var i:=route_page*page_size+j
+		rows[j].visible=i<stops.size() and known(stops[i])
+		if rows[j].visible:rows[j].text=place_name(selected,stops[i])
+	focus_book(selected)
 	earlier.disabled=route_page==0
 	later.disabled=route_page==last
 	if not later.disabled:later.grab_focus()
@@ -244,11 +301,22 @@ func enter() -> void:
 	if paused:
 		d.unpause()
 		return
+	if picked!="":
+		match selected:
+			0:d.replay(picked)
+			1:d.KOSALA.VISITS.start(d,picked)
+			2:d.DANDAKA.VISITS.start(d,picked)
+			_:d.BEYOND.visit(d,picked)
+		return
 	ui.play_chapter(selected)
 
 func places() -> void:
 	if paused:
 		close()
+		return
+	if picked!="":
+		if moment_count()>0:d.BEYOND.MOMENTS.menu(d,selected-3,picked)
+		else:turn_page(0)
 		return
 	match selected:
 		0:ui.revisit_mithila()
@@ -285,25 +353,30 @@ func ink(words:String,p:Vector2,colour:Color) -> void:
 
 func draw_route() -> void:
 	var stops:=path(selected)
-	var seen:Dictionary=d.profile.mithila_visits if selected==0 else data(selected).get("solved",{}).get("visits",{})
 	var checkpoint:=location(selected)
-	var start:=route_page*PAGE_SIZE
+	var start:=route_page*page_size
 	draw_rect(Rect2(4,4,760,694),LAND)
 	draw_rect(Rect2(4,4,760,694),DIM,false,2.)
-	for i in range(start,mini(stops.size(),start+PAGE_SIZE)):
+	for i in range(start,mini(stops.size(),start+page_size)):
 		var spot:String=stops[i]
 		var here:bool=selected==current and spot==d.scene_id
 		var saved:=spot==checkpoint
-		var passed:bool=d.visited(spot) if selected==0 else spot in seen
+		var passed:=known(spot)
 		var hint:="Here now" if here else "Checkpoint" if saved else "Visited" if passed else ""
+		if not paused and passed:hint+="   ›"
 		var tone:Color=ROAD if here or saved else LEAF if passed else ui.MUTE
-		var y:=92.+(i-start)*51.
-		if here or saved:draw_rect(Rect2(24.,y-29.,712.,46.),Color("463b27"))
-		draw_line(Vector2(35,y+18),Vector2(723,y+18),Color(DIM,.47))
+		var y0:=63.+(i-start)*step_height
+		var y:=y0+step_height*.5+6.
+		var band:=Rect2(24.,y0,712.,step_height-2.)
+		if picked==spot:draw_rect(band,Color("294641"))
+		elif not paused and passed and rows[i-start].is_hovered():draw_rect(band,Color("263834"))
+		elif here or saved:draw_rect(band,Color("463b27"))
+		draw_line(Vector2(35,y0+step_height-2.),Vector2(723,y0+step_height-2.),Color(DIM,.47))
 		draw_string(ThemeDB.fallback_font,Vector2(44,y),"%02d"%(i+1),HORIZONTAL_ALIGNMENT_LEFT,53,19,tone)
-		draw_string(ThemeDB.fallback_font,Vector2(104,y),place_name(selected,spot),HORIZONTAL_ALIGNMENT_LEFT,450,22,ui.CREAM)
+		if paused or not passed:
+			draw_string(ThemeDB.fallback_font,Vector2(104,y),place_name(selected,spot),HORIZONTAL_ALIGNMENT_LEFT,450,22,ui.CREAM)
 		draw_string(ThemeDB.fallback_font,Vector2(563,y),hint,HORIZONTAL_ALIGNMENT_RIGHT,142,18,tone)
-	ink("%d  /  %d"%[route_page+1,1+(stops.size()-1)/PAGE_SIZE],Vector2(425,644),ui.CREAM)
+	ink("%d  /  %d"%[route_page+1,1+(stops.size()-1)/page_size],Vector2(425,644),ui.CREAM)
 
 func _draw() -> void:
 	if not d or markers.size()<10:return
