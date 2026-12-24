@@ -7,6 +7,7 @@ const GOLD := Color("e4bd77")
 const CREAM := Color("f4ebd9")
 const MUTE := Color("bfccbe")
 const STORY := preload("res://scripts/story.gd")
+const ATLAS := preload("res://scripts/chapter_atlas.gd")
 var director
 var root: Control
 var screen: Control
@@ -68,6 +69,7 @@ func _ready() -> void:
 	if director:director.profile.storage_status.connect(storage_status)
 
 func fresh() -> void:
+	cancel_restart()
 	if is_instance_valid(screen):
 		root.remove_child(screen)
 		screen.queue_free()
@@ -251,8 +253,65 @@ func transfer_menu() -> void:
 	backup_page.open(self)
 
 func travel_map(from_pause:=false) -> void:
-	atlas=preload("res://scripts/chapter_atlas.gd").new()
+	atlas=ATLAS.new()
 	atlas.open(self,from_pause)
+
+var restart_panel:ColorRect
+var return_focus:Control
+
+# All chapter entry points share this decision. Revisit, practice, and
+# retry have separate non-destructive paths and never come through here.
+func play_chapter(index:int,opening:="") -> void:
+	if is_instance_valid(restart_panel):return
+	var saved:=ATLAS.saved_area(director,index)
+	var resume:=opening=="" and saved in ATLAS.route(director,index)
+	var start:Callable
+	match index:
+		0:
+			start=director.resume_journey if resume else director.new_journey if opening=="road" else director.begin_with_tataka
+		1:start=director.KOSALA.begin.bind(director,not resume)
+		2:start=director.DANDAKA.begin.bind(director,not resume)
+		_:start=director.BEYOND.begin.bind(director,index-3,not resume)
+	if saved.is_empty() or resume:
+		start.call()
+		return
+	# Keep the current screen in place so Cancel returns to the same
+	# chapter, scroll position and controller focus.
+	return_focus=get_viewport().gui_get_focus_owner()
+	restart_panel=fill(safe,Color("061314f7"))
+	restart_panel.mouse_filter=Control.MOUSE_FILTER_STOP
+	restart_panel.z_index=10
+	var title:=label("Replace this checkpoint?",37,CREAM,true)
+	pin(title,restart_panel,.5,.5,.5,.5,Vector4(-373,-187,384,-106))
+	var chapter:String="Chapter "+ATLAS.NUM[index]+"   ·   "+ATLAS.PLACES[index]
+	var subtitle:=label(chapter,25,GOLD)
+	pin(subtitle,restart_panel,.5,.5,.5,.5,Vector4(-372,-94,384,-46))
+	var warning:=label("Restarting replaces this chapter’s progress and choices. Your other chapters will stay where you left them.",23,MUTE)
+	warning.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	pin(warning,restart_panel,.5,.5,.5,.5,Vector4(-372,-40,377,60))
+	var keep:=button("Keep my progress",cancel_restart,true)
+	var replace:=button("Restart chapter",confirm_restart.bind(start))
+	pin(keep,restart_panel,.5,.5,.5,.5,Vector4(-372,90,-12,180))
+	pin(replace,restart_panel,.5,.5,.5,.5,Vector4(12,90,372,180))
+	for control:Button in [keep,replace]:
+		var other:=control.get_path_to(replace if control==keep else keep)
+		control.focus_next=other
+		control.focus_previous=other
+		for side in 4:control.set_focus_neighbor(side,other)
+	keep.grab_focus()
+
+func cancel_restart() -> void:
+	if not is_instance_valid(restart_panel):return
+	restart_panel.hide()
+	restart_panel.queue_free()
+	restart_panel=null
+	if is_instance_valid(return_focus):return_focus.grab_focus()
+	return_focus=null
+
+func confirm_restart(start:Callable) -> void:
+	if not is_instance_valid(restart_panel):return
+	cancel_restart()
+	start.call()
 
 func menu() -> void:
 	fresh()
@@ -277,22 +336,24 @@ func menu() -> void:
 	var in_forest:bool=director.mithila_preview and director.profile.dandaka.get("area","") in director.DANDAKA.AREAS
 	var in_exile:bool=director.mithila_preview and director.profile.ayodhya.get("area","") in director.KOSALA.AREAS
 	var in_mithila:bool=director.can_continue()
-	if in_forest:
-		buttons.add_child(button(director.DANDAKA.caption(director),director.DANDAKA.begin.bind(director),true))
-	if in_exile:
-		buttons.add_child(button(director.KOSALA.caption(director),director.KOSALA.begin.bind(director),not in_forest))
-	if in_mithila:
-		var later:=in_exile or in_forest
-		buttons.add_child(button("Continue Mithila" if later else "Continue journey",director.resume_journey,not later))
-	var first:=not in_forest and not in_exile and not in_mithila
+	var recent:=ATLAS.resume_index(director) if director.mithila_preview else -1
 	if director.mithila_preview:
-		buttons.add_child(button("Begin with Tataka",director.begin_with_tataka,first))
-	buttons.add_child(button("Begin in Mithila",director.new_journey,first and not director.mithila_preview))
-	if director.mithila_preview and not in_exile:
-		buttons.add_child(button(director.KOSALA.caption(director),director.KOSALA.begin.bind(director)))
-	if director.mithila_preview and not in_forest:
-		buttons.add_child(button(director.DANDAKA.caption(director),director.DANDAKA.begin.bind(director)))
-	if not director.mithila_preview:
+		var entries:=[2,1,0]
+		if recent in entries:
+			entries.erase(recent)
+			entries.push_front(recent)
+		for index:int in entries:
+			if not [in_mithila,in_exile,in_forest][index]:continue
+			var text:String="Continue "+ATLAS.PLACES[index]
+			if index==0 and not in_exile and not in_forest and recent==0:text="Continue journey"
+			buttons.add_child(button(text,play_chapter.bind(index),recent==index))
+		buttons.add_child(button("Begin with Tataka",play_chapter.bind(0,"tataka"),recent<0))
+		buttons.add_child(button("Begin in Mithila",play_chapter.bind(0,"road")))
+		if not in_exile:buttons.add_child(button(director.KOSALA.caption(director),play_chapter.bind(1)))
+		if not in_forest:buttons.add_child(button(director.DANDAKA.caption(director),play_chapter.bind(2)))
+	else:
+		if in_mithila:buttons.add_child(button("Continue journey",director.resume_journey,true))
+		buttons.add_child(button("Begin in Mithila",director.new_journey,not in_mithila))
 		buttons.add_child(button("Choose a chapter",chapters))
 		buttons.add_child(button("Play the golden deer",director.play_fragment))
 		buttons.add_child(button("Lanka rooftop trial",director.rooftop_trial))
@@ -306,12 +367,19 @@ func menu() -> void:
 		var extras:=stack(427,172 if compact else 226,309)
 		var onward:=stack(766,172 if compact else 226,378)
 		var book:int=director.BEYOND.last_open(director)
-		var shelf:Button=button(director.BEYOND.caption(director,book),director.BEYOND.open.bind(director,book))
+		var shelf:Button
+		if recent>=3:
+			shelf=button("Continue "+ATLAS.NUM[recent]+"   ·   "+ATLAS.PLACES[recent],play_chapter.bind(recent),true)
+			initial_focus=shelf
+		else:
+			shelf=button(director.BEYOND.caption(director,book),director.BEYOND.open.bind(director,book))
 		shelf.custom_minimum_size.y=88. if compact else 55.
 		onward.add_child(shelf)
 		var map_entry:=button("Journey map",travel_map)
 		map_entry.custom_minimum_size.y=shelf.custom_minimum_size.y
 		onward.add_child(map_entry)
+		if recent<0 and (director.profile.checkpoint!="" or not director.profile.books.is_empty() or not director.profile.ayodhya.is_empty() or not director.profile.dandaka.is_empty()):
+			initial_focus=map_entry
 		var archive:=button("Save transfers",transfer_menu)
 		archive.custom_minimum_size.y=shelf.custom_minimum_size.y
 		onward.add_child(archive)
@@ -331,15 +399,20 @@ func menu() -> void:
 		if compact:extras.add_child(settings_entry)
 		preload("res://mithila/space/promise/frontispiece.gd").arrange(self,buttons,extras,director.force_touch or DisplayServer.is_touchscreen_available())
 	var summary:="THE BOW AND THE BOUGH" if director.mithila_preview else "VALMIKI’S RAMAYANA    /    BOOKS I–III"
-	if in_forest:
+	if recent>=3:
+		var at:=ATLAS.saved_area(director,recent)
+		summary="CHAPTER "+ATLAS.NUM[recent]+"   ·   "+ATLAS.PLACES[recent].to_upper()+"   /   "+director.BEYOND.NAMES[director.BEYOND.AREAS.find(at)]
+	elif recent==2:
 		var index:int=director.DANDAKA.AREAS.find(director.profile.dandaka.area)
 		summary="CHAPTER III   ·   DANDAKA   /   "+director.DANDAKA.NAMES[index]
-	elif in_exile:
+	elif recent==1:
 		var stop:Array=preload("res://mithila/space/kosala/atlas.gd").KEY[director.profile.ayodhya.area]
 		summary="CHAPTER II   ·   "+stop[0].to_upper()+"   /   "+stop[1]
+	elif recent==0:
+		summary="CHAPTER I   ·   MITHILA   /   "+ATLAS.MEETS[director.MITHILA_ORDER.find(director.profile.checkpoint)]
 	elif director.mithila_preview:
-		summary="MITHILA      /      AYODHYA      /      DANDAKA"
-	var footer:=label(summary,16 if in_exile or in_forest else 14,MUTE)
+		summary="MITHILA      /      AYODHYA      /      DANDAKA      /      LANKA      /      THE RETURN"
+	var footer:=label(summary,16 if recent>=0 else 14,MUTE)
 	pin(footer,safe,0,1,1,1,Vector4(78,-53,-345 if compact else -200,-26))
 	var credit:=button("Credits",credits)
 	credit.add_theme_font_size_override("font_size",16)
@@ -694,9 +767,9 @@ func mithila_end() -> void:
 		box.add_child(label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film_time/60,film_time%60],19,MUTE))
 	if director.mithila_preview:
 		if not arrived:box.add_child(button("The road home",director.take_road_home,true))
-		var onward:Button=button("Continue to Ayodhya",director.KOSALA.begin.bind(director),arrived)
+		var onward:Button=button("Continue to Ayodhya",play_chapter.bind(1),arrived)
 		box.add_child(onward)
-	var restart:=button("Replay Mithila",director.new_journey if director.mithila_preview else director.replay.bind("road"),not director.mithila_preview)
+	var restart:=button("Replay Mithila",play_chapter.bind(0,"road") if director.mithila_preview else director.replay.bind("road"),not director.mithila_preview)
 	box.add_child(restart)
 	if director.mithila_preview: box.add_child(button("Watch the wedding",director.replay.bind("wedding")))
 	box.add_child(button("Return to title",director.show_menu))

@@ -28,7 +28,7 @@ static func checkpoint(d) -> void:
 	d.route_data.play=d.played_seconds
 	d.route_data.film=d.directed_seconds
 	d.profile.dandaka=d.route_data.duplicate(true)
-	d.persist_profile()
+	d.persist_progress(d.route_data.area)
 
 static func finish(d) -> void:
 	d.close_walk()
@@ -49,11 +49,11 @@ static func finish(d) -> void:
 	var played:=int(d.played_seconds)
 	var film:=int(d.directed_seconds)
 	box.add_child(ui.label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film/60,film%60],20,ui.GOLD))
-	if d.campaign_save:box.add_child(ui.button("Continue to Panchavati",d.BEYOND.begin.bind(d),true))
+	if d.campaign_save:box.add_child(ui.button("Continue to Panchavati",ui.play_chapter.bind(3),true))
 	box.add_child(ui.button("Return to title",d.show_menu,not d.campaign_save))
 	if not d.profile.dandaka.get("solved",{}).get("visits",{}).is_empty():
 		box.add_child(ui.button("Revisit Dandaka",VISITS.open.bind(d)))
-	if d.campaign_save:box.add_child(ui.button("Replay Dandaka",begin.bind(d,true)))
+	if d.campaign_save:box.add_child(ui.button("Replay Dandaka",ui.play_chapter.bind(2)))
 	if compact:
 		for item in box.get_children():
 			if item is Button:item.custom_minimum_size.y=88

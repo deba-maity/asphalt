@@ -169,6 +169,9 @@ func replay(id: String) -> void:
 func start_at(id: String,save_campaign: bool,mark: int) -> void:
 	campaign_save=save_campaign
 	active_mark=mark
+	# An existing checkpoint may not write again until the next objective.
+	if save_campaign and mithila_preview and profile.recent_area!=id and HUD.ATLAS.has_checkpoint(self,id):
+		persist_progress(id)
 	enter(id)
 
 func remember_trail(value: int) -> void:
@@ -178,6 +181,10 @@ func remember_trail(value: int) -> void:
 func persist_profile() -> void:
 	var written:bool=profile.save()
 	if not written:push_warning("Saving "+scene_id+" failed. "+profile.last_error)
+
+func persist_progress(area:String) -> void:
+	if mithila_preview:profile.recent_area=area
+	persist_profile()
 
 # Chapters keep distinct routes and saves, even if the player switches books.
 func travel_book(id: String):
@@ -198,7 +205,7 @@ func save_checkpoint() -> void:
 		route_data.film=directed_seconds
 		profile.pilgrimage=route_data.duplicate(true)
 		profile.hunt_mark=active_mark if scene_id=="hunt" else 0
-		persist_profile()
+		persist_progress(scene_id)
 
 func dispose_stage() -> void:
 	if is_instance_valid(stage):
@@ -584,8 +591,7 @@ func finish_mithila() -> void:
 		route_data.film=directed_seconds
 		profile.pilgrimage=route_data.duplicate(true)
 		profile.hunt_mark=0
-		var saved: bool=profile.save()
-		if not saved: push_warning("Saving the chapter ending failed. "+profile.last_error)
+		persist_progress(profile.checkpoint)
 	hud.mithila_end()
 	refresh_budget()
 
@@ -782,6 +788,11 @@ func repeated_trigger(event:InputEventJoypadMotion) -> bool:
 
 func _input(event: InputEvent) -> void:
 	if mode.is_empty() or hud==null: return
+	if is_instance_valid(hud.restart_panel):
+		if event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B):
+			hud.cancel_restart()
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventJoypadMotion and repeated_trigger(event):return
 	if event is InputEventKey and event.echo: return
 	if mode=="settings" and access.input(hud,event):

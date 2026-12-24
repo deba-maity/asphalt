@@ -28,7 +28,7 @@ static func checkpoint(director) -> void:
 	director.route_data.play=director.played_seconds
 	director.route_data.film=director.directed_seconds
 	director.profile.ayodhya=director.route_data.duplicate(true)
-	director.persist_profile()
+	director.persist_progress(director.route_data.area)
 
 static func finish(director) -> void:
 	director.close_walk()
@@ -50,12 +50,12 @@ static func finish(director) -> void:
 	var film:=int(director.directed_seconds)
 	box.add_child(ui.label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film/60,film%60],20,ui.GOLD))
 	if director.campaign_save:
-		box.add_child(ui.button("Continue to Dandaka",director.DANDAKA.begin.bind(director),true))
+		box.add_child(ui.button("Continue to Dandaka",ui.play_chapter.bind(2),true))
 	box.add_child(ui.button("Return to title",director.show_menu,not director.campaign_save))
 	if not director.profile.ayodhya.get("solved",{}).get("visits",{}).is_empty():
 		box.add_child(ui.button("Revisit a place",VISITS.open.bind(director)))
 	if director.campaign_save:
-		box.add_child(ui.button("Replay Ayodhya",begin.bind(director,true)))
+		box.add_child(ui.button("Replay Ayodhya",ui.play_chapter.bind(1)))
 	if compact:
 		for item in box.get_children():
 			if item is Button:item.custom_minimum_size.y=88

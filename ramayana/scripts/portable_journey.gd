@@ -14,6 +14,7 @@ func capture(profile) -> Dictionary:
 	for field in FIELDS:
 		var value=profile.get(field)
 		result[field]=value.duplicate(true) if value is Dictionary else value
+	if profile.recent_area!="":result.recent_area=profile.recent_area
 	return result
 
 func pack_value(v,level:int):
@@ -114,7 +115,9 @@ func checkpoint(record:Dictionary,areas:Array,done:String,first:=false) -> bool:
 	return true
 
 func compatible(record:Dictionary,d) -> bool:
-	if record.size()!=FIELDS.size():return false
+	# Journeys exported before the chapter shortcut have no recent_area.
+	if record.size()!=FIELDS.size()+int(record.has("recent_area")):return false
+	if record.has("recent_area") and not record.recent_area is String:return false
 	for k in FIELDS:
 		if not k in record:return false
 		if k not in ["checkpoint","hunt_mark"] and not record[k] is Dictionary:return false
@@ -177,6 +180,7 @@ func store_previous(profile,txt:String) -> bool:
 	return DirAccess.rename_absolute(staging,name)==OK
 
 func apply(p,record:Dictionary) -> void:
+	p.recent_area=record.get("recent_area","")
 	for field in FIELDS:p.set(field,record[field].duplicate(true) if record[field] is Dictionary else record[field])
 
 func install(d,record:Dictionary) -> bool:

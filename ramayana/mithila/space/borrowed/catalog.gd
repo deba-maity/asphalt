@@ -36,7 +36,7 @@ static func checkpoint(d) -> void:
 	d.route_data.play=d.played_seconds
 	d.route_data.film=d.directed_seconds
 	d.profile.books[volume.key]=d.route_data.duplicate(true)
-	d.persist_profile()
+	d.persist_progress(d.route_data.area)
 
 # Seed a new book only once. Revisit and Resume subsequently read their
 # own first-visit snapshot, even if an earlier chapter has been replayed.
@@ -121,9 +121,9 @@ static func open(d,page:=0) -> void:
 	box.add_child(ui.label(volume.title,34,ui.CREAM,true))
 	if area in volume.areas:
 		box.add_child(ui.label("Continue from "+NAMES[AREAS.find(area)],20,ui.MUTE))
-		add_entry(ui,box,"Continue",begin.bind(d,page),true)
+		add_entry(ui,box,"Continue",ui.play_chapter.bind(page+3),true)
 	else:
-		add_entry(ui,box,"Replay chapter" if area==volume.end else "Begin chapter",begin.bind(d,page,true),true)
+		add_entry(ui,box,"Replay chapter" if area==volume.end else "Begin chapter",ui.play_chapter.bind(page+3),true)
 	if not MOMENTS.areas(d,page).is_empty():
 		add_entry(ui,box,"Replay a moment",MOMENTS.menu.bind(d,page))
 	if page>0:add_entry(ui,box,"‹  "+BOOKS[page-1].title,open.bind(d,page-1))
@@ -167,9 +167,9 @@ static func finish(d) -> void:
 	var film:=int(d.directed_seconds)
 	box.add_child(ui.label("Play   %02d:%02d      Scenes   %02d:%02d"%[played/60,played%60,film/60,film%60],20,ui.GOLD))
 	var onward:bool=d.campaign_save and index+1<BOOKS.size()
-	if onward:add_entry(ui,box,"Continue to "+BOOKS[index+1].place,begin.bind(d,index+1),true)
+	if onward:add_entry(ui,box,"Continue to "+BOOKS[index+1].place,ui.play_chapter.bind(index+4),true)
 	add_entry(ui,box,"Return to title",d.show_menu,not onward)
 	add_entry(ui,box,"Choose a place",open.bind(d,index))
-	if d.campaign_save:add_entry(ui,box,"Replay chapter",begin.bind(d,index,true))
+	if d.campaign_save:add_entry(ui,box,"Replay chapter",ui.play_chapter.bind(index+3))
 	ui.initial_focus.grab_focus()
 	d.refresh_budget()

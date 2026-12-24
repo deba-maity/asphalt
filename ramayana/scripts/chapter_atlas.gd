@@ -41,22 +41,47 @@ var track:Label
 var status:Label
 var footer:Button
 
-func data(i:int) -> Dictionary:
+static func record(owner_director,i:int) -> Dictionary:
 	match i:
-		0:return d.profile.pilgrimage
-		1:return d.profile.ayodhya
-		2:return d.profile.dandaka
-	return d.profile.books.get(d.BEYOND.BOOKS[i-3].key,{})
+		0:return owner_director.profile.pilgrimage
+		1:return owner_director.profile.ayodhya
+		2:return owner_director.profile.dandaka
+	return owner_director.profile.books.get(owner_director.BEYOND.BOOKS[i-3].key,{})
+
+static func saved_area(game,i:int) -> String:
+	return game.profile.checkpoint if i==0 else str(record(game,i).get("area",""))
+
+static func route(game,i:int) -> Array:
+	match i:
+		0:return game.MITHILA_ORDER.slice(0,-1)
+		1:return game.KOSALA.AREAS
+		2:return game.DANDAKA.AREAS
+	return game.BEYOND.BOOKS[i-3].areas
+
+static func has_checkpoint(game,area:String) -> bool:
+	for i in NUM.size():
+		if saved_area(game,i)==area and area in route(game,i):return true
+	return false
+
+# Older saves have no activity order. Prefer a playable checkpoint to
+# any completed chapter, then the furthest active one in story order.
+static func resume_index(game) -> int:
+	var fallback:=-1
+	for i in range(NUM.size()-1,-1,-1):
+		var area:=saved_area(game,i)
+		if area not in route(game,i):continue
+		if area==game.profile.recent_area:return i
+		if fallback<0:fallback=i
+	return fallback
+
+func data(i:int) -> Dictionary:
+	return record(d,i)
 
 func location(i:int) -> String:
-	return d.profile.checkpoint if i==0 else str(data(i).get("area",""))
+	return saved_area(d,i)
 
 func path(i:int) -> Array:
-	match i:
-		0:return d.MITHILA_ORDER.slice(0,-1)
-		1:return d.KOSALA.AREAS
-		2:return d.DANDAKA.AREAS
-	return d.BEYOND.BOOKS[i-3].areas
+	return route(d,i)
 
 func title(i:int) -> String:
 	return STARTS[i] if i<3 else d.BEYOND.BOOKS[i-3].title
@@ -83,6 +108,8 @@ func position_name(i:int) -> String:
 	return d.BEYOND.NAMES[d.BEYOND.AREAS.find(spot)]
 
 func most_recent() -> int:
+	var active:=resume_index(d)
+	if active>=0:return active
 	for n in range(9,-1,-1):
 		if location(n)!="":return n
 	return 0
@@ -176,13 +203,7 @@ func enter() -> void:
 	if paused:
 		d.unpause()
 		return
-	match selected:
-		0:
-			if d.can_continue():d.resume_journey()
-			else:d.begin_with_tataka()
-		1:d.KOSALA.begin(d)
-		2:d.DANDAKA.begin(d)
-		_:d.BEYOND.begin(d,selected-3)
+	ui.play_chapter(selected)
 
 func places() -> void:
 	if paused:

@@ -25,6 +25,7 @@ const KEYS:=[KEY_W,KEY_S,KEY_A,KEY_D,KEY_E,KEY_SPACE,KEY_R,KEY_Q,KEY_C,KEY_X,KEY
 
 var adaptive := true
 var checkpoint := ""
+var recent_area := ""
 var hunt_mark := 0
 var ayodhya:Dictionary={}
 var dandaka:Dictionary={}
@@ -64,6 +65,7 @@ func restore(testing: bool,mithila_preview: bool=false) -> void:
 
 	adaptive=bool(config.get_value("display","adaptive",true))
 	checkpoint=str(config.get_value("journey","scene",""))
+	recent_area=str(config.get_value("journey","recent",""))
 	var exile=config.get_value("journey","ayodhya_v1",{})
 	ayodhya=exile.duplicate(true) if exile is Dictionary else {}
 	var forest=config.get_value("journey","dandaka_v1",{})
@@ -137,6 +139,7 @@ func write_checkpoint() -> bool:
 	config.set_value("controls","aim_height",aim_height)
 	config.set_value("controls","bindings",bindings)
 	config.set_value("journey","scene",checkpoint)
+	config.set_value("journey","recent",recent_area)
 	config.set_value("journey","trail",hunt_mark)
 	config.set_value("journey","mithila_v2",pilgrimage)
 	config.set_value("journey","mithila_visits",mithila_visits)
