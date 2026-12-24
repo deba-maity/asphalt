@@ -1,4 +1,5 @@
 extends SceneTree
+const CLOCK=preload("encounter_clock.gd")
 var d
 var args:=OS.get_cmdline_user_args()
 var dt:=.06666667
@@ -28,12 +29,8 @@ func main() -> void:
 	var ok:=false
 	var duration:=.0
 	for i in 2020:
-		d._process(dt)
+		if not await CLOCK.advance(d,dt):break
 		var w=d.walk
-		if not w or not w.ready_to_play:
-			await process_frame
-			OS.delay_msec(2)
-			continue
 		if w.tasks.mode!="bankduel_stand":
 			var styles:Array=w.chosen.get("x_bank_methods",[])
 			print("CHECKPOINTS exit ",w.tasks.mode," ",w.chosen," time ",duration)

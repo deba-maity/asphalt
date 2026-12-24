@@ -1,4 +1,5 @@
 extends SceneTree
+const CLOCK=preload("encounter_clock.gd")
 var d
 var args:=OS.get_cmdline_user_args()
 var dt:=.06666667
@@ -29,12 +30,8 @@ func main() -> void:
 		var ok:=false
 		var rejected:=false
 		for i in 950:
-			d._process(dt)
+			if not await CLOCK.advance(d,dt):break
 			var w=d.walk
-			if not w or not w.ready_to_play:
-				await process_frame
-				OS.delay_msec(2)
-				continue
 			if w.tasks.mode!="embassy_witness":
 				var seen:Array=w.chosen.get("viii_court_route",[])
 				print("CHECKPOINTS ",w.tasks.mode," ",w.chosen)

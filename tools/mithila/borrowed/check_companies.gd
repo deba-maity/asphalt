@@ -1,4 +1,5 @@
 extends SceneTree
+const CLOCK=preload("encounter_clock.gd")
 var d
 var args:=OS.get_cmdline_user_args()
 var dt:=.06666667
@@ -21,12 +22,8 @@ func orders(left:bool) -> bool:
 	d.start_at("fourfronts",true,0)
 	var sent:=0
 	for i in 1200:
-		d._process(dt)
+		if not await CLOCK.advance(d,dt):break
 		var w=d.walk
-		if not w or not w.ready_to_play:
-			await process_frame
-			OS.delay_msec(2)
-			continue
 		if w.tasks.mode!="siege_captains":
 			print("POSTS ",left," ",sent," ",w.chosen.get("ix_posts",[]))
 			return sent==3 and w.chosen.get("ix_posts",[])==["east","west","south"]
@@ -73,15 +70,9 @@ func main() -> void:
 		d.start_at("fourfronts",true,0)
 		var ok:=false
 		var checked:=false
-		var loading:=0
 		for i in 720:
-			d._process(dt)
+			if not await CLOCK.advance(d,dt):break
 			var w=d.walk
-			if not w or not w.ready_to_play:
-				loading+=1
-				await process_frame
-				OS.delay_msec(2)
-				continue
 			if w.tasks.mode!="siege_return":
 				ok=w.chosen.get("ix_rescued",[]).size()==3 and checked
 				print("CHECKPOINTS ",road," ",w.chosen)
@@ -98,7 +89,7 @@ func main() -> void:
 			if a.free_path and not a.move and i%4==0:w.action()
 			if i%14==0:await process_frame
 		if not ok:
-			print("FAIL ",road," loading ticks ",loading," checked ",checked," mode ",d.mode," step ",d.walk.leg," phase ",d.walk.phase)
+			print("FAIL ",road," checked ",checked," mode ",d.mode," step ",d.walk.leg," phase ",d.walk.phase)
 			await d.quit_game(2)
 			return
 	print("PASS touch deployment on either side, protected companies and legacy saves")

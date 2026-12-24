@@ -1,4 +1,5 @@
 extends SceneTree
+const CLOCK=preload("encounter_clock.gd")
 var d
 var args:=OS.get_cmdline_user_args()
 var dt:=.06666667
@@ -31,12 +32,8 @@ func main() -> void:
 		var hops:=0
 		var given:=false
 		for i in 1900:
-			d._process(dt)
+			if not await CLOCK.advance(d,dt):break
 			var w=d.walk
-			if not w or not w.ready_to_play:
-				await process_frame
-				OS.delay_msec(2)
-				continue
 			if w.tasks.mode!="giant_tremor":
 				print("CHECKPOINTS ",first," exit ",w.tasks.mode," ",w.chosen," time ",duration)
 				ok=w.tasks.mode=="giant_storm" and w.tasks.driver.scene.guarded and w.chosen.get("ix_safe_order",[]).size()==3 and hops>0 and w.chosen.ix_leaps>0 and (first=="nila" or w.chosen.ix_stumbles>0)

@@ -1,4 +1,5 @@
 extends SceneTree
+const CLOCK=preload("encounter_clock.gd")
 var d
 var args:=OS.get_cmdline_user_args()
 var dt:=.06666667
@@ -31,12 +32,8 @@ func main() -> void:
 		d.start_at(id,false,0)
 		var ok:=false
 		for i in 3200:
-			d._process(dt)
+			if not await CLOCK.advance(d,dt):break
 			var w=d.walk
-			if not w or not w.ready_to_play:
-				await process_frame
-				OS.delay_msec(4)
-				continue
 			if w.tasks.mode!=spec[1] or not w.tasks.can_restart_here():break
 			var scene=w.tasks.stage
 			var actor_count:int=w.view.actors.size()

@@ -1,4 +1,5 @@
 extends SceneTree
+const CLOCK=preload("encounter_clock.gd")
 var d
 var args:=OS.get_cmdline_user_args()
 var dt:=.06666667
@@ -30,12 +31,8 @@ func main() -> void:
 		var signaled:=false
 		var swapped:=false
 		for i in 1200:
-			d._process(dt)
+			if not await CLOCK.advance(d,dt):break
 			var w=d.walk
-			if not w or not w.ready_to_play:
-				await process_frame
-				OS.delay_msec(2)
-				continue
 			if w.tasks.mode!="embassy_safewalk":
 				print("CHECKPOINTS ",path," exit ",w.tasks.mode," ",w.chosen)
 				ok=w.tasks.mode=="embassy_council" and w.chosen.get("viii_clear","")==path and w.chosen.viii_corridor.size()==3 and signaled

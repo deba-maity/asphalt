@@ -1,4 +1,5 @@
 extends SceneTree
+const CLOCK=preload("encounter_clock.gd")
 var d
 var args:=OS.get_cmdline_user_args()
 var dt:=.06666667
@@ -30,12 +31,8 @@ func main() -> void:
 		var missed:=false
 		var ok:=false
 		for i in 1700:
-			d._process(dt)
+			if not await CLOCK.advance(d,dt):break
 			var w=d.walk
-			if not w or not w.ready_to_play:
-				await process_frame
-				OS.delay_msec(2)
-				continue
 			if w.tasks.mode!="bridge_beams":
 				print("CHECKPOINTS ",strategy," exit ",w.tasks.mode," time ",sim," ",w.chosen)
 				ok=w.tasks.mode=="bridge_join" and w.chosen.get("setu_beams",false) and w.chosen.get("setu_beam_turns",0)==4 and (strategy!="lever" or missed)

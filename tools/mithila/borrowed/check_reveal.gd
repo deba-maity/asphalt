@@ -1,4 +1,5 @@
 extends SceneTree
+const CLOCK=preload("encounter_clock.gd")
 var d
 var args:=OS.get_cmdline_user_args()
 var dt:=.06666667
@@ -26,12 +27,8 @@ func main() -> void:
 	d.start_at("thresholdiv",true,0)
 	var seen:={}
 	for i in 3500:
-		d._process(dt)
+		if not await CLOCK.advance(d,dt):break
 		var w=d.walk
-		if not w or not w.ready_to_play:
-			await process_frame
-			OS.delay_msec(3)
-			continue
 		if w.phase=="roam":w.action()
 		if w.phase=="scene":w.next_line()
 		if w.phase!="activity" or not w.tasks.driver:continue

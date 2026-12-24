@@ -1,4 +1,5 @@
 extends SceneTree
+const CLOCK=preload("encounter_clock.gd")
 var d
 var args:=OS.get_cmdline_user_args()
 var dt:=.06666667
@@ -33,12 +34,8 @@ func main() -> void:
 	var last:=""
 	var saw_fall:=false
 	for i in 16000:
-		d._process(dt)
+		if not await CLOCK.advance(d,dt):break
 		var w=d.walk
-		if not w or not w.ready_to_play:
-			await process_frame
-			OS.delay_msec(3)
-			continue
 		w.test_move=true
 		w.manual_move=Vector2.ZERO
 		var a:={}
