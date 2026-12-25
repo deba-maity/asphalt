@@ -79,9 +79,9 @@ const RAMA_BODY := BASE+"promise-rama-v2.glb"
 const RAMA_HEAD := BASE+"road-rama-v2-head.glb"
 const RAMA_WEB := BASE+"road-rama-v2-expressions.scn"
 const RAMA_FACE := BASE+"road-rama-v2-face.webp"
-const SITA_HEAD := BASE+"sita-v2-portrait.glb"
-const SITA_WEB := BASE+"sita-v2-expressions.scn"
-const SITA_FACE := BASE+"sita-v2-pigment.webp"
+const SITA_HEAD := BASE+"sita-v3-portrait.glb"
+const SITA_WEB := BASE+"sita-v3-expressions.scn"
+const SITA_FACE := BASE+"sita-v3-pigment.webp"
 const REGENTS:=["janaka","dasharatha","ketu","malini"]
 const PHRASES:=["janaka","dasharatha","ketu","malini","vishvamitra","lakshmana","sita"]
 const PERFORMANCE_DIR:="res://mithila/space/"
@@ -124,8 +124,9 @@ static func model_files(identity:String,scene:String) -> Array[String]:
 			SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI]
 	if identity=="sita":
 		var dress:="bride" if scene=="wedding" else "videha"
-		return [BASE+"promise-"+dress+"-v2.glb",expression_path(identity) if compact else SITA_HEAD,SITA_FACE,
-			ACTORS+"sita-normal.webp",BASE+"sita-scatter.webp",BASE+"sita-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI,VEIL]
+		return [BASE+"promise-"+dress+"-v3.glb",expression_path(identity) if compact else SITA_HEAD,SITA_FACE,
+			ACTORS+"sita-normal.webp",BASE+"sita-scatter.webp",BASE+"sita-contact.webp",SKIN_DETAIL,SPEECH,STRANDS,HANDS,SARI,CHOLI,VEIL,
+			BASE+"sita-v3-normal.webp",BASE+"sita-v3-mask.webp",BASE+"sita-v3-eye.webp"]
 	var name:=identity
 	var portrait: String=identity
 	var body:=BASE+"promise-"+name+".glb"

@@ -26,8 +26,8 @@ func speak(delta:float,_scene_time:float,line_time:float,voice:Dictionary,acting
 	if cue_changed or signature!=current_signature or acting!=last_mood:
 		begin_line(signature,acting,primary)
 		mood_before=feeling
-		# Keep the corners quiet until the reply actually calls for warmth.
-		mood_goal.z=.114 if acting in ["warm","tender","vow"] else .0
+		# Keep serene warmth in vows and tenderness without forcing a grin.
+		mood_goal.z=.22 if acting in ["warm","tender","vow"] else .0
 	speaking=primary and line_time>=.0 and line_time<float(voice.get("seconds",INF))
 	var level:=voice_level(voice.get("mouth",[]),line_time) if speaking else .0
 	envelope=lerpf(envelope,level,1.-exp(-delta*(32. if level>envelope else 17.)))
@@ -70,12 +70,12 @@ func speak(delta:float,_scene_time:float,line_time:float,voice:Dictionary,acting
 	lips=feeling+shade
 	# Smile and Welcome both affect the lips. Carry a softer accent into
 	# the cheeks, then let a complete labial seal take precedence.
-	cheeks=clampf(lips.z,.0,.59)
-	var release:=(1.-closure)*(1.-.72*envelope)
+	cheeks=clampf(lips.z+.24,.0,.66)
+	var release:=(1.-closure)*(1.-.58*envelope)
 	smile_level=cheeks*release
-	shape("Welcome",smile_level)
-	shape("Smile",.562*smile_level)
-	shape("Notice",clampf(lips.x,.0,.48)*(1.-closure))
+	shape("Welcome",smile_level*.68)
+	shape("Smile",.48*smile_level)
+	shape("Notice",clampf(lips.x,.0,.26)*(1.-closure))
 	shape("Concern",clampf(lips.y,.0,.39))
 	shape("Loss",emphasis.y*release)
 	shape("Steady",emphasis.x*release)
@@ -86,7 +86,7 @@ func speak(delta:float,_scene_time:float,line_time:float,voice:Dictionary,acting
 
 func eyes_world()->Vector3:
 	var pose:=rig.get_bone_global_pose(head)
-	return rig.to_global(pose.origin+pose.basis.orthonormalized()*head_rest.inverse()*Vector3(.0,.095,.08523))
+	return rig.to_global(pose.origin+pose.basis.orthonormalized()*head_rest.inverse()*Vector3(.0,.04426,.10711))
 
 func look_at_mark(mark:Vector3,delta:float,head_weight:float,acting:String,_scene_time:float,primary:bool)->void:
 	var raw:=rig.get_bone_pose_rotation(head)
@@ -106,9 +106,9 @@ func look_at_mark(mark:Vector3,delta:float,head_weight:float,acting:String,_scen
 		var share:=.52+.216*head_weight+.034*attention
 		goal.x=clampf(aim.x-clampf((1.-share)*aim.x,-.157,.157),-yaw_limit,yaw_limit)
 		goal.y=clampf(aim.y-clampf((1.-share)*aim.y,-.104,.093),-.465,.444)
-	# Keep the face turned a little towards the offer as her eyes meet his.
-	goal.x-=.326*offering+(.181 if acting=="vow" else .0)*(1.-offering)
-	goal.y-=.038*offering+(.056 if acting=="vow" else .0)*(1.-offering)
+	# Keep her face turned warmly toward Rama as her eyes meet his.
+	goal.x-=.14*offering+(.06 if acting=="vow" else .0)*(1.-offering)
+	goal.y-=.02*offering+(.025 if acting=="vow" else .0)*(1.-offering)
 	goal.x+=.041*reminiscence
 	goal.y-=.003*reminiscence
 	if active and current_signature==INVITATION:
@@ -154,7 +154,8 @@ func look_at_mark(mark:Vector3,delta:float,head_weight:float,acting:String,_scen
 	shape("LookRight",maxf(.0,-fixation.x)*awake)
 	shape("LookUp",maxf(.0,fixation.y)*awake)
 	shape("LookDown",maxf(.0,-fixation.y)*awake)
-	shape("Squint",(.474+.372*cheeks+.038*maxf(.0,-fixation.y)+(.053 if acting=="resolve" else (.036+.095*reminiscence if current_signature==CHILDHOOD else .0)))*awake)
+	# Luminous calm eyes — gentle warm lower-lid poise, zero permanent squint!
+	shape("Squint",(.04+.10*cheeks+.03*maxf(.0,-fixation.y)+(.03 if acting=="resolve" else (.02+.04*reminiscence if current_signature==CHILDHOOD else .0)))*awake)
 	shape("Blink",blink)
 	if face and face.material_override is ShaderMaterial:
 		face.material_override.set_shader_parameter("close_lid",blink)

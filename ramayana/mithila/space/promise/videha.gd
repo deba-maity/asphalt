@@ -11,20 +11,31 @@ static var outer_gauze:Shader
 static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,role:String) -> void:
 	var paths:=Files.files(role,scene)
 	var detail:Texture2D=cache[Files.SKIN_DETAIL]
-	var face:=Wardrobe.face(head.material_override as StandardMaterial3D,cache[paths[4]],detail)
-	face.set_shader_parameter("corneal_centre",Vector3(.0282,.08284,.07928))
-	face.set_shader_parameter("eye_radius_scale",.951)
-	var neck:=Vector3(.671,.423,.273) if role=="sita" else Vector3(.623,.365,.233)
-	face.set_shader_parameter("neck_tone",neck)
-	face.set_shader_parameter("videha",true)
-	# Sita's portrait and all her expressions are already fitted in 3D.
-	face.set_shader_parameter("sculpted",role!="sita")
-	face.set_shader_parameter("likeness",Vector4(.105,.045,-.093,-.015))
+	var neck:=Vector3(.75,.52,.36) if role=="sita" else Vector3(.623,.365,.233)
 	if role=="sita":
-		face.set_shader_parameter("princess",true)
-		face.set_shader_parameter("corneal_centre",Vector3(.03065,.095,.08523))
-		face.set_shader_parameter("eye_radius_scale",.968)
-	head.material_override=face
+		var face_v3:=ShaderMaterial.new()
+		face_v3.shader=preload("res://mithila/space/promise/sita_v3_portrait.gdshader")
+		face_v3.set_shader_parameter("pigment",cache[paths[2]])
+		face_v3.set_shader_parameter("relief",cache[paths[13]])
+		face_v3.set_shader_parameter("mask_tex",cache[paths[14]])
+		face_v3.set_shader_parameter("eye_tex",cache[paths[15]])
+		face_v3.set_shader_parameter("corneal_centre",Vector3(.0362,.04426,.10711))
+		face_v3.set_shader_parameter("neck_tone",neck)
+		face_v3.set_shader_parameter("show_nath",scene=="wedding")
+		face_v3.set_shader_parameter("bridal_bindi",true)
+		face_v3.set_shader_parameter("bindi_uv",Vector2(.5026,.319))
+		face_v3.set_shader_parameter("bindi_radius",.0048 if scene=="wedding" else .0034)
+		face_v3.set_shader_parameter("bindi_colour",Vector3(.56,.038,.048) if scene=="wedding" else Vector3(.46,.052,.062))
+		head.material_override=face_v3
+	else:
+		var face:=Wardrobe.face(head.material_override as StandardMaterial3D,cache[paths[4]],detail)
+		face.set_shader_parameter("corneal_centre",Vector3(.0282,.08284,.07928))
+		face.set_shader_parameter("eye_radius_scale",.951)
+		face.set_shader_parameter("neck_tone",neck)
+		face.set_shader_parameter("videha",true)
+		face.set_shader_parameter("sculpted",true)
+		face.set_shader_parameter("likeness",Vector4(.105,.045,-.093,-.015))
+		head.material_override=face
 	for piece:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
 		if piece==head or not piece.mesh:continue
 		for i in piece.mesh.get_surface_count():
@@ -36,9 +47,10 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 				silk.set_shader_parameter("hands",cache[Files.HANDS])
 				silk.set_shader_parameter("paint_hands",true)
 				if role=="sita":
-					silk.set_shader_parameter("complexion",Vector3(.958,.904,.884))
+					silk.set_shader_parameter("complexion",Vector3(1.04,.94,.86))
 					silk.set_shader_parameter("rose",.94 if scene=="wedding" else .729)
 					silk.set_shader_parameter("fitted_necklace",true)
+					silk.set_shader_parameter("sita_v3_neck",true)
 				else:
 					silk.set_shader_parameter("complexion",Vector3(.871,.763,.739))
 				piece.set_surface_override_material(i,silk)

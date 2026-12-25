@@ -151,7 +151,7 @@ func invitation(target:Transform3D,t:float)->Transform3D:
 	var lift:=arc(t,.25,.93,1.01,1.67)
 	var settle:=arc(t,.95,1.46,1.89,2.37)
 	var turn_palm:=arc(t,.29,1.02,1.74,2.43)
-	target.origin+=Vector3(-.058*lift-.023*settle,.069*lift+.031*settle-.009*draw,.051*offer-.018*draw)
+	target.origin+=Vector3(-.058*lift-.023*settle,.105*lift+.045*settle-.009*draw,.055*offer-.018*draw)
 	var forward:=target.basis.y.normalized()
 	var pronation:=Basis(forward,.851*turn_palm-.065*draw-.068*settle)
 	var up:=forward.cross(Vector3.UP).normalized()
@@ -176,12 +176,10 @@ func sample(body,dt:float,_voice:Dictionary,_speech_time:float)->void:
 		var mount:=rig.get_bone_rest(shoulders[side]).origin
 		rig.set_bone_pose_position(shoulders[side],mount)
 	chest_base=rig.get_bone_pose_position(ids[0])
-	# Set the collar height before the final head turn and attachment update.
+	# Preserve full graceful swan-like neck height (remove 19mm downward collapse!).
 	for j in 2:
 		var joint:=neck_bones[j]
-		var axes:=rig.get_bone_global_pose(rig.get_bone_parent(joint)).basis
 		neck_before[j]=rig.get_bone_pose_position(joint)
-		rig.set_bone_pose_position(joint,neck_before[j]+axes.inverse()*(Vector3.DOWN*(.006 if j==0 else .013)))
 	active=true
 	planted=false
 	used_fingers=still and not paired
