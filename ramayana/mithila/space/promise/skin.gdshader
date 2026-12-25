@@ -9,8 +9,6 @@ uniform sampler2D hands : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool paint_hands=false;
 uniform bool shade_throat=false;
 uniform bool fitted_necklace=false;
-uniform bool sita_v3_neck=false;
-varying float v3_neck_zone;
 uniform float rose=0.;
 uniform vec3 complexion=vec3(1.);
 uniform float relief_strength=0.;
@@ -36,7 +34,6 @@ void vertex() {
 	point = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	view_direction = CAMERA_POSITION_WORLD-point;
 	macro_normal = MODEL_NORMAL_MATRIX*NORMAL;
-	v3_neck_zone = sita_v3_neck ? smoothstep(1.36, 1.40, VERTEX.y) * (1.0 - smoothstep(0.15, 0.22, abs(VERTEX.x))) : 0.0;
 	illumination=actor_light(point,normalize(macro_normal),1.);
 	if(companion[0].w>.0 && COLOR.b>.01 && (!fitted_necklace || COLOR.g>.001)){
 		vec3 n=normalize(macro_normal);
@@ -96,7 +93,7 @@ void fragment() {
 	vec3 rgb = texture(pigment,UV).rgb*complexion;
 	// Alpha carries height on the rest neck. It stays put as the head
 	// tilts down or turns, including on the low detail browser model.
-	float neck = (neck_tone.r>.0 ? max(1.-COLOR.a, v3_neck_zone) : .0);
+	float neck = (neck_tone.r>.0 ? 1.-COLOR.a : .0);
 	rgb = mix(rgb,neck_tone,neck);
 	vec3 grain = texture(relief,UV).rgb;
 	vec3 detail = texture(pores,UV*20.712).rgb-.5;
@@ -149,7 +146,6 @@ void fragment() {
 		occlusion+=max(.0,.75-occlusion)*fill;
 	}
 	float access=mix(occlusion,.90,smoothstep(.014,.795,neck));
-	if(sita_v3_neck && v3_neck_zone>.01) access=mix(access,.96,v3_neck_zone);
 	if(shade_throat && neck>.0 && occluders[1].w>.0) {
 		access*=mix(1.,throat_light(point,n),smoothstep(.015,.49,neck));
 	}

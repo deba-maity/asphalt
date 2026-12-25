@@ -1,7 +1,7 @@
 extends RefCounted
 # The same four silhouette markers are shared by the actor's exposed skin
 # and each layer of cloth. Set them only after the final facial pose.
-const Receivers := ["portrait.gdshader","sita_v3_portrait.gdshader","groom.gdshader","diadem.gdshader","mantle.gdshader","skin.gdshader","brocade.gdshader","mala.gdshader","bindings.gdshader"]
+const Receivers := ["portrait.gdshader","groom.gdshader","diadem.gdshader","mantle.gdshader","skin.gdshader","brocade.gdshader","mala.gdshader","bindings.gdshader"]
 var fabrics:Array[ShaderMaterial]=[]
 var unit_scale:=1.
 var skin:ShaderMaterial

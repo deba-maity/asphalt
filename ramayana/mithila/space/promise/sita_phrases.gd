@@ -181,9 +181,9 @@ func ceremony() -> void:
 			response=Vector3(.083*window(.94,1.42,1.56,1.93),-.063*answer,.39*answer+.56*rise+.08*nod)
 		4:
 			var offer:=window(.0,.76,2.34,2.84)
-			chest.y-=.022*offer
-			inclination.y-=.045*offer
-			inclination.z+=.045*offer
+			chest.y-=.072*offer
+			inclination.y-=.157*offer
+			inclination.z+=.071*offer
 			response.z=.27*window(.11,.58,1.26,1.72)+.35*window(1.62,2.16,2.51,2.96)
 		6:
 			# Hold the smile a little past the memory of the noise.
@@ -199,10 +199,11 @@ func ceremony() -> void:
 			# Keep both arms and the shoulders on the paired hand keys.
 			response.z=.23*window(3.13,4.39,4.89,5.49)
 
-	# Preserve proud regal posture — remove forward-head hunch!
+	# Balance over the hips before the reply. Retract the neck at the
+	# root while the head bows slightly, keeping the hand free to offer.
 	if beat in [2,3,4,6,7]:
-		chest.y-=.005
-		inclination.y-=.012
+		chest.y-=.036
+		inclination.y-=.073
 
 func perform(delta:float,voice:Dictionary,stamp:float,mark:Vector3,moving:bool) -> Vector3:
 	emotion=Vector3.ZERO
