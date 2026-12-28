@@ -1,28 +1,10 @@
 {
-  "as_of_IST": "2026-12-28T21:28:14+05:30",
+  "as_of_IST": "2026-12-28T21:39:58+05:30",
   "models": 201,
   "current_three_views": 201,
-  "pending": 85,
-  "passed": 116,
+  "pending": 89,
+  "passed": 112,
   "selected_for_chat": [
-    {
-      "name": "Rama",
-      "score": 9.0,
-      "selected": "Gallery/Rama-2.png",
-      "notes": "The drawn bow reads all the way to the split fingers. Clear eye line in profile, distinct turquoise and yellow silhouette, and no cropped tip in the standing shot. The tiny quiver stitches soften at distance."
-    },
-    {
-      "name": "Sita",
-      "score": 9.0,
-      "selected": "Gallery/Sita-2.png",
-      "notes": "Bridal look. Eyes hold focus and soften in the bow. Choker, jasmine, veil and pendant track her turn. Both hands support the plate. The palms could have finer folds in extreme close-up."
-    },
-    {
-      "name": "Lakshmana",
-      "score": 9.0,
-      "selected": "Gallery/Lakshmana-2.png",
-      "notes": "The diagonal steel leads to the eyes. The grip, free fist, shoulder contour and hip strap hold in the guard. The halt signal reads at full length. Some hardness remains in the inner shoulder crease at high zoom."
-    },
     {
       "name": "RamaGroom",
       "score": 9.0,
@@ -34,12 +16,6 @@
       "score": 9.0,
       "selected": "Gallery/Ravana-2.png",
       "notes": "Clear silhouette and unwavering gaze. The hand closes round the staff, the other opens clearly, and the cape, boots and trident read at distance. Checked jewellery, chin and both wrists at 2400px. Stylised, with some fine glints on the gold."
-    },
-    {
-      "name": "Hanuman",
-      "score": 9.0,
-      "selected": "Gallery/Hanuman-2.png",
-      "notes": "Heroic human proportions, simian muzzle and tawny fur, unbroken tail curve, distinct devotional gesture and seated grip. The beard tips and knuckles remain stylised in extreme close-up."
     },
     {
       "name": "Kumbhakarna",

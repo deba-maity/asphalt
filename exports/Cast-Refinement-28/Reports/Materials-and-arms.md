@@ -4,7 +4,7 @@ The current Review.csv supersedes earlier progress notes. Keep the controlled st
 
 ## Faces and contact
 
-The bridal Sita, archer Rama, Lakshmana on guard, Ravana, Hanuman, RamaGroom and Kumbhakarna meet the current studio threshold. Treat these as separate from their other wardrobes. Inspect them again before doing any other work on a passed model. The playable project has no changes from this review.
+The owner reopened bridal Sita, archer Rama, Lakshmana on guard and Hanuman after the evening review. Ravana, RamaGroom and Kumbhakarna retain their studio passes. Treat these as separate from their other wardrobes. The playable project has no changes from this review.
 
 The Principals builder uses make.py, including for all eight changes of costume. For Lakshmana, sentinel.py carries the mantle and action.py contains the guard and halt. Mudra enlarges the hands with a gain of .108 and tightens the grip. Pinaka seats the quiver on the upper spine. For the greeting, appearances.py directs both hands. Anjali.py deforms the soft pads against the centre plane at three times during the bow. The closest palm surfaces at 3.994 seconds are about 0.36 mm apart. The two feet of the four male wardrobe editions are within 0.3 mm of one another at 3.46 seconds.
 
@@ -20,6 +20,6 @@ Teachers.py, pilgrimage.py, props.py and safar.py cover the sages and townsfolk.
 
 ## Next session
 
-Start with the two outstanding side models. Give Footman01 more organic facial hair and a less startled gaze. Redesign the calf's brow, snout, jaw, legs and ear angles as a unit in pasture.py. For main roles, use the lowest view and the notes in Review.csv to select the next work. Character-specific faces and distinct acting matter more than extra ornament. All lead roles and their costume variants are still subject to the same minimum of 9 per view. Leave the game unchanged and wait for approval after everyone passes.
+Start with the four corrections and proportion checks in READ-FIRST.md. Then give Footman01 more organic facial hair and a less startled gaze. Redesign the calf's brow, snout, jaw, legs and ear angles as a unit in pasture.py. For main roles, use the lowest view and the notes in Review.csv to select the next work. Character-specific faces and distinct acting matter more than extra ornament. All lead roles and their costume variants are still subject to the same minimum of 9 per view. Leave the game unchanged and wait for approval after everyone passes.
 
 Work in the local review copy with hidden Godot windows throughout. Do not run two renders at once. Verify both build and capture logs. Check the three frame times and hashes, inspect the full current images, then log the scores. Technical checks use node Source/validate.cjs with the full path to the review source from the repository root. Only selected scores of 9 and above go in the evening chat.
