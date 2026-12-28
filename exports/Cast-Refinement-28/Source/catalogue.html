@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ramayana · The cast</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#101316;color:#f3e8d0;font:15px/1.5 "Segoe UI",Arial,sans-serif;scrollbar-gutter:stable}
+body{margin:0;--gold:#dfb271;--soft:#c9c2b3;--line:1px solid #ffffff20;--back:#161c20}
+main,footer{max-width:1700px;margin:auto;padding:0 4vw}header{display:flex;align-items:center;justify-content:space-between;border-bottom:var(--line);padding:30px 0 24px;gap:32px}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(36px,5.7vw,88px)/1.16 Georgia,serif;letter-spacing:-.035em}h2,h3{font:normal clamp(21px,2.05vw,30px)/1.23 Georgia,serif}
+small, .kicker{display:block;letter-spacing:.185em;font-size:11px;font-weight:600;color:var(--gold);text-transform:uppercase}
+p{color:var(--soft);max-width:54ch;font-size:14px}a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:.26em}button,input,select{background:#1c2226;color:inherit;cursor:pointer;font:inherit;padding:.62em .98em;border:var(--line);border-radius:6px}
+button:hover,a:hover,button:focus-visible{color:#fff6df;border-color:var(--gold)}
+button[aria-pressed=true]{background:#f4d69b;color:#11181d;font-weight:550}
+nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:23px 0;align-items:center}nav div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+input{width:216px;cursor:text}#status{margin:0 0 18px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(342px,100%),1fr));gap:26px 19px}
+article{min-width:0}article button{border:0;display:block;padding:0;width:100%;overflow:hidden;background:var(--back);border-radius:7px}
+img{display:block;width:100%;object-fit:contain;aspect-ratio:16/9}article div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-top:13px}article p{font-size:13px;margin-top:4px}article small{font-size:10px}
+article a{font-size:13px;text-decoration:none;white-space:nowrap}
+section{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;margin:32px auto}
+footer{padding-bottom:40px;padding-top:26px;border-top:var(--line);display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between;color:var(--soft)}
+dialog{padding:0;border:1px solid #b39563a1;border-radius:10px;background:var(--back);width:min(95vw,1560px);max-height:96vh;color:inherit}
+dialog::backdrop{background:#050608ec}dialog img{max-height:70vh;background:black}dialog nav{padding:0 22px;margin:15px 0}dialog nav a{padding:6px 0}dialog nav p{max-width:100ch}#info{display:block}#info p{margin-top:4px}#close{font-size:19px;padding:.29em .72em}
+@media(max-width:740px){header{display:block}header p{margin-top:12px}nav{margin:16px 0}button,input,select{font-size:14px;padding:.53em .74em}input{width:100%}dialog nav{padding:0 10px}}
+.routes{display:flex;gap:18px;flex-wrap:wrap;margin-top:13px;font-size:14px}.routes a:first-child{font-weight:600}.routes a{padding:4px 0}#entry{font-size:13px}#appearance{font-size:13px;line-height:1.4;color:var(--soft)}#appearance strong{color:var(--gold);font-weight:550}#appearance a{display:inline-block;border:1px solid #a89b73a1;padding:.05em .62em;margin:4px 0 0 .45em;border-radius:1em}#appearance a:hover{background:#382918}#framebar{display:block;margin-top:4px;color:#e6d4b1}#detail nav:first-child{position:relative}#close{position:absolute;top:0;right:17px}#info{padding-right:2.9em}#usage{font-size:14px}#detail nav:first-child{align-items:flex-start}#detail nav{flex-shrink:0}#detail[open]{overflow-y:auto}#info{min-width:0}#info p{max-width:86ch}@media(max-width:600px){#detail[open]{width:96vw}#detail #still{max-height:43vh}#close{right:10px;font-size:16px}#info{padding-right:2em}#framebar{line-height:1.65}#appearance a{margin:4px 0 0 .32em;padding:0 .56em}}
+</style></head><body><main>
+<header><div><small>Ramayana &nbsp; · &nbsp; The Bow and the Bough</small><h1>The cast</h1></div>
+<div><p id="intro"></p><div class="routes"><a href="Game.html" id="scenes">View the campaign →</a> <a href="Hanuman.html">Hanuman in motion</a> <a href="Reports/Integration.csv">Game coverage</a></div></div></header>
+<nav><div><input type="search" id="search" aria-label="Find a character" placeholder="Find a character"><select id="chapter" aria-label="First chapter"><option value="">All chapters</option></select><select id="type" aria-label="Cast group"><option value="">All groups</option></select><select id="usage" aria-label="Campaign use"><option value="">Any campaign use</option><option value="shown">Has a game frame</option><option value="used">Assigned in game</option><option value="unused">Unassigned designs</option></select></div><div id="angles"></div></nav>
+<p id="status" aria-live="polite"></p><div id="grid"></div>
+<section id="pages"></section>
+</main>
+<footer><span><a href="Cast.csv">Model inventory</a> &nbsp; <a href="Credits/contributors.txt">Credits</a> &nbsp; <a href="Reports/verification.txt">Verification</a></span>
+<span>Open Cast.exe on Windows for live orbit and animation.</span></footer>
+<dialog id="detail">
+<nav><div id="info"><small id="place"></small><h2 id="name"></h2><p id="description"></p><p id="appearance"></p></div><button id="close" aria-label="Close">×</button></nav>
+<img id="still" alt="">
+<nav><div id="shots"></div><div><a id="original" target="_blank" rel="noopener">Full image</a>&nbsp;&nbsp; <a id="model" download>GLB</a> &nbsp;<button id="prev" aria-label="Previous character">←</button><button id="next" aria-label="Next character">→</button></div></nav>
+</dialog><script>
+const people=__LIST__, $=id=>document.getElementById(id), modes=['Portrait','Gesture','Full length'], limit=15;
+let list=people,index=0,page=0,angle=0,frame=0;
+function button(parent,name,fn,selected){const b=document.createElement('button');b.textContent=name;b.onclick=fn;if(selected!==undefined)b.setAttribute('aria-pressed',String(selected));parent.append(b);return b}
+function chooser(id,current,handler){$(id).replaceChildren();modes.forEach((label,i)=>button($(id),label,()=>handler(i),current===i))}
+function still(r,i){return 'Gallery/'+r.name+'-'+(i+1)+'.png'}
+function model(r){return 'Models/'+r.name+'.glb'}
+function detail(i,shot){
+ index=(i+list.length)%list.length;frame=shot;let r=list[index];
+ $('place').textContent=r.area+'  /  '+r.family;$('name').textContent=r.label;
+ $('description').textContent=r.note+'  ·  '+r.motion+'  ·  '+r.tris.toLocaleString('en-US')+' triangles'+(r.controls?'  ·  '+r.controls+' expression controls':'');
+ const info=$('appearance');info.replaceChildren();
+ if(r.use){
+  let category=document.createElement('strong');category.textContent=r.use;
+  info.append(category,'  ·  ',r.details);
+  const links=document.createElement('span');links.id='framebar';links.textContent='Game frames';
+  if(r.views.length)info.append(links);
+  r.views.forEach(([id,title],j)=>{let a=document.createElement('a');a.href='Game.html#'+id;a.textContent=String(j+1);a.setAttribute('aria-label',title);a.title=title;links.append(a)})
+ }
+ $('still').src=still(r,frame);$('still').alt=r.label+', '+modes[frame];$('original').href=still(r,frame);
+ $('model').href=model(r);$('model').textContent='GLB · '+r.mb+' MB';
+ chooser('shots',frame,k=>detail(index,k));
+ if(!$('detail').open)$('detail').showModal()
+}
+$('close').onclick=()=>$('detail').close();$('next').onclick=()=>detail(index+1,frame);$('prev').onclick=()=>detail(index-1,frame)
+document.addEventListener('keydown',e=>{if(!$('detail').open)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight')detail(index+(e.key==='ArrowLeft'?-1:1),frame);if(['1','2','3'].includes(e.key))detail(index,Number(e.key)-1)})
+function draw(){
+ let t=$('search').value.trim().toLowerCase(),a=$('chapter').value,f=$('type').value;
+ const used=$('usage').value;
+ const assigned=r=>!['Reserve','Studio only'].includes(r.use);
+ list=people.filter(r=>(!used||(used==='shown'&&r.views?.length>0)||(used==='used'&&assigned(r))||(used==='unused'&&!assigned(r)))&&(!a||r.area===a)&&(!f||r.family===f)&&(!t||[r.name,r.label,r.note,r.alias].join(' ').toLowerCase().includes(t)));
+ let max=Math.max(1,Math.ceil(list.length/limit));page=Math.min(page,max-1)
+ $('status').textContent=list.length?((page*limit+1)+'–'+Math.min(list.length,(page+1)*limit)+' of '+list.length+' models  ·  '+modes[angle]):'No matches. Try a name or clear the filters.'
+ chooser('angles',angle,i=>{angle=i;draw()})
+ $('grid').replaceChildren();list.slice(page*limit,(page+1)*limit).forEach((r,i)=>{
+ let card=document.createElement('article'),photo=document.createElement('img');photo.loading='lazy';photo.alt=r.label+' · '+modes[angle];photo.src=still(r,angle);
+ button(card,'',()=>detail(page*limit+i,angle)).append(photo);
+ let line=document.createElement('div'),name=document.createElement('h3'),link=document.createElement('a'),credit=document.createElement('p');
+ name.textContent=r.label;link.href=model(r);link.download='';link.textContent='GLB ↘';credit.textContent=r.area+'  ·  '+r.note;
+ line.append(name,link);card.append(line,credit);$('grid').append(card)
+ })
+ let p=$('pages');p.replaceChildren();
+ if(max>1){button(p,'← Previous',()=>{page--;draw();window.scrollTo(0,0)}).disabled=!page;p.append('Page '+(page+1)+' of '+max);button(p,'Next →',()=>{page++;draw();window.scrollTo(0,0)}).disabled=page+1>=max}
+}
+$('intro').textContent=people.length+' 3D models with three Godot studio views each. The collection includes alternate costumes and reusable background figures. Select a frame, then use 1–3 for views and ← → to change characters.'
+for(let [id,k]of [['chapter','area'],['type','family']])for(let v of new Set(people.map(r=>r[k])))$(id).add(new Option(v,v));
+for(let id of ['search','chapter','type','usage'])$(id).oninput=()=>{page=0;draw()};draw()
+function follow(){const name=location.hash.slice(1), id=people.findIndex(r=>r.name===name);if(id<0)return;for(let f of ['search','chapter','type','usage'])$(f).value='';page=Math.floor(id/limit);draw();detail(id,0)}
+window.addEventListener('hashchange',follow);follow()
+</script></body></html>

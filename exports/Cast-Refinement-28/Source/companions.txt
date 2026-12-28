@@ -1,0 +1,48 @@
+# chapter, name, family, coat, cloth, accent, height, build, fitting, description
+4 Jatayu bird a76a3d 1c473d 139089 1 1 Elder Guardian of Panchavati and the broken chariot
+6 Sampati bird 754431 753618 ec8b2a 1.091 1.124 Ash The old eagle at the southern ocean
+8 Garuda bird edb047 941c19 44cfb1 1.262 1.08 Sun Gold plumage and a solar crest
+4 Maricha deer ffe9a1 d98940 c2ffe8 1 1 Gold The golden chital with jewelled antlers
+2 Stag deer c5905a f6dab5 e7cf91 .88 1.06 Stag White spotted forest stag
+2 Doe deer c09879 d79665 e9b964 .817 .953 Fallow The watchful doe at the crossing
+2 Fawn deer d9ab81 e0b67e f1ce8e .545 .92 Fallow The smallest chital
+5 Hanuman ape fff0d5 c74618 098883 1.002 1.025 Wind Son of the wind with a solar crest, red dhoti and a gold mace
+5 Vali ape f5b85e c03619 d53510 1.077 1.117 Lion Bronze lion king with a sun crest
+5 Sugriva ape eb9951 0b5771 3cbccb 1.039 1.039 Prince Blue mantle of Rishyamuka
+5 Tara ape ffe7ce 0b818b 39bcc0 .925 .937 Pearl White flower beads and river silk
+5 Angada ape f8cb89 183980 5384cb .958 .969 Heir The young prince with a single diadem
+5 Jambavan ape 544842 21433b b7803e 1.064 1.168 Bear Bear king with a silver muzzle
+5 Sushena ape f5dcb1 1a5838 89d398 .978 1.11 Herb Physician with a jade leaf
+6 Shatabali ape b29e8b 4e556b 83eafa 1.065 1.073 North Northern search leader
+6 Vinata ape d48644 7c3937 ebb833 1.012 1.043 East Scarlet mantle of the eastern search
+6 Dadhimukha ape e2e3f0 ac7344 fff3c6 .957 1.174 Silver Keeper of the honey grove
+6 Rishabha ape bd9379 772418 ebaf6f 1.067 1.044 Ox Bronze shoulders and stone clubs
+6 Gavaya ape ccae86 17587f 92d8df 1.014 1.025 Scout Blue ribbons at the cave
+6 Gandhamadana ape e0ac7a 655125 f2dbbe 1.074 1.072 North Bearer of the high ridge
+6 Sharabha ape b18251 8c603c ffaba9 1.043 1.052 Scout Southern pathfinder
+6 PramathiVanara ape f3b99a c04438 ff8e58 1.024 1.047 East The vanara on the shore
+6 Rabhasa ape 9a7871 534495 a48028 1.051 1.085 Strike The wave breaker
+6 VanaraScout ape eac192 836536 d2c369 .976 .981 Scout Search party on the cliffs
+8 Nala ape b4a08d c48532 ffdd81 1.014 1.007 Loom The architect of the bridge
+8 Nila ape 87969c 228478 9ce5d8 1.031 1.058 Fire Dark slate and jade at the causeway
+8 Mainda ape eda46e 973e2d ffd895 .986 .966 Sun Rose silk and a copper band
+8 Dvivida ape d0936d 302c64 b77234 .99 1.012 Sun Twin with an indigo mantle
+8 VanaraWorker ape c6a581 7e5226 aa8856 .967 1.018 Loom Causeway stone crew
+9 VanaraWarrior ape 99604d 9f2420 b5af77 1.043 1.095 Strike Bronze clad vanara scout
+4 Kabandha longarms 582021 491c20 f89b2f 1 1 Nightmare Single eye above the jaws
+7 Surasa sea 265f57 67bda0 ffbd39 1 1 Cobra Jade scales and a many crested hood
+7 Simhika sea 36253d 9e4143 f75f33 1 1 Abyss A dark mane beneath the sea
+2 ChariotMare horse f0e3cd 5d171b f5b348 1 1 Ivory Ivory team in red harness
+2 RoyalHorse horse 73402e 234b65 e9a334 1.07 1.08 Royal Kosala cavalry and procession
+4 LankaHorse horse 2b212b 722322 f2bd43 1.085 1.05 Bronze Black horses of the southern chariot
+2 MarchElephant elephant 726566 8f2a2c eab15e 1 1 Royal March column and mahout
+9 WarElephant elephant 544e53 422641 f2982c 1.105 1.081 War Lanka elephant with head plates
+2 Cow bovine e4c8a4 a02720 9c542e 1 1 Farm The cattle gift
+2 Calf bovine f2d5ac 63340d 9c542e .652 .914 Young The calf in the fields
+2 Crow smallbird 242236 303549 313652 .427 1 Raven Intruder at Chitrakuta
+3 Kingfisher smallbird 09799e b95c23 ea3928 .215 1 River The flash of blue at the river
+5 Waterbird smallbird e5e3de 908778 d4933b .634 .88 Egret Matanga lakeside flock
+6 MarshBird smallbird 75685d bba28a aa6239 .493 1.13 Marsh Marsh birds on the southern path
+8 Serpent serpent 42543d ab701e f4b12e 1.26 1 Arrow Serpent bonds on the field
+1 CourtyardPigeon smallbird 66728c 8b9dae 827174 .396 .938 Slate The slate pigeons beside the practice court
+1 MithilaDove smallbird fff0d5 ede4da ba866f .378 1.003 Ivory Cream doves over the streets of Mithila

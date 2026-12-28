@@ -1,0 +1,176 @@
+"""Layered ceremonial cloth and goldwork for Videha, Kosala, Lanka and the deities."""
+from raj import *
+from locks import sample
+# over-shoulder side, second panel, terminal length and extent
+CUT={
+ 'Janaka':(-1,1,.824,.069),'Dasharatha':(1,2,.966,.079),
+ 'Vibhishana':(-1,1,.617,.057),'Suparshva':(1,1,.688,.072),
+ 'Bharata':(-1,0,.692,.063),'Shatrughna':(1,0,.571,.048),'BharataRegent':(-1,0,.662,.059),
+ 'Tumburu':(-1,0,.671,.082),'Mainaka':(-1,2,.697,.069),'Ocean':(1,1,.873,.073),
+ 'Matali':(-1,0,.586,.053),'Indra':(1,2,.782,.069),'Brahma':(-1,1,.981,.067),'Agni':(1,2,.641,.057)}
+def silk(M,r):
+ name=r['name']
+ if name not in CUT:return
+ side,other,fall,half=CUT[name]
+ hide_part(M,{'MalaThread','Rudraksha','CourtSilk','HouseholdMantle','RoadIndigo'})
+ mats=colours(M,r['gem'],r['skirt'])
+ old,gold,light,stone,band,lining=mats
+ style,height,metal,accent,mark,hairstyle,locks,chin=court[name]
+ pearl=M.material('Pearl white',tint('f5e7c5'),.21,.316)
+ cord=M.material('Embroidered cord',tint('9e5724'),.562,.433)
+ under=M.material('Forge | silk',tint(accent),.21,.553)
+ plain=name=='BharataRegent'
+ hefty=r['body'] in ('dasharatha','janaka')
+ # Follow each character's chest profile, falling forward with the belly of the older kings.
+ depth=.204 if hefty else .154
+ width=.175 if hefty else .163
+ from conform import Surface
+ body=Surface(M).prepare()
+ layers=[]
+ g=Metalwork(M)
+ for panel in range(1+(other>0)):
+  cloth=Metalwork(M)
+  material=M.material('HouseholdMantle' if panel else 'RoadIndigo',tint(r['skirt'] if panel else r['sash']),.14,.603,fit/'silk-leaf.webp')
+  sign=side if not panel else -side
+  across=(not panel and name not in ['Dasharatha','Indra','Mainaka','Agni']) or (panel and other==2)
+  behind=.131 if hefty else .117
+  # From the bottom of the train at the back, over the shoulder and down past the belt.
+  alt=.983-fall*.316
+  curve=[(.241,.578,-.265),(.196,.859,-.237),(.177,1.148,-.204),(.156,1.423,-behind-.033),(.149,1.548,-.085),(.149,1.574,.012),
+    (.142,1.528,.096),(.131,1.456,depth*.809),(.093 if across else .147,1.357,depth*1.02),(-.014 if across else .167,1.233,depth*1.111)]
+  if across:
+   curve+=[(-.091,1.141,depth*1.08),(-.144,1.052,depth*.88),(-.146,.993,depth*.73),(-.14,.957,depth*.62)]
+  else:
+   curve+=[(.165,1.073,depth*1.07),(.174,.976,depth*.987),(.179,alt+.091,depth*1.06),(.201,1.538-fall,depth*1.16)]
+   curve[-2]=(.179,(.976+1.538-fall)*.5,depth*1.081)
+  steps=83;span=39
+  U=np.linspace(0,1,steps)
+  axis=sample(np.array(curve),U)
+  out=norm(np.cross(np.gradient(axis,axis=0),[1,0,0]))
+  across_vec=norm(np.cross(out,np.gradient(axis,axis=0)))
+  def layout(i,y):
+   v=y*2.-1.
+   w=half*(1.-.291*panel)*(.846+.368*abs(U[i]-.415)*2.)
+   increase=1.-.411*U[i] if across else 1.
+   wave=.0068*cos(11.78*v+3.5*U[i])+.0025*sin(19*v-4.12*U[i])
+   bead=.003*cos(28*v-U[i]*2.4)
+   depth1=.009+.009*panel+wave+bead-.024*v*v*max(0.,U[i]-.524)
+   p=axis[i]+out[i]*depth1+across_vec[i]*(w*v*increase)
+   p[0]*=sign
+   x,y,z=p
+   if 1.376<y and i<45:
+    elevation=body.shoulder(x,z)
+    if elevation>1.402:
+     weight=np.clip((y-1.441)*14.,0,1)
+     target=elevation+.018+wave+.004*panel-.11*max(0,abs(x)-.193)
+     p[1]=p[1]*(1-weight)+target*weight
+   if i>34 and z>.064 and 1.058<y:
+    face=body.forward(x,y)
+    if face>0.:
+     target=face+.022+.009*panel+wave
+     mix=np.clip(min((y-1.058)*10.,(z-.064)*10.),0,1)
+     p[2]=z+(max(target,z-.038)-z)*mix
+   if not across and i>61:
+    p[0]+=(.027*sin(v*1.16+U[i]*14)+.031*v)*sign*(U[i]-.71)*3.3
+    p[2]+=.023*cos(v*5+U[i]*25)*max(0,(U[i]-.69)*3.)
+   p[1]+=.018*v**2*((1.-U[i])**6+U[i]**6)
+   return p
+  arr=np.array([[layout(i,y)for y in np.linspace(0,1,span)] for i in range(steps)])
+  for _ in range(4):
+   arr[1:-1]=.5*arr[1:-1]+.25*(arr[:-2]+arr[2:])
+   arr[:,1:-1]=.7*arr[:,1:-1]+.15*(arr[:,:-2]+arr[:,2:])
+  layers.append(arr.reshape(-1,3))
+  def point(i,y):return arr[i,int(round((span-1)*y))]
+  open_sheet(cloth,material,arr)
+  skin(M,cloth,'Uttariya')
+  attributes=M.j['meshes'][0]['primitives'][-1]['attributes']
+  coords=np.array([[(u,v) if not panel else (v,u)for v in np.linspace(0,1,span)]for u in U]).reshape(-1,2)
+  attributes['TEXCOORD_0']=M.put(coords)
+  for x in (0.,.045,.955,1.):
+   g.wire(cord if plain else old if x==0 or x==1 else gold,[point(i,x)for i in range(steps)],.0023 if x==0 or x==1 else .00125)
+  if not across:
+   for j in range(15):
+    p=point(steps-1,(j+.5)/15)
+    arc(g,under if j%3 else old,[p,p+[.0,-.022,.004],p+[.005,-.028,.003],p+[.005,-.057,.002]],[.0015,.0026,.004,.001],7,13)
+  if not plain:
+   p=point(45,.49)+[0,.016,.006]
+   badge(g,mats,p,.03,mark)
+ if other==2:
+  cloak=Metalwork(M)
+  lining=M.material('HouseholdMantle',tint(accent),.082,.681,fit/'silk-star.webp')
+  def point(u,v):
+   return [(.21+.139*v)*u,1.545-.208*(1.-u*u)*(1.-v)-v*(1.11-.081*u*u),-.172-.18*v+.023*cos(18*u+v*2.)-.011*sin(8*u+v*6.)]
+  arr=np.array([[point(u,v)for u in np.linspace(-1,1,57)]for v in np.linspace(0,1,43)])
+  open_sheet(cloak,lining,arr)
+  skin(M,cloak,'Kingly mantle')
+  coords=np.array([[(u,v)for u in np.linspace(.0,1,57)]for v in np.linspace(0,1,43)]).reshape(-1,2)
+  M.j['meshes'][0]['primitives'][-1]['attributes']['TEXCOORD_0']=M.put(coords)
+  for x in (-1.,-.966,.966,1.):
+   g.wire(old,[point(x,v)for v in np.linspace(0.,1.,45)],.0039)
+ # Open neck garlands with drop pearls, a centred pectoral and wide sash.
+ garment=np.vstack(layers)
+ for j in range(2 if plain else 3):
+  if name=='Janaka' and j==0:continue
+  down=[.121,.163,.229][j]
+  if name in ['Suparshva','Brahma','Ocean']:down+=.081
+  if name=='Shatrughna':down*=.926
+  def necklace(t):
+   p=abs(sin(t))**1.21
+   x=(.101+j*.013)*sin(t)*(1.-.493*p**5)
+   y=1.573-down*(1.-p)-.053*(1-p**2)
+   z=body.forward(x,y)+.011+.003*j
+   fabric=garment[(abs(garment[:,0]-x)<.011)&(abs(garment[:,1]-y)<.015),2]
+   if len(fabric):z=max(z,float(fabric.max())+.008)
+   return np.array([x,y,z])
+  ps=np.array([necklace(t)for t in np.linspace(-1.58,1.58,125)])
+  for _ in range(13):
+   ps[1:-1]=.55*ps[1:-1]+.225*(ps[:-2]+ps[2:])
+  def necklace(t):
+   q=(t+1.58)/3.16*124
+   return np.array([np.interp(q,np.arange(125),ps[:,i])for i in range(3)])
+  g.wire(under if plain else old,[necklace(t)for t in np.linspace(-1.58,1.58,67)],.00324)
+  half_count=23+j*3 if name in ('Janaka','Vibhishana','Shatrughna') else 29+j*4
+  for i,t in enumerate(np.linspace(-1.49,1.49,half_count*2+1)):
+   pt=necklace(t)
+   rad=.005+.0011*cos(t)**2
+   m1=cord if plain else pearl if j==1 else gold
+   g.oval(m1,pt,rad,8,5)
+   if i%4==1 and j!=1 and not plain:
+    g.oval(old,pt,[rad*1.61,rad*1.862,rad],10,6)
+    g.oval(stone,pt+[0,0,.005],[rad,rad*1.34,rad*.784])
+   if j==2 and cos(t)>.69 and i%3==1 and not plain:
+    g.oval(gold,pt+[0,-.009,0],[.003,.008,.004])
+    g.oval(pearl,pt+[0,-.018,0],[.004,.007,.004])
+ if not plain:
+  p=necklace(0)
+  badge(g,mats,p+[0,.0,.009],.043 if other else .033,mark)
+  for i in range(-2,3):
+   base=p+[.009*i,-.033+.002*i*i,.014]
+   g.wire(old,[base,base+[0,-.018,.0]],.0016)
+   g.oval(pearl,base+[0,-.021,.0],[.0043,.0087,.0043],10,6)
+ def waist(t,u):
+  d=.0031*cos(3*pi*u)
+  k=1.-.081*(u-.17)+.046*sin(u*pi)
+  taper=.146 if hefty else .116
+  frac=.972 if name in ('Bharata','Shatrughna','BharataRegent','Tumburu') else 1.
+  return np.array([((.191+.003*other+d)*k*frac)*sin(t),.966+.096*u-.012*cos(t),.034+(taper+.006*other+d)*cos(t)*k])
+ ts=np.arange(64)*pi/32
+ q=np.array([[waist(t,u)for t in ts]for u in np.linspace(0.,1.,18)])
+ g.grid(under,q,norm(np.cross(np.roll(q,-1,axis=1)-q,np.gradient(q,axis=0))))
+ for u in [0.,1.]:
+  def fold(t,v):
+   p=waist(t,u)
+   return p*np.array([1.-.27*v,1.,1.-.32*v])+np.array([0.,(.009 if u==1. else -.009)*sin(pi*v),.0])
+  surface=np.array([[fold(t,v)for t in ts]for v in np.linspace(0,1,8)])
+  g.grid(under,surface,norm(np.cross(np.roll(surface,-1,axis=1)-surface,np.gradient(surface,axis=0))))
+ for u in (.017,.083,.193,.749,.927,.99):
+  g.wire(cord if plain else gold,[waist(t,u)for t in np.linspace(-pi,pi,73)],.0029)
+ if not plain:
+  for t in np.linspace(-1.51,1.51,23):
+   p=waist(t,.5)
+   g.oval(old,p,[.011,.017,.01],10,6)
+   g.oval(light,p+[.007*sin(t),0,.007*cos(t)],.006,9,6)
+  badge(g,mats,waist(0,.5)+[0,0,.017],.05,mark)
+ skin(M,g,'Pectoral and waistband')
+ from conform import inherit
+ inherit(M,M.j['meshes'][0]['primitives'])

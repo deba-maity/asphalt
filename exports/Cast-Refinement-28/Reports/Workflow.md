@@ -1,0 +1,27 @@
+# Review-only modelling and capture
+Continue with the current GLBs in this folder. Keep prior model sources, the existing game and earlier Cast-28 exports separate. Run from the ramayana repository root in PowerShell using its existing Python and Godot. Do not open a visible window.
+
+The Git checkpoint contains the studio sources, inputs, credits and review history. The rendered library, imported Godot cache, Python environment and older All-Cast-28 baseline stay local. A fresh checkout needs those local prerequisites to reproduce the full review. Preserve the baseline used by review.py for comparisons. Build the four principal models with Source/Principals/make.py. The other entries use Source/build.py.
+
+```powershell
+$job = "exports/Cast-Refinement-28"
+$source = "$job/Source"
+$cache = "tools/cache/cast-review28"
+$py = "tools/cache/ramayana-voiceenv/Scripts/python.exe"
+. ./tools/common.ps1
+$godot = (Resolve-Godot).Replace("_console.exe",".exe")
+$roles = @("Kaikeyi","Shabari")
+& $py -B "$source/build.py" @roles
+New-Item -ItemType Directory -Path "$cache/Stage" -Force | Out-Null
+Copy-Item -Path "$source/Stage/*" -Destination "$cache/Stage" -Recurse -Force
+& $py -B "$source/views.py"
+$env:RETAKE = "1"
+& $py -B "$source/capture.py" $godot @roles
+& $py -B "$source/review.py"
+```
+
+Use one capture at a time because the capture session and native log are shared. The viewer launches on a hidden desktop, renders the real models, and saves its own viewport. Use the three PNG files per role in Gallery for judging the current design. Review the model as it appears close up and in profile, include the hands, and verify the full figure. Inspect complete resolution for all 9+ candidates. Captures affected by common shader or camera changes need refreshing too.
+
+Source/Departments.json gives the 201 models in work groups. Source/review.py creates Reports/Review.csv and Reports/Evening.json. It can import new visual reviews with --entries followed by a UTF-8 JSON file path. Each review in the outer array is an array of model name, three numeric scores as an array, best view number from 1 to 3, a short critique, and a boolean for finished. Only sign off after visual inspection. A change in a GLB or PNG invalidates that review. Critique.jsonl retains the history. Re-run review.py before the evening selection, then inspect any candidates visually again. No integration or campaign changes. Work on local copies only.
+
+The assets and their credits are under the same terms as the prior local library. Additional geometry, poses, materials and shaders in this review are made for the cast. The local gallery is a studio preview. The Play build under All-Cast-28 predates this work.

@@ -1,0 +1,9 @@
+# 28 December 2026 · Evening selection
+
+The seven selected frames are in the archive Evening-2026-12-28.zip at the review root. The local index.html has the same seven views plus links to the animated GLBs. The archive contains just the gallery and its pictures. Keep it available for the owner. The named models are six characters with a second release candidate for the wedding costume of Rama. These are art reviews in the dedicated Godot studio. The player, commercial release, and campaign were outside this pass.
+
+Of 90 lead entries, 7 reached 9 on all three views. Of 111 supporting entries, 109 reached 8 on all three views. No supporting entry qualified for the 9+ showcase. The overall count includes costumes, animals and other variants.
+
+Use Next-review.csv for the pending 85 entries and Review.csv for the full roster. All 201 models validated without errors or warnings. Source/audit.py verified the latest GLB, three capture timestamps, PNG checksums and the matching SHA-256 hashes for each design. The snapshot for this evening is in Reports/2026-12-28. After making edits refresh Checks.json before running the audit again. Material notes and the last handoff are in Materials-and-arms.md.
+
+For 29 December review Footman01 and Calf first. The soldier still has an angular moustache and an arched brow. The calf needs a shorter lower face with a deeper jaw, softer ear angle and more natural hocks. Then work from the lead rows. Never add a passing mark simply because of elapsed time. Keep the old SS3 artwork and campaign intact. No integration until every main and supporting character meets their threshold and the owner agrees.

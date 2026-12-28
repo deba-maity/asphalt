@@ -1,0 +1,140 @@
+# One design per named part, costume or distinguishable background type.
+# chapter | role | body | crest | tunic / lower silk / accent | scale / build / tone / grey | expression | fitting | note
+1 Malini F flower a73540 296a62 ffbd48 .944 .969 .95 0 .63 Daughter Pipe player's flower pins
+1 Ketu K youth c38831 57354a 449fb3 .971 .944 .93 .03 .42 Younger Copper drum and amber cloth
+1 Vishvamitra V sage a0471b cb8131 ce6a21 1.02 .98 .84 .83 .01 Staff Silver knot and travelling cane
+1 Ahalya F field 95aa8c 356859 b87432 .95 1.009 .94 .18 .31 Ascetic Sage green with ear flowers
+1 Gautama V sage ac8762 6d3a21 c88845 1.005 .924 .834 .97 .036 Atri Chalk ash and rope of seeds
+1 Tataka F thorn 6b231b 363733 f5aa32 1.875 1.165 .61 .42 -.82 Thorns Bark gauntlets and a thorn mask
+1 MarichaHost K storm ab6427 653923 ed8b2f 1.131 1.11 .764 .12 -.6 Sky Maricha in the attacking host
+1 Subahu D war 611529 37344f ff4732 1.182 1.081 .747 .07 -.73 Sky Crimson flight armour
+1 Janaka J sun 1e7469 b06e25 098676 1.019 1.053 .958 .57 .25 Sun Videha sun and emerald circlet
+1 Dasharatha D regent 711e31 b46729 ad1f34 .996 1.088 .973 .445 .09 King Garnet crown and silvered temples
+1 Parashurama V ash 843120 ae6230 ac3f19 1.053 1.095 .839 .243 -.43 Axe Braided hair and a long axe
+1 EarlierPrince K prince 7f243e c29939 c7372c 1.017 1.048 .971 .02 .12 Archer Bow claimant in wine silk
+1 RivalPrince L crescent 23767a 313e50 0598b3 1.014 1.039 .88 .01 -.135 Archer Rival of the bow hall
+1 ThirdClaimant K regent 563987 d38023 e09e37 1.013 1.006 .854 .22 -.11 Prince Amber diadem at the dais
+1 HermitageLancer K militia 795531 855d40 4fa2ba 1.089 1.03 .751 .15 -.22 Lance Ashram assault with a long spear
+1 HermitageSlinger K iron 854437 815831 b98951 1.043 1.072 .844 .027 -.28 Sling Sling and a split headcloth
+1 HermitageShield D militia 314544 89451b db943d 1.046 1.087 .81 .141 -.33 Shield Watch above the altar
+1 Guest01 F flower c95a33 f3b647 b11335 .972 1.03 .94 .062 .36 Potter Clay silk, wedding gallery
+1 Guest02 K common 316682 964033 c88031 1.004 .98 .991 .09 .21 Hunter River blue, wedding gallery
+1 Guest03 D elder ae8345 984836 987633 .975 1.14 .881 .62 .22 Elder Senior guest with grey beard
+1 Guest04 F dawn 95466b 409477 349873 .93 .981 .862 .022 .36 Daughter Rose silk with green combs
+1 Guest05 L common 336448 c48046 449769 .986 .941 .865 .01 .21 Youth Archer at the wedding
+1 Guest06 V pilgrim b97927 6a491c 995a44 .947 .985 .864 .913 .217 Staff Elder blessing the couple
+1 Guest07 F flower 157369 98422b f5d774 .93 .938 .934 .06 .31 Braid Green silk with gold braid
+1 WeddingPriest V sage e79645 e6c790 c78336 .982 .965 .838 .76 .13 Fire Priest by the sacred fire
+1 PalaceGuard K iron 7e2625 473631 227f74 1.014 1.133 .882 .03 -.17 Lance Palace lance with brass ferrule
+1 BannerBearer L common ab6733 40573f eaaa3c 1.032 .986 .955 .04 .11 Banner Standard of Mithila
+1 GarlandMaker F flower bb4b65 6b3665 e49e72 .963 .958 .942 .05 .46 Braid Rose silk and flower clusters
+1 WaterBearer K common 488488 b78143 d59527 .963 1.026 .823 .119 .15 Pot Water for the wedding guests
+1 FestivalDrummer K common c45324 f9ae43 587276 .991 1.075 .889 .075 .49 Drum Drum and braided shoulder cord
+1 StallKeeper F common 80522d aa4221 e6b641 .971 1.048 .804 .398 .31 Potter Street merchant
+2 Bharata K regent 215562 c09442 0b938d 1.017 1.021 .95 .043 -.139 Heir Fluted sea-green coronet
+2 Shatrughna L prince 265945 e3bc64 1c8b70 1.001 1.025 .938 0 .074 Younger Younger prince with a low swept knot
+2 Kaikeyi F queen 283877 3755a1 0c8565 .96 .996 .891 .104 -.13 Kekaya Blue drape and a green circlet
+2 Kausalya F moon b17333 823527 b2182e .961 1.038 .961 .326 .1 KoshalaSilk Gold pallu and pearl net
+2 Sumitra F river 18666a 1b4056 2f9d87 .954 1.015 .937 .28 .206 Pearl Teal over midnight blue
+2 Manthara F elder 593c55 774036 a7662d .88 1.082 .808 .849 -.454 Nurse Folded headcloth and reed shawl
+2 Sumantra K elder 763324 dcac57 b04b34 .997 1.031 .87 .8 -.13 Driver Long service at the royal chariot
+2 Dipika F flower d96d26 93301f 26a086 .93 .961 .956 .0 .546 Daughter Petal hairpins and saffron choli
+2 Warden K iron 783c2d 513934 9d3621 1.067 1.132 .827 .15 -.23 Keeper Gate insignia and russet turban
+2 Guha K river 16535e 944528 e39835 1.034 1.124 .729 .133 .114 Chieftain Ganga chieftain and woven blue sash
+2 Pilot K common 94471d e0b471 2a807c .997 1.056 .833 .144 .17 Flood Boat pilot with coiled rope
+2 Ferryman K common 296662 6e412d b56631 1.012 1.118 .718 .172 .32 Oarsman River turban and ferry oar
+2 Potter F field 983327 a66e36 dfa453 .927 1.028 .773 .501 .44 Potter Potter at the kiln
+2 Dyer F flower 9a3865 33477e b84231 .958 .965 .936 .116 .272 Braid Magenta and indigo cloth
+2 Miller K common c6a275 843618 a4472d .983 1.083 .819 .316 .072 Miller Cream robe with a grain sack
+2 Father V ascetic 836b59 b0874d 997951 .925 .97 .795 .994 -.351 Father The bereaved father
+2 Mother F elder 957051 a98453 9e5d37 .919 1.004 .789 .948 -.376 Reed The bereaved mother
+2 Prince K youth 456c55 994527 1b7863 .982 1.031 .944 .12 -.132 Hunter The prince in Dasharatha’s memory
+2 Ascetic L ascetic b58349 90502d e9aa63 .947 .888 .872 .03 .26 Novice Forest novice and carrying pole
+2 Vasishtha V sage d2ae71 c89453 cd8037 .998 1.011 .936 .959 .12 Vasishtha White locks and ritual grains
+2 Bharadvaja V sage a85d37 923919 c38641 .972 1.056 .842 .786 .216 Bharadvaja Ochre mantle and rishi knot
+2 Valmiki V sage 865037 c88832 83593a 1.005 .973 .862 .911 .091 Valmiki Ash mantle with high silver coils
+2 Trijata K elder cbc49f 7b4327 936441 1.015 .943 .883 .733 .348 Cowherd The herdsman in the field of gifts
+2 GateSentry K iron 772835 224f50 eea651 1.03 1.091 .843 .021 -.184 Spear Sentry at the city wall
+2 Footman01 K militia 8b322b 9d6b28 b48538 1.002 .951 .816 .049 -.04 Lance First rank in the marching column
+2 Footman02 L militia 275966 b87239 447672 1.018 .994 .893 .098 -.11 Shield Second rank with buckler
+2 Footman03 K militia 594476 4b413a e7bf55 .993 .984 .826 .21 -.01 Banner Third rank with a standard
+2 Mahout K common b56623 7a3428 3f8882 .983 .981 .86 .268 .231 Driver Elephant keeper
+2 Charioteer K common b46032 754129 c9a757 .99 .962 .896 .274 .08 Driver Royal chariot driver
+2 Refugee F field 927242 456b59 deae5c .955 .983 .908 .129 -.22 Reed A traveller on the road
+2 Boatman K common 674f3a 318692 498d75 1.016 1.023 .841 .235 .21 Rower Oarsman of the second boat
+3 Atri V sage b77e51 c8966b d7b070 1.002 .99 .921 .939 .184 Atri Broad silver crest
+3 Anasuya F sage cda47a 8d572d d89a42 .93 1.021 .853 .864 .242 Ascetic Light ochre and ash-coloured hair
+3 Viradha K boar 734938 6e3f32 d99652 2.055 1.173 .59 .119 -.791 Giant Hide, ivory and a heavy mane
+3 Tumburu K halo e6a94a 478680 047e78 1.067 .956 .991 .092 .261 Gandharva A released spirit and a circlet of light
+3 Sharabhanga V ash a64423 afa077 d39952 .973 .928 .802 .919 .01 Sharabhanga White locks in the firelight
+3 Sutikshna V sage 8f5637 99351e 9d6635 .981 1.024 .881 .638 .26 Sutikshna Forest ascetic with swept coils
+3 Agastya V sage 95521e 8e422a 774220 .92 1.148 .803 .925 .124 Agastya Broad shoulders and triple prayer strands
+3 Venu K common 467d6f 996138 c59147 .988 .958 .878 .074 -.032 Flood River scout with a blue sash
+3 Mala F field 793837 365440 cd8833 .94 .959 .852 .101 .19 Forager Green shawl at the river crossing
+3 Shurpanakha F serpent 76224d 282443 189076 .985 1.031 .763 .015 .147 Visitor Plum silk and a pair of serpent finials
+3 Khara D war 771e27 62252c db4231 1.176 1.102 .742 .21 -.621 Khara Fluted crown and bronze battle plates
+3 Dushana K tiger 92371d 184445 2c956e 1.137 1.064 .691 .2 -.49 Dushana Copper shield plates and a sea green mantle
+3 Trishira K storm 146063 333f61 12a9aa 1.147 1.082 .716 .08 -.449 Trishira Three faces under blue steel points
+3 Mahakapala K iron 285463 694523 d99737 1.143 1.081 .802 .184 -.5 Trident Iron rings and a trident
+3 Sthulaksha D militia 5c252c 9d7646 46a49c 1.13 1.116 .754 .266 -.323 Sword Curved sword and buckler
+3 Pramathi K war 9c5426 793737 ac3431 1.126 1.142 .721 .064 -.392 Axe Weighted axe of the forest host
+4 Visitor V pilgrim 956439 714522 be7632 1.052 1.031 .808 .82 .214 Staff Ravana as a wandering mendicant
+4 ChariotGuard K iron 763934 3b2f3d 86563a 1.071 1.096 .798 .165 -.292 Shield Chariot escort
+5 Shabari F ascetic 97613b 74432d b78042 .88 .974 .794 .978 .374 Berry The hermitage keeper with a fruit bowl
+6 Swayamprabha F lotus cd9638 733129 d67332 .973 1.019 .96 .26 .22 Ascetic Keeper of the golden grove
+6 Mainaka D halo c8932e ba6521 fcc65c 1.304 1.114 .924 .427 .352 Mountain Golden peak with swept wings
+7 Lankini F war 432346 801e2e 4d9e9f 1.172 1.094 .736 .105 -.374 Shield Guardian of Lanka
+7 Mandodari F queen 5d2853 8c1939 b01f4b .97 1.022 .94 .177 -.168 Pearl Plum veil and a ruby crest
+7 Vibhishana J regent 166e67 2c423d 0f9b84 1.051 1.034 .94 .26 -.129 Dawn Green mantle and a narrow diadem
+7 Indrajit L storm 771635 281d3a bd1038 1.099 1.081 .789 0 -.483 Thunder Black steel with garnet vanes
+7 Aksha K flame eb9424 671f22 b83323 1.024 .987 .876 .01 -.204 Sky Gilt helmet and saffron sash
+7 Jambumali D tiger a83228 593139 ba501b 1.151 1.109 .731 .12 -.354 Archer Armour of the orchard guard
+7 Prahasta D war 303d74 2c4058 5a83cc 1.122 1.143 .763 .655 -.433 General Night blue and grey hair
+7 TrijataLanka F elder 714664 615777 cb8b62 .965 1.028 .841 .738 .141 Nurse The elder of the Ashoka grove
+7 GroveGuard F militia 7a243a 3c3957 9e3047 1.025 1.082 .769 .117 -.29 Lance Sentry beside the Ashoka tree
+7 Coppersmith K common a75932 572927 de8734 1.029 1.069 .797 .159 .131 Smith Copper worker of the lower city
+7 Carrier K common 876133 363966 c68b45 .991 .994 .813 .04 -.115 Crate Porter on the roof road
+7 IslandDyer F field 3b6285 9a324b b65a42 .936 1.049 .892 .102 .31 Daughter Island dyer with turquoise cloth
+7 Resident F field a95537 713256 d4ad54 .959 1.008 .829 .202 -.078 Reed Resident of Lanka
+7 Watchman K iron 3b3644 70253b b22b29 1.039 1.076 .764 .049 -.227 Lance Roof lookout
+7 Guard K militia 704730 353956 ac2238 1.074 1.105 .779 .153 -.274 Sword Palace guard
+7 Herald K flame 9e3d24 702a1c daa529 1.048 1.02 .894 .274 -.119 Banner The voice at the gate
+8 Ocean J halo 0c576f 0b414e 16b6bb 1.175 1.088 .861 .567 .13 Sea Waves and pearls of Samudra
+8 RakshasaArcher L tiger 543843 4a2f34 dc723a 1.116 1.07 .749 .043 -.306 Archer Archer on the battlement
+8 RakshasaSpearman K storm 2a4243 672133 9c5548 1.094 1.084 .726 .169 -.317 Lance Spear unit of the island army
+8 RakshasaCaptain D iron 812c23 443549 4c8b8e 1.114 1.138 .802 .462 -.39 General Captain in iron
+9 Kumbhakarna D boar 4a344a 502525 ed8538 29.07 1.333 .617 .156 -.732 Colossus Towering iron horns, tusks and weighted mace
+9 Atikaya K storm 501e34 9c5e29 b4263b 1.332 1.191 .759 .099 -.421 Archer Tall archer in bronze and purple
+9 Narantaka L tiger 7a1d23 383041 ff9e33 1.145 1.084 .81 .015 -.355 Lance Cavalry prince
+9 Devantaka K war 22525d 472834 e67c32 1.162 1.081 .752 .122 -.367 Mace Prince in blue iron
+9 Mahodara D boar 9f4924 682132 dc8a2c 1.215 1.187 .743 .247 -.47 Mace Bronze mace guard
+9 Mahaparshva D storm 49466f 802b27 b55a46 1.224 1.127 .733 .193 -.483 Axe Heavy armoured axe guard
+9 SiegeDrummer K militia 713221 5c2933 c29556 1.071 1.164 .821 .079 -.187 Drum Drummer of the waking party
+9 SpearGuard K iron 653146 943d2a 9a7242 1.098 1.103 .753 .123 -.45 Spear Spear guard at the breach
+9 FalseSita F field 911e3b 5b2d41 a77953 .953 .978 .847 .012 -.43 Braid Indrajit’s apparition
+10 Suparshva D regent 695137 53212b cb8c2b 1.086 1.127 .793 .676 -.34 Council Senior minister at the palace
+10 Matali K sun e2b959 99511e 137875 1.043 .983 .972 .091 .185 Driver Charioteer of Indra
+10 LankaDriver K iron 75313c 433648 b24322 1.087 1.049 .782 .211 -.263 Driver Ravana’s charioteer
+10 Elder J elder 88755b 803923 b47532 .968 .993 .813 .852 -.374 Elder Elder among the mourners
+10 Agni K halo b43e17 f7ac21 da3519 1.108 1.041 .9 .137 .041 Fire Keeper of the flame
+10 Indra L halo e3be68 325393 286aba 1.09 1.084 .995 .012 .233 Thunder Blue and golden rain regalia
+10 Brahma J halo c46c28 d6a43a b2342d 1.121 1.097 .983 .895 .183 Lotus Four faces and a lotus halo
+10 Bearer K common 493135 a16927 b05a31 1.032 1.081 .813 .14 -.188 Staff Bearer of the southern bier
+10 Mourner F elder 755546 523835 c7b193 .951 1.024 .884 .44 -.589 Reed Attendant of the palace
+10 WaterPriest V sage d5c993 b28448 965d25 .973 .979 .94 .763 .184 Pot Keeper of the coronation waters
+5 Ruma F flower 9f5463 5b375d ecb256 .937 .976 .827 .034 .19 Braid Greenstone beads in the household of Sugriva
+8 Attendant01 K iron 395846 874733 139962 1.053 1.058 .771 .196 -.05 Lance First member of the refuge party
+8 Attendant02 D common 732439 314644 b17033 1.076 1.142 .822 .42 -.03 Shield Second member of the refuge party
+8 Attendant03 L prince 344057 3b7458 659278 1.035 .959 .821 .07 -.09 Archer Third member of the refuge party
+8 Attendant04 K common 724b29 563661 de944a 1.004 .989 .882 .12 -.04 Staff Fourth member of the refuge party
+7 LankaMother F elder 533b78 963e55 e78b53 .96 1.035 .877 .41 -.213 Reed Mother on the roof road
+10 IslandElder D elder 694d3c 8d4b21 c88843 .958 1.025 .838 .804 -.27 Council Witness to the fall of Lanka
+1 RamaGroom R sun 79402b e9b445 07896a 1.012 1 .95 .0 .273 Prince Saffron wedding robes and jasmine
+1 SitaCourtyard F dawn 216975 8b2338 0fa597 .958 .999 .996 .0 .402 Braid Teal sari worn by the palace steps
+3 SitaForest F field 955932 ac4422 798238 .958 .999 .966 .014 .201 Forager Plain forest silk with leaf pins
+3 RamaForest R archer 86502e b67d35 a95637 1.012 1 .941 .0 .051 Archer Forest mantle and a travelling bow
+3 LakshmanaForest L archer 9c4c27 b9976c a73d18 1.003 .98 .915 .0 -.041 Archer The younger archer on forest watch
+2 BharataRegent K ascetic 734734 906539 2a7567 1.017 1.021 .924 .152 -.143 Vow The regent in robes of bark
+5 HanumanAscetic L ascetic c2611e 884025 10ab9e .988 1.069 .885 .019 .236 Novice Hanuman on foot in the guise of an ascetic
+10 RamaKing R common 147068 f1b753 13876c 1.012 1 .95 .0 .219 King The sun of Ayodhya over emerald and saffron
+10 SitaQueen F flower 33357b b82944 c72445 .958 .999 .996 .0 .362 Queen Rubies and lotus petals at the coronation

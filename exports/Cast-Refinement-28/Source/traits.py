@@ -1,0 +1,97 @@
+"""Character-specific bony and soft-tissue profiles. Adapt the beard with the same deformation."""
+from action import *
+from coif import Curl
+# bizygomatic width, jaw, brow relief, orbital angle, nose projection, alar width, lip spread, jaw drop
+profiles={
+ 'Bharata':(1,1,2.,0.,2.,-1.,2.,3.),'Shatrughna':(-1.,2.,1.,.5,-3.,1.,1.,-1.),
+ 'Dasharatha':(2.1,4.,2.,-.6,4.,2.,0.,4.),'Janaka':(1.,-2.,1.5,.0,-3.,-1.,1.,1.6),
+ 'Vibhishana':(-2.8,-2.,1.8,.6,1.,-2.,-2.,3.),'Suparshva':(1.4,5.,2.,-.5,2.,3.,2.,4.),
+ 'Sumantra':(3.,2.,.5,-.6,3.,2.,2.,-1.),'Guha':(4.,6.,2.5,-.2,-2.,3.,3.,2.),
+ 'Ketu':(-1.,0.,1.,.5,-3.,1.,0.,-1.),'Charioteer':(3.,4.,1.,-.4,1.,-1.,2.,3.),
+ 'Warden':(3.,5.,3.,-1.,1.,3.,2.,4.),'PalaceGuard':(1.,4.,2.,-.4,-3.,1.,3.,1.),
+ 'Indrajit':(3.,1.,4.,1.21,-1.3,-1.4,.8,2.6),'Aksha':(-1.6,2.,2.1,.71,-3.,1.,-.4,1.6),
+ 'MarichaHost':(5.,4.,5.,1.34,-6.,3.,3.,4.),'Subahu':(3.,6.,5.,-.8,3.,3.,5.,3.),
+ 'Kumbhakarna':(8.,9.,8.,.61,-4.,4.,6.,5.),'Prahasta':(2.,2.5,3.,.71,3.,-.2,1.5,3.),
+ 'Atikaya':(-1.,2.,5.,1.11,-1.,2.,1.5,5.),'Narantaka':(3.,3.,4.,.74,-4.,3.,2.,1.),
+ 'Devantaka':(4.,4.,5.,.63,-1.,2.,-1.,3.),'Mahodara':(6.,8.,4.,-.1,3.,3.,3.,2.),
+ 'Khara':(5.2,6.8,5.,.88,3.,4.,4.,4.),'Dushana':(4.61,8.,6.,.75,-7.,4.,3.,2.),
+ 'Trishira':(-.9,3.5,4.,1.11,-2.,-1.,1.,3.1),'Viradha':(6.,9.,7.,.73,-6.5,4.,6.,5.),
+ 'Parashurama':(2.6,5.,3.5,.36,1.,-1.,3.,3.1),'Vishvamitra':(-.7,1.,2.,.22,2.,-2.,1.,4.),
+ 'Indra':(-1.,3.7,2.3,.48,-3.5,-1.,1.,2.),'Brahma':(3.,4.,2.,-.1,.0,2.,3.,2.),
+ 'Agni':(1.6,2.,3.4,.77,-1.,1.,1.,4.),'Ocean':(3.,5.,2.6,.3,-1.,1.3,3.,2.),
+ 'Valmiki':(2.87,3.3,.088,-.86,-1.4,1.3,-1.53,4.06),'Gautama':(-1.4,2.76,2.7,-.38,3.47,1.2,1.1,3.4),
+ 'Atri':(-2.1,1.83,1.42,.28,2.2,.63,-1.64,1.2),'Agastya':(5.23,6.31,2.8,.56,-3.16,3.29,5.,1.7),
+ 'Vasishtha':(1.61,-1.46,1.41,-.58,2.96,2.32,1.5,4.67),'Guest06':(-2.,-3.31,.63,.54,-3.61,-2.74,1.45,3.1),
+ 'HanumanAscetic':(3.,2.6,2.5,.75,-4.,3.,3.,1.64)}
+faces={
+ 'Subahu':'ketu','LankaDriver':'ketu','Prahasta':'vishvamitra','Mahodara':'janaka',
+ 'WaterBearer':'lakshmana','Venu':'lakshmana','Trijata':'vishvamitra','Sumantra':'janaka','Pilot':'janaka','Boatman':'dasharatha','Miller':'janaka','Charioteer':'lakshmana',
+ 'ThirdClaimant':'janaka','Sthulaksha':'ketu','Rudhiraksha':'vishvamitra','RivalPrince':'ketu','Warden':'janaka','Gavaya':'ape','Pramathi':'janaka','Narantaka':'ketu',
+ 'Yajnashatru':'vishvamitra','Karaviraksha':'janaka','Sarpasya':'lakshmana','Mahakapala':'dasharatha','Footman03':'janaka','Herald':'lakshmana','Guest02':'dasharatha',
+ 'Mahaparshva':'janaka','Prince':'lakshmana','Mahout':'janaka','Guest05':'lakshmana','Footman01':'janaka','Watchman':'janaka','Jambumali':'vishvamitra'}
+def determine(spec):
+ from armour import FANGED
+ name=spec['name']
+ if name=='BharataRegent':name='Bharata'
+ p=profiles.get(name)
+ if not p:
+  rng=np.random.default_rng(spec['var']*521)
+  p=rng.uniform(-1,1,8)*[3.84,5.16,1.99,.81,3.81,2.72,2.92,3.4]
+  if name in FANGED:p+=[2.,3.4,3.5,.48,-1.,1.3,2.,1.26]
+ return p
+def shape(q,orig,spec):
+ x,y,z=(orig*1000).T
+ u=abs(x);s=np.tanh(x/16.)
+ malar,jaw,arch,cant,bridge,ala,mouth,chin=determine(spec)
+ def zone(X,Y,U,V):
+  return np.exp(-((u-X)/U)**2-((y-Y)/V)**2)*np.clip((z-19.)/46.,0,1.)
+ cheek=zone(47,65,24,21)
+ eye=zone(30,92,24,14)
+ brow=zone(24,108,27,11)
+ ramus=zone(50,17,29,34)
+ lower=zone(10,-3,33,14)
+ tip=zone(1,64,16,17)
+ wing=zone(13,56,12,8)
+ lips=zone(21,25,14,17)
+ dx=s*(malar*cheek+jaw*ramus+ala*wing+mouth*lips+.42*malar*eye)
+ dy=-chin*lower+cant*(u-30.)*(eye*.1+brow*.11)-arch*.37*brow
+ dz=arch*(brow+.18*zone(1,102,12,24))-.38*arch*eye+tip*bridge+.58*jaw*lower+.86*malar*cheek+.21*jaw*lips
+ dy+=.567*np.sign(x)*np.sin(spec['var']*.65)*brow+.39*bridge*tip
+ dz+=.43*ala*wing+.39*mouth*lips-.31*malar*zone(46,34,14,13)
+ return q+np.stack((dx,dy,dz),1)*.001
+def mood(w,names,r):
+ from armour import FANGED
+ name=r['name']
+ def add(k,x):
+  if k in names:w[names.index(k)]+=x
+ key=r['var']
+ calm=r['mood']
+ if name in ('Guest05','BannerBearer','WaterBearer','Venu','Footman01','Ascetic','IslandElder','Charioteer'):
+  add('Squint',.271 if name in ('BannerBearer','Ascetic','Venu')else .17)
+  add('Steady',.082)
+  add('Concern',-.159)
+  if name in ('WaterBearer','Venu','Guest05'):add('Welcome',.114)
+  if name in ('Footman01','BannerBearer'):add('Focus',.154)
+ if name not in ['Shurpanakha','Tataka','Viradha','Kumbhakarna']:
+  add('Focus',.05+.108*(1.+sin(key)))
+ if name in ('Tataka','Kumbhakarna','Viradha','Khara','Lankini','Indrajit','Subahu','Trishira'):
+  add('Focus',.321);add('Steady',.186);add('Concern',-.46);add('Squint',.134)
+  if name in ('Tataka','Viradha'):add('Mouth06',.345);add('Mouth02',.132)
+  return
+ if r['sex']=='M':
+  if name in FANGED or r['crest'] in ('war','storm','boar'):
+   add('Squint',.237+.096*sin(key))
+   add('Steady',.11)
+   add('Focus',.142)
+   add('Concern',-.16)
+  elif r['crest'] in ('sun','regent','ash','sage','prince','youth'):
+   add('Steady',.119);add('Squint',.081)
+  elif r['mood']>.25:add('Welcome',.156)
+  if name in ['Father','Elder','IslandElder']:add('Loss',.38);add('LookDown',.215)
+ elif name in ['Manthara','Shabari','TrijataLanka','Mother','LankaMother','Mourner']:
+  add('LookDown',.09 if name=='Shabari' else .17)
+  add('Squint',.083)
+ elif name in ['Kausalya','Sumitra','Malini','Ruma','Ahalya']:
+  add('Welcome',.114);add('Squint',.072)
+ elif name in ['Kaikeyi','Mandodari']:
+  add('Steady',.104);add('Focus',.076)

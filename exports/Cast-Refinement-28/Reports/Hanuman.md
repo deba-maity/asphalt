@@ -1,0 +1,10 @@
+# Hanuman · windV
+
+The accepted direction for these studies is a human warrior's build with an expressive simian face, a moving tail and an unmistakable gada. Keep Gallery/Hanuman-2.png as the selected shot while this model is current. The close, medium and wide images are from a 2560 px Godot studio render of one performing GLB. This is an art review. The owner still has final approval.
+
+- vayu.py and myology.py control the volumes, second shoulder and elbow joints, smooth transition to the chest and palm dimensions. Keep the rib-cage influence blend in olecranon. A previous hard boundary stretched short chest edges to 46 mm. The current 53-sample check peaks at 15.28 mm for edges initially below 9 mm.
+- resolve.py adds the facial performance, jaw and down. The face has 95 targets. Keep the eye lead moderate with the rest of the motion following. maruti.py fits the silhouette, hand on chest and lifted grip. The last part of the reach uses the moving sternum as its frame. Keep the arc on the way in and out. A straight interpolation caused fingers to enter the chest by several centimetres.
+- plume.py, tailcoat.py and Stage/pelt.gdshader create the continuous tail sweep, skin-bound guard hairs, tuft, beads and sacred thread. The strand layer costs memory. The model is about 65 MB, so reserve this detail for high quality studio work until a separate optimisation step is authorised.
+- kushti.py controls knee folds and hand scale. The smooth calves share UV-duplicate positions. Keep matching copies together when smoothing.
+- Stage/kundan.gdshader is enabled for this role. The warmth in the medium shot comes from the night set, not the campaign. Run motioncheck.py for a chest-clearance estimate, then inspect actual pictures. The tool does not test embedding in accessories. Spot checks of bead vertices relative to the hand in the held pose indicated about 3 mm of clearance.
+- The main loop is 5.2 seconds. A technical validation is separate from a visual score. The silhouette of the beard against the skin and the knuckles on the free hand can still be refined for extreme magnification.

@@ -17,7 +17,20 @@ android.local.json
 tools/*.zip
 tools/*.tpz
 tools/logs/
-exports/
+**/exports/*
+# The cast studio is developed in place. Keep its generated library local.
+!/exports/Cast-Refinement-28/
+/exports/Cast-Refinement-28/*
+!/exports/Cast-Refinement-28/Source/
+!/exports/Cast-Refinement-28/Credits/
+!/exports/Cast-Refinement-28/Reports/
+/exports/Cast-Refinement-28/Reports/*
+!/exports/Cast-Refinement-28/Reports/*.md
+!/exports/Cast-Refinement-28/Reports/Review.csv
+!/exports/Cast-Refinement-28/Reports/Critique.jsonl
+!/exports/Cast-Refinement-28/Reports/Evening.json
+/exports/Cast-Refinement-28/Source/Stage/.godot/
+/exports/Cast-Refinement-28/Source/Build-notes.txt
 benchmark-environment.json
 *.tmp
 

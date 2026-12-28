@@ -1,0 +1,84 @@
+"""A freshly threaded jasmine mala. Follow both pinches with a fixed length of cord."""
+from action import *
+from mallika import petal
+
+def mala(M):
+ ivory=M.material('Jasmine buds',tint('fff6de'),.0,.51)
+ white=M.material('Jasmine petals',tint('ffeed0'),.0,.54)
+ pollen=M.material('Saffron pollen',tint('eeae47'),.01,.41)
+ garnet=M.material('Rose heart',tint('ae0323'),.0,.51)
+ silk=M.material('Rose petal',tint('d52a32'),.0,.47)
+ stem=M.material('Rose sepal',tint('364322'),.0,.67)
+ M.handwork=[]
+ rng=np.random.default_rng(114)
+ for i in range(35):
+  g=Metalwork(M)
+  size=.0135 if i in (3,4,16,17,18,30,31) else .0117
+  rose=size>.013
+  p=np.zeros(3)
+  g.wire(stem,[[-.0109,0.,0.],[.0109,0.,0.]],.0014,6)
+  if i not in (0,34):
+   if rose:
+    g.oval(garnet,p,[size*.71,size,size],11,9)
+   else:g.oval(ivory,p,[.0085,.0098,.0098],11,8)
+   for rep in range(3 if rose else 2):
+    for k in range(5):
+     a=pi*.4*k+.534*i+rep*.38
+     v=np.array([rep*.45-.38,sin(a),cos(a)])
+     loc=norm(v)*size*.62
+     petal(g,(garnet if rep==0 else silk) if rose else (ivory if rep==1 else white),loc,v,size*rng.uniform(.743,1.0),rng.uniform(.0,pi),.498,.122)
+     if not rose and k==0:g.oval(pollen,loc*2.1,.0026,7,4)
+  elif i==0 or i==34:g.oval(stem,p,[.008,.004,.005],9,6)
+  node=g.finish(None,'Mala | %02d'%i)
+  M.handwork.append(node)
+
+def threading(rig,t):
+ lift=ease((t-1.44)/2.57)*ease((6.94-t)/1.79)
+ spread=ease((t-2.16)/1.56)*ease((8.31-t)/2.7)
+ sway=sin(t*pi/4.8)
+ marks=[]
+ for s,d in [('r',-1),('l',1)]:
+  wrist=np.array([d*(.142+spread*.048)+.009*sway,1.203+.145*lift+d*(.045+.047*lift-.032*sway),.29+.012*sway+d*(.031-.024*lift)])
+  rig.arm(s,wrist,[d*(.269+.018*lift),1.031,.044] if s=='r' else [d*(.295+.019*lift),1.032,.019])
+  q=mul(euler(-6.6,d*(47.5-3.7*spread+4.9*d),-d*(4.7+9.4*lift+6.1*d)),euler(-69,0,180))
+  rig.orient('hand_'+s,mul(q,rig.rest['hand_'+s][1]))
+  grip(rig,s,.517)
+  for i,k in enumerate(['index','middle','ring','pinky']):
+   for u,ang in enumerate([(34.,24.,28.,27.)[i],(50.,38.,46.,47.)[i],(42.,24.,28.,32.)[i]]):
+    bone=f'{k}_0{u+1}_{s}'
+    rig.rot[bone]=rig.orig[bone]
+    rig.turn(bone,euler(ang,d*[.51,1.3,4.36,6.83][i] if not u else 0,0))
+  for u,xyz in enumerate([[.045,-.035,.036],[.066,-.051,.03],[.079,-.057,.026]]):
+   bone='thumb_0'+str(u+1)+'_'+s
+   target='thumb_0'+str(u+2)+('_leaf' if u==2 else '')+'_'+s
+   rig.align(bone,target,wrist+rotate(q,np.array(xyz)*[d,1,1]))
+  tips=[rig.global_pose(f+'_04_leaf_'+s)[0]for f in ('thumb','index')]
+  marks.append((tips[0]+tips[1])*.5)
+ rig.lei=marks
+
+def string_motion(M,times):
+ # Calculate arc length on the deformed thread, then place equal lengths
+ # between the tied flowers so petals cannot stretch with the hands.
+ all_points=[]
+ for t,(begin,end) in zip(times,M.bends):
+  u=np.linspace(0.,1.,129)[:,None]
+  base=begin*(1.-u)+end*u
+  unroll=4.*u*(1.-u)*np.array([.022*sin(t*pi/4.8),-1.,.129+.055*cos(t*pi/4.8)])
+  low=0.;high=.335
+  for rep in range(17):
+   middle=(low+high)*.5
+   line=base+unroll*middle
+   distance=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(line,axis=0),axis=1))]
+   if distance[-1]>.536:high=middle
+   else:low=middle
+  a=np.linspace(0,distance[-1],len(M.handwork))
+  all_points.append(np.array([np.interp(a,distance,v)for v in line.T]).T+M.offset)
+ p=np.stack(all_points)
+ p[-1]=p[0]
+ vec=norm(np.gradient(p,axis=1))
+ for j,node in enumerate(M.handwork):
+  pts=p[:,j]
+  rot=np.stack([rotation([1,0,0],v)for v in vec[:,j]])
+  for k,listing in [('translation',pts),('rotation',rot)]:
+   M.j['nodes'][node][k]=listing[0].tolist()
+   M.track(node,k,times,listing)
