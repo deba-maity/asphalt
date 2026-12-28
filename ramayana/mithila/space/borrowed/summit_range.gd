@@ -40,10 +40,11 @@ func setup(journey,evening:float,sea:=false) -> void:
 	dawn=1.-evening
 	for plane in w.view.shadow_planes.values():plane.hide()
 	for actor in w.view.actors.values():actor.hide()
-	root=sky.build(w.tasks.stage,evening)
+	root=sky.build(w.tasks.stage,evening,sea)
 	root.get_child(0).visible=sea
 	stone.shader=STONE
 	stone.set_shader_parameter("dawn",dawn)
+	if not sea:valley()
 	hero=VANARA.spawn(root,"hanuman")
 	shadow=MeshInstance3D.new()
 	var plane:=PlaneMesh.new()
@@ -62,26 +63,51 @@ func finish(g,parent:Node3D,at:=Vector3.ZERO) -> MeshInstance3D:
 	mesh.material_override=stone
 	return mesh
 
+func valley() -> void:
+	# Build the glacier below the hand-authored jump arc. The stream and
+	# two irregular moraines share edge vertices, including at the bends.
+	var g:=G.new()
+	var previous:=PackedVector3Array()
+	const DIST:=[-48.,-31.,-19.,-12.,-7.,-3.76,-1.44,1.44,3.76,7.,12.,19.,31.,48.]
+	for row in 49:
+		var z:=54.-row*2.25
+		var bend:=2.64*sin(z*.214)+1.461*sin(z*.33)
+		var line:=PackedVector3Array()
+		for i in DIST.size():
+			var u:float=DIST[i]
+			var bank:=smoothstep(1.441,4.65,absf(u))
+			var angle:=i*5.368+row*.832
+			var y:=-18.56+.647*cos(.114*z)+bank*(1.512+.241*absf(u)+1.36*cos(angle))
+			line.append(Vector3(bend+u*(1.+.122*cos(angle)),y,z))
+			if i==0 or row==0:continue
+			var tint:=Color("317184") if i==7 else Color("92b2bf") if i in [6,8] else Color("4a5265")
+			g.section(previous[i-1],previous[i],line[i],line[i-1],tint,tint.lightened(.127))
+		previous=line
+	finish(g,root)
+
 static func shelf(g,center:Vector3,radius:float,depth:float,colour:Color,seed:int,ice:=false) -> void:
 	var last:=Vector3.ZERO
 	var prev:=Vector3.ZERO
 	var bottom:=center-Vector3.UP*depth
+	var foot:=Vector3.ZERO
 	for k in 15:
 		var i:=k%14
 		var a:=TAU*i/14.
 		var d:=Vector3(cos(a),.0,sin(a))
 		var rim:=center+radius*d*(.935+.104*cos(i*1.731+seed*4.1))
 		var edge:=rim+Vector3.UP*radius*(-.273+.13*sin(i*3.04+seed))+d*radius*.091
+		var base:=bottom+d*radius*(1.94+.275*cos(i*.832+seed))
 		if k:
 			var tint:=colour.lightened(.04+.054*cos(3.871*i))
 			g.section(last,rim,center,center,tint,colour.lightened(.18))
 			g.section(rim,last,prev,edge,ICE if ice else EDGE,IRON)
-			g.section(edge,prev,bottom-d*.11,bottom,IRON,ROCK.darkened(.37))
+			g.section(edge,prev,foot,base,IRON,ROCK.darkened(.37))
 			if i%3==0:
 				var spur:=edge-Vector3.UP*depth*(.227+.152*sin(i*1.631))
 				g.rod(edge,spur,radius*.22,radius*.058,colour.darkened(.37),6)
 		last=rim
 		prev=edge
+		foot=base
 
 static func mountain(g,foot:Vector3,radius:float,height:float,seed:int,cap:=SNOW) -> void:
 	var peak:=foot+Vector3.UP*height

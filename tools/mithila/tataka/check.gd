@@ -169,6 +169,7 @@ func setup() -> void:
 	await process_frame
 	title_layout()
 	click("Begin with Tataka")
+	if is_instance_valid(d.hud.restart_panel):click("Restart chapter")
 	check(d.mode=="travel" and d.scene_id=="tataka","New prologue dispatch")
 	w=d.walk
 
@@ -1260,6 +1261,9 @@ func progress_at_ford() -> void:
 	if not local:check(d.scene_id=="janaka","Did not reach Janaka")
 
 func garden_stitch() -> void:
+	var language:="hi" if "--hindi" in OS.get_cmdline_user_args() else "en"
+	d.profile.speech_language=language
+	d.audio.select_language(language)
 	d.route_data={"area":"court","leg":1,"x":-35.42,"z":47.19,"choices":{"ford":"bridge"}}
 	d.start_at("court",true,0)
 	w=d.walk
@@ -1280,16 +1284,28 @@ func garden_stitch() -> void:
 	check(needle.nearby and needle.stopped_early,"Stitch should pause on approach")
 	var screen=needle.set_piece
 	var root_at:Vector3=w.hero.position
+	var court_music:String=d.audio.cue
 	action()
 	var shots:={}
+	var heard:=[]
+	var quiet:=.0
+	var advance:bool="--next-stitch" in OS.get_cmdline_user_args()
 	var paused:=false
 	var high:=.0
 	var eye:=Vector3.ZERO
 	var wide:=.0
 	var frames:=0
-	while w.phase=="scene" and not problem and elapsed<19.:
+	while w.phase=="scene" and not problem and elapsed<24.:
 		d._process(dt)
 		if w.phase!="scene":break
+		if needle.introducing:
+			quiet+=dt
+			check(w.line==0 and w.line_clock==.0 and d.audio.current_line.is_empty() and not d.audio.speech.playing,"Voice during needle close-up")
+			check(d.audio.cue=="promise-garden" and d.audio.beds[d.audio.active].playing,"Missing textile score")
+			if advance and quiet>1.35:w.action()
+		if not needle.introducing and not heard.has(w.line):
+			check(d.audio.current_line=="promiseblue-"+str(w.line) and d.audio.speech.playing and d.audio.active_take.get("bank","en")==language,"Wrong line after stitch")
+			heard.append(w.line)
 		if not shots.has(needle.track):
 			shots[needle.track]=snappedf(elapsed,.01)
 			print("SHOT ",needle.track," t=",needle.elapsed," eye=",w.view.camera.position," face ",needle.daughter.eye_position())
@@ -1312,7 +1328,13 @@ func garden_stitch() -> void:
 	check(paused and not needle.active and not needle.daughter.visible and w.leg==2 and w.phase=="roam","Return from banner conversation")
 	check(root_at.distance_to(w.hero.position)<.04 and d.profile.pilgrimage.leg==8,"Returned to Rama at blue pool")
 	check(screen.parted==1. and screen.brushed and not screen.stitch.visible,"Finished banner state")
+	check(quiet>1. and not needle.introducing and d.audio.cue==court_music and d.audio.current_line.is_empty(),"Garden left audio or intro behind")
+	if advance:
+		check(quiet<1.5 and heard==[0,1,2],"Next must leave line zero intact")
+		return
+	if tactics:check(heard.is_empty(),"Skip during stitch started a line")
 	if not tactics:
+		check(absf(quiet-needle.PRELUDE)<dt*2. and heard==[0,1,2],"Prelude or conversation incomplete")
 		check(shots.size()==6 and needle.notched and needle.lifted>.999 and high>.87,"Missing stitch or gardener lift")
 		check(needle.contact_time>8.15 and screen.floating>=2 and wide>.98,"Jasmine did not reach the pool")
 		check(needle.grip_gap<.009 and needle.hold_gap<.008 and needle.thumb_gap<.021,"Hand contact during stitch")
@@ -1374,6 +1396,13 @@ func prologue() -> void:
 			click("Confirm skip")
 			break
 		if not pause_checked and w.leg==1 and w.phase=="windup":pause_check()
+		if w.leg==0 and w.phase=="answer":
+			var age_s:float=w.battle.age
+			if age_s>.42 and age_s<.9:check(not w.foe.visible and w.clearing.first_steps>0,"No footfall before reveal")
+			if age_s>2.:
+				check(w.clearing.first_steps==3 and w.foe.visible,"Missing ridge entrance")
+				check(w.clearing.shadow>.3 and w.foe.position.distance_to(w.battle.RIDGE)<.025,"Ridge lighting or footing")
+		if w.leg==1:check(is_zero_approx(w.clearing.shadow),"Ridge lighting leaked into fight")
 		if w.phase=="exposed" and w.leg<=2:limbs[w.leg]=w.clearing.guard.mounts[w.leg-1].visible
 		if w.phase=="counter":
 			check(not w.clearing.guard.mounts[1].visible,"Unbroken shoulder")

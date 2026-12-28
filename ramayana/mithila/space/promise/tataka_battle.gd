@@ -5,9 +5,14 @@ extends RefCounted
 # meets the stone, its thrower is immediately exposed.
 const LANES:=["Left bank","Middle path","Right bank"]
 const RIDGE:=Vector3(.0,.0,45.11)
+const EMERGE:=1.06
+const HEAVE:=1.94
 var w
 var age:=.0
+const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
 var hp:=3
+var harm:=.0
+var echo_damage:=.0
 var successful:=0
 var volley:=0
 var lane:=0
@@ -45,6 +50,8 @@ func reset() -> void:
 		w.foe.rotation=Vector3.ZERO
 		w.foe.position=RIDGE
 	hp=3
+	harm=.0
+	echo_damage=.0
 	volley=0
 	protect=false
 	feint=false
@@ -78,11 +85,13 @@ func reset() -> void:
 			w.say("Vishvamitra","At Siddhashrama I must keep silence. Guard the fire with your brother.",8.2)
 
 func windup() -> float:
-	if w.leg==0:return 1.43
-	return (1.51 if protect else 1.2)*(1.5 if patient else 1.)
+	# Her first stone fells a sapling. Give everyone the same time to
+	# see the source, the throw and its consequence before they fight.
+	if w.leg==0:return HEAVE+1.43
+	return (1.51 if protect else 1.2)*(1.5 if patient else 1.)*CHALLENGE.reaction(w)
 
 func charge_warning() -> float:
-	return 1.54 if patient else 1.01
+	return (1.54 if patient else 1.01)*CHALLENGE.reaction(w)
 
 func ring() -> void:
 	if w.phase!="string":return
@@ -92,7 +101,7 @@ func ring() -> void:
 	w.district.birds.startle(w.hero.position)
 	w.fx("promise-chirp1",-8.,1.13)
 	w.director.audio.request_music("gold-between-trees")
-	w.text_time=.0
+	w.clearing.first_steps=0
 	set_phase("answer")
 
 func warning() -> void:
@@ -165,14 +174,22 @@ func open_window(clean:bool) -> void:
 		set_phase("exposed")
 		if w.leg==3:w.clearing.sound_step(lane)
 
+func take_hit() -> void:
+	CHALLENGE.setback(w)
+	harm+=CHALLENGE.incoming(w)
+	hp=CHALLENGE.hearts(harm)
+	counters.hits+=1
+
 func damage(message:String) -> void:
 	cause=message
 	w.cancel_draw()
-	hp-=1
-	counters.hits+=1
+	take_hit()
 	w.hurt_at=w.clock
 	w.fx("promise-tumble",-6.,.82)
 	w.toast(message,1.65)
+	if CHALLENGE.guided(w) and w.leg in [1,2,3]:
+		open_window(true)
+		return
 	protect=false
 	if hp<=0:
 		w.flight.clear()
@@ -220,7 +237,7 @@ func land_arrow(kind:String,point:Vector3) -> void:
 				return
 		"arm":
 			if w.phase=="exposed" and w.leg in [1,2]:
-				if not perfect and not w.flight.charged and hit_distance()>16.2:
+				if not CHALLENGE.guided(w) and not perfect and not w.flight.charged and hit_distance()>16.2:
 					w.fx("promise-peg",-7.,1.61)
 					w.toast("At this range, hold to draw fully or step closer.",1.62)
 					return
@@ -236,8 +253,9 @@ func land_arrow(kind:String,point:Vector3) -> void:
 			if w.leg==3 and w.phase=="exposed":
 				w.fx("promise-peg",-5.,1.16)
 				successful+=1
+				echo_damage+=CHALLENGE.outgoing(w)
 				w.clearing.scatter(point)
-				if successful>=2:w.advance()
+				if echo_damage>=1.999:w.advance()
 				else:
 					w.toast("She stumbled. Listen for the other flank.",1.54)
 					set_phase("recover")
@@ -247,7 +265,7 @@ func land_arrow(kind:String,point:Vector3) -> void:
 			w.toast("Wrong flank. Her footsteps came from the "+LANES[lane+1].to_lower()+".",1.57)
 			return
 		"charge":
-			if w.phase=="charge" and hit_distance()>1.35 and point.distance_to(w.foe.position+Vector3.UP*2.34)<1.24:
+			if w.phase=="charge" and hit_distance()>1.35 and point.distance_to(w.foe.position+Vector3.UP*2.34)<1.24*CHALLENGE.target(w):
 				w.fx("promise-peg",-4.,.68)
 				w.clearing.scatter(point)
 				w.director.audio.request_music("promise-breeze")
@@ -266,13 +284,13 @@ func hit_distance() -> float:
 	return w.foe.position.distance_to(w.hero.position)
 
 func rush_speed() -> float:
-	return clampf((rush_start.distance_to(w.hero.position)-1.75)/2.98,3.4,7.49)
+	return clampf((rush_start.distance_to(w.hero.position)-1.75)/2.98,3.4,7.49)/CHALLENGE.reaction(w)
 
 func charge_open() -> bool:
 	return w.phase=="charge" and (age>.92 or hit_distance()<8.3)
 
 func window() -> float:
-	return 4.2 if perfect else 3.03
+	return (4.2 if perfect else 3.03)*CHALLENGE.reaction(w)
 
 func danger() -> bool:
 	return w.phase in ["flight","rush_cue","charge"] or (w.phase=="windup" and age>windup()-.42)

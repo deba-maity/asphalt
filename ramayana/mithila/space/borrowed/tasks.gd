@@ -88,11 +88,26 @@ func restart_here() -> void:
 
 # Some performances hold their own scene controller, which points
 # back to the performance. End them also when a player leaves mid-scene.
+# A performer can play a different part in each encounter. Bind voice by
+# role while the costume is on, including on a retry or a direct replay.
+var original_roles:={}
+
+func speak_as(person,role:String) -> void:
+	if not is_instance_valid(person) or not "speaking_as" in person:return
+	var name:=role.to_lower()
+	if name.is_empty() or name=="narrator" or person.speaking_as==name:return
+	if not original_roles.has(person):original_roles[person]=person.speaking_as
+	person.speaking_as=name
+
 func retire_driver() -> void:
 	if driver==null:return
+	w.director.audio.finish_line()
 	var activity=driver
 	driver=null
 	activity.end()
+	for person in original_roles:
+		if is_instance_valid(person):person.speaking_as=original_roles[person]
+	original_roles.clear()
 
 func clear_encounter(completed:bool) -> void:
 	retire_driver()

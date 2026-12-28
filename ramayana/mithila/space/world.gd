@@ -9,6 +9,9 @@ const CEREMONY:=preload("res://scripts/ceremonial_bow.gd")
 const STANCE:=Vector3(0,0,.10)
 const STANCE_YAW:=PI
 const ROAD_BOUNDS:=Rect2(-3.02,-8.25,6.24,19.8)
+const FOOTHILLS=preload("res://mithila/space/promise/foothills.gd")
+var hills:MeshInstance3D
+var hill_region:=""
 const COURT_BOUNDS:=Rect2(-6.75,-4.27,13.5,11.8)
 var director
 var location:=""
@@ -156,6 +159,7 @@ func configure_pixels() -> void:
 
 func apply_quality(level: int) -> void:
 	quality=clampi(level,0,2)
+	if is_instance_valid(hills):FOOTHILLS.detail_for(hills,quality,hill_region)
 	scale_factor=1.
 	late=0.;adapting=0.;on_time=0.;last_sample=0
 	silhouette.apply_quality(quality)
@@ -190,6 +194,10 @@ func build(cache: Dictionary) -> void:
 				horizon.shader=preload("res://mithila/space/horizon.gdshader")
 				horizon.set_shader_parameter("heavens",cache[ASSETS.HEAVENS])
 				horizon.set_shader_parameter("sunset",pigments.sunset)
+				horizon.set_shader_parameter("terrain",true)
+				if location!="road":
+					hill_region="palace"
+					hills=FOOTHILLS.install(set_root,camera,quality,hill_region,pigments.sunset)
 				horizon.set_shader_parameter("painting",preload("res://mithila/space/art/horizon.webp"))
 				mesh.material_override=horizon
 			elif mesh.name in ["MarbleCourt", "Riverbank"]:
@@ -198,6 +206,7 @@ func build(cache: Dictionary) -> void:
 				light_ground(mesh, cache[ASSETS.floor_light(location)])
 			else: pigments.finish_mesh(mesh)
 		if location=="road":
+			hills=FOOTHILLS.install(set_root,camera,quality)
 			var city:=MeshInstance3D.new()
 			city.mesh=cache[ASSETS.CITADEL]
 			var plaster:=ShaderMaterial.new()
@@ -208,11 +217,13 @@ func build(cache: Dictionary) -> void:
 			environment_meshes+=1
 		orchard=preload("res://mithila/space/promise/film_grove.gd").new()
 		orchard.build(set_root,cache,location=="road",pigments.sunset)
+		if location=="road":FOOTHILLS.plant_bank(hills,quality,orchard.grove.canopy)
 	elif phase<=ASSETS.CAST[location].size():
 		var identity: String=ASSETS.CAST[location][phase-1]
 		var actor:=PERFORMER.new()
 		figure_root.add_child(actor)
 		actor.assemble(identity,location,cache)
+		actor.studio_fit.costume(actor,location)
 		pigments.finish_tree(actor, identity)
 		silhouette.cast_actor(actor,cache[ASSETS.silhouette_path(ASSETS.files(identity,location)[0])])
 		actors[identity]=actor

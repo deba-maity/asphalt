@@ -5,6 +5,8 @@ extends "res://mithila/space/promise/forest_bow.gd"
 const FIELD=preload("res://mithila/space/promise/ashram_field.gd")
 const COURT=preload("res://mithila/space/promise/watch_court.gd")
 const SHOT=preload("res://mithila/space/promise/watch_arrows.gd")
+const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
+var breaches:=.0
 const OVERLAY=preload("res://mithila/space/promise/watch_guide.gd")
 const CHAPTER:=["Choose your ground","Guard the fire","Maricha’s dive","Through the smoke","The wind weapon","After the rite"]
 const COMPANY:=["rama","lakshmana","vishvamitra"]
@@ -66,7 +68,16 @@ func chapter_heading() -> String:return "I     /     THE SIXTH DAY"
 func page_name() -> String:return "Siddhashrama"
 func step_id() -> int:return leg
 func lead() -> String:return "lakshmana" if leg<=1 else "rama"
-func reaction_scale() -> float:return (1.18 if touch else 1.)*(1.52 if patient else 1.)
+func reaction_scale() -> float:return (1.18 if touch else 1.)*(1.52 if patient else 1.)*CHALLENGE.reaction(self)
+
+# This defence has one life per exchange. Easy can weather a first
+# mistake and Very Easy has a permanent guard. Named shots still matter.
+func protected() -> bool:
+	breaches+=CHALLENGE.incoming(self)
+	if breaches>=.999:return false
+	toast("The fire is safe. Aim at the next weapon.",1.28)
+	fx("promise-peg",-10.,1.16)
+	return true
 
 func checkpoint() -> void:
 	checkpoint_pos=FIELD.HIGH if upper else FIELD.LOW
@@ -156,6 +167,7 @@ func change_lead() -> void:
 	sage.rotation.y=1.43
 
 func restart_phase() -> void:
+	breaches=.0
 	cancel_draw()
 	view.hold()
 	view.resume_render()
@@ -230,6 +242,7 @@ func side_for_pass() -> int:
 	return (-1 if leg==2 else 1)*start_side
 
 func next_watch() -> void:
+	breaches=.0
 	leg+=1
 	wave=0
 	attempts=0
@@ -363,11 +376,12 @@ func shot_mark(point:Vector2,start:Vector3) -> Vector3:
 	# releases. A player must lead the crossing or choose a wind lane.
 	var assisted:=not point.is_finite()
 	var p:=shot.prediction(start)
+	if CHALLENGE.guided(self):return p
 	if assisted:
 		if leg==3 and lane!=-shot.side:return shot.seen+Vector3.RIGHT*lane*1.82
 		if leg==4 and lane!=wind:return shot.gate(lane)
 		return p
-	var reach:float=maxf(22.,size.y*(.067 if touch else .045))*director.profile.aim_assist
+	var reach:float=maxf(22.,size.y*(.067 if touch else .045))*director.profile.aim_assist*CHALLENGE.target(self)
 	if leg<=2 and point.distance_to(project(shot.seen))<reach:return p
 	if leg==4:
 		for side in [-1,1]:
@@ -380,7 +394,7 @@ func shot_mark(point:Vector2,start:Vector3) -> Vector3:
 	return eye+ray*clampf((p.z-eye.z)/minf(ray.z,-.01),1.,41.)
 
 func shoot(point:Vector2) -> void:
-	var full:=drawing and clock-draw_start>=.38
+	var full:=CHALLENGE.guided(self) or (drawing and clock-draw_start>=.38/sqrt(CHALLENGE.outgoing(self)))
 	cancel_draw()
 	if not can_draw():return
 	if phase=="perimeter":
@@ -420,6 +434,11 @@ func defend(result:String) -> void:
 	toast_clock=.0
 	match result:
 		"breach":
+			if protected():
+				if leg==1 and wave==1:lance.drop(self,true)
+				state("stand")
+				shot.prepare(side_for_pass())
+				return
 			cause=["","A stone reached the altar.","Maricha got through.","Subahu crossed the line.","The host closed in."][leg]
 			if leg==1 and wave==1:cause="The spear caught you. Step aside or break it with a full draw."
 			fx("promise-timbers",-6.,.74)
@@ -750,6 +769,7 @@ class WatchLine:
 		warned=false
 		seconds=3.194 if stage<2 else 2.771 if stage<4 else 2.394
 		seconds+=1.261 if w.patient else .0
+		seconds*=CHALLENGE.reaction(w)
 		seconds+=minf(1.481,.497*wrong)
 		started=stage!=0 or passed!=0
 		for stone in stones:stone.hide()

@@ -191,6 +191,7 @@ func enter(w) -> bool:
 	relay=START
 	w.battle.set_phase("flank")
 	w.battle.hp=3
+	w.battle.harm=.0
 	w.battle.protect=false
 	w.foe.position=location(w,stage)
 	partner=Vector3(-4.61,.0,63.38) if stage==0 else hold_position(stage-1,1.)
@@ -458,8 +459,7 @@ func impact(w,p:Incoming,cause:String) -> void:
 	# Only one wound per handful. The other trajectories keep flying.
 	if hit:return
 	hit=true
-	w.battle.hp-=1
-	w.battle.counters.hits+=1
+	w.battle.take_hit()
 	w.hurt_at=w.clock
 	w.cancel_draw()
 	w.fx("promise-tumble",-8.,.9)

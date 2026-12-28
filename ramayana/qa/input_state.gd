@@ -41,10 +41,15 @@ func snapshot() -> Dictionary:
 	# remain outside the engine and cannot be measured by this observer.
 	var speech:AudioStreamPlayer=director.audio.speech
 	var playing:=is_instance_valid(speech) and speech.playing and not speech.stream_paused
-	data.presentation={"serial":director.transition_serial,"now_us":Time.get_ticks_usec(),
+	data.difficulty=director.profile.difficulty
+	data.speech_language=director.audio.language
+	data.presentation={"bank":director.audio.active_take.get("bank","en"),"serial":director.transition_serial,"now_us":Time.get_ticks_usec(),
 		"first_draw_us":post_draw_us if post_draw_serial==director.transition_serial else 0,
 		"voice":director.audio.current_line,"playing":playing,"seconds":speech.get_playback_position() if playing else .0,
 		"pose_seconds":director.audio.dialogue_seconds(.0)}
+	data.render_sample={"frames":Engine.get_frames_drawn(),
+		"calls":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		"primitives":Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)}
 	data.resources=[Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
 		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
@@ -52,6 +57,8 @@ func snapshot() -> Dictionary:
 	var film=hud.film if is_instance_valid(hud.film) else hud.paused_film
 	if is_instance_valid(film) and film.location in director.MITHILA.LOCATIONS and film.view:
 		data.film_ready=film.active and film.view.frame_ready and not director.opening_pending
+		if director.opening_pending and is_instance_valid(hud.opening_panel) and hud.opening_panel.is_visible_in_tree():
+			data.opening_load={"stage":hud.opening_label.text,"progress":hud.opening_fill.anchor_right}
 		data.surface=surface_info(film.view)
 		data.stats=[Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)]
 		if film.active:

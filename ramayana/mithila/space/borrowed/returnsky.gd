@@ -120,6 +120,8 @@ func street() -> void:
 		for plume in city.fire.layers:plume.hide()
 		fighter=city.place("ferryman",base+Vector3(-1.514,.0,-1.24),.743)
 		keeper=city.place("pilot",base+Vector3(1.49,.0,-1.47),-.662)
+		fighter.studio_fit.assign(fighter,"guard")
+		keeper.studio_fit.assign(keeper,"rakshasacaptain")
 	if mode=="returnsky_bonds":
 		var cord:=G.new()
 		for i in 92:
@@ -139,6 +141,7 @@ func street() -> void:
 		enter("bar")
 	else:
 		escort=city.place("potter",base+Vector3(1.864,.0,-1.22),-1.47)
+		w.tasks.speak_as(escort,"Resident")
 		for j in 3:
 			var at:=base+Vector3((j-1)*1.979,.0,-2.023)
 			banners.append(city.banner(at,[city.RED,city.TEAL,city.SUN][j],j))
@@ -210,6 +213,7 @@ func lines(rows:Array,next:String) -> void:
 	after=next
 
 func advance() -> void:
+	w.director.audio.finish_line()
 	t=.0
 	line+=1
 	if line>=words.size():enter(after)
@@ -367,7 +371,7 @@ func tick(dt:float,axis:Vector2) -> void:
 			else:choice=posmod(choice+(1 if axis.x>.0 else -1),3)
 	match state:
 		"words":
-			if t>=clampf(str(words[line][1]).length()*.046+1.271,2.719,6.324):advance()
+			if t>=w.director.audio.event_span(words[line],clampf(str(words[line][1]).length()*.046+1.271,2.719,6.324)):advance()
 		"release","bar","foam":mark=.5-.5*cos(t*(3.147 if state=="bar" else 2.593))
 		"free":
 			if t>1.38:succeed()

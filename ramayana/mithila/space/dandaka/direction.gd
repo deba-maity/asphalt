@@ -35,6 +35,8 @@ func gather(group) -> Array:
 func begin(group) -> void:
 	var w=group.walk
 	scene=w.passage
+	if scene=="trio" and group.cast.has("warden"):
+		group.cast.warden.studio_fit.assign(group.cast.warden,"sthulaksha")
 	names=gather(group)
 	previous.clear()
 	anchor=w.props.stage(scene,w.place(w.target_point))
@@ -83,6 +85,8 @@ func begin(group) -> void:
 	speaker=""
 
 func end(group) -> void:
+	if scene=="trio" and group.cast.has("warden") and is_instance_valid(group.cast.warden):
+		group.cast.warden.studio_fit.assign(group.cast.warden,"khara")
 	if moment:
 		moment.leave()
 		moment=null

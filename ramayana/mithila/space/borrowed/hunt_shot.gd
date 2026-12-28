@@ -210,6 +210,7 @@ func reveal(dt:float) -> void:
 	w.props.family.restore()
 	var fade:=smoothstep(.0,.461,time)
 	sun.set_shader_parameter("reveal",fade)
+	if maricha.axis:maricha.axis.paint.set_shader_parameter("reveal",fade)
 	maricha.deer.visible=fade<.991
 	if fade>.546 and not man.visible:w.acting.showing("guha",true)
 	var fall:=smoothstep(.351,1.19,time)

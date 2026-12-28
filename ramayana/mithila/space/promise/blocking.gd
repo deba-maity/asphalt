@@ -612,7 +612,7 @@ func while_speaking(dt: float) -> void:
 		return
 	arrival+=dt
 	var data: Array=walk.lines[walk.line]
-	var voice: Dictionary=walk.director.audio.performances.get(data[2],{})
+	var voice: Dictionary=walk.director.audio.take(data[2])
 	var speech_at: float=walk.director.audio.dialogue_seconds(walk.line_clock)
 	for id: String in cast:
 		var person=cast[id]

@@ -441,8 +441,21 @@ func action() -> void:
 		acting_clock=0.
 		line=0
 		acting.begin_shot()
-		cue()
+		if target.scene=="blue":
+			# This first beat belongs to the needle. Keep line zero ready
+			# for the first spoken word, including when Next is pressed.
+			interact_lock=.165
+			line_clock=0.
+			line_time=stitch.PRELUDE
+			director.audio.finish_line()
+			acting.speech=""
+			for person in view.actors.values():person.face_acting.cue()
+			guide.refresh()
+		else:cue()
 	else: do_task()
+
+func stitching_silently() -> bool:
+	return stitch!=null and stitch.introducing
 
 func cue() -> void:
 	interact_lock=.165
@@ -451,12 +464,18 @@ func cue() -> void:
 	var data: Array=lines[line]
 	line_time=preload("res://mithila/space/promise/speech_timing.gd").duration(data)
 	director.audio.speak(data[2])
+	if director.audio.take(data[2]).has("bank"):
+		line_time=director.audio.line_seconds(data[2],line_time)
 	for person in view.actors.values(): person.face_acting.cue()
 	acting.speaker_changed()
 	guide.refresh()
 
 func next_line() -> void:
 	if phase!="scene": return
+	if stitching_silently():
+		stitch.introducing=false
+		cue()
+		return
 	line+=1
 	if line>=lines.size(): end_scene()
 	else: cue()
@@ -603,12 +622,14 @@ func tick(dt: float) -> void:
 		if after_time>.53: next_area()
 		return
 	if phase=="scene":
-		line_clock+=dt
 		acting_clock+=dt
+		if stitching_silently():
+			if acting_clock>=stitch.PRELUDE:next_line()
+		else:line_clock+=dt
 		director.directed_seconds+=dt
 		acting.update(dt)
 		acting.frame_scene(dt)
-		if preload("res://mithila/space/promise/speech_timing.gd").ready(self):next_line()
+		if not stitching_silently() and preload("res://mithila/space/promise/speech_timing.gd").ready(self):next_line()
 	elif phase=="roam":
 		acting.portrait.plane.hide()
 		guide_time+=dt

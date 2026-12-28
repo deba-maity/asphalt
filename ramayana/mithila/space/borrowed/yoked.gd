@@ -35,7 +35,7 @@ func hitch(w,pos:Vector3,yaw:=.0,sky:=true,roof:=false) -> void:
 	var shadow:=COACH.CoachShadows.new(w.props)
 	for j in 2:
 		var horse:=TEAM.new()
-		horse.build(w.props,team,j,shadow)
+		horse.build(w.props,team,j,shadow,"RoyalHorse" if sky else "LankaHorse")
 		if sky:
 			for mesh in [horse.body,horse.neck,horse.tail]:
 				mesh.material_override.set_shader_parameter("grey",true)

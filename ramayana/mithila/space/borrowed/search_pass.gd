@@ -326,7 +326,7 @@ func press() -> void:
 				enter("turn",false)
 			else:
 				attempts+=1
-				say("Angada","There’s a drop here. Which way from the "+LANDMARKS[order[stage_index]]+"?",2.71)
+				say("Angada","There’s a drop here. Which way from "+LANDMARKS[order[stage_index]]+"?",2.71)
 		"perch":destination=mark
 		"choose":
 			if selected in saved:

@@ -18,6 +18,11 @@ func build(parent:Node3D,cobra:bool) -> void:
 	root.add_child(head)
 	root.add_child(jaw)
 	serpent=cobra
+	if preload("res://mithila/space/ensemble/companions.gd").sea(root,head,jaw,cobra):
+		var inside=G.new()
+		inside.oval(Vector3(.0,.0,-.122),Vector3(1.191,1.,.413),DARK,16)
+		throat=inside.finish(root)
+		return
 	var hide:=Color("22807b") if cobra else Color("52324b")
 	var light:=Color("72c9a3") if cobra else Color("975247")
 	var skin:=G.new()

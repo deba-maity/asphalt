@@ -1,6 +1,5 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
-uniform sampler2D landscape : source_color, filter_linear_mipmap, repeat_disable;
 uniform float ember = 0.;
 varying vec3 ray;
 void vertex() {
@@ -8,11 +7,16 @@ void vertex() {
 }
 void fragment() {
 	vec3 d=normalize(ray);
-	float lon=atan(d.x,-d.z)/6.283185+.5;
-	float x=1.-abs(fract(lon*1.65+.25)*2.-1.);
-	float y=.5-(asin(clamp(d.y,-1.,1.))-.165)/1.24;
-	vec3 plate=texture(landscape,vec2(x,clamp(y,.004,.996))).rgb;
-	vec3 sky=mix(plate*vec3(.46,.51,.673),vec3(.046,.046,.129),smoothstep(-.02,.64,-y));
+	// Architecture is geometry in the street set. Only the sky and the
+	// glow of distant fires belong on this sphere.
+	float band=smoothstep(-.08,.61,d.y);
+	vec3 sky=mix(vec3(.248,.237,.335),vec3(.037,.049,.126),band);
+	vec3 moon=normalize(vec3(-.48,.41,-.77));
+	float halo=max(0.,dot(moon,d));
+	sky+=vec3(.462,.58,.795)*(.32*pow(halo,71.)+smoothstep(.99912,.99938,halo));
+	vec2 p=d.xz/max(.17,d.y);
+	float clouds=.56*sin(1.92*p.x+2.82*p.y)+.38*sin(2.67*p.x-5.16*p.y)+.25*cos(7.71*p.y);
+	sky=mix(sky,vec3(.265,.254,.36),.41*smoothstep(.22,1.19,clouds)*smoothstep(.04,.21,d.y));
 	vec3 glow=vec3(.42,.155,.07)*(1.-smoothstep(-.19,.397,d.y));
 	ALBEDO=sky+glow*ember;
 }

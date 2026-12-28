@@ -195,7 +195,7 @@ func action(dt:float) -> void:
 	if good:return
 	ready=false
 	match mode:
-		"string":exchange()
+		"string":string_exchange()
 		"friends":protect()
 		"plate":seam()
 		"chariot","pursuit","second":vehicle()
@@ -278,7 +278,7 @@ func on_incoming(item:Dictionary) -> void:
 		count_turns+=1
 	elif mode=="plate":can_reply=true
 
-func exchange() -> void:
+func string_exchange() -> void:
 	focus=rival.origin
 	ready=can_reply or failures>=2 and volley
 	if ready:

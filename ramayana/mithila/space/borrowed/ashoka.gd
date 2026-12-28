@@ -87,6 +87,7 @@ func setup() -> void:
 		straw=leaf.finish(stage)
 	if mode in ["watch","close","dream"]:
 		guest=w.view.actors.kaikeyi
+		guest.studio_fit.assign(guest,"trijatalanka" if mode=="dream" else "groveguard")
 		guest.show()
 		guest.position=SPOT+Vector3(1.52,.0,1.479)
 		guest.rotation.y=-2.328

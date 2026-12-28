@@ -162,7 +162,7 @@ func setup() -> void:
 			wagon.build(stage,base,Color("862733"))
 			steering=false
 			for i in 4:
-				var soldier=VANARA.spawn(stage,["nila","mainda","nala","angada"][i])
+				var soldier=VANARA.spawn(stage,"pramathivanara" if i==0 else WHEELS[i].to_lower())
 				soldier.position=world(CHARIOT[i])
 				squad.append(soldier)
 			command=[0,3,1,2] if route!="bank" else [1,2,0,3]

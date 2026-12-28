@@ -20,10 +20,13 @@ func main() -> void:
 	d.profile.path="user://verification-dec24-routes.cfg"
 	d.profile.books={}
 	d.profile.quality=0
+	for arg:String in args:
+		if arg.begins_with("--difficulty="):d.profile.difficulty=clampi(int(arg.get_slice("=",1)),0,4)
 	d.show_menu()
 	await process_frame
 
 	for style in ["stick","tap","steady"]:
+		if style=="steady" and d.profile.difficulty==4:continue
 		d.route_data={"area":"weaponofbrahma","leg":50,"x":.0,"z":-12.,"choices":{"x_shield":"right" if style=="tap" else "left"}}
 		d.start_at("weaponofbrahma",true,0)
 		var passed:=false

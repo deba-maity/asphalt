@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
+#include "res://mithila/space/ensemble/flock.gdshaderinc"
 uniform bool evening;
 varying vec3 plumage;
 mat2 hinge(float t){
@@ -50,7 +51,21 @@ void vertex(){
 	}
 	VERTEX=p;
 	vec3 color=COLOR.rgb;
-	if(color.b>.26)color=mix(color,vec3(.97,.946,.901),INSTANCE_CUSTOM.a);
+	float ivory=smoothstep(.43,.92,INSTANCE_CUSTOM.a);
+	if(section<.5){
+		color=mix(SLATE_BACK,IVORY_BACK,ivory);
+		float hackles=smoothstep(.121,.182,VERTEX.y)*smoothstep(-.012,.071,VERTEX.z);
+		float luster=.5+.5*sin(22.*n.x+53.*VERTEX.y+3.*n.z);
+		vec3 crop=mix(mix(SLATE_NECK,IVORY_NECK,ivory),mix(SLATE_IRIDESCENCE,IVORY_IRIDESCENCE,ivory),luster);
+		color=mix(color,crop,hackles);
+	}else if(section<1.5){
+		if(VERTEX.z>.162)color=mix(SLATE_BEAK,IVORY_BEAK,ivory);
+		else if(color.b>.26 && color.r<.95)color=mix(SLATE_WINGS,IVORY_WINGS,ivory);
+	}else if(section<2.5 || section>3.5){
+		float crease=1.-smoothstep(.005,.016,abs(abs(VERTEX.z+.084)-.025));
+		float bar=section<2.5?crease:(1.-color.b)*.72;
+		color=mix(mix(SLATE_WINGS,IVORY_WINGS,ivory),mix(SLATE_BAR,IVORY_BAR,ivory),bar);
+	}
 	float sun=max(.0,dot(normalize(MODEL_NORMAL_MATRIX*n),vec3(-.37,.772,.511)));
 	plumage=color*(vec3(.61,.64,.72)+sun*vec3(.55,.47,.32));
 	if(evening)plumage*=vec3(.67,.62,.63);

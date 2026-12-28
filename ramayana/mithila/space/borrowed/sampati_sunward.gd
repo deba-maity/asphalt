@@ -52,7 +52,7 @@ func setup() -> void:
 	for who in w.view.actors.values():who.hide()
 	for plane in w.view.shadow_planes.values():plane.hide()
 	sky.build(stage)
-	elder.build(sky.root)
+	elder.build(sky.root,"Sampati")
 	younger.build(sky.root)
 	younger.root.scale=Vector3.ONE*.753
 	elder.root.scale=Vector3.ONE*1.154
@@ -275,7 +275,7 @@ func cover(dt:float,axis:Vector2) -> void:
 			piece.visible=t>=.0
 			piece.position=spatial(born)+Vector3((.49+.097*(i%9))*(1. if i%2 else -1.)+.53*sin(3.741*t+i),-.381*t*t-.101*i,-t*(2.119+.134*i))
 			piece.rotation=Vector3(.643*t,1.73*t+i,1.93*t)
-		if age>=2.142:
+		if age>=w.director.audio.event_span(["Sampati","I watched him pass below my wings into the cool air."],2.142):
 			w.chosen.vi_shielded=true
 			finish()
 	own=spatial(position)

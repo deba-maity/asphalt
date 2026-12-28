@@ -46,7 +46,7 @@ func change(next:String,cut:=false) -> void:
 func say(speaker:String,words:String,span:=2.5) -> void:
 	label=speaker
 	caption=words
-	remaining=span
+	remaining=w.director.audio.event_line(speaker,words,span)
 
 func listen(actor,dt:float,at:Vector3,mood:="look") -> void:
 	var delta:Vector3=at-actor.position
@@ -74,7 +74,7 @@ func lens(eye:Vector3,at:Vector3,angle:float,dt:float) -> void:
 
 func stag(at:Vector3,angle:float,gold:=true) -> RefCounted:
 	var deer:=ANIMAL.new()
-	deer.build(w.props,stage,gold,1.086 if gold else .961)
+	deer.build(w.props,stage,gold,1.086 if gold else .961,"chital",gold)
 	deer.deer.position=at
 	deer.deer.rotation.y=angle
 	if gold:

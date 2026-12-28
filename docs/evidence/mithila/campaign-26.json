@@ -1,0 +1,198 @@
+{
+  "date": "2026-12-26",
+  "engine": "Godot 4.7.2",
+  "purpose": "Local free campaign review. Sita’s separate court study is excluded.",
+  "local_folder": "exports/Campaign-26-Dec",
+  "artifacts": {
+    "Windows/Ramayana.exe": {
+      "bytes": 531362840,
+      "sha256": "825e1b3846bbf8d825556598cc48b487415c2879460d2849bfd6df81ffe8e46b"
+    },
+    "Web/index.pck": {
+      "bytes": 434943320,
+      "sha256": "fd26ac56b0f60823570683c76b815cacf6ac27e4c24279d4dd9ad6065bb2260e"
+    },
+    "Android/Ramayana.apk": {
+      "bytes": 443965968,
+      "sha256": "66db8cef8cdecc42c8cf32a66748cf9c6ff0ddd55754f1257b60b258984d3bd5"
+    },
+    "Listening.html": {
+      "bytes": 2454517,
+      "sha256": "d03288fb8414a5cfb3f60fa9bf8f4c8afc361c43d2c2fa5cd34e4c391e7a2096"
+    },
+    "SHA256SUMS.txt": {
+      "bytes": 1215,
+      "sha256": "d30858db36e4b0be99fcb74214aa6e0813ff4cf356391f74eaa61e3dac213484"
+    }
+  },
+  "campaign": {
+    "method": "Guided Medium run in Hindi before the final voice edits. Many lines were advanced early. Checkpoints were restored with the final staged project.",
+    "chapter_detail": [
+      {
+        "chapter": 1,
+        "last_scene": "homeward",
+        "cumulative_locations": 13,
+        "checkpoint_restored": "ford"
+      },
+      {
+        "chapter": 2,
+        "last_scene": "nandigrama",
+        "cumulative_locations": 29,
+        "checkpoint_restored": "ayodhya"
+      },
+      {
+        "chapter": 3,
+        "last_scene": "homefire",
+        "cumulative_locations": 41,
+        "checkpoint_restored": "atri"
+      },
+      {
+        "chapter": 4,
+        "last_scene": "kingofbirds",
+        "cumulative_locations": 49,
+        "checkpoint_restored": "glint"
+      },
+      {
+        "chapter": 5,
+        "last_scene": "rainsend",
+        "cumulative_locations": 58,
+        "checkpoint_restored": "longarms"
+      },
+      {
+        "chapter": 6,
+        "last_scene": "landfall",
+        "cumulative_locations": 69,
+        "checkpoint_restored": "southern"
+      },
+      {
+        "chapter": 7,
+        "last_scene": "heranswer",
+        "cumulative_locations": 84,
+        "checkpoint_restored": "citygate"
+      },
+      {
+        "chapter": 8,
+        "last_scene": "lastterms",
+        "cumulative_locations": 96,
+        "checkpoint_restored": "southmarch"
+      },
+      {
+        "chapter": 9,
+        "last_scene": "twobrothers",
+        "cumulative_locations": 120,
+        "checkpoint_restored": "fourfronts"
+      },
+      {
+        "chapter": 10,
+        "last_scene": "abhisheka",
+        "cumulative_locations": 155,
+        "checkpoint_restored": "swordroad"
+      }
+    ],
+    "phases": 1973,
+    "distinct_cues_observed": 1593,
+    "english_fallback_detected": false,
+    "unmatched_field_or_event_observed": false,
+    "peak_static_mib": 746,
+    "graphics_memory_included": false,
+    "diagnostics": [
+      "OBSERVE Jatayu's shadow missed someone"
+    ],
+    "completed_save": {
+      "unchanged": true,
+      "replay_entrances": 531,
+      "launched": [
+        "refusal_answer",
+        "giant_wake",
+        "giant_rally",
+        "kings_last",
+        "homecoming_crown"
+      ]
+    }
+  },
+  "combat": {
+    "difficulty_order": [
+      "Very Easy",
+      "Easy",
+      "Medium",
+      "Hard",
+      "Pro"
+    ],
+    "scripted_final_defence_successful_shots": [
+      6,
+      6,
+      6,
+      8,
+      10
+    ],
+    "switched_at_target_3": true,
+    "kumbhakarna_ankle_metres": 2.045,
+    "kumbhakarna_modes_completed": 5
+  },
+  "final_checks": {
+    "gameplay_scripts": 522,
+    "godot_streams": {
+      "en": 2242,
+      "hi": 2242
+    },
+    "archived_procession_lines_excluded_per_language": 56,
+    "hindi_story_takes_revised": 141,
+    "voice_packs_per_build": 13,
+    "voice_indexes_per_build": 13,
+    "individual_english_ogg_resources_per_build": 546,
+    "byte_match": "All three packages matched the staged 13 voice banks, 24 dialogue and index files, and 546 individual imported English recordings.",
+    "performance": "55 opening mouth samples per language, coronation playback, 18 event launches, false and true tracking clues, uninterrupted bridge lines.",
+    "listening_review": {
+      "chapters": 10,
+      "clips": 60,
+      "method": "Offline Edge. Checked every embedded audio hash, signal and duration. Exercised replay, language switch, notes download and seven viewport widths."
+    },
+    "windows": "Headless title launch of the exported application.",
+    "web": {
+      "method": "Chromium loopback, 1280 by 720. Tested initial Hindi, settings, save and Web Audio. These are short samples on this machine.",
+      "opening_dialogue_peak": 0.42230224609375,
+      "samples": {
+        "ford": {
+          "loadingMs": 19648,
+          "transitionMs": 20127,
+          "frames": 77,
+          "elapsed_ms": 2556,
+          "fps": 30.1,
+          "calls": 167,
+          "primitives": 665274,
+          "static_MiB": null
+        },
+        "chitrakuta": {
+          "loadingMs": 11097,
+          "transitionMs": 11227,
+          "frames": 74,
+          "elapsed_ms": 2468,
+          "fps": 30,
+          "calls": 171,
+          "primitives": 918829,
+          "static_MiB": null
+        }
+      },
+      "streamed_files": 2932,
+      "streamed_packs": 65,
+      "title_transfer_bytes": 14564651
+    },
+    "android": {
+      "api": 34,
+      "physical_device": false,
+      "audio_muted": true,
+      "abi": "ARM64 on x86_64 via translation",
+      "test_signed": true,
+      "launcher_to_title_seconds": 9.41
+    },
+    "speech_resources_per_build": 583
+  },
+  "remaining": [
+    "Physical phone and controller",
+    "Human balance on Very Easy and Pro",
+    "Fluent Hindi listening and acting review",
+    "Cold shader preparation and sustained frame pacing",
+    "Character approval before rollout",
+    "Payment after the cast"
+  ]
+}

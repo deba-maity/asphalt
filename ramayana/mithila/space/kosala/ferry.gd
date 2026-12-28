@@ -148,7 +148,7 @@ func passengers(dt:float) -> void:
 	var sita=w.view.actors[lady]
 	sita.global_position=seat.to_global(Vector3(.0,.017,.129))
 	sita.rotation.y=craft.rotation.y
-	var data:Dictionary=w.director.audio.performances.get(w.lines[w.line][2],{}) if praying else {}
+	var data:Dictionary=w.director.audio.take(w.lines[w.line][2]) if praying else {}
 	var speech_time:float=w.director.audio.dialogue_seconds(w.line_clock) if praying else w.line_clock
 	var focus:=seat.to_global(Vector3(1.44,.453,.93))
 	if praying:focus=seat.to_global(Vector3(.167,.448,1.56))

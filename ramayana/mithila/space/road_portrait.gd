@@ -71,7 +71,7 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 		eyes.set_shader_parameter("corneal_centre",centre)
 		eyes.set_shader_parameter("neck_tone",neck)
 		eyes.set_shader_parameter("eye_radius_scale",.971 if younger else .979)
-		eyes.set_shader_parameter("sculpted",true)
+		eyes.set_shader_parameter("sculpted",false)
 		eyes.set_shader_parameter("archer",2 if younger else 1)
 		var bone:=Vector4(-.027,.039,-.0015,.0017) if younger else Vector4(.027,.045,-.0005,.00213)
 		eyes.set_shader_parameter("face_shape",bone)

@@ -81,6 +81,7 @@ func create(stage:Node3D,p:Vector3) -> void:
 			digit.rod(c,c+Vector3(.117*side,.103,-.048),.074,.01,LIGHT)
 			fingers.append(digit.finish(root,Vector3((-.25 if j<4 else .197)*side,.0,(j-2)*.197)))
 		grips.append(fingers)
+	preload("res://mithila/space/ensemble/companions.gd").kabandha(self)
 
 func link(mesh:Node3D,start:Vector3,to:Vector3) -> void:
 	var delta:=to-start

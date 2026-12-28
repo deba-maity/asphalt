@@ -82,25 +82,78 @@ func setup() -> void:
 		visitor=standing.pilot
 		attire.fit(visitor,"vibhishana")
 
+const ESCORT_ASSETS=preload("res://mithila/space/assets.gd")
+const ESCORT_ROLE=preload("res://mithila/space/performer.gd")
+var spears:Array[Node3D]=[]
+
+
+func travelling_dress(person,i:int) -> void:
+	var sash:Vector3=[Vector3(.168,.291,.187),Vector3(.357,.068,.113),Vector3(.101,.166,.307),Vector3(.348,.199,.057)][i]
+	var dhoti:Vector3=[Vector3(.417,.124,.071),Vector3(.119,.192,.174),Vector3(.098,.287,.167),Vector3(.237,.096,.28)][i]
+	var grey:float=[.196,.42,.07,.12][i]
+	var outline:Vector4=[Vector4(-.028,.043,.005,.0),Vector4(.04,.068,.0,.01),Vector4(.023,-.044,.005,.004),Vector4(-.042,.014,.0,.003)][i]
+	for mat:ShaderMaterial in [person.facial_hair.fibre,person.portrait.material_override]:
+		mat.set_shader_parameter("face_shape",outline)
+		mat.set_shader_parameter("expression_lines",Vector4(.22+.69*grey,.0,-.005,.0))
+	person.facial_hair.fibre.set_shader_parameter("grey",grey)
+	person.facial_hair.fibre.set_shader_parameter("beard_cut",[Vector3(-.01,.041,-.016),Vector3(.041,-.097,.136),Vector3(.0,-.291,-.14),Vector3(.0,.07,-.023)][i])
+	for cloth:ShaderMaterial in person.shadows.fabrics:
+		if cloth.shader and cloth.shader.resource_path.ends_with("brocade.gdshader"):
+			cloth.set_shader_parameter("procession",false)
+			cloth.set_shader_parameter("silk_colour",sash)
+			cloth.set_shader_parameter("border_colour",Vector3(.937,.496,.175))
+			cloth.set_shader_parameter("dye",dhoti)
+
 func figure_group() -> void:
+	# The four travelling companions carry their identities into the camp.
+	var closet:={}
+	var costume:String=ESCORT_ASSETS.costume("ketu")
+	for path in ESCORT_ASSETS.files("ketu",costume)+[ESCORT_ASSETS.DIALOGUE,ESCORT_ASSETS.MOTION]:
+		closet[path]=load(path)
 	for i in 4:
+		var companion:=ESCORT_ROLE.new()
+		stage.add_child(companion)
+		companion.name="Escort_"+str(i+1)
+		companion.dialogue=w.director.audio
+		companion.speaking_as="attendant"+str(i)
+		companion.assemble("ketu",costume,closet,false)
+		w.view.pigments.finish_tree(companion,"ketu")
+		travelling_dress(companion,i)
+		companion.scale*=float([.978,1.033,.94,1.012][i])
+		companion.rotation.y=PI
+		waiting.append(companion)
 		var g:=G.new()
-		var side:=(-1. if i<2 else 1.)
-		g.oval(Vector3(0,1.03,0),Vector3(.311,.492,.171),Color("29555a"),8)
-		g.oval(Vector3(0,1.631,0),Vector3(.177,.247,.157),Color("99633d"),8)
-		g.rod(Vector3(0,1.737,0),Vector3(0,1.914,0),.183,.087,Color("dcad6c"),9)
-		g.rod(Vector3(0,.394,0),Vector3(0,.941,0),.324,.163,Color("f1d798"),8)
-		for dir:float in [-1.,1.]:
-			g.rod(Vector3(.126*dir,.671,0),Vector3(.152*dir,.071,.101),.098,.069,Color("9b603b"))
-			g.rod(Vector3(.198*dir,1.351,0),Vector3(.437*dir,.914,-.201),.119,.071,Color("955738"))
-		g.rod(Vector3(side*.424,.042,.0),Vector3(side*.436,2.044,-.31),.019,.024,Color("c78d59"),7)
-		g.rod(Vector3(side*.436,2.044,-.31),Vector3(side*.437,2.311,-.412),.066,.003,Color("f6e8cd"),6)
-		var form:=g.finish(stage)
-		waiting.append(form)
+		var shaft:=Color("714025")
+		var brass:=Color("e6ac53")
+		g.rod(Vector3.ZERO,Vector3.UP*1.909,.022,.017,shaft,10)
+		for h:float in [.034,.879,1.298,1.672,1.836,1.882]:
+			g.rod(Vector3.UP*h,Vector3.UP*(h+.029),.028,.027,brass,10)
+		g.oval(Vector3.UP*1.917,Vector3(.053,.062,.053),brass,10)
+		var jewel:=Vector3.UP*1.987
+		g.rod(jewel-Vector3.UP*.066,jewel,.021,.076,brass,6)
+		g.rod(jewel,jewel+Vector3.UP*.233,.076,.002,Color("ffe9b7"),6)
+		spears.append(g.finish(stage))
 	var silk:=G.new()
 	silk.rod(Vector3.ZERO,Vector3.UP*2.047,.024,.018,Color("c38854"),6)
 	silk.section(Vector3.UP*2.037,Vector3(1.191,1.862,.067),Vector3(.937,1.524,.211),Vector3.UP*1.391,Color("20857d"),Color("135d68"))
 	beacon=silk.finish(stage)
+
+
+func poise(i:int,dt:float,look:Vector3,marching:=false) -> void:
+	var attendant=waiting[i]
+	var reach:Vector3=look-attendant.position
+	var yaw:=atan2(reach.x,reach.z)
+	attendant.rotation.y=lerp_angle(attendant.rotation.y,yaw,1.-exp(-5.7*dt))
+	var moment:=elapsed+.437*i
+	var clip:String=attendant.pace_clip if marching else attendant.rest_clip
+	attendant.acting(clip,dt,moment,w.clock,{},.0,"look",look,true)
+	var spear:=spears[i]
+	var side:=1. if i<2 else -1.
+	var right:Vector3=attendant.global_basis.x.normalized()
+	var ahead:Vector3=attendant.global_basis.z.normalized()
+	var grip:Vector3=attendant.to_global(Vector3(.384*side,1.137+.028*sin(moment*2.7),.263))
+	hands.touch(attendant,side>0.,grip,-side*right,ahead,1.,.91)
+	spear.global_position=hands.slot(attendant,side>0.).position-Vector3.UP*1.066
 
 func entered() -> void:
 	super.entered()
@@ -137,6 +190,7 @@ func watch(dt:float) -> void:
 	for i in waiting.size():
 		var side:=(-1. if i<2 else 1.)
 		waiting[i].position=base+Vector3(side*(1.183+.978*(i%2)),3.026+.19*sin(i+elapsed*1.482),4.777+.873*(i%2))
+		poise(i,dt,base+Vector3(.0,1.81,-.38))
 	beacon.position=waiting[3].position+Vector3(.394,.824,.0)
 	beacon.rotation.y=.164*cos(elapsed*2.13)
 	visitor.position.y=3.168+.151*sin(elapsed*1.641)

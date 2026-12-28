@@ -3,6 +3,7 @@ extends "res://mithila/space/borrowed/kings.gd"
 # Rama only has one arrow. Breaking concentration lets the player draw
 # again. The weapon itself never leaves the string on an unsafe line.
 const SETTLE:=.29
+const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
 var hand:=Vector2.ZERO
 var movement:=Vector2.ZERO
 var held:=.0
@@ -37,10 +38,12 @@ func tick(dt:float,axis:Vector2) -> void:
 		hand=hand.limit_length(2.46)
 	if drawn:
 		held+=dt
+		if CHALLENGE.guided(w):patient=true
 		if patient:hand=hand.move_toward(Vector2.ZERO,dt*1.62)
 		var drift:=.034 if patient else .124
+		if CHALLENGE.pro(w):drift=.14
 		movement=Vector2(sin(held*1.64)*.71,cos(held*2.22))*drift
-		var radius:=clampf(.246*float(w.director.profile.aim_assist),.204,.359)
+		var radius:=clampf(.246*float(w.director.profile.aim_assist),.204,.359)*CHALLENGE.target(w)
 		gap=(hand+movement).length()
 		if held>=1.12 and gap<=radius:settled=minf(SETTLE,settled+dt)
 		else:settled=.0
@@ -63,6 +66,7 @@ func framing(dt:float) -> void:
 func decide() -> void:
 	if not drawn:
 		drawn=true
+		change_line()
 		return
 	if settled<SETTLE:
 		if easing<=.0:
@@ -74,15 +78,16 @@ func decide() -> void:
 	directed=true
 	w.tasks.freeze=true
 	w.tasks.release()
-	change_line()
+	# Release advances the pose clock. Preserve the remaining speech time.
 	line_age=2.814
+	duration=maxf(float(rows[0][3]),line_age+duration-held)
 	lock=.88
 	cut=true
 
 func alternate() -> void:
 	if directed or lock>.0:return
 	if not drawn:decide()
-	patient=true
+	patient=not CHALLENGE.pro(w)
 	easing=.0
 
 func point(p:Vector2) -> void:
@@ -107,7 +112,7 @@ func prompt() -> String:
 	return "Release" if drawn else "Draw"
 
 func secondary() -> String:
-	return "" if directed or patient else "Steady aim"
+	return "" if directed or patient or CHALLENGE.pro(w) else "Steady aim"
 
 func advice() -> String:
 	if directed:return ""
@@ -121,7 +126,7 @@ func draw(g) -> void:
 	if directed:
 		super.draw(g)
 		return
-	if drawn and held<2.8:g.speech(rows[0][0],rows[0][1])
+	if drawn and held<duration:g.speech(actor,words)
 	var centre:Vector2=g.projected(aim)
 	var cursor:Vector2=g.projected(marker)
 	var size:float=clampf(g.size.y/720.,.88,1.43)

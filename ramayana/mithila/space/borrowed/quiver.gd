@@ -3,6 +3,7 @@ extends RefCounted
 # The same draw, loose, bow grip and gravity as the ford. The caller supplies
 # target positions and resolves hits against their position on arrival.
 const ARROW=preload("res://scripts/arrow.gd")
+const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
 var w
 var bow
 var hero
@@ -15,6 +16,7 @@ var extra:Node3D
 var flights:=[]
 var hits:=[]
 var target:=Vector3.ZERO
+var target_acceleration:=Vector3.ZERO
 var contact:=Vector2.ZERO
 var near:=false
 var focus_mode:=true
@@ -79,7 +81,9 @@ func update(dt:float,axis:Vector2,position:Vector3,radius:=.078) -> void:
 	target=position
 	if w.view.camera.is_position_behind(position):target=hero.position+Vector3(.0,1.3,-8.)
 	contact=cursor(target)
-	if axis.length()>.194:
+	if CHALLENGE.guided(w):
+		aim=contact
+	elif axis.length()>.194:
 		focus_mode=false
 		aim_hold=.373
 		aim=(aim+axis*dt*Vector2(.49,.756)).clamp(Vector2(.012,.089),Vector2(.989,.911))
@@ -87,7 +91,7 @@ func update(dt:float,axis:Vector2,position:Vector3,radius:=.078) -> void:
 		aim=aim.move_toward(contact,dt*2.113) if dt>0. else contact
 	elif aim_hold<=.0 and ((aim-contact)*w.size).length()<w.size.y*.11:
 		aim=aim.move_toward(contact,dt*.404)
-	threshold=radius*clampf(w.director.profile.aim_assist,.54,1.639)
+	threshold=radius*clampf(w.director.profile.aim_assist,.54,1.639)*CHALLENGE.target(w)
 	near=((aim-contact)*w.size).length()<w.size.y*threshold
 	bow.marks.assign([target])
 	bow.aim=aim
@@ -98,7 +102,7 @@ func update(dt:float,axis:Vector2,position:Vector3,radius:=.078) -> void:
 	reach=hero.position.distance_to(target)
 	if not lifting and recoil<.0:focus_mode=true
 
-func loose(id:int,velocity:=Vector3.ZERO,adjust:=Vector3.ZERO) -> bool:
+func loose(id:int,velocity:=Vector3.ZERO,adjust:=Vector3.ZERO,trajectory:=Callable()) -> bool:
 	if not ready():return false
 	bow.aim=aim
 	bow.release_time=.0
@@ -109,9 +113,31 @@ func loose(id:int,velocity:=Vector3.ZERO,adjust:=Vector3.ZERO) -> bool:
 	var dest:Vector3=target if near else bow.aim_on_plane(target.z)
 	if near:
 		dest+=adjust
-		var predicted:=dest
-		for i in 3:predicted=dest+velocity*minf(.92,start.distance_to(predicted)/bow.SPEED)
-		dest=predicted
+		if trajectory.is_valid():
+			# Some projectiles launch during our arrow's flight. Predict once,
+			# using the same path and clock as the incoming projectile.
+			var lo:=.0
+			var hi:=1.65
+			for i in 13:
+				var seconds:=(lo+hi)*.5
+				if bow.solve(trajectory.call(seconds))>seconds:lo=seconds
+				else:hi=seconds
+			dest=trajectory.call(hi)
+		elif target_acceleration.is_zero_approx():
+			var predicted:=dest
+			for i in 3:predicted=dest+velocity*minf(.92,start.distance_to(predicted)/bow.SPEED)
+			dest=predicted
+		else:
+			# Intercept a falling boulder at the time both projectiles reach
+			# the same point. A constant-velocity lead misses fast throws.
+			var low:=.0
+			var high:=1.65
+			for i in 13:
+				var t:=(low+high)*.5
+				var future:=dest+velocity*t+target_acceleration*(.5*t*t)
+				if bow.solve(future)>t:low=t
+				else:high=t
+			dest+=velocity*high+target_acceleration*(.5*high*high)
 	travel_time=bow.solve(dest)
 	var shaft=ARROW.new()
 	extra.add_child(shaft)
@@ -128,7 +154,8 @@ func step(dt:float) -> void:
 	hits.clear()
 	for i in range(flights.size()-1,-1,-1):
 		var flight:Dictionary=flights[i]
-		var t:float=minf(float(flight.span),float(flight.t)+dt)
+		var previous:=float(flight.t)
+		var t:float=minf(float(flight.span),previous+dt)
 		var origin:Vector3=flight.from
 		var v:Vector3=flight.v
 		var tangent:Vector3=(v+bow.GRAVITY*t).normalized()
@@ -136,6 +163,7 @@ func step(dt:float) -> void:
 		flight.object.align_from(pos-tangent*ARROW.LENGTH,tangent)
 		flight.t=t
 		if t>=flight.span:
+			flight.overshoot=dt-(t-previous)
 			hits.append(flight)
 			flight.object.queue_free()
 			flights.remove_at(i)

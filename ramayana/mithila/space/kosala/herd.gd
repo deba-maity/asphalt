@@ -157,6 +157,12 @@ func setup_batches() -> void:
 		var group:=batch(label,members[0].mesh,coat,members.size(),true)
 		for i in members.size():group.set_instance_color(i,members[i].get_meta("tint"))
 		batches[label]=group
+	var ornament=preload("res://mithila/space/ensemble/companions.gd")
+	var bell=ornament.jewel("Cow")
+	var calf_bell=ornament.jewel("Calf")
+	if bell and calf_bell:
+		batches["Bells"]=batch("Bells",bell,ornament.finish(),body_list["cow_body"].size()-2)
+		batches["SmallBells"]=batch("SmallBells",calf_bell,ornament.finish(),2)
 	var shade:=ShaderMaterial.new()
 	shade.shader=preload("res://mithila/space/kosala/groundshade.gdshader")
 	var ellipse:=PlaneMesh.new()
@@ -168,6 +174,16 @@ func display() -> void:
 		var members:Array=body_list[label]
 		var group:MultiMesh=batches[label]
 		for i in members.size():group.set_instance_transform(i,members[i].global_transform)
+	if batches.has("Bells"):
+		var bells:MultiMesh=batches["Bells"]
+		var cattle:Array=body_list["cow_body"]
+		var calves:MultiMesh=batches["SmallBells"]
+		var young:=0
+		for i in cattle.size():
+			if i==3 or i==5:
+				calves.set_instance_transform(young,cattle[i].global_transform)
+				young+=1
+			else:bells.set_instance_transform(i-young,cattle[i].global_transform)
 	var j:=0
 	for beast:Cow in herd+distant:
 		var t:=beast.base.transform

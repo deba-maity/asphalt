@@ -64,7 +64,7 @@ func create(walk,kind:String,point:Vector3) -> void:
 	if kind in MASS:
 		army=preload("res://mithila/space/dandaka/formation.gd").new()
 		var count:=7 if kind=="fourteen" else 6 if kind=="captains" else 15
-		army.form(w,stage,count,2 if count<10 else 7)
+		army.form(w,stage,count,2 if count<10 else 7,"captains" if kind=="captains" else "ChariotGuard")
 	if kind=="spear":tool=weapon(kind)
 	if kind=="tree":
 		sala=preload("res://mithila/space/dandaka/sala.gd").new()
@@ -74,6 +74,7 @@ func create(walk,kind:String,point:Vector3) -> void:
 			var person=w.view.actors[id]
 			secondary(id,person)
 			defenders.append(person)
+			if kind=="commanders":person.studio_fit.assign(person,{"pilot":"mahakapala","warden":"sthulaksha","ferryman":"pramathi"}[id])
 			var hand:=preload("res://mithila/space/dandaka/combatant.gd").new()
 			hand.build(w,person,["trident","sword","axe"][fighters.size()] if kind=="commanders" else "bow",stage)
 			fighters.append(hand)
@@ -239,4 +240,6 @@ func release_grip(f:float,age:float) -> void:
 func clear() -> void:
 	w.props.hands.restore()
 	for fighter in fighters:fighter.clear()
+	if mode=="commanders" and defenders.size()==3 and is_instance_valid(defenders[1]):
+		defenders[1].studio_fit.assign(defenders[1],"khara")
 	stage.queue_free()

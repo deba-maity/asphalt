@@ -57,6 +57,7 @@ func setup() -> void:
 		"agastya","sun":
 			gather("rama",Vector3(.831,.0,.269))
 			gather("vasishtha",Vector3(-.837,.0,-.421))
+			standing.vasishtha.studio_fit.assign(standing.vasishtha,"agastya")
 			sign_kit.bowl(stage,base+Vector3(.231,.0,-1.31))
 			var fig:MeshInstance3D=w.props.part("shyama",stage,base+Vector3(-3.118,.0,-2.737),.533,false)
 			fig.scale=Vector3.ONE*1.481
@@ -101,6 +102,7 @@ func setup() -> void:
 func empire(p:Vector3,yaw:float) -> void:
 	gather("warden",p)
 	gather("sumantra",p+Vector3(.721,.0,.226))
+	standing.sumantra.studio_fit.assign(standing.sumantra,"lankadriver")
 	king.build(standing.warden)
 	wagon=base+p
 	theirs.hitch(w,wagon,yaw,false,false)
@@ -108,6 +110,7 @@ func empire(p:Vector3,yaw:float) -> void:
 func heaven(p:Vector3,yaw:float) -> void:
 	if mode!="gift":gather("rama",p)
 	gather("prince",p-Vector3(.721,.0,.224))
+	standing.prince.studio_fit.assign(standing.prince,"matali")
 	air=base+p
 	our.hitch(w,air,yaw,true,false)
 

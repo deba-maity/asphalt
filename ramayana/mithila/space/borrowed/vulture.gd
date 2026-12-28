@@ -12,7 +12,15 @@ var jaw:Node3D
 var legs:Node3D
 var wings:Array[MeshInstance3D]=[]
 
-func build(parent:Node3D) -> Node3D:
+var audio
+var role:="Jatayu"
+
+func opening(fallback:float) -> float:
+	return audio.jaw_opening(role,fallback) if is_instance_valid(audio) else fallback
+
+func build(parent:Node3D,identity:="Jatayu") -> Node3D:
+	role=identity
+	if parent.is_inside_tree():audio=parent.get_tree().get_first_node_in_group("campaign_audio")
 	root=Node3D.new()
 	parent.add_child(root)
 	body=load(MODEL).instantiate()
@@ -29,6 +37,7 @@ func build(parent:Node3D) -> Node3D:
 			"Talons":legs=part
 			"West","East":wings.append(part)
 			"Perch":part.hide()
+	preload("res://mithila/space/ensemble/companions.gd").raptor(body,role)
 	return root
 
 func eye_position() -> Vector3:
@@ -42,7 +51,7 @@ func flight(age:float,beat:float,effort:float,turn:float,look:Vector3,fold:=.0) 
 	head.rotation.x=.137-clampf(direction.y,-.32,.46)
 	neck.rotation=Vector3(.31+.055*cos(beat),.133*turn,.0)
 	legs.rotation.x=1.324-.938*fold
-	jaw.rotation.x=.026+.02*cos(age*3.7)
+	jaw.rotation.x=.012+.302*opening(.06+.051*cos(age*3.7))
 	for wing in wings:
 		var side:=signf(wing.position.x)
 		var stroke:=.094+sin(beat)*.687*effort+.053*cos(age*3.163)
@@ -55,7 +64,7 @@ func flight(age:float,beat:float,effort:float,turn:float,look:Vector3,fold:=.0) 
 func testimony(age:float,speaking:bool,still:=false) -> void:
 	var energy:=.0 if still else 1.
 	var inhale:=energy*sin(age*2.342)
-	var strain:=energy*absf(sin(11.24*age)*.73+.27*sin(16.32*age)) if speaking else .0
+	var strain:=energy*opening(absf(sin(11.24*age)*.73+.27*sin(16.32*age)) if speaking else .0)
 	body.position=Vector3(.0,.463+.011*inhale,.0)
 	body.rotation=Vector3(.113,.0,-.296)
 	legs.rotation.x=1.07

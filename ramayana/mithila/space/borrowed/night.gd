@@ -24,6 +24,9 @@ static func snake(parent:Node3D) -> Node3D:
 		var p:=Vector3(.318*sin(angle),.174+.138*cos(angle),-.312+.962*j/66.)
 		if j:body.rod(last,p,.029,.027,lines if j%5==0 else dark,6)
 		last=p
+	if preload("res://mithila/space/ensemble/companions.gd").snake(root,last):
+		body.finish(root)
+		return root
 	var raised:=last+Vector3(.191,.251,.214)
 	body.rod(last,raised,.027,.037,dark,6)
 	body.oval(raised,Vector3(.085,.094,.041),dark,8)
@@ -71,6 +74,7 @@ func setup() -> void:
 			else:
 				gather("sita",Vector3(-1.247,4.541,-3.489))
 				gather("kaikeyi",Vector3(.734,4.541,-3.828))
+				standing.kaikeyi.studio_fit.assign(standing.kaikeyi,"trijatalanka")
 				plane=load("res://actors/panchavati-chariot.glb").instantiate()
 				stage.add_child(plane)
 				plane.position=base+Vector3(-.23,4.541,-3.721)
@@ -86,7 +90,7 @@ func setup() -> void:
 			guests.append(clothing)
 
 func garuda() -> void:
-	eagle.build(stage)
+	eagle.build(stage,"Garuda")
 	eagle.root.scale=Vector3.ONE*1.686
 	eagle.root.position=base+Vector3(-1.,5.416,-7.281)
 	var crown:=G.new()

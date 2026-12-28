@@ -20,6 +20,13 @@ func dress(id:String,world,props) -> void:
 	var costume:={"guha":"viradha" if props.w.area=="viradha" else "trishira" if props.w.area=="trishira" else "dushana",
 		"warden":"khara","kaikeyi":"shurpanakha","vasishtha":"agastya","ferryman":"axe"}
 	if props.w.area=="janasthana":costume.pilot="trident"
+	if props.w.area in ["atri","viradha","dandaka","janasthana","trishira","khara","lances","torrent","homefire","ascent","sage","agastya","sharabhanga","sutikshna","panchavati"]:
+		var names:={"mother":"anasuya","potter":"mala","bharadvaja":"sutikshna","valmiki":"atri" if props.w.area=="atri" else "sharabhanga","prince":"tumburu" if props.w.area=="viradha" else "prince","guha":costume.guha,"warden":"khara","kaikeyi":"shurpanakha","vasishtha":"agastya"}
+		if props.w.area in ["dandaka","torrent"]:names.pilot="venu"
+		if props.w.area=="janasthana":
+			names.pilot="mahakapala"
+			names.ferryman="pramathi"
+		if names.has(id):who.studio_fit.assign(who,names[id])
 	preload("res://mithila/space/dandaka/forest_costumes.gd").identity(who,id,costume.get(id,""),props)
 	if id in costume:preload("res://mithila/space/dandaka/harness.gd").new().fit(who,costume[id],props)
 	var battle:bool=props.w.area in ["viradha","janasthana","trishira","khara","lances"]

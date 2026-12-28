@@ -215,15 +215,16 @@ func exchange(hint:String,baseline:float,width:float) -> void:
 		centred(hint,Rect2(hint_rect.position+Vector2(12.,(height-rows)*.5),Vector2(gap-24.,rows)),px)
 		bottom=hint_rect.position.y-14.
 	if walk.text_time<=.0:return
-	var pixels:=29 if large else 24 if walk.touch else 22
+	if not walk.director.profile.captions and walk.director.audio.field_lines.has(walk.caption):return
+	var pixels:=30 if large else 26 if walk.touch else 24
+	var spoken:=INKWORK.subtitle(walk.speaker,walk.caption)
 	var line_width:=minf(835.,size.x-448.)
-	var tot:=lines_high(walk.caption,line_width-28.,pixels)
-	var bar:=41. if large else 34.
-	var top:=bottom-tot-bar-9.
+	spoken=INKWORK.balance(spoken,line_width-28.,pixels)
+	var tot:=lines_high(spoken,line_width-28.,pixels)
+	var top:=bottom-tot-16.
 	dialogue_rect=Rect2((size.x-line_width)*.5,top,line_width,bottom-top)
-	draw_rect(dialogue_rect,dark)
-	caption_line(walk.speaker.to_upper(),top+bar-9.,line_width-27.,16,GOLD)
-	centred(walk.caption,Rect2(dialogue_rect.position+Vector2(14.,bar),Vector2(line_width-28.,tot)),pixels)
+	INKWORK.wash(self,dialogue_rect.grow(8.),Color("06090cb8"),false,true)
+	centred(spoken,Rect2(dialogue_rect.position+Vector2(14.,8.),Vector2(line_width-28.,tot)),pixels)
 
 func caption_line(words:String,y:float,width:float,font_size:int,ink:Color) -> void:
 	if walk.director.profile.large_text:font_size=ceili(font_size*1.23)
@@ -330,7 +331,14 @@ func cues() -> void:
 		for side in [-1,1]:
 			var point:=Vector3(-4.22 if side<0 else 2.91,.64,69.8)
 			if unobstructed(point) and walk.hero.position.z>73.45:diamond(projected(point),10.,GOLD)
-	if walk.phase=="windup":
+	if walk.leg==0 and walk.phase in ["answer","flight"]:
+		# A ring at the tree teaches the landing cue with the sound muted.
+		if walk.phase=="answer" and b.age<b.HEAVE:
+			reticle(b.RIDGE+Vector3.UP*1.52,36.,GOLD,b.age/b.HEAVE)
+		else:
+			var t:=smoothstep(b.HEAVE,b.windup(),b.age) if walk.phase=="answer" else 1.
+			reticle(walk.place(walk.paths.SAPLING)+Vector3.UP*1.07,38.-t*15.,COPPER,t)
+	elif walk.phase=="windup":
 		var t:float=clampf(b.age/b.windup(),.0,1.)
 		reticle(walk.focus_at(),39.-t*15.,COPPER,t)
 	elif walk.phase=="flight" and walk.leg!=0:

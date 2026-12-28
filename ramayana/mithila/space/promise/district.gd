@@ -115,6 +115,10 @@ func prepare(cache: Dictionary) -> void:
 			mat.set_shader_parameter("painting",HILLS)
 			mat.set_shader_parameter("heavens",heavens)
 			mat.set_shader_parameter("wilderness",area=="ford")
+			view.hill_region=view.FOOTHILLS.region_for(area,layout)
+			if not view.hill_region.is_empty():
+				view.hills=view.FOOTHILLS.install(root,view.camera,view.quality,view.hill_region,minf(1.,view.pigments.sunset*1.59))
+				mat.set_shader_parameter("terrain",true)
 			horizon.material_override=mat
 			root.add_child(horizon)
 			continue
@@ -318,11 +322,14 @@ func floor_strip(a: float,b: float,mat: Material,h: float) -> MeshInstance3D:
 
 func character(id: String,cache: Dictionary,identity: String="",outfit: String="") -> void:
 	var person:=PERFORMER.new()
+	person.dialogue=view.director.audio
+	person.speaking_as=id
 	var role: String=id if identity.is_empty() else identity
 	var costume:=FILES.costume(role) if outfit.is_empty() else outfit
 	view.figure_root.add_child(person)
 	# An explicit identity borrows the body for a different cast.
 	person.assemble(role,costume,cache,identity.is_empty())
+	person.studio_fit.costume(person,area)
 	var f:=FILES.files(role,costume)
 	var custom: String={"dasharatha":"Elder","janaka":"Elder","malini":"Piper","ketu":"Drummer"}.get(id,"")
 	if custom!="":

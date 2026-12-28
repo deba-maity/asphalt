@@ -105,7 +105,7 @@ func setup() -> void:
 	king.build(ravana)
 	outfit.fit(matali,"aksha")
 	if mode=="wings":
-		bird.build(stage)
+		bird.build(stage,"")
 		bird.root.scale=Vector3.ONE*.941
 		var gold:=StandardMaterial3D.new()
 		gold.albedo_color=Color("e6ac3a")

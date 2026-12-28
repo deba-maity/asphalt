@@ -32,6 +32,7 @@ func build(p) -> Node3D:
 			"Talons":legs=part
 			"West","East":wings.append(part)
 	assert(neck and head and jaw and legs and wings.size()==2)
+	preload("res://mithila/space/ensemble/companions.gd").raptor(actor,"Jatayu")
 	return root
 
 func tick(w,dt:float) -> void:
@@ -42,7 +43,7 @@ func tick(w,dt:float) -> void:
 	var q:=absf(sin(12.4*t)*.76+.24*sin(21.1*t))
 	var strength:=.0 if not speaking else smoothstep(.0,.17,t)*(1.-smoothstep(w.line_time-.22,w.line_time,t))
 	nod=lerpf(nod,strength*(.035+.09*sin(5.72*t)),minf(1.,dt*7.4))
-	jaw.rotation.x=.013+.331*strength*q
+	jaw.rotation.x=.013+.331*w.director.audio.jaw_opening("Jatayu",strength*q)
 	head.rotation.y=.135*sin(1.93*age)+.141*cos(2.77*age)
 	head.rotation.x=.146+.068*sin(2.2*age)+nod
 	neck.rotation.x=.021*sin(1.92*age)+.59*nod

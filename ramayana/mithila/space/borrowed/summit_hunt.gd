@@ -104,7 +104,7 @@ func ledges() -> void:
 		shelves.append(stops)
 		for j in stops.size():
 			var top:Vector3=stops[j]
-			RANGE.shelf(g,top,1.567,top.y+5.524,RANGE.MOSS if key in FLASH else RANGE.ICE,i+j*8,key not in FLASH)
+			RANGE.shelf(g,top,1.567,top.y+(5.524 if key in FLASH else 21.),RANGE.MOSS if key in FLASH else RANGE.ICE,i+j*8,key not in FLASH)
 			var corner:=top+Vector3(.921 if j else -.921,.0,-.645)
 			if key in FLASH or not j:RANGE.pine(g,corner,1.17+.18*sin(1.176*i),key not in FLASH)
 			else:RANGE.herb(g,corner,1.267,(i/2)%4)
@@ -193,6 +193,7 @@ func lines(list:Array,after:String) -> void:
 	enter("words")
 
 func advance() -> void:
+	w.director.audio.finish_line()
 	line+=1
 	t=.0
 	if line<rows.size():return
@@ -387,7 +388,7 @@ func tick(dt:float,axis:Vector2) -> void:
 			held=true
 	match state:
 		"words":
-			if t>clampf(str(rows[line][1]).length()*.046+1.162,2.441,5.381):advance()
+			if t>w.director.audio.event_span(rows[line],clampf(str(rows[line][1]).length()*.046+1.162,2.441,5.381)):advance()
 		"ledge":wind=(.566 if route else 2.12 if not second else 2.71)*sin(t*2.372+current)
 		"jump":leap(dt,axis)
 		"edge","climb":

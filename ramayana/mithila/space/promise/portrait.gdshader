@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform bool lanka=false;
 render_mode unshaded, cull_back;
 #include "res://mithila/space/promise/dermis.gdshaderinc"
 #include "res://mithila/space/promise/reflection.gdshaderinc"
@@ -7,8 +8,13 @@ uniform sampler2D pigment : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform sampler2D visibility : filter_linear_mipmap, repeat_disable;
 
+uniform bool fine_nacre = false;
 uniform vec3 corneal_centre = vec3(.031,.090,.097);
 uniform float eye_radius_scale = 1.;
+uniform vec2 gaze5=vec2(.0);
+// Chest and neck skinning frames expressed in the head's local axes.
+uniform mat4 throat_pose=mat4(1.0);
+uniform mat4 chest_pose=mat4(1.0);
 uniform vec3 iris_tint = vec3(1.);
 uniform float maturity = .0;
 uniform bool videha = false;
@@ -17,6 +23,8 @@ uniform bool princess = false;
 uniform bool court_portrait = false;
 uniform vec3 collar_pigment = vec3(0.);
 #include "res://mithila/space/kosala/lineage.gdshaderinc"
+uniform sampler2D portrait_skin : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+varying vec3 anatomy;
 varying vec3 head_position;
 varying vec3 point;
 varying vec3 view_direction;
@@ -34,7 +42,91 @@ uniform highp float expression_factor = 1.0;
 
 #include "res://mithila/space/promise/videha_skin.gdshaderinc"
 
+
+
+// All distances below are millimetres in head space. The field also moves
+// the wet line, eyelid, iris and inner mouth after expression sampling.
+float form(vec2 p,vec2 centre,vec2 extent){
+    vec2 d=(p-centre)/extent;
+    return exp(-dot(d,d));
+}
+vec3 janaki_form(vec3 q){
+    vec3 a=q*1000.;
+    vec2 p=vec2(abs(a.x),a.y);
+    float s=sign(a.x)*smoothstep(0.,12.,p.x);
+    float front=smoothstep(22.,84.,a.z)*smoothstep(-15.,7.,p.y);
+    float jaw=form(p,vec2(48.,30.),vec2(28.,27.));
+    float chin=form(p,vec2(7.,4.),vec2(29.,18.));
+    float temple=form(p,vec2(55.,76.),vec2(24.,23.));
+    float cheeks=form(p,vec2(38.,57.),vec2(29.,28.));
+    float bed=form(p,vec2(31.,94.),vec2(28.,17.));
+    float brow=form(p,vec2(35.,115.),vec2(22.,10.));
+    float point25=form(p,vec2(3.,63.),vec2(16.,19.));
+    float bridge=form(p,vec2(1.,80.),vec2(10.,22.));
+    float nostril=form(p,vec2(14.,60.),vec2(9.,12.));
+    float lips=form(p,vec2(5.,34.),vec2(34.,16.));
+    float corner=form(p,vec2(25.,36.),vec2(11.,11.));
+    float bone=smoothstep(81.,107.,a.z);
+    float cheekbone=form(p,vec2(37.,72.),vec2(21.,16.));
+    vec3 change=vec3(0.);
+    change.x=s*(2.237*jaw+3.244*chin+.68*temple+2.318*cheeks);
+    change.y=3.61*chin-1.067*jaw+.534*cheeks;
+    change.z=-3.509*chin-1.079*jaw+1.44*cheekbone+.773*cheeks;
+    change.x+=s*(-.183-.013*(p.x-31.))*bed;
+    change.y+=(-1.079-.014*(p.y-94.)+.058*(p.x-31.))*bed;
+    // Round the inner lower lid around the globe.
+    change.y+=.434*form(p,vec2(16.3,90.7),vec2(5.,4.9))-.388*form(p,vec2(30.6,90.2),vec2(8.6,4.9));
+    change.y+=.61*form(p,vec2(15.,110.),vec2(10.,8.));
+    change.y+=(-1.883+.008*(p.x-36.)-.061*(p.y-113.))*brow;
+    change.z+=.38*bed+.93*brow;
+    change.x+=s*bone*(-1.17*nostril-.41*bridge);
+    change.y+=bone*(1.134*point25-1.036*nostril);
+    change.z+=bone*(-4.92*point25-.982*bridge-.15*nostril);
+    change.x+=s*(-.761*corner-.491*lips);
+    change.y+=lips*(.756+.019*(p.y-34.))+(1.38-.03*s)*corner;
+    change.z+=-lips*1.69+.393*corner;
+    // Softer jaw and chin, lift the cheek and keep an almond lower-lid arc.
+    change.x+=s*(-1.68*jaw-.496*chin+.19*cheeks+.21*temple);
+    change.y+=1.935*chin+.648*jaw+.61*cheekbone;
+    change.z+=.47*chin-.21*jaw+.72*cheeks;
+    change.x+=s*(.069*(p.x-31.)+.24)*bed;
+    change.y+=(-.027*(p.y-94.)-.033*(p.x-31.)+.49)*bed;
+    change.y+=(2.27-.016*(p.x-34.))*brow;
+    change.x+=s*bone*(-1.47*nostril-.38*bridge);
+    change.z+=bone*(.38*point25-.21*bridge);
+    change.x+=s*(-2.159*corner-.32*lips);
+    change.y+=lips*(.057*(p.y-34.)+.366)-.396*corner;
+    change.z+=.88*lips-.28*corner;
+    change.z+=0.43*form(p,vec2(30.,43.),vec2(8.,8.));
+    change.y+=3.124*form(p,vec2(13.,110.),vec2(11.,8.1))-.96*form(p,vec2(44.,111.),vec2(14.,8.));
+    float neckFall=smoothstep(-.083,-.046,q.y)*(1.-smoothstep(-.026,.004,q.y))*(1.-smoothstep(.056,.072,abs(q.x)));
+    vec3 collar25=vec3(q.x*(1.-.076*neckFall),q.y,q.z-(q.z-.006)*.058*neckFall);
+    float junction=(1.-smoothstep(-.015,.005,q.y))*(1.-smoothstep(.052,.076,q.z));
+    // The edge under the chin comes from the face scan. Let its lower rows
+    // turn with the neck and end just inside the independently skinned body.
+    float y_neck=-q.y;
+    float lower=smoothstep(.016,.073,y_neck);
+    float shoulder=smoothstep(.036,.087,y_neck);
+    vec3 base26=collar25;
+    base26.xz*=1.-.036*lower;
+    base26.y-=.011*lower;
+    vec3 bend26=(throat_pose*vec4(base26,1.)).xyz;
+    vec3 chest26=(chest_pose*vec4(base26,1.)).xyz;
+    vec3 extension26=mix(bend26,chest26,shoulder);
+    collar25=mix(collar25,extension26,lower);
+    return mix(q+.001*front*change,collar25,junction);
+}
+
+// Profile offsets share the native and packed face vertex order.
+uniform bool rehearsed=false;
+uniform highp sampler2D fit_deltas:filter_nearest,repeat_disable;
 void vertex() {
+    if(rehearsed){
+        ivec2 cell=ivec2((VERTEX_ID & 127)*2,VERTEX_ID >> 7);
+        VERTEX+=texelFetch(fit_deltas,cell,0).xyz*(1./1024.);
+        NORMAL=normalize(NORMAL+texelFetch(fit_deltas,cell+ivec2(1,0),0).xyz);
+    }
+    anatomy=VERTEX;
 	if(has_expressions) {
 		int first = int(UV2.x);
 		int count = int(UV2.y);
@@ -58,8 +150,48 @@ void vertex() {
 	}
     // The pin has its own isolated UV band and moves with the ala.
     if (princess && UV.x<-.65 && UV.x>-.9) {
-        VERTEX+=NORMAL*mix(.000137,.000118,sat(UV.y));
+        // Keep the return of the hoop seated inside the nostril while
+        // bringing the lower arc clear of the upper lip during the smile.
+        float arc16=(1.-smoothstep(.005,.012,VERTEX.x))*(1.-smoothstep(.055,.060,VERTEX.y))*smoothstep(.045,.051,VERTEX.y);
+        VERTEX.z+=.00352*arc16;
+        VERTEX+=NORMAL*mix(.000178,.000302,sat(UV.y));
+        if(UV.y>.55 && anatomy.y<.06){
+            // The original low-sided bead becomes the internal mount.
+            if(fine_nacre && UV.x>-.8 && (anatomy.x<.0235 || anatomy.y>.051))VERTEX-=NORMAL*.000904;
+            float drop21=1.-smoothstep(.047,.052,anatomy.y);
+            VERTEX.y+=.000396*drop21;
+            VERTEX.x-=.000128*(1.-drop21);
+        }
     }
+
+    if(princess){
+        // Upper lashes grow outward from the arc of the mobile upper lid.
+        if (UV.x>-.306 && UV.x<-.10) {
+            float sweep25=smoothstep(.012,.045,abs(anatomy.x))*smoothstep(.092,.100,anatomy.y);
+            float taper25=(1.-smoothstep(.10,.99,UV.y))*smoothstep(.098,.105,anatomy.y);
+            VERTEX.x+=.00173*sign(anatomy.x)*sweep25*taper25;
+            VERTEX.y-=.00066*sweep25*taper25;
+        }
+        vec3 rest25=VERTEX;
+        VERTEX=janaki_form(rest25);
+        // A stable local tangent frame under all 95 expression targets.
+        vec3 n25=normalize(NORMAL);
+        vec3 ortho=abs(n25.y)<.85?vec3(0.,1.,0.):vec3(1.,0.,0.);
+        vec3 t25=normalize(cross(ortho,n25));
+        vec3 b25=cross(n25,t25);
+        vec3 du=janaki_form(rest25+.00039*t25)-VERTEX;
+        vec3 dv=janaki_form(rest25+.00039*b25)-VERTEX;
+        vec3 wedge=cross(du,dv);
+        if(dot(wedge,wedge)>1.e-16) {
+            NORMAL=normalize(mix(n25,normalize(wedge),.741));
+            vec3 grain25=TANGENT-dot(NORMAL,TANGENT)*NORMAL;
+            if(dot(grain25,grain25)>.00001)TANGENT=normalize(grain25);
+            else TANGENT=t25;
+            vec3 across25=cross(NORMAL,TANGENT);
+            BINORMAL=dot(BINORMAL,across25)<.0?-across25:across25;
+        }
+    }
+
     head_position = VERTEX;
 	if(sculpted){
 		VERTEX=facial_structure(VERTEX);
@@ -90,7 +222,8 @@ void vertex() {
 // The kit assumes independent iris and sclera maps. Here they share an atlas,
 // and the corneal surface follows Sita's active gaze and expression channels.
 vec3 mithila_eyes(vec2 q, vec3 axis, vec3 light, vec3 eye, vec3 cornea, vec3 white_light){
-    vec2 u=q*vec2(1.405,1.233)/.365;
+    vec2 gaze32=gaze5+vec2(.013,-.021)*float(head_position.x<.0);
+    vec2 u=(q+gaze32)*vec2(1.431,1.259)/.376;
     float radius=length(u);
     float aa=clamp(fwidth(radius)*.56,.012,.24);
     float limbus=1.-smoothstep(.955-aa,1.047+aa,radius);
@@ -98,13 +231,13 @@ vec3 mithila_eyes(vec2 q, vec3 axis, vec3 light, vec3 eye, vec3 cornea, vec3 whi
     vec2 refracted=u-axis.xy*vec2(.068,-.068)*dome;
     float d=length(refracted);
     float theta=atan(refracted.y,refracted.x);
-    float pupil=1.-smoothstep(.404-aa,.471+aa,d);
+    float pupil=1.-smoothstep(.448-aa,.515+aa,d);
     float chamber=exp2(-76.*(d-.535)*(d-.535));
     float step_angle=clamp(1.-.32*abs(fwidth(theta)),.0,1.);
     float grain=sin(47.*theta+4.31*d+sin(theta*13.))*sin(22.*theta-6.7*d);
     float flake=sin(33.*theta-3.*sin(theta*9.)-d*1.8);
     float spokes=(grain*.72+flake*.28)*step_angle*(1.-pupil);
-    vec3 stroma=mix(vec3(.226,.101,.052),vec3(.147,.065,.043),smoothstep(.51,.96,d));
+    vec3 stroma=mix(vec3(.311,.161,.084),vec3(.124,.059,.031),smoothstep(.51,.96,d));
     stroma+=vec3(.078,.054,.031)*(spokes+chamber*.53);
     stroma=mix(stroma,vec3(.071,.044,.032),smoothstep(.849,1.009,radius));
     stroma=mix(stroma,vec3(.022,.014,.012),pupil);
@@ -116,28 +249,37 @@ vec3 mithila_eyes(vec2 q, vec3 axis, vec3 light, vec3 eye, vec3 cornea, vec3 whi
     float corner=smoothstep(.0045,.017,abs(c));
     float duct=1.-smoothstep(.011,.020,abs(head_position.x));
     float eyelid=smoothstep(-.0056,.005,h+corner*.001);
-    vec3 sclera=mix(vec3(.863,.834,.825),vec3(.511,.395,.362),corner);
+    vec3 sclera=mix(vec3(.781,.756,.732),vec3(.478,.386,.356),corner);
     sclera=mix(sclera,vec3(.47,.232,.191),duct*.88);
+    float outer25=smoothstep(.039,.045,abs(anatomy.x));
+    float inner25=1.-smoothstep(.013,.019,abs(anatomy.x));
+    sclera=mix(sclera,vec3(.364,.187,.147),max(outer25*.955,inner25*.675));
     vec3 colour=mix(sclera*white_light,stroma,limbus);
-    colour*=1.-(.328-.144*limbus)*eyelid-(.167+.081*(1.-limbus))*corner;
+    colour*=1.-(.377-.149*limbus)*eyelid-(.167+.081*(1.-limbus))*corner;
     float low=exp2(-74.*(u.y-.76)*(u.y-.76));
-    colour+=vec3(.064,.029,.012)*low*limbus*(1.-pupil);
+    colour+=vec3(.108,.047,.019)*low*limbus*(1.-pupil);
     vec3 env=nearby_light(reflect(-eye,cornea));
     colour+=mix(vec3(.015,.012,.01),env*.161,.61)*(.51+.49*eyelid);
     // Large, high window in the open side of the pavilion and smaller reflected oil lamp.
     vec2 box=u-vec2(-.249,wedding_fire?-.196:-.073)-vec2(1.,-1.)*(axis.xy*.216+light.xy*.088);
     vec2 a=vec2(dot(box,vec2(.913,-.406)),dot(box,vec2(.406,.913)));
-    vec2 edge=abs(a)-vec2(.136,.119);
+    vec2 edge=abs(a)-vec2(.117,.105);
     float dist=length(max(vec2(0.),edge))+min(.0,max(edge.x,edge.y));
     float broad=exp(-dot(box,box)*8.);
-    float catchlight=1.-smoothstep(-.06-aa*.43,.044+aa*.71,dist-.022+.008*(.951*sin(44.*a.x)+1.08*cos(39.*a.y)));
-    float second=1.-smoothstep(.022,.103+aa*.56,length(u-vec2(.479,-.181)));
+    float catchlight=1.-smoothstep(-.06-aa*.43,.044+aa*.71,dist-.019+.011*(.951*sin(44.*a.x)+1.08*cos(39.*a.y)));
+    float second=1.-smoothstep(.016,.083+aa*.51,length(u-vec2(.415,-.138)));
     float film=exp2(-dot(u-vec2(.1,-.51),u-vec2(.1,-.51))*3.2);
-    colour+=vec3(.037,.044,.054)*film;
-    colour+=vec3(.88,.906,.946)*(.79*catchlight+.068*broad);
+    colour+=vec3(.026,.031,.039)*film;
+    colour+=vec3(.982,.953,.906)*(1.106*catchlight+.087*broad);
+    float caustic26=exp2(-pow((abs(u.y-.634)+.23*abs(u.x-.043))*6.,2.));
+    colour+=vec3(.096,.054,.032)*caustic26*limbus*(1.-pupil);
     colour+=vec3(.596,.543,.491)*second*.61;
     float reflected_floor=exp2(-pow(abs(u.y-.744)*7.4,2.))*limbus*(1.-pupil);
     colour+=vec3(.067,.046,.034)*reflected_floor;
+    float tear19=(1.-smoothstep(.0135,.0214,abs(head_position.x)))*(1.-limbus);
+    float hinge19=smoothstep(.04,.046,abs(head_position.x))*(1.-limbus);
+    float innerShadow19=max(tear19,.81*hinge19);
+    colour=mix(colour,vec3(.489,.245,.182)*(.87+.22*(1.-eyelid)),innerShadow19*.863);
     return colour;
 }
 // Two specular lobes. The wider lobe is a rough dielectric and
@@ -161,10 +303,11 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 	if(princess){
 		// The two corneal charts have the same UV orientation. Register
 		// the pigment to the sculpted optical axes with opposing offsets.
-		q+=vec2((wedding_fire?.009*sign(head_position.x)+.023:.008),(wedding_fire?.004:-.016)-sign(head_position.x)*.012);
+		q+=vec2((wedding_fire?.009*sign(head_position.x)+.023:-.021*sign(head_position.x)+.015),(wedding_fire?.004:-.011)-sign(head_position.x)*.002);
 		return mithila_eyes(q,normalize(to_head*eye),normalize(to_head*light),eye,cornea,contact);
 	}
-	float r = length(q)*eye_radius_scale;
+	q+=gaze5;
+ float r = length(q)*eye_radius_scale;
 	float aa = clamp(fwidth(r),.009,.11);
 	float angle = atan(q.y,q.x);
 	// Two rings of pigment with the folds radiating from the pupil.
@@ -210,10 +353,13 @@ vec3 eye_colour(vec2 uv, vec3 eye, vec3 light, vec3 cornea, vec3 contact, mat3 t
 	vec3 local_eye = normalize(to_head*eye);
 	vec3 local_light = normalize(to_head*light);
 	vec2 centre = (princess?vec2(-.071,-.079):vec2(.064,-.027)) + vec2(1.,-1.)*(.123*local_eye.xy+.061*local_light.xy);
-	float spec_r = length((q-centre)*vec2(1.,1.38));
+	if(archer!=0)centre=vec2(-.103,-.022)+vec2(1.,-1.)*(.105*local_eye.xy+.044*local_light.xy);
+ float spec_r = length((q-centre)*vec2(1.,1.38));
 	float window = 1.-smoothstep((princess?.022:.019),(princess?.066:.047)+aa*.38,spec_r);
-	float second = 1.-smoothstep(.007,.021+aa*.29,length(q-centre-vec2(-.095,.013)));
+	if(archer!=0)window=1.-smoothstep(.039,.068+aa*.518,spec_r);
+ float second = 1.-smoothstep(.007,.021+aa*.29,length(q-centre-vec2(-.095,.013)));
 	c *= contact;
+ if(archer!=0)c*=vec3(.934,.902,.887);
 	vec3 reflected=nearby_light(reflect_dir);
 	float fresnel=.052+.21*pow(1.-sat(dot(cornea,eye)),3.);
 	float moisture=1.-.69*lid;
@@ -264,6 +410,7 @@ void fragment() {
 	vec3 n = normalize(macro_normal);
 	vec3 p = head_position;
 	float lip_film = 0.;
+    float lacquer5=0.;
 	float soften_plane = 0.;
 	float lower_lid = 0.;
 	if(videha){
@@ -288,7 +435,8 @@ void fragment() {
 		float edge=.424-.018*u*u;
 		float colour=smoothstep(bow-.004,bow+.003,lip_uv.y)*(1.-smoothstep(edge-.004,edge+.005,lip_uv.y));
 		colour*=1.-smoothstep(.039,.053,lip_uv.x);
-		vec3 rouge=princess?vec3(1.079,.789,.761):vec3(1.086,.876,.861);
+		lacquer5=colour;
+        vec3 rouge=princess?vec3(1.079,.789,.761):vec3(1.086,.876,.861);
 		paint=mix(paint,paint*rouge,colour*(princess?.16:.684-.294*expression_lines.x));
 		lip_film=colour*smoothstep(.401,.409,lip_uv.y)*(1.-smoothstep(.417,.424,lip_uv.y));
 		// Let a little light return from the cheek into the lower lid.
@@ -325,7 +473,7 @@ void fragment() {
 		// Resolve the vermilion disc on the same UV chart, even at a
 		// distance where the original pigment spans only a few pixels.
 		vec2 mark_centre=princess?vec2(.5,.2373):vec2(.5,.2338);
-		vec2 kumkum=(UV-mark_centre)/(princess?vec2(.0055,.0059):vec2(.0051,.0059)*(.85+expression_lines.x*.31));
+		vec2 kumkum=(UV-mark_centre)/(princess?vec2(.0047,.0051):vec2(.0051,.0059)*(.85+expression_lines.x*.31));
 		float dot_radius=length(kumkum);
 		float softness=clamp(fwidth(dot_radius),.12,.57);
 		vec3 vermilion=mix(vec3(.659,.091,.054),vec3(.43,.032,.018),smoothstep(.23,1.,dot_radius));
@@ -397,7 +545,7 @@ void fragment() {
 	}
 	if(videha){
 		// Diffuse return from the lower orbital rim and a warm cheek plane.
-		float soften=princess?.411:(.67+.24*expression_lines.x);
+		float soften=princess?.312:(.67+.24*expression_lines.x);
 		slope*=soften;
 		vec2 mid=vec2(abs(p.x)-.039,p.y-.056)/vec2(.026,.018);
 		float blush=exp(-dot(mid,mid))*smoothstep(.052,.091,p.z);
@@ -411,7 +559,9 @@ void fragment() {
 		slope*=1.-.37*soften_plane;
 		access=mix(access,.96,.51*soften_plane);
 	}
-	vec3 normal = normalize(n+tangent_axis*slope.x+bi_axis*slope.y);
+	vec3 du1=length(tangent_axis)<1.5?tangent_axis:vec3(.0);
+ vec3 dv1=length(bi_axis)<1.5?bi_axis:vec3(.0);
+ vec3 normal = normalize(n+du1*slope.x+dv1*slope.y);
 	float front = smoothstep(.074,.107,p.z);
 	float central = 1.-smoothstep(.012,.033,abs(p.x));
 	float lips = (1.-smoothstep(.004,.010,abs(p.y-.026)))*(1.-smoothstep(.019,.030,abs(p.x)))*front;
@@ -508,7 +658,33 @@ void fragment() {
 	float eyelid=smoothstep(.063,.08,p.y)*(1.-smoothstep(.082,.097,p.y))*cheek;
 	float translucent=ear+.26*nose+.21*eyelid+.083*cheek;
 	vec3 lit=dermis(paint,n,bent,normal,v,point,access,oil,translucent*(1.-collar),TIME,INV_VIEW_MATRIX[0].xyz);
-	if(videha && !princess){
+	if (archer!=0 && UV.x>.0 && UV.y<.74) {
+  // A high, warm side opening carries through each turn. The weaker
+  // skylight under the opposite arcade brings out the lower eyelid.
+  vec3 side=INV_VIEW_MATRIX[0].xyz;
+  vec3 top=INV_VIEW_MATRIX[1].xyz;
+  vec3 north=normalize(v*.914-side*.71+top*.61);
+  vec3 wrap=normalize(v*.54+side*1.12+top*.30);
+  vec3 edge=normalize(-v*.652+side*.931+top*.47);
+  float a=smoothstep(.04,.97,dot(north,mix(n,bent,.22)));
+  float b=smoothstep(-.45,.96,dot(wrap,bent));
+  float rim=smoothstep(.05,.726,dot(edge,n));
+  float back=pow(1.-sat(dot(n,v)),2.);
+  vec3 soft=paint*vec3(.143,.134,.127)*a+vec3(.02,.031,.059)*b;
+  float glint=pow(sat(dot(normal,normalize(v+north))),51.);
+  vec3 lacquer=vec3(.164,.101,.073)*glint*(.18+.84*oil);
+  vec3 amber=rim*(.61+.56*back)*vec3(.426,.213,.084);
+  float side_face=smoothstep(.012,.083,p.z);
+  float face_zone=smoothstep(-.021,.024,p.y);
+  vec3 finish=lit*(.886+.157*a+.025*b)+soft*access+lacquer+amber;
+  float tone=dot(finish,vec3(.263,.663,.074));
+  finish=mix(vec3(tone),finish,.987);
+  lit=mix(lit,finish,face_zone);
+  float faint=smoothstep(.014,.052,p.y)*(1.-smoothstep(.091,.134,p.y));
+  lit+=vec3(.028,.009,.004)*faint*side_face*clear_skin;
+  if(!(lit.r>=.0) || (lit.r<.098 && p.y<.075 && abs(p.x)>.042))lit=textureLod(pigment,UV,2.).rgb*.671;
+ }
+ if(videha && !princess){
 		float beauty=smoothstep(-.014,.023,p.y);
 		lit+=paint*beauty*vec3(.094,.088,.081)*(.75+.25*sat(dot(n,v)));
 		float gleam=pow(sat(dot(normal,normalize(v+vec3(-.27,.41,.63)))),32.);
@@ -525,15 +701,15 @@ void fragment() {
         vec3 gn=normalize(mix(mix(n,bent,.185),normal,.315));
         // Integrate light over the round plane below the orbit. The film
         // on the waterline and the actual lid margin keep their own normals.
-        vec2 lower_plane=(vec2(abs(Hp.x),Hp.y)-vec2(.032,.080))/vec2(.017,.0087);
-        float rounded=exp2(-dot(lower_plane,lower_plane))*smoothstep(.074,.094,Hp.z);
+        vec2 lower_plane=(vec2(abs(Hp.x),Hp.y)-vec2(.032,.080))/vec2(.021,.0094);
+        float rounded=exp2(-dot(lower_plane*.77,lower_plane*.77))*smoothstep(.064,.089,Hp.z);
         rounded*=1.-smoothstep(.083,.091,Hp.y);
         vec3 orchard=normalize(mat3(MODEL_MATRIX)*vec3(Hp.x*13.1,.064,1.));
-        gn=normalize(mix(gn,orchard,rounded*(wedding_fire?.29:.697)));
+        gn=normalize(mix(gn,orchard,rounded*(wedding_fire?.885:.896)));
         float natural=1.-sat(dot(gn,v));
         float keycos=dot(gn,key);
         float skycos=dot(gn,return_light);
-        float wrap=.443;
+        float wrap=.491;
         float wrapped=sat((keycos+wrap)/(1.+wrap));
         float red_band=smoothstep(-wrap,.35,keycos)*(1.-smoothstep(.05,.71,keycos));
         float diffuse_return=sat((skycos+.27)/1.27);
@@ -545,20 +721,24 @@ void fragment() {
         // distance lights from the original dermis on all costumes.
         vec3 warm=vec3(.972,.439,.172)*(wedding_fire?.076:.016)*sat(dot(gn,fire));
         vec3 key_tint=vec3(.81,.854,.864);
-        vec3 bounce=vec3(.149,.156,.176)*diffuse_return;
-        vec3 residual=vec3(.192,.183,.197);
+        vec3 bounce=vec3(.129,.122,.138)*diffuse_return;
+        vec3 residual=vec3(.188,.179,.191);
         vec3 irradiance=residual+key_tint*wrapped+bounce+warm;
         vec3 trans=vec3(.82,.25,.11)*red_band*.28*(.23+thin_ear);
         vec3 fuzz=vec3(.942,.735,.56)*fringe*.123;
         vec3 raw=texture(pigment,UV).rgb;
+
+        vec3 orbitDiffuse=textureLod(pigment,UV+vec2(.0,.0066),3.45).rgb;
+        raw=mix(raw,orbitDiffuse,.386*rounded*smoothstep(.366,.678,raw.r));
+
         vec2 columella=(UV-vec2(.5,.364))/vec2(.0087,.0084);
         vec3 foundation=vec3(.663,.392,.264);
         raw=mix(raw,max(raw,foundation),.684*exp(-dot(columella,columella)));
         float illumination_zone=smoothstep(.023,.095,Hp.z)*smoothstep(-.007,.016,Hp.y);
         vec3 surface=mix(paint,raw,illumination_zone*.79);
-        vec2 bindi=((UV-vec2(.5,.2373))/vec2(.0055,.0059));
+        vec2 bindi=((UV-vec2(.5,.2373))/vec2(.0047,.0051));
         float vermilion=1.-smoothstep(.905,1.104+min(.62,fwidth(length(bindi))),length(bindi));
-        surface=mix(surface,vec3(.589,.064,.052),vermilion);
+        surface=mix(surface,vec3(.671,.042,.051),vermilion);
         vec3 ss=surface*sqrt(max(vec3(.03),irradiance+trans))*(ao*.955);
         // A narrow scattering lobe across bridge and mouth softens small
         // pigment transitions. Skip the lashes, nostril and wet lip line.
@@ -578,7 +758,7 @@ void fragment() {
         float local_rough=mix(.477,.409,sunset);
         float grease=sita_ggx(gn,v,key,local_rough-.048*detail.z+.061*nose_ridge);
         float shape=mix(.53,.931,coat);
-        vec3 reflected=vec3(1.,.948,.923)*(scatter*shape*.91+grease*coat*.28)*(1.-.47*nose_ridge);
+        vec3 reflected=vec3(1.,.948,.923)*(scatter*shape*.68+grease*coat*.183)*(1.-.47*nose_ridge);
         float edge_lamp=pow(sat(dot(gn,edge)),2.45)*natural;
         ss+=(fuzz+reflected)*melanin*open_light*(1.-vermilion);
         ss+=vec3(.469,.329,.212)*edge_lamp;
@@ -605,12 +785,12 @@ void fragment() {
         vec2 location=vec2(abs(Hp.x),Hp.y);
         vec2 malar_offset=(location-vec2(.035,.071))/vec2(.017,.013);
         float highpoint=exp(-dot(malar_offset,malar_offset))*smoothstep(.065,.097,Hp.z);
-        ss+=vec3(.017,.032,.036)*highpoint*pow(sat(dot(gn,v)),.71);
-        ss+=vec3(.066,.062,.059)*(detail_tone.z+.479*detail.z)*(.62+.38*smoothstep(.023,.076,Hp.y))*melanin;
+        ss+=vec3(.017,.021,.023)*highpoint*pow(sat(dot(gn,v)),.71);
+        ss+=vec3(.019,.016,.015)*(detail_tone.z+.19*detail.z)*(.62+.38*smoothstep(.023,.076,Hp.y))*melanin;
         vec2 lip_uv=(UV-vec2(.5,.405))/vec2(.057,.021);
         float cushion=1.-smoothstep(.627,1.083,length(lip_uv));
         ss*=1.-vec3(.016,.044,.05)*cushion;
-        ss+=vec3(.132,.119,.106)*lip_film*(wedding_fire?1.:.675)*pow(sat(dot(gn,normalize(key+v))),19.);
+        ss+=vec3(.087,.076,.062)*lip_film*(wedding_fire?1.:.675)*pow(sat(dot(gn,normalize(key+v))),19.);
         vec2 neck_roll=(location-vec2(.006,.004))/vec2(.032,.018);
         vec2 dimple=(location-vec2(.028,.041))/vec2(.006,.008);
         vec2 nose_wing=(location-vec2(.012,.057))/vec2(.007,.0035);
@@ -654,7 +834,7 @@ void fragment() {
         float shade_veil=smoothstep(.116,.142,location.y)*.147;
         float jaw_side=smoothstep(.029,.064,location.x)*(1.-smoothstep(.054,.10,location.y));
         vec2 mouth_shade=(location-vec2(.003,.024))/vec2(.017,.0044);
-        float contact=bindi_shadow*(wedding_fire?1.:.34)+shade_veil+(wedding_fire?.064:.029)*jaw_side+.071*exp(-dot(mouth_shade,mouth_shade));
+        float contact=bindi_shadow*(wedding_fire?1.:.34)+shade_veil+(wedding_fire?.064:.029)*jaw_side+.029*exp(-dot(mouth_shade,mouth_shade));
         ss*=1.-contact*vec3(.898,1.02,1.075);
         vec2 bridge_glow=(location-vec2(.0,.083))/vec2(.0047,.017);
         ss+=vec3(.015,.023,.026)*exp(-dot(bridge_glow,bridge_glow))*(wedding_fire?1.:.34);
@@ -669,7 +849,7 @@ void fragment() {
         float cu=abs(UV.x-.5);
         float bow_edge=.385+.010*smoothstep(.016,.042,cu);
         float vermilion_lip=smoothstep(bow_edge-.002,bow_edge+.004,UV.y)*(1.-smoothstep(.398,.404,UV.y))*(1.-smoothstep(.035,.046,cu));
-        ss+=vec3(.058,.039,.034)*vermilion_lip;
+        ss+=vec3(.022,.016,.013)*vermilion_lip;
         ss+=vec3(.029,.021,.016)*lip_edge;
         float brow_shine=(1.-smoothstep(.054,.4,surface.r))*exp(-dot(brow_hairs,brow_hairs));
         ss+=vec3(.044,.027,.019)*brow_shine;
@@ -703,7 +883,7 @@ void fragment() {
         float lid_roll=exp2(-pow(abs(UV.y-lash_arc+.0054)*306.,2.))*kohl_width;
         ss+=vec3(.076,.041,.029)*lid_roll;
         vec2 brow_bridge=(location-vec2(.008,.107))/vec2(.006,.008);
-        ss+=vec3(.054,.046,.039)*exp(-dot(brow_bridge,brow_bridge));
+        ss+=vec3(.086,.063,.048)*exp(-dot(brow_bridge,brow_bridge));
         ss=mix(ss,shimmer,cover*smoothstep(.34,.939,close_lid)*.954);
         // A subtle reflected accent below the lower tear film.
         vec2 tear_distance=vec2(width_along,(location.y-.089-.00226*width_along*width_along-.00121*width_along)*917.);
@@ -753,16 +933,16 @@ void fragment() {
         vec2 lip_sheen=(location-vec2(.007,.0302))/vec2(.0117,.0041);
         float gloss=exp2(-dot(lip_sheen,lip_sheen))*smoothstep(.092,.101,Hp.z);
         float incidence_mouth=pow(sat(dot(gn,normalize(v+key))),10.);
-        ss+=vec3(.077,.061,.057)*gloss*(.44+.56*incidence_mouth)*(1.+detail.z);
+        ss+=vec3(.063,.049,.041)*gloss*(.44+.56*incidence_mouth)*(1.+detail.z);
         vec2 nasal_patch=vec2(cu/.0097,(UV.y-.362)/.0074);
         float soft_center=exp2(-dot(nasal_patch,nasal_patch));
         ss+=vec3(.153,.119,.091)*soft_center;
         // At grazing angles, light picks up on the moist inner lash edge.
         vec2 shadow_arch=(location-vec2(.032,.088))/vec2(.016,.0047);
-        ss+=vec3(.043,.041,.037)*exp(-dot(shadow_arch,shadow_arch))*(1.-close_lid)*(wedding_fire?.934:.448);
+        ss+=vec3(.043,.041,.037)*exp(-dot(shadow_arch,shadow_arch))*(1.-close_lid)*(wedding_fire?.417:.379);
         vec2 sac=(location-vec2(.031,.087))/vec2(.0138,.0026);
         float roll_under=exp(-dot(sac,sac));
-        ss+=vec3(.054,.039,.027)*roll_under*smoothstep(.078,.09,Hp.z)*(wedding_fire?.832:.443);
+        ss+=vec3(.019,.016,.015)*roll_under*smoothstep(.078,.09,Hp.z)*(wedding_fire?.832:.443);
         vec2 arc_of_brow=(location-vec2(.024,.101))/vec2(.019,.006);
         float lidsheen=exp2(-dot(arc_of_brow,arc_of_brow));
         ss+=vec3(.069,.043,.023)*lidsheen*melanin;
@@ -776,14 +956,14 @@ void fragment() {
         vec2 cheek_side=(location-vec2(.049,.054))/vec2(.016,.023);
         float bounce_face=exp2(-dot(cheek_side,cheek_side))*melanin;
         float reflected_terrace=smoothstep(.043,.09,Hp.z)*(.68+.32*sat(dot(v,gn)));
-        ss+=vec3(.142,.094,.073)*reflected_terrace*bounce_face*(wedding_fire?.24:1.);
+        ss+=vec3(.118,.081,.067)*reflected_terrace*bounce_face*(wedding_fire?.24:1.);
         vec2 midface=(location-vec2(.014,.049))/vec2(.016,.0091);
         ss*=1.-vec3(.091,.127,.119)*exp2(-dot(midface,midface))*melanin*(wedding_fire?.19:1.);
         float under_lid=exp2(-dot(lower_plane,lower_plane))*smoothstep(.08,.092,Hp.z);
         ss*=1.-vec3(.034,.047,.049)*under_lid*(wedding_fire?.21:1.);
         float away=pow(sat(dot(v,gn)),.362);
         float lustre=pow(sat(dot(normalize(key+v),gn)),13.6);
-        ss+=vec3(.079,.071,.065)*exp2(-dot(soft_cheek,soft_cheek))*away*(.36+.69*lustre);
+        ss+=vec3(.033,.029,.023)*exp2(-dot(soft_cheek,soft_cheek))*away*(.36+.69*lustre);
         vec2 wet_accent=(location-vec2(.003,.0311))/vec2(.008,.003);
         float wetlip=exp2(-dot(wet_accent,wet_accent));
         ss+=vec3(.026,.019,.016)*wetlip*smoothstep(.094,.106,Hp.z)*(.79+.662*detail.z);
@@ -795,11 +975,215 @@ void fragment() {
         ss+=vec3(.073,.053,.043)*exp(-dot(arch_glint,arch_glint))*melanin;
         float cheeks_line=smoothstep(-.019,.029,Hp.y);
         float strength=cheeks_line*(.594+.362*smoothstep(.03,.081,Hp.z));
+
+        // A broad, cool key under open sky and a fine reflected edge from silk.
+        // Weight by changing surface normals, leaving the iris and jewellery clear.
+        float iris_safe=smoothstep(.235,.571,raw.r);
+        float fold_light=exp2(-dot(lower_plane,lower_plane)*.49)*iris_safe;
+        float day25=wedding_fire?0.:1.;
+        float foot=clamp(1.-dot(gn,v),.0,1.);
+        float turning=smoothstep(-.40,.54,dot(gn,normalize(v*.53-right_axis*.69+sky_axis*.47)));
+        float lamp25=pow(sat(dot(gn,normalize(v*(-.63)+right_axis*.84+sky_axis*.47))),1.7);
+        vec3 cool25=mix(vec3(.837,.816,.862),vec3(.761,.716,.821),day25);
+        vec3 silk25=mix(vec3(1.022,1.016,1.025),vec3(1.073,1.027,.984),day25);
+        vec3 lit25=ss*mix(cool25,silk25,turning);
+        lit25+=vec3(.029,.021,.014)*fold_light;
+        lit25+=vec3(.102,.082,.065)*pow(sat(dot(gn,normalize(v*.09-right_axis*.98+sky_axis*.49))),2.);
+        lit25+=mix(vec3(.68,.402,.21),vec3(.743,.473,.234),day25)*lamp25;
+        float temple25=exp2(-dot((location-vec2(.052,.083))*vec2(64.,37.),(location-vec2(.052,.083))*vec2(64.,37.)));
+        lit25+=vec3(.022,.009,.006)*temple25;
+        vec2 silk_blush=(location-vec2(.042,.067))/vec2(.021,.015);
+        float cheek25=exp2(-dot(silk_blush,silk_blush));
+        lit25+=vec3(.036,.009,.015)*cheek25;
+        vec2 lip25=(UV-vec2(.5,.405))/vec2(.052,.020);
+        float rouge25=1.-smoothstep(.57,1.06,length(lip25));
+        lit25=lit25*mix(vec3(1.),vec3(1.04,.965,.972),rouge25);
+        vec2 line25=(location-vec2(.009,.0295))/vec2(.007,.00195);
+        lit25+=vec3(.037,.024,.017)*exp2(-dot(line25,line25));
+
+        float wash=smoothstep(.503,.98,dot(gn,normalize(v*.73+right_axis*.228+sky_axis*.526)));
+        float bounce25=smoothstep(.0,.88,dot(gn,-sky_axis));
+        lit25+=vec3(.022,.014,.011)*wash;
+        lit25+=vec3(.028,.018,.013)*bounce25;
+        lit25*=1.-vec3(.085,.12,.17)*pow(foot,1.43);
+
+        ss=mix(ss,lit25,iris_safe*(1.-vermilion)*smoothstep(.035,.091,Hp.z));
+
+
+        // A secondary skin pigment chart. Coordinates are fitted to the neutral
+        // head before animation. The sockets, wet line, mouth interior, nath,
+        // hair, ears, kohl and forehead jewellery retain separate materials.
+        vec3 mm=anatomy*1000.;
+        float ax25=abs(mm.x);
+        vec2 mirror25=vec2(ax25,mm.y);
+        vec2 sp25=vec2(3.65*ax25,856.-3.65*mm.y);
+        float top25=form(mirror25,vec2(24.,36.),vec2(12.,10.));
+        sp25+=vec2(1.01,-11.738+.51*sign(mm.x))*top25;
+        float side25=sign(mm.x);
+        vec2 base25=vec2(800.,0.)+vec2(side25*sp25.x,sp25.y);
+        vec3 local25=texture(portrait_skin,base25/1600.).rgb;
+        vec3 clear25=texture(portrait_skin,vec2(800.-sp25.x,sp25.y)/1600.).rgb;
+        float avoid_ring=smoothstep(37.,43.,mm.y)*(1.-smoothstep(67.,74.,mm.y))*(1.-smoothstep(37.,45.,ax25));
+        local25=mix(local25,clear25,avoid_ring);
+        float lowerEye25=89.+max(0.,ax25-34.)*.47+max(0.,25.-ax25)*.19;
+        float upperEye25=101.9-.021*(ax25-31.)*(ax25-31.);
+        float aperture25=smoothstep(7.,13.,ax25)*(1.-smoothstep(46.,55.,ax25))*smoothstep(lowerEye25-5.,lowerEye25,mm.y)*(1.-smoothstep(upperEye25,upperEye25+5.4,mm.y));
+        float radius25=length(vec2(ax25,(mm.y-68.)*.31));
+        float valid25=(1.-smoothstep(48.,62.,radius25))*smoothstep(58.,92.,mm.z)*smoothstep(-3.,11.,mm.y)*(1.-smoothstep(125.,143.,mm.y));
+        valid25*=(1.-aperture25)*(1.-smoothstep(109.,114.,mm.y)*(1.-smoothstep(3.2,7.,ax25)));
+        float browArea25=smoothstep(100.,107.,mm.y)*(1.-smoothstep(118.,124.,mm.y))*smoothstep(4.,11.,ax25);
+        valid25*=1.-browArea25*.431;
+        // Retain light over the turning cheek and let the reflected courtyard
+        // colour reach the far side of the face. Keep real-time shadow contacts.
+        vec3 sky25=normalize(.78*v+sky_axis*.445-right_axis*.75);
+        float earth25=smoothstep(-.55,.906,dot(gn,sky25));
+        float lamp26=pow(sat(dot(gn,normalize(-.56*v+sky_axis*.416+right_axis*.88))),1.81);
+        float fan25=.457*pow(sat(dot(gn,normalize(sky25+v))),24.);
+        vec3 fresh25=local25*mix(vec3(.769,.713,.744),vec3(.903,.906,.947),earth25);
+        fresh25+=vec3(.03,.022,.026)*(1.-earth25);
+        fresh25+=vec3(.016,.014,.012)*fan25;
+        fresh25+=vec3(.78,.473,.221)*lamp26;
+        fresh25*=1.-vec3(.108,.14,.178)*foot*foot;
+        fresh25*=mix(.932,1.,open_light);
+        fresh25+=vec3(.038,.03,.025)*(detail_tone.z+.387*detail.z);
+        float eyeDiff25=smoothstep(.314,.62,raw.r);
+        vec2 plum25=vec2(ax25/29.,(mm.y-34.4)/9.6);
+        float lipMask25=1.-smoothstep(.74,1.16,length(plum25));
+        float division25=abs(mm.y-34.45-1.72*pow(ax25/25.,2.));
+        float gap25=(1.-smoothstep(1.22,2.35,division25))*lipMask25;
+        valid25*=1.-.94*gap25;
+        float cornerOccl=(1.-smoothstep(1.8,4.12,division25))*smoothstep(12.,23.,ax25)*(1.-smoothstep(24.,32.,ax25));
+        valid25*=1.-.73*cornerOccl;
+        fresh25*=mix(vec3(1.),vec3(1.007,.962,.938),lipMask25);
+        float philtrum21=form(mirror25,vec2(.5,44.1),vec2(10.2,4.6));
+        float natural21=mix(.71,.92,eyeDiff25);
+        ss=mix(ss,fresh25,valid25*(1.-vermilion)*mix(natural21,.951,philtrum21));
+
+        vec2 lipBottom25=(vec2(ax25,mm.y)-vec2(3.,23.3))/vec2(14.9,3.65);
+        float underLip25=exp(-dot(lipBottom25,lipBottom25));
+        ss+=vec3(.06,.037,.033)*underLip25;
+        // Let the lip pigment thin out toward the corners and return
+        // warm diffuse light through the small fold above each corner.
+        vec2 crease25=(mirror25-vec2(30.,41.1))/vec2(5.1,5.84);
+        float glance25=exp2(-dot(crease25,crease25))*smoothstep(64.,86.,mm.z);
+        ss=mix(ss,ss*.679+vec3(.273,.179,.132),glance25);
+        vec2 balm25=(mirror25-vec2(6.1,29.7))/vec2(9.5,1.95);
+        ss+=vec3(.044,.032,.028)*exp2(-dot(balm25,balm25))*(.78+.48*detail_tone.z);
+        vec2 trough25=(vec2(ax25,mm.y)-vec2(31.,87.3))/vec2(16.,4.8);
+        float sunken25=exp(-dot(trough25,trough25))*(1.-close_lid);
+        ss+=vec3(.052,.044,.038)*sunken25;
+        // Dark return at the lower lash roots and the warm tear duct.
+        float water16=89.15+.007*(ax25-30.)*(ax25-30.)+.117*max(0.,26.-ax25);
+        float fold16=exp2(-pow(abs(mm.y-water16)*.679,2.))*smoothstep(12.,17.,ax25)*(1.-smoothstep(42.,48.,ax25));
+        ss*=1.-vec3(.135,.161,.177)*fold16;
+        vec2 upper16=(mirror25-vec2(29.,103.6))/vec2(18.,4.94);
+        ss+=vec3(.037,.025,.019)*exp2(-dot(upper16,upper16));
+        float lower26=form(mirror25,vec2(39.,84.),vec2(14.,4.7))*smoothstep(65.,87.,mm.z);
+        ss+=vec3(.018,.017,.015)*lower26;
+        float ear18=smoothstep(56.,66.,ax25)*(1.-smoothstep(36.,53.,mm.z))*(1.-smoothstep(66.,94.,mm.y));
+        ss=mix(ss,vec3(.704,.395,.261)*(.851+.295*sat(dot(gn,v))),ear18*.381);
+        // Reflected red silk and sun on the malar eminence.
+        float high18=form(mirror25,vec2(39.,72.),vec2(19.4,13.4))*smoothstep(60.,87.,mm.z);
+        ss+=vec3(.024,-.002,-.005)*high18;
+        float highBeam=.64*pow(sat(dot(gn,normalize(v-.375*right_axis+.385*sky_axis))),23.);
+        ss+=vec3(.035,.028,.024)*high18*highBeam;
+        float aura18=form(mirror25,vec2(46.,48.),vec2(13.,24.))*smoothstep(45.,73.,mm.z);
+        ss+=vec3(.019,.003,-.003)*aura18;
+        float sunEdge25=pow(sat(dot(gn,normalize(-.46*v-.91*right_axis+.56*sky_axis))),1.35);
+        ss+=vec3(.539,.305,.154)*sunEdge25*foot*smoothstep(.003,.041,Hp.y);
+        float crease5=form(mirror25,vec2(29.,43.),vec2(7.8,8.3))*(1.-lacquer5)*smoothstep(62.,89.,mm.z);
+        vec3 diffuse5=mix(vec3(.804,.535,.404),vec3(.677,.405,.327),smoothstep(.04,.78,foot));
+        ss=mix(ss,diffuse5*vec3(1.,1.,1.055),crease5*.669);
+        float front5=smoothstep(46.,83.,mm.z);
+        float cheek5=form(mirror25,vec2(45.,62.8),vec2(23.,14.7))*front5;
+        ss=mix(ss,ss*vec3(1.013,.964,.969)+vec3(.007,.0,.006),cheek5);
+        float paint5=smoothstep(.13,.32,ss.r-ss.g)*.38+.62;
+        ss=mix(ss,ss*vec3(1.034,.772,.800)+vec3(.021,.006,.014),lacquer5*front5);
+        float kohl5=form(mirror25,vec2(37.,103.),vec2(20.,6.5))*front5;
+        ss*=vec3(1.)-kohl5*vec3(.087,.151,.136);
+        ss+=vec3(.017,.015,.014)*front5;
+        float form5=form(mirror25,vec2(14.,59.),vec2(59.,82.))*front5;
+        float rim5=pow(sat(dot(gn,normalize(-right_axis*.925+sky_axis*.33+v*.009))),2.4);
+        ss+=vec3(.111,.075,.034)*rim5*form5;
+        float soft5=front5*form(mirror25,vec2(37.,70.),vec2(26.,16.));
+        ss=mix(ss,ss*vec3(1.,.97,1.008),soft5);
+        ss+=vec3(.065,.055,.051)*exp(-dot(balm25,balm25)*1.6)*lacquer5;
+        ss*=vec3(1.,.981,.98);
+        // Delicate grazing return under the veil, with a warmer point
+        // on the lower lip. Keep the centre of the face diffuse.
+        float glancing=pow(1.-sat(dot(gn,v)),3.2);
+        float w_light=smoothstep(-.24,.818,dot(gn,normalize(-v*.38+.58*sky_axis+right_axis)));
+        float plane28=smoothstep(.012,.069,Hp.z)*smoothstep(-.008,.058,Hp.y);
+        ss+=glancing*mix(vec3(.048,.066,.104),vec3(.302,.164,.063),w_light)*plane28;
+        float soft28=smoothstep(-.48,1.,dot(gn,normalize(.71*v+.391*sky_axis-.588*right_axis)));
+        ss*=1.+(.127*(soft28-.724))*plane28;
+        float lip28=form(mirror25,vec2(4.5,30.2),vec2(7.94,1.716));
+        ss+=vec3(.116,.077,.057)*lip28*front5;
+        ss+=vec3(.087,.074,.061)*pow(sat(dot(normal,normalize(v*.953+.276*sky_axis-.236*right_axis))),67.)*plane28;
+        float circle28=dot(ss,vec3(.24,.67,.09));
+        ss=mix(vec3(circle28),ss,1.064);
+        float collar28=smoothstep(.005,.047,Hp.y);
+        ss+=vec3(.043,.033,.025)*max(.0,dot(gn,normalize(v*.18+sky_axis*.72-right_axis*.55)))*collar28;
+        // The veil shades the temples. Warm light from the floor reaches
+        // the chin and the moist inner rim, with one soft highlight per cheek.
+        float cover28=form(mirror25,vec2(45.,110.),vec2(23.,24.))*front5;
+        float eyelid28=form(mirror25,vec2(37.,99.),vec2(18.,9.1))*front5;
+        float arch28=form(mirror25,vec2(32.,106.),vec2(22.,4.4))*front5;
+        float bridge28=form(mirror25,vec2(3.,70.),vec2(6.,15.))*front5;
+        float cheek28=form(mirror25,vec2(36.,72.),vec2(23.,12.))*front5;
+        float jaw28=form(mirror25,vec2(36.,27.),vec2(26.,24.))*front5;
+        float lift28=form(mirror25,vec2(17.,52.),vec2(15.,17.))*front5;
+        ss*=1.-vec3(.054,.061,.073)*cover28-vec3(.043,.078,.091)*jaw28;
+        ss+=vec3(.049,.039,.027)*arch28+vec3(.011,.004,.012)*eyelid28;
+        ss+=vec3(.022,.018,.009)*bridge28+vec3(.022,.018,.008)*lift28;
+        ss*=vec3(1.)-lacquer5*vec3(.012,.027,.015);
+        float sheer=pow(sat(dot(gn,normalize(v+.54*sky_axis-.408*right_axis))),13.);
+        ss+=vec3(.045,.036,.036)*cheek28*sheer;
+        float shadow28=smoothstep(.0,.83,dot(gn,normalize(v*.625+right_axis*.658-sky_axis*.36)));
+        ss*=1.-.094*shadow28*plane28;
+        float temple28=pow(sat(dot(gn,normalize(v*.71-right_axis*.923+sky_axis*.319))),2.);
+        ss+=vec3(.092,.06,.038)*plane28*temple28*sat((mm.z-61.)/53.);
+        float feather28=pow(1.-sat(dot(gn,v)),1.857);
+        vec3 kicker28=normalize(right_axis*.879+sky_axis*.46-v*.52);
+        vec3 rim28=vec3(.882,.473,.206)*feather28*pow(sat(dot(gn,kicker28)),1.531);
+        ss+=rim28*plane28;
+        float cheekPore=form(mirror25,vec2(32.,66.),vec2(32.,21.))*front5;
+        ss+=vec3(.051,.044,.041)*cheekPore*(detail_tone.z+.478*detail_tone.y);
+        ss*=1.-.051*form(mirror25,vec2(53.,54.),vec2(19.,32.))*front5;
+        // Open court at the left, warm bounce at the right. Preserve the
+        // diffuse skin and keep the reflected highlights on the high planes.
+        vec3 court_key32=normalize(.36*v-.91*right_axis+.44*sky_axis);
+        float wrapped32=smoothstep(-.48,.79,dot(gn,court_key32));
+        float face_window32=front5*smoothstep(-6.,40.,mm.y);
+        float frame_l32=1.-smoothstep(38.,71.,ax25);
+        vec3 reflectance32=mix(vec3(.656,.625,.696),vec3(1.097,1.061,1.016),wrapped32);
+        vec3 volume32=ss*reflectance32;
+        float socket32=form(mirror25,vec2(31.,96.),vec2(21.,10.));
+        float glabella32=form(mirror25,vec2(13.,81.),vec2(6.8,21.));
+        float trough32=form(mirror25,vec2(29.,84.2),vec2(14.8,3.6));
+        float mouth32=form(mirror25,vec2(7.,34.),vec2(20.,9.));
+        float brow_shadow32=smoothstep(105.,148.,mm.y);
+        volume32*=1.-.14*socket32-.127*glabella32-.123*trough32-.18*brow_shadow32;
+        float shine32=pow(sat(dot(normal,normalize(.87*v+court_key32))),41.);
+        volume32+=vec3(.11,.089,.072)*shine32*(.73+.41*frame_l32);
+        float pores_window32=texture(pores,Hp.xy*5.5+vec2(.283,.12)).r-.49;
+        volume32+=vec3(.101,.088,.078)*(pores_window32+.71*detail_tone.z+.31*detail.z);
+        volume32*=1.-.052*mouth32;
+        volume32+=vec3(-.008,.053,.027)*mouth32;
+        volume32*=1.-.205*form(mirror25,vec2(9.,22.8),vec2(16.,4.8));
+        volume32+=vec3(.038,.031,.028)*pow(sat(dot(normal,normalize(v+.26*sky_axis-.19*right_axis))),71.);
+        ss=mix(ss,volume32,face_window32*.57);
+        ss*=1.-.089*form(mirror25,vec2(12.4,58.9),vec2(5.8,4.1))*front5;
+        ss+=vec3(.038,.026,.021)*form(mirror25,vec2(.0,65.),vec2(4.6,2.8))*front5;
         lit=mix(lit,ss,strength);
         vec3 throat=videha_throat(point,n,v,normalize(v-.656*right_axis+.554*sky_axis),normalize(v+1.34*right_axis+.164*sky_axis));
-        float neck_blend=1.-smoothstep(-.019,.009,Hp.y);
-        float chin_slope=1.-smoothstep(.061,.099,Hp.z);
-        lit=mix(lit,throat,neck_blend*chin_slope);
+        float neck_blend=1.-smoothstep(-.017,.016,Hp.y);
+        float chin_slope=1.-smoothstep(.049,.083,Hp.z);
+        float under29=1.-smoothstep(.005,.034,Hp.y);
+        float slope29=under29*(1.-smoothstep(.058,.077,Hp.z));
+        float neck30=max(slope29,neck_blend*chin_slope);
+        float shadow30=1.-smoothstep(-.018,.012,Hp.y);
+        lit=mix(lit,throat,neck30);
     }
     if (UV.x<-.9) {
 		// A narrow patch of reflected light from the lip on the incisal edge.
@@ -815,11 +1199,11 @@ void fragment() {
 			float edge=smoothstep(.043,.637,UV.y);
 			float mid=1.-smoothstep(.007,.024,abs(head_position.x));
 			float upper=smoothstep(-1.402,-1.325,UV.x);
-			vec3 ivory_light=mix(vec3(.262,.119,.09),vec3(.934,.839,.724),sqrt(edge));
+			vec3 ivory_light=mix(vec3(.262,.119,.09),vec3(.935,.881,.807),sqrt(edge));
 			float soft_light=.621+.212*sat(dot(n,v))+.167*sat(dot(n,primary));
 			enamel=mix(enamel,ivory_light*soft_light,(.16+.43*upper)*mid);
             float glint=exp(-pow(abs(UV.y-.854)*7.77,2.));
-            enamel*=.591+.185*smoothstep(.37,.799,UV.y)+.108*mid;
+            enamel*=.573+.167*smoothstep(.37,.799,UV.y)+.107*mid;
             enamel+=vec3(.069,.057,.042)*glint*mid*pow(sat(dot(n,v)),6.);
 		}
 		lit = UV.x< -1.72 ? vec3(.138,.052,.043) : enamel + .119*glass*UV.y;
@@ -831,11 +1215,15 @@ void fragment() {
 		vec3 env=nearby_light(ray);
 		float flash=pow(sat(dot(ray,key)),36.);
 		float wrap=sat(.54+.46*dot(n,key));
-		vec3 gilt=vec3(.946,.654,.291)*(.271+.587*wrap+.556*env);
-		vec3 pearl=vec3(.929,.858,.737)*(.45+.567*wrap)+.178*env;
+		vec3 gilt=vec3(.944,.623,.275)*(.223+.553*wrap+.52*env);
+		vec3 pearl=vec3(.977,.95,.874)*(.251+.541*wrap)+.142*env;
+        float nacre=pow(sat(dot(ray,normalize(v-.436*INV_VIEW_MATRIX[0].xyz+.55*INV_VIEW_MATRIX[1].xyz))),12.);
+        pearl+=vec3(.92,.883,.855)*nacre;
+        float glint21=pow(sat(dot(n,normalize(v-.453*INV_VIEW_MATRIX[0].xyz+.43*INV_VIEW_MATRIX[1].xyz))),31.);
+        pearl+=vec3(.594,.544,.497)*glint21;
 		float sparkle=sat(dot(ray,normalize(v+.36*INV_VIEW_MATRIX[0].xyz)));
 		sparkle=sparkle*sparkle;
-		lit=mix(gilt,pearl,UV.y)+vec3(1.,.942,.811)*(.51*flash+.337*sparkle*sparkle);
+		lit=mix(gilt,pearl,UV.y)+vec3(1.,.942,.811)*(.881*flash+.275*sparkle*sparkle);
 	} else if (UV.x<-.1) {
 		// Actual lid margins, including a narrow meniscus that moves in a blink.
 		vec3 lashes = mix(vec3(.204,.112,.078),vec3(.068,.038,.029),UV.y);
@@ -845,7 +1233,7 @@ void fragment() {
             float tip=1.-smoothstep(.225,.83,UV.y);
             float faint=smoothstep(.13,.53,fwidth(UV.y));
             vec3 lid_reflex=mix(vec3(.42,.23,.162),vec3(.476,.265,.18),close_lid);
-            lashes=mix(lashes,lid_reflex,sat(tip*.74+faint*.657));
+            lashes=mix(lashes,lid_reflex,sat(tip*.57+faint*.546));
         }
 		float wet = pow(sat(dot(v,n)),5.);
 		vec3 tear = mix(vec3(.249,.102,.081),vec3(.582,.393,.285),wet*UV.y);
@@ -876,5 +1264,93 @@ void fragment() {
 		vec3 white = mix(vec3(.94,.946,.976),vec3(.97,.827,.72),sunset);
 		lit = eye_colour(UV,v,normalize(glow),lens,white,transpose(mat3(MODEL_MATRIX)));
 	}
-	ALBEDO = lit;
+	if(archer>0 && UV.x>=.0 && UV.y<.67){
+    vec3 mm=p*1000.;
+    float u=abs(mm.x);
+    float skin25=smoothstep(.25,.51,lit.r)*smoothstep(57.,89.,mm.z);
+    vec2 tear25=vec2((u-28.)/16.,(mm.y-80.+.009*(u-26.)*(u-26.))/5.41);
+    float lid25=exp(-dot(tear25,tear25))*(1.-smoothstep(84.,86.,mm.y));
+    vec3 rest=vec3(.816,.529,.385)*(lit.r*.62+.528);
+    lit=mix(lit,rest,(archer==1?.798:.661)*lid25*skin25);
+    if(archer==1){
+     vec2 eye_base=vec2((u-28.)/20.,(mm.y-82.+.009*(u-28.)*(u-28.))/5.08);
+     float valley=exp(-dot(eye_base,eye_base))*smoothstep(71.,89.,mm.z)*(1.-smoothstep(85.,88.,mm.y));
+     vec3 reflected=vec3(.709,.455,.332)*(.785+.315*lit.r)+vec3(.116,.057,.046)*smoothstep(.631,.96,lit.r);
+     lit=mix(lit,reflected,valley*.824);
+     vec2 bridge=vec2((u-6.)/7.2,(mm.y-68.)/14.);
+     float root=exp(-dot(bridge,bridge))*skin25;
+     lit*=vec3(1.)-.081*root;
+     vec2 ridge26=vec2((u-27.)/20.,(mm.y-112.-.115*(u-22.))/5.);
+     lit*=1.-.179*exp(-dot(ridge26,ridge26))*smoothstep(67.,87.,mm.z);
+     float brow=exp(-pow(abs((mm.y-110.-.118*(u-22.))*.135),2.))*smoothstep(4.,15.,u)*(1.-smoothstep(43.,57.,u));
+     lit*=1.-brow*smoothstep(81.,101.,mm.z)*.113;
+     float blade=exp(-pow(abs((mm.y-152.+u*.02)*.062),2.))*smoothstep(77.,86.,mm.z);
+     lit*=1.-.163*blade;
+     float temple=smoothstep(44.,71.,u)*smoothstep(31.,67.,mm.z);
+     lit*=1.-.144*temple;
+     vec3 honey=vec3(.423,.149,.063)*pow(max(.0,dot(n,normalize(-v*.351+INV_VIEW_MATRIX[0].xyz+.33*INV_VIEW_MATRIX[1].xyz))),1.53);
+     lit+=honey*.593*pow(max(.0,1.-abs(dot(n,v))),.62);
+    }
+    vec2 cheek25=vec2((u-45.)/17.,(mm.y-69.)/9.8);
+    lit+=vec3(.052,.014,.016)*skin25*exp(-dot(cheek25,cheek25));
+    vec2 nostril25=vec2((u-11.)/4.,(mm.y-56.)/6.);
+    lit*=1.-.103*exp(-dot(nostril25,nostril25))*skin25;
+    vec3 ray25=normalize(INV_VIEW_MATRIX[0].xyz*.79+INV_VIEW_MATRIX[1].xyz*.28-INV_VIEW_MATRIX[2].xyz*.61);
+    lit+=vec3(.337,.164,.089)*pow(max(.0,dot(n,ray25)),1.96)*skin25;
+    // Filtered light from the gate. Use a grazing shoulder light separately
+    // to retain the side plane of the jaw in silhouette.
+    vec3 key33=normalize(v*.44+INV_VIEW_MATRIX[1].xyz*.63+INV_VIEW_MATRIX[0].xyz*(archer==1?-.962:.873));
+    float entry33=smoothstep(-.41,.88,dot(n,key33));
+    float mask33=smoothstep(-9.,37.,mm.y)*smoothstep(6.,63.,mm.z);
+    vec3 table33=mix(vec3(.642,.625,.681),vec3(1.144,1.107,1.056),entry33);
+    float sheen33=pow(sat(dot(normal,normalize(key33+v))),32.);
+    float outer33=pow(1.-sat(dot(n,v)),2.86);
+    float fire33=sat(dot(n,normalize(v*(-.21)-key33*.85+INV_VIEW_MATRIX[1].xyz*.533)));
+    float taper33=form(vec2(u,mm.y),vec2(40.,59.),vec2(20.,11.));
+    vec3 chamber33=lit*table33;
+    chamber33+=vec3(.102,.085,.071)*sheen33;
+    chamber33+=vec3(.339,.182,.089)*outer33*fire33;
+    chamber33*=1.-.139*taper33;
+    chamber33*=1.-.091*form(vec2(u,mm.y),vec2(12.,84.),vec2(6.,13.));
+    chamber33+=vec3(.041,.032,.025)*form(vec2(u,mm.y),vec2(8.,27.),vec2(11.,3.));
+    lit=mix(lit,chamber33,(archer==1?.625:.733)*mask33);
+    lit*=vec3(.973,.96,.94);
+ }
+ if(archer!=0 && p.y<.057)lit=archer_throat(lit,point,n);
+ if(lanka){
+  bool eye26=eye_zone.x<.05641 && eye_zone.y<.05753;
+  vec3 mm=p*1000.;
+  float ax=abs(mm.x);
+  vec3 left=normalize(vec3(-.871,.683,.497));
+  vec3 back=normalize(vec3(1.,.079,-.723));
+  float pool=smoothstep(-.39,.821,dot(n,left));
+  float wrap=sat(dot(n,back));
+  float edge=pow(1.-sat(abs(dot(n,v))),1.84);
+  float sweat=pow(sat(dot(normal,normalize(left+v))),26.);
+  float ember=sat(1.-abs(dot(n,v)));
+  if(!eye26){
+   float flesh=smoothstep(.147,.421,paint.r);
+   float line=mm.y-108.-.125*ax;
+   float shadow=smoothstep(.0,28.,line)*smoothstep(32.,93.,mm.z);
+   vec3 key=vec3(.543,.521,.603)+pool*vec3(.64,.567,.417);
+   lit*=key*(1.-.453*shadow);
+   lit+=vec3(.149,.123,.071)*flesh*sweat;
+   lit+=vec3(1.,.317,.061)*(edge*.99+.154)*wrap;
+   lit+=vec3(.121,.184,.326)*edge*sat(-n.x);
+   vec2 ell=vec2((ax-29.)/22.,(mm.y-92.)/10.);
+   lit*=1.-.248*exp(-dot(ell,ell))*smoothstep(71.,82.,mm.z);
+   float stripe=mm.y-.0032*ax*ax+.183*sin(mm.x*1.3);
+   float ash=1.-smoothstep(1.12,2.3,min(min(abs(stripe-119.9),abs(stripe-126.)),abs(stripe-132.1)));
+   ash*=(1.-smoothstep(22.,29.,ax))*smoothstep(82.,92.,mm.z);
+   lit=mix(lit,vec3(.831,.672,.558)*key,ash*(.439+.26*paint.r));
+   float vertical=mm.y-122.1;
+   float stroke=(1.-smoothstep(2.04,3.13,ax+abs(vertical)*.179))*smoothstep(81.,93.,mm.z);
+   lit=mix(lit,vec3(.579,.051,.018)*key,stroke);
+   float rootline=(1.-smoothstep(16.,28.,mm.y))*smoothstep(75.,92.,mm.z);
+   lit*=1.-.167*rootline;
+  }else {
+   lit=lit*vec3(.978,.839,.699)+vec3(.019,.006,.0);
+  }
+ }
+ ALBEDO=lit;
 }

@@ -199,6 +199,7 @@ func prepare() -> void:
 		var horizon:=ShaderMaterial.new()
 		horizon.shader=preload("res://mithila/space/kosala/hills.gdshader")
 		horizon.set_shader_parameter("painting",district.HILLS)
+		horizon.set_shader_parameter("terrain",not view.hill_region.is_empty())
 		horizon.set_shader_parameter("heavens",cache[FILES.HEAVENS])
 		horizon.set_shader_parameter("wilderness",segment.map not in ["kosala","sarayu"])
 		var night:=minf(1.,view.pigments.sunset*1.59)

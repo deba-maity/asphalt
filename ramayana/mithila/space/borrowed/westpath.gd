@@ -26,6 +26,7 @@ var first:=-1
 func setup() -> void:
 	w.tasks.keep_position=false
 	host=w.view.actors.mother
+	host.studio_fit.assign(host,"shabari")
 	for id in w.view.actors:w.acting.showing(id,id=="mother")
 	host.walk_clearance=null
 	host.position=base+Vector3(.0,.0,.29)

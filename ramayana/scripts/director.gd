@@ -30,6 +30,7 @@ var stage_load_ms: Array[float]=[]
 var audio
 var profile:=PROFILE.new()
 var access:=preload("res://scripts/input_options.gd").new()
+var passes:=preload("res://mithila/space/promise/game_access.gd").new()
 var budget:=BUDGET.new()
 var chapter_clock:=preload("res://scripts/chapter_frame_clock.gd").new()
 var story_frame_rate:=30
@@ -78,6 +79,13 @@ var right_triggers:Dictionary={}
 var bench_start_usec := 0
 
 func _ready() -> void:
+	# Keep existing bindings. The default menu map can provide D-pad navigation
+	# without providing the south face button for Confirm.
+	var confirm:=InputEventJoypadButton.new()
+	confirm.device=-1
+	confirm.button_index=JOY_BUTTON_A
+	if not InputMap.action_has_event("ui_accept",confirm):
+		InputMap.action_add_event("ui_accept",confirm)
 	Input.joy_connection_changed.connect(controller_connection)
 	var args:=OS.get_cmdline_user_args()
 	force_touch="--touch" in args
@@ -93,6 +101,7 @@ func _ready() -> void:
 	profile.restore("--verify" in args or "--soak" in args or "--external-input" in args,mithila_preview)
 	audio=AUDIO.new()
 	add_child(audio)
+	audio.language=profile.speech_language
 	hud=HUD.new()
 	hud.director=self
 	add_child(hud)
@@ -169,6 +178,7 @@ func replay(id: String) -> void:
 	start_at(id,false,0)
 
 func start_at(id: String,save_campaign: bool,mark: int) -> void:
+	if not check_access(id):return
 	campaign_save=save_campaign
 	active_mark=mark
 	# An existing checkpoint may not write again until the next objective.
@@ -346,9 +356,21 @@ func show_menu() -> void:
 	hud.menu()
 	refresh_budget()
 
+func check_access(id:String) -> bool:
+	if passes.permits(id):return true
+	show_menu()
+	mode="settings"
+	settings_paused=false
+	access.reset()
+	access.open(hud,6)
+	return false
+
 func enter(id: String) -> void:
+	if not check_access(id):return
 	close_walk()
 	if packages.demand(id):return
+	audio.prepare_audio()
+	audio.mount_voices()
 	if id not in MITHILA.LOCATIONS: resources.need([],"next_film")
 	opening_pending=false
 	hud.release_held_story()
@@ -474,12 +496,12 @@ func activate(resource: Resource) -> void:
 	else:
 		mode="story"
 		story_texture=resource as Texture2D
+		opening_pending=scene_id in MITHILA.LOCATIONS
 		hud.story(scene_id,story_texture)
 		var data: Array=STORY.SCENES[scene_id]
 		scene_length=0.
 		for i in data[4].size(): scene_length+=line_duration(i)
 		audio.request_music(data[3])
-		opening_pending=scene_id in MITHILA.LOCATIONS
 		if opening_pending: opening_start_us=Time.get_ticks_usec()
 		update_line()
 	refresh_budget()
@@ -499,7 +521,7 @@ func _process(delta: float) -> void:
 	if not in_flight.is_empty(): pump_loads()
 	var loading_allowed:=mode in ["story","loading","travel"]
 	if mode=="travel" and is_instance_valid(walk):
-		if packages.active and not walk.ready_to_play and travel_book(scene_id):
+		if (packages.active or OS.has_feature("web")) and not walk.ready_to_play and travel_book(scene_id):
 			resources.prepare_mounted()
 		else:resources.pump(not walk.ready_to_play)
 		walk.tick(minf(.099,delta))
@@ -521,8 +543,10 @@ func _process(delta: float) -> void:
 				hud.loading("Could not load this scene. Press Escape to return to the title.")
 				refresh_budget()
 				return
+			hud.opening_progress()
 			if hud.film.prepare_opening(delta):
 				opening_pending=false
+				hud.opening_progress()
 				if scene_id=="road": opening_prepare_ms=(Time.get_ticks_usec()-opening_start_us)*.001
 				update_line()
 			return
@@ -557,7 +581,7 @@ func update_line() -> void:
 		audio.speak(STORY.voice_key(scene_id,line_idx))
 
 func advance_line() -> void:
-	if mode!="story": return
+	if mode!="story" or opening_pending: return
 	if scene_id=="road" and line_idx==STORY.SCENES[scene_id][4].size()-1 and hud.film and not hud.film.reached_gate(): return
 	line_idx+=1
 	elapsed=0.
@@ -815,8 +839,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventJoypadMotion and repeated_trigger(event):return
-	if mode=="atlas" and event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B:
-		hud.atlas.close()
+	if event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B and mode in ["atlas","pause","settings","transfers","engine_credits","chapters","credits"]:
+		navigate_back()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.echo: return
@@ -833,7 +857,7 @@ func _input(event: InputEvent) -> void:
 			pause_game()
 		else: walk.handle(event)
 		return
-	if mode=="story" and scene_id in MITHILA.LOCATIONS and is_instance_valid(hud.film):
+	if mode=="story" and not opening_pending and scene_id in MITHILA.LOCATIONS and is_instance_valid(hud.film):
 		hud.film.handle_input(event)
 	if mode=="story" and event is InputEventKey and event.pressed and event.keycode in [KEY_SPACE,KEY_ENTER,KEY_E]:
 		advance_line()

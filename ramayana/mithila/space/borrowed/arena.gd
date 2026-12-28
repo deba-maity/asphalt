@@ -5,6 +5,8 @@ extends RefCounted
 # An opening belongs to the instant of release. A travelling arrow keeps
 # the opening it earned even if an opponent moves to a new guard meanwhile.
 const STRINGS=preload("res://mithila/space/borrowed/quiver.gd")
+const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
+var exchange:=CHALLENGE.new()
 const RIVAL=preload("res://mithila/space/borrowed/rival.gd")
 const PLAYERS=preload("res://mithila/space/borrowed/vanara.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
@@ -111,7 +113,6 @@ func begin(journey,which:String) -> void:
 	hero.position=start_pos
 	current=start_pos
 	quiver.mount(w,hero,w.archery)
-	quiver.draw_time=.623
 	set_pass()
 	tick(.0,Vector2.ZERO)
 
@@ -206,7 +207,8 @@ func retry(label:String) -> void:
 	retries+=1
 	failures+=1
 	misses+=1
-	stagger=.44
+	CHALLENGE.setback(w)
+	stagger=.44*CHALLENGE.incoming(w)
 	grace=.842
 	give_tip(label,2.721)
 
@@ -218,6 +220,9 @@ func finish() -> void:
 
 func tick(dt:float,axis:Vector2) -> void:
 	if ending:return
+	# Read the setting again on resume. Quiver.draw tracks the fraction
+	# drawn, so changing strength never resets a bow or an arrow in flight.
+	quiver.draw_time=.623/sqrt(CHALLENGE.outgoing(w))
 	w.props.family.restore()
 	elapsed+=dt
 	phase_age+=dt
@@ -243,7 +248,7 @@ func tick(dt:float,axis:Vector2) -> void:
 	if ending:return
 	camera(dt)
 	var stick:Vector2=axis*aim_speed if quiver.lifting else Vector2.ZERO
-	quiver.update(dt,stick,focus,radius+minf(.074,.014*failures))
+	quiver.update(dt,stick,focus,radius+(.0 if CHALLENGE.pro(w) else minf(.074,.014*failures)))
 	if queued and quiver.ready() and not good:fire()
 	quiver.step(dt)
 	for hit in quiver.hits:
@@ -270,6 +275,7 @@ func tick(dt:float,axis:Vector2) -> void:
 
 func miss(snapshot:Dictionary,hit:Dictionary) -> void:
 	misses+=1
+	CHALLENGE.setback(w)
 	failures+=1
 	hit_sparks(hit.to,"a58764",4)
 	var reason:String=snapshot.reason
@@ -293,19 +299,23 @@ func camera(dt:float) -> void:
 	w.view.frame(eye,toward,lerpf(54.,39.,shot),dt,cut)
 
 func after_bow() -> void:
-	var lower:=maxf(stagger/.44,dodging/guard_time)
+	var lower:=minf(1.,maxf(stagger/.44,dodging/guard_time))
 	if lower>.0:w.props.family.body(hero).lower(.86*sin(pow(lower,.72)*PI),.187,false,false)
 
 func act() -> void:
 	if ending or good or blocked or stagger>.0 or cancel_lock>.0 or quiver.recoil>=.0 or shot_pending:return
 	if not quiver.lifting:
 		quiver.raise()
+		if CHALLENGE.guided(w):queued=true
 		return
 	if quiver.ready():fire()
 	else:queued=true
 
 func fire() -> void:
 	if not quiver.ready() or shot_pending or good or blocked or ending:return
+	if CHALLENGE.guided(w) and not opening():
+		queued=true
+		return
 	queued=false
 	var snapshot:={"open":opening(),"course":course,"aim":focus,"time":elapsed,"reason":tip,"stage":count,"side":side}
 	if not quiver.loose(outcomes.size(),lead,predicted):return

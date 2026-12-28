@@ -1,5 +1,6 @@
 extends RefCounted
 
+const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
 const QUARRY=preload("res://mithila/space/borrowed/warband.gd")
 const BOW=preload("res://mithila/space/borrowed/quiver.gd")
 const YARD=preload("res://mithila/space/borrowed/embassy_set.gd")
@@ -94,8 +95,12 @@ func begin(journey,which:String) -> void:
 func reset_throw() -> void:
 	beat=.0
 	target=plans[course]
-	window=1.81+minf(1.1,misses_here*.264)
-	if mode=="field_shadow":window=1.46+minf(1.621,.39*misses_here)
+	# Lock the interval at the warning, including after a missed shot.
+	# A mid-flight difficulty change only affects aiming and the next attack.
+	var extra:=0 if CHALLENGE.pro(w) else misses_here
+	window=1.81*CHALLENGE.reaction(w)+minf(1.1,extra*.264)
+	if mode=="field_shadow":window=1.46*CHALLENGE.reaction(w)+minf(1.621,.39*extra)
+	stream_duration=1.304*sqrt(CHALLENGE.reaction(w))+minf(3,extra)*.36
 	shout=false
 	running=false
 	duck=.0
@@ -113,9 +118,9 @@ func reset_throw() -> void:
 		fragments[course].show()
 	else:recipient=brother.position+Vector3.UP*1.063
 
-func snapshot() -> Vector3:
+func snapshot(overshoot:float) -> Vector3:
+	if mode=="field_shadow":return shaft_at(-overshoot)
 	if not running:return aim_at
-	if mode=="field_shadow":return fragments[course].position
 	return company.spears[target]
 
 func tick(dt:float,axis:Vector2) -> void:
@@ -147,19 +152,21 @@ func tick(dt:float,axis:Vector2) -> void:
 	focus=base+Vector3(.0,1.874,-11.491)
 	w.view.frame(point_of_view,focus,42.,dt,cut)
 	cut=false
+	quiver.draw_time=.584/sqrt(CHALLENGE.outgoing(w))
 	quiver.update(dt,axis,aim_at,.073 if mode=="field_shadow" else .086)
-	quiver.step(dt)
 	var correct:bool=mode!="field_wall" or open_line()
+	quiver.step(dt)
 	for hit in quiver.hits:
 		if hit.id!=course:continue
-		if hit.near and correct and (mode=="field_wall" or (running and hit.to.distance_to(snapshot())<1.853) or not running):
+		if hit.near and correct and (mode=="field_wall" or (running and hit.to.distance_to(snapshot(hit.overshoot))<1.853) or not running):
 			success()
 			break
 		else:
 			hint="Move across the shield line." if mode=="field_wall" else "Lead the shaft. Draw again."
 			misses_here+=1
+			CHALLENGE.setback(w)
 			notice=1.56
-	if hold_to_fire and quiver.ready() and valid():
+	if (hold_to_fire or CHALLENGE.guided(w)) and quiver.ready() and valid():
 		loose()
 	light.visible=not win and (not running or mode!="field_shadow")
 	light.position=aim_at
@@ -178,7 +185,7 @@ func spears(_dt:float) -> void:
 	speed=Vector3.ZERO
 	if beat>window and not running:
 		running=true
-		company.release_spear(target,recipient,1.374+.271*minf(misses_here,3.))
+		company.release_spear(target,recipient,1.374*sqrt(CHALLENGE.reaction(w))+(.0 if CHALLENGE.pro(w) else .271*minf(misses_here,3.)))
 		w.impact("swing",-12.,.828)
 	if running:
 		var t:float=company.age[target]
@@ -186,36 +193,41 @@ func spears(_dt:float) -> void:
 		speed=company.velocity[target]-Vector3.UP*(4.42*t)
 		if t>=company.flight_time[target]:miss()
 
+func shaft_at(after:float) -> Vector3:
+	var age:=beat+after-window
+	var angle:=(time+after-maxf(age,.0))*2.137+course*.764
+	var start:=Vector3(-4.441+1.476*target,3.613+.37*sin(angle),-30.418)
+	var u:=clampf(age/stream_duration,.0,1.)
+	return start.lerp(recipient,u)+Vector3.UP*(1.041*sin(u*PI))
+
 func hidden_shot(_dt:float) -> void:
-	var angle:=time*2.137+course*.764
-	var a:=Vector3(-4.441+1.476*target,3.613+.37*sin(angle),-30.418)
-	aim_at=a
+	aim_at=shaft_at(.0)
 	speed=Vector3.ZERO
 	if beat>=window*.316 and not shout:
 		shout=true
 		w.impact("shafts",-14.,.765)
-	if beat>=window and not running:
-		running=true
-		stream_start=a
-	if running:
-		var span:=1.304+.36*minf(3.,misses_here)
-		var u:=clampf((beat-window)/span,.0,1.)
-		aim_at=stream_start.lerp(recipient,u)+Vector3.UP*(1.041*sin(u*PI))
-		speed=(recipient-stream_start)/span+Vector3.UP*(PI*1.041*cos(u*PI)/span)
-		if u>=1.:miss()
+	running=beat>=window
+	if beat>=window+stream_duration:miss()
 	if not win:fragments[course].position=aim_at
 
-var stream_start:=Vector3.ZERO
+var stream_duration:=1.304
 var fragments_start:=Vector3.ZERO
 func open_line() -> bool:
+	# A valid release commits this guard to the opening until impact.
+	# Keep the visible shield and collision result in the same state.
+	for arrow in quiver.flights:
+		if arrow.id==course:return true
 	if course==0:return left_side<.0
 	if course==1:return left_side>.0
-	return lift>.481 or misses_here>=2
+	return lift>.481 or (misses_here>=2 and not CHALLENGE.pro(w))
 
 func shield_wall(dt:float) -> void:
+	if CHALLENGE.guided(w) and course<2 and not open_line():
+		left_side=-1. if course==0 else 1.
 	var shift:float=hero.position.x
 	hero.position.x=move_toward(shift,base.x+left_side*2.176,dt*5.086)
 	lift=.5+.5*sin(2.581*time)
+	if CHALLENGE.guided(w) and course==2:lift=1.
 	for i in 7:
 		shields[i].position=company.positions[i]+Vector3(0,1.276,.471)
 		if i in states:shields[i].rotation.x=1.476
@@ -230,6 +242,7 @@ func miss() -> void:
 	if win:return
 	hint="Lakshmana ducked. Use the next opening." if mode=="field_lances" else "The sentries took cover. Try the next shaft."
 	misses+=1
+	CHALLENGE.setback(w)
 	misses_here+=1
 	notice=1.87
 	w.impact("splinter",-14.,.872)
@@ -278,7 +291,8 @@ func loose() -> void:
 		if mode=="field_wall" and course==2:hint="Release as the shield drops."
 		elif mode=="field_shadow":hint="Listen and watch for the glint."
 		return
-	if quiver.loose(course,speed):hold_to_fire=false
+	var path:=shaft_at if mode=="field_shadow" else Callable()
+	if quiver.loose(course,speed,Vector3.ZERO,path):hold_to_fire=false
 
 func alternate() -> void:
 	if mode=="field_wall":
@@ -327,11 +341,13 @@ func point(p:Vector2) -> void:
 func prompt() -> String:
 	if win or quiver.recoil>=.0:return ""
 	if not quiver.lifting:return "Draw"
+	if CHALLENGE.guided(w):return "Drawing"
 	if mode=="field_wall" and not open_line():return "Hold"
 	return "Release" if quiver.ready() and valid() else "Drawing"
 
 func advice() -> String:
 	if notice>.0:return hint
+	if CHALLENGE.guided(w):return "Draw once. Rama will aim and release."
 	if mode=="field_wall":
 		if course==0:return "Shoot from the left. Wait for an opening."
 		if course==1:return "Change to the right flank. Break the second guard."

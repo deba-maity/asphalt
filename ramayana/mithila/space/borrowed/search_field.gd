@@ -34,6 +34,7 @@ func begin(journey,which:String) -> void:
 	ground.begin(w,stage)
 	w.acting.showing("mother",false)
 	keeper=w.view.actors.mother
+	keeper.studio_fit.assign(keeper,"swayamprabha")
 	lead=add("hanuman",Vector3.ZERO,PI)
 	prince=add("angada",Vector3(-1.271,.0,1.37),PI)
 	elder=add("jambavan",Vector3(1.264,.0,1.85),PI)

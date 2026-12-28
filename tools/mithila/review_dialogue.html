@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data: blob:">
+<title>Ramayana · Listening room</title>
+<style>
+:root{color-scheme:light;--ink:#222f2a;--dim:#605a4d;--dark:#163c35;--cream:#fffaf0;--rust:#914427;--edge:#dbd2c1}
+*{box-sizing:border-box}
+body{margin:0;background:#f3edde;color:var(--ink);font:16px/1.55 'Segoe UI',system-ui,sans-serif}
+main,header>div{width:min(1120px,92%);margin:auto}
+header{background:var(--dark);color:var(--cream);border-bottom:3px solid #b0844a}
+header>div,.bar,.tools,.footer,.lang{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header>div{min-height:84px}
+.brand{display:flex;align-items:center;gap:14px;font:25px Georgia,serif;letter-spacing:.04em}
+.eyebrow,.section{color:var(--rust);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.13em}
+header .eyebrow{color:#ebce95}
+button,textarea,select{font:inherit;color:inherit;border-radius:8px;cursor:pointer;background:var(--cream);border:1px solid var(--edge);padding:9px 15px;min-height:44px}
+button,select{font-size:15px;font-weight:600}
+button:hover,select:hover{border-color:var(--rust)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d48128;outline-offset:3px}
+button:disabled{opacity:.52;cursor:default}
+main{padding:32px 0 40px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:clamp(26px,4.5vw,70px)}
+nav{display:grid;gap:2px;margin:12px auto 22px}
+nav button{background:transparent;display:flex;align-items:baseline;text-align:left;border:1px solid transparent;padding:10px 8px;gap:6px;font-weight:500}
+nav span{color:var(--rust);font:16px Georgia,serif;display:inline-block;width:34px;text-align:center}
+nav [aria-current=true]{background:#fffaf0;border-color:#d8cbb2;box-shadow:0 2px 6px #734c1210;font-weight:700}
+p{margin:6px 0;font-size:14px;color:var(--dim)}
+h1{font:normal clamp(31px,3.7vw,50px)/1.18 Georgia,serif;margin:4px 0 18px;letter-spacing:-.02em}
+.lang{background:#e6decd;padding:4px;border-radius:10px;gap:0}
+.lang button{background:none;border:1px solid transparent;min-width:84px;padding:7px 12px;min-height:40px}
+button[aria-pressed=true]{background:var(--cream);border-color:var(--edge);color:var(--dark)}
+#play{background:var(--dark);color:var(--cream);padding:11px 20px}
+.bar{margin-bottom:14px}
+#lines{border:1px solid var(--edge);overflow:hidden;border-radius:14px;background:var(--cream)}
+.line{padding:15px 20px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:13px;align-items:start;border-left:4px solid transparent}
+.line+.line{border-top:1px solid var(--edge)}
+.line.active{border-left-color:var(--rust);background:#fcf0d9}
+.line strong{color:var(--rust);font-weight:600}
+.line small{font-size:13px;color:var(--dim);margin-left:12px;font-variant-numeric:tabular-nums}
+.line [lang=hi]{font:18px/1.6 'Nirmala UI','Mangal',sans-serif}
+.line [lang=en]{font:19px/1.45 Georgia,serif}
+.line .other{font:15px/1.55 'Segoe UI','Nirmala UI',sans-serif;color:var(--dim);margin-top:4px}
+.listen{width:44px;height:44px;background:transparent;border-radius:50%;color:var(--dark);padding:0;display:grid;place-items:center}
+.active .listen{background:var(--dark);color:var(--cream)}
+progress{width:100%;height:7px;accent-color:var(--rust);margin:0 0 4px}
+#status{margin:8px 0 0;min-height:24px;color:var(--dim);font-size:14px}
+#note{width:100%;resize:vertical;display:block;margin-top:6px;cursor:text;background:#fffaf090}
+label{font-size:14px;font-weight:600}
+.footer{margin-top:12px;flex-wrap:wrap}
+#pick{display:none}
+#download{border-color:#bdb299}
+@media(max-width:860px){main{display:block;padding-top:18px}nav,aside p,aside .section{display:none}
+#pick{display:block;width:100%;margin-bottom:20px;max-width:100%}h1{margin-bottom:14px}}
+@media(max-width:530px){.brand{font-size:20px;gap:7px}.brand svg{width:33px}header>div{min-height:68px}
+header .eyebrow{font-size:10px;letter-spacing:.06em}button,select{font-size:14px;padding:8px 10px}
+.lang button{min-width:66px}#play{padding:10px 12px}.line{padding:15px 10px;grid-template-columns:42px minmax(0,1fr);gap:10px}
+.line [lang=en]{font-size:17px}.line [lang=hi]{font-size:17px}.line .other{font-size:14px}
+.footer .tools{order:2;width:100%}#download{width:100%}.bar{flex-wrap:wrap}}
+</style>
+<header><div><div class="brand">
+<svg width="50" height="46" viewBox="0 0 60 50" fill="none" stroke="#ebce95" stroke-width="1.6" aria-hidden="true"><path d="M30 42Q5 42 3 20Q21 18 30 42Q39 18 57 20Q55 42 30 42ZM30 42Q13 21 30 3Q47 21 30 42ZM12 20L11 10Q21 12 23 20M48 20L49 10Q39 12 37 20M15 46H45"/></svg>Ramayana</div>
+<div class="eyebrow">Listening room</div></div></header>
+<main>
+<aside><div class="section">Chapters</div><nav id="nav" aria-label="Choose chapter"></nav>
+<select id="pick" aria-label="Choose chapter"></select>
+<p>Three lines from each chapter. These are the game’s synthetic voices without music or sound effects.</p>
+<p>The Hindi transcript is here for review. In the game, subtitles stay in English.</p></aside>
+<section>
+<div id="chapter" class="section"></div><h1 id="title"></h1>
+<div class="bar"><div class="lang" role="group" aria-label="Speech language">
+<button id="hi" lang="hi">हिन्दी</button><button id="en">English</button></div>
+<button id="play">Play all three</button></div>
+<div id="lines"></div>
+<div id="status" role="status"></div><progress id="meter" value="0" max="1" aria-label="Line progress"></progress>
+<label for="note" id="label"></label>
+<textarea id="note" rows="2" placeholder="Which word or delivery would you change?" maxlength="2000"></textarea>
+<div class="footer"><div class="tools"><button id="prev">← Previous</button><button id="next">Next chapter →</button></div>
+<button id="download" disabled>Save notes</button></div>
+<p id="hint">Notes stay in this tab. Save a copy before closing.</p>
+</section></main>
+<script id="material" type="application/json">__SCENES__</script>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const scenes = JSON.parse(el('material').textContent)
+const notes = new Map()
+let at = 0, lang = 'hi', playing = null
+const scene = () => scenes[at]
+const language = () => lang === 'hi' ? 'Hindi' : 'English'
+const noteKey = () => scene().num + '-' + lang
+const icon = stop => '<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="' +
+    (stop ? 'M6 6H18V18H6Z' : 'M6.75 3.8L20.25 12L6.75 20.2Z') + '"/></svg>'
+function indicate(text) {
+    const current = playing?.index
+    document.querySelectorAll('.line').forEach((row, i) => {
+        const active = current === i
+        row.classList.toggle('active', active)
+        const button = row.querySelector('button')
+        button.innerHTML = icon(active)
+        button.setAttribute('aria-label', (active ? 'Stop' : 'Play') + ' line ' + (i+1) + ' by ' + scene().lines[i].who)
+    })
+    el('play').textContent = playing ? 'Stop' : 'Play all three'
+    el('meter').value = 0
+    el('status').textContent = text
+}
+function stop(text = 'Choose a line or play the exchange.') {
+    const old = playing
+    playing = null
+    if (old) {
+        old.audio.pause()
+        old.audio.removeAttribute('src')
+        old.audio.load()
+    }
+    indicate(text)
+}
+function play(i, sequence = false) {
+    if (playing) stop()
+    const line = scene().lines[i]
+    const take = line.takes[lang]
+    const audio = new Audio()
+    const token = playing = {audio, index:i, sequence}
+    indicate(language() + ' · ' + line.who + ' · Line ' + (i+1) + ' of 3')
+    audio.ontimeupdate = () => {
+        if (playing === token) el('meter').value = audio.currentTime / take.seconds
+    }
+    audio.onended = () => {
+        if (playing !== token) return
+        if (sequence && i < scene().lines.length-1) play(i+1, true)
+        else {
+            stop('Finished · ' + language() + ' · ' + line.who)
+            el('meter').value = 1
+        }
+    }
+    const failed = () => {
+        if (playing === token) stop('Audio could not play here. Try a recent version of Edge or Chrome.')
+    }
+    audio.onerror = failed
+    audio.src = 'data:audio/ogg;base64,' + take.data
+    audio.play().catch(failed)
+}
+function render() {
+    const s = scene()
+    el('title').textContent = s.title
+    el('chapter').textContent = 'Chapter ' + s.num + '  /  ' + language()
+    el('pick').selectedIndex = at
+    Array.from(el('nav').children).forEach((btn, i) => btn.setAttribute('aria-current', String(i===at)))
+    for (const id of ['hi','en']) el(id).setAttribute('aria-pressed',String(lang===id))
+    el('prev').disabled = at===0
+    el('next').disabled = at===scenes.length-1
+    el('label').textContent = language() + ' notes for Chapter ' + s.num
+    el('note').value = notes.get(noteKey())?.note || ''
+    const rows = s.lines.map((line,i) => {
+        const article = document.createElement('article')
+        article.className = 'line'
+        article.innerHTML = '<button class="listen"></button><div><strong></strong><small></small><div class="script"></div><div class="other"></div></div>'
+        const q = selector => article.querySelector(selector)
+        q('strong').textContent = (i+1) + ' · ' + line.who
+        q('small').textContent = line.takes[lang].seconds.toFixed(1) + ' s'
+        const other = lang === 'en' ? 'hi' : 'en'
+        q('.script').lang = lang
+        q('.script').textContent = line[lang]
+        q('.other').lang = other
+        q('.other').textContent = line[other]
+        q('button').onclick = () => playing?.index===i ? stop() : play(i)
+        return article
+    })
+    el('lines').replaceChildren(...rows)
+    indicate('Choose a line or play the exchange.')
+}
+function choose(i) {
+    if (i < 0 || i >= scenes.length) return
+    stop()
+    at = i
+    render()
+}
+scenes.forEach((s,i) => {
+    const btn = document.createElement('button')
+    const num = document.createElement('span')
+    num.textContent = s.num
+    btn.append(num, document.createTextNode(s.title))
+    btn.onclick = () => choose(i)
+    el('nav').append(btn)
+    el('pick').add(new Option(s.num + ' · ' + s.title, String(i)))
+})
+el('pick').onchange = event => choose(event.target.selectedIndex)
+el('prev').onclick = () => choose(at-1)
+el('next').onclick = () => choose(at+1)
+el('play').onclick = () => playing ? stop() : play(0,true)
+for (const id of ['hi','en']) el(id).onclick = () => {
+    if (lang===id) return
+    const prior = playing
+    stop()
+    lang = id
+    render()
+    if (prior) play(prior.index, prior.sequence)
+}
+el('note').oninput = () => {
+    const note = el('note').value
+    if (note.trim()) {
+        const s = scene()
+        const lines = s.lines.map((line,i) => ({
+            number:i+1, id:line.key, speaker:line.who, text:line[lang], sha256:line.takes[lang].hash
+        }))
+        notes.set(noteKey(), {chapter:s.num, title:s.title, lang, note, lines})
+    } else notes.delete(noteKey())
+    el('download').disabled = !notes.size
+    el('download').textContent = notes.size ? 'Save notes ('+notes.size+')' : 'Save notes'
+    el('hint').textContent = 'Notes stay in this tab. Save a copy before closing.'
+}
+el('download').onclick = () => {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([JSON.stringify([...notes.values()],null,2)],{type:'application/json'}))
+    link.download = 'Ramayana-voice-notes.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+    el('hint').textContent = 'Check your downloads for Ramayana-voice-notes.json.'
+}
+window.addEventListener('pagehide', () => stop())
+render()
+</script>
+</html>

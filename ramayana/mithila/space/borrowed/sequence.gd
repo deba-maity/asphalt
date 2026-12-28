@@ -52,8 +52,13 @@ func change_line() -> void:
 		return
 	actor=rows[index][0]
 	words=rows[index][1]
-	duration=float(rows[index][3])
+	var clip:String=rows[index][2]
+	w.director.audio.speak(clip)
+	duration=w.director.audio.line_seconds(clip,float(rows[index][3]))
 	entered()
+	bind_speaker()
+
+func bind_speaker() -> void:pass
 
 func advance() -> void:
 	index+=1
@@ -61,6 +66,7 @@ func advance() -> void:
 
 func finish() -> void:
 	if end_of_story:return
+	if directed:w.director.audio.finish_line()
 	if directed:w.remember(passage,rows.size())
 	end_of_story=true
 	result()

@@ -441,8 +441,10 @@ func shoot(point:Vector2) -> void:
 	if phase=="string":
 		battle.ring()
 		return
+	var assist:=battle.CHALLENGE.guided(self)
+	if assist and leg==3:battle.selected=battle.lane
 	var mark:=focus_at()
-	var guided:=not point.is_finite() or phase=="invoke"
+	var guided:=assist or not point.is_finite() or phase=="invoke"
 	if phase=="exposed" and leg==3 and not guided:
 		var shortest:=INF
 		for side in [-1,0,1]:
@@ -458,6 +460,7 @@ func shoot(point:Vector2) -> void:
 		return
 	var pixel:=project(mark)
 	var radius:float=maxf(40.,size.y*(.093 if touch else .068))*director.profile.aim_assist
+	radius*=battle.CHALLENGE.target(self)
 	if full:radius*=1.25
 	var aligned:=guided or pixel.distance_to(point)<=radius
 	if phase=="windup" and battle.windup()-battle.age<.247 and aligned:

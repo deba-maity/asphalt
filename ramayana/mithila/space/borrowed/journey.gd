@@ -59,8 +59,12 @@ func next_area() -> void:
 	director.route_data.choices=chosen.duplicate(true)
 	director.route_data.solved=solved_here.duplicate(true)
 	var next:int=chapter.areas.find(area)+1
-	if next<chapter.areas.size():director.enter(chapter.areas[next])
-	else:BOOKS.finish(director)
+	if next<chapter.areas.size():
+		director.passes.crossed(area,chapter.areas[next],director.campaign_save)
+		director.enter(chapter.areas[next])
+	else:
+		director.passes.crossed(area,"credits",director.campaign_save)
+		BOOKS.finish(director)
 
 func cue() -> void:
 	super.cue()
@@ -79,6 +83,3 @@ func add_journal(ui) -> void:
 	if not ready_to_play:return
 	var journal=preload("res://mithila/space/kosala/chronicle.gd").new()
 	journal.open(ui,self)
-	if is_instance_valid(journal.hear):
-		journal.hear.disabled=true
-		journal.hear.text="Captions"

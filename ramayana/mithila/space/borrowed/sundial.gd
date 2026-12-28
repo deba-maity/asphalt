@@ -45,6 +45,35 @@ static func palanquin(parent:Node3D,where:Vector3) -> Node3D:
 		wood.rod(p,Vector3.UP*2.063,.143,.053,SILK if i%2 else RED,6)
 		wood.rod(p,p-Vector3.UP*.173,.018,.018,GOLD,5)
 		wood.oval(p-Vector3.UP*.189,Vector3(.043,.074,.043),PEARL,6)
+	# Bolsters, a woven rail embroidered with a line of lotuses, and
+	# gathered silk at the rear corners of the covered seat.
+	wood.oval(Vector3(0,.193,.134),Vector3(.507,.114,.629),RED,14)
+	for side in [-1.,1.]:
+		var start:=Vector3(side*.576,.0,.943)
+		var step:=Vector3.FORWARD*1.886
+		for i in 16:
+			var a:Vector3=start+step*i/16.
+			var b:Vector3=start+step*(i+1)/16.
+			var lift:=Vector3.UP*.486
+			wood.section(a,b,b+lift,a+lift,Color("691833"),RED)
+			var tip:Vector3=a.lerp(b,.5)+Vector3(.012*side,.326,.0)
+			wood.oval(tip,Vector3(.013,.043,.021),GOLD,5)
+			if i%2:
+				wood.rod(tip-Vector3.UP*.096,tip-Vector3.UP*.171,.013,.007,PEARL,6)
+			var post:=a+Vector3(.021*side,.49,.0)
+			wood.rod(post,post+(b-a),.021,.021,GOLD,7)
+		for h in [.144,.226,.451]:
+			wood.rod(start+Vector3.UP*h,start+step+Vector3.UP*h,.014,.014,GOLD,6)
+		for i in 7:
+			var pos:=start+Vector3(.039*side*sin(2.07*i),.491,-.029*i)
+			wood.rod(pos,pos+Vector3(0.,1.137,-.041*i),.024,.059,SILK if i%2 else RED,6)
+		for z in [-1.937,-1.246,1.246,1.937]:
+			var ferrule:=Vector3(.576*side,0.,z)
+			wood.rod(ferrule,ferrule+Vector3.BACK*.078,.078,.077,GOLD,9)
+		var foot:=Vector3(-.576,.0,.945*side)
+		wood.section(foot,foot+Vector3.RIGHT*1.152,foot+Vector3(1.152,.47,0.),foot+Vector3.UP*.47,RED,Color("671836"))
+		for h in [.164,.404,.481]:
+			wood.rod(foot+Vector3.UP*h,foot+Vector3(1.152,h,0.),.019,.019,GOLD,6)
 	wood.oval(Vector3.UP*2.119,Vector3(.081,.174,.081),GOLD,8)
 	wood.finish(cage)
 	return cage

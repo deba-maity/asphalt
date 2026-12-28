@@ -550,8 +550,17 @@ void fragment(){
                 output_light*=mix(sage_tint,vec3(.985,.943,.968),gold);
             }
         }
+
+        if(janaki_silk){
+            float turned=pow(clamp(1.-facing,.0,1.),2.);
+            float gilded=smoothstep(.19,.85,gold);
+            vec3 silktone=bridal_silk>0 ? vec3(1.036,.867,.967) : vec3(1.046,1.013,1.088);
+            vec3 bias=mix(vec3(.0,.009,.028),vec3(.051,.013,.012),smoothstep(.05,.626,output_light.r));
+            output_light=mix(output_light*silktone+bias+vec3(.12,.059,.031)*turned,output_light*vec3(1.074,1.053,.996)+vec3(.046,.03,.024)*gilded,gilded);
+        }
+
         vec3 high=max(vec3(.0),output_light-.763);
-		ALBEDO=output_light-high+high/(1.+2.682*high);
+		ALBEDO=(output_light-high+high/(1.+2.682*high))*(janaki_silk?COLOR.a:1.);
 	}else{
 		ALBEDO=twilight*cloth*(.24+.30*visibility+.46*occlusion);
 	}

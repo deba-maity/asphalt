@@ -107,30 +107,19 @@ func human(id:String,p:Vector3,yaw:float):
 	who.rotation.y=yaw
 	return who
 
+var procession_cast=preload("res://mithila/space/ensemble/workers.gd").new()
+
 func procession() -> void:
-	# Workers on the completed causeway, with a clear lane for Rama.
+	procession_cast.gather(deck)
 	var figures:=G.new()
-	for key_cell:Vector2i in deck.states:
-		if key_cell.y<2 or key_cell.y>deck.end.y-1 or key_cell.x==2:continue
-		if deck.states[key_cell]=="L":continue
-		var p:Vector3=deck.at(key_cell)
-		var hue:=Color("90583c") if key_cell.x%2 else Color("cca171")
-		var waist:=p+Vector3.UP*.89
-		var chest:=p+Vector3.UP*1.397
-		figures.rod(waist,chest,.155,.206,hue,7)
-		figures.rod(waist-Vector3.UP*.191,waist+Vector3.UP*.131,.239,.162,DECK.RED if key_cell.y%2 else DECK.AQUA,7)
-		figures.oval(chest+Vector3.UP*.143,Vector3(.161,.178,.167),hue,6)
-		figures.rod(waist,waist+Vector3(.023,-.19,.411),.047,.031,hue,6)
-		figures.rod(waist+Vector3(.023,-.19,.411),waist+Vector3(.127,.228,.742),.031,.012,hue,6)
-		for s:float in [-1.,1.]:
-			var leg:=waist+Vector3(.111*s,.0,.0)
-			figures.rod(leg,p+Vector3(.159*s,.0,.143*s),.078,.064,hue,7)
-			var top:=chest+Vector3(.167*s,.0,.0)
-			figures.rod(top,waist+Vector3(.249*s,.013,-.168*s),.073,.05,hue,7)
-		if key_cell.y%3==0:
-			var post:=p+Vector3(.328,.0,.0)
+	var posts:=0
+	for cell:Vector2i in deck.states:
+		if cell.y<2 or cell.y>deck.end.y-1 or cell.x==2 or deck.states[cell]=="L":continue
+		if cell.y%3==0:
+			var post:Vector3=deck.at(cell)+Vector3(.484,.0,.0)
 			figures.rod(post,post+Vector3.UP*2.121,.024,.047,DECK.CORD,6)
-	figures.finish(deck.root)
+			posts+=1
+	if posts>0:figures.finish(deck.root)
 
 func lines(list:Array,after:String) -> void:
 	rows=list
@@ -140,6 +129,7 @@ func lines(list:Array,after:String) -> void:
 	state="words"
 
 func advance() -> void:
+	w.director.audio.finish_line()
 	line+=1
 	t=.0
 	if line>=rows.size():
@@ -203,9 +193,10 @@ func tick(dt:float,axis:Vector2) -> void:
 	age+=dt
 	t+=dt
 	if deck:deck.tick(dt)
+	procession_cast.tick(age)
 	match state:
 		"words":
-			if t>clampf(str(rows[line][1]).length()*.044+1.32,3.07,6.242):advance()
+			if t>w.director.audio.event_span(rows[line],clampf(str(rows[line][1]).length()*.044+1.32,3.07,6.242)):advance()
 		"choose":
 			if absf(axis.x)>.352:choice=1 if axis.x>.0 else 0
 		"arrive":

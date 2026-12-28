@@ -17,6 +17,15 @@ varying vec3 twilight;
 varying vec3 secondary;
 
 void vertex() {
+    if(temple_curls){
+        // Settle the fine temple flyaways below the sweeping side lock.
+        // Work in the strand coordinates so the root line stays pinned.
+        float temple23=smoothstep(.72,.96,COLOR.b-COLOR.g);
+        float tip23=temple23*smoothstep(.37,.826,UV.y)*smoothstep(.98,1.039,UV.x);
+        VERTEX.z-=.00876*tip23;
+        VERTEX.x-=.00236*tip23*sign(VERTEX.x);
+        VERTEX.y+=.00134*tip23;
+    }
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	vec3 normal=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	across=MODEL_NORMAL_MATRIX*TANGENT;
@@ -230,7 +239,7 @@ void fragment() {
         gloss+=vec3(.294,.155,.085)*amber_edge*threads;
         // A thin, oiled strand transmits some warm light near its tip.
         float copper=smoothstep(.46,.97,UV.y);
-        fringe=mix(vec3(.124,.081,.062),vec3(.656,.375,.269),copper);
+        fringe=mix(vec3(.084,.063,.055),vec3(.374,.232,.184),copper);
         fringe*=.861+.23*grain.r+.116*sheen;
         float outlying=smoothstep(1.221,1.278,UV.x)*temple;
         vec3 scatter_through=vec3(.346,.217,.156)*(.51+.77*copper+.43*sheen);
@@ -242,5 +251,18 @@ void fragment() {
         gloss+=vec3(.096,.054,.033)*braid*silky_gloss;
 
     }
-    ALBEDO=incident*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r);
+
+    if(temple_curls) {
+        vec3 edge_dir=normalize(-.43*v-.80*camera_axis+.56*INV_VIEW_MATRIX[1].xyz);
+        float contour=pow(max(.0,dot(n,edge_dir)),2.)*(1.-abs(dot(n,v)));
+        base*=vec3(.688,.654,.611);
+        gloss*=vec3(.976,.999,1.02);
+        gloss+=vec3(.963,.513,.239)*contour*(1.-temple*.863)*(.48+.84*grain.r);
+    }
+    ALBEDO=incident*((base+crown)*veil+gloss*root*shell+temple*fringe*COLOR.r*.498);
+    if(temple_curls){
+        vec3 sky25=normalize(-camera_axis*.78+INV_VIEW_MATRIX[1].xyz*.56-v*.27);
+        float rim25=pow(max(.0,dot(n,sky25)),2.11)*pow(1.-abs(dot(v,n)),1.35);
+        ALBEDO+=vec3(.383,.222,.113)*rim25*(.49+.71*grain.r)*(1.-.95*temple);
+    }
 }

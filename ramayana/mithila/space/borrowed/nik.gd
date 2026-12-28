@@ -27,6 +27,7 @@ func setup() -> void:
 		HALL.hall(stage)
 		gather("warden",Vector3(-.476,.0,-2.841))
 		gather("sumantra",Vector3(1.147,.0,-1.369))
+		standing.sumantra.studio_fit.assign(standing.sumantra,"suparshva")
 		king.build(standing.warden)
 		return
 	if mode=="embrace":

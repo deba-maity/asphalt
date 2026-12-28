@@ -21,6 +21,7 @@ var cut:=true
 var stage:Node3D
 var scene:=""
 var line:=0
+var sentence_length:=.0
 var rows:Array=[]
 var after:=""
 var primary:=""
@@ -64,6 +65,9 @@ func actor(id:String,at:Vector3,yaw:=.0):
 	var person=w.view.actors[id] if human else VANARA.spawn(stage,id)
 	person.show()
 	if human:
+		if id=="mother":person.studio_fit.assign(person,"sumitra")
+		if id=="ascetic":person.studio_fit.assign(person,"hanumanascetic")
+		if id=="pilot":person.studio_fit.assign(person,"vibhishana")
 		person.walk_clearance=null
 		person.stop()
 		if id in w.view.shadow_planes and at.y<10.:w.view.shadow_planes[id].visible=w.view.quality==0
@@ -90,6 +94,11 @@ func say(tag:String,then:="end") -> void:
 	scene=tag
 	line=0
 	after=then
+	voice()
+
+func voice() -> void:
+	var fallback:=clampf(1.341+str(rows[line][1]).length()*.048,2.747,6.53)
+	sentence_length=w.director.audio.event_line(rows[line][0],rows[line][1],fallback)
 
 func choose(labels:Array,index:=0) -> void:
 	enter("choose")
@@ -99,8 +108,10 @@ func choose(labels:Array,index:=0) -> void:
 func listen() -> void:
 	t=.0
 	line+=1
+	w.director.audio.finish_line()
 	if line<rows.size():
 		cut=true
+		voice()
 		return
 	if after=="end":enter("end")
 	else:driver.resume(after)
@@ -143,7 +154,9 @@ func stand(dt:float) -> void:
 		if id in w.view.actors:
 			var clip:String=poses.get(id,who.rest_clip)
 			if not who.player.has_animation(clip):clip=who.rest_clip
-			who.acting(clip,dt,t,age,{},.0,"warm",see,true)
+			var audio=w.director.audio
+			var speaking:bool=talking==id and audio.speech.playing
+			who.acting(clip,dt,t,age,audio.active_take if speaking else {},audio.dialogue_seconds(t) if speaking else .0,"warm",see,true)
 		else:who.play(age,dt,poses.get(id,"talk" if talking==id else "idle"),see)
 
 func held(person,thing:Node3D,span:float,height:float,offset:float=.0) -> void:
@@ -173,7 +186,7 @@ func tick(dt:float,axis:Vector2) -> void:
 	t+=dt
 	age+=dt
 	if state=="talk":
-		if t>=clampf(1.341+str(rows[line][1]).length()*.048,2.747,6.53):listen()
+		if t>=sentence_length:listen()
 	elif state=="choose":
 		var magnitude:=absf(axis.x)
 		if magnitude>.435 and not has_axis:
@@ -258,6 +271,7 @@ func sample(data:Dictionary) -> void:
 	data.homecoming=report
 
 func end() -> void:
+	if state=="talk":w.director.audio.finish_line()
 	hands.restore()
 	family.restore()
 	driver.end()

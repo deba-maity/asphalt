@@ -29,7 +29,7 @@ var banner:MeshInstance3D
 var trunk_points:Array[Vector3]=[]
 var front:=Transform3D.IDENTITY
 
-func begin(journey,hill:bool) -> void:
+func begin(journey,hill:bool,headpiece:="MarchElephant") -> void:
 	w=journey
 	high=hill
 	root=w.props.bundle(w.props.root,Vector3.ZERO)
@@ -37,7 +37,13 @@ func begin(journey,hill:bool) -> void:
 	for name in ["gaja","gaja_head","gaja_lip","dhvaja","gaja_tail"]:batch(name,COUNT)
 	for name in ["gaja_shoulder","gaja_haunch","gaja_arm","gaja_calf","gaja_ear"]:batch(name,COUNT*2)
 	batch("gaja_trunk",COUNT*JOINTS)
+	var ornament=preload("res://mithila/space/ensemble/companions.gd")
+	var crest=ornament.jewel(headpiece)
+	if crest:batch("GajaGold",COUNT,crest,ornament.finish())
 	for name in COATS:batch(name,GUARDS/3)
+	for i in 3:
+		var fittings=ornament.jewel("Footman0"+str(i+1))
+		if fittings:batch("Cuirass"+str(i),GUARDS/3,fittings,ornament.finish())
 	for name in ["guard_thigh","guard_calf"]:batch(name,GUARDS*2)
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(1.,1.)
@@ -119,6 +125,7 @@ func elephant(which:int,base:Transform3D) -> void:
 	var face:=chest*turn(Vector3(.0,2.148,1.217),-.11 if river else .066*sin(1.528*t)+.026*cos(stride*TAU),.094*sin(.907*t),-roll*.51)
 	place("gaja",which,chest)
 	place("gaja_head",which,face)
+	if batches.has("GajaGold"):place("GajaGold",which,face)
 	place("gaja_tail",which,chest*turn(Vector3(.0,2.001,-1.468),.167+.134*cos(2.16*t),.0,.243*sin(1.88*t+.366)))
 	place("dhvaja",which,chest*turn(Vector3(.11,4.53,-.699),-.047+.069*sin(t*3.61),.31+.268*cos(2.1*t)))
 	raise_trunk(which,face,t)
@@ -163,6 +170,7 @@ func marcher(j:int,base:Transform3D,pace:float) -> Transform3D:
 	var lean:=.027*cos(t*1.92)+.027*walk
 	var top:=base*turn(Vector3(.0,.021*absf(walk)+.006*sin(1.387*t),.0),.021+.013*sin(.86*t),.115*sin(.978*t)+.029*walk,lean)
 	place(COATS[j%3],floori(j/3.),top)
+	if batches.has("Cuirass0"):place("Cuirass"+str(j%3),floori(j/3.),top)
 	if not river:
 		ground.set_instance_transform(COUNT+j,base.translated_local(Vector3(.0,.019,.046)).scaled_local(Vector3(1.101,1.,1.36)))
 	for foot in 2:

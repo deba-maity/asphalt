@@ -106,7 +106,7 @@ void fragment() {
 		float diffuse=clamp(.62+.43*dot(n,normalize(SUN)),.17,1.);
 		float daylight=1.-.62*sunset;
 		float glint=(.76*sparkle+.39*pow(bounce,26.))*daylight;
-		vec3 stone=gem<1.5?jewel_tone:vec3(.53,.029,.054);
+		vec3 stone=gem<1.5?vec3(.635,.041,.071):vec3(.028,.385,.273);
 		vec3 band=stone*(.39+.53*diffuse+.73*pow(1.-nv,2.));
 		band+=vec3(.257,.241,.202)*light+vec3(.91,.936,.817)*glint;
 		band+=stone*.281*smoothstep(.34,.89,-r.y);
@@ -174,7 +174,7 @@ void fragment() {
                 room=mix(room,milk,.86)+vec3(.56,.531,.51)*key;
             }else if(gem>.5) {
                 // A polished face over colour returned from the pavillion facets.
-                vec3 mineral=gem<1.5?vec3(.054,.352,.244):vec3(.608,.029,.112);
+                vec3 mineral=gem<1.5?vec3(.716,.024,.126):vec3(.029,.458,.365);
                 float facet=.28+.532*sky+.43*max(.0,-r.y)+.31*rim;
                 vec3 body=mineral*facet+vec3(.067,.022,.007)*upper;
                 body+=vec3(.94,.878,.846)*key*.74+world*.064;
@@ -240,7 +240,15 @@ void fragment() {
     }
     ALBEDO=fire_response*room;
     if(janaki_metal){
-        vec3 hot=max(vec3(.0),ALBEDO-.815);
+        vec3 jewelLight=vec3(1.036,1.002,.949);
+        ALBEDO*=jewelLight;
+        vec3 front18=normalize(eye-.644*INV_VIEW_MATRIX[0].xyz+.988*INV_VIEW_MATRIX[1].xyz);
+        float polish18=pow(clamp(dot(r,front18),0.,1.),26.);
+        ALBEDO+=vec3(.582,.478,.351)*polish18*(.39+.61*COLOR.r);
+        // Recess the foil seats below the lustre of the small pearls.
+        float kun25=1.-smoothstep(.002,.009,abs(COLOR.b-.68));
+        ALBEDO*=mix(vec3(1.),vec3(.99,.978,.959),kun25);
+        vec3 hot=max(vec3(.0),ALBEDO-.845);
         ALBEDO-=hot-hot/(1.+hot*3.18);
     }
 }

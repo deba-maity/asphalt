@@ -9,6 +9,8 @@ const vec3 SKY_EDGE = vec3(.699, .442, -.562);
 uniform vec3 neck_tone = vec3(.0);
 uniform sampler2D pores : filter_linear_mipmap_anisotropic, repeat_enable;
 
+uniform mat4 throat_frame=mat4(1.);
+uniform bool neck_definition=false;
 float sat(float a) { return clamp(a,0.,1.); }
 
 
@@ -205,4 +207,24 @@ vec3 dermis(vec3 base, vec3 n, vec3 bent, vec3 bump, vec3 v,
 	// Retain the warmth of the key, with less of an orange cast across
 	// mid-tone skin. A common response keeps collars and jaws continuous.
 	return mix(skin,vec3(value),.096+.048*sunset)*mix(.957,1.018,roll);
+}
+
+// Both surfaces are evaluated in a common rest frame attached to C7.
+// The sternocleidomastoid runs diagonally from below each ear to the sternum.
+vec3 archer_throat(vec3 base,vec3 at,vec3 normal){
+ if(!neck_definition)return base;
+ vec3 p=(throat_frame*vec4(at,1.)).xyz;
+ float zone=smoothstep(-.075,-.023,p.y)*(1.-smoothstep(.054,.102,p.y));
+ zone*=smoothstep(.007,.048,p.z)*(1.-smoothstep(.081,.128,p.z))*(1.-smoothstep(.062,.094,abs(p.x)));
+ float line=abs(p.x)-.022-.446*p.y;
+ float valley=exp(-pow(abs(line+.015)/.012,2.));
+ float ridge=exp(-pow(abs(line)/.015,2.));
+ float throat=exp(-pow(abs(p.x)/.016,2.)-pow(abs(p.y-.023)/.019,2.));
+ float mouth=exp(-pow(abs(p.x)/.027,2.)-pow(abs(p.y+.008)/.014,2.));
+ vec2 tc=vec2(p.x+p.y*.25,p.y)*5.839;
+ float skin=texture(pores,tc).z-.5;
+ float spot=.17*ridge-.068*valley+.094*throat-.087*mouth+skin*.13;
+ float sheen=.024*ridge+.016*throat;
+ vec3 modulated=base*vec3(1.093,1.074,1.03)*(1.+spot)+vec3(.038,.022,.018)+sheen;
+ return mix(base,modulated,zone);
 }

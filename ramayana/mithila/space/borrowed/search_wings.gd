@@ -42,7 +42,7 @@ func bird(index:int) -> Dictionary:
 	for s:float in [-1.,1.]:
 		g.rod(Vector3(.056*s,-.049,-.151),Vector3(.08*s,-.178,-.599),.011,.009,Color("9a592e"),6)
 		g.oval(head+Vector3(.06*s,.012,.03),Vector3.ONE*.011,Color("18161b"),4)
-	g.finish(root)
+	var bird_body=g.finish(root)
 	var wings:=[]
 	for side:float in [-1.,1.]:
 		var h:=G.new()
@@ -52,6 +52,7 @@ func bird(index:int) -> Dictionary:
 			var tip:=span+Vector3(.194*side,-.016,-.346+.206*pow(i*.111,4.))
 			h.section(span,span+Vector3(.106*side,.0,.0),tip+Vector3(.071*side,.0,.0),tip,white,grey if i>5 else white)
 		wings.append(h.finish(root,Vector3(side*.073,.04,.06)))
+	preload("res://mithila/space/ensemble/companions.gd").bird("MarshBird",bird_body,null,wings)
 	return {"body":root,"wings":wings}
 
 func arrive(phase:String) -> void:

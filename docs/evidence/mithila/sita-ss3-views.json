@@ -1,0 +1,231 @@
+[
+  {
+    "name": "portrait",
+    "yaw": 61,
+    "radius": 1.405,
+    "high": 0.034,
+    "fov": 14.92,
+    "pan": 0,
+    "down": 0.047,
+    "blur": 0.84,
+    "air": 0.22,
+    "sun": 0.14,
+    "shade": 0.71,
+    "mist": 0.36,
+    "raise": 0.237,
+    "side": 0.03,
+    "pitch": 2.36,
+    "tilt": 1.1,
+    "gx": 0.001,
+    "gy": -0.029,
+    "warm": 0.486,
+    "smile": 0.314,
+    "squint": 0.452,
+    "z": 0,
+    "x": 0,
+    "body": -1,
+    "turn": -5
+  },
+  {
+    "name": "smiling",
+    "yaw": 83.6,
+    "radius": 1.59,
+    "high": 0.041,
+    "fov": 14.43,
+    "pan": -0.073,
+    "down": 0.065,
+    "blur": 0.78,
+    "x": 0,
+    "z": 0,
+    "body": -9,
+    "turn": -2,
+    "tilt": -2.6,
+    "pitch": 2.6,
+    "smile": 0.385,
+    "warm": 0.6,
+    "raise": 0.223,
+    "squint": 0.46,
+    "air": 0.23,
+    "side": -0.109,
+    "gx": -0.057,
+    "sun": 0.08,
+    "mist": 0.49,
+    "shade": 0.63,
+    "upperarm_l": [
+      -5,
+      0,
+      -8
+    ],
+    "upperarm_r": [
+      4,
+      0,
+      9
+    ],
+    "lowerarm_l": [
+      -5,
+      0,
+      -4
+    ],
+    "lowerarm_r": [
+      4,
+      0,
+      3
+    ],
+    "hand_r": [
+      -12,
+      -8,
+      -11
+    ],
+    "hand_l": [
+      -1,
+      -4,
+      -2
+    ],
+    "gy": -0.021
+  },
+  {
+    "name": "peace",
+    "yaw": 32,
+    "radius": 1.54,
+    "high": 0.054,
+    "fov": 14.69,
+    "pan": 0.061,
+    "down": 0.047,
+    "blur": 0.76,
+    "x": 0.3,
+    "z": 0.71,
+    "tilt": -1.9,
+    "pitch": 10.4,
+    "turn": 2,
+    "squint": 0.34,
+    "warm": 0.49,
+    "smile": 0.28,
+    "blink": 1,
+    "sun": 0.29,
+    "shade": 0.51,
+    "mist": 0.85
+  },
+  {
+    "name": "blossom",
+    "yaw": 212,
+    "radius": 2.12,
+    "high": 0.127,
+    "fov": 25.42,
+    "pan": -0.1,
+    "down": 0.276,
+    "blur": 0.78,
+    "x": 0,
+    "z": 0,
+    "body": 126,
+    "turn": 1,
+    "tilt": -3.2,
+    "pitch": 1.41,
+    "smile": 0.36,
+    "warm": 0.5,
+    "raise": 0.26,
+    "squint": 0.42,
+    "air": 0.13,
+    "side": -0.095,
+    "gx": -0.055,
+    "sun": 0.042,
+    "mist": 0.77,
+    "shade": 0.37,
+    "upperarm_l": [
+      -5,
+      0,
+      -8
+    ],
+    "upperarm_r": [
+      4,
+      0,
+      9
+    ],
+    "lowerarm_l": [
+      -5,
+      0,
+      -4
+    ],
+    "lowerarm_r": [
+      4,
+      0,
+      3
+    ],
+    "hand_r": [
+      -12,
+      0,
+      -4
+    ],
+    "hand_l": [
+      -4,
+      -5,
+      0
+    ],
+    "flower": 0.932,
+    "fx": -0.012,
+    "fy": 0.001,
+    "fz": 0,
+    "lean": 15,
+    "bend": 12,
+    "curl": 0.23,
+    "gy": -0.009,
+    "flip": 0
+  },
+  {
+    "name": "full",
+    "yaw": 149,
+    "radius": 3.59,
+    "high": -0.397,
+    "fov": 29.5,
+    "pan": -0.217,
+    "down": 0.682,
+    "blur": 0.24,
+    "x": 2.55,
+    "z": -4.27,
+    "body": 59,
+    "turn": 7,
+    "tilt": -0.71,
+    "smile": 0.33,
+    "warm": 0.49,
+    "raise": 0.22,
+    "squint": 0.39,
+    "mist": 0.68,
+    "sun": 0.127,
+    "shade": 0.56,
+    "upperarm_l": [
+      -5,
+      0,
+      -8
+    ],
+    "upperarm_r": [
+      4,
+      0,
+      9
+    ],
+    "lowerarm_l": [
+      -5,
+      0,
+      -4
+    ],
+    "lowerarm_r": [
+      4,
+      0,
+      3
+    ],
+    "hand_r": [
+      -8,
+      -6,
+      -5
+    ],
+    "hand_l": [
+      -1,
+      -4,
+      -2
+    ],
+    "bend": 4,
+    "flower": 0,
+    "side": 0.016,
+    "air": 0.2,
+    "curl": 0.108,
+    "pitch": 1.01
+  }
+]

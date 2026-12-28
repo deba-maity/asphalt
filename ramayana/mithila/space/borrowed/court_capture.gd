@@ -6,6 +6,10 @@ const BANK:=Vector3(.0,2.272,-11.27)
 const START:=Vector3(.0,.0,-4.693)
 const CAPTAIN:=Vector3(.0,.0,-16.493)
 const LANES:=[1,-1,0,1]
+const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
+const WRECK:=CAPTAIN+Vector3(.91,.04,1.268)
+var string_line:=-1
+var threat_lines:Array[Node3D]=[]
 var cart:Node3D
 var wheels:=[]
 var target:=Vector3.ZERO
@@ -35,9 +39,10 @@ func setup() -> void:
 		for s in ["L","R"]:
 			cart.find_child("Canopy"+s,true,false).hide()
 			wheels.append(cart.find_child("Wheel"+s,true,false))
-		cart.position=BANK
+		# Deliver the challenge from the open edge of the chariot lane.
+		cart.position=BANK+Vector3(1.34,-.24,3.705)
 		cart.rotation.y=PI
-		human=actor("aksha","prince",BANK)
+		human=actor("aksha","prince",cart.position)
 		bow("aksha")
 		archers.aksha.hide()
 		tell("aksha","bank")
@@ -46,7 +51,9 @@ func setup() -> void:
 	bow("indrajit")
 	archers.indrajit.hide()
 	match mode:
-		"court_indrajit":tell("son","evade")
+		"court_indrajit":
+			broken_wheel()
+			tell("son","evade")
 		"court_snare":
 			rings=bond()
 			rings.hide()
@@ -61,6 +68,64 @@ func setup() -> void:
 			trained=w.chosen.get("vii_capture","")=="escort"
 			trail=PackedVector3Array([Vector3(3.82,.0,-9.63),Vector3(4.41,.0,-15.7),Vector3(.0,.0,-21.46)])
 			tell("bind","follow")
+
+func broken_wheel() -> void:
+	# The broken rim of Aksha's chariot lies at his brother's feet.
+	var wheel:=G.new()
+	var hub:=Vector3(.0,.085,.0)
+	wheel.rod(hub-Vector3.UP*.061,hub+Vector3.UP*.172,.105,.071,GOLD)
+	for i in 23:
+		var a:=TAU*i/29.
+		var b:=TAU*(i+1)/29.
+		var rim:=Vector3(cos(a)*.706,.075+.042*cos(a),sin(a)*.706)
+		var end:=Vector3(cos(b)*.706,.075+.042*cos(b),sin(b)*.706)
+		wheel.rod(rim,end,.071,.071,GOLD if i%7==0 else Color("71341c"),8)
+		if i%3==0:wheel.rod(hub,rim,.036,.026,RED)
+	wheel.rod(hub,Vector3(.513,.08,-.201),.038,.013,Color("b56c36"))
+	wheel.finish(stage,WRECK)
+	# The two threatened lanes are readable by shape even with sound off.
+	# Make one mesh per file and reuse it for the entire encounter.
+	for id in [-1,0,1]:
+		var warning:=G.new()
+		for depth in 3:
+			var tip:=Vector3(.0,.0,-.65-1.02*depth)
+			for side_sign in [-1.,1.]:
+				warning.rod(tip+Vector3(side_sign*.47,.0,-.39),tip,.045,.035,GOLD,5)
+		var strips:=warning.finish(stage,START+Vector3(2.49*id,.04,.0))
+		strips.hide()
+		threat_lines.append(strips)
+
+func shot(_role:String,_other:String,dt:float) -> bool:
+	if mode=="court_aksha":
+		# Both eyelines stay on the open side of the lane. The ordinary
+		# reverse angle sits in the canopy behind the chariot.
+		if _role=="aksha":
+			var prince:Vector3=human.eye_position()
+			lens(prince+Vector3(-.186,-.257,1.421),prince+Vector3(-.044,-.12,.0),36.3,dt)
+		else:
+			var envoy:Vector3=lead.eye_position()
+			lens(envoy+Vector3(.965,.596,-1.526),envoy+Vector3(-.09,-.159,.0),36.,dt)
+		return true
+	if mode!="court_indrajit":return false
+	var eye_at:Vector3=human.eye_position()
+	var u:=smoothstep(.08,w.director.audio.line_seconds(reading[talk_line][2],reading[talk_line][3])*.91,time)
+	if string_line!=talk_line:
+		string_line=talk_line
+		if talk_line==0:w.director.audio.effect("kosala-axle",-17.,.63)
+		else:w.director.audio.effect("bow-creak",-14.,.69)
+	var steady:bool=w.director.profile.steady_light
+	w.district.grade.set_shader_parameter("dread",.46 if steady else .51+.22*u if talk_line==0 else .73-.37*u)
+	if talk_line==0:
+		var rise:=1. if w.director.profile.reduce_motion else smoothstep(.02,.89,u)
+		var at:=WRECK+Vector3(1.295,.52,1.78)
+		lens(at.lerp(eye_at+Vector3(1.438,-.28,2.096),rise),WRECK.lerp(eye_at-Vector3.UP*.284,rise),41.,dt)
+	else:
+		var push:=.75 if w.director.profile.reduce_motion else u
+		lens(eye_at+Vector3(-.458,.014,1.754-.455*push),eye_at-Vector3.UP*.106,32.5,dt)
+	return true
+
+func leave() -> void:
+	if mode=="court_indrajit":w.district.grade.set_shader_parameter("dread",.0)
 
 func bond() -> Node3D:
 	var g:=G.new()
@@ -81,8 +146,11 @@ func arrive(phase:String) -> void:
 			rebound=Vector3(target.x,.0,target.z+2.214)
 		"evade":
 			flung=false
+			w.district.grade.set_shader_parameter("dread",.0)
 			archers.indrajit.show()
 			seek(Vector3(2.49*LANES[volley],.0,START.z))
+			for i in threat_lines.size():threat_lines[i].visible=i-1!=LANES[volley]
+			if CHALLENGE.guided(w):destination=mark
 		"decide":options=["Seek an audience","Read the escort"]
 		"observe":seek(Vector3(5.172,.0,-8.266))
 		"honour":
@@ -116,6 +184,7 @@ func bank(dt:float,axis:Vector2) -> void:
 		shoot(archers.aksha.global_position,aim+Vector3.UP,.785)
 	if time>=1.597 and flung and absf(lead.position.x-aim.x)<.747:
 		misses+=1
+		CHALLENGE.setback(w)
 		say("Hanuman","Move under his wheel as he banks.",1.46)
 		aim.x=-99.
 	if time>2.987:
@@ -148,16 +217,20 @@ func assault(dt:float) -> void:
 	lens(p+Vector3(4.377,1.493,3.727),p.lerp(cart.position,.338)+Vector3.UP*.61,55.,dt)
 
 func evade(dt:float,axis:Vector2) -> void:
+	if CHALLENGE.guided(w) and absf(axis.x)<.148:destination=mark
 	run(Vector2(axis.x,.0),dt,Rect2(-3.69,START.z,7.38,.01),5.71)
-	aim_bow("indrajit",lead.eye_position(),dt,smoothstep(.0,.96,time))
-	var span:=maxf(1.71,2.118-.102*volley)+minf(.9,misses*.17)
-	if not flung and time>=span-.674:
+	var ready:float=(maxf(1.71,2.118-.102*volley)-.674)*CHALLENGE.reaction(w)+minf(.9,misses*.17)
+	aim_bow("indrajit",lead.eye_position(),dt,smoothstep(.0,ready*.85,time))
+	if not flung and time>=ready:
 		flung=true
+		waiting=time+.674
+		w.director.audio.effect("loose",-8.,.796)
 		for lane in [-1,0,1]:
 			if lane==LANES[volley]:continue
 			for dx in [-.84,.0,.84]:
-				shoot(archers.indrajit.global_position,START+Vector3(lane*2.49+dx,1.227,.0),.674)
-	if time>=span:
+				shoot(archers.indrajit.global_position,START+Vector3(lane*2.49+dx,1.227,.0),.674,false)
+	# A difficulty switch in flight must not move the impact frame.
+	if flung and time>=waiting:
 		if distance<1.07:
 			success+=1
 			volley+=1
@@ -167,6 +240,7 @@ func evade(dt:float,axis:Vector2) -> void:
 				return
 		else:
 			misses+=1
+			CHALLENGE.setback(w)
 			say("Hanuman","There is always one gap.",1.26)
 		enter("evade",false)
 	lens(Vector3(.0,3.703,.345),Vector3(.0,1.226,-7.408),52.,dt)
@@ -210,6 +284,7 @@ func escort(dt:float,axis:Vector2) -> void:
 		if not trained and not destination.is_finite() and axis.length()>.7 and gap<.945 and distance>1.79:
 			waiting=.641
 			misses+=1
+			CHALLENGE.setback(w)
 			say("Guard","Slowly, vanara.",1.213)
 		run(axis,dt,YARD,pace)
 		if distance<1.206 and vector.length()<.827:
@@ -248,7 +323,7 @@ func press() -> void:
 func hint() -> String:
 	match state:
 		"bank":return "Move under the marked wheel. Leap as Aksha banks."
-		"evade":return "Find the opening between the arrows.  %d / 4" % volley
+		"evade":return ("Follow the open lane.  %d / 4" if misses<2 else "Press Dodge to move to the open lane.  %d / 4") % volley
 		"decide":return "Let them take you now or learn how the escort moves."
 		"observe":return "Look past Indrajit for the route to the palace."
 		"honour":return "Enter the coil and honour Brahma’s weapon."

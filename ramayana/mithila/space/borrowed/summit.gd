@@ -118,6 +118,7 @@ func begin(journey,which:String) -> void:
 		person.rotation.y=PI if id=="hanuman" and not second else .0
 		awake[id]=1. if id in ["pilot","hanuman","sushena"] or (second and id=="rama") or key=="rise" else .0
 	look.fit(roster.pilot,"vibhishana")
+	w.tasks.speak_as(roster.pilot,"Vibhishana")
 	active=roster.hanuman
 	carrier="hanuman"
 	if key in ["watch","bear","advice"]:make_torch()
@@ -220,6 +221,7 @@ func lines(list:Array,next:String) -> void:
 	cut=true
 
 func advance() -> void:
+	w.director.audio.finish_line()
 	if key=="awake" and line==1:awake.lakshmana=1.
 	if key=="awake" and line==2:
 		enter("embrace")
@@ -397,7 +399,7 @@ func tick(dt:float,axis:Vector2) -> void:
 	age+=dt
 	match state:
 		"words":
-			if t>clampf(str(rows[line][1]).length()*.048+1.377,2.918,6.117):advance()
+			if t>w.director.audio.event_span(rows[line],clampf(str(rows[line][1]).length()*.048+1.377,2.918,6.117)):advance()
 		"roam":roam(dt,axis)
 		"air","restore_group":wind(dt,axis)
 		"order","route":

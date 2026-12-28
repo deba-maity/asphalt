@@ -204,7 +204,9 @@ func build() -> ArrayMesh:
 	ellipsoid(Vector3(0,.238,.112),Vector3(.047,.049,.054),Color("717d8f"),1.)
 	ellipsoid(Vector3(0,.228,.17),Vector3(.012,.011,.036),Color("b57b52"),1.,.15,6,4)
 	for side: float in [-1.,1.]:
-		ellipsoid(Vector3(.043*side,.247,.127),Vector3(.006,.009,.009),Color("181316"),1.,.0,6,4)
+		ellipsoid(Vector3(.042*side,.247,.127),Vector3(.006,.010,.010),Color("bd7836"),1.,.0,7,4)
+		ellipsoid(Vector3(.045*side,.247,.127),Vector3(.006,.0078,.0078),Color("181316"),1.,.0,7,4)
+		ellipsoid(Vector3(.0506*side,.2503,.128),Vector3(.00163,.00172,.00165),Color("fff9cd"),1.,.0,5,3)
 		ellipsoid(Vector3(.055*side,.158,-.043),Vector3(.022,.049,.13),Color("757e90"),2.,-.32,8,5)
 		ellipsoid(Vector3(.024*side,.043,.016),Vector3(.005,.046,.006),Color("b26b64"),3.,-.08,5,3)
 		ellipsoid(Vector3(.024*side,.006,.037),Vector3(.012,.003,.034),Color("c76d61"),3.,.0,6,3)

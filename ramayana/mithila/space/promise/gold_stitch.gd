@@ -1,7 +1,11 @@
 extends RefCounted
 
-# A short continuous action across the three existing voiced lines. Real
-# line boundaries own the cuts so skip and continue do not replay a cue.
+# First the stitch and the upward glance, without dialogue. The remaining
+# motion follows the three recordings, which have different lengths per dub.
+const PRELUDE:=4.4
+const MARKS:=[3.16,4.319,6.716,10.8]
+var introducing:=false
+var return_music:=""
 const FRAME=preload("res://mithila/space/promise/silk_frame.gd")
 const SPOT:=FRAME.ORIGIN
 const FRIEND:=SPOT+Vector3(-1.519,.0,.727)
@@ -77,6 +81,10 @@ func show_cast(acting,visible:bool) -> void:
 
 func open(acting) -> void:
 	restore()
+	introducing=true
+	var audio=acting.walk.director.audio
+	return_music=audio.cue
+	audio.request_music("promise-garden")
 	nearby=false
 	active=true
 	saved=false
@@ -96,6 +104,8 @@ func restore() -> void:
 
 func finish(acting) -> void:
 	restore()
+	introducing=false
+	acting.walk.director.audio.request_music(return_music)
 	saved=true
 	active=false
 	track=-1
@@ -203,10 +213,14 @@ func act(acting,dt:float) -> void:
 	var w=acting.walk
 	var line:int=w.line
 	var data:Array=w.lines[line]
-	var voice:Dictionary=w.director.audio.performances.get(data[2],{})
-	var sample:float=w.director.audio.dialogue_seconds(w.line_clock)
-	var t:float=[.0,4.319,6.716][line]+w.line_clock
-	# The line index, rather than wall time, is the cue for the reveal.
+	var voice:Dictionary={} if introducing else w.director.audio.take(data[2])
+	var sample:float=.0 if introducing else w.director.audio.dialogue_seconds(w.line_clock)
+	var progress:=clampf(w.line_clock/maxf(.01,w.line_time),.0,1.)
+	var t:=lerpf(MARKS[line],MARKS[line+1]-.001,progress)
+	if introducing:
+		t=w.acting_clock/PRELUDE*MARKS[0]
+		if elapsed<.54 and t>=.54:w.director.audio.effect("promise-straw",-26.,1.16)
+		if elapsed<2.12 and t>=2.12:w.director.audio.effect("promise-peg",-24.,1.28)
 	elapsed=t
 	fold=smoothstep(7.786,9.413,t)
 	breeze=smoothstep(2.498,3.404,t)*(1.-smoothstep(4.348,5.37,t))+.94*smoothstep(7.36,8.915,t)
@@ -220,10 +234,11 @@ func act(acting,dt:float) -> void:
 	king.rotation.y=-1.24+.18*sin(t*1.317)
 	daughter.spoken_line=-1
 	king.spoken_line=-1
-	daughter.response.cue("sita","blue",line,acting.speech,"",sample,voice)
-	daughter.phrases.cue("blue",line,w.line_clock)
+	if not introducing:
+		daughter.response.cue("sita","blue",line,acting.speech,"",sample,voice)
+		daughter.phrases.cue("blue",line,w.line_clock)
+		king.response.cue("janaka","blue",line,acting.speech,"",sample,voice)
 	daughter.acting(daughter.rest_clip,dt,t,w.clock,voice if line!=1 else {},sample,"warm",gaze,true)
-	king.response.cue("janaka","blue",line,acting.speech,"",sample,voice)
 	king.acting("promise/Father" if line==1 else king.rest_clip,dt,w.line_clock if line==1 else t,w.clock,voice if line==1 else {},sample,"warm",daughter.eye_position(),line!=1)
 	gardener.acting(gardener.rest_clip,dt,t,w.clock,{},.0,"warm",SPOT+FRAME.HOOK,true)
 	gardener.pilgrim.walking_stick.hide()
@@ -256,7 +271,7 @@ func frame(acting,dt:float) -> void:
 		focus=p+Vector3(.031+.112*u,.018+.015*u,.0)
 		lens=24.+u*2.89
 		blur=.213
-	elif t<3.479:
+	elif t<4.04:
 		cut=1
 		var u:=smoothstep(1.923,4.21,t)
 		camera=SPOT+Vector3(.882+.37*u,1.367+.176*u,1.16)

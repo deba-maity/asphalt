@@ -16,6 +16,7 @@ var shoulder:=0
 var lost:=false
 var crumble:=.0
 var guarded:=false
+var exchange:=CHALLENGE.new()
 var sentry
 var staff:Node3D
 var mark_phase:=.0
@@ -140,12 +141,14 @@ func defend(dt:float,axis:Vector2) -> void:
 	wield(hammer,eye("lakshmana"),.244+.576*u)
 	var focus:Vector3=giant.palm(false) if target_id==0 else giant.to_global(Vector3(.003,1.312,.215))
 	var available:=u<.683 if target_id==0 else u>.469
+	if CHALLENGE.guided(w):available=true
 	bow_view(dt,"lakshmana",focus)
 	target_bow(dt,axis,focus,available,Vector3.ZERO,.093)
 
 func peak(dt:float,axis:Vector2) -> void:
 	face("kumbhakarna",eye("rama"),dt,"strike",smoothstep(.0,1.227,tempo),"firm")
-	var flight:=2.54+minf(1.47,.336*misses)
+	var flight:=2.54*CHALLENGE.reaction(w)+(.0 if CHALLENGE.pro(w) else minf(1.47,.336*misses))
+	quiver.target_acceleration=Vector3.DOWN*12.864/(flight*flight)
 	var elapsed:=maxf(.0,tempo-1.194)
 	var u:=minf(1.,elapsed/flight)
 	if elapsed>.0:
@@ -159,6 +162,7 @@ func peak(dt:float,axis:Vector2) -> void:
 	bow_view(dt,"rama",stone.position,52.)
 	if u>=.942:
 		misses+=1
+		CHALLENGE.setback(w)
 		scatter(stone.position,.934)
 		reset_throw()
 		say("Rama","Release once the rock leaves his hand.",1.791)
@@ -183,7 +187,8 @@ func ascent(dt:float) -> void:
 			person.get_node("Ground").hide()
 	match state:
 		"scramble":
-			ready=sin(time*2.41-.811)>.193-minf(.864,misses*.227)
+			ready=CHALLENGE.guided(w) or sin(time*2.41-.811)>(.44 if CHALLENGE.pro(w) else .193-minf(.864,misses*.227))
+			if CHALLENGE.guided(w):selected=ORDER[number]
 			if number==0:lead.play(time,dt,"ready",giant.eye_position())
 			else:
 				lead.position=giant.to_global(PADS[number-1])
@@ -216,8 +221,13 @@ func impact(at:Vector3) -> void:
 				w.chosen.ix_turned=true
 				w.tasks.complete()
 		"peak":
-			if at.distance_to(stone.position)>2.66:
+			var overshoot:=.0
+			for hit in quiver.hits:
+				if hit.to==at:overshoot=hit.overshoot
+			var contact:Vector3=stone.position-aim_velocity*overshoot+quiver.target_acceleration*(.5*overshoot*overshoot)
+			if at.distance_to(contact)>2.66*CHALLENGE.target(w):
 				misses+=1
+				CHALLENGE.setback(w)
 				say("Rama","Lead it downwards.",1.458)
 				return
 			scatter(at,1.817,SET.ROCK,26)
@@ -226,6 +236,10 @@ func impact(at:Vector3) -> void:
 			enter("shower",false)
 		"final":
 			scatter(at,.827,GOLD,10)
+			if not exchange.strike(w):
+				tempo=.0
+				say("Rama","His guard is cracking. One more opening.",1.46)
+				return
 			success+=1
 			target_id+=1
 			tempo=.0
@@ -247,6 +261,17 @@ func impact(at:Vector3) -> void:
 	quiver.focus()
 
 func finish_charge(dt:float,axis:Vector2) -> void:
+	if CHALLENGE.level(w)>CHALLENGE.MEDIUM and tempo>5.6*CHALLENGE.reaction(w) and quiver.flights.is_empty():
+		tempo=.0
+		stamp(giant.sole(true),.84)
+		quiver.lower()
+		CHALLENGE.setback(w)
+		if exchange.suffer(w):
+			target_id=0
+			timber.hide()
+			hammer.show()
+			say("Rama","He broke through. Start with the hammer.",1.96)
+		else:say("Rama","Steady. Watch his next swing.",1.48)
 	var advance:=minf(.697,target_id*.148+minf(.137,.047*tempo))
 	if target_id>tremors:
 		var foot:Vector3=giant.sole(target_id%2==0)
@@ -275,6 +300,8 @@ func finish_charge(dt:float,axis:Vector2) -> void:
 			target=giant.eye_position()+Vector3.DOWN*.213
 			ok=u>.534
 	bow_view(dt,"rama",target,56.)
+	if CHALLENGE.guided(w):ok=true
+	elif CHALLENGE.pro(w):ok=ok and absf(u-.5)>.24
 	target_bow(dt,axis,target,ok,Vector3.ZERO,.086)
 
 func settle(amount:float,dt:float) -> void:
@@ -335,8 +362,9 @@ func step(dt:float,axis:Vector2) -> void:
 func press() -> void:
 	match state:
 		"scramble":
-			if selected!=ORDER[number] or not ready:
+			if not CHALLENGE.guided(w) and (selected!=ORDER[number] or not ready):
 				misses+=1
+				CHALLENGE.setback(w)
 				say("Hanuman","The gold mark shows the free side.",1.497)
 				return
 			enter("up",false)

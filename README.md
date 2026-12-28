@@ -8,10 +8,13 @@ The [Windows campaign](Play-Mithila.cmd) on this branch spans ten chapters. Each
 - **IV–VII** follow the golden deer, the brothers’ search, the alliance at Kishkindha and Hanuman’s journey to Sita.
 - **VIII–X** cover the crossing to Lanka, the siege, the last battle and the return to Ayodhya.
 
+A new journey starts on **Medium**. In **Settings and access** or the pause menu, switch between Very Easy, Easy, Medium, Hard and Pro, even during a fight. The game remembers your choice. Voices default to Hindi for Indian device settings and English elsewhere. Choose either voice language at any time. The change applies to the next line. Subtitles and menus stay in English.
+
 **Practice** lists goals from places you have unlocked. Results stay on the device. In Chapters IV–X, **Replay a moment** reopens a completed scene or encounter with the choices you made on the way in. Your campaign checkpoint stays in place.
 
 ## Current guides
 
+- [Gameplay, speech, environment work and release pricing](docs/gameplay-and-release.md)
 - [Controls and chapter navigation](tools/mithila/How%20to%20play.txt) · [Encounter and replay checks](docs/ramayana-gameplay-handoff.md)
 - [Campaign plan](docs/ramayana-campaign-plan.md) · [Gameplay review](docs/ramayana-gameplay-review.md) · [Ayodhya guide and sources](docs/ayodhya.md)
 - [Cast and scenery rebuild](docs/mithila-rebuild.md) · [Sita](docs/mithila-sita.md) · [Cinematic references](docs/ramayana-screen-study.md)

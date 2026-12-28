@@ -103,7 +103,7 @@ func vessel() -> void:
 func say(who:String,line:String,sec:=3.873) -> void:
 	actor=who
 	words=line
-	sentence_for=sec
+	sentence_for=w.director.audio.event_line(who,line,sec)
 
 func enter(next:String) -> void:
 	state=next
@@ -159,6 +159,11 @@ func pose(dt:float,axis:Vector2) -> void:
 	elif mode=="salt":wave(dt,axis)
 	else:welcome(dt,axis)
 	if end_of_story:return
+	for i in waiting.size():
+		var marching:=state=="guide" and (i>>1)==selection
+		var aim:Vector3=who_moves.position+Vector3.UP*1.44
+		if marching:aim=stop_at[i]+Vector3(.0,1.44,-.48)
+		poise(i,dt,aim,marching)
 	for id in standing:
 		var body=standing[id]
 		if body==who_moves:continue

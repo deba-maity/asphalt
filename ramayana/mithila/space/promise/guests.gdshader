@@ -29,6 +29,21 @@ const vec3 EYES[7]=vec3[7](
 	vec3(.008,1.627,.133)
 );
 
+#include "res://mithila/space/ensemble/visitors.gdshaderinc"
+
+// Keep walking style, portrait landmarks and the seven original trade
+// meshes. The same seed travels between high and low detail instances.
+int visitor_profile(float seed){
+    if(seed<.42)return trade;
+    if(trade==0 && solemn<.5)return VAR_STALLKEEPER;
+    if(trade==1)return VAR_WATERBEARER;
+    if(trade==3 && mithila)return VAR_GARLANDMAKER;
+    if(trade==4)return mithila?VAR_BANNERBEARER:VAR_GATESENTRY;
+    if(trade==5 && solemn>.5 && twilight>.5)return VAR_WEDDINGPRIEST;
+    if(trade==6 && !mithila)return VAR_REFUGEE;
+    return trade;
+}
+
 void likeness(vec3 rest,float seed,inout vec3 point,inout vec3 normal){
 	vec3 d=rest-EYES[trade];
 	// Keep the staff, trays and greeting hands outside the sculpt.
@@ -37,7 +52,11 @@ void likeness(vec3 rest,float seed,inout vec3 point,inout vec3 normal){
 	float width=fract(seed*11.71+.039)*2.-1.;
 	float height=fract(seed*7.191+.813)*2.-1.;
 	float bridge=fract(seed*19.347+.49)*2.-1.;
-	float jaw=smoothstep(-.11,-.088,d.y)*(1.-smoothstep(-.07,-.035,d.y));
+	vec4 form=GUEST_BONE[visitor_profile(seed)];
+    width=.59*width+.74*form.x;
+    height=.56*height+.65*form.y;
+    bridge=.47*bridge+.81*form.z;
+    float jaw=smoothstep(-.11,-.088,d.y)*(1.-smoothstep(-.07,-.035,d.y));
 	float cheek=smoothstep(-.071,-.032,d.y)*(1.-smoothstep(-.027,-.006,d.y));
 	float centre=1.-smoothstep(.009,.028,abs(d.x));
 	float nose=smoothstep(-.054,-.042,d.y)*(1.-smoothstep(-.039,-.003,d.y));
@@ -46,6 +65,8 @@ void likeness(vec3 rest,float seed,inout vec3 point,inout vec3 normal){
 	point.xy+=d.xy*fit;
 	point.z+=skin*(.0046*bridge*centre*nose+.0023*height*cheek+.0031*width*jaw);
 	normal.xy/=1.+fit;
+    point.z+=skin*(.0029*form.w*jaw+.0019*form.y*cheek);
+    point.x+=skin*.025*d.x*cheek*form.y;
 	float sweep=fract(seed*14.357+.71)*2.-1.;
 	if(trade==1 || trade==2){
 		// A low broad wrap or taller tilted folds. The lowest turn stays
@@ -127,6 +148,7 @@ void vertex() {
 	collar=vec3(CUSTOM0.w,CUSTOM1.w,CUSTOM2.w);
 	float young=step(1.099,INSTANCE_CUSTOM.a);
 	float seed=fract(INSTANCE_CUSTOM.a);
+    int profile_id=visitor_profile(seed);
 	float now=local_time(house_clock,seed);
 	float moving=INSTANCE_CUSTOM.b;
 	float cycle=INSTANCE_CUSTOM.g;
@@ -275,10 +297,14 @@ void vertex() {
 			float match=cloth_type==5.?.18:(cloth_type==6.?.12:.39);
 			pigment=mix(companion,pigment,match);
 		}
-		base*=pigment;
+		float match_weight=.31+.16*family.y;
+        vec3 guest_weave=cloth_type==7.?GUEST_TINT[profile_id]:GUEST_WRAP[profile_id];
+        pigment=mix(pigment,guest_weave,match_weight);
+        base*=pigment;
 		base=base*.905+vec3(.046,.023,.019);
 	}else if(cloth_type>3.5){
 		base*=mix(vec3(.891,.74,.61),vec3(1.,.971,.914),seed);
+        base*=mix(vec3(1.),GUEST_GEM[profile_id],.23*step(.82,fract(UV.y*11.)));
 	}else if(cloth_type<1.5){
 		base*=mix(vec3(.83,.799,.823),vec3(1.071,1.094,1.128),seed);
 	}

@@ -372,7 +372,7 @@ func tick(dt:float,axis:Vector2) -> void:
 			if t>=1.026:arrive()
 		"return":
 			hero.play(age,dt,"crouch",HIGH+aim+Vector3.BACK*1.272,.72)
-			if t>5.:w.tasks.complete()
+			if t>w.director.audio.event_span(ARRIVAL[mode],5.):w.tasks.complete()
 	render(dt)
 
 func render(dt:float) -> void:

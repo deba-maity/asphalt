@@ -35,6 +35,7 @@ var glint:=Vector3.ZERO
 var clear:=false
 var velocity:=Vector3.ZERO
 var target_id:=0
+const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
 var charge:=.0
 var formation:=[]
 var cuts:=[]
@@ -86,9 +87,9 @@ func chief(at:=ENTRY,large:=GIANT) -> void:
 			dyes.hidden.append(old)
 			old.hide()
 	for pigment in [giant.portrait.material_override,giant.facial_hair.fibre]:
-		dyes.dye(pigment,"expression_lines",Vector4(.691,.058,.039,.12))
-		dyes.dye(pigment,"face_shape",Vector4(-.136,.113,.037,.091))
-	dyes.dye(giant.facial_hair.fibre,"beard_cut",Vector3(.074,.213,-.122))
+		dyes.dye(pigment,"expression_lines",Vector4(.565,.0016,.008,.12))
+		dyes.dye(pigment,"face_shape",Vector4.ZERO if giant.studio_fit.resource else Vector4(.067,.066,.0029,.0038))
+	dyes.dye(giant.facial_hair.fibre,"beard_cut",Vector3(.016,.038,-.028))
 	for cloth:ShaderMaterial in giant.shadows.fabrics:
 		if cloth.shader and cloth.shader.resource_path.ends_with("brocade.gdshader"):
 			dyes.dye(cloth,"silk_colour",Vector3(.326,.138,.073))
@@ -105,6 +106,7 @@ func chief(at:=ENTRY,large:=GIANT) -> void:
 			g.rod(p+Vector3(.027*cos(q),.041*sin(q),.0),p+Vector3(.027*cos(v),.041*sin(v),.0),.007,.007,GOLD,5)
 	g.oval(Vector3(.0,.111,.119),Vector3(.022,.026,.016),Color("602033"),8)
 	dyes.crown=g.finish(giant.portrait)
+	if giant.studio_fit.voice=="kumbhakarna" and giant.studio_fit.resource:dyes.crown.hide()
 	dress.append(dyes)
 
 # The short playable approaches are on the palace floor. Drive the
@@ -292,6 +294,7 @@ func target_bow(dt:float,axis:Vector2,at:Vector3,ok:=true,speed:=Vector3.ZERO,th
 		if record.near:impact(record.to)
 		else:
 			misses+=1
+			CHALLENGE.setback(w)
 			quiver.focus()
 			say(archer.capitalize(),"A little closer.",1.261)
 
@@ -301,9 +304,10 @@ func fire() -> void:
 	if quiver.recoil>=.0:return
 	if not quiver.lifting:
 		quiver.raise()
+		if CHALLENGE.guided(w):auto_release=true
 		return
 	if not quiver.ready() or not clear:
-		auto_release=true
+		auto_release=not CHALLENGE.pro(w)
 		return
 	if quiver.loose(target_id,velocity):auto_release=false
 

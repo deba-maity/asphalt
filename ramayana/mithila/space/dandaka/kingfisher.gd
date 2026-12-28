@@ -70,6 +70,7 @@ func build(w,parent:Node3D) -> void:
 			blade.oval(Vector3(.071*s,.024,root_z-.016),Vector3(.014,.006,.004),JADE,5)
 		wings.append(blade.finish(chest,Vector3(.054*s,.012,.017)))
 	feet=toes.finish(root)
+	preload("res://mithila/space/ensemble/companions.gd").bird("Kingfisher",chest,face,wings)
 	root.scale=Vector3.ONE*1.28
 
 func pose(dt:float,flight:float) -> void:

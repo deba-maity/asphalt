@@ -72,6 +72,7 @@ func bird() -> Node3D:
 			var lift:=float(j)*.086
 			wing.oval(Vector3(i*(.412+lift),-.016,-.289+.03*j),Vector3(.081,.022,.211),Color("e5dcc1"),5)
 		wing.finish(body,Vector3(.151*i,.17,.0))
+	preload("res://mithila/space/ensemble/companions.gd").bird("Waterbird",body,null,body.get_children())
 	return body
 
 func setup() -> void:
@@ -80,6 +81,7 @@ func setup() -> void:
 	for id in w.view.actors:w.view.actors[id].walk_clearance=null
 	if "mother" in w.view.actors:
 		host=w.view.actors.mother
+		host.studio_fit.assign(host,"shabari")
 		host.show()
 		host.position=base+Vector3(.0,.0,-.796)
 		host.rotation.y=.0

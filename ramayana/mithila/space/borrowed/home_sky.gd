@@ -203,7 +203,7 @@ func press() -> void:
 					h.enter("land")
 					base=position
 				else:
-					breath=1.926
+					breath=w.director.audio.event_span(["Hanuman","A small cooking fire. Look for the white smoke further inland."],1.926)
 					other()
 				return
 			ready.append(h.phase)

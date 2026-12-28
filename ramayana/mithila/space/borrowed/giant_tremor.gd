@@ -89,8 +89,11 @@ func trace_path(end:Vector3) -> void:
 
 func new_wave() -> void:
 	stride+=1
-	rate=6.73+minf(2.14,rescued.size()*.83)-minf(1.71,misses*.381)
-	cast_time=-1.67-minf(1.31,misses*.33)
+	rate=(6.73+minf(2.14,rescued.size()*.83))/sqrt(CHALLENGE.reaction(w))
+	cast_time=-1.67*CHALLENGE.reaction(w)
+	if not CHALLENGE.pro(w):
+		rate-=minf(1.71,misses*.381)
+		cast_time-=minf(1.31,misses*.33)
 	radius=.0
 	struck=false
 	hit_at=Vector3([-.71,2.127,-2.417][stride%3],.0,-24.279)
@@ -172,7 +175,8 @@ func resolve_wave() -> void:
 	var gap:=p.distance_to(hit_at)-radius
 	var speed:=maxf(1.,rate-moving.dot(hit_at.direction_to(p)))
 	eta=gap/speed+maxf(.0,-cast_time)
-	close_call=not struck and eta>=-.04 and eta<.711 and airborne_time<.0
+	close_call=not struck and eta>=-.04 and eta<(.46 if CHALLENGE.pro(w) else .711) and airborne_time<.0
+	if close_call and CHALLENGE.guided(w) and eta<.52:press()
 	if gap>.18 or struck or cast_time<.0:return
 	struck=true
 	if lead.position.y>.43:
@@ -184,6 +188,7 @@ func resolve_wave() -> void:
 		return
 	shock=.643
 	misses+=1
+	CHALLENGE.setback(w)
 	camera_shake=.223
 	say("Hanuman","Jump as the dust reaches us!",1.741)
 	# Only the current stretch is at risk. A companion already under
@@ -209,6 +214,7 @@ func step(dt:float,axis:Vector2) -> void:
 		if time>2.511:enter("finish")
 		return
 	lead.position.y=.0
+	if CHALLENGE.guided(w) and state=="reach" and not guide_on and axis.length()<.14:alternate()
 	wave(dt)
 	take_step(dt,axis)
 	resolve_wave()

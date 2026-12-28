@@ -59,7 +59,11 @@ func setup() -> void:
 			gather("sugriva",Vector3(.643,.0,-1.723))
 			gather("hanuman",Vector3(.0,.0,.307))
 			gather("angada",Vector3(1.73,.0,.133))
-			for i in 4:signs.append(standard(i))
+			for i in 4:
+				signs.append(standard(i))
+				var key:String=PARTY[i].to_lower()
+				if key!="angada":gather(key,DIR[i]*2.957+Vector3.LEFT*.446)
+			scout_call()
 		"south":
 			gather("sugriva",Vector3(-1.247,.0,-1.72))
 			gather("rama",Vector3(1.281,.0,-1.47))
@@ -67,21 +71,12 @@ func setup() -> void:
 			gather("angada",Vector3(-.889,.0,.863))
 			gather("jambavan",Vector3(-1.893,.0,.442))
 		"token":
-			gather("rama",Vector3(.814,.0,.031))
-			gather("hanuman",Vector3(-.764,.0,-.073))
+			gather("rama",Vector3(.573,.0,.026))
+			gather("hanuman",Vector3(-.566,.0,.022))
 			ring=make_ring(stage)
 
 static func make_ring(parent:Node3D) -> Node3D:
-	var g:=G.new()
-	var colour:=Color("ffc153")
-	for i in 23:
-		var a:=TAU*i/23.
-		var b:=TAU*(i+1)/23.
-		g.rod(Vector3(cos(a),sin(a),0)*.025,Vector3(cos(b),sin(b),0)*.025,.004,.004,colour,6)
-	g.oval(Vector3.UP*.027,Vector3(.021,.009,.017),colour,8)
-	g.oval(Vector3.UP*.034,Vector3(.016,.006,.011),Color("8d2922"),7)
-	for i in 3:g.rod(Vector3(-.007+i*.006,.039,-.006),Vector3(-.007+i*.006,.039,.005),.0012,.0012,colour,5)
-	return g.finish(parent)
+	return preload("res://mithila/space/ensemble/signet.gd").make(parent)
 
 func standard(i:int) -> Node3D:
 	var g:=G.new()
@@ -117,18 +112,25 @@ func present(dt:float) -> void:
 			var listener:String=str(standing.keys()[0]) if standing.keys()[0]!=source else str(standing.keys()[1])
 			target=sight(listener)
 		if mode=="clouds" and index<=3:target=base+Vector3(.221,1.314,8.368)
-		if mode=="parties":target=signs[selection].position+Vector3.UP*1.866
+		if mode=="parties":
+			var caller:String=PARTY[CALL[mini(issued,3)]].to_lower()
+			target=sight("sugriva" if id==caller else caller)
 		if mode=="token" and index==0:target=base+Vector3.UP*1.173
 		var dir:Vector3=target-who.position
 		who.rotation.y=lerp_angle(who.rotation.y,atan2(dir.x,dir.z),1.-exp(-5.109*dt))
 		if id in kin:
 			var action:="talk" if source==id and directed else "ready" if mode=="gates" else "idle"
 			if mode=="token" and id=="hanuman" and index==3:action="bow"
+			if mode=="parties" and issued<4 and id==PARTY[CALL[issued]].to_lower():action="talk"
 			who.play(elapsed,dt,action,target)
 		else:
 			var clip:String=who.rest_clip
 			if id==speaking and mode in ["clouds","command"] and index in [3,4]:clip="promise/Indicate"
 			who.acting(clip,dt,line_age,w.clock,{},.0,"tender" if mode in ["clouds","token"] else "resolve",target,true)
+
+func bind_speaker() -> void:
+	# entered() in subclasses resolves the role to this scene's performer.
+	if speaking in standing and not speaking in kin:w.tasks.speak_as(standing[speaking],actor)
 
 func entered() -> void:
 	cut=index==0 or actor.to_lower()!=speaking
@@ -176,19 +178,42 @@ func dialogue(dt:float) -> void:
 		frame(base+Vector3(2.29,2.379,4.533),base+Vector3(.012,1.077,-.081),51.,dt)
 	else:frame(aim+across*1.641+off*.787,aim-Vector3.UP*.13,39.,dt)
 
+var kept_close:=false
+
 func token(dt:float) -> void:
 	var rama=standing.rama
 	var hanuman=standing.hanuman
 	var take:=smoothstep(.258,2.463,line_age) if index==1 else 1. if index>1 else .0
 	var lower:=smoothstep(.0,duration,line_age) if index==2 else 1. if index==3 else .0
-	var p:=base+Vector3(.192-.438*take,1.173+.084*sin(take*PI)-.133*lower,.178)
-	hands.touch(rama,false,p+Vector3(.032,-.041,-.034),Vector3.UP,Vector3.LEFT,1.-smoothstep(.62,1.,take),.47)
-	hands.touch(hanuman,false,p-Vector3(.034,.073,.038),Vector3.UP,Vector3.RIGHT,smoothstep(.0,.47,take),.2)
-	ring.position=p
-	ring.rotation.y=elapsed*.41
+	# Keep the signet on the offering palm until the receiving hand is under it.
+	var p:=base+Vector3(.158-.309*take,1.220+.039*sin(take*PI)-.154*lower,.194)
+	var release:=smoothstep(.471,.632,take)
+	var give:=Vector3(.034+.09*release,-.029+.097*release,-.014)
+	var receive:=Vector3(-.042-.078*(1.-release),-.085+.054*release,.013)
+	var giver=hands.slot(rama,true)
+	var keeper=hands.slot(hanuman,false)
+	var from:=(Vector3.LEFT+Vector3.BACK*.134).normalized()
+	var toward:=(Vector3.RIGHT+Vector3.BACK*.092).normalized()
+	if take<.65:p+=giver.correction(p+give,Vector3.UP,from)
+	if take>.48:p+=keeper.correction(p+receive,Vector3.UP,toward)
+	hands.touch(rama,true,p+give,Vector3.UP,from,1.-smoothstep(.66,1.,take),.108)
+	hands.touch(hanuman,false,p+receive,Vector3.UP,toward,smoothstep(.014,.432,take),.142)
+	var offering:Vector3=giver.position+Vector3(.003,.034,.018)
+	var kept:Vector3=keeper.position+Vector3(.001,.035,-.015)
+	ring.position=offering.lerp(kept,smoothstep(.441,.541,take))
+	ring.scale=Vector3.ONE*.693
+	ring.rotation=Vector3(1.04,-.213+.166*take,-.093)
 	ring.visible=index<3
-	if index==0:frame(p+Vector3(.049,.167,.267),p,34.,dt)
-	elif index==1:frame(base+Vector3(-.244,1.432,2.21),p+Vector3.UP*.147,46.,dt)
+	if index==0:frame(ring.position+Vector3(-.105,.181,.266),ring.position+Vector3(.013,-.01,.0),34.,dt)
+	elif index==1:
+		if take<.999:
+			frame(base+Vector3(-.103,1.508,1.713),p+Vector3.UP*.173,43.,dt)
+		else:
+			# Let the handoff finish in the two-shot before following his question.
+			cut=not kept_close
+			kept_close=true
+			var face:Vector3=hanuman.eye_position()
+			frame(face+Vector3(1.113,-.104,.706),face+Vector3(.044,-.142,.008),31.,dt)
 	else:dialogue(dt)
 
 func select_party(i:int) -> void:
@@ -205,6 +230,11 @@ func point(p:Vector2) -> void:
 		select_party(wrapi(roundi(atan2(d.x,-d.y)/(PI*.5)),0,4))
 	act()
 
+func scout_call() -> void:
+	if issued>=CALL.size():return
+	var side:int=CALL[issued]
+	w.director.audio.event_line(PARTY[side],SIGNS[side],.0)
+
 func decide() -> void:
 	if mode=="peace":
 		w.chosen.v_enter="angada" if selection else "tara"
@@ -216,6 +246,7 @@ func decide() -> void:
 		return
 	completed.append(selection)
 	issued+=1
+	scout_call()
 	w.impact("march",-16.,.852)
 	if issued==4:
 		w.chosen.v_roads=completed.duplicate()

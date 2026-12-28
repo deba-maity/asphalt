@@ -30,6 +30,14 @@ if CAMPAIGN:
     ROOT = BASE / 'tools/cache/dec24/stream/export'
     OUT = BASE / 'exports/Dec24/Campaign/Stream'
     PREPARED = ROOT.parent / 'saver'
+# Stage a local verification build without touching earlier release folders
+# or their file lists. The Web exporter writes <stage>/web/index.html.
+LOCAL = None
+if '--local-stage' in sys.argv:
+    LOCAL = Path(sys.argv[sys.argv.index('--local-stage')+1]).resolve(strict=True)
+    ROOT = LOCAL / 'web'
+    OUT = LOCAL / 'stream'
+    PREPARED = LOCAL / 'saver'
 ART = BASE / 'ramayana/mithila/art'
 CONFIG = re.compile(r'const GODOT_CONFIG = (.*?);')
 ROAD = """
@@ -61,6 +69,7 @@ SHARED_SCRIPT = {
 }
 
 def where(path):
+    if path.startswith(('voices/road-hi.', 'voices/road-field-')):return TAG.index('road')
     name=path.rsplit('/',1)[-1]
     script=re.fullmatch(r'mithila/space/(kosala|dandaka|borrowed)/([a-z0-9_]+)\.gdc',path)
     if script and script[2] not in SHARED_SCRIPT[script[1]]:return TAG.index(script[1])
@@ -110,7 +119,7 @@ def parse(raw):
         name=f.read(number()).decode('utf8').rstrip(chr(0))
         address,count,digest,flags=struct.unpack('<QQ16sI',f.read(36))
         assert flags==0 and name not in records and '..' not in name.split('/')
-        assert name.endswith(('.ctex','.scn','.res','.oggvorbisstr','.import','.fontdata','.bin','.json','.gdc','.txt','.remap','.binary','.cfg','.gdshader','.gdshaderinc','.svg')),name
+        assert name.endswith(('.ctex','.scn','.res','.oggvorbisstr','.voice','.import','.fontdata','.bin','.json','.gdc','.txt','.remap','.binary','.cfg','.gdshader','.gdshaderinc','.svg')),name
         assert not re.search(r'(secret|\.pem|\.env|deploy[-_]key|private[-_]key|\.ssh)',name,re.I),name
         blob=raw[base+address:base+address+count]
         assert hashlib.md5(blob).digest()==digest,name
@@ -264,7 +273,7 @@ def release():
     (OUT/'index.html').write_text(html,encoding='utf8',newline='\n')
     exact={'index.html','index.js','title.webp','index.audio.worklet.js','index.audio.position.worklet.js','index.apple-touch-icon.png','index.icon.png'}
     exact.update(p['file'] for p in published(config))
-    ledger = (ROOT.parent/'manifest.json' if CAMPAIGN
+    ledger = (ROOT.parent/'manifest.json' if CAMPAIGN or LOCAL
               else BASE/('tools/cache/promise-public-files'+SUFFIX+'.json'))
     ledger.parent.mkdir(parents=True,exist_ok=True)
     ledger.write_text(json.dumps(sorted(exact),indent=2))

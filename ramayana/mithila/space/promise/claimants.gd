@@ -86,13 +86,14 @@ func change(view,which:int) -> void:
 		view.public_gallery.alarm=-2.
 		view.public_gallery.remember(-1.)
 		return
+	contender.studio_fit.assign(contender,["earlierprince","rivalprince","thirdclaimant"][clampi(which,0,2)])
 	if which==2:return
 	contender.face_acting.cue()
 	var second:=which==1
 	contender.portrait.scale=Vector3(1.089,.967,1.036) if second else Vector3(.967,1.031,.987)
 	preload("res://mithila/space/promise/court_attire.gd").claimant(contender,second,textiles)
-	crowns[0].visible=not second
-	crowns[1].visible=second
+	crowns[0].visible=not second and not contender.studio_fit.resource
+	crowns[1].visible=second and not contender.studio_fit.resource
 	for silk in textiles:
 		silk.set_shader_parameter("procession",false)
 		silk.set_shader_parameter("royal_blue",second)

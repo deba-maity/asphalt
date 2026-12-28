@@ -8,6 +8,18 @@ var path := PATH
 var quality := 0
 var fps := 30
 var volume := .74
+var difficulty:=2
+var speech_language:="en"
+
+static func regional_voice(locale:String,zone:String) -> String:
+	var parts:=locale.replace("-","_").to_upper().split("_")
+	return "hi" if "IN" in parts or zone in ["Asia/Kolkata","Asia/Calcutta","India Standard Time"] else "en"
+
+static func suggested_voice() -> String:
+	var zone:=str(Time.get_time_zone_from_system().get("name",""))
+	if OS.has_feature("web"):
+		zone=str(JavaScriptBridge.eval("try { Intl.DateTimeFormat().resolvedOptions().timeZone } catch (e) { '' }",true))
+	return regional_voice(OS.get_locale(),zone)
 var captions := true
 var large_text:=false
 var contrast:=false
@@ -70,6 +82,10 @@ func restore(testing: bool,mithila_preview: bool=false) -> void:
 	quality=clampi(int(config.get_value("display","quality",0)),0,MODES.size()-1)
 	fps=60 if config.get_value("display","fps",30)==60 else 30
 	volume=clampf(float(config.get_value("sound","volume",.74)),0.,1.)
+	var level=config.get_value("game","difficulty",2)
+	difficulty=level if level is int and level>=0 and level<=4 else 2
+	var spoken=config.get_value("sound","speech","")
+	speech_language=spoken if spoken in ["en","hi"] else suggested_voice()
 	for prop:String in ACCESS:set(prop,bool(config.get_value("controls",prop,ACCESS[prop])))
 	aim_assist=clampf(float(config.get_value("controls","aim_assist",1.)),.70,1.45)
 	sensitivity=clampf(float(config.get_value("controls","sensitivity",1.)),.5,2.)
@@ -150,6 +166,8 @@ func write_checkpoint() -> bool:
 	config.set_value("display","fps",fps)
 	config.set_value("display","adaptive",adaptive)
 	config.set_value("sound","volume",volume)
+	config.set_value("game","difficulty",difficulty)
+	config.set_value("sound","speech",speech_language)
 	for prop:String in ACCESS:config.set_value("controls",prop,get(prop))
 	config.set_value("controls","aim_assist",aim_assist)
 	config.set_value("controls","sensitivity",sensitivity)

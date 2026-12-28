@@ -177,6 +177,7 @@ func lines(rows:Array,next:String) -> void:
 	line=0
 
 func advance() -> void:
+	w.director.audio.finish_line()
 	t=.0
 	line+=1
 	if line>=words.size():
@@ -396,7 +397,7 @@ func tick(dt:float,axis:Vector2) -> void:
 	t+=dt
 	match state:
 		"words":
-			if t>=clampf(str(words[line][1]).length()*.047+1.33,2.634,6.053):advance()
+			if t>=w.director.audio.event_span(words[line],clampf(str(words[line][1]).length()*.047+1.33,2.634,6.053)):advance()
 		"spring":marker=.5-.5*cos(t*3.09)
 		"launch":
 			hero.position=TOP+Vector3(.0,5.82*t-1.182*t*t,7.84*t*t)

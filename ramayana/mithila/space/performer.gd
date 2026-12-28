@@ -1,5 +1,9 @@
 extends "res://scripts/film_actor.gd"
 
+var dialogue
+var speaking_as:=""
+var studio_fit
+
 const ROAD_PORTRAIT := preload("res://mithila/space/road_portrait.gd")
 const ROAD_RAMA := preload("res://mithila/space/road_rama_motion.gd")
 const ASSETS:=preload("res://mithila/space/assets.gd")
@@ -229,6 +233,8 @@ func assemble(identity: String,scene: String,cache: Dictionary,mithila:bool=true
 	foot_r=rig.find_bone("ball_r")
 	torso=rig.find_bone("spine_02")
 	torso_parent=rig.get_bone_parent(torso)
+	studio_fit=preload("res://mithila/space/ensemble/cast_fit.gd").new()
+	studio_fit.bind(self,scene)
 	pose(rest_clip,.17)
 	feet.stance()
 	finish_pose(0.,0.,{},0.,"warm",Vector3.INF)
@@ -340,6 +346,13 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 	if not river_motion: trimmings.sample(dt)
 	travel_kit.sample(dt)
 	if motion=="range/Shoot" and mood=="warm":mood="resolve"
+	# Field and action scripts may pose the body without a conversation rig.
+	# Only animate a known speaker. A reused body can play a different role.
+	if voice.is_empty() and is_instance_valid(dialogue) and dialogue.speech.playing:
+		var selected:Dictionary=dialogue.active_take
+		if str(selected.get("speaker","")).to_lower()==speaking_as:
+			voice=selected
+			speech_time=dialogue.dialogue_seconds(.0)
 	face_acting.speak(dt,scene_time,speech_time,voice,mood,not voice.is_empty())
 	if combat.tension>.0 or combat.impact>.0:
 		face_acting.shape("Focus",.139+.342*combat.tension+.14*combat.impact)
@@ -367,6 +380,7 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 	if curls:curls.sample(dt)
 	if sari and not delay_sari:sari.tick(dt)
 	if shadows:shadows.update(rig,head_index,palm(true),palm(false))
+	if studio_fit:studio_fit.update(self)
 
 func directed_stride(dt:float,length:float)->float:
 	# Film blocking can take several strides during a single line. Follow

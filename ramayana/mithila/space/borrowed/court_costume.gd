@@ -11,6 +11,9 @@ const INK:={
 	"prahasta":[Color("314175"),Vector3(.146,.191,.38),Vector4(.043,-.018,.001,.003),.656,Vector3(.041,-.097,.136)],
 	"aksha":[Color("e7962a"),Vector3(.646,.194,.072),Vector4(-.028,.057,.003,.004),.0,Vector3(.0,-.291,-.14)]}
 var saved:=[]
+var player
+var prior_costume:=""
+var prior_voice:=""
 var hidden:=[]
 var crown:MeshInstance3D
 
@@ -20,6 +23,17 @@ func dye(layer:ShaderMaterial,key:String,tint:Variant) -> void:
 
 func fit(person,role:String) -> void:
 	var spec:Array=INK[role]
+	player=person
+	var fit_layer=person.studio_fit
+	prior_costume=fit_layer.borrowed
+	prior_voice=fit_layer.speaking
+	# In the war episodes the same actor drives Ravana's chariot.
+	# Keep the chapter's own armour, colours and face through the shared cues.
+	if role=="prahasta" and fit_layer.voice=="lankadriver":return
+	if role=="aksha" and fit_layer.voice=="matali":return
+	var ticket=role
+	if role=="aksha" and (fit_layer.voice in ["matali","suparshva"] or person.speaking_as in ["matali","suparshva"]):ticket=fit_layer.voice
+	fit_layer.assign(person,ticket)
 	for key in ["DushanaCrown","river_turban","driver","court_knot","ash_knot","younger_band"]:
 		var old=person.find_child(key,true,false)
 		if old and old.visible:
@@ -57,6 +71,7 @@ func fit(person,role:String) -> void:
 	g.oval(bead+Vector3.BACK*.011,Vector3(.019,.031,.012),rich,6)
 	crown=g.finish(person.portrait)
 	crown.name="Lanka_"+role
+	if person.studio_fit.voice==ticket and person.studio_fit.resource:crown.hide()
 	var metal:=ShaderMaterial.new()
 	metal.shader=METAL
 	metal.set_shader_parameter("patina",preload("res://mithila/space/art/mango-bark.webp"))
@@ -64,6 +79,11 @@ func fit(person,role:String) -> void:
 	crown.material_override=metal
 
 func end() -> void:
+	if is_instance_valid(player):
+		player.studio_fit.borrowed=prior_costume
+		player.studio_fit.speaking=prior_voice
+		player.studio_fit.update(player)
+	player=null
 	for entry in saved:
 		if is_instance_valid(entry[0]):entry[0].set_shader_parameter(entry[1],entry[2])
 	for piece in hidden:

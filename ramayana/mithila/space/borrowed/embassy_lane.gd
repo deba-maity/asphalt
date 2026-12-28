@@ -28,7 +28,9 @@ func setup() -> void:
 	if w.chosen.get("viii_brief","")=="families":calls+=1
 	lead.position=Vector3(.0,.0,-26.3)
 	lead.rotation.y=.0
-	for i in 2:actor(PEOPLE[i],PEOPLE[i],Vector3(i*1.52-.76,.0,-27.75))
+	for i in 2:
+		var traveller=actor(PEOPLE[i],PEOPLE[i],Vector3(i*1.52-.76,.0,-27.75))
+		traveller.studio_fit.assign(traveller,"resident" if i==0 else "boatman")
 	actor("vibhishana","pilot",CAMP+Vector3.RIGHT*1.74,PI)
 	var earth:=G.new()
 	for i in ROWS.size():

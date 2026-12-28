@@ -99,7 +99,7 @@ func begin(journey,which:String) -> void:
 	else:
 		reset_target()
 		facing=direction
-		if mode=="monkey_carry":state="invite"
+		if mode=="monkey_carry":set_state("invite")
 		elif not crew.is_empty() and mode!="monkey_scout":seating=1.
 	frame(.0)
 
@@ -177,6 +177,8 @@ func choose(right:bool) -> void:
 	select_landing(1 if ((cross-straight).dot(side)>.0)==right else 0)
 
 func set_state(next:String) -> void:
+	if next=="invite":w.director.audio.event_span(["Hanuman","There is room for both of you. Hold on to my shoulders."],.0)
+	elif next=="catch" and not crew.is_empty():w.director.audio.event_span(["Lakshmana","Your hands have the rock. We are holding on."],.0)
 	state=next
 	t=.0
 
@@ -233,6 +235,7 @@ func act() -> void:
 			if t>.14:next_line()
 
 func next_line() -> void:
+	w.director.audio.finish_line()
 	last_line+=1
 	t=.0
 	if last_line>=WORDS.size():
@@ -316,7 +319,7 @@ func tick(dt:float,axis:Vector2) -> void:
 			seating=1.-smoothstep(.0,1.73,t)
 			if t>=1.829:set_state("announce")
 		"words":
-			if t>3.77:next_line()
+			if t>w.director.audio.event_span(WORDS[last_line],3.77):next_line()
 	if state!="flight":forward_adjust=.0
 	frame(dt)
 	if prompt()!=last_verb:

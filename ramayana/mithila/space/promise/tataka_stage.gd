@@ -18,6 +18,8 @@ var brace_until:=-1.
 var counter_hit:=false
 var kicked:=.0
 var step_count:=0
+var first_steps:=0
+var shadow:=.0
 var choice:=1.
 var canopies:=0
 
@@ -102,6 +104,9 @@ func foreground() -> void:
 	for i in w.paths.remaining:screen_tree(branches[i])
 
 func reset() -> void:
+	first_steps=0
+	shadow=.0
+	w.district.grade.set_shader_parameter("dread",.0)
 	choice=1.
 	w.view.shoulder_side=1.
 	minute=-1.
@@ -262,9 +267,33 @@ func hand() -> Vector3:
 	var palm:Vector3=w.foe.palm(w.leg>=2)
 	return palm+Vector3.UP*.19+Vector3.BACK*.21
 
+func forest_answer(dt:float) -> void:
+	var age:float=w.battle.age
+	var darkness:=.0
+	if w.phase=="answer":
+		darkness=.79*smoothstep(.04,.93,age)*(1.-.44*smoothstep(1.21,3.22,age))
+		# Loose leaves carry the sound from the trees to the ridge.
+		# The last pulse lands under her planted foot before the heave.
+		for i in 3:
+			if i!=first_steps or age<[.29,.91,1.83][i]:continue
+			first_steps+=1
+			var p:Vector3=w.battle.RIDGE+Vector3([-.9,.66,-.37][i],.02,[-3.5,-2.2,.38][i])
+			for n in 7:disturb(p,TAU*n/7.,1.46)
+			w.fx("promise-timbers" if i==0 else "stone-step",-13.+3.*i,.58+i*.06)
+			if i==2:
+				w.fx("promise-tumble",-10.,.63)
+				brace_until=w.clock+.77
+		w.foe.position=w.battle.RIDGE+Vector3.FORWARD*2.15*(1.-smoothstep(.93,w.battle.HEAVE,age))
+	elif w.leg==0 and w.phase=="flight":darkness=.44
+	if darkness==shadow:return
+	shadow=move_toward(shadow,darkness,dt*1.75)
+	w.district.grade.set_shader_parameter("dread",shadow)
+
 func foe_pose(dt:float) -> void:
 	var foe=w.foe
-	foe.visible=w.phase in ["answer","counter","charge","fall"] or (w.leg in [1,2] and w.phase!="down")
+	if w.leg==0 or shadow>.0:forest_answer(dt)
+	foe.visible=w.phase in ["counter","charge","fall"] or (w.leg in [1,2] and w.phase!="down")
+	if w.leg==0:foe.visible=(w.phase=="answer" and w.battle.age>=w.battle.EMERGE) or w.phase in ["flight","answer_end"]
 	if not foe.visible:return
 	var point:Vector3=w.hero.position+Vector3.UP*1.4
 	if w.battle.protect:point=w.brother.position+Vector3.UP*1.3
@@ -277,9 +306,13 @@ func foe_pose(dt:float) -> void:
 	if w.shower.active and w.shower.relay in [w.shower.LIFT,w.shower.AIR]:
 		clip="promise/Raise"
 		time=.28+1.137*clampf(w.shower.age/maxf(.01,w.shower.tell),.0,1.) if w.shower.relay==w.shower.LIFT else 1.417+w.shower.age
+	elif w.phase=="answer" and age<w.battle.HEAVE:
+		clip="regent/PacePiper"
+		time=(age-w.battle.EMERGE)*.76
 	elif w.phase in ["answer","windup"]:
 		clip="promise/Raise"
-		time=.28+1.137*clampf(age/maxf(.01,w.battle.windup()),.0,1.)
+		var begin:float=w.battle.HEAVE if w.phase=="answer" else .0
+		time=.28+1.137*clampf((age-begin)/maxf(.01,w.battle.windup()-begin),.0,1.)
 	elif w.phase=="flight":
 		clip="promise/Raise"
 		time=1.417+age

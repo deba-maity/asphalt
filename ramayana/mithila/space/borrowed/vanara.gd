@@ -28,9 +28,11 @@ var garland:MeshInstance3D
 var figure_root:Node3D
 var hands:=FIT.new()
 var skull:=0
+var appearance=preload("res://mithila/space/ensemble/forest.gd").new()
 var bind:=Transform3D.IDENTITY
 var regalia:MeshInstance3D
 var talk:=.0
+var articulation:=preload("res://mithila/space/borrowed/vanara_speech.gd").new()
 
 static func spawn(parent:Node3D,id:String):
 	var kin=load("res://mithila/space/borrowed/vanara.gd").new()
@@ -42,6 +44,7 @@ static func spawn(parent:Node3D,id:String):
 func _ready() -> void:
 	super._ready()
 	figure_root=get_child(0)
+	articulation.bind(figure_root.find_child("Hanuman",true,false) as MeshInstance3D,identity)
 	skull=rig.find_bone("Head")
 	bind=rig.get_bone_global_rest(skull).affine_inverse()
 	var palette:Array=PALETTE.get(identity,PALETTE.hanuman)
@@ -61,6 +64,10 @@ func _ready() -> void:
 			paint.emission=Color(.22,.184,.161)
 			skin.set_surface_override_material(i,paint)
 	adorn()
+	var attire=preload("res://mithila/space/ensemble/cast_fit.gd").new()
+	if attire.mount_kin(rig,identity):
+		regalia.hide()
+		appearance.bind(self,attire.resource)
 
 func mount(g,joint:String) -> MeshInstance3D:
 	var bone:=BoneAttachment3D.new()
@@ -145,14 +152,16 @@ func adorn() -> void:
 	else:
 		beads.oval(Vector3(.0,1.283,.185),Vector3(.056,.071,.021),GOLD,8)
 		beads.oval(Vector3(.0,1.283,.203),Vector3(.031,.047,.012),tint,7)
-	mount(beads,"spine_03")
+	if identity not in ["hanuman","angada","sugriva","vali","tara"]:mount(beads,"spine_03")
 	garland=mount(flowers,"spine_03")
 	garland.hide()
 
 func eye_position() -> Vector3:
-	return rig.to_global(rig.get_bone_global_pose(skull)*(bind*Vector3(.0,1.752,.105)))
+	return rig.to_global(rig.get_bone_global_pose(skull)*(bind*(Vector3(.0,1.732,.102) if appearance.portrait else Vector3(.0,1.752,.105))))
 
 func play(age:float,dt:float,action:String="idle",look:Vector3=Vector3.INF,weight:float=1.) -> void:
+	appearance.restore()
+	articulation.update(dt)
 	hands.restore()
 	var f:=clampf(weight,.0,1.)
 	figure_root.transform=Transform3D.IDENTITY
@@ -196,3 +205,4 @@ func play(age:float,dt:float,action:String="idle",look:Vector3=Vector3.INF,weigh
 	if identity=="jambavan":rig.set_bone_pose_scale(rig.find_bone("Tail00"),Vector3.ONE*.001)
 	var watches:=look.is_finite() and action!="down"
 	attention.look_at_point(look if watches else eye_position()+front,1. if watches else .0,dt)
+	appearance.update(dt,action)

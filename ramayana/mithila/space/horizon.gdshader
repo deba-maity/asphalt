@@ -3,6 +3,7 @@ render_mode unshaded, shadows_disabled, cull_disabled;
 #include "res://mithila/space/skylight.gdshaderinc"
 uniform float sunset=0.;
 uniform bool wilderness=false;
+uniform bool terrain=false;
 uniform sampler2D painting:source_color,filter_linear_mipmap,repeat_disable;
 varying vec3 sight;
 
@@ -14,5 +15,6 @@ void vertex(){
 	POSITION=p;
 }
 void fragment(){
-	ALBEDO=valley(painting,normalize(sight),sunset,wilderness,.14);
+	if(terrain) ALBEDO=cloud_light(normalize(sight),sunset,.14);
+	else ALBEDO=valley(painting,normalize(sight),sunset,wilderness,.14);
 }

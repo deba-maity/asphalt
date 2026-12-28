@@ -22,9 +22,12 @@ static func fit(actor:Node3D,head:MeshInstance3D,cache:Dictionary,scene:String,r
 	face.set_shader_parameter("likeness",Vector4(.105,.045,-.093,-.015))
 	if role=="sita":
 		face.set_shader_parameter("princess",true)
+		face.set_shader_parameter("portrait_skin",preload("res://mithila/space/art/videha-palette.jpg"))
 		face.set_shader_parameter("corneal_centre",Vector3(.03065,.095,.08523))
 		face.set_shader_parameter("eye_radius_scale",.968)
 	head.material_override=face
+	if role=="sita" and scene!="wedding":
+		preload("res://mithila/space/promise/temple.gd").mount(head)
 	for piece:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
 		if piece==head or not piece.mesh:continue
 		for i in piece.mesh.get_surface_count():

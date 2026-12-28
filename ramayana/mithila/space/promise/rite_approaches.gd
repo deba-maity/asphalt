@@ -356,6 +356,7 @@ func can_draw() -> bool:
 	return live and shots[0].duration<=.0 and w.clock-w.flight.nocked_at>.366
 
 func shoot(point:Vector2,strong:bool) -> void:
+	if w.CHALLENGE.guided(w):point=Vector2.INF
 	var r:=target(point)
 	if not r or r.tag:
 		note("Another group is still above the trees.",.763)
@@ -368,7 +369,7 @@ func shoot(point:Vector2,strong:bool) -> void:
 	if not visible(r):
 		note("Take the upper court to see over the smoke.",1.287)
 		return
-	var align:bool=not point.is_finite() or w.project(pos).distance_to(point)<maxf(38.,w.size.y*(.091 if w.touch else .066))*w.director.profile.aim_assist
+	var align:bool=not point.is_finite() or w.project(pos).distance_to(point)<maxf(38.,w.size.y*(.091 if w.touch else .066))*w.director.profile.aim_assist*w.CHALLENGE.target(w)
 	if not open(r):
 		note("Wait for the spear tip to clear the trees.",.792)
 		return
@@ -446,6 +447,7 @@ func rock_step(rock:Cast,dt:float) -> void:
 		rock.active=false
 		rock.shape.hide()
 		hits+=1
+		if w.protected():return
 		break_line("The sling caught you. Roll after the stone leaves the hand.")
 	elif rock.time>=rock.duration:
 		rock.active=false
@@ -471,6 +473,7 @@ func move(dt:float) -> void:
 		r.point=r.at(r.elapsed)
 		if r.elapsed>=r.span*r.commit():
 			if r.kind==SLING:sling(r)
+			elif w.protected():break_off(r,true)
 			else:
 				break_line("A lance reached the fire. Break the weapon while it’s above the trees.")
 				return
@@ -530,7 +533,9 @@ func show_rank(j:int,roster) -> bool:
 
 func move_brother(dt:float) -> void:
 	var person=w.brother
-	var point:Vector3=w.field.on_floor(Vector2(guard*4.586,67.52))
+	# Guard beside the archer. Standing directly behind the same bank
+	# lifts the orbit camera over his head and hides the incoming spears.
+	var point:Vector3=w.field.on_floor(Vector2(guard*6.36,65.08))
 	if guard==0:point=w.field.on_floor(Vector2(.0,65.61))
 	var wish:Vector3=(point-person.position)
 	var move_by:Vector3=wish.normalized()*minf(4.53,3.671*wish.length())

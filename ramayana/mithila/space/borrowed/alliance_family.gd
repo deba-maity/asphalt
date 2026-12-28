@@ -106,11 +106,18 @@ func arrive(phase:String) -> void:
 			mother.position=base+Vector3(-1.346,.0,-.627)
 			actors.hanuman.position=base+Vector3(2.91,.0,.06)
 			friend.garland.show()
-			band.show()
+			band.visible=not friend.appearance.portrait
 			w.chosen.v_crown=true
 			tell("crown","finish")
 
 func shot(role:String,_other:String,dt:float) -> bool:
+	# Stay on the family side of the archers. The default reverse puts a
+	# quiver directly between the camera and Tara at the edge of the clearing.
+	if mode=="alliance_kin" and role in ["tara","angada"]:
+		var centre:=eye(role)
+		var from:=Vector3(-1.187,.035,.837) if role=="tara" else Vector3(1.155,.116,.973)
+		lens(centre+from,centre+Vector3(-.122 if role=="tara" else .083,-.143,.0),34.2,dt)
+		return true
 	if talk_keys[0]=="v_crown":
 		lens(base+Vector3(.0,2.02,4.871),base+Vector3.UP*1.326,39.,dt)
 		return true

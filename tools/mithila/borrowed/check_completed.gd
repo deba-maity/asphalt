@@ -44,7 +44,15 @@ func examine(file:String) -> bool:
 	if record.is_empty() or not transfer.install(game,record):return false
 	game.profile.restore(true,true)
 	var stored=transfer.capture(game.profile)
-	if stored!=record:return false
+	# Portable JSON retains full precision. Compare the entire checkpoint to
+	# the exact on-disk representation Godot writes, including every coordinate.
+	# Replay checks below compare to this first read without any conversion.
+	var expected:=ConfigFile.new()
+	var disk:=ConfigFile.new()
+	expected.set_value("campaign","record",record)
+	if disk.parse(expected.encode_to_text())!=OK or stored!=disk.get_value("campaign","record"):
+		print("Checkpoint changed while writing the imported journey")
+		return false
 	game.show_menu()
 	game.hud.travel_map()
 	var atlas=game.hud.atlas

@@ -60,7 +60,7 @@ func build(journey,fire_on:=false) -> void:
 	sky.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var night:=ShaderMaterial.new()
 	night.shader=SKY
-	night.set_shader_parameter("landscape",load("res://art/lanka-distant.webp"))
+	preload("res://mithila/space/promise/skyline.gd").install(root,"roofs",w.view.quality,.86,burning)
 	night.set_shader_parameter("ember",.79 if burning else .0)
 	sky.material_override=night
 	root.add_child(sky)

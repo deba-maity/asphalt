@@ -173,7 +173,7 @@ func play(group,dt:float) -> void:
 		# The room goes quiet as Kaikeyi lowers her wrist.
 		var fall:=float(w.lines[w.line][3])+.074
 		if time>=fall and time-dt<fall:w.foley.play("bangle",-21.5)
-	var voice:Dictionary=w.director.audio.performances.get(w.lines[w.line][2],{})
+	var voice:Dictionary=w.director.audio.take(w.lines[w.line][2])
 	var speech_time:float=w.director.audio.dialogue_seconds(time)
 	for id:String in names:
 		group.cast[id].response.cue(id,scene,w.line,speaker,beat,speech_time,voice)

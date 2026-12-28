@@ -155,9 +155,10 @@ func start_words(list:Array) -> void:
 
 func reset_line() -> void:
 	time=.0
-	duration=maxf(2.42,.41+float(words[reading][1].length())/15.7)
+	duration=w.director.audio.event_span(words[reading],maxf(2.42,.41+float(words[reading][1].length())/15.7))
 
 func advance() -> void:
+	w.director.audio.finish_line()
 	reading+=1
 	if reading<words.size():
 		reset_line()

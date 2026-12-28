@@ -181,6 +181,7 @@ func enter(next:String) -> void:
 		choices=0
 		answer=(calls+index+int(west))%2
 		actual=SIGNALS[call_id()]
+		w.director.audio.event_span(CALLS[call_id()],.0)
 	if state=="fly":speed=8.64
 	if state=="done":
 		w.chosen[("x_" if key in ["voices","cloud","landing","storm"] else "ix_")+key]=true

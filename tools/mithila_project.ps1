@@ -1,3 +1,29 @@
+# A Hindi volume contains the archived walk as well as the current route.
+# Select the same takes as the English Ogg filter, retaining the originals
+# for authoring. Every retained take keeps its encoded bytes and mouth data.
+function Write-MithilaRoadSpeech([string]$SourceDir, [string]$TargetDir, [hashtable]$Takes) {
+    $rows = [IO.File]::ReadAllText((Join-Path $SourceDir 'road-hi.json')) | ConvertFrom-Json
+    $data = [IO.File]::ReadAllBytes((Join-Path $SourceDir 'road-hi.voice'))
+    $index = [ordered]@{}
+    $bank = New-Object System.IO.MemoryStream
+    try {
+        foreach ($entry in $rows.PSObject.Properties) {
+            $id = $entry.Name
+            if ($id.StartsWith('promise') -and !$Takes.ContainsKey($id)) { continue }
+            $row = $entry.Value
+            $offset = $bank.Position
+            $bank.Write($data, $row.offset, $row.length)
+            $row.offset = $offset
+            $index[$id] = $row
+        }
+        foreach ($id in $Takes.Keys) {
+            if (!$index.Contains($id)) { throw "No Hindi take for $id" }
+        }
+        [IO.File]::WriteAllBytes((Join-Path $TargetDir 'road-hi.voice'), $bank.ToArray())
+        [IO.File]::WriteAllText((Join-Path $TargetDir 'road-hi.json'), ($index | ConvertTo-Json -Depth 8 -Compress))
+    } finally { $bank.Dispose() }
+}
+
 # Stage the campaign chapters with their normal game entry points.
 function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path $PSScriptRoot 'cache/mithila-player'), [switch]$SkipImport, [switch]$StreamTextures) {
     $source = (Resolve-Path -LiteralPath (Join-Path $script:RepoRoot 'ramayana')).Path
@@ -49,6 +75,12 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
         }
         $current = [ordered]@{}
         $changed = !(Test-Path -LiteralPath (Join-Path $project '.godot/imported'))
+        # Invalidate both members together on changes to audio, metadata or route.
+        $roadStamp = 'speech1-' + (($takes.Keys | Sort-Object) -join ',')
+        foreach ($name in 'road-hi.json','road-hi.voice') {
+            $roadStamp += '-' + (Get-FileHash -LiteralPath (Join-Path $source "voices/$name") -Algorithm SHA256).Hash
+        }
+        $writeRoad = $false
         foreach ($file in $files) {
             $relative = $file.FullName.Substring($source.Length+1)
             # The streamed browser build reads the packed expression scenes directly.
@@ -68,6 +100,8 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             $target = Join-Path $project $relative
             $digest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
             if ($file.Name -eq 'procession.json') { $digest = 'routes1-' + $digest }
+            $roadSpeech = $file.Name -in 'road-hi.json','road-hi.voice'
+            if ($roadSpeech) { $digest = $roadStamp }
             # The V2 face painterly detail uses the same lossless mip chain
             # as the character review. Refresh the two fabric settings that
             # older streamed staging caches kept in their original format.
@@ -79,7 +113,9 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             $current[$relative]=$digest
             if ($prior[$relative] -eq $digest -and (Test-Path -LiteralPath $target -PathType Leaf)) { continue }
             [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
-            if ($file.Name -eq 'procession.json') {
+            if ($roadSpeech) {
+                $writeRoad = $true
+            } elseif ($file.Name -eq 'procession.json') {
                 [IO.File]::WriteAllText($target,($scriptLines | ConvertTo-Json -Depth 6 -Compress))
             } elseif ($forWeb) {
                 # Keep native pixel dimensions and mip chains. Use the WebP importer
@@ -94,6 +130,9 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
                 [IO.File]::Copy($file.FullName,$target,$true)
             }
             $changed=$true
+        }
+        if ($writeRoad) {
+            Write-MithilaRoadSpeech (Join-Path $source 'voices') (Join-Path $project 'voices') $takes
         }
         foreach ($name in $prior.Keys) {
             if ($current.Contains($name)) { continue }

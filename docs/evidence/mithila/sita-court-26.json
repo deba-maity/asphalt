@@ -1,0 +1,153 @@
+{
+  "date": "2026-12-26",
+  "engine": "4.7.2",
+  "purpose": "Isolated performance study in Mithila. Awaiting review.",
+  "archive": {
+    "file": "exports/Sita-Court-Studio-26.zip",
+    "sha256": "2a66bc8b654855525b1d211332bbe16a3c4e9b42da51ba460ad701a145332ed6",
+    "verified_payload_files": 3114
+  },
+  "display": {
+    "quality": "Ultra HD",
+    "adaptive": false,
+    "pixels": [
+      2560,
+      1440
+    ],
+    "live": true,
+    "speech": "en"
+  },
+  "frames": [
+    {
+      "file": "01-Gold-Thread.png",
+      "sha256": "e41262cd0ea3e2de57df31f5627facb8fb7bf2d576f6bdae5e2d52fd026898dd",
+      "marker": {
+        "name": "cut03",
+        "live": true,
+        "time": 1.532
+      },
+      "measured": {
+        "bl": 0.227,
+        "body": -0.10700000077486,
+        "cam": "(-32.45757, 1.406306, 29.6855)",
+        "eye": "(-32.86192, 1.464841, 27.88616)",
+        "grip": 0.00197050557471812,
+        "left": "(-32.6664, 1.185368, 28.15205)",
+        "line": 0,
+        "pitch": 23.5053504733563,
+        "right": "(-33.037, 1.071264, 28.07924)",
+        "t": 1.55391404040404,
+        "time": 0,
+        "tip": "(-32.68664, 1.237938, 28.16632)",
+        "touch": 4.26662700192537e-06,
+        "yaw": -5.66648837059262
+      },
+      "replay_position": 1.53688515151515
+    },
+    {
+      "file": "02-Quiet-Moment.png",
+      "sha256": "50f60633d6f5b84ea892547c8e32e6c25ab6fd7646b11247b1ed01370eaf59f8",
+      "marker": {
+        "name": "cut06",
+        "live": true,
+        "time": 2.987
+      },
+      "measured": {
+        "bl": 1,
+        "body": 0.920240223407745,
+        "cam": "(-32.06061, 1.538407, 29.17312)",
+        "eye": "(-32.7203, 1.480489, 27.8338)",
+        "grip": 0.00197128858417273,
+        "left": "(-32.75624, 1.134277, 28.09159)",
+        "line": 0,
+        "pitch": 18.7845885633473,
+        "right": "(-32.72226, 0.953731, 27.90902)",
+        "t": 2.99556828282828,
+        "time": 0,
+        "tip": "(-32.77268, 1.187977, 28.10655)",
+        "touch": 4.26662700192537e-06,
+        "yaw": 67.4588548316098
+      },
+      "replay_position": 3.00663892255892
+    },
+    {
+      "file": "03-Looking-Up.png",
+      "sha256": "ed86b89217e0a8cbb95d3566466d9e326cdee2987d29635a2d4c69d774a34896",
+      "marker": {
+        "name": "cut13",
+        "live": true,
+        "time": 3.913
+      },
+      "measured": {
+        "bl": 0,
+        "body": 1.16499996185303,
+        "cam": "(-31.72284, 1.574779, 28.89141)",
+        "eye": "(-32.76461, 1.516216, 27.79968)",
+        "grip": 0.00199187244288623,
+        "left": "(-32.43807, 1.042337, 27.82033)",
+        "line": 0,
+        "pitch": 3.5431476216142,
+        "right": "(-32.68747, 0.956707, 27.86465)",
+        "t": 3.93303331315416,
+        "time": 2.78305343915344,
+        "tip": "(-32.4699, 1.08116, 27.84909)",
+        "touch": 4.26662700192537e-06,
+        "yaw": 72.2371191713203
+      },
+      "replay_position": 3.91480638042696
+    }
+  ],
+  "clips": [
+    {
+      "file": "04-English.mp4",
+      "language": "en",
+      "sha256": "cd9ba87d0ca02358060e4a0357e4f534102fa109bb1d313b2c6b9bccf3c9e363",
+      "game_frames": 200,
+      "rate_under_capture": 23.42,
+      "largest_frame_interval_ms": 62.2,
+      "capture_pixels": [
+        1440,
+        810
+      ],
+      "peak": 0.36095115542411804
+    },
+    {
+      "file": "05-Hindi.mp4",
+      "language": "hi",
+      "sha256": "1a8297c6d320e78354d9ded5568e8255a68ba3a1b5245954d08baae7c895f100",
+      "game_frames": 244,
+      "rate_under_capture": 25.66,
+      "largest_frame_interval_ms": 61.1,
+      "capture_pixels": [
+        1440,
+        810
+      ],
+      "peak": 0.42424124479293823
+    }
+  ],
+  "pack": {
+    "sha256": "7266a6cc4d3c01ca379fd4e82e60608d9562329440a628e8fe796401a6a33d41",
+    "bytes": 442450092
+  },
+  "base_glb_sha256": "257b7c4a968203d147f1c52e217058768a343513eb71a77bd6e4e1938adb87e9",
+  "costume_glb_sha256": "66a007ab6fa52fde5ac1fda194475a92bff74ef9e0254274fc34583a07b570f0",
+  "viewer": {
+    "windows_sha256": "0665e82fdcb754c0c502b7d2769d42b7680f1f13a528062ec8bd7e76e594d5f3",
+    "recipe_sha256": "dc5f371ec79c3006b92eaefba7484d928f7bc6df5ec7eb456525f670d072479b",
+    "size": 259273856,
+    "held_at": [
+      1.53210565151515,
+      2.99239455757575,
+      3.91921552074838
+    ],
+    "matched_models": {
+      "promise-janaka": "9d8dbd8a19930eb4716381169857c625479441b7e6ddf647668318044485b71b",
+      "promise-kit": "d61c6a8603dfada0f1c6a70f5bd77ed22a71b668cb6ae7e104f747bd58c31f97",
+      "promise-lakshmana": "a05cbf89e738a75913c4ee5b5aa45eee62ad6bceb4f4412a0eb978cffaa0944f",
+      "promise-rama-v2": "0c87d56197bdcb7770dc9aaa7f052b49adca10e6a3ceb5727dba1132ce7dab19",
+      "promise-videha-v2": "7cd94dab5ea373d961264b9c20fa39dd6d52277e08c7656f5db5e60f6e42b54f",
+      "promise-vishvamitra": "c295be543a2e89c0760cce228a2d1fe76abc94a68053376123339974bd05a643",
+      "river-cane": "8b95c51c635bd74a259f52b0ceb1c3e8196a30d52c14c1e01d5009c6e40b1b8c"
+    }
+  }
+}

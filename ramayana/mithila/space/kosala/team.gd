@@ -49,7 +49,7 @@ func coat(prop,part:int) -> ShaderMaterial:
 	mat.set_shader_parameter("part",part)
 	return mat
 
-func build(prop,cart:Node3D,k:int,shade) -> void:
+func build(prop,cart:Node3D,k:int,shade,regalia:="") -> void:
 	index=k
 	var side:=1. if index else -1.
 	horse=prop.bundle(cart,Vector3(side*.78,.0,3.93))
@@ -58,6 +58,7 @@ func build(prop,cart:Node3D,k:int,shade) -> void:
 	body.extra_cull_margin=1.31
 	neck=shade.part("crest",horse,NECK)
 	neck.material_override=coat(prop,1)
+	preload("res://mithila/space/ensemble/companions.gd").horse(neck,regalia if regalia!="" else ("ChariotMare" if k==0 else "RoyalHorse"))
 	neck.material_override.set_shader_parameter("origin",NECK)
 	tail=prop.part("switch",horse,TAIL)
 	tail.material_override=coat(prop,4)

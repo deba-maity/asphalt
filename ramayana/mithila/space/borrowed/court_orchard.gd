@@ -52,7 +52,7 @@ func setup() -> void:
 			bow("jambumali")
 			staff=bar()
 			company=HOST.new()
-			company.form(w,stage,4,3)
+			company.form(w,stage,4,3,"PalaceGuard")
 			company.root.position=Vector3(.0,.0,-19.72)
 			tell("archer","volleys")
 

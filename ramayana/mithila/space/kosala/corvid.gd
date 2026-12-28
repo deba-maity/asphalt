@@ -103,6 +103,7 @@ func build(w,parent:Node3D) -> void:
 		var p:=Vector3((k-3)*.012,.0,.0)
 		fan.rod(p,p+Vector3(p.x*.62,-.01,-.167+.006*absf(k-3)),.017,.009,ONYX if k%2 else VIOLET,7)
 	tail=fan.finish(chest,Vector3(.0,-.017,-.123))
+	preload("res://mithila/space/ensemble/companions.gd").bird("Crow",chest,neck,wings)
 
 func pose(dt:float,air:float,bow:float) -> void:
 	t+=dt

@@ -18,12 +18,20 @@ var paused_film
 var paused_film_visible:=false
 var optical: ShaderMaterial
 var matte: ColorRect
+const SUBTITLES=preload("res://mithila/space/promise/screen_ink.gd")
+var movie_controls:Array[Button]=[]
+var show_until:=0
+var subtitle_span:=-1
+var subtitle_pixels:=-1
 var subtitle: Label
 var speaker: Label
 var heading: Label
 var instruction: Label
 var loading_name:=""
 var loading_meter: ProgressBar
+var opening_panel: Panel
+var opening_label: Label
+var opening_fill: ColorRect
 var hint_panel: ColorRect
 var lift_controls:Label
 var stage_subtitle: Label
@@ -68,7 +76,25 @@ func _ready() -> void:
 	root.resized.connect(fit_safe_area)
 	if director:director.profile.storage_status.connect(storage_status)
 
+func wake_movie_controls() -> void:
+	if director.opening_pending:return
+	show_until=Time.get_ticks_msec()+2800
+	for control in movie_controls:
+		if is_instance_valid(control):control.show()
+
+func _input(event:InputEvent) -> void:
+	if not in_scene or movie_controls.is_empty() or director.opening_pending:return
+	if event is InputEventJoypadMotion and absf(event.axis_value)<.25:return
+	if event is InputEventMouseMotion and event.relative.is_zero_approx():return
+	if not movie_controls[0].visible and (event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed:
+		# A tap that reveals a hidden control must never skip the scene.
+		for control in movie_controls:
+			if control.get_global_rect().has_point(event.position):
+				get_viewport().set_input_as_handled()
+	wake_movie_controls()
+
 func fresh() -> void:
+	movie_controls.clear()
 	cancel_restart()
 	if is_instance_valid(screen):
 		root.remove_child(screen)
@@ -92,6 +118,9 @@ func fresh() -> void:
 	last_hint=""
 	loading_name=""
 	loading_meter=null
+	opening_panel=null
+	opening_label=null
+	opening_fill=null
 	initial_focus=null
 	stick=null
 	knob=null
@@ -201,7 +230,7 @@ func button(title: String,callback: Callable,primary: bool=false) -> Button:
 	b.add_theme_stylebox_override("normal",style(GOLD if primary else Color("162422ed"),GOLD if primary else Color("68705af2")))
 	b.add_theme_stylebox_override("hover",style(Color("ecd39a"),GOLD))
 	b.add_theme_stylebox_override("pressed",style(Color("bc945a"),GOLD))
-	var focused:=style(Color.TRANSPARENT,CREAM)
+	var focused:=style(Color("f3d699"),CREAM)
 	focused.set_border_width_all(2)
 	b.add_theme_stylebox_override("focus",focused)
 	b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
@@ -357,7 +386,7 @@ func menu() -> void:
 		buttons.add_child(button("Choose a chapter",chapters))
 		buttons.add_child(button("Play the golden deer",director.play_fragment))
 		buttons.add_child(button("Lanka rooftop trial",director.rooftop_trial))
-	var settings_entry:=button("Display and sound",func(): director.settings(false))
+	var settings_entry:=button("Settings and access",func(): director.settings(false))
 	if not compact:buttons.add_child(settings_entry)
 	if not OS.has_feature("web"):
 		var quit:=button("Quit",director.quit_game)
@@ -632,6 +661,8 @@ func story(id: String,texture: Texture2D) -> void:
 		var pause:=button("Pause",director.pause_game)
 		pause.add_theme_font_size_override("font_size",16)
 		pin(pause,safe,1,0,1,0,Vector4(-110,36,-28,81))
+		movie_controls.assign([skip,next])
+		wake_movie_controls()
 		if painted:
 			speaker.add_theme_color_override("font_outline_color",Color("32231f"))
 			speaker.add_theme_constant_override("outline_size",3)
@@ -676,6 +707,7 @@ func story(id: String,texture: Texture2D) -> void:
 		road_right.visible=id=="road" and touch
 		film.shot(id,director.line_idx)
 		if id=="road": road_instruction(film.road_note if film.road_note!="" else "Walk to Mithila")
+		if director.opening_pending: opening_progress()
 		return
 	var tile:=AtlasTexture.new()
 	tile.atlas=texture
@@ -780,6 +812,12 @@ func mithila_end() -> void:
 	initial_focus.grab_focus()
 
 func move_camera(ratio: float,quadrant: int) -> void:
+	if in_scene and not director.opening_pending:
+		if Time.get_ticks_msec()>show_until:
+			for control in movie_controls:
+				if not control.has_focus() and not control.is_hovered():control.hide()
+		var row:Array=STORY.SCENES[director.scene_id][4][director.line_idx]
+		if row[1].length()>82 or subtitle_span!=floori(maxf(320.,safe.size.x*.76-8.)):update_caption(row[0],row[1])
 	if not in_scene: return
 	if painted_story:
 		backdrop.visible=not (film and film.held_frame)
@@ -796,25 +834,76 @@ func move_camera(ratio: float,quadrant: int) -> void:
 	backdrop.scale=Vector2.ONE*z
 	backdrop.position=Vector2(lerpf(-.009,.013,t)*root.size.x*sign_x,lerpf(.004,-.006,t)*root.size.y)
 
+func update_caption(who:String,words:String) -> void:
+	var id:=STORY.voice_key(director.scene_id,director.line_idx)
+	var duration:=float(director.audio.take(id).get("seconds",director.line_duration(director.line_idx)))
+	var at:float=director.elapsed
+	if director.audio.current_line==id:at=director.audio.dialogue_seconds(at)
+	var next_text:=SUBTITLES.subtitle(who,words,at/maxf(.1,duration))
+	var pad:bool=director.force_touch or DisplayServer.is_touchscreen_available()
+	var pixels:=31 if director.profile.large_text else 26 if pad else 25
+	var span:=floori(maxf(320.,safe.size.x*.76-8.))
+	next_text=SUBTITLES.balance(next_text,span,pixels)
+	if subtitle.text==next_text and subtitle_span==span and subtitle_pixels==pixels:return
+	subtitle_span=span
+	subtitle_pixels=pixels
+	subtitle.text=next_text
+	var height:=ThemeDB.fallback_font.get_multiline_string_size(next_text,HORIZONTAL_ALIGNMENT_CENTER,span,pixels).y
+	subtitle.add_theme_font_size_override("font_size",pixels)
+	subtitle.add_theme_constant_override("outline_size",5)
+	subtitle.add_theme_color_override("font_outline_color",Color("040709df"))
+	subtitle.add_theme_color_override("font_color",Color("fffaf2"))
+	subtitle.offset_top=-51.-height
+	subtitle.offset_bottom=-42.
+
 func line(who: String,words: String) -> void:
-	speaker.visible=not director.opening_pending and director.profile.captions
-	subtitle.visible=speaker.visible
-	if director.mithila_preview:
-		var enlarged:bool=director.profile.large_text
-		var touch:bool=director.force_touch or DisplayServer.is_touchscreen_available()
-		var height:=31 if enlarged else 25 if touch else 22
-		var span:=Vector2.ZERO
-		if enlarged:
-			var width:=maxf(680.,safe.size.x*.76-42.)
-			span=ThemeDB.fallback_font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_CENTER,width,height)
-		var room:=maxf(79.,ceilf(span.y)+21.) if enlarged else 86. if touch else 73.
-		subtitle.add_theme_font_size_override("font_size",height)
-		subtitle.offset_top=-room
-		speaker.offset_top=-room-28.
-		speaker.offset_bottom=-room
-	speaker.text=who
-	subtitle.text=words
+	speaker.hide()
+	subtitle.visible=not director.opening_pending and director.profile.captions
+	update_caption(who,words)
 	if film: film.shot(director.scene_id,director.line_idx)
+
+# The illustration precedes the first playable 3D frame. Keep Pause
+# available while preparing the scene, including after returning from Pause.
+func opening_progress() -> void:
+	if not painted_story or not film:return
+	if not director.opening_pending:
+		if is_instance_valid(opening_panel) and opening_panel.visible:
+			opening_panel.hide()
+			road_help.visible=director.scene_id=="road"
+			var walking:bool=road_help.visible and (director.force_touch or DisplayServer.is_touchscreen_available())
+			road_left.visible=walking
+			road_right.visible=walking
+			wake_movie_controls()
+		return
+	if not is_instance_valid(opening_panel):
+		opening_panel=Panel.new()
+		opening_panel.hide()
+		opening_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		opening_panel.add_theme_stylebox_override("panel",style(Color("102421ef"),Color("bd965790"),6))
+		pin(opening_panel,safe,.5,1.,.5,1.,Vector4(-218,-123,218,-36))
+		opening_label=label("",22,CREAM)
+		opening_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		pin(opening_label,opening_panel,0,0,1,0,Vector4(10,9,-10,52))
+		var track:=fill(opening_panel,Color("4d6156"),Vector4(0,0,1,0),Vector4(32,60,-32,65))
+		opening_fill=fill(track,GOLD,Vector4(0,0,0,1))
+	if not opening_panel.visible:
+		opening_panel.show()
+		road_help.hide()
+		road_left.hide()
+		road_right.hide()
+		for button in movie_controls:button.hide()
+	# Asset count is only the first part of loading. Reserve the end
+	# for building the world and drawing its actual camera view.
+	var fraction:float=director.resources.progress("film")*.75
+	var words:="Loading the scene"
+	if film.view.prepared:
+		words="Preparing the first view"
+		fraction=.94 if film.gate_view_drawn or film.opening_submitted else .86
+	elif director.resources.ready():
+		words="Placing the characters"
+		fraction=.76
+	if opening_label.text!=words:opening_label.text=words
+	opening_fill.anchor_right=clampf(fraction,.0,1.)
 
 func loading(name_: String) -> void:
 	if loading_name==name_ and is_instance_valid(loading_meter): return
@@ -958,16 +1047,26 @@ func joystick(v: Vector2) -> void:
 	if is_instance_valid(knob):
 		knob.position=stick.size*.5+v*40.-Vector2(8,8)
 
+func adjust_difficulty() -> void:
+	director.settings(true)
+	director.access.open(self,5)
+
 func pause_page() -> void:
 	fresh()
 	fill(screen,Color("0c1818ed"))
 	var pad:bool=director.force_touch or DisplayServer.is_touchscreen_available()
-	var c:=stack(76,52 if pad else 85,398)
+	var offer:=preload("res://mithila/space/promise/challenge.gd").offer_help(director.walk)
+	var c:=stack(76,(12 if offer else 52) if pad else 85,398)
+	if pad and offer:c.add_theme_constant_override("separation",4)
 	c.add_child(label("Paused",46,CREAM,true))
 	c.add_child(label(director.location(),20,GOLD))
 	c.add_child(button("Resume",director.unpause,true))
+	if offer:
+		var assist:=button("Adjust difficulty",adjust_difficulty)
+		assist.name="AdjustDifficulty"
+		c.add_child(assist)
 	c.add_child(button("Retry checkpoint",director.retry))
-	c.add_child(button("Display and sound",func(): director.settings(true)))
+	c.add_child(button("Settings and access",func(): director.settings(true)))
 	if director.mithila_preview:c.add_child(button("Journey map",travel_map.bind(true)))
 	c.add_child(button("Return to title",director.show_menu))
 	if pad:

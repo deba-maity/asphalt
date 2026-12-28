@@ -4,6 +4,8 @@ import argparse
 import json
 import os
 import subprocess
+import shutil
+from copy import copy
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -18,6 +20,24 @@ def run(args,env=None,quiet=False):
     if not quiet or result.returncode:print((result.stdout+result.stderr).strip(),flush=True)
     result.check_returncode()
     return result.stdout+result.stderr
+
+def make_voices_seekable(apk):
+    """Allow the Android asset reader to seek straight to an Ogg cue."""
+    # Each .voice contains independently compressed recordings. Deflating
+    # the whole bank forces a decoder to traverse earlier cues on a seek.
+    with zipfile.ZipFile(apk) as source:
+        if not any(i.filename.endswith(".voice") and i.compress_type!=zipfile.ZIP_STORED
+                   for i in source.infolist()):
+            return apk
+        result=apk.with_name("campaign-seekable.apk")
+        with zipfile.ZipFile(result,"w") as dest:
+            for entry in source.infolist():
+                item=copy(entry)
+                if item.filename.endswith(".voice"):
+                    item.compress_type=zipfile.ZIP_STORED
+                with source.open(entry) as inp,dest.open(item,"w") as out:
+                    shutil.copyfileobj(inp,out,1024*1024)
+    return result
 
 def check_campaign(apk,project,compact=False):
     # A successful Android export can still contain the original demo.
@@ -39,6 +59,12 @@ def check_campaign(apk,project,compact=False):
             file=f"voices/{name}.json"
             if package.read("assets/"+file)!=(project/file).read_bytes():
                 raise RuntimeError("Android campaign has outdated "+file)
+        for bank in (project/"voices").glob("*.voice"):
+            if package.getinfo("assets/voices/"+bank.name).compress_type!=zipfile.ZIP_STORED:
+                raise RuntimeError("Compressed voice volume "+bank.name)
+            for local in (bank,bank.with_suffix(".json")):
+                if package.read("assets/voices/"+local.name)!=local.read_bytes():
+                    raise RuntimeError("Outdated Android speech bank "+local.name)
         for chapter in ("kosala","dandaka","borrowed"):
             package.getinfo(f"assets/mithila/space/{chapter}/journey.gdc")
 
@@ -46,7 +72,12 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument("--engine",type=Path);parser.add_argument("--sign-only",action="store_true")
     parser.add_argument("--campaign",action="store_true",help="Use the complete staged Mithila campaign and separate app ID")
     parser.add_argument("--compact",action="store_true",help="Use the smaller campaign art staging tree")
+    parser.add_argument("--local-stage",type=Path,help="Use the isolated project and Android output under this staging directory")
     args=parser.parse_args()
+    if args.local_stage:
+        if not args.campaign or args.compact:
+            parser.error("--local-stage requires --campaign without --compact")
+        args.local_stage=args.local_stage.resolve()
     if args.compact and not args.campaign:parser.error("--compact requires --campaign")
     project=ROOT/"tools/cache/dec24/campaign/project" if args.campaign else ROOT/"ramayana"
     preset="Mithila Android" if args.campaign else "Android"
@@ -56,6 +87,11 @@ def main():
         project=ROOT/"tools/cache/dec24/mobile/project"
         output=output.parent/"AndroidCompact"
         work=CACHE/"campaign-compact"
+    if args.local_stage:
+        project=args.local_stage/"project"
+        work=args.local_stage/"android-work"
+        output=args.local_stage/"android"
+        if not (project/"project.godot").is_file():raise FileNotFoundError(project)
     work.mkdir(parents=True,exist_ok=True)
     jdk=Path(os.environ["JAVA_HOME"]);java=jdk/"bin/java.exe"
     if not (BUILD/"zipalign.exe").exists():raise SystemExit("Run python tools/fetch_ramayana_android.py first")
@@ -76,6 +112,7 @@ def main():
     if not key.exists():
         run([jdk/"bin/keytool.exe","-genkeypair","-keyalg","RSA","-keysize","3072","-validity","10000","-storetype","PKCS12",
              "-keystore",key,"-storepass","android","-keypass","android","-alias","androiddebugkey","-dname","CN=Ramayana Local Test Build"])
+    if args.campaign:unsigned=make_voices_seekable(unsigned)
     run([BUILD/"zipalign.exe","-P","16","-f","4",unsigned,aligned],quiet=True)
     signer=[java,"-jar",BUILD/"lib/apksigner.jar"]
     apk=output/"Ramayana.apk"

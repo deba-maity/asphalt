@@ -48,7 +48,7 @@ func setup() -> void:
 		passage="vi_lastwater"
 		rows=w.book[passage]
 	focus=END if mode=="news" else base
-	bird.build(stage)
+	bird.build(stage,"Sampati")
 	bird.root.position=focus
 	bird.root.scale=Vector3.ONE*1.23
 	bird.root.rotation.y=2.79

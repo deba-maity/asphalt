@@ -34,6 +34,8 @@ func setup() -> void:
 	actor("guard","ferryman",WELL+Vector3(1.216,.0,-.353),2.974)
 	actor("dyer","potter",CLOTH,.481)
 	actor("mother","dipika",STUDS,-.471)
+	actors.mother.studio_fit.assign(actors.mother,"lankamother")
+	actors.dyer.studio_fit.assign(actors.dyer,"islanddyer")
 	lead.position=WELL+Vector3.FORWARD*2.477
 	lead.rotation.y=.0
 	listener="hanuman"

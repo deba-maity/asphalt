@@ -7,6 +7,7 @@ const BRONZE=preload("res://mithila/space/dandaka/rank.gdshader")
 const GRIP:=Vector3(-.383,1.228,.316)
 const LIVERY:=[Vector3(.78,.94,1.12),Vector3(.43,1.32,1.55),Vector3(1.16,.882,.62)]
 const SCALE:=[Vector3(.989,.83,.74),Vector3(.829,.93,1.),Vector3(1.19,.98,.71)]
+var mantle=preload("res://mithila/space/ensemble/ranks.gd").new()
 var total:=0
 var width:=0
 var ranks:=0
@@ -24,7 +25,7 @@ var group:=""
 var first_right:=false
 var committed:=false
 
-func form(journey,stage:Node3D,files:int,depth:int) -> void:
+func form(journey,stage:Node3D,files:int,depth:int,uniform:="SpearGuard") -> void:
 	w=journey
 	width=files
 	ranks=depth
@@ -42,6 +43,7 @@ func form(journey,stage:Node3D,files:int,depth:int) -> void:
 		dye.set_shader_parameter("sash",LIVERY[j])
 		dye.set_shader_parameter("copper",SCALE[j])
 		batch(COATS[j],floori((total+2-j)/3.),shapes.Captain if total<20 else shapes.Rank,dye)
+	if total<=36:mantle.set_up(self,uniform)
 	var iron:=ShaderMaterial.new()
 	iron.shader=BRONZE
 	batch("guard_thigh",total*2,shapes.Thigh,iron)
@@ -62,6 +64,11 @@ func form(journey,stage:Node3D,files:int,depth:int) -> void:
 		for team in 3:
 			flags.append(STANDARD.make(w,root,team))
 	advance(.0,.0)
+
+func marcher(j:int,base:Transform3D,pace:float) -> Transform3D:
+	var top:=super.marcher(j,base,pace)
+	if not mantle.coats.is_empty():mantle.place(j,top)
+	return top
 
 # The four captains under a standard stay with their own banner. Only
 # the order in which the wings commit changes. The centre is last.

@@ -11,9 +11,11 @@ var atlas:=preload("res://mithila/space/promise/atlas.gd").new()
 var map_sheet:=false
 var map_texture:TextureRect
 var walk
+var heard_caption:=""
 var hud
 var button_map: Button
 var button_pause: Button
+var help_prompt:Label
 var button_skip: Button
 var button_help: Button
 var button_act: Button
@@ -112,6 +114,17 @@ func set_btn(b: Button,x: float,y: float,w: float,h: float,on: bool,caption: Str
 		if centre<size.x*.254 or centre>size.x*.746:x=size.x-x-w
 	b.position=Vector2(x,y)
 	b.size=Vector2(w,h)
+	if b==button_pause and (help_prompt or walk.has_meta("help_until")):
+		if not help_prompt:
+			help_prompt=Label.new()
+			help_prompt.text="Pause to adjust difficulty"
+			help_prompt.add_theme_font_size_override("font_size",18)
+			help_prompt.add_theme_color_override("font_outline_color",Color("111915"))
+			help_prompt.add_theme_constant_override("outline_size",6)
+			help_prompt.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			b.add_child(help_prompt)
+		help_prompt.position=Vector2(w-help_prompt.get_combined_minimum_size().x,h+6)
+		help_prompt.visible=walk.clock<walk.get_meta("help_until",.0) and preload("res://mithila/space/promise/challenge.gd").offer_help(walk)
 
 func hits_button(at: Vector2) -> bool:
 	for button in controls:
@@ -437,7 +450,7 @@ func describe_marker(item:Dictionary,pos:Vector2,distance:float) -> void:
 	text_ink(caption,Vector2(x,y+20),16,CREAM,w,true)
 
 func film() -> void:
+	if walk.stitching_silently():return
 	var row:Array=walk.lines[walk.line]
-	if not walk.director.profile.captions and walk.director.audio.speech.playing:return
 	INKWORK.line(self,row[0],row[1],minf(941.,size.x-316.),true)
 	INKWORK.heading(self,walk.target.title,1.-smoothstep(1.74,2.53,walk.acting_clock))

@@ -62,6 +62,7 @@ def capture(folder,name):
     (folder/(name+".png")).write_bytes(adb("exec-out","screencap","-p",timeout=25))
 
 def main():
+    global LOCAL
     parser=argparse.ArgumentParser()
     parser.add_argument("--label",default="android-api34")
     parser.add_argument("--compact",action="store_true",help="Review the smaller campaign APK")
@@ -70,7 +71,12 @@ def main():
     parser.add_argument("--gpu",choices=["swangle","host","swiftshader"],default="host")
     parser.add_argument("--play",action="store_true")
     parser.add_argument("--shortcuts-only",action="store_true")
+    parser.add_argument("--local-stage",type=Path,help="Use the isolated project and Android output under this staging directory")
     args=parser.parse_args()
+    if args.local_stage:
+        if not args.campaign or args.compact:
+            parser.error("--local-stage requires --campaign without --compact")
+        args.local_stage=args.local_stage.resolve()
     if not args.label.replace("-","").isalnum():raise ValueError("Invalid evidence label")
     if args.compact and not args.campaign:parser.error("--compact requires --campaign")
     if args.campaign and (args.play or args.shortcuts_only):
@@ -84,6 +90,11 @@ def main():
         folder=ROOT/"exports/ramayana-evidence"/args.label
         apk=ROOT/"exports/Ramayana-Android/Ramayana.apk"
         package=PKG
+    if args.local_stage:
+        apk=args.local_stage/"android/Ramayana.apk"
+        folder=args.local_stage/args.label
+        LOCAL=args.local_stage/"android-home"
+        ENV.update(ANDROID_USER_HOME=str(LOCAL),ANDROID_AVD_HOME=str(LOCAL/"avd"),ANDROID_EMULATOR_HOME=str(LOCAL))
     folder.mkdir(exist_ok=True,parents=True)
     if not apk.is_file():raise FileNotFoundError(apk)
     if not (EMU.exists() and (SDK/"system-images/android-34/google_apis/x86_64/system.img").exists()):raise RuntimeError("Missing isolated SDK emulator or Android 14 image")

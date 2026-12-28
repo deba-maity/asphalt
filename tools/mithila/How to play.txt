@@ -6,6 +6,26 @@ Open Ramayana.exe to play the campaign offline on Windows.
 Earlier three-chapter packages use Mithila.exe.
 This local preview includes changes that may be absent online.
 
+DIFFICULTY AND VOICES
+
+Medium is selected on a new profile. Choose Settings and access, then
+Difficulty, speech and game access. You can also pause during a fight
+and change the difficulty without restarting. On a gamepad, use Start
+to pause, the D-pad to move, A to choose and B to go back.
+
+Very Easy protects you from combat knockouts and helps you aim.
+Draw once to let Rama release during the siege. Easy gives you more
+time to react. Hard and Pro shorten openings and increase enemy damage.
+You still choose paths, solve puzzles and complete the story objectives.
+After repeated misses in some fights, the pause menu offers a shortcut
+to Adjust difficulty. The game never changes your choice for you.
+
+Spoken dialogue starts in Hindi for an Indian device region or time
+zone. Otherwise it starts in English. Choose either language in the
+same menu. A change applies to the next line. Menus and subtitles
+stay in English. Use Captions and motion to adjust presentation.
+Difficulty and speech preferences are saved on this device.
+
 PLAY THE STORY
 
 Begin with Tataka and Begin in Mithila both start a new Chapter I

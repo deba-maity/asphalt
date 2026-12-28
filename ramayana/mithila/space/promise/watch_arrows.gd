@@ -152,7 +152,7 @@ func changed() -> String:
 	var t:=time/span
 	if w.leg==1 and w.wave==1:return "deflected" if strike else "weak"
 	if w.leg>1 and not strike:return "weak"
-	if not opened(t):return "early" if t<.5 else "late"
+	if not w.CHALLENGE.guided(w) and not opened(t):return "early" if t<.5 else "late"
 	return HIT[w.leg]
 
 func update(dt:float) -> String:
@@ -169,7 +169,7 @@ func update(dt:float) -> String:
 		var after:=position(elapsed)-seen
 		var v:=after-before
 		var u:=clampf(-before.dot(v)/maxf(.000001,v.length_squared()),.0,1.)
-		if (before+v*u).length()<=RADIUS[w.leg]:
+		if (before+v*u).length()<=RADIUS[w.leg]*sqrt(w.CHALLENGE.target(w)):
 			landing=old.lerp(seen,u)
 			end_shot()
 			return changed()

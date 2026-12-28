@@ -15,6 +15,7 @@ const STEEL:=Color("d4edf0")
 var actor
 var crown:MeshInstance3D
 var blade:MeshInstance3D
+var regalia=preload("res://mithila/space/ensemble/royal.gd").new()
 var prior:Array[Node3D]=[]
 var saved:Array=[]
 var hands=preload("res://mithila/space/kosala/grip.gd").new()
@@ -45,7 +46,8 @@ func build(person) -> void:
 		if cloth.shader and cloth.shader.resource_path.ends_with("brocade.gdshader"):
 			dye(cloth,"silk_colour",Vector3(.124,.078,.251))
 			dye(cloth,"border_colour",Vector3(.686,.303,.076))
-	make_crown()
+	crown=regalia.mount(person)
+	if not crown:make_crown()
 	make_sword()
 
 func make_crown() -> void:
@@ -122,6 +124,7 @@ func pose(age:float,armed:=false,cut:=.0) -> void:
 
 func end() -> void:
 	restore()
+	regalia.remove(actor)
 	for entry in saved:
 		if is_instance_valid(entry[0]):entry[0].set_shader_parameter(entry[1],entry[2])
 	saved.clear()

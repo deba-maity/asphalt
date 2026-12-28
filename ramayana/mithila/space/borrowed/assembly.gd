@@ -64,11 +64,18 @@ func setup() -> void:
 				vanara.position=world(p)
 				crowd.append(vanara)
 			if mode=="procession":
+				# Look past the litter roof to the leader. Use the same angle
+				# for the controls and the offscreen guide.
+				rotation=.621
+				cam_dist=8.481
+				cam_height=4.71
+				cam_lens=52.
+				lookahead=-1.68
 				carrier_pos=feet+Vector2(.0,2.932)
 				queen=actor_at("sita",carrier_pos,PI)
 				litter=COMPANY.palanquin(stage,world(carrier_pos,.897))
 				for j in 4:
-					var porter=VANARA.spawn(stage,["nala","nila","mainda","angada"][j])
+					var porter=VANARA.spawn(stage,["vanaraworker","dvivida","vanarascout","vanarawarrior"][j])
 					bearers.append(porter)
 				for i in 5:spot(str(i),BENDS[i],["The first arch","The people","Garlands","The aisle","Assembly"][i],1.937,1.443,i==0)
 				speak("Vibhishana","Make room for the litter. Let the bearers come together.",3.741)
@@ -92,7 +99,7 @@ func setup() -> void:
 			for i in 4:
 				var who=actor_at(PLACE[i].to_lower(),FRIEND[i],.0)
 				crowd.append(who)
-				var friend=VANARA.spawn(stage,["mainda","nala","nila","hanuman"][i])
+				var friend=VANARA.spawn(stage,["dvivida","nala","sushena","vanaraworker"][i])
 				friend.position=world(FRIEND[i]+Vector2(-1.223,.081))
 				bearers.append(friend)
 				YARD.standard(stage,world(FRIEND[i]+Vector2(.718,-1.314)),YARD.SIDE[i])
@@ -176,7 +183,10 @@ func procession(dt:float) -> void:
 		var porter=bearers[j]
 		porter.position=world(carrier_pos+Vector2(.98 if j%2 else -.98,1.613 if j>=2 else -1.613))
 		porter.rotation.y=PI
-		porter.play(elapsed+.16*(j%2),dt,"run" if walking_now else "ready",world(feet,1.21),.569)
+		porter.play(elapsed+.16*(j%2),dt,"run" if walking_now else "idle",world(feet,1.21),.569)
+		var side:=1. if j%2 else -1.
+		var hold:Vector3=litter.to_global(Vector3(.576*side,.014,(1.613 if j>=2 else -1.613)-.084))
+		porter.hands.touch(porter,side>0.,hold,Vector3.UP,Vector3.FORWARD,1.,.808)
 	if near and ready:interact(picked)
 	if not ready and near:speak("Vibhishana","Let the bearers catch up.",1.4)
 

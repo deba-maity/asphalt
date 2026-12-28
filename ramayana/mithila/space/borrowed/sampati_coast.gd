@@ -212,7 +212,8 @@ func water(dt:float,axis:Vector2) -> void:
 			drops[j].visible=t>.51 and fill>.016
 			drops[j].position=bowl.position+Vector3(.036*sin(j*1.571),.18-.233*v*v,.149+.272*v)
 		frame(END+Vector3(-1.574,1.292,2.526),END+Vector3(.262,.524,.318),37.,dt)
-		if phase_age>=4.218:finish()
+		var callout:=["Sampati","Rama offered you water. Now your brother can do the same."] if w.chosen.get("vi_jatayu","flight")=="water" else ["Sampati","For Jatayu, my brother, who rose alone against Ravana."]
+		if phase_age>=w.director.audio.event_span(callout,4.218):finish()
 	liquid.visible=fill>.03
 	liquid.position.y=.081+.051*fill
 

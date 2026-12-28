@@ -37,7 +37,7 @@ func carry(person,bow,dt:float) -> void:
 func say(who:String,words:String,seconds:float) -> void:
 	speaker=who
 	caption=words
-	text_time=seconds
+	text_time=director.audio.field_line(words,seconds)
 
 func toast(words:String,seconds:float) -> void:
 	message_for(words,seconds)

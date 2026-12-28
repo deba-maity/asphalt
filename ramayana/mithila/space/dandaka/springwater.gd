@@ -73,7 +73,7 @@ func setup(a) -> void:
 func say(name:String,words:String,span:=3.92) -> void:
 	speaker=name
 	said=words
-	until=clock+span
+	until=clock+w.director.audio.event_line(name,words,span)
 
 func nearest() -> int:
 	return 0 if position.distance_to(offer(0))<position.distance_to(offer(1)) else 1

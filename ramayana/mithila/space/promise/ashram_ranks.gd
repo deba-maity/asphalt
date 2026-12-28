@@ -35,6 +35,11 @@ func build(walk,stage:Node3D) -> void:
 		material.set_shader_parameter("sash",SASH[j])
 		material.set_shader_parameter("copper",COPPER[j])
 		batch(COATS[j],1 if j<2 else NUM-2,shapes.Captain if j<2 else shapes.Rank,material)
+	var fittings=preload("res://mithila/space/ensemble/companions.gd")
+	var polish=fittings.finish()
+	for group in ["MarichaHost","Subahu","HermitageSlinger","HermitageLancer","HermitageShield"]:
+		var mesh=fittings.jewel(group)
+		if mesh:batch(group,{"MarichaHost":1,"Subahu":1,"HermitageSlinger":2}.get(group,4),mesh,polish)
 	var metal:=ShaderMaterial.new()
 	metal.shader=BRONZE
 	batch("guard_thigh",NUM*2,shapes.Thigh,metal)
@@ -51,6 +56,8 @@ func rider(j:int,p:Vector3,lean:float,yaw:float,roll:float,reach:float) -> void:
 	var base:=turn(p,lean,yaw,roll).scaled_local(Vector3.ONE*scale)
 	var pose:=base.translated_local(Vector3(0.,-1.26,.0))
 	bodies[j]=pose
+	var group="MarichaHost" if j==0 else "Subahu" if j==1 else "HermitageSlinger" if j<4 else "HermitageLancer" if j%2==0 else "HermitageShield"
+	if batches.has(group):place(group,0 if j<2 else j-2 if j<4 else (j-4)/2,pose)
 	place(COATS[mini(2,j)],maxi(0,j-2),pose)
 	var grip:=pose*turn(GRIP,.31+reach+.13*sin(j+time*2.2),.0,-.11)
 	if j in THROWERS and w.phase!="perimeter":

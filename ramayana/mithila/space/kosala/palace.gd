@@ -33,6 +33,7 @@ var silk:=ShaderMaterial.new()
 var glow:=ShaderMaterial.new()
 var mango:=preload("res://mithila/space/kosala/mango.gd").new()
 var visit:String=""
+var outside:Array[Node3D]=[]
 var dusk:=.0
 var occupants:Dictionary={}
 
@@ -115,6 +116,13 @@ func light(amount:float,rig:=Vector4.ZERO) -> void:
 
 func enter(scene:String) -> void:
 	var s:Array=ROOMS[scene]
+	# The outer slopes cross the offstage chamber at foot height. Stow
+	# only the visible landscape pieces and return them when actors leave.
+	if visit.is_empty():
+		for item in [w.view.hills,w.props.root.get_node_or_null("DistantHillPainting")]:
+			if is_instance_valid(item) and item.visible:
+				outside.append(item)
+				item.hide()
 	visit=scene
 	if visit=="king":mango.show_in(hall)
 	for mat:ShaderMaterial in rooms:
@@ -147,4 +155,7 @@ func leave() -> void:
 	if visit=="king":mango.clear()
 	hall.hide()
 	light(dusk)
+	for item in outside:
+		if is_instance_valid(item):item.show()
+	outside.clear()
 	visit=""

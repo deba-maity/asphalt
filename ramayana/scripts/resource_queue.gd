@@ -39,7 +39,8 @@ func pump(allow_start: bool=true) -> void:
 		else: active[path]=null
 		break
 
-# Pages has already verified and mounted the requested pack in memory.
+# The Web export has the local pack in memory. On Pages the requested
+# pack has already been verified and mounted before travel begins.
 # During the loading screen, use the rest of this frame for small assets.
 # Bound both work and request count. Do not stall play on background work.
 func prepare_mounted() -> void:

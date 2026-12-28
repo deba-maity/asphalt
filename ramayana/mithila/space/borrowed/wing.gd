@@ -87,7 +87,28 @@ func begin(journey,which:String) -> void:
 	set_state(START[mode])
 	pose(.0)
 
+const CALLS:=[
+	["Sita","Jatayu! Tell Rama which way we went!"],
+	["Jatayu","Dasharatha was my friend. Ravana, you must pass me first."],
+	["Jatayu","No more arrows."],
+	["Narrator","Ravana’s blade cut through Jatayu’s wings."],
+	["Narrator","Sita let a flower fall. They were flying south."],
+	["Sita","Save your strength. My husband will find you."]
+]
+var spoken:=-1
+var spoken_until:=.0
+
+func call_out(index:int,span:float) -> void:
+	spoken=index
+	spoken_until=age+w.director.audio.event_span(CALLS[index],span)
+
 func set_state(next:String) -> void:
+	match next:
+		"lift":call_out(0,3.72)
+		"bow":call_out(2,1.3)
+		"bar":call_out(5,3.45)
+		"fall":call_out(3,3.146)
+		"ground":call_out(4,2.88)
 	state=next
 	t=.0
 	near=.0
@@ -411,8 +432,9 @@ func tick(dt:float,axis:Vector2) -> void:
 	if mode=="wing_bow":volley(dt)
 	if state=="ahead" and t>=1.22:w.tasks.complete()
 	if state=="swoop" and t>=SWEEP:pass_end()
-	if state=="fall" and t>=3.146:set_state("ground")
-	if state=="ground" and t>=2.88:w.tasks.complete()
+	if spoken==0 and age>=spoken_until:call_out(1,4.12)
+	if state=="fall" and age>=spoken_until:set_state("ground")
+	if state=="ground" and age>=spoken_until:w.tasks.complete()
 	pose(dt)
 	if prompt()!=last_prompt or secondary()!=last_extra:
 		last_prompt=prompt()
@@ -497,15 +519,7 @@ func camera(at:Vector3,dt:float) -> void:
 	first=false
 
 func caption(g) -> void:
-	if mode=="wing_lift":
-		if age<3.72:g.speech("Sita","Jatayu! Tell Rama which way we went!")
-		elif age<7.84:g.speech("Jatayu","Dasharatha was my friend. Ravana, you must pass me first.")
-	elif mode=="wing_bow" and state=="bow":
-		g.speech("Jatayu","No more arrows.")
-	elif mode=="wing_last":
-		if state=="fall":g.speech("Narrator","Ravana’s blade cut through Jatayu’s wings.")
-		elif state=="ground":g.speech("Narrator","Sita let a flower fall. They were flying south.")
-		elif age<3.45:g.speech("Sita","Save your strength. My husband will find you.")
+	if spoken_until>age:g.speech(CALLS[spoken][0],CALLS[spoken][1])
 
 func mark(g,point_at:Vector2,on:bool,warning:=false) -> void:
 	var p:Vector2=g.projected(in_air(point_at,gap()))

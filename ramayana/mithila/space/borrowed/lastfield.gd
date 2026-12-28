@@ -95,7 +95,7 @@ func setup() -> void:
 				var q:Vector2=sites[i]
 				spot(NAMES_HERE[i],q,CHIEFS[i],2.084,1.882)
 				followers.append(actor_at(NAMES_HERE[i],q,.0))
-				var aid=VANARA.spawn(stage,"nala" if i%2 else "dadhimukha")
+				var aid=VANARA.spawn(stage,["vanarawarrior","dvivida","vanaraworker","vanarascout"][i])
 				aid.position=world(q+Vector2(.713,-.231))
 				handoff.append(aid)
 				add_stone(q-Vector2(.34,1.472),1.246,.768)

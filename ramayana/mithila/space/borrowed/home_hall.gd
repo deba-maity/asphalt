@@ -112,6 +112,16 @@ func setup(session) -> void:
 	h.actor("tara",ROOM+Vector3(3.427,.0,1.928),-2.199)
 	ceremony()
 	if key=="crown":
+		# The reverse faces the fourth wall rather than the dais.
+		# Keep these screens on the encounter stage, clear of the front camera.
+		for j in 6:
+			var panel:MeshInstance3D=w.props.part("stone_screen",h.stage,ROOM+Vector3(-4.6+j*1.84,.0,4.976),PI,false)
+			panel.material_override=w.props.palace.relief
+		for side in [-1.,1.]:
+			var stand:=LAMP.make(w.props,h.stage,false)
+			stand.position=ROOM+Vector3(1.28*side,.0,4.31)
+			stand.show()
+			lamps.append(stand)
 		at=Vector3(-.447,.0,2.903)
 		marks.append(SEATS[0])
 		h.cast.rama.global_position=ROOM+at
@@ -145,44 +155,117 @@ func water_jar(i:int) -> Node3D:
 	return g.finish(h.stage)
 
 func crown(sita:bool) -> Node3D:
-	var g:=G.new()
-	var width:=.139 if sita else .161
-	var bottom:=Vector3(.0,.106,-.031)
-	var dy:=.121 if sita else .263
-	var top:=bottom+Vector3.UP*dy
-	var jewel:=Color("9a1b37") if sita else Color("218574")
-	g.rod(bottom,top,width,width*.64,GOLD,24)
-	for j in 4:
-		var p:=bottom.lerp(top,j*.323)
-		g.rod(p,p+Vector3.UP*.016,width*(1.08-.114*j),width*(1.07-.114*j),LEAF,24)
-	for j in 18:
-		var a:=TAU*j/18.
-		var r:=Vector3(sin(a),.0,cos(a))
-		var p:=bottom+r*width*1.067+Vector3.UP*.025
-		g.oval(p,Vector3(.013,.016,.013),jewel if j%3==0 else PEARL,5)
-		g.rod(top+r*.084,top+r*.069+Vector3.UP*(.058 if j%3==0 else .028),.021,.002,LEAF,6)
-	g.oval(bottom+Vector3(.0,.056,width),Vector3(.036,.054,.023),LEAF,7)
-	g.oval(bottom+Vector3(.0,.056,width+.019),Vector3(.023,.034,.013),jewel,8)
-	if not sita:
-		g.rod(top,top+Vector3.UP*.096,.074,.014,LEAF,9)
-		g.oval(top+Vector3.UP*.098,Vector3.ONE*.026,jewel,7)
-	return g.finish(h.stage)
+	var art=preload("res://mithila/space/ensemble/companions.gd")
+	var mesh=art.jewel("SitaQueen" if sita else "RamaKing")
+	var band:=MeshInstance3D.new()
+	band.mesh=mesh
+	band.material_override=art.finish()
+	band.name="LotusDiadem" if sita else "SolarDiadem"
+	band.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	h.stage.add_child(band)
+	return band
+
+func royal_screen(g) -> void:
+	# A fluted back in red lacquer and a pair of sun arches.
+	var wine:=Color("741933")
+	var lining:=Color("9a2c3b")
+	var dark:=Color("4b1821")
+	var jade:=Color("1d625a")
+	SET.box(g,Vector3(.0,1.02,-2.573),Vector3(1.642,.849,.076),wine)
+	for tier in [.571,.638,1.413,1.462]:
+		var a:=Vector3(-.844,tier,-2.514)
+		g.rod(a,a+Vector3.RIGHT*1.688,.014,.014,LEAF,8)
+	for j in 31:
+		var x:=float(j-15)*.052
+		var a:=Vector3(x,.655,-2.549)
+		g.rod(a,a+Vector3.UP*.739,.028,.028,lining if j%2 else wine,9)
+	for offset in [-.441,.441]:
+		var sun:=Vector3(offset,1.297,-2.531)
+		g.oval(sun,Vector3(.412,.406,.039),dark,34)
+		g.oval(sun+Vector3.BACK*.014,Vector3(.379,.374,.039),lining,32)
+		for k in 3:
+			var r:float=[.359,.387,.409][k]
+			for j in 32:
+				var theta:=PI*j/32.
+				var here:=sun+Vector3(cos(theta)*r,sin(theta)*r,.051)
+				var there:=sun+Vector3(cos(theta+PI/32.)*r,sin(theta+PI/32.)*r,.051)
+				var gauge:=.006 if k!=1 else .014
+				g.rod(here,there,gauge,gauge,GOLD if k!=2 else LEAF,7)
+				if k==1 and j%2==0:g.oval(here+Vector3.BACK*.012,Vector3.ONE*.009,PEARL,6)
+		for j in 16:
+			var angle:=PI*(j+.5)/16.
+			var axis:=Vector3(cos(angle),sin(angle),.0)
+			var core:=sun+axis*.25+Vector3.BACK*.059
+			g.rod(core,core+axis*.089,.011,.002,GOLD,6)
+			g.oval(core+axis*.047,Vector3.ONE*.009,jade,6)
+	for x in [-.864,.0,.864]:
+		var top:=Vector3(x,1.611,-2.512)
+		g.rod(top-Vector3.UP*.953,top,.031,.033,ART.DARK,10)
+		for j in 10:
+			var bead:=top-Vector3.UP*(.044+j*.083)
+			g.rod(bead,bead+Vector3.UP*.013,.039,.04,GOLD,9)
+		for k in 9:
+			var angle:=TAU*k/9.
+			var dir:=Vector3(cos(angle),sin(angle),.0)
+			g.rod(top+dir*.042,top+dir*.101,.021,.004,LEAF,8)
+		g.oval(top,Vector3(.059,.062,.031),GOLD,10)
+		g.oval(top+Vector3.BACK*.024,Vector3(.033,.038,.017),jade,10)
+
+var pleats:Node3D
+
+# The standing sari would drop straight through the cushion. Form the return
+# over the knees, with a line of gold on the outer border and at the hem.
+func folded_silk() -> Node3D:
+	var silk:=G.new()
+	var last:=PackedVector3Array()
+	var path:=[Vector2(.042,.617),Vector2(.13,.644),Vector2(.25,.666),Vector2(.34,.675),
+		Vector2(.403,.663),Vector2(.438,.626),Vector2(.441,.563),Vector2(.433,.398),
+		Vector2(.443,.229),Vector2(.477,.141),Vector2(.489,.132),Vector2(.493,.106),
+		Vector2(.494,.099),Vector2(.494,.083)]
+	for i in path.size():
+		var row:=PackedVector3Array()
+		var fall:=smoothstep(3.,7.,i)
+		for j in 73:
+			var u:=j/36.-1.
+			var flute:=cos(u*9.*PI+fall*.3)*.009+sin(22.*u)*.005
+			var rim:=absf(u)
+			var sag:=.034*pow(rim,5.)+.032*exp(-14.*u*u)
+			var width:=.174+.054*smoothstep(.0,4.,i)+.061*smoothstep(7.,13.,i)
+			var p:Vector2=path[i]
+			row.append(Vector3(u*width,p.y+(flute-sag)*(1.-fall),p.x+fall*(flute-.064*pow(rim,5.))))
+			if i==0 or j==0:continue
+			var tint:=Color("193584") if cos(PI*u*9.)>0. else Color("16276e")
+			if j in [2,4,5,68,69,71] or i in [10,12]:tint=LEAF if (i+j)%2 else GOLD
+			silk.section(last[j-1],last[j],row[j],row[j-1],tint,tint.darkened(.084))
+		last=row
+	var cloth:=silk.finish(h.stage,ROOM+SEATS[1])
+	cloth.hide()
+	return cloth
 
 func ceremony() -> void:
 	var g:=G.new()
+	if key=="crown":
+		SET.box(g,Vector3(.0,2.1,5.15),Vector3(11.5,4.4,.11),Color("b47844"))
+	if key!="pearls":pleats=folded_silk()
 	for s:float in [-1.,1.]:
 		var base:=Vector3(.779*s,.0,-2.219)
 		g.rod(base,base+Vector3.UP*.399,.129,.149,GOLD,10)
 		var top:=base+Vector3.UP*1.542
 		g.rod(base,top,.096,.083,ART.DARK,9)
-		g.oval(top,Vector3(.135,.235,.139),LEAF,8)
+		g.oval(top,Vector3(.096,.112,.096),GOLD,14)
+		for j in 8:
+			var theta:=TAU*j/8.
+			var bud:=top+Vector3(cos(theta),0.,sin(theta))*.069
+			g.oval(bud,Vector3(.029,.104,.028),ART.DARK if j%2 else LEAF,8)
+		g.rod(top+Vector3.UP*.081,top+Vector3.UP*.119,.092,.059,LEAF,12)
+		g.oval(top+Vector3.UP*.139,Vector3(.04,.062,.04),Color("147470"),9)
+		for j in 9:
+			var point:=base+Vector3.UP*(.33+.111*j)
+			g.rod(point,point+Vector3.UP*.019,.104,.104,LEAF,13)
 	SET.box(g,Vector3(.0,.434,-2.243),Vector3(1.913,.105,.912),GOLD)
 	SET.box(g,Vector3(.0,.516,-2.245),Vector3(1.846,.093,.872),ART.DARK)
 	SET.box(g,Vector3(.0,.931,-2.646),Vector3(1.981,.949,.111),ART.DARK)
-	for j in 24:
-		var p:=Vector3(-.927+j*.08,1.472+.063*cos(j*1.764),-2.648)
-		g.rod(p-Vector3.UP*.116,p,.029,.012,LEAF,6)
-		g.oval(p,Vector3.ONE*.031,PEARL,5)
+	royal_screen(g)
 	g.finish(h.stage,ROOM)
 	if "thread" in w.chosen:
 		var shelf:Node3D=w.props.bundle(h.stage,ROOM+Vector3(.0,.06,-2.189))
@@ -205,10 +288,13 @@ func ceremony() -> void:
 		sprinkle.hide()
 	else:
 		var necklace:=G.new()
-		for j in 56:
+		var previous:=Vector3.ZERO
+		for j in 57:
 			var a:=TAU*j/56.
-			var p:=Vector3(.197*sin(a),-.296*cos(a),.15*cos(a))
-			necklace.oval(p,Vector3.ONE*(.019 if j%7==0 else .014),LEAF if j%7==0 else PEARL,4)
+			var p:=Vector3(.162*sin(a),-.296*cos(a),.15*cos(a))
+			if j:necklace.rod(previous,p,.0024,.0024,GOLD,5)
+			if j<56:necklace.oval(p,Vector3.ONE*(.014 if j%7==0 else .0098),LEAF if j%7==0 else PEARL,8)
+			previous=p
 		necklace.oval(Vector3(.0,-.338,.162),Vector3(.033,.057,.029),GOLD,6)
 		necklace.oval(Vector3(.0,-.338,.186),Vector3(.019,.039,.014),Color("a93524"),6)
 		chain=necklace.finish(h.stage)
@@ -415,6 +501,14 @@ func royal() -> void:
 				person.global_position=ROOM+SEATS[i]
 				person.rotation.y=.0
 			h.family.body(person).lower(seated,.063,false,true)
+			if seated>.18:
+				for side:float in [-1.,1.]:
+					var point:=Vector3(.17*side,.782,.283) if i==0 else Vector3(.144*side,.697,.263)
+					var lay:=Vector3(-side*.197,-.189,1.).normalized()
+					h.hands.touch(person,side>0.,person.to_global(point),Vector3.DOWN,lay,smoothstep(.18,.981,seated),.16)
+			if i==1 and pleats:
+				pleats.visible=seated>.506
+				pleats.scale.z=smoothstep(.49,.963,seated)
 		crowns[i].visible=crown_level>.002
 		crowns[i].global_transform=person.portrait.global_transform
 		crowns[i].global_position+=Vector3.UP*(1.-crown_level)*.42
@@ -426,6 +520,10 @@ func royal() -> void:
 	var q:Vector3=hero.to_global(Vector3(.0,1.437,.078))
 	chain.global_position=p.lerp(q,u)+Vector3.UP*sin(PI*u)*.56
 	chain.rotation.y=lerp_angle(queen.rotation.y,hero.rotation.y,u)
+	# The strand sags between the hands until the queen opens the loop.
+	var drop:=smoothstep(.031,.57,u)
+	chain.scale=Vector3(1.,lerpf(.529,1.,drop),lerpf(.627,1.,drop))
+	chain.global_position.y-=.125*(1.-drop)
 	if u<1.:h.hands.carry(queen,chain.global_position,.163,1.-smoothstep(.56,.969,u),.137)
 
 func render(dt:float) -> void:
@@ -435,6 +533,12 @@ func render(dt:float) -> void:
 		blessing()
 		var focus:Vector3=ROOM+WELCOME[choice]+Vector3(.0,1.212,.413)
 		h.frame(dt,focus+Vector3(1.836 if choice!=2 else -1.836,.246,1.816),focus,37.)
+	elif key=="crown" and h.state=="talk":
+		if h.line==0:h.frame(dt,ROOM+Vector3(.619,1.719,-.151),ROOM+Vector3(-1.281,1.352,-1.416),34.)
+		else:h.frame(dt,ROOM+Vector3(.341,1.577,.841),ROOM+Vector3(.0,1.398,2.911),36.)
+	elif key in ["pearls","reign"] and h.state=="talk" and h.line<2:
+		if key=="pearls":h.frame(dt,ROOM+Vector3(-.286,1.47,.291),ROOM+Vector3(.038,1.334,-1.946),34.)
+		else:h.frame(dt,ROOM+Vector3(.073,1.424,.361),ROOM+Vector3(.0,1.216,-1.984),31.)
 	elif key=="reign" and h.line>=2:
 		h.frame(dt,ROOM+Vector3(.0,2.547,4.861),ROOM+Vector3(.0,1.163,-1.428),44.)
 	elif h.state=="talk":
@@ -446,7 +550,8 @@ func render(dt:float) -> void:
 	elif h.state=="pearls":
 		h.frame(dt,ROOM+Vector3(3.121,1.691,-.824),ROOM+Vector3(1.431,1.322,1.046),39.)
 	else:
-		h.frame(dt,ROOM+Vector3(.0,4.184,4.841),ROOM+Vector3(.0,.573,.041),53.)
+		# The arrival shot must sit inside the lintel and above the returning group.
+		h.frame(dt,ROOM+Vector3(.0,2.735,3.852),ROOM+Vector3(.0,.957,-.342),57.)
 
 func paint(g) -> void:
 	if h.state!="seek":return

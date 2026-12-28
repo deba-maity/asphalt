@@ -98,7 +98,7 @@ static func outfit(id:String,world,props) -> void:
 	var who=world.actors[id]
 	who.name=id.capitalize()
 	# The archers set their arms down before greeting their brothers.
-	if id in ["rama","lakshmana","shatrughna","ascetic"] and props.w.area in ["brothers","paduka","nandigrama","monsoon"]:
+	if id=="ascetic" or id in ["rama","lakshmana","shatrughna"] and props.w.area in ["brothers","paduka","nandigrama","monsoon"]:
 		var gear:Node3D=who.find_child("RiverKit",true,false)
 		if gear:gear.hide()
 	if id in ["rama","lakshmana"]:

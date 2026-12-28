@@ -178,7 +178,9 @@ func begin_pass() -> void:
 	start_at=1.776+.137*(course%3)
 	arrow_time=1.571+.149*(course%2)
 	if mode in ["driver","ridge","standard","dark"]:arrow_time+=.534
-	span_time=start_at+arrow_time+1.817
+	start_at*=CHALLENGE.reaction(w)
+	arrow_time*=CHALLENGE.reaction(w)
+	span_time=start_at+arrow_time+1.817*CHALLENGE.reaction(w)
 	near_target=Vector3.ZERO
 	last_focus=Vector3.ZERO
 	actual=(course*3+1)%5
@@ -204,15 +206,33 @@ func next_pass() -> void:
 	cycle+=1
 	answer=false
 	volley=false
-	start_at+=.21
-	span_time+=.53
-	arrow_time=minf(2.93,arrow_time+.227)
+	if not CHALLENGE.pro(w):
+		start_at+=.21
+		span_time+=.53
+		arrow_time=minf(2.93*CHALLENGE.reaction(w),arrow_time+.227)
 	main_hit={}
 	rival.clear()
 	record_clear()
 
+func relieve() -> bool:
+	return CHALLENGE.guided(w) or not CHALLENGE.pro(w) and failures>=2
+
+func counter_attack() -> void:
+	if CHALLENGE.level(w)<=CHALLENGE.MEDIUM or good:return
+	if exchange.suffer(w):
+		# Restart just this exchange. No chapter or inventory progress is lost.
+		course=0
+		saved=0
+		quiver.lower()
+		set_pass()
+		give_tip("Ravana broke your guard. Read the next volley.",2.2)
+	else:
+		give_tip("Guard hit. Another mistake can cost the exchange.",1.75)
+
 func action(dt:float) -> void:
-	if turn>span_time and not good and not shot_pending:next_pass()
+	if turn>span_time and not good and not shot_pending:
+		if mode not in ["feet","ridge","driver","standard","dark"]:counter_attack()
+		if turn>span_time:next_pass()
 	king.restore()
 	height_and_turn(dt)
 	pair(dt)
@@ -230,6 +250,7 @@ func action(dt:float) -> void:
 		"banner":standard()
 		"crown","many":crowns()
 		"wind":gale()
+	if CHALLENGE.guided(w) and turn>.53:ready=true
 	if last_focus!=Vector3.ZERO and dt>.0:
 		aim_lead=((focus-old)/dt).limit_length(5.181)
 		lead=aim_lead if mode not in ["ridge","driver","standard","dark"] else Vector3.ZERO
@@ -306,15 +327,20 @@ func send() -> void:
 
 func on_incoming(item:Dictionary) -> void:
 	if good or shot_pending and recent_shot.get("open",false):return
+	if CHALLENGE.guided(w):
+		answer=true
+		return
 	if item.kind=="guard":
 		retry("Draw early. Release when the bright point comes clear.")
+		counter_attack()
 	elif item.kind=="hero":
 		if dodging>.0 or absf(current.x-item.to.x)>1.:
 			count+=1
 			answer=true
 		elif not answer:
 			retry("Dodge as he releases. Loose when his arm comes down.")
-			answer=failures>1
+			answer=relieve()
+			counter_attack()
 
 func interception() -> void:
 	var call:String={"ridge":"The bearers","driver":"Matali","standard":"The standard","dark":"The bright point"}[mode]
@@ -330,14 +356,14 @@ func interception() -> void:
 		if focus.z>current.z-2.:focus.z=current.z-2.111
 	radius=.138
 	tip="Intercept" if ready else "Keep your bow up"
-	if failures>=2 and turn>.617:
+	if relieve() and turn>.617:
 		ready=true
 		focus=rival.origin
 
 func on_foot() -> void:
 	focus=rival.origin
 	radius=.113
-	ready=answer or failures>=2 and volley
+	ready=answer or relieve() and volley
 	var stage_id:=2 if ready else 1 if volley and turn<start_at+arrow_time else 0
 	tip=PROMPT_A[stage_id]
 	if stage_id==1:
@@ -355,7 +381,7 @@ func snakes() -> void:
 		body.rotation=Vector3(.419*sin(a),.643*cos(a),.43*sin(a*.617))
 	focus=serpent[slot].to_global(Vector3(.0,.331,.81))
 	radius=.134
-	ready=t>.286 and t<.817 or failures>=2
+	ready=t>.286 and t<.817 or relieve()
 	tip=["Left coil","Middle coil","Right coil"][slot] if ready else "Watch for the head above the coils"
 
 func chariot_guard() -> void:
@@ -389,7 +415,7 @@ func chariot_guard() -> void:
 			visible=side*roll_dir>.81 or (flanked and course<2)
 			ready=open>.457 and visible
 			tip="Strike the "+({"rail":"rail","left":"left wheel","right":"right wheel","hand":"bow hand","bow":"bow"}[clip]) if ready else "Move left" if not visible and roll_dir<.0 else "Move right" if not visible else "Wait for him to turn"
-	if failures>=2 or cycle>=2:
+	if relieve() or cycle>=2 and not CHALLENGE.pro(w):
 		ready=true
 		tip="A clear opening"
 	radius=.114
@@ -401,7 +427,7 @@ func standard() -> void:
 		motes[i].position=theirs.staff.to_global(Vector3(.0,3.274-.476*i,.0))
 	focus=motes[course].position
 	radius=.089
-	ready=lift>.163 or failures>=2 or cycle>=1
+	ready=lift>.163 or relieve() or cycle>=1 and not CHALLENGE.pro(w)
 	tip="Break the tie" if ready else "Let the wind lift the banner"
 
 func crowns() -> void:
@@ -422,7 +448,7 @@ func crowns() -> void:
 		focus=rival.origin if course in [1,2,3] else n
 		ready=turn>1.117 and turn<span_time*.811
 		tip="Loose" if ready else "Follow the crown" if course in [0,4] else "Find the bow"
-	if failures>=2:ready=true
+	if relieve():ready=true
 	radius=.097
 
 func gale() -> void:
@@ -436,7 +462,7 @@ func gale() -> void:
 	var offset:=wind.x*.826
 	predicted=Vector3.RIGHT*offset
 	ready=absf(strength)<.523 or signf(side)==-roll_dir and absf(side)>.913
-	if failures>=2 or cycle>1:ready=true
+	if relieve() or cycle>1 and not CHALLENGE.pro(w):ready=true
 	tip="The wind has eased" if absf(strength)<.523 else "Shoot from upwind" if ready else "Wait for a lull or shift upwind"
 	radius=.117
 
@@ -444,6 +470,11 @@ func connect_hit(hit:Dictionary) -> void:
 	if not main_hit.is_empty() and main_hit in rival.flight:
 		rival.deflect(main_hit,Vector3(3.71,3.14,-1.81))
 	hit_sparks(hit.aim,"ffd071",17)
+	if not exchange.strike(w):
+		# A successful parry cancels the incoming shot even before the guard breaks.
+		next_pass()
+		give_tip("His guard cracked. Follow through on the next opening.",2.1)
+		return
 	stagger_time=.0
 	if mode=="banner":
 		motes[course].hide()

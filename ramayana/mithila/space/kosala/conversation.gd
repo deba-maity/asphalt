@@ -59,7 +59,8 @@ func span(i:int) -> float:
 	if key in PAUSES:
 		if i+1==rows.size():pause=.27
 		elif i<PAUSES[key].size():pause=PAUSES[key][i]
-	return float(rows[i][3])+pause
+	var take:Dictionary=walk.director.audio.take(rows[i][2])
+	return maxf(float(rows[i][3]),float(take.get("seconds",.0)))+pause
 
 func needs_early_start() -> bool:
 	return key in ["walk_quay","walk_flowers","walk_promise","walk_staff","walk_banyan","walk_deer","walk_figs","walk_jars"]
@@ -119,7 +120,7 @@ func next() -> void:
 	speaking=true
 	for actor in speakers:
 		actor.face_acting.cue()
-		var voice:Dictionary=sound.performances.get(clip,{}) if actor==speaker else {}
+		var voice:Dictionary=sound.take(clip) if actor==speaker else {}
 		var prior:Dictionary=actor.walk_exchange
 		actor.walk_exchange={"voice":voice,"time":.0,"mood":row[4],"focus":Vector3.INF,"id":walk.view.actors.find_key(actor)}
 		if key in PAUSES:actor.walk_exchange.turn=prior.get("turn",.0)

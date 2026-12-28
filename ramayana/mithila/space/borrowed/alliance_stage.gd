@@ -91,6 +91,7 @@ func tell(sequence:String,after:String) -> void:
 	state="dialogue"
 	time=.0
 	talk_line=0
+	w.director.audio.speak(reading[0][2])
 	playing=false
 	camera_cut=true
 	options.clear()
@@ -99,7 +100,10 @@ func advance(skip:=false) -> void:
 	talk_line+=1
 	time=.0
 	camera_cut=true
-	if not skip and talk_line<reading.size():return
+	if not skip and talk_line<reading.size():
+		w.director.audio.speak(reading[talk_line][2])
+		return
+	w.director.audio.finish_line()
 	for key in talk_keys:w.remember(key,w.book[key].size())
 	w.tasks.freeze=false
 	enter(next)
@@ -107,7 +111,7 @@ func advance(skip:=false) -> void:
 func say(speaker:String,words:String,span:=1.9) -> void:
 	who=speaker
 	caption=words
-	caption_time=span
+	caption_time=w.director.audio.event_line(speaker,words,span)
 
 func eye(id:String) -> Vector3:
 	var body=actors[id]
@@ -121,7 +125,12 @@ func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="loo
 	if gesture!="down":body.rotation.y=rotate_toward(body.rotation.y,yaw,dt*3.72)
 	if id=="rama" or id=="lakshmana":
 		var clip:String="promise/Answer" if gesture=="talk" else body.rest_clip
-		body.acting(clip,dt,time,w.clock,{},.0,mood,focus,true)
+		var voice:Dictionary={}
+		var position_in_line:=.0
+		if state=="dialogue" and reading[talk_line][0].to_lower()==id:
+			voice=w.director.audio.take(reading[talk_line][2])
+			position_in_line=w.director.audio.dialogue_seconds(time)
+		body.acting(clip,dt,time,w.clock,voice,position_in_line,mood,focus,true)
 		w.view.sync_shadow(id)
 	else:body.play(time,dt,gesture,focus,weight)
 
@@ -158,7 +167,7 @@ func conversation(dt:float) -> void:
 		var target:=mark_a+forward*.212-Vector3.UP*.248
 		var eye_at:=mark_a+side*2.38+forward*1.677+Vector3.UP*.217
 		lens(eye_at,target,37.6,dt)
-	if time>float(row[3]):advance()
+	if time>w.director.audio.line_seconds(row[2],float(row[3])):advance()
 
 func choose(axis:Vector2) -> void:
 	if absf(axis.x)<.23:held=false

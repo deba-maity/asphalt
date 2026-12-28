@@ -69,7 +69,10 @@ var salvos
 var age:=.0
 var cycle:=.0
 var count:=0
+const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
 var hearts:=3
+var harm:=.0
+var resistance:=CHALLENGE.new()
 var attempts:=0
 var focus:=Vector3.ZERO
 var aim:=Vector2(.5,.5)
@@ -188,6 +191,8 @@ func reset() -> void:
 	cycle=.0
 	count=resume_step
 	hearts=3
+	harm=.0
+	resistance.damage=.0
 	show_for=.0
 	end_in=-1.
 	cooldown=.0
@@ -336,7 +341,7 @@ func period() -> float:
 	if span<=.0:return .0
 	var demand:=.0
 	if count>0:demand=TACTICS.mark(mode,order(count)).distance_to(TACTICS.mark(mode,order(count-1)))
-	return span+maxf(.0,(demand-2.57)*.252)+minf(1.65,.392*attempts)+(1.54 if charged_shot() else .0)
+	return span*CHALLENGE.reaction(w)+maxf(.0,(demand-2.57)*.252)+minf(1.65,.392*attempts)+(1.54 if charged_shot() else .0)
 
 func ring_start() -> float:
 	var onset:=TACTICS.opening(mode,attempts)
@@ -359,6 +364,7 @@ func window() -> bool:
 	return true
 
 func aligned() -> bool:
+	if CHALLENGE.guided(w) and mode not in ["build","vines"]:return true
 	if salvos:return salvos.alignment()
 	if bearing_down():return true
 	if duel:return duel.phase!="open" or duel.close_enough()
@@ -366,7 +372,7 @@ func aligned() -> bool:
 	var to:Vector2=footing()-w.at()
 	var tolerance:=minf(1.72,1.13+.164*attempts)
 	if mode=="vines" and count==2:tolerance=.558
-	return absf(to.x)<tolerance and absf(to.y)<tolerance*1.06
+	return absf(to.x)<tolerance*CHALLENGE.target(w) and absf(to.y)<tolerance*1.06*CHALLENGE.target(w)
 
 func order(i:int) -> int:
 	return enemy.army.slot(i) if mode=="captains" else i
@@ -519,7 +525,7 @@ func act() -> void:
 
 func shoot() -> void:
 	var spot:=cursor()
-	var pin:Vector2=aim if pinned_aim else spot
+	var pin:Vector2=aim if pinned_aim and not CHALLENGE.guided(w) else spot
 	aim=pin
 	pinned_aim=false
 	shots+=1
@@ -535,7 +541,7 @@ func shoot() -> void:
 	rig.bow.show()
 	flight_from=rig.bow.to_global(rig.bow.nock)
 	var dist:float=((pin-spot)*Vector2(w.size)).length()
-	hits=dist<=clampf(w.size.y*.085,47.,91.)*w.director.profile.aim_assist and window()
+	hits=dist<=clampf(w.size.y*.085,47.,91.)*w.director.profile.aim_assist*CHALLENGE.target(w) and window()
 	flight_end=focus if hits else rig.aim_on_plane(focus.z)
 	if mode=="antlers" and count==2 and hits:enemy.herd.loose(self)
 	arrow=ARROW.new()
@@ -582,6 +588,10 @@ func tick_arrow(dt:float) -> void:
 			note("Wait for the ring to close." if not window() else "Wide. Try the marked point.",.62)
 
 func strike(committed:=false) -> void:
+	if mode in ["steel","grip","spear","rescue","club"] and not resistance.strike(w):
+		cycle=.0
+		note("His guard is weakening. Strike again.",1.1)
+		return
 	if salvos and not committed:
 		if charged_shot():salvos.strike(self)
 		else:salvos.hit(self)
@@ -706,7 +716,8 @@ func last_threat() -> String:
 	return "Find your footing. Try that move again."
 
 func hurt() -> void:
-	hearts-=1
+	harm+=CHALLENGE.incoming(w)
+	hearts=CHALLENGE.hearts(harm)
 	w.foley.play("breath",-8.)
 	if hearts==0:
 		failed=last_threat()
@@ -999,10 +1010,12 @@ func finish() -> void:
 	mode=""
 	if w.replay_goal:
 		var health:=hearts
+		var injury:=harm
 		w.leg+=1
 		w.choose_objective(true)
 		start(w.target.task)
 		hearts=health
+		harm=injury
 		return
 	w.resolve()
 

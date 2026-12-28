@@ -39,6 +39,7 @@ func setup() -> void:
 			gather("lakshmana",Vector3(1.446,.0,.041))
 			gather("valmiki",Vector3(.0,.0,6.713))
 			king=standing.valmiki
+			king.studio_fit.assign(king,"ocean")
 			king.rotation.y=PI
 			var crown:=G.new()
 			for j in 13:

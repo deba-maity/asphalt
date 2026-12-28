@@ -19,7 +19,7 @@ func add_piece(model:PrimitiveMesh,shader:ShaderMaterial) -> MeshInstance3D:
 	root.add_child(mesh)
 	return mesh
 
-func build(parent:Node3D,dusk:=.0) -> Node3D:
+func build(parent:Node3D,dusk:=.0,with_shoals:=true) -> Node3D:
 	root=Node3D.new()
 	parent.add_child(root)
 	root.global_position=HIGH
@@ -38,6 +38,7 @@ func build(parent:Node3D,dusk:=.0) -> Node3D:
 	sky.shader=SKY
 	sky.set_shader_parameter("evening",dusk)
 	add_piece(sphere,sky)
+	if with_shoals:preload("res://mithila/space/promise/skyline.gd").install(root,"shoals",0,dusk)
 	return root
 
 func move(t:float,run:float,bird:Vector3,shade:=.88) -> void:

@@ -38,6 +38,7 @@ func setup() -> void:
 			gather("guha",Vector3(-.437,.0,-7.484))
 			mask.fit(standing.guha,"indrajit")
 			gather("sita",Vector3(.356,.0,-7.478))
+			standing.sita.studio_fit.assign(standing.sita,"falsesita")
 			gather("hanuman",Vector3(.304,.0,.0))
 			gather("angada",Vector3(-1.397,.0,.428))
 			wagon.build(stage,base+Vector3(.0,.17,-10.72))

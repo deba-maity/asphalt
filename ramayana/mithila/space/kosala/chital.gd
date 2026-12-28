@@ -7,6 +7,7 @@ const NECK:=Vector3(.0,.79,.29)
 const CROWN:=Vector3(.0,.402,.203)
 const LOWER:=.37213
 var deer:Node3D
+var axis
 var body:MeshInstance3D
 var neck:MeshInstance3D
 var head:MeshInstance3D
@@ -32,7 +33,7 @@ var bob:=.0
 var glance:=.0
 var facing:=.0
 
-func build(props,parent:Node3D,stag:bool,tone:float,species:="chital") -> void:
+func build(props,parent:Node3D,stag:bool,tone:float,species:="chital",sunlit:=false) -> void:
 	deer=props.bundle(parent,Vector3.ZERO)
 	size=tone
 	deer.scale=Vector3.ONE*tone
@@ -64,6 +65,10 @@ func build(props,parent:Node3D,stag:bool,tone:float,species:="chital") -> void:
 	colour.shader=preload("res://mithila/space/kosala/groundshade.gdshader")
 	colour.set_shader_parameter("strength",.72)
 	shade.material_override=colour
+	if species=="chital":
+		axis=preload("res://mithila/space/ensemble/axis.gd").new()
+		var form="maricha" if sunlit else ("stag" if stag else ("fawn" if tone<.86 else "doe"))
+		if not axis.establish(self,form):axis=null
 	pose(.0,.0,.0,.0,Vector3.ZERO)
 
 func foot(i:int,rate:float,stride:float,bound:float,movement:float) -> void:
@@ -140,6 +145,7 @@ func pose(dt:float,speed:float,lower:float,alarm:float,watch:Vector3) -> void:
 	tail.rotation.x=.13+.073*cos(time*5.69)+.95*bound+.316*alert
 	tail.rotation.z=.161*sin(time*2.481)+.463*pow(maxf(.0,cos(4.765*time)),7.)
 	for i in 4:foot(i,rate,stride,bound,moving)
+	if axis:axis.pose(self)
 
 func centre() -> Vector3:return body.to_global(Vector3(.0,.777,.079))
 

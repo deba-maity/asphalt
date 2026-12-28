@@ -140,7 +140,7 @@ func arrive(i:int) -> void:
 func speak(name:String,caption:String,seconds:=3.216) -> void:
 	teller=name
 	report=caption
-	read_time=seconds
+	read_time=w.director.audio.event_line(name,caption,seconds)
 
 func trek(dt:float,axis:Vector2) -> void:
 	beacon_age=maxf(.0,beacon_age-dt)

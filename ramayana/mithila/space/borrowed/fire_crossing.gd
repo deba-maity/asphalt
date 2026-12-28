@@ -65,6 +65,7 @@ func setup() -> void:
 	for i in 2:
 		var p:=start+Vector3((i-.5)*2.336,.0,1.132)
 		people.append(city.place(ROLES[i],p,PI))
+		people[i].studio_fit.assign(people[i],"resident" if i==0 else "boatman")
 		spots.append(p)
 		add_deck(i)
 	city.banner(end_at+Vector3(1.02,.0,-.936),city.TEAL,1)

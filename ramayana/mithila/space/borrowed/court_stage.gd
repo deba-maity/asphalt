@@ -48,6 +48,7 @@ func begin(journey,which:String) -> void:
 
 func actor(id:String,rig_id:String,at:Vector3,yaw:=.0,on:=true):
 	var person=w.view.actors[rig_id]
+	w.tasks.speak_as(person,id)
 	names[id]=rig_id
 	actors[id]=person
 	person.position=at
@@ -77,7 +78,12 @@ func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="loo
 	person.rotation.y=rotate_toward(person.rotation.y,atan2(p.x,p.z),dt*4.71)
 	var clip:String="promise/Indicate" if gesture=="strike" else "promise/Answer" if gesture=="talk" else person.rest_clip
 	if not person.player.has_animation(clip):clip=person.rest_clip
-	person.acting(clip,dt,weight*1.71 if gesture=="strike" else time,w.clock,{},.0,mood,focus,true)
+	var take:Dictionary={}
+	var spoken:=.0
+	if state=="dialogue" and reading[talk_line][0].to_lower()==id:
+		take=w.director.audio.take(reading[talk_line][2])
+		spoken=w.director.audio.dialogue_seconds(time)
+	person.acting(clip,dt,weight*1.71 if gesture=="strike" else time,w.clock,take,spoken,mood,focus,true)
 	if id=="sita":w.props.family.body(person).lower(.547,.212,true,true)
 	w.view.sync_shadow(names[id])
 
@@ -143,13 +149,13 @@ func aim_bow(id:String,at:Vector3,dt:float,pull:float) -> void:
 	archers[id].global_position=body.palm(true)
 	archers[id].global_basis=body.global_basis.orthonormalized()
 
-func shoot(at:Vector3,p:Vector3,seconds:float) -> void:
+func shoot(at:Vector3,p:Vector3,seconds:float,sound:=true) -> void:
 	var item:=ARROW.new()
 	stage.add_child(item)
 	item.get_child(0).material_override=w.props.shafts
 	item.align_from(at,p-at)
 	arrows.append({"tail":at,"end":p,"age":.0,"span":seconds,"node":item})
-	w.director.audio.effect("loose",-13.,.984)
+	if sound:w.director.audio.effect("loose",-13.,.984)
 
 func advance_flights(dt:float) -> void:
 	for i in range(arrows.size()-1,-1,-1):

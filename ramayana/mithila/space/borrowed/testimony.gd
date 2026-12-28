@@ -59,6 +59,7 @@ func setup() -> void:
 		gather("sita",GROVE.SPOT-base)
 		gather("pilot",Vector3(1.147,.0,2.184))
 		gather("kaikeyi",Vector3(-1.736,.0,2.627))
+		standing.kaikeyi.studio_fit.assign(standing.kaikeyi,"trijatalanka")
 		person=standing.sita
 		visitor=standing.pilot
 		mask.fit(visitor,"vibhishana")
@@ -83,6 +84,7 @@ func setup() -> void:
 		if mode!="oath":
 			gather("vasishtha",Vector3(-1.716,.0,.74))
 			judge=standing.vasishtha
+			judge.studio_fit.assign(judge,"agni")
 			judge.hide()
 			light=OmniLight3D.new()
 			stage.add_child(light)

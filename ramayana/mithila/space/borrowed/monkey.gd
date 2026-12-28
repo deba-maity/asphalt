@@ -78,6 +78,7 @@ func begin(journey,which:String) -> void:
 	rama=w.view.actors.rama
 	brother=w.view.actors.lakshmana
 	mover=w.view.actors.ascetic
+	w.tasks.speak_as(mover,"Hanuman")
 	for id in ["rama","lakshmana","ascetic"]:
 		w.view.actors[id].show()
 		w.view.actors[id].walk_clearance=null
@@ -115,6 +116,7 @@ func lines(rows:Array,next:String) -> void:
 	spoken+=1
 
 func advance() -> void:
+	w.director.audio.finish_line()
 	index+=1
 	t=.0
 	if index<words.size():
@@ -288,7 +290,7 @@ func tick(dt:float,axis:Vector2) -> void:
 	age+=dt
 	t+=dt
 	if state=="speech":
-		var span:=clampf(str(words[index][1]).length()*.048+.96,2.471,6.34)
+		var span:float=w.director.audio.event_span(words[index],clampf(str(words[index][1]).length()*.048+.96,2.471,6.34))
 		if t>=span:advance()
 	elif state=="walk":walk(dt,axis)
 	elif state in ["observe","ask","pledge","boundary","weigh"]:

@@ -10,6 +10,7 @@ var page:=-1
 var capture:=0
 var focus:=""
 var selected:Button
+const LEVELS=preload("res://mithila/space/promise/challenge.gd")
 
 func reset() -> void:
 	page=-1
@@ -26,17 +27,21 @@ func entry(h,where,words:String,verb:Callable,id:String,primary:=false) -> Butto
 	return btn
 
 func add_to(h) -> void:
-	var n=h.stack(671,62,520)
+	var n=h.stack(671,32,520)
 	n.add_child(h.label("Controls and access",36,h.CREAM,true))
+	entry(h,n,"Difficulty, speech and game access",open.bind(h,5),"game")
 	entry(h,n,"Aiming and movement",open.bind(h,0),"aiming")
 	entry(h,n,"Captions and motion",open.bind(h,1),"motion")
 	entry(h,n,"Keyboard bindings",open.bind(h,2),"keys")
-	n.add_child(h.label("Changes apply on return to play.",18,h.MUTE))
+	n.add_child(h.label(LEVELS.NAMES[h.director.profile.difficulty]+"    ·    "+("Hindi" if h.director.profile.speech_language=="hi" else "English")+" speech",18,h.MUTE))
 
 func back(h) -> void:
 	if capture!=0:
 		capture=0
 		open(h,page)
+	elif page==6:
+		if h.director.passes.selection!="":h.director.passes.choose(h,"")
+		else:open(h,5)
 	elif page>=0:
 		reset()
 		h.settings(h.director.settings_paused)
@@ -78,10 +83,47 @@ func toggle(h,box,id:String,words:String,on:="",off:="") -> void:
 	var flag:String=(on if state else off) if on!="" else ("On" if state else "Off")
 	entry(h,box,words+"     ·     "+flag,vary.bind(h,id,[]),id,state)
 
+func game_choice(h,prop:String,value) -> void:
+	var d=h.director
+	d.profile.set(prop,value)
+	if prop=="speech_language":d.audio.select_language(value)
+	d.persist_profile()
+	focus=prop+str(value)
+	open(h,5)
+
+func game_options(h) -> void:
+	var p=h.director.profile
+	h.fresh()
+	h.fill(h.screen,Color("081515fb"))
+	var a=h.stack(74,35,522)
+	var b=h.stack(652,35,546)
+	a.add_child(h.label("Difficulty",36,h.CREAM,true))
+	for i in LEVELS.NAMES.size():
+		entry(h,a,LEVELS.NAMES[i],game_choice.bind(h,"difficulty",i),"difficulty"+str(i),p.difficulty==i)
+	b.add_child(h.label("Spoken language",36,h.CREAM,true))
+	for id in ["en","hi"]:
+		entry(h,b,"English" if id=="en" else "Hindi    ·    Draft",game_choice.bind(h,"speech_language",id),"speech_language"+id,p.speech_language==id)
+	b.add_child(h.label("From the next line. Menus and subtitles stay in English.",18,h.MUTE))
+	entry(h,b,"Campaign access and prices",open.bind(h,6),"store")
+	b.add_child(h.label(LEVELS.NAMES[p.difficulty],24,h.GOLD,true))
+	var detail:Label=h.label(LEVELS.SUMMARY[p.difficulty],20,h.CREAM)
+	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	b.add_child(detail)
+	var btn:Button=h.button("Back",back.bind(h),true)
+	h.pin(btn,h.safe,0,0,0,0,Vector4(74,586,428,675))
+	if is_instance_valid(selected):selected.grab_focus()
+	else:a.get_child(p.difficulty+1).grab_focus()
+
 func open(h,next:int) -> void:
 	if page!=next:focus=""
 	page=next
 	selected=null
+	if page==5:
+		game_options(h)
+		return
+	if page==6:
+		h.director.passes.choose(h,"")
+		return
 	var p=h.director.profile
 	h.fresh()
 	h.fill(h.screen,Color("081515fb"))
@@ -98,7 +140,7 @@ func open(h,next:int) -> void:
 		entry(h,b,"Touch aim offset     ·     %d%%"%roundi(100.*p.aim_height),vary.bind(h,"aim_height",HEIGHT),"aim_height")
 		h.pin(h.label("Tap twice holds the first draw until the second tap. Lower the bow to cancel.",20,h.MUTE),h.safe,0,0,0,0,Vector4(74,443,1212,496))
 	elif page==1:
-		toggle(h,a,"captions","Spoken dialogue")
+		toggle(h,a,"captions","Subtitles")
 		toggle(h,a,"large_text","Larger captions")
 		toggle(h,a,"contrast","High contrast warnings")
 		toggle(h,b,"reduce_motion","Reduced camera motion")

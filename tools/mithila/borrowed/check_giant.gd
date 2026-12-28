@@ -20,6 +20,8 @@ func main() -> void:
 	d.profile.path="user://verification-dec24-routes.cfg"
 	d.profile.books={}
 	d.profile.quality=0
+	for arg:String in args:
+		if arg.begins_with("--difficulty="):d.profile.difficulty=clampi(int(arg.get_slice("=",1)),0,4)
 	d.show_menu()
 	await process_frame
 

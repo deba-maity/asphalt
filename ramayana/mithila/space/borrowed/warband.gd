@@ -17,8 +17,8 @@ var unit_heading:=[]
 var spears:=PackedVector3Array()
 var active_count:=0
 
-func build(journey,stage:Node3D,at:Vector3,files:=7,depth:=3) -> void:
-	form(journey,stage,files,depth)
+func build(journey,stage:Node3D,at:Vector3,files:=7,depth:=3,uniform:="RakshasaSpearman") -> void:
+	form(journey,stage,files,depth,uniform)
 	center=at
 	spears.resize(total)
 	for i in total:

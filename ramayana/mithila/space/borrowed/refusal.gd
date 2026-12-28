@@ -22,6 +22,8 @@ var bowl:Node3D
 var platter:Node3D
 var alert:=false
 var hand_time:=.0
+var back_light:OmniLight3D
+var struck:=false
 var picked:=false
 var origin:=Vector3.ZERO
 var cart_frame:=Transform3D.IDENTITY
@@ -72,7 +74,14 @@ func setup() -> void:
 		king.scale*=KING.REVEAL_SCALE
 	if mode=="answer":
 		cart.root.hide()
-		w.impact("wings",-13.,.781)
+		w.impact("wings",-14.,.65)
+		back_light=OmniLight3D.new()
+		back_light.light_color=Color("ff7634")
+		back_light.omni_range=3.2
+		back_light.light_energy=.0
+		stage.add_child(back_light)
+		# Keep the source behind the crown so the first shape is a silhouette.
+		back_light.global_position=king.eye_position()+Vector3.UP*.37+sita.position.direction_to(king.position)*.77
 
 func entered() -> void:
 	cut=(mode=="answer" and index in [0,2,5]) or (mode=="flight" and index==0)
@@ -80,7 +89,9 @@ func entered() -> void:
 	if mode=="flight" and index==2:w.impact("call",-12.,.92)
 
 func person(who,aim:Vector3,mood:String,dt:float) -> void:
-	who.acting(who.rest_clip,dt,elapsed,w.clock,{},.0,mood,aim,true)
+	var speaking:bool=directed and ((actor=="Ravana" and who==king) or (actor=="Sita" and who==sita))
+	var take:Dictionary=w.director.audio.take(rows[index][2]) if speaking else {}
+	who.acting(who.rest_clip,dt,elapsed,w.clock,take,w.director.audio.dialogue_seconds(line_age) if speaking else .0,mood,aim,true)
 
 func pose(dt:float,axis:Vector2) -> void:
 	fit.restore()
@@ -113,8 +124,15 @@ func answer(dt:float) -> void:
 	var focus_sita:Vector3=sita.position+Vector3.UP*1.492
 	var focus_king:Vector3=king.eye_position()
 	var rise:=smoothstep(.32,2.76,line_age) if index==0 and not w.director.profile.reduce_motion else 1.
+	if not struck and index==0 and line_age>=1.57:
+		struck=true
+		w.impact("drum",-12.,.51)
+		w.impact("iron",-22.,.72)
+	var strength:=smoothstep(.57,2.49,line_age) if index==0 else 1.-smoothstep(.0,1.64,line_age) if index==1 else .0
+	back_light.light_energy=.41 if w.director.profile.steady_light else .12+strength*1.76
 	var gloom:=.97-.25*rise if index==0 else .72-.42*smoothstep(.0,1.89,elapsed-3.3)
 	if index>=2:gloom=.21
+	if w.director.profile.steady_light:gloom=.55
 	w.district.grade.set_shader_parameter("dread",gloom)
 	person(sita,focus_king,"resolve",dt)
 	person(king,focus_sita,"resolve",dt)

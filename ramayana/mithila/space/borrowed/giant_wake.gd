@@ -11,6 +11,9 @@ var saved_far:=.0
 var windows:=[]
 var track:=.0
 var goal:=0
+var lamps:Array[MeshInstance3D]=[]
+var last_breath:=-1
+var last_swell:=-1
 
 func setup() -> void:
 	lead.hide()
@@ -20,6 +23,7 @@ func setup() -> void:
 		"giant_wake","giant_weight":
 			sovereign(Vector3(-22.9,.0,-15.1),2.156)
 			sentry=actor("guard","ferryman",Vector3(-20.6,.0,-15.2),-2.473)
+			if mode=="giant_wake":sentry.studio_fit.assign(sentry,"siegedrummer")
 			room()
 			rest(.0)
 			if mode=="giant_wake":
@@ -27,10 +31,10 @@ func setup() -> void:
 				tell("order","first")
 			else:
 				column=FILE.new()
-				column.begin(w,true)
+				column.begin(w,true,"WarElephant")
 				column.root.reparent(stage,false)
 				for id in column.columns:
-					if not str(id).begins_with("gaja") and id!="ColumnShade":column.columns[id].hide()
+					if not str(id).begins_with("gaja") and id not in ["GajaGold","ColumnShade"]:column.columns[id].hide()
 				column.ground.visible_instance_count=3
 				show("ravana",false)
 				elephants(.0)
@@ -49,6 +53,25 @@ func setup() -> void:
 
 func room() -> void:
 	var g:=G.new()
+	# Suspended temple lamps move with the sleeper's breath. The guard has
+	# a visual warning of the crosswind even with the sound turned down.
+	var brass:=G.new()
+	brass.rod(Vector3.ZERO,Vector3.DOWN*2.92,.018,.022,SET.BRASS,6)
+	for j in 3:
+		var edge:=Vector3(cos(j*TAU/3.)*.35,-3.48,sin(j*TAU/3.)*.35)
+		brass.rod(Vector3.DOWN*2.8,edge,.014,.021,GOLD,6)
+	brass.rod(Vector3.DOWN*3.62,Vector3.DOWN*3.47,.09,.41,SET.BRASS,12)
+	brass.rod(Vector3.DOWN*3.47,Vector3.DOWN*3.42,.415,.414,GOLD,12)
+	brass.oval(Vector3.DOWN*3.34,Vector3(.071,.184,.067),Color("ffbf59"),7)
+	for side:float in [-1.,1.]:
+		for k in 4:
+			var lamp:MeshInstance3D
+			if lamps.is_empty():lamp=brass.finish(stage)
+			else:
+				lamp=lamps[0].duplicate()
+				stage.add_child(lamp)
+			lamp.position=Vector3(17.62*side,7.23,-11.-k*9.15)
+			lamps.append(lamp)
 	var floor:=Color("462b38")
 	SET.box(g,BED+Vector3(.0,-.077,.0),Vector3(38.76,.151,28.1),SET.SHADE)
 	SET.box(g,BED+Vector3(.0,.019,.0),Vector3(7.346,.037,11.677),floor)
@@ -228,10 +251,22 @@ func tick(dt:float,axis:Vector2) -> void:
 		# Every exhalation drains the amber light in the sleeping hall.
 		var breath:=.5+.5*sin(age*1.743)
 		var dim:=.41+.27*breath
+		var inhale:=floori((age*1.743+1.81)/TAU)
+		if inhale!=last_breath:
+			last_breath=inhale
+			w.director.audio.effect("kosala-breath",-15.,.54)
+		var swell:=floori((age*1.743-.73)/TAU)
+		if swell!=last_swell:
+			last_swell=swell
+			w.impact("thermal",-20.,.61)
+			if state=="station":w.impact("iron",-29.,.82)
+		for lamp in lamps:
+			var wave:=sin(age*1.743+lamp.position.z*.039)
+			lamp.rotation.x=.21*wave+.041*sin(age*3.486)
 		if state=="rise":dim=lerpf(dim,.94,smoothstep(.0,1.63,time))
 		if state=="dialogue" and reading[talk_line][2]=="giant-eyes-0":
 			dim=.92-.63*smoothstep(.0,.96,time)
-		w.district.grade.set_shader_parameter("dread",dim)
+		w.district.grade.set_shader_parameter("dread",.56 if w.director.profile.steady_light else dim)
 	super.tick(dt,axis)
 
 func leave() -> void:

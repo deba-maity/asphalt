@@ -104,6 +104,19 @@ func far_bank(root:Node3D)->void:
 			shrubs.append(Transform3D(Basis(Vector3.UP,.141*i).scaled(Vector3(1.,.821+.54*cos(i),1.)),pos))
 			if i%3==1:
 				treetops.append(Transform3D(Basis(Vector3.UP,i*1.42).scaled(Vector3.ONE*.873),pos-Vector3.UP*1.32))
+	# The view back down the road used to end in the gap behind the first
+	# row of trunks. Stagger two more stands on the rising ground. Reuse
+	# the existing low-detail mesh batches and keep the river sightline open.
+	for band in 2:
+		for j in 19:
+			var angle:=.09+j*.122+rng.randf_range(-.052,.052)
+			var r:=rng.randf_range(27.,33.)+band*9.
+			var site:=Vector3(cos(angle)*r,-1.38+band*1.31,sin(angle)*r)
+			var crown:=rng.randf_range(.68,1.32)+band*.19
+			treetops.append(Transform3D(Basis(Vector3.UP,angle*7.17).scaled(Vector3.ONE*crown),site))
+			if band==0:
+				var bush:=Vector3(1.73,rng.randf_range(1.14,2.31),1.51)
+				shrubs.append(Transform3D(Basis(Vector3.UP,-angle).scaled(bush),site+Vector3.UP*1.16))
 	add_row(root,"Hedge",shrubs)
 	add_row(root,"MangoFar",treetops)
 

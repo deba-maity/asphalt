@@ -388,7 +388,7 @@ func tick(dt:float,axis:Vector2) -> void:
 				if id==role:aim=deck.cast[people[0]].eye_position()
 				if id in ["rama","lakshmana"]:member.acting(member.rest_clip,dt,t,age,{},.0,"warm",aim,true)
 				else:member.play(age,dt,"talk" if id==talk else "idle",aim)
-			if t>4.084:enter("end")
+			if t>w.director.audio.event_span(DONE[key],4.084):enter("end")
 	if state!="end":
 		animate_tool(dt)
 		camera(dt)

@@ -7,6 +7,7 @@ const SEA:=Color("a8c6b9")
 var pages:Array=[]
 var cursor:=-1
 var voice:AudioStreamPlayer
+var soundtrack
 var playing:=-1
 var back:Button
 var forward:Button
@@ -27,6 +28,7 @@ func add_scene(w,key:String,count:int,title:String) -> void:
 		pages.append({"title":title,"scene":key,"lines":group.slice(i,mini(i+stride,count))})
 
 func open(ui,w) -> void:
+	soundtrack=w.director.audio
 	enlarged=w.director.profile.large_text
 	contrast=w.director.profile.contrast
 	for row in w.solved_here.history:
@@ -113,7 +115,10 @@ func continue_reading() -> void:
 		stop_reading()
 		return
 	hear.text="Stop"
-	voice.stream=load("res://voices/"+str(lines[playing][2])+".ogg")
+	voice.stream=soundtrack.stream_for(str(lines[playing][2]))
+	if not voice.stream:
+		stop_reading()
+		return
 	voice.play()
 	queue_redraw()
 

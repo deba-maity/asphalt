@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform bool lanka=false;
 render_mode unshaded, cull_back;
 #include "res://mithila/space/promise/dermis.gdshaderinc"
 
@@ -211,7 +212,7 @@ void fragment() {
         vec3 throat=videha_throat(point,n,v,left,bounce);
         float temple=pow(sat(dot(n,normalize(v+left))),9.);
         float transition=smoothstep(.045,.812,neck);
-        float narrow=1.-smoothstep(.74,1.,neck);
+        float narrow=1.-smoothstep(.57,.92,neck);
         throat+=vec3(.034,.031,.028)*temple*narrow;
         throat+=vec3(.057,.054,.047)*(tone.z+.4*detail.z)*narrow;
         // Feather the collar reflection across the neck, which is skinned
@@ -251,7 +252,23 @@ void fragment() {
         // COLOR.g belongs to the hand chart. The neck has its own alpha band.
         if(fitted_necklace && COLOR.g<.001 && COLOR.a<.998){
             float density=smoothstep(.0,.988,COLOR.b);
-            ALBEDO*=1.-vec3(.23,.279,.316)*density;
+            // Blend the bounce across the collarbones under the pendant.
+            vec3 fromJaw=point-occluders[1].xyz;
+            float low31=1.-smoothstep(.118,.159,-fromJaw.y);
+            float chest31=smoothstep(.057,.087,-fromJaw.y)*low31;
+            vec3 soft31=throat+vec3(.033,.024,.018)*max(.0,dot(n,left));
+            ALBEDO=mix(ALBEDO,soft31,.54*chest31);
+            ALBEDO*=1.-vec3(.148,.181,.208)*density;
         }
+    }
+    ALBEDO=archer_throat(ALBEDO,point,n);
+    if(lanka){
+        float side=clamp(.36+dot(n,normalize(vec3(-.801,.61,.57))),0.,1.);
+        float trim=pow(max(.0,1.-abs(dot(n,v))),2.);
+        vec3 hot=vec3(.939,.307,.067)*(.73*trim+.13)*pow(max(.0,dot(n,normalize(vec3(.99,.107,-.51)))),2.);
+        float lower=1.-smoothstep(1.419,1.514,point.y);
+        float trough=smoothstep(1.126,1.44,point.y)*smoothstep(.14,.297,abs(point.x));
+        ALBEDO=ALBEDO*mix(vec3(.619,.596,.741),vec3(1.053,.957,.879),side)*(.67+.313*lower)*(1.-.334*trough)+hot+.062*trim*vec3(.836,.876,1.);
+        ALBEDO+=COLOR.g*vec3(.156,.087,.051)*(.64+.73*side);
     }
 }

@@ -144,7 +144,7 @@ func setup(a) -> void:
 func say(name:String,line:String) -> void:
 	title=name
 	speech=line
-	until=age+3.934
+	until=age+w.director.audio.event_line(name,line,3.934)
 
 func destination() -> Vector2:
 	if state=="save":return SEED[0 if path.x<.0 else 1]

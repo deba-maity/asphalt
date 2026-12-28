@@ -92,7 +92,7 @@ func setup() -> void:
 func speak(who:String,line:String,duration_sec:=2.541) -> void:
 	actor=who
 	words=line
-	speech=duration_sec
+	speech=w.director.audio.event_line(who,line,duration_sec)
 
 func enter(next:String) -> void:
 	state=next

@@ -43,7 +43,7 @@ func setup() -> void:
 			lead.position=Vector3(.0,.0,-15.943)
 			friend("hanuman",Vector3(-3.34,.0,-14.489),PI)
 			company=COMPANY.new()
-			company.build(w,stage,ENTRY,5,3)
+			company.build(w,stage,ENTRY,5,3,"last_sons")
 			for i in 3:
 				var p:=Vector3((i-1)*3.174,.0,-21.541)
 				flag(p+Vector3(.0,.0,-.798),"south",.724)

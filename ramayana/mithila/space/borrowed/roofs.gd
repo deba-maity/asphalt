@@ -106,12 +106,15 @@ func begin(journey,which:String) -> void:
 	match mode:
 		"roofs_guardian":
 			guardian=city.place("kaikeyi",base+Vector3(.0,.0,.73),PI)
+			w.tasks.speak_as(guardian,"Guardian of Lanka")
 			city.banner(base+Vector3(-1.76,.0,1.27),city.RED,0)
 			city.torch(base+Vector3(-1.57,.0,1.12))
 			lines(MEET,"guard")
 		"roofs_beacons":
 			guard=city.place("ferryman",city.center(2)+Vector3(.73,.0,.31),PI)
 			dyer=city.place("potter",city.center(3),PI)
+			guard.studio_fit.assign(guard,"watchman")
+			dyer.studio_fit.assign(dyer,"islanddyer")
 			tray=city.fruit(city.center(3))
 			places=[city.center(2)+Vector3(.73,1.34,.31),city.center(3)+Vector3(.0,1.081,.0),city.center(4)+Vector3(.0,1.33,.0)]
 			var posts:=G.new()
@@ -124,6 +127,8 @@ func begin(journey,which:String) -> void:
 		"roofs_listen":
 			dyer=city.place("potter",base+Vector3(-.763,.0,1.37),1.436)
 			carrier=city.place("pilot",base+Vector3(.854,.0,1.267),-1.572)
+			dyer.studio_fit.assign(dyer,"islanddyer" if dyers else "coppersmith")
+			carrier.studio_fit.assign(carrier,"carrier")
 			city.torch(base+Vector3(1.271,.0,1.437))
 			city.banner(base+Vector3(-1.334,.0,1.272),city.RED if dyers else city.SUN,2 if dyers else 1)
 			var screen:=G.new()
@@ -219,12 +224,19 @@ func enter(next:String) -> void:
 	if next=="end":w.tasks.complete()
 
 func lines(rows:Array,next:String) -> void:
+	if guard:w.tasks.speak_as(guard,"Watchman")
+	if carrier:w.tasks.speak_as(carrier,"Carrier")
+	if dyer:
+		var metal:=rows.any(func(row):return row[0]=="Coppersmith")
+		w.tasks.speak_as(dyer,"Coppersmith" if metal else "Dyer")
+		dyer.studio_fit.assign(dyer,"coppersmith" if metal else "islanddyer")
 	enter("words")
 	words=rows
 	line=0
 	after=next
 
 func advance() -> void:
+	w.director.audio.finish_line()
 	line+=1
 	t=.0
 	if line<words.size():return
@@ -392,7 +404,7 @@ func tick(dt:float,axis:Vector2) -> void:
 			choose(1 if axis.x>.0 else -1)
 	match state:
 		"words":
-			if t>clampf(str(words[line][1]).length()*.046+1.26,2.618,6.15):advance()
+			if t>w.director.audio.event_span(words[line],clampf(str(words[line][1]).length()*.046+1.26,2.618,6.15)):advance()
 		"guard":attack=.5-.5*cos(t*3.172)
 		"counter":
 			if t>.752:enter("mercy")
