@@ -47,7 +47,8 @@ def displacement(p, fig):
     axilla = np.exp(-((u-.201)/.050)**2 - ((y-1.401)/.060)**2)
     # Shallow groove over the sternum, fading beneath the collar.
     pec = ramp(z, .024, .066) * ramp(y, 1.3, 1.373) * (1.-ramp(y, 1.47, 1.534))
-    sternum = (.013 * np.exp(-(x/.043)**2 - ((y-1.44)/.035)**2)
+    sternum = (.014 * np.exp(-(x/.052)**2 - ((y-1.44)/.044)**2)
+               + .013 * np.exp(-(x/.055)**2 - ((y-1.465)/.037)**2)
                + .005 * np.exp(-((u-.08)/.062)**2 - ((y-1.374)/.066)**2))
     # Soften the abrupt change of section from triceps to olecranon.
     elbow = ramp(y, 1.25, 1.38) * np.exp(-((u-.5)/.032)**2)
@@ -119,8 +120,8 @@ def chest_and_elbow(m, primitive):
     pos = m.arr(a['POSITION']).astype(float)
     normals = m.arr(a['NORMAL'])
     x,y,z = pos.T
-    chest = ramp(y,1.318,1.38)*(1.-ramp(y,1.466,1.522))
-    chest *= (1.-ramp(abs(x),.055,.122))*ramp(z,.018,.068)
+    chest = ramp(y,1.318,1.37)*(1.-ramp(y,1.485,1.528))
+    chest *= (1.-ramp(abs(x),.070,.131))*ramp(z,.018,.068)
     elbow = ramp(y,1.29,1.36)*(1.-ramp(abs(abs(x)-.473),.033,.094))
     shape = np.maximum(chest,elbow)
     triangles = m.arr(primitive['indices']).reshape(-1,3)
@@ -178,6 +179,18 @@ def triceps(p):
     return np.stack((x*0,x*0,fall*delta),axis=1)
 
 
+def shoulder_fold(p):
+    """Roll the loose outer edge of the blue silk around the deltoid."""
+    x,y,z = p.T
+    edge = ramp(x,.084,.177)*ramp(y,1.302,1.389)*(1.-ramp(y,1.466,1.527))
+    # Compress the unsupported end of the fold, rather than flattening
+    # the embroidered ridges all along the collar.
+    envelope = .141-.36*(x-.132)-.49*(y-1.43)
+    loose = np.maximum(z-envelope,0.)
+    cut = .75*edge*loose**2/(loose+.002)
+    return np.stack((-.111*cut,.06*cut,-cut),axis=1)
+
+
 def apply(m, name):
     fig = FIGURES.get(name)
     if fig is None:
@@ -194,6 +207,8 @@ def apply(m, name):
         if material=='RoadSaffron':
             sculpt(m,primitive,tuck)
         sculpt(m,primitive,lambda p: displacement(p,fig))
+        if name=='Rama' and material=='RoadIndigo':
+            sculpt(m,primitive,shoulder_fold)
     sculpt(m,torso[0],triceps)
     chest_and_elbow(m,torso[0])
     bones = m.j['skins'][0]['joints']

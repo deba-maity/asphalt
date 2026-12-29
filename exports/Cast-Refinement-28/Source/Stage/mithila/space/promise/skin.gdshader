@@ -100,6 +100,9 @@ void fragment() {
 	float neck = (neck_tone.r>.0 ? 1.-COLOR.a : .0);
 	rgb = mix(rgb,neck_tone,neck);
 	vec3 grain = texture(relief,UV).rgb;
+	// The princes carry garment-specific contact in a separate torso chart.
+	// Keep fine skin grain while easing the old painted pectoral ridges.
+	float tailored = shade_throat && COLOR.g<.001 ? clamp(-UV2.y,.0,1.) : .0;
 	vec3 detail = texture(pores,UV*20.712).rgb-.5;
 	vec2 slope = .92*detail.xy;
 	vec3 plane = n;
@@ -119,6 +122,7 @@ void fragment() {
 		// the chest treatment over its upper boundary and limit the
 		// gradient where the moving arm folds into the rib cage.
 		float amount=relief_strength*smoothstep(.04,.32,dot(n,v));
+		amount*=1.-.872*tailored;
 		amount*=1.-smoothstep(.012,.63,neck);
 		vec3 gradient_m=amount*change;
 		float length_sq=dot(gradient_m,gradient_m);
@@ -150,6 +154,7 @@ void fragment() {
 		float fill=mask*max(.75*UV2.x,.31*UV2.y);
 		occlusion+=max(.0,.75-occlusion)*fill;
 	}
+	occlusion=mix(occlusion,UV2.x,tailored);
 	float access=mix(occlusion,.90,smoothstep(.014,.795,neck));
 	if(shade_throat && neck>.0 && occluders[1].w>.0) {
 		access*=mix(1.,throat_light(point,n),smoothstep(.015,.49,neck));

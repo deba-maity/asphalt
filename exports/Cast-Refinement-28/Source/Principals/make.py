@@ -48,6 +48,9 @@ def build(title):
  if title=='Sita':bangles(M)
  if M.edition:adorn(M,name,frame)
  else:decorate(M,name,frame)
+ if name in ('Rama','Lakshmana'):
+  from contact_light import shade
+  shade(M)
  M.offset=np.array([0,-.079,0])
  record(M,name,face)
  if getattr(M,'sword',False) or hasattr(M,'archery'):

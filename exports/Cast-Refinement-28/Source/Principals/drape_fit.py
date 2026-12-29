@@ -8,7 +8,7 @@ def fitted_path(m, p, r, clearance):
     """Keep the front on the garment and bridge small valleys under tension.
 
     The line over each clavicle travels up from the chest and over the
-    shoulder. The back of the neck stays on the original fitting.
+    shoulder. Keep the cord in contact as it turns behind the collar.
     """
     surfaces = []
     for part in m.j['meshes'][0]['primitives']:
@@ -27,9 +27,11 @@ def fitted_path(m, p, r, clearance):
     # Intersect the actual triangles at fixed x. Over the chest the pull is
     # forward. Over the shoulder its direction rotates towards the collar.
     x,y,z = p.T
-    axis = norm(np.column_stack((x*0,np.maximum(y-1.404,0.)**1.25*1.34,z+.022)))
+    over = ramp(y,1.440,1.555)
+    axis = norm(np.column_stack((x*0,np.maximum(y-1.404,0.)**1.25*1.34,
+                                 z+.022-.032*over)))
     length = np.zeros(len(p))
-    weight = ramp(z,-.035,.014)
+    weight = np.maximum(ramp(z,-.086,-.046),ramp(abs(x),.068,.093)*over)
     for k in np.flatnonzero(weight):
         eligible = np.flatnonzero((low[:,0]<=x[k]) & (high[:,0]>=x[k]))
         origin = p[k]-a[eligible]
