@@ -183,3 +183,9 @@ On the exported Watch, bite_check.py found four conflicting pairs before the las
 Separated the head turns, bite timing, jaw arcs, throat anatomy and upper lips. Surasa has a scalloped hood, a run of ventral scales, lip pits and a forked tongue that turns separately. Simhika has a new feline nasal plane, a curled snarl, a deeper neck and swept spines. The folding inner cheeks use three morph targets driven by the two hinges. The ocean now advances with playback and returns to its initial phase after 5.2 seconds.
 
 At 209 samples each the 22 upper and 22 lower crown envelopes cleared by at least 33.0 and 44.9 mm respectively. A hidden Godot run loaded all three jaw actors, sought each view and advanced playback with orbit. The sea material time matched the actor clock in both sea views tested during playback. Lip, tongue and hair collisions still need individual checks.
+
+## Cobra
+
+Rewound the coil, using the preceding turn to set support height. Moved the flex to the raised section. Rebuilt the two curves that folded back into the mesh at the base and crown of the hood. A new skull and jaw hold recessed sockets, amber irises, nostril pits, a fitted lip line and scutes oriented across the nose. Added paired hood spots and changed the body bands.
+
+The prior lowest point was 21.7 mm above the reference plane in the studio. On the new export, coils.py sampled the skinned mantle at 105 times. All 924 contact vertices stayed planted. Each section retained outward orientation through the sway. This checks the local bend and floor, with no claim about every possible self-contact between adjacent turns.

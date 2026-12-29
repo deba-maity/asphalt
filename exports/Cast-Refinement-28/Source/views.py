@@ -169,7 +169,12 @@ def shots(r):
    if kind=='elephant' and i>0:view.update(dist=6.622,fov=43.8 if i==2 else 32.1,yaw=31 if i==2 else -39,lift=.084,room='court',turn=32,hallx=-4.7,hallz=1.)
    if kind=='smallbird' and i==0:view.update(y=.374+y*.405,z=z-.024)
    if name=='Waterbird' and i==0:view.update(y=1.207)
-   if kind=='serpent':view.update(x=[-.232,-.134,-.084][i],y=[.951,.706,.464][i],center=[-.019,-.05,0.][i],yaw=[52,-32,24][i],dist=[1.361,2.842,3.261][i],time=[.154,2.23,4.29][i])
+   if kind=='serpent':
+    view.update(x=[-.232,-.134,-.084][i],y=[1.013,.765,.523][i],center=[-.019,-.05,0.][i],yaw=[52,-32,24][i],dist=[1.361,2.842,3.261][i],time=[.154,2.23,4.29][i])
+    view.update(hally=.017 if view.get("room")=="gate" else .006,pad_x=.191,pad_z=.129,pad_rear=-.162,pad_radius=.236)
+    if i==0:view.update(dist=1.032,x=-.289,fov=17.4,yaw=51.,time=.08)
+    if i==1:view.update(dist=2.434,x=-.181,y=.795,time=2.106,lift=.053)
+    if i==2:view.update(yaw=-16.,x=-.064,lift=.152,time=3.674)
   if name=='Mainaka':
    view.update(yaw=[17,-22,8][i],lift=[.019,.042,.062][i],dist=[2.249,4.992,6.576][i],y=[.096,.128,1.278][i],x=.0)
   if name in ['Brahma','Indra','Agni','Ocean']:

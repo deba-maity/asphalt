@@ -1,9 +1,9 @@
 {
-  "as_of_IST": "2026-12-29T18:50:01+05:30",
+  "as_of_IST": "2026-12-29T18:56:22+05:30",
   "models": 201,
   "current_three_views": 201,
-  "pending": 183,
-  "passed": 18,
+  "pending": 182,
+  "passed": 19,
   "selected_for_chat": [
     {
       "name": "Rudhiraksha",
@@ -106,6 +106,12 @@
       "score": 9.0,
       "selected": "Gallery/VanaraWorker-2.png",
       "notes": "A madder wrap and rough sandstone identify the worker. His gaze drops to the load and both palms stay under the block. The left arm is smooth and the eye expression remains quite intense."
+    },
+    {
+      "name": "Serpent",
+      "score": 9.02,
+      "selected": "Gallery/Serpent-1.png",
+      "notes": "A continuous supported spiral, paired dark hood spots, amber irises, labial seam and a clear tongue flick. The distant bronze bars can shimmer and the brow is still stylised."
     },
     {
       "name": "VanaraWarrior",
