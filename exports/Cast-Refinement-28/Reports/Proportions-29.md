@@ -141,3 +141,9 @@ Removed the detached end clasp from the 31 women with replacement hairstyles, pl
 Replaced folded breast tips, tail planes and a split upper beak. The new chart places the nostril on the same surface as the bend of the beak. Fitted a palate, tongue, feathered cheeks and mobile lids. The head and jaw use individual looks and pauses. Garuda has openwork rays around a red sunstone. Sampati keeps his lowered shoulder and shorter wing. The original wing morphs are intact. The feather shader filters fine detail at distance.
 
 The eight claws on each bird follow the actual ledge triangles. Run perch_check.py for crossings between claws, pads and stone, the pad gap on each side and closure of all eight motion channels. No tested claw or pad cut the rock. The nearest points on the six feet lay 0.35 to 0.43 mm from it. Reviewed the studio views and sampled wing movement. These rehearsals do not include flying across a game scene.
+
+## River and courtyard birds
+
+Each of the six studies has curved iris geometry, two deforming eyelids per eye, three blinks, a timed head turn and folded or outstretched feather layers. Four have a moving lower mandible including the crow's two silent calls. All 36 animation channels return to the starting values over 5.2 seconds. Reviewed 18 Godot views and additional blink samples.
+
+The five standing birds have separate toes and claw tips within 0.05 to 0.12 mm of the model floor. The studio path sits 17 mm below its origin. Raise the path for these views and shade the near-ground area under each foot. The dove remains airborne. The kingfisher meets the side cast target in my three views. Retain the other five for more work on wing shapes and feather rhythm.

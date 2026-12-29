@@ -198,10 +198,26 @@ def shots(r):
    crane=name=='Waterbird'
    fisher=name=='Kingfisher'
    mid=h+hy
+   if not flying:view.update(hally=.0171,stance=1.)
    view.update(room='gate',turn=[67,83,42][i],hallx=-.3,hallz=-.64,lamps=False,sunlight=.383,side=.83,continuous_light=True,blur=[1.156,.973,.845][i])
    if i==0:view.update(time=1.435,yaw=(38 if fisher else 28 if crane else 35),lift=.039,y=mid-.004,x=.052 if fisher or crane else .028,center=hz+.051,dist=1.533 if fisher else 1.37 if crane or name=='Crow' else 1.34 if name=='MarshBird' else 1.016)
    if i==1:view.update(time=2.463 if flying else 2.54,yaw=-25. if flying else -55. if fisher else -46.,dist=4.132 if crane else 3.56 if flying else 2.254 if fisher else 2.697,center=.041 if fisher else .017 if crane else -.046,y=.647 if crane else .575 if flying else .258 if fisher else mid*.555,lift=.034)
    if i==2:view.update(yaw=71. if not flying else 17.,time=.031 if flying else 4.73,dist=3.333 if crane else 3.512 if flying else 1.653 if fisher else 2.231,y=.664 if crane else .627 if flying else mid*.564,lift=.106,center=.0 if fisher else -.044)
+   if i==0 and name=='Crow':view.update(turn=98.,time=1.84,exposure=1.198,yaw=57.)
+   if i==0 and crane:view.update(time=2.93,yaw=61.,center=.319,x=.012,dist=1.51)
+   if i==0 and name=='CourtyardPigeon':view.update(time=.982,yaw=69.,dist=1.011)
+   if i==2 and name=='CourtyardPigeon':view.update(time=3.62,yaw=51.,y=.296)
+   if i==1 and fisher:view.update(time=2.78,yaw=-59.)
+   if i==2 and crane:view.update(turn=74.,time=4.381,yaw=53.,y=.66,center=.109)
+   if i==1 and crane:view.update(y=.635,dist=4.369)
+   if i==1 and name=='MarshBird':view.update(time=4.14,yaw=-33.)
+   if i==1 and name=='Crow':view.update(time=2.55,yaw=-41.,exposure=1.195,turn=98.)
+   if i==1 and flying:view.update(yaw=-39.,time=2.42)
+   if i==2 and name=='MarshBird':view.update(yaw=43.,time=3.828)
+   if i==0 and flying:view.update(y=mid-.043)
+   if i==2 and flying:view.update(time=.368,dist=3.662,y=.719,yaw=37.,lift=-.017)
+   if i==2 and fisher:view.update(turn=88.,yaw=54.,time=.517,lift=.049,y=.244)
+   if i==2 and name=='Crow':view.update(turn=65.,time=3.463,yaw=54.,exposure=1.216)
   if i==2 and name in ('BharataRegent','Shatrughna','Bharata','Vibhishana','Suparshva'):
    view.update(y=view['y']-.074)
   if i==2 and name in ('Hanuman','Vali','Sugriva','Angada'):

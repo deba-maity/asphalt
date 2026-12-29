@@ -1,15 +1,21 @@
 {
-  "as_of_IST": "2026-12-29T17:13:14+05:30",
+  "as_of_IST": "2026-12-29T17:27:33+05:30",
   "models": 201,
   "current_three_views": 201,
-  "pending": 184,
-  "passed": 17,
+  "pending": 183,
+  "passed": 18,
   "selected_for_chat": [
     {
       "name": "Rudhiraksha",
       "score": 9.02,
       "selected": "Gallery/Rudhiraksha-2.png",
       "notes": "The stern gaze holds through the cut. The ivory sockets, red flame shield and forward knee read at full height. A sharp highlight remains on the blade and the far elbow could be rounder."
+    },
+    {
+      "name": "Kingfisher",
+      "score": 9.01,
+      "selected": "Gallery/Kingfisher-3.png",
+      "notes": "Rust cheek, blue mantle, tapered mandibles and watchful head dip read together. Primary ends are still stylised."
     },
     {
       "name": "Hanuman",

@@ -6,6 +6,7 @@ uniform vec3 tint=vec3(1.);
 uniform bool rock=false;
 uniform bool leaf=false;
 uniform bool floor_tile=false;
+uniform float avian_stance=0.;
 uniform bool night=false;
 uniform bool gold=false;
 uniform vec3 heel_a=vec3(0.);
@@ -29,6 +30,13 @@ float footprint(vec2 p,vec2 a,vec2 b){
  vec2 point=p-a;
  vec2 q=point-line*clamp(dot(point,line)/max(.001,dot(line,line)),0.,1.);
  return dot(q,q);
+}
+float bird_contact(vec2 p,float side){
+ vec2 q=p-vec2(.052*side,.007-.021*side);
+ float d=footprint(q,vec2(0.,-.068),vec2(0.,.107));
+ d=min(d,footprint(q,vec2(.0,.011),vec2(.042,.078)));
+ d=min(d,footprint(q,vec2(.0,.011),vec2(-.042,.078)));
+ return .71*exp(-d*4800.)+.27*exp(-d*471.);
 }
 void fragment(){
  vec3 n=normalize(axis);
@@ -54,6 +62,11 @@ void fragment(){
   float d=min(footprint(world.xz,heel_a.xz,toe_a.xz),footprint(world.xz,heel_b.xz,toe_b.xz));
   float penumbra=exp(-dot(world.xz,world.xz)*2.6);
   float dark=.49*exp(-d*19.)+.47*exp(-d*275.)+.18*penumbra;
+  if(avian_stance>0.){
+   float smudge=exp(-dot(world.xz,world.xz)*18.);
+   dark=.15*smudge+max(bird_contact(world.xz,1.),bird_contact(world.xz,-1.));
+   sun=mix(sun,.73,smudge);
+  }
   base*=1.-min(.937,dark);
   base*=vec3(.903,.83,.78);
  }

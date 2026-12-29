@@ -67,6 +67,8 @@ func dress(opt,who,hero):
  court.position=Vector3(opt.get("hallx",-4.7),opt.get("hally",-1.7 if setting=="night" else .0),opt.get("hallz",1.))
  for mat in tile_materials:
   var rig=hero.rig
+  if setting=="gate":
+   mat.set_shader_parameter("avian_stance",float(opt.get("stance",.0)))
   if not rig or rig.find_bone("foot_l")==-1:
    for key in ["heel_a","heel_b","toe_a","toe_b"]:mat.set_shader_parameter(key,Vector3(20,20,20))
    continue

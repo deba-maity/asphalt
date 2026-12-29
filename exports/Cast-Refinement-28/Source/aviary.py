@@ -26,14 +26,11 @@ def flock(M,r):
  body=M.node('Back',None,M.base,translation=[0,h,0])
  look=M.node('Gaze',None,body,translation=[0,hy,hz])
  swing(M,body,[2.328,1.292,.526],1.17,[.0,.0,0.])
- swing(M,look,[6.17 if not king else 3.74,19.7 if not long else 9.3,7.41 if crow else 2.36],.55,[1.3,4.1,0.],2)
  if dove:swing(M,body,[0.,.064,.0],1.271,[0,h,0],2,'translation')
  down=M.material("Avian undercoat",[1.,1.,1.],.026,.761)
  plum=M.material("Tapered vanes",[1.,1.,1.],.013,.624)
- black=M.material('Pupil',tint('0b0710'),.042,.193)
- white=M.material('Eye light',tint('eff6fb'),.2,.14)
- bronze=M.material('Iris',eyes,.055,.261)
- dark=M.material('Limbus',tint('2b1614' if not crow else '0d0b10'),.014,.513)
+ white=M.material('Cere',tint('c8c1b3'),.021,.695)
+ dark=M.material('Naris',tint('311a19' if not crow else '100d11'),.014,.513)
  horn=M.material('Gape',tint('2c1c16'),.0,.657)
  tips=M.material('Bill ridge',tint(bill),.084,.367)
  base=M.material('Mandible',tint(lower),.059,.481)
@@ -61,6 +58,7 @@ def flock(M,r):
    a=grad(a,top,(Y-.098+.43*(Z-.211))/.074)
   if king:
    a=grad(a,breast,(.033-Y)/.054)
+   a=grad(a,back,(-Z-.036+.312*Y)/.094)
    a=grad(a,'f4dfbd',((Y-.061)+.62*(Z-.193))/.067)
   if sand:a=grad(a,'f6e7d2',(.028-Y)/.104)
   if pigeon:
@@ -81,7 +79,7 @@ def flock(M,r):
   if king:
    a=grad(a,'111f2c',(.157-abs(Y-.147-.078*Z))/.082)
    a=grad(a,'b74b15',(.219-abs(Y+.162-.071*Z))/.083)
-   a=grad(a,'feeecb',(.21-abs(Y+.284-.198*Z))/.13*np.clip((-Z-.27)/.38,0.,1.))
+   a=grad(a,'feeecb',(.32-abs(Y+.234-.182*Z))/.18*np.clip((-Z-.16)/.27,0.,1.))
    a=grad(a,'ffe9c8',(-Y-.271+.345*Z)/.417)
   if long:a=grad(a,'bc9c40',np.clip((Z-.251)*3.7,0,1)*np.clip((.41-abs(Y-.071))/.237,0,1))
   if sand:
@@ -89,38 +87,21 @@ def flock(M,r):
    a=grad(a,'f9e8d1',(.136-abs(Y-.398-.15*Z))/.115)
   return a
  pigment(g,down,paint,look,'Orbital mask')
- eye=.0163 if pigeon else .0189 if crow else .0191 if king else .0154 if dove else .0168
+ eye=.0152 if pigeon else .0167 if crow else .0189 if king else .015 if dove else .0144
  e=np.array([w*.891,.137*y,.358*z])
  # Upper mandible, nostril and cere. The two halves meet at the tomium.
  breadth=width
  width=w*(.253 if king else .265 if long else .347 if crow else .244)
  curve=.026 if crow else .016 if pigeon or dove else .009
  start=.574*z
- for side,mat in [(1,tips),(-1,base)]:
-  spine=[]
-  for u,weight in [(0.,.841),(.148,1.),(.361,.786),(.635,.517),(.819,.312),(.971,.114),(1.,.013)]:
-   v=start+(size-start)*u
-   r0=width*weight
-   tall=r0*(.759 if side==1 else .57)
-   spine.append([0.,-.116*y+side*tall-.82*curve*u**2-.0075*u**4,v,r0,tall+.00037])
-  pipe(g,mat,spine,35,24)
- g.wire(horn,[[0.,-.116*y-.82*curve*u*u-.0075*u**4,start+(size-start)*u] for u in np.linspace(0.,.959,27)],width*np.linspace(.818,.032,27),13)
- lid=M.material('Bare orbital skin',tint('d18f6d' if pigeon else 'ad6940' if king else bill if long else '4b3a30'),.02,.537)
+ from swift import eye_pair, bill_pair
+ bill_pair(M,look,key,tips,base,horn,start,size,width,-.116*y,curve)
+ eye_pair(M,look,key,e,eye,eyes)
  for d in [-1,1]:
-  point=e*[d,1,1];out=np.array([d*.91,.09,.38])
-  g.oval(dark,point,1.097*eye,27,17)
-  g.oval(bronze,point+out*.265*eye,eye*1.094,26,18)
-  g.oval(black,point+out*( .587 if pigeon or long else .511 if crow or dove else .417)*eye,eye*(.697 if pigeon else .813 if long else .872 if crow or dove else .984),31,22)
-  g.oval(white,point+out*eye*1.261+[.0,eye*.336,eye*.475],eye*.156,11,8)
-  g.oval(white,point+out*eye*1.213+[.0,-eye*.416,eye*.084],eye*.056,8,6)
-  for mat,starta,enda,rad in [(lid,0,2*pi,.142),(dark,0,pi,.144)]:
-   u=np.linspace(starta,enda,29)
-   pts=point+out*.39*eye+(np.array([-.375*d,.012,.935])*np.cos(u[:,None])+np.sin(u[:,None])*[0,.881,0])*eye*1.17
-   g.wire(mat,pts,eye*rad,8)
   if pigeon or dove:
-   g.oval(white,[.0057*d,.007,z*1.153],[.0084,.0101,.023],17,11)
+   g.oval(white,[.0057*d,.008,z*1.097],[.0078,.0081,.022],17,11)
   else:
-   g.oval(dark,[d*width*.833,.412*width-.055*y,z*.991],[.0039,.0043,.0121],14,10)
+   g.oval(dark,[d*width*.859,.38*width-.116*y,z*1.244],[.0037,.0036,.0112],14,10)
  g.finish(look,'Alert eyes and bill')
  contour(M,key,look,plum,dims,HH,HN,paint,e,eye)
  feathers(M,key,body,plum,span,breadth,points,ns,body_dye)
@@ -136,19 +117,20 @@ def contour(M,key,look,plum,dims,p,n,paint,e,eye):
  sand=key=='Marsh'
  # Occipital and malar down. Feather rows follow the individual skull.
  colour=paint(p.reshape(-1,3),n.reshape(-1,3)).reshape(p.shape)
- for j in range(9,47,3):
-  for i in range(j%2,48,2):
+ for j in range(6,49,2):
+  for i in range((j//2)%2,48,2):
    a=p[j,i];u=n[j,i]
-   if np.linalg.norm(np.abs(a)-e)<eye*1.5:continue
+   if np.linalg.norm(a*np.array([1 if a[0]>0 else -1,1,1])-e)<eye*1.48:continue
    if a[1]<-.38*y and a[2]<.0:continue
-   k=max(0,j-rng.integers(4,10))
-   offset=.016 if king and u[1]>.14 else .006 if u[1]<.0 else .008
-   b=p[k,i]+n[k,i]*rng.uniform(.25,1.)*offset+[0.,.0,-offset*.6]
+   k=max(0,j-rng.integers(4,9))
+   offset=.012 if king and u[1]>.14 else .004 if u[1]<.0 else .006
+   b=p[k,i]+n[k,i]*rng.uniform(.29,.83)*offset+[0.,.0,-offset*.51]
+   if np.linalg.norm(b*[1 if b[0]>0 else -1,1,1]-e)<eye*1.19:continue
    c=colour[j,i]
-   tip=tint(light) if king and j%3==0 and a[1]>.63*y and i%4==0 else c*1.114
+   tip=tint(light) if king and a[1]>.37*y and (i+j//2)%4<2 else c*1.114
    if sand and i%4==0:tip=.466*c
    if u[1]>.0 and j>29:c=c*.943
-   P.vane(a-u*.001,b,.004*u,.0081 if king else .0071,u,c,tip,taper=1.,shape=(7,5))
+   P.vane(a-u*.001,b,.0037*u,.0098 if king else .0086,u,c,tip,taper=.91,shape=(9,5),tatters=.18)
  for d in [-1,1]:
   for j in range(11):
    f=j/10
@@ -181,22 +163,25 @@ def feathers(M,key,body,plum,span,width,p,n,paint):
   P.vane(a,b,[.004*t,.014,.0],.036,[0.,1.,.0],wing,light if dove else primary,taper=.546,shape=(21,9))
  # Fine contour rows: no repeated sphere at the nape.
  cols=paint(p.reshape(-1,3),n.reshape(-1,3)).reshape(p.shape)
- for j in range(19,86,3):
+ for j in range(5,86,3):
   for i in range((j//4)%2,63,2):
    a=p[j,i];u=n[j,i]
    if a[1]>.077+MARKS[key][1]*.766 and not tall:continue
    k=max(0,j-rng.integers(4,8))
-   amt=rng.uniform(.003,.009)
+   amt=rng.uniform(.003,.009) if j>19 else rng.uniform(.008,.017)
    b=p[k,i]+n[k,i]*amt
    path=n[k,i]+u
    tone=cols[j,i]
    col=cols[k,i]
    if key=='Marsh' and u[2]>.04 and a[1]>.016 and i%3==1:col=tint(primary)
-   P.vane(a-u*.0009,b,path*.0014,.0144 if not tall else .0113,u,tone,col,shape=(8,5),tatters=.102)
+   P.vane(a-u*.0009,b,path*.0018,.0152 if not tall else .0123,u,tone,col,shape=(9,5),tatters=.172)
  if king:
-  for j in range(13):
-   t=(j-6)/6
-   P.vane([.053*t,.131,.051],[.045*t,.082,-.181],[.021*t,.016,-.018],.017,[0,1,0],wing,light,shape=(17,7))
+  for row in range(4):
+   for j in range(15):
+    t=(j-7)/7
+    A=[.061*t,.069+.016*row-.021*t*t,.074]
+    B=[.066*t,.019+.018*row-.029*t*t,-.151-.008*row+.041*t*t]
+    P.vane(A,B,[.034*t,.009-.004*row,.0],.021,[t,.81,0.],back,light if j%4 else wing,shape=(17,7))
  P.finish(body,'Scapulars, throat and fan')
  for d in [-1,1]:
   node=M.node('Wing '+str(d),None,body,translation=[d*width*(.669 if king else .641 if pigeon or crow else .674),.035 if king or pigeon or crow else .051,.045 if king else .059])
@@ -220,7 +205,7 @@ def feathers(M,key,body,plum,span,width,p,n,paint):
    # millimetres above the preceding row, with lengths following the elbow.
    g=Metalwork(M)
    under=M.material('Carpal',tint(wing)*.53,.0,.762)
-   if not king:g.oval(under,[d*.006,-.046,-.139*span],[width*.271,.083,.194*span],32,20)
+   if not king:g.oval(under,[d*.006,-.035,-.108*span],[width*.24,.067,.141*span],32,20)
    g.finish(node,'Wing base')
    def shell(z,t,pad=.0):
     a=(t-.5)*2.933
@@ -229,11 +214,20 @@ def feathers(M,key,body,plum,span,width,p,n,paint):
     return np.array([(width*((.462+.069*z)*cos(a)*taper-.383*z*z+.016)+pad)*d,
       (-.061+.004*z-.103*sin(a)*taper+(.022 if king or pigeon or crow else .0))*(.754 if king else 1.),
       .083-extent*z-.068*(1.-cos(a))*(1.-z)])
-   for j in range(16):
-    t=j/15
-    A=shell(.537,t)
-    b=[d*(-.047+.039*t),.008-.062*t,-length+.189*t]
-    P.vane(A,b,[d*.027,.016,.001],.0168,[d,.29,.0],wing,primary,.715,(20,7))
+   for j in range(13):
+    t=j/12
+    A=shell(.469,t,-.008)
+    b=[d*(-.057+.048*t),.021-.061*t-.024*sin(t*pi)+rng.uniform(-.006,.006),
+       -length*(1.+.037*sin(j*1.63))+.269*t**1.72*(.565 if king else 1.)]
+    P.vane(A,b,[d*.027,-.021*t,.001],.0178,[d,.38-.58*t,.0],wing,primary,
+           .715,(21,7),tatters=.11)
+   for j in range(13):
+    t=j/12
+    A=shell(.389,t,-.014)
+    B=shell(.858+.155*(1.-t)+rng.uniform(-.055,.024),t+.026,.012)
+    bend=shell(.71,t+.019,.017)-(A+B)*.5
+    P.vane(A,B,bend,.018,[d,.32-.52*t,.01],wing,light if j%4==1 and not crow else primary,
+           .957,(16,7),tatters=.15)
    for row in range(6):
     for j in range(16):
      t=(j+rng.uniform(-.21,.21))/15
@@ -262,7 +256,7 @@ def toes(M,key,h,limb):
  ridge=M.material('Foot detail',tint(limb)*1.51,.037,.555)
  width=.0087 if not lofty else .0097
  for d in [-1,1]:
-  ankle=np.array([d*.056,.0335,-.021*d+.007])
+  ankle=np.array([d*.052,.0315,-.021*d+.007])
   ankle[1]+=.275 if dove else 0.
   ankle[2]-=.238 if dove else 0.
   knee=np.array([d*.061,.321 if lofty else max(h*.44,.135),-.079])
@@ -277,9 +271,15 @@ def toes(M,key,h,limb):
   for j in [-1.,0.,1.,2.]:
    side=j if j!=2 else .31*d
    length=(.093-.018*abs(j) if j!=2 else -.065)*(.747 if tiny else 1.25 if lofty else 1.)
-   q=ankle+[.039*side,-.023,length]
-   path=sample(np.array([ankle,ankle+[side*.012,-.015,.29*length],q]),np.linspace(0.,1.,12))
-   g.wire(cortex,path,np.linspace(.009,.005,12),8)
-   g.wire(nail,[q,q+[side*.006,.001,length*.13],q+[side*.01,-.008,length*.214]],[.005,.004,.00067],9)
+   q=ankle+[.039*side,-.0259,length]
+   path=sample(np.array([ankle,ankle+[side*.012,-.021,.29*length],
+                         ankle+[side*.023,-.024,.56*length],q]),np.linspace(0.,1.,19))
+   width_t=np.linspace(.009,.0053,19)
+   path[:,1]=np.maximum(path[:,1],width_t+.00011)
+   g.wire(cortex,path,width_t,12)
+   for i in (8,12,16):
+    g.oval(ridge,path[i],[width_t[i]*1.14,width_t[i],.0073],11,7)
+   claw=sample(np.array([q,q+[side*.006,.002,length*.13],q+[side*.01,-.0052,length*.217]]),np.linspace(0.,1.,11))
+   g.wire(nail,claw,np.linspace(.00497,.00031,11),9)
  feet=g.finish(M.base,'Tarsus and folded toes')
  if dove:swing(M,feet,[0,.064,.0],1.271,[0.,.0,.0],2,'translation')
