@@ -87,9 +87,10 @@ def chain(M,jewel):
   f=np.linspace(.0,a[-1],int(a[-1]/step)+1)
   return np.stack([np.interp(f,a,q[:,i]) for i in range(3)],1)
  strands=[
- [[0,1408,218],[38,1419,213],[67,1451,203],[86,1489,154],[96,1521,107],[98,1558,72],[94,1587,25],[93,1593,-36],[86,1571,-87],[65,1514,-134],[24,1493,-142],[0,1491,-144]],
- [[0,1337,219],[34,1348,214],[69,1387,219],[99,1443,210],[118,1485,160],[128,1524,103],[130,1553,60],[128,1579,11],[125,1587,-41],[123,1566,-93],[108,1492,-131],[61,1452,-156],[0,1430,-162]]]
+ [[0,1408,218],[38,1419,213],[67,1451,203],[86,1489,154],[96,1521,107],[98,1552,70],[94,1581,25],[93,1593,-36],[86,1571,-87],[65,1514,-134],[24,1493,-142],[0,1491,-144]],
+ [[0,1337,219],[34,1348,214],[69,1387,219],[99,1443,210],[118,1485,160],[128,1524,103],[130,1543,60],[128,1568,11],[125,1583,-41],[123,1566,-93],[108,1492,-131],[61,1452,-156],[0,1430,-162]]]
  for i,knots in enumerate(strands):
+  knots=[[x,y,z-6.2*ramp(z,118.,174.)] for x,y,z in knots]
   size=.0086 if i==0 else .0097
   bead=trail(knots,2.17*size)
   path=trail(knots,.005)
@@ -108,14 +109,16 @@ def chain(M,jewel):
   g.oval(seed,path[-1],size,9,6)
   g.oval(old,path[0],size,10,7)
  # Orient the two medallions so their top edges overlap the bead loops.
- jewel(g,[0.,1.393,.221],.027,ruby)
- jewel(g,[0.,1.31,.217],.039,jade)
- g.oval(gold,[0.,1.264,.219],[.006,.012,.006])
- g.oval(pearl,[0.,1.252,.222],[.007,.01,.007])
- g.oval(sun,[0.,1.353,.222],[.008,.007,.008])
+ jewel(g,[0.,1.393,.215],.027,ruby)
+ jewel(g,[0.,1.31,.211],.039,jade)
+ g.oval(gold,[0.,1.264,.213],[.006,.012,.006])
+ g.oval(pearl,[0.,1.252,.216],[.007,.01,.007])
+ g.oval(sun,[0.,1.353,.216],[.008,.007,.008])
  # Continue the thread across the shoulder and diagonally across the back.
  thread=[[148,1530,-119],[149,1570,-63],[149,1576,-18],[149,1569,12],[145,1547,54],[139,1518,97],[121,1488,151],[92,1455,193],[56,1418,209],[6,1360,207],[-51,1302,201],[-99,1252,180],[-143,1201,152],[-161,1178,126],[-173,1151,90],[-179,1122,37],[-172,1102,-19],[-157,1101,-81],[-119,1125,-116],[-54,1211,-145],[12,1306,-169],[89,1421,-157],[137,1479,-132], [148,1504,-119]]
- points=trail(thread,.006)
+ from pavana import lay_cord
+ points,thread_bind=lay_cord(M,trail(thread+[thread[0]],.006)[:-1])
+ seeds,g=g,Metalwork(M)
  for i in range(3):
   t=np.linspace(.0,66*pi,len(points))+i*2*pi/3
   g.wire(clay if i!=2 else pearl,points+np.stack([np.cos(t)*.713,-np.cos(t)*.7,np.sin(t)],1)*.0028,.00227,6)
@@ -132,4 +135,5 @@ def chain(M,jewel):
   J=np.tile(np.array([bones[j]for j in ('pelvis','spine_02','spine_03','clavicle_l')],'<u2'),(len(x),1))
   J[x<0,3]=bones['clavicle_r']
   return J,W
- skin(M,g,'Rudraksha and thread',bind)
+ skin(M,seeds,'Rudraksha',bind)
+ skin(M,g,'Sacred thread',thread_bind)

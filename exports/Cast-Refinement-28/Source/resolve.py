@@ -6,11 +6,13 @@ def performance(M):
  for ch in M.motion['channels']:
   if ch['target']['path']!='weights':continue
   sampler=M.motion['samplers'][ch['sampler']]
-  t=M.arr(sampler['input']).ravel()
-  src=sampler['output']
-  old=M.arr(src)
-  out=old.reshape(len(t),-1).copy()
-  period=t[-1]
+  keys=M.arr(sampler['input']).ravel()
+  old=M.arr(sampler['output']).reshape(len(keys),-1)
+  period=keys[-1]
+  # The sparse original curve skipped one blink. Sample each closure and
+  # recovery explicitly while preserving any unrelated expression channels.
+  t=np.unique(np.r_[np.linspace(0.,period,81),keys,1.018,3.982].astype('<f4'))
+  out=np.stack([np.interp(t,keys,v) for v in old.T],1)
   def cycle(lead):
    return .5-.5*np.cos(2*pi*(t+lead)/period)
   def setkey(key,values):
@@ -28,8 +30,12 @@ def performance(M):
   setkey('Breath',.014+.113*breathe**2)
   setkey('browInnerUp',.031+.148*lift)
   setkey('browOuterUpRight',.063+.094*aware)
-  setkey('eyeWideLeft',.061+.051*aware)
-  setkey('eyeWideRight',.06+.051*aware)
+  blink=np.exp(-((t-1.018)/.061)**2)+.968*np.exp(-((t-3.982)/.074)**2)
+  setkey('eyeWideLeft',(.018+.038*aware)*(1.-blink))
+  setkey('eyeWideRight',(.017+.038*aware)*(1.-blink))
+  setkey('Squint',(.084+.041*hold)*(1.-blink))
+  setkey('eyeSquintLeft',.064*hold*(1.-blink))
+  setkey('eyeSquintRight',.053*hold*(1.-blink))
   setkey('cheekSquintLeft',.009+.093*hold)
   setkey('cheekSquintRight',.01+.076*hold)
   setkey('mouthClose',.018*hold)
@@ -37,9 +43,64 @@ def performance(M):
   drift=.16-.281*aware+.044*np.sin(t*2*pi*3/period)
   setkey('LookLeft',drift)
   setkey('LookRight',-drift)
-  setkey('Blink',np.exp(-((t-1.018)/.061)**2)+.917*np.exp(-((t-3.982)/.074)**2))
+  setkey('Blink',blink)
   out[-1]=out[0]
-  M.set(src,out.reshape(old.shape))
+  sampler['input']=M.put(t)
+  sampler['output']=M.put(out.ravel())
+def forehead(M,mesh):
+ # Transfer the two strokes to the moving face. The central stroke widens
+ # just above its rounded end. Both follow the brow when the eyes close.
+ face=mesh['primitives'][0]
+ attr=face['attributes']
+ p=M.arr(attr['POSITION'])
+ f=M.arr(face['indices']).reshape(-1,3)
+ region=(abs(p[:,0])<.036)&(p[:,1]>.086)&(p[:,1]<.167)&(p[:,2]>.098)
+ tri=f[region[f].all(1)]
+ a,b,c=p[tri].transpose(1,0,2)
+ s,r=b-a,c-a
+ det=s[:,0]*r[:,1]-s[:,1]*r[:,0]
+ def mark(x,y,mat):
+  count,stride=x.shape
+  xy=np.stack([x,y],-1).reshape(-1,2)*.001
+  z=xy[:,None]-a[None,:,:2]
+  with np.errstate(invalid='ignore',divide='ignore'):
+   u=(z[:,:,0]*r[:,1]-z[:,:,1]*r[:,0])/det
+   v=(z[:,:,1]*s[:,0]-z[:,:,0]*s[:,1])/det
+  inside=(u>=-1.e-6)&(v>=-1.e-6)&(u+v<=1.000001)
+  h=np.where(inside,a[:,2]+u*s[:,2]+v*r[:,2],-np.inf)
+  if np.any(~inside.any(1)):
+   raise ValueError('Unmapped forehead mark',xy[~inside.any(1)][0])
+  pick=np.argmax(h,1)
+  use=np.arange(len(xy))
+  sample=tri[pick]
+  j,k=u[use,pick],v[use,pick]
+  w=np.stack([1.-j-k,j,k],1)
+  def transfer(values):
+   return (values[sample]*w[:,:,None]).sum(1)
+  grid=np.arange(count*stride).reshape(count,stride)[:-1,:-1].ravel()
+  index=(grid[:,None]+[0,1,stride,1,stride+1,stride]).reshape(-1,3)
+  normal=norm(transfer(M.arr(attr['NORMAL'])))
+  pos=transfer(p)+.00034*normal
+  corners=pos[index].transpose(1,0,2)
+  if np.cross(corners[1]-corners[0],corners[2]-corners[0])[:,2].sum()<0.:
+   index=index[:,::-1]
+  part=M.primitive(pos,normal,index,mat)
+  cache={}
+  def channel(src):
+   if src not in cache:cache[src]=M.put(transfer(M.arr(src)))
+   return cache[src]
+  part['targets']=[{key:channel(src) for key,src in shape.items() if key in ('POSITION','NORMAL')} for shape in face['targets']]
+  mesh['primitives'].append(part)
+ t=np.linspace(-1.,1.,49)[:,None]
+ u=np.linspace(-1.,1.,7)[None,:]
+ x=12.*np.sin(t*pi*.5)+3.83*t
+ y=107.7+39.7*(1.-np.cos(t*pi*.5))
+ dx,dy=np.gradient(x,axis=0),np.gradient(y,axis=0)
+ width=(2.35+.53*abs(t)**.9+.093*np.sin(t*27.))/np.hypot(dx,dy)
+ mark(x+dy*width*u,y-dx*width*u,M.metal[9])
+ v=np.linspace(0.,1.,26)[:,None]
+ width=2.43+.71*np.exp(-((v-.113)/.133)**2)+.14*np.sin(v*pi)
+ mark(width*u,113.1+32.2*v+2.57*(1.-v)**7*u*u,M.metal[10])
 def jaw(Q):
  x,y,z=Q.T*1000
  s=np.tanh(x/6.)

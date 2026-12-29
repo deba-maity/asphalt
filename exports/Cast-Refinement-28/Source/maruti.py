@@ -12,9 +12,10 @@ def locks(M,F,Q,spec=None):
  for i,k in enumerate(hair.mats):
   M.j['materials'][k]['pbrMetallicRoughness']['baseColorFactor']=[*tint(['211511','381c16','442318','5c3625'][i]),1.]
  g=Metalwork(M)
- g.oval(dark,[0,.108,-.04],[.094,.108,.115],38,27)
- g.oval(dark,[0,.048,-.085],[.081,.117,.087],40,24)
- g.oval(dark,[0,.18,-.083],[.074,.066,.075],31,21)
+ foundation=M.material('Mane underlayer',tint('180e0c'),.012,.852)
+ g.oval(foundation,[0,.108,-.04],[.089,.108,.111],38,27)
+ g.oval(foundation,[0,.048,-.085],[.081,.117,.087],40,24)
+ g.oval(foundation,[0,.18,-.083],[.074,.066,.075],31,21)
  g.finish(F,'Black hair')
  for i in range(-22,23):
   u=i/22;v=abs(u)
@@ -45,8 +46,8 @@ def locks(M,F,Q,spec=None):
    u=j/64.
    xx=s*(83.-51.*u**1.63+rng.uniform(-3,3))
    yy=105.-115.*u**.861+rng.uniform(-2.,1.6)
-   ll=29-14*u+4.4*cos(j*.986)+rng.uniform(-8,6)
-   width=4.07-1.934*u
+   ll=29-18*u+3.7*cos(j*.986)+rng.uniform(-6,6)
+   width=4.07-2.87*u
    zz=depth(xx,yy,29.)
    path1=[]
    for t in np.linspace(0,1.,10):
@@ -66,6 +67,38 @@ def locks(M,F,Q,spec=None):
       [rng.uniform(.093,.361),.51,.37,.016],0,13,i%4,5)
  from resolve import down
  down(hair,Q)
+ for side in (-1.,1.):
+  for j in range(11):
+   v=j/10.
+   arc=np.array([[70.+6*v,136.,73.-9.*v],
+                 [74.+7.*v,121.,66.-7.*v],
+                 [77.+10.*v,104.,61.-6.*v],
+                 [82.+9.*v,91.-7.*v,54.-9.*v],
+                 [85.+12.*v,71.-9.*v,47.-11.*v]])
+   hair.lock(arc*[side,1.,1.],[1.7,2.9,3.1,2.4,.044],2,22,(j%5)//2)
+  for j in range(20):
+   v=j/19.
+   wind=2.*sin(1.48*j)
+   pts=np.array([[78.+8.*v,147.,63.-42.*v],
+                 [84.+7.*v,133.,62.-47.*v],
+                 [89.+10.*v,113.-12.*v,55.-49.*v+wind],
+                 [94.+9.*v,91.-13.*v,42.-51.*v+wind],
+                 [98.+9.*v,65.-16.*v,31.-53.*v+wind],
+                 [99.+11.*v,46.-11.*v,22.-52.*v]])
+   hair.lock(pts*[side,1.,1.],[1.9,3.7,4.1,4.3,2.9,.039],2,24,(j%5)//2)
+ # Join the raised crown sweep to the lower mane across the occiput.
+ for i in range(-16,17):
+  u=i/16.
+  wide=abs(u)
+  shift=rng.uniform(-12.,12.)
+  drop=rng.uniform(39.,119.)
+  hair.lock([[u*52,237.-33.*wide,-75.],[u*63,243.-41.*wide,-111.+wide*29.],
+             [u*79,208.-56.*wide,-150.+wide**2*54.],
+             [u*98,155.-39.*wide,-174.+wide**2*90.],
+             [u*103,79.-9.*wide,-179.+wide**2*107.],
+             [u*117+shift,16.,-188.+wide**2*98.],
+             [u*122+shift*1.2,-drop,-194.+wide**2*65.]],
+            [2.1,8.8,10.3,12.2,11.4,8.9,.051],3,34,(i%6)//3)
  hair.finish(F)
 def vestments(M,r,Q):
  # The trailing shoulder cloth is doubled, with woven bands visible on both sides.
@@ -88,7 +121,27 @@ def vestments(M,r,Q):
    y=U[i]
    wd=.028+.039*sin(pi*y)**.56+.064*y*y
    pleat=.007*sin(9.3*x+y*3.)+.003*cos(16*x+6*y)+.006*y*sin(7.2*x-1.31*y)
-   return track[i]+wd*x*width[i]+dia[i]*pleat+[.0,.039*sin(3*x)*y**5,.0]
+   pt=track[i]+wd*x*width[i]+dia[i]*pleat+[.0,.039*sin(3*x)*y**5,.0]
+   # Roll the outside edge down the slope of the shoulder. The lining
+   # passes under the necklace and opens again in the trailing folds.
+   crown=np.exp(-((i-29.)/9.5)**4)
+   back=ease((i-29.)/8.)
+   outside=.5-.5*x
+   pt[0]+=.017*outside*crown
+   pt[1]-=crown*(.046*outside+.003*sin(outside*pi)-.026*back*(1.-outside))
+   pt[1]+=.0045*crown
+   pt[2]-=.019*crown*back*(1.-outside)
+   # Gather the inner selvedge to keep the two seed necklaces in the open.
+   inner=(1.-outside)**1.28
+   gather=ease((i-12.)/12.)*(1.-ease((i-32.)/10.))
+   pt[0]-=.056*inner*gather
+   pt[1]-=.039*inner*ease((i-18.)/9.)*(1.-ease((i-30.)/13.))
+   pt[2]-=.012*inner*gather*(1.-ease((i-25.)/5.))
+   # Clear the raised shoulder when the mace swings back, keeping the
+   # lower pleats on top of the cloth at the deepest point of the gather.
+   pt[1]+=.0105*np.exp(-((i-31.)/4.7)**4)
+   pt[2]-=.024*np.exp(-((i-39.)/4.)**2)*ease((x+.681)/1.043)
+   return pt
   surface=np.array([[fabric(i,x) for x in np.linspace(-1,1,36)]for i in range(len(U))])
   open_sheet(g,silk,surface)
   for x in [-.991,-.937,-.816,.816,.937,.991]:
@@ -120,39 +173,44 @@ def vestments(M,r,Q):
      g.oval(stone,pos+n*.008,.0047,9,6)
   g.finish(M.attach('calf_'+side),'Sun anklets')
 def poise(rig,t):
+ from pavana import settle_girdle,open_palm,elbow_folds
+ from kushti import hilt
  a=t*pi/2.6
  lift=.5-.5*cos(a)
  stance(rig,'Ravana',t)
  rig.worldturn('spine_03',euler(-2.71+1.4*sin(a),10.7-16.3*lift,-2.3))
  rig.worldturn('Head',euler(1.16-4.3*lift,-13.2+20.6*lift,1.28*cos(a)))
- target=np.array([-.427+.028*lift,1.046+.118*lift,.227+.106*lift])
- gripq=mul(euler(6.7+6.*lift,-21.+16.8*lift,14.-6.3*lift),R_GRIP)
- rig.arm('r',target-rotate(gripq,[-.0893,-.0386,-.00625]),[-.581,1.016,-.036])
+ settle_girdle(rig,.038)
+ target=np.array([-.409+.016*lift,1.109+.062*lift,.247+.091*lift])
+ gripq=mul(euler(21.4-5.2*lift,-18.+8.8*lift,13.-5.3*lift),R_GRIP)
+ rig.arm('r',target-rotate(gripq,hilt(rig.M)),[-.511,1.016,-.084])
  rig.orient('hand_r',mul(gripq,rig.rest['hand_r'][1]))
  grip(rig,'r',.933)
- p=np.array([.385-.209*lift,1.013+.277*lift,.223+.117*lift])
+ p=np.array([.342-.171*lift,.995+.286*lift,.178+.136*lift])
  # Anchor the last part of the reach in the moving sternum frame.
  weight=ease((lift-.462)/.431)
  origin,rot=rig.global_pose('spine_03')
  offset=mul(rot,inverse(rig.rest['spine_03'][1]))
- wrist=np.array([.193,1.312,.247+.0087*ease((lift-.863)/.103)])
+ wrist=np.array([.193,1.317,.2305])
  seat=origin+rotate(offset,wrist-rig.rest['spine_03'][0])
  p=p*(1.-weight)+seat*weight
  # A curved path clears both bead strings between the keyed poses.
  arc=.119*np.exp(-((lift-.636)/.184)**2)*(1.-ease((lift-.77)/.131))
  p+=rotate(offset,[.0,.006,1.])*arc
- rig.arm('l',p,[.572,1.019,-.016])
- angle=blend(euler(14.,31.,-63.),mul(euler(.0,-9.,143.),euler(95.,0.,0.)),lift)
- flat=mul(offset,mul(euler(0.,1.,151.8),euler(93.1,.0,.0)))
- angle=blend(angle,flat,ease((lift-.328)/.512))
+ rig.arm('l',p,[.456+.042*lift,1.017,-.091+.347*weight])
+ angle=open_palm(rig,[.085+.57*lift,.4+.45*lift,1.-1.111*lift])
+ flat=mul(offset,mul(euler(0.,10.,155.),euler(93.1,.0,.0)))
+ angle=blend(angle,flat,ease((lift-.62)/.248))
  q=mul(angle,rig.rest['hand_l'][1])
  rig.orient('hand_l',q)
- grip(rig,'l',(1.172-1.093*lift)*(1.-.84*weight))
+ grip(rig,'l',(.461-.381*lift)*(1.-.84*weight))
  # Relax the thumb out of the armpit and fan the fingertips across the heart.
  for key,d in zip(['index','middle','ring','pinky'],[-.61,-.2,.5,1.]):
-  rig.turn(key+'_01_l',euler(lift*d*1.157,-lift*d*3.78,0.))
+  rig.turn(key+'_01_l',euler(d*(1.157+4.9*(1.-lift)),-lift*d*3.78,0.))
+  rig.turn(key+'_02_l',euler(5.7*d*(1.-lift),0.,0.))
  rig.turn('thumb_01_l',euler(9.8*lift,13.2*lift,5.2*lift))
  rig.turn('thumb_02_l',euler(-3.3*lift,6.1*lift,-.413*lift))
  center=rig.global_pose('hand_l')[0]
  for k,goal in enumerate([[.051,-.021,.051],[.079,-.026,.07],[.105,-.031,.079]]):
   rig.align('thumb_0'+str(k+1)+'_l','thumb_0'+str(k+2)+('_leaf' if k==2 else '')+'_l',center+rotate(angle,goal),weight)
+ elbow_folds(rig)

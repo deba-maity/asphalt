@@ -152,9 +152,9 @@ def armament(M,r,key):
   g.oval(wood,[0,top+.04,0],[.017,.04,.017])
  g.finish(shaft,key+' inlaid')
 
-def perform(M,r,role):
+def perform(M,r,role,sample_count=17):
  source=json.loads(read(fit/(role+'.json')))
- times=np.linspace(0,5.2,17)
+ times=np.linspace(0,5.2,sample_count)
  rig=Skeleton(M);key=tool_for(r) if r['kind']=='person' else ('Mace' if r['gear'] in ['Wind','Strike','Ox','Lion'] else '')
  if r['name']=='Jambavan':key='Staff'
  from wares import ware,equipment,carry
@@ -167,7 +167,14 @@ def perform(M,r,role):
  for i,t in enumerate(times):
   rig.rot=rig.orig.copy();rig.lengths=rig.original_lengths.copy()
   for k,v in source.items():
-   if k in rig.rot:rig.rot[k]=norm(np.array(v[i]))
+   if k not in rig.rot:continue
+   if len(v)==sample_count:
+    rig.rot[k]=norm(np.array(v[i]))
+   else:
+    # Interpolate the reference performance before the prop and contact solves.
+    cursor=(len(v)-1)*i/(sample_count-1)
+    start=int(cursor)
+    rig.rot[k]=blend(np.asarray(v[start]),np.asarray(v[min(start+1,len(v)-1)]),cursor-start)
   a=t*pi/2.6;act=sin(a)**2
   rig.orient("Head",mul(euler(-.5+1.84*sin(a)+r['mood']*2.4,side*(3.56+5.6*sin(a)),side*(.4+1.887*act)),rig.rest['Head'][1]))
   if r['kind']=='ape':

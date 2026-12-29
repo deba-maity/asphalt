@@ -97,7 +97,9 @@ def folds(M,cloth):
  c['attributes']['TEXCOORD_0']=M.put(uv)
  return joints(M,c,j,w)
 
-def hilt(M):return np.array([-.0715,-.0309,-.005])*M.fist
+def hilt(M):
+ if getattr(M,'is_vayu',False):return np.array([-.087,-.0545,-.006245])
+ return np.array([-.0715,-.0309,-.005])*M.fist
 def tighten(rig):
  from action import rotate,inverse,mul,R_GRIP,grip
  from math import acos,atan2
@@ -116,10 +118,16 @@ def tighten(rig):
    length=np.linalg.norm(rig.lengths[end])
    dist=np.hypot(x,z)
    radius=.0342-.001*j-.00061*i
+   if getattr(M,'is_vayu',False):
+    # Clear the solid shaft while pressing into the leather wrapping.
+    radius=(.0447,.0395,.03725)[j]-(.00083 if i==3 else .00061)*i
    theta=atan2(z,x)-acos(np.clip((dist*dist+radius*radius-length**2)/(2.*dist*radius),-1.,1.))
    goal=centre+rotate(axis,[radius*cos(theta),y,radius*sin(theta)])
    rig.align(segment,end,goal)
- for k,point in enumerate([[.019,.044,-.046],[.031,.022,-.023],[.034,.004,.008]]):
+ thumb=[[.019,.044,-.046],[.031,.022,-.023],[.034,.004,.008]]
+ if getattr(M,'is_vayu',False):
+  thumb=[[.018,.043,-.051],[.036,.023,-.026],[.038,.002,.006]]
+ for k,point in enumerate(thumb):
   rig.align('thumb_0'+str(k+1)+'_r','thumb_0'+str(k+2)+('_leaf' if k==2 else '')+'_r',centre+rotate(axis,point))
 
 def armband(Q,d,upper,centre,length):

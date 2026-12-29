@@ -22,12 +22,16 @@ def joints(M,pr,j,w):
  order=add(M.j['accessors'],dict(bufferView=M.block(j.astype('<u2').tobytes()),componentType=5123,count=len(j),type='VEC4'))
  pr['attributes'].update(JOINTS_0=order,WEIGHTS_0=M.put(w))
  return pr
-def refine(arr,tri,limit):
+def refine(arr,tri,limit,distal=False):
  # Shared-edge bisection only on the upper torso and arms.
  q,ref,uv,j,w=arr
  edges,key=np.unique(np.sort(tri[:,[[0,1],[1,2],[2,0]]],axis=2).reshape(-1,2),axis=0,return_inverse=True)
  x,y=edges.T
- select=(np.linalg.norm(q[x]-q[y],axis=1)>limit)&((np.maximum(q[x,1],q[y,1])>1.021)|(np.minimum(q[x,1],q[y,1])<.492))&(abs(q[x,0])<.707)
+ length=np.linalg.norm(q[x]-q[y],axis=1)
+ if distal:
+  select=(length>limit)&(np.maximum(abs(q[x,0]),abs(q[y,0]))>.686)
+ else:
+  select=(length>limit)&((np.maximum(q[x,1],q[y,1])>1.021)|(np.minimum(q[x,1],q[y,1])<.492))&(abs(q[x,0])<.707)
  table=np.full(len(edges),-1)
  table[select]=len(q)+np.arange(select.sum())
  ab,bc,ca=table[key.reshape(-1,3)].T
@@ -69,6 +73,9 @@ def anatomy(M,strength=1.):
  tri=source.arr(p['indices']).reshape(-1,3)
  arr=[q.astype(float),ref,uv,j,w]
  for l in ([.024,.012,.008] if strength==1. else [.025,.013]):arr,tri=refine(arr,tri,l)
+ if getattr(M,'is_vayu',False):
+  for limit in (.012,.006,.0039):
+   arr,tri=refine(arr,tri,limit,distal=True)
  q,ref,uv,j,w=arr
  x,y,z=(q*1000.).T
  u=abs(x)
@@ -110,15 +117,29 @@ def anatomy(M,strength=1.):
  if strength==1.:
   from tailcoat import lower
   q=lower(q,tri)
+ if getattr(M,'is_vayu',False):
+  from pavana import musculature,plant_soles
+  q=plant_soles(musculature(q))
  mat=M.material('Wind | skin',[.648,.571,.517],0,.617,a/'road-rama-complexion.webp')
+ tone=tone[:,None]*np.array([.918,.909,.897])
+ if getattr(M,'is_vayu',False):
+  from pavana import muscle_tone
+  tone*=muscle_tone(q)
+  M.j['materials'][mat]['pbrMetallicRoughness']['roughnessFactor']=.667
  M.j['materials'][mat]['normalTexture']=dict(index=M.texture(a/'road-rama-complexion-normal.webp'),scale=.203)
- pr=M.primitive(q,smooth(q,tri,ref),tri,mat,tone[:,None]*np.array([.918,.909,.897]))
+ pr=M.primitive(q,smooth(q,tri,ref),tri,mat,tone)
  pr['attributes']['TEXCOORD_0']=M.put(uv)
  joints(M,pr,j,w)
  from myology import olecranon
  olecranon(M,pr)
+ if getattr(M,'is_vayu',False):
+  from pavana import shoulder_weights
+  shoulder_weights(M,pr)
  from kushti import hands
  hands(M,pr,.107+.142*strength)
+ if getattr(M,'is_vayu',False):
+  from pavana import hand_surface
+  hand_surface(M,pr)
  return pr,q
 
 def tail(M,part):
@@ -202,6 +223,8 @@ def portrait(M,r):
    eye['roughnessFactor']=.27
  from seam import seal
  seal(M,mesh)
+ from resolve import forehead
+ forehead(M,mesh)
  crown(M,frame,M.arr(mesh['primitives'][0]['attributes']['POSITION']))
 def palette(M):
  return [M.material(label,tint(hex),metal,rough)for label,hex,metal,rough in [
@@ -209,15 +232,9 @@ def palette(M):
 def crown(M,frame,Q):
  gold,sun,old,ruby,jade,pearl,jet,sable,copper,clay,red,seed=M.metal
  g=Metalwork(M)
- g.oval(jet,[0,.107,-.014],[.096,.093,.104],42,24)
+ g.oval(jet,[0,.107,-.014],[.089,.093,.099],42,24)
  from maruti import locks
  locks(M,frame,Q)
- # The visible stripe of hair follows the angle of the jaw.
- def depth(x,y,z0=.0):
-  u,v,w=Q.T
-  near=(np.abs(u-x)<.0055)&(np.abs(v-y)<.0055)
-  if not near.any():return z0
-  return max(z0,np.max(w[near]-np.hypot(u[near]-x,v[near]-y)*.46))
  for s in [-1,1]:
   # Kundala with a central drop.
   loop=np.array([[s*(.094+.004*cos(a)),.033+.018*cos(a),.018+.016*sin(a)] for a in np.linspace(0,2*pi,33)])
@@ -231,12 +248,6 @@ def crown(M,frame,Q):
   for i in range(3):
    g.oval(gold,[s*(.091+.0027*(i-1)),.009-.0031*i,.018],.00281,9,6)
   g.oval(ruby,[s*.091,.0011,.018],[.00381,.0063,.00381],14,9)
- # Narrow U on the forehead, joined at the bridge. Rises underneath the crown.
- v=np.linspace(-1,1,23)
- tilak=[[.0148*t,.108+.042*t**2,depth(.0148*t,.108+.042*t**2,.116)+.00156]for t in v]
- g.wire(clay,tilak,.00278+.00046*np.abs(v),9)
- g.wire(red,[[0,y,depth(0,y,.12)+.0021] for y in np.linspace(.113,.143,12)],.0028,9)
- g.oval(red,[0,.114,.127],.0035)
  # Raised filigree with a sunburst and a three-leaf crest.
  def rim(t,level=.0,bloat=0.):
   return np.array([(.099+bloat)*sin(t),.126+level+.020*cos(t)-.015*abs(sin(t)),.003+(.131+bloat)*cos(t)])
@@ -285,7 +296,9 @@ def wind(r):
  costume(M,q)
  from maruti import vestments
  vestments(M,r,q)
- perform(M,dict(r,mood=.15),'RestRama')
+ from pavana import nail_beds
+ nail_beds(M)
+ perform(M,dict(r,mood=.15),'RestRama',sample_count=81)
  from resolve import performance
  performance(M)
  tail_pose(M)
@@ -330,13 +343,16 @@ def costume(M,Q,who="Hanuman",muscle=1.):
    if who!='Hanuman':
     from kushti import armband
     coord=armband(Q,d,shoulder,center-offset,length*.5)
+   else:
+    from pavana import arm_section
+    coord=arm_section(M,d,shoulder,center-offset+(.004 if shoulder else -.0008),length*(.381 if shoulder else .426))
    ring=lambda h,b=0.:[coord(t,h,b)for t in np.linspace(0,2*pi,48)]
    if who=='Hanuman' and not shoulder:
     for h in [-1.,1.]:
      for t in [.0,.004,-.004,-.008,-.011]:
       g.wire(old if t>-.006 else seed,ring(h,t),.0036,8)
-    for i in range(9):
-     g.wire(seed,ring(.975+.048*i,-.006-i*.00041),.0039,7)
+    for i in range(3):
+     g.wire(seed,ring(.983+.022*i,-.003-i*.00164),.0029,7)
    for h in np.linspace(-1.,1.,10 if shoulder else 15):
     g.wire(old if shoulder else seed,ring(h),.005,7)
    for h in [-1.,-.77,.77,1.]:

@@ -1,0 +1,435 @@
+"""Shoulder girdle, arm sections and wrist alignment for the vanara studies."""
+from math import atan2
+
+import numpy as np
+from action import mul, norm, quat, rotate, rotation
+
+
+def ease(x, a, b):
+    t = np.clip((x - a) / (b - a), 0., 1.)
+    return t*t*(3.-2.*t)
+
+
+def bell(x, centre, width):
+    return np.exp(-((x-centre)/width)**2)
+
+
+def musculature(q, strength=1.):
+    """Keep the deltoid attached to the clavicle, with a narrower insertion.
+
+    The T pose runs down X, with the flexor surface toward positive Z.
+    Preserve the seam at the base of the neck and both palm sockets.
+    """
+    x, y, z = (q * 1000.).T
+    u = abs(x)
+    v = y-1445.
+    w = z+10.
+    front = ease(w, -18, 88)
+    rear = ease(-w, -8, 92)
+    cuff = ease(u, 182, 267) * ease(y, 1269, 1346)
+    cap = bell(u, 282, 72)
+    triceps = bell(u, 388, 68)
+    elbow = bell(u, 493, 44)
+    flexors = bell(u, 571, 68)
+    wrist = bell(u, 686, 51) * (1-ease(u, 685, 731))
+    # The latissimus should carry down to the top of the belt. Avoid
+    # extending the sternum into the bead strings or the palm over them.
+    flank = ease(y, 976, 1094) * (1.-ease(y, 1230, 1397)) * (1.-ease(u, 186, 228))
+    oblique = bell(u, 142, 46) * bell(y, 1220, 106)
+    d = np.stack((
+        x * (.108 * flank + .017 * oblique),
+        v * cuff * (-.157 * cap - .093 * triceps + .046 * elbow - .038 * flexors + .109 * wrist),
+        w * cuff * (-.175 * cap - .177 * triceps + .073 * elbow - .025 * flexors + .081 * wrist)
+        + w * .043 * flank * (1. - front * .68)
+    ), axis=1)
+    # The posterior deltoid sat higher than the sloping trapezius. Soften
+    # the valley between them and break the circular silhouette at the biceps.
+    top = ease(y, 1433, 1517)
+    d[:, 1] += (4.1 * bell(u, 199, 48) - 2.8 * bell(u, 318, 76)) * top
+    d[:, 1] += cuff * ((5.1 * front - 2.2) * triceps - 3.8 * flexors * rear)
+    d[:, 2] += cuff * (8.2 * bell(u, 315, 58) * rear + 6. * triceps * rear)
+    d[:, 2] -= 3.7 * bell(u, 210 + .25 * v, 36) * front * bell(v, -17, 62)
+    d[:, 2] += 2.6 * bell(u, 178 + .27 * v, 26) * front * bell(v, -13, 67)
+    d[:, 2] += 5.6 * bell(u, 217 + .07*v, 29) * front * bell(v,53.,32.)
+    # Bring out the extensor ridge and blend it out before the wrist crease.
+    d[:, 2] += 3.7 * flexors * bell(v, 13, 23) * front
+    d[:, 2] -= 16.1 * bell(u, 511, 22) * bell(v, 17, 51) * rear
+    d[:, 2] += (6.3 * bell(u, 469, 27) + 10.7 * bell(u, 554, 28)) * rear * bell(v, 9, 64)
+    d[:, 1] -= 4.6 * bell(u, 485, 22) * ease(v, 7, 51)
+    d[:, 1] += 2.7 * bell(u, 520, 19) * ease(v, 12, 55)
+    # The broad cap narrows into the deltoid tuberosity between the two
+    # heads of the upper arm. Keep this plane continuous into the chest.
+    crease = bell(u, 306.+.45*v, 31.) * bell(v, -7., 72.)
+    d[:, 2] -= 4.6*crease*front
+    d[:, 2] += 5.5*bell(u, 259.+.37*v, 34.)*bell(v, 11., 57.)*front
+    d[:, 1] += 1.9*bell(u, 271., 39.)*top*front
+    # The cap fans into the upper third of the humerus, with the lateral
+    # triceps behind and a long narrow division above the elbow.
+    ridge = bell(u, 324.+.37*v, 52.)*bell(w, 45., 33.)
+    split = bell(u, 371.+.22*v, 49.)*bell(w, 37., 14.)
+    septum = bell(u, 441., 44.)*bell(w, 2.+.31*(u-421.), 17.)
+    d[:,1] += (5.8*ridge-3.6*split-4.1*septum)*ease(v,7.,56.)
+    d[:,1] -= 4.2*bell(u,276.,48.)*ease(v,35.,83.)
+    d[:,2] += front*(4.4*bell(u,424.,46.)*bell(v,23.,24.)-2.8*bell(u,449.,31.)*bell(v,-2.,8.))
+    # Carry the long back muscles down into the belt. The lateral wall
+    # needs depth as well as width, particularly in the rear three-quarter.
+    lower = bell(y,1186.,157.) * (1.-ease(u,119.,223.)) * ease(y,978.,1061.)
+    back = 1.-ease(z,-27.,81.)
+    d[:, 2] -= lower * back * (19.1 + 6.2*bell(u,51.,32.))
+    d[:, 2] -= 7.6 * bell(y,1330.,117.) * bell(u,84.,51.) * back
+    # Shallow tendinous intersections above the sash.
+    abs_zone = bell(u,49.,53.)*front
+    for level in (1145.,1204.,1263.,1323.):
+        d[:,2] -= 2.6 * abs_zone * bell(y,level-.085*u,8.3)
+        d[:,2] += 2.4 * abs_zone * bell(y,level+25.-.085*u,20.)
+    d[:,2] -= 2.4 * bell(u,98.+.077*(y-1193.),7.) * front * bell(y,1225.,87.)
+    return q + d * (.001 * strength)
+
+
+def muscle_tone(q):
+    """Restrained skin colour at insertions, vessels and flexion creases."""
+    x,y,z = (q*1000.).T
+    u = abs(x)
+    v = y-1445.
+    w = z+10.
+    front = ease(w,0.,72.)
+    top = ease(v,0.,52.)
+    arm = ease(u,191.,251.)*ease(y,1287.,1350.)
+    pit = bell(u,235.,61.) * bell(v,-76.,33.)
+    elbow = bell(u,516.,35.)*bell(w,-63.,32.)
+    flex = bell(u,500.+.17*v,12.)*front
+    groove = bell(u,371.+.22*v,49.)*bell(w,37.,14.)
+    septum = bell(u,438.,42.)*bell(w,2.+.31*(u-421.),17.)
+    insertion = bell(u,309.+.45*v,16.)*bell(v,5.,72.)*front
+    shadow = arm * (.16*pit + .08*flex + .087*insertion + top*(.08*groove+.095*septum))
+    highlight = arm * (.041*bell(u,324.+.37*v,52.)*bell(w,45.,33.)*top
+                       + .038*bell(u,428.,39.)*bell(v,23.,24.)*front)
+    warm = .16*arm*elbow
+    return np.column_stack([1.+highlight-shadow-warm*factor for factor in (.34,.88,1.)])
+
+
+def plant_soles(q):
+    """Settle the ball and toe pads while keeping the arch and ankle axes."""
+    x,y,z = (q*1000.).T
+    toes = ease(z,134.,168.)
+    ball = ease(z,-11.,69.)*(1.-ease(z,198.,244.))
+    metatarsal = np.where(x>0.,9.84,3.99)
+    lower = ball*((1.-toes)*metatarsal + toes*np.where(x>0.,5.1,1.97))
+    heel = 2.91*(x<0.)*(1.-ease(z,-41.,-1.))
+    q[:,1] += (heel-lower)*(1.-ease(y,76.,149.))*.001
+    return q
+
+
+def shoulder_weights(M, pr):
+    """Diffuse the armpit blend over the welded triangle fan at UV islands."""
+    a = pr['attributes']
+    p = M.arr(a['POSITION'])
+    faces = M.arr(pr['indices']).reshape(-1,3)
+    x, y, z = p.T
+    mask = ease(abs(x),.119,.181) * (1.-ease(abs(x),.315,.377))
+    mask *= ease(y,1.233,1.312) * (1.-ease(y,1.519,1.573))
+    sub = faces[(mask[faces] > .0001).any(axis=1)]
+    ids, rev = np.unique(sub, return_inverse=True)
+    _, which, welded = np.unique(np.rint(1e5*p[ids]), axis=0, return_index=True, return_inverse=True)
+    welded = welded.ravel()
+    index = ids[which]
+    tri = welded[rev.reshape(-1,3)]
+    pairs = np.concatenate((tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]))
+    target, src = np.unique(np.r_[pairs,pairs[:,::-1]],axis=0).T
+    count = np.maximum(1.,np.bincount(target,minlength=len(index)))
+    J = M.arr(a['JOINTS_0'])
+    W = M.arr(a['WEIGHTS_0'])
+    ids_used, reduced = np.unique(J[index], return_inverse=True)
+    influences = np.zeros((len(index),len(ids_used)))
+    np.add.at(influences,(np.arange(len(index))[:,None],reduced.reshape(-1,4)),W[index])
+    for _ in range(22):
+        adjacent = np.stack([np.bincount(target,weights=c[src],minlength=len(index)) for c in influences.T],1)
+        influences += .59*mask[index,None]*(adjacent/count[:,None]-influences)
+    choice = np.argsort(-influences,axis=1)[:,:4]
+    top = np.take_along_axis(influences,choice,axis=1)
+    J[ids] = ids_used[choice][welded]
+    W[ids] = (top/top.sum(axis=1,keepdims=True))[welded]
+    M.set(a['JOINTS_0'],J)
+    M.set(a['WEIGHTS_0'],W)
+    # The compressed shoulder seam caught the key as a hard specular line.
+    # Preserve the forms while averaging the normal across its two UV islands.
+    source = M.arr(a['NORMAL'])
+    normals = source[index].copy()
+    softness = mask[index]*ease(p[index,1],1.343,1.45)
+    for _ in range(44):
+        adjacent = np.stack([np.bincount(target,weights=c[src],minlength=len(index)) for c in normals.T],1)
+        normals = norm(normals + .59*softness[:,None]*(adjacent/count[:,None]-normals))
+    source[ids] = normals[welded]
+    M.set(a['NORMAL'],source)
+
+
+def hand_surface(M, pr):
+    """Round the palm silhouette and bring out the extensor tendons in bind space."""
+    a = pr['attributes']
+    p, normal, colour = [M.arr(a[k]) for k in ('POSITION','NORMAL','COLOR_0')]
+    triangles = M.arr(pr['indices']).reshape(-1,3)
+    use = triangles[np.any(np.abs(p[triangles,0]) > .688, axis=1)]
+    ids, rev = np.unique(use, return_inverse=True)
+    _, first, map_to = np.unique(np.rint(p[ids]*1e5),axis=0,return_index=True,return_inverse=True)
+    map_to = map_to.ravel()
+    tri = map_to[rev.reshape(-1,3)]
+    pos = p[ids[first]].copy()
+    links = np.concatenate([tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]])
+    u,v = np.unique(np.concatenate((links,links[:,::-1])),axis=0).T
+    degree = np.maximum(1.,np.bincount(u,minlength=len(pos)))
+    extent = ease(np.abs(pos[:,0]),.688,.744)
+    for rate in (.58,.54,.46,-.27,.29):
+        average = np.stack([np.bincount(u,weights=c[v],minlength=len(pos)) for c in pos.T],1)/degree[:,None]
+        pos += (rate*extent)[:,None]*(average-pos)
+    x,y,z = (pos*1000.).T
+    x = abs(x)
+    dorsal = ease(y,1436,1453)
+    warm = np.zeros_like(x)
+    white = np.zeros_like(x)
+    for root,mid,end,depth,slant in [(827,857,883,19,-.015),(824,860,888,-4,-.03),
+                                       (819,852,879,-28,-.01),(808,838,863,-48,-.044)]:
+        lateral = z-depth-slant*(x-root)
+        tendon = lateral+(depth+10.)*.0034*np.maximum(0.,root-x)
+        cable = bell(tendon,0.,4.3) * bell(x,764,51) * dorsal
+        head = bell(lateral,0.,9.) * bell(x,root-5.,10.)
+        joint = bell(lateral,0.,10.) * (bell(x,mid,5.9)+.65*bell(x,end,4.7))
+        fold = bell(lateral,0.,9.) * (bell(x,mid-2.,2.1)+.84*bell(x,end,2.01))
+        pos[:,1] += .001*(1.1*cable+(2.25*head+1.36*joint-.55*fold)*dorsal)
+        warm += (.098*head+.11*joint+.165*fold)*dorsal
+        white += .031*cable
+    p[ids] = pos[map_to]
+    tint = np.stack([white-.44*warm,white-.81*warm,white-warm],1)
+    colour[ids,:3] *= 1.+tint[map_to]
+    from vayu import smooth
+    surface = smooth(p, triangles, normal)
+    normal[ids] = norm(normal[ids]+extent[map_to,None]*.78*(surface[ids]-normal[ids]))
+    M.set(a['POSITION'],p)
+    M.set(a['NORMAL'],normal)
+    M.set(a['COLOR_0'],colour)
+
+
+def elbow_folds(rig):
+    """Clear the inside crease and preserve the olecranon on flexion."""
+    for side in ('l', 'r'):
+        shoulder, elbow, wrist = [rig.global_pose(n+'_'+side)[0] for n in ('upperarm','lowerarm','hand')]
+        upper = norm(elbow-shoulder)
+        fore = norm(wrist-elbow)
+        angle = np.dot(upper,fore)
+        amount = .0145 * ease(1.-angle, .42, 1.48)
+        rig.shift('Bend_lowerarm_'+side,norm(upper-fore)*amount)
+
+
+def arm_section(M, sign, upper, centre, half, steps=72):
+    """Fit a chased cuff to the actual limb, retaining its asymmetric cross section."""
+    pr = M.j['meshes'][0]['primitives'][0]
+    p = M.arr(pr['attributes']['POSITION'])
+    mesh = M.arr(pr['indices']).reshape(-1, 3)
+    sk = M.j['skins'][0]
+    joint = M.nameid(('upperarm_' if upper else 'lowerarm_') + ('l' if sign > 0 else 'r'))
+    base = np.linalg.inv(M.arr(sk['inverseBindMatrices'])[sk['joints'].index(joint)].reshape(4,4).T)
+    p -= base[:3,3]
+    x = p[:,0] * sign
+    keep = (abs(x-centre) < half+.053) & (abs(p[:,1]) < .156)
+    mesh = mesh[keep[mesh].all(axis=1)]
+    start, end = np.stack([mesh, np.roll(mesh, -1, axis=1)]).reshape(2,-1)
+    t = np.arange(steps)*2*np.pi/steps
+    offset = np.array([.007, -.002] if upper else [0., .001])
+    dx, dy = np.cos(t)[:,None], np.sin(t)[:,None]
+    sections = []
+    for h in np.linspace(-1.,1.,13):
+        plane = centre + h*half
+        cut = (x[start] >= plane) != (x[end] >= plane)
+        a,b = start[cut],end[cut]
+        fraction = ((plane-x[a])/(x[b]-x[a]))[:,None]
+        pts = (p[a,1:] + fraction * (p[b,1:]-p[a,1:])).reshape(-1, 2, 2)-offset
+        orig, endpt = pts.transpose(1,0,2)
+        px,py = orig.T
+        vx,vy = (endpt-orig).T
+        cross = dx*vy-dy*vx
+        with np.errstate(invalid='ignore', divide='ignore'):
+            distance = (px*vy-py*vx)/cross
+            weight = (px*dy-py*dx)/cross
+        r = np.max(np.where((weight>=-.00001)&(weight<=1.00001),distance,0), axis=1)
+        if np.min(r) < .016 or np.max(r) > .17:
+            raise ValueError('Missing limb section', sign, upper, h, r.min(), r.max())
+        for _ in range(3):
+            r = .5*r + .25*(np.roll(r,1)+np.roll(r,-1))
+        sections.append(r + .0009)
+    values = np.asarray(sections)
+    def coord(t,h,pad=0.):
+        v = np.clip((h+1.)*6,0,12)
+        a = min(int(v), 11)
+        u = (t*steps/(2*np.pi)) % steps
+        b = int(u) % steps
+        j = (b+1)%steps
+        f = u-int(u)
+        radius = ((a+1-v)*((1-f)*values[a,b]+f*values[a,j])+
+                  (v-a)*((1-f)*values[a+1,b]+f*values[a+1,j]))
+        y,z = offset + (radius+pad)*np.array([np.cos(t),np.sin(t)])
+        return np.array([sign*(centre+h*half),y,z])
+    return coord
+
+
+def settle_girdle(rig, inset, drop=.002):
+    """Move the whole shoulder including twist helpers before the arm solve."""
+    neck = rig.global_pose('neck_01')[0]
+    for side in ('l','r'):
+        toward = neck-rig.global_pose('upperarm_'+side)[0]
+        toward[1] = 0
+        rig.shift('clavicle_'+side, norm(toward)*inset-[0.,drop,0.])
+
+
+def open_palm(rig, thumb_direction):
+    """Build the palm plane from the forearm and the intended radial edge."""
+    wrist = rig.global_pose('hand_l')[0]
+    axis = norm(wrist-rig.global_pose('lowerarm_l')[0])
+    thumb = norm(np.cross(axis,np.cross(thumb_direction,axis)))
+    q = rotation([1.,0.,0.], axis)
+    radial = rotate(q, [0.,0.,1.])
+    angle = atan2(np.dot(np.cross(radial, thumb), axis), np.dot(radial, thumb))
+    return mul(quat(axis,angle),q)
+
+
+def lay_cord(M, design):
+    """Fit the thread to the torso in the bind pose and transfer skin weights.
+
+    Project from the spine to the outer triangles. The upper turn runs over
+    the left clavicle, then the back length returns beneath the right arm.
+    """
+    prim = M.j['meshes'][0]['primitives'][0]
+    attrs = prim['attributes']
+    p = M.arr(attrs['POSITION'])
+    f = M.arr(prim['indices']).reshape(-1,3)
+    use = (abs(p[:,0])<.224)&(p[:,1]>1.)&(p[:,1]<1.63)
+    f = f[use[f].all(1)]
+    a,b,c = p[f].transpose(1,0,2)
+    mid = (a+b+c)/3.
+    v,w = b-a,c-a
+    joints = M.arr(attrs['JOINTS_0'])
+    weights = M.arr(attrs['WEIGHTS_0'])
+    count = len(M.j['skins'][0]['joints'])
+    influences = np.zeros((len(design),count))
+    fit = design.copy()
+    for i,point in enumerate(design):
+        x,y,z = point
+        turn = ease(y,1.421,1.516) * ease(x,.065,.115)
+        centre = np.array([turn*x,y-(y-1.442)*turn,.06*(1.-ease(y,1.25,1.469))])
+        axis = norm(point-centre)
+        rel = mid-centre
+        along = rel@axis
+        near = np.flatnonzero((along>.025)&(np.einsum('ij,ij->i',rel,rel)-along*along<.00059))
+        h = np.cross(axis,w[near])
+        t = centre-a[near]
+        k = np.cross(t,v[near])
+        with np.errstate(divide='ignore',invalid='ignore'):
+            denominator = np.sum(v[near]*h,axis=1)
+            u = np.sum(t*h,axis=1)/denominator
+            r = (k@axis)/denominator
+            d = np.sum(w[near]*k,axis=1)/denominator
+        hit = (u>=-1.e-5)&(r>=-1.e-5)&(u+r<=1.00001)&(d>0.)
+        if not np.any(hit):
+            raise ValueError('Missing cord contact at station',i,point)
+        pick = np.argmax(np.where(hit,d,-np.inf))
+        ring = f[near[pick]]
+        fac = np.maximum(0.,[1.-u[pick]-r[pick],u[pick],r[pick]])
+        np.add.at(influences[i],joints[ring],weights[ring]*fac[:,None])
+        fit[i] = centre+axis*(d[pick]+.0062)
+    # Smooth the yarn across grooves and avoid following the sternum cleft.
+    for _ in range(16):
+        fit = .5*fit+.25*(np.roll(fit,1,axis=0)+np.roll(fit,-1,axis=0))
+        influences = .5*influences+.25*(np.roll(influences,1,axis=0)+np.roll(influences,-1,axis=0))
+    ids = np.argsort(-influences,axis=1)[:,:4].astype('<u2')
+    blend = np.take_along_axis(influences,ids,axis=1)
+    blend /= blend.sum(axis=1,keepdims=True)
+    def bind(vertices,bones):
+        # Each station drives the entire cross section, including its trim.
+        station = np.concatenate([
+            np.linalg.norm(group[:,None]-fit[None],axis=2).argmin(axis=1)
+            for group in np.array_split(vertices,max(1,len(vertices)//256))
+        ])
+        return ids[station],blend[station]
+    return np.r_[fit,fit[:1]],bind
+
+
+def nail_beds(M, colour='a16953'):
+    """Lay the nail bed on the distal phalanx, sharing the surface weights."""
+    from vayu import tint, joints
+    body = M.j['meshes'][0]['primitives'][0]
+    attrs = body['attributes']
+    p = M.arr(attrs['POSITION'])
+    f = M.arr(body['indices']).reshape(-1,3)
+    f = f[(abs(p[f,0])>.739).all(1)]
+    sk = M.j['skins'][0]
+    names = {M.j['nodes'][j]['name']:i for i,j in enumerate(sk['joints'])}
+    bind = np.linalg.inv(M.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))
+    J,W = [M.arr(attrs[name]) for name in ('JOINTS_0','WEIGHTS_0')]
+    V,N,F,C,weights = [],[],[],[],[]
+    cols,rows = 11,13
+    grid = np.arange(cols*rows).reshape(rows,cols)[:-1,:-1].ravel()
+    tris = (grid[:,None]+[0,1,cols,1,cols+1,cols]).reshape(-1,3)
+    u,v = [t.ravel() for t in np.meshgrid(np.linspace(-1.,1.,cols),np.linspace(0.,1.,rows))]
+    for sign,side in ((1,'l'),(-1,'r')):
+        for name,half in [('thumb',.00715),('index',.00605),('middle',.00613),('ring',.00593),('pinky',.00492)]:
+            is_thumb = name=='thumb'
+            root = bind[names[name+'_03_'+side],:3,3]
+            end = bind[names[name+'_04_leaf_'+side],:3,3]
+            axis = norm(end-root)
+            length = np.linalg.norm(end-root)
+            top = np.array([0.,0.,1.] if is_thumb else [0.,1.,0.])
+            up = norm(top-axis*(axis@top))
+            across = norm(np.cross(axis,up))
+            # Oval shoulders at the cuticle and a slightly flatter free edge.
+            width = .882*half*u*(.81+.19*np.sin(v*np.pi)**.68)
+            run = length*(.33+.54*v+.078*u*u*(1.-1.87*v))
+            xy = np.column_stack((run,width))
+            near = (np.linalg.norm(p-(root+end)*.5,axis=1)<.031)
+            faces = f[near[f].all(1)]
+            local = (p-root)@np.array([axis,across,up]).T
+            a,b,c = local[faces].transpose(1,0,2)
+            d,e = b-a,c-a
+            det = d[:,0]*e[:,1]-d[:,1]*e[:,0]
+            rel = xy[:,None]-a[None,:,:2]
+            with np.errstate(divide='ignore',invalid='ignore'):
+                s = (rel[:,:,0]*e[:,1]-rel[:,:,1]*e[:,0])/det
+                t = (rel[:,:,1]*d[:,0]-rel[:,:,0]*d[:,1])/det
+            ok = (s>=-1.e-5)&(t>=-1.e-5)&(s+t<=1.00001)
+            h = np.where(ok,a[:,2]+s*d[:,2]+t*e[:,2],-np.inf)
+            index = np.arange(len(u))
+            pick = np.argmax(h,axis=1)
+            free = h[index,pick]
+            hit = np.isfinite(free)
+            if hit.mean()<.88:
+                raise ValueError('Incomplete nail bed',name,side,hit.mean())
+            relief = .00007+.00037*(1.-u*u)*np.sin(v*np.pi)**.72
+            vertex = (root + run[:,None]*axis + width[:,None]*across +
+                      (np.where(hit,free,0.)+relief)[:,None]*up)
+            # A skin-coloured proximal border and near-transparent ivory tip.
+            out = np.ones((len(u),3))
+            out -= (.14*u**4+.24*bell(v,0.,.127))[:,None]*[.78,.92,1.]
+            out += ease(v,.86,1.)[:,None]*[.084,.168,.179]
+            tri = tris[hit[tris].all(1)]
+            normals = np.zeros_like(vertex)
+            tang = vertex[tri[:,1:]]-vertex[tri[:,0:1]]
+            face = np.cross(tang[:,0],tang[:,1])
+            if (face@up).sum()<0.:
+                tri = tri[:,::-1]
+                face *= -1.
+            for col in tri.T:
+                np.add.at(normals,col,face)
+            used,inv = np.unique(tri,return_inverse=True)
+            F.append(inv.reshape(-1,3)+sum(map(len,V)))
+            V.append(vertex[used])
+            N.append(norm(normals[used]))
+            C.append(out[used])
+            selection = faces[pick[used]]
+            r,k = s[used,pick[used]],t[used,pick[used]]
+            mix = np.maximum(0.,np.stack([1.-r-k,r,k],1))
+            skin = np.zeros((len(used),len(names)))
+            np.add.at(skin,(np.arange(len(used))[:,None,None],J[selection]),W[selection]*mix[:,:,None])
+            weights.append(skin)
+    skin = np.vstack(weights)
+    idx = np.argsort(-skin,axis=1)[:,:4]
+    sw = np.take_along_axis(skin,idx,axis=1)
+    mat = M.material('Nail bed',tint(colour),0.,.669)
+    prim = M.primitive(np.vstack(V),np.vstack(N),np.vstack(F),mat,np.vstack(C)*.84)
+    M.j['meshes'][0]['primitives'].append(joints(M,prim,idx,sw/sw.sum(axis=1,keepdims=True)))
