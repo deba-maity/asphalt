@@ -35,11 +35,13 @@ def part(M,name,frame,at=(0,0,0),mirror=1,label=''):
  if not len(n):n=norm(p)
  if not len(c):c=np.ones((len(p),4))
  if name=='gaja':
-  # The low detail rider was embedded in the procession geometry.
+  # The old rider and simple blanket are embedded in the procession.
   assert len(p)==3480
-  idx=idx[((idx<2415)|(idx>=3344)).all(1)]
+  idx=idx[((idx<351)|(idx>=3344)).all(1)]
  if name=='gaja_head':
-  idx=idx[(idx<1635).all(1)]
+  # The original bead eye and its highlight sit behind the moving lids.
+  keep=(idx<1635)&~(((idx>=453)&(idx<565))|((idx>=1156)&(idx<1268)))
+  idx=idx[keep.all(1)]
  groups=np.round(c[:,3]*8.).astype(int)
  dye=np.sqrt(tint(M.rec['sash']))
  if M.rec['kind']=='horse':
@@ -61,6 +63,14 @@ def part(M,name,frame,at=(0,0,0),mirror=1,label=''):
   prim['attributes']['TEXCOORD_0']=M.put(np.column_stack([groups,np.zeros(len(groups))]))
   from refine import curved
   curved(M,prim,2,.795,.366)
+  if name in ('gaja_arm','gaja_calf'):
+   attrib=prim['attributes']
+   v=M.arr(attrib['POSITION'])
+   # Flatten the low rim of the pad and leave the nails clear of the slab.
+   pad=M.arr(attrib['TEXCOORD_0'])[:,0]>.5
+   u=(v[:,1]+.912).clip(0.,.065)
+   v[pad,1]=-.912+np.maximum(.0,v[pad,1]+.912-.011*(1.-u[pad]/.065)**2)
+   M.set(attrib['POSITION'],v)
  elif M.rec['kind']=='horse':
   mat=M.material('Ashva | '+name,[1.]*3,.02,.581)
   if name=='crest':

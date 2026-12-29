@@ -289,6 +289,10 @@ def pose(rig,r,t):
     focus=(1.29*look-.29)*yaw-1.73*w
     rig.worldturn('neck_01',euler(nod*.18,.28*focus,-1.6*look))
     rig.orient('Head',mul(euler(1.2+nod*look-1.7*w,focus,s*2.1*look+.86*w),rig.rest['Head'][1]))
+    if r.get('mounted'):
+        from saddle import sit
+        sit(rig,t)
+        return
     if name in WORKERS or name in DRUMS:return
     pole=[-.491,1.063,.012]
     if name in PLANTED:

@@ -6,8 +6,8 @@ def craft(r):
   from pasture import Zebu
   return Zebu(M,r).anatomy()
  if kind=='elephant':
-  from howdah import mount
-  M=mount(r)
+  from saddle import keeper
+  M=keeper(r)
  if kind in ('horse','elephant'):
   from beasts import domesticated
   return domesticated(M,r)

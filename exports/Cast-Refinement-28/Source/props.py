@@ -231,6 +231,9 @@ def perform(M,r,role,sample_count=17):
   from archers import equip,draw,plates,hinges
   flight=[]
   equip(M,r)
+ elif r.get('mounted'):
+  from saddle import grips
+  grips(M)
  elif key:armament(M,r,key)
  samples=[];origins=[];keys=set()
  side=(1 if r['var']%2 else -1)

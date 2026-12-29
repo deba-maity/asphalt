@@ -1,51 +1,5 @@
 """Seat the separate turbaned keeper at the base of the elephant's neck."""
 from joints import *
-def mount(r):
- M=Model(models/'Mahout.glb')
- M.motion=M.j['animations'][0]
- M.base=M.node('Body',None)
- M.rec=r
- M.j["scenes"][0].pop('extras',None)
- M.j['nodes'][M.nameid('Reins inlaid')].pop('mesh')
- rig=Skeleton(M)
- for d,s in [(1,'l'),(-1,'r')]:
-  hip=rig.global_pose('thigh_'+s)[0]
-  rig.align('thigh_'+s,'calf_'+s,hip+np.array([d*.341,-.136,.235]))
-  knee=rig.global_pose('calf_'+s)[0]
-  rig.align('calf_'+s,'foot_'+s,knee+np.array([d*.206,-.386,.109]))
-  ankle=rig.global_pose('foot_'+s)[0]
-  rig.align('foot_'+s,'ball_'+s,ankle+np.array([d*.027,-.031,.167]))
-  rig.arm(s,[d*.173,1.139,.362],[d*.411,1.081,.153])
-  rig.align('hand_'+s,'middle_01_'+s,np.array([d*.141,1.154,.446]))
- for digit in ['index','middle','ring','pinky']:
-  for j,amount in enumerate([41.,62.,51.]):
-   name=f'{digit}_0{j+1}_l'
-   rig.rot[name]=np.array(M.j['nodes'][M.nameid(name)].get('extras',{}).get('standing',rig.rot[name]))
-   rig.turn(name,euler(amount,0.,0.))
- names=['thigh','calf','foot','ball','upperarm','lowerarm','hand']
- hold=set(M.nameid(x+'_'+s) for x in names for s in ['l','r'])
- ts=np.linspace(0.,5.2,33)
- hold.update(M.nameid(f'{x}_0{j}_l') for j in [1,2,3] for x in ['index','middle','ring','pinky'])
- used=set()
- for ch in M.motion['channels']:
-  dest=ch['target']
-  i=dest['node']
-  if i not in hold or dest['path']!='rotation':continue
-  k=M.j['nodes'][i]['name']
-  used.add(i)
-  q=rig.rot[k]
-  M.j['nodes'][i]['rotation']=q.tolist()
-  a=M.motion['samplers'][ch['sampler']]
-  time=M.arr(a['input']).ravel()
-  weight=.013 if 'arm' in k else .0028
-  M.set(a['output'],np.stack([mul(q,quat([0.,0.,1.],weight*sin(t*2*pi/5.2)))for t in time]))
- for i in hold-used:
-  nd=M.j['nodes'][i];nd['rotation']=rig.rot[nd['name']].tolist()
- root=M.j['nodes'][M.nameid('KnightRig')]
- root['scale']=[.962,.967,.967]
- root['translation']=[0.,1.871,.701]
- # The mounted costume is self-contained even without the cast directory.
- return M
 
 def trunk(M,head,war):
  from refine import joint_data
@@ -56,7 +10,11 @@ def trunk(M,head,war):
   u=i/13.
   v=M.node("Proboscis %02d"%i,None,chain,translation=[.0,-.057,.726] if i==0 else [.0,-step,0.])
   joints.append(v);centers.append([0.,2.091-i*step,1.943])
-  swing(M,v,[2.71+u*.91,.467,1.19],.48+u*1.19,[3.14-(10.3 if war else 6.6)*u**1.69-(7.3 if war else 4.)*u**4,.0,.464-np.sin(u*7)*.893])
+  # Keep the inlet ahead of the front knee at the base. A separate wave
+  # reaches the tip later as the animal raises the loose end of its trunk.
+  bend=1.19-(12.8 if war else 4.9)*u**1.83-(9.7 if war else 3.83)*u**4
+  swing(M,v,[(2.42 if war else 2.02)+u*1.13,.467,.873],.48+u*1.19,
+        [bend,.0,.327-np.sin(u*7)*.793])
   chain=v
  B=np.tile(np.eye(4),(len(joints),1,1))
  B[:,3,:3]=-np.asarray(centers)
@@ -99,16 +57,10 @@ def dress(M,root,head,r,mats):
  from refine import joint_data
  gold0,gold,sun,ruby,leather,deep=mats
  war=r['name']=='WarElephant'
- g=Metalwork(M)
+ from saddle import reins
+ reins(M,root,head,mats)
  g2=Metalwork(M)
  for d in [-1,1]:
-  hand=np.array([d*.122,3.067,1.104 if d==1 else 1.111])
-  anchor=np.array([d*.488,2.307,1.676])
-  line=sample(np.array([hand+[.0,.064,-.016],hand,hand+[d*.029,-.106,.027],[d*.267,2.907,1.231],[d*.478,2.739,1.346],[d*.542,2.491,1.51],anchor]),np.linspace(0,1,49))
-  for i in range(3):
-   a=np.arange(49)*.987+2*pi*i/3
-   g.wire(leather if i!=0 else gold0,line+.0045*np.column_stack([np.sin(a),np.cos(a),np.cos(a)]),.0051,7)
-  g2.wire(gold,[anchor-[.0,2.148,1.217]+np.array([0,.057*sin(t),.057*cos(t)]) for t in np.linspace(0,2*pi,41)],.0081,9)
   # A gilt cheek guard follows the curvature from the temple down to the tusk.
   controls=np.array([[.011,.529,.602],[.151,.513,.657],[.243,.435,.711],[.296,.267,.76],[.317,.099,.781],[.262,-.093,.802],[.196,-.238,.832]])*[d,1,1]
   path=sample(controls,np.linspace(0.,1.,47))
@@ -116,18 +68,9 @@ def dress(M,root,head,r,mats):
   for j,c in enumerate(path[::2]):
    g2.oval(gold if j%3 else sun,c,.021,10,7)
    g2.oval(ruby if j%4==0 else gold,c+[.002*d,.002,.011],.014,9,6)
-  # The eye is inset behind two crescent lids.
-  c=np.array([.424*d,.069,.653])
-  prior=M.material('Kohl lid',tint('271b1b'),.08,.61)
-  iris=M.material('Black amber',tint('5c3220'),.087,.272)
-  glass=M.material('Eye',tint('10080c'),.046,.146)
-  white=M.material('Catchlight',tint('f9f1d4'),.15,.126)
-  g2.oval(iris,c,[.04,.034,.03],15,10)
-  g2.oval(glass,c+[d*.011,0,.01],.026,19,13)
-  g2.oval(white,c+[d*.023,.011,.029],.0053,10,6)
-  g2.wire(prior,[c+[d*.054*cos(t),.031*sin(t),.019-.024*cos(t)]for t in np.linspace(0.,pi,31)],.0073,8)
- g2.finish(head,'Bridle and sight')
- g.finish(root,'Plaited reins')
+ from gajamukha import eyes
+ eyes(M,head,war)
+ g2.finish(head,'Bridle')
 
 def fan(m,head,d,r):
  # A convex sweep on the leading edge and fine scallops on the lower edge.

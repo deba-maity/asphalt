@@ -187,7 +187,11 @@ def shots(r):
    view.update(yaw=[-9 if king else 14,28 if king else -34,-9 if king else 11][i],dist=([2.274,3.462,5.473]if king else [1.872,3.224,5.268])[i],y=([.101,-.074,1.086]if king else [.079,-.141,1.013])[i],x=.0,room='gate')
   if kind=='elephant':
    war=name=='WarElephant'
+   view.update(hally=.01178,pad_x=.437*r['w'],pad_z=.913*r['w']**.5,pad_rear=-.955*r['w']**.5,pad_radius=.231*r['w']**.5)
    view.update(room='court',hallx=-4.7,hallz=1.,turn=[28,34,38][i],center=[1.768,1.081,.152][i],yaw=[34 if not war else -32,-28 if not war else 29,48 if not war else -63][i],y=[2.159,2.831,2.306][i],lift=[.042,.182,.116][i],dist=[4.753,5.617,7.723][i],fov=[24.48,24.52,41.53][i],lamps=False,blur=[1.337,1.108,.522][i],continuous_light=True)
+   if i==0:view.update(lift=-.056,yaw=-37. if war else 31.,time=2.365 if war else 4.172,y=2.13,center=1.991,dist=4.32 if war else 4.14,exposure=1.11)
+   if i==1:view.update(lift=.146,dist=5.204 if war else 5.028,y=2.902,yaw=42. if war else -33.,time=.217 if war else 2.092)
+   if i==2:view.update(yaw=-31. if war else -34.,turn=91. if war else 45.,lift=.096 if war else .081,center=.287,time=3.32 if war else 1.561,blur=1.044)
   if kind=='bovine':
    calf=name=='Calf'
    view.update(room='gate',turn=[64,47,88][i],lamps=False,hallx=-.431,hallz=-.776,yaw=([26,-66,49] if calf else [29,-32,57])[i],dist=([2.46,4.026,4.251] if calf else [3.251,4.468,4.784])[i],fov=[17.53,20.61,25.722][i],x=[-.008,.012,.043][i],center=[1.147 if calf else 1.213,.654,.139][i],y=([1.228,1.038,.772] if calf else [1.334,1.177,.929])[i],time=[1.767,3.912,.336][i],sunlight=.442,continuous_light=True)

@@ -8,9 +8,9 @@ import numpy as np
 from atelier import norm
 
 
-def table(model, times):
+def table(model, times, *, world_space=False, targets=None):
+    """Pass world_space for all scene nodes with root transforms and scale."""
     nodes = model.j['nodes']
-    skin = model.j['skins'][0]
     clip = model.j['animations'][0]
     frames = len(times)
     parent = {k:i for i,node in enumerate(nodes) for k in node.get('children',())}
@@ -23,13 +23,14 @@ def table(model, times):
             add(parent[i])
         order.append(i)
 
-    for i in skin['joints']:
+    roots = range(len(nodes)) if world_space else model.j['skins'][0]['joints']
+    for i in roots if targets is None else targets:
         add(i)
     channels = {}
     for ch in clip['channels']:
         i = ch['target']['node']
         key = ch['target']['path']
-        if key not in ('rotation','translation') or i not in order:
+        if key not in ('rotation','translation','scale') or i not in order:
             continue
         src = clip['samplers'][ch['sampler']]
         if src.get('interpolation','LINEAR')!='LINEAR':
@@ -63,8 +64,13 @@ def table(model, times):
         local[:,1,:3] = np.column_stack([2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)])
         local[:,2,:3] = np.column_stack([2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)])
         local[:,:3,3] = v
+        if world_space and ('scale' in node or (i,'scale') in channels):
+            local[:,:3,:3] *= np.broadcast_to(channels.get((i,'scale'),node.get('scale')),(frames,3))[:,None,:]
         local[:,3,3] = 1.
         world[i] = world[parent[i]]@local if i in parent else local
+    if world_space:
+        return world
+    skin = model.j['skins'][0]
     inv = model.arr(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
     return (np.stack([world[i] for i in skin['joints']],1)@inv)[:,:,:3]
 

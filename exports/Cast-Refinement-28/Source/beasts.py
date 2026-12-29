@@ -41,6 +41,10 @@ def domesticated(M,r):
   g.finish(body,'Pasture bell')
  else:
   body=part(M,'gaja',root)
+  from caparison import saddlecloth,platform,anklets
+  saddlecloth(M,body,r['name']=='WarElephant',mats)
+  platform(M,body,r['name']=='WarElephant',mats)
+  anklets(M,body,r['name']=='WarElephant',mats)
   head=part(M,'gaja_head',body,[0,2.148,1.217],label='Gaze')
   swing(M,head,[3.5,5.31,-.75],1.61)
   tail=part(M,'gaja_tail',body,[0,2.001,-1.468])

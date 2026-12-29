@@ -147,3 +147,9 @@ The eight claws on each bird follow the actual ledge triangles. Run perch_check.
 Each of the six studies has curved iris geometry, two deforming eyelids per eye, three blinks, a timed head turn and folded or outstretched feather layers. Four have a moving lower mandible including the crow's two silent calls. All 36 animation channels return to the starting values over 5.2 seconds. Reviewed 18 Godot views and additional blink samples.
 
 The five standing birds have separate toes and claw tips within 0.05 to 0.12 mm of the model floor. The studio path sits 17 mm below its origin. Raise the path for these views and shade the near-ground area under each foot. The dove remains airborne. The kingfisher meets the side cast target in my three views. Retain the other five for more work on wing shapes and feather rhythm.
+
+## Two elephants and two seated performances
+
+The standing mahout and both riders share the body and head builder. Seated variants use a fixed lower body with a separate cut of cloth and supports, a two-handed grip, independent shoulder and forearm solves, and braided reins attached at the grip rings and at the moving temples. The ear folds flank blinking eyes with a curved amber iris and individual lashes. The feet have flattened pads and matching contact shadows. The red and indigo saddles have distinct embroidery, edging, bells, tassels and ankle bands.
+
+Both exports passed mount_check.py at 209 samples. Across four hands the maximum displacement of the upper rein knot from its ring target was 0.016 mm. The soles sat 0.237 to 0.263 mm above their treads. No tested intersection of an ear with a sandal or tread, a sandal with its tread, or a trunk with a front lower leg. The validation command now fails on missing or invalid models. Both rider views remain just below target. This seat is a studio pose. Moving the rider to another saddle or animating a dismount would require a new fit.

@@ -74,7 +74,7 @@ Doe,creatures,9,Refining,8.1,8.1,8.2,8.1,All four hoof positions now separate in
 Fawn,creatures,9,Refining,8.3,8.0,8.2,8.0,"Fawn has a distinct large eye, short muzzle and compact outline. The rim of the pinna is still stylised."
 ChariotMare,creatures,9,Refining,8.1,8.0,8.3,8.0,Ivory dapples and brocade read at distance. The forelock still falls a little square.
 RoyalHorse,creatures,9,Refining,8.3,8.2,8.3,8.2,"Blaze, inset lids and bridle read well. Leg poses remain quite formal."
-MarchElephant,creatures,9,Refining,8.3,8.1,8.2,8.1,"Articulated trunk, stippled ears, tusk fittings and seated rider read together. Still a simple cloth edge."
+MarchElephant,creatures,9,Refining,9.03,8.91,9.02,8.91,"Lotus medallion, heavy lids and well-supported feet. The seat folds at the hip are still too regular."
 Cow,creatures,9,Refining,8.0,8.1,8.2,8.0,Black-tipped horns and hanging bell read well. Recessed dark eyes and a slightly stylised forelock in close-up.
 Calf,creatures,9,Refining,7.9,8.0,7.9,7.9,"Shorter round muzzle and fuller hocks. The angular connection under the jaw, thin forelegs and upright ears still make the calf read partly as a foal."
 Crow,creatures,9,Refining,8.88,8.85,8.81,8.81,Paired calls with a tongue and a held look. Shoulder and secondary rows still repeat in the dark side view.
@@ -186,7 +186,7 @@ SiegeDrummer,soldiers,9,Refining,9.03,8.8,8.85,8.8,"Cold expression and horn sil
 SpearGuard,soldiers,9,Refining,9.03,9.06,8.95,8.95,The signal hand clears the fire and the blue plates overlap at the shoulder. The pointed beard suits the profile. Leave clearer space between the spear and right foot.
 FalseSita,court,9.5,Refining,8.5,8.6,8.5,8.5,"Thumb web now stays open on the chest. Soften the elbow, tooth line and abrupt corner where the pallu sits on her shoulder."
 VanaraWarrior,vanaras,9,Passed,9.0,9.2,9.1,9.0,"Two fitted grips, a broad tail arc and a clearly supported club. The hair ends at the ear are blunt and a crease remains at the right armpit."
-WarElephant,creatures,9,Refining,8.4,8.0,8.3,8.0,"Blue and gold identify the war mount at range. Grip, feet, harness and flag hold up. Rider cheek could use more life."
+WarElephant,creatures,9,Refining,9.03,8.96,9.07,8.96,"A curling trunk, sunburst silk and four bands distinguish the siege mount. The rider view still needs more natural cloth compression."
 Suparshva,palace,9.5,Refining,8.6,8.6,8.45,8.45,"The red silk clears his calves. Narrow the stance, motivate the offered palm, soften the silver beard and seat the jewels."
 Matali,gods,9.5,Refining,8.9,9.03,8.86,8.86,The driver now draws the reins through a credible clasp. The loose ends get lost at a distance and the near upper arm has a sharp edge.
 LankaDriver,street,9,Refining,8.88,8.93,8.91,8.88,A single moving shoulder shell leaves the left hand easy to read. The fire behind the fan competes with his profile.

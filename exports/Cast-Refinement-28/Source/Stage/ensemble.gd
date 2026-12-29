@@ -167,7 +167,7 @@ func install(title,bytes):
      finish.set_shader_parameter("dye",mat.albedo_color)
      finish.set_shader_parameter("war",current.name=="WarElephant")
      var region=label.trim_prefix("Gaja | ")
-     finish.set_shader_parameter("part",0 if region=="gaja" else 1 if region=="gaja_head" else 3 if region=="proboscis" else 4 if region in ["fan","fold"] else 5 if region=="dhvaja" else 2)
+     finish.set_shader_parameter("part",0 if region=="gaja" else 1 if region=="gaja_head" else 3 if region=="proboscis" else 4 if region in ["fan","fold","brow"] else 5 if region=="dhvaja" else 2)
      item.set_surface_override_material(surface_id,finish)
      continue
     if label.begins_with("Pasture |"):
@@ -338,7 +338,7 @@ func install(title,bytes):
      skin.set_shader_parameter("skin_tint",Color(base.r*tone,base.g*tone,base.b*tone))
      skin.set_shader_parameter("tone",tone)
      skin.set_shader_parameter("height",.967 if current.kind=="elephant" else 1.)
-     if current.kind=="elephant":skin.set_shader_parameter("seat",Vector3(.0,1.871,.701))
+     if current.kind=="elephant":skin.set_shader_parameter("seat",Vector3(.0,1.895,.701))
      skin.set_shader_parameter("feminine",current.sex=="F")
      skin.set_shader_parameter("vanara",current.face=="ape")
      skin.set_shader_parameter("maruti",current.name=="Hanuman")
