@@ -40,6 +40,7 @@ def gear(M,r,k):
    g.wire(gold,[blade(0.,v)for v in np.linspace(.0,.83,17)],.00105,5)
   g.finish(left,'Plumed arrow')
  grip_point=[-.076,-.024,-.005]
+ if getattr(M,'fighter',False):grip_point=M.shaft_offset.tolist()
  if name in ('Indrajit','Atikaya','Jambumali'):
   from Principals.mudra import hands,hilt
   skin=next(pr for pr in M.j['meshes'][0]['primitives'] if M.j['materials'][pr['material']]['name']=='Skin')
@@ -59,9 +60,14 @@ def gear(M,r,k):
   open_sheet(g,strap,[[pocket(u,v)for u in np.linspace(-1,1,16)]for v in np.linspace(-1,1,9)])
   for v in [-1,1]:g.wire(old,[pocket(u,v)for u in np.linspace(-1,1,18)],.0021)
   g.oval(horn,[0,-.394,.0],[.052,.041,.04],21,14)
-  turn(g,timber,[(-.073,.009),(.075,.009)],15)
+  turn(g,timber,[(-.077,.018),(.077,.018)],22)
+  g.wire(strap,[[.018*cos(t),-.073+.146*t/(19*pi),.018*sin(t)]for t in np.linspace(0,19*pi,241)],.00141,7)
  elif k=='Banner':
   turn(g,timber,[(-1.108,.017),(.882,.018)],20)
+  from ashrama import SHOE
+  g.oval(old,[0.,-1.108,0.],SHOE,24,14)
+  turn(g,strap,[(-.095,.0181),(.095,.0181)],24)
+  g.wire(old,[[.0181*cos(t),-.092+.184*t/(22*pi),.0181*sin(t)]for t in np.linspace(0,22*pi,241)],.00134,6)
   turn(g,old,[(.77,.02),(.792,.05),(.831,.037),(.861,.041),(.99,.001)],24)
   for y in [-1.096,-1.074,-.13,-.111,.103,.126,.351,.73,.793,.856]:rim(g,gold,y,.023,.004)
   def flag(u,v):

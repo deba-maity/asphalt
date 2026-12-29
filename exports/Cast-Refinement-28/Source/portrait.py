@@ -32,9 +32,9 @@ def normals(q,faces,original):
  return norm(.7*original+.3*unit)
 def add_head(model,frame,spec,base):
  name=spec['face'];path,pigment=SOURCES[name]
- if spec['name']=='Tumburu':
-  # Use a clean complexion from the same UV layout. The musician has
-  # his own head, expression targets and custom facial proportions.
+ if spec['name'] in ('Tumburu','Aksha'):
+  # The clean complexion shares the UV layout of these independently
+  # sculpted heads. It already contains a painted forehead mark.
   pigment=a/'lakshmana-pigment.webp'
  for dept in ['kosala','dandaka']:
   replacement=m/dept/(dept+'-'+spec['name'].lower()+'.webp')
@@ -211,6 +211,8 @@ def add_head(model,frame,spec,base):
    from armour import KIT
    from raj import court,PALACE
    from whiskers import FIELD
+   if spec['name']=='Aksha':
+    it=it[(q[:,1]>.065)[it].all(1)]
    if spec['name'] in court or spec['name'] in FIELD:
     edge=.071 if spec['name'] in court else .049
     it=it[(q[:,1]>edge)[it].all(1)]
@@ -234,6 +236,7 @@ def brow_depth(xyz,x,y):
  i=np.argpartition(a,4)[:4];q=xyz[i];weights=1/(a[i]+.0000008)
  return float(np.average(q[:,2],weights=weights))
 def regalia(model,frame,spec,head):
+ from battle import FIGHTERS
  typ=spec['crest'];g=Metalwork(model);gem=spec['gem']
  gold=model.material("Hammered gold",tint('edb561'),.68,.27)
  paler=model.material("Pearl silk",tint('fff0c7'),.28,.29)
@@ -250,7 +253,7 @@ def regalia(model,frame,spec,head):
   return [x,y,brow_depth(head,x,y)+h]
  if female:
   if not typ in ('sage','ash'):g.oval(wine,forehead(0,y0),[.0039,.0044,.0021])
- elif spec['name'] not in ('Tumburu','Indra'):  # Their skin maps already include a forehead mark.
+ elif spec['name'] not in ('Tumburu','Indra','Aksha') and not (spec['face']=='lakshmana' and spec['name'] in FIGHTERS):
   if typ in ('ash','sage','storm','war','night','tiger','boar','serpent'):
    for i in range(3):
     yy=y0+(i-1)*.0048

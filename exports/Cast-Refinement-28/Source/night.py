@@ -214,7 +214,12 @@ def thorns(M,r,m):
  for side,s in [('l',1),('r',-1)]:
   for j,f in enumerate(['index','middle','ring','pinky']):
    g=Metalwork(M)
-   arc(g,thorn,[[0.,0.,0.],[s*.017,.003,.0],[s*.039,.005,-.003],[s*.057,-.005,-.003],[s*.064,-.026,-.002]],[.007,.006,.005,.003,.00004])
+   if r['name']=='Viradha':
+    # A short hooked nail clears the leather windings on his weapon hand.
+    l=(.032 if side=='r' else .047)*[1.,1.09,.98,.84][j]
+    arc(g,thorn,[[s*.006,.002,.0],[s*l*.57,.006,.0],[s*l*.79,.0065,-.001],[s*l,.002,-.002],[s*l*1.07,-l*.163,-.002]],[.0041,.0057,.0041,.002,.00004])
+   else:
+    arc(g,thorn,[[0.,0.,0.],[s*.017,.003,.0],[s*.039,.005,-.003],[s*.057,-.005,-.003],[s*.064,-.026,-.002]],[.007,.006,.005,.003,.00004])
    g.wire(old,[[.005*s,.0084*sin(t),.0084*cos(t)]for t in np.linspace(0,2*pi,17)],.0014)
    g.finish(M.attach(f+'_03_'+side),'Thorn nails')
 def night(M,F,r):

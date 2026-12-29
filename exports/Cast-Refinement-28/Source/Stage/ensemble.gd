@@ -7,7 +7,14 @@ const FITTED_SKIN=[
  "Durjaya","Sarpasya","RakshasaArcher","Attendant03",
  "Vishvamitra","Gautama","Atri","Sharabhanga","Guest06","Visitor","Ascetic","HanumanAscetic","Parashurama",
  "WeddingPriest","WaterPriest","Valmiki","Vasishtha","Bharadvaja","Agastya","Sutikshna","Father",
- "Agni","Brahma","Indra","Ocean","Mainaka","Matali","Tumburu"]
+ "Agni","Brahma","Indra","Ocean","Mainaka","Matali","Tumburu",
+ "MarichaHost","Subahu","Aksha","Viradha","Khara","Dushana","Trishira",
+ "Prahasta","Narantaka","Devantaka","Mahodara","Mahaparshva","Shyenagami","Prithugriva",
+ "Yajnashatru","Vihangama","Karaviraksha","Parusha","Kalakarmuka","Hemamali","Mahamali",
+ "Rudhiraksha","Mahakapala","Sthulaksha","Pramathi","RakshasaSpearman","RakshasaCaptain","ThirdClaimant",
+ "HermitageLancer","HermitageSlinger","HermitageShield","PalaceGuard","BannerBearer","Warden","GateSentry",
+ "Footman01","Footman02","Footman03","ChariotGuard","Watchman","Guard","Herald",
+ "Attendant01","Attendant02","Attendant04","SpearGuard"]
 var lamp:OmniLight3D
 var neck_skin:ShaderMaterial
 var portrait:ShaderMaterial
@@ -307,7 +314,7 @@ func install(title,bytes):
      skin.set_shader_parameter("portrait",(current.face=="kaikeyi" or current.name=="Tara"))
      skin.set_shader_parameter("whiskers",current.face in ["janaka","dasharatha","vishvamitra"] or current.name in ["Sugriva"] or current.get("base","") in ["vishvamitra","janaka"])
      skin.set_shader_parameter("dark_beard",current.name in ["Kumbhakarna","Parashurama","Khara","Jambumali"])
-     skin.set_shader_parameter("court_beard",current.name in ["Bharata","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva","Guest02","Jambumali","Durjaya","EarlierPrince","Agni","Matali","Mainaka","Brahma","Ocean"])
+     skin.set_shader_parameter("court_beard",current.name in ["Bharata","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva","Guest02","Jambumali","Durjaya","EarlierPrince","Agni","Matali","Mainaka","Brahma","Ocean","Attendant02","Devantaka","Footman01","Footman03","Kalakarmuka","Khara","Mahakapala","Mahaparshva","Mahodara","MarichaHost","Prahasta","Pramathi","RakshasaCaptain","Rudhiraksha","Subahu","Warden","Yajnashatru"])
      var palm_chart=current.name in ["Hanuman","Vali","Sugriva","Angada"] and (item.mesh.surface_get_format(surface_id)&Mesh.ARRAY_FORMAT_TEX_UV2)!=0
      if skin_type==0 and (current.name in FITTED_SKIN or palm_chart):
       skin.set_shader_parameter("hand_atlas",load(Atlas.HANDS))

@@ -77,6 +77,13 @@ def detail(g,limb,side,style,gold,edge,enamel,gem):
 
 
 def fit(m,r):
+    m.bow_style=profile(r)
+    m.bow_center=LEFT_CENTER
+    tailor(m,r)
+
+
+def tailor(m,r,fig=None):
+    """Fit the body before attaching guards to its new forearm surface."""
     from Principals.proportions import rebind_arms,sculpt,triceps
     from Principals.mudra import hands
     from Principals.sentinel import mantle
@@ -87,12 +94,11 @@ def fit(m,r):
     from dataclasses import replace
     name=r['name']
     m.offset=np.zeros(3)
-    m.bow_style=profile(r)
-    m.bow_center=LEFT_CENTER
     from Principals.keyura import cleanup
     cleanup(m)
     pr=m.j['meshes'][0]['primitives'][0]
-    fig=Figure(.037,.003,.033,.113,.065,.073,-.067) if name in KIT else Figure(.025,.003,.029,.107,.058,.061,-.039)
+    if fig is None:
+        fig=Figure(.037,.003,.033,.113,.065,.073,-.067) if name in KIT else Figure(.025,.003,.029,.107,.058,.061,-.039)
     skin_detail(m,pr)
     hands(m,pr,.069)
     olecranon(m,pr)

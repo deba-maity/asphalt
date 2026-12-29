@@ -4,13 +4,14 @@ import numpy as np
 from action import L_GRIP, R_GRIP, euler, mul, inverse, rotate, norm
 
 
-def handle(m,g,radius,hide,old,gold,light):
+def handle(m,g,radius,hide,old,gold,light,large=False):
     # A vertical bar behind the dome. Each iron standoff terminates in a
     # rosette on the inside of the shield, clear of the thumb and heel.
-    m.shield_offset = np.array([.068,-.038,-.005])
-    m.shield_radius = .0176
-    g.wire(hide,[[0,-.076,0],[0,.076,0]],.017,22)
-    g.wire(old,[[.017*cos(u),-.066+.132*u/(18*pi),.017*sin(u)]
+    m.shield_offset = np.array([.072,-.0427,-.0051] if large else [.068,-.038,-.005])
+    m.shield_radius = .0187 if large else .0176
+    core = .0182 if large else .017
+    g.wire(hide,[[0,-.076,0],[0,.076,0]],core,22)
+    g.wire(old,[[core*cos(u),-.066+.132*u/(18*pi),core*sin(u)]
                 for u in np.linspace(0.,18*pi,211)],.001,6)
     for d in (-1.,1.):
         y = d*.094
@@ -19,9 +20,14 @@ def handle(m,g,radius,hide,old,gold,light):
                     [0,y,.028],[0,y,z]],.015,14)
         for v in (.061,.068,.076):
             g.wire(gold,[[0,d*v,0],[0,d*(v+.003),0]],.0196,16)
-        g.oval(old,[0,y,z-.006],[.036,.033,.018],20,10)
+        # Keep the convex fixing below the lining even at its outer edge.
+        if large:
+            g.oval(old,[0,y,z-.021],[.028,.022,.009],20,10)
+        else:
+            g.oval(old,[0,y,z-.006],[.036,.033,.018],20,10)
         for a in np.arange(8)*pi/4:
-            g.oval(light,[.024*cos(a),y+.023*sin(a),z-.02],.0037,8,6)
+            if large:g.oval(light,[.021*cos(a),y+.015*sin(a),z-.027],.0037,8,6)
+            else:g.oval(light,[.024*cos(a),y+.023*sin(a),z-.02],.0037,8,6)
     node = m.node('Shield handle',None,m.attach('hand_l'),
                   translation=m.shield_offset.tolist(),rotation=inverse(L_GRIP).tolist(),
                   extras={'reviewProp':True})

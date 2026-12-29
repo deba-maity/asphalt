@@ -56,6 +56,10 @@ def armament(M,r,key):
    from danda import PATTERN
    hue,top,_,_=PATTERN[r['name']]
    wood=M.material('Oiled hardwood',tint(hue),.075,.518)
+ if hasattr(M,'planted'):
+  from ashrama import SHOE
+  low=-M.planted[2]
+  g.oval(bronze,[0.,low,0.],SHOE,24,14)
  if r['name']=='Jambavan':
   wood=M.material('Ironwood staff',tint('421f15'),.054,.514)
   pale=M.material('Sandalwood knot',tint('995026'),.118,.509)
@@ -199,6 +203,10 @@ def perform(M,r,role,sample_count=17):
  if goods:
   key=None;frame=equipment(M,r,goods)
  aiming=hasattr(M,'bow_style')
+ fighter=getattr(M,'fighter',False)
+ if fighter:
+  from battle import combat
+  from archers import plates,hinges
  if aiming:
   from archers import equip,draw,plates,hinges
   flight=[]
@@ -234,7 +242,7 @@ def perform(M,r,role,sample_count=17):
   if r['kind']=='person':
    from stature import posture
    posture(rig,r,t)
-  if r['sex']=='M':
+  if r['sex']=='M' and not fighter:
    for hand,d in [('l',1),('r',-1)]:
     if d==-1 and key:continue
     if d==1 and role=='RestJanaka' and r['var']%2:continue
@@ -256,7 +264,7 @@ def perform(M,r,role,sample_count=17):
     else:rig.arm(hand,[-.413,1.076+.066*cos(a),.203],[-.614,1.233,-.047])
     grip(rig,hand,.321+.161*sin(a))
   if not aiming:stance(rig,'Sita' if r['sex']=='F' and r['kind']=='person' else 'Ravana' if r['w']>1.1 else 'Rama',t)
-  if key and not aiming:
+  if key and not aiming and not fighter:
    angle=-1.5*sin(a) if key in ('Sword','Hunter','Archer','General','Sling') else 0
    cuff=mul(euler(angle,-24,(12 if key in ("Sword","General","Axe") else 0)+angle),R_GRIP)
    hold=np.array([-.431,1.213,.269])
@@ -265,8 +273,8 @@ def perform(M,r,role,sample_count=17):
    grip(rig,'r',.951)
   if r['kind']=='person':
    from armour import KIT,protect
-   if r['name'] in KIT and (r['gear'] in ['Shield','Dushana','General','Khara','Sword'] or r['name'] in ['Narantaka','Warden']):protect(rig,r,t)
-   if key and not aiming and (r['name'] in KIT or key in ('Archer','Hunter')):
+   if not fighter and r['name'] in KIT and (r['gear'] in ['Shield','Dushana','General','Khara','Sword'] or r['name'] in ['Narantaka','Warden']):protect(rig,r,t)
+   if key and not aiming and not fighter and (r['name'] in KIT or key in ('Archer','Hunter')):
     from martial import fight
     fight(rig,r,key,t)
     if r['sex']!='F' and (key in ('Archer','Hunter') or r['var']%3==1):stance(rig,'Lakshmana',t)
@@ -300,6 +308,9 @@ def perform(M,r,role,sample_count=17):
   if aiming:
    flight.append(draw(rig,r,t))
    plates(rig,t)
+  elif fighter:
+   combat(rig,r,key,t)
+   plates(rig,t)
   if r['name']=='Kumbhakarna':
    from colossus import weight
    weight(rig,r,t)
@@ -327,6 +338,7 @@ def perform(M,r,role,sample_count=17):
  if aiming:
   from Principals.dhanush import archers_motion
   archers_motion(M,times,flight)
+ if aiming or fighter:
   hinges(M,times)
  for k in sorted(keys):
   a=np.stack([r[k] for r in samples])

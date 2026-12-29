@@ -8,7 +8,8 @@ def guard_arms(M,r,mats,pads,token,plate,dark,hide,horn):
  female=r['sex']=='F'
  bun=r['name']=='Kumbhakarna'
  from archers import CHARACTERS
- field=r['name'] in CHARACTERS
+ from battle import FIGHTERS
+ field=r['name'] in CHARACTERS or r['name'] in FIGHTERS
  radius=factors(r)[0]
  bulk=(.783 if female else .896)*max(.96,radius**.74)
  for side,hand in ((-1,'r'),(1,'l')):

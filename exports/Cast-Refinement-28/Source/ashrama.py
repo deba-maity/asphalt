@@ -1,7 +1,7 @@
 """Rehearsal bodies and measured shaft positions for the forest teachers."""
 import numpy as np
 from dataclasses import replace
-from action import R_GRIP, euler, mul, rotate, norm, rotation, grip, ease
+from action import R_GRIP, euler, mul, rotate, norm, rotation, grip, ease, quat
 from Principals.proportions import Figure, rebind_arms, sculpt, triceps, ramp
 
 # Ground point X/Z, height of the hand above the shoe, pitch, lean,
@@ -150,7 +150,11 @@ def free_hand(rig,position,pole,facing,amount,lift=.0,side='l'):
     aim=norm(wrist-elbow+[.0,lift,.012])
     across=norm(np.cross(aim*d,-np.asarray(facing)))
     rot=rotation([d,0.,0.],aim)
-    rot=mul(rotation(rotate(rot,[0.,0.,1.]),across),rot)
+    # Roll about the forearm even at a half-turn. A shortest-arc
+    # rotation between opposite normals has no unique axis there.
+    normal=rotate(rot,[0.,0.,1.])
+    roll=np.arctan2(np.dot(aim,np.cross(normal,across)),np.dot(normal,across))
+    rot=mul(quat(aim,roll),rot)
     rig.orient('hand_'+side,mul(rot,rig.rest['hand_'+side][1]))
     grip(rig,side,.136+amount*.55)
     for j,digit in enumerate(('index','middle','ring','pinky')):

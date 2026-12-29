@@ -39,7 +39,11 @@ def mace(M,g,r,mats):
  for i in range(2):
   u=np.linspace(0,1,173);k=u*20*pi+pi*i
   rr=.0197 if holy else .0184
-  g.wire(strip if i==0 else (dark if holy else hide),np.stack([rr*np.cos(k),-.092+.186*u,rr*np.sin(k)],axis=-1),.006,7)
+  wrap=.006
+  if getattr(M,'fighter',False):
+   rr=.01785
+   wrap=.00173
+  g.wire(strip if i==0 else (dark if holy else hide),np.stack([rr*np.cos(k),-.092+.186*u,rr*np.sin(k)],axis=-1),wrap,7)
  # A ring of inward-pointing petals cups the collar at the base.
  for i in range(12):
   t=pi*i/6

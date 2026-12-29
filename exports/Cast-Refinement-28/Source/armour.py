@@ -134,7 +134,8 @@ def layers(M,r,F):
    M.set(pr['attributes']['POSITION'],q)
  width=.84 if female else (1.073 if name in ['Kumbhakarna','Mahodara'] else 1.)
  from archers import CHARACTERS
- archer=name in CHARACTERS
+ from battle import FIGHTERS
+ archer=name in CHARACTERS or name in FIGHTERS
  def chest(t,u,add=.0):
   # u is the normalised height from navel to shoulder
   rad=width*(.189-.008*sin(pi*u)+.016*u*u)
@@ -146,6 +147,7 @@ def layers(M,r,F):
    depth+=.015-.008*u
   y=1.046+.417*u+.059*u**4*sin(t)**2
   belt=(.936 if name in ('Attendant02','Jambumali','Subahu','Mahaparshva') else .879) if not female and shell in ('harness','gorget') and u<.0 else 1.
+  if name in ('Subahu','Mahaparshva') and u<0.:belt=1.002
   return np.array([(rad+add)*sin(t)*belt,y,.014+(depth+add)*cos(t)*belt])
  if shell in ('bands','coat','scale'):
   ts=np.arange(86)*2*pi/86
@@ -182,8 +184,9 @@ def layers(M,r,F):
      g.wire(gold,[scale(x,0.)for x in np.linspace(-1,1,10)],.00191,6)
      g.oval(light,scale(0,.456),.0031,7,5)
   if shell=='bands':
+   closed=np.linspace(-pi,pi,87) if name in FIGHTERS else ts
    for j in range(4):
-    open_sheet(g,plate if j%2 else old,[[chest(t,.024+.111*j+.102*u,.006+.006*sin(u*pi))for t in ts]for u in np.linspace(0,1,6)])
+    open_sheet(g,plate if j%2 else old,[[chest(t,.024+.111*j+.102*u,.006+.006*sin(u*pi))for t in closed]for u in np.linspace(0,1,6)])
     for k in range(-5,6):
      g.oval(gold,chest(k*.248,.071+.111*j,.014),.005,8,5)
   if shell=='coat':
@@ -198,7 +201,7 @@ def layers(M,r,F):
     g.wire(old if y in (0.,1.) else gold,[muscle(x,y)for x in np.linspace(0,1,27)],.0035)
    for j in range(5):
     arc(g,gold,[muscle(x,y)for x,y in [(.01,.25+j*.069),(.29,.218+j*.087),(.58,.3+j*.105),(.86,.724+j*.06)]],[.004,.0024,.0031,.0008])
-  if name in ('Indrajit','Prahasta','Kumbhakarna','Khara','Devantaka','Lankini'):
+  if name in ('Indrajit','Prahasta','Kumbhakarna','Khara','Devantaka','Lankini') or name in FIGHTERS:
    arc(g,old,[chest(0,x,.017)for x in np.linspace(.487,1.,11)],[.007,.009,.006,.007],10,29)
    for jj in range(7):
     u=.49+.068*jj
@@ -259,6 +262,7 @@ def layers(M,r,F):
     else:
      arc(g,hide,[pt,pt+[s*.011,.035,-.031],pt+[0,.042,-.09],pt+[0,-.037,-.211]],[.018,.019,.021,.019])
  if shell=='gorget':
+  if name in FIGHTERS:contact.top=contact.grid(1)
   def bib(t,v):
    x=(.082+.164*v)*sin(t)
    z=.018+(.056+.128*v+.041*sin(pi*v))*cos(t)
@@ -266,6 +270,11 @@ def layers(M,r,F):
    if cos(t)>.12:
     z+=.021*cos(t)
     if not female:z=max(z,contact.forward(x,y)+.018)
+   if name in FIGHTERS:
+    # Ease the inside of the ring over the shoulder before it meets the cap.
+    drape=np.clip((y-1.407)/.107,0.,1.)*np.clip((abs(x)-.066)/.054,0.,1.)
+    y+=drape*np.clip(contact.shoulder(x,z)+.012-y,0.,.042)
+    z+=.004*cos(t)
    return np.array([x,y,z])
   for j in range(4):
    ts=np.linspace(0.,2*pi,80)
@@ -292,7 +301,7 @@ def layers(M,r,F):
  skin(M,g,'Cuirass')
  if shell in ('harness','gorget') and not female:
   from conform import inherit
-  inherit(M,M.j['meshes'][0]['primitives'],blend=shell=='harness' and archer)
+  inherit(M,M.j['meshes'][0]['primitives'],blend=(shell=='harness' and archer) or name in FIGHTERS)
  if pads=='cape' or name in ['Prahasta','MarichaHost','Indrajit','Khara','Devantaka','Lankini']:
   g=Metalwork(M)
   def mantle(x,u):
@@ -306,7 +315,7 @@ def layers(M,r,F):
  from cuirass import guard_arms,boots
  guard_arms(M,r,mats,pads,token,plate,dark,hide,horn)
  if not female:boots(M,r,mats,plate,dark,hide,token,shell)
- if name in ('Kumbhakarna','Viradha','Mahodara','Devantaka'):
+ if name=='Kumbhakarna':
   from colossus import wrists
   wrists(M,r)
  if hat!='open':helmet(M,F,r,hat,token,mats,plate,dark,red,horn)
@@ -331,7 +340,7 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
  if not female:hide_part(M,{'Diadem','Hair','SweptHair','KnotBinding','Loom Keeper','Loom Driver'})
  peak={'mask':.104,'crest':.126,'dome':.094,'bull':.093,'fang':.095,'spire':.179,'wing':.098,'reed':.099,'fold':.091,'cobra':.094}[hat]
  stitch=hat in ['fold','reed']
- high_brow=name in ('Indrajit','RakshasaArcher','Sarpasya')
+ high_brow=name in ('Indrajit','RakshasaArcher','Sarpasya') or r['face']=='lakshmana'
  def crown(t,u,lift=.0):
   def profile(a):
    if hat=='spire':return max(.004,(1.-a**1.63)**.73)*(.95+.09*sin(a*pi*5))
@@ -366,7 +375,7 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
  for s in [-1,1]:
   pivot=crown(1.17*s,.136,.002)
   g.oval(old,pivot,[.012,.022,.018])
-  if hat in ['wing','crest','cobra']:
+  if hat in ['wing','crest','cobra'] and name not in ('Dushana','Narantaka','Mahaparshva'):
    for j in range(5):
     root=pivot+np.array([s*.009,.003*j,-.01*j])
     theta=(.21+j*.256)
@@ -381,6 +390,9 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
    pts=[pivot,pivot+[s*.034,.013,-.005],pivot+[s*.059,.048,-.024],pivot+[s*.058,.09,-.043],pivot+[s*.04,.12,-.062]]
    if hat=='fang':pts=[pivot,pivot+[s*.045,.015,-.016],pivot+[s*.073,.058,-.013],pivot+[s*.061,.082,.009]]
    if hat=='mask':pts=[pivot,pivot+[s*.025,.005,-.021],pivot+[s*.047,.069,-.077]]
+   if name=='Subahu':
+    pts=[pivot,pivot+[s*.032,.005,-.018],pivot+[s*.061,.029,-.068],
+         pivot+[s*.083,.081,-.099],pivot+[s*.092,.118,-.087]]
    arc(g,dark if hat!='fang' else horn,pts,[.024,.018,.011,.00023],16)
    for j in range(3):
     g.oval(gold if j%2 else old,pivot+[s*(.008+j*.007),j*.0034,-j*.0019],[.008,.026-j*.002,.021])
@@ -403,7 +415,10 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
     return [.106*sin(a)*(1+.027*w),.127-.038*w+.029*(t*t),-.012-(.11+.007*w)*cos(a)]
    open_sheet(g,dark if j==1 else plate,[[neck(t,v)for t in np.linspace(-1,1,31)]for v in np.linspace(0,1,8)])
    g.wire(old,[neck(t,1.)for t in np.linspace(-1,1,31)],.0036)
- if hat=='crest':
+ if name in ('MarichaHost','Subahu','Narantaka','Devantaka','Dushana','Aksha','Mahaparshva'):
+  from war_emblems import crest
+  crest(g,name,crown,mats,plate,dark,red,horn)
+ if hat=='crest' and name!='Narantaka':
   for j in range(19):
    c=(j-9)*.005
    arc(g,red,[[c*.6,.236,-.01],[c*.9,.282,-.033],[c,.304,-.079],[c*.66,.272,-.152],[c*.58,.208,-.182]],[.005,.009,.008,.006,.0001])
@@ -447,6 +462,13 @@ def shield(M,r,token,mats,plate,dark,leather):
  ts=np.arange(66)*2*pi/66
  q=np.array([[buckler(t,u)for t in ts]for u in np.linspace(.002,1,20)])
  g.grid(plate,q,norm(np.cross(np.roll(q,-1,axis=1)-q,np.gradient(q,axis=0))))
+ from battle import FIGHTERS
+ if r['name'] in FIGHTERS:
+  from war_emblems import emboss
+  from haft import handle
+  emboss(g,r['name'],token,mats,plate,dark,leather,radius,buckler)
+  handle(M,g,radius,leather,old,gold,light,large=True)
+  return
  for u in [.29,.32,.37,.78,.86,.879,.939,1.]:
   g.wire(gold if u in (.32,.78,.939) else old,[buckler(t,u,.004)for t in np.linspace(0,pi*2,73)],.004 if u!=1 else .011)
  for j in range(28):

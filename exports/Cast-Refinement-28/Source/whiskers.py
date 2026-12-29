@@ -5,6 +5,11 @@ from coif import Curl
 from Principals.proportions import ramp
 
 FIELD={'Guest02':'round','Jambumali':'spade','Durjaya':'king','EarlierPrince':'cropped'}
+FIELD.update(Khara='fire',Prahasta='early',Mahodara='round',Mahaparshva='spade',
+             Subahu='king',Devantaka='gold',MarichaHost='early',
+             Kalakarmuka='round',Rudhiraksha='fire',Yajnashatru='spade',
+             Mahakapala='wave',Pramathi='early',RakshasaCaptain='king',
+             Warden='round',Footman01='cropped',Footman03='spade',Attendant02='king')
 
 
 class Cheek:

@@ -17,6 +17,8 @@ class Probe:
     def __init__(self, path):
         self.name = path.stem
         self.body = b = Body(path)
+        from clipcheck import sandals
+        self.pads = sandals(b)
         m = b.model
         if self.name in ('Kaikeyi','Kausalya','Mandodari','Shurpanakha','TrijataLanka'):
             from palm_rest import Resting
@@ -28,6 +30,15 @@ class Probe:
             sampler = m.j['animations'][0]['samplers'][c['sampler']]
             self.channels[key] = (m.arr(sampler['input']).ravel(),m.arr(sampler['output']))
         self.props = {node['name']:node for node in m.j['nodes'] if 'name' in node}
+        from battle import FIGHTERS, SHAFTS
+        self.fighter = self.name in FIGHTERS and self.name!='ThirdClaimant'
+        self.plant = SHAFTS.get(self.name)
+        self.buckler = None
+        if self.fighter and 'Shield handle' in self.props:
+            node = self.props['Shield handle']
+            radius = .27 if 'Grip Shield' in self.props else .217
+            axes = np.stack([rotate(np.asarray(node['rotation']),e) for e in xyz],axis=1)
+            self.buckler = radius,axes
         self.parcel_key = next((k for k in ('Fabric','Silk','Bundle') if 'Held '+k in self.props),None)
         if self.parcel_key:
             from parcel import Parcel
@@ -128,6 +139,13 @@ class Probe:
         b = self.body
         orient = transform[b.names.index(hand),:,:3]
         sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance','Royal sceptre','Grip Colossus','Grip Staff','Grip Axe','Divine sign','Grip Reins') if key in self.props),None)
+        if self.fighter:
+            # An older shield shared its node name with the sword. Identify
+            # the right hand by parent even when checking an archived GLB.
+            nodes = b.model.j['nodes']
+            socket = self.props['hand_rFitting']
+            sword = next(nodes[i] for i in socket['children']
+                         if nodes[i]['name'].startswith(('Grip ','Handpiece ')))
         center = [.073,-.0365,-.005] if bow else sword['translation']
         x,y,z = (1000*((p-joints[hand])@orient-center)).T
         distance = np.hypot(x-.103*z if bow else x,y)
@@ -135,10 +153,20 @@ class Probe:
             if side==hand[-1]:
                 result[k+'_radius'] = distance[ids[abs(z[ids])<58]].min(initial=100.)
         if 'Shield handle' in self.props:
-            orient = transform[b.names.index('hand_l'),:,:3]
+            left = transform[b.names.index('hand_l'),:,:3]
             offset = self.props['Shield handle']['translation']
-            x,y,z = (1000*((p-joints['hand_l'])@orient-offset)).T
+            x,y,z = (1000*((p-joints['hand_l'])@left-offset)).T
             distance = np.hypot(x,y)
+            if self.buckler is not None:
+                # Signed distance along the depth and radius of the shield.
+                # Only the sampled skin is tested here. Inspect loose cloth,
+                # metal ornaments and the straps separately in the viewport.
+                radius,axes = self.buckler
+                u,v,h = (((p-joints['hand_l'])@left-offset)@axes).T
+                radial = np.hypot(u,v)
+                back = radius*(.46-.41*(radial/radius)**2)-.006
+                gap = np.maximum(radial-radius,back-h)
+                result['shield_skin_margin'] = 1000.*gap.min()
             for (k,side),ids in self.digits.items():
                 if side=='l':
                     result['shield_'+k+'_radius'] = distance[ids[abs(z[ids])<58]].min(initial=100.)
@@ -151,10 +179,10 @@ class Probe:
             drift = (centre-expected)*self.props['KnightRig']['scale']
             result['lance_slide'] = 1000*np.hypot(drift[0],drift[2])
             result['lance_floor'] = 1000*drift[1]
-        if sword and (sword['name'] in ('Grip Staff','Grip Axe') or self.name=='Ocean'):
+        if sword and (sword['name'] in ('Grip Staff','Grip Axe') or self.name=='Ocean' or self.plant):
             from ashrama import STAFF,SHOE
-            if self.name in STAFF or self.name=='Ocean':
-                gx,gz,h,*_=STAFF.get(self.name,(-.417,.281,1.086))
+            if self.name in STAFF or self.name=='Ocean' or self.plant:
+                gx,gz,h,*_=self.plant or STAFF.get(self.name,(-.417,.281,1.086))
                 toe = rotate(np.asarray(sword['rotation']),[0.,-h,0.])
                 centre = joints[hand]+orient@(center+toe)
                 goal = np.array([gx,self.origin_y+.078+SHOE,gz])
@@ -267,9 +295,10 @@ class Probe:
             pad = at(self.resting.hands[side])
             result[side+'_silk_gap'] = 1000.*(pad[:,2]-envelope(pad,cloth)).min()
 
-    def sample(self,t):
+    def sample(self,t,transform=None):
         b = self.body
-        transform = pose(b.model,t)
+        if transform is None:
+            transform = pose(b.model,t)
         mat = (transform[self.joints]*self.weights[:,:,None,None]).sum(1)
         p = (mat[:,:,:3]@self.vertices[:,:,None])[:,:,0]+mat[:,:,3]
         joints = dict(zip(b.names,(transform@b.bind)[:,:3,3]))
@@ -295,7 +324,13 @@ class Probe:
             mask = self.feet & (self.vertices[:,0]*(1 if side=='l' else -1)>0.)
             low = p[mask,1].min()
             result['sole_'+side] = 1000*((low-self.origin_y)*self.scale_y+self.origin_y)
-        if hasattr(self,'cord') or any(key in self.props for key in ('The watch','Grip Sword','Grip Staff','Grip Axe','Divine sign','Grip Reins')) or self.name in ('GroveGuard','Lankini','Ravana','Kumbhakarna'):
+            foot = 'foot_'+side
+            if foot in self.pads:
+                vertical = transform[b.names.index(foot),1,:3]
+                for label,points in zip(('heel','toe'),self.pads[foot]):
+                    low = (points@vertical).min()+joints[foot][1]
+                    result[label+'_'+side] = 1000*((low-self.origin_y)*self.scale_y+self.origin_y)
+        if self.fighter or hasattr(self,'cord') or any(key in self.props for key in ('The watch','Grip Sword','Grip Staff','Grip Axe','Divine sign','Grip Reins')) or self.name in ('GroveGuard','Lankini','Ravana','Kumbhakarna'):
             self.grip(p,t,result,transform,joints)
         if self.name in ('Sita','SitaForest','SitaQueen'):
             self.offering(p,t,result)
@@ -325,7 +360,8 @@ class Probe:
     def sweep(self,frames):
         stop = max(row[0][-1] for row in self.channels.values())
         times = np.linspace(0.,stop,frames)
-        samples = [self.sample(t) for t in times]
+        from clipcheck import table
+        samples = [self.sample(t,u) for t,u in zip(times,table(self.body.model,times))]
         out = {}
         for key in samples[0]:
             v = np.asarray([row[key] for row in samples])

@@ -195,6 +195,13 @@ def shots(r):
    if i==2:view.update(yaw=71. if not flying else 17.,time=.031 if flying else 4.73,dist=3.333 if crane else 3.512 if flying else 1.653 if fisher else 2.231,y=.664 if crane else .627 if flying else mid*.564,lift=.106,center=.0 if fisher else -.044)
   if i==2 and name in ('BharataRegent','Shatrughna','Bharata','Vibhishana','Suparshva'):
    view.update(y=view['y']-.074)
+  if i==2 and name in ('Hanuman','Vali','Sugriva','Angada'):
+   # The marble base sits below zero. The rug under the princes adds 6 mm.
+   view.update(hally=.012 if name=='Hanuman' else .006)
+  from battle import FIGHTERS
+  if name in FIGHTERS:
+   from battle import frame_fighter
+   frame_fighter(view,r,i)
   samples.append(view)
  return samples
 rooms=json.loads(read(src/'Ensemble-rooms.json'))

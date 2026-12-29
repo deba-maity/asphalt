@@ -1,6 +1,8 @@
 """Unequal glances, delayed blinks and the moving profiles of the three-headed warrior."""
 from action import *
 def regard(r,names,w,side=0):
+ from battle import FIGHTERS,challenge
+ if r['name'] in FIGHTERS:return challenge(r,names,w,side)
  name=r['name'];seed=(r['var']%9)*.11
  delay=seed*.47+side*.29
  cuts=[1.09+delay,3.51-delay]

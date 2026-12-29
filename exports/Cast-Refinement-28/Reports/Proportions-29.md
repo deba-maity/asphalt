@@ -101,3 +101,11 @@ Agni, Indra, Mainaka, Brahma, Ocean, Matali and Tumburu each have a new torso fi
 I checked 97 samples on each exported body. No monitored elbow, wrist, palm or finger triangles reversed. Wrist bend peaked at 26.4 degrees. Ocean's trident slid up to 0.096 mm horizontally with a 0.036 mm vertical deviation. Bare soles were within 0.03 mm of the floor. On Matali and Indra, check the underside of the sandals instead of the skin. At 2.55 s the heel and front pads met the floor on each shoe.
 
 Tumburu's index and middle fingers came within 0.43 mm of the strings and his supporting thumb sat within 0.23 mm of the neck. Strap anchor drift was below 0.03 mm. The finger travel and expression still merit review with a musical performance. None of these seven met the 9.5 target in all three angles.
+
+## The armed companies
+
+The twelve fighters in `battle.CHAMPIONS` have separate timing for sight, turn, brace and recovery. Trishira's outer faces look to opposite sides and blink independently. Six planted weapons pivot at the ground. The sword arms reserve elbow travel as the chest turns. Khara keeps just over 40 degrees of elbow flexion at maximum reach. Four shield grips have their own fittings, an inset support and a boss that follows the shield. The sleeves turn with the arms.
+
+For each of the twelve GLBs I sampled 209 times with `propcheck.Probe(path).sweep(209)`. No monitored elbow, wrist, palm or finger triangles reversed. Wrist bend peaked at 33.46 degrees on the sword side and 31.05 degrees on the shield side. Ferrule drift stayed within 0.283 mm. Check shield clearance at the back plate separately from the mount. Heel and toe measurements use the bottom of the bound sandal where present.
+
+The batched pose sampler in `clipcheck.py` reads the exported channels. I checked it against the original pose reader at five times on ten rigs. It is useful for finding problems that last only a key or two, such as a half-turn in Pramathi's open hand. The new roll calculation uses the forearm axis at a half-turn.
