@@ -41,11 +41,18 @@ def train(M,mats):
  bronze,gold,shine,red,dark,silk,steel,black,old,fire=mats
  g=Metalwork(M)
  def cloth(t,v):
-  x=.276+.288*v
-  y=.179-1.345*v+.037*cos(t*5.4)*v**5
-  z=-.1-.429*v+.076*t*t+.031*cos(19*t+v)
-  z+=.098*np.sin(v*pi)**2
-  return [x*t+.113*v**1.62,y,z]
+  # Folds gathered at the gorget widen as they fall behind the greaves.
+  x=.233+.321*v
+  y=.195-1.331*v+(.016*cos(t*5.4)+.007*cos(18*t+.8))*v**5
+  y-=.047*t*t*(1.-v)**5
+  z=-.164-.318*v+.072*t*t
+  z-=.033*np.sin(v*pi*1.31)**2
+  # Compensate for the forward pitch of the thorax over the fixed hips.
+  # Let the hem trail behind the feet instead of swinging in under them.
+  z+=.081*np.exp(-((v-.484)/.232)**2)-.047*v**3
+  y-=.023*sin(2*pi*v)
+  z+=(.009+.029*(1.-(1.-v)**4))*cos(19*t+v+.424*sin(5*v+t*6))
+  return [x*t+.081*v**1.62,y,z]
  def mesh(mat,low,high,steps=45,faces=96):
   pts=np.array([[cloth(t,v)for t in np.linspace(-1,1,faces)]for v in np.linspace(low,high,steps)])
   ns=norm(np.cross(np.gradient(pts,axis=0),np.gradient(pts,axis=1)))
@@ -66,7 +73,9 @@ def train(M,mats):
   t=-.968+i*.057
   g.wire(bronze,[cloth(t+sin(x*2*pi)*.018,.942+.056*x)for x in np.linspace(.0,1.,10)],.00235,5)
   g.oval(gold,cloth(t,.968),.0067,8,5)
- g.finish(M.attach("spine_03"),"Royal mantle")
+ g.finish(None,"Royal mantle")
+ from maharaja import drape
+ drape(M,'Royal mantle','spine_03','pelvis',.135,.913)
 
 def regalia(M,mats):
  bronze,gold,shine,red,dark,silk,steel,black,old,fire=mats
@@ -87,15 +96,20 @@ def regalia(M,mats):
  for k,s in [('l',1),('r',-1)]:
   g=Metalwork(M)
   def greave(t,y):
-   r=.058+.015*y+.014*y*y
-   return np.array([r*sin(t),-.418+.208*y+.046*y*max(.0,cos(t))**4,r*cos(t)-.018])
+   # The calf sweeps away from the knee toward the heel. Offset the
+   # centre line of both rims and allow more depth along the Achilles.
+   width=.049+.008*y+.017*y*y
+   depth=.067+.014*y+.004*y*y
+   return np.array([s*(.016-.012*y)+width*sin(t),
+                    -.427+.198*y+.021*y*max(.0,cos(t))**3,
+                    depth*cos(t)-.051+.009*y])
   band(g,steel,greave,.0,1.,9,41)
   for h,u,r in [(0,bronze,.007),(.049,gold,.004),(.126,shine,.002),(.782,old,.003),(.906,gold,.005),(1.,bronze,.009)]:
    ribbon(g,u,greave,h,r)
   for t in np.arange(11)*2*pi/11:
    for i in [-1,1]:
     g.wire(gold,[greave(t+i*.236*sin(pi*x),x*.707+.142)for x in np.linspace(.0,1.,17)],.0025)
-  signet(g,mats[:6],[0,-.217,.061],.034,9)
+  signet(g,mats[:6],greave(0,.42)+[0.,0.,.002],.022,9)
   g.finish(M.attach('calf_'+k),"Greave "+k)
 
 def torc(M,mats):

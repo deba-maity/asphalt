@@ -104,7 +104,7 @@ void fragment() {
 	vec3 grain = texture(relief,UV).rgb;
 	// The princes carry garment-specific contact in a separate torso chart.
 	// Keep fine skin grain while easing the old painted pectoral ridges.
-	float tailored = shade_throat && COLOR.g<.001 ? clamp(-UV2.y,.0,1.) : .0;
+	float tailored = (shade_throat || lanka) && COLOR.g<.001 ? clamp(-UV2.y,.0,1.) : .0;
 	vec3 detail = texture(pores,UV*20.712).rgb-.5;
 	vec2 slope = .92*detail.xy;
 	vec3 plane = n;

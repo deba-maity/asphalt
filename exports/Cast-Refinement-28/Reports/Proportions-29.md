@@ -50,3 +50,11 @@ Each carrier grips a tied bundle or folded fabrics with two hands. Anasuya has a
 Trijata reaches down with one palm and keeps the other at her heart. Tataka closes her claws at different rates beneath a mantle of curved thorns bound to her clavicles. Lankini has a vertical grip on two shield mounts, with the fingers solved independently for the sword and the shield. The grove sentry leans on a lance with a rounded tip. Over 97 samples its centre slid less than 0.09 mm along the floor and the nominal sphere stayed within 0.03 mm of ground height. The 31 final builds passed GLB validation with zero errors or warnings and had no inverted faces in the sampled elbow, wrist, palm and finger regions. The test does not cover all cloth contacts.
 
 Keep these under review. Veil clearance over the pleated shoulder, several hair parts, the elbow silhouettes and the similarity among the flower bearers are the clearest remaining issues. Inspect the guard's shoulder armour and Tataka's teeth from the side. Leave the campaign unchanged.
+
+## Ravana
+
+The trident stays planted through the turn. Five checks including both ends of the loop put the leather soles within 0.4 mm of ground height. The right hand fits the 14.89 mm grip with the central three digits at 14.89 to 14.90 mm, the thumb at 15.35 mm and the little finger at 15.93 mm from the axis. The 193-pose check found no reversed triangles in either elbow, wrist, palm or set of fingers. The skin sole landmark is above ground inside the shoe.
+
+The hinged open shoulder plate, fitted bracers and wrist cables move with the arms. The hem follows the pelvis, while the cape yoke and ends of the hair rest on the upper back. The beard, moustache and pendants have separate animation tracks. Two additional facial controls lift one corner of the lip as he offers a choice, then set his jaw when the hand closes.
+
+The two leg panels of the silk wrap follow the corresponding thigh through the wide stance. The central fold was previously bound in places to both legs. Check the red sash texture and clearance of the inner shoulder cups again. Keep this king under review until all three views are at least 9.5.

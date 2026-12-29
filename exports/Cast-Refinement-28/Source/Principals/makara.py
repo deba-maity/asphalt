@@ -26,11 +26,11 @@ def wing(M,s,mats):
   apex=np.clip(1.04-abs(t)*.49,.0,1.)
   span=.279-.037*sin(t)**2-.018*max(0.,sin(t))
   x=.121+span*u+.006*sin(pi*u)
-  y=.106-.088*u**1.7-.021*max(0.,sin(t))+.016*cos(t)
+  y=.106-.055*u**1.7-.014*max(0.,sin(t))+.016*cos(t)
   dy=.1+.026*sin(pi*u)-.027*u+.018*u**3+.009*apex*u**2
   dz=.151-.022*u+.025*sin(pi*u)
 
-  return np.array([s*x,y+(dy+r)*cos(t),.016-.045*u*u+(dz+r)*sin(t)+.037*u*max(.0,sin(t))])
+  return np.array([s*x,y+(dy+r)*cos(t),.016-.035*u*u+(dz+r)*sin(t)+.039*u*max(.0,sin(t))])
  # Inside, a broad black steel cup with a narrow gold edge below the mantle.
  g.oval(black,[s*.245,.108,.003],[.148,.103,.129],36,14)
  lame(g,dark,[[cap(t,u,-.003)for t in np.linspace(-1.956,1.864,54)] for u in np.linspace(0,.955,23)])
@@ -99,20 +99,18 @@ def wing(M,s,mats):
    g.wire(m,[blade(u,v,.0006)for u in us],.00035+.0031*(1.-us),7)
   for h in (.137,.194,.24):
    g.wire(gold if h!=.194 else red,[blade(h,v,.0012) for v in np.linspace(0.,2*pi,30)],.0025,7)
- # Close the end over the arm with a chased steel return below the flare.
- for d in (0.,.064):
-  def endcap(t,u):
-   m=cap(t,.911-.18*d,.0)
-   b=np.array([s*(.371-d*.36),.014-.022*u,.006])
-   q=(1.-u)*m+u*b
-   q[0]+=s*(.041-.34*d)*sin(pi*u);q[1]-=.092*u
-   return q
-  if not d:
-   lame(g,black,[[endcap(t,v) for t in np.linspace(-1.943,1.827,49)] for v in np.linspace(.0,1.,19)])
-   for v in [.773,.828]:
-    g.wire(bronze,[endcap(t,v)for t in np.linspace(-1.95,1.851,49)],.0041)
-   for t in np.arange(-1.7,1.71,.414):
-    g.wire(gold,[endcap(t,v)for v in np.linspace(.0,.791,18)],.0022)
+ # Roll the steel inward at the rim. An open arch lets the arm pass below
+ # the crown of the shoulder when Ravana extends his hand.
+ def endcap(t,u):
+  p=cap(t,.919+.102*u,-.004-.028*u*u)
+  p[0]+=s*.015*sin(pi*u)
+  p[1]+=.015*u*u
+  return p
+ lame(g,black,[[endcap(t,v) for t in np.linspace(-1.943,1.827,57)] for v in np.linspace(.0,1.,11)])
+ for v in [.788,.966]:
+  g.wire(bronze,[endcap(t,v)for t in np.linspace(-1.943,1.827,65)],.0036)
+ for t in np.arange(-1.7,1.71,.321):
+  g.wire(gold,[endcap(t,v)for v in np.linspace(.0,.791,18)],.0021)
  # Chased guardian face spans the sternum side of each wing.
  g.finish(parent,'Black steel and sun gold '+str(s))
  guardian(M,parent,s,mats)

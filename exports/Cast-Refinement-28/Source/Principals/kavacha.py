@@ -9,8 +9,8 @@ def plate(M,mats):
  def fit(t,h,r=.0):
   # A broad front with a raised midrib. Pull in below the pectorals,
   # then return over the belt. Leave a deep cut beneath each armpit.
-  waist=curve(h,[.197,.196,.198,.203,.21,.223,.232,.213,.177,.158])
-  front=curve(h,[.195,.188,.187,.19,.202,.214,.22,.216,.204,.173])
+  waist=curve(h,[.217,.214,.215,.219,.222,.229,.234,.213,.177,.158])
+  front=curve(h,[.202,.197,.197,.20,.211,.219,.222,.216,.204,.173])
   back=curve(h,[.129,.129,.131,.135,.139,.147,.153,.146,.131,.116])
   height=1.001+h*.536
   c=cos(t);u=sin(t)
@@ -21,14 +21,16 @@ def plate(M,mats):
   tip=.016*np.exp(-np.square(u/.122))*np.sin(pi*h)**2*f
   z=(.5*(front+back)+r)*c+(.5*(front-back))+.034*f*u*u+tip
   x=u*(waist+r)*(.958+.075*f)
-  return np.array([x,height,z])
+  # Roll the hidden skirt inward, beneath the overlapping girdle.
+  roll=np.clip((.242-h)/.081,.0,1.)
+  return np.array([x*(1.-.047*roll),height,z*(1.-.069*roll)])
  band(g,dark,fit,.0,1.,36,72)
  for h,r,col in [(1.,.008,black),(.989,.0048,bronze),(.973,.0025,gold),(.958,.002,shine)]:
   ribbon(g,col,fit,h,r,84)
- for v in range(5):
+ for v in range(4):
   def locus(t,k,r=.0):
-   b=v*.088+.039
-   h=b+.132*k+.135*abs(sin(t))**1.34+.033*abs(sin(2*t))
+   b=v*.063+.196
+   h=b+.099*k+.122*abs(sin(t))**1.34+.025*abs(sin(2*t))
    return fit(t,h,.003+.014*(1.-k)**1.7+r)
   angles=np.linspace(-1.526,1.526,77)
   lame(g,black if v%2==0 else dark,[[locus(t,k)for t in angles]for k in np.linspace(0.,1.,12)])

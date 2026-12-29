@@ -99,19 +99,24 @@ def crown(M,frame,mats):
  signet(g,mats[:6],[0,.144,.108],.0237,12)
  top=g.finish(frame,"Ten crowns")
  M.j["nodes"][top].update(translation=[.0,.023,-.009],scale=[1.048,.975,1.062])
- g=Metalwork(M)
+ pins=Metalwork(M)
  for d in [-1,1]:
-  x=.091*d
-  center=np.array([x,.054,.039])
-  g.wire(gold,[center-[0,0,.028],center],.0041)
-  signet(g,mats[:6],center,.011,9)
+  center=np.array([.091*d,.057,.039])
+  pins.wire(gold,[center-[.012*d,0,.028],center],.0041)
+  signet(pins,mats[:6],center,.011,9)
+  pivot=center+[d*.005,-.008,.007]
+  pins.oval(bronze,pivot,.0033,10,7)
+  g=Metalwork(M)
+  center=center-pivot
   for r,h,k in [(.019,.0027,bronze),(.017,.0014,gold),(.013,.0018,shine)]:
    g.wire(k,[center+[d*(.005+r*sin(t)),r*cos(t)-.027,.006+.003*cos(t)] for t in np.linspace(0,2*pi,31)],h)
   for i in range(5):
    t=(i-2)*.345
    g.oval(old,center+[d*(.005+.019*sin(t)),-.027-.019*cos(t),.006],.00395)
   g.oval(red,center+[d*.005,-.052,.006],[.0046,.0081,.0052])
- g.finish(frame,"Lanka pendants")
+  idx=g.finish(frame,'Pendant '+str(d))
+  M.j['nodes'][idx]['translation']=pivot.tolist()
+ pins.finish(frame,"Lanka studs")
 
 def lanka(M,frame):
  mats=enamel(M)

@@ -299,8 +299,8 @@ def dominion(rig,t):
  stand=1.-s-n
  pole=np.array([-.631,1.082,.062])
  shaft=euler(-2.14+3.2*n,-31.+6.*n,2.21+.87*s-2.32*n)
- point=np.array([-.526,.079,.292])
- hold=point+rotate(shaft,[.0,1.19,.0])
+ point=np.array([-.483,.079,.319])
+ hold=point+rotate(shaft,[.0,1.191,.0])
  cuff=mul(shaft,R_GRIP)
  from mudra import hilt,tighten
  wrist=hold-rotate(cuff,hilt(rig.M))
@@ -315,7 +315,7 @@ def dominion(rig,t):
  fist=mul(euler(19,-22,-14),L_GRIP)
  left=blend(blend(relax,grasp,s),fist,n)
  rig.orient("hand_l",mul(left,rig.rest['hand_l'][1]))
- grip(rig,'l',.465*stand+.232*s+1.021*n)
+ grip(rig,'l',.436*stand+.232*s+.878*n)
  for j,digit in enumerate(['index','middle','ring','pinky']):
   for i in [1,2,3]:
    key=f'{digit}_0{i}_l'
@@ -382,15 +382,16 @@ def acting(name,t):
   result.update(Blink=max(shut,blink),LookDown=.12*change,Welcome=.273+.152*change,Squint=.264-.123*change,Smile=.372-.164*change,browInnerUp=.076+.019*change,jawOpen=.044+.006*change,eyeBlinkLeft=.045*awake*(1.-blink),eyeBlinkRight=.053*awake*(1.-blink),mouthSmileLeft=.068*awake,mouthSmileRight=.092*awake,Notice=.019*awake,Focus=.018,LookLeft=.007*awake,LookUp=.019*awake,cheekSquintRight=.049*awake,cheekSquintLeft=.037*awake,browOuterUpLeft=.012*awake,browOuterUpRight=.019*awake,mouthDimpleRight=.084*awake,mouthPressLeft=.059*awake,mouthPressRight=.037*awake)
  elif name=='Lakshmana':
   result.update(Welcome=.072*(1.-change),Smile=.157-.139*change,Concern=.021+.041*change,LookLeft=.066*(1.-change),LookRight=.17*change,LookUp=.061*(1.-change),Focus=.361+.123*change,Steady=.333+.154*change,Squint=.517+.112*change,Mouth06=.089+.076*change)
- else:
-  result.update(Focus=.24,Steady=.351,Squint=.497+.21*calm,Smile=.058+.21*change,LookUp=.071*(1.-change),LookLeft=.167*change,Concern=.034,Mouth04=.296*change)
+ elif name=='Ravana':
+  from defiance import expression
+  result.update(expression(t,blink))
  return result
 
 def record(M,name,face):
  source=json.loads(read(fit/(CLIPS[name][0]+'.json')))
  times=np.linspace(0,9.6,97 if name in ('Rama','Lakshmana','Ravana') or hasattr(M,'handwork') else 49)
  rig=Skeleton(M)
- samples=[];flight=[];flowers=[];origins=[]
+ samples=[];flight=[];flowers=[];origins=[];head_motion=[]
  keys=set()
  for t in times:
   rig.rot=rig.orig.copy()
@@ -400,6 +401,9 @@ def record(M,name,face):
    i=min(int(mark),len(ts)-2)
    rig.rot[bone]=blend(np.array(ts[i]),np.array(ts[i+1]),mark-i)
   direct(rig,name,t)
+  if name=='Ravana':
+   point,q=rig.global_pose('Head')
+   head_motion.append((point,mul(q,inverse(rig.rest['Head'][1]))))
   samples.append(rig.rot.copy())
   origins.append(rig.lengths.copy())
   if hasattr(rig,'shot'):flight.append(rig.shot)
@@ -439,6 +443,12 @@ def record(M,name,face):
  if flight:
   from dhanush import archers_motion
   archers_motion(M,times,flight)
+ if name=='Ravana':
+  from maharaja import hinges
+  from defiance import beard,pendants
+  hinges(M,times)
+  beard(M,times)
+  pendants(M,times,head_motion)
  if face is not None:
   mesh=M.j['meshes'][M.j['nodes'][face]['mesh']]
   keys=mesh['extras']['targetNames']

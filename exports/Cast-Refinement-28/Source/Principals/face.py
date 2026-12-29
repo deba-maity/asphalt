@@ -208,13 +208,13 @@ def expression(M,name,frame,profile=None):
    if src.name=='Principals':from surya import firepolish
    else:from Principals.surya import firepolish
    pos,n=firepolish(pos,n,uv,tri)
-  if name in ('Rama','Lakshmana','Sita'):
+  if name in ('Rama','Lakshmana','Sita','Ravana'):
    for target in inp['targets']:
     if 'POSITION' in target:
      v=target['POSITION']
      # For large mobile edges (blink, lip seal and jaw openings) integrate
      # the whole arc, since the local tangent frame at rest overstates travel.
-     if name=='Sita' and np.abs(attributes[v]).max()>.0036:
+     if name in ('Sita','Ravana') and np.abs(attributes[v]).max()>.0036:
       selection=np.any(attributes[v]!=0.,axis=1)
       end=q[selection]+attributes[v][selection]
       attributes[v][selection]=surface(end,name)-pos[selection]
@@ -277,6 +277,10 @@ def expression(M,name,frame,profile=None):
     layers[key]=expression_delta(M,key,values)
    part['targets'].append(layers)
   prims.append(part)
+ if name=='Ravana':
+  from defiance import sculpt
+  sculpt(M,prims)
+  mesh['extras']['targetNames'].extend(['WrySmile','JawTension'])
  idx=M.node("Portrait",prims,frame)
  M.j['meshes'][-1]['extras']=mesh['extras']
  return idx

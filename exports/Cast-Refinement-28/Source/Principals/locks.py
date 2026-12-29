@@ -71,19 +71,31 @@ def hair(M,frame):
    if peak:rate*=.68
    mat=rng.choice([brown,ink,dawn,black,tip],p=[.354,.342,.093,.167,.044])
    g.wire(int(mat),length,np.maximum(.000025,w*rate),5)
+ short=g
+ long=Comb(M)
+ chin=Comb(M)
+ curl={1:Comb(M),-1:Comb(M)}
  # Several interleaved sets of curves keep the outside contour broken.
  for s in [-1,1]:
+  g=long
   for j in range(14):
    t=j/13
    angle=t*1.54
    x=89*cos(angle)
    z=-5-113*sin(angle)
    jitter=rng.normal(0,4,6)
-   xx=(1.-t)*58+65
    taper=rng.uniform(.93,1.08)
-   curve=[[x*.77,152,z*.681],[x,102,z],[x+3,66,z-9],[x*1.12+6,19,z-13],[x*1.31+12,-19,z-12],[x*1.41,-51,z-3],[x*1.49+6,-79,z-16],[x*1.56+19,-104,z-11],[x*1.51+13,-149*taper,z-69],[x*1.66+22,-208*taper,z-85]]
+   # Comb the lower lengths over the collar, ending at irregular intervals
+   # just clear of the upper folds. Keep the side curls in front of the cups.
+   flank=1.-t
+   h=(.98+.065*sin(j*2.714+s))*taper
+   curve=[[x*.77,152,z*.681],[x,102,z],[x+3,66,z-9],[x*1.12+6,19,z-13],
+          [x*1.23+10,-19,z-31],[x*1.23,-55,-181+103*flank**1.71],
+          [x*1.18+11,-100,-198+42*flank**1.61],[x*1.25+10,-152,-209+32*flank**2],
+          [x*1.18+7,-211*h,-217+14*flank**2],[x*1.14+12,-284*h,-229+10*flank**2]]
    curve=[[s*(v[0]+jitter[i%6]),v[1],v[2]+jitter[(i+4)%6]]for i,v in enumerate(curve)]
-   curls(curve,[8,19,20,21,23,20,17,16,8,.91],15,True)
+   curls(curve,[8,19,20,21,23,21,22,18,14,.91],9,True)
+  g=short
   for j in range(8):
    arr=[[73,99,31],[78,63,-9],[91,20,-14],[97,-2,6],[119,-30,4],[111,-54,23],[129,-86,43],[146,-99,32],[148,-134,32]]
    curls([[s*(x+5*sin(i*1.293+j*.72)+j),y*(1.+.08*sin(j)),z-4*j+sin(j+i*.75)*6]for i,(x,y,z)in enumerate(arr)],[5,8,7,8,7,6,5,3,.15],9)
@@ -91,12 +103,14 @@ def hair(M,frame):
    vals=[[62,138,61],[72,109,49],[81,92,32],[75,75,25],[77,59,27],[83,44,27],[77,38,32]]
    curls([[s*(x+1.47*i),y,z-3*i-6]for x,y,z in vals],[5,8,7,6,4,2,.17],5,False,True)
   # The long moustache sweeps out from the philtrum into a curled point.
+  g=curl[s]
   for j in range(8):
    u=j/7
    arc=[[-.32,39+u*3,105],[7,40+4*u,108.4],[16,37+5*u,104.6],[25,33+4*u,100.3],[36,29+5*u,95.2],[46,28+3*u,90.2],[53,31+4*u,85.6],[57,39+3*u,82],[56,44+3*u,81.5],[53,46+3*u,83]]
    arc=[[s*(x+u*.76),y+1.105*u+.73*sin(i+s+j),z+1.23*u+.47*sin(j*2+i*.6)]for i,(x,y,z)in enumerate(arc)]
    curls(arc,[1.61,2.78,3.14,3.31,2.89,2.17,1.79,1.18,.62,.05],6,False,True)
   # Below the mouth the cut line lifts toward the ear.
+  g=chin
   for i in range(53):
    t=(i+.25)/53
    x=65*t
@@ -115,6 +129,7 @@ def hair(M,frame):
    curls([[s*X,Y+.99*sin(i),Z]for X,Y,Z in arr],[1.93,4.28,4.11,2.19,.23],4,False,True)
  # A few much finer tips lift off the wave edge and the beard outline.
  for s in [-1,1]:
+  g=short
   for k in range(38):
    t=k/38
    off=rng.normal(0.,2.4)
@@ -122,6 +137,7 @@ def hair(M,frame):
    run=[[s*(x+off+5.7*sin(13*t+i*.874)),y+2.5*sin(14*t-i*.717),z-t*21+2.1*sin(6*t+i*1.47)]for i,(x,y,z) in enumerate(curve)]
    pts=sample(np.array(run)*.001,np.linspace(0,1,34))
    g.wire(int(rng.choice([brown,ink,black,dawn])),pts,np.linspace(.00053,.000063,len(pts)),4)
+  g=chin
   for k in range(118):
    t=k/118
    drift=rng.normal(0.,.612)
@@ -153,6 +169,7 @@ def hair(M,frame):
   atlas=np.where(atlas>.0,atlas,smooth/np.maximum(1,w))
  def jaw_depth(x,y):return atlas[min(78,round(abs(x))),min(88,max(0,round(y+10)))]
  for s in [-1,1]:
+  g=chin
   for j in range(453):
    u=rng.uniform(.0,1.)
    x=u*67.
@@ -171,10 +188,17 @@ def hair(M,frame):
    mat=int(rng.choice([ink,brown,black,dawn],p=[.39,.23,.29,.09]))
    g.wire(mat,q,rng.uniform(.000081,.000217)*(1.-reach*.802),4)
   # Fine hairs follow the high side of the curled, waxed moustache.
+  g=curl[s]
   for k in range(76):
    j=k/75.;seed=rng.normal(.0,.41)
    pts=[[1,43+j*2,109.5],[11,44+j*1.9,109.7],[23,39+j*2,104.3],[38,32+j*2.3,97.8],[52,31+j*2.96,90.1],[59,39+j*1.6,83.7],[58-j*1.2,48+j*1.9,82],[54-j,51+j*2.7,83.2]]
    arr=np.array(pts)+rng.normal(0.,.69,(len(pts),3))+np.array([0,seed+2.61*j-2.,seed])
    curve=sample(arr*np.array([s*.001,.001,.001]),np.linspace(0.,1.,29))
    g.wire(int(rng.choice([brown,black,dawn,ink])),curve,np.linspace(.00017,.000033,len(curve)),4)
- g.finish(frame,"Black locks and beard")
+ short.finish(frame,"Side curls")
+ chin.finish(frame,"Beard")
+ curl[1].finish(frame,"Left curl")
+ curl[-1].finish(frame,"Right curl")
+ long.finish(None,"Swept mantle hair")
+ from maharaja import drape
+ drape(M,'Swept mantle hair','Head','spine_03',-.074,.159)

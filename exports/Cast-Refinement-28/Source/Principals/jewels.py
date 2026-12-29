@@ -83,16 +83,19 @@ def princes(M,name,frame):
 # The dark Lanka guard has its own finish and scale.
 def guard(M,mats,side,royal):
  direction=1. if side=="l" else -1.
- parent=M.attach("lowerarm_"+side)
+ from keyura import fitted,cabochon
+ from sections import section
+ key="lowerarm_"+side
+ # Sweep the rim from just below the elbow crease to the kankan.
+ form=section(M,key,np.linspace(.061,.18,22),[.0,.004],.057,.0025)
  g=Metalwork(M)
  old,gold,shine,stone,hide,lining=mats
  def point(t,x,extra=0):
-  w=(.057-.019*x)+extra
-  return np.array([direction*(.045+x*.110),w*cos(t),w*sin(t)+.006-x*.002])
+  return form(t,.061+x*.119,extra+.0021*(1.-x)**4)
  ts=np.arange(44)*2*pi/44
- vs=np.linspace(0,1,10)
+ vs=np.linspace(0,1,21)
  pos=np.asarray([[point(t,x) for t in ts] for x in vs])
- normal=np.asarray([[[.169*direction,cos(t),sin(t)] for t in ts] for x in vs])
+ normal=direction*np.cross(np.roll(pos,-1,axis=1)-np.roll(pos,1,axis=1),np.gradient(pos,axis=0))
  g.grid(hide,pos,norm(normal))
  def ring(m,x,radius,extra=0):
   g.wire(m,[point(t,x,extra)for t in np.linspace(0,2*pi,41)],radius,8)
@@ -106,6 +109,6 @@ def guard(M,mats,side,royal):
   for j in [-1,1]:
    g.wire(gold,[point(t+j*.196*sin(pi*x),.129+x*.724,.0017) for x in np.linspace(0,1,14)],.00139,7)
   for x in [.126,.852]:g.oval(shine,point(t,x,.0012),.00268,7,5)
-  g.oval(old,point(t,.489,.00152),[.012,.006,.006],9,6)
-  g.oval(stone if royal else gold,point(t,.489,.0039),[.009,.00495,.00495],8,5)
- g.finish(parent,"Archers guard "+side)
+  cabochon(g,point(t,.489,.0018),direction,t,(.011,.0059,.0043),
+           stone if royal or i%3==0 else gold,old,shine)
+ fitted(g,M,key,"Archers guard "+side)

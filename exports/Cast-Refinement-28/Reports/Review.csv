@@ -110,7 +110,7 @@ Mahamali,captains,9,Refining,8.1,8.2,8.1,8.1,Curved horns and dark beard with a 
 Sarpasya,captains,9,Refining,8.1,8.2,8.1,8.1,Fangs and sculpted cobra hood distinguish the archer. Arrow nock sits to the outer side of his bracer.
 Rudhiraksha,captains,9,Refining,8.2,8.3,8.1,8.1,Long beard and ivory horns. Burgundy shield boss and sun rays are easy to follow.
 Kingfisher,creatures,9,Refining,8.3,8.1,8.2,8.1,"Blue back, rust, cheek flash and long dark upper bill read clearly even in the wide view. Slightly sculptural primaries."
-Ravana,court,9.5,Awaiting current three views,,,,,
+Ravana,court,9.5,Refining,9.25,9.2,9.15,9.15,"Planted shaft, controlled arm and new asymmetric expression. Refine the lower sash against the red brocade, the underarm cup and the contrast in the bronze trim."
 Visitor,seers,9.5,Refining,7.9,8.2,8.1,7.9,Pouch strap and clasp read. The blunt roll of hair overwhelms the forehead.
 ChariotGuard,soldiers,9,Refining,8.1,8.2,8.1,8.1,Fine curl on moustache. Extended blade and round shield read against the blue coat.
 Jatayu,creatures,9.5,Refining,8.6,8.5,8.4,8.4,Noble hooked beak and warm weathered coverts. Improve the abrupt join between chest and ruff and direct the talons around the ledge.
@@ -131,15 +131,15 @@ Waterbird,creatures,9,Refining,8.2,8.1,8.2,8.1,"White crest, long neck and yello
 Swayamprabha,women,9.5,Refining,8.7,8.8,8.6,8.6,The lamp illuminates her throat cleanly in the upward glance. The pleat still stands high and the face needs a stronger individual silhouette.
 Mainaka,gods,9.5,Refining,8.2,8.3,8.4,8.2,Good taper along the top of the wing and fuller root cover. Check arm clearance and transition from wing to back. Need a heavier brow.
 Sampati,creatures,9.5,Refining,8.4,8.5,8.3,8.3,"The damaged side is clearly visible. Needs a less regular breast, stronger distinction from his brother in the eyes and a more relaxed stance."
-Shatabali,vanaras,9,Refining,9.1,9.2,9.0,9.0,"A raised palm against a clear silhouette, blue northern star, collar and layered plate. The right arm crease is still sharp and the resting fingers look a little stiff."
-Vinata,vanaras,9,Refining,9.0,9.1,9.0,9.0,"Saffron rays over red silk, a sweep of the palm and a lifted gaze. The eyes stay wide and the shoulder opposite the sash pinches slightly."
+Shatabali,vanaras,9,Passed,9.1,9.2,9.0,9.0,"A raised palm against a clear silhouette, blue northern star, collar and layered plate. The right arm crease is still sharp and the resting fingers look a little stiff."
+Vinata,vanaras,9,Passed,9.0,9.1,9.0,9.0,"Saffron rays over red silk, a sweep of the palm and a lifted gaze. The eyes stay wide and the shoulder opposite the sash pinches slightly."
 Dadhimukha,vanaras,9,Refining,8.3,8.2,8.2,8.2,Grey locks frame the muzzle. Both palms now support the rounded copper vessel around the relief band.
-Rishabha,vanaras,9,Refining,9.0,9.1,9.0,9.0,"The horned brow, heavy stone head and sequentially closing fist give him a clear challenge. His lip line and combed chin are still stiff. The supporting shoulder catches a sharp highlight."
+Rishabha,vanaras,9,Awaiting current three views,,,,,
 Gavaya,vanaras,9,Refining,8.0,8.1,8.1,8.0,The hand at the brow clears his gaze. Teal wrap and longer tail sweep read in the standing frame.
 Gandhamadana,vanaras,9,Refining,8.1,8.3,8.2,8.1,Weight moved back across hips. Opposing shoulder and chin movement sells the effort of carrying the boulder.
 Sharabha,vanaras,9,Refining,8.0,8.0,8.1,8.0,The pointing hand and searching gaze read across the frame. There is still a strong family resemblance to the other scouts.
-PramathiVanara,vanaras,9,Refining,9.0,9.1,9.0,9.0,"A carnelian flame and a raised fist, with the thumb coming down after the other fingers. Some compression remains inside the fist and the sash makes a tight curve at the ribs."
-Rabhasa,vanaras,9,Refining,9.1,9.1,9.0,9.0,"The silver wave crown, steel ribs and open command hand read well together. The lifted fingers still run a little parallel and the steel looks freshly polished."
+PramathiVanara,vanaras,9,Passed,9.0,9.1,9.0,9.0,"A carnelian flame and a raised fist, with the thumb coming down after the other fingers. Some compression remains inside the fist and the sash makes a tight curve at the ribs."
+Rabhasa,vanaras,9,Awaiting current three views,,,,,
 VanaraScout,vanaras,9,Refining,8.0,8.1,8.0,8.0,Listening hand at one ear. This gives the scout a different outline from Gavaya and Sharabha.
 MarshBird,creatures,9,Refining,8.1,8.2,8.3,8.1,The cream eye stripe connects to a barred wing pattern and delicate ochre toes. Close-up styling is a little graphic.
 Lankini,champions,9.5,Refining,8.8,8.9,8.7,8.7,Distinct guardian silhouette and a steady sword and shield grasp. The tips of the lower helmet wings and the cloth below her mantle deserve a closer fit.
@@ -185,7 +185,7 @@ Mahaparshva,champions,9.5,Refining,8.1,8.2,8.1,8.1,"Dark collar and broad double
 SiegeDrummer,soldiers,9,Refining,8.1,8.0,8.1,8.0,"Wide dark drum head catches fire light. Better contact at both edges, muted ivory horns."
 SpearGuard,soldiers,9,Refining,8.0,8.1,8.1,8.0,Gold point and ribbed shoulder cap. The stance and eyes are clear at the edge of the firelight.
 FalseSita,court,9.5,Refining,8.5,8.6,8.5,8.5,"Thumb web now stays open on the chest. Soften the elbow, tooth line and abrupt corner where the pallu sits on her shoulder."
-VanaraWarrior,vanaras,9,Refining,9.0,9.2,9.1,9.0,Two separate grips now bear the short wooden club. The hair above his earring looks stiff and his tail tuft nearly touches the far upper arm.
+VanaraWarrior,vanaras,9,Awaiting current three views,,,,,
 WarElephant,creatures,9,Refining,8.4,8.0,8.3,8.0,"Blue and gold identify the war mount at range. Grip, feet, harness and flag hold up. Rider cheek could use more life."
 Suparshva,palace,9.5,Refining,8.6,8.6,8.3,8.3,"The ridge at the upper chest is closed. Soften the silver beard, seat the jewels and give his stance and right hand a more specific intention."
 Matali,gods,9.5,Refining,7.8,7.9,7.8,7.8,"The driver and musician still look related. Connect the free end of reins and vary crown, nose and eyes."

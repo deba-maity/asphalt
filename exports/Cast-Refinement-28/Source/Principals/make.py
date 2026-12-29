@@ -49,24 +49,33 @@ def build(title):
   hands(M)
   from neckline import sleeves
   sleeves(M)
- if name in ('Rama','Lakshmana','Sita'):
+ if name=='Ravana':
+  sys.path.append(str(src.parent))
+  from maharaja import dress
+  dress(M)
+ if name in ('Rama','Lakshmana','Sita','Ravana'):
   from radius import setup
   setup(M,soften_web=True)
  if title=='Sita':bangles(M)
  if M.edition:adorn(M,name,frame)
  else:decorate(M,name,frame)
+ if name=='Ravana':
+  from maharaja import panels
+  panels(M)
  if name in ('Rama','Lakshmana'):
   from contact_light import shade
   shade(M)
  M.offset=np.array([0,-.079,0])
  record(M,name,face)
- shape_hands=name in ('Rama','Lakshmana','Sita') and title!='RamaGroom'
+ shape_hands=name in ('Rama','Lakshmana','Sita','Ravana') and title!='RamaGroom'
  if shape_hands:
   from fingers import release
   if title in ('Sita','SitaQueen','SitaForest'):
    samples=(7.1,)
   elif title=='Lakshmana':
    samples=(0.,3.6,8.8)
+  elif title=='Ravana':
+   samples=(0.,2.6,4.3,5.5,7.1,8.94)
   else:
    samples=(0.,4.3,7.5)
   release(M,samples)

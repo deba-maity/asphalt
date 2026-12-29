@@ -79,14 +79,17 @@ def tighten(rig,side='r'):
   rig.align('thumb_0'+str(k+1)+'_'+side,'thumb_0'+str(k+2)+('_leaf' if k==2 else '')+'_'+side,centre+rotate(axis,goal))
 
 def rings(M,mats):
+ from sections import section
+ from keyura import fitted
  for side,sign in [('l',1.),('r',-1.)]:
   w=Metalwork(M)
   # A narrow kankan above the palm. The flatter front nestles against the radius.
-  wrist=M.attach('lowerarm_'+side)
+  wrist='lowerarm_'+side
+  cable=section(M,wrist,np.linspace(.191,.205,6),[0.,.0068],.036,.00135)
   for shift,z,mat in [(0.,.00334,0),(.003,.00171,2),(-.003,.00188,1)]:
-   path=[[(.1745+shift)*sign,.03045*cos(t)+.0014,.03598*sin(t)+.0068]for t in np.linspace(0.,2*pi,36)]
+   path=[cable(t,.197+shift)for t in np.linspace(0.,2*pi,48)]
    w.wire(mats[mat],path,z,8)
-  w.finish(wrist,'Cable bangle '+side)
+  fitted(w,M,wrist,'Cable bangle '+side)
   for finger,band,d in [('index',.0039,.01132),('ring',.00297,.01066)]:
    g=Metalwork(M)
    f=M.attach(finger+'_01_'+side)
