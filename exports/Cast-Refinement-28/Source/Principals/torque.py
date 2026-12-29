@@ -84,8 +84,10 @@ def shoulder(wear,M):
  # The replaced shafts no longer share the leather bindings.
  groups=np.split(ix,np.flatnonzero(np.diff(ix)>1)+1)
  idx=max(groups,key=len)
- if len(idx)!=19*155:return
- select=idx.reshape(155,19)[79:144]
+ # Lakshmana's strip continues into fourteen rows of quiver fasteners.
+ # Only the first 155 rows trace the common path over the collarbone.
+ if len(idx)!=19*155 and (M.edition or len(idx)!=19*169):return
+ select=idx[:155*19].reshape(155,19)[79:144]
  p=v[select.ravel()]
  J,W,c,up=wear.fit(p,.0019)
  t=np.arange(79,144)
@@ -136,6 +138,11 @@ def rudra(wear,M,origin):
   side[-9:-5,1]+=np.array([.5,5.7,4.2,1.4])
   side[-9:-5,2]+=np.array([1.,3.4,2.5,1.3])
   samples=sample(np.vstack([guide,side[1:]])*.001,np.linspace(0.,1.,460))
+  if not M.edition:
+   # Keep the beads on top of the silk and pass over the ridges of the
+   # clavicle before spacing the knots by arc length.
+   from drape_fit import fitted_path
+   samples=fitted_path(M,samples+origin,.00665,.00145)-origin
   d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(samples,axis=0),axis=1))]
   count=2*round(d[-1]/.028)
   pos=np.stack([np.interp(np.linspace(0,d[-1],count+1),d,xyz) for xyz in samples.T],axis=1)+origin

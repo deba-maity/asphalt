@@ -8,6 +8,7 @@ def build(title):
  name=STUDIES.get(title,title)
  M=Model(a/('promise-'+ROLES[name]+'.glb'))
  M.edition=title if name!=title else ''
+ M.study=title
  if name=='Sita':
   from neckline import close_darts
   close_darts(M,next(p for p in M.j['meshes'][0]['primitives'] if M.j['materials'][p['material']]['name']=='Choli'))

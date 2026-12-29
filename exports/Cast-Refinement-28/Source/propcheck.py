@@ -13,6 +13,31 @@ from deformation import blend, models, pose, rotate, xyz, norm
 from posecheck import Body, angle
 
 
+def string_gap(triangles,ray):
+    """Minimum pad clearance in mm against the 2 mm radius serving.
+
+    Input is in nock space. Measure the closest point on the skin, not
+    just the nearest vertex. Treat both cords as straight with a circular
+    section. Include the thicker serving beyond its end for a conservative
+    estimate on the little finger.
+    """
+    axis = ray/np.linalg.norm(ray)
+    # Each of Rama's three hooked pads stays on its own side of the nock.
+    # Exclude the web at the base of a finger from the opposite half-line.
+    q = triangles[(triangles@axis).min(1)>0.]
+    if not len(q):
+        return np.inf
+    plane = q-(q@axis)[:,:,None]*axis
+    end = np.roll(plane,-1,axis=1)
+    sides = np.cross(plane,end)@axis
+    if ((sides>0.).all(1)|(sides<0.).all(1)).any():
+        return -2.
+    segment = end-plane
+    t = -(plane*segment).sum(2)/np.maximum(1.e-16,(segment*segment).sum(2))
+    foot = plane+t.clip(0.,1.)[:,:,None]*segment
+    return 1000.*np.sqrt((foot*foot).sum(2).min())-2.
+
+
 class Probe:
     def __init__(self, path):
         self.name = path.stem
@@ -61,7 +86,8 @@ class Probe:
             elbows |= (abs(x-pivot)<.104)&(y>1.31)
         hands = (abs(x)>.58)&(y>1.3)
         feet = (y<.178)
-        shoulders = (abs(x)>.143)&(abs(x)<.368)&(y>1.299) if self.name in VILLAGE else np.zeros_like(elbows)
+        scan_caps = self.name in VILLAGE or self.name in ('Rama','Lakshmana')
+        shoulders = (abs(x)>.143)&(abs(x)<.368)&(y>1.299) if scan_caps else np.zeros_like(elbows)
         idx = np.flatnonzero(hands|elbows|feet|shoulders)
         self.vertices = b.points[idx]
         self.feet = feet[idx]
@@ -74,6 +100,11 @@ class Probe:
                 keys = [i for i,k in enumerate(b.names) if k.startswith(digit+'_') and k.endswith('_'+side)]
                 self.digits[digit,side] = np.flatnonzero(np.isin(names,keys))
         faces = m.arr(b.prim['indices']).reshape(-1,3)
+        if self.name=='Rama':
+            draw = (x<-.605)&(y>1.31)
+            tri = np.searchsorted(idx,faces[draw[faces].all(1)])
+            self.hooks = {d:tri[np.isin(tri,self.digits[d,'r']).sum(1)>=2]
+                          for d in ('index','middle','ring','pinky')}
         self.faces = np.searchsorted(idx,faces[elbows[faces].all(1)])
         before = self.area(self.vertices)
         self.ref = before
@@ -205,6 +236,9 @@ class Probe:
         if self.arrow_in_hand:
             rest = joints[hand]+orient@rest
         result['nock_error'] = 1000*np.linalg.norm(rest-cord[1])
+        for digit,tri in getattr(self,'hooks',{}).items():
+            end = cord[2 if digit=='index' else 0]
+            result[digit+'_serving_gap'] = string_gap(p[tri]-cord[1],end-cord[1])
         for digit in ('index','middle','ring'):
             points = p[self.digits[digit,'r']]-cord[1]
             def distance_to(end):

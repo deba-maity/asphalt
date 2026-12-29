@@ -6,6 +6,7 @@ uniform vec3 tint=vec3(1.);
 uniform bool rock=false;
 uniform bool leaf=false;
 uniform bool floor_tile=false;
+uniform bool barefoot=false;
 uniform float avian_stance=0.;
 uniform vec4 pads=vec4(0.);
 uniform bool hooves=false;
@@ -33,6 +34,21 @@ float footprint(vec2 p,vec2 a,vec2 b){
  vec2 point=p-a;
  vec2 q=point-line*clamp(dot(point,line)/max(.001,dot(line,line)),0.,1.);
  return dot(q,q);
+}
+// Resolve the weight under the heel, forefoot and great toe separately.
+// The ball bone stops behind the toes. The inside of the arch stays light.
+float sole_contact(vec2 p,vec2 ankle,vec2 ball,float side){
+ vec2 step_axis=ball-ankle;
+ float len=max(length(step_axis),.001);
+ vec2 forward=step_axis/len;
+ vec2 across=vec2(forward.y,-forward.x)*side;
+ vec2 q=vec2(dot(p-ankle,across),dot(p-ankle,forward))*(.17125/len);
+ float heel=footprint(q,vec2(.0,-.021),vec2(.003,.024));
+ float outer=footprint(q,vec2(.018,.026),vec2(.028,.156));
+ float fore=footprint(q,vec2(.009,.142),vec2(-.003,.205));
+ float toe=footprint(q,vec2(.012,.207),vec2(-.021,.235));
+ float weight=max(.79*exp(-924.*heel),.35*exp(-961.*outer));
+ return max(weight,max(.73*exp(-516.*fore),.81*exp(-985.*toe)));
 }
 float deer_contact(vec2 p,vec3 hoof){
  vec2 v=(p-hoof.xz-vec2(.0,.012))*vec2(1.26,1.);
@@ -71,6 +87,12 @@ void fragment(){
   float d=min(footprint(world.xz,heel_a.xz,toe_a.xz),footprint(world.xz,heel_b.xz,toe_b.xz));
   float penumbra=exp(-dot(world.xz,world.xz)*2.6);
   float dark=.49*exp(-d*19.)+.47*exp(-d*275.)+.18*penumbra;
+  if(barefoot){
+   float shade=max(sole_contact(world.xz,heel_a.xz,toe_a.xz,1.),
+                   sole_contact(world.xz,heel_b.xz,toe_b.xz,-1.));
+   dark=.14*penumbra+.281*exp(-d*24.)+shade;
+   distant*=1.-smoothstep(.01,.65,shade);
+  }
   if(hooves){
    vec2 point=world.xz*vec2(1.2,1.);
    float hoof=min(min(distance(point,heel_a.xz*vec2(1.2,1.)),distance(point,heel_b.xz*vec2(1.2,1.))),

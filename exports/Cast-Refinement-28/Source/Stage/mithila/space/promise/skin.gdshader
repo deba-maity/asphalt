@@ -1,5 +1,6 @@
 shader_type spatial;
 uniform bool lanka=false;
+uniform bool barefoot=false;
 render_mode unshaded, cull_back;
 #include "res://mithila/space/promise/dermis.gdshaderinc"
 
@@ -283,6 +284,11 @@ void fragment() {
         ALBEDO+=COLOR.g*vec3(.156,.087,.051)*(.64+.73*side);
     }
  ALBEDO*=court_colour;
+ if(barefoot && point.y<.10){
+  float foot=1.-smoothstep(.0,.10,point.y);
+  float weight=1.-smoothstep(-.002,.019,point.y);
+  ALBEDO*=vec3(1.)-weight*vec3(.385,.424,.441)-foot*vec3(.145,.191,.218);
+ }
  if(night_arms>.0)ALBEDO*=mix(vec3(1.),vec3(.699,.527,.509),night_arms);
  if(diya_point.y>.47) {
   vec3 incident=diya_point-point;

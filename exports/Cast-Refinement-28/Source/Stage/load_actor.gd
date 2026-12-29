@@ -146,6 +146,10 @@ func install(label:String,bytes:PackedByteArray) -> String:
     var mat=piece.get_active_material(i)
     if mat is ShaderMaterial and not finishes.has(mat):finishes.append(mat)
  if version!="":dress(pieces)
+ elif role in ["rama","lakshmana","sita"]:
+  for m in finishes:
+   if m.shader==preload("res://mithila/space/promise/skin.gdshader"):
+    m.set_shader_parameter("barefoot",true)
  if role=="ravana":
   for m in finishes:m.set_shader_parameter("lanka",true)
  contact.bind(body)

@@ -69,6 +69,7 @@ func dress(opt,who,hero):
  court.position=Vector3(opt.get("hallx",-4.7),opt.get("hally",-1.7 if setting=="night" else .0),opt.get("hallz",1.))
  for mat in tile_materials:
   var rig=hero.rig
+  mat.set_shader_parameter("barefoot",who in ["Rama","Lakshmana","Sita"])
   if setting=="gate":
    mat.set_shader_parameter("avian_stance",float(opt.get("stance",.0)))
    var chital=rig!=null and rig.find_bone("ForeL3")>=0

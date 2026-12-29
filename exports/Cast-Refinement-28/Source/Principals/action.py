@@ -74,8 +74,12 @@ class Skeleton:
   self.align(top,el,target,weight)
   self.align(el,wr,p+a*r,weight)
  def joints(self):
+  lead=getattr(self.M,'study',None) in ('Rama','Lakshmana')
+  if lead:
+   from deltoid import share_turn
+   for side in 'lr':share_turn(self,side)
   for a in self.orig:
-   if a.startswith('Mantle_upperarm_'):
+   if a.startswith('Mantle_upperarm_') and not lead:
     upper=a[7:]
     rest=self.orig[upper]
     delta=mul(self.rot[upper],inverse(rest))
@@ -128,6 +132,9 @@ def settle(rig,name):
  rig.shift('Head',[0,-.015 if dress else -.012,0])
 
 def stance(rig,name,t):
+ if getattr(rig.M,'study',None) in ('Rama','Lakshmana'):
+  from stance import plant
+  return plant(rig,name,t)
  # Relax the toes, turn the feet out and plant both heels. Rotation is
  # recorded in the original bind basis, keeping the feet still during a look.
  lean={'Rama':-.085,'Sita':.028,'Lakshmana':.12,'Ravana':.038}[name]
@@ -210,10 +217,23 @@ def archery(rig,t,high,angles=None):
  dist=hand-shoulder
  # Compute reach in this costume's rig. Keep a slight bend under tension.
  reach=sum(np.linalg.norm(rig.lengths[bone+'_l']) for bone in ('lowerarm','hand'))
- maxdraw=-np.dot(dist,forward)+np.sqrt(max(.001,(reach-.0041)**2-np.linalg.norm(np.cross(dist,forward))**2))
- draw=min(maxdraw,.417+.327*high+.061*settle)
+ study=getattr(rig.M,'study',None)=='Rama'
+ reserve=.00235 if study else .0041
+ maxdraw=-np.dot(dist,forward)+np.sqrt(max(.001,(reach-reserve)**2-np.linalg.norm(np.cross(dist,forward))**2))
+ desired=.417+.327*high+.061*settle
+ draw=min(maxdraw,desired)
+ if study:
+  # Ease into the reach limit. A sharp change in length is amplified
+  # by the elbow when the arm is almost straight.
+  draw-=max(0.,.013-abs(maxdraw-desired))**2/.052
  left_wrist=hand+forward*draw
- rig.arm("l",left_wrist,left_wrist-.38*forward+.072*right-.06*up)
+ elbow=left_wrist-.38*forward+.072*right-.06*up
+ if study:
+  # Hold a continuous elbow plane while aiming. A reference behind the
+  # wrist can cross the shoulder axis and flip the bend during recovery.
+  roll=np.deg2rad(9.+67.*ease((high-.33)/.67))
+  elbow=shoulder+.24*(sin(roll)*right-cos(roll)*up)
+ rig.arm("l",left_wrist,elbow)
  rig.orient("hand_l",mul(left,rig.rest['hand_l'][1]))
  if __package__:
   from .nocking import bow_hand,draw_hand
@@ -396,6 +416,9 @@ def acting(name,t):
 def record(M,name,face):
  source=json.loads(read(fit/(CLIPS[name][0]+'.json')))
  times=np.linspace(0,9.6,97 if name in ('Rama','Lakshmana','Ravana') or hasattr(M,'handwork') else 49)
+ if M.study=='Rama':
+  # Subdivide the two fast turns. Preserve the exact original pose times.
+  times=np.unique(np.rint(np.r_[times*80.,np.arange(180,309),np.arange(381,501)]))/80.
  rig=Skeleton(M)
  samples=[];flight=[];flowers=[];origins=[];head_motion=[]
  keys=set()

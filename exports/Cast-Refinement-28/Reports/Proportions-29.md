@@ -4,8 +4,8 @@ These are isolated GLBs in Cast-Refinement-28. The playable campaign still uses 
 
 ## First pass
 
-- The shoulder pivots on the princes moved in by 43 mm per side. Lakshmana's neutral waist measures about 330 mm across, up from 291 mm. I kept the face and rebalanced the upper arms, ribs, waist, hip layers, straps and shoulder folds together.
-- Rama's bow now follows his palm. The string tracks the nock and the arrow moves with the draw. The largest sampled nock error was 0.003 mm. The finger pads still need work at close range. Lakshmana's five fingers meet the hilt within 0.04 mm of its contact radius.
+- I moved the shoulder pivots inward by 43 mm per side on Lakshmana and 38 mm on Rama. Lakshmana's neutral waist measures about 330 mm across, up from 291 mm. I kept the face and rebalanced the upper arms, ribs, waist, hip layers, straps and shoulder folds together.
+- Rama's bow now follows his palm. The string tracks the nock and the arrow moves with the draw. The largest nock error at the 97 recorded pose times was 0.003 mm. A denser test later exposed drift between poses. The finger pads still need work at close range. Lakshmana's five fingers meet the hilt within 0.04 mm of its contact radius.
 - Sita now carries her offerings with both hands. The wrist and forearm flow into fuller palms, and the bangles follow the forearm. Finger clearances on the lotus dish ranged from 0.104 to 1.123 mm against the idealised surface. The thumb web compresses in the reverse view.
 - A second set covers Bharata, BharataRegent, Shatrughna, Dasharatha, Janaka, Vibhishana and Suparshva. Their gestures, forearms, costumes and facial hair use the individual body and head shapes. Look especially at the open palm, prayer, drawn sword and the shoulder on the near side.
 
@@ -27,7 +27,7 @@ Run from the repository root. In these commands `S` stands for `exports/Cast-Ref
 
 ## Women of the courts and Malini
 
-Seven rebuilt studies. The silk, jewellery and hands move with the shoulders and chest. The five new diadems fit the scalp. Sumitra's joined palms stay within 0.46 mm of their centre plane. For Kaikeyi, Kausalya, Mandodari and Shurpanakha we sample the hand against the posed sari. At 97 samples the smallest signed clearance is ?0.031 mm, the largest 4.425 mm. This test excludes extra layers such as Shurpanakha's black sash.
+Seven rebuilt studies. The silk, jewellery and hands move with the shoulders and chest. The five new diadems fit the scalp. Sumitra's joined palms stay within 0.46 mm of their centre plane. For Kaikeyi, Kausalya, Mandodari and Shurpanakha we sample the hand against the posed sari. At 97 samples the smallest signed clearance is -0.031 mm, the largest 4.425 mm. This test excludes extra layers such as Shurpanakha's black sash.
 
 Malini has a playable pose with six bored flute holes, active finger pads and a hanging silk tassel. The three changing fingers lift between 7 and 9 mm. The supporting left thumb overlaps the flute by up to 0.282 mm. The preview is silent.
 
@@ -112,11 +112,11 @@ The batched pose sampler in `clipcheck.py` reads the exported channels. I checke
 
 ## The captains and the watch
 
-Fifteen captains shift their hips toward a chosen foot. The knee bends using the actor?s own thigh and shin lengths, and the sandal retains the planted angle. Sword, elbow and shield follow that change of weight. A signed rotation around the forearm keeps the free hand from flipping as it turns. Watch Pramathi near 2.45 seconds.
+Fifteen captains shift their hips toward a chosen foot. The knee bends using the actor's own thigh and shin lengths, and the sandal retains the planted angle. Sword, elbow and shield follow that change of weight. A signed rotation around the forearm keeps the free hand from flipping as it turns. Watch Pramathi near 2.45 seconds.
 
-Nineteen guards, attendants and claimants now use individual turns, grips and expressions. The cloth helmets have overlapping turns and bound ends. The horn rings follow each horn?s centre line. The lower lip sets the tusk height, and the crown, shield relief and banner emblems follow the wearer?s equipment. The younger men?s low folds turn inside the shin guards. Eight archers and champions also received new fittings or crests, including Indrajit.
+Nineteen guards, attendants and claimants now use individual turns, grips and expressions. The cloth helmets have overlapping turns and bound ends. The horn rings follow each horn's centre line. The lower lip sets the tusk height, and the crown, shield relief and banner emblems follow the wearer's equipment. The younger men's low folds turn inside the shin guards. Eight archers and champions also received new fittings or crests, including Indrajit.
 
-I sampled the 34 guards and captains at 209 points apiece. Maximum horizontal ankle range on either axis was 0.054 mm. Maximum absolute toe or heel height was 0.207 mm relative to the rig?s ground plane. No sampled elbow, wrist, palm or finger triangles reversed. Peak wrist deflection was 33.61 degrees rounded up. The closest approach to a straight elbow was 19.63 degrees of bend. Pole tips moved at most 0.19 mm horizontally. These checks do not certify cloth contact or acting quality.
+I sampled the 34 guards and captains at 209 points apiece. Maximum horizontal ankle range on either axis was 0.054 mm. Maximum absolute toe or heel height was 0.207 mm relative to the rig's ground plane. No sampled elbow, wrist, palm or finger triangles reversed. Peak wrist deflection was 33.61 degrees rounded up. The closest approach to a straight elbow was 19.63 degrees of bend. Pole tips moved at most 0.19 mm horizontally. These checks do not certify cloth contact or acting quality.
 
 Rudhiraksha is my first approval in this group. Other portraits that read strongly still lose points at distance, especially hands at rest and evenly planted stances. Keep the models on the review stage.
 
@@ -194,4 +194,10 @@ The prior lowest point was 21.7 mm above the reference plane in the studio. On t
 
 Checked the stone court, central carpet and river path against the lowest skin or sole in each third view. The river path was 17 mm below the original mark. The court has two levels, 6 mm apart. Adjusted the stage under the feet and recaptured 115 full views. The largest remaining offset at the lowest sampled point was 0.52 mm or less in the court and 0.14 mm or less on the river path. These checks cover the studio pose at the capture time.
 
-Bharata, Shatrughna, Suparshva and Vibhishana also needed their animated feet aligned to the leather, including its rolled edge. Rebuilt their models and all twelve views. Checked 209 times per clip. The lowest heel and toe on each sandal stayed within 0.01 mm of the model ground plane. Releasing Shatrughna?s sword fingers on both sides of the grip fit removed the fold in the thumb and ring finger. No reversed hand triangles were detected across the four clips.
+Bharata, Shatrughna, Suparshva and Vibhishana also needed their animated feet aligned to the leather, including its rolled edge. Rebuilt their models and all twelve views. Checked 209 times per clip. The lowest heel and toe on each sandal stayed within 0.01 mm of the model ground plane. Releasing Shatrughna's sword fingers on both sides of the grip fit removed the fold in the thumb and ring finger. No reversed hand triangles were detected across the four clips.
+
+## Bow, guard and stance
+
+For the principal Rama and Lakshmana studies, shared the lift between the collar and the shoulder cap, took excess axial rotation out of the humerus, and counter-rotated the forearm so the target stayed fixed. Rebound the upper sash to the posed shoulder. The bowstring and the nocked arrow now use the same reference frame. Rama's wide view shows him recovering with the string clear of his eyes. Refit Lakshmana's leather, including its extra binding rows.
+
+Replaced the shifting knee lengths with two-bone leg solves. Set local contact shadows under the bare feet of the two princes and Sita. At 961 points per 9.6 second studio loop, propcheck found no inverted triangles in the tested shoulder, elbow and hand zones on either prince. The largest wrist angles were 33.7 and 31.8 degrees. Rama's arrow nock stayed within 0.003 mm of the string. The estimated signed gap from the serving to each of the first three fingers stayed within 0.18 mm of zero. The little finger remains clear by design. These are sample checks on the GLBs. The hand and elbow creases still need an art review.

@@ -212,6 +212,34 @@ def triceps(p):
     return np.stack((x*0,x*0,fall*delta),axis=1)
 
 
+def arm_line(p, blue):
+    """Blend the cap into the upper arm, keeping the elbow and wrist sockets."""
+    x,y,z = p.T
+    u = abs(x)
+    field = ramp(y,1.28,1.36)
+    shoulder = ramp(u,.161,.241)*(1.-ramp(u,.315,.416))
+    head = np.exp(-((u-.226)/.069)**2)
+    biceps = np.exp(-((u-.355)/.062)**2)
+    # Keep the top slope over the collarbone. Most of the lost mass is
+    # on the bottom of the deltoid, above the armlet.
+    lower = 1.-ramp(y,1.366,1.527)
+    cap = shoulder*(.033+.049*lower) + head*lower*.036 if blue else shoulder*.046
+    width = (1.14 if blue else .92)*cap + biceps*.028
+    # Broaden the wrist just in front of the leather roll.
+    wrist = np.exp(-((u-.674)/.049)**2)*(1.-ramp(u,.694,.737))*.044
+    lift = (.0016 if blue else .0011)*shoulder
+    return field[:,None]*np.stack((x*0.,(y-1.442)*(wrist-cap)+lift,
+                                     (z+.011)*(wrist-width)),axis=1)
+
+
+def settle_silk(p):
+    """Close the air gap at the top of the drape above the collarbone."""
+    x,y,z = p.T
+    amount = ramp(x,.044,.090)*ramp(y,1.399,1.484)
+    radial = np.stack((x*0.,y-1.425,z+.012),axis=1)
+    return -.0054*amount[:,None]*norm(radial)
+
+
 def shoulder_fold(p):
     """Roll the loose outer edge of the blue silk around the deltoid."""
     x,y,z = p.T
@@ -268,11 +296,21 @@ def apply(m, name):
         sculpt(m,primitive,lambda p: displacement(p,fig))
         if name=='Rama' and material=='RoadIndigo':
             sculpt(m,primitive,shoulder_fold)
+        if not m.edition and material=='RoadIndigo':
+            sculpt(m,primitive,settle_silk)
+    if not m.edition:
+        sculpt(m,torso[0],lambda p: arm_line(p,name=='Rama'))
     sculpt(m,torso[0],triceps)
     chest_and_elbow(m,torso[0])
     rebind_arms(m,fig)
     for pr in torso+(kit['primitives'][:1] if kit else []):
         follow_clavicle(m,pr)
+    if getattr(m,'study',None) in ('Rama','Lakshmana'):
+        from deltoid import sockets, shoulder_silk
+        sockets(m,torso[0])
+        for pr in torso:
+            if m.j['materials'][pr['material']]['name']=='RoadIndigo':
+                shoulder_silk(m,pr)
 
 
 def rebind_arms(m,fig):

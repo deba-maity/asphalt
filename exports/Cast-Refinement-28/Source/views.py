@@ -292,6 +292,9 @@ def part(r):
  name=r['name']
  if r['kind']=='principal':
   angles=[dict(v) for v in leads[name]]
+  if name=='Rama':
+   angles[1].update(time=4.32,tilt=.0,y=-.071,blur=1.32,yaw=27.,lift=.051,x=.148,gx=-.067,gy=.006,dist=2.647,sunlight=.62,fov=16.35)
+   angles[2].update(tilt=.12,yaw=-19.,lift=.027,time=6.444,x=.128,y=.931,dist=4.76,turn=22,lanterns=-35,blur=.75,sunlight=.5,gx=-.047)
  elif r.get('lead'):
   from wardrobe_views import frame
   angles=frame(name,leads[r['lead']])

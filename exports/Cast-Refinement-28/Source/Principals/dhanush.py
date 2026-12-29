@@ -148,8 +148,9 @@ def dhanush(M,name):
     ids=np.arange(len(a)-1)[:,None]*2+[0,2,1,1,2,3]
     shaft.geometry[metal].append((P.reshape(-1,3),N.reshape(-1,3),ids.reshape(-1,3)))
  shaft.wire(ridge,[[0,0,.755],[0,0,.781],[0,0,.812]],[.0045,.00552,.0027],14)
- shaft_id=shaft.finish(parent if style else None,'The arrow')
- if style:
+ M.mount_arrow=bool(style) or getattr(M,'study',None)=='Rama'
+ shaft_id=shaft.finish(parent if M.mount_arrow else None,'The arrow')
+ if M.mount_arrow:
   from action import L_GRIP,inverse
   M.j['nodes'][shaft_id]['rotation']=inverse(L_GRIP).tolist()
  M.archery=[cord,stave,shaft_id]
@@ -165,7 +166,7 @@ def archers_motion(M,times,flight):
  # With a hand-mounted stave the notch rides the same line as the cord.
  # Linear interpolation of two independent world tracks would separate
  # them between keyframes, particularly as the lead arm swings up.
- if hasattr(M,'bow_style'):
+ if M.mount_arrow:
   anchor=LEFT_CENTER+np.column_stack([-draw,np.full_like(draw,-.027),np.full_like(draw,.049)])
   channels=[(anchor,'translation')]
  else:
