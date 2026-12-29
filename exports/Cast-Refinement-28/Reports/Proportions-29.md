@@ -1,0 +1,19 @@
+# Proportions and gestures · 29 December
+
+These are isolated GLBs in Cast-Refinement-28. The playable campaign still uses its existing cast. See Wind-29.md for the vanaras.
+
+## First pass
+
+- The shoulder pivots on the princes moved in by 43 mm per side. Lakshmana's neutral waist measures about 330 mm across, up from 291 mm. I kept the face and rebalanced the upper arms, ribs, waist, hip layers, straps and shoulder folds together.
+- Rama's bow now follows his palm. The string tracks the nock and the arrow moves with the draw. The largest sampled nock error was 0.003 mm. The finger pads still need work at close range. Lakshmana's five fingers meet the hilt within 0.04 mm of its contact radius.
+- Sita now carries her offerings with both hands. The wrist and forearm flow into fuller palms, and the bangles follow the forearm. Finger clearances on the lotus dish ranged from 0.104 to 1.123 mm against the idealised surface. The thumb web compresses in the reverse view.
+- A second set covers Bharata, BharataRegent, Shatrughna, Dasharatha, Janaka, Vibhishana and Suparshva. Their gestures, forearms, costumes and facial hair use the individual body and head shapes. Look especially at the open palm, prayer, drawn sword and the shoulder on the near side.
+
+## Recheck
+
+Run from the repository root. In these commands `S` stands for `exports/Cast-Refinement-28/Source`. Use the project Python with NumPy and Pillow.
+
+- `python -B S/balance.py Rama Lakshmana Sita --write tools/cache/measurements.csv` measures the three studio poses of each saved character.
+- `python -B S/propcheck.py --help` lists the options for sampling an entire motion. Read the docstring for the units and limits. Elbow reversals count triangles whose geometric normals point against the posed reference normals. A count can include tiny folds. It cannot identify a good or bad silhouette by itself.
+- Across 53 samples per motion in the saved library, 53 of 154 human designs had at least one elbow reversal. 25 bent at least one wrist over 60 degrees. At 97 samples per motion the first 18 rebuilt designs had zero elbow reversals and no wrists over 60 degrees. The first set covers the eleven Rama, Lakshmana and Sita studies and seven court studies above. Checks on the palm and fingers are separate.
+- Review the current three actual Godot views and the relevant detail angles before logging a verdict. The record in Critique.jsonl includes hashes. Rerun review.py after logging. No pose or validation result earns a visual score.

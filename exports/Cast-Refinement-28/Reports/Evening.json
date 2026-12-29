@@ -1,27 +1,8 @@
 {
-  "as_of_IST": "2026-12-28T21:39:58+05:30",
+  "as_of_IST": "2026-12-29T10:05:35+05:30",
   "models": 201,
   "current_three_views": 201,
-  "pending": 89,
-  "passed": 112,
-  "selected_for_chat": [
-    {
-      "name": "RamaGroom",
-      "score": 9.0,
-      "selected": "Gallery/RamaGroom-2.png",
-      "notes": "Measured the greeting at the bow. Palms hold without overlap and both soles meet the floor equally. The closed eyes and shoulder garland frame the hands. Small crease at the base of the thumb."
-    },
-    {
-      "name": "Ravana",
-      "score": 9.0,
-      "selected": "Gallery/Ravana-2.png",
-      "notes": "Clear silhouette and unwavering gaze. The hand closes round the staff, the other opens clearly, and the cape, boots and trident read at distance. Checked jewellery, chin and both wrists at 2400px. Stylised, with some fine glints on the gold."
-    },
-    {
-      "name": "Kumbhakarna",
-      "score": 9.0,
-      "selected": "Gallery/Kumbhakarna-2.png",
-      "notes": "Heavy silhouette and downward gaze. Finger contact with the wrapped mace, segmented knuckle plates, moving arms and chain work read clearly. The swept moustache still has a stylised edge. Studio camera normalises scale."
-    }
-  ]
+  "pending": 201,
+  "passed": 0,
+  "selected_for_chat": []
 }
