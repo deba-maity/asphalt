@@ -434,6 +434,16 @@ def throat(M,r):
    if is_f:g.oval(pearl,band(t,-depth-.0022,.0025),.00215,9,6)
  # A central drop, wide enough for the camera to read the setting and its edge.
  centre=band(0,-(.012 if chain else (.016 if is_f else .024)),.008)
+ if not chain and not is_f and not ape:
+  from battle import CAPTAINS,GUARDS
+  if r['name'] in CAPTAINS|GUARDS or r['name'] in (
+     'SiegeDrummer','Durjaya','RakshasaArcher','Khara','Subahu','Devantaka','Jambumali','Mahodara','Indrajit'):
+   # A bail under the centre bead, seen edge-on as the neck turns.
+   socket=band(0,-.011,.0059)
+   for d in (-1.,1.):
+    g.wire(gold,[socket+[d*.002,.009,-.002],socket+[d*.003,.003,.001],
+                 socket+[d*.002,-.002,.002],centre+[.0,.006,.0]],.00141)
+   g.oval(light,socket+[0,0,.0033],.0027,9,7)
  g.oval(gold,centre,[.009,.011,.005])
  g.oval(gem,centre+[0,0,.004],[.006,.008,.004])
  for t in np.arange(10)*pi/5:

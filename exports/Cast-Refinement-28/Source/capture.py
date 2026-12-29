@@ -1,8 +1,8 @@
 """Capture real Godot viewports using short, isolated runs. Skip up-to-date frames."""
-import pathlib,os,sys,json,subprocess,time,shutil
+import os,sys,json,subprocess,time
 from pathlib import Path as P
 src=P(__file__).resolve().parent
-out=src.parent;work=P("tools/cache/cast-review28").resolve()
+out=src.parent;work=P(os.environ.get('CAST_STAGE_CACHE',"tools/cache/cast-review28")).resolve()
 gallery=out/'Gallery'
 roles=json.loads((out/'Cast.json').read_text(encoding='utf8'))
 names=sys.argv[2:]
@@ -16,14 +16,16 @@ for n in names:
  pending.append(n)
 os.environ['OUTPUT']=str(gallery.resolve());os.environ.setdefault('WIDTH','1600')
 logs=work/'render_logs'
-logs.mkdir(exist_ok=True)
+logs.mkdir(exist_ok=True,parents=True)
 t0=time.time()
 for start in range(0,len(pending),8):
  group=pending[start:start+8]
- rc=subprocess.run([sys.executable,'-B',str(src/'silent.py'),sys.argv[1]]+group,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
- log=work/'native.log'
+ log=logs/(group[0]+'.log')
+ rc=subprocess.run([sys.executable,'-B',str(src/'silent.py'),sys.argv[1]]+group,
+                   env=dict(os.environ,CAST_CAPTURE_LOG=str(log)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+ if rc.returncode or not log.is_file():
+  sys.exit(rc.stdout[-1718:])
  text=log.read_text(encoding='utf8',errors='replace')
- shutil.copy2(log,logs/(group[0]+'.log'))
- if rc.returncode or 'ERROR:' in text or text.count('Frame ')!=len(group)*len(marks):
+ if 'ERROR:' in text or text.count('Frame ')!=len(group)*len(marks):
   print(text[-1175:],flush=True);sys.exit(rc.stdout[-1718:])
  print(start+len(group),'of',len(pending),group[0],round(time.time()-t0,1),'s',flush=True)

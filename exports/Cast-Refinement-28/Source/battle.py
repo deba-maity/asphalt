@@ -133,12 +133,53 @@ def frame_fighter(view,r,i):
     if name in ('Aksha','Hemamali','Karaviraksha','Herald','Warden','RakshasaCaptain') and i==0:
         view.update(dist=2.141,y=.099)
     if name=='Khara' and i==1:view.update(dist=3.673,y=-.006)
+    if name in CAPTAINS:
+        if i==2:
+            # Show the change in load as it reaches the front foot.
+            lead={'Prithugriva':17.,'Vihangama':-17.,'Karaviraksha':-10.,
+                  'Kalakarmuka':14.,'Rudhiraksha':21.,'Mahakapala':16.,
+                  'Parusha':14.,'Sthulaksha':18.,'Pramathi':7.,
+                  'Yajnashatru':-9.,'Hemamali':13.,'Shyenagami':8.}
+            view.update(yaw=lead.get(name,side*(18.+v%9)),
+                        time=start+rise*(.66+.057*(v%5)),lift=-.086)
+            if name in ('Karaviraksha','Sthulaksha'):
+                view.update(y=1.067,dist=5.566)
+            if name in ('Pramathi','Mahamali'):
+                view.update(dist=5.371,y=1.008)
+        if name=='Parusha' and i==1:view.update(yaw=-1.)
+        if name=='Yajnashatru' and i==1:view.update(yaw=-2.,x=-.175,dist=3.966)
+        if name=='Pramathi' and i==0:view.update(yaw=5.)
+        if name=='RakshasaSpearman' and i==1:view.update(yaw=12.)
+        if name=='Pramathi' and i==1:view.update(yaw=-7.)
+        if name=='Rudhiraksha' and i==1:view.update(yaw=-29.,dist=3.724,y=-.066)
+        if name=='Prithugriva' and i==1:view.update(yaw=-9.,dist=3.881)
+        if name=='Kalakarmuka' and i==1:view.update(yaw=28.,dist=3.777,y=-.052)
+        if name=='Karaviraksha' and i==1:view.update(yaw=-41.,dist=3.917,y=-.047)
+        if name=='Sthulaksha' and i==1:view.update(yaw=-41.,dist=3.71)
+        if name=='Vihangama' and i==1:view.update(yaw=-6.)
     if r['gear']=='Banner' and i:view.update(x=-.221)
+    if name in GUARDS and i==2:
+        view.update(time=start+rise*(.449+.079*(v%5)),lift=-.127)
+    if name=='PalaceGuard' and i==0:view.update(dist=2.163,y=.108)
+    if name=='Herald' and i==1:view.update(time=start+rise+.337)
+    if name=='HermitageSlinger' and i==1:view.update(y=-.236,dist=4.262)
+    if name in GUARDS and view.get('room')=='gate' and i==2:
+        # Look down the path. The shrubs along its sides reach shin height.
+        a=np.deg2rad(view['yaw']-9.)
+        view.update(turn=view['yaw']+39.,hallx=-.62*np.cos(a)-.64*np.sin(a),
+                    hallz=.62*np.sin(a)-.64*np.cos(a))
+        if tall:view.update(dist=5.118,fov=27.991,lift=-.091)
+    if name=='ChariotGuard' and i==1:view.update(yaw=-3.,x=.037)
+    if name=='Guard' and i==0:view.update(time=.084)
+    if name in ('Warden','RakshasaCaptain') and i==0:
+        view.update(yaw=.0 if name=='Warden' else -26.,y=.115,dist=2.217)
+    if name=='SpearGuard' and i==1:view.update(yaw=-11.)
     if view.get('room')=='court' and name not in CHAMPIONS:
         view.update(hallx=-4.68,turn=46+v%34)
     if view.get('room')=='night':
         view.update(ambient=.192,sunlight=.219,side=.191,sunset=.39,
                     exposure=1.087,pillars=base-17)
+        if name=='SpearGuard' and i==1:view.update(pillars=51.)
 
 
 def challenge(r,names,base,side):
@@ -174,6 +215,21 @@ def challenge(r,names,base,side):
     set_weight('Mouth02',.094*np.exp(-((times-still-.26)/.361)**2))
     if name in ('Viradha','Khara','Subahu','Dushana','Rudhiraksha'):
         set_weight('Mouth06',.094+.171*active+.038*beat)
+    if name=='Herald':
+        # Shape a silent call with a breath before the open vowel.
+        def pulse(offset,width):
+            return np.exp(-((times-start-rise-offset)/width)**2)
+        set_weight('Breath',.19*pulse(-.37,.22)+.089*beat+.09)
+        set_weight('Mouth05',.062+.423*pulse(.02,.215)+.33*pulse(.71,.17))
+        set_weight('Mouth02',.68*pulse(.34,.247))
+        set_weight('Notice',.32*active)
+    if name in ('GateSentry','Watchman','HermitageSlinger'):
+        set_weight('LookUp',.28*active if name=='GateSentry' else .0)
+        set_weight('LookDown',.025+(.335 if name=='Watchman' else .0)*active)
+        set_weight('Focus',.086+.41*active)
+    if name in ('ThirdClaimant','Attendant04','BannerBearer'):
+        set_weight('Welcome',.061+(.276 if name=='Attendant04' else .138)*active)
+        set_weight('Smile',(.074+.124*active) if name=='ThirdClaimant' else .076)
     v[-1]=v[0]
     return times,v
 
@@ -190,7 +246,7 @@ def prepare(m,r):
     fig=Figure(draw,.003,.032,belly,.061-.23*waist,.069-.18*waist,
                -.057-.284*(arm-1.))
     tailor(m,r,fig)
-    if name in ('Subahu','Mahaparshva'):
+    if name in ('Subahu','Mahaparshva','Yajnashatru','Rudhiraksha','Sthulaksha','ThirdClaimant','Attendant04'):
         # Roll the top of the trouser fabric underneath the upper sash.
         from Principals.proportions import sculpt,ramp
         def tuck(p):
@@ -219,7 +275,16 @@ def attention(rig,r,t):
     wave=np.sin(t*np.pi/2.6)
     high=ease((t-start)/advance)*ease((5.14-t)/(5.14-back))
     look=ease((t-start+.48)/(.74*advance))*ease((5.2-t)/(5.08-back))
-    ground(rig,turn=-5.+turn*.19,spread=20. if name in CHAMPIONS else 14.)
+    bearing=-5.+turn*.19
+    spread=20. if name in CHAMPIONS else 14.
+    ground(rig,turn=bearing,spread=spread)
+    weight=np.zeros(3)
+    if name in CAPTAINS or name in GUARDS:
+        from footwork import step,STEPS
+        v=r['var']
+        stride=STEPS.get(name,(.181+.012*(v%5),.068+.011*(v%6),
+                               .014+.004*(v%5),.011+.004*(v%6)))
+        weight=step(rig,*stride,high,bearing,spread)
     for level,k in enumerate((.101,.157,.162),1):
         rig.worldturn('spine_0'+str(level),euler(k*pitch*high,k*turn*high,-k*2.*high))
     rig.worldturn('clavicle_r',euler(0.,-4.2*high,-2.4*high))
@@ -227,13 +292,13 @@ def attention(rig,r,t):
     aim=turn*(look*1.21-.21)+1.74*wave
     rig.worldturn('neck_01',euler(-1.71,.17*aim,-1.3*look))
     rig.orient('Head',mul(euler(1.2+pitch*look-1.48*wave,aim,turn*.083*look),rig.rest['Head'][1]))
-    return high,wave
+    return high,wave,weight
 
 
 def combat(rig,r,key,t):
     m=rig.M
     name=r['name']
-    u,w=attention(rig,r,t)
+    u,w,weight=attention(rig,r,t)
     v=r['var']
     ward=name in GUARDS
     pole=[-.498,1.062,.024]
@@ -260,25 +325,26 @@ def combat(rig,r,key,t):
         lift=(.41+.061*(v%6) if ward else 1.)*u
         x=.36+.008*(v%8)
         if name in ('Prahasta','Prithugriva','Kalakarmuka','RakshasaCaptain','Guard'):
-            present(rig,'r',np.array([-.404+.058*lift,1.104+.082*lift,
-                                      .293+.124*lift]),
-                    euler(8.+17.*lift,-26.+12.*lift,22.-31.*lift),
-                    [-.56,1.061,-.024],.86)
+            swing={'Prithugriva':(-9.,11.),'Kalakarmuka':(7.,-8.)}.get(name,(.0,.0))
+            present(rig,'r',weight+np.array([-.404+.058*lift,1.104+.082*lift,
+                                             .293+.124*lift]),
+                    euler(8.+(17.+swing[0])*lift,-26.+12.*lift,22.+(swing[1]-31.)*lift),
+                    weight+[-.56,1.061,-.024],.86)
         else:
             # Keep a reserve of elbow travel as the chest twists away
             # from the sword. A straight reach makes the wrist snap back.
-            present(rig,'r',np.array([-x+.143*lift,1.104+.147*lift+.015*w,
+            present(rig,'r',weight+np.array([-x+.143*lift,1.104+.147*lift+.015*w,
                                        .277+.005*(v%6)+.104*lift]),
                     euler(19.+13.*lift,-24.+27.*lift,19.+v%18-49.*lift+1.6*w),
-                    [-.571,1.054,-.014],.78)
+                    weight+[-.571,1.054,-.014],.78)
     else:
         free_hand(rig,[-.279-.086*u,1.055+.177*u,.193+.173*u],
                   [-.443,1.011,.017],[.44,.81,.15],.56-.46*u,.015,'r')
     if hasattr(m,'shield_offset'):
         lift=(.61 if ward else 1.)*u
-        present(rig,'l',np.array([.359+.024*w-.071*lift,
+        present(rig,'l',weight+np.array([.359+.024*w-.071*lift,
                                    1.086+.174*lift,.333+.142*lift]),
-                euler(9.-7.*lift,31.-11.*lift,-11.+6.*w),[.489,1.074,-.01],.57)
+                euler(9.-7.*lift,31.-11.*lift,-11.+6.*w),weight+[.489,1.074,-.01],.57)
     elif name in ('Yajnashatru','Shyenagami','BannerBearer','Vihangama','HermitageLancer','SpearGuard'):
         # Signal to the next rank with the palm out.
         free_hand(rig,[.333+.119*u,1.087+.289*u+.017*w,.201+.154*u],

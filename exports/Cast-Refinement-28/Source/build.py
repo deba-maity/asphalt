@@ -135,7 +135,8 @@ def human(r):
  from pilgrimage import robes
  robes(M,r)
  if r['kind']=='person' and r['sex']=='M':
-  from inseam import trousers
+  from inseam import trousers,greaves
+  greaves(M,r['name'])
   trousers(M)
  if r['name'] in PRINCES or r['name'] in CHARACTERS or r['name'] in WRAPS or r['name'] in FIGHTERS:
   from Principals.contact_light import shade

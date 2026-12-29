@@ -61,7 +61,7 @@ if __name__=='__main__':
  q=P(__file__).resolve().parent.parent
  work=P(os.environ.get('CAST_STAGE_CACHE','tools/cache/cast-review28')).resolve()
  executable=P(sys.argv[1]).resolve()
- log=work/"native.log"
+ log=P(os.environ.get('CAST_CAPTURE_LOG',work/'native.log'))
  os.environ['APPDATA']=str(work/"user")
  output=P(os.getenv("OUTPUT",work/"native")).resolve()
  output.mkdir(exist_ok=True,parents=True)
@@ -76,7 +76,9 @@ if __name__=='__main__':
    opt.update(extra)
    if "series" in opt:opt.update(opt.pop("series")[int(mark)-1])
    packets.append(dict(name=role,id=i,width=width,options=opt,output=str(output/(role+'-'+mark+'.png'))))
- batch=work/'session.json'
+ # Build jobs can finish together. The queue lock covers the GPU but each
+ # caller must keep its shot list intact until its own viewport exits.
+ batch=work/('session-'+uuid.uuid4().hex+'.json')
  batch.write_text(json.dumps(packets),encoding='utf8')
  cmd=['--audio-driver','Dummy','--log-file',log,'--disable-vsync','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--resolution','768x432','--path',work/'Stage','--','--library',q,'--capture',batch]
  if executable.name=="Cast.exe":del cmd[cmd.index('--path'):cmd.index('--')]
@@ -85,7 +87,10 @@ if __name__=='__main__':
   if os.getenv('USE_LIBRARY'):args+=['--library',q]
   cmd=cmd[:cmd.index('--')+1]+args
   cmd[cmd.index('768x432')]='1280x720'
- n=run(executable,work,cmd)
+ try:
+  n=run(executable,work,cmd)
+ finally:
+  batch.unlink(missing_ok=True)
  if log.is_file():
   lines=log.read_text(encoding="utf8",errors="replace").splitlines()
   print('\n'.join(lines[:16]+(lines[-8:] if len(lines)>16 else [])),flush=True)

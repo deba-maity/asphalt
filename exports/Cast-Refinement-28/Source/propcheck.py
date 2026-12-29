@@ -31,7 +31,8 @@ class Probe:
             self.channels[key] = (m.arr(sampler['input']).ravel(),m.arr(sampler['output']))
         self.props = {node['name']:node for node in m.j['nodes'] if 'name' in node}
         from battle import FIGHTERS, SHAFTS
-        self.fighter = self.name in FIGHTERS and self.name!='ThirdClaimant'
+        self.armoured = self.name in FIGHTERS
+        self.fighter = self.armoured and self.name!='ThirdClaimant'
         self.plant = SHAFTS.get(self.name)
         self.buckler = None
         if self.fighter and 'Shield handle' in self.props:
@@ -326,6 +327,9 @@ class Probe:
             result['sole_'+side] = 1000*((low-self.origin_y)*self.scale_y+self.origin_y)
             foot = 'foot_'+side
             if foot in self.pads:
+                if self.armoured:
+                    result['ankle_x_'+side]=1000.*joints[foot][0]
+                    result['ankle_z_'+side]=1000.*joints[foot][2]
                 vertical = transform[b.names.index(foot),1,:3]
                 for label,points in zip(('heel','toe'),self.pads[foot]):
                     low = (points@vertical).min()+joints[foot][1]

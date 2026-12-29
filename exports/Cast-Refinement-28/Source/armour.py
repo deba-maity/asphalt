@@ -148,6 +148,8 @@ def layers(M,r,F):
   y=1.046+.417*u+.059*u**4*sin(t)**2
   belt=(.936 if name in ('Attendant02','Jambumali','Subahu','Mahaparshva') else .879) if not female and shell in ('harness','gorget') and u<.0 else 1.
   if name in ('Subahu','Mahaparshva') and u<0.:belt=1.002
+  if name in ('Yajnashatru','Sthulaksha','Rudhiraksha') and u<0.:belt=1.029
+  if name in ('ThirdClaimant','Attendant04') and u<0.:belt=.98
   return np.array([(rad+add)*sin(t)*belt,y,.014+(depth+add)*cos(t)*belt])
  if shell in ('bands','coat','scale'):
   ts=np.arange(86)*2*pi/86
@@ -340,6 +342,7 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
  if not female:hide_part(M,{'Diadem','Hair','SweptHair','KnotBinding','Loom Keeper','Loom Driver'})
  peak={'mask':.104,'crest':.126,'dome':.094,'bull':.093,'fang':.095,'spire':.179,'wing':.098,'reed':.099,'fold':.091,'cobra':.094}[hat]
  stitch=hat in ['fold','reed']
+ from watch import CLOTH,cloth,sentinel
  high_brow=name in ('Indrajit','RakshasaArcher','Sarpasya') or r['face']=='lakshmana'
  def crown(t,u,lift=.0):
   def profile(a):
@@ -356,7 +359,9 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
  g.grid(red if stitch else plate,p,norm(np.cross(np.roll(p,-1,axis=1)-p,np.gradient(p,axis=0))))
  for u in [0.,.048,.138,.893]:
   g.wire(gold if u in [.048,.893] else old,[crown(t,u,.0014)for t in np.linspace(0,2*pi,73)],.0021 if u==.048 else .0046)
- if stitch:
+ if name in CLOTH:
+  cloth(M,g,name,mats)
+ elif stitch:
   for j in range(6):
    def pleat(t):
     h=.036+j*.091+(.047*sin(t+j*.296)-.046*cos(t*2))*(-1 if j>2 else 1)
@@ -374,7 +379,7 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
    g.oval(old,crown(0,1.),[.015,.032,.015],16,9)
  for s in [-1,1]:
   pivot=crown(1.17*s,.136,.002)
-  g.oval(old,pivot,[.012,.022,.018])
+  if name not in CLOTH:g.oval(old,pivot,[.012,.022,.018])
   if hat in ['wing','crest','cobra'] and name not in ('Dushana','Narantaka','Mahaparshva'):
    for j in range(5):
     root=pivot+np.array([s*.009,.003*j,-.01*j])
@@ -393,9 +398,8 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
    if name=='Subahu':
     pts=[pivot,pivot+[s*.032,.005,-.018],pivot+[s*.061,.029,-.068],
          pivot+[s*.083,.081,-.099],pivot+[s*.092,.118,-.087]]
-   arc(g,dark if hat!='fang' else horn,pts,[.024,.018,.011,.00023],16)
-   for j in range(3):
-    g.oval(gold if j%2 else old,pivot+[s*(.008+j*.007),j*.0034,-j*.0019],[.008,.026-j*.002,.021])
+   from war_emblems import socket
+   socket(g,pts,dark if hat!='fang' else horn,mats)
   if hat not in ['fold','spire']:
    pts=[[s*.082,.132,.039],[s*.084,.108,.056],[s*.079,.084,.052],[s*.074,.061,.041]]
    arc(g,old,pts,[.012,.011,.009,.005],10)
@@ -419,9 +423,8 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
   from war_emblems import crest
   crest(g,name,crown,mats,plate,dark,red,horn)
  if hat=='crest' and name!='Narantaka':
-  for j in range(19):
-   c=(j-9)*.005
-   arc(g,red,[[c*.6,.236,-.01],[c*.9,.282,-.033],[c,.304,-.079],[c*.66,.272,-.152],[c*.58,.208,-.182]],[.005,.009,.008,.006,.0001])
+  from watch import brush
+  brush(g,name,mats,red,dark)
  if hat=='cobra':
   arc(g,old,[[0,.14,.104],[0,.183,.117],[0,.232,.084],[0,.274,.085],[0,.285,.105]],[.009,.014,.018,.024,.01],12)
   for side in [-1,1]:
@@ -434,12 +437,42 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
    g.oval(gold,[side*.022,.247,.083],[.021,.032,.011])
    g.oval(stone,[side*.009,.277,.105],.0052)
  if hat=='dome':g.oval(old,[0,.229,-.015],[.014,.026,.014])
- badge(g,mats,[0,.156,.129 if high_brow else .114],.016 if stitch else .021,token,not stitch)
+ if name not in CLOTH:
+  badge(g,mats,[0,.156,.129 if high_brow else .114],.016 if stitch else .021,token,not stitch)
+  if hat=='dome':sentinel(g,name,crown,mats,plate,dark)
  g.finish(F,'Engraved helmet')
 def tusks(M,F,r,token,ivory,bronze):
  g=Metalwork(M)
  d={'bull':1.15,'wing':.71,'serpent':1.01,'fang':.88}.get(token,.68)
+ from battle import CAPTAINS
+ fitted=r['name'] in CAPTAINS or r['name'] in ('Durjaya','Subahu','Devantaka','Mahodara',
+                                               'Khara','RakshasaArcher','Jambumali')
  for s in [-1,1]:
+  if fitted:
+   # The canines break the line of the lower lip at the corners. Position
+   # each root behind that edge, including the actor's sculpted smile.
+   width,height,depth={'lakshmana':(18.4,29.6,114.7),'ketu':(18.9,28.2,116.4),
+                       'vishvamitra':(20.8,24.7,111.2),'janaka':(20.7,26.,112.1),
+                       'dasharatha':(19.1,28.3,112.9)}[r['face']]
+   tilt=height+.83*r['shape'][6]
+   length={'Prithugriva':26.,'Rudhiraksha':19.,'Parusha':20.,'Hemamali':14.,
+           'Mahamali':22.,'Sthulaksha':16.,'Khara':31.}.get(r['name'],d*23.3)
+   length*=1.+.029*s
+   curl=6.6+r['var']%5
+   if r['name'] in ('Durjaya','Khara','Mahamali','Prithugriva'):
+    width+=2.2
+    tilt-=.74
+    curl+=6.1
+    length*=.87
+   def point(w,h,z):
+    return np.array([s*(width+w),tilt+h,depth+z])*.001
+   pts=[point(-1.2,.3,-7.),point(.0,-.85,.6),point(2.1,.16,5.9),
+        point(.59*curl,length*.31,8.4),point(.95*curl,length*.7,7.),
+        point(curl,length,3.7)]
+   arc(g,ivory,pts,[.0033,.00384,.00327,.00229,.0013,.000097],16,23)
+   if length>23.:
+    g.oval(bronze,point(.59*curl,length*.31,8.4),[.00278,.00089,.00298])
+   continue
   y=.039 if r['sex']=='F' else .026
   z=.113 if r['face'] in ['lakshmana','dasharatha']else .107
   if r['face']=='kaikeyi':z=.104

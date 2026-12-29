@@ -3,6 +3,23 @@ from action import *
 from coif import Curl
 # bizygomatic width, jaw, brow relief, orbital angle, nose projection, alar width, lip spread, jaw drop
 profiles={
+ 'ThirdClaimant':(-1.51,-1.34,1.32,.84,5.71,-1.77,-2.08,4.51),
+ 'HermitageLancer':(-1.9,-2.61,4.21,.36,3.81,-1.3,-1.98,3.74),
+ 'HermitageSlinger':(3.71,2.87,3.03,-.38,-2.7,2.88,2.27,-1.92),
+ 'HermitageShield':(1.68,4.92,3.47,-.963,-1.7,2.1,3.34,2.3),
+ 'BannerBearer':(1.17,-2.94,1.34,.78,1.71,-1.69,.92,1.71),
+ 'GateSentry':(-1.58,-.73,.94,.73,4.89,.54,-1.19,4.19),
+ 'Footman01':(1.74,2.53,3.41,-.44,.0,2.46,1.54,-.9),
+ 'Footman02':(-1.31,-2.41,1.27,.519,-1.34,-1.21,-1.11,.44),
+ 'Footman03':(-1.19,1.07,.91,.34,4.19,-.75,1.73,3.74),
+ 'ChariotGuard':(1.69,5.7,3.38,-.56,4.1,.31,2.07,3.71),
+ 'Watchman':(-2.37,-2.06,2.14,.78,-2.54,-2.07,-1.09,2.37),
+ 'Guard':(5.07,4.82,4.68,.88,-1.76,3.76,2.75,-1.62),
+ 'Herald':(2.74,1.47,2.61,-.68,4.13,1.13,3.71,3.09),
+ 'Attendant01':(-1.11,.81,2.64,.64,3.39,-1.65,-1.74,3.44),
+ 'Attendant02':(2.48,3.74,.34,-.94,-1.1,2.74,.68,1.96),
+ 'Attendant04':(1.17,-1.01,1.07,-.53,-2.73,-.63,1.76,-1.81),
+ 'SpearGuard':(-1.09,3.7,4.63,.64,2.36,1.11,-1.76,5.62),
  'Shyenagami':(-1.16,-2.5,3.67,-.61,6.3,-2.1,-.67,4.1),
  'Prithugriva':(3.12,6.79,5.15,.782,-2.36,1.43,3.3,1.16),
  'Yajnashatru':(-1.89,-2.03,3.77,-.48,5.41,.21,-1.24,4.36),
@@ -90,6 +107,18 @@ def shape(q,orig,spec):
   dy+=s*(1.9*zone(23,109,23,12)+1.14*lips)
   dz+=2.39*zone(13,103,17,16)
   dx-=1.73*zone(5,73,17,21)
+ elif spec['name'] in ('HermitageLancer','ChariotGuard','SpearGuard'):
+  lean=1. if spec['name']=='ChariotGuard' else -1.
+  dy+=lean*s*(1.9*brow-1.17*lips)
+  dx+=lean*1.86*zone(3,69,16,18)
+  dz-=2.69*zone(44,46,17,14)
+ elif spec['name'] in ('ThirdClaimant','Herald','Watchman'):
+  dy+=s*(1.64*zone(37,112,22,12)-1.01*lips)
+  dz-=1.71*zone(46,45,17,13)
+  dz+=1.29*zone(12,102,17,12)
+ elif spec['name'] in ('Attendant02','Footman01','HermitageShield'):
+  dy-=1.7*zone(43,47,19,23)
+  dz+=1.89*zone(44,34,23,16)+1.4*zone(34,81,21,7)
  return q+np.stack((dx,dy,dz),1)*.001
 def mood(w,names,r):
  from armour import FANGED

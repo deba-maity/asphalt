@@ -5,6 +5,35 @@ import numpy as np
 from armour import arc, badge
 from couture import open_sheet
 from action import norm
+from locks import sample
+
+
+def socket(g,points,bone,mats):
+    """Spin a flared ferrule around the first part of the horn spline."""
+    old,gold,shine,stone,_,_=mats
+    path=np.asarray(points,float)
+    u=np.linspace(0.,1.,51)
+    radii=np.interp(u,[0.,1/3,2/3,1.],[.024,.018,.011,.00023])
+    curve=sample(path,u)
+    g.wire(bone,curve,radii,28)
+    # Use length along the centreline. The short black horns have fewer
+    # control points than the ivory ones and need a longer parameter range.
+    length=np.r_[.0,np.cumsum(np.linalg.norm(np.diff(curve,axis=0),axis=1))]
+    d=np.array([0.,.003,.007,.011,.014,.018,.022,.024,.025])
+    t=np.interp(d,length,u)
+    r=np.interp(t,u,radii)+[.006,.006,.004,.0037,.0035,.003,.0027,.0025,-.0009]
+    centre=sample(path,t)
+    tangent=norm(np.gradient(centre,axis=0))
+    g.wire(old,centre,r,32)
+    for i in (1,4,6):
+        x=norm(np.cross(tangent[i],[.0,1.,.0]))
+        y=np.cross(tangent[i],x)
+        theta=np.linspace(.0,2*pi,41)[:,None]
+        ring=centre[i]+r[i]*(np.cos(theta)*x+np.sin(theta)*y)
+        g.wire(gold,ring,.00187 if i!=4 else .00094,9)
+        if i==4:
+            for j,boss in enumerate(ring[:-1:5]):
+                g.oval(shine if j%2 else stone,boss,.00217,9,6)
 
 
 def crest(g,name,surface,mats,plate,iron,silk,horn):
@@ -121,7 +150,41 @@ def emboss(g,name,token,mats,plate,dark,leather,radius,point):
         g.oval(light if j%3==0 else old,point(t,.909,.004),.0047,8,6)
         if j%3==0:
             g.oval(stone,point(t,.909,.008),.0031,8,6)
-    if serpent:
+    if token in ('lotus','petal'):
+        # The two battalions have different rims and petal profiles.
+        count=8 if token=='petal' else 12
+        for i in range(count):
+            angle=i*2.*pi/count
+            def blossom(u,x):
+                width=sin(pi*u)**.77*(.79+.31*u)
+                return point(angle+2.97/count*width*x,.285+.483*u,
+                             .005+.013*width*(1.-abs(x)))
+            open_sheet(g,old if i%2==0 else plate,
+                       [[blossom(u,x) for x in np.linspace(-1.,1.,7)]
+                       for u in np.linspace(.001,.999,19)])
+            for x in (-1.,0.,1.):
+                g.wire(gold if x else light,
+                       [blossom(u,x) for u in np.linspace(.007,.986,21)],
+                       .00281 if x else .0014,7)
+            p=point(angle,.41,.017)
+            g.oval(old,p,.0091,10,6)
+            g.oval(stone,p+[0.,0.,.004],.006,10,6)
+    elif token=='flame':
+        for j in range(8):
+            t=j*pi*.25
+            def flame(u,x):
+                turn=.202*u-.142*sin(pi*2.*u)
+                return point(t+turn+x*.143*sin(pi*u),.294+.498*u,
+                             .006+.012*(1.-abs(x))*sin(pi*u))
+            open_sheet(g,old,[[flame(u,x)for x in (-1.,0.,1.)]
+                       for u in np.linspace(.001,.999,31)])
+            for x in (-1.,0.,1.):
+                g.wire(light if x else gold,
+                       [flame(u,x)for u in np.linspace(.013,.97,30)],.0022)
+            p=point(t+.22,.433,.014)
+            arc(g,stone,[p,point(t+.309,.535,.016),point(t+.52,.679,.011)],
+                [.0011,.012,.00013],10)
+    elif serpent:
         for s in (-1.,1.):
             for u in (-.031,.0,.031):
                 def braid(t):
@@ -144,6 +207,13 @@ def emboss(g,name,token,mats,plate,dark,leather,radius,point):
             for j in range(4):
                 u=.12+.124*j
                 arc(g,light,[feather(u,.0),feather(u+.069,.59),feather(u+.121,1.)],[.0014,.0008,.00024],5,9)
+    elif name=='Sthulaksha':
+        for i in range(24):
+            t=i*pi/12.
+            end=.767 if i%2 else .584
+            arc(g,gold if i%2 else old,[point(t,.31,.001),point(t,.42,.016),
+                      point(t,end,.004)],[.011,.009,.00018],9)
+            if i%2==0:g.oval(stone,point(t,.676,.008),.009,10,7)
     else:
         for i in range(rays):
             t=i*2*pi/rays

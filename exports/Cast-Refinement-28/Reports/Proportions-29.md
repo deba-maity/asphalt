@@ -109,3 +109,13 @@ The twelve fighters in `battle.CHAMPIONS` have separate timing for sight, turn, 
 For each of the twelve GLBs I sampled 209 times with `propcheck.Probe(path).sweep(209)`. No monitored elbow, wrist, palm or finger triangles reversed. Wrist bend peaked at 33.46 degrees on the sword side and 31.05 degrees on the shield side. Ferrule drift stayed within 0.283 mm. Check shield clearance at the back plate separately from the mount. Heel and toe measurements use the bottom of the bound sandal where present.
 
 The batched pose sampler in `clipcheck.py` reads the exported channels. I checked it against the original pose reader at five times on ten rigs. It is useful for finding problems that last only a key or two, such as a half-turn in Pramathi's open hand. The new roll calculation uses the forearm axis at a half-turn.
+
+## The captains and the watch
+
+Fifteen captains shift their hips toward a chosen foot. The knee bends using the actor?s own thigh and shin lengths, and the sandal retains the planted angle. Sword, elbow and shield follow that change of weight. A signed rotation around the forearm keeps the free hand from flipping as it turns. Watch Pramathi near 2.45 seconds.
+
+Nineteen guards, attendants and claimants now use individual turns, grips and expressions. The cloth helmets have overlapping turns and bound ends. The horn rings follow each horn?s centre line. The lower lip sets the tusk height, and the crown, shield relief and banner emblems follow the wearer?s equipment. The younger men?s low folds turn inside the shin guards. Eight archers and champions also received new fittings or crests, including Indrajit.
+
+I sampled the 34 guards and captains at 209 points apiece. Maximum horizontal ankle range on either axis was 0.054 mm. Maximum absolute toe or heel height was 0.207 mm relative to the rig?s ground plane. No sampled elbow, wrist, palm or finger triangles reversed. Peak wrist deflection was 33.61 degrees rounded up. The closest approach to a straight elbow was 19.63 degrees of bend. Pole tips moved at most 0.19 mm horizontally. These checks do not certify cloth contact or acting quality.
+
+Rudhiraksha is my first approval in this group. Other portraits that read strongly still lose points at distance, especially hands at rest and evenly planted stances. Keep the models on the review stage.

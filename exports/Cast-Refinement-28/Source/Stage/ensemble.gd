@@ -226,7 +226,7 @@ func install(title,bytes):
      stone.set_shader_parameter("jewel",settings.find(label))
      item.set_surface_override_material(surface_id,stone)
      continue
-    if current.name in FITTED_SKIN and (label.begins_with("Sage |") or label in ["Worn rudraksha","Oiled hardwood","Carved hardwood","Saffron thread","Raw rice","Palm leaf","Palm grain"]):
+    if current.name in FITTED_SKIN and (label.begins_with("Sage |") or label.begins_with("Twill |") or label in ["Worn rudraksha","Oiled hardwood","Carved hardwood","Saffron thread","Raw rice","Palm leaf","Palm grain"]):
      var natural=ShaderMaterial.new()
      natural.shader=load("res://handloom.gdshader")
      natural.set_shader_parameter("dye",mat.albedo_color)

@@ -70,9 +70,18 @@ def gear(M,r,k):
   g.wire(old,[[.0181*cos(t),-.092+.184*t/(22*pi),.0181*sin(t)]for t in np.linspace(0,22*pi,241)],.00134,6)
   turn(g,old,[(.77,.02),(.792,.05),(.831,.037),(.861,.041),(.99,.001)],24)
   for y in [-1.096,-1.074,-.13,-.111,.103,.126,.351,.73,.793,.856]:rim(g,gold,y,.023,.004)
+  # A linen sleeve runs all the way down the stave. Keep both cloth
+  # corners in the seam and carry the gold thread along the actual fold.
+  turn(g,red,[(.349,.0198),(.357,.021),(.748,.021),(.757,.0198)],24)
+  for j in range(7):
+   rim(g,old,.372+j*.06,.021,.0024,22)
   def flag(u,v):
-   edge=1.-.29*(1.-(2.*v-1.)**2)
-   return np.array([-.668*u*edge,.743-.382*v-(.157+.032*v)*u**1.7,.114*sin(8.*u-1.16*v)*u+.053*sin(13.*u+v)])
+   cut={'Herald':-.087,'Footman03':.061,'Yajnashatru':.32,
+        'Hemamali':.149,'BannerBearer':.239}.get(name,.22)
+   edge=1.-cut*(1.-(2.*v-1.)**2)
+   ripple=.564 if name=='Yajnashatru' else .795 if name=='Hemamali' else 1.
+   billow=ripple*(.114*sin(8.*u-1.16*v)*u+.053*sin(13.*u+v)*min(1.,3.*u))
+   return np.array([-.014-.654*u*edge,.743-.382*v-(.157+.032*v)*u**1.7,billow])
   open_sheet(g,red,[[flag(u,v)for u in np.linspace(.0,1.,62)]for v in np.linspace(0,1,47)])
   for v in [.0,.041,.076,.923,.966,1.]:
    g.wire(gold if v in [.0,1.] else old,[flag(u,v)for u in np.linspace(0,1,67)],.0036)
@@ -80,8 +89,13 @@ def gear(M,r,k):
    g.wire(old,[flag(u,v)for v in np.linspace(0,1,39)],.0047)
   petals={'BannerBearer':10,'Herald':6,'Footman03':12,'Yajnashatru':5,'Hemamali':16}.get(name,14)
   for t in np.arange(petals)*(2.*pi/petals):
-   line=[flag(.498+.221*sin(t+off)*x,.5+.298*cos(t+off)*x) for x,off in [(.41,.0),(.85,.146),(1.,.0),(.85,-.146),(.41,.0)]]
-   for s in [-1,1]:arc(g,gold,[q+[0,0,s*.002] for q in line],[.004,.003,.005,.003,.004])
+   for side in (-1.,1.):
+    line=[]
+    for v in np.linspace(0.,1.,18):
+     a=t+side*(1.94/petals)*sin(v*pi)
+     x=.381+v*.619
+     line.append(flag(.498+.221*sin(a)*x,.5+.298*cos(a)*x))
+    for s in [-1,1]:g.wire(gold if side==1 else old,[q+[0.,0.,s*.0024]for q in line],.00341,6)
   for s in [-1.,1.]:
    for a in [.08,.113,.157]:
     g.wire(gold,[flag(.498+a*sin(t),.5+a*1.333*cos(t))+[0,0,s*.0048]for t in np.linspace(0,2*pi,41)],.0024,6)

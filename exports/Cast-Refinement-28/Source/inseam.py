@@ -88,3 +88,22 @@ def leg_weights(m,part):
         m.set(a['JOINTS_0'],j)
         m.set(a['WEIGHTS_0'],w)
     return altered
+
+
+def greaves(m,name):
+    if name in ('Footman02','BannerBearer','Prithugriva','Parusha','Hemamali','Indrajit'):
+        # The gathered silk on the younger men extends further down the
+        # calves. Ease its hem under the inside lip of the greave.
+        from Principals.proportions import sculpt,ramp
+        def gather(p):
+            x,y,z=p.T
+            ease=1.-ramp(y,.419,.581)
+            centre=np.sign(x)*(.154+.046*(.462-y))
+            dz=z+.024+.226*(.473-y)
+            dx=x-centre
+            size=np.hypot(dx,dz*.877)
+            scale=.427+.088*np.tanh((size-.084)/.043)
+            return np.column_stack([-.95*dx*ease*scale,.036*ease,-dz*ease*scale])
+        for piece in m.j['meshes'][0]['primitives']:
+            if m.j['materials'][piece['material']]['name']=='RoadSaffron':
+                sculpt(m,piece,gather)

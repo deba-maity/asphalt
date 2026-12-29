@@ -9,7 +9,10 @@ FIELD.update(Khara='fire',Prahasta='early',Mahodara='round',Mahaparshva='spade',
              Subahu='king',Devantaka='gold',MarichaHost='early',
              Kalakarmuka='round',Rudhiraksha='fire',Yajnashatru='spade',
              Mahakapala='wave',Pramathi='early',RakshasaCaptain='king',
-             Warden='round',Footman01='cropped',Footman03='spade',Attendant02='king')
+             Warden='round',Footman01='cropped',Footman03='spade',Attendant02='king',
+             Vihangama='wave',Mahamali='cropped',Sthulaksha='round',RakshasaSpearman='early',
+             HermitageLancer='early',HermitageShield='fire',SpearGuard='spade',
+             Watchman='early',Guard='cropped',Attendant01='round',PalaceGuard='early')
 
 
 class Cheek:

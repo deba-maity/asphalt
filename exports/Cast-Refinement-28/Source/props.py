@@ -157,10 +157,18 @@ def armament(M,r,key):
   else:
    arc(g,wood,[[0,top-.026,.0],[0,top+.037,.0],[.021,top+.082,.002],[.056,top+.084,.0],[.079,top+.067,.0]],[.015,.018,.022,.021,.015],14)
    g.oval(bronze,[.079,top+.067,.0],.016)
-  for j in range(23):
-   u=j/22
-   a=pi*2*u
-   g.oval(wood if j%5 else gold,[.014+.024*sin(a),top-.064-.079*cos(a),.014+.024*sin(a*.5)],.0065,8,5)
+  def cord(a):
+   return [.014+.024*sin(a),top-.064-.079*cos(a),.014+.024*sin(a*.5)]
+  if r['name'] in ('Attendant04','Bearer','Trijata'):
+   # Space the beads by length instead of angle. The long sides of the
+   # ellipse would otherwise have gaps and the ends would be crowded.
+   path=np.array([cord(t)for t in np.linspace(.0,2*pi,93)])
+   g.wire(hide,path,.00185,7)
+   dist=np.r_[.0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]
+   beads=np.stack([np.interp(np.linspace(.0,dist[-1],26,endpoint=False),dist,p)for p in path.T],1)
+   for j,p in enumerate(beads):g.oval(wood if j%5 else gold,p,.0064,11,7)
+  else:
+   for j in range(23):g.oval(wood if j%5 else gold,cord(pi*2*j/22),.0065,8,5)
  elif short:
   blade(0,top,.745 if key!='Sling' else .34,.044,-.092)
   g.wire(bronze,[[-.122,top+.044,0],[-.055,top+.006,0],[0,top,0],[.055,top+.006,0],[.122,top-.04,0]],[.009,.017,.026,.017,.009])
