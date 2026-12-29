@@ -112,7 +112,7 @@ def move_bones(m, moves):
     m.set(skin['inverseBindMatrices'],np.linalg.inv(bind).transpose(0,2,1).reshape(-1,16))
 
 
-def chest_and_elbow(m, primitive):
+def chest_and_elbow(m, primitive, bare_arms=False):
     # Rebuild the anterior chest gradient across the old pinched central
     # triangle. Merge only coincident positions for the smoothing stencil.
     # Keep the hand charts, tangent splits and all painted attributes intact.
@@ -124,6 +124,12 @@ def chest_and_elbow(m, primitive):
     chest *= (1.-ramp(abs(x),.070,.131))*ramp(z,.018,.068)
     elbow = ramp(y,1.29,1.36)*(1.-ramp(abs(abs(x)-.473),.033,.094))
     shape = np.maximum(chest,elbow)
+    if bare_arms:
+        # Bare arms already carry the elbow crease from the village rig.
+        # Fair the biceps without flattening that crease at full flexion.
+        limb=ramp(y,1.26,1.357)*ramp(abs(x),.136,.198)*(1.-ramp(abs(x),.365,.43))
+        clav=ramp(abs(x),.083,.143)*(1.-ramp(abs(x),.297,.381))*ramp(y,1.278,1.353)
+        shape=np.maximum(chest,np.maximum(.76*limb,.21*clav))
     triangles = m.arr(primitive['indices']).reshape(-1,3)
     triangles = triangles[(shape[triangles] > 0).any(1)]
     ids,faces = np.unique(triangles,return_inverse=True)
@@ -141,6 +147,33 @@ def chest_and_elbow(m, primitive):
             v += weight[:,None]*(acc/count-v)
         return v
     q = fair(pos[unique],.60*shape[unique],12)
+    if bare_arms:
+        # Blend the shoulder rotation across the axillary fold. Preserve
+        # the collar and the neck as well as the elbow's corrective joint.
+        joint=m.arr(a['JOINTS_0'])
+        amount=m.arr(a['WEIGHTS_0'])
+        bones,inv=np.unique(joint[unique],return_inverse=True)
+        z=np.zeros((len(unique),len(bones)))
+        np.add.at(z,(np.arange(len(unique))[:,None],inv.reshape(-1,4)),amount[unique])
+        blend=clav
+        z=fair(z,.62*blend[unique],15)
+        # The cap should follow the clavicle, but the shaft of the humerus
+        # is straight. Pass the lateral surface onto the humerus sooner.
+        skin=m.j['skins'][0]['joints']
+        for side in ('l','r'):
+            cap,arm=[np.flatnonzero(bones==skin.index(m.nameid(j+side)))[0]
+                     for j in ('Mantle_upperarm_','upperarm_')]
+            u=abs(x[unique])
+            share=.71*ramp(u,.226,.309)*z[:,cap]
+            z[:,cap]-=share
+            z[:,arm]+=share
+        active=blend[ids]>.0
+        sel=np.argsort(-z,axis=1)[:,:4]
+        w=np.take_along_axis(z,sel,axis=1)
+        joint[ids[active]]=bones[sel][rev[active]]
+        amount[ids[active]]=(w/np.maximum(w.sum(1,keepdims=True),1.e-7))[rev[active]]
+        m.set(a['JOINTS_0'],joint)
+        m.set(a['WEIGHTS_0'],amount)
     pos[ids] = q[rev]
     tri = q[f]
     cross = np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])

@@ -61,13 +61,13 @@ def fit_costume(M,r,frame):
   fit_piece(M,PLATE,key+'Mantle',space='dress')
  from archers import CHARACTERS
  from battle import FIGHTERS
- if r['crest'] in ('war','tiger','iron','storm','militia','boar','night','sun','flame') and key not in ['Thorns','Colossus'] and who not in CHARACTERS and who not in FIGHTERS and who!='Matali':
+ if r['crest'] in ('war','tiger','iron','storm','militia','boar','night','sun','flame') and key not in ['Thorns','Colossus'] and who not in CHARACTERS and who not in FIGHTERS and who not in ('Matali','SiegeDrummer','LankaDriver'):
   mats=colours(M,r['gem'],r['skirt'])
   for side in ['l','r']:guard(M,mats,side,key in ('Thunder','King'))
  if key in ('Heir','King','Sun','Queen','Pearl','Council','Dawn','Lotus','Flower','Prince') or r['crest'] in ('flower','lotus','queen'):
   if who not in court:finery(M,r,frame)
  if r['crest'] in ('war','tiger','iron','storm','militia','boar') and key not in ('Giant','Khara','Dushana','Trishira','Colossus'):
-  if who not in KIT:soldier(M,r)
+  if who not in KIT and who!='LankaDriver':soldier(M,r)
 def finery(M,r,frame):
  mats=colours(M,r['gem'],r['sash'])
  bronze,gold,shine,ruby,black,lining=mats

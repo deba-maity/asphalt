@@ -123,6 +123,8 @@ def human(r):
   fit_archer(M,r)
  from ashrama import prepare as prepare_teacher,WRAPS
  prepare_teacher(M,r)
+ from village import VILLAGE,prepare as prepare_villager
+ prepare_villager(M,r)
  from raj import palace
  palace(M,frame,r)
  from devata import divine
@@ -138,7 +140,7 @@ def human(r):
   from inseam import trousers,greaves
   greaves(M,r['name'])
   trousers(M)
- if r['name'] in PRINCES or r['name'] in CHARACTERS or r['name'] in WRAPS or r['name'] in FIGHTERS:
+ if r['name'] in PRINCES or r['name'] in CHARACTERS or r['name'] in WRAPS or r['name'] in FIGHTERS or r['name'] in VILLAGE:
   from Principals.contact_light import shade
   shade(M)
  role='RestSita' if r['sex']=='F' else ('RestVishvamitra' if base=='vishvamitra' else 'RestJanaka' if r['face'] in ('janaka','dasharatha','ravana') else 'RestLakshmana' if r['face']=='lakshmana' else 'RestRama')
@@ -155,8 +157,9 @@ def human(r):
    from Principals.anjali import press
    press(M,(2.6,1.3,0.,3.9),heel=.651)
   release(M,[0.,1.4,2.6,3.6])
- elif r['name']=='Kumbhakarna' or hasattr(M,'bow_style') or r['name'] in WRAPS or r.get('crest')=='halo' or r['name']=='Matali' or r['name'] in FIGHTERS:
-  perform(M,r,role,105 if hasattr(M,'planted') else 53)
+ elif r['name']=='Kumbhakarna' or hasattr(M,'bow_style') or r['name'] in WRAPS or r.get('crest')=='halo' or r['name']=='Matali' or r['name'] in FIGHTERS or r['name'] in VILLAGE:
+  from village import DRUMS
+  perform(M,r,role,105 if hasattr(M,'planted') or r['name'] in DRUMS else 53)
   release(M,[0.,1.4,2.6,3.6])
  else:
   perform(M,r,role)

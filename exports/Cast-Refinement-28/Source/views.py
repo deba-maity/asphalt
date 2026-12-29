@@ -202,6 +202,8 @@ def shots(r):
   if name in FIGHTERS:
    from battle import frame_fighter
    frame_fighter(view,r,i)
+  from village import VILLAGE,frame as village_frame
+  if name in VILLAGE:village_frame(view,r,i)
   samples.append(view)
  return samples
 rooms=json.loads(read(src/'Ensemble-rooms.json'))

@@ -8,7 +8,7 @@ from jewels import colours,signet
 # head dress, colour, torso, lower drape, belt, beard
 looks={
  'LankaDriver':('fan','784124','single','short','sash','thin'),
- 'Ketu':('curls','304346','single','short','cord','short'),
+ 'Ketu':('band','194e50','single','short','cord','short'),
  'Guest02':('fan','31597c','dual','long','sash','rolled'),
  'Guest03':('coil','935531','dual','long','formal','elder'),
  'Guest05':('curls','56402d','single','long','formal','clean'),
@@ -55,6 +55,13 @@ def coiffure(M,r,F):
  silk,gold,light,pearl,gem=cloth(M,r)
  head=M.material('Handwoven cotton',tint(hue),.026,.76)
  edge=M.material('Fold shadow',tint(hue)*.57,.057,.72)
+ from village import VILLAGE
+ wrapped=name in VILLAGE
+ if wrapped:
+  from headcloth import hem,clasp,fan
+  head=M.material('Twill | wrapped cotton',tint(hue)*.845,.0,.79)
+  edge=M.material('Twill | underfold',tint(hue)*.579,.0,.83)
+  thread=M.material('Twill | edging',tint('d7a45a'),.039,.68)
  dark=M.material('Hair root',.6*tint('291410')+.2*r['grey']**3.2*tint('bdb4a5'),0,.809)
  seed=r['var'];rng=c.seed
  if hat in ['curls','swept','band']:
@@ -82,7 +89,10 @@ def coiffure(M,r,F):
       x=68-4.*j+k*(12*sin(12*k+j)+9*cos(17*k+j))
       pts.append([side*x,87+3*j-length*k,z+12*cos(k*11+j)+k*27])
      c.lock(pts,[10,12,12,7,1],2,29,1+j%2)
-  if hat=='curls':
+  if wrapped and hat=='curls':
+   from headcloth import curls
+   curls(c,r)
+  elif hat=='curls':
    for j in range(-7,8):
     x=j*10;z=85-j*j*.81
     pts=[[x,169,z-16],[x+11,165,z+4],[x+4,159,z+12],[x-8,149,z+8],[x-7,135-j%3*3,z+11],[x+1,132-j%3*3,z+7]]
@@ -114,22 +124,37 @@ def coiffure(M,r,F):
     if name=='Guha':
      k*=.97+.02*cos(t)
      y-=.006
-    return np.array([.098*k*sin(t),y,.115*k*cos(t)-.008])
-   ts=np.linspace(-pi,pi+.056,101)
-   g.wire(head if j%4 else edge,[scarf(t)for t in ts],.011 if not isband else .007,12)
-   if j in (0,2,6):
-    g.wire(gold if waist=='formal' else silk,[scarf(t)+[.009*sin(t),.002,.009*cos(t)]for t in ts],.00137 if isband else .00287)
+    z=.115*k*cos(t)-.008
+    if wrapped and r['face']=='lakshmana':
+     z+=.014*max(0.,cos(t))**2*(1.-.51*ratio)
+    return np.array([.098*k*sin(t),y,z])
+   if wrapped:
+    hem(g,scarf,isband,j,head,edge,gold,thread,waist=='formal')
+   else:
+    ts=np.linspace(-pi,pi+.056,101)
+    g.wire(head if j%4 else edge,[scarf(t)for t in ts],.011 if not isband else .007,12)
+    if j in (0,2,6):
+     g.wire(gold if waist=='formal' else silk,[scarf(t)+[.009*sin(t),.002,.009*cos(t)]for t in ts],.00137 if isband else .00287)
+  if name in ('Guha','Sumantra'):clasp(M,g,r)
   s=(-1 if seed%2 else 1)
   g.oval(head,[s*.097,.121,-.016],[.029,.026,.034])
   if hat in ('fan','tie','band'):
    def flap(u,v):
     x=.093+.026*u+.019*sin(u*7)+.008*v
     z=-.019+v*(.036+.023*u)-.11*sin(1.79*u)+.009*cos(u*6+v)
+    if wrapped:
+     # Turn the loose tail of the wrap away from the ear, folding
+     # it back into the shadow of the knot as the fabric drops.
+     x-=.041*u-.014*v*u+.008*sin(6*u+4*v)
+     z-=.018*u
     return np.array([s*x,.128-u*(.21+.037*v*v),z])
    open_sheet(g,head,[[flap(u,v)for v in np.linspace(-1,1,18)]for u in np.linspace(0,1,39)])
    for v in [-1,1]:
     g.wire(gold if waist=='formal' else edge,[flap(u,v) for u in np.linspace(0,1,32)],.0028)
-  if hat=='fan':
+  if hat=='fan' and wrapped:
+   fan(g,s,head,edge,thread)
+   signet(g,colours(M,r['gem'],hue),[s*.078,.151,.069],.018)
+  elif hat=='fan':
    for j in range(9):
     dx=.113*cos(j*.236)
     dy=.09*sin(j*.236)
@@ -160,6 +185,10 @@ def coiffure(M,r,F):
 def working_clothes(M,r,F):
  who=r['name']
  if who not in looks or who in ('BharataRegent','Ascetic','HanumanAscetic'):return
+ from village import SCARVES,attire
+ if who in SCARVES:
+  attire(M,r)
+  return
  if who in ('Guest02','Prince'):
   from silks import silk as hunting_sash
   hunting_sash(M,r)

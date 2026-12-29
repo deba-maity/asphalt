@@ -11,6 +11,17 @@ def equipment(m,r,key):
     from wares import equipment as make
     frame=make(m,r,key)
     chest=m.attach('spine_03')
+    drum=key in ('Dholak','Dhol','War drum')
+    if drum:
+        # Suspend the shell from the torso instead of the right wrist.
+        hand=m.j['nodes'][m.nameid('hand_r')]
+        nodes=m.j['nodes']
+        old=next(k for k in hand['children'] if nodes[k].get('children')==[frame])
+        hand['children'].remove(old)
+        if not hand['children']:del hand['children']
+        nodes[old]={'name':'Drum suspension','children':[frame]}
+        nodes[chest].setdefault('children',[]).append(old)
+        m.barrel=(frame,[],[])
     g=Metalwork(m)
     fittings=Metalwork(m)
     mats=colours(m,r['gem'],r['sash'])
@@ -19,10 +30,15 @@ def equipment(m,r,key):
     trim=m.material('Silk highlight',tint('cc8639'),.413,.51)
     m.sling=[]
     for side,anchor in [(-1.,[-.117,-.021,-.124]),(1.,[.067,.014,-.046])]:
+        if drum:
+            anchor=[side*.158,.115+side*.009,-.024]
         anchor=np.array(anchor)
         fittings.oval(old,anchor,[.012,.014,.017])
         fittings.wire(gold,[anchor+[.009*sin(a),.009+.009*cos(a),0.] for a in np.linspace(.0,2.*pi,29)],.0022,8)
         shoe=np.array([side*.131,.104,.162 if side<0. else .15])
+        if drum:
+            shoe[0]=side*.128
+            shoe[2]=.209 if key=='War drum' else .155
         g.oval(leather,shoe-[0,.0,.009],[.028,.025,.019],24,11)
         signet(g,mats,shoe,.021,9)
         # The shoulder loop and its button turn with the upper thorax.
@@ -47,8 +63,9 @@ def equipment(m,r,key):
             strap.oval(stone,braid(u,0.)+[.0,.0,.004],.003,10,7)
         strap.finish(m0,'Woven support')
         m.sling.append((m0,anchor,shoe,[],[]))
-    g.finish(chest,'Veena clasps')
-    fittings.finish(frame,'Veena anchors')
+    label='Drum' if drum else 'Veena'
+    g.finish(chest,label+' clasps')
+    fittings.finish(frame,label+' anchors')
     return frame
 
 
@@ -63,6 +80,12 @@ def suspend(rig,origin,tilt):
 
 
 def settle(m,times):
+    if hasattr(m,'barrel'):
+        frame,positions,orientations=m.barrel
+        for key,items in [('rotation',orientations),('translation',positions)]:
+            items[-1]=items[0]
+            m.j['nodes'][frame][key]=items[0].tolist()
+            m.track(frame,key,times,np.asarray(items))
     for node,_,_,rots,scales in m.sling:
         for key,items in [('rotation',rots),('scale',scales)]:
             items[-1]=items[0]

@@ -181,6 +181,21 @@ def silk(M,r,wrap=None):
     pad=np.pad(support,1,mode='edge')
     support=np.maximum(support,.264*(pad[:-2,1:-1]+pad[2:,1:-1])+.223*(pad[1:-1,:-2]+pad[1:-1,2:]))
    reach[:,:,1]+=support
+   if hasattr(M,'sash'):
+    # The second panel needs to lie on the slope of the shoulder.
+    # Round the raised corner of its selvedge towards the sleeve.
+    x,y,z=reach.transpose(2,0,1)
+    outer=ramp(abs(x),.159,.217)*ramp(y,1.382,1.486)
+    reach[:,:,1]-=np.minimum(.043,np.maximum(.0,y-level-.008))*outer*.74
+    for _ in range(5):
+     reach[1:-1]=.56*reach[1:-1]+.22*(reach[:-2]+reach[2:])
+     reach[:,1:-1]=.66*reach[:,1:-1]+.17*(reach[:,:-2]+reach[:,2:])
+    if panel:
+     # Clear the full width of the belt along the hanging edge.
+     for row in arr[45:]:
+      for p in row:
+       extra=ramp(p[1],.867,.978)*(1.-ramp(p[1],1.096,1.184))
+       p[2]+=max(.0,.199-.18*abs(p[0])-p[2])*extra
   layers.append(arr.reshape(-1,3))
   def point(i,y):return arr[i,int(round((span-1)*y))]
   open_sheet(cloth,material,arr)
@@ -273,6 +288,7 @@ def silk(M,r,wrap=None):
    g.wire(old,[base,base+[0,-.018,.0]],.0016)
    g.oval(pearl,base+[0,-.021,.0],[.0043,.0087,.0043],10,6)
  def waist(t,u):
+  if hasattr(M,'sash'):return M.sash.point(t,u)
   d=.0031*cos(3*pi*u)
   k=1.-.081*(u-.17)+.046*sin(u*pi)
   taper=.146 if hefty else .116

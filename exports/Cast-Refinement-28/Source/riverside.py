@@ -32,7 +32,13 @@ def coil(M,g,r,key):
    g.wire(seizing if j in [0,1,4,5] else fibre,[c+[side*.021*sin(t)*sin(w),.024*cos(t)*sin(w),.062*cos(w)]for w in np.linspace(0,2*pi,39)],.00488,7)
  for i in range(2):
   xx=.139-i*.028
-  g.wire(plant,[[xx,-.19,.031],[xx+.02,-.221,.041],[xx+.012,-.287,.043],[xx+.034,-.39+.044*i,.017]],width,10)
+  # Begin on the actual winding, including the fibre's lateral wander.
+  j=(5 if salt else 6)-i
+  a=2.031-.12*i
+  d=.0047*sin(1.72*j)
+  pin=[(short+.0031*cos(3*a+j)+d)*sin(a),
+       (.157+d+.004*sin(5*a))*cos(a)-.128,.005*sin(4*a+j)+1.916*width*(j-3)]
+  g.wire(plant,[pin,[xx,-.19,.031],[xx+.02,-.221,.041],[xx+.012,-.287,.043],[xx+.034,-.39+.044*i,.017]],width,10)
   for j in range(7):
    g.wire(fibre if j%2 else plant,[[xx+.034,-.39+.044*i,.017],[xx+.033+j*.001,-.402+.044*i,.015],[xx+.017+j*.006,-.431+.044*i+.007*cos(6*j),.014+.006*sin(j)]],[.0039,.0023,.0004],5)
 
@@ -64,9 +70,10 @@ def crate(M,g,r):
     g.oval(nail,[.134*j,-.117+.049*i,.122*k],[.004,.004,.0024],9,6)
     g.wire(old,[[.134*j-.002,-.117+.049*i,.1241*k],[.134*j+.002,-.117+.049*i,.1241*k]],.0005,4)
   box(g,brass,[j*.17,-.099,0],[.011,.017,.223],.003)
-  box(g,old,[j*.173,.043,0],[.008,.036,.093],.006)
-  for h in [-.013,.013]:
-   g.wire(mats[1],[[j*.18,.041,.053],[j*.198,.043+h,.034],[j*.198,.043+h,-.034],[j*.18,.041,-.053]],.006)
+  if r['name']!='Carrier':
+   box(g,old,[j*.173,.043,0],[.008,.036,.093],.006)
+   for h in [-.013,.013]:
+    g.wire(mats[1],[[j*.18,.041,.053],[j*.198,.043+h,.034],[j*.198,.043+h,-.034],[j*.18,.041,-.053]],.006)
  for i in range(4):box(g,mats[i],[0,.113,-.086+.057*i],[.349,.01,.056],.002)
  for c in [-1,1]:
   for k in range(3):

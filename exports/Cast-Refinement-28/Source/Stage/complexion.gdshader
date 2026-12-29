@@ -408,7 +408,7 @@ void fragment(){
 	if(surface_kind==2){
 		vec2 pupil=(UV-vec2(.50,.50))*(portrait?5.58:5.9);
 		if(portrait)pupil.y-=.066;
-        if(feminine && vanara)pupil*=vec2(.913,.878);
+        if(feminine && vanara)pupil=pupil*vec2(.877,.878)-vec2(.027,.045);
   if(maruti)pupil.y-=.021;
 		float r=length(pupil);
 		float aa=min(.175,max(.004,fwidth(r)));
@@ -432,6 +432,13 @@ void fragment(){
 		float sky=field(pupil,vec2(.0,-.56),vec2(.81,.48));
 		float gleam=1.-smoothstep(.067-aa*.43,.138+aa*.54,length(window*vec2(.872,1.39)));
 		float small=1.-smoothstep(.004,.063+aa*.34,length(window-vec2(-.26,.056)));
+  if(feminine && vanara){
+   vec2 star=pupil-vec2(.291,-.162);
+   gleam=1.-smoothstep(.078-aa*.44,.141+aa*.54,length(star*vec2(.925,1.126)));
+   small=1.-smoothstep(.011,.083+aa*.38,length(star+vec2(.268,.018)));
+   c*=vec3(.906,.836,.852);
+   c+=vec3(.176,.089,.039)*field(pupil,vec2(.04,.564),vec2(.533,.181))*bed;
+  }
   if(maruti){
    vec2 flare=pupil-vec2(.326,-.123);
    gleam=(1.-smoothstep(.074-aa*.38,.124+aa*.47,length(flare*vec2(.91,1.12))))*.964;
@@ -451,6 +458,30 @@ void fragment(){
 	if(court_fit && surface_kind==0){
 		float weight=clamp(-UV2.y,.0,1.);
 		c*=1.-.69*weight*(1.-UV2.x);
+	}
+	if(feminine && vanara && surface_kind==1){
+		// Diffuse the hard vertical highlight down the nose bridge and
+		// keep the eyelid fold and lip corners in the shade of the face.
+		vec2 p=vec2(abs(q.x),q.y)*1000.;
+		float front=smoothstep(.07,.104,q.z);
+		float bridge=field(p,vec2(1.,77.),vec2(6.,22.));
+		float lid=field(p,vec2(33.,84.),vec2(22.,7.));
+		float cheek=field(p,vec2(45.,65.),vec2(18.,16.));
+		float crease=field(p,vec2(23.,32.),vec2(7.,4.));
+		float strength=smoothstep(.174,.489,dot(c,vec3(.46,.44,.1)));
+		c*=1.-front*strength*(.236*bridge+.16*lid+.31*crease);
+		c+=front*cheek*vec3(.038,.007,.007);
+		c+=vec3(.052,.027,.023)*field(p,vec2(44.,36.),vec2(17.,21.))*front;
+	}
+	if(feminine && vanara && (surface_kind==0 || surface_kind==3 || surface_kind==1)){
+		// Retain a gradual contact shadow as the jaw tips over the throat.
+		float width=length(vec2(joint.x,joint.z-.01));
+		float centre=1.-smoothstep(.055,.103,width);
+		if(surface_kind==1)centre*=(1.-smoothstep(.005,.039,q.y))*(1.-smoothstep(.046,.082,q.z));
+		float jaw=exp2(-sq((joint.y-.044)/.029))*centre;
+		float rise=exp2(-sq((joint.y+.011)/.041))*centre;
+		c*=1.-.168*jaw;
+		c=mix(c,min(c,vec3(.572,.327,.229)),.64*rise);
 	}
 	if(maruti && surface_kind==1){
 		// Occlude the grazing rim on the underside of the eyelid and lashes.

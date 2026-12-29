@@ -67,11 +67,18 @@ def place(rig,side,basket,origin,basis,u,jar=False):
     return cradle(rig,side,origin,basis,u,pos,local,angles,crease)
 
 
-def cradle(rig,side,origin,basis,u,pos,local,angles,crease):
+def cradle(rig,side,origin,basis,u,pos,local,angles,crease,align=False):
     """Orient the whole wrist first, then place the pads in parcel coordinates."""
     d = 1. if side=='l' else -1.
     wrist = origin+rotate(basis,pos)
-    rig.arm(side,wrist,[d*(.384+.033*u),1.021,.021])
+    pole=[d*(.384+.033*u),1.021,.021]
+    if align:
+        # Choose the elbow on the IK circle closest to a straight wrist.
+        # Keep the original palm contact and finger spacing fixed.
+        from action import norm
+        palm=rig.rest['middle_01_'+side][0]-rig.rest['hand_'+side][0]
+        pole=wrist-.232*rotate(mul(basis,local),norm(palm))
+    rig.arm(side,wrist,pole)
     rig.orient('hand_'+side,mul(mul(basis,local),rig.rest['hand_'+side][1]))
     grip(rig,side,.29)
     for j,digit in enumerate(('index','middle','ring','pinky')):

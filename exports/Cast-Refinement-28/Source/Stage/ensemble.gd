@@ -2,6 +2,9 @@ extends Node3D
 const Theater=preload("res://mithila/space/road_portrait.gd")
 const Atlas=preload("res://mithila/space/assets.gd")
 const FITTED_SKIN=[
+ "Guha","Ferryman","Boatman","Sumantra","Charioteer","Mahout","LankaDriver","Trijata","Bearer",
+ "Elder","Guest03","Guest05","IslandElder","WaterBearer","Coppersmith","Pilot","Miller","Carrier","Venu",
+ "Ketu","FestivalDrummer","SiegeDrummer",
  "Bharata","Shatrughna","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva",
  "Indrajit","Atikaya","Jambumali","EarlierPrince","RivalPrince","Guest02","Prince",
  "Durjaya","Sarpasya","RakshasaArcher","Attendant03",
@@ -315,7 +318,7 @@ func install(title,bytes):
      skin.set_shader_parameter("whiskers",current.face in ["janaka","dasharatha","vishvamitra"] or current.name in ["Sugriva"] or current.get("base","") in ["vishvamitra","janaka"])
      skin.set_shader_parameter("dark_beard",current.name in ["Kumbhakarna","Parashurama","Khara","Jambumali"])
      skin.set_shader_parameter("court_beard",current.name in ["Bharata","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva","Guest02","Jambumali","Durjaya","EarlierPrince","Agni","Matali","Mainaka","Brahma","Ocean","Attendant02","Devantaka","Footman01","Footman03","Kalakarmuka","Khara","Mahakapala","Mahaparshva","Mahodara","MarichaHost","Prahasta","Pramathi","RakshasaCaptain","Rudhiraksha","Subahu","Warden","Yajnashatru"])
-     var palm_chart=current.name in ["Hanuman","Vali","Sugriva","Angada"] and (item.mesh.surface_get_format(surface_id)&Mesh.ARRAY_FORMAT_TEX_UV2)!=0
+     var palm_chart=current.name in ["Hanuman","Vali","Sugriva","Angada","Tara"] and (item.mesh.surface_get_format(surface_id)&Mesh.ARRAY_FORMAT_TEX_UV2)!=0
      if skin_type==0 and (current.name in FITTED_SKIN or palm_chart):
       skin.set_shader_parameter("hand_atlas",load(Atlas.HANDS))
       skin.set_shader_parameter("detailed_hands",true)

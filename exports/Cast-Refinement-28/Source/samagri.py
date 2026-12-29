@@ -4,7 +4,8 @@ import numpy as np
 from action import euler, inverse, rotate
 from offering import cradle, clearance, jar_gap
 
-GOODS = {'WeddingPriest':'Flame', 'Vasishtha':'Rice','Bharadvaja':'Light',
+GOODS = {'Miller':'Grain', 'WaterBearer':'Kalash',
+         'WeddingPriest':'Flame', 'Vasishtha':'Rice','Bharadvaja':'Light',
          'Valmiki':'Manuscripts','Sutikshna':'Gourd','Agastya':'Gourd','WaterPriest':'Copper'}
 FORM = {'Copper':'jar','Gourd':'jar','Kalash':'jar','Manuscripts':'book','Rice':'dish',
         'Flame':'dish','Light':'dish','Grain':'basket'}
@@ -16,8 +17,8 @@ CONTACT = {
  ('jar','l'):((187.592,-77.638,-55.187),(-39.766,36.552,203.973),(11.285,7.716,5.971,4.295),(1.805,-1.428,1.413)),
  ('book','r'):((236.133,-49.686,-54.869),(-4.879,46.482,197.789),(18.846,8.658,7.285,19.966),(-8.475,11.476,.005)),
  ('book','l'):((237.568,-45.759,-55.108),(-6.953,45.395,199.782),(17.777,5.945,7.6,21.202),(-9.762,11.049,-.701)),
- ('basket','r'):((211.58,-9.645,-58.317),(-29.322,41.533,201.886),(11.352,7.429,6.235,6.326),(12.526,18.824,-18.061)),
- ('basket','l'):((212.468,-10.009,-58.74),(-29.387,41.392,201.686),(11.221,7.312,6.249,6.796),(11.68,18.714,-18.935)),
+ ('basket','r'):((211.58,-9.645,-58.317),(-29.322,41.533,201.886),(11.352,7.429,6.235,6.326),(5.15,21.,7.)),
+ ('basket','l'):((212.468,-10.009,-58.74),(-29.387,41.392,201.686),(11.221,7.312,6.249,6.796),(3.76,21.,7.)),
 }
 
 
@@ -35,7 +36,13 @@ def carry(rig,r,key,frame,t):
     lift=.5-.5*cos(a)
     wave=sin(a)
     name=r['name']
-    if key in ('Light','Flame'):
+    if name=='Miller':
+        origin=np.array([.003-.006*lift,1.174+.031*lift,.322+.025*lift])
+        tilt=euler(-4.1-.77*lift,-.9-1.6*lift,.7*wave)
+    elif name=='WaterBearer':
+        origin=np.array([.004+.019*lift,1.213+.017*lift,.331+.026*lift])
+        tilt=euler(-1.4-1.36*lift,1.5+4.5*lift,1.2*wave)
+    elif key in ('Light','Flame'):
         # The tray remains level while the five wicks trace a small arc.
         side=1. if name=='Bharadvaja' else -1.
         origin=np.array([side*.043*wave,1.183+.078*lift,.348+.046*lift])
@@ -56,7 +63,7 @@ def carry(rig,r,key,frame,t):
         place=np.array(wrist)*[d*.001,.001,.001]
         thumb=(np.array([[-19,20,49],[-36,27,66],[-51,29,91]])+wrist+
                np.array([.24,.65,1.])[:,None]*delta)*.001
-        cradle(rig,side,origin,tilt,lift,place,local,bend,thumb)
+        cradle(rig,side,origin,tilt,lift,place,local,bend,thumb,align=name in ('Miller','WaterBearer'))
         if side=='r' and t==0.:
             rot=inverse(local)
             rig.M.j['nodes'][frame].update(translation=rotate(rot,-place).tolist(),rotation=rot.tolist())

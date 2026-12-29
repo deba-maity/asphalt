@@ -9,7 +9,7 @@ def guard_arms(M,r,mats,pads,token,plate,dark,hide,horn):
  bun=r['name']=='Kumbhakarna'
  from archers import CHARACTERS
  from battle import FIGHTERS
- field=r['name'] in CHARACTERS or r['name'] in FIGHTERS
+ field=r['name'] in CHARACTERS or r['name'] in FIGHTERS or r['name'] in ('SiegeDrummer','LankaDriver')
  radius=factors(r)[0]
  bulk=(.783 if female else .896)*max(.96,radius**.74)
  for side,hand in ((-1,'r'),(1,'l')):
@@ -29,6 +29,8 @@ def guard_arms(M,r,mats,pads,token,plate,dark,hide,horn):
    if field:
     v=np.clip((x+.015)/.148,.0,1.)
     radius=(.096-.019*v)*dome*max(1.,bulk)
+    if r['name']=='LankaDriver':
+     radius+=.009*(1.-v)*dome
     return np.array([side*x,(radius+k+scallop)*cos(t)+.002,
                      (radius*1.043+k+scallop)*sin(t)-.008*v])
    return bulk*np.array([side*x,(rad+k+scallop)*cos(t)+.004,(rad*1.044+k+scallop)*sin(t)+.014])

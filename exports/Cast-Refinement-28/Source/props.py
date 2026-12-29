@@ -19,6 +19,9 @@ def armament(M,r,key):
  bronze,gold,shine,ruby,hide,lining=mats
  steel=M.material('Watered steel',tint('adb2c4'),.68,.23)
  wood=M.material('Sandal',tint('713624' if key!='Staff' else '8b4d21'),.05,.64)
+ if key=='Oarsman':
+  from rivercraft import timber
+  wood=timber(M,r['name'])
  def bar(mat,bot,top,radius):g.wire(mat,[[0,bot,0],[0,top,0]],radius,16)
  def ring(y,rad=.023,height=.005):bar(gold,y-height,y+height,rad)
  def blade(x,y,h,w,side=0):
@@ -89,7 +92,11 @@ def armament(M,r,key):
   from reins import craft
   craft(M,g,shaft,r,mats)
   # A driver's short goad with a cased grip and two loops of leather.
-  g.wire(bronze,[[0,.251,0],[.041,.273,.009],[.072,.268,.017],[.096,.218,.0]],[.011,.008,.006,.00031])
+  if r['name']=='Matali':
+   g.wire(bronze,[[0,.251,0],[.041,.273,.009],[.072,.268,.017],[.096,.218,.0]],[.011,.008,.006,.00031])
+  else:
+   from reins import crook
+   crook(g,r['name'],mats)
   for h in (.181,.2,.212,.27):ring(h,.014)
   if r['name']=='Mahout':blade(0,.273,.092,.014)
  elif key=='Axe':
@@ -123,14 +130,8 @@ def armament(M,r,key):
   from lance import point
   point(M,g,r,top,key,mats)
  elif key=='Oarsman':
-  g.oval(wood,[0,-.877,0],[.089,.26,.014],24,33)
-  for face in [-1.,1.]:
-   for j in range(9):
-    xx=(j-4)*.018
-    tmax=(1.-(xx/.089)**2)**.5
-    g.wire(hide if j%2 else bronze,[[xx+.0015*cos(44*t+j),-.877+t*.26,.0141*face*np.sqrt(max(.0,1.-(xx/.089)**2-t*t))]for t in np.linspace(-tmax+.019,tmax-.019,35)],.0016 if j%2 else .00086,5)
-  for y in (-.658,-.622,-.583):ring(y,.021,.004)
-  g.oval(wood,[0,top,0],[.054,.02,.019])
+  from rivercraft import paddle
+  paddle(M,g,r['name'],mats,wood,top)
  elif key=='Staff' and hasattr(M,'walking_stick'):
   from danda import finial
   finial(M,g,r,wood,low,mats)
@@ -187,6 +188,11 @@ def perform(M,r,role,sample_count=17):
  rig=Skeleton(M);key=tool_for(r) if r['kind']=='person' else ('Mace' if r['gear'] in ['Wind','Strike','Ox','Lion'] else '')
  if r['name']=='Jambavan':key='Staff'
  from wares import ware,equipment,carry
+ from village import VILLAGE,LANKA,DRUMS,pose as village_pose
+ resident=r['name'] in VILLAGE
+ hinged=r['name'] in LANKA
+ if hinged:
+  from archers import plates,hinges
  goods=ware(r)
  from offering import BEARERS
  if r['name'] in BEARERS:
@@ -198,6 +204,12 @@ def perform(M,r,role,sample_count=17):
   from bansuri import equipment,carry
  if goods=='Veena':
   from gandharva import equipment,carry
+ if r['name'] in DRUMS:
+  from gandharva import equipment
+  from dhol import carry
+ from trade import TOOLS
+ if r['name'] in TOOLS:
+  from trade import equipment,carry
  from court_sari import FLOWERS
  if r['name'] in FLOWERS:
   from Principals.mala import mala,threading,string_motion
@@ -250,7 +262,7 @@ def perform(M,r,role,sample_count=17):
   if r['kind']=='person':
    from stature import posture
    posture(rig,r,t)
-  if r['sex']=='M' and not fighter:
+  if r['sex']=='M' and not fighter and not resident:
    for hand,d in [('l',1),('r',-1)]:
     if d==-1 and key:continue
     if d==1 and role=='RestJanaka' and r['var']%2:continue
@@ -272,7 +284,7 @@ def perform(M,r,role,sample_count=17):
     else:rig.arm(hand,[-.413,1.076+.066*cos(a),.203],[-.614,1.233,-.047])
     grip(rig,hand,.321+.161*sin(a))
   if not aiming:stance(rig,'Sita' if r['sex']=='F' and r['kind']=='person' else 'Ravana' if r['w']>1.1 else 'Rama',t)
-  if key and not aiming and not fighter:
+  if key and not aiming and not fighter and not resident:
    angle=-1.5*sin(a) if key in ('Sword','Hunter','Archer','General','Sling') else 0
    cuff=mul(euler(angle,-24,(12 if key in ("Sword","General","Axe") else 0)+angle),R_GRIP)
    hold=np.array([-.431,1.213,.269])
@@ -304,13 +316,16 @@ def perform(M,r,role,sample_count=17):
    from riksaraja import counsel
    counsel(rig,t)
   if r['kind']=='person':
-   from pilgrimage import story
-   story(rig,r,key,t)
+   if resident:village_pose(rig,r,t)
+   else:
+    from pilgrimage import story
+    story(rig,r,key,t)
   if goods:carry(rig,r,goods,frame,t)
+  if hinged:plates(rig,t)
   if hasattr(M,'walking_stick'):
    from ashrama import shaft_pose
    shaft_pose(rig,r,t)
-  elif r['name'] in ritual or r['name']=='Father':
+  elif (r['name'] in ritual or r['name']=='Father') and not resident:
    for leg,lift in [('l',.00119),('r',.00137)]:
     rig.shift('calf_'+leg,[0.,lift,0.])
   if aiming:
@@ -346,7 +361,7 @@ def perform(M,r,role,sample_count=17):
  if aiming:
   from Principals.dhanush import archers_motion
   archers_motion(M,times,flight)
- if aiming or fighter:
+ if aiming or fighter or hinged:
   hinges(M,times)
  for k in sorted(keys):
   a=np.stack([r[k] for r in samples])

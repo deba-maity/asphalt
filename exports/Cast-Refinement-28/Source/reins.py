@@ -6,6 +6,22 @@ from armour import arc
 from couture import open_sheet
 
 
+def crook(g,name,mats):
+    bronze,gold,light,gem,_,_=mats
+    size={'Sumantra':.709,'Mahout':1.04,'Charioteer':.87,'LankaDriver':.856}[name]
+    def path(x,y,z=.0):
+        return np.array([x*size,.251+y*size,z])
+    arc(g,bronze,[path(.0,.0),path(.04,.021),path(.071,.019),path(.086,.005),
+        path(.09,-.018),path(.077,-.036)], [.014,.012,.011,.009,.006,.00169],14,41)
+    for s in (-1.,1.):
+        arc(g,gold,[path(.011,.005,s*.011),path(.037,.02,.011*s),
+            path(.073,.016,.009*s),path(.091,-.01,.006*s),
+            path(.078,-.036,.0)], [.001,.002,.00142,.00084,.00047],7,32)
+    if name=='Sumantra':
+        g.oval(gold,path(.076,-.034),.0067,13,10)
+        g.oval(gem,path(.076,-.034,.005),.0038)
+
+
 def craft(m,g,shaft,r,mats):
     bronze,gold,_,stone,_,_=mats
     royal=r['name']=='Matali'

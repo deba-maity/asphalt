@@ -119,3 +119,11 @@ Nineteen guards, attendants and claimants now use individual turns, grips and ex
 I sampled the 34 guards and captains at 209 points apiece. Maximum horizontal ankle range on either axis was 0.054 mm. Maximum absolute toe or heel height was 0.207 mm relative to the rig?s ground plane. No sampled elbow, wrist, palm or finger triangles reversed. Peak wrist deflection was 33.61 degrees rounded up. The closest approach to a straight elbow was 19.63 degrees of bend. Pole tips moved at most 0.19 mm horizontally. These checks do not certify cloth contact or acting quality.
 
 Rudhiraksha is my first approval in this group. Other portraits that read strongly still lose points at distance, especially hands at rest and evenly planted stances. Keep the models on the review stage.
+
+## River, court and market
+
+Reviewed 22 figures from Guha to the three drummers. Rounded the shoulder and elbow under load, shaped each torso through the waist, fitted the hip wrap with nine cross sections and rebalanced the feet. Replaced the borrowed archer posture with individual stances and looks. Added cloth wraps, fitted whiskers, threaded necklaces and working clasps. Guha wears a feather circlet and carries a leaf-bladed paddle. Sumantra has a wheel brooch and softer rein grip. The Lanka driver's shoulder guard pivots with his arm.
+
+The carrier grips paired side handles. The miller and water bearer support their loads with both hands. The pilot and Venu hold wound rope. Coppersmith has a stitched apron with room over the trousers and an open copper ladle. The drummers use two slings fitted to the moving chest, independently timed hand strikes and views keyed to the drumheads. These are silent motion studies.
+
+Checked 209 times on each figure. No reversed triangles in the shoulder, elbow, wrist, palm or finger sets tested. Maximum wrist bend 17.79 degrees. The largest measured paddle or staff slide was 0.194 mm. These checks do not assess overall appearance. In the pictures, exposed elbows on the drummers still want a smoother contour and some lower legs and cloth hems are too uniform. All 22 remain open for art review.

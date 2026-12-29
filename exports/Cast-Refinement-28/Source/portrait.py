@@ -157,6 +157,7 @@ def add_head(model,frame,spec,base):
  from archers import CHARACTERS,sight
  from ashrama import WRAPS
  from celestial import GAZE
+ from village import VILLAGE
  if spec['name'] in CHARACTERS:
   frames,weights=sight(spec,names,w)
  elif spec['name'] in WRAPS:
@@ -164,6 +165,9 @@ def add_head(model,frame,spec,base):
   frames,weights=regard(spec,names,w)
  elif spec['name'] in GAZE:
   from celestial import regard
+  frames,weights=regard(spec,names,w)
+ elif spec['name'] in VILLAGE:
+  from village import regard
   frames,weights=regard(spec,names,w)
  elif spec['name'] in KIT:
   from sentry import regard
@@ -381,6 +385,11 @@ def throat(M,r):
   if r['name'] in FIT:
    X,Z,H,D=.0484,.0481,.026,.01
  if r['name']=='Kaikeyi':H+=.007
+ from village import VILLAGE
+ village=r['name'] in VILLAGE
+ if village:
+  H=.018
+  X,Z,D=.063,.065,.0075
  def band(t,h=0,pad=0):
   return np.array([(X+pad)*sin(t),H+h-.006*cos(t),D+(Z+pad)*cos(t)])
  def line(mat,y,delta,radius):
@@ -396,6 +405,21 @@ def throat(M,r):
   g.finish(frame,'Reed and shell')
   return
  chain=r['crest'] in ('sage','archer','prince','ash','pilgrim','ascetic','wind')
+ if village and r['name'] not in ('Guha','LankaDriver','Guest03','Sumantra','Charioteer','SiegeDrummer'):
+  # A pair of small working necklaces sits below the larynx. String the
+  # heavier beads down the front instead of repeating the court choker.
+  dark=M.material('Waxed thread',tint('30130c'),.037,.71)
+  for j in range(2):
+   def path(t):return band(t,.003-.008*j-(.001+.004*j)*(1.+cos(t)),.002+.004*j)
+   g.wire(dark,[path(t) for t in np.linspace(-pi,pi,79)],.00172)
+   count=(46,42)[j]
+   for i in range(count):
+    t=2*pi*i/count
+    g.oval(seed if i%7 else gold,path(t),.0034+j*.0009,9,6)
+  g.oval(gold,path(0.)+[0.,-.007,.0012],[.0048,.006,.004])
+  g.oval(gem,path(0.)+[0.,-.008,.0049],[.0033,.0046,.002])
+  g.finish(frame,'Throat and collar')
+  return
  if chain:
   if r['crest'] in ('pilgrim','sage','ash','ascetic'):
    if r["name"]=="HanumanAscetic":
@@ -436,7 +460,7 @@ def throat(M,r):
  centre=band(0,-(.012 if chain else (.016 if is_f else .024)),.008)
  if not chain and not is_f and not ape:
   from battle import CAPTAINS,GUARDS
-  if r['name'] in CAPTAINS|GUARDS or r['name'] in (
+  if village or r['name'] in CAPTAINS|GUARDS or r['name'] in (
      'SiegeDrummer','Durjaya','RakshasaArcher','Khara','Subahu','Devantaka','Jambumali','Mahodara','Indrajit'):
    # A bail under the centre bead, seen edge-on as the neck turns.
    socket=band(0,-.011,.0059)

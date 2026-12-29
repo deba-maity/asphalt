@@ -215,4 +215,4 @@ def finish(rig,r):
             upper,elbow,wrist = (rig.global_pose(k+'_'+side)[0]
                                  for k in ('upperarm','lowerarm','hand'))
             rig.shift('Bend_lowerarm_'+side,
-                      .016*(norm(elbow-upper)-norm(wrist-elbow)))
+                      getattr(rig.M,'elbow_pad',.016)*(norm(elbow-upper)-norm(wrist-elbow)))

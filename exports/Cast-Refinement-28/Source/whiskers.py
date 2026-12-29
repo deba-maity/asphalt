@@ -5,6 +5,11 @@ from coif import Curl
 from Principals.proportions import ramp
 
 FIELD={'Guest02':'round','Jambumali':'spade','Durjaya':'king','EarlierPrince':'cropped'}
+FIELD.update(Guha='fire',Ferryman='spade',Boatman='king',Guest03='wave',
+             Charioteer='sweep',Venu='sweep',WaterBearer='sweep',
+             Sumantra='wave',Trijata='white',Elder='grey',IslandElder='king',
+             Mahout='round',LankaDriver='cropped',Bearer='early',Miller='king',
+             Coppersmith='fire',Carrier='cropped',Pilot='spade',Ketu='cropped')
 FIELD.update(Khara='fire',Prahasta='early',Mahodara='round',Mahaparshva='spade',
              Subahu='king',Devantaka='gold',MarichaHost='early',
              Kalakarmuka='round',Rudhiraksha='fire',Yajnashatru='spade',
@@ -62,10 +67,10 @@ class Cheek:
 
 def brush(c, skin, s, style, r):
     rng = c.seed
-    salt = style in ('round','king','grey','white','gold','wave','fire')
+    salt = style in ('round','king','grey','white','gold','wave','fire','sweep')
     aged = min(1.,r['grey']*1.4)
     long = {'round':24,'king':48,'spade':37,'cropped':8,'grey':72,'early':22,
-            'white':95,'wave':67,'gold':24,'fire':33}[style]
+            'white':95,'wave':67,'gold':24,'fire':33,'sweep':0}[style]
     # Lay a fan of short hairs outwards from the philtrum. Offset individual
     # roots vertically and keep the lower lip free, even near the corners.
     def level():
@@ -82,6 +87,7 @@ def brush(c, skin, s, style, r):
         x = x0+(reach-x0)*t
         y = h0-(6.+.27*reach)*t**.79+v*(3.35*t+2.13*np.sin(t*np.pi))
         y += curl*8.6*ramp(x,28.,52.)-.051*x+np.cos(x*.25+i)*.37
+        if style=='sweep':y+=ramp(x,34.,51.)*(10.+3.1*np.sin(r['var']))
         z = skin.depth(skin.front,x*s,y)
         flow = ramp(t,.0,.256)
         lift = 1.1+1.15*v+.74*np.sin(x*.157+i)+(.8 if salt else .0)
@@ -91,6 +97,7 @@ def brush(c, skin, s, style, r):
         path = np.column_stack([x*s,y,z])
         c.lock(path,width*np.array([.35,1.,.91,.79,.37,.035]),int(i%3==0),18,level(),6)
 
+    if style=='sweep':return
     # Short guards near the lower lip blend into the chin. Vary the length
     # continuously into the cheek so no straight beard edge crosses the jaw.
     for i in range(129):

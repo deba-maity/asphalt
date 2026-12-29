@@ -31,9 +31,10 @@ class Probe:
             self.channels[key] = (m.arr(sampler['input']).ravel(),m.arr(sampler['output']))
         self.props = {node['name']:node for node in m.j['nodes'] if 'name' in node}
         from battle import FIGHTERS, SHAFTS
-        self.armoured = self.name in FIGHTERS
-        self.fighter = self.armoured and self.name!='ThirdClaimant'
-        self.plant = SHAFTS.get(self.name)
+        from village import VILLAGE,PLANTED
+        self.armoured = self.name in FIGHTERS or self.name in VILLAGE
+        self.fighter = self.name in FIGHTERS and self.name!='ThirdClaimant'
+        self.plant = SHAFTS.get(self.name) or PLANTED.get(self.name)
         self.buckler = None
         if self.fighter and 'Shield handle' in self.props:
             node = self.props['Shield handle']
@@ -60,7 +61,8 @@ class Probe:
             elbows |= (abs(x-pivot)<.104)&(y>1.31)
         hands = (abs(x)>.58)&(y>1.3)
         feet = (y<.178)
-        idx = np.flatnonzero(hands|elbows|feet)
+        shoulders = (abs(x)>.143)&(abs(x)<.368)&(y>1.299) if self.name in VILLAGE else np.zeros_like(elbows)
+        idx = np.flatnonzero(hands|elbows|feet|shoulders)
         self.vertices = b.points[idx]
         self.feet = feet[idx]
         self.joints = joints[idx]
@@ -79,6 +81,10 @@ class Probe:
         # Keep wrist, palm and fingertip counts separate from the elbow.
         # A near-contact of the fingertips can disguise a collapsed thumb.
         self.zones = {}
+        if shoulders.any():
+            triangles = np.searchsorted(idx,faces[shoulders[faces].all(1)])
+            ref = self.area(self.vertices,triangles)
+            self.zones['shoulder'] = (triangles,ref,np.linalg.norm(ref,axis=1))
         for sign,side in [(1,'l'),(-1,'r')]:
             pivot = b.bind[b.names.index('hand_'+side),0,3]
             d = sign*(self.vertices[:,0]-pivot)
@@ -139,7 +145,7 @@ class Probe:
         hand = 'hand_l' if bow else 'hand_r'
         b = self.body
         orient = transform[b.names.index(hand),:,:3]
-        sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance','Royal sceptre','Grip Colossus','Grip Staff','Grip Axe','Divine sign','Grip Reins') if key in self.props),None)
+        sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance','Royal sceptre','Grip Colossus','Grip Staff','Grip Axe','Divine sign','Grip Reins','Grip Oarsman') if key in self.props),None)
         if self.fighter:
             # An older shield shared its node name with the sword. Identify
             # the right hand by parent even when checking an archived GLB.
@@ -334,7 +340,7 @@ class Probe:
                 for label,points in zip(('heel','toe'),self.pads[foot]):
                     low = (points@vertical).min()+joints[foot][1]
                     result[label+'_'+side] = 1000*((low-self.origin_y)*self.scale_y+self.origin_y)
-        if self.fighter or hasattr(self,'cord') or any(key in self.props for key in ('The watch','Grip Sword','Grip Staff','Grip Axe','Divine sign','Grip Reins')) or self.name in ('GroveGuard','Lankini','Ravana','Kumbhakarna'):
+        if self.fighter or hasattr(self,'cord') or any(key in self.props for key in ('The watch','Grip Sword','Grip Staff','Grip Axe','Divine sign','Grip Reins','Grip Oarsman')) or self.name in ('GroveGuard','Lankini','Ravana','Kumbhakarna'):
             self.grip(p,t,result,transform,joints)
         if self.name in ('Sita','SitaForest','SitaQueen'):
             self.offering(p,t,result)
@@ -347,6 +353,33 @@ class Probe:
         from offering import BEARERS
         if self.name in BEARERS:
             self.basket(p,result,transform,joints)
+        from trade import TOOLS,CRATE,CROWN
+        from village import DRUMS
+        if self.name in DRUMS:
+            from wares import GOODS as cargo
+            from dhol import gap
+            node='Held '+cargo[self.name]
+            chest=transform[b.names.index('spine_03'),:,:3]
+            local=(p-joints['spine_03'])@chest
+            q=self.relative(local,t,node)
+            for (digit,side),ids in self.digits.items():
+                result[side+'_'+digit+'_head_gap']=gap(q[ids]).min()
+            result['palm_head_gap']=gap(q[self.hands]).min()
+        if self.name in TOOLS:
+            key=TOOLS[self.name]
+            q=1000.*self.mounted(p,'Held '+key,transform,joints)
+            y=1000.*CROWN if key in ('Hawser','Fishing line') else 0.
+            for side,sign in [('l',1.),('r',-1.)]:
+                if side=='l' and key!='Box':continue
+                x=sign*1000.*CRATE if key=='Box' else 0.
+                distance=np.hypot(q[:,0]-x,q[:,2])-18.7
+                for (digit,hand),ids in self.digits.items():
+                    if side!=hand:continue
+                    near=ids[abs(q[ids,1]-y)<57.]
+                    result[side+'_'+digit+'_grip_gap']=distance[near].min(initial=99.)
+            if key=='Box':
+                body=np.maximum.reduce(np.abs(q[self.hands]-[0.,-18.,0.])-[174.,136.,131.],axis=1)
+                result['plank_clearance']=body.min()
         from samagri import GOODS, distance
         if self.name in GOODS:
             key = GOODS[self.name]
