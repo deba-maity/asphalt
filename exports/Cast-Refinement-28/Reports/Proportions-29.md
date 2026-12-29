@@ -58,3 +58,24 @@ The trident stays planted through the turn. Five checks including both ends of t
 The hinged open shoulder plate, fitted bracers and wrist cables move with the arms. The hem follows the pelvis, while the cape yoke and ends of the hair rest on the upper back. The beard, moustache and pendants have separate animation tracks. Two additional facial controls lift one corner of the lip as he offers a choice, then set his jaw when the hand closes.
 
 The two leg panels of the silk wrap follow the corresponding thigh through the wide stance. The central fold was previously bound in places to both legs. Check the red sash texture and clearance of the inner shoulder cups again. Keep this king under review until all three views are at least 9.5.
+
+## Royal silk
+
+The same panel binding now applies when building male humanoids. I checked fourteen finished outfits in their three studio views and repeated their arm tests at 97 poses. The original and current leg meshes were tested at 0 and 4.3 seconds. The table gives the larger count per test on the lower garment. A stretched triangle here has more than 2.5 times its rest area.
+
+| Outfit | Original reversed | Current reversed | Original stretched | Current stretched |
+| --- | ---: | ---: | ---: | ---: |
+| Lakshmana | 734 | 3 | 1288 | 27 |
+| Rama | 14 | 1 | 286 | 4 |
+| Shatrughna | 173 | 0 | 313 | 7 |
+| Ravana | 61 | 5 | 190 | 10 |
+
+The original and current models include the changes to the underlying stances. Some small inner folds still turn back on themselves. The full views of the crowned and wedding outfits, Bharata in both costumes, Shatrughna, Vibhishana and Suparshva now leave room under the feet.
+
+## Kumbhakarna
+
+Use `balance.py --armour` to include the shoulder plates and waist shell when fitted. The width across the plates divided by that of the cuirass is 1.79 to 1.83 in the three views, excluding the spikes and hanging chains. The underlying compressed skin is narrower. The close view is from below his eye line. Check the lip, ear and guard from the sides as well.
+
+The mace travels with his right hand. The wrist bends between 2.44 and 6.97 degrees over 193 samples. No elbow, wrist, palm or finger faces reversed in those checks. The central three pads reach 24.35 mm from the shaft axis, with the thumb at 24.46 and little finger at 25.05 in the unscaled rig. The two ankle pivots stand about 2.63 m above ground after scaling. Measure the sandals for ground contact. In the lowered guard the leather at the heel and toe came within 1.1 mm of ground height.
+
+The new nape follows the skull at its roots and the back plate at the tips. The profile and rear views are useful when checking its clearance from the horns and collar. A lighter version of this high-detail hair is worth testing in the compression session.

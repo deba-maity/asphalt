@@ -62,6 +62,9 @@ def build(title):
  if name=='Ravana':
   from maharaja import panels
   panels(M)
+ if name in ('Rama','Lakshmana','Ravana'):
+  from inseam import trousers
+  trousers(M)
  if name in ('Rama','Lakshmana'):
   from contact_light import shade
   shade(M)

@@ -44,12 +44,22 @@ def locks(M,F,r):
           [5,10,16,18,16,1],4,40,i%2)
  # Heavy ropes of hair sweep outward from the nape, blocked in individual tufts.
  for s in (-1,1):
-  for i in range(19 if not giant else 14):
+  def point(x,y,z):
+   return [s*x,y,z]
+  if giant:
+   for j in range(9):
+    v=j/8.
+    c.lock([[s*49.,172.-18.*v,62.],[s*72.,177.-37.*v,24.],
+     [s*86.,159.-41.*v,-13.],[s*83.,116.-29.*v,-68.],
+     [s*76.,62.-15.*v,-85.]], [2.,7.2,9.1,7.5,.16],3,33,j%3)
+   for j in range(12):
+    z=74.-9.*j
+    c.lock([[s*54.,152.,z],[s*(73.+j*.96),132.,z-2.],[s*(81.+.59*j),102.,z-8.],
+     [s*(77.+.63*j),82.,z-19.],[s*73.,63.,z-27.]], [3.,8.,8.,5.,.19],3,29,j%3)
+  for i in range(0 if giant else 19):
    u=i/18;d=rng.uniform(-16,16)
-   end=-(rng.uniform(103,214) if giant else rng.uniform(245,443))
-   side=(116 if giant else 156)+67*sin(3*u)+d
-   def point(x,y,z):
-    return [s*x,y,z]
+   end=-rng.uniform(245,443)
+   side=156+67*sin(3*u)+d
    c.lock([point(30+51*u,162-u*38,-75+u*88),point(72+23*u,134+d,-108+u*81),point(83+27*u,63,-143+u*112),
       point(72+58*u+d,-16+d,-151+u*89),point(88+87*u,.37*end,-221+u*87),point(side-d,.68*end,-211+u*29+d),
       point(side,.89*end,-209+u*44),point(side+27,end,-197+d)],[12,19,18,16,14,9,6,.12],3,44,i%3,9)
@@ -63,7 +73,7 @@ def locks(M,F,r):
      point(81+k+off,-26+off,91-k),point(72+k,-87+off,106-k),point(92+k-off,-172+off,152-k),point(88+k+off,-229+off*2,179-k)], [2,3.2,4,3.4,2,1.1,.1],4,45,1+j%2)
   if not witch:
    # The whiskers root on the snout to avoid a second horizontal edge.
-   for j in range(11):
+   for j in range(0 if giant else 11):
     h=j*.66
     c.lock([point(1+j*.84,39+h,118-h*.15),point(11,36+h,122),point(23,33+h,121),point(38,30+h,116-j*.18),
         point(48,26+h,108-j*.32),point(61,23+h,95),point(71,31+h,89)],[.91,2.1,3.,3.4,2.3,1.4,.03],2,30,j%2)
@@ -76,16 +86,26 @@ def locks(M,F,r):
     c.lock([point(x,y,z-7),point(x*1.02,y-9,z+2),point(x*.96,-8+13*u,z+5),point(x*.79,-end*.57,z+6),
      point(x*.71,-end*.92,z-3),point(x*.61,-end,z-7)],[2.1,4.1,5.8,4.,2.,.07],3,25,1)
  if giant:
+  from whiskers import Cheek
+  face=Cheek(M)
   for side in (-1,1):
-   # Moustache is parted, with fine tapered secondary fibres swept into the beard.
-   for j in range(41):
-    u=j/40.
-    y=28.+14.5*u+rng.uniform(-.8,1.2)
-    dx=rng.uniform(-1.8,3.)
-    lift=6.*u-3.1
-    c.lock([[side*(2.7+dx),y+4.,114.],[side*(9.+dx),y+2.2,123.+1.3*u],
-      [side*(23.+dx),y-1.2,126.-2.2*u],[side*(36.+dx),y-4.+lift*.43,121.-u],
-      [side*(50.+dx),y-10.+lift*.6,111.+lift],[side*65.,y-13.+lift,97.+lift],[side*(69.+dx),y-5.+lift,85.]], [.07,.51,.87,.65,.47,.34,.016],1,29,j%3,5)
+   # Comb the roots into the centre of the upper lip and then around the
+   # emerging tusks. Vary the outside curve and the length of the tips.
+   for j in range(103):
+    u=rng.uniform(0.,1.)
+    x0=rng.uniform(-3.2,1.2)+u**3*rng.uniform(0.,17.)
+    reach=rng.uniform(43.,64.)
+    t=np.linspace(0.,1.,17)
+    x=x0+(reach-x0)*t
+    y=42.1-2.5*u+(.32*u-.438)*x-2.46*np.sin(6.1*t)
+    y-=rng.uniform(.0,10.)*np.exp(-.004*x*x)
+    y+=(u*1.7-1.1)*np.sin(t*pi)+rng.uniform(-1.4,1.7)+6.7*t**6
+    y=np.maximum(y,26.-.115*x+1.24*np.sin(j*.25+x*.167))
+    z=face.depth(face.front,x*side,y)
+    z+=np.interp(x,[0,4,13,26,36,52,64],[1.2,3.9,5.4,6.,5.,3.,1.])
+    z+=1.46*np.sin(j*.373+t*2.37)-3.46*np.exp(-t*43.)
+    w=rng.uniform(.48,1.08) if j<69 else rng.uniform(.16,.39)
+    c.lock(np.column_stack([x*side,y,z]),w*np.array([.37,1.,.94,.81,.61,.04]),1,25,j%3,6)
    for i in range(98):
     u=(i+.2)/98.
     x=73*u
@@ -99,9 +119,12 @@ def locks(M,F,r):
     c.lock(chain,[.21,.82,1.36,1.12,.63,.024],2,24,i%3,6)
    for j in range(16):
     a=j/16.
-    c.lock([[side*(6+56*a),147.-13*a,101.-28*a],[side*(8+58*a),163.-12*a,103.-26*a],
+    c.lock([[side*(6+56*a),149.-8*a,95.-30*a],[side*(8+58*a),163.-12*a,103.-26*a],
      [side*(10+62*a),190.-19*a,85.-32*a],[side*(9+62*a),213.-36*a,22.-15*a],[side*50*a,209.-32*a,-73.]], [.26,2.66,4.3,4.6,.51],2,28,j%3)
  c.finish(F)
+ if giant:
+  from nape import nape
+  nape(M,r)
 def rake(M,F,r,mats):
  name=r['name'];witch=name=='Tataka';giant=name=='Kumbhakarna'
  old,gold,bright,gem,strap,linen=mats

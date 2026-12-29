@@ -27,8 +27,6 @@ def dress(m):
     for pr in m.j['meshes'][0]['primitives']:
         sculpt(m,pr,figure)
         if m.j['materials'][pr['material']]['name']=='RoadSaffron':
-            from inseam import leg_weights
-            leg_weights(m,pr)
             def hem(p):
                 x,y,z = p.T
                 lower = (1.-ramp(y,.324,.528))*ramp(abs(x),.029,.082)

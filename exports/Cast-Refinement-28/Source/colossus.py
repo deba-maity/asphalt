@@ -35,7 +35,14 @@ def wrists(M,r):
   M.set(at['POSITION'],p)
   M.set(at['NORMAL'],smooth(p,f,M.arr(at['NORMAL'])))
  for s in [-1.,1.]:
+  giant=r['name']=='Kumbhakarna'
   def wrist(u,t,lift=0):
+   if giant:
+    # Elbow at .515. Clear the flexion crease, then follow the measured
+    # taper to the narrow part of the forearm beside the sliding cuff.
+    x=.562+.098*u+.004*cos(3.*t+pi*.5)*(1.-u)
+    radius=np.interp(u,[0.,.22,.44,.69,1.],[.061,.058,.054,.049,.042])+lift
+    return np.array([s*x,1.445+radius*cos(t),radius*sin(t)-.01-.003*u])
    xx=.495+.161*u+.006*cos(3.*t+pi*.5)*(1.-u)
    radius=np.interp(u,[0.,.263,.484,.653,1.],[.067,.069,.065,.059,.045])+lift
    return np.array([s*xx,1.446+radius*cos(t),radius*sin(t)-.006-.007*u])
@@ -48,9 +55,10 @@ def wrists(M,r):
   for u in (0.,1.):
    edge=np.array([wrist(u,t,.0046) for t in ts])
    inset=edge.copy()
-   inset[:,1:]=inset[:,1:]*.605+np.array([1.446,-.006-.007*u])*.395
+   blend=.254 if giant else .395
+   inset[:,1:]=inset[:,1:]*(1.-blend)+np.array([1.446,-.006-.007*u])*blend
    q=np.stack([edge,(edge+inset)*.5+[s*(u-.5)*.01,.0,.0],inset])
-   g.grid(leather,q,norm(np.cross(np.roll(q,-1,axis=1)-q,np.gradient(q,axis=0)))*s*(u*2.-1.))
+   g.grid(black if giant else leather,q,norm(np.cross(np.roll(q,-1,axis=1)-q,np.gradient(q,axis=0)))*s*(u*2.-1.))
    g.wire(black,np.vstack([q[2],q[2,0]]),.0053,8)
   for t in np.arange(14)*pi/7:
    for k in [-1,1]:
@@ -62,7 +70,7 @@ def wrists(M,r):
    for t in (-1.96,-1.57,-1.19):
     p=wrist(.212,t,.01)
     g.oval(black,p,[.018,.012,.012])
-    arc(g,horn,[p,p+[-.013*s,.013*cos(t),.013*sin(t)],p+[-.037*s,.027*cos(t),.027*sin(t)]],[.008,.006,.00032])
+    arc(g,horn,[p,p+[-.012*s,.014*cos(t),.014*sin(t)],p+[-.031*s,.028*cos(t),.028*sin(t)]],[.008,.006,.00032])
  def sleeve(q,bones):
   L=q[:,0]>0
   j=np.zeros((len(q),4),dtype='<u2')
@@ -115,9 +123,11 @@ def gauntlets(M,mats,metal,black,horn):
    g.oval(gem,plate(.464,.0)+[0,.003,.0],[.007,.003,.0046],12,7)
   for j in range(4):
    v=(j-1.5)*.48
-   p=shell(.91,v)
-   g.oval(metal,p,[.017,.009,.012],16,9)
-   arc(g,horn,[p,p+[s*.008,.012,.0],p+[s*.017,.021,.0]],[.007,.0047,.00031],9,12)
+   p=shell(.861,v,.002)
+   # Blunt studs sit behind each knuckle, leaving the joints free to flex.
+   g.oval(metal,p,[.015,.009,.011],16,9)
+   g.oval(old,p+[0,.006,0],[.009,.005,.007],12,8)
+   g.oval(horn,p+[0,.009,0],[.005,.004,.004],12,8)
  def hinge(q,bones):
   l=q[:,0]>0.
   j=np.zeros((len(q),4),dtype='<u2')
@@ -158,16 +168,36 @@ def chain(g,mats,chest,plate):
   arc(g,old,pts,[.009,.012,.009,.014])
  badge(g,mats,chest(0.,.268,.045),.034,'bull')
 
+def giant(M,frame):
+ from Principals.radius import setup
+ setup(M,soften_web=True)
+ M.sword=True
+ M.shaft_offset=np.array([-.086,-.052,-.0064])
+ M.handle_radius=.02435
+ M.knuckle_fit={'r':(.008,.008,.006)}
+ M.thumb_fit={'r':np.array([[28.,44.,-39.],[43.,30.,-18.],[44.,1.,10.]])*.001}
+ # The campaign scale is deliberately much wider across the back. Fit
+ # the mounted face, beard and horns together in the skull's own axes.
+ node=M.j['nodes'][frame]
+ basis=np.array(node['matrix']).reshape(4,4).T
+ from nape import FIT
+ basis=basis@np.diag([*FIT,1.])
+ node['matrix']=basis.T.ravel().tolist()
+
 def weight(rig,r,t):
  # Turn slowly from a crouched listening stance to a lowered, forward guard.
  a=t*pi/2.6
  phase=.5-.5*cos(a)
- from kushti import hilt
+ from Principals.mudra import hilt
  if r['name']=='Kumbhakarna':
+  for side in 'lr':
+   rig.shift('calf_'+side,[0,.01865,0])
+   rig.orient('foot_'+side,mul(euler(-11.53,(16 if side=='l' else -16)-6,0.),rig.rest['foot_'+side][1]))
+  rig.shift('neck_01',[0,.013,-.002])
   rig.worldturn('spine_01',euler(2.+2.86*phase,-7.+14.*phase,-1.8))
   rig.worldturn('spine_03',euler(1.4+1.7*phase,3.*sin(a),.88))
   rig.orient('Head',mul(euler(7.6+5.81*phase,10.4-24.*phase,-2.3-.78*phase),rig.rest['Head'][1]))
-  rig.arm('l',[.414+.021*phase,.979+.156*phase,.124+.178*phase],[.564,1.073,-.082])
+  rig.arm('l',[.379+.016*phase,1.017+.146*phase,.127+.18*phase],[.495,1.018,-.088])
   # Lower arm hangs heavy on the first beat. Reach forward with relaxed
   # fingers as the gaze descends. No sideways bend at the wrist.
   direction=norm(rig.global_pose('hand_l')[0]-rig.global_pose('lowerarm_l')[0])
@@ -177,8 +207,9 @@ def weight(rig,r,t):
   grip(rig,'l',.792-.419*phase)
   for j,key in enumerate(('index','middle','ring','pinky')):
    rig.turn(key+'_01_l',euler((j-1)*5.01,3.36*(1.65-j),1.3))
-  axis=euler(7.7+3.*sin(a),-23.,5.1+2.49*phase)
-  right=[-.48-.006*phase,1.083+.058*phase,.379+.039*phase]
+  # Keep enough bend at the elbow to carry the haft through the turn.
+  axis=euler(9.-12.*phase-1.41*sin(a),-20.+1.8*phase+1.31*sin(a),5.+3.*phase)
+  right=[-.453-.013*phase,1.216+.071*phase,.338+.04*phase]
   cuff=mul(axis,R_GRIP)
-  rig.arm('r',np.array(right)-rotate(cuff,hilt(rig.M)),[-.682,1.007,.047])
+  rig.arm('r',np.array(right)-rotate(cuff,hilt(rig.M)),[-.616,1.003,.016])
   rig.orient('hand_r',mul(cuff,rig.rest['hand_r'][1]))

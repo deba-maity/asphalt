@@ -71,6 +71,8 @@ def add_head(model,frame,spec,base):
   pos[:,0]+=np.tanh(x/23)*f*(4.2*bell(y-13,26)*bell(u-36,25)+3.*bell(y-53,21)*bell(u-14,14))*.001
   pos[:,1]+=(u-36)*bell(y-99,16)*bell(u-33,24)*f*.000109
   pos[:,2]+=(5.4*bell(y-111,17)*bell(u-28,28)+3.8*bell(y-34,22)*bell(u-26,19))*f*.001
+  pos[:,1]+=f*(y-92.)*bell(y-92,12.)*bell(u-29.,27.)*.000127
+  pos[:,1]+=f*np.tanh(x/16.)*(1.91*bell(y-109.,11.)*bell(u-33,21.)-.91*bell(y-24.,14.)*bell(u-25.,13.))*.001
  if name in ['rama','lakshmana']:
   pos[:,1]+=((u-30)*.094*bell(y-109,10)*bell(u-32,24)*f)*.001
   pos[:,2]-=bell(y-92,18)*bell(u-31,23)*f*.00148
@@ -197,6 +199,10 @@ def add_head(model,frame,spec,base):
     it=it[(q[:,1]>edge)[it].all(1)]
    if spec['name'] in court or spec['name'] in ['Viradha','Kumbhakarna'] or spec['name'] in KIT and KIT[spec['name']][1]!='open':
     it=it[((q[:,1]<.128)&(q[:,2]>.002))[it].all(1)]
+   if spec['name']=='Kumbhakarna':
+    # The expression mesh has eyebrows. Keep only sideburns, jaw and chin
+    # from the older groom below the new swept lip.
+    it=it[((q[:,1]<.016)|((abs(q[:,0])>.049)&(q[:,1]<.086)))[it].all(1)]
    from traits import shape
    q=shape(sculpt(q,spec['shape']),q,spec)
    grey=spec['grey']

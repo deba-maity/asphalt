@@ -121,13 +121,25 @@ def layers(M,r,F):
    q=M.arr(pr['attributes']['POSITION']);idx=M.arr(pr['indices']).reshape(-1,3)
    internal=(q[:,1]>1.009)&(q[:,1]<1.47)&(abs(q[:,0])<.195)
    # Tuck the torso under the rigid shell while retaining boundary vertices.
-   q[internal,0]*=.868;q[internal,2]*=.837
+   if name=='Kumbhakarna':
+    inner=(q[:,1]>1.007)&(q[:,1]<1.357)&(abs(q[:,0])<.275)
+    q[internal|inner,0]*=.847;q[internal|inner,2]*=.754
+    from Principals.proportions import ramp
+    x,y,z=q.copy().T
+    back=ramp(-z,.002,.052)*(1.-ramp(abs(x),.161,.244))*ramp(y,1.388,1.478)*(1.-ramp(y,1.54,1.612))
+    q[:,1]-=.043*back
+    q[:,2]+=.031*back
+   else:
+    q[internal,0]*=.868;q[internal,2]*=.837
    M.set(pr['attributes']['POSITION'],q)
  width=.84 if female else (1.073 if name in ['Kumbhakarna','Mahodara'] else 1.)
  def chest(t,u,add=.0):
   # u is the normalised height from navel to shoulder
   rad=width*(.189-.008*sin(pi*u)+.016*u*u)
   depth=(.168+.013*sin(pi*u)+(.008 if female else 0.))*(1.086 if name in ('Kumbhakarna','Mahodara') else 1.)
+  if name=='Kumbhakarna':
+   rad+=.028-.017*u+.004*sin(pi*u)
+   depth+=.015-.008*u
   y=1.046+.417*u+.059*u**4*sin(t)**2
   belt=(.936 if name in ('Attendant02','Jambumali','Subahu','Mahaparshva') else .879) if not female and shell in ('harness','gorget') and u<.0 else 1.
   return np.array([(rad+add)*sin(t)*belt,y,.014+(depth+add)*cos(t)*belt])
@@ -152,6 +164,10 @@ def layers(M,r,F):
    g.oval(light,yoke(t,.49)+[0,.003,.006],.00293)
   for s in [-1,1]:
    arc(g,old,[yoke(s*.75,.99),yoke(s*.86,.73),yoke(s*.943,.215),yoke(s*1.05,.0)],[.008,.012,.012,.008])
+   if name=='Kumbhakarna':
+    pin=yoke(s*1.05,.0)+[.005*s,.005,.008]
+    g.oval(old,pin,[.019,.019,.014],16,9)
+    badge(g,mats,pin+[0,0,.013],.015,token,False)
   if shell=='scale':
    for j in range(4):
     for k in range(-7,8):

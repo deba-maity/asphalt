@@ -25,10 +25,10 @@ def frame(version,template):
  if version=='RamaKing':
   shots[0].update(y=.101,dist=1.936,x=.003,yaw=5.1)
   shots[1].update(yaw=-9.74,lift=.039,y=-.057)
-  shots[2].update(y=1.005,time=3.594,yaw=21.36)
+  shots[2].update(y=.935,dist=5.384,time=3.594,yaw=21.36)
  if version=='RamaGroom':
   shots[1].update(yaw=-21.1,lift=.032,x=-.067)
-  shots[2].update(time=5.981,x=.017,yaw=8.31,dist=4.996)
+  shots[2].update(time=5.981,x=.017,yaw=8.31,y=.904,dist=5.198)
  if version=='RamaForest':
   shots[1].update(yaw=25.96,dist=2.914,turn=84,lift=.158,hallx=.016)
   shots[2].update(yaw=-19.,time=1.569,hallz=-.07)

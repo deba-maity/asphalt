@@ -116,7 +116,7 @@ def boots(M,r,mats,plate,dark,hide,token,shell):
      g.oval(gold,shellpoint(t,bandu,.022),.0047,9,7)
    for side in [-1,1]:
     for k in range(2):
-     path=[shellpoint(side*(.16+1.651*v),.35+.274*k+.184*v,.037)for v in np.linspace(0.,1.,51)]
+     path=[shellpoint(side*(.16+1.651*v),.36+.241*k+.141*v,.006+.025*(1.-v)**2)for v in np.linspace(0.,1.,51)]
      g.wire(old,path,.0078,9)
      g.wire(gold,[x+[0,.003,.0048]for x in path],.0037,9)
    badge(g,mats,shellpoint(0.,.532,.051),.039,'lion',False)

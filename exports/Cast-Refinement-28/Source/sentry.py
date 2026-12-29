@@ -25,6 +25,14 @@ def regard(r,names,w,side=0):
  if name in ['Khara','Kumbhakarna','Viradha','Prahasta']:
   value('Mouth06',.127+.098*active)
   value('Focus',.227+.171*active)
+ if name=='Kumbhakarna':
+  # Sight the approaching figure below, then lower the chin into the guard.
+  value('LookDown',.24+.193*active+.041*pulse)
+  value('Steady',.113+.246*active)
+  value('Squint',.083+.158*active)
+  value('Mouth02',.093+.093*active)
+  value('Mouth06',.15+.221*active)
+  value('Breath',.121+.111*pulse)
  if name=='Indrajit':
   value('Steady',.274+.177*active)
   value('Squint',.132+.163*active)

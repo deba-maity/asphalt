@@ -125,7 +125,7 @@ class Probe:
         hand = 'hand_l' if bow else 'hand_r'
         b = self.body
         orient = transform[b.names.index(hand),:,:3]
-        sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance','Royal sceptre') if key in self.props),None)
+        sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance','Royal sceptre','Grip Colossus') if key in self.props),None)
         center = [.073,-.0365,-.005] if bow else sword['translation']
         x,y,z = (1000*((p-joints[hand])@orient-center)).T
         distance = np.hypot(x-.103*z if bow else x,y)
@@ -251,7 +251,7 @@ class Probe:
             mask = self.feet & (self.vertices[:,0]*(1 if side=='l' else -1)>0.)
             low = p[mask,1].min()
             result['sole_'+side] = 1000*((low-self.origin_y)*self.scale_y+self.origin_y)
-        if hasattr(self,'cord') or 'The watch' in self.props or 'Grip Sword' in self.props or self.name in ('GroveGuard','Lankini','Ravana'):
+        if hasattr(self,'cord') or 'The watch' in self.props or 'Grip Sword' in self.props or self.name in ('GroveGuard','Lankini','Ravana','Kumbhakarna'):
             self.grip(p,t,result,transform,joints)
         if self.name in ('Sita','SitaForest','SitaQueen'):
             self.offering(p,t,result)

@@ -126,19 +126,28 @@ def human(r):
  working_clothes(M,r,frame)
  from pilgrimage import robes
  robes(M,r)
+ if r['kind']=='person' and r['sex']=='M':
+  from inseam import trousers
+  trousers(M)
  if r['name'] in PRINCES:
   from Principals.contact_light import shade
   shade(M)
  role='RestSita' if r['sex']=='F' else ('RestVishvamitra' if base=='vishvamitra' else 'RestJanaka' if r['face'] in ('janaka','dasharatha','ravana') else 'RestLakshmana' if r['face']=='lakshmana' else 'RestRama')
+ from Principals.fingers import release
+ if r['name']=='Kumbhakarna':
+  from colossus import giant
+  giant(M,frame)
  if use(r) and r['name'] in FIT:
   from court_sari import prepare
-  from Principals.fingers import release
   prepare(M,r)
   from court_sari import FLOWERS
   perform(M,r,role,53 if r['name'] in ('Malini','GroveGuard') or r['name'] in FLOWERS else 25)
   if r['name']=='Sumitra':
    from Principals.anjali import press
    press(M,(2.6,1.3,0.,3.9),heel=.651)
+  release(M,[0.,1.4,2.6,3.6])
+ elif r['name']=='Kumbhakarna':
+  perform(M,r,role,53)
   release(M,[0.,1.4,2.6,3.6])
  else:
   perform(M,r,role)

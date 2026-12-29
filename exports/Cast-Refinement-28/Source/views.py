@@ -26,7 +26,7 @@ def shots(r):
     if i==2:view.update(dist=5.44,y=1.021)
    if name in ('WeddingPriest','Bharadvaja'):view.update(room='night',turn=16,hallx=0.,hallz=0.)
   if name=='Kumbhakarna':
-   view.update(time=[.421,2.131,4.651][i],lift=[-.083,-.231,-.146][i],yaw=[-1.5,-9.7,16.][i],y=[.081,-.116,1.023][i],x=[.0,-.034,-.026][i],dist=[1.834,4.573,5.267][i],tilt=[1.36,1.69,.85][i],turn=[38,31,61][i],pillars=[-6,16,-6][i],blur=[1.45,1.23,1.1][i])
+   view.update(time=[1.97,2.131,4.651][i],lift=[-.248,-.231,-.146][i],yaw=[-7.,-9.7,16.][i],y=[.069,-.007,1.048][i],x=[.015,-.034,-.026][i],dist=[1.805,4.82,5.412][i],tilt=[1.36,1.69,.85][i],turn=[38,31,61][i],pillars=[-6,16,-6][i],blur=[1.45,1.23,1.1][i])
   if name=='Indrajit':
    view.update(time=[.513,1.941,4.058][i],lift=[-.016,-.039,-.149][i],yaw=[11,21,-13][i],y=[.073,-.11,1.039][i],x=[.021,-.073,-.015][i],dist=[1.786,3.271,5.317][i])
   if name=='Trishira' and not i:view.update(yaw=6.,dist=2.331)
@@ -143,6 +143,8 @@ def shots(r):
    if i==0:view.update(time=1.435,yaw=(38 if fisher else 28 if crane else 35),lift=.039,y=mid-.004,x=.052 if fisher or crane else .028,center=hz+.051,dist=1.533 if fisher else 1.37 if crane or name=='Crow' else 1.34 if name=='MarshBird' else 1.016)
    if i==1:view.update(time=2.463 if flying else 2.54,yaw=-25. if flying else -55. if fisher else -46.,dist=4.132 if crane else 3.56 if flying else 2.254 if fisher else 2.697,center=.041 if fisher else .017 if crane else -.046,y=.647 if crane else .575 if flying else .258 if fisher else mid*.555,lift=.034)
    if i==2:view.update(yaw=71. if not flying else 17.,time=.031 if flying else 4.73,dist=3.333 if crane else 3.512 if flying else 1.653 if fisher else 2.231,y=.664 if crane else .627 if flying else mid*.564,lift=.106,center=.0 if fisher else -.044)
+  if i==2 and name in ('BharataRegent','Shatrughna','Bharata','Vibhishana','Suparshva'):
+   view.update(y=view['y']-.074)
   samples.append(view)
  return samples
 rooms=json.loads(read(src/'Ensemble-rooms.json'))

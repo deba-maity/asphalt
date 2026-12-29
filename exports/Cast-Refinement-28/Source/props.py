@@ -280,7 +280,7 @@ def perform(M,r,role,sample_count=17):
   if r['name']=='Kumbhakarna':
    from colossus import weight
    weight(rig,r,t)
-  if hasattr(M,'fist') and key in ('Mace','Colossus'):
+  if hasattr(M,'fist') and key in ('Mace','Colossus') and not getattr(M,'sword',False):
    from kushti import tighten
    tighten(rig)
   rig.joints()

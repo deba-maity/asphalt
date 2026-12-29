@@ -16,6 +16,15 @@ def panels(tri,count):
     return links
 
 
+def blend(values):
+    t = values.clip(0.,1.)
+    return t*t*(3.-2.*t)
+
+
+def trousers(m):
+    return sum(leg_weights(m,part) for part in m.j['meshes'][0]['primitives'])
+
+
 def leg_weights(m,part):
     if m.j['materials'][part['material']]['name']!='RoadSaffron':
         return 0
@@ -41,9 +50,8 @@ def leg_weights(m,part):
         opp = np.isin(j[piece],bad) & (w[piece]>.0)
         # The folds meet again just below the sash. Avoid a step between
         # the two thighs there by returning to their original hip weights.
-        lower = np.clip((.868-p[piece,1])/.137,0.,1.)
-        lower = lower**2*(3.-2.*lower)
-        move = (lower>0.)&opp.any(1)
+        lower = blend((.970-p[piece,1])/.167)
+        move = (lower>0.) & ((p[piece,1]<.785)|opp.any(1)|(abs(p[piece,0])<.086))
         if not move.any():
             continue
         use = piece[move]
@@ -53,6 +61,24 @@ def leg_weights(m,part):
         delta = vals[:,bad]*lower[move,None]
         vals[:,good] += delta
         vals[:,bad] -= delta
+        # Attach the upper part of the inside seam to the hips.
+        x,y = p[use,:2].T
+        pelvis = names.index('pelvis')
+        high = blend((y-.673)/.202)*blend((.086-abs(x))/.057)
+        for one in (good[0],bad[0]):
+            add = high*vals[:,one]
+            vals[:,one] -= add
+            vals[:,pelvis] += add
+        active = np.unique(np.r_[active,pelvis])
+
+        # Change leverage gradually through the bend in the knee.
+        origin = m.arr(m.j['skins'][0]['inverseBindMatrices'])
+        height = np.linalg.inv(origin[good[1]].reshape(4,4).T)[1,3]
+        hinge = 1.-blend((y-height+.168)/.281)
+        soft = blend((.203-abs(y-height))/.075)
+        pull = (vals[:,good[1]]+vals[:,good[0]])*hinge-vals[:,good[1]]
+        vals[:,good[0]] -= soft*pull
+        vals[:,good[1]] += soft*pull
         sel = active[np.argsort(-vals[:,active],axis=1,kind='stable')[:,:4]]
         updated = np.take_along_axis(vals,sel,axis=1)
         j[use] = sel
