@@ -60,6 +60,9 @@ def human(r):
  from rasika import use
  if use(r):
   from Principals.tailor import cloth
+  from court_sari import FIT,sew
+  if r['name'] in FIT:
+   sew(M)
   mesh=M.j['meshes'][0];saved=mesh['primitives']
   mesh['primitives']=[saved[0]]
   cloth(M,'Sita')
@@ -127,7 +130,17 @@ def human(r):
   from Principals.contact_light import shade
   shade(M)
  role='RestSita' if r['sex']=='F' else ('RestVishvamitra' if base=='vishvamitra' else 'RestJanaka' if r['face'] in ('janaka','dasharatha','ravana') else 'RestLakshmana' if r['face']=='lakshmana' else 'RestRama')
- perform(M,r,role)
+ if use(r) and r['name'] in FIT:
+  from court_sari import prepare
+  from Principals.fingers import release
+  prepare(M,r)
+  perform(M,r,role,53 if r['name']=='Malini' else 25)
+  if r['name']=='Sumitra':
+   from Principals.anjali import press
+   press(M,(2.6,1.3,0.,3.9),heel=.651)
+  release(M,[0.,1.4,2.6,3.6])
+ else:
+  perform(M,r,role)
  if getattr(M,'sword',False):
   from Principals.contact import cylinder
   cylinder(M)

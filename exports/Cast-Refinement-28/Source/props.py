@@ -165,6 +165,8 @@ def perform(M,r,role,sample_count=17):
  if r['name']=='Jambavan':key='Staff'
  from wares import ware,equipment,carry
  goods=ware(r)
+ if goods=='Bansuri':
+  from bansuri import equipment,carry
  if goods:
   key=None;frame=equipment(M,r,goods)
  if key:armament(M,r,key)

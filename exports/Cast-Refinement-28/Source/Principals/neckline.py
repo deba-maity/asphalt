@@ -1,7 +1,10 @@
 """Sew the neckline to a shared seam under its six-row gold binding."""
 import numpy as np
 from atelier import norm
-from proportions import ramp, sculpt
+if __package__:
+    from .proportions import ramp, sculpt
+else:
+    from proportions import ramp, sculpt
 
 
 def close_darts(m, pr):
@@ -55,11 +58,11 @@ def close_darts(m, pr):
         pr['indices'] = m.put(np.vstack([f,fresh]).ravel(),True)
 
 
-def contour(m, pr):
+def contour(m, pr, court=False):
     a = pr['attributes']
     p = m.arr(a['POSITION'])
     tex = m.arr(a['TEXCOORD_0'])
-    ring = (abs(p[:,0])<.1)&(p[:,1]>1.53)
+    ring = (abs(p[:,0])<.1)&(p[:,1]>(1.45 if court else 1.53))
     def path(t):
         idx = np.flatnonzero(ring&(np.abs(tex[:,1]-t)<.002))
         ids = np.argsort(tex[idx,0])
@@ -148,10 +151,10 @@ def shoulder(points, pallu=False):
     return np.column_stack([x*0,height*front*fall,z*0])
 
 
-def neckline(m):
+def neckline(m, court=False):
     parts = {m.j['materials'][pr['material']]['name']:pr for pr in m.j['meshes'][0]['primitives']}
     trim = parts['WovenBorder']
-    seam = contour(m,trim)
+    seam = contour(m,trim,court)
     for name in ('Skin','Choli'):
         pr = parts[name]
         a = pr['attributes']
@@ -167,33 +170,37 @@ def neckline(m):
             sculpt(m,parts[name],lambda p: shoulder(p,name=='Drape'))
 
 
-def sleeves(m):
+def sleeves(m, court=False):
     """Fit the silk and embroidery to each arm, preserving the rolled hem."""
     from sections import section
-    from radius import elbow_weights
+    if __package__:
+        from .radius import elbow_weights
+    else:
+        from radius import elbow_weights
     sk = m.j['skins'][0]
     origin = np.linalg.inv(m.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))
     parts = {m.j['materials'][pr['material']]['name']:pr for pr in m.j['meshes'][0]['primitives']}
     profiles = {}
+    center = np.array([1.461,-.013]) if court else np.array([1.474,-.013])
     for k,d in [('l',1),('r',-1)]:
         idx = sk['joints'].index(m.nameid('upperarm_'+k))
         arm = origin[idx,:3,3]
-        offset = np.array([1.474,-.013])-arm[1:]
-        levels = np.linspace(.302,.390,18)-d*arm[0]
+        offset = center-arm[1:]
+        levels = np.linspace(.282 if court else .302,.390,26 if court else 18)-d*arm[0]
         ring = section(m,'upperarm_'+k,levels,offset,.046,0.)
         profiles[d] = ring,arm
     for name in ('Choli','WovenBorder','Jewellery'):
         pr = parts[name]
         a = pr['attributes']
         p = m.arr(a['POSITION'])
-        use = (abs(p[:,0])>.301)&(abs(p[:,0])<.397)&(p[:,1]>1.31)
+        use = (abs(p[:,0])>(.255 if court else .301))&(abs(p[:,0])<.397)&(p[:,1]>1.31)
         for d,(ring,origin) in profiles.items():
             ix = np.flatnonzero(use&(d*p[:,0]>0))
             x,y,z = p[ix].T
             along = d*(x-origin[0])
             height = d*x
             taper = ramp(height,.302,.334)
-            yz = p[ix,1:]-[1.474,-.013]
+            yz = p[ix,1:]-center
             angle = np.arctan2(yz[:,1],yz[:,0])
             fit = np.array([ring(t,h)[1:] for t,h in zip(angle,along)])+origin[1:]
             # Use the same offset for all three layers, so the inlaid stones
@@ -201,9 +208,18 @@ def sleeves(m):
             cloth = np.hypot(.0469*np.cos(angle),.0457*np.sin(angle))
             cloth -= .0014*ramp(height,.323,.376)
             cloth += .0011*np.sin(angle)-.0005*np.cos(angle)
+            if court:
+                # The lower-neck court bodice has a flatter, lower sleeve.
+                taper = ramp(height,.256,.312)
+                cloth = np.hypot(.0414*np.cos(angle),.0445*np.sin(angle))
+                cloth += .0013*(1.-ramp(height,.311,.364))
+                cloth += .0011*np.sin(angle)*(1.-ramp(height,.319,.358))
+                cloth -= .00048*np.cos(angle)
             direction = norm(yz)
-            old = direction*cloth[:,None]+[1.474,-.013]
+            old = direction*cloth[:,None]+center
             ease = .0031-.00045*ramp(height,.325,.375)
+            if court:
+                ease = .0028-.0005*ramp(height,.325,.375)
             p[ix,1:] += taper[:,None]*(fit+ease[:,None]*direction-old)
         m.set(a['POSITION'],p)
         elbow_weights(m,pr,use)

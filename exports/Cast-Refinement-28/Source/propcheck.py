@@ -18,6 +18,9 @@ class Probe:
         self.name = path.stem
         self.body = b = Body(path)
         m = b.model
+        if self.name in ('Kaikeyi','Kausalya','Mandodari','Shurpanakha'):
+            from palm_rest import Resting
+            self.resting = Resting(m)
         self.channels = {}
         for c in m.j['animations'][0]['channels']:
             target = c['target']
@@ -153,6 +156,29 @@ class Probe:
             dist = 1000*np.linalg.norm(p[other,None,:]-line[None,1:],axis=2).min(0)
             result[side+'_flower_clearance'] = (dist-[6.,9.9,13.5,13.5,9.9]).min()
 
+    def flute(self,p,result,transform,joints):
+        from bansuri import RADIUS
+        node = self.props['Bansuri']
+        basis = np.array(node['rotation'])
+        rot = transform[self.body.names.index('hand_r'),:,:3]
+        origin = joints['hand_r']+rot@node['translation']
+        axes = rot@np.stack([rotate(basis,u) for u in xyz],axis=1)
+        q = (p-origin)@axes
+        gap = 1000.*(np.hypot(q[:,1],q[:,2])-RADIUS)
+        for (digit,side),ids in self.digits.items():
+            result[side+'_'+digit+'_reed_gap'] = gap[ids].min()
+
+    def sari(self,transform,result):
+        from palm_rest import envelope
+        def at(arrays):
+            p,j,w = arrays
+            mat = (transform[j]*w[:,:,None,None]).sum(1)
+            return (mat[:,:,:3]@p[:,:,None])[:,:,0]+mat[:,:,3]
+        cloth = np.vstack([at(a)[tri] for a,tri in self.resting.parts])
+        for side in ('l' if self.name in ('Kaikeyi','Shurpanakha') else 'lr'):
+            pad = at(self.resting.hands[side])
+            result[side+'_silk_gap'] = 1000.*(pad[:,2]-envelope(pad,cloth)).min()
+
     def sample(self,t):
         b = self.body
         transform = pose(b.model,t)
@@ -168,8 +194,11 @@ class Probe:
             normal = norm((mean@ref[:,:,None])[:,:,0])
             signed = (self.area(p,indices)*normal).sum(1)
             result[label+'_reversed'] = np.sum((signed<0)&(area>1.e-10))
-        if self.name in ('RamaGroom','BharataRegent'):
-            midpoint = p[self.hands,0]*np.sign(self.vertices[self.hands,0])
+        if self.name in ('RamaGroom','BharataRegent','Sumitra'):
+            fingers = self.hands
+            if self.name=='Sumitra':
+                fingers = (abs(self.vertices[:,0])>.653)&(self.vertices[:,1]>1.32)
+            midpoint = p[fingers,0]*np.sign(self.vertices[fingers,0])
             result['palm_to_centre'] = 1000.*midpoint.min()
         for side in 'rl':
             upper,elbow,wrist,finger = [joints[key+'_'+side] for key in ('upperarm','lowerarm','hand','middle_01')]
@@ -184,6 +213,10 @@ class Probe:
             self.offering(p,t,result)
         if self.name=='SitaCourtyard':
             self.flowers(p,t,result)
+        if 'Bansuri' in self.props:
+            self.flute(p,result,transform,joints)
+        if hasattr(self,'resting'):
+            self.sari(transform,result)
         if not all(np.isfinite(v) for v in result.values()):
             raise ValueError('Nonfinite skin or landmark')
         return result

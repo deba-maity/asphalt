@@ -1,7 +1,10 @@
 """Palm section, bridal bangles and support for the offering plate."""
 import numpy as np
 from atelier import Metalwork, tint
-from proportions import ramp, sculpt
+if __package__:
+    from .proportions import ramp, sculpt
+else:
+    from proportions import ramp, sculpt
 
 
 def shape(p):
@@ -35,13 +38,13 @@ def hands(m):
     m.set(a['POSITION'],p)
 
 
-def bangles(m):
+def bangles(m, stone='006149', enamel='941523'):
     from sections import section
     from jewels import colours
     from math import pi,sin,cos
-    old,gold,pale,jade,_,red = colours(m,'006149','8f112a')
+    old,gold,pale,jade,_,red = colours(m,stone,'8f112a')
     shell = m.material('Seed pearl',tint('ffe6c7'),.12,.36)
-    lacquer = m.material('Lac crimson',tint('941523'),.26,.235)
+    lacquer = m.material('Lac crimson',tint(enamel),.26,.235)
     for side in ('l','r'):
         # Each bracelet follows the rotating radius with the jewellery.
         # Construct each loop on a closed cross-section of the actual wrist.

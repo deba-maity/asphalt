@@ -1,16 +1,16 @@
 """Shape the soft finger and palm pads at a pressed-palm greeting."""
 from atelier import *
 
-def palms(rig,side,wrist,pole,pitch):
+def palms(rig,side,wrist,pole,pitch,spread=.0327,tilt=83.65):
  # Leave room for the thenar eminences at the heel of the palm. Aim the
  # fingers back towards the centre with the entire hand. Avoid folding
  # the thumb back over its root in order to clear the opposite thumb.
  from action import euler,rotate,grip
  sign=1. if side=='l' else -1.
  position=np.asarray(wrist,dtype=float)
- position[0]=sign*.0327
+ position[0]=sign*spread
  rig.arm(side,position,pole)
- axes=mul(euler(pitch,0.,0.),euler(0.,180.,sign*83.65))
+ axes=mul(euler(pitch,0.,0.),euler(0.,180.,sign*tilt))
  rig.orient('hand_'+side,mul(axes,rig.rest['hand_'+side][1]))
  grip(rig,side,.006)
  for i,pair in enumerate(((.046,-.0155,.043),(.073,-.0128,.054),(.099,-.0105,.059))):
@@ -20,12 +20,12 @@ def palms(rig,side,wrist,pole,pitch):
   target=position+rotate(axes,np.array(pair)*[sign,1.,1.])
   rig.align(key,end,target)
 
-def press(M,times=(3.994,1.566,5.91)):
+def press(M,times=(3.994,1.566,5.91),heel=.691):
  from deformation import pose
  pr=M.j['meshes'][0]['primitives'][0]
  a=pr['attributes']
  p=M.arr(a['POSITION'])
- ids=np.where((abs(p[:,0])>.691)&(p[:,1]>1.32))[0]
+ ids=np.where((abs(p[:,0])>heel)&(p[:,1]>1.32))[0]
  sides=np.sign(p[ids,0])
  joint=M.arr(a['JOINTS_0'])[ids]
  weight=M.arr(a['WEIGHTS_0'])[ids]
@@ -45,7 +45,7 @@ def press(M,times=(3.994,1.566,5.91)):
   from .thenar import smooth_web
  else:
   from thenar import smooth_web
- smooth_web(M,pr,times[0])
+ smooth_web(M,pr,times[0],heel)
  p=M.arr(a['POSITION'])
  # Recompute on the compressed palms only. Keep the woven normals and
  # original detail on all other surfaces.

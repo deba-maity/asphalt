@@ -26,7 +26,12 @@ def factors(r):
  if r['name']in SIZES:return SIZES[r['name']]
  if r['sex']=='F':
   old=r['grey']
-  return (1.,.093*old+.013*cos(r['var']*3.23),.0,.019,4.64*old-.44+.4*sin(r['var']))
+  from court_sari import FIT
+  waist = .093*old+.013*cos(r['var']*3.23)
+  if r['name'] in FIT:
+   waist += {'Kaikeyi':.067,'Kausalya':.084,'Sumitra':.068,'Shurpanakha':.056,
+             'Mandodari':.06,'Manthara':.055}.get(r['name'],.048)
+  return (1.,waist,.0,.019,4.64*old-.44+.4*sin(r['var']))
  guard=r.get('crest') in ('iron','storm','militia','war','tiger','flame')
  n=r['var']
  return ((1.018 if guard else .945)+.062*sin(n),.041*cos(n*2.71),.001 if guard else .017,.089*sin(n),1.44*cos(.97*n))

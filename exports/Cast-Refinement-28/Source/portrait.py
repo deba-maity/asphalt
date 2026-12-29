@@ -239,7 +239,8 @@ def regalia(model,frame,spec,head):
  from armour import KIT
  from raj import court
  closed=spec['name'] in court or spec['name'] in ('Kumbhakarna','Viradha') or spec['name'] in KIT and KIT[spec['name']][1]!='open'
- if high and not closed and typ not in ('archer','pearl'):
+ from court_regalia import DESIGNS
+ if high and not closed and typ not in ('archer','pearl') and spec['name'] not in DESIGNS:
   # Flexible brow chains follow the measured skull instead of a flat circle.
   yb=y0+.023
   def circ(t,raiseby=0):return np.array([(.089 if typ!="queen" else .083)*sin(t),yb+.012*sin(t)**2+raiseby,.001+((.101 if typ=="queen" else .106) if female else (.127 if spec['face'] in ('rama','lakshmana') else .111))*cos(t)])
@@ -341,6 +342,10 @@ def throat(M,r):
  elif ape:X,Z,H,D=.099,.096,.017,.003
  elif king:X,Z,H,D=.068,.070,.037,.003
  else:X,Z,H,D=.064,.0635,.028,.004
+ if is_f and not ape:
+  from court_sari import FIT
+  if r['name'] in FIT:
+   X,Z,H,D=.0484,.0481,.026,.01
  if r['name']=='Kaikeyi':H+=.007
  def band(t,h=0,pad=0):
   return np.array([(X+pad)*sin(t),H+h-.006*cos(t),D+(Z+pad)*cos(t)])

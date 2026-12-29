@@ -24,3 +24,11 @@ Run from the repository root. In these commands `S` stands for `exports/Cast-Ref
 - The fitted blouse for Sita and her variants joins the sleeve darts and splits six edges at seam junctions. Look at both sides of the neck, the hem of the sleeve as the arm turns and the area under the braid.
 - Each end of the courtyard garland rests between two fingers. Over 193 samples the signed offset at the knots stayed between -0.113 and 0.160 mm. The free fingers cleared the flower cores by at least 1.25 mm. These numbers describe the simple collision surfaces, not all petal edges.
 - At 193 samples per clip the elbow, palm and finger checks found no reversed triangles on Sita, SitaCourtyard, SitaForest, SitaQueen, FalseSita or RamaKing. See the visual notes for the outstanding work on shoulder cloth, gestures and posture.
+
+## Women of the courts and Malini
+
+Seven rebuilt studies. The silk, jewellery and hands move with the shoulders and chest. The five new diadems fit the scalp. Sumitra's joined palms stay within 0.46 mm of their centre plane. For Kaikeyi, Kausalya, Mandodari and Shurpanakha we sample the hand against the posed sari. At 97 samples the smallest signed clearance is ?0.031 mm, the largest 4.425 mm. This test excludes extra layers such as Shurpanakha's black sash.
+
+Malini has a playable pose with six bored flute holes, active finger pads and a hanging silk tassel. The three changing fingers lift between 7 and 9 mm. The supporting left thumb overlaps the flute by up to 0.282 mm. The preview is silent.
+
+All seven pass GLB validation and the sampled elbow and finger checks. The sleeve caps, hairlines and the feel of weight in the standing poses still need attention.

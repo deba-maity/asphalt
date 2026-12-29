@@ -30,6 +30,7 @@ def skin(M,g,label,bind=None):
 VEIL={'Kaikeyi':'14316f','Mandodari':'49112b','Kausalya':'8a2821','TrijataLanka':'54324c','Mother':'85543a','Manthara':'865237','Refugee':'80312d','Mourner':'61514e','Guest04':'ae3b54','Guest01':'b45c24','LankaMother':'822d34','Ruma':'28574b','StallKeeper':'8d3b26','Shabari':'955a32'}
 CROWN={'Mandodari','Sumitra','Ruma','Kausalya','Kaikeyi','Swayamprabha','Shurpanakha'}
 def mantle(M,F,r):
+ from court_sari import FIT
  name=r['name']
  g=Metalwork(M)
  silk,gold,glint,pearl,gem=cloth(M,r)
@@ -55,6 +56,20 @@ def mantle(M,F,r):
   y+=.005*sin(pi*v)
   if not full:z-=.073*(1.-v);y+=.009
   if name=='Kausalya':z-=.032
+  if name in FIT:
+   top=1.-ease(ext/.31)
+   edge=1.-ease(v/.81)
+   if name in ('Kausalya','Manthara'):
+    # Nestle the trimmed silk against the bun and temple. Keep the space
+    # at the ear and nape so the earrings and turned head can move.
+    y-=top*(.015 if name=='Kausalya' else .021)*max(0.,cos(angle))
+    x*=1.-top*.074
+    z+=.031*top*edge
+   else:
+    x*=1.-top*.046
+    z-=top*.026*ease(v/.53)
+    y+=top*(.013*ease(v/.26)-.007)*max(0.,cos(angle))
+    x+=.008*top*ease(v/.22)*sin(angle)
   # Drape out over both shoulders, then carry a narrower panel down the back.
   minext=min(1.,ext)
   bulge=.119*ease((minext-.38)/.27)
@@ -138,6 +153,10 @@ def girdle(M,F,r):
    g.oval(gold,pts[-1],[.005,.01,.005])
  skin(M,g,'Girdle and fall')
 def ornament(M,F,r):
+ from court_regalia import DESIGNS,ornament as royal
+ if r['name'] in DESIGNS:
+  royal(M,F,r)
+  return
  c=colours(M,r['gem'],r['sash'])
  bronze,gold,light,gem,silk,edge=c
  name=r['name'];g=Metalwork(M)

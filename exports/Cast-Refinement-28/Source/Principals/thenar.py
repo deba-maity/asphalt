@@ -3,14 +3,14 @@ import numpy as np
 from atelier import norm
 
 
-def smooth_web(m, pr, time):
+def smooth_web(m, pr, time, heel=.691):
     # Alternate the contact plane with area constraints on neighbouring
     # triangles. Solve in the bind pose. Keep UV duplicates together.
     from deformation import pose
     a=pr['attributes']
     v,j,w=(m.arr(a[k]) for k in ('POSITION','JOINTS_0','WEIGHTS_0'))
     tri=m.arr(pr['indices']).reshape(-1,3)
-    patch=(abs(v[:,0])>.701)&(abs(v[:,0])<.817)&(v[:,1]>1.33)&(v[:,2]>-.019)
+    patch=(abs(v[:,0])>heel+.010)&(abs(v[:,0])<.817)&(v[:,1]>1.33)&(v[:,2]>-.019)
     faces=tri[patch[tri].all(1)]
     ids,flat=np.unique(faces,return_inverse=True)
     f=flat.reshape(-1,3)

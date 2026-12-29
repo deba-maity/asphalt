@@ -24,6 +24,19 @@ LINES={
  'Malini':(-1.,-1.3,.21,.19,.12,-.41,.37,.42,.47,.84),
  'Swayamprabha':(-1.21,1.08,.16,-.37,.47,1.72,.3,.18,-.09,.34),
  'TrijataLanka':(1.74,2.6,-.9,-.43,.8,1.4,.98,.56,-.72,-.47)}
+# Personal offsets in millimetres. Lower jaw, cheek pad, brow head and tail,
+# bridge, alar width, philtrum, half mouth width, vermilion, chin projection.
+PLANES = {
+ 'Kaikeyi': (1.21,-.42,.06,-1.2,.85,.33,.55,-1.82,.41,1.04),
+ 'Kausalya': (.55,.83,.67,-1.56,-.42,.41,-.4,-2.95,.13,.34),
+ 'Sumitra': (2.11,1.52,.39,-1.91,-.77,-.31,-.45,-2.11,.45,.28),
+ 'Mandodari': (.58,-.19,-.41,.56,.66,.76,.41,-1.32,.68,.88),
+ 'Malini': (1.65,1.97,1.01,-1.19,-1.05,-.27,-.45,-1.61,.73,.37),
+ 'Manthara': (1.23,-.67,1.47,-2.13,1.33,.91,1.47,-1.06,-.32,.76),
+ 'Shurpanakha': (-.35,1.36,-1.25,.71,.74,-.36,.47,-2.43,.89,.23),
+}
+
+
 def study_for(r):
  name=r['name']
  shapes=LINES.get(name,np.random.default_rng(r['var']+3100).uniform(-1.,1.,10)*[1.8,2.3,.96,.51,1.4,1.8,1.55,1.3,.73,.84])
@@ -51,6 +64,20 @@ def study_for(r):
   sy+=slope*corner+.36*mouth*lip
   dz=.79*bridge*field(4.,88.,13.,26.)+.39*nose*tip+.87*mouth*lip+age*field(34.,78.,21.,6.)
   dz-=.7*chin*lower+.82*age*field(34.,84.,23.,5.)+.39*width*cheek
+  if name in PLANES:
+   gonion,pad,inner,outer,ridge,ala,groove,reach,full,point=PLANES[name]
+   # Preserve the lid margins. Move all lip and smile targets in the same
+   # space as the closed mouth, including the inner edge of the vermilion.
+   sx+=side*(gonion*field(43.,25.,29.,26.)+reach*field(25.,35.,15.,14.))
+   sx+=side*ala*field(12.,57.,11.,9.)
+   sy+=inner*field(14.,110.,18.,8.)+outer*field(47.,110.,18.,9.)
+   sy+=.194*full*(y-34.)*field(7.,34.,17.,8.)-.6*groove*lip
+   sy+=.23*np.sin(r['var'])*side*corner-.4*age*jaw
+   dz+=ridge*field(4.,77.,10.,22.)+point*field(5.,11.,25.,12.)
+   dz+=pad*field(36.,57.,22.,19.)+full*field(10.,31.,15.,6.)
+   dz+=.56*full*field(6.,39.,11.,4.)-.45*field(6.,23.,11.,5.)
+   # A softer line from the tragi to the chin avoids a flat side plane.
+   dz+=.58*field(51.,44.,20.,20.)-.47*field(40.,81.,23.,6.)
   gain=np.clip((y+11.)/16.,0.,1.)[:,None]
   return source+bone*gain*[.747,.627,.57]+np.column_stack([sx,sy,dz])*.001
  return surface
@@ -83,8 +110,9 @@ def act(M,index,shape,r):
    force=.94 if key=='Tataka' else (.66 if key=='Lankini' else .37)
    expr.update(Smile=.024,Welcome=.0,Steady=.37+.16*h,LookDown=0.,LookLeft=.029,LookRight=.063+.117*h,Focus=.145+.461*force,Squint=.121+.19*force,jawOpen=(.038+.171*h)*force,mouthUpperUpLeft=.18*force,mouthUpperUpRight=.078*force,Loss=0.,Concern=.0)
   if key=='Kaikeyi':expr.update(browInnerUp=.006,LookRight=.193-.068*h,LookLeft=.0,Steady=.206+.211*h,Squint=.233+.09*h,Smile=.048,Concern=.0)
-  if key=='Kausalya':expr.update(browInnerUp=.236,LookLeft=.046+.111*h,LookRight=.0,Loss=.31,Smile=.049+.061*h,Concern=.123)
-  if key=='Sumitra':expr.update(Smile=.224+.07*h,LookDown=.053+.101*h,Welcome=.137)
+  if key=='Kausalya':expr.update(browInnerUp=.158,LookLeft=.036+.068*h,LookRight=.0,Loss=.223,Smile=.071+.042*h,Concern=.087,LookDown=.085*h)
+  if key=='Sumitra':expr.update(Smile=.163+.056*h,LookDown=.061+.147*h,Welcome=.113,LookRight=.0,LookLeft=.037+.018*h,Squint=.147)
+  if key=='Mandodari':expr.update(Smile=.026,Loss=.132+.062*h,Focus=.229,LookDown=.077-.061*h,browInnerUp=.114+.07*h,LookLeft=.124*h,LookRight=.0)
   if key=='Shurpanakha':expr.update(Smile=.096+.279*h,Squint=.318,LookRight=.147,LookLeft=0.,mouthDimpleLeft=.261)
   if key=='Manthara':expr.update(LookUp=.174,LookDown=.0,Focus=.233+.162*h,Steady=.297,browInnerUp=.077,Concern=.112,Smile=0.,mouthFrownRight=.191)
   for side,pole in [('Left',1.),('Right',-1.)]:
@@ -96,6 +124,15 @@ def act(M,index,shape,r):
    if key in ('Tataka','Lankini','GroveGuard'):expr['browDown'+side]=force*(.36+.164*h)
    expr['mouthSmile'+side]=.161*k*happy
    expr['eyeBlink'+side]=(.037+age*.058+.027*k)*(1.-blink)
+  if key=='Malini':
+   from bansuri import breath
+   u=breath(x)
+   expr.update(mouthPucker=.41*u,mouthFunnel=.24*u,Smile=.24-.21*u,
+               jawOpen=.034+.018*u,Welcome=.15-.12*u,LookDown=.1+.22*u,
+               Squint=.179+.11*u,LookRight=.069,LookLeft=.0)
+   for side in ['Left','Right']:
+    expr['mouthSmile'+side]*=1.-u
+    expr['eyeBlink'+side]+=.23*u
   for name,value in expr.items():
    if name in names:vals[i,names.index(name)]=value
  vals[-1]=vals[0]
@@ -147,15 +184,6 @@ def performance(rig,r,t,occupied):
  elif key=='Manthara':
   hand('l',[.163,1.142+.027*u,.371],[-132.,-18.,-76.],.31)
   hand('r',[-.241,1.243+.089*u,.413],[84.,-42.,-56.],.385-.114*u)
- elif key in ('Kaikeyi','Shurpanakha'):
-  hand('l',[.149,1.135+.013*s,.196],[14.,161.,-62.],.156)
-  hand('r',[-.208-.079*u,1.198+.137*u,.329+.036*u],[81.+11.*s,-21.-4.*u,-128.],.29-.171*u)
- elif key=='Kausalya':
-  hand('r',[-.133,1.34+.027*u,.206],[-11.,-156.,78.],.12)
-  hand('l',[.155,1.125+.014*u,.19],[9.,166.,-76.],.139)
- elif key=='Sumitra':
-  for d,side in [(1.,'l'),(-1.,'r')]:
-   hand(side,[.039*d,1.286+.067*u,.295],[180.,d*78.,.0],.031)
- elif key=='Mandodari':
-  hand('r',[-.146,1.173+.04*u,.196],[-8.,-173.,78.],.149)
-  hand('l',[.128,1.322+.027*s,.217],[12.,156.,-78.],.111)
+ else:
+  from court_sari import gesture
+  gesture(rig,r,t)
