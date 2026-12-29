@@ -19,10 +19,21 @@ def pose(M,t,relative=None):
    else:value=(1.-f)*v[j-1]+f*v[j]
   (rig.rot if key=='rotation' else rig.lengths)[rig.names[i]]=value
  sk=M.j['skins'][0]
- result=[]
- for i in sk['joints']:
-  x,q=rig.global_pose(rig.names[i])
-  result.append(np.vstack([np.column_stack([*[rotate(q,u) for u in xyz],x]),[0.,0.,0.,1.]]))
+ nodes=M.j['nodes']
+ parent={k:i for i,node in enumerate(nodes) for k in node.get('children',())}
+ frames={}
+ def matrix(x,q):
+  return np.vstack([np.column_stack([*[rotate(q,u) for u in xyz],x]),[0.,0.,0.,1.]])
+ def world(i):
+  if i in frames:return frames[i]
+  if 'matrix' in nodes[i]:
+   # Static hems, hair and props carry local transforms on animated parents.
+   local=np.asarray(nodes[i]['matrix'],dtype=float).reshape(4,4).T
+   value=world(parent[i])@local if i in parent else local
+  else:value=matrix(*rig.global_pose(rig.names[i]))
+  frames[i]=value
+  return value
+ result=[world(i) for i in sk['joints']]
  trans=np.asarray(result)@M.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
  if relative:
   ref=trans[sk['joints'].index(M.nameid(relative))]

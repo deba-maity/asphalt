@@ -50,6 +50,11 @@ def table(model, times):
     world = {}
     for i in order:
         node = nodes[i]
+        if 'matrix' in node:
+            # Static glTF attachments store their local transform column first.
+            local = np.asarray(node['matrix'],dtype=float).reshape(4,4).T
+            world[i] = world[parent[i]]@local if i in parent else np.broadcast_to(local,(frames,4,4))
+            continue
         q = channels.get((i,'rotation'),np.array(node.get('rotation',[0.,0.,0.,1.])))
         v = channels.get((i,'translation'),node.get('translation',[0.,0.,0.]))
         x,y,z,w = np.broadcast_to(q,(frames,4)).T
