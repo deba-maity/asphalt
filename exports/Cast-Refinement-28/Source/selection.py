@@ -10,11 +10,13 @@ def edition():
  with (reports/'Review.csv').open(encoding='utf-8-sig') as f:rows={v['Model']:v for v in csv.DictReader(f)}
  selected=result['selected_for_chat']
  history={c['name']:c for c in (json.loads(line) for line in (reports/'Critique.jsonl').read_text(encoding='utf8').splitlines())}
- from review import fingerprint
+ from review import fingerprint,meets_target
  for key in selected:
   name=key['name']
   assert history[name]['sha256']==fingerprint(name),name
-  assert rows[name]['Art review']=='Passed' and float(rows[name]['Lowest'])>=9.
+  assert history[name]['finished'] and meets_target(name,history[name]['views']),name
+  assert rows[name]['Art review']=='Passed' and key['score']==min(history[name]['views']),name
+  assert key['selected']==f"Gallery/{name}-{history[name]['choice']}.png",name
   assert key['selected'].startswith('Gallery/'+name+'-')
  return date,rows,selected
 titles={'Rama':'Rama','Sita':'Sita','Lakshmana':'Lakshmana','RamaGroom':'Rama at the wedding','Ravana':'Ravana','Hanuman':'Hanuman','Kumbhakarna':'Kumbhakarna'}
@@ -35,7 +37,7 @@ p,footer{color:var(--muted);max-width:56em}.row{display:flex;justify-content:spa
 .row b{color:var(--gold);font-size:1.4em;font-weight:500}.nums{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.94rem}footer{margin:4em 0}
 </style></head><body><main id="top"><header>''']
  lines.append(f'<small>Ramayana &nbsp; / &nbsp; {date:%d %B %Y} &nbsp; / &nbsp; IST</small><h1>Character studies</h1>')
- lines.append(f'<p>{len(selected)} finished model previews from the Godot studio. Each scored at least 9 in all three views. The lowest score sets the rating. These studies are separate from the playable campaign. Select a frame for the full resolution image.</p></header><nav aria-label="Models">')
+ lines.append(f'<p>{len(selected)} finished model previews from the Godot studio. Each view needs 9.5 for a lead or 9 for a supporting role. The lowest score sets the rating. These studies are separate from the playable campaign. Select a frame for the full resolution image.</p></header><nav aria-label="Models">')
  for item in selected:
   k=item['name']
   lines.append(f'<a href="#{k}">{escape(titles.get(k,k))}</a>')

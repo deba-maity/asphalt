@@ -22,6 +22,19 @@ code=proc(k,'GetExitCodeProcess',wt.BOOL,[wt.HANDLE,ct.POINTER(wt.DWORD)])
 done=proc(k,'CloseHandle',wt.BOOL,[wt.HANDLE])
 end=proc(k,'TerminateProcess',wt.BOOL,[wt.HANDLE,wt.DWORD])
 def run(godot,cwd,params):
+ # Each study has its own session, desktop and log, but shares one GPU.
+ mutex=proc(k,'CreateMutexW',wt.HANDLE,[ct.c_void_p,wt.BOOL,wt.LPCWSTR])
+ release=proc(k,'ReleaseMutex',wt.BOOL,[wt.HANDLE])
+ handle=mutex(None,False,'Local\\RamayanaCastViewport')
+ if not handle:raise ct.WinError(ct.get_last_error())
+ try:
+  status=wait(handle,600000)
+  if status not in (0,128):raise RuntimeError('Cannot acquire the studio viewport',status)
+  try:return isolated_view(godot,cwd,params)
+  finally:release(handle)
+ finally:done(handle)
+
+def isolated_view(godot,cwd,params):
  name="PortraitReview"+uuid.uuid4().hex
  handle=desktop(name,None,None,0,0x0002|0x0001|0x0040|0x0080,None)
  if not handle:raise ct.WinError(ct.get_last_error())
@@ -46,7 +59,7 @@ def run(godot,cwd,params):
  finally:close(handle)
 if __name__=='__main__':
  q=P(__file__).resolve().parent.parent
- work=P('tools/cache/cast-review28').resolve()
+ work=P(os.environ.get('CAST_STAGE_CACHE','tools/cache/cast-review28')).resolve()
  executable=P(sys.argv[1]).resolve()
  log=work/"native.log"
  os.environ['APPDATA']=str(work/"user")
