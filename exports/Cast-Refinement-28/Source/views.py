@@ -137,6 +137,20 @@ def shots(r):
    if i==2:
     view.update(clip='Bound_loop' if name=='Maricha' else 'Tread_loop' if not young else 'WheelLeft',time=.282 if name=='Maricha' else .801 if not young else .218,y=.765 if young else 1.194 if name=='Maricha' else 1.033 if buck else .867,dist=4.05 if young else 5.874 if name=='Maricha' else 5.447 if buck else 4.516,yaw=49 if not young else 27.,center=-.063,lift=.047)
    if name=='Doe' and i==2:view.update(yaw=73.,time=.329,lift=.065)
+   view.update(hally=.017,continuous_light=True,blur=[1.243,.932,.845][i],turn=[64.,49.,82.][i])
+   if i==0:view.update(time={'Maricha':2.218,'Fawn':.336,'Doe':2.24,'Stag':.348}[name],yaw={'Maricha':29.,'Fawn':32.,'Doe':-33.,'Stag':35.}[name])
+   if name=='Maricha':
+    view.update(exposure=.921,sunlight=.268)
+    if i==2:view.update(yaw=62.,time=.394,lift=.027,y=1.118,dist=5.353)
+   if i==2 and name=='Stag':view.update(yaw=-55.,time=.277,y=1.009)
+   if i==2 and name=='Fawn':view.update(yaw=37.,time=.432,lift=.061)
+   if i==1 and name=='Doe':view.update(clip='BrowseAndListen',time=2.316,dist=5.36,y=.743,center=.111,yaw=-37.,turn=74.)
+   if i==1 and name=='Stag':view.update(time=2.415,yaw=-43.,y=1.022,dist=6.769,turn=68.)
+   if i==1 and name=='Maricha':view.update(yaw=-45.,time=2.053,turn=22.,y=1.01,dist=6.618)
+   if i==1 and name=='Fawn':view.update(clip='BrowseAndListen',time=1.963,y=.571,dist=4.051,center=.031,yaw=-62.,turn=84.)
+   if i==1:view.update(fov=19.2)
+   if i==2 and name=='Stag':view.update(time=.338,yaw=64.,dist=5.295)
+   if i==0 and name=='Maricha':view.update(y=1.596,yaw=13.,time=2.755)
   if kind in ('horse','elephant','bovine','sea','longarms','serpent','smallbird'):
    positions={
     'horse':[(38,1.964,1.643,3.51),(-56,1.615,1.114,4.52),(61,1.128,.229,6.592)],

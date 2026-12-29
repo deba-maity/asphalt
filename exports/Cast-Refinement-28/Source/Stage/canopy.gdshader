@@ -9,6 +9,7 @@ uniform bool floor_tile=false;
 uniform float avian_stance=0.;
 uniform vec4 pads=vec4(0.);
 uniform bool hooves=false;
+uniform bool chital=false;
 uniform bool night=false;
 uniform bool gold=false;
 uniform vec3 heel_a=vec3(0.);
@@ -32,6 +33,12 @@ float footprint(vec2 p,vec2 a,vec2 b){
  vec2 point=p-a;
  vec2 q=point-line*clamp(dot(point,line)/max(.001,dot(line,line)),0.,1.);
  return dot(q,q);
+}
+float deer_contact(vec2 p,vec3 hoof){
+ vec2 v=(p-hoof.xz-vec2(.0,.012))*vec2(1.26,1.);
+ float lift=max(.0,hoof.y-.047);
+ float d=dot(v,v);
+ return (.79*exp(-1150.*d)+.297*exp(-171.*d))*exp(-24.*lift);
 }
 float bird_contact(vec2 p,float side){
  vec2 q=p-vec2(.052*side,.007-.021*side);
@@ -70,6 +77,11 @@ void fragment(){
                   min(distance(point,toe_a.xz*vec2(1.2,1.)),distance(point,toe_b.xz*vec2(1.2,1.))));
    float belt=max(.0,hoof-.068);
    dark=.28*exp(-dot(point,point))+.36*exp(-14.*belt)+.653*exp(-belt*belt*1250.);
+  }
+  if(chital){
+   dark=.256*exp(-2.16*dot(world.xz,world.xz))+
+       max(max(deer_contact(world.xz,heel_a),deer_contact(world.xz,heel_b)),
+           max(deer_contact(world.xz,toe_a),deer_contact(world.xz,toe_b)));
   }
   if(pads.w>.0){
    vec2 f=vec2(abs(world.x)-pads.x,min(abs(world.z-pads.y),abs(world.z-pads.z)));

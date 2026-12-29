@@ -1,10 +1,10 @@
-"""A horizontally extended equine eye, with moving lash margins."""
+"""A horizontal pupil with articulated lids, fit to each ungulate's orbit."""
 import numpy as np
 from math import pi
 from atelier import Metalwork, norm, tint
 
 
-def eyes(m,head,breed):
+def eyes(m,head,breed,*,socket=None,scale=1.,label='Equine eyes',animation=None):
     eye=Metalwork(m)
     mane=m.material('Velvet lid',tint({'Royal':'41251b','Ivory':'483937','Bronze':'201b20'}[breed]),.012,.691)
     fold=m.material('Lid groove',tint('211819'),.014,.651)
@@ -21,6 +21,8 @@ def eyes(m,head,breed):
         outward=norm(np.array([.893*d,.0,.45]))
         side=norm(np.array([.45*d,.0,-.893]))
         up=np.array([0.,1.,0.])
+        if socket:
+            corner,side,up,outward=socket(d)
         def place(x,y,h):
             return corner+.001*(np.asarray(x)[...,None]*side+np.asarray(y)[...,None]*up+
                                 np.asarray(h)[...,None]*outward)
@@ -39,13 +41,13 @@ def eyes(m,head,breed):
                 x=t*13.7*np.cos(a)
                 y=t*7.33*np.sin(a)
             elif mat==colour:
-                x=(13.69+4.71*t)*np.cos(a)
+                x=(13.69+(7.51 if socket else 4.71)*t)*np.cos(a)
                 y=(7.32+9.73*t)*np.sin(a)
                 intensity=(.23+.91*np.sin(pi*t)**.548)*(1.-.197*np.sin(a))
                 fiber=.972+.11*np.sin(63.*a+2.76*t)+.099*np.sin(31.*a-.67*t)
                 dyed.append((base*(fiber*intensity)[...,None]).reshape(-1,3))
             else:
-                x=(18.39+21.*t)*np.cos(a)
+                x=((21.19+18.2*t) if socket else (18.39+21.*t))*np.cos(a)
                 y=(17.04+2.76*t)*np.sin(a)
             x-=4.33
             y+=1.81
@@ -53,7 +55,7 @@ def eyes(m,head,breed):
             v=place(x,y,dome(x,y)-retreat)
             eye.grid(mat,v,normals(v,True))
         for x,y,r in ((-10.,7.3,.00274),(-6.,9.3,.00114),(6.,-4.8,.00068)):
-            eye.oval(ref,place(x,y,dome(x,y)-r*309.),r,15,9)
+            eye.oval(ref,place(x,y,dome(x,y)-r*309.),r*scale,15,9)
         def record(a,b):
             for mat in a.geometry:
                 def gather(g):
@@ -78,7 +80,7 @@ def eyes(m,head,breed):
                     h=width*np.sin(x)
                     rise=(.623+.727*np.sin(4.*pi*u))*(1.-u)*f
                     z=dome(h,y)+rise+2.1+extra+closed*4.1*(1.-u)*f
-                    z-=10.*u*u+1.4*sign*u
+                    z-=(16.3 if socket else 10.)*u*u+1.4*sign*u
                     return place(h,y,z)
                 for mat,lo,hi,dh in ((mane,.038,1.,.0),(ink,.0,.046,.121),(fold,.415,.446,.088)):
                     x,u=np.meshgrid(np.linspace(-1.559,1.559,51),np.linspace(lo,hi,19 if mat==mane else 3))
@@ -95,15 +97,18 @@ def eyes(m,head,breed):
                     v=lid(u,.049)
                     a=.009+.0029*np.sin(i*2.43)+.00247*np.cos(u)
                     ray=outward-.51*closed*up+.35*side
-                    g.wire(ink,[v,v+.37*a*ray,v+a*(ray+.412*up)], [.00081,.0006,.0001],5)
+                    g.wire(ink,[v,v+.37*a*ray,v+a*(ray+.412*up)],np.array([.00081,.0006,.0001])*scale,5)
             states.append(g)
         record(*states)
-    idx=eye.finish(head,'Equine eyes')
+    idx=eye.finish(head,label)
     pr=m.j['meshes'][m.j['nodes'][idx]['mesh']]['primitives']
     next(p for p in pr if p['material']==colour)['attributes']['COLOR_0']=m.put(np.vstack(dyed))
     idx=m.node('Blink and lashes',moving,head)
     mesh=m.j['meshes'][m.j['nodes'][idx]['mesh']]
     mesh.update(weights=[.0],extras={'targetNames':['Blink']})
+    if animation:
+        animation(m,idx)
+        return
     times,values=[.0],[.0]
     for t in {'Ivory':(1.34,3.78),'Royal':(1.76,3.94),'Bronze':(1.53,3.27,3.72)}[breed]:
         times.extend(t+np.array([-.144,-.078,-.024,.0,.031,.083,.14,.229]))

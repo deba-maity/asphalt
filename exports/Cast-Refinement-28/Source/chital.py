@@ -45,101 +45,68 @@ def coat(M,r):
      displacement=M.arr(idx)-centers[0]
      M.set(idx,revised[0]+displacement*[.958,.965,.864]);done.add(idx)
  place(frame)
+ ps[:]=[pr for pr in ps if M.j['materials'][pr['material']]['name'] in ('Face','Nose')]
  for pr in ps:
   mat=M.j['materials'][pr['material']]
   label=mat['name']
   par=mat['pbrMetallicRoughness']
-  if label in ('Coat','NeckFur','Limbs','Face','EarInner','Belly'):
-   colour=skins[0] if label in ('Coat','Belly','Limbs') else skins[1] if label=='NeckFur' else skins[2]
-   par.update(baseColorFactor=[*tint(colour),1.],roughnessFactor=.773)
-  if label=='Antler':
-   par.update(baseColorFactor=[*tint('f9b435' if gold else 'ad805d'),1.],metallicFactor=.568 if gold else .0,roughnessFactor=.284 if gold else .67)
-  if label=='Tearline':par.update(baseColorFactor=[.141,.084,.058,1.])
+  if label=='Face':
+   par.update(baseColorFactor=[*tint(skins[2]),1.],roughnessFactor=.773)
   if label=='Nose':par.update(baseColorFactor=[.44,.328,.278,1.],roughnessFactor=.278)
-  if label=='Hoof':par.update(roughnessFactor=.369)
-  curved(M,pr,2 if label not in ('Eyes','Nose','Hoof') else 1,.786,.439)
-  at=pr['attributes'];q=M.arr(at['POSITION']);n=M.arr(at['NORMAL']);x,y,z=q.T
-  if label=='Limbs':
-   # Muscular forearm tapers above the knee. Increase width of the
-   # metapodials at both ends, keeping the split hoof and pastern free.
-   thigh=np.clip((y-.46)/.23,0,1)*np.clip((.986-y)/.15,0,1)
-   elbow=np.exp(-((y-.369)/.063)**2)
-   foot=np.exp(-((y-.111)/.033)**2)
-   band=np.clip((y-.046)/.053,0,1)*np.clip((1.011-y)/.161,0,1)
-   thick=(.0049+.006*elbow+.0035*foot+thigh*(.007+.0038*np.sin(19.*y)))*band
-   if stag:thick*=1.217
-   q+=n*thick[:,None]*[.69,.18,1.]
-   z+=np.where(z>.0,.003,-.009)*thigh
-   high=np.clip((y-.713)/.167,0.,1.)
-   q[:,0]-=np.sign(x)*high*(.012 if stag else .009)
-  if label=='NeckFur':
-   neck=np.clip((y-.94)/.24,0.,1.)*np.clip((1.49-y)/.126,0.,1.)
-   q+=n*neck[:,None]*(.021 if stag else .003 if gold else -.004)
-  if label=='Coat':
-   q+=n*np.clip((.98-y)/.161,0.,1.)[:,None]*(.038 if young or stag else .039)
-  if label=='EarInner':
-   # Retain the ear root. Broaden the distal ends.
-   amt=np.clip((abs(x)-.103)/.163,0.,1.)
-   y+=amt*(.036 if young else .026 if not stag else .004)
-  q[:]=frame(q)
+  curved(M,pr,3 if label=='Nose' else 2,.786,.439)
+  at=pr['attributes']
+  q=M.arr(at['POSITION'])
+  if label=='Face':
+   x,y,z=q.T
+   # Round the brow and indent the socket. Keep the eye just below the rim.
+   d=((y-1.542)/.028)**2+((z-.64)/.036)**2
+   delta=.0086*np.exp(-((d-.93)/.67)**2)-.008*np.exp(-d*1.82)
+   q[:,0]+=np.clip(x/.068,-1.,1.)*delta
+  if label=='Nose':
+   # Cut angled alar openings in the leather. The shader reads the
+   # undeformed frontal coordinates for the wet rim and philtrum.
+   x,y,z=q.T
+   ab=np.abs(x)-.022
+   dy=y-1.454-.313*ab
+   rho=np.sqrt((ab/.0106)**2+(dy/.0083)**2)
+   falloff=np.clip((z-.812)/.013,0.,1.)
+   q[:,2]+=falloff*(.0024*np.exp(-((rho-1.102)/.322)**2)-.0096*np.exp(-(rho/.671)**2))
+   q[:,2]-=.00184*falloff*np.exp(-(x/.0022)**2)*np.clip((1.452-y)/.018,0.,1.)
+   # Smooth the new contour with area-weighted normals.
+   f=M.arr(pr['indices']).reshape(-1,3)
+   u,v,w=q[f].transpose(1,0,2)
+   cross=np.cross(v-u,w-u)
+   n=np.zeros_like(q)
+   for ids in f.T:np.add.at(n,ids,cross)
+   if np.sum(n*M.arr(at['NORMAL']))<0:n=-n
+   M.set(at['NORMAL'],norm(n))
+   at['TEXCOORD_1']=M.put(q[:,:2])
+  q=frame(q)
   M.set(at['POSITION'],q)
-  if label in ('NeckFur','Limbs','Face','Coat','EarInner','Antler','Belly','Nose'):
-   at['TEXCOORD_1']=M.put(q[:,[2,1]])
- if gold or stag:
-  ps[:]=[pr for pr in ps if M.j['materials'][pr['material']]['name']!='Antler']
-  antlers(M,r,frame)
- ps[:]=[pr for pr in ps if M.j['materials'][pr['material']]['name']!='EarInner']
- ear_down(M,r,frame)
+  if label!='Nose':at['TEXCOORD_1']=M.put(q[:,[2,1]])
+ from chital_skin import pelt,feet,ears,brush
+ pelt(M,r,frame)
+ brush(M,r,frame)
+ feet(M,r,frame)
+ if gold or stag:antlers(M,r,frame)
+ ears(M,r,frame)
  detail(M,r,frame)
  if gold:maricha(M,frame)
+ from chital_step import settle
+ settle(M)
  return M
 
 def detail(M,r,frame):
- gold=r['name']=='Maricha'
- stag=r['name']=='Stag'
- young=r['name']=='Fawn'
  g=Metalwork(M)
- amber=M.material("Deer | amber",tint("b46518" if gold else "6b3920"),.048,.208)
- pupil=M.material("Deer | pupil",tint("100a0a"),.071,.179)
- lid=M.material("Deer | lid",tint("2c100a"),.0,.57)
- hair=M.material("Deer | lash",tint("1b0d09"),.0,.684)
- highlight=M.material("Deer | tearline",tint("eedcd5"),.321,.09)
- pale=M.material("Deer | winter",tint("f6d9b1"),.007,.826)
- russet=M.material("Deer | tuft",tint("b98248" if gold else "61402a" if stag else "b56834"),.017,.71)
+ from chital_step import gaze
+ gaze(M,frame,r['name'])
+ pale=M.material("Deer | winter",tint("967355"),.007,.826)
  rng=np.random.default_rng(13)
  for d in [-1,1]:
-  e=np.array([.0906*d,1.54,.635])
-  U=np.array([-.368*d,0.,.93]);N=np.array([.93*d,0.,.368]);V=np.array([0.,1.,0.])
-  rr=.94 if young else .93
-  g.oval(lid,e-N*.0017,rr*np.array([.014,.0159,.0228]),18,14)
-  g.oval(amber,e+.0045*N,rr*np.array([.0109,.0144,.0161]),20,15)
-  g.oval(pupil,e+.008*N,rr*np.array([.0094,.0118,.0141]),22,15)
-  g.oval(highlight,e+N*.0151+V*.006+U*.003,.00247,9,6)
-  g.oval(highlight,e+N*.0161+V*.003-U*.003,.00081,8,5)
-  def edge(t):
-   return e+(.0104+.002*sin(t))*N+U*(cos(t)*.0217)+V*(sin(t)*.0157-.003*cos(t))
-  g.wire(lid,[edge(t) for t in np.linspace(0.,pi,27)],.00237,8)
-  for t in np.linspace(.52,2.993,19):
-   c=edge(t);arc=N*.007+V*.006-U*.009*np.sin(t)
-   g.wire(hair,[c,c+.57*arc,c+arc+V*.0026],[.00084,.000459,.00007],5)
-  for j in range(26):
-   t=j/25;c=edge(.288+2.66*t)-N*.007+V*.006
-   g.wire(russet,[c,c+N*.002+V*.006-U*.006,c+N*.003+V*.009-U*.016],[.0015,.00115,.00009],5)
-  # Nasal aperture, wet rim and sparse pale whiskers.
-  g.oval(lid,[.0214*d,1.454,.8338],[.0104,.0062,.0021],18,10)
-  g.oval(pupil,[.0214*d,1.454,.8341],[.0081,.0048,.0022],18,10)
-  for side in [-1.,1.]:
-   points=[]
-   for t in np.linspace(.0,pi,33):
-    p=edge(t*side)
-    p[1]+=.001*sin(t)*side
-    points.append(p)
-   g.wire(lid,points,.0039 if side==1 else .0031,9)
-   g.wire(hair,np.asarray(points)+.00197*N,.0021,7)
-  for j in range(11):
+  for j in range(8):
    p=np.array([.037*d,1.428,.795])+rng.normal(size=3)*[.002,.004,.007]
    f=np.array([d*.025,-.007,.017])*rng.uniform(.514,1.13)
-   g.wire(pale,[p,p+.57*f,p+f-[0.,.006,.0]],[.00055,.00031,.00005],5)
+   g.wire(pale,[p,p+.57*f,p+f-[0.,.006,.0]],[.00032,.00019,.00005],5)
  for mat,sets in g.geometry.items():
   g.geometry[mat]=[(frame(p),n,f)for p,n,f in sets]
  mount(M,g,3)
@@ -178,54 +145,33 @@ def maricha(M,frame):
   outward=np.array([sin(theta),cos(theta),-.364*cos(theta)])
   g.oval(rim if j%2 else gold,c+outward*.014,.00476,8,6)
  g.oval(gold,c,.0136,17,10);g.oval(stone,c+[.0,.002,.008],.0097,17,10)
- g.oval(moon,[.0,1.552,.681],[.0039,.0064,.0046],9,7)
+ g.oval(moon,[.0,1.552,.681],[.0042,.0064,.0048],12,9)
+ # Point of the setting rests between the eyes, just above the bridge.
+ for d in (-1.,1.):
+  t=np.linspace(.0,1.,19)
+  line=sample(np.array([[.0,1.571,.673],[.012*d,1.551,.68],[.0,1.524,.699]]),t)
+  g.wire(gold,line,.00193,7)
+ g.oval(stone,[.0,1.542,.688],[.0067,.0091,.0054],14,9)
  for mat,sets in g.geometry.items():
   g.geometry[mat]=[(frame(p),n,f)for p,n,f in sets]
  mount(M,g,3)
 
-def ear_down(M,r,frame):
- young=r['name']=='Fawn';stag=r['name']=='Stag'
- cream=M.material("Soft pinna",tint('9a6b45'),.03,.812)
- cocoa=M.material("Inner fur",tint('713e2b'),.0,.804)
- tan=M.material("Ear rim",tint("ba7a46" if not young else "de9f69"),.008,.724)
- rng=np.random.default_rng(299)
- for d,j in [(1.,6),(-1.,17)]:
-  g=Metalwork(M)
-  def base(t,u=.0):
-   span=.043*max(0.,sin(pi*t))**.709
-   a=.079+.193*t
-   return np.array([(a-u*span*.57)*d,1.557+(.134 if young else .112 if stag else .119)*t+.008*sin(t*pi)+span*u,.573-.061*t+.033*sin(pi*t)+.008*abs(u)])
-  a=np.arange(32)*pi/16.
-  points=np.array([[base(t,cos(u))+[0,.0,(radius*sin(u)-.011)*sin(t*pi)] for u in a]for t in np.linspace(.003,.998,55)for radius in [.011]])
-  N=norm(np.cross(np.gradient(points,axis=0),np.roll(points,-1,axis=1)-np.roll(points,1,axis=1)))
-  if N[:,8,2].mean()<0:N=-N
-  g.grid(cocoa,points,N)
-  for side in [-1.,1.]:
-   line=[base(t,side) for t in np.linspace(.0,1.,39)]
-   g.wire(tan,line,.00317+np.sin(np.linspace(0.,pi,39))*.0011,7)
-   for j0 in range(84):
-    t=rng.uniform(.063,.885)
-    pt=base(t,side*rng.uniform(.45,1.013))
-    tip=base(min(1.,t+rng.uniform(.041,.197)),side*rng.uniform(-.283,.729))
-    arc=(pt+tip)*.5+[0.,.0,rng.uniform(.001,.006)]
-    g.wire(cream if j0%3 else cocoa,[pt,arc,tip],[.00094,.000443,.000063],5)
-  for mat,sets in g.geometry.items():
-   g.geometry[mat]=[(frame(p),n,f)for p,n,f in sets]
-  mount(M,g,j)
-
 def antlers(M,r,frame):
  g=Metalwork(M)
  gold=r['name']=='Maricha'
- bone=M.material("Tines",tint("eea234" if gold else "936444"),.692 if gold else .0,.327 if gold else .683)
+ bone=M.material("Tines",tint("eda83c" if gold else "765442"),.592 if gold else .0,.38 if gold else .683)
  edge=M.material("Raised gold" if gold else "Velvet",tint("ffcb50" if gold else "d6ac79"),.633 if gold else .026,.284 if gold else .68)
  tip=M.material("Antler tip",tint("ffe8aa" if gold else "e3bf8e"),.537 if gold else .084,.36)
  crown=M.material("Seagrass",tint("23604a"),.233,.327)
  for side in [-1,1]:
   def tine(keys):
    palette=bone
-   path=sample(np.array(keys,float),np.linspace(0.,1.,len(keys)*8))
+   path=sample(np.array(keys,float),np.linspace(0.,1.,len(keys)*14))
    q=path[:,:3];q[:,0]*=side
    q[:,1]+=np.maximum(q[:,1]-1.763,.0)*side*.044
+   h=np.maximum(q[:,1]-1.684,.0)
+   q[:,0]+=h*(.041*np.sin(34.*h+side)+.03)
+   q[:,2]+=.074*h*np.sin(23.*h+.63*side)
    if gold:q[:,0]*=1.+np.clip((q[:,1]-1.61)/.24,0,1)*.146
    q=frame(q);radius=np.maximum(.0003,path[:,3])
    t=norm(np.gradient(q,axis=0));u=norm(np.cross(t,[.971,.04,.17]));v=np.cross(u,t)
@@ -233,7 +179,8 @@ def antlers(M,r,frame):
    a=np.arange(32)*pi/16.
    b=a+.417*s+.032*np.sin(5*pi*s)
    spokes=np.cos(b)[:,:,None]*u[:,None,:]+np.sin(b)[:,:,None]*v[:,None,:]
-   ribs=1.+.067*np.sin(9*b+.064*np.cos(63*s))+.021*np.sin(132*s)
+   veins=.069*np.sin(9*b+.196*np.cos(33*s))+.041*np.cos(6*b+2.11*s)
+   ribs=1.+veins+.017*np.sin(161*s+.72*np.cos(3.*b))+.022*np.cos(67*s+3.*b)
    P=q[:,None,:]+spokes*(ribs*radius[:,None])[:,:,None]
    N=surface(P,spokes)
    k=int(.868*len(P))
@@ -248,11 +195,11 @@ def antlers(M,r,frame):
   tine([[.171,1.837,.445,.0136],[.224,1.875,.37,.0106],[.249,1.923,.354,.005],[.258,1.966,.375,.0006]])
   if gold:
    tine([[.128,1.759,.497,.017],[.196,1.822,.531,.012],[.224,1.878,.599,.0071],[.226,1.911,.617,.00062]])
-   for i in [8,15,22,29]:
+   for i in [13,23,32,41]:
     p=stem[i]+[.009*side,.0,.017]
     g.oval(edge,p,.00678,11,8)
     g.oval(crown,p+[.0,.0,.003],.00572,10,7)
   for j in range(3):
-   p=stem[j+2]
+   p=stem[4+2*j]
    g.wire(edge,[p+[.028*cos(t),.003*sin(t*7)+.007*cos(t),.031*sin(t)]for t in np.linspace(0,2*pi,81)],.0038,8)
  mount(M,g,3)

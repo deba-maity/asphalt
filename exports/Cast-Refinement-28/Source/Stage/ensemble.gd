@@ -178,13 +178,13 @@ func install(title,bytes):
      coat.set_shader_parameter("part",["fur","muzzle","horn","hoof"].find(label.trim_prefix("Pasture | ")))
      item.set_surface_override_material(surface_id,coat)
      continue
-    if current.kind=="deer" and mat.albedo_texture:
-     var island=["Coat","NeckFur","Face","Limbs","EarInner","Antler","Nose","Belly"].find(label)
+    if current.kind=="deer" and (mat.albedo_texture or label.begins_with("Chital | ")):
+     var island=["Coat","NeckFur","Face","Limbs","EarInner","Antler","Nose","Belly","Chital | coat","Chital | leg"].find(label)
      if island>=0:
       var pelt=ShaderMaterial.new()
       pelt.shader=load("res://chital.gdshader")
       pelt.set_shader_parameter("region",island)
-      pelt.set_shader_parameter("chart",mat.albedo_texture)
+      if mat.albedo_texture:pelt.set_shader_parameter("chart",mat.albedo_texture)
       pelt.set_shader_parameter("dye",mat.albedo_color)
       pelt.set_shader_parameter("golden",current.name=="Maricha")
       pelt.set_shader_parameter("buck",current.name=="Stag")

@@ -159,3 +159,9 @@ Both exports passed mount_check.py at 209 samples. Across four hands the maximum
 Lengthened the legs below the barrel and placed each hoof independently. Finished the hoof walls, rims and knee transitions. Each horse now has its own head carriage, blinks and grooming. Sealed the open muzzle, set the nostril rims into the skin, and replaced the old lip strips and eye discs. Rebuilt the crownpiece and breast strap clasps. Added two contoured saddles, worked cloth edges, raised emblems and the Lanka nose guard.
 
 On the exported GLBs, all twelve hooves touch the floor with no movement over 105 samples of each 5.2 s watch. Ear, head and tail transforms close at the loop. A five-view blink inspection caught the eye protruding above the lid. I narrowed the exposed cornea and checked closure again. The bodies still have a formal stance and some hard transitions. No riding or chariot locomotion is approved.
+
+## Four chital
+
+Rebuilt continuous skin from the rump through the brisket to the nape. Used separate rows of spots on each side, a darker dorsal stripe and pale winter underfur. Recut the ears, muzzle and antlers, set the eyes in the head with moving lids and added a pale tail brush. Replaced cylindrical upper legs and round feet with shaped legs and two claws per hoof on the existing skeleton.
+
+The lead forefoot missed the floor through an entire leap cycle. Limited the stifle lift and lowered the body into the landing before solving for support in local joint space. Replaced the old fold, where the feet and shins passed through the floor, with a staggered crouch. Dynamic grounding follows the four foot joints. In chital_step.py, 311 samples per clip across 32 exported clips gave at most 0.192 mm of penetration in bind scale. All feet touch in each loop. The test also measures the folded skin. This covers vertical contact in the studio. It does not measure horizontal foot slide with game movement.

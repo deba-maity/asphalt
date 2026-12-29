@@ -19,11 +19,12 @@ float hair(vec2 uv){
 }
 void fragment(){
  vec2 uv=UV2;
- vec3 base=texture(chart,UV).rgb;
+ vec3 base=region>=8?(OUTPUT_IS_SRGB?pow(max(COLOR.rgb,vec3(.0001)),vec3(.454545)):COLOR.rgb):texture(chart,UV).rgb;
+ if(region>=8)uv=UV;
  vec3 c=base*mix(dye,vec3(1.),.171);
  float f=uv.y;
  vec2 stroke=vec2(uv.x,uv.y);
- if(region==0||region==2||region==4||region==7)stroke=stroke.yx;
+ if(region==0||region==2||region==4||region==7||region>=8)stroke=stroke.yx;
  if(region==1)stroke.x-=f*.49;
  float wood=hair(stroke*vec2(157.,37.));
  float skirt=hair(stroke*vec2(327.,71.)+.673*wood);
@@ -34,6 +35,14 @@ void fragment(){
  float rough=.724;
  vec3 cinnamon=golden?vec3(.828,.472,.159):buck?vec3(.463,.206,.098):calf?vec3(.798,.433,.21):vec3(.619,.314,.166);
  vec3 oat=vec3(.917,.769,.553);
+ if(region>=8){
+   float grain=hair(uv.yx*vec2(241.,51.)+.277*skirt);
+   float wave=hair(uv.yx*vec2(47.,16.)+.34*grain);
+   coat=.667+.264*grain+.17*wave+.133*micro;
+   float fringe=1.-abs(dot(NORMAL,VIEW));
+   c=base*(golden?vec3(.91,.78,.77):vec3(.862,.829,.837))+fringe*fringe*vec3(.051,.039,.023);
+   rough=.59;
+ }
  if(region==0){
    c=mix(c,base*vec3(.74,.83,.81),buck?.52:.21);
    float flank=smoothstep(.761,1.076,f);
@@ -76,8 +85,14 @@ void fragment(){
    c*=.689+.612*smoothstep(1.53,2.01,f);
  }
  if(region==6){
-   c=mix(c,vec3(.089,.039,.034),.344);
-   rough=.33;
+   float x=abs(uv.x)-.022;
+   float y=uv.y-1.454-.313*x;
+   float r=length(vec2(x/.0106,y/.0083));
+   float hollow=1.-smoothstep(.55,.978,r);
+   c=vec3(.046,.029,.026)*(.522+.697*skirt+.213*micro);
+   c=mix(c,vec3(.006,.004,.007),hollow);
+   c*=.71+.29*smoothstep(.0,.0031,abs(uv.x));
+   rough=.428+.418*hollow;
  }
  if(golden && region!=6) {
   float flare=pow(max(.0,1.-abs(dot(NORMAL,VIEW))),3.64);
