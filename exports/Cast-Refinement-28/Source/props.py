@@ -7,9 +7,15 @@ def armament(M,r,key):
   from martial import gear
   return gear(M,r,key)
  from kushti import hilt
+ if getattr(M,'sword',False):
+  from Principals.mudra import hilt
  shaft=M.node('Grip '+key,None,M.attach('hand_r'),translation=hilt(M).tolist() if hasattr(M,"fist") else [-.076,-.024,-.005],rotation=inverse(R_GRIP).tolist(),extras={'reviewProp':True})
  g=Metalwork(M)
  mats=colours(M,r['gem'],r['sash'])
+ if r['name']=='Shatrughna' and key=='Sword':
+  from court_blade import make
+  make(M,shaft,mats)
+  return
  bronze,gold,shine,ruby,hide,lining=mats
  steel=M.material('Watered steel',tint('adb2c4'),.68,.23)
  wood=M.material('Sandal',tint('713624' if key!='Staff' else '8b4d21'),.05,.64)
@@ -256,6 +262,9 @@ def perform(M,r,role,sample_count=17):
    from kushti import tighten
    tighten(rig)
   rig.joints()
+  if r['kind']=='person' and hasattr(M,'pronation'):
+   from court_fit import finish
+   finish(rig,r)
   samples.append(rig.rot.copy())
   origins.append(rig.lengths.copy())
   keys.update(k for k in rig.rot if np.linalg.norm(rig.rot[k]-rig.orig[k])>.000001)

@@ -217,9 +217,10 @@ func install(title,bytes):
      forge.set_shader_parameter("dark_scene",current.book in [7,9] or current.crest in ["iron","militia","storm","war","boar","thorn","tiger"])
      item.set_surface_override_material(surface_id,forge)
      continue
-    if label=="Watered steel":
+    if label in ["Watered steel","Court fuller","Court bevel"]:
      var blade=ShaderMaterial.new()
      blade.shader=load("res://steel.gdshader")
+     blade.set_shader_parameter("facet",float(["Watered steel","Court fuller","Court bevel"].find(label)))
      item.set_surface_override_material(surface_id,blade)
      continue
     var cuts=["Choli","Drape","Choli","RoadIndigo","HouseholdMantle","RoadSaffron","CourtSilk","RoadJourneyBrocade"]
@@ -276,6 +277,7 @@ func install(title,bytes):
      var skin=ShaderMaterial.new()
      skin.shader=load("res://complexion.gdshader")
      skin.set_shader_parameter("surface_kind",skin_type)
+     skin.set_shader_parameter("court_fit",current.name in ["Bharata","Shatrughna","BharataRegent"])
      skin.set_shader_parameter("age",float(current.grey))
      if current.name in ["Bharadvaja","WeddingPriest"]:skin.set_shader_parameter("flame_fill",.526)
      skin.set_shader_parameter("identity",float(int(current.var)%17)/16.)

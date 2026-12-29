@@ -211,6 +211,11 @@ def apply(m, name):
             sculpt(m,primitive,shoulder_fold)
     sculpt(m,torso[0],triceps)
     chest_and_elbow(m,torso[0])
+    rebind_arms(m,fig)
+
+
+def rebind_arms(m,fig):
+    """Keep the elbow and fingers registered to a reshaped upper body."""
     bones = m.j['skins'][0]['joints']
     moves = {}
     for i in bones:

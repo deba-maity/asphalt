@@ -5,6 +5,7 @@ uniform sampler2D relief:hint_normal,filter_linear_mipmap,repeat_disable;
 uniform vec3 skin_tint:source_color=vec3(.67,.429,.318);
 uniform float tone=1.;
 uniform int surface_kind=0;
+uniform bool court_fit=false;
 uniform bool feminine=false;
 uniform bool dusk=false;
 uniform bool has_detail=false;
@@ -309,6 +310,11 @@ void fragment(){
 		float ext=length(vec2(joint.x,joint.z-.009));
 		float cover=(1.-smoothstep(.98,1.4,ext/width))*smoothstep(-.046,.012,joint.y);
 		if(surface_kind==3)cover=1.;
+		if(court_fit && surface_kind==0){
+			// Share the nape's falloff all the way across the open collar edge.
+			float collar=smoothstep(-.046,-.009,joint.y)*(1.-smoothstep(.069,.102,ext));
+			cover=max(cover,collar);
+		}
 		if(surface_kind==1){
            cover=(1.-smoothstep(.053,.091,q.z))*(1.-smoothstep(-.006,.024,q.y));
         }
@@ -385,5 +391,9 @@ void fragment(){
      float cosine=dot(n,normalize(mat3(VIEW_MATRIX)*light));
      c+=flame_fill*vec3(.231,.104,.028)*max(.0,.24+.76*cosine)/(.078+6.29*dot(light,light));
     }
+	if(court_fit && surface_kind==0){
+		float weight=clamp(-UV2.y,.0,1.);
+		c*=1.-.69*weight*(1.-UV2.x);
+	}
 	ALBEDO=max(c,vec3(0.));
 }

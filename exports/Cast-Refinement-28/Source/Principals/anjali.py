@@ -1,6 +1,6 @@
 """Shape the soft finger and palm pads at a pressed-palm greeting."""
 from atelier import *
-def press(M):
+def press(M,times=(3.994,1.566,5.91)):
  from deformation import pose
  skin=M.j['skins'][0]
  pr=M.j['meshes'][0]['primitives'][0]
@@ -13,7 +13,7 @@ def press(M):
  # Sample the actual full bow as well as the lower greeting. Solve
  # compression in binding coordinates so it is carried through both poses.
  v=p[ids].astype(float)
- for t in (3.994,1.566,5.91):
+ for t in times:
   mat=(pose(M,t)[joint]*weight[:,:,None,None]).sum(1)
   dist=sides*((mat[:,0,:3]*v).sum(1)+mat[:,0,3])
   overlap=np.maximum(.000019-dist,0.)

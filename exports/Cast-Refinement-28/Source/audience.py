@@ -7,6 +7,15 @@ def listen(rig,r,t):
  a=t*pi/2.6
  phase=.5-.5*cos(a)
  f=sin(a);g=cos(a)
+ if who in ('BharataRegent','Bharata','Shatrughna'):
+  # Turn from the sternum before moving the hands. The borrowed bow pose
+  # cocked the left shoulder ahead of the right even during a formal greeting.
+  head=rig.global_pose('Head')[1]
+  rig.worldturn('spine_02',euler(0.,11.+1.3*f if who=='BharataRegent' else 7.,1.4))
+  for side in 'lr':
+   key='clavicle_'+side
+   rig.rot[key]=blend(rig.orig[key],rig.rot[key],.165)
+  rig.orient('Head',head)
  def open_hand(side,target,axis,curl=.153,elbow=None):
   sign=1. if side=='l' else -1.
   pose=euler(*axis)
@@ -20,22 +29,26 @@ def listen(rig,r,t):
   rig.orient('hand_'+side,mul(q,rig.rest['hand_'+side][1]))
   grip(rig,side,.919)
  if who=='BharataRegent':
-  # Folded hands, fingertips placed together and wrists parted slightly.
+  # The regent inclines his palms before lowering his head. Keep the hands
+  # touching throughout the bow and line the thumbs up with his sternum.
   for hand,s in [('l',1.),('r',-1.)]:
-   open_hand(hand,[s*.0169,1.317+.055*phase,.303+.02*f],[-1.2,180.,s*86.65],.023,[.416*s,1.037,.057])
-   p=rig.global_pose('hand_'+hand)[0]
-   for j,(h,off) in enumerate([(.042,.046),(.072,.049),(.094,.051)]):
+   p=np.array([s*.0218,1.272+.081*phase,.293+.013*f])
+   rig.arm(hand,p,[s*(.417+.043*phase),1.025,.029])
+   q=mul(euler(25.-17.*phase,0.,0.),euler(0.,180.,s*90.))
+   rig.orient('hand_'+hand,mul(q,rig.rest['hand_'+hand][1]))
+   grip(rig,hand,.045)
+   for j,(h,off) in enumerate([(.041,.038),(.069,.045),(.094,.047)]):
     a1='thumb_0'+str(j+1)+'_'+hand
     b1='thumb_0'+str(j+2)+('_leaf' if j==2 else '')+'_'+hand
-    rig.align(a1,b1,np.array([s*.015,p[1]+h,p[2]-off]))
+    rig.align(a1,b1,p+rotate(q,np.asarray([s*h,-.006,off])))
   rig.worldturn('Head',euler(11*phase+3,1.*g,-1))
  elif who=='Bharata':
-  open_hand('l',[.047,1.31+.055*phase,.239],[4.,148.+f*5,18.+7*f],.09,[.417,1.08,.066])
-  open_hand('r',[-.283,.948+.009*g,.048],[15.,25.,84.+2*f],.257)
+  open_hand('l',[.036,1.32+.04*phase,.255],[5.,148.+f*5,32.+6*f],.156,[.371,1.06,.071])
+  open_hand('r',[-.297,.897+.007*g,.151],[15.,25.,84.+2*f],.257,[-.381,1.09,-.081])
   rig.worldturn('Head',euler(3-6*phase,-12+8*phase,2*f))
  elif who=='Shatrughna':
   hold('r',[-.318,1.041+.081*phase,.326],[-9.+11*sin(a),-7.-9*phase,32.-24.*phase])
-  open_hand('l',[.263,.978+.042*f,.091],[25.,-33.,-66.],.396)
+  open_hand('l',[.293,.925+.015*f,.157],[21.,-37.,-62.],.314,[.411,1.074,-.117])
   rig.worldturn('Head',euler(-.5,-17+13*phase,-2*f))
   stance(rig,'Lakshmana',t)
  elif who=='Janaka':

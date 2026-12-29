@@ -20,6 +20,10 @@ def silk(M,r):
  cord=M.material('Embroidered cord',tint('9e5724'),.562,.433)
  under=M.material('Forge | silk',tint(accent),.21,.553)
  plain=name=='BharataRegent'
+ tailored=name in ('Bharata','Shatrughna','BharataRegent')
+ if tailored:
+  # The wide new band replaces the older triangular waist binding.
+  hide_part(M,{'RoadJourneyBrocade'})
  hefty=r['body'] in ('dasharatha','janaka')
  # Follow each character's chest profile, falling forward with the belly of the older kings.
  depth=.204 if hefty else .154
@@ -62,20 +66,41 @@ def silk(M,r):
     elevation=body.shoulder(x,z)
     if elevation>1.402:
      weight=np.clip((y-1.441)*14.,0,1)
-     target=elevation+.018+wave+.004*panel-.11*max(0,abs(x)-.193)
+     target=elevation+(.011 if tailored else .018)+wave+.004*panel-.11*max(0,abs(x)-.193)
      p[1]=p[1]*(1-weight)+target*weight
    if i>34 and z>.064 and 1.058<y:
     face=body.forward(x,y)
     if face>0.:
-     target=face+.022+.009*panel+wave
+     target=face+(.015 if tailored else .022)+.009*panel+wave
      mix=np.clip(min((y-1.058)*10.,(z-.064)*10.),0,1)
      p[2]=z+(max(target,z-.038)-z)*mix
    if not across and i>61:
     p[0]+=(.027*sin(v*1.16+U[i]*14)+.031*v)*sign*(U[i]-.71)*3.3
     p[2]+=.023*cos(v*5+U[i]*25)*max(0,(U[i]-.69)*3.)
    p[1]+=.018*v**2*((1.-U[i])**6+U[i]**6)
+   if tailored and i>50 and y<1.156:
+    # Turn the hem under the top fold of the belt. Leave the drape
+    # supported on the hip above it, and hide the cut end inside.
+    u=np.clip((1.065-y)/.050,0.,1.)
+    v1=np.clip((1.152-y)/.080,0.,1.)
+    k=np.hypot(p[0]/.184,(p[2]-.034)/.116)
+    fit=1.+v1*v1*(3.-2.*v1)*((1.109-.325*u*u*(3.-2.*u))/max(k,.12)-1.)
+    p[0]*=fit
+    p[2]=.034+(p[2]-.034)*fit
+    p[1]+=.016*u
    return p
   arr=np.array([[layout(i,y)for y in np.linspace(0,1,span)] for i in range(steps)])
+  if tailored:
+   # Draw the train straight down behind the shoulder. Round the turn
+   # at the collar across the full panel including its embroidered edges.
+   arr[:29,:,0]-=sign*np.linspace(.045,.0,29)[:,None]
+   arr[:29,:,2]+=np.linspace(.049,.0,29)[:,None]
+   for _ in range(7):
+    arr[18:45]=.5*arr[18:45]+.25*(arr[17:44]+arr[19:46])
+   for row in arr[23:38]:
+    for v in row:
+     level=body.shoulder(v[0],v[2])
+     v[1]=max(v[1],level+.0064)
   for _ in range(4):
    arr[1:-1]=.5*arr[1:-1]+.25*(arr[:-2]+arr[2:])
    arr[:,1:-1]=.7*arr[:,1:-1]+.15*(arr[:,:-2]+arr[:,2:])
@@ -125,20 +150,26 @@ def silk(M,r):
   ps=np.array([necklace(t)for t in np.linspace(-1.58,1.58,125)])
   for _ in range(13):
    ps[1:-1]=.55*ps[1:-1]+.225*(ps[:-2]+ps[2:])
+  if tailored:
+   from court_fit import thread
+   ps,division=thread(M,name,j,down)
   def necklace(t):
-   q=(t+1.58)/3.16*124
-   return np.array([np.interp(q,np.arange(125),ps[:,i])for i in range(3)])
+   q=(t+1.58)/3.16*(len(ps)-1)
+   return np.array([np.interp(q,np.arange(len(ps)),ps[:,i])for i in range(3)])
   g.wire(under if plain else old,[necklace(t)for t in np.linspace(-1.58,1.58,67)],.00324)
   half_count=23+j*3 if name in ('Janaka','Vibhishana','Shatrughna') else 29+j*4
-  for i,t in enumerate(np.linspace(-1.49,1.49,half_count*2+1)):
+  if tailored:half_count=division
+  arc_end=1.58 if tailored else 1.49
+  for i,t in enumerate(np.linspace(-arc_end,arc_end,half_count*2+1)):
    pt=necklace(t)
    rad=.005+.0011*cos(t)**2
    m1=cord if plain else pearl if j==1 else gold
    g.oval(m1,pt,rad,8,5)
-   if i%4==1 and j!=1 and not plain:
+   decoration=((i-half_count)%4==0 and pt[2]>.06) if tailored else i%4==1
+   if decoration and j!=1 and not plain:
     g.oval(old,pt,[rad*1.61,rad*1.862,rad],10,6)
     g.oval(stone,pt+[0,0,.005],[rad,rad*1.34,rad*.784])
-   if j==2 and cos(t)>.69 and i%3==1 and not plain:
+   if j==2 and cos(t)>(.865 if tailored else .69) and i%3==1 and not plain:
     g.oval(gold,pt+[0,-.009,0],[.003,.008,.004])
     g.oval(pearl,pt+[0,-.018,0],[.004,.007,.004])
  if not plain:

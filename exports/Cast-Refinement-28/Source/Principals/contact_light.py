@@ -6,7 +6,10 @@ Reserve negative V on the torso of this skin for the new contact weight.
 The UVs used to shade the palm and fingers remain in the positive chart.
 """
 import numpy as np
-from proportions import ramp
+if __package__:
+    from .proportions import ramp
+else:
+    from proportions import ramp
 
 
 def sample(m, part):

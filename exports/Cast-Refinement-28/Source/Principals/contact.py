@@ -56,11 +56,14 @@ def bind_shift(mat,delta):
 
 def cylinder(m):
     from action import LEFT_CENTER
-    from mudra import hilt
+    if __package__:
+        from .mudra import hilt
+    else:
+        from mudra import hilt
     sword = getattr(m,'sword',False)
     joint = 'hand_r' if sword else 'hand_l'
     offset = hilt(m) if sword else LEFT_CENTER
-    radius = .01738 if sword else .01323
+    radius = getattr(m,'handle_radius',.01738) if sword else .01323
     lean = 0. if sword else .103
     sk = m.j['skins'][0]
     i = sk['joints'].index(m.nameid(joint))

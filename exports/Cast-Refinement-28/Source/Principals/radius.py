@@ -10,7 +10,10 @@ ROLL = (0., .18, .46, .74, .965)
 
 def elbow_weights(m):
     """Spread the inner fold without rotating the shoulder or the wrist."""
-    from proportions import ramp
+    if __package__:
+        from .proportions import ramp
+    else:
+        from proportions import ramp
     sk = m.j['skins'][0]
     names = [m.j['nodes'][i]['name'] for i in sk['joints']]
     origins = np.linalg.inv(m.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))

@@ -106,6 +106,8 @@ def human(r):
  layers(M,r,frame)
  from barber import groom
  groom(M,frame,r,xyz)
+ from court_fit import court
+ court(M,r)
  from raj import palace
  palace(M,frame,r)
  from devata import divine
@@ -117,8 +119,17 @@ def human(r):
  working_clothes(M,r,frame)
  from pilgrimage import robes
  robes(M,r)
+ if r['name'] in ('Bharata','Shatrughna','BharataRegent'):
+  from Principals.contact_light import shade
+  shade(M)
  role='RestSita' if r['sex']=='F' else ('RestVishvamitra' if base=='vishvamitra' else 'RestJanaka' if r['face'] in ('janaka','dasharatha','ravana') else 'RestLakshmana' if r['face']=='lakshmana' else 'RestRama')
  perform(M,r,role)
+ if getattr(M,'sword',False):
+  from Principals.contact import cylinder
+  cylinder(M)
+ if r['name']=='BharataRegent':
+  from Principals.anjali import press
+  press(M,(0.,1.3,2.6,3.9))
  return M
 def scale(M,r):
  for idx in M.j['scenes'][0]['nodes'][:]:

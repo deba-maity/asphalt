@@ -242,6 +242,7 @@ def palace(M,F,r):
   bronze,gold,light,gem,hide,lining=mats
   if name in ('Bharata','Shatrughna','Vibhishana','Suparshva','Matali','Indra'):
    sandals(M,M.material('Suede',tint('532615'),.048,.694))
+  if name in ('Bharata','Shatrughna'):return
   for side,s in [('l',1),('r',-1)]:
    if r['crest'] not in ['sun','war'] and name not in ['Ocean','Brahma','Tumburu']:guard(M,mats,side,True)
    g=Metalwork(M)

@@ -1,6 +1,7 @@
 """Sample skin and moving props directly from a cast study GLB.
 
-Measurements are in mm or degrees. A negative dish clearance indicates skin
+Sole heights are world millimetres, measured on skin before any sandals.
+Other measurements are rig millimetres or degrees. A negative dish clearance indicates skin
 through the idealised metal or leaf surface. Gemstones, filigree and leaf
 edges still require inspection in the viewport. No artistic scores here.
 """
@@ -24,6 +25,12 @@ class Probe:
             sampler = m.j['animations'][0]['samplers'][c['sampler']]
             self.channels[key] = (m.arr(sampler['input']).ravel(),m.arr(sampler['output']))
         self.props = {node['name']:node for node in m.j['nodes'] if 'name' in node}
+        # pose() includes the rig's translation but intentionally omits the
+        # wrapper scale for joint-local measurements. Apply that scale only
+        # to the distance above its origin when measuring ground contact.
+        wrapper = self.props.get('KnightRig',{})
+        self.scale_y = wrapper.get('scale',[1.,1.,1.])[1]
+        self.origin_y = wrapper.get('translation',[0.,0.,0.])[1]
         a = b.prim['attributes']
         joints = m.arr(a['JOINTS_0'])
         weights = m.arr(a['WEIGHTS_0'])
@@ -95,7 +102,8 @@ class Probe:
         hand = 'hand_l' if bow else 'hand_r'
         b = self.body
         orient = transform[b.names.index(hand),:,:3]
-        center = [.073,-.0365,-.005] if bow else self.props['The watch']['translation']
+        sword = self.props.get('The watch',self.props.get('Grip Sword'))
+        center = [.073,-.0365,-.005] if bow else sword['translation']
         x,y,z = (1000*((p-joints[hand])@orient-center)).T
         distance = np.hypot(x-.103*z if bow else x,y)
         for (k,side),ids in self.digits.items():
@@ -130,8 +138,9 @@ class Probe:
             result['wrist_'+side] = angle(wrist-elbow,finger-wrist)
             result['elbow_'+side] = angle(elbow-upper,wrist-elbow)
             mask = self.feet & (self.vertices[:,0]*(1 if side=='l' else -1)>0.)
-            result['sole_'+side] = 1000*p[mask,1].min()
-        if hasattr(self,'cord') or 'The watch' in self.props:
+            low = p[mask,1].min()
+            result['sole_'+side] = 1000*((low-self.origin_y)*self.scale_y+self.origin_y)
+        if hasattr(self,'cord') or 'The watch' in self.props or 'Grip Sword' in self.props:
             self.grip(p,t,result,transform,joints)
         if self.name in ('Sita','SitaForest','SitaQueen'):
             self.offering(p,t,result)

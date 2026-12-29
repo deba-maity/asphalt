@@ -1,7 +1,10 @@
 """Support a thread on the outer robe from one shoulder to the other."""
 import numpy as np
 from atelier import norm
-from proportions import ramp
+if __package__:
+    from .proportions import ramp
+else:
+    from proportions import ramp
 
 
 def fitted_path(m, p, r, clearance):
