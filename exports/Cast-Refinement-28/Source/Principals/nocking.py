@@ -36,7 +36,7 @@ def bow_hand(rig, axis, grip):
     # Rest the thumb pad against the side of the middle finger. Leave
     # room over its nail and keep the root clear of the arrow shelf.
     reach(rig,axis,grip,'thumb','l',
-          ((-7,32,-36),(-32,24,-18),(-37,20,7)))
+          ((-7,32,-19.5),(-32,24,-18),(-36.5,19,7)))
 
 
 def draw_hand(rig, axis, nock, draw, high):

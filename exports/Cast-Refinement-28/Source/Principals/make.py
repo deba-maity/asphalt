@@ -44,7 +44,7 @@ def build(title):
   hands(M)
  if name in ('Rama','Lakshmana','Sita'):
   from radius import setup
-  setup(M,praying=title=='RamaGroom')
+  setup(M,soften_web=True)
  if title=='Sita':bangles(M)
  if M.edition:adorn(M,name,frame)
  else:decorate(M,name,frame)
@@ -53,6 +53,16 @@ def build(title):
   shade(M)
  M.offset=np.array([0,-.079,0])
  record(M,name,face)
+ shape_hands=name in ('Rama','Lakshmana','Sita') and title!='RamaGroom'
+ if shape_hands:
+  from fingers import release
+  if title in ('Sita','SitaQueen','SitaForest'):
+   samples=(7.1,)
+  elif title=='Lakshmana':
+   samples=(0.,3.6,8.8)
+  else:
+   samples=(0.,4.3,7.5)
+  release(M,samples)
  if getattr(M,'sword',False) or hasattr(M,'archery'):
   from contact import cylinder
   cylinder(M)
@@ -63,6 +73,8 @@ def build(title):
  if title in ('Sita','SitaForest','SitaQueen'):
   from karatala import support
   support(M)
+ if shape_hands:
+  release(M,samples,fitted=True)
  M.j['scenes'][0].update(name=title,extras={'review':'Independent character study for Ramayana'})
  dest=models/(title+'.glb')
  tmp=dest.with_suffix('.part')

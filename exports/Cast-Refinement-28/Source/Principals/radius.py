@@ -105,9 +105,9 @@ def wrist_weights(m, praying=False):
     m.set(a['WEIGHTS_0'],w)
 
 
-def setup(m, praying=False):
+def setup(m, praying=False, soften_web=False):
     elbow_weights(m)
-    wrist_weights(m,praying)
+    wrist_weights(m,praying or soften_web)
     sk = m.j['skins'][0]
     ids = sk['joints']
     nodes = m.j['nodes']

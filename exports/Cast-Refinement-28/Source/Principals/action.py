@@ -275,19 +275,21 @@ def sentinel(rig,t):
  line=other-rig.global_pose('lowerarm_l')[0]
  orientation=mul(blend(euler(),rotation(palm,line),.62-.37*block),orientation)
  rig.orient("hand_l",mul(orientation,rig.rest['hand_l'][1]))
- grip(rig,"l",.156*steady+.632*alarm+.048*block)
+ grip(rig,"l",.156*steady+.611*alarm+.082*block)
  # Let the little finger close first. The index reaches for the scabbard.
  for k,digit in enumerate(('index','middle','ring','pinky')):
   for j,gain in enumerate((.78,1.,.66)):
    rig.turn(f'{digit}_0{j+1}_l',euler((k-1.17)*gain*(8.*alarm+3.*steady),0.,(2.-k)*1.8*alarm if j==0 else 0.))
  if block>0.:
-  for k,u in zip(['index','middle','ring','pinky'],[9.,2.,-4.,-12.5]):
+  for k,u in zip(['index','middle','ring','pinky'],[5.,1.,-2.6,-8.2]):
    rig.turn(k+'_01_l',euler(0,0,u*block))
    rig.turn(k+'_02_l',euler(max(0.,1.5-u*.633)*block,0,0))
-  for i,tip in enumerate(([-.013,.041,.031],[-.023,.066,.047],[-.028,.086,.060])):
+  # The thumb spreads from its saddle joint in the palm's own plane.
+  # A fixed world direction hyperextends the web as the wrist turns out.
+  for i,tip in enumerate(([.045,-.025,.043],[.069,-.031,.069],[.089,-.034,.091])):
    bone=f'thumb_0{i+1}_l'
    end=f'thumb_0{i+2}'+('_leaf' if i==2 else '')+'_l'
-   rig.align(bone,end,other+np.array(tip),block)
+   rig.align(bone,end,other+rotate(orientation,tip),block)
 
 def dominion(rig,t):
  # Plant the sceptre on the floor. Both the hand and the prop solve from
