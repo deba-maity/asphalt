@@ -403,8 +403,8 @@ def open_palm(rig, thumb_direction, side='l', extension=0., deviation=0.):
     return mul(quat(axis,angle),q)
 
 
-def lay_cord(M, design):
-    """Fit the thread to the torso in the bind pose and transfer skin weights.
+def strand(M,design,radius,beads=False):
+    """Fit the thread and the two malas to the torso. Transfer the skin weights.
 
     Project from the spine to the outer triangles. The upper turn runs over
     the left clavicle, then the back length returns beneath the right arm.
@@ -425,8 +425,12 @@ def lay_cord(M, design):
     fit = design.copy()
     for i,point in enumerate(design):
         x,y,z = point
-        turn = ease(y,1.421,1.516) * ease(x,.065,.115)
-        centre = np.array([turn*x,y-(y-1.442)*turn,.06*(1.-ease(y,1.25,1.469))])
+        if beads:
+            # Cast up through the curved shoulder instead of diagonally into the neck.
+            centre = np.array([x,min(y,1.443),-.011])
+        else:
+            turn = ease(y,1.421,1.516)*ease(x,.065,.115)
+            centre = np.array([turn*x,y-(y-1.442)*turn,.06*(1.-ease(y,1.25,1.469))])
         axis = norm(point-centre)
         rel = mid-centre
         along = rel@axis
@@ -446,11 +450,17 @@ def lay_cord(M, design):
         ring = f[near[pick]]
         fac = np.maximum(0.,[1.-u[pick]-r[pick],u[pick],r[pick]])
         np.add.at(influences[i],joints[ring],weights[ring]*fac[:,None])
-        fit[i] = centre+axis*(d[pick]+.0062)
+        normal = norm(np.cross(v[near[pick]],w[near[pick]]))
+        gap = radius/max(.73,abs(np.dot(normal,axis)))
+        fit[i] = centre+axis*(d[pick]+gap)
     # Smooth the yarn across grooves and avoid following the sternum cleft.
-    for _ in range(16):
+    for _ in range(8):
         fit = .5*fit+.25*(np.roll(fit,1,axis=0)+np.roll(fit,-1,axis=0))
         influences = .5*influences+.25*(np.roll(influences,1,axis=0)+np.roll(influences,-1,axis=0))
+    return fit,influences
+
+
+def thread_weights(fit,influences):
     ids = np.argsort(-influences,axis=1)[:,:4].astype('<u2')
     blend = np.take_along_axis(influences,ids,axis=1)
     blend /= blend.sum(axis=1,keepdims=True)
@@ -461,17 +471,30 @@ def lay_cord(M, design):
             for group in np.array_split(vertices,max(1,len(vertices)//256))
         ])
         return ids[station],blend[station]
-    return np.r_[fit,fit[:1]],bind
+    return bind
 
 
-def nail_beds(M):
+def lay_cord(M,design):
+    fit,weights = strand(M,design,.0071)
+    # At the turn, lift the inner yarn on to the changing deltoid slope.
+    x,y,z = fit.T.copy()
+    raised = ease(x,.091,.118)*ease(y,1.473,1.526)*ease(z,-.021,.039)*ease(z,.128,.071)
+    fit[:,1] += .0045*raised
+    fit[:,2] += .0029*raised
+    return np.r_[fit,fit[:1]],thread_weights(fit,weights)
+
+
+def nail_beds(M,feet=False):
     """Lay the nail bed on the distal phalanx, sharing the surface weights."""
     from vayu import joints
     body = M.j['meshes'][0]['primitives'][0]
     attrs = body['attributes']
     p = M.arr(attrs['POSITION'])
     f = M.arr(body['indices']).reshape(-1,3)
-    f = f[(abs(p[f,0])>.739).all(1)]
+    outer = abs(p[:,0])>.739
+    if feet:
+        outer |= (p[:,1]<.113)&(p[:,2]>.109)
+    f = f[outer[f].all(1)]
     sk = M.j['skins'][0]
     names = {M.j['nodes'][j]['name']:i for i,j in enumerate(sk['joints'])}
     bind = np.linalg.inv(M.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))
@@ -483,7 +506,7 @@ def nail_beds(M):
     grid = np.arange(cols*rows).reshape(rows,cols)[:-1,:-1].ravel()
     tris = (grid[:,None]+[0,1,cols,1,cols+1,cols]).reshape(-1,3)
     u,v = [t.ravel() for t in np.meshgrid(np.linspace(-1.,1.,cols),np.linspace(0.,1.,rows))]
-    for sign,side in ((1,'l'),(-1,'r')):
+    def plates(side):
         for name,half in [('thumb',.00715),('index',.00605),('middle',.00613),('ring',.00593),('pinky',.00492)]:
             is_thumb = name=='thumb'
             root = bind[names[name+'_03_'+side],:3,3]
@@ -497,8 +520,18 @@ def nail_beds(M):
             taper = {'index':.74,'middle':.91,'ring':.84,'pinky':.77,'thumb':.93}[name]
             width = taper*half*u*(.75+.23*np.sin(v*np.pi)**.6)
             run = length*(.35+.51*v+.089*u*u*(1.-1.51*v)+.028*u*(1.-v))
+            yield root,axis,across,up,run,width,(root+end)*.5
+        if feet:
+            from vanara_feet import plates as toes
+            for root,half,length in toes(1. if side=='l' else -1.):
+                width = half*u*(.624+.376*np.sin(v*np.pi)**.52)
+                run = length*(v+u*u*(.14-.263*v))
+                yield root,np.array([0.,0.,1.]),np.array([1.,0.,0.]),np.array([0.,1.,0.]),run,width,root
+
+    for side in ('l','r'):
+        for number,(root,axis,across,up,run,width,centre) in enumerate(plates(side)):
             xy = np.column_stack((run,width))
-            near = (np.linalg.norm(p-(root+end)*.5,axis=1)<.031)
+            near = (np.linalg.norm(p-centre,axis=1)<.031)
             faces = f[near[f].all(1)]
             local = (p-root)@np.array([axis,across,up]).T
             a,b,c = local[faces].transpose(1,0,2)
@@ -515,7 +548,7 @@ def nail_beds(M):
             free = h[index,pick]
             hit = np.isfinite(free)
             if hit.mean()<.88:
-                raise ValueError('Incomplete nail bed',name,side,hit.mean())
+                raise ValueError('Incomplete nail bed',number,side,hit.mean())
             relief = .00007+.00037*(1.-u*u)*np.sin(v*np.pi)**.72
             vertex = (root + run[:,None]*axis + width[:,None]*across +
                       (np.where(hit,free,0.)+relief)[:,None]*up)

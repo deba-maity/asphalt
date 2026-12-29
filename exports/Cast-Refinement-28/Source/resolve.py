@@ -44,6 +44,8 @@ def performance(M):
   setkey('LookLeft',drift)
   setkey('LookRight',-drift)
   setkey('Blink',blink)
+  setkey('eyeBlinkLeft',.091*blink)
+  setkey('eyeBlinkRight',.063*blink)
   out[-1]=out[0]
   sampler['input']=M.put(t)
   sampler['output']=M.put(out.ravel())

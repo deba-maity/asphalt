@@ -4,16 +4,18 @@ The models and captures here belong to the isolated review studio. The three sco
 
 ## Hanuman
 
-The requested correction was the width and shape of the shoulders. The clavicles now sit closer to the chest, the deltoids taper into the upper arms and the waist has more width and depth. Both armbands and both cuffs follow measured cross sections of the arms. The left hand opens on a curved reach over the beads. The other hand closes around the leather on the gada. The sacred thread inherits the skin weights of the surface it crosses. The two strokes of the tilak follow the moving forehead.
+The clavicles and the chest turn together. The deltoids now taper more gradually into the upper arms. The waist and flanks have more width and depth. The pectorals, inner elbow and wrists use extra twist and fold controls. The open fingers settle over two individually fitted bead strings on the chest. The thumb on the other hand closes around the leather grip of the gada. Nails follow the skin on both hands and feet. The stole lifts and curls in the wind, the lower silk closes over the legs and each ankle ring follows a measured calf section.
 
-I inspected the original angles at 2560 × 1440 in Godot, plus front, profile, rear, hand, blink and mid-reach views. My ratings are **9.2, 9.3 and 9.2**. The fingers now spread and settle individually. Both hands use the skin material and projected UVs for the nails. The inner arm has smoother weights and normals at full flexion. The elbow crease remains a little angular and the hair and lower cloth still look stylized.
+My review of the three original Godot angles at 2560 x 1440 is **9.5, 9.5 and 9.5**. I also inspected nine frames through the motion, six additional torso angles, four face and blink views and six details around the hands, elbow and back. I would show the second frame first. There is still a shallow crease at full elbow flexion and the mane has a stylized edge.
 
-- In the 2.517-second pose the shoulder span measured 650.5 mm and the waist 362.6 mm on the deformed skin in the chest frame. The ratio is 1.79. Wrist deflection measured 21.2° on the right and 21.6° on the left.
-- Across 81 samples of the 5.2-second loop the smallest estimated hand clearance from the chest was 9.55 mm. I found no inverted triangles in the sampled elbow region when comparing face directions with weighted vertex normals. Both blinks closed in the rendered views.
-- The closest measured skin on the gripping hand was 21.8 mm from the axis of the 18 mm radius shaft. At five samples of the hold, the fingers on the chest came within roughly 0.4–2 mm of the beads and the closest distance between the two arm ornaments was 2.16 mm. These estimates sample mesh vertices and cannot exclude contact elsewhere.
-- With the studio world transform applied, the lowest points under the heels and forefeet rounded to floor height in the rest and held poses. Khronos validation returned zero errors and zero warnings.
+Second review, 14:04 IST. I scored the set **9.35, 9.4 and 9.4**. The shoulder holds its shape well even in the original pose. The earring looks detached at some angles, and the lower cheek, elbow and free thumb need a closer pass before sign-off.
 
-Rebuild using the studio workflow with the Hanuman role. For the measurements run `Source/posecheck.py Hanuman 0 1.1 2.517 4.81` and call `motioncheck.report('Hanuman', 81)` from the Source directory.
+- At 2.517 seconds the deformed shoulder span and waist measure 633.2 mm and 362.6 mm in the chest frame, or 1.75 to 1. Wrist deflection is 21.2 degrees on the right and 21.4 degrees on the left.
+- Across 81 samples over 5.2 seconds I found no arm or finger triangles opposing the weighted surface normals. The deformed skin loop closes to within 0.001 mm and both feet stay within 0.13 mm of the floor in world coordinates.
+- The closest sampled grip skin stays 22.7 mm from the axis of the 18 mm shaft through five phases of the loop. The open fingers come within 0.27 mm of the chest ornaments during the hold. The nearest measured gap between the left bracer and armlet is 7.48 mm. These samples cannot rule out intersection between vertices or frames.
+- The stole and its trim use 81 keys, with maximum displacement of 45 mm and maximum sampled local stretch of 2.1%. The final GLB passed Khronos validation with zero errors and zero warnings.
+
+For the measurements use `Source/posecheck.py Hanuman 0 1.1 2.517 4.81` and `motioncheck.report('Hanuman', 81)` from the Source directory.
 
 ## Vali, Sugriva and Angada
 

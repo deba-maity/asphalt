@@ -122,6 +122,8 @@ def anatomy(M,strength=1.):
  if getattr(M,'is_vayu',False):
   from pavana import musculature,plant_soles
   q=plant_soles(musculature(q))
+  from pavanputra import shape
+  shape(q,tri,tone)
  elif fit_amount:
   from pavana import musculature,plant_soles
   from tailcoat import lower
@@ -153,6 +155,9 @@ def anatomy(M,strength=1.):
  if detailed:
   from pavana import hand_surface
   hand_surface(M,pr)
+ if getattr(M,'is_vayu',False):
+  from pavanputra import bind
+  bind(M,pr)
  return pr,q
 
 def tail(M,part):
@@ -207,10 +212,11 @@ def portrait(M,r):
  for ii,pr in enumerate(mesh['primitives']):
   at=pr['attributes']
   q=M.arr(at['POSITION'])
-  new=simian(q)
+  from pavanputra import expression
+  new=expression(q)
   for pose in pr['targets']:
    src=pose['POSITION']
-   M.set(src,simian(q+M.arr(src))-new)
+   M.set(src,expression(q+M.arr(src))-new)
   faces=M.arr(pr['indices']).reshape(-1,3)
   M.set(at['POSITION'],new)
   if not ii:
@@ -263,13 +269,17 @@ def crown(M,frame,Q):
   g.oval(ruby,[s*.091,.0011,.018],[.00381,.0063,.00381],14,9)
  # Raised filigree with a sunburst and a three-leaf crest.
  def rim(t,level=.0,bloat=0.):
+  # The front band rests above the temples. Its narrowed ends disappear
+  # beneath the back comb before the last of the swept locks.
+  turn=abs((t+pi)%(2.*pi)-pi)
+  bloat+=.0121*ramp(turn,.997,1.652)-.024*ramp(turn,1.962,2.179)
   return np.array([(.099+bloat)*sin(t),.126+level+.020*cos(t)-.015*abs(sin(t)),.003+(.131+bloat)*cos(t)])
  for h,rad,tint1 in [(0.,.0053,sun),(.008,.008,old),(.019,.009,gold),(.027,.0037,sun)]:
   g.wire(tint1,[rim(t,h)for t in np.linspace(0,2*pi,99)],rad,10)
  for i in range(65):
   t=2*pi*i/65.
   g.oval(pearl if i%2 else sun,rim(t,.006,.008),.00227,7,5)
- for i in range(-12,13):
+ for i in range(-10,11):
   t=i*.185
   h=.018+.035*max(0.,cos(t))**3
   g.oval(gold,rim(t,.022,.002),[.011,.012,.009])
@@ -308,15 +318,26 @@ def wind(r):
  portrait(M,r)
  costume(M,q)
  from maruti import vestments
- vestments(M,r,q)
- from pavana import nail_beds
- nail_beds(M)
+ trims=vestments(M,r,q)
  perform(M,dict(r,mood=.15),'RestRama',sample_count=81)
+ from vanara_feet import settle
+ settle(M,skin)
+ from maruti import anklets
+ anklets(M,skin,trims)
+ from pavana import nail_beds
+ nail_beds(M,feet=True)
+ from ankle_silk import hem
+ hem(M,cloth)
  from resolve import performance
  performance(M)
  tail_pose(M)
  from pavana import fit_joint_normals
+ from pavanputra import relax,breeze,elbow,webs
+ breeze(M)
+ relax(M,skin)
+ elbow(M,skin)
  fit_joint_normals(M,skin)
+ webs(M,skin)
  return M
 
 def costume(M,Q,who="Hanuman",muscle=1.):
@@ -349,7 +370,10 @@ def costume(M,Q,who="Hanuman",muscle=1.):
     bone='upperarm_'+side;offset=.245;length=.058;center=.389;rh=.094;rz=.115
    else:
     bone='lowerarm_'+side;offset=.515;length=.107;center=.639;rh=.055;rz=.064
-   if who!='Hanuman':
+   if who=='Hanuman':
+    center += -.0201 if shoulder else .003
+    length *= .871 if shoulder else .887
+   else:
     rh*=.72+.283*muscle
     rz*=.735+.265*muscle
     length*=.60 if who=='Angada' else .878
@@ -384,11 +408,17 @@ def costume(M,Q,who="Hanuman",muscle=1.):
     g.wire(sun if i%2 else gold,[coord(a,h,.006)for a,h in zip(angles,[.0,.68,.0,-.68,.0])],.0029,6)
     g.oval(gold if i%2 else ruby,coord(t+.196,0.,.008),.0075,8,5)
    if shoulder:
-    jewel(g,coord(pi/2-(.156 if who=='Hanuman' or fitted else 0.),.0,.009),.036*(.69+.31*muscle if fitted else 1.),jade)
+    if who=='Hanuman':
+     from pavanputra import torque
+     torque(g,coord,jewel,jade)
+    else:
+     jewel(g,coord(pi/2-(.156 if fitted else 0.),.0,.009),.036*(.69+.31*muscle if fitted else 1.),jade)
     if who=='Hanuman' or fitted:
      for h in [-1.,1.]:
       for gap in np.arange(-.002,-.017,-.004):
        g.wire(old,ring(h,gap),.00344,9)
+   if not shoulder and hasattr(M,'wrist_roll'):
+    bone='Forearm3_'+side
    g.finish(M.attach(bone),'Sun torque '+side if shoulder else 'Wrists '+side)
  # A deep gold belt over the folded crimson kachcha.
  g=Metalwork(M)
@@ -422,6 +452,7 @@ def costume(M,Q,who="Hanuman",muscle=1.):
    for p in trail[::2]:g.oval(sun,p,.00545,6,4)
  # Pleated front fall and small woven sun motifs below the girdle.
  silk=(M.material('Royal sash',tint(shade),.056,.592) if fitted
+       else M.material('Pomegranate',tint('d53c1e'),.077,.53,fit/'silk-sun.webp') if who=='Hanuman'
        else M.material('Pomegranate',tint('ae2416'),.086,.566))
  def flap(u,v):
   if fitted:
@@ -436,7 +467,7 @@ def costume(M,Q,who="Hanuman",muscle=1.):
    g.grid(silk,grid,norm(np.cross(np.gradient(grid,axis=0),np.gradient(grid,axis=1))))
   if i in [1,2]:
    for s in [-1.,1.]:
-    g.wire(sun if i==1 else gold,[flap(s*(1.-.108*(i-1)),x) for x in np.linspace(.02,.978,34)],.0025 if i==1 else .0036)
+    g.wire(sun if i==1 else gold,[flap(s*(1.-.108*(i-1)),x) for x in np.linspace(.02,1. if who=='Hanuman' else .978,34)],.0025 if i==1 else .0036)
   if i>=3:g.wire(gold if i==3 else sun,[flap(x,1.-.071*(i-3))for x in np.linspace(-1.,1.,42)],.0051 if i==3 else .0029)
  for i in range(5):
   place=np.asarray(flap(0.,.203+.152*i))
@@ -444,7 +475,9 @@ def costume(M,Q,who="Hanuman",muscle=1.):
    angle=pi*.25*j
    g.oval(gold,place+[.012*sin(angle),.012*cos(angle),.0],.003,7,4)
   g.oval(sun,place,.005,7,4)
- g.finish(M.attach('pelvis'),'Golden cincture')
+ girdle=g.finish(M.attach('pelvis'),'Golden cincture')
  if who!='Hanuman':return
+ from ankle_silk import panel
+ panel(M,girdle,silk)
  from plume import chain
  chain(M,jewel)

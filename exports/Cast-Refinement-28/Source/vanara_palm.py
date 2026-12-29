@@ -43,3 +43,20 @@ def folds(M,body,side,steps):
     w[ids] = (top/top.sum(1,keepdims=True))[weld.ravel()]
     M.set(a['JOINTS_0'],j)
     M.set(a['WEIGHTS_0'],w)
+
+
+def opposition(M,body,steps):
+    """Distribute thumb opposition across the thenar and first web crease."""
+    from vanara_pectoral import _field
+    a = body['attributes']
+    p,j,w = [M.arr(a[tag]) for tag in ('POSITION','JOINTS_0','WEIGHTS_0')]
+    tri = M.arr(body['indices']).reshape(-1,3)
+    x,y,z = p.T
+    field = ease(abs(x),.746,.778)*ease(abs(x),.831,.798)
+    field *= ease(y,1.384,1.411)*ease(y,1.462,1.443)*ease(z,.004,.021)
+    group = tri[(field[tri]>.0).any(1)]
+    ids,_,_,diffuse,write = _field(M,p,j,w,group)
+    diffuse(field[ids],steps)
+    write()
+    M.set(a['JOINTS_0'],j)
+    M.set(a['WEIGHTS_0'],w)

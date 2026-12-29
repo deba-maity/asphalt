@@ -14,9 +14,23 @@ def locks(M,F,Q,spec=None):
  g=Metalwork(M)
  foundation=M.material('Mane underlayer',tint('180e0c'),.012,.852)
  g.oval(foundation,[0,.108,-.04],[.089,.108,.111],38,27)
- g.oval(foundation,[0,.048,-.085],[.081,.117,.087],40,24)
+ g.oval(foundation,[0,.073,-.061],[.079,.094,.095],40,24)
  g.oval(foundation,[0,.18,-.083],[.074,.066,.075],31,21)
  g.finish(F,'Black hair')
+ def sweep(keys,width,n,steps,shade):
+  # The neck turns much further than the collar. Comb the underside over
+  # both arcs of the beads and free the ends below the shoulder blades.
+  keys=np.array(keys,float)
+  x,y,z=keys.T
+  weight=ease((107.-y)/133.)
+  fall=ease((46.-y)/132.)
+  curl=ease((-121.-y)/91.)
+  x*=1.-(.246+.162*(1.-curl)*ease((-x-18.)/64.))*weight
+  inner=-116.-136.*fall+29.*curl
+  inner-=ease((-x+9.)/61.)*(21.-9.*curl)
+  inner+=23.*(x/113.)**2
+  z+=weight*(inner+.232*(z+154.)-z)
+  hair.lock(keys,width,n,steps,shade)
  for i in range(-22,23):
   u=i/22;v=abs(u)
   h=140.-24.*v+2.3*sin(4.1*i)
@@ -34,7 +48,7 @@ def locks(M,F,Q,spec=None):
    k=j/27.;h=-89-65*cos(4.7*k)-rng.uniform(39,116)
    d=24.+66*k
    curve=rng.uniform(-21,13)
-   hair.lock(path((d-29.,179,-28-44*k),(d,118.,-146.+136*k),(d+16.,61.,-154+130*k),
+   sweep(path((d-29.,179,-28-44*k),(d,118.,-146.+136*k),(d+16.,61.,-154+130*k),
       (d+27.+curve,6,-149+91*k),(d+19.,h*.347,-168.+79*k+curve),(d+44.,h*.611,-198.+65*k),
       (d+37.,h*.844,-201+52*k),(d+21.+curve,h,-192+17*k)),
      [7,13,16,15,11,10,6,.22],4,41,(j%5)//2)
@@ -92,13 +106,76 @@ def locks(M,F,Q,spec=None):
   wide=abs(u)
   shift=rng.uniform(-12.,12.)
   drop=rng.uniform(39.,119.)
-  hair.lock([[u*52,237.-33.*wide,-75.],[u*63,243.-41.*wide,-111.+wide*29.],
+  sweep([[u*52,237.-33.*wide,-75.],[u*63,243.-41.*wide,-111.+wide*29.],
              [u*79,208.-56.*wide,-150.+wide**2*54.],
              [u*98,155.-39.*wide,-174.+wide**2*90.],
              [u*103,79.-9.*wide,-179.+wide**2*107.],
              [u*117+shift,16.,-188.+wide**2*98.],
              [u*122+shift*1.2,-drop,-194.+wide**2*65.]],
             [2.1,8.8,10.3,12.2,11.4,8.9,.051],3,34,(i%6)//3)
+ # Looser locks follow the crest towards the nape, with a varying part.
+ for s in (-1.,1.):
+  for i in range(22):
+   v=(i+rng.uniform(-.4,.4))/22.
+   lift=12.*sin(i*.736)
+   curl_z=-51.+36.*v
+   line=np.array([[35.+29.*v,197.-33.*v,9.],
+                  [75.+8.*v,181.-35.*v,curl_z+43.],
+                  [89.+7.*v,156.-42.*v,curl_z],
+                  [87.+12.*v,135.-61.*v,curl_z-52.+lift],
+                  [74.+24.*v,84.-64.*v,curl_z-92.],
+                  [59.+27.*v,14.-67.*v,curl_z-114.],
+                  [63.+28.*v,-93.-57.*v,curl_z-122.]])
+   sweep(line*[s,1.,1.],[1.4,3.8,5.8,5.5,4.1,2.3,.09],2,27,(i%5)//2)
+  # Cover the temple above the rear band. Broader locks here turn into
+  # the existing crest without a vertical break in the hair flow.
+  for j in range(15):
+   v=j/14.
+   sweep(np.array([[67.+19.*v,167.-21.*v,38.-21.*v],
+                   [70.+21.*v,189.-47.*v,13.-22.*v],
+                   [74.+22.*v,202.-63.*v,-28.-27.*v],
+                   [74.+24.*v,202.-81.*v,-71.-26.*v],
+                   [69.+31.*v,166.-92.*v,-116.-8.*v],
+                   [66.+39.*v,97.-67.*v,-151.+21.*v],
+                   [50.+37.*v,27.-68.*v,-178.+42.*v],
+                   [37.+35.*v,-72.-45.*v,-174.+37.*v]])*[s,1.,1.],
+         [1.,5.1,7.3,8.2,8.7,6.6,4.,.095],3,29,(j%5)//2)
+ for j in range(36):
+  v=rng.uniform(-1.,1.)
+  s=np.sign(v)
+  a=abs(v)
+  width=rng.uniform(1.2,3.6)
+  sweep([[v*77.,218.-31.*a,-14.],
+         [v*73.,251.-52.*a,-54.],
+         [v*78.,250.-48.*a,-104.],
+         [v*92.,209.-58.*a,-157.+62.*v*v],
+         [v*88.+s*7.,153.-57.*a,-177.+64.*v*v],
+         [v*116.,73.-48.*a,-213.+67.*v*v],
+         [v*121.,-11.,-235.+58.*v*v],
+         [v*113.+s*9.,-97.,-218.+52.*v*v],
+         [v*104.+s*15.,rng.uniform(-211.,-119.),-251.+46.*v*v]],
+        [.97,width,width*1.24,width*1.61,width*1.53,width*1.33,width,.67,.055],1,39,(j%7)//2)
+ # Shorter combed tresses on both sides of the earring studs.
+ for d in (-1.,1.):
+  for j in range(9):
+   v=j*.125
+   hair.lock(np.array([[76.,164.,31.-53.*v],[88.+v*5.,126.,27.-51.*v],
+                       [96.+v*6.,98.,21.-37.*v],[98.+v*7.,81.,11.-37.*v],
+                       [93.+v*8.,56.,8.-34.*v],[90.+v*9.,45.,-23.-33.*v]])*[d,1.,1.],
+             [1.6,4.,5.5,4.8,3.1,.067],2,25,j%3)
+ # Taper the cheek ruff into finer strands under the jaw.
+ for side in (-1.,1.):
+  for j in range(123):
+   u=rng.uniform(.0,1.)
+   ax=side*(25.+29.*u+rng.normal(.0,2.))
+   ay=-14.+24.*u+rng.normal(.0,4.1)
+   az=depth(ax,ay)
+   if az<38.:continue
+   curl=side*rng.uniform(2.,5.)
+   length=rng.uniform(3.,9.)*(.51+1.15*u)
+   hair.lock([[ax,ay,az-3.2],[ax+.21*curl,ay-.28*length,az+.53],
+              [ax+.71*curl,ay-.72*length,az+1.32],[ax+curl,ay-length,az-.93]],
+             [.12,.24,.17,.009],0,9,j%4,4)
  hair.finish(F)
 def vestments(M,r,Q):
  # The trailing shoulder cloth is doubled, with woven bands visible on both sides.
@@ -142,6 +219,14 @@ def vestments(M,r,Q):
    pt[1]+=.0105*np.exp(-((i-31.)/4.7)**4)
    pt[2]-=.024*np.exp(-((i-39.)/4.)**2)*ease((x+.681)/1.043)
    pt[2]-=.005*np.exp(-((i-38.)/2.6)**2-((x+.62)/.31)**2)
+   # Run the rear selvedge past the outer mala before opening the train.
+   turn=ease((i-31.)/7.)*(1.-ease((i-40.)/5.))
+   pt[0]-=.057*turn*inner
+   pt[2]-=.0083*turn
+   fold=np.exp(-((i-40.)/3.3)**2)*outside
+   pt[1]-=.028*fold
+   pt[2]-=.019*fold
+   pt[2]+=(.0161+.0093*ease(i/4.))*inner*(1.-ease((i-6.)/6.))
    return pt
   surface=np.array([[fabric(i,x) for x in np.linspace(-1,1,36)]for i in range(len(U))])
   open_sheet(g,silk,surface)
@@ -157,11 +242,17 @@ def vestments(M,r,Q):
  for pr in M.j['meshes'][M.j['nodes'][anchor]['mesh']]['primitives']:
   if pr['material']==silk:
    pr['attributes']['TEXCOORD_0']=M.put(np.array([[v,u]for u in U for v in np.linspace(0,1,36)]))
- # Chain around both ankles.
- for side,s in [('l',1.),('r',-1.)]:
+ return mats
+
+
+def anklets(M,skin,trims):
+ from vanara_feet import anklet
+ old,gold,light,stone,strap,thread=trims
+ for side in ('l','r'):
+  station=anklet(M,skin,side)
   g=Metalwork(M)
   for j in range(4):
-   def ring(t):return [(.049-j*.0021)*sin(t)+s*.006,-.313-j*.013,-.045+.056*cos(t)]
+   def ring(t):return station(j,t)
    g.wire(gold if j%2 else old,[ring(t) for t in np.linspace(0,2*pi,39)],.0054 if j%2 else .0075)
    if j==3:
     for i,t in enumerate(np.linspace(-1.64,1.64,13)):
@@ -192,7 +283,7 @@ def poise(rig,t):
  weight=ease((lift-.462)/.431)
  origin,rot=rig.global_pose('spine_03')
  offset=mul(rot,inverse(rig.rest['spine_03'][1]))
- wrist=np.array([.193,1.317,.2305])
+ wrist=np.array([.193,1.317,.2292])
  seat=origin+rotate(offset,wrist-rig.rest['spine_03'][0])
  p=p*(1.-weight)+seat*weight
  # A curved path clears both bead strings between the keyed poses.
@@ -210,7 +301,7 @@ def poise(rig,t):
  # under the lower strand a fraction later, beside the jade pendant.
  for key,d,turn,knuckle,mid,tip,delay in [
     ('index',-.61,5.3,-.5,15.,9.,.0), ('middle',-.2,1.05,.9,14.5,10.,.014),
-    ('ring',.5,-2.3,4.2,16.,14.9,.033), ('pinky',1.,-7.1,3.9,15.,11.,.061)]:
+    ('ring',.5,-2.3,5.17,16.,14.9,.033), ('pinky',1.,-7.1,3.9,15.,11.,.061)]:
   fold=ease((lift-.54-delay)/.312)
   rig.turn(key+'_01_l',euler(d*(1.157+4.9*(1.-lift))+knuckle*fold,-lift*d*3.78,turn*weight))
   rig.turn(key+'_02_l',euler(5.7*d*(1.-lift)+fold*mid,0.,0.))
@@ -218,6 +309,8 @@ def poise(rig,t):
  rig.turn('thumb_01_l',euler(9.8*lift,13.2*lift,5.2*lift))
  rig.turn('thumb_02_l',euler(-3.3*lift,6.1*lift,-.413*lift))
  center=rig.global_pose('hand_l')[0]
- for k,goal in enumerate([[.051,-.021,.051],[.079,-.026,.07],[.105,-.031,.079]]):
+ for k,goal in enumerate([[.051,-.017,.051],[.079,-.022,.07],[.105,-.026,.079]]):
   rig.align('thumb_0'+str(k+1)+'_l','thumb_0'+str(k+2)+('_leaf' if k==2 else '')+'_l',center+rotate(angle,goal),weight)
+ from pavanputra import reach
+ reach(rig,lift)
  elbow_folds(rig)
