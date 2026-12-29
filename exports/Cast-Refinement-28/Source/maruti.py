@@ -141,6 +141,7 @@ def vestments(M,r,Q):
    # lower pleats on top of the cloth at the deepest point of the gather.
    pt[1]+=.0105*np.exp(-((i-31.)/4.7)**4)
    pt[2]-=.024*np.exp(-((i-39.)/4.)**2)*ease((x+.681)/1.043)
+   pt[2]-=.005*np.exp(-((i-38.)/2.6)**2-((x+.62)/.31)**2)
    return pt
   surface=np.array([[fabric(i,x) for x in np.linspace(-1,1,36)]for i in range(len(U))])
   open_sheet(g,silk,surface)
@@ -205,9 +206,15 @@ def poise(rig,t):
  rig.orient('hand_l',q)
  grip(rig,'l',(.461-.381*lift)*(1.-.84*weight))
  # Relax the thumb out of the armpit and fan the fingertips across the heart.
- for key,d in zip(['index','middle','ring','pinky'],[-.61,-.2,.5,1.]):
-  rig.turn(key+'_01_l',euler(d*(1.157+4.9*(1.-lift)),-lift*d*3.78,0.))
-  rig.turn(key+'_02_l',euler(5.7*d*(1.-lift),0.,0.))
+ # The first two fingers find the higher loop. The little finger reaches
+ # under the lower strand a fraction later, beside the jade pendant.
+ for key,d,turn,knuckle,mid,tip,delay in [
+    ('index',-.61,5.3,-.5,15.,9.,.0), ('middle',-.2,1.05,.9,14.5,10.,.014),
+    ('ring',.5,-2.3,4.2,16.,14.9,.033), ('pinky',1.,-7.1,3.9,15.,11.,.061)]:
+  fold=ease((lift-.54-delay)/.312)
+  rig.turn(key+'_01_l',euler(d*(1.157+4.9*(1.-lift))+knuckle*fold,-lift*d*3.78,turn*weight))
+  rig.turn(key+'_02_l',euler(5.7*d*(1.-lift)+fold*mid,0.,0.))
+  rig.turn(key+'_03_l',euler(fold*tip,0.,0.))
  rig.turn('thumb_01_l',euler(9.8*lift,13.2*lift,5.2*lift))
  rig.turn('thumb_02_l',euler(-3.3*lift,6.1*lift,-.413*lift))
  center=rig.global_pose('hand_l')[0]

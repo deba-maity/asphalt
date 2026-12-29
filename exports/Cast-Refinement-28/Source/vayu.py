@@ -133,8 +133,9 @@ def anatomy(M,strength=1.):
  from myology import olecranon
  olecranon(M,pr)
  if getattr(M,'is_vayu',False):
-  from pavana import shoulder_weights
+  from pavana import shoulder_weights,elbow_surface
   shoulder_weights(M,pr)
+  elbow_surface(M,pr)
  from kushti import hands
  hands(M,pr,.107+.142*strength)
  if getattr(M,'is_vayu',False):
@@ -302,6 +303,8 @@ def wind(r):
  from resolve import performance
  performance(M)
  tail_pose(M)
+ from pavana import fit_joint_normals
+ fit_joint_normals(M,skin)
  return M
 
 def costume(M,Q,who="Hanuman",muscle=1.):
@@ -345,7 +348,7 @@ def costume(M,Q,who="Hanuman",muscle=1.):
     coord=armband(Q,d,shoulder,center-offset,length*.5)
    else:
     from pavana import arm_section
-    coord=arm_section(M,d,shoulder,center-offset+(.004 if shoulder else -.0008),length*(.381 if shoulder else .426))
+    coord=arm_section(M,d,shoulder,center-offset+(-.0015 if shoulder else .0004),length*(.381 if shoulder else .411))
    ring=lambda h,b=0.:[coord(t,h,b)for t in np.linspace(0,2*pi,48)]
    if who=='Hanuman' and not shoulder:
     for h in [-1.,1.]:
@@ -363,7 +366,7 @@ def costume(M,Q,who="Hanuman",muscle=1.):
     g.wire(sun if i%2 else gold,[coord(a,h,.006)for a,h in zip(angles,[.0,.68,.0,-.68,.0])],.0029,6)
     g.oval(gold if i%2 else ruby,coord(t+.196,0.,.008),.0075,8,5)
    if shoulder:
-    jewel(g,coord(pi/2,.0,.009),.036,jade)
+    jewel(g,coord(pi/2-(.156 if who=='Hanuman' else 0.),.0,.009),.036,jade)
     if who=='Hanuman':
      for h in [-1.,1.]:
       for gap in np.arange(-.002,-.017,-.004):

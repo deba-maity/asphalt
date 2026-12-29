@@ -55,8 +55,10 @@ def musculature(q, strength=1.):
     d[:, 2] += 3.7 * flexors * bell(v, 13, 23) * front
     d[:, 2] -= 16.1 * bell(u, 511, 22) * bell(v, 17, 51) * rear
     d[:, 2] += (6.3 * bell(u, 469, 27) + 10.7 * bell(u, 554, 28)) * rear * bell(v, 9, 64)
-    d[:, 1] -= 4.6 * bell(u, 485, 22) * ease(v, 7, 51)
-    d[:, 1] += 2.7 * bell(u, 520, 19) * ease(v, 12, 55)
+    d[:, 1] -= 7.3 * bell(u, 467, 31) * ease(v, 7, 51)
+    d[:, 1] += 3.8 * bell(u, 505, 22) * ease(v, 12, 55)
+    d[:, 2] += 3.6 * bell(u, 466, 34) * rear
+    d[:, 2] += 4.1 * bell(u, 546, 26) * rear * bell(v,-15.,27.)
     # The broad cap narrows into the deltoid tuberosity between the two
     # heads of the upper arm. Keep this plane continuous into the chest.
     crease = bell(u, 306.+.45*v, 31.) * bell(v, -7., 72.)
@@ -101,7 +103,7 @@ def muscle_tone(q):
     groove = bell(u,371.+.22*v,49.)*bell(w,37.,14.)
     septum = bell(u,438.,42.)*bell(w,2.+.31*(u-421.),17.)
     insertion = bell(u,309.+.45*v,16.)*bell(v,5.,72.)*front
-    shadow = arm * (.16*pit + .08*flex + .087*insertion + top*(.08*groove+.095*septum))
+    shadow = arm * (.16*pit + .146*flex + .087*insertion + top*(.08*groove+.095*septum))
     highlight = arm * (.041*bell(u,324.+.37*v,52.)*bell(w,45.,33.)*top
                        + .038*bell(u,428.,39.)*bell(v,23.,24.)*front)
     warm = .16*arm*elbow
@@ -178,7 +180,8 @@ def hand_surface(M, pr):
     u,v = np.unique(np.concatenate((links,links[:,::-1])),axis=0).T
     degree = np.maximum(1.,np.bincount(u,minlength=len(pos)))
     extent = ease(np.abs(pos[:,0]),.688,.744)
-    for rate in (.58,.54,.46,-.27,.29):
+    palm = 1.-ease(abs(pos[:,0]),.795,.836)
+    for rate in [.55,.54,.45,-.27,.27] + [palm*f for f in (.54,.46,.52,.49,.43,.38,.32,.29)]:
         average = np.stack([np.bincount(u,weights=c[v],minlength=len(pos)) for c in pos.T],1)/degree[:,None]
         pos += (rate*extent)[:,None]*(average-pos)
     x,y,z = (pos*1000.).T
@@ -190,19 +193,28 @@ def hand_surface(M, pr):
                                        (819,852,879,-28,-.01),(808,838,863,-48,-.044)]:
         lateral = z-depth-slant*(x-root)
         tendon = lateral+(depth+10.)*.0034*np.maximum(0.,root-x)
-        cable = bell(tendon,0.,4.3) * bell(x,764,51) * dorsal
+        cable = bell(tendon,0.,5.1) * bell(x,774,51) * dorsal
         head = bell(lateral,0.,9.) * bell(x,root-5.,10.)
         joint = bell(lateral,0.,10.) * (bell(x,mid,5.9)+.65*bell(x,end,4.7))
         fold = bell(lateral,0.,9.) * (bell(x,mid-2.,2.1)+.84*bell(x,end,2.01))
-        pos[:,1] += .001*(1.1*cable+(2.25*head+1.36*joint-.55*fold)*dorsal)
-        warm += (.098*head+.11*joint+.165*fold)*dorsal
+        digit = ease(y,1433.,1444.)
+        pos[:,1] += .001*(1.48*cable+(2.08*head+1.15*joint-.55*fold)*digit)
+        warm += (.142*head+.14*joint+.18*fold)*digit
         white += .031*cable
+    # The thumb mound rolls into the metacarpals, and the extensor
+    # tendons emerge from under a broad, gently rounded wrist.
+    pos[:,1] += .001*dorsal*(3.6*bell(x,769.,27.)*bell(z,-5.,27.) +
+                             1.1*bell(x,742.,14.)*bell(z,-26.,12.))
     p[ids] = pos[map_to]
     tint = np.stack([white-.44*warm,white-.81*warm,white-warm],1)
     colour[ids,:3] *= 1.+tint[map_to]
     from vayu import smooth
     surface = smooth(p, triangles, normal)
-    normal[ids] = norm(normal[ids]+extent[map_to,None]*.78*(surface[ids]-normal[ids]))
+    hand = surface[ids[first]]
+    for _ in range(7):
+        average = np.stack([np.bincount(u,weights=c[v],minlength=len(pos)) for c in hand.T],1)/degree[:,None]
+        hand = norm(hand+(.19+.41*palm)[:,None]*(average-hand))
+    normal[ids] = norm(normal[ids]+extent[map_to,None]*.93*(hand[map_to]-normal[ids]))
     M.set(a['POSITION'],p)
     M.set(a['NORMAL'],normal)
     M.set(a['COLOR_0'],colour)
@@ -215,8 +227,68 @@ def elbow_folds(rig):
         upper = norm(elbow-shoulder)
         fore = norm(wrist-elbow)
         angle = np.dot(upper,fore)
-        amount = .0145 * ease(1.-angle, .42, 1.48)
+        amount = .0112 * ease(1.-angle, .42, 1.48)
         rig.shift('Bend_lowerarm_'+side,norm(upper-fore)*amount)
+
+
+def elbow_surface(M,pr):
+    """Carry planes across splits in the bending forearm and triceps."""
+    a = pr['attributes']
+    p = M.arr(a['POSITION'])
+    n = M.arr(a['NORMAL'])
+    f = M.arr(pr['indices']).reshape(-1,3)
+    mask = ease(abs(p[:,0]),.391,.437)*(1.-ease(abs(p[:,0]),.566,.616))
+    ids,rev = np.unique(f[(mask[f]>0.).any(axis=1)],return_inverse=True)
+    _,first,alias = np.unique(np.round(p[ids],5),axis=0,return_index=True,return_inverse=True)
+    alias = alias.ravel()
+    tri = alias[rev.reshape(-1,3)]
+    u,v = np.unique(np.vstack([tri[:,pair] for pair in [[0,1],[1,2],[2,0],[1,0],[2,1],[0,2]]]),axis=0).T
+    valence = np.maximum(1.,np.bincount(u,minlength=len(first)))
+    blend = mask[ids[first],None]
+    moving = p[ids[first]].copy()
+    def lap(surface):
+        avg = np.stack([np.bincount(u,weights=c[v],minlength=len(first)) for c in surface.T],1)
+        return blend*(avg/valence[:,None]-surface)
+    for _ in range(6):
+        moving += .55*lap(moving)
+        moving -= .14*lap(moving)
+    p[ids] = moving[alias]
+    from vayu import smooth
+    normals = smooth(p,f,n)[ids[first]]
+    for _ in range(9):
+        normals = norm(normals+.52*lap(normals))
+    n[ids] = norm(n[ids]+blend[alias]*(normals[alias]-n[ids]))
+    M.set(a['NORMAL'],n)
+    M.set(a['POSITION'],p)
+    # The flexor side shortens at a deep bend. Spread its rotation around
+    # the hinge so the forearm does not turn back through the biceps.
+    joints = M.arr(a['JOINTS_0'])
+    weights = M.arr(a['WEIGHTS_0'])
+    sk = M.j['skins'][0]['joints']
+    x,y,z = (p*1000.).T
+    for side,sign in [('l',1.),('r',-1.)]:
+        hold = np.array([sk.index(M.nameid(name+'_'+side))
+                         for name in ('upperarm','Bend_lowerarm','lowerarm')])
+        u = x*sign
+        region = np.flatnonzero((u>409.)&(u<596.)&(y>1300.))
+        lateral = .38*(y[region]-1445.)
+        alpha = ease(z[region]-lateral,-14.,32.)*ease(y[region],1300.,1360.)
+        alpha *= ease(u[region],409.,443.)*(1.-ease(u[region],564.,596.))
+        along = u[region]-515.
+        proximal = ease(along,-110.,28.)
+        distal = ease(along,-28.,110.)
+        upper = (1.-proximal)*(1.-distal)
+        lower = proximal*distal
+        curve = np.stack([upper,1.-upper-lower,lower],1)
+        field = np.zeros((len(region),len(sk)))
+        np.add.at(field,(np.arange(len(region))[:,None],joints[region]),weights[region]*(1.-alpha[:,None]))
+        field[:,hold] += curve*alpha[:,None]
+        index = np.argsort(-field,axis=1)[:,:4]
+        blend = np.take_along_axis(field,index,1)
+        joints[region] = index
+        weights[region] = blend/blend.sum(1,keepdims=True)
+    M.set(a['JOINTS_0'],joints)
+    M.set(a['WEIGHTS_0'],weights)
 
 
 def arm_section(M, sign, upper, centre, half, steps=72):
@@ -351,9 +423,9 @@ def lay_cord(M, design):
     return np.r_[fit,fit[:1]],bind
 
 
-def nail_beds(M, colour='a16953'):
+def nail_beds(M):
     """Lay the nail bed on the distal phalanx, sharing the surface weights."""
-    from vayu import tint, joints
+    from vayu import joints
     body = M.j['meshes'][0]['primitives'][0]
     attrs = body['attributes']
     p = M.arr(attrs['POSITION'])
@@ -363,7 +435,9 @@ def nail_beds(M, colour='a16953'):
     names = {M.j['nodes'][j]['name']:i for i,j in enumerate(sk['joints'])}
     bind = np.linalg.inv(M.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))
     J,W = [M.arr(attrs[name]) for name in ('JOINTS_0','WEIGHTS_0')]
-    V,N,F,C,weights = [],[],[],[],[]
+    V,N,F,C,weights,texcoords = [],[],[],[],[],[]
+    reference = M.arr(attrs['NORMAL'])
+    uv = M.arr(attrs['TEXCOORD_0'])
     cols,rows = 11,13
     grid = np.arange(cols*rows).reshape(rows,cols)[:-1,:-1].ravel()
     tris = (grid[:,None]+[0,1,cols,1,cols+1,cols]).reshape(-1,3)
@@ -379,8 +453,9 @@ def nail_beds(M, colour='a16953'):
             up = norm(top-axis*(axis@top))
             across = norm(np.cross(axis,up))
             # Oval shoulders at the cuticle and a slightly flatter free edge.
-            width = .882*half*u*(.81+.19*np.sin(v*np.pi)**.68)
-            run = length*(.33+.54*v+.078*u*u*(1.-1.87*v))
+            taper = {'index':.74,'middle':.91,'ring':.84,'pinky':.77,'thumb':.93}[name]
+            width = taper*half*u*(.75+.23*np.sin(v*np.pi)**.6)
+            run = length*(.35+.51*v+.089*u*u*(1.-1.51*v)+.028*u*(1.-v))
             xy = np.column_stack((run,width))
             near = (np.linalg.norm(p-(root+end)*.5,axis=1)<.031)
             faces = f[near[f].all(1)]
@@ -404,9 +479,9 @@ def nail_beds(M, colour='a16953'):
             vertex = (root + run[:,None]*axis + width[:,None]*across +
                       (np.where(hit,free,0.)+relief)[:,None]*up)
             # A skin-coloured proximal border and near-transparent ivory tip.
-            out = np.ones((len(u),3))
-            out -= (.14*u**4+.24*bell(v,0.,.127))[:,None]*[.78,.92,1.]
-            out += ease(v,.86,1.)[:,None]*[.084,.168,.179]
+            out = np.tile([1.,.9,.939],(len(u),1))
+            out -= (.224*u**4+.249*bell(v,0.,.105))[:,None]*[.81,1.,.96]
+            out += ease(v,.821,1.)[:,None]*[0.,.1,.061]
             tri = tris[hit[tris].all(1)]
             normals = np.zeros_like(vertex)
             tang = vertex[tri[:,1:]]-vertex[tri[:,0:1]]
@@ -419,17 +494,67 @@ def nail_beds(M, colour='a16953'):
             used,inv = np.unique(tri,return_inverse=True)
             F.append(inv.reshape(-1,3)+sum(map(len,V)))
             V.append(vertex[used])
-            N.append(norm(normals[used]))
-            C.append(out[used])
             selection = faces[pick[used]]
             r,k = s[used,pick[used]],t[used,pick[used]]
             mix = np.maximum(0.,np.stack([1.-r-k,r,k],1))
+            native = (reference[selection]*mix[:,:,None]).sum(1)
+            N.append(norm(norm(normals[used])*.47+native*.53))
+            C.append(out[used])
+            texcoords.append((uv[selection]*mix[:,:,None]).sum(1))
             skin = np.zeros((len(used),len(names)))
             np.add.at(skin,(np.arange(len(used))[:,None,None],J[selection]),W[selection]*mix[:,:,None])
             weights.append(skin)
     skin = np.vstack(weights)
     idx = np.argsort(-skin,axis=1)[:,:4]
     sw = np.take_along_axis(skin,idx,axis=1)
-    mat = M.material('Nail bed',tint(colour),0.,.669)
-    prim = M.primitive(np.vstack(V),np.vstack(N),np.vstack(F),mat,np.vstack(C)*.84)
+    # Use the surrounding skin texture, lighting and tone on both hands.
+    prim = M.primitive(np.vstack(V),np.vstack(N),np.vstack(F),body['material'],np.vstack(C))
+    prim['attributes']['TEXCOORD_0'] = M.put(np.vstack(texcoords))
     M.j['meshes'][0]['primitives'].append(joints(M,prim,idx,sw/sw.sum(axis=1,keepdims=True)))
+
+
+def fit_joint_normals(M, prim, moments=(0.,1.22,1.77,2.13,2.6,3.12,3.45,4.81)):
+    """Fit smooth bind normals against the actual deformed envelope.
+
+    Linear blend skinning applies the weighted matrix to a normal, even
+    where weights change rapidly across the surface. Blend back the
+    normals from several poses of the elbow and palm to soften this seam.
+    """
+    from deformation import pose
+    a = prim['attributes']
+    p,j,w,n = [M.arr(a[tag]) for tag in ('POSITION','JOINTS_0','WEIGHTS_0','NORMAL')]
+    f = M.arr(prim['indices']).reshape(-1,3)
+    u = abs(p[:,0])
+    arm = ease(u,.398,.448)*(1.-ease(u,.58,.632))
+    palm = ease(u,.667,.726)*(1.-ease(u,.786,.829))
+    mask = arm+.684*palm
+    ids,rev = np.unique(f[(mask[f]>0.).any(1)],return_inverse=True)
+    _,first,alias = np.unique(np.round(p[ids],5),axis=0,return_index=True,return_inverse=True)
+    alias = alias.ravel()
+    tri = alias[rev.reshape(-1,3)]
+    verts = ids[first]
+    edges = np.vstack([tri[:,pair] for pair in [[0,1],[1,2],[2,0]]])
+    left,right = np.unique(np.vstack([edges,edges[:,::-1]]),axis=0).T
+    original = n[verts]
+    total = .57*original
+    for time in moments:
+        matrices = pose(M,time)
+        xf = (matrices[j[verts]]*w[verts,:,None,None]).sum(1)
+        posed = (xf[:,:,:3]@p[verts,:,None])[:,:,0]+xf[:,:,3]
+        x,y,z = posed[tri].transpose(1,0,2)
+        area = np.cross(y-x,z-x)
+        normal = np.zeros_like(posed)
+        for col in tri.T:
+            np.add.at(normal,col,area)
+        normal = norm(normal)
+        for _ in range(3):
+            average = np.stack([np.bincount(left,weights=c[right],minlength=len(verts)) for c in normal.T],1)
+            normal = norm(normal+norm(average))
+        local = norm(np.linalg.solve(xf[:,:,:3],normal[:,:,None])[:,:,0])
+        total += local
+    mapped = norm(total)
+    for _ in range(2):
+        average = np.stack([np.bincount(left,weights=c[right],minlength=len(verts)) for c in mapped.T],1)
+        mapped = norm(mapped+norm(average))
+    n[ids] = norm(n[ids]+mask[ids,None]*(mapped[alias]-n[ids]))
+    M.set(a['NORMAL'],n)
