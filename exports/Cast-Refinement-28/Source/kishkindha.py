@@ -9,6 +9,10 @@ def mane(M,r,frame,Q,style,shade):
  # The skull is covered by a darker root volume and grooves combed from the
  # temples to the nape. Curved edge locks soften the outline in side light.
  name=r['name'];lion=style=='lion';queen=style=='garland'
+ if name in ('Vali','Sugriva','Angada'):
+  from vanara_mane import royal
+  royal(M,r,frame,Q)
+  return
  silver=style in ['silver','sage']
  youth=style in ['knot','rook','crest']
  seed=Curl(M,r)
@@ -169,6 +173,10 @@ def bearing(rig,r,t):
  if name=='Sugriva':turn=3.+14.*lift;pitch=5.*lift
  rig.worldturn('spine_03',euler(1.5 if style!='rise' else -3.,turn*.611,1.41*sin(a)))
  rig.orient('Head',mul(euler(pitch,turn,face*(-2.+1.38*cos(a))),rig.rest['Head'][1]))
+ if name in ('Vali','Sugriva','Angada'):
+  from royal_pose import bearing as royal_bearing
+  royal_bearing(rig,name,t)
+  return
  if style in ['stone','mix','map','rope']:return
  if style=='club':
   from kushti import hilt
@@ -183,7 +191,7 @@ def bearing(rig,r,t):
   rig.arm('r',wrist,[-.592,1.037,-.111])
   rig.orient('hand_r',mul(socket,rig.rest['hand_r'][1]))
  for side,d in [('l',1.),('r',-1.)]:
-  if d<0 and (style=='club' or name=='Vali'):continue
+  if d<0 and style=='club':continue
   palm=np.array([d*(.391+.028*pace),.982+.029*sin(a),.147+.016*cos(a)])
   angle=mul(euler(0,-d*13.,-d*(62.+8.*pace)),euler(-8.,-d*4.,0.))
   curl=.463+.128*lift
@@ -195,11 +203,11 @@ def bearing(rig,r,t):
     palm=np.array([d*(.239-.064*lift),1.418+.357*lift,.412-.214*lift])
     angle=mul(euler(3.,-d*(33.+lift*13),d*(19.-11*lift)),euler(0.,0.,d*(94.+74*lift)))
     curl=.161
-  elif (name=='Angada' and d<0) or (style=='twin' and d==-face) or (name=='Sugriva' and d>0):
+  elif style=='twin' and d==-face:
    palm=np.array([d*(.192-.079*lift),1.203+.064*lift,.306+.041*lift])
    angle=mul(euler(0.,d*(-14.),d*151.),euler(88.*d,0.,0.))
    curl=.243-.131*lift
-  elif d>0 and (style=='club' or name=='Vali'):
+  elif d>0 and style=='club':
    palm=np.array([.398-.033*lift,1.037+.131*lift,.18+.164*lift])
    angle=mul(euler(-10.,-17.,18.),L_GRIP)
    curl=.884-.526*lift

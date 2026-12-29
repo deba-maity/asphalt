@@ -67,7 +67,7 @@ def folds(M,cloth):
  p[:,0]+=local/width*folds
  p[:,2]+=(z+.016)/width*folds
  p[:,1]+=.0137*zone*np.sin(6.43*v+angle*2)*(.3+tuck)-.0073*drape
- if getattr(M,'is_vayu',False):
+ if getattr(M,'is_vayu',False) or getattr(M,'vanara_fit',False):
   # Tension from the tied hem throws diagonal ridges towards the knee.
   crimp=bell(y-.503,.082)
   phi=y*135.+angle*3.21+.83*np.sin(angle*5.+y*28.)
@@ -99,6 +99,7 @@ def folds(M,cloth):
 
 def hilt(M):
  if getattr(M,'is_vayu',False):return np.array([-.087,-.0545,-.006245])
+ if getattr(M,'vanara_fit',False):return np.array([-.087,-.0545,-.006245])*(M.fist/1.249)
  return np.array([-.0715,-.0309,-.005])*M.fist
 def tighten(rig):
  from action import rotate,inverse,mul,R_GRIP,grip
@@ -118,14 +119,15 @@ def tighten(rig):
    length=np.linalg.norm(rig.lengths[end])
    dist=np.hypot(x,z)
    radius=.0342-.001*j-.00061*i
-   if getattr(M,'is_vayu',False):
+   if getattr(M,'is_vayu',False) or getattr(M,'vanara_fit',False):
     # Clear the solid shaft while pressing into the leather wrapping.
     radius=(.0447,.0395,.03725)[j]-(.00083 if i==3 else .00061)*i
+    if getattr(M,'vanara_fit',False):radius=.023+(radius-.023)*(M.fist/1.249)
    theta=atan2(z,x)-acos(np.clip((dist*dist+radius*radius-length**2)/(2.*dist*radius),-1.,1.))
    goal=centre+rotate(axis,[radius*cos(theta),y,radius*sin(theta)])
    rig.align(segment,end,goal)
  thumb=[[.019,.044,-.046],[.031,.022,-.023],[.034,.004,.008]]
- if getattr(M,'is_vayu',False):
+ if getattr(M,'is_vayu',False) or getattr(M,'vanara_fit',False):
   thumb=[[.018,.043,-.051],[.036,.023,-.026],[.038,.002,.006]]
  for k,point in enumerate(thumb):
   rig.align('thumb_0'+str(k+1)+'_r','thumb_0'+str(k+2)+('_leaf' if k==2 else '')+'_r',centre+rotate(axis,point))

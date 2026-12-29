@@ -72,8 +72,10 @@ def anatomy(M,strength=1.):
  assert j[w>.00001].max()<65
  tri=source.arr(p['indices']).reshape(-1,3)
  arr=[q.astype(float),ref,uv,j,w]
- for l in ([.024,.012,.008] if strength==1. else [.025,.013]):arr,tri=refine(arr,tri,l)
- if getattr(M,'is_vayu',False):
+ fit_amount=getattr(M,'vanara_fit',0.)
+ detailed=bool(fit_amount or getattr(M,'is_vayu',False))
+ for l in ([.024,.012,.008] if strength==1. or fit_amount else [.025,.013]):arr,tri=refine(arr,tri,l)
+ if detailed:
   for limit in (.012,.006,.0039):
    arr,tri=refine(arr,tri,limit,distal=True)
  q,ref,uv,j,w=arr
@@ -120,9 +122,17 @@ def anatomy(M,strength=1.):
  if getattr(M,'is_vayu',False):
   from pavana import musculature,plant_soles
   q=plant_soles(musculature(q))
+ elif fit_amount:
+  from pavana import musculature,plant_soles
+  from tailcoat import lower
+  q=plant_soles(musculature(lower(q,tri),fit_amount))
+  # Reconstruct the sternum from the pectoral profile. A shallow groove
+  # across the front blends into each of the clavicles on the way up.
+  from pavana import sternum
+  sternum(q,tone)
  mat=M.material('Wind | skin',[.648,.571,.517],0,.617,a/'road-rama-complexion.webp')
  tone=tone[:,None]*np.array([.918,.909,.897])
- if getattr(M,'is_vayu',False):
+ if detailed:
   from pavana import muscle_tone
   tone*=muscle_tone(q)
   M.j['materials'][mat]['pbrMetallicRoughness']['roughnessFactor']=.667
@@ -132,13 +142,13 @@ def anatomy(M,strength=1.):
  joints(M,pr,j,w)
  from myology import olecranon
  olecranon(M,pr)
- if getattr(M,'is_vayu',False):
+ if detailed:
   from pavana import shoulder_weights,elbow_surface
   shoulder_weights(M,pr)
   elbow_surface(M,pr)
  from kushti import hands
  hands(M,pr,.107+.142*strength)
- if getattr(M,'is_vayu',False):
+ if detailed:
   from pavana import hand_surface
   hand_surface(M,pr)
  return pr,q
@@ -309,6 +319,12 @@ def wind(r):
 
 def costume(M,Q,who="Hanuman",muscle=1.):
  gold,sun,old,ruby,jade,pearl,jet,sable,copper,clay,red,seed=M.metal
+ fitted=bool(getattr(M,'vanara_fit',False))
+ if fitted:
+  shade,stone,crest,length_scale=M.wardrobe
+  ruby=M.material('Belt | stone',tint(stone),.168,.22)
+  jade=M.material('Torque | stone',tint(crest),.161,.235)
+  red=M.material('Gather | lining',tint(shade),.011,.625)
  def jewel(g,origin,radius,colour):
   p=np.array(origin);r=radius
   g.oval(old,p,[r,r,.25*r],24,9)
@@ -343,14 +359,14 @@ def costume(M,Q,who="Hanuman",muscle=1.):
     y=.013-.007*h+(.003 if d<0 else 0.)
     z=-.002+.002*h
     return np.array([(center-offset+h*length*.5)*d,(.086-h*.006+extra)*cos(t)+y,(.111-h*.004+extra)*sin(t)+z])
-   if who!='Hanuman':
+   if who!='Hanuman' and not fitted:
     from kushti import armband
     coord=armband(Q,d,shoulder,center-offset,length*.5)
    else:
     from pavana import arm_section
     coord=arm_section(M,d,shoulder,center-offset+(-.0015 if shoulder else .0004),length*(.381 if shoulder else .411))
    ring=lambda h,b=0.:[coord(t,h,b)for t in np.linspace(0,2*pi,48)]
-   if who=='Hanuman' and not shoulder:
+   if (who=='Hanuman' or fitted) and not shoulder:
     for h in [-1.,1.]:
      for t in [.0,.004,-.004,-.008,-.011]:
       g.wire(old if t>-.006 else seed,ring(h,t),.0036,8)
@@ -366,8 +382,8 @@ def costume(M,Q,who="Hanuman",muscle=1.):
     g.wire(sun if i%2 else gold,[coord(a,h,.006)for a,h in zip(angles,[.0,.68,.0,-.68,.0])],.0029,6)
     g.oval(gold if i%2 else ruby,coord(t+.196,0.,.008),.0075,8,5)
    if shoulder:
-    jewel(g,coord(pi/2-(.156 if who=='Hanuman' else 0.),.0,.009),.036,jade)
-    if who=='Hanuman':
+    jewel(g,coord(pi/2-(.156 if who=='Hanuman' or fitted else 0.),.0,.009),.036*(.69+.31*muscle if fitted else 1.),jade)
+    if who=='Hanuman' or fitted:
      for h in [-1.,1.]:
       for gap in np.arange(-.002,-.017,-.004):
        g.wire(old,ring(h,gap),.00344,9)
@@ -403,8 +419,12 @@ def costume(M,Q,who="Hanuman",muscle=1.):
    g.wire(gold,trail,.0031,7)
    for p in trail[::2]:g.oval(sun,p,.00545,6,4)
  # Pleated front fall and small woven sun motifs below the girdle.
- silk=M.material('Pomegranate',tint('ae2416'),.086,.566)
+ silk=(M.material('Royal sash',tint(shade),.056,.592) if fitted
+       else M.material('Pomegranate',tint('ae2416'),.086,.566))
  def flap(u,v):
+  if fitted:
+   return [(.106-.038*v)*u+.008*v*sin(3.4*v),.022-length_scale*(.426+.049*cos(u*pi/2.))*v,
+           .208-.054*v+(.01-.007*v)*cos(4*pi*u+.67*v)+.025*sin(pi*v)]
   return [( .104-.049*v)*u,.023-(.428+.058*cos(u*pi/2.))*v,.208-.043*v+.011*(1.-v)*cos(4*pi*u)+.024*sin(pi*v)]
  for i in range(5):
   p=np.array([[flap(x,v)for x in np.linspace(-1.,1.,49)] for v in np.linspace(0.,1.,38)])

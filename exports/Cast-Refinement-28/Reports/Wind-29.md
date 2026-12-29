@@ -14,3 +14,21 @@ I inspected the original angles at 2560 × 1440 in Godot, plus front, profile, r
 - With the studio world transform applied, the lowest points under the heels and forefeet rounded to floor height in the rest and held poses. Khronos validation returned zero errors and zero warnings.
 
 Rebuild using the studio workflow with the Hanuman role. For the measurements run `Source/posecheck.py Hanuman 0 1.1 2.517 4.81` and call `motioncheck.report('Hanuman', 81)` from the Source directory.
+
+## Vali, Sugriva and Angada
+
+Each warrior has an individual shoulder and flank correction, hand and arm solve, gaze and blink timing, and tail arc. Their knees bend as the pelvis shifts while both foot anchors stay in place. The silk follows the shoulder and returns across the back to the belt. The clan marks follow the moving face and the cuffs and anklets follow the limbs.
+
+I reviewed all nine original angles in Godot at 1920 × 1080 and used extra front, side, rear, mid-gesture and blink views during fitting. All three GLBs passed Khronos validation with zero errors and zero warnings.
+
+| Character | Portrait | Three-quarter | Full | Shoulder span / waist at 2.517 s | Peak wrist deflection |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Vali | 9.0 | 9.2 | 9.1 | 653.7 / 354.7 mm | 18.3° |
+| Sugriva | 9.1 | 9.1 | 9.0 | 638.4 / 349.4 mm | 12.7° |
+| Angada | 9.0 | 9.2 | 9.0 | 600.8 / 338.3 mm | 11.9° |
+
+The spans use the same chest frame as Hanuman. Wrist peaks use seventeen samples through the loop. At rest the lowest points on the heels, balls and toes were within 1.2 mm of floor level after the root scale and translation.
+
+- Vali bears back on his rear leg. His riveted shoulder plates follow the deltoids, and the closest right-hand vertex was 21.4 mm from the gada axis in the hold. The open hand still reads stiff and the nose needs more depth.
+- Sugriva turns to the council with an open hand. His eyelids, jaw and neck have a smoother outline. The dark locks, eye highlights and resting fingers need more variation.
+- Angada leans forward to hold back the argument. His topknot, lighter tail and blue shoulder cloth separate him from the two kings. The hairline and the resting fingers in the full view still read as rigid.

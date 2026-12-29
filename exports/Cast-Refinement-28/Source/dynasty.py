@@ -69,20 +69,30 @@ def face_form(q,name):
  if name=='Vali':
   # Stark brow above a broad, flattened feline muzzle and square jaw.
   p=simian(q)*1000
-  p[:,0]+=side*(9.6*cheek+10.*muzzle+7.*lower+5.*ears)
-  p[:,1]+=-4.25*lower+2.*brow+(u-32.)*.113*brow
-  p[:,2]+=4.8*brow+5.*muzzle-5.*nose+6.*cheek
+  lips=bell(y-23.,15.)*bell(u-17.,23.)*f
+  nostril=bell(y-52.,6.8)*bell(u-13.,6.)*f
+  p[:,0]+=side*(7.2*cheek+5.8*muzzle+4.1*lower+5.*ears)
+  p[:,1]+=-4.91*lower+1.4*brow+(u-32.)*.078*brow-1.9*nostril-.132*(y-21.)*lips
+  p[:,2]+=4.3*brow+3.*muzzle-3.1*nose+4.7*cheek-2.51*lips-1.6*nostril
   return p*.001
  if name=='Sugriva':
   # Shorter, heavier lower face and a lower arch of the brow.
-  return np.stack([1.095*x+side*(7.2*cheek+9.2*muzzle+10.1*lower+5.9*nose+17.5*ears),
-   y*1.042-7.44*lower-5.2*muzzle-1.5*brow+1.88*nose,
-   z+11.*cheek+32.*muzzle+6.5*lower-19.*nose+4.5*brow+9.1*ears],1)*.001
+  orbit=bell(y-88.,11.)*bell(u-31.,18.)*f
+  tip=bell(y-54.,13.)*bell(x,13.)*f
+  arch=bell(y-72.,14.)*bell(x,18.)*f
+  # Unite the lobes of the source neck just below the ears while turning.
+  edge=np.exp(-((y+9.6)/14.1)**4-((z+18.)/18.3)**4)*ramp(u,37.,47.)
+  outer=1.091*u+5.2*cheek+7.4*muzzle+7.2*lower+5.6*nose+17.5*ears
+  rounded=58.94-.0128*(z+13.4)**2+.092*(y+11.)
+  return np.stack([1.091*x+side*(outer-1.091*u+edge*(rounded-outer)),
+   y*1.042-7.44*lower-4.4*muzzle+.2*brow+1.16*nose+.166*orbit*(y-88.),
+   z+8.87*cheek+29.1*muzzle+5.5*lower-12.1*nose+4.1*brow+9.1*ears-2.2*tip-6.2*arch],1)*.001
  if name=='Angada':
   p=(simian(q)*.846+q*.154)*1000
-  p[:,0]+=side*(3.2*cheek+5.6*muzzle+6.*ears)
-  p[:,1]+=2.6*lower+2.6*brow
-  p[:,2]+=-1.6*brow+6.08*muzzle-4.*nose+3.*ears
+  orbit=bell(y-88.,12.)*bell(u-31.,19.)*f
+  p[:,0]+=side*(3.3*cheek+3.2*muzzle+6.*ears)
+  p[:,1]+=2.6*lower+1.1*brow-.124*orbit*(y-88.)
+  p[:,2]+=-1.3*brow+2.04*muzzle-2.6*nose+3.*ears
   return p*.001
  # Tara's shortened nose and wide, soft projecting jaw.
  gate=ramp(y,-51,-4)
@@ -123,9 +133,27 @@ def portrait_kin(M,r):
    palette={'Vali':[.883,.50,.321],'Angada':[1.,.679,.445],'Sugriva':[.747,.48,.323],'Tara':[.986,.786,.639]}[name]
    ink=cols*palette*(1.-.18*shadow-.46*lowlight)[:,None]
    ink+=muzzle[:,None]*np.array([.095,.287,.255])*(1.-lips[:,None])
+   if name!='Tara':
+    nose=bell(y-53.,4.3)*bell(u-13.,6.8)*ramp(z,120.,136.)
+    ink*=1.-.33*nose[:,None]
+    ink*=1.-lips[:,None]*np.array([.12,.067,.056])
+    if name=='Sugriva':ink*=1.+.103*shadow[:,None]
    M.set(at['COLOR_0'],np.clip(ink,0,1))
+  elif name!='Tara':
+   eye=M.j['materials'][pr['material']]['pbrMetallicRoughness']
+   eye['roughnessFactor']=.296
+   eye['baseColorFactor']=[.892,.869,.835,1.]
+   # Recess the tear film slightly at closure to avoid a bright sliver
+   # where the eyelids make contact. Keep the shared neutral accessor.
+   target=pr['targets'][mesh['extras']['targetNames'].index('Blink')]
+   delta=M.arr(target['POSITION']).copy()
+   delta[:,2]-=.00138 if name=='Sugriva' else .00096
+   target['POSITION']=M.put(delta)
  from seam import seal
  seal(M,mesh)
+ if name!='Tara':
+  from resolve import forehead
+  forehead(M,mesh,name)
  return frame,M.arr(mesh['primitives'][0]['attributes']['POSITION'])
 
 def crest(M,r,frame,Q):
@@ -143,7 +171,12 @@ def crest(M,r,frame,Q):
   area=(abs(x-u)<.007)&(abs(y-v)<.008)
   return (z[area]-.38*np.hypot(x-u[area],y-v[area])).max(initial=.025)
  for s in [-1.,1.]:
-  lobe=.109 if not queen else .094
+  lobe=.104 if not queen else .094
+  if not queen:
+   # A pierced post over the actual lobe and a short articulated link.
+   shell=np.array([s*(.091 if not sug else .096),.058,.013 if not sug else -.004])
+   g.oval(gold,shell,[.0065,.0063,.0053],12,8)
+   g.wire(sun,[shell,[s*.101,.056,.016],[s*lobe,.049,.026]],.00283,8)
   g.oval(gold,[s*lobe,.049,.026],.010)
   g.oval(gem,[s*lobe,.05,.033],.0054)
   if queen:
@@ -171,15 +204,19 @@ def crest(M,r,frame,Q):
  else:
   # Brothers carry the same embossed vine, in opposing metals.
   base=.153 if prince else .145
-  high=.043 if prince else .081 if sug else .106
+  high=.043 if prince else .094 if sug else .106
+  offset=.116 if sug else .131
   def rim(t,k,rise=0.):
-   rr=.108-.051*k*k+rise
-   return np.array([rr*sin(t),base+k*high-.023*abs(sin(t))-.018*(1-cos(t)),.003+(.134-.061*k+rise)*cos(t)])
+   rr=.108-(.026 if sug else .051)*k*k+rise
+   depth=.123 if cos(t)<0 else offset
+   return np.array([rr*sin(t),base+k*high-.023*abs(sin(t))-.018*(1-cos(t)),.003+(depth-(.021 if sug else .061)*k+rise)*cos(t)])
+  shell=np.array([[rim(t,k,-.003)for t in np.linspace(.0,2*pi,92,endpoint=False)]for k in np.linspace(.0,.59 if prince else .845,13)])
+  g.grid(old,shell,norm(np.cross(np.gradient(shell,axis=1),np.gradient(shell,axis=0))))
   for k in np.linspace(.0,.82 if not prince else .59,9):
    g.wire(old if vali or prince else gold,[rim(t,k)for t in np.linspace(0,2*pi,62)],.0064,7)
   for k in [0.,.19,.53]+([.82] if not prince else []):
    g.wire(sun,[rim(t,k,.002)for t in np.linspace(0,2*pi,70)],.0042,9)
-  for j in range(-13,14):
+  for j in range(-7,8):
    t=j*.235
    g.oval(gem if j%2 else sun,rim(t,.337,.008),[.007,.009,.007],9,7)
    g.oval(pearl if prince else gold,rim(t,.065,.009),.0039,8,6)
@@ -191,136 +228,58 @@ def crest(M,r,frame,Q):
     p=[0,.221+.014*j,-.015]
     g.oval(gold if j%2 else sun,p,[.058-.01*j,.019,.059-.01*j],24,10)
    g.oval(ruby,[.0,.292,-.015],.012)
-  g.oval(gold,[.0,base+.009,.139],[.019,.022,.006])
-  g.oval(gem,[.0,base+.009,.145],[.012,.017,.004])
-  # The brothers' red and ivory clan marks lie on the forehead.
-  for side in [-1.,1.]:
-   y=[.105,.118,.131,.144]
-   g.wire(clay if not vali else red,[[side*(.002+.005*j),h,z_at(side*(.002+.005*j),h)+.003]for j,h in enumerate(y)],.00264)
+  g.oval(old,[.0,base+.009,offset+.003],[.021,.024,.008],25,14)
+  for j in range(16):
+   angle=j*pi/8.
+   stone=[.017*sin(angle),base+.009+.02*cos(angle),offset+.009]
+   g.oval(gold,stone,.00384,10,7)
+   if not j%2:g.oval(pearl,np.array(stone)+[0.,0.,.0029],.00223,8,5)
+  g.oval(sun,[.0,base+.009,offset+.008],[.014,.018,.005],22,13)
+  g.oval(gem,[.0,base+.009,offset+.012],[.0117,.0157,.0049],24,13)
  g.finish(frame,'Kishkindha coronet')
 def mantle(M,r,Q):
  name=r['name']
  g=Metalwork(M)
  gold,sun,old,ruby,jade,pearl,jet,sable,copper,clay,red,seed=M.metal
- queen=name=='Tara'
- king=name=='Vali'
- cloak=M.material('Dark silk',tint(names[name][4]),.08,.531)
  jewel=M.material('Jade clasp',tint(names[name][5]),.22,.199)
  def depth(x,y):
   near=(abs(Q[:,0]-x)<.013)&(abs(Q[:,1]-y)<.011)
   xx,yy,z=Q[near].T
   return (z-.28*np.hypot(xx-x,yy-y)).max(initial=.045)
- if not queen:
-  side=-1 if king or name=='Angada' else 1
-  # Draped shoulder textile, fitted independently of the bracers.
-  def line(a,h):
-   x=side*(.164-.347*a+.05*a**4+h*(.05+.006*sin(a*pi)-.016*a**3))
-   y=1.529-.429*a-.048*a*a-.024*h
-   trunk=.178*np.sqrt(max(.04,1.-(x/.206)**2))
-   z=max(depth(x,y)+.023,trunk+.011 if a>.15 else .0)+.0046*cos(h*3*pi+a*3.38)
-   return [x,y-1.35,z]
-  v=np.linspace(0,1,42)
-  u=np.linspace(-1,1,15)
-  fabric=np.array([[line(a,h)for h in u]for a in v])
-  for _ in range(6):
-   fabric[1:-1,:,2]=(fabric[2:,:,2]+2*fabric[1:-1,:,2]+fabric[:-2,:,2])*.25
-  fabric[-3:,:,2]-=np.linspace(.0,.012,3)[:,None]
-  fabric=np.concatenate([fabric,fabric[:,::-1]-[.0,.0,.009]],1)
-  g.grid(cloak,fabric,norm(np.cross(np.gradient(fabric,axis=0),np.gradient(fabric,axis=1))))
-  for i in [0,2,12,14]:
-   g.wire(sun if i in [0,14]else gold,fabric[:,i],.0037 if i in [0,14]else .0019,7)
-  for i in [1,13]:
-   for a in range(1,41):
-    g.oval(old if a%3 else sun,fabric[a,i]+[0.,0.,.002],.0027,8,5)
-  for a in range(2,40,4):
-   x=fabric[a,7]
-   g.oval(gold,x+[0,0,.004],.009,8,5)
-   g.oval(jewel,x+[0,0,.01],.005,7,5)
-  turn=np.stack([fabric[0],fabric[0]*[1.,.98,.0]+[0.,.028,.043],fabric[0]*[1.,.87,0.]+[0.,.051,-.019],fabric[0]*[1.,.8,0.]+[0.,.028,-.11],fabric[0]*[.75,.33,0.]+[0.,.025,-.16],fabric[0]*[0.,-.11,0.]+[0.,-.04,-.128]])
-  g.grid(cloak,turn,norm(np.cross(np.gradient(turn,axis=0),np.gradient(turn,axis=1))))
-  for i in [0,2,12,14]:g.wire(sun if i in [0,14]else gold,turn[:,i],.0031,7)
-  # Sew the lower fold to the belt at the same weights as the garment.
-  # Higher rows keep the sternum frame so the pectoral and sash travel together.
-  from vesture import skin
-  for pieces in g.geometry.values():
-   for vertices,normals,indices in pieces:vertices[:,1]+=1.35
-  def drape(q,bones):
-   w=ramp(q[:,1],1.055,1.216)
-   v=ramp(q[:,1],1.191,1.35)
-   weights=np.column_stack([1.-w,w*(1.-v),w*v,np.zeros_like(v)])
-   joints=np.tile(np.array([bones[k] for k in ('pelvis','spine_02','spine_03','Head')],dtype='<u2'),(len(q),1))
-   return joints,weights
-  skin(M,g,'Angavastra',drape)
-  g=Metalwork(M)
-  if king:
-   for side in [-1,1]:
-    # A scalloped layered shell over the deltoid, tied under the arm.
-    def cover(u,v):
-     t=v*1.35+.216
-     d=.138+.198*u
-     k=(.127-.021*u+.036*sin(u*pi))*(1.-.051*cos(12.*t)*u**4)
-     return np.array([side*d,.108-.043*u+k*cos(t),k*sin(t)-.016])
-    from couture import open_sheet
-    shell=M.material('Forge | plate',tint('6f4223'),.713,.383)
-    open_sheet(g,shell,[[cover(i,t)for t in np.linspace(-1,1,41)]for i in np.linspace(0.,1.,23)])
-    for j in [.0,.073,.684,.973,1.]:
-     g.wire(gold if j in (.0,1.) else old,[cover(j,u)for u in np.linspace(-1.,1.,53)],.0051 if j in (.0,1.) else .0034,9)
-    for t in np.linspace(-1.,1.,14):
-     g.wire(old,[cover(i,t)for i in np.linspace(0.,1.,22)],.0029,7)
-     g.oval(sun,cover(.846,t),.0067,10,7)
-    p=np.array([side*.239,.137,.099])
-    g.oval(old,p,[.088,.079,.047],24,14)
-    for i in range(11):
-     k=i*pi/10
-     g.oval(gold,p+[.072*cos(k),.058*sin(k),.017],[.018,.025,.037])
-    g.oval(sun,p+[0,0,.068],[.057,.067,.015],20,11)
-    for i in range(12):
-     k=i*pi/6
-     g.oval(old,p+[.039*cos(k),.047*sin(k),.079],.0097)
-     g.oval(pearl,p+[.039*cos(k),.047*sin(k),.087],.005)
-    g.oval(ruby,p+[0,0,.084],[.023,.028,.009],14,7)
- for row in range(3 if queen else 2):
+ for row in range(3):
   count=63
   a=np.linspace(-1.,1.,count)
-  y=(1.49 if queen else 1.443)-(.042 if queen else .062)*row
-  x=((.074+.01*row) if queen else .089+.026*row)*a
-  v=y+((1.548 if queen else 1.576)-y)*a**2
-  neck=np.array([[u,h-1.35,depth(u,h)+(.012 if queen else .02)+row*.004] for u,h in zip(x,v)])
-  if queen:
-   neck[:,2]=np.maximum(.033,neck[:,2]-.008-.003*a*a)
-  else:
-   for j,pt in enumerate(neck):
-    dist=np.hypot(*(pt[:2]-fabric[:,:15,:2]).transpose(2,0,1))
-    near=fabric[:,:15,2][dist<.016]
-    if len(near):pt[2]=max(pt[2],near.max()+.009)
+  y=1.49-.042*row
+  x=(.074+.01*row)*a
+  v=y+(1.548-y)*a**2
+  neck=np.array([[u,h-1.35,depth(u,h)+.012+row*.004] for u,h in zip(x,v)])
+  neck[:,2]=np.maximum(.033,neck[:,2]-.008-.003*a*a)
   # Carry the strand over the neck instead of terminating on the chest.
   for ix,d in [(0,-1.),(-1,1.)]:
    pt=neck[ix]
-   high=(.203 if queen else .231)+.002*row
+   high=.203+.002*row
    span=abs(pt[0])
    def shoulder(u):
     return np.array([d*(span+.008*sin(pi*u)),pt[1]+(high-pt[1])*sin(pi*u)-.024*u,pt[2]-(pt[2]+.106)*u])
    g.wire(gold,[shoulder(t)for t in np.linspace(0.,1.,29)],.0029,7)
-   for t in np.linspace(.071,.991,14):g.oval(pearl if row%2 else gold,shoulder(t),.0047 if queen else .0064,9,6)
+   for t in np.linspace(.071,.991,14):g.oval(pearl if row%2 else gold,shoulder(t),.0047,9,6)
   for k in range(10):
    neck[1:-1,2]=(neck[2:,2]+neck[:-2,2]+2.*neck[1:-1,2])*.25
   g.wire(gold,neck,.0033,6)
   for j,p in enumerate(neck):
-   if j%2==0:g.oval(pearl if queen or j%6 else jewel,p,.0065 if queen else .0085,8,5)
+   if j%2==0:g.oval(pearl,p,.0065,8,5)
   center=neck[count//2]
-  if queen or row==1:
-   scale=.013 if queen else .025
-   g.oval(gold,center+[.0,-scale*.63,.004],[scale,1.39*scale,.009])
-   g.oval(jewel,center+[.0,-scale*.63,.011],[scale*.68,scale,.007])
-   g.oval(pearl,center+[.0,-scale*2.25,.011],.006)
+  scale=.013
+  g.oval(gold,center+[.0,-scale*.63,.004],[scale,1.39*scale,.009])
+  g.oval(jewel,center+[.0,-scale*.63,.011],[scale*.68,scale,.007])
+  g.oval(pearl,center+[.0,-scale*2.25,.011],.006)
  g.finish(M.attach('spine_03'),'Royal mantle')
- if queen:
-  for label,side in [('l',1.),('r',-1.)]:
-   g=Metalwork(M)
-   for i in range(8):
-    radius=.04+i*.00164
-    g.wire(gold if i%3==0 else jewel if i%3==1 else pearl,[[side*(.173-.008*i),radius*cos(a),radius*sin(a)]for a in np.linspace(0,2*pi,30)],.0041)
-   g.finish(M.attach('lowerarm_'+label),'Wrists '+label)
+ for label,side in [('l',1.),('r',-1.)]:
+  g=Metalwork(M)
+  for i in range(8):
+   radius=.04+i*.00164
+   g.wire(gold if i%3==0 else jewel if i%3==1 else pearl,[[side*(.173-.008*i),radius*cos(a),radius*sin(a)]for a in np.linspace(0,2*pi,30)],.0041)
+  g.finish(M.attach('lowerarm_'+label),'Wrists '+label)
 def dynasty(r):
  from vayu import costume
  name=r['name']
@@ -330,10 +289,20 @@ def dynasty(r):
   Q=np.vstack([M.arr(piece['attributes']['POSITION'])for piece in M.j['meshes'][0]['primitives'][:3]])
  else:
   M=Model(actor/'hanuman.glb')
+  from royal_pose import fit as royal_fit
+  royal_fit(M,name)
   M.idle('Watch')
   M.metal=palette(M)
   source=M.j['meshes'][0]['primitives']
   tailpiece=tail(M,source[4])
+  if name=='Angada':
+   # A lighter tail while keeping both the root and the ferrule seated.
+   attrs=tailpiece['attributes']
+   pts=M.arr(attrs['POSITION']).reshape(106,45,3)
+   centre=pts[:,:-1].mean(1,keepdims=True)
+   v=np.linspace(0.,1.,len(pts))
+   scale=1.-.139*ramp(v,.021,.27)*(1.-ramp(v,.837,.985))
+   M.set(attrs['POSITION'],(centre+(pts-centre)*scale[:,None,None]).reshape(-1,3))
   skin,Q=anatomy(M,names[name][1])
   from kushti import folds
   cloth=folds(M,source[1])
@@ -348,8 +317,18 @@ def dynasty(r):
  M.j['meshes'][0]['name']=name
  frame,head=portrait_kin(M,r)
  crest(M,r,frame,head)
- if name!='Tara':costume(M,Q,name,names[name][1])
- mantle(M,r,Q)
- perform(M,dict(r,mood=.05),'RestSita' if name=='Tara' else 'RestRama')
+ if name!='Tara':
+  from pavana import nail_beds,fit_joint_normals
+  from vanara_silk import dress
+  costume(M,Q,name,names[name][1])
+  dress(M,name,*names[name][4:])
+  nail_beds(M)
+  perform(M,dict(r,mood=.05),'RestRama',sample_count=65)
+  from royal_pose import expression
+  expression(M,name)
+  fit_joint_normals(M,skin)
+ else:
+  mantle(M,r,Q)
+  perform(M,dict(r,mood=.05),'RestSita')
  tail_pose(M)
  return M

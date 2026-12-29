@@ -88,6 +88,21 @@ def musculature(q, strength=1.):
     return q + d * (.001 * strength)
 
 
+def sternum(q,tone):
+    x,y,z = q.T
+    u = np.abs(x)
+    region = (u>.058)&(u<.083)&(z>.046)&(y>1.255)&(y<1.554)
+    height,depth = y[region],z[region]
+    keys = np.linspace(1.28,1.535,70)
+    profile = np.array([np.average(depth,weights=bell(height,h,.012)) for h in keys])
+    fold = bell(u,0.,.029)*.011+bell(u,0.,.053)*.006
+    target = np.interp(y,keys,profile)-fold
+    mask = ease(y,1.291,1.35)*(1.-ease(y,1.494,1.531))
+    mask *= ease(z,.034,.077)*(1.-ease(u,.031,.077))
+    q[:,2] += .91*mask*(target-z)
+    tone *= 1.+.161*mask*bell(u,0.,.017)
+
+
 def muscle_tone(q):
     """Restrained skin colour at insertions, vessels and flexion creases."""
     x,y,z = (q*1000.).T
@@ -351,12 +366,18 @@ def settle_girdle(rig, inset, drop=.002):
         rig.shift('clavicle_'+side, norm(toward)*inset-[0.,drop,0.])
 
 
-def open_palm(rig, thumb_direction):
+def open_palm(rig, thumb_direction, side='l', extension=0., deviation=0.):
     """Build the palm plane from the forearm and the intended radial edge."""
-    wrist = rig.global_pose('hand_l')[0]
-    axis = norm(wrist-rig.global_pose('lowerarm_l')[0])
+    wrist = rig.global_pose('hand_'+side)[0]
+    axis = norm(wrist-rig.global_pose('lowerarm_'+side)[0])
     thumb = norm(np.cross(axis,np.cross(thumb_direction,axis)))
-    q = rotation([1.,0.,0.], axis)
+    sign = 1. if side=='l' else -1.
+    if extension or deviation:
+        # Positive extension opens the palm. Deviate toward the thumb.
+        axis = norm(axis + np.tan(np.radians(deviation))*thumb
+                    + np.tan(np.radians(extension))*sign*np.cross(thumb,axis))
+        thumb = norm(np.cross(axis,np.cross(thumb,axis)))
+    q = rotation([sign,0.,0.], axis)
     radial = rotate(q, [0.,0.,1.])
     angle = atan2(np.dot(np.cross(radial, thumb), axis), np.dot(radial, thumb))
     return mul(quat(axis,angle),q)

@@ -47,14 +47,14 @@ def performance(M):
   out[-1]=out[0]
   sampler['input']=M.put(t)
   sampler['output']=M.put(out.ravel())
-def forehead(M,mesh):
+def forehead(M,mesh,clan=None):
  # Transfer the two strokes to the moving face. The central stroke widens
  # just above its rounded end. Both follow the brow when the eyes close.
  face=mesh['primitives'][0]
  attr=face['attributes']
  p=M.arr(attr['POSITION'])
  f=M.arr(face['indices']).reshape(-1,3)
- region=(abs(p[:,0])<.036)&(p[:,1]>.086)&(p[:,1]<.167)&(p[:,2]>.098)
+ region=(abs(p[:,0])<.036)&(p[:,1]>.086)&(p[:,1]<.167)&(p[:,2]>(.078 if clan else .098))
  tri=f[region[f].all(1)]
  a,b,c=p[tri].transpose(1,0,2)
  s,r=b-a,c-a
@@ -93,6 +93,20 @@ def forehead(M,mesh):
   mesh['primitives'].append(part)
  t=np.linspace(-1.,1.,49)[:,None]
  u=np.linspace(-1.,1.,7)[None,:]
+ if clan:
+  base={'Vali':105.4,'Sugriva':105.1,'Angada':106.7}[clan]
+  shade=M.metal[10] if clan=='Vali' else M.metal[9]
+  # A tapered clan mark, painted over the inner brow. Leave the crest
+  # room at the top and keep the two arms joined through an expression.
+  x=(15.7 if clan=='Vali' else 14.3)*t
+  y=base+36.2*(np.sqrt(t*t+.007)-.084)
+  dx,dy=np.gradient(x,axis=0),np.gradient(y,axis=0)
+  width=(1.72+.87*abs(t)**.74)/np.hypot(dx,dy)
+  mark(x+dy*width*u,y-dx*width*u,shade)
+  v=np.linspace(0.,1.,19)[:,None]
+  width=1.83+.62*np.exp(-((v-.116)/.17)**2)
+  mark(width*u,base+9.4+22.1*v+1.63*(1.-v)**7*u*u,M.metal[9 if clan=='Vali' else 10])
+  return
  x=12.*np.sin(t*pi*.5)+3.83*t
  y=107.7+39.7*(1.-np.cos(t*pi*.5))
  dx,dy=np.gradient(x,axis=0),np.gradient(y,axis=0)
