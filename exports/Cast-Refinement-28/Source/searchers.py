@@ -180,6 +180,11 @@ def dress(M,r,Q):
   light=M.material('Forge | nickel',tint('e0e0de'),.82,.23)
   gold=M.material('Forge | nickel',tint('bebfc5'),.76,.33)
  def band(t,h,pad=0.):
+  if name=='Jambavan':
+   f=.5*(1.+h)
+   width=.221-.024*f+.006*f*f
+   radius=.148+.019*f*ramp(cos(t),-.4,.61)
+   return [(width+pad)*sin(t),.042+.037*h-.011*cos(t),.032+.019*f+(radius+pad)*cos(t)]
   return [(.201-.019*h+pad)*sin(t),.053+.039*h-.016*cos(t),.016+(.18-.055*ramp(-cos(t),.0,.85)+pad)*cos(t)]
  for h in np.linspace(-1.,1.,9):
   g.wire(belt if cloth=='hide' else silk,[band(t,h) for t in np.linspace(0,2*pi,61)],.008,7)
@@ -200,7 +205,10 @@ def dress(M,r,Q):
    g.wire(gold if k==1 else old,[fall(s*k,v)for v in np.linspace(.0,1.,28)],.0034 if k==1 else .0025)
   for k in (.897,.961):
    g.wire(gold,[fall(u,k) for u in np.linspace(-1.,1.,31)],.003)
- signet(g,mats,[0.,.036,.218],.046 if cloth!='band' else .034,10)
+ if name=='Jambavan':
+  jade=M.material('Green onyx',tint('086054'),.26,.261)
+  signet(g,[old,gold,light,jade,hide,lining],[.0,.029,.223],.044,14)
+ else:signet(g,mats,[0.,.036,.218],.046 if cloth!='band' else .034,10)
  index=g.finish(M.attach('pelvis'),'Woven girdle')
  if silk!=belt:
   # First nine wire strips follow the belt. The open-sheet panel is last.
@@ -215,11 +223,14 @@ def dress(M,r,Q):
     assert v.size==len(vertices)
     xy.append(np.column_stack([u.ravel(),v.ravel()]))
    prim['attributes']['TEXCOORD_0']=M.put(np.vstack(xy))
- if name!='Jambavan':
-  from Principals.torque import Contact
-  contact=Contact(M,(Q[:,1]>.987)&(Q[:,1]<1.58)&(abs(Q[:,0])<.23))
+ if name=='Jambavan':
+  from riksha_paws import bindings
+  bindings(M,mats,seed)
+  return
+ from Principals.torque import Contact
+ contact=Contact(M,(Q[:,1]>.987)&(Q[:,1]<1.58)&(abs(Q[:,0])<.23))
  # Left or right shoulder wrap. A cut leather strap over each shoulder for the heavy guards.
- for side in ([] if name=='Jambavan' else [1,-1] if cloth=='hide' else ([1] if r['var']%2 else [-1])):
+ for side in ([1,-1] if cloth=='hide' else [1] if r['var']%2 else [-1]):
   g=Metalwork(M)
   points=np.array([[.19,1.117,-.038],[.128,1.241,-.134],[.05,1.379,-.157],[-.078,1.498,-.133],[-.126,1.568,-.061],[-.129,1.579,.002],
     [-.131,1.544,.071],[-.114,1.502,.129],[-.077,1.45,.195],[-.041,1.402,.209],[0.,1.347,.207],

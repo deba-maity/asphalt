@@ -46,3 +46,11 @@ I inspected the three saved angles at 1920 × 1080 in Godot. Additional checks i
 ## Wrist and tail check
 
 I removed small residual root and torso weights from the distal arms of the male vanaras and corrected the direction of the guard hairs on the tails. I rebuilt and rendered Hanuman, Vali, Sugriva and Angada in their original three views. My ratings stayed the same. The five characters above now have zero root, pelvis or spine weight beyond 612 mm on either side in the bind pose. Both gada clearances and Hanuman's hand-to-chest estimate stayed within the values above. The four rebuilt models passed Khronos validation without errors or warnings.
+
+## Jambavan
+
+I rebuilt his eye sockets, amber irises, moving lids, brow lift, muzzle, whisker pads and nose. The crescent, silver beard, layered mane and fitted diadem follow his head and chest. The open hand rises as he turns to advise the council. Five toes and curved claws now form a single silhouette with each loaded paw.
+
+I checked all three original Godot angles at 1920 ? 1080, both blinks, the profile and back of his head, the angled paw, waist and close hand views. My ratings are **9.0, 9.2 and 9.0**. The cheek and mantle locks still look too uniform at close range. The mouth stays set while his brow and fingers move.
+
+At 2.517 seconds, shoulder and waist spans measured 683.7 and 383.8 mm in the chest frame. Over 17 samples the maximum wrist angles were 11.1? on the staff and 9.2? on the open hand. Fourteen world-space checks including the root transform put the loaded paw pads 0.36 mm and the base of the staff 0.41?0.42 mm above the floor. The floor test uses the paw geometry, as the original feet sit inside it. The closest vertices on each gripping finger were 21.2?25.3 mm from the axis of the 20.8 mm wooden shaft. The leather wrapping has a 24.8 mm radius. Khronos validation returned zero errors and zero warnings.
