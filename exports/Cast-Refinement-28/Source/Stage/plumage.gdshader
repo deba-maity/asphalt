@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 // catchlight. Fade high-frequency barbs at distance to avoid flicker.
 uniform bool body=false;
 uniform bool iridescence=false;
+uniform bool raptor=false;
 varying vec3 pigment;
 varying vec3 sheen;
 varying vec3 grain;
@@ -47,6 +48,15 @@ void fragment() {
 		float falloff=.8+.20*smoothstep(.024,.67,v);
 		ink*=edge*falloff*(.968+.119*vane*light+.064*(1.-u)+.04*ember+.075*fibre*light);
 		ink+=shaft*vec3(.132,.095,.071);
+		if(raptor){
+			float vane_phase=221.*v-(19.-9.*v)*u-7.*u*u;
+			float fine=vane_phase*3.7+sin(vane_phase*1.53);
+			float strands=sin(fine)*.09*(1.-smoothstep(.42,3.1,fwidth(fine)));
+			float split=1.-.12*smoothstep(.61,.999,u)*pow(.5+.5*sin(vane_phase*.32),6.);
+			float annulus=smoothstep(.19,.864,v)*(.5+.5*cos(grain.x*11.+grain.z*18.+grain.y*6.));
+			ink*=(.915+.108*annulus+strands)*split;
+			ink+=vec3(.1,.077,.051)*shaft*(1.-smoothstep(.1,.93,v));
+		}
 	}
 	if(UV.x>4.5){
 		float side=smoothstep(.73,1.23,grain.x);
@@ -66,6 +76,18 @@ void fragment() {
 	if(UV.x>2.7&&UV.x<3.7){
 		float ring=mod(atan(grain.y-.084,grain.z-.117)*14.,6.283);
 		ink*=.85+.16*sin(ring);
+		if(raptor){
+			vec3 q=vec3(abs(grain.x),grain.y,grain.z)-vec3(.159,.084,.121);
+			vec2 axis=vec2(dot(q,vec3(.594,.0,-.804)),q.y);
+			float radius=length(axis);
+			float angle=atan(axis.y,axis.x);
+			float fine=angle*79.+sin(angle*23.)*1.26+radius*381.;
+			float texture_weight=1.-smoothstep(.8,3.14159,fwidth(fine));
+			float band=smoothstep(.017,.021,radius)*(1.-smoothstep(.026,.031,radius));
+			ink*=.87+.12*cos(angle*21.+radius*45.)*band;
+			ink+=vec3(.30,.18,.068)*band*(.51+.32*sin(fine)*texture_weight-.19*sin(angle));
+			ink*=1.-.22*smoothstep(.007,.029,axis.y);
+		}
 	}
 	ALBEDO=ink+sheen;
 }

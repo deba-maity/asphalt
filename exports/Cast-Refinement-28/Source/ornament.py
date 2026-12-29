@@ -35,14 +35,14 @@ def eagle(M,r):
  # A separate hinged throat plaque. It follows the ruff and clears the opening beak.
  g=Metalwork(M)
  def chain(t,y):
-  return np.array([.314*sin(t),y-.080*max(0,cos(t))**2,-.034+.402*cos(t)])
+  return np.array([.354*sin(t),y-.080*max(0,cos(t))**2,-.034+(.432 if r['name']=='Sampati' else .456)*cos(t)])
  for i in [-1,1]:
   g.wire(gold,[chain(t,-.082+.016*i) for t in np.linspace(-pi,pi,86)],.0087)
  for i in range(60):
   t=2*pi*i/60
   g.oval(deep if i%2 else gold,chain(t,-.082),[.017,.018,.017],10,7)
   if i%2==0:g.oval(stone,chain(t,-.082)+[.013*sin(t),.0,.013*cos(t)],.011,10,6)
- c=chain(0,-.113)+[0,.009,.076]
+ c=chain(0,-.113)+[0,.009,.021]
  g.oval(gold,c,[.081,.084,.026],24,12)
  g.oval(deep,c+[0,0,.009],[.071,.074,.025],24,12)
  g.oval(gold,c+[0,0,.019],[.055,.056,.023],24,12)
@@ -141,35 +141,3 @@ def mantle(M,r):
  for t in np.linspace(0,2*pi,20,endpoint=False):
   g.oval(pearl,c+[.028*sin(t),.032*cos(t),.009],.004,8,6)
  g.finish(parent,'Marigold mantle and sun pendant')
-
-def breast(M):
- # Each vane is curved both down the shaft and across the barb rows.
- # Separate ridges catch raking light as the bird banks.
- rng=np.random.default_rng(48)
- tips=[];normals=[];indices=[];uvs=[];colours=[];n=0
- for row in range(10):
-  count=17 if row<=5 else 13
-  for j in range(count):
-   angle=((j+.36*(row%2))/(count-1)-.5)*2.72+rng.uniform(-.014,.014)
-   u,v=np.meshgrid(np.linspace(-1,1,9),np.linspace(0,1,13))
-   b=angle+u*(.104 if count==17 else .14)*(1.04+.26*np.sin(v*pi))*(1-.91*v**4)+v*.024
-   length=rng.uniform(.126,.158)
-   y=.125-row*.048-v*length+.049*u*u*(.53+.54*v**4)-.028*(1-np.cos(b))
-   x0=np.interp(y,[-.53,-.43,-.27,-.12,.01,.12],[.130,.235,.302,.361,.371,.39])
-   z0=np.interp(y,[-.53,-.42,-.32,-.24,-.12,-.05,.05,.12],[.235,.318,.38,.436,.481,.509,.537,.555])
-   raiseby=-.032+.073*v-.013*u*u+.005*np.cos(u*pi)+rng.uniform(-.006,.006)
-   x=(x0+raiseby)*np.sin(b)
-   z=(z0+raiseby+.064)*np.cos(b)-.064
-   p=np.stack([x,y,z],2)
-   axis=norm(np.cross(np.gradient(p,axis=0),np.gradient(p,axis=1)))
-   face=np.arange(117).reshape(13,9)[:-1,:-1].ravel()+n
-   faces=np.column_stack([face,face+9,face+1,face+1,face+9,face+10]).reshape(-1,3)
-   tint0=np.array([.153,.066,.029])*rng.uniform(.56,1.5)*(.73+.28*row/9.)
-   col=tint0*(.56+.65*v[:,:,None]+.24*(v[:,:,None]>.832))
-   tips.append(p.reshape(-1,3));normals.append(axis.reshape(-1,3))
-   uvs.append(np.stack([.5+.49*u,v],2).reshape(-1,2))
-   indices.append(faces);colours.append(col.reshape(-1,3))
-   n+=p.shape[0]*p.shape[1]
- pr=M.primitive(np.vstack(tips),np.vstack(normals),np.vstack(indices),0,np.vstack(colours))
- pr['attributes']['TEXCOORD_0']=M.put(np.vstack(uvs))
- M.node("Scapular coverts",[pr],M.nameid("Mantle"))

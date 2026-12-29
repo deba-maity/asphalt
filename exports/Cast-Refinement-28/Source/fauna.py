@@ -78,12 +78,27 @@ def king(M,r):
     w=j/12
     g.wire(pearl,[[s*(.151-.06*w+.026*sin(t*2.36)),.086+.107*w-.081*t,.049-.206*t-.041*w] for t in np.linspace(0,1,16)],np.linspace(.009,.00041,16))
  if r['name']=='Garuda':
-  for j in range(-7,8):
-   k=j/7
-   start=[.16*k,.181-.044*k*k,.054]
-   tip=[.263*k,.429-.157*k*k,-.044]
-   g.wire(gold,[start,tip],[.023,.003],12)
-   g.oval(stone,np.array(start)*.27+np.array(tip)*.73,[.016,.023,.017])
+  garnet=M.material('Sunstone',tint('970f0e'),.234,.241)
+  # Repoussé rays rooted in the fillet. A coral eye sits in each leaf.
+  for j in range(-6,7):
+   k=j/6
+   start=np.array([.155*k,.169-.026*k*k,.129-.095*k*k])
+   tip=np.array([.287*k,.441-.135*k*k-(.036 if j%2 else .0),-.061-.049*k*k])
+   reach=tip-start
+   across=norm(np.array([reach[1],-reach[0],0.]))
+   def curve(t):
+    return start+t*reach+[.0,.029*sin(pi*t),.065*sin(pi*t)]
+   for d in (-1,1):
+    g.wire(gold,[curve(t)+.022*d*across*sin(pi*t**1.41)for t in np.linspace(0,1,22)],.0046,10)
+   g.wire(bronze,[curve(t) for t in np.linspace(0,1,21)],np.linspace(.013,.003,21),10)
+   for t,size,mat in [(.638,.017,stone if not j%2 else garnet),(.847,.007,pearl)]:
+    g.oval(gold,curve(t)+[.0,.0,.008],[size*1.14,size*1.41,size],13,9)
+    g.oval(mat,curve(t)+[.0,.0,.013],[size*.86,size*1.21,size],14,10)
+   g.oval(pearl,tip,.0063,10,6)
+  for rad,z,mat in [(.048,.154,gold),(.04,.162,bronze),(.033,.167,gold),(.028,.17,garnet)]:
+   g.oval(mat,[0.,.278,z],[rad,1.126*rad,.011],20,13)
+  for t in np.linspace(0.,2.*pi,22,endpoint=False):
+   g.oval(pearl,[.04*sin(t),.278+.045*cos(t),.169],.0041,8,6)
  g.finish(M.nameid('Gaze'),'Feather corona')
  for mesh in M.j['meshes']:
   for pr in mesh['primitives']:

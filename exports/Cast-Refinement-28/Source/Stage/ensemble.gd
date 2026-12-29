@@ -47,6 +47,7 @@ func install(title,bytes):
   if current.face=="bird":
    var feathers=ShaderMaterial.new()
    feathers.shader=load("res://plumage.gdshader")
+   feathers.set_shader_parameter("raptor",true)
    for i in item.mesh.get_surface_count():
     if item.mesh.surface_get_format(i)&Mesh.ARRAY_FORMAT_COLOR:
      item.set_surface_override_material(i,feathers)

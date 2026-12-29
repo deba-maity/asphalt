@@ -135,3 +135,9 @@ Her two fists now turn with the flower cord. Fitted the sleeves and waist, shape
 ## Loose hairstyles
 
 Removed the detached end clasp from the 31 women with replacement hairstyles, plus Tara. The isolated piece was 69 vertices and 130 triangles on each model. Retained it on all five braided Sita models. Rebuilt and inspected all three views of the 31. The other mesh attributes, indices and animation values matched the previous exports on 29. GroveGuard and Lankini also picked up changes from the intervening armour work. Both still need attention at the shoulder. No ratings were raised for removing an accessory.
+
+## Jatayu, Sampati and Garuda
+
+Replaced folded breast tips, tail planes and a split upper beak. The new chart places the nostril on the same surface as the bend of the beak. Fitted a palate, tongue, feathered cheeks and mobile lids. The head and jaw use individual looks and pauses. Garuda has openwork rays around a red sunstone. Sampati keeps his lowered shoulder and shorter wing. The original wing morphs are intact. The feather shader filters fine detail at distance.
+
+The eight claws on each bird follow the actual ledge triangles. Run perch_check.py for crossings between claws, pads and stone, the pad gap on each side and closure of all eight motion channels. No tested claw or pad cut the rock. The nearest points on the six feet lay 0.35 to 0.43 mm from it. Reviewed the studio views and sampled wing movement. These rehearsals do not include flying across a game scene.

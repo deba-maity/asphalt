@@ -1,4 +1,5 @@
-from ornament import eagle,vanara,mantle,breast
+from ornament import eagle,vanara,mantle
+from pakshi import breast,watch
 from portrait import throat
 from atelier import *
 def beast(r):
@@ -7,14 +8,9 @@ def beast(r):
   M.j['scenes'][0]['nodes']=[0]
   M.j['materials'][0].update(pbrMetallicRoughness=dict(roughnessFactor=.76,metallicFactor=0.0))
   eagle(M,r)
-  breast(M)
+  breast(M,r)
   M.idle('Vigil')
-  t=np.linspace(0,5.2,21)
-  for name,axis,angle,variation in [('Ruff',[1,0,0],.13,.08),('Gaze',[0,1,0],-.17,.26),('Mandible',[1,0,0],.078,.042)]:
-   idx=M.nameid(name)
-   values=[quat(axis,angle+variation*sin(2*pi*x/5.2)) for x in t]
-   M.j['nodes'][idx]['rotation']=values[0].tolist()
-   M.track(idx,'rotation',t,values)
+  watch(M,r)
   from sky import guardians
   guardians(M,r)
   return M

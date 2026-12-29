@@ -118,6 +118,15 @@ def shots(r):
    elder=name=='Jatayu'
    ash=name=='Sampati'
    view.update(room='court',turn=[49,31,44][i],hallx=-4.7,hallz=1.0,yaw=([36,-35.,-11.] if elder else [-26.,45.,-16.] if ash else [22.,-25.,-7.])[i],dist=[2.501 if not name=='Garuda' else 3.419,4.389 if ash else 4.981,6.445 if ash else 8.469][i],fov=[16.54,21.87,25.07][i],y=[.067 if name!='Garuda' else .157,-.14,(.964 if ash else 1.483 if elder else 1.57)][i],x=[.023,-.014,.0][i],lift=[.067,.117,.102][i],z=.164,time=[1.39,2.829,2.51][i],side=.79,sunlight=.449,blur=[1.184,1.22,.636][i],continuous_light=True)
+   view.update(modelling=.49,key_side=1 if ash else -1,side=.39)
+   if i==1:
+    view.update(dist=4.077 if ash else 4.264,y=-.102,lift=-.063 if elder else .027,
+                time=3.047 if ash else 2.271 if elder else 1.61,turn=36,yaw=38 if ash else -32 if elder else -27)
+   if i==2:
+    view.update(dist=5.827 if ash else 7.614 if elder else 8.071,
+                y=1.208 if ash else 1.516 if elder else 1.691,
+                yaw=-21. if ash else 11. if elder else -8.,lift=.071,time=1.032 if ash else 1.794 if elder else 1.98)
+   if i==0 and ash:view.update(yaw=-39.)
   if kind=='deer':
    view.update(time=[.67,1.65,3.45][i],yaw=[36,-49,61][i],fixed=True,dist=[3.67,5.36,6.032][i],x=[-.06,.053,0][i],center=[.52,.189,0][i],y=[1.643,1.211,1.065][i],lift=.069)
    young=name=='Fawn';buck=name in ['Maricha','Stag']

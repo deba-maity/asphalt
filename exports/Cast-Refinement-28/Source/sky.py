@@ -112,13 +112,13 @@ def beard(M,r):
  for parent in ['Ruff','Gaze']:
   P=Quills(M)
   if parent=='Ruff':
-   for k in range(7):
+   for k in range(8):
     for j in range(-28,28):
      a=(j+.39*(k%2))*pi/28
      if k<3 and abs(a)<.43:continue
      top=.245-.05*k
      height=rng.uniform(.104,.181)*(.871+.251*abs(sin(a)))
-     rad=np.interp(top,[-.22,-.1,-.03,.06,.13,.24,.31],[.309,.309,.322,.295,.27,.184,.167])
+     rad=np.interp(top,[-.22,-.1,-.03,.06,.13,.24,.31],[.325,.342,.348,.295,.27,.184,.167])
      up=np.array([sin(a),0.,cos(a)])
      pts=up*[rad,.0,rad+.029]+[0,top,-.022]
      end=up*[rad+.028,.0,rad+.036]+[sin(a)*.017,top-height,-.076]
@@ -134,25 +134,19 @@ def beard(M,r):
    c[brow,:3]=tint('6f5138' if old else '461f14' if sun else '352424')
    pale0=(u[:,0]==2)&(abs(c[:,0]-.831)<.01)
    c[pale0,:3]*=1.-.47*np.clip((np.abs(p[pale0,0:1])-.047)/.068,.0,1.)
-   # Colour the cere and the hard bill as continuous horn across their seam.
-   xx,yy,zz=p.T
-   culmen=np.arange(len(p))
-   bill=(culmen>=1887)&(culmen<2457)
-   factor=np.clip((zz[bill]-.243)/.151,.0,1.)[:,None]**1.19
-   c[bill]=(.63+.36*np.clip((yy[bill]+.023)/.104,0.,1.))[:,None]*((1.-factor)*tint('e39828' if old else 'ffbe2c' if sun else 'b37a41')+factor*tint('502b22'))
    # Keep the reflected light inside the visible cornea at glancing angles.
    glint=(u[:,0]>3.5)
    p[glint,0]*=.983
    p[glint,2]-=.0017
    if ash:
-    p[bill,2]+=.029*np.clip((zz[bill]-.168)/.228,0.,1.)
-    p[bill,1]-=.018*factor[:,0]
+    z=p[1887:2337,2].copy()
+    p[1887:2337,2]+=.029*np.clip((z-.168)/.228,0.,1.)
+    p[1887:2337,1]-=.018*np.clip((z-.243)/.151,.0,1.)**1.19
    M.set(at['POSITION'],p)
    M.set(at['COLOR_0'],c)
    g=Metalwork(M)
    lid=M.material("Eyelid",tint("603526" if old else "8e4f21" if sun else "42232a"),.0,.517)
    khol=M.material("Lash",tint("220f17"),.03,.48)
-   top=M.material("Cere",tint("b36d24" if old else 'b77c29' if sun else '6e4630'),.055,.447)
    for d in [-1,1]:
     # The two orbital rims have a darker base and follow the curve of the iris.
     eye=np.array([.167*d,.084,.124])
@@ -168,10 +162,6 @@ def beard(M,r):
      a=eye+outward*.044-out*.006
      b=a+.042*outward+np.array([.009*d,-.012,-.025])-out*.022
      P.vane(a,b,.013*out,.0087,out,dark,warm,.83,(9,5))
-    nostril=np.array([(.0821 if not ash else .083)*d,.064,.238 if not ash else .245])
-    across=np.array([.312*d,.27,-.898])
-    up=np.array([-.383*d,.903,.131])
-    g.wire(top,[nostril+.0189*across*cos(t)+.0093*up*sin(t) for t in np.linspace(0,pi*2.,33)],.00162,7)
     for j in range(25):
      f=j/24
      p0=np.array([.003+d*(.009+.073*f),.119+.003*f,.196-.021*f])
@@ -197,9 +187,9 @@ def beard(M,r):
     for j in range(23):
      u=j/22.
      a=np.array([d*(.044+.071*u),-.047-.027*u,.149+.002*u])
-     b=np.array([d*(.151*u+.037),-.19-.05*u,.149-.104*u])
-     P.vane(a,b,[d*.027,.0,.031],.014,[d*.15,0.,.71],pale,warm if j%2 else pale,taper=.96,shape=(11,5))
-   g.finish(M.nameid('Gaze'),'Nares and orbital rims')
+     b=np.array([d*(.151*u+.017),-.174-.041*u+.017*sin(j*7.85),.149-.112*u])
+     P.vane(a,b,[d*.027,.0,.031],.014,[d*.15,0.,.71],warm,pale if j%3 else warm,taper=.96,shape=(11,5))
+   g.finish(M.nameid('Gaze'),'Orbital rims')
    for j in range(-23,24):
     t=j/23.
     a=np.array([t*.121,.184-.042*t*t,.176-.062*t*t])
@@ -236,3 +226,8 @@ def guardians(M,r):
  wings(M,r)
  beard(M,r)
  ledge(M,r)
+ from pakshi import perch,lids,bill,cheeks
+ perch(M,r)
+ lids(M,r)
+ bill(M,r)
+ cheeks(M,r)
