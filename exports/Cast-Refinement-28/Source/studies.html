@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Character studies · Ramayana</title>
+<style>
+:root{color-scheme:dark;--page:#100f12;--ivory:#fff3de;--gold:#eec07a;--muted:#c2b9b1;--line:#383239;--ink:#222026}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ivory);font:1rem/1.45 "Segoe UI",system-ui,sans-serif}
+a{color:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+main{max-width:1840px;margin:0 auto;padding:0 clamp(1.15rem,3.7vw,5.5rem)}
+header,.identity,.date,.turn,.controls,.byline,.links,.number,.views,.heading{display:flex;align-items:center}
+header,.byline,.controls,.heading{justify-content:space-between}
+header{padding:1.5rem 0;border-bottom:1px solid var(--line);gap:1rem}
+.identity{gap:1.1rem}
+.insignia{width:3.45rem;height:auto;color:var(--gold)}
+h1,h2,p{margin:0}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.025em;line-height:1.08}
+h1{font-size:clamp(1.6rem,2.3vw,2.52rem)}
+.eyebrow,.tag,.number,.date,.credits{font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.eyebrow,.tag,.score,.number strong,.links a:hover{color:var(--gold)}
+.eyebrow{margin-bottom:.35rem;letter-spacing:.35em}
+.date,.number,.credits{color:var(--muted)}
+.date{gap:.9rem;flex-wrap:wrap}
+.date span+span{border-left:1px solid #544442;padding-left:1rem}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(15.7rem,21.9vw,22rem);gap:clamp(1.4rem,2.3vw,3.5rem);margin:1.65rem 0 1.1rem}
+.layout[hidden]{display:none}
+.viewer{min-width:0}
+#screen{display:block;background:#1d1717;overflow:hidden;aspect-ratio:16/9;border-radius:.35rem;position:relative;cursor:zoom-in}
+#screen img{display:block;width:100%;height:100%;object-fit:contain}
+#screen span{position:absolute;right:.85rem;bottom:.85rem;color:var(--ivory);background:#121015cc;padding:.45rem .74rem;border-radius:.2rem;opacity:0;transition:opacity .16s}
+#screen:hover span,#screen:focus span{opacity:1}
+.byline{padding:1.15rem 0;gap:1rem}
+h2{font-size:clamp(2.05rem,3.45vw,4rem);overflow-wrap:anywhere}
+.tag{display:block;margin:0 0 .5rem}
+.turn,.views,.links{gap:.48rem;flex-wrap:wrap}
+.turn{flex-wrap:nowrap;gap:.72rem}
+.turn button,.views button{border:1px solid #564b43;border-radius:3px;padding:.52rem .85rem;font-size:.865rem;min-height:41px}
+.turn button{font-size:1.33rem;min-width:44px;border-radius:50%;padding:.2rem .5rem}
+.turn button:hover,.views button:hover{border-color:var(--gold);color:var(--gold)}
+.number{gap:.38rem;font-variant-numeric:tabular-nums;letter-spacing:.08em;white-space:nowrap}
+.controls{border-top:1px solid var(--line);padding:1rem 0 .6rem;gap:.8rem;flex-wrap:wrap}
+.views button[aria-pressed=true]{color:#20190d;background:var(--gold);border-color:var(--gold)}
+.views span{font-variant-numeric:tabular-nums;opacity:.78;font-size:.78rem;margin-left:.54rem}
+.links{gap:1.15rem;font-size:.875rem}
+.links a{text-underline-offset:.28rem;text-decoration-color:#776350}
+.packed .local-only{display:none}
+aside{min-height:0;position:relative}
+.rail{position:absolute;inset:0;display:flex;flex-direction:column;gap:.73rem}
+.heading{padding:.28rem 0 .8rem;border-bottom:1px solid var(--line);gap:.7rem}
+.heading h2{font:600 1rem/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:.01em}
+.heading small{color:var(--muted);font-size:.8rem}
+nav{overflow:auto;overscroll-behavior:contain;scrollbar-color:#645249 transparent;scrollbar-width:thin;padding:0 .6rem .9rem 0}
+nav a{display:grid;grid-template-columns:4.35rem minmax(0,1fr);align-items:center;gap:.9rem;padding:.61rem .65rem;border-radius:4px;border-left:2px solid transparent;text-decoration:none}
+nav a:hover{background:var(--ink)}
+nav a[aria-current=true]{border-left-color:var(--gold);background:#31251d}
+nav a:focus-visible{outline-offset:-2px}
+nav a[aria-current=true] b{color:var(--gold)}
+nav img{display:block;width:100%;aspect-ratio:1.45;object-fit:cover;border-radius:.18rem}
+nav b{display:block;font-size:.98rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+nav small{font-size:.78rem;display:block;color:var(--muted);margin-top:.29rem}
+footer{color:var(--muted);font-size:.843rem;display:flex;gap:1.3rem;justify-content:space-between;padding:1.1rem 0 1.7rem;border-top:1px solid var(--line)}
+footer p{max-width:72ch}
+.credits{font-size:.68rem;white-space:nowrap}
+@media (min-width:1051px){
+ main{max-width:clamp(1050px,calc(235svh - 185px),1840px)}
+ header{padding:1rem 0}
+ .layout{margin-top:1.2rem}
+ .byline{padding:.9rem 0}
+ .controls{padding-top:.8rem}
+}
+@media (min-width:1051px) and (max-height:810px){
+ header{padding:.86rem 0}
+ h2{font-size:2.55rem}
+ .layout{margin-top:.96rem}
+ .byline{padding:.74rem 0}
+ .tag{margin-bottom:.18rem}
+ .controls{padding:.62rem 0 .28rem}
+ #screen{max-width:max(594px,calc((100svh - 246px)*1.778));margin-inline:auto}
+}
+@media (max-width:1050px){
+ .layout{grid-template-columns:minmax(0,1fr);gap:1rem}
+ .rail{position:static}
+ nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(14.5rem,1fr));overflow:visible;padding:0}
+ .date span:first-child{display:none}.date span+span{border:0;padding:0}
+}
+@media (max-width:630px){
+ header{align-items:flex-start;flex-direction:column;gap:.65rem;padding:1rem 0}
+ .insignia{width:2.6rem}
+ .identity{gap:.72rem}.date{margin-left:3.35rem;font-size:.65rem}
+ .layout{margin-top:1rem}
+ .byline{align-items:flex-start;flex-direction:column;gap:.9rem;padding:1rem 0}
+ .turn{width:100%;justify-content:space-between}
+ .views{display:flex;width:100%;gap:.3rem}
+ .views button{font-size:.775rem;padding:.35rem .22rem;flex:auto}
+ .views span{display:block;margin-left:0}
+ .links{padding:.45rem 0;justify-content:space-between;width:100%}
+ footer{display:block}.credits{margin-bottom:.6rem}
+ nav{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.34rem}
+ nav a{grid-template-columns:1fr;gap:.48rem;padding:.54rem}
+ nav img{aspect-ratio:16/9}
+ nav b{font-size:.87rem}
+}
+</style>
+</head>
+<body class="@@MODE@@">
+<main>
+<header>
+  <div class="identity">
+    <svg class="insignia" viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="36" cy="36" r="7" fill="#c56743"/><circle cx="36" cy="36" r="11.3"/>
+      <g id="petals">
+        <path id="lotus" d="M36 24Q23 16 36 2Q49 16 36 24ZM36 21L36 10"/>
+        <use href="#lotus" transform="rotate(45 36 36)"/><use href="#lotus" transform="rotate(90 36 36)"/>
+        <use href="#lotus" transform="rotate(135 36 36)"/>
+      </g>
+      <use href="#petals" transform="rotate(180 36 36)"/>
+    </svg>
+    <div><p class="eyebrow">Ramayana</p><h1>Character studies</h1></div>
+  </div>
+  <div class="date"><span>Godot studio</span><span>@@DATE@@</span></div>
+</header>
+<div class="layout" @@HIDDEN@@>
+  <section aria-label="Selected character" class="viewer" id="viewer">
+    <a id="screen" href="@@START@@" target="_blank" rel="noopener">
+      <img id="still" src="@@START@@" alt="@@FIRST@@" width="2048" height="1152">
+      <span>Full resolution ↗</span>
+    </a>
+    <div class="byline">
+      <div aria-live="polite" aria-atomic="true">
+        <small class="tag" id="group">@@GROUP@@</small>
+        <h2 id="title">@@FIRST@@</h2>
+      </div>
+      <div class="turn">
+        <button id="prev" aria-label="Previous model" title="Previous model (left arrow)">←</button>
+        <span class="number"><strong id="num">01</strong> / @@COUNT@@</span>
+        <button id="next" aria-label="Next model" title="Next model (right arrow)">→</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="views local-only" role="group" aria-label="Available views">
+        <button data-view="1">Portrait<span></span></button>
+        <button data-view="2">Three-quarter<span></span></button>
+        <button data-view="3">Full body<span></span></button>
+      </div>
+      <div class="links">
+        <a id="frame" href="@@START@@" target="_blank" rel="noopener">Open image ↗</a>
+        @@GLB@@
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="rail">
+      <div class="heading"><h2>Evening selection</h2><small>@@COUNT@@ models</small></div>
+      <nav aria-label="Reviewed models">
+        @@CARDS@@
+      </nav>
+    </div>
+  </aside>
+</div>
+@@EMPTY@@
+<footer>
+  <div class="credits">Studio previews · IST</div>
+  <p>Each view scored at least 9.5 for leads or 9 for supporting roles. The lowest of the three sets the visual rating. These models are separate from the playable campaign.</p>
+</footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cards = Array.from(document.querySelectorAll("nav a"));
+  if (!cards.length) return;
+  const views = Array.from(document.querySelectorAll("[data-view]"));
+  const packed = document.body.classList.contains("packed");
+  const wide = window.matchMedia("(min-width: 1051px)");
+  let current = 0;
+  function show(index, requested, move = false) {
+    current = (index + cards.length) % cards.length;
+    const card = cards[current];
+    const {name, choice, scores, group} = card.dataset;
+    const title = card.querySelector("b").textContent;
+    const view = !packed && [1,2,3].includes(requested) ? requested : Number(choice);
+    const frame = packed ? card.getAttribute("href") : "Gallery/" + name + "-" + view + ".png";
+    cards.forEach(c => c.removeAttribute("aria-current"));
+    card.setAttribute("aria-current","true");
+    $("title").textContent = title;
+    $("group").textContent = group + " · " + ["Portrait","Three-quarter","Full body"][view-1];
+    $("num").textContent = String(current+1).padStart(2,"0");
+    $("still").src = $("screen").href = $("frame").href = frame;
+    $("still").alt = title + ", " + $("group").textContent;
+    if (!packed) $("model").href = "Models/" + name + ".glb";
+    views.forEach((button,i) => {
+      button.setAttribute("aria-pressed", String(i+1 === view));
+      button.querySelector("span").textContent = scores.split(",")[i];
+    });
+    if (wide.matches) {
+      const nav = card.parentNode;
+      const top = card.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+      if (top < 0 || top + card.offsetHeight > nav.clientHeight) nav.scrollTop += top - nav.clientHeight / 3;
+    } else if (move) {
+      $("viewer").scrollIntoView({block:"start"});
+    }
+    const hash = "#" + name + (packed ? "" : "/" + view);
+    if (location.hash !== hash) history.replaceState(null,"",hash);
+  }
+  cards.forEach((card, i) => card.addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    show(i,null,true);
+    if (!wide.matches) $("screen").focus({preventScroll:true});
+  }));
+  $("prev").onclick = () => show(current-1,null,true);
+  $("next").onclick = () => show(current+1,null,true);
+  views.forEach(button => button.onclick = () => show(current,Number(button.dataset.view)));
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      show(current + (event.key === "ArrowRight" ? 1 : -1),null,true);
+    } else if (!packed && ["1","2","3"].includes(event.key)) {
+      show(current,Number(event.key),true);
+    }
+  });
+  function fromLink() {
+    const [name,view] = location.hash.slice(1).split("/");
+    show(Math.max(0,cards.findIndex(card => card.dataset.name === name)),Number(view));
+  }
+  window.addEventListener("hashchange", fromLink);
+  fromLink();
+})();
+</script>
+</body>
+</html>
