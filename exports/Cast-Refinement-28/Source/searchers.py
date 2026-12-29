@@ -60,6 +60,9 @@ def muzzle(q,r):
  if r['name']=='VanaraWorker':
   p[:,1]+=brow*2.87-1.87*jaw
   p[:,2]+=2.6*brow+1.8*lip+1.47*cheek
+ from search_party import profiles,portrait
+ if r['name'] in profiles:
+  p=portrait(r,p,x,y,z)
  return p*.001
 def visage(M,F,r):
  name=r['name']
@@ -86,7 +89,10 @@ def visage(M,F,r):
    M.set(at['COLOR_0'],np.clip(ink,0.,1.))
  seal(M,mesh)
  head=M.arr(mesh['primitives'][0]['attributes']['POSITION'])
- mane(M,r,F,head,style,dye)
+ if getattr(M,'expedition',False):
+  from search_mane import grow
+  grow(M,r,F,head,style,dye,power)
+ else:mane(M,r,F,head,style,dye)
  insignia(M,r,F,head)
 
 def insignia(M,r,F,Q):
@@ -104,6 +110,9 @@ def insignia(M,r,F,Q):
  edge=M.material('Forge | silk',tint(r['skirt'])*.434,.11,.61)
  mat=silk if not top else old
  def circ(t,h,b=.0):
+  if getattr(M,'expedition',False):
+   from search_mane import rim
+   return rim(t,h,b)
   return np.array([(.103+b-.004*h)*sin(t),(.145 if name in ["Vinata","VanaraWorker","PramathiVanara"] else .136)+.033*h-.024*abs(sin(t))-.039*(1.-cos(t)),.002+(.131+b-.011*h)*cos(t)])
  for j in range(6):
   t=j*.191
@@ -111,6 +120,16 @@ def insignia(M,r,F,Q):
  for sign in (-1.,1.):
   g.wire(gold if crest!='wrap' else edge,[circ(t,.461+.583*sign+.151*sin(t),.003)for t in np.linspace(0,2*pi,81)],.00286,7)
   x=sign*(.101+.004*power)
+  if getattr(M,'expedition',False):
+   # Follow the actual lobe. Width, ear height and forward depth differ
+   # between the face sources and the hoop needs a post through the skin.
+   zone=(Q[:,0]*sign>.064)&(Q[:,1]>.034)&(Q[:,1]<.063)&(Q[:,2]<.029)
+   near=Q[zone]
+   source=near[np.argmin(np.linalg.norm(near-[x,.05,.017],axis=1))]
+   x=.74*source[0]+.26*x
+   arc(g,gold,[source-[sign*.003,0.,0.],source+[sign*.003,.0,.004],[x,.05,.017]],
+       [.0027,.00317,.00293],8,10)
+   g.oval(old,source,.0047,11,7)
   g.oval(gold,[x,.05,.017],.0083,9,7)
   g.oval(gem,[x,.05,.023],.0056,10,8)
   g.wire(gold,[[x+sign*.004*sin(t),.033+.016*cos(t),.017+.014*sin(t)]for t in np.linspace(0,pi*2,31)],.0032,7)
@@ -147,10 +166,18 @@ def insignia(M,r,F,Q):
    t=.21*j
    g.oval(seed,circ(t,.4,.008),.0078,9,6)
    g.oval(light,circ(t+.105,.4,.008),.005,8,6)
+  if name=='Sushena':
+   stone=[M.material('Veined jade',tint(h),.123,.258)for h in ('50a378','116946')]
   for j in range(7):
    t=(j-3)*.319
    x=circ(0,.49,.016)
-   leaf(g,gem if j%2 else gold,x,x+[.047*sin(t),.042*cos(t),-.013],.007,.003,[0.,0.,1.])
+   if name=='Sushena':
+    jade=stone[j%2]
+    tip=x+[.047*sin(t),.041*cos(t),-.008]
+    leaf(g,gold,x,tip,.0089,.003,[0.,0.,1.])
+    leaf(g,jade,x+[0.,0.,.0011],tip+[0.,0.,.0011],.0061,.003,[0.,0.,1.])
+    g.wire(light,[x+(tip-x)*u+[0.,.003*sin(pi*u),.0018]for u in np.linspace(.0,.872,11)],.00072,5)
+   else:leaf(g,gem if j%2 else gold,x,x+[.047*sin(t),.042*cos(t),-.013],.007,.003,[0.,0.,1.])
   signet(g,mats,circ(0,.37,.016),.0135,8)
   g.oval(red,at(0.,.115),[.004,.009,.003])
  else:
@@ -185,6 +212,11 @@ def dress(M,r,Q):
    width=.221-.024*f+.006*f*f
    radius=.148+.019*f*ramp(cos(t),-.4,.61)
    return [(width+pad)*sin(t),.042+.037*h-.011*cos(t),.032+.019*f+(radius+pad)*cos(t)]
+  if getattr(M,'expedition',False):
+   f=.5*(1.+h)
+   width=.218-.037*f
+   radius=.145-.018*f+.007*f*ramp(cos(t),-.3,.7)
+   return [(width+pad)*sin(t),.042+.036*h-.011*cos(t),.031+.013*f+(radius+pad)*cos(t)]
   return [(.201-.019*h+pad)*sin(t),.053+.039*h-.016*cos(t),.016+(.18-.055*ramp(-cos(t),.0,.85)+pad)*cos(t)]
  for h in np.linspace(-1.,1.,9):
   g.wire(belt if cloth=='hide' else silk,[band(t,h) for t in np.linspace(0,2*pi,61)],.008,7)
@@ -226,6 +258,10 @@ def dress(M,r,Q):
  if name=='Jambavan':
   from riksha_paws import bindings
   bindings(M,mats,seed)
+  return
+ if getattr(M,'expedition',False):
+  from search_silk import costume
+  costume(M,r,cloth,mats)
   return
  from Principals.torque import Contact
  contact=Contact(M,(Q[:,1]>.987)&(Q[:,1]<1.58)&(abs(Q[:,0])<.23))
@@ -337,7 +373,10 @@ def formation(r):
  M.metal=palette(M)
  source=M.j['meshes'][0]['primitives']
  follower=tail(M,source[4])
+ from search_party import profiles,prepare,proportion,finish
+ if name in profiles:prepare(M,r,follower)
  body,Q=anatomy(M,power)
+ if name in profiles:Q=proportion(M,body)
  wrap=folds(M,source[1])
  textile=M.j['materials'][wrap['material']]['pbrMetallicRoughness']
  textile.update(baseColorFactor=[*tint(r['skirt']),1.],roughnessFactor=.62,baseColorTexture=dict(index=M.texture(fit/'silk-leaf.webp')))
@@ -348,8 +387,9 @@ def formation(r):
  M.j['meshes'][0]['name']=name
  visage(M,M.attach(),r)
  dress(M,r,Q)
- perform(M,dict(r,mood=mood),'RestRama')
+ perform(M,dict(r,mood=mood),'RestRama',sample_count=65 if name in profiles else 17)
  tail_pose(M)
+ if name in profiles:finish(M,r,body,wrap)
  return M
 
 def tools(g,r,key):

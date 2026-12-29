@@ -1,0 +1,179 @@
+"""Posture and expression tracks for the Kishkindha search and bridge parties."""
+from math import pi, sin, cos
+import numpy as np
+
+from action import stance, euler, mul
+from pavana import settle_girdle, nail_beds, fit_joint_normals
+from royal_pose import balance
+from vayu import bell, ramp, smooth
+
+
+# Body shaping, clavicle inset, tail taper, blink times.
+profiles = {
+    'Sushena': (.881,.039,.217,.819,3.667),
+}
+
+
+def framing(r,i,view):
+    """Reserve floor under the nearer foot and room over each headdress."""
+    if r['name'] not in profiles:
+        return
+    if i==2:
+        height = r['h']
+        view.update(dist=round((5.411 if r['action']=='club' else 5.177)*height,3),
+                    y=round((1.011 if r['action']=='club' else .968)*height,3))
+
+
+def prepare(M,r,follower):
+    M.expedition = True
+    amount,inset,taper,*_ = profiles[r['name']]
+    M.vanara_fit = amount
+    attrs = follower['attributes']
+    p = M.arr(attrs['POSITION']).reshape(106,45,3)
+    mid = p[:,:-1].mean(1,keepdims=True)
+    u = np.linspace(.0,1.,len(p))
+    diameter = 1.-taper*ramp(u,.018,.24)*(1.-ramp(u,.831,.991))
+    M.set(attrs['POSITION'],(mid+(p-mid)*diameter[:,None,None]).reshape(-1,3))
+
+
+def proportion(M,body):
+    # Carry the obliques and lower back all the way down to the girdle, and
+    # feather the deltoid insertion above the lifted elbow.
+    a = body['attributes']
+    p = M.arr(a['POSITION']).copy()
+    x,y,z = p.T.copy()
+    back = bell(y-1.128,.17)*(1.-ramp(abs(x),.062,.21))
+    p[:,2] -= .049*back*(1.-ramp(z,-.019,.02))
+    shoulder = bell(abs(x)-.279,.084)*bell(y-1.451,.092)
+    p[:,1] += .006*shoulder
+    p[:,2] += .041*shoulder*(z+.008)
+    tri = M.arr(body['indices']).reshape(-1,3)
+    M.set(a['POSITION'],p)
+    M.set(a['NORMAL'],smooth(p,tri,M.arr(a['NORMAL'])))
+    from vanara_radius import mount
+    mount(M,body)
+    return p
+
+
+def portrait(r,p,x,y,z):
+    """Remap the neutral head and every moving shape through the same field."""
+    u = abs(x)
+    flank = np.tanh(x/12.)
+    front = ramp(z,27.,91.)
+    brow = bell(y-108.,11.)*bell(u-28.,28.)*front
+    eye = bell(y-91.,17.)*bell(u-32.,24.)*front
+    nose = bell(y-53.,14.)*bell(u,23.)*front
+    cheek = bell(y-58.,23.)*bell(u-53.,29.)*front
+    mouth = bell(y-27.,18.)*bell(u,45.)*front
+    jaw = bell(y-9.,31.)*bell(u-42.,32.)*front
+    if r['name']=='Sushena':
+        # Recess the mouth and soften the high lip corners. The physician has
+        # a leaner chin, a long sloping brow and a rounded lower eye pad.
+        p[:,0] -= flank*(3.7*jaw+3.56*mouth+2.9*nose+1.2*cheek)
+        p[:,1] += (4.57-.072*(u-37.))*brow+1.46*eye-.164*u*mouth-.73*jaw
+        p[:,1] += .194*(y-92.)*eye+.064*(u-24.)*eye+1.87*brow
+        p[:,2] += -1.49*brow+.82*eye+1.08*nose-8.2*mouth-2.35*cheek-2.6*jaw
+    return p
+
+
+def bearing(rig,r,t):
+    name = r['name']
+    a = pi*t/2.6
+    lift = .5-.5*cos(a)
+    sway = sin(a)
+    wide = r['w']>1.035 or r['action'] in ('rise','club','call')
+    stance(rig,'Ravana' if wide else 'Lakshmana',t)
+    if name=='Sushena':
+        # The healer stands at ease, one pace in from a fighter's guard.
+        # Restore the two calf lengths before the second placement.
+        for side in ('l','r'):
+            k = 'calf_'+side
+            rig.lengths[k] = rig.original_lengths[k]
+        stance(rig,'Rama',t)
+        rig.shift('calf_l',[.0,.0013,.0])
+        rig.shift('calf_r',[.0,-.0023,.0])
+    elif r['w']>1.1:
+        rig.shift('calf_l',[0.,.0108,0.])
+        rig.shift('calf_r',[0.,.0031,0.])
+    elif not wide:
+        rig.shift('calf_r',[0.,.0013,0.])
+    balance(rig,[.008-.016*lift,-.011+.004*cos(a),.009*lift])
+    settle_girdle(rig,profiles[name][1],.003)
+    if name=='Sushena':
+        # Inspect the leaves, then turn back to the patient.
+        rig.worldturn('spine_03',euler(2.7+3.6*lift,3.1-4.8*lift,1.12*sway))
+        rig.shift('neck_01',[0.,-.009,.003])
+        rig.shift('Head',[0.,-.005,.002])
+        pitch = 2.4+22.83*(.5-.5*cos(a-.167))
+        turn = 8.6-6.6*lift+1.74*sway
+        lean = 1.1-4.03*lift
+    rig.orient('Head',mul(euler(pitch,turn,lean),rig.rest['Head'][1]))
+
+
+def performance(M,r):
+    name = r['name']
+    first,second = profiles[name][-2:]
+    face = M.nameid(name+' expression mesh')
+    mesh = M.j['meshes'][M.j['nodes'][face]['mesh']]
+    keys = mesh['extras']['targetNames']
+    if name=='Sushena':
+        iris = mesh['primitives'][1]
+        attrs = iris['attributes']
+        uv = M.arr(attrs['TEXCOORD_0'])
+        x = M.arr(attrs['POSITION'])[:,0]
+        uv[:,0] += .013*np.sign(x)
+        uv[:,1] -= .023
+        M.set(attrs['TEXCOORD_0'],uv)
+        i = iris['targets'][keys.index('LookDown')]['POSITION']
+        shift = M.arr(i)
+        shift[:,0] -= .00161*np.sign(x)
+        shift[:,1:] *= 1.627
+        M.set(i,shift)
+        i = mesh['primitives'][0]['targets'][keys.index('LookDown')]['POSITION']
+        shift = M.arr(i)
+        shift[:,1:] *= .391
+        M.set(i,shift)
+    for ch in M.motion['channels']:
+        target = ch['target']
+        if target['node']!=face or target['path']!='weights':
+            continue
+        sampler = M.motion['samplers'][ch['sampler']]
+        source = M.arr(sampler['input']).ravel()
+        period = source[-1]
+        t = np.unique(np.r_[np.linspace(0.,period,88),first,second].astype('<f4'))
+        out = np.zeros((len(t),len(keys)))
+        def cycle(lead):
+            return .5-.5*np.cos(2.*pi*(t+lead)/period)
+        def key(label,v):
+            out[:,keys.index(label)] = np.clip(v,.0,1.)
+        blink = bell(t-first,.078)+bell(t-second,.083)
+        lead,hold = cycle(.374),cycle(-.139)
+        key('Blink',blink)
+        key('Breath',.167-.13*cycle(.11))
+        if name=='Sushena':
+            key('Concern',.078+.091*lead)
+            key('Welcome',.173+.034*(1.-hold))
+            key('Focus',.021+.014*hold)
+            key('Squint',(.031+.019*hold)*(1.-blink))
+            key('Notice',.029+.082*lead)
+            key('LookDown',.007+.992*hold)
+            key('Steady',.041+.094*hold)
+            gaze = .119-.133*lead
+        key('LookLeft',gaze)
+        key('LookRight',-gaze)
+        out[-1] = out[0]
+        sampler['input'] = M.put(t)
+        sampler['output'] = M.put(out.ravel())
+        return
+    raise ValueError('Missing face track',name)
+
+
+def finish(M,r,body,wrap):
+    nail_beds(M)
+    fit_joint_normals(M,body)
+    attr = wrap['attributes']
+    uv = M.arr(attr['TEXCOORD_0'])
+    y = M.arr(attr['POSITION'])[:,1]
+    uv[:,1] += ramp(y,.671,.849)*((y-.397)*1.422-uv[:,1])
+    M.set(attr['TEXCOORD_0'],uv)
+    performance(M,r)

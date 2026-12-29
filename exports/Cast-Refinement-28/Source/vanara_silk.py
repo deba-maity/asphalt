@@ -91,11 +91,12 @@ class Torso:
         return depth.reshape(x.shape),influence.reshape((*x.shape,size))
 
 
-def sash(torso,name,colour,gem):
+def sash(torso,name,colour,gem,side=None):
     M = torso.M
     gold,sun,old,_,_,pearl = M.metal[:6]
     silk = M.material('Folded silk',tint(colour),.017,.623,fit/'silk-star.webp')
-    side = 1. if name=='Sugriva' else -1.
+    if side is None:
+        side = 1. if name=='Sugriva' else -1.
     row,h = np.meshgrid(np.linspace(-.408,BACK+.408,181),np.linspace(-1.,1.,23),indexing='ij')
     v = np.minimum(row,BACK-row)
     # A broad return under the belt, narrower near the neck. The oblique

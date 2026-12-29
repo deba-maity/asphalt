@@ -71,7 +71,10 @@ def equipment(M,r,key):
  small=surface('Indigo ribbon','344472')
  rng=np.random.default_rng(r['var'])
  # All of these coordinates are relative to the grip centre.
- if key in ('Chart','Stone'):
+ if getattr(M,'expedition',False):
+  from search_tools import equipment as provision
+  provision(g,r,key)
+ elif key in ('Chart','Stone'):
   from searchers import tools
   tools(g,r,key)
  elif key in ['Dholak','Dhol','War drum']:
@@ -241,6 +244,9 @@ def equipment(M,r,key):
  g.finish(frame,key)
  return frame
 def carry(rig,r,key,frame,t):
+ if getattr(rig.M,'expedition',False):
+  from search_tools import carry as hold
+  return hold(rig,r,key,frame,t)
  a=pi*t/2.6;lift=.5-.5*cos(a);drum=key in ['Dholak','Dhol','War drum']
  split=key in ['Marigold','Jasmine'];piper=key in ['Ladle','Veena','Bansuri']
  tall=key in ['Bundle','Terracotta','Kalash','Copper','Gourd','Box']

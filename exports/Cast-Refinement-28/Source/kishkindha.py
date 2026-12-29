@@ -145,6 +145,10 @@ def bearing(rig,r,t):
   offering(rig,t)
   return
  if name in ['Jambavan','Hanuman']:return
+ if getattr(rig.M,'expedition',False):
+  from search_party import bearing
+  bearing(rig,r,t)
+  return
  pace=(r['var']%7)/6.
  face=1 if r['var']%2 else -1
  if name in ['Dvivida','Sharabha']:face=-1

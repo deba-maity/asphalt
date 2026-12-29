@@ -58,6 +58,9 @@ def shots(r):
     if name=='Vinata' and not i:view.update(yaw=21.,lift=.024)
     if name=='Rishabha' and i>0:view.update(yaw=33 if i==1 else 9.,y=-.067 if i==1 else 1.015)
     if name=='VanaraScout' and i==1:view.update(yaw=21)
+    if 'action' in r:
+     from search_party import framing
+     framing(r,i,view)
    if name=='Jambavan':view.update(yaw=[-3.,26.,12.][i],y=[.059,-.101,1.039][i],dist=[2.124,3.633,5.52][i])
    if name=='Vali':view.update(yaw=[-7.,29.,11.][i],lift=[-.048,-.068,.059][i],x=[0.,-.013,-.031][i],dist=[1.975,3.612,5.436][i])
    if name=='Tara':view.update(yaw=[-16.,31.,-13.][i],lift=[.027,.013,.058][i],dist=[1.743,3.163,5.283][i],y=[.074,-.136,.97][i])

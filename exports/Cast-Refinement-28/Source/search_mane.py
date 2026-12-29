@@ -1,0 +1,240 @@
+"""Combed hair and individualized grooming for the vanara field parties."""
+from math import pi, sin, cos
+import numpy as np
+
+from atelier import Metalwork, tint
+from coif import Curl
+from resolve import down
+from vanara_mane import beard
+from vayu import ramp, bell
+
+
+def rim(t,h,pad=.0):
+    return np.array([(.104+pad-.003*h)*sin(t),
+                     .151+.032*h-.022*abs(sin(t))-.028*(1.-cos(t)),
+                     .002+(.119+pad-.008*h+.019*(1.-cos(t)))*cos(t)])
+
+
+def contour(M):
+    """Hold back the swept hair within the front edge of the headband."""
+    for mesh in M.j['meshes']:
+        name = mesh['name']
+        if name not in ('Groomed strands','Search party hair','Combed filaments'):
+            continue
+        for pr in mesh['primitives']:
+            index = pr['attributes']['POSITION']
+            p = M.arr(index).copy()
+            x,y,z = p.T
+            if name=='Groomed strands':
+                y -= .017*ramp(y,.123,.199)
+            a = np.arctan2(1.19*x,z-.002)
+            height = .151-.022*abs(np.sin(a))-.028*(1.-np.cos(a))
+            k = np.clip((y-height)/.032,.0,1.)
+            rx = .103-.003*k
+            rz = .118-.008*k+.019*(1.-np.cos(a))
+            radius = np.hypot(x/rx,(z-.002)/rz)
+            seat = ramp(y-height,-.016,-.004)*(1.-ramp(y-height,.039,.057))
+            scale = 1.-seat*(1.-1./np.maximum(1.,radius))
+            x *= scale
+            z[:] = .002+(z-.002)*scale
+            M.set(index,p)
+
+
+def coil(c,y,z,radius):
+    g = Metalwork(c.M)
+    gold = c.M.metal[0]
+    hide = c.M.material('Wound leather',tint('3e1f14'),.014,.743)
+    root = c.M.material('Bound root',tint('201413'),.0,.813)
+    g.oval(root,[0.,.001*y,.001*z],np.array([radius*.76,18.,radius*.81])*.001,31,19)
+    for j in range(47):
+        a = 2.*pi*j/47.
+        h = 37.+2.21*sin(j*4.7)
+        path = []
+        for t in np.linspace(.0,1.,9):
+            phase = a+.913*t
+            length = radius*(.642+.423*sin(pi*t)-.536*t**4)
+            path.append([length*sin(phase),y-18.+h*t+12.*t*t,z+length*cos(phase)])
+        c.lock(path,[1.73,4.13,5.48,4.87,2.43,.071],2,19,j%3,6)
+    for h in range(4):
+        path = [[.001*radius*.93*sin(t),.001*(y-20.+3.36*h+1.92*cos(t)),
+                 .001*(z+radius*.955*cos(t))] for t in np.linspace(0.,2*pi,63)]
+        g.wire(gold if h in (0,3) else hide,path,.0026,7)
+    g.finish(c.M.attach(),'Bound coil')
+
+
+def grow(M,r,frame,face,style,dye,mass):
+    c = Curl(M,r)
+    rng = c.seed
+    silver = style in ('silver','sage')
+    cropped = style in ('knot','rook','crest')
+    fierce = style in ('king','lion')
+    base = M.material('Search party roots',tint('3d2a25' if silver else '221417'),.0,.877)
+    for k,mat in enumerate(c.mats):
+        grey = tint('c4bbb1')*(.49 if silver else .0)
+        color = tint(dye)*np.array([.186,.411,.756,1.036])[k]+grey*(.132,.41,.807,1.)[k]
+        surface = M.j['materials'][mat]['pbrMetallicRoughness']
+        surface.update(baseColorFactor=[*np.clip(color,.0,1.),1.],roughnessFactor=.687)
+    g = Metalwork(M)
+    g.oval(base,[0.,.109,-.028],[.093,.092,.114],37,25)
+    g.oval(base,[0.,.063,-.076],[.082,.094,.089],31,20)
+    g.oval(base,[0.,.146,.018],[.086,.063,.092],32,21)
+    for d in (-1.,1.):
+        g.oval(base,[d*.079,.091,-.031],[.024,.058,.067],22,18)
+    g.finish(frame,'Search party hair')
+    if style in ('sage','knot','crest'):
+        coil(c,232. if silver else 226.,-59. if silver else -35.,41. if silver else 37.)
+
+    lift = 5. if cropped else 11. if fierce else .0
+    part = rng.uniform(-.23,.23)
+    for j in range(-29,30):
+        u = j/29.
+        a = abs(u)
+        peak = 207.+lift-36.*a**2
+        skew = 4.*sin(1.311*j)
+        split = np.tanh((u-part)*9.)
+        path = [[73.*u,151.-22.*a,112.-49.*u**2],
+                [76.*u+7.*split,164.-21.*a,119.-53.*u**2],
+                [82.*u+9.*split,183.-22.*a+skew,111.-68.*u**2],
+                [87.*u+8.*split,peak+skew,71.-61.*a],
+                [85.*u+7.*split,peak+12.,7.-45.*a],
+                [83.*u+6.*split,peak+4.,-58.-23.*a],
+                [77.*u,168.-12.*a,-121.+37.*u**2],
+                [86.*u,103.,-143.+46.*u**2]]
+        c.lock(path,[3.,5.8,7.2,7.8,8.2,7.8,6.31,.26],3,31,int(rng.choice([0,1,1,1,2,3])),7)
+    # Long lengths fall behind the torso with several looser tips at either side.
+    for j in range(-32,33):
+        u = j/32.
+        a = abs(u)
+        wave = rng.uniform(-13.,13.)
+        length = (62. if cropped else 137. if fierce else 99.)+rng.uniform(-19.,31.)
+        width = 96.+mass*34.+(16. if fierce else .0)
+        path = [[u*48.,188.-29.*a,-74.],
+                [u*77.,164.-25.*a,-128.+38.*a*a],
+                [u*99.,119.+wave,-157.+71.*a*a],
+                [u*111.,66.+wave,-176.+92.*a*a],
+                [u*116.,13.+wave,-181.+93.*a*a],
+                [u*width+.52*wave,-.37*length,-186.+87.*a*a],
+                [u*width+wave,-.66*length,-197.+91.*a*a],
+                [u*width+1.3*wave,-length,-214.+96.*a*a]]
+        c.lock(path,[2.9,7.8,11.,12.,10.,8.2,5.17,.019],2,29,int(rng.choice([0,0,1,1,2,3])),7)
+    for d in (-1.,1.):
+        # Interleave sweeps from above the ears with the ones off the
+        # forehead. They close the line between the topknot and the nape.
+        for j in range(28):
+            u = j/27.
+            path = np.array([[83.,114.,-29.-68.*u],
+                             [95.-5.*u,138.,-24.-69.*u],
+                             [94.-9.*u,151.,-33.-62.*u],
+                             [91.-17.*u,173.,-55.-52.*u],
+                             [69.-24.*u,188.,-85.-43.*u],
+                             [51.-31.*u,181.,-112.-34.*u]])
+            c.lock(path*[d,1.,1.],[1.21,5.49,5.6,4.2,3.7,.041],2,20,j%3,7)
+        for j in range(31):
+            u = j/30.
+            h = rng.uniform(-5.,6.)
+            path = np.array([[74.+13.*u,134.,64.-75.*u],
+                             [93.+8.*u,157.+h,54.-101.*u],
+                             [98.-4.*u,174.+h,21.-103.*u],
+                             [89.-11.*u,193.+h,-21.-88.*u],
+                             [64.-16.*u,202.+h,-66.-57.*u],
+                             [37.-21.*u,198.+h,-91.-34.*u]])
+            c.lock(path*[d,1.,1.],[1.4,4.1,6.21,5.63,4.19,.06],2,24,j%3,7)
+        for j in range(33):
+            u = j/32.
+            drop = rng.uniform(-27.,21.)
+            w = 1.061 if fierce else .891 if cropped else .936
+            path = np.array([[73.+9.*u,161.,68.-111.*u],
+                             [86.+6.*u,135.,49.-103.*u],
+                             [94.+8.*u,104.,36.-98.*u],
+                             [99.+7.*u,87.,23.-102.*u],
+                             [92.+14.*u,61.,5.-86.*u],
+                             [87.+21.*u,38.,-9.-81.*u],
+                             [85.+29.*u,13.,-17.-91.*u],
+                             [w*(89.+33.*u),-19.+drop,-36.-84.*u],
+                             [w*(104.+29.*u),-64.+drop,-74.-85.*u],
+                             [w*(109.+21.*u),-93.+drop,-128.-69.*u]])
+            c.lock(path*[d,1.,1.],[2.1,5.9,6.54,7.43,7.78,6.73,5.4,4.,2.28,.036],
+                   2,27,int(rng.choice([0,1,1,2,3])),7)
+        for j in range(28):
+            u = rng.uniform(0.,1.)
+            lift = rng.uniform(-21.,19.)
+            path = [[d*(92.+9.*u),123.,32.-96.*u],
+                    [d*(101.+7.*u),91.,25.-107.*u],
+                    [d*(99.+9.*u),61.,12.-96.*u],
+                    [d*(99.+11.*u),24.,-9.-93.*u],
+                    [d*(111.+8.*u),-12.+lift,-38.-108.*u],
+                    [d*(118.+9.*u),-67.+lift,-61.-127.*u],
+                    [d*(121.+6.*u),-103.+lift,-102.-96.*u]]
+            c.lock(path,[.52,3.41,4.11,3.36,2.19,.927,.016],1,19,j%4,6)
+        for j in range(53):
+            u = rng.uniform(.0,1.)
+            curl = rng.uniform(-11.,16.)
+            height = rng.uniform(-29.,25.)
+            path = np.array([[92.+6.*u,137.,43.-84.*u],
+                             [104.+7.*u,102.,18.-95.*u],
+                             [106.-7.*u,73.,9.-97.*u],
+                             [107.+7.*u,27.,-12.-86.*u],
+                             [97.+21.*u,-7.+height*.4,-26.-83.*u],
+                             [104.+23.*u,-54.+height,-49.-102.*u],
+                             [111.+19.*u+curl,-96.+height,-82.-102.*u],
+                             [109.+15.*u+curl,-127.+height,-106.-95.*u]])
+            c.lock(path*[d,1.,1.],[.117,.74,1.,1.11,.819,.747,.63,.019],1,24,j%4,5)
+    beard(c,face,fierce,cropped)
+    down(c,face,646 if silver or fierce else 449)
+    if silver:
+        whiskers(c,face)
+    c.finish(frame)
+    contour(M)
+    if r['name']=='Sushena':
+        nod(M,len(M.j['nodes'])-1,.32)
+
+
+def nod(M,node,angle):
+    """Counter the nod by letting loose lengths settle toward the chest."""
+    mesh = M.j['meshes'][M.j['nodes'][node]['mesh']]
+    for part in mesh['primitives']:
+        a = part['attributes']
+        p,n = [M.arr(a[key]) for key in ('POSITION','NORMAL')]
+        u,v,w = p.T
+        weight = (1.-ramp(v,-.068,.058))*(1.-ramp(w,-.037,.0))
+        c = np.cos(angle*weight)
+        s = np.sin(angle*weight)
+        dy = v-.074
+        dz = w+.061
+        diff = np.column_stack((np.zeros_like(u),(c-1.)*dy+s*dz,(c-1.)*dz-s*dy))
+        normal = np.column_stack((np.zeros_like(u),(c-1.)*n[:,1]+s*n[:,2],
+                                  (c-1.)*n[:,2]-s*n[:,1]))
+        part['targets'] = [dict(POSITION=M.put(diff),NORMAL=M.put(normal))]
+    mesh.update(weights=[0.],extras=dict(targetNames=['Settle']))
+    times = np.linspace(0.,5.2,65)
+    M.track(node,'weights',times,.5-.5*np.cos(times*pi/2.6-.24))
+
+
+def whiskers(c,face):
+    """A soft grey cheek fringe and taper below the chin of the elder."""
+    x,y,z = (face*1e3).T
+    rng = c.seed
+    for d in (-1.,1.):
+        for j in range(131):
+            u = rng.uniform(.0,1.)
+            xx = d*(.4+63.*u)
+            yy = -5.7+27.*u**2+rng.uniform(-5.4,1.41)
+            zz = (z-.53*np.hypot(x-xx,y-yy)).max(initial=31.)
+            length = rng.uniform(35.,59.)*(1.-.34*u)
+            path = [[xx,yy,zz-4.],[xx+2.*d,yy-.199*length,zz+3.],
+                    [xx+d*(-4.+8.*u),yy-.523*length,zz+.49],
+                    [xx+d*(-5.+9.*u),yy-.783*length,zz-9.],
+                    [xx+d*(-5.+9.*u),yy-length,zz-rng.uniform(14.,23.)]]
+            c.lock(path,[.961,2.79,3.17,1.78,.047],2,16,int(rng.choice([0,1,2,2,3])),6)
+        for j in range(117):
+            xx = d*rng.uniform(-1.,36.)
+            yy = rng.uniform(25.,39.)-.134*abs(xx)
+            zz = (z-.62*np.hypot(x-xx,y-yy)).max(initial=48.)
+            h = rng.uniform(7.,14.)
+            path = []
+            for t in (.0,.31,.65,1.):
+                a = xx+d*h*t*(.186+.881*abs(xx)/31.)
+                b = yy-h*t
+                depth = (z-.62*np.hypot(x-a,y-b)).max(initial=51.)
+                path.append([a,b,depth-1.84+5.61*sin(t*2.319)])
+            c.lock(path,[.27,.97,.715,.031],1,9,j%4,5)
