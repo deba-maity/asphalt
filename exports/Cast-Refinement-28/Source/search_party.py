@@ -15,6 +15,9 @@ profiles = {
     'Nila': (.945,.041,.153,.756,3.862),
     'Mainda': (.722,.037,.215,1.193,3.566),
     'Dvivida': (.791,.038,.191,.861,4.034),
+    'Rishabha': (.961,.041,.142,1.144,3.727),
+    'Rabhasa': (.914,.039,.155,1.247,3.858),
+    'VanaraWarrior': (.829,.038,.17,.838,4.067),
 }
 
 
@@ -28,10 +31,20 @@ def framing(r,i,view):
         view.update(y=-.163,dist=3.183)
     if r['name']=='Mainda' and i==1:
         view.update(y=-.181,dist=3.336)
+    if r['name']=='Rishabha' and i==1:
+        view.update(y=-.226,dist=4.177)
+    if r['name']=='Rabhasa' and i==1:
+        view.update(y=-.241,dist=4.13)
+    if r['name']=='VanaraWarrior' and i==1:
+        view.update(y=-.205,dist=3.533)
+    if r['action']=='club' and i==0:
+        view.update(y=.084,dist=1.563)
+        if r['name']=='Rishabha':
+            view['x'] = .016
     if i==2:
         height = r['h']
-        view.update(dist=round((5.411 if r['action']=='club' else 5.177)*height,3),
-                    y=round((1.011 if r['action']=='club' else .968)*height,3))
+        centre = .935 if r['action']=='club' else .968
+        view.update(dist=round(5.177*height,3),y=round(centre*height,3))
 
 
 def prepare(M,r,follower):
@@ -100,6 +113,21 @@ def portrait(r,p,x,y,z):
         p[:,1] += (.117 if day else .073)*(y-91.)*eye
         p[:,1] += ((-.152 if day else -.113)*(u-19.)-.22*(y-28.))*mouth-2.91*jaw
         p[:,2] += -2.77*brow+2.09*eye+2.34*nose-11.94*mouth-2.97*cheek-5.7*jaw
+    elif r['name']=='Rishabha':
+        p[:,0] -= flank*(2.7*jaw+4.3*mouth+2.3*nose-1.47*cheek)
+        p[:,1] += (4.88-.171*(u-30.))*brow+1.84*eye+.93*cheek-2.26*nose
+        p[:,1] += .267*(y-91.)*eye+(.029*(u-21.)-.171*(y-27.))*mouth-4.01*jaw
+        p[:,2] += -2.97*brow+1.83*eye+2.12*nose-12.59*mouth-3.33*cheek-4.71*jaw
+    elif r['name']=='Rabhasa':
+        p[:,0] -= flank*(1.9*jaw+2.8*mouth+3.6*nose+1.23*cheek)
+        p[:,1] += (5.44-.123*(u-28.))*brow+1.59*eye-.87*cheek
+        p[:,1] += .182*(y-92.)*eye+(.018*(u-18.)-.091*(y-27.))*mouth-1.77*jaw
+        p[:,2] += -2.134*brow+2.03*eye+1.54*nose-9.06*mouth-2.39*cheek-4.71*jaw
+    elif r['name']=='VanaraWarrior':
+        p[:,0] -= flank*(4.1*jaw+4.4*mouth+2.7*nose+.19*cheek)
+        p[:,1] += (5.14-.138*(u-33.))*brow+1.77*eye+.29*cheek-.87*nose
+        p[:,1] += .22*(y-91.)*eye+(.02*(u-23.)-.211*(y-28.))*mouth-2.03*jaw
+        p[:,2] += -2.67*brow+2.47*eye+.39*nose-14.26*mouth-3.07*cheek-6.16*jaw
     return p
 
 
@@ -155,9 +183,13 @@ def bearing(rig,r,t):
         lean = .44+1.3*sway
     elif name in ('Mainda','Dvivida'):
         from ashvin import bearing as twins
+        pitch,turn,lean = twins(rig,name,lift,sway)
+    elif r['action']=='club':
+        from garrison import bearing as stand
+        pitch,turn,lean = stand(rig,name,lift,sway)
+    if r['action'] in ('twin','club'):
         from pavana import elbow_folds
         from vanara_radius import follow
-        pitch,turn,lean = twins(rig,name,lift,sway)
         elbow_folds(rig)
         follow(rig)
     rig.orient('Head',mul(euler(pitch,turn,lean),rig.rest['Head'][1]))
@@ -169,12 +201,12 @@ def performance(M,r):
     face = M.nameid(name+' expression mesh')
     mesh = M.j['meshes'][M.j['nodes'][face]['mesh']]
     keys = mesh['extras']['targetNames']
-    if name in ('Sushena','Nala','Nila','Mainda','Dvivida'):
+    if name in profiles:
         iris = mesh['primitives'][1]
         attrs = iris['attributes']
         uv = M.arr(attrs['TEXCOORD_0'])
         x = M.arr(attrs['POSITION'])[:,0]
-        if name in ('Nala','Nila','Mainda','Dvivida'):
+        if name!='Sushena':
             uv = .5+(uv-.5)*[.924,.944]
         uv[:,0] += .013*np.sign(x)
         uv[:,1] -= .023
@@ -246,6 +278,16 @@ def performance(M,r):
             key('Squint',(.108+.019*hold)*(1.-blink))
             key('Notice',.093+.067*lead)
             gaze = .117-.309*lead
+        elif r['action']=='club':
+            call = name=='Rabhasa'
+            challenge = name=='Rishabha'
+            key('Steady',.361+.147*hold)
+            key('Focus',.172+(.123 if challenge else .048)*lead)
+            key('Squint',(.068+.072*hold)*(1.-blink))
+            key('Notice',.087+(.146 if call else .067)*lead)
+            key('LookUp',.075*lead)
+            key('Breath',.084+(.291 if call else .061)*hold)
+            gaze = (.15-.361*lead)*(-1. if challenge or call else 1.)
         key('LookLeft',gaze)
         key('LookRight',-gaze)
         out[-1] = out[0]

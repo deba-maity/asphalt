@@ -36,8 +36,12 @@ def armament(M,r,key):
  top=.122 if short else .484 if key in ('Mace','Thunder','Colossus') else .623
  if key=='Reins':low=-.139;top=.273
  if key in ('Mace','Colossus','Thunder'):
-  from gada import mace
-  mace(M,g,r,mats)
+  if r['name'] in ('Rishabha','Rabhasa','VanaraWarrior'):
+   from garrison import weapon
+   weapon(M,g,r['name'])
+  else:
+   from gada import mace
+   mace(M,g,r,mats)
   g.finish(shaft,'Inlaid gada')
   return
  if r['name']=='Jambavan':

@@ -180,7 +180,7 @@ def grow(M,r,frame,face,style,dye,mass):
                              [111.+19.*u+curl,-96.+height,-82.-102.*u],
                              [109.+15.*u+curl,-127.+height,-106.-95.*u]])
             c.lock(path*[d,1.,1.],[.117,.74,1.,1.11,.819,.747,.63,.019],1,24,j%4,5)
-    if r['name'] in ('Mainda','Dvivida'):
+    if r['name'] in ('Mainda','Dvivida') or r['action']=='club':
         # Close the straight ends near the nape with softer crossing curls.
         for d in (-1.,1.):
             for j in range(42):
@@ -200,6 +200,8 @@ def grow(M,r,frame,face,style,dye,mass):
     beard(c,face,fierce,cropped)
     if r['name'] in ('Nala','Nila','Mainda','Dvivida'):
         stubble(c,face)
+    if r['action']=='club':
+        chin(c,face,r['name'])
     down(c,face,646 if silver or fierce else 449)
     if silver:
         whiskers(c,face)
@@ -209,6 +211,8 @@ def grow(M,r,frame,face,style,dye,mass):
         nod(M,len(M.j['nodes'])-1,.32 if silver else .417)
     elif r['name'] in ('Mainda','Dvivida'):
         nod(M,len(M.j['nodes'])-1,-.091 if cropped else .064)
+    elif r['action']=='club':
+        nod(M,len(M.j['nodes'])-1,.094 if style=='king' else -.057)
 
 
 def stubble(c,face):
@@ -224,6 +228,25 @@ def stubble(c,face):
         path = [[xx,yy,depth-2.6],[xx+u*.7,yy-h*.21,depth+.9],
                 [xx+u*1.8,yy-h*.67,depth-.65],[xx+u*2.5,yy-h,depth-4.11]]
         c.lock(path,[.23,.661,.471,.028],1,12,int(rng.choice([0,1,1,2])),5)
+
+
+def chin(c,face,name):
+    """Swept locks wrap around the projecting chin under the lower lip."""
+    region = (face[:,1]<.024)&(face[:,2]>.079)
+    x,y,z = (face[region]*1e3).T
+    rng = c.seed
+    for j in range(421):
+        u = rng.uniform(-1.,1.)
+        xx = 48.*u
+        yy = rng.uniform(-13.7,-5.)+6.1*u*u
+        depth = (z-.267*np.hypot(x-xx,y-yy)).max(initial=81.)
+        za = (z-.374*abs(x-xx)).max(initial=96.)
+        h = rng.uniform(14.,21.)+(6.4 if name=='Rishabha' else 2.9)*(1.-u*u)
+        wave = 3.1*u+rng.uniform(-1.,.7)
+        path = [[xx,yy,depth-3.4],[xx+wave*.21,yy-h*.176,za+1.7],
+                [xx+wave*.53,yy-h*.401,za+2.7],[xx+wave*.87,yy-h*.747,za+.1],
+                [xx+wave,yy-h,za-8.4]]
+        c.lock(path,[.28,1.18,1.77,1.16,.027],1,16,int(rng.choice([0,1,1,2])),6)
 
 
 def nod(M,node,angle):

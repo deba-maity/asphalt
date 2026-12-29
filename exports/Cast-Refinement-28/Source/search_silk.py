@@ -53,11 +53,14 @@ def costume(M,r,cloth,mats):
     fabric = sash(torso,name,colour,gem,side)
     if cloth=='hide':
         cover(torso,side,gem,fabric)
+        if r['action']=='club':
+            from garrison import plates
+            plates(M,name)
     if (cloth in ('robe','silk') or name=='Nila') and name!='Mainda':
         necklet(torso,name,gem,fabric,False)
     guards(M,r,cloth,mats)
     anklets(M,3 if cloth!='band' else 2,gem)
-    if name in ('Mainda','Dvivida'):
+    if name in ('Mainda','Dvivida') or r['action']=='club':
         fold(M,side)
 
 

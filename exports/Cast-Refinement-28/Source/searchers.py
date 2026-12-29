@@ -86,6 +86,12 @@ def visage(M,F,r):
    shade=1.-.21*bell(y-88.,15.)*bell(u-32,29)-.43*ramp(u,51,78.)*bell(y-31,53)
    ink=M.arr(at['COLOR_0'])*(np.array([1.,.91,.791])*(.797+.243*r['shade']))*shade[:,None]
    ink+=muzzle_high[:,None]*np.array([.109,.128,.095])
+   if pose=='club' and getattr(M,'expedition',False):
+    # Soften the ends of the fur on the longer chin.
+    shade=bell(y+16.-.004*u*u,10.)*ramp(z,93.,139.)
+    ink*=1.-.351*shade[:,None]
+    if name!='Rabhasa':
+     ink*=np.array([.962,.842,.831])
    M.set(at['COLOR_0'],np.clip(ink,0.,1.))
  seal(M,mesh)
  head=M.arr(mesh['primitives'][0]['attributes']['POSITION'])
@@ -101,8 +107,8 @@ def insignia(M,r,F,Q):
  g=Metalwork(M)
  old,gold,light,gem,hide,lining=mats=colours(M,r['gem'],r['skirt'])
  ivory=M.metal[9];red=M.metal[10];seed=M.metal[-1]
- polar=crest in ['north','silver','moon']
- top=crest in ['sun','fire','north','moon','horn']
+ polar=crest in ['north','silver','moon'] and name!='VanaraWarrior'
+ top=crest in ['sun','fire','north','moon','horn'] and name!='VanaraWarrior'
  if polar:
   light=M.material('Forge | moon',tint('e0e0de'),.82,.23)
   gold=M.material('Forge | moon',tint('bebfc5'),.76,.33)
@@ -121,7 +127,8 @@ def insignia(M,r,F,Q):
   t=j*.191
   g.wire(mat if j%3 or not top else edge,[circ(a,t+.158*sin(a+.169*j),.003*sin(pi*t))for a in np.linspace(.0,2*pi,66)],.00565,7)
  for sign in (-1.,1.):
-  g.wire(gold if crest!='wrap' else edge,[circ(t,.461+.583*sign+.151*sin(t),.003)for t in np.linspace(0,2*pi,81)],.00286,7)
+  inset=.0068 if name=='VanaraWarrior' else .003
+  g.wire(gold if crest!='wrap' else edge,[circ(t,.461+.583*sign+.151*sin(t),inset)for t in np.linspace(0,2*pi,81)],.00286,7)
   x=sign*(.101+.004*power)
   if getattr(M,'expedition',False):
    # Follow the actual lobe. Width, ear height and forward depth differ
@@ -149,7 +156,14 @@ def insignia(M,r,F,Q):
   for i in range(-1,2):
    g.wire(ivory,[at(.026*t,.12+i*.005+.003*t*t)for t in np.linspace(-1,1,19)],.00149)
   g.oval(red,at(.0,.118),[.0047,.008,.0047])
- if name in ('Mainda','Dvivida') and getattr(M,'expedition',False):
+ if pose=='club' and getattr(M,'expedition',False):
+  from garrison import insignia as badge
+  badge(g,circ,[old,gold,light,gem,hide,lining],name)
+  for d in (-1.,1.):
+   path=[at(d*(.005+.012*v),.115+.021*v)for v in np.linspace(.0,1.,14)]
+   g.wire(ivory if name!='VanaraWarrior' else red,path,np.linspace(.0018,.0031,14),8)
+  g.oval(red if name!='VanaraWarrior' else ivory,at(.0,.124),[.0036,.0062,.0019])
+ elif name in ('Mainda','Dvivida') and getattr(M,'expedition',False):
   from ashvin import diadem
   diadem(g,circ,[old,gold,light,gem,hide,lining],name=='Mainda')
   for side in (-1.,1.):
@@ -228,11 +242,14 @@ def dress(M,r,Q):
  belt=M.material('Forge | strap',tint('5d2c1b' if cloth=='hide' else '421a13'),.03,.663)
  dark=M.material('Forge | iron',tint('493b38'),.714,.375)
  if cloth=='hide':silk=belt
- if crest in ['north','silver','moon']:
+ if crest in ['north','silver','moon'] and name!='VanaraWarrior':
   light=M.material('Forge | nickel',tint('e0e0de'),.82,.23)
   gold=M.material('Forge | nickel',tint('bebfc5'),.76,.33)
   if name=='Dvivida' and getattr(M,'expedition',False):
    gem=M.material('Moonstone',tint('8bcade'),.26,.157)
+   mats=[old,gold,light,gem,hide,lining]
+  if name=='Rabhasa' and getattr(M,'expedition',False):
+   gem=M.material('Wave enamel',tint('124657'),.37,.218)
    mats=[old,gold,light,gem,hide,lining]
  def band(t,h,pad=0.):
   if name=='Jambavan':
@@ -263,13 +280,16 @@ def dress(M,r,Q):
    g.wire(old,[band(t+u*.16,-.64*sin(pi*u),.009)for u in np.linspace(0,1,11)],.0031,6)
  def fall(u,v):
   offset=.088 if cloth=='band' else -.038 if cloth=='hide' else 0.
+  # Let the leather point hang clear of the forward thigh on the long step.
+  if pose=='club':offset=-.007
   length=.306 if cloth=='band' else .264 if cloth=='hide' else .428
   return [offset*v+u*(.089-.052*v),.015-v*(length+.047*cos(u*pi/2)),.204-.011*v-.019*v*v+.013*(1.-v)*cos(3.9*pi*u)]
  open_sheet(g,silk,[[fall(u,v)for u in np.linspace(-1.,1.,32)]for v in np.linspace(0.,1.,23)])
  for s in (-1.,1.):
   for k in (.861,1.):
    g.wire(gold if k==1 else old,[fall(s*k,v)for v in np.linspace(.0,1.,28)],.0034 if k==1 else .0025)
-  for k in (.897,.961):
+  if pose=='club' and s<0.:continue
+  for k in ((.897,1.) if pose=='club' else (.897,.961)):
    g.wire(gold,[fall(u,k) for u in np.linspace(-1.,1.,31)],.003)
  if name=='Jambavan':
   jade=M.material('Green onyx',tint('086054'),.26,.261)
