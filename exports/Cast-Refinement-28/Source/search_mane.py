@@ -180,7 +180,7 @@ def grow(M,r,frame,face,style,dye,mass):
                              [111.+19.*u+curl,-96.+height,-82.-102.*u],
                              [109.+15.*u+curl,-127.+height,-106.-95.*u]])
             c.lock(path*[d,1.,1.],[.117,.74,1.,1.11,.819,.747,.63,.019],1,24,j%4,5)
-    if r['name'] in ('Mainda','Dvivida') or r['action'] in ('club','call','rise'):
+    if r['name'] in ('Mainda','Dvivida') or M.turning_shoulder:
         # Close the straight ends near the nape with softer crossing curls.
         for d in (-1.,1.):
             for j in range(42):
@@ -203,8 +203,10 @@ def grow(M,r,frame,face,style,dye,mass):
     beard(c,face,fierce,cropped)
     if r['name'] in ('Nala','Nila','Mainda','Dvivida'):
         stubble(c,face)
-    if r['action'] in ('club','call','rise'):
+    if M.turning_shoulder:
         chin(c,face,r['name'])
+        if M.surveyor:
+            wisps(c,r['name'])
     down(c,face,646 if silver or fierce else 449)
     if silver:
         whiskers(c,face)
@@ -214,7 +216,7 @@ def grow(M,r,frame,face,style,dye,mass):
         nod(M,len(M.j['nodes'])-1,.32 if silver else .417)
     elif r['name'] in ('Mainda','Dvivida'):
         nod(M,len(M.j['nodes'])-1,-.091 if cropped else .064)
-    elif r['action'] in ('club','call','rise'):
+    elif M.turning_shoulder:
         nod(M,len(M.j['nodes'])-1,.094 if style=='king' else -.057)
 
 
@@ -334,6 +336,29 @@ def whiskers(c,face):
                 depth = (z-.62*np.hypot(x-a,y-b)).max(initial=51.)
                 path.append([a,b,depth-1.84+5.61*sin(t*2.319)])
             c.lock(path,[.27,.97,.715,.031],1,9,j%4,5)
+
+
+def wisps(c,name):
+    """Feather the loose ends over the neck and just behind each earring."""
+    rng = c.seed
+    for sign in (-1.,1.):
+        for j in range(79):
+            u = j/78.
+            sweep = 6.*sin(11.1*u)+5.7*cos(26.*u)
+            h = 44.+49.*u+rng.uniform(-16.,23.)
+            if name=='Sharabha':
+                h += 14.
+            shift = rng.uniform(-13.,11.)
+            path = [[85.+13.*u,37.-12.*u,7.-34.*u],
+                    [88.+16.*u,23.-9.*u,13.-37.*u],
+                    [84.+27.*u+.48*sweep,8.,12.-39.*u],
+                    [81.+36.*u+sweep,-.219*h,5.-35.*u],
+                    [84.+36.*u+.71*sweep,-.491*h,-6.-34.*u],
+                    [91.+35.*u+shift*.51,-.719*h,-16.-31.*u],
+                    [94.+36.*u+shift,-.914*h,-32.-33.*u],
+                    [89.+34.*u+shift,-h,-53.-33.*u]]
+            shade = int(rng.choice([0,0,1,1,2,2,3]))
+            c.lock(np.asarray(path)*[sign,1.,1.],[.51,1.83,2.36,1.95,1.33,.816,.411,.03],1,23,shade,5)
 
 
 def temples(c):

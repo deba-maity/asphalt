@@ -72,7 +72,7 @@ def costume(M,r,cloth,mats):
         necklet(torso,name,gem,fabric,False)
     guards(M,r,cloth,mats)
     anklets(M,3 if cloth!='band' else 2,gem)
-    if name in ('Mainda','Dvivida') or r['action'] in ('club','call','rise'):
+    if name in ('Mainda','Dvivida') or M.turning_shoulder:
         fold(M,side,.28 if M.turning_shoulder else 1.)
 
 

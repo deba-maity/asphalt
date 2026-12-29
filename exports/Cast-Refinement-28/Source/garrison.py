@@ -163,7 +163,7 @@ def supporting_grip(rig,centre,frame):
                   centre+rotate(frame,point))
 
 
-def clench(rig,side,lift):
+def clench(rig,side,lift,pointing=False):
     """Roll the fingers onto the palm before the thumb settles over them."""
     from action import blend
     from vayu import ramp
@@ -173,6 +173,9 @@ def clench(rig,side,lift):
         return
     for finger,bends in (('index',(72.8,89.,51.)),('middle',(80.,90.,53.)),
                          ('ring',(77.,90.,48.5)),('pinky',(81.,92.,51.))):
+        if pointing:
+            flex = dict(middle=68.,ring=73.8,pinky=77.6).get(finger,bends[0])
+            bends = (flex,*bends[1:])
         for j,angle in enumerate(bends):
             k = finger+'_0'+str(j+1)+'_'+side
             rig.rot[k] = blend(rig.rot[k],mul(rig.orig[k],euler(angle)),amount)
@@ -183,7 +186,10 @@ def clench(rig,side,lift):
         end = 'thumb_0'+str(j+2)+('_leaf' if j==2 else '')+'_'+side
         gesture = blend(rig.rot[k],rig.orig[k],.94*ramp(lift,.08,.48))
         rig.rot[k] = rig.orig[k]
-        rig.align(k,end,centre+rotate(frame,np.asarray(p)*[d,1.,1.]))
+        local = np.asarray(p)*[d,1.,1.]
+        if pointing:
+            local[1] += .012
+        rig.align(k,end,centre+rotate(frame,local))
         rig.rot[k] = blend(gesture,rig.rot[k],ramp(lift,.646,.953))
 
 

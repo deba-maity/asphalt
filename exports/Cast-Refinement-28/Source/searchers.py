@@ -21,7 +21,7 @@ ROLES={
  'Sharabha':('rama',.355,'crest','733919','a55430','leaf','silk','scout',.134,[-5,-1,1,-3,1,-3,1,1]),
  'PramathiVanara':('lakshmana',.481,'knot','933614','9e4c27','fire','band','rise',-.241,[-2,4,1,-4,1,3,-2,1]),
  'Rabhasa':('ketu',.831,'king','3a1817','7f412a','north','hide','club',-.25,[4,-3,-4,-2,1,-3,-1,-2]),
- 'VanaraScout':('lakshmana',.154,'rook','5a2217','a76d41','wrap','band','watch',.077,[-1,-3,1,-1,1,-4,-1,-2]),
+ 'VanaraScout':('lakshmana',.154,'rook','52251a','935334','wrap','band','watch',.077,[-1,-3,1,-1,1,-4,-1,-2]),
  'Nala':('rama',.47,'knot','7f4320','a15a35','scribe','robe','map',.137,[3,1,-1,3,1,-2,2,-2]),
  'Nila':('ketu',.733,'crest','341c1c','84513b','fire','hide','rope',-.128,[4,4,-3,-4,1,6,-2,2]),
  'Mainda':('lakshmana',.314,'crest','95421d','ae6537','sun','silk','twin',.18,[-1,3,-1,2,2,-1,2,3]),
@@ -86,11 +86,11 @@ def visage(M,F,r):
    shade=1.-.21*bell(y-88.,15.)*bell(u-32,29)-.43*ramp(u,51,78.)*bell(y-31,53)
    ink=M.arr(at['COLOR_0'])*(np.array([1.,.91,.791])*(.797+.243*r['shade']))*shade[:,None]
    ink+=muzzle_high[:,None]*np.array([.109,.128,.095])
-   if pose in ('club','call','rise') and getattr(M,'expedition',False):
+   if getattr(M,'turning_shoulder',False):
     # Soften the ends of the fur on the longer chin.
     shade=bell(y+16.-.004*u*u,10.)*ramp(z,93.,139.)
     ink*=1.-.351*shade[:,None]
-    if name not in ('Rabhasa','Vinata'):
+    if name not in ('Rabhasa','Vinata','VanaraScout'):
      ink*=np.array([.962,.842,.831])
    M.set(at['COLOR_0'],np.clip(ink,0.,1.))
  seal(M,mesh)
@@ -156,7 +156,19 @@ def insignia(M,r,F,Q):
   for i in range(-1,2):
    g.wire(ivory,[at(.026*t,.12+i*.005+.003*t*t)for t in np.linspace(-1,1,19)],.00149)
   g.oval(red,at(.0,.118),[.0047,.008,.0047])
- if pose in ('call','rise') and getattr(M,'expedition',False):
+ if pose in ('watch','scout') and getattr(M,'expedition',False):
+  from pathfinders import band
+  band(g,circ,mats,silk,edge,name)
+  if name=='VanaraScout':
+   for h in (0.,.0063):
+    g.wire(ivory,[at(t*.021,.12+h+.0036*t*t)for t in np.linspace(-1.,1.,17)],.00197,7)
+   g.oval(red,at(.0,.124),[.003,.006,.002],13,9)
+  else:
+   for d in (-1.,1.):
+    path=[at(d*(.005+.01*v),.118+.018*v)for v in np.linspace(.0,1.,13)]
+    g.wire(red if name=='Sharabha' else ivory,path,np.linspace(.00137,.00252,13),7)
+   g.oval(red,at(.0,.123),[.00283,.0057,.00219])
+ elif pose in ('call','rise') and getattr(M,'expedition',False):
   from signals import brow
   brow(g,circ,[old,gold,light,gem,hide,lining],name)
   for d in (-1.,1.):

@@ -1,9 +1,9 @@
 {
-  "as_of_IST": "2026-12-29T12:48:53+05:30",
+  "as_of_IST": "2026-12-29T12:54:36+05:30",
   "models": 201,
   "current_three_views": 198,
-  "pending": 195,
-  "passed": 6,
+  "pending": 192,
+  "passed": 9,
   "selected_for_chat": [
     {
       "name": "Shatabali",
@@ -24,6 +24,18 @@
       "notes": "The horned crest and stone head read clearly as his fist closes. The combed chin looks stiff and there is a bright shoulder highlight."
     },
     {
+      "name": "Gavaya",
+      "score": 9.0,
+      "selected": "Gallery/Gavaya-2.png",
+      "notes": "Blue headcloth, an active gaze and a visor gesture clear of the face. The inside of the elbow bends sharply and the shorter beard ends are blunt."
+    },
+    {
+      "name": "Sharabha",
+      "score": 9.0,
+      "selected": "Gallery/Sharabha-2.png",
+      "notes": "Leaf circlet and a coordinated turn with one finger clearly pointing. A small crease remains under the extended arm and the wrist cuff catches a bright rim."
+    },
+    {
       "name": "PramathiVanara",
       "score": 9.0,
       "selected": "Gallery/PramathiVanara-2.png",
@@ -34,6 +46,12 @@
       "score": 9.0,
       "selected": "Gallery/Rabhasa-2.png",
       "notes": "The silver crown and steel ribs match the signal of the open hand. The steel still looks freshly polished and the fingers curl evenly."
+    },
+    {
+      "name": "VanaraScout",
+      "score": 9.0,
+      "selected": "Gallery/VanaraScout-2.png",
+      "notes": "The ear turn, raised palm and low counterbalancing hand now read together. The listening fingers remain evenly spaced and the hair tips over the neck look blunt."
     },
     {
       "name": "VanaraWarrior",
