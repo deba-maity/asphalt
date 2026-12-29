@@ -48,7 +48,7 @@ void fragment(){
  }else if(part==1){
    float pores=noise3(q*511.);
    base*=.643+.29*swirl+.246*pores+.13*curl;
-   ROUGHNESS=.314+.23*pores;
+   ROUGHNESS=.314+.23*pores+.294*(1.-smoothstep(.04,.371,pigment.x));
  }else if(part==2){
    float stripe=sin(q.y*438.+q.x*107.+.265*speck);
    base*=.842+.065*stripe+.187*swirl+.102*speck;

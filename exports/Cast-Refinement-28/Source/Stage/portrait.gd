@@ -261,6 +261,13 @@ func camera_aim():
  fill.light_color=Color("b1d9ff")
  fill.light_energy=.53 if night else .34
  fill.rotation_degrees=Vector3(-18,55,0) if night else Vector3(-18,-52,0)
+ if current.kind=="bovine":
+  keylight.rotation_degrees=Vector3(-46,14 if opt.yaw>0. else -18,0)
+  keylight.light_energy=1.006 if current.name=="Calf" else .982
+  keylight.shadow_opacity=.434
+  keylight.shadow_blur=2.05
+  edge.light_energy=.215
+  fill.light_energy=.249
  if current.kind=="sea":
   env.background_color=Color("243c55")
   keylight.rotation_degrees=Vector3(-36,-51,0)

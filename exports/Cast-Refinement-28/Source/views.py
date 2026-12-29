@@ -226,8 +226,14 @@ def shots(r):
    if i==1:view.update(lift=.146,dist=5.204 if war else 5.028,y=2.902,yaw=42. if war else -33.,time=.217 if war else 2.092)
    if i==2:view.update(yaw=-31. if war else -34.,turn=91. if war else 45.,lift=.096 if war else .081,center=.287,time=3.32 if war else 1.561,blur=1.044)
   if kind=='bovine':
+   from gomukha import marks
+   view.update(hally=.017,hooves=marks(r))
    calf=name=='Calf'
    view.update(room='gate',turn=[64,47,88][i],lamps=False,hallx=-.431,hallz=-.776,yaw=([26,-66,49] if calf else [29,-32,57])[i],dist=([2.46,4.026,4.251] if calf else [3.251,4.468,4.784])[i],fov=[17.53,20.61,25.722][i],x=[-.008,.012,.043][i],center=[1.147 if calf else 1.213,.654,.139][i],y=([1.228,1.038,.772] if calf else [1.334,1.177,.929])[i],time=[1.767,3.912,.336][i],sunlight=.442,continuous_light=True)
+   view.update(time=([2.317,3.916,.511] if calf else [1.743,3.12,.215])[i])
+   if i==1 and calf:view.update(yaw=-41.,center=.627,y=1.077,dist=3.658)
+   if i==0 and not calf:view.update(yaw=37.,time=1.238,dist=3.145,lift=.074)
+   if i==2:view.update(dist=4.641 if calf else 5.061,y=.716 if calf else .867,lift=.062)
   if kind=='smallbird':
    from aviary import MARKS
    h,hy,hz=MARKS[r['gear']][:3]

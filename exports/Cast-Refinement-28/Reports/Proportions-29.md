@@ -165,3 +165,9 @@ On the exported GLBs, all twelve hooves touch the floor with no movement over 10
 Rebuilt continuous skin from the rump through the brisket to the nape. Used separate rows of spots on each side, a darker dorsal stripe and pale winter underfur. Recut the ears, muzzle and antlers, set the eyes in the head with moving lids and added a pale tail brush. Replaced cylindrical upper legs and round feet with shaped legs and two claws per hoof on the existing skeleton.
 
 The lead forefoot missed the floor through an entire leap cycle. Limited the stifle lift and lowered the body into the landing before solving for support in local joint space. Replaced the old fold, where the feet and shins passed through the floor, with a staggered crouch. Dynamic grounding follows the four foot joints. In chital_step.py, 311 samples per clip across 32 exported clips gave at most 0.192 mm of penetration in bind scale. All feet touch in each loop. The test also measures the folded skin. This covers vertical contact in the studio. It does not measure horizontal foot slide with game movement.
+
+## Cow and calf
+
+Rebuilt the muzzle, bridge, nostril pads, eye sockets and ears. Fitted moving lids, shorter tufts and the down inside each ear. The calf follows a faster listening turn. The cow nods and checks to the side. Replaced the leg shafts with a new carpus, hock, heel, dewclaws and flat split feet. Blended colour and surface normals between the legs and flanks.
+
+Each of the eight feet has 180 sole vertices in the contact test. Over 105 samples of each exported Watch clip the soles stay at zero height with zero slide and match the eight contact marks. Five close views of the calf blink showed full closure. The crease under the neck, on the near haunch and around the lower lid still needs work.
