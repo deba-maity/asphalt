@@ -8,6 +8,7 @@ uniform bool leaf=false;
 uniform bool floor_tile=false;
 uniform bool night=false;
 uniform bool gold=false;
+uniform bool wide_stance=false;
 uniform vec3 heel_a=vec3(0.);
 uniform vec3 heel_b=vec3(0.);
 uniform vec3 toe_a=vec3(0.);
@@ -52,6 +53,10 @@ void fragment(){
  base+=vec3(1.,.363,.049)*(.691*(1.-smoothstep(-.5,.478,min(right,left)))+.21*exp(-min(right,left)))*grain;
  float d=min(footprint(world.xz,heel_a.xz,toe_a.xz),footprint(world.xz,heel_b.xz,toe_b.xz));
  float occlude=.58*exp(-d*22.)+.47*exp(-d*284.)+.524*exp(-dot(pos,pos)*1.74);
+ if(wide_stance){
+  vec2 pad=vec2(abs(pos.x)-1.425,pos.y+sign(pos.x)*.202-.658);
+  occlude+=.62*exp(-dot(pad,pad*vec2(2.9,1.3)))+.51*exp(-dot(pad,pad*vec2(4.7,2.5)));
+ }
  base*=1.-min(.986,occlude);
  EMISSION=base;
  ALBEDO=base*.53;

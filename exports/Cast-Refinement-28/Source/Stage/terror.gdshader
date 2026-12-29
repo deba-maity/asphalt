@@ -105,6 +105,10 @@ void fragment(){
   c*=.636+.43*smoothstep(-.6,1.6,q.z);
   relief=.161*skin+.19*grain5+.11*grit;
   rough=.178+.101*skin;
+  if(breed!=2){
+   rough=.291+.139*skin;
+   SPECULAR=.253;
+  }
  }else if(part==3 || part==9){
   float patina=.56*earth+.42*skin+.39*grain5;
   c=mix(vec3(.048,.061,.044),c,smoothstep(.096,.62,patina));

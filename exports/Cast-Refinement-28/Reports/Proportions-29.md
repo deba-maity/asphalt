@@ -171,3 +171,15 @@ The lead forefoot missed the floor through an entire leap cycle. Limited the sti
 Rebuilt the muzzle, bridge, nostril pads, eye sockets and ears. Fitted moving lids, shorter tufts and the down inside each ear. The calf follows a faster listening turn. The cow nods and checks to the side. Replaced the leg shafts with a new carpus, hock, heel, dewclaws and flat split feet. Blended colour and surface normals between the legs and flanks.
 
 Each of the eight feet has 180 sole vertices in the contact test. Over 105 samples of each exported Watch clip the soles stay at zero height with zero slide and match the eight contact marks. Five close views of the calf blink showed full closure. The crease under the neck, on the near haunch and around the lower lid still needs work.
+
+## Kabandha
+
+Fixed the stance. The lower loft had extended about 462 mm below the studio floor. The new heel, toes, anklets and bent knees stay planted while the trunk turns between them. Changed the arm arc, timing of the two hands, claw spread, horn silhouette, brow, cheek and chin folds, and both dental arches. The low sweep now precedes the opposite hand closing.
+
+On the exported Watch, bite_check.py found four conflicting pairs before the last canine adjustments. The 209-sample retest of 14 upper and 13 lower crowns measured 31 mm minimum clearance between the sampled ring envelopes. The 1,098 sole samples stayed on the floor. All meshes outside the planted base cleared it by at least 30 mm. This covers the review loop. Combat reach, collisions with a target and locomotion are separate.
+
+## Surasa and Simhika
+
+Separated the head turns, bite timing, jaw arcs, throat anatomy and upper lips. Surasa has a scalloped hood, a run of ventral scales, lip pits and a forked tongue that turns separately. Simhika has a new feline nasal plane, a curled snarl, a deeper neck and swept spines. The folding inner cheeks use three morph targets driven by the two hinges. The ocean now advances with playback and returns to its initial phase after 5.2 seconds.
+
+At 209 samples each the 22 upper and 22 lower crown envelopes cleared by at least 33.0 and 44.9 mm respectively. A hidden Godot run loaded all three jaw actors, sought each view and advanced playback with orbit. The sea material time matched the actor clock in both sea views tested during playback. Lip, tongue and hair collisions still need individual checks.

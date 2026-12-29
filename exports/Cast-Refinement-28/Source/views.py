@@ -193,9 +193,16 @@ def shots(r):
   if name=='Kingfisher' and i==2:view.update(dist=2.39,y=.401)
   if name in ['Surasa','Simhika']:
    view.update(yaw=[31,-28,3][i] if name=='Surasa' else [16,-39,13][i],lift=[.157,.033,.123][i],dist=[15.984,18.524,19.12][i],colonnade=1.58,lamps=False,y=[3.28,3.016,2.517][i] if name=='Surasa' else [3.589,3.134,3.041][i],time=[.144,1.837,4.091][i],blur=2.71)
+   if name=='Simhika':
+    view.update(yaw=[-2.,36.,-19.][i],time=[.448,2.556,3.791][i],dist=[17.992,19.363,17.812][i],y=[3.721,3.327,3.17][i],lift=[.104,.164,.066][i])
+   else:
+    view.update(yaw=[28.,-39.,-2.][i],time=[.803,2.003,3.837][i],dist=[16.493,18.018,17.616][i],y=[3.09,2.893,2.731][i],lift=[.139,.181,.069][i])
   if name=='Kabandha':
+   # Lean in on the first view, lower the eye line on the reaching arm.
    view.update(colonnade=2.827,lamps=False,blur=2.51,yaw=[19,-34,2][i],lift=[-.089,.113,.152][i],time=[1.615,4.063,.111][i],dist=[12.65,16.714,18.33][i],y=[2.56,2.313,2.371][i])
-   if i==2:view.update(fov=49.4,dist=16.838)
+   if i==0:view.update(yaw=16.,time=2.819,dist=13.884,y=2.416,lift=.042)
+   if i==1:view.update(yaw=-39.,time=1.086,dist=17.812,y=2.161,lift=.057)
+   if i==2:view.update(fov=41.9,dist=14.31,yaw=8.,lift=.094,time=4.81,y=2.217,center=1.25,x=.418)
   if name in ['SitaQueen','RamaKing']:
    king=name=='RamaKing'
    view.update(yaw=[-9 if king else 14,28 if king else -34,-9 if king else 11][i],dist=([2.274,3.462,5.473]if king else [1.872,3.224,5.268])[i],y=([.101,-.074,1.086]if king else [.079,-.141,1.013])[i],x=.0,room='gate')

@@ -156,6 +156,12 @@ func _ready():
     if is_equal_approx(stamp,time) or orbit<=0.:
      get_tree().quit(5)
      return
+    if current.kind=="sea":
+     var crest_time=backdrop.surf.material_override.get_shader_parameter("take")
+     if not backdrop.surf.visible or not is_equal_approx(float(crest_time),time):
+      push_error("The wave cycle lost the jaw animation")
+      get_tree().quit(5)
+      return
     review_frame()
     print("Loaded ",current.name,"  ",subject.player.current_animation,"  ",subject.find_children("*","MeshInstance3D",true,false).size()," meshes")
    print("Verified ",library.size()," actors")
@@ -181,6 +187,8 @@ func _process(dt):
   orbit+=dt*.43
   camera_aim()
  if playing or framed_frames>0:subject.pose(time)
+ if playing and current.kind=="sea" and backdrop.surf:
+  backdrop.surf.material_override.set_shader_parameter("take",time)
  if framed_frames>0:
   framed_frames-=1
   if framed_frames==3:camera_aim()
@@ -268,6 +276,14 @@ func camera_aim():
   keylight.shadow_blur=2.05
   edge.light_energy=.215
   fill.light_energy=.249
+ if current.kind=="longarms":
+  keylight.rotation_degrees=Vector3(-31,-51,0)
+  keylight.light_energy=1.511
+  keylight.shadow_blur=1.47
+  edge.light_color=Color("ff3b0b")
+  edge.light_energy=2.34
+  fill.light_color=Color("abb8ff")
+  fill.light_energy=.367
  if current.kind=="sea":
   env.background_color=Color("243c55")
   keylight.rotation_degrees=Vector3(-36,-51,0)
