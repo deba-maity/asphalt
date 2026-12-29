@@ -1,4 +1,4 @@
-"""Individual fit and support for the younger royals of Kosala."""
+"""Individual fit and support for the courts of Kosala, Videha and Lanka."""
 from dataclasses import replace
 
 import numpy as np
@@ -16,6 +16,10 @@ PRINCES = {
     'Bharata': Figure(.035, .004, .023, .125, .047, .064, -.055),
     'BharataRegent': Figure(.032, .003, .023, .103, .046, .052, -.050),
     'Shatrughna': Figure(.037, .003, .025, .150, .083, .078, -.086),
+    'Janaka': Figure(.028, .005, .020, .051, .019, .035, -.051),
+    'Dasharatha': Figure(.025, .006, .018, .048, .025, .031, -.042),
+    'Vibhishana': Figure(.031, .004, .021, .079, .041, .048, -.062),
+    'Suparshva': Figure(.019, .004, .015, .036, .022, .027, -.043),
 }
 
 
@@ -97,6 +101,11 @@ def skin_detail(m, pr):
     channels = [k for k in ('TEXCOORD_0','TEXCOORD_1','COLOR_0') if k in a]
     p,n,j,w = (m.arr(a[k]) for k in ('POSITION','NORMAL','JOINTS_0','WEIGHTS_0'))
     charts = [m.arr(a[k]) for k in channels]
+    if hasattr(m,'hand_chart'):
+        mask = m.arr(m.hand_chart)
+        if len(mask)!=len(p):
+            raise ValueError('The hand mask must follow skin topology')
+        charts.append(mask)
     geometry = [p.astype(float),n,np.column_stack(charts),j,w]
     f = m.arr(pr['indices']).reshape(-1,3)
     for limit in (.026,.016):
@@ -104,8 +113,11 @@ def skin_detail(m, pr):
     for limit in (.008,.0051):
         geometry,f = refine(geometry,f,limit,distal=True)
     p,n,combined,j,w = geometry
-    for key,data in zip(channels,np.split(combined,np.cumsum([v.shape[1] for v in charts])[:-1],axis=1)):
+    split = np.split(combined,np.cumsum([v.shape[1] for v in charts])[:-1],axis=1)
+    for key,data in zip(channels,split):
         a[key] = m.put(data)
+    if hasattr(m,'hand_chart'):
+        pr.setdefault('extras',{}).setdefault('stage',{})['COLOR_0'] = m.put(split[-1])
     a['POSITION'] = m.put(p)
     a['NORMAL'] = m.put(norm(n))
     a['WEIGHTS_0'] = m.put(w)
@@ -149,7 +161,7 @@ def court(m, r):
             continue
         sculpt(m,pr,lambda p:ribcage(p,cloth))
     rebind_arms(m,fig)
-    setup(m)
+    setup(m,praying=name=='BharataRegent')
     if name=='Shatrughna':
         m.sword = True
         m.handle_radius = .0183
@@ -178,6 +190,9 @@ def finish(rig,r):
     if r['name'] in ('Bharata','Shatrughna'):
         soften(rig,'l',32. if r['name']=='Bharata' else 19.)
         soften(rig,'r',19. if r['name']=='Bharata' else 34.)
+    if r['name'] in ('Janaka','Dasharatha','Vibhishana','Suparshva'):
+        for side in 'lr':
+            soften(rig,side,24.)
     if getattr(rig.M,'sword',False):
         from Principals.mudra import tighten
         tighten(rig)

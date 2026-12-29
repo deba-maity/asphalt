@@ -26,6 +26,11 @@ GODS={
 court={**PALACE,**GODS}
 def mane(M,F,r,style,fall,chin,cap=True):
  name=r['name']
+ fitting=name in PALACE
+ if fitting and chin!='bare':
+  from whiskers import beard
+  beard(M,F,r,chin)
+  chin='bare'
  C=Curl(M,r)
  rng=C.seed
  hide_part(M,{'Diadem','Hair','SweptHair','KnotBinding'})
@@ -36,8 +41,12 @@ def mane(M,F,r,style,fall,chin,cap=True):
   for i,j in enumerate(C.mats):
    shade=tint('b64116' if chin=='fire' else '8b532c')*[.42,.66,1.,1.33][i]
    M.j['materials'][j]['pbrMetallicRoughness']['baseColorFactor']=[*shade,1.]
- g.oval(base,[0,.107,-.038],[.089,.101,.097],38,22)
- g.oval(base,[0,.071,-.069],[.078,.103,.07],37,22)
+ if fitting:
+  g.oval(base,[0,.119,-.046],[.078,.090,.097],38,22)
+  g.oval(base,[0,.070,-.075],[.071,.099,.064],37,22)
+ else:
+  g.oval(base,[0,.107,-.038],[.089,.101,.097],38,22)
+  g.oval(base,[0,.071,-.069],[.078,.103,.07],37,22)
  if style not in ('low','crest'):
   for i in range(-13,14):
    u=i/13
@@ -62,6 +71,18 @@ def mane(M,F,r,style,fall,chin,cap=True):
    C.lock(curve,[2.,8.,12.,6.,1.],2,32,i%3)
  for s in (-1,1):
   def at(x,y,z):return [s*x,y,z]
+  if fitting:
+   # Curve behind the helix instead of overlapping the concha. Fill the
+   # space between the crown and nape with combed hair, leaving room for
+   # the strings of pearls that hang in front.
+   for i in range(17):
+    u=i/16
+    x=73+13*np.sin(u*np.pi)
+    C.lock([at(64,124+16*u,52-68*u),at(77,105+28*u,38-74*u),
+            at(x,100+12*u,14-71*u),at(84-4*u,93-24*u,-19-55*u),
+            at(83-13*u,63-24*u,-36-57*u),at(71-11*u,24-26*u,-51-57*u),
+            at(68-16*u,-25-19*u,-85-31*u)],
+           [1.4,5.,6.,8.,10.,8.,.14],4,34,i%3)
   for i in range(15):
    u=i/14.
    a=154+8*sin(pi*u)
@@ -73,6 +94,7 @@ def mane(M,F,r,style,fall,chin,cap=True):
    u=i/13
    x=19+62*u
    z=-115+u*u*99
+   if fitting:z-=21*u**4
    end=-fall*(.79+.28*rng.random())+u*18
    v=rng.uniform(-8,8)
    C.lock([at(x-12,96,z+9),at(x+1,65,z),at(x+7+v,13,z-15),at(x+23,.31*end,z-32+v),at(x+33+v,.71*end,z-61+v),
@@ -242,7 +264,8 @@ def palace(M,F,r):
   bronze,gold,light,gem,hide,lining=mats
   if name in ('Bharata','Shatrughna','Vibhishana','Suparshva','Matali','Indra'):
    sandals(M,M.material('Suede',tint('532615'),.048,.694))
-  if name in ('Bharata','Shatrughna'):return
+  from court_fit import PRINCES
+  if name in PRINCES:return
   for side,s in [('l',1),('r',-1)]:
    if r['crest'] not in ['sun','war'] and name not in ['Ocean','Brahma','Tumburu']:guard(M,mats,side,True)
    g=Metalwork(M)

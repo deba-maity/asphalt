@@ -11,6 +11,10 @@ def wardrobe(M,r):
    mat=M.j['materials'][prim['material']];typ=mat['name'];pbr=mat.setdefault("pbrMetallicRoughness",{})
    if r.get('lead') and 'COLOR_0' in prim['attributes']:prim['extras']=dict(stage=dict(COLOR_0=prim['attributes']['COLOR_0']))
    if typ=='Skin':
+    if r['kind']=='person' and r['sex']=='M' and 'COLOR_0' in prim['attributes']:
+     # The portrait shader uses a hand mask in this chart. Keep it separate
+     # from the portable, neutral colours consumed by other GLB viewers.
+     M.hand_chart=prim['attributes']['COLOR_0']
     prim['attributes'].pop('COLOR_0',None)
     # The in-game skin sampler uses packed masks. Supply a portable skin material.
     if 'normalTexture' in mat:mat['normalTexture']['scale']=.18
@@ -106,7 +110,7 @@ def human(r):
  layers(M,r,frame)
  from barber import groom
  groom(M,frame,r,xyz)
- from court_fit import court
+ from court_fit import court,PRINCES
  court(M,r)
  from raj import palace
  palace(M,frame,r)
@@ -119,7 +123,7 @@ def human(r):
  working_clothes(M,r,frame)
  from pilgrimage import robes
  robes(M,r)
- if r['name'] in ('Bharata','Shatrughna','BharataRegent'):
+ if r['name'] in PRINCES:
   from Principals.contact_light import shade
   shade(M)
  role='RestSita' if r['sex']=='F' else ('RestVishvamitra' if base=='vishvamitra' else 'RestJanaka' if r['face'] in ('janaka','dasharatha','ravana') else 'RestLakshmana' if r['face']=='lakshmana' else 'RestRama')
@@ -129,7 +133,7 @@ def human(r):
   cylinder(M)
  if r['name']=='BharataRegent':
   from Principals.anjali import press
-  press(M,(0.,1.3,2.6,3.9))
+  press(M,(2.6,1.3,0.,3.9))
  return M
 def scale(M,r):
  for idx in M.j['scenes'][0]['nodes'][:]:

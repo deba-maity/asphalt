@@ -15,7 +15,7 @@ def fitted_path(m, p, r, clearance):
     """
     surfaces = []
     for part in m.j['meshes'][0]['primitives']:
-        if m.j['materials'][part['material']]['name'] not in ('Skin','RoadIndigo'):
+        if m.j['materials'][part['material']]['name'] not in ('Skin','RoadIndigo','HouseholdMantle'):
             continue
         v = m.arr(part['attributes']['POSITION'])
         f = m.arr(part['indices']).reshape(-1,3)

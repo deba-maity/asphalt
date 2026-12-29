@@ -18,6 +18,9 @@ uniform float identity=0.;
 uniform bool portrait=false;
 uniform bool whiskers=false;
 uniform bool dark_beard=false;
+uniform bool court_beard=false;
+uniform sampler2D hand_atlas:filter_linear_mipmap_anisotropic,repeat_disable;
+uniform bool detailed_hands=false;
 uniform bool ridge=false;
 uniform float flame_fill=1.;
 uniform vec3 lamp_centre=vec3(0.);
@@ -63,6 +66,7 @@ void fragment(){
 	float eyelid=0.;
 	float upper=1.;
 	float face=0.;
+    float nail=0.;
 	if(surface_kind==1){
 		face=smoothstep(-.029,.017,q.y);
 		vec2 point=vec2(abs(q.x),q.y)*1000.;
@@ -116,6 +120,21 @@ void fragment(){
             float amount=mask*desaturation*(dark_beard?1.:.956);
             base=mix(base,dark*(.84+.29*noise+.513*pigment.r),amount);
         }
+        if(court_beard){
+            // The beard casts a soft shadow at its roots. Locate it in the
+            // head's local coordinates to keep the stubble still on turns.
+            float jaw=point.x;
+            float root=10.+6.5*exp(-sq(jaw/7.5))+.0104*sq(min(50.,jaw));
+            float z=q.z*1000.;
+            float whisker=65.-35.*pow(clamp((z-23.)/66.,0.,1.),.64);
+            root=mix(root,whisker,smoothstep(43.,58.,jaw));
+            float stubble=grain(floor(vec2(z+jaw*.62,point.y)*1.51));
+            float line=root-point.y+5.*stubble-2.5;
+            float beard=smoothstep(-4.,6.,line)*smoothstep(12.,35.,z)*smoothstep(-19.,1.,point.y);
+            float grey=age*age;
+            vec3 pigment_hair=vec3(.034,.019,.017)+vec3(.22,.194,.153)*grey;
+            base=mix(base,pigment_hair*(.69+.62*stubble),beard*.87);
+        }
         if(vanara){
           float muzzle=(1.-smoothstep(.031,.059,abs(q.x)))*(1.-smoothstep(.036,.074,q.y))*smoothstep(.106,.144,q.z);
           float brow=field(point,vec2(33.,94.),vec2(27.,11.));
@@ -126,6 +145,14 @@ void fragment(){
           base*=1.-.211*brow-.245*shading-.31*tip-.271*temple+.142*light;
           base*=mix(vec3(1.02,.94,.863),vec3(1.095,.974,.955),muzzle);
           base=mix(base,vec3(.492,.233,.163),.144*muzzle);
+          if(feminine){
+           // Tara retains the warm muzzle. Ease the carved shadows below
+           // the malar plane and light the lower lid into the cheek.
+           float cheek_plane=field(point,vec2(39.,49.),vec2(27.,29.))*front;
+           float lid_plane=field(point,vec2(33.,89.),vec2(19.,8.))*front;
+           base*=1.+.137*brow+.263*shading+.156*tip+.134*temple-.061*light;
+           base*=vec3(1.037,1.077,1.086)*(1.+.114*cheek_plane+.052*lid_plane);
+          }
           if(maruti){
            vec2 site=point;
            float snout=field(site,vec2(.0,55.),vec2(26.,9.6))*smoothstep(.122,.143,q.z);
@@ -261,6 +288,32 @@ void fragment(){
 				vec2 bump=texture(relief,UV).rg*2.-1.;
 				n=normalize(n+(vec3(bump.rg,0.))*.095);
 			}
+            if(detailed_hands){
+                vec2 du=dFdx(UV2);
+                vec2 dv=dFdy(UV2);
+                vec3 dx=dFdx(VERTEX);
+                vec3 dy=dFdy(VERTEX);
+                if(COLOR.g>.003){
+                    // Recover the surface gradient from the moving hand.
+                    // The UV is continuous across the finger joints.
+                    vec4 outside=textureGrad(hand_atlas,UV2,du,dv);
+                    vec4 inside=textureGrad(hand_atlas,UV2+vec2(0.,.5),du,dv);
+                    float palm=1.-smoothstep(.36,.64,COLOR.r);
+                    vec4 relief_map=mix(outside,inside,palm);
+                    float amount=COLOR.g*smoothstep(.011,.25,dot(v,n));
+                    vec3 along=cross(dy,n);
+                    vec3 across=cross(n,dx);
+                    float det=dot(dx,along);
+                    vec2 gradient=(relief_map.rg-.5)*vec2(.108,.119);
+                    vec3 change=(dot(gradient,du)*along+dot(gradient,dv)*across)*sign(det)/max(1.e-10,abs(det));
+                    n=normalize(n+amount*change*.82);
+                    float depth=(relief_map.b-.5)*amount;
+                    nail=amount*smoothstep(.125,.975,relief_map.a);
+                    base*=1.+depth*mix(.773,.531,palm);
+                    base+=vec3(.061,.036,.024)*palm*amount;
+                    base+=vec3(.113,.079,.069)*nail;
+                }
+            }
 		}
 		base*=1.-.077*bones;
 		base*=1.-.099*exp(-sq((rel-1.545)/.022))*centre;
@@ -292,6 +345,7 @@ void fragment(){
 	vec3 irradiance=lift+key_tint*scatter+wrap;
 	float shine=safe_pow(dot(n,normalize(side+v)),52.)*.046+safe_pow(dot(n,normalize(side+v)),13.)*.047;
 	shine*=1.+lip*.9;
+    shine+=nail*(.017+.166*safe_pow(dot(n,normalize(side+v)),83.));
     shine*=1.+cheekbone*.44+glabella*.72;
     shine*=1.-age*.35;
 	float rim=safe_pow(1.-dot(n,v),2.65);
@@ -353,6 +407,7 @@ void fragment(){
 	if(surface_kind==2){
 		vec2 pupil=(UV-vec2(.50,.50))*(portrait?5.58:5.9);
 		if(portrait)pupil.y-=.066;
+        if(feminine && vanara)pupil*=vec2(.913,.878);
   if(maruti)pupil.y-=.021;
 		float r=length(pupil);
 		float aa=min(.175,max(.004,fwidth(r)));
@@ -363,6 +418,7 @@ void fragment(){
 		float bed=smoothstep(.32,.64,r)*(1.-smoothstep(.77,1.01,r));
 		vec3 hues=danger?vec3(.51,.245,.069):mix(vec3(.24,.109,.058),vec3(.368,.23,.112),identity);
 		if(vanara)hues=mix(vec3(.521,.266,.067),hues,.29);
+        if(feminine && vanara)hues=vec3(.311,.136,.053);
         vec3 result=vec3(.064,.031,.023)+hues*bed*(.27+.67*upper_shadow)+vec3(.92,.823,.51)*lines*bed;
 		result*=.76+.24*upper_shadow;
 		vec3 white=vec3(.81,.714,.643)*(.39+.49*upper_shadow)*(.82+.18*max(.0,key))*(1.-.28*smoothstep(.9,2.1,abs(pupil.x)));

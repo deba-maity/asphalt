@@ -1,8 +1,27 @@
 """Shape the soft finger and palm pads at a pressed-palm greeting."""
 from atelier import *
+
+def palms(rig,side,wrist,pole,pitch):
+ # Leave room for the thenar eminences at the heel of the palm. Aim the
+ # fingers back towards the centre with the entire hand. Avoid folding
+ # the thumb back over its root in order to clear the opposite thumb.
+ from action import euler,rotate,grip
+ sign=1. if side=='l' else -1.
+ position=np.asarray(wrist,dtype=float)
+ position[0]=sign*.0327
+ rig.arm(side,position,pole)
+ axes=mul(euler(pitch,0.,0.),euler(0.,180.,sign*83.65))
+ rig.orient('hand_'+side,mul(axes,rig.rest['hand_'+side][1]))
+ grip(rig,side,.006)
+ for i,pair in enumerate(((.046,-.0155,.043),(.073,-.0128,.054),(.099,-.0105,.059))):
+  key=f'thumb_0{i+1}_{side}'
+  end=f'thumb_0{i+2}'+('_leaf' if i==2 else '')+'_'+side
+  rig.rot[key]=rig.orig[key]
+  target=position+rotate(axes,np.array(pair)*[sign,1.,1.])
+  rig.align(key,end,target)
+
 def press(M,times=(3.994,1.566,5.91)):
  from deformation import pose
- skin=M.j['skins'][0]
  pr=M.j['meshes'][0]['primitives'][0]
  a=pr['attributes']
  p=M.arr(a['POSITION'])
@@ -16,12 +35,18 @@ def press(M,times=(3.994,1.566,5.91)):
  for t in times:
   mat=(pose(M,t)[joint]*weight[:,:,None,None]).sum(1)
   dist=sides*((mat[:,0,:3]*v).sum(1)+mat[:,0,3])
-  overlap=np.maximum(.000019-dist,0.)
+  overlap=np.maximum(.000135-dist,0.)
   pad=np.minimum(.00008,np.maximum(.0,.00113-dist)*.14)
   corr=sides*(overlap+pad)
   v+=mat[:,0,:3]*(corr/np.maximum(np.square(mat[:,0,:3]).sum(1),.19))[:,None]
  p[ids]=v
  M.set(a['POSITION'],p)
+ if __package__:
+  from .thenar import smooth_web
+ else:
+  from thenar import smooth_web
+ smooth_web(M,pr,times[0])
+ p=M.arr(a['POSITION'])
  # Recompute on the compressed palms only. Keep the woven normals and
  # original detail on all other surfaces.
  tri=M.arr(pr['indices']).reshape(-1,3)

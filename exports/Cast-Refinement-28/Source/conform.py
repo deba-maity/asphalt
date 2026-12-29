@@ -41,7 +41,7 @@ class Surface:
   if not 1<=i<340 or not 1<=j<210:return -.37
   return float(self.top[j-1:j+2,i-1:i+2].max())
 
-def inherit(M,primitives):
+def inherit(M,primitives,blend=False):
  # Bind the shoulder cloth to the same mix of clavicle, spine, upper arm and bend helpers
  # as the skin directly underneath it. Lower hanging pieces keep their drape weights.
  body=next(p['attributes'] for p in M.j['meshes'][0]['primitives']if M.j['materials'][p['material']]['name']=='Skin')
@@ -55,7 +55,7 @@ def inherit(M,primitives):
  for prim in primitives:
   if prim.get('extras',{}).get('garment') not in ('Uttariya','Pectoral and waistband','Kingly mantle','Cuirass'):continue
   a=prim['attributes'];v=M.arr(a['POSITION'])
-  take=np.flatnonzero((v[:,1]>1.367)&(abs(v[:,0])>.054))
+  take=np.flatnonzero((v[:,1]>1.325)&(abs(v[:,0])>.032)) if blend else np.flatnonzero((v[:,1]>1.367)&(abs(v[:,0])>.054))
   if not len(take):continue
   js=M.arr(a['JOINTS_0']).copy()
   ws=M.arr(a['WEIGHTS_0']).copy()
@@ -72,6 +72,24 @@ def inherit(M,primitives):
    ws0=np.take_along_axis(avg,q,axis=1)
    chosen[sel]=groupids[q]
    strength[sel]=ws0/np.maximum(1.e-8,ws0.sum(1,keepdims=True))
-  js[take]=chosen[lookup.ravel()];ws[take]=strength[lookup.ravel()]
+  dst,amt=chosen[lookup.ravel()],strength[lookup.ravel()]
+  if blend:
+   # A hard change of binding across the pec causes a visible crease when
+   # the torso turns. Feather over two folds, including the metal border.
+   from Principals.proportions import ramp
+   mix=ramp(v[take,1],1.325,1.419)*ramp(abs(v[take,0]),.032,.083)
+   fade=mix<1.
+   if fade.any():
+    old=take[fade]
+    ix=np.arange(len(old))[:,None]
+    both=np.zeros((len(old),len(M.j['skins'][0]['joints'])),dtype='f4')
+    alpha=mix[fade,None]
+    np.add.at(both,(ix,dst[fade]),alpha*amt[fade])
+    np.add.at(both,(ix,js[old]),(1.-alpha)*ws[old])
+    top=np.argsort(-both,axis=1)[:,:4]
+    selected=both[ix,top]
+    dst[fade]=top
+    amt[fade]=selected/np.maximum(selected.sum(1,keepdims=True),1.e-8)
+  js[take]=dst;ws[take]=amt
   M.set(a['WEIGHTS_0'],ws)
   M.set(a['JOINTS_0'],js)

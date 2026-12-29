@@ -20,7 +20,8 @@ def silk(M,r):
  cord=M.material('Embroidered cord',tint('9e5724'),.562,.433)
  under=M.material('Forge | silk',tint(accent),.21,.553)
  plain=name=='BharataRegent'
- tailored=name in ('Bharata','Shatrughna','BharataRegent')
+ from court_fit import PRINCES
+ tailored=name in PRINCES
  if tailored:
   # The wide new band replaces the older triangular waist binding.
   hide_part(M,{'RoadJourneyBrocade'})
@@ -78,12 +79,12 @@ def silk(M,r):
     p[0]+=(.027*sin(v*1.16+U[i]*14)+.031*v)*sign*(U[i]-.71)*3.3
     p[2]+=.023*cos(v*5+U[i]*25)*max(0,(U[i]-.69)*3.)
    p[1]+=.018*v**2*((1.-U[i])**6+U[i]**6)
-   if tailored and i>50 and y<1.156:
+   if tailored and across and i>50 and y<1.156:
     # Turn the hem under the top fold of the belt. Leave the drape
     # supported on the hip above it, and hide the cut end inside.
     u=np.clip((1.065-y)/.050,0.,1.)
     v1=np.clip((1.152-y)/.080,0.,1.)
-    k=np.hypot(p[0]/.184,(p[2]-.034)/.116)
+    k=np.hypot(p[0]/(.194 if other else .184),(p[2]-.034)/((.146 if hefty else .116)+.006*other))
     fit=1.+v1*v1*(3.-2.*v1)*((1.109-.325*u*u*(3.-2.*u))/max(k,.12)-1.)
     p[0]*=fit
     p[2]=.034+(p[2]-.034)*fit
@@ -91,16 +92,38 @@ def silk(M,r):
    return p
   arr=np.array([[layout(i,y)for y in np.linspace(0,1,span)] for i in range(steps)])
   if tailored:
+   if hefty:
+    # The tightened waistband sits on a different curve from the abdomen.
+    # Carry the crossed panel over that curve and turn it under the belt lip.
+    # Keep the free panel in front of the fold as it falls over the hip.
+    from Principals.proportions import ramp
+    for i in range(28,steps):
+     for j,p1 in enumerate(arr[i]):
+      x,y,z=p1
+      if z<.035 or y<1.013:continue
+      u=j/(span-1)
+      if not across:
+       # Carry the loose panel in front of the crossed one. Both can sit
+       # against the chest above the crossing, then separate at the belt.
+       bridge=.243-.264*max(0.,abs(x)-.096)+.0037*cos(23.56*u+3.5*U[i])
+       lift=ramp(y,1.012,1.096)*(1.-ramp(y,1.203,1.29))
+       p1[2]+=max(0.,bridge-z)*lift
+       z=p1[2]
+      clearance=.023+.005*panel+.0041*cos(23.56*u+3.5*U[i])+.0023*sin(38*u-4.12*U[i])
+      face=body.forward(x,y)
+      if face<=0.:continue
+      turn=ramp(y,1.026,1.059) if across else 1.
+      p1[2]+=max(0.,face+clearance-z)*turn*ramp(z,.035,.071)
    # Draw the train straight down behind the shoulder. Round the turn
    # at the collar across the full panel including its embroidered edges.
    arr[:29,:,0]-=sign*np.linspace(.045,.0,29)[:,None]
    arr[:29,:,2]+=np.linspace(.049,.0,29)[:,None]
    for _ in range(7):
     arr[18:45]=.5*arr[18:45]+.25*(arr[17:44]+arr[19:46])
-   for row in arr[23:38]:
+   for row in arr[23:(45 if hefty else 38)]:
     for v in row:
      level=body.shoulder(v[0],v[2])
-     v[1]=max(v[1],level+.0064)
+     v[1]=max(v[1],level+(.012 if hefty else .0064))
   for _ in range(4):
    arr[1:-1]=.5*arr[1:-1]+.25*(arr[:-2]+arr[2:])
    arr[:,1:-1]=.7*arr[:,1:-1]+.15*(arr[:,:-2]+arr[:,2:])
@@ -124,6 +147,12 @@ def silk(M,r):
   cloak=Metalwork(M)
   lining=M.material('HouseholdMantle',tint(accent),.082,.681,fit/'silk-star.webp')
   def point(u,v):
+   if hefty and tailored:
+    # Round the cape over the scapulae, close to the woven panels.
+    edge=abs(u)
+    fold=.017*cos(18*u+v*2.)-.009*sin(8*u+v*6.)
+    return [(.172+.146*v)*u,1.502-.173*(1.-u*u)*(1.-v)-v*(1.143-.073*u*u)-.051*edge**9*(1.-v),
+            -.12-.173*v+fold*(.48+.52*v)+.035*edge**6*(1.-v)]
    return [(.21+.139*v)*u,1.545-.208*(1.-u*u)*(1.-v)-v*(1.11-.081*u*u),-.172-.18*v+.023*cos(18*u+v*2.)-.011*sin(8*u+v*6.)]
   arr=np.array([[point(u,v)for u in np.linspace(-1,1,57)]for v in np.linspace(0,1,43)])
   open_sheet(cloak,lining,arr)
@@ -183,6 +212,9 @@ def silk(M,r):
   d=.0031*cos(3*pi*u)
   k=1.-.081*(u-.17)+.046*sin(u*pi)
   taper=.146 if hefty else .116
+  if hefty and tailored:
+   taper+=.017+.004*u
+   k+=.049*u*u
   frac=.972 if name in ('Bharata','Shatrughna','BharataRegent','Tumburu') else 1.
   return np.array([((.191+.003*other+d)*k*frac)*sin(t),.966+.096*u-.012*cos(t),.034+(taper+.006*other+d)*cos(t)*k])
  ts=np.arange(64)*pi/32
@@ -204,4 +236,4 @@ def silk(M,r):
   badge(g,mats,waist(0,.5)+[0,0,.017],.05,mark)
  skin(M,g,'Pectoral and waistband')
  from conform import inherit
- inherit(M,M.j['meshes'][0]['primitives'])
+ inherit(M,M.j['meshes'][0]['primitives'],blend=tailored and hefty)

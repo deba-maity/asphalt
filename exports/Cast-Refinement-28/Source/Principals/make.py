@@ -44,7 +44,7 @@ def build(title):
   hands(M)
  if name in ('Rama','Lakshmana','Sita'):
   from radius import setup
-  setup(M)
+  setup(M,praying=title=='RamaGroom')
  if title=='Sita':bangles(M)
  if M.edition:adorn(M,name,frame)
  else:decorate(M,name,frame)

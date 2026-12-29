@@ -1,5 +1,5 @@
 # Cast atelier · 28–29 December
-This is an isolated art review, separate from All-Cast-28, the previous playable project, the SS3 studies and original exports. Work solo with all windows hidden. No integration, payment changes, deployment or cleanup of other work. Wait for the owner's approval of the cast after all the models pass.
+This is an isolated art review, separate from All-Cast-28, the previous playable project, the SS3 studies and original exports. Keep all windows hidden. The owner requested one additional artist on 29 December. The second artist is responsible for the vanaras. Use the staffing agreed for each later session. No integration, payment changes, deployment or cleanup of other work. Wait for the owner's approval of the cast after all the models pass.
 
 At the end of each workday review and commit all outstanding Ramayana work, including work left over from earlier sessions. Push to the configured upstream and verify both the remote commit and a clean Git status including untracked files. The studio source, fittings, stage inputs, credits and review records are tracked here. Generated previews, screenshots, secrets, caches and builds stay local. See Workflow.md for capture instructions.
 

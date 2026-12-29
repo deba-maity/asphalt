@@ -57,13 +57,29 @@ class Probe:
         before = self.area(self.vertices)
         self.ref = before
         self.ref_area = np.maximum(1.e-10,np.linalg.norm(before,axis=1))
+        # Keep wrist, palm and fingertip counts separate from the elbow.
+        # A near-contact of the fingertips can disguise a collapsed thumb.
+        self.zones = {}
+        for sign,side in [(1,'l'),(-1,'r')]:
+            pivot = b.bind[b.names.index('hand_'+side),0,3]
+            d = sign*(self.vertices[:,0]-pivot)
+            block = np.searchsorted(idx,faces[hands[faces].all(1)])
+            for label,lo,hi in [('wrist',-.057,.022),('palm',.022,.076),('fingers',.076,.24)]:
+                x = d[block].mean(1)
+                triangles = block[(x>lo)&(x<=hi)]
+                ref = self.area(self.vertices,triangles)
+                self.zones[label+'_'+side] = (triangles,ref,np.linalg.norm(ref,axis=1))
+        self.hands = ((np.abs(self.vertices[:,0])>.69)&(self.vertices[:,1]>1.32))
+        trunk = [i for i,k in enumerate(b.names) if k in ('root','pelvis','spine_01','spine_02','spine_03')]
+        stray = np.isin(self.joints[self.hands],trunk)*self.weights[self.hands]
+        self.stray = stray.sum(1).max(initial=0.)
         if 'Bowstring' in self.props:
             prim = m.j['meshes'][self.props['Bowstring']['mesh']]['primitives'][0]
             self.cord = m.arr(prim['attributes']['POSITION']).reshape(3,9,3).mean(1)
             self.morph = m.arr(prim['targets'][0]['POSITION']).reshape(3,9,3).mean(1)
 
-    def area(self,p):
-        a,b,c = p[self.faces].transpose(1,0,2)
+    def area(self,p,faces=None):
+        a,b,c = p[self.faces if faces is None else faces].transpose(1,0,2)
         return np.cross(b-a,c-a)
 
     def track(self,t,node,key):
@@ -133,6 +149,15 @@ class Probe:
         normals = norm((mat[self.faces,:,:3].mean(1)@self.ref[:,:,None])[:,:,0])
         relative = (self.area(p)*normals).sum(1)/self.ref_area
         result = {'elbow_reversed':np.sum(relative<0),'elbow_below_fifth':np.sum(relative<.20)}
+        result['hand_trunk_percent'] = 100.*self.stray
+        for label,(indices,ref,area) in self.zones.items():
+            mean = mat[indices,:,:3].mean(1)
+            normal = norm((mean@ref[:,:,None])[:,:,0])
+            signed = (self.area(p,indices)*normal).sum(1)
+            result[label+'_reversed'] = np.sum((signed<0)&(area>1.e-10))
+        if self.name in ('RamaGroom','BharataRegent'):
+            midpoint = p[self.hands,0]*np.sign(self.vertices[self.hands,0])
+            result['palm_to_centre'] = 1000.*midpoint.min()
         for side in 'rl':
             upper,elbow,wrist,finger = [joints[key+'_'+side] for key in ('upperarm','lowerarm','hand','middle_01')]
             result['wrist_'+side] = angle(wrist-elbow,finger-wrist)

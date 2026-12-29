@@ -44,8 +44,70 @@ def elbow_weights(m):
     m.set(a['WEIGHTS_0'],w)
 
 
-def setup(m):
+def wrist_weights(m, praying=False):
+    """Keep the edges of the palm moving with the wrist, including UV seams."""
+    if __package__:
+        from .proportions import ramp
+    else:
+        from proportions import ramp
+    sk = m.j['skins'][0]
+    names = [m.j['nodes'][i]['name'] for i in sk['joints']]
+    origin = np.linalg.inv(m.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))
+    pr = m.j['meshes'][0]['primitives'][0]
+    a = pr['attributes']
+    j,w,v = (m.arr(a[k]) for k in ('JOINTS_0','WEIGHTS_0','POSITION'))
+    # Even a fraction of a percent bound to the pelvis can pull a fingertip
+    # several millimetres when the arm leaves the bind position.
+    outside = [i for i,n in enumerate(names) if n in
+               ('root','pelvis','spine_01','spine_02','spine_03')]
+    for side,sign in (('l',1),('r',-1)):
+        arm,bend,palm = [names.index(k+'_'+side) for k in ('lowerarm','Bend_hand','hand')]
+        x = sign*(v[:,0]-origin[palm,0,3])
+        ids = np.flatnonzero((v[:,1]>1.29)&(x>-.13))
+        weights = np.zeros((len(ids),len(names)))
+        np.add.at(weights,(np.arange(len(ids))[:,None],j[ids]),w[ids])
+        weights[:,outside] = 0.
+        weights /= weights.sum(1,keepdims=True)
+        # Two eased rolls share the bend. Keep the thumb and its web out
+        # of this transition so that the thumb can still oppose the fingers.
+        part = [arm,bend,palm]
+        u = x[ids]
+        frac = ramp(u,-.044,.011)
+        tip = ramp(u,-.009,.043)
+        shape = np.stack((1.-frac,frac-tip,tip),axis=1)
+        mask = (1.-ramp(abs(u),.036,.063))[:,None]
+        prior = weights[:,part]
+        weights[:,part] = (1.-mask)*prior+mask*shape*prior.sum(1,keepdims=True)
+        if praying:
+            # Relax only the transition from the thenar pad to the
+            # metacarpals. The pad rolls out against the opposite palm.
+            focus = ramp(u,.006,.021)*(1.-ramp(u,.070,.086))*ramp(v[ids,2],-.02,.001)
+            f = m.arr(pr['indices']).reshape(-1,3)
+            f = np.searchsorted(ids,f[(np.isin(f,ids)).all(1)])
+            a1,b1 = np.stack([f,np.roll(f,1,axis=1)]).reshape(2,-1)
+            centers,idx = np.unique(np.rint(v[ids]*1e5),axis=0,return_inverse=True)
+            idx = idx.ravel()
+            keys = np.flatnonzero(weights.sum(0)>0.)
+            local = weights[:,keys]
+            counts = np.bincount(idx[a1],minlength=len(centers)).clip(min=1)
+            for _ in range(5):
+                near = np.zeros((len(centers),len(keys)))
+                np.add.at(near,idx[a1],local[b1])
+                np.add.at(near,idx[b1],local[a1])
+                sample = (near/(2.*counts[:,None]))[idx]
+                local += .69*focus[:,None]*(sample-local)
+            weights[:,keys] = local
+        keep = np.argsort(-weights,axis=1)[:,:4]
+        top = np.take_along_axis(weights,keep,axis=1)
+        j[ids] = keep
+        w[ids] = top/top.sum(1,keepdims=True)
+    m.set(a['JOINTS_0'],j)
+    m.set(a['WEIGHTS_0'],w)
+
+
+def setup(m, praying=False):
     elbow_weights(m)
+    wrist_weights(m,praying)
     sk = m.j['skins'][0]
     ids = sk['joints']
     nodes = m.j['nodes']

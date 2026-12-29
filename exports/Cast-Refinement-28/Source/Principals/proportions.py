@@ -191,6 +191,32 @@ def shoulder_fold(p):
     return np.stack((-.111*cut,.06*cut,-cut),axis=1)
 
 
+def follow_clavicle(m, pr):
+    """Use the collarbone for the inside of the shoulder during a high reach."""
+    att = pr['attributes']
+    if 'JOINTS_0' not in att:
+        return
+    p,j,w = (m.arr(att[k]) for k in ('POSITION','JOINTS_0','WEIGHTS_0'))
+    sk = m.j['skins'][0]['joints']
+    for side,sign in (('l',1.),('r',-1.)):
+        helper = sk.index(m.nameid('Bend_upperarm_'+side))
+        collar = sk.index(m.nameid('clavicle_'+side))
+        ids = np.flatnonzero((((j==helper)*w).sum(1)>0.) & (sign*p[:,0]<.239) & (p[:,1]>1.25))
+        if not len(ids):
+            continue
+        amount = np.zeros((len(ids),len(sk)))
+        np.add.at(amount,(np.arange(len(ids))[:,None],j[ids]),w[ids])
+        carry = amount[:,helper]*(1.-ramp(sign*p[ids,0],.176,.239))
+        amount[:,helper] -= carry
+        amount[:,collar] += carry
+        keep = np.argsort(-amount,axis=1)[:,:4]
+        chosen = np.take_along_axis(amount,keep,axis=1)
+        j[ids] = keep
+        w[ids] = chosen/np.maximum(chosen.sum(1,keepdims=True),1.e-8)
+    m.set(att['JOINTS_0'],j)
+    m.set(att['WEIGHTS_0'],w)
+
+
 def apply(m, name):
     fig = FIGURES.get(name)
     if fig is None:
@@ -212,6 +238,8 @@ def apply(m, name):
     sculpt(m,torso[0],triceps)
     chest_and_elbow(m,torso[0])
     rebind_arms(m,fig)
+    for pr in torso+(kit['primitives'][:1] if kit else []):
+        follow_clavicle(m,pr)
 
 
 def rebind_arms(m,fig):

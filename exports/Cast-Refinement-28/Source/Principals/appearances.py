@@ -170,15 +170,10 @@ def namaste(rig,t):
  for side,d in [('l',1),('r',-1)]:
   # Start at the breastbone. With hands held down by the belt the wrists
   # had to fold through a right angle to make the fingertips meet.
-  h=np.array([d*(.0206+.0006*(1-rise)),1.25+.080*rise+.038*bow,.297-.022*rise+.009*bow])
+  h=np.array([0.,1.25+.080*rise+.038*bow,.297-.022*rise+.009*bow])
   h[1]+=.005*gaze
-  rig.arm(side,h,[d*(.398+.041*rise),1.024,.052])
-  coord=mul(euler((1.-rise)*23.+8.-2.*bow,0.,0.),euler(0.,180.,d*90.))
-  rig.orient('hand_'+side,mul(coord,rig.rest['hand_'+side][1]))
-  grip(rig,side,.052)
-  for idx,p in enumerate([[.041,-.005,.038],[.069,-.007,.045],[.094,-.009,.047]]):
-   key=f'thumb_0{idx+1}_{side}';end=f'thumb_0{idx+2}'+('_leaf' if idx==2 else '')+'_'+side
-   rig.align(key,end,h+rotate(coord,np.asarray(p)*[d,1.,1.]))
+  from anjali import palms
+  palms(rig,side,h,[d*(.398+.041*rise),1.024,.052],(1.-rise)*23.+8.-2.*bow)
 def abhaya(rig,t):
  up=ease((t-.861)/1.04)*ease((7.6-t)/1.261)
  flick=.5-.5*cos(t*pi/4.8)

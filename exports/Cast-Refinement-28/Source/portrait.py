@@ -191,8 +191,10 @@ def add_head(model,frame,spec,base):
    from teachers import person,facepieces
    if person(spec):q,n,it,color=facepieces(q,n,it,color,person(spec))
    from armour import KIT
-   from raj import court
-   if spec['name'] in court:it=it[(q[:,1]>.049)[it].all(1)]
+   from raj import court,PALACE
+   if spec['name'] in court:
+    edge=.071 if spec['name'] in PALACE else .049
+    it=it[(q[:,1]>edge)[it].all(1)]
    if spec['name'] in court or spec['name'] in ['Viradha','Kumbhakarna'] or spec['name'] in KIT and KIT[spec['name']][1]!='open':
     it=it[((q[:,1]<.128)&(q[:,2]>.002))[it].all(1)]
    from traits import shape

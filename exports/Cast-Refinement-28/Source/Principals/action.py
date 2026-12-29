@@ -262,7 +262,10 @@ def sentinel(rig,t):
  from mudra import tighten
  tighten(rig)
  # Keep the other hand at the belt in repose. The palm turns out to signal a halt.
- other=steady*np.array([.207,1.116,.147])+alarm*np.array([.253,1.16,.253])+block*np.array([.451,1.392,.349])
+ other=steady*np.array([.219,1.105,.169])+alarm*np.array([.253,1.16,.253])+block*np.array([.451,1.392,.349])
+ # Recover past the outside of the girdle. Lifting directly to the hip
+ # steepens the crease when the palm rolls in after the stop signal.
+ other+=block*steady*np.array([.054,-.046,.062])
  rig.arm("l",other,[.366,1.014,.11-.296*alarm-.121*block])
  repose=mul(euler(0,0,18),euler(-66,187,0))
  caution=mul(euler(0,-119.,-9.),euler(-67.,-6.,14.))
