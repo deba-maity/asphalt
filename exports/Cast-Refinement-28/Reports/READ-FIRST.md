@@ -1,11 +1,11 @@
 # Cast atelier · 28–29 December
-This is an isolated art review, separate from All-Cast-28, the previous playable project, the SS3 studies and original exports. Keep all windows hidden. The owner requested one additional artist on 29 December. The second artist is responsible for the vanaras. Use the staffing agreed for each later session. No integration, payment changes, deployment or cleanup of other work. Wait for the owner's approval of the cast after all the models pass.
+This is an isolated art review, separate from All-Cast-28, the previous playable project, the SS3 studies and original exports. Keep all windows hidden. The owner ended the additional artist's assignment during the 29 December session. Continue solo unless asked otherwise. Leave the campaign, payment, deployment and other projects untouched. Wait for the owner's approval of the cast after all the models pass.
 
 At the end of each workday review and commit all outstanding Ramayana work, including work left over from earlier sessions. Push to the configured upstream and verify both the remote commit and a clean Git status including untracked files. The studio source, fittings, stage inputs, credits and review records are tracked here. Generated previews, screenshots, secrets, caches and builds stay local. See Workflow.md for capture instructions.
 
 ## 29 December · Owner feedback takes priority
 
-Reopen these four previews first. Preserve their faces. The three view scores in Review.csv record the earlier studio assessment. The owner rated the individual images below. Keep the four entries open until fresh renders have been reviewed.
+These four models received the first changes on 29 December. Preserve their faces. The numbers below are the owner's original feedback on individual frames. Review.csv now records the latest three-view studio assessment. See [the evening handoff](Evening-29.md) for outstanding work and [the fitting notes](Proportions-29.md) for measurements.
 
 1. Lakshmana (SS3, 7/10). In the sword guard, balance shoulder width against rib cage, waist and hips. Check his build at rest too.
 2. Rama (SS1, 8/10). Check both hands at full draw, including the bow grip, string fingers, thumbs and wrist angles.

@@ -20,8 +20,33 @@ $env:RETAKE = "1"
 & $py -B "$source/review.py"
 ```
 
-Use one capture at a time because the capture session and native log are shared. The viewer launches on a hidden desktop, renders the real models, and saves its own viewport. Use the three PNG files per role in Gallery for judging the current design. Review the model as it appears close up and in profile, include the hands, and verify the full figure. Inspect complete resolution for all 9+ candidates. Captures affected by common shader or camera changes need refreshing too.
+The viewer launches on a hidden desktop, renders the real models and saves its own viewport. Each capture has a separate shot list. A mutex serialises access to the viewport. Finish each model before launching its checks. Use the three PNG files per role in Gallery for judging the current design. Review the model as it appears close up and in profile, include the hands, and verify the full figure. Inspect complete resolution for all 9+ candidates. Captures affected by common shader or camera changes need refreshing too.
 
 Source/Departments.json gives the 201 models in work groups. Source/review.py creates Reports/Review.csv and Reports/Evening.json. It can import new visual reviews with --entries followed by a UTF-8 JSON file path. Each review in the outer array is an array of model name, three numeric scores as an array, best view number from 1 to 3, a short critique, and a boolean for finished. Only sign off after visual inspection. A change in a GLB or PNG invalidates that review. Critique.jsonl retains the history. Re-run review.py before the evening selection, then inspect any candidates visually again. No integration or campaign changes. Work on local copies only.
 
 The assets and their credits are under the same terms as the prior local library. Additional geometry, poses, materials and shaders in this review are made for the cast. The local gallery is a studio preview. The Play build under All-Cast-28 predates this work.
+
+## Evening evidence
+
+Use the variables from the first block. Finish all visual entries and refresh the Stage cache first. Run the checks in an independent PowerShell session so the proof flags stay out of subsequent capture commands. The proof directory and its sibling log share a base name. The dated folder holds four records locally. A repeat run with different records leaves the first folder untouched.
+
+```powershell
+$id = [DateTimeOffset]::UtcNow.ToOffset([TimeSpan]::FromMinutes(330)).ToString("yyyyMMdd-HHmmss")
+$env:OUTPUT = Join-Path (Resolve-Path $cache).Path "proof-$id"
+$env:CAST_CAPTURE_LOG = $env:OUTPUT + ".log"
+$env:LIMIT = "1250000"
+$env:USE_LIBRARY = "1"
+$env:CHECK_ALL = "1"
+& $py -B "$source/silent.py" $godot
+if ($LASTEXITCODE) { throw "Studio check failed" }
+node "$source/validate.cjs"
+if ($LASTEXITCODE) { throw "Validation failed" }
+foreach ($task in "review", "audit", "selection") {
+    & $py -B "$source/$task.py"
+    if ($LASTEXITCODE) { throw "$task failed" }
+}
+& $py -B "$source/archive_review.py" $env:OUTPUT
+if ($LASTEXITCODE) { throw "Archive check failed" }
+```
+
+The local index offers three views and a GLB link per passing model. The dated ZIP contains the offline page and one current PNG per passing entry. Keep the entire ZIP together when sharing it. A fresh checkout excludes the generated models, images, dated snapshots and ZIP files.
