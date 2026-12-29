@@ -54,7 +54,7 @@ def bind_shift(mat,delta):
     return (inv@delta[:,:,None])[:,:,0]
 
 
-def cylinder(m):
+def cylinder(m,shield=False):
     from action import LEFT_CENTER
     if __package__:
         from .mudra import hilt
@@ -65,6 +65,8 @@ def cylinder(m):
     offset = hilt(m) if sword else LEFT_CENTER
     radius = getattr(m,'handle_radius',.01738) if sword else .01323
     lean = 0. if sword else .103
+    if shield:
+        joint,offset,radius,lean = 'hand_l',m.shield_offset,m.shield_radius,0.
     sk = m.j['skins'][0]
     i = sk['joints'].index(m.nameid(joint))
     bind = np.linalg.inv(m.arr(sk['inverseBindMatrices'])[i].reshape(4,4).T)

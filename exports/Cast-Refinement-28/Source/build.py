@@ -135,7 +135,7 @@ def human(r):
   from Principals.fingers import release
   prepare(M,r)
   from court_sari import FLOWERS
-  perform(M,r,role,53 if r['name']=='Malini' or r['name'] in FLOWERS else 25)
+  perform(M,r,role,53 if r['name'] in ('Malini','GroveGuard') or r['name'] in FLOWERS else 25)
   if r['name']=='Sumitra':
    from Principals.anjali import press
    press(M,(2.6,1.3,0.,3.9),heel=.651)
@@ -145,6 +145,9 @@ def human(r):
  if getattr(M,'sword',False):
   from Principals.contact import cylinder
   cylinder(M)
+  if hasattr(M,'shield_offset'):cylinder(M,shield=True)
+  if hasattr(M,'shaft_offset'):
+   release(M,[0.,1.4,2.6,3.6],fitted=True)
  if r['name']=='BharataRegent':
   from Principals.anjali import press
   press(M,(2.6,1.3,0.,3.9))

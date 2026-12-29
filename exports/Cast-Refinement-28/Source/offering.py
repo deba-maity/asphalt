@@ -56,6 +56,20 @@ def place(rig,side,basket,origin,basis,u,jar=False):
         pos = np.array([d*.212,-.010 if basket else -.003,-.059])
         local = euler(-24.,d*36.,d*204.)
         angles = (10.32 if basket else 11.6,8.5,7.1,8.52)
+    # At the lower metal rim the thumb travels further along the
+    # circumference. Folding it down at the root pinches the first web.
+    if jar:
+        crease = [[.171,-.059,-.010],[.154,-.052,.007],[.13219,-.050,.032]]
+    elif basket:
+        crease = [[.193,.009,-.011],[.177,.021,.006],[.167 if d<0 else .168,.039,.014]]
+    else:
+        crease = [[.194,.017,-.011],[.181,.021,.006],[.1594 if d<0 else .1607,.019,.034]]
+    return cradle(rig,side,origin,basis,u,pos,local,angles,crease)
+
+
+def cradle(rig,side,origin,basis,u,pos,local,angles,crease):
+    """Orient the whole wrist first, then place the pads in parcel coordinates."""
+    d = 1. if side=='l' else -1.
     wrist = origin+rotate(basis,pos)
     rig.arm(side,wrist,[d*(.384+.033*u),1.021,.021])
     rig.orient('hand_'+side,mul(mul(basis,local),rig.rest['hand_'+side][1]))
@@ -66,14 +80,6 @@ def place(rig,side,basket,origin,basis,u,jar=False):
             key = f'{digit}_0{k+1}_{side}'
             rig.rot[key] = rig.orig[key]
             rig.turn(key,euler(angle,0.,(1.5-j)*d*1.56 if k==0 else 0.))
-    # At the lower metal rim the thumb travels further along the
-    # circumference. Folding it down at the root pinches the first web.
-    if jar:
-        crease = [[.171,-.059,-.010],[.154,-.052,.007],[.13219,-.050,.032]]
-    elif basket:
-        crease = [[.193,.009,-.011],[.177,.021,.006],[.167 if d<0 else .168,.039,.014]]
-    else:
-        crease = [[.194,.017,-.011],[.181,.021,.006],[.1594 if d<0 else .1607,.019,.034]]
     for i,point in enumerate(crease):
         start = f'thumb_0{i+1}_{side}'
         end = f'thumb_0{i+2}'+('_leaf' if i==2 else '')+'_'+side

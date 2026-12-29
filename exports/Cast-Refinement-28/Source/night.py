@@ -126,8 +126,8 @@ def rake(M,F,r,mats):
   else:
    flex(g,obs,pts((64,145,44),(98,175,84),(135,225,111),(121,271,104),(96,293,86)),[.03,.028,.02,.01,.0001],old,4)
   if witch:
-   line=pts((18,39,100),(18,34,111),(17,24,113),(16,17,112))
-   flex(g,ivory,line,[.0044,.0036,.0017,.00002])
+   line=pts((18,37,99),(18,33,109),(17,25,111),(15,20,110))
+   flex(g,ivory,line,[.0041,.0034,.0017,.00009])
   else:
    line=pts((26,12,104),(33,14,119),(41,23,131),(46,39,132),(43,55 if giant else 74,129))
    flex(g,ivory,line,[.009,.008,.006,.004,.00014],old,2)
@@ -156,7 +156,10 @@ def thorns(M,r,m):
  thorn=M.material('Forge | thorn',tint('483425'),.19,.519)
  black=M.material('Forge | strap',tint('27191a'),0,.644)
  g=Metalwork(M)
- for s in [-1,1]:
+ if r['name']=='Tataka':
+  from kanta import grow
+  grow(M,old,thorn,black,bone)
+ for s in ([] if r['name']=='Tataka' else [-1,1]):
   for j in range(12):
    u=j/11
    a=1.08+1.45*u
@@ -181,7 +184,9 @@ def thorns(M,r,m):
    p=branch(t)
    if j==2:
     arc(g,bone,[p,p+[.004,-.019,.01],p+[0,-.036,.012],p+[-.005,-.064+.025*abs(sin(t)),.004]],[.008,.007,.004,.00016])
-   g.oval(red if j==1 else old,p,.009,10,7)
+   g.oval((red if r['name']!='Tataka' else thorn) if j==1 else old,p,.009,10,7)
+   if j==1 and r['name']=='Tataka':
+    g.oval(red,p+[.007*sin(t),0.,.007*cos(t)],.0033,9,6)
  skin(M,g,'Thorns and teeth')
  for side,s in [('l',1),('r',-1)]:
   for j,f in enumerate(['index','middle','ring','pinky']):

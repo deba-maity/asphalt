@@ -109,6 +109,9 @@ vec3 janaki_form(vec3 q){
     float neckFall=smoothstep(-.083,-.046,q.y)*(1.-smoothstep(-.026,.004,q.y))*(1.-smoothstep(.056,.072,abs(q.x)));
     vec3 collar25=vec3(q.x*(1.-.076*neckFall),q.y,q.z-(q.z-.006)*.058*neckFall);
     float junction=(1.-smoothstep(-.015,.005,q.y))*(1.-smoothstep(.052,.076,q.z));
+    // The court portrait and torso now share a fitted rim with Head weights.
+    // Applying the older neck extension here would pull the lower edge apart.
+    if(court_study) return mix(q+.001*front*change,q,junction);
     // The edge under the chin comes from the face scan. Let its lower rows
     // turn with the neck and end just inside the independently skinned body.
     float y_neck=-q.y;
@@ -1583,6 +1586,16 @@ void fragment() {
    }
   }
   lit=mix(raw_court*weight,base_court,face_field);
+ }
+ if(court_study && head_position.y<.004) {
+  // Match the final skin pass at the shared ring, including the two night palettes.
+  vec3 key_jaw=normalize(v-.656*INV_VIEW_MATRIX[0].xyz+.554*INV_VIEW_MATRIX[1].xyz);
+  vec3 side_jaw=normalize(v+1.34*INV_VIEW_MATRIX[0].xyz+.164*INV_VIEW_MATRIX[1].xyz);
+  vec3 join_tint=vec3(.91,.872,.842)+vec3(.059,.12,.137)*(nuance-.46);
+  join_tint*=mix(.764,1.06,clamp((lineage_tone-.55)/.58,0.,1.));
+  join_tint*=mix(vec3(1.),vec3(.699,.527,.509),forest_spirit==2?1.:(forest_spirit==1?.46:0.));
+  vec3 neckline=videha_throat(point,n,v,key_jaw,side_jaw)*join_tint;
+  lit=mix(neckline,lit,smoothstep(-.018,.004,head_position.y));
  }
  if(diya_point.y>.47) {
   vec3 incident=diya_point-point;

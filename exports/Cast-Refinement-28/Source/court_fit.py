@@ -196,6 +196,8 @@ def finish(rig,r):
     if getattr(rig.M,'sword',False):
         from Principals.mudra import tighten
         tighten(rig)
+        if hasattr(rig.M,'shield_offset'):
+            tighten(rig,'l')
     if hasattr(rig.M,'pronation'):
         distribute(rig)
         for side in 'lr':

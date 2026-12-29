@@ -49,6 +49,15 @@ PLANES = {
  'Guest07': (.34,1.93,-.73,.54,-.57,-.33,-.26,-1.43,.69,.46),
  'Mourner': (1.74,-.39,1.22,-1.87,.69,.38,.46,-1.36,-.19,.97),
  'Potter': (1.25,1.54,.95,-2.18,.47,1.29,-.21,-1.45,.38,.36),
+ 'Dyer': (1.23,1.36,-.18,.43,.29,1.34,-.35,-1.57,.55,.78),
+ 'IslandDyer': (2.43,1.05,.77,-1.05,.72,-.17,-.16,-.95,.43,.28),
+ 'Anasuya': (1.35,.48,1.16,-1.64,-.22,.41,1.18,-2.06,.26,1.19),
+ 'Refugee': (-.35,.13,1.36,-1.61,.53,.27,.14,-1.74,.83,.76),
+ 'LankaMother': (1.74,1.53,1.03,-.94,.19,1.02,.15,-1.41,.55,.98),
+ 'TrijataLanka': (1.49,-.51,.88,-1.93,.65,1.06,1.46,-2.23,.24,1.37),
+ 'Tataka': (3.59,-1.94,-2.7,1.67,2.12,1.64,-.84,1.26,-.76,2.48),
+ 'Lankini': (2.25,-.12,-1.83,.43,1.34,.88,.12,-1.84,.57,1.61),
+ 'GroveGuard': (-.86,1.27,-1.19,-.39,-.83,.54,-.66,-2.11,.72,.85),
 }
 
 
@@ -94,7 +103,14 @@ def study_for(r):
    # A softer line from the tragi to the chin avoids a flat side plane.
    dz+=.58*field(51.,44.,20.,20.)-.47*field(40.,81.,23.,6.)
   gain=np.clip((y+11.)/16.,0.,1.)[:,None]
-  return source+bone*gain*[.747,.627,.57]+np.column_stack([sx,sy,dz])*.001
+  result=source+bone*gain*[.747,.627,.57]+np.column_stack([sx,sy,dz])*.001
+  # Carry the torso's taper across the open ring in head-local space.
+  # The throat centre is 13 mm forward of the Head joint.
+  turn=np.clip((4.-y)/23.,0.,1.)
+  turn=turn*turn*(3.-2.*turn)
+  result[:,0]-=result[:,0]*turn*.094
+  result[:,2]-=(result[:,2]-.013)*turn*.056
+  return result
  return surface
 def build_head(M,frame,r):
  M.edition='SitaForest'
@@ -130,6 +146,8 @@ def act(M,index,shape,r):
   if key=='Mandodari':expr.update(Smile=.026,Loss=.132+.062*h,Focus=.229,LookDown=.077-.061*h,browInnerUp=.114+.07*h,LookLeft=.124*h,LookRight=.0)
   if key=='Shurpanakha':expr.update(Smile=.096+.279*h,Squint=.318,LookRight=.147,LookLeft=0.,mouthDimpleLeft=.261)
   if key=='Manthara':expr.update(LookUp=.174,LookDown=.0,Focus=.233+.162*h,Steady=.297,browInnerUp=.077,Concern=.112,Smile=0.,mouthFrownRight=.191)
+  if key=='TrijataLanka':expr.update(LookDown=.119+.077*h,LookRight=.104,LookLeft=0.,Steady=.136,Concern=.221-.093*h,browInnerUp=.163,Smile=.045+.158*h)
+  if key=='Tataka':expr.update(browInnerUp=.0,LookDown=.12-.058*h,Squint=.217+.092*h,jawOpen=.069+.117*h,Focus=.54+.169*h)
   for side,pole in [('Left',1.),('Right',-1.)]:
    k=.5+.5*pole*s
    expr['cheekSquint'+side]=.051+.127*happy
@@ -170,6 +188,7 @@ def performance(rig,r,t,occupied):
  yaw=facing*(9.6-14.*u)
  roll=tilt+1.7*s
  if key=='Tataka':pitch=11.-6.*u;yaw=-13.+27.*u;roll=4.-11.*u
+ if key=='TrijataLanka':pitch=7.4+11.2*u;yaw=-8.1-11.*u;roll=-1.-3.8*s
  if key in ('GroveGuard','Lankini'):pitch=2.6+2.7*s;yaw=-13.+19.*u;roll=-1.-2.*u
  if key=='Kaikeyi':pitch=2.6-4.3*u;yaw=-10.-12.*u;roll=-2.6+2.2*u
  if key=='Kausalya':pitch=5.+6.*u;yaw=11.-8.*u;roll=-3.8-.84*s
@@ -184,10 +203,19 @@ def performance(rig,r,t,occupied):
  if key=='Guest07':pitch=8.4-9.3*u;yaw=-4.6+24.*u;roll=1.2+2.1*s
  if key=='Mourner':pitch=17.+5.4*u;yaw=-7.2+3.6*s;roll=3.6-1.4*s
  if key=='Potter':pitch=6.1+10.6*u;yaw=-11.5+8.3*u;roll=2.8*s
+ if key=='Dyer':pitch=9.3+4.2*s;yaw=-18.+22.*u;roll=3.8*u
+ if key=='IslandDyer':pitch=10.2-8.5*u;yaw=11.+15.*u;roll=-3.7-1.9*s
+ if key=='Anasuya':pitch=11.-9.2*u;yaw=10.-12.*u;roll=1.8-3.*s
+ if key=='Refugee':pitch=12.-7.5*u;yaw=7.+28.*u;roll=1.-4.*s
+ if key=='LankaMother':pitch=14.+6.*u;yaw=-18.+14.*u;roll=4.3+.75*s
  rig.worldturn('spine_03',euler(1.+2.*u,.32*yaw,.24*roll))
  rig.worldturn('neck_01',euler(.36*pitch-1.8,.28*yaw,.27*roll))
  rig.orient('Head',mul(euler(pitch,yaw,roll),rig.rest['Head'][1]))
- if occupied or key in ('Lankini','GroveGuard'):return
+ if key in ('Lankini','GroveGuard'):
+  from haft import guard
+  guard(rig,key,u,s)
+  return
+ if occupied:return
  def hand(side,p,ang,curl=.13):
   d=1. if side=='l' else -1.
   wrist=np.array(p)
@@ -198,8 +226,8 @@ def performance(rig,r,t,occupied):
   for i,k in enumerate(['index','middle','ring','pinky']):
    rig.turn(k+'_01_'+side,euler(i*1.72,.0,(4.9-3.2*i)*d))
  if key=='Tataka':
-  hand('l',[.411,1.276+.17*u,.32+.041*u],[-98.,-39.+17.*s,-51.],.28+.26*u)
-  hand('r',[-.362,1.134+.194*u,.326+.074*s],[79.,-23.,-114.],.41-.29*u)
+  from grove import rake
+  rake(rig,u,s)
  elif key=='Manthara':
   hand('l',[.163,1.142+.027*u,.371],[-132.,-18.,-76.],.31)
   hand('r',[-.241,1.243+.089*u,.413],[84.,-42.,-56.],.385-.114*u)

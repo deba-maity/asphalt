@@ -43,34 +43,40 @@ def hands(M,pr,gain):
  M.set(at['POSITION'],q)
 
 def hilt(M):
+ if hasattr(M,'shaft_offset'):return M.shaft_offset
  if getattr(M,'sword',False):
   return np.array([-.066,-.0355,-.005])*M.fist
  return np.array([-.0715,-.0294,-.005])*M.fist
-def tighten(rig):
- from action import rotate,inverse,mul,R_GRIP,grip
+def tighten(rig,side='r'):
+ from action import rotate,inverse,mul,R_GRIP,L_GRIP,grip
  from math import acos,atan2
  M=rig.M
  if not hasattr(M,'fist'):return
- origin,q=rig.global_pose('hand_r')
- rot=mul(q,inverse(rig.rest['hand_r'][1]))
- centre=origin+rotate(rot,hilt(M))
- axis=mul(rot,inverse(R_GRIP))
- grip(rig,'r',.69)
+ hand='hand_'+side
+ origin,q=rig.global_pose(hand)
+ rot=mul(q,inverse(rig.rest[hand][1]))
+ centre=origin+rotate(rot,hilt(M) if side=='r' else M.shield_offset)
+ axis=mul(rot,inverse(R_GRIP if side=='r' else L_GRIP))
+ mirror=1. if side=='r' else -1.
+ grip(rig,side,.69)
  for i,key in enumerate(['index','middle','ring','pinky']):
   for j in range(3):
-   segment=key+'_0'+str(j+1)+'_r'
-   end=key+'_0'+str(j+2)+('_leaf' if j==2 else '')+'_r'
+   segment=key+'_0'+str(j+1)+'_'+side
+   end=key+'_0'+str(j+2)+('_leaf' if j==2 else '')+'_'+side
    x,y,z=rotate(inverse(axis),rig.global_pose(segment)[0]-centre)
    length=np.linalg.norm(rig.lengths[end])
    dist=np.hypot(x,z)
    radius=.0265-.00105*j-.00050*i
    if getattr(M,'sword',False):
     radius=(.0355,.0325,.029)[j]-.00063*i
-   theta=atan2(z,x)-acos(np.clip((dist*dist+radius*radius-length**2)/(2.*dist*radius),-1.,1.))
+   radius+=getattr(M,'knuckle_fit',{}).get(side,(0.,0.,0.))[j]
+   theta=atan2(z,x)-mirror*acos(np.clip((dist*dist+radius*radius-length**2)/(2.*dist*radius),-1.,1.))
    goal=centre+rotate(axis,[radius*cos(theta),y,radius*sin(theta)])
    rig.align(segment,end,goal)
- for k,point in enumerate([[.022,.036,-.029],[.032,.023,-.013],[.032,.001,.009]]):
-  rig.align('thumb_0'+str(k+1)+'_r','thumb_0'+str(k+2)+('_leaf' if k==2 else '')+'_r',centre+rotate(axis,point))
+ targets=getattr(M,'thumb_fit',{}).get(side,[[.022,.036,-.029],[.032,.023,-.013],[.032,.001,.009]])
+ for k,point in enumerate(targets):
+  goal=np.asarray(point)*[mirror,1.,1.]
+  rig.align('thumb_0'+str(k+1)+'_'+side,'thumb_0'+str(k+2)+('_leaf' if k==2 else '')+'_'+side,centre+rotate(axis,goal))
 
 def rings(M,mats):
  for side,sign in [('l',1.),('r',-1.)]:

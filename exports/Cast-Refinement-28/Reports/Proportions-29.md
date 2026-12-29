@@ -40,3 +40,13 @@ The basket, brass dish and terracotta jar now have different wrist heights, curl
 The market garlands follow both hands. They use measured pinches and a constant length of thread, with marigolds, gardenias or jasmine. The smallest clearances between the other fingers and the neighbouring flower cores were 1.24 mm for the maker, 1.51 for the guest and 2.65 for the mourner over 97 samples. Petal tips can brush skin. Allow for the rig wrapper when checking knots in the studio scenes.
 
 The torso and lower face share the same complexion adjustment. Reduced the two hand-held lamp highlights and fitted the woven belts including the plain versions with hanging cords. Look again at the intersections between the cords and pleats, angular sleeve joins, rigid veil corners and the similar partings across the women.
+
+## Silk, the open jaw edge and the guards
+
+Rebuilt all 31 supporting women on the Videha body. I checked their close, medium and full studio angles. The body narrows at the base of the head but the separate expression surface originally kept its wider lower ring. It diverged by up to 4.37 mm in Anasuya's resting mesh. The new taper, matched 44-point rims, shared normals and lighting in the moving jaw frame keep the edge continuous. The court blouse also has a shallower fold under the neckline binding.
+
+Each carrier grips a tied bundle or folded fabrics with two hands. Anasuya has a flower motif, the dyer has double diamonds and the island dyer has waves. The embroidered ends roll over, with the top panel folding down to the fringe. In 97 samples per clip, the absolute distance to the fabric along the support direction stayed within 0.57 mm for the silk and 1.59 mm for the bundles. This samples the load-bearing surfaces, excluding fringe, bows and free edges.
+
+Trijata reaches down with one palm and keeps the other at her heart. Tataka closes her claws at different rates beneath a mantle of curved thorns bound to her clavicles. Lankini has a vertical grip on two shield mounts, with the fingers solved independently for the sword and the shield. The grove sentry leans on a lance with a rounded tip. Over 97 samples its centre slid less than 0.09 mm along the floor and the nominal sphere stayed within 0.03 mm of ground height. The 31 final builds passed GLB validation with zero errors or warnings and had no inverted faces in the sampled elbow, wrist, palm and finger regions. The test does not cover all cloth contacts.
+
+Keep these under review. Veil clearance over the pleated shoulder, several hair parts, the elbow silhouettes and the similarity among the flower bearers are the clearest remaining issues. Inspect the guard's shoulder armour and Tataka's teeth from the side. Leave the campaign unchanged.

@@ -412,6 +412,10 @@ def shield(M,r,token,mats,plate,dark,leather):
   g.oval(old,buckler(t,.558,.013),.028,14,9)
   g.oval(light,buckler(t,.558,.036),.009)
  badge(g,mats,buckler(0,0,.0),radius*.297,token)
+ if r['name']=='Lankini':
+  from haft import handle
+  handle(M,g,radius,leather,old,gold,light)
+  return
  for d in [-1,1]:
   g.wire(leather,[[d*.09,0,.084],[d*.076,0,.015],[d*.054,0,-.008],[0,0,-.008]],.017)
  node=M.node('Grip Shield',None,M.attach('hand_l'),translation=[.076,-.024,-.005],rotation=inverse(L_GRIP).tolist(),extras={'reviewProp':True})

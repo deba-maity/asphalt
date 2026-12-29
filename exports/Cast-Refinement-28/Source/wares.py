@@ -247,6 +247,9 @@ def carry(rig,r,key,frame,t):
  if getattr(rig.M,'expedition',False):
   from search_tools import carry as hold
   return hold(rig,r,key,frame,t)
+ if key in ('Bundle','Fabric','Silk'):
+  from weavers import carry as wrap
+  return wrap(rig,r,key,frame,t)
  a=pi*t/2.6;lift=.5-.5*cos(a);drum=key in ['Dholak','Dhol','War drum']
  split=key in ['Marigold','Jasmine'];piper=key in ['Ladle','Veena','Bansuri']
  tall=key in ['Bundle','Terracotta','Kalash','Copper','Gourd','Box']
@@ -288,9 +291,6 @@ def carry(rig,r,key,frame,t):
  if r['name']=='Tara':
   # Let both forearms rise with the jasmine handles.
   tilt=euler(3.6+3.1*sin(a)-21.*lift,-5.+9.*sin(a),3.*cos(a))
- if key in ('Bundle','Silk','Fabric'):
-  origin=np.array([.009*sin(a),1.191+.047*lift,.286+.017*sin(a)])
-  tilt=euler(6.2+2.1*cos(a),4.*sin(a),3.7*cos(a))
  if piper:
   origin+=np.array([0,.156,-.046])
   tilt=euler(9.,-5+6*cos(a),17+5*sin(a))
@@ -326,8 +326,6 @@ def carry(rig,r,key,frame,t):
      loc[1]+=.029*cos(6*a)
     curl=.159
    if key in ['Manuscripts','Fabric','Box','Silk']:loc[1]=-.037
-   if key=='Bundle':loc+=np.array([d*.014,-.024,.032]);curl=.329
-   if key in ['Silk','Fabric']:loc+=np.array([-.009*d,.004,.029]);curl=.244
    if key=='Stone':loc+=np.array([-.038*d,-.049,.024]);curl=.287
    if key=='Copper':loc+=np.array([.008*d,-.008,.0]);curl=.287
    if key=='Chart':loc[1]=-.014;curl=.51
@@ -341,11 +339,6 @@ def carry(rig,r,key,frame,t):
     loc=np.array([d*(.101 if key=='Fishing line' else .114),-.041,.027])
     cuff=mul(euler(.0,-d*24.,d*35.),pose)
     curl=.594
-   if key in ('Silk','Fabric','Bundle'):
-    sack=key=='Bundle'
-    loc=np.array([d*(.135 if sack else .15),-.093 if sack else -.067,.061 if sack else .071])
-    cuff=mul(euler(7.,-d*32.,-d*(38. if sack else 56.)),pose)
-    curl=.271 if sack else .346
   q=mul(tilt,cuff)
   mark=np.array([d*.081,-.018,-.004])
   if hasattr(rig.M,'fist'):mark*=rig.M.fist
@@ -355,10 +348,5 @@ def carry(rig,r,key,frame,t):
   name='hand_'+hand
   rig.orient(name,mul(q,rig.rest[name][1]))
   grip(rig,hand,curl)
-  if key in ('Bundle','Silk','Fabric'):
-   # Place each finger over the rolled selvage or round the lower bag.
-   # Drive goals in the parcel frame. The pivot is identical on both hands.
-   from weavers import clasp
-   clasp(rig,hand,d,key,origin,tilt)
   if d<0 and t==0.:
    rig.M.j['nodes'][frame].update(translation=(mark-rotate(inverse(cuff),loc)).tolist(),rotation=inverse(cuff).tolist())

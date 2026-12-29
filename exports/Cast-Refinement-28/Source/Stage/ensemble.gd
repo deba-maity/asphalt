@@ -358,6 +358,9 @@ func pose(t):
     neck_skin.set_shader_parameter("track_rest",true)
     neck_skin.set_shader_parameter("mandible",model_head)
     neck_skin.set_shader_parameter("jaw_rest",model_head)
+    portrait.set_shader_parameter("jaw_rest",model_head)
+    portrait.set_shader_parameter("throat_frame",model_head)
+    neck_skin.set_shader_parameter("throat_frame",model_head)
     neck_skin.set_shader_parameter("neck_definition",false)
    if lamp:
     portrait.set_shader_parameter("diya_point",lamp.global_position)

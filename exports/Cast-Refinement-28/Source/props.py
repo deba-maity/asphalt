@@ -66,6 +66,9 @@ def armament(M,r,key):
     p=k*pi/3.
     g.wire(gold,[[s*(.023+.013*sin(u*pi))*cos(p),top-.11+u*.097,(.023+.013*sin(u*pi))*sin(p)]for u in np.linspace(0,1,14)],.00244,6)
  else:bar(wood,low,top,.0162)
+ if r['name']=='GroveGuard':
+  # The bronze shoe rolls around a fixed centre as she leans on the lance.
+  g.oval(bronze,[0.,low-.004,0.],.0197,24,14)
  for y in [low,low+.021,-.109,-.091,.092,.11,top-.035,top]:
   ring(y,.0193)
  bar(hide,-.091,.092,.0175)

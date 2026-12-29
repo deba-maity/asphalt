@@ -18,7 +18,7 @@ class Probe:
         self.name = path.stem
         self.body = b = Body(path)
         m = b.model
-        if self.name in ('Kaikeyi','Kausalya','Mandodari','Shurpanakha'):
+        if self.name in ('Kaikeyi','Kausalya','Mandodari','Shurpanakha','TrijataLanka'):
             from palm_rest import Resting
             self.resting = Resting(m)
         self.channels = {}
@@ -28,6 +28,10 @@ class Probe:
             sampler = m.j['animations'][0]['samplers'][c['sampler']]
             self.channels[key] = (m.arr(sampler['input']).ravel(),m.arr(sampler['output']))
         self.props = {node['name']:node for node in m.j['nodes'] if 'name' in node}
+        self.parcel_key = next((k for k in ('Fabric','Silk','Bundle') if 'Held '+k in self.props),None)
+        if self.parcel_key:
+            from parcel import Parcel
+            self.parcel = Parcel(m,self.parcel_key)
         # pose() includes the rig's translation but intentionally omits the
         # wrapper scale for joint-local measurements. Apply that scale only
         # to the distance above its origin when measuring ground contact.
@@ -121,13 +125,30 @@ class Probe:
         hand = 'hand_l' if bow else 'hand_r'
         b = self.body
         orient = transform[b.names.index(hand),:,:3]
-        sword = self.props.get('The watch',self.props.get('Grip Sword'))
+        sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance') if key in self.props),None)
         center = [.073,-.0365,-.005] if bow else sword['translation']
         x,y,z = (1000*((p-joints[hand])@orient-center)).T
         distance = np.hypot(x-.103*z if bow else x,y)
         for (k,side),ids in self.digits.items():
             if side==hand[-1]:
                 result[k+'_radius'] = distance[ids[abs(z[ids])<58]].min(initial=100.)
+        if 'Shield handle' in self.props:
+            orient = transform[b.names.index('hand_l'),:,:3]
+            offset = self.props['Shield handle']['translation']
+            x,y,z = (1000*((p-joints['hand_l'])@orient-offset)).T
+            distance = np.hypot(x,y)
+            for (k,side),ids in self.digits.items():
+                if side=='l':
+                    result['shield_'+k+'_radius'] = distance[ids[abs(z[ids])<58]].min(initial=100.)
+        if self.name=='GroveGuard':
+            # The bronze shoe pivots about a fixed centre. Record sliding
+            # separately from vertical contact so neither masks the other.
+            shoe = rotate(np.asarray(sword['rotation']),[0.,-1.135,0.])
+            centre = joints[hand]+orient@(center+shoe)
+            expected = np.asarray([-.351,self.origin_y+.078+.0197,.326])
+            drift = (centre-expected)*self.props['KnightRig']['scale']
+            result['lance_slide'] = 1000*np.hypot(drift[0],drift[2])
+            result['lance_floor'] = 1000*drift[1]
         if not bow:
             return
         # Evaluate the actual three wire rings after the draw morph.
@@ -185,6 +206,12 @@ class Probe:
         for (digit,side),ids in self.digits.items():
             result[side+'_'+digit+'_reed_gap'] = gap[ids].min()
 
+    def wrapped(self,p,result,transform,joints):
+        q = self.mounted(p,'Held '+self.parcel_key,transform,joints)*1000.
+        for (digit,side),ids in self.digits.items():
+            gap = self.parcel.clearance(side,q[ids])
+            result[side+'_'+digit+'_parcel_gap'] = gap.min()
+
     def sari(self,transform,result):
         from palm_rest import envelope
         def at(arrays):
@@ -192,7 +219,7 @@ class Probe:
             mat = (transform[j]*w[:,:,None,None]).sum(1)
             return (mat[:,:,:3]@p[:,:,None])[:,:,0]+mat[:,:,3]
         cloth = np.vstack([at(a)[tri] for a,tri in self.resting.parts])
-        for side in ('l' if self.name in ('Kaikeyi','Shurpanakha') else 'lr'):
+        for side in ('l' if self.name in ('Kaikeyi','Shurpanakha','TrijataLanka') else 'lr'):
             pad = at(self.resting.hands[side])
             result[side+'_silk_gap'] = 1000.*(pad[:,2]-envelope(pad,cloth)).min()
 
@@ -224,7 +251,7 @@ class Probe:
             mask = self.feet & (self.vertices[:,0]*(1 if side=='l' else -1)>0.)
             low = p[mask,1].min()
             result['sole_'+side] = 1000*((low-self.origin_y)*self.scale_y+self.origin_y)
-        if hasattr(self,'cord') or 'The watch' in self.props or 'Grip Sword' in self.props:
+        if hasattr(self,'cord') or 'The watch' in self.props or 'Grip Sword' in self.props or self.name in ('GroveGuard','Lankini'):
             self.grip(p,t,result,transform,joints)
         if self.name in ('Sita','SitaForest','SitaQueen'):
             self.offering(p,t,result)
@@ -235,6 +262,8 @@ class Probe:
         from offering import BEARERS
         if self.name in BEARERS:
             self.basket(p,result,transform,joints)
+        if self.parcel_key:
+            self.wrapped(p,result,transform,joints)
         if hasattr(self,'resting'):
             self.sari(transform,result)
         if not all(np.isfinite(v) for v in result.values()):

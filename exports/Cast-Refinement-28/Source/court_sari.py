@@ -11,7 +11,9 @@ from Principals.radius import setup
 
 QUEENS = {'Sumitra','Kaikeyi','Kausalya','Mandodari'}
 FLOWERS = {'Guest07','Mourner','GarlandMaker'}
-FIT = QUEENS | BEARERS | FLOWERS | {'Shurpanakha','Manthara','Malini'}
+WEAVERS = {'Dyer','Anasuya','IslandDyer','Refugee','LankaMother'}
+GROVE = {'TrijataLanka','Tataka','GroveGuard','Lankini'}
+FIT = QUEENS | BEARERS | FLOWERS | WEAVERS | GROVE | {'Shurpanakha','Manthara','Malini'}
 
 
 def sew(m):
@@ -41,6 +43,14 @@ def ease_cap(m):
     names = [m.j['nodes'][i]['name'] for i in m.j['skins'][0]['joints']]
     x,y,z = p.T
     u = abs(x)
+    # The small gusset between the neck trim and sleeve had two vertices
+    # substantially below the rest of the cloth. Shape the fall from the
+    # binding to the deltoid without moving the gold binding itself.
+    panel = ramp(u,.085,.092)*(1.-ramp(u,.122,.147))
+    panel *= ramp(y,1.484,1.512)*(1.-ramp(abs(z+.003),.014,.035))
+    plane = 1.548-.542*(u-.083)-.533*z
+    p[:,1] += panel*(plane-y)
+    m.set(a['POSITION'],p)
     for side,d in [('l',1.),('r',-1.)]:
         ids = np.where((d*x>.088)&(d*x<.265)&(y>1.348))[0]
         v,h,depth = u[ids],y[ids],z[ids]
@@ -79,21 +89,63 @@ def ease_cap(m):
         np.add.at(avg,start,normals[end])
         np.add.at(avg,end,normals[start])
         normals = norm(.58*normals+.42*norm(avg))
-    blend = (ramp(abs(x),.081,.123)*(1.-ramp(abs(x),.235,.301))*ramp(y,1.337,1.404))[:,None]
+    blend = (ramp(abs(x),.081,.106)*(1.-ramp(abs(x),.235,.301))*ramp(y,1.337,1.404))[:,None]
     old = m.arr(a['NORMAL'])
     m.set(a['NORMAL'],norm((1.-blend)*old+blend*normals[group]))
+
+
+def join_throat(m,r):
+    """Join the two 44-point boundaries in bind space, including UV duplicates."""
+    skin = m.j['meshes'][0]['primitives'][0]
+    node = m.j['nodes'][m.nameid(r['name']+' expression mesh')]
+    face = m.j['meshes'][node['mesh']]['primitives'][0]
+    def boundary(pr,y,above):
+        a = pr['attributes']
+        p = m.arr(a['POSITION'])
+        zone = (p[:,1]>y) if above else (p[:,1]<y)
+        tri = m.arr(pr['indices']).reshape(-1,3)
+        tri = tri[zone[tri].any(axis=1)]
+        # A rim may straddle two texture islands. Count geometric edges.
+        v,ref = np.unique(tri,return_inverse=True)
+        _,group = np.unique(np.rint(p[v]*1.e5),axis=0,return_inverse=True)
+        g = group.ravel()[ref.reshape(-1,3)]
+        edge = np.stack([g,np.roll(g,1,axis=1)],axis=2).reshape(-1,2)
+        pair,counts = np.unique(np.sort(edge,axis=1),axis=0,return_counts=True)
+        out = v[np.isin(group.ravel(),pair[counts==1])]
+        out = out[zone[out]]
+        if len(np.unique(np.rint(p[out]*1.e5),axis=0))!=44:
+            raise ValueError('Unexpected throat boundary for '+r['name'])
+        return p,out
+    p,i = boundary(skin,1.58,True)
+    q,j = boundary(face,0.,False)
+    rig = m.j['skins'][0]
+    head = rig['joints'].index(m.nameid('Head'))
+    at = np.linalg.inv(m.arr(rig['inverseBindMatrices'])[head].reshape(4,4).T)[:3,3]
+    d = np.linalg.norm(p[i,None]-at-q[j],axis=2)
+    if d.min(axis=0).max()>.00032 or d.min(axis=1).max()>.00032:
+        raise ValueError('Mismatched jaw attachment for '+r['name'])
+    match = i[d.argmin(axis=0)]
+    q[j] = p[match]-at
+    m.set(face['attributes']['POSITION'],q)
+    n = m.arr(face['attributes']['NORMAL'])
+    n[j] = m.arr(skin['attributes']['NORMAL'])[match]
+    m.set(face['attributes']['NORMAL'],n)
 
 
 def prepare(m,r):
     from kanchi import fit
     from palm_rest import Resting
+    join_throat(m,r)
     hands(m)
     neckline(m,court=True)
     sleeves(m,court=True)
     ease_cap(m)
     fit(m)
     setup(m,praying=r['name']=='Sumitra',soften_web=True)
-    if r['name'] in (QUEENS | BEARERS | FLOWERS) or r['name'] in ('Shurpanakha','Malini'):
+    if r['name'] in ('Lankini','GroveGuard'):
+        from haft import fit
+        fit(m)
+    if r['name'] in FIT-{'Manthara'}:
         # The original three circular loops cut through the arm on a turn.
         for pr in m.j['meshes'][0]['primitives']:
             if m.j['materials'][pr['material']]['name']!='Jewellery':
@@ -102,8 +154,9 @@ def prepare(m,r):
             tri = m.arr(pr['indices']).reshape(-1,3)
             keep = (np.abs(positions[tri,0])<.51).all(1)
             pr['indices'] = m.put(tri[keep].ravel(),True)
-        bangles(m,r['gem'],r['skirt'])
-    if r['name'] in ('Kaikeyi','Kausalya','Mandodari','Shurpanakha'):
+        if r['name'] not in ('GroveGuard','Lankini'):
+            bangles(m,r['gem'],r['skirt'])
+    if r['name'] in ('Kaikeyi','Kausalya','Mandodari','Shurpanakha','TrijataLanka'):
         m.placement = Resting(m)
 
 
@@ -136,7 +189,12 @@ def gesture(rig,r,t):
             rig.align(thumb,end,pos+rotate(axis,np.array(pt)*[d,1,1]))
         rig.M.placement.place(rig,side,pos,axis,pole)
 
-    if name=='Kausalya':
+    if name=='TrijataLanka':
+        # Reach down towards someone seated, then pause with the hand open.
+        from grove import offer
+        rest('l',[.101-.016*u,1.261+.057*u,.224],-29.-14.*u,13.,-74.,.073)
+        offer(rig,u,drift)
+    elif name=='Kausalya':
         rest('r',[-.094+.024*u,1.292+.042*u,.205+.014*u],37.+7.*u,-13.-6.*u)
         rest('l',[.066+.006*drift,1.116+.019*u,.166],-6.-4.*u,6.)
     elif name=='Mandodari':
