@@ -61,7 +61,7 @@ func dress(opt,who,hero):
   isle.visible=not surf.visible
   court.visible=not surf.visible
   isle.scale=Vector3.ONE*float(opt.get("colonnade",1.))
-  isle.position.y=.001*isle.scale.y if who=="Kabandha" else 0.
+  isle.position.y=.001*isle.scale.y if who in ["Kabandha","Vibhishana"] else 0.
   isle.surface.set_shader_parameter("wide_stance",who=="Kabandha")
  extras.visible=opt.get("lamps",true)
  extras.rotation_degrees.y=opt.get("lanterns",.0)

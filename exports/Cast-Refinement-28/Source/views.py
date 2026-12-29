@@ -289,11 +289,45 @@ def shots(r):
 rooms=json.loads(read(src/'Ensemble-rooms.json'))
 leads=json.loads(read(src/'Principals.json'))
 def part(r):
- if r['kind']=='principal':return leads[r['name']]
- if r.get('lead'):
+ name=r['name']
+ if r['kind']=='principal':
+  angles=[dict(v) for v in leads[name]]
+ elif r.get('lead'):
   from wardrobe_views import frame
-  return frame(r['name'],leads[r['lead']])
- return shots(r)
+  angles=frame(name,leads[r['lead']])
+ else:
+  angles=shots(r)
+ if r['kind'] in ('person','principal','ape'):
+  support(angles[2],r)
+ return angles
+
+
+def support(view,r):
+ """Align the full view to the surface under the feet, in studio metres."""
+ name=r['name']
+ room=view.get('room','court')
+ if room=='night':return
+ if room=='gate':
+  height=.017
+ else:
+  # The current court marks group at radii 0.97 to 1.89 on the inlay
+  # and 4.79 to 4.81 on marble. The two surfaces differ by 6 mm.
+  x,z=view.get('hallx',-4.7),view.get('hallz',1.)
+  height=.006 if x*x+z*z<2.25**2 else .012
+ if r.get('lead'):
+  height-=.0011
+ elif name in ('Rama','Sita','Lakshmana'):
+  height-=.0032 if name=='Sita' else .0028
+ elif name in ('Dasharatha','Janaka','Prince','Guest02','BharataRegent'):
+  height-=.0014
+ elif name=='Jambavan':
+  height+=.00034
+ elif r['sex']=='F' and name!='Tara' and room=='court':
+  height-=.0023
+ elif r['kind']=='ape' and name not in ('Hanuman','Vali','Sugriva','Angada','Tara'):
+  height-=.00036
+ view['hally']=round(height,6)
+
 if __name__=='__main__':
  people=catalogue()
  frames={r['name']:part(r) for r in people}

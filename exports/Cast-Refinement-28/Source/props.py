@@ -340,6 +340,12 @@ def perform(M,r,role,sample_count=17):
   if r['name']=='Kumbhakarna':
    from colossus import weight
    weight(rig,r,t)
+  if r['name'] in ('Bharata','Shatrughna','Vibhishana','Suparshva'):
+   # Match the sole, including its rolled edge, after the court stance.
+   from safar import ground
+   turn,spread={'Bharata':(-5.,13.),'Shatrughna':(8.,17.),
+                'Vibhishana':(6.,14.),'Suparshva':(-8.,13.)}[r['name']]
+   ground(rig,turn,spread)
   if hasattr(M,'fist') and key in ('Mace','Colossus') and not getattr(M,'sword',False):
    from kushti import tighten
    tighten(rig)

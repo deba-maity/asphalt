@@ -189,3 +189,9 @@ At 209 samples each the 22 upper and 22 lower crown envelopes cleared by at leas
 Rewound the coil, using the preceding turn to set support height. Moved the flex to the raised section. Rebuilt the two curves that folded back into the mesh at the base and crown of the hood. A new skull and jaw hold recessed sockets, amber irises, nostril pits, a fitted lip line and scutes oriented across the nose. Added paired hood spots and changed the body bands.
 
 The prior lowest point was 21.7 mm above the reference plane in the studio. On the new export, coils.py sampled the skinned mantle at 105 times. All 924 contact vertices stayed planted. Each section retained outward orientation through the sway. This checks the local bend and floor, with no claim about every possible self-contact between adjacent turns.
+
+## Full-body views
+
+Checked the stone court, central carpet and river path against the lowest skin or sole in each third view. The river path was 17 mm below the original mark. The court has two levels, 6 mm apart. Adjusted the stage under the feet and recaptured 115 full views. The largest remaining offset at the lowest sampled point was 0.52 mm or less in the court and 0.14 mm or less on the river path. These checks cover the studio pose at the capture time.
+
+Bharata, Shatrughna, Suparshva and Vibhishana also needed their animated feet aligned to the leather, including its rolled edge. Rebuilt their models and all twelve views. Checked 209 times per clip. The lowest heel and toe on each sandal stayed within 0.01 mm of the model ground plane. Releasing Shatrughna?s sword fingers on both sides of the grip fit removed the fold in the thumb and ring finger. No reversed hand triangles were detected across the four clips.

@@ -163,6 +163,8 @@ def human(r):
   release(M,[0.,1.4,2.6,3.6])
  else:
   perform(M,r,role)
+  if r['name']=='Shatrughna':
+   release(M,[0.,1.4,2.6,3.6])
  if hasattr(M,'bow_style'):
   from Principals.contact import cylinder
   cylinder(M)
@@ -171,7 +173,7 @@ def human(r):
   from Principals.contact import cylinder
   cylinder(M)
   if hasattr(M,'shield_offset'):cylinder(M,shield=True)
-  if hasattr(M,'shaft_offset'):
+  if hasattr(M,'shaft_offset') or r['name']=='Shatrughna':
    release(M,[0.,1.4,2.6,3.6],fitted=True)
  if r['name']=='BharataRegent':
   from Principals.anjali import press
