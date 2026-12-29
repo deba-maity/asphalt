@@ -54,9 +54,10 @@ class Cheek:
 
 def brush(c, skin, s, style, r):
     rng = c.seed
-    salt = style in ('round','king','grey')
+    salt = style in ('round','king','grey','white','gold','wave','fire')
     aged = min(1.,r['grey']*1.4)
-    long = {'round':24,'king':48,'spade':37,'cropped':8,'grey':72,'early':22}[style]
+    long = {'round':24,'king':48,'spade':37,'cropped':8,'grey':72,'early':22,
+            'white':95,'wave':67,'gold':24,'fire':33}[style]
     # Lay a fan of short hairs outwards from the philtrum. Offset individual
     # roots vertically and keep the lower lip free, even near the corners.
     def level():
@@ -91,6 +92,8 @@ def brush(c, skin, s, style, r):
         z = skin.depth(skin.front,s*x,y)
         a,b = rng.uniform(-1.94,1.94,size=2)
         fall = long*(1.-.51*u*u)+rng.uniform(-1.6,3.2)
+        if style in ('white','wave','gold','fire'):
+            fall *= (1.-.31*u*u)+.085*np.cos(u*16.5+.8)+.061*a
         t = np.linspace(0.,1.,11)
         h = y*(1.-t)+(-17.+u*u*26.-fall)*t
         width = 1.-(.084+long*.0017)*ramp(t,.435,1.)
@@ -101,6 +104,13 @@ def brush(c, skin, s, style, r):
         cheek = ramp(t,.0,.266)
         z1 += -2.8*(1.-cheek)+cheek*(3.23+b+1.6*np.cos(5.*t+b))
         z1 += (long*.104+1.1)*np.sin(3.*t)-3.38*t**5
+        if style in ('white','wave','fire'):
+            amp = 1. if style=='wave' else .49
+            x1 += (4.3*amp*np.sin(11.2*t+3.*u+.4*a)+2.3*np.cos(7.*u))*ramp(t,.13,.92)
+            z1 += amp*t*(3.6*np.cos(9.*t+3.*u+b*.75)+1.8*np.sin(t*np.pi))
+            if style=='white':
+                x1 += 6.8*(1.-u)*t**1.69
+                z1 += (10.-4.*u)*t*t
         z1[0] = z-1.9
         path = np.column_stack([x1*s,h,z1])
         spread = rng.uniform(.79,1.35) if i%3==0 else rng.uniform(.25,.66)
@@ -126,4 +136,70 @@ def beard(m,frame,r,style):
     profile = Cheek(m)
     for side in (-1,1):
         brush(c,profile,side,style,r)
+    if style in ('white','wave'):
+        # A softer, dense inner layer behind the individually lit hairs.
+        length=91 if style=='white' else 63
+        for i in range(39):
+            u=(i-19.)/19.
+            z=98.-19.*u*u
+            fall=length*(1.-.65*u*u)+4.7*np.cos(u*15.+.4)
+            c.lock([[44*u,7.+17.*u*u,z-13],[46*u,-4.+18.*u*u,z-2.],
+                    [45*u,-15.+16.*u*u,z-1.],[42*u,-.46*fall-9.*u*u,z+2.],
+                    [39*u,-.74*fall,z+6.],[31.*u+2.*np.sin(u*8.),-fall,z-4.]],
+                   [.53,3.74,5.91,6.35,4.24,.14],2,25,i%3)
+    c.finish(frame)
+
+
+def attendant(m,frame,r,index):
+    """Silver curls behind each of Brahma's three outward-looking faces."""
+    c = Curl(m,dict(r,var=r['var']+index*23))
+    # Sweep the beard back under the mandible and into the central
+    # collar. Cover the open edge of the shared neck with a continuous
+    # soft underlayer, even when viewed from below and behind.
+    from action import Metalwork,tint
+    lining = Metalwork(m)
+    silver = m.material('Silver lining',tint('857466'),0.,.71)
+    lining.oval(silver,[.0,-.029,.017],[.069,.046,.067],32,18)
+    lining.oval(silver,[.0,-.059,-.03],[.057,.038,.062],32,18)
+    lining.finish(frame,'Silver mantle')
+    for side in (-1,1):
+        for j in range(13):
+            u = j/12.
+            def p(x,y,z):
+                return [side*x,y,z]
+            c.lock([p(57,131,54-81*u),p(80,124,43-88*u),p(86,91,21-84*u),
+                    p(82,66,-11-67*u),p(74,33,-16-69*u),p(71,-23,-36-55*u),
+                    p(61,-61,-44-53*u),p(57,-78+13*u,-29-44*u)],
+                   [3.,7.,9.,11.,12.,11.,6.,.23],3,31,j%3)
+        for j in range(16):
+            u=j/15.
+            c.lock([p(65.,76.-28.*u,31.-69.*u),p(76.,57.-18.*u,23.-66.*u),
+                    p(80.,23.-12.*u,11.-56.*u),p(78.,-11.+9.*u,13.-65.*u),
+                    p(73.,-44.,21.-74.*u),p(67.,-75.,11.-83.*u),p(51.,-98.,-21.-72.*u),
+                    p(44.,-113.,-72.-59.*u)],
+                   [1.,4.3,7.2,9.2,10.5,9.,7.,.14],3,27,1+j%3)
+        for j in range(31):
+            u=j/30.
+            v=np.pi*u*.5
+            x=68.*np.cos(v)
+            z=13.+72.*np.sin(v)
+            q=c.seed.normal(0.,2.6)
+            c.lock([p(x*.9,44.-32.*u,z-8),p(x*.98,29.-33.*u,z+3.5),
+                    p(x*1.07,7.-25.*u,z+10.+q),p(x*1.12,-27.-19.*u,z+9.),
+                    p(x*1.13,-57.-14.*u,z-5.+q),p(x*.89,-86.-4.*u,z-35.),
+                    p(x*.81,-103.+11.*u,z-75.),p(x*.71,-117.+20.*u+q,z-114.)],
+                   [1.1,3.2,6.6,8.2,10.,10.2,6.,.27],3,28,1+j%3)
+        for j in range(47):
+            u=(j+.63)/47.
+            height=7.+36.*u**2+3.*np.sin(j*17.8)
+            base=109.-25.*u*u
+            c.lock([p(51*u,height,base-13),p(54*u,height-8.,base+1),
+                    p(55*u,-4.+u*u*24,base+4),p(47*u,-33.+22.*u,base+7),
+                    p(39*u,-69.+28.*u,base+11),p(18*u+8,-98.+40.*u+3.*np.cos(j),base+7)],
+                   [.54,3.53,4.1,4.7,3.34,.13],2,23,1+j%3)
+        for j in range(26):
+            u=j/26.
+            c.lock([p(3,42+u*2,105),p(11,39-u,112),p(26,34-7*u,106),
+                    p(39,30-6*u,97),p(50+3*u,33.,86)],
+                   [.41,1.14,1.75,1.79,.17],2,19,1+j%2)
     c.finish(frame)

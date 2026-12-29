@@ -127,7 +127,7 @@ class Probe:
         hand = 'hand_l' if bow else 'hand_r'
         b = self.body
         orient = transform[b.names.index(hand),:,:3]
-        sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance','Royal sceptre','Grip Colossus','Grip Staff','Grip Axe') if key in self.props),None)
+        sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance','Royal sceptre','Grip Colossus','Grip Staff','Grip Axe','Divine sign','Grip Reins') if key in self.props),None)
         center = [.073,-.0365,-.005] if bow else sword['translation']
         x,y,z = (1000*((p-joints[hand])@orient-center)).T
         distance = np.hypot(x-.103*z if bow else x,y)
@@ -151,10 +151,10 @@ class Probe:
             drift = (centre-expected)*self.props['KnightRig']['scale']
             result['lance_slide'] = 1000*np.hypot(drift[0],drift[2])
             result['lance_floor'] = 1000*drift[1]
-        if sword and sword['name'] in ('Grip Staff','Grip Axe'):
+        if sword and (sword['name'] in ('Grip Staff','Grip Axe') or self.name=='Ocean'):
             from ashrama import STAFF,SHOE
-            if self.name in STAFF:
-                gx,gz,h,*_=STAFF[self.name]
+            if self.name in STAFF or self.name=='Ocean':
+                gx,gz,h,*_=STAFF.get(self.name,(-.417,.281,1.086))
                 toe = rotate(np.asarray(sword['rotation']),[0.,-h,0.])
                 centre = joints[hand]+orient@(center+toe)
                 goal = np.array([gx,self.origin_y+.078+SHOE,gz])
@@ -226,6 +226,36 @@ class Probe:
             gap = self.parcel.clearance(side,q[ids])
             result[side+'_'+digit+'_parcel_gap'] = gap.min()
 
+    def instrument(self,p,t,result,transform,joints):
+        # Signed clearances in the instrument frame. The support points
+        # move with the thorax and the strings with the right palm.
+        q = 1000.*self.mounted(p,'Held Veena',transform,joints)
+        x,y,z=q.T
+        neck=np.maximum.reduce((abs(x-160.)-331.,abs(y-28.5)-29.,abs(z)-43.5))
+        pitch=548./23.
+        offset=(x+135.+pitch*.5)%pitch-pitch*.5
+        fret=np.maximum.reduce((abs(x-139.)-276.,np.hypot(y-64.,offset)-3.7,abs(z)-36.))
+        bridge=np.max(abs(q-[-217.,53.,0.])-[18.5,19.5,57.],1)
+        box=np.maximum(np.hypot(x+223.,z)-163.,y-38.)
+        spacing=68./6.
+        off=np.maximum(abs(z)-34.,abs((z+spacing*.5)%spacing-spacing*.5))
+        wire=np.maximum(abs(x-110.)-323.,np.hypot(y-(74.-(x+213.)*3./646.),off)-.79)
+        gaps=np.minimum.reduce((neck,fret,bridge,box,wire))
+        for (finger,side),ids in self.digits.items():
+            result[side+'_'+finger+'_veena_gap']=gaps[ids].min()
+            if finger in ('index','middle'):
+                result[side+'_'+finger+'_string_gap']=wire[ids].min()
+        breast=transform[self.body.names.index('spine_03'),:,:3]
+        for side in (-1,1):
+            key='Instrument sling '+str(side)
+            if key not in self.props:continue
+            target=joints['spine_03']+breast@[.131*side,.104,.162 if side<0 else .15]
+            local=self.mounted(target,'Held Veena',transform,joints)
+            scale=self.track(t,key,'scale')
+            pivot=self.props[key]['translation']
+            end=pivot+rotate(self.track(t,key,'rotation'),[0.,.354*scale[1],0.])
+            result[key+'_slip']=1000.*np.linalg.norm(local-end)
+
     def sari(self,transform,result):
         from palm_rest import envelope
         def at(arrays):
@@ -265,7 +295,7 @@ class Probe:
             mask = self.feet & (self.vertices[:,0]*(1 if side=='l' else -1)>0.)
             low = p[mask,1].min()
             result['sole_'+side] = 1000*((low-self.origin_y)*self.scale_y+self.origin_y)
-        if hasattr(self,'cord') or any(key in self.props for key in ('The watch','Grip Sword','Grip Staff','Grip Axe')) or self.name in ('GroveGuard','Lankini','Ravana','Kumbhakarna'):
+        if hasattr(self,'cord') or any(key in self.props for key in ('The watch','Grip Sword','Grip Staff','Grip Axe','Divine sign','Grip Reins')) or self.name in ('GroveGuard','Lankini','Ravana','Kumbhakarna'):
             self.grip(p,t,result,transform,joints)
         if self.name in ('Sita','SitaForest','SitaQueen'):
             self.offering(p,t,result)
@@ -273,6 +303,8 @@ class Probe:
             self.flowers(p,t,result)
         if 'Bansuri' in self.props:
             self.flute(p,result,transform,joints)
+        if 'Held Veena' in self.props:
+            self.instrument(p,t,result,transform,joints)
         from offering import BEARERS
         if self.name in BEARERS:
             self.basket(p,result,transform,joints)

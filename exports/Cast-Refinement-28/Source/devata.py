@@ -11,10 +11,11 @@ def corona(M,F,r,m):
  bronze,gold,sun,stone,leather,edge=m
  aura=flame_material(M,'aqua' if name=='Ocean' else 'blue' if name=='Indra' else 'sun','9de2ec' if name in ['Ocean','Indra'] else 'ffbd51')
  g=Metalwork(M)
- size={'Brahma':.41,'Indra':.279,'Ocean':.265,'Agni':.259}[name]
- y0=.079 if name!='Brahma' else .089
+ size={'Brahma':.402,'Indra':.34,'Ocean':.298,'Agni':.301}[name]
+ y0={'Brahma':.075,'Indra':.143,'Ocean':.119,'Agni':.127}[name]
+ depth=.299 if name=='Brahma' else .236
  def p(a,v):
-  return np.array([size*v*sin(a),y0+size*v*cos(a),-.296+.014*v])
+  return np.array([size*v*sin(a),y0+size*v*cos(a),-depth+.014*v])
  for v,w,mat in [(.865,.0023,bronze),(.888,.0021,aura),(.912,.0017,gold),(.995,.00273,gold),(1.,.00347,aura)]:
   g.wire(mat,[p(t,v) for t in np.linspace(0,2*pi,121)],w,7)
  count=44 if name=='Brahma' else 34
@@ -59,6 +60,21 @@ def pinions(M,F,r,m):
    arc(g,gold,[base+[0,0,.022],lead+[0,0,.033],tip],[.003,.005,.0002],6)
   signet(g,m,point(.05,.012,.078),.061,12)
   # The primaries turn upwards at the tip. The secondaries overlap into the arm.
+  # Short rounded coverts bridge the carpal to the flight-feather roots.
+  for j in range(28):
+   u=(j+.37)/28.
+   p0=point(.014+.646*u,.089+.339*u+.044*sin(5.8*u),-.083*sin(u*2.5))
+   p1=point(.056+.675*u,.018+.302*u+.046*sin(5.8*u),.002-.071*u)
+   p2=point(.116+.705*u,-.146+.231*u+.232*u*u,.013-.107*u)
+   # Inset root and a sliding pointed lamella, with the rachis in relief.
+   arc(g,hues[2+j%2],[p0,p1,p2],[.003,.029-.004*u,.001],13,27)
+   def covert(v,x):
+    w=(.034-.006*u)*sin(pi*v)**.63
+    mid=p0*(1.-v)**2+2.*p1*v*(1.-v)+p2*v*v
+    return mid+point(w*x+.034*v*v,.202*w*x,.008+w*(.85+.42*(1.-abs(x))+.27*x)+.026*v*v)
+   open_sheet(g,hues[3+j%3],[[covert(v,q)for q in np.linspace(-1.,1.,11)]for v in np.linspace(.001,.999,23)])
+   for edge in [0.,.98]:
+    g.wire(gold if not edge else old,[covert(v,edge)for v in np.linspace(.045,.96,25)],.00146,6)
   for j in range(4):
    count=17+j*4
    for i in range(count):
@@ -90,7 +106,14 @@ def held(M,r):
  old,gold,gleam,stone,strap,inner=m
  pearl=M.material('Sea pearl',tint('fcefd4'),.23,.24)
  hot=flame_material(M,'aqua' if name=='Ocean' else 'blue' if name=='Indra' else 'sun','8decfc' if name in ['Ocean','Indra']else 'ffb84b')
- gripframe=M.node('Divine sign',None,M.attach('hand_r'),translation=[-.076,-.024,-.005],rotation=inverse(R_GRIP).tolist(),extras={'reviewProp':True})
+ gripframe=M.node('Divine sign',None,M.attach('hand_r'),translation=M.shaft_offset.tolist(),rotation=inverse(R_GRIP).tolist(),extras={'reviewProp':True})
+ # Fitted segmented grip under the fingers, including a gilded sleeve
+ # around the much thinner live lotus stem.
+ turn(g,old,[(-.089,.01),(-.078,.019),(-.067,.0187),(.067,.0187),(.078,.019),(.09,.01)])
+ for y in [-.082,-.073,.073,.082]:rim(g,gold,y,.0192,.0024)
+ for j in range(8):
+  h=j*pi/4.
+  g.wire(gold,[[.01823*sin(h+u),.021*u,.01823*cos(h+u)]for u in np.linspace(-3.1,3.1,29)],.00061,6)
  if name=='Indra':
   turn(g,old,[(-.214,.013),(-.154,.044),(-.121,.03),(-.109,.024),(-.093,.018),(.093,.018),(.109,.024),(.121,.03),(.154,.044),(.214,.013)])
   for s in (-1,1):
@@ -103,19 +126,32 @@ def held(M,r):
    for y,w in [(.098,.025),(.11,.028),(.129,.035),(.163,.046),(.185,.043)]:rim(g,gold,y*s,w,.004)
    arc(g,hot,[[0,s*.146,0],[0,s*.257,0],[0,s*.338,0],[0,s*.496,0]],[.009,.031,.018,.0001],12)
    g.oval(hot,[0,s*.261,0],[.046,.098,.046],19,15)
-   for i in [-1,1]:
-    spark=np.array([[.014*i,.2*s,0],[.081*i,.315*s,.017*i],[.048*i,.301*s,.032],[.132*i,.461*s,0],[.073*i,.432*s,-.007],[.193*i,.579*s,.051*i]])
-    spark[:,2]+=.043
-    g.wire(hot,spark,[.003,.009,.004,.006,.003,.0003],6)
+   # Small arcing discharges travel between the inner crystal and the
+   # twelve tips of the cage. Leave the outline of the vajra legible.
+   rng=np.random.default_rng(181+s)
+   for j in range(6):
+    t=pi*j/3.
+    steps=np.linspace(0.,1.,29)
+    def bolt(v):
+     noise=rng.normal(0.,.006,3)*sin(pi*v)**.7
+     return core(.246+.115*v+.042*sin(v*pi*1.6),.02+.056*v+.041*sin(pi*v),.54*(v-1))+noise
+    spark=[bolt(v) for v in steps]
+    g.wire(hot,spark,.0008+.00131*np.cos(steps*8.3)**2,7)
+    for i in range(9,22,6):
+     tip=core(.36+.051*rng.random(),.047,.06)
+     arc(g,hot,[spark[i],.54*spark[i]+.46*tip+rng.normal(0.,.009,3),tip],[.00144,.00084,.00001],6,9)
  elif name=='Ocean':
-  turn(g,old,[(-1.086,.016),(-.089,.013),(.084,.019),(.459,.014),(.49,.037),(.549,.041),(.589,.016)])
+  from ashrama import SHOE
+  g.oval(old,[0,-1.086,0],SHOE,24,14)
+  turn(g,old,[(-1.086,.016),(-.089,.013),(.084,.016),(.459,.014),(.49,.037),(.549,.041),(.589,.016)])
   for y in [-1.068,-1.04,-.118,-.102,.103,.119,.351,.365,.419,.444,.484,.514,.553]:rim(g,gold,y,.021 if y<.479 else .041,.004)
   for s in (-1,1):
    arc(g,gold,[[0,.469,0],[s*.047,.573,0],[s*.131,.586,0],[s*.125,.713,0],[s*.157,.771,0],[s*.119,.867,0]],[.011,.023,.019,.014,.01,.0004],12)
    arc(g,hot,[[0,.51,0],[s*.096,.628,0],[s*.112,.695,0],[s*.067,.769,0],[s*.075,.813,0]],[.009,.011,.01,.005,.00015])
-   for i in range(7):
-    k=i*.47
-    g.oval(pearl,[s*(.105+.033*sin(k)),.713+.059*cos(k),.011],.006,9,5)
+   def pearl_wire(k):return [s*(.112+.033*sin(k)),.713+.059*cos(k),.011]
+   g.wire(gold,[[s*.071,.761,.0]]+[pearl_wire(k) for k in np.linspace(-.9,3.14,28)]+[[s*.128,.651,.0]],.0017,6)
+   for k in np.linspace(.0,3.01,7):
+    g.oval(pearl,pearl_wire(k),.006,11,7)
   arc(g,gold,[[0,.497,0],[0,.657,0],[0,.76,0],[0,.957,0]],[.037,.016,.043,.0001],12)
   arc(g,hot,[[0,.706,.02],[0,.774,.033],[0,.94,.002]],[.005,.014,.0001],10)
   signet(g,m,[0,.565,.023],.049)
@@ -135,7 +171,7 @@ def held(M,r):
   for j in range(16):
    t=j*pi/8
    arc(g,gold,[[sin(t)*.04,.131,cos(t)*.04],[sin(t)*.098,.147,cos(t)*.098],[sin(t)*.132,.217,cos(t)*.132]],[.003,.012,.00013])
-  g.oval(hot,[0,.204,0],[.119,.071,.12],28,13)
+  g.oval(hot,[0,.204,0],[.113,.026,.113],28,13)
   orange=flame_material(M,'orange','ff5d15')
   for j in range(14):
    t=j*2*pi/14
@@ -146,7 +182,7 @@ def held(M,r):
    sc[-1]=sc[0]
    M.track(pivot,'scale',times,sc)
    section=Metalwork(M)
-   u=np.linspace(0.,1.,22)
+   u=np.linspace(0.,1.,43)
    h=.139+.171*(.099-width)/.095+.056*sin(t*13)
    section.wire(orange if j%3 else hot,np.column_stack([.03*np.sin(u*6.9+j)*u,u*h,.016*np.cos(u*7.+j)]),.0003+.035*(1.-u**.88),11)
    section.finish(pivot,'Candle tongue')
@@ -172,25 +208,3 @@ def divine(M,r,F):
  corona(M,F,r,m)
  if name=='Mainaka':pinions(M,F,r,m)
  held(M,r)
-def offer(rig,r,t):
- name=r['name']
- if name not in ['Agni','Brahma','Indra','Ocean','Mainaka']:return
- a=t*pi/2.6
- side=.395 if name=='Ocean' else .31
- if name=='Mainaka':
-  for s,h in [(-1,'r'),(1,'l')]:
-   rig.arm(h,[s*.512,1.298+.055*sin(a),.254],[s*.48,1.092,-.144])
-   grip(rig,h,.204)
-  return
- pitch=2.*sin(a);roll=26. if name=='Indra' else .5
- cuff=mul(euler(pitch,-14.+2.*sin(a),roll+3.38*cos(a)),R_GRIP)
- pos=np.array([-side,1.224+.063*sin(a),.39])
- rig.arm('r',pos-rotate(cuff,[-.076,-.024,-.005]),[-.516,1.015,-.052])
- rig.orient('hand_r',mul(cuff,rig.rest['hand_r'][1]))
- grip(rig,'r',.968)
- axis,target,bend={'Agni':([141.,-59.,-8.+8*sin(a)],[.273,1.268,.297],.174),'Brahma':([46.,-66.,-33.],[.353,1.144,.213],.218),
-  'Indra':([16.,-48.,-57.],[.297,.998,.147],.537),'Ocean':([144.,-78.,4.+6*sin(a)],[.325,1.264,.335],.193)}[name]
- q=euler(*axis)
- rig.arm('l',np.array(target)+[.0,.041*sin(a),.0]-rotate(q,[.071,-.007,.0]),[.452,1.037,.022])
- rig.orient('hand_l',mul(q,rig.rest['hand_l'][1]))
- grip(rig,'l',bend)

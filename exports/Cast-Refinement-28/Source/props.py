@@ -82,17 +82,10 @@ def armament(M,r,key):
  bar(hide,-.091,.092,.0175)
  g.wire(bronze,[[.0175*cos(t),-.09+.18*t/(18*pi),.0175*sin(t)] for t in np.linspace(0,18*pi,174)],.00188,6)
  if key=='Reins':
-  if r['name']=='Charioteer':
-   hide=M.material('Reins | hide',tint('512628'),.027,.699)
-   for s in (-1.,1.):
-    for j in range(3):
-     p=np.array([s*.084,-.192-.015*j,.021*s])
-     g.wire(bronze,[p+[.016*cos(k),.0,.019*sin(k)] for k in np.linspace(0,2*pi,23)],.0031,8)
+  from reins import craft
+  craft(M,g,shaft,r,mats)
   # A driver's short goad with a cased grip and two loops of leather.
   g.wire(bronze,[[0,.251,0],[.041,.273,.009],[.072,.268,.017],[.096,.218,.0]],[.011,.008,.006,.00031])
-  for i in range(3):
-   for direction in (-1,1):
-    g.wire(hide,[[.091*sin(k)+direction*.006,-.294+(.301+.011*i)*cos(k),.028*sin(k)+.008*i]for k in np.linspace(0,2*pi,45)],.0045,6)
   for h in (.181,.2,.212,.27):ring(h,.014)
   if r['name']=='Mahout':blade(0,.273,.092,.014)
  elif key=='Axe':
@@ -191,6 +184,8 @@ def perform(M,r,role,sample_count=17):
   from samagri import carry
  if goods=='Bansuri':
   from bansuri import equipment,carry
+ if goods=='Veena':
+  from gandharva import equipment,carry
  from court_sari import FLOWERS
  if r['name'] in FLOWERS:
   from Principals.mala import mala,threading,string_motion
@@ -280,9 +275,9 @@ def perform(M,r,role,sample_count=17):
    if r['sex']=='F':
     from rasika import performance
     performance(rig,r,t,goods)
-   if r['crest']=='halo':
-    from devata import offer
-    offer(rig,r,t)
+   if r['crest']=='halo' or r['name']=='Matali':
+    from celestial import gesture
+    gesture(rig,r,t)
   if r['kind']=='ape':
    from kishkindha import bearing
    bearing(rig,r,t)
@@ -315,11 +310,20 @@ def perform(M,r,role,sample_count=17):
   if r['kind']=='person' and hasattr(M,'pronation'):
    from court_fit import finish
    finish(rig,r)
+  if hasattr(M,'tack'):
+   from reins import swing
+   swing(rig,t)
   samples.append(rig.rot.copy())
   origins.append(rig.lengths.copy())
   keys.update(k for k in rig.rot if np.linalg.norm(rig.rot[k]-rig.orig[k])>.000001)
  if r['name'] in FLOWERS:
   string_motion(M,times,period=5.2)
+ if hasattr(M,'tack'):
+  from reins import record
+  record(M,times)
+ if hasattr(M,'sling'):
+  from gandharva import settle as lower
+  lower(M,times)
  if aiming:
   from Principals.dhanush import archers_motion
   archers_motion(M,times,flight)

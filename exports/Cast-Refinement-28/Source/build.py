@@ -152,7 +152,7 @@ def human(r):
    from Principals.anjali import press
    press(M,(2.6,1.3,0.,3.9),heel=.651)
   release(M,[0.,1.4,2.6,3.6])
- elif r['name']=='Kumbhakarna' or hasattr(M,'bow_style') or r['name'] in WRAPS:
+ elif r['name']=='Kumbhakarna' or hasattr(M,'bow_style') or r['name'] in WRAPS or r.get('crest')=='halo' or r['name']=='Matali':
   perform(M,r,role,53)
   release(M,[0.,1.4,2.6,3.6])
  else:

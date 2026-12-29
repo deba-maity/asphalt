@@ -6,7 +6,8 @@ const FITTED_SKIN=[
  "Indrajit","Atikaya","Jambumali","EarlierPrince","RivalPrince","Guest02","Prince",
  "Durjaya","Sarpasya","RakshasaArcher","Attendant03",
  "Vishvamitra","Gautama","Atri","Sharabhanga","Guest06","Visitor","Ascetic","HanumanAscetic","Parashurama",
- "WeddingPriest","WaterPriest","Valmiki","Vasishtha","Bharadvaja","Agastya","Sutikshna","Father"]
+ "WeddingPriest","WaterPriest","Valmiki","Vasishtha","Bharadvaja","Agastya","Sutikshna","Father",
+ "Agni","Brahma","Indra","Ocean","Mainaka","Matali","Tumburu"]
 var lamp:OmniLight3D
 var neck_skin:ShaderMaterial
 var portrait:ShaderMaterial
@@ -208,11 +209,14 @@ func install(title,bytes):
      fur.set_shader_parameter("locks",label=="Tawny guard hair")
      item.set_surface_override_material(surface_id,fur)
      continue
-    if current.name=="Hanuman" and label in ["Lac ruby","River jade","Moon pearl","Sacred seed","Cabochons"]:
+    var settings=["Lac ruby","River jade","Moon pearl","Sacred seed","Cabochons"]
+    if current.name in ["Vali","Sugriva","Angada"]:
+     settings.append_array(["Family stone","Belt | stone","Torque | stone","Crest | stone"])
+    if current.name in ["Hanuman","Vali","Sugriva","Angada"] and label in settings:
      var stone=ShaderMaterial.new()
      stone.shader=load("res://kundan.gdshader")
      stone.set_shader_parameter("tint",mat.albedo_color)
-     stone.set_shader_parameter("jewel",["Lac ruby","River jade","Moon pearl","Sacred seed","Cabochons"].find(label))
+     stone.set_shader_parameter("jewel",settings.find(label))
      item.set_surface_override_material(surface_id,stone)
      continue
     if current.name in FITTED_SKIN and (label.begins_with("Sage |") or label in ["Worn rudraksha","Oiled hardwood","Carved hardwood","Saffron thread","Raw rice","Palm leaf","Palm grain"]):
@@ -303,7 +307,7 @@ func install(title,bytes):
      skin.set_shader_parameter("portrait",(current.face=="kaikeyi" or current.name=="Tara"))
      skin.set_shader_parameter("whiskers",current.face in ["janaka","dasharatha","vishvamitra"] or current.name in ["Sugriva"] or current.get("base","") in ["vishvamitra","janaka"])
      skin.set_shader_parameter("dark_beard",current.name in ["Kumbhakarna","Parashurama","Khara","Jambumali"])
-     skin.set_shader_parameter("court_beard",current.name in ["Bharata","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva","Guest02","Jambumali","Durjaya","EarlierPrince"])
+     skin.set_shader_parameter("court_beard",current.name in ["Bharata","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva","Guest02","Jambumali","Durjaya","EarlierPrince","Agni","Matali","Mainaka","Brahma","Ocean"])
      if skin_type==0 and current.name in FITTED_SKIN:
       skin.set_shader_parameter("hand_atlas",load(Atlas.HANDS))
       skin.set_shader_parameter("detailed_hands",true)

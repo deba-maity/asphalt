@@ -251,13 +251,13 @@ def carry(rig,r,key,frame,t):
   from weavers import carry as wrap
   return wrap(rig,r,key,frame,t)
  a=pi*t/2.6;lift=.5-.5*cos(a);drum=key in ['Dholak','Dhol','War drum']
- split=key in ['Marigold','Jasmine'];piper=key in ['Ladle','Veena','Bansuri']
+ split=key in ['Marigold','Jasmine'];piper=key in ['Ladle','Bansuri']
  tall=key in ['Bundle','Terracotta','Kalash','Copper','Gourd','Box']
  span=.164 if tall else .148
  if key in ['Fabric','Silk','Box','Manuscripts']:span=.178
  if key in ['Gourd','Terracotta','Kalash','Copper']:span=.135
  if key in ['Fishing line','Hawser']:span=.102
- if piper:span=.092 if key!='Veena' else .17
+ if piper:span=.092
  if key=='Stone':span=.205
  if key=='Chart':span=.173
  if split:span=.143
@@ -294,9 +294,6 @@ def carry(rig,r,key,frame,t):
  if piper:
   origin+=np.array([0,.156,-.046])
   tilt=euler(9.,-5+6*cos(a),17+5*sin(a))
- if key=='Veena':
-  origin+=np.array([.05,-.078,.101])
-  tilt=euler(15.+2*sin(a),-18+8*lift,17.+6*sin(a))
  if key in ['Light','Flame']:origin+=np.array([0,.048,.021])
  for hand,d in [('r',-1),('l',1)]:
   pose=R_GRIP if d<0 else L_GRIP
@@ -305,20 +302,10 @@ def carry(rig,r,key,frame,t):
   if key in ['Bansuri','Ladle']:
    cuff=mul(euler(0,-d*20,-81),pose)
    loc=np.array([d*span,0.,0.]);curl=.812
-  elif key=='Veena':
-   if d>0:
-    loc=np.array([.131+.059*lift,.01,.022])
-    cuff=mul(euler(26.,2.,67.),pose)
-    curl=.52+.052*cos(2*a)
-   else:
-    loc=np.array([-.113,.121,.036])
-    cuff=mul(euler(-47.,-34.,-61.),pose)
-    curl=.392+.133*sin(a*4)
   elif split:
    cuff=mul(euler(0,-d*22,-d*17),pose)
    loc=np.array([d*span,0.,0.]);curl=.83
   else:
-   if key=='Veena':loc+=np.array([.13,.029,.014])
    if drum:
     loc=np.array([d*span,0,.024])
     if d>0:

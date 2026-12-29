@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded,fog_disabled,cull_disabled,shadows_disabled;
+render_mode unshaded, fog_disabled, cull_back, shadows_disabled, depth_draw_never;
 uniform bool core;
 varying vec3 point;
 varying float phase;
@@ -21,10 +21,10 @@ void vertex(){
  height=clamp(VERTEX.y*(core?3.16:5.37),0.,1.);
  float v=VERTEX.y;
  float t=TIME*4.9+phase;
- float noise=sin(23.*v-4.*t+sin(53.*v+1.2*t))+.81*sin(103.*v-3.4*t+.23*sin(81.*v));
- VERTEX.xz*=.936+.21*noise;
- VERTEX.x+=v*(.077*sin(t-9.*v)+.061*noise);
- VERTEX.z+=v*(.125*cos(t-18.*v)+.043*noise);
+ float noise=sin(31.*v-1.4*t+sin(36.*v+1.2*t))+.61*sin(79.*v-1.7*t+.16*sin(71.*v));
+ VERTEX.xz*=1.116+.15*noise;
+ VERTEX.x+=v*(.071*sin(t-9.*v)+.027*noise);
+ VERTEX.z+=v*(.082*cos(t-18.*v)+.019*noise);
 }
 void fragment(){
  float t=TIME*1.94;
@@ -34,8 +34,11 @@ void fragment(){
  float travel=height+.51*(z-.5);
  float edge=abs(dot(normalize(NORMAL),normalize(VIEW)));
  float burn=clamp(travel+(core?-.12:.165)-.234*edge,0.,1.);
- if(burn>.884+.32*(1.-height))discard;
- vec3 fire=mix(vec3(1.741,1.136,.54),vec3(1.37,.416,.027),smoothstep(.03,.539,burn));
- fire=mix(fire,vec3(.92,.13,.018),smoothstep(.454,.881,burn));
- ALBEDO=fire*(.859+z*.282);
+ float opacity=(.22+.67*sqrt(edge))*(1.-smoothstep(.51,1.056,burn));
+ float heart=(1.-smoothstep(.04,.375,burn))*(.75+.25*z);
+ vec3 fire=mix(vec3(1.91,1.316,.604),vec3(1.47,.45,.037),smoothstep(.03,.539,burn));
+ fire=mix(fire,vec3(1.24,.181,.018),smoothstep(.454,.881,burn));
+ ALBEDO=fire*(.861+z*.282);
+ EMISSION=vec3(.411,.267,.109)*heart;
+ ALPHA=clamp(opacity*(1.15-.34*height+.226*z),.01,.984);
 }

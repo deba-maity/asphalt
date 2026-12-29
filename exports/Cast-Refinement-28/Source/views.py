@@ -3,6 +3,7 @@ from fittings import tool_for
 def shots(r):
  name=r['name'];v=r['var'];kind=r['kind']
  night=r['book'] in (7,9) or r.get('crest') in ['thorn','war','night','storm','iron','boar','tiger','flame','militia'] or name in ['Khara','Shurpanakha','Viradha','Kabandha','Tataka','Trishira','Dushana','Kumbhakarna','Simhika']
+ if name in ('Agni','Indra'):night=True
  court=not night and (v%4==1 or r['book']==2)
  samples=[]
  for i,opt in enumerate(rooms['Ravana' if night else ('Sita' if court else 'Rama')]):
@@ -149,7 +150,19 @@ def shots(r):
   if name=='Mainaka':
    view.update(yaw=[17,-22,8][i],lift=[.019,.042,.062][i],dist=[2.249,4.992,6.576][i],y=[.096,.128,1.278][i],x=.0)
   if name in ['Brahma','Indra','Agni','Ocean']:
-   view.update(yaw=[18,-31,12][i],dist=[2.823 if name=='Brahma' else 2.313,3.675,5.859][i],y=[.104,-.091,1.104][i],x=[.023,-.049,.0][i])
+   line={'Agni':[-4.,7.,-24.],'Brahma':[.9,-9.,15.],'Indra':[13.,-18.,29.],'Ocean':[-6.,13.,-28.]}[name]
+   view.update(yaw=line[i],time=[.516,2.442,4.63][i],lift=[.011,-.086,-.071][i],dist=[2.231,3.923,5.449][i],y=[.082,-.061,1.12][i],x=[.0,-.091,-.036][i])
+   if name=='Brahma':view.update(dist=[2.651,4.141,5.713][i],x=[.008,-.034,-.026][i],y=[.086,-.034,1.158][i])
+   if name=='Indra':view.update(x=[.0,-.172,-.108][i],dist=[2.376,4.352,5.744][i],y=[.113,-.051,1.156][i],pillars=[8,28,36][i])
+   if name=='Agni':view.update(time=[.771,2.438,4.534][i],y=[.087,-.037,1.126][i],pillars=[35,27,48][i])
+   if name=='Ocean':
+    if i==1:view.update(y=.035,lift=-.03)
+    if i==2:view.update(y=1.11,lift=-.075,yaw=-11.,dist=5.994,x=-.082)
+   if name=='Agni' and i==2:view.update(y=1.083,dist=5.561,pillars=22)
+  if name=='Matali':
+   view.update(yaw=[18.,-19.,7.][i],lift=[.0,-.037,.016][i],dist=[1.882,3.273,5.226][i],x=[.026,-.045,-.058][i],y=[.074,-.155,1.004][i])
+  if name=='Tumburu':
+   view.update(time=[2.346,.218,4.642][i],yaw=[17.,-25.,8.][i],lift=[.0,.214,.085][i],dist=[1.986,3.79,5.204][i],x=[.034,.021,.056][i],y=[.087,-.192,1.013][i])
   if name=='MithilaDove':
    view.update(y=[.571,.698,.497][i],yaw=[28,-38,43][i],dist=[1.583,3.78,3.79][i],time=[.271,.076,.217][i],center=[.128,.028,-.074][i])
   if name=='CourtyardPigeon':

@@ -125,7 +125,7 @@ def silk(M,r,wrap=None):
      if not panel and i>43 and p[1]<1.119:
       p[0]*=1.-.07*(1.-ramp(p[1],1.066,1.119))
   if tailored:
-   if hefty:
+   if hefty or name in GODS:
     # The tightened waistband sits on a different curve from the abdomen.
     # Carry the crossed panel over that curve and turn it under the belt lip.
     # Keep the free panel in front of the fold as it falls over the hip.
@@ -138,7 +138,7 @@ def silk(M,r,wrap=None):
       if not across:
        # Carry the loose panel in front of the crossed one. Both can sit
        # against the chest above the crossing, then separate at the belt.
-       bridge=.243-.264*max(0.,abs(x)-.096)+.0037*cos(23.56*u+3.5*U[i])
+       bridge=(.243 if hefty else .201)-.264*max(0.,abs(x)-.096)+.0037*cos(23.56*u+3.5*U[i])
        lift=ramp(y,1.012,1.096)*(1.-ramp(y,1.203,1.29))
        p1[2]+=max(0.,bridge-z)*lift
        z=p1[2]
@@ -201,7 +201,7 @@ def silk(M,r,wrap=None):
   cloak=Metalwork(M)
   lining=M.material('HouseholdMantle',tint(accent),.082,.681,fit/'silk-star.webp')
   def point(u,v):
-   if hefty and tailored:
+   if (hefty and tailored) or name in GODS:
     # Round the cape over the scapulae, close to the woven panels.
     edge=abs(u)
     fold=.017*cos(18*u+v*2.)-.009*sin(8*u+v*6.)

@@ -93,3 +93,11 @@ The seventeen figures in `ashrama.WRAPS` use fitted linen folded around the fina
 For each exported rig I ran `propcheck.Probe(path).sweep(97)`. None of the monitored triangles at the elbows, wrists, palms or fingers flipped. The eight walking staffs slid at most 0.042 mm at their bases. The equivalent figure for the axe was 0.088 mm. The largest normal offset at the shoe of any staff or axe was 0.042 mm. Bare soles stayed within 0.6 mm of the floor. The maximum wrist bends were 36.14 degrees on the right and 38.96 on the left.
 
 The contact checks for bowls and pots are distances to the lathed profile, lip and foot. They exclude the small decorative pieces. The manuscript check uses the outer envelope of the stack. All ten digits on each of the seven bearers remained within 1.22 mm of their supporting surfaces in these samples. These checks measure support and continuity. They cannot assess the weight of a gesture or the distinctiveness of a face.
+
+## Celestial figures
+
+Agni, Indra, Mainaka, Brahma, Ocean, Matali and Tumburu each have a new torso fit, hand poses and acting rhythm. Check the light on Agni's skin as the fire moves, Indra's blue crown band over the forehead, Mainaka's coverts at the shoulder, the timing of Brahma's side faces, and Ocean's staff in the wide view. Matali turns the reins. The veena hangs on two anchors and Tumburu rests the picking hand over the strings. He keeps his own head mesh with the clean Lakshmana pigment on the matching UV chart.
+
+I checked 97 samples on each exported body. No monitored elbow, wrist, palm or finger triangles reversed. Wrist bend peaked at 26.4 degrees. Ocean's trident slid up to 0.096 mm horizontally with a 0.036 mm vertical deviation. Bare soles were within 0.03 mm of the floor. On Matali and Indra, check the underside of the sandals instead of the skin. At 2.55 s the heel and front pads met the floor on each shoe.
+
+Tumburu's index and middle fingers came within 0.43 mm of the strings and his supporting thumb sat within 0.23 mm of the neck. Strap anchor drift was below 0.03 mm. The finger travel and expression still merit review with a musical performance. None of these seven met the 9.5 target in all three angles.

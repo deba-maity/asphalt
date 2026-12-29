@@ -45,7 +45,7 @@ def fit_costume(M,r,frame):
  from raj import court
  if who not in court and key in ('Heir','Vow','Younger','Kekaya','Nurse','Potter','Daughter','Chieftain','Oarsman','Cowherd','Hunter','Novice','Father','Gandharva','Forager','Flood','Keeper','KoshalaSilk'):
   from safar import looks
-  if r['sex']!='F' and who not in looks and who!='Father':fit_piece(M,LOCK,key)
+  if r['sex']!='F' and who not in looks and who not in ('Father','Tumburu'):fit_piece(M,LOCK,key)
  if key in ('Ascetic','Reed','Potter','Rower','KoshalaSilk','Forager','Nurse','Oarsman','Flood'):
   accessory={'Potter':'Kiln','KoshalaSilk':'Lamp','Forager':'Reed','Nurse':'Reed','Oarsman':'Rower','Flood':'Rower'}.get(key,key)
   if r["body"]!='videha-v2':
@@ -60,7 +60,7 @@ def fit_costume(M,r,frame):
   for k,n in [('Left','clavicle_l'),('Right','clavicle_r'),('Breastplate','spine_03')]:fit_piece(M,PLATE,key+k,n,'joint')
   fit_piece(M,PLATE,key+'Mantle',space='dress')
  from archers import CHARACTERS
- if r['crest'] in ('war','tiger','iron','storm','militia','boar','night','sun','flame') and key not in ['Thorns','Colossus'] and who not in CHARACTERS:
+ if r['crest'] in ('war','tiger','iron','storm','militia','boar','night','sun','flame') and key not in ['Thorns','Colossus'] and who not in CHARACTERS and who!='Matali':
   mats=colours(M,r['gem'],r['skirt'])
   for side in ['l','r']:guard(M,mats,side,key in ('Thunder','King'))
  if key in ('Heir','King','Sun','Queen','Pearl','Council','Dawn','Lotus','Flower','Prince') or r['crest'] in ('flower','lotus','queen'):

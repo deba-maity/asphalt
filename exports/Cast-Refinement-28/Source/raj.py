@@ -16,7 +16,7 @@ PALACE={
  'Vibhishana':('bells',.124,'90502e','086469','wing','crest',249,'spade'),
  'Suparshva':('dome',.108,'79441d','6d3825','serpent','low',81,'grey')}
 GODS={
- 'Tumburu':('vine',.068,'cc8543','2e6388','petal','swept',228,'cropped'),
+ 'Tumburu':('vine',.068,'cc8543','2e6388','petal','swept',213,'bare'),
  'Mainaka':('bells',.168,'af7321','a75a15','wing','low',284,'gold'),
  'Ocean':('wave',.138,'6d8558','184663','serpent','low',354,'wave'),
  'Matali':('blade',.077,'a0562b','d78125','wing','swept',92,'cropped'),
@@ -24,13 +24,35 @@ GODS={
  'Indra':('tower',.211,'c07a1d','274d84','wing','low',153,'bare'),
  'Brahma':('lotus',.179,'ba6c2c','971e49','lotus','low',79,'white')}
 court={**PALACE,**GODS}
+def tuck(points,normals):
+ # Draw the back and sides under the lower rim. Leave the ends free below
+ # the crown. Compensate each normal for the change in cross section.
+ from Principals.proportions import ramp
+ x,y,z=points.T
+ lower=ramp(y,.038,.105)
+ upper=ramp(y,.103,.212)
+ # Above the ear the pinning starts at the back of the skull. Leave
+ # depth at the temples to support the front half of the brow band.
+ back=1.-ramp(z,-.092,-.011)
+ dz=-6.*np.maximum(0.,(z+.092)*(-.011-z))/.081**3
+ lo=6.*np.maximum(0.,(y-.038)*(.105-y))/.067**3
+ hi=6.*np.maximum(0.,(y-.103)*(.212-y))/.109**3
+ a=1.-.128*lower*back-.184*upper
+ b=1.-(.271*lower+.208*upper)*back
+ da=-.128*lo*back-.184*hi
+ db=-(.271*lo+.208*hi)*back
+ normals[:,0]/=a
+ normals[:,2]=(normals[:,2]+normals[:,0]*x*.128*lower*dz)/(b-(.271*lower+.208*upper)*(z+.011)*dz)
+ normals[:,1]-=normals[:,0]*x*da+normals[:,2]*(z+.011)*db
+ normals[:]=norm(normals)
+ x*=a
+ z[:]=-.011+(z+.011)*b
+
 def mane(M,F,r,style,fall,chin,cap=True):
  name=r['name']
- fitting=name in PALACE
- if fitting and chin!='bare':
+ if chin!='bare':
   from whiskers import beard
   beard(M,F,r,chin)
-  chin='bare'
  C=Curl(M,r)
  rng=C.seed
  hide_part(M,{'Diadem','Hair','SweptHair','KnotBinding'})
@@ -39,14 +61,10 @@ def mane(M,F,r,style,fall,chin,cap=True):
  base=M.material('Underhair',tint('2a1615')+r['grey']**2.5*tint('977762'),0,.641)
  if warm:
   for i,j in enumerate(C.mats):
-   shade=tint('b64116' if chin=='fire' else '8b532c')*[.42,.66,1.,1.33][i]
+   shade=tint('702811' if chin=='fire' else '8b532c')*[.34,.61,1.,1.41][i]
    M.j['materials'][j]['pbrMetallicRoughness']['baseColorFactor']=[*shade,1.]
- if fitting:
-  g.oval(base,[0,.119,-.046],[.078,.090,.097],38,22)
-  g.oval(base,[0,.070,-.075],[.071,.099,.064],37,22)
- else:
-  g.oval(base,[0,.107,-.038],[.089,.101,.097],38,22)
-  g.oval(base,[0,.071,-.069],[.078,.103,.07],37,22)
+ g.oval(base,[0,.119,-.046],[.078,.090,.097],38,22)
+ g.oval(base,[0,.070,-.075],[.071,.099,.064],37,22)
  if style not in ('low','crest'):
   for i in range(-13,14):
    u=i/13
@@ -56,6 +74,37 @@ def mane(M,F,r,style,fall,chin,cap=True):
    shift=(12*(1.-u*u)) if style=='swept' else -4
    C.lock([[71*u,start-5,z-14],[76*u,start+9,z],[85*u+shift*.57,peak-23,z*.86],[83*u+shift,peak,16],
      [66*u+shift*.61,peak-4,-62],[58*u,169,-107],[36*u,102,-111]],[6,8,9,11,13,12,.3],5,36,int(rng.choice([0,1,1,2])))
+ if name in GODS:
+  # Continue the two curtains across the nape. Keep the combed strands
+  # over the scalp even when the performer bows and the camera rises.
+  for i in range(25):
+   u=(i-12)/12.
+   drift=7.*sin(12.*u+.61)
+   v=u*u
+   reach=fall*(.945+.117*cos(u*10.))
+   path=[[64*u,164-18*v,62.-29.*v],[69*u,198.-22.*v,23.],
+         [63*u+3.,211.-33.*v,-27.],[57*u+6.,204.-28.*v,-83.],
+         [60*u,167.-18.*v,-129.+31*v],[63*u,102.,-144.+38.*v],
+         [61*u+drift,21.,-147.+31.*v],[58*u,-reach*.34,-157.+22.*v],
+         [57*u-drift,-reach*.69,-167.+17.*v],[49*u,-reach,-155.+21*v]]
+   C.lock(path,[1.3,6.4,9.4,10.,10.,11.,10.6,8.8,6.3,.23],4,52,1+(i%3==0))
+  if name=='Tumburu':
+   # A coiled knot bound with two strings of seed pearls.
+   g.oval(base,[.0,.212,-.091],[.052,.054,.058],28,20)
+   for i in range(26):
+    t=pi*i/13.
+    path=[]
+    for a in np.linspace(-1.33,1.61,12):
+     b=t+.95*a
+     path.append([52.*cos(a)*sin(b),216.+53.*sin(a),-88.+57.*cos(a)*cos(b)])
+    C.lock(path,[1.4,6.5,8.,8.,6.6,1.],3,38,i%3)
+   _,gold,_,stone,_,_=colours(M,r['gem'],r['sash'])
+   seed=M.material('Seed pearls',tint('fae8b1'),.184,.384)
+   for j in (0,1):
+    def tie(t):
+     return np.array([.062*sin(t),.216+.009*j+.009*cos(t+.84*j),-.088+.067*cos(t)])
+    g.wire(gold,[tie(t)for t in np.linspace(0.,pi*2.,75)],.0029,7)
+    for i in range(46):g.oval(seed if i%6 else stone,tie(i*pi/23.),.0044,9,6)
  if style in ['knot','ascetic','crest']:
   coily=style=='ascetic'
   y0=201 if coily else 157
@@ -71,18 +120,17 @@ def mane(M,F,r,style,fall,chin,cap=True):
    C.lock(curve,[2.,8.,12.,6.,1.],2,32,i%3)
  for s in (-1,1):
   def at(x,y,z):return [s*x,y,z]
-  if fitting:
-   # Curve behind the helix instead of overlapping the concha. Fill the
-   # space between the crown and nape with combed hair, leaving room for
-   # the strings of pearls that hang in front.
-   for i in range(17):
-    u=i/16
-    x=73+13*np.sin(u*np.pi)
-    C.lock([at(64,124+16*u,52-68*u),at(77,105+28*u,38-74*u),
-            at(x,100+12*u,14-71*u),at(84-4*u,93-24*u,-19-55*u),
-            at(83-13*u,63-24*u,-36-57*u),at(71-11*u,24-26*u,-51-57*u),
-            at(68-16*u,-25-19*u,-85-31*u)],
-           [1.4,5.,6.,8.,10.,8.,.14],4,34,i%3)
+  # Curve behind the helix instead of overlapping the concha. Fill the
+  # space between the crown and nape with combed hair, leaving room for
+  # the strings of pearls that hang in front.
+  for i in range(17):
+   u=i/16
+   x=73+13*np.sin(u*np.pi)
+   C.lock([at(64,124+16*u,52-68*u),at(77,105+28*u,38-74*u),
+           at(x,100+12*u,14-71*u),at(84-4*u,93-24*u,-19-55*u),
+           at(83-13*u,63-24*u,-36-57*u),at(71-11*u,24-26*u,-51-57*u),
+           at(68-16*u,-25-19*u,-85-31*u)],
+          [1.4,5.,6.,8.,10.,8.,.14],4,34,i%3)
   for i in range(15):
    u=i/14.
    a=154+8*sin(pi*u)
@@ -94,7 +142,7 @@ def mane(M,F,r,style,fall,chin,cap=True):
    u=i/13
    x=19+62*u
    z=-115+u*u*99
-   if fitting:z-=21*u**4
+   z-=21*u**4
    end=-fall*(.79+.28*rng.random())+u*18
    v=rng.uniform(-8,8)
    C.lock([at(x-12,96,z+9),at(x+1,65,z),at(x+7+v,13,z-15),at(x+23,.31*end,z-32+v),at(x+33+v,.71*end,z-61+v),
@@ -116,44 +164,15 @@ def mane(M,F,r,style,fall,chin,cap=True):
     strand.append(at(x+(.3+.69*w)*width*sin(a)+8.*w,75.-w*(l+60.)+12*sin(a),dz-32.*w+width*cos(a)))
    strand.append(at(x+14,l*-.91,dz-37.))
    C.lock(strand,[1.,6.1,7.,6.,4.6,2.,.07],2,42,1+i%2)
-  if chin!='bare':
-   salt=chin in ('round','king','grey','wave','white')
-   level=2 if salt else 1
-   length={'round':31,'king':71,'spade':47,'cropped':17,'grey':93,'early':42,'wave':117,'gold':66,'white':167,'fire':92}.get(chin,25)
-   curl=chin in ['round','grey','gold','king','fire']
-   z0=115 if r['face'] in ('ketu','vishvamitra','dasharatha') else 109
-   for j in range(19):
-    u=j/18
-    p=5*u+rng.uniform(-2.7,1.5)
-    C.lock([at(.6+j*.38,39.+p,z0-7),at(9,39.+p,z0+3),at(22,35.+p,z0+1),at(34,29.+p,z0-4),
-      at(43,27.+p,z0-9),at(51,(28 if curl else 21)+p,z0-18),at(55+3*u if curl else 49+4*u,36+p*.84 if curl else 15+p,z0-23+2*u)],
-      [.44,1.11,1.52,1.23,.94,.49,.03],3,24,level if j%3 else 1)
-   for j in range(40):
-    u=j/40
-    x=65*u+rng.uniform(-1,1)
-    a=rng.uniform(-4.,4.5);h=rng.uniform(-4.,4.)
-    z=z0-41.*u**2+rng.uniform(-3,2.7)
-    y=11.+30*u**2+rng.uniform(-3,4)+3.1*sin(8.*u)
-    fall1=length*(1.-(.7 if chin=='spade' else .53)*u*u)+a
-    end=max(y*.18-fall1,-143)
-    bow=1 if chin in ['king','round']else .72
-    C.lock([at(x,y,z-9),at(x+a*.42,y-7,z+1),at(x+h,y-13,z+2),at(x*.972+a,y*.37-fall1*.28,z+6),
-      at(x*.872+h,end*.8,z+7-.04*fall1),at(x*.796*bow+a,end*.935,z+3-.077*fall1),at(x*.743*bow+h,end,z-2-.135*fall1)],
-      [1.1,1.9,2.74,3.03,2.2,1.27,.02],4,23,level if j%2 else 1)
-    # Irregular guard hairs soften the silhouette and break specular rows.
-    for k in range(3):
-     x1=x+rng.uniform(-1.7,1.7)
-     y1=y+rng.uniform(-2.,7.)
-     d=rng.uniform(-2.5,4.)
-     v=rng.uniform(-3.7,6.)
-     C.lock([at(x1,y1,z-3),at(x1+h*.3,y1-5,z+3),at(x1+h*.6+d,y1-12,z+5.8),at(x1*.98+a*.8+d,y*.36-fall1*.28,z+8.+v*.66),
-        at(x1*.865+h*.77+d,end*.73,z+10.-.04*fall1+v*.47),at(x1*.807*bow+a+d,end*.966,z+5.-.074*fall1+v),at(x1*.736*bow+h*.6+d,end-rng.uniform(-.4,5.7),z-1.-.123*fall1+v)],
-        [.06,.6,.83,.916,.72,.38,.02],1,23,2 if k==0 or (salt and j%3) else 1,5)
-   if chin=='wave' or chin=='white':
-    for j in range(8):
-     u=j/8
-     C.lock([at(63*u,1,115-31*u),at(64*u,-30,127-32*u),at(58*u,-64,121-29*u),at(52*u,-105,133-21*u),
-      at(46*u,-133,161-28*u),at(37*u,-177+43*u,167-11*u),at(33*u,-229+55*u,175-11*u)],[3,6,9,8,5,4,.04],3,32,level)
+ if name in ('Agni','Mainaka','Brahma','Ocean','Indra'):
+  for pieces in list(C.g.pieces.values())+list(g.geometry.values()):
+   sizes=np.cumsum([len(p[0]) for p in pieces])
+   points=np.vstack([p[0] for p in pieces])
+   normals=np.vstack([p[1] for p in pieces])
+   tuck(points,normals)
+   for piece,start,end in zip(pieces,np.r_[0,sizes[:-1]],sizes):
+    piece[0][:]=points[start:end]
+    piece[1][:]=normals[start:end]
  g.finish(F,'Hairline and topknot')
  C.finish(F)
 def mukuta(M,F,r,spec=None,simple=False):
@@ -179,7 +198,8 @@ def mukuta(M,F,r,spec=None,simple=False):
   factor=max(.034,factor)
   y=base_y+rise*u*(1. if full else .381)+(.046*(1.-cos(t))*.5-.008*sin(t)**2)*d
   k=factor*(1.+.017*cos(14*t)*sin(u*pi))
-  return np.array([(.098*k+extra)*sin(t),y,(.121*k+extra)*cos(t)-.009-d*.009])
+  relief=.016*max(0.,cos(t))**2*(1.-u)**2 if name=='Indra' else 0.
+  return np.array([(.098*k+extra)*sin(t),y,(.121*k+extra)*cos(t)-.009-d*.009+relief])
  ts=np.arange(96)*pi/48
  head=np.array([[lathe(t,u)for t in ts]for u in np.linspace(0,1,45)])
  g.grid(silk if style not in ('lotus','flame') else core,head,norm(np.cross(np.roll(head,-1,axis=1)-head,np.gradient(head,axis=0))))

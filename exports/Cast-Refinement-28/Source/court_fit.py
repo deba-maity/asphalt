@@ -20,6 +20,13 @@ PRINCES = {
     'Dasharatha': Figure(.025, .006, .018, .048, .025, .031, -.042),
     'Vibhishana': Figure(.031, .004, .021, .079, .041, .048, -.062),
     'Suparshva': Figure(.019, .004, .015, .036, .022, .027, -.043),
+    'Matali': Figure(.029, .004, .023, .107, .053, .062, -.061),
+    'Indra': Figure(.037, .006, .026, .135, .079, .088, -.096),
+    'Agni': Figure(.034, .005, .023, .095, .048, .063, -.083),
+    'Ocean': Figure(.026, .005, .02, .069, .035, .046, -.049),
+    'Brahma': Figure(.029, .004, .021, .041, .021, .031, -.041),
+    'Mainaka': Figure(.021, .004, .019, .066, .039, .033, -.051),
+    'Tumburu': Figure(.032, .006, .025, .121, .068, .074, -.046),
 }
 
 
@@ -162,6 +169,10 @@ def court(m, r):
         sculpt(m,pr,lambda p:ribcage(p,cloth))
     rebind_arms(m,fig)
     setup(m,praying=name=='BharataRegent')
+    if name in ('Indra','Agni','Brahma','Ocean','Matali'):
+        from ashrama import grasp
+        grasp(m)
+        m.handle_radius=.0193 if name=='Matali' else .0187
     if name=='Shatrughna':
         m.sword = True
         m.handle_radius = .0183

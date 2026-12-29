@@ -32,6 +32,10 @@ def normals(q,faces,original):
  return norm(.7*original+.3*unit)
 def add_head(model,frame,spec,base):
  name=spec['face'];path,pigment=SOURCES[name]
+ if spec['name']=='Tumburu':
+  # Use a clean complexion from the same UV layout. The musician has
+  # his own head, expression targets and custom facial proportions.
+  pigment=a/'lakshmana-pigment.webp'
  for dept in ['kosala','dandaka']:
   replacement=m/dept/(dept+'-'+spec['name'].lower()+'.webp')
   if name=='malini' and replacement.exists():pigment=replacement
@@ -152,10 +156,14 @@ def add_head(model,frame,spec,base):
  from armour import KIT
  from archers import CHARACTERS,sight
  from ashrama import WRAPS
+ from celestial import GAZE
  if spec['name'] in CHARACTERS:
   frames,weights=sight(spec,names,w)
  elif spec['name'] in WRAPS:
   from ashrama import regard
+  frames,weights=regard(spec,names,w)
+ elif spec['name'] in GAZE:
+  from celestial import regard
   frames,weights=regard(spec,names,w)
  elif spec['name'] in KIT:
   from sentry import regard
@@ -163,17 +171,22 @@ def add_head(model,frame,spec,base):
  g['weights']=weights[0].tolist()
  model.track(idx,'weights',frames,weights.ravel())
  if spec['name'] in ('Brahma','Trishira'):
-  # Auxiliary heads share the same facial weights but have their own orientation.
+  # Auxiliary heads share topology but have independent eye and blink tracks.
   for side in ([-1,1,2] if spec['name']=='Brahma' else [-1,1]):
    turn=side*pi*.5 if spec['name']=='Brahma' else side*1.226
-   mount=model.node('Profile '+str(side),None,frame,rotation=quat([0,1,0],turn).tolist(),translation=[sin(turn)*.153,-.026,.056*cos(turn)-.09],scale=[.88]*3)
+   offset=[sin(turn)*.153,-.026,.056*cos(turn)-.09]
+   if spec['name']=='Brahma':offset=[sin(turn)*.134,-.018,.062*cos(turn)-.072]
+   mount=model.node('Profile '+str(side),None,frame,rotation=quat([0,1,0],turn).tolist(),translation=offset,scale=[.88]*3)
    twin=model.node('Second visage '+str(side),None,mount,mesh=model.j['nodes'][idx]['mesh'])
    if spec['name']=='Trishira':
     from sentry import regard,three
     ft,wt=regard(spec,names,w,side)
     model.track(twin,'weights',ft,wt.ravel())
     three(model,mount,spec,side,turn,ft)
-   else:model.track(twin,'weights',frames,weights.ravel())
+   else:
+    from celestial import regard
+    ft,wt=regard(spec,names,w,side)
+    model.track(twin,'weights',ft,wt.ravel())
    hair=Metalwork(model)
    black=model.material('Side curls',tint('2b1818' if spec['name']=='Trishira' else '968374'),0,.61)
    gold=model.material('Side circlet',tint('e9a446'),.6,.31)
@@ -186,12 +199,8 @@ def add_head(model,frame,spec,base):
    pal='905231' if mk=='lotus' else '444864'
    mukuta(model,mount,spec,(mk,.124,pal,spec['sash'],'sun','low',71,'bare'),True)
    if mk=='lotus':
-    from coif import Curl
-    c=Curl(model,spec)
-    for j in range(23):
-     u=(j-11.)/11.
-     c.lock(np.array([[u*.073,.067,.063],[u*.064,.009,.105-.042*u*u],[u*.059,-.033,.123-.032*u*u],[u*.036,-.096+.036*u*u,.128],[u*.013,-.131+.037*u*u,.119]])*1000,[5,9,8,5,.2],2,24,j%3)
-    c.finish(mount)
+    from whiskers import attendant
+    attendant(model,mount,spec,side)
  if name in ['dasharatha','vishvamitra','janaka','ketu']:
   with (fit/(name+'.bin')).open('rb') as f:
    def block(n,dt='<f4'):
@@ -203,7 +212,7 @@ def add_head(model,frame,spec,base):
    from raj import court,PALACE
    from whiskers import FIELD
    if spec['name'] in court or spec['name'] in FIELD:
-    edge=.071 if spec['name'] in PALACE else .049
+    edge=.071 if spec['name'] in court else .049
     it=it[(q[:,1]>edge)[it].all(1)]
    if spec['name'] in court or spec['name'] in ['Viradha','Kumbhakarna'] or spec['name'] in KIT and KIT[spec['name']][1]!='open':
     it=it[((q[:,1]<.128)&(q[:,2]>.002))[it].all(1)]
@@ -241,7 +250,7 @@ def regalia(model,frame,spec,head):
   return [x,y,brow_depth(head,x,y)+h]
  if female:
   if not typ in ('sage','ash'):g.oval(wine,forehead(0,y0),[.0039,.0044,.0021])
- else:
+ elif spec['name'] not in ('Tumburu','Indra'):  # Their skin maps already include a forehead mark.
   if typ in ('ash','sage','storm','war','night','tiger','boar','serpent'):
    for i in range(3):
     yy=y0+(i-1)*.0048
