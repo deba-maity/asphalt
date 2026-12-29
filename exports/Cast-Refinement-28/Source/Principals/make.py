@@ -8,14 +8,19 @@ def build(title):
  name=STUDIES.get(title,title)
  M=Model(a/('promise-'+ROLES[name]+'.glb'))
  M.edition=title if name!=title else ''
+ if name=='Sita':
+  from neckline import close_darts
+  close_darts(M,next(p for p in M.j['meshes'][0]['primitives'] if M.j['materials'][p['material']]['name']=='Choli'))
  if M.edition:
   from appearances import prepare,adorn
   prepare(M,name,frame=None)
  cloth(M,name)
- if M.edition and name=='Sita':
-  from facing import facing,clasp
-  facing(M)
-  if title in ('SitaCourtyard','SitaQueen'):clasp(M)
+ if name=='Sita':
+  from neckline import neckline
+  neckline(M)
+  if title in ('SitaCourtyard','SitaQueen'):
+   from facing import clasp
+   clasp(M)
  frame=M.attach()
  face=expression(M,name,frame)
  if name in ('Rama','Lakshmana'):
@@ -42,6 +47,8 @@ def build(title):
   sys.path.append(str(src.parent))
   from karatala import hands,bangles
   hands(M)
+  from neckline import sleeves
+  sleeves(M)
  if name in ('Rama','Lakshmana','Sita'):
   from radius import setup
   setup(M,soften_web=True)

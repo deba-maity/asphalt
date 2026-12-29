@@ -8,7 +8,7 @@ STATIONS = np.array([.12, .36, .57, .78, .97])
 ROLL = (0., .18, .46, .74, .965)
 
 
-def elbow_weights(m):
+def elbow_weights(m, primitive=None, region=None):
     """Spread the inner fold without rotating the shoulder or the wrist."""
     if __package__:
         from .proportions import ramp
@@ -17,7 +17,7 @@ def elbow_weights(m):
     sk = m.j['skins'][0]
     names = [m.j['nodes'][i]['name'] for i in sk['joints']]
     origins = np.linalg.inv(m.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))
-    a = m.j['meshes'][0]['primitives'][0]['attributes']
+    a = (primitive or m.j['meshes'][0]['primitives'][0])['attributes']
     j,w,p = (m.arr(a[k]) for k in ('JOINTS_0','WEIGHTS_0','POSITION'))
     for side,sign in (('l',1),('r',-1)):
         order = [names.index(k+'_'+side) for k in ('upperarm','Bend_lowerarm','lowerarm')]
@@ -25,7 +25,10 @@ def elbow_weights(m):
         length = abs(origins[names.index('hand_'+side),0,3]-pivot)
         width = min(.133,length*.56)
         x = (sign*(p[:,0]-pivot))/width
-        ids = np.flatnonzero((abs(x)<1.19) & (p[:,1]>1.29))
+        mask = (abs(x)<1.19) & (p[:,1]>1.29)
+        if region is not None:
+            mask &= region
+        ids = np.flatnonzero(mask)
         # Two overlapping eased transitions leave the crease on the
         # half-angle joint. Preserve the cloth attachments at the ends.
         u = x[ids]

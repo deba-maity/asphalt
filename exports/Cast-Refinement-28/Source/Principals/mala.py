@@ -16,11 +16,13 @@ def mala(M):
   size=.0135 if i in (3,4,16,17,18,30,31) else .0117
   rose=size>.013
   p=np.zeros(3)
-  g.wire(stem,[[-.0109,0.,0.],[.0109,0.,0.]],.0014,6)
+  g.wire(stem,[[-.0109 if i else 0.,0.,0.],[.0109 if i!=34 else 0.,0.,0.]],.0014,6)
   if i not in (0,34):
    if rose:
     g.oval(garnet,p,[size*.71,size,size],11,9)
-   else:g.oval(ivory,p,[.0085,.0098,.0098],11,8)
+   else:
+    if i in (1,33):size=.0071
+    g.oval(ivory,p,[size*.73,size*.84,size*.84],11,8)
    for rep in range(3 if rose else 2):
     for k in range(5):
      a=pi*.4*k+.534*i+rep*.38
@@ -28,7 +30,9 @@ def mala(M):
      loc=norm(v)*size*.62
      petal(g,(garnet if rep==0 else silk) if rose else (ivory if rep==1 else white),loc,v,size*rng.uniform(.743,1.0),rng.uniform(.0,pi),.498,.122)
      if not rose and k==0:g.oval(pollen,loc*2.1,.0026,7,4)
-  elif i==0 or i==34:g.oval(stem,p,[.008,.004,.005],9,6)
+  else:
+   # Small saffron knots compressed between the fingertip pads.
+   g.oval(pollen,p,.00515 if i==0 else .00439,16,10)
   node=g.finish(None,'Mala | %02d'%i)
   M.handwork.append(node)
 
@@ -47,6 +51,8 @@ def threading(rig,t):
   arm=wrist-rig.global_pose('lowerarm_'+s)[0]
   palm=rig.rest['middle_01_'+s][0]-rig.rest['hand_'+s][0]
   q=mul(blend(euler(),rotation(rotate(q,palm),arm),.319),q)
+  # Let the thread drop clear of the ring finger as the two grips rise.
+  q=mul(q,euler(49.-12.*lift if s=='r' else 28.-18.*lift,0.,0.))
   rig.orient('hand_'+s,mul(q,rig.rest['hand_'+s][1]))
   grip(rig,s,.517)
   for i,k in enumerate(['index','middle','ring','pinky']):
@@ -58,8 +64,10 @@ def threading(rig,t):
    bone='thumb_0'+str(u+1)+'_'+s
    target='thumb_0'+str(u+2)+('_leaf' if u==2 else '')+'_'+s
    rig.align(bone,target,wrist+rotate(q,np.array(xyz)*[d,1,1]))
-  tips=[rig.global_pose(f+'_04_leaf_'+s)[0]for f in ('thumb','index')]
-  marks.append((tips[0]+tips[1])*.5)
+  # The finger bones extend past the pads. Use the midpoint of the two
+  # closest surfaces in the wrist frame, measured on the posed skin.
+  center=[-.09112,-.0552,.02281] if s=='r' else [.09204,-.05484,.02458]
+  marks.append(wrist+rotate(q,center))
  rig.lei=marks
 
 def string_motion(M,times):

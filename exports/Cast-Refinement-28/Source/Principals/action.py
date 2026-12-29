@@ -388,7 +388,7 @@ def acting(name,t):
 
 def record(M,name,face):
  source=json.loads(read(fit/(CLIPS[name][0]+'.json')))
- times=np.linspace(0,9.6,97 if name in ('Rama','Lakshmana','Ravana') else 49)
+ times=np.linspace(0,9.6,97 if name in ('Rama','Lakshmana','Ravana') or hasattr(M,'handwork') else 49)
  rig=Skeleton(M)
  samples=[];flight=[];flowers=[];origins=[]
  keys=set()

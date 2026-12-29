@@ -17,3 +17,10 @@ Run from the repository root. In these commands `S` stands for `exports/Cast-Ref
 - `python -B S/propcheck.py --help` lists the options for sampling an entire motion. Read the docstring for the units and limits. Elbow reversals count triangles whose geometric normals point against the posed reference normals. A count can include tiny folds. It cannot identify a good or bad silhouette by itself.
 - Across 53 samples per motion in the saved library, 53 of 154 human designs had at least one elbow reversal. 25 bent at least one wrist over 60 degrees. At 97 samples per motion the first 18 rebuilt designs had zero elbow reversals and no wrists over 60 degrees. The first set covers the eleven Rama, Lakshmana and Sita studies and seven court studies above. Checks on the palm and fingers are separate.
 - Review the current three actual Godot views and the relevant detail angles before logging a verdict. The record in Critique.jsonl includes hashes. Rerun review.py after logging. No pose or validation result earns a visual score.
+
+## Close inspection of the hands and sleeves
+
+- The bow hand rolls to put the thumb against the wrapping. The measured gap at the pad is about 0.21 mm. Lakshmana opens his free hand with a gentler thumb rotation. The finger weights now use the range of the recorded gesture.
+- The fitted blouse for Sita and her variants joins the sleeve darts and splits six edges at seam junctions. Look at both sides of the neck, the hem of the sleeve as the arm turns and the area under the braid.
+- Each end of the courtyard garland rests between two fingers. Over 193 samples the signed offset at the knots stayed between -0.113 and 0.160 mm. The free fingers cleared the flower cores by at least 1.25 mm. These numbers describe the simple collision surfaces, not all petal edges.
+- At 193 samples per clip the elbow, palm and finger checks found no reversed triangles on Sita, SitaCourtyard, SitaForest, SitaQueen, FalseSita or RamaKing. See the visual notes for the outstanding work on shoulder cloth, gestures and posture.

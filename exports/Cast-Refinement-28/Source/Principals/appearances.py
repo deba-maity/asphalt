@@ -134,7 +134,7 @@ def expression(part,t,row):
  elif part=='FalseSita':
   fright=pulse(t,.0,1.97,4.103)+pulse(t,3.85,4.77,6.725)
   pause=pulse(t,2.52,3.55,4.443)
-  row.update(Blink=max(pulse(t,2.73,2.82,2.981),pulse(t,5.74,5.82,5.999),pulse(t,8.62,8.727,8.897)),Loss=.277+pause*.143,Concern=.25+.16*fright,Smile=.0,Welcome=0.,mouthSmileLeft=.0,mouthSmileRight=.0,browInnerUp=.416+.157*fright,browDownLeft=.116,browDownRight=.174,eyeWideRight=.159*fright,eyeWideLeft=.154*fright,mouthFrownLeft=.164,mouthFrownRight=.14,jawOpen=.043+.183*fright,LookDown=.13*(1.-fright),LookUp=.066*fright,LookRight=.13*pause,Squint=.147*(1.-fright))
+  row.update(Blink=max(pulse(t,2.73,2.82,2.981),pulse(t,5.74,5.82,5.999),pulse(t,8.62,8.727,8.897)),Loss=.277+pause*.143,Concern=.25+.16*fright,Smile=.0,Welcome=0.,mouthSmileLeft=.0,mouthSmileRight=.0,browInnerUp=.416+.157*fright,browDownLeft=.116,browDownRight=.174,eyeWideRight=.159*fright,eyeWideLeft=.154*fright,mouthFrownLeft=.164,mouthFrownRight=.14,jawOpen=.021+.083*fright,LookDown=.13*(1.-fright),LookUp=.066*fright,LookRight=.13*pause,Squint=.147*(1.-fright))
  elif part=='SitaForest':
   row.update(Welcome=.312,Smile=.377,cheekSquintRight=.128,cheekSquintLeft=.107,eyeBlinkLeft=.081,eyeBlinkRight=.069)
  elif part=='SitaQueen':
@@ -150,7 +150,7 @@ def recoil(rig,t):
   else:
    pos=np.array([.064-.015*up,1.149+.032*start,.162-.005*up])
    wrist=euler(-5.,-2.8,-3.-6.*up)
-  rig.arm(s,pos,[d*.197,1.042,.108])
+  rig.arm(s,pos,[d*(.281 if d>0 else .215),1.032,.037])
   rig.orient('hand_'+s,mul(mul(wrist,euler(-78.,0.,180.)),rig.rest['hand_'+s][1]))
   grip(rig,s,.069+.018*start)
   for i,key in enumerate(['index','middle','ring','pinky']):
@@ -160,7 +160,8 @@ def recoil(rig,t):
    rig.rot[bone]=rig.orig[bone]
    end='thumb_0'+str(j+2)+('_leaf' if j==2 else '')+'_'+s
    axis=mul(wrist,euler(-78.,0.,180.))
-   dr=np.array([[.044,-.007,.035],[.071,-.002,.05],[.096,.002,.059]][j])*[d,1,1]
+   # The pad stays on the cloth side of the palm throughout the recoil.
+   dr=np.array([[.044,-.022,.039],[.069,-.025,.058],[.089,-.024,.075]][j])*[d,1,1]
    rig.align(bone,end,pos+rotate(axis,dr))
 
 def namaste(rig,t):
@@ -193,6 +194,6 @@ def abhaya(rig,t):
   if s=='r':
    for k,u in zip(['index','middle','ring','pinky'],[-6.,-3.,1.,6.]):
     rig.turn(k+'_01_r',euler(0,0,u*up))
-   for i,w in enumerate([[.038,.018,.022],[.067,.035,.026],[.087,.051,.031]]):
+   for i,w in enumerate([[-.044,-.026,.042],[-.068,-.032,.066],[-.088,-.032,.085]]):
     start=f'thumb_0{i+1}_r';end=f'thumb_0{i+2}'+('_leaf' if i==2 else '')+'_r'
-    rig.align(start,end,pos+w,up)
+    rig.align(start,end,pos+rotate(angle,w),up)

@@ -1,60 +1,6 @@
-"""Continue the exposed skin over the clavicles beneath the rolled neckline."""
+"""Anchor the shoulder jewel to the upper row of gold braid."""
 from atelier import *
-def facing(M):
- pr=M.j['meshes'][0]['primitives'][0]
- a=pr['attributes']
- p=M.arr(a['POSITION'])
- tri=M.arr(pr['indices']).reshape(-1,3)
- # Weld repeated texture coordinates for boundary detection only.
- edges=np.vstack([tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]])
- keyed,inv=np.unique(np.round(p*1000.,2),axis=0,return_inverse=True)
- weld=inv.flatten()[edges]
- _,ii,ct=np.unique(np.sort(weld,axis=1),axis=0,return_index=True,return_counts=True)
- boundary=edges[ii[ct==1]]
- x,y,z=p.T
- pick=(y>1.54)&(y<1.599)&(abs(x)<.089)&(z>-.03)&(np.hypot(x,z)>.056)
- end=boundary[pick[boundary].all(1)]
- use,corners=np.unique(end.flatten(),return_inverse=True)
- corners=corners.reshape(-1,2)
- # Continue under the piping. Keep the front slope out of the gold.
- bands=[p]
- rim=next(e['attributes']for e in M.j['meshes'][0]['primitives']if M.j['materials'][e['material']]['name']=='WovenBorder')
- border=M.arr(rim['POSITION'])
- mask=(border[:,1]>1.538)&(abs(border[:,0])<.119)
- ids=np.flatnonzero(mask)
- dist=np.linalg.norm(p[use,None,:]-border[None,ids,:],axis=2)
- nearest=ids[np.argmin(dist,axis=1)]
- # Cut to the inside of the actual rolled edge. Anchor the last loop
- # on the same joint weights as the border to avoid shoulder lift.
- factors=np.exp(-np.square(dist/.0052))
- factors/=np.maximum(1e-16,factors.sum(1,keepdims=True))
- goal=factors@border[ids]-[0.,.0017,.00076]
- skip=dist.min(1)>.013
- goal[skip]=p[use[skip]]+[0.,-.0025,-.0017]
- for k in [.34,.66,1.]:
-  q=p[use]*(1.-k)+goal*k
-  bands.append(q)
- offset=len(p)+corners
- stack=[tri]
- for t in range(3):
-  ij=offset+t*len(use)
-  prev=end if t==0 else ij-len(use)
-  stack += [np.column_stack([prev[:,1],prev[:,0],ij[:,0]]),np.column_stack([prev[:,1],ij[:,0],ij[:,1]])]
- for key,ref in list(a.items()):
-  data=M.arr(ref)
-  if key=='POSITION':data=np.vstack(bands)
-  else:
-   data=np.vstack([data,data[use],data[use],data[use]])
-  if key in ('JOINTS_0','WEIGHTS_0'):
-   keep=np.flatnonzero(~skip)
-   tail=M.arr(rim[key])[nearest[keep]]
-   data[len(p)+2*len(use)+keep]=tail
-  if key=='JOINTS_0':a[key]=add(M.j['accessors'],dict(bufferView=M.block(data.astype('<u2').tobytes()),componentType=5123,count=len(data),type='VEC4'))
-  else:a[key]=M.put(data)
- for key,ref in list(pr.get('extras',{}).get('stage',{}).items()):
-  data=M.arr(ref)
-  if len(data)==len(p):pr['extras']['stage'][key]=M.put(np.vstack([data,data[use],data[use],data[use]]))
- pr['indices']=M.put(np.vstack(stack).ravel(),True)
+
 
 def clasp(M):
  # Match the shoulder border rather than the head. Follow the folded

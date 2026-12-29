@@ -1,7 +1,7 @@
 ﻿Model,Group,Required,Art review,Portrait,Three-quarter,Full body,Lowest,Note
-Rama,court,9.5,Refining,9.0,8.7,8.6,8.6,"Keep the face. Resolve the space around the thumb and knuckle creases on the bow, relax the string fingers and give his legs a planted stance."
-Sita,court,9.5,Refining,8.8,8.9,8.6,8.6,"Both wrists support the lotus. Soften the compressed right thumb web. Fit the collar edge, sleeve caps and pallu. Improve contact at the hem and the level gaze."
-Lakshmana,court,9.5,Refining,8.9,8.7,8.5,8.5,"The waist now supports the upper body. Smooth the sash at the shoulder, soften the free fist and the spread of the raised fingers. Shift weight into the leading foot."
+Rama,court,9.5,Refining,9.0,8.9,8.6,8.6,Thumb on the binding and the nock hand both read from either side. The draw pinky still extends straight behind the string. Soften the shoulder shadow and give the lower body more weight.
+Sita,court,9.5,Refining,8.9,9.0,8.7,8.7,"The palms visibly carry the lotus and the cuffs follow the arms. Further soften the sleeve caps and necklace shadows, shape the tips of the veil and set her weight on the visible foot."
+Lakshmana,court,9.5,Refining,8.9,8.8,8.7,8.7,"The free thumb now follows the hand through the halt, with clearer separation between the fingers. Tighten the quiver strap, soften the elbow highlights and turn the leading knee."
 Malini,women,9.5,Refining,8.2,8.0,8.1,8.0,Flute sits across both palms. Need to put the fingers on the holes and lift one end toward her mouth.
 Ketu,street,9.5,Refining,8.1,8.2,8.0,8.0,Warm approach and two different drum strikes. Needs a softer hairline and less even curls.
 Vishvamitra,seers,9.5,Refining,8.3,8.4,8.2,8.2,"Good planted staff and forward appeal. Rework the rolled hairline, align the pupils, slim his knot and add stray grey strands."
@@ -34,7 +34,7 @@ WaterBearer,street,9,Refining,8.1,8.3,8.2,8.1,"Urn rests evenly between the hand
 FestivalDrummer,street,9,Refining,8.1,8.2,8.2,8.1,Drum angle changes as the left hand lifts. Orange cloth now clears the brows and the gold pin is visible.
 StallKeeper,women,9,Refining,8.1,8.2,8.1,8.1,Mound of spice above the basket rim. Bowed head and vermilion veil frame a mature expression.
 RamaGroom,court,9.5,Refining,9.0,9.1,8.7,8.7,The gesture reads and both palms are in contact. Weight the garland against the sash. His feet are splayed and the inner elbow fold remains sharp.
-SitaCourtyard,court,9.5,Refining,8.8,8.6,8.5,8.5,"The lifted wrist has volume. Add finger pressure to the garland, soften the elbow fold and close the flared collar and shoulder edge."
+SitaCourtyard,court,9.5,Refining,8.9,8.9,8.5,8.5,Both ends of the jasmine string stay between the finger pads. The far wrist and the hem read stiffly in the wide shot. Loosen the tight V at the left shoulder.
 CourtyardPigeon,creatures,9,Refining,8.0,8.2,8.3,8.0,"Readable slate crest, tucked wing plates and clean toes. The specular glint remains rather graphic in the closest crop."
 MithilaDove,creatures,9,Refining,8.1,8.2,8.1,8.1,Good flight silhouette from two views and tucked feet. Slightly soft contour feathers at the cheek.
 Bharata,palace,9.5,Refining,8.7,8.5,8.4,8.4,Clean moustache sweep and visible thumb. The lifted hand is edge on and the lower drape and beads need a stronger sense of weight.
@@ -94,9 +94,9 @@ Trishira,champions,9.5,Refining,8.1,8.2,8.1,8.1,Independently turning heads with
 Mahakapala,captains,9,Refining,8.0,8.1,8.1,8.0,Curved tusks and a newly forked steel staff. The left palm could be further from his hip.
 Sthulaksha,captains,9,Refining,8.1,8.1,8.1,8.1,"Short chin hair, round shield and wide jaw. Darker eyebrow against warm plate."
 Pramathi,captains,9,Refining,8.0,8.1,8.0,8.0,Crossed hide and broad axe. Narrow curled whiskers. Side view shows some thickness at the shoulder strap.
-SitaForest,court,9.5,Refining,8.4,8.6,8.5,8.4,"Clear palm under the leaf bowl. Repair skin at the collar, lower the high ridges of the pallu and bring the cuff closer to her arm."
-RamaForest,court,9.5,Refining,8.9,8.6,8.4,8.4,"The quiver and wrist position read clearly. Ease the string hand and the straight knees, fit the strap behind the neck and thicken the contact shadows under the feet."
-LakshmanaForest,court,9.5,Refining,8.8,8.6,8.4,8.4,"The jaw has a good silhouette. Fit the loose strap and edge of the shawl, close the bow thumb and give the rest position its own stance."
+SitaForest,court,9.5,Refining,8.7,8.8,8.6,8.6,"The neckline is sewn, the forearm carries the leaf dish convincingly. Soften the blunt clavicle shading, choker and pallu ridge and refine the fruit and the foot contact."
+RamaForest,court,9.5,Refining,8.9,8.8,8.4,8.4,"The thumb finds the binding. The string crosses the forehead, the upper necklace ends stand up at the neck and the feet look light."
+LakshmanaForest,court,9.5,Refining,8.8,8.8,8.4,8.4,"Good bow grip in the draw. Seat the saffron cloth on the outer shoulder, soften the neck to shoulder corner and plant the feet under the low guard."
 Shyenagami,captains,9,Refining,8.2,8.3,8.1,8.1,Amber crest and dark blue scales. The spear point and both feathered temples read against the fire.
 Prithugriva,captains,9,Refining,8.1,8.2,8.0,8.0,"Sword and shield, no spare arrows. A pointed moustache follows the long tusks. Neck line and pads clear."
 Yajnashatru,captains,9,Refining,8.2,8.1,8.1,8.1,Tall beard and pale horns over a purple field standard. Eye line reads at medium distance.
@@ -125,8 +125,8 @@ Vali,vanaras,9.5,Refining,9.0,9.2,9.1,9.0,"The fitted bronze plates travel with 
 Sugriva,vanaras,9.5,Refining,9.1,9.1,9.0,9.0,"The lifted gaze, wider eyelids, smooth neck outline and open appeal read clearly with a fitted sash. The swept locks, eye highlights and resting hand still need more natural variation."
 Tara,vanaras,9.5,Refining,9.1,9.1,9.0,9.0,"Fitted sleeves, throat band, bangles and two-handed jasmine arch. The high smile, straight hair lengths and standing silhouette could be more relaxed."
 Angada,vanaras,9.5,Refining,9.0,9.2,9.0,9.0,"The raised palm and lean read clearly. The crown, lighter tail and fitted blue sash are distinct. The hairline and the open hand in the wider angle still look rigid."
-Jambavan,vanaras,9.5,Refining,8.4,8.5,8.4,8.4,"Darker eyes, layered fur, paw pads, a carved ironwood staff and a clearer chain. Muzzle and beard root need a more organic transition. He still reads as a mascot in the front view."
-Sushena,vanaras,9.5,Refining,8.2,8.3,8.1,8.1,The silver cheek fringe and herb tray are legible. The physician needs more individual brow movement and a warmer study of the leaves.
+Jambavan,vanaras,9.5,Refining,9.0,9.2,9.0,9.0,"The advising gesture, planted staff, broad paws and amber eyes now read as an elder. The cheek and shoulder fur still groups into thick locks. His mouth and resting fingers need a livelier transition."
+Sushena,vanaras,9.5,Awaiting current three views,,,,,
 Waterbird,creatures,9,Refining,8.2,8.1,8.2,8.1,"White crest, long neck and yellow bill stay distinct even at a distance. Dark feet lose a little contrast in shade."
 Swayamprabha,women,9.5,Refining,8.1,8.2,8.2,8.1,Real flame light reaches the forehead. Reduce front fill and give her a distinctive headdress.
 Mainaka,gods,9.5,Refining,8.2,8.3,8.4,8.2,Good taper along the top of the wing and fuller root cover. Check arm clearance and transition from wing to back. Need a heavier brow.
@@ -184,7 +184,7 @@ Mahodara,champions,9.5,Refining,8.2,8.3,8.0,8.0,Better chain weight and belt pos
 Mahaparshva,champions,9.5,Refining,8.1,8.2,8.1,8.1,"Dark collar and broad double axe. Plain side shoulder, needs contrast with the blue breastplate."
 SiegeDrummer,soldiers,9,Refining,8.1,8.0,8.1,8.0,"Wide dark drum head catches fire light. Better contact at both edges, muted ivory horns."
 SpearGuard,soldiers,9,Refining,8.0,8.1,8.1,8.0,Gold point and ribbed shoulder cap. The stance and eyes are clear at the edge of the firelight.
-FalseSita,court,9.5,Refining,8.3,8.5,8.5,8.3,"The appeal reads in the face. Close the skin gap behind the neckline, settle both palms on the silk, relax the straight fingers and remove the harsh tooth line."
+FalseSita,court,9.5,Refining,8.5,8.6,8.5,8.5,"Thumb web now stays open on the chest. Soften the elbow, tooth line and abrupt corner where the pallu sits on her shoulder."
 VanaraWarrior,vanaras,9,Refining,8.1,8.3,8.2,8.1,"The steel head now clears the muzzle. His oblique mace, red cloth and hot backlight separate him from the standing guards."
 WarElephant,creatures,9,Refining,8.4,8.0,8.3,8.0,"Blue and gold identify the war mount at range. Grip, feet, harness and flag hold up. Rider cheek could use more life."
 Suparshva,palace,9.5,Refining,8.6,8.6,8.3,8.3,"The ridge at the upper chest is closed. Soften the silver beard, seat the jewels and give his stance and right hand a more specific intention."
@@ -198,5 +198,5 @@ Bearer,street,9,Refining,8.0,8.1,8.0,8.0,"Oak crook with beaded knot at the hand
 Mourner,women,9,Refining,8.1,8.2,8.1,8.1,Downcast gaze and loop of white flowers. Veil lies over bowed head.
 WaterPriest,seers,9,Refining,8.3,8.4,8.2,8.2,Both hands support the vessel and his eyes follow it. Clear knot and sparse hair on forehead. The rim decoration loses some contrast at distance.
 IslandElder,street,9,Refining,8.1,8.1,8.0,8.0,"A narrow band, pale hair and a tapered beard. Bent shoulders and tilt give expressive weight, but stiffness in free fingers remains."
-RamaKing,court,9.5,Refining,8.9,8.7,8.5,8.5,"The crown is clear. Seat the long necklace across the mantle, loosen the flat blessing hand and connect the resting hand to the belt."
-SitaQueen,court,9.5,Refining,8.7,8.6,8.5,8.5,"Hands sit under the lamp. Fit the shoulder seams and raised blouse collar, soften the thumb webs, light her face from the lamp and anchor the skirt."
+RamaKing,court,9.5,Refining,8.9,8.8,8.5,8.5,"The blessing hand stays open without the small palm crease. Sculpt the heel of the left hand at the belt, lay the chain down on his neck and ease the gold against the hairline."
+SitaQueen,court,9.5,Refining,8.9,8.8,8.6,8.6,"The lamp and arms now move together. Soften the shadow at the neck and flatten the shoulder pearls, add warm reflected light on the chin and relax the stance."

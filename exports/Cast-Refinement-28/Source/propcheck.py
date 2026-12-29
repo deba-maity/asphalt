@@ -140,6 +140,19 @@ class Probe:
                 return 1000*np.linalg.norm(points-u[:,None]*v,axis=1).min()
             result[digit+'_to_string_axis'] = min(distance_to(cord[0]),distance_to(cord[2]))
 
+    def flowers(self,p,t,result):
+        # Measure the grasp and the clearance of the neighbouring buds
+        # separately. The radii refer to the cores, not the petal tips.
+        for side,idx,step,radius in [('r',0,1,5.15),('l',34,-1,4.39)]:
+            line = np.array([self.track(t,'Mala | %02d'%(idx+i*step),'translation')
+                             for i in range(6)])
+            for d in ('thumb','index'):
+                pad = p[self.digits[d,side]]
+                result[side+'_'+d+'_knot_gap'] = 1000*np.linalg.norm(pad-line[0],axis=1).min()-radius
+            other = np.concatenate([self.digits[d,side] for d in ('middle','ring','pinky')])
+            dist = 1000*np.linalg.norm(p[other,None,:]-line[None,1:],axis=2).min(0)
+            result[side+'_flower_clearance'] = (dist-[6.,9.9,13.5,13.5,9.9]).min()
+
     def sample(self,t):
         b = self.body
         transform = pose(b.model,t)
@@ -169,6 +182,8 @@ class Probe:
             self.grip(p,t,result,transform,joints)
         if self.name in ('Sita','SitaForest','SitaQueen'):
             self.offering(p,t,result)
+        if self.name=='SitaCourtyard':
+            self.flowers(p,t,result)
         if not all(np.isfinite(v) for v in result.values()):
             raise ValueError('Nonfinite skin or landmark')
         return result
