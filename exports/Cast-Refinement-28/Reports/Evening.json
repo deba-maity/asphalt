@@ -1,10 +1,16 @@
 {
-  "as_of_IST": "2026-12-29T20:31:59+05:30",
+  "as_of_IST": "2026-12-29T20:43:35+05:30",
   "models": 201,
   "current_three_views": 201,
-  "pending": 180,
-  "passed": 21,
+  "pending": 179,
+  "passed": 22,
   "selected_for_chat": [
+    {
+      "name": "HermitageShield",
+      "score": 9.0,
+      "selected": "Gallery/HermitageShield-2.png",
+      "notes": "The watchman's moustache clears his mouth. Round clasps close the straps at the collar. With his blade out and shield braced, the gathered trousers clear the rolled rim of each greave. The finger spacing on the hilt is still quite regular."
+    },
     {
       "name": "Warden",
       "score": 9.02,

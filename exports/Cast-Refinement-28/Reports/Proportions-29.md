@@ -213,3 +213,7 @@ At 961 points in the revised 9.6 second loop there were no reversed triangles in
 The Warden braces behind a sun with long straight and short undulating rays. His moustache lifts, then the eyes tighten on the approaching figure. The hermitage watchman raises his gaze and takes his weight on the opposite foot. The captain has a deeper forward stance, ivory horn sockets, paired hooks embossed in gold, a forked beard and a narrowed gaze.
 
 At 261 samples per loop, propcheck.py found no inverted elbow, wrist, palm or finger triangles for these three. The largest wrist angle was 33.3 degrees. The lowest sampled points on the sandals stayed within 0.41 mm of the ground. The Warden's spear ferrule moved at most 0.20 mm laterally. The hermitage guard remains in the queue for shoulder trim, whiskers and trouser folds.
+
+## Hermitage watchman follow-up
+
+Moved the strap ends onto the shoulder plate and closed them with the same yellow stone as the shield boss. Joined the two waves of his beard, swept the whiskers up at the lip corners and gathered the saffron trouser ends against the inner calf. On the rebuilt model all three frames show the new fittings where visible. At 261 points of the watch animation, the maximum wrist angle was 30.7 degrees and no tested hand or elbow faces reversed. The furthest sampled heel or toe from the ground was 0.081 mm. The hilt fingers are evenly spaced, a detail to revisit for a closer camera.

@@ -91,6 +91,20 @@ def leg_weights(m,part):
 
 
 def greaves(m,name):
+    if name=='HermitageShield':
+        # Gather the hem on the elder's shorter, less angled calf.
+        from Principals.proportions import sculpt,ramp
+        def tuck(p):
+            x,y,z=p.T
+            ease=1.-ramp(y,.428,.545)
+            dx=x-np.sign(x)*(.153+.071*(.463-y))
+            dz=z+.025+.102*(.46-y)
+            size=np.hypot(dx,dz*.86)
+            scale=.46+.1*np.tanh((size-.087)/.04)
+            return np.column_stack([-dx*ease*scale,.017*ease,-dz*ease*scale])
+        for piece in m.j['meshes'][0]['primitives']:
+            if m.j['materials'][piece['material']]['name']=='RoadSaffron':
+                sculpt(m,piece,tuck)
     if name in ('Footman02','BannerBearer','Prithugriva','Parusha','Hemamali','Indrajit'):
         # The gathered silk on the younger men extends further down the
         # calves. Ease its hem under the inside lip of the greave.

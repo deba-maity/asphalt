@@ -92,6 +92,8 @@ def brush(c, skin, s, style, r):
             y+=ramp(x,26.,51.)*(10.+.82*v)
         elif r['name']=='RakshasaCaptain':
             y+=3.8*ramp(x,6.,15.)-6.8*ramp(x,19.,46.)
+        elif r['name']=='HermitageShield':
+            y+=4.2*ramp(t,.0,.38)+4.9*ramp(x,25.,46.)
         z = skin.depth(skin.front,x*s,y)
         flow = ramp(t,.0,.256)
         lift = 1.1+1.15*v+.74*np.sin(x*.157+i)+(.8 if salt else .0)
@@ -116,7 +118,7 @@ def brush(c, skin, s, style, r):
         elif r['name']=='RakshasaCaptain':
             fall+=13.*np.sin(2.*np.pi*u-.56)-6.3
         elif r['name']=='HermitageShield':
-            fall+=9.6*(1.-u*u)
+            fall+=6.9*(1.-u*u)-3.5*u
         if style in ('white','wave','gold','fire'):
             fall *= (1.-.31*u*u)+.085*np.cos(u*16.5+.8)+.061*a
         t = np.linspace(0.,1.,11)
@@ -138,6 +140,9 @@ def brush(c, skin, s, style, r):
             if style=='white':
                 x1 += 6.8*(1.-u)*t**1.69
                 z1 += (10.-4.*u)*t*t
+            elif r['name']=='HermitageShield':
+                # Join the two waves at the tip while retaining a part at the lip.
+                x1 -= (3.7+.39*a)*(1.-u)*ramp(t,.51,.875)
         z1[0] = z-1.9
         path = np.column_stack([x1*s,h,z1])
         spread = rng.uniform(.79,1.35) if i%3==0 else rng.uniform(.25,.66)

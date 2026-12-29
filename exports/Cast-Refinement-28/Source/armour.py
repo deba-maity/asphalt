@@ -160,6 +160,8 @@ def layers(M,r,F):
   # A raised yoke connects the shoulder cups to the breastplate.
   def yoke(t,v):
    left=chest(t,1.,.006)
+   if name=='HermitageShield':
+    left=chest(t,.994,.015)
    right=np.array([(.084+.041*abs(sin(t)))*sin(t),1.544+.028*abs(sin(t))+.014*sin(2.*t)**2,.015+.085*cos(t)])
    mid=(left+right)*.5+np.array([.022*sin(t),.048*abs(sin(t)),.039*cos(t)])
    return left*(1.-v)**2+mid*(2.*v*(1.-v))+right*v*v
@@ -172,6 +174,11 @@ def layers(M,r,F):
    g.oval(light,yoke(t,.49)+[0,.003,.006],.00293)
   for s in [-1,1]:
    arc(g,old,[yoke(s*.75,.99),yoke(s*.86,.73),yoke(s*.943,.215),yoke(s*1.05,.0)],[.008,.012,.012,.008])
+   if name=='HermitageShield':
+    pin=yoke(s*.75,.99)+[.002*s,.005,.003]
+    g.oval(old,pin,[.017,.011,.016],17,9)
+    g.oval(gold,pin+[0,.004,.004],[.013,.01,.012],16,9)
+    g.oval(stone,pin+[0,.010,.011],.006,12,8)
    if name=='Kumbhakarna' or archer:
     pin=yoke(s*1.05,.0)+[.005*s,.005,.008]
     g.oval(old,pin,[.019,.019,.014],16,9)
@@ -186,7 +193,7 @@ def layers(M,r,F):
      g.wire(gold,[scale(x,0.)for x in np.linspace(-1,1,10)],.00191,6)
      g.oval(light,scale(0,.456),.0031,7,5)
   if shell=='bands':
-   closed=np.linspace(-pi,pi,87) if name in FIGHTERS else ts
+   closed=np.linspace(-pi,pi,87) if name in FIGHTERS or name=='HermitageShield' else ts
    for j in range(4):
     open_sheet(g,plate if j%2 else old,[[chest(t,.024+.111*j+.102*u,.006+.006*sin(u*pi))for t in closed]for u in np.linspace(0,1,6)])
     for k in range(-5,6):
