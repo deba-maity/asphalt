@@ -1,0 +1,168 @@
+"""Sample skin and moving props directly from a cast study GLB.
+
+Measurements are in mm or degrees. A negative dish clearance indicates skin
+through the idealised metal or leaf surface. Gemstones, filigree and leaf
+edges still require inspection in the viewport. No artistic scores here.
+"""
+import argparse
+import json
+from pathlib import Path
+import numpy as np
+from deformation import blend, models, pose, rotate, xyz, norm
+from posecheck import Body, angle
+
+
+class Probe:
+    def __init__(self, path):
+        self.name = path.stem
+        self.body = b = Body(path)
+        m = b.model
+        self.channels = {}
+        for c in m.j['animations'][0]['channels']:
+            target = c['target']
+            key = m.j['nodes'][target['node']]['name'],target['path']
+            sampler = m.j['animations'][0]['samplers'][c['sampler']]
+            self.channels[key] = (m.arr(sampler['input']).ravel(),m.arr(sampler['output']))
+        self.props = {node['name']:node for node in m.j['nodes'] if 'name' in node}
+        a = b.prim['attributes']
+        joints = m.arr(a['JOINTS_0'])
+        weights = m.arr(a['WEIGHTS_0'])
+        x,y,z = b.points.T
+        elbows = np.zeros(len(x),dtype=bool)
+        for side in 'rl':
+            pivot = b.bind[b.names.index('lowerarm_'+side),0,3]
+            elbows |= (abs(x-pivot)<.104)&(y>1.31)
+        hands = (abs(x)>.58)&(y>1.3)
+        feet = (y<.178)
+        idx = np.flatnonzero(hands|elbows|feet)
+        self.vertices = b.points[idx]
+        self.feet = feet[idx]
+        self.joints = joints[idx]
+        self.weights = weights[idx]
+        self.digits = {}
+        names = self.joints[np.arange(len(idx)),self.weights.argmax(1)]
+        for side in 'rl':
+            for digit in ('thumb','index','middle','ring','pinky'):
+                keys = [i for i,k in enumerate(b.names) if k.startswith(digit+'_') and k.endswith('_'+side)]
+                self.digits[digit,side] = np.flatnonzero(np.isin(names,keys))
+        faces = m.arr(b.prim['indices']).reshape(-1,3)
+        self.faces = np.searchsorted(idx,faces[elbows[faces].all(1)])
+        before = self.area(self.vertices)
+        self.ref = before
+        self.ref_area = np.maximum(1.e-10,np.linalg.norm(before,axis=1))
+        if 'Bowstring' in self.props:
+            prim = m.j['meshes'][self.props['Bowstring']['mesh']]['primitives'][0]
+            self.cord = m.arr(prim['attributes']['POSITION']).reshape(3,9,3).mean(1)
+            self.morph = m.arr(prim['targets'][0]['POSITION']).reshape(3,9,3).mean(1)
+
+    def area(self,p):
+        a,b,c = p[self.faces].transpose(1,0,2)
+        return np.cross(b-a,c-a)
+
+    def track(self,t,node,key):
+        times,values = self.channels[node,key]
+        j = np.searchsorted(times,t)
+        if j==0 or j==len(times):
+            return values[0 if not j else -1]
+        frac = (t-times[j-1])/(times[j]-times[j-1])
+        if key=='rotation':
+            return blend(values[j-1],values[j],frac)
+        return (1.-frac)*values[j-1]+frac*values[j]
+
+    def relative(self,p,t,node):
+        shift = self.track(t,node,'translation')
+        basis = self.track(t,node,'rotation')
+        return 1000*(p-shift)@np.stack([rotate(basis,axis) for axis in xyz],axis=1)
+
+    def offering(self,p,t,result):
+        forest = self.name=='SitaForest'
+        node = 'Sal leaf bowl' if forest else ('Five lights' if self.name=='SitaQueen' else 'Lotus')
+        x,y,z = self.relative(p,t,node).T
+        r = np.hypot(x,z)
+        if forest:
+            lower = np.interp(r,[1.,44.,66.,78.,87.],[-4.,-3.,0.,3.,13.])
+            upper = np.interp(r,[1.,54.,72.,83.,87.],[.1,4.,11.,15.,13.])
+        else:
+            lower = -3.43+18.*(r/88.)**2.4
+            upper = lower+1.6
+        for (k,side),ids in self.digits.items():
+            gap = y-upper if k=='thumb' else lower-y
+            near = ids[r[ids]<= (87. if forest else 88.)]
+            result[side+'_'+k+'_gap'] = gap[near].min(initial=100.)
+
+    def grip(self,p,t,result,transform,joints):
+        bow = hasattr(self,'cord')
+        hand = 'hand_l' if bow else 'hand_r'
+        b = self.body
+        orient = transform[b.names.index(hand),:,:3]
+        center = [.073,-.0365,-.005] if bow else self.props['The watch']['translation']
+        x,y,z = (1000*((p-joints[hand])@orient-center)).T
+        distance = np.hypot(x-.103*z if bow else x,y)
+        for (k,side),ids in self.digits.items():
+            if side==hand[-1]:
+                result[k+'_radius'] = distance[ids[abs(z[ids])<58]].min(initial=100.)
+        if not bow:
+            return
+        # Evaluate the actual three wire rings after the draw morph.
+        weight = self.track(t,'Bowstring','weights')[0]
+        cord = joints[hand]+(self.cord+weight*self.morph)@orient.T
+        rest = self.track(t,'The arrow','translation')
+        result['nock_error'] = 1000*np.linalg.norm(rest-cord[1])
+        for digit in ('index','middle','ring'):
+            points = p[self.digits[digit,'r']]-cord[1]
+            def distance_to(end):
+                v = end-cord[1]
+                u = np.clip(points@v/(v@v),0.,1.)
+                return 1000*np.linalg.norm(points-u[:,None]*v,axis=1).min()
+            result[digit+'_to_string_axis'] = min(distance_to(cord[0]),distance_to(cord[2]))
+
+    def sample(self,t):
+        b = self.body
+        transform = pose(b.model,t)
+        mat = (transform[self.joints]*self.weights[:,:,None,None]).sum(1)
+        p = (mat[:,:,:3]@self.vertices[:,:,None])[:,:,0]+mat[:,:,3]
+        joints = dict(zip(b.names,(transform@b.bind)[:,:3,3]))
+        normals = norm((mat[self.faces,:,:3].mean(1)@self.ref[:,:,None])[:,:,0])
+        relative = (self.area(p)*normals).sum(1)/self.ref_area
+        result = {'elbow_reversed':np.sum(relative<0),'elbow_below_fifth':np.sum(relative<.20)}
+        for side in 'rl':
+            upper,elbow,wrist,finger = [joints[key+'_'+side] for key in ('upperarm','lowerarm','hand','middle_01')]
+            result['wrist_'+side] = angle(wrist-elbow,finger-wrist)
+            result['elbow_'+side] = angle(elbow-upper,wrist-elbow)
+            mask = self.feet & (self.vertices[:,0]*(1 if side=='l' else -1)>0.)
+            result['sole_'+side] = 1000*p[mask,1].min()
+        if hasattr(self,'cord') or 'The watch' in self.props:
+            self.grip(p,t,result,transform,joints)
+        if self.name in ('Sita','SitaForest','SitaQueen'):
+            self.offering(p,t,result)
+        if not all(np.isfinite(v) for v in result.values()):
+            raise ValueError('Nonfinite skin or landmark')
+        return result
+
+    def sweep(self,frames):
+        stop = max(row[0][-1] for row in self.channels.values())
+        times = np.linspace(0.,stop,frames)
+        samples = [self.sample(t) for t in times]
+        out = {}
+        for key in samples[0]:
+            v = np.asarray([row[key] for row in samples])
+            out[key] = [round(float(q),3) for q in (v.min(),v.max(),times[v.argmin()],times[v.argmax()])]
+        return out
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('names',nargs='+')
+    parser.add_argument('--library',type=Path,default=models)
+    parser.add_argument('--frames',type=int,default=97)
+    parser.add_argument('--write',type=Path)
+    args = parser.parse_args()
+    if args.frames<2:
+        parser.error('sample at least two frames')
+    data = {'samples':args.frames,'columns':['min','max','min_at','max_at'],'models':{}}
+    for name in args.names:
+        row = Probe(args.library/(name+'.glb')).sweep(args.frames)
+        data['models'][name] = row
+        print(name,{k:v[:2] for k,v in row.items()},flush=True)
+    if args.write:
+        args.write.write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')

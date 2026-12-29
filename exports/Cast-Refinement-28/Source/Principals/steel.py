@@ -3,6 +3,7 @@ from action import *
 from jewels import colours,signet
 
 def sword(M):
+ M.sword=True
  fit=M.attach("hand_r")
  from mudra import hilt as handle
  hilt=M.node("The watch",None,fit,translation=handle(M).tolist(),rotation=inverse(R_GRIP).tolist())
@@ -36,15 +37,20 @@ def sword(M):
  for k in range(4):
   g.oval(ruby,[0,.128+.0155*k,.021-.00177*k],.00411-.00052*k,9,5)
  # Quillon curves down into a fine knuckle bow.
- g.wire(bronze,[[-.075,.088,0],[-.088,.059,0],[-.091,.022,0],[-.083,-.035,0],[-.06,-.066,0],[-.025,-.078,0]],[.006,.005,.005,.005,.005,.006],10)
+ # A continuous swept knuckle bow with an inset gold line along its outside.
+ t=np.linspace(0.,1.,53)
+ arc=np.stack([-.075-.109*t*(1.-t)+.05*t**3,.088-.166*t-.042*t**3*(1.-t),t*.0],axis=1)
+ g.wire(bronze,arc,.0047+.0022*(2*t-1)**4,14)
+ for side in (-1,1):
+  g.wire(glint,arc+[0,0,side*.00464],.00084,7)
  def width(t):
   return (.028-.005*sin(pi*t)+.008*np.exp(-((t-.807)/.119)**2))*(1.-.997*ease((t-.871)/.129)**1.92)
  def point(t,x,z):
   bend=.128*t**2.72-.019*t
-  return [bend+width(t)*x,.093+.831*t,z*(1.-.83*t**4)]
+  return [bend+width(t)*x,.093+.831*t,z*(1.-.83*t**4)*(1.-.989*ease((t-.93)/.07))]
  # The fuller and the cutting edge have distinct surface normals.
  ts=np.linspace(0,1,90)
- section=[(-1,.00021),(-.653,.004),(.133,.0068),(.33,.0047),(.52,.0051),(.865,.004),(1,.00084)]
+ section=[(-1,.0),(-.653,.004),(.133,.0068),(.33,.0047),(.52,.0051),(.865,.004),(1,.0)]
  for side in [1,-1]:
   for i,((x,z),(xx,zz)) in enumerate(zip(section,section[1:])):
    points=np.array([[point(t,x,z*side),point(t,xx,zz*side)]for t in ts])

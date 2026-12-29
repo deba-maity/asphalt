@@ -1,4 +1,5 @@
 from atelier import *
+from action import LEFT_CENTER
 # The bow is built in the bind orientation of the palm. +Z points to the upper tip.
 def dhanush(M,name):
  royal=name=='Rama'
@@ -12,10 +13,14 @@ def dhanush(M,name):
  enamel=M.material('Inlaid horn',tint('0f5361' if royal else '8b2712'),.31,.25)
  gem=M.material('Bow stones',tint('087964' if royal else 'e94217'),.38,.18)
  size=1. if royal else .93
- center=np.array([.076,-.024,-.005])
+ center=LEFT_CENTER
  def aim(z,x=0,y=0):return center+np.array([x,y,z])
  g.wire(binding,[aim(z,z*.103) for z in [-.082,-.055,.055,.082]],.01235,18)
  g.wire(gold,[aim(x*.00074,.0125*cos(x)+x*.000079,.0125*sin(x)) for x in np.linspace(-99,99,425)],.00075,6)
+ # Small horn ledge below the shaft, attached to the wrapped grip.
+ g.wire(timber,[aim(.037,.004,-.009),aim(.042,.003,-.016),aim(.042,0.,-.030)],.0034,12)
+ g.wire(edge,[aim(.038,.003,-.012),aim(.039,.003,-.022),aim(.039,.0,-.032)],.00117,10)
+ g.oval(timber,aim(.042,.0,-.028),[.0044,.0032,.0031],12,7)
  # Tapered composite limbs with raised flutes and a reflex at the nocks.
  def profile(t):
   if royal:return .022*sin(t*pi*1.19)-.236*t*t+.075*np.exp(-((t-.966)/.065)**2)-.041*np.exp(-((t-.835)/.128)**2)

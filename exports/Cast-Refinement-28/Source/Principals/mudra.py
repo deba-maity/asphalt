@@ -42,7 +42,10 @@ def hands(M,pr,gain):
  M.set(skin['inverseBindMatrices'],inv)
  M.set(at['POSITION'],q)
 
-def hilt(M):return np.array([-.0715,-.0294,-.005])*M.fist
+def hilt(M):
+ if getattr(M,'sword',False):
+  return np.array([-.066,-.0355,-.005])*M.fist
+ return np.array([-.0715,-.0294,-.005])*M.fist
 def tighten(rig):
  from action import rotate,inverse,mul,R_GRIP,grip
  from math import acos,atan2
@@ -61,6 +64,8 @@ def tighten(rig):
    length=np.linalg.norm(rig.lengths[end])
    dist=np.hypot(x,z)
    radius=.0265-.00105*j-.00050*i
+   if getattr(M,'sword',False):
+    radius=(.0355,.0325,.029)[j]-.00063*i
    theta=atan2(z,x)-acos(np.clip((dist*dist+radius*radius-length**2)/(2.*dist*radius),-1.,1.))
    goal=centre+rotate(axis,[radius*cos(theta),y,radius*sin(theta)])
    rig.align(segment,end,goal)

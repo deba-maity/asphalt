@@ -50,8 +50,13 @@ def keyura(M,mats,side,blue):
  # Articulated bracers. Use the smaller guard on the string hand.
  short=blue and side=='r'
  g=Metalwork(M)
- cuff=section(M,'lowerarm_'+side,np.linspace(.036,.169,16),[0.,.005],.046,.00197)
- def wrist(t,u,r=0.):return cuff(t,.036+.127*u if not short else .086+.082*u,r)
+ extension=getattr(M,'radius_gain',0.)
+ cuff=section(M,'lowerarm_'+side,np.linspace(.036,.169+extension,16),[0.,.005],.046,.00197)
+ def wrist(t,u,r=0.):
+  level=.036+.127*u if not short else .086+.082*u
+  # Keep the rolled edge past the elbow flexion zone even at full guard.
+  lift=(.032 if not short and extension else 0.)*(1.-u)
+  return cuff(t,level+extension*(.52+.48*u)+lift,r+(.0016*(1.-u)**3 if extension else 0.))
  steps=np.linspace(0,1,15);ts=np.arange(48)*2*pi/48
  mat=np.array([[wrist(t,u)for t in ts]for u in steps])
  g.grid(hide,mat,norm(np.array([[[.164*s,cos(t),sin(t)]for t in ts]for u in steps])))
@@ -67,7 +72,8 @@ def keyura(M,mats,side,blue):
   for u in [.131,.862]:g.oval(pale,wrist(t,u,.0024),.00228,7,5)
   g.oval(old,wrist(t,.487,.0016),[.0114,.0065,.0065],10,7)
   g.oval(stone if i%2==0 else gold,wrist(t,.487,.00349),[.0091,.0056,.0056],10,7)
- g.finish(M.attach('lowerarm_'+side),'Archers guard '+side)
+ mount='Radius2_'+side if hasattr(M,'pronation') else 'lowerarm_'+side
+ g.finish(M.attach(mount),'Archers guard '+side)
  # Narrow anklet. Use the shin joint, leaving ankle flexion unrestricted.
  g=Metalwork(M)
  lower=section(M,'calf_'+side,np.linspace(-.374,-.349,7),[s*.011,-.051],.044,.00184)

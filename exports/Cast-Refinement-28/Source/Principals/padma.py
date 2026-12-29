@@ -15,33 +15,38 @@ def padma(M):
   p=np.array([x,.069+sin(i*2.17)*.004,z])
   g.wire(heart,[[x*.8,.043,z*.8],p],.00143,5)
   g.oval(seed,p,[.0019,.0031,.0019],7,5)
- v=np.linspace(0.,1.,18)[:,None];u=np.linspace(-1,1,12)[None,:]
+ rows,cols_per_row=25,21
+ v=np.linspace(0.,1.,rows)[:,None];u=np.linspace(-1,1,cols_per_row)[None,:]
  pts=[];tri=[];normals=[];cols=[];start=0
  for i,(n,wide,reach,rise,y) in enumerate([(7,.023,.084,.029,.017),(11,.027,.087,.067,.026),(10,.026,.069,.09,.030),(9,.022,.046,.103,.038),(6,.017,.026,.095,.044)]):
   for k in range(n):
-   a=(2*pi*k/n)+i*.86
+   a=(2*pi*k/n)+i*.86+.047*sin(i*3.85+k*1.82)
    s=sin(a);c=cos(a)
    bend=sin(k*19.3+i*2)
    rib=np.exp(-(u/.26)**2)
-   side=wide*(.135+.865*np.sin(v*pi)**.626)*u*(1.+.053*bend)
+   side=wide*(.12*(1-v)+.017+.886*np.sin(v*pi)**.695)*u*(1.+.053*bend)
+   side+=.004*bend*v*v
    run=.008+reach*(v**(.7 if i<2 else .898))-(u*u)*.0091*np.sin(v*pi)+rib*.002*np.sin(v*pi)
-   height=y+rise*(v-.13*v*v)-.007*(1.-u*u)*np.sin(v*pi)+.005*side/wide+bend*.006*v*v
+   height=y+rise*(v-.13*v*v)-.007*(1.-u*u)*np.sin(v*pi)+.005*side/wide+bend*.008*v*v
+   height+=.0012*v*(np.abs(u)**3)*np.sin(v*14.+u*4.+a)
+   height+=.00047*np.cos(u*11.)*np.sin(v*pi)**2
    xyz=np.stack([s*run+c*side,height,c*run-s*side],2)
    normal=norm(np.cross(np.gradient(xyz,axis=0),np.gradient(xyz,axis=1)))
    pts.append(xyz.reshape(-1,3));normals.append(normal.reshape(-1,3))
    light=tint('ffeacc' if i==4 else 'ffcabf')
    base=tint('ef3266' if i<3 else 'fc6188')
-   weight=np.clip(v**1.04*.75+.258*abs(u)+.031*np.sin(31*u+v*3.)+.048*bend,0.,1.)[:,:,None]
+   weight=np.clip(v**1.33*.79+.223*abs(u)+.047*np.sin(22*u+v*2.)+.059*bend,0.,1.)[:,:,None]
    color=light*(1-weight)+base*weight
    if not i: color=tint('89b96a')*(1-weight)+tint('27735c')*weight
-   cols.append((color*(.49+.51*np.sqrt(v[:,:,None]))).reshape(-1,3))
-   for j in range(17):
-    for h in range(11):
-     r=start+j*12+h
-     tri.extend([[r,r+12,r+1],[r+12,r+13,r+1]])
+   cols.append((color*(.23+.77*np.sqrt(v[:,:,None]))).reshape(-1,3))
+   for j in range(rows-1):
+    for h in range(cols_per_row-1):
+     r=start+j*cols_per_row+h
+     tri.extend([[r,r+cols_per_row,r+1],[r+cols_per_row,r+cols_per_row+1,r+1]])
    start+=len(pts[-1])
  tray=M.node("Lotus",None)
- parent=M.node('Pankaja',[M.primitive(np.vstack(pts),np.vstack(normals),np.array(tri),petal,np.vstack(cols))],tray,translation=[0.,.0018,0.])
+ # Put the calyx on the floor of the plate, just above the gold lining.
+ parent=M.node('Pankaja',[M.primitive(np.vstack(pts),np.vstack(normals),np.array(tri),petal,np.vstack(cols))],tray,translation=[0.,-.00838,0.])
  g.finish(parent,'Saffron heart')
  M.j['nodes'][parent]['scale']=[.827,.938,.827]
  thali(M,tray)

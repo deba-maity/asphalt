@@ -1,0 +1,213 @@
+"""Sculpt the princes in bind space so the muscles, clothing and rig agree.
+
+Linear values are metres. The shoulder change stops at the elbow, with some
+of the lost reach restored through the radius. Keep fingertip spacing intact.
+"""
+from dataclasses import dataclass
+import numpy as np
+from atelier import norm
+
+
+@dataclass(frozen=True)
+class Figure:
+    shoulder: float
+    slope: float
+    radius: float
+    waist: float
+    rib: float
+    hip: float
+    biceps: float
+
+
+FIGURES = {
+    'Lakshmana': Figure(.043, .004, .026, .134, .081, .080, -.078),
+    'Rama': Figure(.038, .003, .032, .102, .055, .073, -.047),
+}
+
+
+def ramp(x, low, high):
+    v = np.clip((x-low)/(high-low), 0., 1.)
+    return v*v*(3.-2.*v)
+
+
+def displacement(p, fig):
+    x, y, z = p.T
+    u = abs(x)
+    # Widen the obliques through the belt, easing into the pelvis below.
+    trunk = (1.-ramp(u, .192, .28)) * ramp(y, .73, .945)
+    belt = 1.-ramp(y, 1.168, 1.392)
+    waist = fig.hip + (fig.waist-fig.hip)*ramp(y, .915, 1.093)
+    lower = trunk * (belt*waist + (1.-belt)*fig.rib) * (1.-ramp(y, 1.327, 1.442))
+    # The outer tip of the clavicle comes in. Leave the sternum and throat fixed.
+    cap = ramp(u, .113, .298) * ramp(y, 1.295, 1.386) * (1.-ramp(y, 1.55, 1.635))
+    radial = ramp(u, .510, .712) * ramp(y, 1.27, 1.36)
+    out = np.sign(x) * (fig.radius*radial - fig.shoulder*cap)
+    # Preserve shape through the armpit, then taper the upper arm into the elbow.
+    muscle = fig.biceps * ramp(u, .196, .31) * (1.-ramp(u, .407, .51)) * cap
+    axilla = np.exp(-((u-.201)/.050)**2 - ((y-1.401)/.060)**2)
+    # Shallow groove over the sternum, fading beneath the collar.
+    pec = ramp(z, .024, .066) * ramp(y, 1.3, 1.373) * (1.-ramp(y, 1.47, 1.534))
+    sternum = (.013 * np.exp(-(x/.043)**2 - ((y-1.44)/.035)**2)
+               + .005 * np.exp(-((u-.08)/.062)**2 - ((y-1.374)/.066)**2))
+    # Soften the abrupt change of section from triceps to olecranon.
+    elbow = ramp(y, 1.25, 1.38) * np.exp(-((u-.5)/.032)**2)
+    fore = ramp(y, 1.26, 1.35) * np.exp(-((u-.629)/.067)**2)
+    muscle += .083*elbow + .034*fore
+    return np.stack((x*lower + out,
+                     -fig.slope*cap + (y-1.445)*muscle + .003*axilla,
+                     (z+.011)*(.54*lower+muscle) - .002*axilla + pec*sternum), axis=1)
+
+
+def sculpt(m, primitive, field):
+    attrs = primitive['attributes']
+    p = m.arr(attrs['POSITION']).astype(float)
+    offset = field(p)
+    ids = np.flatnonzero(np.any(abs(offset) > 1.e-9, axis=1))
+    if not len(ids):
+        return
+    m.set(attrs['POSITION'], p+offset)
+    if 'NORMAL' not in attrs:
+        return
+    # Inverse transpose transport keeps the painted normals and the tangent
+    # discontinuities from the original UV islands. Use cofactors at each point.
+    normal = m.arr(attrs['NORMAL'])
+    tangent = m.arr(attrs['TANGENT']) if 'TANGENT' in attrs else None
+    for start in range(0, len(ids), 16384):
+        sel = ids[start:start+16384]
+        q = p[sel]
+        h = .000015
+        dx, dy, dz = [axis + (field(q+axis*h)-field(q-axis*h))/(2*h) for axis in np.eye(3)]
+        n = normal[sel]
+        cof = np.stack([np.cross(dy,dz),np.cross(dz,dx),np.cross(dx,dy)], axis=2)
+        if np.any(np.sum(dx * cof[:,:,0], axis=1) <= 0):
+            raise ValueError('Sculpt folded part of the bind surface')
+        n = norm((cof @ n[:,:,None])[:,:,0])
+        normal[sel] = n
+        if tangent is not None:
+            v = (np.stack([dx,dy,dz],axis=2) @ tangent[sel,:3,None])[:,:,0]
+            tangent[sel,:3] = norm(v-n*(v*n).sum(1,keepdims=True))
+    m.set(attrs['NORMAL'], normal)
+    if tangent is not None:
+        m.set(attrs['TANGENT'], tangent)
+
+
+def move_bones(m, moves):
+    """Translate sockets in model space, preserving each local rotation."""
+    skin = m.j['skins'][0]
+    nodes = m.j['nodes']
+    parent = {child:i for i,n in enumerate(nodes) for child in n.get('children',[])}
+    bind = np.linalg.inv(m.arr(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))
+    ids = {node:i for i,node in enumerate(skin['joints'])}
+    for node,i in ids.items():
+        if node not in moves and parent.get(node) not in moves:
+            continue
+        par = parent[node]
+        origin = moves.get(par,np.zeros(3))
+        delta = moves.get(node,np.zeros(3))
+        translation = nodes[node].get('translation',[0.,0.,0.])
+        local = bind[ids[par],:3,:3].T @ (delta-origin)
+        nodes[node]['translation'] = (translation+local).tolist()
+        bind[i,:3,3] += delta
+    m.set(skin['inverseBindMatrices'],np.linalg.inv(bind).transpose(0,2,1).reshape(-1,16))
+
+
+def chest_and_elbow(m, primitive):
+    # Rebuild the anterior chest gradient across the old pinched central
+    # triangle. Merge only coincident positions for the smoothing stencil.
+    # Keep the hand charts, tangent splits and all painted attributes intact.
+    a = primitive['attributes']
+    pos = m.arr(a['POSITION']).astype(float)
+    normals = m.arr(a['NORMAL'])
+    x,y,z = pos.T
+    chest = ramp(y,1.318,1.38)*(1.-ramp(y,1.466,1.522))
+    chest *= (1.-ramp(abs(x),.055,.122))*ramp(z,.018,.068)
+    elbow = ramp(y,1.29,1.36)*(1.-ramp(abs(abs(x)-.473),.033,.094))
+    shape = np.maximum(chest,elbow)
+    triangles = m.arr(primitive['indices']).reshape(-1,3)
+    triangles = triangles[(shape[triangles] > 0).any(1)]
+    ids,faces = np.unique(triangles,return_inverse=True)
+    _,unique,rev = np.unique(np.round(pos[ids],5),axis=0,return_index=True,return_inverse=True)
+    unique = ids[unique]
+    rev = rev.ravel()
+    f = rev[faces.reshape(-1,3)]
+    edges = np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]])
+    left,right = np.unique(np.concatenate([edges,edges[:,::-1]]),axis=0).T
+    count = np.maximum(1,np.bincount(left,minlength=len(unique)))[:,None]
+    def fair(v,weight,steps):
+        for _ in range(steps):
+            acc = np.zeros_like(v)
+            np.add.at(acc,left,v[right])
+            v += weight[:,None]*(acc/count-v)
+        return v
+    q = fair(pos[unique],.60*shape[unique],12)
+    pos[ids] = q[rev]
+    tri = q[f]
+    cross = np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+    n = np.zeros_like(q)
+    for col in f.T:
+        np.add.at(n,col,cross)
+    normal = norm(fair(norm(n),.62*shape[unique],7))[rev]
+    normal *= np.where((normal*normals[ids]).sum(1)<0,-1.,1.)[:,None]
+    mix = shape[ids,None]*.97
+    normals[ids] = norm(normals[ids]*(1.-mix)+normal*mix)
+    m.set(a['POSITION'],pos)
+    m.set(a['NORMAL'],normals)
+    if 'TANGENT' in a:
+        tangent = m.arr(a['TANGENT'])
+        tangent[:,:3] = norm(tangent[:,:3]-normals*np.sum(tangent[:,:3]*normals,axis=1,keepdims=True))
+        m.set(a['TANGENT'],tangent)
+
+
+def tuck(p):
+    # Seat the top of both dhoti panels underneath the belt at the hips.
+    x,y,z = p.T
+    t = ramp(y,.913,.977)*(1.-ramp(y,1.001,1.038))
+    edge = ramp(abs(x),.075,.146)*t
+    return np.stack((-.107*edge*x,.024*edge,-.139*edge*(z+.009)),axis=1)
+
+
+def triceps(p):
+    x,y,z = p.T
+    u = abs(x)
+    # Blend the back of the triceps into the point of the elbow. The old
+    # surface hollowed by over a centimetre immediately before the fold.
+    fall = ramp(y,1.32,1.39)*(1.-ramp(z,-.048,.005))
+    delta = (.0052*np.exp(-((u-.392)/.042)**2) -
+             .0060*np.exp(-((u-.449)/.026)**2) -
+             .0023*np.exp(-((u-.475)/.025)**2))
+    return np.stack((x*0,x*0,fall*delta),axis=1)
+
+
+def apply(m, name):
+    fig = FIGURES.get(name)
+    if fig is None:
+        return
+    # Work before re-fitting the cuffs. The strap and the drape get the same
+    # body field, while the hard quiver and the arrows remain rigid.
+    meshes = m.j['meshes']
+    torso = meshes[0]['primitives']
+    kit = next((p for p in meshes if p.get('name')=='RiverKit'),None)
+    for primitive in torso + (kit['primitives'][:1] if kit else []):
+        material = m.j['materials'][primitive['material']]['name']
+        if material in ('SweptHair','KnotBinding','Head','Hair'):
+            continue
+        if material=='RoadSaffron':
+            sculpt(m,primitive,tuck)
+        sculpt(m,primitive,lambda p: displacement(p,fig))
+    sculpt(m,torso[0],triceps)
+    chest_and_elbow(m,torso[0])
+    bones = m.j['skins'][0]['joints']
+    moves = {}
+    for i in bones:
+        key = m.j['nodes'][i].get('name','')
+        side = key[-2:]
+        if side not in ('_l','_r'):
+            continue
+        base = key[:-2].removeprefix('Bend_').removeprefix('Mantle_')
+        wrist = base=='hand' or base.partition('_')[0] in ('index','middle','ring','pinky','thumb')
+        if not wrist and base not in ('upperarm','lowerarm'):
+            continue
+        sign = 1 if side=='_l' else -1
+        moves[i] = np.array([sign*(fig.radius*wrist-fig.shoulder),-fig.slope,0.])
+    move_bones(m,moves)
+    m.radius_gain = fig.radius

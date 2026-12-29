@@ -85,6 +85,16 @@ class Skeleton:
     self.rot[a]=mul(blend(euler(),target,.735),rest)
    if a.startswith('Bend_') and a[5:] in self.orig:
     self.rot[a]=blend(self.orig[a[5:]],self.rot[a[5:]],.773 if 'upperarm' in a else .53)
+  if hasattr(self.M,'pronation'):
+   from radius import distribute
+   distribute(self)
+   for side in ('l','r'):
+    # A skinned elbow loses volume on the outside of a fold. Move the
+    # intermediate joint down the bend bisector, without moving the grip.
+    upper,elbow,wrist=[self.global_pose(k+'_'+side)[0] for k in ('upperarm','lowerarm','hand')]
+    curve=norm(elbow-upper)-norm(wrist-elbow)
+    bulge=.016 if hasattr(self.M,'radius_gain') else .009
+    self.shift('Bend_lowerarm_'+side,bulge*curve)
  def point(self,name,local):
   p,q=self.global_pose(name)
   return p+rotate(q,local)
@@ -177,19 +187,19 @@ def grip(rig,side,amount=1.):
 
 L_GRIP=np.array([-.5,-.5,-.5,.5])
 R_GRIP=mul(L_GRIP,euler(0,0,180))
-LEFT_CENTER=np.array([.076,-.024,-.005])
+LEFT_CENTER=np.array([.073,-.0365,-.005])
 def archery(rig,t,high):
  # A nocked arrow, the grip, the bracing hand and the draw fingers share
  # one frame. Solve draw distance against the reach of the leading arm.
  settle=pulse(t,5.52,7.45,9.6)
- pitch=6.-high*4.2-9.*settle
- yaw=62.-high*8.-settle*2.
- tilt=-10.+high*12.-settle*6.
+ pitch=12.-high*10.2-8.*settle
+ yaw=48.+high*6.-settle*4.
+ tilt=-16.+high*18.-settle*8.
  axis=euler(pitch,yaw,tilt)
  right,up,forward=[rotate(axis,u) for u in xyz]
  pose=rig.global_pose('Head')[0]
- anchor=pose+rotate(axis,[-.105,.007,.135])
- low=np.array([.008,1.198,.301])+np.array([.007,.102,.0])*settle
+ anchor=pose+rotate(axis,[-.094,.003,.108])
+ low=np.array([.018,1.266,.26])+np.array([.007,.054,-.008])*settle
  nock=(1.-high)*low+high*anchor
  # Rest on inner edge of the thumb, with two fingers under the shaft.
  rel=rotate(axis,[.027,-.049,.0])
@@ -197,31 +207,21 @@ def archery(rig,t,high):
  hand=nock+rel-rotate(left,LEFT_CENTER)
  shoulder=rig.global_pose('upperarm_l')[0]
  dist=hand-shoulder
- maxdraw=-np.dot(dist,forward)+np.sqrt(max(.001,.469**2-np.linalg.norm(np.cross(dist,forward))**2))
- draw=min(maxdraw,.344+.425*high+.101*settle)
+ # Compute reach in this costume's rig. Keep a slight bend under tension.
+ reach=sum(np.linalg.norm(rig.lengths[bone+'_l']) for bone in ('lowerarm','hand'))
+ maxdraw=-np.dot(dist,forward)+np.sqrt(max(.001,(reach-.0041)**2-np.linalg.norm(np.cross(dist,forward))**2))
+ draw=min(maxdraw,.417+.327*high+.061*settle)
  left_wrist=hand+forward*draw
- rig.arm("l",left_wrist,[.60,1.036,-.26])
+ rig.arm("l",left_wrist,left_wrist-.38*forward+.072*right-.06*up)
  rig.orient("hand_l",mul(left,rig.rest['hand_l'][1]))
- grip(rig,"l")
- right_hand=mul(axis,R_GRIP)
- right_wrist=nock-rotate(right_hand,[-.086,-.033,.015])
- pole=(1.-high)*np.array([-.68,1.019,.046])+high*(nock-.70*forward-.33*right+.176*up)
+ from nocking import bow_hand,draw_hand
+ bow_hand(rig,axis,nock+rel+forward*draw)
+ right_hand=mul(mul(axis,euler(-5.5*high,0.,0.)),R_GRIP)
+ right_wrist=nock-rotate(right_hand,[-.079+.0065*high,-.035,.015])
+ pole=right_wrist-.47*forward-.049*right+up*(-.143+.160*high)
  rig.arm("r",right_wrist,pole)
  rig.orient("hand_r",mul(right_hand,rig.rest['hand_r'][1]))
- grip(rig,"r",.88)
- # Separate nocking fingers above and below the shaft. The string
- # catches inside the first two joints on the draw. Curl the little
- # finger away from the contact and lay the thumb by the index.
- for digit,curve_mm in {
- 'index':[[-6.,14.,14.7],[11.,14.8,-1.],[12.,15.,-22.]],
- 'middle':[[-5.,-11.,13.2],[12.,-11.5,-3.],[11.,-11.9,-24.]],
- 'ring':[[-5.,-30.,10.7],[11.,-31.,-3.],[8.,-32.,-26.]],
- 'pinky':[[-5.,-51.,-3.],[5.,-52.,-19.],[1.,-54.,-36.]],
- 'thumb':[[3.,17.,-54.],[18.,20.,-36.],[18.,22.,-12.]]}.items():
-  for k,point in enumerate(curve_mm):
-   start=f'{digit}_0{k+1}_r'
-   end=f'{digit}_0{k+2}_r' if k<2 else f'{digit}_04_leaf_r'
-   rig.align(start,end,nock+rotate(axis,np.array(point)*.001))
+ draw_hand(rig,axis,nock,draw,high)
  return nock,axis,draw
 
 def offering(rig,t):
@@ -231,19 +231,8 @@ def offering(rig,t):
  offer=ease((t-5.01)/1.68)*ease((9.51-t)/1.42)
  center=np.array([-.026+.018*sin(t*pi/4.8),1.166+.131*lift+.045*offer,.307+.023*lift+.077*offer])
  basis=euler(4.3-lift*5.3,5.5*sin(t*pi/4.8),-1.9+2.81*offer)
- for s,d in [('l',1),('r',-1)]:
-  wrist=center+rotate(basis,np.array([d*0.134,-0.0365,-0.053]))
-  pole=[d*(.367+.016*offer),1.011,.024]
-  rig.arm(s,wrist,pole)
-  hand='hand_'+s
-  q=mul(basis,euler(-4.,d*35.,d*177.7))
-  rig.orient(hand,mul(q,rig.rest[hand][1]))
-  grip(rig,s,0.63)
-  for j,k in enumerate(['index','middle','ring','pinky']):
-   for u,angle in enumerate([[9.72,6.66,6.94,8.76][j],12.7+.64*j,7.9+1.125*j]):
-    finger=f'{k}_0{u+1}_{s}'
-    rig.rot[finger]=rig.orig[finger]
-    rig.turn(finger,euler(angle,0,0))
+ from karatala import cradle
+ cradle(rig,center,basis,lift,offer)
  return center,basis
 
 def sentinel(rig,t):
@@ -255,31 +244,47 @@ def sentinel(rig,t):
  rig.worldturn('clavicle_l',euler(-1.,8.*alarm,-4.7*alarm))
  rig.worldturn('spine_02',euler(4.*alarm,7.7*alarm,-1.6*alarm))
  up=rig.global_pose('upperarm_r')[0]
- target=steady*np.array([-.274,1.099,.221])+alarm*np.array([-.194,1.344,.34])+block*np.array([-.313,1.086,.133])
- pole=steady*np.array([-.45,1.02,-.016])+alarm*np.array([-.578,1.029,-.041])+block*np.array([-.481,1.086,-.298])
+ target=steady*np.array([-.269,1.055,.212])+alarm*np.array([-.203,1.319,.382])+block*np.array([-.294,1.048,.142])
+ pole=steady*np.array([-.369,1.014,-.04])+alarm*np.array([-.464,.927,-.087])+block*np.array([-.386,1.034,-.251])
  rig.arm("r",target,pole)
  # All three beats use the same grip point on the weapon.
  pitch,yaw,roll=curve([(0,44,6,113),(1.3,46,12,113),(2.1,46,12,113),(3.31,28,7,22),(3.93,18,-11,-45),(4.84,15,-12,-46),(5.86,45,-18,10),(6.79,34,7,127),(8.21,35,7,127),(9.6,44,6,113)],t)
  turn=euler(pitch,yaw,roll)
- rig.orient('hand_r',mul(mul(turn,R_GRIP),rig.rest['hand_r'][1]))
+ # Carry the hilt with the forearm. Limit the lateral break at the wrist
+ # while retaining the roll that turns the cutting edge towards the threat.
+ cuff=mul(turn,R_GRIP)
+ wrist=rig.global_pose('hand_r')[0]
+ forearm=norm(wrist-rig.global_pose('lowerarm_r')[0])
+ palm=rotate(cuff,[-1.,-.069,-.021])
+ turn_in=rotation(palm,forearm)
+ cuff=mul(blend(euler(),turn_in,.37+.32*alarm),cuff)
+ rig.orient('hand_r',mul(cuff,rig.rest['hand_r'][1]))
  from mudra import tighten
  tighten(rig)
  # Keep the other hand at the belt in repose. The palm turns out to signal a halt.
- other=steady*np.array([.219,1.109,.164])+alarm*np.array([.315,1.177,.209])+block*np.array([.509,1.379,.354])
- rig.arm("l",other,[.432,1.041,.179-.35*alarm-.15*block])
+ other=steady*np.array([.207,1.116,.147])+alarm*np.array([.253,1.16,.253])+block*np.array([.451,1.392,.349])
+ rig.arm("l",other,[.366,1.014,.11-.296*alarm-.121*block])
  repose=mul(euler(0,0,18),euler(-66,187,0))
  caution=mul(euler(0,-119.,-9.),euler(-67.,-6.,14.))
  halt=mul(euler(0.,17.,61.),euler(-94.,-11.,0.))
  orientation=blend(blend(repose,caution,alarm),halt,block)
+ palm=rotate(orientation,[1.,-.069,-.021])
+ line=other-rig.global_pose('lowerarm_l')[0]
+ orientation=mul(blend(euler(),rotation(palm,line),.62-.37*block),orientation)
  rig.orient("hand_l",mul(orientation,rig.rest['hand_l'][1]))
- grip(rig,"l",.179*steady+.878*alarm+.064*block)
+ grip(rig,"l",.156*steady+.632*alarm+.048*block)
+ # Let the little finger close first. The index reaches for the scabbard.
+ for k,digit in enumerate(('index','middle','ring','pinky')):
+  for j,gain in enumerate((.78,1.,.66)):
+   rig.turn(f'{digit}_0{j+1}_l',euler((k-1.17)*gain*(8.*alarm+3.*steady),0.,(2.-k)*1.8*alarm if j==0 else 0.))
  if block>0.:
   for k,u in zip(['index','middle','ring','pinky'],[9.,2.,-4.,-12.5]):
    rig.turn(k+'_01_l',euler(0,0,u*block))
    rig.turn(k+'_02_l',euler(max(0.,1.5-u*.633)*block,0,0))
-  rig.align('thumb_01_l','thumb_02_l',other+np.array([-.014,.023,.038]),block)
-  rig.align('thumb_02_l','thumb_03_l',other+np.array([-.016,.052,.069]),block)
-  rig.align('thumb_03_l','thumb_04_leaf_l',other+np.array([-.017,.074,.092]),block)
+  for i,tip in enumerate(([-.013,.041,.031],[-.023,.066,.047],[-.028,.086,.060])):
+   bone=f'thumb_0{i+1}_l'
+   end=f'thumb_0{i+2}'+('_leaf' if i==2 else '')+'_l'
+   rig.align(bone,end,other+np.array(tip),block)
 
 def dominion(rig,t):
  # Plant the sceptre on the floor. Both the hand and the prop solve from

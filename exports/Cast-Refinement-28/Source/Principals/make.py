@@ -22,24 +22,44 @@ def build(title):
   sys.path.append(str(src.parent))
   from myology import olecranon
   olecranon(M,M.j['meshes'][0]['primitives'][0])
-  if name=="Lakshmana" and not M.edition:
+  if name=="Lakshmana":
    from sentinel import mantle
    mantle(M,M.j["meshes"][0]["primitives"][0])
+  if title=="Lakshmana":
    from mudra import hands
    hands(M,M.j['meshes'][0]['primitives'][0],.108)
+  elif title in ('Rama','RamaForest','LakshmanaForest'):
+   from mudra import hands
+   hands(M,M.j['meshes'][0]['primitives'][0],.069)
   from clavicle import contour,cloak
   from pinaka import quiver
   if M.edition not in ('RamaGroom','RamaKing'):quiver(M,name)
   contour(M,M.j['meshes'][M.j['nodes'][face]['mesh']])
   cloak(M)
+  from proportions import apply
+  apply(M,name)
+ if name=='Sita':
+  sys.path.append(str(src.parent))
+  from karatala import hands,bangles
+  hands(M)
+ if name in ('Rama','Lakshmana','Sita'):
+  from radius import setup
+  setup(M)
+ if title=='Sita':bangles(M)
  if M.edition:adorn(M,name,frame)
  else:decorate(M,name,frame)
  M.offset=np.array([0,-.079,0])
  record(M,name,face)
+ if getattr(M,'sword',False) or hasattr(M,'archery'):
+  from contact import cylinder
+  cylinder(M)
  if title=="RamaGroom":
   from anjali import press
   press(M)
  M.j['nodes'][M.nameid('root')]['translation']=M.offset.tolist()
+ if title in ('Sita','SitaForest','SitaQueen'):
+  from karatala import support
+  support(M)
  M.j['scenes'][0].update(name=title,extras={'review':'Independent character study for Ramayana'})
  dest=models/(title+'.glb')
  tmp=dest.with_suffix('.part')
