@@ -42,12 +42,19 @@ def part(M,name,frame,at=(0,0,0),mirror=1,label=''):
   # The original bead eye and its highlight sit behind the moving lids.
   keep=(idx<1635)&~(((idx>=453)&(idx<565))|((idx>=1156)&(idx<1268)))
   idx=idx[keep.all(1)]
+ if M.rec['kind']=='horse' and name=='crest':
+  from ashva import muzzle
+  p,n,c,idx=muzzle(p,n,c,idx)
  groups=np.round(c[:,3]*8.).astype(int)
  dye=np.sqrt(tint(M.rec['sash']))
  if M.rec['kind']=='horse':
   use=groups==4
   if M.rec['gear']=='Ivory':c[use,:3]=dye*np.clip(.24+.832*c[use,0:1],.12,1)
   else:c[use,:3]*=.19+dye
+  tack=(groups==1)|(groups==3)
+  if M.rec['gear']!='Ivory':
+   colour=[.069,.336,.362] if M.rec['gear']=='Royal' else [.41,.078,.169]
+   c[tack,:3]=np.array(colour)*np.clip(1.73*c[tack,0:1],.61,1.26)
  if M.rec['kind']=='bovine':c[:,:3]*=dye+.23
  if M.rec['kind']=='elephant':
   skin=abs(c[:,0]-c[:,2])<.154
@@ -73,8 +80,15 @@ def part(M,name,frame,at=(0,0,0),mirror=1,label=''):
    M.set(attrib['POSITION'],v)
  elif M.rec['kind']=='horse':
   mat=M.material('Ashva | '+name,[1.]*3,.02,.581)
+  if name=='mare':
+   idx=idx[(groups[idx]!=7).all(1)]
   if name=='crest':
-   # Richen the wet lid and darken the inlet without dyeing the muzzle.
+   # Keep the nostrils. The floating smile strips are replaced by a crease.
+   idx=idx[((groups[idx]!=5)&~(((idx>=2595)&(idx<2727))|((idx>=3313)&(idx<3445))|
+            ((idx>=5155)&(idx<5617)))).all(1)]
+   from ashva import mouth
+   mouth(p,n,c,groups)
+   # Blend the orbit into the cheek.
    ids=np.flatnonzero(groups==4)
    x,y,z=p[ids].T
    q=(y-.701)/.052
@@ -84,14 +98,6 @@ def part(M,name,frame,at=(0,0,0),mirror=1,label=''):
    n[ids,2]+=bulge*2*l/.069*abs(n[ids,0])
    n[ids]=norm(n[ids])
    p[ids,0]+=np.sign(x)*bulge
-   eye=groups==5
-   s=np.sign(p[eye,0])
-   p[eye,0]-=s*(.017+.501*(p[eye,2]-.939))
-   p[eye,1]=.698+(p[eye,1]-.698)*.872
-   p[eye,2]=.939+(p[eye,2]-.939)*.937
-   c[eye,:3]*=.419
-   p[(groups==6)&(p[:,1]<=.377),1]-=.002
-   c[(groups==6)&(p[:,1]>.377),:3]*=.41
   prim=M.primitive(p,n,idx,mat,c[:,:3]**1.81)
   prim['attributes']['TEXCOORD_0']=M.put(np.column_stack([groups,np.zeros(len(groups))]))
   from refine import curved

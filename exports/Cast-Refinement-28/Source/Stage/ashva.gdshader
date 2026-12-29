@@ -36,6 +36,7 @@ void fragment(){
  float grain5=noise3(q*41.);
  float grit=noise3(q*254.);
  float aa=1.-smoothstep(.001,.004,length(fwidth(q)));
+ SPECULAR=.292;
  if(g==4.){
    // Dapples fade towards the poll and inner leg.
    if(part==1)p+=vec3(0.,1.31,.65);
@@ -52,6 +53,10 @@ void fragment(){
      skin=max(eye*.69,nose);
      c=mix(c,vec3(.046,.037,.034)*(.661+grain5*.623),skin);
      c+=smoothstep(.79,.931,grit)*nose*.031;
+     float lip=.327+.195*(1.247-q.z)+.012*sin(16.*(q.z-1.152));
+     float groove=smoothstep(1.069,1.145,q.z)*(1.-smoothstep(.0011,.0057,abs(q.y-lip)));
+     c=mix(c,vec3(.029,.014,.019),groove);
+     height-=groove*.34;
    }
    float dapples=0.;
    vec3 d=p*vec3(17.,19.,14.)+1.464*h+.379*grain5;
@@ -65,27 +70,53 @@ void fragment(){
    vec3 st=vec3(p.x,p.y-.412*p.z,phase);
    float fiber=noise3(st*(part<=2?vec3(368.,417.,71.):vec3(351.,380.,54.))+h*9.);
    float surface=(mix(.5,fiber,aa)-.5)*.282+(grain5-.5)*.148+(h-.5)*.119;
+   if(part==0){
+     float poll=smoothstep(.31,.83,q.z)*smoothstep(1.32,1.78,q.y);
+     float crest=poll*(1.-smoothstep(.041,.117,abs(q.x)));
+     float strand=q.y-1.05*q.z;
+     float flank=sin(strand*22.+.71*h)+.417*sin(strand*47.+grain5);
+     surface+=.069*flank*poll;
+     c*=1.-.511*crest;
+   }
+   if(part==3||part==4){
+     float top=smoothstep(-.49,.263,q.y);
+     float cord=q.z-.188*q.y;
+     surface+=top*(.057*sin(31.*cord+.21*h)+.048*cos(45.*cord-.291*h));
+   }
    c*=.911+surface+fade*(.196*dapples-.043);
    if(breed==1)c*=vec3(1.14,1.32,1.37);
    if(breed==2)c=c*vec3(.779,1.04,1.26)+vec3(.006,.007,.012);
    float sheen=1.-abs(dot(NORMAL,VIEW));
    c+=vec3(.035,.027,.018)*sheen*sheen*(.863+surface*2.);
-   height=surface*.76+.068*grit;
-   rough=.441+surface*.34+.123*skin;
+   height+=surface*.76+.068*grit;
+   rough=.511+surface*.34+.082*skin;
  }else if(g==2.){
    c=vec3(.925,.476,.106)*(.743+.25*grain5+.236*grit);
    metal=.728;
    rough=.326;
+   SPECULAR=.5;
  }else if(g==3.||g==1.){
    float z=length(q.xz);
    float stitch=part==0?abs(sin((q.z+.46*q.x)*48.)*cos((q.y+.5*q.x)*53.)):0.;
    c=mix(c,vec3(.934,.52,.164),.831*smoothstep(.839,.96,stitch));
-   if(breed==2)c*=vec3(.72,.65,.83);
+   if(breed==2)c*=vec3(.93,.77,.92);
    c*=.71+.43*grain5+.137*grit;
    rough=.481;
    height=.133*aa*grit;
- }else if(g==5.){
-   rough=.215;
+ }else if(part==6){
+   vec3 horn=breed==0?vec3(.217,.179,.144):breed==1?vec3(.149,.115,.107):vec3(.101,.086,.097);
+   c=horn*(.718+.4*grain5+.21*grit+.069*sin(402.*q.x+q.y*11.51));
+   c*=.61+.39*smoothstep(.0,.084,q.y);
+   rough=.517;
+ }else if(g==6.&&part==1){
+   float cavity=1.-smoothstep(.004,.07,c.r);
+   float flare=1.-smoothstep(.049,.096,abs(q.x));
+   vec3 outer=vec3(.054,.038,.035)*(.77+.5*grain5);
+   outer*=breed==2?vec3(1.02,.961,1.28):breed==1?vec3(1.801,1.46,1.5):vec3(2.36,2.37,2.37);
+   c=mix(outer*(1.-.426*flare),vec3(.002,.002,.003),cavity);
+   SPECULAR=.038+.281*(1.-cavity);
+   rough=.501+.463*cavity;
+   height+=grit*.053;
  }else{
    rough=.571-.217*step(6.5,g);
    c*=.601+.367*grain5+.31*grit;

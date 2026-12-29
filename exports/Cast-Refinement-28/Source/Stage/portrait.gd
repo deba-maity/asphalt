@@ -248,6 +248,14 @@ func camera_aim():
  keylight.light_color=Color("ffd699" if night else "ffdfb6")
  keylight.light_energy=1.63 if night else 1.27
  keylight.rotation_degrees=Vector3(-19,-43,0) if night else Vector3(-46,-38,0)
+ keylight.shadow_opacity=1.
+ keylight.shadow_blur=1.1
+ if current.kind=="horse":
+  keylight.rotation_degrees=Vector3(-37,32 if opt.yaw>0. else -32,0)
+  keylight.shadow_opacity=.399
+  keylight.shadow_blur=2.35
+  keylight.light_energy=1.079 if current.gear=="Ivory" else 1.214
+  edge.light_energy=.244
  edge.light_color=Color("ff541d" if night else "ffd192")
  edge.light_energy=2.429 if night else .41
  fill.light_color=Color("b1d9ff")

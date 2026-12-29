@@ -8,6 +8,7 @@ uniform bool leaf=false;
 uniform bool floor_tile=false;
 uniform float avian_stance=0.;
 uniform vec4 pads=vec4(0.);
+uniform bool hooves=false;
 uniform bool night=false;
 uniform bool gold=false;
 uniform vec3 heel_a=vec3(0.);
@@ -63,6 +64,13 @@ void fragment(){
   float d=min(footprint(world.xz,heel_a.xz,toe_a.xz),footprint(world.xz,heel_b.xz,toe_b.xz));
   float penumbra=exp(-dot(world.xz,world.xz)*2.6);
   float dark=.49*exp(-d*19.)+.47*exp(-d*275.)+.18*penumbra;
+  if(hooves){
+   vec2 point=world.xz*vec2(1.2,1.);
+   float hoof=min(min(distance(point,heel_a.xz*vec2(1.2,1.)),distance(point,heel_b.xz*vec2(1.2,1.))),
+                  min(distance(point,toe_a.xz*vec2(1.2,1.)),distance(point,toe_b.xz*vec2(1.2,1.))));
+   float belt=max(.0,hoof-.068);
+   dark=.28*exp(-dot(point,point))+.36*exp(-14.*belt)+.653*exp(-belt*belt*1250.);
+  }
   if(pads.w>.0){
    vec2 f=vec2(abs(world.x)-pads.x,min(abs(world.z-pads.y),abs(world.z-pads.z)));
    float outside=max(.0,length(f)-pads.w*.832)/pads.w;

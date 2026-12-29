@@ -11,7 +11,8 @@ def domesticated(M,r):
   # Turn the head around the poll, leaving the base of the neck with the chest.
   pivot=M.node('Gaze',None,root,translation=[0,2.037,1.343])
   head=part(M,'crest',pivot,[0,-.727,-.693])
-  swing(M,pivot,[4.84,3.13,1.5],r['var']%11,[.63,-1.6,0])
+  from ashva import pose,stance
+  pose(M,r,pivot)
   tail=part(M,'switch',root,[0,1.48,-.916])
   swing(M,tail,[6,2,17],2.,[4.8,0,0],2)
   for s in [-1,1]:
@@ -20,7 +21,8 @@ def domesticated(M,r):
    for rear in (False,True):
     upper=part(M,'hind' if rear else 'fore',root,[s*.215,1.075,-.69 if rear else .57])
     lower=part(M,'hoof',upper,[0,-.59,-.083 if rear else -.012])
-    part(M,'shoe',lower,[0,-.485,.046])
+    shoe=part(M,'shoe',lower,[0,-.485,.046])
+    stance(M,r,s,rear,upper,lower,shoe)
   from stud import tack
   tack(M,r,mats,head,tail)
  elif kind=='bovine':

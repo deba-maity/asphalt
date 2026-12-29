@@ -71,6 +71,12 @@ func dress(opt,who,hero):
    mat.set_shader_parameter("avian_stance",float(opt.get("stance",.0)))
   if setting!="night":
    mat.set_shader_parameter("pads",Vector4(float(opt.get("pad_x",.0)),float(opt.get("pad_z",.0)),float(opt.get("pad_rear",.0)),float(opt.get("pad_radius",.0))))
+   mat.set_shader_parameter("hooves",opt.has("hooves"))
+   if opt.has("hooves"):
+    for i in range(4):
+     var pos=opt.hooves[i]
+     mat.set_shader_parameter(["heel_a","heel_b","toe_a","toe_b"][i],Vector3(pos[0],0.,pos[1]))
+    continue
   if not rig or rig.find_bone("foot_l")==-1:
    for key in ["heel_a","heel_b","toe_a","toe_b"]:mat.set_shader_parameter(key,Vector3(20,20,20))
    continue

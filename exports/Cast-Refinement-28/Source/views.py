@@ -185,6 +185,25 @@ def shots(r):
   if name in ['SitaQueen','RamaKing']:
    king=name=='RamaKing'
    view.update(yaw=[-9 if king else 14,28 if king else -34,-9 if king else 11][i],dist=([2.274,3.462,5.473]if king else [1.872,3.224,5.268])[i],y=([.101,-.074,1.086]if king else [.079,-.141,1.013])[i],x=.0,room='gate')
+  if kind=='horse':
+   from ashva import STANCE,feet
+   lift=STANCE[r['gear']][0]
+   view.update(y=view['y']+lift*(.5 if i==2 else 1.),lamps=False,hally=.017 if view.get('room')=='gate' else .006,hooves=feet(r),blur=[1.157,.893,.964][i])
+   ivory=r['gear']=='Ivory'
+   dark=r['gear']=='Bronze'
+   view.update(continuous_light=True,lanterns=0)
+   if i==0:
+    view.update(turn=74. if dark else 43.,yaw=-31. if dark else 39. if ivory else 36.,time=2.3 if dark else 4.31 if ivory else .56)
+   if i==1:
+    view.update(yaw=54. if dark else -59. if ivory else -45.,turn=41.,time=4.18 if dark else 2.54 if ivory else .163,dist=4.726)
+   if i==2:
+    view.update(turn=31.,hallx=.0,hallz=.0,lift=.068,dist=6.833,center=.18,yaw=-49. if dark else 63. if ivory else 51.,time=3.751 if ivory else 1.93 if dark else 2.88)
+   if ivory:
+    view.update(exposure=.927,sunlight=.32,time=[4.31,2.54,4.68][i])
+    if i>0:view.update(room='gate',hally=.017,turn=63.)
+    if i==2:view.update(yaw=51.)
+   if dark:view.update(exposure=1.126,side=1.1,sunset=.577,sunlight=.463,pillars=31,room='court',hally=.006)
+   if dark and i==1:view.update(y=1.714,dist=4.894)
   if kind=='elephant':
    war=name=='WarElephant'
    view.update(hally=.01178,pad_x=.437*r['w'],pad_z=.913*r['w']**.5,pad_rear=-.955*r['w']**.5,pad_radius=.231*r['w']**.5)
