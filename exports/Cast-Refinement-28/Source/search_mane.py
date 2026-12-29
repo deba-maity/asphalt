@@ -180,8 +180,25 @@ def grow(M,r,frame,face,style,dye,mass):
                              [111.+19.*u+curl,-96.+height,-82.-102.*u],
                              [109.+15.*u+curl,-127.+height,-106.-95.*u]])
             c.lock(path*[d,1.,1.],[.117,.74,1.,1.11,.819,.747,.63,.019],1,24,j%4,5)
+    if r['name'] in ('Mainda','Dvivida'):
+        # Close the straight ends near the nape with softer crossing curls.
+        for d in (-1.,1.):
+            for j in range(42):
+                u = j/41.
+                h = rng.uniform(-21.,18.)
+                sweep = 17. if fierce else 2.
+                a = 11.*sin(17.*u)
+                path = np.array([[95.,71.,-18.-75.*u],
+                                 [104.+a,42.,-23.-79.*u],
+                                 [93.+a+15.*u,7.,-29.-82.*u],
+                                 [96.+a+28.*u,-29.,-49.-84.*u],
+                                 [111.+a+21.*u,-64.+h*.5,-59.-78.*u],
+                                 [109.+a+19.*u,-88.+h,-81.-72.*u],
+                                 [121.+a+8.*u,-107.+h-sweep,-99.-77.*u],
+                                 [117.+a+9.*u,-142.+h-sweep,-111.-83.*u]])
+                c.lock(path*[d,1.,1.],[1.,3.,4.14,4.37,3.73,2.28,.97,.037],2,23,j%4,6)
     beard(c,face,fierce,cropped)
-    if r['name'] in ('Nala','Nila'):
+    if r['name'] in ('Nala','Nila','Mainda','Dvivida'):
         stubble(c,face)
     down(c,face,646 if silver or fierce else 449)
     if silver:
@@ -190,6 +207,8 @@ def grow(M,r,frame,face,style,dye,mass):
     contour(M)
     if r['name'] in ('Sushena','Nala'):
         nod(M,len(M.j['nodes'])-1,.32 if silver else .417)
+    elif r['name'] in ('Mainda','Dvivida'):
+        nod(M,len(M.j['nodes'])-1,-.091 if cropped else .064)
 
 
 def stubble(c,face):

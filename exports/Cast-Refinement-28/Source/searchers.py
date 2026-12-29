@@ -149,7 +149,14 @@ def insignia(M,r,F,Q):
   for i in range(-1,2):
    g.wire(ivory,[at(.026*t,.12+i*.005+.003*t*t)for t in np.linspace(-1,1,19)],.00149)
   g.oval(red,at(.0,.118),[.0047,.008,.0047])
- if crest in ['sun','moon','north','fire','horn']:
+ if name in ('Mainda','Dvivida') and getattr(M,'expedition',False):
+  from ashvin import diadem
+  diadem(g,circ,[old,gold,light,gem,hide,lining],name=='Mainda')
+  for side in (-1.,1.):
+   points=[at(side*(.004+.009*v),.115+.021*v)for v in np.linspace(.0,1.,11)]
+   g.wire(red if crest=='sun' else ivory,points,np.linspace(.00142,.00231,11),8)
+  g.oval(ivory if crest=='sun' else red,at(.0,.12),[.0028,.0047,.00179])
+ elif crest in ['sun','moon','north','fire','horn']:
   for j in range(-11,12):
    t=.237*j
    g.oval(gold,circ(t,.511,.009),[.009,.013,.007],10,6)
@@ -224,6 +231,9 @@ def dress(M,r,Q):
  if crest in ['north','silver','moon']:
   light=M.material('Forge | nickel',tint('e0e0de'),.82,.23)
   gold=M.material('Forge | nickel',tint('bebfc5'),.76,.33)
+  if name=='Dvivida' and getattr(M,'expedition',False):
+   gem=M.material('Moonstone',tint('8bcade'),.26,.157)
+   mats=[old,gold,light,gem,hide,lining]
  def band(t,h,pad=0.):
   if name=='Jambavan':
    f=.5*(1.+h)

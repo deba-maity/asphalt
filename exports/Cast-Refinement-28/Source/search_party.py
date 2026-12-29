@@ -13,6 +13,8 @@ profiles = {
     'Sushena': (.881,.039,.217,.819,3.667),
     'Nala': (.793,.038,.196,1.035,4.019),
     'Nila': (.945,.041,.153,.756,3.862),
+    'Mainda': (.722,.037,.215,1.193,3.566),
+    'Dvivida': (.791,.038,.191,.861,4.034),
 }
 
 
@@ -22,6 +24,10 @@ def framing(r,i,view):
         return
     if r['name']=='Nila' and i==1:
         view.update(x=.117,dist=3.239,y=-.164)
+    if r['name']=='Dvivida' and i==1:
+        view.update(y=-.163,dist=3.183)
+    if r['name']=='Mainda' and i==1:
+        view.update(y=-.181,dist=3.336)
     if i==2:
         height = r['h']
         view.update(dist=round((5.411 if r['action']=='club' else 5.177)*height,3),
@@ -87,6 +93,13 @@ def portrait(r,p,x,y,z):
         p[:,1] += (5.06-.134*(u-36.))*brow+1.91*eye+.867*cheek-1.43*nose
         p[:,1] += .201*(y-91.)*eye+(.004*(u-18.)-.067*(y-27.))*mouth-3.91*jaw
         p[:,2] += -2.531*brow+2.41*eye+1.33*nose-9.41*mouth-3.3*cheek-4.29*jaw
+    elif r['name'] in ('Mainda','Dvivida'):
+        day = r['name']=='Mainda'
+        p[:,0] -= flank*((3.4 if day else 2.1)*jaw+4.67*mouth+3.49*nose+1.4*cheek)
+        p[:,1] += (5.79-.157*(u-31.))*brow+1.78*eye+1.08*cheek
+        p[:,1] += (.117 if day else .073)*(y-91.)*eye
+        p[:,1] += ((-.152 if day else -.113)*(u-19.)-.22*(y-28.))*mouth-2.91*jaw
+        p[:,2] += -2.77*brow+2.09*eye+2.34*nose-11.94*mouth-2.97*cheek-5.7*jaw
     return p
 
 
@@ -140,6 +153,13 @@ def bearing(rig,r,t):
         pitch = 1.7-7.1*lift+.83*sway
         turn = -7.9+12.3*lift-5.4*sway
         lean = .44+1.3*sway
+    elif name in ('Mainda','Dvivida'):
+        from ashvin import bearing as twins
+        from pavana import elbow_folds
+        from vanara_radius import follow
+        pitch,turn,lean = twins(rig,name,lift,sway)
+        elbow_folds(rig)
+        follow(rig)
     rig.orient('Head',mul(euler(pitch,turn,lean),rig.rest['Head'][1]))
 
 
@@ -149,12 +169,12 @@ def performance(M,r):
     face = M.nameid(name+' expression mesh')
     mesh = M.j['meshes'][M.j['nodes'][face]['mesh']]
     keys = mesh['extras']['targetNames']
-    if name in ('Sushena','Nala','Nila'):
+    if name in ('Sushena','Nala','Nila','Mainda','Dvivida'):
         iris = mesh['primitives'][1]
         attrs = iris['attributes']
         uv = M.arr(attrs['TEXCOORD_0'])
         x = M.arr(attrs['POSITION'])[:,0]
-        if name in ('Nala','Nila'):
+        if name in ('Nala','Nila','Mainda','Dvivida'):
             uv = .5+(uv-.5)*[.924,.944]
         uv[:,0] += .013*np.sign(x)
         uv[:,1] -= .023
@@ -211,6 +231,21 @@ def performance(M,r):
             key('Squint',(.074+.045*hold)*(1.-blink))
             key('LookUp',.096*lead)
             gaze = -.126+.371*lead-.056*hold
+        elif name=='Mainda':
+            key('Steady',.113+.239*lead)
+            key('Welcome',.214+.193*hold)
+            key('Concern',.117*(1.-lead))
+            key('Squint',(.154+.079*hold)*(1.-blink))
+            key('Notice',.023+.078*lead)
+            key('LookUp',.077*lead)
+            gaze = -.046+.135*lead
+        elif name=='Dvivida':
+            key('Steady',.271+.112*lead)
+            key('Concern',.087+.149*lead)
+            key('Focus',.123+.093*hold)
+            key('Squint',(.108+.019*hold)*(1.-blink))
+            key('Notice',.093+.067*lead)
+            gaze = .117-.309*lead
         key('LookLeft',gaze)
         key('LookRight',-gaze)
         out[-1] = out[0]

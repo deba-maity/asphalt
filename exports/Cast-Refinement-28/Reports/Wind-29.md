@@ -74,3 +74,11 @@ I checked both stages of the design with profile, blink, hand and reverse views.
 My three ratings for Nala are **9.0, 9.3 and 9.1**. His eyes can still feel fixed when he looks up from the chart. His knot has a stiff upper silhouette. My ratings for Nila are **9.1, 9.2 and 9.0**. The fingers need more variation around the coil. Some hair locks end abruptly, and the centre fold of his garment needs softer shading.
 
 I checked all nine fresh review frames at 1920 by 1080. All three models passed Khronos validation with zero errors and zero warnings.
+
+## Mainda and Dvivida
+
+Mainda pledges with his hand on his chest while Dvivida turns with an offered palm. Their shared proportions, temple bands and cheek fur echo each other. Mainda wears a ray crown over rose silk. Dvivida has a silver crescent, a blue stone and an indigo shoulder cloth. I moved their arm bands to the part of the upper arm that stays round throughout the gesture. The action and full views now allow space for their hands and feet at the same times and yaws.
+
+I checked six Godot views at 1920 by 1080, each blink, the profile, the rear hair, elbow folds and fingers. At 2.9 seconds the nearest points on Mainda's palm, thumb and four fingers were within 0.7 mm of the chest surface. I used the actual posed triangles and the depth along the chest's forward axis. At 2.517 seconds their shoulder and waist spans measured 631.6 and 344.0 mm for Mainda and 628.3 and 346.7 mm for Dvivida. Their maximum wrist angles over 17 samples were 25.9 and 4.4 degrees respectively. All four soles stayed within 0.5 mm of the floor over 15 samples. Both GLBs passed Khronos validation with zero errors and warnings.
+
+My ratings are **9.1, 9.2 and 9.0** for Mainda and **9.1, 9.1 and 9.0** for Dvivida. The lowered hands still look a little stiff. The hair ends in regular clumps, especially at the edge of the beard. The sash could lie softer against the ribs.
