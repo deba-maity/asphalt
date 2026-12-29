@@ -2,7 +2,7 @@
 from coif import *
 # texture and topology, beard length (mm), beard width, hair line, crest height, split, front fall
 plans={
- 'Ascetic':('janaka',92,.886,'braid',201,1,6),
+ 'Ascetic':('janaka',92,.886,'swept',246,1,6),
  'HanumanAscetic':('ketu',51,1.034,'mane',218,0,6),
  'Vishvamitra':('vishvamitra',132,1.02,'high',280,0,15),
  'Gautama':('janaka',91,.91,'swept',214,1,6),
@@ -153,9 +153,12 @@ def teacher(M,h,r,head):
   reach=38 if style=='braid' else (72 if style=='coils' else 54)
   mid=(y+175)*.5
   depth=(y-161)*.52
+  from jata import tie,wisps
+  tie(c,ash,r,style,top,mid,back,reach,depth,seed,bronze)
+  wisps(c,r,style,base)
   ash.oval(c.mats[0],[0,mid*.001,back*.001],[.00087*reach,.00081*depth,.00087*reach],30,18)
-  for f in range(11):
-   az=f*pi/11.
+  for f in range(14):
+   az=(f+.12)*pi/14.
    curve=[]
    for t in np.linspace(-1.68,1.68,13):
     u=az+.336*sin(t)

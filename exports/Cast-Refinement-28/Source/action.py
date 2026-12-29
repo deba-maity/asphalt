@@ -82,7 +82,7 @@ class Skeleton:
     axis=norm(rotate(rest,self.original_lengths['lowerarm_'+a[-1]]))
     lateral=rotation(axis,rotate(delta,axis))
     target=blend(lateral,delta,.082)
-    self.rot[a]=mul(blend(euler(),target,.735),rest)
+    self.rot[a]=mul(blend(euler(),target,getattr(self.M,'cap_swing',.735)),rest)
    if a.startswith('Bend_') and a[5:] in self.orig:
     self.rot[a]=blend(self.orig[a[5:]],self.rot[a[5:]],.773 if 'upperarm' in a else .53)
  def point(self,name,local):

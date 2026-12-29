@@ -119,6 +119,8 @@ def human(r):
  if r['name'] in CHARACTERS:
   from archers import fit as fit_archer
   fit_archer(M,r)
+ from ashrama import prepare as prepare_teacher,WRAPS
+ prepare_teacher(M,r)
  from raj import palace
  palace(M,frame,r)
  from devata import divine
@@ -133,7 +135,7 @@ def human(r):
  if r['kind']=='person' and r['sex']=='M':
   from inseam import trousers
   trousers(M)
- if r['name'] in PRINCES or r['name'] in CHARACTERS:
+ if r['name'] in PRINCES or r['name'] in CHARACTERS or r['name'] in WRAPS:
   from Principals.contact_light import shade
   shade(M)
  role='RestSita' if r['sex']=='F' else ('RestVishvamitra' if base=='vishvamitra' else 'RestJanaka' if r['face'] in ('janaka','dasharatha','ravana') else 'RestLakshmana' if r['face']=='lakshmana' else 'RestRama')
@@ -150,7 +152,7 @@ def human(r):
    from Principals.anjali import press
    press(M,(2.6,1.3,0.,3.9),heel=.651)
   release(M,[0.,1.4,2.6,3.6])
- elif r['name']=='Kumbhakarna' or hasattr(M,'bow_style'):
+ elif r['name']=='Kumbhakarna' or hasattr(M,'bow_style') or r['name'] in WRAPS:
   perform(M,r,role,53)
   release(M,[0.,1.4,2.6,3.6])
  else:

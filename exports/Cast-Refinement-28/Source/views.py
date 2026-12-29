@@ -25,6 +25,17 @@ def shots(r):
     view.update(x=[.013,-.078,-.043][i])
     if i==2:view.update(dist=5.44,y=1.021)
    if name in ('WeddingPriest','Bharadvaja'):view.update(room='night',turn=16,hallx=0.,hallz=0.)
+   if name=='Vishvamitra' and i==0:view.update(dist=1.928,y=.081,yaw=18)
+   if name=='Gautama' and i==1:view.update(yaw=21.,x=-.011)
+   if name in ('Valmiki','Vasishtha','Sutikshna','Agastya','WaterPriest','Bharadvaja','WeddingPriest','Father'):
+    if i==0:view.update(dist=1.88 if name!='Valmiki' else 2.055,y=.105 if name=='Valmiki' else .068)
+    if i==1:view.update(dist=3.114 if name!='Father' else 2.684,y=-.121 if name!='Father' else -.064)
+    if i==2:view.update(dist=5.178,y=.941)
+   if name=='Visitor' and i==1:view.update(yaw=18,x=-.024,y=-.132,dist=3.31)
+   if name=='Visitor' and i==2:view.update(yaw=24,x=-.072)
+   if name=='Parashurama':view.update(lift=[-.065,-.098,-.063][i],dist=[1.861,3.618,5.36][i])
+  if name in ('Ascetic','HanumanAscetic'):
+   view.update(y=[.094,-.181,.997][i],dist=[1.783,3.531,5.124][i],x=[.009,-.053,-.052][i],yaw=[-12,17,12][i],time=[1.858,2.61,4.59][i])
   if name=='Kumbhakarna':
    view.update(time=[1.97,2.131,4.651][i],lift=[-.248,-.231,-.146][i],yaw=[-7.,-9.7,16.][i],y=[.069,-.007,1.048][i],x=[.015,-.034,-.026][i],dist=[1.805,4.82,5.412][i],tilt=[1.36,1.69,.85][i],turn=[38,31,61][i],pillars=[-6,16,-6][i],blur=[1.45,1.23,1.1][i])
   if name=='Indrajit':

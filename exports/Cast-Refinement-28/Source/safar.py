@@ -159,7 +159,7 @@ def coiffure(M,r,F):
  c.finish(F)
 def working_clothes(M,r,F):
  who=r['name']
- if who not in looks or who=='BharataRegent':return
+ if who not in looks or who in ('BharataRegent','Ascetic','HanumanAscetic'):return
  if who in ('Guest02','Prince'):
   from silks import silk as hunting_sash
   hunting_sash(M,r)

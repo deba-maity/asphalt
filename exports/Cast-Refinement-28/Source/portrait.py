@@ -151,8 +151,12 @@ def add_head(model,frame,spec,base):
  weights[:,names.index("Breath")]=np.array([.045+.04*sin(t*2*pi/5.2) for t in frames])
  from armour import KIT
  from archers import CHARACTERS,sight
+ from ashrama import WRAPS
  if spec['name'] in CHARACTERS:
   frames,weights=sight(spec,names,w)
+ elif spec['name'] in WRAPS:
+  from ashrama import regard
+  frames,weights=regard(spec,names,w)
  elif spec['name'] in KIT:
   from sentry import regard
   frames,weights=regard(spec,names,w)

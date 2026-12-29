@@ -45,7 +45,7 @@ def fit_costume(M,r,frame):
  from raj import court
  if who not in court and key in ('Heir','Vow','Younger','Kekaya','Nurse','Potter','Daughter','Chieftain','Oarsman','Cowherd','Hunter','Novice','Father','Gandharva','Forager','Flood','Keeper','KoshalaSilk'):
   from safar import looks
-  if r['sex']!='F' and who not in looks:fit_piece(M,LOCK,key)
+  if r['sex']!='F' and who not in looks and who!='Father':fit_piece(M,LOCK,key)
  if key in ('Ascetic','Reed','Potter','Rower','KoshalaSilk','Forager','Nurse','Oarsman','Flood'):
   accessory={'Potter':'Kiln','KoshalaSilk':'Lamp','Forager':'Reed','Nurse':'Reed','Oarsman':'Rower','Flood':'Rower'}.get(key,key)
   if r["body"]!='videha-v2':

@@ -48,6 +48,14 @@ def armament(M,r,key):
   low=-1.164
  elif key=='Staff':
   low=-1.183 if r['name'] not in ('Visitor','Gautama','Vishvamitra') else -1.193
+ if hasattr(M,'walking_stick'):
+  from ashrama import SHOE
+  low=-M.walking_stick[2]
+  g.oval(bronze,[0,low,0],SHOE,24,14)
+  if key=='Staff':
+   from danda import PATTERN
+   hue,top,_,_=PATTERN[r['name']]
+   wood=M.material('Oiled hardwood',tint(hue),.075,.518)
  if r['name']=='Jambavan':
   wood=M.material('Ironwood staff',tint('421f15'),.054,.514)
   pale=M.material('Sandalwood knot',tint('995026'),.118,.509)
@@ -126,6 +134,9 @@ def armament(M,r,key):
     g.wire(hide if j%2 else bronze,[[xx+.0015*cos(44*t+j),-.877+t*.26,.0141*face*np.sqrt(max(.0,1.-(xx/.089)**2-t*t))]for t in np.linspace(-tmax+.019,tmax-.019,35)],.0016 if j%2 else .00086,5)
   for y in (-.658,-.622,-.583):ring(y,.021,.004)
   g.oval(wood,[0,top,0],[.054,.02,.019])
+ elif key=='Staff' and hasattr(M,'walking_stick'):
+  from danda import finial
+  finial(M,g,r,wood,low,mats)
  elif key=='Staff' and r['name']!='Jambavan':
   from armour import arc
   end=r['name'] in ('Vishvamitra','Atri','Trijata')
@@ -175,6 +186,9 @@ def perform(M,r,role,sample_count=17):
  from offering import BEARERS
  if r['name'] in BEARERS:
   from offering import carry
+ from samagri import GOODS as ritual
+ if r['name'] in ritual:
+  from samagri import carry
  if goods=='Bansuri':
   from bansuri import equipment,carry
  from court_sari import FLOWERS
@@ -282,6 +296,12 @@ def perform(M,r,role,sample_count=17):
    from pilgrimage import story
    story(rig,r,key,t)
   if goods:carry(rig,r,goods,frame,t)
+  if hasattr(M,'walking_stick'):
+   from ashrama import shaft_pose
+   shaft_pose(rig,r,t)
+  elif r['name'] in ritual or r['name']=='Father':
+   for leg,lift in [('l',.00119),('r',.00137)]:
+    rig.shift('calf_'+leg,[0.,lift,0.])
   if aiming:
    flight.append(draw(rig,r,t))
    plates(rig,t)

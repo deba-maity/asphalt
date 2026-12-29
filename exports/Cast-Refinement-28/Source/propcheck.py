@@ -127,7 +127,7 @@ class Probe:
         hand = 'hand_l' if bow else 'hand_r'
         b = self.body
         orient = transform[b.names.index(hand),:,:3]
-        sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance','Royal sceptre','Grip Colossus') if key in self.props),None)
+        sword = next((self.props[key] for key in ('The watch','Grip Sword','Grip Shield','Grip Lance','Royal sceptre','Grip Colossus','Grip Staff','Grip Axe') if key in self.props),None)
         center = [.073,-.0365,-.005] if bow else sword['translation']
         x,y,z = (1000*((p-joints[hand])@orient-center)).T
         distance = np.hypot(x-.103*z if bow else x,y)
@@ -151,6 +151,16 @@ class Probe:
             drift = (centre-expected)*self.props['KnightRig']['scale']
             result['lance_slide'] = 1000*np.hypot(drift[0],drift[2])
             result['lance_floor'] = 1000*drift[1]
+        if sword and sword['name'] in ('Grip Staff','Grip Axe'):
+            from ashrama import STAFF,SHOE
+            if self.name in STAFF:
+                gx,gz,h,*_=STAFF[self.name]
+                toe = rotate(np.asarray(sword['rotation']),[0.,-h,0.])
+                centre = joints[hand]+orient@(center+toe)
+                goal = np.array([gx,self.origin_y+.078+SHOE,gz])
+                d = 1000*(centre-goal)*self.props['KnightRig']['scale']
+                result['ferrule_slide'] = np.hypot(d[0],d[2])
+                result['ferrule_floor'] = d[1]
         if not bow:
             return
         # Evaluate the actual three wire rings after the draw morph.
@@ -255,7 +265,7 @@ class Probe:
             mask = self.feet & (self.vertices[:,0]*(1 if side=='l' else -1)>0.)
             low = p[mask,1].min()
             result['sole_'+side] = 1000*((low-self.origin_y)*self.scale_y+self.origin_y)
-        if hasattr(self,'cord') or 'The watch' in self.props or 'Grip Sword' in self.props or self.name in ('GroveGuard','Lankini','Ravana','Kumbhakarna'):
+        if hasattr(self,'cord') or any(key in self.props for key in ('The watch','Grip Sword','Grip Staff','Grip Axe')) or self.name in ('GroveGuard','Lankini','Ravana','Kumbhakarna'):
             self.grip(p,t,result,transform,joints)
         if self.name in ('Sita','SitaForest','SitaQueen'):
             self.offering(p,t,result)
@@ -266,6 +276,12 @@ class Probe:
         from offering import BEARERS
         if self.name in BEARERS:
             self.basket(p,result,transform,joints)
+        from samagri import GOODS, distance
+        if self.name in GOODS:
+            key = GOODS[self.name]
+            q = 1000.*self.mounted(p,'Held '+key,transform,joints)
+            for (digit,side),ids in self.digits.items():
+                result[side+'_'+digit+'_dish_gap'] = distance(q[ids],key).min()
         if self.parcel_key:
             self.wrapped(p,result,transform,joints)
         if hasattr(self,'resting'):

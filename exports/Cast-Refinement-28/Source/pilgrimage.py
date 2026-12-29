@@ -56,8 +56,11 @@ def story(rig,r,key,t):
   grip(rig,side,curl)
   for k,key in enumerate(['index','middle','ring','pinky']):rig.turn(key+'_01_'+side,euler(k*3.,sign*(3.-2.*k),.0))
  if name=='Father':
-  hand('l',[.079,1.251+.023*h,.388],[.397,1.084,.104],.233,72.)
-  hand('r',[-.132,1.28+.04*h,.343],[-.416,1.097,.067],.163,46.)
+  from ashrama import free_hand
+  free_hand(rig,[.146-.057*h,1.191+.097*h,.384+.057*h],[.334,1.057,.136],
+            [-.54,.76,-.467],.169+.154*h,.024)
+  free_hand(rig,[-.152+.042*h,1.208+.104*h,.351+.024*h],[-.418,1.047,.119],
+            [.48,.61,-.81],.187+.122*h,.026,'r')
  elif name=='Guest05':
   hand('r',[-.159,1.261+.071*h,.276],[-.384,1.056,.037],.184,-58.)
  elif name=='Vishvamitra':
@@ -71,45 +74,48 @@ def story(rig,r,key,t):
 def robes(M,r):
  name=r['name']
  if name not in plans:return
+
+ from ashrama import WRAPS
+ from silks import silk
+ silk(M,r,WRAPS[name])
+ if name!='Visitor':return
  from vesture import skin
- from armour import arc
+ from locks import sample
  from wares import box
  from couture import open_sheet
  g=Metalwork(M)
- shawl=M.material('Sage | muslin',tint(r['sash']),.013,.73)
- seam=M.material('Handwoven cotton',tint('c68449' if r['grey']<.89 else 'bb8653'),.034,.702)
- shade=M.material('Fold shadow',tint(r['sash'])*.69,.0,.775)
- seed=M.material('Sage | rudraksha',tint('8b4525'),.096,.527)
- old=M.material('Antique gold',tint('bc8049'),.534,.394)
- if name in ('Valmiki','Vasishtha','Visitor','Gautama','Bharadvaja','Sharabhanga'):
-  # Broad cloth hanging from one shoulder. A closer fall at the neck clears the beard.
-  sign=1. if name not in ('Visitor','Father','Valmiki') else -1.
-  def P(u,v):
-   x=sign*(.146+.056*u+.078*v+.016*sin(9.*u+v))
-   z=-.056-.141*u-.134*sin(u*2.39)+.014*cos(11.*v+u*4.)+.013*sin(v*5-u*4.)
-   return np.array([x,1.539-.819*u-.034*v-.054*v*v*u,z])
-  open_sheet(g,shawl,[[P(u,v)for v in np.linspace(-1,1,25)]for u in np.linspace(0,1,29)])
-  for v in [-1,-.9,.9,1]:
-   g.wire(seam if abs(v)>.95 else shade,[P(u,v)for u in np.linspace(0,1,33)],.00284,7)
-  for v in np.linspace(-1.,1.,23):
-   p=P(1.,v)
-   g.wire(seam,[p,p+[0,-.023,.0],p+[.005,-.061+.008*sin(13*v),.004]],[.002,.002,.00071],5)
- def waist(t,k):
-  return [(.183-.001*k)*sin(t),1.013+.009*k+.024*sin(t+.31*k),.015+(.159-.003*k)*cos(t)]
- for j in range(3):
-  g.wire(seam if j==1 else shade,[waist(t,j)for t in np.linspace(-pi,pi+.041,63)],.0054)
- if name in ('Parashurama','Visitor','Gautama','Atri','Guest06','Vishvamitra'):
-  for k,t in enumerate(np.linspace(-1.62,1.62,54)):
-   g.oval(old if k%7==0 else seed,waist(t,2),.0072,8,6)
- if name=='Visitor':
-  # A faded canvas pouch with stitched flap, a brass closure and a shoulder strap.
-  leather=M.material('Suede',tint('603520'),.018,.67)
-  c=np.array([-.201,1.01,.137])
-  box(g,leather,c,[.187,.181,.094],.022)
-  for ext in [-1.,1.]:
-   a=c+[ext*.068,.041,.031]
-   g.wire(seam,[a,a+[.0,-.111,.018]],[.011,.009])
-   arc(g,leather,[a,[-.178+ext*.068,1.247,.175],[-.14+ext*.028,1.422,.147],[-.136,1.542,.081],[-.139,1.516,-.136]], [.011,.009,.013,.015])
-  box(g,shade,c+[0,.047,.047],[.18,.086,.014],.006)
-  g.oval(old,c+[0.,.021,.063],[.016,.016,.004])
- skin(M,g,'Ascetic cloth')
+ leather=M.material('Sage | ochre hide',tint('653925'),.018,.67)
+ thread=M.material('Sage | flax stitch',tint('bf8046'),.05,.76)
+ flap=M.material('Sage | worn suede',tint('8d4825'),.014,.69)
+ brass=M.material('Sage | binding',tint('b77e41'),.61,.41)
+ c=np.array([-.218,.925,.166])
+ box(g,leather,c,[.184,.158,.082],.029,.007)
+ # A continuous strap, two keeper loops and a flap turned over the seam.
+ path=np.array([c+[-.084,.038,-.01],[-.237,1.144,.172],[-.181,1.352,.168],
+    [-.145,1.484,.127],[-.139,1.558,.051],[-.138,1.567,-.013],
+    [-.138,1.521,-.096],[-.196,1.374,-.138],[-.217,1.139,-.143],
+    [-.22,.993,-.106],[-.231,.952,.006],[-.221,.946,.103],c+[.079,.036,-.007]])
+ curve=sample(path,np.linspace(0.,1.,101))
+ rim=norm(np.cross(np.gradient(curve,axis=0),[1.,0.,0.]))
+ side=norm(np.cross(rim,np.gradient(curve,axis=0)))
+ strip=curve[:,None,:]+side[:,None,:]*np.linspace(-.013,.013,9)[None,:,None]
+ open_sheet(g,leather,strip)
+ for j in (1,-2):
+  g.wire(thread,strip[:,j],.00127,6)
+ for sign in (-1.,1.):
+  loop=c+[sign*.083,.038,-.008]
+  g.wire(brass,[loop+[.017*cos(t),.019*sin(t),0.] for t in np.linspace(0.,2.*pi,21)],.00325)
+ def tongue(u,v):
+  return c+[.083*u*(1.-.131*v*v),.074-(.093-.036*u*u)*v+.003*sin(4.*u),.048+.006*sin(pi*v)-.013*u*u]
+ panel=np.array([[tongue(u,v)for u in np.linspace(-1.,1.,41)]for v in np.linspace(0.,1.,15)])
+ open_sheet(g,flap,panel)
+ g.wire(leather,panel[-1],.0033)
+ for j in range(0,40,2):
+  g.wire(thread,panel[-2,j:j+2]+[.0,.0,.0014],.00131,6)
+ buckle=c+[0.,.013,.057]
+ g.oval(brass,buckle,[.016,.016,.004],24,14)
+ for j in range(9):
+  t=j*2*pi/9.
+  g.oval(leather,buckle+[.011*sin(t),.011*cos(t),.004],.00236)
+ g.oval(brass,buckle+[0,0,.005],.005)
+ skin(M,g,'Pilgrim satchel')

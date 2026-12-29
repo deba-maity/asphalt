@@ -68,7 +68,7 @@ def sculpt(M,q,ref,indices,weights,tri,power):
  weights/=np.maximum(1.e-9,weights.sum(1,keepdims=True))
  return Q,ids,weights
 
-def olecranon(M,pr):
+def olecranon(M,pr,compact=False):
  def ramp(x,lo,hi):
   s=np.clip((x-lo)/(hi-lo),0.,1.)
   return s*s*(3.-2.*s)
@@ -90,8 +90,9 @@ def olecranon(M,pr):
   unit=np.linalg.inv(bind[position].reshape(4,4).T)
   pivot=sign*unit[0,3]
   pad=u[edge]-pivot
-  f=ramp(pad,-.097,.032)
-  top=ramp(pad,-.026,.082)
+  # A lighter bare arm has less padding to hide the elbow's early bend.
+  f=ramp(pad,-.067,.021) if compact else ramp(pad,-.097,.032)
+  top=ramp(pad,-.021,.073) if compact else ramp(pad,-.026,.082)
   mid=(1.-f)*top+f*(1.-top)
   A=1.-ramp(abs(pad),.09,.119)
   v=np.stack([(1.-f)*(1.-top),mid,f*top],1)

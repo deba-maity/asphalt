@@ -9,20 +9,28 @@ CUT={
  'Bharata':(-1,0,.692,.063),'Shatrughna':(1,0,.571,.048),'BharataRegent':(-1,0,.662,.059),
  'Tumburu':(-1,0,.671,.082),'Mainaka':(-1,2,.697,.069),'Ocean':(1,1,.873,.073),
  'Matali':(-1,0,.586,.053),'Indra':(1,2,.782,.069),'Brahma':(-1,1,.981,.067),'Agni':(1,2,.641,.057)}
-def silk(M,r):
+def silk(M,r,wrap=None):
  name=r['name']
- if name not in CUT:return
- side,other,fall,half=CUT[name]
+ if name not in CUT and wrap is None:return
+ side,other,fall,half=CUT[name] if wrap is None else wrap[:4]
  hide_part(M,{'MalaThread','Rudraksha','CourtSilk','HouseholdMantle','RoadIndigo'})
  mats=colours(M,r['gem'],r['skirt'])
  old,gold,light,stone,band,lining=mats
- hunter=name in ('Prince','Guest02')
- if hunter:accent,mark=('1f5b44','sun') if name=='Prince' else ('27445b','leaf')
+ sage=wrap is not None
+ hunter=name in ('Prince','Guest02') or sage
+ if sage:accent,mark=r['skirt'],'sun'
+ elif hunter:accent,mark=('1f5b44','sun') if name=='Prince' else ('27445b','leaf')
  else:style,height,metal,accent,mark,hairstyle,locks,chin=court[name]
  pearl=M.material('Pearl white',tint('f5e7c5'),.21,.316)
  cord=M.material('Embroidered cord',tint('9e5724'),.562,.433)
  under=M.material('Forge | silk',tint(accent),.21,.553)
- plain=name=='BharataRegent'
+ plain=name=='BharataRegent' or sage
+ if sage:
+  cord=M.material('Sage | woven border',tint(wrap[4]),.094,.617)
+  under=M.material('Sage | dyed linen',tint(r['sash'])*.713,.024,.773)
+  seed=M.material('Sage | prayer wood',tint('72351f'),.084,.463)
+  grain=M.material('Sage | worn seeds',tint('944520'),.111,.476)
+  brass=M.material('Sage | copper spacers',tint('ce8442'),.48,.342)
  from court_fit import PRINCES
  tailored=name in PRINCES or hunter
  if tailored:
@@ -95,6 +103,27 @@ def silk(M,r):
     p[1]+=.016*u
    return p
   arr=np.array([[layout(i,y)for y in np.linspace(0,1,span)] for i in range(steps)])
+  if sage:
+   # Draw the loose panel inward at the upper arm. Let the side of the
+   # shoulder rotate under its edge as the hand rises in blessing.
+   from Principals.proportions import ramp
+   for i,row in enumerate(arr[11:],11):
+    for j,p in enumerate(row):
+     u=j/(span-1)
+     if panel:
+      p[0]-=sign*.043*ramp(p[1],1.04,1.343)
+      p[2]+=.018*ramp(abs(p[0]),.076,.17)*ramp(p[1],1.314,1.431)*ramp(i,25,36)
+     if i>32 and p[2]>.03:
+      face=body.forward(p[0],p[1])
+      lift=ramp(p[1],1.041,1.097)*ramp(p[2],.03,.07)
+      relief=.0053*cos(23.56*u+3.5*U[i])+.0019*sin(38.*u-4.12*U[i])
+      p[2]+=max(.0,face+.019+.007*panel+relief-p[2])*lift
+      if name=='Father':
+       p[2]+=.045*ramp(p[1],1.031,1.086)*(1.-ramp(p[1],1.192,1.309))
+      if panel:
+       p[2]+=max(0.,.208+relief-p[2])*ramp(p[1],.997,1.092)*(1.-ramp(p[1],1.175,1.262))
+     if not panel and i>43 and p[1]<1.119:
+      p[0]*=1.-.07*(1.-ramp(p[1],1.066,1.119))
   if tailored:
    if hefty:
     # The tightened waistband sits on a different curve from the abdomen.
@@ -128,9 +157,30 @@ def silk(M,r):
     for v in row:
      level=body.shoulder(v[0],v[2])
      v[1]=max(v[1],level+(.012 if hefty else .0064))
+   if sage:
+    # Spread the turn around the acromion. Support the hem from the
+    # neighbouring warp threads so the corner will not stand upright.
+    for _ in range(10):
+     cross=arr[19:48]
+     cross[:,1:-1]=.58*cross[:,1:-1]+.21*(cross[:,:-2]+cross[:,2:])
+     cross[:,0]=.74*cross[:,0]+.26*cross[:,1]
+     cross[:,-1]=.74*cross[:,-1]+.26*cross[:,-2]
+     arr[19:48]=.58*arr[19:48]+.21*(arr[18:47]+arr[20:49])
   for _ in range(4):
    arr[1:-1]=.5*arr[1:-1]+.25*(arr[:-2]+arr[2:])
    arr[:,1:-1]=.7*arr[:,1:-1]+.15*(arr[:,:-2]+arr[:,2:])
+  if sage:
+   # Project *after* smoothing. Averaging around the convex cap takes
+   # the middle of the linen down through the shoulder on thin actors.
+   reach=arr[18:49]
+   x,y,z=reach.transpose(2,0,1)
+   level=np.array([[body.shoulder(p[0],p[2])for p in row] for row in reach])
+   support=np.maximum(0.,np.minimum(.034,level+.0097-y))
+   support*=ramp(y,1.413,1.473)*ramp(abs(x),.056,.087)
+   for _ in range(7):
+    pad=np.pad(support,1,mode='edge')
+    support=np.maximum(support,.264*(pad[:-2,1:-1]+pad[2:,1:-1])+.223*(pad[1:-1,:-2]+pad[1:-1,2:]))
+   reach[:,:,1]+=support
   layers.append(arr.reshape(-1,3))
   def point(i,y):return arr[i,int(round((span-1)*y))]
   open_sheet(cloth,material,arr)
@@ -167,10 +217,11 @@ def silk(M,r):
    g.wire(old,[point(x,v)for v in np.linspace(0.,1.,45)],.0039)
  # Open neck garlands with drop pearls, a centred pectoral and wide sash.
  garment=np.vstack(layers)
- for j in range(2 if plain or hunter else 3):
+ for j in range(len(wrap[5]) if sage else 2 if plain or hunter else 3):
   if name=='Janaka' and j==0:continue
   down=[.121,.163,.229][j]
-  if hunter:down=[.112,.196][j] if name=='Prince' else [.147,.228][j]
+  if sage:down=wrap[5][j]
+  elif hunter:down=[.112,.196][j] if name=='Prince' else [.147,.228][j]
   if name in ['Suparshva','Brahma','Ocean']:down+=.081
   if name=='Shatrughna':down*=.926
   def necklace(t):
@@ -198,6 +249,14 @@ def silk(M,r):
    pt=necklace(t)
    rad=.005+.0011*cos(t)**2
    m1=cord if plain else pearl if j==1 else gold
+   if sage:
+    m1=seed if i%3 else grain
+    if (i-half_count)%9==0:m1=brass
+    if i==half_count:
+     g.oval(seed,pt+[0,-.013,.003],[.0091,.0109,.0091],11,8)
+     g.oval(brass,pt+[0,-.023,.003],[.0043,.003,.0043],9,6)
+    elif m1!=brass:
+     g.oval(grain if m1==seed else seed,pt+[0.,.0008,.0051],.00178,6,5)
    g.oval(m1,pt,rad,8,5)
    decoration=((i-half_count)%4==0 and pt[2]>.06) if tailored else i%4==1
    if decoration and j!=1 and not plain:
@@ -226,6 +285,12 @@ def silk(M,r):
    # trousers. Match the two lips of the band to those separate sections.
    b=.195+.007*cos(2*pi*u)+d
    d1=.127+.008*cos(2*pi*u)+.003*u+d
+   if sage:
+    b+=.003*other-.008-.012*u
+    if name in ('Bharadvaja','Agastya','Vasishtha'):b+=.009*(1.-u)
+    d1+=.009*u+.003*other
+    if name=='Father':d1+=.012*u
+    b+=.0023*sin(2.*pi*u+2.*t)
    return np.array([b*sin(t),.959+.107*u-.006*cos(t),.028+d1*cos(t)])
   return np.array([((.191+.003*other+d)*k*frac)*sin(t),.966+.096*u-.012*cos(t),.034+(taper+.006*other+d)*cos(t)*k])
  ts=np.arange(64)*pi/32
@@ -239,7 +304,15 @@ def silk(M,r):
   g.grid(under,surface,norm(np.cross(np.roll(surface,-1,axis=1)-surface,np.gradient(surface,axis=0))))
  for u in (.017,.083,.193,.749,.927,.99):
   g.wire(cord if plain else gold,[waist(t,u)for t in np.linspace(-pi,pi,73)],.0029)
- if not plain:
+ if sage:
+  for j in [0,1]:
+   g.wire(seed if j==0 else cord,[waist(t,.316+.15*j+.082*sin(2*t+j))for t in np.linspace(-pi,pi,105)],.0041)
+  a=.638*side
+  for j in [-1.,1.]:
+   p=waist(a,.351)+[j*.004,0,.008]
+   arc(g,under,[p,p+[.009*j,-.016,.021],p+[.029*j,-.057,.028],p+[.025*j,-.119+.022*j,.037]],[.008,.006,.006,.004],8,18)
+   g.oval(brass,p+[.025*j,-.118+.022*j,.037],.006,9,6)
+ elif not plain:
   for t in np.linspace(-1.51,1.51,23):
    p=waist(t,.5)
    g.oval(old,p,[.011,.017,.01],10,6)

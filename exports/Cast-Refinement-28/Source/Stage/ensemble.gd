@@ -4,7 +4,9 @@ const Atlas=preload("res://mithila/space/assets.gd")
 const FITTED_SKIN=[
  "Bharata","Shatrughna","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva",
  "Indrajit","Atikaya","Jambumali","EarlierPrince","RivalPrince","Guest02","Prince",
- "Durjaya","Sarpasya","RakshasaArcher","Attendant03"]
+ "Durjaya","Sarpasya","RakshasaArcher","Attendant03",
+ "Vishvamitra","Gautama","Atri","Sharabhanga","Guest06","Visitor","Ascetic","HanumanAscetic","Parashurama",
+ "WeddingPriest","WaterPriest","Valmiki","Vasishtha","Bharadvaja","Agastya","Sutikshna","Father"]
 var lamp:OmniLight3D
 var neck_skin:ShaderMaterial
 var portrait:ShaderMaterial
@@ -212,6 +214,14 @@ func install(title,bytes):
      stone.set_shader_parameter("tint",mat.albedo_color)
      stone.set_shader_parameter("jewel",["Lac ruby","River jade","Moon pearl","Sacred seed","Cabochons"].find(label))
      item.set_surface_override_material(surface_id,stone)
+     continue
+    if current.name in FITTED_SKIN and (label.begins_with("Sage |") or label in ["Worn rudraksha","Oiled hardwood","Carved hardwood","Saffron thread","Raw rice","Palm leaf","Palm grain"]):
+     var natural=ShaderMaterial.new()
+     natural.shader=load("res://handloom.gdshader")
+     natural.set_shader_parameter("dye",mat.albedo_color)
+     natural.set_shader_parameter("wood",label in ["Sage | worn seeds","Sage | prayer wood","Sage | prayer seeds","Sage | rudraksha","Worn rudraksha","Oiled hardwood","Carved hardwood"])
+     natural.set_shader_parameter("metal",label in ["Sage | hammered brass","Sage | copper spacers","Sage | binding"])
+     item.set_surface_override_material(surface_id,natural)
      continue
     if label.begins_with("Forge |") or label.begins_with("Axe |") or label in ["Sun facets","Antique gold","Raised gold","Burnished rims","Bright cut","Hammered gold","Antique thread","ChasedGold","Silk highlight","Temple gold","High gold","Dark gold"]:
      var forge=ShaderMaterial.new()
