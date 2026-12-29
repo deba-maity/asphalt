@@ -42,3 +42,7 @@ I inspected the three saved angles at 1920 × 1080 in Godot. Additional checks i
 - Across seventeen samples the shoulder span divided by waist width ranged from 1.59 to 1.64. These measurements use the blouse in chest coordinates. Her torso is covered by the garment.
 - Wrist deflection peaked at 17.0° on the right and 26.0° on the left. The wrist meshes carry no residual root or spine influence. The closest finger vertices measured 8.2–10.8 mm from the centres of the roughly 9 mm radius grips at rest and at the lift.
 - The sampled heel, ball and toe low points fell within 1.1 mm of the floor after the root transform. No triangles in the sampled forearm and elbow band faced against the blended normals. Up to five small blouse triangles still did near the shoulders. Khronos validation reported zero errors and zero warnings.
+
+## Wrist and tail check
+
+I removed small residual root and torso weights from the distal arms of the male vanaras and corrected the direction of the guard hairs on the tails. I rebuilt and rendered Hanuman, Vali, Sugriva and Angada in their original three views. My ratings stayed the same. The five characters above now have zero root, pelvis or spine weight beyond 612 mm on either side in the bind pose. Both gada clearances and Hanuman's hand-to-chest estimate stayed within the values above. The four rebuilt models passed Khronos validation without errors or warnings.

@@ -1,6 +1,6 @@
 """Tapered guard hairs bound to the underlying eight-joint sweep."""
 from vayu import *
-def bristles(M,base,density=5400,outward=False):
+def bristles(M,base,density=5400):
  attrs=base['attributes']
  pts,n,uv,j,w=[M.arr(attrs[key]) for key in ['POSITION','NORMAL','TEXCOORD_0','JOINTS_0','WEIGHTS_0']]
  width=45
@@ -57,10 +57,9 @@ def bristles(M,base,density=5400,outward=False):
  ww/=ww.sum(1,keepdims=True)
  jj=np.take_along_axis(pairs,chosen,axis=1)
  a0=(np.arange(density*6).reshape(-1,6)[:,:-1]*2).reshape(-1,1)
- tri=(a0+[0,2,1,1,2,3]).reshape(-1,3)
  # The width vector is tangent cross normal. Walk across the strand
  # first to keep its front facing the same way as the tail underneath.
- if outward:tri=tri[:,[0,2,1]]
+ tri=(a0+[0,1,2,1,3,2]).reshape(-1,3)
  mat=M.material("Tawny guard hair",tint('69341b'),.024,.776)
  primitive=M.primitive(P.reshape(-1,3),N.reshape(-1,3),tri,mat,col)
  primitive['attributes']['TEXCOORD_0']=M.put(tx)

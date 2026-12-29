@@ -99,7 +99,7 @@ def drape(M):
     taper = 1.-.267*ramp(phase,.016,.27)*(1.-ramp(phase,.85,.988))
     M.set(a['POSITION'],(line+(v-line)*taper[:,None,None]).reshape(-1,3))
     from tailcoat import bristles
-    parts.append(bristles(M,tail,3890,outward=True))
+    parts.append(bristles(M,tail,3890))
 
 
 def merge(M,a,index,choice,weight,amount):

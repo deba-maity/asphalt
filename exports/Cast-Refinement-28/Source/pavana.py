@@ -180,6 +180,26 @@ def shoulder_weights(M, pr):
     M.set(a['NORMAL'],source)
 
 
+def wrist_weights(M,pr):
+    """Release the forearms and fingers from incidental trunk weights.
+
+    The male vanara rig has a lower arm helper and a direct wrist joint.
+    Keep that pair and the existing distribution among the finger joints.
+    """
+    sk = M.j['skins'][0]
+    names = [M.j['nodes'][i]['name'] for i in sk['joints']]
+    trunk = [i for i,name in enumerate(names)
+             if name in ('root','pelvis','spine_01','spine_02','spine_03')]
+    a = pr['attributes']
+    p,j,w = [M.arr(a[k]) for k in ('POSITION','JOINTS_0','WEIGHTS_0')]
+    distal = ease(abs(p[:,0]),.566,.611)*ease(p[:,1],1.25,1.33)
+    w *= 1.-distal[:,None]*np.isin(j,trunk)
+    weights = w.sum(1,keepdims=True)
+    if np.any(weights<.001):
+        raise ValueError('Unexpected trunk-only weight in the distal arm')
+    M.set(a['WEIGHTS_0'],w/weights)
+
+
 def hand_surface(M, pr):
     """Round the palm silhouette and bring out the extensor tendons in bind space."""
     a = pr['attributes']

@@ -148,6 +148,8 @@ def anatomy(M,strength=1.):
   elbow_surface(M,pr)
  from kushti import hands
  hands(M,pr,.107+.142*strength)
+ from pavana import wrist_weights
+ wrist_weights(M,pr)
  if detailed:
   from pavana import hand_surface
   hand_surface(M,pr)
