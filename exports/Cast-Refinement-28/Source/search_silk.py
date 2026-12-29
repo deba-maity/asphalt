@@ -45,10 +45,11 @@ def costume(M,r,cloth,mats):
     gem = mats[3]
     torso = Torso(M)
     side = 1. if r['var']%2 else -1.
-    fabric = sash(torso,name,r['skirt'],gem,side)
+    colour = {'Nala':'a14819'}.get(name,r['skirt'])
+    fabric = sash(torso,name,colour,gem,side)
     if cloth=='hide':
         cover(torso,side,gem,fabric)
-    if cloth in ('robe','silk'):
+    if cloth in ('robe','silk') or name=='Nila':
         necklet(torso,name,gem,fabric,False)
     guards(M,r,cloth,mats)
     anklets(M,3 if cloth!='band' else 2,gem)

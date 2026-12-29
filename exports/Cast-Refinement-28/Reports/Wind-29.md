@@ -62,3 +62,15 @@ The physician carries a split willow basket of folded leaves and flower buds. Hi
 I checked the portrait, action and full figure at 1920 by 1080, plus both hands, the brow, profile and a blink. The full shot now allows floor beneath both feet at the same yaw and time. My ratings are **9.0, 9.1 and 9.0**. The near eyelid catches a bright rim and the grey beard still breaks into regular sections. His tail looks pale in the wide shot.
 
 At 2.517 seconds the shoulder and waist spans measured 614.6 and 347.0 mm in the chest frame. Across 17 samples, wrist angles stayed within 21.1 and 6.0 degrees. The soles were within half a millimetre of the ground. Both palms and middle fingers sit about 1.5 mm into the rounded base of the basket, with the other fingertips within 1.7 mm. I tested the loaded basket against the torso and drape in 13 poses. All samples cleared the woven sides. Khronos validation returned zero errors and zero warnings.
+
+## Nala and Nila
+
+I rebuilt the architect's chart with rolled leaves on bronze-capped spindles, ink coastlines, measurements and a red path across the sea. Nala's left index follows the same curve that draws the crossing. His right palm carries the board from underneath. At 2.6 seconds each supporting finger came within 0.3 mm of the underside and his pointing finger touched the chart within 0.3 mm. I checked the fold of the other fingers and the supporting thumb from above and below. His chest-frame shoulder and waist spans at 2.517 seconds were 605.7 and 346.7 mm. Wrist angles peaked at 25.8 and 11.5 degrees in 17 samples.
+
+Nila lifts seven coiled turns of braided coir above the girdle. Each hand closes around its own straight binding. In the action frame the nearest points of the ten gripping fingers were 21.3 to 24.5 mm from the centre of each bundle, against a nominal outer radius of 24.6 mm. The ties clear both grips. His shoulders and waist measured 629.7 and 356.2 mm in the same chest frame. Wrist angles peaked at 13.9 and 21.4 degrees in 17 samples.
+
+I checked both stages of the design with profile, blink, hand and reverse views. All four foot contacts stayed within 1 mm of the floor at the sampled poses. I also took the rear edge of the waistband farther over the hips and softened the transition from each circlet to the loose hair. I rebuilt Sushena to carry those changes through his design as well.
+
+My three ratings for Nala are **9.0, 9.3 and 9.1**. His eyes can still feel fixed when he looks up from the chart. His knot has a stiff upper silhouette. My ratings for Nila are **9.1, 9.2 and 9.0**. The fingers need more variation around the coil. Some hair locks end abruptly, and the centre fold of his garment needs softer shading.
+
+I checked all nine fresh review frames at 1920 by 1080. All three models passed Khronos validation with zero errors and zero warnings.

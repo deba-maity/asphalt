@@ -112,6 +112,9 @@ def insignia(M,r,F,Q):
  def circ(t,h,b=.0):
   if getattr(M,'expedition',False):
    from search_mane import rim
+   if h>1. and top:
+    # Stand the pierced crest clear of the forelock.
+    b+=min(.017,.014*(h-1.))
    return rim(t,h,b)
   return np.array([(.103+b-.004*h)*sin(t),(.145 if name in ["Vinata","VanaraWorker","PramathiVanara"] else .136)+.033*h-.024*abs(sin(t))-.039*(1.-cos(t)),.002+(.131+b-.011*h)*cos(t)])
  for j in range(6):
@@ -154,13 +157,25 @@ def insignia(M,r,F,Q):
    h=(1.+.289*cos(2*t)) if crest!='fire' else 1.41+.57*cos(t)
    if crest=='moon':h=.46+.5*abs(sin(2.*t))
    if crest=='horn':h=.32+1.21*sin(t)**4
+   if name=='Nila' and getattr(M,'expedition',False) and j%2==0:
+    p0=circ(t,1.02,.003)
+    p1=circ(t,1.+h*.885,.003)
+    leaf(g,gem if j%4 else gold,p0,p1,.0086,.005,[sin(t),.0,cos(t)])
+    g.wire(light,[p0,p0*.518+p1*.482+[.0012*sin(t),.003,.0012*cos(t)],p1],.00073,5)
    for s in (-1,1):
     arc(g,gold if s>0 else light,[circ(t+s*.111*sin(v*pi),1.+h*v,.001-.006*v)for v in np.linspace(0,1,7)],[.0036,.0033,.0011],6,10)
    g.oval(light,circ(t,1.+h,-.007),.0031,7,5)
   signet(g,mats,circ(0,.48,.013),.023,10)
   for side in [-1.,1.]:
    delta=.008 if crest=='north' else .004
-   g.wire(ivory if crest not in ['sun','fire'] else red,[at(side*(delta+.012*v),.107+.033*v)for v in np.linspace(0.,1.,11)],.00192,7)
+   if getattr(M,'expedition',False):
+    points=[at(side*(delta+.011*v),.112+.022*v)for v in np.linspace(.0,1.,11)]
+    g.wire(ivory if crest not in ('sun','fire') else red,points,np.linspace(.00147,.00238,11),8)
+   else:g.wire(ivory if crest not in ['sun','fire'] else red,[at(side*(delta+.012*v),.107+.033*v)for v in np.linspace(0.,1.,11)],.00192,7)
+ elif crest=='scribe' and getattr(M,'expedition',False):
+  from causeway import compass
+  compass(g,circ,mats)
+  g.oval(red,at(0.,.115),[.004,.009,.003])
  elif crest in ['leaf','silver','scribe']:
   for j in range(-11,12):
    t=.21*j
@@ -197,6 +212,9 @@ def dress(M,r,Q):
  base,power,style,dye,skin,crest,cloth,pose,mood,shape=ROLES[name]
  old,gold,light,gem,hide,lining=mats=colours(M,r['gem'],r['skirt'])
  ivory=M.metal[9];seed=M.metal[-1]
+ if name=='Nala' and getattr(M,'expedition',False):
+  gem=M.material('Survey enamel',tint('14594f'),.167,.231)
+  mats=[old,gold,light,gem,hide,lining]
  if name!='Jambavan':tuft(M,name)
  g=Metalwork(M)
  silk=M.material('Party mantle',tint(r['skirt']),.024,.66,fit/'silk-leaf.webp')
@@ -214,8 +232,12 @@ def dress(M,r,Q):
    return [(width+pad)*sin(t),.042+.037*h-.011*cos(t),.032+.019*f+(radius+pad)*cos(t)]
   if getattr(M,'expedition',False):
    f=.5*(1.+h)
-   width=.218-.037*f
+   width=.218-.035*f
    radius=.145-.018*f+.007*f*ramp(cos(t),-.3,.7)
+   # Carry the top seam over the glutes at each side of the tail base.
+   radius+=.021*f*f*ramp(-cos(t),.12,.89)
+   # Add clearance for the folded braid where the sash tucks inside.
+   radius+=.014*f*ramp(-cos(t),.52,.8)*ramp((-1 if r['var']%2 else 1)*sin(t),.0,.28)
    return [(width+pad)*sin(t),.042+.036*h-.011*cos(t),.031+.013*f+(radius+pad)*cos(t)]
   return [(.201-.019*h+pad)*sin(t),.053+.039*h-.016*cos(t),.016+(.18-.055*ramp(-cos(t),.0,.85)+pad)*cos(t)]
  for h in np.linspace(-1.,1.,9):
@@ -224,6 +246,8 @@ def dress(M,r,Q):
   g.wire(old if abs(h)==1 else gold,[band(t,h,.007) for t in np.linspace(0,2*pi,68)],.004,7)
  for t in np.linspace(-2.3,2.3,27):
   g.oval(gold if cloth!='band' else seed,band(t,.0,.011),[.008,.012,.008],9,6)
+  if name=='Nala' and getattr(M,'expedition',False):
+   g.oval(gem,band(t,.0,.017),.00532,10,7)
   if cloth=='hide':
    g.wire(old,[band(t+u*.16,.64*sin(pi*u),.009)for u in np.linspace(0,1,11)],.0031,6)
    g.wire(old,[band(t+u*.16,-.64*sin(pi*u),.009)for u in np.linspace(0,1,11)],.0031,6)

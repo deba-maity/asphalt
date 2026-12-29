@@ -27,13 +27,14 @@ def contour(M):
             x,y,z = p.T
             if name=='Groomed strands':
                 y -= .017*ramp(y,.123,.199)
+                z -= .008*ramp(y,.121,.138)*ramp(z,.048,.095)
             a = np.arctan2(1.19*x,z-.002)
             height = .151-.022*abs(np.sin(a))-.028*(1.-np.cos(a))
             k = np.clip((y-height)/.032,.0,1.)
             rx = .103-.003*k
             rz = .118-.008*k+.019*(1.-np.cos(a))
             radius = np.hypot(x/rx,(z-.002)/rz)
-            seat = ramp(y-height,-.016,-.004)*(1.-ramp(y-height,.039,.057))
+            seat = ramp(y-height,-.049,-.004)*(1.-ramp(y-height,.039,.079))
             scale = 1.-seat*(1.-1./np.maximum(1.,radius))
             x *= scale
             z[:] = .002+(z-.002)*scale
@@ -77,7 +78,7 @@ def grow(M,r,frame,face,style,dye,mass):
     g = Metalwork(M)
     g.oval(base,[0.,.109,-.028],[.093,.092,.114],37,25)
     g.oval(base,[0.,.063,-.076],[.082,.094,.089],31,20)
-    g.oval(base,[0.,.146,.018],[.086,.063,.092],32,21)
+    g.oval(base,[0.,.146,.009],[.086,.063,.092],32,21)
     for d in (-1.,1.):
         g.oval(base,[d*.079,.091,-.031],[.024,.058,.067],22,18)
     g.finish(frame,'Search party hair')
@@ -136,8 +137,8 @@ def grow(M,r,frame,face,style,dye,mass):
                              [93.+8.*u,157.+h,54.-101.*u],
                              [98.-4.*u,174.+h,21.-103.*u],
                              [89.-11.*u,193.+h,-21.-88.*u],
-                             [64.-16.*u,202.+h,-66.-57.*u],
-                             [37.-21.*u,198.+h,-91.-34.*u]])
+                             [64.-16.*u,202.+h-8.*u,-66.-57.*u],
+                             [37.-21.*u,182.+h-9.*u,-91.-34.*u]])
             c.lock(path*[d,1.,1.],[1.4,4.1,6.21,5.63,4.19,.06],2,24,j%3,7)
         for j in range(33):
             u = j/32.
@@ -180,13 +181,30 @@ def grow(M,r,frame,face,style,dye,mass):
                              [109.+15.*u+curl,-127.+height,-106.-95.*u]])
             c.lock(path*[d,1.,1.],[.117,.74,1.,1.11,.819,.747,.63,.019],1,24,j%4,5)
     beard(c,face,fierce,cropped)
+    if r['name'] in ('Nala','Nila'):
+        stubble(c,face)
     down(c,face,646 if silver or fierce else 449)
     if silver:
         whiskers(c,face)
     c.finish(frame)
     contour(M)
-    if r['name']=='Sushena':
-        nod(M,len(M.j['nodes'])-1,.32)
+    if r['name'] in ('Sushena','Nala'):
+        nod(M,len(M.j['nodes'])-1,.32 if silver else .417)
+
+
+def stubble(c,face):
+    """Chin down deepens into the pointed cheek tufts at the jawline."""
+    x,y,z = (face*1e3).T
+    rng = c.seed
+    for j in range(323):
+        u = rng.uniform(-1.,1.)
+        xx = u*47.
+        yy = rng.uniform(-13.,-4.)+5.1*u*u
+        depth = (z-.593*np.hypot(x-xx,y-yy)).max(initial=28.)
+        h = rng.uniform(4.6,13.8)+5.6*abs(u)
+        path = [[xx,yy,depth-2.6],[xx+u*.7,yy-h*.21,depth+.9],
+                [xx+u*1.8,yy-h*.67,depth-.65],[xx+u*2.5,yy-h,depth-4.11]]
+        c.lock(path,[.23,.661,.471,.028],1,12,int(rng.choice([0,1,1,2])),5)
 
 
 def nod(M,node,angle):

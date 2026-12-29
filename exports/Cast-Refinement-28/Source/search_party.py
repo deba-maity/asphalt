@@ -11,6 +11,8 @@ from vayu import bell, ramp, smooth
 # Body shaping, clavicle inset, tail taper, blink times.
 profiles = {
     'Sushena': (.881,.039,.217,.819,3.667),
+    'Nala': (.793,.038,.196,1.035,4.019),
+    'Nila': (.945,.041,.153,.756,3.862),
 }
 
 
@@ -18,6 +20,8 @@ def framing(r,i,view):
     """Reserve floor under the nearer foot and room over each headdress."""
     if r['name'] not in profiles:
         return
+    if r['name']=='Nila' and i==1:
+        view.update(x=.117,dist=3.239,y=-.164)
     if i==2:
         height = r['h']
         view.update(dist=round((5.411 if r['action']=='club' else 5.177)*height,3),
@@ -73,6 +77,16 @@ def portrait(r,p,x,y,z):
         p[:,1] += (4.57-.072*(u-37.))*brow+1.46*eye-.164*u*mouth-.73*jaw
         p[:,1] += .194*(y-92.)*eye+.064*(u-24.)*eye+1.87*brow
         p[:,2] += -1.49*brow+.82*eye+1.08*nose-8.2*mouth-2.35*cheek-2.6*jaw
+    elif r['name']=='Nala':
+        p[:,0] -= flank*(2.11*jaw+3.17*mouth+4.52*nose+.47*cheek)
+        p[:,1] += (3.67-.173*(u-33.))*brow+1.4*eye+1.51*cheek
+        p[:,1] += .029*(y-94.)*eye+(-.231*(u-17.)-.118*(y-27.))*mouth-1.65*jaw
+        p[:,2] += -1.77*brow+.94*eye+2.7*nose-10.6*mouth-2.78*cheek-5.21*jaw
+    elif r['name']=='Nila':
+        p[:,0] -= flank*(1.65*jaw+4.31*mouth+1.69*nose+1.13*cheek)
+        p[:,1] += (5.06-.134*(u-36.))*brow+1.91*eye+.867*cheek-1.43*nose
+        p[:,1] += .201*(y-91.)*eye+(.004*(u-18.)-.067*(y-27.))*mouth-3.91*jaw
+        p[:,2] += -2.531*brow+2.41*eye+1.33*nose-9.41*mouth-3.3*cheek-4.29*jaw
     return p
 
 
@@ -107,6 +121,25 @@ def bearing(rig,r,t):
         pitch = 2.4+22.83*(.5-.5*cos(a-.167))
         turn = 8.6-6.6*lift+1.74*sway
         lean = 1.1-4.03*lift
+    elif name=='Nala':
+        # Leave the full sweep of the lifted elbow visible beside the tail.
+        from atelier import quat
+        rig.rot['Tail00'] = mul(quat([.0,.95941,-.28203],-.136),rig.rot['Tail00'])
+        rig.turn('Tail04',euler(-9.1))
+        rig.turn('Tail05',euler(-8.6+1.71*sway))
+        rig.worldturn('spine_03',euler(1.6+3.*lift,10.6+7.5*lift,-1.2+1.91*sway))
+        rig.shift('neck_01',[.0,-.009,.001])
+        rig.shift('Head',[.0,-.003,.003])
+        pitch = 2.4+26.97*(.5-.5*cos(a-.067))
+        turn = 6.9-1.7*lift+3.91*sway
+        lean = .6-3.8*lift
+    elif name=='Nila':
+        rig.worldturn('spine_03',euler(1.8-2.3*lift,12.7-3.6*lift,-1.3*sway))
+        rig.shift('neck_01',[.0,-.013,.004])
+        rig.shift('Head',[.0,-.006,.003])
+        pitch = 1.7-7.1*lift+.83*sway
+        turn = -7.9+12.3*lift-5.4*sway
+        lean = .44+1.3*sway
     rig.orient('Head',mul(euler(pitch,turn,lean),rig.rest['Head'][1]))
 
 
@@ -116,11 +149,13 @@ def performance(M,r):
     face = M.nameid(name+' expression mesh')
     mesh = M.j['meshes'][M.j['nodes'][face]['mesh']]
     keys = mesh['extras']['targetNames']
-    if name=='Sushena':
+    if name in ('Sushena','Nala','Nila'):
         iris = mesh['primitives'][1]
         attrs = iris['attributes']
         uv = M.arr(attrs['TEXCOORD_0'])
         x = M.arr(attrs['POSITION'])[:,0]
+        if name in ('Nala','Nila'):
+            uv = .5+(uv-.5)*[.924,.944]
         uv[:,0] += .013*np.sign(x)
         uv[:,1] -= .023
         M.set(attrs['TEXCOORD_0'],uv)
@@ -159,6 +194,23 @@ def performance(M,r):
             key('LookDown',.007+.992*hold)
             key('Steady',.041+.094*hold)
             gaze = .119-.133*lead
+        elif name=='Nala':
+            key('Steady',.07+.311*lead)
+            key('Focus',.07+.113*hold)
+            key('Concern',.063+.074*lead)
+            key('Notice',.076+.072*lead)
+            key('Squint',(.021+.088*hold)*(1.-blink))
+            key('LookDown',.041+.933*hold)
+            key('Welcome',.046+.157*(1.-hold))
+            gaze = .073*(1.-lead)+.097*np.sin(2.*pi*t/period)
+        elif name=='Nila':
+            key('Steady',.294+.168*lead)
+            key('Focus',.211+.069*hold)
+            key('Concern',.084*(1.-lead))
+            key('Notice',.096+.118*lead)
+            key('Squint',(.074+.045*hold)*(1.-blink))
+            key('LookUp',.096*lead)
+            gaze = -.126+.371*lead-.056*hold
         key('LookLeft',gaze)
         key('LookRight',-gaze)
         out[-1] = out[0]

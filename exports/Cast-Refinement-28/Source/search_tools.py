@@ -64,6 +64,12 @@ def apothecary(g):
 def equipment(g,r,key):
     if key=='Leaves':
         apothecary(g)
+    elif key=='Chart':
+        from causeway import chart
+        chart(g)
+    elif key=='Hawser':
+        from causeway import cable
+        cable(g)
     else:
         raise ValueError('Unassigned field equipment',r['name'],key)
 
@@ -98,6 +104,12 @@ def carry(rig,r,key,frame,t):
         tilt = euler(.6-3.9*lift,-1.9+2.7*sway,1.1*cos(phase))
         for side,d in (('r',-1.),('l',1.)):
             cradle(rig,side,d,centre,tilt,frame,t)
+    elif key=='Chart':
+        from causeway import trace
+        trace(rig,frame,t)
+    elif key=='Hawser':
+        from causeway import haul
+        haul(rig,frame,t)
     elbow_folds(rig)
     from vanara_radius import follow
     follow(rig)
