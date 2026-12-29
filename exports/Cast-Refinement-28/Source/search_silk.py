@@ -50,25 +50,37 @@ def costume(M,r,cloth,mats):
     torso = Torso(M)
     side = 1. if r['var']%2 else -1.
     colour = {'Nala':'a14819'}.get(name,r['skirt'])
-    fabric = sash(torso,name,colour,gem,side)
+    cloth_form = Crossing(torso) if M.turning_shoulder else torso
+    fabric = sash(cloth_form,name,colour,gem,side)
     if cloth=='hide':
         cover(torso,side,gem,fabric)
         if r['action']=='club':
             from garrison import plates
             plates(M,name)
+        if name=='Shatabali':
+            bronze = M.material('Hammered nickel',tint('786f73'),.657,.332)
+            rim = M.material('Silver trim',tint('a7a1ad'),.76,.324)
+            for pr in M.j['meshes'][0]['primitives']:
+                if pr.get('extras',{}).get('garment') not in ('Sun plate','Sun disk'):
+                    continue
+                surface = M.j['materials'][pr['material']]['name']
+                if surface=='Burnished bronze':
+                    pr['material'] = bronze
+                if surface=='Temple gold':
+                    pr['material'] = rim
     if (cloth in ('robe','silk') or name=='Nila') and name!='Mainda':
         necklet(torso,name,gem,fabric,False)
     guards(M,r,cloth,mats)
     anklets(M,3 if cloth!='band' else 2,gem)
-    if name in ('Mainda','Dvivida') or r['action']=='club':
-        fold(M,side)
+    if name in ('Mainda','Dvivida') or r['action'] in ('club','call','rise'):
+        fold(M,side,.28 if r['action'] in ('call','rise') else 1.)
 
 
-def fold(M,side):
+def fold(M,side,amount):
     """Ease the crease at the armpit while retaining the woven edges."""
     # The weight change between the clavicle and the ribs can throw a kink
     # into the outer fold. Bow that edge in and off the torso before skinning.
-    delta = np.array([-.0134*side,.0016,.0069])
+    delta = amount*np.array([-.0134*side,.0016,.0069])
     for pr in M.j['meshes'][0]['primitives']:
         if pr.get('extras',{}).get('garment')!='Angavastra':
             continue
@@ -81,3 +93,26 @@ def fold(M,side):
         n -= slope*(((n@delta)/(1.+slope@delta))[:,None])
         M.set(a['POSITION'],p+delta*amount[:,None])
         M.set(a['NORMAL'],n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1.e-9))
+
+
+class Crossing:
+    """Let silk slide over the clavicle when the chest turns under a raised arm."""
+    def __init__(self,torso):
+        self.torso = torso
+        self.M = torso.M
+
+    def sample(self,x,row):
+        from pavana import ease
+        depth,w = self.torso.sample(x,row)
+        pull = ease(row,-.307,-.228)*ease(row,.111,.046)
+        _,used = np.nonzero(w.reshape(-1,w.shape[-1]))
+        active = np.unique(used)
+        arc = w[:,:,active].copy()
+        for _ in range(88):
+            arc[1:-1] = .5*arc[1:-1]+.25*(arc[2:]+arc[:-2])
+        for _ in range(31):
+            arc[:,1:-1] = .5*arc[:,1:-1]+.25*(arc[:,2:]+arc[:,:-2])
+            arc[:,0] = .5*(arc[:,0]+arc[:,1])
+            arc[:,-1] = .5*(arc[:,-1]+arc[:,-2])
+        w[:,:,active] += pull[:,:,None]*(arc-w[:,:,active])
+        return depth+.0031*pull,w

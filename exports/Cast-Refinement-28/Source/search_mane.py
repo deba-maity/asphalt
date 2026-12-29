@@ -180,7 +180,7 @@ def grow(M,r,frame,face,style,dye,mass):
                              [111.+19.*u+curl,-96.+height,-82.-102.*u],
                              [109.+15.*u+curl,-127.+height,-106.-95.*u]])
             c.lock(path*[d,1.,1.],[.117,.74,1.,1.11,.819,.747,.63,.019],1,24,j%4,5)
-    if r['name'] in ('Mainda','Dvivida') or r['action']=='club':
+    if r['name'] in ('Mainda','Dvivida') or r['action'] in ('club','call','rise'):
         # Close the straight ends near the nape with softer crossing curls.
         for d in (-1.,1.):
             for j in range(42):
@@ -197,10 +197,13 @@ def grow(M,r,frame,face,style,dye,mass):
                                  [121.+a+8.*u,-107.+h-sweep,-99.-77.*u],
                                  [117.+a+9.*u,-142.+h-sweep,-111.-83.*u]])
                 c.lock(path*[d,1.,1.],[1.,3.,4.14,4.37,3.73,2.28,.97,.037],2,23,j%4,6)
+    if r['action'] in ('call','rise'):
+        crown_flyaways(c,part,cropped)
+        temples(c)
     beard(c,face,fierce,cropped)
     if r['name'] in ('Nala','Nila','Mainda','Dvivida'):
         stubble(c,face)
-    if r['action']=='club':
+    if r['action'] in ('club','call','rise'):
         chin(c,face,r['name'])
     down(c,face,646 if silver or fierce else 449)
     if silver:
@@ -211,8 +214,41 @@ def grow(M,r,frame,face,style,dye,mass):
         nod(M,len(M.j['nodes'])-1,.32 if silver else .417)
     elif r['name'] in ('Mainda','Dvivida'):
         nod(M,len(M.j['nodes'])-1,-.091 if cropped else .064)
-    elif r['action']=='club':
+    elif r['action'] in ('club','call','rise'):
         nod(M,len(M.j['nodes'])-1,.094 if style=='king' else -.057)
+
+
+def crown_flyaways(c,part,cropped):
+    """Lift a few lighter hairs away from the sweep over the ears."""
+    rng = c.seed
+    for j in range(91):
+        u = rng.uniform(-1.,1.)
+        a = abs(u)
+        split = np.tanh((u-part)*9.)
+        h = (211. if cropped else 217.)-36.*a*a+rng.uniform(-3.,9.)
+        drift = rng.uniform(-11.,12.)
+        path = [[81.*u+9.*split,167.-19.*a,108.-58.*u*u],
+                [82.*u+10.*split,189.-24.*a,113.-62.*u*u],
+                [86.*u+8.*split,h+5.,71.-58.*a],
+                [85.*u+7.*split+.6*drift,h+18.,7.-46.*a],
+                [81.*u+6.*split+drift,h+13.,-57.-23.*a],
+                [78.*u+drift,181.-17.*a,-117.+35.*a*a],
+                [86.*u,144.,-138.+46.*a*a]]
+        c.lock(path,[.26,1.71,1.28,.834,.46,.23,.02],2,24,j%4,5)
+    for d in (-1.,1.):
+        for j in range(44):
+            u = rng.uniform(.0,1.)
+            w = 5.1*sin(12.3*u)
+            h = rng.uniform(-37.,23.)
+            path = np.array([[93.,79.,18.-39.*u],
+                             [102.+w,51.,3.-37.*u],
+                             [97.+w,21.,-9.-41.*u],
+                             [98.+w+u*17.,-13.,-23.-51.*u],
+                             [111.+w+u*21.,-42.+h*.31,-38.-61.*u],
+                             [121.+w+u*21.,-71.+h*.54,-66.-72.*u],
+                             [107.+w+u*23.,-98.+h,-79.-79.*u],
+                             [102.+w+u*23.,-124.+h,-109.-81.*u]])
+            c.lock(path*[d,1.,1.],[.42,1.63,1.44,1.26,1.09,.889,.451,.02],1,27,j%4,5)
 
 
 def stubble(c,face):
@@ -298,3 +334,36 @@ def whiskers(c,face):
                 depth = (z-.62*np.hypot(x-a,y-b)).max(initial=51.)
                 path.append([a,b,depth-1.84+5.61*sin(t*2.319)])
             c.lock(path,[.27,.97,.715,.031],1,9,j%4,5)
+
+
+def temples(c):
+    """Turn the hair behind the earring into the loose lengths at the nape."""
+    for d in (-1.,1.):
+        for j in range(33):
+            t = j/32.
+            h = c.seed.uniform(-17.,27.)
+            wave = 4.17*sin(17.*t)
+            path = np.array([[79.,137.,49.-76.*t],
+                             [82.+8.*t,111.,42.-66.*t],
+                             [81.+11.*t,85.,31.-62.*t],
+                             [82.+13.*t,66.,16.-64.*t],
+                             [86.+12.*t,44.,7.-62.*t],
+                             [89.+12.*t,17.,6.-65.*t],
+                             [85.+21.*t+wave,-12.,2.-71.*t],
+                             [88.+19.*t+wave,-39.+.21*h,-8.-75.*t],
+                             [94.+21.*t,-63.+h,-26.-75.*t],
+                             [107.+21.*t,-85.+h,-54.-71.*t]])
+            c.lock(path*[d,1.,1.],[.74,3.26,4.13,4.81,5.91,4.87,3.41,2.84,1.41,.086],
+                   2,25,int(c.seed.choice([0,0,1,1,2])),6)
+        for j in range(48):
+            t = c.seed.uniform(.0,1.)
+            h = c.seed.uniform(-25.,18.)
+            path = np.array([[81.+9.*t,79.,43.-57.*t],
+                             [87.+6.*t,52.,31.-48.*t],
+                             [92.+9.*t,26.,23.-44.*t],
+                             [84.+13.*t,7.,18.-36.*t],
+                             [92.+13.*t,-21.,12.-49.*t],
+                             [86.+15.*t,-49.+h*.4,-9.-52.*t],
+                             [98.+13.*t,-76.+h,-19.-59.*t],
+                             [107.+18.*t,-89.+h,-28.-67.*t]])
+            c.lock(path*[d,1.,1.],[.186,1.02,1.41,1.73,1.57,1.49,.711,.027],1,21,j%3,5)

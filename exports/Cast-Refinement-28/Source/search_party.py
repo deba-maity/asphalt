@@ -18,6 +18,9 @@ profiles = {
     'Rishabha': (.961,.041,.142,1.144,3.727),
     'Rabhasa': (.914,.039,.155,1.247,3.858),
     'VanaraWarrior': (.829,.038,.17,.838,4.067),
+    'Shatabali': (.87,.04,.171,.961,3.817),
+    'Vinata': (.809,.037,.183,1.062,3.981),
+    'PramathiVanara': (.763,.037,.218,1.24,3.644),
 }
 
 
@@ -41,6 +44,13 @@ def framing(r,i,view):
         view.update(y=.084,dist=1.563)
         if r['name']=='Rishabha':
             view['x'] = .016
+    if r['action'] in ('call','rise'):
+        if i==0:
+            view.update(y=.091,dist=1.533)
+        if i==1:
+            view.update(y=-.193,dist=3.651)
+            if r['name']=='Vinata':
+                view.update(y=-.191,dist=3.469,x=-.031)
     if i==2:
         height = r['h']
         centre = .935 if r['action']=='club' else .968
@@ -49,6 +59,7 @@ def framing(r,i,view):
 
 def prepare(M,r,follower):
     M.expedition = True
+    M.turning_shoulder = r['action'] in ('call','rise')
     amount,inset,taper,*_ = profiles[r['name']]
     M.vanara_fit = amount
     attrs = follower['attributes']
@@ -70,9 +81,15 @@ def proportion(M,body):
     shoulder = bell(abs(x)-.279,.084)*bell(y-1.451,.092)
     p[:,1] += .006*shoulder
     p[:,2] += .041*shoulder*(z+.008)
+    if M.turning_shoulder:
+        from vanara_pectoral import plane
+        plane(p)
     tri = M.arr(body['indices']).reshape(-1,3)
     M.set(a['POSITION'],p)
     M.set(a['NORMAL'],smooth(p,tri,M.arr(a['NORMAL'])))
+    if M.turning_shoulder:
+        from vanara_pectoral import fan
+        fan(M,body)
     from vanara_radius import mount
     mount(M,body)
     return p
@@ -128,6 +145,21 @@ def portrait(r,p,x,y,z):
         p[:,1] += (5.14-.138*(u-33.))*brow+1.77*eye+.29*cheek-.87*nose
         p[:,1] += .22*(y-91.)*eye+(.02*(u-23.)-.211*(y-28.))*mouth-2.03*jaw
         p[:,2] += -2.67*brow+2.47*eye+.39*nose-14.26*mouth-3.07*cheek-6.16*jaw
+    elif r['name']=='Shatabali':
+        p[:,0] -= flank*(1.31*jaw+3.9*mouth+3.0*nose-.74*cheek)
+        p[:,1] += (6.14-.163*(u-31.))*brow+2.07*eye-1.8*nose-.4*cheek
+        p[:,1] += .183*(y-91.)*eye+(.048*(u-23.)-.169*(y-28.))*mouth-4.02*jaw
+        p[:,2] += -2.41*brow+2.19*eye+1.8*nose-13.7*mouth-2.84*cheek-5.92*jaw
+    elif r['name']=='Vinata':
+        p[:,0] -= flank*(3.84*jaw+3.77*mouth+2.19*nose+.22*cheek)
+        p[:,1] += (4.97-.116*(u-30.))*brow+1.41*eye-.817*cheek-.641*nose
+        p[:,1] += .117*(y-91.)*eye+(-.051*(u-16.)-.144*(y-27.))*mouth-3.31*jaw
+        p[:,2] += -2.23*brow+1.22*eye+1.17*nose-10.66*mouth-2.39*cheek-4.84*jaw
+    elif r['name']=='PramathiVanara':
+        p[:,0] -= flank*(2.46*jaw+4.03*mouth+2.68*nose+1.83*cheek)
+        p[:,1] += (2.053-.228*(u-30.))*brow+2.54*eye+1.73*cheek
+        p[:,1] += .193*(y-91.)*eye+(.039*(u-17.)-.182*(y-27.))*mouth-1.731*jaw
+        p[:,2] += -2.61*brow+2.11*eye+2.316*nose-13.86*mouth-3.61*cheek-4.35*jaw
     return p
 
 
@@ -187,7 +219,17 @@ def bearing(rig,r,t):
     elif r['action']=='club':
         from garrison import bearing as stand
         pitch,turn,lean = stand(rig,name,lift,sway)
-    if r['action'] in ('twin','club'):
+    elif r['action'] in ('call','rise'):
+        from signals import gesture
+        from vanara_pectoral import roll
+        pitch,turn,lean = gesture(rig,name,lift,sway)
+        if name=='Vinata':
+            roll(rig,'r',-28.7+3.1*lift)
+            roll(rig,'l',9.4+7.4*lift)
+        else:
+            roll(rig,'r',-21.3-6.7*lift)
+            roll(rig,'l',4.67-3.71*lift)
+    if r['action'] in ('twin','club','call','rise'):
         from pavana import elbow_folds
         from vanara_radius import follow
         elbow_folds(rig)
@@ -288,6 +330,30 @@ def performance(M,r):
             key('LookUp',.075*lead)
             key('Breath',.084+(.291 if call else .061)*hold)
             gaze = (.15-.361*lead)*(-1. if challenge or call else 1.)
+        elif name=='Shatabali':
+            key('Steady',.274+.171*hold)
+            key('Focus',.187+.094*lead)
+            key('Notice',.041+.257*lead)
+            key('Concern',.031+.116*hold)
+            key('Squint',(.089+.142*hold)*(1.-blink))
+            key('Breath',.066+.281*hold)
+            gaze = -.089+.292*lead
+        elif name=='Vinata':
+            key('Steady',.172+.143*lead)
+            key('Welcome',.063+.098*hold)
+            key('Squint',(.071+.126*hold)*(1.-blink))
+            key('Focus',.128+.074*lead)
+            key('Notice',.063+.137*lead)
+            key('Breath',.147+.274*hold)
+            gaze = .115-.34*lead
+        elif name=='PramathiVanara':
+            key('Steady',.212+.273*lead)
+            key('Focus',.129+.269*lead)
+            key('Squint',(.084+.113*hold)*(1.-blink))
+            key('Concern',.037+.131*hold)
+            key('Notice',.074+.147*lead)
+            key('LookUp',.056+.171*lead)
+            gaze = .013+.153*lead
         key('LookLeft',gaze)
         key('LookRight',-gaze)
         out[-1] = out[0]
@@ -298,6 +364,10 @@ def performance(M,r):
 
 
 def finish(M,r,body,wrap):
+    if M.turning_shoulder:
+        from vanara_palm import folds
+        folds(M,body,'l',96 if r['name']=='PramathiVanara' else 5)
+        folds(M,body,'r',5)
     nail_beds(M)
     fit_joint_normals(M,body)
     attr = wrap['attributes']

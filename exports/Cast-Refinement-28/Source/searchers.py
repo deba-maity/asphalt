@@ -86,11 +86,11 @@ def visage(M,F,r):
    shade=1.-.21*bell(y-88.,15.)*bell(u-32,29)-.43*ramp(u,51,78.)*bell(y-31,53)
    ink=M.arr(at['COLOR_0'])*(np.array([1.,.91,.791])*(.797+.243*r['shade']))*shade[:,None]
    ink+=muzzle_high[:,None]*np.array([.109,.128,.095])
-   if pose=='club' and getattr(M,'expedition',False):
+   if pose in ('club','call','rise') and getattr(M,'expedition',False):
     # Soften the ends of the fur on the longer chin.
     shade=bell(y+16.-.004*u*u,10.)*ramp(z,93.,139.)
     ink*=1.-.351*shade[:,None]
-    if name!='Rabhasa':
+    if name not in ('Rabhasa','Vinata'):
      ink*=np.array([.962,.842,.831])
    M.set(at['COLOR_0'],np.clip(ink,0.,1.))
  seal(M,mesh)
@@ -156,7 +156,14 @@ def insignia(M,r,F,Q):
   for i in range(-1,2):
    g.wire(ivory,[at(.026*t,.12+i*.005+.003*t*t)for t in np.linspace(-1,1,19)],.00149)
   g.oval(red,at(.0,.118),[.0047,.008,.0047])
- if pose=='club' and getattr(M,'expedition',False):
+ if pose in ('call','rise') and getattr(M,'expedition',False):
+  from signals import brow
+  brow(g,circ,[old,gold,light,gem,hide,lining],name)
+  for d in (-1.,1.):
+   path=[at(d*(.004+.007*v+.004*v*v),.116+.019*v)for v in np.linspace(.0,1.,13)]
+   g.wire(red if name=='Vinata' else ivory,path,np.linspace(.00143,.00261,13),7)
+  g.oval(red,at(.0,.125),[.0031,.0064,.00181])
+ elif pose=='club' and getattr(M,'expedition',False):
   from garrison import insignia as badge
   badge(g,circ,[old,gold,light,gem,hide,lining],name)
   for d in (-1.,1.):
@@ -248,6 +255,9 @@ def dress(M,r,Q):
   if name=='Dvivida' and getattr(M,'expedition',False):
    gem=M.material('Moonstone',tint('8bcade'),.26,.157)
    mats=[old,gold,light,gem,hide,lining]
+  if name=='Shatabali' and getattr(M,'expedition',False):
+   gem=M.material('Polar sapphire',tint('274b68'),.167,.212)
+   mats=[old,gold,light,gem,hide,lining]
   if name=='Rabhasa' and getattr(M,'expedition',False):
    gem=M.material('Wave enamel',tint('124657'),.37,.218)
    mats=[old,gold,light,gem,hide,lining]
@@ -281,15 +291,15 @@ def dress(M,r,Q):
  def fall(u,v):
   offset=.088 if cloth=='band' else -.038 if cloth=='hide' else 0.
   # Let the leather point hang clear of the forward thigh on the long step.
-  if pose=='club':offset=-.007
+  if pose in ('club','call','rise'):offset=-.007
   length=.306 if cloth=='band' else .264 if cloth=='hide' else .428
   return [offset*v+u*(.089-.052*v),.015-v*(length+.047*cos(u*pi/2)),.204-.011*v-.019*v*v+.013*(1.-v)*cos(3.9*pi*u)]
  open_sheet(g,silk,[[fall(u,v)for u in np.linspace(-1.,1.,32)]for v in np.linspace(0.,1.,23)])
  for s in (-1.,1.):
   for k in (.861,1.):
    g.wire(gold if k==1 else old,[fall(s*k,v)for v in np.linspace(.0,1.,28)],.0034 if k==1 else .0025)
-  if pose=='club' and s<0.:continue
-  for k in ((.897,1.) if pose=='club' else (.897,.961)):
+  if pose in ('club','call','rise') and s<0.:continue
+  for k in ((.897,1.) if pose in ('club','call','rise') else (.897,.961)):
    g.wire(gold,[fall(u,k) for u in np.linspace(-1.,1.,31)],.003)
  if name=='Jambavan':
   jade=M.material('Green onyx',tint('086054'),.26,.261)
