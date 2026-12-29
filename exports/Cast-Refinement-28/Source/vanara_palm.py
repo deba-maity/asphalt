@@ -4,7 +4,7 @@ import numpy as np
 from pavana import ease
 
 
-def folds(M,body,side,steps):
+def folds(M,body,side,steps,distal=False):
     a = body['attributes']
     p,j,w = [M.arr(a[tag]) for tag in ('POSITION','JOINTS_0','WEIGHTS_0')]
     triangles = M.arr(body['indices']).reshape(-1,3)
@@ -32,7 +32,8 @@ def folds(M,body,side,steps):
     # Use the welded topology so adjacent fingers remain independent. Leave
     # the centre of the palm, the backs of the knuckles and the pads in place.
     u,v = x[index],y[index]
-    mask = ease(u,.791,.818)*ease(v,1.446,1.423)*ease(u,.886,.859)
+    mask = ease(u,.791,.818)*ease(v,1.446,1.423)
+    mask *= ease(u,.904,.888) if distal else ease(u,.886,.859)
     for _ in range(steps):
         adj = np.stack([np.bincount(target,weights=c[source],minlength=len(index))
                         for c in weights.T],1)
@@ -60,3 +61,19 @@ def opposition(M,body,steps):
     write()
     M.set(a['JOINTS_0'],j)
     M.set(a['WEIGHTS_0'],w)
+
+
+def nail_margin(M,body,nails):
+    """Feather the flat hand chart where the raised nail plates take over."""
+    at = body['extras']['stage']['COLOR_0']
+    chart = M.arr(at)
+    p = M.arr(body['attributes']['POSITION']).astype(float)
+    q = M.arr(nails['attributes']['POSITION']).astype(float)
+    for sign in (1.,-1.):
+        skin = np.flatnonzero((p[:,0]*sign>.743)&(chart[:,1]>.0))
+        plates = q[q[:,0]*sign>.743]
+        for ids in np.array_split(skin,max(1,len(skin)//350)):
+            delta = p[ids,None,:]-plates
+            d2 = np.einsum('ijk,ijk->ij',delta,delta)
+            chart[ids,1] *= ease(np.sqrt(d2.min(1)),.0038,.0093)
+    M.set(at,chart)

@@ -106,10 +106,13 @@ def portrait_kin(M,r):
  for i,pr in enumerate(mesh['primitives']):
   at=pr['attributes']
   q=M.arr(at['POSITION'])
-  new=face_form(q,name)
+  if name=='Tara':sculpt=face_form
+  else:
+   from rajya import face as sculpt
+  new=sculpt(q,name)
   for target in pr['targets']:
    ref=target['POSITION']
-   M.set(ref,face_form(q+M.arr(ref),name)-new)
+   M.set(ref,sculpt(q+M.arr(ref),name)-new)
   tri=M.arr(pr['indices']).reshape(-1,3)
   M.set(at['POSITION'],new)
   if not i:
@@ -132,6 +135,9 @@ def portrait_kin(M,r):
    ink=cols*palette*(1.-.18*shadow-.46*lowlight)[:,None]
    ink+=muzzle[:,None]*np.array([.095,.287,.255])*(1.-lips[:,None])
    if name!='Tara':
+    from vanara_mane import growth
+    growth_mask=growth(new*1000.,n,name)
+    ink*=1.-growth_mask[:,None]*np.array([.41,.46,.46])
     nose=bell(y-53.,4.3)*bell(u-13.,6.8)*ramp(z,120.,136.)
     ink*=1.-.33*nose[:,None]
     ink*=1.-lips[:,None]*np.array([.12,.067,.056])
@@ -155,86 +161,16 @@ def portrait_kin(M,r):
  return frame,M.arr(mesh['primitives'][0]['attributes']['POSITION'])
 
 def crest(M,r,frame,Q):
- g=Metalwork(M)
+ from kirita import crown,piercing
+ from vanara_mane import royal
  name=r['name']
- vali,sug,prince,queen=[name==x for x in ['Vali','Sugriva','Angada','Tara']]
- gold,sun,old,ruby,jade,pearl,jet,sable,copper,clay,red,seed=M.metal
+ royal(M,r,frame,Q)
  gem=M.material('Family stone',tint(names[name][5]),.224,.192)
- fur,tip=[M.material('Mane '+str(i),tint(shade),.0,.659) for i,shade in enumerate(dict(Tara=['221620','402828'],Vali=['6c2c12','bd5d23'],Angada=['783718','a95827'],Sugriva=['43211b','6b3224'])[name])]
- from kishkindha import mane
- mane(M,r,frame,Q,dict(Vali='lion',Sugriva='king',Angada='knot',Tara='garland')[name],
-  dict(Vali='943802',Sugriva='56211c',Angada='883a1c',Tara='34181d')[name])
- def z_at(x,y):
-  u,v,z=Q.T
-  area=(abs(x-u)<.007)&(abs(y-v)<.008)
-  return (z[area]-.38*np.hypot(x-u[area],y-v[area])).max(initial=.025)
- for s in [-1.,1.]:
-  lobe=.104 if not queen else .094
-  if not queen:
-   # A pierced post over the actual lobe and a short articulated link.
-   shell=np.array([s*(.091 if not sug else .096),.058,.013 if not sug else -.004])
-   g.oval(gold,shell,[.0065,.0063,.0053],12,8)
-   g.wire(sun,[shell,[s*.101,.056,.016],[s*lobe,.049,.026]],.00283,8)
-  g.oval(gold,[s*lobe,.049,.026],.010)
-  g.oval(gem,[s*lobe,.05,.033],.0054)
-  if queen:
-   for i in range(3):
-    g.oval(sun,[s*lobe,.039-i*.008,.025],[.007+i*.003,.006,.007+i*.003])
-   for j in range(7):
-    a=j*2*pi/7
-    g.oval(pearl,[s*lobe+.01*cos(a),.012,.024+.01*sin(a)],.0043)
-  else:
-   g.wire(sun,[[s*lobe+.009*sin(t),.033+.017*cos(t),.024+.014*sin(t)]for t in np.linspace(0,2*pi,30)],.0032,8)
- if queen:
-  for i in range(17):
-   t=pi*(i-8)/9
-   p=[.098*sin(t),.145-.038*abs(sin(t)),.009+(.116 if cos(t)>0 else .145)*cos(t)]
-   for j in range(6):
-    a=j*pi/3
-    g.oval(pearl,np.array(p)+[.008*cos(a)*cos(t),.008*sin(a),-.008*cos(a)*sin(t)],.006,9,6)
-   g.oval(gold,p,.0065)
-  g.oval(ruby,[0,.111,z_at(0,.111)+.001],.0052)
-  v=np.linspace(0,1,16)
-  g.wire(gold,[[.0,.158+.039*sin(a*pi),.129-.229*a]for a in v],.0029)
-  g.oval(gold,[0,.143,.137],[.012,.019,.005])
-  g.oval(gem,[0,.141,.142],[.007,.012,.005])
-  g.oval(pearl,[0,.123,.141],.004)
- else:
-  # Brothers carry the same embossed vine, in opposing metals.
-  base=.153 if prince else .145
-  high=.043 if prince else .094 if sug else .106
-  offset=.116 if sug else .131
-  def rim(t,k,rise=0.):
-   rr=.108-(.026 if sug else .051)*k*k+rise
-   depth=.123 if cos(t)<0 else offset
-   return np.array([rr*sin(t),base+k*high-.023*abs(sin(t))-.018*(1-cos(t)),.003+(depth-(.021 if sug else .061)*k+rise)*cos(t)])
-  shell=np.array([[rim(t,k,-.003)for t in np.linspace(.0,2*pi,92,endpoint=False)]for k in np.linspace(.0,.59 if prince else .845,13)])
-  g.grid(old,shell,norm(np.cross(np.gradient(shell,axis=1),np.gradient(shell,axis=0))))
-  for k in np.linspace(.0,.82 if not prince else .59,9):
-   g.wire(old if vali or prince else gold,[rim(t,k)for t in np.linspace(0,2*pi,62)],.0064,7)
-  for k in [0.,.19,.53]+([.82] if not prince else []):
-   g.wire(sun,[rim(t,k,.002)for t in np.linspace(0,2*pi,70)],.0042,9)
-  for j in range(-7,8):
-   t=j*.235
-   g.oval(gem if j%2 else sun,rim(t,.337,.008),[.007,.009,.007],9,7)
-   g.oval(pearl if prince else gold,rim(t,.065,.009),.0039,8,6)
-   if not prince:
-    g.wire(gold if sug else sun,[rim(t+.083*sin(pi*k),.52+.42*k,.005) for k in np.linspace(0.,1.,8)],.0038,7)
-    g.oval(gold,rim(t,.864,.006),[.009,.018,.011])
-  if vali:
-   for j in range(5):
-    p=[0,.221+.014*j,-.015]
-    g.oval(gold if j%2 else sun,p,[.058-.01*j,.019,.059-.01*j],24,10)
-   g.oval(ruby,[.0,.292,-.015],.012)
-  g.oval(old,[.0,base+.009,offset+.003],[.021,.024,.008],25,14)
-  for j in range(16):
-   angle=j*pi/8.
-   stone=[.017*sin(angle),base+.009+.02*cos(angle),offset+.009]
-   g.oval(gold,stone,.00384,10,7)
-   if not j%2:g.oval(pearl,np.array(stone)+[0.,0.,.0029],.00223,8,5)
-  g.oval(sun,[.0,base+.009,offset+.008],[.014,.018,.005],22,13)
-  g.oval(gem,[.0,base+.009,offset+.012],[.0117,.0157,.0049],24,13)
+ g=Metalwork(M)
+ for side in (-1.,1.):piercing(M,g,frame,side,name,gem)
+ crown(M,g,name,gem)
  g.finish(frame,'Kishkindha coronet')
+
 def mantle(M,r,Q):
  name=r['name']
  g=Metalwork(M)
@@ -302,7 +238,9 @@ def dynasty(r):
    v=np.linspace(0.,1.,len(pts))
    scale=1.-.139*ramp(v,.021,.27)*(1.-ramp(v,.837,.985))
    M.set(attrs['POSITION'],(centre+(pts-centre)*scale[:,None,None]).reshape(-1,3))
+  from rajya import train,clothes,finish
   skin,Q=anatomy(M,names[name][1])
+  Q=train(M,skin)
   from kushti import folds
   cloth=folds(M,source[1])
   dye=M.j['materials'][cloth['material']]['pbrMetallicRoughness']
@@ -311,21 +249,23 @@ def dynasty(r):
   tone['baseColorFactor']={'Vali':[.616,.376,.246,1.],'Angada':[.691,.456,.271,1.],'Sugriva':[.556,.373,.236,1.]}[name]
   body=[skin,cloth]
   from tailcoat import bristles
-  M.j['meshes'][0]['primitives']=body+[tailpiece,bristles(M,tailpiece,3460)]
+  M.j['meshes'][0]['primitives']=body+[tailpiece,bristles(M,tailpiece,6410)]
   M.j['nodes'][M.nameid('Hanuman')]['name']=name
  M.j['meshes'][0]['name']=name
  frame,head=portrait_kin(M,r)
  if name!='Tara':
   crest(M,r,frame,head)
-  from pavana import nail_beds,fit_joint_normals
+  # The belt and both cuffs use the fitted body and twist controls.
   from vanara_silk import dress
   costume(M,Q,name,names[name][1])
-  dress(M,name,*names[name][4:])
-  nail_beds(M)
-  perform(M,dict(r,mood=.05),'RestRama',sample_count=65)
+  stone=dress(M,name,*names[name][4:])
+  clothes(M)
+  perform(M,dict(r,mood=.05),'RestRama',sample_count=81)
   from royal_pose import expression
   expression(M,name)
-  fit_joint_normals(M,skin)
+  from kirita import hang
+  hang(M)
+  finish(M,skin,cloth,stone)
  else:
   from tara import pearls, coronet, expression, neckline, jasmine, limbs
   neckline(M)

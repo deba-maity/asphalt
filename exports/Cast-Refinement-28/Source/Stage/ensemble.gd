@@ -308,7 +308,8 @@ func install(title,bytes):
      skin.set_shader_parameter("whiskers",current.face in ["janaka","dasharatha","vishvamitra"] or current.name in ["Sugriva"] or current.get("base","") in ["vishvamitra","janaka"])
      skin.set_shader_parameter("dark_beard",current.name in ["Kumbhakarna","Parashurama","Khara","Jambumali"])
      skin.set_shader_parameter("court_beard",current.name in ["Bharata","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva","Guest02","Jambumali","Durjaya","EarlierPrince","Agni","Matali","Mainaka","Brahma","Ocean"])
-     if skin_type==0 and current.name in FITTED_SKIN:
+     var palm_chart=current.name in ["Hanuman","Vali","Sugriva","Angada"] and (item.mesh.surface_get_format(surface_id)&Mesh.ARRAY_FORMAT_TEX_UV2)!=0
+     if skin_type==0 and (current.name in FITTED_SKIN or palm_chart):
       skin.set_shader_parameter("hand_atlas",load(Atlas.HANDS))
       skin.set_shader_parameter("detailed_hands",true)
      var delta=.037*sin(float(current.var))

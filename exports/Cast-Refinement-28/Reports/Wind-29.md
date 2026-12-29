@@ -19,21 +19,19 @@ For the measurements use `Source/posecheck.py Hanuman 0 1.1 2.517 4.81` and `mot
 
 ## Vali, Sugriva and Angada
 
-Each warrior has an individual shoulder and flank correction, hand and arm solve, gaze and blink timing, and tail arc. Their knees bend as the pelvis shifts while both foot anchors stay in place. The silk follows the shoulder and returns across the back to the belt. The clan marks follow the moving face and the cuffs and anklets follow the limbs.
+Vali wears a raised solar diadem, Sugriva an open lotus crown and Angada a slim circlet under his topknot. The hoops hang from fixed studs at the lobes and swing with a delay when each head turns. Fine cheek hairs follow the muzzle. Each warrior has his own shoulder and flank shape, chest and forearm weight distribution, gesture, blink and tail arc. Vali rotates the grip as he lowers the mace. Sugriva opens his palm in appeal and Angada raises a warning hand.
 
-I reviewed all nine original angles in Godot at 1920 × 1080 and used extra front, side, rear, mid-gesture and blink views during fitting. All three GLBs passed Khronos validation with zero errors and zero warnings.
+I reviewed the nine original angles in Godot at 2176 x 1224, nine additional motion frames each and separate front, side, rear, hand, foot and blink views. All three GLBs passed Khronos validation with zero errors and zero warnings. I am holding all three for further review.
 
-| Character | Portrait | Three-quarter | Full | Shoulder span / waist at 2.517 s | Peak wrist deflection |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Vali | 9.0 | 9.2 | 9.1 | 653.7 / 354.7 mm | 18.3° |
-| Sugriva | 9.1 | 9.1 | 9.0 | 638.4 / 349.4 mm | 12.7° |
-| Angada | 9.0 | 9.2 | 9.0 | 600.8 / 338.3 mm | 11.9° |
+| Character | Portrait | Three-quarter | Full | Shoulder span / waist at 2.517 s | Peak wrist deflection L / R |
+| --- | --- | --- | --- | --- | --- |
+| Vali | 9.45 | 9.5 | 9.4 | 640.9 / 367.3 mm | 12.20 / 10.85 degrees |
+| Sugriva | 9.45 | 9.5 | 9.4 | 627.6 / 364.4 mm | 12.71 / 7.58 degrees |
+| Angada | 9.4 | 9.45 | 9.4 | 593.2 / 346.7 mm | 9.89 / 11.85 degrees |
 
-The spans use the same chest frame as Hanuman. Wrist peaks use seventeen samples through the loop. At rest the lowest points on the heels, balls and toes were within 1.2 mm of floor level after the root scale and translation.
+Across 81 samples each, the deformed skin returned to its first position within 0.001 mm, and the arm test found no triangles opposing their weighted normals. The lowest points of heel, ball and toes remained within 0.24 mm of the ground after root translation and scale. The stud centres are within 1.54 mm of the ear surfaces, inside the 8.4 to 9.4 mm settings. Run `Source/vanara_check.py Vali Sugriva Angada` to repeat the measurements.
 
-- Vali bears back on his rear leg. His riveted shoulder plates follow the deltoids, and the closest right-hand vertex was 21.4 mm from the gada axis in the hold. The open hand still reads stiff and the nose needs more depth.
-- Sugriva turns to the council with an open hand. His eyelids, jaw and neck have a smoother outline. The dark locks, eye highlights and resting fingers need more variation.
-- Angada leans forward to hold back the argument. His topknot, lighter tail and blue shoulder cloth separate him from the two kings. The hairline and the resting fingers in the full view still read as rigid.
+Check the unloaded fingers and toe silhouette on Vali, the hair over the ear and lifted arch on Sugriva, and the thumb crease and projected overlap of Angada's wrist with his tail. Fitted contacts in these samples cannot establish that every frame is clear.
 
 ## Tara
 

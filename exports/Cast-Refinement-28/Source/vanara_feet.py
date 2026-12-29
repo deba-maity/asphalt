@@ -7,7 +7,7 @@ from pavana import ease
 from vayu import bell, smooth
 
 
-def settle(M,body):
+def settle(M,body,ground=False):
     a = body['attributes']
     p,j,w,n = [M.arr(a[key]) for key in ('POSITION','JOINTS_0','WEIGHTS_0','NORMAL')]
     f = M.arr(body['indices']).reshape(-1,3)
@@ -41,8 +41,14 @@ def settle(M,body):
     up = B[:,1,:3]
     height = (q*up).sum(1)+B[:,1,3]-.078
     load = .0025+.004*ease(z,82.,141.)*ease(abs(x),158.,216.)
+    if ground:
+        # Carry the weight through a heel pad and the metatarsal heads.
+        # Preserve the arch and spare the lifted tips of the smaller toes.
+        heel = ease(z,-19.,-68.)
+        toe = ease(z,11.,69.)*ease(z,205.,184.)
+        load += .0031*heel+toe*(.0023+.0011*ease(x,.0,-93.))
     pressed = height-load
-    floor = -.00039+.5*(pressed+np.hypot(pressed,.0016))
+    floor = (-.00006 if ground else -.00039)+.5*(pressed+np.hypot(pressed,.0016))
     q += (floor-height)[:,None]*ease(height,.034,.016)[:,None]*norm(up)
     p[index] = q[weld.ravel()]
     fresh = smooth(p,f,n)
@@ -59,7 +65,7 @@ def plates(sign):
         yield root,half*.001,length*.001
 
 
-def anklet(M,body,side):
+def anklet(M,body,side,count=4,top=-.313,step=.013):
     """Trace the tapered ankle in the posed calf frame, below the dhoti."""
     from deformation import skin
     bone = 'calf_'+side
@@ -69,14 +75,18 @@ def anklet(M,body,side):
     origin = np.linalg.inv(bind)[:3,3]
     p = skin(M,body,pose(M,.0,bone))-origin
     f = M.arr(body['indices']).reshape(-1,3)
-    region = (abs(p[:,0])<.12)&(p[:,1]<-.264)
+    # In a turned stance the opposite ankle can overlap this one in X.
+    # Select only the required leg in the untouched bind coordinates.
+    bind_x = M.arr(body['attributes']['POSITION'])[:,0]
+    own_leg = bind_x>.0 if side=='l' else bind_x<.0
+    region = own_leg&(abs(p[:,0])<.12)&(p[:,1]<-.264)
     tri = f[region[f].all(1)]
     left,right = np.stack([tri,np.roll(tri,1,axis=1)]).reshape(2,-1)
     angles = np.linspace(.0,2.*np.pi,64,endpoint=False)
     ux,uz = np.sin(angles)[:,None],np.cos(angles)[:,None]
     layers = []
-    for row in range(4):
-        y = -.313-.013*row
+    for row in range(count):
+        y = top-step*row
         crossing = (p[left,1]>=y)!=(p[right,1]>=y)
         a,b = p[left[crossing]],p[right[crossing]]
         t = (y-a[:,1])/(b[:,1]-a[:,1])
@@ -100,3 +110,15 @@ def anklet(M,body,side):
         radius = np.interp(angle,angles,section,period=2.*np.pi)
         return centre+radius*np.array([np.sin(angle),.0,np.cos(angle)])
     return offset
+
+
+def hoop(g,material,points,radius,sides=11):
+    """Close the tube with a periodic tangent, including at the front join."""
+    p = np.asarray(points)
+    along = norm(np.roll(p,-1,axis=0)-np.roll(p,1,axis=0))
+    radial = norm(np.cross(along,[0.,1.,0.]))
+    across = np.cross(along,radial)
+    a = np.linspace(.0,2.*np.pi,sides,endpoint=False)[None,:,None]
+    ns = radial[:,None,:]*np.cos(a)+across[:,None,:]*np.sin(a)
+    ring = p[:,None,:]+radius*ns
+    g.grid(material,np.r_[ring,ring[:1]],np.r_[ns,ns[:1]])

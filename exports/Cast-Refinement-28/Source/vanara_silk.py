@@ -195,6 +195,9 @@ def cover(torso,side,gem,silk):
         d = (sx-x[i,j])**2+(sr-row[i,j])**2
         depth[i,j] = max(depth[i,j],np.max(sd+.002-d/.048))
     radius = smooth(depth,14)+.012+.0028*np.cos(8.*pi*h)
+    if getattr(M,'royal_name','')=='Vali':
+        radius += .0021-.0034*ease(h,.56,.987)*ease(s,.3,.067)
+        radius += .0032*ease(s,.206,.0)*np.exp(-((h-.368)/.247)**2)
     p = point(x,row,radius)
     normal = norm(np.cross(np.gradient(p,axis=1),np.gradient(p,axis=0)))*side
     shell = np.concatenate([p,(p-normal*.01)[:,::-1]],1)
@@ -207,6 +210,10 @@ def cover(torso,side,gem,silk):
         for j in [4,25]:
             g.oval(sun,p[i,j]+.004*normal[i,j],.0048,9,6)
     skin(M,g,'Sun plate',binder(p[::2,::2],smooth(w,12)[::2,::2]))
+    if getattr(M,'royal_name','')=='Vali':
+        from kirita import badge
+        badge(M,gem,side,p,w)
+        return
     # The bronze medallion is hammered to the tangent of the front plate.
     # Keep all rivets on the same rigid patch while its lamellae articulate.
     g = Metalwork(M)
@@ -243,19 +250,28 @@ def anklets(M,count,gem):
     for d,side in ((1.,'l'),(-1.,'r')):
         attachment = 'calf_'+side
         root = bind[sk['joints'].index(M.nameid(attachment)),:3,3]
-        group = p[(d*p[:,0]>.036)&(p[:,1]>.144)&(p[:,1]<.274)]
+        if hasattr(M,'royal_name'):
+            from vanara_feet import anklet,hoop
+            station = anklet(M,M.j['meshes'][0]['primitives'][0],side,count,-.296,.0102)
+        else:
+            group = p[(d*p[:,0]>.036)&(p[:,1]>.144)&(p[:,1]<.274)]
         g = Metalwork(M)
         for row in range(count):
-            y = .193+.0092*row
-            centre = np.array([d*(.189-.001*row),y,-.062])
-            relative = group-centre
-            along = radial@relative.T
-            d2 = np.sum(relative*relative,axis=1)-along**2
-            radius = np.max(along-d2/.042,axis=1)
-            for _ in range(5):
-                radius = .5*radius+.25*(np.roll(radius,1)+np.roll(radius,-1))
-            points = centre-root+radial*(radius[:,None]+.0057)
-            g.wire(gold if row in (0,count-1) else old,np.r_[points,points[:1]],.0057,8)
+            material = gold if row in (0,count-1) else old
+            if hasattr(M,'royal_name'):
+                points = np.stack([station(row,t) for t in a])
+                hoop(g,material,points,.0057)
+            else:
+                y = .193+.0092*row
+                centre = np.array([d*(.189-.001*row),y,-.062])
+                relative = group-centre
+                along = radial@relative.T
+                d2 = np.sum(relative*relative,axis=1)-along**2
+                radius = np.max(along-d2/.042,axis=1)
+                for _ in range(5):
+                    radius = .5*radius+.25*(np.roll(radius,1)+np.roll(radius,-1))
+                points = centre-root+radial*(radius[:,None]+.0057)
+                g.wire(material,np.r_[points,points[:1]],.0057,8)
             if row==count//2:
                 for j in range(0,len(points),3):
                     g.oval(sun,points[j]+radial[j]*.004,.00673,10,7)
@@ -272,4 +288,4 @@ def dress(M,name,colour,stone):
             cover(torso,side,gem,silk)
     for outer in (False,True):
         necklet(torso,name,gem,silk,outer)
-    anklets(M,{'Vali':7,'Sugriva':5,'Angada':3}[name],gem)
+    return gem

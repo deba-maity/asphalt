@@ -71,6 +71,11 @@ def anatomy(M,strength=1.):
   j[j==src]=dst
  assert j[w>.00001].max()<65
  tri=source.arr(p['indices']).reshape(-1,3)
+ # Keep the road hand chart during subdivision. The fingertips and
+ # webbing use the identical edge splits as the body and base paint.
+ charted=hasattr(M,'royal_name') or getattr(M,'is_vayu',False)
+ if charted:
+  uv=np.column_stack([uv,source.arr(d['TEXCOORD_1']),source.arr(d['COLOR_0'])[:,:2]])
  arr=[q.astype(float),ref,uv,j,w]
  fit_amount=getattr(M,'vanara_fit',0.)
  detailed=bool(fit_amount or getattr(M,'is_vayu',False))
@@ -140,7 +145,12 @@ def anatomy(M,strength=1.):
   M.j['materials'][mat]['pbrMetallicRoughness']['roughnessFactor']=.667
  M.j['materials'][mat]['normalTexture']=dict(index=M.texture(a/'road-rama-complexion-normal.webp'),scale=.203)
  pr=M.primitive(q,smooth(q,tri,ref),tri,mat,tone)
- pr['attributes']['TEXCOORD_0']=M.put(uv)
+ pr['attributes']['TEXCOORD_0']=M.put(uv[:,:2])
+ if charted:
+  # Keep the visible GLB vertex colours intact. The review material
+  # carries the two hand masks in RG and the original blue and red in BA.
+  packed=np.column_stack([uv[:,4:6],np.clip(tone[:,[2,0]],0.,1.)])
+  pr['extras']=dict(stage=dict(TEXCOORD_1=M.put(uv[:,2:4]),COLOR_0=M.put(packed)))
  joints(M,pr,j,w)
  from myology import olecranon
  olecranon(M,pr)
@@ -326,6 +336,8 @@ def wind(r):
  anklets(M,skin,trims)
  from pavana import nail_beds
  nail_beds(M,feet=True)
+ from vanara_palm import nail_margin
+ nail_margin(M,skin,M.j['meshes'][0]['primitives'][-1])
  from ankle_silk import hem
  hem(M,cloth)
  from resolve import performance

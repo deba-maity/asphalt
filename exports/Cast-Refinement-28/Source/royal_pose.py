@@ -8,6 +8,7 @@ from pavana import elbow_folds, open_palm, settle_girdle
 
 
 def fit(M, name):
+    M.royal_name = name
     M.vanara_fit = {'Vali': .922, 'Sugriva': .816, 'Angada': .624}[name]
     # Panel, belt cabochon, upper arm stone, panel length.
     M.wardrobe = {
@@ -24,6 +25,10 @@ def hand(rig, side, wrist, pole, radial, curl, fan, extension=0., deviation=0.):
     palm = open_palm(rig, radial, side, extension, deviation)
     rig.orient('hand_'+side, mul(palm,rig.rest['hand_'+side][1]))
     grip(rig,side,curl)
+    if hasattr(rig.M,'royal_name'):
+        from rajya import gesture
+        gesture(rig,side,curl,fan,palm)
+        return
     for finger, x, roll, splay in (
             ('index',-4.21,1.47,6.27), ('middle',-.96,1.03,1.5),
             ('ring',1.98,-1.83,-3.7), ('pinky',5.1,-4.78,-10.23)):
@@ -77,14 +82,18 @@ def bearing(rig,name,t):
         balance(rig,[.017+.021*lift,-.009-.008*lift,-.012-.021*lift])
         settle_girdle(rig,.038,.004)
         # The mace is raised on the breath. Keep its head out of his face.
-        shaft = np.array([-.413-.004*lift,1.123+.069*lift,.245+.041*lift])
-        angle = mul(euler(17.-6.6*lift,-19.+2.*sway,9.+6.3*lift),R_GRIP)
+        shaft = np.array([-.447+.025*lift,1.123+.099*lift,.245+.041*lift])
+        # Roll about the handle as he lowers it, so the wrist can follow
+        # the forearm without changing the shaft's line of action.
+        swing = euler(17.-6.6*lift,-19.+2.*sway,11.4+3.9*lift)
+        angle = mul(mul(swing,euler(.0,-11.9+10.3*lift,.0)),R_GRIP)
         rig.arm('r',shaft-rotate(angle,hilt(rig.M)),[-.537,1.04,-.068])
         rig.orient('hand_r',mul(angle,rig.rest['hand_r'][1]))
+        grip(rig,'r',.933)
         # A challenge. The raised fist uncurls at the end of his turn.
-        hand(rig,'l',[.373+.047*lift,1.039+.135*lift,.179+.175*lift],
-             [.502,1.052,-.09],[.13,.286+.65*lift,1.-.894*lift],
-             .687-.447*lift,.14+.57*lift,-5.+8.*lift,3.+7.*lift)
+        hand(rig,'l',[.386+.034*lift,1.137+.055*lift,.196+.158*lift],
+             [.502,1.052,-.09],[.227+.718*lift,.286+.31*lift,1.-.849*lift],
+             .608-.369*lift,.133+.568*lift,-3.5+18.6*lift,2.-9.3*lift)
     elif name=='Sugriva':
         balance(rig,[-.005+.023*lift,-.006-.004*lift,.013*lift])
         settle_girdle(rig,.037,.002)
@@ -92,9 +101,9 @@ def bearing(rig,name,t):
         hand(rig,'l',[.244+.056*lift,1.146+.134*lift,.292+.125*lift],
              [.484,1.08,-.086],[.64+.35*lift,.547-.463*lift,.152-.141*lift],
              .352-.202*lift,.317+.614*lift,2.+13.*lift,-5.+7.*lift)
-        hand(rig,'r',[-.341-.034*lift,1.003+.026*lift,.178+.037*sway],
-             [-.467,1.095,-.083],[-.023,.43,1.],
-             .31+.151*lift,.37-.19*lift,3.,-5.)
+        hand(rig,'r',[-.343-.029*lift,1.003+.041*lift,.178+.037*sway],
+             [-.467,1.095,-.083],[-.086,.34,1.],
+             .313+.114*lift,.345-.16*lift,7.8-2.41*sway,-1.8+3.1*lift)
     elif name=='Angada':
         rig.shift('calf_r',[0.,.0013,0.])
         balance(rig,[-.009-.015*lift,-.003-.007*lift,.024*lift])
@@ -103,9 +112,11 @@ def bearing(rig,name,t):
         hand(rig,'r',[-.293-.046*lift,1.171+.271*lift,.261+.061*lift],
              [-.461,1.02,.092+.161*lift],[.471+.489*lift,.517-.397*lift,.221-.524*lift],
              .341-.244*lift,.25+.646*lift,.5+14.6*lift,-3.-3.*lift)
-        hand(rig,'l',[.328+.027*lift,.999+.043*lift,.156+.032*sway],
-             [.453,1.031,-.078],[.1,.36,1.],
-             .363+.262*lift,.33-.197*lift,-2.,5.)
+        hand(rig,'l',[.356+.057*lift,1.027+.063*lift,.173+.026*sway-.016*lift],
+             [.461,1.043,-.081],[.126,.396,1.],
+             .329+.127*lift,.312-.113*lift,-2.1,4.7)
+    from rajya import ready
+    ready(rig,name,lift,sway)
     elbow_folds(rig)
 
 

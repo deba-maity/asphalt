@@ -281,7 +281,8 @@ void fragment(){
 			float collar=smoothstep(1.48,1.572,rel)*centre;
 			base=mix(base,texel,(1.-collar)*.74);
             if(vanara){
-             base*=mix(vec3(1.),clamp(COLOR.rgb,vec3(.427),vec3(1.24)),.642);
+             vec3 tint=detailed_hands?vec3(COLOR.a,1.0134*COLOR.b,COLOR.b):COLOR.rgb;
+             base*=mix(vec3(1.),clamp(tint,vec3(.427),vec3(1.24)),.642);
              base*=vec3(1.076,.962,.914);
             }
 			if(has_detail){
