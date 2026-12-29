@@ -84,6 +84,9 @@ def finish(M,body,cloth,stone):
     name = M.royal_name
     settle(M,body,ground=True)
     anklets(M,{'Vali':7,'Sugriva':5,'Angada':3}[name],stone)
+    if name=='Vali':
+        from vanara_grip import pads
+        pads(M,body)
     nail_beds(M,feet=True)
     from vanara_palm import nail_margin
     nail_margin(M,body,M.j['meshes'][0]['primitives'][-1])
@@ -91,6 +94,21 @@ def finish(M,body,cloth,stone):
     bend(M,body,amount=.818,times=(.0,.911,1.47,2.3,3.32,4.13))
     fit_joint_normals(M,body)
     webs(M,body)
+    if name=='Angada':
+        # The open hand shows the full palm. Keep a broad thumb mound in
+        # its concave crease as the thumb rotates away from the index.
+        from atelier import norm
+        at = body['attributes']
+        x,y,z = M.arr(at['POSITION']).T
+        normals = M.arr(at['NORMAL'])
+        t = bell(x+.752,.028)*bell(y-1.410,.017)*bell(z-.001,.009)
+        t += .861*bell(x+.785,.015)*bell(y-1.396,.018)*bell(z-.022,.011)
+        mask = t*ease(-normals[:,2],.16,.59)
+        normals[:,2] *= 1.-.613*mask
+        normals[:,1] -= .351*mask
+        M.set(at['NORMAL'],norm(normals))
+    from vanara_mala import place
+    place(M)
 
 
 def gesture(rig,side,curl,fan,palm):
@@ -122,6 +140,8 @@ def gesture(rig,side,curl,fan,palm):
     }
     closed = ((49.,-39.,40.),(76.,-55.,46.),(104.,-58.,35.))
     free = ((51.,-32.,43.),(82.,-41.,58.),(111.,-46.,61.))
+    if name=='Sugriva':
+        free = ((45.,-18.,48.),(68.,-25.,74.),(94.,-29.,91.))
     target = open_ends[name] if open_palm else free
     amount = ease(curl,.63,.136)
     wrist = rig.global_pose('hand_'+side)[0]
@@ -193,6 +213,17 @@ def face(source,name):
         p[:,1] += .361*h*fold
         p[:,2] -= 2.71*mound(.0,53.5,14.,8.6)
         p[:,2] += 2.14*mound(.0,64.,13.,11.7)
+        # Ease the nasal bridge and fill the sunken line below the septum.
+        p[:,2] += 4.41*mound(.0,78.,13.8,13.6)+1.86*mound(.0,42.,13.3,5.7)
+    else:
+        # Bring the ear slightly forward at the turn of the swept hair.
+        helix = ease(u,77.,96.)*ease(y,57.,83.)*ease(z,38.,16.)
+        p[:,0] += side*3.7*helix
+        p[:,2] += 4.63*helix
+        # Keep the two duplicate UV edges under the muzzle on the same
+        # gentle throat arc when the beard lifts.
+        throat = bell(y+32.,7.)*bell(x,6.1)*bell(z-73.9,8.3)
+        p[:,2] -= 12.64*throat
     from kirita import lobe
     return lobe(p,name)*.001
 

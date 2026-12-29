@@ -90,10 +90,10 @@ def bearing(rig,name,t):
         rig.arm('r',shaft-rotate(angle,hilt(rig.M)),[-.537,1.04,-.068])
         rig.orient('hand_r',mul(angle,rig.rest['hand_r'][1]))
         grip(rig,'r',.933)
-        # A challenge. The raised fist uncurls at the end of his turn.
-        hand(rig,'l',[.386+.034*lift,1.137+.055*lift,.196+.158*lift],
-             [.502,1.052,-.09],[.227+.718*lift,.286+.31*lift,1.-.849*lift],
-             .608-.369*lift,.133+.568*lift,-3.5+18.6*lift,2.-9.3*lift)
+        # A challenge. The hand opens as he finishes the turn.
+        hand(rig,'l',[.398+.022*lift,1.143+.049*lift,.188+.166*lift],
+             [.502,1.052,-.09],[.31+.635*lift,.263+.333*lift,1.-.849*lift],
+             .427-.188*lift,.396+.305*lift,-1.7+16.8*lift,1.-8.3*lift)
     elif name=='Sugriva':
         balance(rig,[-.005+.023*lift,-.006-.004*lift,.013*lift])
         settle_girdle(rig,.037,.002)
@@ -102,8 +102,8 @@ def bearing(rig,name,t):
              [.484,1.08,-.086],[.64+.35*lift,.547-.463*lift,.152-.141*lift],
              .352-.202*lift,.317+.614*lift,2.+13.*lift,-5.+7.*lift)
         hand(rig,'r',[-.343-.029*lift,1.003+.041*lift,.178+.037*sway],
-             [-.467,1.095,-.083],[-.086,.34,1.],
-             .313+.114*lift,.345-.16*lift,7.8-2.41*sway,-1.8+3.1*lift)
+             [-.467,1.095,-.083],[-.348,.29,1.],
+             .195+.031*lift,.353-.067*lift,6.7-1.79*sway,-1.8+3.1*lift)
     elif name=='Angada':
         rig.shift('calf_r',[0.,.0013,0.])
         balance(rig,[-.009-.015*lift,-.003-.007*lift,.024*lift])
@@ -112,9 +112,11 @@ def bearing(rig,name,t):
         hand(rig,'r',[-.293-.046*lift,1.171+.271*lift,.261+.061*lift],
              [-.461,1.02,.092+.161*lift],[.471+.489*lift,.517-.397*lift,.221-.524*lift],
              .341-.244*lift,.25+.646*lift,.5+14.6*lift,-3.-3.*lift)
-        hand(rig,'l',[.356+.057*lift,1.027+.063*lift,.173+.026*sway-.016*lift],
-             [.461,1.043,-.081],[.126,.396,1.],
-             .329+.127*lift,.312-.113*lift,-2.1,4.7)
+        # Counterbalance the raised palm with a bent free arm. Keep the
+        # wrist in front of the tail and the fingertips above its root.
+        hand(rig,'l',[.416+.081*lift,1.228+.077*lift,.235+.016*sway-.047*lift],
+             [.393,1.032,-.051],[.061,.622,1.],
+             .21+.084*lift,.385-.088*lift,-1.8+3.6*lift,6.6)
     from rajya import ready
     ready(rig,name,lift,sway)
     elbow_folds(rig)

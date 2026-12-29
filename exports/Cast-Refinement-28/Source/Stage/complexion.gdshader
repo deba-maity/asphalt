@@ -452,5 +452,13 @@ void fragment(){
 		float weight=clamp(-UV2.y,.0,1.);
 		c*=1.-.69*weight*(1.-UV2.x);
 	}
+	if(maruti && surface_kind==1){
+		// Occlude the grazing rim on the underside of the eyelid and lashes.
+		float x=abs(q.x)*1000.;
+		float y=q.y*1000.-101.1+.022*sq(x-36.);
+		float lid=smoothstep(.096,.105,q.z)*smoothstep(16.,23.,x)*(1.-smoothstep(46.,55.,x));
+		float m=lid*exp2(-sq(y/3.8))*smoothstep(.128,.363,dot(c,vec3(.40,.49,.11)));
+		c=mix(c,min(c,vec3(.179,.095,.067)),m);
+	}
 	ALBEDO=max(c,vec3(0.));
 }

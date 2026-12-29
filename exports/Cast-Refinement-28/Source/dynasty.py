@@ -118,6 +118,10 @@ def portrait_kin(M,r):
   if not i:
    original=M.arr(at['NORMAL'])
    n=smooth(new,tri,original)
+   if name=='Sugriva':
+    x,y,z=(new*1000.).T
+    edge=ramp(z,36.,53.)*bell(y+34.,8.)*bell(x,18.)*ramp(z,76.,65.)
+    n=norm(n+.67*edge[:,None]*(np.array([.0,-.171,.985])-n))
    if name=='Tara':
     from tara import lip_line
     n=lip_line(new,n,M.arr(at['TEXCOORD_0']))
@@ -162,9 +166,10 @@ def portrait_kin(M,r):
 
 def crest(M,r,frame,Q):
  from kirita import crown,piercing
- from vanara_mane import royal
+ from vanara_mane import royal,uncover
  name=r['name']
  royal(M,r,frame,Q)
+ uncover(M,name)
  gem=M.material('Family stone',tint(names[name][5]),.224,.192)
  g=Metalwork(M)
  for side in (-1.,1.):piercing(M,g,frame,side,name,gem)

@@ -4,36 +4,39 @@ The models and captures here belong to the isolated review studio. The three sco
 
 ## Hanuman
 
-The clavicles and chest turn together, and the deltoids taper into the upper arms. The thumb on the gada stays wrapped around its leather grip. His free fingers open independently and rest on the two bead strings on his chest. The shortened temple curls expose the ears. Each ruby stud now sits in a visible lobe and the hoop swings separately. The cheek hairs follow the facial surface into the mane.
+The clavicles and chest turn together and the deltoids taper into the upper arms. His free fingers open independently and settle on the two strings of beads. Both ruby studs sit in the lobes, the hoops swing independently, and tapered hairs follow the cheek into the mane.
 
-The 14:04 IST second review held the earlier model at **9.35, 9.4 and 9.4**. It identified a detached-looking earring, an abrupt cheek edge, a pinched elbow and a weak free thumb. This revision addresses those four points and the pressure of the toes against the floor.
+The 14:04 IST review held the earlier model at **9.35, 9.4 and 9.4** for the ears, cheek, bent elbow and free thumb. Independent review at 15:18 IST gave **9.42, 9.5 and 9.4**. That checkpoint remained open for the bright sliver below the ear, the ends of the hair, shoulder beads and ankle profile.
 
-I scored the revised three Godot angles at 2560 x 1440 **9.5, 9.5 and 9.5**. I would show the second frame first. I also inspected nine frames through the final movement and extra angles of both feet, hands, elbow, back, face and blink during refinement. A small rim highlight appears below the near ear. A shallow line remains on the compressed side of the elbow.
+For this revision I traced the exposed patch below the ear to the jaw between the cheek and sideburn. A separate layer of short hairs covers it. The lower locks now sweep behind the necklace. I fitted the seeds to the moving silk and clavicle, shaped the ankle bones and tendon, and pressed the heel and medial arch into the stance.
 
-- At 2.517 seconds the deformed shoulder span and waist measured 634.2 mm and 362.6 mm in the chest frame, or 1.75 to 1. Wrist deflection was 3.4 degrees on the right and 16.1 degrees on the left.
-- Across 81 samples over 5.2 seconds I found no arm, finger or foot triangles opposing the weighted surface normals. The skin loop closed to within 0.001 mm. Both heels and balls of the feet reached within 0.18 mm of the ground. Every toe reached within 0.91 mm using the full GLB root transform. The hall in view 3 sits 12 mm higher to match the actual surface of the marble.
-- The closest grip skin stayed 22.7 mm from the axis of the 18 mm radius shaft through six phases. The fingertips reached within 0.81 mm of the ornaments at 2.517 seconds, with a minimum sampled gap of 0.36 mm. The left bracer and upper arm band stayed at least 4.34 mm apart in the sampled vertex check. Each stud centre lies 1.42 mm from the ear surface. These samples cannot rule out intersections between vertices or between frames.
-- The stole and its trim use 81 keys, with maximum displacement of 45 mm and maximum sampled local stretch of 2.1%. The final GLB passed Khronos validation with zero errors and zero warnings.
+Independent review at 15:47 IST held the next revision at **9.48, 9.5 and 9.36** for the upper lash, short gripping thumb and a step at the inner wrist in the full view. I turned the upper eyelid into shadow, rounded the thumb pads and the free wrist, and posed the gripping thumb closer to the index finger. I checked the two hands in their saved angles, four separate wrist angles, three close views of the grip and two of the pledge.
 
-Independent review at 15:18 IST gave **9.42, 9.5 and 9.4**. Keep the set open for the bright sliver below the ear, the ends of the hair, shoulder beads and ankle profile.
+I approve this studio revision at **9.5, 9.55 and 9.5**. I reviewed the three saved views in Godot at 2560 by 1440, nine movement frames and both sides of the face. I also inspected separate foot, hand, elbow, back and blink views during refinement. A fine line remains where the bent arm compresses and a narrow highlight catches the ear from the side. The second angle is the strongest.
 
-Recheck the studio GLB with `Source/posecheck.py Hanuman 0 1.1 2.517 4.81` and `Source/vanara_check.py Hanuman --samples 81`.
+- At 2.517 seconds the shoulder and waist measured 634.2 mm and 362.6 mm in the chest frame, or 1.75 to 1. Wrist deflection was 3.4 degrees on the right and 16.1 degrees on the left.
+- At 81 samples over 5.2 seconds I found no arm, finger or foot triangles opposing the weighted normals. The skin loop closed within 0.001 mm. Both heels and balls reached within 0.1 mm of the floor. Every toe reached within 0.91 mm after the root transform. The marble in view 3 sits 12 mm higher to match the loaded sole.
+- The earlier 18 mm measurement was the radius of the bare shaft. The outer leather reaches roughly 24.7 mm. I fitted each finger pad against the two spiral surfaces. Six sampled phases put the palm and all five digits 0.09 to 0.14 mm into the leather along the radial axis. The free fingertips reached within 0.81 mm of the ornaments at 2.517 seconds with a minimum sampled gap of 0.36 mm. The bracer and upper arm band stayed at least 4.34 mm apart in the sampled vertex check.
+- The stud centres are within 1.42 mm of the ear surface. Over six phases the fitted shoulder beads averaged 0.37 to 0.46 mm clear of skin or silk per strand, ranging from 0.27 mm compression to 1.77 mm clearance. Sampling cannot rule out all intersections between vertices and frames.
+- The stole and trim use 81 keys with maximum displacement of 45 mm and maximum sampled local stretch of 2.1%. The GLB passed Khronos validation with zero errors and zero warnings.
+
+Repeat the studio checks with `Source/posecheck.py Hanuman 0 1.1 2.517 4.81` and `Source/vanara_check.py Hanuman --samples 81`.
 
 ## Vali, Sugriva and Angada
 
 Vali wears a raised solar diadem, Sugriva an open lotus crown and Angada a slim circlet under his topknot. The hoops hang from fixed studs at the lobes and swing with a delay when each head turns. Fine cheek hairs follow the muzzle. Each warrior has his own shoulder and flank shape, chest and forearm weight distribution, gesture, blink and tail arc. Vali rotates the grip as he lowers the mace. Sugriva opens his palm in appeal and Angada raises a warning hand.
 
-I reviewed the nine original angles in Godot at 2176 x 1224, nine additional motion frames each and separate front, side, rear, hand, foot and blink views. All three GLBs passed Khronos validation with zero errors and zero warnings. I am holding all three for further review.
+I inspected the nine saved angles in Godot at 2176 by 1224, nine movement frames each and extra front, side, rear, hand, foot and blink views during refinement. The earlier versions needed another pass on the loose fingers, thumb roots, hair, necklaces and stance. The revised shoulders support the beads, the heel pad and ankle bones follow the stance, Sugriva's second palm opens and Angada's bun meets his scalp. I approve these three for studio review. The second angle is my pick for each.
 
 | Character | Portrait | Three-quarter | Full | Shoulder span / waist at 2.517 s | Peak wrist deflection L / R |
 | --- | --- | --- | --- | --- | --- |
-| Vali | 9.45 | 9.5 | 9.4 | 640.9 / 367.3 mm | 12.20 / 10.85 degrees |
-| Sugriva | 9.45 | 9.5 | 9.4 | 627.6 / 364.4 mm | 12.71 / 7.58 degrees |
-| Angada | 9.4 | 9.45 | 9.4 | 593.2 / 346.7 mm | 9.89 / 11.85 degrees |
+| Vali | 9.5 | 9.55 | 9.5 | 640.9 / 367.3 mm | 12.20 / 10.85 degrees |
+| Sugriva | 9.5 | 9.55 | 9.5 | 627.6 / 364.4 mm | 12.71 / 6.23 degrees |
+| Angada | 9.5 | 9.5 | 9.5 | 599.6 / 346.7 mm | 11.37 / 11.85 degrees |
 
-Across 81 samples each, the deformed skin returned to its first position within 0.001 mm, and the arm test found no triangles opposing their weighted normals. The lowest points of heel, ball and toes remained within 0.24 mm of the ground after root translation and scale. The stud centres are within 1.54 mm of the ear surfaces, inside the 8.4 to 9.4 mm settings. Run `Source/vanara_check.py Vali Sugriva Angada` to repeat the measurements.
+Across 81 samples per model, the deformed skin returned to its first position within 0.001 mm. The arm and foot checks found no triangles facing against the weighted normals. After root translation and scale the lowest points of heel, ball and toes stayed within 0.11 mm of the floor. The highest small toe was 1.27 mm above it. The stud centres are within 1.53 mm of the ear surfaces. Vali's palm and all five digits press into the wrapped leather by 0.09 to 0.20 mm in six sampled phases. All three GLBs passed Khronos validation with zero errors and zero warnings.
 
-Check the unloaded fingers and toe silhouette on Vali, the hair over the ear and lifted arch on Sugriva, and the thumb crease and projected overlap of Angada's wrist with his tail. Fitted contacts in these samples cannot establish that every frame is clear.
+Sugriva retains a small highlight on one eyelid. Angada's hand and tail briefly overlap in projection from the front during the gesture. The sample checks cannot guarantee clearance at all intermediate frames. Run `Source/vanara_check.py Vali Sugriva Angada` to repeat the measurements.
 
 ## Tara
 

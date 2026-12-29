@@ -137,6 +137,12 @@ def anatomy(M,strength=1.):
   # across the front blends into each of the clavicles on the way up.
   from pavana import sternum
   sternum(q,tone)
+ if charted:
+  # A shallow linea alba catches a broad highlight beside each muscle.
+  # The original V-shaped channel reflected a thin vertical glint.
+  cx,cy,cz=q.T.copy()
+  line=bell(cx,.0112)*bell(cy-1.202,.052)*ramp(cz,.079,.136)
+  q[:,2]+=.0058*line
  mat=M.material('Wind | skin',[.648,.571,.517],0,.617,a/'road-rama-complexion.webp')
  tone=tone[:,None]*np.array([.918,.909,.897])
  if detailed:
@@ -232,6 +238,12 @@ def portrait(M,r):
   if not ii:
    ref=M.arr(at['NORMAL'])
    n=smooth(new,faces,ref)
+   # The turn under the lid is thinner than the tear film. Keep its
+   # grazing normal out of the opposing rim while the eyelid closes.
+   x,y,z=(new*1000.).T
+   hood=ramp(z,98.,105.)*ramp(abs(x),16.,24.)*ramp(abs(x),56.,44.)
+   hood*=bell(y-101.1+.022*(abs(x)-36.)**2,3.4)
+   n=norm(n+.757*hood[:,None]*(np.array([.0,-.18,.984])-n))
    M.set(at['NORMAL'],n)
    from face import tangents
    M.set(at['TANGENT'],tangents(new,n,M.arr(at['TEXCOORD_0']),faces))
@@ -329,6 +341,8 @@ def wind(r):
  from maruti import anklets
  anklets(M,skin,trims)
  from pavana import nail_beds
+ from vanara_grip import pads
+ pads(M,skin)
  nail_beds(M,feet=True)
  from vanara_palm import nail_margin
  nail_margin(M,skin,M.j['meshes'][0]['primitives'][-1])
@@ -347,6 +361,8 @@ def wind(r):
  fit_joint_normals(M,skin)
  crease(M,skin)
  webs(M,skin)
+ from vanara_mala import place
+ place(M)
  return M
 
 def costume(M,Q,who="Hanuman",muscle=1.):

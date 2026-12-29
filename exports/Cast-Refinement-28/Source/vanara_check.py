@@ -31,6 +31,31 @@ def studs(m, name):
         yield best
 
 
+def mace(body):
+    """Sample radial contact at the leather surface, in the grip's own frame."""
+    from action import R_GRIP, inverse, rotate
+    from deformation import skin
+    from vanara_grip import radius, spiral
+    m = body.model
+    shaft = m.j['nodes'][m.nameid('Grip Mace')]
+    origin = body.bind[body.names.index('hand_r')][:3,3]+np.array(shaft['translation'])
+    basis = np.array([rotate(inverse(R_GRIP),e) for e in np.eye(3)])
+    j,w = [m.arr(body.prim['attributes'][k]) for k in ('JOINTS_0','WEIGHTS_0')]
+    names = np.array(body.names)[j[np.arange(len(w)),np.argmax(w,axis=1)]]
+    groups = ('hand','thumb','index','middle','ring','pinky')
+    masks = [np.char.startswith(names,k)&np.char.endswith(names,'_r') for k in groups]
+    mesh = spiral(m)
+    gaps = []
+    for time in (.0,.891,1.4,2.517,3.619,4.81):
+        q = (skin(m,body.prim,pose(m,time,'hand_r'))-origin)@basis.T
+        distance = np.hypot(q[:,0],q[:,2])
+        take = (distance<.0275)&(abs(q[:,1])<.08)
+        delta = distance[take]-radius(mesh,q[take])
+        gaps.append([delta[mask[take]].min()*1.e3 for mask in masks])
+    print('  minimum skin gap to leather by finger in mm, palm first, six phases')
+    print('  closest',np.min(gaps,axis=0).round(3),'farthest',np.max(gaps,axis=0).round(3))
+
+
 def measure(name,samples):
     """Check arm orientation, heel and toe pressure, wrist angles and loop closure."""
     body = Body(models/(name+'.glb'))
@@ -87,6 +112,8 @@ def measure(name,samples):
     print('  heel, ball, toes max (mm)',np.max(contact,axis=0).round(3))
     if any(nd.get('name')=='Kundala l' for nd in m.j['nodes']):
         print('  stud centre to ear (mm)',np.array(list(studs(m,name))).round(2))
+    if name in ('Hanuman','Vali'):
+        mace(body)
 
 
 if __name__=='__main__':

@@ -45,6 +45,7 @@ def settle(M,body,ground=False):
 
     if ground:
         forefoot(q)
+        ankle(q)
     # The studio moves the root down 78 mm before applying character scale.
     T = pose(M,.0)
     B = (T[j[sample]]*w[sample,:,None,None]).sum(1)
@@ -60,10 +61,19 @@ def settle(M,body,ground=False):
         load += .0043*ease(z,94.,154.)*ease(y,34.,24.)
         load += .0041*ease(z,97.,147.)*ease(abs(x),196.,216.)*ease(y,40.,29.)
         load += .0016*ease(z,117.,144.)*ease(abs(x),219.,230.)*ease(y,38.,29.)
+        load += .0036*heel*ease(y,111.,74.)
+        lateral = ease(abs(x),168.,213.)*ease(y,92.,62.)*bell(z-2.,45.)
+        load += (.0118-.0052*ease(x,.0,-115.))*lateral
     pressed = height-load
     floor = (-.00006 if ground else -.00039)+.5*(pressed+np.hypot(pressed,.0016))
     q += (floor-height)[:,None]*ease(height,.034,.016)[:,None]*norm(up)
     if ground:
+        # Let the medial arch yield to the load without driving the outer
+        # border into the floor. The inner midfoot still clears the marble.
+        support = bell(z-13.,48.)*ease(abs(x),218.,165.)
+        settle_arch = .323*floor*ease(floor,.082,.038)*support
+        q -= settle_arch[:,None]*norm(up)
+        floor -= settle_arch
         # Broad pads and a gentle turn down at each distal joint. Sculpt in
         # the standing frame since the turned foot bears more outer weight.
         tips = np.interp(abs(x),[129.,151.,178.,198.,216.,233.,248.],
@@ -151,6 +161,25 @@ def hoop(g,material,points,radius,sides=11):
     ns = radial[:,None,:]*np.cos(a)+across[:,None,:]*np.sin(a)
     ring = p[:,None,:]+radius*ns
     g.grid(material,np.r_[ring,ring[:1]],np.r_[ns,ns[:1]])
+
+
+def ankle(q):
+    """Set the malleoli at different heights around a tapered Achilles."""
+    x,y,z = (q*1000.).T.copy()
+    lateral = abs(x)-189.
+    # Work either side of the ankle bone. The outer process sits a little
+    # lower and farther behind the instep. The tendon narrows above them.
+    d = np.tanh(lateral/21.)
+    outer = ease(lateral,4.,26.)*bell(z+72.,21.)*bell(y-131.,15.7)
+    inner = ease(lateral,-4.,-27.)*bell(z+48.,19.)*bell(y-146.,14.1)
+    heel = bell(z+85.,28.)*bell(y-90.,19.)
+    waist = bell(y-161.,17.)*bell(z+71.,48.)
+    hollow = bell(y-154.,27.)*bell(z+102.,19.)*ease(abs(lateral),8.,29.)
+    taper = ease(y,187.,171.)*ease(y,52.,71.)
+    q[:,0] += .001*np.sign(x)*taper*(5.9*outer-5.3*inner+
+                   d*(4.2*heel-3.9*waist-3.2*hollow))
+    q[:,2] += .001*taper*(4.37*hollow-1.9*heel-2.74*inner-
+                          2.9*bell(y-158.,16.)*bell(z+3.,22.))
 
 
 def forefoot(q):

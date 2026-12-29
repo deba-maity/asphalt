@@ -1,15 +1,39 @@
 {
-  "as_of_IST": "2026-12-29T15:50:15+05:30",
+  "as_of_IST": "2026-12-29T16:17:10+05:30",
   "models": 201,
-  "current_three_views": 198,
-  "pending": 188,
-  "passed": 13,
+  "current_three_views": 187,
+  "pending": 184,
+  "passed": 17,
   "selected_for_chat": [
     {
       "name": "Rudhiraksha",
       "score": 9.02,
       "selected": "Gallery/Rudhiraksha-2.png",
       "notes": "The stern gaze holds through the cut. The ivory sockets, red flame shield and forward knee read at full height. A sharp highlight remains on the blade and the far elbow could be rounder."
+    },
+    {
+      "name": "Hanuman",
+      "score": 9.5,
+      "selected": "Gallery/Hanuman-2.png",
+      "notes": "Seated shoulder beads, curved ankle, fitted ear and nape. Rounded both thumb bases and closed the larger gripping thumb across the gada leather. The elbow retains a fine crease in front view. Six grip checks, an 81-pose skin check and nine movement views passed."
+    },
+    {
+      "name": "Vali",
+      "score": 9.5,
+      "selected": "Gallery/Vali-2.png",
+      "notes": "Seated solar armour, brow and free hand read as a challenge. The new thumb stays pressed against the gada in six grip checks. Heel, ball, toes and wrists passed 81 samples. A fine highlight still grazes the nose."
+    },
+    {
+      "name": "Sugriva",
+      "score": 9.5,
+      "selected": "Gallery/Sugriva-2.png",
+      "notes": "The lower palm now opens naturally as the nearer one rises. Check the small eyelid glint in portrait and high arch of the turned foot."
+    },
+    {
+      "name": "Angada",
+      "score": 9.5,
+      "selected": "Gallery/Angada-2.png",
+      "notes": "The topknot reads as a connected bun. The raised thumb and fingers clear the tail in the selected views. Some projected overlap remains in spare front angles."
     },
     {
       "name": "Shatabali",

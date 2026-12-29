@@ -129,6 +129,8 @@ def tighten(rig):
  thumb=[[.019,.044,-.046],[.031,.022,-.023],[.034,.004,.008]]
  if getattr(M,'is_vayu',False) or getattr(M,'vanara_fit',False):
   thumb=[[.018,.043,-.051],[.036,.023,-.026],[.038,.002,.006]]
+ if getattr(M,'is_vayu',False) or getattr(M,'royal_name','')=='Vali':
+  thumb=[[.014,.035,-.038],[.032,.033,-.024],[.037,.02,.013]]
  for k,point in enumerate(thumb):
   rig.align('thumb_0'+str(k+1)+'_r','thumb_0'+str(k+2)+('_leaf' if k==2 else '')+'_r',centre+rotate(axis,point))
 

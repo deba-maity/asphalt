@@ -27,8 +27,8 @@ def royal(M,r,frame,face):
     g = Metalwork(M)
     root = M.material('Dark roots',tint(palette[0]),0.,.913)
     g.oval(root,[0.,.106,-.035],[.084,.087,.101],36,24)
-    g.oval(root,[0.,.068,-.084],[.089,.108,.095],34,21)
-    g.oval(root,[0.,.162,-.008],[.073,.051,.115],30,22)
+    g.oval(root,[0.,.076,-.084],[.089,.074,.095],34,21)
+    g.oval(root,[0.,.162,-.008],[.073,.045 if prince else .051,.115],30,22)
     for s in (-1.,1.):
         g.oval(root,[s*.069,.076,-.043],[.018,.047,.043],24,17)
     g.finish(frame,'Mane foundation')
@@ -401,10 +401,153 @@ def tuck(hair,name):
                           3,25,int(rng.choice([0,1,1,1,2])),7)
 
 
+def nape(hair,frame,name):
+    """Carry the temple curls below the lobes and back over the neck."""
+    from locks import Comb
+    hair.g = Comb(hair.M)
+    rng = np.random.default_rng(617)
+    size = {'Hanuman':1.,'Vali':1.058,'Angada':.981,'Sugriva':1.021}[name]
+    for side in (-1.,1.):
+        for j in range(27):
+            u = (j+rng.uniform(-.34,.34))/26.
+            width = rng.uniform(.96,2.43)
+            arc = rng.uniform(-2.7,2.7)
+            # Start behind the cartilage. Stay close to the cheek on the
+            # upper turn and skim inward above the first beads on the back.
+            path = np.array([[66.+9.*u,63.,-13.-18.*u],
+                             [69.+11.*u,54.,-8.-11.*u],
+                             [71.+11.*u,47.,3.-6.*u],
+                             [73.+11.*u,41.,9.-5.*u],
+                             [74.+12.*u,31.,9.-6.*u],
+                             [74.+12.*u+arc,19.,1.-14.*u],
+                             [73.+14.*u+arc,10.,-9.-23.*u],
+                             [67.+19.*u+arc,-1.,-22.-38.*u],
+                             [62.+18.*u+arc,-9.,-36.-53.*u],
+                             [56.+11.*u,-16.-5.*u,-51.-63.*u],
+                             [54.+7.*u,-26.-11.*u,-73.-78.*u]])
+            if name=='Hanuman':
+                # Fill the narrow strip of skin directly behind the lobe
+                # without extending forward into the earring or the ear.
+                path[2:6,0] -= (1.-u)*np.array([2.6,5.1,4.7,1.6])
+                path[2:6,2] += (1.-u)*np.array([3.,5.,5.,3.])
+            path[:,0] *= side*size
+            radius = width*np.array([.41,.81,.94,1.02,.97,1.,.89,.68,.5,.29,.014])
+            hair.lock(path,radius,2,31,int(rng.choice([0,1,1,1,2])),6)
+        # Break the hard lower outline where the heavy locks meet the
+        # silhouette of the neck. Taper each flyaway to a different length.
+        for j in range(23):
+            u = (j+rng.uniform(-.28,.28))/22.
+            h = rng.uniform(52.,105.)
+            swing = rng.uniform(-8.,12.)
+            path = np.array([[77.+16.*u,62.,-47.-27.*u],
+                             [72.+13.*u,33.,-35.-39.*u],
+                             [68.+14.*u,15.,-35.-47.*u],
+                             [62.+9.*u,1.,-48.-54.*u],
+                             [64.+6.*u,-11.,-76.-53.*u],
+                             [54.+11.*u,-17.,-111.-43.*u],
+                             [43.+18.*u+swing,-.37*h,-137.-36.*u],
+                             [38.+24.*u+swing,-.61*h,-146.-41.*u],
+                             [47.+22.*u+swing,-.84*h,-157.-58.*u],
+                             [43.+33.*u,-h,-163.-62.*u]])
+            path[:,0] *= side*size
+            radius = rng.uniform(.54,2.86)*np.array([.53,.77,1.,.98,.86,.72,.61,.39,.21,.018])
+            hair.lock(path,radius,1,30,int(rng.choice([0,1,1,2])),6)
+        if name=='Hanuman':
+            # Stagger fine wisps on the underside of the swept hair.
+            for j in range(31):
+                phase = rng.uniform(-2.,3.)
+                x = 14.+2.73*j
+                depth = -167.-rng.uniform(-15.,11.)
+                h = rng.uniform(72.,134.)
+                path = np.array([[x*.78,61.,depth+31.],
+                                 [x*.97,32.,depth+18.],
+                                 [x+4.*phase,12.,depth+4.],
+                                 [x+2.*phase,-16.,depth],
+                                 [x-2.*phase,-31.,depth-2.],
+                                 [x-3.*phase,-52.,depth-4.],
+                                 [x+phase,-.82*h,depth-8.],
+                                 [x+3.*phase,-h,depth-26.]])
+                path[:,0] *= side
+                span = rng.uniform(.92,3.47)*np.array([.78,.97,1.,.93,.81,.73,.31,.013])
+                hair.lock(path,span,1,29,int(rng.choice([0,1,1,2])),6)
+            # The upper rim of the ear peeks out from a smooth arch
+            # beneath the diadem. Lay a few short wisps across it.
+            for j in range(12):
+                u = j/11.
+                path = np.array([[84.+6.*u,134.,51.-14.*u],
+                                 [93.+5.*u,122.,49.-16.*u],
+                                 [97.+3.*u,111.,46.-14.*u],
+                                 [99.+4.*u,103.+6.*u,39.-10.*u],
+                                 [102.+3.*u,101.+7.*u,32.-17.*u],
+                                 [103.+4.*u,102.+5.*u,21.-24.*u],
+                                 [104.+3.*u,101.+2.*u,7.-18.*u],
+                                 [103.+5.*u,95.+4.*u,-13.-22.*u],
+                                 [105.+3.*u,84.+6.*u,-34.-33.*u]])
+                path[:,0] *= side
+                span = rng.uniform(.62,1.73)*np.array([.43,.73,1.,.96,.91,.84,.81,.58,.011])
+                hair.lock(path,span,1,33,int(rng.choice([0,1,1,2])),6)
+        # A dark, looser layer behind the outermost locks keeps the
+        # silhouette continuous as the principal curls sway.
+        for j in range(12):
+            x = 78.+2.38*j
+            h = rng.uniform(72.,119.)
+            wave = rng.uniform(-3.6,3.6)
+            path = np.array([[x*.81,73.,-123.],
+                             [x*.97,41.,-141.],
+                             [x+wave,17.,-154.],
+                             [x+wave,-9.,-162.],
+                             [x,-32.,-172.],
+                             [x-wave,-53.,-177.],
+                             [x-wave,-.82*h,-186.],
+                             [x+wave,-h,-202.]])
+            path[:,0] *= side*size
+            hair.lock(path,[1.1,3.7,5.3,5.7,5.2,4.6,2.8,.03],1,29,j%2,6)
+    hair.g.finish(frame,'Nape curls')
+    hair.g = Comb(hair.M)
+    # Short layers above the collar overlap the lower edge of the roots.
+    for side in (-1.,1.):
+        for j in range(29):
+            u = j/28.
+            x = 60.+29.*u
+            h = rng.uniform(47.,84.)
+            rake = 4.*sin(9.*u+side)
+            path = np.array([[x+5.,49.,-48.-14.*u],
+                             [x+10.,28.,-32.-11.*u],
+                             [x+5.,13.,-26.-35.*u],
+                             [x+7.,.0,-31.-42.*u],
+                             [x+8.+rake,-10.,-45.-50.*u],
+                             [x+1.+rake,-18.,-64.-49.*u],
+                             [x-3.+rake,-25.,-92.-44.*u],
+                             [x-1.,-33.,-126.-35.*u],
+                             [x+4.,-44.,-144.-29.*u],
+                             [x+9.,-h,-165.-18.*u]])
+            path[:,0] *= side*size
+            radius = rng.uniform(2.1,4.2)*np.array([.43,.7,.9,.98,1.,.81,.69,.48,.27,.023])
+            hair.lock(path,radius,2,31,int(rng.choice([0,1,1,2])),6)
+        if name=='Hanuman':
+            # A feathered transition from the sideburn to the cheek hairs.
+            for j in range(17):
+                u = (j+rng.uniform(-.28,.28))/16.
+                path = np.array([[81.,81.,46.+9.*u],
+                                 [82.+1.*u,70.,41.+7.*u],
+                                 [81.+2.*u,61.,36.+9.*u],
+                                 [79.+1.*u,53.,32.+12.*u],
+                                 [77.+1.*u,46.,31.+13.*u],
+                                 [75.+1.*u,39.,31.+14.*u],
+                                 [72.+1.*u,32.,32.+15.*u],
+                                 [69.+2.*u,26.+5.*u,36.+16.*u],
+                                 [65.+4.*u,21.+6.*u,39.+17.*u]])
+                path[:,0] *= side
+                radius = rng.uniform(.31,.98)*np.array([.53,1.,.96,.87,.76,.61,.48,.31,.013])
+                hair.lock(path,radius,1,26,int(rng.choice([0,0,1,1,2])),5)
+    hair.g.finish(frame,'Lower mane')
+
+
 def trailing(hair,frame,name):
     """Overlapping outer locks with pivots embedded below the back of the crown."""
     from locks import Comb
     M = hair.M
+    nape(hair,frame,name)
     rng = hair.seed
     spread,length = {'Vali':(137.,139.),'Sugriva':(121.,112.),
                      'Angada':(109.,92.),'Hanuman':(119.,111.)}[name]
@@ -435,6 +578,46 @@ def trailing(hair,frame,name):
         label = 'Trailing locks '+side
         hair.g.finish(frame,label)
         M.j['nodes'][M.nameid(label)]['translation'] = (.001*root).tolist()
+    backcomb(M,frame,name)
+
+
+def backcomb(M,frame,name):
+    """Lift the nape into a loose wave above the collar and the angavastra.
+
+    Use head space even for the two animated pieces. Push the lower ends
+    behind the deepest turn of the necklace, leaving a softer bend above
+    the shoulders and clear space for the beads when the head turns.
+    """
+    from atelier import norm
+    length = {'Hanuman':.165,'Vali':.179,'Sugriva':.169,'Angada':.157}[name]
+    def offset(p):
+        x,y,z = p.T
+        depth = length-.036*ease(abs(x),.109,.155)
+        depth += .0084*np.sin((x-.31*y)*115.+.2)
+        rise = ease(y,.023,-.052)*ease(z,.048,.019)
+        excess = .5*(z+depth+np.hypot(z+depth,.018))
+        return -.913*rise*excess
+
+    for node in M.j['nodes'][frame]['children']:
+        piece = M.j['nodes'][node]
+        if piece.get('name') not in ('Combed filaments','Nape curls',
+                                     'Trailing locks l','Trailing locks r'):
+            continue
+        root = np.array(piece.get('translation',[.0,.0,.0]))
+        for pr in M.j['meshes'][piece['mesh']]['primitives']:
+            attrs = pr['attributes']
+            p,n = [M.arr(attrs[k]).astype(float) for k in ('POSITION','NORMAL')]
+            ids = np.flatnonzero((p[:,1]+root[1]<.023)&(p[:,2]+root[2]<.048))
+            if not len(ids):
+                continue
+            q = p[ids]+root
+            h = .00012
+            slope = np.column_stack([(offset(q+h*e)-offset(q-h*e))/(2.*h) for e in np.eye(3)])
+            nz = n[ids,2]/np.maximum(.074,1.+slope[:,2])
+            n[ids] = norm(n[ids]-slope*nz[:,None])
+            p[ids,2] += offset(q)
+            M.set(attrs['POSITION'],p)
+            M.set(attrs['NORMAL'],n)
 
 
 def follow(M,times,pitch,roll,yaw):
