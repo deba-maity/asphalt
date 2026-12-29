@@ -13,7 +13,7 @@ def locks(M,F,Q,spec=None):
   M.j['materials'][k]['pbrMetallicRoughness']['baseColorFactor']=[*tint(['211511','381c16','442318','5c3625'][i]),1.]
  g=Metalwork(M)
  foundation=M.material('Mane underlayer',tint('180e0c'),.012,.852)
- g.oval(foundation,[0,.108,-.04],[.089,.108,.111],38,27)
+ g.oval(foundation,[0,.108,-.04],[.078,.108,.111],38,27)
  g.oval(foundation,[0,.073,-.061],[.079,.094,.095],40,24)
  g.oval(foundation,[0,.18,-.083],[.074,.066,.075],31,21)
  g.finish(F,'Black hair')
@@ -37,11 +37,6 @@ def locks(M,F,Q,spec=None):
   z=115.-84.*u*u
   hair.lock([[u*84,h,z-11],[u*93,h+24,z],[u*99,199.-57*v*v,69.-63*v],[u*86,235.-57*v+4*cos(i*5.12),-11.],
      [u*66,254.-52*v+3*sin(i*3.6),-88],[u*47,219-31*v,-143],[u*27,173,-124]],[5,8,11,11,10,9,.04],3,38,(i%5)//2)
- x,y,z=(Q*1000).T
- def depth(X,Y,at=0):
-  dx=(x-X)**2+(y-Y)**2
-  w=dx<6.9**2
-  return max(at,np.max(z[w]-.514*np.sqrt(dx[w]),initial=0))
  for s in [-1.,1.]:
   def path(*a):return [[s*x0,y0,z0]for x0,y0,z0 in a]
   for j in range(28):
@@ -56,31 +51,6 @@ def locks(M,F,Q,spec=None):
    k=i/10.
    hair.lock(path((71,134,60.-32*k),(79+6*k,122,61.-38*k),(89+6*k,99.-5*k,45-36*k),
     (94+6*k,77.-15*k,28.-41*k),(99+5*k,49.-16*k,19.-46*k)),[4,6,7,5,.067],3,24,1)
-  for j in range(65):
-   u=j/64.
-   xx=s*(83.-51.*u**1.63+rng.uniform(-3,3))
-   yy=105.-115.*u**.861+rng.uniform(-2.,1.6)
-   ll=29-18*u+3.7*cos(j*.986)+rng.uniform(-6,6)
-   width=4.07-2.87*u
-   zz=depth(xx,yy,29.)
-   path1=[]
-   for t in np.linspace(0,1.,10):
-    xx1=xx+s*(sin(pi*t)*3.+t*(11.-7*u)+sin(t*6.+j)*1.75*t)
-    yy1=yy-t*ll
-    z0=depth(xx1,yy1,zz-18.*t)
-    zz1=zz*(1.-t)+min(zz+6.,z0)*t
-    path1.append([xx1,yy1,zz1+(2.7+u)*sin(t*pi)-5.*t**3-4.13*(1.-t)**3])
-   hair.lock(path1,[width*.06,width*.861,width*.642,width*.281,.012],3,21,1+j%2)
-  for i in range(245):
-   u=rng.uniform(0.,1.)
-   xx=s*(77.-38.*u**1.79+rng.uniform(-5,4))
-   yy=91.-102.*u**.799+rng.uniform(-5.,6.)
-   zz=depth(xx,yy,29.)
-   length=rng.uniform(11.,32.)-6.*u
-   hair.lock([[xx,yy,zz-2.37],[xx+4*s,yy-6.,zz+1.4],[xx+6*s,yy-length*.712,zz+.8],[xx+9*s,yy-length,zz-2.]],
-      [rng.uniform(.093,.361),.51,.37,.016],0,13,i%4,5)
- from resolve import down
- down(hair,Q)
  for side in (-1.,1.):
   for j in range(11):
    v=j/10.
@@ -163,20 +133,14 @@ def locks(M,F,Q,spec=None):
                        [96.+v*6.,98.,21.-37.*v],[98.+v*7.,81.,11.-37.*v],
                        [93.+v*8.,56.,8.-34.*v],[90.+v*9.,45.,-23.-33.*v]])*[d,1.,1.],
              [1.6,4.,5.5,4.8,3.1,.067],2,25,j%3)
- # Taper the cheek ruff into finer strands under the jaw.
- for side in (-1.,1.):
-  for j in range(123):
-   u=rng.uniform(.0,1.)
-   ax=side*(25.+29.*u+rng.normal(.0,2.))
-   ay=-14.+24.*u+rng.normal(.0,4.1)
-   az=depth(ax,ay)
-   if az<38.:continue
-   curl=side*rng.uniform(2.,5.)
-   length=rng.uniform(3.,9.)*(.51+1.15*u)
-   hair.lock([[ax,ay,az-3.2],[ax+.21*curl,ay-.28*length,az+.53],
-              [ax+.71*curl,ay-.72*length,az+1.32],[ax+curl,ay-length,az-.93]],
-             [.12,.24,.17,.009],0,9,j%4,4)
+ from vanara_mane import temple,tuck,sideburns,trailing,uncover
+ temple(hair,'Hanuman')
+ tuck(hair,'Hanuman')
+ sideburns(hair,Q,'Hanuman')
  hair.finish(F)
+ uncover(M,'Hanuman')
+ trailing(hair,F,'Hanuman')
+
 def vestments(M,r,Q):
  # The trailing shoulder cloth is doubled, with woven bands visible on both sides.
  old,gold,light,stone,strap,thread=mats=colours(M,'af1523','d5461a')
@@ -246,14 +210,14 @@ def vestments(M,r,Q):
 
 
 def anklets(M,skin,trims):
- from vanara_feet import anklet
+ from vanara_feet import anklet,hoop
  old,gold,light,stone,strap,thread=trims
  for side in ('l','r'):
   station=anklet(M,skin,side)
   g=Metalwork(M)
   for j in range(4):
    def ring(t):return station(j,t)
-   g.wire(gold if j%2 else old,[ring(t) for t in np.linspace(0,2*pi,39)],.0054 if j%2 else .0075)
+   hoop(g,gold if j%2 else old,[ring(t) for t in np.linspace(0,2*pi,63,endpoint=False)],.0054 if j%2 else .0075)
    if j==3:
     for i,t in enumerate(np.linspace(-1.64,1.64,13)):
      g.oval(light,np.array(ring(t))+[0,-.007,0],[.0042,.006,.0042])
@@ -274,7 +238,9 @@ def poise(rig,t):
  rig.worldturn('Head',euler(1.16-4.3*lift,-13.2+20.6*lift,1.28*cos(a)))
  settle_girdle(rig,.038)
  target=np.array([-.409+.016*lift,1.109+.062*lift,.247+.091*lift])
- gripq=mul(euler(21.4-5.2*lift,-18.+8.8*lift,13.-5.3*lift),R_GRIP)
+ # A slight roll about the vertical haft transfers its load into the forearm.
+ shaft=mul(euler(21.4-5.2*lift,-18.+8.8*lift,13.-5.3*lift),euler(.0,-6.3-4.6*lift,.0))
+ gripq=mul(shaft,R_GRIP)
  rig.arm('r',target-rotate(gripq,hilt(rig.M)),[-.511,1.016,-.084])
  rig.orient('hand_r',mul(gripq,rig.rest['hand_r'][1]))
  grip(rig,'r',.933)
@@ -283,7 +249,7 @@ def poise(rig,t):
  weight=ease((lift-.462)/.431)
  origin,rot=rig.global_pose('spine_03')
  offset=mul(rot,inverse(rig.rest['spine_03'][1]))
- wrist=np.array([.193,1.317,.2292])
+ wrist=np.array([.193,1.321,.22316])
  seat=origin+rotate(offset,wrist-rig.rest['spine_03'][0])
  p=p*(1.-weight)+seat*weight
  # A curved path clears both bead strings between the keyed poses.
@@ -291,8 +257,8 @@ def poise(rig,t):
  p+=rotate(offset,[.0,.006,1.])*arc
  rig.arm('l',p,[.456+.042*lift,1.017,-.091+.347*weight])
  angle=open_palm(rig,[.085+.57*lift,.4+.45*lift,1.-1.111*lift])
- flat=mul(offset,mul(euler(0.,10.,155.),euler(93.1,.0,.0)))
- angle=blend(angle,flat,ease((lift-.62)/.248))
+ flat=mul(offset,mul(euler(0.,13.8,156.1),euler(93.1,.0,.0)))
+ angle=blend(angle,flat,ease((lift-.661)/.232))
  q=mul(angle,rig.rest['hand_l'][1])
  rig.orient('hand_l',q)
  grip(rig,'l',(.461-.381*lift)*(1.-.84*weight))
@@ -300,8 +266,8 @@ def poise(rig,t):
  # The first two fingers find the higher loop. The little finger reaches
  # under the lower strand a fraction later, beside the jade pendant.
  for key,d,turn,knuckle,mid,tip,delay in [
-    ('index',-.61,5.3,-.5,15.,9.,.0), ('middle',-.2,1.05,.9,14.5,10.,.014),
-    ('ring',.5,-2.3,5.17,16.,14.9,.033), ('pinky',1.,-7.1,3.9,15.,11.,.061)]:
+    ('index',-.61,5.3,.361,15.3,9.,.0), ('middle',-.2,1.05,3.6,15.1,10.5,.014),
+    ('ring',.5,-2.3,8.86,17.3,14.9,.033), ('pinky',1.,-7.1,7.21,16.5,11.,.061)]:
   fold=ease((lift-.54-delay)/.312)
   rig.turn(key+'_01_l',euler(d*(1.157+4.9*(1.-lift))+knuckle*fold,-lift*d*3.78,turn*weight))
   rig.turn(key+'_02_l',euler(5.7*d*(1.-lift)+fold*mid,0.,0.))
@@ -309,7 +275,7 @@ def poise(rig,t):
  rig.turn('thumb_01_l',euler(9.8*lift,13.2*lift,5.2*lift))
  rig.turn('thumb_02_l',euler(-3.3*lift,6.1*lift,-.413*lift))
  center=rig.global_pose('hand_l')[0]
- for k,goal in enumerate([[.051,-.017,.051],[.079,-.022,.07],[.105,-.026,.079]]):
+ for k,goal in enumerate([[.051,-.017,.051],[.079,-.023,.07],[.11,-.023,.084]]):
   rig.align('thumb_0'+str(k+1)+'_l','thumb_0'+str(k+2)+('_leaf' if k==2 else '')+'_l',center+rotate(angle,goal),weight)
  from pavanputra import reach
  reach(rig,lift)

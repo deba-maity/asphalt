@@ -27,12 +27,20 @@ def expression(p):
     brow = mound(19.,106.,17.,8.1)
     arc = mound(41.,112.,13.,6.9)
     ear = ease(u,83.,102.)*ease(y,57.,83.)*ease(z,38.,16.)
-    x = x + side*(1.55*wing+.6*tip+1.44*cheek+1.2*chin-.53*corner-9.3*ear)
+    x = x + side*(1.55*wing+.6*tip+1.44*cheek+1.2*chin-.53*corner-2.1*ear)
     y = y + 1.93*tip+1.56*line-1.61*wing-.87*nostril+.9*cheek
     y += -.276*(y-13.)*lip-.77*corner-.62*chin-.68*brow+.76*arc
     z = z + 4.17*tip+4.2*bridge+1.21*wing-1.22*nostril+1.86*line
     z += 3.3*cheek+1.72*brow+.39*arc-3.83*lip+1.4*chin+.79*corner
-    return np.stack([x,y,z],1)*.001
+    # Carry the bridge into a short rounded simian nose. Relieve the
+    # pointed profile without losing the broad wings in front view.
+    z += 6.3*mound(.0,81.,13.8,13.6)+1.2*mound(.0,42.,13.3,5.7)
+    z -= 1.9*mound(.0,52.,12.1,8.)
+    z += .94*corner-.41*lip
+    y += .86*corner+.27*lip
+    z += 7.2*ear
+    from kirita import lobe
+    return lobe(np.stack([x,y,z],1),'Hanuman')*.001
 
 
 def shape(p,tri,tone):
@@ -83,6 +91,7 @@ def bind(M,body):
     folds(M,body,'l',8)
     folds(M,body,'r',11)
     opposition(M,body,36)
+    thenar(M,body)
 
 
 def reach(rig,lift):
@@ -193,8 +202,12 @@ def elbow(M,body):
     attrs = body['attributes']
     J,W = [M.arr(attrs[tag]) for tag in ('JOINTS_0','WEIGHTS_0')]
     influence = (W*(J==slot)).sum(1)
-    lift = bell(depth-.060,.027)*bell(run-.010,.016)*ease(height,.008,.035)
-    blend = np.minimum(influence,.346*lift)
+    lift = bell(depth-.054,.026)*bell(run-.005,.018)*ease(height,.003,.033)
+    lift *= 1.+.657*bell(height-.027,.016)*bell(depth-.054,.021)
+    # Blend the hanging skin up towards the lip, guarding the transition
+    # across the crease with a smooth cap on the parent weight.
+    weight = (.0147/.060)*lift
+    blend = weight*influence/np.maximum(1.e-9,(weight**8+influence**8)**.125)
     # Near a helper boundary the least important slot occasionally still
     # carries a few thousandths of the local weight. Keep it in the parent.
     least = W.argmin(1)
@@ -212,7 +225,7 @@ def elbow(M,body):
     local = state[slot,:3,:3].T@outer
     child = M.node('ElbowFold_l',None,parent)
     joints.append(child)
-    M.track(child,'translation',times,reach[:,None]*local*.026)
+    M.track(child,'translation',times,reach[:,None]*local*.060)
     ibm = np.vstack([inv,inv[slot]])
     sk['inverseBindMatrices'] = add(M.j['accessors'],dict(
         bufferView=M.block(ibm.astype('<f4').tobytes()),componentType=5126,
@@ -233,4 +246,90 @@ def webs(M,body):
     n = M.arr(a['NORMAL'])
     n[ids] = smooth(p,tri,n)[ids]
     M.set(a['POSITION'],p)
+    M.set(a['NORMAL'],n)
+
+
+def thenar(M,body):
+    """Give the free thumb its own broad base, joint and rounded distal pad.
+
+    Use a cross section normal to the thumb axis. Rolling down into the
+    palm is preferable to widening the whole hand and separating the four
+    fingertips from the bead strings. The overlay nail is built afterwards.
+    """
+    from atelier import norm
+    from vayu import smooth
+    a = body['attributes']
+    p,n = [M.arr(a[k]) for k in ('POSITION','NORMAL')]
+    joints = M.j['skins'][0]['joints']
+    inverse = M.arr(M.j['skins'][0]['inverseBindMatrices']).reshape(-1,4,4)
+    def at(joint):
+        return np.linalg.inv(inverse[joints.index(M.nameid(joint))].T)[:3,3]
+    base = at('thumb_02_l')
+    along = norm(at('thumb_04_leaf_l')-base)
+    up = norm(np.array([.0,.0,1.])-along*along[2])
+    across = np.cross(up,along)
+    z,y,x = ((p-base)@np.stack([up,across,along]).T*1000.).T
+    offset = np.interp(x,[-12.,.0,26.,46.,61.,69.],[2.,-1.,-4.,-6.,-4.,-1.8])
+    y -= 1.4*ease(x,64.,34.)
+    z -= offset
+    trunk = bell(x-27.,36.)
+    joint = bell(x-35.,6.)
+    pad = bell(x-59.,12.)
+    width = .14*trunk+.059*joint+.089*pad
+    thick = .202*trunk+.077*joint+.146*pad
+    # Begin beyond the web shared by the first metacarpal and index.
+    # Shift the knuckle and pad while the web keeps its fitted topology.
+    mask = ease(x,15.,33.)*ease(np.hypot(z,y),24.,16.)
+    delta = (y*width)[:,None]*across+(z*thick)[:,None]*up
+    p += .001*mask[:,None]*delta
+    faces = M.arr(body['indices']).reshape(-1,3)
+    changed = smooth(p,faces,n)
+    n = norm(n+mask[:,None]*(changed-n))
+    M.set(a['POSITION'],p)
+    M.set(a['NORMAL'],n)
+
+
+def crease(M,body):
+    """Ease the normal gradient over the compressed side of the elbow.
+
+    The bend narrows a 40 mm patch on the upper side of the forearm to
+    a few millimetres at its deepest fold. A broader neighbourhood in
+    the seated pose keeps the lip from reading like a specular cut.
+    """
+    from atelier import norm
+    from deformation import pose
+    a = body['attributes']
+    p,n,j,w = [M.arr(a[tag]) for tag in ('POSITION','NORMAL','JOINTS_0','WEIGHTS_0')]
+    joints = M.j['skins'][0]['joints']
+    bind = np.linalg.inv(M.arr(M.j['skins'][0]['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))
+    T = pose(M,2.517)
+    state = T@bind
+    shoulder,pivot,wrist = [state[joints.index(M.nameid(k+'_l')),:3,3]
+                            for k in ('upperarm','lowerarm','hand')]
+    arm,fore = norm(pivot-shoulder),norm(wrist-pivot)
+    inward,along = norm(fore-arm),norm(fore+arm)
+    outer = np.cross(inward,along)
+    f = M.arr(body['indices']).reshape(-1,3)
+    area = (p[:,0]>.389)&(p[:,0]<.633)
+    ids,rev = np.unique(f[area[f].all(1)],return_inverse=True)
+    _,first,mapping = np.unique(np.rint(p[ids]*1.e5),axis=0,return_index=True,return_inverse=True)
+    idx = ids[first]
+    tri = mapping.ravel()[rev.reshape(-1,3)]
+    edges = np.vstack((tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]))
+    source,target = np.unique(np.r_[edges,edges[:,::-1]],axis=0).T
+    xf = (T[j[idx]]*w[idx,:,None,None]).sum(1)
+    skin = xf[:,:,:3]
+    q = (skin@p[idx,:,None])[:,:,0]+xf[:,:,3]-pivot
+    depth,run,height = (q@np.column_stack([inward,along,outer])).T
+    folded = norm((skin@n[idx,:,None])[:,:,0])
+    profile = folded.copy()
+    for _ in range(22):
+        adjacent = np.stack([np.bincount(source,weights=c[target],minlength=len(idx))
+                             for c in profile.T],1)
+        profile = norm(.41*profile+.59*norm(adjacent))
+    patch = ease(height,.019,.044)*bell(run-.003,.019)*bell(depth-.052,.028)
+    turn = norm(.58*profile+.42*outer)
+    target = norm(folded+.72*patch[:,None]*(turn-folded))
+    fitted = norm(np.linalg.solve(skin,target[:,:,None])[:,:,0])
+    n[ids] = fitted[mapping.ravel()]
     M.set(a['NORMAL'],n)

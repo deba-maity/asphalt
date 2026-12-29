@@ -43,12 +43,20 @@ def measure(name,samples):
     f = m.arr(body.prim['indices']).reshape(-1,3)
     centres = p[f].mean(1)
     arm = f[(centres[:,1]>1.206)&(abs(centres[:,0])>.094)]
+    legs = f[centres[:,1]<.124]
     x,y,z = p.T
     pads = [(x*d>.05)&(y<.109)&zone for d in (1.,-1.)
             for zone in (z<-.039,(z>.048)&(z<.124),z>.124)]
+    # Keep the five tips independent. A good big-toe contact can hide
+    # four elevated toes on the other side of the same ball joint.
+    ends = ((.131,.167,.181),(.167,.189,.18),(.189,.207,.172),
+            (.207,.225,.154),(.225,.244,.142))
+    toes = [(x*d>=lo)&(x*d<hi)&(y<.109)&(z>=start)
+            for d in (1.,-1.) for lo,hi,start in ends]
     wrists = [[body.names.index(k+'_'+side) for k in ('lowerarm','hand','middle_01')]
               for side in ('l','r')]
     positions,contact,turns,reverse = [],[],[],[]
+    tips = []
     for i,t in enumerate(np.linspace(.0,5.2,samples)):
         tr = pose(m,t)
         state = (tr@body.bind)[:,:3,3]
@@ -57,12 +65,15 @@ def measure(name,samples):
         q = (skin[:,:,:3]@p[:,:,None])[:,:,0]+skin[:,:,3]
         # Compare orientations in model space, before the nonuniform root scale.
         normals = (skin[:,:,:3]@n[:,:,None])[:,:,0]
-        a,b,c = q[arm].transpose(1,0,2)
-        facing = np.cross(b-a,c-a)
-        direction = (facing*normals[arm].mean(1)).sum(1)
-        reverse.append(np.count_nonzero(direction<-.01*np.linalg.norm(facing,axis=1)))
+        reverse.append([])
+        for region in (arm,legs):
+            a,b,c = q[region].transpose(1,0,2)
+            facing = np.cross(b-a,c-a)
+            direction = (facing*normals[region].mean(1)).sum(1)
+            reverse[-1].append(np.count_nonzero(direction<-.01*np.linalg.norm(facing,axis=1)))
         world = ((q-origin)*scale+origin)*1000.
         contact.append([world[zone,1].min() for zone in pads])
+        tips.append([world[tip,1].min() for tip in toes])
         if i in (0,samples-1):
             positions.append(world)
     loop = np.linalg.norm(positions[0]-positions[-1],axis=1).max()
@@ -70,7 +81,8 @@ def measure(name,samples):
     print(name, samples, 'samples, L then R')
     print('  span, waist (mm), ratio at 2.517 s',held['caps'],held['waist'],held['ratio'])
     print('  peak wrist angles (degrees)',np.max(turns,axis=0).round(2))
-    print('  peak opposing arm triangles',max(reverse),'loop distance (mm)',round(loop,5))
+    print('  opposing triangles, arms and feet',np.max(reverse,axis=0),'loop distance (mm)',round(loop,5))
+    print('  toe tip maximum gap (mm)',np.max(tips,axis=0).round(3))
     print('  heel, ball, toes min (mm)',np.min(contact,axis=0).round(3))
     print('  heel, ball, toes max (mm)',np.max(contact,axis=0).round(3))
     if any(nd.get('name')=='Kundala l' for nd in m.j['nodes']):

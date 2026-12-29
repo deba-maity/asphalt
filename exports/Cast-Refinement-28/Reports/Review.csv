@@ -17,8 +17,8 @@ EarlierPrince,soldiers,9,Refining,8.95,8.8,8.7,8.7,The new cheek hair and armlet
 RivalPrince,soldiers,9,Refining,8.91,8.89,8.8,8.8,His circlet clears the high hairline. Soften the lames over the upper arm and follow the hip more closely with the arrow case.
 ThirdClaimant,soldiers,9,Refining,8.1,8.2,8.1,8.1,"Coiled moustache, fitted bronze collar and a plum cloak. Bare waist now reads clearly."
 HermitageLancer,soldiers,9,Refining,8.1,8.1,8.1,8.1,Red cloth and a layered indigo chest guard. Firm lance wrist and clear stance.
-HermitageSlinger,soldiers,9,Refining,8.1,8.1,8.3,8.1,"The pale stone now hangs clear of both feet. Split harness, strong silhouette and clear downward pull on cords. In the medium the sling leaves the frame."
-HermitageShield,soldiers,9,Refining,8.1,8.1,8.1,8.1,Fluted shield and aged brow. Two hands read distinctly around the shield.
+HermitageSlinger,soldiers,9,Awaiting current three views,,,,,
+HermitageShield,soldiers,9,Awaiting current three views,,,,,
 Guest01,women,9,Refining,8.5,8.6,8.4,8.4,Clear neck and bright silhouette under the yellow veil. Her expression and offering need more distance from the other guests.
 Guest02,street,9,Refining,8.85,8.92,8.8,8.8,The saffron line of the bow separates from the blue silk. Shape the folds of the head cloth and the base of the tassels.
 Guest03,street,9,Refining,8.1,8.1,8.0,8.0,Raised ochre coils and open palm. Hair reads solid at the chin in profile.
@@ -27,8 +27,8 @@ Guest05,street,9,Refining,8.0,8.2,8.1,8.0,"Younger clear jaw, raised open hand a
 Guest06,seers,9,Refining,8.74,8.83,8.49,8.49,Distinct blessing and crook. Check the slender elbow and the ridge below the throat.
 Guest07,women,9,Refining,8.4,8.7,8.5,8.4,The joined throat holds up on her upward glance. I would soften the high parting and give her expression more asymmetry.
 WeddingPriest,seers,9,Refining,8.53,8.76,8.62,8.53,"Level lamp and good palm support. Soften the neck line under the jaw, strengthen the wick light and vary the hems."
-PalaceGuard,soldiers,9,Refining,8.1,8.1,8.0,8.0,"Golden helm with extended cheek guard. Spear point reads clearly, feet stable."
-BannerBearer,soldiers,9,Refining,8.1,8.3,8.2,8.1,Head turn and raised tip to the moustache give the face character. Sun disc and twin tails on flag readable. Left shoulder plate sits high.
+PalaceGuard,soldiers,9,Awaiting current three views,,,,,
+BannerBearer,soldiers,9,Awaiting current three views,,,,,
 GarlandMaker,women,9,Refining,8.5,8.8,8.4,8.4,The new shoulder line suits the lifted garland. The large identical flowers at her temple need some variation.
 WaterBearer,street,9,Refining,8.1,8.3,8.2,8.1,"Urn rests evenly between the hands, relaxed eyes, pale wrap and sash are clear. Moustache still formal."
 FestivalDrummer,street,9,Refining,8.1,8.2,8.2,8.1,Drum angle changes as the left hand lifts. Orange cloth now clears the brows and the gold pin is visible.
@@ -60,10 +60,10 @@ Vasishtha,seers,9.5,Refining,8.94,8.92,8.79,8.79,"The rice tray rests across bot
 Bharadvaja,seers,9.5,Refining,8.73,8.88,8.68,8.68,The moving tray and the glance match. Rework the flat line under the front sweep of hair and the side of the belt.
 Valmiki,seers,9.5,Refining,8.95,8.91,8.65,8.65,Good weight under the bound leaves. Soften the join at the knot and add asymmetry to the square stance.
 Trijata,street,9,Refining,8.1,8.1,8.0,8.0,Strong gaze and cloth wrap under grey hair. Upright staff and sun finial.
-GateSentry,soldiers,9,Refining,8.1,8.1,8.0,8.0,Bronze and copper yoke. The arm rims now turn back to the upper arms.
+GateSentry,soldiers,9,Awaiting current three views,,,,,
 Footman01,soldiers,9,Refining,7.9,8.2,8.2,7.9,His new older face is much clearer in the helmet. In close-up the two dark hooks at the upper lip still end too abruptly and the brows lift too high.
 Footman02,soldiers,9,Refining,8.0,8.2,8.1,8.0,Clear face under the cheek guards. Brass hub and turquoise shield inset against iron bands.
-Footman03,soldiers,9,Refining,8.1,8.1,8.0,8.0,Purple sun standard and fitted leather harness. The moustache and dark brow break up the helmet.
+Footman03,soldiers,9,Awaiting current three views,,,,,
 Mahout,street,9,Refining,8.1,8.0,8.0,8.0,"Orange headcloth clears his brows. Rein loop, metal goad and upper arm read well at this distance."
 Charioteer,street,9,Refining,8.1,8.2,8.2,8.1,Red wrap and brown reins read with less glare. Shape of the free hand could soften.
 Refugee,women,9,Refining,8.5,8.6,8.4,8.4,The tied cloth has weight in her hands and the fingers bend under it. Soften her stare and close the space behind the shoulder pleats.
@@ -120,11 +120,11 @@ LankaHorse,creatures,9,Refining,8.1,8.2,8.1,8.1,"Black coat keeps definition aga
 Shabari,women,9.5,Refining,8.6,8.6,8.4,8.4,The head now meets the unadorned throat cleanly. Her hair needs finer grey strands and the basket berries need more natural variation.
 Ruma,women,9.5,Refining,8.7,8.8,8.5,8.5,"A strong crown and green veil silhouette. Her expression and grip need more individual movement, especially beside the two wedding guests."
 HanumanAscetic,palace,9.5,Refining,8.65,8.46,8.51,8.46,The grip and simple drape hold up. Smooth the exposed anterior shoulder and let the other hand express his alertness.
-Hanuman,vanaras,9.5,Awaiting current three views,,,,,
-Vali,vanaras,9.5,Refining,9.45,9.5,9.4,9.4,"Solar crown, planted mace and a much straighter grip. Revisit the slight crescent below the nose, unloaded fingers and toe silhouette."
-Sugriva,vanaras,9.5,Refining,9.45,9.5,9.4,9.4,"Open lotus diadem and warm appeal. Groom the ear edge, relax the far fingertips and check the apparent lift at the arch."
+Hanuman,vanaras,9.5,Refining,9.42,9.5,9.4,9.4,"Strong shoulder line, chest hand and gada grip. Recheck a light sliver below the ear and the strand ends in frame one. Check contact at the shoulder beads and the ankle profile in the wide shot."
+Vali,vanaras,9.5,Awaiting current three views,,,,,
+Sugriva,vanaras,9.5,Awaiting current three views,,,,,
 Tara,vanaras,9.5,Refining,9.1,9.1,9.0,9.0,"Fitted sleeves, throat band, bangles and two-handed jasmine arch. The high smile, straight hair lengths and standing silhouette could be more relaxed."
-Angada,vanaras,9.5,Refining,9.4,9.45,9.4,9.4,"Alert eyes, lighter circlet and an open palm. Still see a hard line above the ear, a bright thumb crease and tail crossing the resting wrist in projection."
+Angada,vanaras,9.5,Awaiting current three views,,,,,
 Jambavan,vanaras,9.5,Refining,9.0,9.2,9.0,9.0,"The advising gesture, planted staff, broad paws and amber eyes now read as an elder. The cheek and shoulder fur still groups into thick locks. His mouth and resting fingers need a livelier transition."
 Sushena,vanaras,9.5,Refining,9.0,9.1,9.0,9.0,"Both hands support the woven basket, and his head dips to examine the herbs. The grey beard still has regular sections, the eyelids catch a bright rim and the tail reads pale in the full view."
 Waterbird,creatures,9,Refining,8.2,8.1,8.2,8.1,"White crest, long neck and yellow bill stay distinct even at a distance. Dark feet lose a little contrast in shade."
@@ -157,7 +157,7 @@ IslandDyer,women,9,Refining,8.5,8.7,8.5,8.5,The turned face and the waves on the
 Resident,women,9,Refining,8.4,8.6,8.4,8.4,The basket and forearms balance in the wide. The forelock and lip corners are still too close to the market sellers.
 Watchman,soldiers,9,Refining,8.0,8.1,8.1,8.0,"Warm cheeks, ridged brow and a narrow cheek guard. Hand clear of the body."
 Guard,soldiers,9,Refining,8.1,8.1,8.0,8.0,Pale points at the shoulder give a different profile from the sentry. Arm rings now meet the sleeves.
-Herald,soldiers,9,Refining,8.0,8.1,8.1,8.0,"Red banner, radial gold emblem, high narrow crown and forward stance."
+Herald,soldiers,9,Awaiting current three views,,,,,
 LankaMother,women,9,Refining,8.4,8.6,8.4,8.4,The bundle rests between her hands under a convincing downward glance. The left shoulder cloth breaks the red veil and her elbow is angular.
 Surasa,creatures,9.5,Refining,8.2,8.2,8.4,8.2,"Cobra silhouette sells the scale. Needs more neck musculature, transitional lip plates, a less even hood and a more purposeful expression."
 Simhika,creatures,9.5,Refining,8.0,8.2,8.2,8.0,Horns and ruff read distinctly in side light. Lose the roundness in the snout and give the throat individual anatomy. The smile persists.

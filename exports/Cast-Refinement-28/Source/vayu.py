@@ -245,6 +245,8 @@ def portrait(M,r):
    ink=cols*np.array([1.,.921,.882])*(1.-.109*shadow-.55*lowlight)[:,None]
    # Keep a distinct, warm muzzle against the umber beard.
    ink+=cheek[:,None]*np.array([.037,.208,.226])*(1.-lips[:,None])
+   from vanara_mane import growth
+   ink*=1.-growth(new*1000.,n,'Hanuman')[:,None]*np.array([.37,.38,.41])
    M.set(at['COLOR_0'],np.clip(ink,0,1))
   else:
    eye=M.j['materials'][pr['material']]['pbrMetallicRoughness']
@@ -261,22 +263,12 @@ def palette(M):
 def crown(M,frame,Q):
  gold,sun,old,ruby,jade,pearl,jet,sable,copper,clay,red,seed=M.metal
  g=Metalwork(M)
- g.oval(jet,[0,.107,-.014],[.089,.093,.099],42,24)
+ g.oval(jet,[0,.107,-.024],[.076,.093,.099],42,24)
  from maruti import locks
  locks(M,frame,Q)
- for s in [-1,1]:
-  # Kundala with a central drop.
-  loop=np.array([[s*(.094+.004*cos(a)),.033+.018*cos(a),.018+.016*sin(a)] for a in np.linspace(0,2*pi,33)])
-  g.wire(sun,loop,.0037,10)
-  g.oval(gold,[s*.096,.05,.019],[.009,.01,.01])
-  g.oval(ruby,[s*.101,.051,.026],[.006,.006,.006])
-  g.oval(pearl,[s*.091,.013,.018],.0054)
-  for i in range(16):
-   angle=i*pi/8.
-   g.oval(old if i%2 else gold,[s*(.09691+.004*cos(angle)),.033+.018*cos(angle),.018+.016*sin(angle)],.00196,9,6)
-  for i in range(3):
-   g.oval(gold,[s*(.091+.0027*(i-1)),.009-.0031*i,.018],.00281,9,6)
-  g.oval(ruby,[s*.091,.0011,.018],[.00381,.0063,.00381],14,9)
+ from kirita import piercing
+ for side in (-1.,1.):
+  piercing(M,g,frame,side,'Hanuman',ruby)
  # Raised filigree with a sunburst and a three-leaf crest.
  def rim(t,level=.0,bloat=0.):
   # The front band rests above the temples. Its narrowed ends disappear
@@ -327,11 +319,13 @@ def wind(r):
  M.j['meshes'][0]['primitives']=[skin,cloth,sweep,bristles(M,sweep)]
  portrait(M,r)
  costume(M,q)
+ from rajya import girdle
+ girdle(M,'Hanuman')
  from maruti import vestments
  trims=vestments(M,r,q)
  perform(M,dict(r,mood=.15),'RestRama',sample_count=81)
  from vanara_feet import settle
- settle(M,skin)
+ settle(M,skin,ground=True)
  from maruti import anklets
  anklets(M,skin,trims)
  from pavana import nail_beds
@@ -342,13 +336,16 @@ def wind(r):
  hem(M,cloth)
  from resolve import performance
  performance(M)
+ from kirita import hang
+ hang(M)
  tail_pose(M)
  from pavana import fit_joint_normals
- from pavanputra import relax,breeze,elbow,webs
+ from pavanputra import relax,breeze,elbow,webs,crease
  breeze(M)
  relax(M,skin)
  elbow(M,skin)
  fit_joint_normals(M,skin)
+ crease(M,skin)
  webs(M,skin)
  return M
 

@@ -4,18 +4,20 @@ The models and captures here belong to the isolated review studio. The three sco
 
 ## Hanuman
 
-The clavicles and the chest turn together. The deltoids now taper more gradually into the upper arms. The waist and flanks have more width and depth. The pectorals, inner elbow and wrists use extra twist and fold controls. The open fingers settle over two individually fitted bead strings on the chest. The thumb on the other hand closes around the leather grip of the gada. Nails follow the skin on both hands and feet. The stole lifts and curls in the wind, the lower silk closes over the legs and each ankle ring follows a measured calf section.
+The clavicles and chest turn together, and the deltoids taper into the upper arms. The thumb on the gada stays wrapped around its leather grip. His free fingers open independently and rest on the two bead strings on his chest. The shortened temple curls expose the ears. Each ruby stud now sits in a visible lobe and the hoop swings separately. The cheek hairs follow the facial surface into the mane.
 
-My review of the three original Godot angles at 2560 x 1440 is **9.5, 9.5 and 9.5**. I also inspected nine frames through the motion, six additional torso angles, four face and blink views and six details around the hands, elbow and back. I would show the second frame first. There is still a shallow crease at full elbow flexion and the mane has a stylized edge.
+The 14:04 IST second review held the earlier model at **9.35, 9.4 and 9.4**. It identified a detached-looking earring, an abrupt cheek edge, a pinched elbow and a weak free thumb. This revision addresses those four points and the pressure of the toes against the floor.
 
-Second review, 14:04 IST. I scored the set **9.35, 9.4 and 9.4**. The shoulder holds its shape well even in the original pose. The earring looks detached at some angles, and the lower cheek, elbow and free thumb need a closer pass before sign-off.
+I scored the revised three Godot angles at 2560 x 1440 **9.5, 9.5 and 9.5**. I would show the second frame first. I also inspected nine frames through the final movement and extra angles of both feet, hands, elbow, back, face and blink during refinement. A small rim highlight appears below the near ear. A shallow line remains on the compressed side of the elbow.
 
-- At 2.517 seconds the deformed shoulder span and waist measure 633.2 mm and 362.6 mm in the chest frame, or 1.75 to 1. Wrist deflection is 21.2 degrees on the right and 21.4 degrees on the left.
-- Across 81 samples over 5.2 seconds I found no arm or finger triangles opposing the weighted surface normals. The deformed skin loop closes to within 0.001 mm and both feet stay within 0.13 mm of the floor in world coordinates.
-- The closest sampled grip skin stays 22.7 mm from the axis of the 18 mm shaft through five phases of the loop. The open fingers come within 0.27 mm of the chest ornaments during the hold. The nearest measured gap between the left bracer and armlet is 7.48 mm. These samples cannot rule out intersection between vertices or frames.
+- At 2.517 seconds the deformed shoulder span and waist measured 634.2 mm and 362.6 mm in the chest frame, or 1.75 to 1. Wrist deflection was 3.4 degrees on the right and 16.1 degrees on the left.
+- Across 81 samples over 5.2 seconds I found no arm, finger or foot triangles opposing the weighted surface normals. The skin loop closed to within 0.001 mm. Both heels and balls of the feet reached within 0.18 mm of the ground. Every toe reached within 0.91 mm using the full GLB root transform. The hall in view 3 sits 12 mm higher to match the actual surface of the marble.
+- The closest grip skin stayed 22.7 mm from the axis of the 18 mm radius shaft through six phases. The fingertips reached within 0.81 mm of the ornaments at 2.517 seconds, with a minimum sampled gap of 0.36 mm. The left bracer and upper arm band stayed at least 4.34 mm apart in the sampled vertex check. Each stud centre lies 1.42 mm from the ear surface. These samples cannot rule out intersections between vertices or between frames.
 - The stole and its trim use 81 keys, with maximum displacement of 45 mm and maximum sampled local stretch of 2.1%. The final GLB passed Khronos validation with zero errors and zero warnings.
 
-For the measurements use `Source/posecheck.py Hanuman 0 1.1 2.517 4.81` and `motioncheck.report('Hanuman', 81)` from the Source directory.
+Independent review at 15:18 IST gave **9.42, 9.5 and 9.4**. Keep the set open for the bright sliver below the ear, the ends of the hair, shoulder beads and ankle profile.
+
+Recheck the studio GLB with `Source/posecheck.py Hanuman 0 1.1 2.517 4.81` and `Source/vanara_check.py Hanuman --samples 81`.
 
 ## Vali, Sugriva and Angada
 

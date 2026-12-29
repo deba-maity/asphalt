@@ -17,6 +17,14 @@ def settle(M,body,ground=False):
         keep = [labels.index(name+'_'+side) for name in ('foot','ball','calf')]
         w[foot] *= np.isin(j[foot],keep)
         w[foot] /= w[foot].sum(1,keepdims=True)
+        if ground:
+            # The shin was pulling on the instep of the outward turned
+            # foot. Keep the heel roll, easing the calf out toward the toes.
+            ids = np.flatnonzero(foot&(j==keep[0]).any(1))
+            fade = ease(p[ids,1],.164,.089)*ease(p[ids,2],.0,.05)
+            transfer = (j[ids]==keep[2])*w[ids]*fade[:,None]
+            w[ids] -= transfer
+            w[ids] += (j[ids]==keep[0])*transfer.sum(1)[:,None]
     M.set(a['WEIGHTS_0'],w)
 
     # Fit the rounded heel and outer arch with the actual stance and ankle roll.
@@ -35,6 +43,8 @@ def settle(M,body,ground=False):
     # The outside edge bears weight between heel and toes.
     q[:,1] -= .0082*ease(y,88.,29.)*outside*bell(z-14.,42.)
 
+    if ground:
+        forefoot(q)
     # The studio moves the root down 78 mm before applying character scale.
     T = pose(M,.0)
     B = (T[j[sample]]*w[sample,:,None,None]).sum(1)
@@ -47,10 +57,29 @@ def settle(M,body,ground=False):
         heel = ease(z,-19.,-68.)
         toe = ease(z,11.,69.)*ease(z,205.,184.)
         load += .0031*heel+toe*(.0023+.0011*ease(x,.0,-93.))
+        load += .0043*ease(z,94.,154.)*ease(y,34.,24.)
+        load += .0041*ease(z,97.,147.)*ease(abs(x),196.,216.)*ease(y,40.,29.)
+        load += .0016*ease(z,117.,144.)*ease(abs(x),219.,230.)*ease(y,38.,29.)
     pressed = height-load
     floor = (-.00006 if ground else -.00039)+.5*(pressed+np.hypot(pressed,.0016))
     q += (floor-height)[:,None]*ease(height,.034,.016)[:,None]*norm(up)
+    if ground:
+        # Broad pads and a gentle turn down at each distal joint. Sculpt in
+        # the standing frame since the turned foot bears more outer weight.
+        tips = np.interp(abs(x),[129.,151.,178.,198.,216.,233.,248.],
+                         [196.,200.,199.,189.,173.,156.,151.])
+        end = z-tips
+        outer = ease(abs(x),179.,213.)
+        pressure = .00136*ease(x,.0,-108.)
+        pad = (.0022+pressure+.00104*outer)*ease(floor,.001,.013)
+        pad *= ease(end,-58.,-29.)*ease(end,3.,-14.)*ease(floor,.049,.032)
+        turn = (.0011+.00215*outer)*ease(end,-12.,-.3)*ease(floor,.0,.007)
+        pad += .00181*ease(abs(x),219.,231.)*ease(end,-21.,-6.)*ease(floor,.003,.01)
+        floor += pad-turn
+        q += (pad-turn)[:,None]*norm(up)
     p[index] = q[weld.ravel()]
+    if ground:
+        patina(M,body,index,sample,weld,q,floor)
     fresh = smooth(p,f,n)
     n[index] = norm(n[index]+mask[index,None]*(fresh[index]-n[index]))
     M.set(a['POSITION'],p)
@@ -59,8 +88,8 @@ def settle(M,body,ground=False):
 
 def plates(sign):
     """Axes, width and visible extent of each plate on the instep side."""
-    for x,z,half,length in ((152.,185.,8.8,12.7),(180.,186.,5.9,9.1),
-                            (199.,178.,5.1,8.),(216.,162.,4.6,7.),(232.,148.,3.8,5.3)):
+    for x,z,half,length in ((152.,188.2,10.8,14.7),(178.,189.,7.1,10.8),
+                            (198.,180.,6.6,9.4),(216.,164.2,5.8,8.1),(232.,149.,4.5,6.9)):
         root = np.array([x*sign,44.,z-.5*length])*.001
         yield root,half*.001,length*.001
 
@@ -122,3 +151,55 @@ def hoop(g,material,points,radius,sides=11):
     ns = radial[:,None,:]*np.cos(a)+across[:,None,:]*np.sin(a)
     ring = p[:,None,:]+radius*ns
     g.grid(material,np.r_[ring,ring[:1]],np.r_[ns,ns[:1]])
+
+
+def forefoot(q):
+    """Carry the instep into individual toe joints and broaden the weight pads.
+
+    Interpolate across the toe wedges instead of moving a separate piece
+    of skin for each one. The web between two digits stays continuous.
+    """
+    x,y,z = (q*1000.).T.copy()
+    u = abs(x)
+    # The five tips do not end in one straight line. Start fanning out
+    # earlier at the fifth metatarsal and later above the big toe.
+    line = np.interp(u,[133.,163.,188.,206.,224.,245.],
+                       [132.,137.,136.,130.,114.,109.])
+    t = ease(z-line,.0,35.)*ease(y,83.,57.)
+    squeeze = np.interp(u,[125.,138.,151.,164.,172.,180.,186.,193.,199.,205.,
+                           211.,216.,222.,229.,233.,239.,247.],
+                          [.0,-1.7,.21,1.6,-3.45,-1.35,.33,-2.9,-.93,.82,
+                           -2.7,-1.03,1.32,-2.37,-.72,1.46,.0])
+    q[:,0] += .001*np.sign(x)*t*squeeze
+    edge = ease(u,190.,232.)
+    line = z+edge*29.
+    # The load is on the metatarsal heads. Flatten the instep a little
+    # and leave a slight rise over the proximal and distal knuckles.
+    mask = ease(y,25.,48.)*ease(y,114.,79.)
+    ridge = 6.7*bell(line-127.,36.)*mask
+    ridge += 2.63*bell(line-159.,17.)*mask
+    pad = t*(ease(y,18.,36.)*(.57+.46*edge)-.73*bell(line-182.,19.))
+    q[:,1] += .001*(pad-ridge)
+    q[:,2] += .001*t*ease(u,204.,234.)*(3.4-5.1*ease(u,225.,237.))
+
+
+def patina(M,body,index,sample,weld,q,height):
+    """Subtle pressure warmth at the pads and occlusion between toes."""
+    x,y,z = (q*1000.).T
+    u = abs(x)
+    toes = ease(z,100.,161.)*ease(y,78.,51.)
+    cleft = sum(bell(u-centre,3.07) for centre in (166.,189.,207.,224.))*toes
+    pad = ease(height,.021,.0)
+    heel = bell(z+76.,42.)*ease(height,.058,.014)
+    warm = .27*pad+.11*heel+.103*toes
+    shade = 1.-.261*pad-.176*cleft
+    factor = shade[:,None]*(1.-warm[:,None]*np.array([.0,.332,.479]))
+    at = body['attributes']['COLOR_0']
+    rgb = M.arr(at)
+    rgb[index,:3] = (rgb[sample,:3]*factor)[weld.ravel()]
+    M.set(at,rgb)
+    stage = body.get('extras',{}).get('stage',{})
+    if 'COLOR_0' in stage:
+        packed = M.arr(stage['COLOR_0'])
+        packed[index,2:] = np.clip(rgb[index][:,[2,0]],.0,1.)
+        M.set(stage['COLOR_0'],packed)

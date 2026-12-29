@@ -279,6 +279,10 @@ def sideburns(hair,face,name):
     lift = (.68+.32*ease(y,-13.,18.))*(1.1+2.46*power)*rng.uniform(.73,1.31,count)
     curl = rng.normal(.0,1.017,count)
     thickness = (.171+.368*power)*rng.uniform(.7,1.21,count)
+    if name=='Hanuman':
+        # Break the straight edge at the muzzle into short tapered whiskers.
+        length *= .66+.34*ease(power,.0,.92)
+        thickness *= .42+.61*ease(power,.0,.92)
     level = rng.choice([0,1,2,3],p=[.266,.411,.237,.086],size=count)
     for k,root in enumerate(roots):
         if power[k]<.014:
@@ -451,3 +455,37 @@ def follow(M,times,pitch,roll,yaw):
         c = .38*offset(roll,3)-.78*np.sin(2.*u+d*.42)
         values = np.stack([euler(x,y,z) for x,y,z in zip(a,b,c)])
         M.track(M.nameid('Trailing locks '+side),'rotation',times,np.r_[values,values[:1]])
+
+
+def uncover(M,name):
+    """Sweep the short locks in behind the pinna, then out above the crown.
+
+    The narrower ear on Hanuman sits under a deeper temple sweep. Bend the
+    whole tuft with an invertible radial compression so adjacent filaments
+    and the sheen on each ridge follow the same arc from every angle.
+    """
+    from atelier import norm
+    strength = {'Hanuman':.73,'Vali':.69,'Angada':.696,'Sugriva':.482}[name]
+    def turned(p):
+        x,y,z = p.T
+        band = ease(y,.026,.055)*ease(y,.111,.088)
+        pocket = ease(z,-.039,.004)*ease(z,.053,.019)
+        excess = .5*(abs(x)-.054+np.hypot(abs(x)-.054,.009))
+        return -np.sign(x)*strength*excess*band*pocket
+
+    for mesh in M.j['meshes']:
+        if mesh['name']!='Combed filaments':
+            continue
+        for pr in mesh['primitives']:
+            attrs = pr['attributes']
+            p,n = [M.arr(attrs[key]).astype(float) for key in ('POSITION','NORMAL')]
+            mask = (p[:,1]>.014)&(p[:,1]<.12)&(p[:,2]>-.039)&(p[:,2]<.053)
+            ids = np.flatnonzero(mask)
+            q = p[ids]
+            h = .00012
+            slope = np.column_stack([(turned(q+h*e)-turned(q-h*e))/(2.*h) for e in np.eye(3)])
+            nx = n[ids,0]/np.maximum(.11,1.+slope[:,0])
+            n[ids] = norm(n[ids]-slope*nx[:,None])
+            p[ids,0] += turned(q)
+            M.set(attrs['POSITION'],p)
+            M.set(attrs['NORMAL'],n)

@@ -550,12 +550,18 @@ def nail_beds(M,feet=False):
             if hit.mean()<.88:
                 raise ValueError('Incomplete nail bed',number,side,hit.mean())
             relief = .00007+.00037*(1.-u*u)*np.sin(v*np.pi)**.72
+            if feet and number>=5:
+                relief *= 1.61
             vertex = (root + run[:,None]*axis + width[:,None]*across +
                       (np.where(hit,free,0.)+relief)[:,None]*up)
             # A skin-coloured proximal border and near-transparent ivory tip.
             out = np.tile([1.,.9,.939],(len(u),1))
             out -= (.224*u**4+.249*bell(v,0.,.105))[:,None]*[.81,1.,.96]
             out += ease(v,.821,1.)[:,None]*[0.,.1,.061]
+            if feet and number>=5:
+                # The short keratin edge catches warm light at floor level.
+                out = np.minimum(1.,out+[.031,.076,.056])
+                out -= .116*bell(v,.082,.127)[:,None]
             tri = tris[hit[tris].all(1)]
             normals = np.zeros_like(vertex)
             tang = vertex[tri[:,1:]]-vertex[tri[:,0:1]]
