@@ -115,4 +115,7 @@ class Crossing:
             arc[:,0] = .5*(arc[:,0]+arc[:,1])
             arc[:,-1] = .5*(arc[:,-1]+arc[:,-2])
         w[:,:,active] += pull[:,:,None]*(arc-w[:,:,active])
+        if getattr(self.M,'porter',False):
+            # The load draws the clavicle forward over the middle rib fold.
+            depth += .0053*np.exp(-((row+.065)/.058)**2-((x+.094)/.041)**2)
         return depth+.0031*pull,w

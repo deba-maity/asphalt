@@ -1,9 +1,9 @@
 {
-  "as_of_IST": "2026-12-29T12:54:36+05:30",
+  "as_of_IST": "2026-12-29T13:18:04+05:30",
   "models": 201,
-  "current_three_views": 198,
-  "pending": 192,
-  "passed": 9,
+  "current_three_views": 190,
+  "pending": 189,
+  "passed": 12,
   "selected_for_chat": [
     {
       "name": "Shatabali",
@@ -18,6 +18,12 @@
       "notes": "Saffron rays over red silk, a sweep of the palm and a lifted gaze. The eyes stay wide and the shoulder opposite the sash pinches slightly."
     },
     {
+      "name": "Dadhimukha",
+      "score": 9.0,
+      "selected": "Gallery/Dadhimukha-2.png",
+      "notes": "The silver bee crest and amber honeycomb jar link the keeper to his grove. The right arm cradles the jar throughout his turn. The jaw hair has some sharp edges and the holding hand stays quite straight."
+    },
+    {
       "name": "Rishabha",
       "score": 9.0,
       "selected": "Gallery/Rishabha-2.png",
@@ -28,6 +34,12 @@
       "score": 9.0,
       "selected": "Gallery/Gavaya-2.png",
       "notes": "Blue headcloth, an active gaze and a visor gesture clear of the face. The inside of the elbow bends sharply and the shorter beard ends are blunt."
+    },
+    {
+      "name": "Gandhamadana",
+      "score": 9.0,
+      "selected": "Gallery/Gandhamadana-2.png",
+      "notes": "The ridge crest and battered mountain stone give him a clear silhouette. Both hands support the stone through the lift. The hair beside his jaw still ends abruptly."
     },
     {
       "name": "Sharabha",
@@ -52,6 +64,12 @@
       "score": 9.0,
       "selected": "Gallery/VanaraScout-2.png",
       "notes": "The ear turn, raised palm and low counterbalancing hand now read together. The listening fingers remain evenly spaced and the hair tips over the neck look blunt."
+    },
+    {
+      "name": "VanaraWorker",
+      "score": 9.0,
+      "selected": "Gallery/VanaraWorker-2.png",
+      "notes": "A madder wrap and rough sandstone identify the worker. His gaze drops to the load and both palms stay under the block. The left arm is smooth and the eye expression remains quite intense."
     },
     {
       "name": "VanaraWarrior",

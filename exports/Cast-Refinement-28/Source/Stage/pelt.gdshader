@@ -21,11 +21,15 @@ void fragment(){
  float fine=lock(45.041*flow+.6*sin(16.*u+21.*y));
  float stubble=lock(u*35.332+7.*sin(y*13.22)+4.1*y);
  float hair=(stripe-.685)*.052+(fine-.5)*.087+(stubble-.5)*.118;
- float tip=smoothstep(.755,.979,y);
+ // The eldest vanaras retain brown guard hairs among their silver coat.
+ // Carry this colour down the shaft toward the dark terminal brush.
+ float frost=smoothstep(.62,.91,silver);
+ float tip=smoothstep(.755-.269*frost,.979,y+.013*frost*sin(flow*3.));
  float top=.47+.5*dot(n,key);
  float rim=pow(max(0.,1.-abs(dot(n,v))),2.13);
  vec3 base=mix(dye,vec3(.68,.607,.53),.86*silver);
- vec3 fur=mix(base,vec3(.078,.049,.055),tip*.88);
+ base*=1.-frost*(.357+.081*stripe);
+ vec3 fur=mix(base,vec3(.078,.049,.055),tip*(.88-.24*frost));
  vec3 sheen=vec3(.737,.56,.439)*pow(max(.0,dot(n,normalize(v+key))),12.);
  fur=fur*(.327+.697*top+hair*2.)+vec3(.031,.019,.024)+hair*.41;
  fur+=sheen*(.118+.051*fine)+vec3(1.,.593,.274)*pow(max(.0,dot(n,back)),2.)*(.35+.21*stripe);

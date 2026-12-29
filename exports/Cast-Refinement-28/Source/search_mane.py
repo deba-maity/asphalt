@@ -67,7 +67,7 @@ def grow(M,r,frame,face,style,dye,mass):
     c = Curl(M,r)
     rng = c.seed
     silver = style in ('silver','sage')
-    cropped = style in ('knot','rook','crest')
+    cropped = style in ('knot','rook','crest','field')
     fierce = style in ('king','lion')
     base = M.material('Search party roots',tint('3d2a25' if silver else '221417'),.0,.877)
     for k,mat in enumerate(c.mats):
@@ -205,7 +205,7 @@ def grow(M,r,frame,face,style,dye,mass):
         stubble(c,face)
     if M.turning_shoulder:
         chin(c,face,r['name'])
-        if M.surveyor:
+        if M.surveyor or M.porter:
             wisps(c,r['name'])
     down(c,face,646 if silver or fierce else 449)
     if silver:
@@ -280,6 +280,9 @@ def chin(c,face,name):
         depth = (z-.267*np.hypot(x-xx,y-yy)).max(initial=81.)
         za = (z-.374*abs(x-xx)).max(initial=96.)
         h = rng.uniform(14.,21.)+(6.4 if name=='Rishabha' else 2.9)*(1.-u*u)
+        if name in ('Gandhamadana','VanaraWorker','Dadhimukha'):
+            taper = {'Gandhamadana':6.7,'Dadhimukha':13.8,'VanaraWorker':3.1}[name]
+            h += taper*(1.-u*u)-3.7*u*u+2.31*sin(18.*u)
         wave = 3.1*u+rng.uniform(-1.,.7)
         path = [[xx,yy,depth-3.4],[xx+wave*.21,yy-h*.176,za+1.7],
                 [xx+wave*.53,yy-h*.401,za+2.7],[xx+wave*.87,yy-h*.747,za+.1],

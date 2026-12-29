@@ -26,7 +26,7 @@ ROLES={
  'Nila':('ketu',.733,'crest','341c1c','84513b','fire','hide','rope',-.128,[4,4,-3,-4,1,6,-2,2]),
  'Mainda':('lakshmana',.314,'crest','95421d','ae6537','sun','silk','twin',.18,[-1,3,-1,2,2,-1,2,3]),
  'Dvivida':('lakshmana',.374,'king','713a20','ac613c','moon','silk','twin',-.229,[3,2,-2,-2,1,0,-1,2]),
- 'VanaraWorker':('rama',.287,'silver','391d15','985b34','wrap','band','stone',-.04,[3,-2,-4,1,2,4,1,2]),
+ 'VanaraWorker':('rama',.287,'field','391d15','985b34','wrap','band','stone',-.04,[3,-2,-4,1,2,4,1,2]),
  'VanaraWarrior':('rama',.69,'king','632a17','9e4628','north','hide','club',-.31,[5,1,1,1,3,3,-2,3])}
 def muzzle(q,r):
  base,power,style,dye,skin,crest,cloth,pose,mood,shape=ROLES[r['name']]
@@ -156,7 +156,19 @@ def insignia(M,r,F,Q):
   for i in range(-1,2):
    g.wire(ivory,[at(.026*t,.12+i*.005+.003*t*t)for t in np.linspace(-1,1,19)],.00149)
   g.oval(red,at(.0,.118),[.0047,.008,.0047])
- if pose in ('watch','scout') and getattr(M,'expedition',False):
+ if name=='Dadhimukha' and getattr(M,'expedition',False):
+  from honey import circlet
+  circlet(g,circ,[old,gold,light,gem,hide,lining])
+  g.oval(red,at(.0,.119),[.0039,.0091,.00187],12,11)
+ elif pose=='stone' and getattr(M,'expedition',False):
+  from quarry import brow
+  brow(g,circ,mats,silk,edge,name)
+  if name=='Gandhamadana':
+   for d in (-1.,1.):
+    path=[at(d*(.004+.011*v),.114+.021*v)for v in np.linspace(.0,1.,13)]
+    g.wire(ivory,path,np.linspace(.00133,.00257,13),7)
+   g.oval(red,at(.0,.123),[.0031,.0052,.0018])
+ elif pose in ('watch','scout') and getattr(M,'expedition',False):
   from pathfinders import band
   band(g,circ,mats,silk,edge,name)
   if name=='VanaraScout':

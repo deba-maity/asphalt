@@ -70,6 +70,12 @@ def equipment(g,r,key):
     elif key=='Hawser':
         from causeway import cable
         cable(g)
+    elif key=='Copper':
+        from honey import vessel
+        vessel(g)
+    elif key=='Stone':
+        from quarry import slab
+        slab(g,r['name'])
     else:
         raise ValueError('Unassigned field equipment',r['name'],key)
 
@@ -110,6 +116,12 @@ def carry(rig,r,key,frame,t):
     elif key=='Hawser':
         from causeway import haul
         haul(rig,frame,t)
+    elif key=='Copper':
+        from porter import keeper
+        keeper(rig,frame,t)
+    elif key=='Stone':
+        from quarry import bear
+        bear(rig,r['name'],frame,t)
     elbow_folds(rig)
     from vanara_radius import follow
     follow(rig)
