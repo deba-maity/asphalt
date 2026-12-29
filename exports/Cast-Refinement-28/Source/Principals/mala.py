@@ -38,9 +38,15 @@ def threading(rig,t):
  sway=sin(t*pi/4.8)
  marks=[]
  for s,d in [('r',-1),('l',1)]:
-  wrist=np.array([d*(.142+spread*.048)+.009*sway,1.203+.145*lift+d*(.045+.047*lift-.032*sway),.29+.012*sway+d*(.031-.024*lift)])
+  wrist=np.array([d*(.142+spread*.048)+.009*sway,1.211+.136*lift+d*(.043+.035*lift-.021*sway),.297+.012*sway+d*(.031-.024*lift)])
+  wrist[2]+=.049*lift if s=='l' else .019
   rig.arm(s,wrist,[d*(.269+.018*lift),1.031,.044] if s=='r' else [d*(.295+.019*lift),1.032,.019])
   q=mul(euler(-6.6,d*(47.5-3.7*spread+4.9*d),-d*(4.7+9.4*lift+6.1*d)),euler(-69,0,180))
+  # Carry a little of the forearm direction through the metacarpals.
+  # The cord is threaded through the two resulting fingertip pinches.
+  arm=wrist-rig.global_pose('lowerarm_'+s)[0]
+  palm=rig.rest['middle_01_'+s][0]-rig.rest['hand_'+s][0]
+  q=mul(blend(euler(),rotation(rotate(q,palm),arm),.319),q)
   rig.orient('hand_'+s,mul(q,rig.rest['hand_'+s][1]))
   grip(rig,s,.517)
   for i,k in enumerate(['index','middle','ring','pinky']):

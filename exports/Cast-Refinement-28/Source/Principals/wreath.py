@@ -23,12 +23,14 @@ def jaymala(M,part,frame):
  if king:
   pts[3:9,0]*=.898
   pts[3:9,1]+=[6,8,9,13,17,20]
-  pts=pts[:9].tolist()+[[84,-158,182],[48,-181,187],[26,-187,187],[0,-192,188]]
+  pts=pts[:9].tolist()+[[94,-176,182],[70,-202,187],[41,-221,183],[0,-231,181]]
   pts=np.array(pts)
  path=sample(np.vstack([pts,pts[-2::-1]*[-1,1,1]])*.001,np.linspace(0.,1.,634))
  d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]
  count=2*round(d[-1]/(.025 if king else .039))
  p=np.stack([np.interp(np.linspace(0,d[-1],count+1),d,c) for c in path.T],axis=1)+origin
+ from drape_fit import fitted_path
+ p=fitted_path(M,p,.008 if king else .019,.0023 if king else .0028)
  T=norm(np.gradient(p,axis=0))
  N=norm(np.stack([(p[:,0]-.002)*1.51,np.maximum((p[:,1]-1.462)*3,.0),p[:,2]+.004],axis=1))
  U=norm(np.cross(T,N));V=norm(np.cross(U,T))

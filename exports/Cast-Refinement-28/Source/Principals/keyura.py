@@ -1,6 +1,68 @@
 """Arm jewellery measured on the archer's bind pose, in metres."""
 from atelier import *
 from sections import section
+
+
+def fitted(g,M,bone,label):
+ # The angles of the leather cuff follow forearm roll and the elbow bend
+ # independently. Sample the weights of the entire underlying ring so the
+ # gems and wire see a smooth frame, even across a split skin chart.
+ if not hasattr(M,'pronation'):
+  return g.finish(M.attach(bone),label)
+ idx=g.finish(None,label)
+ node=M.j['nodes'][idx]
+ node['skin']=0
+ sk=M.j['skins'][0]
+ root=sk['joints'].index(M.nameid(bone))
+ center=np.linalg.inv(M.arr(sk['inverseBindMatrices'])[root].reshape(4,4).T)[:3,3]
+ skin=M.j['meshes'][0]['primitives'][0]['attributes']
+ x,y,z=M.arr(skin['POSITION']).T
+ primitives=M.j['meshes'][node['mesh']]['primitives']
+ local=[M.arr(p['attributes']['POSITION']) for p in primitives]
+ q=np.vstack(local)
+ limits=np.linspace(q[:,0].min(),q[:,0].max(),35)+center[0]
+ mask=(abs(y-center[1])<.111)&(x>limits[0]-.03)&(x<limits[-1]+.03)
+ joints,weights=[M.arr(skin[k])[mask] for k in ('JOINTS_0','WEIGHTS_0')]
+ keys,rev=np.unique(joints,return_inverse=True)
+ table=np.zeros((len(weights),len(keys)))
+ np.add.at(table,(np.arange(len(weights))[:,None],rev.reshape(-1,4)),weights)
+ window=np.exp(-((limits[:,None]-x[mask])/.009)**2)
+ rings=window@table/window.sum(1,keepdims=True)
+ for points,primitive in zip(local,primitives):
+  attributes=primitive['attributes']
+  M.set(attributes['POSITION'],points+center)
+  w=np.stack([np.interp(points[:,0]+center[0],limits,col) for col in rings.T],1)
+  while w.shape[1]<4:
+   w=np.column_stack((w,np.zeros(len(w))))
+  order=np.argsort(-w,axis=1)[:,:4]
+  active=np.take_along_axis(w,order,axis=1)
+  ids=keys[np.minimum(order,len(keys)-1)]
+  attributes['WEIGHTS_0']=M.put(active/active.sum(1,keepdims=True))
+  attributes['JOINTS_0']=add(M.j['accessors'],dict(
+    bufferView=M.block(ids.astype('<u2').tobytes()),componentType=5123,
+    count=len(points),type='VEC4'))
+ return idx
+
+
+def cabochon(g,centre,side,t,radii,gem,bezel,edge):
+ # Build the cup, lip and domed stone on a single local axis. Overlapping
+ # ellipsoids let the bronze back show through half of a turquoise stone.
+ a,b,h=radii
+ U=np.array([side,0.,0.])
+ V=np.array([0.,-sin(t),cos(t)])
+ W=np.array([0.,cos(t),sin(t)])
+ phi=np.arange(20)*pi/10
+ dx,dy=np.cos(phi)[:,None]*U,np.sin(phi)[:,None]*V
+ def dome(material,profile):
+  rows=np.array([centre+f*(dx*a+dy*b)+W*z for f,z in profile])
+  normals=norm(np.cross(np.roll(rows,-1,1)-np.roll(rows,1,1),np.gradient(rows,axis=0)))
+  if np.mean(normals[-1]@W)<0.:normals*=-1.
+  g.grid(material,rows,normals)
+ dome(bezel,[(.84,-.003),(1.,.00005),(.962,.0017),(.83,.0022)])
+ dome(gem,[(.877,.00173),(.798,.0021+h*.23),(.63,.0021+h*.51),
+            (.446,.0021+h*.80),(.22,.0021+h*.95),(.002,.0021+h)])
+ g.wire(edge,[centre+.883*(a*U*cos(k)+b*V*sin(k))+.00214*W for k in np.linspace(0.,2*pi,27)],.00065,7)
+
 def cleanup(M):
  # Replace the old placeholders at both wrists and ears. Retain the plait,
  # the shoulder beads, waist jewellery and the parting on the forehead.
@@ -38,15 +100,14 @@ def keyura(M,mats,side,blue):
    g.wire(old,[upper(t,.0098*offset*cos((t-a)*11),.0038)for t in np.linspace(a,a+pi/11,9)],.0017,6)
   g.oval(pale if j%2 else gold,upper(a+.145,0,.0051),.0033,7,5)
  for t in [1.19,-1.11]:
-  g.oval(old,upper(t,0,.004),[.022,.0184,.012],16,10)
+  g.oval(old,upper(t,0,.002),[.022,.0118,.010],16,10)
   for k in range(12):
    angle=k*pi/6
    edge=upper(t+.228*cos(angle),.020*sin(angle),.006)
    g.wire(gold,[upper(t,0,.012),edge],[.00498,.002],7)
    g.oval(pale,edge,.0025,8,5)
-  g.oval(gold,upper(t,0,.012),.0121,12,8)
-  g.oval(stone,upper(t,0,.015),.0107,12,8)
- g.finish(M.attach('upperarm_'+side),'Sunflower armlet '+side)
+  cabochon(g,upper(t,0,.011),s,t,(.0134,.0134,.0071),stone,gold,pale)
+ fitted(g,M,'upperarm_'+side,'Sunflower armlet '+side)
  # Articulated bracers. Use the smaller guard on the string hand.
  short=blue and side=='r'
  g=Metalwork(M)
@@ -70,10 +131,8 @@ def keyura(M,mats,side,blue):
    path=np.linspace(.0,1.,12)
    g.wire(gold,[wrist(t+j*.266*sin(pi*x),.13+x*.74,.00104)for x in path],.0011+.00056*np.sin(pi*path),6)
   for u in [.131,.862]:g.oval(pale,wrist(t,u,.0024),.00228,7,5)
-  g.oval(old,wrist(t,.487,.0016),[.0114,.0065,.0065],10,7)
-  g.oval(stone if i%2==0 else gold,wrist(t,.487,.00349),[.0091,.0056,.0056],10,7)
- mount='Radius2_'+side if hasattr(M,'pronation') else 'lowerarm_'+side
- g.finish(M.attach(mount),'Archers guard '+side)
+  cabochon(g,wrist(t,.487,.0016),s,t,(.0113,.0067,.0049),stone if i%2==0 else gold,old,pale)
+ fitted(g,M,'lowerarm_'+side,'Archers guard '+side)
  # Narrow anklet. Use the shin joint, leaving ankle flexion unrestricted.
  g=Metalwork(M)
  lower=section(M,'calf_'+side,np.linspace(-.374,-.349,7),[s*.011,-.051],.044,.00184)

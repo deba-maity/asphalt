@@ -82,6 +82,8 @@ def cradle(rig,center,basis,lift,offer):
                 rig.turn(key,euler(angle,0.,(1.52-j)*1.73 if u==0 else 0.))
         # The right thumb has further to travel round the dish.
         contact = .017 if d>0 else .01555
+        if rig.M.edition=='SitaForest':
+            contact += .00166
         for i,(w,h,depth) in enumerate(((.118,-.001,-.015),(.100,.020,-.008),(.075,contact,-.004))):
             key = f'thumb_0{i+1}_{side}'
             end = f'thumb_0{i+2}'+('_leaf' if i==2 else '')+'_'+side

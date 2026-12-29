@@ -168,10 +168,12 @@ def namaste(rig,t):
  bow=pulse(t,2.97,3.96,5.17)
  gaze=np.sin(t*pi/4.8)
  for side,d in [('l',1),('r',-1)]:
-  h=np.array([d*(.0206+.0006*(1-rise)),1.119+.199*rise+.036*bow,.274-.007*rise+.012*bow])
+  # Start at the breastbone. With hands held down by the belt the wrists
+  # had to fold through a right angle to make the fingertips meet.
+  h=np.array([d*(.0206+.0006*(1-rise)),1.25+.080*rise+.038*bow,.297-.022*rise+.009*bow])
   h[1]+=.005*gaze
-  rig.arm(side,h,[d*(.446+.125*rise),1.064-.014*rise,-.025])
-  coord=mul(euler((1.-rise)*26.-3.5*bow,0.,0.),euler(0.,180.,d*90.))
+  rig.arm(side,h,[d*(.398+.041*rise),1.024,.052])
+  coord=mul(euler((1.-rise)*23.+8.-2.*bow,0.,0.),euler(0.,180.,d*90.))
   rig.orient('hand_'+side,mul(coord,rig.rest['hand_'+side][1]))
   grip(rig,side,.052)
   for idx,p in enumerate([[.041,-.005,.038],[.069,-.007,.045],[.094,-.009,.047]]):
