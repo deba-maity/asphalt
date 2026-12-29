@@ -32,3 +32,13 @@ The spans use the same chest frame as Hanuman. Wrist peaks use seventeen samples
 - Vali bears back on his rear leg. His riveted shoulder plates follow the deltoids, and the closest right-hand vertex was 21.4 mm from the gada axis in the hold. The open hand still reads stiff and the nose needs more depth.
 - Sugriva turns to the council with an open hand. His eyelids, jaw and neck have a smoother outline. The dark locks, eye highlights and resting fingers need more variation.
 - Angada leans forward to hold back the argument. His topknot, lighter tail and blue shoulder cloth separate him from the two kings. The hairline and the resting fingers in the full view still read as rigid.
+
+## Tara
+
+I fitted the sleeves, shortened the neck, softened the cheeks and brow, reshaped the muzzle and darkened her irises. The collar, bangles and girdle sit on measured cross sections of the body and silk. Her fingers wrap two braided handles, and a separate animation lets the jasmine garland settle under them as her wrists roll up. The tail has a finer taper and outward-facing guard hairs.
+
+I inspected the three saved angles at 1920 × 1080 in Godot. Additional checks included the shoulders, mouth, closed eyelids, profile, back of the hair and both hands in motion. My ratings are **9.1, 9.1 and 9.0**. Her smile and hair lengths look too regular. The weight stays fairly even across her feet through the lift.
+
+- Across seventeen samples the shoulder span divided by waist width ranged from 1.59 to 1.64. These measurements use the blouse in chest coordinates. Her torso is covered by the garment.
+- Wrist deflection peaked at 17.0° on the right and 26.0° on the left. The wrist meshes carry no residual root or spine influence. The closest finger vertices measured 8.2–10.8 mm from the centres of the roughly 9 mm radius grips at rest and at the lift.
+- The sampled heel, ball and toe low points fell within 1.1 mm of the floor after the root transform. No triangles in the sampled forearm and elbow band faced against the blended normals. Up to five small blouse triangles still did near the shoulders. Khronos validation reported zero errors and zero warnings.

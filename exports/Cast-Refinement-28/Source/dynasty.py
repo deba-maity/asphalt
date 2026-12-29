@@ -94,14 +94,8 @@ def face_form(q,name):
   p[:,1]+=2.6*lower+1.1*brow-.124*orbit*(y-88.)
   p[:,2]+=-1.3*brow+2.04*muzzle-2.6*nose+3.*ears
   return p*.001
- # Tara's shortened nose and wide, soft projecting jaw.
- gate=ramp(y,-51,-4)
- orbit=bell(u-32.,24.)*bell(y-88.,14.)*f
- x=x-side*(u-32.)*.12*orbit
- y=y-.079*(y-88.)*orbit
- return q+np.stack([x*.05*gate+side*(3.1*cheek+3.2*muzzle+3.5*lower+3.93*nose+12.9*ears),
-  (y-48)*.029*gate-1.1*lower-1.9*muzzle+1.84*nose+(u-34.)*.083*brow,
-  3.8*cheek+9.4*muzzle+2.1*lower-7.1*nose+1.68*brow+5.1*ears],1)*.001
+ from tara import portrait
+ return portrait(q)
 def portrait_kin(M,r):
  name=r['name']
  frame=M.attach()
@@ -121,6 +115,10 @@ def portrait_kin(M,r):
   if not i:
    original=M.arr(at['NORMAL'])
    n=smooth(new,tri,original)
+   if name=='Tara':
+    from tara import lip_line
+    n=lip_line(new,n,M.arr(at['TEXCOORD_0']))
+    M.set(at['POSITION'],new)
    M.set(at['NORMAL'],n)
    M.set(at['TANGENT'],tangents(new,n,M.arr(at['TEXCOORD_0']),tri))
    x,y,z=new.T*1000
@@ -139,7 +137,7 @@ def portrait_kin(M,r):
     ink*=1.-lips[:,None]*np.array([.12,.067,.056])
     if name=='Sugriva':ink*=1.+.103*shadow[:,None]
    M.set(at['COLOR_0'],np.clip(ink,0,1))
-  elif name!='Tara':
+  else:
    eye=M.j['materials'][pr['material']]['pbrMetallicRoughness']
    eye['roughnessFactor']=.296
    eye['baseColorFactor']=[.892,.869,.835,1.]
@@ -147,7 +145,7 @@ def portrait_kin(M,r):
    # where the eyelids make contact. Keep the shared neutral accessor.
    target=pr['targets'][mesh['extras']['targetNames'].index('Blink')]
    delta=M.arr(target['POSITION']).copy()
-   delta[:,2]-=.00138 if name=='Sugriva' else .00096
+   delta[:,2]-={'Sugriva':.00138,'Tara':.00181}.get(name,.00096)
    target['POSITION']=M.put(delta)
  from seam import seal
  seal(M,mesh)
@@ -285,8 +283,9 @@ def dynasty(r):
  name=r['name']
  if name=='Tara':
   from kishkindha import queen_body
+  from tara import drape
   M=queen_body(r)
-  Q=np.vstack([M.arr(piece['attributes']['POSITION'])for piece in M.j['meshes'][0]['primitives'][:3]])
+  drape(M)
  else:
   M=Model(actor/'hanuman.glb')
   from royal_pose import fit as royal_fit
@@ -316,8 +315,8 @@ def dynasty(r):
   M.j['nodes'][M.nameid('Hanuman')]['name']=name
  M.j['meshes'][0]['name']=name
  frame,head=portrait_kin(M,r)
- crest(M,r,frame,head)
  if name!='Tara':
+  crest(M,r,frame,head)
   from pavana import nail_beds,fit_joint_normals
   from vanara_silk import dress
   costume(M,Q,name,names[name][1])
@@ -328,7 +327,13 @@ def dynasty(r):
   expression(M,name)
   fit_joint_normals(M,skin)
  else:
-  mantle(M,r,Q)
-  perform(M,dict(r,mood=.05),'RestSita')
+  from tara import pearls, coronet, expression, neckline, jasmine, limbs
+  neckline(M)
+  coronet(M,r,frame,head)
+  pearls(M)
+  perform(M,dict(r,mood=.02),'RestSita',sample_count=65)
+  limbs(M)
+  expression(M)
+  jasmine(M)
  tail_pose(M)
  return M

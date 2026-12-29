@@ -279,6 +279,9 @@ def carry(rig,r,key,frame,t):
   origin=np.array([.006*sin(a),1.162+.047*lift,.331+.017*sin(a)])
   tilt=euler(4.4,9.*sin(a),-6.+1.27*cos(a))
  if split:origin+=np.array([0,.124,.041])
+ if r['name']=='Tara':
+  # Let both forearms rise with the jasmine handles.
+  tilt=euler(3.6+3.1*sin(a)-21.*lift,-5.+9.*sin(a),3.*cos(a))
  if key in ('Bundle','Silk','Fabric'):
   origin=np.array([.009*sin(a),1.191+.047*lift,.286+.017*sin(a)])
   tilt=euler(6.2+2.1*cos(a),4.*sin(a),3.7*cos(a))
@@ -341,7 +344,8 @@ def carry(rig,r,key,frame,t):
   mark=np.array([d*.081,-.018,-.004])
   if hasattr(rig.M,'fist'):mark*=rig.M.fist
   wrist=origin+rotate(tilt,loc)-rotate(q,mark)
-  rig.arm(hand,wrist,[d*.489,1.036,-.073])
+  pole=[d*.336,1.004,-.018] if r['name']=='Tara' else [d*.489,1.036,-.073]
+  rig.arm(hand,wrist,pole)
   name='hand_'+hand
   rig.orient(name,mul(q,rig.rest[name][1]))
   grip(rig,hand,curl)

@@ -53,17 +53,20 @@ def binder(coords,influence):
 
 
 class Torso:
-    def __init__(self,M):
+    def __init__(self,M,layers=1):
         self.M = M
-        attrs = M.j['meshes'][0]['primitives'][0]['attributes']
-        p = M.arr(attrs['POSITION'])
+        # Tara's sari can cross a collar. Fit over the outermost layer.
+        attrs = [pr['attributes'] for pr in M.j['meshes'][0]['primitives'][:layers]]
+        def data(key):
+            return np.vstack([M.arr(a[key]) for a in attrs])
+        p = data('POSITION')
         region = (np.abs(p[:,0])<.378)&(p[:,1]>1.)&(p[:,1]<1.62)
         x,y,z = p[region].T
         radial = np.hypot(z,np.maximum(0.,y-TOP))
         row = ARC*np.arctan2(np.maximum(0.,y-TOP),z)
         row += np.sign(z)*np.minimum(0.,y-TOP)
         self.x,self.row,self.depth = x,row,radial
-        self.j,self.w = [M.arr(attrs[k])[region] for k in ('JOINTS_0','WEIGHTS_0')]
+        self.j,self.w = [data(k)[region] for k in ('JOINTS_0','WEIGHTS_0')]
         self.grid = {}
         for i,cell in enumerate(np.floor(np.column_stack((x,row))/.025).astype(int)):
             self.grid.setdefault(tuple(cell),[]).append(i)

@@ -141,7 +141,8 @@ def bearing(rig,r,t):
  a=t*pi/2.6;lift=.5-.5*cos(a)
  style=r.get('action','')
  if name=='Tara':
-  rig.worldturn('Head',euler(1.+5.*lift,6.-13.*lift,3.*cos(a)))
+  from tara import offering
+  offering(rig,t)
   return
  if name in ['Jambavan','Hanuman']:return
  pace=(r['var']%7)/6.
