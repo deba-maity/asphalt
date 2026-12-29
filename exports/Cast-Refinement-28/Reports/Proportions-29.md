@@ -217,3 +217,7 @@ At 261 samples per loop, propcheck.py found no inverted elbow, wrist, palm or fi
 ## Hermitage watchman follow-up
 
 Moved the strap ends onto the shoulder plate and closed them with the same yellow stone as the shield boss. Joined the two waves of his beard, swept the whiskers up at the lip corners and gathered the saffron trouser ends against the inner calf. On the rebuilt model all three frames show the new fittings where visible. At 261 points of the watch animation, the maximum wrist angle was 30.7 degrees and no tested hand or elbow faces reversed. The furthest sampled heel or toe from the ground was 0.081 mm. The hilt fingers are evenly spaced, a detail to revisit for a closer camera.
+
+## The two sentries
+
+Set the hermitage lance 90 mm further from its bearer and the night guard's spear 69 mm further out in rig space. Changed each lean to retain elbow travel. Led the signal with the index and middle fingers, eased the last two fingers, secured the clasps and tucked the silk inside each greave. The blue shoulder fins now sit in separate sockets with two rims. At 401 samples per loop, lateral displacement at the ferrules stayed under 0.09 mm and vertical error under 0.08 mm. Maximum wrist angle was 12.3 degrees. No inverted elbow, wrist, palm or finger triangles were detected.

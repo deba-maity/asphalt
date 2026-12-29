@@ -28,7 +28,7 @@ SHAFTS={
     'Mahakapala':(-.373,.318,1.144,-1.7,3.36,1.24,2.62),
     'Pramathi':(-.397,.194,1.089,1.21,3.84,1.78,3.7),
     'RakshasaSpearman':(-.322,.253,1.107,2.32,-1.2,2.81,4.12),
-    'HermitageLancer':(-.367,.243,1.147,-.44,3.72,.51,4.24),
+    'HermitageLancer':(-.457,.243,1.147,-3.33,1.12,.51,4.24),
     'PalaceGuard':(-.355,.243,1.171,.37,1.21,.77,1.21),
     'BannerBearer':(-.321,.226,1.108,1.86,2.34,1.83,1.78),
     'Warden':(-.367,.267,1.112,-2.57,1.27,.84,3.23),
@@ -39,7 +39,7 @@ SHAFTS={
     'Herald':(-.326,.231,1.108,1.04,-1.28,1.44,2.164),
     'Attendant01':(-.398,.21,1.122,-.86,-2.26,2.11,2.56),
     'Attendant04':(-.321,.217,1.085,1.7,.52,3.06,3.49),
-    'SpearGuard':(-.365,.279,1.123,.85,-1.26,1.07,3.14),
+    'SpearGuard':(-.434,.279,1.123,-.94,-3.05,1.07,3.14),
 }
 
 # Start, duration of advance, hold, turn towards the challenge and recoil.
@@ -384,6 +384,13 @@ def combat(rig,r,key,t):
         # Signal to the next rank with the palm out.
         free_hand(rig,[.333+.119*u,1.087+.289*u+.017*w,.201+.154*u],
                   [.51,1.086,.103],[-.435,.216,.844],.41-.347*u,.064*u)
+        if name in ('HermitageLancer','SpearGuard'):
+            # The first two fingers lead the signal and the outer pair
+            # trail it, with a softer break at the middle knuckle.
+            for digit,bend,splay in (('middle',4.,-.8),('ring',10.,.6),('pinky',14.,3.)):
+                rig.turn(digit+'_01_l',euler(.38*bend*u,splay*u,0.))
+                rig.turn(digit+'_02_l',euler(bend*u,0.,0.))
+                rig.turn(digit+'_03_l',euler(.27*bend*u,0.,0.))
     elif name in ('ThirdClaimant','Attendant04','Mahamali','GateSentry','Pramathi'):
         free_hand(rig,[.214+.123*u,1.176+.064*u+.024*w,.235+.117*u],
                   [.436,1.074,.026],[-.214,.856,.319],.313-.181*u,.026*u)

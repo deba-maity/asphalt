@@ -27,7 +27,8 @@ titles={
     'SitaQueen':'Sita at the coronation','VanaraScout':'Vanara scout',
     'VanaraWorker':'Vanara builder','VanaraWarrior':'Vanara warrior',
     'PramathiVanara':'Pramathi of the vanaras','RakshasaCaptain':'Rakshasa captain',
-    'HermitageShield':'Hermitage guard','HanumanAscetic':'Hanuman in disguise'
+    'HermitageShield':'Hermitage guard','HanumanAscetic':'Hanuman in disguise',
+    'HermitageLancer':'Hermitage lancer','SpearGuard':'Spear guard'
 }
 
 

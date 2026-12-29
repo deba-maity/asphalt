@@ -86,6 +86,17 @@ def guard_arms(M,r,mats,pads,token,plate,dark,hide,horn):
     t=(j-1)*.45
     start=band(t,.397)
     shift=np.array([-side*.044,.043,.012-.019*j])*style*(.76 if field else 1.)
+    if r['name']=='SpearGuard':
+     # A socket on the moving plate carries the open base of each fin.
+     # Run its shank through the plate and seat two lips around the root.
+     axis=norm(shift)
+     across=norm(np.cross(axis,[0.,0.,1.]))
+     front=np.cross(axis,across)
+     arc(g,dark,[start+axis*x for x in (-.023,-.004,.006,.011)],
+         [.014,.022,.019,.014],16,10)
+     for x,rad,rim in [(-.001,.021,.0031),(.009,.016,.0023)]:
+      g.wire(gold,[start+axis*x+rad*(cos(a)*across+sin(a)*front)
+                   for a in np.linspace(0.,2*pi,30)],rim)
     arc(g,old if token!='fang' else horn,[start,start+.56*shift,start+shift+[side*.012,.023,-.012],start+1.16*shift+[side*.021,.047-.012*j,-.026]],[.016,.013,.009,.00025],11)
   if bun:
    for k in range(5):

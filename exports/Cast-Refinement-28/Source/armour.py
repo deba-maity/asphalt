@@ -160,7 +160,7 @@ def layers(M,r,F):
   # A raised yoke connects the shoulder cups to the breastplate.
   def yoke(t,v):
    left=chest(t,1.,.006)
-   if name=='HermitageShield':
+   if name in ('HermitageShield','HermitageLancer','SpearGuard'):
     left=chest(t,.994,.015)
    right=np.array([(.084+.041*abs(sin(t)))*sin(t),1.544+.028*abs(sin(t))+.014*sin(2.*t)**2,.015+.085*cos(t)])
    mid=(left+right)*.5+np.array([.022*sin(t),.048*abs(sin(t)),.039*cos(t)])
@@ -174,7 +174,7 @@ def layers(M,r,F):
    g.oval(light,yoke(t,.49)+[0,.003,.006],.00293)
   for s in [-1,1]:
    arc(g,old,[yoke(s*.75,.99),yoke(s*.86,.73),yoke(s*.943,.215),yoke(s*1.05,.0)],[.008,.012,.012,.008])
-   if name=='HermitageShield':
+   if name in ('HermitageShield','HermitageLancer','SpearGuard'):
     pin=yoke(s*.75,.99)+[.002*s,.005,.003]
     g.oval(old,pin,[.017,.011,.016],17,9)
     g.oval(gold,pin+[0,.004,.004],[.013,.01,.012],16,9)

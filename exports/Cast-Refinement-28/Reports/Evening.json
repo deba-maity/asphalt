@@ -1,10 +1,16 @@
 {
-  "as_of_IST": "2026-12-29T20:43:35+05:30",
+  "as_of_IST": "2026-12-29T20:52:18+05:30",
   "models": 201,
   "current_three_views": 201,
-  "pending": 179,
-  "passed": 22,
+  "pending": 177,
+  "passed": 24,
   "selected_for_chat": [
+    {
+      "name": "HermitageLancer",
+      "score": 9.0,
+      "selected": "Gallery/HermitageLancer-2.png",
+      "notes": "The signal opens with the index and middle fingers. The outer fingers curl gently, and there is clear space between the spear and his right sandal. The arched red turban and blue clasps frame an alert gaze. A dark fold remains at the base of the raised palm."
+    },
     {
       "name": "HermitageShield",
       "score": 9.0,
@@ -130,6 +136,12 @@
       "score": 9.02,
       "selected": "Gallery/Serpent-1.png",
       "notes": "A continuous supported spiral, paired dark hood spots, amber irises, labial seam and a clear tongue flick. The distant bronze bars can shimmer and the brow is still stylised."
+    },
+    {
+      "name": "SpearGuard",
+      "score": 9.0,
+      "selected": "Gallery/SpearGuard-3.png",
+      "notes": "Blue enamel, a warm gold fitting at the shoulder and the silhouette between the lamps hold at a distance. The spear stays clear of his sandal. The heel of the raised hand still has a hard shadow."
     },
     {
       "name": "VanaraWarrior",

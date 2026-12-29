@@ -91,8 +91,8 @@ def leg_weights(m,part):
 
 
 def greaves(m,name):
-    if name=='HermitageShield':
-        # Gather the hem on the elder's shorter, less angled calf.
+    if name in ('HermitageShield','HermitageLancer','SpearGuard'):
+        # Gather the hem under the split rim of the shorter greaves.
         from Principals.proportions import sculpt,ramp
         def tuck(p):
             x,y,z=p.T
