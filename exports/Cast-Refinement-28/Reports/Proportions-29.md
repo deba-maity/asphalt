@@ -32,3 +32,11 @@ Seven rebuilt studies. The silk, jewellery and hands move with the shoulders and
 Malini has a playable pose with six bored flute holes, active finger pads and a hanging silk tassel. The three changing fingers lift between 7 and 9 mm. The supporting left thumb overlaps the flute by up to 0.282 mm. The preview is silent.
 
 All seven pass GLB validation and the sampled elbow and finger checks. The sleeve caps, hairlines and the feel of weight in the standing poses still need attention.
+
+## The people carrying offerings
+
+The basket, brass dish and terracotta jar now have different wrist heights, curling fingers and thumb positions. Eleven basket and brass poses kept the nearest pad of each digit within 0.54 mm of the estimated surface across 97 samples per role. The potter's five contacts per hand stayed within 0.63 mm. This measures the ideal profile and raised rims, with a thickness allowance for the weave. Individual reed crossings and the incised clay decoration still need visual review.
+
+The market garlands follow both hands. They use measured pinches and a constant length of thread, with marigolds, gardenias or jasmine. The smallest clearances between the other fingers and the neighbouring flower cores were 1.24 mm for the maker, 1.51 for the guest and 2.65 for the mourner over 97 samples. Petal tips can brush skin. Allow for the rig wrapper when checking knots in the studio scenes.
+
+The torso and lower face share the same complexion adjustment. Reduced the two hand-held lamp highlights and fitted the woven belts including the plain versions with hanging cords. Look again at the intersections between the cords and pleats, angular sleeve joins, rigid veil corners and the similar partings across the women.

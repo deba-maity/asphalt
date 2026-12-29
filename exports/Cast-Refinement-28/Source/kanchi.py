@@ -32,10 +32,12 @@ def fit(m):
     if not belt:
         return
     center = np.array([.0,.008])
-    heights = np.linspace(.855,1.096,34)
+    heights = np.linspace(.738,1.101,51)
     count = 128
     angles = np.arange(count)*2.*np.pi/count
     cloth = np.maximum.reduce([sections(m,body[i],heights,angles,center) for i in (1,2)])
+    # Cover the highest pleat within a panel of the strap.
+    crest = np.maximum.reduce([np.roll(cloth,k,axis=1) for k in (-1,0,1)])
     # Keep sufficient room over the pleats. The rows of jewels, backing and
     # hanging strands all follow the same profile rather than flattening.
     for _ in range(5):
@@ -44,13 +46,14 @@ def fit(m):
     cloth = np.maximum(cloth,np.roll(cloth,-1,axis=0)-.007)
     # Use the centre of the woven band to measure each angular correction.
     # The dangles can then follow the skirt as it widens below the band.
-    core = belt[0]
-    if m.j['materials'][core['material']]['name'] not in ('Wrist hide','Fold border'):
+    core = next((pr for pr in belt if m.j['materials'][pr['material']]['name']
+                 in ('Wrist hide','Fold border','Forge | strap')),None)
+    if core is None:
         return
     points = m.arr(core['attributes']['POSITION'])
-    if len(points)!=96*15:
-        return
-    samples = points.reshape(15,96,3)
+    # On a plain sash the two knotted cords share this material. They
+    # follow the band but must not be included in the fitted grid.
+    samples = points[:96*15].reshape(15,96,3)
     mid = samples[7]
     phase = np.arctan2(mid[:,0],mid[:,2]-center[1])
     radius = np.hypot(mid[:,0],mid[:,2]-center[1])-.004
@@ -61,10 +64,22 @@ def fit(m):
                       np.hypot(samples[-3,:,0],samples[-3,:,2]-center[1]))/
                      (samples[-3,:,1]-samples[2,:,1]),period=2.*np.pi)
     reference = r0[None,:]+slope[None,:]*(y0[None,:]-heights[:,None])
-    distance = np.clip(reference-cloth-.0043,-.006,.036)
+    distance = np.clip(reference-cloth-.0051,-.006,.046)
     for _ in range(4):
         distance = (.5*distance+.25*np.roll(distance,-1,1)+.25*np.roll(distance,1,1))
         distance[1:-1] = .5*distance[1:-1]+.25*(distance[:-2]+distance[2:])
+    # The hanging knots leave the stiff part of the sash and run along
+    # the pleats. Position the centre of the cord with enough room for
+    # the small end beads. Preserve the original cross section.
+    plain = m.j['materials'][core['material']]['name']=='Fold border'
+    if plain:
+        drape = cloth.copy()
+        for _ in range(4):
+            drape = .5*drape+.25*(np.roll(drape,1,axis=1)+np.roll(drape,-1,axis=1))
+        drape = np.maximum(drape,cloth-.0018)
+        drop = np.clip((y0[None,:]-heights[:,None]-.043)/.058,0.,1.)
+        distance = (1.-drop)*distance+drop*(r0[None,:]+.011-drape-.013)
+        distance = np.minimum(distance,reference-crest-.005)
     for pr in belt:
         a = pr['attributes']
         p = m.arr(a['POSITION'])

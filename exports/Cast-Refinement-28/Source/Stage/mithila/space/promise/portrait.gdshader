@@ -3,6 +3,7 @@ uniform bool lanka=false;
 uniform bool court_study=false;
 uniform int forest_spirit=0;
 uniform vec3 diya_point=vec3(.0);
+uniform float lamp_strength=1.;
 uniform float nuance=.5;
 uniform float lineage_tone=1.;
 float sqc(float x){return x*x;}
@@ -1581,7 +1582,7 @@ void fragment() {
     base_court=mix(base_court,vec3(.027,.011,.019),min(.91,.89*strokes+.69*tear));
    }
   }
-  lit=mix(raw_court,base_court,face_field);
+  lit=mix(raw_court*weight,base_court,face_field);
  }
  if(diya_point.y>.47) {
   vec3 incident=diya_point-point;
@@ -1589,7 +1590,7 @@ void fragment() {
   vec3 ray=normalize(mat3(VIEW_MATRIX)*incident);
   float soft=max(0.,.316+.694*dot(ray,n));
   float lampGlow=1./(.049+6.5*d*d);
-  lit+=vec3(.24,.105,.018)*soft*lampGlow;
+  lit+=lamp_strength*vec3(.24,.105,.018)*soft*lampGlow;
  }
  ALBEDO=lit;
 }

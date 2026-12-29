@@ -13,6 +13,8 @@ uniform bool fitted_necklace=false;
 uniform bool simple_neckline=false;
 uniform float night_arms=0.;
 uniform vec3 diya_point=vec3(.0);
+uniform float lamp_strength=1.;
+uniform vec3 court_colour=vec3(1.);
 uniform float rose=0.;
 uniform vec3 complexion=vec3(1.);
 uniform float relief_strength=0.;
@@ -280,6 +282,7 @@ void fragment() {
         ALBEDO=ALBEDO*mix(vec3(.619,.596,.741),vec3(1.053,.957,.879),side)*(.67+.313*lower)*(1.-.334*trough)+hot+.062*trim*vec3(.836,.876,1.);
         ALBEDO+=COLOR.g*vec3(.156,.087,.051)*(.64+.73*side);
     }
+ ALBEDO*=court_colour;
  if(night_arms>.0)ALBEDO*=mix(vec3(1.),vec3(.699,.527,.509),night_arms);
  if(diya_point.y>.47) {
   vec3 incident=diya_point-point;
@@ -287,6 +290,6 @@ void fragment() {
   vec3 ray=normalize(mat3(VIEW_MATRIX)*incident);
   float soft=max(0.,.316+.694*dot(ray,n));
   float lampGlow=1./(.049+6.5*d*d);
-  ALBEDO+=vec3(.24,.105,.018)*soft*lampGlow;
+  ALBEDO+=lamp_strength*vec3(.24,.105,.018)*soft*lampGlow;
  }
 }

@@ -3,13 +3,15 @@ import numpy as np
 from math import sin, cos, pi
 
 from action import euler, mul, rotate, grip, norm
+from offering import BEARERS
 from Principals.karatala import hands, bangles
 from Principals.neckline import close_darts, neckline, sleeves
 from Principals.proportions import ramp
 from Principals.radius import setup
 
 QUEENS = {'Sumitra','Kaikeyi','Kausalya','Mandodari'}
-FIT = QUEENS | {'Shurpanakha','Manthara','Malini'}
+FLOWERS = {'Guest07','Mourner','GarlandMaker'}
+FIT = QUEENS | BEARERS | FLOWERS | {'Shurpanakha','Manthara','Malini'}
 
 
 def sew(m):
@@ -58,6 +60,28 @@ def ease_cap(m):
         j[ids],w[ids] = keep,val/val.sum(1,keepdims=True)
     m.set(a['JOINTS_0'],j)
     m.set(a['WEIGHTS_0'],w)
+    # The torso and both sleeves have different UVs along this seam.
+    # Rebuild the shared lighting normals after easing the dart and
+    # distribute the turn across the neighbouring two rows.
+    f = m.arr(pr['indices']).reshape(-1,3)
+    row,group = np.unique(np.rint(p*1.e5),axis=0,return_inverse=True)
+    group = group.ravel()
+    normals = np.zeros_like(row)
+    u,v,z = p[f].transpose(1,0,2)
+    area = np.cross(v-u,z-u)
+    for col in f.T:
+        np.add.at(normals,group[col],area)
+    normals = norm(normals)
+    start = group[f].ravel()
+    end = group[np.roll(f,1,axis=1)].ravel()
+    for _ in range(2):
+        avg = np.zeros_like(row)
+        np.add.at(avg,start,normals[end])
+        np.add.at(avg,end,normals[start])
+        normals = norm(.58*normals+.42*norm(avg))
+    blend = (ramp(abs(x),.081,.123)*(1.-ramp(abs(x),.235,.301))*ramp(y,1.337,1.404))[:,None]
+    old = m.arr(a['NORMAL'])
+    m.set(a['NORMAL'],norm((1.-blend)*old+blend*normals[group]))
 
 
 def prepare(m,r):
@@ -69,7 +93,7 @@ def prepare(m,r):
     ease_cap(m)
     fit(m)
     setup(m,praying=r['name']=='Sumitra',soften_web=True)
-    if r['name'] in QUEENS or r['name'] in ('Shurpanakha','Malini'):
+    if r['name'] in (QUEENS | BEARERS | FLOWERS) or r['name'] in ('Shurpanakha','Malini'):
         # The original three circular loops cut through the arm on a turn.
         for pr in m.j['meshes'][0]['primitives']:
             if m.j['materials'][pr['material']]['name']!='Jewellery':

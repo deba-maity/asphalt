@@ -149,6 +149,10 @@ class Probe:
         for side,idx,step,radius in [('r',0,1,5.15),('l',34,-1,4.39)]:
             line = np.array([self.track(t,'Mala | %02d'%(idx+i*step),'translation')
                              for i in range(6)])
+            # World-space Sita tracks include the origin. The market
+            # characters thread their garlands under the rig wrapper.
+            if self.name!='SitaCourtyard':
+                line[:,1] += self.origin_y
             for d in ('thumb','index'):
                 pad = p[self.digits[d,side]]
                 result[side+'_'+d+'_knot_gap'] = 1000*np.linalg.norm(pad-line[0],axis=1).min()-radius
@@ -156,14 +160,27 @@ class Probe:
             dist = 1000*np.linalg.norm(p[other,None,:]-line[None,1:],axis=2).min(0)
             result[side+'_flower_clearance'] = (dist-[6.,9.9,13.5,13.5,9.9]).min()
 
-    def flute(self,p,result,transform,joints):
-        from bansuri import RADIUS
-        node = self.props['Bansuri']
+    def mounted(self,p,key,transform,joints):
+        node = self.props[key]
         basis = np.array(node['rotation'])
         rot = transform[self.body.names.index('hand_r'),:,:3]
         origin = joints['hand_r']+rot@node['translation']
         axes = rot@np.stack([rotate(basis,u) for u in xyz],axis=1)
-        q = (p-origin)@axes
+        return (p-origin)@axes
+
+    def basket(self,p,result,transform,joints):
+        from offering import clearance, jar_gap, BASKET, VESSELS
+        key = next(k for k in VESSELS if 'Held '+k in self.props)
+        subset = np.concatenate(list(self.digits.values()))
+        q = 1000.*self.mounted(p[subset],'Held '+key,transform,joints)
+        gap = np.empty(len(p))
+        gap[subset] = jar_gap(q) if key=='Terracotta' else clearance(q,key in BASKET)
+        for (digit,side),ids in self.digits.items():
+            result[side+'_'+digit+'_dish_gap'] = gap[ids].min()
+
+    def flute(self,p,result,transform,joints):
+        from bansuri import RADIUS
+        q = self.mounted(p,'Bansuri',transform,joints)
         gap = 1000.*(np.hypot(q[:,1],q[:,2])-RADIUS)
         for (digit,side),ids in self.digits.items():
             result[side+'_'+digit+'_reed_gap'] = gap[ids].min()
@@ -211,10 +228,13 @@ class Probe:
             self.grip(p,t,result,transform,joints)
         if self.name in ('Sita','SitaForest','SitaQueen'):
             self.offering(p,t,result)
-        if self.name=='SitaCourtyard':
+        if 'Mala | 00' in self.props:
             self.flowers(p,t,result)
         if 'Bansuri' in self.props:
             self.flute(p,result,transform,joints)
+        from offering import BEARERS
+        if self.name in BEARERS:
+            self.basket(p,result,transform,joints)
         if hasattr(self,'resting'):
             self.sari(transform,result)
         if not all(np.isfinite(v) for v in result.values()):

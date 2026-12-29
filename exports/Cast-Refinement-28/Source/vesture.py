@@ -81,6 +81,31 @@ def mantle(M,F,r):
   z+=.026*sin(.95*ext*pi)*(1.-v)
   if name not in CROWN:z+=.012*minext
   if full:z+=.017*ext*(1.-v)
+  if name in FIT and not full:
+   # The back veil has to fall behind the raised sleeve. Leave the
+   # edge at the hairline in place and tuck the side panels back.
+   turn=ease((ext-.181)/.263)
+   settle=ease((ext-.32)/.4)
+   # From the nape to the shoulder blade. Carry the embroidered edge
+   # onto the back with a narrower fold that can hang below the arm.
+   soft=.005*sin(8.1*ext+18.*v)+.0027*sin(32.*v+2.*u)
+   wing=.026*sin(pi*v)-.012*v
+   span=(.104+.034*settle-.035*ease((ext-.53)/.24)+wing+soft)*(1.-.84*v*v)
+   surface=-.077-.024*settle-.073*v+.023*ease((ext-.42)/.2)*(1.-v)
+   if name=='Manthara':
+    surface+=.012
+    y-=.102*settle
+   x+=(span-x)*turn
+   z+=(surface+.58*soft-z)*turn
+   y-=.14*settle*(1.-.43*v)
+   # Ease the stiff arch into the part at the temple.
+   edge_turn=(1.-ease(v/.35))*max(.0,cos(angle))
+   if name=='Kausalya':
+    y+=.0035*edge_turn
+   else:
+    dent=.008 if name=='StallKeeper' else .003
+    y-=(.008+dent*(1.-ease(a/.23)))*edge_turn
+   z+=.008*(1.-turn)*(1.-v)
   return np.array([s*x,1.64+y,z-.01])
  extent=1.817 if full else 1.789
  u=np.linspace(-extent,extent,151)

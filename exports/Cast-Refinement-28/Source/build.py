@@ -134,7 +134,8 @@ def human(r):
   from court_sari import prepare
   from Principals.fingers import release
   prepare(M,r)
-  perform(M,r,role,53 if r['name']=='Malini' else 25)
+  from court_sari import FLOWERS
+  perform(M,r,role,53 if r['name']=='Malini' or r['name'] in FLOWERS else 25)
   if r['name']=='Sumitra':
    from Principals.anjali import press
    press(M,(2.6,1.3,0.,3.9),heel=.651)

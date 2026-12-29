@@ -1,13 +1,18 @@
 """A freshly threaded jasmine mala. Follow both pinches with a fixed length of cord."""
 from action import *
-from mallika import petal
+if __package__:
+ from .mallika import petal
+else:
+ from mallika import petal
 
-def mala(M):
- ivory=M.material('Jasmine buds',tint('fff6de'),.0,.51)
- white=M.material('Jasmine petals',tint('ffeed0'),.0,.54)
+def mala(M,style='',parent=None):
+ market=style=='GarlandMaker'
+ white_rose=style=='Mourner'
+ ivory=M.material('Marigold heart' if market else 'Jasmine buds',tint('ee710c' if market else 'fff6de'),.0,.51)
+ white=M.material('Marigold petals' if market else 'Jasmine petals',tint('ffb625' if market else 'ffeed0'),.0,.54)
  pollen=M.material('Saffron pollen',tint('eeae47'),.01,.41)
- garnet=M.material('Rose heart',tint('ae0323'),.0,.51)
- silk=M.material('Rose petal',tint('d52a32'),.0,.47)
+ garnet=M.material('Gardenia heart' if white_rose else 'Rose heart',tint('f4dba8' if white_rose else 'ae0323'),.0,.51)
+ silk=M.material('Gardenia petal' if white_rose else 'Rose petal',tint('fff8e8' if white_rose else 'd52a32'),.0,.47)
  stem=M.material('Rose sepal',tint('364322'),.0,.67)
  M.handwork=[]
  rng=np.random.default_rng(114)
@@ -23,7 +28,7 @@ def mala(M):
    else:
     if i in (1,33):size=.0071
     g.oval(ivory,p,[size*.73,size*.84,size*.84],11,8)
-   for rep in range(3 if rose else 2):
+   for rep in range(3 if rose or market else 2):
     for k in range(5):
      a=pi*.4*k+.534*i+rep*.38
      v=np.array([rep*.45-.38,sin(a),cos(a)])
@@ -33,10 +38,10 @@ def mala(M):
   else:
    # Small saffron knots compressed between the fingertip pads.
    g.oval(pollen,p,.00515 if i==0 else .00439,16,10)
-  node=g.finish(None,'Mala | %02d'%i)
+  node=g.finish(parent,'Mala | %02d'%i)
   M.handwork.append(node)
 
-def threading(rig,t):
+def threading(rig,t,style=''):
  lift=ease((t-1.44)/2.57)*ease((6.94-t)/1.79)
  spread=ease((t-2.16)/1.56)*ease((8.31-t)/2.7)
  sway=sin(t*pi/4.8)
@@ -44,6 +49,12 @@ def threading(rig,t):
  for s,d in [('r',-1),('l',1)]:
   wrist=np.array([d*(.142+spread*.048)+.009*sway,1.211+.136*lift+d*(.043+.035*lift-.021*sway),.297+.012*sway+d*(.031-.024*lift)])
   wrist[2]+=.049*lift if s=='l' else .019
+  if style=='Mourner':
+   wrist+=np.array([d*(.009-.012*spread),-.036-.066*lift-d*.026,.019])
+  elif style=='Guest07':
+   wrist+=np.array([d*.014,.027-.028*lift,.025])
+  elif style=='GarlandMaker':
+   wrist+=np.array([d*.019*spread,.021-d*.052*lift,-.009])
   rig.arm(s,wrist,[d*(.269+.018*lift),1.031,.044] if s=='r' else [d*(.295+.019*lift),1.032,.019])
   q=mul(euler(-6.6,d*(47.5-3.7*spread+4.9*d),-d*(4.7+9.4*lift+6.1*d)),euler(-69,0,180))
   # Carry a little of the forearm direction through the metacarpals.
@@ -52,7 +63,9 @@ def threading(rig,t):
   palm=rig.rest['middle_01_'+s][0]-rig.rest['hand_'+s][0]
   q=mul(blend(euler(),rotation(rotate(q,palm),arm),.319),q)
   # Let the thread drop clear of the ring finger as the two grips rise.
-  q=mul(q,euler(49.-12.*lift if s=='r' else 28.-18.*lift,0.,0.))
+  roll=49.-12.*lift if s=='r' else 28.-18.*lift
+  if s=='l' and style=='Mourner':roll+=10.
+  q=mul(q,euler(roll,0.,0.))
   rig.orient('hand_'+s,mul(q,rig.rest['hand_'+s][1]))
   grip(rig,s,.517)
   for i,k in enumerate(['index','middle','ring','pinky']):
@@ -70,14 +83,15 @@ def threading(rig,t):
   marks.append(wrist+rotate(q,center))
  rig.lei=marks
 
-def string_motion(M,times):
+def string_motion(M,times,period=9.6):
  # Calculate arc length on the deformed thread, then place equal lengths
  # between the tied flowers so petals cannot stretch with the hands.
  all_points=[]
  for t,(begin,end) in zip(times,M.bends):
   u=np.linspace(0.,1.,129)[:,None]
   base=begin*(1.-u)+end*u
-  unroll=4.*u*(1.-u)*np.array([.022*sin(t*pi/4.8),-1.,.129+.055*cos(t*pi/4.8)])
+  phase=t*pi/(period*.5)
+  unroll=4.*u*(1.-u)*np.array([.022*sin(phase),-1.,.129+.055*cos(phase)])
   low=0.;high=.335
   for rep in range(17):
    middle=(low+high)*.5

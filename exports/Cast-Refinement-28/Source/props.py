@@ -165,8 +165,21 @@ def perform(M,r,role,sample_count=17):
  if r['name']=='Jambavan':key='Staff'
  from wares import ware,equipment,carry
  goods=ware(r)
+ from offering import BEARERS
+ if r['name'] in BEARERS:
+  from offering import carry
  if goods=='Bansuri':
   from bansuri import equipment,carry
+ from court_sari import FLOWERS
+ if r['name'] in FLOWERS:
+  from Principals.mala import mala,threading,string_motion
+  def equipment(M,r,goods):
+   M.offset=np.zeros(3)
+   M.bends=[]
+   mala(M,r['name'],M.nameid('KnightRig'))
+  def carry(rig,r,goods,frame,t):
+   threading(rig,t*9.6/5.2,r['name'])
+   M.bends.append(rig.lei)
  if goods:
   key=None;frame=equipment(M,r,goods)
  if key:armament(M,r,key)
@@ -270,6 +283,8 @@ def perform(M,r,role,sample_count=17):
   samples.append(rig.rot.copy())
   origins.append(rig.lengths.copy())
   keys.update(k for k in rig.rot if np.linalg.norm(rig.rot[k]-rig.orig[k])>.000001)
+ if r['name'] in FLOWERS:
+  string_motion(M,times,period=5.2)
  for k in sorted(keys):
   a=np.stack([r[k] for r in samples])
   a[-1]=a[0]
