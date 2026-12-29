@@ -14,7 +14,7 @@ def portrait(q):
     s = np.tanh(x/11.)
     front = ramp(z,31.,87.)
     temple = ramp(u,61.,81.)*bell(y-64.,32.)*(1.-ramp(z,22.,55.))
-    jaw = bell(u-46.,21.)*bell(y-29.,27.)*front
+    jaw = bell(u-46.,23.)*bell(y-26.,27.)*front
     cheek = bell(u-45.,22.)*bell(y-62.,25.)*front
     muzzle = bell(y-30.,32.)*np.exp(-(x/43.)**4)*front
     chin = bell(y-4.,15.)*bell(x,22.)*front
@@ -25,13 +25,18 @@ def portrait(q):
     mouth = bell(y-32.,11.)*bell(x,31.)*front
     corner = bell(y-33.,7.)*bell(u-23.,8.)*front
     ear = 11.4*temple
-    dx = s*(ear+.95*cheek+1.58*muzzle+1.26*alar-2.31*jaw)
+    dx = s*(ear+1.43*cheek+1.32*muzzle+1.35*alar+.83*jaw)
+    # Carry the recessed right lobe forward into the undercut of the earring.
+    lobe = ramp(-x,52.,68.)*bell(y-46.,21.)*bell(z-14.,23.)
+    dx -= 5.71*lobe
     dx += .015*x*ramp(y,-10.,28.)-.058*x*mouth+(u-31.)*.028*socket*s
-    dy = (.89*tip+.84*alar-.91*chin-.75*muzzle+.76*corner)
-    dy += ((u-31.)*.057-.169*(y-96.))*socket
+    dy = (.83*tip+.91*alar+1.21*chin-.43*muzzle-.58*corner+.71*s*corner-1.1*lobe)
+    dy += .71*jaw-.31*cheek
+    dy += ((u-31.)*.034-.128*(y-96.)+.51*s)*socket
     dy += (1.17+.044*(u-28.))*brow
-    dz = 3.71*cheek+6.42*muzzle+1.37*chin-.63*tip-2.18*alar
-    dz += -.18*mouth-.53*corner+1.17*brow+5.8*temple
+    dz = 4.35*cheek+5.81*muzzle+.56*chin-1.55*tip-2.18*alar+6.2*lobe
+    dz += -.59*mouth-.38*corner+1.03*brow+5.8*temple
+    dz += .56*jaw-.83*chin-.83*bell(x,7.6)*bell(y-37.,3.6)*front
     return q+.001*np.column_stack((dx,dy,dz))
 
 
@@ -63,16 +68,48 @@ def drape(M):
         v = M.arr(a['POSITION'])
         x,y,z = v.T.copy()
         waist = bell(y-1.16,.164)
-        v[:,0] += x*.149*waist
-        v[:,2] += z*.051*waist
+        hip = bell(y-.931,.145)
+        ribs = bell(y-1.36,.097)*(1.-ramp(abs(x),.094,.174))
+        hem = 1.-ramp(y,.251,.813)
+        v[:,0] += x*(.177*waist+.076*hip+.052*ribs+(.054*hem if i else .0))
+        v[:,2] += z*(.081*waist+.086*hip+.028*ribs+(.039*hem if i else .0))
+        # Support the high wrap on the ribs and taper the waistband into
+        # the bodice. Let the hanging pallu follow the same fitted curve.
+        waistline = bell(y-1.116,.1)
+        side = .0078*np.tanh(18.*x)*ramp(abs(x),.034,.102)
+        if i == 2:
+            from vanara_mala import pieces
+            start,end = next(iter(pieces(M,p)))
+            skirt = slice(start,end)
+            side[skirt] = -.116*x[skirt]
+            back = ramp(-z[skirt],.029,.086)
+            v[skirt,2] += .013*waistline[skirt]*back
+        v[:,0] += side*waistline*(1.-ramp(abs(x),.149,.222))
+        # The lower pleats hang off axis from the bearing hip.
+        if i in (2,3):
+            # Give the toes room under the front arc during the weight shift.
+            v[:,1] += (.010+.008*ramp(z,-.052,.095))*(1.-ramp(y,.139,.431))
+            v[:,2] -= .031*ramp(-x,.023,.129)*ramp(-z,.019,.122)*(1.-ramp(y,.22,.437))
+            v[:,0] -= .017*(1.-ramp(y,.144,.357))*ramp(-x,.095,.241)
+            pleats = ramp(1.1-y,.061,.234)
+            v[:,0] += pleats*(.016*np.sin(3.7*y+8.*z)+.0078*np.cos(3.4*y-5.*x))
+            v[:,2] += pleats*(.011*np.sin(4.3*y-7.*x)+.0046*np.cos(4.7*y+9.*z))
         u = abs(x)
         collar = (1.-ramp(u,.065,.196))*ramp(y,1.48,1.535)*(1.-ramp(y,1.55,1.607))
-        v[:,1] += .0057*collar
+        v[:,1] += .0044*collar
+        v[:,1] += .0047*bell(y-1.489,.042)*bell(abs(x)-.061,.02)*ramp(z,.052,.087)
+        if i:
+            # Fold the rearmost rim of the neckline flat against the clavicles.
+            turn = bell(u-.077,.049)*bell(z+.029,.068)*ramp(y,1.461,1.564)
+            v[:,1] -= .0328*turn
+            v[:,1] -= .0118*bell(x,.069)*bell(z+.057,.043)*ramp(y,1.465,1.553)
         if not i:
             sole = 1.-ramp(y,.048,.119)
             v[:,1] += sole*(.0034*ramp(z,.081,.193)-.00065)
-            neck = (1.-ramp(u,.051,.075))*bell(y-1.576,.028)
-            v[:,0] *= 1.-.063*neck
+            v[:,1] += sole*(np.where(x>0.,-.00025,.000023)-.00075*bell(z-.081,.034)+.00058*ramp(z,.105,.132))
+            neck = (1.-ramp(u,.051,.075))*bell(y-1.576,.032)
+            v[:,0] *= 1.-.043*neck
+            v[:,0] *= 1.+.027*bell(y-1.534,.032)
             wrist = bell(u-.653,.069)
             v[:,1] += .079*(y-1.46)*wrist
             v[:,2] += .059*(z+.010)*wrist
@@ -90,6 +127,17 @@ def drape(M):
         M.set(a['NORMAL'],smooth(v,f,M.arr(a['NORMAL'])))
         if i:
             sleeves(M,a,v)
+            if i in (1,2):
+                # Carry both sides of the wrap under the same girdle as
+                # the pelvis turns. Release the upper pleats into the ribs.
+                angle = np.arctan2(v[:,0],v[:,2]-.012)
+                seam = 1.074-.019*np.cos(angle)
+                blend = 1.-ramp(abs(v[:,1]-seam),.021,.104)
+                idx = np.flatnonzero(blend>.0)
+                pelvis = M.j['skins'][0]['joints'].index(M.nameid('pelvis'))
+                merge(M,a,idx,[[pelvis]],np.array([[1.]]),blend[idx])
+    from braid_clasp import unbraided
+    unbraided(M,parts[3])
     blouse(M,parts)
     tail = parts[4]
     a = tail['attributes']
@@ -168,9 +216,20 @@ def blouse(M,parts):
         avg = np.column_stack([np.bincount(start,weights=axis[end],minlength=len(first)) for axis in v.T])
         v += .46*amount[:,None]*(avg/degree[:,None]-v)
     raise_cap = bell(u-.202,.048)*ramp(y,1.414,1.497)
-    v[:,1] += .012*raise_cap
+    v[:,1] += .014*raise_cap
     v[:,2] += .14*(z+.005)*bell(u-.197,.046)*ramp(y,1.404,1.46)
     q = v[alias]
+    # Smooth the two gathered sleeve seams at the bodice.
+    from tara_hand import Surface
+    x,y,z = q.T
+    panel = Surface(q,tri,(abs(abs(x)-.135)<.031)&(y>1.417)&(y<1.542)&(z>.015))
+    h = panel.refs
+    weight = .627*bell(abs(x[h])-.136,.022)*bell(y[h]-1.463,.063)*panel.active
+    right = x[h]<.0
+    weight *= ramp(z[h],.017,.053)*ramp(y[h],1.42,1.436)
+    weight[right] *= ramp(z[h][right],.029,.059)*ramp(y[h][right],1.437,1.45)
+    patch = panel.iron(panel.relax(q[h],weight,14))
+    q[panel.ids] = patch[panel.alias]
     pr = M.primitive(q,smooth(q,tri,n),tri,p['material'])
     pr['attributes']['TEXCOORD_0'] = M.put(uv)
     parts[1] = joints(M,pr,j,w)
@@ -182,10 +241,19 @@ def offering(rig,t):
     from pavana import settle_girdle
     a = pi*t/2.6
     lift = .5-.5*cos(a)
-    settle_girdle(rig,.011,-.0026)
-    rig.shift('neck_01',[0.,-.014,0.])
+    from royal_pose import balance
+    # Transfer the weight onto the forward leg and retain both ankle axes.
+    for s,sign in (('l',1.),('r',-1.)):
+        reach = .065 if sign>0. else .097
+        advance = .009 if sign>0. else .046
+        rig.shift('thigh_'+s,[-reach*sign,.0,advance])
+    balance(rig,[.018+.011*cos(a-.37),-.011,.012*lift])
+    rig.worldturn('spine_01',euler(.42,-2.1,2.9+1.33*cos(a-.37)))
+    rig.worldturn('spine_03',euler(-1.56+1.37*lift,2.13,-1.8-1.85*sin(a)))
+    settle_girdle(rig,.014,-.0028)
+    rig.shift('neck_01',[0.,-.018,0.])
     rig.shift('Head',[0.,-.0044,0.])
-    rig.orient('Head',mul(euler(1.8+7.9*lift,7.1-15.7*lift,2.24*cos(a)-1.),rig.rest['Head'][1]))
+    rig.orient('Head',mul(euler(2.6+8.5*lift,8.1-16.4*lift,3.37*cos(a+.41)-1.58),rig.rest['Head'][1]))
 
 
 def neckline(M):
@@ -238,12 +306,14 @@ def limbs(M):
     from vayu import refine,joints
     from pavana import fit_joint_normals
     from Principals.radius import wrist_weights
+    from tara_hand import thumbs,pads
+    thumbs(M)
     wrist_weights(M)
     parts = M.j['meshes'][0]['primitives']
     p = parts[0]
     a = p['attributes']
     v,n,j,w = [M.arr(a[k]) for k in ('POSITION','NORMAL','JOINTS_0','WEIGHTS_0')]
-    u = np.column_stack([M.arr(a[k]) for k in ('TEXCOORD_0','TEXCOORD_1','COLOR_0')])
+    u = np.column_stack([M.arr(a[k]) for k in ('TEXCOORD_0','TEXCOORD_1','COLOR_0')]+[M.queen_chart])
     tri = M.arr(p['indices']).reshape(-1,3)
     data,tri = refine([v,n,u,j,w],tri,.0092)
     (v,n,u,j,w),tri = refine(data,tri,.0049,True)
@@ -268,10 +338,15 @@ def limbs(M):
     v[:,2] += .071*(z+.015)*elbow
     dorsal = bell(abs(x)-.705,.033)*ramp(y,1.445,1.46)
     v[:,1] += .0023*dorsal*bell(z+.01,.031)
-    q = M.primitive(v,smooth(v,tri,n),tri,p['material'],u[:,4:])
+    q = M.primitive(v,smooth(v,tri,n),tri,p['material'],u[:,4:7])
+    # Keep the neutral colour for GLB viewers, packing the palm and nail
+    # masks only in the attribute consumed by the studio hand shader.
+    packed = np.column_stack([u[:,7],.827*u[:,8],u[:,[6,4]]])
+    q['extras'] = dict(stage=dict(COLOR_0=M.put(packed)))
     q['attributes'].update(TEXCOORD_0=M.put(u[:,:2]),TEXCOORD_1=M.put(u[:,2:4]))
     parts[0] = joints(M,q,j,w)
     fit_joint_normals(M,q)
+    pads(M,q)
 
 
 def expression(M):
@@ -290,15 +365,16 @@ def expression(M):
         listen = .5+.5*np.cos(2.*pi*(t+.131)/period)
         offer = .5-.5*np.cos(2.*pi*(t+.394)/period)
         blink = np.exp(-((t-.961)/.083)**2)+np.exp(-((t-3.701)/.089)**2)
-        pose('Welcome',.196+.154*listen)
+        pose('Welcome',.078+.185*listen)
         pose('Focus',.144+.107*offer)
-        pose('Squint',(.147+.033*listen)*(1.-blink))
+        pose('Squint',(.122+.077*listen)*(1.-blink))
         pose('Steady',.1+.18*offer)
         pose('Breath',.062+.104*(1.-listen))
         pose('LookDown',.054+.327*offer)
-        pose('LookLeft',.123-.233*offer)
-        pose('LookRight',.233*offer-.123)
-        pose('Smile',.013+.117*listen)
+        pose('LookLeft',.09-.191*offer)
+        pose('LookRight',.191*offer-.09)
+        pose('Smile',.006+.079*listen)
+        pose('Concern',.081*offer)
         pose('Blink',blink)
         out[-1] = out[0]
         sampler['input'] = M.put(t)
@@ -328,10 +404,12 @@ def pearls(M):
     for k in (0,2):
         g = Metalwork(M)
         phi = np.linspace(-pi,pi,233)
-        row = .204-(.141+.041*k)*np.cos(phi)
-        x = (.072+.012*k)*np.sin(phi)
+        row = .196-(.14+.043*k)*np.cos(phi)
+        x = (.083+.0129*k)*np.sin(phi)
         depth,weights = torso.sample(x,row)
-        d = np.maximum(soften(depth,18),soften(depth,4)-.0011)+.0056
+        d = np.maximum(soften(depth,17),soften(depth,4)-.0011)+.00442-.00031*k
+        crossing = ramp(row,.069,.137)*(1.-ramp(row,.213,.278))
+        d += np.where(x<.0,-.0037,.0041)*crossing
         d += .0025*(1.-ramp(row,.027,.099))
         coords = point(x,row,d)
         g.wire(old,coords,.0024 if k==0 else .0018,8)
@@ -403,11 +481,33 @@ def circlet(M,stone,neck):
             np.add.at(influence[i],j[f[k]],uvw[:,None]*w[f[k]])
     if np.min(length)<.018:
         raise ValueError('Open neck or waist section')
+    if not neck:
+        # Sample edges crossing the waistband as well as vertices. Some
+        # blouse panels cross the entire width without a vertex in it.
+        # The central gold cord has a different gauge to the two rims.
+        for p in parts[1:]:
+            v = M.arr(p['attributes']['POSITION'])
+            f = M.arr(p['indices']).reshape(-1,3)
+            y = v[f,1]
+            tri = v[f[(y.min(1)<1.12)&(y.max(1)>1.03)]]
+            step = np.linspace(0.,1.,41)[:,None,None,None]
+            edges = (tri+step*(np.roll(tri,1,axis=1)-tri)).reshape(-1,3)
+            x,y,z = edges.T
+            phi = np.arctan2(x,z-offset)
+            radius = np.hypot(x,z-offset)
+            height = abs(y-base+fold*np.cos(phi))
+            gauge = np.maximum(.0034,np.sqrt(np.maximum(0.,.0063**2-height**2)))
+            mask = (height<.0185)&(radius<.20)
+            sector = phi[mask]/(2.*pi)*(len(a)-1)
+            for edge in (np.floor,np.ceil):
+                np.maximum.at(length,edge(sector).astype(int)%(len(a)-1),
+                              (radius+gauge-.0032)[mask])
+            length[-1] = length[0]
     radius = length[:-1].copy()
     for _ in range(9):
         radius = .5*radius+.25*(np.roll(radius,1)+np.roll(radius,-1))
         radius = np.maximum(radius,length[:-1]-.0011)
-    radius = np.r_[radius,radius[0]]+(.0031 if neck else .0051)
+    radius = np.r_[radius,radius[0]]+(.0031 if neck else .0055)
     if neck:
         offsets = [(-.0035,old,.0025),(.0035,sun,.0023)]
     else:
@@ -466,21 +566,21 @@ def coronet(M,r,frame,Q):
             hair.lock(path,[1.43,5.32,6.2,7.1,8.,8.,3.9],3,32,int(rng.choice([0,1,1,1,2])),8)
         for j in range(24):
             u = j/23.
-            a = 1.828*u
+            a = 1.898*u
             path = [[s*33.*sin(a),182.-31.*u,-44.-9.*cos(a)],
                     [s*69.*sin(a),164.-37.*u,-39.-64.*cos(a)]]
             for v in np.linspace(0.,1.,16):
-                width = 79.+5.*sin(pi*v)
+                width = 77.+6.*sin(pi*v)+2.25*sin(4.8*v+j*.91)
                 x = s*(width*sin(a)+v*11.7*sin(9.*v+3.*a))
-                y = 138.-31.*u-v*(376.-65.*u*u+25.*sin(j*1.1))
-                z = (-39.-99.*cos(a)-v**1.5*144.-21.*sin(v*7.+.2*j)*v-32.*sin(v*pi))
+                y = 134.-29.*u-v*(412.-75.*u*u+31.*sin(j*1.1))
+                z = (-39.-98.*cos(a)-v**1.5*150.-29.*sin(v*8.+.2*j)*v-37.*sin(v*pi))
                 path.append([x,y,z])
             hair.lock(path,[1.6,8.6,10.9,10.2,9.1,7.9,.036],3,42,int(rng.choice([0,1,1,1,2])),9)
-        for j in range(14):
-            u = j/13.
-            x = s*(72.-66.*u)
-            path = [[s*57.,103.,-13.],[s*69.,76.,-21.],[x,49.,-15.-51.*u],
-                    [x,13.,-24.-57.*u],[x,-16.,-69.-37.*u],
+        for j in range(23):
+            u = j/22.
+            x = s*(72.-65.*u)
+            path = [[s*59.,111.,-16.],[s*74.,83.,-24.],[x,49.,-15.-51.*u],
+                    [x,13.,-24.-57.*u],[x,-16.,-73.-42.*u],
                     [x,-47.,-88.-46.*u],[x,-158.,-117.-63.*u]]
             hair.lock(path,[2.,7.1,9.2,9.7,8.6,8.1,.77],2,28,j%3,8)
         # A short plane of down defines her simian cheek and narrows
@@ -518,35 +618,18 @@ def coronet(M,r,frame,Q):
                     [x-s*4.,88.,z+5.],[x+s*(8.+sway),61.,z-3.],
                     [x+s*5.,44.,z-7.],[x-s*(6.+sway),27.+13.*sin(j),z-9.]]
             hair.lock(path,[.24,.46,.391,.28,.11,.017],0,23,j%4,5)
+    from tara_style import hooks,sweep,trailing
+    sweep(hair)
     hair.finish(frame)
+    trailing(M,frame,hair)
     gold,sun,old,ruby,jade,pearl = M.metal[:6]
     stone = M.material('Teardrop',tint('187e78'),.164,.202)
     g = Metalwork(M)
-    for s in (-1.,1.):
-        lobe = [s*.076,.052,.028]
-        post = np.array([s*.080,.046,.037])
-        g.oval(gold,lobe,[.0048,.0051,.0079],15,9)
-        g.wire(gold,[lobe,post,post+[.0,-.013,.0]],.0021,9)
-        g.oval(gold,post,[.0078,.0079,.0055],17,11)
-        g.oval(stone,post+[0.,0.,.0052],[.0043,.0044,.0031],15,9)
-        for j in range(10):
-            t = pi*j/5.
-            g.oval(pearl,post+[.007*sin(t),.007*cos(t),.0038],.00184,7,5)
-        g.oval(ruby,post+[0.,-.0108,0.],.0035)
-        dome = post+[0.,-.0232,.0]
-        for j in range(12):
-            t = j*pi/6.
-            amp = np.array([sin(t),0.,cos(t)])
-            arc = [dome+.0116*sin(a)*amp+[0.,.01*cos(a),0.] for a in np.linspace(0.,1.71,13)]
-            g.wire(sun,arc,.00178,7)
-            g.oval(pearl,dome+amp*.0106+[.0,-.006,.0],.0027,9,6)
-        for v in (.0,-.0029):
-            g.wire(gold,[dome+[.0117*sin(t),v,.0117*cos(t)] for t in np.linspace(0.,2.*pi,37)],.0017,7)
-        g.oval(stone,dome+[.0,-.005,.0],[.0051,.0082,.0051],14,9)
+    hooks(M,g,frame,Q,stone)
     def brow(t):
         # Jasmine rosettes shrink to gold beads over the brow arches.
         s = sin(t)
-        return np.array([.090*s,.147-.034*abs(s),.018+.097*cos(t)])
+        return np.array([.090*s,.148-.034*abs(s),.018+.097*cos(t)])
     g.wire(gold,[brow(t) for t in np.linspace(-1.79,1.79,83)],.00173,8)
     for s in (-1.,1.):
         for t in np.linspace(.19,1.773,27):
@@ -556,7 +639,8 @@ def coronet(M,r,frame,Q):
             for j in range(6):
                 a = pi*j/3.
                 f = p+[.00466*cos(a)*cos(t),.00466*sin(a),-s*.00466*cos(a)*sin(t)]
-                g.oval(pearl,f,.00319,9,6)
+                g.oval(gold,f,.00336,9,6)
+                g.oval(pearl,f+[s*.0014*sin(t),.0,.0016*cos(t)],.00284,9,6)
             g.oval(sun,p,.00362,10,7)
     axis = np.array([[0.,.145,.116],[0.,.166,.114],[0.,.179,.105],[0.,.198,.076],
                      [0.,.206,.033],[0.,.207,-.018],[0.,.191,-.061],[0.,.168,-.102]])
@@ -571,7 +655,8 @@ def coronet(M,r,frame,Q):
         g.oval(sun,p+[.0091*sin(a),.0129*cos(a),.0033],.00213,9,6)
     g.oval(pearl,p+[.0,-.017,.0],.0031,10,7)
     q = Q[(abs(Q[:,0])<.004)&(abs(Q[:,1]-.114)<.004)]
-    g.oval(ruby,[.0,.114,q[:,2].max()],[.0034,.0038,.0016],18,11)
+    g.oval(sun,[.0,.114,q[:,2].max()-.0001],[.00352,.00378,.00143],18,11)
+    g.oval(ruby,[.0,.114,q[:,2].max()+.00053],[.00318,.00337,.00143],18,11)
     g.finish(frame,'Jasmine coronet')
 
 
@@ -580,11 +665,11 @@ def jasmine(M):
     from wares import leaf
     g = Metalwork(M)
     gold,sun = M.metal[:2]
-    cream = M.material('Jasmine buds',tint('e9dcc0'),.0,.681)
-    white = M.material('Jasmine petals',tint('fff8e8'),.0,.664)
-    pink = M.material('Rose petals',tint('d03041'),.0,.617)
+    cream = M.material('Jasmine buds',tint('dbc59f'),.0,.681)
+    white = M.material('Jasmine petals',tint('f2e8d3'),.0,.664)
+    pink = M.material('Rose petals',tint('c12c3c'),.0,.617)
     red = M.material('Rosebuds',tint('981021'),.0,.624)
-    silver = M.material('Cotton',tint('dec4a1'),.0,.862)
+    silver = M.material('Cotton',tint('bf9d6f'),.0,.862)
     green = M.material('Jasmine leaves',tint('385d2e'),.0,.689)
     for s in (-1.,1.):
         def grip(y):
@@ -659,3 +744,8 @@ def jasmine(M):
     lift = .5-.5*np.cos(a)
     swing = lift*(.889+.098*np.sin(a+.81))
     M.track(M.nameid('Jasmine'),'weights',times,swing)
+    from kirita import hang
+    from tara_style import nape,seat
+    hang(M)
+    nape(M)
+    seat(M)

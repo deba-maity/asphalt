@@ -110,6 +110,7 @@ def queen_body(r):
  M.idle('Watch')
  M.metal=palette(M)
  M.j['meshes'][0]['primitives']=M.j['meshes'][0]['primitives'][:4]
+ M.queen_chart=M.arr(M.j['meshes'][0]['primitives'][0]['attributes']['COLOR_0'])[:,:2]
  wardrobe(M,dict(r,face='kaikeyi',sash='128383',skirt='9d2c1c'))
  A=Model(actor/'hanuman.glb')
  src=A.j['skins'][0]

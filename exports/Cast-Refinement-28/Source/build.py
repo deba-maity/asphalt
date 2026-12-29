@@ -176,6 +176,12 @@ def human(r):
  if r['name']=='BharataRegent':
   from Principals.anjali import press
   press(M,(2.6,1.3,0.,3.9))
+ if use(r):
+  # These portraits have their own hair. Keep the border only on the garment.
+  from braid_clasp import unbraided
+  border=next(p for p in M.j['meshes'][0]['primitives']
+              if M.j['materials'][p['material']]['name']=='WovenBorder')
+  unbraided(M,border)
  return M
 def scale(M,r):
  for idx in M.j['scenes'][0]['nodes'][:]:

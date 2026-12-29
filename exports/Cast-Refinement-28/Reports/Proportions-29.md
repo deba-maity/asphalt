@@ -127,3 +127,11 @@ Reviewed 22 figures from Guha to the three drummers. Rounded the shoulder and el
 The carrier grips paired side handles. The miller and water bearer support their loads with both hands. The pilot and Venu hold wound rope. Coppersmith has a stitched apron with room over the trousers and an open copper ladle. The drummers use two slings fitted to the moving chest, independently timed hand strikes and views keyed to the drumheads. These are silent motion studies.
 
 Checked 209 times on each figure. No reversed triangles in the shoulder, elbow, wrist, palm or finger sets tested. Maximum wrist bend 17.79 degrees. The largest measured paddle or staff slide was 0.194 mm. These checks do not assess overall appearance. In the pictures, exposed elbows on the drummers still want a smoother contour and some lower legs and cloth hems are too uniform. All 22 remain open for art review.
+
+## Tara
+
+Her two fists now turn with the flower cord. Fitted the sleeves and waist, shaped the tail, replaced the loose braid ornament, and placed the gold belt around the blouse and pleats at the heights of both the outer rims and the thicker central cord. The wrist peaked at 8.47 degrees and the blouse width ratio ranged from 1.51 to 1.55 over 81 samples. The hem cleared the floor and the lower skirt stayed clear of both legs throughout. Run tara_check.py with --girdle to test the waist ornament too.
+
+## Loose hairstyles
+
+Removed the detached end clasp from the 31 women with replacement hairstyles, plus Tara. The isolated piece was 69 vertices and 130 triangles on each model. Retained it on all five braided Sita models. Rebuilt and inspected all three views of the 31. The other mesh attributes, indices and animation values matched the previous exports on 29. GroveGuard and Lankini also picked up changes from the intervening armour work. Both still need attention at the shoulder. No ratings were raised for removing an accessory.
