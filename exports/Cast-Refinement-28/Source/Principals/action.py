@@ -188,17 +188,18 @@ def grip(rig,side,amount=1.):
 L_GRIP=np.array([-.5,-.5,-.5,.5])
 R_GRIP=mul(L_GRIP,euler(0,0,180))
 LEFT_CENTER=np.array([.073,-.0365,-.005])
-def archery(rig,t,high):
+def archery(rig,t,high,angles=None):
  # A nocked arrow, the grip, the bracing hand and the draw fingers share
  # one frame. Solve draw distance against the reach of the leading arm.
  settle=pulse(t,5.52,7.45,9.6)
  pitch=12.-high*10.2-8.*settle
  yaw=48.+high*6.-settle*4.
  tilt=-16.+high*18.-settle*8.
- axis=euler(pitch,yaw,tilt)
+ axis=euler(pitch,yaw,tilt) if angles is None else euler(*angles)
  right,up,forward=[rotate(axis,u) for u in xyz]
  pose=rig.global_pose('Head')[0]
- anchor=pose+rotate(axis,[-.094,.003,.108])
+ field=angles is not None
+ anchor=pose+rotate(axis,[-.09,-.017,.115] if field else [-.094,.003,.108])
  low=np.array([.018,1.266,.26])+np.array([.007,.054,-.008])*settle
  nock=(1.-high)*low+high*anchor
  # Rest on inner edge of the thumb, with two fingers under the shaft.
@@ -214,11 +215,16 @@ def archery(rig,t,high):
  left_wrist=hand+forward*draw
  rig.arm("l",left_wrist,left_wrist-.38*forward+.072*right-.06*up)
  rig.orient("hand_l",mul(left,rig.rest['hand_l'][1]))
- from nocking import bow_hand,draw_hand
+ if __package__:
+  from .nocking import bow_hand,draw_hand
+ else:
+  from nocking import bow_hand,draw_hand
  bow_hand(rig,axis,nock+rel+forward*draw)
  right_hand=mul(mul(axis,euler(-5.5*high,0.,0.)),R_GRIP)
  right_wrist=nock-rotate(right_hand,[-.079+.0065*high,-.035,.015])
  pole=right_wrist-.47*forward-.049*right+up*(-.143+.160*high)
+ if field:
+   pole-=high*(.101*up+.007*right)
  rig.arm("r",right_wrist,pole)
  rig.orient("hand_r",mul(right_hand,rig.rest['hand_r'][1]))
  draw_hand(rig,axis,nock,draw,high)

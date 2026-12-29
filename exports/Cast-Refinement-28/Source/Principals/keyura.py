@@ -81,7 +81,7 @@ def cleanup(M):
    p['indices']=M.put(tri[~exc].ravel(),True)
   keep.append(p)
  source['primitives']=keep
-def keyura(M,mats,side,blue):
+def keyura(M,mats,side,blue,upper_only=False):
  old,gold,pale,stone,hide,red=mats
  s=1 if side=='l' else -1
  # Repousse ornaments sit on a contoured upper arm. A double strand of
@@ -108,6 +108,7 @@ def keyura(M,mats,side,blue):
    g.oval(pale,edge,.0025,8,5)
   cabochon(g,upper(t,0,.011),s,t,(.0134,.0134,.0071),stone,gold,pale)
  fitted(g,M,'upperarm_'+side,'Sunflower armlet '+side)
+ if upper_only:return
  # Articulated bracers. Use the smaller guard on the string hand.
  short=blue and side=='r'
  g=Metalwork(M)

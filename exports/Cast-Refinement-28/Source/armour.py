@@ -133,9 +133,13 @@ def layers(M,r,F):
     q[internal,0]*=.868;q[internal,2]*=.837
    M.set(pr['attributes']['POSITION'],q)
  width=.84 if female else (1.073 if name in ['Kumbhakarna','Mahodara'] else 1.)
+ from archers import CHARACTERS
+ archer=name in CHARACTERS
  def chest(t,u,add=.0):
   # u is the normalised height from navel to shoulder
   rad=width*(.189-.008*sin(pi*u)+.016*u*u)
+  if archer and shell not in ('harness','gorget'):
+   rad+=.007+.015*max(0.,u)
   depth=(.168+.013*sin(pi*u)+(.008 if female else 0.))*(1.086 if name in ('Kumbhakarna','Mahodara') else 1.)
   if name=='Kumbhakarna':
    rad+=.028-.017*u+.004*sin(pi*u)
@@ -164,7 +168,7 @@ def layers(M,r,F):
    g.oval(light,yoke(t,.49)+[0,.003,.006],.00293)
   for s in [-1,1]:
    arc(g,old,[yoke(s*.75,.99),yoke(s*.86,.73),yoke(s*.943,.215),yoke(s*1.05,.0)],[.008,.012,.012,.008])
-   if name=='Kumbhakarna':
+   if name=='Kumbhakarna' or archer:
     pin=yoke(s*1.05,.0)+[.005*s,.005,.008]
     g.oval(old,pin,[.019,.019,.014],16,9)
     badge(g,mats,pin+[0,0,.013],.015,token,False)
@@ -210,12 +214,17 @@ def layers(M,r,F):
   contact=Surface(M)
   contact.front=contact.grid(2)
  if shell=='harness':
+  if archer:
+   contact.top=contact.grid(1)
+   back=Surface(M)
+   back.cells[:,:,2]*=-1.
+   back.front=back.grid(2)
   for side in [-1,1]:
    def strap(x,y):
     p=chest(side*(.102*x+.88*(2*y-1.)),y,.012+.006*cos(x*1.57))
     if not female:
-     p[0]*=1.116
-     p[1]+=.015*y**4
+     p[0]*=(1.102-.304*y**3) if archer else 1.116
+     p[1]+=(-.035 if archer else .015)*y**4
      level=contact.forward(p[0],p[1])
      p[2]=max(.081 if y>.79 else .125-.029*abs(2*y-1.),level)+.015+.004*cos(x*1.57)
     return p
@@ -228,7 +237,27 @@ def layers(M,r,F):
     pt=strap(0.,1.)*np.array([s,1.,1.])
     g.oval(old,pt,[.027,.026,.013])
     g.oval(gold,pt+[0,0,.008],.014)
-    arc(g,hide,[pt,pt+[s*.011,.035,-.031],pt+[0,.042,-.09],pt+[0,-.037,-.211]],[.018,.019,.021,.019])
+    if archer:
+     def shoulder_band(x,t):
+      xx=pt[0]+s*(.017*x-.006*sin(pi*t))
+      z=pt[2]*(1.-t)-.119*t
+      y=pt[1]-.008*t+.042*sin(pi*t)
+      fit=contact.shoulder(xx,z)+.006
+      return np.array([xx,max(y,fit)+.002*cos(pi*x/2),z])
+     paths=np.linspace(0,1,43)
+     open_sheet(g,hide,[[shoulder_band(x,t)for x in np.linspace(-1,1,9)]for t in paths])
+     for x in [-.934,.934]:
+      g.wire(old,[shoulder_band(x,t)for t in paths],.00213)
+     def crossback(x,t):
+      start=shoulder_band(x,1.)
+      xx=start[0]-s*.219*t
+      y=start[1]*(1.-t)+1.023*t
+      z=-max(.083,back.forward(xx,y))-.007-.002*cos(pi*x*.5)
+      return [xx,y,z+(start[2]-z)*max(0.,1.-t*16)]
+     open_sheet(g,hide,[[crossback(x,t)for x in np.linspace(-1,1,8)]for t in paths])
+     for x in [-.932,.932]:g.wire(old,[crossback(x,t)for t in paths],.00203)
+    else:
+     arc(g,hide,[pt,pt+[s*.011,.035,-.031],pt+[0,.042,-.09],pt+[0,-.037,-.211]],[.018,.019,.021,.019])
  if shell=='gorget':
   def bib(t,v):
    x=(.082+.164*v)*sin(t)
@@ -263,7 +292,7 @@ def layers(M,r,F):
  skin(M,g,'Cuirass')
  if shell in ('harness','gorget') and not female:
   from conform import inherit
-  inherit(M,M.j['meshes'][0]['primitives'])
+  inherit(M,M.j['meshes'][0]['primitives'],blend=shell=='harness' and archer)
  if pads=='cape' or name in ['Prahasta','MarichaHost','Indrajit','Khara','Devantaka','Lankini']:
   g=Metalwork(M)
   def mantle(x,u):
@@ -302,6 +331,7 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
  if not female:hide_part(M,{'Diadem','Hair','SweptHair','KnotBinding','Loom Keeper','Loom Driver'})
  peak={'mask':.104,'crest':.126,'dome':.094,'bull':.093,'fang':.095,'spire':.179,'wing':.098,'reed':.099,'fold':.091,'cobra':.094}[hat]
  stitch=hat in ['fold','reed']
+ high_brow=name in ('Indrajit','RakshasaArcher','Sarpasya')
  def crown(t,u,lift=.0):
   def profile(a):
    if hat=='spire':return max(.004,(1.-a**1.63)**.73)*(.95+.09*sin(a*pi*5))
@@ -310,7 +340,8 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
   d=radius*(1.+.057*sin(12*t)*sin(u*pi)*sin(u*pi))
   y0=.133+.012*abs(sin(t))-.047*(1-cos(t))*.5
   y=y0+peak*(u if hat=='spire' else sin(u*pi/2))+.03*(1-cos(t))*u
-  return np.array([(.0975*d+lift)*sin(t),y,(.119*d+lift)*cos(t)-.006-.017*u])
+  forehead=.0178*max(0.,cos(t))**1.66*(1.-u)**1.8 if high_brow else .0
+  return np.array([(.0975*d+lift)*sin(t),y,(.119*d+lift)*cos(t)-.006-.017*u+forehead])
  ts=np.arange(76)*2*pi/76
  p=np.array([[crown(t,u)for t in ts]for u in np.linspace(0,1,21)])
  g.grid(red if stitch else plate,p,norm(np.cross(np.roll(p,-1,axis=1)-p,np.gradient(p,axis=0))))
@@ -388,7 +419,7 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
    g.oval(gold,[side*.022,.247,.083],[.021,.032,.011])
    g.oval(stone,[side*.009,.277,.105],.0052)
  if hat=='dome':g.oval(old,[0,.229,-.015],[.014,.026,.014])
- badge(g,mats,[0,.156,.114],.016 if stitch else .021,token,not stitch)
+ badge(g,mats,[0,.156,.129 if high_brow else .114],.016 if stitch else .021,token,not stitch)
  g.finish(F,'Engraved helmet')
 def tusks(M,F,r,token,ivory,bronze):
  g=Metalwork(M)

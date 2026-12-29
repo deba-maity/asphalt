@@ -3,6 +3,7 @@ from raj import *
 from locks import sample
 # over-shoulder side, second panel, terminal length and extent
 CUT={
+ 'Prince':(-1,0,.598,.066),'Guest02':(1,0,.642,.072),
  'Janaka':(-1,1,.824,.069),'Dasharatha':(1,2,.966,.079),
  'Vibhishana':(-1,1,.617,.057),'Suparshva':(1,1,.688,.072),
  'Bharata':(-1,0,.692,.063),'Shatrughna':(1,0,.571,.048),'BharataRegent':(-1,0,.662,.059),
@@ -15,13 +16,15 @@ def silk(M,r):
  hide_part(M,{'MalaThread','Rudraksha','CourtSilk','HouseholdMantle','RoadIndigo'})
  mats=colours(M,r['gem'],r['skirt'])
  old,gold,light,stone,band,lining=mats
- style,height,metal,accent,mark,hairstyle,locks,chin=court[name]
+ hunter=name in ('Prince','Guest02')
+ if hunter:accent,mark=('1f5b44','sun') if name=='Prince' else ('27445b','leaf')
+ else:style,height,metal,accent,mark,hairstyle,locks,chin=court[name]
  pearl=M.material('Pearl white',tint('f5e7c5'),.21,.316)
  cord=M.material('Embroidered cord',tint('9e5724'),.562,.433)
  under=M.material('Forge | silk',tint(accent),.21,.553)
  plain=name=='BharataRegent'
  from court_fit import PRINCES
- tailored=name in PRINCES
+ tailored=name in PRINCES or hunter
  if tailored:
   # The wide new band replaces the older triangular waist binding.
   hide_part(M,{'RoadJourneyBrocade'})
@@ -82,10 +85,11 @@ def silk(M,r):
    if tailored and across and i>50 and y<1.156:
     # Turn the hem under the top fold of the belt. Leave the drape
     # supported on the hip above it, and hide the cut end inside.
-    u=np.clip((1.065-y)/.050,0.,1.)
+    u=np.clip(((1.053 if hunter else 1.065)-y)/.050,0.,1.)
     v1=np.clip((1.152-y)/.080,0.,1.)
     k=np.hypot(p[0]/(.194 if other else .184),(p[2]-.034)/((.146 if hefty else .116)+.006*other))
-    fit=1.+v1*v1*(3.-2.*v1)*((1.109-.325*u*u*(3.-2.*u))/max(k,.12)-1.)
+    radius=(1.249-.417*u*u*(3.-2.*u)) if hunter else (1.109-.325*u*u*(3.-2.*u))
+    fit=1.+v1*v1*(3.-2.*v1)*(radius/max(k,.12)-1.)
     p[0]*=fit
     p[2]=.034+(p[2]-.034)*fit
     p[1]+=.016*u
@@ -163,9 +167,10 @@ def silk(M,r):
    g.wire(old,[point(x,v)for v in np.linspace(0.,1.,45)],.0039)
  # Open neck garlands with drop pearls, a centred pectoral and wide sash.
  garment=np.vstack(layers)
- for j in range(2 if plain else 3):
+ for j in range(2 if plain or hunter else 3):
   if name=='Janaka' and j==0:continue
   down=[.121,.163,.229][j]
+  if hunter:down=[.112,.196][j] if name=='Prince' else [.147,.228][j]
   if name in ['Suparshva','Brahma','Ocean']:down+=.081
   if name=='Shatrughna':down*=.926
   def necklace(t):
@@ -216,6 +221,12 @@ def silk(M,r):
    taper+=.017+.004*u
    k+=.049*u*u
   frac=.972 if name in ('Bharata','Shatrughna','BharataRegent','Tumburu') else 1.
+  if hunter:
+   # The archer's tunic is wider at both the belly and the gathered
+   # trousers. Match the two lips of the band to those separate sections.
+   b=.195+.007*cos(2*pi*u)+d
+   d1=.127+.008*cos(2*pi*u)+.003*u+d
+   return np.array([b*sin(t),.959+.107*u-.006*cos(t),.028+d1*cos(t)])
   return np.array([((.191+.003*other+d)*k*frac)*sin(t),.966+.096*u-.012*cos(t),.034+(taper+.006*other+d)*cos(t)*k])
  ts=np.arange(64)*pi/32
  q=np.array([[waist(t,u)for t in ts]for u in np.linspace(0.,1.,18)])
@@ -236,4 +247,4 @@ def silk(M,r):
   badge(g,mats,waist(0,.5)+[0,0,.017],.05,mark)
  skin(M,g,'Pectoral and waistband')
  from conform import inherit
- inherit(M,M.j['meshes'][0]['primitives'],blend=tailored and hefty)
+ inherit(M,M.j['meshes'][0]['primitives'],blend=tailored and (hefty or hunter))

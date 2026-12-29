@@ -62,7 +62,7 @@ def cylinder(m,shield=False):
         from mudra import hilt
     sword = getattr(m,'sword',False)
     joint = 'hand_r' if sword else 'hand_l'
-    offset = hilt(m) if sword else LEFT_CENTER
+    offset = hilt(m) if sword else getattr(m,'bow_center',LEFT_CENTER)
     radius = getattr(m,'handle_radius',.01738) if sword else .01323
     lean = 0. if sword else .103
     if shield:

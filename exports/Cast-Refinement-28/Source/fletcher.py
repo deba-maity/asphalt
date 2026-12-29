@@ -23,8 +23,22 @@ def case(M,r,mats,red,timber,ivory):
   for s in [-1,1]:
    g.wire(red if i%2 else gold,[P(-.012-v*.041,t+s*.151*sin(v*pi),.067) for v in np.linspace(0,1,9)],.0017,5)
   g.oval(light,P(-.033,t,.068),.0038,6,5)
- g.wire(leather,[P(-.518),[.214,1.131,-.122],[.167,1.171,.017]],[.035,.027,.016],12)
- g.wire(leather,[P(-.149),[-.159,1.477,-.113],[-.168,1.487,.012]],[.039,.034,.026],12)
+ from archers import CHARACTERS
+ if r['name'] in CHARACTERS:
+  # Buckle into the rear of the armour in two places. Keep the steel clips
+  # and strap within the side seam, behind the leading elbow.
+  from locks import sample
+  for t,side,u,v in [(-.51,1.,1.126,.164),(-.161,-1.,1.451,.151)]:
+   line=np.array([P(t),[side*v,u-.034,-.179],[side*(v+.014),u,-.109],[side*(v-.031),u+.041,-.049]])
+   def strap(w):
+    return sample(line,np.linspace(0.,1.,23))+[w*.017*side,0.,0.]
+   open_sheet(g,leather,np.stack([strap(w)for w in np.linspace(-1,1,7)],1))
+   for w in [-1,1]:
+    g.wire(antique,strap(w),.0021,7)
+   g.oval(gold,strap(0.)[8],[.022,.006,.007],12,8)
+ else:
+  g.wire(leather,[P(-.518),[.214,1.131,-.122],[.167,1.171,.017]],[.035,.027,.016],12)
+  g.wire(leather,[P(-.149),[-.159,1.477,-.113],[-.168,1.487,.012]],[.039,.034,.026],12)
  for j in range(5):
   phi=.62+j*2*pi/5.
   base=P(-.169,phi,.028)

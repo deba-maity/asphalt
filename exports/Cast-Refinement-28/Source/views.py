@@ -28,7 +28,33 @@ def shots(r):
   if name=='Kumbhakarna':
    view.update(time=[1.97,2.131,4.651][i],lift=[-.248,-.231,-.146][i],yaw=[-7.,-9.7,16.][i],y=[.069,-.007,1.048][i],x=[.015,-.034,-.026][i],dist=[1.805,4.82,5.412][i],tilt=[1.36,1.69,.85][i],turn=[38,31,61][i],pillars=[-6,16,-6][i],blur=[1.45,1.23,1.1][i])
   if name=='Indrajit':
-   view.update(time=[.513,1.941,4.058][i],lift=[-.016,-.039,-.149][i],yaw=[11,21,-13][i],y=[.073,-.11,1.039][i],x=[.021,-.073,-.015][i],dist=[1.786,3.271,5.317][i])
+   view.update(time=[.513,2.217,4.058][i],lift=[-.016,.054,-.149][i],yaw=[11,31,-13][i],y=[.073,-.071,1.039][i],x=[.021,.081,-.015][i],dist=[1.786,2.628,5.317][i])
+  if name=='Atikaya':
+   view.update(time=[.615,2.81,4.427][i],lift=[.038,.061,-.105][i],yaw=[12,-24,-9][i],y=[.089,-.079,1.044][i],x=[.0,.288,.011][i],dist=[2.028,3.561,5.391][i])
+  if name=='Jambumali' and i==1:
+   view.update(time=2.17,yaw=-14.,x=.217,y=-.086,dist=3.311,lift=.057)
+  if i==0:
+   from archers import CHARACTERS
+   if name in CHARACTERS and name!='Indrajit':
+    view.update(time=.704+.08*(v%3))
+   if name=='Guest02':view.update(dist=1.782,y=.082)
+   if name=='Jambumali':view.update(dist=1.719,y=.064)
+   if name=='Sarpasya':view.update(dist=1.864,y=.082)
+  if i==1:
+   # Follow the point of the arrow. A court bow stays lowered, so allow
+   # more room below the bow hand than in the Lanka battle studies.
+   draws={
+    'EarlierPrince':(2.33,18.,.156,-.227,3.64,.087),
+    'RivalPrince':(2.73,30.,.085,-.161,3.369,.022),
+    'Prince':(2.79,-13.,.27,-.164,3.524,.032),
+    'Guest02':(2.84,15.,.237,-.201,3.75,.061),
+    'Attendant03':(2.88,-19.,.286,-.211,3.703,.05),
+    'Sarpasya':(2.15,-23.8,.264,-.118,3.62,.044),
+    'Durjaya':(2.43,-17.5,.245,-.122,3.72,.04),
+    'RakshasaArcher':(2.69,-22.,.257,-.077,3.576,.034)}
+   if name in draws:
+    t,yaw,x,y,d,lift=draws[name]
+    view.update(time=t,yaw=yaw,x=x,y=y,dist=d,lift=lift)
   if name=='Trishira' and not i:view.update(yaw=6.,dist=2.331)
   if name=='Lankini' and i==1:view.update(yaw=-18.,time=1.56)
   if kind=='ape':

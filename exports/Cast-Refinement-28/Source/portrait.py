@@ -150,7 +150,10 @@ def add_head(model,frame,spec,base):
  weights[[3,7],0]=1
  weights[:,names.index("Breath")]=np.array([.045+.04*sin(t*2*pi/5.2) for t in frames])
  from armour import KIT
- if spec['name'] in KIT:
+ from archers import CHARACTERS,sight
+ if spec['name'] in CHARACTERS:
+  frames,weights=sight(spec,names,w)
+ elif spec['name'] in KIT:
   from sentry import regard
   frames,weights=regard(spec,names,w)
  g['weights']=weights[0].tolist()
@@ -194,7 +197,8 @@ def add_head(model,frame,spec,base):
    if person(spec):q,n,it,color=facepieces(q,n,it,color,person(spec))
    from armour import KIT
    from raj import court,PALACE
-   if spec['name'] in court:
+   from whiskers import FIELD
+   if spec['name'] in court or spec['name'] in FIELD:
     edge=.071 if spec['name'] in PALACE else .049
     it=it[(q[:,1]>edge)[it].all(1)]
    if spec['name'] in court or spec['name'] in ['Viradha','Kumbhakarna'] or spec['name'] in KIT and KIT[spec['name']][1]!='open':
@@ -228,7 +232,9 @@ def regalia(model,frame,spec,head):
  high=typ in ['prince','sun','regent','crescent','night','queen','dawn','flame','river','storm','tiger','moon','lotus','war','pearl','serpent','halo','wind','boar']
  j=spec['var']
  y0=.119 if spec['face']!='malini' else .109
- def forehead(x,y,h=.0015):return [x,y,brow_depth(head,x,y)+h]
+ def forehead(x,y,h=.0015):
+  if spec['name']=='Indrajit':h+=.0026
+  return [x,y,brow_depth(head,x,y)+h]
  if female:
   if not typ in ('sage','ash'):g.oval(wine,forehead(0,y0),[.0039,.0044,.0021])
  else:
@@ -249,7 +255,13 @@ def regalia(model,frame,spec,head):
  if high and not closed and typ not in ('archer','pearl') and spec['name'] not in DESIGNS:
   # Flexible brow chains follow the measured skull instead of a flat circle.
   yb=y0+.023
-  def circ(t,raiseby=0):return np.array([(.089 if typ!="queen" else .083)*sin(t),yb+.012*sin(t)**2+raiseby,.001+((.101 if typ=="queen" else .106) if female else (.127 if spec['face'] in ('rama','lakshmana') else .111))*cos(t)])
+  def circ(t,raiseby=0):
+   z=(.101 if typ=="queen" else .106) if female else (.127 if spec['face'] in ('rama','lakshmana') else .111)
+   radius=.089 if typ!='queen' else .083
+   if spec['name']=='RivalPrince':
+    z=.129+.17*raiseby
+    radius=.098
+   return np.array([radius*sin(t),yb+.012*sin(t)**2+raiseby,.001+z*cos(t)])
   ring=[circ(t) for t in np.linspace(-pi,pi,99)]
   g.wire(gold,ring,.00245)
   count=28+j%5*2

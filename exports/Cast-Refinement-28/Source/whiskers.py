@@ -4,6 +4,8 @@ import numpy as np
 from coif import Curl
 from Principals.proportions import ramp
 
+FIELD={'Guest02':'round','Jambumali':'spade','Durjaya':'king','EarlierPrince':'cropped'}
+
 
 class Cheek:
     """A millimetre grid for the front of the muzzle and the sides of the jaw."""

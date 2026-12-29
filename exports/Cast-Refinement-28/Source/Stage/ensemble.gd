@@ -1,6 +1,10 @@
 extends Node3D
 const Theater=preload("res://mithila/space/road_portrait.gd")
 const Atlas=preload("res://mithila/space/assets.gd")
+const FITTED_SKIN=[
+ "Bharata","Shatrughna","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva",
+ "Indrajit","Atikaya","Jambumali","EarlierPrince","RivalPrince","Guest02","Prince",
+ "Durjaya","Sarpasya","RakshasaArcher","Attendant03"]
 var lamp:OmniLight3D
 var neck_skin:ShaderMaterial
 var portrait:ShaderMaterial
@@ -282,15 +286,15 @@ func install(title,bytes):
      var skin=ShaderMaterial.new()
      skin.shader=load("res://complexion.gdshader")
      skin.set_shader_parameter("surface_kind",skin_type)
-     skin.set_shader_parameter("court_fit",current.name in ["Bharata","Shatrughna","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva"])
+     skin.set_shader_parameter("court_fit",current.name in FITTED_SKIN)
      skin.set_shader_parameter("age",float(current.grey))
      if current.name in ["Bharadvaja","WeddingPriest"]:skin.set_shader_parameter("flame_fill",.526)
      skin.set_shader_parameter("identity",float(int(current.var)%17)/16.)
      skin.set_shader_parameter("portrait",(current.face=="kaikeyi" or current.name=="Tara"))
      skin.set_shader_parameter("whiskers",current.face in ["janaka","dasharatha","vishvamitra"] or current.name in ["Sugriva"] or current.get("base","") in ["vishvamitra","janaka"])
      skin.set_shader_parameter("dark_beard",current.name in ["Kumbhakarna","Parashurama","Khara","Jambumali"])
-     skin.set_shader_parameter("court_beard",current.name in ["Bharata","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva"])
-     if skin_type==0 and current.name in ["Bharata","Shatrughna","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva"]:
+     skin.set_shader_parameter("court_beard",current.name in ["Bharata","BharataRegent","Janaka","Dasharatha","Vibhishana","Suparshva","Guest02","Jambumali","Durjaya","EarlierPrince"])
+     if skin_type==0 and current.name in FITTED_SKIN:
       skin.set_shader_parameter("hand_atlas",load(Atlas.HANDS))
       skin.set_shader_parameter("detailed_hands",true)
      var delta=.037*sin(float(current.var))

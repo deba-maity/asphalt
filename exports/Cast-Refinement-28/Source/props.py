@@ -189,7 +189,12 @@ def perform(M,r,role,sample_count=17):
    M.bends.append(rig.lei)
  if goods:
   key=None;frame=equipment(M,r,goods)
- if key:armament(M,r,key)
+ aiming=hasattr(M,'bow_style')
+ if aiming:
+  from archers import equip,draw,plates,hinges
+  flight=[]
+  equip(M,r)
+ elif key:armament(M,r,key)
  samples=[];origins=[];keys=set()
  side=(1 if r['var']%2 else -1)
  for i,t in enumerate(times):
@@ -241,8 +246,8 @@ def perform(M,r,role,sample_count=17):
      rig.orient('hand_l',mul(euler(21+7*sin(a),-48.,54.),rig.rest['hand_l'][1]))
     else:rig.arm(hand,[-.413,1.076+.066*cos(a),.203],[-.614,1.233,-.047])
     grip(rig,hand,.321+.161*sin(a))
-  stance(rig,'Sita' if r['sex']=='F' and r['kind']=='person' else 'Ravana' if r['w']>1.1 else 'Rama',t)
-  if key:
+  if not aiming:stance(rig,'Sita' if r['sex']=='F' and r['kind']=='person' else 'Ravana' if r['w']>1.1 else 'Rama',t)
+  if key and not aiming:
    angle=-1.5*sin(a) if key in ('Sword','Hunter','Archer','General','Sling') else 0
    cuff=mul(euler(angle,-24,(12 if key in ("Sword","General","Axe") else 0)+angle),R_GRIP)
    hold=np.array([-.431,1.213,.269])
@@ -252,7 +257,7 @@ def perform(M,r,role,sample_count=17):
   if r['kind']=='person':
    from armour import KIT,protect
    if r['name'] in KIT and (r['gear'] in ['Shield','Dushana','General','Khara','Sword'] or r['name'] in ['Narantaka','Warden']):protect(rig,r,t)
-   if key and (r['name'] in KIT or key in ('Archer','Hunter')):
+   if key and not aiming and (r['name'] in KIT or key in ('Archer','Hunter')):
     from martial import fight
     fight(rig,r,key,t)
     if r['sex']!='F' and (key in ('Archer','Hunter') or r['var']%3==1):stance(rig,'Lakshmana',t)
@@ -277,6 +282,9 @@ def perform(M,r,role,sample_count=17):
    from pilgrimage import story
    story(rig,r,key,t)
   if goods:carry(rig,r,goods,frame,t)
+  if aiming:
+   flight.append(draw(rig,r,t))
+   plates(rig,t)
   if r['name']=='Kumbhakarna':
    from colossus import weight
    weight(rig,r,t)
@@ -292,6 +300,10 @@ def perform(M,r,role,sample_count=17):
   keys.update(k for k in rig.rot if np.linalg.norm(rig.rot[k]-rig.orig[k])>.000001)
  if r['name'] in FLOWERS:
   string_motion(M,times,period=5.2)
+ if aiming:
+  from Principals.dhanush import archers_motion
+  archers_motion(M,times,flight)
+  hinges(M,times)
  for k in sorted(keys):
   a=np.stack([r[k] for r in samples])
   a[-1]=a[0]

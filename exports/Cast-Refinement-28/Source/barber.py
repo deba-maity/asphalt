@@ -24,9 +24,11 @@ CUTS={
  'Subahu':(66,3,38,8,.69),'Jambumali':(52,-13,39,5,.88)}
 def groom(M,F,r,points):
  name=r['name']
+ from whiskers import FIELD,beard
+ if name in FIELD:beard(M,F,r,FIELD[name])
  if name not in KIT or r['sex']!='M':return
  strong=name in ('Kumbhakarna','Viradha')
- cut=CUTS.get(name)
+ cut=None if name in FIELD else CUTS.get(name)
  c=Curl(M,dict(r,grey=r['grey']*.71));rnd=c.seed
  for s in [-1,1]:
   if cut:

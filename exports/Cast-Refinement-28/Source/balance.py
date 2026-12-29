@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 import numpy as np
 
-from deformation import models, skin, pose
+from deformation import blend, models, rotate, skin, pose
 from posecheck import Body, angle
 
 
@@ -61,20 +61,36 @@ def armoured(b):
     for side in 'rl':
         key = 'upperarm_'+side
         joint = b.names.index(key)
-        cover = next((nodes[i] for j in nodes[m.nameid(key)].get('children',[])
+        index = next((i for j in nodes[m.nameid(key)].get('children',[])
                       if nodes[j]['name']==key+'Fitting'
                       for i in nodes[j].get('children',[])
                       if nodes[i]['name']=='Overlapping arm plates'),None)
-        if cover is None:
+        if index is None:
             return
-        parts = m.j['meshes'][cover['mesh']]['primitives']
+        parts = m.j['meshes'][nodes[index]['mesh']]['primitives']
         shell = np.vstack([m.arr(p['attributes']['POSITION']) for p in parts
                            if material(p) in ('Forge | plate','Forge | black')])
-        cap.append((joint,shell+b.bind[joint,:3,3]))
+        clip = m.j['animations'][0]
+        channel = next((ch for ch in clip['channels'] if ch['target']['node']==index
+                        and ch['target']['path']=='rotation'),None)
+        track = None
+        if channel:
+            sampler = clip['samplers'][channel['sampler']]
+            track = m.arr(sampler['input']).ravel(),m.arr(sampler['output'])
+        cap.append((joint,shell,track))
     tri = m.arr(plate['indices']).reshape(-1,3)
     edges = np.vstack([tri[:,i] for i in ([0,1],[1,2],[2,0])])
-    def measure(tr):
-        points = np.concatenate([q@tr[j,:,:3].T+tr[j,:,3] for j,q in cap])
+    def measure(tr,time):
+        pieces = []
+        for j,q,track in cap:
+            if track is not None:
+                times,values = track
+                i = np.clip(np.searchsorted(times,time)-1,0,len(times)-2)
+                f = np.clip((time-times[i])/(times[i+1]-times[i]),0.,1.)
+                rot = blend(values[i],values[i+1],f)
+                q = q@np.stack([rotate(rot,e) for e in np.eye(3)])
+            pieces.append((q+b.bind[j,:3,3])@tr[j,:,:3].T+tr[j,:,3])
+        points = np.concatenate(pieces)
         q = skin(m,plate,tr)
         return 1000*np.ptp(points[:,0]),section(edges,q,1.302),section(edges,q,1.134)
     return measure
@@ -94,7 +110,7 @@ def inspect(path,times,clothed=False):
         waist = section(edges,q,1.134)
         ribs = section(edges,q,1.302)
         if armour is not None:
-            span,ribs,waist = armour(tr)
+            span,ribs,waist = armour(tr,time)
         wrists = []
         for side in 'rl':
             e,h,f = [joints[key+'_'+side] for key in ('lowerarm','hand','middle_01')]

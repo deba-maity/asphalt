@@ -83,7 +83,10 @@ def princes(M,name,frame):
 # The dark Lanka guard has its own finish and scale.
 def guard(M,mats,side,royal):
  direction=1. if side=="l" else -1.
- from keyura import fitted,cabochon
+ if __package__:
+  from .keyura import fitted,cabochon
+ else:
+  from keyura import fitted,cabochon
  from sections import section
  key="lowerarm_"+side
  # Sweep the rim from just below the elbow crease to the kankan.

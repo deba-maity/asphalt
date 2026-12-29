@@ -79,3 +79,9 @@ Use `balance.py --armour` to include the shoulder plates and waist shell when fi
 The mace travels with his right hand. The wrist bends between 2.44 and 6.97 degrees over 193 samples. No elbow, wrist, palm or finger faces reversed in those checks. The central three pads reach 24.35 mm from the shaft axis, with the thumb at 24.46 and little finger at 25.05 in the unscaled rig. The two ankle pivots stand about 2.63 m above ground after scaling. Measure the sandals for ground contact. In the lowered guard the leather at the heel and toe came within 1.1 mm of ground height.
 
 The new nape follows the skull at its roots and the back plate at the tips. The profile and rear views are useful when checking its clearance from the horns and collar. A lighter version of this high-detail hair is worth testing in the compression session.
+
+## Archers
+
+The eleven court and Lanka actors in `archers.CHARACTERS` each have a bow length, cant, sight line and timing for the draw and hold. These are nocked aiming and lowering studies. There is no projectile release in the loop. Hand, bowstring and arrow travel together. The eye motion follows the lift and the blinks fall outside the hold. The shoulder plates swing with the upper arm and turn independently of its roll. Two silk costumes use fitted drapes and a wider folded waistband.
+
+For each GLB run `propcheck.Probe(path).sweep(97)`. The greatest separation between arrow nock and bowstring was 0.004 mm. No sampled elbow, wrist, palm or finger triangles reversed. Wrist bend peaked at 35.78 degrees. Include the padded rim when assessing the raised shoulder and check the outer point of the drawing elbow in profile. These are separate visual checks. All eleven need another art pass.

@@ -7,6 +7,8 @@ def guard_arms(M,r,mats,pads,token,plate,dark,hide,horn):
  old,gold,light,gem,thread,trim=mats
  female=r['sex']=='F'
  bun=r['name']=='Kumbhakarna'
+ from archers import CHARACTERS
+ field=r['name'] in CHARACTERS
  radius=factors(r)[0]
  bulk=(.783 if female else .896)*max(.96,radius**.74)
  for side,hand in ((-1,'r'),(1,'l')):
@@ -14,12 +16,20 @@ def guard_arms(M,r,mats,pads,token,plate,dark,hide,horn):
   g=Metalwork(M)
   style={'lion':1.,'fin':1.,'ring':.836,'low':.79,'asymmetric':.966,'cape':.874}[pads]
   count=3 if pads in ('lion','fin') and not bun else 2
+  if field:
+   count=2
+   style=.913 if pads=='low' else .977
   # A domed cap turning into lames, each overlapping the one below it.
   def cap(t,x,k=0.):
    f=min(1.,max(0.,(x+.139)/.155))
    dome=np.sqrt(max(.02,1.-(1.-f)**2))
    rad=(.12-.035*max(x,0.)/.19)*dome
    scallop=.0045*cos(t*6)*max(.0,x/.174)
+   if field:
+    v=np.clip((x+.015)/.148,.0,1.)
+    radius=(.096-.019*v)*dome*max(1.,bulk)
+    return np.array([side*x,(radius+k+scallop)*cos(t)+.002,
+                     (radius*1.043+k+scallop)*sin(t)-.008*v])
    return bulk*np.array([side*x,(rad+k+scallop)*cos(t)+.004,(rad*1.044+k+scallop)*sin(t)+.014])
   def band(t,v,h=.0):
    return cap(t,(-.135*(1.-v)+(.063+.014*cos(t))*v)*style,.008+.008*sin(pi*v)+h)
@@ -45,20 +55,34 @@ def guard_arms(M,r,mats,pads,token,plate,dark,hide,horn):
   # prevents a hollow tube from showing when the upper arm lifts.
   edge=np.array([step(t,1.) for t in ts])
   inset=edge.copy()
-  inset[:,1:]=edge[:,1:]*.642
+  inset[:,1:]=edge[:,1:]*(.414 if field else .642)
   inset[:,0]-=side*.008
   q=np.stack([edge,edge*.71+inset*.29+[side*.004,0.,0.],inset])
-  g.grid(hide,q,norm(np.cross(np.roll(q,-1,axis=1)-q,np.gradient(q,axis=0)))*side)
+  g.grid(dark if field else hide,q,norm(np.cross(np.roll(q,-1,axis=1)-q,np.gradient(q,axis=0)))*side)
   g.wire(old,np.vstack([q[1],q[1,0]]),.0036)
+  if field:
+   # Gather the leather into the return, with two raised seams. The
+   # last row sits under the biceps even when it turns against the plate.
+   layers=[]
+   for t in np.linspace(0,1,11):
+    line=edge.copy()
+    line[:,0]+=side*(.002+.014*sin(t*pi)+.004*t+.0016*np.cos(ts*14)*sin(t*pi))
+    line[:,1:]*=.944-.342*t
+    line[:,2]-=.003*t
+    layers.append(line)
+   p=np.stack(layers)
+   g.grid(hide,p,norm(np.cross(np.roll(p,-1,axis=1)-p,np.gradient(p,axis=0)))*side)
+   for j in [2,6]:
+    g.wire(old if j==6 else gold,np.vstack([p[j],p[j,0]]),.00151)
   # Hold the badge on the forward plane of each shoulder.
-  p=band(1.55,.601,.004)
+  p=band(1.57,.724 if field else .601,.004)
   g.oval(old,p,[.033,.033,.012],19,9)
   badge(g,mats,p+[0,0,.012],.03 if not female else .022,token)
-  if pads=='fin':
+  if pads=='fin' and not (field and hand=='r'):
    for j in range(3):
     t=(j-1)*.45
     start=band(t,.397)
-    shift=np.array([-side*.044,.043,.012-.019*j])*style
+    shift=np.array([-side*.044,.043,.012-.019*j])*style*(.76 if field else 1.)
     arc(g,old if token!='fang' else horn,[start,start+.56*shift,start+shift+[side*.012,.023,-.012],start+1.16*shift+[side*.021,.047-.012*j,-.026]],[.016,.013,.009,.00025],11)
   if bun:
    for k in range(5):

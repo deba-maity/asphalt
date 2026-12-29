@@ -1,5 +1,8 @@
 from atelier import *
-from action import LEFT_CENTER
+if __package__:
+ from .action import LEFT_CENTER
+else:
+ from action import LEFT_CENTER
 # The bow is built in the bind orientation of the palm. +Z points to the upper tip.
 def dhanush(M,name):
  royal=name=='Rama'
@@ -13,6 +16,11 @@ def dhanush(M,name):
  enamel=M.material('Inlaid horn',tint('0f5361' if royal else '8b2712'),.31,.25)
  gem=M.material('Bow stones',tint('087964' if royal else 'e94217'),.38,.18)
  size=1. if royal else .93
+ style=getattr(M,'bow_style',None)
+ if style:
+  size=style['length']
+  for key,colour in ((timber,style['wood']),(gold,style['metal']),(enamel,style['inlay']),(gem,style['stone'])):
+   M.j['materials'][key]['pbrMetallicRoughness']['baseColorFactor']=[*tint(colour),1.]
  center=LEFT_CENTER
  def aim(z,x=0,y=0):return center+np.array([x,y,z])
  g.wire(binding,[aim(z,z*.103) for z in [-.082,-.055,.055,.082]],.01235,18)
@@ -64,8 +72,11 @@ def dhanush(M,name):
    g.wire(gold,[spine(.992)+np.array([.043*t+.013*k*sin(pi*t),.0,side*(.04*t-.037*t*t*t)]) for t in line],.001+.005*(1.-line))
   for z,r in [(.061,.015),(.068,.0165),(.074,.017)]:
    g.wire(edge if z==.061 else gold,[aim(side*z,r*cos(alpha)+.006*side,r*sin(alpha)) for alpha in np.linspace(0,2*pi,24)],.0026)
- stave=g.finish(parent,'Kodanda' if royal else "Watchman's bow")
- if not royal and getattr(M,"edition","")!="LakshmanaForest":return
+  if style:
+   from archers import detail
+   detail(g,limb,side,style,gold,edge,enamel,gem)
+ stave=g.finish(parent,style['title'] if style else ('Kodanda' if royal else "Watchman's bow"))
+ if not style and not royal and getattr(M,"edition","")!="LakshmanaForest":return
  # The two reflex tips bend inward together; draw is a true morph target.
  def deflect(q):
   z=q[:,2]-center[2]
@@ -137,7 +148,10 @@ def dhanush(M,name):
     ids=np.arange(len(a)-1)[:,None]*2+[0,2,1,1,2,3]
     shaft.geometry[metal].append((P.reshape(-1,3),N.reshape(-1,3),ids.reshape(-1,3)))
  shaft.wire(ridge,[[0,0,.755],[0,0,.781],[0,0,.812]],[.0045,.00552,.0027],14)
- shaft_id=shaft.finish(None,'The arrow')
+ shaft_id=shaft.finish(parent if style else None,'The arrow')
+ if style:
+  from action import L_GRIP,inverse
+  M.j['nodes'][shaft_id]['rotation']=inverse(L_GRIP).tolist()
  M.archery=[cord,stave,shaft_id]
 def archers_motion(M,times,flight):
  cord,bow,arrow=M.archery
@@ -148,7 +162,15 @@ def archers_motion(M,times,flight):
   v[-1]=v[0]
   M.j['meshes'][M.j['nodes'][node]['mesh']]['weights']=[float(v[0])]
   M.track(node,'weights',times,v)
- for x,k in [(nock,'translation'),(axes,'rotation')]:
+ # With a hand-mounted stave the notch rides the same line as the cord.
+ # Linear interpolation of two independent world tracks would separate
+ # them between keyframes, particularly as the lead arm swings up.
+ if hasattr(M,'bow_style'):
+  anchor=LEFT_CENTER+np.column_stack([-draw,np.full_like(draw,-.027),np.full_like(draw,.049)])
+  channels=[(anchor,'translation')]
+ else:
+  channels=[(nock,'translation'),(axes,'rotation')]
+ for x,k in channels:
   x[-1]=x[0]
   M.j['nodes'][arrow][k]=x[0].tolist()
   M.track(arrow,k,times,x)

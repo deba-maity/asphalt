@@ -81,6 +81,8 @@ class Probe:
         stray = np.isin(self.joints[self.hands],trunk)*self.weights[self.hands]
         self.stray = stray.sum(1).max(initial=0.)
         if 'Bowstring' in self.props:
+            self.arrow_in_hand = any(node.get('name')=='hand_lFitting' and
+                                    m.nameid('The arrow') in node.get('children',[]) for node in m.j['nodes'])
             prim = m.j['meshes'][self.props['Bowstring']['mesh']]['primitives'][0]
             self.cord = m.arr(prim['attributes']['POSITION']).reshape(3,9,3).mean(1)
             self.morph = m.arr(prim['targets'][0]['POSITION']).reshape(3,9,3).mean(1)
@@ -155,6 +157,8 @@ class Probe:
         weight = self.track(t,'Bowstring','weights')[0]
         cord = joints[hand]+(self.cord+weight*self.morph)@orient.T
         rest = self.track(t,'The arrow','translation')
+        if self.arrow_in_hand:
+            rest = joints[hand]+orient@rest
         result['nock_error'] = 1000*np.linalg.norm(rest-cord[1])
         for digit in ('index','middle','ring'):
             points = p[self.digits[digit,'r']]-cord[1]

@@ -59,7 +59,8 @@ def fit_costume(M,r,frame):
   fit_piece(M,PLATE,key+'Crown')
   for k,n in [('Left','clavicle_l'),('Right','clavicle_r'),('Breastplate','spine_03')]:fit_piece(M,PLATE,key+k,n,'joint')
   fit_piece(M,PLATE,key+'Mantle',space='dress')
- if r['crest'] in ('war','tiger','iron','storm','militia','boar','night','sun','flame') and key not in ['Thorns','Colossus']:
+ from archers import CHARACTERS
+ if r['crest'] in ('war','tiger','iron','storm','militia','boar','night','sun','flame') and key not in ['Thorns','Colossus'] and who not in CHARACTERS:
   mats=colours(M,r['gem'],r['skirt'])
   for side in ['l','r']:guard(M,mats,side,key in ('Thunder','King'))
  if key in ('Heir','King','Sun','Queen','Pearl','Council','Dawn','Lotus','Flower','Prince') or r['crest'] in ('flower','lotus','queen'):

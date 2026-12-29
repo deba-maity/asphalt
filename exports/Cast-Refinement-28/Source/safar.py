@@ -136,7 +136,8 @@ def coiffure(M,r,F):
     end=[s*(.075+dx*.6),.196+dy,-.021]
     arc(g,head if j%2 else edge,[[s*.089,.124,-.023],[s*.096,.178,-.022],end],[.009,.011,.014])
    signet(g,colours(M,r['gem'],hue),[s*.078,.151,.069],.021)
- if beard in ['rolled','thin','full','elder']:
+ from whiskers import FIELD
+ if name not in FIELD and beard in ['rolled','thin','full','elder']:
   for s in [-1,1]:
    for j in range(8):
     y=33+j*.944
@@ -159,6 +160,10 @@ def coiffure(M,r,F):
 def working_clothes(M,r,F):
  who=r['name']
  if who not in looks or who=='BharataRegent':return
+ if who in ('Guest02','Prince'):
+  from silks import silk as hunting_sash
+  hunting_sash(M,r)
+  return
  hat,hue,cloth_cut,length,waist,beard=looks[who]
  g=Metalwork(M)
  silk,gold,light,pearl,gem=cloth(M,r)
@@ -198,6 +203,28 @@ def working_clothes(M,r,F):
  skin(M,g,'Working folds')
  if who in ('Ketu','FestivalDrummer','Mahout','Boatman','Ferryman','Carrier','Coppersmith','Miller','Trijata','Pilot','WaterBearer','Venu','Bearer'):
   sandals(M,shadow)
+def ground(rig,turn=-6.,spread=16.):
+ # Flatten the leather and measure the lowest rolled edge of the sole.
+ # The local floor is at +.078 before the cast wrapper is applied.
+ pitch=-np.degrees(np.arctan(.204))
+ m=rig.M
+ if not hasattr(m,'heel'):
+  m.heel={}
+  for s in 'lr':
+   parent=m.j['nodes'][m.nameid('foot_'+s)]
+   part=next(rig.nodes[i] for j in parent['children'] if rig.nodes[j]['name']=='foot_'+s+'Fitting'
+             for i in rig.nodes[j].get('children',[]) if rig.nodes[i]['name']=='Bound sandals')
+   pr=m.j['meshes'][part['mesh']]['primitives'][0]
+   coords=m.arr(pr['attributes']['POSITION'])
+   vertical=rotate(inverse(euler(pitch,0.,0.)),[0.,1.,0.])
+   m.heel[s]=(coords@vertical).min()
+ for s,d in [('l',1.),('r',-1.)]:
+  foot='foot_'+s
+  rot=euler(pitch,spread*d+turn,0.)
+  rig.orient(foot,mul(rot,rig.rest[foot][1]))
+  heel=rig.global_pose(foot)[0][1]+m.heel[s]
+  rig.shift('calf_'+s,[0.,.078-heel,0.])
+
 def sandals(M,shadow):
   # Tanned sandals attached to the foot without baking the standing pose into the mesh.
   for s in ['l','r']:

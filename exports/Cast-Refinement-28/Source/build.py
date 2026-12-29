@@ -115,6 +115,10 @@ def human(r):
  groom(M,frame,r,xyz)
  from court_fit import court,PRINCES
  court(M,r)
+ from archers import CHARACTERS
+ if r['name'] in CHARACTERS:
+  from archers import fit as fit_archer
+  fit_archer(M,r)
  from raj import palace
  palace(M,frame,r)
  from devata import divine
@@ -129,7 +133,7 @@ def human(r):
  if r['kind']=='person' and r['sex']=='M':
   from inseam import trousers
   trousers(M)
- if r['name'] in PRINCES:
+ if r['name'] in PRINCES or r['name'] in CHARACTERS:
   from Principals.contact_light import shade
   shade(M)
  role='RestSita' if r['sex']=='F' else ('RestVishvamitra' if base=='vishvamitra' else 'RestJanaka' if r['face'] in ('janaka','dasharatha','ravana') else 'RestLakshmana' if r['face']=='lakshmana' else 'RestRama')
@@ -146,11 +150,15 @@ def human(r):
    from Principals.anjali import press
    press(M,(2.6,1.3,0.,3.9),heel=.651)
   release(M,[0.,1.4,2.6,3.6])
- elif r['name']=='Kumbhakarna':
+ elif r['name']=='Kumbhakarna' or hasattr(M,'bow_style'):
   perform(M,r,role,53)
   release(M,[0.,1.4,2.6,3.6])
  else:
   perform(M,r,role)
+ if hasattr(M,'bow_style'):
+  from Principals.contact import cylinder
+  cylinder(M)
+  release(M,[0.,1.4,2.6,3.6],fitted=True)
  if getattr(M,'sword',False):
   from Principals.contact import cylinder
   cylinder(M)

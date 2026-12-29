@@ -3,6 +3,10 @@ from action import *
 from coif import Curl
 # bizygomatic width, jaw, brow relief, orbital angle, nose projection, alar width, lip spread, jaw drop
 profiles={
+ 'EarlierPrince':(2.,3.4,1.4,.53,2.7,1.42,-1.,2.3),'RivalPrince':(-2.4,-1.8,2.6,.86,-1.7,-1.2,1.37,3.74),
+ 'Attendant03':(2.87,3.67,.79,-.4,1.81,.39,1.1,-1.46),'Prince':(-1.31,-2.,1.7,.57,-1.61,-1.13,-1.87,1.5),
+ 'Sarpasya':(-1.64,1.76,4.02,1.19,3.13,-1.14,-1.42,4.71),'RakshasaArcher':(4.37,6.13,3.95,-.61,-4.28,3.36,2.12,2.42),
+ 'Guest02':(2.16,3.71,1.,-.41,2.72,2.11,1.8,3.54),'Jambumali':(4.35,4.73,4.95,.79,-1.14,2.19,2.81,3.11),
  'Bharata':(1,1,2.,0.,2.,-1.,2.,3.),'Shatrughna':(-1.,2.,1.,.5,-3.,1.,1.,-1.),
  'Dasharatha':(2.1,4.,2.,-.6,4.,2.,0.,4.),'Janaka':(1.,-2.,1.5,.0,-3.,-1.,1.,1.6),
  'Vibhishana':(-2.8,-2.,1.8,.6,1.,-2.,-2.,3.),'Suparshva':(1.4,5.,2.,-.5,2.,3.,2.,4.),
