@@ -59,7 +59,8 @@ def framing(r,i,view):
 
 def prepare(M,r,follower):
     M.expedition = True
-    M.turning_shoulder = r['action'] in ('call','rise')
+    M.mobile_chest = r['action']=='club'
+    M.turning_shoulder = r['action'] in ('call','rise','club')
     amount,inset,taper,*_ = profiles[r['name']]
     M.vanara_fit = amount
     attrs = follower['attributes']
@@ -89,7 +90,7 @@ def proportion(M,body):
     M.set(a['NORMAL'],smooth(p,tri,M.arr(a['NORMAL'])))
     if M.turning_shoulder:
         from vanara_pectoral import fan
-        fan(M,body)
+        fan(M,body,travel=M.mobile_chest)
     from vanara_radius import mount
     mount(M,body)
     return p
@@ -219,6 +220,16 @@ def bearing(rig,r,t):
     elif r['action']=='club':
         from garrison import bearing as stand
         pitch,turn,lean = stand(rig,name,lift,sway)
+        from vanara_pectoral import roll
+        if name=='VanaraWarrior':
+            roll(rig,'r',-29.3+1.9*lift)
+            roll(rig,'l',7.2-1.4*lift)
+        elif name=='Rabhasa':
+            roll(rig,'r',-15.1-5.6*lift)
+            roll(rig,'l',.91-11.8*lift)
+        else:
+            roll(rig,'r',-9.3+15.7*lift)
+            roll(rig,'l',8.9-5.88*lift)
     elif r['action'] in ('call','rise'):
         from signals import gesture
         from vanara_pectoral import roll
@@ -366,7 +377,7 @@ def performance(M,r):
 def finish(M,r,body,wrap):
     if M.turning_shoulder:
         from vanara_palm import folds
-        folds(M,body,'l',96 if r['name']=='PramathiVanara' else 5)
+        folds(M,body,'l',96 if r['name'] in ('PramathiVanara','Rishabha') else 5)
         folds(M,body,'r',5)
     nail_beds(M)
     fit_joint_normals(M,body)

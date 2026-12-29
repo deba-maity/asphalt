@@ -32,7 +32,7 @@ def roll(rig,side,angle):
     rig.orient(elbow,rot)
 
 
-def fan(M,body):
+def fan(M,body,travel=False):
     """Avoid pinching the axilla as the arm rises and turns inward."""
     attrs = body['attributes']
     p,j,w = [M.arr(attrs[k]) for k in ('POSITION','JOINTS_0','WEIGHTS_0')]
@@ -40,7 +40,7 @@ def fan(M,body):
     joints = M.j['skins'][0]['joints']
     x,y,z = p.T
     for side,d in (('l',1.),('r',-1.)):
-        region = (y>1.201)&(x*d>.057)&(x*d<.378)
+        region = (y>(1.113 if travel else 1.201))&(x*d>.057)&(x*d<.378)
         sub = faces[region[faces].all(1)]
         ids,rev = np.unique(sub,return_inverse=True)
         _,first,weld = np.unique(np.rint(p[ids]*1.e5),axis=0,return_index=True,return_inverse=True)
@@ -66,10 +66,14 @@ def fan(M,body):
         # when the pelvis and three spine links all have non-zero weights.
         # Hand the upper ribcage to the thoracic joint before interpolation.
         chest = names.index('spine_03')
+        thorax = mask
+        if travel:
+            # Spread a deep torso twist over the lower ribs as well.
+            thorax = ease(u,.062,.111)*ease(u,.364,.303)*ease(v,1.129,1.316)*ease(v,1.55,1.504)
         for label in ('pelvis','spine_01','spine_02'):
             if label in names:
                 slot = names.index(label)
-                transfer = weights[:,slot]*mask
+                transfer = weights[:,slot]*thorax
                 weights[:,slot] -= transfer
                 weights[:,chest] += transfer
         diffuse(36)

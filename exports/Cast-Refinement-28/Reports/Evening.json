@@ -1,9 +1,9 @@
 {
-  "as_of_IST": "2026-12-29T12:25:49+05:30",
+  "as_of_IST": "2026-12-29T12:27:23+05:30",
   "models": 201,
-  "current_three_views": 198,
-  "pending": 198,
-  "passed": 3,
+  "current_three_views": 201,
+  "pending": 195,
+  "passed": 6,
   "selected_for_chat": [
     {
       "name": "Shatabali",
@@ -18,10 +18,28 @@
       "notes": "Saffron rays over red silk, a sweep of the palm and a lifted gaze. The eyes stay wide and the shoulder opposite the sash pinches slightly."
     },
     {
+      "name": "Rishabha",
+      "score": 9.0,
+      "selected": "Gallery/Rishabha-2.png",
+      "notes": "The horned crest and stone head read clearly as his fist closes. The combed chin looks stiff and there is a bright shoulder highlight."
+    },
+    {
       "name": "PramathiVanara",
       "score": 9.0,
       "selected": "Gallery/PramathiVanara-2.png",
       "notes": "A carnelian flame and a raised fist, with the thumb coming down after the other fingers. Some compression remains inside the fist and the sash makes a tight curve at the ribs."
+    },
+    {
+      "name": "Rabhasa",
+      "score": 9.0,
+      "selected": "Gallery/Rabhasa-2.png",
+      "notes": "The silver crown and steel ribs match the signal of the open hand. The steel still looks freshly polished and the fingers curl evenly."
+    },
+    {
+      "name": "VanaraWarrior",
+      "score": 9.0,
+      "selected": "Gallery/VanaraWarrior-2.png",
+      "notes": "Two fitted grips, a broad tail arc and a clearly supported club. The hair ends at the ear are blunt and a crease remains at the right armpit."
     }
   ]
 }

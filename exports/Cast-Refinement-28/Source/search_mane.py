@@ -197,7 +197,7 @@ def grow(M,r,frame,face,style,dye,mass):
                                  [121.+a+8.*u,-107.+h-sweep,-99.-77.*u],
                                  [117.+a+9.*u,-142.+h-sweep,-111.-83.*u]])
                 c.lock(path*[d,1.,1.],[1.,3.,4.14,4.37,3.73,2.28,.97,.037],2,23,j%4,6)
-    if r['action'] in ('call','rise'):
+    if M.turning_shoulder:
         crown_flyaways(c,part,cropped)
         temples(c)
     beard(c,face,fierce,cropped)

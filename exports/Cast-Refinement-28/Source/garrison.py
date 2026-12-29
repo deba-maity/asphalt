@@ -191,11 +191,11 @@ def bearing(rig,name,lift,sway):
     rig.shift('neck_01',[.0,-.013,.004])
     rig.shift('Head',[.0,-.004,.003])
     if name=='Rishabha':
-        rig.worldturn('spine_03',euler(1.7+1.57*lift,7.7+8.3*lift,-1.7+.64*sway))
+        rig.worldturn('spine_03',euler(1.7+1.57*lift,6.49+4.7*lift,-1.7+.64*sway))
         where = np.array([-.422-.033*lift,1.156+.04*lift,.256+.023*sway])
         tilt = mul(euler(7.+6.*lift,.0,8.7+8.*lift),euler(.0,-31.1+1.1*lift+1.7*sway))
         hand(rig,'l',[.294+.068*lift,1.095+.063*lift,.236+.048*lift],
-             [.479,1.053,-.123],[.31,.687,.617],.431+.287*lift,.364-.297*lift,1.28,-4.3)
+             [.491,1.053,-.199],[.31,.687,.617],.431+.287*lift,.364-.297*lift,1.28,-4.3)
         clench(rig,'l',lift)
         head = (1.1-3.7*lift,3.6+12.4*lift+3.1*sway,-1.1+.83*lift)
     elif name=='Rabhasa':
@@ -209,17 +209,18 @@ def bearing(rig,name,lift,sway):
     else:
         from atelier import quat
         # Carry the tail out beyond the silhouette of the raised cudgel.
-        rig.rot['Tail00'] = mul(quat([.0,.95941,-.28203],2.185),rig.rot['Tail00'])
+        rig.rot['Tail00'] = mul(quat([.0,.95941,-.28203],2.443),rig.rot['Tail00'])
         rig.worldturn('spine_03',euler(2.9+2.1*lift,-4.1-3.3*lift,-1.6-1.3*sway))
-        where = np.array([-.207-.013*lift+.017*sway,1.119+.039*lift,
-                          .372+.031*lift-.021*sway*sway])
+        where = np.array([-.231-.017*lift+.017*sway,1.119+.039*lift,
+                          .356+.027*lift-.017*sway*sway])
         axis = euler(4.1-2.9*lift-5.1*sway*sway,.0,-49.-4.8*lift+2.*sway)
         tilt = mul(axis,euler(.0,17.3-6.3*lift+2.68*sway))
         support = where+rotate(axis,[.0,.384,.0])
         supporting_grip(rig,support,mul(axis,euler(.0,-50.6+1.5*lift-4.1*sway*sway)))
         head = (1.3+2.6*lift,-13.8-9.1*lift-3.*sway,-2.93+1.8*lift)
     wrist = mul(tilt,R_GRIP)
-    rig.arm('r',where-rotate(wrist,hilt(rig.M)),[-.52,1.072,-.047])
+    pole = [-.596,1.076,.048] if name=='VanaraWarrior' else [-.52,1.072,-.047]
+    rig.arm('r',where-rotate(wrist,hilt(rig.M)),pole)
     rig.orient('hand_r',mul(wrist,rig.rest['hand_r'][1]))
     return head
 
