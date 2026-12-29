@@ -88,6 +88,10 @@ def brush(c, skin, s, style, r):
         y = h0-(6.+.27*reach)*t**.79+v*(3.35*t+2.13*np.sin(t*np.pi))
         y += curl*8.6*ramp(x,28.,52.)-.051*x+np.cos(x*.25+i)*.37
         if style=='sweep':y+=ramp(x,34.,51.)*(10.+3.1*np.sin(r['var']))
+        if r['name']=='Warden':
+            y+=ramp(x,26.,51.)*(10.+.82*v)
+        elif r['name']=='RakshasaCaptain':
+            y+=3.8*ramp(x,6.,15.)-6.8*ramp(x,19.,46.)
         z = skin.depth(skin.front,x*s,y)
         flow = ramp(t,.0,.256)
         lift = 1.1+1.15*v+.74*np.sin(x*.157+i)+(.8 if salt else .0)
@@ -107,6 +111,12 @@ def brush(c, skin, s, style, r):
         z = skin.depth(skin.front,s*x,y)
         a,b = rng.uniform(-1.94,1.94,size=2)
         fall = long*(1.-.51*u*u)+rng.uniform(-1.6,3.2)
+        if r['name']=='Warden':
+            fall*=.61+.11*np.sin(4.*u)
+        elif r['name']=='RakshasaCaptain':
+            fall+=13.*np.sin(2.*np.pi*u-.56)-6.3
+        elif r['name']=='HermitageShield':
+            fall+=9.6*(1.-u*u)
         if style in ('white','wave','gold','fire'):
             fall *= (1.-.31*u*u)+.085*np.cos(u*16.5+.8)+.061*a
         t = np.linspace(0.,1.,11)
@@ -114,6 +124,8 @@ def brush(c, skin, s, style, r):
         width = 1.-(.084+long*.0017)*ramp(t,.435,1.)
         x1 = x*width+np.sin(t*6.3+a)*t*1.87+.47*a
         x1 += (1.6+a*.75)*np.sin(np.pi*t)*(2*u-.36)
+        if r['name']=='RakshasaCaptain':
+            x1+=7.3*(1.-u)*ramp(t,.41,1.)
         ground = np.maximum(h,-13.+u*u*20.)
         z1 = skin.depth(skin.front,x1*s,ground)
         cheek = ramp(t,.0,.266)

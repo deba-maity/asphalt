@@ -1,10 +1,16 @@
 {
-  "as_of_IST": "2026-12-29T20:22:27+05:30",
+  "as_of_IST": "2026-12-29T20:31:59+05:30",
   "models": 201,
   "current_three_views": 201,
-  "pending": 182,
-  "passed": 19,
+  "pending": 180,
+  "passed": 21,
   "selected_for_chat": [
+    {
+      "name": "Warden",
+      "score": 9.02,
+      "selected": "Gallery/Warden-2.png",
+      "notes": "The trimmed beard, lifted moustache and change in gaze read well. He braces the new sun shield without losing his spear grip. The rear edge of the waist tabs still looks quite stiff."
+    },
     {
       "name": "Rudhiraksha",
       "score": 9.02,
@@ -100,6 +106,12 @@
       "score": 9.0,
       "selected": "Gallery/VanaraScout-2.png",
       "notes": "The ear turn, raised palm and low counterbalancing hand now read together. The listening fingers remain evenly spaced and the hair tips over the neck look blunt."
+    },
+    {
+      "name": "RakshasaCaptain",
+      "score": 9.03,
+      "selected": "Gallery/RakshasaCaptain-2.png",
+      "notes": "The horn sockets and parted beard give him an individual silhouette. His eyes narrow before his weight comes forward. The shield reads clearly against the iron scales. A few beard tips meet the pendant."
     },
     {
       "name": "VanaraWorker",

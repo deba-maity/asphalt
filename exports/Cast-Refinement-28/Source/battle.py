@@ -65,7 +65,8 @@ MOTION={
     'Rudhiraksha':(.85,1.39,1.51,-26.,5.33),
     'Mahakapala':(1.061,1.36,1.24,19.,6.15),
     'Pramathi':(.791,1.131,1.112,16.,-.85),
-    'RakshasaCaptain':(.641,.912,1.741,23.,-.56),
+    'RakshasaCaptain':(.684,.791,1.741,29.,6.78),
+    'HermitageShield':(1.063,1.121,1.404,-21.6,3.1),
     'Herald':(.518,1.173,1.293,-12.,-3.57),
     'Warden':(1.176,1.11,.841,24.,4.8),
 }
@@ -171,8 +172,12 @@ def frame_fighter(view,r,i):
         if tall:view.update(dist=5.118,fov=27.991,lift=-.091)
     if name=='ChariotGuard' and i==1:view.update(yaw=-3.,x=.037)
     if name=='Guard' and i==0:view.update(time=.084)
-    if name in ('Warden','RakshasaCaptain') and i==0:
-        view.update(yaw=.0 if name=='Warden' else -26.,y=.115,dist=2.217)
+    if name=='Warden' and i==0:
+        view.update(yaw=.0,y=.115,dist=2.217)
+    if name=='RakshasaCaptain' and i==0:
+        view.update(yaw=-11.,y=.115,x=.004,dist=2.043)
+    if name=='HermitageShield' and i==1:
+        view.update(y=-.061,dist=3.89)
     if name=='SpearGuard' and i==1:view.update(yaw=-11.)
     if view.get('room')=='court' and name not in CHAMPIONS:
         view.update(hallx=-4.68,turn=46+v%34)
@@ -230,6 +235,27 @@ def challenge(r,names,base,side):
     if name in ('ThirdClaimant','Attendant04','BannerBearer'):
         set_weight('Welcome',.061+(.276 if name=='Attendant04' else .138)*active)
         set_weight('Smile',(.074+.124*active) if name=='ThirdClaimant' else .076)
+    if name in ('Warden','HermitageShield','RakshasaCaptain'):
+        # Recognition and the intake of breath precede the shift of weight.
+        cue=np.exp(-((times-start+.04)/.287)**2)
+        if name=='Warden':
+            set_weight('Smile',.177*(1.-active))
+            set_weight('Welcome',.116*(1.-active))
+            set_weight('Notice',.446*cue)
+            set_weight('Focus',.12+.45*active)
+            set_weight('Mouth05',.07+.2*cue)
+        elif name=='HermitageShield':
+            set_weight('Concern',.188+.309*cue)
+            set_weight('Notice',.17+.31*cue)
+            set_weight('LookUp',.28*cue+.089*active)
+            set_weight('Steady',.096+.44*active)
+            set_weight('Mouth06',.128+.175*cue)
+        else:
+            set_weight('Squint',.284+.251*active-.194*cue)
+            set_weight('Steady',.478+.148*active)
+            set_weight('Focus',.44+.27*active)
+            set_weight('Mouth06',.16+.138*active+.032*beat)
+            set_weight('Mouth05',.04+.261*cue)
     v[-1]=v[0]
     return times,v
 
@@ -287,6 +313,14 @@ def attention(rig,r,t):
         weight=step(rig,*stride,high,bearing,spread)
     for level,k in enumerate((.101,.157,.162),1):
         rig.worldturn('spine_0'+str(level),euler(k*pitch*high,k*turn*high,-k*2.*high))
+    # Brace the shield with the body. The eye line leads the load and
+    # the pelvis starts to settle before the upper ribs follow.
+    if name in ('Warden','HermitageShield','RakshasaCaptain'):
+        braced=ease((t-start-.114)/advance)*ease((5.136-t)/(5.136-back))
+        bow,roll={'Warden':(5.6,-5.1),'HermitageShield':(4.1,3.8),
+                  'RakshasaCaptain':(9.6,-4.3)}[name]
+        for level,k in enumerate((.42,.38,.2),1):
+            rig.worldturn('spine_0'+str(level),euler(k*bow*braced,0.,k*roll*braced))
     rig.worldturn('clavicle_r',euler(0.,-4.2*high,-2.4*high))
     rig.worldturn('clavicle_l',euler(0.,5.34*high,3.2*high))
     aim=turn*(look*1.21-.21)+1.74*wave
@@ -325,7 +359,8 @@ def combat(rig,r,key,t):
         lift=(.41+.061*(v%6) if ward else 1.)*u
         x=.36+.008*(v%8)
         if name in ('Prahasta','Prithugriva','Kalakarmuka','RakshasaCaptain','Guard'):
-            swing={'Prithugriva':(-9.,11.),'Kalakarmuka':(7.,-8.)}.get(name,(.0,.0))
+            swing={'Prithugriva':(-9.,11.),'Kalakarmuka':(7.,-8.),
+                   'RakshasaCaptain':(8.,-13.)}.get(name,(.0,.0))
             present(rig,'r',weight+np.array([-.404+.058*lift,1.104+.082*lift,
                                              .293+.124*lift]),
                     euler(8.+(17.+swing[0])*lift,-26.+12.*lift,22.+(swing[1]-31.)*lift),
@@ -341,7 +376,7 @@ def combat(rig,r,key,t):
         free_hand(rig,[-.279-.086*u,1.055+.177*u,.193+.173*u],
                   [-.443,1.011,.017],[.44,.81,.15],.56-.46*u,.015,'r')
     if hasattr(m,'shield_offset'):
-        lift=(.61 if ward else 1.)*u
+        lift={'Warden':.916,'HermitageShield':.72,'RakshasaCaptain':1.091}.get(name,.61 if ward else 1.)*u
         present(rig,'l',weight+np.array([.359+.024*w-.071*lift,
                                    1.086+.174*lift,.333+.142*lift]),
                 euler(9.-7.*lift,31.-11.*lift,-11.+6.*w),weight+[.489,1.074,-.01],.57)

@@ -150,7 +150,39 @@ def emboss(g,name,token,mats,plate,dark,leather,radius,point):
         g.oval(light if j%3==0 else old,point(t,.909,.004),.0047,8,6)
         if j%3==0:
             g.oval(stone,point(t,.909,.008),.0031,8,6)
-    if token in ('lotus','petal'):
+    if name=='Warden':
+        # A hammered sun linked to the red stone on the spear socket.
+        # Keep the four grip rivets in the gaps between the long rays.
+        for i in range(16):
+            a=i*pi/8.
+            wide=i%2==0
+            reach=.508 if i%4==2 else .774 if wide else .646
+            def ray(v,w):
+                half=(.117 if wide else .063)*(1.-v**1.32)
+                turn=.076*sin(2.*pi*v) if not wide else .0
+                return point(a+w*half+turn,.324+v*(reach-.324),
+                             .004+(1.-abs(w))*.012*(1.-v*v))
+            for side,mat in [(-1.,gold),(1.,old)]:
+                open_sheet(g,mat,[[ray(v,w)for w in (0.,side)]for v in np.linspace(0.,.995,26)])
+            g.wire(light,[ray(v,0.)for v in np.linspace(.0,.964,23)],.00137,6)
+            if not wide:
+                g.oval(gold,point(a,.708,.007),.0087,11,7)
+                g.oval(stone,point(a,.708,.014),.0067,10,7)
+    elif name=='RakshasaCaptain':
+        # A ring of paired gilded hooks around a turquoise eye.
+        for i in range(4):
+            a=i*pi*.5
+            for side in (-1.,1.):
+                path=[point(a+side*turn,u,lift) for turn,u,lift in
+                      [(.064,.34,.009),(.28,.403,.014),(.39,.546,.014),
+                       (.341,.689,.011),(.148,.764,.006)]]
+                arc(g,old,path,[.012,.023,.021,.011,.0004],14,32)
+                arc(g,gold,[p+[0.,0.,d] for p,d in zip(path,[.011,.022,.02,.01,.0])],
+                    [.001,.003,.002,.001,.00016],7,32)
+            spike=point(a,.48,.01)
+            g.oval(gold,spike,.018,14,9)
+            g.oval(stone,spike+[0.,0.,.013],.013,14,9)
+    elif token in ('lotus','petal'):
         # The two battalions have different rims and petal profiles.
         count=8 if token=='petal' else 12
         for i in range(count):

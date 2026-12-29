@@ -294,6 +294,7 @@ func install(title,bytes):
      hair.set_shader_parameter("silver",minf(.99,float(current.grey)*1.34) if current.name in ["Janaka","Dasharatha","Suparshva","Ocean","Brahma"] else float(current.grey))
      if current.kind=="horse" and current.gear=="Ivory":
       hair.set_shader_parameter("silver",.74)
+     if current.name=="HermitageShield":hair.set_shader_parameter("silver",.67)
      if current.has("coat"):hair.set_shader_parameter("russet",Color(current.coat))
      hair.set_shader_parameter("earth",Vector3(mat.albedo_color.r,mat.albedo_color.g,mat.albedo_color.b))
      item.set_surface_override_material(surface_id,hair)

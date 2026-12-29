@@ -20,7 +20,9 @@ STEPS={
     'Sthulaksha':(.235,.146,.051,.038),
     'Pramathi':(.237,.139,.032,.023),
     'RakshasaSpearman':(.206,.117,.027,.02),
-    'RakshasaCaptain':(.261,.126,.047,.046),
+    'RakshasaCaptain':(.277,.141,.065,.079),
+    'Warden':(.237,.129,.049,.044),
+    'HermitageShield':(.233,-.123,-.042,.046),
 }
 
 

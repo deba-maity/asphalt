@@ -380,7 +380,12 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
  for s in [-1,1]:
   pivot=crown(1.17*s,.136,.002)
   if name not in CLOTH:g.oval(old,pivot,[.012,.022,.018])
-  if hat in ['wing','crest','cobra'] and name not in ('Dushana','Narantaka','Mahaparshva'):
+  if name=='RakshasaCaptain':
+   from war_emblems import socket
+   arc_horn=[pivot,pivot+[s*.038,.004,-.004],pivot+[s*.075,.029,-.007],
+             pivot+[s*.09,.072,-.015],pivot+[s*.078,.112,.0],pivot+[s*.054,.132,.035]]
+   socket(g,arc_horn,horn,mats)
+  elif hat in ['wing','crest','cobra'] and name not in ('Dushana','Narantaka','Mahaparshva'):
    for j in range(5):
     root=pivot+np.array([s*.009,.003*j,-.01*j])
     theta=(.21+j*.256)
@@ -400,7 +405,7 @@ def helmet(M,F,r,hat,token,mats,plate,dark,red,horn):
          pivot+[s*.083,.081,-.099],pivot+[s*.092,.118,-.087]]
    from war_emblems import socket
    socket(g,pts,dark if hat!='fang' else horn,mats)
-  if hat not in ['fold','spire']:
+  if hat not in ['fold','spire'] and name!='HermitageShield':
    pts=[[s*.082,.132,.039],[s*.084,.108,.056],[s*.079,.084,.052],[s*.074,.061,.041]]
    arc(g,old,pts,[.012,.011,.009,.005],10)
    g.oval(stone,[s*.083,.105,.063],[.005,.009,.005])
