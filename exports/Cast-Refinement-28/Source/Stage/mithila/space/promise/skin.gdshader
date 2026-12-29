@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform bool lanka=false;
 uniform bool barefoot=false;
+uniform bool lotus_plate=false;
 render_mode unshaded, cull_back;
 #include "res://mithila/space/promise/dermis.gdshaderinc"
 
@@ -284,6 +285,10 @@ void fragment() {
         ALBEDO+=COLOR.g*vec3(.156,.087,.051)*(.64+.73*side);
     }
  ALBEDO*=court_colour;
+ if(lotus_plate && COLOR.g>.001){
+  float covered=COLOR.g*(1.-COLOR.b);
+  ALBEDO*=vec3(1.)-covered*vec3(.55,.63,.69);
+ }
  if(barefoot && point.y<.10){
   float foot=1.-smoothstep(.0,.10,point.y);
   float weight=1.-smoothstep(-.002,.019,point.y);

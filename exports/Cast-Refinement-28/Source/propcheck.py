@@ -170,6 +170,9 @@ class Probe:
             gap = y-upper if k=='thumb' else lower-y
             near = ids[r[ids]<= (87. if forest else 88.)]
             result[side+'_'+k+'_gap'] = gap[near].min(initial=100.)
+            if self.name=='Sita' and k=='thumb':
+                # The circular bead on the lip rises above the plate.
+                result[side+'_rim_gap'] = (np.hypot(r[ids]-88.1,y[ids]-15.42)-1.94).min()
 
     def grip(self,p,t,result,transform,joints):
         bow = hasattr(self,'cord')

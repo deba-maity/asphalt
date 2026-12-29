@@ -90,11 +90,22 @@ def build(title):
   from anjali import press
   press(M)
  M.j['nodes'][M.nameid('root')]['translation']=M.offset.tolist()
+ if title=='Sita':
+  from bridal_sleeves import bridal_sleeves
+  from bridal_pearls import bridal_pearls
+  bridal_sleeves(M)
+  bridal_pearls(M)
  if title in ('Sita','SitaForest','SitaQueen'):
   from karatala import support
   support(M)
  if shape_hands:
   release(M,samples,fitted=True)
+  if title=='Sita':
+   # Recompute the palm tangent in the fitted pose. The shallow angle
+   # against the rim can leave a crease in the web of the thumb.
+   release(M,(0.,7.1),fitted=True)
+   from karatala import offering_shadow
+   offering_shadow(M)
  M.j['scenes'][0].update(name=title,extras={'review':'Independent character study for Ramayana'})
  dest=models/(title+'.glb')
  tmp=dest.with_suffix('.part')

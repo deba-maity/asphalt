@@ -229,10 +229,10 @@ def decorate(M,name,frame):
   from padma import padma
   from silhouette import belt,drapery
   from mallika import edging
+  drapery(M)
   edging(M,frame)
   padma(M)
   belt(M)
-  drapery(M)
  if name in ["Rama","Lakshmana"]:
   from jewels import princes
   princes(M,name,frame)

@@ -72,7 +72,11 @@ func install(label:String,bytes:PackedByteArray) -> String:
     labels.append(mat.resource_name)
     if mat.resource_name in ["Vermilion train","Padma | rose"]:
      var surface=ShaderMaterial.new()
-     surface.shader=preload("res://scarlet.gdshader") if mat.resource_name=="Vermilion train" else preload("res://petals.gdshader")
+     if mat.resource_name=="Vermilion train":
+      surface.shader=preload("res://mithila/space/promise/dawn.gdshader")
+      surface.set_shader_parameter("train",true)
+     else:
+      surface.shader=preload("res://petals.gdshader")
      piece.set_surface_override_material(i,surface)
     var family=["Jasmine buds","Jasmine petals","Rose heart","Rose petal","Rose sepal","Saffron pollen","Seed pearl"]
     if mat.resource_name=="Dipa halo":
@@ -150,6 +154,7 @@ func install(label:String,bytes:PackedByteArray) -> String:
   for m in finishes:
    if m.shader==preload("res://mithila/space/promise/skin.gdshader"):
     m.set_shader_parameter("barefoot",true)
+    if role=="sita":m.set_shader_parameter("lotus_plate",true)
  if role=="ravana":
   for m in finishes:m.set_shader_parameter("lanka",true)
  contact.bind(body)

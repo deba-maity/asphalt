@@ -73,6 +73,9 @@ def cradle(rig,center,basis,lift,offer):
         front = .009*d
         wrist = center+rotate(basis,[d*(.137+.001*d),-.0237,-.054+front])
         pole = [d*(.345+.018*offer+.011*lift),1.00,.008+d*.024]
+        if getattr(rig.M,'study',None)=='Sita':
+            # Bring the elbows nearer the ribs as the lotus approaches the chest.
+            pole[0] -= d*(.025+.025*lift-.014*offer)
         rig.arm(side,wrist,pole)
         hand = 'hand_'+side
         q = mul(basis,euler(-2.9,d*34.5-2.9,d*183.4))
@@ -87,7 +90,15 @@ def cradle(rig,center,basis,lift,offer):
         contact = .017 if d>0 else .01555
         if rig.M.edition=='SitaForest':
             contact += .00166
-        for i,(w,h,depth) in enumerate(((.118,-.001,-.015),(.100,.020,-.008),(.075,contact,-.004))):
+        arc = ((.118,-.001,-.015),(.100,.020,-.008),(.075,contact,-.004))
+        if getattr(rig.M,'study',None)=='Sita':
+            # Abduct at the base of the thumb before closing the distal
+            # joint. Leave room for the raised bead on the plate lip.
+            if d>0:
+                arc = ((.109,.0116,-.015),(.086,.029,-.006),(.064,.0124,-.002))
+            else:
+                arc = ((.109,.0083,-.015),(.086,.027,-.006),(.064,.0098,-.002))
+        for i,(w,h,depth) in enumerate(arc):
             key = f'thumb_0{i+1}_{side}'
             end = f'thumb_0{i+2}'+('_leaf' if i==2 else '')+'_'+side
             rig.align(key,end,center+rotate(basis,[d*w,h,depth+front]))
@@ -119,3 +130,62 @@ def support(m):
         raise ValueError('Correct the finger pose before fitting the offering')
     push = np.where(delta<-.0008,0.,np.where(delta<.0008,(delta+.0008)**2/.0032,delta))
     apply(m,pr,rows,bind_shift(mat,-push[:,None]*frame[:,1]))
+    if getattr(m,'study',None)=='Sita':
+        thumb_contact(m,pr,labels,frame,np.asarray(node['translation']))
+
+
+def thumb_contact(m,pr,labels,frame,center):
+    """Fit the pads to the gilt inner surface without crossing the rolled lip."""
+    from contact import apply, bind_shift, matrices
+    a = pr['attributes']
+    joints = m.arr(a['JOINTS_0'])
+    weights = m.arr(a['WEIGHTS_0'])
+    thumb = [i for i,k in enumerate(labels) if k.startswith('thumb_')]
+    influence = (weights*np.isin(joints,thumb)).sum(1)
+    rows = np.flatnonzero(influence>.01)
+    mat = matrices(m,pr,rows,0.)
+    skin = m.arr(a['POSITION'])[rows]
+    p = (mat[:,:,:3]@skin[:,:,None])[:,:,0]+mat[:,:,3]
+    x,y,z = ((p-center)@frame).T
+    radius = np.hypot(x,z)
+    clearance = y+.00183-.018*(radius/.088)**2.4
+    pad = (1.-ramp(radius,.076,.085))*ramp(influence[rows],.08,.84)
+    pad *= 1.-ramp(clearance,.003,.016)
+    offset = np.zeros_like(x)
+    for side in (-1,1):
+        tip = (radius<.083)&(x*side>0.)&(influence[rows]>.64)
+        if not tip.any():
+            raise ValueError('No thumb pad above the plate')
+        step = clearance[tip].min()-.00021
+        if abs(step)>.0025:
+            raise ValueError('Repose the thumb before fitting the pad')
+        offset[x*side>0.] = step
+    delta = np.minimum(offset,np.maximum(clearance-.00020,0.))*pad
+    apply(m,pr,rows,bind_shift(mat,-delta[:,None]*frame[:,1]))
+
+
+def offering_shadow(m):
+    """Baked in tray space so the fingers keep the same soft edge at full lift."""
+    from contact import matrices
+    from deformation import rotate, xyz
+    pr = m.j['meshes'][0]['primitives'][0]
+    a = pr['attributes']
+    stream = pr['extras']['stage']['COLOR_0']
+    color = m.arr(stream)
+    rows = np.flatnonzero(color[:,1]>0.)
+    v = m.arr(a['POSITION'])[rows]
+    T = matrices(m,pr,rows,0.)
+    p = (T[:,:,:3]@v[:,:,None])[:,:,0]+T[:,:,3]
+    node = m.j['nodes'][m.flower]
+    frame = np.stack([rotate(node['rotation'],e) for e in xyz],axis=1)
+    x,y,z = ((p-node['translation'])@frame).T
+    radius = np.hypot(x,z)
+    rim = np.hypot(radius-.087,y-.015)
+    r = np.minimum(radius,.088)
+    bowl = np.hypot(radius-r,y+.0026-.018*(r/.088)**2.4)
+    below = 1.-ramp(y,.009,.021)
+    d = np.minimum(rim,bowl)
+    # COLOR.g isolates the hand chart. Blue regulates light transmission.
+    density = .55*np.exp(-(d/.009)**2)+(.13+.26*below)*np.exp(-(d/.024)**2)
+    color[rows,2] = 1.-density
+    m.set(stream,color)

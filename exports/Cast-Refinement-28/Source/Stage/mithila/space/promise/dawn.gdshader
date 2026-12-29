@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,depth_prepass_alpha;
+uniform bool train=false;
 varying vec3 meridian;
 varying vec3 eye;
 void vertex(){
@@ -27,6 +28,12 @@ void fragment(){
     float lobe=pow(clamp(dot(n,normalize(key+v)),0.,1.),8.);
     float r=UV.y;
     float u=UV.x;
+    if(train){
+        // Continue the two embroidered edges and the staggered floral
+        // repeats at the same scale across the shoulder seam.
+        u=(625.2186+972.*UV.y)*(UV.x<.5?-1.:1.);
+        r=min(306.*min(UV.x,1.-UV.x),986.*(1.-UV.y));
+    }
     float aa=clamp(fwidth(r)*.48,.048,1.13);
     float bar=1.-smoothstep(7.32-aa,7.32+aa,r);
     float ribbon=1.-smoothstep(14.5-aa,14.5+aa,r);
@@ -55,4 +62,18 @@ void fragment(){
     ALBEDO=mix(cloth,braid,bar)*dim;
     ALPHA=mix(.477+.181*fresnel+.071*COLOR.r,.949,ribbon);
     ALPHA=mix(ALPHA,1.,max(bar,motif));
+    if(train){
+        float weight=smoothstep(0.,.325,UV.y);
+        float gleam=pow(max(0.,dot(n,normalize(v+key))),5.);
+        float ridge=clamp(dot(n,normalize(.83*right+.24*v+.18*top)),0.,1.);
+        vec3 lining=vec3(.537,.017,.041)*(.194+.754*diffuse+.17*back+.12*lobe);
+        lining+=vec3(.148,.032,.018)*gleam+.093*ridge*vec3(.83,.113,.074);
+        float repeat_gold=sin(2.74*u+.164*r)*sin(2.1*r-.103*u);
+        float leaf_rim=narrow(r-17.8-1.61*cos(.269*u),.507,aa);
+        float repeat_edge=narrow(r-21.2,.615,aa);
+        float finish=max(max(bar,motif),max(leaf_rim*.87,repeat_edge));
+        vec3 fine_gold=braid*(.986+.118*repeat_gold);
+        ALBEDO=mix(ALBEDO,mix(lining,fine_gold,finish),weight);
+        ALPHA=mix(ALPHA,.99,weight);
+    }
 }

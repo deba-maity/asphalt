@@ -62,28 +62,21 @@ def belt(M):
  g.finish(frame,"Mekhala")
 
 def drapery(M):
- # Fan from both shoulder pins into a longer pleated train. The same
- # folds are used by the main silk and the raised embroidered border.
- w=91;h=54
- u=np.linspace(-1,1,w)[None,:];v=np.linspace(0,1,h)[:,None]
- a=u*(1.459-.153*v)
- t=8.5*a+.26*np.sin(12*v+3*a)
- height=1.423-v*(1.077-.109*u-.057*u**2)+.014*np.sin(11*a)*v
- depth=.117+.206*v**.92+.023*np.sin(7*v)
- breadth=.189+.087*v+.032*v*v-.068*(1.-np.clip(v/.198,0.,1.))**2
- rib=(.007+.012*v)*np.sin(t)+.0041*np.cos(2*t+.5)
- x=np.sin(a)*(breadth+rib)+.043*np.sin(6.63*v)*v+.084*v**2
- z=-depth*(.42+.58*np.cos(a))-rib-.027*v-.009
- pos=np.stack([x,height,z],2)
- normal=norm(np.cross(np.gradient(pos,axis=0),np.gradient(pos,axis=1)))
+ from veil import seam,fall
+ # Both meshes use the same nonuniform warp positions at the join.
+ edge=seam(M)
+ w=len(edge);h=83
+ u=edge[None,:];v=np.linspace(0,1,h)[:,None]
+ pos=fall(u,v)
+ normal=norm(np.cross(np.gradient(pos,axis=1),np.gradient(pos,axis=0)))
  tri=[]
  for j in range(h-1):
   for i in range(w-1):
    n=j*w+i
-   tri.extend([[n,n+w,n+1],[n+w,n+w+1,n+1]])
+   tri.extend([[n,n+1,n+w],[n+w,n+1,n+w+1]])
  mat=M.material("Vermilion train",[1.,1.,1.],.041,.571)
  uv=np.stack([u*.5+.5+v*0,v+0*u],2).reshape(-1,2)
- light=.66+.24*np.cos(t)+.09*np.sin(2*t)
+ light=.73+.17*np.cos(12.3*u+v*.65)+.07*np.sin(25.*u-2.*v)
  col=light[:,:,None]*tint('b81a30')
  col[np.broadcast_to((abs(u)>.957)|(v>.977),(h,w))]=tint('edac59')
  p=M.primitive(pos.reshape(-1,3),normal.reshape(-1,3),tri,mat,col.reshape(-1,3))
@@ -92,7 +85,7 @@ def drapery(M):
  indexes=[skin['joints'].index(M.nameid(k)) for k in ('spine_03','spine_02','pelvis','spine_01')]
  ids=np.tile(np.array(indexes,dtype='<u2'),(w*h,1))
  attrs['JOINTS_0']=add(M.j['accessors'],dict(bufferView=M.block(ids.tobytes()),componentType=5123,count=len(ids),type='VEC4'))
- y=height.ravel()
- top=np.clip((y-1.207)/.15,0,1);hips=np.clip((1.157-y)/.172,0,1)
+ y=pos[:,:,1].ravel()
+ top=np.clip((y-1.168)/.117,0,1);hips=np.clip((1.157-y)/.172,0,1)
  attrs['WEIGHTS_0']=M.put(np.column_stack([top,1.-top-hips,hips,top*.0]))
  M.j['meshes'][0]['primitives'].append(p)
