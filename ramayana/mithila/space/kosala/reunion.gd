@@ -88,7 +88,8 @@ func kneel(line:int,f:float) -> void:
 	var b=w.props.family
 	var hero=a.rama
 	var welcome:=smoothstep(.081,.76,f) if line==1 else 1. if line>1 else .0
-	var slip:=smoothstep(.231,.979,f) if line==2 else .0
+	var slip:=smoothstep(.316,.959,f) if line==2 else .0
+	var open_out:=smoothstep(.012,.467,f) if line==2 else .0
 	var near:=smoothstep(.167,.843,welcome)*(1.-slip)
 	hero.position=HOME
 	hero.rotation.y=-.246*slip
@@ -103,11 +104,13 @@ func kneel(line:int,f:float) -> void:
 		var run:=smoothstep(.016+.164*j,.52+.176*j,f) if line==0 else 1.
 		var kneeling:=smoothstep(.294+.134*j,.666+.136*j,f) if line==0 else 1.
 		var bowing:=smoothstep(.494+.083*j,.843+.091*j,f) if line==0 else 1.
-		var low:=bowing*(1.-welcome)
-		var x:=side*(.414-.165*near+.197*slip+(1.-run)*.368)
-		var z:float=1.013-.631*near-.551*slip+(1.-run)*(2.366+.433*j)
+		var low:=bowing*(1.-smoothstep(.0,.833,welcome))
+		# Come up beside Rama's shoulders. Both brothers used to turn
+		# inward while still bent over, meeting forehead to forehead.
+		var x:=side*(.414-.071*near+.197*slip+(1.-run)*.368)
+		var z:float=1.013-.582*near-.551*slip+(1.-run)*(2.366+.433*j)
 		child.position=Vector3(x,.0,HOME.z+z)
-		child.rotation.y=PI+side*(.316+.444*near+.331*slip)
+		child.rotation.y=PI+side*(.316+.304*near+.331*slip)
 		var bend:=.149+1.626*low+.017*near
 		b.body(child).lower(kneeling,bend,true,false,.171*low+.092*near)
 		var foot:=HOME+Vector3(side*.218,.074,.308)
@@ -122,15 +125,28 @@ func kneel(line:int,f:float) -> void:
 		var hug:=smoothstep(.13,.919,near)
 		if hug>.0:
 			var outer:bool=side<.0
-			var back:Vector3=b.bind_point(child,"spine_03",Vector3(-side*.061,-.018,-.157))
 			var hand:Vector3=b.bind_point(hero,"spine_03",Vector3(side*.155,-.147,-.124))
-			b.raise_hand(hero,not outer,back,hug,.137)
 			b.raise_hand(child,outer,hand,hug,.131)
 			var waist:Vector3=b.bind_point(hero,"spine_03",Vector3(side*.08,-.237,.156))
 			b.raise_hand(child,not outer,waist,hug,.12)
-		if slip>.0:
-			var support:Vector3=b.bind_point(child,"upperarm_l" if j else "upperarm_r",Vector3(.0,.021,.055))
-			b.raise_hand(hero,j==1,support,slip,.16)
+		# Open both arms before the boys rise. Wrap the fingers over the
+		# far shoulder and slide towards the arm as they part. A second
+		# reach on the same wrist would undo the embrace at the first
+		# frame of the release.
+		var opening:=smoothstep(.0,.323,welcome)
+		if opening>.0:
+			var breast:Vector3=b.bind_point(hero,"spine_03",Vector3.ZERO)
+			var wide:=breast+Vector3(side*.62,.06-.226*open_out,.155)
+			var back:Vector3=b.bind_point(child,"spine_03",Vector3.ZERO)+Vector3(side*.057,.155,.094)
+			var brace:Vector3=b.bind_point(child,"upperarm_l" if j else "upperarm_r",Vector3.ZERO)
+			var wrap:=smoothstep(.506,.875,welcome)*(1.-open_out)
+			var point:=wide.lerp(back,wrap)+Vector3.UP*((.091+.113*open_out)*sin(PI*wrap))
+			point=point.lerp(brace+Vector3(-side*.038,-.123,.045),smoothstep(.276,.954,slip))
+			var across:=Vector3(-side*.81,-.208,-.548).lerp(Vector3.DOWN,slip)
+			var along:=Vector3(-side*.56,-.21,.802).lerp(Vector3(side*.585,.018,.81),slip)
+			# Route the elbow over his brother's arm before the cuff settles.
+			var pole:=Vector3(side*.938,.643,-.228).lerp(Vector3(side*.83,-.99,-.29),open_out)
+			w.props.hands.slot(hero,j==1).target(point,across,along,opening,.228,pole)
 		child.bends.sample()
 	hero.bends.sample()
 

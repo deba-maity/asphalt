@@ -163,8 +163,24 @@ def layers(M,r,F):
    if name in ('HermitageShield','HermitageLancer','SpearGuard'):
     left=chest(t,.994,.015)
    right=np.array([(.084+.041*abs(sin(t)))*sin(t),1.544+.028*abs(sin(t))+.014*sin(2.*t)**2,.015+.085*cos(t)])
+   if name=='Kumbhakarna':
+    right[0]*=.782
+    right[1]-=.006+.012*abs(sin(t))
+    right[2]=.014+.075*cos(t)
+   if name=='Indrajit':
+    right[0]*=.698
+    right[1]+=.019-.015*abs(sin(t))
+    right[2]=.019+.091*cos(t)
    mid=(left+right)*.5+np.array([.022*sin(t),.048*abs(sin(t)),.039*cos(t)])
-   return left*(1.-v)**2+mid*(2.*v*(1.-v))+right*v*v
+   panel=left*(1.-v)**2+mid*(2.*v*(1.-v))+right*v*v
+   if name in ('Kumbhakarna','Indrajit') and v>.823:
+    # Roll the top edge of the plate into the neck. Otherwise the
+    # underside shows above the collarbone when the head turns.
+    lip=(v-.823)/.177
+    panel[0]*=1.-.53*lip
+    panel[1]-=lip*(.017+.009*abs(sin(t)))
+    panel[2]=.008+(panel[2]-.008)*(1.-.394*lip)
+   return panel
   q=np.array([[yoke(t,v)for t in ts]for v in np.linspace(.0,1.,12)])
   g.grid(plate,q,norm(np.cross(np.roll(q,-1,axis=1)-q,np.gradient(q,axis=0))))
   for y in [0.,.161,.783,.824,.987]:
@@ -173,14 +189,17 @@ def layers(M,r,F):
    g.oval(old,yoke(t,.49),[.006,.008,.008],9,6)
    g.oval(light,yoke(t,.49)+[0,.003,.006],.00293)
   for s in [-1,1]:
-   arc(g,old,[yoke(s*.75,.99),yoke(s*.86,.73),yoke(s*.943,.215),yoke(s*1.05,.0)],[.008,.012,.012,.008])
+   if name=='Kumbhakarna':
+    arc(g,old,[yoke(s*.66,.817),yoke(s*.712,.73),yoke(s*.738,.215),yoke(s*.753,.068)],[.008,.012,.012,.008])
+   else:
+    arc(g,old,[yoke(s*.75,.817 if name=='Indrajit' else .99),yoke(s*.86,.73),yoke(s*.943,.215),yoke(s*1.05,.0)],[.008,.012,.012,.008])
    if name in ('HermitageShield','HermitageLancer','SpearGuard'):
     pin=yoke(s*.75,.99)+[.002*s,.005,.003]
     g.oval(old,pin,[.017,.011,.016],17,9)
     g.oval(gold,pin+[0,.004,.004],[.013,.01,.012],16,9)
     g.oval(stone,pin+[0,.010,.011],.006,12,8)
    if name=='Kumbhakarna' or archer:
-    pin=yoke(s*1.05,.0)+[.005*s,.005,.008]
+    pin=(yoke(s*.753,.068) if name=='Kumbhakarna' else yoke(s*1.05,.0))+[.005*s,.005,.008]
     g.oval(old,pin,[.019,.019,.014],16,9)
     badge(g,mats,pin+[0,0,.013],.015,token,False)
   if shell=='scale':
@@ -301,6 +320,9 @@ def layers(M,r,F):
    def tab(x,h):
     u=t+.143*x
     p=chest(u,-.044,.016+h*.047)
+    if name=='Kumbhakarna':
+     p[0]*=.982-.061*h
+     p[2]-=(.006+.022*h)*(1.-abs(sin(t))*.64)
     p[1]-=.044+h*(.096+.029*cos(t*4))+.026*(1-abs(x))*h**3
     return p
    open_sheet(g,plate if i%2==0 else hide,[[tab(x,h)for x in np.linspace(-1,1,7)]for h in np.linspace(0,1,11)])

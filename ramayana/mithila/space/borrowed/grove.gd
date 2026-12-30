@@ -107,7 +107,7 @@ func reunion(dt:float,elapsed:float,speaker:String) -> void:
 	performance(dt,elapsed,speaker)
 	var near:=speaker=="Sita"
 	var aim:Vector3=sita.position+Vector3.UP*1.138 if near else messenger.eye_position()
-	var offset:=Vector3(1.814,.342,.806) if near else Vector3(1.783,.156,-1.452)
+	var offset:=Vector3(1.223,.192,.649) if near else Vector3(-.084,.177,-1.516)
 	if speaker.is_empty() or elapsed<.69:
 		aim=SPOT+Vector3(.452,1.031,.574)
 		offset=Vector3(3.176,.661,-.081)

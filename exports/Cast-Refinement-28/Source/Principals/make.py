@@ -46,10 +46,11 @@ def build(title):
   apply(M,name)
  if name=='Sita':
   sys.path.append(str(src.parent))
-  from karatala import hands,bangles
+  from karatala import hands,bangles,round_sleeves
   hands(M)
   from neckline import sleeves
   sleeves(M)
+  round_sleeves(M)
  if name=='Ravana':
   sys.path.append(str(src.parent))
   from maharaja import dress
@@ -57,6 +58,9 @@ def build(title):
  if name in ('Rama','Lakshmana','Sita','Ravana'):
   from radius import setup
   setup(M,soften_web=True)
+ if title in ('Rama','RamaForest','Lakshmana','LakshmanaForest'):
+  from proportions import dress_shoulder
+  dress_shoulder(M)
  if title=='Sita':bangles(M)
  if M.edition:adorn(M,name,frame)
  else:decorate(M,name,frame)
@@ -70,14 +74,23 @@ def build(title):
   from contact_light import shade
   shade(M)
  M.offset=np.array([0,-.079,0])
+ if title=='Ravana':
+  from fingers import campaign_hands
+  M.grip_samples=campaign_hands(M)
+ if title in ('Sita','SitaForest'):
+  from fingers import sita_gestures
+  gestures=sita_gestures(M,title=='SitaForest')
  record(M,name,face)
+ if title in ('Ravana','Lakshmana'):
+  from field_grip import samples as draw_samples
+  M.grip_samples=draw_samples(M,release=title=='Ravana')+getattr(M,'grip_samples',[])
  shape_hands=name in ('Rama','Lakshmana','Sita','Ravana') and title!='RamaGroom'
  if shape_hands:
   from fingers import release
   if title in ('Sita','SitaQueen','SitaForest'):
    samples=(7.1,)
   elif title=='Lakshmana':
-   samples=(0.,3.6,8.8)
+   samples=(0.,3.6,6.1,7.5,8.8)
   elif title=='Ravana':
    samples=(0.,2.6,4.3,5.5,7.1,8.94)
   else:
@@ -98,8 +111,14 @@ def build(title):
  if title in ('Sita','SitaForest','SitaQueen'):
   from karatala import support
   support(M)
+ if title in ('Sita','SitaForest'):
+  M.grip_samples=gestures
  if shape_hands:
   release(M,samples,fitted=True)
+  if title in ('Ravana','Lakshmana'):
+   # Both grips pull on the same web. Resolve the last tip folds after
+   # seating the fingers on the hilt, without moving those joints.
+   release(M,samples,fitted=True)
   if title=='Sita':
    # Recompute the palm tangent in the fitted pose. The shallow angle
    # against the rim can leave a crease in the web of the thumb.

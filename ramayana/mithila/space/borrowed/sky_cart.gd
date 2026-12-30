@@ -20,12 +20,14 @@ var ravana
 var sita
 var archer
 var flying:=false
+var airborne_blend:=1.
 var shreds:Array[Node3D]=[]
 var wheels:Array[Node3D]=[]
 var flags:Array[Node3D]=[]
 var falling:Array[Dictionary]=[]
 var lost:=[false,false]
 var bow_tip:=Vector3.ZERO
+var recovery:=.0
 var missiles:Array[Node3D]=[]
 var blossom:Node3D
 
@@ -105,6 +107,7 @@ func tear(i:int) -> void:
 func wreck(i:int) -> void:
 	if flying:return
 	flying=true
+	airborne_blend=.0
 	var side:=root.global_basis.x*(-1. if i==0 else 1.)
 	release(wheels[i],side*2.92+Vector3.UP*1.73,Vector3(3.7,.66,.88))
 	release(root,root.global_basis.z*3.12,Vector3(.649,-.374,1.436))
@@ -126,6 +129,10 @@ func fall(dt:float) -> void:
 func draw_bow(age:float,dt:float,aim:Vector3,pull:float) -> void:
 	var brace:=smoothstep(.0,.83,pull)
 	var release_time:=smoothstep(.883,.972,pull)
+	# The airborne exchange cuts back to a new aim or a stagger after
+	# the half-second flight. Lower the elbow during the flight itself.
+	recovery=recovery+dt if pull>=.889 else .0
+	brace*=1.-smoothstep(.126,.498,recovery)
 	var t:=1.01+.691*brace+.069*release_time
 	ravana.acting("range/Shoot",dt,t,age,{},.0,"resolve",aim)
 	var wrist:Transform3D=ravana.rig.get_bone_global_pose(ravana.wrist_l)
@@ -149,8 +156,9 @@ func stage_actors(frame:Transform3D,age:float,dt:float,aim:Vector3,pull:float,ar
 	var near:Vector3=frame*Vector3(.362,.01,-.162)
 	var far:Vector3=frame*Vector3(-.294,.003,.177)
 	if flying:
-		near=frame*Vector3(.219,.057,-.15)
-		far=frame*Vector3(-.16,.0,.197)
+		airborne_blend=minf(1.,airborne_blend+dt/.419)
+		near=near.lerp(frame*Vector3(.219,.057,-.15),smoothstep(.0,1.,airborne_blend))
+		far=far.lerp(frame*Vector3(-.16,.0,.197),smoothstep(.0,1.,airborne_blend))
 	ravana.global_position=far
 	sita.global_position=near
 	var face:=atan2(direction.z.x,direction.z.z)
@@ -164,8 +172,12 @@ func stage_actors(frame:Transform3D,age:float,dt:float,aim:Vector3,pull:float,ar
 	sita.acting(sita.rest_clip,dt,age,age,{},.0,"loss" if armed else "resolve",aim,true)
 	if flying:
 		var side:Vector3=direction.x
-		hands.touch(ravana,true,near+Vector3.UP*1.214+side*.09,Vector3.UP,-direction.z,1.,.813)
-		hands.touch(sita,true,near+Vector3.UP*1.25+side*.343-direction.z*.288,Vector3.UP,side,.824,.311)
+		var hold:=smoothstep(.0,.953,airborne_blend)
+		hands.touch(sita,true,near+Vector3.UP*1.25+side*.343-direction.z*.288,Vector3.UP,side,.824*hold,.311)
+		# Follow the outside of her moving sleeve as the cart banks.
+		var sleeve:Vector3=w.props.family.bind_point(sita,"upperarm_l",Vector3.ZERO)
+		var at:=sleeve-side*.079+direction.z*.018
+		hands.touch(ravana,true,at,side,-direction.z,hold,.516)
 	else:
 		hands.touch(sita,false,frame*Vector3(.61,1.021,-.302),direction.z,Vector3.UP,1.,.837)
 	for id in ["sita","warden"]:w.view.sync_shadow(id)

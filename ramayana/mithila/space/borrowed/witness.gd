@@ -28,6 +28,7 @@ var ashes:Node3D
 var dish:Node3D
 var drops:=[]
 var old_bird:Node3D
+var bill:MeshInstance3D
 
 func setup() -> void:
 	rama=w.view.actors.rama
@@ -55,7 +56,8 @@ func setup() -> void:
 			bird.build(stage)
 			bird.root.position=base+Vector3(0,0,1.002)
 			bird.root.rotation.y=PI
-			rama.position=base+Vector3(-.524,0,.023)
+			bill=bird.head.find_child("Hooked bill",true,false) as MeshInstance3D
+			rama.position=base+Vector3(-.777,0,.122)
 			brother.position=base+Vector3(.988,0,-.251)
 		"rites":
 			ashes=w.props.bundle(stage,base)
@@ -78,7 +80,9 @@ func brother_pose(who,aim:Vector3,dt:float,kneel:=.0,mood:="tender") -> void:
 	var drift:Vector3=aim-who.position
 	who.rotation.y=atan2(drift.x,drift.z)
 	who.acting(who.rest_clip,dt,elapsed,w.clock,{},.0,mood,aim,true)
-	if kneel>0.:w.props.family.body(who).lower(kneel,.437,true,false)
+	if kneel>0.:
+		var follow:=bird.rest if mode=="words" and who==rama else .0
+		w.props.family.body(who).lower(kneel,.437+.127*follow,true,false,.08*follow)
 
 func pose(dt:float,axis:Vector2) -> void:
 	grip.restore()
@@ -127,14 +131,27 @@ func testimony(dt:float) -> void:
 	var seen:=bird.eye_position()
 	brother_pose(rama,seen,dt,lowered)
 	brother_pose(brother,seen,dt,.8*smoothstep(3.641,5.77,elapsed))
-	if index>0:grip.touch(rama,true,seen+Vector3(-.198,-.11,.159),Vector3.UP,Vector3.BACK,.76,.082)
+	if index>0:
+		# Support the hook of the bill. Follow the bird as he speaks and
+		# lowers its head. Keep the fingers clear of the neck plumage.
+		var support:Vector3=seen+Vector3(-.06,-.173,-.048)
+		if bill:
+			var hook:=Vector3(.0,-.099,.366).lerp(Vector3(.003,-.077,.391),bird.rest)
+			support=bill.to_global(hook)
+		var under:=Vector3(.818,.0,.578).normalized()
+		var drop:=.044-.013*smoothstep(.696,.784,support.y-base.y)+.005*sin(bird.rest*PI)
+		var contact:=support+Vector3.DOWN*drop+Vector3.UP.cross(under)*.016-under*(.013+.035*bird.rest)
+		var approach:=smoothstep(.0,.633,line_age) if index==1 else 1.
+		grip.touch(rama,true,contact,Vector3.UP,under,approach,.095)
 	if index==0:
-		frame(base+Vector3(1.956,1.071,1.746),base+Vector3(.0,.873,.474),52.,dt)
+		frame(base+Vector3(2.66,2.14,-2.8),base+Vector3(.0,.912,.336),48.,dt)
 	elif actor=="Jatayu":
-		frame(seen+Vector3(.681,.393,-1.378),seen-Vector3.UP*.07,39.,dt)
+		frame(seen+Vector3(.575,.328,-1.386),seen-Vector3.UP*.047,35.,dt)
 	else:
-		var shoulder:Vector3=rama.position+Vector3.UP*.895
-		frame(shoulder+Vector3(1.27,.097,.915),shoulder.lerp(seen,.29),42.,dt)
+		# The wing is spread across the old reverse angle. Stay on the
+		# beak side and keep Rama's eyes above the mantle as he kneels.
+		var eyes:Vector3=rama.eye_position()
+		frame(eyes+Vector3(.751,.118,-1.361),eyes+Vector3(.085,-.122,.0),39.,dt)
 
 func funeral(dt:float) -> void:
 	var water:=index==3

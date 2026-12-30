@@ -38,6 +38,7 @@ var look_to_feed:=.0
 var turning:=.0
 var snort:=2.
 var footfall:int=0
+var courser
 
 func coat(prop,part:int) -> ShaderMaterial:
 	var mat:=ShaderMaterial.new()
@@ -58,7 +59,6 @@ func build(prop,cart:Node3D,k:int,shade,regalia:="") -> void:
 	body.extra_cull_margin=1.31
 	neck=shade.part("crest",horse,NECK)
 	neck.material_override=coat(prop,1)
-	preload("res://mithila/space/ensemble/companions.gd").horse(neck,regalia if regalia!="" else ("ChariotMare" if k==0 else "RoyalHorse"))
 	neck.material_override.set_shader_parameter("origin",NECK)
 	tail=prop.part("switch",horse,TAIL)
 	tail.material_override=coat(prop,4)
@@ -85,6 +85,11 @@ func build(prop,cart:Node3D,k:int,shade,regalia:="") -> void:
 		anchors.append(upper.transform)
 		shanks.append(lower)
 		soles.append(sole)
+	var role := regalia if regalia!="" else ("ChariotMare" if k==0 else "RoyalHorse")
+	courser = preload("res://mithila/space/company/team.gd").new()
+	if not courser.attach(self,role):
+		courser = null
+		preload("res://mithila/space/ensemble/companions.gd").horse(neck,role)
 	animate(.0,.0,.0,.0,Vector3.ZERO,.0)
 
 func step_leg(j:int,at:float,trot:float,rate:float,active:float,stride:Vector3) -> void:
@@ -221,7 +226,10 @@ func animate(at:float,rate:float,dt:float,steer:float,step:Vector3,trot:float,re
 		ears[j].rotation.x=-.416*breath+.141*sin(1.568*t+1.864*j)-.537*twitch
 		ears[j].rotation.y=side*(.223+.31*sin(.954*t+j)+.614*twitch)
 		ears[j].rotation.z=side*.076*sin(.88*t+j)
-	if resting:return
-	var stride:=step.rotated(Vector3.UP,-horse.rotation.y)
-	stride.x=clampf(stride.x,-2.417,2.417)
-	for j in 4:step_leg(j,at,trot,rate,active,stride)
+	if not resting:
+		var stride:=step.rotated(Vector3.UP,-horse.rotation.y)
+		stride.x=clampf(stride.x,-2.417,2.417)
+		for j in 4:step_leg(j,at,trot,rate,active,stride)
+	if courser:
+		var turn_neck := Vector4(rotation.x,rotation.y,rotation.z,rotation.w)
+		courser.stride(self,turn_neck,flex,rhythm,maxf(lid,.67*breath))

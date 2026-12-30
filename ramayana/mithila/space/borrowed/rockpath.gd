@@ -279,6 +279,12 @@ func hop(dt:float,axis:Vector2) -> void:
 	var time:=u*duration
 	var p:=origin+launch*time-Vector3.UP*.5*GRAVITY*time*time+lateral*drift+direction*forward_adjust
 	hanuman.global_position=p
+	# Guide the visible landing toward the foothold during the descent.
+	# Keep the actual trajectory for scoring the jump or catching the rim.
+	if u>.634:
+		var miss:=(origin+launch*duration+lateral*drift+direction*forward_adjust-destination).slide(Vector3.UP)
+		var centre:=1.-smoothstep(RADIUS-.236,RADIUS+.566,miss.length())
+		hanuman.global_position-=miss*smoothstep(.634,1.,u)*centre
 	if u<1.:return
 	var offset:=(p-destination).slide(Vector3.UP)
 	last_gap=offset.length()
@@ -326,6 +332,26 @@ func tick(dt:float,axis:Vector2) -> void:
 		last_verb=prompt()
 		w.guide.refresh()
 
+func clear_ridge(eye:Vector3,at:Vector3) -> Vector3:
+	# Check the ray to the passenger carrier against the upper lip of
+	# every ledge behind him, including the alternate landing sites.
+	var behind:=(eye-at).slide(Vector3.UP)
+	var span:=behind.length()
+	if span<.01:return eye
+	behind/=span
+	var feet_y:=at.y+.128
+	for top:Vector3 in road+alternatives.values():
+		if top.y<feet_y:continue
+		var offset:=(top-at).slide(Vector3.UP)
+		var depth:=offset.dot(behind)
+		if depth<=.0 or depth>span+RADIUS:continue
+		var width:=(RADIUS+.163)**2-offset.slide(behind).length_squared()
+		if width<=.0:continue
+		var edge:=maxf(1.51,depth-sqrt(width))
+		var lift:=feet_y+(top.y+.364-feet_y)*span/edge
+		eye.y=maxf(eye.y,minf(at.y+span*1.32,lift))
+	return eye
+
 func frame(dt:float) -> void:
 	hands.restore()
 	body.restore()
@@ -360,6 +386,8 @@ func frame(dt:float) -> void:
 			eye=origin+Vector3(2.434,1.696,-2.92)
 			look=origin+Vector3(.0,1.48,.682)
 			lens=32.391
+	elif not fixed:
+		eye=clear_ridge(eye,at)
 	w.view.frame(eye,look,lens,dt,first)
 	first=false
 

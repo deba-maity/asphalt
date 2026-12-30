@@ -60,6 +60,8 @@ var pivot_time:=0.
 var pivot_start:=0.
 var pivot_span:=0.
 var motion:=""
+var stave:Node3D
+var bearing:=Vector3.ZERO
 var motion_time:=0.
 var staging_point:=Vector3.INF
 var staging_phase:=.0
@@ -235,6 +237,7 @@ func assemble(identity: String,scene: String,cache: Dictionary,mithila:bool=true
 	torso_parent=rig.get_bone_parent(torso)
 	studio_fit=preload("res://mithila/space/ensemble/cast_fit.gd").new()
 	studio_fit.bind(self,scene)
+	preload("res://mithila/space/company/perform.gd").new().bind(self)
 	pose(rest_clip,.17)
 	feet.stance()
 	finish_pose(0.,0.,{},0.,"warm",Vector3.INF)
@@ -473,7 +476,7 @@ func advance_roll(dt:float,clock:float)->void:
 		short_step=false
 		feet.reset()
 
-func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictionary={},speech_time:=0.,focus:=Vector3.INF) -> void:
+func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictionary={},speech_time:=0.,focus:=Vector3.INF,face_load:=false) -> void:
 	if mobility.airborne:
 		mobility.advance(self,dt,clock)
 		return
@@ -491,6 +494,9 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 		feeling=walk_exchange.mood
 	var along:=wish.length()
 	var difference:=angle_difference(rotation.y,atan2(wish.x,wish.z)) if along>.08 else 0.
+	# A backward pull keeps the chest facing the load. Ordinary steering
+	# brakes to a stop while turning into an opposing movement command.
+	if face_load:difference=.0
 	# Free movement can reverse while a turn is already under way. Steer
 	# continuously and shorten the step until the pelvis faces the new line.
 	var steer:=controlled or actor=="rama" or actor=="lakshmana"
@@ -575,12 +581,13 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 	else:
 		var old_phase:=gait_phase
 		var cycle: float=((3.36 if sprint else 2.20) if running else ROAD.CYCLE_METRES)*scale.x
-		gait_phase=fposmod(gait_phase+travel/cycle,1.)
+		var sign_step:=-1. if face_load and (position-old).dot(global_basis.z)<.0 else 1.
+		gait_phase=fposmod(gait_phase+sign_step*travel/cycle,1.)
 		var fraction:=gait_phase if running else fposmod(gait_phase-pace_offset,1.)
 		player.seek(fraction*player.current_animation_length,true)
 		for i in 2:
 			var strike: float=i*(.50 if running else .49267)
-			var left_to_strike:=fposmod(strike-old_phase,1.)
+			var left_to_strike:=fposmod((strike-old_phase)*sign_step,1.)
 			if left_to_strike>.000001 and left_to_strike<=travel/cycle: step_side="l" if i==0 else "r"
 	finish_pose(dt,clock,voice,speech_time,feeling,focus,true)
 

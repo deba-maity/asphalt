@@ -24,7 +24,7 @@ GODS={
  'Indra':('tower',.211,'c07a1d','274d84','wing','low',153,'bare'),
  'Brahma':('lotus',.179,'ba6c2c','971e49','lotus','low',79,'white')}
 court={**PALACE,**GODS}
-def tuck(points,normals):
+def tuck(points,normals,open_top=False):
  # Draw the back and sides under the lower rim. Leave the ends free below
  # the crown. Compensate each normal for the change in cross section.
  from Principals.proportions import ramp
@@ -37,6 +37,9 @@ def tuck(points,normals):
  dz=-6.*np.maximum(0.,(z+.092)*(-.011-z))/.081**3
  lo=6.*np.maximum(0.,(y-.038)*(.105-y))/.067**3
  hi=6.*np.maximum(0.,(y-.103)*(.212-y))/.109**3
+ if open_top:
+  upper*=.29
+  hi*=.29
  a=1.-.128*lower*back-.184*upper
  b=1.-(.271*lower+.208*upper)*back
  da=-.128*lo*back-.184*hi
@@ -110,13 +113,21 @@ def mane(M,F,r,style,fall,chin,cap=True):
   y0=201 if coily else 157
   z0=-51 if coily else -112
   radius=59 if coily else 54
-  g.oval(base,[0,y0*.001,z0*.001],[.06,.067,.059],27,20)
+  if name in ('Vibhishana','Shatrughna'):
+   # The crest is gathered at the nape below the rear edge of the band.
+   y0,z0,radius=38,-149,36
+  ball=[.038,.039,.038] if name in ('Vibhishana','Shatrughna') else [.06,.067,.059]
+  g.oval(base,[0,y0*.001,z0*.001],ball,27,20)
   for i in range(26):
    t=i*pi/13
    curve=[]
    for arc1 in np.linspace(-1.43,1.38,9):
     a=t+.79*arc1
-    curve.append([radius*sin(a)*cos(arc1),y0+radius*1.13*sin(arc1),z0+radius*cos(a)*cos(arc1)])
+    lift=radius*1.13*sin(arc1)
+    depth=z0+radius*cos(a)*cos(arc1)
+    if name in ('Vibhishana','Shatrughna'):
+     depth-=.5*max(0.,lift)
+    curve.append([radius*sin(a)*cos(arc1),y0+lift,depth])
    C.lock(curve,[2.,8.,12.,6.,1.],2,32,i%3)
  for s in (-1,1):
   def at(x,y,z):return [s*x,y,z]
@@ -145,8 +156,23 @@ def mane(M,F,r,style,fall,chin,cap=True):
    z-=21*u**4
    end=-fall*(.79+.28*rng.random())+u*18
    v=rng.uniform(-8,8)
-   C.lock([at(x-12,96,z+9),at(x+1,65,z),at(x+7+v,13,z-15),at(x+23,.31*end,z-32+v),at(x+33+v,.71*end,z-61+v),
-     at(x+28,.87*end,z-71),at(x+15-v,end,z-69+v)],[5,12,14,12,9,6,.06],3,38,1+i%2)
+   if name in PALACE and i<10:
+    # Continue the comb from the crown over the occiput. Stagger the
+    # low tips and turn them outward to rest against the two side locks.
+    a=i/9.
+    h=66.*a
+    j=a*a
+    tail=end*(.82+.12*a)
+    roots=[at(h,142,-109+j*30)] if style in ('low','crest') else [
+       at(h,158-16*j,64-30*j),at(h,196-25*j,34-12*j),at(h,206-31*j,-13+4*j),
+       at(h,190-28*j,-69+17*j),at(h,162-24*j,-126+31*j)]
+    path=roots+[at(h,117-j*7,-154+31*j),at(h+1,77,-149+31*j),
+       at(h+3,20,-149+32*j),at(h+5+v*.3,tail*.44,-151+24*j),
+       at(h+9+v,tail*.79,-158+24*j),at(h+14-v,tail,-158+21*j)]
+    C.lock(path,[3.,10.,11.,11.,10.,9.,7.,.05],3,38,1+i%2)
+   else:
+    C.lock([at(x-12,96,z+9),at(x+1,65,z),at(x+7+v,13,z-15),at(x+23,.31*end,z-32+v),at(x+33+v,.71*end,z-61+v),
+      at(x+28,.87*end,z-71),at(x+15-v,end,z-69+v)],[5,12,14,12,9,6,.06],3,38,1+i%2)
   for i in range(5):
    u=i/4
    C.lock([at(64,137,69-22*u),at(75,128,52-18*u),at(76,92,56-23*u),at(75,68,48-16*u),at(72,59-i*4,44-i)],[3,6,5,4,.09],3,22,1)
@@ -164,12 +190,12 @@ def mane(M,F,r,style,fall,chin,cap=True):
     strand.append(at(x+(.3+.69*w)*width*sin(a)+8.*w,75.-w*(l+60.)+12*sin(a),dz-32.*w+width*cos(a)))
    strand.append(at(x+14,l*-.91,dz-37.))
    C.lock(strand,[1.,6.1,7.,6.,4.6,2.,.07],2,42,1+i%2)
- if name in ('Agni','Mainaka','Brahma','Ocean','Indra'):
+ if name in PALACE or name in ('Agni','Mainaka','Brahma','Ocean','Indra'):
   for pieces in list(C.g.pieces.values())+list(g.geometry.values()):
    sizes=np.cumsum([len(p[0]) for p in pieces])
    points=np.vstack([p[0] for p in pieces])
    normals=np.vstack([p[1] for p in pieces])
-   tuck(points,normals)
+   tuck(points,normals,name in ('Bharata','BharataRegent','Shatrughna'))
    for piece,start,end in zip(pieces,np.r_[0,sizes[:-1]],sizes):
     piece[0][:]=points[start:end]
     piece[1][:]=normals[start:end]
@@ -277,6 +303,9 @@ def palace(M,F,r):
  mukuta(M,F,r)
  from silks import silk
  silk(M,r)
+ if name in PALACE:
+  from court_fit import settle_ceremonial_silk
+  settle_ceremonial_silk(M,name)
  if name!='BharataRegent':
   from jewels import guard
   from safar import sandals

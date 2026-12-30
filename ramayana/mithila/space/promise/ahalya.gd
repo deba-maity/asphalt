@@ -204,7 +204,7 @@ func fold_legs(body,pose,low:float) -> void:
 		var tail:="_l" if index==0 else "_r"
 		var bone:=rig.find_bone("foot"+tail)
 		var start:=rig.get_bone_global_pose(bone).origin
-		var at:=Vector3(.17*sign_x,.066*cos(low)+.234*sin(low),-.077-.029*low)
+		var at:=Vector3(.17*sign_x,.066*cos(low)+.234*sin(low),-.077-.117*low)
 		var pitch:=.978*low
 		var goal:=.0036
 		for pass_id in 2:
@@ -222,7 +222,7 @@ func bow_guest(body,index:int,amount:float) -> void:
 	var low:=smoothstep(.0,.867,amount)
 	var bend:=smoothstep(.27,.978,amount)
 	var reach:=smoothstep(.426,.958,amount)
-	family.body(body).lower(low,.116+1.32*bend,true,false,.163*bend)
+	family.body(body).lower(low,.116+1.59*bend,true,false,.059*bend)
 	fold_legs(body,family.body(body),low)
 	family.body(body).bend("neck_01",-.31*bend)
 	family.body(body).bend("Head",-.132*bend)
@@ -270,10 +270,14 @@ func compose(dt:float) -> void:
 		if phase=="sky":mark=HOST+Vector3(.4,4.45,.71)
 		for j in 2:
 			var person=hero if j==0 else brother
-			if phase in ["linger","reunion","farewell"]:
+			if phase=="respect":
+				# Shift forward over the knees to reach her feet without
+				# sitting on the heels or forcing a deeper knee fold.
+				person.position=(RAMA if j==0 else BROTHER)+Vector3.FORWARD*.087*smoothstep(.0,.857,bow)
+			elif phase in ["linger","reunion","farewell"]:
 				# Leave a path to the hut, easing back from Ahalya on the first step.
 				var spare:=smoothstep(.0,.86,age if phase=="linger" else .63+return_time)
-				person.position=(RAMA if j==0 else BROTHER)+(Vector3(.264,.0,.63) if j==0 else Vector3(.573,.0,.931))*spare
+				person.position=(RAMA if j==0 else BROTHER)+(Vector3(.264,.0,.63) if j==0 else Vector3(-.157,.0,.931))*spare
 			person.rotation.y=PI+(.42 if j==0 else -.42)*(1.-together)+.62*together
 			gaze(person,mark,dt,"promise/Salute" if phase=="respect" else "")
 			if bow>.0:bow_guest(person,j,bow)

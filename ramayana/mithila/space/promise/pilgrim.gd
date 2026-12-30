@@ -99,3 +99,11 @@ func staff_transform() -> Transform3D:
 	var seat:=Vector3(-.003474,-ROAD.STAFF_GRIP,.000919)
 	var radial:=Basis.from_scale(Vector3(.88253,1.,.88253))
 	return Transform3D(axes*radial,hand*HAND.marker(.0205)+axes*seat)
+
+func seat_in_hand(hand: Transform3D) -> void:
+	# The carved cane tapers inside the fitted fingers. Locate its wrap
+	# from the visible wrist after the shoulder and forearm adjustments.
+	var axes:=hand.basis.orthonormalized()*HAND.on_handle(Basis.IDENTITY).transposed()
+	var seat:=Vector3(-.0017,-ROAD.STAFF_GRIP,.00624)
+	var radial:=Basis.from_scale(Vector3(.77,1.,.77))
+	walking_stick.global_transform=Transform3D(axes*radial,hand*HAND.marker(.0205)+axes*seat)

@@ -75,6 +75,17 @@ func lead(id:String,p:Vector2,speed:=4.667) -> void:
 	person=actor_at(id,p)
 	person.rotation.y=PI+rotation
 
+func yield_space(unit:Node3D,goal:Vector3,step:float) -> void:
+	var next:=unit.position.move_toward(goal,step)
+	var centre:=world(feet)
+	var offset:=next-centre
+	offset.y=.0
+	if offset.length()<.937:
+		# Keep the runners on their own side as Hanuman changes direction.
+		var side:=offset.normalized() if not offset.is_zero_approx() else Vector3.RIGHT
+		next=centre+side*.937
+	unit.position=next
+
 func limit(p:Vector2) -> Vector2:
 	for item in obstacles:
 		var q:=Vector2(item.x,item.y)

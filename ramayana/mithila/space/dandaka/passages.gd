@@ -151,7 +151,8 @@ func thorns(i:int,f:float) -> void:
 		var reach:=Vector3(.367*sin(j*1.74),.12*cos(j*3.22),-1.).normalized()
 		reach=reach.rotated(Vector3.RIGHT,2.307*t)
 		var shift:=Vector3(.71*t*cos(j),-(impact.y-.13)*t*t,t*(1.32+.17*j))
-		arrows[j].align_from(impact+shift-reach*ARROW.LENGTH,reach)
+		# The encounter root is already translated to the clearing.
+		arrows[j].align_from(stage.to_local(impact+shift)-reach*ARROW.LENGTH,reach)
 		arrows[j].visible=i<=1 and t<.996
 		if i==1 and t>.891 and j%2:ring(j,"stone-step",-17.)
 
@@ -191,7 +192,7 @@ func arrows_of_three(i:int,f:float) -> void:
 		var path:Vector3=(brow-from).normalized()
 		var t:=smoothstep(.076,.395,delay)
 		arrows[j].visible=i==1 and delay>.076 and delay<.413
-		arrows[j].align_from(from.lerp(brow,t)-path*ARROW.LENGTH,path)
+		arrows[j].align_from(stage.to_local(from.lerp(brow,t))-path*ARROW.LENGTH,path)
 		if i==1 and delay>.112:ring(j,"loose",-9.)
 	if i==1:hero.rotation.x=-.147*absf(sin(f*PI*7.))*sin(f*PI)
 
@@ -232,7 +233,7 @@ func lens(i:int,f:float) -> Array:
 		"oldfire":
 			if i==0:
 				look=company.valmiki.eye_position()-Vector3.UP*.157
-				eye=look+Vector3(-1.922+.726*f,.047,1.673)
+				eye=look+Vector3(-.56+.38*f,.081,1.881)
 			elif i==1:
 				look=company.valmiki.eye_position()+Vector3(-.547,.0,.19)-Vector3.UP*.217
 				eye=look+Vector3(.604-f,.17,3.247)
@@ -244,8 +245,8 @@ func lens(i:int,f:float) -> Array:
 				lens_size=38.+5.*far
 		"boonv":
 			if i==0:
-				look=enemy.position+Vector3(.0,2.471,.426)
-				eye=look+Vector3(-1.233+.712*f,-.036,2.71)
+				look=enemy.position+Vector3(.0,2.84,.426)
+				eye=look+Vector3(-1.547+.563*f,-.281,4.037)
 			elif i==1:
 				look=enemy.eye_position()-Vector3.UP*(.471-.317*f)
 				eye=look+Vector3(.916,-.783,3.407-1.27*f)

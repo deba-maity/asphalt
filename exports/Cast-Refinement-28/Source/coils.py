@@ -42,8 +42,18 @@ def stack():
     return spine,radius
 
 
-def wind():
-    spine,radius=stack()
+def binding():
+    # A second route for the same rings of scales. The upper turn ends
+    # under the original hood, leaving its bones and tongue untouched.
+    t=np.linspace(.0,1.,413)
+    a=2.*np.pi*(3.79*(t-1.)+.09)
+    width=.625-.089*t
+    radius=.07148*np.minimum(.043+6.181*t,1.)
+    return np.column_stack([width*np.cos(a), .304+.254*np.sin(a), 2.075*t-1.09]),radius
+
+
+def wind(bound=False):
+    spine,radius=binding() if bound else stack()
     pivot=spine[-1].copy()
     trail=np.column_stack([spine-pivot,radius,radius])
     knots=np.array([trail[-9],trail[-1],[-.063,.054,.034,.071,.067],

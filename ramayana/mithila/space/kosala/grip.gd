@@ -43,6 +43,9 @@ class Arm:
 		if not busy:return
 		if is_instance_valid(skeleton):
 			for i in joints.size():skeleton.set_bone_pose_rotation(joints[i],original[i])
+			skeleton.remove_meta(&"contact_l" if sign_x>0. else &"contact_r")
+			var pole:=&"handle_l" if sign_x>0. else &"handle_r"
+			if skeleton.has_meta(pole):skeleton.remove_meta(pole)
 		busy=false
 
 	func pose(joint:int,basis:Basis,weight:float) -> void:
@@ -70,10 +73,11 @@ class Arm:
 		var ray:=skeleton.to_local(point)-grip*marker-start
 		return skeleton.global_basis*(ray.limit_length(reach)-ray)
 
-	func target(point:Vector3,across:Vector3,straight:Vector3,weight:float,grasp:float) -> float:
+	func target(point:Vector3,across:Vector3,straight:Vector3,weight:float,grasp:float,elbow_hint:=Vector3.ZERO) -> float:
 		if weight<=.001:return .0
 		if busy:restore()
 		busy=true
+		skeleton.set_meta(&"contact_l" if sign_x>0. else &"contact_r",weight)
 		for i in joints.size():original[i]=skeleton.get_bone_pose_rotation(joints[i])
 		var inverse:=skeleton.global_basis.inverse()
 		var x:Vector3=(inverse*across).normalized()*sign_x
@@ -94,7 +98,7 @@ class Arm:
 		var distance:=clampf(ray.length(),absf(first-second)+.013,first+second-.0016)
 		var axis:=ray.normalized()
 		if axis.length_squared()<.65:axis=Vector3.BACK
-		var pole:=Vector3(sign_x*.69,-1.07,-.38).slide(axis).normalized()
+		var pole:=(Vector3(sign_x*.69,-1.07,-.38) if elbow_hint.is_zero_approx() else inverse*elbow_hint).slide(axis).normalized()
 		if pole.length_squared()<.72:pole=Vector3.DOWN.slide(axis).normalized()
 		var u:=(first*first-second*second+distance*distance)/(2.*distance)
 		var v:=sqrt(maxf(.0,first*first-u*u))
@@ -136,6 +140,20 @@ func touch(person,left:bool,point:Vector3,normal:Vector3,direction:Vector3,stren
 	var error:=chosen.target(point,normal,direction,strength,closure)
 	if strength>=.999:largest=maxf(largest,error)
 	return error
+
+# The axis of a round handle passes across the four fingers. Aim the
+# wrist at the same offset used to fit those fingers to the wood.
+func handle(person,left:bool,at:Vector3,axes:Basis,strength:=1.,closure:=.882) -> Vector3:
+	var arm:=slot(person,left)
+	if strength<=.001:return at
+	var side:=1. if left else -1.
+	var frame:Basis=person.rig.global_basis.inverse()*axes
+	var wrist:=frame.orthonormalized()*Vector3(.045*side,.009,-.079)
+	var turn:=frame.orthonormalized()*Basis(Vector3.LEFT,Vector3.BACK,Vector3.UP)
+	var delta:Vector3=person.rig.global_basis*(wrist+turn*arm.marker)
+	arm.target(at+delta,-axes.x*side,axes.z,strength,closure)
+	arm.skeleton.set_meta(&"handle_l" if left else &"handle_r",strength)
+	return arm.position-delta
 
 func carry(person,centre:Vector3,span:float,strength:=1.,closure:=.24) -> float:
 	var x:Vector3=person.global_basis.x.normalized()

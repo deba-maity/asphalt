@@ -53,7 +53,10 @@ static func crest(parent:Node3D) -> Node3D:
 		var p:=Vector3(x,-.089+.019*absf(i-1),.0)
 		g.rod(Vector3(x,-.043,.0),p,.003,.002,gold,6)
 		g.oval(p,Vector3(.008,.014,.008),pearl,7)
-	return g.finish(parent)
+	var item=g.finish(parent)
+	var setting=preload("res://mithila/space/company/crest_mount.gd")
+	setting.mount(item,setting)
+	return item
 
 func setup() -> void:
 	garden.build(w,false)
@@ -222,9 +225,9 @@ func signet(dt:float,axis:Vector2) -> void:
 	var here:=SPOT+Vector3(.508,.953,.633)
 	garden.performance(dt,elapsed,"",.669,"bow")
 	fit.touch(messenger,true,here-Vector3.UP*.073,Vector3.UP,Vector3.FORWARD,1.,.067)
-	ring.position=here
-	ring.rotation=Vector3(1.33+theta,-.274,.0)
-	frame(here+Vector3(-.056,.061,.198),here,37.,dt)
+	ring.rest_on(messenger,theta,true)
+	var at:Vector3=fit.slot(messenger,true).position+Vector3(.021,.035,-.034)
+	frame(at+Vector3(.156,.138,-.052),at+Vector3(.0,-.007,.0),36.,dt)
 
 func exchange(dt:float) -> void:
 	if mode=="meet":
@@ -243,20 +246,25 @@ func exchange(dt:float) -> void:
 	var p:=SPOT+Vector3(.247,.851,.283)
 	if ring:
 		fit.touch(sita,true,p-Vector3.UP*.056,Vector3.UP,Vector3.BACK,.889,.187)
-		ring.position=p
-		ring.rotation.x=1.13
+		ring.rest_on(sita)
 	if mode=="jewel":
 		var give:=smoothstep(.0,2.37,line_age) if index==1 else 1. if index>1 else .0
-		var token:=p.lerp(LAND+Vector3(-.183,.807,-.223),give)
-		jewel.position=token
-		jewel.rotation.y=1.471+.216*sin(elapsed)
-		fit.touch(sita,false,token-Vector3.UP*.07,Vector3.UP,Vector3.BACK,1.-smoothstep(.43,.714,give),.158)
-		fit.touch(messenger,false,token-Vector3.UP*.068,Vector3.UP,Vector3.FORWARD,smoothstep(.12,.467,give),.237)
+		var pass_on:=smoothstep(.385,.624,give)
+		var reach:=Vector3(.712,.0,.702).normalized()
+		messenger.position=SPOT+Vector3(.317,.0,.837)-reach*.054*sin(PI*give)
+		var token:=SPOT+Vector3(.145,.875,.368)
+		var from:=token-reach*(.036+.046*(1.-give)+.131*smoothstep(.625,.93,give))
+		var to:=token+reach*(.048+.116*(1.-smoothstep(.1,.362,give))+.104*smoothstep(.647,.911,give))-Vector3.UP*.057
+		fit.touch(sita,false,from,Vector3.UP,reach,1.-smoothstep(.656,.94,give),.117)
+		fit.touch(messenger,false,to,Vector3.UP,-reach,smoothstep(.046,.413,give),.175)
+		jewel.offer(sita,false,messenger,false,pass_on,1.261+.117*sin(elapsed))
 		if index==0:
-			frame(token+Vector3(.389,.08,.061),token,37.,dt)
+			var jewel_at:Vector3=fit.slot(sita,false).position+Vector3(.023,.061,.012)
+			frame(jewel_at+Vector3(.342,.267,.089),jewel_at,37.,dt)
 			return
 	if mode=="read" and index==0:
-		frame(p+Vector3(.236,.118,.081),p,39.,dt)
+		var centre:Vector3=fit.slot(sita,true).position+Vector3(-.021,.028,-.009)
+		frame(centre+Vector3(.106,.247,.183),centre+Vector3(.0,-.008,.0),37.,dt)
 		return
 	var focus:=SPOT+Vector3(.0,1.147,.0)
 	if mode=="second" or mode=="meet" and index==0:

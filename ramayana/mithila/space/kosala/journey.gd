@@ -440,6 +440,10 @@ func stage_passage(key:String) -> void:
 func start_passage(key:String) -> void:
 	stage_passage(key)
 	cue()
+	# A tap, an activity, or the preceding line can place the cast on
+	# new marks after this frame's normal camera update. Cut with them.
+	acting.update(.0)
+	acting.frame_scene(.0)
 
 func footstep_sound() -> String:
 	if segment.map=="kosala":return "stone-step"
@@ -719,8 +723,10 @@ func advance_after() -> void:
 	var offering:bool=area=="paduka" and target.scene=="widows"
 	if offering:chosen.paduka_ready=true
 	elif area=="paduka" and target.scene=="sandals":chosen.erase("paduka_ready")
-	view.recenter()
-	view.frame_orbit(hero.position,.0,true)
+	# Keep the water delivery framed until the fade. The orbit would start inside the canopy.
+	if target.task!="vessel" or leg+1<rows.size():
+		view.recenter()
+		view.frame_orbit(hero.position,.0,true)
 	complete_objective()
 	if offering:
 		start_passage("sandals")

@@ -74,7 +74,7 @@ class Skeleton:
   self.align(top,el,target,weight)
   self.align(el,wr,p+a*r,weight)
  def joints(self):
-  lead=getattr(self.M,'study',None) in ('Rama','Lakshmana')
+  lead=getattr(self.M,'study',None) in ('Rama','Lakshmana','RamaForest','LakshmanaForest','RamaKing','RamaGroom')
   if lead:
    from deltoid import share_turn
    for side in 'lr':share_turn(self,side)
@@ -132,9 +132,9 @@ def settle(rig,name):
  rig.shift('Head',[0,-.015 if dress else -.012,0])
 
 def stance(rig,name,t):
- if getattr(rig.M,'study',None) in ('Rama','Lakshmana'):
+ if getattr(rig.M,'study',None) in ('Rama','Lakshmana','RamaForest','LakshmanaForest'):
   from stance import plant
-  return plant(rig,name,t)
+  return plant(rig,rig.M.study,t)
  # Relax the toes, turn the feet out and plant both heels. Rotation is
  # recorded in the original bind basis, keeping the feet still during a look.
  lean={'Rama':-.085,'Sita':.028,'Lakshmana':.12,'Ravana':.038}[name]
@@ -206,7 +206,11 @@ def archery(rig,t,high,angles=None):
  right,up,forward=[rotate(axis,u) for u in xyz]
  pose=rig.global_pose('Head')[0]
  field=angles is not None
- anchor=pose+rotate(axis,[-.09,-.017,.115] if field else [-.094,.003,.108])
+ guide=[-.09,-.017,.115] if field else [-.094,.003,.108]
+ if getattr(rig.M,'study',None)=='Indrajit':
+  # Carry the serving past the projecting rim of the blue chest plate.
+  guide=[-.124,-.012,.130]
+ anchor=pose+rotate(axis,guide)
  low=np.array([.018,1.266,.26])+np.array([.007,.054,-.008])*settle
  nock=(1.-high)*low+high*anchor
  # Rest on inner edge of the thumb, with two fingers under the shaft.
@@ -217,7 +221,7 @@ def archery(rig,t,high,angles=None):
  dist=hand-shoulder
  # Compute reach in this costume's rig. Keep a slight bend under tension.
  reach=sum(np.linalg.norm(rig.lengths[bone+'_l']) for bone in ('lowerarm','hand'))
- study=getattr(rig.M,'study',None)=='Rama'
+ study=getattr(rig.M,'study',None) in ('Rama','RamaForest','LakshmanaForest','Indrajit')
  reserve=.00235 if study else .0041
  maxdraw=-np.dot(dist,forward)+np.sqrt(max(.001,(reach-reserve)**2-np.linalg.norm(np.cross(dist,forward))**2))
  desired=.417+.327*high+.061*settle
@@ -288,24 +292,24 @@ def sentinel(rig,t):
  from mudra import tighten
  tighten(rig)
  # Keep the other hand at the belt in repose. The palm turns out to signal a halt.
- other=steady*np.array([.219,1.105,.169])+alarm*np.array([.253,1.16,.253])+block*np.array([.451,1.392,.349])
+ other=steady*np.array([.243,1.093,.169])+alarm*np.array([.302,1.236,.340])+block*np.array([.426,1.431,.321])
  # Recover past the outside of the girdle. Lifting directly to the hip
  # steepens the crease when the palm rolls in after the stop signal.
  other+=block*steady*np.array([.054,-.046,.062])
- rig.arm("l",other,[.366,1.014,.11-.296*alarm-.121*block])
+ rig.arm("l",other,[.369,1.03,.013-.146*alarm-.069*block])
  repose=mul(euler(0,0,18),euler(-66,187,0))
- caution=mul(euler(0,-119.,-9.),euler(-67.,-6.,14.))
+ caution=mul(euler(0,-96.,9.),euler(-71.,7.,-4.))
  halt=mul(euler(0.,17.,61.),euler(-94.,-11.,0.))
  orientation=blend(blend(repose,caution,alarm),halt,block)
  palm=rotate(orientation,[1.,-.069,-.021])
  line=other-rig.global_pose('lowerarm_l')[0]
- orientation=mul(blend(euler(),rotation(palm,line),.62-.37*block),orientation)
+ orientation=mul(blend(euler(),rotation(palm,line),.723-.164*block),orientation)
  rig.orient("hand_l",mul(orientation,rig.rest['hand_l'][1]))
- grip(rig,"l",.156*steady+.611*alarm+.082*block)
+ grip(rig,"l",.255*steady+.404*alarm+.097*block)
  # Let the little finger close first. The index reaches for the scabbard.
  for k,digit in enumerate(('index','middle','ring','pinky')):
   for j,gain in enumerate((.78,1.,.66)):
-   rig.turn(f'{digit}_0{j+1}_l',euler((k-1.17)*gain*(8.*alarm+3.*steady),0.,(2.-k)*1.8*alarm if j==0 else 0.))
+   rig.turn(f'{digit}_0{j+1}_l',euler((k-1.17)*gain*(5.65*alarm+3.*steady),0.,(2.-k)*1.8*alarm if j==0 else 0.))
  if block>0.:
   for k,u in zip(['index','middle','ring','pinky'],[5.,1.,-2.6,-8.2]):
    rig.turn(k+'_01_l',euler(0,0,u*block))
@@ -416,7 +420,7 @@ def acting(name,t):
 def record(M,name,face):
  source=json.loads(read(fit/(CLIPS[name][0]+'.json')))
  times=np.linspace(0,9.6,97 if name in ('Rama','Lakshmana','Ravana') or hasattr(M,'handwork') else 49)
- if M.study=='Rama':
+ if M.study in ('Rama','RamaForest','LakshmanaForest'):
   # Subdivide the two fast turns. Preserve the exact original pose times.
   times=np.unique(np.rint(np.r_[times*80.,np.arange(180,309),np.arange(381,501)]))/80.
  rig=Skeleton(M)

@@ -18,7 +18,8 @@ const WIDTH:=.228
 const ZONE:=.66
 const CAPACITY:=4.91
 const TABLE_Y:=.787
-const APPROACH:=.551
+const APPROACH:=.704
+const HANDLE:=.199
 var active:=false
 var selected:=-1
 var cup:=0
@@ -45,6 +46,7 @@ var refill:=0
 var report:=""
 var delay:=.0
 var age:=.0
+var easing:=.0
 
 func jug() -> void:
 	var g=CARVE.new()
@@ -63,9 +65,10 @@ func jug() -> void:
 	g.rod(b,b+Vector3.BACK*.046,.029,.024,GOLD,10)
 	for sign_x:float in [-1.,1.]:
 		var p:=Vector3.RIGHT*sign_x*.134
-		g.rod(p+Vector3.UP*.047,p+Vector3(sign_x*.034,.047,.0),.014,.014,GOLD,6)
-		g.rod(p+Vector3(sign_x*.034,.047,.0),p+Vector3(sign_x*.034,-.061,.0),.014,.014,GOLD,6)
-		g.rod(p+Vector3(sign_x*.034,-.061,.0),p-Vector3.UP*.061,.014,.014,GOLD,6)
+		var rail:=Vector3.RIGHT*sign_x*HANDLE
+		g.rod(p+Vector3.UP*.051,rail+Vector3.UP*.051,.016,.012,GOLD,10)
+		g.rod(rail+Vector3.UP*.051,rail-Vector3.UP*.065,.012,.012,BRASS,10)
+		g.rod(rail-Vector3.UP*.065,p-Vector3.UP*.065,.012,.016,GOLD,10)
 	vessel=g.finish(scene)
 	var rill=CARVE.new()
 	rill.rod(Vector3.ZERO,Vector3.DOWN,.011,.008,WATER.lightened(.47),6)
@@ -214,6 +217,12 @@ func display() -> void:
 		for j in helpers[i].size():
 			helpers[i][j].welcome=smoothstep(ZONE-.11,ZONE+.026,pours[i*3+j])
 
+func handles(actor,axes:Basis,spot:Vector3) -> void:
+	vessel.global_transform=Transform3D(axes,spot)
+	for sign_x:float in [-1.,1.]:
+		var point:=vessel.to_global(Vector3(sign_x*HANDLE,-.007,.0))
+		grip.handle(actor,sign_x>.0,point,axes)
+
 func hold(w,dt:float) -> void:
 	var body=w.hero
 	var velocity:Vector3=body.velocity
@@ -226,10 +235,10 @@ func hold(w,dt:float) -> void:
 	var drain:=dt*running*(.151+absf(offset)*1.126)*clampf(amount-.45,.0,1.)
 	amount-=drain
 	spilled+=drain
-	var spot:Vector3=body.to_global(Vector3(.0,1.03+.013*sin(w.clock*4.09),.34))
-	spot=grip.balance(body,spot,.164)
-	grip.carry(body,spot,.164,1.,.647)
-	vessel.global_transform=Transform3D(body.global_basis.rotated(body.global_basis.z.normalized(),offset),spot)
+	easing=maxf(.0,easing-dt)
+	var lift:=smoothstep(.0,.31,easing)
+	var spot:Vector3=body.to_global(Vector3(.0,1.074+.013*sin(w.clock*4.09)+.09*lift,.363+.029*lift))
+	handles(body,body.global_basis.rotated(body.global_basis.z.normalized(),offset),spot)
 	if drain>.00001 and fmod(w.clock,.374)<.201:
 		var lip:=vessel.to_global(Vector3(.0,.118,.215))
 		pour(lip,lip+Vector3(.0,-.41,.0))
@@ -355,11 +364,10 @@ func frame(w,dt:float) -> void:
 	actor.rotation.y=.0
 	w.acting.update(dt)
 	var spine=family.body(actor)
-	spine.bow(.136+.077*tilt)
-	var spot:Vector3=actor.to_global(Vector3(.0,1.234-.051*tilt,.239))
-	spot=grip.balance(actor,spot,.164)
-	grip.carry(actor,spot,.164,1.,.608)
-	vessel.global_transform=Transform3D(Basis(Vector3.RIGHT,tilt*1.29),spot)
+	var raising:=smoothstep(.0,.294,age)
+	spine.bow((.069+.058*tilt)*raising)
+	var spot:Vector3=actor.to_global(Vector3(.0,1.074+.09*raising-.012*tilt,.363+.029*raising))
+	handles(actor,Basis(Vector3.RIGHT,tilt*1.08),spot)
 	thread.hide()
 	if tilt>.79 and flow and arrived:
 		var idx:=selected*3+cup
@@ -377,8 +385,8 @@ func frame(w,dt:float) -> void:
 			flow=false
 			if pours[idx]>=.999:pours[idx]=1.
 			save(w)
-	var target:=center+Vector3(.0,1.142,-.226)
-	w.view.frame(center+Vector3(1.301,1.655,.957),target,49.,dt,age<=dt)
+	var target:=center+Vector3(lateral*.35,1.087,-.218)
+	w.view.frame(center+Vector3(1.268,1.762,.674),target,54.,dt,age<=dt)
 	w.view.sync_shadow("sita")
 	w.district.crowd.direct(true)
 	w.district.effects(dt,w.crossing,w.step_id())
@@ -397,6 +405,7 @@ func serve(w) -> void:
 		finish(w)
 		return
 	w.phase="roam"
+	easing=.31
 	w.view.recenter()
 	w.view.frame_orbit(w.hero.position,.0,true)
 	w.interact_lock=.23

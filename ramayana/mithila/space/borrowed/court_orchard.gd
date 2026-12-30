@@ -4,6 +4,12 @@ extends "res://mithila/space/borrowed/court_stage.gd"
 const HOST=preload("res://mithila/space/dandaka/formation.gd")
 const GROUPS:=[[0,8],[2,3,5],[6,9]]
 const SAFE:=3.38
+# Three files face the gate on the far side of Sita's tree. Keep
+# the staff, touch targets and diamond on the same transverse line.
+const SWEEP_Z:=-16.54
+const FRONT_Z:=SWEEP_Z-2.62
+const FILES:=[-1.92,1.92,.0]
+const BAR=preload("res://mithila/space/company/bar_mount.gd")
 var order:=[]
 var fallen:=[]
 var column:=0
@@ -52,8 +58,14 @@ func setup() -> void:
 			bow("jambumali")
 			staff=bar()
 			company=HOST.new()
-			company.form(w,stage,4,3,"PalaceGuard")
-			company.root.position=Vector3(.0,.0,-19.72)
+			company.form(w,stage,3,4,"PalaceGuard")
+			company.group="orchard"
+			for j in company.total:
+				company.stations[j]=Vector3(FILES[j%3],.0,-floori(j/3.)*1.59)
+			company.root.position=Vector3(.0,.0,FRONT_Z)
+			# Broken trees fall away from the staff and the back rank.
+			courtyard.get_node("Sal0").rotation.z=1.34
+			courtyard.get_node("Sal8").position.x=3.49
 			tell("archer","volleys")
 
 func bar() -> Node3D:
@@ -64,13 +76,22 @@ func bar() -> Node3D:
 		var end:=Vector3.RIGHT*side*1.156
 		iron.rod(end,end+Vector3.RIGHT*side*.176,.097,.096,GOLD,9)
 		iron.oval(end+Vector3.RIGHT*side*.244,Vector3(.153,.111,.111),finish,7)
-	return iron.finish(stage)
+	var beam:=iron.finish(stage)
+	BAR.mount(beam,BAR)
+	return beam
 
 func grip(dt:float,sweep:float) -> void:
 	var t:=smoothstep(.01,.71,sweep)
+	# During the leap Hanuman pitches his head and shoulders forward.
+	# Keep the sweep at rib height, clear of his face on the return.
 	var v:=Vector3(.0,1.061+sin(PI*t)*.422,.493)
+	if state=="break":v=Vector3(.0,1.045+sin(PI*t)*.116,.682)
 	var p:Vector3=lead.to_global(v)
-	var theta:=PI*(-.357+.77*t) if sweep>.0 else .0
+	var wind:=smoothstep(.0,.168,sweep)
+	var settle:=smoothstep(.584,.8,sweep)
+	var theta:=PI*lerpf(-.29,.333,smoothstep(.161,.581,sweep))*wind*(1.-settle)
+	if state=="break":theta*=.659
+	staff.set("holder",lead)
 	staff.global_position=p
 	staff.global_basis=lead.global_basis.orthonormalized()*Basis(Vector3.UP,theta)*Basis(Vector3.BACK,.17)
 	for s:float in [-1.,1.]:
@@ -104,12 +125,11 @@ func arrive(phase:String) -> void:
 			flung=false
 		"break":
 			launch=lead.position
-			landing=commander.position+Vector3.BACK*.941
+			landing=commander.position+Vector3.BACK*1.174
 		"line":
 			archers.jambumali.hide()
 			show("jambumali",false)
-			if column==0:lead.position=Vector3(.0,.0,-14.66)
-			company.root.position=Vector3(.0,.0,-19.214)
+			if column==0:lead.position=Vector3(.0,.0,SWEEP_Z)
 
 func clear_path(p:Vector3) -> Vector3:
 	if state!="shelter":return p
@@ -145,7 +165,9 @@ func orchard(dt:float) -> void:
 	if state=="pick":
 		lead.play(time,dt,"crouch",selected_base,.42)
 		lead.face_direction(selected_base-lead.position,dt,8.)
-		lens(focus+Vector3(.0,10.48,8.386),focus,55.,dt)
+		var look_down:=focus+Vector3(.0,10.48,8.386)
+		look_down.z=minf(look_down.z,.122)
+		lens(look_down,focus,55.,dt)
 		return
 	if state=="bound":
 		if leap(launch,landing,time,1.453,dt,18.122):
@@ -175,8 +197,12 @@ func orchard(dt:float) -> void:
 				w.tasks.complete()
 			else:enter("pick")
 			return
-	var eye_at:Vector3=lead.position+Vector3(.0,3.54,4.361)
-	var toward:Vector3=lead.position.lerp(selected_base,.519)+Vector3.UP*1.217
+	# Keep the lens inside the south wall as he lands beside the gate.
+	var sweep:float=smoothstep(-6.42,-1.79,lead.position.z)
+	var eye_at:Vector3=lead.position+Vector3(-3.79*sweep,3.54,4.361-2.836*sweep)
+	# Aiming halfway to the next trunk can lose him entirely on a long leap.
+	var lead_in:=smoothstep(.947,1.453,time) if state=="bound" else 1.
+	var toward:Vector3=lead.position.lerp(selected_base,lerpf(.062,.519,lead_in))+Vector3.UP*1.217
 	lens(eye_at,toward,49.,dt)
 
 func gate(dt:float,axis:Vector2) -> void:
@@ -207,7 +233,13 @@ func gate(dt:float,axis:Vector2) -> void:
 	else:
 		lead.play(time,dt,"strike",source,sin(PI*clampf(time/.751,.0,1.)))
 		var opponent=guard if lane==0 else commander
-		opponent.rotation.x=1.365*smoothstep(.29,.738,time)
+		# Follow the iron away from Hanuman. Falling forward drove the
+		# helmet into his chest while his hands were still on the bar.
+		var fall:=smoothstep(.288,.768,time)
+		var away:Vector3=lead.position.direction_to(opponent.position).slide(Vector3.UP).normalized()
+		opponent.position+=away*.387*fall
+		opponent.position.y=.131*fall
+		opponent.rotation.x=-1.463*fall
 		if time>.805:
 			show("guard" if lane==0 else "captain",false)
 			success+=1
@@ -228,7 +260,7 @@ func defend(dt:float,axis:Vector2) -> void:
 		if not flung and time>.716:
 			barrier=aim_at
 			flung=true
-			shoot(archers.jambumali.global_position,aim_at,.548)
+			shoot(archers.jambumali.loose_arrow(),aim_at,.548)
 		if time>1.226:
 			if raised>.0 or absf(barrier.x-lead.position.x)>.813:
 				success+=1
@@ -247,6 +279,10 @@ func defend(dt:float,axis:Vector2) -> void:
 		return
 	if state=="break":
 		var done:=leap(launch,landing,time,1.024,dt)
+		# Let the archer track the leap, then recoil with his bow.
+		var recoil:=smoothstep(.822,1.063,time)
+		commander.position=landing-Vector3.BACK*1.174+Vector3(.243,.0,-.225)*recoil
+		aim_bow("jambumali",lead.position+Vector3.UP*(1.11-.71*recoil),dt,1.)
 		grip(dt,clampf(time-.471,.0,.793))
 		var p:Vector3=lead.position.lerp(landing,.36)
 		lens(p+Vector3(3.131,2.16,2.469),p+Vector3.UP*.921,54.,dt)
@@ -255,12 +291,13 @@ func defend(dt:float,axis:Vector2) -> void:
 			enter("line")
 		return
 	var elapsed:=time if state=="rush" else .0
-	company.fallen=clampf((column+smoothstep(.0,.631,elapsed))/3.,.0,1.)
+	company.index=column
+	company.pose=smoothstep(.07,.695,elapsed)
 	company.advance(dt,.0)
-	company.root.position=Vector3(.0,.0,-17.763)
-	var desired:float=[-1.92,1.92,.0][column]
+	company.root.position=Vector3(.0,.0,FRONT_Z)
+	var desired:float=FILES[column]
 	if state=="line":
-		run(Vector2(axis.x,.0),dt,Rect2(-3.,-14.671,6.,.022),4.261)
+		run(Vector2(axis.x,.0),dt,Rect2(-3.,SWEEP_Z-.011,6.,.022),4.261)
 		lead.face_direction(Vector3.FORWARD,dt,9.46)
 		if absf(desired-lead.position.x)<.58 and destination.is_finite():destination=Vector3.INF
 	else:
@@ -273,7 +310,7 @@ func defend(dt:float,axis:Vector2) -> void:
 				return
 			enter("line",false)
 	grip(dt,elapsed)
-	lens(Vector3(.0,3.286,-11.333),Vector3(.0,1.243,-17.627),51.,dt)
+	lens(Vector3(.89,3.69,SWEEP_Z+2.29),Vector3(.0,.964,FRONT_Z+.92),58.,dt)
 
 func press() -> void:
 	match state:
@@ -298,8 +335,8 @@ func press() -> void:
 				enter("fall",false)
 		"brace","volleys":raised=.438
 		"line":
-			var side:float=[-1.92,1.92,.0][column]
-			if absf(side-lead.position.x)>.667:destination=Vector3(side,.0,-14.66)
+			var side:float=FILES[column]
+			if absf(side-lead.position.x)>.667:destination=Vector3(side,.0,SWEEP_Z)
 			else:
 				w.foley.play("timber",-11.)
 				enter("rush",false)
@@ -342,7 +379,7 @@ func overlay(g) -> void:
 		g.draw_arc(p,radius,.0,TAU,38,g.INK,5.799,true)
 		g.draw_arc(p,radius,.0,TAU,38,g.GOLD if time>.784 else g.CREAM,2.537,true)
 	if state=="line":
-		var p:=Vector3([-1.92,1.92,.0][column],1.818,-17.634)
+		var p:=Vector3(FILES[column],1.934,FRONT_Z)
 		g.diamond(g.projected(p),16.,g.GOLD)
 
 func report(data:Dictionary) -> void:

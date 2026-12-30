@@ -210,11 +210,13 @@ func lead(a,dt:float) -> void:
 
 func beckon(a,dt:float) -> void:
 	var w=a.w
-	var target:=destination+OFFSET
+	# A signal is legal anywhere inside the marker. Keep the waiting place
+	# behind Lakshmana even when he stopped on the near edge of it.
+	var target:=hero_at+OFFSET
 	var delta:Vector3=at(target)-sita.position
 	crossing+=dt
 	turn(player,sita.eye_position(),dt,"promise/Indicate",w)
-	var rate:=smoothstep(.26,.617,crossing)
+	var rate:=1. if step==1 else smoothstep(.26,.617,crossing)
 	sita.walk((delta*4.78).limit_length(4.48*rate),dt,w.paths.LIMITS,w.clock)
 	if delta.length()<.261:arrive(a)
 

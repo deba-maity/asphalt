@@ -108,6 +108,10 @@ func weather(dt:float,intensity:float,release:bool) -> void:
 		if y>2.:k*=.77+strength*.3
 		leaves.set_instance_transform(i,Transform3D(r.scaled(Vector3.ONE*k),Vector3(x,y,z)))
 
-func in_hand(man) -> void:
-	axe.position=man.palm(false)
-	axe.basis=man.global_basis.orthonormalized()*Basis.from_euler(Vector3(-.419,-.297,.159))
+func in_hand(man,hands) -> void:
+	var body:Basis=man.global_basis.orthonormalized()
+	var rail:Basis=body*Basis.from_euler(Vector3(-.423,-.205,.189))
+	var shoulder:Vector3=man.rig.get_bone_global_pose(man.rig.find_bone("upperarm_r")).origin
+	var grip:Vector3=man.rig.to_global(shoulder+Vector3(-.157,-.285,.289))
+	axe.global_position=hands.handle(man,false,grip,rail)
+	axe.global_basis=rail

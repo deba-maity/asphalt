@@ -311,14 +311,18 @@ func found(i:int) -> void:
 	if saved.size()==2:
 		enter("rejoin")
 		return
-	trail.clear()
-	# Re-space companions on the open side of the obstruction.
 	camp()
 	if tracker==1:party.reverse()
 	var lookout=party.pop_back()
 	lookout.position=MOUTH+Vector3.RIGHT*1.841
 	party.append(scouts[i])
-	scouts[i].position=lead.position+Vector3.BACK*3.725
+	# Hanuman is turning back out of the gully. Seed the trail behind
+	# him on the open bank so he doesn't run through both companions.
+	var bank_side:=Vector3(-.716*signf(lead.position.x),.0,-.698)
+	for j in trail.size():trail[j]=lead.position+bank_side*(.16*j)
+	for j in party.size():
+		party[j].position=trail[8*(j+1)]
+		party[j].rotation.y=.0
 	enter("seek")
 
 func press() -> void:

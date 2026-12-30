@@ -12,15 +12,22 @@ const LEG:=Color("c54d23")
 const WHEAT:=Color("d37326")
 var root:Node3D
 var chest:MeshInstance3D
-var face:MeshInstance3D
+var face:Node3D
+var avian:=preload("res://mithila/space/company/smallbird.gd").new()
 var tail:MeshInstance3D
 var feet:MeshInstance3D
-var wings:Array[MeshInstance3D]=[]
+var wings:Array[Node3D]=[]
 var t:=.0
 
 func build(w,parent:Node3D) -> void:
 	root=w.props.bundle(parent,Vector3.ZERO)
 	root.name="Kingfisher"
+	if avian.fit(root,"Kingfisher"):
+		root.scale=Vector3.ONE*2.147
+		face=avian.gaze
+		wings=avian.flight
+		feet=avian.toes
+		return
 	var body:=FORM.new()
 	body.oval(Vector3.ZERO,Vector3(.069,.084,.117),CROWN,12,-.431)
 	body.oval(Vector3(.0,-.023,.022),Vector3(.058,.069,.103),WHEAT,10,-.367)
@@ -77,6 +84,11 @@ func pose(dt:float,flight:float) -> void:
 	t+=dt
 	var listen:=smoothstep(.33,.582,sin(t*1.827))
 	var tilt:=.317*pow(maxf(.0,cos(2.147*t)),9.)
+	if avian.model:
+		var look:=Vector3(.08+tilt,.32*sin(2.86*t)+.73*listen,-.159*listen)
+		avian.sample(t,flight,29.4*t,look,.179*flight+tilt*.32)
+		feet.visible=flight<.4
+		return
 	chest.position.y=.11+.004*sin(5.37*t)
 	chest.rotation.x=flight*.179+tilt*.32
 	face.rotation=Vector3(.08+tilt,.32*sin(2.86*t)+.73*listen,-.159*listen)

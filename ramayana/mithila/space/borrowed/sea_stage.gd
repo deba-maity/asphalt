@@ -68,6 +68,8 @@ func raise_mainaka() -> void:
 	island(stone,Vector3(-5.76,.0,1.85),4.73,4.96,true)
 	island(stone,Vector3(6.06,.0,.63),4.62,5.61,true)
 	for k in 9:
+		# Leave the approach and the open ledge clear for Hanuman.
+		if k in [6,7,8]:continue
 		var a:=TAU*k/9.
 		var p:=Vector3(2.25*cos(a),7.44,2.25*sin(a))
 		stone.rod(p,p+Vector3.UP*.89,.076,.058,Color("623728"),6)

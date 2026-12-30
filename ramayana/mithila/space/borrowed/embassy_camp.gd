@@ -71,29 +71,36 @@ func arrive(phase:String) -> void:
 			seek(Vector3(dx,.0,-21.179))
 			stand=flag(mark+Vector3(.94,.0,-.483),destination_gate)
 			origin=lead.position
-			helper.position=origin+Vector3.BACK*1.948
+			helper.position=origin+Vector3.BACK*2.279
 
 func carry(dt:float) -> void:
+	var lift:=smoothstep(.0,.427,time)
+	lead.bear(w.props.family.body(lead),lift)
 	if service==0:
 		var target:Vector3=lead.to_global(Vector3(.0,1.101,.439))
-		lead_beam.position=target
-		lead.hands.carry(lead,target,.32,.963,.694)
+		lead_beam.global_transform=Transform3D(lead.global_basis,target)
+		lead.hands.carry(lead,target,.361,lift,.694)
 		return
-	var desired:=Vector3(.0,.0,1.948)
+	var desired:=Vector3(.0,.0,2.279)
 	var v:Vector3=lead.position+desired-helper.position
 	helper.position+=v.limit_length(dt*4.411)
-	helper.play(time,dt,"run" if playing else "ready",lead.eye_position(),.574)
-	helper.face_direction(lead.position-helper.position,dt,9.47)
+	helper.play(time,dt,"run" if playing else "idle",lead.eye_position(),.574)
+	helper.bear(w.props.family.body(helper),lift)
 	var mid:Vector3=lead.position.lerp(helper.position,.5)
 	var axis:Vector3=lead.position.direction_to(helper.position)
+	# The bearers sidestep together while steering. Turning the lead
+	# independently would pull one wrist through the opposite handle.
+	lead.rotation.y=atan2(-axis.x,-axis.z)
+	helper.rotation.y=lead.rotation.y
 	var ortho:=Vector3.UP.cross(axis).normalized()
 	if ortho.length()>.1:litter.global_basis=Basis(ortho,Vector3.UP,axis).orthonormalized()
-	litter.position=mid+Vector3.UP*.832
+	litter.position=mid+Vector3.UP*lerpf(.743,.919,lift)
 	for side:float in [-1.,1.]:
-		var p:Vector3=litter.to_global(Vector3(side*.372,.0,-.986))
-		var q:Vector3=litter.to_global(Vector3(side*.372,.0,.986))
-		lead.hands.touch(lead,side<.0,p,Vector3.UP,axis,.984,.97)
-		helper.hands.touch(helper,side<.0,q,Vector3.UP,axis,.984,.97)
+		var p:Vector3=litter.to_global(Vector3(side*.372,.0,-1.204))
+		var q:Vector3=litter.to_global(Vector3(side*.372,.0,1.032))
+		var across:Vector3=-ortho*side
+		lead.hands.touch(lead,side<.0,p,across,Vector3.DOWN,lift,.97)
+		helper.hands.touch(helper,side<.0,q,across,Vector3.DOWN,lift,.97)
 
 func step(dt:float,axis:Vector2) -> void:
 	for id in ["rama","lakshmana","vibhishana"]:face(id,lead.eye_position(),dt)
@@ -121,6 +128,8 @@ func step(dt:float,axis:Vector2) -> void:
 			lead.play(time,dt,"idle",eye("rama"))
 			lens(COUNCIL+Vector3(-2.912,2.317,4.226),COUNCIL+Vector3.UP*1.331,43.,dt)
 		"get","deliver":
+			w.props.family.body(lead).restore()
+			w.props.family.body(helper).restore()
 			run(axis,dt,FIELD,5.32 if state=="get" else 3.22)
 			if state=="deliver":carry(dt)
 			else:face("nila",lead.eye_position(),dt)
@@ -129,8 +138,13 @@ func step(dt:float,axis:Vector2) -> void:
 				lead_beam.position=mark+Vector3.UP*.282 if service==0 else lead_beam.position
 				litter.position=mark+Vector3.UP*.104 if service==1 else litter.position
 				w.chosen.viii_support="water" if service==0 else "litters"
+				w.props.family.body(lead).restore()
+				w.props.family.body(helper).restore()
 				lead.position=COUNCIL+Vector3.BACK*1.087
+				lead.rotation.y=PI
+				lead.play(.0,.159,"idle",eye("rama"))
 				tell("close","finish")
+				conversation(.0)
 
 func press() -> void:
 	match state:

@@ -1,6 +1,7 @@
 extends RefCounted
-# A flock uses one instanced mesh. Wing joints, tail fan and the dipping
-# head are animated in the vertex stage. Only the flight paths run here.
+# Nearby doves and pigeons use individual rigs. Beyond the courtyard
+# the same flight and pecking phases drive one instanced mesh.
+const Bird=preload("res://mithila/space/company/smallbird.gd")
 const BIRD:=preload("res://mithila/space/promise/doves.gdshader")
 const CONTACT:=preload("res://mithila/space/promise/dove_shadow.gdshader")
 const SQUARES:={
@@ -29,6 +30,8 @@ var flock: Array[Dove]=[]
 var time:=.0
 var pen: SurfaceTool
 var cream:=false
+var roost:Node3D
+var birds:=[[],[]]
 
 func batch(root: Node3D,group: MultiMesh,mesh: Mesh,surface: Material,data: bool) -> void:
 	group.transform_format=MultiMesh.TRANSFORM_3D
@@ -75,6 +78,7 @@ func startle(source:Vector3) -> bool:
 	return change
 
 func arrive(root: Node3D,area: String,paths,range_side:=false) -> void:
+	roost=root
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=13914
 	cream=area in ["ford","court"]
@@ -113,6 +117,9 @@ func tick(hero: Vector3,delta: float,quality: int) -> void:
 	time+=delta
 	var visible:=0
 	var feet:=0
+	var occupied:=[0,0]
+	var limit:=4 if quality==0 else 9
+	var threshold:=49. if quality==0 else 144.
 	var range_sq:=894. if quality==0 else 1690.
 	for d in flock:
 		var seed:=d.seed
@@ -161,13 +168,35 @@ func tick(hero: Vector3,delta: float,quality: int) -> void:
 			if settle<=.0:d.elapsed=-10.
 		d.position=at
 		var orient:=Basis.from_euler(Vector3(pitch,facing,bank))
-		wings.set_instance_transform(visible,Transform3D(orient.scaled(Vector3.ONE*d.scale),at))
-		wings.set_instance_custom_data(visible,Color(flap,fposmod(pace,TAU)/TAU,head,d.body))
-		visible+=1
+		var place:=Transform3D(orient.scaled(Vector3.ONE*d.scale),at)
+		var close:=false
+		if at.distance_squared_to(hero)<threshold and occupied[0]+occupied[1]<limit:
+			var kind:=int(d.body>.75)
+			var index:int=occupied[kind]
+			if birds[kind].size()==index:
+				var next:=Bird.new()
+				if next.fit(roost,"MithilaDove" if kind else "CourtyardPigeon"):
+					birds[kind].append(next)
+				else:birds[kind].append(null)
+			var actor:Bird=birds[kind][index]
+			if actor:
+				close=true
+				actor.model.show()
+				actor.model.transform=place
+				var look:=Vector3(.71*head,.17*sin(time*3.+seed*42.),.0)
+				actor.sample(time+6.*seed,flap,pace,look,.466*head+.19*flap,.076*head)
+				occupied[kind]+=1
+		if not close:
+			wings.set_instance_transform(visible,place)
+			wings.set_instance_custom_data(visible,Color(flap,fposmod(pace,TAU)/TAU,head,d.body))
+			visible+=1
 		if at.y<.96:
 			var extent: float=d.scale*(1.-smoothstep(.065,.95,at.y))
 			contact.set_instance_transform(feet,Transform3D(Basis(Vector3.UP,facing).scaled(Vector3.ONE*extent),Vector3(at.x,.023,at.z)))
 			feet+=1
+	for kind in 2:
+		for i in range(occupied[kind],birds[kind].size()):
+			if birds[kind][i]:birds[kind][i].model.hide()
 	wings.visible_instance_count=visible
 	contact.visible_instance_count=feet
 

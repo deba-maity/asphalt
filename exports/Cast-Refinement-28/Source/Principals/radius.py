@@ -100,6 +100,12 @@ def wrist_weights(m, praying=False):
                 sample = (near/(2.*counts[:,None]))[idx]
                 local += .69*focus[:,None]*(sample-local)
             weights[:,keys] = local
+        if hasattr(m,'grip_samples'):
+            # Even a trace of Bend_hand at the ring knuckle collapses the
+            # fold when the wrist and fingers bend in opposite directions.
+            transfer = weights[:,[arm,bend]]*ramp(u,.043,.059)[:,None]
+            weights[:,[arm,bend]] -= transfer
+            weights[:,palm] += transfer.sum(1)
         keep = np.argsort(-weights,axis=1)[:,:4]
         top = np.take_along_axis(weights,keep,axis=1)
         j[ids] = keep

@@ -4,7 +4,7 @@ from action import inverse, rotate, grip as curl, quat, norm
 
 
 def kodanda(rig):
-    return getattr(rig.M,'study',None)=='Rama'
+    return getattr(rig.M,'study',None) in ('Rama','RamaForest','LakshmanaForest','Indrajit')
 
 
 def roll_thumb(rig, degrees):
@@ -30,11 +30,11 @@ def reach(rig, axis, origin, digit, side, points):
                   origin+rotate(axis,np.asarray(point)*.001))
 
 
-def bow_hand(rig, axis, grip):
+def bow_hand(rig, axis, grip, fitted=False):
     # The binding rises 0.103 mm per millimetre along the handle. Solve
     # circles in its local section. Leave the little finger slightly open.
     curl(rig,'l',.68)
-    royal = kodanda(rig)
+    royal = fitted or kodanda(rig)
     for k,digit in enumerate(('index','middle','ring','pinky')):
         for j in range(3):
             key = phalanx(digit,j+1,'l')
@@ -64,12 +64,12 @@ def bow_hand(rig, axis, grip):
               ((-7,32,-19.5),(-32,24,-18),(-36.5,19,7)))
 
 
-def draw_hand(rig, axis, nock, draw, high):
+def draw_hand(rig, axis, nock, draw, high, fitted=False):
     # The string inclines more as the bow flexes. Hold it in the first
     # joint, with one finger above the nock, two below and the pinky clear.
     curl(rig,'r',.58)
     slope = (draw-.222)/.74
-    close = kodanda(rig)
+    close = fitted or kodanda(rig)
     for k,digit in enumerate(('index','middle','ring')):
         y = (17.4,-17.1,-35.2)[k]
         dz = abs(y)*slope

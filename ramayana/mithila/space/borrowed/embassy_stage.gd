@@ -60,6 +60,12 @@ func friend(id:String,at:Vector3,yaw:=.0):
 
 func leader() -> String:return "hanuman"
 
+func dialogue_side(toward:Vector3) -> Vector3:
+	# Stay on the same side of the line for the envoy and his listener.
+	# This angle separates Angada's tail from his back and free wrist.
+	var side:=super.dialogue_side(toward)
+	return -side if mode in ["embassy_parley","embassy_grasp","embassy_report","embassy_errand"] else side
+
 func sovereign(at:Vector3,yaw:=.0) -> void:
 	lord=actor("ravana","warden",at,yaw)
 	king.build(lord)

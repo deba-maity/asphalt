@@ -63,6 +63,18 @@ def study(q,name):
   dx=s*(6.67*jaw+3.21*cheek)+x*.081*nose
   dy=.096*(u-28)*brow-2.66*chin-.9*lip+.153*(y-91)*region(31,91,22,12)
   dz=3.58*brow+2.43*cheek+3.7*chin+1.74*nose
+  # Keep the brow heavy and the gaze level. The orbit and lids move in
+  # one field, with the cheek and beard line held still underneath.
+  arch=np.clip((y-78.)/12.,0.,1.)
+  arch=arch*arch*(3.-2.*arch)
+  socket=region(31.,91.,22.,13.)
+  inner=region(16.,108.,16.,10.)
+  lid=region(33.,83.,20.,5.)
+  corner=region(49.,95.,13.,7.)
+  dx-=arch*s*1.355*inner
+  dy+=arch*(-.143*(y-91.)*socket-1.76*inner+.816*corner+.38*s*brow+.36*lid)
+  dz+=arch*(2.332*inner+1.679*lid-1.21*socket-.52*region(26.,88.,16.,2.)
+            +1.21*region(5.,88.,13.,18.))
  else:
   dx=s*(-1.31*jaw+.91*cheek)-x*.027*nose-.062*x*region(13,35,19,12)
   dy=.076*(u-25)*brow+1.07*lip-.27*chin-.043*(y-94)*region(30,94,23,14)-.387*region(16,113,14,8)+.053*(u-28)*region(32,94,21,14)

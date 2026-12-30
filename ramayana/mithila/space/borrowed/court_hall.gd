@@ -29,7 +29,7 @@ static func tile(g,a:Vector3,dx:float,dz:float,color:Color) -> void:
 	var d:=a+Vector3.BACK*dz
 	g.section(a,b,c,d,color.darkened(.16),color)
 
-static func hall(parent:Node3D) -> Node3D:
+static func hall(parent:Node3D,coronation:=false) -> Node3D:
 	var g:=G.new()
 	var eaves:=Color("291f33")
 	for i in range(-5,5):
@@ -66,8 +66,14 @@ static func hall(parent:Node3D) -> Node3D:
 		for x in [corner,corner+side]:
 			g.section(x,x+height,x+height+Vector3.FORWARD*5.133,x+Vector3.FORWARD*5.133,REDWOOD,DARK)
 	var throne:=SEAT+Vector3.FORWARD*1.472
-	g.rod(throne,throne+Vector3.UP*.651,.994,.936,GOLDEN,12)
-	g.oval(throne+Vector3.UP*.654,Vector3(.933,.124,.727),WINE)
+	# The coronation uses a low seat, with room in front of the cushion
+	# for the seated king's shins. Ravana's audience dais is taller.
+	var rim:=.344 if coronation else .651
+	var radius:=.821 if coronation else .936
+	g.rod(throne,throne+Vector3.UP*rim,radius+.058,radius,GOLDEN,16)
+	for h:float in [.036,rim-.082]:
+		g.rod(throne+Vector3.UP*h,throne+Vector3.UP*(h+.045),radius+.052,radius+.066,REDWOOD,16)
+	g.oval(throne+Vector3.UP*(rim+.003),Vector3(radius,.124,.727),WINE)
 	g.oval(throne+Vector3(.0,1.723,-.667),Vector3(1.527,1.728,.192),GOLDEN,24)
 	g.oval(throne+Vector3(.0,1.721,-.588),Vector3(1.378,1.53,.19),DARK,24)
 	for i in 11:
@@ -75,7 +81,7 @@ static func hall(parent:Node3D) -> Node3D:
 		var point:=throne+Vector3(1.687*cos(angle),1.733+1.893*sin(angle),-.647)
 		g.rod(point,point+Vector3(.423*cos(angle),.607*sin(angle),.0),.169,.003,GOLDEN,8)
 	for s in [-1,1]:
-		var p:=throne+Vector3(.894*s,.0,.328)
+		var p:=throne+Vector3(.894*s,.0,-.018 if coronation else .328)
 		g.rod(p,p+Vector3.UP*.945,.132,.21,GOLDEN,8)
 		g.oval(p+Vector3.UP*.939,Vector3(.211,.214,.38),GOLDEN)
 	return g.finish(parent)
@@ -154,7 +160,9 @@ func defend(dt:float,axis:Vector2) -> void:
 		w.chosen.vii_stayed_hand=not late
 		enter("argument",false)
 	var centre:Vector3=brother.position.lerp(lead.position,.463)
-	lens(centre+Vector3(.0,3.423,5.368),centre+Vector3(.0,.927,-1.056),53.,dt)
+	# Keep both ends of the crossing in view while the guard closes in.
+	centre.x=lerpf(centre.x,(brother.position.x+guard.position.x)*.5,.82)
+	lens(centre+Vector3(.0,3.623,6.094),centre+Vector3(.0,.927,-1.056),53.,dt)
 
 func step(dt:float,axis:Vector2) -> void:
 	if state=="defend":

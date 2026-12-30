@@ -13,6 +13,7 @@ var stage:Node3D
 var patrol
 var banner:Node3D
 var sita
+var foreground:Array[MeshInstance3D]=[]
 var base:=Vector3.ZERO
 var state:="shelter"
 var track:=.0
@@ -53,6 +54,7 @@ func setup(a) -> void:
 		for j in 3:
 			var rock:MeshInstance3D=w.district.object("Rock",Vector3.ZERO)
 			rock.reparent(stage,false)
+			if sign_x==side:foreground.append(rock)
 			rock.position=Vector3(sign_x*(LEDGE.x+.684*j),-.112,LEDGE.y+.186*j)
 			rock.rotation=Vector3(.05*sin(j),.305*sign_x*(j+1),.153*cos(2*j))
 			rock.scale=Vector3(1.491,2.471-.37*j,1.46)
@@ -159,6 +161,9 @@ func enter(dt:float) -> void:
 	if away.length()<.18 and floor_point(w.hero).distance_to(post)<.179:
 		sita.stop()
 		state="listen"
+		# The reverse angle looks in from behind the protective
+		# boulders. Keep their cover test and clear only this shot.
+		for rock in foreground:rock.hide()
 		which=9
 		beat=.0
 		caught=.0
@@ -208,8 +213,10 @@ func update_camera(a,dt:float,instant:=false) -> void:
 		return
 	var look:Vector3=sita.eye_position().lerp(w.hero.eye_position(),.18)
 	look.y-=.11
-	var tangent:=Vector3(-facing*.31,.197,1.)
-	w.view.frame(look+tangent.normalized()*1.725,look,42.,dt,instant)
+	# Shoot through the central gap on either approach. Looking
+	# straight back from the patrol puts the lens inside a rock.
+	var eye:=base+Vector3(side*1.531-facing*.196,look.y-base.y+.147,.858)
+	w.view.frame(eye,look,36.,dt,instant or (state=="listen" and which==9))
 
 func sample(data:Dictionary) -> void:
 	var seek:=post-floor_point(w.hero)

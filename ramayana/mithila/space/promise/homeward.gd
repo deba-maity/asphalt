@@ -342,6 +342,8 @@ func exchange(dt:float) -> void:
 		gaze(hero,focus_at(),dt)
 	var receiving:=phase=="receive"
 	var take:=smoothstep(.04,1.136,age) if receiving else .0
+	archery.bow.hand_weight=take
+	archery.bow.hand_turn=.0
 	var yield_at:=smoothstep(1.314,1.88,age) if receiving else .0
 	var away:=smoothstep(1.687,3.54,age) if receiving else .0
 	var lower:=smoothstep(1.77,2.66,age) if receiving else .0
@@ -355,13 +357,14 @@ func exchange(dt:float) -> void:
 	var here:=OFFER.lerp(CROSSING+Vector3(-.307,1.102,-.355),lower)
 	var socket:Vector3=Basis(Vector3.UP,PI)*archery.bow.curve(.187/.917,1.,.0)
 	var point:=here+socket
-	var give:float=hands.touch(challenger,true,point,Vector3.UP,Vector3.BACK,stay,.923)
+	var offered:Vector3=hands.handle(challenger,true,point,Basis(Vector3.UP,.14),stay)
+	var give:float=offered.distance_to(point)
 	if take>.0:
 		var grip:float=hands.touch(hero,true,here,Vector3.UP,Vector3.FORWARD,take,.921)
 		if take>.999 and stay>.999:give_gap=maxf(give_gap,maxf(give,grip))
-	var grip_point:Vector3=challenger.palm(true)-socket
+	var grip_point:Vector3=offered-socket
 	if take>=.99:grip_point=grip_point.lerp(hero.palm(true),yield_at)
-	bow_at(grip_point,Basis(Vector3.UP,PI)*Basis(Vector3.RIGHT,-.183*lower),1.)
+	bow_at(grip_point,Basis(Vector3.UP,PI)*Basis(Vector3.RIGHT,-.183*lower)*Basis(Vector3.UP,.463*lower),1.)
 
 func firing(dt:float,to:Vector3,release:float) -> void:
 	var ray:Vector3=to-(hero.position+Vector3.UP*1.5)
@@ -378,23 +381,59 @@ func firing(dt:float,to:Vector3,release:float) -> void:
 	archery.bow.pose(left,right,cant,smoothstep(.62,1.62,at_time),smoothstep(1.76,1.812,at_time),right,at_time,Vector3.BACK)
 	if release>=.0:archery.bow.arrow.hide()
 
+func kneel(amount:float) -> void:
+	if amount<.0001:return
+	# Hinge at the hips as both shins come to rest. Folding the spine
+	# alone would drive the raised knee into the face at full reach.
+	var body=family.body(hero)
+	var rig:Skeleton3D=hero.rig
+	var joint:int=body.preserve("pelvis")
+	var hip:=rig.get_bone_global_pose(joint)
+	var feet:=[rig.get_bone_global_pose(rig.find_bone("foot_l")).origin,
+		rig.get_bone_global_pose(rig.find_bone("foot_r")).origin]
+	var drop:=smoothstep(.0,.79,amount)
+	var lean:=smoothstep(.214,1.,amount)
+	var parent:=rig.get_bone_global_pose(rig.get_bone_parent(joint))
+	var mark:=Vector3(.0,.557,-.048-.032*lean)
+	rig.set_bone_pose_position(joint,parent.affine_inverse()*hip.origin.lerp(mark,drop))
+	body.rotation("pelvis",Basis(Vector3.RIGHT,1.16*lean)*body.rest.pelvis.basis,drop)
+	# Tuck the toes under during the descent, then extend both feet
+	# behind him. The ankle follows the toe arc through the middle.
+	var pitch:=lerpf(-.208,2.116,drop)
+	# The toe pad and tip are the two lowest points through the roll.
+	var lift:=maxf(.120*cos(pitch)+.223*sin(pitch),.114*cos(pitch)+.234*sin(pitch))+.0015
+	for side in 2:
+		var heel:Vector3=feet[side].lerp(Vector3(.184 if side==0 else -.184,.143,-.506),drop)
+		heel.y=lift
+		body.leg(side==0,feet[side],pitch,heel,1.)
+		if pitch>.1:body.bend("ball_l" if side==0 else "ball_r",.39)
+	body.bow(.193*amount+.121*lean)
+	body.bend("neck_01",-.263*lean)
+	# The free hand supports his weight and stays planted as he releases.
+	var hand:Vector3=hero.to_global(Vector3(-.267,.071,.489))
+	hands.touch(hero,false,hand,hero.global_basis.x,hero.global_basis.z-Vector3.UP*.49,amount,.081)
+
 func put_aside(dt:float) -> void:
 	var u:=smoothstep(.071,1.44,age) if phase=="relinquish" else 1. if laid_down else .0
 	var open:=smoothstep(1.53,2.123,age) if phase=="relinquish" else 1. if laid_down else .0
 	var stand:=smoothstep(1.93,3.09,age) if phase=="relinquish" else 1. if laid_down else .0
 	var lean:=u*(1.-stand)
-	var spot:=CROSSING+Vector3(-.573,.035,-.464)
+	var spot:=CROSSING+Vector3(-.444,.057,-.391)
 	hero.rotation.y=PI+.43*lean
 	gaze(hero,challenger.eye_position().lerp(spot,lean),dt)
-	family.body(hero).lower(lean,.144+1.27*lean,false,false,.166*lean)
+	kneel(lean)
 	var centre:=CROSSING+Vector3(-.327,1.112,-.41).lerp(spot-CROSSING,u)
 	var base:=Basis(Vector3.UP,PI)
-	var rot:=base*Basis(Vector3.RIGHT,-.184+1.755*u)
+	var rot:=base*Basis(Vector3.RIGHT,-.184+1.755*u)*Basis(Vector3.UP,1.07+.463*u)
 	var axis:Vector3=rot.y
-	hands.touch(hero,true,centre,axis,-rot.x,1.-open,.94-.72*open)
-	bow_at(hero.palm(true).lerp(spot,open),rot,.0)
+	archery.bow.hand_weight=1.-open
+	archery.bow.hand_turn=lerpf(-.87,-1.22,smoothstep(.15,.55,u))
+	hands.touch(hero,true,centre,axis,-rot.x,1.-smoothstep(.184,.872,stand),.94-.72*open)
+	bow_at(hero.palm(true).lerp(spot,smoothstep(.912,1.,u)),rot,.0)
 
 func held(dt:float) -> void:
+	archery.bow.hand_weight=1.
+	archery.bow.hand_turn=.0
 	if phase=="aim_away" or phase=="release":
 		firing(dt,open_sky(selected),age if phase=="release" else -1.)
 		return
@@ -404,15 +443,28 @@ func held(dt:float) -> void:
 	hero.rotation.y=PI-.19
 	gaze(hero,challenger.eye_position(),dt)
 	var stringing:bool=phase=="brace"
-	var draw:=pull if stringing else .0
-	var angle:float=-.183+.773*draw
-	var centre:=CROSSING+Vector3(-.307+.047*draw,1.102+.135*draw,-.355-.128*draw)
-	var turn:=Basis(Vector3.UP,PI-.19)*Basis(Vector3.RIGHT,angle)
-	hands.touch(hero,true,centre,turn.y,Vector3.FORWARD,1.,.94)
-	bow_at(hero.palm(true),turn,1.-draw if stringing else .0)
-	if draw>.001:
-		var seat:Vector3=hero.palm(true)+turn*Vector3(.0,.293+.362*draw,-.28)
-		hands.touch(hero,false,seat,turn.y,turn.x,draw,.78)
+	var settling:bool=phase=="question" and age<.96
+	var draw:=pull if stringing else (1.-smoothstep(.19,.96,age) if settling else .0)
+	var hold:=smoothstep(.0,.412,draw) if stringing else (1.-smoothstep(.0,.61,age) if settling else .0)
+	# Tip the upper limb toward the string hand. The elbow can then
+	# stay below the shoulder rather than crossing in front of the face.
+	var facing:=Basis(Vector3.UP,PI-.19)
+	var centre:=CROSSING+facing*Vector3(.234,1.104-.143*draw,.421-.056*draw)
+	var carry:float=smoothstep(.31,.96,age) if phase=="question" else (1. if phase=="answer" else .0)
+	# Rotate about the grip as well as tilting the stave. Otherwise the
+	# taut string bisects the left forearm as the right hand releases it.
+	var turn:=facing*Basis(Vector3.BACK,.487*draw-.268*carry)*Basis(Vector3.RIGHT,-.183+.249*draw)*Basis(Vector3.UP,.463)
+	hands.touch(hero,true,centre,-facing.x,facing.z,1.,.94)
+	var handle:Vector3=hero.palm(true)
+	bow_at(handle,turn,.0)
+	if hold>.001:
+		var top:Vector3=handle+turn*archery.bow.curve(1.,1.,.0)
+		var path:=CROSSING+facing*Vector3(-.184,1.059,.229)
+		var seat:=path.lerp(top,smoothstep(.23,1.,draw))
+		var direction:=facing*Vector3(.17,.069+1.7*draw,.99-.47*draw)
+		hands.touch(hero,false,seat,facing.x,direction,hold,.62*hold)
+	if stringing and draw<1.:
+		archery.bow.slack(1.-draw,hero.palm(false),hold)
 
 func compose(dt:float) -> void:
 	if phase=="shelter":
@@ -434,12 +486,13 @@ func compose(dt:float) -> void:
 		else:gaze(challenger,hero.eye_position(),dt)
 		held(dt)
 	challenger.pilgrim.walking_stick.hide()
-	wind.in_hand(challenger)
+	wind.in_hand(challenger,hands)
 	archery.bow.gleam(.27*pull if drawing else .771*exp(-4.11*age) if phase=="release" else .0)
 	if is_walking():
 		view.frame_orbit(hero.position,dt)
 		return
 	var lens:=38.1
+	var cut:=false
 	var camera:=CROSSING+Vector3(-1.56,1.61,.813)
 	var target_at:=GUEST+Vector3(.0,1.476,.129)
 	match phase:
@@ -456,9 +509,17 @@ func compose(dt:float) -> void:
 			target_at=CROSSING+Vector3(-.0,1.172,-.198)
 			lens=43.4
 		"question":
-			camera=CROSSING+Vector3(-.476,1.594,-1.832)
-			target_at=CROSSING+Vector3(.0,1.504,.0)
-			lens=29.5
+			# Stay in profile while the bow crosses his sightline. Cut to
+			# the reply when the string hand clears his face.
+			if age<.751:
+				camera=CROSSING+Vector3(-2.594,1.253,-1.71)
+				target_at=CROSSING+Vector3(.0,1.172,-.198)
+				lens=43.4
+			else:
+				camera=CROSSING+Vector3(.879,1.521,-1.831)
+				target_at=CROSSING+Vector3(-.081,1.455,.0)
+				lens=31.6
+				cut=age-dt<.751
 		"answer","peace":
 			camera=OUTSIDE+Vector3(-1.438,1.571,.928)
 			target_at=OUTSIDE+Vector3(.0,1.48,.0)
@@ -469,11 +530,12 @@ func compose(dt:float) -> void:
 			target_at=CROSSING+Vector3(.0,2.981,-4.671).lerp(path_end-CROSSING,t)
 			lens=50.9-13.51*t
 		"relinquish":
-			camera=CROSSING+Vector3(-2.123,1.38,-1.82)
-			target_at=CROSSING+Vector3(-.32,1.07-.722*smoothstep(.0,1.47,age),-.47)
-			lens=49.2
+			var low:=smoothstep(.0,1.47,age)*(1.-smoothstep(1.98,3.1,age))
+			camera=CROSSING+Vector3(-2.644,1.252-.561*low,-1.277)
+			target_at=CROSSING+Vector3(-.264,1.012-.654*low,-.345)
+			lens=46.2-7.15*low
 		"farewell":
 			camera=BRIDE+Vector3(.473,1.512,-1.723)
 			target_at=BRIDE+Vector3(.0,1.438,.0)
 			lens=29.4
-	view.frame(camera,target_at,lens,dt)
+	view.frame(camera,target_at,lens,dt,cut)

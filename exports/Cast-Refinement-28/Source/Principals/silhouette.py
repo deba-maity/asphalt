@@ -1,7 +1,57 @@
 from atelier import *
 from jewels import signet,colours
 
+def belt_profile(m):
+ """Trace the outside of the pleats at each height of the cord and chains."""
+ sides = []
+ sk = m.j['skins'][0]
+ i = sk['joints'].index(m.nameid('pelvis'))
+ center = np.linalg.inv(m.arr(sk['inverseBindMatrices'])[i].reshape(4,4).T)[:3,3]
+ center = center + [0.,0.,.037]
+ for p in m.j['meshes'][0]['primitives']:
+  if m.j['materials'][p['material']]['name'] not in ('Choli','Drape','WovenBorder'):
+   continue
+  v = m.arr(p['attributes']['POSITION']) - center
+  tri = v[m.arr(p['indices']).reshape(-1,3)]
+  sides.append(tri[(tri[:,:,1].min(1)<.035)&(tri[:,:,1].max(1)>-.098)])
+ tri = np.concatenate(sides)
+ heights = np.linspace(-.094,.030,33)
+ segments = 240
+ angles = np.arange(segments)*(2.*pi/segments)
+ x,z = np.sin(angles)[:,None],np.cos(angles)[:,None]
+ profiles = []
+ for height in heights:
+  plane = tri[(tri[:,:,1].min(1)<=height)&(tri[:,:,1].max(1)>height)]
+  i,j = plane.reshape(-1,3),np.roll(plane,-1,axis=1).reshape(-1,3)
+  crosses = (i[:,1]>height)!=(j[:,1]>height)
+  a,b = i[crosses],j[crosses]
+  cut = (a+(b-a)*((height-a[:,1])/(b[:,1]-a[:,1]))[:,None]).reshape(-1,2,3)
+  start,end = cut.transpose(1,0,2)
+  # Intersect the rays with the contour. At any pleat we want the last hit.
+  left = z*start[:,0] - x*start[:,2]
+  right = z*end[:,0] - x*end[:,2]
+  hit = (left>0)!=(right>0)
+  cross = (start[:,0]*end[:,2]-end[:,0]*start[:,2])
+  radius = np.max(np.divide(cross,left-right,out=np.zeros_like(left),where=hit),axis=1)
+  if radius.min()<.075:
+   raise ValueError('Open section at the waist')
+  # The cord bridges short valleys. Keep the outside of the tallest folds.
+  smooth = radius.copy()
+  for _ in range(8):
+   smooth = .5*smooth+.25*(np.roll(smooth,1)+np.roll(smooth,-1))
+  profiles.append(np.maximum(smooth,radius-.00025))
+ wall = np.array(profiles)
+ def surface(a,h):
+  k = (a/(2.*pi))*segments
+  left = int(np.floor(k))
+  f = k-left
+  curve = (1.-f)*wall[:,left%segments]+f*wall[:,(left+1)%segments]
+  return np.interp(h,heights,curve)
+ return surface
+
 def belt(M):
+ follow = belt_profile(M)
+ cord = getattr(M,'edition','') in ("SitaForest","FalseSita")
  frame=M.attach("pelvis")
  g=Metalwork(M)
  mats=colours(M,'027055','712011')
@@ -11,15 +61,15 @@ def belt(M):
  def band(angle,y=0,extra=0):
   x=sin(angle);z=cos(angle)
   slope=-.0001-.011*z-.002*x+y
-  r=np.interp(np.degrees(np.arccos(z)),[0,20,40,60,80,100,120,140,160,180],[.124,.133,.146,.158,.162,.165,.16,.145,.14,.139])
-  rim=r+extra-.36*min(slope,.0)+.005*max(z,.0)**2
+  clearance = .0007 if cord else .0047
+  rim = follow(angle,slope)+clearance+extra
   return np.array([x*rim,slope,z*rim+.037])
- if getattr(M,"edition","") in ("SitaForest","FalseSita"):
+ if cord:
   # A wrapped cord laid over the exact same tuck.
   dark=M.material("Tamarind binding",tint("4f230f" if M.edition=="SitaForest" else "651126"),.01,.692)
   light=M.material("Palm cord",tint("ab6220" if M.edition=="SitaForest" else "a20d25"),.079,.556)
   for k in range(-2,3):
-   g.wire(dark if not k%2 else light,[band(a,.00447*k,.002+.0022*cos(a*6.+k*.81))for a in np.linspace(-pi,pi,126)],.00399,8)
+   g.wire(dark if not k%2 else light,[band(a,.00447*k,.002+.0014*cos(a*6.+k*.81))for a in np.linspace(-pi,pi,126)],.00399,8)
   a=-.61
   knot=band(a,.0,.011)
   g.oval(dark,knot,[.019,.016,.013])

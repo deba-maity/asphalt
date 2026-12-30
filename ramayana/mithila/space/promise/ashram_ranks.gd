@@ -16,6 +16,7 @@ var bodies:Array[Transform3D]=[]
 var grips:Array[Transform3D]=[]
 var hand:MultiMesh
 var figures:Array[Vector3]=[]
+var sky:=preload("res://mithila/space/company/sky_rank.gd").new()
 
 func build(walk,stage:Node3D) -> void:
 	w=walk
@@ -48,25 +49,37 @@ func build(walk,stage:Node3D) -> void:
 	figures.resize(NUM)
 	bodies.resize(NUM)
 	grips.resize(NUM)
+	sky.assemble(root,NUM)
 	root.hide()
 
-func rider(j:int,p:Vector3,lean:float,yaw:float,roll:float,reach:float) -> void:
+func rider(j:int,p:Vector3,lean:float,yaw:float,roll:float,reach:float,uniform:="",standard:=false) -> bool:
 	var major:=j<2
 	var scale:=1.56 if major else 1.03+.12*sin(j)
 	var base:=turn(p,lean,yaw,roll).scaled_local(Vector3.ONE*scale)
 	var pose:=base.translated_local(Vector3(0.,-1.26,.0))
 	bodies[j]=pose
 	var group="MarichaHost" if j==0 else "Subahu" if j==1 else "HermitageSlinger" if j<4 else "HermitageLancer" if j%2==0 else "HermitageShield"
-	if batches.has(group):place(group,0 if j<2 else j-2 if j<4 else (j-4)/2,pose)
-	place(COATS[mini(2,j)],maxi(0,j-2),pose)
+	var key:String=group if uniform.is_empty() else uniform
+	var throwing:bool=w.lance.rank==j and w.leg==1 and (w.lance.flying(w) or w.lance.release>=.0)
+	if throwing:key="HermitageLancer"
+	var fitted:=sky.enter(j,key,pose,time,lean)
+	var shown:=Infantry.HIDDEN if fitted else pose
+	if batches.has(group):place(group,0 if j<2 else j-2 if j<4 else (j-4)/2,shown)
+	place(COATS[mini(2,j)],maxi(0,j-2),shown)
 	var grip:=pose*turn(GRIP,.31+reach+.13*sin(j+time*2.2),.0,-.11)
+	if fitted and (key=="HermitageSlinger" or standard or throwing):
+		grip=sky.missile(j,grip,reach,key=="HermitageSlinger")
+	grips[j]=grip
 	if j in THROWERS and w.phase!="perimeter":
 		if w.leg==1 and w.wave!=1 and j==(2 if w.shot.side<0 else 3):
 			fist=grip.origin
 		grip.origin.y=-36.
-	grips[j]=grip
-	hand.set_instance_transform(j,grip)
+	hand.set_instance_transform(j,Infantry.HIDDEN if fitted and not throwing else grip)
 	for foot in 2:
+		if fitted:
+			place("guard_thigh",j*2+foot,Infantry.HIDDEN)
+			place("guard_calf",j*2+foot,Infantry.HIDDEN)
+			continue
 		var s:float=1. if foot else -1.
 		# Trail one leg as the shoulders come forward, then gather it.
 		var push:=sin(time*1.86+1.27*j)
@@ -76,6 +89,7 @@ func rider(j:int,p:Vector3,lean:float,yaw:float,roll:float,reach:float) -> void:
 		var heel:=knee+Vector3(s*.034,-.324+.048*push*s,-.295-arc*.61-.111*lean)
 		place("guard_thigh",j*2+foot,pose*limb(hip,knee,.0,.444))
 		place("guard_calf",j*2+foot,pose*limb(knee,heel,.0,.456))
+	return fitted
 
 func frame() -> void:
 	root.visible=w.leg in [1,2,3,4]

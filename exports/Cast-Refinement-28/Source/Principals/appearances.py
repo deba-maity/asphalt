@@ -146,11 +146,12 @@ def recoil(rig,t):
  for s,d in [('l',1),('r',-1)]:
   if d<0:
    pos=np.array([-.076+.012*up,1.294+.054*up,.206+.012*up+.009*pulse(t,3.14,4.57,6.19)-.015*pulse(t,6.41,7.867,9.6)])
-   wrist=euler(-1.,-6.-6.*up-5.*start,38.+8.*start)
+   wrist=euler(-4.,-13.-6.*up-5.*start,42.+8.*start)
   else:
    pos=np.array([.064-.015*up,1.149+.032*start,.162-.005*up])
-   wrist=euler(-5.,-2.8,-3.-6.*up)
-  rig.arm(s,pos,[d*(.281 if d>0 else .215),1.032,.037])
+   wrist=euler(-3.,4.2,9.-3.*up)
+  # Let the elbows rise and travel forward as the hands cross the body.
+  rig.arm(s,pos,[d*(.283 if d>0 else .225),1.056,.145 if d>0 else .181])
   rig.orient('hand_'+s,mul(mul(wrist,euler(-78.,0.,180.)),rig.rest['hand_'+s][1]))
   grip(rig,s,.069+.018*start)
   for i,key in enumerate(['index','middle','ring','pinky']):
@@ -171,10 +172,10 @@ def namaste(rig,t):
  for side,d in [('l',1),('r',-1)]:
   # Start at the breastbone. With hands held down by the belt the wrists
   # had to fold through a right angle to make the fingertips meet.
-  h=np.array([0.,1.25+.080*rise+.038*bow,.297-.022*rise+.009*bow])
+  h=np.array([0.,1.308+.037*rise+.030*bow,.329-.017*rise+.006*bow])
   h[1]+=.005*gaze
   from anjali import palms
-  palms(rig,side,h,[d*(.398+.041*rise),1.024,.052],(1.-rise)*23.+8.-2.*bow)
+  palms(rig,side,h,[d*(.324+.016*rise),1.022,-.020],(1.-rise)*12.+23.-4.*bow)
 def abhaya(rig,t):
  up=ease((t-.861)/1.04)*ease((7.6-t)/1.261)
  flick=.5-.5*cos(t*pi/4.8)
@@ -182,13 +183,14 @@ def abhaya(rig,t):
   if s=='r':
    low=np.array([-.314,.992,.196])
    pos=(1.-up)*low+up*np.array([-.317-.032*flick,1.375+.04*flick,.312])
-   angle=blend(euler(0.,36.,55.),mul(euler(8.,-13.,-87.),euler(-90.,0.,0.)),up)
+   angle=blend(euler(0.,36.,55.),mul(euler(21.,-9.,-89.),euler(-90.,0.,0.)),up)
    grip_amount=.341-.275*up
   else:
    pos=np.array([.146+.013*flick,1.075-.015*flick,.165])
-   angle=mul(euler(0.,3.,21.),euler(-64,191,0.))
+   angle=mul(euler(0.,10.,18.),euler(-64,191,0.))
    grip_amount=.269+.054*flick
-  rig.arm(s,pos,[d*.537,.994,-.161])
+  # Let the elbow advance with the open palm through the blessing.
+  rig.arm(s,pos,[d*(.441 if s=='l' else .478),.974,.008 if s=='l' else -.143+.166*up])
   rig.orient('hand_'+s,mul(angle,rig.rest['hand_'+s][1]))
   grip(rig,s,grip_amount)
   if s=='r':

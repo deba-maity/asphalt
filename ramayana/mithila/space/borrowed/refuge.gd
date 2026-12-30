@@ -3,6 +3,7 @@ extends "res://mithila/space/borrowed/rains.gd"
 const KING=preload("res://mithila/space/borrowed/king.gd")
 const COURT=preload("res://mithila/space/borrowed/court_costume.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
+const BOWL=preload("res://mithila/space/company/bowl_mount.gd")
 const DEBATE:=["viii_fear","viii_reason"]
 const VOICES:=["Angada","Hanuman"]
 var kit:=SIGN.new()
@@ -73,11 +74,13 @@ func setup() -> void:
 			selection=1 if w.chosen.get("viii_voice")=="hanuman" else 0
 			for i in 2:gates.append(standard(i))
 		"pledge":
-			gather("rama",Vector3(-.787,.0,-.631))
-			gather("lakshmana",Vector3(.168,.0,1.326))
+			gather("rama",Vector3(-.787,.0,-1.686))
+			gather("lakshmana",Vector3(.444,.0,.636))
 			gather("pilot",Vector3(.771,.0,-.261))
 			gather("sugriva",Vector3(-1.882,.0,.769))
 			seal=kit.bowl(stage,base)
+			BOWL.mount(seal,BOWL)
+			seal.call("prepare",standing.lakshmana,standing.pilot,kit)
 	if "pilot" in standing:
 		visitor=standing.pilot
 		attire.fit(visitor,"vibhishana")
@@ -176,13 +179,26 @@ func pose(dt:float,axis:Vector2) -> void:
 		"counsel":counsel(dt)
 		"welcome":escort(dt,axis)
 		"pledge":
-			var u:=smoothstep(.0,duration,line_age) if index==4 else .0
-			var at:=base+Vector3(.174,1.141,.931).lerp(Vector3(.552,1.509,.233),u)
-			hands.carry(standing.lakshmana,at,.171,.913,.439)
-			seal.position=at
-			seal.rotation.x=-u*.837
-			w.props.family.body(visitor).lower(.864*(1.-smoothstep(.0,2.,line_age)) if index==1 else .864 if index==0 else .147,.38,true,false)
-			if index==4:frame(base+Vector3(2.011,1.706,2.853),at-Vector3.UP*.221,47.,dt)
+			var u:=clampf(line_age/maxf(.1,duration),.0,1.) if index==4 else .0
+			var lift:=smoothstep(.07,.702,u)
+			var priest=standing.lakshmana
+			var direction:Vector3=(visitor.position-priest.position).normalized()
+			priest.rotation.y=atan2(direction.x,direction.z)
+			visitor.rotation.y=lerp_angle(visitor.rotation.y,atan2(-direction.x,-direction.z),smoothstep(.0,.286,u))
+			var at:Vector3=priest.position+Vector3.UP*lerpf(1.073,1.592,lift)+direction*lerpf(.437,.633,lift)
+			at=hands.balance(priest,at,.185)
+			hands.carry(priest,at,.185,1.,.411)
+			seal.set("tilt",.484*smoothstep(.64,.883,u))
+			seal.set("elapsed",line_age)
+			var bow:=.864*(1.-smoothstep(.0,2.,line_age)) if index==1 else .864 if index==0 else .147+.67*lift
+			w.props.family.body(visitor).lower(bow,.38,true,false)
+			if index==4:frame(base+Vector3(2.751,1.607,1.279),base+Vector3(.598,1.362,.26),36.,dt)
+			elif speaking=="rama":
+				var focus:=sight("rama")
+				frame(focus+Vector3(1.437,.113,-.827),focus-Vector3.UP*.122,38.,dt)
+			elif speaking=="pilot":
+				var focus:Vector3=visitor.eye_position()
+				frame(focus+Vector3(-1.128,.128,1.047),focus-Vector3.UP*.152,38.,dt)
 			else:dialogue(dt)
 		_:dialogue(dt)
 

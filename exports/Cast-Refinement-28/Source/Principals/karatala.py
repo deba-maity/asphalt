@@ -38,6 +38,89 @@ def hands(m):
     m.set(a['POSITION'],p)
 
 
+def bodice(p, bridal):
+    """Fit the side seam through the ribs. Keep the belt and neckline fixed."""
+    x,y,z = p.T
+    u = abs(x)
+    band = ramp(y,1.035,1.198)
+    rib = ramp(y,1.178,1.400)
+    easing = (1.-ramp(y,1.423,1.513))*(1.-ramp(u,.125,.209))
+    width = (.051+.099*rib)*band*easing
+    # The wedding blouse gets a second, pose-specific adjustment when the
+    # gussets are sewn. Leave room there for the raised arms.
+    dart = ramp(u,.082,.142)*(1.-ramp(u,.174,.281))
+    lower = ramp(y,1.292,1.408)*(1.-ramp(y,1.428,1.488))
+    dart *= 1.-ramp(z,.066,.123)
+    if bridal:
+        dart *= .19
+    cap = ramp(u,.119,.188)*(1.-ramp(u,.201,.286))*ramp(y,1.412,1.499)*(1.-ramp(y,1.504,1.562))
+    return np.stack((x*width-.005*np.sign(x)*cap, -.035*dart*lower,
+                     -.004*band*easing*ramp(-z,.008,.032)),axis=1)
+
+
+def forearm(p):
+    """Soften the inside of the elbow and carry the taper to the palm."""
+    x,y,z = p.T
+    u = abs(x)
+    zone = ramp(y,1.337,1.386)*ramp(u,.303,.358)*(1.-ramp(u,.653,.729))
+    bend = np.exp(-((u-.433)/.031)**2)
+    crest = np.exp(-((u-.504)/.027)**2)
+    wrist = ramp(u,.497,.665)
+    pad = .051+.019*bend-.035*crest+.071*wrist
+    middle = 1.460-.004*bend+.014*(1.-ramp(u,.347,.421))
+    thickness = zone*((y-middle)*pad+.0037*bend-.0049*(1.-ramp(u,.332,.392)))
+    width = zone*((z+.013)*(.041+.023*bend+.031*wrist)-.0031*bend+.0021*crest)
+    # Ease the tendons either side of the olecranon.
+    outside = ramp(-z,.024,.051)*zone
+    width += outside*(.0021*np.exp(-((u-.423)/.017)**2)-.0032*np.exp(-((u-.451)/.011)**2))
+    return np.stack((x*0.,thickness,width),axis=1)
+
+
+def forest_fold(p):
+    """Keep the diagonal fold close to the bodice as it reaches the shoulder."""
+    x,y,z = p.T
+    mantle = ramp(x,-.043,.036)*(1.-ramp(x,.129,.166))
+    level = ramp(y,1.233,1.322)*(1.-ramp(y,1.493,1.542))
+    mantle *= 1.-ramp(y,1.441,1.511)*(1.-ramp(x,.033,.062))
+    cap = .162 - 2.95*(y-1.386)**2 - 5.99*(x-.056)**2
+    ease = .0038*np.logaddexp(0.,(z-cap)/.0038)
+    return np.stack((x*0.,y*0.,-.668*mantle*level*ease),axis=1)
+
+def underfold(p):
+    # The border and the blouse share a shallow, continuous curve.
+    x,y,z = p.T
+    level = ramp(y,1.176,1.329)*(1.-ramp(y,1.421,1.538))
+    front = (1.-ramp(abs(x),.091,.151))*ramp(z,.037,.099)*level
+    rise = np.exp(-((y-1.341)/.064)**2)
+    dip = np.exp(-((y-1.474)/.059)**2)
+    return np.stack((x*0.,-.0081*front, (.0055*rise-.0128*dip)*front),axis=1)
+
+def gather(p):
+    # Close the unweighted dart under the exposed shoulder seam.
+    x,y,z = p.T
+    seam = ((x+.098)/.021)**2 + ((z-.009)/.043)**2
+    seam = np.exp(-seam)*ramp(-x,.079,.096)*ramp(y,1.493,1.528)
+    return np.stack((0.*x,.0182*seam,.0009*seam),axis=1)
+
+
+def round_sleeves(m):
+    """Fit the cuffs, silk, embroidery and bangles with the body."""
+    from bridal_sleeves import ease_cap, under_silk
+    layers = {m.j['materials'][p['material']]['name']:p for p in m.j['meshes'][0]['primitives']}
+    for name in ('Skin','Choli','WovenBorder','Jewellery'):
+        sculpt(m,layers[name],forearm)
+    for layer in layers.values():
+        sculpt(m,layer,lambda p:bodice(p,not m.edition))
+    if m.edition:
+        sculpt(m,layers['Choli'],ease_cap)
+        sculpt(m,layers['Skin'],under_silk)
+    if m.edition in ('SitaForest','FalseSita'):
+        sculpt(m,layers['Choli'],gather)
+        sculpt(m,layers['Drape'],forest_fold)
+        for name in ('Choli','Drape','WovenBorder','Jewellery'):
+            sculpt(m,layers[name],underfold)
+
+
 def bangles(m, stone='006149', enamel='941523'):
     from sections import section
     from jewels import colours

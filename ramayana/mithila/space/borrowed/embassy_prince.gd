@@ -109,7 +109,7 @@ func arrive(phase:String) -> void:
 		"accept":
 			arms=[]
 			for i in 4:
-				var side_at:=Vector3(.609*PAIRS[i][0],.0,.353*PAIRS[i][1])
+				var side_at:=Vector3((.827 if i<2 else .722)*PAIRS[i][0],.0,.482*PAIRS[i][1])
 				arms.append(MARBLE+side_at)
 		"carry":
 			origin=lead.position
@@ -156,15 +156,31 @@ func captors(dt:float) -> void:
 		lead.play(.146+time,dt,"leap",landing)
 		lead.get_node("Ground").hide()
 	else:
-		lead.play(time,dt,"guard",eye("ravana"))
+		# Stay planted while the two pairs approach. A full combat guard
+		# here would replace the speaking gesture instantly, then disappear
+		# as soon as each wrist starts easing out to meet its captor.
+		lead.play(time,dt,"idle",eye("ravana"))
 	face("ravana",lead.eye_position(),dt,"strike",.713)
+	# Angada braces once per side. The guards in front take his wrists,
+	# those behind take the upper forearm. Four independent wrist targets
+	# pulled his hands back through the second pair of guards.
+	var tension:=1.-smoothstep(.0,.352,lift)
+	var holds:=[]
+	for side_index in 2:
+		var sx:=1. if side_index else -1.
+		var brace:=1. if jumping else smoothstep(.19,1.06,time-.298*side_index)
+		var palm:Vector3=lead.global_position+Vector3(.642*sx,1.263,-.196)
+		lead.hands.touch(lead,sx<.0,palm,Vector3(.0,1.,.21),Vector3(sx,.27,-.52),tension*brace,.61)
+		var suffix:="_l" if sx<.0 else "_r"
+		var elbow:Vector3=lead.rig.to_global(lead.rig.get_bone_global_pose(lead.rig.find_bone("lowerarm"+suffix)).origin)
+		var wrist:Vector3=lead.rig.to_global(lead.rig.get_bone_global_pose(lead.rig.find_bone("hand"+suffix)).origin)
+		holds.append([elbow.lerp(wrist,.88),elbow.lerp(wrist,.13)])
 	for i in guards.size():
 		var role_id:="attendant"+str(i)
 		var spy=guards[i]
 		var sign_x:float=PAIRS[i][0]
 		var sign_z:float=PAIRS[i][1]
 		var travel_time:=time-.298*i
-		var palm:Vector3=lead.to_global(Vector3(-sign_x*.377,1.328,.131*sign_z))
 		var incoming:=smoothstep(.0,1.31,travel_time)
 		if jumping:
 			incoming=1.
@@ -173,20 +189,27 @@ func captors(dt:float) -> void:
 			face(role_id,lead.eye_position(),dt,"strike",1.-gap_u)
 		elif incoming<1.:
 			var end:Vector3=arms[i]
-			spy.walk(spy.position.direction_to(end)*3.321,dt,HALL_BOUNDS,w.clock)
+			# Start running when this guard moves off, and finish the
+			# stride before the grip takes over from the arm swing.
+			if incoming>.0 and incoming<.862:
+				var stride:=clampf((1.-incoming)*5.12,.25,1.)
+				spy.walk(starts[i].direction_to(end)*(3.321*stride),dt,HALL_BOUNDS,w.clock)
+			else:
+				face(role_id,lead.eye_position(),dt)
 			spy.position=starts[i].lerp(end,incoming)
 			w.view.sync_shadow(RIGS[i])
 		else:
 			total+=1
 			spy.position=arms[i]
 			face(role_id,lead.eye_position(),dt)
-		if incoming>.87 and lift<.215:
-			var normal:=Vector3.RIGHT*sign_x
-			hands.touch(spy,true,palm+Vector3.UP*.041,normal,Vector3.UP,.941,.79)
-			hands.touch(spy,false,palm-Vector3.UP*.081,normal,Vector3.UP,.957,.81)
-			lead.hands.touch(lead,sign_x<.0,palm,-normal,Vector3.UP,.942,.872)
+		if incoming>.77 and tension>.001:
+			var normal:=Vector3(.29*sign_x,.51,sign_z).normalized()
+			var grip:Vector3=holds[i%2][i/2]+normal*(.082 if i>=2 else .064)
+			var fingers:=Vector3(-sign_x*.765,.62,-sign_z*.24)
+			hands.touch(spy,sign_x*sign_z<.0,grip,normal,fingers,tension*smoothstep(.77,.998,incoming),.71)
 	held_by=total
-	lens(lead.position+Vector3(2.119,2.731,3.394),lead.position+Vector3.UP*(1.05-lift),53.,dt)
+	var group_focus:Vector3=lead.position+Vector3.UP*(1.087-lift)
+	lens(lead.position+Vector3(.16,2.681,-3.841),group_focus,lerpf(41.,59.,lift),dt)
 	if lift>=1.:w.tasks.complete()
 
 func shatter(k:int) -> void:
@@ -258,7 +281,7 @@ func fly(dt:float,axis:Vector2) -> void:
 		var position_at:=origin.lerp(landing,float(number+1)/AIR.size())
 		for lane in [-2.49,.0,2.49]:
 			if absf(lane-target)<.123:continue
-			shoot(archers[guard].global_position,position_at+Vector3(lane,1.,.0),span*.323)
+			shoot(archers[guard].loose_arrow(),position_at+Vector3(lane,1.,.0),span*.323)
 	if u>=1.:
 		if distance<1.097:
 			number+=1

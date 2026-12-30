@@ -12,6 +12,8 @@ const HUES:=[Color("eee0b8"),Color("e28e41"),Color("a04b3b"),Color("577986")]
 const DIR:=[Vector3.FORWARD,Vector3.RIGHT,Vector3.BACK,Vector3.LEFT]
 var standing:Dictionary={}
 var kin:Dictionary={}
+const Extra = preload("res://mithila/space/company/extra.gd")
+var ruma:Extra
 var signs:=[]
 var completed:=[]
 var selection:=0
@@ -52,6 +54,8 @@ func setup() -> void:
 		"command":
 			gather("lakshmana",Vector3(-1.584,.0,.491))
 			gather("sugriva",Vector3(.417,.0,-1.241))
+			var consort:=Extra.new()
+			if consort.fit(stage,"Ruma"):ruma=consort
 			gather("jambavan",Vector3(1.663,.0,.109))
 			gather("angada",Vector3(-.618,.0,1.451))
 		"parties":
@@ -104,6 +108,9 @@ func sight(id:String) -> Vector3:
 
 func present(dt:float) -> void:
 	var source:String=speaking if speaking in standing else str(standing.keys()[0])
+	if ruma:
+		var mark:=base+Vector3(-.684,.0,-1.844)
+		ruma.stand(mark,base+Vector3(.197,.0,.0),elapsed,.5)
 	for id in standing:
 		var who=standing[id]
 		var target:Vector3=base+Vector3.UP*1.336
@@ -116,6 +123,8 @@ func present(dt:float) -> void:
 			var caller:String=PARTY[CALL[mini(issued,3)]].to_lower()
 			target=sight("sugriva" if id==caller else caller)
 		if mode=="token" and index==0:target=base+Vector3.UP*1.173
+		if mode in ["receive","stone"] and id in ["rama","hanuman"]:
+			target=base+Vector3(.0,1.184,.236)
 		var dir:Vector3=target-who.position
 		who.rotation.y=lerp_angle(who.rotation.y,atan2(dir.x,dir.z),1.-exp(-5.109*dt))
 		if id in kin:
@@ -169,14 +178,54 @@ func pose(dt:float,axis:Vector2) -> void:
 		_:
 			dialogue(dt)
 
+# Choose the side of the conversation once, on the cut. Looking
+# straight across the circle can put the lens inside a listener's
+# headdress or directly behind their shoulders.
+var close_speaker:=""
+var close_offset:=Vector3.ZERO
+
+func dialogue_offset(aim:Vector3,across:Vector3,off:Vector3) -> Vector3:
+	var best:=Vector3.ZERO
+	var least:=INF
+	for span:float in [1.641,1.314]:
+		for turn:float in [.787,-.787,.0,1.293,-1.293]:
+			var delta:=across*span+off*turn
+			var eye:=aim+delta
+			var loss:=absf(.787-turn)*.061+absf(span-1.641)*.334
+			for id in standing:
+				if id==speaking or not standing[id].visible:continue
+				var other:=sight(id)
+				var depth:=clampf((other-aim).dot(delta)/delta.length_squared(),.0,1.)
+				var clearance:=other.distance_to(aim+delta*depth)
+				loss+=maxf(.0,.42+.137*depth-clearance)*3.5
+				loss+=maxf(.0,.813-eye.distance_to(other))*2.6
+			if loss<least:
+				least=loss
+				best=delta
+			if loss<.001:return best
+	return best
+
 func dialogue(dt:float) -> void:
 	var aim:=sight(speaking)
 	var p:Vector3=standing[speaking].position
-	var across:Vector3=(base-p).normalized()
+	var across:=Vector3(base.x-p.x,.0,base.z-p.z)
+	if across.length_squared()<.01:
+		# A speaker can be standing on the central mark, e.g. at the sea.
+		across=Vector3(sin(standing[speaking].rotation.y),.0,cos(standing[speaking].rotation.y))
+	else:across=across.normalized()
 	var off:=Vector3(across.z,0.,-across.x)
-	if mode=="peace" or (mode in ["command","south"] and index==0):
+	if mode=="command" and index==0:
+		frame(base+Vector3(.812,2.319,4.771),base+Vector3(.012,1.052,-.081),47.,dt)
+	elif mode=="peace" or (mode=="south" and index==0):
 		frame(base+Vector3(2.29,2.379,4.533),base+Vector3(.012,1.077,-.081),51.,dt)
-	else:frame(aim+across*1.641+off*.787,aim-Vector3.UP*.13,39.,dt)
+	elif mode=="peak":
+		# Keep the camera outside the four scouts standing on the crest.
+		frame(aim+across*3.741+off*1.427+Vector3.UP*1.247,aim-Vector3.UP*.175,34.,dt)
+	else:
+		if cut or close_speaker!=speaking:
+			close_offset=dialogue_offset(aim,across,off)
+			close_speaker=speaking
+		frame(aim+close_offset,aim-Vector3.UP*.13,39.,dt)
 
 var kept_close:=false
 
@@ -198,13 +247,11 @@ func token(dt:float) -> void:
 	if take>.48:p+=keeper.correction(p+receive,Vector3.UP,toward)
 	hands.touch(rama,true,p+give,Vector3.UP,from,1.-smoothstep(.66,1.,take),.108)
 	hands.touch(hanuman,false,p+receive,Vector3.UP,toward,smoothstep(.014,.432,take),.142)
-	var offering:Vector3=giver.position+Vector3(.003,.034,.018)
-	var kept:Vector3=keeper.position+Vector3(.001,.035,-.015)
-	ring.position=offering.lerp(kept,smoothstep(.441,.541,take))
-	ring.scale=Vector3.ONE*.693
-	ring.rotation=Vector3(1.04,-.213+.166*take,-.093)
+	ring.pass_to(rama,hanuman,smoothstep(.397,.612,take))
 	ring.visible=index<3
-	if index==0:frame(ring.position+Vector3(-.105,.181,.266),ring.position+Vector3(.013,-.01,.0),34.,dt)
+	if index==0:
+		var centre:Vector3=giver.position+Vector3(.003,.039,-.028)
+		frame(centre+Vector3(-.111,.252,.209),centre+Vector3(.005,-.014,.0),34.,dt)
 	elif index==1:
 		if take<.999:
 			frame(base+Vector3(-.103,1.508,1.713),p+Vector3.UP*.173,43.,dt)

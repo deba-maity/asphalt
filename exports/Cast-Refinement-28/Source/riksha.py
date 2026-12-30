@@ -85,6 +85,43 @@ def animate(M,node,changes,names,steps,amounts):
     M.track(node,'weights',steps,np.column_stack(amounts).ravel())
 
 
+def articulate(M,g,parent,face):
+    """Open the lower muzzle about the jaw. Keep the broad nose and eyes still."""
+    lining = M.material('Inside muzzle',tint('260f12'),.006,.61)
+    x = np.linspace(-57.,57.,85)
+    y = face.seam(abs(x))
+    fade = 1.-ramp(abs(x),38.,58.)
+    depth = face.front(x,y)+1.55*fade
+    edge = np.column_stack((x,y,depth))
+    strip = np.array([edge+np.column_stack((0.*x,-k*fade,0.*x)) for k in [.0,1.98]])*.001
+    axis = np.zeros_like(strip)
+    axis[:,:,2] = 1.
+    g.grid(lining,strip,axis)
+    node = g.finish(parent,'Crescent bear')
+    mesh = M.j['meshes'][M.j['nodes'][node]['mesh']]
+    mesh.update(weights=[0.],extras=dict(targetNames=['SpeechJaw']))
+    for primitive in mesh['primitives']:
+        mat = M.j['materials'][primitive['material']]['name']
+        points = M.arr(primitive['attributes']['POSITION'])*1000.
+        u,v,z = points.T
+        corner = abs(u)
+        below = face.seam(corner)-v
+        extent = ramp(z,61.,157.)*(1.-ramp(corner,37.,74.))
+        amount = extent*ramp(below,-.58,3.2)
+        if mat == 'Inside muzzle':
+            amount = ramp(below,.01,1.92)*(1.-ramp(corner,35.,58.))
+        elif mat == 'Lower lip':
+            amount = extent*ramp(below,-.48,.50)
+        elif mat == 'Coal':
+            amount = extent*ramp(below,-2.,2.)*.08
+        turn = amount*.129
+        dy = (v+9.)*(np.cos(turn)-1.)-(z-64.)*np.sin(turn)
+        dz = (v+9.)*np.sin(turn)+(z-64.)*(np.cos(turn)-1.)
+        if mat == 'Inside muzzle': dz += 1.9*amount
+        delta = np.column_stack((0.*u,dy,dz))*.001
+        primitive['targets'] = [dict(POSITION=M.put(delta))]
+
+
 def regard(M,F,face,pelt,black):
     skin = M.material('Lid rim',tint('241513'),.01,.58)
     wet = M.material('Tear line',tint('160d0b'),.012,.23)

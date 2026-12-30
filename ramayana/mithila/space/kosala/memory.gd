@@ -84,6 +84,7 @@ func build(journey) -> void:
 	arrow.hide()
 	fallen=p.part("river_bow",p.root,STAND,.0,false)
 	var spine:=BoneAttachment3D.new()
+	spine.set_meta("campaign_prop",true)
 	body.rig.add_child(spine)
 	spine.bone_name="spine_03"
 	sling=p.part("river_bow",spine,Vector3.ZERO,.0,false)

@@ -93,7 +93,17 @@ def shape(q,orig,spec):
  dz=arch*(brow+.18*zone(1,102,12,24))-.38*arch*eye+tip*bridge+.58*jaw*lower+.86*malar*cheek+.21*jaw*lips
  dy+=.567*np.sign(x)*np.sin(spec['var']*.65)*brow+.39*bridge*tip
  dz+=.43*ala*wing+.39*mouth*lips-.31*malar*zone(46,34,14,13)
- if spec['name']=='Subahu':
+ if spec['name']=='Kumbhakarna':
+  # The heavy brow lowers at the bridge. Bring the deep-set eyes under
+  # the arch and let the corners of the mouth fall behind the tusks.
+  dx-=1.18*s*zone(20.,102.,15.,14.)
+  dy+=1.46*zone(48.,103.,17.,10.)-2.03*zone(17.,105.,14.,10.)-3.31*zone(34.,27.,18.,16.)
+  dz+=1.84*zone(24.,111.,27.,15.)+2.18*zone(30.,94.,27.,10.)-1.31*zone(47.,66.,19.,14.)
+ elif spec['name']=='Indrajit':
+  dx+=s*(2.34*zone(49.,35.,19.,23.)+1.19*zone(19.,101.,16.,17.))
+  dy+=.38*zone(46.,106.,18.,11.)+.67*zone(13.,105.,18.,13.)-1.63*zone(34.,27.,17.,15.)
+  dz+=1.53*zone(27.,93.,21.,10.)-1.5*zone(44.,59.,18.,18.)+1.31*lower
+ elif spec['name']=='Subahu':
   dy+=s*(2.26*brow-.78*lips)-1.84*tip
   dz-=2.4*zone(47,44,19,11)
   dx+=1.72*zone(7,71,14,21)

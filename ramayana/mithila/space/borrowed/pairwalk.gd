@@ -26,7 +26,7 @@ func setup() -> void:
 	w.hero.position=base+Vector3(-1.,.0,.71)
 	w.hero.rotation.y=2.154
 	bow=w.props.bundle(stage,Vector3.ZERO)
-	craft.bent_bow(bow)
+	craft.travel_bow(bow,w.props.armoury)
 	var stem:=FORM.new()
 	for i in 8:
 		var p:=base+Vector3(-3.21-i*.34,.013,1.43+sin(i*2.4)*.17)
@@ -118,10 +118,7 @@ func update(dt:float,axis:Vector2) -> void:
 		else:lens(midpoint+Vector3(-.462,1.632,3.184),midpoint+Vector3.UP*1.174,38.,dt)
 		if state=="rest" and time>3.14:w.tasks.complete()
 	var owner=w.hero if selected==0 and state!="choose" else rama
-	var hold:Vector3=owner.to_global(Vector3(-.23,.973,.234))
-	hands.touch(owner,false,hold,Vector3.RIGHT,Vector3.UP,.927,.5)
-	bow.position=hold
-	bow.rotation=Vector3(.127,owner.rotation.y,.354)
+	craft.carry_bow(bow,hands,owner)
 
 func prompt() -> String:
 	match state:
@@ -153,4 +150,6 @@ func report(data:Dictionary) -> void:
 	data.close=nearby
 	data.progress=rama.position.x-end_point.x
 
-func end() -> void:hands.restore()
+func end() -> void:
+	hands.restore()
+	craft.return_bow()

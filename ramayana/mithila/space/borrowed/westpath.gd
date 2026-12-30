@@ -111,7 +111,7 @@ func branch(dt:float,axis:Vector2) -> void:
 				say("Shabari","One share for each of them.",2.14)
 	else:hands.carry(host,hand,.12,.97,.456)
 	if state=="offering" and time>2.81:w.tasks.complete()
-	lens(base+Vector3(-.37,1.72,-3.154),base+Vector3(.0,1.251,-.033),44.,dt)
+	lens(base+Vector3(-.312,1.749,-1.937),base+Vector3(.0,1.27,-.033),62.,dt)
 
 func spring(dt:float,axis:Vector2) -> void:
 	if state=="spring":

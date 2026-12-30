@@ -234,13 +234,16 @@ func closest() -> int:
 			chosen=i
 	return chosen
 
-func pose(dt:float) -> void:
+func pose(dt:float,reset_time:=.54) -> void:
 	var focus:=aim_on_plane(marks[closest()].z)
 	var direction:Vector3=focus-hero.position
 	yaw=lerp_angle(yaw,atan2(direction.x,direction.z),1.-exp(-dt*16.))
 	hero.rotation.y=yaw
 	var t:=1.04+pull*.67 if release_time<0. else minf(2.57,1.76+release_time*1.52)
-	hero.acting("range/Shoot",dt,t,w.clock,{},0.,"warm",focus)
+	# Follow through after the shot, then bring the fingers forwards to
+	# meet the next nock. Keep the string and projectile on the shot clock.
+	var return_hand:=smoothstep(minf(.114,reset_time*.255),reset_time,release_time)
+	hero.acting("range/Shoot",dt,lerpf(t,1.04,return_hand),w.clock,{},0.,"warm",focus)
 	footing.apply(hero,dt)
 	var wrist:Transform3D=hero.rig.get_bone_global_pose(hero.wrist_l)
 	var left:=wrist*HAND.marker(HAND.FIELD_RADIUS)

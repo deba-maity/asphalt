@@ -25,6 +25,7 @@ var water:Node3D
 var tide:Node3D
 var engaged:=false
 var offer:=Vector3.ZERO
+var turn_start:=.0
 var front:=[]
 var stores:=[]
 var stop_at:=[]
@@ -41,6 +42,9 @@ func setup() -> void:
 		vessel()
 		enter("sea")
 		return
+	# Keep the open canopies in the clearing west of the two
+	# permanent huts. The east lane passes through a roof otherwise.
+	base.x-=3.863
 	var receiving:=mode=="lodging"
 	gather("pilot",Vector3(.0,.0,5.361 if receiving else -.612))
 	visitor=standing.pilot
@@ -48,8 +52,8 @@ func setup() -> void:
 	gather("hanuman",Vector3(-.386,.0,1.724))
 	gather("rama",Vector3(-1.254,.0,-2.369))
 	gather("lakshmana",Vector3(1.064,.0,-1.129))
-	gather("nila",Vector3(-5.871,.0,1.463))
-	gather("angada",Vector3(5.363,.0,1.695))
+	gather("nila",Vector3(-7.213,.0,1.539))
+	gather("angada",Vector3(7.097,.0,1.614))
 	figure_group()
 	beacon.position=base+Vector3(-1.165,.0,4.847)
 	for i in 2:
@@ -61,7 +65,9 @@ func setup() -> void:
 		for j in 2:
 			var mark:Vector3=base+NEW_SHELTERS[i]+Vector3((j-.5)*1.531,.0,-.286)
 			stop_at.append(mark)
-			waiting[i*2+j].position=mark if not receiving else base+Vector3((2.461+j*1.247)*(-1. if i==0 else 1.),.0,5.493)
+			# Both pairs keep their left-to-right order all the way to the tents.
+			var lane:=(3.0845 if i==1 else -3.0845)+(j-.5)*1.247
+			waiting[i*2+j].position=mark if not receiving else base+Vector3(lane,.0,5.493)
 		if receiving:shelter[i].scale.y=.26
 		else:cup.position=base+NEW_SHELTERS[i]+Vector3(.0,.0,1.121)
 	if receiving:
@@ -70,6 +76,8 @@ func setup() -> void:
 	else:
 		who_moves=standing.lakshmana
 		carried=kit.bowl(stage,who_moves.position)
+		BOWL.mount(carried,BOWL)
+		carried.call("prepare",who_moves,visitor,kit)
 		enter("present")
 
 func open_house(p:Vector3,side_id:int) -> Node3D:
@@ -120,7 +128,7 @@ func enter(next:String) -> void:
 		"deliver":place_at=base+NEW_SHELTERS[selection]+Vector3.BACK*1.79
 		"raise":
 			stores[selection].position=place_at-Vector3.BACK*.667
-		"invite":place_at=waiting[selection*2].position+Vector3.FORWARD*1.087
+		"invite":place_at=waiting[selection*2+(1-selection)].position+Vector3.FORWARD*1.087
 		"guide":
 			for i in 2:front.append(waiting[selection*2+i].position)
 			say("Hanuman","Walk beside me. There is a place for each of you.")
@@ -147,11 +155,12 @@ func enter(next:String) -> void:
 				say("Vibhishana","From the "+gate+" you saw the outer guard. Come to me at our next camp. I can tell you how they change watch.",5.273)
 
 func captured_start() -> void:
-	offer=carried.position
-	visitor.rotation.y=.492
+	offer=who_moves.position
+	turn_start=who_moves.rotation.y
 
 func pose(dt:float,axis:Vector2) -> void:
 	hands.restore()
+	if mode=="answer":w.props.family.restore()
 	clock+=dt
 	sentence_for-=dt
 	if sentence_for<=.0:words=""
@@ -174,6 +183,9 @@ func pose(dt:float,axis:Vector2) -> void:
 		else:
 			var clip:String="promise/Answer" if words!="" and ((id=="pilot" and actor=="Vibhishana") or (id=="rama" and actor=="Rama")) else body.rest_clip
 			body.acting(clip,dt,clock,w.clock,{},.0,"warm",target,true)
+			if mode=="answer" and id=="pilot" and state=="honour":
+				var bow:=smoothstep(.51,1.43,clock)*(1.-smoothstep(2.17,3.14,clock))
+				w.props.family.body(visitor).lower(.694*bow,.38,true,false)
 			w.view.sync_shadow(id)
 	if lifted:
 		carried.position=who_moves.to_global(Vector3(.0,1.053,.413))
@@ -226,7 +238,9 @@ func make_room(dt:float,axis:Vector2) -> void:
 			var to:Vector3=stop_at[selection*2+j]
 			var body=waiting[selection*2+j]
 			body.position=p.lerp(to,u)+Vector3.UP*.041*absf(sin(9.*PI*u))
-		who_moves.position=front[0].lerp(stop_at[selection*2],u)+Vector3(.0,.0,-.926)
+		# Lead from the inner lane, leaving the way back to the stores open.
+		var inner:=1-selection
+		who_moves.position=front[inner].lerp(stop_at[selection*2+inner],u)+Vector3(.0,.0,-1.087)
 		who_moves.face_direction(Vector3.FORWARD,dt,6.147)
 		who_moves.play(elapsed,dt,"run" if u<.941 else "idle",place_at,.558)
 		if u>=1.:
@@ -262,21 +276,29 @@ func wave(dt:float,axis:Vector2) -> void:
 func welcome(dt:float,axis:Vector2) -> void:
 	if state=="present":
 		walk_to(dt,axis,1.697)
-		carried.position=who_moves.to_global(Vector3(.0,1.043,.367))
-		hands.carry(who_moves,carried.position+Vector3.UP*.071,.189,.948,.112)
+		hands.carry(who_moves,who_moves.to_global(Vector3(.0,1.112,.367)),.187,1.,.31)
 		return
-	var target:Vector3=visitor.eye_position()
-	who_moves.acting("promise/Answer",dt,clock,w.clock,{},.0,"warm",target,true)
+	# The player can arrive from either side of the approach mark.
+	# Turn with the bowl before lifting it and keep it in both hands
+	# as Vibhishana speaks, including while the choice is open.
+	var mark:Vector3=visitor.position+Vector3(.873,.0,.409)
+	var turn:=smoothstep(.0,.624,clock) if state=="honour" else 1.
+	var forward:Vector3=(visitor.position-mark).normalized()
+	who_moves.position=offer.lerp(mark,turn)
+	who_moves.rotation.y=lerp_angle(turn_start,atan2(forward.x,forward.z),turn)
+	who_moves.acting(who_moves.rest_clip,dt,clock,w.clock,{},.0,"warm",visitor.eye_position(),true)
 	w.view.sync_shadow("lakshmana")
+	var lift:=.0
+	var tip:=.0
 	if state=="honour":
-		var lift:=smoothstep(.0,1.491,clock)
-		carried.position=offer.lerp(target+Vector3(.176,.193,.226),lift)
-		carried.rotation.z=.743*smoothstep(1.426,2.134,clock)
-		hands.carry(who_moves,carried.position+Vector3.UP*.029,.192,.922,.184)
-		if clock>2.417:
-			carried.position=base+Vector3(.389,.064,-.609)
-			enter("weigh")
+		lift=smoothstep(.48,1.497,clock)*(1.-smoothstep(2.244,3.238,clock))
+		tip=smoothstep(1.427,1.87,clock)*(1.-smoothstep(2.074,2.497,clock))
+		if clock>=3.238:enter("weigh")
 	elif state=="weigh":choose_side(axis)
+	var grip:Vector3=who_moves.to_global(Vector3(.0,1.112+.58*lift,.367+.054*lift))
+	hands.carry(who_moves,hands.balance(who_moves,grip,.187),.187,1.,.31)
+	carried.set("tilt",.433*tip)
+	carried.set("elapsed",clock)
 
 func look(dt:float) -> void:
 	var at:Vector3=who_moves.position
@@ -287,13 +309,20 @@ func look(dt:float) -> void:
 		eye=base+Vector3(.0,7.413,8.741)
 		aim=base+Vector3.UP
 	if state in ["raise","guide"]:
-		eye+=Vector3(2.116,.0,.0)
-		aim=at.lerp(base+NEW_SHELTERS[selection],.364)+Vector3.UP*.862
+		var inside:=1. if selection==0 else -1.
+		eye+=Vector3(1.739*inside,.0,.0)
+		var shelter_at:Vector3=base+NEW_SHELTERS[selection]
+		aim=at.lerp(shelter_at,.364)+Vector3.UP*.862
+		if state=="guide":
+			# Duck below the awning as the last pair enters.
+			var near_door:=1.-smoothstep(2.9,6.718,at.z-shelter_at.z)
+			eye=eye.lerp(shelter_at+Vector3(1.341*inside,1.826,4.693),near_door)
+			aim=aim.lerp(shelter_at+Vector3.UP*.973,near_door)
 	if state=="bowl":eye=at+Vector3(-1.953,1.866,-2.334)
 	if state in ["honour","weigh","speak"]:
 		var mid:Vector3=at.lerp(visitor.position,.57)
-		eye=mid+Vector3(2.338,1.927,2.514)
-		aim=mid+Vector3.UP*1.218
+		eye=mid+Vector3(-.632,1.691,1.522)
+		aim=mid+Vector3.UP*1.384
 	frame(eye,aim,51.,dt)
 
 func decide() -> void:

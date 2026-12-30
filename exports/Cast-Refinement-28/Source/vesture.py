@@ -1,9 +1,10 @@
 """Weighted silk, pleats, veil edges and girdles. Coordinates in metres in the actor's bind pose."""
+from functools import lru_cache
 from action import *
 from couture import cloth,open_sheet
 from jewels import colours,signet
 from wares import circ
-def skin(M,g,label,bind=None):
+def skin(M,g,label,bind=None,bowed=False):
  sk=M.j['skins'][0]
  bones={M.j['nodes'][i]['name']:k for k,i in enumerate(sk['joints'])}
  for mat,parts in g.geometry.items():
@@ -14,6 +15,11 @@ def skin(M,g,label,bind=None):
   x,y,z=q.T
   if bind is None:
    head=ease((y-1.497)/.199)
+   if bowed:
+    # Spread the pull of a bowed head over the full nape so that the
+    # weave keeps sliding down the back during a deep forward lean.
+    carry=.091*ease((-z-.013)/.101)
+    head=ease((y-1.412+carry)/(.307+carry))
    chest=ease((y-1.148)/.226)
    belt=ease((1.201-y)/.194)
    shoulders=0.*x
@@ -29,16 +35,84 @@ def skin(M,g,label,bind=None):
   M.j['meshes'][0]['primitives'].append(p)
 VEIL={'Kaikeyi':'14316f','Mandodari':'49112b','Kausalya':'8a2821','TrijataLanka':'54324c','Mother':'85543a','Manthara':'865237','Refugee':'80312d','Mourner':'61514e','Guest04':'ae3b54','Guest01':'b45c24','LankaMother':'822d34','Ruma':'28574b','StallKeeper':'8d3b26','Shabari':'955a32'}
 CROWN={'Mandodari','Sumitra','Ruma','Kausalya','Kaikeyi','Swayamprabha','Shurpanakha'}
+COVERED = {'Kaikeyi':'star','Kausalya':'sun','Mandodari':'bloom','Manthara':'leaf'}
+
+def court_veil(name,u,v):
+ # One continuous front binding crosses the part and drops toward
+ # the shoulders. Bring both rear edges to the same line at the nape.
+ from locks import sample
+ side = -1. if u<0 else 1.
+ a = abs(u)
+ theta = min(a,1.)*pi*.5
+ ext = max(0.,a-1.)
+ advance = .018 if name=='Kausalya' else (.018 if name=='Manthara' else .063)
+ depth = -.038 if name=='Kausalya' else (-.022 if name=='Manthara' else .028)
+ # Crown and side silhouette, with enough depth for the gathered braid.
+ if ext==0.:
+  x = (.103+.007*cos(theta))*sin(theta)
+  y = 1.744+.115*cos(theta)
+  z = depth+(advance-depth)*cos(theta)**2
+  rear = -.173+.051*cos(theta)**3
+  fall = .017+.023*cos(theta)
+ else:
+  x,y,z = sample(court_edges(name),np.array([min(1.,ext/.82)]))[0]
+  rear = -.173-.006*ease(ext/.25)+.043*ease((ext-.39)/.34)
+  fall = .017+.039*ease(ext/.46)
+ phi = .5*pi*v
+ turn = sin(phi)
+ pleat = sin(6.*pi*v+1.36*a)*sin(2.*phi)**2
+ fall_waves = (.003+.008*ease((ext-.14)/.29))*pleat
+ width = cos(.5*pi*v**1.41)
+ px = x*width*(1.+.092*sin(2.*phi))+.42*fall_waves*sin(theta)
+ py = y+.0037*sin(2.*phi)**2-fall*turn**4
+ pz = z+(rear-z)*turn+fall_waves
+ if name=='Manthara':
+  drape = ease((1.643-py)/.117)*ease((py-1.355)/.104)
+  pz -= .053*drape*(1.-ease((-pz-.097)/.094))
+ return np.array([side*px,py,pz])
+
+@lru_cache(maxsize=4)
+def court_edges(name):
+ if name in ('Kaikeyi','Mandodari'):
+  return np.array([
+    [.103,1.744,.028],[.106,1.693,.025],[.109,1.641,.009],
+    [.117,1.582,-.004],[.135,1.54,-.052],[.145,1.493,-.12],
+    [.14,1.419,-.138],[.136,1.339,-.134],[.123,1.264,-.122],
+    [.119,1.187,-.107]])
+ height = -.077 if name=='Manthara' else 0.
+ return np.array([
+   [.103,1.744,-.022 if name=='Manthara' else -.038],[.105,1.693,-.044],
+   [.106,1.641,-.041],[.109,1.57,-.045],[.116,1.518,-.086],
+   [.116,1.471,-.124],[.111,1.396,-.132],[.116,1.312+height*.37,-.127],
+   [.107,1.239+height*.72,-.115],[.102,1.173+height,-.098]])
+
+def veil_uv(M,pr):
+ # Follow the actual fall of the silk. Keep the printed selvedge under
+ # the raised gold trim when the panel narrows behind the shoulder.
+ p=M.arr(pr['attributes']['POSITION']).reshape(34,-1,3)
+ def arc(axis):
+  d=np.linalg.norm(np.diff(p,axis=axis,prepend=np.take(p,[0],axis=axis)),axis=2)
+  return np.cumsum(d,axis=axis)
+ width,height=arc(0),arc(1)
+ height-=height[:,height.shape[1]//2,None].copy()
+ uv=np.stack((height/.295,.08+.84*width/width[-1]),axis=-1)
+ pr['attributes']['TEXCOORD_0']=M.put(uv.reshape(-1,2))
+
 def mantle(M,F,r):
  from court_sari import FIT
  name=r['name']
  g=Metalwork(M)
  silk,gold,glint,pearl,gem=cloth(M,r)
- cloth_mat=M.material('Bhagalpur silk',tint(VEIL[name]),.06,.577)
+ if name in COVERED:
+  tone=tint(VEIL[name])*[1.39,1.43,1.58]
+  cloth_mat=M.material('Bhagalpur silk',tone,.06,.577,fit/('silk-'+COVERED[name]+'.webp'))
+ else:
+  cloth_mat=M.material('Bhagalpur silk',tint(VEIL[name]),.06,.577)
  edge=M.material("Woven seam",tint(r['skirt'])*.81,.21,.53)
  full=name in ['Kaikeyi','Mandodari','Mother','Refugee','TrijataLanka','LankaMother','Guest04','Mourner','Shabari']
  depth=1.15 if name in CROWN else 1.01
  def point(u,v):
+  if name in COVERED:return court_veil(name,u,v)
   a=abs(u);s=1. if u>=0 else -1.
   angle=min(a,1.)*pi*.5
   ext=max(.0,a-1.)
@@ -55,21 +129,12 @@ def mantle(M,F,r):
   y-=.023*v**2
   y+=.005*sin(pi*v)
   if not full:z-=.073*(1.-v);y+=.009
-  if name=='Kausalya':z-=.032
   if name in FIT:
    top=1.-ease(ext/.31)
-   edge=1.-ease(v/.81)
-   if name in ('Kausalya','Manthara'):
-    # Nestle the trimmed silk against the bun and temple. Keep the space
-    # at the ear and nape so the earrings and turned head can move.
-    y-=top*(.015 if name=='Kausalya' else .021)*max(0.,cos(angle))
-    x*=1.-top*.074
-    z+=.031*top*edge
-   else:
-    x*=1.-top*.046
-    z-=top*.026*ease(v/.53)
-    y+=top*(.013*ease(v/.26)-.007)*max(0.,cos(angle))
-    x+=.008*top*ease(v/.22)*sin(angle)
+   x*=1.-top*.046
+   z-=top*.026*ease(v/.53)
+   y+=top*(.013*ease(v/.26)-.007)*max(0.,cos(angle))
+   x+=.008*top*ease(v/.22)*sin(angle)
   # Drape out over both shoulders, then carry a narrower panel down the back.
   minext=min(1.,ext)
   bulge=.119*ease((minext-.38)/.27)
@@ -92,19 +157,13 @@ def mantle(M,F,r):
    wing=.026*sin(pi*v)-.012*v
    span=(.104+.034*settle-.035*ease((ext-.53)/.24)+wing+soft)*(1.-.84*v*v)
    surface=-.077-.024*settle-.073*v+.023*ease((ext-.42)/.2)*(1.-v)
-   if name=='Manthara':
-    surface+=.012
-    y-=.102*settle
    x+=(span-x)*turn
    z+=(surface+.58*soft-z)*turn
    y-=.14*settle*(1.-.43*v)
    # Ease the stiff arch into the part at the temple.
    edge_turn=(1.-ease(v/.35))*max(.0,cos(angle))
-   if name=='Kausalya':
-    y+=.0035*edge_turn
-   else:
-    dent=.008 if name=='StallKeeper' else .003
-    y-=(.008+dent*(1.-ease(a/.23)))*edge_turn
+   dent=.008 if name=='StallKeeper' else .003
+   y-=(.008+dent*(1.-ease(a/.23)))*edge_turn
    z+=.008*(1.-turn)*(1.-v)
   return np.array([s*x,1.64+y,z-.01])
  extent=1.817 if full else 1.789
@@ -132,7 +191,11 @@ def mantle(M,F,r):
    pt=point(end,v)
    g.wire(edge,[pt,pt+[0,-.019,.003],pt+[.001,-.041,.006]],[.002,.003,.001])
    g.oval(gold if costly else silk,pt+[0,-.018,.003],.0034)
- skin(M,g,'Weighted head veil')
+ pieces=M.j['meshes'][0]['primitives']
+ cloth_index=len(pieces)
+ skin(M,g,'Weighted head veil',bowed=name=='Manthara')
+ if name in COVERED:
+  veil_uv(M,pieces[cloth_index])
 def girdle(M,F,r):
  g=Metalwork(M);name=r['name'];v=r['var'];plain=r['crest'] in ['field','elder','sage','ascetic','common','pilgrim']
  mats=colours(M,r['gem'],r['sash'])

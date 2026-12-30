@@ -14,6 +14,8 @@ const SEGMENT:=14.7
 const BOW=preload("res://mithila/space/kosala/hillbow.gd")
 const RANK=preload("res://mithila/space/kosala/column.gd")
 const RANGER=preload("res://mithila/space/kosala/ranger.gd")
+const Bowman=preload("res://mithila/space/company/bowline.gd")
+var defenders:Array[Bowman]=[]
 var crossing=preload("res://mithila/space/kosala/crossing_home.gd").new()
 var shooter=BOW.new()
 var rush=preload("res://mithila/space/kosala/slope.gd").new()
@@ -230,6 +232,18 @@ func make_defenders() -> void:
 		w.props.part("river_bow",guard_root,Vector3(.335,1.237,.34),.1,false)
 		archers.append(guard_root)
 		shade(Vector3.ZERO,Vector2(1.628,1.461),guard_root)
+		var archer:=Bowman.new()
+		if archer.station(guard_root,j):
+			defenders.append(archer)
+	if defenders.size()==archers.size():
+		ranks.root.hide()
+		for j in archers.size():
+			var mark:Node3D=archers[j].get_child(0)
+			mark.hide()
+			defenders[j].at_draw(mark,time,.0,.0)
+	else:
+		for soldier in defenders:soldier.model.queue_free()
+		defenders.clear()
 	# The incoming shaft and its landing cue share the same clock.
 	volley.multimesh.visible_instance_count=1
 	volley.hide()
@@ -253,10 +267,10 @@ func formation(dt:float) -> void:
 			who.position.z-=3.7*dt
 			if f>2.41:
 				who.hide()
+				if not defenders.is_empty():continue
 				var below:Transform3D=ranks.marcher(j,Transform3D(Basis.IDENTITY,Vector3.DOWN*5.),.0)
 				RANGER.pose(ranks,j,below,who.get_child(0),.0,true)
 				continue
-		var torso:Transform3D=ranks.marcher(j,who.transform,1. if fleeing.has(j) else .0)
 		var tension:=.171+.157*sin(time*1.23+j)
 		if state=="guard" and j==[4,2,1,0,3,5][wave]:
 			tension=maxf(tension,smoothstep(2.71,FIRE-.275,age)*(1.-smoothstep(FIRE,FIRE+.246,age)))
@@ -264,6 +278,10 @@ func formation(dt:float) -> void:
 		if state=="advance":
 			tension=smoothstep(.179,rush.LOOSE-.12,rush.timer)*(1.-smoothstep(rush.LOOSE,rush.LOOSE+.153,rush.timer))
 		if state=="shoot":tension=maxf(tension,shooter.reply.weight(j))
+		if not defenders.is_empty():
+			defenders[j].at_draw(who.get_child(0),time,tension,fleeing.get(j,.0))
+			continue
+		var torso:Transform3D=ranks.marcher(j,who.transform,1. if fleeing.has(j) else .0)
 		RANGER.pose(ranks,j,torso,who.get_child(0),tension,fleeing.has(j))
 
 func begin_wave() -> void:
@@ -527,7 +545,8 @@ func ride(dt:float,raw:Vector2) -> void:
 	coach.cart.rotation.y=PI-.204*turn_speed
 	reins("rama",dt,-turn_speed*.364,pace)
 	var brother=w.view.actors.lakshmana
-	brother.transform=coach.carriage.global_transform*Transform3D(Basis.IDENTITY,Vector3(.617,.27,-.597))
+	# Leave the right-hand exit clear when Rama steps down to the road.
+	brother.transform=coach.carriage.global_transform*Transform3D(Basis.IDENTITY,Vector3(-.617,.27,-.597))
 	perform("lakshmana",dt,w.hero.eye_position())
 	w.view.shadow_planes.lakshmana.hide()
 	if raised:

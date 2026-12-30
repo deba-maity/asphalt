@@ -269,8 +269,7 @@ func tick(dt:float,axis:Vector2) -> void:
 	garden.reunion(dt,age,actor)
 	if ring.visible:
 		var p:=S+Vector3(.246,.942,.227)
-		ring.position=p
-		ring.rotation.x=1.29
+		ring.rest_on(sita)
 		hands.touch(sita,true,p-Vector3.UP*.061,Vector3.UP,Vector3.BACK,.847,.187)
 	if mode=="bind":
 		if phase=="reach":

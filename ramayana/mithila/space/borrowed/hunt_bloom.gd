@@ -13,6 +13,7 @@ var rama
 var brother
 var stems:Array[Node3D]=[]
 var flower:Node3D
+var hands:=preload("res://mithila/space/kosala/grip.gd").new()
 var pale:=false
 var leading:=false
 var bank:=1.
@@ -43,12 +44,12 @@ func garden() -> void:
 				hedges.oval(p,Vector3(.363,.016,.276),Color("596e49"),5)
 	hedges.finish(stage)
 	var block:Node3D=w.props.part("small_tray",stage,base+Vector3(.0,.018,-.734),1.616,false)
-	block.scale=Vector3(1.817,1.,1.45)
+	block.scale=Vector3(2.46,1.,1.75)
 	for i in 2:
 		var b:=FLOWERS.bunch(stage,i==0)
 		b.position=base+Vector3(-.242+.484*i,.118,-.766)
 		b.rotation.y=.12
-		b.scale=Vector3.ONE*.76
+		b.scale=Vector3.ONE*.623
 		stems.append(b)
 		choices.append(b.position)
 
@@ -130,7 +131,12 @@ func act() -> void:
 		w.chosen.iv_ribbon="left" if pale else "right"
 		flower=stems[selected]
 		bank=-1. if pale else 1.
-		change("gift")
+		# Cut from the tray to Rama already holding the chosen sprig.
+		# Stand within one arm's reach of Sita on the chosen side.
+		rama.position=base+Vector3(-bank*.054,.0,-.573)
+		rama.rotation.y=.0
+		w.hero.rotation.y=PI
+		change("gift",true)
 		w.foley.play("leaves",-17.)
 	elif state=="lead":
 		if not leading:
@@ -151,20 +157,30 @@ func act() -> void:
 			if bank==dry and not passed:pace=true
 
 func gift(dt:float) -> void:
-	var handed:Vector3=rama.palm(true)
-	var lift:=smoothstep(.0,.533,time)
-	var pin:=smoothstep(.59,1.204,time)
+	hands.restore()
+	var lift:=smoothstep(.0,.946,time)
+	var pin:=smoothstep(.812,.962,time)
+	var release:=smoothstep(1.038,1.512,time)
 	listen(w.hero,dt,rama.eye_position(),"warm")
-	rama.acting("promise/Indicate",dt,time,w.clock,{},.0,"warm",w.hero.eye_position(),true)
+	rama.acting(rama.rest_clip,dt,time,w.clock,{},.0,"warm",w.hero.eye_position(),true)
 	FLOWERS.hair(flower,w.hero,bank)
 	var destination:=flower.global_transform
-	var hand:=Transform3D(Basis().scaled(Vector3.ONE*.629),handed)
-	flower.global_transform=Transform3D(Basis().scaled(Vector3.ONE*.76),choices[selected]).interpolate_with(hand,lift).interpolate_with(destination,pin)
-	lens(base+Vector3(2.431,1.508,-.24),base+Vector3(.0,1.327,-.74),42.,dt)
+	var side:=Vector3.LEFT*bank
+	var start:=base+Vector3(-bank*.248,1.179,-.301)
+	var goal:=start.lerp(destination.origin+side*.033-Vector3.BACK*.044,lift)
+	goal+=side*(.104*sin(lift*PI)) + Vector3.UP*.093*sin(lift*PI)
+	var direction:=Vector3(.0,.626-.51*lift,1.).normalized()
+	hands.touch(rama,pale,goal,-side,direction,1.-release,.392-.192*pin)
+	var hand:=Transform3D(destination.basis,hands.slot(rama,pale).position-side*.029+direction*.033)
+	flower.global_transform=hand.interpolate_with(destination,pin)
+	lens(base+Vector3(-bank*1.73,1.545,-.488),base+Vector3(.0,1.405,-.288),34.,dt)
 	if time>1.512:
+		hands.restore()
 		change("lead")
 		if leading:say("Sita","You remember the grain we saved!",2.34)
 		else:say("Lakshmana","The little one can’t see her over the hedge.",2.814)
+
+func end() -> void:hands.restore()
 
 func distance() -> float:return fawn.deer.position.distance_to(w.hero.position)
 
@@ -219,7 +235,9 @@ func update(dt:float,axis:Vector2) -> void:
 		cycle(axis,2,dt)
 		listen(w.hero,dt,choices[selected],"warm")
 		listen(rama,dt,w.hero.eye_position(),"warm")
-		lens(base+Vector3(.06,1.722,-.068),base+Vector3(.0,.11,-.731),37.,dt)
+		# Look down between the two people. Both flower choices must stay
+		# clear of Sita's hair as she leans over the tray.
+		lens(base+Vector3(.07,1.613,-.592),base+Vector3(.0,.11,-.746),37.,dt)
 	elif state=="gift":gift(dt)
 	else:
 		if state=="lead":

@@ -20,8 +20,8 @@ class Figure:
 
 
 FIGURES = {
-    'Lakshmana': Figure(.043, .004, .026, .134, .081, .080, -.078),
-    'Rama': Figure(.038, .003, .032, .102, .055, .073, -.047),
+    'Lakshmana': Figure(.049, .005, .026, .186, .123, .111, -.115),
+    'Rama': Figure(.041, .003, .032, .138, .087, .097, -.064),
 }
 
 
@@ -112,7 +112,7 @@ def move_bones(m, moves):
     m.set(skin['inverseBindMatrices'],np.linalg.inv(bind).transpose(0,2,1).reshape(-1,16))
 
 
-def chest_and_elbow(m, primitive, bare_arms=False):
+def chest_and_elbow(m, primitive, bare_arms=False, surface=None):
     # Rebuild the anterior chest gradient across the old pinched central
     # triangle. Merge only coincident positions for the smoothing stencil.
     # Keep the hand charts, tangent splits and all painted attributes intact.
@@ -123,7 +123,7 @@ def chest_and_elbow(m, primitive, bare_arms=False):
     chest = ramp(y,1.318,1.37)*(1.-ramp(y,1.485,1.528))
     chest *= (1.-ramp(abs(x),.070,.131))*ramp(z,.018,.068)
     elbow = ramp(y,1.29,1.36)*(1.-ramp(abs(abs(x)-.473),.033,.094))
-    shape = np.maximum(chest,elbow)
+    shape = np.maximum(chest,elbow) if surface is None else surface(pos)
     if bare_arms:
         # Bare arms already carry the elbow crease from the village rig.
         # Fair the biceps without flattening that crease at full flexion.
@@ -181,7 +181,12 @@ def chest_and_elbow(m, primitive, bare_arms=False):
     for col in f.T:
         np.add.at(n,col,cross)
     normal = norm(fair(norm(n),.62*shape[unique],7))[rev]
-    normal *= np.where((normal*normals[ids]).sum(1)<0,-1.,1.)[:,None]
+    # A sharp thumb fold may contain inverted bind normals. Orient its
+    # entire stencil consistently so that individual creases cannot flip.
+    if surface is None:
+        normal *= np.where((normal*normals[ids]).sum(1)<0,-1.,1.)[:,None]
+    elif np.sum(normal*normals[ids])<0.:
+        normal *= -1.
     mix = shape[ids,None]*.97
     normals[ids] = norm(normals[ids]*(1.-mix)+normal*mix)
     m.set(a['POSITION'],pos)
@@ -223,7 +228,7 @@ def arm_line(p, blue):
     # Keep the top slope over the collarbone. Most of the lost mass is
     # on the bottom of the deltoid, above the armlet.
     lower = 1.-ramp(y,1.366,1.527)
-    cap = shoulder*(.033+.049*lower) + head*lower*.036 if blue else shoulder*.046
+    cap = shoulder*(.033+.049*lower) + head*lower*.036 if blue else shoulder*.068+head*lower*.024
     width = (1.14 if blue else .92)*cap + biceps*.028
     # Broaden the wrist just in front of the leather roll.
     wrist = np.exp(-((u-.674)/.049)**2)*(1.-ramp(u,.694,.737))*.044
@@ -238,6 +243,39 @@ def settle_silk(p):
     amount = ramp(x,.044,.090)*ramp(y,1.399,1.484)
     radial = np.stack((x*0.,y-1.425,z+.012),axis=1)
     return -.0054*amount[:,None]*norm(radial)
+
+
+def shoulder_ease(p):
+    """Give the two deepest folds room to cross the rear deltoid."""
+    x,y,z = p.T
+    across = ramp(x,.076,.119)*(1.-ramp(x,.173,.213))
+    high = ramp(y,1.394,1.437)*(1.-ramp(y,1.522,1.566))
+    behind = ramp(-z,.043,.095)
+    return (across*high*behind)[:,None]*np.array([0.,.0014,-.0078])
+
+
+def ceremonial(p):
+    """Bring the shaft of the upper arm back under the shoulder."""
+    x,y,z = p.T
+    low = ramp(abs(x),.246,.318)*(1.-ramp(abs(x),.374,.425))*ramp(y,1.32,1.392)
+    return np.stack((x*0.,-.0072*low,.022*low*(z+.009)),axis=1)
+
+
+def upper_arm(p):
+    """Separate the deltoid insertion from the biceps below the armlet."""
+    x,y,z = p.T
+    u = abs(x)
+    zone = ramp(u,.171,.271)*(1.-ramp(u,.392,.463))*ramp(y,1.321,1.377)
+    lower = 1.-ramp(y,1.416,1.482)
+    insertion = np.exp(-((u-.286)/.037)**2)
+    shoulder = np.exp(-((u-.237)/.046)**2)
+    belly = np.exp(-((u-.370)/.051)**2)
+    back = np.exp(-((u-.392)/.074)**2)
+    # Give the underside of the arm some weight when it hangs at his side.
+    height = (y-1.441)*(.121*belly-.031*insertion)-.0041*lower-.0034*insertion
+    depth = (z+.01)*(.083*shoulder-.049*insertion+.112*belly)
+    depth += .0038*belly*ramp(z,.005,.062)-.0014*back*(1.-ramp(z,-.059,.057))
+    return zone[:,None]*np.stack((x*0.,height,depth),axis=1)
 
 
 def shoulder_fold(p):
@@ -282,6 +320,7 @@ def apply(m, name):
     fig = FIGURES.get(name)
     if fig is None:
         return
+    prince = m.study in ('Rama','Lakshmana','RamaForest','LakshmanaForest','RamaKing','RamaGroom')
     # Work before re-fitting the cuffs. The strap and the drape get the same
     # body field, while the hard quiver and the arrows remain rigid.
     meshes = m.j['meshes']
@@ -296,21 +335,42 @@ def apply(m, name):
         sculpt(m,primitive,lambda p: displacement(p,fig))
         if name=='Rama' and material=='RoadIndigo':
             sculpt(m,primitive,shoulder_fold)
-        if not m.edition and material=='RoadIndigo':
+        if prince and material=='RoadIndigo':
             sculpt(m,primitive,settle_silk)
-    if not m.edition:
+    if prince:
         sculpt(m,torso[0],lambda p: arm_line(p,name=='Rama'))
+        sculpt(m,torso[0],upper_arm)
+    if m.study in ('RamaKing','RamaGroom'):
+        sculpt(m,torso[0],ceremonial)
     sculpt(m,torso[0],triceps)
     chest_and_elbow(m,torso[0])
     rebind_arms(m,fig)
     for pr in torso+(kit['primitives'][:1] if kit else []):
         follow_clavicle(m,pr)
-    if getattr(m,'study',None) in ('Rama','Lakshmana'):
-        from deltoid import sockets, shoulder_silk
+    if prince:
+        from deltoid import sockets
         sockets(m,torso[0])
-        for pr in torso:
-            if m.j['materials'][pr['material']]['name']=='RoadIndigo':
-                shoulder_silk(m,pr)
+        if m.study in ('RamaKing','RamaGroom'):
+            dress_shoulder(m)
+
+
+def dress_shoulder(m):
+    from deltoid import shoulder_silk
+    torso = m.j['meshes'][0]['primitives']
+    from field_arm import DRAW,ease_joint,crease,ribs
+    if m.study in ('Rama','RamaForest','Lakshmana','LakshmanaForest'):
+        # Keep the ceremonial shoulder gradient for the closed palms.
+        ease_joint(m,torso[0],DRAW)
+    # A continuous chest gradient supports the sash and garland when
+    # the shoulders turn forward or the seated king bows.
+    ribs(m,torso[0])
+    if m.study.startswith('Lakshmana'):
+        crease(m,torso[0])
+    for pr in torso:
+        if m.j['materials'][pr['material']]['name']=='RoadIndigo':
+            ribs(m,pr)
+            shoulder_silk(m,pr)
+            sculpt(m,pr,shoulder_ease)
 
 
 def rebind_arms(m,fig):

@@ -35,6 +35,10 @@ def facepieces(q,n,it,color,plan):
  q[:,0]*=1.+mask*(plan[2]-1.)
  q[:,1]-=(ratio-1.)*np.maximum(.004-y,0.)*mask*.78
  q[:,2]+=mask*.0085
+ if plan==plans['Vasishtha']:
+  # Tuck the lighter underbeard into the longer curls along the jaw.
+  q[:,0]*=1.-.166*mask
+  q[:,2]+=.006*mask
  return q,n[ids],it.reshape(-1,3),color[ids]
 def teacher(M,h,r,head):
  name=r['name']
@@ -141,7 +145,20 @@ def teacher(M,h,r,head):
     y0=135+j*2
     pts=[]
     for k in np.linspace(0,1,13):
-     pts.append([x+s*(5*sin(9*k+t*7)+12*k*k+9*sin(k*4))*k,y0-k*length,z-31*sin(3*k)+18*sin(k*6+t)*k])
+     if name in ('Vasishtha','Parashurama'):
+      # Sweep locks from the temple around the skull, tapering into
+      # the nape and breaking up the tips at different heights.
+      arc=.17+1.36*t
+      long=name=='Parashurama'
+      tip=k*k
+      fall=(221 if long else 162)+8*sin(8*t+2*s)+16*t
+      curl=sin(8*k+6*t+1.3*s)
+      width=72.+7*sin(pi*k)-(27. if long else 16.)*tip
+      sweep=width*cos(arc)+tip*(5*curl+4*sin(7*t))
+      back=-19-(86.+10.*sin(pi*k)-24.*tip)*sin(arc)-19.*tip
+      pts.append([s*sweep,y0-k*fall,back+6.*curl*k])
+     else:
+      pts.append([x+s*(5*sin(9*k+t*7)+12*k*k+9*sin(k*4))*k,y0-k*length,z-31*sin(3*k)+18*sin(k*6+t)*k])
     c.lock(pts,[6,11,13,8,6,.25],2,27,1+j%2)
  if style in ['bald','braid']:
   for s in [-1,1]:

@@ -177,28 +177,31 @@ func spear() -> Node3D:
 	return weapon
 
 func mace() -> Node3D:
-	var g:=G.new()
-	g.rod(Vector3.DOWN,Vector3.UP*3.911,.163,.123,SET.TIMBER,10)
-	g.rod(Vector3.UP*3.137,Vector3.UP*4.793,.956,.93,SET.SHADE,12)
-	for v:float in [3.147,3.701,4.581]:
-		g.rod(Vector3.UP*v,Vector3.UP*(v+.211),1.051,1.051,SET.BRASS,12)
-	var weapon:=g.finish(stage)
+	var weapon:=preload("res://mithila/space/borrowed/giant_mace.gd").build(stage)
 	weapon.scale*=GROWTH
 	return weapon
 
-func wield(item:Node3D,focus:Vector3,amount:float,other:=false) -> void:
+func wield(item:Node3D,focus:Vector3,amount:float,other:=false,grasp:=1.) -> void:
 	var s:=1. if other else -1.
-	var p:Vector3=giant.to_global(Vector3(.389*s,1.091+.369*sin(amount*PI),.198+.547*amount))
-	var shaft:Vector3=Vector3.UP.lerp(p.direction_to(focus),.16+.811*amount).normalized()
-	var right:=shaft.cross(Vector3.RIGHT).normalized()
-	hands.touch(giant,other,p,right,shaft,.94,.98)
+	var p:Vector3=giant.to_global(Vector3(.389*s,1.091+.369*sin(amount*PI),.198+.254*amount))
+	# The arm drives the blow. The shaft passes across the palm instead
+	# of pointing down the fingers and folding the hand over the wrist.
+	var forward:Vector3=giant.global_basis.z.normalized()
+	var across:Vector3=giant.global_basis.x.normalized()
+	var knuckles:Vector3=forward+Vector3.UP*(.162-.49*amount+.66*sin(PI*amount))+across*(s*.083)
+	hands.touch(giant,other,p,across*(-s),knuckles,grasp,.98)
 	item.global_position=giant.palm(other)
+	# Sweep around the outside of the arm. A straight interpolation of
+	# near-opposing axes can invert the weapon halfway through this arc.
+	var swing:=smoothstep(.064,.99,amount)
+	var strike:=item.global_position.direction_to(focus)
+	var shaft:=Vector3.UP.lerp(strike,swing)
+	shaft+=sin(PI*swing)*(.656*forward+.735*across*s)
+	shaft=shaft.normalized()
+	var right:=shaft.cross(across).normalized()
 	var size:=Vector3.ONE*GROWTH
 	if item==hammer and amount>.94:
 		# The head of the mace must reach the marked impact point.
-		var strike:=item.global_position.direction_to(focus)
-		shaft=shaft.lerp(strike,smoothstep(.94,1.,amount)).normalized()
-		right=shaft.cross(Vector3.RIGHT).normalized()
 		size.y=lerpf(size.y,item.global_position.distance_to(focus)/4.08,smoothstep(.94,1.,amount))
 	item.global_basis=Basis(right,shaft,right.cross(shaft)).orthonormalized().scaled_local(size)
 
@@ -248,6 +251,7 @@ func shot(id:String,other:String,dt:float) -> bool:
 		var p:=eye(id)
 		var direction:=Vector3(sin(giant.rotation.y),.0,cos(giant.rotation.y))
 		var side:=direction.cross(Vector3.UP)
+		if mode=="giant_deflect":side=-side
 		lens(p+direction*factor*1.417+side*factor*.786-Vector3.UP*.157*factor,p-Vector3.UP*.141*factor,39.,dt)
 		return true
 	if other=="kumbhakarna":

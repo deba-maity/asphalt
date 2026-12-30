@@ -12,7 +12,7 @@ a=m/'art'
 p=m/'promise'
 actor=root/'actors'
 fit=src/'Fittings'
-models=out/'Models'
+models=P(os.environ.get('RAMAYANA_CAST_OUTPUT',out/'Models'))
 models.mkdir(exist_ok=True)
 read=lambda f:f.read_text(encoding="utf8")
 def gl(f):

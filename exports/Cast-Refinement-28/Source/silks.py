@@ -17,6 +17,7 @@ def silk(M,r,wrap=None):
  mats=colours(M,r['gem'],r['skirt'])
  old,gold,light,stone,band,lining=mats
  sage=wrap is not None
+ teacher=name in ('Vishvamitra','Vasishtha','Parashurama')
  hunter=name in ('Prince','Guest02') or sage
  if sage:accent,mark=r['skirt'],'sun'
  elif hunter:accent,mark=('1f5b44','sun') if name=='Prince' else ('27445b','leaf')
@@ -59,6 +60,13 @@ def silk(M,r,wrap=None):
   else:
    curve+=[(.165,1.073,depth*1.07),(.174,.976,depth*.987),(.179,alt+.091,depth*1.06),(.201,1.538-fall,depth*1.16)]
    curve[-2]=(.179,(.976+1.538-fall)*.5,depth*1.081)
+  if teacher:
+   settle=.014 if name=='Parashurama' else .006
+   def rest(x,y,z):
+    if y>1.22:x-=settle
+    if y<1.45 and z<0:z+=.057 if y<1.21 else .014
+    return x,y,z
+   curve=[rest(*p)for p in curve]
   steps=83;span=39
   U=np.linspace(0,1,steps)
   axis=sample(np.array(curve),U)
@@ -111,7 +119,8 @@ def silk(M,r,wrap=None):
     for j,p in enumerate(row):
      u=j/(span-1)
      if panel:
-      p[0]-=sign*.043*ramp(p[1],1.04,1.343)
+      tuck=.043-.022*ramp(p[1],1.416,1.515) if teacher else .043
+      p[0]-=sign*tuck*ramp(p[1],1.04,1.343)
       p[2]+=.018*ramp(abs(p[0]),.076,.17)*ramp(p[1],1.314,1.431)*ramp(i,25,36)
      if i>32 and p[2]>.03:
       face=body.forward(p[0],p[1])
@@ -151,6 +160,11 @@ def silk(M,r,wrap=None):
    # at the collar across the full panel including its embroidered edges.
    arr[:29,:,0]-=sign*np.linspace(.045,.0,29)[:,None]
    arr[:29,:,2]+=np.linspace(.049,.0,29)[:,None]
+   if teacher:
+    # The rear selvedge hangs from the shoulder blade. Keeping it
+    # inboard of the arm lets the raised hand pass in front of it.
+    x,y,z=arr[:27].transpose(2,0,1)
+    x-=.041*sign*ramp(abs(x),.076,.206)*ramp(y,.91,1.312)*(1.-ramp(y,1.373,1.483))
    for _ in range(7):
     arr[18:45]=.5*arr[18:45]+.25*(arr[17:44]+arr[19:46])
    for row in arr[23:(45 if hefty else 38)]:
@@ -181,6 +195,14 @@ def silk(M,r,wrap=None):
     pad=np.pad(support,1,mode='edge')
     support=np.maximum(support,.264*(pad[:-2,1:-1]+pad[2:,1:-1])+.223*(pad[1:-1,:-2]+pad[1:-1,2:]))
    reach[:,:,1]+=support
+   if teacher:
+    # Round the selvedge onto the shoulder's slope without pushing
+    # the innermost panel into the side of the neck.
+    outer=ramp(abs(x),.095,.192)*ramp(y,1.39,1.482)
+    reach[:,:,1]-=np.minimum(.038,np.maximum(.0,y-level-.006))*outer*.89
+    for _ in range(6):
+     reach[1:-1]=.56*reach[1:-1]+.22*(reach[:-2]+reach[2:])
+     reach[:,1:-1]=.66*reach[:,1:-1]+.17*(reach[:,:-2]+reach[:,2:])
    if hasattr(M,'sash'):
     # The second panel needs to lie on the slope of the shoulder.
     # Round the raised corner of its selvedge towards the sleeve.
@@ -196,6 +218,12 @@ def silk(M,r,wrap=None):
       for p in row:
        extra=ramp(p[1],.867,.978)*(1.-ramp(p[1],1.096,1.184))
        p[2]+=max(.0,.199-.18*abs(p[0])-p[2])*extra
+  if name=='Sumantra' and panel:
+   # Carry the loose outer edge around the sash and under the left
+   # hand. The inner edge still covers the red diagonal at the belt.
+   x,y,z=arr[45:].transpose(2,0,1)
+   fall=ramp(y,.832,.981)*(1.-ramp(y,1.138,1.294))
+   z-=(.077*ramp(x,.126,.218)+.124*np.maximum(x-.176,0.))*fall
   layers.append(arr.reshape(-1,3))
   def point(i,y):return arr[i,int(round((span-1)*y))]
   open_sheet(cloth,material,arr)
@@ -220,8 +248,11 @@ def silk(M,r,wrap=None):
     # Round the cape over the scapulae, close to the woven panels.
     edge=abs(u)
     fold=.017*cos(18*u+v*2.)-.009*sin(8*u+v*6.)
-    return [(.172+.146*v)*u,1.502-.173*(1.-u*u)*(1.-v)-v*(1.143-.073*u*u)-.051*edge**9*(1.-v),
-            -.12-.173*v+fold*(.48+.52*v)+.035*edge**6*(1.-v)]
+    # Hide the short end of the cape's gold wire under the shoulder.
+    pin=edge**6*(1.-v)**6 if name=='Dasharatha' else 0.
+    return [(.172+.146*v-.029*pin)*u,
+            1.502-.173*(1.-u*u)*(1.-v)-v*(1.143-.073*u*u)-.051*edge**9*(1.-v)+.022*pin,
+            -.12-.173*v+fold*(.48+.52*v)+.035*edge**6*(1.-v)-.047*pin]
    return [(.21+.139*v)*u,1.545-.208*(1.-u*u)*(1.-v)-v*(1.11-.081*u*u),-.172-.18*v+.023*cos(18*u+v*2.)-.011*sin(8*u+v*6.)]
   arr=np.array([[point(u,v)for u in np.linspace(-1,1,57)]for v in np.linspace(0,1,43)])
   open_sheet(cloak,lining,arr)
@@ -305,6 +336,13 @@ def silk(M,r,wrap=None):
     b+=.003*other-.008-.012*u
     if name in ('Bharadvaja','Agastya','Vasishtha'):b+=.009*(1.-u)
     d1+=.009*u+.003*other
+    if teacher:
+     lip=u*u
+     forward=.5+.5*cos(t)
+     cut=.011 if name=='Vasishtha' else .017
+     d1-=lip*(.023*(1.-forward)+cut*forward)
+     b-=.005*lip
+     if name=='Parashurama':b+=.004*(1.-u)
     if name=='Father':d1+=.012*u
     b+=.0023*sin(2.*pi*u+2.*t)
    return np.array([b*sin(t),.959+.107*u-.006*cos(t),.028+d1*cos(t)])

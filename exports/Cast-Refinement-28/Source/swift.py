@@ -4,7 +4,7 @@ from math import pi
 from atelier import Metalwork, tint, norm
 
 
-def eye_pair(m, parent, key, centre, radius, dye):
+def eye_pair(m, parent, key, centre, radius, dye, separate=False):
     # All measurements here are in iris radii within a local orbital frame.
     eye = Metalwork(m)
     lid = m.material('Lid edge',tint({'River':'92512f','Slate':'c8815d','Egret':'b98335',
@@ -19,6 +19,11 @@ def eye_pair(m, parent, key, centre, radius, dye):
     dy = np.array([0.,1.,0.])
     blend = []
     painted = []
+    def colour_eye(label):
+        node = eye.finish(parent,label)
+        pr = next(p for p in m.j['meshes'][m.j['nodes'][node]['mesh']]['primitives'] if p['material']==colour)
+        pr['attributes']['COLOR_0'] = m.put(np.vstack(painted))
+        painted.clear()
     for d in (-1,1):
         point = centre*[d,1.,1.]
         out = norm(np.array([d*.935,.109,.341]))
@@ -77,9 +82,14 @@ def eye_pair(m, parent, key, centre, radius, dye):
                 pr = m.primitive(v,n,f,mat)
                 pr['targets'] = [dict(POSITION=m.put(shut-v),NORMAL=m.put(ns-n))]
                 blend.append(pr)
-    node = eye.finish(parent,'Reflecting eyes')
-    pr = next(p for p in m.j['meshes'][m.j['nodes'][node]['mesh']]['primitives'] if p['material']==colour)
-    pr['attributes']['COLOR_0'] = m.put(np.vstack(painted))
+        if separate and d<0:
+            colour_eye('Right eye')
+            eye = Metalwork(m)
+            right = m.node('Right eyelid',blend,parent)
+            mesh = m.j['meshes'][m.j['nodes'][right]['mesh']]
+            mesh.update(weights=[.0],extras={'targetNames':['Blink']})
+            blend = []
+    colour_eye('Reflecting eyes')
     node = m.node('Eye closure',blend,parent)
     mesh = m.j['meshes'][m.j['nodes'][node]['mesh']]
     mesh.update(weights=[.0],extras={'targetNames':['Blink']})

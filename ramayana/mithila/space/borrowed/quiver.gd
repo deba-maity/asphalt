@@ -36,7 +36,9 @@ func mount(journey,actor,settings) -> void:
 	bow=settings
 	extra=w.tasks.stage
 	bow.cancel()
-	bow.bow.show()
+	# A line can end after the last pose of a frame. Never expose the
+	# previous archer's grip while waiting for this archer's first draw.
+	bow.bow.hide()
 	bow.yaw=PI
 	if not w.props.armoury.carried.is_empty():w.props.armoury.carried[0].hide()
 	hero.travel_kit.draw_from_bag(true)
@@ -98,7 +100,8 @@ func update(dt:float,axis:Vector2,position:Vector3,radius:=.078) -> void:
 	bow.shoulder=w.view.camera.position
 	bow.pull=draw
 	bow.release_time=recoil
-	bow.pose(dt)
+	bow.pose(dt,delay)
+	bow.bow.show()
 	reach=hero.position.distance_to(target)
 	if not lifting and recoil<.0:focus_mode=true
 

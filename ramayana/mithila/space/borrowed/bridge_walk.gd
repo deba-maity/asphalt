@@ -301,9 +301,11 @@ func travel_party(dt:float,axis:Vector2) -> void:
 
 func position_party(dt:float,p:Vector3,step:Vector3) -> void:
 	pose(role,p,step,dt)
+	if people.is_empty():return
 	if p.distance_to(breadcrumbs[-1])>.142:
 		breadcrumbs.append(p)
 		if breadcrumbs.size()>64:breadcrumbs.pop_front()
+	var occupied:Array[Vector3]=[p]
 	for i in people.size():
 		var id:String=people[i]
 		var person=deck.cast[id]
@@ -312,9 +314,37 @@ func position_party(dt:float,p:Vector3,step:Vector3) -> void:
 		var back:=8+8*i
 		if breadcrumbs.size()>back:
 			dest=breadcrumbs[-1-back]
-		var next:=pos.move_toward(dest,dt*4.674)
+		var next:=make_room(pos,dest,occupied,dt)
 		if not deck.dry(deck.cell(next)):next.y=DECK.HEIGHT
 		pose(id,next,(next-pos)/maxf(dt,.001),dt)
+		occupied.append(next)
+
+# A U-turn retraces the same stones in reverse. Step to the open edge
+# of the slab before passing a brother, keeping the player's path free.
+# Leave room for a running arm and the shorter scout's head, even
+# when their feet pass safely on the same stone.
+const PASSING_GAP:=1.065
+
+func make_room(pos:Vector3,dest:Vector3,occupied:Array[Vector3],dt:float) -> Vector3:
+	var delta:=dest-pos
+	for other in occupied:
+		var gap:=(pos-other).slide(Vector3.UP)
+		if gap.length_squared()>2.69 or delta.dot(gap)>=.0:continue
+		var along:=delta.slide(Vector3.UP).normalized()
+		var right:=along.cross(Vector3.UP)
+		if absf(gap.dot(right))>PASSING_GAP:continue
+		if gap.dot(right)<.0:right=-right
+		if not can_move(other+right*PASSING_GAP):right=-right
+		if can_move(other+right*PASSING_GAP):delta+=right*delta.length()*.985
+	var next:=pos+delta.limit_length(4.674*dt)
+	if not can_move(next):next=pos.move_toward(dest,4.674*dt)
+	for other in occupied:
+		var gap:=(next-other).slide(Vector3.UP)
+		if gap.length_squared()>=PASSING_GAP*PASSING_GAP:continue
+		var free:=gap.normalized() if gap.length_squared()>.0001 else Vector3.RIGHT
+		var clear:=next+free*(PASSING_GAP-gap.length())
+		if can_move(clear):next=clear
+	return next
 
 func pose(id:String,p:Vector3,step:Vector3,dt:float) -> void:
 	var person=deck.cast[id]
@@ -335,7 +365,14 @@ func animate_tool(dt:float) -> void:
 		actor.rotation.y=lerp_angle(actor.rotation.y,atan2(face.x,face.z),1.-exp(-dt*7.31))
 		if role=="rama":
 			actor.acting(actor.rest_clip,dt,t,age,{},.0,"resolve",DECK.HIGH+ledge,true)
-		else:actor.play(age,dt,"crouch",DECK.HIGH+ledge,amount)
+		else:
+			# Make room for the forearm at the closest posts. The
+			# crouch moves Hanuman's shoulders nearly half a metre.
+			if string:
+				var toward:=face.slide(Vector3.UP)
+				var back:=maxf(.0,.838-toward.length())
+				actor.global_position=DECK.HIGH+place-toward.normalized()*back*amount
+			actor.play(age,dt,"crouch",DECK.HIGH+ledge,amount)
 	if rod:
 		var head:Vector3=actor.to_global(Vector3(-.368,1.057,.326))-DECK.HIGH
 		if key=="sound":

@@ -22,6 +22,7 @@ var answer:=false
 var arriving:=false
 var attention:=Vector3.ZERO
 var clip:Animation
+var hearing:=false
 var tracks:=PackedInt32Array()
 var amount:=.0
 var gesture:=.0
@@ -37,10 +38,14 @@ func reset()->void:
 	clip=null
 
 func choose(body,key:String)->void:
+	# Sita's resting performance already brings the hands together.
+	# Keep her reply in the eyes and shoulders without a second clasp.
+	if identity=="sita" and key=="GatherHands":return
 	var id:="regent/"+key
 	if not body.player.has_animation(id):id="promise/"+key
 	if not body.player.has_animation(id):return
 	clip=body.player.get_animation(id)
+	hearing=key=="HearCall"
 	tracks.clear()
 	for i in range(2,body.response.joints.size()):
 		var joint:String=body.rig.get_bone_name(body.response.joints[i])
@@ -129,5 +134,12 @@ func arms(response,body,dt:float,engaged:bool)->void:
 		if tracks[i]<0:continue
 		var joint:int=response.joints[i+2]
 		var old:Quaternion=response.rig.get_bone_pose_rotation(joint)
-		var key:=clip.rotation_track_interpolate(tracks[i],at)
+		var sample:=at
+		# The listening clip turns its right wrist through the back of
+		# the hand on entry and exit. The elbow already leads the lift.
+		# Ease the palm from its current pose to the cupped section and
+		# release it by the same route when the arm drops.
+		if hearing and response.rig.get_bone_name(joint)==&"hand_r":
+			sample=clampf(at,clip.length*.258,clip.length*.592)
+		var key:=clip.rotation_track_interpolate(tracks[i],sample)
 		response.rig.set_bone_pose_rotation(joint,old.slerp(key,gesture))

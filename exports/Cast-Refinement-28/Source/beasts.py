@@ -46,7 +46,7 @@ def domesticated(M,r):
   from caparison import saddlecloth,platform,anklets
   saddlecloth(M,body,r['name']=='WarElephant',mats)
   platform(M,body,r['name']=='WarElephant',mats)
-  anklets(M,body,r['name']=='WarElephant',mats)
+  feet={}
   head=part(M,'gaja_head',body,[0,2.148,1.217],label='Gaze')
   swing(M,head,[3.5,5.31,-.75],1.61)
   tail=part(M,'gaja_tail',body,[0,2.001,-1.468])
@@ -60,7 +60,8 @@ def domesticated(M,r):
    fan(M,head,s,r)
    for rear in [False,True]:
     limb=part(M,'gaja_haunch' if rear else 'gaja_shoulder',root,[.437*s,1.84,-.86 if rear else .782])
-    part(M,'gaja_calf' if rear else 'gaja_arm',limb,[0,-.928,0])
+    feet[s,rear]=part(M,'gaja_calf' if rear else 'gaja_arm',limb,[0,-.928,0])
+  anklets(M,feet,r['name']=='WarElephant',mats)
   from howdah import plates
   plates(M,head,mats,r["name"]=="WarElephant")
   dress(M,root,head,r,mats)

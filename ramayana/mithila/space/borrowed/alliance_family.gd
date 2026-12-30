@@ -4,6 +4,7 @@ extends "res://mithila/space/borrowed/alliance_stage.gd"
 const GRIP=preload("res://mithila/space/kosala/grip.gd")
 var hands:=GRIP.new()
 var king
+var last_heading:=.337
 var friend
 var son
 var mother
@@ -25,7 +26,7 @@ func setup() -> void:
 			friend.garland.visible=true
 			w.hero.position=base+Vector3(1.18,.0,-1.854)
 			actors.lakshmana.position=base+Vector3(2.664,.0,-1.372)
-			poses.vali="stagger"
+			poses.vali="wounded"
 			if mode=="alliance_question":tell("cost","questions")
 			else:
 				mother=add("tara",Vector3(1.821,.0,-3.474),-1.317)
@@ -85,7 +86,7 @@ func arrive(phase:String) -> void:
 		"questions":options=["Why hide?","Whose authority?"]
 		"farewell":
 			show("rama",true)
-			king.rotation.y=-.635
+			last_heading=king.rotation.y
 		"listen":
 			poses.vali="down"
 			options=["Speak to Tara","Speak to Angada"]
@@ -139,16 +140,17 @@ func grief(dt:float) -> void:
 	face("lakshmana",fixed,dt)
 	face("sugriva",fixed,dt,"bow")
 	if state=="questions":
-		face("vali",eye("rama"),dt,"stagger")
+		face("vali",eye("rama"),dt,"wounded")
 		lens(fixed+Vector3(-3.783,.74,2.517),fixed+Vector3.BACK*.642,39.,dt)
 		return
 	var falling:=smoothstep(.0,1.562,time) if state=="farewell" else 1.
+	king.rotation.y=lerp_angle(last_heading,-.265,smoothstep(.0,.811,falling))
 	king.play(time,dt,"down",Vector3.INF,falling)
 	var target:Vector3=king.eye_position()
 	face("angada",target,dt,"bow",falling)
 	face("tara",target,dt,"crouch",falling)
-	var centre:Vector3=mother.position.lerp(son.position,.5)+Vector3.UP
-	lens(centre+Vector3(-1.13,1.28,5.43),centre,40.,dt)
+	var centre:Vector3=king.position+Vector3(.028,.842,-.29)
+	lens(centre+Vector3(-.276,2.192,4.085),centre,40.,dt)
 	if state=="farewell" and time>1.963:enter("listen",false)
 
 func rite(dt:float,axis:Vector2) -> void:

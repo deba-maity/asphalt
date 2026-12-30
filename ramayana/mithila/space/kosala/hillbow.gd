@@ -51,7 +51,7 @@ func start(activity) -> void:
 	hero.rotation.y=PI
 	w.view.has_shown=false
 	bow.show()
-	shoulder=hero.position+Vector3(1.254,1.64,2.39)
+	shoulder=hero.position+Vector3(1.538,1.693,2.512)
 	for i in episode.archers.size():
 		marks.append(episode.arm(i))
 		hit.append(i in w.chosen.get("watch",{}).get("broken",[]))
@@ -60,8 +60,9 @@ func start(activity) -> void:
 	frame(.0)
 
 func frame(dt:float) -> void:
-	var centre:Vector3=episode.ORIGIN+Vector3(.0,1.241,episode.HILL.z-17.17)
-	w.view.frame(shoulder,centre,31.18,dt,true,false)
+	# Leave room for the drawing elbow to pass the leftmost bow mark.
+	var centre:Vector3=episode.ORIGIN+Vector3(-.75,1.241,episode.HILL.z-17.17)
+	w.view.frame(shoulder,centre,34.52,dt,true,false)
 	for i in marks.size():marks[i]=episode.arm(i)
 	pose(dt)
 

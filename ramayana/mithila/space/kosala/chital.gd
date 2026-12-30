@@ -66,9 +66,11 @@ func build(props,parent:Node3D,stag:bool,tone:float,species:="chital",sunlit:=fa
 	colour.set_shader_parameter("strength",.72)
 	shade.material_override=colour
 	if species=="chital":
-		axis=preload("res://mithila/space/ensemble/axis.gd").new()
+		axis=preload("res://mithila/space/company/chital.gd").new()
 		var form="maricha" if sunlit else ("stag" if stag else ("fawn" if tone<.86 else "doe"))
-		if not axis.establish(self,form):axis=null
+		if not axis.establish(self,form):
+			axis=preload("res://mithila/space/ensemble/axis.gd").new()
+			if not axis.establish(self,form):axis=null
 	pose(.0,.0,.0,.0,Vector3.ZERO)
 
 func foot(i:int,rate:float,stride:float,bound:float,movement:float) -> void:

@@ -53,6 +53,7 @@ func enter_mark() -> void:
 	elif target.get("auto",false):start_passage(target.scene)
 
 func next_area() -> void:
+	if tasks.driver and tasks.done:tasks.clear_encounter(true)
 	if one_moment:
 		BOOKS.MOMENTS.finish(director)
 		return

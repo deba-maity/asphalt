@@ -1,4 +1,5 @@
 """Six individually painted river and courtyard birds, including the dove in flight."""
+import os
 from natural import *
 from quills import Quills
 # Centre height, head position relative to body, head radii, bill, back,
@@ -17,6 +18,8 @@ def flock(M,r):
  eyes=tint(iris);w,y,z=dims
  king=key=='River'
  dove=key=='Ivory'
+ travelling=bool(os.environ.get('RAMAYANA_CAST_OUTPUT') and os.environ.get('CAST_ROOT'))
+ if dove and travelling:h=.294
  long=key=='Egret'
  crow=key=='Raven'
  pigeon=key=='Slate'
@@ -26,7 +29,7 @@ def flock(M,r):
  body=M.node('Back',None,M.base,translation=[0,h,0])
  look=M.node('Gaze',None,body,translation=[0,hy,hz])
  swing(M,body,[2.328,1.292,.526],1.17,[.0,.0,0.])
- if dove:swing(M,body,[0.,.064,.0],1.271,[0,h,0],2,'translation')
+ if dove and not travelling:swing(M,body,[0.,.064,.0],1.271,[0,h,0],2,'translation')
  down=M.material("Avian undercoat",[1.,1.,1.],.026,.761)
  plum=M.material("Tapered vanes",[1.,1.,1.],.013,.624)
  white=M.material('Cere',tint('c8c1b3'),.021,.695)
@@ -96,7 +99,7 @@ def flock(M,r):
  start=.574*z
  from swift import eye_pair, bill_pair
  bill_pair(M,look,key,tips,base,horn,start,size,width,-.116*y,curve)
- eye_pair(M,look,key,e,eye,eyes)
+ eye_pair(M,look,key,e,eye,eyes,travelling and crow)
  for d in [-1,1]:
   if pigeon or dove:
    g.oval(white,[.0057*d,.008,z*1.097],[.0078,.0081,.022],17,11)
@@ -104,8 +107,8 @@ def flock(M,r):
    g.oval(dark,[d*width*.859,.38*width-.116*y,z*1.244],[.0037,.0036,.0112],14,10)
  g.finish(look,'Alert eyes and bill')
  contour(M,key,look,plum,dims,HH,HN,paint,e,eye)
- feathers(M,key,body,plum,span,breadth,points,ns,body_dye)
- toes(M,key,h,limb)
+ feathers(M,key,body,plum,span,breadth,points,ns,body_dye,travelling)
+ toes(M,key,h,limb,travelling)
  return M
 
 def contour(M,key,look,plum,dims,p,n,paint,e,eye):
@@ -145,7 +148,7 @@ def contour(M,key,look,plum,dims,p,n,paint,e,eye):
    P.vane(a,b,[.008*t,.039,-.008],.0082,[0,1,.05],top,light,shape=(21,5))
  P.finish(look,'Swept crown and whiskers')
 
-def feathers(M,key,body,plum,span,width,p,n,paint):
+def feathers(M,key,body,plum,span,width,p,n,paint,travelling=False):
  _,_,_,_,_,back,breast,top,primary,wing,light,*_=MARKS[key]
  P=Quills(M,plum)
  rng=P.rng
@@ -183,6 +186,11 @@ def feathers(M,key,body,plum,span,width,p,n,paint):
     B=[.066*t,.019+.018*row-.029*t*t,-.151-.008*row+.041*t*t]
     P.vane(A,B,[.034*t,.009-.004*row,.0],.021,[t,.81,0.],back,light if j%4 else wing,shape=(17,7))
  P.finish(body,'Scapulars, throat and fan')
+ if travelling:
+  # Begin on the ground. The campaign lifts the paired flight surfaces
+  # at the shoulder and separately flexes the wrist on each upstroke.
+  flight(M,key,body,plum,width)
+  dove=False
  for d in [-1,1]:
   node=M.node('Wing '+str(d),None,body,translation=[d*width*(.669 if king else .641 if pigeon or crow else .674),.035 if king or pigeon or crow else .051,.045 if king else .059])
   if dove:swing(M,node,[8.16,3.12*d,48.63*d],.279,[.0,d*7.,d*18.],2)
@@ -246,9 +254,47 @@ def feathers(M,key,body,plum,span,width,p,n,paint):
      P.vane(A,b,bend,.016 if not king else .0187,[d*np.cos(uu),-np.sin(uu),.05],tone,tip,taper=.815,shape=(15,7),tatters=.073)
   P.finish(node,'Primaries and greater coverts')
 
-def toes(M,key,h,limb):
+def flight(M,key,body,plum,width):
+ _,_,_,_,_,back,breast,top,primary,wing,light,*_=MARKS[key]
+ span,chord={'Raven':(.872,.355),'River':(.532,.209),'Egret':(1.39,.445),
+             'Marsh':(.971,.32),'Slate':(.751,.321),'Ivory':(.767,.323)}[key]
+ pale=key in ('Egret','Ivory')
+ for d in [-1,1]:
+  pivot=[d*width*.611,.035,.039]
+  elbow=M.node('Flight '+str(d),None,body,translation=pivot)
+  # Secondaries overlap the inner edge of the hand even at full flexion.
+  Q=Quills(M,plum)
+  for row in range(4):
+   for j in range(17):
+    t=j/16
+    x=d*span*(.412*t-.017)
+    a=[x,.036*t,chord*(.168+.105*t)]
+    z=chord*(.186*row-.926+.071*t)
+    b=[x+.067*span*d,.039*t-.02+.017*row,z]
+    tip=light if pale else primary if row==0 or (key=='Slate' and row==2) else wing
+    Q.vane(a,b,[.023*d,.034,-.049],.058*span,[0.,1.,.06],back,tip,
+           shape=(13,7),tatters=.076)
+  Q.finish(elbow,'Scapula and secondaries')
+  wrist=M.node('Fan '+str(d),None,elbow,translation=[.382*d*span,.031,.103*chord])
+  Q=Quills(M,plum)
+  for row in range(4):
+   for j in range(15):
+    u=j/14
+    s=sin(u*pi*.5)
+    a=[d*.116*span*u,.009*u,chord*(.076+.128*u)]
+    x=span*(.113+(.518-.099*row)*s-.026*sin(u*2.*pi))
+    # Separate the long outer primaries of the crow and egret.
+    if key in ('Raven','Egret') and row==0:x*=1.-.102*u**9
+    z=chord*(-.963+.23*row+(1.23-.195*row)*u**1.83)
+    b=[x*d,.021*u+.017*row-.025,z]
+    tip=light if pale or (key=='River' and row==2) else primary if row<2 else back
+    Q.vane(a,b,[.04*d,.036,.14*chord],span*(.046 if j>10 else .061),
+           [0.,1.,.12],wing,tip,taper=.49,shape=(19,7),tatters=.069)
+  Q.finish(wrist,'Flight feathers and alula')
+
+def toes(M,key,h,limb,travelling=False):
  lofty=key=='Egret'
- dove=key=='Ivory'
+ dove=key=='Ivory' and not travelling
  tiny=key=='River'
  g=Metalwork(M)
  cortex=M.material('Scales',tint(limb),.096,.461)

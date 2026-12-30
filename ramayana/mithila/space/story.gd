@@ -136,6 +136,10 @@ func road(dt: float,total: float,speaker: String,voice: Dictionary,speech_time: 
 	raw.y+=float(touch_back)-float(touch_forward)
 	var sprint:bool=view.sprinting(raw) or touch_forward
 	var wish: Vector3=view.axes(raw.limit_length(1.))*(hero.SPRINT if sprint else 1.62)
+	# The road button stays held through a long spoken line. The slight
+	# yaw in the tracking shot must not steer Rama past the gatepost.
+	if touch_forward and not touch_back and not view.manual_camera and absf(raw.x)<.01:
+		wish=(Vector3(.0,.0,-8.6)-hero.position).normalized()*hero.SPRINT
 	var listener_partner: String = "vishvamitra" if speaker == "rama" else speaker
 	var gaze: Vector3 = actors[listener_partner].eye_position()
 	hero.spoken_line=line_index if speaker=="rama" else -1
@@ -348,6 +352,8 @@ func court(dt: float,total: float,speaker: String,voice: Dictionary,speech_time:
 	if location=="thunder":
 		var palm: Vector3=view.bow.to_local(actors.rama.palm(true,true))
 		view.bow.at_rest_after_break(clock if line_index==0 else 3.5,palm)
+		actors.rama.stave=view.bow
+		actors.rama.bearing=Vector3(1.-smoothstep(1.46,1.78,clock) if line_index==0 else .0,.0,.0)
 	if view.manual_camera:
 		if location in ["janaka","thunder"]:court_glass.plane.hide()
 		view.frame_orbit(actors[talking].position,dt,first)

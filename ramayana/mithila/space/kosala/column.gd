@@ -28,6 +28,9 @@ var crossing:=.0
 var banner:MeshInstance3D
 var trunk_points:Array[Vector3]=[]
 var front:=Transform3D.IDENTITY
+var elephants := []
+const Infantry = preload("res://mithila/space/company/infantry.gd")
+var infantry: Infantry
 
 func begin(journey,hill:bool,headpiece:="MarchElephant") -> void:
 	w=journey
@@ -58,6 +61,26 @@ func begin(journey,hill:bool,headpiece:="MarchElephant") -> void:
 	else:heading=-1.616
 	trunk_points.resize(COUNT)
 	for j in COUNT:trunk_points[j]=Vector3.ZERO
+	for j in COUNT:
+		var pair := preload("res://mithila/space/company/elephant.gd").new()
+		if not pair.fit(root,headpiece):break
+		elephants.append(pair)
+	if elephants.size()==COUNT:
+		for key in columns:
+			if key.begins_with("gaja") or key in ["dhvaja","GajaGold"]:
+				columns[key].layers=0
+	else:
+		for pair in elephants:pair.model.free()
+		elephants.clear()
+	if headpiece != "WarElephant":
+		var uniforms := PackedStringArray()
+		for j in GUARDS: uniforms.append("Footman0"+str(j%3+1))
+		# The second pair of the escort travel ashore with the train
+		# and board the lead boat at the same places on the crossing.
+		uniforms[2] = "Charioteer"
+		uniforms[3] = "ChariotGuard"
+		infantry = Infantry.new()
+		infantry.bind(root,uniforms,w.view.quality)
 	assemble(.0)
 
 func batch(key:String,count:int,mesh:Mesh=null,mat:Material=null) -> MultiMesh:
@@ -128,7 +151,8 @@ func elephant(which:int,base:Transform3D) -> void:
 	if batches.has("GajaGold"):place("GajaGold",which,face)
 	place("gaja_tail",which,chest*turn(Vector3(.0,2.001,-1.468),.167+.134*cos(2.16*t),.0,.243*sin(1.88*t+.366)))
 	place("dhvaja",which,chest*turn(Vector3(.11,4.53,-.699),-.047+.069*sin(t*3.61),.31+.268*cos(2.1*t)))
-	raise_trunk(which,face,t)
+	if elephants.is_empty():raise_trunk(which,face,t)
+	else:trunk_points[which]=elephants[which].sway(chest,rest,t,river)
 	var flick:=sin(2.79*t)*.176+.344*pow(maxf(.0,sin(t*.576+.85)),8.)
 	for i in 2:
 		var sign_x:=1. if i==1 else -1.
@@ -152,6 +176,7 @@ func elephant(which:int,base:Transform3D) -> void:
 		halfway.z+=shift+signf(shift)*sqrt(maxf(.0,1.855*1.855-length*length))*.31
 		var hip:=limb(anchor,halfway,shift,.928)
 		var knee:=limb(halfway,to,-shift,.912)
+		if not elephants.is_empty():elephants[which].place_foot(j,hip,knee)
 		place("gaja_haunch" if back else "gaja_shoulder",which*2+j%2,rest*hip)
 		place("gaja_calf" if back else "gaja_arm",which*2+j%2,rest*knee)
 
@@ -169,11 +194,17 @@ func marcher(j:int,base:Transform3D,pace:float) -> Transform3D:
 	base=base.scaled_local(Vector3.ONE*h)
 	var lean:=.027*cos(t*1.92)+.027*walk
 	var top:=base*turn(Vector3(.0,.021*absf(walk)+.006*sin(1.387*t),.0),.021+.013*sin(.86*t),.115*sin(.978*t)+.029*walk,lean)
-	place(COATS[j%3],floori(j/3.),top)
-	if batches.has("Cuirass0"):place("Cuirass"+str(j%3),floori(j/3.),top)
+	var close := infantry != null and infantry.place(j,base,top,time,step,pace)
+	var shown := Infantry.HIDDEN if close else top
+	place(COATS[j%3],floori(j/3.),shown)
+	if batches.has("Cuirass0"):place("Cuirass"+str(j%3),floori(j/3.),shown)
 	if not river:
 		ground.set_instance_transform(COUNT+j,base.translated_local(Vector3(.0,.019,.046)).scaled_local(Vector3(1.101,1.,1.36)))
 	for foot in 2:
+		if close:
+			place("guard_thigh",j*2+foot,Infantry.HIDDEN)
+			place("guard_calf",j*2+foot,Infantry.HIDDEN)
+			continue
 		var sign_x:float=1. if foot==1 else -1.
 		var lift:=.079*pace*maxf(.0,-sign_x*cos(step*TAU))
 		var hip:=Vector3(.104*sign_x,.9+.024*absf(walk),.0)
@@ -200,6 +231,7 @@ func assemble(dt:float) -> void:
 	var start:=PASS if high else ROAD
 	var metres:=maxf(.0,5.1-distance) if high else maxf(.0,4.04-distance)
 	front=turn(start,.0,heading).translated_local(Vector3(.0,.0,-metres))
+	if infantry: infantry.begin(w.view.camera)
 	for j in COUNT:
 		var animal:=front.translated_local(Vector3(-1.23 if j%2 else .0,.0,-8.66*j))
 		elephant(j,animal)
@@ -218,6 +250,7 @@ func assemble(dt:float) -> void:
 
 func sail(dt:float,f:float,transports:Array[Node3D]) -> void:
 	if not river:embark()
+	if infantry: infantry.begin(w.view.camera)
 	time+=dt
 	crossing=f
 	rate=.0

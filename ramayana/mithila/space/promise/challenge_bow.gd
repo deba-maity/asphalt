@@ -28,9 +28,10 @@ func curve(t:float,side:float,flex:float) -> Vector3:
 func gleam(strength:float) -> void:
 	for skin in skins:skin.set_shader_parameter("light",strength)
 
-func slack(amount:float) -> void:
+func slack(amount:float,carried:=Vector3.INF,hold:=.0) -> void:
 	var top:Vector3=wood[0].transform*curve(1.,1.,.0)
 	var loose_end:=top.lerp(top+Vector3(.0,-1.46,-.155),amount)
+	if carried.is_finite():loose_end=loose_end.lerp(to_local(carried),hold)
 	var foot:Vector3=wood[1].transform*curve(1.,-1.,.0)
 	nock=foot.lerp(loose_end,.5)+Vector3(-.034,-.025,-.073)*amount
 	link(cord[0],loose_end,nock)

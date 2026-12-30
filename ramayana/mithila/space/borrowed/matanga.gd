@@ -29,6 +29,7 @@ var lamps:=[]
 var veil:=[]
 var focus:=Vector3.ZERO
 var birds:=[]
+var egrets:=[]
 var following:=-1
 var flight:=.0
 var leading:=0
@@ -58,6 +59,12 @@ static func garden(props) -> void:
 	pad.finish(props.root)
 
 func bird() -> Node3D:
+	var egret:=preload("res://mithila/space/company/smallbird.gd").new()
+	egrets.append(egret)
+	var pivot:=Node3D.new()
+	stage.add_child(pivot)
+	if egret.fit(pivot,"Waterbird"):return pivot
+	pivot.free()
 	var shape:=G.new()
 	shape.oval(Vector3(.0,.139,.0),Vector3(.217,.167,.391),Color("e1d9bf"))
 	shape.rod(Vector3(.0,.161,.228),Vector3(.0,.51,.306),.099,.068,Color("f3ead5"))
@@ -122,9 +129,9 @@ func setup() -> void:
 					var spark:=signwork.bead(stage,root.position,Vector3(.046,.088,.046),"f5cf79")
 					veil.append(spark)
 		"lake":
-			for i in 3:
+			for i in 6:
 				var f:=bird()
-				f.position=WATCH[i]
+				f.position=WATCH[i%3]
 				birds.append(f)
 			selected=1
 			rama.position=base+Vector3(1.,.0,.073)
@@ -191,6 +198,8 @@ func fruit(dt:float) -> void:
 		if gift>2.14:finish()
 
 func altars(dt:float) -> void:
+	# Leave a sightline from the offering bowls to all three garlands.
+	host.position=base+Vector3(1.901,.0,-.536)
 	focus=veil[selected].position
 	face(host,focus,dt)
 	face(rama,focus,dt,.33)
@@ -203,8 +212,9 @@ func altars(dt:float) -> void:
 	if blooms==3:
 		note="The three garlands are fresh. Go back to Shabari."
 		if picked:finish()
-	var eye:=focus+Vector3(1.012,1.521,1.49)
-	frame(eye,focus+Vector3.UP*.062,48.,dt)
+	var middle:Vector3=veil[1].position.lerp(focus,.216)
+	var eye:=middle+Vector3(.138,2.072,1.644)
+	frame(eye,middle+Vector3.UP*.062,47.,dt)
 
 func farewell(dt:float) -> void:
 	var place:=fire.position
@@ -220,23 +230,34 @@ func farewell(dt:float) -> void:
 		var u:=fposmod(elapsed*.29+i*.119,1.)
 		veil[i].position=place+Vector3(.442*cos(i*2.4+u),.261+u*(1.021+up*3.1),.383*sin(i*2.4+u))
 		veil[i].scale=Vector3(.033,.091,.039)*sin(u*PI)
-	if index<2:frame(base+Vector3(-.87,1.519,1.002),host.position+Vector3.UP*1.404,34.,dt)
-	elif index==2:frame(base+Vector3(.229,1.553,-1.13),rama.position+Vector3.UP*1.321,39.,dt)
+	if index<2:frame(host.position+Vector3(-1.126,1.509,.472),host.position+Vector3.UP*1.404,34.,dt)
+	elif index==2:frame(rama.position+Vector3(-.871,1.509,-1.162),rama.position+Vector3.UP*1.435,39.,dt)
 	elif index==3:frame(base+Vector3(-2.144,1.681,2.914),host.position+Vector3.UP*1.28,42.,dt)
 	else:frame(place+Vector3(1.686,1.316,1.986),place+Vector3.UP*(1.19+line_age*.752),47.,dt)
 
 func waterbirds(dt:float) -> void:
 	if following>=0:flight+=dt
-	for i in 3:
+	for n in birds.size():
+		var i:=n%3
 		var moving:=i==following
-		var k:=smoothstep(.0,3.56,flight) if moving else .0
+		var mate:=n>=3
+		var age:=maxf(.0,flight-(.19 if mate else .0))
+		var k:=smoothstep(.0,3.56,age) if moving else .0
 		var fly:Vector3=[Vector3(-9.61,4.51,-4.08),Vector3(-.462,4.26,8.13),Vector3(9.141,4.01,2.688)][i]
-		var bob:=sin(elapsed*2.28+i)
-		birds[i].position=WATCH[i]+Vector3(.145*bob,.077+.029*bob,.182*cos(i+elapsed))+fly*k
-		birds[i].rotation.y=atan2(fly.x,fly.z)
+		var bob:=sin(elapsed*2.28+n)
+		var axis:=fly.slide(Vector3.UP).normalized()
+		var flank:=Vector3.UP.cross(axis)*(1.072+.73*smoothstep(.0,.22,k))-axis*.602
+		birds[n].position=WATCH[i]+flank*(.5 if mate else -.5)+Vector3(.145*bob,.077+.029*bob,.182*cos(n+elapsed))+fly*k
+		birds[n].rotation.y=atan2(fly.x,fly.z)+.136*bob*(1.-k)
+		var egret=egrets[n]
+		if egret.model:
+			var air:=smoothstep(.0,.317,age) if moving else .0
+			egret.model.position.y=lerpf(-.282,-.174,air)
+			egret.sample(elapsed+n,air,age*12.77,Vector3(.086*bob,.145*sin(elapsed+2.*n),.0),.248*air)
+			continue
 		for j in 2:
-			birds[i].get_child(j).rotation.z=(1. if j==1 else -1.)*(.699*sin(flight*12.77) if moving else .146+.096*bob)
-	focus=birds[selected].position
+			birds[n].get_child(j).rotation.z=(1. if j==1 else -1.)*(.699*sin(age*12.77) if moving else .146+.096*bob)
+	focus=birds[selected].position.lerp(birds[selected+3].position,.5)
 	face(rama,focus,dt,.08)
 	face(brother,focus,dt)
 	var eye:=base+Vector3(.136,1.687,-1.217)

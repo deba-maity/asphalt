@@ -33,6 +33,7 @@ var destination:=Vector3.INF
 var mark:=Vector3.INF
 var distance:=.0
 var signal_for:=.0
+var lens_offset:=Vector3.ZERO
 
 func begin(journey,which:String) -> void:
 	w=journey
@@ -138,6 +139,49 @@ func lens(at:Vector3,focus:Vector3,angle:float,dt:float) -> void:
 	w.view.frame(at,focus,angle,dt,camera_cut)
 	camera_cut=false
 
+# Set the line of action from the actors' marks. A turn of the head or a
+# blink must never send an over-shoulder camera through the listener.
+func dialogue_axis(role:String,other:String) -> Vector3:
+	var delta:Vector3=actors[other].position-actors[role].position
+	delta.y=.0
+	if delta.length_squared()<.02:return Vector3.BACK
+	return delta.normalized()
+
+func dialogue_side(toward:Vector3) -> Vector3:
+	var across:=toward.cross(Vector3.UP)
+	if (across.x if absf(across.z)<.1 else across.z)<.0:across=-across
+	return across
+
+func frame_speaker(role:String,other:String,dt:float,wide:=true) -> void:
+	var focus:=eye(role)
+	var toward:=dialogue_axis(role,other)
+	var side:=dialogue_side(toward)
+	var near:=Vector2(1.536,1.841) if wide else Vector2(.924,1.264)
+	# A third speaker may stand right on the ideal camera line. Choose a
+	# clear shoulder once at the cut. Breathing must not switch sides.
+	if camera_cut or lens_offset.is_zero_approx():
+		var best:=-INF
+		for angle in [.0,.29,-.24,.55,-.44]:
+			var offset:=near.rotated(angle)
+			for sign_x:float in [1.,-1.]:
+				var candidate:=side*offset.x*sign_x+toward*offset.y
+				var clear:=1.
+				for id in actors:
+					if id==role or not actors[id].visible:continue
+					var mark:=eye(id)-focus
+					var t:=clampf(mark.dot(candidate)/candidate.length_squared(),.0,1.)
+					if t<.06:continue
+					var reach:=mark.distance_to(t*candidate)
+					clear=minf(clear,smoothstep(.39,.855,reach))
+				var score:=clear-.21*absf(angle)-(.18 if sign_x<.0 else .0)
+				if score>best:
+					lens_offset=candidate
+					best=score
+			if best>.99:break
+	var target:=focus+toward*(.155 if wide else .135)-Vector3.UP*(.232 if wide else .156)
+	var high:=.132 if wide else (.026 if role=="tara" else -.081)
+	lens(focus+lens_offset+Vector3.UP*high,target,36.5 if wide else 34.,dt)
+
 func conversation(dt:float) -> void:
 	var row:Array=reading[talk_line]
 	var role:String=row[0].to_lower()
@@ -150,23 +194,15 @@ func conversation(dt:float) -> void:
 	if talk_line>0:
 		var previous:String=reading[talk_line-1][0].to_lower()
 		if previous!=role and actors[previous].visible:other=previous
+	if talk_keys[0]=="v_befriend":
+		other="rama" if role=="sugriva" else "sugriva"
 	var look:=eye(other)
 	for id:String in actors:
 		if not actors[id].visible:continue
 		var ordinary:="talk" if role==id else "idle"
 		face(id,look if id==role else eye(role),dt,poses.get(id,ordinary),1.,row[4] if role==id else "look")
 	if not shot(role,other,dt):
-		var mark_a:=eye(role)
-		var mark_b:=eye(other)
-		var forward:=mark_a.direction_to(mark_b)
-		forward.y=.0
-		if forward.length_squared()<.02:forward=Vector3.BACK
-		forward=forward.normalized()
-		var side:=forward.cross(Vector3.UP)
-		if side.z<.0:side=-side
-		var target:=mark_a+forward*.212-Vector3.UP*.248
-		var eye_at:=mark_a+side*2.38+forward*1.677+Vector3.UP*.217
-		lens(eye_at,target,37.6,dt)
+		frame_speaker(role,other,dt)
 	if time>w.director.audio.line_seconds(row[2],float(row[3])):advance()
 
 func choose(axis:Vector2) -> void:

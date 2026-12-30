@@ -16,8 +16,9 @@ var run:=.0
 var row:=0
 var long_way:=false
 var travel:=.0
-var set_from:=Vector3.ZERO
-var set_to:=Vector3.ZERO
+var handspike:Node3D
+var stance=preload("res://mithila/space/kosala/family.gd").new()
+var at_line:=Vector3.ZERO
 var yaw:=.0
 var course:=.0
 var extra_turns:=0
@@ -58,8 +59,9 @@ func setup() -> void:
 			log.rod(tip-Vector3.RIGHT*.233*side,tip-Vector3.RIGHT*.134*side,.18,.184,CORD,8)
 		var piece:=log.finish(deck.root)
 		rollers.append(piece)
-		piece.position=position+Vector3(-3.341,RADIUS,(i-3)*.391)
-		piece.rotation.y=PI*.496
+		piece.position=position+Vector3(.0,RADIUS,(i-10)*.414)
+	handspike=stick(position,position+Vector3.UP,.043,TAN)
+	handspike.hide()
 	for m:Vector2i in BENDS:
 		var p:=site(m.x,m.y)
 		stamp(p,GREEN,1.179)
@@ -77,7 +79,10 @@ func enter(what:String) -> void:
 			long_way=choice==0
 		"rollers":
 			row=0
-			offer_roll()
+			handspike.show()
+		"take_line":
+			handspike.hide()
+			at_line=lead.position
 		"drag":
 			aim=site(BENDS[way].x,BENDS[way].y)
 			intake()
@@ -89,11 +94,6 @@ func enter(what:String) -> void:
 		"relay":
 			w.impact("splinter",-23.,.79)
 			explain("Mainda","The last roller is clear. Pass it to the front.",2.385)
-
-func offer_roll() -> void:
-	set_from=rollers[row].position
-	set_to=position+Vector3(.0,RADIUS,(row-3)*.414)
-	effort=.0
 
 func intake() -> void:
 	tie_track()
@@ -108,10 +108,15 @@ func tie_track() -> void:
 		piece.rotation=Vector3(-travel/RADIUS,.0,.0)
 
 func update(dt:float,axis:Vector2) -> void:
+	stance.restore()
 	if state in ["lever","lift","rollers"]:load_rollers(dt,axis)
+	elif state=="take_line":
+		var front:=position+Vector3(.0,.0,-2.021)
+		body(lead,at_line.lerp(front,smoothstep(.0,.861,clock)),dt,front+Vector3.FORWARD)
+		if clock>=.861:start("drag")
 	else:pull_sled(dt,axis)
 	if end_of_story:return
-	var inspect:=state in ["lever","lift","rollers"]
+	var inspect:=state in ["lever","lift","rollers","take_line"]
 	var raised:=.161 if state=="lever" else .161+.384*effort if state=="lift" else .545 if state=="rollers" else .471
 	sled.position=position+Vector3.UP*raised
 	rock.position=sled.position+Vector3.UP*1.132
@@ -125,16 +130,23 @@ func update(dt:float,axis:Vector2) -> void:
 		var end:=position+Vector3(x*.937,.713,1.198)
 		var start:Vector3=worker.palm("r")-HIGH
 		connect_points(handles[i],start,end,.037)
-		levers[i].visible=inspect and state!="rollers"
+		levers[i].visible=state in ["lever","lift"]
 		if levers[i].visible:
-			var raised_end:=position+Vector3((3.294 if i==0 else 2.411)*x,1.18-.872*(effort if choice==i else .0),.0)
+			var raised_end:=lever_end(i)
 			connect_points(levers[i],sled.position+Vector3.RIGHT*.571*x,raised_end,.071)
 	var nala=roster[3]
-	var where:=position+Vector3(2.717 if position.x<.0 else -2.717,.0,-1.461)
+	# The cart crosses the centre several times during each pull. Keep
+	# Nala on the bank he started on, clear of the moving stone.
+	var where:=position+Vector3(2.717,.0,-1.461)
 	if inspect:where=site(4,1)
 	body(nala,where,dt,position,.73,"talk" if actor=="Nala" and speech>.0 else "idle")
-	if inspect:look(dt,position,Vector3(.0,5.114,7.672),49.,Vector3.UP*.792)
+	if state in ["rollers","take_line"]:
+		look(dt,position,Vector3(4.314*AXES[choice],6.826,5.413),54.,Vector3(.0,.713,-.988))
+	elif inspect:look(dt,position,Vector3(.0,5.114,7.672),49.,Vector3.UP*.792)
 	else:look(dt,position,Vector3(.0,8.989,6.336),58.14,Vector3(.0,.861,-2.781))
+
+func lever_end(i:int) -> Vector3:
+	return position+Vector3((3.294 if i==0 else 2.411)*AXES[i],1.18-.872*(effort if choice==i else .0),.0)
 
 func load_rollers(dt:float,axis:Vector2) -> void:
 	if state=="lever" and absf(axis.x)>.23:choice=0 if axis.x<.0 else 1
@@ -144,29 +156,48 @@ func load_rollers(dt:float,axis:Vector2) -> void:
 		effort=minf(1.,effort+power*dt*(.784 if long_way else .526))
 		if effort>=1.:
 			w.foley.play("timber",-18.)
-			start("rollers")
+			start("rollers",true)
 	if state=="rollers":
 		var push:=1. if held>.0 else maxf(.0,axis.x)
 		effort=minf(1.,effort+push*dt*1.383)
 		active=push>.131
 		var along:=smoothstep(.0,1.,effort)
-		var p:=set_from.lerp(set_to,along)
-		rollers[row].position=p
-		rollers[row].rotation.y=PI*.496*(1.-smoothstep(.0,.542,along))
-		var place:=p+Vector3.LEFT*1.934
-		place.x=maxf(place.x,-4.716)
-		body(lead,place-Vector3.UP*RADIUS,dt,position,.846,"crouch")
-		hands.touch(lead,true,HIGH+p+Vector3.LEFT*1.522,Vector3.UP,Vector3.RIGHT,.792,.476)
+		# Feed one log's width per push, from the same stance at the
+		# front of the sled. All seven logs roll on their long axes.
+		var shift:float=.414*(row+along)
+		for i in rollers.size():
+			rollers[i].position.z=position.z+(i-10)*.414+shift
+			rollers[i].rotation.x=shift/RADIUS
+		var side:float=AXES[choice]
+		var place:=position+Vector3(2.146*side,.0,-1.912)
+		var p:=position+Vector3(1.694*side,RADIUS,-1.656+.414*along)
+		var reach:=place+Vector3(-side*.424,1.041-.132*sin(PI*along),.311+.156*along)
+		lead.position=place
+		lead.rotation.y=atan2(reach.x-place.x,reach.z-place.z)
+		lead.play(elapsed,dt,"idle",HIGH+p)
+		stance.body(lead).lower(.447+.207*sin(PI*along),.432,false,false)
+		hands.carry(lead,HIGH+reach,.123,1.,.867)
+		var tip:Vector3=(lead.palm("l")+lead.palm("r"))*.5-HIGH
+		connect_points(handspike,p,tip+Vector3.UP*.137,.043)
 		if effort>=1.:
 			row+=1
+			effort=.0
 			w.foley.play("timber",-21.)
-			if row==rollers.size():start("drag")
-			else:offer_roll()
+			if row==rollers.size():start("take_line")
 	else:
-		var x:float=AXES[choice]
-		var p:=position+Vector3(x*(3.314 if choice==0 else 2.499),.0,.594)
-		body(lead,p,dt,position,.647+.266*effort,"crouch")
-		hands.carry(lead,HIGH+p+Vector3(.0,1.174-.853*effort,-.551),.187,.911,.137)
+		# Face the lever squarely. Both palms press on the sloped
+		# timber while the knees absorb the downward stroke.
+		var end:=lever_end(choice)
+		var pivot:=position+Vector3(.571*AXES[choice],.161+.384*effort,.0)
+		var along:=end.direction_to(pivot)
+		var hold:=end+along*.261
+		lead.position=Vector3(hold.x,position.y,position.z+.594)
+		lead.rotation.y=PI
+		lead.play(elapsed,dt,"idle",HIGH+hold)
+		stance.body(lead).lower(.123+.877*effort,.677,false,false,.039)
+		for s:float in [-1.,1.]:
+			var palm:Vector3=HIGH+hold+along*AXES[choice]*s*.162+Vector3.UP*.073
+			hands.touch(lead,s>0.,palm,Vector3.DOWN,Vector3.FORWARD,1.,.626)
 
 func pull_sled(dt:float,axis:Vector2) -> void:
 	if state=="drag":

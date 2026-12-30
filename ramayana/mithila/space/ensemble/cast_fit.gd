@@ -14,6 +14,10 @@ func costume(person,location:String)->void:
  if location in ["fortheson","indrascar","wingsanswered","theturn","braceletofwar","returningtide","standardsoflanka","nootherarmy","thricearound","weaponofbrahma"] and person.speaking_as in ["prince","sumantra","vasishtha"]:
   assign(person,{"prince":"matali","sumantra":"lankadriver","vasishtha":"agastya"}[person.speaking_as])
   return
+ # The adviser accompanies Rama down to the shore before the prayer begins.
+ if location in ["threewatches","southbier"] and person.speaking_as=="pilot":
+  assign(person,"vibhishana")
+  return
  if location=="thresholdiv" and person.speaking_as=="vasishtha":
   assign(person,"visitor")
   return
@@ -37,9 +41,10 @@ func costume(person,location:String)->void:
  if location=="wedding" and person.actor=="rama":
   assign(person,"ramagroom")
   return
- if person.actor=="sita" and location in ["janaka","thunder","vigil","court","city"]:
+ if person.actor=="sita" and location in ["janaka","lift","thunder","vigil","court","city"]:
   assign(person,"sitacourtyard")
   return
+ if location=="homeward":return
  if location not in ["road","ford","city","court","janaka","thunder","vigil","lift","wedding","ayodhya","farewell","sarayu","departure","tamasa","ganga","bereft","nandigrama","homestreet","mothers","abhisheka"]:
   assign(person,person.actor+"forest")
 func assign(person,key:String)->void:
@@ -132,6 +137,8 @@ func update(person)->void:
  var part:String=person.speaking_as if person.speaking_as!="" else person.actor
  if speaking==person.speaking_as and not borrowed.is_empty():part=borrowed
  part=NAMES.get(part,part)
+ # The Lanka guardian shares a spoken name with the elder in Ayodhya.
+ if part=="trijata" and borrowed=="trijatalanka":part=borrowed
  if part=="hanuman" and person.actor=="lakshmana":part="hanumanascetic"
  if royal:part="ravana"
  if voice!=part:fit(person,part)

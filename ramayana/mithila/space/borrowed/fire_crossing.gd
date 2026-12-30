@@ -34,6 +34,8 @@ var aim:=Vector3.ZERO
 var bar:Node3D
 var firebreak:Node3D
 var sleeve:Node3D
+var lift_screen:=.0
+var awning:ShaderMaterial
 var signed:=[]
 var people:=[]
 var spots:=[]
@@ -161,14 +163,25 @@ func ash() -> void:
 			g.oval(p,Vector3(.073,.029,.021),ember,4,.421*j)
 		sparks.append(g.finish(city.root))
 	var g:=G.new()
-	for j in 17:
-		var p:=Vector3.RIGHT*(j-8.5)*.179
-		var q:=p+Vector3.RIGHT*.187
-		var bow:=Vector3(.0,.113*sin(j*.369),1.473)
-		g.section(p,q,q+bow,p+bow,CITY.TEAL,Color("326470"))
-		g.section(p+bow,q+bow,q+bow*2.,p+bow*2.,Color("326470"),CITY.TEAL)
-		if j%4==0:g.rod(p,p+2.*bow,.033,.029,TIE,5)
+	g.rod(Vector3.LEFT*1.364,Vector3.RIGHT*1.364,.028,.028,TIE,10)
+	for s:float in [-1.,1.]:
+		var hook:=Vector3.RIGHT*.341*s
+		g.rod(hook,hook+Vector3.DOWN*.549,.021,.023,TIE,10)
+		for i in 6:
+			var wrap:=hook+Vector3.DOWN*(.263+i*.046)
+			g.rod(wrap,wrap+Vector3.DOWN*.024,.025,.025,Color("cf9954"),10)
 	sleeve=g.finish(city.root)
+	var sheet:=G.new()
+	var right:=Vector3.RIGHT*(2.68/38.)
+	var back:=Vector3.BACK*(2.64/18.)
+	for j in 38:
+		for i in 18:
+			var p:=right*(j-19)+back*i
+			sheet.section(p,p+right,p+right+back,p+back,CITY.TEAL,CITY.TEAL)
+	var cloth:=sheet.finish(sleeve)
+	awning=ShaderMaterial.new()
+	awning.shader=preload("res://mithila/space/borrowed/wet_cloth.gdshader")
+	cloth.material_override=awning
 	sleeve.hide()
 
 func pick() -> void:
@@ -321,12 +334,15 @@ func escort(i:int,at:Vector3,dt:float) -> void:
 		city.face(ROLES[i],hero.position,dt)
 
 func guard(dt:float,axis:Vector2) -> void:
+	w.props.family.body(hero).restore()
 	if state=="pair":
 		if absf(axis.x)>.23:team=0 if axis.x<.0 else 1
 		hero.play(elapsed,dt,"talk",people[team].eye_position())
 		for role in ROLES:city.face(role,hero.position,dt)
 		return
 	if state=="fall":
+		sleeve.hide()
+		lift_screen=.0
 		if age>1.19:
 			hero.position=passage_path[checkpoint]
 			for i in 2:
@@ -345,15 +361,19 @@ func guard(dt:float,axis:Vector2) -> void:
 	wave(dt)
 	if state=="lead":
 		movement(dt,axis)
-		if state!="lead":return
-	else:hero.play(elapsed,dt,"guard" if sheltered else "talk",HIGH+end_at)
+		if state!="lead":
+			hold_screen(dt)
+			return
+	else:hero.play(elapsed,dt,"idle" if sheltered else "talk",HIGH+end_at)
 	var ahead:Vector3=(passage_path[gate]-passage_path[gate-1]).normalized()
 	var across:=ahead.cross(Vector3.UP)
 	var caught:=false
 	for i in 2:
 		var offset:=across*((i-.5)*1.111)
 		var spot:Vector3=hero.position+offset-ahead*(1.161 if i==team else 1.652)
-		if state=="wait":spot=aim+Vector3((i-.5)*1.134,.0,.726)
+		# Stay on the same side of the screen as it turns. A fixed world
+		# offset made both travellers cross through each other at a bend.
+		if state=="wait":spot=hero.position+offset-ahead*1.008
 		escort(i,spot,dt)
 		var distance:float=spots[i].distance_to(spot)
 		if state=="wait" and distance>.291:caught=true
@@ -363,20 +383,29 @@ func guard(dt:float,axis:Vector2) -> void:
 	if pressure>=.993:
 		enter("fall")
 		return
-	sleeve.visible=sheltered
-	if sheltered:
-		sleeve.position=hero.position+Vector3.UP*2.102
-		sleeve.rotation.y=atan2(-ahead.x,-ahead.z)
-		sleeve.rotation.x=.1*cos(elapsed*2.431)
-		for right in [false,true]:
-			var at:=sleeve.position+across*(.511 if right else -.511)
-			hero.hands.touch(hero,right,HIGH+at,Vector3.UP,ahead,.986,.46)
+	hold_screen(dt)
 	if state=="wait" and not caught:
 		if sheltered:signed.append(gate)
 		checkpoint=gate
 		sheltered=false
-		sleeve.hide()
 		next_span()
+
+func hold_screen(dt:float) -> void:
+	# The fabric faces back towards the people taking cover. The handle
+	# on Hanuman's left is on the screen's right when looking along it.
+	lift_screen=move_toward(lift_screen,1. if sheltered else .0,dt*2.531)
+	sleeve.visible=lift_screen>.28
+	if lift_screen<=.0:return
+	hero.bear(w.props.family.body(hero),smoothstep(.0,.55,lift_screen))
+	awning.set_shader_parameter("breeze",elapsed)
+	var front:Vector3=hero.basis.z.normalized()
+	sleeve.position=hero.position+front*.221+Vector3.UP*2.072
+	sleeve.rotation=Vector3(.053*cos(elapsed*2.431),hero.rotation.y+PI,.0)
+	sleeve.scale.z=lerpf(.059,1.,smoothstep(.28,1.,lift_screen))
+	for side:float in [-1.,1.]:
+		var hold:=sleeve.to_global(Vector3(-side*.341,-.404,.0))
+		var inward:Vector3=-hero.global_basis.x.normalized()*side
+		hero.hands.touch(hero,side>.0,hold,inward,front+Vector3.UP*.57,smoothstep(.0,1.,lift_screen),.865)
 
 func phase(i:int) -> float:return sin(elapsed*1.683+.43*gate+i*.123)
 

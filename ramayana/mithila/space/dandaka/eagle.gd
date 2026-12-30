@@ -1,8 +1,7 @@
 extends RefCounted
 # The wingtips fold back against the breast. A single morph keeps each
 # primary attached to the same shoulder throughout the landing.
-const SKIN=preload("res://mithila/space/dandaka/plumage.gdshader")
-const MODEL="res://mithila/space/dandaka/dandaka-jatayu.glb"
+var plumage:=preload("res://mithila/space/company/raptor.gd").new()
 var root:Node3D
 var neck:Node3D
 var head:Node3D
@@ -17,26 +16,12 @@ func build(p) -> Node3D:
 	root=p.bundle(p.root,Vector3.ZERO)
 	descent.build(p)
 	root.hide()
-	var bird:PackedScene=load(MODEL)
-	var actor:Node3D=bird.instantiate()
-	root.add_child(actor)
-	var material:=ShaderMaterial.new()
-	material.shader=SKIN
-	for part:MeshInstance3D in actor.find_children("*","MeshInstance3D"):
-		part.material_override=material
-		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		match part.name:
-			"Ruff":neck=part
-			"Gaze":head=part
-			"Mandible":jaw=part
-			"Talons":legs=part
-			"West","East":wings.append(part)
-	assert(neck and head and jaw and legs and wings.size()==2)
-	preload("res://mithila/space/ensemble/companions.gd").raptor(actor,"Jatayu")
+	plumage.build(self,root,"Jatayu",true)
 	return root
 
 func tick(w,dt:float) -> void:
 	age+=dt
+	plumage.blink(age)
 	if w.phase=="activity" and w.tasks.mode=="soar":return
 	var speaking:bool=w.phase=="scene" and w.line<w.lines.size() and w.lines[w.line][0]=="Jatayu"
 	var t:float=w.line_clock if speaking else .0

@@ -410,7 +410,8 @@ func resolve(a:Shaft) -> void:
 func sling(r:Raider) -> void:
 	var rock:=stones[r.id]
 	rock.active=true
-	rock.start=r.point
+	var ranks=w.court.ranks
+	rock.start=ranks.grips[r.id+2].origin if ranks.sky.armed(r.id+2) else r.point
 	rock.goal=w.hero.position+Vector3.UP*1.14
 	rock.time=.0
 	rock.duration=1.225*w.reaction_scale()
@@ -520,14 +521,15 @@ func show_rank(j:int,roster) -> bool:
 		roll+=1.163*side*sin(PI*clampf(r.recoil/1.16,.0,1.))
 		lean=-.77
 	roster.figures[j]=p
-	roster.rider(j,p,lean,-.116*side,roll,reach)
+	var key:="HermitageSlinger" if r.kind==SLING else "HermitageShield" if r.kind==SHIELD else "HermitageLancer"
+	var fitted:bool=roster.rider(j,p,lean,-.116*side,roll,reach,key,r.kind==STANDARD)
 	if r.kind==SHIELD and not r.left:
-		shields[id].show()
+		shields[id].visible=not fitted
 		shields[id].position=r.aim(r.elapsed)
 		shields[id].rotation.y=.67*r.stagger
 	elif r.kind==STANDARD and not r.left:
 		standards[id].show()
-		standards[id].position=r.aim(r.elapsed)
+		standards[id].position=roster.grips[j].origin+Vector3.UP*.68 if fitted else r.aim(r.elapsed)
 		standards[id].rotation.y=.12*sin(3.361*w.clock)
 	return true
 

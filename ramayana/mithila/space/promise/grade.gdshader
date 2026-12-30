@@ -48,6 +48,9 @@ void fragment(){
 		// Recover fabric and face detail after adaptive resolution. Avoid
 		// sharpening glint edges and very fine strands against the sky.
 		float strength=.29-.48*smoothstep(.15,.48,span);
+		// Smooth subpixel glints along high-contrast, embroidered edges.
+		float facets=smoothstep(.33,.68,span)*smoothstep(.57,.91,hi.r);
+		strength=mix(strength,-.46,facets);
 		if(sita_portrait>0)strength=.179-.373*smoothstep(.087,.39,span);
 		c=clamp(c+(c-mean)*strength,min(c,lo),max(c,hi));
 		halation=.29*flare(mean);

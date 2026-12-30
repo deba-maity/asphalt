@@ -353,6 +353,14 @@ func render(a,dt:float,instant:=false) -> void:
 	if phase=="windup":heavy=attack
 	elif phase in ["deflect","open","recover"]:heavy=.814
 	elif phase=="answer":heavy=.439+sin(timer*3.05)*.5
+	if giant:
+		if phase=="deflect":
+			# The player can parry early in the wind-up. Carry the raised
+			# arm into the block instead of snapping to the impact pose.
+			heavy=lerpf(attack,.814,smoothstep(.0,.229,timer))
+		elif phase=="answer":
+			heavy=lerpf(.814,heavy,smoothstep(.0,.294,timer))
+		elif phase=="finish":heavy=.62*(1.-smoothstep(.0,.437,timer))
 	if phase!="finish":
 		var look:Vector3=aim if phase=="windup" and attack>.46 else hero.position
 		turn(actor,look)
@@ -366,7 +374,11 @@ func render(a,dt:float,instant:=false) -> void:
 		var fist:Vector3=actor.position+Vector3.UP*(1.93+1.31*lift-1.714*strike)+along*(.524+.603*strike)+right*(.87-.805*strike)
 		var arm=w.props.hands.slot(actor,side>.0)
 		fist+=arm.correction(fist,-right,along)
-		w.props.hands.touch(actor,side>.0,fist,-right,along,1.,.86)
+		var force:=1.
+		if phase=="closing":force=smoothstep(.0,.393,timer)
+		if phase=="answer" and a.count+1<a.total():force=1.-smoothstep(.558,.897,timer)
+		if phase=="recover":force=1.-smoothstep(.182,.65,timer)
+		w.props.hands.touch(actor,side>.0,fist,-right,along,force,.86)
 		touch=fist
 		target=actor.position+Vector3.UP*1.37+along*.396+right*.317
 		var place:Vector3=actor.position-right*1.619+along*.873

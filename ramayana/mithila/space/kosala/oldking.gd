@@ -80,14 +80,26 @@ func pose(scene:String,line:int,f:float) -> void:
 	var help:=support+Vector3(-.046,-.22,-.268)
 	var clasp:Vector3=(arm+support)*.5-Vector3.UP*(.108+.041*faint)
 	var palm:=rest.lerp(clasp,reach)
-	var other:=help.lerp(clasp+Vector3.UP*.032,reach)
-	# Rest the free hand on his chest, clear of the row of cushions.
-	var chest:Vector3=p.family.bind_point(king,"spine_03",Vector3(.023,-.115,.185))
-	var normal:Vector3=Vector3(-.51,.78,-.176).lerp(Vector3.DOWN,sinking)
-	var lean:Vector3=Vector3(.343,-.781,.318).lerp(Vector3(.643,-.073,.739),sinking)
-	p.hands.touch(king,true,chest,normal,lean,1.,.14)
-	var left:float=p.hands.touch(king,false,palm,Vector3.UP,Vector3.RIGHT,1.,.137)
-	var right:float=p.hands.touch(wife,false,other,Vector3.DOWN,Vector3.FORWARD,1.,.124)
+	var other:=help.lerp(clasp+Vector3.UP*.048,reach)
+	# Follow the breastbone as he wakes and lies back. A fixed offset
+	# from the bed sends the palm through the chest midway through the rise.
+	var chest:Vector3=p.family.bind_point(king,"spine_03",Vector3.ZERO)
+	var waist:Vector3=p.family.bind_point(king,"pelvis",Vector3.ZERO)
+	var axis:=waist.direction_to(chest)
+	var side:Vector3=king.rig.global_basis.x.slide(axis).normalized()
+	var outward:=side.cross(axis).normalized()
+	var resting:=chest-axis*.102+outward*.162+side*.026
+	var elbow:=side*.847-axis*.84-outward*.233
+	p.hands.slot(king,true).target(resting,-outward,-side-axis*.18,1.,.14,elbow)
+	# Bring the forearms into line with the palms before they meet.
+	# The outer elbows leave the centre clear for the clasp.
+	var along:=Vector3(.866,.0,.5)
+	var give:=Vector3.RIGHT.lerp(along,reach)
+	var take:=Vector3.FORWARD.lerp(-along,reach)
+	var left:float=p.hands.slot(king,false).target(palm,Vector3.UP,give,1.,.154-.119*reach,Vector3(-.971,-.396,.14))
+	var right:float=p.hands.slot(wife,false).target(other,Vector3.DOWN,take,1.,.19-.141*reach,Vector3(.854,-.382,.195))
+	var support_at:=centre+Vector3(-.614,.582,.638)
+	p.hands.slot(wife,true).target(support_at,Vector3.DOWN,Vector3(-.167,.0,-1.),1.,.199,Vector3(-.926,-.517,.34))
 	if reach>.999:
 		night_error=maxf(night_error,maxf(left,right))
 		m.touched=true
@@ -117,7 +129,7 @@ func lens(scene:String,line:int,f:float) -> Array:
 		return [target+Vector3(1.6+f*.68,1.146,4.681+f*1.873),target,39.,7]
 	if last and ((line==2 and f>.419) or (line==3 and f<.247)):
 		var joint:Vector3=p.family.bind_point(a.dasharatha,"hand_r",Vector3(.0,.04,.0))
-		return [joint+Vector3(.546,.431,.574),joint,31.,6]
+		return [joint+Vector3(.834,.357,.173),joint+Vector3(.046,.027,.031),32.,6]
 	if line==2:
 		var at:=wife-Vector3.UP*.081
 		return [at+Vector3(-1.031,.287,-1.548),at,27.,2]

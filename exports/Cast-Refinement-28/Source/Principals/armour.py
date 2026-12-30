@@ -82,7 +82,12 @@ def regalia(M,mats):
  g=Metalwork(M)
  at=M.attach('pelvis')
  def belt(t,y):
-  return np.array([(.224+.009*y)*sin(t),-.053+.141*y,(.185+.011*y)*cos(t)+.033])
+  # The upper rim overlaps the cuirass. The folded sash needs extra
+  # room on his right just below the central clasp.
+  x,z=sin(t),cos(t)
+  width=.223+.016*max(0.,-x)-(.019+.016*max(0.,-x))*y
+  depth=(.175-.013*y)*z+(.022+.012*y)*max(0.,z)*x*x
+  return np.array([width*x,-.053+.141*y,depth+.052+.006*y])
  band(g,dark,belt,.0,1.,8,66)
  for k,h,r in [(bronze,0,.009),(gold,.085,.004),(gold,.916,.006),(shine,.867,.002),(bronze,1.,.007)]:ribbon(g,k,belt,h,r)
  for i in range(28):
@@ -91,7 +96,7 @@ def regalia(M,mats):
   g.oval(red,belt(t,.5),[.01,.026,.009],10,6)
   g.oval(shine,belt(t,.124),.0068,8,6)
   g.oval(shine,belt(t,.829),.0058,8,6)
- signet(g,mats[:6],[0,.017,.229],.065,12)
+ signet(g,mats[:6],belt(.0,.5)+[0.,0.,.005],.065,12)
  g.finish(at,"Girdle")
  for k,s in [('l',1),('r',-1)]:
   g=Metalwork(M)

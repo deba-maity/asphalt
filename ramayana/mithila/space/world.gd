@@ -20,6 +20,7 @@ var picture:=TextureRect.new()
 const LENS=preload("res://mithila/space/promise/grade.gdshader")
 var last_grade:ShaderMaterial
 var grade_level:=-1
+var cast_focus:=preload("res://mithila/space/company/focus.gd").new()
 var world:=Node3D.new()
 var camera:=Camera3D.new()
 var sun:=DirectionalLight3D.new()
@@ -66,6 +67,7 @@ var tracking_rate:=Vector3.ZERO
 var sprint_fov_weight:=.0
 var pitch:=.19
 var distance:=3.38
+var stage_branches:ShaderMaterial
 var camera_eye:=Vector3.ZERO
 var camera_query:=PhysicsShapeQueryParameters3D.new()
 var has_camera_solids:=false
@@ -120,8 +122,11 @@ func make(owner_director,id: String) -> void:
 	world.add_child(sun)
 	sun.rotation_degrees=Vector3(-48.,-33.,0.)
 	sun.light_color=Color("ffeed7")
-	sun.light_energy=0.
-	sun.visible=false
+	# The architecture is already lit in the paintings. Light the cast's
+	# physical surfaces separately, including saddles, tusks and the pelts.
+	sun.light_cull_mask=preload("res://mithila/space/company/library.gd").CAST_LIGHT
+	sun.light_energy=.91
+	sun.light_specular=.54
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance=18.
 	sun.shadow_bias=.09
@@ -376,6 +381,11 @@ func grip_bow(t: float) -> void:
 	var right: Vector3=bow.to_local(hero.palm(false))
 	bow.broken=t>=CEREMONY.BREAK
 	bow.pose_with_load(left,right,t)
+	hero.stave=bow
+	var grip:=smoothstep(.38,.806,t)
+	var brace:=grip*(1.-smoothstep(1.28,1.62,t))
+	var string:=smoothstep(1.69,1.951,t)*(1.-smoothstep(CEREMONY.BREAK,CEREMONY.BREAK+.11,t))
+	hero.bearing=Vector3(grip,brace,string)
 
 func sync_staff() -> void:
 	if not staff or not actors.has("vishvamitra"): return
@@ -574,6 +584,10 @@ func frame(eye: Vector3,focus: Vector3,lens: float,dt: float,immediate:=false,di
 
 func render(dt: float) -> void:
 	if frozen: return
+	cast_focus.update(self,dt)
+	if stage_branches:
+		var reach:=maxf(.0,camera_eye.distance_to(focus_point)-.39)
+		stage_branches.set_shader_parameter("sightline",reach)
 	var grade:=picture.material as ShaderMaterial
 	if grade and grade.shader==LENS and (grade!=last_grade or grade_level!=quality):
 		last_grade=grade

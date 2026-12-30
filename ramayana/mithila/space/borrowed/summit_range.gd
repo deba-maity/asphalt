@@ -169,11 +169,45 @@ static func herb(g,p:Vector3,size:float,id:int) -> void:
 		g.section(stem,center+side,tip,center-side,hue,hue.lightened(.211))
 	g.oval(stem+Vector3.UP*.027*size,Vector3.ONE*.054*size,hue.lightened(.29),6)
 
+# A carried peak needs an underside. The landlocked shelves run all
+# the way down into terrain, but in flight the camera looks up at the
+# fracture and its small point of contact with Hanuman's palm.
+static func ridge(i:int) -> PackedVector3Array:
+	var a:=TAU*i/28.
+	var dir:=Vector3(cos(a),.0,sin(a))
+	var grain:=cos(1.317*i)+.53*sin(3.167*i)
+	var ledge:=sin(2.*a)+.56*sin(5.*a)+.43*grain
+	var rim:=2.379+.155*ledge
+	return PackedVector3Array([
+		Vector3.ZERO,dir*.091,dir*(.413+.051*grain)+Vector3.UP*(.183+.044*ledge),
+		dir*(1.234+.154*ledge)+Vector3.UP*(.463+.101*grain),
+		dir*(rim-.246+.073*grain)+Vector3.UP*(.864+.157*ledge),
+		dir*(rim+.039*grain)+Vector3.UP*(1.187+.091*grain),
+		dir*rim+Vector3.UP*1.424])
+
+static func fracture(g) -> void:
+	var prev:=PackedVector3Array()
+	const TINT:=[Color("594239"),Color("84614d"),Color("594d4a"),Color("978270"),IRON,EDGE,MOSS]
+	for k in 29:
+		var i:=k%28
+		var line:=ridge(i)
+		var dir:=line[1].normalized()
+		var grain:=cos(1.317*i)+.53*sin(3.167*i)
+		if k:
+			for band in 6:
+				var tint:Color=TINT[band].lightened(.059*grain)
+				g.section(prev[band],line[band],line[band+1],prev[band+1],tint,TINT[band+1])
+			g.section(prev[6],line[6],Vector3.UP*1.424,Vector3.UP*1.424,MOSS,MOSS.lightened(.18))
+			if i%3==0:
+				var spur:=line[4]-dir*.341-Vector3.UP*(.349+.071*grain)
+				g.rod(line[4],spur,.26,.044,ROCK.darkened(.16),6)
+		prev=line
+
 static func peak(parent:Node3D) -> Node3D:
 	var group:=Node3D.new()
 	parent.add_child(group)
 	var g:=G.new()
-	shelf(g,Vector3.UP*1.424,2.449,1.396,MOSS,17)
+	fracture(g)
 	mountain(g,Vector3(.061,1.271,.312),1.551,1.232,5)
 	mountain(g,Vector3(-.938,1.258,-.064),1.023,.948,8)
 	mountain(g,Vector3(.92,1.26,.47),1.01,.846,9,GOLD)
@@ -184,13 +218,15 @@ static func peak(parent:Node3D) -> Node3D:
 		elif k%3==1:herb(g,at,.64,k%4)
 		else:g.oval(at,Vector3(.209,.171,.146),MOSS,5)
 	g.finish(group)
+	var support=preload("res://mithila/space/company/peak_mount.gd")
+	support.mount(group,support)
 	return group
 
 func carry(_dt:float,roll:float,amount:=1.) -> void:
 	if not fragment:fragment=peak(root)
 	var palm:Vector3=hero.to_global(Vector3(-.264,2.079,.156))
 	hands.touch(hero,false,palm,Vector3.UP,hero.global_basis.z.normalized(),amount,.081)
-	fragment.global_position=hero.palm("r")
+	fragment.lift(hero,Vector3.ZERO,1.)
 	fragment.rotation=Vector3(.0,.173+.067*sin(1.776*age),roll)
 	fragment.scale=Vector3.ONE*(.862+.138*amount)
 

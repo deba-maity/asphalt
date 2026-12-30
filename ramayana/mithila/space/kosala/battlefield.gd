@@ -18,6 +18,8 @@ var volley:MultiMeshInstance3D
 var debris:=[]
 var time:=.0
 var hoof:=.0
+var skyline:MeshInstance3D
+var city_skyline:=Transform3D.IDENTITY
 
 func stage(journey,lead:String,war:bool) -> void:
 	w=journey
@@ -31,6 +33,14 @@ func stage(journey,lead:String,war:bool) -> void:
 	var p=w.props
 	field=p.bundle(p.root,ORIGIN)
 	field.name="The old road"
+	# The road lies inside Ayodhya's outer ridge. Carry the whole valley
+	# (including its trees) with the recollection so it cannot bury the
+	# archers or clip the team on the long ride to the potter.
+	if is_instance_valid(w.view.hills):
+		skyline=w.view.hills
+		city_skyline=skyline.transform
+		skyline.global_transform=field.global_transform*Transform3D(
+			Basis.from_scale(Vector3(1.,1.,1.24)),Vector3(.0,.0,-88.))
 	var floor_tile:=PlaneMesh.new()
 	floor_tile.size=Vector2(180.,310.)
 	var ground:=item(floor_tile,Vector3(.0,.0,-65.))
@@ -259,6 +269,7 @@ func reins(id:String,dt:float,turning:float,speed:float) -> void:
 		hoof=.262
 
 func leave() -> void:
+	if is_instance_valid(skyline):skyline.transform=city_skyline
 	w.props.hands.restore()
 	w.props.family.restore()
 	w.view.lead=former_lead

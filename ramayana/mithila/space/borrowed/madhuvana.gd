@@ -139,6 +139,16 @@ func move(dt:float,axis:Vector2,walking_speed:=3.641) -> void:
 	var q:=p+wish*dt*walking_speed
 	q.x=clampf(q.x,SAFE.position.x,SAFE.end.x)
 	q.z=clampf(q.z,SAFE.position.y,SAFE.end.y)
+	if mode=="orchard":
+		for friend in party:
+			var away:Vector3=q-friend.position
+			var room:=.841 if state=="caught" and friend==party[picking] else 1.168
+			if away.length()>=room:continue
+			if approach.is_finite():
+				var step:=Vector3(away.z,.0,-away.x).normalized()
+				if step.dot(approach-q)<.0:step=-step
+				away+=step*dt*walking_speed
+			q=friend.position+away.normalized()*room
 	travel=p.distance_to(q)>.006
 	if travel:hero.face_direction(q-p,dt,7.86)
 	hero.position=q
@@ -246,9 +256,23 @@ func aftermath(dt:float,axis:Vector2) -> void:
 			hero.play(elapsed,dt,"crouch",goal)
 		"leave":
 			move(dt,axis)
-			var at:Vector3=hero.to_global(Vector3(.0,1.159,.374))
-			witness[dry_patch].position=at
-			hands.carry(hero,at,.16,.912,.187)
+			carry_comb()
+
+func carry_comb() -> void:
+	# A running stride sends alternate shoulders forward. Fit to the
+	# two shoulders so that neither elbow crosses behind the chest.
+	var rig:Skeleton3D=hero.rig
+	var l:=rig.to_global(rig.get_bone_global_pose(rig.find_bone("upperarm_l")).origin)
+	var r:=rig.to_global(rig.get_bone_global_pose(rig.find_bone("upperarm_r")).origin)
+	var side:Vector3=hero.global_basis.x.normalized().slerp(r.direction_to(l),.52)
+	var front:=side.cross(Vector3.UP).normalized()
+	var up:=front.cross(side).normalized()
+	var at:Vector3=(l+r)*.5+front*.416-up*.189
+	var item:Node3D=witness[dry_patch]
+	item.global_transform=Transform3D(Basis(side,up,front)*Basis(Vector3.RIGHT,1.327),at).scaled_local(Vector3.ONE*1.117)
+	for s:float in [-1.,1.]:
+		var pole:=side*s*.933-Vector3.UP*.77-front*.24
+		hands.slot(hero,s>0.).target(at+side*s*.172,-side*s+up*.26,front+up*.19,1.,.187,pole)
 
 func decide() -> void:
 	match state:

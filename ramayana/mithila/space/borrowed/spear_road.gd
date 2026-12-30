@@ -130,8 +130,16 @@ func talk_road(dt:float,axis:Vector2) -> void:
 		face("ravana",eye("suparshva"),dt,"idle",1.,"firm")
 		if distance<.804:tell("counsel","finish")
 	var p:Vector3=adviser.position
-	if state=="escort":lens(p+Vector3(3.741,2.958,4.491),p+Vector3(.0,1.148,-1.258),54.,dt)
-	else:lens(p+Vector3(-1.418,2.613,4.29),p.lerp(lord.position,.54)+Vector3.UP*1.041,51.,dt)
+	# There is a solid wall on each side of the southern gate. Track
+	# inside the courtyard when Suparshva approaches or leaves it.
+	var escort:=state=="escort"
+	var camera_at:=p+(Vector3(3.741,2.958,4.491) if escort else Vector3(-1.418,2.613,4.29))
+	var near_gate:=smoothstep(-4.61,-.37,p.z)
+	camera_at.z=minf(camera_at.z,-.171)
+	camera_at.x=lerpf(camera_at.x,p.x+(3.218 if escort else -2.821),near_gate)
+	camera_at.y+=near_gate*.711
+	var aim:=p+Vector3(.0,1.148,-1.258) if escort else p.lerp(lord.position,lerpf(.54,.247,near_gate))+Vector3.UP*1.041
+	lens(camera_at,aim,54.,dt)
 
 func guard_pass(dt:float,axis:Vector2) -> void:
 	var id:int=OPENINGS[target_id]

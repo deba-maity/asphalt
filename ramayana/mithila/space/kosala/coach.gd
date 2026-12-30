@@ -1,5 +1,7 @@
 extends RefCounted
 const RATHA=preload("res://mithila/space/kosala/ratha.gdshader")
+const RAIL_X:=1.072
+const RAIL_HEIGHT:=1.281
 var cart:Node3D
 var canopy:MeshInstance3D
 var deck:ShaderMaterial
@@ -99,6 +101,7 @@ func build(prop) -> void:
 	riders.resize(4)
 	rider_shadows()
 	shade.part("carriage",carriage).material_override=deck
+	add_handrails()
 	canopy=shade.part("canopy",carriage)
 	canopy.material_override=finish(prop,1)
 	var brass:=finish(prop,2)
@@ -112,6 +115,28 @@ func build(prop) -> void:
 	attach()
 	cart.rotation.y=PI
 	motion(.0,.0,.0)
+
+func add_handrails() -> void:
+	var rails:=preload("res://mithila/space/dandaka/carving.gd").new()
+	var gold:=Color("f9bc56")
+	for side:float in [-1.,1.]:
+		var grip:=Vector3(RAIL_X*side,RAIL_HEIGHT,.0)
+		rails.rod(grip+Vector3.FORWARD*1.481,grip+Vector3.BACK*.928,.035,.035,Color("893d24"),12)
+		for z:float in [-1.359,-.336,.808]:
+			var p:=grip+Vector3.BACK*z
+			rails.rod(Vector3(1.203*side,.881,z),p,.041,.028,gold,10)
+			rails.rod(p-Vector3.BACK*.039,p+Vector3.BACK*.039,.047,.047,gold,12)
+	rails.finish(carriage)
+
+func brace(w,person,seat:Vector3,weight:float) -> void:
+	if weight<=.0:return
+	var side:=signf(seat.x)
+	var point:=carriage.to_global(Vector3(RAIL_X*side,RAIL_HEIGHT+.018,seat.z+.214))
+	var along:=carriage.global_basis
+	var fingers:Vector3=along.x*side+along.z*.39-Vector3.UP*.277
+	w.props.hands.touch(person,side>.0,point,-along.y,fingers,weight,.737)
+	person.bends.sample()
+	if person.sari:person.sari.sleeves()
 
 func update_leg(w) -> void:
 	var stop:Vector3={"departure":Vector3(3.2,0,71.3),"ganga":Vector3(-25.,0.,44.)}.get(w.area,Vector3(0,0,68))

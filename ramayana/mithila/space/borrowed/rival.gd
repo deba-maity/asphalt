@@ -41,8 +41,12 @@ func pose(dt:float,target:Vector3,load_amount:float,released:=.0) -> void:
 	var left:=wrist*HAND.marker(HAND.FIELD_RADIUS)
 	var right:Vector3=who.rig.get_bone_global_pose(who.wrist_r)*Vector3(.0,.084,.018)
 	var cant:=wrist.basis.orthonormalized()*HAND.on_handle(Basis.IDENTITY).transposed()
-	bow.pose(left,right,cant,load_amount,smoothstep(.0,.061,released),right,stage_time,Vector3.BACK)
-	origin=bow.to_global(bow.nock)
+	var point:=right
+	if who.studio_fit.voice=="indrajit":
+		point=preload("res://mithila/space/company/war_bow.gd").clear_plate(who,cant,right,load_amount)
+	bow.pose(left,point,cant,load_amount,smoothstep(.0,.061,released),point,stage_time,Vector3.BACK)
+	# Keep the original target and flight origin for counters and dodges.
+	origin=bow.to_global(bow.nock+(right-point)*bow.hook)
 
 func fire(to:Vector3,span:float,kind:="",offset:=Vector3.ZERO) -> Dictionary:
 	return spawn(origin+offset,to,span,kind)

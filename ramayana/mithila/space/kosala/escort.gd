@@ -55,7 +55,7 @@ func start(which:String) -> void:
 				var who=w.view.actors[id]
 				w.acting.companions.append(id)
 				w.acting.showing(id,true)
-				who.position=w.place(w.at()+Vector2(1.22 if id=="dipika" else -1.22,1.67))
+				who.position=w.acting.arrival_mark(w.acting.companions.find(id))
 				who.rotation.y=PI
 				who.stop()
 				who.walk_clearance=w.paths

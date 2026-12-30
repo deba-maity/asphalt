@@ -1,13 +1,13 @@
 # Ramayana · Gameplay and release
 
-Working notes for the ten-chapter Godot campaign, 26 December 2026. The local preview is free.
+Working notes for the ten-chapter Godot campaign, updated 30 December 2026. The local preview is free.
 
 ## Order of work
 
-The 26 December session covered the gameplay work and the first isolated Sita review. Wait for feedback on the [three Sita frames and performances](sita-ss3-workflow.md) before rolling out the character work. This order replaces the earlier five-day art hold and the older character-first queue. Keep windows hidden. Preserve existing uncommitted work, saves, voice caches, the SS3 archive and other projects. Nothing was deployed.
+The December 30 build uses the revised cast in the ten-chapter Windows campaign. Preserve saves, voice caches, the [original SS3 study and recovery archive](sita-ss3-workflow.md), and unrelated work. Keep test windows hidden. The published browser build is separate.
 
-1. **Gameplay comes first.** The free test builds include the five difficulty settings, Hindi and English voices, timed subtitles and mouth animation, new introductions and distant 3D scenery. The campaign uses the existing model for Sita’s silent introduction. Human playtesting, a fluent Hindi review and checks on physical hardware are still open.
-2. **Then improve the cast one character at a time.** Follow the [SS3 workflow](sita-ss3-workflow.md). Debajyothi rated Sita’s third frame, *Quiet Moment*, **8.5/10**. Preserve that reference and improve from it. Use each character’s own face and performance. Review a few in-engine frames before rolling an approved design out across the campaign.
+1. **Keep the campaign playable.** The free preview includes five difficulty settings, Hindi and English voices, timed subtitles and mouth animation, new introductions and distant 3D scenery. Human playtesting, a fluent Hindi review and checks on physical hardware are still open.
+2. **Review the cast in motion.** Inspect the weakest frames in each encounter, including the transitions into and out of a pose. The targets are 9/10 for leads and 8/10 for supporting characters. Check faces, shoulder and waist proportions, wrists, grip, costume clearance and contact with the ground. Automated pose checks help find suspect frames. Visual approval still requires review. Compression and browser delivery follow the campaign work.
 3. **Payment comes last, after the cast.** Defer all checkout, entitlement, pricing and billing work, including payment-specific tests. Keep the existing free preview unchanged. The [offer details](#access-and-prices) remain saved below.
 
 ### Rebuild the dialogue
@@ -112,9 +112,33 @@ Check parallax from two points along each route, reflections, fog, shadow distan
 
 ## Where character designs live
 
-Start in [assets.gd](../ramayana/mithila/space/assets.gd). It resolves bodies, heads, textures, compact versions and animation libraries. The [Mithila art folder](../ramayana/mithila/space/art/) contains files including `road-rama-v2-head.glb` and `sita-v2-portrait.glb`. Other shared assets are in [actors](../ramayana/actors/). [Performer](../ramayana/mithila/space/performer.gd) and [face performance](../ramayana/scripts/face_performance.gd) drive them at runtime.
+Start with the [costume roster](../ramayana/mithila/space/company/roster.json) and [campaign model loader](../ramayana/mithila/space/company/library.gd). The [source models and fitting scripts](../exports/Cast-Refinement-28/Source/) generate 201 role and costume entries, plus 51 lighter crowd versions. One character can have several costumes. The [performance controller](../ramayana/mithila/space/company/perform.gd) and [motion transfer](../ramayana/mithila/space/company/motion.gd) connect the visible cast to the existing acting, combat and dialogue. Chapter scripts still direct blocking, prop contact and camera placement.
 
-GLB models supply geometry, skinning and facial shapes. Scripts handle acting, timing, outfits and reactions. For replacements, check skeleton compatibility, expression shapes, UVs and material slots. Measure installed bytes, peak graphics memory and frame time separately. Share textures and animation libraries, compress textures, use lighter models at a distance and stream assets by chapter. Keep the highest detail for close-ups.
+### Prepare and verify the Windows cast
+
+Run `tools/play_ramayana.ps1 -PrepareOnly` from PowerShell at the repository root to prepare the same project used by the launcher. Python 3.11 or newer is required. The launcher creates a private environment and installs NumPy 2 if needed. The first build can take over an hour. The [generator](../tools/mithila/company/prepare.py) saves completed batches in `tools/cache/campaign-cast` and links their Godot scenes into `tools/cache/mithila-player/project`. Subsequent builds reuse valid scenes. Keep this cache local. The 201 full scenes used 6,181 MiB and the 51 crowd scenes used another 473 MiB on the development machine, about 6.5 GiB in total. Allow extra space for temporary files, Godot imports and the project itself.
+
+Use [check_cast.gd](../tools/mithila/company/check_cast.gd) as a Godot headless script with the prepared project, `--fixed-fps 30` and a private test profile. Pass `--external-input --mithila-preview --label=cast-check` after Godot’s `--` separator. Use one mode per run.
+
+- `--stances` checks the forest cast through stance changes, including relaxed and loaded wrists. It also tracks both hands through the speaking and listening gestures of Angada, Hanuman, Vali, Sugriva and Jambavan.
+- `--strides` checks Sita’s hands and clothing through walk and run transitions.
+- `--contacts` checks the lifted hands during the wedding, the farewell clasp, the shared grip on Agastya’s bow and sideways movement of the shaft against the hand.
+- `--journey <completed-test-journey.json> --props` follows Lakshmana’s offering bowl and Indrajit’s sword through the end of each action. At 15 frames per second it checks how Indrajit changes bows and how Lakshmana switches from running to drawing on both approaches to the second spear attack.
+- `--journey <completed-test-journey.json> --activities --frames=86` exercises campaign entrances and replay activities, then checks both the dyer and coppersmith branches in Lanka. Replace `--activities` with `--walk-ups` to focus on the approaches.
+
+For a visual check, use the replay menu to watch Angada accept the mission at Suvela, confront Ravana in the hall and bring his report back to Rama. Check the idle hand as well as the gesturing hand. At the cave, try both approaches and check the reverse shot while Sita listens. At the crossing, double back on the stones and watch the companions pass one another. During Vibhishana’s welcome, wait at the choice and check that the bowl stays in Lakshmana’s hands. At the western gate, watch the hilt and canopy until the cut to Hanuman.
+
+After changing an archer’s mesh or rig, run `python tools/mithila/company/calibrate.py` with NumPy 2. Review any differences before using `--write` to regenerate the finger poses. Inspect the draw, release and recovery in play as well.
+
+### December 30 campaign checks
+
+The Windows launcher prepared 201 full scenes and 51 crowd scenes from source. A separate build without the generated model cache reproduced the meshes, rigs, texture pixels and animation tracks. The regular campaign and two alternate rooftop encounters together exercised every roster entry.
+
+Automated English and Hindi runs each reached the coronation through 155 locations and 1,974 phases. Those runs preceded the last shot corrections. A later Hindi run picked up incompatible versions of two bow scripts during a rebuild. With the prepared files held fixed, the saved game resumed at Indrajit’s duel and completed the remaining 37 locations. Keep long tests in separate project directories when editing performance scripts.
+
+The focused checks passed 5,648 forest poses, 2,142 walking and running poses, 905 English contact frames, 772 Hindi contact frames and 392 prop frames. The hand checks compare bone positions and rotations. They cannot guarantee clearance between every fingertip and a garment, or a minimum artistic score.
+
+For the next review, watch the wedding lift from the first touch through the turn towards the fire. Look for daylight between the palms and fingers passing through skin. At the Lanka gate, let Indrajit finish a draw before breaking his bow. Watch his hand while the next bow appears. Try both paths to intercept the second spear. Vibhishana should clear the aiming view as Lakshmana raises his bow.
 
 ## Access and prices
 

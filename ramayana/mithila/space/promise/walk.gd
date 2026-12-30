@@ -133,6 +133,7 @@ func begin(owner_director,id: String) -> void:
 	elif area=="vigil": return_heading=0.
 	add_child(view)
 	view.make(director,"road")
+	view.clear_party=true
 	view.picture.hide()
 	district.attach(view,id,layout)
 	inlays=preload("res://mithila/space/kosala/trail.gd").new()
@@ -452,6 +453,9 @@ func action() -> void:
 			for person in view.actors.values():person.face_acting.cue()
 			guide.refresh()
 		else:cue()
+		# Present the new marks through the scene camera on the input frame.
+		acting.update(.0)
+		acting.frame_scene(.0)
 	else: do_task()
 
 func stitching_silently() -> bool:

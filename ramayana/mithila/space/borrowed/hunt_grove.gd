@@ -149,7 +149,7 @@ func update(dt:float,axis:Vector2) -> void:
 		choices[i]=d.centre()
 	for man in [rama,brother]:listen(man,dt,w.hero.position+Vector3.UP*1.4,"warm")
 	if state=="watch":
-		lens(base+Vector3(.0,1.72,2.29),base+Vector3(.0,.872,7.76),38.8,dt)
+		lens(base+Vector3(.0,1.72,2.29),base+Vector3(.0,.872,7.76),49.8,dt)
 	else:
 		var head:Vector3=w.hero.position+Vector3.UP*1.25
 		var aim:Vector3=head.lerp(maricha.centre(),.542)

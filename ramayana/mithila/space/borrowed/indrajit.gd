@@ -187,8 +187,11 @@ func action(dt:float) -> void:
 	var load_amount:=smoothstep(.11,fire_time*.839,turn)
 	if volley:
 		load_amount=1.-smoothstep(fire_time,fire_time+.671,turn)
+	# The shattered bow has left his hands. Let the draw arm return
+	# while he changes weapons, before the next grip becomes visible.
+	if mode=="bows" and good:load_amount*=smoothstep(.063,.61,hold_until)
 	pull=load_amount
-	var since:=maxf(.0,turn-fire_time)
+	var since:=.0 if mode=="bows" and good else maxf(.0,turn-fire_time)
 	rival.pose(dt,enemy_aim,load_amount,since if since<.734 else .0)
 	if turn>=fire_time and not volley and not good:shoot()
 	if mode=="plate":plate_step()
@@ -403,12 +406,16 @@ func connect_hit(hit:Dictionary) -> void:
 		defence.hide()
 		spell.hide()
 		rival.clear()
-	elif mode=="bows":rival.bow.hide()
+	elif mode=="bows":
+		rival.bow.exchanging=true
+		rival.bow.hide()
 	hit_sparks(hit.aim,"efbf4d",14)
 	advance(1.12 if rider and part in ["left","right"] else .644)
 
 func after_update(_dt:float) -> void:
-	if mode=="bows" and not good:rival.bow.show()
+	if mode=="bows" and not good:
+		rival.bow.exchanging=false
+		rival.bow.show()
 	after_bow()
 
 func camera(dt:float) -> void:

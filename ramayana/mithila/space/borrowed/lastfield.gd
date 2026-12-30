@@ -152,7 +152,8 @@ func setup() -> void:
 			stride=2.83
 			partner_goal=feet+Vector2(-1.21,.0)
 		"tracks":
-			partner=actor_at("prince",Vector2(1.24,12.916),PI)
+			partner=actor_at("prince",Vector2(2.637,15.249),PI)
+			obstacles.append(Vector3(2.637,15.249,.871))
 			for i in 3:
 				var q:Vector2=RIDGES[i]
 				spot(str(i),q,["Old scuffs","A deep track","A snapped twig"][i],1.916,1.391)
@@ -227,9 +228,18 @@ func rescue(dt:float) -> void:
 		var angle:Vector3=to if moving_now else person.position-commander.position
 		commander.rotation.y=lerp_angle(commander.rotation.y,atan2(angle.x,angle.z),1.-exp(-7.*dt))
 		var active_move:bool=moving_now and to.length()>.317
-		if active_move:commander.position=commander.position.move_toward(pos,dt*3.847)
+		# Keep each rescue pair together when Rama crosses their path.
+		# Leave room for the bearer's forward lean and Rama's signal.
+		var escort:=Vector3(.816,.0,-.277)
+		var next:Vector3=commander.position.move_toward(pos,dt*3.847)
+		var centre:=world(feet)
+		var nearest:=Geometry3D.get_closest_point_to_segment(centre,next,next+escort)
+		var away:=nearest-centre
+		if away.length()<1.247:
+			next+=(away.normalized() if away.length()>.001 else Vector3.FORWARD)*(1.247-away.length())
+		commander.position=next
 		commander.play(elapsed+i*.416,dt,"run" if active_move else "idle" if moving_now else "guard",person.position+Vector3.UP,.822)
-		injured.position=commander.position+Vector3(.816,.0,-.277)
+		injured.position=commander.position+escort
 		injured.rotation.y=commander.rotation.y
 		injured.play(elapsed,dt,"run" if active_move else "idle" if moving_now else "crouch",commander.eye_position(),.762)
 	if busy:

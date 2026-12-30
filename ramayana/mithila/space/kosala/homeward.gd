@@ -12,7 +12,6 @@ var dais:MeshInstance3D
 var vessels:Array[MeshInstance3D]=[]
 var waiting:Vector3
 var table:Node3D
-var spots:=[Transform3D.IDENTITY,Transform3D.IDENTITY]
 var loaded:=false
 var contact:=.0
 var age:=.0
@@ -242,7 +241,6 @@ func boarding() -> void:
 	contact=.0
 	for j in 2:
 		var who=w.view.actors[BOYS[j]]
-		spots[j]=who.transform
 		who.stop()
 		who.travelling=false
 	w.view.has_shown=false
@@ -277,5 +275,3 @@ func deliver(dt:float,f:float) -> void:
 	var focus:=CHARIOT+Vector3(.0,1.13,-3.811+2.079*arrive)
 	var eye:=focus+Vector3(2.76+.518*f,.881,-.757-f*1.79)
 	w.view.frame(eye,focus,36.1,dt,false)
-	if f>=1.:
-		for j in 2:w.view.actors[BOYS[j]].transform=spots[j]

@@ -109,14 +109,14 @@ def bearing(rig,name,t):
         balance(rig,[-.009-.015*lift,-.003-.007*lift,.024*lift])
         settle_girdle(rig,.041,.004)
         # The young prince leans in and calls for a pause.
-        hand(rig,'r',[-.293-.046*lift,1.171+.271*lift,.261+.061*lift],
-             [-.461,1.02,.092+.161*lift],[.471+.489*lift,.517-.397*lift,.221-.524*lift],
-             .341-.244*lift,.25+.646*lift,.5+14.6*lift,-3.-3.*lift)
-        # Counterbalance the raised palm with a bent free arm. Keep the
-        # wrist in front of the tail and the fingertips above its root.
-        hand(rig,'l',[.416+.081*lift,1.228+.077*lift,.235+.016*sway-.047*lift],
-             [.393,1.032,-.051],[.061,.622,1.],
-             .21+.084*lift,.385-.088*lift,-1.8+3.6*lift,6.6)
+        hand(rig,'r',[-.343+.004*lift,1.071+.371*lift,.216+.106*lift],
+             [-.449-.012*lift,1.052-.032*lift,-.071+.324*lift],[.184+.776*lift,.689-.569*lift,.79-1.093*lift],
+             .409-.312*lift,.316+.58*lift,1.1+14.*lift,-2.-4.*lift)
+        # Let the free arm settle below the elbow, thumb forward. Keep a
+        # single line from elbow to fingers as the other hand rises.
+        hand(rig,'l',[.354+.086*lift,1.028+.075*lift,.151+.013*sway+.044*lift],
+             [.425,1.119,-.143],[-.325,.376,1.],
+             .386+.027*lift,.457-.081*lift,3.2+1.4*lift,.2-.27*lift)
     from rajya import ready
     ready(rig,name,lift,sway)
     elbow_folds(rig)

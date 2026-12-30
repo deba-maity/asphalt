@@ -32,8 +32,13 @@ class Resting:
         self.names = [m.j['nodes'][k]['name'] for k in sk['joints']]
         self.inverse = m.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
         self.parts = []
+        self.layered = False
         self.hands = {}
-        for ix,pr in enumerate(m.j['meshes'][0]['primitives'][:3]):
+        for ix,pr in enumerate(m.j['meshes'][0]['primitives']):
+            # The visitor's broad diagonal sash sits above both body layers.
+            if ix>=3 and m.j['materials'][pr['material']]['name'] not in ('Loom Twist','Loom Sheath'):
+                continue
+            self.layered |= ix>=3
             a = pr['attributes']
             p,j,w = (m.arr(a[k]) for k in ('POSITION','JOINTS_0','WEIGHTS_0'))
             x,y,z = p.T
@@ -82,7 +87,12 @@ class Resting:
         palm = (palm-point)@basis+point
         depth = palm[:,2]-envelope(palm,cover)
         goal = point.copy()
-        goal[2] += np.clip(.00225-depth.min(),-.061,.017)
+        # On a short clip the interpolated wrist can settle a millimetre
+        # closer than the measured key pose. Allow for it over the silk.
+        clearance = .00345 if hasattr(rig.M,'grip_samples') else .00225
+        if self.layered:
+            clearance += .0025
+        goal[2] += np.clip(clearance-depth.min(),-.061,.017)
         axis = mul(yaw,axis)
         # Aim the elbow back along the metacarpals while leaving some
         # lateral space for the fabric and the shoulder above it.

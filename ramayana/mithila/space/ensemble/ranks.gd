@@ -5,10 +5,10 @@ const CRAFT=preload("res://mithila/space/ensemble/companions.gd")
 const PAGE=preload("res://mithila/space/dandaka/record.gd")
 var coats:Array[MultiMesh]=[]
 var slots:=PackedInt32Array()
+var labels:=PackedStringArray()
 func set_up(host,uniform:String)->void:
 	var count:int=host.total
 	var dye=CRAFT.finish()
-	var labels:=PackedStringArray()
 	var groups:={}
 	for j in count:
 		var key:=uniform

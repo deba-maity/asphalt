@@ -25,6 +25,7 @@ var active:=0
 var method:=""
 var section:=0
 var at:=SIGNAL
+var guide_start:=Vector2.ZERO
 var last:=SIGNAL
 var people:Array[Vector2]=[]
 var yard:Array[Node3D]=[]
@@ -265,6 +266,7 @@ func act(s) -> void:
 			s.w.foley.play("timber",-17.)
 		"guide":
 			s.w.foley.play("leaves",-17.)
+			guide_start=at
 			enter(s,"follow",false)
 		"carry":
 			raised=true
@@ -413,6 +415,11 @@ func guide_party(s,dt:float) -> void:
 	var first:=lane(section)
 	var tip:=goal()
 	var portion:=clampf(elapsed*1.479/maxf(.2,first.distance_to(tip)),.0,1.)
+	# Let the household take the marked spot. Lakshmana waits past the
+	# gate, then steps to the outside of the bend to leave a clear path.
+	var room:=Vector2(.847*side()*(1. if section==2 else -1.),.147)
+	if section==0:room=Vector2(.0,.783)
+	at=guide_start.lerp(tip+room,smoothstep(.0,.718,elapsed))
 	if section==1:
 		var via:=Vector2(side()*6.45,3.67)
 		people[active]=first.lerp(via,minf(1.,portion*2.)).lerp(tip,maxf(.0,portion*2.-1.))
@@ -490,10 +497,14 @@ func pose(s,dt:float,before:Array) -> void:
 			var down:=smoothstep(2.861,3.762,elapsed)
 			s.w.props.family.body(actor).lower(.416*down,.356,false,false)
 	if phase=="lift" and not lifting:
-		s.w.props.hands.touch(hero,false,ends[active].global_position,Vector3.UP,Vector3.BACK,1.,.78)
+		# Reach from the last walking stride while he turns to the bolt.
+		var reach:=smoothstep(.0,.385,s.age)
+		s.w.props.hands.touch(hero,false,ends[active].global_position,Vector3.UP,Vector3.BACK,reach,.78)
 	if phase=="follow":
 		var point:Vector3=hero.to_global(Vector3(-.32,1.391+.11*sin(elapsed*8.119),.366))
-		s.w.props.family.raise_hand(hero,false,point,.916,.121)
+		var left_to_walk:=maxf(.0,lane(section).distance_to(goal())/1.479-elapsed)
+		var beckon:=smoothstep(.0,.41,elapsed)*smoothstep(.0,.48,left_to_walk)
+		s.w.props.family.raise_hand(hero,false,point,.916*beckon,.121)
 	if phase=="carry":cover(s)
 	else:
 		s.shield.rotation=hero.rotation

@@ -67,6 +67,7 @@ func retreat(j:int) -> void:
 
 func refresh(dt:float,pace:=.0) -> void:
 	root.position=Vector3.ZERO
+	infantry.begin(w.view.camera)
 	time+=dt
 	distance+=dt*pace
 	for j in total:
@@ -77,6 +78,8 @@ func refresh(dt:float,pace:=.0) -> void:
 		var actor:=marcher(j,b,clampf(pace,0.,1.)*(1.-k))
 		bodies[j]=actor
 		var spear:=actor*turn(GRIP,.27+1.269*float(power[j]),.0,-.092)
+		var in_hand:bool=infantry.armed(j) and age[j]<.0 and power[j]<=.001
+		if not in_hand:spear=infantry.launch_point(j,spear,float(power[j]))
 		if age[j]>=.0:
 			age[j]+=dt
 			var t:float=minf(age[j],flight_time[j])
@@ -88,7 +91,7 @@ func refresh(dt:float,pace:=.0) -> void:
 				spear.basis=Basis.from_euler(Vector3(1.561,j*.811,.0))
 				if age[j]>flight_time[j]+.78:age[j]=-1.
 		spears[j]=spear.origin
-		throws.set_instance_transform(j,spear)
+		throws.set_instance_transform(j,Infantry.HIDDEN if in_hand else spear)
 
 func columns_at(p:Vector3,turn_y:float,rows:float) -> void:
 	for i in total:

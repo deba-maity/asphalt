@@ -253,7 +253,9 @@ func tap(_p:Vector2) -> void:
 
 func special(e) -> bool:return state=="sight" and bow.input(e,self)
 func leave() -> void:
-	if mode=="alliance_fire":vow.release(self)
+	if mode=="alliance_fire":
+		vow.release(self)
+		vow.craft.return_bow()
 	bow.stow()
 
 func verb() -> String:

@@ -80,10 +80,10 @@ func setup() -> void:
 	w.acting.showing("lakshmana",true)
 	for person in [w.hero,brother]:person.walk_clearance=null
 	floor_box=Rect2(base.x-3.413,base.z-1.231,6.826,9.47)
-	brother.position=base+Vector3(1.264,.0,-.448)
 	var prior:String=w.chosen.get("iv_waymark","")
 	marked=prior==("log" if creek else "reeds")
 	side=0 if w.chosen.get("iv_lure","west")=="west" else 1
+	brother.position=base+Vector3(-1.264 if creek and side==0 else 1.264,.0,-.448)
 	lever=side
 	for i in 2:choices.append(reach(i,Z-1.071))
 	make()
@@ -171,18 +171,34 @@ func strain(dt:float,axis:Vector2) -> void:
 		walk(-axis,dt,3.61,floor_box)
 		who.position.z=minf(base.z+Z-.721,who.position.z)
 		distance=who.position.distance_to(choices[side])
-		guide(brother,reach(1-side,Z-1.414),3.273,dt)
+		var wait_at:=reach(1-side,Z-1.414)
+		# When the player changes ropes, pass behind him instead of
+		# taking a diagonal shortcut across his first steps.
+		if (brother.position.x-who.position.x)*(wait_at.x-who.position.x)<.0:
+			wait_at.z=minf(wait_at.z,maxf(base.z-1.21,who.position.z-1.42))
+		guide(brother,wait_at,3.273,dt)
+		separate(brother,who)
 	elif state=="pull":
-		walk(Vector2(.0,-axis.y),dt,1.491,floor_box,reach(side,Z))
-		who.position.z=clampf(who.position.z,first.z-length,first.z)
-		who.position.x=first.x
+		# Stop at full extension even with the stick held down. The grip
+		# action also backs up along this rail until the rope goes taut.
+		var force:=-axis.y
+		if absf(force)>.12:moving_to=Vector3.INF
+		elif moving_to.is_finite():force=-1.
+		var rail:=Rect2(first.x,first.z-length,.0,length)
+		who.rotation.y=.0
+		who.walk(Vector3.BACK*force*1.491,dt,rail,w.clock,{},.0,reach(side,Z),true)
+		playing=who.velocity.length_squared()>.01
+		if who.step_side!="":w.director.audio.effect("leaf-step",-22.)
 		power=clampf((first.z-who.position.z)/length,.0,1.)
 		if power>.941:
 			if not started:
 				started=true
 				w.foley.play("timber",-11.)
-			guide(brother,reach(side,Z+1.136),3.674,dt)
-			if brother.position.distance_to(reach(side,Z+1.136))<.247:change("receive")
+			# Brace on the inner side of the opening so Rama can walk
+			# straight through on either rope, including the guided route.
+			var brace:=reach(side,Z+1.136)+Vector3.RIGHT*(-.944 if side==0 else .944)
+			guide(brother,brace,3.674,dt)
+			if brother.position.distance_to(brace)<.19:change("receive")
 		elif started:
 			# A released rope catches on the fork below it. It cannot
 			# drop through the companion while he is under the trunk.
@@ -194,7 +210,9 @@ func strain(dt:float,axis:Vector2) -> void:
 		listen(who,dt,brother.eye_position())
 	elif state=="cross":
 		walk(-axis,dt,3.773,floor_box)
-		listen(brother,dt,who.eye_position())
+		separate(who,brother)
+		listen(brother,dt,timber.global_position+Vector3.UP*.3)
+		brother.rotation.y=PI
 		if who.position.z>base.z+EXIT-.376:finish()
 	var high:=.619+power*1.668
 	var sign_x:=1. if side==0 else -1.
@@ -209,10 +227,19 @@ func strain(dt:float,axis:Vector2) -> void:
 		var tail:=head+Vector3.DOWN*.439
 		if side==i and state!="approach":
 			var handler=brother if switched else who
-			var hold:Vector3=handler.position+Vector3.UP*1.286+Vector3.BACK*(-.384 if switched else .384)
-			hands.touch(handler,true,hold,Vector3.RIGHT,Vector3.UP,.916,.82)
+			var facing:Vector3=handler.global_basis.z.normalized()
+			var lateral:Vector3=handler.global_basis.x.normalized()
+			var hold:Vector3=handler.position+Vector3.UP*1.286+facing*.402+lateral*.13
+			hands.touch(handler,true,hold,-lateral,facing,.98,.86)
 			tail=handler.palm(true)
 		tether(line,head,tail)
+
+func separate(person,other) -> void:
+	var gap:Vector3=person.position-other.position
+	gap.y=.0
+	if gap.length_squared()>=.64*.64:return
+	var away:=gap.normalized() if gap.length_squared()>.0001 else Vector3.RIGHT
+	person.position+=away*(.64-gap.length())
 
 func brambles(dt:float,axis:Vector2) -> void:
 	var who=w.hero

@@ -51,7 +51,7 @@ func setup(session) -> void:
 		h.actor("sugriva",TRIP[1]+Vector3.RIGHT*1.171,-PI*.5)
 		h.actor("sita",TRIP[2]+Vector3.LEFT*1.672,.0)
 		h.actor("lakshmana",TRIP[2]+Vector3.RIGHT*1.571,.0)
-		h.actor("hanuman",HARBOR+Vector3(1.184,.0,1.36),2.82)
+		h.actor("hanuman",HARBOR+Vector3(2.414,.0,3.181),-2.82)
 		var road:=G.new()
 		for j in 16:
 			var a:=((j%8)*.448+.563)*(1. if j<8 else -1.)

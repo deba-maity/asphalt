@@ -50,7 +50,7 @@ func build() -> void:
 			regent.build(w)
 			regent.stage("consecrate")
 			regent.canopy.position=Vector3(-.695,.821,-.438)
-			regent.canopy.rotation=Vector3(.133,.0,-.267)
+			regent.canopy.rotation=Vector3(-.117,.0,-.267)
 		"homestreet":
 			street=preload("res://mithila/space/kosala/street.gd").new()
 			street.build(w)

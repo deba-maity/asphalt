@@ -44,6 +44,7 @@ func prepare(view,cache:Dictionary) -> void:
 	contender=ACTOR.new()
 	view.world.add_child(contender)
 	contender.assemble("ketu","janaka",cache)
+	contender.stave=view.bow
 	contender.name="EarlierPrinces"
 	view.pigments.finish_tree(contender,"ketu")
 	view.silhouette.cast_actor(contender,cache[FILES.silhouette_path(FILES.files("ketu","janaka")[0])])
@@ -166,6 +167,7 @@ func act(t:float,dt:float) -> void:
 	# First man's free hand reaches out to balance. The second clamps
 	# both hands to the stave, unloading only when the second pull fails.
 	var wrap:=smoothstep(.66,.88,crouch)*(1.-slipped)
+	contender.bearing=Vector3(wrap,wrap if broad else .0,.0)
 	for i in 2:
 		if i==1 and not broad:
 			var arm:=arms[1][0]

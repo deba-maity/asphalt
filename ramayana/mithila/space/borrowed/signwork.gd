@@ -5,6 +5,7 @@ var inks:Dictionary={}
 var sphere:=SphereMesh.new()
 var block:=BoxMesh.new()
 var rod:=CylinderMesh.new()
+var stored:MeshInstance3D
 
 func _init() -> void:
 	sphere.radial_segments=10
@@ -88,6 +89,34 @@ func wheel(parent:Node3D,p:Vector3) -> void:
 		if i%2==0:bar(half,Vector3.ZERO,start,.021,"e0a445")
 	bar(half,Vector3.UP*-.12,Vector3.UP*.13,.124,"a3582a")
 	bar(half,Vector3.UP*.14,Vector3.UP*.17,.10,"e0a445")
+
+# Keep the same bow, bindings and materials when Rama unslings it.
+# The grip runs along local Y in the armoury and local Z in the hand.
+func travel_bow(parent:Node3D,armoury) -> void:
+	var slung:MeshInstance3D=armoury.carried[0]
+	var held:=MeshInstance3D.new()
+	held.mesh=slung.mesh
+	held.material_override=slung.material_override
+	for i in slung.get_surface_override_material_count():
+		held.set_surface_override_material(i,slung.get_surface_override_material(i))
+	parent.add_child(held)
+	held.basis=Basis(Vector3.UP,Vector3.BACK,Vector3.RIGHT)
+	if slung.visible:
+		slung.hide()
+		stored=slung
+
+func return_bow() -> void:
+	if is_instance_valid(stored):stored.show()
+	stored=null
+
+# Fit the grip across the knuckles and let the reachable hand drive the
+# bow. Its local Z axis runs from nock to nock.
+func carry_bow(bow:Node3D,grip,owner,lower:=.0,weight:=1.) -> void:
+	var axes:=Basis(Vector3.UP,owner.rotation.y)*Basis(Vector3.RIGHT,-.935*(1.-lower))
+	var handle:=Basis(axes.x,axes.z,-axes.y)
+	var point:Vector3=owner.to_global(Vector3(-.286,.964,.199).lerp(Vector3(-.347,.114,.374),lower))
+	var held:Vector3=grip.handle(owner,false,point,handle,weight)
+	bow.global_transform=Transform3D(axes,held)
 
 func bent_bow(parent:Node3D) -> void:
 	for i in 2:

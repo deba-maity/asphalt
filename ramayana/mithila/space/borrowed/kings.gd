@@ -209,7 +209,10 @@ func gaze_shot(dt:float) -> void:
 	var aim_point:=sight(speaking)
 	var subject=standing[speaking]
 	var tilt:=Vector3(.0,.169,2.263).rotated(Vector3.UP,subject.rotation.y+(.631 if speaking in ["warden","prince"] else -.617))
-	if mode=="order":tilt=Vector3(2.447,.451,.74)
+	if mode=="order":
+		# The horses and both speakers face the front of the chariot.
+		# Keep the camera inside the forward posts for each reply.
+		tilt=Vector3(-.234 if speaking=="warden" else .297,.09,-1.272).rotated(Vector3.UP,.387)
 	frame(aim_point+tilt,aim_point-Vector3.UP*.111,37.,dt)
 
 func last_shot(dt:float) -> void:
@@ -226,7 +229,7 @@ func last_shot(dt:float) -> void:
 	lord.position=theirs.mount_point(0).lerp(Vector3(.0,.0,-22.),down)
 	lord.rotation.y=.0
 	lord.acting(lord.rest_clip,dt,elapsed,w.clock,{},.0,"loss",sight("rama"),true)
-	if down>.0:w.props.family.body(lord).recline(down,.0,.322,1.)
+	if down>.0:w.props.family.body(lord).fall(down,.322)
 	king.pose(elapsed)
 	rider.position=theirs.mount_point(1)
 	rider.acting(rider.rest_clip,dt,line_age,w.clock,{},.0,"loss",lord.position,true)

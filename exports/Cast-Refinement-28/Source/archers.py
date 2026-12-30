@@ -77,6 +77,7 @@ def detail(g,limb,side,style,gold,edge,enamel,gem):
 
 
 def fit(m,r):
+    if r['name']=='Indrajit':m.study='Indrajit'
     m.bow_style=profile(r)
     m.bow_center=LEFT_CENTER
     tailor(m,r)
@@ -106,6 +107,21 @@ def tailor(m,r,fig=None):
     sculpt(m,pr,lambda p:ribcage(p,fig))
     sculpt(m,pr,triceps)
     collar(m,pr)
+    if name=='Indrajit':
+        from Principals.proportions import chest_and_elbow,ramp
+        # Drop the collarbone inside the rolled lip. Perform the tuck
+        # after the hand charts have been split for the fitted fingers.
+        def tuck(p):
+            x,y,z=p.T
+            w=(1.-ramp(abs(x),.114,.197))*ramp(y,1.455,1.502)*(1.-ramp(y,1.544,1.604))
+            return np.stack([np.zeros_like(x),-.022*w,-.018*w*ramp(z,.031,.074)],axis=1)
+        sculpt(m,pr,tuck)
+        def soften(p):
+            x,y,z=p.T
+            elbow = .72*ramp(y,1.29,1.37)*(1.-ramp(abs(abs(x)-.497),.049,.097))
+            cap = .16*ramp(y,1.271,1.353)*ramp(abs(x),.106,.186)*(1.-ramp(abs(x),.320,.396))
+            return np.maximum(elbow,cap)
+        chest_and_elbow(m,pr,surface=soften)
     cloth=replace(fig,biceps=0.)
     for q in m.j['meshes'][0]['primitives'][1:]:
         piece=q.get('extras',{}).get('garment')
@@ -115,6 +131,40 @@ def tailor(m,r,fig=None):
             sculpt(m,q,lambda p:ribcage(p,cloth))
     rebind_arms(m,fig)
     setup(m,soften_web=True)
+    # These performers swap between an armed studio pose and bare-handed
+    # gestures. Fit both on the same four weights and existing hinge bones.
+    captors = ('Attendant01','Attendant02','Attendant03','Attendant04')
+    draw = ('EarlierPrince','RivalPrince','Atikaya')
+    sky = ('MarichaHost','Subahu','Aksha')
+    courtyard = ('Guard','SiegeDrummer','ThirdClaimant')
+    if name in captors+draw+sky+courtyard+('Indrajit','Khara','Viradha','Prahasta','Dushana'):
+        from Principals.field_arm import ease_joint,crease,ribs,support_palm,HEAVY,PLATE
+        from Principals.fingers import campaign_hands,grip_pose
+        if name in ('Attendant03','RivalPrince'):
+            from Principals.proportions import chest_and_elbow,ramp
+            def deltoid(p):
+                x,y,_ = p.T
+                return .23*ramp(y,1.271,1.353)*ramp(abs(x),.106,.186)*(1.-ramp(abs(x),.320,.396))
+            chest_and_elbow(m,pr,surface=deltoid)
+        ease_joint(m,pr,PLATE if name=='Indrajit' else HEAVY,
+                   collar_hold=.12 if name=='RivalPrince' else 0.)
+        ribs(m,pr,high_waist=name in ('EarlierPrince','Attendant02'))
+        if name in ('Attendant04','Viradha','Dushana'):
+            support_palm(m,pr)
+        if name=='Attendant01':
+            crease(m,pr,.446,.076,.071)
+        elif name in ('Khara','Viradha','Attendant04'):
+            crease(m,pr)
+        if name!='ThirdClaimant':
+            m.grip_samples=campaign_hands(m,name in captors or name in ('Viradha','Dushana'))
+        if name in ('EarlierPrince','RivalPrince'):
+            # The left thumb crosses the bow limb during the first lift.
+            m.grip_samples.append(grip_pose(m,[(-12,3,-32),(26,1,4),(23,5,24)],
+                                             [(35,-1,-2),(17,0,0),(27,0,0)],'l'))
+        if name in draw or name=='Dushana':
+            # Dushana's first pull on the bar uses the draw-hand hook.
+            from Principals.field_grip import samples
+            m.grip_samples.extend(samples(m))
     from Principals.jewels import guard,colours
     from Principals.keyura import keyura
     metal=colours(m,r['gem'],r['skirt'])

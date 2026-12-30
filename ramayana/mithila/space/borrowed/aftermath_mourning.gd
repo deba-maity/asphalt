@@ -16,6 +16,28 @@ var carried:=.0
 var service:=false
 var night:=false
 var eased:=.0
+const Extra = preload("res://mithila/space/company/extra.gd")
+var mourner:Extra
+var priest:Extra
+
+func attend(water:=false) -> void:
+	var woman:=Extra.new()
+	if woman.fit(stage,"Mourner"):mourner=woman
+	if water:
+		var keeper:=Extra.new()
+		if keeper.fit(stage,"WaterPriest"):priest=keeper
+	witnesses()
+
+func witnesses() -> void:
+	if priest:priest.stand(on_sand(SEA.HIGH+Vector3(-3.245,.776,5.726)), SEA.HIGH+Vector3(-.811,.0,2.92),age+.87,.76)
+	if not mourner:return
+	var bank:=mode=="aftermath_water"
+	var at:=SEA.HIGH+Vector3(3.011,.978,6.044) if bank else FALLEN+Vector3(2.966,.0,-1.304)
+	mourner.stand(on_sand(at) if bank else at,SEA.HIGH if bank else FALLEN,age+.38,1.)
+
+func tick(dt:float,axis:Vector2) -> void:
+	witnesses()
+	super.tick(dt,axis)
 
 func setup() -> void:
 	line_prefix="after_"
@@ -37,6 +59,7 @@ func setup() -> void:
 		brother=actor("vibhishana","pilot",Vector3(-1.78,.0,-15.931),2.84)
 		queen=actor("mandodari","kausalya",Vector3(3.977,.0,-29.037),-.473,mode!="aftermath_brother")
 		royal_mourning()
+		if mode!="aftermath_brother":attend()
 		match mode:
 			"aftermath_brother":enter("beside")
 			"aftermath_queen":
@@ -50,9 +73,10 @@ func setup() -> void:
 		return
 	if mode=="aftermath_water":
 		sea_bank()
-		brother=actor("vibhishana","pilot",SEA.HIGH+Vector3(-.811,.916,5.712),PI)
-		queen=actor("mandodari","kausalya",SEA.HIGH+Vector3(.98,.962,5.842),PI)
+		brother=actor("vibhishana","pilot",on_sand(SEA.HIGH+Vector3(-.811,.916,5.712)),PI)
+		queen=actor("mandodari","kausalya",on_sand(SEA.HIGH+Vector3(1.714,.962,5.433)),PI)
 		royal_mourning()
+		attend(true)
 		offering=vessel()
 		offering.position=brother.position+Vector3(.0,1.21,-.391)
 		enter("shore")
@@ -161,8 +185,12 @@ func walk_field(dt:float,axis:Vector2) -> void:
 	elif state=="walk":face("vibhishana",FALLEN,dt,"idle",1.,"grief")
 	var done:=walk_to(dt,axis,.529,2.381)
 	var p:Vector3=walker.position
-	var target:Vector3=p.lerp(RAMA if state=="ask" else FALLEN,.332)
-	lens(p+Vector3(2.797,2.853,3.831),target+Vector3.UP*.954,43.,dt)
+	# The return is towards the near side of the field. Keep the walker
+	# in view even on the long diagonal from the back of the procession.
+	var ahead:Vector3=RAMA if state=="ask" else FALLEN
+	var focus:Vector3=p+(ahead-p).limit_length(1.423)
+	var offset:=Vector3(-4.135,2.613,1.463) if state=="ask" else Vector3(2.797,2.853,3.831)
+	lens(p+offset,focus+Vector3.UP*.843,47.,dt)
 	if done:
 		match state:
 			"beside":
@@ -223,6 +251,7 @@ func offering_scene(dt:float,axis:Vector2) -> void:
 		var done:=walk_to(dt,axis,.501,2.11,Rect2(-7.,1.37,14.,7.116))
 		if done:enter("pour")
 	else:
+		brother.position.y=on_sand(brother.position).y+.049*smoothstep(.0,.32,time)
 		face("vibhishana",SEA.HIGH,dt,"idle",1.,"grief")
 		w.props.family.body(brother).lower(.511,.153,true,false)
 		offering.rotation.x=-smoothstep(.0,1.837,time)*2.331

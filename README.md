@@ -21,6 +21,8 @@ A new journey starts on **Medium**. In **Settings and access** or the pause menu
 
 ## Builds
 
+**First Windows launch after the cast update** — Run [Play-Mithila.cmd](Play-Mithila.cmd) with Python 3.11 or newer installed. The launcher prepares the chapter models from source and sets up NumPy 2 if needed. Allow an hour or more for the first build. The local character cache alone takes about 6.5 GiB in addition to the project and build tools. Later launches reuse completed models. See [campaign cast preparation and checks](docs/gameplay-and-release.md#where-character-designs-live) for details.
+
 The [campaign exporter](tools/mithila/borrowed/build.ps1) prepares Windows and optional Web builds. The [compact Web exporter](tools/mithila/promise/web.ps1) accepts `-Campaign`. Generated builds and test captures stay local under `exports/`. The [published browser version](https://deba-maity.github.io/asphalt/ramayana/) is maintained separately on `gh-pages`.
 
 The Godot version is pinned in [engine-version.json](engine-version.json). Shared skeletons, animations and textures live in [art_reference](art_reference/). See the [project licence](LICENSE) and [asset credits](ramayana/credits/).

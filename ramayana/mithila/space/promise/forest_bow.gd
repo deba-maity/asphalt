@@ -69,6 +69,9 @@ func step_at_draw(wish:Vector3,dt:float,bounds:Rect2) -> bool:
 func bow_pose(dt:float) -> void:
 	var p:=focus_at()
 	if not facing(p) or p.z>=view.camera.position.z-.05:
+		# A target can pass behind the camera while the archer is still
+		# stationary. Finish lowering both hands as the bow is carried.
+		hero.acting(hero.rest_clip,dt,clock,clock,{},.0,"resolve",Vector3.INF)
 		carry(hero,archery.bow,dt)
 		return
 	archery.marks.assign([p])

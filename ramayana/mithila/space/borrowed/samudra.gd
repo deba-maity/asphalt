@@ -80,7 +80,7 @@ func pose(dt:float,axis:Vector2) -> void:
 				var q:=line_age/duration
 				dawn=sin(q*PI) if index==2 else .0
 				w.district.grade.set_shader_parameter("storm",dawn*.698)
-				frame(base+Vector3(2.043,.691+q,-2.761),base+Vector3(.0,.861,2.341),49.,dt)
+				frame(base+Vector3(2.877,.928+q*.571,-.586),base+Vector3(.0,1.087-.272*seat,.484),44.,dt)
 			else:dialogue(dt)
 		"sea":
 			var rise:=smoothstep(.0,1.456,line_age) if index==0 else 1.

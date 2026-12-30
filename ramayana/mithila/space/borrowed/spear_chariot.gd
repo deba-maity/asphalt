@@ -1,5 +1,6 @@
 extends "res://mithila/space/borrowed/giant_stage.gd"
 const RIDE=preload("res://mithila/space/kosala/coach.gd")
+const POINT:=1.926
 const DEFENDER:=Vector3(.0,.0,-19.467)
 const ONFOOT:=Vector3(.0,.0,-29.172)
 const BOWMAN:=Vector3(-2.331,.0,-12.207)
@@ -98,23 +99,27 @@ func arrive(phase:String) -> void:
 			quiver.delay=.255
 			target_id=0
 		"throw":
-			origin=lord.palm(false)
-			landing=brother.to_global(Vector3(.0,1.266,.0))
+			origin=bells.position
+			landing=brother.to_global(Vector3(.0,1.266,.087))
 		"fall":
 			origin=brother.position
 			landing=DEFENDER
 		"shatter":bells.hide()
 
+func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="look") -> void:
+	super.face(id,focus,dt,gesture,weight,mood)
+	if id=="ravana" and bells and state=="dialogue":grasp_lance(focus,.437)
+
 func aim_enemy(direction:Vector3,pull:float,dt:float) -> void:
 	face("ravana",direction,dt,"strike",pull,"firm")
-	var h:Vector3=lord.to_global(Vector3(-.376,1.463+.129*pull,.19+.334*pull))
-	hands.touch(lord,false,h,Vector3.RIGHT,Vector3.UP,.897,.924)
-	bells.position=lord.palm(false)
+	grasp_lance(direction,pull)
+
+func grasp_lance(direction:Vector3,pull:float) -> void:
+	var h:Vector3=lord.to_global(Vector3(-.397,1.415+.129*pull,.292+.211*pull))
 	var axis:Vector3=Vector3.UP.lerp(h.direction_to(direction),.677*pull).normalized()
-	var across:=Vector3.UP.cross(axis)
-	if across.length()<.001:across=Vector3.RIGHT
-	across=across.normalized()
+	var across:Vector3=lord.global_basis.x.slide(axis).normalized()
 	bells.basis=Basis(across,axis,across.cross(axis))
+	bells.position=hands.handle(lord,false,h,bells.basis,1.)
 
 func action_walk(body,axis:Vector2,dt:float,pace:float) -> void:
 	var wish:=Vector3(axis.x,.0,axis.y).limit_length(1.)
@@ -197,7 +202,19 @@ func flight(dt:float,axis:Vector2) -> void:
 	var point:Vector3=bells.global_position+bells.global_basis.y*(1.-target_id*.811)
 	target_bow(dt,axis,point,u>.0,velocity,.101)
 
+static func at_chest(weapon:Node3D, wounded, angle:float) -> void:
+	# The transfer to the next activity uses this same point and pose.
+	var rig:Skeleton3D=wounded.rig
+	var chest:=rig.to_global(rig.get_bone_global_pose(rig.find_bone("spine_03")).origin)
+	weapon.basis=Basis(Vector3.RIGHT,angle)
+	weapon.position=chest-weapon.basis.y*(POINT+.116)
+
 func protect(dt:float,axis:Vector2) -> void:
+	if state in ["return","throw","fall"]:
+		# Leave the landing clear without crossing the archer or the lens.
+		var flank:=DEFENDER+Vector3(-1.742*side,.0,.617)
+		if defender.position.distance_to(flank)>.195:travel("vibhishana",flank,2.861,dt,.079)
+		else:face("vibhishana",brother.position+Vector3.UP*.738,dt,"idle",1.,"loss")
 	var focus:Vector3=eye("vibhishana")
 	match state:
 		"flank":
@@ -212,17 +229,20 @@ func protect(dt:float,axis:Vector2) -> void:
 			lens(brother.position+Vector3(.463,3.681,4.019),brother.position+Vector3(.0,1.441,-3.017),54.,dt)
 			if distance<.823:
 				w.chosen.x_shield="left" if side<.0 else "right"
-				enter("return",false)
+				enter("return")
 		"return":
+			# Cut to the ready grip. Blending the last running arm swing
+			# through a strung bow can pull the draw hand across his neck.
+			if camera_cut:brother.choose("range/Shoot",.0)
 			aim_enemy(focus,.729,dt)
 			var target:Vector3=lord.to_global(Vector3(-.263 if target_id==0 else .241,1.347,.094))
-			lens(brother.position+Vector3(.634,1.891,1.636),target,41.,dt)
+			lens(brother.position+Vector3(.683*side,1.891,1.636),target,41.,dt)
 			target_bow(dt,axis,target)
 		"throw":
 			var u:=smoothstep(.0,.814,time)
 			face("ravana",eye("lakshmana"),dt,"strike",1.)
-			bells.position=origin.lerp(landing,u)
 			var f:=origin.direction_to(landing)
+			bells.position=origin.lerp(landing-f*POINT,u)
 			var right:=Vector3.UP.cross(f).normalized()
 			bells.basis=Basis(right,f,right.cross(f))
 			face("lakshmana",eye("ravana"),dt)
@@ -234,9 +254,10 @@ func protect(dt:float,axis:Vector2) -> void:
 			var u:=smoothstep(.0,1.297,time)
 			brother.position=origin.lerp(landing,u)
 			face("lakshmana",WALL,dt)
-			w.props.family.body(brother).recline(u,.0,.319*u,u)
-			bells.position=brother.position+Vector3(.0,1.186-.811*u,.281*u)
-			bells.rotation.x=lerpf(1.721,2.646,u)
+			w.props.family.body(brother).fall(u,.336)
+			# Keep the point at the breast as he goes down. Rotate the shaft
+			# in world space to avoid inheriting the roll of the thrown lance.
+			at_chest(bells,brother,lerpf(1.641,2.646,u))
 			lens(brother.position+Vector3(3.387,2.489,-1.181),brother.position+Vector3.UP*.738,41.,dt)
 			if u>=1.:w.tasks.complete()
 

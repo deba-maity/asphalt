@@ -168,7 +168,65 @@ def chain(g,mats,chest,plate):
   arc(g,old,pts,[.009,.012,.009,.014])
  badge(g,mats,chest(0.,.268,.045),.034,'bull')
 
+def mass(p):
+ # Bring the triceps into the shoulder plate and soften the transition
+ # between the humerus and the elbow above the heavy iron cuff.
+ from Principals.proportions import ramp
+ x,y,z=p.T
+ u=abs(x)
+ zone=ramp(y,1.21,1.334)
+ arm=ramp(u,.246,.337)*(1.-ramp(u,.421,.512))
+ point=np.exp(-((u-.482)/.033)**2)
+ fore=np.exp(-((u-.521)/.035)**2)
+ depth=(z+.01)*(.061*arm+.044*point)
+ depth+=(.0091*point-.0074*fore)*(1.-ramp(z,-.041,.003))
+ height=(y-1.445)*(.109*arm+.066*point)-.0038*arm
+ return zone[:,None]*np.stack([0.*x,height,depth],1)
+
+def joint_field(p):
+ from Principals.proportions import ramp
+ x,y,z=p.T
+ u=abs(x)
+ elbow=ramp(y,1.313,1.365)*(1.-ramp(abs(u-.502),.018,.068))
+ return .227*elbow
+
+def waist(M):
+ # Attach pleats to the belt progressively from mid-thigh. The cloth
+ # must remain below the nine hip plates as the giant bends his knees.
+ from Principals.proportions import ramp
+ sk=M.j['skins'][0]
+ hip,left,right=[sk['joints'].index(M.nameid(k)) for k in ('pelvis','thigh_l','thigh_r')]
+ for pr in M.j['meshes'][0]['primitives']:
+  if M.j['materials'][pr['material']]['name'] not in ('RoadSaffron','RoadJourneyBrocade'):continue
+  a=pr['attributes']
+  v,j,w=[M.arr(a[k]) for k in ('POSITION','JOINTS_0','WEIGHTS_0')]
+  x,y,z=v.T
+  fall=ramp(y,.505,.653)*ramp(z,-.22,-.067)
+  rows=np.flatnonzero(fall>0.)
+  weight=np.zeros((len(rows),len(sk['joints'])))
+  np.add.at(weight,(np.arange(len(rows))[:,None],j[rows]),w[rows])
+  weight*=1.-fall[rows,None]
+  u=np.clip((y[rows]-.581)/.37,0.,1.)
+  lift=u*(.587+.413*u*(3.-2.*u))
+  l=ramp(x[rows],-.071,.071)
+  weight[:,hip]+=fall[rows]*lift
+  weight[:,left]+=fall[rows]*(1.-lift)*l
+  weight[:,right]+=fall[rows]*(1.-lift)*(1.-l)
+  ids=np.argsort(-weight,axis=1)[:,:4]
+  keep=np.take_along_axis(weight,ids,axis=1)
+  w[rows]=keep/keep.sum(1,keepdims=True)
+  j[rows]=ids
+  M.set(a['WEIGHTS_0'],w)
+  M.set(a['JOINTS_0'],j)
+
 def giant(M,frame):
+ from Principals.proportions import sculpt,chest_and_elbow
+ body=M.j['meshes'][0]['primitives'][0]
+ sculpt(M,body,mass)
+ chest_and_elbow(M,body,surface=joint_field)
+ from Principals.field_arm import ease_joint,HEAVY
+ ease_joint(M,body,HEAVY)
+ waist(M)
  from Principals.radius import setup
  setup(M,soften_web=True)
  M.sword=True

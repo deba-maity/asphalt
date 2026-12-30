@@ -501,8 +501,7 @@ func lift_frame(dt:float) -> void:
 	if lifted:
 		var hand:Vector3=hero.to_global(Vector3(-.299,2.148,.156))
 		env.hands.touch(hero,false,hand,Vector3.UP,hero.global_basis.z.normalized(),u,.087)
-		var end:Vector3=hero.palm("r")-HIGH
-		shard.position=original.lerp(end,u)+Vector3.UP*1.743*sin(PI*u)
+		shard.lift(hero,original,u,1.743*sin(PI*u))
 		shard.rotation.z=.091*sin(4.19*t)*sin(PI*u)
 	env.frame(dt,eye,look,fov,p.y)
 

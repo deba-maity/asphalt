@@ -95,7 +95,7 @@ class Body:
 		rotation(ball,to_toe,1.)
 		return centre.distance_to((sole.mark(index,true)+sole.mark(index,false))*.5)
 
-	func lower(amount:float,lean:float,both:bool,seated:bool,settle:=.0) -> void:
+	func lower(amount:float,lean:float,both:bool,seated:bool,settle:=.0,place_feet:=true) -> void:
 		if amount<.0001:return
 		var i:=preserve("pelvis")
 		var left:=rig.get_bone_global_pose(rig.find_bone("foot_l")).origin
@@ -111,30 +111,38 @@ class Body:
 		rotation("pelvis",rest.pelvis.basis,amount*.879)
 		var fold:=Vector3(.17,.194,-.469)
 		var stand:=Vector3(.177,.137,.363)
-		leg(true,left,.961 if both else .0,fold if both else stand,amount)
-		leg(false,right,.0 if seated else .961,(stand if seated else fold)*Vector3(-1,1,1),amount)
+		if place_feet:
+			leg(true,left,.961 if both else .0,fold if both else stand,amount)
+			leg(false,right,.0 if seated else .961,(stand if seated else fold)*Vector3(-1,1,1),amount)
 		bow(lean*amount)
 		bend("neck_01",-.116*amount)
 
 	# Seated on the rushes, or leaning back in a brother's arms. The
 	# pelvis is supported. Knees soften as the legs extend in front.
-	func recline(faint:float,prop:float,resting_pitch:=.0,sleeping:=.0) -> void:
+	# A reclined dialogue pose starts at ground level. For a fall, lower
+	# the hips from their animated height and carry both heels with them.
+	func fall(progress:float, pitch:float) -> void:
+		if progress>.0001:recline(1.,.0,pitch,progress,progress)
+
+	func recline(faint:float,prop:float,resting_pitch:=.0,sleeping:=.0,weight:=1.) -> void:
 		var i:=preserve("pelvis")
 		var hip:=rig.get_bone_global_pose(i).origin
+		var left:=rig.get_bone_global_pose(rig.find_bone("foot_l")).origin
+		var right:=rig.get_bone_global_pose(rig.find_bone("foot_r")).origin
 		var pitch:=-.231-.711*faint+.347*prop-resting_pitch
 		var height:=.209-.072*faint+.018*prop-.054*sleeping
-		var at:=Vector3(.0,height,.017-.031*faint)
+		var at:=hip.lerp(Vector3(.0,height,.017-.031*faint),weight)
 		var parent:=rig.get_bone_parent(i)
 		rig.set_bone_pose_position(i,rig.get_bone_global_pose(parent).affine_inverse()*at)
-		rotation("pelvis",Basis(Vector3.RIGHT,pitch)*rest.pelvis.basis,1.)
+		rotation("pelvis",Basis(Vector3.RIGHT,pitch)*rest.pelvis.basis,weight)
 		for k in 2:
 			var s:=1. if k else -1.
 			var leg_tip:=Vector3(s*(.259-.064*faint),.119,.628+.184*faint+.036*s)
 			leg_tip=leg_tip.lerp(Vector3(s*.168,.065,.788+.02*s),sleeping)
-			leg(k==1,hip,-.451-.364*faint,leg_tip,1.,sleeping)
-		bow(.311-.838*faint+.27*prop)
-		bend("neck_01",-.126+.23*faint)
-		bend("Head",.03+.127*faint)
+			leg(k==1,left if k else right,-.451-.364*faint,leg_tip,weight,sleeping)
+		bow((.311-.838*faint+.27*prop)*weight)
+		bend("neck_01",(-.126+.23*faint)*weight)
+		bend("Head",(.03+.127*faint)*weight)
 		if sleeping>.001:
 			for side:float in [-1.,1.]:resting_arm(side,sleeping)
 

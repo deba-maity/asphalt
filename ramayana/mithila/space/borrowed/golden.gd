@@ -132,7 +132,7 @@ func equip() -> void:
 		flags_down=true
 	if mode=="coils":
 		for i in 3:
-			var mesh:=COILS.snake(stage)
+			var mesh:=COILS.snake(stage,false)
 			mesh.scale=Vector3.ONE*.77
 			serpent.append(mesh)
 	if mode in ["many","crown"]:
@@ -374,6 +374,7 @@ func snakes() -> void:
 	var t:=clampf(turn/(start_at+arrow_time+.741),.0,.926)
 	for i in serpent.size():
 		var body:Node3D=serpent[i]
+		COILS.sway(body,elapsed+.62*i)
 		var a:=elapsed*3.881+i*2.218
 		var b:=location+Vector3(1.61*(i-1),1.828+sin(a)*.59,.447)
 		var dest:=current+Vector3((i-1)*2.31,.541+.263*cos(a),-1.61)

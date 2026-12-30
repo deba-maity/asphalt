@@ -135,7 +135,8 @@ func side_options() -> void:
 
 func move_group(dt:float) -> void:
 	for i in followed:
-		var off:=Vector3((float(i)-1.)*1.143,.0,.987+.457*(i%2))
+		# Nila and Mainda fall in on opposite sides of Angada.
+		var off:=Vector3(-1.294 if i==0 else 1.294,.0,1.051)
 		travel(CREW[i],lead.position+off,5.418,dt,.513)
 
 func gather(dt:float,axis:Vector2) -> void:
@@ -144,7 +145,7 @@ func gather(dt:float,axis:Vector2) -> void:
 	for i in CREW.size():
 		if i in followed:continue
 		var who=troops[i]
-		if who.position.z< -9.673:
+		if who.position.z< -11.79:
 			who.position.z+=dt*1.314
 			who.play(time,dt,"run",COUNCIL,.454)
 		else:who.play(time,dt,"stagger",giant.position,.521)

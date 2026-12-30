@@ -132,16 +132,225 @@ def join_throat(m,r):
     m.set(face['attributes']['NORMAL'],n)
 
 
+def court_cut(m,reach=False):
+    """Shape the silk and arm together, up to the bound edge of the sleeve."""
+    from Principals.karatala import forearm, bodice, underfold
+    from Principals.proportions import sculpt, chest_and_elbow
+    pieces = m.j['meshes'][0]['primitives']
+    for i in (0,1,3,4):
+        sculpt(m,pieces[i],forearm)
+    for layer in pieces[:5]:
+        sculpt(m,layer,lambda p:.54*bodice(p,True)+.61*underfold(p))
+
+    def volume(p):
+        x,y,z = p.T
+        u = abs(x)
+        under = ramp(u,.098,.156)*(1.-ramp(u,.179,.272))*ramp(y,1.364,1.418)
+        drop = under*(1.-ramp(y,1.419,1.492))*(1.-ramp(abs(z),.055,.111))
+        cap = ramp(u,.111,.168)*(1.-ramp(u,.246,.357))*ramp(y,1.36,1.415)*(1.-ramp(y,1.521,1.565))
+        rise = np.exp(-((u-.177)/.057)**2)*ramp(y,1.451,1.499)*(1.-ramp(y,1.521,1.565))
+        return np.stack([.004*np.sign(x)*rise,(y-1.46)*cap*.121-.014*drop+.006*rise,
+                         (z+.013)*cap*.122-.002*drop],axis=1)
+
+    def smooth(p):
+        x,y,z = p.T
+        u = abs(x)
+        edge = ramp(u,.091,.127)*ramp(y,1.382,1.431)*(1.-ramp(u,.226,.306))
+        face = (1.-ramp(u,.117,.17))*ramp(z,.061,.097)*ramp(y,1.33,1.39)*(1.-ramp(y,1.424,1.467))
+        return np.maximum(.59*edge,.91*face)
+
+    def facing(p):
+        x,y,z = p.T
+        u = abs(x)
+        front = ramp(z,.043,.098)*ramp(y,1.246,1.341)*(1.-ramp(y,1.432,1.486))
+        curve = .132-2.58*(y-1.379)**2-4.48*(u-.071)**2
+        front *= ramp(u,.022,.061)*(1.-ramp(u,.119,.153))
+        return np.stack([0*x,-.010*front,.68*(curve-z)*front],axis=1)
+
+    for layer in pieces[1:4]:
+        sculpt(m,layer,volume)
+    chest_and_elbow(m,pieces[1],surface=smooth)
+    sculpt(m,pieces[1],facing)
+    for pr in pieces[:2]:
+        sleeve_turn(m,pr,reach)
+
+
+def sleeve_turn(m,pr,reach=False):
+    # The old crest turned over during the bangle exchange, exposing the arm
+    # beneath it. Let the top lead the underarm as the elbow comes forward.
+    a = pr['attributes']
+    p,j,w = (m.arr(a[k]) for k in ('POSITION','JOINTS_0','WEIGHTS_0'))
+    names = [m.j['nodes'][i]['name'] for i in m.j['skins'][0]['joints']]
+    x,y,z = p.T
+    for side,d in [('l',1.),('r',-1.)]:
+        ids = np.flatnonzero((d*x>.087)&(d*x<.308)&(y>1.319)&(y<1.56))
+        v,h,b = d*x[ids],y[ids],z[ids]
+        front,level = (b+.009)/.073,(h-1.462)/.066
+        roll = ramp(v-.001*front+.017*level,.057,.293)
+        upper = np.clip(.50+.51*level-.10*front,0.,1.)
+        collar = .88*(.21+.79*upper)*ramp(v,.095,.178)
+        arm = roll*(.01+.34*(2.*roll-1.)**2)
+        weights = np.column_stack(((1.-collar)*(1.-roll),collar*(1.-roll),roll-arm,arm))
+        keys = [names.index(k) for k in ('spine_03','clavicle_'+side,'Bend_upperarm_'+side,'upperarm_'+side)]
+        mix = ramp(v,.087,.13)*(1.-ramp(v,.255,.308))*ramp(h,1.319,1.362)
+        local = np.zeros((len(ids),len(names)))
+        np.add.at(local,(np.arange(len(ids))[:,None],j[ids]),w[ids]*(1.-mix[:,None]))
+        local[:,keys] += weights*mix[:,None]
+        keep = np.argsort(-local,axis=1)[:,:4]
+        val = np.take_along_axis(local,keep,axis=1)
+        if reach:
+            # In a full reach or a prayer the forearm turns inward.
+            # Carry the outer sleeve with the humerus sooner.
+            hinge = keep==keys[2]
+            shaft = keep==keys[3]
+            share = .16*np.exp(-((v-.267)/.047)**2)*ramp(h,1.359,1.42)
+            share *= (val*hinge).sum(1)*shaft.any(1)
+            val += (shaft.astype(float)-hinge)*share[:,None]
+        j[ids],w[ids] = keep,val/val.sum(1,keepdims=True)
+    m.set(a['JOINTS_0'],j)
+    m.set(a['WEIGHTS_0'],w)
+
+
+def crossed_sash(m):
+    from Principals.proportions import sculpt
+    def fall(p):
+        x,y,z = p.T
+        front = ramp(z,.037,.095)
+        waist = ramp(y,1.04,1.149)*(1.-ramp(y,1.191,1.283))
+        crossing = ramp(y,1.282,1.329)*(1.-ramp(y,1.420,1.474))
+        return np.column_stack((x*0.,y*0.,front*(.009*crossing-.015*waist)))
+    for pr in m.j['meshes'][0]['primitives']:
+        if m.j['materials'][pr['material']]['name']=='Loom Sheath':
+            sculpt(m,pr,fall)
+    fit_crossing(m)
+
+
+def fit_crossing(m):
+    """Seat the visitor's two dark silk strips against the pleats and gold."""
+    from kanchi import sections
+    parts = m.j['meshes'][0]['primitives']
+    by_name = {m.j['materials'][pr['material']]['name']:pr for pr in parts}
+    center = .008
+    backing = by_name['Wrist hide']['attributes']
+    p = m.arr(backing['POSITION'])
+    grid = p.reshape(-1,96,3)
+    mid = grid[7]
+    phase = np.arctan2(mid[:,0],mid[:,2]-center)
+    dist = np.hypot(mid[:,0],mid[:,2]-center)
+
+    def course(theta):
+        return (np.interp(theta,phase,mid[:,1],period=2.*pi),
+                np.interp(theta,phase,dist,period=2.*pi))
+
+    def attach(a,p,low):
+        # Follow the girdle's spine weights through the waist bend.
+        m.set(a['POSITION'],p)
+        j,w = (m.arr(a[k]) for k in ('JOINTS_0','WEIGHTS_0'))
+        ids = m.j['skins'][0]['joints']
+        j[low,0] = ids.index(m.nameid('pelvis'))
+        j[low,1] = ids.index(m.nameid('spine_01'))
+        w[low,1] = np.interp(p[low,1],[.865,.975,1.045,1.09],[0.,.04,.259,.422])
+        w[low,0] = 1.-w[low,1]
+        w[low,2:] = 0.
+        m.set(a['JOINTS_0'],j)
+        m.set(a['WEIGHTS_0'],w)
+
+    # Keep the pleats from poking out between the cords at the back.
+    theta = np.arctan2(grid[:,:,0],grid[:,:,2]-center)
+    r = np.hypot(grid[:,:,0],grid[:,:,2]-center)
+    floor = dist[None,:]-.001-.26*(grid[:,:,1]-mid[None,:,1])
+    fill = np.maximum(floor-r,0.)*ramp(-np.cos(theta),.315,.653)
+    grid[:,:,0] += fill*np.sin(theta)
+    grid[:,:,2] += fill*np.cos(theta)
+    m.set(backing['POSITION'],p)
+
+    # Tuck both loose ends behind the band.
+    a = by_name['Loom Sheath']['attributes']
+    p = m.arr(a['POSITION'])
+    theta = np.arctan2(p[:,0],p[:,2]-center)
+    height,belt = course(theta)
+    h = p[:,1]-height
+    radius = np.hypot(p[:,0],p[:,2]-center)
+    p[:,1] -= .041*(1.-ramp(h,.003,.112))
+    radius += (belt-.031-radius)*(1.-ramp(h,.054,.109))
+    p[:,0] = radius*np.sin(theta)
+    p[:,2] = center+radius*np.cos(theta)
+    attach(a,p,h<.102)
+
+    # Wrap the striped silk around the new crossing. Sample the closed
+    # edge once, then share both its position and normal across the join.
+    a = by_name['Loom Twist']['attributes']
+    p = m.arr(a['POSITION'])
+    rows = len(p)//14
+    angles = np.linspace(-pi,pi,rows)
+    ys = np.linspace(.985,1.142,43)
+    cloth = np.maximum.reduce([sections(m,by_name[n],ys,angles[:-1],np.array([0.,center]))
+                               for n in ('Choli','Drape','Loom Sheath')])
+    cloth = np.maximum.reduce([np.roll(cloth,k,1) for k in (-1,0,1)])
+    cloth = np.column_stack((cloth,cloth[:,0]))
+    theta = np.repeat(angles,14)
+    v = np.tile(np.linspace(0.,1.,14),rows)
+    height,belt = course(theta)
+    h = .007+.065*v+.003*np.sin(theta)
+    p[:,1] = height+h
+    r = np.array([np.interp(y,ys,col) for y,col in zip(p[:,1].reshape(rows,-1),cloth.T)]).ravel()
+    offset = .002*np.sin(v*4.*pi+theta*2.)
+    hem = .004-.003*ramp(-np.cos(theta),.315,.653)
+    radius = belt-.024+(r-belt+.030+offset)*ramp(h,.023,.039)-hem*ramp(v,.71,1.)
+    p[:,0] = radius*np.sin(theta)
+    p[:,2] = center+radius*np.cos(theta)
+    grid = p.reshape(-1,14,3)
+    along = np.gradient(grid,axis=0)
+    along[0] = along[-1] = .5*(grid[1]-grid[-2])
+    normals = np.cross(along,np.gradient(grid,axis=1)).reshape(-1,3)
+    if (normals*m.arr(a['NORMAL'])).sum()<0:
+        normals = -normals
+    m.set(a['NORMAL'],normals/np.maximum(np.linalg.norm(normals,axis=1,keepdims=True),1.e-8))
+    attach(a,p,slice(None))
+
+
+def gestures(m):
+    """Sample a folded thumb at rest and during the bangle exchange."""
+    from Principals.fingers import grip_pose
+    thumb = [(14,-17,-11),(0,8,-16),(0,4,-9)]
+    return [grip_pose(m,thumb,curl) for curl in (
+        [(15,0,0),(24,0,0),(15,0,0)],[(43,-2,-1),(54,-2,-1),(26,-1,0)])]
+
+
 def prepare(m,r):
     from kanchi import fit
     from palm_rest import Resting
     join_throat(m,r)
     hands(m)
+    speaking = r['name'] in ('Ahalya','TrijataLanka','Lankini')
+    if speaking or r['name'] in QUEENS | {'Manthara','Shurpanakha','Tataka'}:
+        m.grip_samples = ()
     neckline(m,court=True)
     sleeves(m,court=True)
     ease_cap(m)
+    if hasattr(m,'grip_samples'):
+        court_cut(m,r['name'] in ('Tataka','TrijataLanka','Kaikeyi','Sumitra'))
     fit(m)
     setup(m,praying=r['name']=='Sumitra',soften_web=True)
+    if hasattr(m,'grip_samples'):
+        # Include the extra forearm twist joints added by setup().
+        m.grip_samples = gestures(m)
+        if speaking:
+            # Open the left palm while the right gestures beside the body.
+            from Principals.fingers import grip_pose
+            thumb = [(14,-17,-11),(0,8,-16),(0,4,-9)]
+            m.grip_samples += [
+                grip_pose(m,[(0,0,0)]*3,[(11,-1,-3),(18,0,0),(10,0,0)],'l'),
+                grip_pose(m,thumb,[(26,-1,-3),(28,0,0),(17,0,0)],'r'),
+                grip_pose(m,thumb,[(36,-2,-2),(35,-1,0),(20,0,0)],'r')
+            ]
+        if r['name']=='Tataka':
+            from Principals.fingers import grip_pose
+            m.grip_samples += [
+                grip_pose(m,[(0.,0.,0.)]*3,[(13,0,3),(19,-1,0),(9,0,0)],'l'),
+                grip_pose(m,[(14,-17,-11),(0,8,-16),(0,4,-9)],
+                          [(47,-2,-1),(40,-1,0),(24,-1,0)],'r')
+            ]
     if r['name'] in ('Lankini','GroveGuard'):
         from haft import fit
         fit(m)
@@ -156,6 +365,8 @@ def prepare(m,r):
             pr['indices'] = m.put(tri[keep].ravel(),True)
         if r['name'] not in ('GroveGuard','Lankini'):
             bangles(m,r['gem'],r['skirt'])
+    if r['name']=='Shurpanakha':
+        crossed_sash(m)
     if r['name'] in ('Kaikeyi','Kausalya','Mandodari','Shurpanakha','TrijataLanka'):
         m.placement = Resting(m)
 
@@ -196,13 +407,14 @@ def gesture(rig,r,t):
         offer(rig,u,drift)
     elif name=='Kausalya':
         rest('r',[-.094+.024*u,1.292+.042*u,.205+.014*u],37.+7.*u,-13.-6.*u)
-        rest('l',[.066+.006*drift,1.116+.019*u,.166],-6.-4.*u,6.)
+        rest('l',[.069+.006*drift,1.124+.019*u,.171],7.-3.*u,13.)
     elif name=='Mandodari':
-        rest('r',[-.047,1.132+.023*u,.164],7.+4.*u,-6.)
+        rest('r',[-.076,1.141+.023*u,.173],-8.+3.*u,-14.)
         rest('l',[.097+.006*drift,1.28+.046*u,.217],-28.-9.*u,11.+4.*u,-75.)
     elif name in ('Kaikeyi','Shurpanakha'):
         invite = name=='Shurpanakha'
-        rest('l',[.079+.012*drift,1.133+.014*drift,.17],-7.,9.)
+        depth = .207 if invite else .174
+        rest('l',[.078+.011*drift,1.139+.014*drift,depth],6.,14.)
         # The queen holds the floor with an open, angled hand. The visitor
         # instead tips the palm up, drawing the fingertips towards herself.
         point = [-.19-.089*u,1.197+(.161 if invite else .112)*u,.292+.098*u]

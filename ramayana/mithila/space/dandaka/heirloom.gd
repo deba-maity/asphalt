@@ -88,17 +88,32 @@ func offer(anchor:Vector3,line:int,f:float) -> void:
 	var present:=smoothstep(.076,.52,f) if line==0 else 1.
 	var accept:=.0 if line==0 else smoothstep(.028,.593,f)
 	var parting:=smoothstep(.636,.96,f) if line==1 else .0
-	var pivot:=anchor+Vector3(-.094+.299*parting,1.266-.187*parting,.176)
+	var pivot:=anchor+Vector3(-.041+.221*parting,1.248-.159*parting,.216)
 	var angle:=PI*.5-.242*present-.416*accept
 	gift.show()
-	gift.position=rack.origin.lerp(pivot,present)+Vector3.UP*sin(present*PI)*.162
+	# Open on Agastya holding the bow at his side. Keep both grips on
+	# the shaft while ownership passes from his right hand to Rama's left.
+	gift.position=pivot+Vector3(-.063,-.181,.109)*(1.-present)+Vector3.UP*sin(present*PI)*.045
 	gift.rotation=Vector3(.091*present,angle,-.19*accept)
 	var n:Vector3=gift.global_basis.y
+	var receive:=smoothstep(.539,.894,f) if line==0 else 1.
+	var to_prince:=Vector3(1.,.0,.267).slide(n).normalized()
+	var to_sage:=Vector3(-1.,.0,-.297).slide(n).normalized()
+	var giving:=Basis(n.cross(to_prince),n,to_prince)
+	var taking:=Basis(n.cross(to_sage),n,to_sage)
 	var handle:Vector3=gift.global_position
-	w.props.hands.touch(teacher,false,handle+n*.068,Vector3.RIGHT,n,
-		smoothstep(.0,.11,f)*(1.-accept) if line==0 else 1.-accept,.826)
-	w.props.hands.touch(prince,true,handle-n*.062,Vector3.LEFT,n,
-		smoothstep(.539,.894,f) if line==0 else 1.,.83)
+	if accept>.0:
+		handle=w.props.hands.handle(prince,true,handle-n*.062,taking)+n*.062
+		# Clear the receiver's knuckles before relaxing the elbow. A
+		# direct blend down to the rest pose crosses the lower grip.
+		var away:=smoothstep(.0,.476,accept)
+		var release:=handle+n*(.068+.031*away)-to_prince*.191*away
+		var weight:=1.-smoothstep(.348,1.,accept)
+		w.props.hands.handle(teacher,false,release,giving,weight,lerpf(.882,.149,away))
+	else:
+		handle=w.props.hands.handle(teacher,false,handle+n*.068,giving)-n*.068
+		w.props.hands.handle(prince,true,handle-n*.062,taking,receive)
+	gift.global_position=handle
 
 # The right thumb seeks the serving by feel. With the limbs already on
 # the ground the fingers close on air while the left hand opens.

@@ -110,8 +110,9 @@ func setup() -> void:
 		var gold:=StandardMaterial3D.new()
 		gold.albedo_color=Color("e6ac3a")
 		gold.metallic=.31
-		for part in bird.wings:part.material_override=gold
-		for i in 3:bolts.append(COIL.snake(stage))
+		if not bird.plumage.fitted:
+			for part in bird.wings:part.material_override=gold
+		for i in 3:bolts.append(COIL.snake(stage,false))
 	elif mode=="wheel" or mode=="mace":
 		for j in 3:bolts.append(flying_iron(mode=="wheel"))
 	else:
@@ -281,6 +282,7 @@ func approach_wave(dt:float) -> void:
 	ready=fraction>cast_at and fraction<window and not attempted
 	for i in 3:
 		var item:Node3D=incoming if i==target else bolts[i]
+		if mode=="wings":COIL.sway(item,elapsed+.39*i)
 		item.visible=i==target or mode in ["wings","storm","reins"]
 		var k:=maxf(.0,fraction-(.14 if i!=target else .0))
 		item.position=in_air(k,i)

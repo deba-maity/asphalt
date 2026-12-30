@@ -120,6 +120,10 @@ func wave(dt:float) -> void:
 	if radius>=24.87:new_wave()
 
 func clear_path(p:Vector3) -> Vector3:
+	if p.y<1.22:
+		p=pass_ally(p,actors.rama)
+		p=pass_ally(p,actors.lakshmana)
+		if state=="reach":p=pass_ally(p,team[number],1.039)
 	if airborne_time>.104 and airborne_time<HANG-.118:return p
 	for i in BREAKS.size():
 		var gap:Vector3=p-BREAKS[i]

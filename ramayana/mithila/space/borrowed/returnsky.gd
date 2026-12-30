@@ -461,7 +461,10 @@ func street_frame(dt:float) -> void:
 		for s:float in [-1.,1.]:
 			var grip:Vector3=bar.to_global(Vector3(-s*.198,.0,.0))
 			hands.touch(hero,s>.0,grip,bar.global_basis.x*s,Vector3.FORWARD,1.,.91)
-		eye=base+Vector3(.0,2.793,4.62)
+		# Frame the fight from inside the parapet, clear of the
+		# tower behind Hanuman and both swaying banners.
+		eye=base+Vector3(-.114,2.437,2.889)
+		focus=base+Vector3(.0,1.181,-.682)
 	else:
 		var u:=smoothstep(.0,1.333,t) if state=="divert" else 1. if state=="words" and after=="end" else .0
 		var dir:=1. if choice==2 else -1.
@@ -525,8 +528,9 @@ func ridge_frame(dt:float,voice:String) -> void:
 		else:
 			hero.play(age,dt,"talk" if voice=="Hanuman" else "idle",elder.eye_position())
 			var hand:Vector3=hero.to_global(Vector3(-.317,1.184,.497))
-			jewel.global_position=hand
-			hands.touch(hero,false,hand-Vector3.UP*.052,Vector3.UP,Vector3.FORWARD,1.,.351)
+			var reach:Vector3=hero.global_basis.z.normalized()
+			hands.touch(hero,false,hand-Vector3.UP*.063,Vector3.UP,reach,1.,.236)
+			jewel.offer(hero,false,null,false,.0,hero.rotation.y)
 			eye=PERCH+Vector3(2.83,2.196,-4.331)
 			focus=PERCH+Vector3(.0,1.28,-.13)
 			if voice=="Hanuman" and line==0:

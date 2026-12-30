@@ -190,6 +190,17 @@ func view(dt:float,height:=2.274) -> void:
 	var prior:=base.z-p.z-4.311
 	var eye_at:=Vector3(base.x+delta_x(prior)+.42*p.x,height,p.z+4.311)
 	var target:=Vector3(base.x+delta_x(prior+7.),p.y+.976,p.z-3.417)
+	if mode=="search_echo":
+		# Follow the party through the open arch at each fork. The rock
+		# pillar reaches the ceiling and blocks a central tracking shot.
+		for i in site.size():
+			var arch:Vector3=site[i][open_side(i)]
+			var beyond:=arch.z-p.z
+			var around:=smoothstep(-3.17,.46,beyond)*(1.-smoothstep(6.584,8.633,beyond))
+			var shoulder:=arch.x+signf(arch.x-base.x)*.852
+			eye_at.x=lerpf(eye_at.x,shoulder,around)
+			eye_at.y=lerpf(eye_at.y,base.y+2.176,around)
+			target.x=lerpf(target.x,p.x,around*.916)
 	lens(eye_at,target,56.,dt)
 
 func bounds() -> Rect2:return Rect2(base.x-6.,base.z-24.48,12.,25.27)
@@ -205,9 +216,19 @@ func in_line(dt:float,axis:Vector2) -> void:
 	follow(dt,4.49 if rally>.0 else 2.49,5)
 	var first=lead
 	for member in party:
-		var join:Vector3=first.position.lerp(member.position,.5)+Vector3.UP*1.13
-		first.hands.touch(first,true,join,Vector3.UP,Vector3.BACK,.624,.48)
-		member.hands.touch(member,false,join,Vector3.UP,Vector3.FORWARD,.676,.56)
+		# Use the line between the two working shoulders. The cavern
+		# bends, so a fixed north/south grip crosses a runner's chest.
+		var back=first.hands.slot(first,true)
+		var front=member.hands.slot(member,false)
+		var a0:Vector3=first.rig.to_global(first.rig.get_bone_global_pose(back.upper).origin)
+		var b0:Vector3=member.rig.to_global(member.rig.get_bone_global_pose(front.upper).origin)
+		var link:=b0-a0
+		var along:=link.normalized()
+		var join:=a0.lerp(b0,.5)-Vector3.UP*.219
+		var outside:Vector3=first.global_basis.x.normalized()
+		var far_side:Vector3=-member.global_basis.x.normalized()
+		back.target(join,Vector3.UP,along,1.,.58,outside-Vector3.UP*.57)
+		front.target(join,Vector3.UP,-along,1.,.54,far_side-Vector3.UP*.57)
 		first=member
 	if distance<.933 and not held_close:
 		stage_index+=1
@@ -301,7 +322,9 @@ func reflection(dt:float,axis:Vector2) -> void:
 			held=absf(axis.x)>.2
 	else:
 		forward(axis,dt,bounds(),3.32,true)
-		follow(dt,3.927)
+		# Leave room for the turn after a sideways step. A follower can
+		# be level with the next scout before the trail straightens.
+		follow(dt,3.927,9)
 		if distance<.96:
 			stage_index+=1
 			if stage_index>=3:enter("leader")

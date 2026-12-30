@@ -30,6 +30,10 @@ func setup() -> void:
 
 func bird(index:int) -> Dictionary:
 	var root:Node3D=w.props.bundle(stage,gates[index])
+	var marsh:=preload("res://mithila/space/company/smallbird.gd").new()
+	if marsh.fit(root,"MarshBird"):
+		marsh.model.position.y=-.183
+		return {"body":root,"wings":marsh.flight,"marsh":marsh}
 	var g:=G.new()
 	var white:=Color("e5e3cf")
 	var grey:=Color("7d8991")
@@ -74,8 +78,11 @@ func birds(dt:float) -> void:
 		var p:Vector3=gates[i]+Vector3(1.916*sin(TAU*t),1.231+forward_distance*2.614,5.93*forward_distance)
 		bird_here.body.position=p
 		bird_here.body.rotation.y=atan2(1.916*cos(TAU*t),2.965*cos(PI*t))
-		for j in 2:
-			bird_here.wings[j].rotation.z=(2.*j-1.)*.723*sin(clock*6.313+i*.721)
+		if bird_here.has("marsh"):
+			bird_here.marsh.sample(clock+.874*i,1.,clock*6.313+i*.721,Vector3.ZERO,.18)
+		else:
+			for j in 2:
+				bird_here.wings[j].rotation.z=(2.*j-1.)*.723*sin(clock*6.313+i*.721)
 		if i==wet:
 			for j in drops.size():
 				var fall:=fposmod(clock*1.379+.2137*j,1.)

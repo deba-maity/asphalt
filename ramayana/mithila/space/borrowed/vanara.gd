@@ -32,6 +32,11 @@ var appearance=preload("res://mithila/space/ensemble/forest.gd").new()
 var bind:=Transform3D.IDENTITY
 var regalia:MeshInstance3D
 var talk:=.0
+var guard_height:=.0
+var impact_lean:=.0
+var gesture:="idle"
+var interest:=Vector3.INF
+var final_pose
 var articulation:=preload("res://mithila/space/borrowed/vanara_speech.gd").new()
 
 static func spawn(parent:Node3D,id:String):
@@ -68,6 +73,7 @@ func _ready() -> void:
 	if attire.mount_kin(rig,identity):
 		regalia.hide()
 		appearance.bind(self,attire.resource)
+	preload("res://mithila/space/company/perform.gd").new().bind(self,true)
 
 func mount(g,joint:String) -> MeshInstance3D:
 	var bone:=BoneAttachment3D.new()
@@ -159,7 +165,38 @@ func adorn() -> void:
 func eye_position() -> Vector3:
 	return rig.to_global(rig.get_bone_global_pose(skull)*(bind*(Vector3(.0,1.732,.102) if appearance.portrait else Vector3(.0,1.752,.105))))
 
+# The sprint pushes one shoulder forward at a time. With a two-handed
+# load keep the collarbones level and carry the stride through the hips.
+# The hands are solved by the caller once the weight has settled.
+func bear(body,amount:float) -> void:
+	if amount<=.0:return
+	var base:=rig.get_bone_global_pose(rig.find_bone("spine_01"))
+	var axis:=rig.get_bone_global_pose(rig.find_bone("neck_01")).origin-base.origin
+	var turn:=Quaternion(axis.normalized(),Vector3(.0,1.,.082).normalized())
+	body.rotation("spine_01",Basis(turn)*base.basis,.935*amount)
+	var chest:=rig.find_bone("spine_03")
+	body.rotation("spine_03",rig.get_bone_global_rest(chest).basis,.76*amount)
+	for name:String in ["clavicle_l","clavicle_r"]:
+		var joint:=rig.find_bone(name)
+		if joint>=0:body.rotation(name,rig.get_bone_global_rest(joint).basis,.87*amount)
+
+# Keep the striking arm against the wound while addressing the family.
+# Release it as the hips descend so both elbows can support the fall.
+func brace_ribs(pressure:float,age:float) -> void:
+	if pressure<=.0001:return
+	figure_root.rotation.x=.095*pressure
+	var centre:=rig.get_bone_global_pose(rig.find_bone("spine_03")).origin
+	var reach:=rig.global_basis.orthonormalized()
+	var at:=rig.to_global(centre+Vector3(-.047,-.113,.205))
+	hands.slot(self,false).target(at,-reach.z,reach.x-reach.y*.226,pressure,.201,reach*Vector3(-.85,-.64,-.52))
+	var giving:=.5+.5*sin(age*2.24)
+	var offer:=rig.to_global(centre+Vector3(.327,-.247+.084*giving,.363+.061*giving))
+	hands.slot(self,true).target(offer,reach.y,reach.z+reach.x*.089,pressure,.24,reach*Vector3(.79,-.87,-.36))
+
 func play(age:float,dt:float,action:String="idle",look:Vector3=Vector3.INF,weight:float=1.) -> void:
+	if final_pose:final_pose.restore()
+	gesture=action
+	interest=look if action!="down" else Vector3.INF
 	appearance.restore()
 	articulation.update(dt)
 	hands.restore()
@@ -176,33 +213,50 @@ func play(age:float,dt:float,action:String="idle",look:Vector3=Vector3.INF,weigh
 	var front:=global_basis.z.normalized()
 	var side:=global_basis.x.normalized()
 	var motion:=.0
+	# The blow drives the guard back with the chest. Dropping both arm
+	# targets for the hit would throw the hands through the ribs and
+	# snap them back up on the first frame of recovery.
+	impact_lean=move_toward(impact_lean,f if action=="stagger" else .0,dt*(9.3 if action=="stagger" else 6.1))
+	guard_height=move_toward(guard_height,f if action in ["guard","stagger"] else .0,dt*7.4)
 	match action:
+		"wounded":
+			brace_ribs(f,age)
 		"down":
-			figure_root.rotation.x=1.496*f
-			figure_root.position.y=.219*f
-		"stagger":
-			figure_root.rotation.x=-.265*f
-			figure_root.rotation.z=.136*f
-			figure_root.position.y=.045*f
+			if not final_pose:
+				final_pose=preload("res://mithila/space/company/forest_fall.gd").new()
+				final_pose.bind(rig)
+			if identity=="vali":brace_ribs(1.-smoothstep(.0,.43,f),age)
 		"bow","crouch":
 			motion=(.237 if action=="bow" else .333)*f
 			figure_root.rotation.x=motion
 			figure_root.position.y=-.038*f
 			if action=="bow":
-				hands.carry(self,to_global(Vector3(.0,1.303,.526)),.069,f,.1)
-		"guard","strike","ready":
+				# Bow with the palms in front of the moving breastbone. A fixed
+				# world target puts both elbows inside the ribs at full tilt.
+				var centre:=rig.get_bone_global_pose(rig.find_bone("spine_03")).origin
+				var reach:=rig.global_basis.orthonormalized()
+				for s:float in [-1.,1.]:
+					var mark:=rig.to_global(centre+Vector3(.025*s,.035,.345))
+					var outward:=reach*Vector3(s*.824,-.782,-.43)
+					hands.slot(self,s>.0).target(mark,-s*reach.x,reach.y+reach.z*.319,f,.047,outward)
+		"guard","strike","ready","stagger":
 			var force:=f if action=="strike" else .0
+			figure_root.rotation.x=-.12*impact_lean
+			figure_root.rotation.z=.073*force+.059*impact_lean
 			for s:float in [-1.,1.]:
 				var is_lead:=s<.0
 				var push:=force if is_lead else .0
-				var protect:=.27*f if action=="guard" else .0
+				var protect:=.27*guard_height*(1.-push)
 				var at:=Vector3(s*(.289-.172*push-.411*protect),1.281+.214*push+protect,.338+.387*push+.079*protect)
+				at+=Vector3(s*.062,.042,-.132)*impact_lean
 				hands.touch(self,not is_lead,to_global(at),side*s,rise*.74+front*.664,1.,.991)
-			figure_root.rotation.z=.073*force
 		"talk":
-			var p:=to_global(Vector3(-.396+.124*sin(2.121*age),1.154+.092*cos(age*3.11),.427))
-			hands.touch(self,false,p,side,front+.36*rise,talk,.179)
+			var cast=get_node_or_null("CampaignCast")
+			if not cast or not cast.motion or identity not in ["angada","hanuman","jambavan","sugriva","vali"]:
+				var p:=to_global(Vector3(-.396+.124*sin(2.121*age),1.154+.092*cos(age*3.11),.427))
+				hands.touch(self,false,p,side,front+.36*rise,talk,.179)
 	if identity=="jambavan":rig.set_bone_pose_scale(rig.find_bone("Tail00"),Vector3.ONE*.001)
 	var watches:=look.is_finite() and action!="down"
 	attention.look_at_point(look if watches else eye_position()+front,1. if watches else .0,dt)
 	appearance.update(dt,action)
+	if final_pose and action=="down":final_pose.settle(f)

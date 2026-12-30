@@ -13,6 +13,9 @@ const ANSWERS:={
 	"promise":"A man who keeps a promise to the dead might keep one to an exile.",
 	"search":"I remember what it was to have a brother who cared for me."}
 var grip:=HANDS.new()
+var craft:=OBJECTS.new()
+var released:=false
+var release_height:=.0
 var bow:Node3D
 var place:=Vector3.ZERO
 var witness:=""
@@ -26,7 +29,8 @@ func begin(p) -> void:
 	witness=p.w.chosen.get("pampa_witness","bow")
 	if not WORDS.has(witness):witness="bow"
 	bow=p.w.props.bundle(p.stage,Vector3.ZERO)
-	OBJECTS.new().bent_bow(bow)
+	craft.travel_bow(bow,p.w.props.armoury)
+	bow.hide()
 	p.options=["Lay the bow down","Let Hanuman speak"]
 	if p.w.chosen.get("pampa_answer","help")=="friendship":p.selected=1
 
@@ -57,7 +61,10 @@ func select(p) -> void:
 		p.destination=Vector3.INF
 		p.mark=Vector3.INF
 		p.say("Sugriva",ANSWERS[witness] if open else "My brother’s men never put down their bows. I will come.",4.314)
-	elif point>.69:p.enter("circle")
+	elif can_move():p.enter("circle")
+
+func can_move() -> bool:
+	return point>(.69 if open else 1.31)
 
 func hand(p,dt:float,axis:Vector2) -> void:
 	grip.restore()
@@ -67,20 +74,31 @@ func hand(p,dt:float,axis:Vector2) -> void:
 		p.navigate(axis,dt,Rect2(p.base.x+1.06,p.base.z-1.19,2.17,3.52),2.415)
 		if p.distance<=.398:p.destination=Vector3.INF
 		if not p.playing:p.face("rama",p.friend.eye_position(),dt)
+	elif lowered and not open and point<1.18:
+		p.face("rama",hero.to_global(Vector3(.0,.171,1.191)),dt)
 	else:p.face("rama",p.friend.eye_position(),dt,"idle",1.,"look")
 	if lowered:point+=dt
 	var nod:=smoothstep(.0,.651,point)
-	var hold:Vector3=hero.to_global(Vector3(-.294,.961,.234))
+	bow.show()
 	if lowered and not open:
-		knee=sin(PI*clampf(point/1.283,.0,1.))
-		p.w.props.family.body(hero).lower(knee,.424,false,false)
-		hold=hold.lerp(place+Vector3(.381,.071,.172),nod)
-		var weight:=1.-smoothstep(.51,.73,point)
-		grip.touch(hero,false,hold,Vector3.UP,Vector3.FORWARD,weight,.542)
-	else:grip.touch(hero,false,hold,Vector3.RIGHT,Vector3.UP,.91,.358)
-	bow.position=hold
-	bow.rotation=Vector3(.0,hero.rotation.y,.12)
-	if lowered and not open:bow.rotation.x=nod*.121
+		knee=smoothstep(.0,.613,point)*(1.-smoothstep(.781,1.305,point))
+		var body=p.w.props.family.body(hero)
+		body.lower(knee,1.097,false,false,.102)
+		body.bend("spine_01",.148*knee)
+		body.bend("neck_01",-.112*knee)
+		if not released:
+			craft.carry_bow(bow,grip,hero,nod)
+			if point>=.654:
+				released=true
+				release_height=bow.position.y
+		else:
+			# Let go at the bottom of the kneel. As Rama rises, the
+			# bow settles at his side and stays where he left it.
+			var fall:=point-.654
+			bow.position.y=maxf(.027,release_height-4.905*fall*fall)
+			var hand:=bow.global_position+Vector3.UP*smoothstep(.0,.268,fall)*.245
+			grip.handle(hero,false,hand,Basis(bow.global_basis.x,bow.global_basis.z,-bow.global_basis.y),1.-smoothstep(.0,.307,fall))
+	else:craft.carry_bow(bow,grip,hero)
 	if lowered and open:
 		grip.touch(hero,true,hero.to_global(Vector3(.32,1.18,.531)),Vector3.UP,Vector3.FORWARD,nod,.285)
 	for id in ["sugriva","lakshmana","hanuman"]:
@@ -89,12 +107,16 @@ func hand(p,dt:float,axis:Vector2) -> void:
 	if open and chosen and not lowered and p.caption_time>1.76 and not p.playing:
 		var aim:Vector3=p.eye("hanuman")
 		p.lens(aim+Vector3(1.99,.36,2.073),aim-Vector3.UP*.154,38.,dt)
-	else:p.lens(p.base+Vector3(.78,2.741,5.139),p.base+Vector3(.361,1.022,.129),49.,dt)
+	else:
+		var aim:Vector3=p.base+Vector3(.361,1.022,.129)
+		var move:=smoothstep(.0,.417,point) if lowered and not open else .0
+		var eye:Vector3=p.base+Vector3(.78,2.741,5.139)
+		p.lens(eye.lerp(hero.position+Vector3(-2.67,1.183,2.15),move),aim.lerp(hero.position+Vector3.UP*.766,move),49.,dt)
 	if point>4.323:p.enter("circle")
 
 func prompt(p) -> String:
 	if not chosen:return "Choose"
-	if lowered:return "Continue" if point>.69 else ""
+	if lowered:return "Continue" if can_move() else ""
 	if p.distance>.398:return "Step closer" if open else "Set aside"
 	return "Offer hand" if open else "Lay it down"
 
@@ -106,4 +128,6 @@ func advice() -> String:
 func release(p) -> void:
 	grip.restore()
 	p.w.props.family.restore()
-	if open:bow.hide()
+	if open:
+		bow.hide()
+		craft.return_bow()

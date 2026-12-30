@@ -25,6 +25,7 @@ var launch:=Vector3.ZERO
 var landed:=false
 const BANK:=Vector3(-17.89,.035,-32.26)
 const PARTS:=["cow_body","cow_head","cow_tail","cow_front","cow_rear","cow_foot"]
+const Pasture=preload("res://mithila/space/company/pasture.gd")
 
 class Cow:
 	var at:=Vector2.ZERO
@@ -44,6 +45,7 @@ class Cow:
 	var legs:Array=[]
 	var feet:Array=[]
 	var weight:=.0
+	var animal
 
 	func build(p,place:Vector2,angle:float,tone:Vector3,scale:float,index:int) -> void:
 		home=place
@@ -71,6 +73,12 @@ class Cow:
 			feet.append(hoof)
 		adult=scale>.86
 		if not adult:head.scale=Vector3.ONE*1.075
+		animal=Pasture.new()
+		if not animal.fit(self,shade):animal=null
+		for part in [body,head,tail]+legs+feet:part.set_meta("herd_base",base)
+
+	func nearby() -> bool:
+		return animal!=null and animal.model.visible
 
 	func pose(time:float,dt:float,travel:bool,visitor:Vector2) -> void:
 		var active:=motion.length()
@@ -106,6 +114,7 @@ class Cow:
 			legs[k].rotation.x=angle-.56*flex
 			feet[k].rotation.x=flex
 			legs[k].position.y=.921-.049*action*forward*forward-.038*lift*action
+		if animal:animal.follow(self,t,action,base.get_viewport().get_camera_3d())
 
 func at_distance(d:float) -> Vector2:
 	if d<.0:return lane.sample_baked(.0)+(lane.sample_baked(1.)-lane.sample_baked(.0)).normalized()*d
@@ -170,20 +179,25 @@ func setup_batches() -> void:
 	ground_shadow=batch("Hoofprints",ellipse,shade,herd.size()+distant.size())
 
 func display() -> void:
+	for beast:Cow in herd+distant:beast.base.set_meta("close_up",beast.nearby())
 	for label in PARTS:
 		var members:Array=body_list[label]
 		var group:MultiMesh=batches[label]
-		for i in members.size():group.set_instance_transform(i,members[i].global_transform)
+		for i in members.size():
+			var replaced:bool=members[i].get_meta("herd_base").get_meta("close_up")
+			group.set_instance_transform(i,Pasture.HIDDEN if replaced else members[i].global_transform)
 	if batches.has("Bells"):
 		var bells:MultiMesh=batches["Bells"]
 		var cattle:Array=body_list["cow_body"]
 		var calves:MultiMesh=batches["SmallBells"]
 		var young:=0
 		for i in cattle.size():
+			var replaced:bool=cattle[i].get_meta("herd_base").get_meta("close_up")
+			var at:Transform3D=Pasture.HIDDEN if replaced else cattle[i].global_transform
 			if i==3 or i==5:
-				calves.set_instance_transform(young,cattle[i].global_transform)
+				calves.set_instance_transform(young,at)
 				young+=1
-			else:bells.set_instance_transform(i-young,cattle[i].global_transform)
+			else:bells.set_instance_transform(i-young,at)
 	var j:=0
 	for beast:Cow in herd+distant:
 		var t:=beast.base.transform

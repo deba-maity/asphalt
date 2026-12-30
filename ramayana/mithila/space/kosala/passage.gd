@@ -268,8 +268,8 @@ func place(dt:float,snap:bool) -> void:
 		var clip:String=who.rest_clip
 		if id=="sumantra":clip="promise/GatherHands"
 		elif id=="dipika":clip="promise/GatherHands"
-		elif progress>1.3:clip="promise/Balance"
 		who.acting(clip,dt,elapsed+.48*float(seats[id].z),w.clock,{},.0,"resolve",who.position+ahead*4.+Vector3.UP*1.24,true)
+		if id!="sumantra" and not wet:w.props.coach.brace(w,who,seats[id],1.)
 		w.view.shadow_planes[id].hide()
 	if mode=="boat":
 		for id:String in ["sumantra","guha"]:

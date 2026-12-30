@@ -156,14 +156,14 @@ func companies(dt:float) -> void:
 		var leader=squad[i]
 		var old:Vector3=leader.position
 		var underway:bool=saved and old.distance_to(world(target))>.169
-		if underway:leader.position=old.move_toward(world(target),dt*4.63)
+		yield_space(leader,world(target) if saved else world(trail[i].at),dt*4.63)
 		var face:Vector3=world(feet)-leader.position if not saved else Vector3.BACK
 		leader.rotation.y=lerp_angle(leader.rotation.y,atan2(face.x,face.z),1.-exp(-8.*dt))
 		leader.play(elapsed,dt,"run" if underway else "crouch" if i==side and not saved else "idle",world(feet,1.17),.833)
 		for j in 2:
 			var ally=retinue[i*2+j]
 			var to:Vector3=leader.position+Vector3(-1.137 if j==0 else 1.137,.0,-.821 if saved else .73)
-			ally.position=ally.position.move_toward(to,dt*4.96)
+			yield_space(ally,to,dt*4.96)
 			ally.rotation.y=.0 if mode=="rear" or saved else PI
 			ally.play(elapsed+j*.419,dt,"run" if underway else "crouch" if not saved else "idle",world(feet,1.23),.671)
 	if convoy and section>=3:
@@ -198,7 +198,7 @@ func cross(dt:float) -> void:
 		var friendly=squad[i]
 		var to:Vector3=world(feet+Vector2(-2.061 if i else 2.061,1.932))
 		var dist:float=friendly.position.distance_to(to)
-		friendly.position=friendly.position.move_toward(to,dt*4.121)
+		yield_space(friendly,to,dt*4.121)
 		friendly.rotation.y=PI
 		friendly.play(elapsed+i*.413,dt,"run" if dist>.429 else "guard",world(BANKS[section],1.2),.78)
 	if near and carry and not charging and hold_time<=.0:interact(picked)

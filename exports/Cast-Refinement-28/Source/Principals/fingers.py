@@ -8,6 +8,60 @@ def area(data, faces):
     return np.cross(b-a,c-a)
 
 
+def grip_pose(m,thumb,curl,sides='rl'):
+    """Skin matrices of a hand pose, sampled before the clip sets frame zero."""
+    from action import Skeleton, euler, rotate, xyz
+    rig = Skeleton(m)
+    for side in sides:
+        sign = 1. if side=='r' else -1.
+        for finger in ('thumb','index','middle','ring','pinky'):
+            bends = thumb if finger=='thumb' else curl
+            if isinstance(bends,dict):
+                bends = bends[finger]
+            for i,(a,b,c) in enumerate(bends,1):
+                rig.turn(f'{finger}_0{i}_{side}',euler(a,b*sign,c*sign))
+    sk = m.j['skins'][0]
+    frames = []
+    for j in sk['joints']:
+        p,q = rig.global_pose(rig.names[j])
+        frames.append(np.column_stack([*[rotate(q,u) for u in xyz],p]))
+    bind = m.arr(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+    return np.asarray(frames)@bind
+
+
+def sita_gestures(m,forest):
+    """Finger fan at rest, a lightly cupped palm and the clenched hand in flight."""
+    idle = {'index':[(10,0,-2),(16,0,0),(10,0,0)],
+            'middle':[(13,0,-1),(20,0,0),(11,0,0)],
+            'ring':[(16,0,1),(24,0,0),(13,0,0)],
+            'pinky':[(18,1,4),(28,0,0),(15,0,0)]}
+    gestures = [
+        grip_pose(m,[(1,0,0),(2,0,0),(1,0,0)],idle,'l'),
+        grip_pose(m,[(2,0,-1),(5,0,0),(16,2,0)],[(26,-1,0),(25,-1,0),(25,-1,0)],'r')]
+    if forest:
+        gestures.append(grip_pose(m,[(3,0,0),(6,0,0),(16,2,0)],
+                                  [(35,0,0),(55,0,0),(34,0,0)],'r'))
+    return gestures
+
+
+def campaign_hands(m,grasp=False):
+    """Keep the thumb web open in speech and when catching an arm."""
+    poses = []
+    for thumb,curve in [
+        (((1,-6,21),(0,-3,10),(0,-2,7)),(4,6,3)),
+        (((1,-6,21),(0,-3,10),(0,-2,7)),(10,15,9)),
+        (((2,-6,20),(3,-3,10),(9,0,7)),(10,15,9)),
+        (((2,-6,20),(2,-3,10),(6,-1,7)),(15,24,13)),
+    ]:
+        a,b,c = curve
+        poses.append(grip_pose(m,thumb,[(a,-1,-4),(b,0,0),(c,0,0)]))
+    if grasp:
+        for scale in (.34,.89):
+            curve = [(angle*scale,0,0) for angle in (42.,66.,41.)]
+            poses.append(grip_pose(m,[(0,0,0)]*3,curve))
+    return poses
+
+
 def release(m, times, fitted=False):
     """Solve against several poses without changing the skeleton or joint budget."""
     from deformation import pose
@@ -31,8 +85,12 @@ def release(m, times, fitted=False):
     scale = np.linalg.norm(ref,axis=1).clip(1.e-10)
     samples = []
     active = np.zeros(len(scale),dtype=bool)
-    for time in times:
-        rig = pose(m,time)[joints]
+    poses = [pose(m,time) for time in times]
+    # A gesture used in the campaign may bend a digit further than this clip.
+    # Test both together so the correction holds in the resting pose too.
+    poses.extend(getattr(m,'grip_samples',()))
+    for transform in poses:
+        rig = transform[joints]
         axes = (rig[:,:,:,:3]*weight[:,:,None,None]).sum(1)
         up = norm((axes[faces].mean(1)@norm(ref)[:,:,None])[:,:,0])
         points = (rig[:,:,:,:3]@p[:,None,:,None])[:,:,:,0]+rig[:,:,:,3]

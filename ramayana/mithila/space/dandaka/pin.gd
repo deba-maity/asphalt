@@ -254,7 +254,11 @@ func overlay(g,a) -> void:
 		return
 	for j in 2:
 		if j!=step and step!=2 and hold[j]<1.:continue
-		var point:Vector2=g.projected(marks[j])
+		var wrist:Vector2=g.projected(marks[j])
+		var point:=wrist+Vector2(52. if j==0 else -52.,54.)
+		var towards:=point.direction_to(wrist)
+		g.draw_line(point+towards*39.,wrist-towards*12.,g.INK,3.,true)
+		g.draw_line(point+towards*39.,wrist-towards*12.,g.GOLD,1.2,true)
 		var amount:float=pull if j==step or step==2 else hold[j]
 		var ink:Color=g.MINT if amount>.926 else g.GOLD
 		g.draw_arc(point,31.,.0,TAU,39,g.INK,7.,true)

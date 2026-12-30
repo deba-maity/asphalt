@@ -3,6 +3,7 @@ import numpy as np
 from dataclasses import replace
 from action import R_GRIP, euler, mul, rotate, norm, rotation, grip, ease, quat
 from Principals.proportions import Figure, rebind_arms, sculpt, triceps, ramp
+from Principals.field_arm import ease_joint
 
 # Ground point X/Z, height of the hand above the shoe, pitch, lean,
 # change in pitch as the weight shifts, and rotation about the staff.
@@ -28,7 +29,7 @@ WRAPS={
     'Visitor':(1,0,.817,.069,'d3a353',(.125,.183,.224)),
     'Ascetic':(1,0,.619,.066,'c79759',(.164,)),
     'HanumanAscetic':(-1,0,.635,.077,'dfac62',(.141,.206)),
-    'Parashurama':(1,0,.753,.092,'db873f',(.103,.169,.226)),
+    'Parashurama':(1,0,.753,.079,'db873f',(.103,.169,.226)),
     'WeddingPriest':(-1,0,.643,.083,'d9a246',(.128,.192)),
     'WaterPriest':(1,0,.696,.067,'a26735',(.189,)),
     'Valmiki':(-1,1,.821,.074,'cd8a39',(.157,.234)),
@@ -77,6 +78,68 @@ def upper_arm(p):
     return np.column_stack((x*0.,.137*(y-1.446)*mid,.144*(z+.011)*mid))
 
 
+def sage_arm(m,name):
+    """Carry the thinner biceps of the elders into a rounded elbow."""
+    from Principals.proportions import chest_and_elbow
+    part = m.j['meshes'][0]['primitives'][0]
+    skin = m.j['skins'][0]
+    bind = np.linalg.inv(m.arr(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1))
+    elbow = bind[skin['joints'].index(m.nameid('lowerarm_l')),0,3]
+    young = name=='Parashurama'
+
+    def taper(p):
+        x,y,z = p.T
+        u = abs(x)
+        active = ramp(y,1.299,1.361)*ramp(u,.13,.204)
+        arm = np.exp(-((u-elbow+.149)/.062)**2)
+        muscle = np.exp(-((u-elbow+.089)/.042)**2)
+        head = np.exp(-((u-elbow+.262)/.073)**2)
+        joint = np.exp(-((u-elbow+.008)/.047)**2)
+        radius = np.exp(-((u-elbow-.076)/.056)**2)
+        growth = (.087 if young else .095)*joint+.049*radius-.031*arm-.046*muscle
+        growth += (.040 if young else .019)*head
+        fall = .0042*head-.0016*arm+.0022*joint
+        return np.stack([0*x,(y-1.443)*growth+fall,(z+.011)*growth+.0051*head],axis=1)*active[:,None]
+
+    def blend(p):
+        x,y,z = p.T
+        arm = ramp(abs(x),.114,.186)*(1.-ramp(abs(x),elbow-.069,elbow-.006))
+        return arm*ramp(y,1.271,1.364)*(1.-ramp(y,1.498,1.552))*.38
+
+    def join(p):
+        x,y,z = p.T
+        u = abs(x)
+        influence = ramp(y,1.254,1.363)*ramp(u,.139,.223)
+        head = np.exp(-((u-elbow+.249)/.065)**2)
+        upper = np.exp(-((u-elbow+.144)/.061)**2)
+        low = np.exp(-((u-elbow+.052)/.045)**2)
+        joint = np.exp(-((u-elbow+.012)/.041)**2)
+        pressure = .072*low-.005*upper+.068*head
+        rise = .0078*upper-.0047*head-.0024*low
+        drift = .0037*upper-.0038*joint
+        # Leave space for the inner elbow as the free hand closes.
+        inner = np.exp(-((u-elbow+.033)/.064)**2)*ramp(y,1.356,1.411)*ramp(z,.003,.054)
+        drift -= (.009 if young else .0045)*inner
+        return np.stack([x*0.,(y-1.44)*pressure+rise,(z+.011)*pressure+drift],axis=1)*influence[:,None]
+
+    def fair(p):
+        x,y,z = p.T
+        back = 1.-ramp(z,-.045,.019)
+        span = 1.-ramp(abs(abs(x)-elbow),.029,.075)
+        return span*ramp(y,1.30,1.356)*back*.57
+
+    def softer(p):
+        x,y,z = p.T
+        span = np.exp(-((abs(x)-elbow+.014)/.036)**2)
+        return np.column_stack([0*x,0*y,.005*span*ramp(y,1.30,1.36)*(1.-ramp(z,-.079,-.016))])
+
+    sculpt(m,part,taper)
+    chest_and_elbow(m,part,surface=blend)
+    sculpt(m,part,join)
+    chest_and_elbow(m,part,surface=fair)
+    sculpt(m,part,softer)
+
+
 def grasp(m):
     m.sword=True
     m.handle_radius=.0187
@@ -96,11 +159,39 @@ def prepare(m,r):
     extra=.032 if name in ('Parashurama','Ascetic','HanumanAscetic') else .018
     if name=='Parashurama':extra+=.014
     shoulder=max(.012,extra-.32*offset)
+    if name in ('Vishvamitra','Vasishtha'):shoulder+=.022
     height=.003 if name not in ('Sharabhanga','Visitor') else .006
     widen=.091-.5*waist if radius>.88 else .074-.59*waist
     if name in ('HanumanAscetic','Parashurama'):widen+=.028
     power=np.clip(.031+.48*(.83-radius),-.061,.112)
     body(m,Figure(shoulder,height,.028,widen,widen*.57,widen*.65,power))
+    teachers = ('Vishvamitra','Vasishtha','Parashurama')
+    elders = ('Agastya','Bharadvaja','Valmiki')
+    if name in teachers+elders:
+        from Principals.fingers import campaign_hands,grip_pose
+        from Principals.field_arm import ELDER,ribs
+        # The free hand can close further in speech than in the staff
+        # or rice poses. Keep both sides of the thumb web open.
+        thumb = [(-16,4,-27),(33,1.5,5),(27,7,29)]
+        curls = [[(24,1,2),(27,0,0),(24,0,0)],[(39,0,0),(62,0,0),(38,0,0)]]
+        sage_arm(m,name)
+        skin=m.j['meshes'][0]['primitives'][0]
+        if name in teachers:
+            from court_fit import blend_collar
+            ease_joint(m,skin)
+            blend_collar(m,name)
+            if name=='Vasishtha':
+                ribs(m,skin)
+            m.grip_samples = []
+        else:
+            # Allow the lamp bearer's upper arm to cross the chest
+            # without pinching the underside of the shoulder.
+            profile = (*ELDER[:-1],.022) if name=='Bharadvaja' else ELDER
+            ease_joint(m,skin,profile)
+            ribs(m,skin)
+            m.grip_samples=campaign_hands(m)
+            curls.append([(40,-1,-2),(25,0,0),(34,0,0)])
+        m.grip_samples.extend(grip_pose(m,thumb,curl,'l') for curl in curls)
     if name in STAFF:
         grasp(m)
         m.walking_stick=STAFF[name]
@@ -133,6 +224,9 @@ def bracelets(m,r):
                     g.wire(brass if k==1 else seed,[path(t,x+offset,.0025) for t in angles],.0016,7)
                 d=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(line,axis=0),axis=1))]
                 n=int(d[-1]/.012)
+                # Re-space the same two strings of prayer seeds.
+                if upper and r['name']=='Vishvamitra':n=31
+                if upper and r['name']=='Parashurama':n=38+k
                 for i,t in enumerate(np.interp(np.linspace(0.,d[-1],n,endpoint=False),d,angles)):
                     pos=path(t,x,.0043)
                     g.oval(brass if not (i+k)%6 else seed,pos,[.0057,.0061,.0061],9,6)

@@ -74,7 +74,7 @@ func setup(session) -> void:
 			h.mover="ascetic"
 			at=FERRY[0]
 			stops.assign(FERRY.slice(1))
-			h.actor("ferryman",Vector3(-31.68,.0,36.716),-1.367)
+			h.actor("ferryman",FERRY[1]+Vector3(-1.128,.0,.876),1.982)
 			h.actor("guha",RIVER+Vector3(-1.082,.0,-.614),1.157)
 			w.props.part("riverboat",h.stage,Vector3(-23.,-.133,27.124),PI*.5,false)
 			w.props.part("reed_mat",h.stage,RIVER+Vector3(.814,.014,-1.451),.0,false)
@@ -90,7 +90,7 @@ func setup(session) -> void:
 			h.mover="ascetic"
 			at=LANE[0]
 			stops.assign(LANE.slice(1))
-			h.actor("potter",LANE[1]+Vector3(-1.275,.0,-.723),1.33)
+			h.actor("potter",LANE[1]+Vector3(-2.153,.0,-.374),1.33)
 			h.actor("sumantra",LANE[2]+Vector3(1.242,.0,-.61),-1.73)
 			h.actor("bharata",Vector3(-1.164,.0,12.327),1.641)
 			h.actor("shatrughna",Vector3(1.307,.0,12.148),-1.341)
@@ -104,7 +104,7 @@ func setup(session) -> void:
 			h.actor("shatrughna",sent+Vector3(1.12,.0,-.733),-.843)
 			h.actor("sumantra",LANE[1]+Vector3(-1.196,.0,-.787),1.11)
 			w.props.part("kovidara",h.stage,sent+Vector3(-1.941,.0,-.171),.82)
-			w.props.part("chhatra",h.stage,LANE[1]+Vector3(1.368,.731,-.542),.221)
+			w.props.part("chhatra",h.stage,LANE[1]+Vector3(3.497,.731,-.967),.221)
 			end_text="signal"
 		"bring":
 			h.mover="bharata"
@@ -342,20 +342,29 @@ func update(dt:float,axis:Vector2) -> void:
 	h.distance+=at.distance_to(start)
 	var pace:Vector3=(at-start)/maxf(dt,.001)
 	h.step(h.mover,at,pace,dt)
-	if at.distance_to(crumbs[-1])>.128:
-		crumbs.append(at)
+	# A fixed distance on the path keeps the procession together at both
+	# high and low framerates, especially at the first turn into the grove.
+	while at.distance_to(crumbs[-1])>.151:
+		crumbs.append(crumbs[-1].move_toward(at,.15))
 		if crumbs.size()>86:crumbs.pop_front()
 	for j in party.size():
 		var id:String=party[j]
 		var person=h.cast[id]
 		var from:Vector3=person.global_position
 		var dest:=from
-		var wait:=7+7*j
+		var wait:=8+8*j
 		if crumbs.size()>wait:
 			dest=crumbs[-1-wait]
 			var offset:Vector3=Vector3.RIGHT*(1.064 if j==0 else -.749 if j==1 else .637)
 			if key in ["lamp","palace"] and w.paths.clear_floor(flat(dest+offset)):dest+=offset
 		var to:=from.move_toward(dest,dt*(speed+.293))
+		for i in j+1:
+			var ahead:Vector3=at if i==0 else h.cast[party[i-1]].global_position
+			var delta:Vector3=to-ahead
+			delta.y=.0
+			if delta.length()>=.849:continue
+			var edge:=ahead+delta.normalized()*.849
+			if w.paths.clear_floor(flat(edge)):to=edge
 		h.step(id,to,(to-from)/maxf(.001,dt),dt)
 	near=at.distance_to(destination)<.892
 	if near and assist:
@@ -376,6 +385,9 @@ func render(dt:float) -> void:
 		else:held.hide()
 	if h.state=="talk":
 		if key=="bring":h.frame(dt,FIELD+Vector3(-6.117,3.885,-4.534),FIELD+Vector3(.0,2.111,3.141),48.)
+		elif key=="signal" and h.speaker()=="sumantra":
+			var focus:Vector3=h.cast.sumantra.eye_position()-Vector3.UP*.116
+			h.frame(dt,focus+Vector3(1.599,.064,-.668),focus,37.)
 		else:h.face(dt,-1. if h.line%2 else 1.,2.16)
 		return
 	if h.state=="pluck":
@@ -390,6 +402,7 @@ func render(dt:float) -> void:
 	var sign_z:float=-1. if key=="bring" else 1.
 	var ahead:=Vector3(.0,.0,-sign_z)
 	var offset:=Vector3(.38*sign_z,3.108,4.768*sign_z)
+	if key=="bring":offset.x-=3.421*(1.-smoothstep(13.,18.,at.z))
 	var focus:=at+Vector3(.0,.743,.0)+ahead*1.247
 	var eye:=at+offset
 	# Keep the viewing ray on the same street when turning past a wall.

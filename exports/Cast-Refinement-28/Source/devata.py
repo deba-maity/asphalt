@@ -96,6 +96,15 @@ def pinions(M,F,r,m):
     for k in range(11):
      off=.13+.067*k
      g.wire(old if j<2 else light,[pen(off+.105,-.93),pen(off,.0),pen(off+.091,.977)],.00077,5)
+  # Sweep the lower coverts behind the elbow throughout the welcome.
+  # Keep the root fixed and shear the quills and gold trim together.
+  # Normals follow the inverse transpose of the same shear.
+  for pieces in g.geometry.values():
+   for pos,normal,_ in pieces:
+    pos[:,2]+=.18*pos[:,1]-.39*side*pos[:,0]
+    normal[:,0]+=.39*side*normal[:,2]
+    normal[:,1]-=.18*normal[:,2]
+    normal/=np.maximum(1.e-9,np.linalg.norm(normal,axis=1,keepdims=True))
   g.finish(wing,'Layers of gold')
   g=Metalwork(M)
 def held(M,r):

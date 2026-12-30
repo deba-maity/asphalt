@@ -44,6 +44,12 @@ func form(journey,stage:Node3D,files:int,depth:int,uniform:="SpearGuard") -> voi
 		dye.set_shader_parameter("copper",SCALE[j])
 		batch(COATS[j],floori((total+2-j)/3.),shapes.Captain if total<20 else shapes.Rank,dye)
 	if total<=36:mantle.set_up(self,uniform)
+	var labels:PackedStringArray=mantle.labels
+	if labels.is_empty():
+		labels.resize(total)
+		labels.fill(uniform)
+	infantry=Infantry.new()
+	infantry.bind(root,labels,w.view.quality,uniform in ["captains","last_sons"])
 	var iron:=ShaderMaterial.new()
 	iron.shader=BRONZE
 	batch("guard_thigh",total*2,shapes.Thigh,iron)
@@ -67,7 +73,7 @@ func form(journey,stage:Node3D,files:int,depth:int,uniform:="SpearGuard") -> voi
 
 func marcher(j:int,base:Transform3D,pace:float) -> Transform3D:
 	var top:=super.marcher(j,base,pace)
-	if not mantle.coats.is_empty():mantle.place(j,top)
+	if not mantle.coats.is_empty():mantle.place(j,Infantry.HIDDEN if infantry.troops.has(j) else top)
 	return top
 
 # The four captains under a standard stay with their own banner. Only
@@ -105,13 +111,14 @@ func order(kind:String,step:int,attack:float,aim:float,dt:float) -> Vector3:
 	var pressure:=false
 	for j in total:
 		if total>20:break
-		var body:Transform3D=batches[COATS[j%3]].get_instance_transform(floori(j/3.))
+		var body:Transform3D=infantry.torsos[j]
 		var spear:Transform3D=body*turn(GRIP,.1,.0,-.066)
 		var rank:=floori(j/float(width))
 		var raise:=smoothstep(.057,.49,attack)
 		var launch:=smoothstep(.39+.047*rank,.987,attack)
 		var retired:=kind=="captains" and slot(division(j))<step or kind=="fourteen" and step>0
 		var fire:=kind=="fourteen" or slot(division(j))==step
+		spear=infantry.launch_point(j,spear,raise if fire else .0)
 		if retired:
 			spear.origin=Vector3(stations[j].x*.68,.075,3.87+2.63*cos(j*5.141))
 			spear.basis=Basis.from_euler(Vector3(PI*.5,j*1.483,.0))
@@ -131,6 +138,7 @@ func order(kind:String,step:int,attack:float,aim:float,dt:float) -> Vector3:
 	return root.position+stations[selected]+Vector3.UP*1.43
 
 func advance(dt:float,pace:float) -> void:
+	infantry.begin(w.view.camera)
 	time+=dt
 	distance+=dt*pace
 	root.position.z=distance
@@ -138,16 +146,19 @@ func advance(dt:float,pace:float) -> void:
 		var pos:=stations[j]
 		var rank:=floori(j/float(width))
 		var retreat:=smoothstep(rank*.09,rank*.09+.33,fallen)
+		if group=="orchard":
+			var file:=j%width
+			retreat=1. if file<index else smoothstep(rank*.14,rank*.14+.52,pose) if file==index else .0
 		if group=="captains" and slot(division(j))<index:retreat=1.
 		if group=="fourteen" and index>0:
 			pos.z+=smoothstep(.0,.94,pose)*4.28
 			pace=1.
 		if group=="captains" and slot(division(j))==index:pos.z+=1.67*pose
 		var base:=turn(pos+Vector3(0,retreat*.11,.0),-retreat*1.466,.041*sin(time+j),.0)
-		marcher(j,base,clampf(pace,0.,1.))
+		var body:=marcher(j,base,clampf(pace,0.,1.))
 		if total>=20 or fallen>.0:
-			var body:Transform3D=batches[COATS[j%3]].get_instance_transform(floori(j/3.))
-			throws.set_instance_transform(j,body*turn(GRIP,.31+.14*sin(.78*time+j),.0,-.093))
+			var spear:=body*turn(GRIP,.31+.14*sin(.78*time+j),.0,-.093)
+			throws.set_instance_transform(j,Infantry.HIDDEN if infantry.armed(j) else spear)
 	for i in flags.size():
 		var lead:int=([0,4,2] if width==6 else [11,2,7] if group=="gandharva" else [2,7,11] if group=="flank" else [2,11,7])[i]
 		var pos:=stations[lead]+Vector3(-.424,.0,.131)

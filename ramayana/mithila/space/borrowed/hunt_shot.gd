@@ -42,6 +42,7 @@ func setup() -> void:
 	maricha=stag(base+REST+Vector3.LEFT*CROSS*crossing_side,PI*.5*crossing_side)
 	choices.append(maricha.centre())
 	man=w.view.actors.guha
+	w.tasks.speak_as(man,"marichahost")
 	w.acting.showing("guha",false)
 	# A tree on either side of the clearing breaks line of sight until
 	# the stag reaches the gap. Its return retraces the same ground.
@@ -210,7 +211,7 @@ func reveal(dt:float) -> void:
 	w.props.family.restore()
 	var fade:=smoothstep(.0,.461,time)
 	sun.set_shader_parameter("reveal",fade)
-	if maricha.axis:maricha.axis.paint.set_shader_parameter("reveal",fade)
+	if maricha.axis:maricha.axis.reveal(fade)
 	maricha.deer.visible=fade<.991
 	if fade>.546 and not man.visible:w.acting.showing("guha",true)
 	var fall:=smoothstep(.351,1.19,time)

@@ -2,6 +2,8 @@ extends "res://mithila/space/borrowed/rains.gd"
 const ASHOKA=preload("res://mithila/space/borrowed/ashoka.gd")
 const START:=Vector3(-37.,.0,37.)
 const FINISH:=Vector3(-23.,.0,30.)
+const PRINCE:=Vector3(-.608,0,.074)
+const ENVOY:=Vector3(.631,.0,.048)
 const DIST:=15.652476
 const SWARM:=[Vector2(-.92,3.42),Vector2(1.07,6.01),Vector2(-1.,9.872),Vector2(.72,13.432)]
 var clouds:=[]
@@ -69,9 +71,9 @@ func setup() -> void:
 			gather("dadhimukha",Vector3(1.1,.0,.712))
 			comb=honeycomb()
 		_:
-			gather("rama",Vector3(-.931,0,.056))
+			gather("rama",PRINCE)
 			gather("lakshmana",Vector3(-.869,.0,-1.293))
-			gather("hanuman",Vector3(.922,.0,-.137))
+			gather("hanuman",ENVOY)
 			gather("sugriva",Vector3(1.12,.0,-1.61))
 			jewel=ASHOKA.crest(stage)
 			if mode in ["home","crow"]:
@@ -98,16 +100,11 @@ func pose(dt:float,axis:Vector2) -> void:
 	if jewel:
 		# Keep the messenger's hand outstretched until the player's reply.
 		var u:=.0 if mode=="found" else 1.
-		var pos:=base+Vector3(.458-.921*u,1.193+.092*sin(u*PI),.119)
 		var visit:=mode=="embrace" and index>=2
 		jewel.visible=not visit and (mode!="found" or index>=3)
-		jewel.position=pos
-		jewel.rotation.y=.329
-		if jewel.visible:
-			hands.touch(standing.hanuman,false,pos+Vector3(.038,-.103,-.006),Vector3.UP,Vector3.LEFT,1.-smoothstep(.461,.931,u),.431)
-			hands.touch(standing.rama,true,pos+Vector3(-.037,-.084,-.021),Vector3.UP,Vector3.RIGHT,smoothstep(.214,.583,u),.432)
+		var pos:=carry_jewel(u) if jewel.visible else base
 		if mode=="stone" and index==0:
-			frame(pos+Vector3(-.068,.091,.407),pos,42.,dt)
+			frame(pos+Vector3(.104,.351,.378),pos,37.,dt)
 			return
 		if visit:
 			embrace(dt)
@@ -116,18 +113,47 @@ func pose(dt:float,axis:Vector2) -> void:
 		frame(base+Vector3(.38,1.861,3.769),base+Vector3(0,1.143,-.49),48.,dt)
 	else:dialogue(dt)
 
+func carry_jewel(amount:float, high:=.0, spin:=.0) -> Vector3:
+	var messenger=standing.hanuman
+	var prince=standing.rama
+	var raise_jewel:=Vector3(-.064,.147,.071)*high
+	# Wait until the receiver's fingers have slipped below the sender's
+	# before the two hands part. Neither wrist has to span the whole gap.
+	var passing:=smoothstep(.428,.61,amount)
+	var meet:=sin(PI*amount)
+	var mark:=base+Vector3(.164-.315*amount,1.131+.062*meet,.136-.206*meet)+raise_jewel
+	var give:=mark+Vector3(.043+.098*smoothstep(.628,.893,amount),.018,.012)
+	var take:=mark+Vector3(-.056-.108*(1.-smoothstep(.143,.398,amount)),-.034,-.014)
+	hands.touch(messenger,false,give,Vector3.UP,Vector3.LEFT,1.-smoothstep(.648,.976,amount),.188)
+	# Once Rama has the jewel he turns to the others. Bring it with
+	# him or his left forearm passes through his chest as he turns.
+	var home:=smoothstep(.583,.972,amount)
+	var close:Vector3=prince.to_global(Vector3(.148,1.154+.146*high,.421-.036*high))
+	var forward:Vector3=prince.global_basis.z.normalized()
+	var outside:Vector3=prince.global_basis.x.normalized()
+	var along:=Vector3.RIGHT.lerp(forward,home)
+	var pole:=outside*.837-Vector3.UP*.671-forward*.371
+	hands.slot(prince,true).target(take.lerp(close,home),Vector3.UP,along,smoothstep(.119,.391,amount),.185,pole)
+	jewel.offer(messenger,false,prince,true,passing,.21+spin)
+	var palm:Vector3=hands.slot(prince,true).position
+	return palm+Vector3(.013,.066,.025)
+
 func embrace(dt:float) -> void:
 	var ram=standing.rama
 	var friend=standing.hanuman
 	var u:=smoothstep(.0,1.571,line_age) if index==2 else 1.-smoothstep(.184,2.638,line_age) if index==3 else .0
-	ram.position=base+Vector3(-.931+.751*u,.0,.056+.082*u)
-	friend.position=base+Vector3(.922-.773*u,.0,-.137+.104*u)
+	ram.position=base+PRINCE.lerp(Vector3(-.18,.0,.138),u)
+	friend.position=base+ENVOY.lerp(Vector3(.149,.0,-.033),u)
 	ram.rotation.y=lerp_angle(ram.rotation.y,1.491,u)
 	friend.rotation.y=lerp_angle(friend.rotation.y,-1.493,u)
+	# With the two actors face to face, Rama's left hand and
+	# Hanuman's right travel around the same side of the embrace.
 	for h in [false,true]:
-		var across:=.218 if h else -.218
-		hands.touch(ram,h,friend.position+Vector3(.156,1.347,across),Vector3.LEFT,Vector3.DOWN,u,.146)
-		hands.touch(friend,h,ram.position+Vector3(-.193,1.154,-across),Vector3.RIGHT,Vector3.UP,u,.161)
+		var s:float=-1. if h else 1.
+		var shoulder:Vector3=friend.position+Vector3(.114,1.397,s*.212)
+		var back:Vector3=ram.position+Vector3(-.204,1.128,-s*.163)
+		hands.slot(ram,h).target(shoulder,Vector3.LEFT,Vector3.DOWN,u,.146,Vector3(.0,-.246,s))
+		hands.slot(friend,h).target(back,Vector3.RIGHT,Vector3.UP,u,.161,Vector3(.0,-.398,-s))
 	if index==2:frame(base+Vector3(1.218,1.642,2.11),base+Vector3.UP*1.347,36.,dt)
 	else:frame(base+Vector3(-2.114,2.234,3.333),base+Vector3(.0,1.163,-.532),47.,dt)
 

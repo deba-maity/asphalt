@@ -146,7 +146,17 @@ func transfer(body,offset:Vector3)->void:
 	var parent:=rig.get_bone_parent(hip)
 	var axes:=rig.get_bone_global_pose(parent).basis if parent>=0 else Basis.IDENTITY
 	rig.set_bone_pose_position(hip,hip_origin+axes.inverse()*offset)
-	for i in 2:body.feet.translate_sole(i,-(rig.global_basis*offset))
+	for i in 2:
+		var step:=-(rig.global_basis*offset)
+		if offset.y<-.35:
+			# The walking clip lifts the heel high behind a straight hip.
+			# Shorten that swing when crouched without lowering a planted toe.
+			var thigh:=rig.get_bone_global_pose(joints[i*3]).origin
+			var ankle:=rig.get_bone_global_pose(joints[i*3+2]).origin-offset
+			var room:=maxf(.0,body.feet.midpoint(i).y+step.y-body.global_position.y-.018)
+			var drop:=maxf(.0,.239-thigh.distance_to(ankle))
+			step.y-=minf(room,drop*smoothstep(.35,.445,-offset.y))
+		body.feet.translate_sole(i,step)
 	body.feet.keep_contact(body,false)
 
 func sidestep(body)->void:

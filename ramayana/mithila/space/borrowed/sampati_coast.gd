@@ -17,6 +17,8 @@ var high:=false
 var foam:Node3D
 var wash:Node3D
 var log_tip:Node3D
+var approach:=Vector3.ZERO
+const FORK:=Vector3(-1.667,.864,.0)
 var opening:=.0
 var pulling:=.0
 var markers:=[]
@@ -58,10 +60,14 @@ func setup() -> void:
 					stone.oval(p,Vector3(.664,.172,.746),BASALT if path==CROSS else SAND,7)
 			stone.finish(stage)
 		var wood:=G.new()
-		wood.rod(Vector3.ZERO,Vector3.RIGHT*2.857,.169,.117,Color("83522f"),8)
-		wood.rod(Vector3.RIGHT*2.014,Vector3(2.881,.712,-.266),.074,.036,Color("83522f"),7)
-		wood.rod(Vector3.RIGHT*.873,Vector3(.785,.221,.729),.064,.034,Color("83522f"),7)
-		log_tip=wood.finish(stage,CROSS[2]+Vector3(-1.642,.148,-.261))
+		# The root is on the seaward side. The fork swings away from
+		# the walker, leaving the next stone on the west side clear.
+		var bark:=Color("83522f")
+		wood.rod(Vector3.ZERO,Vector3.LEFT*2.857,.169,.117,bark,9)
+		wood.rod(Vector3.LEFT*1.474,FORK,.098,.061,bark,8)
+		wood.rod(FORK+Vector3.LEFT*.384,FORK+Vector3.RIGHT*.418,.051,.041,bark,8)
+		wood.rod(Vector3.LEFT*.873,Vector3(-.785,.221,.729),.064,.034,bark,7)
+		log_tip=wood.finish(stage,CROSS[2]+Vector3(1.667,.148,-.214))
 		for i in range(1,BEACH.size()-1):
 			var bundle:=G.new()
 			bundle.rod(Vector3.ZERO,Vector3.UP*.778,.036,.026,Color("907455"),6)
@@ -95,7 +101,7 @@ func begin_phase(next:String) -> void:
 	active=false
 	match state:
 		"walk":go=footing[foot]
-		"roll":hero.face_direction(log_tip.position-hero.position,1.,17.)
+		"roll":approach=hero.position
 		"bring":go=CUP+Vector3(.0,.0,-.53)
 		"return":go=END+Vector3(.862,.0,.942)
 		"stand":
@@ -162,14 +168,24 @@ func trace(dt:float,axis:Vector2) -> void:
 			p.position.y=move_toward(p.position.y,.0,dt*1.172)
 			if p.position.y<=.0:next()
 	elif state=="roll":
-		opening=minf(1.,opening+dt*maxf(axis.x,.944 if pulling>.0 else .0)*.942)
+		# Push with the shoulders over planted feet, release the fork,
+		# then let the branch swing through. Do not ride the moving tip.
+		var push:=maxf(axis.x,.944 if pulling>.0 else .0)
+		if phase_age>.19:opening=minf(1.,opening+dt*maxf(.0,push)*.942)
 		pulling-=dt
-		active=axis.x>.02 or pulling>.0
-		log_tip.rotation.y=opening*1.509
-		var at:=log_tip.to_global(Vector3(1.672,.0,.0))
-		hero.position=at+Vector3(.0,.0,-.614)
-		hero.play(elapsed,dt,"crouch",at)
-		hero.hands.carry(hero,at+Vector3.UP*.097,.226,.964,.1)
+		active=push>.02
+		var angle:=1.509*smoothstep(.0,1.,opening)
+		log_tip.rotation.y=angle
+		var swing:=minf(angle,.34)
+		var ahead:=Vector3.BACK.rotated(Vector3.UP,swing)
+		var at:Vector3=log_tip.position+FORK.rotated(Vector3.UP,swing)
+		var stance:=at-ahead*.458
+		stance.y=CROSS[2].y
+		var grasp:=smoothstep(.0,.234,phase_age)*(1.-smoothstep(.235,.361,opening))
+		hero.position=approach.lerp(stance,smoothstep(.0,.266,phase_age))
+		hero.face_direction(ahead,dt,13.6)
+		hero.play(elapsed,dt,"crouch",at,grasp*.55)
+		if grasp>.001:hero.hands.carry(hero,at-Vector3.UP*.009,.209,grasp,.358)
 		if opening>=1.:next()
 	elif state=="summon":
 		hero.play(elapsed,dt,"talk",bird.eye_position())

@@ -54,9 +54,10 @@ func setup() -> void:
 		enter("news")
 	else:
 		gather("rama",Vector3(-.941,.0,.0))
-		gather("lakshmana",Vector3(.752,.0,-1.124))
-		gather("hanuman",Vector3(1.042,.0,.183))
-		gather("sugriva",Vector3(.095,.0,-1.916))
+		# Keep the return point and both approaches to the standards open.
+		gather("lakshmana",Vector3(1.663,.0,-.946))
+		gather("hanuman",Vector3(1.042,.0,.442))
+		gather("sugriva",Vector3(-2.319,.0,-.222))
 		gather("nila",ROAD[0]-base)
 		gather("angada",ROAD[1]-base)
 		human=standing.rama
@@ -176,9 +177,6 @@ func jewel_scene(dt:float,axis:Vector2) -> void:
 	if state=="ask":select_word(axis)
 	speaking="lakshmana" if state=="ask" and question==1 and foreman=="Lakshmana" else "hanuman"
 	present(dt)
-	var ram=standing.rama
-	var other=standing.hanuman
-	var amount:=0.
 	if state=="hands":
 		value_from_input(dt,axis)
 		if handed>=1.:enter("look")
@@ -188,18 +186,12 @@ func jewel_scene(dt:float,axis:Vector2) -> void:
 		travel=absf(axis.x)>.132
 	elif state=="ask":
 		handed=1.
-	amount=smoothstep(.0,1.,handed)
-	var pos:=base+Vector3(.458-.921*amount,1.193+.092*sin(amount*PI),.119)
-	pos+=Vector3(-.057,.206,.129)*raised
-	jewel.position=pos
-	jewel.rotation=Vector3(.12*raised,.329+turn,.0)
-	hands.touch(other,false,pos+Vector3(.038,-.103,-.006),Vector3.UP,Vector3.LEFT,1.-smoothstep(.456,.934,amount),.412)
-	hands.touch(ram,true,pos+Vector3(-.037,-.084,-.021),Vector3.UP,Vector3.RIGHT,smoothstep(.204,.581,amount),.417)
+	var pos:=carry_jewel(smoothstep(.0,1.,handed),raised,turn)
 	if state=="hands":
 		var centre:=base+Vector3(.0,1.134,.141)
 		frame(centre+Vector3(.103,.229,1.361),centre,42.,dt)
 	elif state=="look":
-		frame(pos+Vector3(-.091,.091,.608),pos,42.,dt)
+		frame(pos+Vector3(-.091,.413,.468),pos,42.,dt)
 	else:
 		frame(base+Vector3(.146,1.938,3.307),base+Vector3(-.076,1.281,-.06),43.17,dt)
 

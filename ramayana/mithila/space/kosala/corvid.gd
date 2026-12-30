@@ -9,7 +9,9 @@ const BLUE:=Color("384a62")
 const GREY:=Color("747379")
 const SAND:=Color("ebd6b1")
 var root:Node3D
-var chest:MeshInstance3D
+var chest:Node3D
+var avian:=preload("res://mithila/space/company/smallbird.gd").new()
+var eyelid:MeshInstance3D
 var neck:MeshInstance3D
 var wings:=[]
 var tips:=[]
@@ -52,6 +54,13 @@ func build(w,parent:Node3D) -> void:
 	ground.material_override=shade
 	ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(ground)
+	if avian.fit(root,"Crow"):
+		chest=avian.back
+		eye=avian.gaze.get_node("Right eye")
+		eyelid=avian.gaze.get_node("Right eyelid")
+		wings=avian.flight
+		toes=avian.toes
+		return
 	var mantle:=FORM.new()
 	plumage(mantle,Vector3(.0,.0,-.015),Vector3(.089,.083,.153),ONYX,13,-.024)
 	plumage(mantle,Vector3(.0,.011,.063),Vector3(.088,.083,.082),GREY,12,.08)
@@ -111,6 +120,12 @@ func pose(dt:float,air:float,bow:float) -> void:
 	ground.rotation.y=root.rotation.y
 	ground.visible=root.position.y<1.127
 	ground.material_override.set_shader_parameter("strength",.773*(1.-smoothstep(.038,1.127,root.position.y)))
+	if avian.model:
+		var look:=Vector3(.036+.376*bow+.107*cos(4.37*t),.223*sin(t*3.72),.0)
+		avian.sample(t,air,19.53*t,look,.24*air+.491*bow,.083*bow)
+		toes.visible=air<.46
+		eyelid.set_blend_shape_value(0,avian.lids.get_blend_shape_value(0) if eye.visible else 1.)
+		return
 	chest.position.y=.147+.004*sin(t*5.14)-.047*bow
 	chest.rotation.x=-.31+.287*air+.373*bow
 	neck.rotation.x=.261+.486*bow+.107*cos(4.37*t)

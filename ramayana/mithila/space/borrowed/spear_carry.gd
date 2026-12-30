@@ -18,8 +18,8 @@ var center:=WOUND
 var side:=1.
 var path_made:=false
 var road:=""
-var approach:=.0
-var braced:=.0
+var approach:=Vector3.ZERO
+var drawn:=.0
 var volley:=false
 var load_height:=.0
 var face_gate:=0.
@@ -45,11 +45,12 @@ func setup() -> void:
 	path_made=(w.chosen.get("viii_support","")=="litters" if side<.0 else w.chosen.get("viii_support","")=="water")
 	match mode:
 		"spear_lift":
+			actors.vibhishana.position=STOP+Vector3(-1.936,.0,-1.78)
+			lead.position=WOUND+Vector3(2.674,.0,-.654)
 			var source:=SPEAR.new()
 			source.stage=stage
 			weapon=source.lance(true)
-			weapon.position=WOUND+Vector3(.0,.373,.281)
-			weapon.rotation.x=2.646
+			SPEAR.at_chest(weapon,brother,2.646)
 			sovereign(ENTRY)
 			bow("ravana")
 			archers.ravana.hide()
@@ -71,7 +72,7 @@ func setup() -> void:
 			healer=friend("sushena",Vector3(5.187,.0,-8.261),-2.111)
 			hero.position=STOP+Vector3(-1.38,.0,.0)
 			porter.position=STOP+Vector3(-2.513,.0,1.314)
-			lead.position=STOP+Vector3(2.091,.0,1.141)
+			lead.position=STOP+Vector3(1.196,.0,1.962)
 			brother.position=STOP
 			enter("medic")
 
@@ -124,11 +125,12 @@ func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="loo
 func arrive(phase:String) -> void:
 	match phase:
 		"reach":
-			mark=WOUND+Vector3(.667,.0,-.061)
+			mark=WOUND+Vector3(.518,.0,-.161)
 			archers.ravana.show()
 		"extract":
 			origin=weapon.position
-			tempo=.0
+			approach=hero.position
+			ready=false
 		"route":options=["Western lane","Eastern lane"]
 		"post":seek(route[number])
 		"raise":
@@ -148,7 +150,7 @@ func arrive(phase:String) -> void:
 			treat=true
 			listener="sushena"
 		"speak":
-			mark=STOP+Vector3(2.093,.0,1.133)
+			mark=STOP+Vector3(1.196,.0,1.962)
 			lead.rotation.y=-2.728
 
 func human_motion(dt:float,axis:Vector2) -> void:
@@ -165,7 +167,7 @@ func reach(dt:float,axis:Vector2) -> void:
 	aim_bow("ravana",hero.eye_position(),dt,minf(1.,cycle/.763))
 	if cycle>.769 and not volley:
 		volley=true
-		shoot(archers.ravana.global_position,hero.position+Vector3.UP*1.118,.692)
+		shoot(archers.ravana.loose_arrow(),hero.position+Vector3.UP*1.118,.692)
 	if cycle<.613:volley=false
 	face("hanuman",lord.eye_position(),dt,"guard")
 	face("sugriva",lord.eye_position(),dt,"guard")
@@ -173,26 +175,35 @@ func reach(dt:float,axis:Vector2) -> void:
 		human_motion(dt,axis)
 		if distance<.669:enter("extract",false)
 	else:
-		face("rama",weapon.position,dt,"strike",.674)
-		w.props.family.body(hero).lower(.511,.243,true,false)
+		var preparing:=state=="extract"
+		var plant:=smoothstep(.0,.527,time) if preparing else 1.
+		var snap:=.0 if preparing else smoothstep(.0,.641,time)
 		var v:Vector3=weapon.basis.y
-		var hold:Vector3=weapon.position-v*.426
-		hands.touch(hero,false,hold,Vector3.RIGHT,v,.973,.926)
-		hands.touch(hero,true,hold-v*.23,Vector3.RIGHT,v,.974,.937)
-		if state=="extract":
-			ready=cycle<.857
-			weapon.position=origin-v*(.261*success+.046*sin(age*4.84))
+		hero.position=approach.lerp(WOUND+Vector3(.518,.0,-.161),plant)
+		drawn=move_toward(drawn,.113*success,dt*.523)
+		weapon.position=origin-v*drawn+Vector3.RIGHT*.036*snap
+		face("rama",weapon.position+v*.97,dt,"idle",1.,"resolve")
+		w.props.family.body(hero).lower(plant*(.504-drawn),.218,true,false)
+		# Keep the thumbs towards the high end and close around the shaft
+		# only once both feet have stopped on the same side of the patient.
+		var along:=-v
+		var shaft:=Basis(along.cross(Vector3.LEFT),along,Vector3.LEFT)
+		var grip:=smoothstep(.091,.568,time) if preparing else 1.-smoothstep(.601,1.,snap)
+		hands.handle(hero,false,weapon.position+v*.887,shaft,grip)
+		hands.handle(hero,true,weapon.position+v*1.083,shaft,grip)
+		if preparing:
+			ready=time>=.57 and cycle<.857 and drawn>=.113*success
 		else:
-			var t:=smoothstep(.0,.69,time)
-			weapon.position=origin.lerp(WOUND+Vector3(.391,1.236,.0),t)
-			if t>.634 and weapon.visible:
+			if snap>.608 and weapon.visible:
 				weapon.hide()
-				scatter(weapon.position,.619,GOLD,13)
-			if t>=1.:
+				scatter(weapon.position+v*.962,.619,GOLD,13)
+			if time>=.717:
 				w.chosen.x_weapon_free=true
 				w.tasks.complete()
 	var p:Vector3=hero.position.lerp(WOUND,.283)
-	lens(p+Vector3(2.961,2.241,3.571),p+Vector3.UP*.741,46.,dt)
+	var close:=smoothstep(.0,.641,time) if state=="extract" else 1. if state=="break" else .0
+	var eye_pos:=Vector3(2.961,2.241,3.571).lerp(Vector3(.951,1.591,2.322),close)
+	lens(p+eye_pos,p+Vector3(-.122,.761,-.079),46.,dt)
 
 func survey(dt:float,axis:Vector2) -> void:
 	if state=="route":
@@ -308,9 +319,7 @@ func press() -> void:
 			if ready:
 				success+=1
 				ready=false
-				if success>=2:
-					origin=weapon.position
-					enter("break",false)
+				if success>=2:enter("break",false)
 			else:say("Rama","Between volleys.",1.117)
 		"route":
 			road="west" if selected==0 else "east"

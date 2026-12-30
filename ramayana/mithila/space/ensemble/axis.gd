@@ -10,6 +10,8 @@ var paint:ShaderMaterial
 var handles:Array=[]
 var inv_rest:Array=[]
 var palette:Resource
+func reveal(amount:float)->void:
+ paint.set_shader_parameter("reveal",amount)
 func establish(p,identity:String)->bool:
  var filename=ROOT+identity+".res"
  if not ResourceLoader.exists(filename):return false

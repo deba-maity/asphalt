@@ -67,6 +67,7 @@ func setup() -> void:
 		var p:=Vector3((i%2*.19-1.987)*(1. if i<2 else -1.),.0,.0)
 		g.rod(p,p+Vector3.RIGHT*.116,.486,.473,CORD,8)
 	timber=g.finish(deck.root,position+Vector3.UP*.517)
+	preload("res://mithila/space/company/timber_sling.gd").new().rig_load(timber,team,CORD)
 	add("nala",site(4,1))
 	setup_section()
 	start("lift")
@@ -128,16 +129,25 @@ func update(dt:float,axis:Vector2) -> void:
 	if end_of_story:return
 	var bar:=Vector3(cos(orientation),.0,-sin(orientation))
 	var swing:=.049*sin(elapsed*7.291) if active else .0
-	var h:float=1.237-.918*drop+swing
-	timber.position=position+Vector3.UP*h
+	var facing:=Vector3(-bar.z,.0,bar.x)
+	var h:float=.708-.315*drop+swing
+	# The bundle hangs beside the men when walking in file, in front of
+	# them when abreast. Keep the same measured footfalls over the planks.
+	timber.position=position-facing*.881+Vector3.UP*h
 	timber.rotation.y=orientation
 	for i in 2:
 		var foot:Vector3=position+bar*AXES[i]*DECK.LANE
-		body(team[i],foot,dt,foot+Vector3.FORWARD,.367+.62*drop,"crouch")
-		var grip:=foot+Vector3.UP*h+Vector3.BACK*.296
-		hands.carry(team[i],HIGH+grip,.278,.963,.154)
+		var person=team[i]
+		var pace:float=foot.distance_to(person.position)/maxf(dt,.001)
+		person.position=foot
+		person.rotation.y=PI+orientation
+		var focus:=HIGH+foot-facing*.591+Vector3.UP*(1.42-drop)
+		var move:=pace>.11 and dt>.0
+		person.play(elapsed,dt,"run" if move else "crouch",focus,clampf(pace/5.128,.18,.79) if move else .167+.699*drop)
+		var grip:=foot+Vector3.UP*(h+.459)-facing*.48
+		hands.carry(person,HIGH+grip,.252,1.,.81)
 	body(roster[2],site(4,1),dt,position)
-	look(dt,position,Vector3(.0,10.261,6.96),62.31,Vector3(.0,.847,-2.521))
+	look(dt,position,Vector3(2.75*sin(orientation),8.639,6.96),61.6,Vector3(.0,.847,-2.294))
 
 func move_pair(axis:Vector2,dt:float) -> void:
 	var correction:=aim.x-position.x

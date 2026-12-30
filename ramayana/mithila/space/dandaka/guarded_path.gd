@@ -183,7 +183,8 @@ func act(s,a) -> void:
 	s.player.mobility.reset()
 	s.sita.mobility.reset()
 	s.player.stop()
-	s.sita.stop()
+	# Sita is already following the guide line. Preserve her stride
+	# through the last knot instead of restarting from rest.
 	s.state="cross"
 	s.stance=.0
 	s.crossing=.0

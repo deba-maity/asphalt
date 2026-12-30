@@ -33,9 +33,10 @@ func setup() -> void:
 			sovereign(COURT.SEAT)
 			prince=actor("atikaya","prince",Vector3(4.219,.0,-12.311),-2.317)
 			robe(false)
-			hammer=mace()
-			hammer.position=Vector3(1.184,.361,-17.417)
-			hammer.rotation.z=-1.537
+			hammer=preload("res://mithila/space/borrowed/giant_mace.gd").relic(stage)
+			hammer.scale*=GROWTH
+			hammer.position=Vector3(-4.82,.0,-19.991)
+			hammer.rotation.z=PI
 			listener="ravana"
 			enter("son")
 		"giant_remnant":
@@ -155,7 +156,7 @@ func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="loo
 	if id in ["rama","lakshmana"] and cast_down:
 		var u:=smoothstep(.0,1.231,time) if state=="still" else 1.
 		if state=="still" and id=="rama":u=smoothstep(.337,1.617,time)
-		w.props.family.body(actors[id]).recline(u,.0,.327*u,u)
+		w.props.family.body(actors[id]).fall(u,.327)
 
 func lament(dt:float,axis:Vector2) -> void:
 	var wish:=Vector3(axis.x,.0,axis.y).limit_length(1.)
@@ -163,10 +164,13 @@ func lament(dt:float,axis:Vector2) -> void:
 	elif destination.is_finite():wish=((destination-prince.position)*1.42).limit_length(1.)
 	prince.walk(wish*3.433,dt,COURT.FLOOR,w.clock)
 	w.view.sync_shadow("prince")
-	face("ravana",hammer.position,dt,"idle",1.,"loss")
+	face("ravana",hammer.position+Vector3.UP*1.63,dt,"idle",1.,"loss")
 	distance=prince.position.distance_to(mark)
 	playing=wish.length()>.162
-	lens(prince.position+Vector3(1.946,3.011,4.757),prince.position.lerp(COURT.SEAT,.39)+Vector3.UP*.961,47.,dt)
+	# Stay on the aisle side of the pillars even if the prince starts
+	# close to the wall. Leave the path to the throne in view.
+	var eye:=Vector3(clampf(prince.position.x-1.63,-4.62,4.62),3.011,minf(2.97,prince.position.z+4.757))
+	lens(eye,prince.position.lerp(COURT.SEAT,.39)+Vector3.UP*.961,47.,dt)
 	if distance<1.014:tell("loss","finish")
 
 func rally(dt:float,axis:Vector2) -> void:
@@ -236,7 +240,7 @@ func contest(dt:float,axis:Vector2) -> void:
 	else:opening=tempo>.798 and u<.721
 	if u>.95 and not fired:
 		fired=true
-		shoot(archers.atikaya.global_position,actors.lakshmana.position+Vector3(.0,1.184,.0),.942)
+		shoot(archers.atikaya.loose_arrow(),actors.lakshmana.position+Vector3(.0,1.184,.0),.942)
 	elif u<.153:fired=false
 	angel.position=point
 	angel.scale=Vector3.ONE*(1.21+.464*u)
@@ -244,6 +248,12 @@ func contest(dt:float,axis:Vector2) -> void:
 	face("vibhishana",eye("atikaya"),dt)
 	lens(actors.lakshmana.position+Vector3(.558,1.731,1.706),point,36.,dt)
 	target_bow(dt,axis,point,opening)
+
+func clear_path(p:Vector3) -> Vector3:
+	if state=="shelter":
+		# Both the kneeling ally and the defender lean into the cover.
+		for body in foes:p=pass_ally(p,body,1.297)
+	return p
 
 func shelter(dt:float,axis:Vector2) -> void:
 	run(axis,dt,FIELD,6.174)
@@ -292,7 +302,7 @@ func step(dt:float,axis:Vector2) -> void:
 		"loss":
 			face("atikaya",eye("lakshmana"),dt,"idle",1.,"loss")
 			var u:=smoothstep(.0,1.212,time)
-			w.props.family.body(prince).recline(u,.0,.296*u,u)
+			w.props.family.body(prince).fall(u,.296)
 			lens(prince.position+Vector3(3.821,2.651,3.322),prince.position+Vector3.UP,47.,dt)
 			if u>=1.:w.tasks.complete()
 		"shelter":shelter(dt,axis)

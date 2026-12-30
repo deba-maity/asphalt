@@ -158,6 +158,35 @@ func invitation(target:Transform3D,t:float)->Transform3D:
 	target.basis=Basis(up,.101*lift+.012*settle)*pronation*target.basis
 	return target
 
+# Use the opposite knee to time the arms. The jog take has a large
+# counter-rotation through the chest and folds the wrists into the sari.
+# Preserve the head's original direction for the subsequent gaze pass.
+func jog()->void:
+	var neck_frame:=rig.get_bone_global_pose(ids[2]).basis
+	for i in [0,1,3,6]:
+		var joint:=ids[i]
+		var neutral:=rig.get_bone_rest(joint).basis.get_rotation_quaternion()
+		rig.set_bone_pose_rotation(joint,neutral.slerp(saved[i],.24 if i<2 else .41).normalized())
+	var parent:=rig.get_bone_global_pose(parents[2]).basis
+	rig.set_bone_pose_rotation(ids[2],(parent.inverse()*neck_frame).orthonormalized().get_rotation_quaternion())
+	var knees:=rig.get_bone_global_pose(leg_ids[4]).origin-rig.get_bone_global_pose(leg_ids[1]).origin
+	for i in 2:
+		var side:=1.-2.*i
+		var lead:=clampf(knees.z*side/.402,-1.,1.)
+		var swing_angle:=-.28+.505*lead
+		var bend_angle:=swing_angle+1.71+.151*lead
+		var upper:=Vector3(.205*side,-cos(swing_angle),sin(swing_angle)).normalized()
+		var lower:=Vector3(-.135*side,-cos(bend_angle),sin(bend_angle)).normalized()
+		var axis:=upper.cross(lower).normalized()
+		var elbow:=ids[4+i*3]
+		var wrist:=ids[5+i*3]
+		var frame:=Basis(axis,upper,axis.cross(upper))
+		var fore:=Basis(axis,lower,axis.cross(lower))
+		var socket:=rig.get_bone_global_pose(ids[3+i*3]).basis
+		rig.set_bone_pose_rotation(shoulders[i],(socket.inverse()*frame).orthonormalized().get_rotation_quaternion())
+		rig.set_bone_pose_rotation(elbow,(frame.transposed()*fore).get_rotation_quaternion())
+		rig.set_bone_pose_rotation(wrist,Quaternion(Vector3.UP,side*.29))
+
 func sample(body,dt:float,_voice:Dictionary,_speech_time:float)->void:
 	if not rig or dt<=.0:return
 	clock+=dt
@@ -185,6 +214,9 @@ func sample(body,dt:float,_voice:Dictionary,_speech_time:float)->void:
 	active=true
 	planted=false
 	used_fingers=still and not paired
+	if body.motion==body.jog_clip:
+		jog()
+		return
 	if still and not paired:
 		shift(body,dt)
 		# A landing can finish with the heel just below the floor before

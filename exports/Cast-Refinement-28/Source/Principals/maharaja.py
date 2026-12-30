@@ -1,6 +1,6 @@
 """Ravana's torso and leg sections with armour fitted around them."""
 import numpy as np
-from proportions import Figure, sculpt, displacement, ramp, rebind_arms
+from proportions import Figure, sculpt, displacement, ramp, rebind_arms, chest_and_elbow
 
 
 FRAME = Figure(.026,.003,.022,.121,.057,.092,-.028)
@@ -23,6 +23,39 @@ def figure(p):
     return displacement(p,FRAME)+np.stack([dx,0.*x,dz],axis=1)
 
 
+def arm(p):
+    """Round the back of the elbow and support the heel of the hand."""
+    x,y,z = p.T
+    u = abs(x)
+    zone = ramp(y,1.27,1.344)
+    flex = np.exp(-((u-.398)/.054)**2)
+    joint = np.exp(-((u-.473)/.034)**2)
+    upper = ramp(u,.288,.363)*(1.-ramp(u,.426,.487))
+    press = (1.-ramp(z,-.046,.018))*(.0081*flex-.0121*joint)
+    wrist = ramp(u,.602,.715)*(1.-ramp(u,.723,.784))
+    height = (y-1.441)*(.046*upper+.036*joint+.133*wrist)
+    depth = (z+.011)*(.026*upper+.075*wrist)+press
+    # Blend the posterior ridge into the olecranon without flattening its tip.
+    angle = (.55*(y-1.442)-.835*(z+.007))/np.maximum(np.hypot(y-1.442,z+.007),.01)
+    offset = ramp(angle,.67,.971)*(-.0092*np.exp(-((u-.451)/.026)**2)
+                                   +.0114*np.exp(-((u-.489)/.021)**2))
+    return zone[:,None]*np.stack((x*0.,height+.55*offset,depth-.835*offset),axis=1)
+
+
+def surface(p):
+    x,y,z = p.T
+    # A hard crease across each thumb web and outer knuckle used to
+    # split the highlight in the open hand and also in the staff grip.
+    elbow = ramp(y,1.29,1.36)*(1.-ramp(abs(abs(x)-.474),.031,.070))
+    pad = ((abs(x)-.781)/.021)**2 + ((y-1.420)/.029)**2 + ((z-.024)/.019)**2
+    palm = 1.-ramp(pad,.27,1.88)
+    saddle = ((abs(x)-.805)/.017)**2+((y-1.429)/.019)**2+((z+.039)/.014)**2
+    web = 1.-ramp(saddle,.21,1.02)
+    # Ease the two long creases behind the floating shoulder plates.
+    shoulder = .274*ramp(y,1.271,1.353)*ramp(abs(x),.106,.186)*(1.-ramp(abs(x),.320,.396))
+    return np.maximum.reduce((elbow,palm,web,shoulder))
+
+
 def dress(m):
     for pr in m.j['meshes'][0]['primitives']:
         sculpt(m,pr,figure)
@@ -33,7 +66,18 @@ def dress(m):
                 dx = .026*np.sign(x)*lower+(.082*lower)*(x-np.sign(x)*.155)
                 return np.stack([dx,0.*x,-.016*lower],axis=1)
             sculpt(m,pr,hem)
+        elif m.j['materials'][pr['material']]['name']=='RoadJourneyBrocade':
+            def tuck(p):
+                x,y,z = p.T
+                return np.stack((-.083*x,0.*y,-.076*(z-.024)),axis=1)
+            sculpt(m,pr,tuck)
+    skin = m.j['meshes'][0]['primitives'][0]
+    sculpt(m,skin,arm)
+    chest_and_elbow(m,skin,surface=surface)
     rebind_arms(m,FRAME)
+    from field_arm import RAVANA,ease_joint,ribs
+    ease_joint(m,skin,RAVANA)
+    ribs(m,skin)
     m.sword = True
     m.handle_radius = .01489
     m.shaft_offset = np.array([-.0756,-.0407,-.0057])
@@ -71,9 +115,6 @@ def panels(m):
             node['scale'] = [.848]*3
         elif name.startswith('Gilt leather '):
             node['scale'] = [1.084,1.,1.016]
-        elif name=='Girdle':
-            node['scale'] = [1.019,1.,.949]
-            node['translation'] = [0.,0.,.021]
         elif name=='Royal chains':
             node['scale'] = [.964,1.,1.027]
 

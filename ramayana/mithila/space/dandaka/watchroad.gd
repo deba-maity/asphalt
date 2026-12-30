@@ -217,26 +217,33 @@ func work(a,dt:float) -> void:
 		field.shine(aim,progress+int(lamp_open()))
 		w.props.hands.touch(w.hero,true,at(BANK.LAMP,1.327)+Vector3.LEFT*.21,Vector3.UP,Vector3.RIGHT,.96,.46)
 	elif state=="safe":
-		face(w.hero,w.view.actors.potter.eye_position(),dt,"promise/Indicate")
+		# The action can be accepted at the lip of the last stone.
+		# Finish the stride onto the bank so both travellers can pass.
+		var clear:=HOME+Vector2.LEFT*.382-local(w.hero)
+		if path=="lamp" and clear.length()>.139:
+			w.hero.walk(BANK.v(clear*4.91).limit_length(2.87),dt,w.paths.LIMITS,w.clock)
+			loc=local(w.hero)
+		else:face(w.hero,w.view.actors.potter.eye_position(),dt,"promise/Indicate")
 	else:walk(a,dt)
 
 func stops(index:int) -> Array:
 	var o:Vector2=PLACES[index+3]
 	if path=="":return [o]
 	var p:=WEST if path=="line" else EAST
-	var start:=p+Vector2(.618 if path=="line" else -.533,.825+index*1.02)
+	var start:=p+Vector2(-1.097 if path=="line" else -.533,.825+index*1.02)
 	var way:Array=[start]
 	if path=="line":
 		if state!="safe":return way
 		way.append(BANK.NEAR.lerp(BANK.FAR,.49)+Vector2.LEFT*.43)
 		way.append(BANK.FAR+Vector2.LEFT*.41)
+		if index==1:way.append(BANK.FAR+Vector2(-1.612,-.146))
 	else:
 		for j in maxi(0,progress-index):
 			way.append(BANK.EAST[j])
 		if state!="safe":return way
 		if index==1:way.append(BANK.EAST.back())
 	var bank:=Vector2(-4.492,1.563) if path=="line" else Vector2(5.354,2.16)
-	way.append(bank+Vector2((-.97 if path=="line" else .94)*index,-.513*index))
+	way.append(bank+Vector2(-.97*index if path=="line" else .94*(1-index),-.513*index))
 	return way
 
 func family(dt:float) -> bool:
@@ -262,8 +269,15 @@ func family(dt:float) -> bool:
 				height=maxf(height,.148*(1.-smoothstep(.367,.836,local(person).distance_to(stone))))
 			person.position.y=height
 		elif path=="line" and state=="safe" and index in [1,2]:
-			var hand:=at(BANK.NEAR.lerp(BANK.FAR,clampf((BANK.NEAR.y-local(person).y)/6.69,.0,1.)),1.072)
-			w.props.hands.touch(person,true,hand,Vector3.UP,Vector3.BACK,1.,.86)
+			# Both cross on the west side. Slide the nearer hand along
+			# the fixed strand and release before turning on the far bank.
+			var line:Vector2=BANK.FAR-BANK.NEAR
+			var here:=local(person)
+			var along:=line.normalized()
+			var dist:=along.dot(here-BANK.NEAR)
+			var hold:=smoothstep(-.35,.27,dist)*(1.-smoothstep(line.length()-.66,line.length()-.19,dist))
+			var hand:=at(BANK.NEAR+along*clampf(dist+.127,.04,line.length()-.04),1.079)
+			w.props.hands.touch(person,false,hand,BANK.v(along),Vector3.RIGHT,hold,.74)
 	for id in ["sita","lakshmana","bharadvaja"]:
 		var target:Vector3=w.hero.eye_position() if choosing() else w.view.actors.potter.eye_position()
 		face(w.view.actors[id],target,dt,"promise/HearCall" if id=="sita" else "")

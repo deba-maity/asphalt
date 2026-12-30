@@ -33,6 +33,8 @@ static func make(parent:Node3D)->MeshInstance3D:
 			var at:=Vector3(sin(t),cos(t),0.)*.026
 			g.oval(at,Vector3.ONE*.00235,EDGE,6)
 	var ring=g.finish(parent)
+	var setting=preload("res://mithila/space/company/signet_mount.gd")
+	setting.mount(ring,setting)
 	ring.name="SunSignet"
 	ring.material_override.roughness=.28
 	ring.material_override.metallic=.393

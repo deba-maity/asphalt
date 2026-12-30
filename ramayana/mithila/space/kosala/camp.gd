@@ -169,6 +169,9 @@ func boarding(dt:float,time:float) -> void:
 		var t:=time-start
 		var sign_x:=signf(seat.x)
 		var first:=Vector3(.538*sign_x,.0,-3.49)
+		# Sita follows Lakshmana up the same step. Give her a place in
+		# the queue while he clears it and walk her up during his lead.
+		if id=="sita":first.z-=1.197*(1.-smoothstep(-.94,.0,t))
 		var at:=first.lerp(Vector3(.531*sign_x,.0,-2.223),clampf(t/.815,.0,1.))
 		at=at.lerp(Vector3(.51*sign_x,.51,-1.93),smoothstep(.748,1.13,t))
 		at=at.lerp(Vector3(.51*sign_x,1.036,-1.44),smoothstep(1.12,1.534,t))
@@ -179,11 +182,11 @@ func boarding(dt:float,time:float) -> void:
 		var clip:String=actor.rest_clip
 		var mark:=time
 		if id=="sumantra":clip="promise/GatherHands"
-		elif t<inside and t>.0:
+		elif t<inside and (t>.0 or id=="sita"):
 			clip=actor.pace_clip
 			mark=t*1.138*actor.player.get_animation(clip).length
-		elif pace_now>.66:clip="promise/Balance"
 		actor.acting(clip,dt,mark,w.clock,{},.0,"resolve",actor.position+forward*3.+Vector3.UP*(.26 if t<1.54 else 1.57),true)
+		if id!="sumantra":coach.brace(w,actor,seat,smoothstep(inside-.064,inside+.49,t))
 		w.view.shadow_planes[id].visible=t<1.23
 		if t<1.23:w.view.sync_shadow(id)
 	coach.guide(w,.0,dt)

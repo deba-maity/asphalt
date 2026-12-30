@@ -2,13 +2,14 @@ extends RefCounted
 
 # Use the same articulated bird who watched the river in Dandaka. The perch
 # belongs to that location. Here the root can mark either air or ground.
-const FEATHERS=preload("res://mithila/space/dandaka/plumage.gdshader")
-const MODEL:="res://mithila/space/dandaka/dandaka-jatayu.glb"
+var plumage:=preload("res://mithila/space/company/raptor.gd").new()
 var root:Node3D
 var body:Node3D
 var head:Node3D
 var neck:Node3D
 var jaw:Node3D
+var quiet_since:=-1.
+var rest:=.0
 var legs:Node3D
 var wings:Array[MeshInstance3D]=[]
 
@@ -23,27 +24,14 @@ func build(parent:Node3D,identity:="Jatayu") -> Node3D:
 	if parent.is_inside_tree():audio=parent.get_tree().get_first_node_in_group("campaign_audio")
 	root=Node3D.new()
 	parent.add_child(root)
-	body=load(MODEL).instantiate()
-	root.add_child(body)
-	var coat:=ShaderMaterial.new()
-	coat.shader=FEATHERS
-	for part:MeshInstance3D in body.find_children("*","MeshInstance3D",true,false):
-		part.material_override=coat
-		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		match part.name:
-			"Ruff":neck=part
-			"Gaze":head=part
-			"Mandible":jaw=part
-			"Talons":legs=part
-			"West","East":wings.append(part)
-			"Perch":part.hide()
-	preload("res://mithila/space/ensemble/companions.gd").raptor(body,role)
+	body=plumage.build(self,root,role)
 	return root
 
 func eye_position() -> Vector3:
 	return head.to_global(Vector3(.0,.071,.107))
 
 func flight(age:float,beat:float,effort:float,turn:float,look:Vector3,fold:=.0) -> void:
+	plumage.blink(age)
 	body.position=Vector3.UP*(.087*effort*sin(beat))
 	body.rotation=Vector3(.173+.043*effort*cos(beat),.0,.0)
 	var direction:=root.to_local(look).normalized()
@@ -62,7 +50,11 @@ func flight(age:float,beat:float,effort:float,turn:float,look:Vector3,fold:=.0) 
 # Position root on the ground, with its local +Z facing the listener.
 # Optional third argument lets Rama remain beside the bird after the line.
 func testimony(age:float,speaking:bool,still:=false) -> void:
-	var energy:=.0 if still else 1.
+	if not still:quiet_since=-1.
+	elif quiet_since<.0:quiet_since=age
+	rest=smoothstep(.0,.932,age-quiet_since) if still else .0
+	plumage.blink(age,rest>.42)
+	var energy:=1.-rest
 	var inhale:=energy*sin(age*2.342)
 	var strain:=energy*opening(absf(sin(11.24*age)*.73+.27*sin(16.32*age)) if speaking else .0)
 	body.position=Vector3(.0,.463+.011*inhale,.0)

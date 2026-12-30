@@ -35,22 +35,30 @@ def sockets(m, skin):
     a = skin['attributes']
     p,j,w = (m.arr(a[k]) for k in ('POSITION','JOINTS_0','WEIGHTS_0'))
     names = [m.j['nodes'][i]['name'] for i in m.j['skins'][0]['joints']]
+    ceremony = m.study in ('RamaGroom','RamaKing')
     for side,sign in [('l',1.),('r',-1.)]:
         distance = sign*p[:,0]
-        use = np.flatnonzero((distance>.122)&(distance<.369)&(p[:,1]>1.26))
+        start = .077 if ceremony else .122
+        use = np.flatnonzero((distance>start)&(distance<.369)&(p[:,1]>1.26))
         u,y,z = distance[use],p[use,1],p[use,2]
         collar,cap,shaft = [names.index(k+side) for k in
                             ('clavicle_','Mantle_upperarm_','upperarm_')]
         k = np.zeros((len(use),len(names)))
         np.add.at(k,(np.arange(len(use))[:,None],j[use]),w[use])
-        inside = ramp(u,.122,.298)
-        outside = ramp(u,.206,.368)
+        # Transfer the outside of the sleeve onto the humerus before the
+        # armband. Keep a longer transition on the pectoral side at full draw.
+        support = ramp(y,1.381,1.456)
+        transfer = (.4+.6*support)*(1.-.94*ramp(z,-.045,.028))
+        inside = ramp(u,.122,.298-.012*transfer)
+        outside = ramp(u,.206-.009*transfer,.368-.039*transfer)
         share = np.column_stack((1.-inside,inside-outside,outside))
         area = (1.-ramp(u,.333,.369))*ramp(y,1.295,1.373)
+        if ceremony:
+            area *= ramp(u,start,.122)
         ids = [collar,cap,shaft]
         total = k[:,ids].sum(1)
         k[:,ids] += area[:,None]*(share*total[:,None]-k[:,ids])
-        if side=='l' and m.study=='Rama':
+        if side=='l' or ceremony:
             # Under the silk the pectoral stretches as the collar rises.
             # Move gradually from rib to collar. Dropping a fifth influence
             # abruptly can invert a row of short triangles near the axilla.
@@ -62,6 +70,28 @@ def sockets(m, skin):
             v = (1.-ramp(y,1.31,1.413))*.3
             blend = np.column_stack(((1.-f)*(1.-v),(1.-f)*v,np.zeros_like(u),f*(1.-h),f*h))
             k[:,zone] += mask[:,None]*(blend*k[:,zone].sum(1)[:,None]-k[:,zone])
+        if ceremony:
+            # Transfer the inside of the upper arm gradually onto the chest as
+            # the palms meet. Preserve the gradient on the back of the arm.
+            fold = ramp(u,.126,.161)*(1.-ramp(u,.305,.366))
+            fold *= ramp(y,1.326,1.372)*(1.-ramp(y,1.464,1.524))
+            fold *= ramp(z,-.038,.029)*(1.-ramp(z,.071,.099))
+            arm = ramp(u,.122,.31)
+            joint = arm*ramp(u,.24,.347)
+            spine = (1.-arm)*(1.-ramp(u,.119,.207))*.73
+            spread = np.column_stack((spine,1.-arm-spine,arm-joint,joint))
+            weight = .47*fold[:,None]
+            k *= 1.-weight
+            k[:,[names.index('spine_03'),collar,cap,shaft]] += weight*spread
+            # Join the torso gradients either side of the shoulder seam. This
+            # keeps the folds above the ribs from closing as the collar turns.
+            chest = ramp(y,1.26,1.286)*(1.-ramp(y,1.399,1.472))*ramp(z,.071,.117)
+            chest *= ramp(u,.077,.107)*(1.-ramp(u,.125,.191))
+            zone = [names.index(key) for key in ('pelvis','spine_01','spine_02','spine_03')]
+            f = ramp(y,1.19,1.34)
+            h = ramp(y,1.24,1.403)
+            spread = np.column_stack((np.zeros_like(f),1.-f,f*(1.-h),f*h))
+            k[:,zone] += .66*chest[:,None]*(spread*k[:,zone].sum(1)[:,None]-k[:,zone])
         order = np.argsort(-k,axis=1)[:,:4]
         val = np.take_along_axis(k,order,axis=1)
         j[use] = order

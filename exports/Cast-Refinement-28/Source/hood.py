@@ -25,6 +25,13 @@ def adder(M,r):
  start=shield(M,None,'Serpent mantle',belly,p,v,34,385)
  mesh=M.j['nodes'][start]
  prim=M.j['meshes'][mesh['mesh']]['primitives'][0]
+ # The coils also bind two reclining warriors. Keep this as a second
+ # shape so a single skinned serpent covers both performances.
+ anchor,_,wrap,axis=wind(True)
+ def split(a):return np.concatenate([a,a[:,:1,:]],1).reshape(-1,3)
+ prim['targets']=[dict(POSITION=M.put(split(wrap-p)),NORMAL=M.put(split(surface(wrap,axis)-surface(p,v))))]
+ M.j['meshes'][mesh['mesh']].update(weights=[0.],extras=dict(targetNames=['Binding']))
+ M.node('Binding origin',None,M.base,translation=(anchor-pivot).tolist())
  neck=M.node('Spread hood',None,M.base,translation=pivot.tolist())
  swing(M,neck,[2.9,6.1,4.3],.23,[0,-16.,0])
  joints=[M.base,neck]

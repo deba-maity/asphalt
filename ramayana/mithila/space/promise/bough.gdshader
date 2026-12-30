@@ -103,6 +103,12 @@ void fragment(){
 	vec4 sample_col=texture(branches,UV);
 	if(tag>20.)sample_col=vec4(.31,.226,.143,1.);
 	ALBEDO=sample_col.rgb*gain+air;
-	ALPHA=sample_col.a*fade;
+	// Broad sprays can straddle the chase camera with all four corners
+	// metres away. Measure the fragment in view space after wind motion.
+	float depth=max(.0,-VERTEX.z);
+	float centre=1.-smoothstep(.26,.66,length(VERTEX.xy)/max(.2,depth));
+	float reach=mix(.88,2.87,centre);
+	float clear_view=smoothstep(.51*reach,reach,depth);
+	ALPHA=sample_col.a*min(fade,clear_view);
 	ALPHA_SCISSOR_THRESHOLD=.43-.139*detail;
 }

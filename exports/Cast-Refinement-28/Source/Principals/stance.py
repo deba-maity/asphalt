@@ -4,19 +4,22 @@ from action import ease, euler, mul, norm
 
 
 def plant(rig, name, t):
-    if name=='Rama':
+    if name in ('Rama','RamaForest','LakshmanaForest'):
         prepare = ease((t-1.89)/1.61)*ease((6.44-t)/1.42)
         # Load the rear heel just before the arrow rises, then bring the
         # weight forward along the line of the shot.
         load = ease((t-.66)/.96)*ease((3.54-t)/1.1)
         pelvis = (9.*prepare-5.*load,-4.-2.*load,3.*prepare)
         # Ankle centres in rig mm. The knee bends towards the middle toes.
-        targets = ((241.,149.05,90.,34.),(-229.,149.05,-121.,-9.))
+        targets = ((241.,151.74,90.,34.),(-229.,151.74,-121.,-9.))
+        if name=='LakshmanaForest':
+            pelvis = (5.*prepare,-14.-3.*prepare,2.+7.*prepare)
+            targets = ((223.,151.74,98.,31.),(-211.,151.74,-95.,-2.))
     elif name=='Lakshmana':
         defend = ease((t-1.93)/1.58)*ease((6.39-t)/1.49)
         block = ease((t-5.06)/1.5)*ease((9.51-t)/1.23)
         pelvis = (-10.-8.*defend+7.*block,-17.-9.*defend-3.*block,2.+13.*defend-4.*block)
-        targets = ((234.,149.05,-129.,31.),(-228.,149.05,86.,-19.))
+        targets = ((234.,151.74,-129.,31.),(-228.,151.74,86.,-19.))
     else:
         raise ValueError(name)
 

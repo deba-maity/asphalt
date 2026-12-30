@@ -27,6 +27,7 @@ var held:=.0
 var last_sample:=-1.
 var available:=true
 var trade:=0
+var gallery_role:=""
 var partner_yaw:=.0
 var conversation:=-1.
 var welcome:=.0

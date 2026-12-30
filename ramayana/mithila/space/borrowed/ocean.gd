@@ -42,6 +42,8 @@ var state:=""
 var age:=.0
 var t:=.0
 var first:=true
+var host
+var host_view:=false
 var last:=""
 var pivot:=Vector3.ZERO
 var course
@@ -125,6 +127,8 @@ func begin(journey,which:String) -> void:
 			step("gather")
 		"ocean_summit":
 			sea.raise_mainaka()
+			var king:=preload("res://mithila/space/company/witness.gd").new()
+			if king.enter(sea.peak,"Mainaka"):host=king
 			sea.peak.position=Vector3(.0,-7.,18.)
 			hero.position=Vector3(-3.,8.,-3.)
 			step("rise")
@@ -534,10 +538,32 @@ func frame(dt:float) -> void:
 			var drive:=smoothstep(.0,.51,t) if state=="touch" else .0
 			eye=Vector3(p.x*.67,11.76,-10.46).lerp(TOUCH+Vector3(3.13,1.394,-3.44),drive)
 			look=Vector3(.0,6.81,1.214).lerp(TOUCH+Vector3.UP*.47,drive)
+			if host:
+				var head:Vector3=host.speak(Vector3(-.624,7.6,.172),1.467,hero.eye_position(),w.director.audio,age,dt)-offset
+				var address:=speaker=="Mainaka"
+				if host_view!=address:first=true
+				host_view=address
+				if state=="words":
+					sight=head
+					if address:
+						look=head-Vector3.UP*.411
+						eye=look+Vector3(-1.179,.09,-3.843-.11*minf(t,3.))
+						fov=34.
+					else:
+						eye=Vector3(-6.158,9.931,-4.917)
+						look=head.lerp(p+Vector3.UP*.77,.546)
+						fov=43.
 			if state=="touch":
 				var pos:=Vector3(1.13,7.78,-2.54)
-				hero.position=p.lerp(pos,sin(PI*smoothstep(.0,1.62,t)))
+				var u:=smoothstep(.0,1.62,t)
+				hero.position=p.lerp(pos,sin(PI*u))
 				pitch=1.193
+				# Follow the release above the summit instead of holding
+				# on the empty ledge once he has cleared the trees.
+				var lift:=smoothstep(.634,1.,u)
+				eye=Vector3(5.492,10.478,-6.31).lerp(Vector3(6.45,12.67,.47),lift)
+				look=Vector3(.345,8.632,-.794).lerp(hero.position+Vector3.UP*.691,lift)
+				fov=37.
 		"ocean_vow","ocean_turn":
 			var size:=1.034+1.163*maxf(.0,aperture-.34)
 			jaws.root.scale=Vector3.ONE*size
@@ -563,8 +589,10 @@ func frame(dt:float) -> void:
 			sea.water.set_shader_parameter("pull",Vector3(pull.x,pull.z,1.-smoothstep(.0,1.21,t) if state=="escape" else 1.))
 			sight=pull
 			if jaws:
-				eye=Vector3(6.169,12.36,-9.265)
-				look=Vector3(-.737,3.764,-.477)
+				# At full scale Hanuman's shoulders are far above the pivot.
+				# Keep the cue and the whole silhouette above the tide meter.
+				eye=Vector3(10.51,17.81,-13.72)
+				look=Vector3(-.737,4.124,-.477)
 				if state in ["dive","strike"]:
 					eye=Vector3(.527,8.083,-4.083)
 					look=pull+Vector3.UP*1.126

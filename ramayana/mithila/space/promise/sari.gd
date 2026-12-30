@@ -81,6 +81,7 @@ var tuck:=.0
 var swing:=PackedVector3Array()
 var toe_up:=Vector2.ZERO
 var heel_up:=Vector2.ZERO
+var gathered:=Vector2.ZERO
 var wrap:=.0
 var long_stride:=false
 
@@ -148,6 +149,11 @@ func extent(axis:Vector3,body:Vector3,first:int,points:PackedVector3Array) -> fl
 		else:
 			var shin:=lerpf(limb,ankle,.18)
 			target=maxf(target,maxf(limb+.067,shin+.077)+room*.38)
+			# During a running stride the heel rises above the calf seam.
+			# Give the next row enough length to cover the folded leg.
+			if gathered[i]>.0:
+				var folded:=maxf(ankle+.111,axis.dot(points[4+i])+.077)
+				target=lerpf(target,maxf(target,folded),gathered[i])
 	return target
 
 func apply_row(first:int,left:Vector3,right:Vector3,foot:PackedVector3Array,dt:float,reset:bool) -> void:
@@ -190,7 +196,8 @@ func apply_row(first:int,left:Vector3,right:Vector3,foot:PackedVector3Array,dt:f
 		# free to open when the ankles actually separate in a stride.
 		var target:=rim-base
 		if first==8:
-			target.z=lerpf(target.z,.0,.19+.13*stride)
+			var fold:=maxf(gathered.x,gathered.y)*maxf(.0,-ray.z)
+			target.z=lerpf(target.z,.0,(.19+.13*stride)*(1.-fold))
 			target.x-=clampf(.43*middle.x,-.032,.032)*(1.-stride)
 			target.x*=.86
 			target.x+=tuck*.012*(1.-stride)
@@ -266,6 +273,7 @@ func tick(dt:float) -> void:
 		var ball_y:float=(parent*foot[4+i]).y
 		var toe_y:float=(parent*foot[6+i]).y
 		heel_up[i]=smoothstep(.168,.248,heel_y)
+		gathered[i]=smoothstep(.301,.426,heel_y)*smoothstep(.115,.248,foot[i].z-foot[2+i].z)
 		toe_up[i]=smoothstep(.066,.134,maxf(ball_y,toe_y))
 		swing.append(Vector3(smoothstep(.077,.194,heel_y),smoothstep(.016,.047,ball_y),smoothstep(.021,.056,toe_y)))
 	apply_row(0,a,b,foot,dt,fresh)

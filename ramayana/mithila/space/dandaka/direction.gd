@@ -47,6 +47,9 @@ func begin(group) -> void:
 	if names.size()==1:marks[0]=Vector2.ZERO
 	if scene in ["fabric","recovery","homev","warning","brotherv","embersv","agastyabow"]:
 		marks=[Vector2(-.46,.043),Vector2(.46,.0),Vector2(-1.49,-.62),Vector2(1.55,-.79)]
+	if scene=="agastyabow":
+		marks[0]=Vector2(-.332,.078)
+		marks[1]=Vector2(.38,.0)
 	if scene in ["seizure","boonv","steelv","releasev"]:
 		marks=[Vector2(-1.28,.51),Vector2(1.32,-.81),Vector2(-2.41,.23),Vector2(2.75,-.47)]
 	if scene in ["challenge","brokenwheel","onfoot","sala","indra","shattered","quiet"]:
@@ -110,6 +113,14 @@ func change(group) -> void:
 func camera(group,dt:float) -> void:
 	var w=group.walk
 	var t:=smoothstep(.0,w.line_time,w.line_clock)
+	if scene=="listenbow" and absf(w.view.actors.sita.position.x-anchor.x)>1.31:
+		var sita:Vector3=w.view.actors.sita.eye_position()
+		var watch:Vector3=w.view.actors.lakshmana.eye_position()
+		var centre:=sita.lerp(watch,.237)-Vector3.UP*.117
+		var eye:=anchor+Vector3(signf(sita.x-anchor.x)*1.516,centre.y-anchor.y+.143,.88)
+		w.view.frame(eye,centre,35.-1.4*t,dt,instant)
+		instant=false
+		return
 	if moment:
 		var frame:Array=moment.lens(w.line,t)
 		if not frame.is_empty():

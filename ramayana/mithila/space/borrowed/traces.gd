@@ -52,7 +52,12 @@ func decorate(journey) -> void:
 				kit.bar(piece,Vector3(-1.83,.191,-.17),Vector3(1.663,.147,.27),.138,"694732")
 				kit.bar(piece,Vector3(.305,.141,.096),Vector3(1.34,.58,-.59),.086,"6b4429")
 				for j in 7:kit.bead(piece,Vector3(1.023+.153*j,.51+.05*cos(j),-.43-.08*sin(j)),Vector3(.416,.148,.242),"58753e",1.56*j)
-			"sal":journey.props.part("shyama",piece)
+			"sal":
+				var canopy=journey.props.part("shyama",piece)
+				# Keep the roots out of the physical evidence, Shabari's
+				# fruit and the brothers' path between the sal trees.
+				if journey.area in ["fallenwheel","longarms","matanga","emptyhut"]:
+					canopy.scale=Vector3.ONE*.431
 			"wood":journey.props.part("woodpile",piece)
 			"mat":journey.props.part("reed_mat",piece,Vector3.UP*.012)
 			"vulture":
@@ -91,6 +96,12 @@ func tick(dt:float,axis:Vector2) -> void:
 	look=w.place(Vector2(target[1],target[2]))+Vector3.UP*float(target[3])
 	var high:bool=key=="sky"
 	eye=look+(Vector3(.8,3.41,4.151) if high else Vector3(.71,1.347,1.029))
+	if key=="petals":
+		if index==0:
+			look+=Vector3.UP*1.012
+			eye=look+Vector3(-1.694,1.163,-3.361)
+		else:
+			eye=look+Vector3(.618,1.411,1.022)
 	w.view.frame(eye,look,49. if high else 42.,dt,cut)
 	cut=false
 	talk=maxf(.0,talk-dt)

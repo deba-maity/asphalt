@@ -264,12 +264,15 @@ func draw(w,dt:float) -> void:
 		var side:float=-1. if i==0 else 1.
 		var who=w.hero if i==0 else w.brother
 		var anchor:=cloth.to_global(Vector3.RIGHT*side*SUPPORT)
-		var foot:=centre+Vector3(side*(SUPPORT-.183),.0,.296)
+		# Step with the swaying pole. Leaving the shoulder behind can
+		# force the elbow through the chest as the canopy tilts.
+		var foot:=Vector3(anchor.x-side*.218,.0,centre.z+.408)
 		move_actor(w,who,foot,dt)
 		var stick:=posts[i]
 		stick.position=anchor-Vector3.UP*2.25
-		var hand:=stick.position+Vector3.UP*1.291
-		w.hands.touch(who,i==0,hand,Vector3.UP,Vector3.FORWARD,1.,.854)
+		var hand:=stick.position
+		hand.y=1.318+clampf((anchor.y-2.29)*.36,-.135,.136)
+		w.hands.touch(who,i==0,hand,Vector3.LEFT*side,Vector3.FORWARD,1.,.875)
 	for i in 3:
 		var person=[w.father,w.sita,w.sage][i]
 		var spot:=centre+Vector3([.0,-.744,.744][i],.0,[1.17,2.036,2.036][i])

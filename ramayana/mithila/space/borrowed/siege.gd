@@ -39,6 +39,8 @@ var fail:=0
 var planned:=[]
 var known:=[]
 
+var bindings: Array[Node3D]=[]
+
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
 	YARD.rampart(stage)
@@ -90,6 +92,7 @@ func setup() -> void:
 				who.rotation.y=.0
 				var knot:=NIGHT.snake(stage)
 				knot.position=who.position
+				bindings.append(knot)
 			for i in 4:
 				var id:String=["angada","hanuman","nila","sugriva"][i]
 				var a:=i*PI*.5
@@ -234,6 +237,7 @@ func perimeter(dt:float) -> void:
 	var goal:int=planned[step]
 	for j in 2:
 		var man=standing.rama if j==0 else standing.lakshmana
+		NIGHT.sway(bindings[j],elapsed+.82*j)
 		man.acting(man.rest_clip,dt,elapsed,w.clock,{},.0,"loss",base+Vector3.UP*2.346,true)
 		w.props.family.body(man).recline(1.,.0,.317,1.)
 	var storm:=mode=="wind"

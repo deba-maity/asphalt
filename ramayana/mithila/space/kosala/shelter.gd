@@ -14,6 +14,7 @@ const TIMBER:=Vector3(-37.,.0,-55.)
 const BANK:=Vector3(33.,.0,33.)
 const LINTEL:=Vector3(.0,2.155,2.)
 const WINDOW:=Vector3(1.749,1.428,1.94)
+const MAT_SPACING:=.746
 const TRIO:=["lakshmana","rama","sita"]
 const KIN:=["lakshmana","rama"]
 var w
@@ -73,10 +74,10 @@ func build(owner_walk) -> void:
 		var at:=Vector3(-1.262 if i==0 else 1.241,.0,2.81)
 		p.part("stool",yard,at)
 	bench=p.bundle(p.root,BANK)
-	p.part("work_bench",bench)
+	p.part("work_bench",bench).scale.x=1.17
 	for i in 3:
-		var bundle:MeshInstance3D=p.part("leaf_wrap",p.root,BANK+Vector3((i-1)*.606,.771,.041),PI*.061)
-		bundle.scale.z=.63
+		var bundle:MeshInstance3D=p.part("leaf_wrap",p.root,BANK+Vector3((i-1)*MAT_SPACING,.771,.013),PI*.019)
+		bundle.scale=Vector3(.912,.94,.581)
 		bundles.append(bundle)
 	jar=p.part("milk_jar",p.root,Vector3(-18.18,.0,40.312))
 	flowers=p.part("altar",p.root,HOUSE+Vector3(-1.63,.0,3.76))

@@ -24,6 +24,40 @@ function Write-MithilaRoadSpeech([string]$SourceDir, [string]$TargetDir, [hashta
     } finally { $bank.Dispose() }
 }
 
+# Author the native scenes once per source revision. Export, verification
+# and play caches share the same immutable generation through hard links.
+function Install-MithilaCompany([string]$Engine, [string]$Project) {
+    $work = Join-Path $PSScriptRoot 'cache/campaign-cast'
+    [IO.Directory]::CreateDirectory($work) | Out-Null
+    $lock = $null
+    while (!$lock) {
+        try { $lock = [IO.File]::Open((Join-Path $work 'build.lock'),'OpenOrCreate','ReadWrite','None') }
+        catch [IO.IOException] { Start-Sleep -Seconds 2 }
+    }
+    try {
+        $python = Join-Path $work 'venv/Scripts/python.exe'
+        if (!(Test-Path -LiteralPath $python)) {
+            $python = Join-Path $PSScriptRoot 'cache/ramayana-voiceenv/Scripts/python.exe'
+        }
+        if (!(Test-Path -LiteralPath $python)) {
+            Assert-BuildPython
+            $python = (Get-Command python).Source
+        }
+        & $python -B -c 'import importlib.util, sys; sys.exit(0 if sys.version_info >= (3, 11) and importlib.util.find_spec(''numpy'') and __import__(''numpy'').__version__.startswith(''2.'') else 1)'
+        if ($LASTEXITCODE) {
+            Assert-BuildPython
+            $envDir = Join-Path $work 'venv'
+            & python -m venv $envDir
+            if ($LASTEXITCODE) { throw 'Could not create the local character build environment.' }
+            $python = Join-Path $envDir 'Scripts/python.exe'
+            & $python -m pip install --only-binary=:all: 'numpy>=2,<3' | Out-Host
+            if ($LASTEXITCODE) { throw 'The character generator requires NumPy 2.' }
+        }
+        & $python -B (Join-Path $PSScriptRoot 'mithila/company/prepare.py') --engine $Engine --project $Project | Out-Host
+        if ($LASTEXITCODE) { throw 'Character preparation did not complete. The next run will resume the build.' }
+    } finally { $lock.Dispose() }
+}
+
 # Stage the campaign chapters with their normal game entry points.
 function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path $PSScriptRoot 'cache/mithila-player'), [switch]$SkipImport, [switch]$StreamTextures) {
     $source = (Resolve-Path -LiteralPath (Join-Path $script:RepoRoot 'ramayana')).Path
@@ -143,12 +177,16 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             if (Test-Path -LiteralPath $oldFile -PathType Leaf) { Remove-Item -LiteralPath $oldFile }
             $changed=$true
         }
+        Install-MithilaCompany $Engine $project
+        $revision = Join-Path $cache 'cast-changed'
+        if (Test-Path -LiteralPath $revision) { $changed = $true }
         if ($changed -and !$SkipImport) {
             Import-RamayanaProject $Engine $project 'mithila-player' | Out-Host
             $stamp = @{engine=$script:EnginePin.version;files=$current} | ConvertTo-Json -Depth 3
             [IO.File]::WriteAllText(($manifest+'.new'),$stamp)
             if ([IO.File]::Exists($manifest)) { [IO.File]::Replace(($manifest+'.new'),$manifest,($manifest+'.bak')) }
             else { [IO.File]::Move(($manifest+'.new'),$manifest) }
+            if (Test-Path -LiteralPath $revision) { Remove-Item -LiteralPath $revision }
         }
         return $project
     } finally { $lock.Dispose() }

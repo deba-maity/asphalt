@@ -5,8 +5,42 @@ import numpy as np
 from atelier import Metalwork, tint
 from coif import Curl
 from resolve import down
-from vanara_mane import beard
 from vayu import ramp, bell
+
+
+def beard(hair,face,lion,prince):
+    """Soft sideburns, a broken growth line and swept guard hairs."""
+    rng = hair.seed
+    x,y,z = face.T*1000.
+    def depth(a,b,minimum=18.):
+        sq = (x-a)**2+(y-b)**2
+        select = sq<55.
+        return max(minimum,(z[select]-.49*np.sqrt(sq[select])).max(initial=0.))
+    for sign in (-1.,1.):
+        for j in range(74):
+            u = j/73.
+            start = (84. if lion else 80.)-(47. if lion else 40.)*u**1.58
+            xx = sign*(start+rng.uniform(-3.2,2.7))
+            yy = 106.-117.*u**.865+rng.uniform(-2.3,2.8)
+            zz = depth(xx,yy,29.)
+            length = (38. if lion else 23. if prince else 32.)*(1.-.51*u)+rng.uniform(-5.,7.)
+            width = (4.1 if lion else 2.83 if prince else 3.26)*(1.-.49*u)
+            path = []
+            for t in np.linspace(0.,1.,8):
+                a = xx+sign*((9.1-4.*u)*t+2.1*sin(5.*t+j)*t)
+                b = yy-t*length
+                w = min(zz+4.,depth(a,b,zz-18.*t))
+                c = zz*(1.-t)+w*t+(4.1-u)*sin(t*pi)-3.1*t**3-3.2*(1.-t)**3
+                path.append([a,b,c])
+            hair.lock(path,[.13*width,width,.729*width,.39*width,.021],3,19,int(rng.choice([0,1,1,1,2])),6)
+        for _ in range(214):
+            u = rng.uniform(0.,1.)
+            a = sign*(78.-37.*u**1.74+rng.uniform(-4.5,4.1))
+            b = 92.-102.*u**.794+rng.uniform(-5.1,5.9)
+            c = depth(a,b,27.)
+            length = rng.uniform(11.,31.)-6.8*u
+            hair.lock([[a,b,c-2.36],[a+4*sign,b-6.,c+1.14],[a+6*sign,b-length*.721,c+.781],
+                       [a+8*sign,b-length,c-1.24]],[.24,.523,.367,.014],0,13,int(rng.integers(0,4)),5)
 
 
 def rim(t,h,pad=.0):

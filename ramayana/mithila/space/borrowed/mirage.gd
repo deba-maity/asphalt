@@ -4,6 +4,11 @@ const YARD=preload("res://mithila/space/borrowed/embassy_set.gd")
 const COSTUME=preload("res://mithila/space/borrowed/court_costume.gd")
 const CAR=preload("res://mithila/space/borrowed/battle_car.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
+const SWORD=preload("res://mithila/space/company/chariot_sword.gd")
+const WATER=preload("res://mithila/space/company/water_mount.gd")
+const BROTHER:=Vector3(.396,.0,-.424)
+const RUNNER:=Vector3(1.393,.0,1.082)
+const GIVE:=Vector3(1.464,.0,-.761)
 const DIRECTIONS:=["Support him","Call for water","Take the bowl","Cool his face"]
 const CHOICES:=["Lakshmana","Hanuman","Rama"]
 const NEED:=[0,1,1,2]
@@ -11,13 +16,12 @@ var mask:=COSTUME.new()
 var wagon:=CAR.new()
 var sign_kit:=SIGN.new()
 var bowl:Node3D
-var sword:Node3D
+var sword:SWORD
 var last_breath:=.0
 var called:=false
 var marker:=0
 var action_time:=.0
 var caution:=.0
-var sword_raised:=false
 var moving:=false
 var progress:=.0
 var cup:=Vector3.ZERO
@@ -42,14 +46,10 @@ func setup() -> void:
 			gather("hanuman",Vector3(.304,.0,.0))
 			gather("angada",Vector3(-1.397,.0,.428))
 			wagon.build(stage,base+Vector3(.0,.17,-10.72))
-			sword=Node3D.new()
-			stage.add_child(sword)
-			var blade:=G.new()
-			blade.rod(Vector3.DOWN*.23,Vector3.UP*.02,.021,.028,Color("97451e"))
-			blade.rod(Vector3(-.11,0.,0.),Vector3(.11,0.,0.),.024,.024,Color("ffc770"))
-			blade.rod(Vector3.ZERO,Vector3.UP*.931,.044,.016,Color("d6dfe4"),5)
-			blade.finish(sword)
-			sword.visible=mode=="blade"
+			if mode=="blade":
+				sword=SWORD.new()
+				stage.add_child(sword)
+				sword.build(standing.guha)
 		"withdraw":
 			gather("hanuman",Vector3(.673,.0,.571))
 			gather("angada",Vector3(-1.217,.0,.03))
@@ -63,8 +63,18 @@ func setup() -> void:
 				mask.fit(standing.pilot,"vibhishana")
 			if mode=="order":gather("jambavan",Vector3(-1.312,.0,1.15))
 			if mode=="support":
-				bowl=sign_kit.bowl(stage,base+Vector3(3.37,.0,1.74))
-				cup=bowl.position
+				cup=base+Vector3(2.748,.815,.411)
+				for i in 3:
+					var offset:=Vector3.FORWARD.rotated(Vector3.UP,i*TAU/3.)
+					sign_kit.bar(stage,cup+offset*.231-Vector3.UP*.815,cup+offset*.121,.028,"654028")
+				sign_kit.bead(stage,cup-Vector3.UP*.029,Vector3(.421,.067,.421),"9c6336")
+				bowl=sign_kit.bowl(stage,cup)
+				bowl.get_child(0).position.y=.064
+				bowl.scale=Vector3.ONE*.672
+				WATER.mount(bowl,WATER)
+				bowl.set("stand",cup)
+				bowl.set("messenger",standing.hanuman)
+				bowl.set("brother",standing.lakshmana)
 				selection=2
 				if w.chosen.get("viii_support")=="water":selection=0
 		"trace":
@@ -81,10 +91,10 @@ func entered() -> void:
 	speaking={"indrajit":"guha","vibhishana":"pilot"}.get(speaking,speaking)
 	if mode=="blade" and index==1:
 		w.impact("swing",-12.,1.13)
-		sword_raised=true
 	if mode=="news" and index==5:w.impact("drum",-16.,.711)
 
 func pose(dt:float,axis:Vector2) -> void:
+	hands.restore()
 	w.props.family.restore()
 	if mode in ["hostage","blade"]:
 		illusion(dt)
@@ -93,6 +103,9 @@ func pose(dt:float,axis:Vector2) -> void:
 	else:
 		present(dt)
 		if index==0:frame(base+Vector3(2.611,2.276,4.034),base+Vector3.UP*.987,48.,dt)
+		elif mode=="withdraw" and speaking=="hanuman":
+			var focus:=sight("hanuman")
+			frame(focus+Vector3(-.91,.116,-1.387),focus-Vector3.UP*.123,38.,dt)
 		else:dialogue(dt)
 
 func illusion(dt:float) -> void:
@@ -107,7 +120,7 @@ func illusion(dt:float) -> void:
 	image.position=lead+Vector3(.354,.0,.061)
 	enemy.rotation.y=.248
 	image.rotation.y=-.274
-	enemy.acting("promise/Indicate" if mode=="blade" or index==2 else enemy.rest_clip,dt,line_age,w.clock,{},.0,"warn",west,true)
+	enemy.acting(enemy.rest_clip,dt,line_age,w.clock,{},.0,"warn",west,true)
 	image.acting(image.rest_clip,dt,line_age,w.clock,{},.0,"loss",west,true)
 	var behind:=mode=="blade" and index>0
 	# The threat is seen only up to Hanuman's reaction. No contact is shown.
@@ -117,17 +130,30 @@ func illusion(dt:float) -> void:
 		wagon.node.hide()
 		sword.hide()
 	elif mode=="blade":
-		sword.global_position=enemy.position+Vector3(-.362,1.326,.323)
-		sword.rotation.z=lerpf(-1.324,.329,smoothstep(.0,duration,line_age))
+		# Raise the blade on the outside of the chariot. The hand owns
+		# the hilt even at full reach and as the wheels rock.
+		var lift:=smoothstep(.0,maxf(.1,duration),line_age)
+		var axis:=Vector3(lerpf(.064,-.127,lift),.902,.364+.103*lift).normalized()
+		var reach:=Vector3(-.238,.155+.376*lift,.932).slide(axis).normalized()
+		var grip:=Basis(axis.cross(reach),axis,reach)
+		var mark:Vector3=enemy.position+Vector3(-.244-.046*lift,1.048+.286*lift,.451-.062*lift)
+		var held:Vector3=hands.handle(enemy,false,mark,grip)
+		sword.global_transform=Transform3D(grip,held)
+	if not behind and (mode=="blade" or index==2):
+		var warn:=1. if mode=="blade" else smoothstep(.0,.31,line_age)
+		var across:Vector3=enemy.position+Vector3(.456,1.231,.359)
+		hands.touch(enemy,true,across,Vector3.DOWN,Vector3(.673,.076,.648),warn,.186)
 	for id in ["hanuman","angada"]:
 		var who=standing[id]
 		who.rotation.y=PI+(.171 if id=="hanuman" else -.263)
-		var action:="stagger" if behind and index==1 else "crouch" if behind and id=="hanuman" else "talk" if speaking==id else "guard"
+		# Neither fighter should lower his guard just to speak while the
+		# chariot approaches. The voice and gaze carry the exchange.
+		var action:="stagger" if behind and index==1 else "crouch" if behind and id=="hanuman" else "guard"
 		who.play(line_age,dt,action,prisoner,.943)
 	if behind:
 		frame(base+Vector3(-.641,1.616,-2.71),sight("hanuman").lerp(sight("angada"),.283),41.,dt)
 	elif mode=="blade" or index==2:
-		frame(lead+Vector3(-.983,1.781,3.162),lead+Vector3(.0,1.281,.0),39.,dt)
+		frame(lead+Vector3(.189,1.757,2.896),lead+Vector3(-.097,1.342,.0),43.,dt)
 	elif index==0:
 		frame(base+Vector3(1.421,2.22,2.21),prisoner,51.,dt)
 	elif index==1:
@@ -143,27 +169,47 @@ func at_camp(dt:float,axis:Vector2) -> void:
 	if mode=="support" or mode=="doubt":collapse=1.
 	if mode=="doubt" and index>=3:collapse=1.-smoothstep(.0,2.126,elapsed-row_start(3))
 	if mode=="uncle":collapse=.0
-	var kneel:=1. if mode=="uncle" or mode=="doubt" else collapse
-	elder.rotation.y=-.51*collapse+1.018*(1.-collapse)
-	younger.rotation.y=1.163
-	elder.position=base+Vector3(.0,.0,.164)+Vector3(.621,.0,.2)*collapse
+	# His hips and heels stay on the rushes while he sits back up.
+	var rising:=mode=="uncle" or mode=="doubt"
+	var kneel:=1. if rising else collapse
+	var tend:=smoothstep(.0,.97,progress) if mode=="support" and marker==0 else 1. if rising or mode=="support" else .0
+	if rising:tend*=collapse
+	younger.position=base+Vector3(-.724,.0,-.312).lerp(BROTHER,tend)
+	elder.rotation.y=lerpf(-.51,-.176,1.-collapse) if rising else lerpf(1.018,-.51,collapse)
+	younger.rotation.y=lerpf(1.163,1.278,tend)
+	elder.position=base+Vector3(.0,.0,.164)+Vector3(.621,.0,.2)*kneel
 	var focus:Vector3=elder.position+Vector3(.109,.374,-.614)
-	var eye:Vector3=sight("rama").lerp(focus,collapse)
+	var eye:Vector3=elder.position+Vector3(-.064,.974,.226) if rising else sight("rama")
+	eye=eye.lerp(focus,collapse)
 	elder.acting(elder.rest_clip,dt,line_age,w.clock,{},.0,"loss",sight("lakshmana") if collapse>.0 or mode=="doubt" else sight("hanuman"),true)
-	younger.acting("promise/Indicate" if mode=="support" and marker==1 else younger.rest_clip,dt,line_age,w.clock,{},.0,"loss",eye,true)
-	if collapse>.0:w.props.family.body(elder).recline(collapse,.0,.312,1.)
-	elif kneel>.0:w.props.family.body(elder).lower(.833,.321,true,false)
-	if kneel>.0:w.props.family.body(younger).lower(kneel,.3,true,false)
+	younger.acting(younger.rest_clip,dt,line_age,w.clock,{},.0,"loss",eye,true)
+	if rising:
+		w.props.family.body(elder).recline(collapse,.26*(1.-collapse),.312*collapse,collapse)
+	elif collapse>.0:w.props.family.body(elder).fall(collapse,.312)
+	var reach_low:=1.
+	if mode=="support":
+		if marker==2:reach_low=1.-smoothstep(.0,.438,progress)
+		if marker==3:reach_low=smoothstep(.316,.861,progress)
+	if kneel>.0:
+		var lean:=.3+(.248+.423*reach_low)*tend
+		w.props.family.body(younger).lower(kneel,lean,true,false,.042*tend)
+		w.props.family.body(younger).bend("neck_01",-.237*tend)
+	if tend>.0:
+		var patient:Vector3=w.props.family.bind_point(elder,"upperarm_r",Vector3(.041,.031,.0))
+		hands.touch(younger,false,patient,Vector3.DOWN,Vector3.RIGHT,smoothstep(.28,1.,tend),.23)
+		younger.bends.sample()
 	if "pilot" in standing:
 		var ally=standing.pilot
 		ally.rotation.y=-1.322
 		ally.acting(ally.rest_clip,dt,line_age,w.clock,{},.0,"warn",eye,true)
-	messenger.rotation.y=-2.274
-	messenger.play(elapsed,dt,"talk" if speaking=="hanuman" else "bow" if mode=="news" and index>3 else "idle",eye,.843)
+	if mode!="support":
+		messenger.rotation.y=-2.274
+		messenger.play(elapsed,dt,"talk" if speaking=="hanuman" else "bow" if mode=="news" and index>3 else "idle",eye,.843)
 	if mode=="support":
 		support(dt,axis,eye)
 	elif mode=="news" and index==5 or mode=="doubt":
-		frame(base+Vector3(.681,1.421,3.157),eye.lerp(sight("lakshmana")-Vector3.UP*.491,.591),47.,dt)
+		var aim:=base+Vector3(.506,.516+.287*(1.-collapse),-.024)
+		frame(base+Vector3(-.744,1.539,2.266),aim,39.3,dt)
 	elif mode=="uncle" or index==0:
 		frame(base+Vector3(1.257,2.104,4.761),base+Vector3(.0,.918,.236),43.,dt)
 	else:dialogue(dt)
@@ -179,21 +225,45 @@ func support(dt:float,axis:Vector2,eye:Vector3) -> void:
 		selection=wrapi(selection+int(signf(axis.x)),0,3)
 		swayed=true
 	var man=standing.hanuman
-	var reached:=base+Vector3(.297,.883,.332)
-	var delivered:=base+Vector3(-.333,.671,-.119)
-	var direction:Vector3=delivered-man.position
-	if marker==1 and moving:
-		progress=clampf(progress+dt*.326,.0,1.)
-		var p:=base+Vector3(1.393,0.,1.082)
-		var q:=base+Vector3(1.262,0.,.489)
-		var walk_t:=smoothstep(.0,.451,progress)
-		man.position=p.lerp(cup,walk_t).lerp(q,smoothstep(.55,1.,progress))
-		if progress>.436:bowl.position=man.palm("l")
-		man.rotation.y=atan2(direction.x,direction.z) if progress>.451 else 1.279
-		man.play(elapsed,dt,"crouch" if progress>.39 and progress<.62 else "run",eye,.94)
-	elif marker==2:bowl.position=man.palm("l").lerp(delivered,progress)
-	elif marker==3:bowl.position=delivered.lerp(eye+Vector3.RIGHT*.143,progress)
-	if marker!=1 and moving:progress+=dt*.882
+	var brother=standing.lakshmana
+	var fetch:=progress if marker==1 else 1. if marker>1 else .0
+	var exchange:=progress if marker==2 else 1. if marker>2 else .0
+	var cool:=progress if marker==3 else .0
+	var there:=smoothstep(.081,.339,fetch)
+	var back:=smoothstep(.584,.951,fetch)
+	var turning:=smoothstep(.474,.821,fetch)
+	var pickup:=smoothstep(.405,.531,fetch)
+	var present:=smoothstep(.721,.964,fetch)
+	var release:=smoothstep(.367,.723,exchange)
+	var step_out:=smoothstep(.71,1.,exchange)
+	var stop:=Vector3(2.181,.0,.408)
+	var travel_speed:=maxf(sin(there*PI),sin(back*PI))
+	var run:=travel_speed>.13
+	man.position=base+RUNNER.lerp(stop,there).lerp(GIVE,back)+Vector3(.321,.0,-.09)*step_out
+	man.rotation.y=lerp_angle(-2.274,1.561,smoothstep(.0,.136,fetch))
+	man.rotation.y=lerp_angle(man.rotation.y,-1.389,turning)
+	var lean:=smoothstep(.239,.404,fetch)*(1.-smoothstep(.511,.639,fetch))+present*(1.-step_out)
+	man.play(elapsed,dt,"run" if run else "crouch" if lean>.0 else "idle",cup if fetch>.0 and fetch<.53 else eye,.746*lean if not run else .128+.249*travel_speed)
+	# Support the cup from below, then bring both palms under its rim.
+	var meet:=base+Vector3(.924,.747,-.635)
+	var travel:Vector3=man.to_global(Vector3(.137,1.08,.456))
+	var serve:=cup.lerp(travel,smoothstep(.489,.591,fetch)).lerp(meet,present)
+	var receive:=meet.lerp(base+Vector3(.861,.563,-.595),smoothstep(.715,.999,exchange))
+	var give:=smoothstep(.278,.421,fetch)*(1.-smoothstep(.614,.874,exchange))
+	var take:=smoothstep(.0,.399,exchange)
+	var front:Vector3=man.global_basis.z.normalized()
+	hands.touch(man,true,serve+Vector3(.056*present,-.037,.057*present),Vector3.UP,front,give,.128)
+	hands.touch(brother,true,receive+Vector3(-.054,-.033,-.034),Vector3.UP,Vector3.RIGHT,take,.098)
+	if cool>.0:
+		var wet:=receive+Vector3(.0,.079,.061)
+		var brow:Vector3=w.props.family.bind_point(standing.rama,"Head",Vector3(.019,.126,-.106))
+		var reach:=smoothstep(.362,.869,cool)
+		var touch:=wet.lerp(brow,reach)+Vector3.UP*.117*sin(reach*PI)
+		hands.touch(brother,false,touch,Vector3.DOWN,Vector3.RIGHT,smoothstep(.0,.31,cool),.203)
+	brother.bends.sample()
+	bowl.set("raised",pickup)
+	bowl.set("share",release)
+	if moving:progress+=dt*(.282 if marker==1 else .614 if marker==3 else .812)
 	if progress>=1.:
 		moving=false
 		progress=.0
@@ -203,7 +273,9 @@ func support(dt:float,axis:Vector2,eye:Vector3) -> void:
 			return
 		caution=.0
 	if caution>.0:caution-=dt
-	frame(base+Vector3(1.239,3.716,4.877),base+Vector3(.491,.49,.241),48.,dt)
+	var close:=smoothstep(.629,.998,fetch)
+	var wide:=Vector3(-.132,2.681,3.864)
+	frame(base+wide.lerp(Vector3(1.173,1.942,2.798),close),base+Vector3(1.286,.683,.206).lerp(Vector3(.932,.76,-.236),close),lerpf(42.,35.5,close),dt)
 
 func decide() -> void:
 	if moving:return
@@ -232,9 +304,9 @@ func draw(g) -> void:
 	if directed:
 		if not words.is_empty():g.speech(actor,words)
 		return
-	if marker>=4:return
+	if marker>=4 or moving:return
 	for i in 3:
-		var p:=Vector2(g.size.x*(i+.5)/3.,g.size.y*.675)
+		var p:=Vector2(g.size.x*(i+.5)/3.,g.size.y*.792)
 		var ink:Color=g.GOLD if selection==i else g.CREAM
 		var outline:=Rect2(p-Vector2(96.,25.),Vector2(192.,50.))
 		g.draw_rect(outline,Color("3b2f20ee") if i==selection else Color("171513df"))

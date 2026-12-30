@@ -8,7 +8,7 @@ from kushti import folds
 
 def sculpt(M,F,r):
  old,gold,shine,gem,strap,inner=mats=colours(M,'b96918','292212')
- from riksha import Face,muzzle,regard
+ from riksha import Face,muzzle,regard,articulate
  from riksha_mane import mane
  def fur(name,colour):
   return M.material('Sloth bear | '+name,tint(colour),.016,.776)
@@ -37,7 +37,7 @@ def sculpt(M,F,r):
   g.oval(shine,circ(t,.44,.006),.004,8,5)
   g.wire(gold,[circ(t+.11*cos(a),.5+.308*sin(a),.006) for a in np.linspace(0,2*pi,17)],.00197,6)
  signet(g,mats,circ(.0,.5,.009),.023,11)
- g.finish(F,'Crescent bear')
+ articulate(M,g,F,face)
 
 def bear(r):
  from searchers import dress

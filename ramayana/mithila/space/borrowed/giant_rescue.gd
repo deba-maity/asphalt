@@ -4,6 +4,7 @@ extends "res://mithila/space/borrowed/giant_stage.gd"
 const STRIKE:=Vector3(2.681,.0,-16.346)
 const PERCH:=Vector3(-4.987,2.561,-16.726)
 const SILL:=Vector3(.0,.0,-31.782)
+var hold:=preload("res://mithila/space/borrowed/captive.gd").new()
 var king_ape
 var helper
 var rock:Node3D
@@ -55,6 +56,7 @@ func setup() -> void:
 			tell("spear","align")
 		"giant_shoulder":
 			listener="hanuman"
+			helper.position=COUNCIL+Vector3(-4.86,.0,-2.47)
 			giant.position=LINE
 			giant.rotation.y=PI
 			place_king(.0,.0)
@@ -67,6 +69,27 @@ func setup() -> void:
 			place_king(.0,.0)
 			enter("breakout")
 
+# Keep the captive on the hand while the dialogue camera is active.
+# Turning the giant to the speaker would swing Sugriva across the gate.
+func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="look") -> void:
+	if mode=="giant_shoulder" and state=="dialogue":
+		if id=="sugriva":return
+		if id=="kumbhakarna":focus=WALL
+	super.face(id,focus,dt,gesture,weight,mood)
+
+func shot(id:String,other:String,dt:float) -> bool:
+	if mode=="giant_shoulder":
+		var awake:=id=="sugriva"
+		place_king(dt,.961 if awake else .0)
+		var eyes:=eye(id)
+		if awake:
+			var side:Vector3=lead.global_basis.x
+			lens(eyes-side*2.066+lead.global_basis.z*.507+Vector3.UP*1.182,eyes-Vector3.UP*.296,38.,dt)
+		else:
+			lens(eyes+Vector3(1.812,.061,-.561),eyes+Vector3(.136,-.155,.0),36.,dt)
+		return true
+	return super.shot(id,other,dt)
+
 func petals_and_water() -> void:
 	for j in 29:
 		var petal:=kit.bead(stage,Vector3.ZERO,Vector3(.067,.031,.11),"ffd77c" if j%3 else "8abdd0")
@@ -76,12 +99,8 @@ func petals_and_water() -> void:
 func place_king(dt:float,awaken:float) -> void:
 	var focus:Vector3=giant.position+Vector3.FORWARD*9.681
 	if dt<=.0:face("kumbhakarna",focus,dt)
-	var p:Vector3=giant.to_global(Vector3(-.249,1.423,.074))
-	king_ape.position=p+Vector3.UP*(.064*sin(age*4.061))
-	king_ape.rotation.y=giant.rotation.y+1.476
-	king_ape.play(time,dt,"down",giant.eye_position(),1.-awaken*.771)
-	king_ape.get_node("Ground").hide()
-	hands.touch(giant,false,p+Vector3(.0,.316,.234),Vector3.DOWN,giant.global_basis.z,.912,.617)
+	var pull:=smoothstep(.0,.463,time) if state=="twist" else .0
+	hold.pose(king_ape,giant,hands,age,dt,awaken,number,pull)
 
 func arrive(phase:String) -> void:
 	match phase:
@@ -107,6 +126,7 @@ func arrive(phase:String) -> void:
 			rock.show()
 			landing=king_ape.position+Vector3.UP*1.203
 		"wake":
+			giant.rotation.y=PI
 			origin=giant.position
 			for part in petals:part.show()
 		"breakout":
@@ -114,7 +134,8 @@ func arrive(phase:String) -> void:
 			selected=1-number%2
 		"thrown":
 			origin=lead.position
-			landing=Vector3(-2.391,.0,-26.618)
+			# Carry the king clear of the wrist and the armoured flank.
+			landing=Vector3(14.282,.0,-21.618)
 		"free":
 			origin=lead.position
 			landing=COUNCIL+Vector3(2.421,.0,-1.167)
@@ -233,7 +254,7 @@ func over_gate(dt:float) -> void:
 		var item=petals[i]
 		item.position=p+Vector3(1.21*sin(i*2.616+u*.588),2.531-3.421*u,1.13*cos(i*2.412))
 		item.rotation.x=time*2.734+i
-	lens(p+Vector3(-2.691,2.274,-3.182),p+Vector3.UP*.651,47.,dt)
+	lens(p+Vector3(2.835,3.321,-4.156),p+Vector3.UP*.587,47.,dt)
 	if success>=3 and approach>.67:
 		poses.clear()
 		tell("scent","finish")
@@ -248,20 +269,24 @@ func escape(dt:float) -> void:
 		"twist":
 			var u:=smoothstep(.0,.463,time)
 			place_king(dt,1.)
-			lead.play(time,dt,"strike",giant.eye_position(),sin(u*PI))
 			if u>=1.:
 				number+=1
 				if number==2:enter("thrown")
 				else:enter("breakout",false)
 		"thrown":
 			var u:=clampf(time/1.116,.0,1.)
-			lead.position=origin.lerp(landing,u*u)
-			lead.play(time,dt,"stagger",giant.position,1.-u)
+			var glide:=u*(1.24-.24*u)
+			lead.position=origin.lerp(landing,glide)
+			lead.position.y=origin.y*(1.-u*u)+4.4*u*(1.-u)
+			lead.position.x+=10.35*u*(1.-u)
+			lead.face_direction(landing-origin,dt,6.08)
+			lead.play(.246+u*.637,dt,"leap",landing,1.)
 			if u>=1.:
 				scatter(landing,.483,SET.ROCK,7)
 				lead.get_node("Ground").show()
 				enter("spring")
 		"spring":
+			lead.face_direction(COUNCIL-lead.position,dt,6.08)
 			lead.play(time,dt,"crouch",COUNCIL,.922)
 			ready=sin(time*3.051)>.116-minf(.873,misses*.238)
 		"free":
@@ -269,10 +294,15 @@ func escape(dt:float) -> void:
 				w.chosen.ix_sugriva=true
 				listener="lakshmana"
 				tell("returned","finish")
-	if state in ["breakout","twist"]:lens(p+Vector3(-3.616,1.371,2.281),p+Vector3.UP*.92,43.,dt)
-	elif state=="thrown":lens(lead.position+Vector3(7.12,2.71,5.22),lead.position+Vector3.UP*.944,52.,dt)
+	p=lead.position
+	if state in ["breakout","twist"]:
+		lens(p+Vector3(2.157,3.36,-3.965),p+Vector3.UP*.804,43.,dt)
+	elif state=="thrown":
+		var target:Vector3=lead.position
+		w.view.frame(target+Vector3(7.12,3.71,4.22),target+Vector3.UP*.573,52.,dt,true)
+		camera_cut=false
 	elif state=="free":lens(p+Vector3(5.739,2.672,-3.117),p+Vector3.UP*.853,54.,dt)
-	else:lens(p+Vector3(3.227,3.737,4.53),p+Vector3.UP*1.616,54.,dt)
+	else:lens(p+Vector3(3.227,3.737,4.53),p+Vector3.UP*.89,54.,dt)
 
 func step(dt:float,axis:Vector2) -> void:
 	match mode:
@@ -305,6 +335,7 @@ func press() -> void:
 			else:misses+=1
 
 func tick(dt:float,axis:Vector2) -> void:
+	hold.stance.restore()
 	grip=maxf(.0,grip-dt)
 	super.tick(dt,axis)
 

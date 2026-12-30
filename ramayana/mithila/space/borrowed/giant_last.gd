@@ -1,6 +1,11 @@
 extends "res://mithila/space/borrowed/giant_stage.gd"
 # One body underlies the moving handholds, hammer, tree and aim points.
 # The final collapse is seen through dust, with the soldiers in front.
+# Fall along the rampart. A fall across the lane puts the right
+# forearm through Nila and the camera inside the upper arm.
+const FALL_AT:=Vector3(-9.76,.0,-33.091)
+const FALL_TURN:=1.405
+const CLEAR_LANE:=Rect2(-7.2,-17.89,29.9,24.89)
 const FIGHT:=Vector3(.0,.0,-27.61)
 const PADS:=[Vector3(-.302,.338,.205),Vector3(.244,.859,.228),Vector3(-.337,1.328,.135)]
 const ORDER:=[0,1,0]
@@ -40,7 +45,6 @@ func setup() -> void:
 	match mode:
 		"giant_deflect":
 			hammer=mace()
-			hammer.position=giant.palm(false)
 			listener="lakshmana"
 			tell("brothers","draw")
 		"giant_peak":
@@ -68,12 +72,13 @@ func setup() -> void:
 			timber.hide()
 			tell("summon","final")
 		"giant_fallen":
-			giant.position=ENTRY
-			giant.rotation.y=PI*.817
-			actor("vibhishana","pilot",Vector3(-3.738,.0,-15.169),PI)
-			sentry=friend("nila",Vector3(6.324,.0,-19.061),PI)
+			lead.position=Vector3(3.386,.0,-7.46)
+			giant.position=FALL_AT
+			giant.rotation.y=FALL_TURN
+			actor("vibhishana","pilot",Vector3(-5.194,.0,-11.929),PI)
+			sentry=friend("nila",Vector3(6.324,.0,-14.018),PI)
 			sentry.play(.0,.0,"down")
-			staff=flag(Vector3(-3.712,.0,-21.771),"east")
+			staff=flag(Vector3(-3.712,.0,-16.716),"east")
 			staff.rotation.z=1.501
 			settle(1.,.0)
 			enter("regroup")
@@ -113,7 +118,7 @@ func arrive(phase:String) -> void:
 			landing=Vector3(4.117,.0,-22.111)
 		"collapse":
 			origin=giant.position
-			landing=ENTRY
+			landing=FALL_AT
 			fall=.0
 		"regroup":
 			seek(sentry.position if number==0 else staff.position)
@@ -248,8 +253,6 @@ func impact(at:Vector3) -> void:
 					stop_bow()
 					hammer.position=giant.position+Vector3(-11.28,4.85,.0)
 					hammer.rotation.z=1.538
-					timber.show()
-					wield(timber,eye("rama"),.316,true)
 					tell("windbolt","final")
 				2:
 					stop_bow()
@@ -306,15 +309,23 @@ func finish_charge(dt:float,axis:Vector2) -> void:
 
 func settle(amount:float,dt:float) -> void:
 	giant.acting(giant.rest_clip,dt,time,w.clock,{},.0,"loss",COUNCIL,true)
-	w.props.family.body(giant).recline(amount,.0,.34*amount,amount)
+	w.props.family.body(giant).fall(amount,.34)
 	w.view.sync_shadow("guha")
+
+func clear_path(p:Vector3) -> Vector3:
+	if state=="regroup":return pass_ally(p,sentry,1.054 if number==0 else 1.011)
+	return p
 
 func aftermath(dt:float,axis:Vector2) -> void:
 	settle(1.,dt)
 	var p:Vector3=lead.position
 	if state=="regroup":
-		run(axis,dt,FIELD,5.913)
-		if number==1:travel("nila",p+Vector3.BACK*.761,5.264,dt)
+		run(axis,dt,CLEAR_LANE,5.913)
+		if number==1:
+			travel("nila",p+Vector3.BACK*1.173,5.264,dt,.463)
+			var away:Vector3=(sentry.position-lead.position).slide(Vector3.UP)
+			if away.length()<.996:
+				sentry.position=lead.position+(away.normalized() if away.length()>.001 else Vector3.BACK)*.996
 		if distance<1.157:
 			if number==0:
 				number+=1
@@ -330,6 +341,16 @@ func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="loo
 		settle(1.,dt)
 		return
 	super.face(id,focus,dt,gesture,weight,mood)
+	# Keep the grip through the warning. Grabbing the tree on the impact
+	# frame and releasing it for dialogue caused two opposite elbow snaps.
+	if id=="kumbhakarna" and mode=="giant_deflect" and state=="dialogue":
+		wield(hammer,eye("lakshmana"),.244)
+	if id=="kumbhakarna" and mode=="giant_storm" and state=="dialogue":
+		if target_id==1:
+			timber.show()
+			wield(timber,eye("rama"),.394,true,smoothstep(.0,.46,time))
+		elif target_id==0:
+			wield(hammer,eye("rama"),.449)
 
 func step(dt:float,axis:Vector2) -> void:
 	tempo+=dt
@@ -350,7 +371,7 @@ func step(dt:float,axis:Vector2) -> void:
 		"collapse":
 			fall=smoothstep(.0,2.146,time)
 			giant.position=origin.lerp(landing,fall)
-			giant.rotation.y=2.566*fall
+			giant.rotation.y=FALL_TURN*fall
 			settle(fall,dt)
 			if fall>.767 and not released:
 				released=true

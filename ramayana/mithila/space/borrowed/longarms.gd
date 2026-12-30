@@ -16,12 +16,58 @@ var shoulders:=[]
 var grips:=[]
 var body:Node3D
 var ground:=Vector3.ZERO
+var articulated:=false
+var span:=[[],[]]
+var joints:=[[],[]]
+
+func costume() -> bool:
+	var suit=preload("res://mithila/space/company/library.gd").create("Kabandha")
+	if not suit:return false
+	trunk.add_child(suit)
+	suit.add_to_group("campaign_creature")
+	body=suit.find_child("Trunk",true,false)
+	var contact:=MeshInstance3D.new()
+	var floor_mesh:=PlaneMesh.new()
+	floor_mesh.size=Vector2(6.94,4.6)
+	var penumbra:=ShaderMaterial.new()
+	penumbra.shader=preload("res://mithila/space/kosala/groundshade.gdshader")
+	penumbra.set_shader_parameter("strength",.83)
+	contact.mesh=floor_mesh
+	contact.position.y=.012
+	contact.material_override=penumbra
+	contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trunk.add_child(contact)
+	iris=suit.find_child("Gaze",true,false)
+	mouth=suit.find_child("Chin",true,false)
+	for i in 2:
+		var side:="-1" if i==0 else "1"
+		var arm:Node3D=suit.find_child("Shoulder"+side,true,false)
+		var elbow:Node3D=suit.find_child("Elbow"+side,true,false)
+		var hand:Node3D=suit.find_child("Palm"+side,true,false)
+		shoulders.append(arm.position)
+		span[i]=[elbow.position.length(),hand.position.length()]
+		# These are independent segments. Scaling the upper arm for a
+		# long reach must never scale the forearm, palm or claws as well.
+		for link_node:Node3D in [hand,elbow,arm]:link_node.reparent(trunk,false)
+		limbs.append([arm,elbow])
+		palms.append(hand)
+		var fingers:=[]
+		for j in 5:
+			var finger:Node3D=hand.find_child("Finger%02d"%j+side,true,false)
+			fingers.append(finger)
+			joints[i].append(finger.quaternion)
+		grips.append(fingers)
+	articulated=true
+	for i in 2:
+		grasp(i,ground+Vector3(-4.13 if i==0 else 4.13,1.81,2.556),.21,.191)
+	return true
 
 func create(stage:Node3D,p:Vector3) -> void:
 	ground=p
 	trunk=Node3D.new()
 	stage.add_child(trunk)
 	trunk.position=p
+	if costume():return
 	var shape:=G.new()
 	shape.oval(Vector3(0,1.83,0),Vector3(1.97,1.97,1.26),SKIN,23)
 	shape.oval(Vector3(0,2.86,.101),Vector3(2.261,1.063,1.08),RIDGE.darkened(.25),19)
@@ -89,15 +135,38 @@ func link(mesh:Node3D,start:Vector3,to:Vector3) -> void:
 	mesh.quaternion=Quaternion(Vector3.UP,delta.normalized())
 	mesh.scale=Vector3(1.,delta.length(),1.)
 
+func reach(i:int,start:Vector3,elbow:Vector3,to:Vector3,closed:float) -> void:
+	var side:=-1. if i==0 else 1.
+	var points:=[start,elbow,to]
+	for j in 2:
+		var delta:Vector3=points[j+1]-points[j]
+		var x:=delta.normalized()*side
+		var z:=x.cross(Vector3.UP).normalized()
+		if z.length_squared()<.5:z=Vector3.BACK.slide(x).normalized()
+		var basis:=Basis(x,z.cross(x).normalized(),z)
+		var size:=Vector3(delta.length()/float(span[i][j]),1.,1.)
+		limbs[i][j].transform=Transform3D(basis.scaled_local(size),points[j])
+		if j==1:
+			var bend:=Basis(Vector3.FORWARD,side*(.127+.386*closed))
+			palms[i].transform=Transform3D((basis*bend).scaled(Vector3.ONE*.776),to)
+	for j in 5:
+		var turn:=(-1.172-.044*j) if j<4 else .63
+		var rest:Quaternion=joints[i][j]
+		grips[i][j].quaternion=(rest*Quaternion(Vector3.BACK,side*turn*closed)).normalized()
+
 func grasp(i:int,at:Vector3,closed:float,angle:float) -> void:
 	var side:=(-1. if i==0 else 1.)
 	var start:Vector3=shoulders[i]+body.position
+	if articulated:start=body.transform*shoulders[i]
 	var to:=at-ground
 	var delta:=to-start
 	var gap:=sqrt(maxf(.24,25.-delta.length_squared()*.25))
 	var off:=Vector3(side,angle,-.05)
 	var elbow:Vector3=start.lerp(to,.5)+off.slide(delta.normalized()).normalized()*gap
 	elbow.y=maxf(elbow.y,.508)
+	if articulated:
+		reach(i,start,elbow,to,closed)
+		return
 	link(limbs[i][0],start,elbow)
 	link(limbs[i][1],elbow,to)
 	var hand:Node3D=palms[i]
@@ -110,6 +179,12 @@ func recoil(t:float,focus:Vector3,hit:float,voice:bool) -> void:
 	var look:=focus-ground
 	body.position=Vector3(.117*sin(t*1.378),.048*sin(t*2.312)-hit*.331,-hit*.45)
 	body.rotation.x=-hit*.154
+	if articulated:
+		iris.rotation.y=clampf(atan2(look.x,look.z),-.373,.373)
+		iris.rotation.x=clampf(atan2(2.9-look.y,look.length()),-.256,.384)
+		iris.scale.y=1.-.33*hit
+		mouth.rotation.x=.19+(.211+.142*sin(t*18.2) if voice else .164*hit+.043*cos(3.*t))
+		return
 	iris.position=Vector3(.263*clampf(look.x*.31,-1.,1.),2.854-.093*hit,1.394)
 	iris.scale.y=1.-.426*hit
 	mouth.position.y=1.11-(.077+.063*sin(t*18.2) if voice else .081*hit)

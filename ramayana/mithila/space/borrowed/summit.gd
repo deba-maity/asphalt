@@ -33,13 +33,20 @@ const START:=Vector3(.0,.0,-12.)
 const IX:={
 	"rama":Vector3(-4.,.0,-19.),"lakshmana":Vector3(-2.6,.0,-19.),"pilot":Vector3(-2.,.0,-12.),
 	"hanuman":START,"angada":Vector3(4.02,.0,-14.768),"jambavan":Vector3(2.11,.0,-24.42),
-	"mainda":Vector3(5.172,.0,-17.437),"nila":Vector3(-5.391,.0,-11.325)}
+	"mainda":Vector3(5.172,.0,-17.437),"nila":Vector3(-5.391,.0,-14.681)}
 const X:={
 	"lakshmana":START,"rama":Vector3(-1.38,.0,-12.),"pilot":Vector3(.0,.0,-13.78),
 	"sushena":Vector3(1.38,.0,-12.),"hanuman":Vector3(2.09,.0,-10.86)}
 const CHECKS:=[Vector3(-3.287,.0,-17.711),Vector3(2.976,.0,-14.33),Vector3(4.016,.0,-17.961)]
 const STANDARDS:=[Vector3(-3.483,.0,-21.672),Vector3(2.241,.0,-23.341),Vector3(5.391,.0,-21.66)]
 const MOUNT:=Vector3(-5.291,.0,-10.18)
+# MOUNT marks the near lip of the rock where the rescuers stop.
+const LEDGE:=MOUNT+Vector3(-1.59,-.37,-.944)
+const STEM:=LEDGE+Vector3(2.148,1.424,.96)
+const PICKING:=Vector3(STEM.x+.421,.0,STEM.z+.618)
+const BEDSIDE:=START+Vector3(1.047,.0,-.394)
+const TAKEOFF:=LEDGE+Vector3(2.79,.37,1.301)
+const HERB=preload("res://mithila/space/company/herb_mount.gd")
 const ROOM:=Rect2(-7.,-28.,14.,22.)
 var w
 var stage:Node3D
@@ -69,6 +76,7 @@ var cut:=true
 var torch:Node3D
 var breeze:Array[Node3D]=[]
 var fragment:Node3D
+var ridge:=RANGE.ridge(2)
 var sprig:Node3D
 var awake:Dictionary={}
 var contact:=Vector3.ZERO
@@ -151,16 +159,17 @@ func begin(journey,which:String) -> void:
 			roster.pilot.position=MOUNT+Vector3(2.842,.0,1.228)
 			lines([["Vibhishana","The mountain has come down by the camp. The scent is already on the wind."]],"air")
 		"rise":
-			active.position=MOUNT+Vector3(1.352,.0,.391)
+			active.position=TAKEOFF
 			lines(REVIVAL,"end")
 		"healer":
 			active=roster.sushena
 			carrier="sushena"
 			roster.hanuman.position=MOUNT+Vector3(.0,.0,1.684)
-			goals.assign([MOUNT+Vector3(1.346,.0,.673),X.lakshmana+Vector3(.968,.0,.477)])
+			goals.assign([PICKING,START+Vector3(1.064,.0,.65)])
 			enter("roam")
 		"awake":
-			roster.sushena.position=X.lakshmana+Vector3(.968,.0,.477)
+			roster.sushena.position=BEDSIDE
+			roster.sushena.rotation.y=-1.113
 			roster.hanuman.position=MOUNT+Vector3(1.04,.0,1.677)
 			lines(EMBRACE,"end")
 	frame(.0)
@@ -188,11 +197,12 @@ func make_torch() -> void:
 
 func make_crest() -> void:
 	fragment=RANGE.peak(stage)
-	fragment.position=MOUNT
+	fragment.position=LEDGE
 	if second:
 		var g:=G.new()
 		RANGE.herb(g,Vector3.ZERO,.628,1)
-		sprig=g.finish(stage,MOUNT+Vector3(1.18,1.33,.583))
+		sprig=g.finish(stage,STEM)
+		HERB.mount(sprig,HERB)
 	else:
 		for i in 21:
 			var g:=G.new()
@@ -294,8 +304,8 @@ func inspect() -> void:
 	phase+=1
 	if key=="healer":
 		if phase==1:
-			selection=1
-			lines([["Sushena","Here. Hanuman, let me through."]],"roam")
+			anchor=active.position
+			enter("pick")
 		else:
 			w.chosen.x_physician=true
 			enter("end")
@@ -335,7 +345,7 @@ func point(p:Vector2) -> void:
 
 func in_play() -> bool:
 	if driver:return driver.in_play()
-	return assist or state=="restore_group"
+	return assist or state in ["restore_group","pick"]
 
 func roam(dt:float,axis:Vector2) -> void:
 	var goal:=goals[selection]
@@ -344,6 +354,10 @@ func roam(dt:float,axis:Vector2) -> void:
 	if assist:drive=(goal-active.position).limit_length()
 	speed=speed.move_toward(drive*3.873,dt*10.478)
 	var p:Vector3=active.position+speed*dt
+	if key=="healer":
+		var edge:=Vector3(p.x-LEDGE.x,.0,p.z-LEDGE.z)
+		if edge.length()<2.904:
+			p=Vector3(LEDGE.x,.0,LEDGE.z)+edge.normalized()*2.904
 	p.x=clampf(p.x,ROOM.position.x,ROOM.end.x)
 	p.z=clampf(p.z,ROOM.position.y,ROOM.end.y)
 	travelled+=p.distance_to(active.position)
@@ -401,11 +415,18 @@ func tick(dt:float,axis:Vector2) -> void:
 		"words":
 			if t>w.director.audio.event_span(rows[line],clampf(str(rows[line][1]).length()*.048+1.377,2.918,6.117)):advance()
 		"roam":roam(dt,axis)
+		"pick":
+			var step:=anchor.lerp(PICKING,smoothstep(.0,.574,t))
+			speed=(step-active.position)/maxf(.001,dt)
+			active.position=step
+			if t>1.274:
+				selection=1
+				lines([["Sushena","Here. Hanuman, let me through."]],"roam")
 		"air","restore_group":wind(dt,axis)
 		"order","route":
 			if absf(axis.x)>.38:selection=1 if axis.x>.0 else 0
 		"lift":
-			if t>2.134:enter("end")
+			if t>2.683:enter("end")
 		"embrace":
 			if t>2.229:
 				w.chosen.x_lakshmana_awake=true
@@ -435,7 +456,8 @@ func acting(dt:float) -> void:
 		var strength:float=awake[id]
 		var aim:Vector3=active.eye_position()
 		if id==carrier:
-			if state=="roam":aim=goals[selection]+Vector3.UP*.761
+			if state=="pick":aim=STEM
+			elif state=="roam":aim=goals[selection]+Vector3.UP*.761
 			elif voice in roster and voice!=carrier:aim=roster[voice].eye_position()
 			else:aim=roster.lakshmana.eye_position()
 		if key=="awake" and id in ["rama","lakshmana","sushena"]:
@@ -445,18 +467,30 @@ func acting(dt:float) -> void:
 				actor.rotation.y=lerp_angle(actor.rotation.y,atan2(aim.x-actor.position.x,aim.z-actor.position.z),1.-exp(-dt*4.042))
 			var look_at:Vector3=aim if strength>.48 else Vector3.INF
 			actor.acting(actor.rest_clip,dt,age,t,{},.0,"loss" if strength<.73 else "warm" if key in ["awake","rise"] else "warn",look_at,true)
-			if strength<.912:
-				family.body(actor).recline(1.-strength,.471*strength,.357*(1.-strength))
+			if strength<1.:
+				var seated:=1.-smoothstep(.38,1.,strength)
+				family.body(actor).recline(1.-strength,.471*strength,.357*(1.-strength),.0,seated)
 				actor.bends.sample()
-			elif key=="awake" and id=="rama" and line<2:
-				family.body(actor).lower(.844,.238,true,false)
+			elif key=="awake" and id=="rama" and line<=2 and state=="words":
+				var rise:=smoothstep(.0,.933,t) if line==2 else .0
+				family.body(actor).lower(.844*(1.-rise),.238,true,false)
 		else:
-			var moving:bool=id==carrier and state=="roam" and speed.length()>.097
+			var moving:bool=id==carrier and state in ["roam","pick"] and speed.length()>.097
 			var pose:="down" if strength<.917 else "run" if moving else "talk" if id==voice else "idle"
 			var amount:=1.-strength if pose=="down" else speed.length()/5.128 if moving else 1.
-			if moving:actor.face_direction(speed,dt,7.361)
+			if id=="hanuman" and state in ["lift","restore"]:
+				var u:=smoothstep(.268,1.28,t) if state=="lift" else .0
+				actor.rotation.y=-.449+.933*smoothstep(.457,1.,u)
+				actor.scale=Vector3.ONE*(1.+.342*u)
+				actor.position=TAKEOFF+Vector3.UP*6.81*(smoothstep(1.419,2.654,t) if state=="lift" else .0)
+				pose="crouch"
+				amount=.502*(1.-smoothstep(.0,.55,u))
+				aim=LEDGE+ridge[5]+Vector3.UP*(u*3.8)
+			elif moving:actor.face_direction(speed,dt,7.361)
 			elif pose!="down":actor.face_direction(aim-actor.position,dt,4.229)
-			if key=="awake" and id=="sushena" and line==1:pose="crouch"
+			if key=="awake" and id=="sushena" and line==1:
+				pose="crouch"
+				amount=1.-smoothstep(.82,1.987,t)
 			actor.play(age,dt,pose,aim,amount)
 	if torch:
 		var grip:Vector3=active.to_global(Vector3(-.389,1.273,.363))
@@ -466,21 +500,32 @@ func acting(dt:float) -> void:
 	if sprig and (key=="awake" or phase>=1):
 		var healer=roster.sushena
 		var position:Vector3=healer.to_global(Vector3(-.344,1.037,.442))
+		var reach:=1.
+		if state=="pick":
+			reach=smoothstep(.384,.84,t)
+			position=(STEM+Vector3.UP*.083).lerp(position,smoothstep(.882,1.274,t))
+			sprig.picked=smoothstep(.801,.913,t)
 		if key=="awake":
 			var u:=smoothstep(.0,.533,t)*(1.-smoothstep(1.076,2.041,t)) if line==1 else .0
-			position=position.lerp(roster.lakshmana.eye_position()+Vector3.DOWN*.086,u)
+			position=position.lerp(roster.lakshmana.eye_position()+Vector3(.186,-.215,.068),u)
 			sprig.visible=line<=1
-		sprig.position=position
-		hands.touch(healer,false,position,Vector3.UP,Vector3.FORWARD,1.,.439)
+		sprig.healer=healer
+		if sprig.visible:
+			hands.touch(healer,false,position,Vector3.UP,Vector3.FORWARD,reach,.647)
 	if state=="embrace" or key=="awake" and line>=3:embrace()
-	if state=="lift":
+	if state in ["restore","lift"]:
 		var hero=roster.hanuman
-		var u:=smoothstep(.0,1.046,t)
-		hero.position=MOUNT+Vector3(1.352,6.81*smoothstep(.861,2.07,t),.391)
-		hero.scale=Vector3.ONE*lerpf(1.,1.342,u)
-		hero.rotation.y=PI
-		hands.touch(hero,false,hero.to_global(Vector3(-.276,2.133,.197)),Vector3.UP,Vector3.FORWARD,u,.082)
-		fragment.position=MOUNT.lerp(hero.palm("r"),u)
+		var elapsed:=t if state=="lift" else .0
+		var lift:=smoothstep(.268,1.28,elapsed)
+		var slide:=smoothstep(.827,1.607,elapsed)
+		var hand:=Vector3(-.611,.812,.126).lerp(Vector3(-.778,1.623,.113),smoothstep(.0,.469,lift))
+		hand=hand.lerp(Vector3(-.276,2.133,.197),smoothstep(.412,1.,lift))
+		hands.touch(hero,false,hero.to_global(hand),Vector3.UP,hero.global_basis.z.normalized(),1.,.082)
+		# Slide in from the rim along the actual underside of the rock.
+		var edge:float=5.*(1.-slide)
+		var i:=mini(4,floori(edge))
+		var support:=ridge[i].lerp(ridge[i+1],edge-i)
+		fragment.lift(hero,LEDGE,smoothstep(.219,.519,elapsed),.0,support)
 
 func embrace() -> void:
 	var rama=roster.rama
@@ -494,8 +539,10 @@ func embrace() -> void:
 	family.body(rama).bend("Head",-.154*hold)
 	family.body(brother).bend("Head",-.097*hold)
 	for side:float in [-1.,1.]:
-		var back:Vector3=family.bind_point(brother,"spine_03",Vector3(.128,.121*side,side*.137))
-		var shoulder:Vector3=family.bind_point(rama,"spine_03",Vector3(-.134,-.11*side,-.153*side))
+		# Each arm goes around the nearer shoulder. Their local X axes
+		# point in opposite directions while they face one another.
+		var back:Vector3=family.bind_point(brother,"spine_03",Vector3(-side*.197,.118*side,-.111))
+		var shoulder:Vector3=family.bind_point(rama,"spine_03",Vector3(-side*.191,-.11*side,-.109))
 		hands.touch(rama,side>.0,back,Vector3.LEFT,Vector3.DOWN,hold,.118)
 		hands.touch(brother,side>.0,shoulder,Vector3.RIGHT,Vector3.DOWN,hold,.118)
 	if line>=3 and state=="words":rama.position.x-=.523*(1.-hold)
@@ -510,11 +557,16 @@ func frame(dt:float) -> void:
 		"words","embrace":
 			var point:Vector3=roster[voice].eye_position() if voice in roster else START+Vector3.UP*1.11
 			if key=="awake":
-				sight=START+Vector3(-.117,1.276 if line>=2 else .583,.0)
+				sight=START+Vector3(-.317,1.272 if line>=2 else .926,.0)
 				eye=sight+Vector3(.374,.627,3.649)
+				if line==1:
+					# Cover both the stretcher level and his full standing height.
+					eye=sight+Vector3(.737,1.051,4.221)
+				elif line>=2:
+					eye=sight+Vector3(.49,.224,2.976)
 				if line==0:
 					sight=point-Vector3.UP*.17
-					eye=sight+Vector3(1.238,.186,2.669)
+					eye=sight+Vector3(2.53,.236,1.04)
 				lens=37.4
 			elif key=="advice" or key=="bear" and line>0:
 				sight=STANDARDS[1]+Vector3(.0,.754,-.391)
@@ -533,8 +585,9 @@ func frame(dt:float) -> void:
 			sight=active.position+Vector3.UP*1.367
 			eye=sight+Vector3(2.614,.609,2.817)
 		"lift","restore":
-			sight=roster.hanuman.position+Vector3.UP*2.119
-			eye=sight+Vector3(5.071,1.17,6.128)
+			var u:=smoothstep(.279,1.621,t) if state=="lift" else .0
+			sight=roster.hanuman.position+Vector3(-1.079+.819*u,1.247+1.28*u,.0)
+			eye=sight+Vector3(.415+1.537*u,.417-1.537*u,5.744+1.348*u)
 	w.view.frame(eye,sight,lens,dt,cut)
 	cut=false
 

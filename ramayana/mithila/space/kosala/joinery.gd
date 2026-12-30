@@ -311,8 +311,8 @@ func bind_leaf(dt:float) -> void:
 	pointer.show()
 	for j in 3:
 		var actor:String=["lakshmana","rama","sita"][j]
-		var x:=float(j-1)*.927
-		var spot:Vector3=h.BANK+Vector3(x,.0,-.627)
+		var x:float=float(j-1)*h.MAT_SPACING
+		var spot:Vector3=h.BANK+Vector3(x,.0,-.553)
 		h.pose_at(actor,spot,.0,dt,pointer.global_position,"promise/GatherHands","warm")
 		if j==cursor:
 			var person=w.view.actors[actor]

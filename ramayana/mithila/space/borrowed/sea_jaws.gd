@@ -12,12 +12,31 @@ var head:=Node3D.new()
 var jaw:=Node3D.new()
 var throat:Node3D
 var serpent:=true
+var membrane:MeshInstance3D
+var fork:Node3D
 
 func build(parent:Node3D,cobra:bool) -> void:
 	parent.add_child(root)
+	serpent=cobra
+	var costume=preload("res://mithila/space/company/library.gd").create("Surasa" if cobra else "Simhika")
+	if costume:
+		root.add_child(costume)
+		costume.add_to_group("campaign_creature")
+		# The open water encounter controls the hinge in world space.
+		# The presentation rig instead measured it above a waterline.
+		costume.rotation.y=PI
+		costume.find_child("Sea",true,false).position=Vector3.ZERO
+		costume.find_child("Sea",true,false).rotation=Vector3.ZERO
+		head.free()
+		jaw.free()
+		head=costume.find_child("Gaze",true,false)
+		jaw=costume.find_child("Jaw",true,false)
+		membrane=costume.find_child("Folding cheek",true,false)
+		fork=costume.find_child("Fork",true,false)
+		open(.0,.0)
+		return
 	root.add_child(head)
 	root.add_child(jaw)
-	serpent=cobra
 	if preload("res://mithila/space/ensemble/companions.gd").sea(root,head,jaw,cobra):
 		var inside=G.new()
 		inside.oval(Vector3(.0,.0,-.122),Vector3(1.191,1.,.413),DARK,16)
@@ -97,7 +116,21 @@ func build(parent:Node3D,cobra:bool) -> void:
 
 func open(amount:float,t:float) -> void:
 	var angle:=clampf(amount,.0,1.)
+	root.rotation.z=.042*sin(1.41*t)
+	if membrane:
+		# Match the two hinge angles and the four corners of the flexible
+		# cheek to the same aperture used for the player's passage.
+		var upper:=1.-angle
+		var lower:=angle
+		head.rotation=Vector3(-deg_to_rad(lerpf(5. if serpent else 7.,18.,angle)),.0,.0)
+		jaw.rotation=Vector3(deg_to_rad(lerpf(14. if serpent else 16.,35. if serpent else 36.,angle)),.0,.0)
+		membrane.set_blend_shape_value(0,upper*(1.-lower))
+		membrane.set_blend_shape_value(1,lower*(1.-upper))
+		membrane.set_blend_shape_value(2,upper*lower)
+		if fork:
+			fork.rotation.y=sin(t*12.7)*.153
+			fork.rotation.x=.074*cos(t*14.8)
+		return
 	head.rotation.x=.079+.537*angle
 	jaw.rotation.x=-.146-.736*angle
 	throat.scale.y=.45+.895*angle
-	root.rotation.z=.042*sin(1.41*t)

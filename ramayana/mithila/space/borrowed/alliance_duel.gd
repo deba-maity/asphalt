@@ -62,15 +62,7 @@ func setup() -> void:
 
 func shot(role:String,other:String,dt:float) -> bool:
 	if mode not in ["alliance_warning","alliance_clash"] or role not in ["tara","vali","sugriva"]:return false
-	var centre:=eye(role)
-	var toward:=centre.direction_to(eye(other))
-	toward.y=.0
-	toward=toward.normalized()
-	var across:=toward.cross(Vector3.UP)
-	if across.z<.0:across=-across
-	var position:=centre+across*.924+toward*1.264
-	position.y+=.026 if role=="tara" else -.081
-	lens(position,centre+toward*.135-Vector3.UP*.156,34.,dt)
+	frame_speaker(role,other,dt,false)
 	return true
 
 func gates(z:float) -> void:

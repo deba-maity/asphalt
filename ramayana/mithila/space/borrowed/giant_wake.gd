@@ -1,6 +1,7 @@
 extends "res://mithila/space/borrowed/giant_stage.gd"
 const FILE=preload("res://mithila/space/kosala/column.gd")
 const BED:=Vector3(.0,.0,-12.)
+const AISLE:=Vector3(-18.32,.0,-12.)
 const MARCH_HEIGHT:=600.*2.*.73
 const HALL:=Rect2(-44.,-59.,88.,94.)
 const POSTS_WAKING:=[Vector3(-20.4,.0,-19.7),Vector3(-18.9,.0,-39.9),Vector3(18.9,.0,-39.9)]
@@ -22,7 +23,7 @@ func setup() -> void:
 	match mode:
 		"giant_wake","giant_weight":
 			sovereign(Vector3(-22.9,.0,-15.1),2.156)
-			sentry=actor("guard","ferryman",Vector3(-20.6,.0,-15.2),-2.473)
+			sentry=actor("guard","ferryman",Vector3(-21.84,.0,-15.2),-2.473)
 			if mode=="giant_wake":sentry.studio_fit.assign(sentry,"siegedrummer")
 			room()
 			rest(.0)
@@ -70,7 +71,7 @@ func room() -> void:
 			else:
 				lamp=lamps[0].duplicate()
 				stage.add_child(lamp)
-			lamp.position=Vector3(17.62*side,7.23,-11.-k*9.15)
+			lamp.position=Vector3(15.93*side,7.23,-11.-k*9.15)
 			lamps.append(lamp)
 	var floor:=Color("462b38")
 	SET.box(g,BED+Vector3(.0,-.077,.0),Vector3(38.76,.151,28.1),SET.SHADE)
@@ -106,7 +107,7 @@ func rest(grow:float) -> void:
 	giant.position=BED
 	giant.rotation.y=.0
 	giant.acting(giant.rest_clip,.0,time,w.clock,{},.0,"look",sentry.eye_position(),true)
-	if sleep_weight>.002:w.props.family.body(giant).recline(sleep_weight,.0,(.321+.013*cycle)*sleep_weight,sleep_weight)
+	if sleep_weight>.002:w.props.family.body(giant).fall(sleep_weight,.321+.013*cycle)
 
 func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="look") -> void:
 	if id=="kumbhakarna" and mode in ["giant_wake","giant_weight"] and (state!="dialogue" or reading[talk_line][2]!="giant-eyes-0" and reading[talk_line][2]!="giant-eyes-1"):
@@ -134,10 +135,11 @@ func elephants(dt:float) -> void:
 	column.rate=move_toward(column.rate,1. if state=="pace" else .0,dt*3.291)
 	track+=dt*column.rate*3.91
 	column.distance=track
+	# The plated giant fills the bed. Bring each rider through the aisle
+	# beside the resting palm, keeping all four contacts on solid ground.
 	for j in 3:
-		var pos:=BED+Vector3(-16.569+track-j*5.138,.0,7.93)
-		pos.y=6.92*(1.-smoothstep(2.13,15.87,absf(pos.x)))
-		column.elephant(j,FILE.turn(pos,.0,PI*.5))
+		var pos:=AISLE+Vector3.BACK*(16.569-track+j*5.138)
+		column.elephant(j,FILE.turn(pos,.0,PI))
 
 func station(dt:float,axis:Vector2) -> void:
 	var wish:=Vector3(axis.x,.0,axis.y).limit_length(1.)
@@ -181,7 +183,8 @@ func signal_walk(dt:float) -> void:
 	var position_x:=track-16.569-goal*5.138
 	ready=sin(time*2.531)>.316-minf(.991,.164*misses)
 	if state=="pace" and position_x>.137:
-		scatter(BED+Vector3(.0,7.031,7.93),.452,SET.SHADE,7)
+		scatter(AISLE+Vector3(.439,.118,-.72),.452,SET.SHADE,7)
+		stamp(AISLE,.39)
 		success+=1
 		goal+=1
 		enter("rise" if goal>=3 else "lead",false)
@@ -189,8 +192,15 @@ func signal_walk(dt:float) -> void:
 		stamp(sentry.position+Vector3.RIGHT*3.71,1.12)
 		w.chosen.ix_awakened=true
 		tell("eyes","finish")
-	var p:=BED+Vector3(.0,4.11,7.1)
-	lens(p+Vector3(18.71,14.22,22.38),p+Vector3.UP*level*18.88,55.,dt)
+	# Follow the animal giving the next signal from the approach side.
+	# The opposite view puts the giant's knee between it and the player.
+	var leader:=clampf(position_x,-16.57,.0)
+	var p:=AISLE+Vector3(2.11,2.66,-leader-.56)
+	var camera_at:=p+Vector3(-12.43,3.64,-7.65)
+	var opening:=smoothstep(.0,.68,level)
+	var wide:=BED+Vector3(-23.62,19.84,32.65)
+	var target:=BED+Vector3(.0,6.23+level*17.79,.97)
+	lens(camera_at.lerp(wide,opening),p.lerp(target,opening),lerpf(49.,63.,opening),dt)
 
 func arm(dt:float,axis:Vector2) -> void:
 	var wish:=Vector3(axis.x,.0,axis.y).limit_length(1.)
@@ -221,6 +231,14 @@ func step(dt:float,axis:Vector2) -> void:
 
 func shot(id:String,other:String,dt:float) -> bool:
 	var line:String=reading[talk_line][2]
+	if line=="giant-heavy-0":
+		var guard:Vector3=eye("guard")
+		lens(guard+Vector3(2.32,.09,-.73),guard+Vector3(.17,-.26,.37),36.,dt)
+		return true
+	if line=="giant-heavy-1":
+		var flank:=AISLE+Vector3(.0,2.42,16.57)
+		lens(flank+Vector3(-5.64,.26,-6.32),flank+Vector3(.0,-.35,1.1),41.,dt)
+		return true
 	if line=="giant-order-1":
 		# Look past the guard and the bronze vessel at the sleeping king.
 		var guard:Vector3=sentry.position

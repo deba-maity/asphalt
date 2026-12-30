@@ -60,7 +60,10 @@ func part(label:String,parent:Node3D,at:Vector3=Vector3.ZERO,angle:float=.0,shad
 	out.mesh=PARTS.get_meta(label)
 	out.name=label
 	out.material_override=material
-	if label=="walls":
+	if label in ["shyama","flowering_sal"]:
+		if not w.view.stage_branches:w.view.stage_branches=material.duplicate()
+		out.material_override=w.view.stage_branches
+	elif label=="walls":
 		out.material_override=material.duplicate()
 		out.material_override.set_shader_parameter("walls",true)
 	elif label in ["roof","last_leaves"]:

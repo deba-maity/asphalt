@@ -353,6 +353,10 @@ func frame(dt:float) -> void:
 	var eye:=Vector3(position.x*.778,position.y+3.917,10.39)
 	var look:=Vector3(position.x*.628,position.y+1.176,-6.23)
 	var fov:=53.
+	if laden:
+		# Look under the shelf so the player can see Hanuman steer.
+		eye=Vector3(position.x*.844-1.413,position.y+.253,8.72)
+		look=Vector3(position.x*.709,position.y+2.134,-3.52)
 	if state=="signal":
 		eye=hero.position+Vector3(.0,2.143,6.437)
 		look=hero.position+Vector3(.0,1.191,-3.15)

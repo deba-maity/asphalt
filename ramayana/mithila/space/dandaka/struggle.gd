@@ -23,16 +23,37 @@ func hold(w,giant,who,side:float,age:float,force:float,loosen:=.0) -> Vector3:
 	var wrist:Vector3=giant.rig.to_global(giant.rig.get_bone_global_pose(arm.palm).origin)
 	var bar:Vector3=giant.rig.to_global(giant.rig.get_bone_global_pose(arm.fore).origin)
 	var lever:=wrist.lerp(bar,.126)
-	var pos:=place+x*.107-z*.161-Vector3.UP*1.194
+	var pos:=place+x*.143-z*.133-Vector3.UP*1.194
 	var ground:=root+x*1.61+z*1.535
 	who.position=pos.lerp(ground,loosen)
-	who.rotation.y=giant.rotation.y-side*lerpf(1.172,2.621,loosen)
-	who.rotation.z=side*(.127+.157*pull+.067*sin(age*5.8))*(1.-loosen)
-	who.rotation.x=(.096*sin(age*4.12)+.18*pull)*(1.-loosen)
-	var grip:Vector3=hands.balance(who,lever+Vector3.UP*.083,.142)
-	var clearance:float=hands.carry(who,grip,.142,1.-loosen,.741)
+	# The two arms of the giant have different rolls. Face the captives
+	# toward the wrist they are pulling, especially on the sword side.
+	var facing:=1.172 if left else (2.203 if who==w.view.actors.sita else 1.871)
+	who.rotation.y=giant.rotation.y-side*lerpf(facing,2.621,loosen)
+	# The weight is hanging outwards from the giant's wrist. Leaning
+	# into it puts the forearm behind the captives' shoulders and sends
+	# the bent elbow through its opposite solution as the body swings.
+	who.rotation.z=-side*(.086+.084*pull+.039*sin(age*5.8))*(1.-loosen)
+	who.rotation.x=(.041*sin(age*4.12)-.063*pull)*(1.-loosen)
+	if who!=w.view.actors.sita:
+		suspended(w.props.family.body(who),age,force,smoothstep(.02,.31,who.position.y-root.y))
+	var grip:Vector3=hands.balance(who,lever+Vector3.UP*.094,.103)
+	var clearance:float=hands.carry(who,grip,.103,1.-loosen,.741)
 	if loosen<=.001:grasp=maxf(grasp,clearance)
 	return place
+
+func suspended(body,age:float,effort:float,lift:float) -> void:
+	if lift<.001:return
+	# Draw up one knee on each stride. Let the shins trail and the
+	# ankles extend under gravity, easing out before either foot lands.
+	for suffix in ["_l","_r"]:
+		var phase:=age*4.12+(.0 if suffix=="_l" else PI)
+		var drive:=(.5+.5*sin(phase))*(.84+.16*effort)
+		var thigh:=.164+.41*drive
+		var knee:=.35+.479*drive+.087*sin(phase-.86)
+		body.bend("thigh"+suffix,-thigh*lift)
+		body.bend("calf"+suffix,knee*lift)
+		body.bend("foot"+suffix,(.42+thigh-knee+.088*sin(phase-1.34))*lift)
 
 func seize(w,giant,age:float,force:float,loosen:=.0) -> void:
 	hold(w,giant,w.view.actors.sita,-1.,age,force,loosen)

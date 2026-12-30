@@ -185,7 +185,7 @@ func outlook() -> void:
 	# The three sight lines are anchored to roofs behind one continuous wall.
 	var g:=G.new()
 	for i in 3:
-		var a:=base+Vector3((1-i)*7.74,.0,12.327+i*1.331)
+		var a:=base+Vector3((1-i)*7.74,1.783,12.327+i*1.331)
 		places.append(a+Vector3.UP*(3.31 if i==0 else 1.423 if i==1 else 2.51))
 		var wall:=Color("a05e4b") if i==0 else Color("714e47")
 		for j in 4:
@@ -571,10 +571,17 @@ func frame(dt:float) -> void:
 			carry(dt)
 			return
 		"roofs_survey","roofs_decide":
-			eye=base+Vector3(.0,3.057,-1.633)
-			look=base+Vector3(.0,1.716,8.48)
-			fov=47.
-			if state=="words" and words!=DOUBT:
+			# Frame the observer at the bottom of the shot. Each landmark
+			# must also clear the row of turrets between him and the garden.
+			eye=base+Vector3(.16,3.223,-5.444)
+			look=base+Vector3(.0,.572,8.48)
+			fov=51.
+			if state=="words" and words==DOUBT:
+				var brow:Vector3=hero.eye_position()-HIGH
+				eye=brow+Vector3(-.873,.162,1.312)
+				look=brow-Vector3.UP*.127
+				fov=35.
+			elif state=="words":
 				eye=interest+Vector3(1.21,1.921,-7.484)
 				look=interest
 				fov=33.

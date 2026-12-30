@@ -106,6 +106,11 @@ func shot(_role:String,_other:String,dt:float) -> bool:
 			var envoy:Vector3=lead.eye_position()
 			lens(envoy+Vector3(.965,.596,-1.526),envoy+Vector3(-.09,-.159,.0),36.,dt)
 		return true
+	if mode=="court_snare":
+		var close:=eye(_role)
+		var angle:=Vector3(-.479,.036,1.66) if _role=="indrajit" else Vector3(-.784,.157,-1.636)
+		lens(close+angle,close-Vector3.UP*.14,36.,dt)
+		return true
 	if mode!="court_indrajit":return false
 	var eye_at:Vector3=human.eye_position()
 	var u:=smoothstep(.08,w.director.audio.line_seconds(reading[talk_line][2],reading[talk_line][3])*.91,time)
@@ -181,7 +186,7 @@ func bank(dt:float,axis:Vector2) -> void:
 	if not flung and time>=.821:
 		flung=true
 		aim=lead.position
-		shoot(archers.aksha.global_position,aim+Vector3.UP,.785)
+		shoot(archers.aksha.loose_arrow(),aim+Vector3.UP,.785)
 	if time>=1.597 and flung and absf(lead.position.x-aim.x)<.747:
 		misses+=1
 		CHALLENGE.setback(w)
@@ -228,7 +233,7 @@ func evade(dt:float,axis:Vector2) -> void:
 		for lane in [-1,0,1]:
 			if lane==LANES[volley]:continue
 			for dx in [-.84,.0,.84]:
-				shoot(archers.indrajit.global_position,START+Vector3(lane*2.49+dx,1.227,.0),.674,false)
+				shoot(archers.indrajit.loose_arrow(),START+Vector3(lane*2.49+dx,1.227,.0),.674,false)
 	# A difficulty switch in flight must not move the impact frame.
 	if flung and time>=waiting:
 		if distance<1.07:
@@ -265,6 +270,14 @@ func approach(dt:float,axis:Vector2) -> void:
 	var p:Vector3=lead.position
 	lens(p+Vector3(.0,3.761,4.18),p.lerp(human.position,.342)+Vector3.UP*.826,52.,dt)
 
+func clear_path(p:Vector3) -> Vector3:
+	if state!="follow":return p
+	var gap:Vector3=p-actors.guard.position
+	gap.y=.0
+	if gap.length_squared()>=.87*.87:return p
+	var away:=gap.normalized() if gap.length_squared()>.001 else Vector3.LEFT
+	return p+away*(.87-gap.length())
+
 func escort(dt:float,axis:Vector2) -> void:
 	var guard=actors.guard
 	# Following their pace conceals Hanuman's freedom. A wrong burst only
@@ -275,7 +288,8 @@ func escort(dt:float,axis:Vector2) -> void:
 		lead.play(time,dt,"bow",guard.position,.44)
 	else:
 		var gap:float=guard.position.distance_to(lead.position)
-		var vector:Vector3=mark-guard.position
+		# The guard keeps a separate lane around all three bends.
+		var vector:Vector3=mark+Vector3(1.384,.0,-.277)-guard.position
 		if gap<3.117 and vector.length()>.366:
 			guard.walk(vector.normalized()*2.041,dt,YARD,w.clock)
 			w.view.sync_shadow("ferryman")

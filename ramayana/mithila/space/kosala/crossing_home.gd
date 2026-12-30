@@ -11,6 +11,7 @@ var answered:=[]
 var workers:=[]
 var holding:=-1
 var timer:=.0
+var signal_age:=.0
 var ready:=false
 
 func begin(s) -> void:
@@ -55,7 +56,10 @@ func place(s,i:int,dt:float) -> void:
 	s.perform(GOODS.FAMILY[i],dt,focus,crossing,"warm")
 	if not crossing and not done and delta>6. and delta<20.:
 		var palm:Vector3=person.to_global(Vector3(-.426,1.83+.11*sin(s.time*5.8),.273))
-		s.w.props.family.raise_hand(person,false,palm,.931,.117)
+		# Turn the wave into a reach as the chariot approaches, including
+		# the return to idle when the player rides on without stopping.
+		var wave:=smoothstep(6.,8.42,delta)*(1.-smoothstep(17.12,20.,delta))
+		s.w.props.family.raise_hand(person,false,palm,.931*wave,.117)
 
 
 func offer(s) -> int:
@@ -71,6 +75,7 @@ func give_way(s) -> void:
 	if i<0:return
 	holding=i
 	timer=.0
+	signal_age=.0
 	s.w.foley.play("leaves",-19.)
 
 func tick(s,dt:float) -> void:
@@ -78,7 +83,9 @@ func tick(s,dt:float) -> void:
 	if holding>=0:
 		var guide=s.w.view.actors.lakshmana
 		var palm:Vector3=guide.to_global(Vector3(.44*side(holding),1.708,.432))
-		s.w.props.family.raise_hand(guide,side(holding)>.0,palm,1.-smoothstep(1.,2.,timer),.176)
+		signal_age+=dt
+		var weight:=smoothstep(.0,.53,signal_age)*(1.-smoothstep(1.,2.,timer))
+		s.w.props.family.raise_hand(guide,side(holding)>.0,palm,weight,.176)
 		if s.pace<=.01:timer+=dt
 		if timer>=CROSS_TIME:
 			answered.append(GOODS.FAMILY[holding])

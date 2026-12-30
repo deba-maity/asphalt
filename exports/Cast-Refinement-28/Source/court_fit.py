@@ -76,6 +76,112 @@ def collar(m, pr):
     m.set(a['JOINTS_0'],j)
 
 
+def settle_ceremonial_silk(m, name):
+    """Set the cloth, trim, upper pendants and girdle against the fitted body."""
+    elder = name in ('Janaka','Dasharatha','Vibhishana','Suparshva')
+    if not elder and name not in ('Bharata','BharataRegent','Shatrughna'):
+        return
+
+    def field(p):
+        x,y,z = p.T
+        u = abs(x)
+        # Run the turned gold edge over the slope of the deltoid.
+        # A narrow fold at the front must span the pectoral crease.
+        outer = ramp(u,.106,.191)
+        high = ramp(y,1.421,1.52)
+        cap = high*(1.-ramp(abs(z),.046,.128))
+        dx = -np.sign(x)*outer*ramp(y,1.157,1.361)*(.0055 if elder else .0030)
+        dy = -cap*(.0035+.0012*outer) if elder else .0003*cap
+        back = ramp(-z,.106,.171)*(1.-ramp(y,1.335,1.465))
+        dz = .018*back
+        forward = ramp(z,.025,.098)*ramp(y,1.203,1.372)
+        if elder:
+            direction = .003 if name in ('Dasharatha','Suparshva') else -.003
+            dz += direction*forward*ramp(u,.076,.139)
+            dz -= .004*ramp(-z,.079,.117)*ramp(y,1.405,1.464)*(1.-ramp(y,1.492,1.53))
+        else:
+            amount = .017 if name=='Shatrughna' else .008
+            dz += amount*forward*ramp(u,.069,.121)*ramp(y,1.32,1.413)*(1.-ramp(y,1.484,1.540))
+
+        # Keep the crossed hem under the top of the band as it tapers.
+        belt = ramp(y,.891,.972)*(1.-ramp(y,1.054,1.135))
+        pinch = .05 if name=='Shatrughna' else .027
+        dx -= pinch*x*belt*ramp(u,.082,.160)
+        if elder:
+            dz += .029*ramp(-z,.039,.133)*belt
+        else:
+            dz -= .003*ramp(-z,.017,.060)*belt
+        lip = ramp(y,1.004,1.053)*(1.-ramp(y,1.063,1.134))*ramp(z,.034,.088)
+        dx += .004*np.sign(x)*ramp(u,.065,.140)*lip
+        dz += .004*lip*ramp(u,.025,.082)
+        # The shoulder blade moves under the folded rear edge as the
+        # arms reach forward. Carry the trim along with the cloth.
+        crest = ramp(u,.061,.132)*ramp(y,1.414,1.504)*(1.-ramp(z,-.018,.133))
+        dy += .0086*crest
+        dz -= .0041*crest*ramp(-z,.063,.129)
+        if name in ('Dasharatha','Suparshva'):
+            # The wider arm on this side rolls forward under the lapel.
+            lapel = ramp(x,.092,.151)*ramp(z,.064,.106)*ramp(y,1.34,1.442)
+            dz += .0127*lapel*(1.-ramp(y,1.485,1.541))
+        return np.column_stack((dx,dy,dz))
+
+    def tuck(p):
+        x,y,z = p.T
+        # Carry the waist underneath the upper seam of the girdle,
+        # allowing extra depth at the front of the elder kings' robes.
+        high = ramp(y,.906,.975)*(1.-ramp(y,1.053,1.142))
+        side,front,behind = {
+            'Shatrughna': (.052,.033,.050),
+            'Bharata': (.086,.095,.116),
+            'BharataRegent': (.046,.065,.095),
+            'Suparshva': (.079,.052,.033)
+        }.get(name,(.057,.038,.033))
+        depth = behind+(front-behind)*ramp(z,-.03,.097)
+        return np.column_stack((-side*x*high,x*0,-depth*(z-.034)*high))
+
+    blend_collar(m,name)
+    sculpt(m,m.j['meshes'][0]['primitives'][0],tuck)
+    for pr in m.j['meshes'][0]['primitives']:
+        if pr.get('extras',{}).get('garment') in ('Uttariya','Pectoral and waistband','Kingly mantle'):
+            sculpt(m,pr,field)
+
+    # The hem and its underlying torso should twist as one when the
+    # king turns to speak. Leave the gilded buckle and sleeves rigid.
+    from Principals.field_arm import ease_joint,HEAVY,ribs
+    parts = m.j['meshes'][0]['primitives']
+    ease_joint(m,parts[0],HEAVY)
+    for part in parts:
+        if part is parts[0] or part.get('extras',{}).get('garment') in ('Uttariya','Kingly mantle'):
+            if 'JOINTS_0' in part['attributes']:
+                ribs(m,part)
+
+
+def blend_collar(m, name):
+    # Keep the inner neck lining inside the shoulder line as the head turns.
+    def taper(p):
+        x,y,z = p.T
+        weight = .143*(1.-ramp(y,.008,.053))
+        return np.column_stack((-weight*x,0*x,-weight*(z-.009)))
+    for mesh in m.j['meshes']:
+        for pr in mesh['primitives']:
+            if m.j['materials'][pr['material']]['name']=='Nape':
+                # Retain the radial normals of the sleeve as it disappears.
+                pos = pr['attributes']['POSITION']
+                points = m.arr(pos)
+                m.set(pos,points+taper(points))
+
+    if name in ('Bharata','BharataRegent','Shatrughna'):
+        from Principals.proportions import chest_and_elbow
+        # Ease the notch between the deltoid and the clavicle without
+        # disturbing the elbow joint or the cloth's attachment weights.
+        def contour(p):
+            x,y,z = p.T
+            strength = ramp(y,1.284,1.36)*(1.-ramp(y,1.461,1.538))
+            strength *= ramp(abs(x),.033,.098)*(1.-ramp(abs(x),.21,.309))
+            return strength*ramp(z,.004,.075)
+        chest_and_elbow(m,m.j['meshes'][0]['primitives'][0],surface=contour)
+
+
 def thread(m,role,layer,drop):
     """One continuous thread over both shoulders. Space stones by arc length."""
     from locks import sample
@@ -94,7 +200,10 @@ def thread(m,role,layer,drop):
         path[1:-1] = .5*path[1:-1]+.25*(path[2:]+path[:-2])
     d = np.r_[0.,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]
     spacing = .0113 if role=='BharataRegent' else (.0119 if layer==1 else .01375)
-    count = round(.5*d[-1]/spacing)
+    # Re-space the original bead strings as the linen and shoulders change.
+    strands = {'Vishvamitra':(36,49), 'Parashurama':(31,44,43), 'Vasishtha':(38,51),
+               'Guha':(32,44,44), 'Sumantra':(37,49)}
+    count = strands[role][layer] if role in strands else round(.5*d[-1]/spacing)
     points = np.array([np.interp(np.linspace(0.,d[-1],count*2+1),d,c) for c in path.T]).T
     return points,count
 
@@ -169,6 +278,22 @@ def court(m, r):
         sculpt(m,pr,lambda p:ribcage(p,cloth))
     rebind_arms(m,fig)
     setup(m,praying=name=='BharataRegent')
+    if name in ('Bharata','Shatrughna','Vibhishana','Suparshva'):
+        # Include the speech gestures and the grip when the brothers
+        # take each other by the arm.
+        from Principals.fingers import campaign_hands,release
+        m.grip_samples=campaign_hands(m,name!='Suparshva')
+        if name!='Shatrughna':
+            release(m,(),fitted=True)
+    if name in ('Indra','Matali'):
+        from Principals.field_arm import ease_joint,ribs,HEAVY
+        from Principals.fingers import campaign_hands
+        # The hand with the thunderbolt stays raised. Pass the deltoid
+        # to the humerus before the edge of its armlet.
+        profile = (*HEAVY[:3],.344,*HEAVY[4:]) if name=='Indra' else HEAVY
+        ease_joint(m,skin,profile)
+        ribs(m,skin)
+        m.grip_samples=campaign_hands(m)
     if name in ('Indra','Agni','Brahma','Ocean','Matali'):
         from ashrama import grasp
         grasp(m)

@@ -44,6 +44,7 @@ var fire_stage:=false
 var light:OmniLight3D
 var quiet:=false
 var letter:=""
+var celestial
 
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
@@ -56,9 +57,10 @@ func setup() -> void:
 		return
 	if mode=="escort":
 		GROVE.courtyard(w,stage,true,true)
-		gather("sita",GROVE.SPOT-base)
-		gather("pilot",Vector3(1.147,.0,2.184))
-		gather("kaikeyi",Vector3(-1.736,.0,2.627))
+		base=GROVE.SPOT+Vector3(-.33,.0,.83)
+		gather("sita",Vector3(.23,.0,.16))
+		gather("pilot",Vector3(1.52,.0,2.1))
+		gather("kaikeyi",Vector3(-1.46,.0,2.4))
 		standing.kaikeyi.studio_fit.assign(standing.kaikeyi,"trijatalanka")
 		person=standing.sita
 		visitor=standing.pilot
@@ -75,6 +77,10 @@ func setup() -> void:
 	mask.fit(visitor,"vibhishana")
 	hearth=base+Vector3(-1.691,.0,.183)
 	sky=base+Vector3(.0,9.111,-13.138)
+	if mode in ["gods","rise"]:
+		var guest:=preload("res://mithila/space/company/witness.gd").new()
+		if guest.enter(stage,"Brahma" if mode=="gods" else "Indra"):
+			celestial=guest
 	if mode=="gate":
 		litter=SET.palanquin(stage,base+Vector3(.153,.281,1.821))
 		person.position=base+Vector3(.643,.0,1.017)
@@ -142,9 +148,20 @@ func pose(dt:float,_axis:Vector2) -> void:
 		return
 	if mode=="escort":
 		present(dt)
-		if index==0:frame(base+Vector3(2.717,1.861,4.63),base+Vector3(.0,1.14,1.083),43.,dt)
+		if index==0:frame(base+Vector3(3.414,1.723,1.088),base+Vector3(.0,1.193,1.407),43.,dt)
+		elif speaking=="sita":
+			var eyes:=sight("sita")
+			frame(eyes+Vector3(1.234,.124,1.23),eyes-Vector3.UP*.144,36.,dt)
+		elif speaking=="pilot":
+			var eyes:=sight("pilot")
+			frame(eyes+Vector3(-1.411,.123,-.867),eyes-Vector3.UP*.108,41.,dt)
 		else:dialogue(dt)
 		return
+	if celestial:
+		celestial.model.visible=mode=="rise" or index<3
+		if celestial.model.visible:
+			var above:=base+Vector3(.0,6.29,-13.138)
+			sky=celestial.speak(above,1.59,sight("rama"),w.director.audio,elapsed,dt)
 	if mode in ["father","rise","flight"]:afterward(dt)
 	else:assembly(dt)
 
@@ -206,9 +223,9 @@ func assembly(dt:float) -> void:
 	if not in_fire:
 		address(person,gaze,dt,face)
 		if blessing:fold_hands(person,.771*smoothstep(.0,1.017,elapsed))
-	var see:Vector3=sky if in_fire and speaking=="sky" else sight("vasishtha") if emerge and speaking=="vasishtha" else aim_at
+	var see:Vector3=sky if in_fire else sight("vasishtha") if emerge and speaking=="vasishtha" else aim_at
 	address(elder,see,dt,"loss" if mode in ["reply","gods","oath"] else "resolve")
-	address(younger,aim_at,dt,"loss")
+	address(younger,sky if in_fire else aim_at,dt,"loss")
 	address(visitor,sight("rama") if mode=="gate" else aim_at,dt,"resolve",mode=="gate" and index==0)
 	if emerge:address(judge,sight("rama"),dt,"resolve",mode=="agni" and index==1)
 	if mode=="reply" and index>=5:
@@ -224,6 +241,14 @@ func lens(eye:Vector3,focus_point:Vector3,fov:float,dt:float) -> void:
 	camera_eye=eye
 	camera_at=focus_point
 	frame(eye,focus_point,fov,dt)
+
+func heaven(dt:float) -> void:
+	# Keep the shot on the speaker at the start of the address. Cut
+	# back down for Rama's answer and the vanaras rising behind him.
+	var side:=1. if mode=="gods" else -1.
+	var drift:=smoothstep(.0,4.5,line_age)
+	var seat:=sky+Vector3(1.29*side,-.927,4.281-.354*drift)
+	lens(seat,sky-Vector3.UP*.449,34.,dt)
 
 func face_to(player,target:Vector3,side:float,lens_distance:float,dt:float) -> void:
 	var at:Vector3=player.position+Vector3.UP*1.513
@@ -255,7 +280,10 @@ func compose(dt:float) -> void:
 			# listening before returning to Agni and Sita, both unharmed.
 			lens(eye.lerp(hearth+Vector3(.36,1.018,-1.14),t),aim_point.lerp(hearth+Vector3.UP*1.073,t),38.,dt)
 		"gods":
-			if index<3:lens(base+Vector3(2.842,1.173,.077),sight("rama")-Vector3.UP*.079,42.,dt)
+			if speaking=="sky" and celestial:heaven(dt)
+			# Go inside Vibhishana's mark for Rama's answer. From the
+			# outer rank his shoulder fills the whole reverse angle.
+			elif index<3:lens(base+Vector3(-.957,2.197,-3.982),sight("rama")-Vector3.UP*.082,33.,dt)
 			else:lens(base+Vector3(1.342,1.822,-2.871),hearth+Vector3(.0,1.17,1.117),41.,dt)
 		"agni":
 			if index==0 or index==1:lens(base+Vector3(1.337,1.921,-1.178),hearth+Vector3(.071,1.127,1.48),42.,dt)
@@ -284,6 +312,9 @@ func afterward(dt:float) -> void:
 			elif index>3:awake=1.
 			who.rotation.y=sin(i*.73)
 			who.play(elapsed+i*.361,dt,"down" if awake<.97 else "idle",sight("rama"),1.-awake)
+		if index==0 and celestial:
+			heaven(dt)
+			return
 		if index in [0,3,4]:
 			lens(base+Vector3(4.632,3.163,4.91),base+Vector3(.0,.932,-2.27),54.,dt)
 			return

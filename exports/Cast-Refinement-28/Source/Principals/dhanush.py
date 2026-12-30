@@ -148,7 +148,7 @@ def dhanush(M,name):
     ids=np.arange(len(a)-1)[:,None]*2+[0,2,1,1,2,3]
     shaft.geometry[metal].append((P.reshape(-1,3),N.reshape(-1,3),ids.reshape(-1,3)))
  shaft.wire(ridge,[[0,0,.755],[0,0,.781],[0,0,.812]],[.0045,.00552,.0027],14)
- M.mount_arrow=bool(style) or getattr(M,'study',None)=='Rama'
+ M.mount_arrow=bool(style) or getattr(M,'study',None) in ('Rama','RamaForest','LakshmanaForest')
  shaft_id=shaft.finish(parent if M.mount_arrow else None,'The arrow')
  if M.mount_arrow:
   from action import L_GRIP,inverse

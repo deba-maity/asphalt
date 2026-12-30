@@ -155,10 +155,10 @@ func brace(dt:float,axis:Vector2) -> void:
 		var here:=base+Vector3(h*(1.373+.21*pin),.0,-.531-toward)
 		heroes[i].position=here
 		guide_actor(i,dt,camp+Vector3.UP*2.34,.287*pin+.182*strain)
-		monster.grasp(i,here+Vector3(h*.411,1.291-.307*pin,-.381),.843,-.44-.419*pin)
+		monster.grasp(i,here+Vector3(h*.474,1.076-.207*pin,-.557),.843,-.44-.419*pin)
 		grip.carry(heroes[i],here+Vector3(h*.162,1.169-.242*pin,-.356),.128,.94,.72)
 	monster.recoil(elapsed,heroes[wave].position,.264*pin,false)
-	frame(base+Vector3(.0,3.092,4.968),base+Vector3(-side*.74,1.371,-2.274),51.,dt)
+	frame(base+Vector3(.0,3.641,5.413),base+Vector3(-side*.58,1.371,-2.274),51.,dt)
 
 func strike(dt:float,axis:Vector2) -> void:
 	if absf(axis.x)<.22:lead_lock=false

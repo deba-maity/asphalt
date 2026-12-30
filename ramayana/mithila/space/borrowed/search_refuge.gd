@@ -19,7 +19,7 @@ var clutched:=false
 var seen:=[]
 var travel:=.0
 var lids:=.0
-var companions_at:=[]
+var clasp_time:=.0
 var gave:=false
 var caution:=.0
 
@@ -29,6 +29,7 @@ func setup() -> void:
 	keeper.walk_clearance=null
 	host=base+Vector3(2.72,.0,-2.61)
 	if mode=="search_sanctuary":host=base+Vector3(4.371,.0,-15.224)
+	elif mode=="search_rest":host=base+Vector3(4.038,.0,-2.363)
 	elif mode=="search_errand":host=base+Vector3(.27,.0,-2.75)
 	elif mode=="search_eyes":host=base+Vector3(.0,.0,-4.244)
 	keeper.position=host
@@ -51,8 +52,9 @@ func setup() -> void:
 			elder.position=base+Vector3(-1.451,.0,-.593)
 			tell("kept","explain")
 		"search_eyes":
-			prince.position=base+Vector3(3.146,.0,-1.818)
-			elder.position=base+Vector3(-3.617,.0,-2.589)
+			# Keep their places in the same order as the final handclasp.
+			prince.position=base+Vector3(-3.146,.0,-1.818)
+			elder.position=base+Vector3(3.617,.0,-2.589)
 			enter("join")
 
 func shrine() -> void:
@@ -118,7 +120,7 @@ func arrive(phase:String) -> void:
 		"close":
 			lead.position=base+Vector3.FORWARD*2.078
 			lead.rotation.y=PI
-			companions_at=[prince.position,elder.position]
+			clasp_time=.0
 		"passage":w.tasks.freeze=true
 
 func lane(p:Vector3) -> Vector3:
@@ -181,7 +183,8 @@ func gather(dt:float,axis:Vector2) -> void:
 			var offset:=Vector3(-1.048 if i==0 else 1.048,.0,1.061)
 			plant(actors[id],lead.position+offset,dt,3.944,lead.eye_position())
 		else:face(id,lead.eye_position(),dt)
-	if distance<.925:
+	if distance<(.925 if seen.size()==2 else 1.126):
+		speed=Vector3.ZERO
 		if seen.size()==2:
 			tell("blind","close")
 			return
@@ -191,20 +194,25 @@ func gather(dt:float,axis:Vector2) -> void:
 	lens(base+Vector3(.0,4.687,5.934),base+Vector3(.0,.791,-1.786),49.4,dt)
 
 func transfer(dt:float) -> void:
-	face("hanuman",eye("swayamprabha"),dt,"bow",.47)
+	# The camera has cut to the group in a row. Turn all three towards
+	# their guide before the linked hands rise. An immediate button press
+	# must not restart the reach or put either hand behind a shoulder.
+	clasp_time+=dt
+	var join:=smoothstep(.0,.461,clasp_time)
+	var gaze:=eye("swayamprabha")
+	lead.play(time,dt,"crouch",gaze,.283)
 	for i in 2:
-		var to:Vector3=lead.position+Vector3.RIGHT*(i-.5)*1.763
+		var side:=1. if i==1 else -1.
 		var member=party[i]
-		if state=="close":plant(member,to,dt,3.52,eye("swayamprabha"))
-		else:
-			member.position=to
-			member.play(time,dt,"bow",eye("swayamprabha"),.52)
-		var link:Vector3=lead.position.lerp(member.position,.5)+Vector3.UP*1.083
-		if to.distance_to(member.position)<.173:
-			member.hands.touch(member,i==1,link,Vector3.UP,Vector3.FORWARD,.764,.52)
-			lead.hands.touch(lead,i==0,link,Vector3.UP,Vector3.FORWARD,.764,.52)
+		member.position=lead.position+Vector3.RIGHT*side*.964
+		member.rotation.y=PI+side*.172
+		member.play(time,dt,"crouch",gaze,.286)
+		var link:Vector3=lead.position.lerp(member.position,.5)+Vector3(.0,1.12,-.328)
+		var reach:=Vector3.RIGHT*side*.61+Vector3.FORWARD
+		member.hands.touch(member,i==1,link+Vector3.UP*.028,Vector3.DOWN,reach.reflect(Vector3.FORWARD),join,.528)
+		lead.hands.touch(lead,i==0,link-Vector3.UP*.028,Vector3.UP,reach,join,.52)
 	var focus:Vector3=lead.position+Vector3.UP*1.252
-	lens(focus+Vector3(2.432,.442,-1.431),focus,44.,dt)
+	lens(focus+Vector3(-.173,.29,-1.788),focus+Vector3.UP*.102,48.,dt)
 	if state=="passage":
 		lids=smoothstep(.0,1.166,time)
 		if time>.852 and not clutched:

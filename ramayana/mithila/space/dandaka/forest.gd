@@ -105,6 +105,14 @@ func build() -> void:
 	for house in w.segment.houses:
 		var base:=bundle(root,Vector3(house[0],0,house[1]))
 		if not home:home=base
+		# The thatch overhangs the walking boundary. Only the camera
+		# needs to avoid the beams and the edge of the roof.
+		var eaves:=CollisionShape3D.new()
+		var shelter:=BoxShape3D.new()
+		shelter.size=Vector3(6.61,2.18,5.61)
+		eaves.shape=shelter
+		eaves.position=base.position+Vector3.UP*2.96
+		w.district.blocks.add_child(eaves)
 		for key:String in ["frame","walls","roof","lintel","ties","last_leaves"]:
 			var local:=Vector3(0,2.155,2.) if key in ["lintel","ties"] else Vector3.ZERO
 			var piece:=part(key,base,local)
@@ -132,10 +140,13 @@ func build() -> void:
 		part("woodpile",root,Vector3(35.2,.0,17.1))
 		part("cord",root,Vector3(33.9,.0,17.6))
 	if w.area=="refuge":
+		# The reverse shot sees the chamber from either listening post.
+		# Leave headroom above both marks and keep the jambs outside them.
 		for j in 3:
-			var mouth:MeshInstance3D=w.district.object("Rock",Vector3(34.+(-1. if j==0 else 1. if j==1 else .0)*2.72,2.05 if j==2 else .0,49.2))
+			var centre:=Vector3(34.,3.11,48.49) if j==2 else Vector3(34.+(-4.36 if j==0 else 4.36),.0,48.52)
+			var mouth:MeshInstance3D=w.district.object("Rock",centre)
 			mouth.rotation.y=.38*j
-			mouth.scale=Vector3(4.7,2.2,3.21) if j==2 else Vector3(2.,3.54,2.93)
+			mouth.scale=Vector3(4.7,1.57,2.11) if j==2 else Vector3(1.66,3.54,2.33)
 	if w.area=="torrent":
 		shower=preload("res://mithila/space/kosala/squall.gd").new()
 		shower.build(w)

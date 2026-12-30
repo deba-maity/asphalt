@@ -4,6 +4,16 @@ extends Node3D
 var ritual := false
 var grip := Vector3.ZERO
 var nock := Vector3.ZERO
+var hook := 0.
+# A bow can belong to an actor's scene while someone else holds it.
+var hand_weight := 1.
+# Released fingers, with the arms still following the grip between bows.
+var exchanging := false
+var hand_turn := .0
+var clip_time := -1.
+# Optional drawing-hand mark. During a release the fingers stay beside
+# the jaw while the string travels forward on its own.
+var draw_hand := Vector3.INF
 var broken := false
 var wood: Array[MeshInstance3D]=[]
 var cord: Array[MeshInstance3D]=[]
@@ -143,6 +153,10 @@ func carried_step(palm: Vector3,dt: float) -> void:
 	tilt_speed=(tilt_speed-term*13.*dt)*decay
 
 func pose(left: Vector3,right: Vector3,cant: Basis,draw: float,loose: float,carry: Vector3,t: float,resting: Vector3) -> void:
+	clip_time=t
+	# Once seated, the hand follows the archer through release and
+	# recovery. Only the string should spring forward to the grip.
+	draw_hand=right if t>=.78 else Vector3.INF
 	grip=left
 	var after:=maxf(0.,t-1.76)
 	var vibration:=sin(after*47.)*exp(-13.*after)*loose
@@ -151,7 +165,8 @@ func pose(left: Vector3,right: Vector3,cant: Basis,draw: float,loose: float,carr
 	var neutral:=left+cant*(curve(1.,1.,flex+recoil)+curve(1.,-1.,flex-recoil))*.5
 	neutral+=cant*Vector3(.003*vibration,0.,.041*vibration)
 	var seated:=smoothstep(.52,.78,t)
-	nock=neutral.lerp(right,seated*(1.-loose))
+	hook=seated*(1.-loose)
+	nock=neutral.lerp(right,hook)
 	grip_wrap.transform=Transform3D(cant,left)
 	for i in 2:
 		var side:=1. if i==0 else -1.
@@ -169,6 +184,17 @@ func pose(left: Vector3,right: Vector3,cant: Basis,draw: float,loose: float,carr
 	arrow.visible=not ritual and t>=0. and loose<.3
 	if arrow.visible:
 		place_reed(right,carry,t,resting)
+
+# A costume can have a different reach. Slide the flexed wood and keep
+# the string attached, leaving grip and nock for gameplay.
+func fit_draw(handle: Vector3, serving: Vector3, shaft: Vector3) -> void:
+	grip_wrap.position=handle
+	for i in 2:
+		wood[i].position=handle
+		var flex:=wood[i].get_blend_shape_value(0)
+		var tip:=wood[i].transform*curve(1.,1. if i==0 else -1.,flex)
+		link(cord[i],tip,serving)
+	if arrow.visible:arrow.align_from(serving,shaft)
 
 func place_reed(right: Vector3,carry: Vector3,t: float,resting: Vector3) -> void:
 	var acquire:=smoothstep(.24,.40,t)

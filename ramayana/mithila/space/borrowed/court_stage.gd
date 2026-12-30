@@ -114,6 +114,19 @@ func run(axis:Vector2,dt:float,bounds:Rect2,pace:=5.046) -> void:
 
 func clear_path(p:Vector3) -> Vector3:return p
 
+# Clear a standing figure without changing the destination. A guided run
+# aimed beyond a companion needs a sideways step to get around them.
+func pass_ally(p:Vector3,ally:Node3D,radius:=.84) -> Vector3:
+	var gap:=p-ally.position
+	gap.y=.0
+	if gap.length()>=radius:return p
+	if gap.is_zero_approx():gap=Vector3.RIGHT
+	if destination.is_finite() and destination.distance_to(ally.position)>radius:
+		var tangent:=Vector3(-gap.z,.0,gap.x).normalized()
+		if tangent.dot(destination-p)<.0:tangent=-tangent
+		gap+=tangent*p.distance_to(lead.position)
+	return Vector3(ally.position.x,p.y,ally.position.z)+gap.normalized()*radius
+
 func seek(p:Vector3) -> void:
 	mark=p
 	distance=lead.position.distance_to(mark)
@@ -129,25 +142,13 @@ func leap(a:Vector3,b:Vector3,t:float,span:float,dt:float,gravity:=11.97) -> boo
 	return u>=1.
 
 func bow(id:String) -> void:
-	var limb:=G.new()
-	for i in 20:
-		var u:=float(i)/10.-1.
-		var v:=u+.1
-		var a:=Vector3(.0,u*.814,.171-.188*u*u)
-		var b:=Vector3(.0,v*.814,.171-.188*v*v)
-		limb.rod(a,b,.024,.023,RED if i%3 else GOLD,6)
-	limb.rod(Vector3(.0,-.813,-.017),Vector3(.0,.814,-.017),.003,.003,GOLD,4)
-	archers[id]=limb.finish(stage)
+	var item:=preload("res://mithila/space/company/war_bow.gd").new()
+	item.fit(actors[id],w.props,id=="indrajit")
+	archers[id]=item
 
 func aim_bow(id:String,at:Vector3,dt:float,pull:float) -> void:
-	var body=actors[id]
-	face(id,at,dt,"idle",1.,"firm")
-	var grip:Vector3=body.to_global(Vector3(.238,1.382,.556))
-	var string:Vector3=body.to_global(Vector3(-.104,1.406,.494-.348*pull))
-	hands.touch(body,true,grip,Vector3.RIGHT,Vector3.UP,1.,.94)
-	hands.touch(body,false,string,Vector3.LEFT,Vector3.UP,1.,.68)
-	archers[id].global_position=body.palm(true)
-	archers[id].global_basis=body.global_basis.orthonormalized()
+	archers[id].aim(actors[id],at,dt,w.clock,pull)
+	w.view.sync_shadow(names[id])
 
 func shoot(at:Vector3,p:Vector3,seconds:float,sound:=true) -> void:
 	var item:=ARROW.new()
@@ -171,17 +172,15 @@ func advance_flights(dt:float) -> void:
 			arrows.remove_at(i)
 
 func restraints() -> Node3D:
-	var g:=G.new()
-	for i in 6:
-		var height:=.979+.041*i
-		for j in 21:
-			var a:=TAU*j/21.
-			var b:=TAU*(j+1)/21.
-			g.rod(Vector3(.326*cos(a),height,.242*sin(a)),Vector3(.326*cos(b),height,.242*sin(b)),.017,.018,Color("b87a3b") if i%2 else Color("daaa6f"),5)
-	return g.finish(lead)
+	var rope:=preload("res://mithila/space/company/bonds.gd").new()
+	rope.attach(lead)
+	return rope
 
 func bind_hands() -> void:
-	if tied and tied.visible:lead.hands.carry(lead,lead.to_global(Vector3(.0,1.027,.352)),.071,.98,.774)
+	if tied and tied.visible:
+		# With the shoulders relaxed both palms turn further inwards.
+		var spread:=.107 if lead.gesture=="guard" else .119
+		lead.hands.carry(lead,lead.to_global(Vector3(.0,1.027,.352)),spread,.98,.774)
 
 func tick(dt:float,axis:Vector2) -> void:
 	hands.restore()
@@ -201,6 +200,11 @@ func sample(data:Dictionary) -> void:
 	data.retries=misses
 
 func end() -> void:
+	for weapon in archers.values():
+		if is_instance_valid(weapon):
+			weapon.hide()
+			weapon.queue_free()
+	archers.clear()
 	hands.restore()
 	w.props.family.restore()
 	w.tasks.freeze=false

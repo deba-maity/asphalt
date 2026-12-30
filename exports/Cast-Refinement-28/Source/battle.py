@@ -291,6 +291,9 @@ def prepare(m,r):
             m.thumb_fit['l']=m.thumb_fit['r']
     if name in SHAFTS:
         m.planted=SHAFTS[name]
+    if name in ('Khara','ThirdClaimant'):
+        from Principals.field_grip import samples
+        m.grip_samples=samples(m)+getattr(m,'grip_samples',[])
 
 
 def attention(rig,r,t):

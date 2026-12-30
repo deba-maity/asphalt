@@ -90,6 +90,8 @@ def prepare(m,r):
     arm,waist,offset,*_=factors(r)
     belly=.103-.63*waist
     shoulder=max(.012,.037-.69*offset)
+    if name=='Sumantra':shoulder+=.018
+    if name in ('Guha','Sumantra'):m.grip_samples=()
     fig=Figure(shoulder,.004,.031,belly,.056-.25*waist,.063-.21*waist,
                np.clip(-.047+.38*(.956-arm),-.11,.083))
     if name=='SiegeDrummer':
@@ -105,6 +107,15 @@ def prepare(m,r):
     pivot=np.linalg.inv(m.arr(skin['inverseBindMatrices'])[index].reshape(4,4).T)[0,3]
     sculpt(m,base,lambda p:point_of_elbow(p,pivot))
     chest_and_elbow(m,base,bare_arms=True)
+    if name in ('Guha','Sumantra'):
+        river_arms(m,base,name,pivot)
+    elif name in ('Trijata','Bearer'):
+        from Principals.field_arm import ease_joint,ribs,HEAVY
+        from Principals.fingers import campaign_hands
+        if name=='Trijata':
+            ease_joint(m,base,HEAVY)
+            ribs(m,base)
+        m.grip_samples=campaign_hands(m)
     if name in PLANTED or name in DRIVERS:grasp(m)
     from trade import TOOLS,fit
     if name in TOOLS:fit(m,name)
@@ -128,6 +139,57 @@ def prepare(m,r):
         for side in 'lr':keyura(m,metal,side,False)
     else:
         bracelets(m,r)
+
+
+def river_arms(m,base,name,elbow):
+    from Principals.field_arm import ease_joint,ribs
+    from Principals.proportions import sculpt,chest_and_elbow,ramp
+    from Principals.fingers import grip_pose
+    elder = name=='Sumantra'
+    def lift(p):
+        x,y,z = p.T
+        u = abs(x)
+        mask = ramp(y,1.291,1.362)*ramp(u,.126,.21)
+        cap = np.exp(-((u-elbow+.225)/.061)**2)
+        shaft = np.exp(-((u-elbow+.114)/.064)**2)
+        joint = np.exp(-((u-elbow+.023)/.037)**2)
+        gain = (.068 if elder else .115)*cap-.069*shaft+.052*joint
+        height = (.002 if elder else .005)*cap+.006*shaft+.003*joint
+        # Leave space in front of Guha's elbow as he shifts the oar.
+        inner = 0. if elder else .005*np.exp(-((u-elbow+.057)/.048)**2)*ramp(z,.006,.043)
+        return np.column_stack([x*0.,(y-1.441)*gain+height,
+                                (z+.009)*gain+.005*cap+.004*joint-inner])*mask[:,None]
+    def contour(p):
+        x,y,z = p.T
+        back = 1.-ramp(z,-.044,.012)
+        span = 1.-ramp(abs(abs(x)-elbow),.017,.082)
+        return .63*back*span*ramp(y,1.307,1.38)
+    sculpt(m,base,lift)
+    chest_and_elbow(m,base,surface=contour)
+    ease_joint(m,base)
+    if not elder:
+        ribs(m,base)
+        # At maximum pull on the oar, keep the inner biceps over the
+        # crease instead of carrying it into the crook of the elbow.
+        a = base['attributes']
+        x,_,z = m.arr(a['POSITION']).T
+        joint,w = (m.arr(a[k]) for k in ('JOINTS_0','WEIGHTS_0'))
+        skin = m.j['skins'][0]['joints']
+        inner = np.exp(-((abs(x)-elbow+.062)/.039)**2)*ramp(z,-.005,.034)
+        for side in 'lr':
+            arm,fold = (joint==skin.index(m.nameid(k+side))
+                        for k in ('upperarm_','Bend_lowerarm_'))
+            amount = .13*inner*(w*arm).sum(1)*(w*fold).sum(1)
+            w += amount[:,None]*(arm.astype(float)-fold)
+        m.set(a['WEIGHTS_0'],w)
+    # Sample both letting go of the reins and opening the thumb while
+    # speaking. Preserve the cylindrical grip on the handle itself.
+    thumb = [(2,-6,20),(3,-3,10),(8,0,7)]
+    m.grip_samples = [
+        grip_pose(m,thumb,[(6,0,-3),(9,0,0),(5,0,0)],'r'),
+        grip_pose(m,thumb,[(15,-1,-4),(22,0,0),(12,0,0)],'r'),
+        grip_pose(m,[(-25,28,8),(1,0,0),(3,0,0)],[(4,0,0)]*3,'r'),
+    ]
 
 
 def deltoid(p):

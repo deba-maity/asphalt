@@ -23,12 +23,14 @@ func build(journey) -> void:
 			rack.append(b)
 			resting.append(b.transform)
 		var bone:=BoneAttachment3D.new()
+		bone.set_meta("campaign_prop",true)
 		who.rig.add_child(bone)
 		bone.bone_name="spine_03"
 		var item:MeshInstance3D=w.props.part(BOWS[j],bone,Vector3.ZERO,.0,false)
 		var basis:=Basis(Vector3.BACK,.639)*Basis(Vector3.UP,-PI*.5)
 		var fit:=Transform3D(basis,Vector3(-.067,1.201,-.291))
 		item.transform=who.rig.get_bone_global_rest(bone.bone_idx).affine_inverse()*fit
+		who.rig.set_meta(&"slung_bow",item)
 		carried.append(item)
 	update_leg()
 

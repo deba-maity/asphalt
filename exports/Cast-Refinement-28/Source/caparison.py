@@ -128,16 +128,16 @@ def platform(m,body,war,mats):
     g.finish(body,'Slung treads')
 
 
-def anklets(m,body,war,mats):
+def anklets(m,feet,war,mats):
     """Low broad foot bands. An angled warp follows taper into the pastern."""
     old,gold,sun,_,_,_=mats
     enamel=m.material('Cuff lacquer',tint('78201b' if not war else '182335'),.24,.356)
     gems=m.material('Cuff pearls',tint('fcd796'),.377,.34)
     studs=m.material('Cuff stones',tint('006951' if not war else '81213f'),.268,.193)
-    g=Metalwork(m)
     for d in (-1,1):
         for rear in (True,False):
             if not war and rear:continue
+            g=Metalwork(m)
             def loc(a,t,distance=0.):
                 a,t=np.broadcast_arrays(a,t)
                 h=(.293 if rear else .315)+t*(.083 if war else .047)
@@ -161,4 +161,6 @@ def anklets(m,body,war,mats):
                 if war:
                     g.wire(sun,[loc(a-.165,.0,.008),loc(a,.637,.008),loc(a+.165,.0,.008),
                                 loc(a,-.637,.008),loc(a-.165,.0,.008)],.0046,7)
-    g.finish(body,'Studded ankle bands')
+            # Each anklet travels with the leg when the column moves.
+            band=g.finish(feet[d,rear],'Studded ankle bands')
+            m.j['nodes'][band]['translation']=[-.437*d,-.912,.86 if rear else -.782]

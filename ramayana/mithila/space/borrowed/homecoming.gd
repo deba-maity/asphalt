@@ -150,7 +150,15 @@ func stand(dt:float) -> void:
 		var see:Vector3=who.to_global(Vector3(.0,1.54,3.6))
 		if gaze in cast and gaze!=id and cast[gaze].visible:
 			see=cast[gaze].eye_position()
-			if id in faced:turn(id,see,dt)
+			if key=="pearls" and id=="sita" and state=="talk" and scene=="pearls":
+				# Begin facing the king, then turn to the recipient on his name.
+				var yaw:=lerpf(-1.068,.384,smoothstep(.0,.79,t) if line==2 else .0)
+				who.rotation.y=yaw
+				if line==2:see=cast.hanuman.eye_position()
+				elif gaze=="rama":
+					# The seated body is lowered after the dialogue pose.
+					see.y=cast.rama.global_position.y+1.245
+			elif id in faced and not (key=="pearls" and id=="rama"):turn(id,see,dt)
 		if id in w.view.actors:
 			var clip:String=poses.get(id,who.rest_clip)
 			if not who.player.has_animation(clip):clip=who.rest_clip
@@ -167,7 +175,7 @@ func held(person,thing:Node3D,span:float,height:float,offset:float=.0) -> void:
 	hands.carry(person,fit,span,1.,.154)
 
 func frame(dt:float,eye:Vector3,focus:Vector3,lens:=44.) -> void:
-	w.view.frame(eye,focus,lens,dt,cut,false)
+	w.view.frame(eye,focus,lens,dt,cut,state in ["talk","pearls","enthroned","salute","transfer"])
 	cut=false
 
 func face(dt:float,side:=1.,back:=2.26) -> void:

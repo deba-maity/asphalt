@@ -35,6 +35,10 @@ var companion
 var watching:=[]
 var centre:=Vector2.ZERO
 var squad:=[]
+const Steps=preload("res://mithila/space/borrowed/axle_steps.gd")
+var steps:=[]
+var bracing:=[.0,.0,.0,.0]
+var retire:=.0
 var led:=[]
 var order:=[]
 var guides:=[]
@@ -153,6 +157,7 @@ func setup() -> void:
 			speak("Lakshmana","Draw the guard toward us. Call at the opening!",3.272)
 		"relief":
 			actor_at("lakshmana",Vector2(1.117,12.842),PI)
+			obstacles.append(Vector3(1.117,12.842,.986))
 			for i in 3:
 				squad.append(actor_at(CHIEFS[i],GUARD[i],PI))
 				spot(CHIEFS[i],GUARD[i],TITLES[i],2.163,1.816)
@@ -165,20 +170,21 @@ func setup() -> void:
 				var soldier=VANARA.spawn(stage,"pramathivanara" if i==0 else WHEELS[i].to_lower())
 				soldier.position=world(CHARIOT[i])
 				squad.append(soldier)
+				steps.append(Steps.new())
 			command=[0,3,1,2] if route!="bank" else [1,2,0,3]
 			speak("Angada","Call them in pairs. The wheels have to stop together.",3.16)
 		"return":
-			companion=actor_at("lakshmana",feet+Vector2(-.987,.0))
-			actor_at("pilot",feet+Vector2(1.47,.364))
+			companion=actor_at("lakshmana",feet+Vector2(.714,-.164),.0)
+			actor_at("pilot",feet+Vector2(-1.476,-1.121),.0)
 			var paths:=[Vector2(-6.177,-7.62),Vector2(2.473,-3.23),Vector2(8.129,3.434),Vector2(.0,13.34)]
 			for i in 4:
 				spot("way"+str(i),paths[i],["The bank","Rest by the roots","Last watch","The camp"][i],1.889,1.593,i==0)
 				add_stone(paths[i]+Vector2(-1.651,.935),1.279,.869)
-			speed_cap=3.828
+			speed_cap=2.186
 			stride=speed_cap
 			speak("Hanuman","Lean on me. I will go at your pace.")
 		"care":
-			actor_at("sushena",feet+Vector2(-.617,-1.177),.0)
+			actor_at("sushena",feet+Vector2(-1.354,.617),2.02)
 			for i in 4:
 				squad.append(actor_at(TREATED[i],BANDAGE[i],.0))
 				spot(TREATED[i],BANDAGE[i],PATIENT[i],1.987,1.731)
@@ -204,11 +210,15 @@ func pose(dt:float,axis:Vector2) -> void:
 		"sentinels":watch(dt)
 		"muster","relief":rally(dt)
 		"challenge":tempt(dt)
-		"return":support(dt)
 		"care":nurse(dt)
 	var gesture:=""
 	if not travelling and push>.0:gesture="ready" if person_id in kin else "promise/Indicate"
+	var facing:float=person.rotation.y
 	walking(dt,gesture)
+	if mode=="return":
+		# The outside partner has a longer stride through a corner.
+		person.rotation.y=facing+clampf(angle_difference(facing,person.rotation.y),-3.813*dt,3.813*dt)
+		support(dt)
 	if mode=="care":cup.position=person.palm(true)
 	chase(dt)
 
@@ -248,6 +258,27 @@ func watch(dt:float) -> void:
 
 func selected_gap() -> bool:return picked>=0 and picked<6
 
+func rally_step(chief:Node3D,goal:Vector3,dt:float) -> void:
+	# A following column can cross a stationary captain as Lakshmana
+	# rounds the next marker. Pass on the clearer flank before closing up.
+	var travel:=(goal-chief.position).slide(Vector3.UP).normalized()
+	var right:=Vector3.UP.cross(travel)
+	var next:=goal
+	for other in squad:
+		if chief==other:continue
+		var to:Vector3=other.position-chief.position
+		var ahead:=travel.dot(to)
+		var side:=right.dot(to)
+		if ahead>.0 and ahead<1.631 and absf(side)<.938:
+			next=other.position+right*(1.116 if side<.0 else -1.116)
+			break
+	yield_space(chief,next,dt*4.313)
+	for other in squad:
+		if chief==other:continue
+		var gap:Vector3=chief.position-other.position
+		if gap.length_squared()<.789*.789 and not gap.is_zero_approx():
+			chief.position=other.position+gap.normalized()*.789
+
 func rally(dt:float) -> void:
 	var helping:=mode=="relief"
 	var witness=standing.lakshmana if helping else standing.pilot
@@ -258,7 +289,9 @@ func rally(dt:float) -> void:
 		var dest:Vector3=world(Vector2((i-1)*2.158,12.13)) if helping else world(feet+Vector2((i-1)*1.947,2.316))
 		var called:bool=i in order
 		var moving_now:bool=called and chief.position.distance_to(dest)>.481
-		if moving_now:chief.position=chief.position.move_toward(dest,dt*4.313)
+		if helping:
+			yield_space(chief,dest if called else world(GUARD[i]),dt*4.313)
+		elif moving_now:rally_step(chief,dest,dt)
 		var dir:Vector3=(dest if called else person.position)-chief.position
 		chief.rotation.y=lerp_angle(chief.rotation.y,atan2(dir.x,dir.z),1.-exp(-9.11*dt))
 		chief.play(elapsed+i*.631,dt,"run" if moving_now else "guard" if not called and helping else "idle",world(feet,1.357),.927)
@@ -284,6 +317,41 @@ func tempt(dt:float) -> void:
 	if picked==3 and near and not active:gaze=world(centre,1.421)
 	else:gaze=Vector3.INF
 
+func guide_corner(i:int,first:int,dt:float) -> void:
+	var ally=squad[i]
+	steps[i].restore()
+	var side:float=signf(CHARIOT[i].x)
+	var end:float=signf(CHARIOT[i].y)
+	# Follow the upright as the first wheel breaks away and the car leans.
+	# Aim at two different heights, with both thumbs inside the post.
+	var along:Vector3=wagon.frame.global_basis.y.normalized()
+	var post:Vector3=wagon.frame.to_global(Vector3(.696*side,.0,.86*end))
+	post+=along*((base.y+1.372-post.y)/along.y)
+	var outward:=Vector3(.76*side,.0,.65*end)
+	var stand:=post+outward*(.464+1.033*smoothstep(.147,.816,retire))
+	stand.y=base.y
+	var called:=i in order
+	var mark:Vector3=stand if called else world(CHARIOT[i])
+	var origin:Vector3=ally.position
+	ally.position=origin.move_toward(mark,dt*6.313)
+	var velocity:Vector3=(ally.position-origin)/maxf(dt,.0001)
+	var delta:Vector3=post-ally.position
+	ally.rotation.y=atan2(delta.x,delta.z)
+	# Judge arrival after the step. The moving cart can cover more than
+	# the old proximity threshold in a single frame at low frame rates.
+	var gap:float=ally.position.distance_to(mark)
+	var reach:=called and retire<=.0 and gap<.863
+	var action:="haul" if reach or bracing[i]>.0 else "run" if velocity.length()>.25 else "ready" if called or i==first else "idle"
+	ally.play(elapsed,dt,action,post,.992)
+	steps[i].follow(ally,velocity,reach,dt)
+	bracing[i]=move_toward(bracing[i],1. if reach else .0,dt*3.12)
+	if bracing[i]<=.0:return
+	var across:=along.cross(ally.global_basis.z).normalized()
+	var axes:=Basis(across,along,across.cross(along))
+	var grip:=smoothstep(.0,1.,bracing[i])
+	for s:float in [-1.,1.]:
+		ally.hands.handle(ally,s>0.,post+along*.089*s*side*end,axes,grip)
+
 func wheel(dt:float,axis:Vector2) -> void:
 	read_time=maxf(.0,read_time-dt)
 	if absf(axis.x)<.231:swayed=false
@@ -292,7 +360,9 @@ func wheel(dt:float,axis:Vector2) -> void:
 		selection=wrapi(selection+int(signf(axis.x)),0,4)
 	var position:=base+Vector3(sin(timing*1.451)*1.774,.033,.64*sin(timing*2.021))
 	if not collapsed:centre=ground(position)
-	position=world(centre,.052)
+	# The axle sits .21 m below the body origin. Rest the .531 m tyres
+	# on the road, so the posts meet the hands above the side rails.
+	position=world(centre,.741)
 	wagon.run_to(position,.0,elapsed,dt)
 	walking(dt,"promise/Indicate" if moving>=0 else "",position+Vector3.UP*1.471)
 	var current:=mini(order_index,3)
@@ -300,15 +370,8 @@ func wheel(dt:float,axis:Vector2) -> void:
 	var rival:Vector2=CHARIOT[first]
 	var across:float=rival.x-centre.x
 	active=absf(across)<absf(rival.x)+.61 or seen>=2 or order_index==3
-	for i in 4:
-		var ally=squad[i]
-		var to:Vector3=position+Vector3(-1.031 if CHARIOT[i].x<.0 else 1.031,.0,-.853 if i<2 else .84)
-		var mark_pos:Vector3=to if i in order else world(CHARIOT[i])
-		var go:bool=ally.position.distance_to(mark_pos)>.128
-		ally.position=ally.position.move_toward(mark_pos,dt*6.313)
-		var delta:Vector3=position-ally.position
-		ally.rotation.y=atan2(delta.x,delta.z)
-		ally.play(elapsed,dt,"run" if go else "strike" if i in order else "ready" if i==first else "idle",position+Vector3.UP*.41,.992)
+	if collapsed:retire+=dt
+	for i in 4:guide_corner(i,first,dt)
 	if moving>=0:
 		command_time+=dt
 		if command_time>1.136 and not crossed:
@@ -329,21 +392,23 @@ func wheel(dt:float,axis:Vector2) -> void:
 				w.chosen.ix_axle=order.duplicate()
 				finish()
 				return
-	frame(base+Vector3(.463,7.932,11.472),base+Vector3(.0,.93,-.316),54.,dt)
+	frame(base+Vector3(.463,7.932,11.472),base+Vector3(.0,.57,1.19),54.,dt)
 
 func support(dt:float) -> void:
-	var destination:=world(feet+Vector2(.786,-.243))
-	var dis:float=companion.position.distance_to(destination)
-	var amount:=1.-smoothstep(.68,1.88,dis)
-	if dis>1.842:stride=1.247
-	else:stride=speed_cap
-	assist_human(companion,destination,dt,3.672)
-	assist_human(standing.pilot,world(feet+Vector2(-1.423,-1.28)),dt,3.541)
+	# Keep the wounded man's right arm on Hanuman's left shoulder,
+	# even as the player changes direction or waits at a marker.
+	hands.restore()
+	var frame_body:Basis=person.global_basis.orthonormalized()
+	var destination:Vector3=person.position+frame_body*Vector3(.714,.0,-.164)
+	var speed:=minf(speed_cap,companion.position.distance_to(destination)/maxf(dt,.001))
+	companion.rotation.y=person.rotation.y
+	companion.walk(frame_body.z*speed,dt,Rect2(-18.,-34.,36.,44.),w.clock,{},.0,Vector3.INF,true)
+	companion.position=destination
 	w.props.family.body(companion).bend("Head",-.167)
-	if amount>.0:
-		hands.restore()
-		hands.touch(companion,false,person.to_global(Vector3(.264,1.396,.108)),Vector3.RIGHT,Vector3.DOWN,amount,.126)
-	active=dis<1.512
+	var support_point:Vector3=person.position+frame_body*Vector3(.237,1.452,.068)
+	hands.touch(companion,false,support_point,Vector3.DOWN,frame_body.z,1.,.207)
+	assist_human(standing.pilot,person.position+frame_body*Vector3(-1.423,.0,-1.28),dt,3.811)
+	active=true
 	if near and active and travelling:interact(picked)
 
 func assist_human(who,to:Vector3,dt:float,speed:float) -> void:
@@ -356,6 +421,8 @@ func assist_human(who,to:Vector3,dt:float,speed:float) -> void:
 
 func nurse(dt:float) -> void:
 	var doctor=standing.sushena
+	yield_space(doctor,world(Vector2(-1.354,9.96)),dt*1.612)
+	doctor.face_direction(world(feet)-doctor.position,dt,4.517)
 	doctor.play(elapsed,dt,"talk" if read_time>.0 else "idle",world(feet,1.348),.972)
 	for i in 4:
 		var who=squad[i]
@@ -480,7 +547,7 @@ func decide() -> void:
 func command_rect(i:int) -> Rect2:
 	if mode!="wheels":return super.command_rect(i)
 	var span:=Vector2(232.,88. if w.touch else 49.)
-	return Rect2(w.size*Vector2((i+.5)/4.,.627)-span*.5,span)
+	return Rect2(w.size*Vector2((i+.5)/4.,.672)-span*.5,span)
 
 func point(p:Vector2) -> void:
 	if mode=="wheels":
@@ -520,7 +587,7 @@ func prompt() -> String:
 
 func draw(g) -> void:
 	super.draw(g)
-	var p:=Vector2(g.size.x*.5,g.size.y*.718)
+	var p:=Vector2(g.size.x*.5,g.size.y*(.768 if mode=="wheels" else .718))
 	if mode=="wheels":
 		for i in 4:
 			var area:=command_rect(i)

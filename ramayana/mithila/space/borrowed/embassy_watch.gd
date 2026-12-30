@@ -86,6 +86,7 @@ func board() -> void:
 func marker(id:String) -> Vector3:return COUNCIL+Vector3.UP*.541+FOCUS.direction_to(POSTS[id])*1.392
 
 func clear_path(point:Vector3) -> Vector3:
+	if state=="inspect":return pass_ally(point,actors.vibhishana,.932)
 	if state!="column":return point
 	for i in BLOCKS.size():
 		var q:Vector3=point-BLOCKS[i]

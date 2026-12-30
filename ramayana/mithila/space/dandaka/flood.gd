@@ -189,9 +189,11 @@ func stance(a,dt:float) -> void:
 		var actor=w.view.actors[id]
 		var index:=0. if id=="sita" else 1.
 		var z:=start.z-index*1.481+.61 if state=="back" else .61-index*1.481
-		var x:float=a.base.x+w.props.crossing_offset(bridge,z)-.61
+		var x:float=a.base.x+w.props.crossing_offset(bridge,z)-.84
 		var wait:=Vector3(x,.0,z)
-		actor.position=actor.position.move_toward(wait,dt*2.49)
+		# Step clear of Rama's return path before moving along the rail.
+		actor.position.x=move_toward(actor.position.x,x,dt*3.072)
+		actor.position.z=move_toward(actor.position.z,z,dt*2.49)
 		actor.rotation.y=rotate_toward(actor.rotation.y,.39,dt*4.19)
 		actor.acting("promise/HearCall",dt,progress,w.clock,{},.0,"alarm",venu.eye_position(),true)
 		w.view.sync_shadow(id)

@@ -104,6 +104,30 @@ func grip(tool:Node3D,left:bool,position:Vector3,toward:Vector3,up:Vector3) -> v
 	tool.global_basis=Basis(wrist,up,wrist.cross(up)).orthonormalized()
 	weapon_tip=center_point+up*reach
 
+# Dushana swings the iron bar with both hands. Moving the hilt like a
+# one-handed sword forces his forward elbow back across his breastplate.
+# Move both grips as one rigid lever, pivoting through his midline.
+func two_handed(lift:float,swing:float,lateral:Vector3,ahead:Vector3) -> void:
+	var arc:=.47-.712*lift+1.978*swing
+	var guide:=.662+.12*lift-.166*swing
+	var axis:=(Vector3.UP*cos(arc)+ahead*sin(arc)+lateral*guide).normalized()
+	# Follow the handle across the top of the arc without flipping
+	# either palm at the instant it points into the direction of attack.
+	var across:=(ahead-lateral*.365).cross(axis).normalized()
+	var forward:=axis.cross(across)
+	var hub:Vector3=actor.position+Vector3.UP*(1.29+.249*lift-.313*swing)
+	hub+=lateral*(-.061+.077*swing)+ahead*(.362+.039*lift+.093*swing)
+	var spacing:=.119
+	for pass_index in 2:
+		for side:float in [1.,-1.]:
+			var grip_point:=hub+axis*spacing*side
+			hub+=w.props.hands.slot(actor,side>0.).correction(grip_point,across*side,forward)
+	for side:float in [-1.,1.]:
+		w.props.hands.touch(actor,side>0.,hub+axis*spacing*side,across*side,forward,1.,.91)
+	weapon.global_position=hub-axis*spacing
+	weapon.global_basis=Basis(across,axis,-forward)
+	weapon_tip=weapon.global_position+axis*reach
+
 func arm(dt:float,_age:float,winding:float,active:bool) -> void:
 	if not actor.visible:
 		weapon.hide()
@@ -128,6 +152,9 @@ func arm(dt:float,_age:float,winding:float,active:bool) -> void:
 	var lift:=smoothstep(.0,.533,winding) if active else .0
 	var lateral:Vector3=actor.global_basis.x.normalized()
 	var ahead:Vector3=actor.global_basis.z.normalized()
+	if kind=="bar":
+		two_handed(lift,swing,lateral,ahead)
+		return
 	var arm:Vector3=actor.position+Vector3.UP*(1.22+.368*lift-.54*swing)-lateral*(.426-.449*swing)+ahead*(.261+.35*swing)
 	var angle:=.68-.574*lift+1.849*swing
 	if kind=="trident":angle=1.2-.52*lift+.944*swing
@@ -140,9 +167,6 @@ func arm(dt:float,_age:float,winding:float,active:bool) -> void:
 		w.props.hands.touch(actor,true,p,lateral,Vector3.UP,1.,.931)
 		shield.global_position=p+ahead*.062
 		shield.global_basis=actor.global_basis.orthonormalized()*Basis(Vector3.UP,.21+.72*swing)
-	elif kind=="bar":
-		var other:=weapon.global_position+axis*.235+lateral*.045
-		w.props.hands.touch(actor,true,other,lateral,axis,1.,.836)
 
 func clear() -> void:
 	if is_instance_valid(weapon):weapon.queue_free()

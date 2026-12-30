@@ -11,6 +11,7 @@ var brother
 var gap:=1.
 var aid:=false
 var lifted:=false
+var reach_time:=.0
 var bounds:=Rect2()
 var grip_point:=Vector3.ZERO
 
@@ -103,7 +104,9 @@ func update(dt:float,axis:Vector2) -> void:
 			var holding:=grip_point+Vector3(gap*.392,.0,.093)
 			var headstart:=grip_point+Vector3(-gap*.266,.0,-2.157)
 			if approach(actor,holding,3.11,dt):
-				grip.touch(actor,gap>.0,holding+Vector3(.152*gap,1.27+.48*smoothstep(.0,.53,lower),-.391),Vector3.UP,Vector3.RIGHT,.9,.32)
+				reach_time+=dt
+				var contact:=.9*smoothstep(.0,.408,reach_time)
+				grip.touch(actor,gap>.0,holding+Vector3(.152*gap,1.27+.48*smoothstep(.0,.53,lower),-.391),Vector3.UP,Vector3.RIGHT,contact,.32)
 			if lower>.447 and approach(other,headstart,2.517,dt):
 				change("beyond")
 				if not aid:moving_to=base+Vector3(gap*GAP,.0,-6.711)

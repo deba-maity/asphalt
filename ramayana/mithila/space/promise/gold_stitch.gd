@@ -8,7 +8,7 @@ var introducing:=false
 var return_music:=""
 const FRAME=preload("res://mithila/space/promise/silk_frame.gd")
 const SPOT:=FRAME.ORIGIN
-const FRIEND:=SPOT+Vector3(-1.519,.0,.727)
+const FRIEND:=SPOT+Vector3(-1.615,.0,.665)
 const DAD:=SPOT+Vector3(1.342,.0,-.211)
 const START:=SPOT+Vector3(.175,.0,-.241)
 const CHILD:=SPOT+Vector3(-.867,.0,.772)
@@ -199,7 +199,7 @@ func lift(t:float) -> void:
 	var weight:=1.-smoothstep(4.129,5.16,t)
 	# The fingers carry the loop above the lip before letting it settle.
 	# The wrist stays on the garden side of the projecting brass arm.
-	var at:=FRAME.HOOK+Vector3(-.19,-.471,.086).lerp(Vector3(.0,.017,.058),pick)
+	var at:=FRAME.HOOK+Vector3(-.088,-.471,.136).lerp(Vector3(.0,.017,.058),pick)
 	at.y+=.037*sin(pick*PI)+.049*sin(PI*smoothstep(3.47,4.19,t))
 	hands.touch(gardener,true,SPOT+at,Vector3.UP,Vector3(.87,.53,.4),weight,.653)
 	var palm:Vector3=gardener.palm(true)-SPOT

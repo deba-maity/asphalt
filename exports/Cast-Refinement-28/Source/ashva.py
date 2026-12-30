@@ -1,5 +1,6 @@
 """Stance, tension in the forelock, and individual head carriage for the horses."""
 from math import cos,sin,pi
+import os
 import numpy as np
 from action import euler
 from atelier import Metalwork, tint, norm
@@ -42,6 +43,10 @@ def stance(m,r,d,rear,upper,lower,shoe):
     breed=r['gear']
     rise=STANCE[breed][0]
     reach=STANCE[breed][1+int(rear)][int(d>0)]
+    # The chariot controller plants each hoof in world space, including
+    # at rest. Give it the neutral leg lengths and retain the shaped feet.
+    if os.environ.get('RAMAYANA_CAST_OUTPUT') and os.environ.get('CAST_ROOT'):
+        rise=reach=0.
     # Curve the leg in its own space. Preserve a vertical hoof and a
     # continuous tangent at the fetlock. Retain the separate leg joints.
     def get(node):

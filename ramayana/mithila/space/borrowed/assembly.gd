@@ -10,7 +10,7 @@ const GREETINGS:=[
 	"I thought of the tree behind my house. Then I opened my eyes here.",
 	"Let them look for one another. We have time enough for that."]
 const HOME:=[Vector2(.0,11.184),Vector2(-4.17,6.216),Vector2(.921,1.237),Vector2(1.418,1.122)]
-const FERNS:=[Vector2(.0,1.343),Vector2(3.914,4.613),Vector2(4.721,10.362),Vector2(.124,15.191)]
+const FERNS:=[Vector2(.0,1.343),Vector2(3.914,4.613),Vector2(.0,10.836),Vector2(.124,15.191)]
 const BENDS:=[Vector2(.314,9.817),Vector2(-1.123,4.83),Vector2(1.372,.417),Vector2(.512,-5.68),Vector2(.0,-9.762)]
 const WORDS:=["The way through the trees","A fallen arch","The bough","Sita"]
 var litter:Node3D
@@ -37,6 +37,8 @@ var ready:=true
 var time_at:=.0
 var unhurried:=false
 
+var standards:Array[Node3D]=[]
+
 func setup() -> void:
 	var source:="hanuman" if mode in ["garden","back"] else "pilot" if mode in ["procession","gifts"] else "sita"
 	var at:=Vector2(.0,16.027) if mode in ["garden","procession"] else Vector2(1.103,2.073) if mode=="back" else Vector2(.0,9.137)
@@ -48,7 +50,7 @@ func setup() -> void:
 			GROVE.courtyard(w,stage,true,true)
 			if mode=="garden":
 				queen=actor_at("sita",ground(GROVE.SPOT),.0)
-				var path:=[Vector2(.0,12.731),Vector2(4.172,8.935),Vector2(3.163,3.761),ground(GROVE.LAND)]
+				var path:=[Vector2(.0,10.893),Vector2(3.723,8.761),Vector2(3.163,3.761),ground(GROVE.LAND)]
 				for i in 4:spot("in"+str(i),path[i],WORDS[i],1.167,1.373,i==0)
 				if w.chosen.get("vii_private")=="earth":speak("Hanuman","I can see the tree where she spoke of the red earth.",3.69)
 			else:
@@ -102,7 +104,8 @@ func setup() -> void:
 				var friend=VANARA.spawn(stage,["dvivida","nala","sushena","vanaraworker"][i])
 				friend.position=world(FRIEND[i]+Vector2(-1.223,.081))
 				bearers.append(friend)
-				YARD.standard(stage,world(FRIEND[i]+Vector2(.718,-1.314)),YARD.SIDE[i])
+				var outside:=Vector2(1.347 if FRIEND[i].x>.0 else -2.041,-1.356)
+				standards.append(YARD.standard(stage,world(FRIEND[i]+outside),YARD.SIDE[i]))
 				spot(str(i),FRIEND[i],PLACE[i],2.171,1.794)
 				if gifts:bundles.append(gift(i))
 				else:kit.blossom(stage,world(FRIEND[i]+Vector2(.312,.337),.13))
@@ -141,7 +144,26 @@ func pose(dt:float,axis:Vector2) -> void:
 		"rise","gifts":morning(dt)
 	if end_of_story:return
 	walking(dt,"promise/Indicate" if mode=="gifts" and gesturing>.0 else "")
-	chase(dt)
+	if mode in ["garden","back"]:
+		# The wall has one open bay at the centre. While the camera and
+		# Hanuman are on opposite sides, look through that bay.
+		var dir:=Vector3.BACK.rotated(Vector3.UP,rotation)
+		var eye:=world(feet,cam_height)+dir*cam_dist
+		var crossing:=minf(feet.y,feet.y+dir.z*cam_dist)
+		var far_end:=maxf(feet.y,feet.y+dir.z*cam_dist)
+		var gate:=smoothstep(10.381,12.707,far_end)*(1.-smoothstep(12.869,14.313,crossing))
+		eye.x=lerpf(eye.x,.0,gate)
+		frame(eye,world(feet,1.114)-dir*(2.518+lookahead),cam_lens,dt)
+	else:chase(dt)
+	# Players can approach either side of a standard. Hide the cloth
+	# while it masks the player, with a margin at the edge of the view.
+	if not standards.is_empty():
+		var at:Vector3=w.view.camera.global_position
+		var chest:Vector3=person.position+Vector3.UP*1.527
+		for pole in standards:
+			var cloth:=pole.global_position+Vector3(.396,2.526,.0)
+			var nearest:=Geometry3D.get_closest_point_to_segment(cloth,at,chest)
+			pole.visible=nearest.distance_to(cloth)>(.86 if pole.visible else .98)
 
 func brothers(dt:float) -> void:
 	for who in [companion,other]:

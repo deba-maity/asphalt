@@ -233,6 +233,9 @@ func prepare(cache: Dictionary) -> void:
 		woodline.run(root,terraces.grove,layout,ground.get_shader_parameter("courtyard"))
 	for kind: String in batches: terraces.add(view,root,pieces,kind,batches[kind])
 	if area in ["vigil","court"]:
+		# Sita's overhead route to the courtyard passes between the canopies.
+		for row in terraces.rows:
+			if row.tree:row.room_for_crown=true
 		lanterns.set_up(root,layout.lamps,terraces.brass,glow_shape,flicker)
 	if "ketu" in FILES.COMPANY.get(area,[]):
 		drum=MeshInstance3D.new()

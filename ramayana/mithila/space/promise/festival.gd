@@ -6,6 +6,7 @@ const SILKS=["c58248","e3532d","8c3550","518899","1e787a","bf7b5b","83597c","e4b
 # the same dye index and seed as a person approaches the camera.
 const MITHILA_SILKS=["996035","a3452f","813841","446777","366461","965f45","6e4959","b99558","ae6e31","bc9568","414e41","d6bd91","793f30","59435a","374760"]
 const WALKER=preload("res://mithila/space/promise/bystander.gd")
+var observers:=preload("res://mithila/space/company/observers.gd").new()
 var paths
 var party:Dictionary
 var groups: Array[MultiMesh]=[]
@@ -75,6 +76,7 @@ func batch(shape:Mesh) -> MultiMesh:
 func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=false,mithila:=false) -> void:
 	still=solemn
 	if places.is_empty():return
+	observers.start(root,solemn,twilight,mithila,MITHILA_SILKS if mithila else SILKS)
 	var shadows:=MultiMeshInstance3D.new()
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(2.44,2.70)
@@ -125,6 +127,7 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 		var height:=rng.randf_range(.9,1.01)
 		if index in [3,0,6]:height*=.949
 		people[index].append(WALKER.new(place,dye,index,height,rng.randf_range(.94,1.055)))
+		if solemn and place.size()==5:people[index].back().gallery_role=place[4]
 	if not solemn:neighbours()
 	for j in groups.size():
 		if people[j].is_empty():continue
@@ -188,6 +191,7 @@ func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> 
 	time+=delta
 	if groups.is_empty():return
 	if held:
+		observers.hide()
 		for batch in groups:batch.visible_instance_count=0
 		for batch in nearby:batch.visible_instance_count=0
 		contact.visible_instance_count=0
@@ -201,7 +205,10 @@ func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> 
 	var frame:=camera!=null
 	var changed:=frame and update_view(camera)
 	if paths!=null:passersby(center,quality,delta)
-	elif not changed and last.distance_squared_to(center)<13.3 and previous==quality:return
+	elif not changed and last.distance_squared_to(center)<13.3 and previous==quality:
+		observers.animate(time)
+		return
+	observers.begin()
 	previous=quality
 	last=center
 	var distance: float=[24.,32.,41.][quality]
@@ -224,13 +231,14 @@ func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> 
 			var threshold:float=near_limit*(1.12 if person.detailed else .94)
 			var detailed:=frame and view_origin.distance_squared_to(pose.origin+Vector3.UP)<threshold*threshold
 			person.detailed=detailed
-			var target:=nearby[i] if detailed else groups[i]
-			var slot:=close if detailed else count
-			target.set_instance_transform(slot,pose)
-			target.set_instance_color(slot,Color.WHITE)
-			target.set_instance_custom_data(slot,person.colour())
-			if detailed:close+=1
-			else:count+=1
+			if not frame or not observers.present(person,time,view_origin.distance_squared_to(pose.origin+Vector3.UP),side_limit.y,quality):
+				var target:=nearby[i] if detailed else groups[i]
+				var slot:=close if detailed else count
+				target.set_instance_transform(slot,pose)
+				target.set_instance_color(slot,Color.WHITE)
+				target.set_instance_custom_data(slot,person.colour())
+				if detailed:close+=1
+				else:count+=1
 			var projection:Color=person.ground
 			var stretch:=Basis.IDENTITY.scaled(Vector3(projection.a,1.,projection.a))
 			contact.set_instance_transform(feet,Transform3D(stretch,pose.origin+Vector3.UP*(.049 if still else .022)))
@@ -240,6 +248,7 @@ func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> 
 		groups[i].visible_instance_count=count
 		nearby[i].visible_instance_count=close
 	if contact.instance_count>0:contact.visible_instance_count=feet
+	observers.animate(time)
 
 func guests(root: Node3D,cache: Dictionary,ceremony: bool) -> void:
 	var positions: Array=[]
@@ -256,7 +265,13 @@ func guests(root: Node3D,cache: Dictionary,ceremony: bool) -> void:
 				if n==2:place=-2.477
 				if n==3:place=-1.511
 				if n==4:place=-.598
-			positions.append([x,place,atan2(-x,-place-.69)+.12*sin(6.91*z),line[n]])
+			var guest:=[x,place,atan2(-x,-place-.69)+.12*sin(6.91*z),line[n]]
+			# The third suitor watches the failed lifts from the front
+			# row. The musicians take the two aisle seats at the wedding.
+			if not ceremony and side<.0 and n==5:guest.append("ThirdClaimant")
+			if ceremony and side<.0 and n==5:guest.append("Ketu")
+			if ceremony and side>.0 and n==4:guest.append("FestivalDrummer")
+			positions.append(guest)
 			n+=1
 		if ceremony:
 			for i in 5:

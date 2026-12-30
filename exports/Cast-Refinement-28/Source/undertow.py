@@ -55,6 +55,16 @@ def neck(g,mats,cobra):
            [-.472,-3.015,-.733,1.536,1.219],[-.192,-2.14,-.847,1.395,1.279],
            [0.,-1.394,-.991,1.449,1.207],[0.,-.208,-.822,1.775,1.437]])
     p,v=section(body,157,96)
+    if cobra:
+        # In the crossing her hinge bobs to nearly 8m above the sea.
+        # Let the last bend run below the troughs even at minimum size.
+        depth=np.maximum(-p[:,:,1]-3.86,0.)
+        p[:,:,1]-=.875*depth**2
+        p[:,:,0]+=.116*depth**2
+    else:
+        # Simhika looks straight up out of the tide. The back of her
+        # neck must go into the sea, including at the peak of the lunge.
+        p[:,:,2]-=.425*np.maximum(-p[:,:,1]-2.54,0.)**2
     g.grid(skin,p,surface(p,v))
     if cobra:
         for i in range(34,112,6):

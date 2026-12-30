@@ -518,6 +518,34 @@ func room_to_pass(id: String,person,wish: Vector3) -> Vector3:
 			correction+=space.normalized()*(separation-closing.length())*3.47
 	return (wish+correction).limit_length(3.37)
 
+func outside_shot(point:Vector3, planes:Array[Plane]) -> bool:
+	# Check the full silhouette. The head or the hands can still be on
+	# screen when a single point at chest height has left the frame.
+	for plane in planes:
+		if plane.distance_to(point+Vector3.UP*.99)>.66+.86*absf(plane.normal.y):return true
+	return false
+
+func catch_up(person,mark:Vector3) -> bool:
+	var planes:Array[Plane]=view.camera.get_frustum()
+	if not outside_shot(person.position,planes):return false
+	# Re-enter on foot. If the usual place is visible, use a clear step
+	# behind the camera from the route the player has already walked.
+	if not outside_shot(mark,planes):
+		var path:PackedVector3Array=walk.footpath
+		var limit:float=person.position.distance_squared_to(mark)
+		var found:=false
+		for i in range(path.size()-1,-1,-1):
+			var p:=path[i]
+			if p.distance_squared_to(mark)>=limit or not outside_shot(p,planes):continue
+			if not walk.paths.can_stand(Vector2(p.x,p.z)):continue
+			mark=p
+			found=true
+			break
+		if not found:return false
+	person.stop()
+	person.position=mark
+	return true
+
 func update(dt: float,initial:=false) -> void:
 	if walk.phase=="scene":
 		while_speaking(dt)
@@ -536,10 +564,7 @@ func update(dt: float,initial:=false) -> void:
 		if id in companions:
 			var mark:=follow_mark(companions.find(id))
 			var gap: Vector3=mark-person.position
-			if gap.length()>5.15 and not view.camera.is_position_in_frustum(person.position+Vector3.UP*1.3):
-				person.stop()
-				person.position=mark
-			elif gap.length()>.19:
+			if gap.length()>.19 and not (gap.length()>5.15 and catch_up(person,mark)):
 				wish=gap.normalized()*minf(6.1 if id=="lakshmana" else 3.17,gap.length()*2.18)
 			wish=room_to_pass(id,person,wish)
 			if wish.length()<.14:wish=Vector3.ZERO

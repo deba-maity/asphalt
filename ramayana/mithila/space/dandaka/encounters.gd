@@ -790,6 +790,12 @@ func crossing(dt:float) -> void:
 		var pos:=clampf(local.z+delay,-20.,3.91)
 		var x:float=w.props.crossing_offset(rope,base.z+pos)
 		var goal:=base+Vector3(x,.0,pos)
+		# The pair waits at the left rail during Venu's rescue. Rejoin in
+		# order as Rama passes instead of doubling back past each other.
+		if w.props.flood.state=="safe" and i<2:
+			var hold_at:float=.61-(1-i)*1.481
+			if goal.z>hold_at:
+				goal=Vector3(base.x+w.props.crossing_offset(rope,hold_at)-.84,.0,hold_at)
 		if age<.11:actor.position=goal
 		var seek:Vector3=(goal-actor.position)*5.
 		actor.walk(seek.limit_length(2.79),dt,Rect2(base.x-3.,-12.,6.,27.),w.clock)

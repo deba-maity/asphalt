@@ -30,6 +30,7 @@ func bind(actor) -> void:
 		mesh.owner=null
 		mesh.get_parent().remove_child(mesh)
 		mesh.material_override=chasing
+		mesh.set_meta("campaign_prop",true)
 		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		actor.rig.add_child(mesh)
 		mount(mesh,part[1])

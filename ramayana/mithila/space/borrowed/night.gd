@@ -12,12 +12,36 @@ var bound:=false
 var injured:=[]
 var plane:Node3D
 
-static func snake(parent:Node3D) -> Node3D:
+static func snake(parent:Node3D, binding:=true) -> Node3D:
 	var body:=G.new()
 	var dark:=Color("476b48")
 	var lines:=Color("c59e48")
 	var root:=Node3D.new()
 	parent.add_child(root)
+	var adder=preload("res://mithila/space/company/library.gd").create("Serpent")
+	if adder:
+		var scales:MeshInstance3D=adder.find_child("Serpent mantle",true,false)
+		var shift:Node3D=adder.find_child("Binding origin",true,false)
+		if shift and scales and scales.get_blend_shape_count()>0:
+			root.add_child(adder)
+			adder.add_to_group("campaign_creature")
+			if binding:
+				scales.set_blend_shape_value(0,1.)
+				adder.scale=Vector3.ONE*.444
+				adder.position=adder.basis*adder.to_local(shift.global_position)
+			else:
+				# Aim the striking head through the game's target ring.
+				adder.scale=Vector3.ONE*.794
+				adder.rotation.x=.71
+				var gaze:Node3D=adder.find_child("Gaze",true,false)
+				adder.position+=Vector3(.0,.331,.81)-root.to_local(gaze.global_position)
+			var player:AnimationPlayer=adder.find_children("*","AnimationPlayer",true,false).front()
+			player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+			player.play("Watch")
+			player.advance(.0)
+			root.set_meta("hood",player)
+			return root
+		adder.free()
 	var last:=Vector3.ZERO
 	for j in 67:
 		var angle:=TAU*3.76*j/66.
@@ -33,6 +57,11 @@ static func snake(parent:Node3D) -> Node3D:
 	body.oval(raised+Vector3(.0,.07,.034),Vector3(.053,.041,.086),Color("8d7235"),7)
 	body.finish(root)
 	return root
+
+static func sway(knot:Node3D,age:float) -> void:
+	if knot.has_meta("hood"):
+		var player:AnimationPlayer=knot.get_meta("hood")
+		player.seek(fposmod(age,player.current_animation_length),true)
 
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
@@ -68,7 +97,7 @@ func setup() -> void:
 			if mode=="coil":
 				gather("guha",Vector3(.0,4.381,-5.197))
 			elif mode=="hill" or mode=="heal":
-				gather("hanuman",Vector3(.921,.0,-1.367))
+				gather("hanuman",Vector3(2.747,.0,-1.707) if mode=="heal" else Vector3(.921,.0,-1.367))
 				gather("sugriva",Vector3(-1.719,.0,.142))
 				gather("pilot",Vector3(1.949,.0,.312))
 			else:
@@ -93,6 +122,7 @@ func garuda() -> void:
 	eagle.build(stage,"Garuda")
 	eagle.root.scale=Vector3.ONE*1.686
 	eagle.root.position=base+Vector3(-1.,5.416,-7.281)
+	if eagle.plumage.fitted:return
 	var crown:=G.new()
 	for i in 11:
 		var a:=TAU*i/11.
@@ -122,15 +152,16 @@ func pose(dt:float,_axis:Vector2) -> void:
 	var relief:=smoothstep(.0,duration,line_age) if mode=="heal" and index==2 else 1. if mode=="heal" and index>=3 else .0
 	for i in 2:
 		var fallen:bool=held and (mode!="coil" or index>=2 or i==1)
-		if fallen and relief<.97:
+		if fallen and relief<1.:
 			var drop:=1.-relief
 			if mode=="coil" and index==1+i:drop=smoothstep(.0,1.236,line_age)
-			if drop>.24:
+			if drop>.0:
 				injured[i].rotation.y=.0
-				w.props.family.body(injured[i]).recline(drop,.0,.334,drop)
+				w.props.family.body(injured[i]).fall(drop,.334)
 		coils[i].visible=fallen and relief<.77
 		coils[i].position=injured[i].position+Vector3((1. if i else -1.)*relief*3.,.014+.024*absf(sin(elapsed*3.79+i)),.106)
 		coils[i].rotation.y=sin(elapsed*2.6+i)*.087
+		if coils[i].visible:sway(coils[i],elapsed+.82*i)
 	if mode=="above":
 		overlook(dt)
 		return
@@ -141,7 +172,18 @@ func pose(dt:float,_axis:Vector2) -> void:
 		eagle.flight(elapsed,elapsed*4.823,.81,.066,target,.429*u)
 		if index in [0,2,4]:
 			var head:=eagle.eye_position()
-			frame(head+Vector3(2.731,1.581,3.176),head.lerp(target,.381),50.,dt)
+			# Keep the head and both shoulders in the opening shot. Then
+			# tilt down towards the brothers as he finishes his approach.
+			var reach:=clampf(1.-u,.0,1.)
+			var position:=head+Vector3(3.75,1.45,4.38)+Vector3(1.57,.6,2.38)*reach
+			frame(position,head.lerp(target,lerpf(.22,.14,reach)),50.,dt)
+			return
+		if speaking in ["rama","lakshmana"] and relief>=.5:
+			# The usual reverse angle sits inside Garuda's breast.
+			# Stay between the brothers and the near wing.
+			var face:Vector3=sight(speaking)
+			var across:=.719 if speaking=="rama" else -.837
+			frame(face+Vector3(across,.087,-1.092),face-Vector3.UP*.117,36.,dt)
 			return
 	if mode=="coil" and speaking=="guha":
 		standing.guha.position.y=4.34+.141*cos(elapsed)
@@ -158,7 +200,7 @@ func overlook(dt:float) -> void:
 		standing[id].rotation.y=.0
 	plane.position.y=base.y+4.541+q
 	if index in [0,2]:
-		frame(base+Vector3(.0,5.982,-2.347),base+Vector3.UP*.249,42.,dt)
+		frame(base+Vector3(.238,5.261,-.829),base+Vector3.UP*.243,39.,dt)
 	else:
 		var p:=sight(speaking)
 		frame(p+Vector3(1.041,-.124,1.513),p-Vector3.UP*.134,42.,dt)

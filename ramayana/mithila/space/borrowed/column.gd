@@ -26,6 +26,7 @@ var waiting:=false
 var wide:=true
 var current:=0
 var caught:=false
+var lift_pose=preload("res://mithila/space/kosala/family.gd").new()
 var tether:=.0
 var strain:=.0
 var use_lever:=false
@@ -121,7 +122,7 @@ func build_road() -> void:
 		limb.finish(winch)
 		kit.bar(winch,Vector3(.361,.392,-.111),Vector3(.519,.274,1.17),.09,"b47839")
 	track.finish(stage)
-	for i in 16:file.append([-.37*i,.0,1.])
+	for i in 38:file.append([-.215*i,.0,1.])
 
 func cattle() -> void:
 	for i in 6:
@@ -142,6 +143,7 @@ func trail_cows(dt:float) -> void:
 		animal.base.position=w.place(animal.at)
 
 func pose(dt:float,axis:Vector2) -> void:
+	lift_pose.restore()
 	trail_cows(dt)
 	if directed:
 		present(dt)
@@ -202,8 +204,8 @@ func pose(dt:float,axis:Vector2) -> void:
 		finish()
 
 func walk_files(dt:float) -> void:
-	if distance>float(file[0][0])+.193:
-		file.push_front([distance,lane,strain])
+	while distance>float(file[0][0])+.215:
+		file.push_front([float(file[0][0])+.215,lane,strain])
 		if file.size()>42:file.pop_back()
 	var head:Vector3=at(distance,lane)
 	for i in units.size():
@@ -216,6 +218,14 @@ func walk_files(dt:float) -> void:
 		var s:float=distance if i==0 else trail[0]
 		var x:float=lane if i==0 else trail[1]+(-1. if i%2 else 1.)*.812*float(trail[2])
 		var p:=at(s,x)
+		# At an inside bend the length of the path at this offset is
+		# shorter than the centre line. Fall back along the same lane.
+		if i:
+			for step in 12:
+				var separation:float=p.distance_to(units[i-1].position)
+				if separation>1.113:break
+				s-=maxf(.061,(1.114-separation)*.587)
+				p=at(s,x)
 		var aim:=at(s+.746,x)
 		var yaw:=atan2(aim.x-p.x,aim.z-p.z)
 		who.position=p
@@ -231,17 +241,26 @@ func lift(dt:float,axis:Vector2) -> void:
 	var grip:=smoothstep(.0,1.,tether)
 	winch.rotation.z=grip*.85
 	winch.position=p+Vector3(-.738*grip,.744*grip,.019)
-	units[0].position=p+Vector3(1.11,.0,.677)
-	units[1].position=p+Vector3(-1.281,.0,.411)
 	units[2].position=p+Vector3(.043,.0,.489+1.399*grip)
-	for i in 3:
+	units[2].rotation.y=PI
+	units[2].play(elapsed,dt,"down",p+Vector3.UP*.681,1.-grip)
+	# The two ends of the fallen trunk move in opposite arcs. Follow
+	# points on the rotating wood while Angada clears the middle.
+	for i in 2:
 		var who=units[i]
-		var face:Vector3=p-who.position
-		who.rotation.y=atan2(face.x,face.z)
-		if i==2:who.play(elapsed,dt,"down",p+Vector3.UP*.681,1.-grip)
-		else:
-			who.play(elapsed,dt,"crouch",p+Vector3.UP*.61,1.-grip*.473)
-			who.hands.carry(who,winch.position+Vector3(.779 if i==0 else -.841,.47,.133),.17,.83,.612)
+		var x:=1.122 if i==0 else -.831
+		var mark:=Vector3(x,.346+.063*x,.0)
+		var centre:Vector3=winch.to_global(mark)
+		var offset:=.173 if i==0 else -.17
+		who.global_position=Vector3(centre.x+offset,p.y,centre.z+.778)
+		who.rotation.y=PI
+		who.play(elapsed,dt,"idle",centre)
+		var low:=1.-smoothstep(.322,1.184,centre.y)
+		lift_pose.body(who).lower(low,.64,false,false,.049)
+		for s:float in [-1.,1.]:
+			var contact:Vector3=winch.to_global(mark-Vector3(1.,.063,.0)*s*.17)
+			var palm:=contact+Vector3(.0,.081,.161)
+			who.hands.touch(who,s>0.,palm,Vector3.FORWARD,Vector3.UP,1.,.359)
 	frame(p+Vector3(1.481,1.711,3.548),p+Vector3(.0,.832,.114),48.,dt)
 	if tether>=1.:
 		found=true

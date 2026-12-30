@@ -8,6 +8,7 @@ var base:=Vector3.ZERO
 var driver
 var done:=false
 var previous:Dictionary={}
+var exterior: Array[MultiMeshInstance3D] = []
 var opening_choices:={}
 var opening_history:=[]
 var keep_position:=false
@@ -47,6 +48,14 @@ func start(which:String) -> void:
 	base=w.place(w.target_point)
 	stage=Node3D.new()
 	stage.name="Encounter_"+which
+	if which in ["giant_wake","giant_weight","giant_grief","embassy_parley","embassy_grasp",
+			"court_audience","court_message","court_intercede","court_sentence"]:
+		# These halls have their own floors. Keep the outdoor grass and
+		# trees out of the performers' silhouettes until the return cut.
+		for item in w.district.root.get_children():
+			if item is MultiMeshInstance3D and item.visible:
+				exterior.append(item)
+				item.hide()
 	w.district.root.add_child(stage)
 	previous.clear()
 	for id in w.view.actors:
@@ -61,6 +70,14 @@ func complete() -> void:
 	done=true
 
 func finish() -> void:
+	# A replay or a final encounter cuts straight to black. Keep its cast
+	# and lens for the fade instead of revealing the travelling party at
+	# the checkpoint. A following passage still needs the party restored.
+	if (w.one_moment or w.leg+1>=w.rows.size()) and w.target.get("after",[]).is_empty():
+		w.director.audio.finish_line()
+		release()
+		w.complete_objective()
+		return
 	clear_encounter(true)
 	w.resolve()
 
@@ -111,6 +128,9 @@ func retire_driver() -> void:
 
 func clear_encounter(completed:bool) -> void:
 	retire_driver()
+	for item in exterior:
+		if is_instance_valid(item):item.show()
+	exterior.clear()
 	var pos:Vector3=w.hero.position
 	for id in previous:
 		var actor=w.view.actors[id]

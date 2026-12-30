@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 
 uniform float dusk=0.;
+uniform float sightline=0.;
 uniform bool walls=false;
 uniform bool thatch=false;
 uniform bool curtains=false;
@@ -49,6 +50,17 @@ void vertex(){
 }
 
 void fragment(){
+	// Clear the view to the actors through individual grove trees. The
+	// roots and crowns beyond the focal plane remain in the scene.
+	if(sightline>0. && -VERTEX.z<sightline) {
+		float fraction = -VERTEX.z/sightline;
+		float slope = length(VERTEX.xy)/max(.1,-VERTEX.z);
+		float radius = mix(1.2,.23,smoothstep(.24,.97,fraction));
+		float edge = smoothstep(radius-.11,radius+.11,slope);
+		float cover = max(edge,smoothstep(.91,1.,fraction));
+		float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy), vec2(.06711056,.00583715))));
+		if(cover<=rank)discard;
+	}
 	vec3 c=tint;
 	vec2 uv=local.xz*vec2(.79,.51)+local.y*vec2(.098,.861)+local.x*vec2(.12,.11);
 	if(kind==1.||kind==2.){

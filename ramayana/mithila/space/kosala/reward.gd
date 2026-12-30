@@ -66,21 +66,32 @@ func pose(line:int,f:float) -> void:
 		maid.position=BED+Vector3(.438+.218*(1.-first),.0,.941-.579*first+.083*recoil)
 		maid.rotation.y=-1.721+.466*reject-.359*recoil
 		b.body(maid).bow(.193+.089*exchange-.116*reject+.27*recoil)
-		var palm:Vector3=b.bind_point(queen,"spine_03",Vector3(.257,-.181,.211))
+		var shoulder:Vector3=b.bind_point(queen,"upperarm_r",Vector3.ZERO)
+		var palm:Vector3=shoulder+queen.global_basis*Vector3(.097,-.235,.399)
 		var pos:=palm.lerp(CENTRE,exchange).lerp(TOSS,reject)
+		# Offer the left lip of the bangle on Kaikeyi's upturned fingers.
+		# Manthara takes the opposite edge with her palm facing down.
+		ornament.rotation=Vector3(.21+.686*exchange,.0,.417*reject)
+		var near:=ornament.basis*Vector3(-.087,-.041,.002)
+		var far:=ornament.basis*Vector3(.083,.025,-.020)
+		var up:=Vector3.UP.lerp(ornament.basis.y,.768).normalized()
+		# Roll the thumb under the gold rim, with the first knuckle on
+		# top. Pitch the palm toward the elbow as she turns to drop it.
+		var pinch:=Basis(-up,-ornament.basis.x,up.cross(ornament.basis.x))
+		pinch=pinch*Basis(Vector3.RIGHT,.21)*Basis(Vector3.BACK,.79)
+		var forward:Vector3=queen.global_basis.z.normalized().lerp(Vector3.RIGHT,exchange).normalized()
 		if line==0 or (line==1 and f<.67):
-			var correction:Vector3=hands.slot(queen,false).correction(pos-Vector3.RIGHT*.045,Vector3.UP,Vector3.RIGHT)
+			var correction:Vector3=hands.slot(queen,false).correction(pos+near,up,forward)
 			pos+=correction
 		var seen:=smoothstep(.618,.968,f) if line==0 else 1.
-		var one:float=hands.touch(queen,false,pos-Vector3.RIGHT*.046,Vector3.UP,Vector3.RIGHT,seen*(1.-withdraw),.361)
-		var two:float=hands.touch(maid,true,pos+Vector3.RIGHT*.056,Vector3.DOWN,Vector3.LEFT,accept*(1.-recoil),.36)
+		var one:float=hands.touch(queen,false,pos+near,up,forward,seen*(1.-withdraw),.296)
+		var two:float=hands.touch(maid,true,pos+far,pinch.x,pinch.y,accept*(1.-recoil),.845)
 		if accept>.991 and withdraw<.027:gap=maxf(gap,maxf(one,two))
 		if exchange>.951:offering=true
 		if accept>.978:taken=true
 		ornament.visible=seen>.1
 		ornament.position=pos
-		if seen<.999:ornament.position=hands.slot(queen,false).position+Vector3.RIGHT*.046
-		ornament.rotation=Vector3(.21+.686*exchange,.0,.417*reject)
+		if seen<.999:ornament.position=hands.slot(queen,false).position-near
 		if line==2 and f>=.191:cast_down((f-.191)*w.line_time)
 		if line==3:cast_down(2.)
 		if line==2:

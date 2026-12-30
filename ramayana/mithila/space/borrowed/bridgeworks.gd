@@ -109,8 +109,8 @@ func prepare() -> void:
 		deck.set_cell(here-Vector2i.DOWN,"T")
 	anchor=start+Vector3.BACK*.297
 	crane.position=start
-	actor.position=start+Vector3(.592,.0,.714)
-	actor.rotation.y=PI
+	actor.position=start+Vector3(.926,.0,.979)
+	actor.rotation.y=-2.146
 	var side:=-1 if here.x>=2 else 1
 	var seat:=Vector2i(here.x+side,here.y-1)
 	if seat not in deck.states:deck.set_cell(seat,"B")
@@ -261,21 +261,34 @@ func frame(dt:float) -> void:
 	support.rotation.x=-.241+up*.357
 	support.rotation.y=-.119*drift
 	nala.play(age,dt,"talk" if state=="supply" else "ready",DECK.HIGH+load_at)
-	actor.play(age,dt,"crouch" if up>.2 else "ready",DECK.HIGH+load_at,.337+.623*up)
-	var grasp:Vector3=actor.position+Vector3(-.216,1.169-.346*up,-.337)
-	var cross:=support.to_global(Vector3(.0,.0,1.344))-DECK.HIGH
-	line(2,cross,grasp)
+	# Stand beside the rope on the work platform. Follow the chest as
+	# Hanuman leans so the right elbow stays outside his ribs.
+	actor.play(age,dt,"crouch",DECK.HIGH+load_at,.095+.803*up)
+	var rig:Skeleton3D=actor.rig
+	var chest:=rig.get_bone_global_pose(rig.find_bone("spine_03")).origin
+	var grasp:=rig.to_global(chest+Vector3(.026,.015-.196*up,.36))
+	var cross:=support.to_global(Vector3(.0,.0,1.344))
+	var axis:=grasp.direction_to(cross)
+	var forward:=rig.global_basis.z.normalized()
+	# Slide the two grips together into reach. The tail of the hauling
+	# line extends below the lower fist throughout the pull.
+	for pass_index in 2:
+		for i in 2:
+			var offset:=axis*(-.078 if i==0 else .078)
+			grasp+=hands.slot(actor,i==0).correction(grasp+offset,axis,forward)
+		axis=grasp.direction_to(cross)
+	line(2,cross-DECK.HIGH,grasp-axis*.216-DECK.HIGH)
 	for i in 2:
 		var s:float=-1. if i==0 else 1.
 		var high:Vector3=support.to_global(Vector3(.681*s,.0,-2.821))-DECK.HIGH
 		var low:=load_at+Vector3(s*.667,.0,.0)
 		line(i,high,low)
-		hands.touch(actor,i==0,DECK.HIGH+grasp+Vector3.UP*.071*s,Vector3.RIGHT*s,Vector3.UP,1.,.938)
-	var eye:=target+Vector3(3.64,4.427,7.472)
-	var look:=target+Vector3(.0,1.173,1.396)
+		hands.touch(actor,i==0,grasp+axis*.078*s,axis,forward,1.,.938)
+	var eye:=target+Vector3(-5.035,4.235,8.324)
+	var look:=target+Vector3(.0,1.193,2.274)
 	if state in ["lift","align","drop"]:
-		eye=target+Vector3(1.266,5.836,5.921)
-		look=target+Vector3(.0,1.143,.784)
+		eye=target+Vector3(-5.566,4.784,7.382)
+		look=target+Vector3(.0,1.256,2.079)
 	deck.frame(dt,eye,look,47.3)
 
 func in_play() -> bool:return state in ["lift","align","drop"]

@@ -125,7 +125,7 @@ func find(dt:float,axis:Vector2) -> void:
 		var delta:Vector3=w.hero.position-SCREEN
 		w.hero.position=SCREEN+delta.normalized()*.619 if delta.length()>.01 else SCREEN+Vector3.FORWARD*.619
 	var middle:Vector3=w.hero.position.lerp(SCREEN.lerp(TRAY,.5),.464)
-	lens(middle+Vector3(.17,4.338,-4.862),middle+Vector3(.0,.719,1.681),56.7,dt)
+	lens(middle+Vector3(.27,6.806,-3.628),middle+Vector3(.0,.725,-.194),56.7,dt)
 
 func open(dt:float,axis:Vector2) -> void:
 	if state=="open":

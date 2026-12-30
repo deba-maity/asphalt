@@ -15,6 +15,7 @@ var nail:=.0
 var joint:=.0
 var adjustment:=.0
 var panel:=.0
+var cords:Node3D
 
 func begin(which:String) -> void:
 	rest.clear()
@@ -48,6 +49,10 @@ func perform(which:String,dt:float,f:float) -> void:
 		"roof":roof(dt,f)
 
 func end(which:String) -> void:
+	if is_instance_valid(cords):
+		cords.hide()
+		cords.queue_free()
+		cords=null
 	if which in ["roof","frame"]:
 		house.completed(true,which=="roof")
 		for pole in house.poles:pole.hide()
@@ -135,7 +140,6 @@ func raise_lintel(dt:float,f:float) -> void:
 	var lift:=smoothstep(.048,.737,f)
 	var lay:=smoothstep(.717,.893,f)
 	var high:=sin(PI*lift)
-	var fade:=smoothstep(.89,1.,f)
 	var mark:Vector3=house.LINTEL.lerp(Vector3(.0,1.406,2.047),1.-lift)
 	mark+=Vector3(adjustment,.042*(lift-lay),.013*high)
 	crossbar.position=mark
@@ -146,6 +150,7 @@ func raise_lintel(dt:float,f:float) -> void:
 		var id:String=house.KIN[j]
 		var person=a[id]
 		var feet:Vector3=house.HOUSE+house.yard.get_child(j).position+Vector3.UP*.295+Vector3.RIGHT*adjustment
+		feet.z+=.093*(1.-smoothstep(.38,.846,lift))
 		house.pose_at(id,feet,PI,dt,crossbar.global_position+Vector3(.56*s,.0,.0))
 		p.family.body(person).bow(.611*(1.-smoothstep(.023,.419,f)))
 		for sign_x:float in [-1.,1.]:
@@ -153,8 +158,8 @@ func raise_lintel(dt:float,f:float) -> void:
 			var point:=crossbar.to_global(Vector3(x,-.077,.028))
 			var aim:=Vector3.FORWARD.lerp(Vector3.UP,.81*lift)
 			var normal:=Vector3.UP.lerp(Vector3.BACK,.713*lift)
-			var gap:float=p.hands.touch(person,sign_x>0.,point,normal,aim,1.-fade,.653)
-			if fade<.001:nail=maxf(nail,gap)
+			var gap:float=p.hands.touch(person,sign_x>0.,point,normal,aim,1.,.653)
+			nail=maxf(nail,gap)
 		person.bends.sample()
 	if f>.839:sounded(1,"timber",-17.7)
 	var at:=crossbar.global_position
@@ -183,16 +188,28 @@ func portal(dt:float,f:float) -> void:
 	p.partial[3].rotation=Vector3.ZERO
 	p.partial[3].show()
 	p.partial[4].show()
+	if not is_instance_valid(cords):
+		cords=preload("res://mithila/space/company/lashing.gd").new()
+		cords.attach(p.partial[4],[a.lakshmana,a.rama])
+	cords.take=smoothstep(.146,.25,t)
 	for j in 2:
 		var id:String=house.KIN[j]
 		var feet:Vector3=centre+house.yard.get_child(j).position+Vector3.UP*.295
 		var side:=1. if j else -1.
 		var person=a[id]
-		house.pose_at(id,feet,-2.731*side,dt,point+Vector3(1.754*j,.0,.0))
+		var transfer:=smoothstep(.0,.262,t)
+		feet+=Vector3(.116*side,.0,.117)*transfer
+		var facing:=lerp_angle(PI,2.805*side,transfer)
+		house.pose_at(id,feet,facing,dt,point+Vector3(1.754*j,.0,.0))
 		for s:float in [-1.,1.]:
-			var tug:=smoothstep(.23,.81,t)
-			var knot:=point+Vector3(1.754*j-s*(.117+.056*tug),-.147-.173*tug,.119)
-			var gap:float=p.hands.touch(person,s>0.,knot,Vector3.RIGHT*s,Vector3.FORWARD,1.,.663)
+			# Slide from the beam onto the two ends. Keep the wrists high
+			# through the cut instead of releasing to a hanging rest pose.
+			var hold:Vector3=centre+house.LINTEL+Vector3(side*.622-s*.166,-.077,.028)
+			var tug:=smoothstep(.275,.806,t)
+			var knot:=point+Vector3(1.754*j-s*(.114+.044*tug),-.149-.167*tug,.158)
+			var across:=Vector3.UP.lerp(Vector3.BACK,.713).lerp(Vector3.RIGHT*s+Vector3.UP*.28,transfer)
+			var direction:=Vector3.FORWARD.lerp(Vector3.UP,.81).lerp(Vector3.FORWARD+Vector3.UP*.46,transfer)
+			var gap:float=p.hands.touch(person,s>0.,hold.lerp(knot,transfer),across,direction,1.,.653+.225*transfer)
 			house.reach=maxf(house.reach,gap)
 		person.bends.sample()
 	if t>.49:sounded(2,"leaves",-19.3)
@@ -209,7 +226,7 @@ func hold_mat(i:int,lift:float,grasp:float) -> void:
 	var fit:Vector3=p.hands.balance(person,at,.241)
 	var centre:=at.lerp(fit,maxf(lift,smoothstep(.864,.996,grasp)))
 	basket.position=centre-Vector3.UP*.129
-	basket.rotation=Vector3(.0,lerp_angle(PI*.061,person.rotation.y,lift),.0)
+	basket.rotation=Vector3(.0,lerp_angle(PI*.019,person.rotation.y,lift),.0)
 	var gap:float=p.hands.carry(person,centre,.241,grasp,.459)
 	if grasp>.999:house.carried=maxf(house.carried,gap)
 	person.bends.sample()
@@ -223,22 +240,23 @@ func fronds(dt:float,f:float) -> void:
 		var lift:=smoothstep(.329,.671,t)
 		var hold:=smoothstep(.122,.339,t)
 		var sway:=smoothstep(.021,.231,t)*(1.-smoothstep(.352,.633,t))
-		var side:=1. if j==1 else -1.
-		var turn:=smoothstep(.702,1.,t)
-		var spot:=centre+Vector3((j-1)*.638,.0,-.456*side)
-		var look:Vector3=rest[j].lerp(spot+Vector3(1.647,1.36,-2.),lift)
-		var yaw:=PI if side<.0 else .0
-		house.pose_at(id,spot,lerp_angle(yaw,2.664 if j!=1 else .872,turn),dt,look)
-		p.family.body(a[id]).bow(sway*.883)
+		# Keep the order and facing from tying the mats. Each person needs
+		# room to clear the bench before turning toward the roof.
+		var turn:=smoothstep(.647,1.,t)
+		var side:=float(j-1)
+		var spot:=centre+Vector3(side*(house.MAT_SPACING+.14*turn),.0,-.553-.148*turn)
+		var look:Vector3=rest[j].lerp(spot+Vector3(1.73,1.52,1.83),lift)
+		house.pose_at(id,spot,(.374+.184*side)*turn,dt,look)
+		p.family.body(a[id]).bow(sway*.604)
 		hold_mat(j,lift,hold)
 	if f>.246:sounded(0,"leaves",-17.81)
 	if f>.527:sounded(1,"leaves",-16.08)
 	if f<.453:
 		var point:Vector3=house.bundles[2].position+Vector3.UP*.186
-		house.frame(8,point+Vector3(.876,.758,-1.231),point,29.,dt)
+		house.frame(8,point+Vector3(.773,.591,1.326),point,29.,dt)
 	else:
-		var point:=centre+Vector3(.0,1.243,.0)
-		house.frame(9,point+Vector3(1.276-.391*f,.596,-3.117),point,29.,dt)
+		var point:=centre+Vector3(.0,1.261,-.279)
+		house.frame(9,point+Vector3(.936-.55*f,.289,3.052),point,30.4,dt)
 
 func brace(person,index:int,lift:float,tuck:float) -> void:
 	# Let the legs take the weight of the panel. The two men have

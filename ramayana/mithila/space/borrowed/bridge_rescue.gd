@@ -184,24 +184,23 @@ func tick(dt:float,axis:Vector2) -> void:
 
 func frame(dt:float) -> void:
 	hands.restore()
+	w.props.family.body(friend).restore()
 	var p:Vector3=actor.position
-	actor.scale=Vector3.ONE.lerp(Vector3(1.349,1.237,1.33),grip)
-	if state not in ["edge","climb"]:actor.face_direction(forward,dt,9.41)
+	actor.scale=Vector3.ONE*lerpf(1.,1.238,grip)
+	if state not in ["edge","climb"]:
+		# Present his back before the rider climbs on, never turn under him.
+		actor.face_direction(-forward if state in ["lift","rescue"] else forward,dt,9.41)
 	if state=="flight":actor.play(.227+clampf(t/duration,.0,1.)*.957,dt,"leap")
 	elif state=="edge":actor.leap(1.30,"LedgeReach")
 	elif state=="climb":actor.leap(1.3+minf(.832,t),"LedgeReach")
 	elif state in ["rescue","lower"]:actor.play(age,dt,"crouch",friend.eye_position(),sin(PI*grip))
 	else:actor.play(age,dt,"ready" if state=="ready" else "idle",DECK.HIGH+target)
-	var at:Vector3=fronts[-1].position+Vector3(.341,.0,.322)
-	if state in ["lower","end"]:at=fronts[0].position+Vector3(-.833,.0,.348)
-	var seat:Vector3=actor.to_global(Vector3(.0,.423,-.239))-DECK.HIGH
-	friend.position=at.lerp(seat,grip)
+	var at:Vector3=fronts[-1].position+Vector3(.853*side,.0,-.117)
+	if state in ["lower","end"]:at=fronts[0].position+Vector3(.868*side,.0,-.225)
+	friend.position=at
 	friend.rotation.y=lerp_angle(-.958*side,actor.rotation.y,grip)
-	friend.play(age,dt,"crouch" if grip>.02 else "talk" if state=="call" else "ready",actor.eye_position(),.762)
-	if grip>.01:
-		for s:float in [-1.,1.]:
-			var hold:Vector3=actor.to_global(Vector3(.172*s,1.411,.081))
-			hands.touch(friend,s>0.,hold,actor.global_basis.x.normalized()*s,Vector3.DOWN,grip,.93)
+	friend.play(age,dt,"crouch" if grip>.001 else "talk" if state=="call" else "ready",actor.eye_position(),.47*grip)
+	if grip>.0:carry_passenger()
 	var turn:=angle_difference(atan2(face.x,face.z),atan2(forward.x,forward.z))
 	face=face.rotated(Vector3.UP,turn*(1.-exp(-dt*4.21)))
 	var eye:=p-face*6.916+Vector3.UP*4.746
@@ -210,9 +209,28 @@ func frame(dt:float) -> void:
 		eye=at+Vector3(-2.913*side,1.946,3.546)
 		look=at+Vector3.UP*1.267
 	elif state in ["lift","rescue","lower","safe","end"]:
-		eye=p+Vector3(3.883,2.173,3.658)
+		eye=p+Vector3(3.883*side,2.173,3.658)
 		look=p+Vector3.UP*1.342
 	deck.frame(dt,eye,look,46.6)
+
+func carry_passenger() -> void:
+	# The leap moves the chest independently of the feet. Keep the
+	# passenger behind the moving rib cage and fold his legs at the hip.
+	var kin=w.props.family
+	var body=kin.body(friend)
+	var across:Vector3=actor.global_basis.x.normalized()
+	var forward_axis:Vector3=actor.global_basis.z.normalized()
+	var chest:Vector3=kin.bind_point(actor,"spine_03",Vector3.ZERO)
+	var rider:Vector3=kin.bind_point(friend,"spine_03",Vector3.ZERO)
+	var seat:=chest-forward_axis*.477+Vector3.UP*.212+across*.064
+	friend.global_position+=(seat-rider)*grip
+	for s:float in [-1.,1.]:
+		var end:="_l" if s>.0 else "_r"
+		body.arc("thigh"+end,"calf"+end,Vector3(.239*s,-.164,.353),grip)
+		body.arc("calf"+end,"foot"+end,Vector3(.031*s,-.398,-.172),grip)
+		var shoulder:Vector3=kin.bind_point(actor,"upperarm"+end,Vector3.ZERO)
+		var hold:=shoulder+Vector3.UP*.067-forward_axis*.047
+		hands.touch(friend,s>.0,hold,-Vector3.UP,forward_axis,grip,.51)
 
 func in_play() -> bool:return state in ["flight","climb","rescue","lower"]
 
@@ -234,4 +252,5 @@ func sample(data:Dictionary) -> void:
 
 func end() -> void:
 	hands.restore()
+	w.props.family.body(friend).restore()
 	deck.end_stage()

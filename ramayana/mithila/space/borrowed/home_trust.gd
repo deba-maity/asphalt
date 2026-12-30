@@ -57,7 +57,7 @@ func setup(session) -> void:
 	if key=="pair":
 		h.actor("bharata",SEAT+Vector3(.0,.0,.754),PI)
 		h.actor("shatrughna",SEAT+Vector3(-1.764,.0,1.135),1.71)
-		h.actor("sumantra",SEAT+Vector3(1.582,.0,.93),-1.556)
+		h.actor("sumantra",SEAT+Vector3(1.582,.0,1.447),-1.834)
 		h.say("pair","reverence")
 		return
 	vessel=ART.ship(h.stage,MEET+Vector3(.0,ART.DECK_HEIGHT,8.78))
@@ -188,15 +188,18 @@ func update(_dt:float,axis:Vector2) -> void:
 			vessel.rotation.z=.059*sin(PI*u)
 			if h.t>4.73:h.enter("end")
 
+func kneeling() -> float:
+	if h.state=="lower":return smoothstep(.0,1.01,h.t)
+	if h.state=="transfer":return 1.-smoothstep(.21,1.644,h.t)
+	return 1. if h.state in ["take","return"] else .0
+
 func transfer() -> void:
 	var brother=h.cast.bharata
 	var receiving:=key=="pair"
 	var at_end:bool=h.state=="talk" and not receiving
-	var up:float=smoothstep(.21,1.644,h.t) if h.state=="transfer" else 1. if at_end else .0
-	var down:float=smoothstep(.0,1.01,h.t) if h.state=="lower" else .0 if h.state in ["reverence","offering","talk"] else 1.
-	var kneel:float=down*(1.-up)
+	var kneel:=kneeling()
 	var settle:float=smoothstep(.0,.592,h.t) if h.state=="transfer" else 1. if at_end else .0
-	var ease:float=smoothstep(.47,.963,h.t) if h.state=="lower" else 1. if down>.993 else .0
+	var ease:float=smoothstep(.47,.963,h.t) if h.state=="lower" else 1. if h.state in ["take","return","transfer"] else .0
 	var at_foot:Vector3=PAIR if receiving else foot
 	h.family.body(brother).lower(kneel,.084+(.483 if receiving else .54)*kneel,true,false)
 	var centre:Vector3=h.family.bind_point(brother,"spine_03",Vector3(.0,-.109,.412))
@@ -249,8 +252,12 @@ func render(dt:float) -> void:
 		else:h.face(dt,1. if h.speaker()=="bharata" else -1.)
 	elif key=="pair":
 		transfer()
-		if h.state=="talk":h.face(dt,-1.)
-		else:h.frame(dt,SEAT+Vector3(1.831,1.143,-.338),SEAT+Vector3(.0,.832,.472),43.)
+		# Stay on the open side of the dais, clear of the tilted parasol.
+		if h.state=="talk":
+			h.frame(dt,SEAT+Vector3(1.404,1.614,-.035),h.cast.bharata.eye_position()-Vector3.UP*.151,35.)
+		else:
+			var height:=1.059-.295*kneeling()
+			h.frame(dt,SEAT+Vector3(2.423,1.243,.174),SEAT+Vector3(.0,height,.477),45.)
 	elif key=="give":
 		transfer()
 		if h.state=="talk":h.face(dt)

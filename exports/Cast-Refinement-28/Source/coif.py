@@ -116,22 +116,31 @@ def queen(M,h,r):
            [off*.67+s*27,151+height_scale*49*sin(t*1.39)+shift,103*cos(t*1.37)],
            [s*56,143+height_scale*45*sin(t*1.39),84*cos(t*1.41)]],[.23,1.87,2.5,.42],1,18,1+j%2,6)
  # A braided bun or a folded plait behind the nape.
+ from vesture import COVERED
+ gathered=name in COVERED
  basey=128 if high else (43 if old else 74)
+ if gathered:basey=81
  if name in ('Tataka','Shurpanakha'):basey=148
  for j in range(8):
   u=j*pi/4
-  c.lock([[66*cos(t),basey+52*sin(t),-118+13*sin(3*t+u)-j] for t in np.linspace(u,u+3.56,9)],[7,16,17,14,10],1,28,1)
+  width,depth=(48,-97) if gathered else (66,-118)
+  c.lock([[width*cos(t),basey+52*sin(t),depth+13*sin(3*t+u)-j] for t in np.linspace(u,u+3.56,9)],[7,16,17,14,10],1,28,1)
  for j in range(3):
   pts=[]
   for k in range(24):
    w=j*pi*2/3+.64*k
-   pts.append([21*sin(w)+4*sin(.23*k),52-14*k,-112-32*sin(k*.12)-9*cos(w)])
+   if gathered:
+    # Fold the plait at the nape instead of passing it through the veil.
+    pts.append([18*sin(w)+3*sin(.23*k),52-5.*k,-103-12*sin(k*.12)-8*cos(w)])
+   else:
+    pts.append([21*sin(w)+4*sin(.23*k),52-14*k,-112-32*sin(k*.12)-9*cos(w)])
   c.lock(pts,[14,16,14,9,6,1],2,56,1+j%2)
  if high:
   for j in range(5):
    t=j*.38
    g.oval(gold,[.071*cos(t),basey*.001+.054*sin(t),-.124],[.003,.004,.018])
  for j in range(4):
-  g.wire(gold,[[.028*sin(t),-.202-.005*j,-.124+.018*cos(t)]for t in np.linspace(0,2*pi,26)],.0018)
+  anchor,depth=(-.032,-.117) if gathered else (-.202,-.124)
+  g.wire(gold,[[.028*sin(t),anchor-.005*j,depth+.018*cos(t)]for t in np.linspace(0,2*pi,26)],.0018)
  g.finish(h,'Knot and pins')
  c.finish(h)

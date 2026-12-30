@@ -1,7 +1,7 @@
 extends "res://mithila/space/borrowed/aftermath_stage.gd"
 const LAND:=Vector3(.0,.917,6.113)
-const THRONE:=COURT.SEAT+Vector3.FORWARD*1.164
-const TABLE:=Vector3(1.16,.0,-21.71)
+const THRONE:=COURT.SEAT+Vector3.FORWARD*.786
+const TABLE:=THRONE+Vector3(.783,.0,.524)
 const GOLDEN:=Color("f1d073")
 var brother
 var heir
@@ -22,15 +22,15 @@ func setup() -> void:
 	listener="rama"
 	if mode=="aftermath_sea":
 		sea_bank()
-		lead.position=SEA.HIGH+LAND
-		friend_king=friend("sugriva",lead.position+Vector3(1.816,.0,.0),-1.651)
+		lead.position=on_sand(SEA.HIGH+LAND)
+		friend_king=friend("sugriva",on_sand(lead.position+Vector3(1.816,.0,.0)),-1.651)
 		offering=vessel()
 		offering.position=lead.position+Vector3(.0,1.143,-.412)
 		listener="hanuman"
 		tell("shore","shore")
 		return
 	if mode=="aftermath_crown":
-		courtyard=COURT.hall(stage)
+		courtyard=COURT.hall(stage,true)
 		seated=true
 		heir=actor("vibhishana","pilot",THRONE,.0)
 		brother=actor("lakshmana","lakshmana",Vector3(.0,.0,-7.627),PI)
@@ -65,11 +65,25 @@ func setup() -> void:
 func kingsband() -> void:
 	if royal:return
 	var g:=G.new()
-	for j in 6:
-		var p:=Vector3(.0,.204+.026*j,-.017)
-		var r:=.093-.011*j
-		g.rod(p,p+Vector3.UP*.029,r,r-.011,GOLDEN if j%2==0 else Color("25816f"),15)
-	g.oval(Vector3(.0,.369,-.017),Vector3(.026,.037,.026),GOLDEN,8)
+	# Vibhishana already wears a worked circlet. Fit the royal lotus
+	# into that circlet, with fine gold ribs over the dark green enamel.
+	var base:=Vector3(.0,.194,-.017)
+	var jade:=Color("145451")
+	var light:=Color("ffd68a")
+	g.oval(base,Vector3(.091,.083,.09),jade,16)
+	for j in 16:
+		var angle:=TAU*j/16.
+		var edge:=Vector3(sin(angle),.0,cos(angle))
+		var leaf:=base+edge*.089
+		var inner:=base+edge*.063+Vector3.UP*.06
+		g.rod(leaf,inner,.006,.004,GOLDEN,6)
+		g.rod(inner,base+Vector3.UP*.092,.004,.003,light,6)
+		if j%2==0:
+			var bead:=base+edge*.084+Vector3.UP*.038
+			g.oval(bead,Vector3(.01,.017,.01),GOLDEN,6)
+			g.oval(bead+edge*.005,Vector3(.007,.012,.007),Color("31a59b"),6)
+	g.rod(base+Vector3.UP*.071,base+Vector3.UP*.103,.035,.018,GOLDEN,16)
+	g.oval(base+Vector3.UP*.106,Vector3(.013,.019,.013),light,8)
 	royal=g.finish(heir.portrait)
 	royal.name="CrownOfLanka"
 
@@ -81,14 +95,46 @@ func citizens_gifts() -> void:
 	for i in 3:kit.blossom(plate,Vector3(.071*(i-1),.221,.0))
 
 func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="look") -> void:
+	if seated and id=="vibhishana":focus=eye("lakshmana")
+	if seated and id=="lakshmana":focus=eye("vibhishana")
 	super.face(id,focus,dt,gesture,weight,mood)
 	if id=="vibhishana":
-		if seated:w.props.family.body(heir).lower(1.,.071,false,true)
+		if seated:
+			heir.rotation.y=clampf(wrapf(heir.rotation.y,-PI,PI),-.21,.236)
+			var seated_body=w.props.family.body(heir)
+			seated_body.lower(1.,.071,false,true)
+			# Lift his gaze as the water stops. The usual standing eyeline
+			# is too low after the pelvis has settled onto the cushion.
+			var listen:=1. if state=="dialogue" else smoothstep(2.226,3.551,time) if state=="pour" else .0
+			if listen>.0:
+				var local:Vector3=heir.global_basis.inverse()*(focus-eye(id))
+				var yaw:=clampf(atan2(local.x,local.z),-.63,.63)
+				var pitch:=clampf(-atan2(local.y,Vector2(local.x,local.z).length()),-.324,.19)
+				for joint in ["neck_01","Head"]:
+					var turn:=.46 if joint=="neck_01" else 1.
+					var aim:=Basis(Vector3.UP,yaw*turn)*Basis(Vector3.RIGHT,pitch*turn)
+					seated_body.rotation(joint,aim*seated_body.rest[joint].basis,listen*.859)
+			var reach:Basis=heir.global_basis.orthonormalized()
+			for side:float in [-1.,1.]:
+				var palm:Vector3=heir.to_global(Vector3(side*.181,.646,.316))
+				var pole:=reach*Vector3(side*.713,-.691,-.531)
+				hands.slot(heir,side>.0).target(palm,-reach.y,reach.z-reach.y*.278,1.,.19,pole)
 		if plate:
 			plate.position=heir.to_global(Vector3(.0,1.077,.443))
 			hands.carry(heir,plate.position,.219,.962,.301)
-	if id=="lakshmana" and mode=="aftermath_vessel" and state=="dialogue":
-		cup(brother,brother.to_global(Vector3(.0,1.128,.447)))
+	if id=="lakshmana" and state=="dialogue":
+		if mode=="aftermath_vessel":cup(brother,brother.to_global(Vector3(.0,1.128,.447)))
+		elif seated:anoint(.0)
+
+func shot(role:String,_other:String,dt:float) -> bool:
+	if not seated:return false
+	# Keep both reverses on the open side of the throne. A camera
+	# behind the seated listener would pass straight through its finial.
+	var near_king:=role=="vibhishana"
+	var from:=Vector3(.324,1.561,2.262) if near_king else Vector3(-1.176,1.521,1.912)
+	var focus:=Vector3(.187,1.207,.088) if near_king else Vector3(.582,1.371,.328)
+	lens(THRONE+from,THRONE+focus,34.,dt)
+	return true
 
 func arrive(phase:String) -> void:
 	match phase:
@@ -99,10 +145,10 @@ func arrive(phase:String) -> void:
 		"shore":go("hanuman",SEA.HIGH+Vector3(.0,.917,1.728),"To the sea")
 		"fill":origin=offering.position
 		"back":go("hanuman",SEA.HIGH+LAND,"Return")
-		"throne":go("lakshmana",TABLE+Vector3.UP*.724,"Approach")
+		"throne":go("lakshmana",TABLE,"Approach")
 		"pour":
 			flow.show()
-			origin=offering.position
+			origin=brother.position
 		"news":go("hanuman",RAMA+Vector3(.0,.0,1.321),"Hear Rama")
 
 func farewell(dt:float,axis:Vector2) -> void:
@@ -161,6 +207,25 @@ func bank(dt:float,axis:Vector2) -> void:
 	var p:Vector3=lead.position
 	lens(p+Vector3(-3.274,2.231,3.447),p+Vector3.UP*.746,49.,dt)
 
+# Turn and lift in Lakshmana's own frame. Tilt the vessel around the
+# line between his hands, then start the water at the moving lip.
+func anoint(lifted:float) -> void:
+	var up:=Vector3.UP
+	var forward:Vector3=brother.global_basis.z.normalized()
+	var low:Vector3=brother.to_global(Vector3(.0,1.125,.418))
+	var high:Vector3=heir.position+Vector3(.031,1.661,.117)-forward*.35
+	var centre:Vector3=hands.balance(brother,low.lerp(high,lifted),.153)
+	var tilt:=smoothstep(.39,.99,lifted)*1.897
+	offering.basis=Basis(brother.global_basis.x.normalized(),tilt)
+	offering.position=centre
+	hands.carry(brother,centre,.153,1.,.593)
+	var lip:=centre+offering.basis*(up*.18+forward*.067)
+	var drop:Vector3=heir.position+Vector3(.018,1.419,.091)
+	for i in spray.size():
+		var f:=fposmod(time*2.163+.187*i,1.)
+		spray[i].position=lip.lerp(drop,f)+up*(.163*f*(1.-f))
+		spray[i].visible=lifted>.922
+
 func court(dt:float,axis:Vector2) -> void:
 	face("vibhishana",eye("lakshmana"),dt)
 	face("hanuman",eye("vibhishana"),dt,"bow",.261)
@@ -168,29 +233,18 @@ func court(dt:float,axis:Vector2) -> void:
 	if state=="throne":
 		var done:=walk_to(dt,axis,.537,2.902,Rect2(-4.1,-23.14,8.2,19.696))
 		brother.position.y=.724*smoothstep(18.36,19.664,-brother.position.z)
-		cup(brother,brother.to_global(Vector3(.0,1.125,.374)))
+		anoint(.0)
 		lens(brother.position+Vector3(1.683,2.274,4.064),brother.position.lerp(THRONE,.512)+Vector3.UP*1.221,42.,dt)
-		if done:
-			brother.position=TABLE+Vector3.UP*.724
-			enter("pour")
+		if done:enter("pour")
 		return
+	brother.position=origin.lerp(TABLE,smoothstep(.0,.471,time))
 	face("lakshmana",eye("vibhishana"),dt)
-	var u:=smoothstep(.0,1.24,time)
+	var u:=smoothstep(.404,1.434,time)
 	var v:=smoothstep(2.224,3.559,time)
-	var lifted:=u-v
-	var high:Vector3=heir.position+Vector3(.457,1.94,.147)
-	var p:=origin.lerp(high,lifted)
-	offering.rotation.z=1.842*lifted
-	cup(brother,p)
-	for i in spray.size():
-		var f:=fposmod(time*2.163+.187*i,1.)
-		spray[i].position=p+Vector3(-.147-.314*f,-.053-.437*f*f,.021*cos(i*5.214))
-		spray[i].visible=lifted>.829
-	lens(THRONE+Vector3(1.416,1.924,3.814),THRONE+Vector3(.261,1.287,.0),39.,dt)
+	anoint(u-v)
+	lens(THRONE+Vector3(-.713,1.812,3.452),THRONE+Vector3(.38,1.202,.141),37.,dt)
 	if v>=1.:
 		flow.hide()
-		offering.position=TABLE+Vector3(.442,.883,.0)
-		offering.rotation.z=.0
 		kingsband()
 		w.chosen.x_installed=true
 		tell("crown","finish")

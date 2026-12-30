@@ -221,6 +221,17 @@ func naturalise(batches:Dictionary)->void:
 		batches.Cascade=batches.Basin
 		batches.Nymphaea=clusters
 	if not forest:return
+	# The edge cliffs are much broader than the stream stones they
+	# replace. Leave space for the chase camera beyond the walkable rim.
+	# Move the decorative render anchors before growing their hedges.
+	var rim:Array=batches.get("Rock",[])
+	for i in rim.size():
+		var stone_pose:Transform3D=rim[i]
+		if stone_pose.basis.y.length()<2.13:continue
+		var p:=stone_pose.origin
+		if absf(p.z)>81.9:stone_pose.origin.z+=signf(p.z)*7.64
+		if absf(p.x)>51.8:stone_pose.origin.x+=signf(p.x)*7.64
+		rim[i]=stone_pose
 	var thickets:Array=[]
 	var meadow:Array=[]
 	var border:Array=[]

@@ -236,7 +236,7 @@ func advice() -> String:
 			return "Stay in the rising air behind the chariot." if pulling else "Follow the moving ring to gain on him."
 		"aim":return "Watch where Ravana points his bow."
 		"warning","volley":
-			if not secondary().is_empty():return "Bank aside, or fold your wings to reach the bow before he reloads."
+			if not secondary().is_empty():return "Bank aside or dive for the bow before he reloads."
 			return "Bank sideways out of the arrows." if passes==0 else "Climb or dive out of the arrows."
 		"stagger":return "Open your wings. He will draw again."
 		"bow":return "Fly at the hand that holds the bow."
