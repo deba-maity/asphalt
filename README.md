@@ -39,6 +39,12 @@ The packager verifies the signature, alignment, application ID and architecture,
 
 As of 31 December 2026, the revised cast appears in the Windows campaign and the local streamed browser build.
 
+**31 December and the next working day are for environments.** The first pass covers the potters’ road in Kosala, Pampa’s lotus beds, the Himalayan climb and flight, the ocean crossing, the Setu bridge and Lanka’s roofs, throne room, camps and fortifications.
+
+**Next working day** — Start with the palace approaches in Ayodhya and Mithila, then the Ganga and Sarayu banks, the forest clearings and the remaining coastal views. Inspect the ground from walking height and the horizon from dialogue and flight cameras. Keep jump targets, sightlines, navigation, cast detail and staggered loading intact. Check browser and touch performance before expanding a treatment across chapters.
+
+After those two workdays, review the remaining work against the goal of a complete game with payments before Makar Sankranti in January 2027. Reserve time for checkout, purchase recovery, platform review and a full playthrough before release.
+
 1. **Keep all ten chapters playable.** Preserve saves, voice caches, animation, materials and full texture detail, including on Data Saver. Test cold starts, movement, transitions and memory use on laptops and physical phones. Check touch and controller support, subtitles, voice timing and both languages. Have a fluent Hindi speaker review pronunciation and meaning. Playtest [difficulty](ramayana/mithila/space/promise/challenge.gd) with first-time and experienced players.
 2. **Review the cast in motion.** The target for the weakest frame is 9/10 for leads and 8/10 for the supporting cast. Inspect faces, shoulder and waist proportions, wrists, grips, clothing and foot contact through transitions. Keep new studies separate until approved. Preserve the [original Sita SS3 study and recovery archives](docs/sita-ss3-workflow.md).
 3. **Defer billing and payment tests until after the cast review.** The [access controller](ramayana/mithila/space/promise/game_access.gd) currently runs a free preview. Keep localhost free. The proposed release offers one free journey through Kumbhakarna’s introduction (`drumsbelow` to `stonepath`), ₹25 for one resumable playthrough ending at the credits (`abhisheka` to `credits`) and ₹200 for permanent access with replays. Real purchases will require platform checkout, verified entitlements and restoration across devices. Publishing the build does not activate billing.

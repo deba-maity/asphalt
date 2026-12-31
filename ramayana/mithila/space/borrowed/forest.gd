@@ -37,6 +37,8 @@ func landscape(journey) -> void:
 			for zone in clearings:
 				if zone.has_point(Vector2(item[1],item[2])):return false
 		return true)
+	if w.segment.get("lotus",false):
+		preload("res://mithila/space/borrowed/pampa_bank.gd").far_bank(w.layout.items)
 
 func build() -> void:
 	super.build()

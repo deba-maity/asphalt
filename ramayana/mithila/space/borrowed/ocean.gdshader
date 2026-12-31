@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform float distance_run = 0.;
 uniform float clock = 0.;
 uniform float evening = 0.;
+uniform sampler2D foam_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 shade = vec3(0.,0.,0.);
 uniform vec3 pull = vec3(0.,0.,0.);
 uniform vec2 island = vec2(0.,60.);
@@ -35,7 +36,10 @@ void fragment(){
 	vec2 rip=uv_run;
 	float d=length(sight);
 	float swash=sin(rip.x*3.74+rip.y*4.12+clock*2.419)*.48+sin(rip.y*7.12-rip.x*1.282-clock*2.18)*.52;
-	vec3 n=normalize(geom+vec3(.128*swash,0.,-.071*swash)*(1.-smoothstep(15.,57.,d)));
+	vec2 wind=vec2(.024,-.039)*clock;
+	float comb=texture(foam_map,rip*vec2(.053,.136)+wind).g-.437;
+	float spray=texture(foam_map,rip*vec2(.227,.368)-wind*1.83+.27*comb).g-.437;
+	vec3 n=normalize(geom+vec3(.105*swash+1.38*spray,0.,-.071*swash+1.61*comb)*(1.-smoothstep(15.,57.,d)));
 	vec3 v=normalize(sight);
 	float edge=pow(clamp(1.-dot(n,v),0.,1.),3.);
 	float light=pow(max(0.,dot(n,normalize(v+vec3(-.47,.43,.771)))),62.);
@@ -43,7 +47,10 @@ void fragment(){
 	vec3 horizon=mix(vec3(.694,.799,.786),vec3(.362,.259,.402),evening);
 	sea=mix(sea,vec3(.032,.081,.181)+vec3(.034,.114,.128)*crest,evening*.84);
 	sea=mix(sea,horizon,edge*.68)+vec3(1.,.797,.49)*light*.839;
-	float foam=smoothstep(.418,.572,crest+.096*swash);
+	// Break up the crests without shifting the wave or flight targets.
+	float foam=smoothstep(.379,.59,crest+.096*swash+1.82*comb+.97*spray);
+	foam*=.41+.59*smoothstep(-.08,.101,spray);
+	sea*=1.+1.66*comb+.75*spray;
 	float breakers=1.-smoothstep(.054,.841,abs(length(at.xz-island)-7.51+swash*.72));
 	sea=mix(sea,vec3(.856,.952,.964),max(breakers*.84,foam*.742));
 	vec2 shadow=(at.xz-shade.xy)/vec2(1.21,2.19);

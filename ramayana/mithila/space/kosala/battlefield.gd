@@ -4,6 +4,7 @@ extends RefCounted
 # Keep their geometry and actor state local. No step IDs in the campaign
 # are renumbered and the city remains resident throughout.
 const ORIGIN:=Vector3(-192.,0.,36.)
+const ROADSIDE=preload("res://mithila/space/kosala/roadside.gd")
 var w
 var field:Node3D
 var coach
@@ -55,6 +56,7 @@ func stage(journey,lead:String,war:bool) -> void:
 	shadow.set_shader_parameter("strength",.65)
 	# Successive bends are set apart by a grove, a kiln, and low houses.
 	# Stay clear of the sightline above the road.
+	var pottery:=ROADSIDE.G.new()
 	for side in [-1.,1.]:
 		for i in (15 if war else 19):
 			var z:float=6.-i*10.7+side*2.7+.915*sin(i*3.11)
@@ -72,6 +74,9 @@ func stage(journey,lead:String,war:bool) -> void:
 			if i%4==0 and not war:
 				p.part("kiln",field,place+Vector3(.0,.0,4.),-side*.931,false)
 				shade(place+Vector3(.0,.0,4.),Vector2(3.,3.))
+				ROADSIDE.workshop(pottery,place,side,i+int(side+1.)+i/4)
+	if not war:pottery.finish(field)
+	ROADSIDE.hills(field,w.district.stone)
 	verges(war)
 	coach=p.COACH.new()
 	coach.build(p)
@@ -118,6 +123,7 @@ func plant(name:String,at:Vector3,size:float) -> void:
 func verges(war:bool) -> void:
 	var limit:=6 if war else 7
 	for section in limit:
+		ROADSIDE.scatter(field,w.district.stone,section,war)
 		var rows:={}
 		for side in [-1.,1.]:
 			for j in 15:

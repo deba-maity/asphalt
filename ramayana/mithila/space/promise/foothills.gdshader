@@ -42,11 +42,11 @@ void fragment() {
 	}
 	float sun = max(0.,dot(n,normalize(vec3(-.42,.48,.72))));
 	base *= vec3(.68,.74,.82) + sun*vec3(.86,.71,.49);
-	float haze = .13 + .77*smoothstep(35.,district ? 295. : 255.,dist) + .17*(1.-smoothstep(0.,13.,land.y));
+	float haze = .118 + .719*smoothstep(43.,district ? 324. : 286.,dist) + .152*(1.-smoothstep(0.,13.,land.y));
 	vec3 air = mix(vec3(.842,.793,.704),vec3(.558,.688,.771),smoothstep(2.,36.,land.y));
 	float glow = max(0.,dot(normalize(land-CAMERA_POSITION_WORLD),normalize(vec3(-.54,.16,.84))));
 	vec3 evening = vec3(.253,.217,.299) + vec3(.58,.26,.078)*pow(glow,5.);
 	base = mix(base,base*vec3(.51,.36,.46)+vec3(.04,.024,.073),dusk);
 	air = mix(air,evening,dusk);
-	ALBEDO = mix(base,air,clamp(haze,.0,.945));
+	ALBEDO = mix(base,air,clamp(haze,.0,.868));
 }

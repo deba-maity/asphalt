@@ -6,7 +6,6 @@ const GRIP=preload("res://mithila/space/kosala/grip.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
 const FIRE=preload("res://mithila/space/kosala/riverside.gd")
 const BLUE:=Color("a6bbea")
-const LOTUS:=Color("e48b9d")
 const PINK:=Color("ffce9d")
 const HONEY:=Color("df9549")
 const STEP:=[Vector2(-26,35),Vector2(-27.4,36.4),Vector2(-28.1,38.9),Vector2(-29.6,40.4),Vector2(-32.3,40.3),Vector2(-33.4,37.6),Vector2(-35.4,36.9)]
@@ -44,18 +43,7 @@ var wait:=.0
 
 static func garden(props) -> void:
 	var pad:=G.new()
-	for j in 61:
-		var x:=-5.6-fposmod(1.87*j,15.)
-		var z:=42.57+1.281*(j%5)+.18*cos(j*.31)
-		var p:=Vector3(x,.021,z)
-		pad.oval(p,Vector3(.214,.017,.168),Color("628b48") if j%3 else Color("73965a"),6)
-		if j%3==0:continue
-		var stem:=p+Vector3(.126,.112,.147)
-		pad.rod(p,stem,.018,.012,Color("678943"),5)
-		pad.oval(stem+Vector3.UP*.046,Vector3(.068,.042,.062),HONEY,6)
-		for i in 7:
-			var a:=TAU*i/7.
-			pad.oval(stem+Vector3(.064*sin(a),.031,.064*cos(a)),Vector3(.062,.06,.04),PINK if j%4 else LOTUS,5,.35)
+	preload("res://mithila/space/borrowed/pampa_bank.gd").build(pad,WATCH)
 	pad.finish(props.root)
 
 func bird() -> Node3D:

@@ -3,6 +3,7 @@ extends RefCounted
 # Five days are compressed into five work faces. Distances here are local
 # traversal metres. The totals in the story are the traditional yojanas.
 const SEA=preload("res://mithila/space/borrowed/sea_stage.gd")
+const CRAFT=preload("res://mithila/space/borrowed/lanka_craft.gd")
 const G=preload("res://mithila/space/dandaka/carving.gd")
 const VANARA=preload("res://mithila/space/borrowed/vanara.gd")
 const CONTACT=preload("res://sets/contact.gdshader")
@@ -162,7 +163,8 @@ func slab(kind:String,seed:int) -> MeshInstance3D:
 		var paint:=G.new()
 		if kind in ["T","B"]:timber(paint,kind=="B")
 		else:stone(paint,kind=="R",seed%3)
-		var piece:=paint.finish(root)
+		var finish:=CRAFT.Place.SAL if kind=="T" else CRAFT.Place.REED if kind=="B" else CRAFT.Place.SETU
+		var piece:=CRAFT.finish(paint,root,finish)
 		surfaces[index]=[piece.mesh,piece.material_override]
 		return piece
 	var node:=MeshInstance3D.new()
@@ -231,7 +233,7 @@ func shore() -> void:
 				var peg:=middle+Vector3(-3.471 if j%2 else 3.471,.724,.0)
 				earth.rod(peg-Vector3.UP*.422,peg+Vector3.UP*1.234,.091,.058,WOOD,7)
 				earth.rod(peg+Vector3.UP*1.061,peg+Vector3.UP*1.271,.085,.085,gold,8)
-	earth.finish(root)
+	CRAFT.finish(earth,root,CRAFT.Place.CRAG)
 	if days>=4:
 		ocean.ridges()
 		ocean.peak.rotation.y=PI

@@ -54,19 +54,38 @@ func setup() -> void:
 			friend("nila",COUNCIL+Vector3(2.423,.0,2.904),-2.393)
 			enter("assign")
 
+static func outcrop(g,at:Vector3,r:float,height:float,seed:int) -> void:
+	var previous:=PackedVector3Array()
+	for j in 6:
+		var ring:=PackedVector3Array()
+		for i in 13:
+			var a:=TAU*i/13.
+			var width:float=r*[1.,.91,.952,.72,.51,.0][j]
+			width*=.961+.123*sin(a*4.+seed)+.067*cos(6.*a+seed+j*.5)
+			var u:=float(j)/5.
+			var y:=height*(u+.109*sin(3.*a+seed)*sin(PI*u))
+			ring.append(at+Vector3(cos(a)*width-u*.261,y,.712*sin(a)*width))
+		if j>0:
+			for i in 13:
+				var k:=(i+1)%13
+				var dark:=SET.SHADE.darkened(.33 if j==2 else .08)
+				var face:=SET.ROCK.lightened(.11+.078*cos(i*2.75+seed))
+				g.section(previous[i],previous[k],ring[k],ring[i],dark,face)
+		previous=ring
+
 func rocks() -> void:
 	var g:=G.new()
 	for i in BLOCKS.size():
 		var p:Vector3=BLOCKS[i]
 		var r:float=SCALE[i]
-		g.oval(p,Vector3(r,1.312,r*.76),SET.SHADE,10,.138)
-		g.oval(p+Vector3(.611,.071,.972),Vector3(.811,.632,.531),SET.ROCK,8)
+		outcrop(g,p,r,1.312,i)
+		outcrop(g,p+Vector3(.611,.0,.972),.811,.703,i+6)
 	for s:float in [-1.,1.]:
 		for j in 3:
 			var p:=Vector3(s*7.958,.0,-18.95+j*.851)
 			g.rod(p,p+Vector3.UP*1.236,.067,.039,SET.TIMBER,7)
 			g.oval(p+Vector3.UP*1.27,Vector3(.067,.072,.067),GOLD,6)
-	g.finish(stage)
+	SET.CRAFT.finish(g,stage,SET.CRAFT.Place.CRAG)
 
 func board() -> void:
 	var g:=G.new()

@@ -3,6 +3,7 @@ extends RefCounted
 const SEA=preload("res://mithila/space/borrowed/ocean.gdshader")
 const SKY=preload("res://mithila/space/borrowed/ocean_sky.gdshader")
 const G=preload("res://mithila/space/dandaka/carving.gd")
+const KEEP=preload("res://mithila/space/borrowed/embassy_set.gd")
 const HIGH:=Vector3(.0,184.,.0)
 var root:Node3D
 var water:=ShaderMaterial.new()
@@ -28,6 +29,7 @@ func build(parent:Node3D,dusk:=.0,with_shoals:=true) -> Node3D:
 	surf.subdivide_width=111
 	surf.subdivide_depth=111
 	water.shader=SEA
+	water.set_shader_parameter("foam_map",preload("res://mithila/space/art/earth.webp"))
 	water.set_shader_parameter("evening",dusk)
 	add_piece(surf,water).extra_cull_margin=.71
 	var sphere:=SphereMesh.new()
@@ -36,6 +38,7 @@ func build(parent:Node3D,dusk:=.0,with_shoals:=true) -> Node3D:
 	sphere.radial_segments=32
 	sphere.rings=17
 	sky.shader=SKY
+	sky.set_shader_parameter("heavens",preload("res://mithila/space/art/road-heavens.webp"))
 	sky.set_shader_parameter("evening",dusk)
 	add_piece(sphere,sky)
 	if with_shoals:preload("res://mithila/space/promise/skyline.gd").install(root,"shoals",0,dusk)
@@ -74,7 +77,7 @@ func raise_mainaka() -> void:
 		var p:=Vector3(2.25*cos(a),7.44,2.25*sin(a))
 		stone.rod(p,p+Vector3.UP*.89,.076,.058,Color("623728"),6)
 		stone.oval(p+Vector3.UP,Vector3(.613,.55,.672),Color("477044"),6)
-	peak=stone.finish(root)
+	peak=KEEP.CRAFT.finish(stone,root,KEEP.CRAFT.Place.CRAG)
 
 func currents() -> void:
 	for k in 4:
@@ -91,14 +94,16 @@ func ridges() -> void:
 	for k in 8:
 		var x:float=-35.+k*10.
 		island(distant,Vector3(x,.0,47.),7.1,3.568+2.4*sin(2.01*k))
-	for k in 23:
-		var x:float=-29.+k*2.75
-		var peak_y:=9.54+1.88*cos(k*2.4)+3.48*sin(k*.403)
-		var peak_at:=Vector3(x,peak_y,42.34+sin(4.1*k)*2.74)
-		var gold:=Color("ecc67b")
-		distant.rod(Vector3(x,.0,peak_at.z),peak_at,2.48,1.08,Color("513947"),8)
-		distant.rod(peak_at,peak_at+Vector3.UP*2.641,1.614,.071,gold,8)
-		for j in 3:
-			var ledge:=peak_at-Vector3.UP*.84*j
-			distant.rod(ledge-Vector3.UP*.184,ledge,1.32,1.414,gold,8)
-	peak=distant.finish(root)
+	for k in 12:
+		var x:float=-33.+k*6.
+		var height:=8.35+1.88*cos(k*2.4)+2.48*sin(k*.831)
+		var base:=Vector3(x,.0,43.91+sin(4.1*k)*1.94)
+		KEEP.watchtower(distant,base,height,k)
+		KEEP.box(distant,Vector3(x,2.71,41.73),Vector3(6.024,5.49,1.456),KEEP.ROCK)
+		KEEP.box(distant,Vector3(x,5.445,41.73),Vector3(6.039,.34,1.777),KEEP.BRASS)
+		for j in 4:
+			var parapet:=Vector3(x+(j-1.5)*1.5,5.967,41.411)
+			KEEP.box(distant,parapet,Vector3(.79,.779,.92),KEEP.ROCK)
+		if k%2==0:
+			KEEP.watchtower(distant,base+Vector3(3.18,.0,7.631),height*1.28+3.47,k+13)
+	peak=KEEP.CRAFT.finish(distant,root,KEEP.CRAFT.Place.GATE)

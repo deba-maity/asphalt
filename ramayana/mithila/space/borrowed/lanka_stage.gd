@@ -46,6 +46,8 @@ func build(journey,fire_on:=false) -> void:
 	root.add_child(scenery)
 	var mat:=ShaderMaterial.new()
 	mat.shader=BAKED
+	mat.set_shader_parameter("lantern_light",true)
+	mat.set_shader_parameter("bonfire",1. if burning else .0)
 	mat.set_shader_parameter("sheet",load("res://sets/lanka-street.webp"))
 	for part:MeshInstance3D in scenery.find_children("*","MeshInstance3D",true,false):
 		part.material_override=mat
@@ -60,6 +62,7 @@ func build(journey,fire_on:=false) -> void:
 	sky.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var night:=ShaderMaterial.new()
 	night.shader=SKY
+	night.set_shader_parameter("heavens",preload("res://mithila/space/art/road-heavens.webp"))
 	preload("res://mithila/space/promise/skyline.gd").install(root,"roofs",w.view.quality,.86,burning)
 	night.set_shader_parameter("ember",.79 if burning else .0)
 	sky.material_override=night

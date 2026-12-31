@@ -82,7 +82,11 @@ func make_frame() -> void:
 		for j in 4:
 			var p:=Vector3(.0,3.136+j*.071,.0)
 			g.rod(p,p+Vector3.UP*.038,.146,.146,DECK.HEART,9)
-	crane=g.finish(deck.root)
+		for y:float in [.26,.34,.42,1.21,1.27]:
+			var knot:=foot.lerp(Vector3(.0,3.531,.0),y/3.531)
+			g.rod(knot,knot+Vector3.UP*.053,.142,.141,DECK.CORD,9)
+		g.rod(foot,foot+Vector3.UP*.176,.217,.168,DECK.SLATE,7)
+	crane=DECK.CRAFT.finish(g,deck.root,DECK.CRAFT.Place.SAL)
 	var beam:=G.new()
 	beam.rod(Vector3(.0,.0,1.936),Vector3(.0,.0,-3.289),.172,.097,DECK.WOOD,9)
 	for z:float in [-2.82,1.343]:
@@ -91,7 +95,13 @@ func make_frame() -> void:
 		for s:float in [-1.,1.]:
 			var tip:=center+Vector3.RIGHT*.665*s
 			beam.rod(tip,tip+Vector3.RIGHT*.087*s,.111,.109,DECK.RED,6)
-	support=beam.finish(deck.root)
+		for j in 5:
+			var loop:=center+Vector3.BACK*(j-2)*.073
+			var broad:=.137 if z<.0 else .181
+			beam.rod(loop,loop+Vector3.BACK*.058,broad,broad,DECK.CORD,10)
+	beam.rod(Vector3(.0,.0,1.926),Vector3(.0,.0,1.947),.17,.0,DECK.HEART,9)
+	beam.rod(Vector3(.0,.0,-3.281),Vector3(.0,.0,-3.307),.099,.0,DECK.HEART,9)
+	support=DECK.CRAFT.finish(beam,deck.root,DECK.CRAFT.Place.SAL)
 	for i in 3:
 		var rope:=G.new()
 		rope.rod(Vector3.ZERO,Vector3.UP,.028,.028,DECK.CORD,6)

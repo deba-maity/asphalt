@@ -37,10 +37,30 @@ class Builder:
 
 	func dome(p:Vector3,r:float,angle:float) -> void:
 		var sides:=6 if detail==0 else 10
+		band(p,r*.86,r*.887,.084*r,gold,sides,angle)
 		band(p,r*.76,r*.791,.28*r,copper,sides,angle)
 		band(p+Vector3.UP*.28*r,r*.791,r*.511,.318*r,copper.lightened(.08),sides,angle)
 		band(p+Vector3.UP*.598*r,r*.511,.06*r,.244*r,gold,sides,angle)
 		band(p+Vector3.UP*.842*r,.091*r,.004,.602*r,gold,5)
+
+	func arcade(top:Vector3,r:float,h:float,sides:int,angle:float) -> void:
+		var up:=Vector3.UP
+		var width:=minf(.226*r,.18*h)
+		# A real reveal and a corbel at either end of each bay.
+		for i in sides:
+			var a:=angle+TAU*(i+.5)/sides
+			var ray:=Vector3(cos(a),.0,sin(a))
+			var front:=top+ray*(r*.952*cos(PI/sides))
+			var sill:=front-up*width*3.871
+			band(sill,width*.823,width*.662,2.464*width,shale.darkened(.51),5,a)
+			band(sill+up*2.464*width,width*.662,.004,width*.823,shale.darkened(.394),5,a)
+			var side:=ray.cross(up)
+			for sign_x:float in [-1.,1.]:
+				var post:=sill+side*width*.86*sign_x
+				band(post,width*.196,width*.163,2.831*width,limestone,4,a)
+				band(post+up*2.78*width,width*.186,width*.38,width*.76,copper,4,a)
+			if (i+int(h))%3==1:
+				band(sill+ray*width*.825,width*.19,width*.117,width*.94,gold,4,a,.84)
 
 	func pavilion(p:Vector3,r:float,h:float,a:float,grand:bool) -> void:
 		var wall:=limestone.lerp(shale,random.randf_range(.0,.38))
@@ -48,6 +68,11 @@ class Builder:
 		var side:=4 if not grand else 8
 		band(p,r,r*.907,h,wall,side,a)
 		var cornice:=p+up*h
+		band(cornice-up*r*.283,r*.936,r*.986,.189*r,shale,side,a)
+		band(cornice-up*r*.094,r*.979,r*1.067,.073*r,gold,side,a)
+		if grand or (detail>0 and int(h*2.)%3==0):
+			arcade(cornice,r,h,side,a)
+			band(cornice-up*r*.942,r*.984,r*1.018,r*.092,copper,side,a)
 		band(cornice-up*.05,r*1.06,r*1.112,.148*r,copper,side,a)
 		var top:=cornice+up*r*.124
 		if grand:
@@ -75,8 +100,8 @@ class Builder:
 
 	func grove(p:Vector3,h:float,pine:bool) -> void:
 		var up:=Vector3.UP
-		var tip:=p+up*h*.641
 		var drift:=Vector3(random.randf_range(-.115,.115)*h,.0,.0)
+		var tip:=p+up*h*.641+drift
 		var leaf:=Color("314b32").lerp(Color("89984c"),random.randf_range(.0,.85))
 		band(p,h*.04,h*.024,h*.69,bark,4,.0,.0,drift)
 		if pine:
@@ -84,14 +109,23 @@ class Builder:
 				var r:float=h*(.213-i*.039)
 				band(tip+up*h*(i*.182-.361),r,.013,h*.452,leaf,5)
 			return
-		var groups:=1 if detail==0 else 3
+		# Overlap uneven crowns above forked boughs. The variation is
+		# keyed to position so the tree keeps its shape across detail levels.
+		var phase:=p.x*.773+p.z*.245
+		var groups:=5 if detail==0 else 8
 		for i in groups:
-			var a:=TAU*i/groups
-			var low:=tip+drift+Vector3(cos(a)*.124 if i else .0,.013 if i else .074,sin(a)*.124 if i else .0)*h
-			var width:=h*(.318 if not i else .216)
-			band(low-up*h*.174,width*.37,width,h*.174,leaf.darkened(.13),6,a)
-			band(low,width,width*.66,h*.145,leaf,6,a)
-			band(low+up*h*.145,width*.66,.014,h*.117,leaf.lightened(.056),6,a)
+			var a:=phase+i*2.4
+			var reach:=.0 if i==0 else .167+.059*cos(1.3*a)
+			var height:=.186 if i==0 else .037+.087*cos(3.163*a+phase)
+			var arm:=Vector3(cos(a),.0,sin(a))*reach*h
+			var low:=tip+arm+up*h*height
+			var width:=h*(.206 if not i else .141+.044*sin(phase+1.773*i))
+			var crown:=leaf.darkened(.127+.121*cos(a*7.73))
+			if i>0 and i<5:
+				band(tip-up*.266*h,h*.016,h*.011,(.266+height)*h,bark,4,a,.0,arm)
+			band(low-up*width*.774,width*.29,width,width*.774,crown.darkened(.263),7,a,.02)
+			band(low,width,width*.69,width*.566,crown,7,a,.02)
+			band(low+up*width*.566,width*.69,.0,width*.281,crown.lightened(.103),7,a,.02)
 
 	func crag(p:Vector3,r:float,h:float) -> void:
 		var d:=Vector3(r*.13,.0,-r*.14)
@@ -101,6 +135,16 @@ class Builder:
 		var left:=p+Vector3.UP*h*.414+d
 		band(left,r*.77,r*.23,h*.512,rock.lightened(.073),7,angle,.0,-d*1.89)
 		band(left+Vector3.UP*h*.512-d*1.89,r*.23,.012,h*.074,Color("69714c"),7,angle)
+		# Split the skyline into shelves and a tumble of smaller spurs.
+		for j in 6:
+			var a:=angle+j*2.411
+			var toe:=p+Vector3(cos(a),.0,sin(a))*r*(.786+.179*sin(a*3.13))
+			var y:=h*(.51+.27*cos(a*3.57))
+			var width:=r*(.331+.113*cos(j*4.738))
+			var lean:=Vector3(sin(a),.0,cos(a))*r*.176
+			band(toe,width*1.27,width,.71*y,rock.darkened(.19),5,a,.0,lean)
+			band(toe+lean+Vector3.UP*.71*y,width,width*.89,.24*y,rock,5,a)
+			band(toe+lean+Vector3.UP*.95*y,width*.89,.0,.05*y,Color("758044"),5,a)
 
 	func bake() -> ArrayMesh:
 		var data:=[]
@@ -116,12 +160,43 @@ static func lower_city(builder:Builder) -> void:
 	# The rooftop kit ends at -6.32 m. An octagonal street grid fills
 	# the gaps below it without touching a playable roof or jump.
 	var centre:=Vector3(.0,-6.235,-16.)
-	builder.band(centre,66.,.001,.016,Color("443132"),32)
+	builder.band(centre,66.,.001,.016,Color("795844"),32,.0,.047)
+	var info:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://sets/rooftops.json"))
+	for j in info.roofs.size():
+		var roof:Dictionary=info.roofs[j]
+		for side:float in [-1.,1.]:
+			var along:=Vector3.BACK
+			var outer:=Vector3.RIGHT*side
+			var sill:=Vector3(roof.x+side*roof.w*.5,roof.y-2.347,roof.z)
+			var cover:=builder.copper if j%3==0 else Color("2c7772") if j%3==1 else Color("a93938")
+			for k in 8:
+				var start:=sill+along*(k-4.)*.117*float(roof.d)
+				var stop:=start+along*.117*float(roof.d)
+				var slope:=outer*1.181-Vector3.UP*.438
+				var n:=builder.points.size()
+				var shade:=cover if k%2 else cover.lightened(.227)
+				builder.add(start,cover)
+				builder.add(stop,cover)
+				builder.add(start+slope,shade)
+				builder.add(stop+slope,shade)
+				builder.add(start.lerp(stop,.5)+slope-Vector3.UP*.227,builder.gold)
+				builder.indices.append_array(PackedInt32Array([n,n+1,n+2,n+1,n+3,n+2,n+2,n+3,n+4]))
+			for s:float in [-1.,1.]:
+				var lamp:=sill+along*float(roof.d)*.441*s+outer*1.08
+				var foot:=Vector3(lamp.x,-6.203,lamp.z)
+				builder.band(foot,.089,.061,lamp.y+5.79,builder.bark,6)
+				builder.band(lamp-Vector3.UP*.527,.151,.172,.102,builder.gold,6)
+				builder.band(lamp-Vector3.UP*.421,.135,.142,.327,builder.gold,6,.0,.98)
+				builder.band(lamp-Vector3.UP*.094,.238,.0,.23,builder.copper,6)
+				# Pools of warm light land below the windows.
+				for k in 3:
+					var h:=k*.009
+					builder.band(foot+Vector3.UP*h,1.19-.317*k,.0,.007,Color("714735"),11,.0,.073+.049*k)
 	for x in range(-6,7):
 		for z in range(-8,9):
 			var foot:=centre+Vector3(x*4.48,.023,z*4.632)
 			if (x+z)%4==0 or x==0:
-				builder.band(foot,3.011,.016,.014,Color("5d4337"),4,PI*.25)
+				builder.band(foot,3.011,.016,.014,Color("966745"),4,PI*.25,.047)
 			if x%3==0 or z%4==1:
 				var at:=foot+Vector3(1.721,.0,1.417)
 				builder.band(at,.113,.081,1.153,builder.copper,4)
@@ -238,6 +313,7 @@ static func install(root:Node3D,region:String,level:int,dusk:float,fire:=false) 
 	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat:=ShaderMaterial.new()
 	mat.shader=MATERIAL
+	mat.set_shader_parameter("canopy",preload("res://mithila/space/art/earth.webp"))
 	mat.set_shader_parameter("dusk",dusk)
 	mat.set_shader_parameter("fire",1. if fire else .0)
 	mat.set_shader_parameter("reach",74. if region in ["shoals","roofs"] else 128. if region=="palace" else 294. if region=="coast" else 223.)

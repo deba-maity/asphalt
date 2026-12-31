@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
+#include "res://mithila/space/skylight.gdshaderinc"
 uniform float ember = 0.;
 varying vec3 ray;
 void vertex() {
@@ -14,9 +15,9 @@ void fragment() {
 	vec3 moon=normalize(vec3(-.48,.41,-.77));
 	float halo=max(0.,dot(moon,d));
 	sky+=vec3(.462,.58,.795)*(.32*pow(halo,71.)+smoothstep(.99912,.99938,halo));
-	vec2 p=d.xz/max(.17,d.y);
-	float clouds=.56*sin(1.92*p.x+2.82*p.y)+.38*sin(2.67*p.x-5.16*p.y)+.25*cos(7.71*p.y);
-	sky=mix(sky,vec3(.265,.254,.36),.41*smoothstep(.22,1.19,clouds)*smoothstep(.04,.21,d.y));
+	vec3 clouds=cloud_light(normalize(d+vec3(.0,.092,.0)),1.,.27);
+	float cover=smoothstep(.036,.31,d.y)*(1.-smoothstep(.94,.998,halo));
+	sky=mix(sky,clouds*vec3(.611,.731,1.14),.631*cover);
 	vec3 glow=vec3(.42,.155,.07)*(1.-smoothstep(-.19,.397,d.y));
 	ALBEDO=sky+glow*ember;
 }

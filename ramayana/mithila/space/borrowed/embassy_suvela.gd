@@ -1,4 +1,5 @@
 extends "res://mithila/space/borrowed/embassy_stage.gd"
+const RANGE_FORM=preload("res://mithila/space/borrowed/summit_range.gd")
 const PEAK:=Vector3(.0,8.347,-21.602)
 const CLIFF:=[Vector3(-3.311,2.328,-14.894),Vector3(-3.75,5.443,-18.33),PEAK]
 const STEPS:=[Vector3(2.763,1.132,-13.162),Vector3(5.717,2.683,-14.637),Vector3(6.171,4.272,-17.668),Vector3(4.884,5.727,-20.473),Vector3(2.557,7.192,-22.74),PEAK]
@@ -60,17 +61,14 @@ func hill() -> void:
 		for p:Vector3 in path:
 			if p==PEAK and pass_index==1:continue
 			var span:=2.411 if p==PEAK else 1.841 if pass_index==1 else 1.592
-			var foot:=p-Vector3.UP*(p.y+.107)
-			g.rod(foot,p,span*1.336,span,SET.SHADE if pass_index==0 else SET.ROCK,9)
-			g.rod(p-Vector3.UP*.143,p,span*1.029,span,Color("5e7852"),9)
+			RANGE_FORM.shelf(g,p,span,p.y+.107,SET.SHADE if pass_index==0 else SET.ROCK,int(p.y*11.))
 			if p==PEAK:continue
 			var branch:=p+Vector3(span*.763*signf(p.x),.0,.0)
 			if pass_index:
-				g.rod(branch,branch+Vector3.UP*1.897,.139,.07,SET.TIMBER,7)
-				g.oval(branch+Vector3.UP*1.843,Vector3(1.16,.727,.734),Color("366446"),8)
+				RANGE_FORM.pine(g,branch-Vector3.UP*.08,2.631+.38*cos(p.z))
 				continue
 			for j in 3:g.oval(branch+Vector3.BACK*.25*j,Vector3(.256,.383,.277),SET.SHADE,5)
-	g.finish(stage)
+	SET.CRAFT.finish(g,stage,SET.CRAFT.Place.CRAG)
 
 func arrive(phase:String) -> void:
 	match phase:

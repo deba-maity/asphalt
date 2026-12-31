@@ -2,6 +2,7 @@ extends "res://mithila/space/borrowed/court_stage.gd"
 # Both arguments are made. Choosing which to lead with affects who gets
 # to answer first, and the account entered in the journal.
 const KING=preload("res://mithila/space/borrowed/king.gd")
+const CRAFT=preload("res://mithila/space/borrowed/lanka_craft.gd")
 const FLOOR:=Rect2(-5.17,-17.933,10.34,15.47)
 const SEAT:=Vector3(.0,.724,-21.09)
 const STAND:=Vector3(.0,.0,-14.245)
@@ -45,15 +46,14 @@ static func hall(parent:Node3D,coronation:=false) -> Node3D:
 			for h in [.79,1.194,4.864,5.031,6.83]:
 				g.rod(a+Vector3.UP*h,a+Vector3.UP*(h+.105),.582,.582,GOLDEN,10)
 			g.rod(a+Vector3.UP*6.882,a+Vector3.UP*7.62,.521,.887,GOLDEN,10)
-			var lamp:=a+Vector3(.0,1.542,.659)
-			g.rod(lamp-Vector3.UP*.189,lamp,.064,.271,GOLDEN,8)
-			g.oval(lamp+Vector3.UP*.122,Vector3(.085,.185,.085),Color("ffda89"),7)
+			CRAFT.pillar(g,a)
+			if i<5:CRAFT.bay(g,a+Vector3.BACK*2.37,s,coronation)
 			if s==1:g.rod(a+Vector3.UP*7.633,a+Vector3(-12.2,7.633,.0),.482,.482,REDWOOD,8)
 		for i in 4:
 			var a:=Vector3(s*(1.55+1.876*i),.0,-24.87)
 			g.section(a-Vector3.RIGHT*.778,a+Vector3.RIGHT*.778,a+Vector3(.778,7.,.0),a+Vector3(-.778,7.,.0),WINE,eaves)
 			g.rod(a-Vector3.RIGHT*.84,a+Vector3(-.84,7.,.0),.039,.039,GOLDEN,8)
-			g.oval(a+Vector3.UP*4.396,Vector3(.51,.824,.077),GOLDEN,10)
+	CRAFT.dais(g,coronation)
 	g.section(Vector3(-10.,.0,-25.),Vector3(10.,.0,-25.),Vector3(10.,8.,-25.),Vector3(-10.,8.,-25.),DARK,eaves)
 	tile(g,Vector3(-10.,7.941,-26.),20.,29.,eaves)
 	tile(g,Vector3(-2.15,.016,-18.201),4.3,21.,WINE)
@@ -84,7 +84,7 @@ static func hall(parent:Node3D,coronation:=false) -> Node3D:
 		var p:=throne+Vector3(.894*s,.0,-.018 if coronation else .328)
 		g.rod(p,p+Vector3.UP*.945,.132,.21,GOLDEN,8)
 		g.oval(p+Vector3.UP*.939,Vector3(.211,.214,.38),GOLDEN)
-	return g.finish(parent)
+	return CRAFT.finish(g,parent,CRAFT.Place.COURT,Vector3.ZERO,coronation)
 
 func setup() -> void:
 	courtyard=hall(stage)

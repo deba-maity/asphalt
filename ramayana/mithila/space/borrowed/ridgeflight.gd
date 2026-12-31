@@ -117,7 +117,9 @@ func build_path() -> void:
 					if j==2 and (index_strip%2==1)==(s>.0):stage.sky.island(landform,at,8.33,h*.719)
 					continue
 				var cap:=RANGE.SNOW if key in ["balance","storm","voices"] else RANGE.MOSS if below else RANGE.GOLD
-				RANGE.mountain(landform,at,9.85,h+8.297,index_strip*3+j,cap)
+				var spine:=at+Vector3(s*13.3,-3.,3.31*cos(j*3.64+index_strip))
+				RANGE.mountain(landform,spine,15.83,22.7+9.22*cos(5.33*j+index_strip*1.9+s),(index_strip*7+j+13)%30,cap)
+				RANGE.mountain(landform,at,9.85,h+8.297+2.1*sin(s*1.79+2.41*j),(index_strip*3+j)%30,cap)
 				if j==0:
 					for k in 4:
 						var spot:=at+Vector3(-s*5.472,5.86,1.847*k)
