@@ -2,8 +2,7 @@ extends RefCounted
 const FILES=preload("res://mithila/space/assets.gd")
 const INK=preload("res://mithila/space/promise/guests.gdshader")
 const SILKS=["c58248","e3532d","8c3550","518899","1e787a","bf7b5b","83597c","e4b55f","d98f2e","d3b77c","41635c","efd7ae","8c493b","7c5582","4e7292"]
-# Madder, lac, faded indigo and undyed linen. Both visitor meshes use
-# the same dye index and seed as a person approaches the camera.
+# The named guests retain their original colours in court.
 const MITHILA_SILKS=["996035","a3452f","813841","446777","366461","965f45","6e4959","b99558","ae6e31","bc9568","414e41","d6bd91","793f30","59435a","374760"]
 const WALKER=preload("res://mithila/space/promise/bystander.gd")
 var observers:=preload("res://mithila/space/company/observers.gd").new()
@@ -97,10 +96,12 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 	shadows.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(shadows)
 	var yarn:=PackedVector3Array()
-	var palette:=MITHILA_SILKS if mithila else SILKS
+	var borders:=PackedVector3Array()
+	var palette:=observers.Dress.CITY_DYES if mithila else SILKS
 	for hex:String in palette:
 		var colour:=Color(hex)
 		yarn.append(Vector3(colour.r,colour.g,colour.b))
+	for index in observers.Dress.PAIRS:borders.append(yarn[index])
 	for i in FILES.GUESTS:
 		var mesh: ArrayMesh=cache[FILES.visitor(i)]
 		groups.append(batch(mesh.get_meta("distant")))
@@ -109,6 +110,7 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 		ink.shader=INK
 		ink.set_shader_parameter("mithila",mithila)
 		ink.set_shader_parameter("silks",yarn)
+		ink.set_shader_parameter("linings",borders)
 		ink.set_shader_parameter("trade",i)
 		ink.set_shader_parameter("solemn",float(solemn))
 		ink.set_shader_parameter("twilight",float(twilight))

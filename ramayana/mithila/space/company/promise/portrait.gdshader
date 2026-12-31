@@ -1,6 +1,10 @@
 shader_type spatial;
 uniform bool lanka=false;
+#ifdef ROAD_PORTRAIT
+const bool court_study=false;
+#else
 uniform bool court_study=false;
+#endif
 uniform int forest_spirit=0;
 uniform vec3 diya_point=vec3(.0);
 uniform float lamp_strength=1.;
@@ -9,6 +13,7 @@ uniform float lineage_tone=1.;
 float sqc(float x){return x*x;}
 render_mode unshaded, cull_back;
 #include "res://mithila/space/company/promise/dermis.gdshaderinc"
+#include "res://mithila/space/company/market_face.gdshaderinc"
 #include "res://mithila/space/promise/reflection.gdshaderinc"
 
 uniform sampler2D pigment : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -24,9 +29,14 @@ uniform mat4 throat_pose=mat4(1.0);
 uniform mat4 chest_pose=mat4(1.0);
 uniform vec3 iris_tint = vec3(1.);
 uniform float maturity = .0;
+#ifdef ROAD_PORTRAIT
+const bool videha = false;
+const bool princess = false;
+#else
 uniform bool videha = false;
-uniform float close_lid = 0.;
 uniform bool princess = false;
+#endif
+uniform float close_lid = 0.;
 uniform bool court_portrait = false;
 uniform vec3 collar_pigment = vec3(0.);
 #include "res://mithila/space/kosala/lineage.gdshaderinc"
@@ -111,7 +121,11 @@ vec3 janaki_form(vec3 q){
     float junction=(1.-smoothstep(-.015,.005,q.y))*(1.-smoothstep(.052,.076,q.z));
     // The court portrait and torso now share a fitted rim with Head weights.
     // Applying the older neck extension here would pull the lower edge apart.
-    if(court_study) return mix(q+.001*front*change,q,junction);
+    if(court_study) {
+        vec3 shape=mix(q+.001*front*change,q,junction);
+        if(resident>=.0)shape=resident_shape(shape,true);
+        return shape;
+    }
     // The edge under the chin comes from the face scan. Let its lower rows
     // turn with the neck and end just inside the independently skinned body.
     float y_neck=-q.y;
@@ -225,6 +239,7 @@ void vertex() {
 vec3 mithila_eyes(vec2 q, vec3 axis, vec3 light, vec3 eye, vec3 cornea, vec3 white_light){
     vec2 gaze32=gaze5+vec2(.006,-.009)*float(head_position.x<.0);
     vec2 u=(q+gaze32)*vec2(1.429,1.327)/.376;
+    if(resident>=.0)u*=vec2(.982,1.127);
     float radius=length(u);
     float aa=clamp(fwidth(radius)*.56,.012,.24);
     float limbus=1.-smoothstep(.955-aa,1.047+aa,radius);
@@ -281,6 +296,7 @@ vec3 mithila_eyes(vec2 q, vec3 axis, vec3 light, vec3 eye, vec3 cornea, vec3 whi
     float hinge19=smoothstep(.04,.046,abs(head_position.x))*(1.-limbus);
     float innerShadow19=max(tear19,.81*hinge19);
     colour=mix(colour,vec3(.489,.245,.182)*(.87+.22*(1.-eyelid)),innerShadow19*.863);
+    if(resident>=.0)colour*=mix(vec3(.68,.73,.79),vec3(1.),smoothstep(.39,.87,colour.r));
     return colour;
 }
 // Two specular lobes. The wider lobe is a rough dielectric and
@@ -1586,6 +1602,7 @@ void fragment() {
    }
   }
   lit=mix(raw_court*weight,base_court,face_field);
+  if(resident>=.0)lit=resident_pigment(lit,head_position,true);
  }
  if(court_study && head_position.y<.004) {
   // Match the final skin pass at the shared ring, including the two night palettes.

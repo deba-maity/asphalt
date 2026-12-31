@@ -13,7 +13,7 @@ var palette:Resource
 func reveal(amount:float)->void:
  paint.set_shader_parameter("reveal",amount)
 func establish(p,identity:String)->bool:
- var filename=ROOT+identity+".res"
+ var filename=preload("res://mithila/space/ensemble/costumes.gd").path(ROOT+identity+".res")
  if not ResourceLoader.exists(filename):return false
  var surface:ArrayMesh=load(filename)
  var joints:PackedVector3Array=surface.get_meta("joints")

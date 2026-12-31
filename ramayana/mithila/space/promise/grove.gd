@@ -151,25 +151,38 @@ func colours(kind:String,poses:Array)->PackedColorArray:
 		list.append(Color(code*.1,rng.randf(),rng.randf(),1. if kind=="Fig" else .0))
 	return list
 
+func finish_for(kind:String)->Material:
+	if kind=="Relief":return copper
+	if kind=="Cascade":return rills
+	if kind.begins_with("Nymphaea"):return lilies
+	if kind.trim_suffix("Far") in ["Rock","Spur","Scarp","Crag"]:return stone
+	return canopy
+
+func retain_surface(source:MeshInstance3D,i:int)->bool:
+	var mat:=source.mesh.surface_get_material(i)
+	return mat==null or mat.resource_name not in ["leaves","herbs"]
+
+# A batch with only one finish can reference the shared vertex buffers.
+# A tree with bark or a clay container still needs its combined surfaces.
+func single_finish(kind:String,source:MeshInstance3D)->Material:
+	var branches:ArrayMesh=meshes.get_meta(kind)
+	if branches.get_surface_count()!=1:return null
+	var finish:=finish_for(kind)
+	if finish==canopy and source:
+		for i in source.mesh.get_surface_count():
+			if retain_surface(source,i):return null
+	return finish
+
 func model(kind:String,source:MeshInstance3D)->ArrayMesh:
 	var branches:ArrayMesh=meshes.get_meta(kind)
 	var mesh:=branches.duplicate() as ArrayMesh
-	if kind=="Relief":
-		mesh.surface_set_material(0,copper)
-		return mesh
-	if kind=="Cascade" or kind.begins_with("Nymphaea"):
-		mesh.surface_set_material(0,rills if kind=="Cascade" else lilies)
-		return mesh
-	if kind.trim_suffix("Far") in ["Rock","Spur","Scarp","Crag"]:
-		mesh.surface_set_material(0,stone)
-		return mesh
-	mesh.surface_set_material(0,canopy)
-	if source==null:return mesh
+	var finish:=finish_for(kind)
+	mesh.surface_set_material(0,finish)
+	if source==null or finish!=canopy:return mesh
 	# Keep the original bark and fired clay. Replace the old leaf and
 	# herb surfaces in the same batch. No extra per-tree draw calls.
 	for i in source.mesh.get_surface_count():
-		var mat:=source.mesh.surface_get_material(i)
-		if mat and mat.resource_name in ["leaves","herbs"]:continue
+		if not retain_surface(source,i):continue
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,source.mesh.surface_get_arrays(i))
 		mesh.surface_set_material(mesh.get_surface_count()-1,source.get_active_material(i))
 	return mesh

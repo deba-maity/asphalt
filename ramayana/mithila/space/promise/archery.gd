@@ -401,4 +401,12 @@ func draw_hud(g) -> void:
 	var hint:="Tap a target or drag and release" if w.touch else "Click to shoot    ·    Hold to draw    ·    Arrows + %s"%OS.get_keycode_string(w.director.profile.key(KEY_SPACE))
 	if not w.touch and g.pad_hints:hint="Left stick to aim    ·    Hold A to draw and release"
 	if w.director.profile.tap_draw:hint="Tap again to release" if holding else "Tap to draw, then tap to release"
+	if not sluice:
+		if w.touch:
+			hint+="    ·    Walk after practice"
+		elif not g.pad_hints:
+			var leave:=OS.get_keycode_string(w.director.profile.key(KEY_F))
+			if not holding and not w.director.profile.tap_draw:
+				hint="Aim with mouse or movement keys    ·    Click to shoot"
+			hint+="    ·    %s to walk on"%leave
 	g.bottom(feedback if show_for>0. else hint)

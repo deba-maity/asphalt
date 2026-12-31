@@ -1,6 +1,6 @@
 # Sita in Mithila
 
-The [25 December SS3 workflow](sita-ss3-workflow.md) preserves the **Quiet Moment** preview, rated **8.5/10** by Debajyothi. It includes the five camera and pose presets and instructions for recovering the separate preview build. Follow the [next-session order](gameplay-and-release.md) before starting another character pass.
+The [25 December SS3 workflow](sita-ss3-workflow.md) preserves the **Quiet Moment** preview, rated **8.5/10** by Debajyothi. It includes the five camera and pose presets and instructions for recovering the separate preview build. Follow the [campaign priorities](../README.md#campaign-priorities) before starting another character pass.
 
 Chapter I uses one face through the conversations, the assembly, the breaking of the bow and the wedding. The court and bridal costumes have separate bodies and share the same expression library.
 

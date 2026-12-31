@@ -21,6 +21,9 @@ var field_lines:={}
 var event_lines:={}
 var english:={}
 var active_take:={}
+var web_clips:={}
+var web_banks:={}
+var web_prefix:="/tmp/mithila-"
 var duck := 0.
 
 func _ready() -> void:
@@ -112,15 +115,53 @@ func event_span(row:Array,minimum:float) -> float:
 	if current_line!=id:speak(id)
 	return maxf(minimum,float(take(id).get("seconds",.0))+.38)
 
+func receive_voices(part:String) -> bool:
+	if not part.begins_with("speech-") or not part.is_valid_filename():return false
+	if web_banks.has(part):return true
+	var file:=FileAccess.open(web_prefix+part+".voice",FileAccess.READ)
+	if file==null or file.get_length()<4:return false
+	var size:=file.get_32()
+	if size<=0 or size>file.get_length()-4:return false
+	var directory=JSON.parse_string(file.get_buffer(size).get_string_from_utf8())
+	if not directory is Array:return false
+	var start:=file.get_position()
+	var entries:={}
+	for item in directory:
+		if not item is Array or item.size()!=2 or not item[0] is String:return false
+		var count:=int(item[1])
+		if count<=0 or entries.has(item[0]) or web_clips.has(item[0]):return false
+		entries[item[0]]=[part,start,count]
+		start+=count
+	if start!=file.get_length():return false
+	web_banks[part]=entries.keys()
+	web_clips.merge(entries)
+	return true
+
+func release_voices(part:String) -> void:
+	if not part.begins_with("speech-") or not part.is_valid_filename():return
+	# An active line already owns its Ogg buffer. Release the section
+	# without interrupting a voice carrying over a scene cut.
+	for key in web_banks.get(part,[]):web_clips.erase(key)
+	web_banks.erase(part)
+	DirAccess.remove_absolute(web_prefix+part+".voice")
+
 func stream_for(id:String) -> AudioStream:
 	var record:Dictionary=performances.get(id,{})
 	if record.has("bank"):
-		var file:=FileAccess.open("res://voices/"+str(record.volume)+"-"+str(record.bank)+".voice",FileAccess.READ)
+		var bank:="res://voices/"+str(record.volume)+"-"+str(record.bank)+".voice"
+		var offset:=int(record.offset)
+		var fragment:Array=web_clips.get(record.get("key",""),[])
+		if not fragment.is_empty():
+			bank=web_prefix+str(fragment[0])+".voice"
+			offset=fragment[1]
+			if fragment[2]!=int(record.length):return null
+		var file:=FileAccess.open(bank,FileAccess.READ)
 		if file:
 			var length:=int(record.length)
-			file.seek(int(record.offset))
+			file.seek(offset)
 			if length>0 and file.get_position()+length<=file.get_length():
 				return AudioStreamOggVorbis.load_from_buffer(file.get_buffer(length))
+		if OS.has_feature("web"):push_error("Missing campaign voice "+id)
 		return null
 	var path:="res://voices/"+id+".ogg"
 	return load(path) as AudioStream if ResourceLoader.exists(path) else null

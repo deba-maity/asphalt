@@ -75,8 +75,12 @@ func _initialize()->void:
 					list.append("res://"+extra)
 			for actor in record.cast:add_role(list,COMPANY.BODIES.get(actor,actor))
 			register(area,list)
+	# A costume can be carried by a different actor in the story. Include
+	# the resources requested by Lead.fit in addition to the driver list.
+	for role:String in ["rama","lakshmana","sita","ravana"]:
+		register("@"+role,FILES.lead_materials(role))
 	var file:=FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.WRITE)
 	file.store_string(JSON.stringify(requirements,"  "))
 	file.close()
-	print("Checked resources for ",requirements.size()," playable scene entries")
+	print("Checked resources for ",requirements.size()-4," scene entries and four lead fittings")
 	quit()

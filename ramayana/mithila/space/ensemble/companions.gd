@@ -2,7 +2,7 @@ extends RefCounted
 const ROOT:="res://mithila/space/ensemble/wild/"
 const FINISH=preload("res://mithila/space/ensemble/finish.gdshader")
 static func pieces(key:String)->Array:
- var path=ROOT+key.to_lower()+".res"
+ var path=preload("res://mithila/space/ensemble/costumes.gd").path(ROOT+key.to_lower()+".res")
  if not ResourceLoader.exists(path):return []
  var data=load(path)
  return data.get_meta("mounts",[])

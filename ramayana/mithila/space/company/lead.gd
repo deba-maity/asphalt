@@ -15,7 +15,6 @@ var left=-1
 var right=-1
 var head_rest:Basis
 var finishes=[]
-var cache={}
 const FOCUS=preload("res://mithila/space/promise/focus.gdshader")
 static var gauze_shaders:={}
 var veils:=[]
@@ -103,8 +102,9 @@ func fit(body:Node3D, profile:Dictionary) -> void:
 		return
 	var scene="road" if role in ["rama","lakshmana"] else "janaka"
 	var id="dasharatha" if role=="ravana" else role
-	for path in Files.files(id,scene):
-		if path.get_extension() in ["webp","res","jpg"] and ResourceLoader.exists(path):cache[path]=load(path)
+	var cache:={}
+	for path in Files.lead_materials(role):
+		cache[path]=load(path)
 	if role=="sita":
 		Videha.fit(body,face,cache,scene,role)
 		face.material_override.set_shader_parameter("fine_nacre",true)

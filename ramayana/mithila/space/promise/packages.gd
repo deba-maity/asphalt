@@ -1,5 +1,7 @@
 extends RefCounted
 
+const COMPANY = preload("res://mithila/space/company/library.gd")
+
 # Standard Web and native exports already contain all the resources. Only the
 # streamed page supplies the bridge and an initial chapter choice.
 var active:=false
@@ -15,7 +17,7 @@ var opening_defence:=false
 var opening_trail:=false
 var trail_requested:=false
 var ridge_held:=false
-var data_saver:=false
+var preparing_graphics:=false
 
 func bind(owner) -> void:
 	director=owner
@@ -36,7 +38,6 @@ func launch() -> void:
 	if quality>=0 and quality<director.profile.MODES.size():
 		director.profile.quality=quality
 		director.refresh_budget()
-	data_saver=int(JavaScriptBridge.eval("window.mithilaChoice.trail ? 1 : 0",true))==1
 	var intent=JavaScriptBridge.eval("window.mithilaChoice.intent",true)
 	match intent:
 		"mithila":
@@ -73,8 +74,9 @@ func demand(id: String) -> bool:
 	opening_trail=false
 	trail_requested=false
 	ridge_held=false
+	preparing_graphics=false
 	order.clear()
-	if active and data_saver and id=="tataka" and director.campaign_save:
+	if active and id=="tataka" and director.campaign_save:
 		var trail_save:Dictionary=director.route_data
 		opening_trail=int(trail_save.get("leg",0))==0 and director.mithila_goal.active==""
 	if active and id=="ayodhya" and director.campaign_save:
@@ -89,7 +91,7 @@ func demand(id: String) -> bool:
 	var scene:=JSON.stringify(id)
 	var entry:=JSON.stringify("potters") if opening_defence else scene
 	if opening_trail:entry=JSON.stringify("figtree")
-	var names=JavaScriptBridge.eval("window.mithilaRequest("+entry+","+JSON.stringify(history)+")",true)
+	var names=request(entry,history)
 	next_scene=id
 	failed=false
 	if not names is String:
@@ -113,6 +115,9 @@ func demand(id: String) -> bool:
 	elif id=="ford":title="The river crossing"
 	elif id!="road":title="Janaka’s court"
 	show_download(title)
+	# Web exports can return a JS boolean as a number. A mixed bool /
+	# number comparison would abort demand() and start an unmounted area.
+	preparing_graphics=bool(JavaScriptBridge.eval("window.mithilaPrepare?.("+entry+") ? 1 : 0",true))
 	return true
 
 func show_download(title:String) -> void:
@@ -142,6 +147,9 @@ func observe_opening() -> void:
 	elif director.mode=="story":
 		var film=director.hud.film
 		if director.opening_pending or not is_instance_valid(film) or not film.active or not film.view or not film.view.frame_ready:return
+	elif director.mode=="stage" and director.scene_id=="lift":
+		var stage=director.stage
+		if not is_instance_valid(stage) or not stage.prepared or not stage.view or not stage.view.frame_ready:return
 	elif director.mode in ["loading","pause","settings"]:return
 	else:
 		stop_observing()
@@ -153,6 +161,22 @@ func stop_observing() -> void:
 	if RenderingServer.frame_post_draw.is_connected(observe_opening):
 		RenderingServer.frame_post_draw.disconnect(observe_opening)
 
+func release_old(entry: String, history: Array) -> void:
+	var old=JavaScriptBridge.eval("window.mithilaDiscard?.("+entry+","+JSON.stringify(history)+")",true)
+	if not old is String:return
+	for part in old.split(",",false):
+		if part.begins_with("models-") or part.begins_with("group-"):
+			COMPANY.release(part)
+		elif part.begins_with("speech-") and part.is_valid_filename():
+			director.audio.release_voices(part)
+		elif part.begins_with("costume-") and part.ends_with(".res") and part.is_valid_filename():
+			var file:String="/tmp/mithila-"+part
+			if FileAccess.file_exists(file):DirAccess.remove_absolute(file)
+
+func request(entry: String, history: Array):
+	release_old(entry,history)
+	return JavaScriptBridge.eval("window.mithilaRequest("+entry+","+JSON.stringify(history)+")",true)
+
 func cancel() -> void:
 	# show_menu() runs once at startup too. Keep the selected place warming
 	# until the restored profile chooses its authoritative starting point.
@@ -162,12 +186,14 @@ func cancel() -> void:
 	opening_trail=false
 	trail_requested=false
 	ridge_held=false
+	preparing_graphics=false
 	order.clear()
 	next_scene=""
 	poll_in=.0
 	failed=false
 	detail=null
 	JavaScriptBridge.eval("window.mithilaCancel()",true)
+	release_old("null",[])
 
 func mount(part:String) -> int:
 	var name:=JSON.stringify(part)
@@ -175,7 +201,17 @@ func mount(part:String) -> int:
 	if result==null:return -1
 	if float(result)<0.:return int(result)
 	if float(result)<1.:return 0
-	var ok:=ProjectSettings.load_resource_pack("/tmp/mithila-"+part+".pck",false)
+	var ok:bool
+	if result==2 and part.begins_with("wear-"):
+		# The browser has already staged the individual .res files.
+		ok=true
+	elif part.begins_with("models-") or part.begins_with("group-"):
+		ok=COMPANY.receive(part)
+	elif part.begins_with("speech-"):
+		ok=director.audio.receive_voices(part)
+		if not ok:director.audio.release_voices(part)
+	else:
+		ok=ProjectSettings.load_resource_pack("/tmp/mithila-"+part+".pck",false)
 	JavaScriptBridge.eval("window.mithilaMounted("+name+","+JSON.stringify(ok)+")",true)
 	if not ok:return -1
 	print("MITHILA_MOUNTED ",part)
@@ -188,7 +224,7 @@ func finish_trail(dt:float) -> bool:
 	if not trail_requested:
 		trail_requested=true
 		next_scene="tataka"
-		var names=JavaScriptBridge.eval('window.mithilaRequest("tataka",[])',true)
+		var names=request('"tataka"',[])
 		if not names is String:
 			problem("The ridge is unavailable. Reload to check for updates.",true)
 			return false
@@ -232,10 +268,19 @@ func prepare_next() -> void:
 	if part is String and not part.is_empty():mount(part)
 
 func pump(dt: float) -> void:
-	if order.is_empty() or failed:return
+	if failed or (order.is_empty() and not preparing_graphics):return
 	poll_in-=dt
 	if poll_in>.0:return
 	poll_in=.05
+	if order.is_empty():
+		var percent=JavaScriptBridge.eval("window.mithilaGraphicsProgress?.()",true)
+		if percent!=null and float(percent)>=0.:
+			director.hud.load_progress(float(percent)*.01)
+			if is_instance_valid(detail):detail.text="Preparing graphics   ·   %d%%"%int(percent)
+			return
+		preparing_graphics=false
+		director.enter(next_scene)
+		return
 	var part:=order[0]
 	var result:=mount(part)
 	if result<0:
@@ -253,14 +298,14 @@ func pump(dt: float) -> void:
 	poll_in=0.
 	if order.is_empty():
 		if ridge_held:resume_approach()
-		else:director.enter(next_scene)
+		elif not preparing_graphics:director.enter(next_scene)
 
 func retry() -> void:
 	if not failed or director.mode!="error":return
 	if not ridge_held:
 		director.enter(next_scene)
 		return
-	var names=JavaScriptBridge.eval('window.mithilaRequest("tataka",[])',true)
+	var names=request('"tataka"',[])
 	if not names is String:return
 	order=names.split(",",false)
 	failed=false

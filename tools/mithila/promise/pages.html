@@ -106,7 +106,7 @@
           <label for="saver"><input id="saver" type="checkbox">Data Saver</label>
           <label for="keep"><input id="keep" type="checkbox" checked>Keep downloads</label>
         </div>
-        <p>Estimates show what’s left to download for the engine and first area. Data Saver uses lighter art. Browsers may clear cached files. Progress saves separately.</p>
+        <p>Sizes include the engine and your next stretch of play. Data Saver waits until you need the next area. Progress saves separately from downloads.</p>
       </section>
       <section id="starting" hidden>
         <div id="status" role="status"><span id="line">Loading the engine and title</span><span id="value"></span></div>
@@ -124,6 +124,7 @@ const GODOT_CONFIG = __ENGINE__;
 const assets = __GRAPH__;
 const routes = __ROUTES__;
 __STREAM__
+__GRAPHICS__
 const element=id=>document.getElementById(id);
 const panel=element('arrival');
 const choice=element('choose');
@@ -136,7 +137,19 @@ const retry=element('retry');
 const saver=element('saver');
 const keep=element('keep');
 let game;
+let downloads,graphicsProgress,releaseTimer,campaignPrograms;
+const usedPrograms=new Set(),preparedScenes=new Set();
 function report({total,done,cached}){
+  downloads={total,done,cached};
+  if(done>=total&&graphicsProgress){
+    const {count,limit}=graphicsProgress;
+    value.textContent=Math.floor(100*count/limit)+'%';
+    fill.style.transform='scaleX('+(count/limit)+')';
+    bar.setAttribute('aria-valuenow',Math.floor(100*count/limit));
+    line.textContent='Preparing graphics';
+    element('cached').textContent=count+' of '+limit+' programs ready';
+    return;
+  }
   const percent=Math.floor(done/total*100);
   value.textContent=percent+'%';
   fill.style.transform='scaleX('+(done/total)+')';
@@ -146,13 +159,77 @@ function report({total,done,cached}){
 }
 const stream=createRamayanaStream(assets,routes,(path,bytes)=>game.copyToFS(path,bytes),report);
 window.ramayanaLoad=stream.engineFile;
+function releaseGraphics(){
+  clearTimeout(releaseTimer);
+  window.ramayanaGraphics?.release();
+  window.ramayanaGraphics=null;
+  graphicsProgress=null;
+}
+function programPlace(id){
+  if(id==='potters'){
+    const saved=read('mithila.cfg').split('\nayodhya_v1=')[1]?.split(/\n(?:\w+=|\[\w+\])/)[0]||'';
+    if(/"stage"\s*:\s*"wheel"/.test(saved))id='wheel';
+  }
+  return id||'menu';
+}
+function recipeFor(id){return stream.graphics(programPlace(id))}
+function preparationKey(id,recipe){
+  return recipe==='graphics-campaign'?programPlace(id):recipe;
+}
+async function warmGraphics(id,canvas){
+  const [recipe]=recipeFor(id);
+  const key=preparationKey(id,recipe);
+  if(!recipe||preparedScenes.has(key))return;
+  let pool;
+  try{
+    pool=prepareGraphics(canvas,usedPrograms);
+    if(!pool)return;
+    window.ramayanaGraphics=pool;
+    graphicsProgress={count:0,limit:assets[recipe].programs};
+    const library=recipe==='graphics-campaign';
+    let sources=library?campaignPrograms:null;
+    if(!sources){
+      sources=graphicsSources(await stream.programs(recipe));
+      if(library)campaignPrograms=sources;
+    }
+    if(window.ramayanaGraphics!==pool)return;
+    await pool.warm(library?sources.forPlace(key):sources,(count,limit)=>{
+      graphicsProgress={count,limit};
+      if(downloads)report(downloads);
+    });
+    if(window.ramayanaGraphics!==pool)return;
+    preparedScenes.add(key);
+    // Free unmatched programs even if the player stays at the menu.
+    releaseTimer=setTimeout(releaseGraphics,90000);
+  }catch(error){
+    if(window.ramayanaGraphics===pool)releaseGraphics();
+    console.warn('Using ordinary graphics startup.',error);
+  }finally{
+    if(window.ramayanaGraphics===pool){
+      graphicsProgress=null;
+      if(downloads)report(downloads);
+    }
+  }
+}
+// Only a covered transition can request this. Never link a batch during
+// live play, including the seamless transition under the fig tree.
+window.mithilaPrepare=id=>{
+  const [recipe]=recipeFor(id);
+  if(!recipe||preparedScenes.has(preparationKey(id,recipe)))return false;
+  releaseGraphics();
+  warmGraphics(id,element('canvas'));
+  return !!graphicsProgress;
+};
+window.mithilaGraphicsProgress=()=>graphicsProgress?
+  Math.floor(100*graphicsProgress.count/graphicsProgress.limit):-1;
 window.mithilaRequest=stream.request;
+window.mithilaDiscard=stream.discard;
 // Keep one numeric status across the WebAssembly bridge. A changed
 // file needs a different recovery action from a lost connection.
 window.mithilaPack=name=>stream.changed(name)?-2:stream.stage(name);
 window.mithilaMounted=stream.mounted;
 window.mithilaAhead=stream.ahead;
-window.mithilaCancel=stream.cancel;
+window.mithilaCancel=()=>{releaseGraphics();stream.cancel()};
 window.mithilaProgress=()=>JSON.stringify(stream.progress());
 window.mithilaFootprint=stream.footprint;
 const prefix='org.bowandbough.ramayana/';
@@ -164,6 +241,11 @@ function remember(key,value){
 }
 window.mithilaRemember=id=>remember('last-area',id);
 window.mithilaReady=id=>{
+  // The first visible camera can be followed by a cut to a different
+  // performer. Give those programs a chance to be used before freeing
+  // leftovers. Cancel, a new recipe or leaving the scene can release sooner.
+  clearTimeout(releaseTimer);
+  releaseTimer=setTimeout(releaseGraphics,12000);
   const key='ramayana:presented:'+id;
   performance.clearMarks(key);
   performance.mark(key);
@@ -191,7 +273,9 @@ keep.addEventListener('change',()=>{
 function mb(bytes){return (Math.ceil(bytes/100000)/10).toFixed(1)+' MB'}
 retry.addEventListener('click',()=>location.reload());
 function reportFailure(error){
+  releaseGraphics();
   stream.cancel();
+  if(!panel.isConnected)document.body.appendChild(panel);
   console.error(error);
   panel.classList.remove('fade');
   line.textContent=error?.message||'The download was interrupted. Check your connection.';
@@ -204,25 +288,31 @@ function reportFailure(error){
 async function openGame(intent,id,history){
   choice.hidden=true;
   starting.hidden=false;
-  if(!globalThis.Engine||!globalThis.DecompressionStream||!globalThis.crypto?.subtle)
+  if(!globalThis.Engine||!(globalThis.DecompressionStream||globalThis.fflate?.gunzipSync)||!globalThis.crypto?.subtle)
     throw Error('Open this page over HTTPS in a current browser to play.');
   const missing=Engine.getMissingFeatures({threads:false});
   if(missing.length)throw Error('This game needs WebGL 2 and WebAssembly. Enable hardware acceleration or use a compatible browser.');
-  window.mithilaChoice={intent,id,trail:saver.checked,quality:Number(element('quality').value)};
+  window.mithilaChoice={intent,id,quality:Number(element('quality').value)};
   stream.saver(saver.checked);
-  game=new Engine(GODOT_CONFIG);
   const canvas=element('canvas');
-  const ready=game.startGame({canvas});
+  const exe=GODOT_CONFIG.executable,pack=GODOT_CONFIG.mainPack||exe+'.pck';
+  game=new Engine({...GODOT_CONFIG,canvas,args:['--main-pack',pack,...GODOT_CONFIG.args]});
+  canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
+  canvas.addEventListener('webglcontextlost',()=>reportFailure(new Error('The browser lost its graphics connection. Close other graphics-heavy tabs, then return to chapters to resume your checkpoint.')));
+  // Compile WASM while WebGL prepares its first programs. Defer only
+  // callMain, the point at which Godot first needs the graphics context.
+  const ready=Promise.all([warmGraphics(id,canvas),game.init(exe),game.preloadFile(pack,pack)]);
   // Only the selected area warms while the engine starts. The actual save
   // is always restored by Godot, including any fallback on disk.
-  if(id)stream.request(id,history);
+  if(id)stream.request(id,history,true);
   await ready;
+  await game.start();
   canvas.focus();
   panel.classList.add('fade');
-  setTimeout(()=>panel.remove(),550);
+  setTimeout(()=>{if(panel.classList.contains('fade'))panel.remove()},550);
 }
 function addPlace(title,intent,id,history=[],trail=false){
-  const entry=()=>trail&&saver.checked?'figtree':id;
+  const entry=()=>trail?'figtree':id;
   const button=document.createElement('button');
   button.id='play-'+intent;
   const name=document.createElement('span');
@@ -230,7 +320,7 @@ function addPlace(title,intent,id,history=[],trail=false){
   const amount=document.createElement('small');
   const estimate=()=>{
     const packs=id?stream.required(entry(),history):[];
-    const bytes=stream.estimate(['engine','title',...packs],saver.checked,cachedParts);
+    const bytes=stream.estimate(['engine','title',...recipeFor(entry()),...packs],saver.checked,cachedParts);
     amount.textContent=bytes?mb(bytes):'Cached';
   };
   estimates.push(estimate);

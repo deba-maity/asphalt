@@ -17,9 +17,9 @@ FOUNDATIONS = {
     'ceremony': ['festival'],
     'ford': ['river', 'guests'],
     'guard': ['river', 'malini'], 'streets': ['guests'],
-    'silk': ['festival'], 'malini': ['silk'], 'janaki': ['silk'],
+    'silk': ['festival'], 'malini': ['silk'], 'court-skin': [], 'janaki': ['silk', 'court-skin'],
     'videha': ['janaki'], 'bride': ['janaki'],
-    'ketu': ['households'], 'dasharatha': ['households'], 'janaka': ['festival'],
+    'ketu': ['households'], 'king-skin': ['households'], 'dasharatha': ['king-skin'], 'janaka': ['festival'],
     'assembly': ['guests', 'janaka', 'sage', 'ceremony'],
     'wedding': ['assembly', 'dasharatha', 'bride'],
     'ranks': ['road'],
@@ -90,7 +90,9 @@ def add_book(chapter):
         MAPS['promise-kosala-'+area['map']+'.webp'] = tag
         FOUNDATIONS[tag] = ['kosala']
         SCENES[key].append(tag)
-        if chapter == 'kosala' and (key == 'tamasa' or ways['maps'][area['map']]['crowd']):
+        # The homecoming adds its spectators dynamically in borrowed/forest.gd.
+        # Direct resumes cannot rely on having mounted the Chapter II streets.
+        if key == 'homestreet' or (chapter == 'kosala' and (key == 'tamasa' or ways['maps'][area['map']]['crowd'])):
             SCENES[key].append('guests')
         for scene in set(strings(area['legs'])).intersection(speech):
             spoken_at[scene].append(key)
@@ -159,6 +161,33 @@ for location, record in read('borrowed-ways.json')['areas'].items():
             SCENES[location].append(part)
 NEXT['homefire'] = 'glint'
 
+# Bone attachments and costumes used by the original driving rigs also
+# travel with their role. They include late-game regalia and cannot be
+# classified as generic .res files in the first forest download.
+WARDROBE = {}
+for folder in ('parts', 'deer', 'wild'):
+    for file in (SPACE/'ensemble'/folder).glob('*.res'):
+        owner = file.stem.split('-')[0]
+        if folder == 'deer' and owner == 'atlas':
+            continue
+        WARDROBE[file.relative_to(PROJECT).as_posix()] = 'wear-' + owner
+WARDROBE['mithila/space/ensemble/king.res'] = 'wear-ravana'
+for part in sorted(set(WARDROBE.values())):
+    FOUNDATIONS[part] = []
+
+def company():
+    # A '+' records an existing crowd instance. Never substitute a crowd
+    # model for a principal who speaks or appears in a close-up.
+    rows = json.loads(Path(__file__).with_name('company.json').read_text(encoding='utf8'))
+    assert set(rows) == set(SCENES) | {'potters','figtree'}
+    result = {}
+    clothes = set(WARDROBE.values())
+    for area, names in rows.items():
+        roles = ['wear-' + n.lstrip('+').lower() for n in names]
+        parts = [('group-' + n[1:] if n.startswith('+') else 'models-' + n) for n in names]
+        result[area] = list(dict.fromkeys([p for p in roles if p in clothes] + parts))
+    return result
+
 TAG = tuple(FOUNDATIONS)
 
 
@@ -174,7 +203,7 @@ def resolve(entry):
     return required
 
 
-def itinerary(with_parts=True,with_styles=True):
+def itinerary(with_parts=True,with_styles=True,with_cast=False):
     # Use the assembled chapter list so a partial build never advertises
     # a location that has not been included in this export.
     catalogue = (SPACE / 'borrowed/contents.gd').read_text(encoding='utf8')
@@ -188,12 +217,31 @@ def itinerary(with_parts=True,with_styles=True):
     # The earlier defence uses Rama, Lakshmana, Dipika, her mother and
     # the warden. Only after the checkpoint do we see the royal family,
     # guest crowd, terrace dialogue and ceremony. Keep the same saved area.
-    later = {'guests','janaki','videha','dasharatha','kosala-ayodhya','style-queens'}
+    later = {'guests','janaki','videha','dasharatha','king-skin','kosala-ayodhya','style-queens'}
+    people = company()
+    roster = json.loads((SPACE/'company/roster.json').read_text(encoding='utf8'))
+    def dresses(area):
+        parts = [p for p in people[area] if with_cast or p.startswith('wear-')]
+        # Lead.fit shares these maps with Dasharatha even in a fresh
+        # browser session that resumes at Kumbhakarna's introduction.
+        if 'models-Ravana' in parts:
+            parts = ['households','king-skin'] + parts
+        # Finish.fit uses these two light maps even when Sita is absent.
+        # The potters in the first street are an example.
+        for part in parts:
+            if part.startswith(('models-', 'group-')):
+                role = roster[part.split('-', 1)[1]]
+                if role.get('kind') == 'person' and role.get('sex') == 'F':
+                    return ['court-skin'] + parts
+        return parts
+    opening = [name for name in scenes['ayodhya'] if name not in later]
+    for area in scenes:
+        scenes[area] = list(dict.fromkeys(scenes[area] + dresses(area)))
     return {
         'scenes': scenes,
         # This stretch ends at the fig tree, before the sage and the ridge.
-        'trail': ['road', 'grove', 'river'],
-        'opening': [name for name in scenes['ayodhya'] if name not in later],
+        'trail': ['road', 'grove', 'river'] + dresses('figtree'),
+        'opening': list(dict.fromkeys(opening + dresses('potters'))),
         'next': NEXT, 'history': HISTORY, 'book': BOOK,
         'chapters': {area: book['numeral'] for book in books for area in book['areas']},
     }
@@ -257,6 +305,8 @@ def specific(name):
         return PARTS[name]
     if name in DIALOGUE:
         return DIALOGUE[name]
+    if name in ('dasharatha-scatter.webp','dasharatha-contact.webp'):
+        return 'king-skin'
     if name in ACTOR_FILES:
         return ACTOR_FILES[name]
     if name in GATE or re.fullmatch(r'road-\d+\.ogg',name):
@@ -265,7 +315,9 @@ def specific(name):
         return 'sage'
     if name in FABRICS:
         return 'silk'
-    if name.startswith('sita-v2-') or name in ('sita-veil-weave.webp','sita-scatter.webp','sita-contact.webp'):
+    if name in ('sita-scatter.webp','sita-contact.webp'):
+        return 'court-skin'
+    if name.startswith('sita-v2-') or name == 'sita-veil-weave.webp':
         return 'janaki'
     if name.startswith(('promise-bride-v2.', 'shadow-promise-bride-v2.')) or name.startswith('wedding') and name.endswith('.webp'):
         return 'bride'

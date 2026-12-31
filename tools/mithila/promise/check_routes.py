@@ -36,7 +36,8 @@ def check_routes(records, html, inspected=None):
     groups = {name: TAG[where(name)] for name in records}
     divided = set(PARTS.values()) <= set(groups.values())
     styles = set(STYLE_PARTS.values()) <= set(groups.values())
-    assert graph == itinerary(with_parts=divided,with_styles=styles)
+    assets = json.loads(re.search(r'const assets = (.+);', html)[1])
+    assert graph == itinerary(with_parts=divided,with_styles=styles,with_cast=any('sceneSize' in p for p in assets.values()))
     expected = set(TAG)
     if not divided:
         expected -= set(PARTS.values())
@@ -74,14 +75,28 @@ def check_routes(records, html, inspected=None):
     existing_audio = cues(ways)
     count = 0
     dynamic = {}
+    materials = {}
+    roster = json.loads((PROJECT/'mithila/space/company/roster.json').read_text('utf8'))
     if inspected and inspected.is_file():
         dynamic = json.loads(inspected.read_text(encoding='utf8'))
+        materials = {key[1:]:dynamic.pop(key) for key in list(dynamic) if key.startswith('@')}
         assert set(dynamic)==(set(graph['scenes'])-{'end'})|{'potters','figtree'}
     for area, labels in {'title':[], 'potters':graph['opening'], 'figtree':graph['trail'], **graph['scenes']}.items():
+        assert not set(labels)-set(assets), (area, set(labels)-set(assets))
         location = 'ayodhya' if area=='potters' else area
         assert len(set(labels)) == len(labels)
         allowed = {'title', *labels}
         targets = set()
+        if 'models-Ravana' in labels:
+            assert 'king-skin' in allowed and 'households' in allowed, area
+        for pack in labels:
+            if pack.startswith(('models-', 'group-')):
+                role = pack.split('-', 1)[1]
+                lead = roster[role].get('lead', role).lower()
+                targets.update(path[6:] for path in materials.get(lead, ()))
+        if 'court-skin' in labels or area == 'potters' and 'models-Potter' in labels:
+            for name in ('sita-scatter.webp', 'sita-contact.webp'):
+                targets.add('mithila/space/art/'+name)
         for path in dynamic.get(area, []):
             assert path.startswith('res://'), path
             targets.add(path[6:])
@@ -141,18 +156,19 @@ def check_routes(records, html, inspected=None):
                 assert ('guests' in labels) == wants_crowd
             elif chapter == 'dandaka':
                 assert 'guests' not in labels
+            elif area == 'homestreet':
+                assert 'guests' in labels
+                targets.add('mithila/space/art/promise-guest-0.res')
+                if 'models-Rama' in labels:
+                    assert {'models-Dyer', 'models-Miller'} <= set(labels)
         elif area == 'figtree':
             assert set(labels) < set(graph['scenes']['tataka'])
+            assert 'guard' not in labels and 'festival' not in labels
             walk_script('mithila/space/promise/tataka.gd', seen, targets)
             for name in ('promise-breeze','promise-timbers','leaf-step','promise-tumble','bow-creak'):
                 targets.add('audio/'+name+'.ogg')
         elif area in ('ford', 'city', 'court', 'vigil'):
             walk_script('mithila/space/promise/walk.gd', seen, targets)
-        elif area == 'figtree':
-            # Data Saver still enters the real Tataka script. Only the
-            # later cast and ridge are deferred until the first stop.
-            walk_script('mithila/space/promise/tataka.gd', seen, targets)
-            assert 'guard' not in labels and 'festival' not in labels
         elif area in ('tataka', 'siddhashrama', 'ahalya', 'homeward'):
             walk_script('mithila/space/promise/'+area+'.gd', seen, targets)
             assert 'guests' not in labels

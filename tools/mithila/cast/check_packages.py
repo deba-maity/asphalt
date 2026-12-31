@@ -45,19 +45,84 @@ def check(target, released=None, manifest_path=None, prepared=None):
     original=parse(raw)
     prepared=prepared or manifest_path.parent/'mithila-stream/saver'
     has_saver=any('saver' in part for part in manifest.values())
-    if has_saver:
+    actors={k:v for k,v in manifest.items() if 'sceneSize' in v}
+    loose_costumes = any('costumes' in p for p in manifest.values())
+    staged_names = set()
+    if has_saver or actors:
         partition_craft(original,prepared,raw)
         partition_styles(original,prepared,raw)
     del raw
-    assert set(manifest)=={'engine',*(TAG[where(path)] for path in original)}
+    graphics={k for k,v in manifest.items() if 'programs' in v}
+    from speech import separate, unpack as clips
+    retained = original.copy()
+    voices = separate(retained) if actors else {}
+    assert set(manifest)=={'engine',*actors,*graphics,*voices,*(TAG[where(path)] for path in retained)}
+    timings = {}
+    for name in original.keys()-retained.keys():
+        assert name.endswith('.voice')
+        audio = original[name][0]
+        for row in json.loads(original[name[:-6]+'.json'][0]).values():
+            at, size, key = row['offset'], row['length'], row['key']
+            assert key not in timings
+            timings[key] = sha256(audio[at:at+size]).digest()
+    if actors:
+        from bundles import company
+        from delivery import portable_inflater
+        assert (target/'index.js').read_text(encoding='utf8').endswith(portable_inflater())
+        # A texture key is only valid for the exact source cast it was scanned
+        # on. Reusing a stale index could put another character's skin on a rig.
+        source=(ROOT/'tools/cache/campaign-cast/streamed/index.json').read_bytes()
+        cast=json.loads(source)['assets']
+        texture_map=json.loads(original['mithila/space/company/texture-index.json'][0])
+        assert texture_map['revision']==sha256(source).hexdigest()
+        assert texture_map['scanner']==sha256((ROOT/'tools/mithila/company/texture_keys.gd').read_bytes()).hexdigest()
+        assert texture_map['layout']==sha256((ROOT/'ramayana/mithila/space/company/shared_art.gd').read_bytes()).hexdigest()
+        assert texture_map['slots'] and texture_map['slots'].keys() <= cast.keys()
+        assert not has_saver, 'The full campaign must use the same art at every download setting'
+        expected={name for row in company().values() for name in row if not name.startswith('wear-')}
+        assert actors=={k:cast[k] for k in expected}
+        assert not any('/company/models/' in p or '/company/group/' in p for p in original)
+        for key,actor in actors.items():
+            assert sum(c['out'] for c in actor['chunks'])==actor['length']
+            for chunk in actor['chunks']:
+                name=chunk['file']
+                if name in other:continue
+                data=(target/name).read_bytes()
+                assert len(data)==chunk['length'] and sha256(data).hexdigest()==chunk['hash'],name
+                other.add(name)
     compact=alternatives(original,prepared) if has_saver else {}
     checked=set()
     for group,parts in manifest.items():
+        if group in actors:continue
         pack=unpack(group,parts)
+        if group in voices:
+            assert parts.get('voice') and pack == voices.pop(group)
+            for key, raw_clip in clips(pack):
+                assert sha256(raw_clip).digest() == timings.pop(key), key
+            continue
+        if group in graphics:
+            from graphics import read
+            assert group.startswith('graphics-')
+            assert sum(1 for _ in read(pack)) == parts['programs']
+            assert pack==(prepared/'graphics'/(group[9:]+'.json')).read_bytes()
+            if group=='graphics-campaign':
+                profiles=json.loads(pack)[2]
+                places=json.loads(re.search(r'const routes = (.+);',html)[1])['scenes']
+                assert (set(places)-{'end'}) <= profiles.keys()
+                assert {'menu','field','figtree','potters','wheel'} <= profiles.keys()
+            continue
         if group=='engine':
             assert (released/'index.wasm').read_bytes()==pack
             continue
         records=parse(pack)
+        if loose_costumes and group.startswith('wear-'):
+            assert len(parts['costumes']) == len(records)
+            paths = {name.split('ensemble/')[1].replace('/', '-'): data for name,(data,_) in records.items()}
+            for leaf, start, count in parts['costumes']:
+                assert leaf not in staged_names and re.fullmatch(r'[-a-z0-9_]+\.res',leaf),leaf
+                assert paths.pop(leaf) == pack[start:start+count],leaf
+                staged_names.add(leaf)
+            assert not paths, group
         assert not set(unpacked).intersection(records)
         for path,(data,digest) in records.items():
             assert where(path)==TAG.index(group),path
@@ -83,7 +148,8 @@ def check(target, released=None, manifest_path=None, prepared=None):
         hits=[p for p in unpacked if p.startswith(prefix)]
         assert len(hits)==1 and TAG[where(hits[0])] in common,(effect,hits)
     assert set(names)==other
-    assert {key:item[1] for key,item in original.items()}==unpacked
+    assert not timings and not voices
+    assert {key:item[1] for key,item in retained.items()}==unpacked
     check_routes(original,html,prepared/'needs.json')
     for path in original:
         assert not re.search(r'/(board|craft|business|rounds)\.gd[.c]', path), path
@@ -168,6 +234,10 @@ def check(target, released=None, manifest_path=None, prepared=None):
 
 
 if __name__=='__main__':
+    if '--local-stage' in sys.argv:
+        area=Path(sys.argv[sys.argv.index('--local-stage')+1]).resolve(strict=True)
+        check(area/'stream',area/'web',area/'manifest.json',area/'saver')
+        sys.exit(0)
     if sys.argv[1:]==['--campaign']:
         area=ROOT/'tools/cache/dec24/stream'
         public=ROOT/'exports/Dec24/Campaign/Stream'

@@ -28,6 +28,7 @@ var road_hands:=preload("res://mithila/space/road_gestures.gd").new()
 var spoken_line:=-1
 var walk_exchange:Dictionary={}
 var gait_phase:=0.
+var walk_cycle:=.0
 # Calibrated against heel contact and knee speed on four rigs at 20–60 Hz.
 var takeoff:=.205
 var stride_blend:=.277
@@ -228,6 +229,10 @@ func assemble(identity: String,scene: String,cache: Dictionary,mithila:bool=true
 	if identity=="sita":pace_clip="videha/Procession"
 	if not player.has_animation(pace_clip): pace_clip="chapter/PaceLakshmana"
 	pace_offset=ROAD.PHASE.get(identity,0.)
+	if pace_clip.begins_with("promise/Pace") or pace_clip=="chapter/PaceLakshmana":pace_offset=.37
+	# In the procession the right heel lands at .07 of the clip and
+	# the left at .57. Keep gait_phase zero on the left heel for IK.
+	if identity=="sita":pace_offset=.43
 	head_index=rig.find_bone("Head")
 	wrist_l=rig.find_bone("hand_l")
 	wrist_r=rig.find_bone("hand_r")
@@ -308,16 +313,19 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 	elif ground_feet:
 		if travelling:
 			var grip:=(.62 if running else .91)*smoothstep(.23,1.01,absf(yaw_speed))
-			feet.stride(gait_phase,running,grip,balance.hip_shift)
+			if walk_cycle>.0:
+				feet.walk_step(gait_phase,walk_cycle,grip,dt)
+			else:
+				feet.stride(gait_phase,running,grip,balance.hip_shift)
 			feet.plant_cut(self)
 			var grounded:bool=not running and (feet.turning_in_place or feet.cut_weight<.014)
-			feet.keep_contact(self,grounded or feet.cut_weight>.925)
+			feet.keep_contact(self,grounded or feet.cut_weight>.925,walk_cycle>.0 or running)
 		elif feet.cut_weight>.0001:
 			feet.plant_cut(self)
 			feet.keep_contact(self,true)
 		elif not feet.stopping_from.is_empty():
 			feet.settle(dt,balance.hip_shift)
-			feet.keep_contact(self,true)
+			feet.keep_contact(self,true,true)
 	var attention:=focus if focus.is_finite() else to_global(Vector3(.06,1.46,4.2))
 	if combat.trial.active:attention=attention.lerp(combat.trial.gaze,combat.trial.attention)
 	if not focus.is_finite() and balance.survey.length_squared()>.00001:
@@ -388,7 +396,7 @@ func finish_pose(dt: float,scene_time: float,voice: Dictionary,speech_time: floa
 func directed_stride(dt:float,length:float)->float:
 	# Film blocking can take several strides during a single line. Follow
 	# the actual mark instead of clamping to the final frame of one step.
-	var stride:=ROAD.CYCLE_METRES*scale.x
+	var stride:=(.928 if actor=="sita" else ROAD.CYCLE_METRES)*scale.z
 	var travel:=global_position.distance_to(staging_point)
 	if not staging_point.is_finite() or motion!=pace_clip or travel>.73:
 		staging_phase=fposmod(takeoff-pace_offset,1.)
@@ -414,6 +422,7 @@ func stop() -> void:
 	short_step=false
 	running=false
 	travelling=false
+	walk_cycle=.0
 	velocity=Vector3.ZERO
 	pivot_span=0.
 	yaw_speed=0.
@@ -476,6 +485,15 @@ func advance_roll(dt:float,clock:float)->void:
 		short_step=false
 		feet.reset()
 
+func pace_length(speed: float) -> float:
+	# The staff and the careful balance take have their own marks.
+	if pilgrim or cautious:return ROAD.CYCLE_METRES
+	var metres:=.81+.558*smoothstep(.12,1.84,speed)
+	metres-=.43*(1.-smoothstep(.04,.81,speed))
+	if actor=="sita":metres*=.847
+	elif actor=="lakshmana":metres*=.964
+	return metres
+
 func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictionary={},speech_time:=0.,focus:=Vector3.INF,face_load:=false) -> void:
 	if mobility.airborne:
 		mobility.advance(self,dt,clock)
@@ -531,6 +549,7 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 			feet.reset()
 		return
 	var old:=position
+	var before_move:=global_position
 	velocity=velocity.move_toward(Vector3.ZERO if braking else wish,dt*((24. if along<.1 or absf(difference)>1. else 16.) if steer else (9.6 if braking or along<.1 else 5.0)))
 	if steer:
 		if along<=.08: yaw_speed=lerpf(yaw_speed,0.,1.-exp(-9.*dt))
@@ -549,12 +568,21 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 	var moving:=speed>.062 or (travelling and feet.cut_weight>.05)
 	if travelling and not moving: feet.begin_stop()
 	running=speed>(2.08 if running else 2.34) and actor!="vishvamitra" and not (cautious or chaperone)
+	var walking:=moving and not (running or cautious or face_load)
+	var entering:=walking and walk_cycle<=.0
+	if walking:
+		var length:=pace_length(speed)
+		walk_cycle=length if entering else lerpf(walk_cycle,length,1.-exp(-13.*dt))
+	else:walk_cycle=.0
 	if moving and not travelling:
 		var left: Vector3=feet.midpoint(0)
 		var right: Vector3=feet.midpoint(1)
 		# Enter on the foot already forward. The other leg can swing through
 		# without forcing the planted foot back to the start of a cycle.
 		gait_phase=fposmod(takeoff+(.49267 if (right-left).dot(global_basis.z)>.026 else .0),1.)
+		feet.reset(true)
+		if walking:feet.push_off(0 if gait_phase<.5 else 1,global_position-before_move)
+	elif entering:
 		feet.reset(true)
 	travelling=moving
 	if actor=="ketu" and name==&"Bharata" and not player.has_animation_library("agile"):
@@ -570,7 +598,7 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 		var remain:float=maxf(.0,feet.cut_span*.72-feet.cut_time+dt)
 		var gap:=maxf(.0,along-speed)
 		var distance:=maxf(.0,remain*along-gap*gap/36.)
-		var cycle:float=(3.36 if along>3.85 else (2.20 if along>2.34 else ROAD.CYCLE_METRES))*scale.x
+		var cycle:float=(3.36 if along>3.85 else (2.20 if along>2.34 else pace_length(along)))*scale.x
 		gait_phase=fposmod((1-feet.lead)*.493+.063-distance/cycle,1.)
 		if not blending.pending:
 			blending.moving_change=true
@@ -580,7 +608,8 @@ func walk(wish: Vector3,dt: float,world_bounds: Rect2,clock: float,voice: Dictio
 		player.advance(dt)
 	else:
 		var old_phase:=gait_phase
-		var cycle: float=((3.36 if sprint else 2.20) if running else ROAD.CYCLE_METRES)*scale.x
+		var cycle:float=walk_cycle*scale.z if walking else ROAD.CYCLE_METRES*scale.x
+		if running:cycle=(3.36 if sprint else 2.20)*scale.x
 		var sign_step:=-1. if face_load and (position-old).dot(global_basis.z)<.0 else 1.
 		gait_phase=fposmod(gait_phase+sign_step*travel/cycle,1.)
 		var fraction:=gait_phase if running else fposmod(gait_phase-pace_offset,1.)

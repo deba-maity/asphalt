@@ -3,6 +3,9 @@ extends RefCounted
 const Walker = preload("res://mithila/space/promise/bystander.gd")
 const Extra = preload("res://mithila/space/company/extra.gd")
 const Loom = preload("res://mithila/space/company/zari.gdshader")
+const Dress = preload("res://mithila/space/company/market_dress.gd")
+var wardrobe := Dress.new()
+var builds := {}
 var root: Node3D
 var court := false
 var ceremony := false
@@ -49,6 +52,11 @@ func hide() -> void:
 	leaving.clear()
 
 func dye(extra: Extra, person: Walker) -> void:
+	# The named guests, palace uniform and child in the courtyard keep
+	# their own fittings. A market costume is fitted once per arrival.
+	if person.gallery_role.is_empty() and person.dye.a<1. and not (court and person.trade == 4):
+		builds[person] = wardrobe.fit(extra, person, Dress.CITY_DYES if mithila else palette)
+		return
 	if person.trade == 4: return
 	# Continue the same dye selection as the distant instance. Each actor
 	# has their own materials, even when two guests share the same dress.
@@ -88,11 +96,14 @@ func animate(clock: float) -> void:
 		var extra: Extra = members[person]
 		var seed := person.dye.a
 		var t := seed * 8.1 + clock * (.61 + seed * .34)
-		extra.play(person.pose, t, person.dye.g, person.dye.b, person.welcome)
+		var pose := person.pose
+		if builds.has(person): pose = pose.scaled_local(builds[person])
+		extra.play(pose, t, person.dye.g, person.dye.b, person.welcome)
 		clocks[person] = clock
 	if court: return
 	for person in clocks.keys():
 		if clock - clocks[person] > 4.:
 			members[person].model.queue_free()
 			members.erase(person)
+			builds.erase(person)
 			clocks.erase(person)

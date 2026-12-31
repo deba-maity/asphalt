@@ -99,6 +99,19 @@ static func files(identity: String,scene: String) -> Array[String]:
 	if identity=="sita":items.append(PROCESSION)
 	return items
 
+# The fitted leads carry their own body, expression mesh, albedo and normal
+# maps. Their surface controllers use the contact, skin, weave and hair
+# resources that follow those four entries. The actor driving the skeleton
+# already owns its dialogue and movement libraries.
+static func lead_materials(role:String) -> Array[String]:
+	var id:="dasharatha" if role=="ravana" else role
+	var scene:="road" if role in ["rama","lakshmana"] else "janaka"
+	var result:Array[String]=[]
+	for path:String in model_files(id,scene).slice(4):
+		if path.get_extension() in ["webp","jpg"] or path.ends_with("-hairline.res"):
+			result.append(path)
+	return result
+
 # Older native rehearsal tools supply partial dictionaries. Keep their direct
 # loading fallback while the running game schedules the complete cast list.
 static func library(cache:Dictionary,path:String) -> Resource:

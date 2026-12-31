@@ -7,6 +7,7 @@ import re
 import sys
 
 from delivery import parse
+import speech
 
 
 def verify(source: Path, out: Path, partial=False):
@@ -18,9 +19,10 @@ def verify(source: Path, out: Path, partial=False):
     (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Stream QA"\n')
     assert not (project / "voices").exists()
     names, volumes = set(), {}
+    fragments, expected_clips, sections = {}, {}, []
     procession, hindi = set(), set()
     for tag, info in graph.items():
-        if tag == "engine":
+        if tag == "engine" or info.get("programs") or info.get("sceneSize"):
             continue
         pieces = []
         for chunk in info["chunks"]:
@@ -33,6 +35,14 @@ def verify(source: Path, out: Path, partial=False):
             pieces.append(part)
         body = b"".join(pieces)
         assert len(body) == info["length"]
+        if info.get("voice"):
+            assert re.fullmatch(r'speech-[-a-z0-9]+', tag)
+            sections.append(tag)
+            for key, clip in speech.unpack(body):
+                assert key not in fragments and clip.startswith(b"OggS")
+                fragments[key] = len(clip)
+            (out / ("mithila-"+tag+".voice")).write_bytes(body)
+            continue
         files = parse(body)
         assert not names.intersection(files), tag
         names.update(files)
@@ -40,13 +50,20 @@ def verify(source: Path, out: Path, partial=False):
             for rows in json.loads(files["voices/procession.json"][0]).values():
                 procession.update(line[2] for line in rows)
         for name in files:
-            if not name.endswith(".voice"):
+            if not re.fullmatch(r"voices/[-a-z]+-(en|hi)\.json",name):
                 continue
             volume = Path(name).stem
             assert tag == volume.split("-")[0], (tag, volume)
-            entries = json.loads(files[f"voices/{volume}.json"][0])
-            data_size = len(files[name][0])
-            assert all(0 <= entry["offset"] < entry["offset"] + entry["length"] <= data_size and entry["volume"] + "-" + entry["bank"] == volume for entry in entries.values())
+            entries = json.loads(files[name][0])
+            bank = f"voices/{volume}.voice"
+            for entry in entries.values():
+                assert entry["volume"] + "-" + entry["bank"] == volume
+                assert entry["length"]>0
+                if bank in files:
+                    assert 0 <= entry["offset"] <= len(files[bank][0]) - entry["length"]
+                else:
+                    assert entry["key"] not in expected_clips
+                    expected_clips[entry["key"]] = entry["length"]
             volumes[volume] = len(entries)
             if volume.endswith("-hi"):
                 assert not hindi.intersection(entries)
@@ -54,6 +71,8 @@ def verify(source: Path, out: Path, partial=False):
         if tag in {"title", "road", "kosala", "dandaka", "borrowed"}:
             (out / (tag + ".pck")).write_bytes(body)
         del pieces, files, body
+    assert expected_clips == fragments
+    (out / 'sections.json').write_text(json.dumps(sections), encoding='utf8')
     if not partial:
         assert len(volumes) == 13, volumes
         assert len(procession) >= 37
@@ -64,6 +83,7 @@ def verify(source: Path, out: Path, partial=False):
         assert expected == hindi, sorted(expected ^ hindi)[:10]
     print("PASS", len(names), "unique files across", len(graph)-1, "packs")
     print("Volumes", dict(sorted(volumes.items())))
+    print(len(fragments), "complete streamed clips across", len(sections), "sections")
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ function Write-MithilaRoadSpeech([string]$SourceDir, [string]$TargetDir, [hashta
 
 # Author the native scenes once per source revision. Export, verification
 # and play caches share the same immutable generation through hard links.
-function Install-MithilaCompany([string]$Engine, [string]$Project) {
+function Install-MithilaCompany([string]$Engine, [string]$Project, [switch]$Browser) {
     $work = Join-Path $PSScriptRoot 'cache/campaign-cast'
     [IO.Directory]::CreateDirectory($work) | Out-Null
     $lock = $null
@@ -53,13 +53,31 @@ function Install-MithilaCompany([string]$Engine, [string]$Project) {
             & $python -m pip install --only-binary=:all: 'numpy>=2,<3' | Out-Host
             if ($LASTEXITCODE) { throw 'The character generator requires NumPy 2.' }
         }
-        & $python -B (Join-Path $PSScriptRoot 'mithila/company/prepare.py') --engine $Engine --project $Project | Out-Host
+        if ($Browser) {
+            # Python 3.14 has Zstandard built in. Earlier versions use the
+            # wheel only inside the character build environment.
+            & $python -B -c 'import importlib.util, sys; sys.exit(0 if sys.version_info >= (3,14) or importlib.util.find_spec(''zstandard'') else 1)'
+            if ($LASTEXITCODE) {
+                Assert-BuildPython
+                $envDir = Join-Path $work 'venv'
+                $python = Join-Path $envDir 'Scripts/python.exe'
+                if (!(Test-Path -LiteralPath $python)) {
+                    & python -m venv $envDir
+                    if ($LASTEXITCODE) { throw 'Could not create the character build environment.' }
+                }
+                & $python -m pip install --only-binary=:all: 'numpy>=2,<3' 'zstandard>=0.23,<1' | Out-Host
+                if ($LASTEXITCODE) { throw 'The browser packer requires Zstandard.' }
+            }
+            & $python -B (Join-Path $PSScriptRoot 'mithila/company/browser.py') --engine $Engine | Out-Host
+        } else {
+            & $python -B (Join-Path $PSScriptRoot 'mithila/company/prepare.py') --engine $Engine --project $Project | Out-Host
+        }
         if ($LASTEXITCODE) { throw 'Character preparation did not complete. The next run will resume the build.' }
     } finally { $lock.Dispose() }
 }
 
 # Stage the campaign chapters with their normal game entry points.
-function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path $PSScriptRoot 'cache/mithila-player'), [switch]$SkipImport, [switch]$StreamTextures) {
+function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path $PSScriptRoot 'cache/mithila-player'), [switch]$SkipImport, [switch]$StreamTextures, [switch]$SeparateCast) {
     $source = (Resolve-Path -LiteralPath (Join-Path $script:RepoRoot 'ramayana')).Path
     $project = [IO.Path]::GetFullPath((Join-Path $cache 'project'))
     [IO.Directory]::CreateDirectory($project) | Out-Null
@@ -139,7 +157,7 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             # The V2 face painterly detail uses the same lossless mip chain
             # as the character review. Refresh the two fabric settings that
             # older streamed staging caches kept in their original format.
-            $forWeb = $StreamTextures -and $relative -match '\.webp\.import$' -and $relative -notmatch 'title\.webp|normal\.webp|sita-v2-pigment\.webp'
+            $forWeb = $StreamTextures -and !$SeparateCast -and $relative -match '\.webp\.import$' -and $relative -notmatch 'title\.webp|normal\.webp|sita-v2-pigment\.webp'
             if ($forWeb) {
                 $revision = if ($file.Name -in 'sita-sari.webp.import','chapter-woven-selvage.webp.import') {'web2-'} else {'web1-'}
                 $digest = $revision + $digest
@@ -177,7 +195,18 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
             if (Test-Path -LiteralPath $oldFile -PathType Leaf) { Remove-Item -LiteralPath $oldFile }
             $changed=$true
         }
-        Install-MithilaCompany $Engine $project
+        if ($SeparateCast) {
+            # The streaming page gets a compressed, individually releasable
+            # scene per role. Never add the full native cast to index.pck.
+            foreach ($folder in 'models','group') {
+                $location = Join-Path $project "mithila/space/company/$folder"
+                if ((Test-Path -LiteralPath $location) -and (Get-ChildItem -LiteralPath $location -Filter '*.scn' -File)) {
+                    throw 'This stage contains native characters. Choose a separate browser cache.'
+                }
+            }
+        } else {
+            Install-MithilaCompany $Engine $project
+        }
         $revision = Join-Path $cache 'cast-changed'
         if (Test-Path -LiteralPath $revision) { $changed = $true }
         if ($changed -and !$SkipImport) {

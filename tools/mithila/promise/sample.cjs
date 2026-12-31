@@ -56,7 +56,11 @@ const prior=opt('upgrade-from');
 if(prior&&(!normal||!args.includes('--kosala')||opt('url')||!/^[a-z0-9-]+$/.test(prior))){
  throw Error('Use a local release snapshot with --normal --kosala for save upgrades');
 }
-let served=prior?path.join(root,'tools/cache/kosala',prior):dir;
+const local=opt('local-stage');
+if(local&&(!campaign||prior||opt('url')||!local.split('/').every(s=>/^[-_a-zA-Z0-9]+$/.test(s)))){
+ throw Error('Use a local campaign stage under tools/cache');
+}
+let served=local?path.join(root,'tools/cache',local,'stream'):prior?path.join(root,'tools/cache/kosala',prior):dir;
 const upgrade=prior?()=>{served=dir;}:null;
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;

@@ -3,6 +3,7 @@ extends RefCounted
 # cast changes so the hands, mouth shapes and cutscene equipment remain owned
 # by the acting and combat systems.
 const ROOT:="res://mithila/space/ensemble/parts/"
+const COSTUMES=preload("res://mithila/space/ensemble/costumes.gd")
 const FINISH=preload("res://mithila/space/ensemble/finish.gdshader")
 var royal:=false
 var voice:=""
@@ -52,7 +53,7 @@ func assign(person,key:String)->void:
  speaking=person.speaking_as
  update(person)
 func mount_kin(body:Skeleton3D,key:String)->bool:
- var path=ROOT+key+"-ape.res"
+ var path=COSTUMES.path(ROOT+key+"-ape.res")
  if not ResourceLoader.exists(path):return false
  resource=load(path)
  voice=key
@@ -97,7 +98,7 @@ func fit(person,role:String)->void:
  if portrait:
   portrait.set_shader_parameter("rehearsed",false)
   portrait.set_shader_parameter("fit_deltas",null)
- var target=ROOT+role+"-"+person.actor+".res"
+ var target=COSTUMES.path(ROOT+role+"-"+person.actor+".res")
  if not ResourceLoader.exists(target):return
  resource=load(target)
  if not resource:return

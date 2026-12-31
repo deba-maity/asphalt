@@ -21,9 +21,20 @@ static func hair(source: StandardMaterial3D, strands: Texture2D) -> ShaderMateri
 	finish.set_shader_parameter("strands", strands)
 	return finish
 
-static func face(source: StandardMaterial3D, transfer: Texture2D, detail: Texture2D) -> ShaderMaterial:
+static var road_shader: Shader
+
+static func face(source: StandardMaterial3D, transfer: Texture2D, detail: Texture2D, road := false) -> ShaderMaterial:
 	var finish := ShaderMaterial.new()
-	finish.shader = preload("res://mithila/space/company/promise/portrait.gdshader")
+	var portrait := preload("res://mithila/space/company/promise/portrait.gdshader")
+	# The road fittings never opt into Videha's portrait or the court
+	# studies. Give WebGL these invariants before linking the first draw.
+	# Videha and the assembled court keep the full, adjustable shader.
+	if road and OS.has_feature("web"):
+		if not road_shader:
+			road_shader = Shader.new()
+			road_shader.code = portrait.code.replace("shader_type spatial;", "shader_type spatial;\n#define ROAD_PORTRAIT")
+		portrait = road_shader
+	finish.shader = portrait
 	finish.set_shader_parameter("pigment", source.albedo_texture)
 	finish.set_shader_parameter("relief", source.normal_texture)
 	finish.set_shader_parameter("visibility", transfer)
@@ -53,7 +64,7 @@ static func fit(actor: Node3D, head: MeshInstance3D, cache: Dictionary, scene: S
 	}.get(role,neck)
 	var weave:=ASSETS.FOREST if younger else ASSETS.FOIL
 	var detail: Texture2D=cache[ASSETS.SKIN_DETAIL]
-	head.material_override = face(head.material_override as StandardMaterial3D, cache[paths[4]], detail)
+	head.material_override = face(head.material_override as StandardMaterial3D, cache[paths[4]], detail, true)
 	var portrait:=head.material_override as ShaderMaterial
 	# Iris pigment and the return from the lower lid differ by performer.
 	var umber:Vector3={

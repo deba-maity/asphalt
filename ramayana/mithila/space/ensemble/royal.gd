@@ -2,13 +2,15 @@ extends RefCounted
 # The original speaker retains all cue times, joint transforms and mouth samples.
 # The replacement uses the same 28 channels on both render paths.
 const MASK="res://mithila/space/ensemble/king.res"
+const COSTUMES=preload("res://mithila/space/ensemble/costumes.gd")
 const FILES=preload("res://mithila/space/assets.gd")
 var saved:={}
 func mount(person)->MeshInstance3D:
- if person.actor!="ketu" or not ResourceLoader.exists(MASK):return null
+ var mask_path=COSTUMES.path(MASK)
+ if person.actor!="ketu" or not ResourceLoader.exists(mask_path):return null
  var fit=person.studio_fit
- if not ResourceLoader.exists(fit.ROOT+"ravana-ketu.res"):return null
- var mesh:ArrayMesh=load(MASK)
+ if not ResourceLoader.exists(COSTUMES.path(fit.ROOT+"ravana-ketu.res")):return null
+ var mesh:ArrayMesh=load(mask_path)
  var acting=person.face_acting
  if not mesh or not "web_shapes" in acting:return null
  var names=mesh.get_meta("channels")

@@ -12,6 +12,7 @@ uniform float twilight = 0.0;
 uniform vec3 attention = vec3(.0,-2.,.0);
 uniform float turn_limit = 1.;
 uniform vec3 silks[15];
+uniform vec3 linings[15];
 uniform int trade;
 uniform float recollection = -1.;
 varying vec3 paint;
@@ -279,25 +280,22 @@ void vertex() {
 	vec3 light=mix(sky,vec3(1.207,1.13,1.052),key);
 	vec3 evening=vec3(.604,.637,.723)+vec3(.583,.288,.116)*lamp;
 	light=mix(light,evening,twilight);
-	vec3 dye=silks[int(clamp(floor(dye_slot),0.,14.))];
-	vec3 companion=dye;
-	if(mithila){
-		// Offset within the existing fifteen-dye palette. An ochre skirt
-		// can travel with indigo, madder or a lighter shoulder cloth.
-		int pair=int(mod(floor(dye_slot)+4.+floor(family.y*8.),15.));
-		companion=silks[pair];
-		if(solemn>.5)companion=mix(companion,vec3(.694,.514,.267),.19);
+	int lot=int(clamp(floor(dye_slot),0.,14.));
+	vec3 dye=silks[lot];
+	vec3 companion=linings[lot];
+	if(trade==5){
+		dye=vec3(.79,.337,.117);
+		companion=vec3(.901,.736,.472);
 	}
+	if(profile_id==VAR_WATERBEARER)companion=vec3(.909,.782,.574);
 	vec3 base=COLOR.rgb;
 	cloth_type=floor(COLOR.a*8.+.5);
 	if(cloth_type>4.5) {
-		vec3 accent=mix(mix(vec3(.143,.173,.217),dye.brg,.465),dye,.227);
-		vec3 pigment=cloth_type==6.?accent:dye;
-		if(mithila && cloth_type!=7.){
-			float match=cloth_type==5.?.18:(cloth_type==6.?.12:.39);
-			pigment=mix(companion,pigment,match);
-		}
-		float match_weight=.31+.16*family.y;
+		// On the batched mesh, band 7 is the lower garment. A man's
+		// shoulder cloth carries the primary dye, a woman's skirt does.
+		bool skirt=(trade==0 || trade==3 || trade==6);
+		vec3 pigment=((cloth_type==7.)==skirt)?dye:companion;
+		float match_weight=trade==4?.73:.046;
         vec3 guest_weave=cloth_type==7.?GUEST_TINT[profile_id]:GUEST_WRAP[profile_id];
         pigment=mix(pigment,guest_weave,match_weight);
         base*=pigment;
@@ -314,12 +312,12 @@ void vertex() {
 			// deepens where the silk turns underneath the waistband.
 			float roll=smoothstep(.65,.98,VERTEX.y)*(1.-smoothstep(.98,1.107,VERTEX.y));
 			float bleach=years*(1.-roll)*smoothstep(-.61,.83,n.y);
-			base=mix(base,vec3(.608,.497,.36),.126*bleach);
+			base=mix(base,vec3(.608,.497,.36),.049*bleach);
 			base*=1.-.143*roll-.088*(1.-key);
 		}else if(cloth_type<1.5){
 			float neck=smoothstep(1.31,1.43,VERTEX.y)*(1.-smoothstep(1.474,1.553,VERTEX.y));
 			base*=1.-neck*.196;
-			base*=mix(vec3(.897,.854,.829),vec3(1.067,1.058,1.034),fract(seed*6.134));
+			base*=mix(vec3(.893,.835,.81),vec3(1.16,1.145,1.112),fract(seed*6.134));
 		}else if(cloth_type<2.5){
 			float grey=smoothstep(.61,.97,years)*smoothstep(1.455,1.64,VERTEX.y);
 			base=mix(base,vec3(.416,.394,.375),grey*.696);
@@ -328,7 +326,7 @@ void vertex() {
 				// Dye the wound layers separately from the final piping.
 				bool stripe=(base.g>base.r*.63)==(trade==1);
 				float relief=base.r/(trade==1?.746:.834);
-				vec3 wrap=mix(companion,dye,.27);
+				vec3 wrap=dye;
 				vec3 piping=mix(vec3(.87,.67,.432),vec3(.4,.115,.068),step(.66,family.y));
 				base=relief*(stripe?piping:wrap);
 			}else if(trade==0 || trade==3 || trade==6){

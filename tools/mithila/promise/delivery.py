@@ -13,10 +13,13 @@ import json
 import gzip
 import sys
 import shutil
+import os
 from collections import defaultdict
 from io import BytesIO
-from bundles import PARTS, STYLE_PARTS, TAG, itinerary, specific
+from bundles import PARTS, STYLE_PARTS, TAG, WARDROBE, itinerary, specific, company
 from saver import alternatives, partition_craft, partition_styles
+import graphics
+import speech
 
 HERE = Path(__file__).resolve().parent
 BASE = HERE.parents[2]
@@ -69,6 +72,7 @@ SHARED_SCRIPT = {
 }
 
 def where(path):
+    if path in WARDROBE:return TAG.index(WARDROBE[path])
     if path.startswith(('voices/road-hi.', 'voices/road-field-')):return TAG.index('road')
     name=path.rsplit('/',1)[-1]
     script=re.fullmatch(r'mithila/space/(kosala|dandaka|borrowed)/([a-z0-9_]+)\.gdc',path)
@@ -97,7 +101,7 @@ def where(path):
     raw=re.sub('-[a-f0-9]{32}\\..+$','',name)
     # The road sign and silk frame helper are also preloaded by the
     # optional Web observer, before the first area has mounted.
-    if raw in ['title.webp','Cinzel.ttf','bow-and-bough.svg','mango-bark.webp']:return TAG.index('title')
+    if raw in ['title.webp','Cinzel.ttf','bow-and-bough.svg','mango-bark.webp','videha-palette.jpg']:return TAG.index('title')
     if raw in ROAD or raw.startswith(('road-','vishvamitra-','lakshmana-')):return TAG.index('road')
     # Direct entry to Dandaka skips the Mithila assembly. Both Khara's
     # final arrow and Shiva's bow need this sample in the shared pack.
@@ -107,7 +111,7 @@ def where(path):
     if raw in COURT or raw.startswith(('janaka-','wedding-','thunder-','hall-','promisevow-')):return TAG.index('assembly')
     return TAG.index('festival')
 
-def parse(raw):
+def parse(raw, positions=None):
     f=BytesIO(raw)
     assert f.read(4)==b'GDPC'
     version,major,minor,patch,flags,base,directory=struct.unpack('<IIIIIQQ',f.read(36))
@@ -123,6 +127,8 @@ def parse(raw):
         assert not re.search(r'(secret|\.pem|\.env|deploy[-_]key|private[-_]key|\.ssh)',name,re.I),name
         blob=raw[base+address:base+address+count]
         assert hashlib.md5(blob).digest()==digest,name
+        if positions is not None:
+            positions[name]=(base+address,count)
         records[name]=(blob,digest)
     return records
 
@@ -151,13 +157,15 @@ def build_pack(header, files, mobile):
     return data,common
 
 
-def split(raw):
+def split(raw, voices=None):
     records=parse(raw)
+    if voices is not None:
+        voices.update(speech.separate(records))
     prepared=PREPARED
     if SUFFIX=='-compact':
         partition_craft(records,prepared,raw)
         partition_styles(records,prepared,raw)
-    variants=alternatives(records,prepared) if SUFFIX=='-compact' else {}
+    variants=alternatives(records,prepared) if COMPACT and not CAMPAIGN else {}
     by_group=defaultdict(dict)
     for path,record in records.items():
         by_group[where(path)][path]=record
@@ -216,6 +224,33 @@ def published(config):
             yield from group['saver']['chunks']
 
 
+def stream_cast(config):
+    """Copy each hashed block once, even if shared by several costumes."""
+    folder = BASE/'tools/cache/campaign-cast/streamed'
+    index = json.loads((folder/'index.json').read_text('utf8'))
+    if set(index['inputs']) != set(index['assets']):
+        raise ValueError('Browser cast is still being prepared')
+    written = set()
+    for name in sorted({p for parts in company().values() for p in parts if not p.startswith('wear-')}):
+        actor = config[name] = index['assets'][name]
+        for chunk in actor['chunks']:
+            rel = chunk['file']
+            if rel in written:continue
+            if not re.fullmatch(r'packs/actor-[0-9a-f]{32}\.bin', rel):
+                raise ValueError(f'Unexpected browser asset {rel}')
+            written.add(rel)
+            src, dst = folder / Path(rel).name, OUT / rel
+            if dst.exists() and dst.samefile(src):continue
+            if hashlib.sha256(src.read_bytes()).hexdigest()!=chunk['hash']:
+                raise ValueError(f'Incomplete browser asset {name}')
+            tmp=dst.with_suffix('.pending')
+            try:
+                os.link(src,tmp)
+            except OSError:
+                shutil.copyfile(src,tmp)
+            tmp.replace(dst)
+
+
 def previous_packs():
     # An updated pack may shrink. Remember only chunks described by the
     # preceding local export, so user files in this directory are untouched.
@@ -241,6 +276,18 @@ def retire_packs(previous, current):
             path.unlink()
 
 
+def portable_inflater():
+    # The Windows WebKit port can exit during a burst of concurrent
+    # DecompressionStreams. Keep an offline copy of the small JS fallback
+    # alongside the engine, with the exact licence from the pinned package.
+    folder = BASE / 'tools/qa/node_modules/fflate'
+    if not (folder/'umd/index.js').is_file():
+        raise FileNotFoundError('Install the pinned browser dependencies with npm ci --prefix tools/qa')
+    license_text = (folder/'LICENSE').read_text(encoding='utf8')
+    code = (folder/'umd/index.js').read_text(encoding='utf8')
+    return '\n;/*! fflate\n' + license_text + '\n*/\n' + code + '\n'
+
+
 def release():
     previous = previous_packs()
     OUT.mkdir(exist_ok=True,parents=True)
@@ -248,35 +295,72 @@ def release():
     settings=json.loads(CONFIG.search((ROOT/'index.html').read_text(encoding='utf-8')).group(1))
     assert not settings['args']
     config={'engine':pack('engine',(ROOT/'index.wasm').read_bytes())}
-    for name,pck,small,common in split((ROOT/'index.pck').read_bytes()):
+    voices = {} if CAMPAIGN else None
+    for name,pck,small,common in split((ROOT/'index.pck').read_bytes(),voices):
         config[name]=pack(name,pck,common)
+        if CAMPAIGN and name.startswith('wear-'):
+            # A permanently mounted PCK keeps its backing bytes until exit.
+            # These self-contained resources can use the same transfer/digests
+            # while living only as long as their cast in the browser's MEMFS.
+            positions={}
+            parse(pck,positions)
+            files=[]
+            for path,(offset,length) in positions.items():
+                assert WARDROBE.get(path)==name and path.startswith('mithila/space/ensemble/')
+                leaf=path.split('ensemble/')[1].replace('/','-')
+                assert re.fullmatch(r'[-a-z0-9_]+\.res',leaf)
+                files.append([leaf,offset,length])
+            assert files
+            config[name]['costumes']=files
         if small is not None:
             assert name!='title'
             config[name]['saver']=pack('saver-'+name,small,common,config[name]['chunks'])
+    if CAMPAIGN:
+        for name, data in voices.items():
+            config[name] = dict(pack(name,data), voice=True)
+        voices.clear()
+        stream_cast(config)
+        graphics.register(config, PREPARED, pack)
     settings['fileSizes']['index.pck']=config['title']['length']
     settings['ensureCrossOriginIsolationHeaders']=False
     src=(ROOT/'index.js').read_text(encoding='utf8')
     bridge='return fetch(file).then(function (response) {'
     assert src.count(bridge)==1
     src=src.replace(bridge,'return window.ramayanaLoad(file).then(function (response) {')
+    # Pass ownership of the one decoded buffer to MEMFS. By default the
+    # template copies the whole file twice, which can mean 250+ MB for one
+    # actor. The streamer drops its reference immediately after staging it.
+    copy='FS.writeFile(path,new Uint8Array(buffer))'
+    if CAMPAIGN:
+        assert src.count(copy)==1 and 'if(canOwn)' in src
+        src=src.replace(copy,'FS.writeFile(path,buffer instanceof Uint8Array?buffer:new Uint8Array(buffer),{canOwn:path.startsWith("/tmp/mithila-")})')
+        src=graphics.bridge(src)+portable_inflater()
     (OUT/'index.js').write_text(src,encoding='utf8',newline='\n')
     for name in ['index.audio.worklet.js','index.audio.position.worklet.js','index.apple-touch-icon.png','index.icon.png']:
         shutil.copyfile(ROOT/name,OUT/name)
     shutil.copyfile(ART/'title.webp',OUT/'title.webp')
     html=(HERE/'pages.html').read_text(encoding='utf8')
     html=html.replace('__STREAM__',(HERE/'stream.js').read_text(encoding='utf8'))
+    html=html.replace('__GRAPHICS__',(HERE/'graphics.js').read_text(encoding='utf8'))
     routes=itinerary(with_parts=all(tag in config for tag in PARTS.values()),
-                     with_styles=all(tag in config for tag in STYLE_PARTS.values()))
+                     with_styles=all(tag in config for tag in STYLE_PARTS.values()), with_cast=CAMPAIGN)
     html=html.replace('__ROUTES__',json.dumps(routes,separators=(',',':')))
-    html=html.replace('__ENGINE__',json.dumps(settings,separators=(',',':'))).replace('__GRAPH__',json.dumps(config,separators=(',',':')))
+    html=html.replace('__ENGINE__',json.dumps(settings,separators=(',',':')))
     html=html.replace('__VERSION__',hashlib.sha256(src.encode()).hexdigest()[:16])
-    (OUT/'index.html').write_text(html,encoding='utf8',newline='\n')
-    exact={'index.html','index.js','title.webp','index.audio.worklet.js','index.audio.position.worklet.js','index.apple-touch-icon.png','index.icon.png'}
-    exact.update(p['file'] for p in published(config))
     ledger = (ROOT.parent/'manifest.json' if CAMPAIGN or LOCAL
               else BASE/('tools/cache/promise-public-files'+SUFFIX+'.json'))
     ledger.parent.mkdir(parents=True,exist_ok=True)
-    ledger.write_text(json.dumps(sorted(exact),indent=2))
+    def write_index():
+        page=html.replace('__GRAPH__',json.dumps(config,separators=(',',':')))
+        (OUT/'index.html').write_text(page,encoding='utf8',newline='\n')
+        names={'index.html','index.js','title.webp','index.audio.worklet.js','index.audio.position.worklet.js','index.apple-touch-icon.png','index.icon.png'}
+        names.update(p['file'] for p in published(config))
+        ledger.write_text(json.dumps(sorted(names),indent=2))
+        return names
+    exact = write_index()
+    if CAMPAIGN and '--prepare-graphics' in sys.argv and graphics.refresh(config,PREPARED,OUT,ledger):
+        graphics.register(config,PREPARED,pack)
+        exact=write_index()
     retire_packs(previous,exact)
     print(len(exact),'public files')
     print('Page transfer',sum((OUT/f).stat().st_size for f in exact))

@@ -14,6 +14,9 @@ var hips:int
 var root:int
 var pelvic_base:Vector3
 var hip_shift:=Vector3.ZERO
+var previous_hip:=Vector3.INF
+var walked:=false
+var release:=.0
 var applied:=false
 var archer:=false
 var younger:=false
@@ -65,6 +68,9 @@ func restore()->void:
 	applied=false
 
 func reset()->void:
+	previous_hip=Vector3.INF
+	walked=false
+	release=.0
 	carry=.0
 	pace=.0
 	dash=.0
@@ -150,8 +156,13 @@ func sample(body,dt:float,free:bool,talking:bool)->void:
 	last_speed=speed
 	effort=lerpf(effort,full,1.-exp(-dt*(1.86 if full>effort else .39)))
 	lung=fposmod(lung+dt*(1.41+1.53*effort),TAU)
-	if not trained and carry<.008:return
-	if carry<.003 and effort<.003 and compression<.003 and survey.length_squared()<.00001:return
+	var walking:bool=body.walk_cycle>.0
+	if walked and not walking:release=.128
+	walked=walking
+	if not walking and release<=.0:
+		previous_hip=Vector3.INF
+		if not trained and carry<.008:return
+		if carry<.003 and effort<.003 and compression<.003 and survey.length_squared()<.00001:return
 	for i in ids.size():
 		before[i]=rig.get_bone_pose_rotation(ids[i])
 		written[i]=before[i]
@@ -164,14 +175,15 @@ func sample(body,dt:float,free:bool,talking:bool)->void:
 	# The pelvis crests just before the airborne foot swings through.
 	# Keep the eyes steadier than the belt. Spread the displacement over
 	# a small amount of axial compliance and the changing spinal angle.
-	var high:float=-cos(2.*phase-lerpf(.079,1.542,dash))
+	var high:float=-cos(2.*phase-lerpf(-.155,1.542,dash))
 	var breathe:=sin(timing+lung)+.127*sin(timing+2.*lung)
 	var pulse:=effort*breathe*(1.-carry*.63)
 	var weight:=1.16 if profile=="ketu" else (.87 if younger else 1.)
 	var torso_load:=inclination/weight+.064*compression+.067*effort*(1.-carry)
 	var pitch:=torso_load-.036*pulse+.047*dash*high-.033*pace
 	var twist:float=(.052*pace+.042*run+.069*dash)*swing+.46*glance+.16*wind
-	var sway:float=bank+(.048*pace+.021*run)*stride+.016*dash*swing
+	var sway:float=bank+(.033*pace+.021*run)*stride+.016*dash*swing
+	if not daughter:sway+=.034*pace*swing
 	if daughter:
 		pitch-=.161*run*(1.-dash)+.084*dash
 		twist*=.61
@@ -189,17 +201,38 @@ func sample(body,dt:float,free:bool,talking:bool)->void:
 		pitch*=.29
 		twist*=.42
 		sway*=.26
-	else:
+	var shift:=Vector3.ZERO
+	if trained:
 		# Anticipate first contact. The body sinks through braking before
 		# pushing off again. Do not shift the controller or root collision.
 		var land:=.5+.5*cos(2.*phase-1.41)
-		var shift:=Vector3(
+		shift=Vector3(
 			.011*pace*stride+.009*run*cos(phase-.83)-.197*bank,
 			-(.065*compression+.017*run*land+.008*pace*(.5-.5*high))*weight,
 			.026*brake+.017*dash)
+	if walking or release>.0:
+		var hip_at:=rig.get_bone_global_pose(hips).origin
+		# The original take snaps down to reach a heel and springs back
+		# up twice per step. Carry weight across the whole support interval.
+		if walking:
+			var extent:=clampf((body.walk_cycle-.65)/.72,.0,1.)
+			var rise:=.009+.008*extent
+			var height:=.909-rise*(1.-high)
+			var loading:=smoothstep(.0,.117,body.feet.leaving+dt)
+			shift.y=(height-hip_at.y)*loading-.034*compression
+			shift.x=((.029 if daughter else .039)*sin(phase-.25)-hip_at.x)*loading-.154*bank
+			shift.z+=.009*sin(phase*2.-.6)*loading
+		# Blend the outgoing weight shift even if the next clip is a
+		# stationary pose, or a pivot has restarted the gait phase.
+		if previous_hip.is_finite():
+			var inertia:=maxf(smoothstep(.0,.128,release),body.feet.cut_weight)
+			shift=shift.lerp(previous_hip-hip_at,exp(-dt*19.)*inertia)
+		previous_hip=hip_at+shift
+	if trained or walking or release>.0:
 		var root_axes:=rig.get_bone_global_pose(root).basis if root>=0 else Basis.IDENTITY
 		rig.set_bone_pose_position(hips,pelvic_base+root_axes.inverse()*shift)
 		hip_shift=rig.global_basis*shift
+	release=maxf(.0,release-dt)
 	var lift:float=-high*(.006*pace+.0066*dash)+.0035*pulse
 	var parent:=rig.get_bone_global_pose(parents[0]).basis
 	rig.set_bone_pose_position(ids[0],pos+parent.inverse()*Vector3.UP*lift)
@@ -218,6 +251,7 @@ func sample(body,dt:float,free:bool,talking:bool)->void:
 		# The upper arm leads, the bent elbow catches up, and the wrist
 		# reverses last. Bring the advancing fist towards the sternum.
 		var lag:=sign_x*sin(phase-.25)
+		var walk_drive:=pace*drive
 		var outside:=maxf(.0,sign_x*bank)
 		var up:float=sign_x*(.077*pulse+.078*run*forward+.012*pace+.094*compression)
 		var pull:=lag*run*.098-.128*coasting-.072*brake
@@ -225,10 +259,10 @@ func sample(body,dt:float,free:bool,talking:bool)->void:
 		if daughter:
 			# Shorten the arm swing, keeping one hand close to the front
 			# of the drape while the other carries the turn.
-			turn(shoulder,-.032*forward*run,-.052*sign_x*forward*run,.57*up)
+			turn(shoulder,-.032*forward*run-.042*forward*walk_drive,-.052*sign_x*forward*run,.57*up)
 			turn(shoulder+1,run*(.109*forward-.074-.023*lag),-.068*sign_x*cross_in*run,
 				sign_x*(.106*run+.029*pace+.52*outside))
-			turn(shoulder+2,-run*(.27 if i==0 else .121)-.057*lag*run,
+			turn(shoulder+2,-run*(.27 if i==0 else .121)-.057*lag*run+.042*lag*walk_drive,
 				-sign_x*run*(.207 if i==0 else .082),.0)
 			turn(shoulder+3,.114*lag*run,.081*sign_x*run,-.136*sign_x*run)
 			continue
@@ -239,8 +273,16 @@ func sample(body,dt:float,free:bool,talking:bool)->void:
 			advance*=.69
 			if i==0:elbow-=.189*pace
 		turn(shoulder,-.048*forward*relaxed,-.078*sign_x*forward*relaxed,up)
-		turn(shoulder+1,drive*(.043*pace+.049*run+pull-.087*forward*run),
+		# Open the tight ready pose on a walk. The upper arm comes
+		# forward as the forearm hangs down. Let a grip take priority.
+		var hanging:=.0
+		if archer and pace>.001:
+			var held:float=rig.get_meta(&"contact_l" if i==0 else &"contact_r",.0)
+			hanging=pace*(1.-held)
+		var swing_back:float=(.036*forward-.051*lag-.202)*hanging
+		turn(shoulder+1,drive*(.035*pace+.049*run+pull-.087*forward*run+swing_back),
 			-sign_x*advance*cross_in*drive,-sign_x*(.029*pace+.031*run-.76*outside-.068*compression)*drive)
-		turn(shoulder+2,drive*(-.089*pace-.056*run-.159*lag*run+.053*brake-elbow),
+		var follow:float=(.495+.081*lag-.09*cross_in)*hanging
+		turn(shoulder+2,drive*(-.062*pace-.056*run-.159*lag*run+.053*brake-elbow+follow),
 			-sign_x*.057*dash*cross_in*drive,.0)
 		turn(shoulder+3,.123*lag*relaxed-.094*coasting,.046*forward*relaxed,sign_x*.038*relaxed)

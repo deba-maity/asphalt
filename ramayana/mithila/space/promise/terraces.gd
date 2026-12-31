@@ -40,14 +40,26 @@ func interiors(cache:Dictionary,files)->void:
 
 func mesh_for(root: Node3D,src: MeshInstance3D,count: int,kind:String,botanical:bool) -> MultiMesh:
 	var mesh:ArrayMesh
+	# Duplicating an ArrayMesh in WebGL reads the buffers back from the
+	# graphics driver. Bind a batch's sole material on its instance and
+	# leave the original geometry and its materials untouched.
+	var finish:Material
 	if kind in ["Lamp","LampFar"]:
 		mesh=brass.model(kind)
 	elif architecture and architecture.has_meta(kind):
 		var base:ArrayMesh=architecture.get_meta(kind)
-		mesh=base.duplicate() as ArrayMesh
-		mesh.surface_set_material(0,studied)
+		if base.get_surface_count()==1 and studied:
+			mesh=base
+			finish=studied
+		else:
+			mesh=base.duplicate() as ArrayMesh
+			mesh.surface_set_material(0,studied)
 	elif botanical:
-		mesh=grove.model(kind,src)
+		finish=grove.single_finish(kind,src)
+		mesh=grove.meshes.get_meta(kind) if finish else grove.model(kind,src)
+	elif src.mesh.get_surface_count()==1 and src.get_active_material(0):
+		mesh=src.mesh
+		finish=src.get_active_material(0)
 	else:
 		mesh=src.mesh.duplicate() as ArrayMesh
 		for k in mesh.get_surface_count():mesh.surface_set_material(k,src.get_active_material(k))
@@ -64,6 +76,7 @@ func mesh_for(root: Node3D,src: MeshInstance3D,count: int,kind:String,botanical:
 	batch.visible_instance_count=0
 	var group:=MultiMeshInstance3D.new()
 	group.multimesh=batch
+	if finish:group.material_override=finish
 	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	group.lod_bias=.67
 	if kind.trim_suffix("Far") in ["Fig","Mango","Arch","House","Manor","Basin","Ferry","Rock","Spur","Crag","Scarp","Shoal","Tower","Step","Hedge","Weir"]:

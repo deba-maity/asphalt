@@ -54,9 +54,10 @@ try {
             [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($webPrivate)) | Out-Null
             Copy-Item -LiteralPath $webTemplate -Destination $webPrivate -Force
         }
-        $webRoot = Join-Path $target 'Web'
-        [IO.Directory]::CreateDirectory($webRoot) | Out-Null
-        Invoke-Godot $engine ($parameters+@('Mithila Web',(Join-Path $webRoot 'index.html'))) (Join-Path $cache 'export-web.log')
+        # One monolithic Web pack can no longer fit the campaign. Keep the
+        # desktop build independent and use the streamed Web entry point.
+        & (Join-Path $tools 'mithila/promise/web.ps1') -GodotPath $engine -Campaign
+        Write-Output "Browser campaign at $target/Stream/index.html"
     }
 } finally {
     $env:APPDATA = $oldData

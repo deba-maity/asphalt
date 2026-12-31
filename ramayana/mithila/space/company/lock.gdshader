@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform vec3 russet:source_color=vec3(.0);
 uniform float silver=0.;
+// The ordinate identifies a fitted bystander. Zero leaves all other hair alone.
+uniform vec2 market_style=vec2(.0);
 #include "res://mithila/space/company/withers.gdshaderinc"
 uniform bool mane=false;
 uniform vec3 earth=vec3(.08,.049,.03);
@@ -9,6 +11,20 @@ varying vec3 position;
 varying vec3 world;
 varying vec3 grain_axis;
 void vertex(){
+ if(market_style.y>.0){
+   float sweep=market_style.x;
+   if(market_style.y<1.5){
+     float crown=smoothstep(.095,.187,VERTEX.y);
+     float coil=(1.-smoothstep(-.09,-.038,VERTEX.z))*(1.-smoothstep(.04,.095,VERTEX.y));
+     VERTEX.x+=crown*(.006*sweep+.049*VERTEX.x)+coil*(.012*sweep-.09*VERTEX.x);
+     VERTEX.y+=crown*(.009+.008*sweep-.063*VERTEX.x*sweep);
+     VERTEX.y+=coil*(.014*sweep-.088*VERTEX.y);
+   }else if(market_style.y>2.5){
+     float beard=smoothstep(.044,.088,VERTEX.z)*(1.-smoothstep(-.032,.032,VERTEX.y));
+     VERTEX.y-=beard*(.021+.018*sweep);
+     VERTEX.x*=1.+beard*.15*sweep;
+   }
+ }
  vec3 m=vec3(UV2,1.-abs(UV2.x)-abs(UV2.y));
  if(m.z<0.)m.xy=(1.-abs(m.yx))*sign(m.xy);
  if(mane){
@@ -49,6 +65,16 @@ void fragment(){
   float dark=max(.0,.19-length(earth));
   shape+=russet*(.126+.19*thread+.105*softness)*(1.-dark*3.)*(1.-silver);
   shape+=russet*rim*(.37*thread+.16);
+ }
+ if(market_style.y>.0){
+  // Low, warm reflection along the combed ridges. Fade individual fibres
+  // into the mass of the hair when a lock is smaller than a pixel.
+  float clear=1.-smoothstep(.26,1.04,fwidth(UV.x)*88.);
+  float glint2=dot(flow,normalize(v+vec3(.47,.75,-.23)));
+  float sheen=exp2(-35.*glint2*glint2)*smoothstep(-.44,.94,n.y);
+  shape+=vec3(.141,.123,.12)*sheen*(.57+.74*thread);
+  shape+=(1.-silver)*vec3(.091,.069,.044)*(line-.41)*clear;
+  shape+=vec3(.23,.24,.251)*silver*silver*(.52+.59*softness);
  }
  ALBEDO=shape*mix(vec3(1.),vec3(.978,.818,.699),beard)+vec3(.011,.006,.005);
 }

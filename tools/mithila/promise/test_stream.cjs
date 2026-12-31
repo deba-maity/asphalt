@@ -11,7 +11,7 @@ const base='https://localhost/game/';
 const cacheKey=base+'packs/by-digest/';
 const routes={
   scenes:{road:['road'],ford:['road','ford'],ayodhya:['road','kosala'],atri:['road','dandaka']},
-  opening:['road'],book:{ayodhya:'kosala'},history:{kosala:{flowers:'voices'}},
+  opening:['road'],trail:['road'],book:{ayodhya:'kosala'},history:{kosala:{flowers:'voices'}},
   next:{road:'ford',potters:'ayodhya'}
 };
 const assets={},payloads=new Map(),raw={};
@@ -43,7 +43,7 @@ function simulate({saved=new Map(),blocked=false,full=false,fail=()=>false,delay
     delete:async key=>saved.delete(key.url||key)
   };
   const env={
-    location:{href:base},navigator:{},crypto:webcrypto,console:{warn(){}},
+    location:{href:base},navigator:{},crypto:webcrypto,performance,console:{warn(){}},
     caches:{open:async name=>{
       assert.equal(name,'org.bowandbough.ramayana.chunks.v1');
       if(blocked)throw Error('Private window');
@@ -63,7 +63,15 @@ function simulate({saved=new Map(),blocked=false,full=false,fail=()=>false,delay
   };
   const create=vm.runInNewContext(src+'\ncreateRamayanaStream',env);
   const stream=create(assets,routes,(file,buffer)=>{
-    const name=/^\/tmp\/mithila-([a-z]+)\.pck$/.exec(file)?.[1];
+    if(file.startsWith('/tmp/mithila-costume-')){
+      const name=file.slice('/tmp/mithila-'.length);
+      assert.deepEqual(Buffer.from(buffer),expected[name]);
+      written.push(name);
+      return;
+    }
+    const name=/^\/tmp\/mithila-([\w-]+)\.(?:pck|scn|voice)$/.exec(file)?.[1];
+    const extension=assets[name]?.sceneSize?'scn':assets[name]?.voice?'voice':'pck';
+    assert.equal(file,'/tmp/mithila-'+name+'.'+extension);
     assert.deepEqual(Buffer.from(buffer),expected[name]);
     written.push(name);
   },progress=>reports.push(progress));
@@ -83,7 +91,7 @@ async function demand(stream,id,history=[]){
   const queue=stream.request(id,history);
   if(!queue)return;
   for(const name of queue.split(',')){
-    assert.equal(await stage(stream,name),1);
+    assert.equal(await stage(stream,name),assets[name].costumes?2:1);
     stream.mounted(name,true);
   }
 }
@@ -95,11 +103,12 @@ function checkChoices(){
     chapters:{drumsbelow:'IX'},scenes:{...routes.scenes,drumsbelow:['dandaka'],tataka:['road'],bereft:['kosala'],viradha:['dandaka'],end:['kosala']}};
   const page=html.split('<script>').at(-1).split('</script>')[0]
     .replace('__ENGINE__','{}').replace('__GRAPH__',JSON.stringify(assets))
-    .replace('__ROUTES__',JSON.stringify(graph)).replace('__STREAM__',src);
+    .replace('__ROUTES__',JSON.stringify(graph)).replace('__STREAM__',src)
+    .replace('__GRAPHICS__',fs.readFileSync(path.join(__dirname,'graphics.js'),'utf8'));
   const saved=(leg,safe=false)=>'[journey]\nscene="ford"\nayodhya_v1={\n"area": "ayodhya",\n"leg": '+leg+
     ',\n"choices": {"potters_safe": '+safe+'}\n}\ndandaka_v1={"area":"viradha"}';
   for(const [save,last,places] of [
-    ['','','tataka potters atri borrowed menu'],
+    ['','','figtree potters atri borrowed menu'],
     [saved(20)+'\nrecent="drumsbelow"\nbooks_v1={"9":{"area":"drumsbelow"}}','ford','drumsbelow ford ayodhya viradha borrowed menu'],
     [saved(10),'ayodhya','potters ford viradha borrowed menu'],
     [saved(10,true),'ayodhya','ayodhya ford viradha borrowed menu'],
@@ -125,7 +134,68 @@ function checkChoices(){
     assert.deepEqual(writes,[]);
   }
 }
+async function expressions(){
+  const {restoreScene}=Function(src+'\nreturn {restoreScene}')();
+  // Include rectangular, square and relatively prime block cycles,
+  // non-aligned starting offsets, signed deltas and word overflow.
+  for(const rows of [1,2,3,4,5,8,11,28,30,95,128]){
+    const stride=4*37,base=11,at=base+stride,total=rows*stride;
+    const plain=Buffer.alloc(at+total,0x5a);
+    plain.write('RSRC');
+    for(let i=0;i<stride;i+=4)plain.writeUInt32LE((0xf0123456+i*0x236a23)>>>0,base+i);
+    const packed=Buffer.concat([plain,Buffer.alloc(20)]);
+    [1,at,total,base,stride].forEach((value,i)=>packed.writeUInt32LE(value,plain.length+i*4));
+    for(let n=0;n<total/4;++n){
+      const word=(Math.imul(0x8571da37,n)^0xdb021189)>>>0;
+      const rest=plain.readUInt32LE(base+4*n%stride);
+      plain.writeUInt32LE(word,at+4*n);
+      for(let b=0;b<4;++b)packed[at+n+b*total/4]=((word-rest)>>>8*b)&255;
+    }
+    const padded=new Uint8Array(packed.length+12).subarray(5,5+packed.length);
+    padded.set(packed);
+    assert.deepEqual(Buffer.from(await restoreScene(padded,plain.length)),plain);
+    packed.writeUInt32LE(2,plain.length+16);
+    await assert.rejects(restoreScene(packed,plain.length),/Invalid character data/);
+  }
+}
+
+async function channelBuffers(){
+  const {restoreScene}=Function(src+'\nreturn {restoreScene}')();
+  // Write a small mesh in the same order as Godot. Put each byte of
+  // each attribute in a separate plane, including wrapped deltas.
+  for(const mode of [5,6,7,8]){
+    for(const rows of mode===8?[1,2,7,20,28,95]:[1]){
+      const points=37,groups=mode===5?[4]:mode===6?[1]:[3,2];
+      const stride=4*points*groups.reduce((a,b)=>a+b),base=13,at=base+stride;
+      const plain=Buffer.alloc(at+stride*rows);
+      plain.write('RSRC');
+      for(let i=base;i<plain.length;i+=4)
+        plain.writeUInt32LE((Math.imul(0x9e3779b9,i)^i*i)>>>0,i);
+      const packed=Buffer.concat([plain,Buffer.alloc(20)]);
+      [mode,at,stride*rows,base,stride].forEach((n,i)=>packed.writeUInt32LE(n,plain.length+4*i));
+      let out=at,offset=0;
+      for(const width of groups){
+        for(let c=0;c<width;c++)for(let b=0;b<4;b++)for(let r=0;r<rows;r++)for(let p=0;p<points;p++){
+          const index=offset+4*(p*width+c);
+          const pos=at+r*stride+index;
+          const ref=mode===8?plain.readUInt32LE(base+index):
+            mode===5||p===0?0:plain.readUInt32LE(pos-4*width);
+          packed[out++]=(plain.readUInt32LE(pos)-ref)>>>8*b;
+        }
+        offset+=4*width*points;
+      }
+      assert.equal(out,plain.length);
+      const invalid=Buffer.from(packed);
+      invalid.writeUInt32LE(stride*rows-1,plain.length+8);
+      await assert.rejects(restoreScene(invalid,plain.length),/Invalid character data/);
+      assert.deepEqual(Buffer.from(await restoreScene(packed,plain.length)),plain);
+    }
+  }
+}
+
 (async()=>{
+  await expressions();
+  await channelBuffers();
   checkChoices();
   const earlier=simulate();
   await demand(earlier.stream,'potters');
@@ -146,6 +216,50 @@ function checkChoices(){
   assert.equal(await stage(pipeline.stream,'voices'),1);
   assert.equal(pipeline.stats.peak,2);
   pipeline.stream.mounted('voices',true);
+  // Simulate a slow WebGL start. Download only the required opening
+  // blocks while the renderer is busy and leave them compressed on disk.
+  const overlap=simulate({delay:14});
+  overlap.stream.saver(false);
+  overlap.stream.request('ayodhya',['flowers'],true);
+  assert.equal(await stage(overlap.stream,'road'),1);
+  const expectedChunks=assets.road.chunks.length+assets.kosala.chunks.length+assets.voices.chunks.length;
+  const deadline=Date.now()+3000;
+  while(overlap.saved.size<expectedChunks&&Date.now()<deadline)await wait(8);
+  assert.equal(overlap.saved.size,expectedChunks);
+  assert.deepEqual(overlap.written,['road']);
+  assert.equal(overlap.stream.stage('voices'),0);
+  overlap.stream.mounted('road',true);
+  await demand(overlap.stream,'ayodhya',['flowers']);
+  assert.equal(overlap.log.length,expectedChunks);
+  assert(overlap.stats.peak<=4);
+  assert.equal(overlap.stream.footprint().compressed,0);
+  for(const options of [{},{full:true},{blocked:true}]){
+    const early=simulate({...options,delay:18});
+    early.stream.saver(false);
+    early.stream.request('ayodhya',['flowers'],true);
+    // Foreground catches up while the voice request is still in flight.
+    await demand(early.stream,'ayodhya',['flowers']);
+    assert.deepEqual(early.written,['road','kosala','voices']);
+    if(!options.full)assert.equal(early.log.length,expectedChunks);
+    assert.equal(early.stats.peak,4);
+  }
+  for(const flag of ['saver','no-cache']){
+    const limited=simulate();
+    if(flag==='no-cache'){limited.stream.keep(false);limited.stream.saver(false)}
+    limited.stream.request('ayodhya',['flowers'],true);
+    await stage(limited.stream,'road');
+    await wait(35);
+    assert(!limited.log.some(k=>k.includes('voices-')));
+    limited.stream.cancel();
+  }
+  const abandoned=simulate({delay:20});
+  abandoned.stream.saver(false);
+  abandoned.stream.request('ayodhya',['flowers'],true);
+  await wait(10);
+  abandoned.stream.cancel();
+  await wait(55);
+  assert.equal(abandoned.saved.size,0);
+  assert.equal(abandoned.stream.footprint().compressed,0);
   const boot=simulate();
   const engine=boot.stream.engineFile('index.wasm');
   const title=boot.stream.engineFile('index.pck');
@@ -263,5 +377,79 @@ function checkChoices(){
   const second=simulate({saved:compact.saved,expected});
   await demand(second.stream,'ford');
   assert.equal(second.log.length,0);
-  console.log('PASS · both detail settings, compressed data, full digests, journal history, corrupt cache, quota and private storage, retry, cancellation and prefetch');
+  // A running chapter owns its loose files. Discard no longer needed
+  // voices and actors, retain shared roles and reuse cached bytes on return.
+  function registerLoose(name,data,flags){
+    const hash=createHash('sha256').update(data).digest('hex');
+    const part={file:'packs/'+name+'-0.bin',hash,type:'raw',length:data.length,out:data.length};
+    assets[name]={chunks:[part],transfer:data.length,length:data.length,...flags};
+    payloads.set(base+part.file+'?v='+hash,data);
+    raw[name]=data;
+  }
+  const hero=Buffer.from('RSRCdemonstration');
+  registerLoose('models-Rama',hero,{sceneSize:hero.length});
+  registerLoose('models-OtherCostume',hero,{sceneSize:hero.length});
+  routes.scenes.shared=['models-Rama','models-OtherCostume'];
+  for(const opts of [{},{blocked:true},{full:true}]){
+    const t=simulate(opts);
+    t.stream.keep(!!(opts.blocked||opts.full));
+    assert.equal(t.stream.estimate(routes.scenes.shared,false,new Set()),hero.length);
+    await demand(t.stream,'shared');
+    assert.equal(t.log.length,1);
+    assert.equal(t.stream.footprint().transient,0);
+    t.stream.discard(null);
+    await demand(t.stream,'shared');
+    assert.equal(t.log.length,2);
+    assert.equal(t.saved.size,0);
+  }
+  const cancelled=simulate();
+  cancelled.stream.keep(false);
+  cancelled.stream.request('shared');
+  await stage(cancelled.stream,'models-Rama');
+  assert.equal(cancelled.stream.footprint().transient,hero.length);
+  cancelled.stream.cancel();
+  assert.equal(cancelled.stream.footprint().transient,0);
+  registerLoose('group-Guard',Buffer.from('RSRCother'),{sceneSize:9});
+  registerLoose('speech-iv',Buffer.from('both languages'),{voice:true});
+  registerLoose('speech-voices',Buffer.from('journal companion'),{voice:true});
+  registerLoose('graphics-field',Buffer.from('graphics'),{programs:4});
+  routes.chapters={grove:'IV',path:'IV'};
+  routes.scenes.grove=['road','models-Rama','group-Guard'];
+  routes.scenes.path=['road','models-Rama'];
+  const visit=simulate(),s=visit.stream;
+  const recipes=s.programs(s.graphics('grove')[0]);
+  await demand(s,'grove');
+  assert.deepEqual(Buffer.from(await recipes),raw['graphics-field']);
+  assert.equal(s.footprint().files,raw.road.length+raw['speech-iv'].length);
+  assert.equal(s.footprint().decoded,0);
+  assert.equal(s.discard('path'),'group-Guard');
+  assert.equal(s.request('path'),'');
+  assert.equal(s.discard('ayodhya',['flowers']),'models-Rama,speech-iv');
+  await demand(s,'ayodhya',['flowers']);
+  assert.equal(s.isMounted('speech-iv'),false);
+  assert.equal(s.isMounted('speech-voices'),true);
+  assert.equal(s.discard(null),'speech-voices');
+  const requests=visit.log.length;
+  await demand(s,'grove');
+  assert.equal(visit.log.length,requests);
+  assert.equal(s.isMounted('models-Rama'),true);
+  assert.equal(s.isMounted('group-Guard'),true);
+  s.cancel();
+  assert.equal(s.discard(null).split(',').length,3);
+  assert.equal(s.isMounted('road'),true);
+  const maskFile='costume-king.res',sashFile='costume-parts-ravana-ketu.res';
+  raw[maskFile]=Buffer.from('mask');raw[sashFile]=Buffer.from('sash');
+  registerLoose('wear-ravana',Buffer.concat([Buffer.alloc(112),raw[maskFile],raw[sashFile]]),
+    {costumes:[['king.res',112,4],['parts-ravana-ketu.res',116,4]]});
+  routes.scenes.palace=['road','wear-ravana'];
+  await demand(s,'palace');
+  assert.deepEqual(visit.written.slice(-2),[maskFile,sashFile]);
+  assert.equal(s.discard('palace'),'');
+  assert.equal(s.discard('road'),[maskFile,sashFile].join(','));
+  assert.equal(s.isMounted('wear-ravana'),false);
+  const afterPalace=visit.log.length;
+  await demand(s,'palace');
+  assert.equal(visit.log.length,afterPalace);
+  assert.deepEqual(visit.written.slice(-2),[maskFile,sashFile]);
+  console.log('PASS · compressed data, actor and voice lifetime, shader recipes, full digests, journal history, corrupt cache, quota, private storage, retry, cancellation and prefetch');
 })().catch(e=>{console.error(e);process.exitCode=1});

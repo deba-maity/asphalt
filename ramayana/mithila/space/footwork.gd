@@ -6,6 +6,7 @@ var legs: Array[PackedInt32Array]=[]
 var heel_origin: Array[Vector3]=[Vector3.INF,Vector3.INF]
 var toe_origin: Array[Vector3]=[Vector3.INF,Vector3.INF]
 var stopping_from: Array[Vector3]=[]
+var stop_angle: Array[Quaternion]=[]
 var support:=0
 var stop_time:=0.
 var hip_joint: int=-1
@@ -15,6 +16,12 @@ var jog_support:=.394
 var hip_parent: int=-1
 const SETTLE:=.54
 var ankle_rest:Array[Quaternion]=[]
+var walking_flat:Array[Quaternion]=[]
+var footprint:Array[Vector3]=[Vector3.INF,Vector3.INF]
+var planted_yaw:Array[float]=[.0,.0]
+var airborne:Array[bool]=[false,false]
+var first_step:=-1
+var leaving:=.0
 var cut_pose:Array[Quaternion]=[]
 var cutting:=false
 var cut_time:=0.
@@ -40,7 +47,13 @@ func bind(skeleton: Skeleton3D) -> void:
 
 func stance()->void:
 	for limb in legs:
-		ankle_rest.append(rig.get_bone_global_pose(limb[2]).basis.get_rotation_quaternion())
+		var flat:=rig.get_bone_global_pose(limb[2]).basis
+		ankle_rest.append(flat.get_rotation_quaternion())
+		# The idle stance is turned out, especially the rear foot.
+		# Keep its calibrated sole pitch and aim both feet down the lane.
+		var yaw:=(flat*rig.get_bone_global_rest(limb[2]).basis.inverse()).get_euler().y
+		var angle:=(.136 if walking_flat.is_empty() else -.136)-yaw
+		walking_flat.append(Quaternion(Vector3.UP,angle)*ankle_rest[-1])
 	cut_pose.resize(6)
 
 # An abrupt reversal at speed needs one outside step independent of the
@@ -58,7 +71,7 @@ func turn_step(body,dt:float)->void:
 		if turning_in_place:
 			# Load the foot already on the ground. Move the freer foot
 			# round to receive the weight midway through the pivot.
-			for i in 2:departure[i]=midpoint(i)
+			for i in 2:departure[i]=midpoint(i,true)
 			if absf(departure[0].y-departure[1].y)>.023:
 				lead=0 if departure[0].y>departure[1].y else 1
 			old_heading=body.global_rotation.y
@@ -85,23 +98,25 @@ func pivot_step(body:Node3D,i:int,plant:Vector3)->void:
 	var rise:=smoothstep(.0,.33,t) if lead_foot else .0
 	var release:=smoothstep(.655,1.,t) if lead_foot else smoothstep(.247,.782,t)
 	if release>=1.:return
-	var start:=midpoint(i)
+	var start:=midpoint(i,true)
 	var target:=departure[i].lerp(plant,rise)
 	# A change of input can abandon either mark. Let the heel turn
 	# and keep the legs on their own sides of the new direction.
 	var local:=rig.to_local(target)
 	var side:=1. if i==0 else -1.
-	local.x=side*clampf(side*local.x,.069,.351)
+	local.x=side*clampf(side*local.x,.112,.351)
 	local.z=clampf(local.z,-.348,.363)
 	target=rig.to_global(local).lerp(start,release)
 	target.y+=.094*4.*(rise*(1.-rise)+release*(1.-release))
 	var angle:=lerp_angle(old_heading,land_heading,rise)
-	var yaw:=clampf(angle_difference(body.global_rotation.y,angle),-.618,.618)
+	# The supporting heel can swivel outwards. Limit inward yaw so the
+	# feet never point at one another during a tight reversal.
+	var yaw:=side*clampf(side*angle_difference(body.global_rotation.y,angle),-.215,.573)
 	var parent:=rig.get_bone_global_pose(legs[i][1]).basis.get_rotation_quaternion()
-	var flat:=parent.inverse()*Quaternion(Vector3.UP,yaw)*ankle_rest[i]
+	var flat:=parent.inverse()*Quaternion(Vector3.UP,yaw)*walking_flat[i]
 	var roll:=smoothstep(.0,.29,t)*(1.-release)
 	rig.set_bone_pose_rotation(legs[i][2],cut_pose[3*i+2].slerp(flat,roll))
-	translate_sole(i,target-midpoint(i))
+	translate_sole(i,target-midpoint(i,true),true)
 
 func plant_cut(body:Node3D)->void:
 	if cut_weight<.0001:return
@@ -138,12 +153,23 @@ func plant_cut(body:Node3D)->void:
 
 var bridal_soles:=false
 
-func mark(i: int,heel: bool) -> Vector3:
+func mark(i: int,heel: bool,pad:=false) -> Vector3:
 	var side:=1. if i==0 else -1.
 	var local:=Vector3(.01033*side,.095269,.040624) if heel else Vector3(.011429*side,.067844,-.020277)
 	var frame:=rig.global_transform*rig.get_bone_global_pose(legs[i][2 if heel else 3])
 	var p:=frame*local
-	if bridal_soles:
+	if pad and not bridal_soles:
+		# The centre of the heel pad is clear of the ground at impact.
+		# Use both edges measured on the fitted bare-foot skin.
+		if heel:
+			var back:=frame*Vector3(.0002*side,-.008,.0758)
+			var flat:=frame*Vector3(-.00163*side,.012,.07213)
+			p.y=minf(back.y,flat.y)
+		else:
+			var ball:=frame*Vector3(.02584*side,.05417,-.02321)
+			var tip:=frame*Vector3(.0203*side,.06764,-.02521)
+			p.y=minf(ball.y,tip.y)
+	elif bridal_soles:
 		# Keep the calibrated horizontal contact marks and follow the
 		# lowest part of the moving heel pad and big toe under load.
 		if heel:
@@ -157,9 +183,9 @@ func mark(i: int,heel: bool) -> Vector3:
 			p.y=minf(a.y,minf(b.y,c.y))
 	return p
 
-func midpoint(i: int) -> Vector3:
-	var heel:=mark(i,true)
-	var toe:=mark(i,false)
+func midpoint(i: int,pad:=false) -> Vector3:
+	var heel:=mark(i,true,pad)
+	var toe:=mark(i,false,pad)
 	var p:=(heel+toe)*.5
 	p.y=minf(heel.y,toe.y)
 	return p
@@ -170,11 +196,19 @@ func reset(keep_turn:=false) -> void:
 		cut_span=.0
 		cut_time=.0
 	heel_origin=[Vector3.INF,Vector3.INF]
+	for i in 2:
+		footprint[i]=Vector3.INF
+		airborne[i]=false
+	first_step=-1
+	leaving=.0
 	stopping_from.clear()
 
 func begin_stop() -> void:
 	reset()
-	for i in 2: stopping_from.append(midpoint(i))
+	stop_angle.clear()
+	for i in 2:
+		stopping_from.append(midpoint(i,true))
+		stop_angle.append(rig.get_bone_global_pose(legs[i][2]).basis.get_rotation_quaternion())
 	support=0 if stopping_from[0].y<stopping_from[1].y else 1
 	stop_time=0.
 
@@ -184,7 +218,7 @@ func turn_link(id: int,old: Vector3,wanted: Vector3) -> void:
 	var rotate:=Quaternion(old.normalized(),wanted.normalized())
 	rig.set_bone_pose_rotation(id,(parent.inverse()*rotate*parent*rig.get_bone_pose_rotation(id)).normalized())
 
-func translate_sole(i: int,offset_world: Vector3) -> void:
+func translate_sole(i: int,offset_world: Vector3,walking:=false) -> void:
 	if offset_world.length_squared()<.0000004: return
 	var limb:=legs[i]
 	var hip:=rig.get_bone_global_pose(limb[0]).origin
@@ -200,6 +234,11 @@ func translate_sole(i: int,offset_world: Vector3) -> void:
 	# ankle as the pole can fold a nearly straight leg the wrong way.
 	var forward:=(knee-hip).slide(hip.direction_to(ankle.origin)).slide(direction)
 	if forward.length_squared()<.00001: forward=Vector3(0,0,1).slide(direction)
+	if walking:
+		# A nearly straight keyed leg has an unstable bend axis when
+		# the new stride is shorter. Track the knee over the second toe.
+		var pole:=Vector3(.114 if i==0 else -.114,.0,1.).slide(direction)
+		forward=forward.normalized().lerp(pole,.83)
 	var bend:=hip+direction*along+forward.normalized()*sqrt(maxf(0.,upper*upper-along*along))
 	turn_link(limb[0],knee-hip,bend-hip)
 	knee=rig.get_bone_global_pose(limb[1]).origin
@@ -222,6 +261,73 @@ func hold_heading(i: int,phase: float,end: float,grip: float) -> void:
 	var rotate:=Quaternion(up.normalized(),yaw)
 	rig.set_bone_pose_rotation(ankle,(parent.inverse()*rotate*parent*rig.get_bone_pose_rotation(ankle)).normalized())
 
+func push_off(loaded:int,travel:Vector3)->void:
+	first_step=1-loaded
+	for i in 2:
+		footprint[i]=midpoint(i)-travel
+		planted_yaw[i]=rig.global_rotation.y
+	airborne[first_step]=true
+
+# Keep the planted mark in the world. Transfer pressure from the back
+# of the heel to the ball of the foot before the lifted knee comes through.
+func walk_step(phase:float,cycle:float,grip:float,dt:float)->void:
+	stopping_from.clear()
+	leaving+=dt
+	var heading:=rig.global_rotation.y
+	var end:=.592
+	var pivoting:=turning_in_place and cut_time<cut_span*.58
+	var scale_y:=rig.global_basis.y.length()
+	for i in 2:
+		var p:=fposmod(phase-.49267*i,1.)
+		var sign_x:=1.-2.*i
+		var swing:=clampf((p-end)/(1.-end),.0,1.)
+		var reach:=smoothstep(.0,1.,swing)
+		var lift:=sin(PI*swing)
+		var width:=.095 if bridal_soles else .114
+		var local:=Vector3(sign_x*width,.004,.029+cycle*(.261-p))
+		if pivoting or not footprint[i].is_finite() or (airborne[i] and p<=end):
+			footprint[i]=rig.to_global(local)
+			planted_yaw[i]=heading
+			if first_step==i:first_step=-1
+		airborne[i]=p>end
+		if airborne[i]:local.z+=cycle
+		var goal:=rig.to_global(local)
+		if first_step==i:
+			swing=clampf((p-.706)/.294,.0,1.)
+			lift=sin(PI*swing)
+			reach=smoothstep(.0,1.,swing)
+		# A new direction or a sudden change of pace can make the old
+		# mark unreachable. Turn on the forefoot and release the heel.
+		var planted:=rig.to_local(footprint[i])
+		planted.x=sign_x*clampf(sign_x*planted.x,.058,.274)
+		planted.z=clampf(planted.z,-.416,.424)
+		var target:=rig.to_global(planted).lerp(goal,reach)
+		target+=rig.global_basis.x*sign_x*.013*lift
+		var yaw:=sign_x*clampf(sign_x*angle_difference(heading,planted_yaw[i]),-.214,.48)*(1.-reach)*grip
+		var tip:=smoothstep(.348,.626,p)*(1.-smoothstep(.638,.881,p))
+		var strike:=1.-smoothstep(.0,.134,p)+smoothstep(.822,.981,p)
+		var pitch:=(.545*tip-.184*strike)*clampf(cycle/1.28,.57,1.)
+		var joint:=legs[i][2]
+		var parent:=rig.get_bone_global_pose(legs[i][1]).basis.get_rotation_quaternion()
+		var angle:=Quaternion(Vector3.UP,yaw)*Quaternion(Vector3.RIGHT,pitch)
+		var flat:=parent.inverse()*angle*walking_flat[i]
+		var release:=smoothstep(.0,.132,leaving)
+		rig.set_bone_pose_rotation(joint,rig.get_bone_pose_rotation(joint).slerp(flat,release).normalized())
+		var heel:=mark(i,true,true)
+		var toe:=mark(i,false,true)
+		var roll:=smoothstep(.13,.31,p)*(1.-smoothstep(.64,.92,p))
+		# Project the contact line back to its flat length. A costume may
+		# be taller or deeper than its driver, with different axis scales.
+		var line:=(toe-heel).slide(Vector3.UP)/cos(pitch)
+		target+=line*(roll-.5)
+		target.y=rig.global_position.y+.0015+scale_y*lift*(.033+.025*cycle)
+		var contact:=heel.lerp(toe,roll)
+		contact.y=minf(heel.y,toe.y)
+		# Carry a jogging foot into the first shorter step as the clips
+		# blend. A push from rest already has both marks on the floor.
+		var amount:=release if first_step<0 and not pivoting else 1.
+		translate_sole(i,(target-contact)*amount,true)
+
 func stride(phase: float,running: bool,grip:=.0,hip_shift:=Vector3.ZERO) -> void:
 	stopping_from.clear()
 	if turning_in_place and cut_time<cut_span*.58:
@@ -238,16 +344,23 @@ func stride(phase: float,running: bool,grip:=.0,hip_shift:=Vector3.ZERO) -> void
 			# Lower the hips into a turn without dragging the swinging foot
 			# down early. Let it follow the body at the top of the arc.
 			var recover:=smoothstep(end,end+.137,p)*(1.-smoothstep(.841,1.,p))
-			translate_sole(i,-hip_shift*(1.-recover))
+			var move:=-hip_shift*(1.-recover)
+			if running:
+				# Clip changes used to let the trailing toe catch the floor
+				# as it overtook the planted foot.
+				var flight:=sin(PI*(p-end)/(1.-end))
+				var gap:=rig.global_position.y+.106*flight*flight-midpoint(i,true).y
+				move.y=maxf(move.y,gap)
+			translate_sole(i,move)
 			continue
-		var heel:=mark(i,true)-hip_shift
-		var toe:=mark(i,false)-hip_shift
+		var heel:=mark(i,true,running)-hip_shift
+		var toe:=mark(i,false,running)-hip_shift
 		if not heel_origin[i].is_finite():
 			heel_origin[i]=heel;toe_origin[i]=toe
 		if grip>0.:
 			hold_heading(i,p,end,grip)
-			heel=mark(i,true)-hip_shift
-			toe=mark(i,false)-hip_shift
+			heel=mark(i,true,running)-hip_shift
+			toe=mark(i,false,running)-hip_shift
 		var roll:=smoothstep(.07,end*.58,p)
 		var delta:=heel_origin[i].lerp(toe_origin[i],roll)-heel.lerp(toe,roll)
 		delta.y=rig.global_position.y+.004-minf(heel.y,toe.y)
@@ -258,18 +371,25 @@ func settle(dt: float,hip_shift:=Vector3.ZERO) -> void:
 	if stopping_from.is_empty(): return
 	stop_time=minf(SETTLE,stop_time+dt)
 	for i in 2:
-		var current:=midpoint(i)
+		var lifted:=i!=support
+		var progress:=clampf((stop_time-(0. if lifted else .274))/(.276 if lifted else .266),0.,1.)
+		# Keep the loaded ankle aligned with the footprint until the
+		# other leg takes over, then open it into the wider idle stance.
+		var parent:=rig.get_bone_global_pose(legs[i][1]).basis.get_rotation_quaternion()
+		var ankle:=legs[i][2]
+		var free:=smoothstep(.0,.9,progress)
+		var angle:=(parent.inverse()*stop_angle[i]).slerp(rig.get_bone_pose_rotation(ankle),free)
+		rig.set_bone_pose_rotation(ankle,angle.normalized())
+		var current:=midpoint(i,true)
 		# The baked rest pose provides the anatomical stance independent of the outgoing gait.
 		var local:=Vector3(.151 if i==0 else -.153,.005,.088 if i==0 else -.050)
 		# Once the outgoing blend resolves the live rest stance is the landing
 		# target. This also accounts for differences in body size and footwear.
 		var goal:=rig.to_global(local).lerp(current-hip_shift,smoothstep(.145,.267,stop_time))
-		var lifted:=i!=support
-		var progress:=clampf((stop_time-(0. if lifted else .274))/(.276 if lifted else .266),0.,1.)
 		var from:=stopping_from[i]
 		var desired:=from.lerp(goal,smoothstep(0.,1.,progress))
 		var height:=minf(.058,Vector2(from.x-goal.x,from.z-goal.z).length()*.22)
-		desired.y=lerpf(from.y,goal.y,smoothstep(0.,1.,progress))+height*sin(PI*progress)
+		desired.y=lerpf(from.y,rig.global_position.y+.002,smoothstep(0.,1.,progress))+height*sin(PI*progress)
 		var fade:=1.-smoothstep(.399,SETTLE,stop_time)
 		translate_sole(i,(desired-current)*fade)
 	if stop_time>=SETTLE: stopping_from.clear()
@@ -282,13 +402,13 @@ func restore_height() -> void:
 		rig.set_bone_pose_position(hip_joint,pelvis_base)
 		lowered=false
 
-func keep_contact(person: Node3D,walking: bool) -> void:
+func keep_contact(person: Node3D,walking: bool,pad:=false) -> void:
 	var low:=INF
 	for i in 2:
-		var bottom:=minf(mark(i,true).y,mark(i,false).y)-person.position.y
-		if bottom<.002:
-			translate_sole(i,Vector3.UP*(.003-bottom))
-			bottom=minf(mark(i,true).y,mark(i,false).y)-person.position.y
+		var bottom:=minf(mark(i,true,pad).y,mark(i,false,pad).y)-person.global_position.y
+		if bottom<(.001 if pad else .002):
+			translate_sole(i,Vector3.UP*((.002 if pad else .003)-bottom))
+			bottom=minf(mark(i,true,pad).y,mark(i,false,pad).y)-person.global_position.y
 		low=minf(low,bottom)
 	if walking and low>.006:
 		var distance:=minf(.051,low-.005)

@@ -33,10 +33,20 @@ const vec3 NECK=vec3(.0,1.565,-.015);
 uniform float height=1.;
 uniform vec3 seat=vec3(0.);
 uniform bool danger=false;
+#include "res://mithila/space/company/market_face.gdshaderinc"
 varying vec3 q;
 varying vec3 body_point;
 void vertex(){
 	q=VERTEX;
+	if(resident>=.0 && (surface_kind==1 || surface_kind==2)){
+		VERTEX=resident_shape(q,false);
+		vec3 axis=abs(NORMAL.y)<.9 ? vec3(.0,1.,.0) : vec3(1.,.0,.0);
+		vec3 tangent=normalize(cross(axis,NORMAL));
+		vec3 du=resident_shape(q+.0005*tangent,false)-VERTEX;
+		vec3 dv=resident_shape(q+.0005*cross(NORMAL,tangent),false)-VERTEX;
+		vec3 plane=cross(du,dv);
+		if(dot(plane,plane)>1.e-16)NORMAL=normalize(plane);
+	}
 	body_point=(to_chest*MODEL_MATRIX*vec4(VERTEX,1.)).xyz-seat;
 }
 float sq(float x){return x*x;}
@@ -493,6 +503,23 @@ void fragment(){
 		float lid=smoothstep(.096,.105,q.z)*smoothstep(16.,23.,x)*(1.-smoothstep(46.,55.,x));
 		float m=lid*exp2(-sq(y/3.8))*smoothstep(.128,.363,dot(c,vec3(.40,.49,.11)));
 		c=mix(c,min(c,vec3(.179,.095,.067)),m);
+	}
+	if(resident>=.0){
+		if(surface_kind==1)c=resident_pigment(c,q,false);
+		if(surface_kind==2)c=mix(c,c*vec3(.71,.73,.77),1.-smoothstep(.4,.75,c.r));
+		if(surface_kind==0){
+			// The skin map carries the hands and broad anatomy. Shape the
+			// collar under the shoulder cloth in the moving chest frame.
+			vec2 chest=vec2(abs(body_point.x),body_point.y);
+			float collar=chest.y-.176*chest.x;
+			float front=smoothstep(.006,.097,body_point.z)*(1.-smoothstep(.157,.223,chest.x));
+			float hollow=field(vec2(chest.x,collar),vec2(.087,1.462),vec2(.075,.021));
+			float clavicle=field(vec2(chest.x,collar),vec2(.075,1.483),vec2(.093,.012));
+			float breast=field(chest,vec2(.096,1.379),vec2(.097,.061));
+			float fold=field(chest,vec2(.11,1.284),vec2(.067,.031));
+			c*=1.+front*(.097*clavicle-.169*hollow+.037*breast-.122*fold);
+			c*=1.-.115*age*smoothstep(.58,1.27,chest.y);
+		}
 	}
 	ALBEDO=max(c,vec3(0.));
 }
