@@ -68,12 +68,14 @@ func rider(j:int,p:Vector3,lean:float,yaw:float,roll:float,reach:float,uniform:=
 	place(COATS[mini(2,j)],maxi(0,j-2),shown)
 	var grip:=pose*turn(GRIP,.31+reach+.13*sin(j+time*2.2),.0,-.11)
 	if fitted and (key=="HermitageSlinger" or standard or throwing):
-		grip=sky.missile(j,grip,reach,key=="HermitageSlinger")
-	grips[j]=grip
+		# Perimeter stones launch directly from this socket. During the
+		# watch, carry() already offsets the centre from the fingers.
+		grip=sky.missile(j,grip,reach,key=="HermitageSlinger" and w.phase=="perimeter")
 	if j in THROWERS and w.phase!="perimeter":
 		if w.leg==1 and w.wave!=1 and j==(2 if w.shot.side<0 else 3):
 			fist=grip.origin
 		grip.origin.y=-36.
+	grips[j]=grip
 	hand.set_instance_transform(j,Infantry.HIDDEN if fitted and not throwing else grip)
 	for foot in 2:
 		if fitted:

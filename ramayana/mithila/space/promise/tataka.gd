@@ -109,7 +109,9 @@ func prepare() -> void:
 	guide.progress(.67*director.resources.progress("film")+.33*build_step/10.)
 	if not director.resources.ready():return
 	var cache:Dictionary=director.resources.active
-	if build_step==0:district.prepare(cache)
+	if build_step==0:
+		district.prepare(cache)
+		preload("res://mithila/space/promise/forest_floor.gd").new().build(district,field)
 	elif build_step<=COMPANY.size():
 		var id:String=COMPANY[build_step-1]
 		if not trail_only or id in ["rama","lakshmana"]:

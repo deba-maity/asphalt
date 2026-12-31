@@ -53,6 +53,7 @@ func setup() -> void:
 			enter("weapon")
 
 func room() -> void:
+	var chamber:=preload("res://mithila/space/borrowed/sleeping_hall.gd").new()
 	var g:=G.new()
 	# Suspended temple lamps move with the sleeper's breath. The guard has
 	# a visual warning of the crosswind even with the sound turned down.
@@ -73,23 +74,19 @@ func room() -> void:
 				stage.add_child(lamp)
 			lamp.position=Vector3(15.93*side,7.23,-11.-k*9.15)
 			lamps.append(lamp)
+			chamber.suspend(lamp.position,side)
+	chamber.build(stage,POSTS_WAKING[0])
 	var floor:=Color("462b38")
-	SET.box(g,BED+Vector3(.0,-.077,.0),Vector3(38.76,.151,28.1),SET.SHADE)
+	SET.box(g,BED+Vector3(.0,-.077,.0),Vector3(38.76,.151,28.1),Color("201b2c"))
 	SET.box(g,BED+Vector3(.0,.019,.0),Vector3(7.346,.037,11.677),floor)
 	for side:float in [-1.,1.]:
-		SET.box(g,BED+Vector3(side*3.351,.047,.0),Vector3(.133,.047,11.673),GOLD)
-		for k in 5:
-			var column_at:=BED+Vector3(side*9.938,.0,-10.3+k*4.686)
-			g.rod(column_at,column_at+Vector3.UP*13.,.661,.626,SET.TIMBER,11)
-			g.rod(column_at,column_at+Vector3.UP*1.431,.884,.774,SET.BRASS,11)
-	SET.box(g,BED+Vector3(.0,5.86,-12.331),Vector3(36.5,11.7,.633),floor)
+		SET.box(g,BED+Vector3(side*3.351,.047,.0),Vector3(.133,.047,11.673),Color("712e24"))
+		for trim:float in [-.056,.056]:
+			SET.box(g,BED+Vector3(side*3.351+trim,.072,.0),Vector3(.009,.005,11.673),SET.BRASS)
 	var hall:=g.finish(stage)
 	hall.scale=Vector3(GROWTH,2.,GROWTH)
 	hall.position=BED-BED*hall.scale
 	g=G.new()
-	var vessel:Vector3=POSTS_WAKING[0]
-	g.rod(vessel,vessel+Vector3.UP*1.216,.413,.767,SET.BRASS,17)
-	g.rod(vessel+Vector3.UP*1.216,vessel+Vector3.UP*1.236,.763,.777,Color("e5c891"),17)
 	var conch:Vector3=POSTS_WAKING[1]
 	g.rod(conch,conch+Vector3.UP*.862,.281,.297,SET.TIMBER,9)
 	for j in 6:
@@ -149,6 +146,10 @@ func station(dt:float,axis:Vector2) -> void:
 	elif destination.is_finite():
 		var p:Vector3=windows[0] if not windows.is_empty() else destination
 		if not windows.is_empty() and p.distance_to(sentry.position)<.586:windows.pop_front()
+		# Stop within striking distance, clear of the rim. A breath can
+		# still blow the guard away and the player can still steer freely.
+		elif windows.is_empty() and p==mark:
+			p+=mark.direction_to(sentry.position)*1.17
 		wish=((p-sentry.position)*1.46).limit_length(1.)
 	var breath:=sin(age*1.743)
 	var wind:=Vector3.ZERO

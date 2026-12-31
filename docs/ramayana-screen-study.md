@@ -42,7 +42,7 @@ The local frame names below are relative to `exports/ramayana-evidence/`. They i
 
 ### 1. Sita leads the next step
 
-In `day21-final/wedding-3-scene-980.jpg`, Sita’s eyes are clear beside Rama’s profile. In `day21-final/wedding-4-scene-1050.jpg`, the tips of her outstretched fingers meet the bright flames in projection. **Make the invitation as legible as the look.**
+At the wedding, frame Sita?s eyes beside Rama?s profile. Keep her outstretched fingertips clear of the bright flames. **Make the invitation as legible as the look.**
 
 The revised [wedding direction](../ramayana/mithila/space/promise/vows.gd) moves the camera a little towards Rama and lowers it during the invitation. The lens stays at 34 degrees. Compare the [rehearsal frames](mithila-sita.md#rehearsal-and-checks) with the original shots above. Read [Sita’s performance cues](../ramayana/mithila/space/promise/sita_phrases.gd) alongside the scene. Beat 3 contains an assent and a returning smile. Check how they combine before changing either.
 
@@ -53,7 +53,7 @@ The revised [wedding direction](../ramayana/mithila/space/promise/vows.gd) moves
 
 ### 2. Distinguish the brothers in motion
 
-In `day21-bow-release/held.jpg` the extended arm comes close to the left straw target. Compare it with `day21-touch-range-final/practice.jpg`, where the draw prompt occupies the lower centre. Test the left, middle and right targets on both layouts.
+Test the left, middle and right archery targets on desktop and touch. Keep the extended arm clear of the left straw target and the draw prompt clear of the aiming area.
 
 - **Rama** carries a broad upper back and a quiet head. Preserve the swept curl and the line from neck to shoulder. During the draw, let the shoulder blade travel with the upper arm. Check the hollow under the arm, the band around it and the edge of the sling together. Let the drawing hand finish its path beside the face when the fingers release.
 - **Lakshmana** shares the family profile. Keep his lighter rib cage, level brow and developed forearm. Give him the first glance toward a disturbance and the shorter adjusting step. In a two-shot, his change of stance can direct attention before Rama turns. Check the difference in plain forest cloth with both faces turned away.
@@ -67,11 +67,11 @@ Trace the active costume through [the material setup](../ramayana/mithila/space/
 
 ### 4. Give each role a different way to carry weight
 
-Compare `farewell-1-word-1-180-550.jpg` and `farewell-1-word-2-180-2600.jpg` in `day21-royal-q/`. Dasharatha reaches, then both hands close over his knees. Preserve that contrast through changes to cloth and light. Check the hand against the moving folds and both soles against the floor in [the family performance](../ramayana/mithila/space/kosala/family.gd). Let Kaikeyi hold a steady eyeline as her wrist lowers. The difference between their reactions carries the exchange.
+At the farewell, Dasharatha reaches, then both hands close over his knees. Preserve that contrast through changes to cloth and light. Check the hand against the moving folds and both soles against the floor in [the family performance](../ramayana/mithila/space/kosala/family.gd). Let Kaikeyi hold a steady eyeline as her wrist lowers. The difference between their reactions carries the exchange.
 
 At Chitrakuta, replay [the roof lift](../ramayana/mithila/space/kosala/raising.gd). Watch the feet brace, the hips rise and the palms release only after the panel settles. Let Sita look along the fitted edge before turning to the brothers. In [the forest parable](../ramayana/mithila/space/dandaka/parable.gd), use the moment the receiving hand takes the sword’s weight to move attention to the hermit. Keep the release visible before the cut to the fruit.
 
-For the chariot, compare `day21-team-e/tamasa-0-act-0.jpg` with a moving turn. The gold canopy reads clearly against the trees. Give the next bend a broader, lighter patch of road so it also reads at night. Let a passenger brace when the wheels change direction. Check the rail contact from both sides while holding the same steering input.
+For the chariot, check the gold canopy against the trees during a moving turn. Give the next bend a broader, lighter patch of road so it also reads at night. Let a passenger brace when the wheels change direction. Check the rail contact from both sides while holding the same steering input.
 
 ### 5. Coordinate the playable Tataka prologue
 
@@ -86,7 +86,7 @@ Use the [playable forest route](ramayana-gameplay-handoff.md) to review the [rid
 
 Give the first throw a clear silhouette. On the next approach, dust can hide the upper body if the pool ripples and displaced grit still identify the side. Give the flank call a visible equivalent. Preserve Rama’s hesitation. Let Tataka look toward the broken cover and change her footing when her first tactic fails. Try the encounter muted on touch and keyboard. Ask a new player which side was dangerous and what they saw before choosing a response.
 
-Use the existing Khara fight as a separate comparison. In `day21-final-3/khara-4-act.jpg` the aiming ring surrounds much of the upper body the player needs to read. In [the final charge](../ramayana/mithila/space/dandaka/last.gd), compare the normalized wind-up at 0.432 when the target locks and 0.629 when the evade window opens. Test a preview with a break in the ring around the shoulders. Keep the original timing and collision rules while checking whether the cue reads more clearly.
+In the Khara fight, check how much of the upper body the aiming ring obscures. In [the final charge](../ramayana/mithila/space/dandaka/last.gd), compare the normalized wind-up at 0.432 when the target locks and 0.629 when the evade window opens. Test a preview with a break in the ring around the shoulders. Keep the original timing and collision rules while checking whether the cue reads more clearly.
 
 ## Instructions for the next review
 

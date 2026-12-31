@@ -445,8 +445,17 @@ func watch() -> void:
 				var who:=2 if w.shot.side<0 else 3
 				var pose:Transform3D=ranks.bodies[who]
 				var palm:Vector3=pose*ranks.GRIP
-				check(centre.distance_to(palm)<.166,"Stone contacts throwing hand before release")
+				if ranks.sky.armed(who):
+					# Measure from the animated hand independently of the
+					# projectile. The old rank pivot is only for the fallback.
+					var rig:Skeleton3D=ranks.sky.actors[who].rig
+					var wrist:=rig.find_bone("hand_r")
+					if not check(wrist>=0,"Slinger has an articulated hand"):return
+					var local:Transform3D=ranks.root.global_transform.affine_inverse()*rig.global_transform
+					palm=(local*rig.get_bone_global_pose(wrist)*ranks.sky.sockets[who]).origin
+					check(not ranks.sky.grips[who].visible,"No fitted lance through held stone")
 				check(ranks.grips[who].origin.y<.0,"No lance through held stone")
+				check(centre.distance_to(palm)<.166,"Stone contacts throwing hand before release")
 				carry[w.wave]=centre
 			else:
 				check(carry.has(w.wave) and carry[w.wave].distance_to(w.shot.at(.0))<.001,"Stone leaves the exact last held position")

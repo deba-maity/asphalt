@@ -43,10 +43,10 @@ func clearing() -> Dictionary:
 			var x:float=side*(10.9+2.13*sin(i*1.48)+2.1*absf(cos(i*2.84)))
 			layout.items.append(["Mango" if i%3==0 else "Fig",x,z,i*1.31,1.28+.24*sin(i),0.])
 			layout.items.append(["Rock",side*(10.7+1.7*cos(i)),z,side*1.2,.88+.34*cos(i*1.52),-.12])
-			layout.items.append(["Bed",side*(9.41+.37*sin(i*3.5)),z-.73,1.52*i,1.25,0.])
+			if (i+int(side))%3==0:
+				layout.items.append(["Bed",side*(9.41+.37*sin(i*3.5)),z-.73,1.52*i,.81+.21*cos(i),0.])
 	for i in 11:
 		layout.items.append(["Fig",-21.+i*4.23,21.27+cos(i),i*2.31,1.72+.15*sin(i),0.])
-		layout.items.append(["Rock",-13.+i*2.58,42.23+.53*sin(i),i*.74,1.1+.51*sin(i*1.37),-.07])
 	for box:Rect2 in BOXES:
 		var p:=box.get_center()
 		layout.items.append(["Rock",p.x,p.y,.23,1.32,-.09])
