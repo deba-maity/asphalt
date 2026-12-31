@@ -68,8 +68,14 @@ func stage(journey,lead:String,war:bool) -> void:
 				plant("Bed",place+Vector3(-side,.0,2.),1.33)
 				shade(place,Vector2(8.,7.))
 			else:
-				var home:MeshInstance3D=p.part("clay_home" if i%2==0 else "lime_home",field,place,-side*PI*.5,false)
-				home.scale=Vector3.ONE*size
+				var kind:=posmod(i*3+int(side+1.),5)
+				if kind<3:
+					var house:="PlasterHouse" if kind==2 or (kind==1 and side>0.) else "PottersHouse"
+					var angle:float=-side*PI*.5+.139*sin(i*8.4+side)
+					w.district.scenery.prop(field,house,place,angle,size*1.085)
+				else:
+					var home:MeshInstance3D=p.part("clay_home" if i%2==0 else "lime_home",field,place,-side*PI*.5,false)
+					home.scale=Vector3.ONE*size
 				shade(place,Vector2(11.,10.))
 			if i%4==0 and not war:
 				p.part("kiln",field,place+Vector3(.0,.0,4.),-side*.931,false)

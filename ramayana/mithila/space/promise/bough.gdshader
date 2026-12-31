@@ -6,6 +6,7 @@ uniform float evening=0.;
 uniform bool woods=false;
 uniform bool potted=false;
 uniform bool palace=false;
+uniform bool golden=false;
 varying vec3 gain;
 varying vec3 air;
 varying float fade;
@@ -102,6 +103,10 @@ void vertex(){
 void fragment(){
 	vec4 sample_col=texture(branches,UV);
 	if(tag>20.)sample_col=vec4(.31,.226,.143,1.);
+	if(golden){
+		float value=dot(sample_col.rgb,vec3(.29,.623,.087));
+		sample_col.rgb=mix(vec3(.625,.183,.027),vec3(1.341,.87,.231),smoothstep(.146,.548,value));
+	}
 	ALBEDO=sample_col.rgb*gain+air;
 	// Broad sprays can straddle the chase camera with all four corners
 	// metres away. Measure the fragment in view space after wind motion.

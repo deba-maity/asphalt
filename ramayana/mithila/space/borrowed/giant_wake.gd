@@ -75,15 +75,17 @@ func room() -> void:
 			lamp.position=Vector3(15.93*side,7.23,-11.-k*9.15)
 			lamps.append(lamp)
 			chamber.suspend(lamp.position,side)
-	chamber.build(stage,POSTS_WAKING[0])
-	var floor:=Color("462b38")
-	SET.box(g,BED+Vector3(.0,-.077,.0),Vector3(38.76,.151,28.1),Color("201b2c"))
+	chamber.build(stage,POSTS_WAKING[0],w.district.scenery)
+	var floor:=Color("702338")
+	floor.a=182./255. # woven bedspread, slot 11
+	SET.box(g,BED+Vector3(.0,-.12,.0),Vector3(38.76,.151,28.1),Color("201b2c"))
 	SET.box(g,BED+Vector3(.0,.019,.0),Vector3(7.346,.037,11.677),floor)
 	for side:float in [-1.,1.]:
 		SET.box(g,BED+Vector3(side*3.351,.047,.0),Vector3(.133,.047,11.673),Color("712e24"))
 		for trim:float in [-.056,.056]:
 			SET.box(g,BED+Vector3(side*3.351+trim,.072,.0),Vector3(.009,.005,11.673),SET.BRASS)
 	var hall:=g.finish(stage)
+	hall.material_override=chamber.ink
 	hall.scale=Vector3(GROWTH,2.,GROWTH)
 	hall.position=BED-BED*hall.scale
 	g=G.new()

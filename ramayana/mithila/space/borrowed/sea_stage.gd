@@ -8,6 +8,7 @@ const HIGH:=Vector3(.0,184.,.0)
 var root:Node3D
 var water:=ShaderMaterial.new()
 var sky:=ShaderMaterial.new()
+var vapour:=ShaderMaterial.new()
 var peak:Node3D
 var spray:Array[Node3D]=[]
 var ring:Node3D
@@ -44,6 +45,16 @@ func build(parent:Node3D,dusk:=.0,with_shoals:=true) -> Node3D:
 	if with_shoals:preload("res://mithila/space/promise/skyline.gd").install(root,"shoals",0,dusk)
 	return root
 
+func cloud(scenery,parent:Node3D,at:Vector3,axes:Vector3,yaw:=.0) -> MeshInstance3D:
+	if not vapour.shader:
+		vapour.shader=preload("res://mithila/space/scenery/vapour.gdshader")
+		vapour.set_shader_parameter("turbulence",water.get_shader_parameter("foam_map"))
+		vapour.set_shader_parameter("evening",water.get_shader_parameter("evening"))
+	var bank:MeshInstance3D=scenery.prop(parent,"CloudBank",at,yaw)
+	bank.material_override=vapour
+	bank.scale=axes
+	return bank
+
 func move(t:float,run:float,bird:Vector3,shade:=.88) -> void:
 	water.set_shader_parameter("distance_run",run)
 	water.set_shader_parameter("clock",t)
@@ -65,19 +76,10 @@ func island(g,at:Vector3,radius:float,height:float,gold:=false) -> void:
 	g.rod(at-Vector3.UP,top,radius*.96,radius*.277,hue,13)
 	g.rod(top-Vector3.UP*.56,top,radius*.356,radius*.334,sun,13)
 
-func raise_mainaka() -> void:
-	var stone:=G.new()
-	island(stone,Vector3.ZERO,7.9,7.6,true)
-	island(stone,Vector3(-5.76,.0,1.85),4.73,4.96,true)
-	island(stone,Vector3(6.06,.0,.63),4.62,5.61,true)
-	for k in 9:
-		# Leave the approach and the open ledge clear for Hanuman.
-		if k in [6,7,8]:continue
-		var a:=TAU*k/9.
-		var p:=Vector3(2.25*cos(a),7.44,2.25*sin(a))
-		stone.rod(p,p+Vector3.UP*.89,.076,.058,Color("623728"),6)
-		stone.oval(p+Vector3.UP,Vector3(.613,.55,.672),Color("477044"),6)
-	peak=KEEP.CRAFT.finish(stone,root,KEEP.CRAFT.Place.CRAG)
+func raise_mainaka(scenery) -> void:
+	scenery.material.set_shader_parameter("sunset",water.get_shader_parameter("evening"))
+	peak=scenery.prop(root,"GoldenSummit",Vector3.ZERO)
+	scenery.prop(peak,"SummitLeaves",Vector3.ZERO)
 
 func currents() -> void:
 	for k in 4:
@@ -89,11 +91,9 @@ func currents() -> void:
 			g.rod(p-d*.163,p+d*.124,.047,.009,Color("ffdc85") if j%4==0 else Color("d8f4ff"),5)
 		spray.append(g.finish(root))
 
-func ridges() -> void:
+func ridges(scenery) -> void:
+	scenery.material.set_shader_parameter("sunset",water.get_shader_parameter("evening"))
 	var distant:=G.new()
-	for k in 8:
-		var x:float=-35.+k*10.
-		island(distant,Vector3(x,.0,47.),7.1,3.568+2.4*sin(2.01*k))
 	for k in 12:
 		var x:float=-33.+k*6.
 		var height:=8.35+1.88*cos(k*2.4)+2.48*sin(k*.831)
@@ -107,3 +107,6 @@ func ridges() -> void:
 		if k%2==0:
 			KEEP.watchtower(distant,base+Vector3(3.18,.0,7.631),height*1.28+3.47,k+13)
 	peak=KEEP.CRAFT.finish(distant,root,KEEP.CRAFT.Place.GATE)
+	scenery.prop(peak,"RampartReef",Vector3.ZERO)
+	for side:float in [-1.,1.]:
+		scenery.prop(peak,"SeaStacks",Vector3(25.7*side,.0,31.7),side*.715,1.17)

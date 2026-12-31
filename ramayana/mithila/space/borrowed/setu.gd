@@ -213,19 +213,9 @@ func shore() -> void:
 		var near:bool=days==1 and not front or days==5 and front
 		var gold:=Color("daa454")
 		if near:
-			for j in 7:
-				var point:=p+Vector3((j-3)*5.74,-2.176,s*(7.+2.*cos(4.18*j)))
-				ocean.island(earth,point,6.17,2.269+.31*sin(j*1.773))
-				if abs(j-3)>=2:
-					var stem:=point+Vector3.UP*1.722
-					var crown:=stem+Vector3(.613,3.224+sin(j*1.415),.489)
-					earth.rod(stem,crown,.184,.122,WOOD,8)
-					for i in 9:
-						var a:=i*TAU/9.
-						var tip:=crown+Vector3(1.943*cos(a),-.084,1.943*sin(a))
-						var side:=Vector3(-sin(a),.0,cos(a))*.468
-						var mid:=crown.lerp(tip,.5)+Vector3.UP*.499
-						earth.section(crown,mid-side,tip,mid+side,LEAVES,LEAVES.lightened(.135))
+			var nature=w.district.scenery
+			nature.material.set_shader_parameter("sunset",ocean.water.get_shader_parameter("evening"))
+			nature.prop(root,"Shore",Vector3(p.x,0.,p.z),PI if front else .0)
 		else:
 			for j in 12:
 				var middle:=p+Vector3(.0,-.712,s*(j+1)*SPAN)
@@ -235,7 +225,7 @@ func shore() -> void:
 				earth.rod(peg+Vector3.UP*1.061,peg+Vector3.UP*1.271,.085,.085,gold,8)
 	CRAFT.finish(earth,root,CRAFT.Place.CRAG)
 	if days>=4:
-		ocean.ridges()
+		ocean.ridges(w.district.scenery)
 		ocean.peak.rotation.y=PI
 		ocean.peak.position.z=8.84 if days==5 else -13.07
 	stake(at(end)+Vector3(-.858,.0,-1.038),RED,1.071)

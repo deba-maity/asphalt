@@ -87,6 +87,8 @@ func workshops() -> void:
 	for entry in w.layout.craft:
 		var label:String=entry[0]
 		var centre:=Vector3(entry[1],entry[5],entry[2])
+		if label in ["clay_home","lime_home"] and posmod(roundi(centre.x+centre.z*1.71),3)!=0:
+			label="PottersHouse" if label=="clay_home" else "PlasterHouse"
 		var group:=label+str(floori(centre.x/24.))+"_"+str(floori(centre.z/36.))
 		if not clusters.has(group):clusters[group]=[label,[]]
 		var basis:=Basis(Vector3.UP,entry[3]).scaled(Vector3.ONE*float(entry[4]))
@@ -106,13 +108,14 @@ func workshops() -> void:
 	for group:String in clusters:
 		var row:Array=clusters[group]
 		var shapes:=MultiMesh.new()
-		shapes.mesh=p.PARTS.get_meta(row[0])
+		var scenery:bool=w.district.scenery.meshes.has(row[0])
+		shapes.mesh=w.district.scenery.meshes[row[0]] if scenery else p.PARTS.get_meta(row[0])
 		shapes.transform_format=MultiMesh.TRANSFORM_3D
 		shapes.instance_count=row[1].size()
 		for j in row[1].size():shapes.set_instance_transform(j,row[1][j])
 		var copies:=MultiMeshInstance3D.new()
 		copies.multimesh=shapes
-		copies.material_override=p.material
+		copies.material_override=w.district.scenery.material if scenery else p.material
 		copies.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if row[0]=="furrows":copies.visibility_range_end=56.
 		p.root.add_child(copies)

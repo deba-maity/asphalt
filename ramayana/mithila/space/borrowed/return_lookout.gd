@@ -5,7 +5,6 @@ extends "res://mithila/space/borrowed/sequence.gd"
 const SEA=preload("res://mithila/space/borrowed/sea_stage.gd")
 const VANARA=preload("res://mithila/space/borrowed/vanara.gd")
 const BIRD=preload("res://mithila/space/borrowed/vulture.gd")
-const G=preload("res://mithila/space/dandaka/carving.gd")
 const SEA_EYE:=Vector3(.0,6.372,1.13)
 const SKY_EYE:=Vector3(-6.839,11.342,2.718)
 var sea:=SEA.new()
@@ -43,24 +42,21 @@ func setup() -> void:
 		visitor.build(sea.root)
 		visitor.root.scale=Vector3.ONE*.421
 		birds.append(visitor)
-	var cliffs:=G.new()
+	var cliffs=w.district.scenery
 	for p:Vector3 in [SEA_EYE,SKY_EYE]:
 		var lip:=p-Vector3.UP*1.302
-		sea.island(cliffs,Vector3(lip.x,.0,lip.z),3.66,lip.y-.07)
-		cliffs.rod(lip-Vector3.UP*.579,lip,1.641,1.984,Color("90705a"),9)
+		var lookout_rock:Node3D=cliffs.prop(sea.root,"LookoutRock",Vector3(lip.x,.0,lip.z))
+		lookout_rock.scale=Vector3(.812,lip.y/5.,.812)
 	for i in 7:
-		var a:=Vector3(-18.+i*7.55,1.,35.+3.241*cos(i*1.3))
+		var a:=Vector3(-18.+i*7.55,.0,35.+3.241*cos(i*1.3))
 		if absf(a.x)<5.:continue
-		sea.island(cliffs,a,3.34,3.744+.474*sin(i*2.37))
-	cliffs.finish(sea.root)
+		var rock:Node3D=cliffs.prop(sea.root,"LookoutRock",a,i*.943)
+		rock.scale=Vector3(.642,.948+.095*sin(i*2.37),.668)
 	lookout.position=SEA_EYE-Vector3.UP*1.302
 	second.position=SKY_EYE-Vector3.UP*1.302
 	for j in 6:
-		var g:=G.new()
-		for i in 4:
-			var p:=Vector3(-1.13+i,.271*sin(2.31*i),.631*cos(i*1.37))
-			g.oval(p,Vector3(2.362,.624,1.243),Color("d9cebc"),7,.177*j)
-		passes.append(g.finish(sea.root))
+		var axes:=Vector3(4.86+.812*cos(j),1.31+.377*sin(2.3*j),2.134)
+		passes.append(sea.cloud(cliffs,sea.root,Vector3.ZERO,axes,.44*sin(j*1.748)))
 	actor=first.capitalize()
 	words="He took the higher wind on his way out. Watch above the cloud." if high else "He flew low across the waves. Look under the cloud."
 	if route>0.:words+=" Start above the beach."

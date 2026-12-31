@@ -42,7 +42,7 @@ func setup(session) -> void:
 	key=h.key
 	if key=="departure":
 		base=HARBOR+Vector3(.0,ART.DECK_HEIGHT,-8.)
-		ship=ART.ship(h.stage,base)
+		ship=ART.ship(w.district.scenery,h.stage,base)
 		h.mover="rama"
 		position=HARBOR+Vector3(.0,.0,4.163)
 		h.actor("rama",position,PI)
@@ -52,15 +52,17 @@ func setup(session) -> void:
 		h.actor("sita",TRIP[2]+Vector3.LEFT*1.672,.0)
 		h.actor("lakshmana",TRIP[2]+Vector3.RIGHT*1.571,.0)
 		h.actor("hanuman",HARBOR+Vector3(2.414,.0,3.181),-2.82)
-		var road:=G.new()
+		var road:=[]
 		for j in 16:
 			var a:=((j%8)*.448+.563)*(1. if j<8 else -1.)
 			ART.tree(road,HARBOR+Vector3(sin(a)*9.,.0,cos(a)*9.),4.268+sin(1.61*j),j)
-		road.finish(h.stage)
+		ART.orchard(w.district,h.stage,road)
 		h.say("departure","invite")
 		return
-	var root:Node3D=sky.build(h.stage,.184 if key in ["span","riverflight"] else .28)
+	var root:Node3D=sky.build(h.stage,.184 if key in ["span","riverflight"] else .28,false)
 	var scenery:=G.new()
+	var models=w.district.scenery
+	models.material.set_shader_parameter("sunset",sky.water.get_shader_parameter("evening"))
 	if key in ["riverflight","tracks"]:
 		h.mover="hanuman"
 		position=Vector3(.0,8.1,24.)
@@ -73,33 +75,47 @@ func setup(session) -> void:
 				var boat:MeshInstance3D=w.props.part("riverboat",root,p+Vector3.DOWN*.151,j*1.121,false)
 				boat.scale=Vector3.ONE*.534
 				guides.append(boat)
+			var banks:=[]
 			for j in 22:
 				var p:=Vector3((-24.+sin(j)*5.)*(1. if j<11 else -1.),.0,(j%11)*5.3-24.)
-				sky.island(scenery,p,5.218,3.221)
-				ART.tree(scenery,p+Vector3.UP*2.917,2.381,j)
-			sky.island(scenery,Vector3(-6.,.0,-33.),10.,3.49)
+				ART.island(models,root,p,4.661,3.221+.391*cos(1.33*j))
+				ART.tree(banks,p+Vector3.UP*(3.221+.391*cos(1.33*j)),2.381,j)
+			ART.orchard(w.district,root,banks)
+			ART.island(models,root,Vector3(-6.,.0,-33.),10.,3.49)
 			h.enter("river")
 		else:
 			sight=SMOKE.duplicate()
-			ART.land(scenery,"tracks")
+			ART.land(scenery,"tracks",w.district,root)
+			var ash:ShaderMaterial
 			for j in sight.size():
 				var at:Vector3=sight[j]*Vector3(1,0,1)
-				ART.house(scenery,at+Vector3(.0,1.092,.0),1.487 if j==3 else .81)
-				for k in 6:
-					var cloud:=G.new()
-					cloud.oval(Vector3.ZERO,Vector3(.752,.726,1.),Color("e6e2d1") if j==3 else Color("ad9882"),5)
-					stream.append(cloud.finish(root,at))
+				var radius:=4.624 if j==0 or j==3 else 6.142
+				ART.island(models,root,at,radius,1.057)
+				var trees:=[]
+				for n in 10:
+					var a:=n*2.4+.516*j
+					var reach:=radius*(.741+.091*cos(n*1.721))
+					ART.tree(trees,at+Vector3(reach*sin(a),1.057,reach*cos(a)),2.176+.657*cos(n*2.781),n)
+				ART.orchard(w.district,root,trees)
+				ART.house(models,root,at+Vector3(.0,1.057,.0),1.487 if j==3 else .81)
+				for k in 9:
+					var smoke:=sky.cloud(models,root,at,Vector3.ONE,k*.651)
+					if j!=3:
+						if not ash:
+							ash=smoke.material_override.duplicate() as ShaderMaterial
+							ash.set_shader_parameter("evening",.734)
+						smoke.material_override=ash
+					stream.append(smoke)
 			h.enter("search")
-		scenery.finish(root)
 		goal=sight[0]
 		return
 	base=Vector3(.0,9.166,15.42)
 	position=base
 	h.mover="sita"
-	ship=ART.ship(root,base)
-	if key=="span":ART.coast(scenery,sky)
-	else:ART.land(scenery,key)
-	scenery.finish(root)
+	ship=ART.ship(w.district.scenery,root,base)
+	if key=="span":ART.coast(sky,w.district)
+	else:ART.land(scenery,key,w.district,root)
+	if key=="kishkindha":scenery.finish(root)
 	for j in 3:h.actor(["rama","sita","lakshmana"][j],HIGH+base+AIR[j],PI)
 	h.actor("hanuman",HIGH+base+Vector3(-2.,.0,-.114),PI)
 	h.actor("sugriva",HIGH+base+Vector3(-2.88,.0,1.24),PI)
@@ -314,10 +330,10 @@ func render(dt:float) -> void:
 	sky.move(h.age,run,position)
 	if key in ["tracks","riverflight"]:
 		for j in stream.size():
-			var a:=fposmod(h.age*.334+(j%6)/6.,1.)
-			var at:Vector3=sight[floori(j/6.)]
-			stream[j].position=Vector3(at.x+a*a*2.417,2.369+a*(10.12 if j>=18 else 3.68),at.z)
-			stream[j].scale=Vector3.ONE*(.193+.64*sin(PI*a))
+			var a:=fposmod(h.age*.334+(j%9)/9.,1.)
+			var at:Vector3=sight[floori(j/9.)]
+			stream[j].position=Vector3(at.x+a*a*2.417,2.369+a*(10.12 if j>=27 else 3.68),at.z)
+			stream[j].scale=Vector3(.873,1.327,.93)*(.39+.68*sin(PI*a))
 		for j in guides.size():
 			guides[j].position.y=-.142+.081*sin(2.7*h.age+1.376*j)
 			guides[j].rotation.z=.091*sin(h.age+j)
@@ -332,7 +348,9 @@ func render(dt:float) -> void:
 	h.cast.sugriva.global_position=HIGH+position+Vector3(-2.88,.0,1.24)
 	h.cast.hanuman.global_position=HIGH+position+Vector3(-2.,.0,-.114)
 	if h.state=="observe":
-		h.frame(dt,HIGH+Vector3(.0,24.,29.),HIGH+Vector3(.0,1.,-9.728),57.)
+		# Lift the eye above the stepped roof so the bridge and the
+		# middle island are visible behind their interaction markers.
+		h.frame(dt,HIGH+Vector3(.0,33.,29.),HIGH+Vector3(.0,1.,-7.326),57.)
 	elif h.state=="descend":
 		h.frame(dt,HIGH+Vector3(.0,27.381,27.4),HIGH+Vector3(.0,4.631,3.717),54.)
 	elif h.state=="join":

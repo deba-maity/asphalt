@@ -98,7 +98,7 @@ func begin(journey,which:String,second:bool) -> void:
 	target=track[0]
 	build_path()
 	if key in ["descent","landing"]:
-		stage.sky.ridges()
+		stage.sky.ridges(w.district.scenery)
 		stage.sky.peak.rotation.y=PI
 	if key in ["voices","cloud","landing"]:create_beacons()
 	enter("begin")
@@ -156,11 +156,8 @@ func build_path() -> void:
 				pass_wall.rod(p,p+direction*1.43,.043,.008,RANGE.ICE if not mist else RANGE.GOLD,4)
 		peaks.append(stage.finish(pass_wall,stage.root))
 		if mist:
-			var cloud:=G.new()
-			for j in 7:
-				var p:=Vector3(sin(1.74*j)*2.24,j*.861-2.822,cos(2.731*j)*3.22)
-				cloud.oval(p,Vector3(3.67,2.31,2.39),Color("607084") if j%2 else Color("8290a2"),7)
-			banks.append(stage.finish(cloud,stage.root))
+			var axes:=Vector3(5.83,3.57+.63*sin(index_strip*1.42),5.87)
+			banks.append(stage.sky.cloud(w.district.scenery,stage.root,Vector3.ZERO,axes,index_strip*1.917))
 
 func create_beacons() -> void:
 	for side in 2:

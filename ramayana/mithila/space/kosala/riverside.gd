@@ -62,6 +62,7 @@ func enter(scene:String,point:Vector3) -> Vector3:
 	if is_instance_valid(w.view.hills):w.view.hills.material_override.set_shader_parameter("dusk",1.)
 	w.district.water.set_shader_parameter("dusk",1.)
 	w.district.terraces.paint.set_shader_parameter("sunset",.799)
+	w.district.scenery.material.set_shader_parameter("sunset",.799)
 	w.director.audio.effect("promise-fire",-19.,.97)
 	return CAMP+Vector3(.0,.0,.593)
 
@@ -76,6 +77,7 @@ func leave(scene:String) -> void:
 	if is_instance_valid(w.view.hills):w.view.hills.material_override.set_shader_parameter("dusk",.0)
 	w.district.water.set_shader_parameter("dusk",.0)
 	w.district.terraces.paint.set_shader_parameter("sunset",.0)
+	w.district.scenery.material.set_shader_parameter("sunset",.0)
 	camp.hide()
 	for id in ["sita","rama"]:w.view.actors[id].face_acting.shape("Blink",.0)
 

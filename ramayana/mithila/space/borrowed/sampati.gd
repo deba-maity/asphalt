@@ -78,22 +78,13 @@ func setup() -> void:
 
 func view_setup() -> void:
 	sea.build(stage,.231)
-	sea.ridges()
-	var island:=G.new()
-	sea.island(island,Vector3(-14.,-.53,30.),2.61,2.578)
-	for i in 11:
-		var x:=-16.391+.543*i
-		island.oval(Vector3(x,4.064+.197*cos(i),28.+.351*sin(i)),Vector3(1.28,.386,.81),Color("ede5d9"),9)
-	for i in 3:
-		var peak:Vector3=PEAKS[1]+Vector3((i-1)*1.524,0.46 if i==1 else -.91,.872)
-		island.rod(peak-Vector3.UP*7.23,peak,.914,.651,Color("944c38"),7)
-		island.rod(peak,peak+Vector3.UP*1.423,.759,.024,Color("ffd286"),7)
-	for i in 17:
-		var p:=PEAKS[2]+Vector3(.272*(i-8),-.351+.172*sin(i*.391),-.37*cos(.68*i))
-		island.rod(p-Vector3.UP*2.316,p,.127,.11,Color("735843"),6)
-		island.oval(p,Vector3(.61,.493,.49),Color("3c6646"),7)
-		if i%3==1:island.oval(p+Vector3(.0,.181,-.32),Vector3(.411,.327,.3),Color("ea7041"),7)
-	island.finish(sea.root)
+	sea.ridges(w.district.scenery)
+	var scenery=w.district.scenery
+	var headland:Node3D=scenery.prop(sea.root,"LookoutRock",Vector3(-14.,.0,30.))
+	headland.scale=Vector3(.527,.411,.534)
+	sea.cloud(scenery,sea.root,Vector3(-14.,4.11,28.),Vector3(4.16,.837,1.81))
+	scenery.prop(sea.root,"ThreeSpikes",PEAKS[1])
+	scenery.prop(sea.root,"FlowerTerrace",PEAKS[2])
 	glance=Vector2(.04,.0)
 	acquire()
 

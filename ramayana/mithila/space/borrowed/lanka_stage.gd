@@ -64,6 +64,7 @@ func build(journey,fire_on:=false) -> void:
 	night.shader=SKY
 	night.set_shader_parameter("heavens",preload("res://mithila/space/art/road-heavens.webp"))
 	preload("res://mithila/space/promise/skyline.gd").install(root,"roofs",w.view.quality,.86,burning)
+	w.district.scenery.citadel(root,burning)
 	night.set_shader_parameter("ember",.79 if burning else .0)
 	sky.material_override=night
 	root.add_child(sky)

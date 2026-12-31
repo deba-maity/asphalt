@@ -126,9 +126,11 @@ func begin(journey,which:String) -> void:
 			hero.position=TOP
 			step("gather")
 		"ocean_summit":
-			sea.raise_mainaka()
+			sea.raise_mainaka(w.district.scenery)
 			var king:=preload("res://mithila/space/company/witness.gd").new()
-			if king.enter(sea.peak,"Mainaka"):host=king
+			if king.enter(sea.peak,"Mainaka"):
+				host=king
+				w.district.scenery.material.set_shader_parameter("summit_guest",true)
 			sea.peak.position=Vector3(.0,-7.,18.)
 			hero.position=Vector3(-3.,8.,-3.)
 			step("rise")
@@ -155,10 +157,9 @@ func begin(journey,which:String) -> void:
 				enlarged=2.36
 				step("lure")
 		"ocean_scout":
-			sea.ridges()
-			var rock:=G.new()
-			sea.island(rock,Vector3.ZERO,9.6,8.9)
-			rock.finish(root)
+			sea.ridges(w.district.scenery)
+			var outlook:Node3D=w.district.scenery.prop(root,"LookoutRock",Vector3.ZERO)
+			outlook.scale=Vector3(1.86,8.9/5.,1.86)
 			hero.position=Vector3(.0,8.9,.0)
 			lines(VIEW,"study")
 	frame(.0)

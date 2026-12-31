@@ -2,7 +2,7 @@ extends "res://mithila/space/borrowed/search_field.gd"
 # Swayamprabha offers hospitality before asking who the strangers are.
 # The account, the gathering and the passage itself are separate saves.
 const ITEMS=preload("res://mithila/space/borrowed/signwork.gd")
-const POOL=preload("res://mithila/space/borrowed/hunt_pool.gdshader")
+const POOL=preload("res://mithila/space/scenery/spring.gdshader")
 var items:=ITEMS.new()
 var host:=Vector3.ZERO
 var apples:Node3D
@@ -58,43 +58,51 @@ func setup() -> void:
 			enter("join")
 
 func shrine() -> void:
-	# A gold grove and carved pillars under a dark vault. The taller south
-	# arch becomes the keeper's shelter in the first approach.
-	var masonry:=G.new()
-	for i in 6:
-		var z:float=5.15-i*5.27
-		var p:=base+Vector3(.0,.0,z)
-		for side:float in [-1.,1.]:
-			var foot:=p+Vector3.RIGHT*side*7.811
-			var top:=foot+Vector3.UP*6.284
-			masonry.rod(foot,top,.418,.288,Color("9d7037"),9)
-			for h:float in [.0,4.824,5.424]:
-				masonry.rod(foot+Vector3.UP*h,foot+Vector3.UP*(h+.473),.645,.527,GOLD,9)
-			var end:=p+Vector3.UP*8.18
-			masonry.rod(top,end,.576,.878,Color("473237"),9)
-			if i<5:
-				var next:=Vector3.FORWARD*5.41
-				masonry.section(foot,foot+next,top+next,top,Color("5f4635"),Color("291f2e"))
-				masonry.section(top,top+next,end+next,end,Color("432b31"),Color("271936"))
-			if i<5:
-				ground.tree(p+Vector3.RIGHT*side*(5.411+.671*cos(i*2.731)),true)
-				ground.blade(p+Vector3.RIGHT*side*4.269,true)
-	var p:=base+Vector3(.0,.0,-21.21)
-	masonry.section(p+Vector3.LEFT*8.,p+Vector3.RIGHT*8.,p+Vector3(8.,8.4,.0),p+Vector3(-8.,8.4,.0),Color("bf8a36"),Color("382238"))
-	masonry.finish(stage)
-	ground.finish()
+	var models=w.district.scenery
+	models.material.set_shader_parameter("city_tint",Vector3(.694,.582,.536))
+	var paving:ShaderMaterial=models.material.duplicate() as ShaderMaterial
+	paving.set_shader_parameter("refuge",true)
+	models.prop(stage,"RefugePaving",base).material_override=paving
+	var bays:=[]
+	var trees:=[]
+	for side:float in [-1.,1.]:
+		for i in 5:
+			var z:=2.515-i*5.27
+			bays.append(Transform3D(Basis(Vector3.UP,-side*PI*.5),base+Vector3(7.811*side,.0,z)))
+			var foot:=base+Vector3(side*(6.184+.312*cos(i*2.731)),.0,z)
+			var basis:=Basis(Vector3.UP,side*i*2.46).scaled(Vector3.ONE*(1.182+.221*sin(i+side)))
+			trees.append(Transform3D(basis,foot))
+	for z:float in [-21.21,6.93]:
+		var yaw:=PI if z>.0 else .0
+		for j in 3:
+			bays.append(Transform3D(Basis(Vector3.UP,yaw),base+Vector3((j-1)*5.27,.0,z)))
+	models.group(stage,"RefugeArcade",bays).material_override=paving
+	models.group(stage,"FruitTree",trees)
+	models.group(stage,"Mangoes",trees)
+	var leaves:ShaderMaterial=w.district.terraces.grove.canopy.duplicate() as ShaderMaterial
+	leaves.set_shader_parameter("golden",true)
+	leaves.set_shader_parameter("evening",.076)
+	models.group(stage,"FruitCrown",trees).material_override=leaves
+	var centre:=base+Vector3(.0,.0,-6.521)
+	models.prop(stage,"SpringRim",centre)
 	pond=MeshInstance3D.new()
 	var plane:=PlaneMesh.new()
-	plane.size=Vector2(4.92,5.971)
+	plane.size=Vector2(3.35,3.414)
 	pond.mesh=plane
 	ripple.shader=POOL
 	ripple.set_shader_parameter("water",preload("res://mithila/space/art/kosala-water-normal.webp"))
-	ripple.set_shader_parameter("image",true)
-	ripple.set_shader_parameter("touched",true)
 	pond.material_override=ripple
 	pond.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(pond)
-	pond.position=base+Vector3(.0,.038,-6.521)
+	pond.position=centre+Vector3.UP*.156
+	var school:=[]
+	for i in 6:school.append(Transform3D(Basis.IDENTITY,centre+Vector3.UP*.091))
+	var amber:=ripple.duplicate() as ShaderMaterial
+	amber.set_shader_parameter("fish",true)
+	amber.render_priority=-1
+	var fish:MultiMeshInstance3D=models.group(stage,"GoldFish",school)
+	fish.material_override=amber
+	fish.extra_cull_margin=1.59
 
 func arrive(phase:String) -> void:
 	match phase:
@@ -133,8 +141,6 @@ func lane(p:Vector3) -> Vector3:
 	return p
 
 func step(dt:float,axis:Vector2) -> void:
-	ripple.set_shader_parameter("clock",w.tasks.age)
-	ripple.set_shader_parameter("phase",fposmod(w.tasks.age,2.617))
 	face("swayamprabha",lead.eye_position(),dt)
 	match state:
 		"keeper":

@@ -98,7 +98,7 @@ class Builder:
 					var at:=cornice+Vector3(cos(u)*.672,-.463,sin(u)*.672)*r
 					band(at,r*.096,r*.087,.25*r,shale,4,u,.37)
 
-	func grove(p:Vector3,h:float,pine:bool) -> void:
+	func grove(p:Vector3,h:float,pine:bool,near_city:=false) -> void:
 		var up:=Vector3.UP
 		var drift:=Vector3(random.randf_range(-.115,.115)*h,.0,.0)
 		var tip:=p+up*h*.641+drift
@@ -123,9 +123,22 @@ class Builder:
 			var crown:=leaf.darkened(.127+.121*cos(a*7.73))
 			if i>0 and i<5:
 				band(tip-up*.266*h,h*.016,h*.011,(.266+height)*h,bark,4,a,.0,arm)
-			band(low-up*width*.774,width*.29,width,width*.774,crown.darkened(.263),7,a,.02)
-			band(low,width,width*.69,width*.566,crown,7,a,.02)
-			band(low+up*width*.566,width*.69,.0,width*.281,crown.lightened(.103),7,a,.02)
+			# Spread the outline over several boughs. A wide view of the
+			# court can be within thirty metres of the outer tree line.
+			var reach_up:=width*(.45+.065*cos(phase+2.714*i))
+			var offset:=arm*.23
+			band(low-up*width*.653,width*.32,width*.913,width*.653,crown.darkened(.235),7,a,.02)
+			band(low,width*.913,width*.746,reach_up,crown,7,a,.02,offset)
+			band(low+offset+up*reach_up,width*.746,.0,width*.273,crown.lightened(.074),7,a,.02)
+			if not near_city:continue
+			for k in (3 if detail==0 else 5):
+				var t:float=a+2.396*k
+				var spray:=Vector3(cos(t),.0,sin(t))
+				var lobe:=width*(.249+.062*cos(k*3.477+phase))
+				var cluster:=low+spray*width*(.803+.157*sin(t*1.473))+up*width*(.245+.29*sin(t*1.91))
+				var tint:=crown.lerp(leaf.lightened(.117),.33+.22*sin(t*.71))
+				band(cluster-up*lobe*.83,lobe*.19,lobe,lobe*.83,tint.darkened(.15),5,t,.02)
+				band(cluster,lobe,.0,lobe*.716,tint,5,t,.02,spray*lobe*.466)
 
 	func crag(p:Vector3,r:float,h:float) -> void:
 		var d:=Vector3(r*.13,.0,-r*.14)
@@ -207,14 +220,7 @@ static func lower_city(builder:Builder) -> void:
 				var ink:=builder.copper if (x-z)%2==0 else Color("307170")
 				builder.band(foot,1.873,1.694,height,builder.shale,4,PI*.25)
 				builder.band(foot+Vector3.UP*height,2.22,.016,.534,ink,4,PI*.25)
-	# The second row breaks up the tall defensive towers behind the roofs.
-	for i in 21:
-		var a:=i*TAU/21.
-		var ray:=Vector3(cos(a),.0,sin(a))
-		var r:=minf(19./maxf(absf(ray.x),.001),29./maxf(absf(ray.z),.001))
-		var size:=builder.random.randf_range(2.14,3.411)
-		var height:=builder.random.randf_range(6.5,9.411)
-		builder.pavilion(centre+ray*r,size,height,a+PI*.25,i%6==1)
+	# The second row is supplied by the roof course's citadel GLB.
 
 static func city_blocks(builder:Builder,region:String) -> void:
 	var urban:=region=="roofs"
@@ -251,7 +257,8 @@ static func city_blocks(builder:Builder,region:String) -> void:
 		elif j%3==0 or walled:
 			builder.pavilion(far,radius*1.39,h*1.5,a,false)
 		if not walled and j%3!=0:
-			builder.grove(at+ray.cross(Vector3.UP)*size*1.7,h*1.42,false)
+			var height:=h*(.87 if region in ["kosala","mithila"] else 1.42)
+			builder.grove(at+ray.cross(Vector3.UP)*size*1.7,height,false,region in ["mithila","kosala"])
 		if walled and builder.detail>0:
 			var side:=ray.cross(Vector3.UP)
 			builder.band(at+side*size*1.42,size*1.363,size*1.23,h*.72,builder.shale,4,a)

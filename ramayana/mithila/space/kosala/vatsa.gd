@@ -107,6 +107,7 @@ func daylight(level:float,night:float) -> void:
 	w.district.horizon.material_override.set_shader_parameter("sunset",minf(1.,1.48*level))
 	w.district.water.set_shader_parameter("dusk",level)
 	w.district.terraces.paint.set_shader_parameter("sunset",level)
+	w.district.scenery.material.set_shader_parameter("sunset",level)
 	w.props.material.set_shader_parameter("dusk",level)
 
 func update_leg() -> void:

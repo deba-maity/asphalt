@@ -6,6 +6,8 @@ extends "res://mithila/space/borrowed/sequence.gd"
 const SEA=preload("res://mithila/space/borrowed/sea_stage.gd")
 const VANARA=preload("res://mithila/space/borrowed/vanara.gd")
 const G=preload("res://mithila/space/dandaka/carving.gd")
+const CHASE_DEPTH:=8.379
+const CHASE_X:=.88
 const LEFT:=Vector2(-13.31,1.631)
 const RIGHT:=Vector2(13.31,16.16)
 const CREST:=Color("d6f3e6")
@@ -34,10 +36,12 @@ var course:=[]
 var atmosphere:=[]
 var sign:=1.
 var obstacles:=[]
+var surges:Dictionary[Node3D,ShaderMaterial]={}
 var point_at:=0
 var age:=.0
 var position:=Vector2(.0,7.8)
 var leave_from:=Vector2.ZERO
+var exit_offset:=.0
 var drift:=Vector2.ZERO
 var rate:=.0
 var range_left:=.0
@@ -76,73 +80,62 @@ func setup() -> void:
 	else:sign=-1. if home=="foam" else 1.
 	sea.build(stage,.36 if north else .421 if mode=="squall" else .149)
 	hero=VANARA.spawn(sea.root,"hanuman")
-	for i in course.size():
-		var row:Array=course[i]
-		row[1]*=sign
-		row[4]*=sign
-		var obstacle=shape(row)
-		obstacles.append(obstacle)
-		moving_centres.append(float(row[1]))
-		outline.append(float(row[2]))
+	build_course()
 	for i in 12:
+		if i%2==0:
+			atmosphere.append(sea.cloud(w.district.scenery,sea.root,Vector3.ZERO,Vector3(4.97,1.62,4.17),i*.814))
+			continue
 		var g:=G.new()
-		var cloud:=i%2==0
-		if cloud:
-			for j in 6:
-				var centre:=Vector3(cos(2.819*j)*2.53,.54*cos(j*2.853),sin(j*3.71)*1.686)
-				g.oval(centre,Vector3(2.12,.747,2.1),Color("d4dbe1"),6,.33*cos(j*1.811))
-		else:
-			for j in 31:
-				var start:=Vector3(.691*cos(j*1.41),.29+.62*sin(j*2.44),-.489*j)
-				g.section(start,start+Vector3.FORWARD*.41,start+Vector3(.051,.03,-.41),start+Vector3(.063,.03,.0),CREST,TROUGH)
+		for j in 31:
+			var start:=Vector3(.691*cos(j*1.41),.29+.62*sin(j*2.44),-.489*j)
+			g.section(start,start+Vector3.FORWARD*.41,start+Vector3(.051,.03,-.41),start+Vector3(.063,.03,.0),CREST,TROUGH)
 		atmosphere.append(g.finish(sea.root))
 	leave_from=position
 	bend("ready")
 
+func build_course() -> void:
+	for row:Array in course:
+		row[1]*=sign
+		row[4]*=sign
+		obstacles.append(shape(row))
+		moving_centres.append(float(row[1]))
+		outline.append(float(row[2]))
+
 func shape(row:Array) -> Node3D:
 	var r:=Node3D.new()
 	sea.root.add_child(r)
-	var mesh:=G.new()
 	var ridge:float=row[2]
 	match row[0]:
-		"surf","crest":
-			for j in 64:
-				var u:=-23.+j*.723
-				var v:=u+.73
-				var a:=Vector3(-u,waterline(u,ridge,row[0]),.0)
-				var b:=Vector3(-v,waterline(v,ridge,row[0]),.0)
-				var spray:=Vector3.FORWARD*.177+Vector3.UP*.306
-				var lip:=Vector3.FORWARD*.41+Vector3.UP*.037
-				var left:=Vector3(-u,.0,-6.84)
-				var right:=Vector3(-v,.0,-6.84)
-				mesh.section(left,right,b,a,TROUGH,Color("578c95"))
-				mesh.section(a,b,b+spray,a+spray,Color("6badb7"),CREST)
-				mesh.section(a+spray,b+spray,b+lip,a+lip,CREST,Color("b3dade"))
-				mesh.section(a,b,right+Vector3.BACK*9.11,left+Vector3.BACK*9.11,Color("6397a2"),TROUGH)
-				if j%2==0:mesh.oval(a+spray,Vector3(.483,.194,.391),CREST,4,.25*sin(j))
+		"surf","crest","spout":
+			var funnel:bool=row[0]=="spout"
+			var water:=ShaderMaterial.new()
+			water.shader=preload("res://mithila/space/scenery/surge.gdshader")
+			water.set_shader_parameter("foam_map",sea.water.get_shader_parameter("foam_map"))
+			water.set_shader_parameter("evening",sea.water.get_shader_parameter("evening"))
+			water.set_shader_parameter("crown",ridge)
+			water.set_shader_parameter("unbroken",row[0]=="crest")
+			water.set_shader_parameter("funnel",funnel)
+			var surge:MeshInstance3D=w.district.scenery.prop(r,"Waterspout" if funnel else "Breaker",Vector3.ZERO)
+			surge.material_override=water
+			surge.extra_cull_margin=4.
+			surges[r]=water
+			if funnel:sea.cloud(w.district.scenery,r,Vector3(.0,20.17,.0),Vector3(13.3,5.815,12.76))
 		"peak":
-			sea.island(mesh,Vector3.ZERO,7.8,ridge)
+			var pinnacle:Node3D=w.district.scenery.prop(r,"WindwardCrag",Vector3.ZERO)
+			pinnacle.scale.y=ridge*.1
+			return r
 		"mist","clouds":
-			for j in 31:
-				var high:=ridge+2.399+1.4*sin(j*1.287)
-				var c:=Vector3(-24.+1.63*j,high,-.978*sin(j*1.937))
-				var tint:=Color("93939f") if row[0]=="mist" else Color("7f8995")
-				mesh.oval(c,Vector3(2.817,high-ridge+.341,3.14),tint.lightened(.013*(j%6)),7,.715*j)
-				mesh.oval(c+Vector3.UP*4.4,Vector3(4.1,4.87,3.93),tint.lightened(.183),7,.114*j)
+			# Keep the lower edge at the playable altitude and leave the
+			# sight line below it open as the bank moves with the gusts.
+			for j in range(-3,4):
+				var h:=4.68+.76*sin(2.73*j)
+				var p:=Vector3(7.6*j,ridge+h-.137,-.97*sin(j*1.937))
+				sea.cloud(w.district.scenery,r,p,Vector3(6.97,h,4.51),.211*cos(3.73*j))
 			if row[0]=="clouds":
 				for side:float in [-1.,1.]:
-					sea.island(mesh,Vector3(side*12.6,.0,.0),9.1,ridge)
-		"spout":
-			for j in 38:
-				var a:=Vector3(.37*sin(.719*j),j*.542,.0)
-				var b:=a+Vector3(.0,.56,.0)
-				var radius:=1.52+j*.097
-				mesh.rod(a,b,radius,radius+.211,Color("577582").lightened(.17*sin(j*1.832)),11)
-				for k in 9:
-					var v:=Vector3(cos(k*2.399+j*.279),.0,sin(k*2.399+j*.279))
-					var lip:=a+v*radius*1.247
-					mesh.oval(lip,Vector3(.473,.093,.319),CREST.darkened(.137*(k%3)),4,j*.3691)
-	mesh.finish(r)
+					var flank:Node3D=w.district.scenery.prop(r,"WindwardCrag",Vector3(side*12.6,.0,.0))
+					# The channel under the clouds is open for 4.74 m either side.
+					flank.scale=Vector3(.851,ridge*.1,.837)
 	return r
 
 func waterline(at:float,crown:float,kind:String) -> float:
@@ -182,6 +175,9 @@ func nearby() -> void:
 		if z>63. or z< -11.:
 			moving.hide()
 			continue
+		if surges.has(moving):
+			surges[moving].set_shader_parameter("clock",elapsed)
+			surges[moving].set_shader_parameter("distance_run",forward_run)
 		var shift:=1.34*sin(elapsed_wind*1.174+i*2.3)
 		moving_centres[i]=float(row[1])+shift if k in ["spout","clouds","surf"] else float(row[1])
 		moving.position=Vector3(-moving_centres[i],.0,z)
@@ -189,6 +185,20 @@ func nearby() -> void:
 			moving.position.y=.432*sin(elapsed_wind*2.463+i*.631)
 			outline[i]=float(row[2])+moving.position.y
 		elif k=="spout":moving.rotation.y=elapsed_wind*1.731
+		# The chase camera crosses the gate about a second after Hanuman.
+		# Keep the cleared lane open behind him while he banks for the next.
+		if i<point_at:
+			var trail:=clampf(-z/CHASE_DEPTH,.0,1.)
+			var lane:=-position.x*lerpf(1.,CHASE_X,trail)
+			match k:
+				"surf","crest":
+					var foam:=smoothstep(.0,10.,-z)
+					moving.scale.y=1.-.95*foam
+					moving.position.y-=.86*foam
+				"peak","spout":
+					var side:=signf(exit_offset)
+					moving.position.x=lane+side*maxf(absf(exit_offset),side*(moving.position.x-lane))
+				"clouds":moving.position.x=lane+exit_offset
 	for i in atmosphere.size():
 		var cloud=atmosphere[i]
 		var z:=fposmod(11.7*i+37.-forward_run,76.)-14.
@@ -253,7 +263,7 @@ func pose(dt:float,axis:Vector2) -> void:
 	hero.rotation=Vector3(.777-drift.y*.061,-drift.x*.048,roll)
 	hero.play(.564+.05*sin(elapsed*2.239),dt,"leap",SEA.HIGH+hero.position+Vector3.BACK*16.)
 	sea.move(elapsed,forward_run,hero.position)
-	var eye:=Vector3(-position.x*.88,position.y+2.762,-8.379)
+	var eye:=Vector3(-position.x*CHASE_X,position.y+2.762,-CHASE_DEPTH)
 	var look:=Vector3(-position.x*.627,position.y+.183,10.64)
 	frame(SEA.HIGH+eye,SEA.HIGH+look,58.73,dt)
 
@@ -289,6 +299,7 @@ func travel(dt:float,axis:Vector2) -> void:
 	guided=false
 	pointer=Vector2.INF
 	leave_from=position
+	exit_offset=across()
 	point_at+=1
 	retries=0
 	if point_at>=course.size():

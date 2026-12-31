@@ -34,6 +34,9 @@ func register(area:String,paths:Array)->void:
 	# District binds the entire facade shader palette, even in wooded
 	# areas. These runtime loads are invisible to get_dependencies().
 	if FILES.KIT in paths:
+		# Journey asks for its scenery by checkpoint, including the
+		# smaller "potters" opening before the city becomes visible.
+		for model in FILES.SCENERY.files_for(area):included(model,required)
 		for texture in TERRACES.TEXTURES.values():
 			included(FILES.BASE+texture+".webp",required)
 	var keys:=required.keys()

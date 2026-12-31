@@ -16,7 +16,11 @@ const WINE:=Color("671d25")
 const BED:=Vector3(0.,0.,-12.)
 const FIRES:=[-51.,-28.,-5.,18.]
 var g:=FORM.new()
+var ink:=ShaderMaterial.new()
 var tiles:=FORM.new()
+var fires:=[]
+var bases:=[]
+var insets:=[]
 
 func suspend(p:Vector3,side:float) -> void:
 	# The small lamp swings on this fixed suspension point. Fan the stays
@@ -28,7 +32,7 @@ func suspend(p:Vector3,side:float) -> void:
 		var end:=Vector3(49.*side,25.83,p.z+dz)
 		g.rod(joint,end,.057,.116,BRASS.darkened(.32),6)
 
-func build(stage:Node3D,vessel:Vector3) -> void:
+func build(stage:Node3D,vessel:Vector3,scenery) -> void:
 	paving()
 	bowl(vessel)
 	# Rows set into the long walls, with lit niches between the columns.
@@ -49,26 +53,27 @@ func build(stage:Node3D,vessel:Vector3) -> void:
 			if i<4:
 				var hearth:=Vector3(side*46.7,0.,FIRES[i])
 				bay(p+F*11.5+R*side*3.2,F,-side*R)
-				brazier(hearth)
+				fires.append(Transform3D(Basis.IDENTITY,hearth))
 		for i in 3:
 			var p:=Vector3(side*(8.5+i*17.),0.,-69.)
 			bay(p,R*.737,F)
-			brazier(p+F*4.35)
+			fires.append(Transform3D(Basis.IDENTITY,p+F*4.35))
 		for i in 2:pillar(Vector3(side*(17.+17.*i),0.,-64.),side)
 	# Opposite gallery for the elephant reverse shot.
 	for i in 5:
 		bay(Vector3((i-2)*23.,.0,43.),R,-F)
 		if i<4:pillar(Vector3((i-1.5)*23.,.0,39.),1.)
 	var floor_mesh:=tiles.finish(stage)
-	var material:=StandardMaterial3D.new()
-	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo=true
-	material.vertex_color_is_srgb=true
-	material.albedo_texture=preload("res://mithila/space/art/river-stone.webp")
-	material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	floor_mesh.material_override=material
 	var hall:=g.finish(stage)
-	hall.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.shader=preload("res://mithila/space/scenery/chamber.gdshader")
+	ink.set_shader_parameter("stone",preload("res://mithila/space/art/river-stone.webp"))
+	for texture in ["carving","pierced","weave"]:
+		ink.set_shader_parameter(texture,scenery.material.get_shader_parameter(texture))
+	floor_mesh.material_override=ink
+	hall.material_override=ink
+	scenery.group(stage,"HallFoot",bases).material_override=ink
+	scenery.group(stage,"TempleBrazier",fires).material_override=ink
+	scenery.group(stage,"LampScreen",insets).material_override=ink
 
 func bowl(p:Vector3) -> void:
 	# The station is seen from almost directly overhead. Model the
@@ -109,19 +114,20 @@ func floor_light(p:Vector3) -> Color:
 func paving() -> void:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=613
-	# The original foundation sits just below y=0. Cut joints show through
-	# between slightly irregular slabs, below actor shadows at y=.032.
+	# Close the joints and shade them with distance filtering. Physical gaps
+	# here reveal the outdoor ground in the low-angle reverse shot.
 	for i in range(-18,18):
 		for j in range(-19,19):
 			if i>=-5 and i<5 and j>=-9 and j<9:continue
 			var start:=BED+Vector3(3.*i,.007,3.*j)
-			var size:=3.-rng.randf_range(.024,.046)
 			var factor:=rng.randf_range(.82,1.1)
 			var uv:=Vector2(rng.randf(),rng.randf())
 			for v:Vector2 in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ONE,Vector2.DOWN,Vector2.ZERO]:
-				var p:=start+Vector3(v.x,.0,v.y)*size
+				var p:=start+Vector3(v.x,.0,v.y)*3.
 				tiles.surface.set_uv(uv+v*.91)
-				tiles.surface.set_color(floor_light(p).darkened(1.-factor))
+				var shade:=floor_light(p).darkened(1.-factor)
+				shade.a=166./255. # stone flags, slot 10
+				tiles.surface.set_color(shade)
 				tiles.surface.add_vertex(p)
 	for side:float in [-1.,1.]:
 		var along:=R*side
@@ -158,7 +164,7 @@ func ring(p:Vector3,y:float,r:float,top:float,end:float,ink:Color,n:=24) -> void
 
 func pillar(p:Vector3,side:float) -> void:
 	# A stepped plinth, fluted stone shaft, repoussé collar and capital.
-	SET.box(g,p+U*.44,Vector3(9.96,.88,9.96),BASALT)
+	bases.append(Transform3D(Basis.IDENTITY,p))
 	ring(p,.88,4.86,1.24,4.031,BRASS)
 	ring(p,1.24,4.03,2.43,3.63,INDIGO)
 	ring(p,2.43,3.72,2.68,3.78,LIP)
@@ -184,6 +190,8 @@ func pillar(p:Vector3,side:float) -> void:
 func bay(p:Vector3,x:Vector3,z:Vector3) -> void:
 	# Two pierced galleries in each deep recess. Give each opening real
 	# returns so the flame, the pillars and the dark reveals move separately.
+	var forward:=Basis(U,atan2(z.x,z.z))
+	insets.append(Transform3D(forward.scaled_local(Vector3(x.length(),1.,1.)),p))
 	var left:=p-x*11.55
 	var right:=p+x*11.55
 	g.section(left,right,right+U*29.,left+U*29.,Color("48202b"),Color("12162a"))
@@ -208,20 +216,12 @@ func bay(p:Vector3,x:Vector3,z:Vector3) -> void:
 		g.section(left+ledge+U*.74,right+ledge+U*.74,right+ledge+U*.87,left+ledge+U*.87,OXIDE,BRASS)
 		for i in range(-3,4):
 			var base:=p+x*i*2.56+U*(height+.84)+z*.282
-			var tint:=Color("ff963a") if height<1. else Color("5880a6")
-			tint=tint.lerp(INDIGO,absf(i)*.207)
-			var a:=base-x*.94
-			var b:=base+x*.94
 			var top:=U*(5.92-absf(i)*.93)
-			g.section(a,b,b+top,a+top,tint.darkened(.12),tint.lerp(INDIGO,.82))
 			for side:float in [-1.,1.]:
 				var e:=base+x*.97*side+z*.816
 				g.section(e-x*.152,e+x*.152,e+x*.152+top,e-x*.152+top,OXIDE,BRASS)
 				g.section(e,e-z*.84,e+top-z*.84,e+top,OXIDE,INDIGO)
 				g.section(e+top,e+top+U*.32,base+top+z*.816+U*1.59,base+top+z*.816+U*.89,BRASS,OXIDE)
-			for j in 4:
-				var v:=base+top*(.065+j*.213)+z*.212
-				g.section(v-x*.958,v+U*.08,v+x*.958,v-U*.08,INDIGO,OXIDE)
 	# Folded wine-red pennants are suspended in front of the stone.
 	for side:float in [-1.,1.]:
 		for i in 10:
@@ -232,17 +232,3 @@ func bay(p:Vector3,x:Vector3,z:Vector3) -> void:
 			var color:=WINE.darkened(.17+.17*cos(i*1.37))
 			g.section(edge,tip,b+U*24.,a+U*24.,color,color.darkened(.49))
 			g.section(edge,tip,tip+U*.16,edge+U*.16,BRASS,LIP)
-
-func brazier(p:Vector3) -> void:
-	ring(p,.0,1.58,.32,1.42,BASALT,14)
-	ring(p,.32,1.39,.58,.86,BRASS,14)
-	ring(p,.58,.86,1.87,.58,OXIDE,14)
-	ring(p,1.87,.57,2.34,1.46,BRASS,14)
-	ring(p,2.34,1.46,2.48,1.46,LIP,14)
-	for i in 13:
-		var a:=i*2.39
-		var at:=p+U*2.403+Vector3(cos(a),.0,sin(a))*(.28+.062*i)
-		var tip:=at+U*(1.33+.54*sin(i*3.71)-.053*i)+R*.244
-		var axis:=Vector3(sin(a),.0,-cos(a))
-		var lit:=Color("fff39b") if i<7 else Color("ffae39")
-		g.section(at-axis*.29,at+axis*.28,tip,tip-U*.11+F*.09,lit,Color("ef4b17"))

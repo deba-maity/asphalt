@@ -9,7 +9,9 @@ const TEXTURES={
 	"vermilion":"pomegranate","marble":"paving","river":"river-stone","jali":"lotus-screen"
 }
 const DETAILED=["Lamp","Nymphaea","Rock","Spur","Scarp","Crag","House","Manor","Mango","Fig","Silks","Pots","Sweets","Flowers"]
-const LANDMARKS=["House","Manor","Fig","Mango","Tower","Dome","Arch"]
+const LANDMARKS=["House","Manor","Fig","Mango","Tower","Dome","Arch","Chhatri","Torana","WatchBalcony"]
+const BANKS=["RiverShale","RiverSilt","Driftwood","Kans"]
+const UNDERGROWTH=["Buttress","Bamboo","ForestLedge"]
 const POLES=["Leaf","River","Lotus","Sun"]
 const SMALL=["Bed","Urn","Lamp","Rock","Rails","Step","Grass","Shoal","Pad","Rushes","Verge","Thicket"]
 var grove:=preload("res://mithila/space/promise/grove.gd").new()
@@ -79,7 +81,7 @@ func mesh_for(root: Node3D,src: MeshInstance3D,count: int,kind:String,botanical:
 	if finish:group.material_override=finish
 	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	group.lod_bias=.67
-	if kind.trim_suffix("Far") in ["Fig","Mango","Arch","House","Manor","Basin","Ferry","Rock","Spur","Crag","Scarp","Shoal","Tower","Step","Hedge","Weir"]:
+	if kind.trim_suffix("Far") in ["Fig","Mango","Arch","House","Manor","Basin","Ferry","Rock","Spur","Crag","Scarp","Shoal","Tower","Step","Hedge","Weir","Torana","Chhatri","WatchBalcony"]:
 		group.layers|=4
 	root.add_child(group)
 	return batch
@@ -153,13 +155,13 @@ class Row:
 func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void:
 	var row:=Row.new()
 	row.source=poses
-	row.tree=kind in ["Fig","Mango"]
+	row.tree=kind in ["Fig","Mango"] or kind in UNDERGROWTH
 	row.post=view.clear_party and kind in POLES
 	row.growth=grove.colours(kind,poses)
 	row.body=mesh_for(root,pieces.get(kind),poses.size(),kind,not row.growth.is_empty())
 	row.near_indices.resize(poses.size())
 	row.near_indices.fill(-1)
-	row.has_far=kind in DETAILED
+	row.has_far=kind in DETAILED or kind in BANKS or kind in UNDERGROWTH
 	if row.has_far:
 		row.far=mesh_for(root,pieces.get(kind+"Far"),poses.size(),kind+"Far",not row.growth.is_empty())
 		row.far_indices.resize(poses.size())
@@ -170,6 +172,12 @@ func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void
 	row.cut=83. if kind in LANDMARKS else (38. if kind in SMALL else 58.)
 	if kind in ["Spur","Scarp","Crag"]:row.cut=64.
 	if kind=="Lamp":row.detail_limit=.52
+	if kind in BANKS:
+		row.cut=74.
+		row.detail_limit=.84
+	if kind in UNDERGROWTH:
+		row.cut=47. if kind=="Bamboo" else 33.
+		row.detail_limit=.54
 	if kind=="Nymphaea":
 		row.cut=21.
 		row.detail_limit=.294

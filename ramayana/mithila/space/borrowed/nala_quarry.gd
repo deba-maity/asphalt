@@ -33,31 +33,16 @@ func setup() -> void:
 	add("nila",position+Vector3(2.361,.0,.0))
 	workers=[add("mainda",position+Vector3(-1.68,.0,1.14)),add("hanuman",position+Vector3(1.68,.0,1.14))]
 	add("nala",site(4,1))
+	var scenery=w.district.scenery
 	for i in 2:
 		var hue:Color=GREEN if i==0 else BRICK
 		deck.stake(site(i*4,3),hue)
-		levers.append(stick(position,position+Vector3.RIGHT*3.371*AXES[i],.066,TAN))
+		levers.append(scenery.prop(deck.root,"Lever",position))
 		handles.append(stick(position,position+Vector3.UP*1.,.037))
-	var loaded:=G.new()
-	for s:float in AXES:
-		var a:=Vector3(1.073*s,.0,1.286)
-		loaded.rod(a,a+Vector3.FORWARD*2.581,.119,.118,DECK.WOOD,8)
-		for i in 5:
-			var across:=Vector3.FORWARD*(.269+i*.516)
-			loaded.rod(Vector3(-1.164,.0,1.314)+across,Vector3(1.164,.0,1.314)+across,.081,.079,TAN,7)
-	sled=loaded.finish(deck.root,position+Vector3.UP*.161)
-	var block:=G.new()
-	block.oval(Vector3.ZERO,Vector3(1.282,1.114,1.323),DECK.STONE,9,.201)
-	block.oval(Vector3(-.146,.477,.343),Vector3(1.173,.671,1.038),DECK.STONE.lightened(.126),7,.323)
-	rock=block.finish(deck.root,sled.position+Vector3.UP*1.107)
+	sled=scenery.prop(deck.root,"Sledge",position+Vector3.UP*.161)
+	rock=scenery.prop(deck.root,"QuarryStone",sled.position+Vector3.UP*1.132)
 	for i in 7:
-		var log:=G.new()
-		log.rod(Vector3.LEFT*1.724,Vector3.RIGHT*1.724,RADIUS,RADIUS,DECK.WOOD,8)
-		for side:float in AXES:
-			var tip:=Vector3.RIGHT*1.731*side
-			log.rod(tip,tip+Vector3.RIGHT*.011*side,.157,.151,TAN,8)
-			log.rod(tip-Vector3.RIGHT*.233*side,tip-Vector3.RIGHT*.134*side,.18,.184,CORD,8)
-		var piece:=log.finish(deck.root)
+		var piece:Node3D=scenery.prop(deck.root,"Roller",position)
 		rollers.append(piece)
 		piece.position=position+Vector3(.0,RADIUS,(i-10)*.414)
 	handspike=stick(position,position+Vector3.UP,.043,TAN)

@@ -12,6 +12,8 @@ var view
 var countryside:=false
 var layout: Dictionary
 var area: String
+var scenery := FILES.SCENERY.new()
+var scenery_id: String
 var heavens:Texture2D
 var grade:=ShaderMaterial.new()
 var water:=ShaderMaterial.new()
@@ -53,6 +55,7 @@ func attach(v,id: String,data: Dictionary) -> void:
 	view=v
 	layout=data
 	area=id
+	scenery_id=id
 	countryside=area=="ford" or layout.has("course") and not layout.water.is_empty()
 	view.pigments.sunset=float(layout.get("dusk",.56 if area=="vigil" else 0.))
 	view.world.add_child(root)
@@ -109,6 +112,9 @@ func prepare(cache: Dictionary) -> void:
 		pieces[String(source.name)]=source
 		if source.name=="DistantHillPainting":
 			horizon=source.duplicate()
+			# The sky shader projects directions around the camera. Keep it
+			# visible when a cutaway leaves the player's neighbourhood.
+			horizon.extra_cull_margin=500.
 			var mat:=ShaderMaterial.new()
 			mat.shader=SKY
 			mat.set_shader_parameter("sunset",minf(1.,view.pigments.sunset*1.59))
@@ -228,9 +234,11 @@ func prepare(cache: Dictionary) -> void:
 	season.build(root,terraces.grove,batches,layout,cache)
 	if terraces.grove.forest:
 		var water_edges:PackedVector2Array=season.colour.get_shader_parameter("rivers")
-		sward.begin(root,terraces.grove,ground.get_shader_parameter("shade"),water_edges)
+		if scenery_id not in ["darkcave","goldengrove"]:
+			sward.begin(root,terraces.grove,ground.get_shader_parameter("shade"),water_edges)
 		var woodline:=preload("res://mithila/space/promise/woodline.gd").new()
 		woodline.run(root,terraces.grove,layout,ground.get_shader_parameter("courtyard"))
+	scenery.dress(self,cache,scenery_id)
 	for kind: String in batches: terraces.add(view,root,pieces,kind,batches[kind])
 	if area in ["vigil","court"]:
 		# Sita's overhead route to the courtyard passes between the canopies.

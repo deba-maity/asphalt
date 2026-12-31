@@ -60,7 +60,7 @@ func setup(session) -> void:
 		h.actor("sumantra",SEAT+Vector3(1.582,.0,1.447),-1.834)
 		h.say("pair","reverence")
 		return
-	vessel=ART.ship(h.stage,MEET+Vector3(.0,ART.DECK_HEIGHT,8.78))
+	vessel=ART.ship(w.district.scenery,h.stage,MEET+Vector3(.0,ART.DECK_HEIGHT,8.78))
 	vessel.rotation.y=PI
 	original=vessel.position
 	shoes.global_position=MEET+Vector3(-1.214,.0,-.733)

@@ -73,6 +73,9 @@ func part(label:String,parent:Node3D,at:Vector3=Vector3.ZERO,angle:float=.0,shad
 	out.rotation.y=angle
 	out.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(out)
+	if label=="shyama" and w.area in w.district.scenery.KITS.banyan:
+		var leaves:MeshInstance3D=w.district.scenery.prop(out,"ShyamaCrown",Vector3.ZERO)
+		leaves.material_override=w.district.terraces.grove.canopy
 	if shadow:w.view.silhouette.cast_mesh(out)
 	return out
 

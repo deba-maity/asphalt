@@ -51,6 +51,9 @@ func page_name() -> String:return segment.name
 func resources() -> Array[String]:
 	var requests:Array[String]=[FILES.KIT,FILES.STONEWORK,FILES.FORESHADE,FILES.SPRAYS,FILES.BOUGH,FILES.ARBOUR,FILES.HEAVENS,FILES.BASE+"promise-"+layout.lightmap+".webp",FILES.DIALOGUE,FILES.MOTION,FILES.ROAD_QUESTION,FILES.ROAD_STRIDE]
 	if not layout.water.is_empty():requests.append(FILES.SOIL)
+	# Some night scenes use the vigil's lighting, but retain their own map.
+	district.scenery_id="potters" if opening_defence else area
+	requests.append_array(FILES.SCENERY.files_for(district.scenery_id))
 	requests.append_array(props.craft_for(area))
 	if not layout.crowd.is_empty() or area=="tamasa":FILES.visitors(requests)
 	for id:String in cast:

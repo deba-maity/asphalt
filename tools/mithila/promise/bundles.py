@@ -116,6 +116,16 @@ def add_book(chapter):
 for book in ('kosala', 'dandaka', 'borrowed'):
     add_book(book)
 
+# Follow the same selection as Setting.files_for, including direct resumes.
+settings = (SPACE/'scenery/setting.gd').read_text(encoding='utf8')
+LANDSCAPES = json.loads(re.search(r'^const KITS := (\{.*?^\})', settings, re.M | re.S)[1])
+for model, locations in LANDSCAPES.items():
+    group = 'scenery-' + model
+    FOUNDATIONS[group] = []
+    for place in locations:
+        if place != 'potters':
+            SCENES[place].append(group)
+
 # Generated only for a compact Web release. The unsplit export and native
 # build keep the original single mesh library. The same membership list
 # writes the runtime resource index and the page's area manifest.
@@ -235,6 +245,8 @@ def itinerary(with_parts=True,with_styles=True,with_cast=False):
                     return ['court-skin'] + parts
         return parts
     opening = [name for name in scenes['ayodhya'] if name not in later]
+    opening = [name for name in opening if not name.startswith('scenery-')]
+    opening.extend('scenery-'+name for name, places in LANDSCAPES.items() if 'potters' in places)
     for area in scenes:
         scenes[area] = list(dict.fromkeys(scenes[area] + dresses(area)))
     return {
@@ -292,6 +304,8 @@ for role, bundle in [('vishvamitra','sage'), ('ketu','ketu'), ('dasharatha','das
 
 def specific(name):
     """Classify imported payloads by source name, plus unimported native scenes."""
+    if name.endswith('.glb') and name[:-4] in LANDSCAPES:
+        return 'scenery-' + name[:-4]
     if name.startswith(('panchavati-chariot.glb', 'vanara-', 'vanara_motion.', 'hanuman.glb', 'madder-border.webp', 'carved-bronze.webp',
                         'oil-fire.webp', 'smoke.webp', 'lanka-street.', 'lanka-distant.', 'rooftops.json')):
         return 'borrowed'

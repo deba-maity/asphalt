@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BASE:="res://mithila/space/art/"
+const SCENERY = preload("res://mithila/space/scenery/setting.gd")
 const ACTORS:="res://actors/"
 const DIALOGUE:=ACTORS+"chapter_dialogue.res"
 const MOTION:="res://mithila/space/mithila-performance.res"
@@ -47,6 +48,8 @@ static func walk_assets(area: String,with_guests:=true,brothers_only:=false) -> 
 	var map := area if area!="vigil" else "city"
 	var result: Array[String]=[KIT, STONEWORK, FORESHADE, SPRAYS, BOUGH, ARBOUR, HEAVENS, BASE+"promise-"+map+".webp",DIALOGUE,MOTION,ROAD_QUESTION,ROAD_STRIDE]
 	if area=="ford":result.append(SOIL)
+	# The earlier woodland scenes borrow only the ford's terrain.
+	if with_guests:result.append_array(SCENERY.files_for(area))
 	if with_guests:visitors(result)
 	if not brothers_only and "vishvamitra" in COMPANY[area]:result.append(STAFF)
 	if "ketu" in COMPANY[area]:result.append(DRUM)

@@ -163,11 +163,11 @@ func over_water() -> void:
 		sea.root.add_child(tail)
 		tail.detail(0)
 		for plume in tail.layers:plume.hide()
-		sea.ridges()
+		sea.ridges(w.district.scenery)
 		sea.peak.position.z=-13.71
 		enter("foam")
 	else:
-		sea.raise_mainaka()
+		sea.raise_mainaka(w.district.scenery)
 		sea.water.set_shader_parameter("island",Vector2.ZERO)
 		hero.position=Vector3(1.63,8.623,-4.228)
 		enter("pass")

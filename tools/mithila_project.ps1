@@ -186,6 +186,31 @@ function Initialize-MithilaProject([string]$Engine, [string]$Cache = (Join-Path 
         if ($writeRoad) {
             Write-MithilaRoadSpeech (Join-Path $source 'voices') (Join-Path $project 'voices') $takes
         }
+        # Generate into this project's own cache. Register the GLBs in the
+        # same manifest as the other assets so a failed import can resume.
+        $python = Join-Path $PSScriptRoot 'cache/ramayana-voiceenv/Scripts/python.exe'
+        if (!(Test-Path -LiteralPath $python)) {
+            Assert-BuildPython
+            $python = (Get-Command python).Source
+        }
+        & $python -B (Join-Path $PSScriptRoot 'mithila/scenery/build.py') $project
+        if ($LASTEXITCODE) { throw 'Could not prepare the campaign scenery.' }
+        $scenery = Get-Content -LiteralPath (Join-Path $cache 'scenery.json') -Raw | ConvertFrom-Json
+        foreach ($model in $scenery.models.PSObject.Properties) {
+            $relative = "mithila/space/scenery/$($model.Name).glb"
+            $digest = $model.Value + '-' + $scenery.import
+            $current[$relative] = $digest
+            if ($prior[$relative] -ne $digest) { $changed=$true }
+            if (!$changed) {
+                # The source may be intact after a partial cache cleanup.
+                # Godot writes this remap only once the scene is imported.
+                $remap = [IO.File]::ReadAllText((Join-Path $project "$relative.import"))
+                if ($remap -notmatch '(?m)^path="res://(\.godot/imported/[^"]+\.scn)"' -or
+                    !(Test-Path -LiteralPath (Join-Path $project $Matches[1]) -PathType Leaf)) {
+                    $changed=$true
+                }
+            }
+        }
         foreach ($name in $prior.Keys) {
             if ($current.Contains($name)) { continue }
             $oldFile=[IO.Path]::GetFullPath((Join-Path $project $name))

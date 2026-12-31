@@ -38,6 +38,7 @@ func setup() -> void:
 	for ink in [basalt,stream]:
 		ink.shader=ROCK
 		ink.set_shader_parameter("stone",preload("res://mithila/space/art/earth.webp"))
+		ink.set_shader_parameter("watcher",lead.position+Vector3.UP*1.061)
 		ink.set_shader_parameter("exit_z",light)
 		ink.set_shader_parameter("stream",ink==stream)
 	var interior:=G.new()
@@ -49,11 +50,10 @@ func setup() -> void:
 			var tint:=COLOUR.lightened(.076*cos(k*2.1+j*.929))
 			if k==0:tint=Color("6c716f")
 			interior.section(a[k],b[k],b[n],a[n],tint,tint.darkened(.163))
-		if j%3==0:
-			for s:float in [-1.,1.]:
-				var p:=base+Vector3(delta_x(j)+s*(extent()-.23),.0,-j)
-				interior.oval(p,Vector3(.53,.93,1.17),Color("485162"),5,.68*j)
-				interior.rod(p+Vector3.UP*5.18,p+Vector3.UP*(3.278+.583*sin(j)),.776,.02,COLOUR,6)
+	# Continue the return tunnel out of sight behind dialogue cameras.
+	var rear:=base+Vector3.BACK*7.94
+	interior.section(rear-Vector3.RIGHT*10.,rear+Vector3.RIGHT*10.,rear+Vector3(10.,8.,.0),rear+Vector3(-10.,8.,.0),Color("182638"),Color("0c121e"))
+	folds()
 	# The mouth behind the last bend is fully enclosed.
 	var far:=base+Vector3.FORWARD*30.
 	interior.section(far-Vector3.RIGHT*10.,far+Vector3.RIGHT*10.,far+Vector3(10.,8.,.0),far+Vector3(-10.,8.,.0),Color("1e2931"),Color("060d0e"))
@@ -70,6 +70,25 @@ func setup() -> void:
 		"search_lamps":
 			lamps()
 			tell("lamps","compare")
+
+func folds() -> void:
+	var models:= {"BasaltFold":[],"BasaltFlute":[],"Calcite":[]}
+	for j in range(-3,11):
+		var depth:=2.84*j
+		for side:float in [-1.,1.]:
+			var centre:=base+Vector3(delta_x(depth)+side*extent(),.0,-depth)
+			var bend:=atan((delta_x(depth-.46)-delta_x(depth+.46))/.92)
+			var basis:=Basis(Vector3.UP,-side*PI*.5+bend)
+			var form:String="BasaltFold" if cos(j*2.68+side)>.0 else "BasaltFlute"
+			models[form].append(Transform3D(basis,centre))
+			var roof:=centre+Vector3(-1.43*side,4.87+.228*cos(j),.31*side)
+			models.Calcite.append(Transform3D(Basis(Vector3.UP,j*.86),roof))
+	# A broken return behind the party hides the join to the forest.
+	for i in range(-2,3):
+		var p:=base+Vector3(i*2.61,.0,7.13+.43*sin(i*1.21))
+		models.BasaltFold.append(Transform3D(Basis(Vector3.UP,PI+.213*cos(i)),p))
+	for key in models:
+		w.district.scenery.group(stage,key,models[key]).material_override=basalt
 
 func extent() -> float:return 3.63 if mode=="search_chain" else 5.18
 
@@ -92,21 +111,18 @@ func lane(p:Vector3) -> Vector3:
 	return p
 
 func forks() -> void:
-	var work:=G.new()
+	var scenery=w.district.scenery
 	for i in 2:
 		var root:=base+Vector3.FORWARD*(5.48+i*10.181)
 		var space:=[]
-		work.oval(root+Vector3.UP*2.43,Vector3(1.22,3.31,1.682),COLOUR,7)
+		scenery.prop(stage,"EchoVault",root).material_override=basalt
 		for j in 2:
 			var p:=root+Vector3(-2.478 if j==0 else 2.478,1.163,.42)
 			space.append(p)
 			if j!=open_side(i):
-				work.oval(p+Vector3.FORWARD*.78,Vector3(1.767,2.24,1.276),Color("333c4e"),8)
-			else:
-				work.oval(p+Vector3.UP*2.411,Vector3(1.62,1.264,.97),COLOUR,6)
+				var stone:=root+Vector3(p.x-root.x,.0,-.36)
+				scenery.prop(stage,"Rockfall",stone).material_override=basalt
 		site.append(space)
-	var branch:=work.finish(stage)
-	branch.material_override=basalt
 
 func open_side(i:int) -> int:return (i+int(high_path))%2
 
@@ -123,7 +139,7 @@ func waterway() -> void:
 		landings.append(p)
 		ground.shelf(p,1.56,1.61,Color("625e5b"))
 		if i>0:ground.span(landings[i-1],p,.364,Color("7b786c"))
-	ground.finish()
+	ground.finish().material_override=basalt
 
 func lamps() -> void:
 	for i in 3:
@@ -167,15 +183,19 @@ func arrive(phase:String) -> void:
 			seek(site[open_side(stage_index)])
 		"leader":options=["Hanuman","Angada"]
 
+func tick(dt:float,axis:Vector2) -> void:
+	super.tick(dt,axis)
+	# Keep the underground current moving during dialogue.
+	for ink in [basalt,stream]:
+		ink.set_shader_parameter("watcher",lead.position+Vector3.UP*1.061)
+		ink.set_shader_parameter("age",w.tasks.age)
+		ink.set_shader_parameter("sonar",pulse)
+
 func step(dt:float,axis:Vector2) -> void:
 	var spot:Vector3=lead.position+Vector3.UP*1.061
 	if pulse>=.0:
 		pulse+=dt*5.54
 		if pulse>13.:pulse=-1.
-	for ink in [basalt,stream]:
-		ink.set_shader_parameter("watcher",spot)
-		ink.set_shader_parameter("age",w.tasks.age)
-		ink.set_shader_parameter("sonar",pulse)
 	match state:
 		"order","leader":
 			for id in ["hanuman","angada","jambavan"]:face(id,spot+Vector3.FORWARD*2.,dt)

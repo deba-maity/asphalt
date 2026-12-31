@@ -195,6 +195,7 @@ func build(cache: Dictionary) -> void:
 					water.set_shader_parameter("on_approach",true)
 				mesh.material_override=water
 			elif mesh.name=="DistantHillPainting":
+				mesh.extra_cull_margin=500.
 				var horizon:=ShaderMaterial.new()
 				horizon.shader=preload("res://mithila/space/horizon.gdshader")
 				horizon.set_shader_parameter("heavens",cache[ASSETS.HEAVENS])

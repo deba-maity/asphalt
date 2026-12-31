@@ -112,7 +112,7 @@ func setup(session) -> void:
 			stops.assign([LANE[3],LANE[2],LANE[1],FIELD])
 			party=["shatrughna","sumantra"]
 			held=w.props.sandals
-			var craft:=ART.ship(h.stage,FIELD+Vector3(.0,ART.DECK_HEIGHT,8.78))
+			var craft:=ART.ship(w.district.scenery,h.stage,FIELD+Vector3(.0,ART.DECK_HEIGHT,8.78))
 			craft.rotation.y=PI
 			for i in stops.size()-1:
 				for s:float in [-1.,1.]:
@@ -169,17 +169,17 @@ func decorate() -> void:
 		parasol.rotation.z=.071*side
 
 func trees() -> void:
-	var fruit:=G.new()
+	var fruit:=[]
 	for j in TREES.size():
 		var spot:Vector3=TREES[j]+Vector3(.0,.0,-1.664)
-		ART.tree(fruit,spot,3.673+.237*j,j,true)
+		ART.tree(fruit,spot,3.673+.237*j,j)
 		var g:=G.new()
 		for i in 4:
 			var p:=Vector3((i%2)*.132-.062,(i%3)*.099,.074*sin(j+i))
 			g.oval(p,Vector3(.079,.092,.083),Color("ffd348") if i%2 else Color("f58537"),6)
 			g.rod(p,p+Vector3.UP*.192,.013,.009,ART.FIG,5)
 		harvest.append(g.finish(h.stage,spot+Vector3(.0,1.39,1.031)))
-	fruit.finish(h.stage)
+	ART.orchard(w.district,h.stage,fruit,true)
 
 func resume(tag:String) -> void:
 	if tag=="after_stop":

@@ -45,12 +45,16 @@ func setup(journey,stage,hanuman,id:String) -> void:
 	route=ROUTES[mode]
 	sea.currents()
 	if mode in ["ocean_shore","returnsky_flight"]:
-		if mode=="ocean_shore":sea.ridges()
+		if mode=="ocean_shore":sea.ridges(w.district.scenery)
 		else:
-			var stone=sea.G.new()
+			sea.peak=Node3D.new()
+			sea.root.add_child(sea.peak)
+			var line:Array=[]
 			for k in 8:
-				sea.island(stone,Vector3(k*8.-28.,.0,43.),8.41,14.-2.1*absf(k-3.26))
-			sea.peak=stone.finish(sea.root)
+				var h:=14.-2.1*absf(k-3.26)
+				var basis:=Basis(Vector3.UP,.37*sin(1.731*k)).scaled(Vector3(.961,h*.1,1.124))
+				line.append(Transform3D(basis,Vector3(k*8.-28.,.0,43.+cos(k*.916))))
+			w.district.scenery.group(sea.peak,"WindwardCrag",line)
 	frame(.0)
 
 func prompt() -> String:
@@ -169,7 +173,9 @@ func frame(dt:float) -> void:
 	if sea.peak:
 		var progress:=(index+within/SPAN)/route.size()
 		sea.peak.position.z=19.-progress*31.
-		sea.peak.position.y=-8.*(1.-progress)
+		# The moving shore has a fixed waterline. Only the return flight
+		# has a summit that actually comes up through the waves.
+		if mode!="ocean_shore":sea.peak.position.y=-8.*(1.-progress)
 	hero.position=Vector3(-anchor.x,anchor.y-.39,.0)
 	hero.rotation=Vector3(.78-bank.y*.071,-bank.x*.057,bank.x*.091)
 	hero.play(.577+.053*sin(age*2.23),dt,"leap",sea.HIGH+target())

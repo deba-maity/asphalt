@@ -24,7 +24,13 @@ void fragment(){
 	vec3 moonlight=vec3(.135,.171,.246)+vec3(.06,.053,.1)*upward+sun*vec3(.241,.171,.147);
 	vec3 color=COLOR.rgb*mix(sunlight,moonlight,dusk);
 	float detail=texture(canopy,world_point.xz*.166+world_point.y*vec2(.274,-.164)).g;
-	if(COLOR.a>.01 && COLOR.a<.032)color*=.43+1.38*detail;
+	if(COLOR.a>.01 && COLOR.a<.032){
+		vec2 branch=vec2(world_point.x+world_point.z*.528,world_point.y+world_point.z*.34);
+		float leaf=texture(canopy,branch*.437).g;
+		float value=smoothstep(.174,.628,mix(detail,leaf,.45));
+		color*=.71+.93*value;
+		color+=vec3(.149,.141,.04)*value*upward*(1.-dusk);
+	}
 	float ember=fire*(.46+.54*max(0.,normal.z));
 	color+=ember*vec3(.23,.063,.02);
 	vec2 block=world_point.xz*vec2(.81,1.28);

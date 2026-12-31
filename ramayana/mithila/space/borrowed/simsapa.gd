@@ -20,8 +20,10 @@ const EDGES:=[
 const NAMES:=["Gate","Orange flowers","Eaves","Outer wall","High bough","West rail","Well","Fig","Birds","Wall tree","Pollen","Footprints","Palm","Pool","Lotus","Third stone","Steps","Simsapa"]
 const SILENT:=.263
 const LARGE:=.565
-const ROSE:=Color("d56633")
-const POOL:=Color("194849")
+# Bough roots refer to the shared, standing trees around the pool.
+# A negative index is Sita's tree. The last five are stones and the final perch.
+const ANCHORS:=[-1,7,7,1,1,9,6,3,2,2,-1,0,1,-1,-1,-1,-1,-1]
+const POOL_CENTRE:=Vector3(.0,.0,-6.616)
 var w
 var stage:Node3D
 var garden:=GROVE.new()
@@ -72,37 +74,27 @@ func begin(journey,_which:String) -> void:
 	tick(.0,Vector2.ZERO)
 
 func make_stage() -> void:
-	var art:=G.new()
-	var water:=Vector3(.0,.017,-6.616)
-	art.oval(water,Vector3(3.413,.087,2.539),POOL,24)
+	var scenery=w.district.scenery
+	var limbs:Array=[]
+	var blooms:Array=[]
+	w.district.scenery.prop(stage,"LotusPool",POOL_CENTRE)
 	for i in range(1,SPOTS.size()):
 		var p:Vector3=SPOTS[i]
 		if i in [13,14,15,16]:
-			art.rod(p-Vector3.UP*p.y,p,.531,.438,Color("858077"),9)
-			art.rod(p,p+Vector3.UP*.014,.447,.447,Color("b3966a"),10)
+			var stone:Node3D=w.district.scenery.prop(stage,"PoolStep",Vector3(p.x,0.,p.z),i*.873)
+			stone.scale.y=p.y+.014
 			continue
-		var trunk:=Vector3(p.x+(-1.484 if i%2 else 1.447),.0,p.z-.783)
-		if i in [4,17]:trunk=GROVE.TREE
-		var limb:=trunk.lerp(p,.481)+Vector3.UP*.791
-		var end:=p-Vector3.UP*.148
-		art.rod(trunk,limb,.261,.182,GROVE.SHADE,7)
-		art.rod(limb,end,.201,.096,Color("87533b"),7)
-		art.rod(end,end+Vector3(.5,.187,-.247),.112,.048,GROVE.SHADE,7)
-		for j in 11:
-			var node:=end+Vector3(.557*cos(j*1.31),-.087+.08*sin(j*.86),.413*sin(j*1.31))
-			art.rod(end,node,.041,.009,GROVE.SHADE,5)
-			art.oval(node,Vector3(.224,.072,.114),Color("63804a") if j%2 else Color("39583e"),6)
-			if j%3==0:art.oval(node+Vector3.UP*.084,Vector3(.083,.091,.081),ROSE,5)
-	for i in 29:
-		var phi:=i*1.3464
-		var leaf:=water+Vector3(2.774*sin(phi),.094,1.712*cos(phi))
-		art.oval(leaf,Vector3(.229,.018,.188),Color("41603e"),7)
-		if i%4==1:art.oval(leaf+Vector3.UP*.073,Vector3(.093,.084,.091),Color("e2a7a0"),7)
-	art.finish(stage)
-	var fire:=G.new()
-	fire.rod(Vector3.ZERO,Vector3.UP*.178,.054,.102,GROVE.GOLD,9)
-	fire.rod(Vector3.UP*.167,Vector3.UP*.413,.077,.0,Color("ffcb61"),8)
-	lantern=fire.finish(stage)
+		var trunk:Vector3=GROVE.TREE if ANCHORS[i]<0 else GROVE.ORCHARD[ANCHORS[i]]
+		trunk.y=p.y*.654
+		var tip:=p-Vector3.UP*.136
+		var axis:=tip-trunk
+		var right:=Vector3.UP.cross(axis).normalized()
+		var up:=axis.cross(right).normalized()
+		limbs.append(Transform3D(Basis(right,up,axis/3.),trunk))
+		blooms.append(Transform3D(Basis(Vector3.UP,i*1.472),tip))
+	scenery.group(stage,"GardenLimb",limbs)
+	scenery.group(stage,"OrangeFlowers",blooms)
+	lantern=scenery.prop(stage,"GardenLamp",Vector3.ZERO)
 	var spot:=G.new()
 	spot.rod(Vector3.ZERO,Vector3.UP*.003,.698,.682,Color("c08046"),15)
 	shine=spot.finish(stage)
@@ -240,6 +232,7 @@ func tick(dt:float,axis:Vector2) -> void:
 	guard.acting(guard.rest_clip,dt,age,age,{},.0,"look",light,true)
 	lantern.position=guard.to_global(Vector3(-.239,.917,.321))
 	shine.position=light
+	w.district.scenery.material.set_shader_parameter("pool_light",Vector2(light.x,light.z-POOL_CENTRE.z))
 	var sita=garden.sita
 	w.props.family.restore()
 	sita.acting(sita.rest_clip,dt,age,age,{},.0,"loss",GROVE.SPOT+Vector3(.39,.3,1.),true)

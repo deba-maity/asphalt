@@ -93,12 +93,56 @@ def recorded(stage: Path, results: Path, previous: Path | None = None):
     return data
 
 
+def supplement(stage: Path, results: Path):
+    """Preload programs already in the build that a second viewport needed."""
+    page = (stage / 'stream/index.html').read_bytes()
+    stamp = sha256(page).hexdigest()
+    config = json.loads(re.search(rb'const assets = (.+);', page)[1])
+    revision = graphics.version(config['engine']).encode('ascii')
+    current, data = gzip.decompress(graphics.CAMPAIGN.read_bytes()).split(b'\n', 1)
+    if (current != revision or 'graphics-campaign' not in config
+            or data != (stage / 'saver/graphics/campaign.json').read_bytes()):
+        raise ValueError('Export the current graphics dictionary before profiling')
+    sources = list(graphics.read(data))
+    indexes = {sha256((v+'\0'+f).encode()).hexdigest(): i for i, (v, f) in enumerate(sources)}
+    profiles = json.loads(data)[2]
+    extra = 0
+    for report in sorted(results.glob('*.json')):
+        record = json.loads(report.read_bytes())
+        place = report.stem
+        if (not record.get('profile') or record.get('record') or record['errors']
+                or record['stamp'] != stamp or place not in profiles
+                or record['id'] != place or record['arrived'] != place):
+            raise ValueError(f'Need a successful profile for {place} on this release')
+        # A timing report can only select existing pairs by full digest.
+        # New shader sources require a separate complete recording.
+        for row in sorted(record['links'], key=lambda r: -r['duration']):
+            key = indexes.get(row['key'])
+            if key is not None and key not in profiles[place]:
+                profiles[place].append(key)
+                extra += 1
+    if not extra:
+        raise ValueError('No additional known programs in these profiles')
+    profiles['figtree'] = profiles['tataka']
+    profiles['potters'] = profiles['ayodhya']
+    raw = graphics.encode(sources, profiles)
+    if list(graphics.read(raw)) != sources:
+        raise ValueError('Unexpected changes to the graphics dictionary')
+    print(extra, 'additional checkpoint program references')
+    return gzip.compress(revision+b'\n'+raw, mtime=0)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage', type=Path)
     parser.add_argument('recordings', type=Path)
-    parser.add_argument('--previous-page', type=Path, help='Reuse unchanged scenes after a route-only fix')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--supplement', action='store_true', help='Extend checkpoint lists with --profile timings')
+    group.add_argument('--previous-page', type=Path, help='Reuse unchanged scenes after a route-only fix')
     parser.add_argument('--output', type=Path, default=graphics.CAMPAIGN)
     args = parser.parse_args()
-    data = recorded(args.stage, args.recordings, args.previous_page)
+    if args.supplement:
+        data = supplement(args.stage, args.recordings)
+    else:
+        data = recorded(args.stage, args.recordings, args.previous_page)
     args.output.write_bytes(data)
