@@ -3,9 +3,10 @@ extends "res://mithila/space/borrowed/rains.gd"
 const COURT=preload("res://mithila/space/borrowed/court_costume.gd")
 const SHAFT=preload("res://scripts/arrow.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
+const WATCH=preload("res://mithila/space/borrowed/saltwatch.gd")
 var costume:=COURT.new()
 var storm:=SIGN.new()
-var ripple:=[]
+var spray:ShaderMaterial
 var king
 var bow
 var aim:=Vector2(.69,.617)
@@ -47,12 +48,8 @@ func setup() -> void:
 				crown.rod(p,p+Vector3.UP*(.134+.081*cos(j*2.417)),.067,.016,Color("f2cc76"),7)
 				crown.oval(p+Vector3.UP*.067,Vector3.ONE*.027,Color("1f929c"),5)
 			crown.finish(king,Vector3.UP*1.747)
-			for i in 4:
-				var ripple_mesh:=TorusMesh.new()
-				ripple_mesh.inner_radius=.958
-				ripple_mesh.outer_radius=1.
-				ripple_mesh.rings=43
-				ripple.append(storm.mesh(stage,ripple_mesh,king.position,Vector3.ONE,"92d6d2"))
+			spray=WATCH.spindrift(w.district.scenery,stage,king.position)
+			w.district.water.set_shader_parameter("ocean_rise",.0)
 		"builder":
 			gather("nala",Vector3(.211,.0,.914))
 			gather("sugriva",Vector3(.837,.0,-1.163))
@@ -85,11 +82,8 @@ func pose(dt:float,axis:Vector2) -> void:
 		"sea":
 			var rise:=smoothstep(.0,1.456,line_age) if index==0 else 1.
 			king.position.y=-1.671*(1.-rise)+.074*sin(elapsed*2.)
-			for i in ripple.size():
-				var u:=fposmod(elapsed*.349+i*.25,1.)
-				var ring_mesh:Node3D=ripple[i]
-				ring_mesh.position.y=.029*sin(2.*elapsed+i)
-				ring_mesh.scale=Vector3(.416+3.*u,1.-u,.417+3.*u)
+			w.district.water.set_shader_parameter("ocean_rise",elapsed)
+			spray.set_shader_parameter("seconds",elapsed)
 			if index==0:frame(base+Vector3(-2.763,2.462,-.28),king.position+Vector3.UP*1.117,47.,dt)
 			elif speaking=="valmiki":frame(king.position+Vector3(-.672,1.57,-1.748),king.position+Vector3.UP*1.478,39.,dt)
 			else:dialogue(dt)
@@ -107,15 +101,8 @@ func line_up() -> void:
 	w.hero.travel_kit.draw_from_bag(true)
 	goal=base+Vector3(-1.129,3.539,-29.117)
 	bow.marks.assign([goal])
-	var rock:=G.new()
+	WATCH.notch(w.district.scenery,stage,goal)
 	var sun:=G.new()
-	for i in 12:
-		var s:=i-5.442
-		var p:=goal+Vector3(s*2.437,-3.63,-1.086*absf(s))
-		var to:=p+Vector3(.156,1.446+.731*absf(s)+.341*cos(i*2.48),.31)
-		rock.rod(p,to,2.438,1.361,Color("875d43"),7)
-		rock.oval(to,Vector3(1.321,.654,1.131),Color("be8f57"),7)
-	rock.finish(stage)
 	for i in 14:
 		var t:=TAU*i/14.
 		var a:=Vector3(sin(t),cos(t),.0)*.093
@@ -230,6 +217,7 @@ func sample(data:Dictionary) -> void:
 
 func end() -> void:
 	super.end()
+	if mode=="sea":w.district.water.set_shader_parameter("ocean_rise",-1.)
 	w.props.family.restore()
 	if mode=="pray":
 		costume.end()

@@ -51,6 +51,7 @@ func setup() -> void:
 	if mode=="flame":
 		for i in 2:monster.withdraw(i)
 		fire=w.props.bundle(stage,camp)
+		w.district.scenery.prop(fire,"CinderPyre",Vector3(.0,.0,1.245))
 		for j in 4:FIRE.campfire(w,fire,Vector3(.714*(j-1.5),.367,1.245))
 		fire.hide()
 		original.position=camp+Vector3(.0,1.21,1.736)

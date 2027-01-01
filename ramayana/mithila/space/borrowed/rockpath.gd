@@ -3,7 +3,6 @@ extends RefCounted
 # A sequence of genuine take-offs on the ridge. The launch fixes forward
 # velocity. In flight the player may still steer against the crosswind.
 const VANARA=preload("res://mithila/space/borrowed/vanara.gd")
-const G=preload("res://mithila/space/dandaka/carving.gd")
 const POSTURE=preload("res://mithila/space/kosala/family.gd")
 const HANDS=preload("res://mithila/space/kosala/grip.gd")
 const ROUTES:={
@@ -71,7 +70,6 @@ var seating:=.0
 var last_line:=0
 var shelter:=false
 var safe_turn:=false
-var rock:Node3D
 
 func begin(journey,which:String) -> void:
 	w=journey
@@ -104,43 +102,44 @@ func begin(journey,which:String) -> void:
 	frame(.0)
 
 func make_rocks() -> void:
-	var g:=G.new()
+	var pieces:={"PassSaddle":[]}
 	for i in road.size():
-		var options:Array=[road[i]]
-		if alternatives.has(i):options.append(alternatives[i])
-		for j in options.size():ledge(g,options[j],i*3+j,bool(j))
-	rock=g.finish(w.tasks.stage)
+		var top:Vector3=road[i]
+		ledge(pieces,top,false)
+		if alternatives.has(i):ledge(pieces,alternatives[i],true)
+		if i==0:continue
+		var last:Vector3=road[i-1]
+		var rise:=minf(top.y,last.y)
+		if rise<3.:continue
+		# The ravine remains well below a missed landing. Only the exposed
+		# root of the cliff joins its neighbour, never the playable rim.
+		var span:=(top-last).slide(Vector3.UP)
+		var right:=span.cross(Vector3.UP).normalized()
+		var basis:=Basis(span/4.52,Vector3.UP*(rise-1.321)/4.42,right)
+		var foot:=(top+last)*Vector3(.5,.0,.5)-Vector3.UP*.19
+		pieces.PassSaddle.append(Transform3D(basis,foot))
+	for key in pieces:
+		if not pieces[key].is_empty():w.district.scenery.group(w.tasks.stage,key,pieces[key])
 
-func ledge(g,top:Vector3,key:int,sheltered:bool) -> void:
+static func ledge(pieces:Dictionary,top:Vector3,sheltered:bool) -> void:
 	if top.y<.1:return
-	var pigment:=Color("a06945") if not sheltered else Color("73726c")
-	var foot:=top*Vector3(1,0,1)-Vector3.UP*.27
-	var last:=Vector3.ZERO
-	var low:=Vector3.ZERO
-	for i in 12:
-		var n:=i%11
-		var a:=TAU*n/11.
-		var out:=Vector3(sin(a),.0,cos(a))*(RADIUS+.126*sin(n*7.07+key))
-		var p:=top+out
-		var q:=foot+out*(1.16+.29*cos(n*4.27+key))
-		if i:
-			var pale:=pigment.lightened(.14+.095*sin(i*1.71))
-			var brow:=Vector3.UP*(.231+.118*sin(i*2.372))
-			g.section(last,p,p-brow,last-brow,pale,pigment)
-			g.section(last-brow,p-brow,q,low,pigment,pigment.darkened(.38))
-			g.section(last,p,top,top,pale,pigment.lightened(.29))
-			if n%2==1:
-				var mid:=p.lerp(q,.53)
-				var spur:=mid+out*.16
-				g.section(p-brow,last-brow,spur,mid,pale,pigment)
-			if n%3==2:
-				var stem:=p-out*.08
-				g.rod(stem,stem+Vector3.UP*.46,.021,.009,Color("78633a"),5)
-				for s:float in [-1.,1.]:
-					var v:=stem+Vector3.UP*(.29+.076*s)
-					g.section(v,v+Vector3.UP*.078,v+out*.176*s+Vector3.UP*.142,v+out*.048*s,Color("677a41"),Color("9baf5d"))
-		last=p
-		low=q
+	var lip:="ShadeLip" if sheltered else "PassLip"
+	var face:="PassShade" if sheltered else "PassFace"
+	if not pieces.has(lip):
+		pieces[lip]=[]
+		pieces[face]=[]
+	var yaw:=Basis(Vector3.UP,top.x*.473+top.z*1.217)
+	pieces[lip].append(Transform3D(yaw,top))
+	# Scale the six-metre wall up from under the floor. The last 15 cm
+	# disappear into the fixed-size overhang on every take-off.
+	var foot:=Vector3(top.x,-.27,top.z)
+	var slope:=yaw.scaled(Vector3(1.,(top.y+.12)/6.,1.))
+	pieces[face].append(Transform3D(slope,foot))
+
+static func summit(scenery,parent:Node3D,top:Vector3) -> void:
+	var pieces:={}
+	ledge(pieces,top,false)
+	for key in pieces:scenery.group(parent,key,pieces[key])
 
 func reset_target() -> void:
 	state="ready"

@@ -40,7 +40,6 @@ func build(walk) -> void:
 	gilt.set_shader_parameter("dusk",.12)
 	terrace()
 	offerings()
-	shelters()
 	plume(ink,grain,FIELD.ALTAR+Vector3.UP*2.63,Vector2(2.81,4.1),.0)
 	rush=plume(cloud,grain,Vector3(.0,2.64,54.7),Vector2(7.42,6.23),1.)
 	stone=w.district.object("Rock",Vector3.ZERO)
@@ -74,7 +73,7 @@ func terrace() -> void:
 	floor_mat.shader=preload("res://mithila/space/promise/ashram_stone.gdshader")
 	floor_mat.set_shader_parameter("block",preload("res://mithila/space/art/river-stone.webp"))
 	floor_mat.set_shader_parameter("earth",preload("res://mithila/space/art/earth.webp"))
-	floor_mat.set_shader_parameter("canopy",w.district.ground.get_shader_parameter("shade"))
+	floor_mat.set_shader_parameter("canopy",w.district.ground.get_shader_parameter("site_light"))
 	w.view.silhouette.receive(floor_mat)
 	stone.finish(root).material_override=floor_mat
 
@@ -136,46 +135,6 @@ func offerings() -> void:
 		var pos:=centre+Vector3(sin(t),.0,cos(t))*r.randf_range(1.17,2.17)
 		if pos.x< -1.86:continue
 		g.oval(pos+Vector3.UP*.024,Vector3(.042,.024,.033),CHALK if j%3 else GOLD,4)
-	g.finish(root).material_override=gilt
-
-func shelters() -> void:
-	# Low thatched shelters sit outside the playable court.
-	var g:=FORM.new()
-	for s in [-1.,1.]:
-		var hut:=Vector3(8.81*s,.0,49.73)
-		for j in 31:
-			var angle:=j*TAU/31.
-			var pole:=hut+Vector3(2.32*cos(angle),.0,2.32*sin(angle))
-			var material:=Color("805235").lightened(.079*sin(9.*angle))
-			if pole.z<hut.z+1.87:
-				g.rod(pole,pole+Vector3.UP*2.27,.255,.19,material,9)
-			else:
-				# Recess the inner face so the opening reads as a shaded doorway.
-				var inner:=pole-Vector3.BACK*.62
-				g.rod(inner,inner+Vector3.UP*2.27,.266,.266,Color("241b15"),8)
-			for y in [.23,1.42,1.96]:
-				var rim:=hut+Vector3(2.41*cos(angle),y,2.41*sin(angle))
-				var theta:=angle+TAU/31.
-				if rim.z<hut.z+1.92 or y>1.82:
-					g.rod(rim,hut+Vector3(2.41*cos(theta),y,2.41*sin(theta)),.067,.067,WOOD,6)
-		for j in [-1.,1.]:
-			var pillar:=hut+Vector3(j*1.61,.0,1.95)
-			g.rod(pillar,pillar+Vector3.UP*2.17,.097,.102,WOOD)
-			for y in [.17,1.77,1.84]:
-				g.rod(pillar+Vector3.UP*y,pillar+Vector3.UP*(y+.039),.119,.112,TWINE)
-		for ring in 3:
-			var centre:=hut+Vector3(.0,-.028+ring*.093,1.27)
-			g.rod(centre,centre+Vector3.UP*.092,2.11-.29*ring,2.11-.29*ring,Color("755543"),27)
-		for tier in 6:
-			var up:=Vector3.UP*(2.08+tier*.232)
-			var rad:=3.02-tier*.416
-			g.rod(hut+up,hut+up+Vector3.UP*.346,rad,rad-.574,KUSA.lightened(.12+.036*tier),38)
-			for k in 61:
-				var t:=k*TAU/61.
-				var axis:=Vector3(sin(t),.0,cos(t))
-				var low:=hut+up+axis*rad
-				g.rod(low-Vector3.UP*r.randf_range(.0,.11),low-axis*.457+Vector3.UP*.23,.038,.044,TWINE.darkened(r.randf_range(.0,.27)),4)
-		g.rod(hut+Vector3.UP*3.21,hut+Vector3.UP*3.76,.632,.088,TWINE)
 	g.finish(root).material_override=gilt
 
 func plume(mat:ShaderMaterial,grain:Texture2D,p:Vector3,size:Vector2,broad:float) -> MeshInstance3D:

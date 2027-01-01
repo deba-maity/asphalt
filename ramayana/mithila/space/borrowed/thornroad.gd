@@ -3,6 +3,7 @@ extends "res://mithila/space/borrowed/hunt_field.gd"
 # Move under the boughs first or steady one to send Lakshmana ahead.
 # Kabandha reaches the exposed side first, changing who pins the wrist.
 const HANDS=preload("res://mithila/space/kosala/grip.gd")
+const THORN=preload("res://mithila/space/borrowed/thornway.gd")
 const GAP:=2.08
 var grip:=HANDS.new()
 var stems:Array[Node3D]=[]
@@ -23,20 +24,9 @@ func setup() -> void:
 	brother.rotation.y=PI
 	w.acting.showing("prince",false)
 	bounds=Rect2(base.x-3.13,base.z-7.73,6.26,9.43)
-	var rock:=FORM.new()
-	for i in 7:
-		var p:=Vector3(.13*sin(i),.131,-1.997-i*.513)
-		rock.oval(p,Vector3(1.17,.91+.221*sin(i),.781),Color("766a54"),9)
-	rock.finish(stage,base)
 	for side:float in [-1.,1.]:
-		var branch:=FORM.new()
-		branch.rod(Vector3.ZERO,Vector3(-side*2.35,-.184,.0),.083,.022,Color("6a503e"),9)
-		for i in 16:
-			var p:=Vector3(-side*.145*i,-.009*i,.0)
-			var t:=p+Vector3(-side*.177,.167+.148*cos(i),.227*sin(i))
-			branch.rod(p,t,.022,.008,Color("71583b"),5)
-			branch.oval(t,Vector3(.161,.118,.196),Color("5f8349").lightened(.17*sin(i)),6)
-		stems.append(branch.finish(stage,base+Vector3(side*3.351,1.281,-2.705)))
+		var pivot:=base+Vector3(side*3.351,1.281,-2.705)
+		stems.append(THORN.bough(w,stage,pivot,side))
 		choices.append(base+Vector3(side*GAP,1.307,-2.565))
 	change("trail",true)
 	say("Lakshmana","The branches are shaking, but only here.",3.623)
@@ -95,7 +85,11 @@ func update(dt:float,axis:Vector2) -> void:
 	for i in 2:
 		var sway:=sin(w.clock*8.1+i*1.3)*(.063+.07*sin(w.clock*3.+i))
 		var rise:=smoothstep(.0,.526,lower) if side==i else .0
-		stems[i].rotation.z=(1. if i==0 else -1.)*(sway+.841*rise)
+		var turn:=sway+.841*rise
+		if side==i and state=="beyond":
+			var stem:=stems[i].position
+			turn=maxf(turn,maxf(THORN.clearance(w.hero.position,stem),THORN.clearance(brother.position,stem)))
+		stems[i].rotation.z=(1. if i==0 else -1.)*turn
 	if state=="bough":
 		var actor=w.hero if aid else brother
 		var other=brother if aid else w.hero

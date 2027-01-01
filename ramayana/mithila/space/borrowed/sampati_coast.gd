@@ -3,9 +3,6 @@ extends "res://mithila/space/borrowed/sampati.gd"
 # The first trip down the cliff is on foot. Choose a direct rock face and
 # clear the fallen bough, or find footholds on the longer, gentler beach.
 # Both reach the same water. The offering belongs to Sampati.
-const SEA_GREEN:=Color("597e7d")
-const SAND:=Color("dfbd91")
-const BASALT:=Color("746357")
 const CUP:=Vector3(-28.31,.0,43.372)
 var state:=""
 var hero
@@ -14,8 +11,6 @@ var go:=Vector3.ZERO
 var active:=false
 var wave:=.0
 var high:=false
-var foam:Node3D
-var wash:Node3D
 var log_tip:Node3D
 var approach:=Vector3.ZERO
 const FORK:=Vector3(-1.667,.864,.0)
@@ -32,33 +27,9 @@ var feet:=.0
 func setup() -> void:
 	super.setup()
 	hero=explorers.hanuman
-	var shore:=G.new()
-	for j in 10:
-		var x:=-34.+j*1.9
-		var a:=Vector3(x,.049,43.67+.164*cos(x))
-		var b:=Vector3(x+1.903,.049,43.67+.164*cos(x+1.903))
-		shore.section(a,b,b+Vector3.BACK*6.,a+Vector3.BACK*6.,SEA_GREEN,SEA_GREEN.darkened(.21))
-	shore.finish(stage)
-	var tide:=G.new()
-	var lace:=G.new()
-	for j in 81:
-		var x:=-34.+j*.244
-		var a:=Vector3(x,.0,.107*cos(x*4.7))
-		var b:=Vector3(x+.247,.0,.107*cos((x+.247)*4.7))
-		tide.section(a,b,b+Vector3.BACK*2.663,a+Vector3.BACK*2.663,SEA_GREEN.lightened(.267),SEA_GREEN)
-		lace.oval(a,Vector3(.313,.021,.081+.063*sin(j*4.14)),Color("e0ebd5"),4)
-	wash=tide.finish(stage)
-	foam=lace.finish(stage)
+	# The water surface now runs right into the sand, including its timed wash.
 	if mode=="margin":
-		for path in [CROSS,BEACH]:
-			var stone:=G.new()
-			for j in range(1,path.size()):
-				var a:Vector3=path[j-1]
-				var b:Vector3=path[j]
-				for k in 5:
-					var p:=a.lerp(b,k*.2)-Vector3.UP*.121
-					stone.oval(p,Vector3(.664,.172,.746),BASALT if path==CROSS else SAND,7)
-			stone.finish(stage)
+		for path in [CROSS,BEACH]:crossing_marks(path,5)
 		var wood:=G.new()
 		# The root is on the seaward side. The fork swings away from
 		# the walker, leaving the next stone on the west side clear.
@@ -112,8 +83,7 @@ func pose(dt:float,axis:Vector2) -> void:
 	phase_age+=dt
 	wave=.5+.5*sin(elapsed*1.433)
 	high=wave>.752
-	wash.position=Vector3(.0,.067,43.518-1.847*wave)
-	foam.position=wash.position+Vector3.UP*.027
+	w.district.water.set_shader_parameter("beach_wave",wave)
 	bird.testimony(elapsed,state=="pour")
 	bird.body.rotation.z*=.29
 	for id in ["angada","jambavan"]:
@@ -300,6 +270,10 @@ func draw(g) -> void:
 			else:g.speech("Sampati","For Jatayu, my brother, who rose alone against Ravana.")
 
 func in_play() -> bool:return active or state=="fill"
+
+func end() -> void:
+	w.district.water.set_shader_parameter("beach_wave",-1.)
+	super.end()
 
 func sample(data:Dictionary) -> void:
 	data.state=state

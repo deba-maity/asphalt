@@ -61,6 +61,7 @@ func begin(journey,which:String) -> void:
 		var deck_piece:=deck.slab("B" if waves and j%2 else "R",j)
 		var point:Vector3=begin_at+ISLES[j]*Vector3(side,1.,1.)
 		deck_piece.position=point
+		if j>0:deck.works.shadow(point,Vector2(1.837,2.621),.777)
 		if j==0:deck_piece.hide()
 		centres.append(point)
 		fronts.append(deck_piece)

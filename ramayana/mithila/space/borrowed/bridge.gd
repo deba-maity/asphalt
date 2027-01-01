@@ -7,6 +7,7 @@ const WALKS=preload("res://mithila/space/borrowed/bridge_walk.gd")
 const RESCUE=preload("res://mithila/space/borrowed/bridge_rescue.gd")
 const VANARA=preload("res://mithila/space/borrowed/vanara.gd")
 const CAMP=preload("res://mithila/space/borrowed/embassy_set.gd")
+const WATCH=preload("res://mithila/space/borrowed/saltwatch.gd")
 const G=preload("res://mithila/space/dandaka/carving.gd")
 const PLAN:=[
 	["Nala","My father Vishvakarma gave me his craft. The ocean has offered to bear our work."],
@@ -63,6 +64,9 @@ func begin(journey,which:String) -> void:
 	match key:
 		"plans":
 			base=Vector3(-16.,.0,37.)
+			var beach:=WATCH.coast(w.district.scenery,stage,w.district.ground)
+			WATCH.reception(w.district.scenery,beach)
+			WATCH.plans(w.district.scenery,beach)
 			people.rama=human("rama",base+Vector3(-1.137,.0,-.521),.79)
 			people.nala=vanara("nala",base+Vector3(.317,.0,.879),-2.218)
 			people.hanuman=vanara("hanuman",base+Vector3(1.321,.0,-1.083),-.78)
@@ -70,7 +74,7 @@ func begin(journey,which:String) -> void:
 		"fork","reveal":
 			deck=DECK.new()
 			var overview:=key=="reveal"
-			deck.build(w,MAP.shape(key,false),MAP.day(key),false)
+			deck.build(w,MAP.shape(key,false),MAP.day(key),false,true)
 			base=deck.at(DECK.START)
 			people.rama=deck.cast_member("rama",base+Vector3(-.76,.0,-.072))
 			people.nala=deck.cast_member("nala",base+Vector3(.852,.0,-.311),-1.437)

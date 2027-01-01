@@ -1,6 +1,8 @@
 extends "res://mithila/space/borrowed/embassy_stage.gd"
 const QUIVER=preload("res://mithila/space/borrowed/quiver.gd")
 const COMPANY=preload("res://mithila/space/borrowed/warband.gd")
+const GROUND=preload("res://mithila/space/borrowed/faultline.gd")
+const ASH=preload("res://mithila/space/borrowed/ashfield.gd")
 const CART=preload("res://actors/panchavati-chariot.glb")
 # At this scale Guha's foot bones (not the toe markers) are just
 # over two metres above the ground in the planted stance.
@@ -68,6 +70,7 @@ func begin(journey,which:String) -> void:
 func field(id:="north",tents:=true) -> void:
 	wall=SET.rampart(stage,WALL,id)
 	if tents:camp=SET.camp(stage)
+	if stage.get_meta("location_scenery").meshes.has("AshWreck"):ASH.damage(stage,mode!="spear_pulse")
 	flag(Vector3(-6.953,.0,-14.28),id)
 
 func brothers(p:=COUNCIL,separation:=2.244) -> void:
@@ -140,14 +143,7 @@ func stamp(at:Vector3,power:=1.) -> void:
 	# Broken arcs of kicked-up soil recede into the ground as the pulse
 	# passes. A footfall is scenery, distinct from the gold jump cue.
 	if not is_instance_valid(dust):
-		var g:=G.new()
-		for i in 48:
-			var angle:=TAU*i/48.
-			var r:=1.+.054*sin(i*7.31)
-			var a:=Vector3(r*cos(angle),.0,r*sin(angle))
-			var b:=Vector3(cos(angle+.076),.0,sin(angle+.076))
-			g.rod(a,b,.021+.012*sin(i*2.1),.009,Color("966747") if i%3 else Color("c69960"),4)
-		dust=g.finish(stage)
+		dust=GROUND.trail(stage)
 	dust.position=at
 	dust.show()
 
@@ -228,22 +224,14 @@ func mark_floor(at:Vector3,r:float,tint:=GOLD) -> Node3D:
 	return g.finish(stage,at)
 
 func block(at:Vector3,span:=1.) -> Node3D:
-	var g:=G.new()
-	g.oval(Vector3.ZERO,Vector3(1.18,.968,1.041),SET.ROCK,8,.127)
-	g.oval(Vector3(-.591,.077,.204),Vector3(.796,.683,.787),SET.SHADE,6,-.238)
-	g.oval(Vector3(.13,.892,-.187),Vector3(.611,.27,.717),Color("777854"),6,.389)
-	var rock:=g.finish(stage,at)
-	rock.scale*=span
-	return rock
+	return GROUND.boulder(stage,at,span)
 
 func scatter(at:Vector3,energy:=1.,tint:=SET.ROCK,n:=12) -> void:
-	for j in n:
-		var g:=G.new()
-		var size:=.074+.071*(j%4)
-		g.oval(Vector3.ZERO,Vector3(1.2,.701,.907)*size*energy,tint,5)
-		var bit:=g.finish(stage,at)
-		var speed:=Vector3(3.776*sin(j*2.36),1.677+1.334*sin(j*4.713),4.39*cos(j*2.112))*energy
-		filings.append({"body":bit,"speed":speed,"clock":.0})
+	var type:="FaultChip"
+	if tint==SET.TIMBER:type="FaultBark"
+	elif tint==GOLD:type="FaultGold"
+	elif tint==SET.SHADE:type="FaultFlint"
+	filings.append(GROUND.Burst.new(stage,type,at,energy,n))
 	w.foley.play("timber",-12.)
 
 func shot(id:String,other:String,dt:float) -> bool:
@@ -370,14 +358,7 @@ func tick(dt:float,axis:Vector2) -> void:
 	super.tick(dt,axis)
 	if aftershock>.0:tremble(dt)
 	for j in range(filings.size()-1,-1,-1):
-		var part:Dictionary=filings[j]
-		part.clock+=dt
-		part.speed.y-=9.81*dt
-		part.body.position+=part.speed*dt
-		part.body.rotation.x+=dt*4.191
-		if part.clock>=1.394 or part.body.position.y<.03:
-			part.body.queue_free()
-			filings.remove_at(j)
+		if not filings[j].advance(dt):filings.remove_at(j)
 
 func sample(data:Dictionary) -> void:
 	super.sample(data)

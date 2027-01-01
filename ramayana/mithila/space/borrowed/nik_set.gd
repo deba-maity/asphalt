@@ -1,94 +1,142 @@
 extends RefCounted
 
 const G=preload("res://mithila/space/dandaka/carving.gd")
-const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
-const BARK:=Color("584133")
 const FIBRE:=Color("94705a")
-const PLATE:=Color("9c6955")
-const COAL:=Color("331c19")
-const GOLD:=Color("ffc366")
-const HERB:=Color("799446")
+
+static func plant(w,parent:Node3D,p:Vector3,azimuth:float,old:=false) -> MeshInstance3D:
+	var kit=w.district.scenery
+	var kind:="RitualBanyan" if old else "DarkWood"
+	var trunk:MeshInstance3D=kit.prop(parent,kind,p,azimuth)
+	if not w.view.stage_branches:w.view.stage_branches=w.props.material.duplicate()
+	w.view.stage_branches.set_shader_parameter("garden_wood",true)
+	trunk.material_override=w.view.stage_branches
+	var leaves:MeshInstance3D=kit.prop(trunk,"RitualCrown" if old else "DarkCrown",Vector3.ZERO)
+	leaves.material_override=w.props.leaves_in_view()
+	return trunk
+
+
+static func earth(parent:Node3D,points:Array,extent:float,ash:=false) -> void:
+	var paint:=ShaderMaterial.new()
+	paint.shader=preload("res://mithila/space/borrowed/ritual_floor.gdshader")
+	paint.set_shader_parameter("stone",preload("res://mithila/space/art/earth.webp"))
+	paint.set_shader_parameter("firepit",ash)
+	var soil:=PlaneMesh.new()
+	soil.size=Vector2(extent,extent)
+	var poses:=MultiMesh.new()
+	poses.transform_format=MultiMesh.TRANSFORM_3D
+	poses.mesh=soil
+	poses.instance_count=points.size()
+	for i in points.size():
+		poses.set_instance_transform(i,Transform3D(Basis.IDENTITY,points[i]+Vector3.UP*.001))
+	var layer:=MultiMeshInstance3D.new()
+	layer.multimesh=poses
+	layer.material_override=paint
+	layer.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(layer)
+
+
+static func horizon(w,parent:Node3D,center:Vector3) -> void:
+	# Keep the lowest part of the far silhouette along the narrow gorge.
+	# Place one band per side so the culler can discard the reverse view.
+	var kit=w.district.scenery
+	for quadrant in 4:
+		var poses:=[]
+		for i in 5:
+			var phase:=float(5*quadrant+i)
+			var a:=quadrant*PI*.5+(i-2)*TAU/20.
+			var r:=32.49+2.143*sin(phase*1.568)
+			if quadrant==2:r+=8.26
+			if quadrant==0:r-=1.281
+			if quadrant in [1,3]:r-=4.727
+			# Keep the ends of each bank behind the outermost turn of
+			# the approach, including the swings of the trailing camera.
+			if i==0 or i==4:
+				r+=6.42 if quadrant==3 else (3.865 if quadrant==0 else 1.966)
+			var origin:=center+Vector3(sin(a)*r,-.029,cos(a)*r)
+			var slope:=Basis(Vector3.UP,PI+a+.14*cos(phase*3.621))
+			var rise:=1.12+.471*cos(phase*1.865+.76)+.259*sin(phase*.862)
+			if quadrant==2 and i==2:rise=.674
+			slope=slope.scaled_local(Vector3(1.137+.118*sin(phase),rise,1.468))
+			poses.append(Transform3D(slope,origin))
+		kit.group(parent,"RidgeBark",poses)
+		kit.group(parent,"RidgeSprays",poses).material_override=w.props.leaves_in_view()
+	var gate:=center+Vector3(.37,.0,-29.44)
+	kit.prop(parent,"OldLintel",gate,-.103,1.267)
+	kit.prop(parent,"Ghat",gate,-.103)
+
 
 static func wood(w,parent:Node3D,center:Vector3,trunks:=8) -> void:
-	var g:=G.new()
+	var plants:=[]
+	var stones:=[]
+	var patches:=[]
+	var kit=w.district.scenery
+	if kit.site_maps.has("indrajit-wood"):
+		w.district.ground.set_shader_parameter("site_light",kit.site_maps["indrajit-wood"])
+		w.district.ground.set_shader_parameter("site_bounds",Vector3(center.x,center.z-9.,56.))
 	for i in trunks:
-		var p:=center+Vector3((-1. if i%2 else 1.)*(12.37+2.17*sin(i*7.133)),.0,2.16*(i-5)*1.742)
-		var tree:MeshInstance3D=w.props.part("shyama",parent,p,i*1.17,false)
-		tree.scale=Vector3.ONE*(.73+.36*fposmod(i*.614,1.))
-		for j in 5:
-			var q:=p+Vector3(3.711*sin(i*2.471+j*1.817),.0,3.393*cos(i*1.243+j*2.613))
-			var a:=fposmod(i*.42+j*.17,1.)
-			g.oval(q,Vector3(.561,.421,.652)*(.74+a),PLATE.darkened(a*.416),6)
-			for k in 5:
-				var dir:=Vector3(.36*sin(k*3.428),.61+.26*sin(k*7.1),.43*cos(k*1.17))
-				g.rod(q+dir*.41,q+dir*(1.+a),.076,.018,HERB.darkened(k*.106),4)
-	g.finish(parent)
+		var side:float=-1. if i%2 else 1.
+		var p:=center+Vector3(side*(12.37+2.17*sin(i*7.133)),.0,2.16*(i-5)*1.742)
+		var trunk:=plant(w,parent,p,i*1.17)
+		trunk.scale=Vector3.ONE*(.73+.36*fposmod(i*.614,1.))
+		patches.append(p)
+		plants.append(Transform3D(Basis(Vector3.UP,i*2.113),p))
+		for j in 3:
+			var rock:=p+Vector3(side*(1.57+1.33*j),0.,2.33*sin(i*4.533+j*1.612))
+			var size:=Vector3(1.367+.461*j,.653+.407*j,1.483+.578*cos(float(i+j)))
+			stones.append(Transform3D(Basis(Vector3.UP,2.48*i+j).scaled_local(size),rock))
+			if j==2:plants.append(Transform3D(Basis(Vector3.UP,.76*i+j),rock+Vector3.UP*.371))
+	kit.group(parent,"DarkVerge",plants)
+	kit.group(parent,"RedCliff",stones)
+	earth(parent,patches,5.817)
+	# The last archer fights up to 22 m beyond centre. Keep the broken
+	# gateway and its supports well behind his final turn.
+	horizon(w,parent,center)
+	for s:float in [-1.,1.]:
+		var p:=center+Vector3(s*10.411,.0,-29.41)
+		plant(w,parent,p,1.04*s).scale=Vector3.ONE*1.472
+
 
 static func tree(w,parent:Node3D,p:Vector3) -> Node3D:
 	var root:=Node3D.new()
 	parent.add_child(root)
 	root.position=p
-	var canopy:MeshInstance3D=w.props.part("shyama",root,Vector3.ZERO,1.163,false)
-	canopy.scale=Vector3(1.528,1.863,1.499)
-	var g:=G.new()
-	for i in 7:
-		var a:=TAU*i/7.
-		var direction:=Vector3(sin(a),0.,cos(a))
-		var end:=direction*(3.413+.837*sin(6.93*i))+Vector3.UP*(4.627+.527*sin(4.832*i))
-		var middle:=direction*1.631+Vector3.UP*3.771
-		g.rod(Vector3.UP*2.472,middle,.28,.244,BARK,8)
-		g.rod(middle,end,.231,.137,BARK,8)
-		g.rod(direction*1.439,Vector3.UP*1.283,.119,.264,FIBRE,7)
-		for j in 7:
-			var start:=middle.lerp(end,.139*j)
-			var lower:=start+Vector3.DOWN*(2.16+.921*sin(j*2.42)+.639*cos(i*4.42))
-			if j==3 or (i+j)%8==0:
-				lower.y=.0
-				g.rod(lower,start,.153,.079,BARK,7)
-			else:g.rod(lower,start,.011,.028,FIBRE,5)
-			if j>2:
-				var fan:=Vector3(cos(j*1.949),.263,sin(j*1.949))
-				g.oval(start+fan,Vector3(1.83,.981,1.659),Color("405b30").darkened(j*.079),8)
-	g.finish(root)
+	var tree_here:=plant(w,root,Vector3.ZERO,1.163,true)
+	tree_here.scale=Vector3(1.528,1.863,1.499)
+	earth(root,[Vector3.ZERO],9.78)
+	var kit=w.district.scenery
+	for i in 3:
+		kit.prop(root,"DarkVerge",Vector3(2.527*sin(i*2.37),.0,1.977*cos(i*2.37)),i*2.323,.713)
 	return root
 
-static func altar(parent:Node3D,p:Vector3) -> Node3D:
+
+static func altar(w,parent:Node3D,p:Vector3) -> Node3D:
 	var root:=Node3D.new()
 	parent.add_child(root)
 	root.position=p
-	var g:=G.new()
-	var kit:=SIGN.new()
+	var kit=w.district.scenery
+	kit.prop(root,"AltarBricks",Vector3.ZERO)
+	var vessels:=[]
 	for i in 4:
 		var a:=i*PI*.5
-		var along:=Vector3(sin(a),0.,cos(a))
-		var across:=Vector3(along.z,.0,-along.x)
-		for j in 6:
-			var q:=along*.919+across*(j-2.5)*.316
-			g.rod(q,q+Vector3.UP*.249,.219,.211,PLATE if j%2 else Color("895138"),5)
-		for j in 2:
-			var reach:=.173+j*.239
-			g.rod(along*reach+across*.723+Vector3.UP*(.12+i*.048),along*reach-across*.723+Vector3.UP*(.12+i*.048),.087,.083,COAL,6)
-		kit.bowl(root,along*1.413,false)
-		for j in 5:
-			var q:=along*.931+Vector3.UP*.286+across*(j-2.)*.317
-			g.oval(q,Vector3(.089,.047,.089),GOLD,6)
-	g.oval(Vector3.UP*.177,Vector3(.79,.133,.753),COAL,11)
-	g.finish(root)
+		vessels.append(Transform3D(Basis(Vector3.UP,a),Vector3(sin(a),0.,cos(a))*1.413))
+	kit.group(root,"AltarVessel",vessels)
+	earth(root,[Vector3.ZERO],6.8,true)
 	return root
 
-static func coals(parent:Node3D,p:Vector3) -> Array:
+
+static func coals(w,parent:Node3D,p:Vector3) -> Array:
 	var embers:=[]
-	var mat:=StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo=true
-	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mat:=ShaderMaterial.new()
+	mat.shader=preload("res://mithila/space/borrowed/ritual_fire.gdshader")
 	for i in 3:
-		var g:=G.new()
-		for k in 9:
-			var q:=Vector3(.462*cos(k*3.64+i*5.55),.263,.528*sin(k*5.414+i*2.736))
-			g.rod(q,q+Vector3(.074,.146+.279*fposmod((k+i)*.312,1.),.0),.109,.011,Color("f2892f") if k%3 else Color("ffe593"),6)
-		var m:=g.finish(parent,p)
-		m.material_override=mat
-		embers.append(m)
+		var tuft:MeshInstance3D=w.district.scenery.prop(parent,"AltarEmbers",p+Vector3.UP*.146,i*.198)
+		tuft.material_override=mat
+		embers.append(tuft)
+	var sparks:MeshInstance3D=w.district.scenery.prop(parent,"SparksOfAsh",p)
+	var ash:=ShaderMaterial.new()
+	ash.shader=preload("res://mithila/space/borrowed/cinders.gdshader")
+	sparks.material_override=ash
+	sparks.extra_cull_margin=4.
 	return embers
 
 static func scatter(parent:Node3D,p:Vector3,spread:=1.) -> void:

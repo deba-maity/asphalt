@@ -4,14 +4,15 @@ extends RefCounted
 # never a wall across the road. Passing a stop or pressing Lead on continues.
 const LAMP=preload("res://mithila/space/kosala/lamplight.gd")
 const ART=preload("res://mithila/space/borrowed/pushpaka.gd")
-const G=preload("res://mithila/space/dandaka/carving.gd")
-const RIVER:=Vector3(-35.,.0,56.)
-const ASHRAM:=Vector3(27.,.0,64.)
+const GROVE=preload("res://mithila/space/borrowed/homegrove.gd")
+const PORT=preload("res://mithila/space/borrowed/oldport.gd")
+const RIVER:=PORT.RIVER
+const ASHRAM:=GROVE.ASHRAM
 const HILL:=Vector3(.0,.0,15.)
 const FIELD:=Vector3(.0,.0,54.)
-const TREES:=[Vector3(22.673,.0,64.18),Vector3(15.1,.0,65.377),Vector3(7.,.0,66.)]
+const TREES:=GROVE.TREES
 const LANE:=[Vector3(.0,.0,59.),Vector3(4.,.0,49.),Vector3(-2.,.0,36.),Vector3(.0,.0,19.)]
-const FERRY:=[Vector3(-23.,.0,31.),Vector3(-33.,.0,36.),Vector3(-23.,.0,51.),RIVER]
+const FERRY:=PORT.FERRY
 const QUAY:=Vector3(-44.,.0,.0)
 const FLOWERS:=Vector3(44.,.0,.0)
 const WELCOME:=Vector3(.0,.0,24.)
@@ -48,6 +49,8 @@ func setup(session) -> void:
 	w=h.w
 	key=h.key
 	h.mover="rama"
+	if key in ["fruit","commission"]:GROVE.ripen(w.district.scenery,h.stage)
+	if key in ["ferryman","guha"]:PORT.build(w.district.scenery,h.stage)
 	match key:
 		"blessing","commission":
 			var at_hut:=ASHRAM if key=="blessing" else TREES[-1]
@@ -60,7 +63,6 @@ func setup(session) -> void:
 			h.faced.hanuman="rama"
 			h.faced.bharadvaja="rama"
 			w.props.part("reed_mat",h.stage,at_hut+Vector3(1.018,.008,-.874),.17,false)
-			if key=="commission":trees()
 			h.say(key)
 			return
 		"fruit":
@@ -68,7 +70,7 @@ func setup(session) -> void:
 			at=ASHRAM
 			party=["tara","rama","lakshmana"]
 			stops.assign(TREES)
-			trees()
+			GROVE.fruit(w.district.scenery,h.stage,harvest)
 			end_text="fruit"
 		"ferryman":
 			h.mover="ascetic"
@@ -167,19 +169,6 @@ func decorate() -> void:
 			w.props.part("flower_bowl",h.stage,p+Vector3(.0,.0,.644),-1.848*side,false)
 		var parasol:MeshInstance3D=w.props.part("chhatra",h.stage,Vector3(2.41*side,.831,-63.11))
 		parasol.rotation.z=.071*side
-
-func trees() -> void:
-	var fruit:=[]
-	for j in TREES.size():
-		var spot:Vector3=TREES[j]+Vector3(.0,.0,-1.664)
-		ART.tree(fruit,spot,3.673+.237*j,j)
-		var g:=G.new()
-		for i in 4:
-			var p:=Vector3((i%2)*.132-.062,(i%3)*.099,.074*sin(j+i))
-			g.oval(p,Vector3(.079,.092,.083),Color("ffd348") if i%2 else Color("f58537"),6)
-			g.rod(p,p+Vector3.UP*.192,.013,.009,ART.FIG,5)
-		harvest.append(g.finish(h.stage,spot+Vector3(.0,1.39,1.031)))
-	ART.orchard(w.district,h.stage,fruit,true)
 
 func resume(tag:String) -> void:
 	if tag=="after_stop":

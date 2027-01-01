@@ -57,22 +57,11 @@ func room() -> void:
 	var g:=G.new()
 	# Suspended temple lamps move with the sleeper's breath. The guard has
 	# a visual warning of the crosswind even with the sound turned down.
-	var brass:=G.new()
-	brass.rod(Vector3.ZERO,Vector3.DOWN*2.92,.018,.022,SET.BRASS,6)
-	for j in 3:
-		var edge:=Vector3(cos(j*TAU/3.)*.35,-3.48,sin(j*TAU/3.)*.35)
-		brass.rod(Vector3.DOWN*2.8,edge,.014,.021,GOLD,6)
-	brass.rod(Vector3.DOWN*3.62,Vector3.DOWN*3.47,.09,.41,SET.BRASS,12)
-	brass.rod(Vector3.DOWN*3.47,Vector3.DOWN*3.42,.415,.414,GOLD,12)
-	brass.oval(Vector3.DOWN*3.34,Vector3(.071,.184,.067),Color("ffbf59"),7)
+	var scenery=w.district.scenery
 	for side:float in [-1.,1.]:
 		for k in 4:
-			var lamp:MeshInstance3D
-			if lamps.is_empty():lamp=brass.finish(stage)
-			else:
-				lamp=lamps[0].duplicate()
-				stage.add_child(lamp)
-			lamp.position=Vector3(15.93*side,7.23,-11.-k*9.15)
+			var lamp:MeshInstance3D=scenery.prop(stage,"SwingLamp",Vector3(15.93*side,7.23,-11.-k*9.15))
+			lamp.material_override=chamber.ink
 			lamps.append(lamp)
 			chamber.suspend(lamp.position,side)
 	chamber.build(stage,POSTS_WAKING[0],w.district.scenery)
@@ -88,17 +77,8 @@ func room() -> void:
 	hall.material_override=chamber.ink
 	hall.scale=Vector3(GROWTH,2.,GROWTH)
 	hall.position=BED-BED*hall.scale
-	g=G.new()
-	var conch:Vector3=POSTS_WAKING[1]
-	g.rod(conch,conch+Vector3.UP*.862,.281,.297,SET.TIMBER,9)
-	for j in 6:
-		var p:=conch+Vector3(j*.103-.248,1.121-.146*j*.11,.0)
-		g.oval(p,Vector3(.147,.266-.031*j,.219-.019*j),Color("f4ddbb"),8)
-	var well:Vector3=POSTS_WAKING[2]
-	g.oval(well+Vector3.UP*.483,Vector3(.413,.543,.406),AMBER,8)
-	g.rod(well+Vector3.UP*.736,well+Vector3.UP*1.06,.289,.297,GOLD,10)
-	g.rod(well+Vector3.UP*1.061,well+Vector3.UP*1.07,.262,.262,Color("679fb5"),10)
-	g.finish(stage)
+	scenery.prop(stage,"TempleConch",POSTS_WAKING[1]).material_override=chamber.ink
+	scenery.prop(stage,"RitualJar",POSTS_WAKING[2]).material_override=chamber.ink
 
 func rest(grow:float) -> void:
 	var sleep_weight:=1.-grow

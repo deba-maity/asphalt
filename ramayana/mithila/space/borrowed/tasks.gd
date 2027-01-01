@@ -2,13 +2,14 @@ extends "res://mithila/space/kosala/actions.gd"
 
 # All later campaign objectives use the same input, checkpoint and release
 # contract. A performer may leave a new position on the path when needed.
+const FIELD_LIGHT=preload("res://mithila/space/borrowed/armyline.gd")
 var age:=.0
 var stage:Node3D
 var base:=Vector3.ZERO
 var driver
 var done:=false
 var previous:Dictionary={}
-var exterior: Array[MultiMeshInstance3D] = []
+var exterior: Array[GeometryInstance3D] = []
 var opening_choices:={}
 var opening_history:=[]
 var keep_position:=false
@@ -48,12 +49,21 @@ func start(which:String) -> void:
 	base=w.place(w.target_point)
 	stage=Node3D.new()
 	stage.name="Encounter_"+which
+	# Raised ocean stages use the same low cloud bank as the location.
+	if w.district.cloud_depth:stage.set_meta("cloud_depth",w.district.cloud_depth)
+	# Keep the set's already staged mesh library with this encounter.
+	# Shared architecture builders receive only the stage.
+	if not w.district.scenery.meshes.is_empty():
+		stage.set_meta("location_scenery",w.district.scenery)
+		if w.district.scenery.meshes.has("PlainSprays"):
+			stage.set_meta("field_canopy",w.district.terraces.grove.canopy)
 	if which in ["giant_wake","giant_weight","giant_grief","embassy_parley","embassy_grasp",
-			"court_audience","court_message","court_intercede","court_sentence"]:
+			"court_audience","court_message","court_intercede","court_sentence","refuge_brothers"]:
 		# These halls have their own floors. Keep the outdoor grass and
 		# trees out of the performers' silhouettes until the return cut.
 		for item in w.district.root.get_children():
-			if item is MultiMeshInstance3D and item.visible:
+			var surf:bool=which=="refuge_brothers" and item is MeshInstance3D and item.material_override==w.district.water
+			if (item is MultiMeshInstance3D or surf) and item.visible:
 				exterior.append(item)
 				item.hide()
 	w.district.root.add_child(stage)
@@ -65,6 +75,7 @@ func start(which:String) -> void:
 	var source:String=w.target.get("script",which.get_slice("_",0))
 	driver=load("res://mithila/space/borrowed/"+source+".gd").new()
 	driver.begin(w,which)
+	if is_instance_valid(stage):FIELD_LIGHT.light(stage)
 
 func complete() -> void:
 	done=true
@@ -140,6 +151,7 @@ func clear_encounter(completed:bool) -> void:
 		actor.walk_clearance=previous[id][2]
 	if completed and keep_position and w.paths.clear_floor(Vector2(pos.x,pos.z)):w.hero.position=pos
 	if is_instance_valid(stage):
+		FIELD_LIGHT.retire(stage)
 		stage.hide()
 		stage.queue_free()
 	stage=null

@@ -3,7 +3,6 @@ from math import sin, cos, tau, sqrt
 from random import Random
 from mesh import Part, add, tint, unit
 from coast import GRANITE, SHALE, FERN, palm, spur, tree, cluster
-from palace import BRONZE, FRIEZE, GOLD, urn, arch
 
 OCHRE = ('b08661', 11)
 SUNSET = ('946450', 11)
@@ -123,73 +122,16 @@ def sandbar():
 
 
 def signs():
-    """Sampati's three golden points and the flowering terrace beyond."""
-    m = Part()
-    for i in (-1,0,1):
-        with m.place((i*1.524,.46 if i==0 else -.91,.872)):
-            m.profile(('994a36',0),0,0,[(-7.42,.978,.6),(-3.24,.783),(-2.971,.826),
-                      (-2.61,.711),(-1.91,.642),(-.211,.632)],10,repeat=6)
-            for y, size in ((-4.44,.944),(-3.052,.867),(-2.141,.822)):
-                m.profile(FRIEZE,0,0,[(y,size),(y+.168,size-.01)],10,repeat=8)
-            for k in range(8):
-                with m.place(yaw=tau*k/8):
-                    m.box(('ffbf74',9),(0,-1.13,.613),(.273,1.081,.068),repeat=1)
-                    m.branch(BRONZE,(.223,-1.96,.63),(.223,-.163,.636),.054,.032)
-            m.profile(GOLD,0,0,[(-.311,.776),(-.13,.891),(.04,.86),(.241,.684),
-                      (.539,.616),(.687,.467),(1.01,.164)],14,flutes=.069)
-            urn(m,0,.984,0,.691)
-    grove = Part()
-    rng = Random(775)
-    grove.box(('845c47',0), (0,-1.91,0),(5.41,1.73,2.842),bevel=.14)
-    grove.box(('698143',0), (0,-.984,0),(5.481,.127,2.891),bevel=.104)
-    grove.box(FRIEZE, (0,-1.12,0),(5.612,.151,2.978),repeat=10)
-    for i in range(-2,3):
-        with grove.place((1.026*i,-2.972,-1.438),tau/2):
-            grove.box(('54352b',0),(0,.694,.0),(.802,1.415,.119))
-            grove.box(('ffc277',9),(0,.81,.092),(.451,.948,.101),repeat=1)
-            arch(grove,.837,1.198,.342,.136,('ba7959',0),3)
-            grove.box(('b67458',0),(.513,.769,.073),(.18,1.631,.211))
-            grove.box(BRONZE,(.513,1.496,.121),(.294,.114,.226))
-            for k in (-1,1):
-                cluster(grove,(.31*k,1.971,.028),.81*k,.342+.14*cos(3.6*i+k),FERN)
-    for j in range(5):
-        x = (j-2)*1.009
-        tree(grove,rng,(x,-.946,.04*cos(j*1.71)),.52+.076*cos(j),1.151*j)
-        for k in range(7):
-            cluster(grove, (x+.198*sin(k),.081+.201*cos(k),-.433),2.4*k,.369,
-                    ('e17b42',8) if k%2 else ('f7b65c',8))
-    return {"ThreeSpikes":m,"FlowerTerrace":grove}
+    from trikuta import beacons
+    return beacons()
 
 
 def cloud():
-    # A single rounded bank with a flatter underside. Smooth normals
-    # preserve the soft rim when an observer flies above or under it.
+    # Local density bounds in vapour.gdshader. This preserves the -0.99
+    # underside at the flying gates, including when the bank is stretched.
     m = Part()
-    rng = Random(577)
-    for j in range(8):
-        x = (j-3.5)*.201
-        y = rng.uniform(-.19,.26)
-        z = rng.uniform(-.21,.24)
-        radius = 1.-.516*abs(x)
-        last = []
-        for k in range(7):
-            lat = tau*(k/12-.25)
-            rim = []
-            for i in range(10):
-                a = tau*i/10
-                n = (cos(lat)*sin(a),sin(lat),cos(lat)*cos(a))
-                pos = (x+n[0]*.354*radius, y+n[1]*radius, z+n[2]*.747*radius)
-                rim.append((pos,unit((n[0]*2.82,n[1],n[2]*1.34))))
-            if last:
-                for i in range(10):
-                    b = (i+1)%10
-                    quad = [last[i],last[b],rim[b],rim[i]]
-                    if k==1: quad.pop(1)
-                    if k==6: quad.pop()
-                    points, normals = zip(*quad)
-                    m.face(('ffffff',0),points,normals=normals)
-            last = rim
-    return {"CloudBank":m}
+    m.box(('ffffff', 0), (0., .04, 0.), (2., 2.06, 1.862))
+    return {"CloudBank": m}
 
 
 def crossing():

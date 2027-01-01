@@ -87,13 +87,17 @@ func workshops() -> void:
 	for entry in w.layout.craft:
 		var label:String=entry[0]
 		var centre:=Vector3(entry[1],entry[5],entry[2])
-		if label in ["clay_home","lime_home"] and posmod(roundi(centre.x+centre.z*1.71),3)!=0:
-			label="PottersHouse" if label=="clay_home" else "PlasterHouse"
+		if label in ["clay_home","lime_home"]:
+			if posmod(roundi(centre.x+centre.z*1.71),3)!=0:
+				label="PottersHouse" if label=="clay_home" else "PlasterHouse"
+			else:label="ClayRound" if label=="clay_home" else "LimeRound"
+		if label=="kiln":label="FiringKiln"
 		var group:=label+str(floori(centre.x/24.))+"_"+str(floori(centre.z/36.))
 		if not clusters.has(group):clusters[group]=[label,[]]
 		var basis:=Basis(Vector3.UP,entry[3]).scaled(Vector3.ONE*float(entry[4]))
 		clusters[group][1].append(Transform3D(basis,centre))
-		if label=="kiln":
+		if label=="FiringKiln":
+			w.district.scenery.prop(p.root,"PotterWheel",centre+Vector3(2.164,.0,.385),.943,.837)
 			var fog:=MeshInstance3D.new()
 			var sheet:=QuadMesh.new()
 			sheet.size=Vector2(6.16,8.217)

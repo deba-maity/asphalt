@@ -24,25 +24,44 @@ def spur(m, rng, origin, radii, h, paint, *, count=8, top=None, flat=False, gold
     inclination = rng.uniform(-.093, .09)
     lean = rng.uniform(-.21, .23)
     colors = [tint(paint, rng.uniform(.87, 1.12)) for j in angles]
-    bands = [(-.28, 1.12), (.39, .94), (.48, .85), (.51, .968),
-             (.793, .916), (.809, .94), (.94, .847), (1., .712)]
-    seam = 5 if gold else -1
+    # Offset the joints independently for each outcrop. Preserve the number
+    # of samples so seeded plant positions elsewhere in each kit stay fixed.
+    phase = 7.31*x+1.93*z+h*.586
+    undercut = .377+.128*sin(phase)
+    vein = .701+.112*cos(phase*1.673)
+    shoulder = .849+.047*sin(phase*2.714)
+    bands = [(-.28, 1.12), (undercut-.052, .943), (undercut, .813),
+             (undercut+.053, .978), (vein, .879), (vein+.015, .893),
+             (max(vein+.083, shoulder), .817), (1., .728 if flat else .612+.123*cos(phase))]
+    slope_factor = min(1., (dx+dz)/h)
     last = []
     for band, (level, r) in enumerate(bands):
         rim = []
-        for u, v in shape:
-            slope = inclination*u+.038*v
+        for i, (u, v) in enumerate(shape):
+            a = angles[i]
+            slope = inclination*u+.038*v+slope_factor*.046*sin(phase+a)
+            fault = .122*sin(phase+3*a)+.096*cos(phase*1.24+5*a)
+            if flat:
+                slope *= .52
+                fault *= .37 if band < 6 else 0
+            else:
+                slope += level*level*.044*sin(phase+2*a)
             altitude = y+h*(level+slope+rng.uniform(-.006,.006))
             if flat and band >= len(bands)-2:
                 altitude = y+h*(level+.38*min(0., slope)) if level < 1 else y+h
-            rim.append((x+dx*(u*r+lean*level), altitude, z+dz*v*r))
+            radius = r*(1+fault+.064*cos(a*4+level*7.74+phase)*(not flat))
+            run = .17*level*sin(phase)*(not flat)
+            rim.append((x+dx*(u*radius+lean*level), altitude, z+dz*(v*radius+run)))
         if last:
             for j in range(count):
                 k = (j+1) % count
-                ao = (.55, .58, 1., .98) if band in (1, 4, 6) else (.91, .93, .72, .74)
-                m.face(SUN if band == seam else colors[j], [last[j], last[k], rim[k], rim[j]], shade=ao)
+                ao = (.59, .64, 1., .98) if band in (1, 4, 6) else (.91, .93, .67, .71)
+                if band == 7:
+                    ao = (.84, .87, 1., .96)
+                ore = gold and band == 5 and sin(phase+2*angles[j]) > -.36
+                m.face(SUN if ore else colors[j], [last[j], last[k], rim[k], rim[j]], shade=ao)
         last = rim
-    point = (x+dx*lean, y+h, z)
+    point = (x+dx*lean, y+h, z+dz*.17*sin(phase)*(not flat))
     for j in range(count):
         m.face(top or paint, [point, rim[j], rim[(j+1) % count]], shade=(1., .84, .9))
 
@@ -176,34 +195,74 @@ def summit_garden(m, rng, x, z, size):
                         rng.choice([LEAF, OLIVE, ('99b24b', 8)]))
 
 
+def escarpment(m, foliage):
+    """One continuous mass, with fins of gold and ledges of scrub.
+    Vary the seam height along the strike of the rock to expose fragments
+    of each bed where a buttress projects out of the slope.
+    """
+    levels = [(-1.28, 9.01, GRANITE), (.13, 8.09, GRANITE), (.72, 7.78, SHALE),
+              (1.23, 7.32, COPPER), (1.41, 7.47, COPPER), (1.74, 6.62, FERN),
+              (2.27, 6.53, COPPER), (3.34, 6.28, OCHRE), (3.51, 6.41, GOLD),
+              (3.86, 5.67, FERN), (4.34, 5.27, GOLD), (4.61, 5.49, OCHRE),
+              (4.82, 5.34, GOLD), (5.27, 4.68, FERN), (5.92, 4.49, OCHRE),
+              (6.48, 4.18, COPPER), (6.63, 4.37, GOLD), (6.94, 3.87, OCHRE),
+              (7.42, 3.66, GOLD), (7.60, 3.14, OCHRE)]
+    count = 79
+    last = []
+    for j, (level, radius, ink) in enumerate(levels):
+        row = []
+        for i in range(count):
+            a = tau*i/count
+            cut = a+.031*level
+            fade = min(1., (7.60-level)*.54)
+            folds = .392*sin(3*cut)+.391*sin(7*cut)+.243*cos(19*a+level*.54)
+            ribs = .446*cos(13*a+.23*level)+.239*sin(a*36)
+            r = radius+(.138+.862*fade)*folds+fade*ribs
+            y = level+fade*(.414*sin(4*cut)-.249*cos(7*a+.36*level)+.154*cos(19*a))
+            row.append((r*sin(a), y, r*cos(a)))
+        if last:
+            for i in range(count):
+                k = (i+1) % count
+                a = tau*i/count
+                lode = sin(8*a+.147*j)+.55*cos(3*a)+.34*sin(23*a)
+                rock = SUN if j in (8, 12, 16) and lode > .746 else ink
+                if ink == FERN and lode > .471:
+                    rock = OCHRE
+                exposure = .54 if j in (4, 6, 10, 14, 16) else .76
+                m.face(tint(rock, .911+.138*lode),
+                       [last[i], last[k], row[k], row[i]], shade=(exposure, exposure, .93, 1.))
+                if j in (5, 9, 13, 17) and lode < -.413:
+                    for n in range(3):
+                        cluster(foliage if j == 9 else m, row[i], a+n*1.75, .71+.227*sin(4.36*i+n),
+                                OLIVE if n % 2 else ('849d3e', 8))
+        last = row
+    # The host's feet and Hanuman's palm remain exactly at Y=7.60.
+    for i in range(count):
+        m.face(('d5a052', 13), [(0, 7.6, 0), last[i], last[(i+1) % count]], shade=(1., .83, .83))
+
+
 def summit(foliage):
     m = Part()
     rng = Random(26710)
-    # The king and the palm contact are both on the original 7.60 m plane.
-    # No protruding stone, tree or grass between those marks and the camera.
-    spur(m, rng, (0, -.62, 0), (4.37, 4.33), 8.22, GOLD, count=21,
-         top=('d5a052', 13), flat=True, gold=True)
-    for j in range(23):
-        a = tau*j/23
-        r = 4.63+.419*sin(5*a)
-        peak = 6.36+.542*cos(a*3.71)+.642*sin(a*5.93)+min(0,cos(a))*.87
-        x, z = sin(a)*r, cos(a)*r
-        stroke = rng.choice([GOLD, COPPER, OCHRE])
-        spur(m, rng, (x, -.63, z), (1.76, 1.517), peak+.63, stroke,
-             count=9, top=FERN if j % 4 == 0 else OCHRE, gold=j % 3 != 0)
-        for k in range(3):
-            arm = r+1.21+k*.773
-            foot = (sin(a+.044*k)*arm, -.38, cos(a+.044*k)*arm)
-            height = rng.uniform(.641, .91)*peak*(1.-.263*k)
-            spur(m, rng, foot, (1.16, 1.368), height+.38, tint(stroke,.93),
-                 count=7, gold=j % 4 == 0, top=FERN if k==0 else GRANITE)
+    escarpment(m, foliage)
+    # Loose rock below the wave cut, clustered along the projecting spurs.
+    for i in range(24):
+        a = tau*i/24
+        r = 7.45+.951*sin(a*3)+.47*cos(a*7)
+        foot = (sin(a)*r, -.66, cos(a)*r)
+        with m.place(foot, yaw=a+.71*cos(3*a)):
+            spur(m, rng, (0, 0, 0), (.68+.344*sin(a*4), 1.36),
+                 1.77+.651*cos(a*7.43), GRANITE, top=OCHRE if i%4 else FERN, count=7)
     for i, (x, z, h) in enumerate([(-5.79, 1.85, 5.21), (6.24, .64, 5.63), (1.61, 5.41, 5.54)]):
-        spur(m, rng, (x, 0, z), (2.98, 2.71), h, COPPER, count=14, flat=True, gold=True, top=FERN)
+        spur(m, rng, (x, 0, z), (2.46, 2.28), h, COPPER, count=14, flat=True, gold=True, top=FERN)
         for j in range(9):
             a = tau*j/9
-            p = (x+2.46*sin(a), -.28, z+2.63*cos(a))
-            spur(m, rng, p, (1.289,1.15), h*rng.uniform(.47,.916), GOLD,
-                 count=8, top=FERN, gold=True)
+            p = (x+2.27*sin(a), -.28, z+2.29*cos(a))
+            spur(m, rng, p, (1.264,1.313), h*rng.uniform(.343,.887), OCHRE,
+                 count=8, top=FERN if j%3 else GOLD, gold=True)
+            for n in range(3):
+                cluster(foliage, (x+1.117*sin(a), h-.088, z+1.16*cos(a)), a+1.93*n,
+                        .66+.21*sin(2.4*n+j), OLIVE if n else LEAF)
         palm(m, (x, h-.13, z), .651+i*.117, i*1.8)
         tree(m, rng, (x-1.13, h-.076, z+.32), .624, 1.35)
     for j in range(12):
@@ -220,44 +279,6 @@ def mainaka():
     return {"GoldenSummit": summit(leaves), "SummitLeaves": leaves}
 
 
-def reef():
-    """A fracture line below the city ramparts, open water in front."""
-    m = Part()
-    rng = Random(8302)
-    for i in range(17):
-        x = (i-8)*4.38
-        height = 2.7+.45*cos(i*1.17)+.55*sin(i*3.31)
-        if abs(i-8) > 5:
-            height += (abs(i-8)-5)*.85
-        z = 41.15+.66*cos(i*2.47)
-        spur(m, rng, (x, -.8, z), (3.712, 3.62), height+.8, GRANITE, top=FERN)
-        for j in range(3):
-            p = (x+1.43*(j-1), -.76, z-rng.uniform(2.28, 4.372))
-            spur(m, rng, p, (1.21, 1.49), rng.uniform(1.034, height+.56),
-                 rng.choice([SHALE, GRANITE, ('826855', 11)]), count=6, top=FERN if j==0 else GRANITE)
-        if i in (1, 3, 6, 12, 15):
-            palm(m, (x, height-.31, z-1.6), .97 if i%2 else .71, x*.48, True)
-        if i % 3 == 1:
-            tree(m, rng, (x+.35, height-.12, z-1.27), 1.14, i)
-    return m
-
-
-def stacks():
-    """Two stacks at the edge of a passage, on one submerged shelf."""
-    m = Part()
-    rng = Random(902)
-    spur(m, rng, (0, -.48, 0), (5.08, 3.997), 1.246, SHALE, count=12)
-    for j in range(10):
-        a = j*tau/10
-        x, z = 3.728*sin(a), 3.265*cos(a)
-        h = .66+.76*cos(a*1.72)+.27*cos(a*5.61)
-        spur(m, rng, (x, -.53, z), (1.677, 1.65), .91+h, GRANITE, count=6)
-    for j, (x, z, h, r) in enumerate([(-1., .3, 5.69, 1.854), (1.42, -1.07, 3.721, 1.218)]):
-        spur(m, rng, (x, -.45, z), (r, r*.817), h+.45, ('776353', 11), top=FERN, flat=True)
-        palm(m, (x, h-.238, z), .786+j*.211, .831+3.407*j, True)
-        tree(m, rng, (x-.53, h-.187, z-.24), .59, .721*j)
-    return m
-
-
 def strand():
-    return {"RampartReef": reef(), "SeaStacks": stacks()}
+    from trikuta import strand as island
+    return island()

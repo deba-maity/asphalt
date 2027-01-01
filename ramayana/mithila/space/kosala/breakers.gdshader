@@ -31,8 +31,14 @@ void fragment(){
 	float scatter=clamp(.51+2.78*turbulent.z+2.21*bubbles.z,.0,1.);
 	float wash=.33*(1.-smoothstep(.0,1.32,side))*smoothstep(.0,.69,p.x)*(1.-smoothstep(.77,3.16,p.x));
 	float front=max(bow,stem);
-	float white=smoothstep(.0,.8,front+wash+.737*turbulent.y);
-	vec3 shade=mix(vec3(.102,.324,.292),vec3(.868,.963,.913),white);
+	// The bow stays white enough to be a warning at rowing distance. At
+	// the far bank the same turbulent current breaks into smaller streaks.
+	float crest=sin(22.*wake+3.7*turbulent.z+5.1*bubbles.x+clock*2.51);
+	float trail=smoothstep(.21,.91,crest+.81*turbulent.z)*.42*stem;
+	float white=smoothstep(.08,1.,front+wash+.63*turbulent.y+.31*bubbles.z+.21*trail);
+	vec3 shade=mix(vec3(.146,.453,.416),vec3(.868,.963,.913),white);
+	float far_bank=smoothstep(19.,51.,length(world_pos-CAMERA_POSITION_WORLD));
+	shade=mix(shade,vec3(.45,.619,.62),.286*far_bank);
 	ALBEDO=shade*(1.-.51*dusk);
-	ALPHA=clamp((front+wash)*(.32+.83*scatter),0.,.936);
+	ALPHA=clamp((front+wash)*(.32+.71*scatter)+.28*trail,0.,.936);
 }

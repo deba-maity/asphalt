@@ -22,22 +22,32 @@ def slit(m, x, y, width, height, lit):
 
 
 def eaves(m, y, r, rise, paint, gold=True):
-    # Square, slightly swept roof. Raise the final third of each hip.
+    # Plan the four hips together. Both sides of a turned-up corner must
+    # arrive at (1.066*r, .179*r, 1.066*r), even on the widest lantern hall.
     for side in range(4):
         with m.place((0, y, 0), side*pi/2):
             def profile(x):
-                z = r*(1+.066*abs(x)**5)
-                return (x*r, .179*r*abs(x)**5, z)
+                flare = abs(x)**5
+                z = r*(1+.066*flare)
+                return (x*z, .179*r*flare, z)
+            def lower(p):
+                return p[0],p[1]-.076,p[2]
             for k in range(6):
                 u, v = k/3-1, (k+1)/3-1
                 a, b = profile(u), profile(v)
                 c, d = (.521*r*v, rise, .521*r), (.521*r*u, rise, .521*r)
                 m.face(tint(paint, .92+.078*(k%2)), [a,b,c,d], shade=(.84,.892,1.,1.))
-                m.face(BRONZE if not gold else GOLD,
-                       [(a[0],a[1]-.076,a[2]),(b[0],b[1]-.076,b[2]),b,a])
+                m.face(BRONZE if not gold else GOLD, [lower(a),lower(b),b,a])
+                # The soffit is visible from street height and in jumps
+                # below the next gallery. Close the cavity behind each rib.
+                m.face(DARK,[lower(b),lower(a),lower(d),lower(c)])
+                if gold and k:
+                    m.branch(BRONZE,lower(a),lower(d),.036,.017,5)
             m.branch(BRONZE, profile(1.), (.521*r, rise, .521*r), .059, .037, 5)
             if gold:
-                urn(m, r, .176*r, 1.06*r, .617, True)
+                urn(m, 1.066*r, .17*r, 1.066*r, .617, True)
+    # A small lip under the next tier seals the square around the ridge.
+    m.box(DARK, (0, rise-.038, 0), (1.042*r,.076,1.042*r))
 
 
 def watch_house(tall):

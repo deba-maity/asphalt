@@ -76,6 +76,32 @@ def script_revision(scripts):
     return digest.hexdigest()
 
 
+# Environment light maps are selected by the scene loaders. None of
+# these textures goes into a cast mesh. Repainting the ground otherwise
+# re-runs every costume build during a local scenery import.
+def site_lighting(path):
+    if path.parent != SPACE / 'art' or path.suffix != '.webp':
+        return False
+    return path.stem in {
+        'promise-city', 'promise-court', 'promise-ford', 'promise-kosala-kosala',
+        'promise-kosala-saket', 'courtyard-light', 'mandapa-light', 'road-light', 'ashoka-garden',
+        'ashoka-fallen', 'indrajit-wood', 'kosala-lattice', 'lanka-gallery', 'roof-moon', 'vault-moon', 'cloud-depth',
+        'lower-street', 'lower-procession', 'lower-assembly',
+        'war-camp', 'war-wall', 'war-tents', 'war-dawn', 'war-suvela', 'war-front', 'war-watch',
+        'rites-landing', 'wheel-path', 'red-bank', 'sal-hollow', 'honey-run', 'column-road', 'hill-home', 'launchcourt', 'vigil-path', 'homegrove',
+        'flight-grove',
+        'air-delta', 'air-inland', 'air-passage', 'air-court', 'air-memory',
+        'rain-track',
+        'thorn-road',
+        'sage-path',
+        'five-figs',
+        'silk-road',
+        'watcher-road',
+        'pampa-shore', 'old-mooring',
+        'guha-bank', 'tamasa-ford', 'craft-yard', 'fifth-gate', 'two-streams',
+    } or path.stem.startswith('clearing-')
+
+
 def fingerprint():
     # Do not read generated models, cached imports, studio screenshots or user saves.
     files = [HERE / 'bake.gd', LIBRARY / 'channels.gd',
@@ -86,7 +112,8 @@ def fingerprint():
     for inputs in (STUDIO / 'Fittings', STUDIO / 'Principals/Origin', STUDIO / 'Principals/Movement'):
         files.extend(f for f in inputs.rglob('*') if f.is_file() and f.suffix != '.pyc')
     for folder in (SPACE, GAME / 'actors'):
-        files.extend(f for f in folder.rglob('*') if f.suffix in {'.glb', '.webp', '.png', '.jpg'})
+        files.extend(f for f in folder.rglob('*')
+                     if f.suffix in {'.glb', '.webp', '.png', '.jpg'} and not site_lighting(f))
     digest = hashlib.sha256()
     # A change to group membership only requires the new group scenes.
     import inspect

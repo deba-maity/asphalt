@@ -20,6 +20,7 @@ const ROOMS:={
 var w
 var hall:Node3D
 var shell:MeshInstance3D
+var gilt:ShaderMaterial
 var seat:MeshInstance3D
 var bed:MeshInstance3D
 var flowers:Array=[]
@@ -30,6 +31,7 @@ var rooms:Array[ShaderMaterial]=[]
 var relief:=ShaderMaterial.new()
 var ceiling:=ShaderMaterial.new()
 var silk:=ShaderMaterial.new()
+var stand:=ShaderMaterial.new()
 var glow:=ShaderMaterial.new()
 var mango:=preload("res://mithila/space/kosala/mango.gd").new()
 var visit:String=""
@@ -68,14 +70,26 @@ func build(walk) -> void:
 	surface(ceiling,false)
 	surface(relief,true)
 	surface(silk,true)
+	surface(stand,true)
+	stand.set_shader_parameter("writing_stand",true)
 	silk.set_shader_parameter("drapery",true)
 	glow.shader=preload("res://mithila/space/kosala/wick.gdshader")
 	w.view.silhouette.receive(ceiling)
 	shell=object("chamber",Vector3.ZERO)
 	shell.material_override=ceiling
-	for i in 6:screens.append(object("stone_screen",Vector3(-4.6+i*1.84,.0,-5.292)))
+	var frames:Array=[]
+	var casings:Array=[]
+	for i in 6:
+		var screen:=object("stone_screen",Vector3(-4.6+i*1.84,.0,-5.292))
+		screens.append(screen)
+		frames.append(screen.transform)
 	for s in [-1.,1.]:
-		for i in 3:object("stone_screen",Vector3(s*6.153,.0,-3.601+3.109*i),-PI*.5*s)
+		for i in 3:
+			var side_window:=object("stone_screen",Vector3(s*6.153,.0,-3.601+3.109*i),-PI*.5*s)
+			frames.append(side_window.transform)
+		for j in 4:
+			var mount:=Vector3(s*6.153,.0,-5.1555+3.109*j)
+			casings.append(Transform3D(Basis(Vector3.UP,-PI*.5*s),mount))
 		for z in [-2.84,2.84]:
 			object("court_pillar",Vector3(3.56*s,.0,z))
 			var lamp:=object("courtyard_lamp",Vector3(2.17*s,.0,2.26*signf(z)))
@@ -84,11 +98,44 @@ func build(walk) -> void:
 		var fan:=object("canopy_fan",Vector3(s*1.45,2.524,-3.72))
 		pendants.append(fan)
 		candle(fan,.064,1.34)
-		flowers.append(object("flower_bowl",Vector3(1.473*s,.0,-1.421)))
+
 	var fold:=object("court_drape",Vector3(.0,.0,-3.63))
 	fold.material_override=silk
 	seat=object("throne",Vector3(.0,.014,-2.31))
 	bed=object("repose",Vector3(.0,.0,-2.51))
+	# Keep this offstage room's lamp positions and dusk separate from the street.
+	var scenery=w.district.scenery
+	if scenery.site_maps.has("kosala-lattice"):
+		ceiling.set_shader_parameter("sun_map",scenery.site_maps["kosala-lattice"])
+		ceiling.set_shader_parameter("lit_floor",true)
+	ceiling.set_shader_parameter("stone",scenery.material.get_shader_parameter("stone"))
+	gilt=scenery.material.duplicate() as ShaderMaterial
+	scenery.prop(seat,"SunWheel",Vector3.ZERO).material_override=gilt
+	scenery.prop(hall,"ChamberCornice",Vector3.ZERO).material_override=gilt
+	# The roof underside is at 3.213 m. The grid ends at the four
+	# capital centres, set back from the ties and the draped arch.
+	var coffers:=[]
+	for i in range(-2,3):
+		for j in range(-2,2):
+			var mount:=Vector3(i*1.424,3.208,(j+.5)*1.42)
+			coffers.append(Transform3D(Basis.IDENTITY,mount))
+	scenery.group(hall,"TeakCeiling",coffers).material_override=gilt
+	# Keep this layer between the branches and the day/night sky. It
+	# casts through the west lattice without hiding the rooms behind it.
+	var outer:=[Transform3D(Basis.IDENTITY,Vector3(.0,-.19,-7.667))]
+	for s:float in [-1.,1.]:
+		outer.append(Transform3D(Basis(Vector3.UP,-s*PI*.5),Vector3(s*7.947,-.19,.241)))
+	scenery.group(hall,"OuterWalk",outer).material_override=gilt
+	scenery.group(hall,"SunPanel",casings).material_override=gilt
+	var branches:Array=[]
+	for s in [-1.,1.]:
+		var basin:MeshInstance3D=scenery.prop(hall,"LotusBasin",Vector3(1.473*s,.0,-1.421),.41 if s>0 else .0)
+		basin.material_override=gilt
+		flowers.append(basin)
+		branches.append(Transform3D(Basis(Vector3.UP,PI if s>0 else .0),Vector3(s*3.128,.0,-6.73)))
+		branches.append(Transform3D(Basis(Vector3.UP,PI*.5*s),Vector3(7.43*s,.0,-1.276)))
+	scenery.group(hall,"CourtBough",branches).material_override=gilt
+	scenery.group(hall,"ScreenFrame",frames).material_override=gilt
 	for id in w.view.actors:
 		var materials:Array[ShaderMaterial]=[]
 		for mesh in w.view.actors[id].find_children("*","MeshInstance3D",true,false):
@@ -112,6 +159,8 @@ func light(amount:float,rig:=Vector4.ZERO) -> void:
 	var shafts:ShaderMaterial=w.district.season.light.shafts
 	shafts.set_shader_parameter("chamber_lights",rig)
 	shafts.set_shader_parameter("curtain_dusk",amount)
+	gilt.set_shader_parameter("chamber_lights",rig)
+	gilt.set_shader_parameter("sunset",amount)
 	for material in rooms:material.set_shader_parameter("chamber_lights",rig)
 
 func enter(scene:String) -> void:
@@ -124,7 +173,10 @@ func enter(scene:String) -> void:
 				outside.append(item)
 				item.hide()
 	visit=scene
-	if visit=="king":mango.show_in(hall)
+	if visit=="king":
+		mango.show_in(hall)
+		mango.piece.material_override=stand
+	elif mango.piece:mango.clear()
 	for mat:ShaderMaterial in rooms:
 		mat.set_shader_parameter("dusk",float(s[0]))
 		mat.set_shader_parameter("carpet",sky(s[1]))
@@ -136,7 +188,9 @@ func enter(scene:String) -> void:
 	relief.set_shader_parameter("repose",not court)
 	seat.visible=court
 	bed.visible=not court and scene not in ["mother","innocence"]
-	for bowl in flowers:bowl.visible=scene in ["mother","wife","king"]
+	var petals:=scene in ["mother","wife","king"]
+	for bowl in flowers:bowl.visible=petals
+	ceiling.set_shader_parameter("layout_masks",Vector4(float(seat.visible),float(bed.visible),float(visit=="king"),float(petals)))
 	for fan in pendants:fan.visible=court or scene=="wife"
 	for i in lamps.size():
 		var lamp:MeshInstance3D=lamps[i]

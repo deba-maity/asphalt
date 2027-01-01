@@ -2,11 +2,12 @@ extends "res://mithila/space/borrowed/excursion.gd"
 
 const ARMY=preload("res://mithila/space/borrowed/warband.gd")
 const CAR=preload("res://mithila/space/borrowed/battle_car.gd")
+const WEST=preload("res://mithila/space/borrowed/sally.gd")
 const FRONT:=[Vector2(-7.235,6.427),Vector2(6.13,.19),Vector2(-1.471,-10.38)]
 const REAR:=[Vector2(-9.319,-8.831),Vector2(8.449,-6.498),Vector2(-2.19,4.386)]
 const ALLIES:=["nila","mainda","angada"]
 const CALLS:=["Nila","Mainda","Angada"]
-const BANKS:=[Vector2(-6.873,9.462),Vector2(6.616,4.829),Vector2(.374,-3.171),Vector2(-3.392,-10.771),Vector2(2.41,-14.578)]
+const BANKS:=WEST.BANKS
 const FIRE:=[1,5,3]
 const TARGETS:=["West flank","East flank","Pursuit"]
 const THROW_FROM:=[Vector2(-6.79,-8.24),Vector2(5.194,-7.63),Vector2(1.769,-11.131)]
@@ -58,14 +59,9 @@ func setup() -> void:
 		person.rotation.y=.0
 	cam_height=3.421
 	cam_dist=5.797
-	YARD.rampart(stage,Vector3(.0,0.,-35.),"west")
+	WEST.approach(stage,true,false)
 	column.build(w,stage,world(Vector2(.0,-19.571)),7,2)
-	for j in 8:
-		var lane:float=1. if j%2 else -1.
-		var q:=Vector2(lane*(10.147+1.281*cos(j*3.482)),16.127-4.217*j)
-		add_stone(q,1.682,.932)
-		add_stone(q+Vector2(.784,-.72),1.133,.642)
-		if j%3:kit.wheel(stage,world(q+Vector2.UP*1.146,.391))
+	WEST.flanks(stage,base)
 	if mode in ["lines","rear"]:
 		for i in 3:
 			var at:Vector2=REAR[i] if retreat else FRONT[i]
@@ -76,7 +72,7 @@ func setup() -> void:
 				companion.position=world(at+Vector2(-1.514 if j==0 else 1.617,.694))
 				retinue.append(companion)
 			spot(ALLIES[i],at,CALLS[i],2.264,2.197)
-			posts.append(YARD.standard(stage,world(at+Vector2(-.864,-1.162)),YARD.SIDE[i]))
+			posts.append(WEST.WAR.standard(stage,world(at+Vector2(-.864,-1.162)),YARD.SIDE[i]))
 		choose(closest())
 		if retreat and w.chosen.has("ix_first_line"):
 			var first:=ALLIES.find(w.chosen.ix_first_line)
@@ -85,23 +81,22 @@ func setup() -> void:
 	if mode=="stone":
 		for i in BANKS.size():
 			var center:Vector2=BANKS[i]
-			add_stone(center+Vector2(.0,-.817),1.491 if i<4 else .76,.799)
-			posts.append(YARD.standard(stage,world(center+Vector2(1.278,-1.411)),YARD.SIDE[i%4]))
+			posts.append(WEST.shelter(stage,base,i))
 			spot("cover"+str(i),center,["Boulder","Culvert","Low wall","Broken gate","The causeway"][i],1.373,1.346,i==0)
-		rock=add_stone(BANKS[0],.681,.671,false,"724e39")
+		rock=WEST.stone(stage,world(BANKS[0]),"WestOcher",.681,.671)
 		for i in 2:
 			var q:=Vector2(-4.71+7.34*i,-.786)
 			squad.append(actor_at(["angada","nila"][i],q))
 	elif mode=="break":
 		for i in 3:
 			spot(str(i),THROW_FROM[i],TARGETS[i],2.14,1.688)
-			posts.append(YARD.standard(stage,world(THROW_FROM[i]+Vector2(.794,-.739)),YARD.SIDE[i]))
-			retinue.append(add_stone(THROW_FROM[i],.613,.526,false,"8c7659"))
-		rock=add_stone(Vector2.ZERO,.684,.594)
+			posts.append(WEST.WAR.standard(stage,world(THROW_FROM[i]+Vector2(.794,-.739)),YARD.SIDE[i]))
+			retinue.append(WEST.stone(stage,world(THROW_FROM[i]),"WestStone",.613,.526))
+		rock=WEST.stone(stage,world(Vector2.ZERO),"WestStone",.684,.594)
 		rock.hide()
 		choose(closest())
 		for i in 11:
-			var chip=add_stone(Vector2.ZERO,.063+.019*(i%4),.102,false,"93795b")
+			var chip=WEST.stone(stage,world(Vector2.ZERO),"WestChip",.063+.019*(i%4),.102)
 			chip.hide()
 			fragment.append(chip)
 		actor_at("angada",Vector2(6.971,-3.471))
@@ -299,7 +294,7 @@ func interact(i:int) -> void:
 			convoy=true
 			var q:=Vector2(.0,14.52) if mode=="rear" else Vector2(1.84,-14.113)
 			spot("exit",q,"The road" if mode=="rear" else "Western gate",1.812,1.413)
-			YARD.standard(stage,world(q),"west")
+			WEST.WAR.standard(stage,world(q),"west")
 			choose(3)
 	elif mode=="stone":
 		if section==0:

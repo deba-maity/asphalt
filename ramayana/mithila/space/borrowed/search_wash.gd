@@ -39,8 +39,8 @@ func setup() -> void:
 	for i in 4:
 		var p:=hub(i)
 		ground.shelf(p,3.92,3.213,Color("95684b"))
-		ground.stone_pair(p+Vector3(-2.332,.0,-1.359))
-		ground.tree(p+Vector3(2.64,.0,-.614))
+		ground.stone_pair(p+Vector3(-3.013,.0,.613))
+		ground.tree(p+Vector3(3.218,.0,1.193 if i<3 else -1.316))
 		shelters.append(p)
 		if i==3:break
 		add_lane(i,0,LEDGES[i])
@@ -66,7 +66,12 @@ func add_lane(i:int,route:int,way:Array) -> void:
 		var b:=track[j]
 		band(a,b,RADIUS+.912,CLAY if route==0 else CLAY.darkened(.135))
 		if j==track.size()-1:continue
-		var outside:=b+Vector3.RIGHT*2.569*sign_x
+		# A player blown to the outside of the bend can still stand on
+		# this fan of sediment. The windbreak faces the bend's bisector.
+		ground.shelf(b-Vector3.UP*(.011+.003*(j%2)),3.781,3.788)
+		var next:Vector3=track[j+1]
+		var curve:=a.direction_to(b)+b.direction_to(next)
+		var outside:=b+curve.normalized().cross(Vector3.UP)*3.317*sign_x
 		if route==1:
 			ground.tree(outside)
 			ground.blade(b-Vector3.RIGHT*sign_x*2.867)

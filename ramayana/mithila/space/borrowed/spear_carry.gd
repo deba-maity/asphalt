@@ -4,7 +4,6 @@ extends "res://mithila/space/borrowed/giant_stage.gd"
 const SPEAR=preload("res://mithila/space/borrowed/spear_chariot.gd")
 const WOUND:=Vector3(.0,.0,-19.467)
 const STOP:=Vector3(.0,.0,-12.)
-const LAMP:=Color("fdbf63")
 var brother
 var porter
 var healer
@@ -69,6 +68,7 @@ func setup() -> void:
 			heading=Vector3.RIGHT*side
 			tell("road","raise")
 		"spear_pulse":
+			ASH.surgery(stage)
 			healer=friend("sushena",Vector3(5.187,.0,-8.261),-2.111)
 			hero.position=STOP+Vector3(-1.38,.0,.0)
 			porter.position=STOP+Vector3(-2.513,.0,1.314)
@@ -77,39 +77,23 @@ func setup() -> void:
 			enter("medic")
 
 func barricades() -> void:
+	ASH.crossing(stage)
 	for j in [-1,1]:
 		for k in 3:
 			var p:=Vector3(j*(1.26+.984*k),.069,-15.693+.131*k)
 			block(p,.918+.143*k)
 		var colour:="west" if j<0 else "east"
 		flag(Vector3(6.741*j,.0,-17.134),colour,.781)
-		var pole:=G.new()
-		pole.rod(Vector3(.0,.0,-.0),Vector3(j*.209,.0,1.937),.085,.083,SET.TIMBER,8)
-		pole.finish(stage,Vector3(3.916*j,.271,-14.568))
 
 func waypoints() -> void:
 	route=[WOUND+Vector3(4.807*side,.0,.0),Vector3(5.873*side,.0,-16.071),Vector3(4.641*side,.0,-12.491),STOP]
-	for p:Vector3 in route:
-		var g:=G.new()
-		g.rod(Vector3.ZERO,Vector3.UP*.741,.047,.037,SET.TIMBER,7)
-		g.rod(Vector3.UP*.71,Vector3.UP*.843,.051,.136,GOLD,7)
-		g.oval(Vector3.UP*.918,Vector3(.076,.106,.076),LAMP,6)
-		var lamp:=g.finish(stage,p+Vector3.RIGHT*side*.411)
+	for i in route.size():
+		var lamp:=ASH.lamp(stage,route[i],side,i)
 		lamps.append(lamp)
 		if mode=="spear_path":lamp.hide()
 
 func make_frame() -> void:
-	var g:=G.new()
-	for s:float in [-1.,1.]:
-		var p:=Vector3(s*.378,.0,.0)
-		g.rod(p-Vector3.BACK*1.626,p+Vector3.BACK*1.626,.046,.046,SET.TIMBER,8)
-		for k in [-1,1]:
-			var dx:Vector3=Vector3.BACK*(k*1.374)
-			g.rod(p+dx,p+dx+Vector3.BACK*.111,.053,.053,SET.BRASS,6)
-	for k in 10:
-		var p:=Vector3(-.383,.0,k*.197-.987)
-		g.section(p,p+Vector3.RIGHT*.766,p+Vector3(.766,.0,.187),p+Vector3.BACK*.187,Color("c0a67c"),Color("dac695"))
-	frame=g.finish(stage,center)
+	frame=ASH.litter(stage,center)
 
 func fallen(dt:float) -> void:
 	brother.acting(brother.rest_clip,dt,time,w.clock,{},.0,"loss",Vector3.INF,true)

@@ -51,8 +51,9 @@ func fill_bed() -> void:
 			for j in 7:
 				var point:=bend+Vector3(-3.52*s,.0,-3.605-j*1.765)
 				stone(point,1.423+.22*cos(j),1.02+.492*sin(.755*j))
+			ground.shelf(centre+Vector3(s*4.912,-.012,2.55),2.46,2.121)
 			match i:
-				0:ground.tree(centre+Vector3(s*4.821,.0,3.563))
+				0:ground.tree(centre+Vector3(s*4.821,.0,4.071))
 				1:ground.stone_pair(centre+Vector3(s*4.769,.0,3.163))
 				2:
 					for j in 7:ground.blade(centre+Vector3(s*(3.8+j*.428),.0,2.971))
@@ -63,7 +64,7 @@ func fill_bed() -> void:
 				ground.stone_pair(bend+Vector3.FORWARD*11.)
 				for j in 9:
 					var p:=bend+Vector3(1.114*sin(3.321*j),.0,-5.-j*.684)
-					ground.g.oval(p,Vector3(.24,.087,.207),SUN.lightened(.22),5)
+					ground.gravel(p,.24)
 			else:
 				var marks:=G.new()
 				for j in 21:
@@ -89,16 +90,15 @@ func fill_bed() -> void:
 	ground.finish()
 
 func overthrow() -> void:
-	var g:=G.new()
-	var reach:=Vector3.LEFT*4.117
-	g.rod(Vector3.ZERO,reach,.378,.221,BARK,9)
-	for j in 5:
-		var split:=Vector3.LEFT*(.671+.627*j)
-		var twig:=split+Vector3(-.4,.45+.19*cos(j),-.36+.461*sin(j))
-		g.rod(split,twig,.092,.056,BARK,6)
-		g.rod(twig,twig+Vector3(-.214,.387,.164),.055,.01,BARK.lightened(.187),5)
-	g.rod(reach,reach+Vector3.LEFT*.034,.224,.222,SUN,9)
-	log_root=g.finish(stage,missing[0]+Vector3(2.113,.421,.861))
+	# The lifting point stays 3.244 m from the pivot on the new trunk.
+	var foot:=missing[0]+Vector3(2.113,.0,.861)
+	w.district.scenery.prop(stage,"TimberBed",foot)
+	log_root=w.district.scenery.prop(stage,"ThrownLog",foot+Vector3.UP*.421)
+	var shadow_leaf:=ShaderMaterial.new()
+	shadow_leaf.shader=preload("res://mithila/space/scenery/contact.gdshader")
+	shadow_leaf.set_shader_parameter("floor_height",foot.y+.0017)
+	var shade:MeshInstance3D=w.district.scenery.prop(log_root,"TimberCast",Vector3.DOWN*foot.y)
+	shade.material_override=shadow_leaf
 	scouts[1].position=cliff+Vector3.LEFT*.384+Vector3.FORWARD*.668
 
 func arrive(phase:String) -> void:

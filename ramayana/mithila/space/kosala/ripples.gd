@@ -26,6 +26,17 @@ func setup(journey) -> void:
 	w.district.ground.set_shader_parameter("banks",edge)
 	w.district.ground.set_shader_parameter("dusk",w.view.pigments.sunset)
 	waves=w.district.water
+	if w.layout.get("sea_drop",false):
+		waves.shader=preload("res://mithila/space/scenery/overlook.gdshader")
+		waves.set_shader_parameter("foam_map",w.district.ground.get_shader_parameter("courtyard"))
+		waves.set_shader_parameter("evening",clampf(w.view.pigments.sunset*1.256,.0,1.))
+		return
+	if w.layout.get("open_coast",false):
+		w.district.ground.set_shader_parameter("open_coast",true)
+		waves.shader=preload("res://mithila/space/scenery/inlet.gdshader")
+		waves.set_shader_parameter("foam_map",w.district.ground.get_shader_parameter("courtyard"))
+		waves.set_shader_parameter("evening",clampf(w.view.pigments.sunset*1.256,.0,1.))
+		return
 	waves.shader=preload("res://mithila/space/kosala/river.gdshader")
 	waves.set_shader_parameter("banks",edge)
 	waves.set_shader_parameter("wilderness",w.segment.map!="sarayu")
@@ -33,9 +44,12 @@ func setup(journey) -> void:
 	waves.set_shader_parameter("cover_map",w.district.ground.get_shader_parameter("shade"))
 	waves.set_shader_parameter("hills",w.district.HILLS)
 	waves.set_shader_parameter("heavens",w.district.heavens)
+	waves.set_shader_parameter("cloud_depth",w.district.cloud_depth)
 	waves.set_shader_parameter("swell",preload("res://mithila/space/art/kosala-water-normal.webp"))
 	waves.set_shader_parameter("dusk",w.view.pigments.sunset)
 	waves.set_shader_parameter("flow",-.71 if w.area in ["ganga","ingudi","paduka","nandigrama"] else 1.)
+	if w.district.scenery.meshes.has("RiverReachBanks"):
+		preload("res://mithila/space/scenery/riparian.gd").install(w,edge)
 	if w.area=="ganga":
 		var rock:Vector3=w.props.LOOKOUT.ganga[0][2]
 		w.layout.shoals.append([rock.x,rock.z,1.42])
@@ -69,11 +83,17 @@ func white_water(east:bool) -> void:
 	set_of.instance_count=w.layout.shoals.size()
 	set_of.mesh=bed
 	var direction:=Basis.IDENTITY if east else Basis(Vector3.UP,PI)
+	var outcrops:Array=[]
 	for i in w.layout.shoals.size():
 		var mark:Array=w.layout.shoals[i]
 		var size:float=mark[2]
 		var at:=Vector3(mark[0],SURFACE+.034,mark[1])
 		set_of.set_instance_transform(i,Transform3D(direction.scaled(Vector3(size,1.,size)),at))
+		var base:=Basis(Vector3.UP,2.471*i).scaled(Vector3(size,.93+.32*cos(2.39*i),size))
+		outcrops.append(Transform3D(base,Vector3(mark[0],SURFACE,mark[1])))
+	if w.district.scenery.meshes.has("RippleCrag"):
+		var reef:MultiMeshInstance3D=w.district.scenery.group(w.district.root,"RippleCrag",outcrops)
+		reef.layers |= 4
 	var group:=MultiMeshInstance3D.new()
 	group.multimesh=set_of
 	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

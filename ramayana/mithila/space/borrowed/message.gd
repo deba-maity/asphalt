@@ -1,7 +1,8 @@
 extends "res://mithila/space/borrowed/rains.gd"
 const ASHOKA=preload("res://mithila/space/borrowed/ashoka.gd")
-const START:=Vector3(-37.,.0,37.)
-const FINISH:=Vector3(-23.,.0,30.)
+const HONEY=preload("res://mithila/space/borrowed/honey_garden.gd")
+const START:=HONEY.START
+const FINISH:=HONEY.FINISH
 const PRINCE:=Vector3(-.608,0,.074)
 const ENVOY:=Vector3(.631,.0,.048)
 const DIST:=15.652476
@@ -22,23 +23,22 @@ var ahead:=(FINISH-START).normalized()
 var side:=ahead.cross(Vector3.UP).normalized()
 var gap:=.0
 
-func honeycomb() -> Node3D:
-	var g:=G.new()
-	for j in 13:
-		var angle:=j*2.39
-		var center:=Vector3(sin(angle),cos(angle),.0)*sqrt(j)*.044
-		g.rod(center,center+Vector3.BACK*(.041+.014*cos(j)),.042,.046,Color("de9026") if j%3 else Color("ffc553"),6)
-	return g.finish(stage)
+func honeycomb(spent:=false) -> Node3D:
+	var piece:MeshInstance3D=w.district.scenery.prop(stage,"ForestComb",Vector3.ZERO)
+	var nectar:=ShaderMaterial.new()
+	nectar.shader=preload("res://mithila/space/scenery/nectar.gdshader")
+	nectar.set_shader_parameter("spent",spent)
+	piece.material_override=nectar
+	return piece
 
 func grove() -> void:
-	for i in 9:
-		var root:=START+ahead*(i*2.639-1.783)+side*(-3.539 if i%2 else 3.821)
-		var tree:Node3D=w.props.part("shyama",stage,root,1.21*i,false)
-		tree.scale=Vector3.ONE*(.71+.031*(i%4))
-		var hive:=honeycomb()
-		hive.position=root+Vector3(.236,1.681,.231)
-		hive.scale*=1.891
-		hive.rotation.z=.174
+	if mode=="honey":
+		for i in 2:
+			var hive:=honeycomb()
+			hive.position=HONEY.origin(START,ahead,side,i)
+			hive.rotation.x=1.197
+			hive.scale*=1.462
+			HONEY.twig(w,stage,hive.position)
 	if mode!="bees":return
 	for i in 4:
 		var cloud:=G.new()

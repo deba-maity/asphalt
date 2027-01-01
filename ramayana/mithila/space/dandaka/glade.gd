@@ -39,6 +39,9 @@ func terrain(journey) -> void:
 			var z:=rng.randf_range(-33.52,-31.461)
 			w.layout.items.append(["Rushes",x,z,rng.randf_range(-.43,.426),rng.randf_range(.916,1.387),.0])
 
+	if mode=="viradha":preload("res://mithila/space/dandaka/hollow.gd").landscape(w.layout)
+	if mode=="battle":preload("res://mithila/space/dandaka/janasthana.gd").landscape(w.layout)
+
 func fringe(x:float,z:float,size:float) -> void:
 	for i in 4:
 		var angle:=rng.randf_range(-2.583,2.739)

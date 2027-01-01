@@ -3,7 +3,7 @@ extends "res://mithila/space/borrowed/hunt_field.gd"
 # Lakshmana can take the burden, or wait and let Rama set the pace.
 const HANDS=preload("res://mithila/space/kosala/grip.gd")
 const SHAPES=preload("res://mithila/space/borrowed/signwork.gd")
-const BLUE:=Color("86bfff")
+const SHORE=preload("res://mithila/space/borrowed/pampa_edge.gd")
 var hands:=HANDS.new()
 var craft:=SHAPES.new()
 var rama
@@ -27,16 +27,7 @@ func setup() -> void:
 	w.hero.rotation.y=2.154
 	bow=w.props.bundle(stage,Vector3.ZERO)
 	craft.travel_bow(bow,w.props.armoury)
-	var stem:=FORM.new()
-	for i in 8:
-		var p:=base+Vector3(-3.21-i*.34,.013,1.43+sin(i*2.4)*.17)
-		if i==3:marker=p
-		stem.oval(p,Vector3(.244,.018,.181),Color("50867b"),7)
-		for j in 7:
-			var a:=j*TAU/7.
-			stem.oval(p+Vector3(.074*sin(a),.118,.074*cos(a)),Vector3(.073,.108,.055),BLUE if i%2 else Color("acb5fd"),6)
-		stem.oval(p+Vector3.UP*.192,Vector3(.064,.027,.061),Color("ffcc67"),6)
-	stem.finish(stage)
+	marker=SHORE.lily(3)
 	choices.append(w.hero.position+Vector3.UP*.981)
 	choices.append(rama.position+Vector3.UP*.981)
 	change("choose",true)

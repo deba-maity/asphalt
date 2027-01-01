@@ -4,6 +4,7 @@ extends "res://mithila/space/borrowed/sequence.gd"
 # rounded. No prescribed line of rings here. Each obstacle has its own wake,
 # a separate restart and a safe route a player can ask the wind to follow.
 const SEA=preload("res://mithila/space/borrowed/sea_stage.gd")
+const STRAIT=preload("res://mithila/space/borrowed/strait.gd")
 const VANARA=preload("res://mithila/space/borrowed/vanara.gd")
 const G=preload("res://mithila/space/dandaka/carving.gd")
 const CHASE_DEPTH:=8.379
@@ -119,10 +120,9 @@ func shape(row:Array) -> Node3D:
 			surge.material_override=water
 			surge.extra_cull_margin=4.
 			surges[r]=water
-			if funnel:sea.cloud(w.district.scenery,r,Vector3(.0,20.17,.0),Vector3(13.3,5.815,12.76))
+			if funnel:sea.cloud(w.district.scenery,r,Vector3(.0,20.17,.0),Vector3(13.3,5.815,12.76),.0,SEA.Bank.STORM)
 		"peak":
-			var pinnacle:Node3D=w.district.scenery.prop(r,"WindwardCrag",Vector3.ZERO)
-			pinnacle.scale.y=ridge*.1
+			STRAIT.peak(w.district.scenery,sea,r,ridge)
 			return r
 		"mist","clouds":
 			# Keep the lower edge at the playable altitude and leave the
@@ -130,12 +130,9 @@ func shape(row:Array) -> Node3D:
 			for j in range(-3,4):
 				var h:=4.68+.76*sin(2.73*j)
 				var p:=Vector3(7.6*j,ridge+h-.137,-.97*sin(j*1.937))
-				sea.cloud(w.district.scenery,r,p,Vector3(6.97,h,4.51),.211*cos(3.73*j))
+				sea.cloud(w.district.scenery,r,p,Vector3(6.97,h,4.51),.211*cos(3.73*j),SEA.Bank.STORM)
 			if row[0]=="clouds":
-				for side:float in [-1.,1.]:
-					var flank:Node3D=w.district.scenery.prop(r,"WindwardCrag",Vector3(side*12.6,.0,.0))
-					# The channel under the clouds is open for 4.74 m either side.
-					flank.scale=Vector3(.851,ridge*.1,.837)
+				STRAIT.passage(w.district.scenery,sea,r,ridge)
 	return r
 
 func waterline(at:float,crown:float,kind:String) -> float:
@@ -163,6 +160,7 @@ func bend(next:String) -> void:
 			w.impact("swing",-17.,.714)
 
 func nearby() -> void:
+	var rock:=Vector4.ZERO
 	for i in course.size():
 		var moving=obstacles[i]
 		moving.visible=i>=point_at-1 and i<=point_at+1
@@ -199,6 +197,9 @@ func nearby() -> void:
 					var side:=signf(exit_offset)
 					moving.position.x=lane+side*maxf(absf(exit_offset),side*(moving.position.x-lane))
 				"clouds":moving.position.x=lane+exit_offset
+		if k in ["peak","clouds"] and (rock.w==.0 or absf(z)<absf(rock.y)):
+			rock=Vector4(moving.position.x,z,1. if k=="peak" else -1.,row[2])
+	sea.water.set_shader_parameter("flight_rock",rock)
 	for i in atmosphere.size():
 		var cloud=atmosphere[i]
 		var z:=fposmod(11.7*i+37.-forward_run,76.)-14.

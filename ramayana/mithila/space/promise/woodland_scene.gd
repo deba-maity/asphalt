@@ -51,7 +51,7 @@ func begin(owner_director,id:String) -> void:
 	guide=OVERLAY.new()
 	add_child(guide)
 	guide.build(self)
-	var required:=FILES.walk_assets("ford",false)
+	var required:=FILES.woodland_assets(area)
 	for role:String in roster.values():
 		var list:=FILES.files(role,outfit_for(role))
 		list.append(FILES.silhouette_path(list[0]))

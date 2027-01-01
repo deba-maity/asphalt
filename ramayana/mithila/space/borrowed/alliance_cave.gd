@@ -6,6 +6,8 @@ const STONE=preload("res://mithila/space/dandaka/carving.gd")
 const RUST:=Color("853328")
 var body
 var rock:Node3D
+var foot:MeshInstance3D
+var soil:ShaderMaterial
 var base:=Vector3.ZERO
 var outside:=true
 var direction:=1.
@@ -24,6 +26,26 @@ var voice:=""
 var signalled:=false
 var lifted:=false
 
+func grotto(world,stage:Node3D,origin:Vector3,at:Vector3) -> Node3D:
+	var scenery=world.district.scenery
+	scenery.prop(stage,"MayaGrotto",origin)
+	scenery.prop(stage,"MayaBranches",origin).material_override=world.props.leaves_in_view()
+	soil=ShaderMaterial.new()
+	soil.shader=preload("res://mithila/space/scenery/mayavi.gdshader")
+	soil.render_priority=-9
+	soil.set_shader_parameter("rock",world.district.ground.get_shader_parameter("road"))
+	soil.set_shader_parameter("earth",world.district.ground.get_shader_parameter("courtyard"))
+	soil.set_shader_parameter("dusk",world.view.pigments.sunset)
+	scenery.prop(stage,"MayaSoil",origin).material_override=soil
+	var shade:=ShaderMaterial.new()
+	shade.shader=preload("res://mithila/space/scenery/contact.gdshader")
+	shade.set_shader_parameter("floor_height",.006)
+	scenery.prop(stage,"MayaShade",origin).material_override=shade
+	# The weight on the soil follows the stone but never rotates with it.
+	foot=scenery.prop(stage,"SealShade",at.slide(Vector3.UP))
+	foot.material_override=shade
+	return scenery.prop(stage,"SealStone",at)
+
 func start(p) -> void:
 	base=p.base
 	outside=p.seen[-1]==0
@@ -34,6 +56,8 @@ func start(p) -> void:
 	gate=p.mouth
 	rock.position=gate+Vector3.RIGHT*(2.16 if outside else .0)
 	rock.rotation.z=-1.71 if outside else .0
+	foot.position.x=rock.position.x
+	soil.set_shader_parameter("slide",rock.position.x-gate.x)
 	body.position=base+Vector3(-.88 if outside else .88,.0,-1.093 if outside else -8.579)
 	body.rotation.y=PI if outside else .0
 	trail.clear()
@@ -62,6 +86,14 @@ func start(p) -> void:
 	lifted=false
 	p.say(voice,"For a year I stood at this entrance." if outside else "Mayavi is dead. Where is my brother?",3.18)
 
+static func through(previous:Vector3,at:Vector3) -> Vector3:
+	# The jamb flares into the chamber and the seal rests to the
+	# right of the opening. Slide along it at the normal walking speed.
+	var clearance:=clampf((-4.919-at.z)/.401,.0,1.)
+	var step:=previous.distance_to(at)
+	at.x=clampf(at.x,lerpf(-.326,-1.08,clearance),lerpf(.105,1.93,clearance))
+	return previous.move_toward(at,step)
+
 func walk(dt:float,dest:Vector3,wish:Vector2=Vector2.ZERO) -> bool:
 	var toward:Vector3=dest-body.position
 	if toward.length()<.267:
@@ -69,12 +101,22 @@ func walk(dt:float,dest:Vector3,wish:Vector2=Vector2.ZERO) -> bool:
 		body.play(time,dt,"ready",gate)
 		return true
 	var thrust:=Vector3(wish.x*direction,.0,wish.y*direction).limit_length(1.)
-	if auto_move:thrust=(toward*1.9).limit_length(1.)
+	var departing:=not outside and activity=="depart"
+	if auto_move:
+		# Complete the sidestep away from the boulder before aiming
+		# outside. The original straight line crossed through the seal.
+		if departing and body.position.z<=base.z-5.219 and absf(toward.x)>.249:
+			toward.z=.0
+		thrust=(toward*1.9).limit_length(1.)
 	var delta:=thrust*2.526
+	var previous:Vector3=body.position
 	body.position+=delta*dt
 	body.position.x=clampf(body.position.x,base.x-1.08,base.x+1.93)
 	if outside:body.position.z=clampf(body.position.z,base.z-3.077,base.z-.719)
 	else:body.position.z=clampf(body.position.z,base.z-9.1,base.z-(.72 if activity=="depart" else 5.32))
+	if departing:
+		body.position=base+through(previous-base,body.position-base)
+		if dt>.0:thrust=(body.position-previous)/(dt*2.526)
 	if thrust.length()>.097:
 		body.face_direction(thrust,dt,8.16)
 		body.play(time,dt,"run",dest,delta.length()/5.128)
@@ -125,6 +167,8 @@ func work(p,dt:float,axis:Vector2) -> void:
 	var fraction:=1.-rolled if outside else rolled
 	rock.position=gate+Vector3.RIGHT*(2.16*fraction)
 	rock.position.y+=.108*sin(PI*rolled)
+	foot.position.x=rock.position.x
+	soil.set_shader_parameter("slide",rock.position.x-gate.x)
 	rock.rotation.z=-1.71*fraction
 	body.position.x=rock.position.x+(.21 if outside else -.427)
 	body.face_direction(rock.position-body.position,dt,10.11)

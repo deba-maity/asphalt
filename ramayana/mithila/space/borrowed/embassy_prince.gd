@@ -2,7 +2,8 @@ extends "res://mithila/space/borrowed/embassy_stage.gd"
 const COURT=preload("res://mithila/space/borrowed/court_hall.gd")
 const MARBLE:=Vector3(.0,.0,-14.832)
 const LANDING:=Vector3(.0,8.,-14.83)
-const COLUMNS:=[Vector3(-3.991,7.931,-18.239),Vector3(4.21,7.931,-18.239),Vector3(.0,7.931,-22.409)]
+const HOISTS=preload("res://mithila/space/borrowed/hoists.gd")
+const COLUMNS:=HOISTS.COLUMNS
 const PAIRS:=[[-1.,-1.],[1.,-1.],[-1.,1.],[1.,1.]]
 const RIGS:=["guha","ferryman","pilot","prince"]
 const POST:=Vector3(.0,.0,-23.469)
@@ -36,7 +37,7 @@ func setup() -> void:
 			flag(POST+Vector3.RIGHT*1.427,"south")
 			tell("entry","front")
 		"embassy_parley","embassy_grasp":
-			courtyard=COURT.hall(stage)
+			courtyard=COURT.hall(stage,w.district.scenery)
 			sovereign(COURT.SEAT)
 			for i in RIGS.size():
 				var p:=MARBLE+Vector3(PAIRS[i][0]*4.181,.0,PAIRS[i][1]*2.147)
@@ -57,15 +58,8 @@ func setup() -> void:
 			enter("rafters")
 		"embassy_flight":
 			wall=SET.rampart(stage)
-			lead.position=Vector3(.0,8.,-8.43)
+			lead.position=HOISTS.HIGH
 			make_roof()
-			var shelves:=G.new()
-			for j in range(1,4):
-				var stair:Vector3=lead.position.lerp(Vector3(.0,.0,10.23),float(j)*.25)
-				SET.box(shelves,stair-Vector3.UP*stair.y*.5,Vector3(9.023,stair.y,1.743),SET.ROCK)
-				SET.box(shelves,stair-Vector3.UP*.112,Vector3(9.211,.224,1.886),SET.BRASS)
-			shelves.finish(stage)
-			for name in supports:name.visible=false
 			for i in 2:
 				var from:=Vector3(-5.945+11.89*i,8.301,-33.69)
 				var name:="archer"+str(i)
@@ -74,29 +68,7 @@ func setup() -> void:
 			enter("side")
 
 func make_roof() -> void:
-	roof=Node3D.new()
-	stage.add_child(roof)
-	var g:=G.new()
-	SET.box(g,Vector3(.0,3.358,-17.047),Vector3(19.561,6.716,17.03),SET.ROCK)
-	SET.box(g,Vector3(.0,7.281,-17.047),Vector3(20.381,1.132,17.923),SET.PLUM)
-	SET.box(g,Vector3(.0,7.821,-17.047),Vector3(20.671,.217,18.02),SET.BRASS)
-	for j in range(-20,21):
-		var at:=Vector3(j*.503,7.865,-17.047)
-		SET.box(g,at,Vector3(.478,.251,17.97),Color("9f4937") if j%2 else Color("b56037"))
-		g.rod(at+Vector3.FORWARD*8.931,at+Vector3.BACK*8.917,.153,.153,SET.PLUM,9)
-	for x:float in [-9.431,9.431]:
-		for z:float in [-24.758,-9.147]:
-			var pillar:=Vector3(x,7.93,z)
-			g.rod(pillar,pillar+Vector3.UP*1.217,.258,.143,GOLD,8)
-			g.oval(pillar+Vector3.UP*1.368,Vector3(.244,.299,.244),GOLD,9)
-	g.finish(roof)
-	for p:Vector3 in COLUMNS:
-		var bridge:=G.new()
-		SET.box(bridge,Vector3(.0,.0,.0),Vector3(3.72,.591,.571),SET.TIMBER)
-		for j in 10:
-			var q:=Vector3(-1.743+.383*j,.297,.0)
-			bridge.rod(q+Vector3.FORWARD*.51,q+Vector3.BACK*.51,.174,.166,SET.BRASS,7)
-		supports.append(bridge.finish(roof,p))
+	roof=HOISTS.rooftop(stage,mode=="embassy_flight",supports)
 
 func arrive(phase:String) -> void:
 	match phase:
@@ -121,7 +93,7 @@ func arrive(phase:String) -> void:
 		"side":options=["Western roofs","Eastern roofs"]
 		"cross":
 			origin=lead.position
-			landing=Vector3(.0,.0,10.23)
+			landing=HOISTS.LOW
 
 func approach(dt:float,axis:Vector2) -> void:
 	if state=="front":
@@ -218,11 +190,9 @@ func shatter(k:int) -> void:
 	broken.append(k)
 	w.foley.play("timber",-10.)
 	for j in 14:
-		var g:=G.new()
-		SET.box(g,Vector3.ZERO,Vector3(.303,.206,.395),SET.TIMBER if j%3 else SET.BRASS)
 		var from:Vector3=plank.position+Vector3(.23*(j-7),.147,.0)
 		var push:=Vector3(cos(j*1.817)*1.883,2.115+.577*(j%4),sin(j*1.715)*2.347)
-		debris.append({"part":g.finish(roof,from),"velocity":push})
+		debris.append({"part":HOISTS.shard(roof,from,j),"velocity":push})
 
 func smash(dt:float) -> void:
 	if state=="rafters":

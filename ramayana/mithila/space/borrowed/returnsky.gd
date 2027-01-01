@@ -175,9 +175,7 @@ func over_water() -> void:
 func mountain() -> void:
 	hero=VANARA.spawn(w.tasks.stage,"hanuman")
 	if mode=="returnsky_depart":
-		var g:=G.new()
-		ROCK.new().ledge(g,TOP,19,false)
-		g.finish(w.tasks.stage)
+		ROCK.summit(w.district.scenery,w.tasks.stage,TOP)
 		hero.position=TOP
 		hero.rotation.y=-2.47
 		enter("aim")

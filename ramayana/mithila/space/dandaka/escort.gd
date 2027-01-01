@@ -2,7 +2,6 @@ extends RefCounted
 # Lakshmana gets to cover first, then waves Sita across a gap in the
 # passing column. The patrol never turns this escort into another battle.
 const HOST=preload("res://mithila/space/dandaka/formation.gd")
-const FORM=preload("res://mithila/space/dandaka/carving.gd")
 const ROUTE:={
 	"knots":[Vector2(-1.94,7.14),Vector2(1.167,14.982),Vector2(-1.374,23.61)],
 	"reeds":[Vector2(1.254,6.86),Vector2(-1.816,16.354),Vector2(.679,24.552)]}
@@ -19,7 +18,6 @@ var floor_node:Node3D
 var formation
 var sita
 var player
-var covers:Array[Node3D]=[]
 var banners:Array[Node3D]=[]
 var step:=0
 var time:=.0
@@ -42,53 +40,26 @@ func local(who) -> Vector2:
 	var spot:=floor_node.to_local(who.position)
 	return Vector2(spot.x,-spot.z)
 
-func knot(group:Node3D,w) -> void:
-	var pole:MeshInstance3D=w.props.part("cut_pole",group,Vector3(.213,1.269,.37),.0,false)
-	pole.rotation.x=-1.78
-	var cord:=FORM.new()
-	var center:=Vector3(.19,1.396,.447)
-	for j in 5:
-		for i in 18:
-			var angle:=i*TAU/18.
-			var end:=angle+TAU/18.
-			var u:=center+Vector3(cos(angle)*.113,j*.034,sin(angle)*.113)
-			var v:=center+Vector3(cos(end)*.113,j*.034,sin(end)*.113)
-			cord.rod(u,v,.023,.023,Color("f2c972") if j%2 else Color("bf5e25"),5)
-	for side in [-1.,1.]:
-		var foot:=center+Vector3(.092*side,-.04,.16)
-		cord.rod(center,foot,.031,.042,Color("e6b75e"))
-		cord.rod(foot,foot+Vector3(.071*side,-.346,.023),.034,.019,Color("b85d22"))
-	cord.finish(group)
-
 func ground(w) -> void:
-	var rng:=RandomNumberGenerator.new()
-	rng.seed=31415 if key=="reeds" else 1729
-	for j in 3:
-		var goal:Vector2=path[j]
-		var group:Node3D=w.props.bundle(floor_node,Vector3(goal.x+.89,.0,-goal.y))
-		covers.append(group)
-		var rocky:=key=="knots"
-		for k in 6:
-			var detail:String="Rock" if rocky or k<1 else "Rushes"
-			var prop:MeshInstance3D=w.district.object(detail,Vector3.ZERO)
-			prop.reparent(group,false)
-			var dist:=1.29+.351*float(k%2)
-			prop.position=Vector3(dist,-.17 if rocky else .0,k*.631-1.791)
-			prop.rotation.y=rng.randf_range(.0,TAU)
-			var scale:=rng.randf_range(.619,1.167)
-			prop.scale=Vector3(.947,1.161,.781)*scale if rocky else Vector3(.837,1.386,.924)*scale
-		if rocky:knot(group,w)
-		else:
-			var jar:MeshInstance3D=w.props.part("basket",group,Vector3(.33,.0,.12),.817,false)
-			jar.scale=Vector3.ONE*.923
-		var first:Vector2=path[j-1] if j>0 else START
-		var trace:=FORM.new()
-		for n in 14:
-			var p:=first.lerp(goal,(n+.5)/14.)
-			var foot:=Vector3(p.x+(.094 if n%2 else -.094),.017,-p.y)
-			var dye:=Color("ab8a51") if rocky else Color("715333")
-			trace.oval(foot,Vector3(.069,.008,.141),dye,5)
-		trace.finish(floor_node)
+	var scenery=w.district.scenery
+	var ink:=ShaderMaterial.new()
+	ink.shader=preload("res://mithila/space/scenery/contact.gdshader")
+	var rocky:=key=="knots"
+	var walk:="RidgeWalk" if rocky else "QuietFord"
+	var screen:="RidgeCover" if rocky else "RushCover"
+	scenery.prop(floor_node,walk,Vector3.ZERO)
+	scenery.prop(floor_node,walk+"Shade",Vector3.ZERO).material_override=ink
+	var seats:Array[Transform3D]=[]
+	for goal:Vector2 in path:
+		seats.append(Transform3D(Basis.IDENTITY,Vector3(goal.x+.89,.0,-goal.y)))
+	scenery.group(floor_node,screen,seats)
+	var shade:MultiMeshInstance3D=scenery.group(floor_node,screen+"Shade",seats)
+	shade.material_override=ink
+	shade.extra_cull_margin=1.69
+	if not rocky:
+		var water:MeshInstance3D=scenery.prop(floor_node,"QuietWater",Vector3.ZERO)
+		water.material_override=preload("res://mithila/space/scenery/brook.gd").water(w.view.pigments.sunset)
+		water.lod_bias=12.
 
 func setup(a) -> void:
 	var w=a.w

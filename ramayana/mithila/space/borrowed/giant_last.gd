@@ -84,15 +84,7 @@ func setup() -> void:
 			enter("regroup")
 
 func tree() -> void:
-	var g:=G.new()
-	g.rod(Vector3.DOWN*1.151,Vector3.UP*6.074,.234,.071,SET.TIMBER,9)
-	for j in 6:
-		var delta:=Vector3(.976*cos(j*1.047),1.108,1.063*sin(j*1.047))
-		var root:=Vector3.UP*(3.886+j*.217)
-		g.rod(root,root+delta,.121,.041,SET.TIMBER,7)
-		g.oval(root+delta,Vector3(.875,.669,.748),Color("51714a"),7)
-		g.rod(Vector3.DOWN,Vector3.DOWN-delta*.576,.091,.024,SET.TIMBER,6)
-	timber=g.finish(stage)
+	timber=stage.get_meta("location_scenery").prop(stage,"SalUprooted",Vector3.ZERO)
 
 func arrive(phase:String) -> void:
 	match phase:

@@ -5,8 +5,7 @@ const G=preload("res://mithila/space/dandaka/carving.gd")
 const GRIP=preload("res://mithila/space/kosala/grip.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
 const FIRE=preload("res://mithila/space/kosala/riverside.gd")
-const BLUE:=Color("a6bbea")
-const PINK:=Color("ffce9d")
+const VIGIL=preload("res://mithila/space/borrowed/vigil.gd")
 const HONEY:=Color("df9549")
 const STEP:=[Vector2(-26,35),Vector2(-27.4,36.4),Vector2(-28.1,38.9),Vector2(-29.6,40.4),Vector2(-32.3,40.3),Vector2(-33.4,37.6),Vector2(-35.4,36.9)]
 const HIGH:=[Vector2(-26,35),Vector2(-27.4,36.4),Vector2(-29.2,34.16),Vector2(-31.8,34.25),Vector2(-33.6,34.7),Vector2(-33.4,37.6),Vector2(-35.4,36.9)]
@@ -17,14 +16,12 @@ var brother
 var grip:=GRIP.new()
 var signwork:=SIGN.new()
 var plate:Node3D
-var offering:Node3D
 var selected:=0
 var latch:=false
 var gift:=0.
 var ordered:=false
 var fire:Node3D
 var unfolded:=[]
-var lamps:=[]
 var veil:=[]
 var focus:=Vector3.ZERO
 var birds:=[]
@@ -42,9 +39,7 @@ var note:=""
 var wait:=.0
 
 static func garden(props) -> void:
-	var pad:=G.new()
-	preload("res://mithila/space/borrowed/pampa_bank.gd").build(pad,WATCH)
-	pad.finish(props.root)
+	preload("res://mithila/space/borrowed/pampa_bank.gd").build(props,WATCH)
 
 func bird() -> Node3D:
 	var egret:=preload("res://mithila/space/company/smallbird.gd").new()
@@ -87,29 +82,13 @@ func setup() -> void:
 	match mode:
 		"fruit":
 			plate=w.props.part("small_tray",stage,base+Vector3.UP*.85,.0,false)
-			offering=signwork.bowl(stage,base+Vector3(1.531,.01,.438))
-			for i in 8:
-				var p:=Vector3(.144*sin(i*PI*.25),.072,.147*cos(i*PI*.25))
-				signwork.bead(plate,p,Vector3(.11,.126,.096),"935e2e" if i%2 else "dd9037")
+			VIGIL.meal(w,stage,plate,base+Vector3(1.531,.01,.438))
 			selected=0 if w.chosen.get("grove_path","orchard")=="orchard" else 1
 		"altars","release":
 			var root:Node3D=w.props.bundle(stage,base+Vector3(0.,.0,-2.36))
-			var altar:Node3D=w.props.part("altar",root,Vector3.ZERO,.0,false)
-			altar.scale=Vector3(.67,.589,.67)
-			for i in 7:
-				var ang:=i*TAU/7.
-				var p:=base+Vector3(1.601*sin(ang),.0,-2.281+1.266*cos(ang))
-				lamps.append(signwork.bowl(stage,p))
+			VIGIL.ceremony(w,stage,root.position,mode=="altars",veil)
 			if mode=="altars":
 				selected=1
-				for i in 3:
-					var flowers:=G.new()
-					for j in 27:
-						var a:=j*.253
-						flowers.oval(Vector3(.452*sin(a),.052+.035*sin(3.*a),.261*cos(a)),Vector3(.085,.046,.067),HONEY if j%3 else PINK,5)
-					var flower:=flowers.finish(stage,base+Vector3((i-1)*1.1,.022,-1.83))
-					flower.scale=Vector3.ONE*.078
-					veil.append(flower)
 			else:
 				fire=w.props.bundle(stage,root.position+Vector3.UP*.12)
 				FIRE.campfire(w,fire,Vector3.ZERO)
@@ -128,15 +107,6 @@ func setup() -> void:
 			brother.position=base
 			rama.position=base+Vector3(1.427,0,.43)
 			w.tasks.keep_position=true
-			var terrain:=G.new()
-			for p:Vector2 in STEP:
-				terrain.oval(Vector3(p.x,-.161,p.y),Vector3(.915,.234,.687),Color("756754"),8)
-			for p:Vector2 in HIGH:
-				signwork.blossom(stage,Vector3(p.x,.082,p.y))
-			for i in 9:
-				var x:=-28.819-.458*i
-				terrain.oval(Vector3(x,.128,36.873+.31*sin(i)),Vector3(.711,.938+.124*cos(i),.818),Color("70573e"),8)
-			terrain.finish(stage)
 
 func entered() -> void:cut=index in [0,2,3,4]
 

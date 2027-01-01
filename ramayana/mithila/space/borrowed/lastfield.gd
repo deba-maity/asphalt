@@ -2,15 +2,16 @@ extends "res://mithila/space/borrowed/excursion.gd"
 
 const TEAM=preload("res://mithila/space/borrowed/yoked.gd")
 const ARMY=preload("res://mithila/space/borrowed/warband.gd")
-const SET=preload("res://mithila/space/borrowed/nik_set.gd")
+const WAR=preload("res://mithila/space/borrowed/warcourt.gd")
 const KING=preload("res://mithila/space/borrowed/king.gd")
+const DAWN=preload("res://mithila/space/borrowed/dawnwater.gd")
 const NAMES_HERE:=["angada","mainda","nila","jambavan"]
 const CHIEFS:=["Angada","Mainda","Nila","Jambavan"]
 const MUSTER:=[Vector2(-8.273,8.561),Vector2(7.214,4.471),Vector2(-2.183,-2.827),Vector2(8.36,-8.32)]
 const HOME:=[Vector2(-9.917,-5.153),Vector2(.51,.216),Vector2(7.834,5.141),Vector2(-1.261,11.182)]
 const FIELDS:=[Vector2(5.481,12.086),Vector2(-5.231,8.941),Vector2(-8.861,3.162),Vector2(-.941,1.264),Vector2(6.34,-2.861),Vector2(2.261,-7.891),Vector2(-6.74,-10.17),Vector2(-2.86,-15.361)]
-const RIVER:=[Vector2(-5.471,9.67),Vector2(-8.168,4.67),Vector2(-5.88,-3.17),Vector2(2.619,-8.493),Vector2(8.492,-12.147)]
-const RIDGES:=[Vector2(-8.44,-7.843),Vector2(.42,-12.173),Vector2(8.721,-6.744)]
+const RIVER:=DAWN.RIVER
+const RIDGES:=DAWN.RIDGES
 const SETTLE:=[Vector2(8.241,5.331),Vector2(7.43,-5.317),Vector2(-6.742,-8.84),Vector2(-9.44,3.71)]
 const CALLSIDE:=["West bank","East bank"]
 const BRIDLE:=["Check the unhurt mare first.","The second bridle is twisted.","A strip of cloth lies under the wheel.","Tell Matali the horses can run."]
@@ -84,8 +85,12 @@ func setup() -> void:
 	cam_height=3.456
 	cam_dist=5.811
 	YARD.rampart(stage,Vector3(.0,.0,-35.))
-	if mode in ["road","cross","return","mercy"]:SET.scatter(stage,base,1.39)
-	if mode in ["mount","team","landing"]:YARD.camp(stage)
+	if mode in ["mount","team","landing"]:
+		YARD.camp(stage)
+		WAR.lines(stage,WAR.Layout.CAMP)
+	elif mode=="sun":WAR.lines(stage,WAR.Layout.RIVER)
+	elif mode=="tracks":WAR.lines(stage,WAR.Layout.SEARCH)
+	else:WAR.lines(stage,WAR.Layout.RANKS)
 	match mode:
 		"road","return":
 			var relief:=mode=="return"
@@ -98,11 +103,11 @@ func setup() -> void:
 				var aid=VANARA.spawn(stage,["vanarawarrior","dvivida","vanaraworker","vanarascout"][i])
 				aid.position=world(q+Vector2(.713,-.231))
 				handoff.append(aid)
-				add_stone(q-Vector2(.34,1.472),1.246,.768)
+				WAR.stone(stage,world(q-Vector2(.34,1.472)),i,.944)
 			for j in 2:
 				var exit:=Vector2(11.19 if j else -11.194,14.173)
 				exits.append(exit)
-				banners.append(YARD.standard(stage,world(exit),["west","east"][j]))
+				banners.append(WAR.standard(stage,world(exit),["west","east"][j]))
 			choose(closest())
 			speak("Rama","Keep the bearers behind cover until the wounded are clear.",3.791)
 		"cross":
@@ -113,8 +118,8 @@ func setup() -> void:
 			for i in FIELDS.size():
 				var q:Vector2=FIELDS[i]
 				spot(str(i),q,["The axle","Rough ground","The flags","The dip","Wreckage","Under the bank","Dry grass","Ravana"][i],1.464,1.64,i==0)
-				add_stone(q+Vector2(.362,-.93),1.348,.814)
-				if i%2:kit.wheel(stage,world(q-Vector2(.8,1.23),.273))
+				WAR.stone(stage,world(q+Vector2(.362,-.93)),i)
+				if i%2:WAR.tyre(stage,world(q-Vector2(1.397,1.413)),i)
 			speak("Hanuman","Cross behind the wheels. Stay low until I call.",3.861)
 			threshold=1.931
 			cycle_time=2.861
@@ -124,7 +129,7 @@ func setup() -> void:
 			steering=false
 			for i in 4:
 				followers.append(actor_at(NAMES_HERE[i],SETTLE[i]*.536,.0))
-				banners.append(YARD.standard(stage,world(SETTLE[i]),YARD.SIDE[i]))
+				banners.append(WAR.standard(stage,world(SETTLE[i]),YARD.SIDE[i]))
 			cards=[1,3,0,2] if w.chosen.get("x_shield","left")=="left" else [2,0,3,1]
 			selection=0
 		"mount","team":
@@ -140,13 +145,14 @@ func setup() -> void:
 				speak("Matali",BRIDLE[0])
 		"sun":
 			driver=actor_at("vasishtha",feet+Vector2(-1.47,.3))
+			DAWN.shore(stage,base,w.district.terraces.grove.canopy)
+			DAWN.stones(stage,base,RIVER)
 			for i in RIVER.size():
 				var q:Vector2=RIVER[i]
 				spot("listen"+str(i),q,["The water","A branch","The slope","The last stone","Sunrise"][i],1.587,1.14,i==0)
-				kit.bead(stage,world(Vector2(-12.716,q.y),.026),Vector3(3.184,.077,5.272),"627d82")
-				add_stone(q+Vector2(.417,-1.117),1.071,.412)
 				if i%2:
-					var tree:MeshInstance3D=w.props.part("shyama",stage,world(q+Vector2(2.617,-1.141)),1.133*i,false)
+					var grove:=Vector2(4.814,-.331) if i==1 else Vector2(8.417,2.211)
+					var tree:MeshInstance3D=w.props.part("shyama",stage,world(q+grove),1.133*i,false)
 					tree.scale=Vector3.ONE*.773
 				else:kit.blossom(stage,world(q,.123))
 			stride=2.83
@@ -154,17 +160,10 @@ func setup() -> void:
 		"tracks":
 			partner=actor_at("prince",Vector2(2.637,15.249),PI)
 			obstacles.append(Vector3(2.637,15.249,.871))
+			DAWN.ruts(stage,base,RIDGES)
 			for i in 3:
 				var q:Vector2=RIDGES[i]
 				spot(str(i),q,["Old scuffs","A deep track","A snapped twig"][i],1.916,1.391)
-				var dir:=q.normalized()
-				var v:=dir.orthogonal()
-				for k in 2:
-					var p:=q+v*(.712 if k else -.712)
-					kit.bar(stage,world(p-dir*4.,.04),world(p+dir*3.,.04),.076 if i==1 else .047,"573c2a")
-				if i==1:kit.wheel(stage,world(q+v*1.163,.267))
-				if i==2:kit.bar(stage,world(q),world(q+v*1.822,.341),.043,"7a4b25")
-				add_stone(q-dir*2.34,.762,.413)
 			choose(closest())
 			speak("Matali","Look for the deepest trace. His team has turned back.",3.73)
 		"mercy":
@@ -174,7 +173,7 @@ func setup() -> void:
 				var p:Vector2=HOME[i]
 				group.build(w,stage,world(p),3,2)
 				wagons.append(group)
-				banners.append(YARD.standard(stage,world(p+Vector2(.0,.781)),YARD.SIDE[i]))
+				banners.append(WAR.standard(stage,world(p+Vector2(.0,.781)),YARD.SIDE[i]))
 				spot(str(i),p,["The archers","The young guard","The standard bearer","The last company"][i],2.768,2.191)
 			choose(0)
 			speak("Vibhishana","See where the spears go down. Open a way for those men.",3.93)

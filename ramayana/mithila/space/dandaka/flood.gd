@@ -2,18 +2,13 @@ extends RefCounted
 # The water follows the monsoon. The crew stop and wait if the last
 # traveller loses his footing. The stone route leaves him downstream,
 # while a loose lashing catches him at the end of the handrail.
-const FORM=preload("res://mithila/space/dandaka/carving.gd")
-const POST:=Color("825337")
-const ROPE:=Color("d2954d")
-const WORN:=Color("c7ad77")
 const FLOOD_LINE:=-.147
 var w
-var rope:Node3D
+var spans:Array[Node3D]=[]
 var strand:MeshInstance3D
-var piece:Node3D
+var slab:MeshInstance3D
 var beam:Node3D
-var flotsam:MultiMesh
-var spray:MultiMeshInstance3D
+var wave:=ShaderMaterial.new()
 var state:="cross"
 var bridge:=true
 var progress:=.0
@@ -29,63 +24,38 @@ var alarm:=false
 
 func build(owner) -> void:
 	w=owner
-	rope=w.props.bundle(w.district.root,Vector3(-23.,.0,.0))
-	var posts:=FORM.new()
-	var loose:=FORM.new()
-	for s in [-1.,1.]:
-		var previous:=Vector3.ZERO
-		for j in 10:
-			var z:=6.97-j*1.55
-			var x:float=w.props.crossing_offset(true,z)
-			var ht:=1.133+.08*cos(j*1.783)
-			if s>.0 and j in [2,3,4,5]:ht*=.53 if j in [3,4] else .76
-			var base:=Vector3(x+1.032*s,-.302,z)
-			var point:=base+Vector3(s*.086,ht+.346,-.023)
-			posts.rod(base,point,.061,.046,POST,11)
-			var head:=point-Vector3.UP*.141
-			for y in 4:
-				var line:=head+Vector3.UP*y*.028
-				posts.rod(line,line+Vector3.UP*.019,.068,.068,WORN,9)
-			if j>0:
-				var torn:bool=s>.0 and j==4
-				var low:=previous
-				for n in 11:
-					var u:float=(n+1.)/11.
-					var high:=previous.lerp(head,u)
-					high.y-=sin(u*PI)*(.582 if torn else .271 if s>.0 and j in [3,5] else .106)
-					var line=loose if torn else posts
-					line.rod(low,high,.029,.029,WORN if n%3 else ROPE,7)
-					if s<.0 and n%2==0:
-						posts.rod(low,low-Vector3.UP*(.117+.23*sin(u*PI)),.009,.007,ROPE,5)
-					low=high
-				var lower:=Vector3(head.x,.031,z)
-				posts.rod(Vector3(previous.x,.031,previous.z),lower,.043,.043,POST,6)
-			previous=head
-	posts.finish(rope)
-	strand=loose.finish(rope)
-	var drift:=FORM.new()
-	drift.rod(Vector3(-1.72,.0,.0),Vector3(1.57,.0,.37),.131,.194,POST,9)
-	for j in 4:
-		var p:=Vector3(j*.61-1.21,.0,j*.071)
-		drift.rod(p,p+Vector3(-.23,.214,.473 if j%2 else -.612),.061,.027,POST)
-	beam=drift.finish(w.district.root)
-	piece=w.props.bundle(w.district.root,Vector3.ZERO)
-	var foam:=FORM.new()
-	for j in 7:
-		var twig:=Vector3(j*.216,.0,sin(j*2.71)*.69)
-		foam.oval(twig,Vector3(.127+j*.023,.008,.029),Color("97aeae"),4)
-	var shape:=foam.finish(piece)
-	spray=MultiMeshInstance3D.new()
-	piece.add_child(spray)
-	spray.material_override=shape.material_override
-	spray.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	flotsam=MultiMesh.new()
-	flotsam.mesh=shape.mesh
-	flotsam.transform_format=MultiMesh.TRANSFORM_3D
-	flotsam.instance_count=37
-	spray.multimesh=flotsam
-	spray.custom_aabb=AABB(Vector3(-37.,-1.,-7.),Vector3(81.,3.,15.))
-	shape.queue_free()
+	var scenery=w.district.scenery
+	var rope:Node3D=w.props.bundle(w.district.root,Vector3(-23.,.0,.0))
+	var ford:Node3D=w.props.bundle(w.district.root,Vector3(29.,.0,.0))
+	var shade:=ShaderMaterial.new()
+	shade.shader=preload("res://mithila/space/scenery/contact.gdshader")
+	scenery.prop(w.district.root,"FloodMarks",Vector3.ZERO)
+	scenery.prop(w.district.root,"FloodSilt",Vector3.ZERO).material_override=w.district.ground
+	scenery.prop(w.district.root,"FloodShade",Vector3.ZERO).material_override=shade
+	var pools:MeshInstance3D=scenery.prop(w.district.root,"RainPools",Vector3.ZERO)
+	pools.material_override=preload("res://mithila/space/dandaka/rainroad.gd").rain(w.view.pigments.sunset)
+	pools.lod_bias=12.
+	scenery.prop(rope,"BridgeShade",Vector3.ZERO).material_override=shade
+	scenery.prop(rope,"Handline",Vector3.ZERO)
+	strand=scenery.prop(rope,"BrokenSpan",Vector3.ZERO)
+	for i in 8:
+		var z:=5.4-1.55*i
+		var at:=Vector3(w.props.crossing_offset(true,z),.0,z)
+		spans.append(scenery.prop(rope,"ReedSpan"+"ABCDEFGH"[i],at))
+	scenery.prop(ford,"RockFord",Vector3.ZERO).material_override=w.district.stone
+	slab=scenery.prop(ford,"SlidingStone",Vector3.ZERO)
+	slab.material_override=w.district.stone
+	beam=scenery.prop(w.district.root,"FloodSnag",Vector3.ZERO)
+	wave.shader=preload("res://mithila/space/scenery/rapids.gdshader")
+	wave.set_shader_parameter("swell",preload("res://mithila/space/art/kosala-water-normal.webp"))
+	wave.set_shader_parameter("sunset",w.view.pigments.sunset)
+	for crossing:Node3D in [rope,ford]:
+		var key:="BridgeWake" if crossing==rope else "FordWake"
+		var foam:MeshInstance3D=scenery.prop(crossing,key,Vector3.ZERO)
+		foam.material_override=wave
+		foam.lod_bias=12.
+		foam.extra_cull_margin=.178
+		scenery.prop(crossing,"RiverReach",Vector3.ZERO,.0 if crossing==rope else PI)
 
 func reset(mode:String) -> void:
 	bridge=mode=="fordrope"
@@ -94,20 +64,37 @@ func reset(mode:String) -> void:
 	progress=.0
 	contact=.0
 	alarm=false
-	strand.visible=true
+	strand.transform=Transform3D.IDENTITY
+	slab.transform=Transform3D.IDENTITY
 
 func river(dt:float) -> void:
 	time+=dt
-	for j in flotsam.instance_count:
-		var lane:float=-23. if j%2 else 29.
-		var position:=Vector3(lane+fposmod(time*(3.14+.713*sin(j))+.661*j,18.)-9.,FLOOD_LINE+.044*sin(time*3.5+j),4.87*sin(j*7.223))
-		var yaw:=.224*sin(time*2.31+j)
-		flotsam.set_instance_transform(j,Transform3D(Basis(Vector3.UP,yaw),position))
-	beam.rotation.y=.52*sin(time*1.38)
-	beam.position=Vector3(21.+fposmod(time*2.73,16.),FLOOD_LINE-.023+.043*sin(time*3.),2.3+.261*sin(time*3.1))
-	# A loose rail floats against the lower timbers once it gives way.
-	if alarm and bridge:strand.position.y=-.257+.034*sin(time*2.737)
-	else:strand.position.y=.0
+	wave.set_shader_parameter("age",time)
+	# A branch eddies against the upstream shelf, then sinks back
+	# under the white water before another arrives from upstream.
+	var drift:=fposmod(time,6.39)
+	var below:=1.-smoothstep(.0,.91,drift)+smoothstep(4.19,6.14,drift)
+	beam.rotation.y=.274*sin(time*1.38)+.936*smoothstep(1.91,4.31,drift)
+	var height:=FLOOD_LINE-.023+.043*sin(time*3.)-.49*below
+	beam.position=Vector3(19.47+5.296*smoothstep(.0,3.381,drift),height,2.3+.361*sin(time*3.1))
+	for i in spans.size():
+		# Keep the deck close to the walking plane as the cross-ties flex.
+		var roll:=.51 if i in [0,7] else 1.
+		spans[i].position.y=.016*roll*sin(time*2.73+i*.73)
+		spans[i].rotation.z=.011*roll*cos(time*2.57+i*.72)
+	var release:=smoothstep(.0,.478,progress) if alarm else .0
+	var crest:=release*(1.-smoothstep(.571,2.57,progress))
+	wave.set_shader_parameter("rescue",Vector3(fallen.x,fallen.z,crest))
+	# The outer boards break away on the rope route. At the steps,
+	# three loose stones slip below the current at the same cue.
+	if bridge:
+		var angle:=-release*(1.013+.037*sin(time*2.737))
+		strand.rotation.z=angle
+		strand.position.x=.794*(1.-cos(angle))
+		strand.position.y=-.794*sin(angle)-.164*release
+	else:
+		slab.position=Vector3(.31,-.274,.149)*release
+		slab.rotation.z=-.073*release
 
 func approach(a,dt:float) -> void:
 	if state!="cross" or a.w.hero.position.z>-.24:return

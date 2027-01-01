@@ -8,7 +8,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace MithilaGrove {
-public static class Skylight {
+public static partial class Skylight {
     const double Tau=Math.PI*2;
     const double Horizon=.848;
     const int Side=128;

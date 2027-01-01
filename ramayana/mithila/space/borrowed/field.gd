@@ -4,6 +4,7 @@ const CHALLENGE=preload("res://mithila/space/promise/challenge.gd")
 const QUARRY=preload("res://mithila/space/borrowed/warband.gd")
 const BOW=preload("res://mithila/space/borrowed/quiver.gd")
 const YARD=preload("res://mithila/space/borrowed/embassy_set.gd")
+const FRONT=preload("res://mithila/space/borrowed/frontline.gd")
 const TROOP=preload("res://mithila/space/borrowed/vanara.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
 const BARRAGE:={"field_lances":[3,1,5,2,4],"field_wall":[0,6,3],"field_shadow":[2,3,5,1,4,2]}
@@ -67,15 +68,12 @@ func begin(journey,which:String) -> void:
 	guard=TROOP.spawn(stage,"nila" if mode=="field_wall" else "mainda")
 	guard.position=base+Vector3(2.632,.0,-3.243)
 	guard.rotation.y=PI
-	YARD.rampart(stage,Vector3(.0,.0,-35.),"west" if mode=="field_wall" else "north")
+	YARD.first_line(stage,"west" if mode=="field_wall" else "north")
+	FRONT.line(stage,mode=="field_shadow")
 	company.build(w,stage,Vector3(.0,.0,-30.69),7,3)
 	light=kit.bead(stage,Vector3.ZERO,Vector3(.119,.119,.119),"ffc176")
-	for i in 7:
-		var shield:=kit.bead(stage,Vector3.ZERO,Vector3(1.171,1.292,.193),"7d4439")
-		shields.append(shield)
-		shield.visible=mode=="field_wall"
-		var band:=kit.bead(shield,Vector3(0,0,.383),Vector3(.291,.291,.571),"db8c36")
-		band.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if mode=="field_wall":
+		for i in 7:shields.append(FRONT.guard(stage))
 	for i in 10:
 		var wood:=kit.bar(stage,Vector3(0,-.061,.0),Vector3(0,.084,.0),.014,"de9a41")
 		wood.hide()
@@ -230,7 +228,7 @@ func shield_wall(dt:float) -> void:
 	if CHALLENGE.guided(w) and course==2:lift=1.
 	for i in 7:
 		shields[i].position=company.positions[i]+Vector3(0,1.276,.471)
-		if i in states:shields[i].rotation.x=1.476
+		if i in states:FRONT.fallen(shields[i])
 		if i==target:shields[i].position.y-=.616 if open_line() else .0
 		elif i not in states:shields[i].position.y+=.181*cos(i+time*1.29)
 	aim_at=company.aim(target)+Vector3.UP*.289
@@ -259,7 +257,7 @@ func success() -> void:
 	elif mode=="field_wall":
 		company.retreat(target)
 		states.append(target)
-		shields[target].position.y=.17
+		FRONT.fallen(shields[target])
 	else:
 		company.intercept(target,1. if target%2 else -1.)
 		company.power[target]=.0

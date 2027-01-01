@@ -2,6 +2,7 @@ extends "res://mithila/space/borrowed/alliance_stage.gd"
 # Vali speaks for himself before his family arrives. Both objections and
 # both mourners are heard. None of the rites has a clock or a score.
 const GRIP=preload("res://mithila/space/kosala/grip.gd")
+const PAMPA=preload("res://mithila/space/borrowed/pampa_bank.gd")
 var hands:=GRIP.new()
 var king
 var last_heading:=.337
@@ -21,6 +22,7 @@ var band:MeshInstance3D
 func setup() -> void:
 	match mode:
 		"alliance_question","alliance_kin":
+			preload("res://mithila/space/borrowed/kishkindha.gd").gate(w,stage,base+Vector3.FORWARD*7.1)
 			king=add("vali",Vector3(.28,.0,-3.742),.337)
 			friend=add("sugriva",Vector3(-1.527,.0,-2.443),2.328)
 			friend.garland.visible=true
@@ -37,14 +39,14 @@ func setup() -> void:
 			bundle=base+Vector3(3.64,.0,-1.131)
 			wood=branches()
 			wood.position=bundle+Vector3.UP*.137
-			var rest:Node3D=w.props.part("woodpile",stage,bier,.0,false)
-			rest.scale=Vector3(1.41,.92,1.15)
+			PAMPA.kin(w,stage,base,false)
 			add("sugriva",Vector3(-1.883,.0,-3.86),1.178)
 			mother=add("tara",Vector3(-2.154,.0,-2.452),1.643)
 			son=add("angada",Vector3(1.788,.0,-4.733),-1.239)
 			tell("branches","gather")
 		"alliance_river":
 			shore=base+Vector3(.0,.0,4.774)
+			PAMPA.kin(w,stage,base,true)
 			son=add("angada",Vector3(1.07,.0,3.982))
 			friend=add("sugriva",Vector3(2.441,.0,3.881))
 			mother=add("tara",Vector3(-1.12,.0,3.914))
@@ -189,10 +191,13 @@ func at_water(dt:float,axis:Vector2) -> void:
 	hands.carry(w.hero,point,.072,kneel,.18)
 	water.position=point
 	water.visible=time>1.26 and time<2.23
+	var pulse:=smoothstep(1.267,1.548,time)*(1.-smoothstep(2.237,2.426,time))
+	var fall:=Vector3(point.x,.028,shore.z-.043)
+	w.district.water.set_shader_parameter("rings",Vector4(fall.x,fall.z,pulse,1.))
 	if water.visible:
 		for j in drops.size():
 			var u:=fposmod((time-1.26)*1.78+j*.109,1.)
-			drops[j].position=Vector3(.043*sin(j*1.361),-.782*u*u,u*.25)
+			drops[j].position=Vector3(.043*sin(j*1.361),(fall.y-point.y)*u*u,u*(fall.z-point.z))
 	lens(point+Vector3(1.55,.699,1.64),point+Vector3.UP*.152,38.,dt)
 	if time>2.43:
 		water.hide()
@@ -245,4 +250,6 @@ func hint() -> String:
 		"river":return "Join Angada at the river’s edge."
 	return ""
 
-func leave() -> void:hands.restore()
+func leave() -> void:
+	hands.restore()
+	if mode=="alliance_river":w.district.water.set_shader_parameter("rings",Vector4.ZERO)

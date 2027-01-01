@@ -44,6 +44,7 @@ func setup() -> void:
 				rows=rows.duplicate(true)
 				rows[0][1]="Each time a drop hits the stone it sounds like her anklet. Four months of rain."
 		"gates","peace","answer":
+			preload("res://mithila/space/borrowed/kishkindha.gd").gate(w,stage,base+Vector3.FORWARD*5.186)
 			gather("lakshmana",Vector3(.221,.0,1.478))
 			gather("tara",Vector3(-1.,.0,-1.13))
 			gather("angada",Vector3(.942,.0,-.901))

@@ -29,20 +29,23 @@ def molding(m, y, width, depth, bands):
 
 
 def flower(m, center, radius, count, sun=False):
-    # Diamond-cut petals on a raised disk, seen from below a lintel.
+    # Concave leaf bases, a central ridge and a banded seed pod. Closer
+    # temples need a different relief from the ray motif on a sun gate.
     with m.place(center, scale=radius):
-        m.branch(BRONZE, (0, 0, -.46), (0, 0, .018), .413, .588, count, caps=True)
+        m.branch(BRONZE, (0, 0, -.46), (0, 0, .022), .424, .675, count, caps=True)
         def polar(i, r, z):
             return sin(i*tau/count)*r, cos(i*tau/count)*r, z
         for i in range(count):
-            a, b = polar(i, .74, 0), polar(i+1, .74, 0)
-            c = polar(i+.5, 1., .046)
-            m.face(BRONZE, [a, (0, 0, .035), b])
-            for f in ([a, c, (0, 0, .045)], [(0, 0, .045), c, b]):
-                m.face(GOLD if sun else CREAM, f, reverse=True)
-            p, q = polar(i, .34, .16), polar(i+1, .34, .16)
-            m.face(GOLD, [p, (0, 0, .27), q])
-            m.face(GOLD, [p, q, polar(i+.5, .82, .089)])
+            left = polar(i, .566 if not sun else .476, .022)
+            right = polar(i+1, .566 if not sun else .476, .022)
+            ridge = polar(i+.5, .596, .194)
+            tip = polar(i+.5, .853 if sun and i % 2 else 1., .082)
+            base = polar(i+.5, .154, .124)
+            edge = GOLD if sun else CREAM
+            for a, b in ((left, base), (base, right), (right, tip), (tip, left)):
+                m.face(edge, [a, b, ridge], shade=(.72, .89, 1.))
+        m.branch(BRONZE if sun else GOLD, (0, 0, .095), (0, 0, .166), .313, .289, count)
+        m.branch(GOLD if sun else ROSE, (0, 0, .166), (0, 0, .251), .286, .149, count, caps=True)
 
 
 def urn(m, x, y, z, size, simple=False):
@@ -116,7 +119,7 @@ def canopy(m, radius, rise, paint, petals=16, low=False):
         urn(m, 0, y*.974, 0, .664, low)
 
 
-def gallery(m, width, depth, h, bays, paint, detail):
+def gallery(m, width, depth, h, bays, paint, detail, entrance=False):
     span = width/bays
     for i in range(bays+1):
         x = -width*.5+i*span
@@ -131,9 +134,13 @@ def gallery(m, width, depth, h, bays, paint, detail):
         m.box(FRIEZE, (0, 0, 0), (width+.49, .22, .59), repeat=bays*4)
         m.box(CREAM, (0, .16, 0), (width+.83, .121, .95))
     # Low balustrade leaves the air and sky visible through the bays.
-    for h0 in (.1, .61):
-        m.box(CREAM, (0, h0, depth*.5), (width, .11, .3))
-    m.box(paint, (0, .35, depth*.5), (width, .44, .23), repeat=bays*3)
+    # At the head of the stairs the central bay opens onto the landing.
+    for side in ((-1, 1) if entrance else (0,)):
+        size = (width-span)*.5 if entrance else width
+        x = side*(width-size)*.5
+        for h0 in (.1, .61):
+            m.box(CREAM, (x, h0, depth*.5), (size, .11, .3))
+        m.box(paint, (x, .35, depth*.5), (size, .44, .23), repeat=round(bays*3*size/width))
 
 
 def portal(m, w, h, emblem, sun):
@@ -180,12 +187,12 @@ def audience(sun):
     m.box(tint(wall, .76), (0, 4.45, -.88), (14.12, 5.95, 5.79), bevel=.24)
     for j in (-2, -1, 1, 2):
         x = 2.83*j
-        m.box(SHADE, (x, 3.99, 2.052), (1.96, 3.99, .22), bevel=.109)
-        m.box(LATTICE, (x, 4.047, 2.184), (1.71, 3.56, .143), repeat=1)
+        m.box(DARK, (x, 3.99, 2.052), (1.96, 3.99, .22), bevel=.109)
+        m.box(tint(LATTICE, .74), (x, 4.047, 2.184), (1.71, 3.56, .143), repeat=1)
     with m.place((0, 1.65, 2.089)):
         portal(m, 2.67, 4.05, accent, sun)
     with m.place((0, 1.61, 0)):
-        gallery(m, 13.86, 7.7, 5.246, 5, wall, True)
+        gallery(m, 13.86, 7.7, 5.246, 5, wall, True, entrance=True)
     molding(m, 7., 14.3, 8., [(ROSE, .26, .62), (GOLD, .11, .85), (FRIEZE, .48, 1.12),
                               (CREAM, .17, 1.37), (BRONZE, .11, 1.5)])
     # Processional doorway and the high, dark opening around it.
@@ -293,14 +300,14 @@ def kiosk():
     return m
 
 
-def crest():
+def crest(state_gate=False):
     # Sits on the existing beam, with no change to its walking clearance.
     m = Part()
     molding(m, 5.058, 7.21, .65, [(ROSE, .14, .19), (GOLD, .051, .27)])
     for sign in (-1, 1):
         x = sign*3.3
         urn(m, x, 5.18, 0, 1.16)
-        for j in range(3):
+        for j in range(2 if state_gate else 3):
             urn(m, sign*(1.04+j*.739), 5.18, 0, .573, True)
         with m.place(yaw=pi if sign == -1 else 0):
             for i in (-1, 1):
@@ -308,7 +315,8 @@ def crest():
                 flower(m, (i*2.713, 4.313, .247), .276, 8)
                 for j in range(3):
                     flower(m, (i*(.95+j*.728), 4.747, .322), .122, 6)
-            flower(m, (0, 4.977, .539), .591, 12)
+            if not state_gate:
+                flower(m, (0, 4.977, .539), .591, 12)
     return m
 
 
@@ -340,5 +348,4 @@ def lookout():
 
 
 def parts():
-    return dict(LotusCourt=audience(False), SunCourt=audience(True),
-                BalconyTower=flank(), Chhatri=kiosk(), Torana=crest(), WatchBalcony=lookout())
+    return dict(BalconyTower=flank(), Chhatri=kiosk(), Torana=crest(), WatchBalcony=lookout())

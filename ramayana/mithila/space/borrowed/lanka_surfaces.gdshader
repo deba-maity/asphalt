@@ -6,14 +6,24 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D stone_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D wood_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D carving : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D gallery : filter_linear_mipmap, repeat_disable;
+uniform bool lit_floor = false;
 uniform int place = 0;
 uniform bool coronation = false;
+uniform bool hall_fitting = false;
+uniform mat4 hall_from_world;
 varying vec3 pos;
 varying vec3 sight;
 varying vec3 world_n;
 
 void vertex() {
 	pos=VERTEX;
+	if(hall_fitting) {
+		// Repeated inlays need the same torch coordinates as the hall.
+		// Their alpha stores a scenery slot rather than a flame marker.
+		pos=(hall_from_world*MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+		COLOR.a=1.;
+	}
 	sight=CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	world_n=MODEL_NORMAL_MATRIX*NORMAL;
 }
@@ -87,6 +97,16 @@ void fragment() {
 		float d2=dot(ray,ray);
 		float light=1./(.64+.32*d2);
 		float bounce=exp(-.381*dot(ray.xz,ray.xz));
+		// Contact follows the four step heights as well as the runner.
+		// The blue channel gates light from the nearest actual brazier.
+		bool receiver=lit_floor && !hall_fitting && p.y<.731 && flatness>.92;
+		vec3 floor_map=vec3(.0,.0,1.);
+		if(receiver) {
+			vec2 chart=(pos.xz+vec2(10.,26.))/vec2(20.,30.);
+			floor_map=texture(gallery,chart).rgb;
+			light*=.27+.73*floor_map.b;
+			bounce*=.18+.82*floor_map.b;
+		}
 		float gold_face=.64+.36*max(.0,dot(normal,normalize(vec3(sign(pos.x),1.,.471))));
 		float shine=pow(max(.0,dot(normal,normalize(view_dir+normalize(ray*vec3(sign(pos.x),1.,1.))))),19.);
 		vec3 high=coronation?vec3(.857,.747,.647):vec3(.451,.495,.659);
@@ -110,6 +130,16 @@ void fragment() {
 			base_ao*=.74+.26*smoothstep(.0,1.12,8.-p.y);
 			wear+=gold*(relief-.36)*.67;
 			shade*=1.-gold*.142;
+		}
+		if(receiver) {
+			vec3 sun=coronation?vec3(.852,.613,.286):vec3(.191,.319,.564);
+			shade+=sun*floor_map.r;
+			base_ao=(.973-.878*floor_map.g)*(.84+.16*base_ao);
+			glint*=base_ao;
+			if(p.x>2.17 || p.z< -18.21) {
+				float sheen=pow(1.-abs(view_dir.y),3.);
+				glint+=sun*floor_map.r*sheen*.257*base_ao;
+			}
 		}
 	} else if(place==1) {
 		bool timber=abs(pos.x)<2.889 && pos.y<6.57 && pos.z>1.053;

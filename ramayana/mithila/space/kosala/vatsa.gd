@@ -30,7 +30,6 @@ var after_dark:=false
 var direction:=1
 var arrival:=.0
 var tray:Node3D
-var logs:Node3D
 var sign:MultiMeshInstance3D
 
 func build(journey) -> void:
@@ -40,7 +39,7 @@ func build(journey) -> void:
 	stag.deer.rotation.y=1.384
 	stag.pose(.2,.0,.51,.0,Vector3.ZERO)
 	tracks()
-	bough=w.props.part("low_fig",w.props.root,TREE)
+	bough=w.district.scenery.prop(w.props.root,"Bower",TREE)
 	for i in FRUIT.size():
 		var m:MeshInstance3D=w.props.part("red_fig" if i in RIPE else "green_fig",bough,FRUIT[i])
 		m.scale*=1.14
@@ -60,10 +59,6 @@ func build(journey) -> void:
 	evening.hide()
 	fire=w.props.bundle(w.props.root,BLAZE)
 	HEARTH.campfire(w,fire,Vector3.ZERO)
-	logs=w.props.bundle(w.props.root,Vector3.ZERO)
-	for at in [Vector3(-32.,.0,-46.89),Vector3(-26.7,.0,-49.36),Vector3(17.,.0,-45.16),Vector3(42.,.0,-54.)]:
-		var stack:MeshInstance3D=w.props.part("woodpile",logs,at,.51*cos(at.x))
-		stack.scale=Vector3(.91,.91,.728)
 	w.props.part("roof",fire,Vector3(4.65,.0,.112))
 	w.props.part("frame",fire,Vector3(4.65,.0,.112))
 	w.props.part("walls",fire,Vector3(4.65,.0,.112))

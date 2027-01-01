@@ -51,7 +51,7 @@ func begin(owner_director,id:String) -> void:
 	checkpoint()
 
 func requests(partial:bool) -> Array[String]:
-	var required:=FILES.walk_assets("ford",false,partial)
+	var required:=FILES.woodland_assets(area,partial)
 	if partial:return required
 	for path in FILES.files("malini","malini"):
 		if not required.has(path):required.append(path)

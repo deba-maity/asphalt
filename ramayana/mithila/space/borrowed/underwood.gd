@@ -29,7 +29,7 @@ func equip() -> void:
 	path=w.chosen.get("ix_path","hollow")
 	SET.wood(w,stage,base,10)
 	SET.tree(w,stage,base+Vector3(-6.372,.0,-19.32))
-	SET.altar(stage,base+Vector3(1.643,.0,-17.52))
+	SET.altar(w,stage,base+Vector3(1.643,.0,-17.52))
 	army.build(w,stage,base+Vector3(0.,.0,-12.36),7,3)
 	var pattern:Array=PATTERNS[mode]
 	soldiers=pattern.duplicate()

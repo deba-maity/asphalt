@@ -1,9 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://mithila/space/skylight.gdshaderinc"
+#include "res://mithila/space/weather.gdshaderinc"
 #include "res://mithila/space/promise/river_view.gdshaderinc"
 uniform sampler2D hills : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool channel=false;
+uniform float cloud_dusk=0.;
 uniform sampler2D videha:source_color,filter_linear_mipmap,repeat_disable,hint_default_black;
 uniform bool on_approach=false;
 uniform bool ferry_joined=false;
@@ -58,6 +60,7 @@ void fragment() {
     vec3 eye=normalize(CAMERA_POSITION_WORLD-riverbed);
     vec3 reflected=reflect(-eye,n);
     vec3 sky=valley(hills,reflected,0.,channel,1.58);
+    sky=weather(sky,reflected,cloud_dusk,1.58,CAMERA_POSITION_WORLD.xz);
     if(on_approach)sky=videha_sky(sky,riverbed,reflected,stream+.36*b);
     float shore=-4.88+.48*sin(p.y*.29)+.18*cos(p.y*.74);
     float shoal=smoothstep(shore-3.0,shore-.36,p.x);

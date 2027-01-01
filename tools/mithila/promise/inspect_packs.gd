@@ -64,7 +64,7 @@ func _initialize()->void:
 			var record:Dictionary=book.areas[area]
 			var map:Dictionary=kosala.maps[record.map]
 			var list:Array[String]=[FILES.KIT,FILES.STONEWORK,FILES.FORESHADE,FILES.SPRAYS,
-				FILES.BOUGH,FILES.ARBOUR,FILES.HEAVENS,FILES.BASE+"promise-kosala-"+record.map+".webp",
+				FILES.BOUGH,FILES.ARBOUR,FILES.HEAVENS,FILES.CLOUD_DEPTH,FILES.BASE+"promise-kosala-"+record.map+".webp",
 				FILES.DIALOGUE,FILES.MOTION,FILES.ROAD_QUESTION,FILES.ROAD_STRIDE]
 			if not map.water.is_empty():list.append(FILES.SOIL)
 			if area=="ayodhya":

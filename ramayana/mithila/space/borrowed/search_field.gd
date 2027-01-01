@@ -32,6 +32,7 @@ func begin(journey,which:String) -> void:
 	listener="hanuman"
 	line_prefix="vi_"
 	ground.begin(w,stage)
+	if w.area=="southern":ground.terrain(mode)
 	w.acting.showing("mother",false)
 	keeper=w.view.actors.mother
 	keeper.studio_fit.assign(keeper,"swayamprabha")

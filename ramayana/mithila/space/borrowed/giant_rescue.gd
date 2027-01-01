@@ -42,10 +42,7 @@ func setup() -> void:
 			fallen.play(.0,.0,"down")
 			poses.angada="down"
 			spike=spear()
-			rock=block(PERCH,.962)
-			var g:=G.new()
-			g.rod(PERCH-Vector3.UP*2.574,PERCH-Vector3.UP*.541,2.064,1.558,SET.ROCK,8)
-			g.finish(stage)
+			rock=GROUND.ridge(stage,PERCH)
 			tell("king","ridge")
 		"giant_spike":
 			spike=spear()

@@ -30,15 +30,16 @@ static func tile(g,a:Vector3,dx:float,dz:float,color:Color) -> void:
 	var d:=a+Vector3.BACK*dz
 	g.section(a,b,c,d,color.darkened(.16),color)
 
-static func hall(parent:Node3D,coronation:=false) -> Node3D:
+static func hall(parent:Node3D,scenery,coronation:=false) -> Node3D:
 	var g:=G.new()
 	var eaves:=Color("291f33")
+	var lamps:=[]
 	for i in range(-5,5):
 		for j in range(-13,2):tile(g,Vector3(2*i,.01,2*j),2.,2.,STONE if (i+j)%2 else DARK)
 	for s in [-1,1]:
 		tile(g,Vector3(s*2.18-.054,.019,-18.432),.108,20.,GOLDEN)
 		tile(g,Vector3(s*2.37-.029,.021,-18.432),.059,20.,GOLDEN)
-		g.section(Vector3(s*9.,.0,-26.),Vector3(s*9.,.0,4.),Vector3(s*9.,8.,4.),Vector3(s*9.,8.,-26.),DARK,eaves)
+		CRAFT.facade(g,s,DARK,eaves)
 		for i in 6:
 			var a:=Vector3(6.1*s,.0,-23.+i*4.74)
 			g.rod(a,a+Vector3.UP*7.62,.526,.367,REDWOOD,12)
@@ -46,14 +47,14 @@ static func hall(parent:Node3D,coronation:=false) -> Node3D:
 			for h in [.79,1.194,4.864,5.031,6.83]:
 				g.rod(a+Vector3.UP*h,a+Vector3.UP*(h+.105),.582,.582,GOLDEN,10)
 			g.rod(a+Vector3.UP*6.882,a+Vector3.UP*7.62,.521,.887,GOLDEN,10)
-			CRAFT.pillar(g,a)
+			CRAFT.pillar(g,a,lamps)
 			if i<5:CRAFT.bay(g,a+Vector3.BACK*2.37,s,coronation)
 			if s==1:g.rod(a+Vector3.UP*7.633,a+Vector3(-12.2,7.633,.0),.482,.482,REDWOOD,8)
 		for i in 4:
 			var a:=Vector3(s*(1.55+1.876*i),.0,-24.87)
 			g.section(a-Vector3.RIGHT*.778,a+Vector3.RIGHT*.778,a+Vector3(.778,7.,.0),a+Vector3(-.778,7.,.0),WINE,eaves)
 			g.rod(a-Vector3.RIGHT*.84,a+Vector3(-.84,7.,.0),.039,.039,GOLDEN,8)
-	CRAFT.dais(g,coronation)
+	CRAFT.dais(g,coronation,lamps)
 	g.section(Vector3(-10.,.0,-25.),Vector3(10.,.0,-25.),Vector3(10.,8.,-25.),Vector3(-10.,8.,-25.),DARK,eaves)
 	tile(g,Vector3(-10.,7.941,-26.),20.,29.,eaves)
 	tile(g,Vector3(-2.15,.016,-18.201),4.3,21.,WINE)
@@ -66,28 +67,45 @@ static func hall(parent:Node3D,coronation:=false) -> Node3D:
 		for x in [corner,corner+side]:
 			g.section(x,x+height,x+height+Vector3.FORWARD*5.133,x+Vector3.FORWARD*5.133,REDWOOD,DARK)
 	var throne:=SEAT+Vector3.FORWARD*1.472
-	# The coronation uses a low seat, with room in front of the cushion
-	# for the seated king's shins. Ravana's audience dais is taller.
-	var rim:=.344 if coronation else .651
-	var radius:=.821 if coronation else .936
-	g.rod(throne,throne+Vector3.UP*rim,radius+.058,radius,GOLDEN,16)
-	for h:float in [.036,rim-.082]:
-		g.rod(throne+Vector3.UP*h,throne+Vector3.UP*(h+.045),radius+.052,radius+.066,REDWOOD,16)
-	g.oval(throne+Vector3.UP*(rim+.003),Vector3(radius,.124,.727),WINE)
-	g.oval(throne+Vector3(.0,1.723,-.667),Vector3(1.527,1.728,.192),GOLDEN,24)
-	g.oval(throne+Vector3(.0,1.721,-.588),Vector3(1.378,1.53,.19),DARK,24)
-	for i in 11:
-		var angle:=PI*i/10.
-		var point:=throne+Vector3(1.687*cos(angle),1.733+1.893*sin(angle),-.647)
-		g.rod(point,point+Vector3(.423*cos(angle),.607*sin(angle),.0),.169,.003,GOLDEN,8)
-	for s in [-1,1]:
-		var p:=throne+Vector3(.894*s,.0,-.018 if coronation else .328)
-		g.rod(p,p+Vector3.UP*.945,.132,.21,GOLDEN,8)
-		g.oval(p+Vector3.UP*.939,Vector3(.211,.214,.38),GOLDEN)
-	return CRAFT.finish(g,parent,CRAFT.Place.COURT,Vector3.ZERO,coronation)
+	var room:=CRAFT.finish(g,parent,CRAFT.Place.COURT,Vector3.ZERO,coronation)
+	# The whole assembly follows the existing room through the cut to
+	# the roof. Inlay lighting shares the hall's existing torch positions.
+	if scenery.site_maps.has("lanka-gallery"):
+		room.material_override.set_shader_parameter("gallery",scenery.site_maps["lanka-gallery"])
+		room.material_override.set_shader_parameter("lit_floor",true)
+	var view:=ShaderMaterial.new()
+	view.shader=preload("res://mithila/space/borrowed/mooncity.gdshader")
+	view.set_shader_parameter("coronation",coronation)
+	view.set_shader_parameter("heavens",load(preload("res://mithila/space/assets.gd").HEAVENS))
+	# The two banks remain independently cullable in a side conversation.
+	for turn:float in [.0,PI]:
+		scenery.prop(room,"WindowCity",Vector3(.0,.0,-11.15),turn).material_override=view
+	var bronze:=room.material_override.duplicate() as ShaderMaterial
+	bronze.set_shader_parameter("hall_fitting",true)
+	bronze.set_shader_parameter("hall_from_world",room.global_transform.affine_inverse())
+	scenery.group(room,"Censer",lamps).material_override=bronze
+	var fire:=ShaderMaterial.new()
+	fire.shader=preload("res://mithila/space/borrowed/flames.gdshader")
+	scenery.group(room,"OilTongues",lamps).material_override=fire
+	scenery.prop(room,"SerpentDais",throne).material_override=bronze
+	scenery.prop(room,"CrownSeat" if coronation else "LionSeat",throne).material_override=bronze
+	var arches:Array=[]
+	var coffers:Array=[]
+	var windows:Array=[]
+	for side in [-1.,1.]:
+		for i in 5:
+			var z:float=-20.63+i*4.74
+			var inward:=Basis(Vector3.UP,-side*PI*.5)
+			arches.append(Transform3D(inward,Vector3(side*6.1,.0,z)))
+			windows.append(Transform3D(inward,Vector3(side*8.74,1.464,z)))
+			coffers.append(Transform3D(Basis.IDENTITY,Vector3(side*3.64,7.891,z)))
+	scenery.group(room,"Cusp",windows).material_override=bronze
+	scenery.group(room,"BronzeArcade",arches).material_override=bronze
+	scenery.group(room,"IronCoffer",coffers).material_override=bronze
+	return room
 
 func setup() -> void:
-	courtyard=hall(stage)
+	courtyard=hall(stage,w.district.scenery)
 	lord=actor("ravana","warden",SEAT)
 	king.build(lord)
 	king.pose(.0,false)

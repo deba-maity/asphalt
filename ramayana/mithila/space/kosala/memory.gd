@@ -63,9 +63,6 @@ func build(journey) -> void:
 	lamplight.material_override=lamp
 	lamplight.position=Vector3(1.817,1.291,3.082)
 	canopy.add_child(lamplight)
-	for j in 4:
-		var leaves:MeshInstance3D=p.part("plantain",p.root,BANK+Vector3((-1. if j%2 else 1.)*(3.091+.77*j),.0,.953*sin(j*3.982)),j*4.368,false)
-		leaves.scale*=.714
 	pot=p.part("milk_jar",p.root,BANK+Vector3(-.563,.0,.348))
 	var surface:MeshInstance3D=p.part("milk",pot,Vector3.ZERO,.0,false)
 	var tint:=StandardMaterial3D.new()

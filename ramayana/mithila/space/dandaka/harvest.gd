@@ -2,13 +2,10 @@ extends RefCounted
 # The family revisits Mala's field. At threshing time Sita reads the
 # wind, a year later Lakshmana uses it to find a pair of animals in the
 # standing crop. The next encounter starts with three charging animals.
-const FORM=preload("res://mithila/space/dandaka/carving.gd")
+const MILLET=preload("res://mithila/space/scenery/millet.gdshader")
 const DEER=preload("res://mithila/space/kosala/chital.gd")
 const WINNOW=preload("res://mithila/space/dandaka/winnow.gd")
 const SEED:=[Vector2(-4.81,-.519),Vector2(4.81,-.519)]
-const COLOR:=Color("c19852")
-const BRUSH:=Color("805332")
-const STRAW:=Color("d9b955")
 const LATCH:=3.287
 const CAST:=["rama","sita","lakshmana","potter","pilot"]
 const COLUMNS:=23
@@ -50,64 +47,39 @@ func gate_x(which:int) -> float:return -LATCH if which==0 else LATCH
 func gate_point(which:int) -> Vector2:return Vector2(gate_x(which),1.213)
 
 func prop(which:int) -> void:
-	var farmer:=FORM.new()
-	var high:=.849 if which==0 else .496
-	for j in [-1.,1.]:
-		var here:=Vector3(.48*j,.0,.0)
-		farmer.rod(here,here+Vector3.UP*(high+.317),.051,.055,BRUSH)
-		if which==1:
-			farmer.rod(here,here+Vector3.UP*2.066,.062,.043,COLOR)
-	for j in 8:
-		var p:=Vector3(-.47,high,-.483+.137*j)
-		farmer.rod(p,p+Vector3.RIGHT*.962,.066,.051,COLOR if j%2 else STRAW,7)
-		if which==1:
-			var roof:=Vector3(-.819,2.013,-.858+.217*j)
-			farmer.rod(roof,roof+Vector3.RIGHT*1.628,.131,.142,BRUSH if j%3 else COLOR,7)
-	var ring:=Vector3.UP*(high+.114)
-	farmer.oval(ring,Vector3(.413,.137,.41),BRUSH,9)
-	farmer.oval(ring+Vector3.UP*.056,Vector3(.399,.111,.399),STRAW,10)
-	shelves.append(farmer.finish(stage,ground(SEED[which]+Vector2.UP*.878)))
+	var key:="SeedShelf" if which==0 else "SeedShadeRoof"
+	shelves.append(w.district.scenery.prop(stage,key,ground(SEED[which]+Vector2.UP*.878)))
 
 func enclosure() -> void:
-	var edge:=FORM.new()
+	var site=w.district.scenery
 	for i in 2:
-		var x:=gate_x(i)
-		for sign_x:float in [-1.,1.]:
-			var root:=Vector3(x+1.508*sign_x,.0,.14)
-			edge.rod(root,root+Vector3.UP*1.332,.084,.054,BRUSH,8)
-			for k in 3:edge.oval(root+Vector3.UP*(1.019+k*.049),Vector3(.091,.036,.101),STRAW,6)
-		var gate_mesh:=FORM.new()
-		for j in 3:
-			var p:=Vector3(.0,.331+.276*j,.0)
-			gate_mesh.rod(p,p+Vector3.RIGHT*2.963,.057,.062,COLOR,7)
-		for j in 7:
-			var p:=Vector3(j*.459+.086,.0,.0)
-			gate_mesh.rod(p+Vector3.UP*.227,p+Vector3.UP*1.047,.024,.025,BRUSH,6)
-		gates.append(gate_mesh.finish(stage,Vector3(x-1.494,.0,.14)))
-	for j in 4:
-		var p:=Vector3(-1.731,.261+.227*j,.14)
-		edge.rod(p,p+Vector3.RIGHT*3.449,.044,.045,COLOR,6)
-	fence=edge.finish(stage)
+		gates.append(site.prop(stage,"MilletLatch",Vector3(gate_x(i)-1.494,.0,.14)))
+	fence=site.prop(stage,"MilletFence",Vector3.ZERO)
 
 func crop() -> void:
-	var swaying:=FORM.new()
-	for n in 5:
-		var top:=Vector3(.19*cos(n*2.51),1.357+.237*sin(n*2.797),.119*sin(n*4.93))
-		swaying.rod(Vector3.ZERO,top,.017,.014,Color("8f933e"),4)
-		swaying.rod(top,top+Vector3(.13,.22,.0),.053,.028,STRAW if n%2 else COLOR,5)
-		swaying.rod(top*.64,top*1.08-Vector3(.14,.0,.08),.031,.022,Color("8f9b4c"),4)
-	var shaft:=swaying.finish(stage)
 	patch=MultiMesh.new()
 	patch.transform_format=MultiMesh.TRANSFORM_3D
 	patch.use_colors=true
-	patch.mesh=shaft.mesh
+	patch.mesh=w.district.scenery.meshes.MilletStand
 	patch.instance_count=COLUMNS*ROWS
 	var group:=MultiMeshInstance3D.new()
 	group.multimesh=patch
-	group.material_override=shaft.material_override
+	var leaves:=ShaderMaterial.new()
+	leaves.shader=MILLET
+	var west:=base+shelves[0].position
+	var east:=base+shelves[1].position
+	leaves.set_shader_parameter("baskets",Vector4(west.x,west.z,east.x,east.z))
+	leaves.set_shader_parameter("dusk",w.view.pigments.sunset)
+	group.material_override=leaves
 	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(group)
-	shaft.queue_free()
+	var shade:=ShaderMaterial.new()
+	shade.shader=preload("res://mithila/space/scenery/contact.gdshader")
+	shade.set_shader_parameter("floor_height",.029)
+	var contact:MeshInstance3D=w.district.scenery.prop(stage,"MilletShade",Vector3.ZERO)
+	contact.material_override=shade
+	contact.lod_bias=128.
+
 
 func setup(a) -> void:
 	w=a.w

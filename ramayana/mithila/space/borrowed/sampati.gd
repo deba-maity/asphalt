@@ -9,7 +9,7 @@ const START:=Vector3(-25.,0.,35.)
 const END:=Vector3(-29.,0.,41.698)
 const CROSS:=[Vector3(-25,0,35),Vector3(-26.3,0,37.),Vector3(-26.2,0,39.4),Vector3(-28.41,0,39.6),END]
 const BEACH:=[START,Vector3(-22.1,.0,36.12),Vector3(-20.4,.0,38.395),Vector3(-21.7,.0,40.78),Vector3(-23.422,.0,41.812),Vector3(-26.66,.0,41.89),END]
-const PEAKS:=[Vector3(-14.,4.2,28.),Vector3(12.1,9.6,39.),Vector3(3.3,4.9,39.7)]
+const PEAKS:=SEA.TRIKUTA.PEAKS
 const CLUES:=["Find the bank of cloud low above the water.","Look up and right for the triple summit.","Find the garden behind the gold towers."]
 var sea:=SEA.new()
 var bird:=BIRD.new()
@@ -27,7 +27,7 @@ var assistance:=0.
 var progress:=.0
 var direction:=0.
 var drift:=.0
-var view_point:=Vector3(0,9.,13.)
+var view_point:=SEA.TRIKUTA.LOOKOUT
 var glance:=Vector2(-.58,-.111)
 var look_goal:=Vector2.ZERO
 var assist:=.0
@@ -66,25 +66,34 @@ func setup() -> void:
 	rocks.finish(stage)
 	if mode=="carry":
 		if w.chosen.get("vi_shore","stones")=="sand":footing=BEACH
-		var path:=G.new()
-		for j in footing.size()-1:
-			var a:Vector3=footing[j]
-			var b:Vector3=footing[j+1]
-			for i in 3:
-				var p:=a.lerp(b,i/3.)
-				path.oval(p-Vector3.UP*.132,Vector3(.74,.161,.74),Color("bb9766") if footing==BEACH else Color("947c55"),7)
-		path.finish(stage)
+		crossing_marks(footing,3)
 		w.tasks.keep_position=false
+
+func crossing_marks(path:Array,count:int) -> void:
+	var stones:Array[Transform3D]=[]
+	var sand:=path==BEACH
+	for j in path.size()-1:
+		var a:Vector3=path[j]
+		var b:Vector3=path[j+1]
+		for i in count:
+			# The two choices share their first mark. During the carry
+			# only the chosen path is present.
+			if j==0 and i==0 and count==5 and sand:continue
+			var p:=a.lerp(b,float(i)/count)
+			var size:=.843+.117*sin(i*4.13+j*2.2)
+			var pose:=Basis(Vector3.UP,1.714*i+j*.531).scaled(Vector3(size,1.,size))
+			if count==3:
+				p.y-=.022
+				pose=pose.scaled(Vector3(1.19,1.,1.117))
+			stones.append(Transform3D(pose,p))
+	w.district.scenery.group(stage,"ShellStep" if sand else "BasaltStep",stones)
 
 func view_setup() -> void:
 	sea.build(stage,.231)
 	sea.ridges(w.district.scenery)
 	var scenery=w.district.scenery
-	var headland:Node3D=scenery.prop(sea.root,"LookoutRock",Vector3(-14.,.0,30.))
-	headland.scale=Vector3(.527,.411,.534)
-	sea.cloud(scenery,sea.root,Vector3(-14.,4.11,28.),Vector3(4.16,.837,1.81))
-	scenery.prop(sea.root,"ThreeSpikes",PEAKS[1])
-	scenery.prop(sea.root,"FlowerTerrace",PEAKS[2])
+	preload("res://mithila/space/borrowed/strait.gd").lone(scenery,sea,Vector3(-14.,.0,30.),Vector3(.527,.411,.534))
+	sea.cloud(scenery,sea.root,Vector3(-14.,4.11,28.),Vector3(4.16,.837,1.81),.0,SEA.Bank.LOOKOUT)
 	glance=Vector2(.04,.0)
 	acquire()
 

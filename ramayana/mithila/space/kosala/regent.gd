@@ -18,15 +18,33 @@ func build(walk) -> void:
 	w=walk
 	var p=w.props
 	court=p.bundle(p.root,FIELD)
-	seat=p.part("dais",court)
+	var kit=w.district.scenery
+	seat=kit.prop(court,"RegentSeat",Vector3.ZERO)
+	w.view.silhouette.cast_mesh(seat)
+	kit.prop(court,"Kovidara",Vector3.ZERO)
 	canopy=p.part("chhatra",court)
 	whisk=p.part("chauri",court)
 	petition=p.part("petition",court)
-	p.part("runner",court,Vector3(.0,.006,1.477),.0,false)
+	kit.prop(court,"RegentWeave",Vector3(.0,.006,1.477))
 	for k in 2:
 		var banner:MeshInstance3D=p.part("kovidara",court,Vector3(2.693 if k else -2.693,.0,-1.929),.48 if k else -.662,false)
 		banner.scale=Vector3.ONE*1.343
+	cushion_contact(p.sandals)
 	update_leg()
+
+
+static func cushion_contact(pair:Node3D) -> void:
+	var material:=ShaderMaterial.new()
+	material.shader=preload("res://mithila/space/kosala/cushion.gdshader")
+	material.set_shader_parameter("rest",PAIR)
+	var receiver:=PlaneMesh.new()
+	receiver.size=Vector2(.526,.476)
+	var patch:=MeshInstance3D.new()
+	patch.mesh=receiver
+	patch.material_override=material
+	patch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pair.add_child(patch)
+
 
 func settle() -> void:
 	w.props.sandals.position=PAIR

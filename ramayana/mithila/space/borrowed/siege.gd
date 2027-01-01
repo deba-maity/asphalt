@@ -2,9 +2,9 @@ extends "res://mithila/space/borrowed/rains.gd"
 
 const YARD=preload("res://mithila/space/borrowed/embassy_set.gd")
 const GUARD=preload("res://mithila/space/borrowed/warband.gd")
-const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
+const FRONT=preload("res://mithila/space/borrowed/frontline.gd")
 const NIGHT=preload("res://mithila/space/borrowed/night.gd")
-const MARKS:=[Vector3(-2.61,.0,-1.743),Vector3(.36,.0,-3.641),Vector3(2.683,.0,-5.621),Vector3(-.618,.0,-8.591)]
+const MARKS:=FRONT.MARKS
 const RESCUE:=[Vector3(-5.79,0,-3.81),Vector3(4.51,0,-2.17),Vector3(-1.471,0,-5.776)]
 const HELP:=[Vector3(-2.04,.0,1.36),Vector3(-.751,.0,1.694),Vector3(1.244,.0,1.737)]
 const UNITS:=["nila","hanuman","angada"]
@@ -14,7 +14,6 @@ const ORDER:=["West","North","East","South"]
 const GAPS:=[.453,.764,.941,.608]
 var safe_company:=-1
 var army:=GUARD.new()
-var kit:=SIGN.new()
 var squad:=[]
 var posts:=[]
 var step:=0
@@ -30,7 +29,7 @@ var mark:=0
 var assigned:=[]
 var through:=[]
 var stir:=.0
-var pebbles:=[]
+var leaves:MultiMeshInstance3D
 var hero
 var reply:=0.
 var brace:=false
@@ -43,8 +42,9 @@ var bindings: Array[Node3D]=[]
 
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
-	YARD.rampart(stage)
+	YARD.first_line(stage)
 	if mode!="cover":YARD.camp(stage)
+	FRONT.line(stage,mode in ["watch","wind"])
 	known=w.chosen.get("viii_gates",[])
 	match mode:
 		"captains":
@@ -52,7 +52,7 @@ func setup() -> void:
 			for i in 3:gather(UNITS[i],Vector3((i-1)*1.73,.0,.0))
 			for i in 4:
 				var x:float=(i-1.5)*3.597
-				posts.append(YARD.standard(stage,base+Vector3(x,0,-4.72),FACING[i]))
+				posts.append(FRONT.WAR.standard(stage,base+Vector3(x,0,-4.72),FACING[i]))
 			selection=1
 		"cover":
 			gather("lakshmana",Vector3.ZERO)
@@ -60,13 +60,8 @@ func setup() -> void:
 			hero.rotation.y=PI
 			current=base
 			army.build(w,stage,Vector3(.0,.0,-30.611),7,3)
-			var rocks:=G.new()
 			for i in 4:
-				var p:Vector3=base+MARKS[i]+Vector3.FORWARD*.67
-				rocks.oval(p+Vector3.UP*.421,Vector3(1.263,.841,.574),Color("66574f"),8)
-				rocks.oval(p+Vector3(.712,.111,.0),Vector3(.76,.469,.683),Color("90765c"),7)
-				posts.append(YARD.standard(stage,p+Vector3(.911,.0,.0),FACING[i]))
-			rocks.finish(stage)
+				posts.append(FRONT.cover(stage,base,i,FACING[i]))
 			volley()
 		"return":
 			# Nila holds the east gate, Hanuman the west. An old save
@@ -98,16 +93,14 @@ func setup() -> void:
 				var a:=i*PI*.5
 				var offset:=Vector3(sin(a),0,-cos(a))
 				gather(id,offset*3.441)
-				posts.append(YARD.standard(stage,base+offset*4.16,YARD.SIDE[i]))
+				posts.append(FRONT.WAR.standard(stage,base+offset*4.16,YARD.SIDE[i]))
 				squad.append(standing[id])
 			if mode=="watch":
 				army.build(w,stage,Vector3(.0,.0,-30.),7,3)
 				planned=[1,3,0,2] if w.chosen.get("viii_line","west")=="east" else [3,0,2,1]
 			else:
 				planned=[0,2,3,1,0]
-				for i in 46:
-					var p:=kit.bead(stage,Vector3.ZERO,Vector3(.111,.037,.253),"ba7e39" if i%2 else "67864c")
-					pebbles.append(p)
+				leaves=FRONT.leaves(stage)
 
 func volley() -> void:
 	cadence=.0
@@ -243,12 +236,7 @@ func perimeter(dt:float) -> void:
 	var storm:=mode=="wind"
 	var limit:=3.19 if storm else 4.729
 	var rise:=clampf(cadence/limit,.0,1.)
-	if storm:
-		for i in pebbles.size():
-			var t:=fposmod(elapsed*.741+i*.309,1.)
-			var p:=Vector3(-5.764+11.52*t,.157+sin(PI*t)*(1.538+.78*cos(i)),5.4*sin(i*3.84))
-			pebbles[i].position=base+p.rotated(Vector3.UP,goal*PI*.5)
-			pebbles[i].rotation=Vector3(elapsed*6.19,i*.162,elapsed*3.291)
+	if storm:FRONT.gust(leaves,base,elapsed,goal)
 	else:army.refresh(dt,.13)
 	for i in squad.size():
 		var who=squad[i]

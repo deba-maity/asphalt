@@ -2,6 +2,8 @@
 from math import cos, sin, tau
 
 from mesh import Part, tint
+import vault
+import waking
 from palace import BRONZE, GOLD, FRIEZE, flower
 
 SLATE = ('423748', 0)
@@ -97,4 +99,6 @@ def gallery():
 
 
 def parts():
-    return {"TempleBrazier": brazier(), "LampScreen": gallery(), "HallFoot": pedestal()}
+    return {"ResonanceBowl": waking.vessel(), "TempleConch": waking.shell(), "RitualJar": waking.jar(),
+            "SwingLamp": waking.hanging(), "DrumVault": vault.soffit(), "GalleryBrace": vault.consoles(), "WarPennon": vault.pennon(),
+            "TempleBrazier": brazier(), "LampScreen": gallery(), "HallFoot": pedestal()}

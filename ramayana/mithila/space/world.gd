@@ -68,6 +68,7 @@ var sprint_fov_weight:=.0
 var pitch:=.19
 var distance:=3.38
 var stage_branches:ShaderMaterial
+var stage_leaves:ShaderMaterial
 var camera_eye:=Vector3.ZERO
 var camera_query:=PhysicsShapeQueryParameters3D.new()
 var has_camera_solids:=false
@@ -189,6 +190,8 @@ func build(cache: Dictionary) -> void:
 				var water:=ShaderMaterial.new()
 				water.shader=preload("res://mithila/space/river.gdshader")
 				water.set_shader_parameter("heavens",cache[ASSETS.HEAVENS])
+				water.set_shader_parameter("cloud_depth",cache.get(ASSETS.CLOUD_DEPTH))
+				water.set_shader_parameter("cloud_dusk",pigments.sunset)
 				water.set_shader_parameter("hills",preload("res://mithila/space/art/horizon.webp"))
 				if location=="road":
 					water.set_shader_parameter("videha",cache[ASSETS.CITADEL].get_meta("reflection"))
@@ -199,6 +202,7 @@ func build(cache: Dictionary) -> void:
 				var horizon:=ShaderMaterial.new()
 				horizon.shader=preload("res://mithila/space/horizon.gdshader")
 				horizon.set_shader_parameter("heavens",cache[ASSETS.HEAVENS])
+				horizon.set_shader_parameter("cloud_depth",cache.get(ASSETS.CLOUD_DEPTH))
 				horizon.set_shader_parameter("sunset",pigments.sunset)
 				horizon.set_shader_parameter("terrain",true)
 				if location!="road":
@@ -209,6 +213,8 @@ func build(cache: Dictionary) -> void:
 			elif mesh.name in ["MarbleCourt", "Riverbank"]:
 				# Register the walkable path and the layered ceremonial inlay to the rig's ground plane.
 				mesh.position.y+=.017 if mesh.name=="Riverbank" else .006
+				if location=="wedding" and mesh.name=="MarbleCourt":
+					preload("res://mithila/space/scenery/ceremony.gd").wedding_paving(mesh)
 				light_ground(mesh, cache[ASSETS.floor_light(location)])
 			else: pigments.finish_mesh(mesh)
 		if location=="road":
@@ -217,12 +223,14 @@ func build(cache: Dictionary) -> void:
 			city.mesh=cache[ASSETS.CITADEL]
 			var plaster:=ShaderMaterial.new()
 			plaster.shader=preload("res://mithila/space/promise/videha.gdshader")
+			plaster.set_shader_parameter("sandstone",preload("res://mithila/space/art/sandstone.webp"))
 			city.material_override=plaster
 			city.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			set_root.add_child(city)
 			environment_meshes+=1
 		orchard=preload("res://mithila/space/promise/film_grove.gd").new()
 		orchard.build(set_root,cache,location=="road",pigments.sunset)
+		preload("res://mithila/space/scenery/ceremony.gd").assemble(set_root,cache,location,pigments.sunset)
 		if location=="road":FOOTHILLS.plant_bank(hills,quality,orchard.grove.canopy)
 	elif phase<=ASSETS.CAST[location].size():
 		var identity: String=ASSETS.CAST[location][phase-1]
@@ -586,9 +594,10 @@ func frame(eye: Vector3,focus: Vector3,lens: float,dt: float,immediate:=false,di
 func render(dt: float) -> void:
 	if frozen: return
 	cast_focus.update(self,dt)
-	if stage_branches:
+	if stage_branches or stage_leaves:
 		var reach:=maxf(.0,camera_eye.distance_to(focus_point)-.39)
-		stage_branches.set_shader_parameter("sightline",reach)
+		if stage_branches:stage_branches.set_shader_parameter("sightline",reach)
+		if stage_leaves:stage_leaves.set_shader_parameter("sightline",reach)
 	var grade:=picture.material as ShaderMaterial
 	if grade and grade.shader==LENS and (grade!=last_grade or grade_level!=quality):
 		last_grade=grade

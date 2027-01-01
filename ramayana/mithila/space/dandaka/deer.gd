@@ -25,29 +25,7 @@ func build(walk) -> void:
 	scene.name="ChitalAtTheCreek"
 	doe.build(w.props,scene,false,1.054)
 	fawn.build(w.props,scene,false,.622)
-	var brush:=preload("res://mithila/space/dandaka/limb.gd").new()
-	var bark:=Color("553324")
-	var base:=COVER+Vector3(.886,.0,.614)
-	var end:=HIND+Vector3(.343,2.492,-.363)
-	brush.limb([base,base+Vector3(.036,.879,.133),base+Vector3(-.226,2.391,.142),base+Vector3(-.716,4.619,-.327)],
-		[.54,.394,.237,.127],bark,17)
-	brush.limb([base+Vector3(-.161,1.677,.138),base+Vector3(-1.343,2.457,.102),
-		end+Vector3(2.11,.184,-.267),end+Vector3(.786,.06,.084),end,end+Vector3(-2.3,-.26,.271)],
-		[.216,.177,.123,.091,.061,.014],bark,12)
-	for j in 8:
-		var here:=end+Vector3(-1.871+.83*j,.079*sin(j*6.49),.242*cos(3.691*j))
-		var where:=here+Vector3(-.271,.35*sin(j*2.77),.563*cos(1.772*j))
-		brush.limb([here,where,where+Vector3.LEFT*.15],[.027,.021,.011],bark,7)
-		brush.leaves(where,29,.931)
-		brush.leaves(where+Vector3.FORWARD*.47,23,1.137)
-	for j in 14:
-		var place:=COVER+Vector3(-.833+.124*j,.135,.491+sin(1.567*j)*.157)
-		var canopy:=place+Vector3(.141,.346+.075*(j%3),.143)
-		brush.limb([place,canopy,canopy+Vector3.RIGHT*.148],[.012,.008,.003],bark,6)
-		brush.leaves(canopy,24,.882)
-		brush.leaves(canopy-Vector3.UP*.231,21,.889)
-	brush.tendrils(end+Vector3(2.316,.04,.0),.865,5)
-	brush.finish(scene,Vector3.ZERO)
+	# The rooted branch and the low cover now remain at the creek after the deer leave.
 	var stake:=FORM.new()
 	stake.rod(POST-Vector3.UP*.061,POST+Vector3.UP*.519,.049,.04,Color("755038"))
 	stake.rod(POST+Vector3.UP*.512,POST+Vector3.UP*.551,.039,.025,Color("c49a59"))

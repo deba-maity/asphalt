@@ -50,14 +50,14 @@ func setup(a) -> void:
 	seat=post+Vector2(-.757*side,.309)
 	first=side
 	learned=w.chosen.get("last_watch",false)
+	var shade:=ShaderMaterial.new()
+	shade.shader=preload("res://mithila/space/scenery/contact.gdshader")
 	for sign_x:float in [-1.,1.]:
-		for j in 3:
-			var rock:MeshInstance3D=w.district.object("Rock",Vector3.ZERO)
-			rock.reparent(stage,false)
-			if sign_x==side:foreground.append(rock)
-			rock.position=Vector3(sign_x*(LEDGE.x+.684*j),-.112,LEDGE.y+.186*j)
-			rock.rotation=Vector3(.05*sin(j),.305*sign_x*(j+1),.153*cos(2*j))
-			rock.scale=Vector3(1.491,2.471-.37*j,1.46)
+		var key:="WestScreen" if sign_x<.0 else "EastScreen"
+		var rock:MeshInstance3D=w.district.scenery.prop(stage,key,Vector3.ZERO)
+		var foot:MeshInstance3D=w.district.scenery.prop(stage,key+"Shade",Vector3.ZERO)
+		foot.material_override=shade
+		if sign_x==side:foreground.append_array([rock,foot])
 	patrol=HOST.new()
 	patrol.form(w,stage,2,12)
 	banner=w.props.part("dhvaja",stage,Vector3.ZERO,.0,false)

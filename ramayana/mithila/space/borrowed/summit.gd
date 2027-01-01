@@ -196,12 +196,12 @@ func make_torch() -> void:
 	broken.finish(stage)
 
 func make_crest() -> void:
-	fragment=RANGE.peak(stage)
+	fragment=RANGE.peak(stage,w.district.scenery)
 	fragment.position=LEDGE
 	if second:
-		var g:=G.new()
-		RANGE.herb(g,Vector3.ZERO,.628,1)
-		sprig=g.finish(stage,STEM)
+		var stem:MeshInstance3D=w.district.scenery.prop(stage,"RecoveryStem",STEM)
+		stem.material_override=preload("res://mithila/space/scenery/alpine.gd").pigment(.612,true)
+		sprig=stem
 		HERB.mount(sprig,HERB)
 	else:
 		for i in 21:

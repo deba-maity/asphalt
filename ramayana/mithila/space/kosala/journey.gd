@@ -49,11 +49,14 @@ func chapter_heading() -> String:return "II     /     T H E   E M P T Y   T H R 
 func page_name() -> String:return segment.name
 
 func resources() -> Array[String]:
-	var requests:Array[String]=[FILES.KIT,FILES.STONEWORK,FILES.FORESHADE,FILES.SPRAYS,FILES.BOUGH,FILES.ARBOUR,FILES.HEAVENS,FILES.BASE+"promise-"+layout.lightmap+".webp",FILES.DIALOGUE,FILES.MOTION,FILES.ROAD_QUESTION,FILES.ROAD_STRIDE]
+	var requests:Array[String]=[FILES.KIT,FILES.STONEWORK,FILES.FORESHADE,FILES.SPRAYS,FILES.BOUGH,
+		FILES.ARBOUR,FILES.HEAVENS,FILES.CLOUD_DEPTH,FILES.BASE+"promise-"+layout.lightmap+".webp",
+		FILES.DIALOGUE,FILES.MOTION,FILES.ROAD_QUESTION,FILES.ROAD_STRIDE]
 	if not layout.water.is_empty():requests.append(FILES.SOIL)
 	# Some night scenes use the vigil's lighting, but retain their own map.
 	district.scenery_id="potters" if opening_defence else area
 	requests.append_array(FILES.SCENERY.files_for(district.scenery_id))
+	requests.append_array(FILES.SCENERY.light_for(district.scenery_id))
 	requests.append_array(props.craft_for(area))
 	if not layout.crowd.is_empty() or area=="tamasa":FILES.visitors(requests)
 	for id:String in cast:
@@ -84,6 +87,7 @@ func begin(owner_director,id:String) -> void:
 			if item[0]=="Mango" and item[2]>83. and absf(item[1])<1.:
 				item[2]+=6.25
 				item[4]*=.571
+	if area=="prayaga":preload("res://mithila/space/borrowed/homegrove.gd").reserve_shared(layout)
 	if area=="ayodhya":
 		layout.solids.append([0.,8.7,7.94,1.31,3.25])
 		layout.solids.append([0.,12.,5.42,1.84,3.72])
@@ -204,6 +208,7 @@ func prepare() -> void:
 		horizon.set_shader_parameter("painting",district.HILLS)
 		horizon.set_shader_parameter("terrain",not view.hill_region.is_empty())
 		horizon.set_shader_parameter("heavens",cache[FILES.HEAVENS])
+		horizon.set_shader_parameter("cloud_depth",district.cloud_depth)
 		horizon.set_shader_parameter("wilderness",segment.map not in ["kosala","sarayu"])
 		var night:=minf(1.,view.pigments.sunset*1.59)
 		horizon.set_shader_parameter("sunset",night)

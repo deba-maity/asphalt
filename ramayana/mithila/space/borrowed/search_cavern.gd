@@ -2,7 +2,6 @@ extends "res://mithila/space/borrowed/search_field.gd"
 # Position and sound both matter. The cave's ringing wave has a visible
 # front and a visible return. The party also keeps contact in the dark.
 const ROCK=preload("res://mithila/space/borrowed/search_basalt.gdshader")
-const COLOUR:=Color("66818a")
 const SCULPT=preload("res://mithila/space/borrowed/signwork.gd")
 const BENDS:=[Vector3(1.78,.0,-4.),Vector3(-1.64,.0,-9.76),Vector3(1.44,.0,-14.52),Vector3(.0,.0,-17.)]
 const CROSS:=[Vector3(-1.769,.0,-5.13),Vector3(1.412,.0,-10.47),Vector3(-1.36,.0,-15.649),Vector3(.0,.0,-21.)]
@@ -34,31 +33,17 @@ var baseline:=.0
 
 func setup() -> void:
 	line_up()
-	var light:float=base.z-21. if mode=="search_lamps" else base.z-65.
+	var light:float=base.z-26.907 if mode=="search_lamps" else base.z-65.
 	for ink in [basalt,stream]:
 		ink.shader=ROCK
 		ink.set_shader_parameter("stone",preload("res://mithila/space/art/earth.webp"))
+		ink.set_shader_parameter("mineral",preload("res://mithila/space/art/river-stone.webp"))
+		ink.set_shader_parameter("water",preload("res://mithila/space/art/kosala-water-normal.webp"))
 		ink.set_shader_parameter("watcher",lead.position+Vector3.UP*1.061)
+		ink.set_shader_parameter("passage",Vector3(base.x,base.z,extent()))
 		ink.set_shader_parameter("exit_z",light)
 		ink.set_shader_parameter("stream",ink==stream)
-	var interior:=G.new()
-	for j in range(-8,31):
-		var a:=section(j)
-		var b:=section(j+1)
-		for k in a.size():
-			var n:=(k+1)%a.size()
-			var tint:=COLOUR.lightened(.076*cos(k*2.1+j*.929))
-			if k==0:tint=Color("6c716f")
-			interior.section(a[k],b[k],b[n],a[n],tint,tint.darkened(.163))
-	# Continue the return tunnel out of sight behind dialogue cameras.
-	var rear:=base+Vector3.BACK*7.94
-	interior.section(rear-Vector3.RIGHT*10.,rear+Vector3.RIGHT*10.,rear+Vector3(10.,8.,.0),rear+Vector3(-10.,8.,.0),Color("182638"),Color("0c121e"))
-	folds()
-	# The mouth behind the last bend is fully enclosed.
-	var far:=base+Vector3.FORWARD*30.
-	interior.section(far-Vector3.RIGHT*10.,far+Vector3.RIGHT*10.,far+Vector3(10.,8.,.0),far+Vector3(-10.,8.,.0),Color("1e2931"),Color("060d0e"))
-	var walls:=interior.finish(stage)
-	walls.material_override=basalt
+	threshold(light)
 	match mode:
 		"search_chain":tell("black","order")
 		"search_echo":
@@ -71,8 +56,20 @@ func setup() -> void:
 			lamps()
 			tell("lamps","compare")
 
+func threshold(light:float) -> void:
+	var shell:="CaveMouth" if mode=="search_chain" else "EchoPassage"
+	w.district.scenery.prop(stage,shell,base).material_override=basalt
+	if mode=="search_lamps":
+		var gate:=Vector3(base.x,base.y,light)
+		for form in ["GroveThreshold","GroveApproach","GroveHall"]:
+			w.district.scenery.prop(stage,form,gate).material_override=basalt
+		w.district.scenery.prop(stage,"HemaDoor",gate+Vector3(.0,.232,-7.771),.0,.616).material_override=basalt
+	else:
+		w.district.scenery.prop(stage,"CaveEnd",base+Vector3.FORWARD*30.).material_override=basalt
+	folds()
+
 func folds() -> void:
-	var models:= {"BasaltFold":[],"BasaltFlute":[],"Calcite":[]}
+	var models:= {"BasaltFold":[],"BasaltFlute":[],"Calcite":[],"Flowstone":[],"SodaStraws":[]}
 	for j in range(-3,11):
 		var depth:=2.84*j
 		for side:float in [-1.,1.]:
@@ -81,8 +78,21 @@ func folds() -> void:
 			var basis:=Basis(Vector3.UP,-side*PI*.5+bend)
 			var form:String="BasaltFold" if cos(j*2.68+side)>.0 else "BasaltFlute"
 			models[form].append(Transform3D(basis,centre))
+			var phase:=side*2.531+j*3.982+base.z*.219
 			var roof:=centre+Vector3(-1.43*side,4.87+.228*cos(j),.31*side)
-			models.Calcite.append(Transform3D(Basis(Vector3.UP,j*.86),roof))
+			var swing:=Basis(Vector3.UP,j*.86).scaled(Vector3(1.,.939+.167*sin(phase),1.))
+			if sin(phase)>.621:
+				models.SodaStraws.append(Transform3D(swing,roof))
+			else:
+				models.Calcite.append(Transform3D(swing,roof))
+			if cos(phase*1.311)<-.11:continue
+			# Shear the lip along the same bend as the player's lane.
+			# Keep the two long echo shelves clear of the added mineral.
+			var rise:=.951+.107*cos(phase)
+			var cross:=.627 if mode=="search_chain" else .933
+			var along:=Vector3(tan(bend)*side,.0,side)
+			var rock:=Basis(along,Vector3.UP*rise,Vector3.LEFT*side*cross)
+			models.Flowstone.append(Transform3D(rock,centre))
 	# A broken return behind the party hides the join to the forest.
 	for i in range(-2,3):
 		var p:=base+Vector3(i*2.61,.0,7.13+.43*sin(i*1.21))
@@ -95,16 +105,8 @@ func extent() -> float:return 3.63 if mode=="search_chain" else 5.18
 func delta_x(depth:float) -> float:
 	return 1.468*sin(depth*.507) if mode=="search_chain" else .0
 
-func section(j:int) -> Array[Vector3]:
-	var p:=base+Vector3(delta_x(j),.0,-j)
-	var r:=extent()
-	var row:Array[Vector3]=[]
-	for u:Vector2 in [Vector2(-r,.042),Vector2(r,.042),Vector2(r+.41,.981),Vector2(r,3.276),Vector2(r-.831,4.737),Vector2(.0,5.27),Vector2(-r+.831,4.61),Vector2(-r,3.218),Vector2(-r-.316,1.102)]:
-		var noise:=Vector2(.271*sin(j+u.y*4.512),.289*cos(j*1.62+.414*u.x))
-		if u.y<.1:noise=Vector2.ZERO
-		row.append(p+Vector3(u.x+noise.x,u.y+noise.y,.0))
-	return row
-
+# The authored shell uses the same bend in the cave kit. Keep the
+# walking bounds independent from the rubble at the foot of each wall.
 func lane(p:Vector3) -> Vector3:
 	var x:=base.x+delta_x(base.z-p.z)
 	p.x=clampf(p.x,x-extent()+.852,x+extent()-.852)
@@ -127,21 +129,29 @@ func forks() -> void:
 func open_side(i:int) -> int:return (i+int(high_path))%2
 
 func waterway() -> void:
-	var g:=G.new()
-	var n:=base+Vector3(.0,.068,-2.04)
-	var f:=n+Vector3.FORWARD*17.276
-	var side:=Vector3.RIGHT*6.
-	g.section(n-side,n+side,f+side,f-side,COLOUR,COLOUR)
-	var water:=g.finish(stage)
+	var scenery=w.district.scenery
+	scenery.prop(stage,"RiftBank",base).material_override=basalt
+	var water:MeshInstance3D=scenery.prop(stage,"RiftStream",base)
 	water.material_override=stream
+	water.lod_bias=12.
+	stream.set_shader_parameter("rapids",true)
+	var ledges:Array[Transform3D]=[]
+	var spans:Array[Transform3D]=[]
 	for i in CROSS.size():
 		var p:Vector3=base+CROSS[i]+Vector3.UP*.234
 		landings.append(p)
-		ground.shelf(p,1.56,1.61,Color("625e5b"))
-		if i>0:ground.span(landings[i-1],p,.364,Color("7b786c"))
-	ground.finish().material_override=basalt
+		ledges.append(Transform3D(Basis(Vector3.UP,i*1.547),p))
+		if i==0:continue
+		var start:Vector3=landings[i-1]
+		var direction:=p-start
+		var side:=Vector3.UP.cross(direction).normalized()
+		spans.append(Transform3D(Basis(side,Vector3.UP,direction/4.),start))
+	scenery.group(stage,"RiftStone",ledges).material_override=basalt
+	scenery.group(stage,"RiftSpine",spans).material_override=basalt
 
 func lamps() -> void:
+	var pools:Array[Transform3D]=[]
+	stream.set_shader_parameter("glimmer",true)
 	for i in 3:
 		var span:=base+Vector3.FORWARD*(5.87+i*6.42)
 		var items:=[]
@@ -154,11 +164,10 @@ func lamps() -> void:
 			light_here.material_override.emission=Color("ffbf61")
 			light_here.material_override.emission_operator=BaseMaterial3D.EMISSION_OP_ADD
 			items.append(root)
-			var pool:=G.new()
-			pool.oval(p+Vector3.UP*.064,Vector3(1.412,.061,1.246),Color("324651"),8)
-			var wet:=pool.finish(stage)
-			wet.material_override=stream
+			pools.append(Transform3D(Basis(Vector3.UP,i*.748+j*2.398),p))
 		reflections.append(items)
+	w.district.scenery.group(stage,"MirrorWater",pools).material_override=stream
+	w.district.scenery.group(stage,"CopperRim",pools).material_override=basalt
 
 func arrive(phase:String) -> void:
 	match phase:
@@ -185,6 +194,10 @@ func arrive(phase:String) -> void:
 
 func tick(dt:float,axis:Vector2) -> void:
 	super.tick(dt,axis)
+	if mode=="search_rift":
+		# Show the same high-water interval as the crossing prompt.
+		var surge:=strength if state=="step" else .0
+		stream.set_shader_parameter("wash",Vector3(until.x,until.z,surge))
 	# Keep the underground current moving during dialogue.
 	for ink in [basalt,stream]:
 		ink.set_shader_parameter("watcher",lead.position+Vector3.UP*1.061)
@@ -329,6 +342,9 @@ func reflection(dt:float,axis:Vector2) -> void:
 	var id:=open_side(stage_index)
 	var false_lamp=reflections[stage_index][1-id]
 	false_lamp.position.x=site[1-id].x+(lead.position.x-baseline)*.813
+	var left:Vector3=reflections[stage_index][0].position
+	var right:Vector3=reflections[stage_index][1].position
+	stream.set_shader_parameter("lights",Vector4(left.x,left.z,right.x,right.z))
 	if state=="compare":
 		var r:=Rect2(base.x-2.21,lead.position.z-.001,4.42,.002)
 		var movement:=axis.x

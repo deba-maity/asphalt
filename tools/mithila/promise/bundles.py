@@ -126,6 +126,13 @@ for model, locations in LANDSCAPES.items():
         if place != 'potters':
             SCENES[place].append(group)
 
+LIGHT_MAPS = json.loads(re.search(r'^const LIGHT_MAPS := (\{.*?^\})', settings, re.M | re.S)[1])
+for name, locations in LIGHT_MAPS.items():
+    group = 'light-' + name
+    FOUNDATIONS[group] = []
+    for place in locations:
+        SCENES[place].append(group)
+
 # Generated only for a compact Web release. The unsplit export and native
 # build keep the original single mesh library. The same membership list
 # writes the runtime resource index and the page's area manifest.
@@ -245,14 +252,16 @@ def itinerary(with_parts=True,with_styles=True,with_cast=False):
                     return ['court-skin'] + parts
         return parts
     opening = [name for name in scenes['ayodhya'] if name not in later]
-    opening = [name for name in opening if not name.startswith('scenery-')]
+    opening = [name for name in opening if not name.startswith(('scenery-', 'light-'))]
     opening.extend('scenery-'+name for name, places in LANDSCAPES.items() if 'potters' in places)
+    trail = ['road', 'grove', 'river']
+    trail.extend(name for name in scenes['tataka'] if name.startswith(('scenery-', 'light-')))
     for area in scenes:
         scenes[area] = list(dict.fromkeys(scenes[area] + dresses(area)))
     return {
         'scenes': scenes,
         # This stretch ends at the fig tree, before the sage and the ridge.
-        'trail': ['road', 'grove', 'river'] + dresses('figtree'),
+        'trail': list(dict.fromkeys(trail + dresses('figtree'))),
         'opening': list(dict.fromkeys(opening + dresses('potters'))),
         'next': NEXT, 'history': HISTORY, 'book': BOOK,
         'chapters': {area: book['numeral'] for book in books for area in book['areas']},
@@ -288,6 +297,7 @@ ACTOR_FILES = {
     'sita-lines.res': 'janaki', 'sita-procession.res': 'janaki',
     'promise-drum.res': 'ketu', 'promise-pipe.res': 'streets',
     'courtyard-light.webp': 'assembly',
+    'mandapa-light.webp': 'wedding',
     # Janaka and the river crossings can be opened from a saved game
     # without ever playing the film at the gate.
     'river-road.ogg': 'ceremony', 'promise-lights.ogg': 'ceremony',
@@ -304,6 +314,12 @@ for role, bundle in [('vishvamitra','sage'), ('ketu','ketu'), ('dasharatha','das
 
 def specific(name):
     """Classify imported payloads by source name, plus unimported native scenes."""
+    # Shared by every outdoor location. Keep the optical data off the
+    # title screen and load it with the first playable area only once.
+    if name == 'cloud-depth.webp':
+        return 'road'
+    if name.endswith('.webp') and name[:-5] in LIGHT_MAPS:
+        return 'light-' + name[:-5]
     if name.endswith('.glb') and name[:-4] in LANDSCAPES:
         return 'scenery-' + name[:-4]
     if name.startswith(('panchavati-chariot.glb', 'vanara-', 'vanara_motion.', 'hanuman.glb', 'madder-border.webp', 'carved-bronze.webp',

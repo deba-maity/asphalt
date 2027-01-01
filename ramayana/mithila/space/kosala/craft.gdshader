@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 uniform float dusk=0.;
 uniform float sightline=0.;
+uniform bool garden_wood=false;
 uniform bool walls=false;
 uniform bool thatch=false;
 uniform bool curtains=false;
@@ -37,6 +38,17 @@ void vertex(){
 	tint=colour*mix(day,lamp,dusk)*occlusion;
 	float glitter=pow(max(.0,dot(normalize(eye+sun),n)),mix(12.,59.,metal));
 	sparkle=gold*((.036+.53*metal)*glitter+(.084+.15*metal)*rim*key);
+	if(walls){
+		// Only the inward side of a woven wall receives the deep shade.
+		// Use the eye and the house axes, even on the round cane surfaces.
+		vec2 view=vec2(dot(eye,MODEL_MATRIX[0].xyz),dot(eye,MODEL_MATRIX[2].xyz));
+		float facing=abs(local.z)>1.79 ? view.y*sign(local.z) : view.x*sign(local.x);
+		float interior=(1.-smoothstep(-.124,.043,facing))*smoothstep(.062,.312,local.y);
+		float corners=smoothstep(1.9,2.61,abs(local.x))*smoothstep(1.29,1.93,abs(local.z));
+		float lighting=(1.-.36*corners)*(1.-.61*interior);
+		tint*=lighting;
+		sparkle*=lighting;
+	}
 	if(kind==7.){
 		float film=pow(clamp(1.-abs(dot(eye,n)),.0,1.),2.);
 		tint=colour*(.49+key*.78);
@@ -63,7 +75,18 @@ void fragment(){
 	}
 	vec3 c=tint;
 	vec2 uv=local.xz*vec2(.79,.51)+local.y*vec2(.098,.861)+local.x*vec2(.12,.11);
-	if(kind==1.||kind==2.){
+	if(garden_wood && kind==1.){
+		// The branch generator carries an unbroken UV frame around each
+		// bend. The grain turns with the limb when an orchard tree falls.
+		vec2 chip=texture(bark,UV*vec2(1.16,.77)).rg;
+		float curl=.057*(chip.r-.417)+.0095*sin(UV.y*12.55+local.z);
+		vec2 split=texture(bark,UV*vec2(2.61,.877)+vec2(curl,.381)).rg;
+		float grain=sin((UV.x+curl)*56.549+split.r*2.17);
+		float fissure=smoothstep(.576,.943,grain)*(.84-.441*split.g);
+		c*=.721+.612*chip.r+.436*split.g-.276*fissure;
+		float moss=(1.-smoothstep(.11,.94,local.y+.61*(chip.g-.317)));
+		c=mix(c,c*vec3(.637,1.039,.615),moss*smoothstep(.158,.571,split.g));
+	}else if(kind==1.||kind==2.){
 		float vein=texture(bark,uv*vec2(1.23,.477)).g;
 		c*=.783+min(.48,vein*.913);
 	}
@@ -117,12 +140,17 @@ void fragment(){
 		// Green under the ridge. Straw gold on tips exposed to the sun.
 		float dry=smoothstep(2.31,3.13,x+.2*leaf.x)+smoothstep(2.33,2.64,abs(local.z));
 		c*=mix(vec3(1.),vec3(1.27,1.048,.842),min(1.,dry));
+		float lap=smoothstep(.426,.499,edge);
+		c*=1.-.234*lap-.213*(1.-smoothstep(.0,.31,x));
 	}
 	if(walls){
 		// Deep eaves, the inner wall and the strip of sun from the doorway.
 		float floor_level=1.-smoothstep(.06,.41,local.y);
 		float entrance=(1.-smoothstep(.32,.92,abs(local.x-.19+.194*local.z)))*smoothstep(.13,1.86,local.z);
-		float shade=mix(1.-.37*smoothstep(1.37,2.26,local.y),.57+entrance*.42,floor_level);
+		float window=(1.-smoothstep(.487,.648,abs(local.x-1.882+.23*local.z)))
+			*(1.-smoothstep(.34,.53,abs(local.z-.284)));
+		float daylight=.41+.58*entrance+.326*window*(1.-dusk);
+		float shade=mix(1.-.42*smoothstep(1.37,2.26,local.y),daylight,floor_level);
 		c*=shade;
 	}
 	ALBEDO=c+sparkle;

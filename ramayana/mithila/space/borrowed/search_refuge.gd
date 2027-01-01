@@ -64,19 +64,30 @@ func shrine() -> void:
 	paving.set_shader_parameter("refuge",true)
 	models.prop(stage,"RefugePaving",base).material_override=paving
 	var bays:=[]
+	var doors:=[]
 	var trees:=[]
+	var beds:=[]
 	for side:float in [-1.,1.]:
-		for i in 5:
+		for i in range(-1,5):
 			var z:=2.515-i*5.27
 			bays.append(Transform3D(Basis(Vector3.UP,-side*PI*.5),base+Vector3(7.811*side,.0,z)))
-			var foot:=base+Vector3(side*(6.184+.312*cos(i*2.731)),.0,z)
-			var basis:=Basis(Vector3.UP,side*i*2.46).scaled(Vector3.ONE*(1.182+.221*sin(i+side)))
+			var foot:=base+Vector3(side*(6.519+.017*cos(i*2.731)),.0,z)
+			beds.append(Transform3D(Basis(Vector3.UP,side*i*1.71),foot))
+			# Turn the longest fruiting boughs down the arcade. Even at
+			# the sides of the lane the follow camera passes under leaves.
+			var spread:=.896+.047*cos(2.441*i)
+			var yaw:float=[3.752,.81,1.263][(i+1)%3]+(PI if side<.0 else .0)
+			var season:=sin(i+side)
+			var basis:=Basis(Vector3.UP,yaw).scaled(Vector3(spread,1.248+.097*season,1.154+.173*season))
 			trees.append(Transform3D(basis,foot))
-	for z:float in [-21.21,6.93]:
+	for z:float in [-21.21,10.4]:
 		var yaw:=PI if z>.0 else .0
-		for j in 3:
-			bays.append(Transform3D(Basis(Vector3.UP,yaw),base+Vector3((j-1)*5.27,.0,z)))
+		doors.append(Transform3D(Basis(Vector3.UP,yaw),base+Vector3(.0,.0,z)))
+		for side:float in [-1.,1.]:
+			bays.append(Transform3D(Basis(Vector3.UP,yaw),base+Vector3(side*5.27,.0,z)))
 	models.group(stage,"RefugeArcade",bays).material_override=paving
+	models.group(stage,"RefugePortal",doors).material_override=paving
+	models.group(stage,"TreeCurb",beds)
 	models.group(stage,"FruitTree",trees)
 	models.group(stage,"Mangoes",trees)
 	var leaves:ShaderMaterial=w.district.terraces.grove.canopy.duplicate() as ShaderMaterial
@@ -95,6 +106,10 @@ func shrine() -> void:
 	pond.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(pond)
 	pond.position=centre+Vector3.UP*.156
+	var falls:=ripple.duplicate() as ShaderMaterial
+	falls.set_shader_parameter("jets",true)
+	falls.render_priority=1
+	models.prop(stage,"BronzeJets",centre).material_override=falls
 	var school:=[]
 	for i in 6:school.append(Transform3D(Basis.IDENTITY,centre+Vector3.UP*.091))
 	var amber:=ripple.duplicate() as ShaderMaterial
@@ -140,6 +155,12 @@ func lane(p:Vector3) -> Vector3:
 		else:p.x=pond.position.x+1.72
 	return p
 
+func aisle(eye_at:Vector3) -> Vector3:
+	# Let the party approach either line of trees without pulling the
+	# camera through a canopy. The centre of the court keeps its old view.
+	eye_at.x=base.x+2.67*tanh((eye_at.x-base.x)/2.67)
+	return eye_at
+
 func step(dt:float,axis:Vector2) -> void:
 	face("swayamprabha",lead.eye_position(),dt)
 	match state:
@@ -156,7 +177,8 @@ func step(dt:float,axis:Vector2) -> void:
 				else:
 					set_checkpoint(host+Vector3.BACK*1.63)
 					tell("host","finish")
-			overview(dt)
+			var p:Vector3=lead.position
+			lens(aisle(p+Vector3(.0,4.74,5.9)),p+Vector3(.0,.774,-2.06),51.,dt)
 		"gifts","fetch","bring":meal(dt,axis)
 		"explain":
 			for id in ["hanuman","jambavan","angada"]:face(id,eye("swayamprabha"),dt)
@@ -179,7 +201,7 @@ func meal(dt:float,axis:Vector2) -> void:
 		held_item.position=at
 		lead.hands.carry(lead,at,.123,1.,.38)
 	var p:Vector3=lead.position.lerp(mark,.328)
-	lens(p+Vector3(.0,4.35,5.577),p+Vector3.UP*.69,51.,dt)
+	lens(aisle(p+Vector3(.0,4.35,5.577)),p+Vector3.UP*.69,51.,dt)
 
 func gather(dt:float,axis:Vector2) -> void:
 	forward(axis,dt,Rect2(base.x-4.266,base.z-3.592,8.56,4.34),3.61)

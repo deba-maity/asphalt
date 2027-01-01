@@ -96,19 +96,17 @@ func impressions(at:Vector3,index:int,long_stride:bool) -> void:
 	signs.material_override=tracks.muddy(true)
 
 func pool(i:int) -> void:
-	var pond:=MeshInstance3D.new()
-	var plane:=PlaneMesh.new()
-	plane.size=Vector2(3.61,4.32)
-	pond.mesh=plane
+	var scenery=w.district.scenery
+	var angle:float=[-.227,.0,PI+.168][i]
+	scenery.prop(stage,"HollowRim",choices[i],angle)
+	scenery.prop(stage,"HollowLeaves",choices[i],angle).material_override=w.props.leaves_in_view()
+	var pond:MeshInstance3D=scenery.prop(stage,"HollowWater",choices[i],angle)
 	var dye:=ShaderMaterial.new()
 	dye.shader=POOL
 	dye.set_shader_parameter("water",preload("res://mithila/space/art/kosala-water-normal.webp"))
 	dye.set_shader_parameter("touched",i==real)
 	dye.set_shader_parameter("image",i==echo)
 	pond.material_override=dye
-	pond.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stage.add_child(pond)
-	pond.position=choices[i]+Vector3.UP*.026
 	surface.append(dye)
 
 func intent() -> bool:return state in ["listen","ripple"]

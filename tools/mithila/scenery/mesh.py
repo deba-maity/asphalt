@@ -29,7 +29,10 @@ def cross(a, b):
 
 
 def unit(v):
-    size = sqrt(sum(k*k for k in v))
+    # Keep the order of operations identical in Blender and Python 3.12+.
+    # Different floating-point sum() implementations change vertex welding.
+    x, y, z = v
+    size = sqrt(x*x+y*y+z*z)
     if size < 1e-9:
         raise ValueError(f'Zero length vector {v}')
     return mul(v, 1/size)
@@ -175,6 +178,7 @@ class Part:
 
 
 def write_glb(parts):
+    import illumination
     data = bytearray()
     views, access, meshes, nodes = [], [], [], []
 
@@ -196,9 +200,14 @@ def write_glb(parts):
     for name, part in parts.items():
         if not part.triangles or len(part.vertices) > 65535:
             raise ValueError(f'{name} needs 1..65535 vertices, got {len(part.vertices)}')
+        light = illumination.load(name, part)
         attrs = {}
         for attr, start, n in [('POSITION', 0, 3), ('NORMAL', 3, 3), ('TEXCOORD_0', 6, 2), ('COLOR_0', 8, 4)]:
-            attrs[attr] = stream([v[start:start+n] for v in part.vertices], f'{n}f', f'VEC{n}', 5126)
+            if attr == 'COLOR_0' and light is not None:
+                values = list(illumination.colours(part, light))
+            else:
+                values = [v[start:start+n] for v in part.vertices]
+            attrs[attr] = stream(values, f'{n}f', f'VEC{n}', 5126)
         indices = stream([(i,) for i in part.triangles], 'H', 'SCALAR', 5123)
         nodes.append(dict(name=name, mesh=len(meshes)))
         meshes.append(dict(name=name, primitives=[dict(attributes=attrs, indices=indices)]))

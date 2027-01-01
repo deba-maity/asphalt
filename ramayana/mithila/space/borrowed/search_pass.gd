@@ -55,6 +55,11 @@ func setup() -> void:
 			if high_path:
 				for i in HIGH.size():
 					var p:=base+Vector3(4.586,.682+i*.112,HIGH[i].z)
+					# The last high spur rises over the old path. Turn
+					# the lower path round it at the same walking distance.
+					if i==HIGH.size()-1:
+						var run:Vector3=below[i-1]
+						p=run+(p-run).rotated(Vector3.UP,-.561)
 					below.append(p)
 					ground.shelf(p,1.472,2.082,Color("926e51"))
 					if i>0:ground.span(p,below[i-1],1.117)
@@ -82,10 +87,10 @@ func setup() -> void:
 					ground.shelf(p,1.467,1.336)
 					var true_lane:=lane_at(i)==j
 					var clue:int=order[i] if true_lane else (order[i]+1)%3
-					var sign_point:=p+Vector3(-.291 if j==0 else .386,.0,-.281)
+					var sign_point:=p+Vector3((2*j-1)*(.99 if clue==0 else .933),.0,-.394)
 					match clue:
-						0:ground.tree(sign_point)
-						1:ground.stone_pair(sign_point)
+						0:ground.tree(sign_point,true)
+						1:ground.stone_pair(sign_point,true)
 						2:
 							for n in 5:ground.blade(sign_point+Vector3.RIGHT*.209*(n-2),true)
 					ground.span(below[i],p,.567)

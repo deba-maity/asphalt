@@ -2,15 +2,14 @@ extends "res://mithila/space/borrowed/rains.gd"
 
 const CAR=preload("res://mithila/space/borrowed/battle_car.gd")
 const YARD=preload("res://mithila/space/borrowed/embassy_set.gd")
+const FRONT=preload("res://mithila/space/borrowed/frontline.gd")
 const WARDROBE=preload("res://mithila/space/borrowed/court_costume.gd")
-const SIGNS_KIT=preload("res://mithila/space/borrowed/signwork.gd")
 const BEARINGS:=["West","At the gate","East"]
 const IMPACTS:=["left","roof","right"]
 const ROUTE:=[2,0,1,2]
 const WIND:=[1,2,0,1]
 var vehicle:=CAR.new()
 var dress:=WARDROBE.new()
-var kit:=SIGNS_KIT.new()
 var phase:=0
 var tactic:=0
 var progress:=.0
@@ -37,7 +36,8 @@ var prompt_hold:=.0
 
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
-	YARD.rampart(stage)
+	YARD.first_line(stage)
+	FRONT.line(stage,true)
 	if mode=="mace":
 		gather("angada",Vector3.ZERO)
 		gather("guha",Vector3(.0,.0,-8.417))
@@ -62,10 +62,10 @@ func setup() -> void:
 		fighter=standing.lakshmana
 		gather("pilot",Vector3(-2.967,.0,.78))
 		dress.fit(standing.pilot,"vibhishana")
-		kit.wheel(stage,base+Vector3(2.17,.263,-3.58))
+		FRONT.WAR.tyre(stage,base+Vector3(2.17,.0,-3.58),1)
 		for i in 3:
 			var p:=base+Vector3((i-1)*4.291,.0,-5.173 if i!=1 else -7.59)
-			lamps.append(YARD.standard(stage,p,["west","north","east"][i]))
+			lamps.append(FRONT.WAR.standard(stage,p,["west","north","east"][i]))
 			var node:=Node3D.new()
 			stage.add_child(node)
 			node.position=p+Vector3.UP*1.74

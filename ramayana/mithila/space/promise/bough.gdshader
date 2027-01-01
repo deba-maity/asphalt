@@ -7,6 +7,7 @@ uniform bool woods=false;
 uniform bool potted=false;
 uniform bool palace=false;
 uniform bool golden=false;
+uniform float sightline=0.;
 varying vec3 gain;
 varying vec3 air;
 varying float fade;
@@ -107,13 +108,30 @@ void fragment(){
 		float value=dot(sample_col.rgb,vec3(.29,.623,.087));
 		sample_col.rgb=mix(vec3(.625,.183,.027),vec3(1.341,.87,.231),smoothstep(.146,.548,value));
 	}
-	ALBEDO=sample_col.rgb*gain+air;
+	vec3 plant=sample_col.rgb*gain;
+	if(palace){
+		// Roll off the sunlit flowers together. Limiting each colour
+		// channel independently bleaches the veins out of ivory petals.
+		float peak=max(plant.r,max(plant.g,plant.b));
+		float bright=max(.0,peak-.673);
+		plant*=1.-(bright-.303*bright/(bright+.303))/max(.02,peak);
+	}
+	ALBEDO=plant+air;
 	// Broad sprays can straddle the chase camera with all four corners
 	// metres away. Measure the fragment in view space after wind motion.
 	float depth=max(.0,-VERTEX.z);
-	float centre=1.-smoothstep(.26,.66,length(VERTEX.xy)/max(.2,depth));
+	float slope=length(VERTEX.xy)/max(.2,depth);
+	float centre=1.-smoothstep(.26,.66,slope);
 	float reach=mix(.88,2.87,centre);
 	float clear_view=smoothstep(.51*reach,reach,depth);
+	// Continue the foreground opening through the leaf fans attached to
+	// the trunk. The rest of the woodland uses the regular near fade.
+	if(sightline>0. && depth<sightline){
+		float fraction=depth/sightline;
+		float radius=mix(1.2,.23,smoothstep(.24,.97,fraction));
+		float edge=smoothstep(radius-.11,radius+.11,slope);
+		clear_view=min(clear_view,max(edge,smoothstep(.91,1.,fraction)));
+	}
 	ALPHA=sample_col.a*min(fade,clear_view);
 	ALPHA_SCISSOR_THRESHOLD=.43-.139*detail;
 }

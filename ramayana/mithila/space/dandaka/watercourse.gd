@@ -4,14 +4,8 @@ extends RefCounted
 const FORM=preload("res://mithila/space/dandaka/carving.gd")
 const EAST:="Shingle"
 const WEST:="Banyan stair"
-const ROOT:=Color("86502c")
-const CANE:=Color("bd8b4d")
-const TIE:=Color("e0b561")
 const BRASS:=Color("e3b256")
-const WATER:=Color("52827e")
-const MUD:=Color("5e4228")
 const LIP:=Color("b1683d")
-const BANK:=Color("776d5c")
 var parent:Node3D
 var drain:Array[Node3D]=[]
 var way:Array[Node3D]=[]
@@ -22,7 +16,7 @@ var end:=Vector3.ZERO
 var strike:=Vector3.ZERO
 var mouth:=Vector3.ZERO
 var leader:Node3D
-var waves:MultiMesh
+var waves:ShaderMaterial
 var jug:Node3D
 var surface:Node3D
 var stream:Node3D
@@ -42,84 +36,34 @@ static func dry_path(side:float) -> PackedVector2Array:
 func make(p,raining:bool,side:float) -> void:
 	parent=p.bundle(p.root,Vector3.ZERO)
 	parent.name="CottageFootpath"
-	var clay:=FORM.new()
-	for i in 37:
-		var x:=-6.7+.37*i
-		var bend:=sin(x*.911)*.461
-		var high:=.05+.024*sin(1.17*i)
-		var pos:=Vector3(x,.0,1.451+bend)
-		clay.oval(pos-Vector3.UP*.027,Vector3(.671,.057,1.533),MUD.lightened(.057*cos(float(i))),8)
-		for k in [-1.,1.]:
-			clay.oval(pos+Vector3(.0,.0,1.317*k),Vector3(.41,high,.21),BANK,6)
-	clay.finish(parent)
+	var scenery=p.w.district.scenery
+	scenery.prop(parent,"SpringGully",Vector3.ZERO)
+	var flow:=preload("res://mithila/space/scenery/brook.gd").water(p.w.view.pigments.sunset)
 	for s:float in [-1.,1.]:
-		var stone:=s>.0
-		var road:=FORM.new()
-		var haze:=FORM.new()
-		var guide:=FORM.new()
-		var line:=dry_path(s)
-		for j in 21:
-			var t:=j/20.
-			var pair:=mini(2,int(t*3.))
-			var p2:=line[pair].lerp(line[pair+1],t*3.-pair)
-			var p3:=Vector3(p2.x,.0,p2.y)
-			var length:=line[pair+1]-line[pair]
-			var across:=Vector3(length.y,.0,-length.x).normalized()
-			if stone:
-				for k in [-1.,1.]:
-					road.oval(p3+across*k*.317,Vector3(.45+.041*sin(j*4.31),.087,.489),Color("b9a583") if j%3 else Color("987e60"),7)
-			else:
-				road.rod(p3-across*.637,p3+across*.637,.084,.105,ROOT if j%2 else CANE,8)
-				for k in [-1.,1.]:road.oval(p3+across*(k*.416),Vector3(.061,.123,.056),TIE,5)
-		for i in 11:
-			var x:=s*(.319+i*.63)
-			haze.oval(Vector3(x,.014,1.451+.461*sin(x*.91)),Vector3(.615,.114,1.141+.117*cos(i*1.31)),WATER.lightened(.066*sin(i*1.27)),10)
-		var socket:=shelf(s)+Vector3(.615*s,.0,.0)
-		guide.rod(Vector3(socket.x,.0,socket.z),socket,.056,.069,ROOT)
-		for k in 4:guide.oval(socket-Vector3.UP*(.086+.039*k),Vector3(.084,.023,.087),TIE,6)
-		if s<.0:
-			guide.rod(socket,socket+Vector3(-.481,.197,.056),.046,.037,ROOT)
-			for j in 6:
-				var tip:=socket+Vector3(-.481+sin(j*3.74)*.266,.197+.124*sin(j),.184*cos(j*3.31))
-				guide.oval(tip,Vector3(.214,.038,.104),Color("979e43"),6,.311*sin(j))
-		else:
-			for j in 5:guide.oval(socket+Vector3(.261,.083*j,.0),Vector3(.193-.018*j,.074,.14),BANK.lightened(j*.076),7)
-		way.append(road.finish(parent))
-		posts.append(guide.finish(parent))
-		drain.append(haze.finish(parent))
+		var road:String="SpringShingle" if s>.0 else "BanyanStair"
+		var water:String="EastRun" if s>.0 else "WestRun"
+		var guide:String="ShingleSign" if s>.0 else "BanyanSign"
+		way.append(scenery.prop(parent,road,Vector3.ZERO))
+		posts.append(scenery.prop(parent,guide,Vector3.ZERO))
+		var stream_mesh:MeshInstance3D=scenery.prop(parent,water,Vector3.ZERO)
+		stream_mesh.material_override=flow
+		drain.append(stream_mesh)
 		var used:bool=s==side
 		way.back().visible=raining or used
 		posts.back().visible=raining or used
 		drain.back().visible=raining
 	if raining:
-		construct()
+		construct(scenery,flow)
 		water_jar()
 
-func construct() -> void:
-	var chute:=FORM.new()
-	for j in [-1.,1.]:
-		chute.rod(Vector3(.0,.057*j,.0),Vector3(.0,.057*j,1.),.055,.052,CANE,7)
-		chute.rod(Vector3(.0,.103*j,.0),Vector3(.0,.103*j,1.),.031,.034,TIE,6)
-	var wood:=Color("775331")
-	for j in 5:
-		var p:=Vector3(.0,.0,.143+.191*j)
-		chute.rod(p-Vector3(.0,.144,.0),p+Vector3(.0,.144,.0),.019,.019,wood,6)
-	beam=chute.finish(parent)
+func construct(scenery,flow:ShaderMaterial) -> void:
+	beam=scenery.prop(parent,"CaneTrough",Vector3.ZERO)
 	beam.hide()
-	var water:=FORM.new()
-	water.oval(Vector3.ZERO,Vector3(.041,.039,.064),Color("91bbb0"),5)
-	var drop:=water.finish(parent)
-	var batch:=MultiMeshInstance3D.new()
-	waves=MultiMesh.new()
-	waves.transform_format=MultiMesh.TRANSFORM_3D
-	waves.mesh=drop.mesh
-	waves.instance_count=29
-	batch.material_override=drop.material_override
-	batch.multimesh=waves
-	batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(batch)
-	leader=batch
-	drop.queue_free()
+	waves=flow.duplicate() as ShaderMaterial
+	waves.set_shader_parameter("sluice",true)
+	var jet:MeshInstance3D=scenery.prop(parent,"SpringJet",Vector3.ZERO)
+	jet.material_override=waves
+	leader=jet
 	leader.hide()
 
 func channel(side:float,aim:Vector2,t:float,wet:float) -> void:
@@ -135,14 +79,10 @@ func channel(side:float,aim:Vector2,t:float,wet:float) -> void:
 	beam.transform=Transform3D(Basis(right.cross(forward.normalized()),right,forward),start)
 	beam.show()
 	leader.show()
-	for i in waves.instance_count:
-		var amount:=fposmod(i*.03448+t*.76,1.)
-		var place:=start.lerp(end,minf(1.,amount/.64))+Vector3.UP*.084
-		var u:=clampf((amount-.64)/.36,.0,1.)
-		if u>.0:
-			place=end+horizontal*.219*u+Vector3.UP*(.084-.117*u-.481*u*u)
-		place+=right*.097*sin(t*3.854+i*3.427)
-		waves.set_instance_transform(i,Transform3D(Basis.IDENTITY,place))
+	# A single continuous spout follows the tilt. Its local vertical
+	# coordinate is in metres, so aiming never stretches the drop.
+	leader.transform=Transform3D(Basis(-right,Vector3.UP,horizontal),start)
+	waves.set_shader_parameter("flow_time",t)
 	level=wet
 	drain[1 if side>.0 else 0].position.y=-.166*(1.-wet)
 

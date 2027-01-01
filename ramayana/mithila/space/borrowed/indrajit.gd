@@ -78,7 +78,7 @@ var pull:=.0
 func equip() -> void:
 	SET.wood(w,stage,base)
 	SET.tree(w,stage,base+Vector3(-6.712,.0,-21.541))
-	SET.altar(stage,base+Vector3(-2.643,.0,-20.73))
+	SET.altar(w,stage,base+Vector3(-2.643,.0,-20.73))
 	SET.scatter(stage,base+Vector3(.0,.0,-6.417),.664)
 	var count_id:int=DIFFICULTY[mode]
 	rounds=count_id

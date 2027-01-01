@@ -2,6 +2,7 @@ extends "res://mithila/space/borrowed/arena.gd"
 
 const TEAM=preload("res://mithila/space/borrowed/yoked.gd")
 const KING=preload("res://mithila/space/borrowed/king.gd")
+const WAR=preload("res://mithila/space/borrowed/warcourt.gd")
 const COILS=preload("res://mithila/space/borrowed/night.gd")
 const ROUNDS:={"ridge":6,"feet":6,"coils":6,"driver":5,"flank":6,"guard":6,"charge":5,"standard":6,"banner":5,"dark":7,"crown":5,"many":6,"wind":7,"last":6}
 const MESSAGE:={
@@ -101,12 +102,12 @@ func equip() -> void:
 	rounds=ROUNDS[mode]
 	flanked=mode=="last" and w.chosen.get("x_drive_final",{}).get("overtake",false)
 	YARD.rampart(stage,Vector3(.0,.0,-35.))
-	SET.scatter(stage,base+Vector3(.0,.0,-9.),1.317)
+	WAR.lines(stage,WAR.Layout.TEAMS)
 	for i in 6:
 		var x:=(-1. if i%2 else 1.)*(10.938+cos(i))
-		var p:=base+Vector3(x,.0,-5.213*i+2.372)
-		YARD.standard(stage,p,YARD.SIDE[i%4])
-		kit.bead(stage,p+Vector3(.342,.187,-1.43),Vector3(1.47,.67,.97),"685045")
+		var p:=base+Vector3(x,.0,-4.138*i+2.372)
+		WAR.standard(stage,p,YARD.SIDE[i%4])
+		WAR.stone(stage,p+Vector3(.342,.0,-1.43),i)
 	if mounted:
 		our.hitch(w,base+Vector3.UP*.21,.0,true)
 		matali=human("prince",base,"aksha")
@@ -117,8 +118,8 @@ func equip() -> void:
 		run_speed=4.67
 	else:
 		for i in 3:
-			var p:=base+Vector3((i-1)*4.837,.31,-2.39)
-			kit.bead(stage,p,Vector3(1.317,.678,.768),"70593d")
+			var p:=base+Vector3((i-1)*4.837,.0,-2.39)
+			WAR.stone(stage,p,i)
 		if mode=="ridge":
 			for i in 3:
 				bearers.append(ally(["angada","nila","mainda"][i],base+Vector3(-7.+i*3.741,.0,-5.771)))

@@ -51,13 +51,6 @@ static func grove(props) -> void:
 	props.part("runner",home,Vector3(.0,.014,3.352),.0,false)
 	props.part("basket",home,Vector3(2.23,.0,2.362),-.61,false)
 	props.part("altar",home,Vector3(-2.18,.0,2.843),.0,false)
-	for j in 6:
-		var sign:=1. if j%2==0 else -1.
-		var leaf:MeshInstance3D=props.part("plantain",props.root,BANK+Vector3(3.631*sign,.0,-1.87+1.968*floorf(j*.5)),j*1.38,false)
-		leaf.scale*=1.067+.124*sin(2.731*j)
-	for j in 4:
-		var stem:MeshInstance3D=props.part("plantain",props.root,Vector3(-20.41+5.494*(j%2),.0,38.83+2.03*floorf(j*.5)),j*2.44,false)
-		stem.scale*=.97-.21*sin(1.79*j)
 
 func build(owner_walk) -> void:
 	w=owner_walk

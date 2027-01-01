@@ -14,14 +14,15 @@ var circle:=.0
 func setup() -> void:
 	front=w.chosen.get("search_front","hanuman")
 	var cliff:=Vector3(-25.,.0,35.)
+	var ledges:Array[Transform3D]=[]
 	for i in 8:
-		var p:=cliff+Vector3(-17.4+4.39*i,.23+.18*sin(3.614*i),5.962+.531*sin(i*5.121))
-		ground.shelf(p,2.35,1.041,Color("645e58"))
-		ground.blade(p+Vector3(.216,.0,-.046))
+		var p:=cliff+Vector3(-17.4+4.39*i,.0,5.962+.531*sin(i*5.121))
+		var pose:=Basis(Vector3.UP,PI*(i%2)+.167*sin(i*3.63))
+		var size:=Vector3(.973,.841+.312*cos(i*2.17),.922)
+		ledges.append(Transform3D(pose.scaled(size),p))
+	w.district.scenery.group(stage,"SaltRim",ledges)
 	for offset:Vector3 in [Vector3(-8.35,.0,-1.775),Vector3(7.94,.0,-1.933)]:
-		ground.blade(cliff+offset,true)
-		ground.blade(cliff+offset+Vector3.RIGHT*.465)
-	ground.finish()
+		w.district.scenery.prop(stage,"WindwardGrass",cliff+offset,sin(offset.x))
 	if mode=="search_shore":
 		prince.position=cliff+Vector3(-7.176,.0,-1.34)
 		elder.position=cliff+Vector3(7.13,.0,.181)

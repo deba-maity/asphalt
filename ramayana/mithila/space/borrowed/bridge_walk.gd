@@ -68,7 +68,7 @@ func begin(journey,which:String) -> void:
 	w=journey
 	key=which
 	var outer:bool=w.chosen.get("setu_channel","stone")=="wood"
-	deck.build(w,MAP.shape(key,outer),MAP.day(key),key in ["close","third","secure","fourth","cross"])
+	deck.build(w,MAP.shape(key,outer),MAP.day(key),key in ["close","third","secure","fourth","cross"],key!="close")
 	positions=MAP.stops(key,outer)
 	for i in positions.size():
 		var p:=deck.at(positions[i])

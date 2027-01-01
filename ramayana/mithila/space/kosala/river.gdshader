@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://mithila/space/skylight.gdshaderinc"
+#include "res://mithila/space/weather.gdshaderinc"
 #include "res://mithila/space/promise/river_view.gdshaderinc"
 #include "res://mithila/space/promise/air.gdshaderinc"
 uniform sampler2D hills : source_color, filter_linear_mipmap, repeat_enable;
@@ -11,6 +12,8 @@ uniform float dusk=0.;
 uniform float clock=0.;
 uniform float flow=1.;
 uniform bool confluence=false;
+uniform bool ford=false;
+uniform bool extended=false;
 uniform bool wilderness=false;
 uniform vec4 rings=vec4(0.);
 uniform vec4 vessel=vec4(0.,-100.,1.,0.);
@@ -24,6 +27,34 @@ void vertex(){
 	float shield=smoothstep(.3,2.35,min(shore_dist.x,shore_dist.y));
 	float tide=.64*sin(waterline.z*.991+waterline.x*.583+clock*1.542)+.32*sin(waterline.z*.539-waterline.x*.44+clock*.732);
 	VERTEX.y+=tide*.022*shield;
+	if(extended && abs(waterline.x)>53.){
+		// Match the narrowing water beyond the last navigable shoal.
+		// The main channel and both extensions share these edge vertices.
+		float x=abs(waterline.x)-72.;
+		float turn=smoothstep(17.,74.,x);
+		float scale=(banks.y-banks.x)/36.;
+		vec2 side=vec2(-1.,1.);
+		vec2 reach=16.11+1.31*cos(.179*x+.41*side)+.71*sin(.62*x);
+		reach=min(vec2(17.29),reach-vec2(12.5,30.4)*turn);
+		float z=sign(waterline.x)*(waterline.z-.5*(banks.x+banks.y));
+		vec2 curve=reach*scale-side*z;
+		if(waterline.x<.0)curve=curve.yx;
+		float cape=(1.-smoothstep(3.,12.,abs(x+3.16)))*min(6.,8.97*scale);
+		shore_dist=mix(shore_dist-vec2(cape),curve,smoothstep(-.2,7.3,x));
+	}
+}
+
+// Amber streaks from the four Tamasa oil lamps. A shallow wake can break
+// the narrow reflected column, while contact light stays at the post.
+float oil_light(vec2 p,vec3 eye,vec2 wave,float z,float side){
+	vec2 at=vec2(25.45+.25*z+side*6.823,z);
+	float height=1.74*(1.03+.093*sin(z*.737+side*1.25))+.18;
+	vec2 ray=at-p;
+	float across=dot(ray,vec2(eye.z,-eye.x))+.81*wave.x;
+	float along=dot(ray,eye.xz)+height/max(.081,eye.y)+wave.y*2.37;
+	float focus=exp(-9.6*across*across-.29*along*along);
+	float pool=exp(-.618*dot(ray,ray));
+	return .172*pool+focus*(.616+.233*cos(12.76*wave.x+z*2.39+clock*4.13));
 }
 
 void fragment(){
@@ -38,6 +69,17 @@ void fragment(){
 	float warp=a.z+b.z*.57+c.z*.32;
 	float shore=min(shore_dist.x,shore_dist.y);
 	float bank=shore+.49*warp+.237*sin(p.x*1.113+.12*t);
+	if(confluence){
+		// In the diagonal frame of SangamSpit, the two sediment banks
+		// narrow at different rates before they meet in open water.
+		vec2 d=p-vec2(-.21,-68.17);
+		float x=dot(d,vec2(.6622,.7493));
+		float along=dot(d,vec2(.7493,-.6622));
+		float u=clamp(along/21.,.0,1.);
+		float width=pow(u,.76)*(5.77+1.12*sin(5.417*u+sign(x)*1.62));
+		float rim=abs(x)-.94*width-.063+.322*warp;
+		bank=min(bank,length(vec2(max(.0,rim),min(.0,along))));
+	}
 	float deep=smoothstep(.41,6.76,bank);
 	float ripples=.0;
 	float splash=.0;
@@ -73,6 +115,7 @@ void fragment(){
 	vec3 normal=normalize(vec3(slope.x,1.,slope.y));
 	vec3 reflected=reflect(-eye,normal);
 	vec3 sky=valley(hills,reflected,min(1.,dusk*1.59),wilderness,1.56);
+	sky=weather(sky,reflected,min(1.,dusk*1.59),1.56,CAMERA_POSITION_WORLD.xz);
 	// Project the reflected view onto the correct bank for this region.
 	// Use the grove masks beyond its edge to estimate the mirrored trees.
 	float sign_z=sign(reflected.z);
@@ -92,7 +135,27 @@ void fragment(){
 	float angle=1.-clamp(dot(eye,normal),.0,1.);
 	float fresnel=.127+.781*pow(angle,3.19);
 	vec3 blue=mix(vec3(.046,.232,.208),vec3(.032,.161,.178),deep);
-	blue=mix(blue,vec3(.361,.369,.201),.77*(1.-smoothstep(.18,3.41,bank)));
+	// Shallow pools between the shoulders of the bank catch narrow
+	// bands of reflected light. The dark navigable channel stays legible.
+	float shelf=1.-smoothstep(.18,3.41,bank);
+	float crest=.0;
+	if(ford){
+		// Shallow cart shelf and the split current at its shoulders. Follow
+		// the centre and limits of the actual ford, including the turn.
+		float cross_stream=p.x-25.45-clamp(p.y*.25,-1.56,1.56);
+		float ford_width=abs(cross_stream)+.77*warp+.128*sin(p.y*2.3);
+		float lane=1.-smoothstep(3.68,5.11,ford_width);
+		float shoulder=1.-smoothstep(.071,1.02,abs(ford_width-5.628));
+		shelf=max(shelf,lane*.551+.271*shoulder);
+		crest=shoulder*smoothstep(-.18,.47,warp+b.x);
+		fresnel*=1.-.36*lane;
+	}
+	float gravel=sin(2.27*p.x+.81*p.y+1.63*warp)*.17+.193*warp+.08*b.z;
+	vec3 shallows=mix(vec3(.203,.309,.181),vec3(.496,.422,.243),.51+gravel);
+	float rippled=abs(sin(13.4*bank-1.742*t+2.61*b.x+3.86*c.y));
+	float caustic=(1.-smoothstep(.013,.21+fwidth(rippled),rippled))*smoothstep(-.11,.32,c.x);
+	blue=mix(blue,shallows,.806*shelf);
+	blue+=shelf*.137*caustic*vec3(1.,.889,.613);
 	if(confluence){
 		float seam=p.x+(p.y+69.)*1.175+3.47*sin(.183*p.y-.494*t)+4.56*warp;
 		float sediment=smoothstep(-5.85,4.81,seam);
@@ -104,9 +167,17 @@ void fragment(){
 	water*=1.-.32*(1.-smoothstep(.016,1.63,bank))-.56*shade;
 	vec3 sun=normalize(vec3(-.582,.291,.55));
 	float highlight=pow(max(0.,dot(reflected,sun)),193.);
+	highlight*=.73+.27*smoothstep(-.083,.21,b.x+c.y);
 	float lip=1.-smoothstep(.0,.112,abs(bank-.769-.162*sin(clock*1.612+warp*2.7)));
 	float foam=(.177*lip+.46*splash+.081*max(.0,ripples))*smoothstep(-.352,.217,b.z+c.z);
+	foam+=.114*lip*smoothstep(-.17,.27,c.x+warp)+.53*crest;
 	water+=foam*vec3(.733,.861,.778);
+	if(ford && abs(p.x-25.45)<16.){
+		vec2 shimmer=vec2(b.x+c.y,a.x+b.y);
+		float lamplight=oil_light(p,eye,shimmer,3.76,1.)+oil_light(p,eye,shimmer,3.76,-1.)
+			+oil_light(p,eye,shimmer,-3.93,1.)+oil_light(p,eye,shimmer,-3.93,-1.);
+		water+=vec3(1.,.494,.153)*lamplight*(.361+.639*dusk);
+	}
 	water+=vec3(1.,.846,.556)*highlight*(.64-.297*dusk);
 	// At a grazing angle the mirrored tree line lies behind the same
 	// column of moist air as the exposed bank on the far side.

@@ -38,6 +38,7 @@ func setup() -> void:
 			gates(-7.1)
 			tell("brothers","guard")
 		"alliance_mark":
+			escape.vine(w,stage,base)
 			friend=add("sugriva",Vector3(.0,.0,-1.54))
 			actors.lakshmana.position=base+Vector3(-.687,.0,-1.139)
 			w.hero.position=base+Vector3(1.312,.0,-.132)
@@ -66,43 +67,9 @@ func shot(role:String,other:String,dt:float) -> bool:
 	return true
 
 func gates(z:float) -> void:
-	var work:=G.new()
-	for side_x:float in [-1.,1.]:
-		for j in 4:
-			var foot:=Vector3(side_x*(2.41+.51*j),.0,z-.15*j)
-			var crown:=foot+Vector3.UP*(4.13-.38*j)
-			work.rod(foot,crown,.437,.354,Color("69311c"),20)
-			# The gateway fills the reverse shots of the royal family.
-			# Narrow ribs turn the flat posts into lacquered lotus columns.
-			if j<2:
-				for k in 20:
-					var a:=TAU*k/20.
-					var dir:=Vector3(cos(a),.0,sin(a))
-					var f:=foot+dir*.433+Vector3.UP*.246
-					var end:=crown+dir*.343
-					work.rod(f,end,.058,.052,Color("914323") if k%2 else Color("773520"),7)
-				for h:float in [.42,.49,1.24,1.32,2.42,2.51,2.58]:
-					var p:=foot+Vector3.UP*h
-					var rad:=.518-.024*h
-					work.rod(p,p+Vector3.UP*.045,rad,rad-.002,GOLD if h<1.3 else Color("cf8b37"),22)
-				for k in 16:
-					var a:=TAU*k/16.
-					var dir:=Vector3(cos(a),.0,sin(a))
-					var horizontal:=Vector3(-sin(a),.0,cos(a))
-					var p:=foot+dir*.469+Vector3.UP*1.398
-					var top:=p+Vector3.UP*.326-dir*.016
-					for sigma:float in [-1.,1.]:
-						var leaf:=p+Vector3.UP*.146+horizontal*.083*sigma
-						work.rod(p,leaf,.013,.017,Color("dfa95d"),6)
-						work.rod(leaf,top,.017,.006,Color("d58b42"),6)
-					work.oval(p+Vector3.UP*.139,Vector3(.044,.078,.045),Color("dca44c"),6)
-					work.oval(p+dir*.019+Vector3.UP*.139,Vector3(.034,.051,.034),Color("305945"),6)
-			work.rod(crown,crown+Vector3.UP*.193,.472,.444,GOLD,9)
-			work.rod(foot+Vector3.UP*.133,foot+Vector3.UP*.272,.542,.473,Color("b77733"),9)
-		for j in 7:
-			var lintel:=Vector3(.0,4.19+j*.143,z)
-			work.rod(lintel,lintel+Vector3.RIGHT*side_x*(3.2-.369*j),.168,.154,Color("ba6e23") if j%2 else RED,8)
-	work.finish(stage,base)
+	# At the first gate only, the run to the boundary starts beyond the inlay.
+	var span:=.467 if mode=="alliance_clash" else 1.
+	preload("res://mithila/space/borrowed/kishkindha.gd").gate(w,stage,base+Vector3.BACK*z,span)
 
 func arrive(phase:String) -> void:
 	match phase:

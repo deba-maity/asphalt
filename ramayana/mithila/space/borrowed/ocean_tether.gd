@@ -4,7 +4,6 @@ extends "res://mithila/space/borrowed/sequence.gd"
 # used in the first pull and the water shader. The enemy catches that point.
 const VANARA=preload("res://mithila/space/borrowed/vanara.gd")
 const SEA=preload("res://mithila/space/borrowed/sea_stage.gd")
-const G=preload("res://mithila/space/dandaka/carving.gd")
 const HEIGHT:=[5.17,4.38,3.84]
 const ROOTS:=[Vector2(6.15,-3.),Vector2(-4.28,2.75),Vector2(1.51,.938)]
 const BEARING:=[2.814,-.733,-2.509]
@@ -19,7 +18,7 @@ var aimed:=Vector2.ZERO
 var speed:=Vector2.ZERO
 var pointing:=Vector2.INF
 var drift:=Vector2.ZERO
-var crest:=[]
+var wakes:=preload("res://mithila/space/scenery/wakes.gd").new()
 var pick:=0
 var age:=.0
 var age_of_pull:=.0
@@ -42,15 +41,7 @@ func setup() -> void:
 	sea.build(stage,.489)
 	hero=VANARA.spawn(sea.root,"hanuman")
 	facing=-1. if w.chosen.get("vi_air","foam")=="high" else 1.
-	for i in 3:
-		var surf:=G.new()
-		for j in 41:
-			var radians:=TAU*j/41.
-			var p:=Vector3(cos(radians),.0,sin(radians))
-			var along:=p.cross(Vector3.UP)
-			var tint:=Color("cfd1bc").darkened(.123*i+.121*sin(j))
-			surf.section(p-along*.063,p+along*.081,p*.978+Vector3.UP*.041,p*.927,tint,Color("92556a"))
-		crest.append(surf.finish(sea.root))
+	wakes.build(sea,w.district.scenery,false)
 	heart=ROOTS[0]
 	caught=heart
 	enter("caught")
@@ -163,12 +154,7 @@ func pose(dt:float,axis:Vector2) -> void:
 	hero.play(.544+.052*sin(elapsed*4.131),dt,"leap",SEA.HIGH+point)
 	sea.move(elapsed,elapsed*.33,hero.position)
 	sea.water.set_shader_parameter("pull",Vector3(point.x,point.z,1.))
-	for i in crest.size():
-		var ring=crest[i]
-		var phase:=fposmod(elapsed*.459+i*.333,1.)
-		ring.position=point+Vector3.UP*(.284+.073*sin(elapsed*1.749+i))
-		ring.rotation.y=elapsed*(.543+.16*i)
-		ring.scale=Vector3.ONE*(4.64-4.41*phase)
+	wakes.advance(elapsed,elapsed*.33,hero.position,point,1.)
 	var centre:=mark.lerp(point,.51)
 	frame(SEA.HIGH+centre+Vector3(.0,22.244,-7.87),SEA.HIGH+centre+Vector3.UP*1.043,52.,dt)
 

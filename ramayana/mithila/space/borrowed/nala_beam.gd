@@ -6,7 +6,6 @@ extends "res://mithila/space/borrowed/nala_stage.gd"
 const STAGES:=[5,11,17,23]
 const WORKERS:=["nila","mainda"]
 const START_ROW:=2
-const RADIUS:=.176
 const PACE:=2.741
 var along:=false
 var team:=[]
@@ -55,18 +54,7 @@ func setup() -> void:
 			var at:=site(lane,row+j)
 			marks.append(stamp(at,GREEN if i%2 else CORD,.541))
 		deck.stake(site(4 if line[i]<=2 else 0,row-1),BRICK,.787)
-	var g:=G.new()
-	for v:float in [-1.,.0,1.]:
-		var a:=Vector3(-2.841,v*.123,v*.267)
-		var b:=Vector3(2.841,v*.123,v*.267)
-		var hue:=DECK.WOOD.lightened(.131*(v+1.))
-		g.rod(a,b,RADIUS,RADIUS,hue,9)
-		for x:float in AXES:
-			g.rod(a if x<.0 else b,(a if x<.0 else b)+Vector3.RIGHT*x*.04,.167,.163,TAN,9)
-	for i in 4:
-		var p:=Vector3((i%2*.19-1.987)*(1. if i<2 else -1.),.0,.0)
-		g.rod(p,p+Vector3.RIGHT*.116,.486,.473,CORD,8)
-	timber=g.finish(deck.root,position+Vector3.UP*.517)
+	timber=deck.works.prop("SetuBundle",position+Vector3.UP*.517)
 	preload("res://mithila/space/company/timber_sling.gd").new().rig_load(timber,team,CORD)
 	add("nala",site(4,1))
 	setup_section()

@@ -47,6 +47,8 @@ func build(journey,fire_on:=false) -> void:
 	var mat:=ShaderMaterial.new()
 	mat.shader=BAKED
 	mat.set_shader_parameter("lantern_light",true)
+	var maps:Dictionary=w.district.scenery.site_maps
+	if maps.has("roof-moon"):mat.set_shader_parameter("moon_map",maps["roof-moon"])
 	mat.set_shader_parameter("bonfire",1. if burning else .0)
 	mat.set_shader_parameter("sheet",load("res://sets/lanka-street.webp"))
 	for part:MeshInstance3D in scenery.find_children("*","MeshInstance3D",true,false):
@@ -63,8 +65,9 @@ func build(journey,fire_on:=false) -> void:
 	var night:=ShaderMaterial.new()
 	night.shader=SKY
 	night.set_shader_parameter("heavens",preload("res://mithila/space/art/road-heavens.webp"))
+	night.set_shader_parameter("cloud_depth",w.district.cloud_depth)
 	preload("res://mithila/space/promise/skyline.gd").install(root,"roofs",w.view.quality,.86,burning)
-	w.district.scenery.citadel(root,burning)
+	w.district.scenery.citadel(root,burning,roofs)
 	night.set_shader_parameter("ember",.79 if burning else .0)
 	sky.material_override=night
 	root.add_child(sky)

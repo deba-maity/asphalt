@@ -1,71 +1,41 @@
 extends RefCounted
-# Pampa is the southern bank of the ridge waterway, z=42..62.
-# Dress the existing flower mesh so the lake still draws in one call.
-const U:=Vector3.UP
-const LOTUS:=[Color("ffd899"),Color("ed9eb2"),Color("c69dda"),Color("f4e3c6")]
-const LEAF:=[Color("68874c"),Color("38704b"),Color("71834b"),Color("406553")]
-const STEM:=Color("466338")
-const SUN:=Color("cabe67")
-const EARTH:=Color("725636")
-const ROCK:=Color("756659")
 
-static func flower(g,p:Vector3,h:float,angle:float,ink:Color) -> void:
-	var foot:=p+U*.01
-	var heart:=foot+U*h
-	g.rod(foot-U*.38,heart,.018,.011,STEM,5)
-	g.rod(heart,heart+U*h*.39,h*.27,h*.122,Color("f2b040"),7)
-	for i in 14:
-		var a:=angle+i*TAU/7.+(.434 if i>6 else .0)
-		var axis:=Vector3(cos(a),.0,sin(a))
-		var wing:=axis.cross(U)*h*(.288 if i<7 else .169)
-		var tip:=heart+(axis*(.95 if i<7 else .446)+U*(.48 if i<7 else .83))*h
-		var fold:=heart.lerp(tip,.53)-U*h*.117
-		var mid:=fold+U*.082*h
-		var edge:=ink.lightened(.111+.104*cos(a))
-		var base:=ink.darkened(.29)
-		for side:float in [-1.,1.]:
-			var rim:=mid+side*wing
-			g.section(heart,rim,tip,fold,base,edge)
+# The original flower drifts and open flight corridors belong to the same
+# playable shore. Batch just the visible plants from the local Pampa kit.
+const BLOOMS:=["LotusGold","LotusRose","LotusViolet","LotusCream"]
+const DROPS:=[[-18.67,62.38,.087,1.],[-2.848,62.764,-.243,.571]]
 
-static func pad(g,p:Vector3,size:float,angle:float,colour:Color) -> void:
-	# Leave a radial notch and turn up the edges of each floating leaf.
-	for i in 10:
-		var a:=angle+TAU*i/10.93
-		var b:=angle+TAU*(i+1)/10.93
-		var r:=size*(1.+.094*sin(3.*a))
-		var left:=p+Vector3(cos(a),.12+.076*cos(a*4.),sin(a)*.82)*r
-		var right:=p+Vector3(cos(b),.12+.076*cos(b*4.),sin(b)*.82)*size*(1.+.094*sin(3.*b))
-		g.section(p,left,right,p,colour.darkened(.24),colour.lightened(.063*cos(a)))
+static func canopy(items:Array) -> void:
+	# The crowns share the surrounding grove's atlas. Each trunk sinks into
+	# the rock it grows from and stays behind the animated water.
+	for spec in DROPS:
+		var shift:=Vector3(spec[0],.0,spec[1])
+		for loc in [Vector3(-3.27,7.686,1.822),Vector3(3.147,7.519,1.461),Vector3(6.218,5.147,.366)]:
+			var p:Vector3=shift+loc.rotated(Vector3.UP,spec[2])*spec[3]
+			var size:float=spec[3]*(.613+.126*cos(loc.x*1.661))
+			items.append(["Mango",p.x,p.z,loc.x*.5,size,p.y])
 
-static func rock(g,p:Vector3,r:float,angle:float) -> void:
-	var ring:=PackedVector3Array()
-	var top:=PackedVector3Array()
-	var tint:=ROCK.lerp(Color("9d8a6a"),.5+.45*cos(angle))
-	for i in 7:
-		var a:=angle+TAU*i/7.
-		var ray:=Vector3(cos(a),.0,sin(a)*.72)*r
-		ring.append(p+ray*(1.+.13*cos(a*3.))-U*r*.251)
-		top.append(p+ray*(.69+.102*sin(3.*a))+U*r*(.469+.174*cos(a)))
-	for i in 7:
-		var k:=(i+1)%7
-		g.section(ring[i],ring[k],top[k],top[i],Color("332f26"),tint.darkened(.203))
-		g.section(top[i],top[k],p+U*r*.574,p+U*r*.574,tint,tint.lerp(Color("768149"),.171))
+static func falls(props) -> void:
+	var scenery=props.w.district.scenery
+	var water:=ShaderMaterial.new()
+	water.shader=preload("res://mithila/space/scenery/cascade.gdshader")
+	water.set_shader_parameter("water",preload("res://mithila/space/art/kosala-water-normal.webp"))
+	water.set_shader_parameter("grain",props.w.district.ground.get_shader_parameter("courtyard"))
+	water.set_shader_parameter("evening",clampf(props.w.view.pigments.sunset*1.256,.0,1.))
+	# The middle pair of egrets flies through x=-10, z=54. Keep their
+	# sightline open and frame that flight between the two waterfalls.
+	for spec in DROPS:
+		var at:=Vector3(spec[0],.0,spec[1])
+		var wall:MeshInstance3D=scenery.prop(props.root,"CascadeCrags",at,spec[2],spec[3])
+		var drop:MeshInstance3D=scenery.prop(props.root,"Cataract",at,spec[2],spec[3])
+		wall.layers|=4
+		drop.layers|=4
+		drop.material_override=water
 
-static func clump(g,p:Vector3,r:float,phase:float,wet:bool) -> void:
-	for k in 12:
-		var a:=phase+2.4*k
-		var axis:=Vector3(cos(a),.0,sin(a))
-		var wing:=axis.cross(U)*(.021 if wet else .063)*r
-		var base:=p+axis*r*(.092+.124*sin(k*1.44))
-		var mid:=base+(U*(.731-.039*k)+axis*(.08+.024*k))*r
-		var tip:=base+(U*(1.131-.091*k)+axis*(.213+.056*k))*r
-		var tint:Color=LEAF[k%4].lerp(SUN,.2+.164*sin(a))
-		g.section(base-wing*.48,base+wing*.48,mid+wing,mid-wing,STEM.darkened(.43),tint)
-		g.section(mid-wing,mid+wing,tip,tip,tint,tint.lightened(.167))
-		if wet and k<2:
-			var end:=base+(U*(1.243+.26*cos(a))+axis*.154)*r
-			g.rod(base,end,.012,.008,STEM,4)
-			g.rod(end-U*.184,end,.033,.022,EARTH,5)
+static func plant(rows:Dictionary,key:String,p:Vector3,size:float,turn:float) -> void:
+	if not rows.has(key):rows[key]=[]
+	var basis:=Basis(Vector3.UP,turn).scaled(Vector3.ONE*size)
+	rows[key].append(Transform3D(basis,p))
 
 static func far_bank(items:Array) -> void:
 	# Reuse the district rock and tree batches behind the egrets.
@@ -82,7 +52,8 @@ static func far_bank(items:Array) -> void:
 		items.append(["Bed",x-.91,z+.36,i*2.716,1.26+.417*cos(i),-.046])
 		items.append(["Rushes",x+1.49,61.92+.46*cos(i),i*.717,.893+.44*sin(i),-.136])
 
-static func build(g,birds:Array) -> void:
+static func build(props,birds:Array) -> void:
+	var rows:={}
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=67223
 	# Keep space around the three pairs of egrets and the blue lotus
@@ -93,7 +64,8 @@ static func build(g,birds:Array) -> void:
 			var p:=centre+Vector3(rng.randfn(.0,.657),-.093+.018*sin(i),rng.randf_range(-.57,1.938))
 			var radius:=rng.randf_range(.171,.397)
 			var a:=rng.randf()*TAU
-			pad(g,p,radius,a,LEAF[i%4])
+			var level:=Vector3(p.x,-.167+.009*sin(i),p.z)
+			plant(rows,"PadMoss" if i%2==0 else "PadJade",level,radius,a)
 			if i%2==1 or p.x< -23.:continue
 			var h:=rng.randf_range(.139,.297)
 			var gap:=INF
@@ -101,7 +73,7 @@ static func build(g,birds:Array) -> void:
 				gap=minf(gap,p.distance_squared_to(pair))
 			if gap<1.412:continue
 			h*=lerpf(.64,1.,smoothstep(1.41,4.,gap))
-			flower(g,p,h,a,LOTUS[(j+i)%4])
+			plant(rows,BLOOMS[(j+i)%4],p,h,a)
 	# Alternate the high and low banks. Place taller rocks in the water,
 	# beyond the playable shore, and keep the path to the birds open.
 	for shore in 2:
@@ -112,13 +84,13 @@ static func build(g,birds:Array) -> void:
 			var p:=Vector3(x,-.264,42.72+.29*wave if shore==0 else 61.-.461*wave)
 			if not quiet and wave>.27:
 				var scale:=rng.randf_range(.46,1.117) if shore==0 else rng.randf_range(.45,1.3)
-				rock(g,p,scale,2.277*j)
-				rock(g,p+Vector3(.624,-.033,.413),scale*.677,j*.771)
+				plant(rows,"PampaPebble",p,scale,2.277*j)
+				plant(rows,"PampaPebble",p+Vector3(.624,-.033,.413),scale*.677,j*.771)
 			if wave>-.31:
 				for k in 3:
 					var at:=p+Vector3(rng.randf_range(-.667,.587),.067,rng.randf_range(-.313,.231))
 					var tall:=rng.randf_range(.381,1.066) if not quiet else rng.randf_range(.233,.481)
-					clump(g,at,tall,2.47*k,true)
+					plant(rows,"PampaReed",at,tall,2.47*k)
 	# Drifts at the trail edges, leaving the centre of the walk to Rama.
 	for j in 99:
 		var p:=Vector3(rng.randf_range(-24.,2.),-.017,rng.randf_range(23.1,40.87))
@@ -127,6 +99,56 @@ static func build(g,birds:Array) -> void:
 		var size:=rng.randf_range(.176,.481)
 		for i in 4:
 			var q:=p+Vector3(rng.randfn(.0,.413),.0,rng.randfn(.0,.481))
-			clump(g,q,size*(1.-i*.122),j*1.724+i,false)
-			if i==0 and j%3==1:rock(g,q,size*.77,j*4.337)
-			if i==1 and j%4==0:flower(g,q,size*.541,j*1.313,LOTUS[j%3])
+			plant(rows,"GrassBlade",q,size*(1.-i*.122),j*1.724+i)
+			if i==0 and j%3==1:plant(rows,"PampaPebble",q,size*.77,j*4.337)
+			if i==1 and j%4==0:plant(rows,BLOOMS[j%3],q,size*.541,j*1.313)
+	for key in rows:props.w.district.scenery.group(props.root,key,rows[key])
+
+# The meeting, the farewell and the wet season share the same water.
+# Leave the central approach open, including the line from Rama to the falls.
+static func drift(props) -> void:
+	var world=props.w
+	var rows:={}
+	var west:bool=world.area=="questions"
+	var centre:=-34. if west else -18.
+	for side:float in [-1.,1.]:
+		for j in 13:
+			var along:=centre+side*(1.347+.946*j)
+			var bend:=44.271+.764*sin(1.247*j+side)+.214*j
+			for k in 3:
+				var angle:=1.391*j+2.356*k+side
+				var p:=Vector3(along+.341*sin(angle),-.169+.004*k,bend+.597*cos(angle))
+				var size:=.301+.093*sin(1.242*angle)
+				plant(rows,"PadJade" if k%2 else "PadMoss",p,size,angle)
+				if k==1 and (j+int(side))%3:
+					plant(rows,"LotusRose" if j%2 else "LotusCream",p+Vector3.UP*.096,size*.686,angle)
+			if j<4:continue
+			for k in 4:
+				var p:=Vector3(along+.141*k,-.207,42.997+.341*cos(1.721*j+k))
+				plant(rows,"PampaReed",p,.717+.316*cos(3.617*k+1.421*j),1.726*j+2.514*k)
+	for key in rows:world.district.scenery.group(props.root,key,rows[key])
+
+static func kin(world,stage:Node3D,base:Vector3,river:bool) -> void:
+	var scenery=world.district.scenery
+	var town=preload("res://mithila/space/borrowed/kishkindha.gd")
+	var grove:Array[Transform3D]=[]
+	for side:float in [-1.,1.]:
+		var first:=Vector3(side*(3.672 if river else 3.014),.0,-5.58 if river else -8.141)
+		var second:=Vector3(side*(7.841 if river else 7.612),.0,-.471 if river else -3.911)
+		var lean:=.241*side
+		var slope:=Basis(Vector3.UP,-lean).scaled(Vector3.ONE*(1.+.083*side))
+		grove.append(Transform3D(slope,base+first))
+		grove.append(Transform3D(Basis(Vector3.UP,-5.467*lean),base+second))
+	scenery.group(stage,"KinsmenGrove",grove)
+	scenery.group(stage,"KinsmenLeaves",grove).material_override=world.props.leaves_in_view()
+	scenery.group(stage,"KinsmenShade",grove).material_override=town.ground_shade()
+	if river:
+		town.court(world,stage,base,.486)
+		scenery.prop(stage,"PampaArch",base+Vector3.FORWARD*4.823)
+		var at:=base+Vector3.BACK*4.774
+		scenery.prop(stage,"TaraSteps",at)
+		var rill:MeshInstance3D=scenery.prop(stage,"PampaInlet",at)
+		rill.material_override=world.district.water
+		rill.lod_bias=5.
+	else:
+		town.gathering(world,stage,"SandalBed",base+Vector3(-.181,.0,-4.263))

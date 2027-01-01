@@ -54,29 +54,10 @@ func dress() -> void:
 	for fabric:ShaderMaterial in gautama.shadows.fabrics:
 		if fabric.shader.resource_path.ends_with("brocade.gdshader"):fabric.set_shader_parameter("hermit_dye",Vector3(1.21,1.586,2.47))
 	offering.build(self,HOST+Vector3(.509,1.023,.14))
-	build_shelter()
+	offering_stand()
 
-func build_shelter() -> void:
+func offering_stand() -> void:
 	var g:=FORM.new()
-	var hut:=Vector3(-4.35,.0,55.43)
-	for i in 42:
-		var a:=i*TAU/42.
-		var axis:=Vector3(cos(a),.0,sin(a))
-		if sin(a)<.82:
-			g.rod(hut+axis*2.12,hut+axis*2.02+Vector3.UP*2.42,.181,.181,COPPER.darkened(.06+.03*cos(7.*a)))
-	for i in 11:
-		var rim:=2.94-.238*i
-		var p:=hut+Vector3.UP*(2.11+.129*i)
-		g.rod(p,p+Vector3.UP*.262,rim,rim-.427,RUSH.darkened(.03*(i%3)),44)
-		for j in 61:
-			var d:=Vector3(cos(j*TAU/61.),.0,sin(j*TAU/61.))
-			var tip:=p+d*rim
-			g.rod(tip-Vector3.UP*(.043+.041*sin(j*1.76)),tip-d*.273+Vector3.UP*.154,.021,.031,GOLD.darkened(.18),4)
-	for i in [-1.,1.]:
-		var p:=hut+Vector3(1.17*i,.0,1.89)
-		g.rod(p,p+Vector3.UP*2.25,.106,.116,COPPER)
-		for h in [.24,.33,1.89,1.97]:g.rod(p+Vector3.UP*h,p+Vector3.UP*(h+.046),.137,.137,GOLD)
-	g.rod(hut+Vector3.UP*3.39,hut+Vector3.UP*3.64,.562,.0,RUSH)
 	# A small stand for the copper vessel and fresh kusha grass at the door.
 	var plinth:=offering.low
 	plinth.y=.0

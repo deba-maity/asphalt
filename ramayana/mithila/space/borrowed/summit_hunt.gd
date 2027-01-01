@@ -1,7 +1,6 @@
 extends RefCounted
 
 const RANGE=preload("res://mithila/space/borrowed/summit_range.gd")
-const G=preload("res://mithila/space/dandaka/carving.gd")
 const CLIMBS:=["summon","ascent","squall","ridge"]
 const CLUES:=[
 	["Hanuman","A warm light in the snow. It vanished as I reached for it."],
@@ -20,6 +19,7 @@ const RISES:=[Vector2(-.04,-1.),Vector2(1.,-.17),Vector2(-.814,.638),Vector2(.72
 const HIGH:=RANGE.HIGH
 var w
 var env:=RANGE.new()
+var malaya
 var hero
 var key:=""
 var second:=false
@@ -89,8 +89,6 @@ func begin(journey,which:String,again:bool) -> void:
 	frame(.0)
 
 func ledges() -> void:
-	var g:=G.new()
-	var wall:=G.new()
 	var length:=6 if key in FLASH else STEPS.size()
 	for i in length:
 		var step:Vector3=STEPS[i]+Vector3(.0,1.77,18.)
@@ -102,17 +100,11 @@ func ledges() -> void:
 			var side:float=-1. if step.x>.0 else 1.
 			stops.append(step+Vector3(side*4.66,.51,-.447))
 		shelves.append(stops)
-		for j in stops.size():
-			var top:Vector3=stops[j]
-			RANGE.shelf(g,top,1.567,top.y+(5.524 if key in FLASH else 21.),RANGE.MOSS if key in FLASH else RANGE.ICE,i+j*8,key not in FLASH)
-			var corner:=top+Vector3(.921 if j else -.921,.0,-.645)
-			if key in FLASH or not j:RANGE.pine(g,corner,1.17+.18*sin(1.176*i),key not in FLASH)
-			else:RANGE.herb(g,corner,1.267,(i/2)%4)
-		for s:float in [-1.,1.]:
-			var foot:=step+Vector3(s*15.219,-18.,.0)
-			RANGE.mountain(wall,foot,8.317,18.47+6.83*sin(i*1.321),i,RANGE.SNOW if key not in FLASH else RANGE.MOSS)
-	env.finish(g,env.root)
-	env.finish(wall,env.root)
+	if key in FLASH:
+		malaya=preload("res://mithila/space/scenery/malaya.gd").new()
+		malaya.climb(w.district.scenery,env,shelves)
+	else:
+		preload("res://mithila/space/scenery/alpine.gd").iceway(w.district.scenery,env,shelves)
 	hero.position=shelves[0][0]
 	anchor=hero.position
 	prepare_jump()
@@ -125,9 +117,6 @@ func prepare_jump() -> void:
 
 func lookout() -> void:
 	env.skyline(true)
-	var g:=G.new()
-	RANGE.shelf(g,Vector3(0.,5.,5.),4.182,17.,RANGE.ICE,21,true)
-	env.finish(g,env.root)
 	hero.position=Vector3(.0,5.,5.)
 	stations=[RANGE.ANCIENT[0]+Vector3.UP*24.51,RANGE.ANCIENT[2]+Vector3.UP*15.21,RANGE.ANCIENT[1]+Vector3.UP*29.41]
 	order=[0,2,1] if key=="peaks" else [2,0,1] if w.chosen.get("ix_ascent","river")=="river" else [1,2,0]
@@ -148,26 +137,16 @@ func search() -> void:
 	elif second:
 		index=posmod(int(w.chosen.get("ix_first_herb",0))+2,4)
 		order=[index,(index+3)%4,(index+1)%4,(index+2)%4]
-		# Frost has silvered the entire shelf. Distant glints could be the
-		# herbs or ordinary alpine plants. Hanuman refuses to guess.
-		var garden:=G.new()
-		for i in 60:
-			var at:=env.floor_at(Vector2(sin(i*2.38)*11.,cos(i*1.149)*10.))
-			RANGE.herb(garden,at,.78+.41*sin(i*1.54),i%4)
-		env.finish(garden,env.root)
 	hero.position=place
 	enter("search")
 
 func grasp() -> void:
 	env.skyline()
 	env.plateau(second,false)
-	shard=RANGE.peak(env.root)
+	shard=RANGE.peak(env.root,w.district.scenery)
 	original=Vector3(.0,3.78,-4.3)
 	shard.position=original
 	shard.scale=Vector3.ONE*1.721
-	var g:=G.new()
-	RANGE.shelf(g,Vector3(.0,4.416,-4.3),3.88,8.,RANGE.ROCK,2)
-	env.finish(g,env.root)
 	hero.position=env.floor_at(Vector2(.0,.72))
 	for i in 4:
 		var a:=i*TAU/4.+PI*.25
@@ -381,6 +360,7 @@ func tick(dt:float,axis:Vector2) -> void:
 	t+=dt
 	warning=maxf(.0,warning-dt)
 	env.tick(dt)
+	if malaya:malaya.wash(age)
 	if state in ["find","seam","ledge"]:
 		if absf(axis.x)<.338:held=false
 		elif not held:

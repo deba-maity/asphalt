@@ -1,13 +1,13 @@
 extends RefCounted
 # Before Jatayu names himself, let the family see a single shadow cross
 # all three of them. His feet and the end of the branch share one point.
-const FORM=preload("res://mithila/space/dandaka/carving.gd")
 const SHADE=preload("res://mithila/space/dandaka/flightshadow.gdshader")
 const FORK:=Vector3(-30.,2.523,-21.)
 const PERCH:=Vector3(-31.7,2.366,-19.921)
 const RIVER:=Vector3(-16.8,1.34,-32.4)
 const TRACK:=Vector3(-34.484,.056,-17.276)
 const LAND:=2.037
+var perches:=preload("res://mithila/space/dandaka/roost.gd").new()
 var limb:MeshInstance3D
 var shade:MeshInstance3D
 var bow:MeshInstance3D
@@ -19,22 +19,10 @@ var shadowed:={}
 var error:=.0
 var high:=.0
 
+func dress(p,bird:Node3D) -> void:
+	limb=perches.landings(p,bird,FORK,PERCH,RIVER)
+
 func build(p) -> void:
-	var wood:=FORM.new()
-	var brown:=Color("73503b")
-	var tip:=PERCH-FORK+Vector3.DOWN*.096
-	wood.rod(Vector3(.26,.13,-.119),tip*1.34,.236,.062,brown,12)
-	wood.rod(tip*.617,tip*.714+Vector3(-.57,.481,-.38),.088,.021,brown)
-	wood.rod(tip*.91,tip*1.21+Vector3(.51,-.61,.52),.091,.031,brown)
-	for j in 8:
-		var local:=tip*1.307+Vector3(-.113,-.091,-.039)+Vector3(sin(1.831*j)*.122,.063*cos(2.38*j),sin(4.26*j)*.142)
-		wood.oval(local,Vector3(.094,.017,.042),Color("83924a") if j%3 else Color("c6af6e"),5,cos(3.841*j)*.57)
-	limb=wood.finish(p.root,FORK)
-	var stump:=FORM.new()
-	stump.rod(Vector3(-.712,-1.689,.364),Vector3(.071,-.161,-.15),.294,.192,brown)
-	stump.rod(Vector3(-.56,-.259,.371),Vector3(.71,-.241,-.49),.179,.119,brown)
-	stump.rod(Vector3(-1.12,-1.341,1.131),Vector3(-.312,-.453,-.211),.117,.094,brown)
-	stump.finish(p.root,RIVER)
 	shade=MeshInstance3D.new()
 	p.root.add_child(shade)
 	shade.mesh=PlaneMesh.new()
@@ -55,12 +43,14 @@ func remain(w,bird:Node3D) -> void:
 		bird.rotation=Vector3(.0,-.69,.0)
 	shade.hide()
 	limb.rotation.z=.0
+	perches.branch(.0,.0)
 
 func leave(w) -> void:
 	shade.hide()
 	bow.hide()
 	w.props.armoury.carried[0].show()
 	limb.rotation.z=.0
+	perches.branch(.0,.0)
 
 func approach(w,bird:Node3D) -> float:
 	bird.show()
@@ -94,7 +84,9 @@ func approach(w,bird:Node3D) -> float:
 		for id in ["rama","sita","lakshmana"]:
 			var feet:Vector3=w.view.actors[id].position-shade.position
 			if absf(feet.z)<.367 and absf(feet.x)<2.763:shadowed[id]=true
-	return 1.-smoothstep(1.797,2.994,t)
+	var spread:=1.-smoothstep(1.797,2.994,t)
+	perches.branch(flex,1.1*spread)
+	return spread
 
 func hold(w,tilt:=.0) -> void:
 	var rama=w.view.actors.rama

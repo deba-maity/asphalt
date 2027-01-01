@@ -24,7 +24,7 @@ var move_time:=.0
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
 	if mode=="lanka":
-		HALL.hall(stage)
+		HALL.hall(stage,w.district.scenery)
 		gather("warden",Vector3(-.476,.0,-2.841))
 		gather("sumantra",Vector3(1.147,.0,-1.369))
 		standing.sumantra.studio_fit.assign(standing.sumantra,"suparshva")
@@ -48,8 +48,8 @@ func setup() -> void:
 		if mode in ["uncle","armour","breath","prayer","cost"]:
 			SET.tree(w,stage,base+Vector3(-4.816,.0,-7.548))
 			var fire:=base+Vector3(1.384,.0,-6.361)
-			SET.altar(stage,fire)
-			embers=SET.coals(stage,fire)
+			SET.altar(w,stage,fire)
+			embers=SET.coals(w,stage,fire)
 		if mode=="uncle":
 			gather("guha",Vector3(-.191,.0,-3.586))
 			standing.pilot.position=base+Vector3(1.063,.0,-.791)

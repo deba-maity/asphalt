@@ -29,7 +29,7 @@ func setup() -> void:
 	match mode:
 		"giant_grief":
 			lead.hide()
-			COURT.hall(stage)
+			COURT.hall(stage,w.district.scenery)
 			sovereign(COURT.SEAT)
 			prince=actor("atikaya","prince",Vector3(4.219,.0,-12.311),-2.317)
 			robe(false)

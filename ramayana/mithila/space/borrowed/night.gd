@@ -1,13 +1,12 @@
 extends "res://mithila/space/borrowed/rains.gd"
 
 const YARD=preload("res://mithila/space/borrowed/embassy_set.gd")
+const FRONT=preload("res://mithila/space/borrowed/frontline.gd")
 const GUEST=preload("res://mithila/space/borrowed/court_costume.gd")
 const BIRD=preload("res://mithila/space/borrowed/vulture.gd")
-const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
 var coils:=[]
 var guests:=[]
 var eagle:=BIRD.new()
-var dress:=SIGN.new()
 var bound:=false
 var injured:=[]
 var plane:Node3D
@@ -65,8 +64,9 @@ static func sway(knot:Node3D,age:float) -> void:
 
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
-	YARD.rampart(stage)
+	YARD.first_line(stage)
 	YARD.camp(stage)
+	FRONT.line(stage,mode!="plan")
 	match mode:
 		"plan":
 			gather("rama",Vector3(-.981,0.,.184))
@@ -74,7 +74,7 @@ func setup() -> void:
 			gather("pilot",Vector3(1.451,.0,.427))
 			gather("angada",Vector3(.837,0.,-1.642))
 			gather("hanuman",Vector3(-.34,.0,1.611))
-			for i in 4:YARD.standard(stage,base+Vector3((i-1.5)*1.564,.0,-2.921),YARD.SIDE[i])
+			for i in 4:FRONT.WAR.standard(stage,base+Vector3((i-1.5)*1.564,.0,-2.921),YARD.SIDE[i])
 		"dusk":
 			gather("rama",Vector3(-1.117,.0,-.211))
 			gather("lakshmana",Vector3(.72,.0,-.828))
@@ -83,7 +83,7 @@ func setup() -> void:
 			gather("angada",Vector3(.0,.0,-1.274))
 			gather("lakshmana",Vector3(-1.42,.0,.093))
 			gather("pilot",Vector3(1.279,.0,.157))
-			dress.wheel(stage,base+Vector3(.962,.29,-1.792))
+			FRONT.WAR.tyre(stage,base+Vector3(.962,.0,-1.792),0)
 		"coil","hill","above","heal":
 			bound=true
 			gather("rama",Vector3(-.736,.0,.0))

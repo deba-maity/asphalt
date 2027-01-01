@@ -3,16 +3,18 @@ extends "res://mithila/space/borrowed/embassy_stage.gd"
 # Angada starts on the southern parapet reached in the preceding leap.
 # The west hoists are broad and move fast. The east baskets are narrower
 # and move slowly. The central tower lets him change at the halfway point.
-const TOWERS:=[Vector3(.0,9.,-34.36),Vector3(.0,11.1,-47.),Vector3(.0,8.27,-59.64)]
-const YARD_END:=Vector3(.0,8.27,-63.16)
+const HOISTS=preload("res://mithila/space/borrowed/hoists.gd")
+const TOWERS:=HOISTS.TOWERS
+const YARD_END:=HOISTS.YARD_END
 const REACH:=4.62
 const LIFT:=1.08
-const WIDTH:=[1.42,.98]
+const WIDTH:=HOISTS.WIDTH
 const PERIOD:=[1.31,.796]
 const ROUTES:=["west","east"]
-var baskets:=[]
-var roots:=[]
-var doors:=[]
+var tackle:=HOISTS.new()
+var baskets:=tackle.baskets
+var roots:=tackle.roots
+var doors:=tackle.doors
 var current_side:=0
 var spotted:=[]
 var taken:=[]
@@ -30,60 +32,12 @@ func leader() -> String:return "angada"
 func setup() -> void:
 	spotted=w.chosen.get("viii_gates",[])
 	lead.position=TOWERS[0]
-	var town:=G.new()
-	for i in 3:
-		var at:Vector3=TOWERS[i]
+	tackle.build(stage)
+	for i in 2:
 		var width:=8.8 if i==0 else 6.36
-		var z:=4.76 if i<2 else 11.4
-		if i==2:at.z-=3.32
-		SET.box(town,at-Vector3.UP*at.y*.5,Vector3(width,at.y,z),SET.ROCK)
-		for fade in [.01,.63,2.77,5.61]:
-			SET.box(town,at-Vector3.UP*(.109+fade),Vector3(width+.23,.198,z+.17),SET.BRASS if fade<1. else SET.PLUM)
 		for side:float in [-1.,1.]:
-			var edge:=at+Vector3.RIGHT*side*(width*.5-.39)
-			for j in 4:
-				var sill:=edge+Vector3(.0,-4.42,(j-1.5)*1.04)
-				SET.box(town,sill+Vector3.RIGHT*side*.39,Vector3(.061,1.63,.548),SET.SHADE.darkened(.43))
-			if i!=2:flag(edge+Vector3.BACK*1.67,"west" if side<.0 else "east",.61)
-	for row in 2:
-		for side in 2:
-			var d:=side*2.-1.
-			var p:Vector3=TOWERS[row].lerp(TOWERS[row+1],.5)+Vector3.RIGHT*d*4.86
-			roots.append(p)
-			var support:=p+Vector3(d*5.22,5.42,.0)
-			SET.box(town,support-Vector3.UP*support.y*.5,Vector3(2.8,support.y,3.8),SET.SHADE)
-			SET.pavilion_roof(town,support,2.17,SET.PLUM)
-			for s:float in [-1.,1.]:
-				var end:=p+Vector3(-d*2.21,4.94,s*1.33)
-				town.rod(end,end+Vector3.RIGHT*7.46*d,.121,.155,SET.TIMBER,8)
-				town.rod(end-Vector3.BACK*.201,end+Vector3.BACK*.201,.281,.281,SET.BRASS,9)
-			var g:=G.new()
-			var half:float=WIDTH[side]+.174
-			for j in 9:
-				SET.box(g,Vector3(.0,-.091,(j-4)*.32),Vector3(half*2.,.181,.301),SET.TIMBER.lightened((j%3)*.055))
-			for s:float in [-1.,1.]:
-				SET.box(g,Vector3(half*s,-.07,.0),Vector3(.128,.268,2.9),SET.BRASS)
-				g.rod(Vector3(.0,1.64,1.33*s),Vector3(.0,4.94,1.33*s),.041,.041,SET.SPARK,6)
-				for e:float in [-1.,1.]:
-					var foot:=Vector3(e*half,.0,s*1.33)
-					g.rod(foot,Vector3(.0,1.64,s*1.33),.037,.037,SET.SPARK,6)
-			SET.box(g,Vector3(.0,.02,.0),Vector3(1.21,.032,1.941),SET.BANNERS[ROUTES[side]])
-			baskets.append(g.finish(stage,p))
-	for i in 10:
-		var p:=Vector3((1. if i%2 else -1.)*(15.+(i%3)*2.7),7.+cos(i*1.2)*3.,-31.-floori(i/2)*8.)
-		SET.box(town,p-Vector3.UP*p.y*.5,Vector3(5.73,p.y,6.),SET.ROCK)
-		SET.pavilion_roof(town,p,4.13,SET.SHADE)
-	SET.box(town,YARD_END+Vector3(.0,2.74,-2.368),Vector3(13.4,5.48,.32),SET.PLUM)
-	SET.pavilion_roof(town,YARD_END+Vector3(.0,5.55,-2.368),7.12,SET.PLUM)
-	for side:float in [-1.,1.]:
-		var pillar:=YARD_END+Vector3(side*2.17,.0,-1.01)
-		town.rod(pillar,pillar+Vector3.UP*5.51,.248,.231,SET.BRASS,9)
-		var g:=G.new()
-		SET.box(g,Vector3(side*.956,2.17,.0),Vector3(1.912,4.34,.16),SET.TIMBER)
-		for y in [.267,1.82,3.99]:
-			SET.box(g,Vector3(side*.956,y,.091),Vector3(1.912,.111,.052),SET.BRASS)
-		doors.append(g.finish(stage,YARD_END+Vector3(.0,.0,-1.)))
-	town.finish(stage)
+			var edge:Vector3=TOWERS[i]+Vector3.RIGHT*side*(width*.5-.39)
+			flag(edge+Vector3.BACK*1.67,"west" if side<.0 else "east",.61)
 	actor("herald","prince",YARD_END+Vector3(1.48,.0,.216),-.82)
 	enter("pick")
 
@@ -141,7 +95,7 @@ func evaluate() -> void:
 	if not ok:lead_to.x=d*limit
 
 func step(dt:float,axis:Vector2) -> void:
-	for i in baskets.size():baskets[i].position=basket_at(i,.0)
+	for i in baskets.size():tackle.move_carrier(i,basket_at(i,.0))
 	face("herald",eye(role),dt,"talk" if state=="hearing" else "idle")
 	match state:
 		"pick":

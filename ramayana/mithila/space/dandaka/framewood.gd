@@ -47,6 +47,19 @@ func cut(g,centre:Vector3,normal:Vector3,radius:float) -> void:
 		p=u
 		r=ring
 
+# Shared horizontal rings follow the crooked shaft. Each joint closes on
+# the next ring and both cut faces use the same eighteen points.
+func shaft(g,base_point:Vector3,tip:Vector3,j:int) -> void:
+	var bottom:=.0949 if j==0 else .095-.004*j
+	var upper:=.071 if j==6 else .095-.004*(j+1)
+	var ink:=DRY.lightened(.013*j)
+	for k in 18:
+		var a:=TAU*k/18.
+		var b:=TAU*((k+1)%18)/18.
+		var p:=Vector3(sin(a),.0,-cos(a))
+		var q:=Vector3(sin(b),.0,-cos(b))
+		g.section(base_point+p*bottom,base_point+q*bottom,tip+q*upper,tip+p*upper,ink.darkened(.1),ink)
+
 func pole(parent:Node3D,index:int) -> Node3D:
 	var timber:=FORM.new()
 	var fork:bool=FORKS[index]
@@ -55,8 +68,7 @@ func pole(parent:Node3D,index:int) -> Node3D:
 	cut(timber,root,Vector3.DOWN,.0949)
 	for j in 7:
 		var top:=Vector3(sin(j*2.841+index)*.022,(j+1)*length/7.,sin(j*1.922+index)*.017)
-		var radius:=.095-.004*j
-		timber.rod(root,top,radius,radius-.001,DRY.lightened(.013*j),13)
+		shaft(timber,root,top,j)
 		var twig:=Vector3(-1. if j%2 else 1.,.37,sin(j*3.881))*.136
 		var tip:=top.lerp(root,.39)
 		if (j+index)%3==1:
@@ -126,6 +138,7 @@ func setup(a) -> void:
 	paint(a.w)
 	base=a.base
 	pile=w.props.bundle(w.district.root,base)
+	preload("res://mithila/space/dandaka/timbercamp.gd").guides(w.district.scenery,pile)
 	for j in HEIGHTS.size():
 		var root:=pole(pile,j)
 		root.position=Vector3((j-2)*1.067,.031,-1.521)

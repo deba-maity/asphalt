@@ -5,6 +5,11 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 uniform sampler2D bark : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D cloth : source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D sun_map : filter_linear_mipmap,repeat_disable;
+uniform sampler2D stone : source_color,filter_linear_mipmap,repeat_enable;
+uniform bool lit_floor=false;
+uniform bool writing_stand=false;
+uniform vec4 layout_masks=vec4(.0);
 uniform vec3 carpet=vec3(.36,.081,.116);
 uniform vec3 curtain=vec3(.57,.14,.11);
 uniform vec3 evening=vec3(.84,.56,.436);
@@ -26,6 +31,7 @@ float flutter(float t){return .993+.048*sin(8.51*t)+.043*cos(2.795*t+.671);}
 
 void vertex(){
 	type=floor(COLOR.a*8.+.5);
+	if(writing_stand)type=(COLOR.g>.475 && COLOR.r>.623)?2.:1.;
 	vec3 world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	place=world-origin;
 	projected=project_shadow(world);
@@ -48,7 +54,6 @@ void vertex(){
 	vec3 shadow=vec3(.42,.38,.43);
 	float key=smoothstep(-.83,.88,dot(light,n));
 	float metal=float(type==2.);
-	float cloth_mask=float(type==3.);
 	float rim=pow(clamp(1.-abs(dot(n,eye)),.0,1.),2.);
 	float sheen=pow(max(.0,dot(n,normalize(eye+light))),mix(8.,32.,metal));
 	vec3 body=COLOR.rgb;
@@ -56,7 +61,6 @@ void vertex(){
 	vec3 ambient=mix(shadow,vec3(1.15,1.037,.91),key);
 	vec3 bounce=vec3(.88,.491,.213);
 	float edge=smoothstep(.0,.28,place.y);
-	float drop=mix(.847,.474,smoothstep(.71,3.32,place.y));
 	float fade=smoothstep(.0,5.71,abs(place.z));
 	vec3 reflection=reflect(-eye,n);
 	float windows=smoothstep(.21,.55,cos(reflection.x*14.)*sin(reflection.y*9.));
@@ -186,27 +190,82 @@ vec3 brocade(vec3 c,vec3 n,vec3 eye){
 	return mix(velvet,gold*lustre,stitch)*depth;
 }
 
+// The map's first two channels cover a 13 m square. Its third is a
+// separate set of 5 m patches for the movable pieces. Stay inside each
+// patch at all mip levels, even for a grazing view along the floor.
+float furnishing(vec2 p,vec2 offset) {
+	vec2 uv=p*.2+.5;
+	float border=max(abs(uv.x-.5),abs(uv.y-.5));
+	vec2 patch_uv=clamp(uv,vec2(.017),vec2(.983))*.5+offset;
+	return texture(sun_map,patch_uv).b*(1.-smoothstep(.447,.481,border));
+}
+
+vec3 pave(vec2 p,float fibre) {
+	vec2 tile=p/.875;
+	vec2 cell=floor(tile);
+	vec2 edge=fract(tile);
+	float speckle=texture(stone,p*.59).g;
+	float mottling=texture(stone,p*vec2(.23,.31)+speckle*.11).r;
+	float block=fract(dot(cell,vec2(.75487766,.56984029)));
+	// Dark honed stone interrupted by thin quartz veins and a dressed
+	// edge. The bevel is narrower on the sunward side.
+	vec2 px=clamp(fwidth(tile),vec2(.002),vec2(.08));
+	vec2 distance_to_edge=min(edge,1.-edge);
+	vec2 seams=1.-smoothstep(vec2(.003),vec2(.011)+px,distance_to_edge);
+	vec2 bevel=1.-smoothstep(vec2(.0),vec2(.011)+px,abs(edge-vec2(.022,.978)));
+	vec2 frame=1.-smoothstep(vec2(.003),vec2(.006)+px,abs(distance_to_edge-.076));
+	float stone_value=.61+.29*mottling+.136*speckle+.112*block+.085*fibre;
+	float vein=1.-smoothstep(.003,.022,abs(.49-mottling-.072*fibre));
+	float trim=max(frame.x,frame.y)*smoothstep(.05,.078,min(distance_to_edge.x,distance_to_edge.y));
+	vec3 slab=mix(vec3(.746,.518,.342),vec3(.62,.396,.251),block);
+	slab*=stone_value+.027*vein-.36*max(seams.x,seams.y)+.139*max(bevel.x,bevel.y);
+	return mix(slab,vec3(.389,.19,.104),trim*.71);
+}
+
+vec3 floor_light(vec2 p,vec3 body,vec3 eye,bool rug) {
+	vec2 pool=to_lamp(place+origin,place.x<0.?-1.:1.).xz;
+	float sunbeam=.0;
+	float occlusion=1.;
+	float shade=.0;
+	if(lit_floor) {
+		vec2 baked=texture(sun_map,p/13.+.5).rg;
+		sunbeam=baked.r;
+		occlusion=1.-.843*baked.g;
+		if(layout_masks.x>.5)shade+=furnishing(p+vec2(.0,2.31),vec2(.0));
+		if(layout_masks.y>.5)shade+=furnishing(p+vec2(.0,2.51),vec2(.5,.0));
+		if(layout_masks.z>.5)shade+=furnishing(p+vec2(1.272,.433),vec2(.0,.5));
+		if(layout_masks.w>.5)shade+=furnishing(vec2(1.473-abs(p.x),p.y+1.421),vec2(.5));
+	} else {
+		// Asset-authoring previews without the light field.
+		float columns=length(vec2(abs(p.x)-3.56,abs(p.y)-2.84));
+		occlusion=.64+.36*smoothstep(.21,1.01,columns);
+	}
+	float lamp_contact=1.-smoothstep(.127,.549,length(pool));
+	occlusion*=max(.17,1.-1.09*shade-.57*lamp_contact);
+	vec3 sun=mix(vec3(.864,.674,.418),vec3(.127,.173,.319),dusk);
+	vec3 ambient=mix(vec3(.882,.786,.786),vec3(.399,.388,.496),dusk);
+	vec3 lamp=wick*vec3(.686,.382,.145)*flutter(TIME)/(1.27+dot(pool,pool));
+	vec3 light=ambient+lamp+sunbeam*sun*(1.-min(1.,2.1*shade));
+	vec3 reflection=vec3(0.);
+	if(!rug) {
+		vec2 reflected=pool+eye.xz*(1.291/max(.1,eye.y));
+		float shine=exp(-.94*dot(reflected,reflected));
+		float grazing=pow(1.-clamp(eye.y,.0,1.),4.);
+		reflection=lamp*.79*shine+sun*(.093+.21*sunbeam)*grazing;
+	}
+	return (body*light+reflection)*occlusion*crossing_light();
+}
+
 void fragment(){
+	bool is_floor=place.y<.001&&type==1.&&!furniture;
 	vec3 c=tint;
 	vec3 glint=gleam;
-	if(place.y<.001&&type==1.&&!furniture){
+	if(is_floor) {
 		vec2 p=place.xz;
-		vec2 e=abs(fract(p/.875)-.5);
-		float seam=smoothstep(.471,.499,max(e.x,e.y));
 		float grain=texture(cloth,p*vec2(.719,.591)).r;
-		float stripe=.53+.47*sin(.79*sin(p.y*1.8)+p.x*5.06+p.y*3.59);
-		float inset=1.-smoothstep(.018,.052,abs(length(e)-.38));
-		c=vec3(.761,.519,.307)*(.956+.12*grain-.42*seam+.18*inset);
-		if(max(abs(p.x)-2.66,abs(p.y)-4.42)<.0)c=woven(p,grain);
-		float seat=1.-smoothstep(.17,1.548,length((p-vec2(.0,-2.319))*vec2(.951,1.19)));
-		float columns=1.-smoothstep(.07,1.01,length(vec2(abs(p.x)-3.56,abs(p.y)-2.84)));
-		float pots=1.-smoothstep(.054,.593,length(abs(p)-vec2(2.17,2.26)));
-		float occlusion=1.-.46*seat-.35*columns-.41*pots;
-		float sunbeam=smoothstep(.41,.76,stripe)*(1.-.136*length(p));
-		vec3 light=mix(vec3(.78,.706,.69)+sunbeam*vec3(.25,.198,.124),vec3(.39,.358,.415),dusk);
-		vec2 pool=to_lamp(place+origin,place.x<.0?-1.:1.).xz;
-		light+=wick*vec3(.381,.262,.106)*flutter(TIME)/(1.27+dot(pool,pool));
-		c*=occlusion*light*crossing_light();
+		bool rug=max(abs(p.x)-2.66,abs(p.y)-4.42)<.0;
+		vec3 body=rug?woven(p,grain):pave(p,grain);
+		c=floor_light(p,body,normalize(CAMERA_POSITION_WORLD-origin-place),rug);
 		glint=vec3(.0);
 	}else if(type==8.){
 		float upper=smoothstep(.33,2.97,place.y);
@@ -233,7 +292,7 @@ void fragment(){
 		glint+=vec3(1.,.65,.214)*wick*pow(max(.0,near),22.)*.71;
 		c*=.92+.25*reflected.y;
 	}
-	if(type!=8.&&type!=6.){
+	if(!is_floor&&type!=8.&&type!=6.){
 		// Shafts cast by the west lattice onto the weave and carved stone.
 		vec2 at=place.zy+vec2(-.636,.283)*(place.x+6.153);
 		float band=abs(fract((at.x+.492)/3.109+.5)-.5);

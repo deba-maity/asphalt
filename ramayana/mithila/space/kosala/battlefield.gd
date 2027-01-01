@@ -56,7 +56,7 @@ func stage(journey,lead:String,war:bool) -> void:
 	shadow.set_shader_parameter("strength",.65)
 	# Successive bends are set apart by a grove, a kiln, and low houses.
 	# Stay clear of the sightline above the road.
-	var pottery:=ROADSIDE.G.new()
+	var kit=w.district.scenery
 	for side in [-1.,1.]:
 		for i in (15 if war else 19):
 			var z:float=6.-i*10.7+side*2.7+.915*sin(i*3.11)
@@ -69,19 +69,14 @@ func stage(journey,lead:String,war:bool) -> void:
 				shade(place,Vector2(8.,7.))
 			else:
 				var kind:=posmod(i*3+int(side+1.),5)
-				if kind<3:
-					var house:="PlasterHouse" if kind==2 or (kind==1 and side>0.) else "PottersHouse"
-					var angle:float=-side*PI*.5+.139*sin(i*8.4+side)
-					w.district.scenery.prop(field,house,place,angle,size*1.085)
-				else:
-					var home:MeshInstance3D=p.part("clay_home" if i%2==0 else "lime_home",field,place,-side*PI*.5,false)
-					home.scale=Vector3.ONE*size
+				var house:="PlasterHouse" if kind==2 or (kind==1 and side>0.) else "PottersHouse"
+				if kind>=3:house="ClayRound" if i%2==0 else "LimeRound"
+				var angle:float=-side*PI*.5+.139*sin(i*8.4+side)
+				kit.prop(field,house,place,angle,size*(1.085 if kind<3 else 1.))
 				shade(place,Vector2(11.,10.))
 			if i%4==0 and not war:
-				p.part("kiln",field,place+Vector3(.0,.0,4.),-side*.931,false)
 				shade(place+Vector3(.0,.0,4.),Vector2(3.,3.))
-				ROADSIDE.workshop(pottery,place,side,i+int(side+1.)+i/4)
-	if not war:pottery.finish(field)
+				ROADSIDE.workshop(kit,field,place,side,i+int(side+1.)+i/4)
 	ROADSIDE.hills(field,w.district.stone)
 	verges(war)
 	coach=p.COACH.new()

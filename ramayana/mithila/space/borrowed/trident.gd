@@ -7,6 +7,7 @@ const CLOTHES=preload("res://mithila/space/borrowed/court_costume.gd")
 const BIRD=preload("res://mithila/space/borrowed/vulture.gd")
 const COIL=preload("res://mithila/space/borrowed/night.gd")
 const YARD=preload("res://mithila/space/borrowed/embassy_set.gd")
+const WAR=preload("res://mithila/space/borrowed/warcourt.gd")
 const ORDER:={"wings":[0,2,1,0,1,2],"iron":[1,0,2,1],"reins":[0,2,2,0,1,0],"wheel":[2,1,0,2,0,1],"storm":[0,1,2,1,2,0,2,0],"mace":[1,0,2,1,0,1]}
 const MEANING:={
 	"wings":"Sweep each coil clear as it enters the gold band.",
@@ -91,6 +92,7 @@ func setup() -> void:
 	order=ORDER[mode].duplicate()
 	if w.chosen.get("x_racing")=="east":order.reverse()
 	YARD.rampart(stage)
+	WAR.lines(stage,WAR.Layout.TEAMS)
 	ours.hitch(w,base+Vector3(.0,.215,.541),.0,true)
 	theirs.hitch(w,base+Vector3(-.312,.198,-17.314),PI,false)
 	if mode in ["storm","mace","wheel"]:theirs.damage("flag")

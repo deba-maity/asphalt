@@ -2,10 +2,33 @@
 from math import sin, cos, tau
 from random import Random
 from mesh import Part, add, sub, mul, unit, tint
-from coast import spur, SHALE, GRANITE, FERN, cluster
-from woodland import MOSS, FROND
 
 BARK = ('715340', 3)
+
+
+def mango(m, size, ripe, twist):
+    """A shouldered fruit, blushed on the sunny cheek. The stone lies
+    off-centre and the skin curls back into the stem."""
+    with m.place(scale=size,yaw=twist):
+        last = []
+        for j,(y,x,r,colour) in enumerate([
+                (-.19,.041,.009,'e4882b'),(-.171,.019,.043,'ffac28'),
+                (-.124,.003,.07,'f9b738'),(-.068,-.006,.077,'fa972a'),
+                (-.024,-.006,.068,'ed7f24'),(.005,.0,.038,'c98f2b'),
+                (-.007,.0,.008,'916c29')]):
+            section = []
+            for i in range(7):
+                a = tau*i/7
+                p = x+r*sin(a),y+.221*r*sin(a),.847*r*cos(a)
+                n = unit((sin(a),[-1.4,-.67,-.28,.1,.46,.93,1.4][j],cos(a)))
+                shade = .841+.171*cos(a)+.157*sin(2.1*twist)
+                section.append((p,n,shade))
+            if last:
+                for i in range(7):
+                    points,normals,shade = zip(last[i-1],last[i],section[i],section[i-1])
+                    paint = (colour,0) if ripe else ('deb94b' if j<4 else 'a6b553',0)
+                    m.face(paint,points,normals=normals,shade=shade)
+            last = section
 
 
 def orchard():
@@ -13,19 +36,41 @@ def orchard():
     rng = Random(7176)
     trunk = [(0,-.127,0),(.037,.154,-.078),(.142,1.07,.09),(.021,1.89,.154),
              (-.216,2.61,.171),(-.148,3.763,.268)]
-    radii = [.387,.246,.17,.139,.089,.02]
-    for i,(p,q) in enumerate(zip(trunk,trunk[1:])):
-        m.branch(BARK,p,add(q,mul(sub(q,p),.063)),radii[i],radii[i+1],8)
+    radii = [.359,.274,.183,.143,.113,.02]
+    # Continuous fluted bark avoids seams where the old cylinders met.
+    last = []
+    for k in range(16):
+        j = min(k//3,4)
+        t = k/3-j
+        pivot = add(trunk[j],mul(sub(trunk[j+1],trunk[j]),t))
+        radius = radii[j]+t*(radii[j+1]-radii[j])
+        section = []
+        for i in range(12):
+            a = tau*i/12+.233*sin(k*.638)
+            r = radius*(1.+.119*cos(a*5.016)+.067*sin(k*1.431+a*1.737))
+            p = add(pivot,(r*sin(a),0,r*cos(a)))
+            n = unit((sin(a),.092+.113*sin(.79*k+a),cos(a)))
+            section.append((p,n,.86+.099*sin(4.*a+k*.317)))
+        if last:
+            for i in range(12):
+                points,normals,shade = zip(last[i-1],last[i],section[i],section[i-1])
+                uv = [(u/9,-q[1]*.973) for q,u in zip(points,[i-1,i,i,i-1])]
+                m.face(BARK,points,uv=uv,normals=normals,shade=shade)
+        last = section
     for i in range(7):
-        a = tau*i/7
-        m.branch(BARK,(0,.436,0),(.664*sin(a),-.063,.731*cos(a)),.131,.053,6)
+        a = tau*i/7+.124*cos(3.614*i)
+        start = add((.091,.561,-.014),(.113*sin(a),.173*cos(i*1.21),.126*cos(a)))
+        base = (.311*sin(a),.141,.32*cos(a))
+        m.branch(BARK,start,base,.109,.089,6)
+        m.branch(BARK,base,(.438*sin(a+.193),-.04,.449*cos(a+.193)),.096,.043,6)
     for j in range(11):
         angle = 2.4*j
         v = (sin(angle),0,cos(angle))
         side = (cos(angle),0,-sin(angle))
         reach = 1.42-.073*j
         end = add(mul(v,reach),(0,2.19+j*.147,0))
-        origin = trunk[2+j//4]
+        root = 2+j//4
+        origin = add(trunk[root],mul(sub(trunk[root+1],trunk[root]),.074*(j%4)))
         bend = add(add(origin,mul(sub(end,origin),.62)),mul(side,rng.uniform(-.217,.213)))
         m.branch(BARK,origin,add(bend,(0,.049,0)),.102,.059,6)
         m.branch(tint(BARK,1.22),bend,end,.063,.027,6)
@@ -34,10 +79,10 @@ def orchard():
             m.branch(BARK,bend,base,.046,.021,4)
             for k in range(7):
                 a = angle+tau*k/7
-                r = rng.uniform(.649,1.065)
-                t = rng.uniform(-.516,.851)
+                r = rng.uniform(.719,1.215)
+                t = rng.uniform(-.218 if j<3 else -.617,.941)
                 tip = add(base,(r*sin(a),t,r*cos(a)))
-                half = mul((cos(a),0,-sin(a)),rng.uniform(.41,.659))
+                half = mul((cos(a),.52*sin(3.61*j+1.716*k),-sin(a)),rng.uniform(.41,.659))
                 root = mul(half,.556)
                 normal = unit((sin(a),.574+.689*t,cos(a)))
                 dye = (.58+.139*cos(a),.49+.022*j+.176*t,.737,(32.+(j+k)%3)/255.)
@@ -48,46 +93,14 @@ def orchard():
                 continue
             for i in range(3):
                 p = add(base,mul(side,.121*(i-1)))
-                tip = add(p,(.074*cos(j+i),rng.uniform(-.544,-.306),.086*sin(i*1.814)))
+                tip = add(p,(.074*cos(j+i),rng.uniform(-.543,-.241),.086*sin(i*1.814)))
                 fruit.branch(BARK,base,tip,.014,.007,4)
                 with fruit.place(tip):
-                    colour = ('ff9027',0) if (j+i)%3 else ('ffcb3a',0)
-                    fruit.profile(colour,0,0,[(-.174,.021),(-.079,.082),(-.033,.063),(.014,.023)],7,caps=True)
+                    mango(fruit,.866+.207*cos(i*1.812+j*2.18),(j+i)%3!=0,j*1.33+i*2.64)
     return {"FruitTree":m,"FruitCrown":leaves,"Mangoes":fruit}
 
 
-def causeway():
-    """Stone ramps climb to the two shores, leaving the centre in the surf."""
-    m = Part()
-    rng = Random(125)
-    for i in range(33):
-        f = i/32
-        x = 30*f-15
-        t = min(1., max(0., (abs(x)-6.5)/7.1))
-        rise = 2.998*t*t*(3.-2*t)
-        p = (x,rise,-10+3.618*cos(tau*x/68))
-        yaw = .317*sin(tau*x/68)
-        with m.place(p,yaw):
-            m.box(('645348',11),(0,-.28-rise*.5,0),(1.096,1.425+rise,2.573),bevel=.113)
-            for side in (-1,1):
-                tinting = tint(('c8a16e',0),.928+.094*cos(i*2.338+side))
-                m.box(tinting,(0,.299,.534*side),(1.013,.468,1.076),bevel=.07)
-                m.box(('947451',11),(0,.351,1.196*side),(1.014,.581,.267),bevel=.054)
-                if i%4==0:
-                    m.box(('896748',11),(0,-rise*.5,1.362*side),(.567,1.673+rise,.582),bevel=.1)
-                    m.branch(BARK,(0,.772,side*1.36),(0,1.397,side*1.36),.095,.068)
-                    m.profile(('d3a053',4),0,side*1.36,[(1.212,.11),(1.397,.132),(1.521,.017)],7)
-                elif i%4==2 and side<0:
-                    m.branch(BARK,(0,.4,-1.23),(0,2.016,-1.23),.061,.036)
-                    for back in [False,True]:
-                        m.face(('ef8e33',6),[(0,2.,-1.23),(0,1.45,-1.23),(.52,1.412,-1.34),
-                                             (.52,1.843,-1.34)],reverse=back)
-                        m.face(('fac35e',6),[(.52,1.843,-1.34),(.52,1.412,-1.34),
-                                             (.983,1.728,-1.216)],reverse=back)
-                if i%2:
-                    spur(m,rng,(0,-1.21-rise,1.538*side),(.673,.641),
-                         1.681+rise,GRANITE,count=6)
-    return m
+
 
 
 def jatayu_memorial():
@@ -114,138 +127,72 @@ def jatayu_memorial():
     return m
 
 
-def headwaters():
-    """Two saddles, forested spurs and scree around the mouth of the river."""
+def jatayu_relief():
+    """A limestone breast, turned head and overlapping flight feathers.
+    Mount directly on JatayuStone, with the very same transform."""
     m = Part()
-    rng = Random(94621)
+    ivory = ('f8e6bb', 0)
+    umber = ('865937', 0)
+    gold = ('e6ad54', 4)
+    ash = ('8b725d', 0)
+    iris = ('45261c', 0)
+    m.profile(ash, 0, 0, [(1.478, .414), (1.539, .551), (1.604, .596)], 16)
+    m.profile(gold, 0, 0, [(1.589, .637), (1.616, .669), (1.668, .619)], 16)
+    for k in range(16):
+        with m.place(yaw=k*tau/16):
+            m.branch(umber, (0, .794, .669), (0, 1.514, .477), .043, .037, 5)
+            if k % 2 == 0:
+                m.branch(gold, (0, .816, .648), (0, 1.249, .561), .027, .043, 5)
+    m.profile(ivory, 0, .116, [(1.562, .177), (1.684, .281), (1.786, .299),
+              (1.923, .242), (1.969, .197)], 13, caps=True)
+    for j in range(5):
+        m.branch(tint(ivory, .741+.051*j), ((j-2)*.087, 1.776, -.071),
+                 ((j-2)*.196, 1.857-.057*abs(j-2), -.856), .107, .046, 6)
+    with m.place((0, 1.837, .163), .91):
+        m.profile(ivory, 0, 0, [(-.137, .192), (.119, .206), (.261, .133),
+                  (.423, .136), (.541, .096)], 11, caps=True)
+        m.profile(ash, 0, .084, [(.271, .146), (.429, .221),
+                  (.571, .191), (.62, .133), (.653, .061)], 13, caps=True)
+        m.branch(gold, (0, .476, .206), (0, .407, .437), .116, .091, 9, caps=True)
+        m.branch(umber, (0, .384, .163), (0, .362, .361), .089, .047, 8, caps=True)
+        m.branch(gold, (0, .439, .421), (0, .282, .519), .093, .021, 9)
+        for side in (-1, 1):
+            m.branch(ivory, (.104*side, .521, .254), (.227*side, .537, -.039), .054, .026, 6)
+            m.branch(gold, (.152*side, .469, .19), (.211*side, .469, .196), .061, .051, 9, caps=True)
+            m.branch(iris, (.187*side, .469, .198), (.219*side, .469, .202), .033, sides=9, caps=True)
+            for i in range(5):
+                m.branch(tint(ivory, .76+.059*(4-i)), (.107*side, .361, .194-i*.051),
+                         ((.231+.031*i)*side, .099-.027*i, .106-i*.064), .068, .019, 5)
+    for s in (-1, 1):
+        for i in range(10):
+            t = i/9
+            start = (s*(.176+.814*t), 1.713+.287*t, .271-.299*t)
+            root = (s*(.351+.991*t), 1.849+.41*t, .237-.317*t)
+            tip = (s*(.693+1.293*t), 2.053+.638*t*t, -.591-.429*t)
+            v = sub(tip, root)
+            last = None
+            for j in range(6):
+                f = j/5
+                ridge = add(root, mul(v, f))
+                width = .127*(1.-.61*f)+.037*sin(f*3.14)
+                vein = (ridge[0], ridge[1]+.041, ridge[2]+.037)
+                edge = (s*width, -.021, -.016)
+                row = sub(ridge, edge), vein, add(ridge, edge)
+                if last:
+                    for k in range(2):
+                        m.face(tint(ivory, .836+.127*k), (last[k], row[k], row[k+1], last[k+1]),
+                               shade=(.797, .96, 1., .917), reverse=s > 0)
+                last = row
+            m.branch(gold if i % 3 == 0 else ivory, start, root, .093, .076, 7)
+    return m
 
-    def mass(t):
-        return max(0., 1.-t*t)**2
 
-    def altitude(x, z):
-        # Incise narrow gullies through bedding planes. A second ridge
-        # behind the saddle keeps the skyline independent of the shoreline.
-        p = x+.87*sin(.54*z+.38*x)+.43*cos(.93*z-.21*x)
-        edge = 1.1*sin(.77*x)+.86*cos(.413*x-.37)+.34*sin(2.345*x+.112*z)
-        v = z+edge
-        u = v+.211*x
-        ridge = (14.*mass((p+7.)/13.1)+9.1*mass((p-9.6)/11.6))*mass((u+4.)/10.3)
-        ridge += 8.4*mass((p+16.)/8.5)*mass((v+2.)/11.)
-        ridge += 4.71*mass((z-.65)/10.4)
-        folds = .58*abs(sin(p*.71+v*.182))+.42*abs(sin(p*1.432-.189*v))
-        ridge *= .844+.243*folds
-        ridge += 2.62*mass((p-3.7)/6.9)*mass((v-5.8)/4.9)
-        # Unbroken shelves alternate with tilted bands of exposed stone.
-        ledge = ridge-.426*sin(1.016*ridge+.182*x+.327*v)
-        ledge += .293*sin(x*1.391+v*1.743)+.114*cos(3.317*x-1.13*v)
-        return ledge*max(.0, min(1., (22.6-abs(x))*.211))-.986
 
-    grid = []
-    for j in range(42):
-        row = []
-        for i in range(73):
-            x = (i-36)*.641+rng.uniform(-.17,.17)
-            z = 13.4-j*.759+rng.uniform(-.24,.24)
-            y = altitude(x,z)
-            if j in (0,41):
-                y = -2.25
-            p = x,y,z
-            n = unit((altitude(x-.37,z)-altitude(x+.37,z),.74,
-                      altitude(x,z-.37)-altitude(x,z+.37)))
-            row.append((p,n))
-        grid.append(row)
-    for j in range(len(grid)-1):
-        for i in range(len(grid[j])-1):
-            a,b = grid[j][i:i+2]
-            d,c = grid[j+1][i:i+2]
-            for tri in ((a,b,c),(a,c,d)) if a[0][1]+c[0][1]<b[0][1]+d[0][1] else ((a,b,d),(b,c,d)):
-                points,normals = zip(*tri)
-                h = sum(p[1] for p in points)/3
-                if max(p[1] for p in points)<-1.7:
-                    continue
-                slope = sum(n[1] for n in normals)/3
-                if slope<.593:
-                    colour = ('675d57',11) if h>8.3 else ('54544e',11)
-                else:
-                    colour = ('475839',11) if h<7.46 else ('5a7548',11)
-                shade = [.727+.256*n[1]+.053*sin(.91*p[0]+2.417*p[1]) for p,n in tri]
-                m.face(colour,points,normals=normals,shade=shade)
-    # Give rooted canopy clusters a separate surface for the same branch
-    # atlas as the orchards. Keep the steep escarpments exposed.
-    leaves = Part()
-    for j,row in enumerate(grid[6:26],6):
-        for i,(p,n) in enumerate(row[1:-1],1):
-            x,h,z = p
-            if h<.48 or n[1]<.543 or rng.random()>.58 or (i+j)%2:
-                continue
-            size = rng.uniform(.683,1.353)
-            base = add(p,(.067*size,.913*size,-.151*size))
-            m.branch(BARK,add(p,(0,-.647,0)),base,.126*size,.04*size,4)
-            for k in range(5):
-                a = k*tau/5+2.14*i
-                norm = unit((sin(a),.861,cos(a)))
-                tip = add(base,(.867*size*sin(a),size*(.661+.313*sin(j*1.24+k)),
-                                .867*size*cos(a)))
-                width = mul((cos(a),0,-sin(a)),size*.941)
-                s = mul(width,.451)
-                dye = (.65,.714,.611,(32+(i+k+j)%3)/255.)
-                leaves.face(dye,[sub(base,s),add(base,s),add(tip,width),sub(tip,width)],
-                            uv=[(.017,.979),(.981,.979),(.981,.021),(.017,.021)],
-                            normals=[norm]*4,shade=(.4,.4,1.,1.))
-    return m,leaves
 
 
 def island():
-    # The level inner terrace carries the same huts, nest and trees on all
-    # approaches. Sandy spits extend much farther than the shaded inlets.
-    m = Part()
-    rng = Random(74435)
-    steps = 60
-    rings = [[] for _ in range(7)]
-    for i in range(steps):
-        a = tau*i/steps
-        sand = max(0.,sin(3*a-.723)+.38*cos(5*a+1.56))
-        point = max(0.,cos(2*a+.376))**6
-        r = 7.12+.211*sin(a*3)+.117*cos(a*6)+.09*sin(a*13)
-        out = .388+.773*sand+1.864*point+rng.uniform(-.14,.17)
-        for j,(radius,height) in enumerate([
-                (3.691,1.057), (5.974,1.057), (r,1.057),
-                (r+.311*out,.93-.12*sand), (r+.66*out,.644-.181*sand),
-                (r+out+.33,.093), (r+out*1.264+1.137,-1.487)]):
-            h = height if j<3 else height+.061*sin(2.18*i)
-            rings[j].append((radius*sin(a),h,radius*cos(a)))
-    for i in range(steps):
-        k = (i+1)%steps
-        m.face(('768547',11),[(0,1.057,0),rings[0][i],rings[0][k]],shade=(1.,.88,.88))
-        for j in range(1,len(rings)):
-            a,b = rings[j-1],rings[j]
-            colour = (FERN,('476036',11),('958241',11),('ba975c',11),
-                      ('dbc081',11),('856445',11))[j-1]
-            shade = (.81, .855, .854, .797) if j>2 else (.82,.87,.91,.91)
-            m.face(colour,[a[i],b[i],b[k],a[k]],shade=shade)
-    for i in range(33):
-        a = tau*i/33
-        if sin(a*3-.723)>.635:
-            continue
-        p = rings[4][round(steps*i/33)]
-        radius = rng.uniform(.411,1.138)
-        for j in range(2):
-            x,z = p[0]+.63*j*cos(a), p[2]-.63*j*sin(a)
-            at = (x+j*.47*sin(a),-.71,z+j*.47*cos(a))
-            r = (.78-.34*j)*radius
-            spur(m,rng,at,(r,1.092*r),rng.uniform(1.13,1.724)-j*.316,
-                 GRANITE if j else SHALE,count=5,top=FERN if not j else GRANITE)
-    for i in range(30):
-        a = 2.4*i
-        tip = (6.11*sin(a),1.051,6.11*cos(a))
-        for k in (-1,1):
-            cluster(m,tip,a+k*.561,.621+.381*sin(i*1.53+k),MOSS if k<0 else FROND)
-    summit = Part()
-    spur(summit,rng,(0,-.771,0),(3.13,3.16),4.771,SHALE,count=13,top=FERN,flat=True)
-    for j in range(14):
-        a = tau*j/14
-        p = (2.79*sin(a),-.68,2.641*cos(a))
-        spur(summit,rng,p,(.99,1.126),3.014+.986*sin(2.731*j),GRANITE,count=7,top=FERN)
+    from ghats import headwaters, watershed
     ridge, canopy = headwaters()
-    return {"GroveIsland":m,"CoastalKnoll":summit,"WesternGhats":ridge,"HillForest":canopy,
-            "OceanRoad":causeway(), "JatayuStone":jatayu_memorial()}
+    divide, high = watershed()
+    return {"WesternGhats": ridge, "HillForest": canopy, "JatayuStone": jatayu_memorial(),
+            "DistantDivide": divide, "FarPlateau": high}

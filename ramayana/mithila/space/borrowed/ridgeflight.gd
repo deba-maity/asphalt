@@ -5,6 +5,7 @@ extends RefCounted
 # than touching a point in the air. A missed saddle circles only that saddle.
 const RANGE=preload("res://mithila/space/borrowed/summit_range.gd")
 const G=preload("res://mithila/space/dandaka/carving.gd")
+const TRIKUTA=preload("res://mithila/space/borrowed/trikuta.gd")
 const LEG:=28.
 const FLIGHTS:=["water","upland","balance","gale","descent","storm","voices","cloud","landing"]
 const BURDEN:=["balance","gale","descent","voices","cloud","landing"]
@@ -67,6 +68,8 @@ var message:=.0
 var peaks:Array[Node3D]=[]
 var banks:Array[Node3D]=[]
 var grounds:Array[Node3D]=[]
+var malaya
+var pass_land
 var beacons:Array[Node3D]=[]
 var shore:Node3D
 var land:=Vector3.ZERO
@@ -97,9 +100,16 @@ func begin(journey,which:String,second:bool) -> void:
 	position=track[0]+Vector2(.918,.437)
 	target=track[0]
 	build_path()
+	if key=="water":
+		malaya=preload("res://mithila/space/scenery/malaya.gd").new()
+		malaya.overflight(w.district.scenery,stage,grounds)
+	else:
+		pass_land=preload("res://mithila/space/scenery/airpass.gd").new()
+		pass_land.build(w.district.scenery,stage,grounds,key,sea,below)
 	if key in ["descent","landing"]:
 		stage.sky.ridges(w.district.scenery)
 		stage.sky.peak.rotation.y=PI
+		TRIKUTA.landing(stage.sky,w.district.scenery)
 	if key in ["voices","cloud","landing"]:create_beacons()
 	enter("begin")
 	frame(.0)
@@ -108,48 +118,10 @@ func build_path() -> void:
 	for index_strip in 4:
 		var group:=Node3D.new()
 		stage.root.add_child(group)
-		var landform:=G.new()
-		for s:float in [-1.,1.]:
-			for j in 3:
-				var h:=7.32+(j%2)*5.317+2.179*cos(index_strip*2.163+j*1.147)
-				var at:=Vector3(s*(18.473+2.22*sin(index_strip*1.317+j*3.171)),-6.271,-14.+j*11.293)
-				if sea:
-					if j==2 and (index_strip%2==1)==(s>.0):stage.sky.island(landform,at,8.33,h*.719)
-					continue
-				var cap:=RANGE.SNOW if key in ["balance","storm","voices"] else RANGE.MOSS if below else RANGE.GOLD
-				var spine:=at+Vector3(s*13.3,-3.,3.31*cos(j*3.64+index_strip))
-				RANGE.mountain(landform,spine,15.83,22.7+9.22*cos(5.33*j+index_strip*1.9+s),(index_strip*7+j+13)%30,cap)
-				RANGE.mountain(landform,at,9.85,h+8.297+2.1*sin(s*1.79+2.41*j),(index_strip*3+j)%30,cap)
-				if j==0:
-					for k in 4:
-						var spot:=at+Vector3(-s*5.472,5.86,1.847*k)
-						RANGE.pine(landform,spot,2.937+.317*k,mist)
-		if not sea:
-			var a:=Vector3(-24.,-1.169,-17.583)
-			var b:=Vector3(24.,-1.169,-17.583)
-			var width:=Vector3.BACK*36.112
-			var pigment:=RANGE.MOSS if key=="upland" else RANGE.ROCK
-			landform.section(a,b,b+width,a+width,pigment.darkened(.43),pigment)
-			if below and key=="upland":
-				var bank:=Vector3(-2.638,-.68,-17.618)
-				var across:=Vector3(2.638,-.68,-17.618)
-				landform.section(bank,across,across+width,bank+width,Color("479791"),Color("a3bfbb"))
-		elif key=="water":
-			for j in 11:
-				var base:=Vector3(.0,-.312,-14.1+j*2.76)
-				landform.rod(base-Vector3.RIGHT*2.17,base+Vector3.RIGHT*2.17,1.263,1.199,RANGE.ROCK,6)
-				for s:float in [-1.,1.]:
-					var peg:=base+Vector3(s*1.81,1.06,.0)
-					landform.rod(peg,peg+Vector3.UP*.842,.063,.071,RANGE.GOLD,6)
-					if j%2==1:
-						var flag:=peg+Vector3.UP*.832
-						landform.section(flag,flag+Vector3.RIGHT*.47,flag+Vector3(.47,-.24,.0),flag-Vector3.UP*.31,Color("b95035"),RANGE.GOLD)
-		stage.finish(landform,group)
+		# Geometry is shared across the four independently moving route cells.
 		grounds.append(group)
 		var pass_wall:=G.new()
 		for side:float in [-1.,1.]:
-			var foot:=Vector3(side*9.33,-11.392,.0)
-			if not sea:RANGE.mountain(pass_wall,foot,5.91,13.42+sin(index_strip*1.9),index_strip,RANGE.SNOW)
 			for n in 5:
 				var direction:=Vector3(.13*side,.267*n-.72,-1.)
 				var p:=Vector3(side*(3.393+n*.318),n*.49-.77,1.14*n-2.7)
@@ -319,10 +291,15 @@ func call_id() -> int:
 	return (calls+(3 if key=="cloud" else 0))%CALLS.size()
 
 func terrain() -> void:
+	if malaya:malaya.wash(age,run)
+	if pass_land:pass_land.wash(age,run,index*LEG+offset)
 	for j in 4:
 		var spot:=track[mini(track.size()-1,index+j)]
 		var z:=offset-j*LEG
-		grounds[j].position=Vector3(spot.x*.682,.0,z-LEG*.38)
+		grounds[j].position=Vector3(spot.x*.682,.0,z-LEG*.319)
+		var ahead:=track[mini(track.size()-1,index+j+1)]
+		if malaya:malaya.align(j,index,.682*spot.x,.682*ahead.x,LEG)
+		if pass_land:pass_land.align(j,index,.682*spot.x,.682*ahead.x,LEG)
 		peaks[j].position=Vector3(spot.x,spot.y,z-LEG)
 		peaks[j].visible=j<3 and index+j<route.size() and state!="signal"
 		if mist:
@@ -338,8 +315,8 @@ func terrain() -> void:
 				node.position=hero.position+Vector3((-1. if i==0 else 1.)*3.082+(n-(count-1)*.5)*.689,.887,-3.571)
 	if stage.sky.peak:
 		var movement:=(index+offset/LEG)/route.size()
-		stage.sky.peak.position.z=-13.32+movement*31.
-		stage.sky.peak.position.y=-8.561*(1.-movement)
+		# The traveller descends. The port remains on the waterline.
+		TRIKUTA.arrival(stage.sky,movement)
 
 func frame(dt:float) -> void:
 	var raw:=track[index]
@@ -362,7 +339,7 @@ func frame(dt:float) -> void:
 		fov=42.
 	if state=="alight":
 		var u:=smoothstep(.0,1.83,t)
-		hero.position=contact.lerp(Vector3(.0,2.271,-9.297),u)
+		hero.position=contact.lerp(TRIKUTA.TOUCHDOWN,u)
 		hero.rotation.x=.413*(1.-u)
 		eye=hero.position+Vector3(5.137,2.141,4.177)
 		look=hero.position+Vector3.UP*2.039

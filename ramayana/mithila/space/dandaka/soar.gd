@@ -3,10 +3,11 @@ extends RefCounted
 # the physical perch, circles over two shallows, climbs to the trail
 # and returns to the same branch. Roll sets the turn rate.
 const BIRD=preload("res://mithila/space/dandaka/flightshadow.gdshader")
-const ROCKS:=Vector3(-34.2,-.12,-57.31)
-const REEDS:=Vector3(29.75,-.13,-46.21)
-const LINE:=Vector3(19.69,.0,29.58)
-const PATH:=Vector3(-26.69,.0,31.12)
+const SITES=preload("res://mithila/space/dandaka/riverwatch.gd")
+const ROCKS:=SITES.ROCKS
+const REEDS:=SITES.REEDS
+const LINE:=SITES.LINE
+const PATH:=SITES.PATH
 var names:=["White water","The reed island","Shingle path","Sita at the river"]
 var inland:="Shingle"
 var reverse:=false
@@ -23,7 +24,6 @@ var perch:=Transform3D.IDENTITY
 var route:Array[Vector3]=[]
 var shade:MeshInstance3D
 var stage:Node3D
-var spray:ShaderMaterial
 var draught:AudioStreamPlayer
 var state:="launch"
 var age:=.0
@@ -55,43 +55,8 @@ var beat:=0
 var commands:=0
 var rescued:=0
 
-static func island(w,parent:Node3D,center:Vector3,stone:bool,water:ShaderMaterial) -> void:
-	var root:Node3D=w.props.bundle(parent,center)
-	var count:=23 if stone else 12
-	for j in count:
-		var f:=float(j)/count
-		var a:=j*2.436
-		var verge:=.274+.827*f
-		var x:=cos(a)*4.813*verge
-		var z:=sin(a)*2.786*verge
-		var rock:MeshInstance3D=w.district.object("Rock",Vector3.ZERO)
-		rock.reparent(root,false)
-		rock.position=Vector3(x,-.312-.372*f if stone else -.549-.34*f,z)
-		rock.scale=Vector3(1.86+.91*cos(j*4.71),1.57+.644*sin(j*3.47) if stone else 1.117,1.49+.727*sin(j*.731))
-		rock.rotation=Vector3(.131*cos(a),.218+j*.536,.21*sin(a))
-		if not stone and j%2==0:
-			var lily:MeshInstance3D=w.district.object("Rushes",Vector3.ZERO)
-			lily.reparent(root,false)
-			lily.position=Vector3(x,.021,z)
-			lily.scale=Vector3.ONE*(1.381+.263*cos(j*4.93))
-			lily.rotation.y=j*1.317
-	for j in 5:
-		var foam:=MeshInstance3D.new()
-		root.add_child(foam)
-		foam.mesh=PlaneMesh.new()
-		foam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		foam.material_override=water
-		foam.position=Vector3((j-2)*1.936,.079,sin(j*3.43)*.78)
-		foam.scale=Vector3(4.13-j*.134,1.,4.024-.073*j)
-		foam.rotation.y=j*1.09
-
 func build(a) -> void:
 	stage=w.props.bundle(w.props.root,Vector3.ZERO)
-	spray=ShaderMaterial.new()
-	spray.shader=BIRD
-	spray.set_shader_parameter("ripple",true)
-	island(w,stage,ROCKS,true,spray)
-	island(w,stage,REEDS,false,spray)
 	shade=MeshInstance3D.new()
 	stage.add_child(shade)
 	shade.mesh=PlaneMesh.new()
@@ -350,6 +315,7 @@ func render(a,dt:float,immediate:=false) -> void:
 	form.neck.rotation.y=.134*roll
 	form.jaw.rotation.x=.026+.187*maxf(.0,1.-age)
 	form.legs.rotation.x=1.324*feathers
+	if spring:form.descent.perches.bank(form.legs.rotation.x)
 	for wing in form.wings:
 		var side:=signf(float(wing.position.x))
 		wing.set_blend_shape_value(0,feathers*(.976-.061*effort*maxf(.0,down)))
@@ -373,7 +339,6 @@ func wing_shadow() -> void:
 	shade.rotation.y=head
 	shade.material_override.set_shader_parameter("lift",clampf(location.y/17.,.0,1.))
 	shade.material_override.set_shader_parameter("beating",absf(sin(wing_t)))
-	spray.set_shader_parameter("age",age)
 
 func camera(a,dt:float,immediate:bool) -> void:
 	var launch:=smoothstep(.0,.897,t) if state=="launch" else 1.
@@ -442,6 +407,7 @@ func sample(data:Dictionary) -> void:
 func clear(_walk) -> void:
 	body.global_transform=perch
 	form.legs.rotation=Vector3.ZERO
+	form.descent.perches.bank(.0)
 	form.neck.rotation=Vector3.ZERO
 	form.head.rotation=Vector3.ZERO
 	for wing in form.wings:

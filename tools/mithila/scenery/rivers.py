@@ -6,7 +6,7 @@ below it, so no flat base is exposed when the current moves.
 """
 from math import sin, cos, tau, pi
 from random import Random
-from mesh import Part, add, mul, tint, sub
+from mesh import Part, add, cross, mul, tint, sub, unit
 
 OAK = ('a57146', 3)
 WOOD = ('77432b', 3)
@@ -31,20 +31,36 @@ def stone(m, rand, p, radii, count=8):
         d = rand.uniform(.84, 1.11)
         shell.append((d*sin(a), d*cos(a)))
     x, y, z = radii
-    rim = []
+    rings = []
     for height, size in ((-.83, .95), (.16, 1.), (.79, .653)):
         ring = []
         for u, v in shell:
             ring.append(add(p, (x*(size*u+dx*height), y*(height+rand.uniform(-.12, .13)),
                                 z*(size*v+dz*height))))
-        if rim:
+        rings.append(ring)
+    # Water rounds the shoulder but leaves a broad plane on the lee side.
+    # Keep the same coarse contour and share normals across the turned lip.
+    crown = add(p, (x*dx, y, z*dz))
+    rings.insert(2, [add(mul(add(a, b), .5), (x*u*.089, .061*y, z*v*.089))
+                     for a, b, (u, v) in zip(rings[1], rings[2], shell)])
+    rings.append([add(add(mul(a, .57), mul(crown, .43)), (0, .056*y, 0)) for a in rings[-1]])
+    light = (.36, .71, .881, .97, 1.)
+    normals = []
+    for layer, ring in enumerate(rings):
+        above = rings[layer+1] if layer+1 < len(rings) else [crown]*count
+        below = rings[max(0, layer-1)]
+        normals.append([unit(cross(sub(ring[(j+1)%count], ring[j-1]), sub(above[j], below[j])))
+                        for j in range(count)])
+        if layer:
+            lo, hi = light[layer-1:layer+1]
             for j in range(count):
                 k = (j+1) % count
-                m.face(colour, [rim[j], rim[k], ring[k], ring[j]],
-                       shade=(.62, .62, .95, .96) if height < .3 else (.87, .88, 1., 1.))
-        rim = ring
+                m.face(colour, [rings[layer-1][j], rings[layer-1][k], ring[k], ring[j]],
+                       normals=[normals[-2][j], normals[-2][k], normals[-1][k], normals[-1][j]],
+                       shade=(lo, lo, hi, hi))
     for j in range(count):
-        m.face(colour, [add(p, (x*dx, y, z*dz)), rim[j], rim[(j+1) % count]])
+        k = (j+1) % count
+        m.face(colour, [crown, ring[j], ring[k]], normals=[(0, 1, 0), normals[-1][j], normals[-1][k]])
 
 
 def tuft(m, rand, p, size, blades):
@@ -56,13 +72,58 @@ def tuft(m, rand, p, size, blades):
         ray = (sin(a), 0, cos(a))
         cross = mul((cos(a), 0, -sin(a)), size*.049)
         root = add(p, mul(ray, reach*.18))
-        bend = add(add(p, mul(ray, reach*.451)), (0, h*.69, 0))
-        tip = add(add(p, mul(ray, reach)), (0, h, 0))
+        fall = max(0., reach-h*.53)
+        bend = add(add(p, mul(ray, reach*.351)), (0, h*.798, 0))
+        tip = add(add(p, mul(ray, reach)), (0, h-.71*fall, 0))
         for reverse in (True, False):
             m.face(col, [sub(root, cross), add(root, cross), add(bend, cross), sub(bend, cross)],
                    [(0, 0), (1, 0), (1, .51), (0, .51)], shade=(.32, .32, .78, .81), reverse=reverse)
             m.face(col, [sub(bend, cross), add(bend, cross), tip],
                    [(0, .51), (1, .51), (.5, 1)], shade=(.78, .81, 1.19), reverse=reverse)
+
+
+def shoal():
+    """In-channel outcrop contained inside the charted unit-radius hazard."""
+    m = Part()
+    rng = Random(83117)
+    stone(m, rng, (-.14, -.06, .03), (.493, .521, .417), 10)
+    stone(m, rng, (.38, -.073, -.156), (.346, .314, .287))
+    stone(m, rng, (.21, -.038, .261), (.256, .237, .326))
+    for j in range(5):
+        a = 2.593*j
+        stone(m, rng, (.61*sin(a), -.03, .583*cos(a)), (.173, .156, .201), 6)
+    return m
+
+
+def rush(m, p, size, angle, simple):
+    """Broad leaf fans and two tapering seed heads in the wet margin."""
+    with m.place(p, yaw=angle, scale=size):
+        for j in range(5 if simple else 9):
+            a = 2.397*j
+            ray = sin(a), 0, cos(a)
+            reach = .427+.141*sin(1.72*j)
+            edge = mul((cos(a), 0, -sin(a)), .061)
+            root = mul(ray, .036)
+            mid = add(mul(ray, reach*.31), (0, .617+.171*cos(a), 0))
+            tip = add(mul(ray, reach), (0, .686+.284*cos(1.7*j), 0))
+            knee = add(mul(add(root, mid), .49), mul(ray, -.054))
+            high = add(mul(add(mid, tip), .5), (0, .103, 0))
+            for back in (False, True):
+                ink = (SEDGE[j%5], 8)
+                lo, hi = mul(edge, .63), mul(edge, .58)
+                m.face(ink, [root, add(knee, lo), sub(knee, lo)], shade=(.35, .71, .67), reverse=back)
+                m.face(ink, [sub(knee, lo), add(knee, lo), add(mid, edge), sub(mid, edge)],
+                       shade=(.67, .71, .938, .81), reverse=back)
+                m.face(ink, [sub(mid, edge), add(mid, edge), add(high, hi), sub(high, hi)],
+                       shade=(.81, .938, 1.12, .837), reverse=back)
+                m.face(ink, [sub(high, hi), add(high, hi), tip], shade=(.837, 1.12, .92), reverse=back)
+        for j in range(2):
+            joint = (.184-.289*j, .936+.126*j, .192-.04*j)
+            tip = add(joint, (.041-.089*j, .239-.054*j, .03))
+            m.branch(('739152', 8), (0, 0, 0), joint, .021, .014, 4)
+            m.branch(('ab6433', 8), joint, tip, .042, .033, 4, caps=True)
+            if not simple:
+                m.branch(('dfb377', 8), tip, add(tip, (.014-.03*j, .113, .01)), .014, .006, 4)
 
 
 def silt(large, far=False):
@@ -82,6 +143,11 @@ def silt(large, far=False):
         stone(m, rand, p, (r, r*.689, r*.96))
         if j % 3 == 0:
             tuft(m, rand, (x, -.095, .362), r*1.02, 13)
+    if large:
+        rush(m, (-1.47, -.168, -.382), .847, .34, far)
+        rush(m, (-1.07, -.124, -.517), .612, 2.87, far)
+    else:
+        rush(m, (.72, -.107, -.226), .538, .776, far)
     if far:
         return m
     for j in range(20):
@@ -142,6 +208,15 @@ def driftwood(far=False):
         x = rand.uniform(-1.51, 1.92)
         stone(m, rand, (x, -.15, .172), (.42, .351, .439))
         tuft(m, rand, (x, -.14, .37), .694, 11)
+    # A pale split end and a tangle of roots on the upstream side.
+    m.branch(('cf9e6a', 3), (2.294, .097, .467), (2.324, .096, .475), .223, .211, 9, caps=True)
+    for j in range(7):
+        a = tau*j/7
+        p = (2.11, .114+.184*sin(a), .476+.184*cos(a))
+        bend = add(p, (.28+.119*cos(3*a), .15*sin(a), .184*cos(a)))
+        end = add(bend, (.413+.075*cos(2*a), -.526, .252*cos(a)))
+        m.branch(WOOD, p, bend, .087, .056, 5)
+        m.branch(OAK, bend, end, .056, .012, 5)
     return m
 
 
@@ -306,4 +381,5 @@ def parts():
     return dict(RiverSilt=silt(False), RiverShale=silt(True), Kans=grass(),
                 RiverSiltFar=silt(False, True), RiverShaleFar=silt(True, True),
                 KansFar=grass(True), DriftwoodFar=driftwood(True),
-                Driftwood=driftwood(), Jetty=landing(), Fishery=fishery(), WaterSteps=steps())
+                Driftwood=driftwood(), RippleCrag=shoal(),
+                Jetty=landing(), Fishery=fishery(), WaterSteps=steps())

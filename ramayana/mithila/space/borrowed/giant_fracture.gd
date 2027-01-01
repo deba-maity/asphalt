@@ -63,15 +63,7 @@ func setup() -> void:
 			tell("charge","line")
 
 func cut(at:Vector3,active:bool) -> void:
-	var g:=G.new()
-	var p:=at
-	for j in 8:
-		var q:=p+Vector3(.61,.0,.304*sin(j*2.113))
-		var side:=Vector3.BACK*(.27+.094*cos(j))
-		g.section(p-side+Vector3.UP*.033,p+side+Vector3.UP*.033,q+side+Vector3.UP*.033,q-side+Vector3.UP*.033,Color("221b25"),Color("3a2420"))
-		g.oval(q+side+Vector3.UP*.043,Vector3(.396,.217+.043*j,.237),SET.ROCK,6,-.122)
-		p=q
-	g.finish(stage)
+	stage.get_meta("location_scenery").prop(stage,"FaultGap",at,.172*sin(at.x*1.28))
 	var rock:=block(at+Vector3(.0,.101,.0),1.117 if active else .632)
 	if active:cuts.append(rock)
 	field_scar+=1

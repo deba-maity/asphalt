@@ -36,10 +36,11 @@ void vertex() {
     shadow_uv = vec2(projected.x,-projected.y) / shadow_width + vec2(0.5);
 }
 void fragment() {
-    vec2 shadow = texture(ground_light, courtyard_map).rg;
+    vec3 shadow = texture(ground_light, courtyard_map).rgb;
     vec3 daylight = mix(vec3(1.0), vec3(0.52, 0.62, 0.74), shadow.r);
     vec3 reflected_light = mix(vec3(1.0), vec3(0.76, 0.77, 0.79), shadow.g);
-    ALBEDO = texture(cloth_and_stone, UV).rgb * tint.rgb * COLOR.rgb * daylight * reflected_light;
+    vec3 pigment = texture(cloth_and_stone, UV).rgb * tint.rgb * COLOR.rgb * reflected_light;
+    ALBEDO = pigment * daylight;
     if(meadow) {
         float grass=texture(cloth_and_stone,UV*2.705).g;
         float tone=smoothstep(.25,.565,.487*grass+.583*texture(cloth_and_stone,UV).g);
@@ -55,7 +56,16 @@ void fragment() {
         vec2 foot=abs(court_point.xz-vec2(0.,-1.25))-vec2(4.58,0.);
         float audience=1.-smoothstep(.05,.97,abs(foot.x));
         audience*=1.-smoothstep(2.6,3.83,foot.y);
-        ALBEDO*=mix(vec3(1.),vec3(.48,.505,.662)+vec3(1.46,.69,.21)*flutter(TIME)*light,sunset);
+        // The canopy blocks daylight but the fire is inside it. Only the
+        // blue visibility field attenuates the flicker behind its pillars.
+        vec3 firelight = vec3(1.46,.69,.21)*flutter(TIME)*light;
+        if (wedding_fire) {
+            vec3 sky = mix(daylight,vec3(.857,.893,.969),.53);
+            vec3 warm = firelight*(1.-.873*shadow.b);
+            ALBEDO = mix(ALBEDO,pigment*(vec3(.48,.505,.662)*sky+warm),sunset);
+        } else {
+            ALBEDO*=mix(vec3(1.),vec3(.48,.505,.662)+firelight,sunset);
+        }
         ALBEDO*=1.-.20*audience;
         if(wedding_fire && d<1.18){
             // Warm bounce on the exposed stone falls away behind the steps.
@@ -63,7 +73,7 @@ void fragment() {
             float edge=length(max(to_base,vec2(0.)));
             float shelter=1.-smoothstep(.0,.27,edge);
             float seam=1.-smoothstep(.0,.052,edge);
-            ALBEDO*=vec3(1.)-vec3(.344,.367,.3)*shelter-vec3(.408,.353,.35)*seam;
+            ALBEDO*=vec3(1.)-vec3(.146,.175,.133)*shelter-vec3(.221,.228,.185)*seam;
         }
         if(d<12.0){
             float r=contact_shade(court_point.xz,rama_feet.xy,contact.x);

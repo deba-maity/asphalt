@@ -42,6 +42,12 @@ func grove() -> Dictionary:
 		layout.solids.append([p.x,p.y,1.26,1.26,.0])
 	for p:Vector2 in [Vector2(-POSTS,59.17),Vector2(POSTS,59.17),Vector2(-POSTS,63.57),Vector2(POSTS,63.57)]:
 		layout.solids.append([p.x,p.y,.23,.23,.0])
+	# Leave space for the two fixed shelters. The retreat is outside
+	# the playable apron, beyond both ends of the raised terrace.
+	layout.items=layout.items.filter(func(item):
+		if item[0] not in ["Rock","Grass","Bed"]:return true
+		var door:=Vector2(absf(item[1])-8.81,item[2]-49.73)
+		return door.length_squared()>10.24 and not (absf(door.x)<2.43 and door.y>0. and door.y<4.42))
 	build("siddhashrama",layout,0)
 	return layout
 

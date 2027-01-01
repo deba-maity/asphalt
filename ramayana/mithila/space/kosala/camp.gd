@@ -48,6 +48,7 @@ func build(journey) -> void:
 	camp=w.props.bundle(w.props.root,Vector3.ZERO)
 	camp.name="TamasaCamp"
 	var beds:Array=w.layout.beds
+	preload("res://mithila/space/kosala/tamasa.gd").unpack(w.district.scenery,camp,beds)
 	var shadows:=ShaderMaterial.new()
 	shadows.shader=preload("res://mithila/space/kosala/groundshade.gdshader")
 	shadows.set_shader_parameter("strength",.68)

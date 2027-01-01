@@ -79,33 +79,29 @@ static func palanquin(parent:Node3D,where:Vector3) -> Node3D:
 	return cage
 
 static func assembly(parent:Node3D,center:Vector3,wide:=false) -> void:
+	preload("res://mithila/space/borrowed/ward.gd").assembly(parent,center,wide)
 	var g:=FORM.new()
 	var lanes:=9 if wide else 5
+	var scenery=parent.get_meta("location_scenery")
+	var ink:=preload("res://mithila/space/borrowed/fortress.gd").finish(scenery,Color("9e3724"),false)
 	for s in [-1.,1.]:
+		var posts:=[]
+		var flowers:=[]
+		var lamps:=[]
 		for j in lanes:
 			var q:=center+Vector3(s*(5.713 if wide else 4.94),.0,(j-3.)*3.341)
-			var p:=q+Vector3.UP*3.947
-			g.rod(q,p,.107,.089,DRUM,8)
-			for i in 4:
-				var h:=.427+.926*i
-				g.rod(q+Vector3.UP*h,q+Vector3.UP*(h+.146),.13,.135,GOLD,8)
-			g.oval(p,Vector3(.126,.214,.129),GOLD,7)
-			if j>0:
-				var back:=p+Vector3.FORWARD*3.341
-				g.rod(p,back,.049,.053,SILK,7)
-				for i in 13:
-					var t:=i/13.
-					var knot:=back.lerp(p,t)-Vector3.UP*(.433*sin(PI*t))
-					g.oval(knot,Vector3(.131,.164,.151),PEARL if i%5==0 else GOLD if i%2 else SAFFRON,6)
+			posts.append(Transform3D(Basis.IDENTITY,q))
+			if j+1<lanes:flowers.append(Transform3D(Basis.IDENTITY,q))
 			if j%2==1:
 				var altar:=q+Vector3(-s*.641,.0,.0)
-				g.rod(altar,altar+Vector3.UP*.678,.234,.081,DRUM)
-				g.rod(altar+Vector3.UP*.639,altar+Vector3.UP*.812,.113,.328,GOLD,9)
-				g.oval(altar+Vector3.UP*.826,Vector3(.297,.071,.3),SAFFRON,8)
+				lamps.append(Transform3D(Basis.IDENTITY,altar))
 			for i in 4:
 				var leaf:=q+Vector3(-s*.927,.028,(i-2)*.682)
 				g.oval(leaf,Vector3(.291,.01,.129),GREEN,6)
 				g.oval(leaf+Vector3(.0,.041,.0),Vector3(.097,.044,.095),GOLD,6)
+		scenery.group(parent,"AislePost",posts).material_override=ink
+		scenery.group(parent,"FlowerCord",flowers).material_override=ink
+		scenery.group(parent,"CopperLamp",lamps).material_override=ink
 	g.finish(parent)
 
 func fire(parent:Node3D,position:Vector3) -> void:

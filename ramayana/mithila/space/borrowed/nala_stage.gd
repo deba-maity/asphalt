@@ -42,7 +42,7 @@ var elapsed_in_work:=.0
 
 func build(plan:Array,day:int,rough:=false) -> void:
 	work_day=day
-	deck.build(w,plan,day,rough)
+	deck.build(w,plan,day,rough,true)
 
 func site(x:int,row:int) -> Vector3:return deck.at(Vector2i(x,row))
 

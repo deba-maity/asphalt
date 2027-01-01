@@ -5,10 +5,7 @@ extends "res://mithila/space/borrowed/refuge.gd"
 const CAMP_RECT:=Rect2(-6.722,9.308,22.359,18.477)
 const SHORE:=Vector3(-16.,.0,37.)
 const OUTSIDE:=Rect2(-26.1,29.14,21.818,13.487)
-const SEA_GREEN:=Color("1f7772")
-const COPPER:=Color("b9693e")
-const WHEAT:=Color("d8b66d")
-const NEW_SHELTERS:=[Vector3(-6.,.0,-3.),Vector3(5.812,.0,-3.262)]
+const NEW_SHELTERS:=WATCH.NEW_SHELTERS
 var state:=""
 var who_moves
 var place_at:=Vector3.ZERO
@@ -22,7 +19,6 @@ var lifted:=false
 var gain:=.0
 var filled:=.0
 var water:Node3D
-var tide:Node3D
 var engaged:=false
 var offer:=Vector3.ZERO
 var turn_start:=.0
@@ -57,7 +53,7 @@ func setup() -> void:
 	figure_group()
 	beacon.position=base+Vector3(-1.165,.0,4.847)
 	for i in 2:
-		shelter.append(open_house(base+NEW_SHELTERS[i],i))
+		shelter.append(WATCH.shelter(w.district.scenery,stage,base+NEW_SHELTERS[i],i))
 		var p:=base+Vector3((i-.5)*4.126,.0,1.081)
 		var cup:=kit.bowl(stage,p) if i==0 else standard(2)
 		if i!=0:cup.position=p
@@ -80,31 +76,8 @@ func setup() -> void:
 		carried.call("prepare",who_moves,visitor,kit)
 		enter("present")
 
-func open_house(p:Vector3,side_id:int) -> Node3D:
-	var g:=G.new()
-	for i in 2:
-		for j in 2:
-			var at:=Vector3((i-.5)*3.85,.0,(j-.5)*3.812)
-			g.rod(at,at+Vector3.UP*2.177,.072,.047,COPPER,7)
-	for i in 19:
-		var a:=Vector3(-1.987+.214*i,2.148+.52*sin(i/19.*PI),-2.121)
-		var b:=Vector3(a.x+.219,2.148+.52*sin((i+1)/19.*PI),-2.121)
-		var offset:=Vector3.BACK*4.277
-		var color:=WHEAT if i%7==0 else SEA_GREEN if side_id==1 else COPPER
-		g.section(a,b,b+offset,a+offset,color,color.lightened(.191))
-		g.section(a+offset,b+offset,b+offset-Vector3.UP*.133,a+offset-Vector3.UP*.187,color,WHEAT)
-		var tag:=Vector3(a.x,.017,-1.51)
-		g.section(tag,tag+Vector3.RIGHT*.217,tag+Vector3(.217,.0,2.894),tag+Vector3.BACK*2.894,WHEAT.darkened(.094),WHEAT)
-	return g.finish(stage,p)
-
 func vessel() -> void:
-	var sea:=G.new()
-	for i in 37:
-		var p:=Vector3(-11.+i*.628,.0,.107*sin(i*2.146))
-		var q:=Vector3(-11.+(i+1)*.628,.0,.107*sin((i+1)*2.146))
-		sea.section(p,q,q+Vector3.BACK*6.,p+Vector3.BACK*6.,Color("68a7a4"),Color("305e67"))
-		sea.oval(p,Vector3(.414,.051,.168),Color("e3ede1"),5)
-	tide=sea.finish(stage,SHORE+Vector3(.0,.037,3.728))
+	WATCH.reception(w.district.scenery,stage)
 	carried=kit.bowl(stage,SHORE+Vector3(1.14,.08,-.873),false)
 	water=kit.bead(carried,Vector3.UP*.013,Vector3(.35,.021,.353),"b9c6b8")
 
@@ -257,7 +230,7 @@ func make_room(dt:float,axis:Vector2) -> void:
 
 func wave(dt:float,axis:Vector2) -> void:
 	var phase:=.5+.5*sin(elapsed*1.497)
-	tide.position.z=SHORE.z+3.759-1.241*phase
+	w.district.water.set_shader_parameter("salt_wave",phase)
 	if state=="bowl":
 		who_moves.acting(who_moves.rest_clip,dt,clock,w.clock,{},.0,"tender",SHORE,true)
 		w.view.sync_shadow("lakshmana")
@@ -272,6 +245,10 @@ func wave(dt:float,axis:Vector2) -> void:
 	else:walk_to(dt,axis,2.186 if lifted else 3.416)
 	water.visible=filled>.02
 	water.position.y=.074+.051*filled
+
+func end() -> void:
+	if mode=="salt":w.district.water.set_shader_parameter("salt_wave",-1.)
+	super.end()
 
 func welcome(dt:float,axis:Vector2) -> void:
 	if state=="present":

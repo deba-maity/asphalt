@@ -60,7 +60,7 @@ func begin(owner_director,id:String) -> void:
 	guide=OVERLAY.new()
 	add_child(guide)
 	guide.build(self)
-	director.resources.need(FILES.walk_assets("ford",false))
+	director.resources.need(FILES.woodland_assets(area))
 	director.audio.request_music("promise-breeze" if leg in [0,5] else "gold-between-trees")
 	checkpoint()
 

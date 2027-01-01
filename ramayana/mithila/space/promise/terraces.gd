@@ -8,10 +8,11 @@ const TEXTURES={
 	"timber":"mango-bark","saffron":"saffron-silk","teal":"jade-brocade",
 	"vermilion":"pomegranate","marble":"paving","river":"river-stone","jali":"lotus-screen"
 }
-const DETAILED=["Lamp","Nymphaea","Rock","Spur","Scarp","Crag","House","Manor","Mango","Fig","Silks","Pots","Sweets","Flowers"]
-const LANDMARKS=["House","Manor","Fig","Mango","Tower","Dome","Arch","Chhatri","Torana","WatchBalcony"]
+const DETAILED=["Lamp","Nymphaea","Rock","Spur","Scarp","Crag","House","Manor","Mango","Fig","Silks","Pots","Sweets","Flowers","Spice","Copper","Dyer","Loggia","Loom","Coping","LotusFinial","Hamsa"]
+const LANDMARKS=["House","Manor","Fig","Mango","Tower","Dome","Arch","Chhatri","Torana","SunGate","LotusGate","WatchBalcony","Loggia","Loom"]
 const BANKS=["RiverShale","RiverSilt","Driftwood","Kans"]
 const UNDERGROWTH=["Buttress","Bamboo","ForestLedge"]
+const FOREST_SOIL=["LoamFold","SalRoots","SchistTor"]
 const POLES=["Leaf","River","Lotus","Sun"]
 const SMALL=["Bed","Urn","Lamp","Rock","Rails","Step","Grass","Shoal","Pad","Rushes","Verge","Thicket"]
 var grove:=preload("res://mithila/space/promise/grove.gd").new()
@@ -20,6 +21,7 @@ var paint:=ShaderMaterial.new()
 var studied:ShaderMaterial
 var architecture:Resource
 var rows: Array=[]
+var pool_data:=PackedColorArray()
 var previous:=Vector3.INF
 var direction:=Vector3.ZERO
 var last_level:=-1
@@ -67,13 +69,13 @@ func mesh_for(root: Node3D,src: MeshInstance3D,count: int,kind:String,botanical:
 		for k in mesh.get_surface_count():mesh.surface_set_material(k,src.get_active_material(k))
 	var batch:=MultiMesh.new()
 	batch.transform_format=MultiMesh.TRANSFORM_3D
-	batch.use_colors=botanical
-	batch.use_custom_data=botanical
+	batch.use_custom_data=botanical or (kind=="Basin" and not pool_data.is_empty())
+	batch.use_colors=batch.use_custom_data
 	batch.mesh=mesh
 	batch.instance_count=count
 	# Explicit white preserves each surface’s vertex colours in WebGL
-	# when the instance also carries custom species data.
-	if botanical:
+	# when the instance carries a species or a pool reflection.
+	if batch.use_colors:
 		for k in count:batch.set_instance_color(k,Color.WHITE)
 	batch.visible_instance_count=0
 	var group:=MultiMeshInstance3D.new()
@@ -159,9 +161,10 @@ func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void
 	row.post=view.clear_party and kind in POLES
 	row.growth=grove.colours(kind,poses)
 	row.body=mesh_for(root,pieces.get(kind),poses.size(),kind,not row.growth.is_empty())
+	if kind=="Basin" and pool_data.size()==poses.size():row.growth=pool_data
 	row.near_indices.resize(poses.size())
 	row.near_indices.fill(-1)
-	row.has_far=kind in DETAILED or kind in BANKS or kind in UNDERGROWTH
+	row.has_far=kind in DETAILED or kind in BANKS or kind in UNDERGROWTH or kind in FOREST_SOIL
 	if row.has_far:
 		row.far=mesh_for(root,pieces.get(kind+"Far"),poses.size(),kind+"Far",not row.growth.is_empty())
 		row.far_indices.resize(poses.size())
@@ -178,6 +181,10 @@ func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void
 	if kind in UNDERGROWTH:
 		row.cut=47. if kind=="Bamboo" else 33.
 		row.detail_limit=.54
+	if kind in FOREST_SOIL:
+		# Ground stays in place when an intervening tree is cut away.
+		row.cut=49. if kind=="SchistTor" else 36.
+		row.detail_limit=.47 if kind=="SalRoots" else .635
 	if kind=="Nymphaea":
 		row.cut=21.
 		row.detail_limit=.294
@@ -187,7 +194,7 @@ func add(view,root: Node3D,pieces: Dictionary,kind: String,poses: Array) -> void
 	if kind=="Thicket":row.cut=35.
 	if kind=="Hedge":row.cut=73.
 	if kind in ["ArchVine","Climber"]:row.cut=32.
-	if kind in ["Step","Weir","Flag","Ring","Basin","Fountain","Flowers"]:row.cut=67.
+	if kind in ["Step","Weir","Flag","Ring","Basin","Coping","LotusFinial","Hamsa","Fountain","Flowers"]:row.cut=67.
 	rows.append(row)
 	view.environment_meshes+=1
 

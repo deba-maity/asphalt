@@ -15,6 +15,7 @@ var area: String
 var scenery := FILES.SCENERY.new()
 var scenery_id: String
 var heavens:Texture2D
+var cloud_depth:Texture2D
 var grade:=ShaderMaterial.new()
 var water:=ShaderMaterial.new()
 var ground:=ShaderMaterial.new()
@@ -86,7 +87,11 @@ func prepare(cache: Dictionary) -> void:
 	terraces.interiors(cache,FILES)
 	terraces.grove.begin(cache,area,layout,view.pigments.sunset)
 	heavens=cache[FILES.HEAVENS]
+	# Offline scenery studies supply only the pieces they use.
+	cloud_depth=cache.get(FILES.CLOUD_DEPTH)
 	water.set_shader_parameter("heavens",heavens)
+	water.set_shader_parameter("cloud_depth",cloud_depth)
+	if countryside:water.set_shader_parameter("cloud_dusk",minf(1.,view.pigments.sunset*1.59))
 	template=cache[FILES.KIT].instantiate()
 	root.add_child(template)
 	template.visible=false
@@ -120,6 +125,7 @@ func prepare(cache: Dictionary) -> void:
 			mat.set_shader_parameter("sunset",minf(1.,view.pigments.sunset*1.59))
 			mat.set_shader_parameter("painting",HILLS)
 			mat.set_shader_parameter("heavens",heavens)
+			mat.set_shader_parameter("cloud_depth",cloud_depth)
 			mat.set_shader_parameter("wilderness",area=="ford")
 			view.hill_region=view.FOOTHILLS.region_for(area,layout)
 			if not view.hill_region.is_empty():
@@ -166,17 +172,22 @@ func prepare(cache: Dictionary) -> void:
 	# Route order is south to north. Emit the actual floor from low Z to high Z
 	# so the strips on the far bank never cover an earlier stretch of water.
 	var bands: Array=layout.water.duplicate()
+	var coast:bool=layout.get("open_coast",false)
+	if coast:
+		# The map stops at the edge of the district. Only the water continues
+		# to the horizon. SaltApron provides a gently sloping near bank.
+		bands=[[bands[0][0],198.]]
 	bands.sort_custom(func(a,b):return float(a[0])<float(b[0]))
 	for band in bands:
-		floor_strip(z,band[0],ground,-.008)
+		if z<band[0]:floor_strip(z,band[0],ground,-.008)
 		var brook:=floor_strip(band[0]-.02,band[1]+.02,water,-.18)
 		if area=="ford" and band[0]<0 and band[1]>0: middle_channel=brook
 		z=band[1]
-	if not bands.is_empty():
-		river_banks(bands)
+	if not bands.is_empty() and not layout.get("sea_drop",false):
+		if not coast:river_banks(bands)
 		view.river_view=preload("res://mithila/space/promise/river_view.gd").new()
 		view.river_view.bind(water,bands)
-	floor_strip(z,94.,ground,-.008)
+	if z<94.:floor_strip(z,94.,ground,-.008)
 	if area=="ford":
 		wheel=object("Wheel",Vector3(-42.,1.55,9.))
 		wheel.visibility_range_end=92.
@@ -237,7 +248,7 @@ func prepare(cache: Dictionary) -> void:
 		if scenery_id not in ["darkcave","goldengrove"]:
 			sward.begin(root,terraces.grove,ground.get_shader_parameter("shade"),water_edges)
 		var woodline:=preload("res://mithila/space/promise/woodline.gd").new()
-		woodline.run(root,terraces.grove,layout,ground.get_shader_parameter("courtyard"))
+		woodline.run(root,terraces.grove,layout,ground.get_shader_parameter("courtyard"),scenery_id in scenery.KITS.riparian)
 	scenery.dress(self,cache,scenery_id)
 	for kind: String in batches: terraces.add(view,root,pieces,kind,batches[kind])
 	if area in ["vigil","court"]:
@@ -324,6 +335,18 @@ func floor_strip(a: float,b: float,mat: Material,h: float) -> MeshInstance3D:
 	if mat==water:
 		tile.subdivide_width=94
 		tile.subdivide_depth=12
+		if layout.get("open_coast",false):
+			# The inlet shader spends most rows near shore and fans the
+			# outer columns out past the lateral camera limit.
+			tile.subdivide_width=136
+			tile.subdivide_depth=64
+			strip.custom_aabb=AABB(Vector3(-192.,-1.,-80.),Vector3(384.,2.,160.))
+		elif layout.get("sea_drop",false):
+			# Southmarch ends on the ridge above the strait. Only this
+			# reach is fully below the plane of the valley floor.
+			tile.subdivide_width=136
+			tile.subdivide_depth=64
+			strip.custom_aabb=AABB(Vector3(-192.,-9.,-92.),Vector3(384.,11.,184.))
 	strip.mesh=tile
 	strip.material_override=mat
 	strip.position=Vector3(0.,h,(a+b)*.5)

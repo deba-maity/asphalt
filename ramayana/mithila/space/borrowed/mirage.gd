@@ -1,6 +1,6 @@
 extends "res://mithila/space/borrowed/rains.gd"
 
-const YARD=preload("res://mithila/space/borrowed/embassy_set.gd")
+const WEST=preload("res://mithila/space/borrowed/sally.gd")
 const COSTUME=preload("res://mithila/space/borrowed/court_costume.gd")
 const CAR=preload("res://mithila/space/borrowed/battle_car.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
@@ -30,8 +30,8 @@ var seen:=false
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
 	if mode in ["hostage","blade"]:
-		YARD.rampart(stage,Vector3(0,0,-35),"west")
-	else:YARD.camp(stage)
+		WEST.approach(stage,false,true)
+	else:WEST.council(stage,base,mode)
 	match mode:
 		"breath":
 			gather("sushena",Vector3(-1.064,0.,.508))
@@ -62,15 +62,12 @@ func setup() -> void:
 				gather("pilot",Vector3(1.471,0.,-.827))
 				mask.fit(standing.pilot,"vibhishana")
 			if mode=="order":gather("jambavan",Vector3(-1.312,.0,1.15))
-			if mode=="support":
-				cup=base+Vector3(2.748,.815,.411)
-				for i in 3:
-					var offset:=Vector3.FORWARD.rotated(Vector3.UP,i*TAU/3.)
-					sign_kit.bar(stage,cup+offset*.231-Vector3.UP*.815,cup+offset*.121,.028,"654028")
-				sign_kit.bead(stage,cup-Vector3.UP*.029,Vector3(.421,.067,.421),"9c6336")
+			if mode in ["news","support"]:
+				cup=base+WEST.POLE+Vector3.UP*.815
 				bowl=sign_kit.bowl(stage,cup)
 				bowl.get_child(0).position.y=.064
 				bowl.scale=Vector3.ONE*.672
+			if mode=="support":
 				WATER.mount(bowl,WATER)
 				bowl.set("stand",cup)
 				bowl.set("messenger",standing.hanuman)

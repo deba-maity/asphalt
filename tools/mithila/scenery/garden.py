@@ -5,7 +5,9 @@ from mesh import Part, add, mul, sub, tint
 from palace import arch, canopy, shaft, urn, flower, molding, FRIEZE, GOLD, BRONZE, SAND, ROSE, SHADE
 from rivers import tuft, stone
 from coast import cluster
-from woodland import FROND, MOSS
+from woodland import FROND, MOSS, fern, ginger
+from palace import bracket, CREAM, LATTICE, WOOD
+from regalia import drop
 
 RED = ('ad6047', 0)
 TEAL = ('357b79', 5)
@@ -15,18 +17,28 @@ PETAL = ('de7185', 0)
 PAD = ('4b8055', 0)
 
 
-def wall(small):
+def wall(small, quiet=False):
     m = Part()
     height = 3.26 if small else 4.81
     w = 2.47
+    bottom = height*.726
     m.box(RED, (0, height/2-.084, -.111), (w, height-.074, .286), upper=.71, lower=.61)
     for face in (-1, 1):
         with m.place((0, 0, -.114), 0 if face==1 else pi):
             m.box(SHADE, (0, height*.495, .152), (1.85, height*.719, .093))
-            m.box(LIGHT, (0, height*.493, .207), (1.334, height*.49, .08), repeat=1)
+            m.box(LATTICE if quiet else LIGHT, (0, height*.493, .207), (1.334, height*.49, .08), repeat=1)
+            if quiet:
+                for j in (-1,1):
+                    # Recessed shutters and a drip stone in the unlit bays.
+                    m.box(WOOD, (.511*j, height*.475, .258), (.318, height*.467, .071), repeat=1)
+                    for k in range(6):
+                        m.box(BRONZE, (.511*j, height*(.278+.071*k), .311), (.303, .036, .089))
+                m.box(CREAM, (0, bottom+.077, .362), (1.942, .114, .539))
+                m.box(TEAL, (0, bottom+.169, .349), (2.045, .086, .652))
+                for j in (-1,1):
+                    bracket(m, .796*j, bottom-.383, .282, .407, .417, SAND)
             for side in (-1, 1):
                 m.box(RED, (.839*side, height*.493, .232), (.237, height*.703, .24))
-            bottom = height*.726
             with m.place((0, 0, .286)):
                 arch(m, 1.69, bottom-.41, .39, .136, ROSE, 3)
             m.box(FRIEZE, (0, height*.245, .279), (1.822, .233, .287), repeat=3)
@@ -155,9 +167,108 @@ def sprig():
     return m
 
 
+def hanging_vine():
+    m = Part()
+    # Attach to the lip of a copper eave. Stagger the longest stems
+    # and the golden blossoms instead of repeating a painted outline.
+    for j in range(6):
+        x = (j-2.5)*.337+.062*sin(j*2.411)
+        length = 1.12+.548*sin(j*3.84)
+        def stem(t):
+            return x+.094*sin(6.24*t+j),.144-length*t,.06+.537*sin(1.81*t)+.061*cos(t*8.2+j)
+        for i in range(8):
+            m.branch(MOSS, stem(i/8), stem((i+1)/8), .023-.012*i/8, sides=4)
+            left = 1 if i%2 else -1
+            start = stem((i+.147)/8)
+            tip = add(start, (left*.189, -.236, .16))
+            a = add(start, (left*.206, -.011, .076))
+            b = add(start, (left*.017, -.196, .101))
+            for flip in (False, True):
+                m.face(FROND if (i+j)%3 else MOSS, [start, a, tip, b],
+                       shade=(.42, .91, .87, .68), reverse=flip)
+        if j%2:
+            p = stem(.82)
+            for k in range(7):
+                a = k*2.41
+                x0,y0,z0 = add(p,(cos(a)*.041,-k*.039,sin(a)*.041))
+                m.profile(PINK if k%3 else PETAL,x0,z0,[(y0-.131,.043),(y0-.089,.067),(y0,.011)],5)
+    return m
+
+
+def screen():
+    # A projecting covered balcony on the inside of the long walls.
+    m = Part()
+    for y, width, depth, mat in [(1.223,2.166,.693,BRONZE),(1.289,2.288,.826,FRIEZE),
+                                   (1.411,2.413,.852,CREAM),(1.917,2.319,.836,TEAL)]:
+        m.box(mat,(0,y,.637),(width,.113,depth),repeat=7,bevel=.034)
+    for j in range(-5,6):
+        m.profile(RED, j*.196, .98, [(1.441,.069),(1.53,.066),(1.668,.034),(1.811,.061),(1.921,.051)],6)
+    for side in (-1,1):
+        x = side*1.043
+        bracket(m,x,.307,.266,.926,.761,SAND)
+        m.profile(BRONZE,x,.924,[(1.289,.113),(1.961,.097),(2.059,.058),(3.348,.065),(3.481,.124)],7)
+        with m.place((0,0,.914), yaw=pi if side<0 else 0):
+            bracket(m,1.048,3.164,-.14,.408,.413,ROSE)
+        drop(m,side*.852,3.768,1.277,.281,.146)
+    m.box(FRIEZE,(0,3.602,.686),(2.336,.247,1.201),repeat=8)
+    m.box(GOLD,(0,3.744,.677),(2.402,.066,1.36))
+    m.box(TEAL,(0,3.823,.686),(2.439,.169,1.392),bevel=.083)
+    return m
+
+
+def parlour():
+    m = Part()
+    for side in (-1,1):
+        with m.place((0,0,.536*side), yaw=pi if side<0 else 0):
+            for j in (-1,1):
+                x = j*1.238
+                bracket(m,x,2.126,.035,.774,.786,ROSE)
+                m.box(GOLD,(x,2.932,.401),(.326,.061,.887))
+                flower(m,(x,2.728,.752),.178,7)
+                m.profile(BRONZE,x,-.532,[(.616,.281),(.766,.276),(.837,.211)],14)
+                m.profile(GOLD,x,-.532,[(2.133,.181),(2.179,.251),(2.241,.224)],14)
+                drop(m,x,2.886,.816,.41,.139)
+    # Leave the centre of the gate at y=3.311, Hanuman's first foothold.
+    return m
+
+
+def root_bed():
+    m = Part()
+    rng = Random(333)
+    for k in range(5):
+        a = 2.399*k
+        p = (sin(a)*.581,.018,cos(a)*.733)
+        if k%2:fern(m,p,.847+rng.random()*.27,a,True)
+        else:ginger(m,p,.741+rng.random()*.32,a,k==0)
+    for i in range(11):
+        a = i*2.267
+        h = .079+rng.random()*.134
+        x = .868*sin(a)
+        z = 1.051*cos(a)
+        m.profile(tint(("918069",7),.86+rng.random()*.4),x,z,
+                  [(-.071,h*1.42),(.018,h*1.531),(h*.69,h*.964),(h,.182*h)],7,flutes=.15)
+    return m
+
+
+def petals():
+    m = Part()
+    rng = Random(886)
+    for i in range(76):
+        a = tau*rng.random()
+        r = .373+rng.random()**.763*1.79
+        hue = rng.choice([PETAL,PINK,("f4a342",0),("e4572f",0),("eb994c",0)])
+        with m.place((cos(a)*r,.006,sin(a)*r),a+i*.121,rng.uniform(.463,1.14)):
+            m.face(hue, [(-.046,.016,.026),(.013,.002,.067),(.007,0,-.059),(-.036,.011,-.018)])
+            m.face(hue, [(.007,0,-.059),(.013,.002,.067),(.054,.018,.043),(.029,.014,-.021)])
+    return m
+
+
 def enclosure():
     return {"FloweringSprig": sprig(), "GardenGate": gate(), "GardenWall": wall(False),
-            "ForecourtWall": wall(True), "GardenPavilion": gallery()}
+            "ForecourtWall": wall(True), "GardenPavilion": gallery(),
+            "GardenLattice":wall(False, True), "ForecourtLattice":wall(True, True),
+            "GardenVine":hanging_vine(), "GardenWindow":screen(), "GateBrackets":parlour(),
+            "FernBed":root_bed(), "PetalDrift":petals()}
 
 
 def bough():

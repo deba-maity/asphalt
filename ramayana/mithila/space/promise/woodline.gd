@@ -6,6 +6,8 @@ const BOUNDS:=preload("res://mithila/space/promise/paths.gd").LIMITS
 const RIDGE:=preload("res://mithila/space/promise/woodline.gdshader")
 var rng:=RandomNumberGenerator.new()
 var channels:Array=[]
+var sea_drop:=false
+var river_bend:=false
 var edge_vertices:=0
 var strength:=1.
 var turn:=.0
@@ -14,8 +16,16 @@ var crowns:=PackedColorArray()
 var leaves:Array[Transform3D]=[]
 var shrubs:=PackedColorArray()
 
-func run(root:Node3D,grove,layout:Dictionary,soil:Texture2D)->void:
+func run(root:Node3D,grove,layout:Dictionary,soil:Texture2D,extended:=false)->void:
 	channels=layout.water
+	river_bend=extended
+	sea_drop=layout.get("sea_drop",false)
+	if layout.get("open_coast",false):channels=[[channels[0][0],198.]]
+	if layout.get("siege_inlet",false):
+		# The Setu crosses the southern waterway behind Suvela. Keep
+		# the inland tree line on the two headlands beside the strait.
+		channels=channels.duplicate()
+		channels.append([30.,198.])
 	var name_key:String=grove.locale
 	strength=1.29 if name_key in ["ridge","rain"] else (.71 if name_key in ["sarayu","ford"] else 1.)
 	rng.seed=772371+absi(name_key.hash())
@@ -27,7 +37,7 @@ func run(root:Node3D,grove,layout:Dictionary,soil:Texture2D)->void:
 	for side in [-1.,1.]:
 		bank(ridge,Vector2(side,.0),Vector2(.0,1.),82.,30.,74)
 		bank(ridge,Vector2(.0,side),Vector2(1.,.0),86.,23.,72)
-	if name_key=="rain":floodplain(ridge)
+	if name_key=="rain" and not sea_drop:floodplain(ridge)
 	var earth:=ShaderMaterial.new()
 	earth.shader=RIDGE
 	earth.set_shader_parameter("soil",soil)
@@ -101,6 +111,16 @@ func coast(z:float)->float:
 	return factor
 
 func channel_lip(p:Vector2)->float:
+	# RiverReachBanks carries the channel past this near ridge. Leave
+	# shore trees above the lip, never in the middle of the current.
+	if river_bend:
+		var gap:=1.
+		for band:Array in channels:
+			var delta:=maxf(float(band[0])-p.y,p.y-float(band[1]))
+			var slope:=7.53+.93*sin(.215*p.x+turn)+.49*cos(.473*p.x)
+			gap=minf(gap,smoothstep(.38,slope,delta))
+		return gap
+	if sea_drop:return coast(p.y)
 	# The river runs into the distance beyond the playable span. A bend
 	# under a stand of trees hides the two exposed ends of the water mesh.
 	var curve:=2.1*sin(.291*p.y+turn)+1.62*cos(.35*p.y)-.71*sin(.56*p.y)
@@ -113,7 +133,9 @@ func rise(p:Vector2)->float:
 	var t:=clampf(v+.044*winds,.0,1.)
 	var rim:=smoothstep(.016,1.,t)
 	var ledge:=.59*sin(p.x*.484+p.y*.345)+.37*cos(.438*p.y+turn)
-	return -.317+(2.72+1.37*winds+1.15*strength+ledge)*rim*strength*channel_lip(p)
+	var lip:=channel_lip(p)
+	var base:=-.317-8.*(1.-lip) if sea_drop else -.317
+	return base+(2.72+1.37*winds+1.15*strength+ledge)*rim*strength*lip
 
 func position(p:Vector2)->Vector3:
 	return Vector3(p.x,rise(p),p.y)

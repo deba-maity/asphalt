@@ -9,6 +9,7 @@ var hero
 var picking:=0
 var party:=[]
 var branch:=[]
+var twigs:Array[MeshInstance3D]=[]
 var stacks:=[]
 var witness:=[]
 var pair_age:=.0
@@ -40,19 +41,11 @@ func setup() -> void:
 		hero=standing.angada
 		for i in 2:
 			var side_x:=1. if i else -1.
-			var point:=START+ahead*(4.26+7.08*i)+side*side_x*2.212
 			var friend:=START+ahead*(6.327+5.617*i)-side*side_x*2.342
 			gather(PAIR[i],friend-base)
 			party.append(standing[PAIR[i]])
-			var top:=point+Vector3.UP*3.231
-			var g:=G.new()
-			var end:=top+side*side_x*2.046
-			g.rod(end,top,.157,.056,Color("643b1d"),7)
-			g.rod(end-Vector3.UP*3.28,end,.224,.147,Color("643b1d"),7)
-			for j in 9:
-				var q:=top+Vector3(.387*cos(j*2.36),.451+.116*cos(j*1.721),.531*sin(j*2.36))
-				g.oval(q,Vector3(.71,.271,.524),Color("58683a"),6,j*.116)
-			g.finish(stage)
+			var top:=HONEY.origin(START,ahead,side,i)
+			twigs.append(HONEY.twig(w,stage,top))
 			branch.append(top)
 			var item=honeycomb()
 			item.position=top
@@ -70,13 +63,8 @@ func setup() -> void:
 		dry_patch=0 if opened.is_empty() or opened[0]=="nila" else 2
 		for i in 3:
 			var p:=START+ahead*(12.217-4.811*i)+side*(1.827 if i==1 else -1.314)
-			var rack:=G.new()
-			rack.rod(p+Vector3(-.38,.067,-.436),p+Vector3(.288,.067,.571),.051,.037,Color("7c5834"),6)
-			for j in 7:
-				var q:=p+Vector3(.463*sin(j*2.57),.051,.413*cos(j*2.57))
-				rack.oval(q,Vector3(.142,.051,.101),Color("7c8d36") if i==dry_patch else Color("847145"),5,.314*j)
-			rack.finish(stage)
-			var item=honeycomb()
+			HONEY.witness(w,stage,p,i==dry_patch,1.731*i)
+			var item=honeycomb(i!=dry_patch)
 			item.rotation.x=1.327
 			item.position=p+Vector3.UP*.106
 			item.scale=Vector3.ONE*(1.117 if i==dry_patch else .831)
@@ -191,6 +179,11 @@ func orchard(dt:float,axis:Vector2) -> void:
 		if PAIR[i] not in taken and (i!=picking or state in ["order","below","approach"]):
 			stacks[i].position=branch[i]+side*sin(elapsed*1.814)*1.317
 			stacks[i].rotation.z=.412*sin(elapsed*1.814)
+			HONEY.swing(twigs[i],stacks[i].position)
+		elif i==picking and state=="fall":
+			var tip:Vector3=branch[i]+side*sin(elapsed*1.814)*1.317
+			tip+=Vector3.UP*smoothstep(.0,.372,pair_age)*.541
+			HONEY.swing(twigs[i],tip)
 	match state:
 		"order":
 			if absf(axis.x)>.265:picking=0 if axis.x<.0 else 1

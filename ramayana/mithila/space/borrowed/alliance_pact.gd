@@ -1,5 +1,6 @@
 extends "res://mithila/space/borrowed/alliance_stage.gd"
 const BOW=preload("res://mithila/space/borrowed/alliance_bow.gd")
+const GROUND=preload("res://mithila/space/borrowed/kishkindha.gd")
 const SALA_X:=-.74
 const GATES:=[Vector3(0.,.0,1.786),Vector3(-1.786,.0,0.),Vector3(0.,.0,-1.786),Vector3(1.786,.0,0.)]
 var vow=preload("res://mithila/space/borrowed/alliance_witness.gd").new()
@@ -23,6 +24,7 @@ var back:=Vector3.ZERO
 func setup() -> void:
 	match mode:
 		"alliance_fire":
+			GROUND.gathering(w,stage,"PactHearth",base)
 			FIRE.campfire(w,stage,base)
 			w.hero.position=base+GATES[3]
 			actors.lakshmana.position=base+Vector3(2.81,.0,-1.34)
@@ -31,6 +33,7 @@ func setup() -> void:
 			tell("befriend","vouch")
 		"alliance_jewels":
 			friend=add("sugriva",Vector3(.0,.0,-2.18))
+			GROUND.gathering(w,stage,"JewelMat",base+Vector3.FORWARD*1.126)
 			bundle()
 			cloth.hide()
 			tell("bundle","unfold")
@@ -48,6 +51,7 @@ func setup() -> void:
 				trunks.append(p)
 				var tree:Node3D=w.props.part("shyama",stage,p,j*1.181,false)
 				tree.scale=Vector3(.317,.687,.317)
+			GROUND.sala_roots(w,stage,trunks)
 			tell("proof","sight")
 
 func bundle() -> void:
@@ -78,18 +82,8 @@ func bundle() -> void:
 	work.finish(anklet)
 
 func cave() -> void:
-	var body:=G.new()
-	var slate:=Color("544c46")
-	for side:float in [-1.,1.]:
-		for i in 4:
-			var at:=Vector3(side*(2.21-.1*i),i*.72,-4.531)
-			body.oval(at,Vector3(1.11+.14*cos(i),.85,1.357),slate.lightened(.061*i),7,i*.537)
-	body.oval(Vector3(.0,3.19,-4.931),Vector3(2.41,.891,1.326),slate.lightened(.134),9,.26)
-	body.finish(stage,base)
 	mouth=base+Vector3(.05,1.11,-3.886)
-	var gate:=G.new()
-	gate.oval(Vector3.ZERO,Vector3(1.351,1.414,.712),Color("807160"),8,.43)
-	boulder=gate.finish(stage,mouth)
+	boulder=tale.grotto(w,stage,base,mouth)
 
 func arrive(phase:String) -> void:
 	match phase:

@@ -1,6 +1,7 @@
 extends "res://mithila/space/borrowed/embassy_stage.gd"
 const CAR=preload("res://mithila/space/borrowed/battle_car.gd")
 const SEA=preload("res://mithila/space/borrowed/sea_stage.gd")
+const FORESHORE=preload("res://mithila/space/borrowed/lasttide.gd")
 const COURT=preload("res://mithila/space/borrowed/court_hall.gd")
 const MATALI:=Vector3(-1.4,.0,-13.)
 const CHARIOT:=Vector3(-2.1,.2,-12.)
@@ -17,8 +18,7 @@ var walker
 var pace:=.0
 var cloth:Node3D
 var offering:Node3D
-var sand:=PackedVector3Array()
-var cells:={}
+var shore:FORESHORE
 
 func open_field() -> void:
 	wall=SET.rampart(stage)
@@ -72,38 +72,11 @@ func walk_to(dt:float,axis:Vector2,radius:=.672,speed:=2.977,bounds:=FIELD) -> b
 
 func sea_bank() -> void:
 	sea=SEA.new()
-	sea.build(stage,.37)
-	var g:=G.new()
-	for j in 13:
-		var p:=Vector3((j-6)*2.796,-.308,6.86+.427*sin(j*.972))
-		g.oval(p,Vector3(4.244,1.311,6.371),Color("b4865b"),11,.057)
-		g.oval(p+Vector3(1.682,.153,-5.661),Vector3(.737,.688,.597),Color("756068"),7,.091)
-	# Index the upper faces of the bank once. Use the same triangles
-	# for the walk and for the attendants beside the offering.
-	sand=g.finish(sea.root).mesh.get_faces()
-	for i in range(0,sand.size(),3):
-		var lo:=sand[i].min(sand[i+1]).min(sand[i+2]).floor()
-		var hi:=sand[i].max(sand[i+1]).max(sand[i+2]).floor()
-		if hi.y<.0 or lo.x>7 or hi.x< -7 or lo.z>9 or hi.z<1:continue
-		for ix in range(int(lo.x),int(hi.x)+1):
-			for iz in range(int(lo.z),int(hi.z)+1):
-				var cell:=Vector2i(ix,iz)
-				if not cells.has(cell):cells[cell]=[]
-				cells[cell].append(i)
-	g=G.new()
-	for j in 15:
-		var a:=Vector3(-6.677+.473*sin(j*1.188),.0,-3.103-2.173*j)
-		g.oval(a,Vector3(1.688,.752,1.694),SET.ROCK,8,.066)
-	g.finish(sea.root)
+	shore=FORESHORE.new()
+	shore.build(stage,sea,.37 if mode=="aftermath_water" else .16)
 
 func on_sand(at:Vector3) -> Vector3:
-	var start:=Vector3(at.x,3.,at.z)
-	var highest:=-INF
-	for i:int in cells.get(Vector2i(floori(at.x),floori(at.z)),[]):
-		var hit=Geometry3D.ray_intersects_triangle(start,Vector3.DOWN,sand[i],sand[i+1],sand[i+2])
-		if hit!=null:highest=maxf(highest,hit.y)
-	if is_finite(highest):at.y=SEA.HIGH.y+highest+.004
-	return at
+	return shore.stand(at)
 
 func vessel() -> Node3D:
 	var g:=G.new()

@@ -5,7 +5,9 @@ extends "res://mithila/space/borrowed/arena.gd"
 # Shelters remember the hits they take until the chariot changes bank.
 const TEAM=preload("res://mithila/space/borrowed/yoked.gd")
 const CROWN=preload("res://mithila/space/borrowed/king.gd")
-const SHELVES:=[Vector3(-5.8,.0,-1.51),Vector3(-.31,.0,1.54),Vector3(5.36,.0,-2.16)]
+const DAWN=preload("res://mithila/space/borrowed/dawnwater.gd")
+const WAR=preload("res://mithila/space/borrowed/warcourt.gd")
+const SHELVES:=DAWN.SHELVES
 const NAMES:=["The west bank","The ford","The ridge"]
 const BOUNDS:=Rect2(-8.14,-4.42,16.28,9.74)
 const OCHRE:=Color("e9b76f")
@@ -49,20 +51,17 @@ func equip() -> void:
 	guard_time=.584
 	run_speed=5.664
 	YARD.rampart(stage)
+	WAR.lines(stage,WAR.Layout.RIVER)
+	DAWN.shore(stage,base,w.district.terraces.grove.canopy)
 	opponent=human("warden",base+Vector3(.0,.0,-17.))
 	charioteer=human("sumantra",opponent.position)
 	coach.hitch(w,base+Vector3(.0,.21,-17.),PI,false)
 	king.build(opponent)
 	rival.fit(w,opponent)
 	flank=-1. if w.chosen.get("x_shield","left")=="left" else 1.
-	var g:=G.new()
 	for i in SHELVES.size():
 		var p:Vector3=base+SHELVES[i]
-		var shelf:=G.new()
-		for j in 6:
-			var stone:=Vector3((j%3-1)*.911,.14+floori(j/3)*.586,.139*sin(j*2.17))
-			shelf.oval(stone,Vector3(.796,.638,.531),YARD.ROCK.lightened(j*.041),8,j*.13)
-		stones.append(shelf.finish(stage,p))
+		stones.append(DAWN.shelter(stage,p,i))
 		guards.append(1)
 		var rim:=G.new()
 		for j in 16:
@@ -79,13 +78,18 @@ func equip() -> void:
 		var scar:=rim.finish(stage,base)
 		scar.hide()
 		marks.append(scar)
+	var signposts:=[]
 	for i in 2:
-		var x:float=(i*2.-1.)*10.711
 		for j in 5:
+			# The guide flags follow the ford on the west and open out
+			# beyond the turn of the team at the far end of the course.
+			var x:float=(i*2.-1.)*(10.111+5.37*smoothstep(.0,2.6,j))
 			var p:=base+Vector3(x,.0,-4.51*j)
-			YARD.flag(g,p,"east" if x>.0 else "west")
-			g.oval(p+Vector3(.31,.23,.61),Vector3(1.37,.69,.716),YARD.ROCK,7)
-	g.finish(stage)
+			WAR.standard(stage,p,"east" if x>.0 else "west")
+			signposts.append(DAWN.pose(p+Vector3(.091,.0,.347),1.131+.12*cos(j),.24*j))
+	var scenery=stage.get_meta("location_scenery")
+	scenery.group(stage,"DawnStone",signposts)
+	scenery.group(stage,"DawnShade",signposts).material_override=DAWN.ASH.shadows()
 	wheel_mark=kit.bead(stage,base,Vector3(.147,.147,.147),"f5e591")
 	wheel_mark.hide()
 

@@ -30,42 +30,6 @@ var step:=.0
 var swaying:=.0
 var latched:=false
 
-static func branch(p) -> void:
-	var b:=preload("res://mithila/space/dandaka/limb.gd").new()
-	var oak:=Color("64503d")
-	var trunk:=Vector3(2.687,.0,-6.213)
-	var end:=BRANCH+Vector3(-1.774,.333,-.014)
-	b.limb([trunk+Vector3.UP*4.19,trunk+Vector3(-.287,4.59,.11),
-		Vector3(2.046,4.931,-5.914),Vector3(1.13,5.112,-5.713),Vector3(.573,5.371,-5.683),
-		BRANCH+Vector3(.496,.011,.018),BRANCH-Vector3.UP*.094,
-		BRANCH+Vector3(-.411,.0,-.061),BRANCH+Vector3(-1.021,.047,-.173),end],
-		[.536,.467,.376,.282,.214,.173,.148,.162,.11,.047],oak,24)
-	b.limb([trunk+Vector3.UP*1.251,trunk+Vector3(-.167,1.711,.167),Vector3(2.13,2.013,-5.986),
-		Vector3(1.6,2.203,-5.912),Vector3(1.217,2.388,-5.843),LEDGE-Vector3.UP*.212,
-		LEDGE+Vector3(-.426,-.188,.0),LEDGE+Vector3(-.687,.136,-.071),LEDGE+Vector3(-.791,.426,-.15)],
-		[.581,.521,.361,.331,.263,.217,.19,.146,.054],Color("564231"),26)
-	for s in [-1.,1.]:
-		var tip:=BRANCH+Vector3(.497*s,.524,.037*s)
-		b.limb([BRANCH+Vector3(.268*s,-.117,.0),BRANCH+Vector3(.341*s,.111,.0),tip,
-			tip+Vector3(s*.347,.199,.137)], [.127,.095,.047,.019],oak)
-		b.leaves(tip,14,.922)
-		b.leaves(tip+Vector3(s*.347,.199,.137),17,.673)
-		var outer:=end+Vector3(-.61,.697*s,-.13)
-		b.limb([end+Vector3(.324,-.16,.0),end,end+Vector3(-.417,.21*s,-.043),outer],
-			[.074,.061,.043,.008],Color("543521"),11)
-		b.leaves(outer,17,1.142)
-		b.leaves(outer+Vector3.RIGHT*.37,13,.876)
-	b.leaves(LEDGE+Vector3(-.791,.426,-.15),17,.842)
-	b.leaves(LEDGE+Vector3(-.683,.091,-.161),14,.67)
-	b.tendrils(end,1.167,4)
-	b.tendrils(LEDGE+Vector3(.631,-.339,-.033),1.721,6)
-	b.tendrils(BRANCH+Vector3(2.621,-.63,.0),1.42,6)
-	b.finish(p.root,Vector3(-36.,.0,19.))
-	var band:=FORM.new()
-	for j in 6:
-		var tip:=BRANCH+Vector3(.531+.045*j,.015,.013)
-		band.rod(tip,tip+Vector3.RIGHT*.032,.194,.196,Color("eabd5c") if j%2 else Color("b97830"),18)
-	band.finish(p.root,Vector3(-36.,.0,19.))
 
 func setup(a) -> void:
 	var w=a.w

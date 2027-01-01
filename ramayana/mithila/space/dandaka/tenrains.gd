@@ -1,13 +1,8 @@
 extends RefCounted
 # A low cane roof at Sutikshna's door. The storm carries on beyond the
 # eaves, with the sound of rain and the family seated out of its reach.
-const SHAPE=preload("res://mithila/space/dandaka/carving.gd")
 const ROOF:=Vector3(-18.,.0,-63.636)
-const FRAME:=Color("74391f")
-const BAMBOO:=Color("b57a3d")
-const LIT:=Color("d8ad76")
-const MAT:=Color("84562f")
-const LEAF:=Color("7b772f")
+const LAMP:=Vector3(-1.682,.043,.723)
 const SEATS:=["sita","rama","lakshmana"]
 var w
 var set_piece:Node3D
@@ -17,63 +12,23 @@ var saved:=[]
 var visible_rain:=true
 var screen:ShaderMaterial
 
-func build(g,mesh_name:String) -> void:
-	var item:MeshInstance3D=g.finish(set_piece)
-	var surface:=ShaderMaterial.new()
-	surface.shader=preload("res://mithila/space/dandaka/emboss.gdshader")
-	surface.set_shader_parameter("patina",preload("res://mithila/space/art/mango-bark.webp"))
-	surface.set_shader_parameter("dusk",.43)
-	item.material_override=surface
-	item.name=mesh_name
-
 func porch() -> void:
-	var g:=SHAPE.new()
-	for s:float in [-1.,1.]:
-		var foot:=Vector3(2.13*s,.0,1.342)
-		var top:=foot+Vector3.UP*2.288
-		g.rod(foot,top,.079,.067,FRAME,11)
-		g.rod(top+Vector3.FORWARD*2.884+Vector3.UP*.33,top+Vector3.BACK*.292,.042,.044,BAMBOO,8)
-		g.rod(top-Vector3.UP*.592,top-Vector3.RIGHT*s*.627,.041,.039,FRAME,7)
-		for j in 6:
-			var p:=top-Vector3.UP*(.068+.021*j)
-			g.rod(p,p+Vector3.UP*.031,.083,.083,LIT if j%2 else BAMBOO,8)
-		var seat:=Vector3(s*.893,.408,.0)
-		for k:float in [-1.,1.]:
-			var edge:=seat+Vector3.BACK*k*.184
-			g.rod(edge,edge-Vector3.UP*.429,.037,.051,FRAME,10)
-		g.rod(seat+Vector3.FORWARD*.314,seat+Vector3.BACK*.297,.028,.026,BAMBOO,8)
-	for side:float in [-1.,1.]:
-		var k:=side*.214
-		g.rod(Vector3(-1.116,.393,k),Vector3(1.116,.393,k),.041,.039,FRAME,9)
-	for j in 13:
-		var z:=(j-6)*.042
-		g.rod(Vector3(-1.143,.443,z),Vector3(1.143,.443,z),.024,.025,BAMBOO if j%2 else MAT,7)
-	for j in 4:
-		var z:=-1.243+j*.871
-		var y:=2.282+.127*(1.387-z)
-		g.rod(Vector3(-2.481,y,z),Vector3(2.481,y,z),.044,.052,FRAME,8)
-	for j in 72:
-		var x:=-2.54+j*.071
-		var a:=Vector3(x,2.669,-1.342)
-		var b:=Vector3(x+.037*sin(j*5.28),2.196+.034*cos(4.57*j),1.826+.311*sin(j*7.36))
-		var c:=a.lerp(b,.68)+Vector3.UP*.077
-		var side:=Vector3.RIGHT*.064
-		var mid:=LEAF if j%3==0 else MAT
-		g.section(a-side,a+side,c+side,c-side,mid,LEAF)
-		g.section(c-side,c+side,b+side*.421,b-side*.421,LEAF,MAT)
-		g.rod(a,c,.008,.008,BAMBOO,4)
-		g.rod(c,b,.008,.002,LIT,4)
-	build(g,"CaneAwning")
+	# The roof and bench occupy the same footprint as the seated family.
+	# The storm screen disappears with the bench when they stand up.
+	w.district.scenery.prop(set_piece,"WeatherEaves",Vector3.ZERO)
+	var shade:=ShaderMaterial.new()
+	shade.shader=preload("res://mithila/space/scenery/contact.gdshader")
+	shade.set_shader_parameter("floor_height",.008)
+	var cast:MeshInstance3D=w.district.scenery.prop(set_piece,"WeatherShade",Vector3.ZERO)
+	cast.material_override=shade
+	cast.lod_bias=128.
 
 func lamp() -> void:
-	var g:=SHAPE.new()
-	var foot:=Vector3(-1.682,.043,.723)
-	var flame:=foot+Vector3.UP*.596
-	g.rod(foot,foot+Vector3.UP*.082,.142,.031,BAMBOO,15)
-	g.rod(foot+Vector3.UP*.073,flame,.019,.031,FRAME,13)
-	g.rod(flame-Vector3.UP*.071,flame,.063,.167,BAMBOO,17)
-	g.oval(flame+Vector3.UP*.067,Vector3(.022,.079,.021),Color("fff2bf"),8,-.119)
-	build(g,"ShelteredLamp")
+	w.district.scenery.prop(set_piece,"RainLamp",LAMP)
+	var wick:=ShaderMaterial.new()
+	wick.shader=preload("res://mithila/space/scenery/lamplight.gdshader")
+	w.district.scenery.prop(set_piece,"RainWick",LAMP+Vector3.UP*.403).material_override=wick
+	var flame:=LAMP+Vector3.UP*.596
 	glow=MeshInstance3D.new()
 	set_piece.add_child(glow)
 	glow.position=flame+Vector3.UP*.064

@@ -1,7 +1,7 @@
 extends RefCounted
 # Sita's story plays as a pair of matched close-ups. A sword changes
 # hands and remains in the hermit's fist when he goes to pick fruit.
-const FORM=preload("res://mithila/space/dandaka/carving.gd")
+const SAGES=preload("res://mithila/space/dandaka/forestwatch.gd")
 const TOOL=preload("res://mithila/space/dandaka/combatant.gd")
 var w
 var center:Vector3
@@ -36,36 +36,11 @@ func start(owner_walk,_scene:String,at:Vector3) -> void:
 	crop()
 
 func crop() -> void:
-	var g:=FORM.new()
-	var start_point:=Vector3(2.183,2.476,-.263)
-	var limb:=Vector3(.489,1.573,.141)
-	var end:=Vector3(-.062,1.43,.307)
-	g.rod(start_point,limb,.061,.026,Color("72452a"))
-	g.rod(limb,end,.032,.007,Color("765438"))
-	for j in 14:
-		var u:=j/14.
-		var p:=start_point.lerp(limb,u/.63) if u<=.63 else limb.lerp(end,(u-.63)/.37)
-		var tip:=p+Vector3(.13*cos(j*3.717)-.089,-.167-.062*cos(j),.171*sin(j*1.73))
-		var side:=Vector3(.041,.0,.032)*sin(.839*j+.451)
-		var mid:=p.lerp(tip,.416)+Vector3.UP*.056
-		var leaf:=Color("31512b") if j%2 else Color("69813a")
-		g.section(p,mid-side,tip,mid+side,leaf,Color("749549"))
-		g.rod(p,mid,.003,.002,Color("a2af57"),5)
-		if j%3==1:
-			g.oval(p-Vector3.UP*.083,Vector3(.054,.088,.056),Color("b7a232"),8)
-	var stem:=limb.lerp(end,.461)
-	var foot:=stem-Vector3.UP*.147
-	branch=center+foot
-	g.rod(stem,foot,.006,.003,Color("695738"),5)
-	var tree:=g.finish(orchard)
-	tree.material_override=blade.metal
-	var mango:=FORM.new()
-	mango.oval(Vector3.ZERO,Vector3(.056,.091,.059),Color("e9b543"),11,.231)
-	mango.oval(Vector3(0,.077,.0),Vector3(.013,.027,.017),Color("83962c"),6)
-	fruit=mango.finish(orchard)
-	fruit.material_override=blade.metal
+	branch=center+SAGES.PICK
+	fruit=SAGES.crop(w,orchard,SAGES.PICK)
 	orchard.hide()
 	blade.weapon.hide()
+
 
 func scene_number(i:int,f:float) -> int:
 	if i==1 and f<.467:return 1

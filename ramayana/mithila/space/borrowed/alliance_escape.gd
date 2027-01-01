@@ -2,8 +2,7 @@ extends RefCounted
 
 # Rama refuses a blind shot. From the shade he sees two silhouettes
 # exchange places. Sugriva then has to get back beyond the boundary.
-const ROCK=preload("res://mithila/space/dandaka/carving.gd")
-const MOSS:=Color("78814f")
+const BROOK=preload("res://mithila/space/scenery/brook.gd")
 var focus:=1
 var seen:=[]
 var lowering:=.0
@@ -20,6 +19,22 @@ var stone:Node3D
 var recovering:=.0
 var breath:=.0
 var avoid:=.0
+var stream:ShaderMaterial
+
+func vine(world,stage:Node3D,base:Vector3) -> void:
+	BROOK.hedge(world,stage,"MarkVine",base+Vector3(-.364,.0,-5.753),-.187)
+
+func boundary(world,stage:Node3D,base:Vector3) -> void:
+	var scenery=world.district.scenery
+	scenery.prop(stage,"SanctuaryRidge",base)
+	scenery.prop(stage,"MatangaClay",base).material_override=world.district.ground
+	var shade:=ShaderMaterial.new()
+	shade.shader=preload("res://mithila/space/scenery/contact.gdshader")
+	shade.set_shader_parameter("floor_height",.006)
+	scenery.prop(stage,"MatangaShade",base).material_override=shade
+	stream=BROOK.water(world.view.pigments.sunset)
+	stream.set_shader_parameter("bend",true)
+	scenery.prop(stage,"MatangaBend",base).material_override=stream
 
 func watch(p) -> void:
 	p.w.hero.position=p.base+Vector3(.176,.0,1.487)
@@ -80,18 +95,7 @@ func prepare(p) -> void:
 	p.options=["Rock shelter","River bend"]
 	p.selected=0 if p.stopped>0 else 1
 	advantage=float(p.stopped)*.301
-	var ground:=ROCK.new()
-	for i in 5:
-		var m:=Vector3(.08*sin(i),.216,-.26+i*.94)
-		ground.oval(m,Vector3(1.39,.89+.131*sin(i),1.089),Color("785f49"),8)
-	for i in 6:
-		var q:=Vector3(2.474+.19*sin(i),.023,.297+i*.586)
-		ground.oval(q,Vector3(.831,.026,.712),Color("5b908e"),7)
-	for x in 11:
-		var p1:=Vector3(x*.771-3.848,.0,5.211)
-		ground.oval(p1,Vector3(.391,.081,.291),MOSS,6)
-		if x%2==0:ground.rod(p1,p1+Vector3.UP*.321,.079,.058,Color("d5b47a"),7)
-	ground.finish(p.stage,p.base)
+	boundary(p.w,p.stage,p.base)
 	for x:float in [-3.891,3.891]:
 		var trunk=p.w.props.part("shyama",p.stage,p.base+Vector3(x,.0,2.467),.92,false)
 		trunk.scale=Vector3(.361,.643,.361)
@@ -159,6 +163,9 @@ func fly(p,dt:float,axis:Vector2) -> void:
 		if leg==1:at.z=minf(at.z,goal.z+.64)
 	at.y=.831*sin(breath*PI/.73)
 	p.friend.position=at
+	if not shelter:
+		var wake:=1.-smoothstep(.043,.291,at.y)
+		stream.set_shader_parameter("disturbance",Vector4(at.x,at.z,time,wake))
 	if input.length()>.091:p.friend.face_direction(input,dt,10.7)
 	p.friend.play(.73-breath if breath>.0 else time,dt,"leap" if breath>.0 else "stagger" if recovering>.0 else "run" if input.length()>.111 else "ready",goal,input.length())
 	var pursue:Vector3=at-p.king.position

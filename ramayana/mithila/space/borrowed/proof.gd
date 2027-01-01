@@ -3,8 +3,10 @@ extends "res://mithila/space/borrowed/excursion.gd"
 # The scene is reconstructed from the witnesses. The tracks, the strip of
 # cloth and the other field signs are invented clues, not a second visit to
 # the gate by Rama. Nothing the player picks changes Vibhishana's account.
+const WEST=preload("res://mithila/space/borrowed/sally.gd")
+const TRACE=preload("res://mithila/space/borrowed/witness.gd")
 const CLUES:=["prints","cloth","wheel","scent"]
-const AT:=[Vector2(-9.47,-5.18),Vector2(8.41,-6.14),Vector2(1.41,-14.43),Vector2(3.83,6.94)]
+const AT:=TRACE.AT
 const LANDMARKS:=["The causeway","The thorn tree","The gate","A fallen basket"]
 const DETAILS:=[
 	["Great strides","Inside the ruts","Heavy heel"],
@@ -33,8 +35,8 @@ const RECALL:=[
 	["He fled to the palace","He used the road we cleared","He came back to fight"]]
 const RECALL_RIGHT:=[0,2,1]
 const CALLOUTS:=["What did Hanuman actually see?","What can the knot tell us?","What happened when our men withdrew?"]
-const EXIT:=[Vector2(-3.167,-11.82),Vector2(6.673,-4.13),Vector2(.148,2.752),Vector2(-7.971,9.26),Vector2(.737,15.199)]
-const SITES:=[Vector2(-8.316,-6.17),Vector2(.161,-12.44),Vector2(8.719,-5.691)]
+const EXIT:=TRACE.EXIT
+const SITES:=TRACE.SITES
 const PLACES:=["The banyan","Lanka","The wounded"]
 const PATH_NAMES:=["Angada","Hanuman","Jambavan"]
 const PATHS:=["ridge","hollow","bank"]
@@ -69,8 +71,8 @@ var marker_count:=0
 func setup() -> void:
 	lead("hanuman" if mode in ["track","escape"] else "lakshmana",Vector2(.0,-15.113) if mode=="escape" else Vector2(.0,1.417),4.867)
 	area_rect=Rect2(-15.,-17.4,30.,36.)
-	if mode in ["compare","supply"]:YARD.camp(stage)
-	else:YARD.rampart(stage,Vector3(.0,0.,-35.),"west")
+	if mode in ["compare","supply"]:WEST.council(stage,base,mode)
+	else:WEST.approach(stage,false,false)
 	match mode:
 		"track":
 			make_signs()
@@ -80,7 +82,7 @@ func setup() -> void:
 		"compare":
 			actor_at("hanuman",Vector2(-1.081,-.971),.618)
 			examiner=actor_at("pilot",Vector2(1.196,-.731),-.618)
-			kit.wheel(stage,base+Vector3(.963,.21,.316))
+			WEST.WAR.tyre(stage,base+Vector3(.963,.013,.316),1)
 			kit.bowl(stage,base+Vector3(-.851,.0,.108))
 			steering=false
 			ready_question()
@@ -96,17 +98,11 @@ func setup() -> void:
 			actor_at("angada",SITES[1],.0)
 			tree=w.props.part("shyama",stage,world(SITES[0]),1.117,false)
 			tree.scale=Vector3.ONE*1.321
+			TRACE.runner(stage,base)
 			for j in 3:
 				var loc:Vector2=SITES[j]
 				spot("way"+str(j),loc,PLACES[j],2.693,1.873)
-				boards.append(YARD.standard(stage,world(loc+Vector2(1.121,-1.367)),YARD.SIDE[j]))
-				var delta:Vector2=loc-Vector2(.0,1.417)
-				var limit_n:=13
-				for k in range(2,limit_n):
-					var q:=Vector2(.0,1.417)+delta*float(k)/limit_n
-					if j==0:kit.bead(stage,world(q,.017),Vector3(.119,.023,.268),"806030",.711)
-					elif j==1 and k%3==0:kit.bar(stage,world(q),world(q,.812),.046,"985838")
-					elif j==2 and k%4==0:kit.bowl(stage,world(q))
+				boards.append(WEST.WAR.standard(stage,world(loc+Vector2(1.121,-1.367)),YARD.SIDE[j]))
 			selection=1
 			choose(1)
 			speak("Vibhishana","Find the runner’s road. It will lead us to the rite.",3.826)
@@ -116,86 +112,18 @@ func setup() -> void:
 				var id:String=PATH_NAMES[j].to_lower()
 				actor_at(id,q_array[j])
 				spot(id,q_array[j],PATH_NAMES[j],2.072,2.14)
-				YARD.standard(stage,world(q_array[j]+Vector2(.731,-1.723)),YARD.SIDE[j])
+				WEST.WAR.standard(stage,world(q_array[j]+Vector2(.731,-1.723)),YARD.SIDE[j])
 			choose(1)
 
 func make_signs() -> void:
-	for i in 4:
-		var node:=Node3D.new()
-		stage.add_child(node)
-		node.position=world(AT[i])
-		frames.append(node)
-		add_stone(AT[i]+Vector2(-1.832,-1.611),.673,.638)
-		for side in [-1.,1.]:
-			var p:=Vector3(side*.638,.012,.0)
-			kit.bar(node,p+Vector3(0.,0.,-2.248),p+Vector3(0.,0.,2.248),.051,"684329")
-		var origins:=[]
-		match i:
-			0:
-				for j in 2:
-					var pads:=Node3D.new()
-					node.add_child(pads)
-					pads.position.x=1.138 if j else -1.149
-					kit.prints(pads,8,j==0)
-				origins=[Vector3(-1.16,.071,.216),Vector3(.0,.074,-.262),Vector3(1.143,.037,.313)]
-			1:
-				var a:=Vector3(-.691,.0,-.491)
-				kit.bar(node,a,a+Vector3.UP*1.813,.092,"583423")
-				var start:=a+Vector3.UP*.91
-				kit.bar(node,start,Vector3(1.314,1.379,-.32),.046,"674532")
-				for k in 8:
-					var p:=start+Vector3(.169*k,.038*k,.0)
-					kit.bar(node,p,p+Vector3(.063,.189,.052),.012,"805532")
-				kit.bead(node,Vector3(-.35,1.018,-.486),Vector3(.147,.116,.125),"dc7e39")
-				kit.bar(node,Vector3(-.318,1.011,-.491),Vector3(.448,.542,-.33),.091,"d57a48")
-				kit.bar(node,Vector3(.471,.538,-.329),Vector3(.563,.239,-.221),.081,"e09a4e")
-				origins=[Vector3(-.34,1.039,-.454),Vector3(.41,.569,-.271),Vector3(1.194,1.369,-.332)]
-			2:
-				kit.wheel(node,Vector3(-.951,.338,-.39))
-				for j in 4:
-					var x:=Vector3(-.27+.17*j,.0,.763+sin(j)*.241)
-					kit.bar(node,x,x+Vector3(.026,.193,.231),.016,"a8a795")
-				kit.bar(node,Vector3(.62,.04,.382),Vector3(2.83,.018,-1.284),.119,"402b20")
-				var steps:=Node3D.new()
-				node.add_child(steps)
-				steps.position.x=1.319
-				kit.prints(steps,7,true)
-				origins=[Vector3(-.96,.264,-.39),Vector3(.0,.149,.74),Vector3(1.391,.081,-.137)]
-			3:
-				var pot:=kit.bowl(node,Vector3.ZERO,false)
-				pot.rotation.z=1.116
-				for j in 14:
-					kit.bead(node,Vector3(-.807+.258*cos(j*.71),.023,.383*sin(j*3.71)),Vector3(.031,.017,.056),"e8ca74")
-				kit.bead(node,Vector3(.0,.046,.361),Vector3(.237,.077,.211),"58504a")
-				for j in 6:
-					kit.bead(node,Vector3(.251+.28*j,.014,-.426*j),Vector3(.136,.018,.304),"745323",-.59)
-				origins=[Vector3(-.831,.062,.176),Vector3(.0,.097,.287),Vector3(.866,.039,-.552)]
-		boards.append(origins)
+	frames=TRACE.study(stage,base)
+	boards=TRACE.ORIGINS
 
 func draw_tracks() -> void:
-	var start:=feet
+	var forks:=TRACE.chase(stage,base,feet)
 	for i in EXIT.size():
-		var q:Vector2=EXIT[i]
-		var diff:=q-start
-		var side:=diff.normalized().orthogonal()
-		for mult in [-1.,1.]:
-			var a:=world(start+side*(mult*.634),.018)
-			var b:=world(q+side*(mult*.634),.018)
-			kit.bar(stage,a,b,.048 if mult<0 else .079,"6b432a")
-		for j in 6:
-			var drop:=start.lerp(q,(j+.46)/6.)+Vector2(.176*sin(j),.21*cos(j))
-			kit.bead(stage,world(drop,.031),Vector3(.134,.019,.239),"a6803b",.316*i)
-		add_stone(q+Vector2(1.387,-.947),1.06,.471)
-		var out:=q+side*(4.29 if i%2 else -4.651)
-		out=out.clamp(Vector2(-12.,-15.),Vector2(12.,15.))
-		var t:=Node3D.new()
-		stage.add_child(t)
-		t.position=world(start.lerp(out,.63))
-		t.rotation.y=atan2(out.x-start.x,out.y-start.y)
-		kit.prints(t,11,true)
-		spot("rut"+str(i),q,"Wheel marks",1.746,1.17,false)
-		spot("prints"+str(i),out,"Boot prints",1.642,1.17,false)
-		start=q
+		spot("rut"+str(i),EXIT[i],"Wheel marks",1.746,1.17,false)
+		spot("prints"+str(i),forks[i],"Boot prints",1.642,1.17,false)
 
 func next_lane() -> void:
 	trail[episode*2].active=true

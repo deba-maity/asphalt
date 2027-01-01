@@ -58,25 +58,24 @@ func build_pool() -> void:
 		pool.queue_free()
 	pool=Node3D.new()
 	stage.add_child(pool)
-	var mesh:=G.new()
-	var near:=base+Vector3(.0,.245,-.754)
-	var far:Vector3=near+Vector3.FORWARD*(SPACING*(FLOORS[number].size()-1))
-	var side:=Vector3.RIGHT*5.14
-	mesh.section(near-side,near+side,far+side,far-side,Color("1a3436"),Color("1f434c"))
-	var current:=mesh.finish(pool)
+	var site=w.district.scenery
+	# Leave the centre of each terminal pad to the moving stone. A hidden
+	# sounding must remain submerged even on the far side of the pool.
+	var length_m:=SPACING*(FLOORS[number].size()-1)
+	var current:MeshInstance3D=site.prop(pool,"SoundingWater",base)
+	current.scale.z=length_m/17.22
 	current.material_override=stream
-	ground.stage=pool
-	ground.span(base+Vector3(.0,.243,5.),base+Vector3(.0,.243,-.2),2.039,Color("605243"))
-	ground.shelf(world(end_tile()),2.07,2.21,Color("8b816c"))
-	ground.stone_pair(world(end_tile())+Vector3.FORWARD*1.714)
-	ground.finish()
+	site.prop(pool,"EchoApron",base).material_override=basalt
+	site.prop(pool,"EchoOutlet",base+Vector3.FORWARD*length_m,PI).material_override=basalt
 	for y in FLOORS[number].size():
 		for x in 5:
 			var spot:=Vector2i(x,y)
 			var p:=world(spot)
 			if solid(spot):
-				ground.shelf(p,.827,.818,Color("928569") if (x+y)%2 else Color("787465"))
-				var pad:=ground.finish()
+				# The pad rises in local space when the echo reaches it.
+				var anchor:Node3D=w.props.bundle(pool,p)
+				var yaw:=PI if (x+y)%2 else .0
+				var pad:MeshInstance3D=w.district.scenery.prop(anchor,"EchoStone",Vector3.ZERO,yaw)
 				pad.material_override=basalt
 				pad.position.y=-.186
 				shine[spot]=pad

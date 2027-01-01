@@ -4,6 +4,7 @@ const KING=preload("res://mithila/space/borrowed/king.gd")
 const COURT=preload("res://mithila/space/borrowed/court_costume.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
 const BOWL=preload("res://mithila/space/company/bowl_mount.gd")
+const WATCH=preload("res://mithila/space/borrowed/saltwatch.gd")
 const DEBATE:=["viii_fear","viii_reason"]
 const VOICES:=["Angada","Hanuman"]
 var kit:=SIGN.new()
@@ -30,22 +31,19 @@ var recent:=.0
 
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
+	if mode in ["welcome","pledge"]:WATCH.reception(w.district.scenery,stage)
 	match mode:
 		"brothers":
 			gather("warden",Vector3(-1.343,0,-.238))
 			gather("pilot",Vector3(1.377,.0,.191))
 			king.build(standing.warden)
 			king_on=true
-			var walls:=G.new()
-			for i in 8:
-				var p:=base+Vector3(-4.883+i*1.494,.0,-2.913)
-				walls.rod(p,p+Vector3.UP*5.142,.391,.284,Color("8b5641"),9)
-				walls.rod(p+Vector3.UP*3.472,p+Vector3.UP*3.951,.418,.461,Color("d4aa61"),9)
-			var a:=base+Vector3(-6.14,-.013,-3.524)
-			var b:=a+Vector3.RIGHT*12.661
-			walls.section(a,b,b+Vector3.UP*5.167,a+Vector3.UP*5.167,Color("481925"),Color("7e3433"))
-			walls.section(a,b,b+Vector3.BACK*6.,a+Vector3.BACK*6.,Color("ad8458"),Color("8a593d"))
-			walls.finish(stage)
+			# Place the brothers on the runner below Ravana's steps. Fit the
+			# room before its repeated bronze inlays acquire their torch frame.
+			var hall:=Node3D.new()
+			stage.add_child(hall)
+			hall.position=base+Vector3(.0,-.009,15.331)
+			preload("res://mithila/space/borrowed/court_hall.gd").hall(hall,w.district.scenery)
 		"watch","arrival":
 			gather("pilot",Vector3(0,3.161,4.179))
 			gather("sugriva",Vector3(-1.34,.0,.431))

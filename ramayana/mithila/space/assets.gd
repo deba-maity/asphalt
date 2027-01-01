@@ -30,6 +30,7 @@ const SPRAYS := BASE+"road-sprays.webp"
 const STONEWORK := BASE+"promise-stonework.res"
 const FORESHADE := BASE+"promise-foreshade.webp"
 const HEAVENS := BASE+"road-heavens.webp"
+const CLOUD_DEPTH := BASE+"cloud-depth.webp"
 const ARBOUR := BASE+"road-arbour.webp"
 const SOIL := BASE+"road-forest-floor.webp"
 const BOUGH := BASE+"groves.res"
@@ -44,9 +45,19 @@ const COMPANY := {
 static func costume(id: String) -> String:
 	return "road" if id in ["rama","lakshmana","vishvamitra"] else ("malini" if id=="malini" else "janaka")
 
+# The opening clearings use the ford's ground and grove materials, but
+# neither its ferry nor its distant town. Load their own local landmarks.
+static func woodland_assets(area:String,brothers_only:=false) -> Array[String]:
+	var paths:=walk_assets("ford",false,brothers_only)
+	paths.append_array(SCENERY.files_for(area))
+	paths.append_array(SCENERY.light_for(area))
+	return paths
+
+
 static func walk_assets(area: String,with_guests:=true,brothers_only:=false) -> Array[String]:
 	var map := area if area!="vigil" else "city"
-	var result: Array[String]=[KIT, STONEWORK, FORESHADE, SPRAYS, BOUGH, ARBOUR, HEAVENS, BASE+"promise-"+map+".webp",DIALOGUE,MOTION,ROAD_QUESTION,ROAD_STRIDE]
+	var result: Array[String]=[KIT, STONEWORK, FORESHADE, SPRAYS, BOUGH, ARBOUR, HEAVENS, CLOUD_DEPTH,
+		BASE+"promise-"+map+".webp",DIALOGUE,MOTION,ROAD_QUESTION,ROAD_STRIDE]
 	if area=="ford":result.append(SOIL)
 	# The earlier woodland scenes borrow only the ford's terrain.
 	if with_guests:result.append_array(SCENERY.files_for(area))
@@ -151,13 +162,15 @@ static func environment_path(scene: String) -> String:
 	return BASE+("river-gate.glb" if scene=="road" else "janakas-courtyard.glb")
 
 static func floor_light(scene: String) -> String:
+	if scene=="wedding":return BASE+"mandapa-light.webp"
 	return BASE + ("road-light.webp" if scene == "road" else "courtyard-light.webp")
 
 static func silhouette_path(body: String) -> String:
 	return BASE+"shadow-"+body.get_file().get_basename()+".res"
 
 static func needs(scene: String) -> Array[String]:
-	var result:Array[String]=[environment_path(scene),floor_light(scene),DIALOGUE,MOTION,SPRAYS,BOUGH,ARBOUR,HEAVENS]
+	var result:Array[String]=[environment_path(scene),floor_light(scene),DIALOGUE,MOTION,SPRAYS,BOUGH,ARBOUR,HEAVENS,CLOUD_DEPTH]
+	result.append_array(SCENERY.files_for(scene))
 	if scene=="road": result.append_array([ROAD_QUESTION, ROAD_STRIDE, CITADEL])
 	else:
 		visitors(result)

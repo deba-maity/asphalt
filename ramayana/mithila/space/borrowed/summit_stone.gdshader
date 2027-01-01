@@ -37,7 +37,21 @@ void fragment(){
 	float diffuse=smoothstep(-.13,1.,dot(n,key)+grain_light*.36);
 	float white=smoothstep(.553,.831,min(COLOR.b,COLOR.g));
 	float copper=smoothstep(.076,.359,COLOR.r-COLOR.b);
-	vec3 body=COLOR.rgb*(1.+grain_light*(1.14-.65*white));
+	vec3 mineral=COLOR.rgb;
+	// Pigment slot zero is reserved for the imported mountain faces here.
+	// The moving shelves and plants carry opaque vertex colours.
+	if (COLOR.a < .1) {
+		float slope=clamp(n.y,.0,1.);
+		float strata=sin(local.y*6.7+dot(local.xz,vec2(.268,.473))+ribs*7.7+coarse*2.4);
+		float snow=smoothstep(.36,.81,slope+.34*white+.83*(coarse-.47)+.59*(silt.g-.43));
+		snow*=1.-smoothstep(.03,.17,COLOR.r-COLOR.b);
+		vec3 stone=mix(vec3(.32,.31,.39),mineral,.62-.26*white);
+		stone*=.951+.096*strata-.201*crack;
+		mineral=mix(stone,mix(vec3(.48,.731,.87),vec3(.946,.987,1.),slope),snow);
+		mineral+=vec3(.326,.181,.042)*copper*(.58+.42*strata);
+		white=snow;
+	}
+	vec3 body=mineral*(1.+grain_light*(1.14-.65*white));
 	body*=mix(vec3(1.),vec3(.93,.941,.96),steep);
 	body*=1.-steep*.54*crack*(1.-white);
 	body*=shade*(.76+.22*n.y)+sun*(.061+.657*diffuse);

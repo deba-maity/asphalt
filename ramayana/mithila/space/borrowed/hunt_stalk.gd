@@ -20,15 +20,8 @@ var reach:=1.627
 var bracken:=false
 
 func hedge() -> void:
-	var clumps:=FORM.new()
-	for i in 2:
-		var root:Vector3=base+RISE[i]
-		for j in 13:
-			var leaf:=root+Vector3(-.899+.144*j,.0,.136*cos(4.139*j))
-			var top:=leaf+Vector3(.199*sin(7.17*j),1.052+.372*sin(1.67*j),-.125)
-			clumps.rod(leaf,top,.016,.011,Color("68703e"),5)
-			clumps.oval(leaf.lerp(top,.673),Vector3(.324,.353,.166),Color("4c693b") if j%2 else Color("698437"),4)
-	clumps.finish(stage)
+	for i in RISE.size():
+		preload("res://mithila/space/scenery/brook.gd").hedge(w,stage,"StalkHedge",base+RISE[i],i*PI)
 
 func setup() -> void:
 	for id in w.view.actors:w.acting.showing(id,id=="rama")

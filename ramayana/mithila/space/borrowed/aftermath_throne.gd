@@ -30,7 +30,7 @@ func setup() -> void:
 		tell("shore","shore")
 		return
 	if mode=="aftermath_crown":
-		courtyard=COURT.hall(stage,true)
+		courtyard=COURT.hall(stage,w.district.scenery,true)
 		seated=true
 		heir=actor("vibhishana","pilot",THRONE,.0)
 		brother=actor("lakshmana","lakshmana",Vector3(.0,.0,-7.627),PI)

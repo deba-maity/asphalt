@@ -6,7 +6,6 @@ const FORM=preload("res://mithila/space/dandaka/carving.gd")
 const WOOD:=Color("673821")
 const OLD:=Color("493328")
 const MOSS:=Color("637336")
-const CUT:=Color("ca9151")
 
 static func bent(g,points:Array,radius:float,tip:float,tint:Color) -> void:
 	var trail:=PackedVector3Array([points[0]])
@@ -55,24 +54,18 @@ static func build(w) -> void:
 	var g:=FORM.new()
 	g.surface.set_uv(-Vector2.ONE)
 	var log:Vector2=w.field.LOG.get_center()
-	var base:=Vector3(log.x,.247,log.y)
-	var length:float=w.field.LOG.size.x*.5
-	var left:=base-Vector3.RIGHT*length
-	var right:=base+Vector3.RIGHT*length
-	g.rod(left,right,.283,.225,WOOD,17)
-	for end:Vector3 in [left,right]:
-		var sign_x:=signf(end.x-base.x)
-		for i in range(6,0,-1):
-			var d:float=i*.033
-			var p:=end+Vector3.RIGHT*(7.-i)*.002*sign_x
-			g.rod(p,p+Vector3.RIGHT*.003*sign_x,d,.0,CUT.darkened(.238 if i%2 else .061),19)
-	for i in 15:
-		var a:=i*.225-1.4
-		var axis:=Vector3(.0,cos(a),sin(a))
-		bent(g,[left+.273*axis,base+.242*axis+Vector3(.1,.016,.023),right+.213*axis],.024,.018,OLD if i%5 else MOSS)
-	for i in 3:
-		var p:=base+Vector3(-1.+i,.0,.115)
-		bent(g,[p,p+Vector3(.093,.29,.137),p+Vector3(-.056,.414,.187)],.062,.016,OLD)
+	w.district.scenery.prop(w.district.root,"StormLog",Vector3(log.x,.0,log.y))
+	# Deposits along the two sides of the opening, with the beaten
+	# ground directly under the fork and the jump left bare.
+	var drift:=[]
+	for pile:Vector2 in [Vector2(1.55,72.67),Vector2(4.27,72.81),Vector2(.0,72.49),
+			Vector2(-5.837,72.22),Vector2(-2.58,72.),Vector2(6.977,70.57),Vector2(-7.93,56.39)]:
+		for j in 3:
+			var a:=pile.x*3.863+j*2.391
+			var p:=pile+Vector2(cos(a),sin(a))*(.51+.242*j)
+			var scale:=.734+.251*sin(1.919*a)
+			drift.append(Transform3D(Basis(Vector3.UP,a).scaled(Vector3.ONE*scale),Vector3(p.x,.0,p.y)))
+	w.district.scenery.group(w.district.root,"DryLeaves",drift)
 	# A low fig limb grows out of the living fork. The outer roots
 	# twist together beyond the walkable gap. Anchor both trunks to
 	# the tested collision discs at (-5.67,72.02) and (-2.72,71.96).

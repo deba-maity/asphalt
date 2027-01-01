@@ -55,6 +55,13 @@ var armoury
 var treasure:MeshInstance3D
 var time:=.0
 
+func leaves_in_view() -> ShaderMaterial:
+	# Only trees placed within a playable scene share the camera cutout.
+	# Leave the forest batches on the unmodified material.
+	if not w.view.stage_leaves:
+		w.view.stage_leaves=w.district.terraces.grove.canopy.duplicate() as ShaderMaterial
+	return w.view.stage_leaves
+
 func part(label:String,parent:Node3D,at:Vector3=Vector3.ZERO,angle:float=.0,shadow:=true) -> MeshInstance3D:
 	var out:=MeshInstance3D.new()
 	out.mesh=PARTS.get_meta(label)
@@ -74,8 +81,18 @@ func part(label:String,parent:Node3D,at:Vector3=Vector3.ZERO,angle:float=.0,shad
 	out.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(out)
 	if label=="shyama" and w.area in w.district.scenery.KITS.banyan:
+		# Keep both trunk and crown under the same stage pivot. The cutaway
+		# material follows the existing camera reach during a close pass.
+		out.mesh=w.district.scenery.meshes.ShyamaWood
+		w.view.stage_branches.set_shader_parameter("garden_wood",true)
 		var leaves:MeshInstance3D=w.district.scenery.prop(out,"ShyamaCrown",Vector3.ZERO)
-		leaves.material_override=w.district.terraces.grove.canopy
+		leaves.material_override=leaves_in_view()
+	# Keep the two assembly scenes in charge of visibility. The plinth
+	# appears with the woven walls, the fixed gable with the finished roof.
+	if label in ["walls","roof"] and w.district.scenery.meshes.has("ForestPlinth"):
+		w.district.scenery.prop(out,"ForestPlinth" if label=="walls" else "WovenGables",Vector3.ZERO)
+		if label=="roof" and w.area not in ["vatsa","monsoon","torrent","rainsend","fivefigures"]:
+			w.district.scenery.prop(out,"LeafToran",Vector3.ZERO)
 	if shadow:w.view.silhouette.cast_mesh(out)
 	return out
 

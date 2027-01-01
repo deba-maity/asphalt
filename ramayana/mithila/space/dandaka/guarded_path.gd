@@ -3,10 +3,7 @@ extends RefCounted
 # they can hurry over the firm stones or pass low among the rushes.
 # The last bends have a common problem: the ranks can see the opening.
 const FORM=preload("res://mithila/space/dandaka/carving.gd")
-const LEAF:=Color("7d8e43")
-const BRANCH:=Color("725238")
 const CORD:=Color("edc479")
-const ALT:=[Color("697838"),Color("7b8b35"),Color("738950")]
 var rocky:=false
 var prepared:=false
 var scouted:=false
@@ -14,7 +11,6 @@ var low:=false
 var quiet:=.0
 var turn:=0
 var line:Array[Vector2]=[]
-var bends:Array[Node3D]=[]
 var last_post:=Vector2.ZERO
 var cord:Node3D
 var shelter:Node3D
@@ -35,59 +31,30 @@ func setup(s,w) -> void:
 	scouted=w.chosen.get("sky_path","")==("Banyan stair" if rocky else "Shingle")
 	var head:Vector2=s.path[0]
 	var top:Vector2=s.path[1]
-	var ground:=FORM.new()
+	var scenery=w.district.scenery
 	line=[head]
 	if rocky:
 		line.append(Vector2(-2.061,head.y+2.807))
 		line.append(Vector2(-.428,top.y-2.648))
 		line.append(top)
 		if prepared:line.remove_at(1)
-		for j in line.size():
-			var signpost:=FORM.new()
-			var p:=line[j]+Vector2(.638,.0)
-			signpost.rod(Vector3.ZERO,Vector3.UP*1.314,.076,.056,BRANCH,7)
-			for k in 4:
-				signpost.oval(Vector3.UP*(1.122+.053*k),Vector3(.087,.038,.08),CORD if k%2 else Color("913f27"),7)
-			bends.append(signpost.finish(s.floor_node,local(p)))
+		var bends:Array[Transform3D]=[]
+		for corner in line:
+			bends.append(Transform3D(Basis.IDENTITY,local(corner+Vector2(.638,.0))))
+		bends.append(Transform3D(Basis.IDENTITY,local(s.path[2]+Vector2(.638,.0))))
+		scenery.group(s.floor_node,"BendLine",bends)
 		var length:=FORM.new()
 		length.rod(Vector3.ZERO,Vector3.UP,.033,.026,CORD,6)
 		cord=length.finish(s.floor_node)
 		cord.hide()
-		for j in 5:
-			var rise:=.319+.032*j
-			var center:=head.lerp(top,.27+.104*j)
-			ground.oval(local(center+Vector2(1.677,.0),.518),Vector3(.883,rise*3.09,.847),Color("695044"),8)
 	else:
 		line.append(Vector2(1.98,head.y+2.235))
 		line.append(Vector2(.173,head.y+4.341))
 		line.append(Vector2(-2.292,top.y-2.151))
 		line.append(top)
-		for j in 17:
-			var t:=(j+.5)/17.
-			var z:=lerpf(head.y+.303,top.y-.51,t)
-			var p:=Vector2(lane(z),z)
-			ground.oval(local(p,.024),Vector3(.64,.078,.537),Color("baad7a") if prepared else Color("908063"),8)
-			for i in [-1.,1.]:
-				var rock:=local(p+Vector2(i*.23,.0),.093)
-				ground.oval(rock,Vector3(.068,.021,.144),CORD if prepared else Color("684d39"),5)
-				var base:=p+Vector2(i*(1.61+.71*sin(j*3.18)),.0)
-				for k in 4:
-					var tip:=local(base+Vector2(.227*cos(j+k),.185*sin(j-k)),.82+.31*sin(2.31*j+k))
-					ground.rod(local(base),tip,.034,.006,ALT[k%3],4)
-	ground.finish(s.floor_node)
-	# A cut bough is the same colour as the undergrowth. Move it across
-	# the sight line while Sita passes the final open strip.
-	var mask:=FORM.new()
-	mask.rod(Vector3(-.47,.0,.0),Vector3(.43,.0,.0),.043,.028,BRANCH,7)
-	for k in 13:
-		var x:=-1.29+k*.214
-		var base:=Vector3(x*.311,.0,.0)
-		var tip:=Vector3(x,.823+.281*sin(k*1.271),.114*cos(k*2.441))
-		mask.rod(base,tip,.018,.008,BRANCH,5)
-		for j in 4:
-			var p:=base.lerp(tip,.362+.171*j)
-			mask.oval(p,Vector3(.193,.044,.138),ALT[(j+k)%3],6,.647*(1. if j%2 else -1.))
-	shelter=mask.finish(s.floor_node)
+		if prepared:scenery.prop(s.floor_node,"QuietSteps",Vector3.ZERO)
+	# Keep the cut bough on the same moving grip as the cover test.
+	shelter=scenery.prop(s.floor_node,"CutBough",Vector3.ZERO)
 	shelter.hide()
 
 func lane(y:float) -> float:

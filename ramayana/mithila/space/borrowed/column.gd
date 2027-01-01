@@ -3,12 +3,8 @@ extends "res://mithila/space/borrowed/rains.gd"
 # Nila leads in person. The companies follow the path he cut, keeping
 # their spacing at a bend instead of cutting through the fallen trunks.
 const PASTURE=preload("res://mithila/space/kosala/herd.gd")
-const GROUND=preload("res://mithila/space/borrowed/signwork.gd")
-const ROAD:=[Vector3(0,0,64),Vector3(0,0,57),Vector3(-7,0,50),Vector3(1,0,39),Vector3(-8,0,31),Vector3(-8,0,21)]
-const RIM:=[Vector3(-8,0,21),Vector3(-3,0,18),Vector3(4,0,15),Vector3(8,0,11),Vector3(6,0,8),Vector3(3,0,2)]
-const LATE:=[Vector3(3,0,2),Vector3(-3,0,1),Vector3(-4,0,-3),Vector3(2,0,-6),Vector3(5,0,-10),Vector3(8,0,-13)]
-const BLOCK:=[[5.,-2.4,2.3],[14.,1.9,3.27],[22.,-2.2,2.145],[32.,1.946,3.431],[41.,-2.13,2.188]]
-var kit:=GROUND.new()
+const TRACK=preload("res://mithila/space/borrowed/column_track.gd")
+const BLOCK:=TRACK.BLOCK
 var march:=Curve3D.new()
 var units:=[]
 var herd:=[]
@@ -31,7 +27,7 @@ var tether:=.0
 var strain:=.0
 var use_lever:=false
 var winch:Node3D
-var lever:Node3D
+var settling:=.0
 var found:=false
 var turn_in:=.0
 var guide_note:=""
@@ -58,70 +54,28 @@ func setup() -> void:
 	if mode in ["ford","detour"]:cattle()
 
 func at(s:float,dx:=.0) -> Vector3:
-	var point:=march.sample_baked(clampf(s,.0,length),true)
-	var next:=march.sample_baked(minf(s+.34,length),true)
-	var prior:=march.sample_baked(maxf(.0,s-.34),true)
-	var along:=(next-prior).normalized()
-	if s<.0:
-		along=(march.get_point_position(1)-march.get_point_position(0)).normalized()
-		point+=along*s
-	if s>length:
-		along=(march.get_point_position(5)-march.get_point_position(4)).normalized()
-		point+=along*(s-length)
-	return point+along.cross(Vector3.UP)*dx
+	return TRACK.station(march,s,dx)
 
 func build_road() -> void:
-	march.bake_interval=.17
-	var way:Array=RIM if mode=="detour" else LATE if mode=="rear" else ROAD
-	for i in way.size():
-		var p:Vector3=way[i]
-		var dir:Vector3=(way[mini(i+1,5)]-way[maxi(i-1,0)]).normalized()
-		march.add_point(p,-dir*1.33,dir*1.33)
+	march=TRACK.route(mode)
 	length=march.get_baked_length()
 	for id in (["hanuman","jambavan","angada"] if mode=="rear" else ["nila","mainda","angada","jambavan"]):
 		var actor_here=VANARA.spawn(stage,id)
 		actor_here.rotation.y=PI
 		units.append(actor_here)
-	var track:=G.new()
-	for i in int(length*1.581):
-		var s:=i*.631
-		for edge:float in [-1.,1.]:
-			var p:=at(s,edge*4.783)
-			track.oval(p,Vector3(.337,.257,.339),Color("766347"),6)
-			if i%7==0:
-				track.rod(p,p+Vector3.UP*1.623,.043,.031,Color("744630"),6)
-				var flag:=p+Vector3.UP*1.612
-				track.section(flag,flag+Vector3(.507,0,.267),flag+Vector3(.401,-.212,.236),flag+Vector3.DOWN*.29,Color("d38e3a"),Color("943b20"))
-		if i%2==0:track.oval(at(s,.046*sin(i))+Vector3.UP*.021,Vector3(.139,.023,.063),Color("dab56f"),5)
+	var scenery=w.district.scenery
+	TRACK.mark(scenery,stage,march,mode)
 	if mode=="vanguard":
-		for item in BLOCK:
-			var x:float=item[1]
-			var p:=at(item[0],x)
-			var r:float=item[2]
-			obstacles.append([p,r])
-			track.oval(p-Vector3.UP*.09,Vector3(r*.81,r*.717,r*.77),Color("695a43"),11)
-			for i in 6:
-				var u:=i*TAU/6.
-				var b:=p+Vector3(sin(u),.0,cos(u))*r*.544
-				track.oval(b,Vector3(r*.344,r*.423,r*.354),Color("8b765c"),7)
+		for item in BLOCK:obstacles.append([at(item[0],item[1]),item[2]])
+		TRACK.stones(scenery,stage,march)
 	elif mode=="detour":
-		for s in [5.,10.,16.,19.5]:
-			detach.append(s)
-			var p:=at(s,-2.98)
-			var q:=at(s,2.98)
-			for k in [p,q]:track.rod(k,k+Vector3.UP*1.316,.062,.051,Color("85512e"),6)
-			if s!=16.:
-				var limb:=at(s,-3.33)
-				track.rod(limb+Vector3.UP*.77,at(s,-1.344)+Vector3.UP*.18,.209,.104,Color("723616"),8)
+		detach.assign(TRACK.NARROWS)
 	else:
 		winch=w.props.bundle(stage,at(9.))
-		lever=kit.bar(winch,Vector3(-1.304,.264,0),Vector3(1.521,.442,0),.184,"583820")
-		var limb:=G.new()
-		limb.rod(Vector3(-1.581,.171,-.37),Vector3(1.314,.522,-.96),.274,.144,Color("5c3924"),9)
-		limb.rod(Vector3(-.536,.247,-.56),Vector3(1.187,1.229,.273),.123,.063,Color("8c6736"),6)
-		limb.finish(winch)
-		kit.bar(winch,Vector3(.361,.392,-.111),Vector3(.519,.274,1.17),.09,"b47839")
-	track.finish(stage)
+		scenery.prop(winch,"SplitTree",Vector3.ZERO)
+		var shade:MeshInstance3D=scenery.prop(winch,"SplitTreeShade",Vector3.ZERO)
+		shade.material_override=TRACK.footprint()
+		shade.extra_cull_margin=3.
 	for i in 38:file.append([-.215*i,.0,1.])
 
 func cattle() -> void:
@@ -204,6 +158,11 @@ func pose(dt:float,axis:Vector2) -> void:
 		finish()
 
 func walk_files(dt:float) -> void:
+	if mode=="rear" and found and settling<.471:
+		# Cut away from the close shot after both grips release.
+		if settling==.0:cut=true
+		settling+=dt
+		winch.transform=TRACK.rest(at(9.),settling)
 	while distance>float(file[0][0])+.215:
 		file.push_front([float(file[0][0])+.215,lane,strain])
 		if file.size()>42:file.pop_back()

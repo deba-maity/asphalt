@@ -9,7 +9,6 @@ const ALLEY:=Rect2(-9.1,-21.856,18.2,19.317)
 var post:Node3D
 var rope:Node3D
 var lamp:Node3D
-var homes:=[]
 var survivors:=[]
 var first:=""
 var person:=""
@@ -64,44 +63,7 @@ func setup() -> void:
 	else:enter("avenue")
 
 func make_street() -> void:
-	var g:=G.new()
-	for s:float in [-1.,1.]:
-		for j in 3:
-			var p:=Vector3(12.641*s,.0,-7.-j*6.381)
-			SET.box(g,p+Vector3.UP*2.968,Vector3(5.027,5.942,6.114),SET.ROCK if j%2 else Color("8c604d"))
-			SET.pavilion_roof(g,p+Vector3.UP*6.061,3.412,SET.PLUM)
-			var door:=p+Vector3(-2.549*s,1.146,.0)
-			SET.box(g,door,Vector3(.118,2.296,1.354),SET.TIMBER)
-			SET.box(g,door+Vector3.UP*1.217,Vector3(.301,.171,1.645),SET.BRASS)
-		var shrine:=STUDS if s>.0 else CLOTH
-		SET.box(g,shrine+Vector3(.0,2.14,-2.17),Vector3(6.,4.31,2.211),Color("b58d6b"))
-		var awning:=shrine+Vector3(.0,3.112,-.131)
-		var tone:=Color("ae623b") if s>.0 else Color("127074")
-		SET.box(g,awning,Vector3(4.78,.161,2.851),tone)
-		SET.box(g,awning+Vector3(.0,-.284,1.281),Vector3(4.756,.531,.096),tone)
-		var count_marks:=8 if s>.0 else 3
-		for j in count_marks:
-			var x:=.388*(float(j)-.5*(count_marks-1))
-			var at:=awning+Vector3(x,-.289,1.358)
-			g.oval(at,Vector3(.082,.081 if s>.0 else .181,.046),GOLD,8)
-		for x:float in [-2.115,2.115]:
-			var p:=shrine+Vector3(x,.0,.973)
-			g.rod(p,p+Vector3.UP*3.161,.104,.082,SET.TIMBER,8)
-		for i in 3:
-			var p:=shrine+Vector3(s*(.774+.417*i),.29,-.23*i)
-			g.oval(p,Vector3(.29,.314,.258),SET.TIMBER if s>.0 else Color("91462e"),8)
-			g.rod(p+Vector3.UP*.211,p+Vector3.UP*.253,.219,.223,GOLD if s>.0 else Color("38429f"),8)
-		for i in 5:
-			var q:=BEAM+Vector3(s*(5.549+.722*i),.17+.112*(i%2),.681*sin(i*2.13))
-			SET.box(g,q,Vector3(.713,.514,1.217),SET.SHADE)
-	var wood:=G.new()
-	wood.rod(Vector3.LEFT*3.914,Vector3.RIGHT*3.914,.293,.296,SET.TIMBER,10)
-	for i in 5:wood.rod(Vector3.RIGHT*(i*1.472-3.055),Vector3.RIGHT*(i*1.472-2.937),.319,.32,SET.BRASS,9)
-	post=wood.finish(stage,BEAM+Vector3.UP*.256)
-	g.rod(WELL,WELL+Vector3.UP*.783,.879,.854,SET.ROCK,16)
-	g.rod(WELL+Vector3.UP*.729,WELL+Vector3.UP*.871,.903,.942,SET.BRASS,16)
-	g.rod(WELL+Vector3.UP*.866,WELL+Vector3.UP*.876,.826,.826,Color("307780"),16)
-	g.finish(stage)
+	post=preload("res://mithila/space/borrowed/ward.gd").alley(stage,WELL,BEAM,CLOTH,STUDS)
 
 func arrive(phase:String) -> void:
 	match phase:

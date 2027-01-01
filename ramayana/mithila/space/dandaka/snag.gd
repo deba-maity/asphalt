@@ -4,6 +4,7 @@ extends RefCounted
 const TREE=preload("res://mithila/space/dandaka/limb.gd")
 const FORM=preload("res://mithila/space/dandaka/carving.gd")
 const BIRD=preload("res://mithila/space/dandaka/kingfisher.gd")
+const RAIN=preload("res://mithila/space/dandaka/rainroad.gd")
 const CENTRE:=Vector3(-.281,.526,-24.)
 const KNOTS:=[Vector3(-3.811,.22,.1),Vector3(3.747,.091,-.10),Vector3(-.183,-.031,.132)]
 const RADII:=[.568,.339,.467]
@@ -30,8 +31,11 @@ var turn:=.0
 var drenched:=false
 var clicked:=false
 var released:=false
+var fork:MeshInstance3D
+var lifted:=.0
 
 func bank() -> void:
+	w.district.scenery.prop(root,"SnagBank",Vector3.ZERO)
 	var water:=SurfaceTool.new()
 	water.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in 39:
@@ -57,6 +61,7 @@ func bank() -> void:
 	waves.set_shader_parameter("cover_map",w.district.ground.get_shader_parameter("shade"))
 	waves.set_shader_parameter("hills",w.district.HILLS)
 	waves.set_shader_parameter("heavens",w.district.heavens)
+	waves.set_shader_parameter("cloud_depth",w.district.cloud_depth)
 	waves.set_shader_parameter("swell",preload("res://mithila/space/art/kosala-water-normal.webp"))
 	waves.set_shader_parameter("dusk",w.view.pigments.sunset)
 	waves.set_shader_parameter("flow",-1.73)
@@ -155,16 +160,17 @@ func build(walk) -> void:
 	wing.build(w,root)
 	wing.root.position=CENTRE+POSTS[1]
 	wing.root.rotation.y=-.974
-	var arrival:=TREE.new()
-	var p:=Vector3(-25.441,.0,-57.174)
-	var top:=Vector3(-25.323,1.096,-57.06)
-	arrival.limb([p,p+Vector3(.294,.731,-.045),top,top+Vector3.RIGHT*.677],[.124,.078,.058,.023],Color("654528"))
-	arrival.leaves(top+Vector3.RIGHT*.681,17,.812)
-	arrival.finish(root,Vector3.ZERO)
+	fork=RAIN.landing(w,root)
+	if w.leg>4:
+		lifted=1.6
+		fork.basis=RAIN.lifted(lifted)
 
 func update_leg() -> void:
 	tree.visible=w.leg<=3
 	wing.root.visible=w.leg<=4
+	if w.leg<=4:
+		lifted=.0
+		fork.basis=Basis.IDENTITY
 	if w.leg==4:
 		wing.root.position=Vector3(-25.191,1.144,-57.06)
 		wing.root.rotation.y=-.571
@@ -241,6 +247,9 @@ func move_bird(dt:float) -> void:
 
 func tick(dt:float) -> void:
 	ripples(dt)
+	if w.leg>4 and lifted<1.6:
+		lifted=minf(1.6,lifted+dt)
+		fork.basis=RAIN.lifted(lifted)
 	if not tree.visible:
 		if wing.root.visible:wing.pose(dt,.0)
 		return

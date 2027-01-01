@@ -123,7 +123,7 @@ func setup() -> void:
 					add_stone(p+Vector2(1.471,-1.741),1.31,1.19 if route=="ridge" else .523)
 					if route=="bank":kit.bead(stage,world(p,.031),Vector3(2.832,.055,1.649),"4a6971",.491)
 					elif route=="hollow":
-						var tree_here=w.props.part("shyama",stage,world(p+Vector2(-2.416,.0)),.413*i,false)
+						var tree_here=SET.plant(w,stage,world(p+Vector2(-2.416,.0)),.413*i)
 						tree_here.scale=Vector3.ONE*.86
 			actor_at("pilot",sites[4],.0)
 			speak(hero_name.capitalize(),SAYING[route][0])
@@ -146,7 +146,7 @@ func setup() -> void:
 			actor_at("pilot",Vector2(-3.728,-9.638),.0)
 		"challenge":
 			SET.tree(w,stage,world(Vector2(-5.931,-20.61)))
-			SET.altar(stage,world(Vector2(2.036,-19.632)))
+			SET.altar(w,stage,world(Vector2(2.036,-19.632)))
 			for i in 4:
 				spot("call"+str(i),DRAWS[i],["Challenge","Turn east","Clear the bank","Call out"][i],2.146,1.728,i==0)
 				add_stone(DRAWS[i]+Vector2(1.672,.763),1.166,.641)

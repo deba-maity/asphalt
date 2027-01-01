@@ -1,13 +1,12 @@
 extends "res://mithila/space/borrowed/hunt_field.gd"
 # Rama can mark a way back before choosing a fallen trunk or ankle-deep
 # reeds. On the return his brother can find the knot in the wreckage.
-const POOL=preload("res://mithila/space/borrowed/hunt_pool.gdshader")
 const LIMIT:=Rect2(-5.7,-18.16,11.4,6.671)
 const IN:=.949
 const OUT:=4.311
 const ENTER:=[Vector3(-2.871,.0,-.78),Vector3(2.716,.0,-.78)]
 const EDGE:=5.06
-var surface:=ShaderMaterial.new()
+var surface:ShaderMaterial
 var knot:Node3D
 var marked:=false
 var sign_t:=-1.
@@ -33,27 +32,15 @@ func along(q:float) -> Vector3:
 	return base+Vector3(lerpf(-2.871,-1.442,l),.21*sin(PI*l)+.127,-q)
 
 func built() -> void:
-	var bark:=Color("865432")
-	var grass:=Color("9da651")
-	var pile:=FORM.new()
-	for i in 12:
-		var p:=along(IN+i*.282)
-		var end:=along(IN+(i+1)*.282)
-		pile.rod(p-Vector3.UP*.167,end-Vector3.UP*.167,.29,.292,bark,10)
-		if i%3==1:pile.rod(p,p+Vector3(-.614,.112,.29),.099,.047,bark,6)
-	for i in 76:
-		var q:float=IN+.37*(i%10)
-		var x:float=.158+.77*floorf(i*.1)+sin(4.41*i)*.37
-		if absf(x-water_line(q))<.996:continue
-		var p:=base+Vector3(x,.0,-q)
-		var tip:=p+Vector3(.168,.608+.244*cos(i*1.31),.218*sin(2.91*i))
-		pile.rod(p,tip,.023,.013,grass,5)
-		pile.rod(tip,tip+Vector3(.041,.146,.073),.032,.026,Color("bb7938"),5)
-	for i in 2:
-		var start:Vector3=base+ENTER[i]+Vector3.LEFT*.652
-		pile.rod(start,start+Vector3.UP*1.18,.058,.041,bark,6)
-		pile.rod(start+Vector3.UP*.631,start+Vector3(.37,1.,.0),.036,.026,bark,6)
-	pile.finish(stage)
+	var scenery=w.district.scenery
+	scenery.prop(stage,"StagFord",base)
+	scenery.prop(stage,"FallenSal",base)
+	var reeds:String="CaneRight" if reed_side>.0 else "CaneLeft"
+	scenery.prop(stage,reeds,base)
+	var channel:MeshInstance3D=scenery.prop(stage,"StagWater",base)
+	surface=preload("res://mithila/space/scenery/brook.gd").water(w.view.pigments.sunset)
+	channel.material_override=surface
+	# Keep the mark animated separately from its actual peg in StagFord.
 	var twig:=FORM.new()
 	for i in 4:
 		var p:=Vector3(.0,.031*i,.0)
@@ -61,16 +48,6 @@ func built() -> void:
 	twig.rod(Vector3.ZERO,Vector3(-.136,-.231,.071),.029,.014,Color("eec975"),6)
 	knot=twig.finish(stage)
 	knot.visible=false
-	var channel:=MeshInstance3D.new()
-	var ground:=PlaneMesh.new()
-	ground.size=Vector2(19.43,4.737)
-	channel.mesh=ground
-	surface.shader=POOL
-	surface.set_shader_parameter("water",preload("res://mithila/space/art/kosala-water-normal.webp"))
-	channel.material_override=surface
-	channel.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stage.add_child(channel)
-	channel.position=base+Vector3(.0,.031,-2.64)
 
 func setup() -> void:
 	change("bank",true)
@@ -222,9 +199,10 @@ func ford(dt:float,axis:Vector2) -> void:
 func update(dt:float,axis:Vector2) -> void:
 	brace-=dt
 	step_clock-=dt
-	surface.set_shader_parameter("clock",w.clock)
-	surface.set_shader_parameter("touched",not left and state=="ford")
-	surface.set_shader_parameter("phase",fposmod(w.clock,1.92))
+	var feet:Vector3=w.hero.position
+	var splash:=state=="slip" or (not left and state=="ford")
+	var intensity:=clampf(w.hero.velocity.length()*.53,.13,1.) if splash else .0
+	surface.set_shader_parameter("disturbance",Vector4(feet.x,feet.z,w.clock,intensity))
 	if state=="bank":bank(dt,axis)
 	elif state=="ford":ford(dt,axis)
 	elif state=="slip":

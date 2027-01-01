@@ -34,12 +34,8 @@ func build() -> void:
 		bird.rod(Vector3(.0,.068,.04),Vector3(.0,.041,.233),.058,.027,Color("3c5962"),6)
 		birds.append(bird.finish(stage,root))
 		choices.append(root)
-	for i in 2:
-		var bushes:=FORM.new()
-		for j in 7:
-			var root:Vector3=POSTS[i]+Vector3(-.981+.287*j,.101,1.093)
-			bushes.oval(root,Vector3(.376,.263,.374),Color("6d8449") if i==0 else Color("836244"),5)
-		bushes.finish(stage)
+	for post:Vector3 in POSTS:
+		preload("res://mithila/space/scenery/brook.gd").hedge(w,stage,"PostHedge",post+Vector3.BACK*1.093)
 
 func setup() -> void:
 	change("stand",true)

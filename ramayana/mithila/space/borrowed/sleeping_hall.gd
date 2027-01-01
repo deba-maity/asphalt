@@ -21,6 +21,8 @@ var tiles:=FORM.new()
 var fires:=[]
 var bases:=[]
 var insets:=[]
+var drapes:=[]
+var braces:=[]
 
 func suspend(p:Vector3,side:float) -> void:
 	# The small lamp swings on this fixed suspension point. Fan the stays
@@ -34,7 +36,7 @@ func suspend(p:Vector3,side:float) -> void:
 
 func build(stage:Node3D,vessel:Vector3,scenery) -> void:
 	paving()
-	bowl(vessel)
+	scenery.prop(stage,"ResonanceBowl",vessel).material_override=ink
 	# Rows set into the long walls, with lit niches between the columns.
 	for side:float in [-1.,1.]:
 		for z:float in [-66.,36.]:
@@ -69,33 +71,22 @@ func build(stage:Node3D,vessel:Vector3,scenery) -> void:
 	ink.set_shader_parameter("stone",preload("res://mithila/space/art/river-stone.webp"))
 	for texture in ["carving","pierced","weave"]:
 		ink.set_shader_parameter(texture,scenery.material.get_shader_parameter(texture))
+	if scenery.site_maps.has("vault-moon"):
+		ink.set_shader_parameter("vault_light",scenery.site_maps["vault-moon"])
+		ink.set_shader_parameter("lit_floor",true)
 	floor_mesh.material_override=ink
 	hall.material_override=ink
 	scenery.group(stage,"HallFoot",bases).material_override=ink
 	scenery.group(stage,"TempleBrazier",fires).material_override=ink
 	scenery.group(stage,"LampScreen",insets).material_override=ink
+	scenery.group(stage,"WarPennon",drapes).material_override=ink
+	scenery.group(stage,"GalleryBrace",braces).material_override=ink
+	var vault:=[]
+	for j in 4:
+		var axes:=Basis(U,PI*.5*j).scaled(Vector3(1.,1.,1.044))
+		vault.append(Transform3D(axes,Vector3(.0,.0,-13.)))
+	scenery.group(stage,"DrumVault",vault).material_override=ink
 
-func bowl(p:Vector3) -> void:
-	# The station is seen from almost directly overhead. Model the
-	# concave inside of the bronze as well as the rim and the foot.
-	ring(p,.009,.56,.126,.51,BASALT)
-	ring(p,.126,.51,.21,.31,LIP)
-	ring(p,.21,.31,.48,.29,BRASS)
-	ring(p,.48,.29,.56,.42,LIP)
-	ring(p,.56,.42,.86,.667,OXIDE)
-	ring(p,.86,.667,1.04,.71,BRASS)
-	ring(p,1.04,.71,1.16,.732,OXIDE)
-	ring(p,1.16,.732,1.22,.781,LIP)
-	ring(p,1.22,.781,1.24,.69,Color("ffe291"))
-	ring(p,1.24,.69,.921,.584,BRASS)
-	ring(p,.921,.584,.64,.341,OXIDE)
-	ring(p,.64,.341,.6,.001,Color("4e2520"))
-	for i in 12:
-		var angle:=i*TAU/12.
-		var axis:=Vector3(cos(angle),.0,sin(angle))
-		var v:=axis.cross(U)*.112
-		var at:=p+axis*.703+U*.914
-		g.section(at-U*.132-axis*.035,at+v,at+U*.187+axis*.031,at-v,OXIDE,LIP)
 
 func floor_light(p:Vector3) -> Color:
 	# Pool of lamplight on the worn flags. Narrower bars pick out the
@@ -185,7 +176,14 @@ func pillar(p:Vector3,side:float) -> void:
 		ring(p,h,r,h+.174,r,BRASS)
 	ring(p,21.82,2.89,24.46,5.06,OXIDE)
 	SET.box(g,p+U*25.,Vector3(10.5,1.42,10.5),BASALT)
-	SET.box(g,p+U*26.+R*side*.51,Vector3(8.86,1.73,23.07),INDIGO)
+	var lateral:=absf(p.x)>46.
+	var forward:=(-side*R if lateral else (-F if p.z>30. else F))
+	var depth:=23.07 if lateral or p.z>30. else 17.07
+	var run:=Vector3(8.86,1.73,depth) if lateral else Vector3(depth,1.73,8.86)
+	SET.box(g,p+U*26.-forward*.51,run,INDIGO)
+	var span:=.87 if lateral else (.59 if p.z>30. else .74)
+	var facing:=Basis(U,atan2(forward.x,forward.z))
+	braces.append(Transform3D(facing.scaled_local(Vector3(1.,1.,span)),p))
 
 func bay(p:Vector3,x:Vector3,z:Vector3) -> void:
 	# Two pierced galleries in each deep recess. Give each opening real
@@ -222,13 +220,7 @@ func bay(p:Vector3,x:Vector3,z:Vector3) -> void:
 				g.section(e-x*.152,e+x*.152,e+x*.152+top,e-x*.152+top,OXIDE,BRASS)
 				g.section(e,e-z*.84,e+top-z*.84,e+top,OXIDE,INDIGO)
 				g.section(e+top,e+top+U*.32,base+top+z*.816+U*1.59,base+top+z*.816+U*.89,BRASS,OXIDE)
-	# Folded wine-red pennants are suspended in front of the stone.
+	# Each fabric panel has its own sculpted folds and two anchored stays.
 	for side:float in [-1.,1.]:
-		for i in 10:
-			var a:=p+x*(side*8.92+.34*(i-5))+z*(1.58+.3*sin(i*1.37))
-			var b:=a+x*.34+z*.3*(sin((i+1)*1.37)-sin(i*1.37))
-			var edge:=a+U*(4.+absf(i-5)*.51)
-			var tip:=b+U*(4.+absf(i-4)*.51)
-			var color:=WINE.darkened(.17+.17*cos(i*1.37))
-			g.section(edge,tip,b+U*24.,a+U*24.,color,color.darkened(.49))
-			g.section(edge,tip,tip+U*.16,edge+U*.16,BRASS,LIP)
+		var point:=p+x*(side*8.92)+z*1.58
+		drapes.append(Transform3D(forward.scaled_local(Vector3(x.length(),1.,1.)),point))

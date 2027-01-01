@@ -69,7 +69,7 @@ func run() -> void:
 		check(envelope.size.x>475. and envelope.size.z>512. and envelope.size.y>9.,"Missing outskirts "+name)
 	check(terrain.region_for("openwater",{"lightmap":"kosala-ridge"})=="coast","Wrong coastline")
 	check(terrain.region_for("himalaya",{"lightmap":"kosala-ridge"})=="peaks","Wrong mountains")
-	check(terrain.region_for("wallwatch",{"lightmap":"kosala-vatsa"})=="lanka","Missing ramparts")
+	check(terrain.region_for("wallwatch",{"lightmap":"kosala-vatsa"})=="siege","Missing ramparts")
 	check(terrain.region_for("chitrakuta",{"lightmap":"kosala-ridge"})=="ridge","No ridge")
 	var phrase:="The river is running faster today. Take the children up the bank and wait until the boats arrive."
 	var opening_row:Array=preload("res://scripts/story.gd").SCENES.road[4][0]

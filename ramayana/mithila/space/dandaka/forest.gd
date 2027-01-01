@@ -1,11 +1,21 @@
 extends "res://mithila/space/kosala/property.gd"
 const FIRE=preload("res://mithila/space/kosala/riverside.gd")
 const FIELD=preload("res://mithila/space/promise/fieldwork.gd")
+const GIFTS=preload("res://mithila/space/dandaka/giftporch.gd")
+const ROOST=preload("res://mithila/space/dandaka/roost.gd")
+const RIVER_WATCH=preload("res://mithila/space/dandaka/riverwatch.gd")
+const ANASUYA=preload("res://mithila/space/dandaka/anasuya.gd")
+const FIGBANK=preload("res://mithila/space/dandaka/figbank.gd")
+const TIMBER=preload("res://mithila/space/dandaka/timbercamp.gd")
+const SAGES=preload("res://mithila/space/dandaka/forestwatch.gd")
+const MONSOON=preload("res://mithila/space/dandaka/rainroad.gd")
 const CROWNS:=[Vector2(-17,-22),Vector2(3,-22),Vector2(-20,-6),Vector2(11,-3),Vector2(-26,-27)]
+# Carry all five trees across the chapter boundary. The glint opens
+# at the same hut, before the deer draws the brothers into the forest.
+const FIVE_FIGS:=["panchavati","lances","refuge","homefire","glint"]
 var shower
 var home:Node3D
 var cabin:Array=[]
-var crossing:Array=[]
 var flood
 var wild
 var bench
@@ -23,6 +33,8 @@ var plate
 var course
 var pin_site:=Vector3.INF
 var watch_bank
+var watch_foam:ShaderMaterial
+var fig_foam:ShaderMaterial
 var groves:=preload("res://mithila/space/dandaka/glade.gd").new()
 var clearings:Array[Rect2]=[]
 var glades:Array[Vector2]=[]
@@ -34,11 +46,13 @@ func landscape(journey) -> void:
 	glades.append(Vector2(w.segment.start[0],w.segment.start[1]))
 	for row in w.rows:
 		for item in row.get("options",[row]):glades.append(Vector2(item.x,item.z))
+	if w.area!="rainsend" and not w.segment.houses.is_empty():w.layout.cottages=w.segment.houses
 	for house in w.segment.houses:glades.append(Vector2(house[0],house[1]))
 	if w.segment.map=="ridge":w.segment.map="chitrakuta"
 	if w.area in ["janasthana","trishira","khara","viradha"]:
 		clearings.append(Rect2(-14.,-35.,28.,69.))
 	if w.area=="dandaka":
+		SAGES.reserve(clearings)
 		clearings.append(Rect2(-9.,15.,18.,23.))
 		clearings.append(Rect2(22.,-7.431,16.,18.04))
 		clearings.append(Rect2(-42.,10.,15.,16.))
@@ -47,17 +61,34 @@ func landscape(journey) -> void:
 	if w.area=="refuge":
 		clearings.append(Rect2(-41.,11.1,34.,17.1))
 		clearings.append(Rect2(22.,-47.4,16.,34.28))
+	if w.area=="atri":ANASUYA.reserve(clearings)
+	if w.area=="agastya":
+		GIFTS.reserve(clearings)
+		ROOST.reserve(clearings)
+		RIVER_WATCH.reserve(clearings)
 	if w.area=="torrent":
+		MONSOON.reserve(clearings)
 		for x:float in [-23.,29.]:clearings.append(Rect2(x-3.,-13.,6.,27.))
 		clearings.append(Rect2(-12.,-30.,24.,15.))
 	if w.area in ["panchavati","lances","refuge","homefire"]:
 		clearings.append(Rect2(-12.,-24.,24.,33.))
+	var by_river:bool=w.area in w.district.scenery.KITS.figbank
+	if by_river:FIGBANK.reserve(clearings)
+	if w.area=="panchavati":clearings.append(TIMBER.YARD)
+	if w.area in FIVE_FIGS:
 		for tree:Vector2 in CROWNS:glades.append(tree)
 	w.layout.items=w.layout.items.filter(func(i):
 		var point:=Vector2(i[1],i[2])
+		if w.area=="atri" and i[0] in ["Grass","Bed","Pad"]:
+			for box:Rect2 in clearings:
+				if box.has_point(point):return false
+		if w.area=="agastya" and i[0] in ["Grass","Bed","Pad"] and (GIFTS.clean(point) or ROOST.bare(point) or RIVER_WATCH.clear(point)):return false
+		if by_river and i[0] in ["Grass","Bed","Pad"] and FIGBANK.bare(point):return false
+		if w.area=="panchavati" and TIMBER.YARD.has_point(point):return false
 		if w.area in ["panchavati","lances","refuge","homefire"] and i[0] in ["Grass","Bed","Pad"] and Rect2(-11.6,-18.4,8.1,9.87).has_point(point):return false
-		if w.area=="torrent" and i[0] in ["Grass","Bed","Pad"] and Rect2(-10.,-27.3,20.,6.814).has_point(point):return false
+		if w.area=="torrent" and i[0] in ["Grass","Bed","Pad"] and (MONSOON.bare(point) or Rect2(-10.,-27.3,20.,6.814).has_point(point)):return false
 		if w.area=="dandaka" and i[0] in ["Grass","Bed","Pad"] and Rect2(-40.,-14.,18.8,8.).has_point(point):return false
+		if w.area=="dandaka" and i[0] in ["Grass","Bed","Pad"] and SAGES.bare(point):return false
 		if w.area=="dandaka" and i[0] in ["Grass","Bed","Pad"] and Rect2(-29.,-52.,39.,18.).has_point(point):
 			for at:Vector3 in preload("res://mithila/space/dandaka/tracking.gd").SPOTS:
 				if point.distance_to(Vector2(5.+at.x,-44.+at.z))<2.03:return false
@@ -67,17 +98,23 @@ func landscape(journey) -> void:
 		return i[0] in ["Grass","Bed","Pad"] or not reserved(point))
 	w.layout.solids=w.layout.solids.filter(func(i):return i[2]>80 or not reserved(Vector2(i[0],i[1])))
 	for h in w.segment.houses:w.layout.solids.append([h[0],h[1],5.31,4.06,3.52])
-	if w.area in ["panchavati","lances","refuge","homefire"]:
+	if w.area=="atri":ANASUYA.landscape(w.layout)
+	if w.area=="torrent":MONSOON.landscape(w.layout)
+	if by_river:FIGBANK.landscape(w.layout)
+	if w.area=="panchavati":TIMBER.landscape(w.layout)
+	if w.area=="agastya":
+		GIFTS.landscape(w.layout)
+		ROOST.landscape(w.layout)
+		RIVER_WATCH.landscape(w.layout)
+	if w.area in FIVE_FIGS:
 		for i in CROWNS.size():
 			var tree:Vector2=CROWNS[i]
 			w.layout.solids.append([tree.x,tree.y,2.14,2.17,4.])
 			w.layout.items.append(["Fig",tree.x,tree.y,1.642*i,2.46*(.68+.051*i),.0])
 	if w.area=="refuge":w.layout.solids.append([34.,48.,8.,4.,4.])
 	if w.area=="dandaka":
-		w.layout.items.append(["Fig",-18.575,-47.703,1.122,1.451,.0])
+		SAGES.landscape(w.layout)
 		w.layout.solids.append([-18.575,-47.703,1.338,1.337,3.824])
-		w.layout.items.append(["Bed",-19.18,-47.04,.913,.766,.0])
-		w.layout.items.append(["Fig",-33.23,12.74,1.73,2.026,.0])
 		w.layout.solids.append([-33.23,12.74,2.44,2.31,4.])
 	groves.terrain(w)
 
@@ -101,7 +138,7 @@ func build() -> void:
 	shafts=FIELD.paint(w.view.pigments.sunset)
 	field=bundle(root,Vector3.ZERO)
 	groves.build(self)
-	if w.area=="dandaka":preload("res://mithila/space/dandaka/rescue.gd").branch(self)
+	if w.area=="dandaka":SAGES.build(w,root)
 	for house in w.segment.houses:
 		var base:=bundle(root,Vector3(house[0],0,house[1]))
 		if not home:home=base
@@ -113,20 +150,26 @@ func build() -> void:
 		eaves.shape=shelter
 		eaves.position=base.position+Vector3.UP*2.96
 		w.district.blocks.add_child(eaves)
+		# The gate wings and scout pavilions use these same footprints.
+		if w.area=="rainsend":continue
 		for key:String in ["frame","walls","roof","lintel","ties","last_leaves"]:
 			var local:=Vector3(0,2.155,2.) if key in ["lintel","ties"] else Vector3.ZERO
 			var piece:=part(key,base,local)
+			if key=="walls" and w.district.scenery.meshes.has("ReedRoom"):
+				preload("res://mithila/space/dandaka/leafhome.gd").room(w,piece)
 			if base==home:cabin.append(piece)
 		part("reed_mat",base,Vector3(-1.1,.009,2.8))
 	if w.area in ["atri","dandaka","agastya","homefire"]:
 		FIRE.campfire(w,home,Vector3(2.,.02,3.11))
-	if w.area in ["panchavati","lances","refuge","homefire"]:
+	if w.area=="atri":ANASUYA.build(w,root)
+	if w.district.scenery.meshes.has("FloodFig"):fig_foam=FIGBANK.build(w,root)
+	if w.area in FIVE_FIGS:
 		for i in CROWNS.size():
 			var tree:=part("shyama",root,w.place(CROWNS[i]),1.642*i,false)
 			tree.scale=Vector3.ONE*(.68+.051*i)
 	if w.area=="dandaka":
 		watch_bank=preload("res://mithila/space/dandaka/watch_bank.gd").new()
-		watch_bank.build(root)
+		watch_bank.build(self)
 		watch_bank.show_route(w.chosen.get("sages_watch",""))
 		wild=preload("res://mithila/space/dandaka/deer.gd").new()
 		wild.build(w)
@@ -139,27 +182,19 @@ func build() -> void:
 		porter.carry(w)
 		part("woodpile",root,Vector3(35.2,.0,17.1))
 		part("cord",root,Vector3(33.9,.0,17.6))
+		TIMBER.build(w.district.scenery,root)
 	if w.area=="refuge":
-		# The reverse shot sees the chamber from either listening post.
-		# Leave headroom above both marks and keep the jambs outside them.
-		for j in 3:
-			var centre:=Vector3(34.,3.11,48.49) if j==2 else Vector3(34.+(-4.36 if j==0 else 4.36),.0,48.52)
-			var mouth:MeshInstance3D=w.district.object("Rock",centre)
-			mouth.rotation.y=.38*j
-			mouth.scale=Vector3(4.7,1.57,2.11) if j==2 else Vector3(1.66,3.54,2.33)
+		# Keep both listening positions in front of the vaulted chamber.
+		var arch:Node3D=bundle(root,Vector3(34.,.0,53.))
+		w.district.scenery.prop(arch,"RockShelter",Vector3.ZERO)
+		var shade:=ShaderMaterial.new()
+		shade.shader=preload("res://mithila/space/scenery/contact.gdshader")
+		w.district.scenery.prop(arch,"ShelterShade",Vector3.ZERO).material_override=shade
 	if w.area=="torrent":
 		shower=preload("res://mithila/space/kosala/squall.gd").new()
 		shower.build(w)
 		shower.sky(true)
-		for i in 8:
-			var z:=5.4-1.55*i
-			var x:=-23.+crossing_offset(true,z)
-			var plank:=part("raft",root,Vector3(x,-.154,z),.07*cos(i),false)
-			plank.scale=Vector3(.59,.81,.391)
-			crossing.append(plank)
-			var ledge:MeshInstance3D=w.district.object("Rock",Vector3(29.+crossing_offset(false,z),-.42,z))
-			ledge.scale=Vector3(1.92,.67,1.8)
-			ledge.rotation.y=i*2.377
+		MONSOON.build(w,root)
 		flood=preload("res://mithila/space/dandaka/flood.gd").new()
 		flood.build(w)
 		snag=preload("res://mithila/space/dandaka/snag.gd").new()
@@ -169,12 +204,14 @@ func build() -> void:
 		heirloom.build(w)
 	if w.area=="agastya":
 		gift=heirloom.gift
-		part("bowstand",root,Vector3(20.,0,50.146))
+		GIFTS.build(w,root)
+		watch_foam=RIVER_WATCH.islands(w,root)
+		RIVER_WATCH.landmarks(w,root)
 		raptor=preload("res://mithila/space/dandaka/eagle.gd").new()
 		eagle=raptor.build(self)
 		eagle.position=Vector3(-31.7,2.366,-19.921)
 		eagle.rotation.y=-.69
-		part("flowering_sal",root,Vector3(-30.,0,-21.),1.34,false)
+		raptor.descent.dress(self,eagle)
 	if w.area in ["janasthana","trishira","khara"]:
 		plate=preload("res://mithila/space/dandaka/cuirass_v2.gd").new()
 		plate.build(w)
@@ -212,11 +249,9 @@ func tick(dt:float) -> void:
 		snag.tick(dt)
 		shower.tick(dt)
 		flood.river(dt)
-		for i in crossing.size():
-			var plank:Node3D=crossing[i]
-			plank.position.y=-.154+.072*sin(time*2.73+i*.73)
-			plank.rotation.z=.06*cos(time*2.57+i*.72)
 	if raptor:raptor.tick(w,dt)
+	if watch_foam:watch_foam.set_shader_parameter("clock",ripples.clock)
+	if fig_foam:fig_foam.set_shader_parameter("clock",ripples.clock)
 
 func lens(scene:String,beat:String,line:int,f:float) -> Array:
 	if bench and scene=="embersv":return bench.lens(line,f)

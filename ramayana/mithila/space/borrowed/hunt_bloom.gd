@@ -27,22 +27,11 @@ var passed:=false
 var aim:=Vector3.ZERO
 
 func garden() -> void:
-	var hedges:=FORM.new()
-	for j in 31:
-		var p:=Vector3(-9.46+.164*j,.0,-3.92+.153*cos(j*4.413))
-		var end:=p+Vector3(.216*sin(2.317*j),.827+.249*sin(j*1.202),-.124)
-		hedges.rod(p,end,.031,.013,Color("815735"),6)
-		hedges.oval(p.lerp(end,.607),Vector3(.347,.316,.348),Color("56713a") if j%2 else Color("3f6637"),4)
-		if j%3==1:FLOWERS.flower(hedges,end,true,false)
-	for side in [-1.,1.]:
+	var scenery=w.district.scenery
+	preload("res://mithila/space/scenery/brook.gd").hedge(w,stage,"BloomHedge",Vector3(-7.,.0,-3.92))
+	for side:float in [-1.,1.]:
 		var mark:Vector3=LEFT if side<.0 else RIGHT
-		for i in 18:
-			var p:=mark+Vector3(.911*sin(i*3.45),.021,.817*cos(i*.437))
-			if dry==side:
-				hedges.oval(p,Vector3(.207,.013,.117),Color("965d35") if i%2 else Color("b69553"),4)
-			else:
-				hedges.oval(p,Vector3(.363,.016,.276),Color("596e49"),5)
-	hedges.finish(stage)
+		scenery.prop(stage,"LooseLeaves" if dry==side else "MossPad",mark,side*.74)
 	var block:Node3D=w.props.part("small_tray",stage,base+Vector3(.0,.018,-.734),1.616,false)
 	block.scale=Vector3(2.46,1.,1.75)
 	for i in 2:

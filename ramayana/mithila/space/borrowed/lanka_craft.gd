@@ -1,6 +1,6 @@
 extends RefCounted
-# Everything in a room stays on the room's one surface. There are no
-# per-lamp light nodes or per-window materials in the siege scenes.
+# Structural surfaces share the room lighting. The lamp bowls and
+# flames each use one batch for all fourteen fixtures.
 const U:=Vector3.UP
 const X:=Vector3.RIGHT
 const Z:=Vector3.BACK
@@ -8,8 +8,6 @@ const METAL:=Color("be7739")
 const BEAD:=Color("f6ca72")
 const EBONY:=Color("281e30")
 const COPPER:=Color("854630")
-const COAL:=Color(1.,.18,.04,.1)
-const FIRE:=Color(1.,.93,.47,.1)
 enum Place { COURT, GATE, CANVAS, CRAG, SETU, SAL, REED }
 
 static func finish(g,parent:Node3D,place:Place,at:=Vector3.ZERO,coronation:=false) -> MeshInstance3D:
@@ -39,16 +37,11 @@ static func lotus(g,p:Vector3,r:float,petals:int) -> void:
 			g.section(a,edge,c,b+Z*r*.167,COPPER,BEAD if edge.y>b.y else METAL)
 	g.rod(p+Z*r*.24,p+Z*r*.46,r*.231,r*.018,BEAD,10)
 
-static func flame(g,p:Vector3,r:float) -> void:
-	g.rod(p-U*r*.872,p-U*r*.31,r*.31,r*1.34,METAL,10)
-	g.rod(p-U*r*.33,p-U*r*.219,r*1.38,r*1.32,BEAD,10)
-	g.rod(p-U*r*.223,p-U*r*.211,r*1.332,.0,COAL,10)
-	for i in 5:
-		var q:=p+Vector3(.65*cos(4.*i),-.217,.65*sin(4.*i))*r
-		g.rod(q,q+Vector3(.18*cos(i),.92+.437*cos(i*2.45),.0)*r,.39*r,.007,COAL,5)
-	g.rod(p-U*r*.23,p+U*r*1.711,r*.766,.004,FIRE,7)
+static func lamp_pose(p:Vector3,r:float) -> Transform3D:
+	return Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*r),p)
 
-static func pillar(g,p:Vector3) -> void:
+
+static func pillar(g,p:Vector3,lights:Array) -> void:
 	for y:float in [.054,.19,.674,1.104,5.26,6.79,7.396]:
 		var r:=.8 if y<.24 else .817 if y>7. else .622 if y<1.17 else .515
 		g.rod(p+U*y,p+U*(y+.09),r,r-.033,EBONY,16)
@@ -62,32 +55,43 @@ static func pillar(g,p:Vector3) -> void:
 		g.rod(tip+U*.357+radial*.26,tip-U*.857,.21,.005,METAL,5)
 		g.rod(p+radial*.685+U*.256,p+radial*.566+U*.808,.109,.015,COPPER,5)
 	g.rod(p+U*1.16,p+Vector3(.0,1.413,.66),.112,.087,METAL,7)
-	flame(g,p+Vector3(.0,1.66,.66),.192)
+	lights.append(lamp_pose(p+Vector3(.0,1.66,.66),.192))
+
+static func facade(g,s:float,wall:Color,upper:Color) -> void:
+	# The old window infill stopped at a coloured panel. Leave a real
+	# opening to the city, including the depth of the sill and jambs.
+	var x:=9.*s
+	var depth:=Vector3(.417*s,.0,.0)
+	var a:=Vector3(x,.0,-26.)
+	var b:=Vector3(x,.0,4.)
+	g.section(a,b,b+U*1.464,a+U*1.464,wall,wall)
+	g.section(a+U*5.474,b+U*5.474,b+U*8.,a+U*8.,upper,upper)
+	var start:=a+U*1.464
+	for i in 5:
+		var lo:=Vector3(x,1.464,-20.63+4.74*i-1.556)
+		var hi:=lo+Z*3.112
+		var rise:=U*4.01
+		g.section(start,lo,lo+rise,start+rise,wall,upper)
+		for edge in [lo,hi]:
+			g.section(edge,edge+depth,edge+rise+depth,edge+rise,wall,upper)
+		for step in [Vector3.ZERO,rise]:
+			g.section(lo+step,hi+step,hi+step+depth,lo+step+depth,COPPER,wall)
+		start=hi
+	g.section(start,b+U*1.464,b+U*5.474,start+U*4.01,wall,upper)
+
 
 static func bay(g,p:Vector3,sign_x:float,coronation:bool) -> void:
 	# The punched screen sits between a lit reveal and the arcade.
 	var inside:=-X*sign_x
 	var rear:=p-inside*2.756
-	var pane:=Color(.287,.495,.693,.31) if not coronation else Color(.934,.789,.55,.31)
 	var wing:=Z*1.556
 	var base:=rear+U*1.464
-	g.section(base-wing,base+wing,base+wing+U*4.01,base-wing+U*4.01,pane.darkened(.78),pane)
 	for side:float in [-1.,1.]:
 		var edge:=base+wing*side+inside*.087
 		g.rod(edge-U*.963,edge+U*4.279,.19,.156,METAL,8)
-		g.rod(edge+U*3.286,base+U*4.738+inside*.086,.226,.239,COPPER,8)
-		g.rod(edge+U*3.107,base+U*4.541+inside*.086,.051,.051,BEAD,6)
 	for h:float in [.63,1.31,1.443,5.551,6.46]:
 		var sill:=rear+U*h+inside*.071
 		g.rod(sill-Z*2.37,sill+Z*2.37,.113,.113,METAL if h!=5.551 else EBONY,6)
-	for i in range(-4,5):
-		var line:=base+Z*(i*.354)+inside*.037
-		g.rod(line,line+U*4.,.038,.037,EBONY,4)
-	for i in 9:
-		var row:=base+U*(i*.425)+inside*.072
-		var arm:=Z*1.56
-		g.section(row-arm,row+arm+U*.304,row+arm+U*.38,row-arm+U*.076,EBONY,COPPER)
-		g.section(row+arm,row-arm+U*.304,row-arm+U*.38,row+arm+U*.076,EBONY,COPPER)
 	var cloth:=Color("176463") if coronation else Color("991d34")
 	var last:=Vector3.ZERO
 	var hem:=Vector3.ZERO
@@ -104,14 +108,14 @@ static func bay(g,p:Vector3,sign_x:float,coronation:bool) -> void:
 		last=a
 		hem=b
 
-static func dais(g,coronation:bool) -> void:
+static func dais(g,coronation:bool,lights:Array) -> void:
 	for s:float in [-1.,1.]:
 		var stand:=Vector3(2.73*s,.724,-21.11)
 		g.rod(stand,stand+U*.29,.399,.177,EBONY,10)
 		g.rod(stand+U*.22,stand+U*1.473,.161,.075,METAL,10)
 		for h:float in [.279,.53,1.19,1.281]:
 			g.rod(stand+U*h,stand+U*(h+.059),.212,.18,BEAD,10)
-		flame(g,stand+U*1.656,.32)
+		lights.append(lamp_pose(stand+U*1.656,.32))
 		for i in 4:
 			var wall:=Vector3(s*(1.55+1.876*i),.0,-24.79)
 			lotus(g,wall+U*4.396,.668,10)

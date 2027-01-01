@@ -7,7 +7,13 @@ uniform sampler2D shade : filter_linear_mipmap, repeat_disable;
 uniform sampler2D mandala : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool medallion = false;
 #include "res://mithila/space/promise/air.gdshaderinc"
+#include "res://mithila/space/scenery/hillcourt.gdshaderinc"
 uniform bool country = false;
+uniform bool open_coast = false;
+uniform bool garden = false;
+uniform bool lower_square = false;
+uniform vec3 site_bounds = vec3(0.);
+uniform sampler2D site_light : filter_linear_mipmap, repeat_disable;
 uniform vec2 banks = vec2(.0);
 uniform float dusk = .0;
 uniform float stream_height = -.18;
@@ -19,10 +25,21 @@ uniform mat4 light_view;
 uniform float shadow_width = 10.0;
 varying vec3 w;
 varying vec2 shadow_uv;
+varying vec3 loam_tint;
 void vertex(){
 	w = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
 	vec3 q=(light_view*vec4(w,1.0)).xyz;
 	shadow_uv=vec2(q.x,-q.y)/shadow_width+vec2(0.5);
+	// Root banks use this same floor material. Their vertex colour
+	// carries local occlusion under the roots and along the runoff folds.
+	loam_tint=vec3(1.);
+	if(country && abs(COLOR.a-.5)<.01){
+		vec3 slope=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+		float facing=dot(slope,vec3(-.364,.743,.561));
+		float depth=smoothstep(.0,.036,w.y);
+		loam_tint=mix(vec3(1.),vec3(1.107,.936,.884),depth);
+		loam_tint*=COLOR.r*(1.+.628*(facing-.743));
+	}
 }
 float block_hash(vec2 cell){
 	vec3 p=fract(cell.xyx*vec3(.14329,.10871,.11695));
@@ -64,14 +81,51 @@ vec3 paving(vec3 clay,vec3 marble,vec2 pos,float path,vec3 eye){
 	return mix(floor_color,jamb*(.58+.617*terracotta),ribbon*.692);
 }
 
+// Bronze strips and light limestone set into the same weathered courses.
+// Keep the moving cast shadow on this material, including the outer steps.
+vec3 square_stone(vec2 p,float inlay,vec3 grit,vec3 eye){
+	vec2 floor_uv=p*vec2(.958,1.369);
+	floor_uv.x+=.5*mod(floor(floor_uv.y),2.);
+	float cell=block_hash(floor(floor_uv));
+	vec2 side=fract(floor_uv+.065*(grit.r-.446))-.5;
+	vec2 edge=(.5-abs(side))*vec2(1.043,.73);
+	float px=clamp(.435*length(fwidth(p)),.002,.081);
+	float seam=min(edge.x,edge.y);
+	float joint=1.-smoothstep(.0,.009+px,seam);
+	float bevel_side=sign(edge.y<edge.x?side.y:-side.x);
+	float chip=1.-smoothstep(.007,.026+px,seam);
+	float fade=1.-smoothstep(.016,.08,px);
+	float mottled=texture(courtyard,p*.391+grit.bg*.123).r;
+	float salt=texture(road,vec2(p.x+p.y*.31,p.y)*.521).g;
+	float wear=.532+.229*salt+.282*mottled+.412*grit.g+.174*cell;
+	vec3 dark=vec3(.311,.207,.193);
+	vec3 pale=mix(vec3(.703,.496,.344),vec3(.722,.585,.477),cell);
+	vec3 mineral=mix(dark,pale,smoothstep(.167,.481,inlay));
+	float brass=smoothstep(.528,.846,inlay);
+	float sheen=pow(clamp(1.-eye.y,.0,1.),3.);
+	vec3 stone=mix(mineral,vec3(.932,.674,.297),brass)*wear;
+	stone*=1.-fade*(.547*joint+.129*bevel_side*chip);
+	stone+=vec3(.021,.026,.032)*chip*(1.-joint)*fade;
+	return stone+sheen*(vec3(.083,.11,.132)+vec3(.184,.123,.056)*brass);
+}
+
+#include "res://mithila/space/scenery/landing.gdshaderinc"
+
 void fragment(){
 	vec3 mask=texture(shade,w.xz/192.0+vec2(.5)).rgb;
+	if(site_bounds.z>0.){
+		vec2 parcel=(w.xz-site_bounds.xy)/site_bounds.z;
+		float edge=1.-smoothstep(.425,.5,max(abs(parcel.x),abs(parcel.y)));
+		mask=mix(mask,texture(site_light,.5+parcel).rgb,edge);
+	}
 	vec3 rough=texture(courtyard,w.xz*.146).rgb;
 
 	float path=smoothstep(.17,.87,mask.b+.25*(rough.r-.5));
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-w);
 	vec3 floor_color;
-	if(country){
+	if(lower_square){
+		floor_color=square_stone(w.xz-site_bounds.xy,mask.b,rough,eye);
+	}else if(country){
 		vec2 bank_uv=vec2(.614*w.x+.334*w.z,-.334*w.x+.614*w.z);
 		vec3 under=texture(courtyard,bank_uv).rgb;
 		// Carry fine grains through the path and the roots on either side.
@@ -110,9 +164,67 @@ void fragment(){
 		float glaze=pow(1.-max(.0,eye.y),3.);
 		loam+=vec3(.137,.186,.188)*glaze*damp;
 		floor_color=mix(floor_color,loam,max(exposed,shore*(.58+.42*damp)));
+		floor_color*=loam_tint;
+		// Only the compass stones carry slot ten on this material.
+		if(abs(COLOR.a-166./255.)<.003){
+			floor_color=hillcourt(UV,floor_color,rough,under,fine,COLOR.rgb);
+		}
 		vec2 race=abs(w.xz-vec2(-42.,9.));
 		float outer=length(max(vec2(0.),race-vec2(1.791,.886)));
 		if(!regional)floor_color*=.663+.337*smoothstep(.0,.572,outer);
+		if(garden){
+			// The same corner of the underlying valley is used by other
+			// scenes. Blend the garden light only within its enclosure.
+			vec2 court=w.xz+vec2(0.,12.);
+			vec2 parcel=abs(court);
+			float margin=1.-smoothstep(12.96,15.98,max(parcel.x,parcel.y));
+			vec3 field=texture(site_light,court/32.+.5).rgb;
+			float side=abs(parcel.x-10.13);
+			float back=abs(parcel.y-10.47);
+			float walk=min(max(side,parcel.y-11.31),max(back,parcel.x-10.91));
+			float entrance=abs(court.x)+max(0.,8.473-court.y);
+			walk=min(walk,entrance);
+			float square=smoothstep(.587,.942,walk+.36*(under.r-.426));
+			vec2 pitch=vec2(.987,1.219);
+			vec2 blocks=court*pitch;
+			blocks.x+=.5*mod(floor(blocks.y),2.);
+			vec2 gap=abs(fract(blocks)-.5);
+			float joints=smoothstep(.459,.487+min(.068,fwidth(blocks.x)),max(gap.x,gap.y));
+			float stain=.5+.5*sin(dot(floor(blocks),vec2(4.33,8.781)));
+			vec3 steps=mix(under*vec3(1.287,1.263,1.184),clay,.42+.23*stain);
+			steps*=.936+.16*stain-.288*joints;
+			float scatter_leaf=.35+.5*smoothstep(.0,.54,field.g);
+			vec3 earth_bed=mix(under*vec3(.894,.947,.861),debris,scatter_leaf);
+			float roots=clamp(field.g*2.34+smoothstep(.77,1.09,.37+rough.r)*.13,.0,.89);
+			vec3 grass=mix(floor_color,earth_bed,.241+roots*.787);
+			vec3 garden_floor=mix(steps,grass,square);
+			vec3 amber=vec3(.411,.162,.041)*field.b*dusk;
+			garden_floor+=amber*(1.137+.024*sin(TIME*2.34+court.x));
+			floor_color=mix(floor_color,garden_floor,margin);
+			mask.rg=mix(mask.rg,vec2(field.r*(.793-.234*dusk),field.g),margin);
+		}
+		if(open_coast){
+			// Keep the whole offering path level. Wind combs the sand in
+			// shallow ridges and the strip below high tide holds a wet sheen.
+			// The ridge atlas depicts a wooded river margin here. Its
+			// old canopy shadows must give way to the actual headland.
+			mask.rg*=1.-smoothstep(13.,24.,w.z);
+			float bend=1.74*sin(w.x*.38)+1.11*cos(w.x*.511)+3.46*(rough.g-.38);
+			float drift_sand=smoothstep(22.,35.,w.z+bend+2.43*(weed-.41));
+			float lobe=sin(w.x*.736+w.z*.431)+.62*sin(w.z*1.814+w.x*.317);
+			float strand=w.z*21.793+w.x*2.36+5.72*lobe+under.g*11.63+rough.r*8.63;
+			float ripple=sin(strand)*(1.-smoothstep(.672,2.68,fwidth(strand)));
+			ripple*=.57+.37*sin(w.z*.589-lobe);
+			float wash=smoothstep(39.5,42.72,w.z+.31*bend);
+			vec3 ochre=mix(vec3(.724,.551,.349),vec3(.479,.296,.181),wash);
+			ochre*=.624+.481*under.g+.394*rough.r+.045*ripple*(1.-wash);
+			ochre*=mix(vec3(1.),fine,.45*scatter);
+			ochre+=vec3(.13,.171,.196)*glaze*wash;
+			floor_color=mix(floor_color,ochre,drift_sand);
+		}
+		if(landing){
+			floor_color=landing_floor(w.xz-site_bounds.xy,floor_color,rough,under,mask.b,eye);
+		}
 	}else{
 		floor_color=paving(texture(road,w.xz*.227).rgb,rough,w.xz,path,eye);
 	}

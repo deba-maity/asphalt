@@ -5,7 +5,6 @@ const ROCK=preload("res://mithila/space/borrowed/rockpath.gd")
 const SEA=preload("res://mithila/space/borrowed/sea_stage.gd")
 const WIND=preload("res://mithila/space/borrowed/wind_lanes.gd")
 const JAWS=preload("res://mithila/space/borrowed/sea_jaws.gd")
-const G=preload("res://mithila/space/dandaka/carving.gd")
 const REMEMBER:=[
 	["Angada","I may have the strength to cross. I cannot promise to come back."],
 	["Jambavan","Stay with our people, prince. Hanuman, why sit apart in silence?"],
@@ -31,7 +30,7 @@ const VIEW:=[
 const PERCH:=Vector3(-37.,.0,37.)
 const TOP:=Vector3(-24.,11.487,31.)
 const TOUCH:=Vector3(1.13,7.6,-1.36)
-const SIGNS:=[Vector3(-7.3,12.,38.),Vector3(5.2,13.,41.),Vector3(.6,8.,35.)]
+const SIGNS:=SEA.TRIKUTA.SIGNS
 const WATCH:=[
 	["Hanuman","That tower looks straight down the road."],
 	["Hanuman","The harbour watch can see the beach."],
@@ -50,6 +49,7 @@ var course
 var mountain
 var sea
 var jaws
+var wakes
 var root:Node3D
 var hero
 var elder
@@ -102,6 +102,9 @@ func begin(journey,which:String) -> void:
 		elif mode=="returnsky_flight":sun=.326
 		root=sea.build(root,sun)
 		pivot=SEA.HIGH
+		if mode in ["ocean_vow","ocean_turn","ocean_drag","ocean_strike"]:
+			wakes=preload("res://mithila/space/scenery/wakes.gd").new()
+			wakes.build(sea,w.district.scenery,mode in ["ocean_vow","ocean_turn"])
 	hero=VANARA.spawn(root,"hanuman")
 	if WIND.ROUTES.has(mode):
 		course=WIND.new()
@@ -119,10 +122,7 @@ func begin(journey,which:String) -> void:
 			hero.rotation.y=-1.934
 			lines(REMEMBER,"face")
 		"ocean_spring":
-			var g:=G.new()
-			var rock:=ROCK.new()
-			rock.ledge(g,TOP,21,false)
-			g.finish(root)
+			ROCK.summit(w.district.scenery,root,TOP)
 			hero.position=TOP
 			step("gather")
 		"ocean_summit":
@@ -158,8 +158,8 @@ func begin(journey,which:String) -> void:
 				step("lure")
 		"ocean_scout":
 			sea.ridges(w.district.scenery)
-			var outlook:Node3D=w.district.scenery.prop(root,"LookoutRock",Vector3.ZERO)
-			outlook.scale=Vector3(1.86,8.9/5.,1.86)
+			preload("res://mithila/space/borrowed/strait.gd").lone(
+				w.district.scenery,sea,Vector3.ZERO,Vector3(1.86,8.9/5.,1.86))
 			hero.position=Vector3(.0,8.9,.0)
 			lines(VIEW,"study")
 	frame(.0)
@@ -607,7 +607,6 @@ func frame(dt:float) -> void:
 				fov=47.
 				bank=lane.x*.054
 		"ocean_scout":
-			sea.water.set_shader_parameter("island",Vector2.ZERO)
 			sight=SIGNS[choice]
 			yaw=atan2(sight.x,sight.z)
 			pitch=.0
@@ -616,7 +615,7 @@ func frame(dt:float) -> void:
 			act_name="talk" if state=="words" else "idle"
 			if state=="words" and after=="study" and words.size()==1:
 				look=sight
-				eye=Vector3(.0,11.492,4.34)
+				eye=SEA.TRIKUTA.SCOUT
 				fov=21.
 	hero.rotation=Vector3(pitch,yaw,bank)
 	hero.play(time if act_name=="leap" else age,dt,act_name,offset+sight,weight)
@@ -628,6 +627,13 @@ func frame(dt:float) -> void:
 	if sea:
 		progress+=dt*(.21 if mode in ["ocean_summit","ocean_scout"] else .554)
 		sea.move(age,progress,hero.position,1. if mode=="ocean_drag" else .87)
+		if wakes:
+			if wakes.serpent:
+				var origin:Vector3=jaws.root.position+Vector3.BACK*1.057
+				wakes.advance(age,progress,hero.position,origin,jaws.root.scale.y)
+			else:
+				var strength:=1.-smoothstep(.0,1.21,t) if state=="escape" else 1.
+				wakes.advance(age,progress,hero.position,pull,1.217 if jaws else 1.,strength)
 	w.view.frame(offset+eye,offset+look,fov,dt,first)
 	first=false
 

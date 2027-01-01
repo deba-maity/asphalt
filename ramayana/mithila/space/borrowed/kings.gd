@@ -5,7 +5,7 @@ const DRESS=preload("res://mithila/space/borrowed/court_costume.gd")
 const TEAM=preload("res://mithila/space/borrowed/yoked.gd")
 const KING=preload("res://mithila/space/borrowed/king.gd")
 const RIVAL=preload("res://mithila/space/borrowed/rival.gd")
-const SET=preload("res://mithila/space/borrowed/nik_set.gd")
+const WAR=preload("res://mithila/space/borrowed/warcourt.gd")
 const KIT=preload("res://mithila/space/borrowed/signwork.gd")
 const ARROW=preload("res://scripts/arrow.gd")
 var our:=TEAM.new()
@@ -38,8 +38,10 @@ var stored:=Vector3.ZERO
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
 	YARD.rampart(stage,Vector3(.0,.0,-35.),"north")
-	if mode in ["arise","gift","sun","agastya"]:YARD.camp(stage)
-	else:SET.scatter(stage,base+Vector3(.0,.0,-3.741),1.2)
+	if mode in ["arise","gift","sun","agastya"]:
+		YARD.camp(stage)
+		WAR.lines(stage,WAR.Layout.CAMP)
+	else:WAR.lines(stage,WAR.Layout.TEAMS)
 	lane=-1. if w.chosen.get("x_shield","left")=="left" else 1.
 	match mode:
 		"arise":

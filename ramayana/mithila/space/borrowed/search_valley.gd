@@ -40,22 +40,10 @@ func band(a:Vector3,b:Vector3,width:float,soil:=CLAY) -> void:
 		if i%4==1:
 			ground.blade(rock)
 		else:
-			var radius:=.16+.091*cos(i*9.5)
-			ground.g.oval(rock,Vector3(radius,.47*radius,.87*radius),WALL.lightened(.22+shift),5,shift)
-		if i%5==0:
-			# Cracks branch from the old, baked watercourse.
-			var foot:=point+Vector3.UP*.005
-			for j in 5:
-				var v:=Vector3.FORWARD*.14+side*(.13+shift)*sign_x
-				if j%2==1:v.z=-.182
-				ground.g.section(foot,foot+v,foot+v+Vector3.RIGHT*.016,foot+Vector3.RIGHT*.016,CLAY.darkened(.265),CLAY.darkened(.193))
-				foot+=v
+			ground.gravel(rock,.16+.091*cos(i*9.5))
 
-func stone(p:Vector3,width:float,top:float,tint:=WALL) -> void:
-	var low:=p+Vector3.DOWN*.174
-	var a:=Vector3(width,top*.77,width*.867)
-	ground.g.oval(low,a,tint,7,.214*sin(p.z))
-	ground.g.oval(low+Vector3(width*.11,top*.32,-width*.139),a*.72,tint.lightened(.082),6,p.x*.174)
+func stone(p:Vector3,width:float,top:float) -> void:
+	ground.outcrop(p,width,top)
 
 func members(dt:float,pace:=4.56) -> void:
 	follow(dt,pace,8)

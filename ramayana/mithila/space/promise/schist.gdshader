@@ -8,9 +8,21 @@ uniform sampler2D cover_map : filter_linear_mipmap, repeat_disable;
 uniform float stream_height = -.18;
 uniform bool channel = true;
 uniform float sunset = 0.;
+uniform bool forest_beds = false;
 varying vec3 world;
 varying vec3 norm;
 
+// A single projection streaks along the sides of tilted shelves. Keep
+// the fine grain at the same physical scale across all three planes.
+vec3 rock_grain(vec3 p, vec3 n) {
+	vec3 balance=n*n;
+	balance*=balance;
+	balance/=max(dot(balance,vec3(1.)),.001);
+	vec3 lateral=texture(stone,p.zy).rgb;
+	vec3 top=texture(stone,p.xz).rgb;
+	vec3 front=texture(stone,p.xy).rgb;
+	return lateral*balance.x+top*balance.y+front*balance.z;
+}
 
 // Follow the long bedding planes across a group of boulders. A pair of
 // oblique fractures breaks the edge at intervals of a few metres. Use
@@ -61,14 +73,21 @@ void fragment(){
 	vec3 eye=normalize(CAMERA_POSITION_WORLD-world);
 	float ao=texture(cover_map,world.xz/192.+.5).r;
 	vec2 xz=world.xz+world.y*vec2(.583,-.715);
-	vec3 rock=texture(stone,.87*xz).rgb;
-	vec3 patina=texture(ground,vec2(.35*xz.x-.39*xz.y,1.3*world.y+.16*xz.x+.21*xz.y)).rgb;
+	vec3 rock;
+	if(forest_beds)rock=rock_grain(.674*world,n);
+	else rock=texture(stone,.87*xz).rgb;
+	vec2 bank_grain=vec2(.35*xz.x-.39*xz.y,1.3*world.y+.16*xz.x+.21*xz.y);
+	vec3 patina=texture(ground,forest_beds?vec2(.339*world.x-.436*world.z,.412*world.y+.239*world.x+.351*world.z):bank_grain).rgb;
 	float height=channel?(abs(world.z+7.)<15.?stream_height:-.18):-.4;
 	float rise=world.y-height;
 	float damp=1.-smoothstep(.038,.256,rise+.292*(patina.r-.63));
 	float dapple=patina.g-.434;
 	float moss=smoothstep(.342,.541,patina.g+rock.b-.436)*(.39+.54*max(.0,n.y));
 	vec3 fine=texture(ground,xz*vec2(1.483,2.073)+.42*world.y).rgb;
+	if(forest_beds){
+		fine=mix(fine,vec3(.44),.644);
+		moss*=.46+.254*max(.0,n.y);
+	}
 	float strata=patina.r-.63+1.36*(fine.g-.44);
 	float layers=world.y*5.2-dot(world.xz,vec2(.578,.41))+6.25*dapple+1.22*strata;
 	float marks=1.-smoothstep(.005,.067,abs(fract(layers)-.5));
@@ -91,6 +110,15 @@ void fragment(){
 	clay*=.76+.23*crevice+.21*(fine.g-.47);
 	clay*=1.-.233*cut;
 	clay=ledges(clay,n,world,upper,damp);
+	if(forest_beds) {
+		// Keep lichen in damp cracks, with bare weathered stone at
+		// the lip. The deep stratum changes over several rock faces.
+		float ledge=smoothstep(.388,.927,n.y);
+		float oxide=smoothstep(.349,.588,.52*patina.g+.48*rock.g);
+		vec3 tone=mix(vec3(.678,.732,.716),vec3(.714,.634,.557),oxide);
+		vec3 stratum=rock*tone*(.74+.33*crevice-.21*cut);
+		clay=mix(clay,stratum,(.641-.224*ledge)*(1.-damp));
+	}
 	float body=.61+.57*smoothstep(-.057,.594,world.y);
 	float self=clamp((crevice-.7)*.85+.79,.35,1.);
 	vec3 colour=clay*daylight*self*body*mix(.76,1.14,COLOR.r);

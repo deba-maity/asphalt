@@ -29,6 +29,7 @@ func decorate(journey) -> void:
 		piece.name="Sign_"+str(item[0])
 		if item[0]=="wheel" and journey.chosen.get("skywheel","east")=="west":piece.scale.x=-1.
 		piece.rotation.y=float(item[3]) if item.size()>3 else .0
+		if journey.area=="fallenwheel" and preload("res://mithila/space/borrowed/dusttrail.gd").wreckage(journey.district.scenery,piece,item[0]):continue
 		match item[0]:
 			"bowl":kit.bowl(piece,Vector3.ZERO)
 			"upturned":
@@ -49,10 +50,17 @@ func decorate(journey) -> void:
 				kit.bar(piece,Vector3(-.22,.07,-.76),Vector3(.35,.131,.622),.077,"8b4623")
 				kit.bar(piece,Vector3(-.188,.07,-.688),Vector3(-.14,.078,-.576),.085,"f5cf79")
 			"branch":
+				if journey.area=="longarms":
+					preload("res://mithila/space/borrowed/thornway.gd").fallen(journey,piece)
+					continue
 				kit.bar(piece,Vector3(-1.83,.191,-.17),Vector3(1.663,.147,.27),.138,"694732")
 				kit.bar(piece,Vector3(.305,.141,.096),Vector3(1.34,.58,-.59),.086,"6b4429")
 				for j in 7:kit.bead(piece,Vector3(1.023+.153*j,.51+.05*cos(j),-.43-.08*sin(j)),Vector3(.416,.148,.242),"58753e",1.56*j)
 			"sal":
+				if journey.area=="matanga":
+					piece.position=preload("res://mithila/space/borrowed/vigil.gd").boundary(piece.position)
+				if journey.area=="pampalake":
+					piece.position=preload("res://mithila/space/borrowed/pampa_edge.gd").sal(piece.position)
 				var canopy=journey.props.part("shyama",piece)
 				# Keep the roots out of the physical evidence, Shabari's
 				# fruit and the brothers' path between the sal trees.
