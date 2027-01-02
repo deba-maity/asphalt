@@ -167,13 +167,21 @@ func setup() -> void:
 			choose(closest())
 			speak("Matali","Look for the deepest trace. His team has turned back.",3.73)
 		"mercy":
+			cam_height=4.197
+			cam_dist=6.168
 			partner=actor_at("pilot",feet+Vector2(1.67,.32))
 			for i in 4:
 				var group:=ARMY.new()
 				var p:Vector2=HOME[i]
-				group.build(w,stage,world(p),3,2)
+				group.build(w,stage,world(p),2,3,["archers","young_guard","standard","rear_guard"][i])
+				group.time=i*1.313
+				for j in group.total:
+					var side:=1. if j%2 else -1.
+					group.stations[j]=Vector3(side*(2.246+.311*sin(j*2.148+i)),.0,1.53+.239*cos(j+i)+floori(j*.5)*1.761)
+					group.positions[j]=group.center+group.stations[j]
+					group.unit_heading[j]=PI+side*.427+.126*sin(1.71*j+i)
 				wagons.append(group)
-				banners.append(WAR.standard(stage,world(p+Vector2(.0,.781)),YARD.SIDE[i]))
+				banners.append(WAR.standard(stage,world(p+Vector2(3.124,2.17)),YARD.SIDE[i]))
 				spot(str(i),p,["The archers","The young guard","The standard bearer","The last company"][i],2.768,2.191)
 			choose(0)
 			speak("Vibhishana","See where the spears go down. Open a way for those men.",3.93)
@@ -346,15 +354,39 @@ func mercy(dt:float) -> void:
 		var walking_out:bool=j in route
 		var phase:=.5+.5*cos(cycle_time*1.138+j*1.673)
 		var lowered:=phase<.473 or walking_out or cautions>=2
-		if j==picked:ready=lowered
-		for i in guard.total:guard.power[i]=.0 if lowered else .822
+		# Signal with the front pair. The old throw angle stood spears up
+		# just as the hint told Rama it was safe to approach.
+		for i in guard.total:
+			var attention:=.862+.081*cos(.91*cycle_time+1.3*i+j)
+			var drops:bool=i<2 or guard.infantry.labels[i] in ["RakshasaSpearman","SpearGuard"]
+			guard.power[i]=move_toward(guard.power[i],attention if drops and lowered else .0,dt*(2.48+.31*(i%3)))
+		if j==picked:ready=lowered and minf(guard.power[0],guard.power[1])>.613
 		if walking_out:
 			var side:=1. if j%2 else -1.
-			var p:Vector3=guard.positions[1]
-			var dest:=world(Vector2(13.33*side,pos.y))
-			var centre:Vector3=p.move_toward(dest,dt*2.993)
-			guard.columns_at(centre,side*PI*.5,.83)
+			var dest:=world(Vector2(13.33*side,pos.y+3.131))
+			# Advance the centre rather than feeding a soldier's growing
+			# offset back into the next frame.
+			guard.center=guard.center.move_toward(dest,dt*2.993)
+			for i in guard.total:
+				var after:Vector3=guard.center+guard.stations[i].rotated(Vector3.UP,side*PI*.5)
+				guard.positions[i]=guard.positions[i].move_toward(after,dt*3.611)
+				guard.unit_heading[i]=lerp_angle(guard.unit_heading[i],side*PI*.5,1.-exp(-dt*4.82))
+		else:
+			# Rama can approach from either side. Give him and his camera
+			# space even if he walks through a file before the signal.
+			for i in guard.total:
+				var station:Vector3=guard.center+guard.stations[i]
+				var near_x:=1.-smoothstep(.72,2.11,absf(station.x-person.position.x))
+				var depth:float=station.z-person.position.z
+				var yield_room:=near_x*(1.-smoothstep(1.12,5.41,absf(depth+1.41)))
+				station.x+=yield_room*(1.94 if i%2 else -1.94)
+				guard.positions[i]=guard.positions[i].move_toward(station,dt*3.27)
 		guard.refresh(dt,.86 if walking_out else .0)
+		# Archers carry a bow on the left. A missing right-hand socket
+		# must not put the distant rank's generic lance in their arms.
+		for i in guard.total:
+			if guard.infantry.troops.has(i) and guard.infantry.labels[i]=="RakshasaArcher":
+				guard.throws.set_instance_transform(i,guard.Infantry.HIDDEN)
 		banners[j].rotation.z=-1.163 if lowered else .0
 
 func confirm_lane() -> void:

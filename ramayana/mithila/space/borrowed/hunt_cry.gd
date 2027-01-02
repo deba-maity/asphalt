@@ -94,13 +94,13 @@ func echo(dt:float,axis:Vector2) -> void:
 	elif state=="quiet":
 		listening=minf(LISTEN_TIME,listening+dt)
 		w.hero.acting("promise/HearCall",dt,time,w.clock,{},.0,"warn",focus)
-		if listening>=LISTEN_TIME:
+		if listening>=LISTEN_TIME and remaining<=.0:
 			w.chosen.iv_bow_silence=true
 			change("echo")
 			say("Sita","Only his voice. Lakshmana, listen for what comes back.",3.12)
 	else:
 		w.hero.acting("promise/HearCall",dt,time,w.clock,{},.0,"warn",focus)
-		if time>1.44:
+		if time>1.44 and remaining<=.0:
 			if calls==1:
 				w.tasks.complete()
 				return
@@ -128,10 +128,10 @@ func depart(dt:float,axis:Vector2) -> void:
 		else:
 			var delta:Vector3=exit_at-brother.position
 			move(brother,delta.limit_length(5.38),dt,path)
-		if time>2.38 and not answered:
+		if time>2.38 and remaining<=.0 and not answered:
 			answered=true
 			say("Lakshmana","May the forest keep you safe until we return.",2.85)
-		if time>6.12:
+		if time>6.12 and answered and remaining<=.0:
 			w.chosen.iv_alone=true
 			w.tasks.complete()
 	var departing:=smoothstep(3.84,5.64,time) if state=="leave" else .0

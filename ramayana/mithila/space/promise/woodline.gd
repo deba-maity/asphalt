@@ -7,6 +7,7 @@ const RIDGE:=preload("res://mithila/space/promise/woodline.gdshader")
 var rng:=RandomNumberGenerator.new()
 var channels:Array=[]
 var sea_drop:=false
+var open_coast:=false
 var river_bend:=false
 var edge_vertices:=0
 var strength:=1.
@@ -20,7 +21,8 @@ func run(root:Node3D,grove,layout:Dictionary,soil:Texture2D,extended:=false)->vo
 	channels=layout.water
 	river_bend=extended
 	sea_drop=layout.get("sea_drop",false)
-	if layout.get("open_coast",false):channels=[[channels[0][0],198.]]
+	open_coast=layout.get("open_coast",false)
+	if open_coast:channels=[[channels[0][0],198.]]
 	if layout.get("siege_inlet",false):
 		# The Setu crosses the southern waterway behind Suvela. Keep
 		# the inland tree line on the two headlands beside the strait.
@@ -135,6 +137,9 @@ func rise(p:Vector2)->float:
 	var ledge:=.59*sin(p.x*.484+p.y*.345)+.37*cos(.438*p.y+turn)
 	var lip:=channel_lip(p)
 	var base:=-.317-8.*(1.-lip) if sea_drop else -.317
+	# The inlet can fall to -0.65 at the trough of a wave. Continue
+	# the submerged part of the perimeter below the whole swell.
+	if open_coast:base-=1.19*(1.-lip)
 	return base+(2.72+1.37*winds+1.15*strength+ledge)*rim*strength*lip
 
 func position(p:Vector2)->Vector3:

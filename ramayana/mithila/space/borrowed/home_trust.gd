@@ -249,7 +249,13 @@ func render(dt:float) -> void:
 			h.family.body(actor).lower(drop,.293,true,false)
 			h.family.namaste(actor,drop,.13)
 			h.frame(dt,SEAT+Vector3(.081,1.432,3.491),actor.eye_position()-Vector3.UP*.097,37.)
-		else:h.face(dt,1. if h.speaker()=="bharata" else -1.)
+		elif h.speaker()=="ascetic":
+			var head:Vector3=h.cast.ascetic.eye_position()-Vector3.UP*.109
+			h.frame(dt,head+Vector3(-1.426,.108,-.25),head,39.)
+		elif h.speaker()=="bharata":
+			var head:Vector3=h.cast.bharata.eye_position()-Vector3.UP*.133
+			h.frame(dt,head+Vector3(1.692,.154,.398),head,39.)
+		else:h.face(dt,-1.)
 	elif key=="pair":
 		transfer()
 		# Stay on the open side of the dais, clear of the tilted parasol.

@@ -36,6 +36,26 @@ var near:=false
 var locate:=""
 var bowl:Node3D
 var restored:=false
+var company:Node3D
+
+# Keep the beach cast with its district while the camera follows the two
+# brothers or scouts Lanka. The temporary props still belong to each task.
+func assemble() -> void:
+	company=w.district.root.get_node_or_null("ShoreParty")
+	if not company:
+		company=Node3D.new()
+		company.name="ShoreParty"
+		w.district.root.add_child(company)
+		bird.build(company,"Sampati")
+		company.set_meta("elder",bird)
+		for id in ["hanuman","angada","jambavan"]:
+			explorers[id]=VANARA.spawn(company,id)
+		company.set_meta("searchers",explorers)
+	else:
+		bird=company.get_meta("elder")
+		explorers=company.get_meta("searchers")
+		company.process_mode=Node.PROCESS_MODE_INHERIT
+		company.show()
 
 func setup() -> void:
 	for who in w.view.actors.values():who.hide()
@@ -48,21 +68,25 @@ func setup() -> void:
 		passage="vi_lastwater"
 		rows=w.book[passage]
 	focus=END if mode=="news" else base
-	bird.build(stage,"Sampati")
+	assemble()
 	bird.root.position=focus
 	bird.root.scale=Vector3.ONE*1.23
-	bird.root.rotation.y=2.79
+	bird.root.rotation=Vector3(0.,2.79,0.)
 	for wing in bird.wings:wing.hide()
 	if mode in ["news","wings"]:bowl=signwork.bowl(stage,focus+Vector3(-.471,.01,-.719))
-	for name in ["hanuman","angada","jambavan"]:
-		var who=VANARA.spawn(stage,name)
-		explorers[name]=who
-		who.position=focus+[Vector3(-1.379,.0,-1.33),Vector3(1.123,0,-1.243),Vector3(-.623,.0,-2.812)][explorers.size()-1]
+	var cast:=explorers.values()
+	for i in cast.size():
+		var who=cast[i]
+		who.talk=.0
+		who.position=focus+[Vector3(-1.379,.0,-1.33),Vector3(1.619,0,-1.307),Vector3(-.623,.0,-2.812)][i]
 		who.rotation.y=atan2(focus.x-who.position.x,focus.z-who.position.z)
 	var rocks:=G.new()
 	for i in 4:
 		var p:=START+Vector3(-2.39+.641*i,.0,.745)
-		rocks.oval(p,Vector3(.75,.327+.128*cos(i),.751),Color("655247"),8)
+		var r:=.722+.156*cos(1.61*i)
+		var tone:=Color("806454").lerp(Color("503c36"),.5+.44*sin(1.321*i))
+		rocks.oval(p,Vector3(r,.338+.164*cos(i),.611+.191*sin(i)),tone,7+i,.154*sin(i))
+		rocks.oval(p+Vector3(.119,.123,.311),Vector3(.412,.178+.086*sin(i),.353),tone.lightened(.039),6)
 	rocks.finish(stage)
 	if mode=="carry":
 		if w.chosen.get("vi_shore","stones")=="sand":footing=BEACH
@@ -80,8 +104,9 @@ func crossing_marks(path:Array,count:int) -> void:
 			# only the chosen path is present.
 			if j==0 and i==0 and count==5 and sand:continue
 			var p:=a.lerp(b,float(i)/count)
-			var size:=.843+.117*sin(i*4.13+j*2.2)
-			var pose:=Basis(Vector3.UP,1.714*i+j*.531).scaled(Vector3(size,1.,size))
+			var size:=.798+.177*sin(i*4.13+j*2.2)
+			p.y-=.012*(1.+sin(i*2.54+j))
+			var pose:=Basis(Vector3.UP,1.714*i+j*.531).scaled(Vector3(size,.74+.22*cos(i+j*2.71),size*(.926+.157*cos(i*3.12+j))))
 			if count==3:
 				p.y-=.022
 				pose=pose.scaled(Vector3(1.19,1.,1.117))
@@ -144,7 +169,9 @@ func council(dt:float) -> void:
 		frame(focus+Vector3(2.371,1.918,2.209),chosen.eye_position().lerp(head,.386),48.,dt)
 	elif flies:frame(focus+Vector3(4.186,2.28,-4.32),head.lerp(focus,.35),49.,dt)
 	elif index==0:frame(focus+Vector3(3.854,2.181,1.38),focus+Vector3(.0,1.037,-.91),53.,dt)
-	elif point_to=="sampati":frame(aim+Vector3(1.459,.317,-1.521),aim-Vector3.UP*.048,41.,dt)
+	elif point_to=="sampati":
+		var side:float=1. if index%3 else -1.
+		frame(aim+Vector3(side*.493,.489,-1.271),aim-Vector3.UP*.121,39.,dt)
 	else:frame(aim+Vector3(1.989,.379,1.338),aim-Vector3.UP*.113,34.,dt)
 
 func lean() -> float:
@@ -308,4 +335,6 @@ func sample(data:Dictionary) -> void:
 	data.zoom=zoom
 
 func end() -> void:
-	if mode!="sight":bird.end()
+	if is_instance_valid(company):
+		company.hide()
+		company.process_mode=Node.PROCESS_MODE_DISABLED

@@ -24,7 +24,7 @@ const KITS := {
 	"janak":["janaka","lift","thunder","wedding"],
 	"mandapa":["wedding"],
 	"warrun":["indrascar","wingsanswered","theturn","returningtide","standardsoflanka","nootherarmy","thricearound","weaponofbrahma"],
-	"canopy":["silentbough","sitasring","unbrokenbough","brahmastra","fireescape","groveagain","swordroad","agroverevisited"],
+	"canopy":["nightwatch","silentbough","sitasring","unbrokenbough","brahmastra","fireescape","groveagain","swordroad","agroverevisited"],
 	"drainage":["panchavati","lances","refuge","homefire"],
 	"watchford":["dandaka"],
 	"huntbank":["falsepath"],
@@ -133,7 +133,7 @@ const KITS := {
 		"matanga","pampalake","questions","rishyamuka","firepact","firstduel","tara","rainsend","southern",
 		"saltcliff","sampati","mahendra","jubilation","madhuvana","heranswer","southmarch"],
 	"banyan":["prayaga","panchavati","lances","homefire","refuge","viradha","glint","falsepath","borrowedcry","thresholdiv","skywar","emptyhut","fallenwheel","kingofbirds","longarms","matanga","pampalake","firepact","firstduel","rainsend","heranswer","southmarch","threewatches","agastya"],
-	"ashoka":["silentbough","sitasring","unbrokenbough","brahmastra","fireescape","groveagain","swordroad","agroverevisited"],
+	"ashoka":["nightwatch","silentbough","sitasring","unbrokenbough","brahmastra","fireescape","groveagain","swordroad","agroverevisited"],
 	"pond":["silentbough"],
 	"citadel":["citygate","highlanes","nightwatch","fireescape","pushpaka"],
 	"crossing":["sampati","openwater","mainaka","landfall","northbound"],
@@ -347,7 +347,7 @@ func on_ground(stage:Node3D,key:String,places:Array) -> void:
 		poses.append(Transform3D(Basis(Vector3.UP,v.z).scaled(Vector3.ONE*v.w),Vector3(v.x,.0,v.y)))
 	group(stage,key,poses)
 
-func citadel(parent:Node3D, burning:bool, roofs:Array) -> void:
+func citadel(parent:Node3D, burning:bool, roofs:Array, climb:=false, outlook:=false) -> void:
 	var city:={"LankaWatch":[],"LankaGallery":[],"LankaCitadel":[]}
 	var heart:=Vector3(.0,-6.23,-16.)
 	# The seven walkable roofs are in the centre. Build outward from
@@ -367,7 +367,7 @@ func citadel(parent:Node3D, burning:bool, roofs:Array) -> void:
 		for i in 5:
 			if side<0. and i==2:continue
 			var height:=1.08+.331*cos(2.93*(i-2))
-			var loc:=heart+Vector3((i-2)*7.56,.0,side*(33.2+1.87*sin(i*1.191)))
+			var loc:=heart+Vector3((i-2)*7.56,.0,side*((47. if outlook and side>0. else 33.2)+1.87*sin(i*1.191)))
 			var basis:=Basis.IDENTITY.scaled(Vector3(1.12,height,1.12))
 			city["LankaWatch" if i%2 else "LankaCitadel"].append(Transform3D(basis,loc))
 	var midnight:=material.duplicate() as ShaderMaterial
@@ -376,7 +376,9 @@ func citadel(parent:Node3D, burning:bool, roofs:Array) -> void:
 	midnight.set_shader_parameter("sunset",.87)
 	city.LanternPalace=[Transform3D(Basis.IDENTITY,heart+Vector3(0.,0.,-33.91))]
 	for key in city:group(parent,key,city[key]).material_override=midnight
-	preload("res://mithila/space/borrowed/roof_dress.gd").decorate(parent,self,roofs,midnight)
+	if climb or outlook:parent.set_meta("street_finish",midnight)
+	if not climb:
+		preload("res://mithila/space/borrowed/roof_dress.gd").decorate(parent,self,roofs,midnight)
 	preload("res://mithila/space/promise/skyline.gd").spires(parent,self,burning)
 
 
@@ -401,6 +403,9 @@ func royal(district) -> void:
 	var gateways:Array=[]
 	for pose:Transform3D in rows.get("Arch",[]):
 		if state_gate(pose):
+			# The south gallery is a playable balcony. The ray fan on
+			# the north ceremonial gate is taller than its railing.
+			if capital and pose.origin.z>62.:continue
 			gateways.append(pose)
 	batch(district,emblem+"Gate",gateways)
 	var fittings := {"Chhatri":"Dome","Torana":"Arch","WatchBalcony":"Tower"}

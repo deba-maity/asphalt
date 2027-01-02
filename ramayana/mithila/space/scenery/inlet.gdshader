@@ -19,10 +19,11 @@ varying float distance_in;
 void vertex(){
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	float side=max(.0,abs(p.x)-54.);
-	p.x+=sign(p.x)*side*side*.172;
+	p.x+=sign(p.x)*side*side*.572;
 	float d=max(.0,p.z-41.98);
 	float u=d/156.04;
 	d*=.204+.796*u*u;
+	d+=244.*pow(smoothstep(.734,1.,u),2.);
 	float along=sin(.652*p.x+clock*.47)+.661*cos(1.079*p.x+.3);
 	float front=42.63+.206*along+.489*sin(clock*1.146+.206*p.x);
 	if(beach_wave>=.0) {
@@ -68,7 +69,8 @@ void fragment(){
 	vec3 sight=CAMERA_POSITION_WORLD-position_world;
 	vec3 water=water_surface(p,sight,slope,high,p);
 	vec3 horizon=mix(vec3(.424,.608,.671),vec3(.246,.272,.399),evening);
-	water=mix(water,horizon,smoothstep(34.,88.,length(sight)));
+	water=mix(water,horizon,smoothstep(39.,117.,length(sight)));
+	water=mix(water,mix(vec3(.726,.774,.809),vec3(.547,.483,.518),evening),smoothstep(104.,337.,length(sight)));
 	// Local breakers trace the base of the sea arch and the skerries.
 	vec2 a=p-vec2(-41.3,65.48);
 	vec2 q=vec2(dot(a,vec2(.949,.315)),dot(a,vec2(-.315,.949)));

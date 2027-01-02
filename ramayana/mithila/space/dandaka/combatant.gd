@@ -60,14 +60,21 @@ func build(journey,who,which:String,parent:Node3D) -> void:
 		"sword","blade":
 			g.rod(Vector3.DOWN*.205,Vector3.UP*.124,.023,.027,WOOD)
 			g.rod(Vector3(.0,.12,-.103),Vector3(.0,.12,.105),.017,.018,BRASS)
-			var last:=Vector3.UP*.119
-			for i in 13:
-				var t:=float(i+1)/13.
+			var last:=Vector3.UP*.121
+			var previous:=.031
+			for i in 34:
+				var t:=float(i+1)/34.
 				var p:=Vector3(.0,.121+.826*t,-.209*pow(t,3.))
 				var weight:=.031+.014*sin(t*PI)
-				for side in [-1.,1.]:
-					var point:=weight if i!=12 else .0
-					g.section(last,last+Vector3.BACK*weight*side,p+Vector3.BACK*point*side,p,BLUE if side<0. else IRON,IRON)
+				for side:float in [-1.,1.]:
+					var point:=weight if i!=33 else .0
+					var steel:=BLUE if side<0. else IRON
+					# The next quad must begin at exactly the preceding edge.
+					var a:=last+Vector3.BACK*previous*side
+					var z:=p+Vector3.BACK*point*side
+					if side<0.:g.section(p,z,a,last,IRON,steel)
+					else:g.section(last,a,z,p,steel,IRON)
+				previous=weight
 				last=p
 			reach=.941
 		"bar":

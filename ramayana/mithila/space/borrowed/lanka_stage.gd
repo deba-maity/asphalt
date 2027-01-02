@@ -31,7 +31,7 @@ var food:Node3D
 var lamp:Node3D
 var fireline:=0
 
-func build(journey,fire_on:=false) -> void:
+func build(journey,fire_on:=false,climb:=false,outlook:=false) -> void:
 	w=journey
 	burning=fire_on
 	tail=burning
@@ -44,6 +44,9 @@ func build(journey,fire_on:=false) -> void:
 	roofs=info.roofs
 	scenery=load("res://sets/lanka-street.glb").instantiate()
 	root.add_child(scenery)
+	# The crossing and the climbing lanes are different streets. Keep
+	# the lower tiled town below the new set, clear of all jump paths.
+	if climb:scenery.position.y=-12.6
 	var mat:=ShaderMaterial.new()
 	mat.shader=BAKED
 	mat.set_shader_parameter("lantern_light",true)
@@ -67,7 +70,7 @@ func build(journey,fire_on:=false) -> void:
 	night.set_shader_parameter("heavens",preload("res://mithila/space/art/road-heavens.webp"))
 	night.set_shader_parameter("cloud_depth",w.district.cloud_depth)
 	preload("res://mithila/space/promise/skyline.gd").install(root,"roofs",w.view.quality,.86,burning)
-	w.district.scenery.citadel(root,burning,roofs)
+	w.district.scenery.citadel(root,burning,roofs,climb,outlook)
 	night.set_shader_parameter("ember",.79 if burning else .0)
 	sky.material_override=night
 	root.add_child(sky)
@@ -185,20 +188,20 @@ func banner(at:Vector3,hue:Color,style:int) -> Node3D:
 				g.oval(p,Vector3(.028,.043,.087),SUN,5)
 	return g.finish(root,at)
 
-func tree(g,pos:Vector3,flowers:=true) -> void:
+func tree(g,pos:Vector3,flowers:=true,scale:=1.) -> void:
 	var trunk:=Color("563e30")
-	var top:=pos+Vector3.UP*2.94
-	g.rod(pos,top,.329,.18,trunk,8)
+	var top:=pos+Vector3.UP*2.94*scale
+	g.rod(pos,top,.21*scale,.122*scale,trunk,10)
 	for i in 8:
 		var a:=i*2.4
-		var branch:=top+Vector3(1.63*cos(a),.51+1.02*sin(i*4.78),1.63*sin(a))
-		g.rod(top-Vector3.UP*(.92+.61*sin(a)),branch,.127,.043,trunk,6)
-		g.oval(branch,Vector3(1.469,1.22,1.27),LEAF.lightened(i*.012),6)
+		var branch:=top+Vector3(1.63*cos(a),.51+1.02*sin(i*4.78),1.63*sin(a))*scale
+		g.rod(top-Vector3.UP*(.92+.61*sin(a))*scale,branch,.107*scale,.043*scale,trunk,8)
+		g.oval(branch,Vector3(1.469,1.22,1.27)*scale,LEAF.lightened(i*.012),10)
 		if flowers:
 			for j in 9:
 				var u:=TAU*j/9.
-				var p:=branch+Vector3(1.315*cos(u),.61*cos(3.*u),1.185*sin(u))
-				g.oval(p,Vector3(.187,.17,.143),RED if j%3 else SUN,4)
+				var p:=branch+Vector3(1.27*cos(u),.49*cos(3.*u),1.145*sin(u))*scale
+				g.oval(p,Vector3(.132,.101,.119)*scale,RED if j%3 else SUN,6)
 
 func mark(g,p:Vector3,hot:bool,scale:=1.) -> void:
 	var x:Vector2=g.projected(HIGH+p)

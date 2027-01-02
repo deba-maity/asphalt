@@ -7,7 +7,8 @@ from math import cos, sin, tau
 from random import Random
 
 from coast import spur
-from mesh import Part, tint
+from mesh import Part, cross, sub, tint, unit
+from palace import GOLD
 from rivers import tuft
 from woodland import ledge
 
@@ -73,16 +74,30 @@ def rim(sheltered):
     rock = SHALE if sheltered else ROCK
     light = ('a59d8c', 14) if sheltered else ('d69768', 14)
     n = 32
+    # A broad bedding plane ends in a series of oblique breaks. The
+    # broken edge slopes away outside the landing so a narrow projection
+    # cannot be mistaken for a safe foothold. Opposite faces share a joint.
     angles = [tau*(i+rng.uniform(-.12,.12))/n for i in range(n)]
+    strike = rng.uniform(-.54, .54)
+    breaks = []
+    for i, a in enumerate(angles):
+        # Intersect a square with diagonal cleavage planes, then chip the
+        # corners. Keep the inradius intact even at the widest angular gap.
+        x, z = sin(a+strike), cos(a+strike)
+        edge = min(2.05, 1.808/max(abs(x), abs(z)*.941),
+                   2.579/(abs(x)+abs(z)))
+        chip = rng.uniform(-.052, .052)+.066*sin(3*a+.11)+.038*cos(8*a)
+        if i in (3, 11, 12, 22, 29):
+            chip -= .19
+        breaks.append(max(0., edge+chip-1.778))
     last = []
-    for y, radius, variation, shade in [(-.58,1.39,.139,.44), (-.34,1.67,.146,.71),
-            (-.278,1.59,.123,.64), (-.225,1.71,.087,.92), (-.082,1.814,.074,.97),
-            (0.,RADIUS+.017,.022,1.)]:
+    for y, radius, exposure, shade in [(-.75,1.404,.43,.51),(-.47,1.609,.65,.74),
+            (-.426,1.569,.49,.59),(-.391,1.64,.94,.86),(-.15,1.713,1.,.973),
+            (-.092,1.783,1.,.969),(.0,RADIUS+.023,.0,1.)]:
         row = []
-        for a in angles:
-            # The lip projects over occasional voids in the weaker layer beneath.
-            r = radius+variation*(.45+.29*sin(a*5)+.24*sin(a*8.63))
-            h = y+min(-y*.52,.12)*(.54*cos(3*a+.64)+.24*sin(7*a))
+        for a, split in zip(angles, breaks):
+            r = radius + exposure*(split + min(-y,.186)*(.34*cos(5*a)+.29*sin(8*a)))
+            h = y + min(-y*.53,.148)*(.78*cos(3*a+.64)+.46*sin(7*a))
             row.append((r*sin(a),h,r*cos(a)))
         if last:
             band(m, rock if y<-.26 else light, last, row, old, shade)
@@ -99,6 +114,24 @@ def rim(sheltered):
         k = (i+1)%n
         flat([(0, 0, 0), core[i], core[k]])
         flat([core[i], row[i], row[k], core[k]])
+    # Thin mineral seams break up the cap. Keep these within the level
+    # part of the rock and tint the sunward fracture lip separately.
+    fissure = ('52443a', 14) if sheltered else ('713f2d', 14)
+    for i, a in enumerate((.14, 1.8, 2.54, 3.35, 5.03, 5.96)):
+        with m.place(yaw=a+strike):
+            start = (0., .006, 1.728)
+            width = .023 if i%2 else .037
+            for step in range(4):
+                dx = rng.uniform(-.13,.14)
+                dz = (.169 if i%2 else .306)*rng.uniform(.81,1.18)
+                end = (start[0]+dx,.006,start[2]-dz)
+                w = width*(.77 if step<3 else .061)
+                a0, h, b0 = start
+                a1, _, b1 = end
+                m.face(fissure, [start, (a0+width,h,b0), (a1+w,h,b1), end])
+                m.face(light, [(a0+width,h,b0),(a0+1.67*width,h,b0),
+                               (a1+1.67*w,h,b1),(a1+w,h,b1)])
+                width, start = w, end
     for a in (.31, 1.78, 2.98, 4.57, 5.77):
         with m.place(yaw=a):
             for j in range(rng.randint(2,4)):
@@ -108,7 +141,7 @@ def rim(sheltered):
     for a in (.43, 2.91, 4.65):
         with m.place(yaw=a):
             for j in range(4):
-                tuft(m, rng, (.115*(j-1.5), -.027, 1.712), rng.uniform(.152,.293), 6)
+                tuft(m, rng, (.115*(j-1.5), -.044, 1.777), rng.uniform(.152,.293), 6)
     return m
 
 
@@ -140,6 +173,54 @@ def saddle():
     return m
 
 
+def fallen_silk():
+    # Brocade under two pieces of scree at the refuge above Pampa.
+    m = Part()
+    rng = Random(912)
+    ledge(m, rng, (.279, -.15, -.012), (.414, .136, .271), ('c9a985',7), 11, lean=.04)
+    for p, size in [((-.007,-.139,-.069),(.128,.236,.162)),
+                    ((.609,-.142,.079),(.142,.212,.115)),
+                    ((.538,-.159,-.201),(.096,.184,.164))]:
+        ledge(m, rng, p, size, ('ba8c6f',7), 8)
+    for i in range(19):
+        a, r = i*tau/19, rng.uniform(.42,.63)
+        h = rng.uniform(.019,.061)
+        ledge(m, rng, (.3+r*cos(a),-.183,.72*r*sin(a)), (1.32*h,h,h),
+              ('c8a577' if i%3 else '9d968a',7), 5, True)
+
+    def fold(u, v):
+        x = .604*u+.02*v+.009*sin(v*5+u*4)
+        z = -.123+.354*v+.018*cos(11*u)
+        y = .067+.022*sin(19*u+v)+.013*cos(29*u-2*v)-.119*v**3
+        return x, y, z
+
+    def normal(u, v):
+        along = sub(fold(u+.001,v), fold(u-.001,v))
+        down = sub(fold(u,v+.001), fold(u,v-.001))
+        return unit(cross(down, along))
+
+    # Face the camera from above, then roll the woven border down over
+    # the outcrop. Shared normals carry highlights through every stripe.
+    bands = [0,.18,.36,.51,.66,.73,.76,.79,.87,.9,.927,.97,1.]
+    for i in range(42):
+        a, b = i/42, (i+1)/42
+        for j, (lo, hi) in enumerate(zip(bands, bands[1:])):
+            dye = ('fff55b',6)
+            if j in (5,8,10): dye = GOLD
+            if j in (6,7,9): dye = ('ab3922',6)
+            corners = [(a,lo),(a,hi),(b,hi),(b,lo)]
+            m.face(dye, [fold(*p) for p in corners], corners,
+                   [normal(*p) for p in corners],
+                   [.62+.38*sin(u*3.14159)**.5 for u,v in corners])
+        if i%2:
+            p = fold(a,1)
+            q = (p[0]+.004*sin(i*2),p[1]-.029+.007*sin(i),p[2]+.009)
+            m.branch(GOLD, p, q, .0021, .0033, 5)
+            m.branch(('f09919',6), q, (q[0],q[1]-.021,q[2]), .004, .0012, 5)
+    return m
+
+
 def parts():
     return {'PassFace': cliff(False), 'PassShade': cliff(True),
-            'PassLip': rim(False), 'ShadeLip': rim(True), 'PassSaddle': saddle()}
+            'PassLip': rim(False), 'ShadeLip': rim(True), 'PassSaddle': saddle(),
+            'PassSilk': fallen_silk()}

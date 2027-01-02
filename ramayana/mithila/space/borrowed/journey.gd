@@ -4,6 +4,7 @@ const BOOKS=preload("res://mithila/space/borrowed/catalog.gd")
 var chapter:Dictionary={}
 var entry_record:={}
 var one_moment:=false
+var first_angle:Dictionary={}
 
 func chapter_heading() -> String:return chapter.numeral+"     /     "+chapter.title.to_upper()
 func map_heading() -> String:return chapter_heading()
@@ -30,7 +31,32 @@ func release() -> void:
 func checkpoint() -> void:
 	if not one_moment:super.checkpoint()
 
+# Construct direct encounters exactly once. No elapsed time, simulated
+# input, objective completion or dialogue clock while the card is up.
+func prepare_direct() -> bool:
+	if not target.get("direct",false):return false
+	acting.portrait.plane.hide()
+	director.audio.staging_voice=true
+	tasks.start(target.task)
+	if not tasks.done:tasks.driver.tick(.0,Vector2.ZERO)
+	director.audio.staging_voice=false
+	if tasks.mode=="giant_rally" and not tasks.done and DisplayServer.get_name()=="Windows":
+		# The reverse angle introduces the vanara ranks. Submit it behind
+		# the loading card before Rama speaks, without advancing any cue.
+		var scene=tasks.driver.scene
+		first_angle={"eye":view.camera_eye,"at":view.focus_point,"lens":view.camera.fov,
+			"offset":scene.lens_offset,"cut":scene.camera_cut}
+		scene.camera_cut=true
+		scene.frame_speaker("vibhishana","rama",.0)
+	return true
+
 func prepare() -> void:
+	if not first_angle.is_empty() and not view.programs.active:
+		var scene=tasks.driver.scene
+		scene.lens_offset=first_angle.offset
+		scene.camera_cut=first_angle.cut
+		view.frame(first_angle.eye,first_angle.at,first_angle.lens,.0,true)
+		first_angle.clear()
 	super.prepare()
 	if ready_to_play:enter_mark()
 
@@ -49,7 +75,13 @@ func complete_objective() -> void:
 # A continuous action launches without asking for another walk or tap.
 func enter_mark() -> void:
 	if phase!="roam":return
-	if target.get("direct",false):do_task()
+	if target.get("direct",false):
+		do_task()
+		if phase=="activity" and target.task.begins_with("bridge_") and not tasks.done:
+			# The previous deck has just been retired. Pose the new
+			# elevated stage before exposing its first interactive frame.
+			tasks.driver.tick(.0,Vector2.ZERO)
+			guide.refresh()
 	elif target.get("auto",false):start_passage(target.scene)
 
 func next_area() -> void:

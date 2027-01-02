@@ -10,6 +10,7 @@ uniform float distance_m = 2.3;
 uniform float stop = 1.;
 uniform int wedding_portrait=0;
 uniform bool palace_portrait=false;
+uniform bool street_portrait=false;
 uniform int detail = 2;
 uniform bool altar = false;
 uniform sampler2D plume : filter_linear, repeat_enable;
@@ -93,7 +94,7 @@ void fragment(){
 	}
 	float pixels=radius*VIEWPORT_SIZE.y;
 	vec3 mid=textureLod(frame,p,0.).rgb;
-	if(portrait_lens && pixels<1.16){
+	if((portrait_lens || street_portrait) && pixels<1.16){
 		// Reconstruct narrow features along the local contour. Blend
 		// across it only at a one-pixel cusp or an isolated glint.
 		vec2 texel=1./VIEWPORT_SIZE;

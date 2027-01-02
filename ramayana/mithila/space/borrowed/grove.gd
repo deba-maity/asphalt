@@ -118,6 +118,7 @@ func build(journey,ruined:=true) -> void:
 		who.visible=id=="sita"
 		who.walk_clearance=null
 	sita=w.view.actors.sita
+	sita.set_meta("ashoka_grove",true)
 	sita.position=SPOT
 	sita.rotation.y=.59
 	messenger=VANARA.spawn(stage,"hanuman")
@@ -126,21 +127,24 @@ func build(journey,ruined:=true) -> void:
 	messenger.position=LAND
 	messenger.rotation.y=-2.479
 
-func performance(dt:float,elapsed:float,speaker:String,low:=.49,posing:="idle") -> void:
+func performance(dt:float,elapsed:float,speaker:String,low:=.49,posing:="idle",expression:="") -> void:
 	w.props.family.restore()
 	var eye:Vector3=messenger.eye_position()
 	var aim:Vector3=eye-sita.position
 	sita.rotation.y=lerp_angle(sita.rotation.y,atan2(aim.x,aim.z),1.-exp(-7.14*dt))
-	sita.acting(sita.rest_clip,dt,elapsed,w.clock,{},.0,"tender" if speaker=="Sita" else "resolve",eye,true)
+	sita.acting(sita.rest_clip,dt,elapsed,w.clock,{},.0,expression if expression!="" else "tender" if speaker=="Sita" else "resolve",eye,true)
 	if low>.0:w.props.family.body(sita).lower(low,.216,true,true)
 	var face:Vector3=sita.position+Vector3.UP*(1.509-.604*low)
 	messenger.play(elapsed,dt,"talk" if speaker=="Hanuman" else posing,face)
 
-func reunion(dt:float,elapsed:float,speaker:String) -> void:
-	performance(dt,elapsed,speaker)
+func reunion(dt:float,elapsed:float,speaker:String,mercy:=false,line:=0) -> void:
+	var face:="tender" if mercy else "warm" if line>=1 else "resolve"
+	performance(dt,elapsed,speaker,.49,"idle",face)
+	var motion:=.058*sin(elapsed*1.782)-.079 if mercy else .052*cos(elapsed*1.386)
+	w.props.family.body(sita).bend("Head",motion)
 	var near:=speaker=="Sita"
 	var aim:Vector3=sita.position+Vector3.UP*1.138 if near else messenger.eye_position()
-	var offset:=Vector3(1.223,.192,.649) if near else Vector3(-.084,.177,-1.516)
+	var offset:=Vector3(.883,.136,.923) if near else Vector3(-.084,.177,-1.516)
 	if speaker.is_empty() or elapsed<.69:
 		aim=SPOT+Vector3(.452,1.031,.574)
 		offset=Vector3(3.176,.661,-.081)
@@ -149,4 +153,5 @@ func reunion(dt:float,elapsed:float,speaker:String) -> void:
 	cut=false
 
 func end() -> void:
+	if is_instance_valid(sita):sita.remove_meta("ashoka_grove")
 	w.props.family.restore()

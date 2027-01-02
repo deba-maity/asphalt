@@ -45,7 +45,9 @@ func setup() -> void:
 			tell("horse","draw")
 		else:
 			club=mace()
-			club.scale*=.255
+			# The giant's mace uses a fivefold scale. Fit the grip
+			# and shaft directly to the human hand instead.
+			club.scale=Vector3(.225,.318,.225)
 			enter("which")
 	else:
 		bells=lance(mode=="spear_shield")
@@ -59,8 +61,9 @@ func lance(fastened:bool) -> Node3D:
 	var rim:=Color("e2a344") if fastened else SET.SHADE
 	g.rod(-axis*1.53,axis*1.274,.037,.028,rim,9)
 	g.rod(-axis*1.61,-axis*1.474,.027,.068,GOLD,9)
-	g.rod(axis*1.237,axis*1.413,.052,.109,GOLD,8)
-	g.rod(axis*1.413,axis*1.926,.108,.001,Color("ffeecc"),5)
+	g.rod(axis*1.237,axis*1.413,.042,.074,Color("ad622a"),12)
+	g.rod(axis*1.413,axis*1.519,.073,.082,Color("ecbb64"),12)
+	g.rod(axis*1.519,axis*POINT,.082,.001,Color("a1927d"),8)
 	for i in 5:g.rod(axis*(i*.087-.243),axis*(i*.087-.191),.042,.043,PLATE,6)
 	if fastened:
 		for i in 8:
@@ -155,7 +158,7 @@ func team(dt:float,axis:Vector2) -> void:
 	else:face("vibhishana",lord.eye_position(),dt)
 	face("ravana",eye("vibhishana"),dt,"strike",.614)
 	var palm:Vector3=defender.to_global(Vector3(-.286,1.227,.374))
-	hands.touch(defender,false,palm,Vector3.RIGHT,Vector3.UP,.971,.96)
+	hands.touch(defender,false,palm,Vector3.RIGHT,defender.global_basis.z,.971,.96)
 	club.position=defender.palm(false)
 	club.rotation.z=side*(-.398+1.741*u)
 	if state=="strike":
@@ -207,7 +210,7 @@ static func at_chest(weapon:Node3D, wounded, angle:float) -> void:
 	var rig:Skeleton3D=wounded.rig
 	var chest:=rig.to_global(rig.get_bone_global_pose(rig.find_bone("spine_03")).origin)
 	weapon.basis=Basis(Vector3.RIGHT,angle)
-	weapon.position=chest-weapon.basis.y*(POINT+.116)
+	weapon.position=chest-weapon.basis.y*(POINT-.024)
 
 func protect(dt:float,axis:Vector2) -> void:
 	if state in ["return","throw","fall"]:

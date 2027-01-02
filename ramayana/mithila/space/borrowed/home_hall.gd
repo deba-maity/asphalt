@@ -428,7 +428,7 @@ func blessing() -> void:
 	var amount:=smoothstep(.0,.722,h.t) if h.line==0 else 1.-smoothstep(.0,.88,h.t) if h.line==1 else .0
 	h.family.body(son).lower(amount,.212,false,false)
 	h.family.namaste(son,amount,.047)
-	var point:Vector3=h.family.bind_point(son,"Head",Vector3(-.03,.181,.019))
+	var point:Vector3=son.eye_position()+Vector3.UP*.241-son.global_basis.z.normalized()*.129
 	h.family.body(mother).bow(.129*amount)
 	h.family.raise_hand(mother,true,point,amount)
 	if h.after=="next" and h.line==h.rows.size()-1 and h.t>.116 and choice in ready:
@@ -543,9 +543,10 @@ func royal() -> void:
 					body.plant(person,foot,person.rig.to_global(level.lerp(spot,seated)),.0)
 			if seated>.18:
 				for side:float in [-1.,1.]:
-					var point:=Vector3(.175*side,.727,.294) if i==0 else Vector3(.118*side,.729,.305)
-					var lay:=Vector3(-side*.26,-.095,1.).normalized()
-					h.hands.touch(person,side>0.,person.to_global(point),Vector3.DOWN,lay,smoothstep(.18,.981,seated),.16)
+					var shift:=.5+.5*sin(h.age*1.63+side*.498)
+					var point:=Vector3((.217+.024*shift)*side,.753+.018*shift,.327) if i==0 else Vector3(.148*side,.739,.304)
+					var lay:=Vector3(-side*.367,.019,1.).normalized()
+					h.hands.touch(person,side>0.,person.to_global(point),Vector3.DOWN,lay,smoothstep(.18,.981,seated),.305+.079*shift)
 		# The fitted diadem lives on the replacement head. Move it through
 		# the same coronation gesture, retaining the old band's fallback.
 		var cast=person.get_node_or_null("CampaignCast")
@@ -558,6 +559,15 @@ func royal() -> void:
 
 func render(dt:float) -> void:
 	if key=="oceans":serve()
+	if key=="return" and h.state=="talk":
+		var brother=h.cast.bharata
+		var prayer:=.839*(1.-smoothstep(.13,1.347,h.t)) if h.line==0 else .0
+		var gaze:String=h.speaker()
+		if gaze in h.cast and gaze!="bharata":h.turn("bharata",h.cast[gaze].eye_position(),dt)
+		if prayer>.0:h.family.namaste(brother,prayer,.089)
+		for side:float in [-1.,1.]:
+			var at_hand:Vector3=brother.to_global(Vector3(.24*side,1.101+.02*sin(h.age),.281))
+			h.hands.touch(brother,side>.0,at_hand,-brother.global_basis.x*side,brother.global_basis.z,1.-prayer,.339)
 	if key in ["crown","reign","pearls"]:royal()
 	if key=="threshold" and h.state=="talk":
 		blessing()
@@ -571,7 +581,7 @@ func render(dt:float) -> void:
 		h.face(dt,1.,1.91)
 	elif key in ["pearls","reign"] and h.state=="talk" and h.line<2:
 		if key=="pearls":h.frame(dt,ROOM+Vector3(-.164,1.511,.632),ROOM+Vector3(.058,1.355,-1.66),34.)
-		else:h.frame(dt,ROOM+Vector3(.073,1.424,.361),ROOM+Vector3(.0,1.216,-1.984),31.)
+		else:h.frame(dt,ROOM+Vector3(.246,1.372,.539),ROOM+Vector3(.0,1.139,-1.984),34.)
 	elif key=="reign" and h.line>=2:
 		h.frame(dt,ROOM+Vector3(.0,2.547,4.861),ROOM+Vector3(.0,1.163,-1.428),44.)
 	elif h.state=="talk":

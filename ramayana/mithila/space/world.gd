@@ -16,6 +16,7 @@ const COURT_BOUNDS:=Rect2(-6.75,-4.27,13.5,11.8)
 var director
 var location:=""
 var viewport:=SubViewport.new()
+var programs:=preload("res://mithila/space/native_rehearsal.gd").new()
 var picture:=TextureRect.new()
 const LENS=preload("res://mithila/space/promise/grade.gdshader")
 var last_grade:ShaderMaterial
@@ -388,6 +389,10 @@ func grip_bow(t: float) -> void:
 	var hero=actors.rama
 	var left: Vector3=bow.to_local(hero.palm(true,true))
 	var right: Vector3=bow.to_local(hero.palm(false))
+	# Let the forward shoulder open with the string, then ease back as
+	# the wood breaks. All fragments and the final grip share this mark.
+	var load_arm:=smoothstep(1.59,2.661,t)*(1.-smoothstep(CEREMONY.BREAK,3.74,t))
+	left+=Vector3(.024,-.026,.071)*load_arm
 	bow.broken=t>=CEREMONY.BREAK
 	bow.pose_with_load(left,right,t)
 	hero.stave=bow

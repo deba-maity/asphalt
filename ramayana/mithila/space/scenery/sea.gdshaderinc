@@ -11,6 +11,7 @@ uniform float horizon_swell = 1.;
 uniform vec3 shade = vec3(0.,0.,0.);
 uniform vec3 pull = vec3(0.,0.,0.);
 uniform vec2 island = vec2(0.,1000.);
+uniform float shelf_rise=1.;
 
 float tide_at(vec2 p,out vec3 gradient) {
 	float a=p.y*.633+p.x*.253+clock*1.074;
@@ -62,14 +63,38 @@ vec3 water_surface(vec2 location, vec3 sight, vec3 geom, float crest, vec2 uv_ru
 		coast=min(coast,length(q-vec2(-5.79,1.85))-3.49);
 		coast=min(coast,length(q-vec2(6.24,.64))-3.53);
 		coast=min(coast,length(q-vec2(1.61,5.41))-3.47);
-		float surge=coast-.294*swash-.579*crest+1.64*comb+.812*spray;
-		float shoal=1.-smoothstep(.0,4.4,surge);
+		// The four broken ribs use the bases in coast.breakers(). As the
+		// peak emerges the shallows spread from the centre to the rocks.
+		vec2 a=q-vec2(-7.13,-5.23);
+		vec2 b=q-vec2(4.73,-7.04);
+		vec2 c=q-vec2(8.93,2.67);
+		vec2 e=q-vec2(-2.6,7.14);
+		float ribs=min(min(length(a)-2.08,length(b)-2.35),
+						min(length(c)-1.83,length(e)-1.73));
+		float rough=texture(foam_map,q*.087+vec2(.137,.573)).r-.55;
+		float shore=min(coast,ribs)+clamp(1.77*rough,-.61,.65);
+		float surge=shore-.378*swash-.769*crest+1.52*comb+.961*spray+5.8*(1.-shelf_rise);
+		float shoal=1.-smoothstep(-.63,3.49,surge);
 		vec3 reef=mix(vec3(.049,.631,.563),vec3(.07,.249,.286),evening);
-		sea=mix(sea,reef,.467*shoal*(1.-edge));
-		float churn=smoothstep(-.103,.144,spray+.86*comb+.063*swash);
-		float lace=1.-smoothstep(.02,.53,abs(surge-.674-.316*sin(1.87*clock+q.x)));
-		breakers=(1.-smoothstep(-.21,1.62,surge))*(.134+.712*churn)+lace*(.31+.431*churn);
-		breakers=min(.921,breakers);
+		sea=mix(sea,reef,.511*shoal*(1.-edge)*shelf_rise);
+		// Moving waterline, short curling crests and gaps of clear water
+		// between them. Concentrate spray on the upwind face of the ribs.
+		float surge_time=1.67*clock+.571*q.x+.423*q.y+2.8*rough;
+		float churn=smoothstep(-.072,.121,spray+comb+.049*swash);
+		float lace=1.-smoothstep(.0,.46,abs(surge-.418-.576*sin(surge_time)));
+		float white=1.-smoothstep(-.37,1.38,surge);
+		float windward=.5-.5*sin(surge_time*.729+q.x*.749+1.42*q.y);
+		float spray_zone=1.-smoothstep(.1,1.18,ribs);
+		float streak=smoothstep(.132,.857,windward+.63*churn+rough);
+		breakers=(white*(.071+.774*churn)+lace*(.39+.33*churn))*streak;
+		// At first contact only the crown and the two highest ridges
+		// break the surface. Follow the spreading wash out from them.
+		float rise=1.-smoothstep(.41,.99,shelf_rise);
+		float collar=abs(surge-.284-.53*sin(q.x+1.32*q.y+clock*1.81));
+		float rush=(1.-smoothstep(.0,1.348,collar))*(.41+.483*churn);
+		breakers=min(.921,breakers+spray_zone*.511*churn)*shelf_rise+rise*rush;
+		breakers=min(.956,breakers);
+		sea*=1.-.24*spray_zone*shelf_rise;
 	}
 	vec3 spume=mix(vec3(.856,.952,.964),vec3(.514,.576,.726),evening);
 	sea=mix(sea,spume,max(breakers,foam*.742));

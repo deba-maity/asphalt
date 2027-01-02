@@ -110,6 +110,9 @@ func completed(framed:bool,covered:bool) -> void:
 
 func update_leg() -> void:
 	var k:int=w.leg
+	for id in KIN:
+		if k in [POSTS,FRAME]:a[id].set_meta("carrying_timber",true)
+		elif a[id].has_meta("carrying_timber"):a[id].remove_meta("carrying_timber")
 	completed(k>FRAME,k>ROOF)
 	yard.hide()
 	bench.visible=k<=COVER

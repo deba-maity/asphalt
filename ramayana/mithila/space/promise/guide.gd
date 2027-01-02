@@ -248,6 +248,23 @@ func refresh() -> void:
 		set_btn(button_act,size.x-260,size.y-116,226,87 if walk.touch else 78,can,main_label if walk.touch else main_label+"   [E]")
 	queue_redraw()
 
+# Wrap by the actual font advances. Preserve the whole last word even
+# when the objective runs onto another line at large text sizes.
+func wrap_goal(words:String,width:float,px:int) -> PackedStringArray:
+	var font:=ThemeDB.fallback_font
+	if font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x<=width:
+		return PackedStringArray([words])
+	var rows:=PackedStringArray()
+	var row:=""
+	for token in words.split(" ",false):
+		var trial:=token if row.is_empty() else row+" "+token
+		if not row.is_empty() and font.get_string_size(trial,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:
+			rows.append(row)
+			row=token
+		else:row=trial
+	if not row.is_empty():rows.append(row)
+	return rows
+
 func text_ink(words: String,p: Vector2,px: int,color: Color,width: float,center:=false,roman:=false) -> void:
 	var font: Font=SERIF if roman else ThemeDB.fallback_font
 	var align:=HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT
@@ -345,14 +362,22 @@ func _draw() -> void:
 	var words: String=walk.target.action
 	if walk.options.size()>1 and walk.distance>10:
 		words=walk.target.get("fork","Cross by bridge or stepping stones")
-	draw_string_outline(ThemeDB.fallback_font,p+Vector2(20,56),words,HORIZONTAL_ALIGNMENT_LEFT,width-29.,22,4,Color("060f0f9e"))
-	text_ink(words,p+Vector2(20,56),22,CREAM,width-29.)
+	var crossing:Dictionary=walk.ford_waypoint() if walk.area=="ford" else {}
+	if not crossing.is_empty():words=crossing.action
+	var baseline:=56.
+	for row in wrap_goal(words,width-40.,22):
+		draw_string_outline(ThemeDB.fallback_font,p+Vector2(20,baseline),row,HORIZONTAL_ALIGNMENT_LEFT,width-38.,22,4,Color("060f0f9e"))
+		text_ink(row,p+Vector2(20,baseline),22,CREAM,width-38.)
+		baseline+=28.
+	var rail_y:=baseline-10.
 	var portion: float=float(walk.leg)/float(walk.rows.size())
-	draw_line(p+Vector2(21,74),p+Vector2(width-21,74),Color("506159"),2.)
-	draw_line(p+Vector2(21,74),p+Vector2(21+(width-42)*portion,74),GOLD,2.)
+	draw_line(p+Vector2(21,rail_y),p+Vector2(width-21,rail_y),Color("506159"),2.)
+	draw_line(p+Vector2(21,rail_y),p+Vector2(21+(width-42)*portion,rail_y),GOLD,2.)
 	if walk.arrows:
 		last_label=Rect2()
-		for target in walk.options:marker(target)
+		if crossing.is_empty():
+			for target in walk.options:marker(target)
+		else:marker(crossing)
 		if walk.market.enabled and walk.step_id()==8 and walk.at().y>42.8:
 			for stop in walk.market.PICKUP:marker(stop)
 	var now: float=walk.clock
@@ -412,7 +437,7 @@ func marker(item: Dictionary) -> void:
 	var view=walk.view
 	var spot:=Vector3(item.x,2.42+.085*sin(walk.clock*2.2),item.z)
 	var distance: float=walk.at().distance_to(Vector2(item.x,item.z))
-	if distance<walk.REACH: return
+	if distance<walk.REACH and not item.get("via",false):return
 	var delta: Vector3=view.camera.to_local(spot)
 	var behind: bool=view.camera.is_position_behind(spot)
 	var pos:=projected(spot) if not behind else size*.5

@@ -237,6 +237,7 @@ func next_reply() -> void:
 	var pages:Array=w.book[key]
 	word+=1
 	if word>=pages.size():
+		w.director.audio.finish_line()
 		w.remember(key,pages.size())
 		gathered.append(chosen_side)
 		talking=false
@@ -249,8 +250,11 @@ func next_reply() -> void:
 	var page:Array=pages[word]
 	actor=page[0]
 	words=page[1]
-	speaking=actor.to_lower()
-	speech_time=page[3]
+	line_age=.0
+	w.director.audio.speak(page[2])
+	speech_time=w.director.audio.line_seconds(page[2],float(page[3]))
+	entered()
+	bind_speaker()
 	cut=true
 
 func escort(dt:float,axis:Vector2) -> void:

@@ -5,7 +5,9 @@ uniform int part;
 uniform bool young;
 uniform vec3 herd=vec3(1.);
 uniform bool stepping=false;
-uniform mat4 sole=mat4(1.);
+uniform mat3 foot_turn=mat3(1.);
+uniform vec3 foot_shift=vec3(0.);
+uniform bool hoof=false;
 uniform float hinge=0.;
 varying vec3 q;
 varying vec3 pigment;
@@ -14,10 +16,10 @@ void vertex(){
  q=VERTEX;
  normal=NORMAL;
  if(stepping){
-   float t=smoothstep(.101,.968,q.y);
-   VERTEX=mix((sole*vec4(q,1.)).xyz,q,t);
+   float t=hoof?0.:smoothstep(.159,.927,q.y);
+   VERTEX=mix(foot_turn*q+foot_shift,q,t);
    VERTEX.z+=4.*t*(1.-t)*hinge;
-   NORMAL=normalize(mix(mat3(sole)*NORMAL,NORMAL,t));
+   NORMAL=normalize(mix(foot_turn*NORMAL,NORMAL,t));
  }
  pigment=OUTPUT_IS_SRGB?pow(max(COLOR.rgb,vec3(.0001)),vec3(.454545)):COLOR.rgb;
 }

@@ -159,7 +159,13 @@ func checkpoint() -> void:
 		"x":checkpoint_pos.x,"z":checkpoint_pos.y,"heading":return_heading,"solved":solved_here.duplicate()}
 	director.save_checkpoint()
 
+func drawing_opening() -> bool:
+	if not view.programs.active:return false
+	if not view.programs.advance(view):guide.progress(view.programs.progress())
+	return true
+
 func prepare() -> void:
+	if drawing_opening():return
 	if director.resources.failure("film")!="":
 		guide.failure("An area could not load. Pause and retry the checkpoint.")
 		return
@@ -228,6 +234,7 @@ func prepare() -> void:
 		view.frame_orbit(hero.position,.0,true)
 		district.terraces.frame(view)
 		view.render(.0)
+		view.programs.begin(view,guide.fill,.995)
 	elif rehearse and build_step==total+4:
 		# WebGL can present one frame behind the script. Submit the travel
 		# camera once more before releasing the controls.
@@ -281,6 +288,27 @@ func update_target() -> void:
 		route=lights.trail(self,target_point) if lights else paths.route(at(),target_point)
 		plan_time=.41
 		last_position=at()
+
+# Point to the accessible end of each crossing, even when walking
+# there makes the direct distance to the final objective increase.
+func ford_waypoint() -> Dictionary:
+	if area!="ford" or options.size()!=1:return {}
+	var p:=at()
+	if step_id()==6 and p.y>23.7:
+		var boats:bool=chosen.get("ford","")=="bridge"
+		var exit_x:float=-33. if boats else 33.
+		var approach:bool=p.y>=40. and absf(p.x-exit_x)>1.29
+		return {"via":true,"x":exit_x,"z":41. if approach else 22.5,
+			"action":"Cross the pontoon bridge" if boats else "Cross the stepping stones"}
+	if step_id()==10:
+		if p.y> -19.3:
+			var approach:bool=p.y>=5. and absf(p.x-31.)>1.68
+			return {"via":true,"x":31.,"z":6. if approach else -20.6,"action":"Cross the open causeway"}
+		if p.y> -62.3:
+			var approach:bool=p.y>= -48. and absf(p.x+22.)>1.68
+			return {"via":true,"x":-22.,"z":-46.8 if approach else -63.5,
+				"action":"Reach the northern crossing" if approach else "Cross to the city bank"}
+	return {}
 
 func guiding() -> bool:
 	return guided_goal==goal and goal.is_finite() and not steer_to.is_empty()

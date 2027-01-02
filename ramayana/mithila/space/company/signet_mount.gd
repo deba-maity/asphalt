@@ -32,8 +32,8 @@ func _process(_dt:float) -> void:
 	var hand := palm(giver,true)
 	var at:Transform3D
 	if is_instance_valid(recipient):
-		var sending := place(hand,true,Vector3(.038,.073,-.007),1.04)
-		var receiving := place(palm(recipient,false),false,Vector3(-.041,.111,-.012),1.04)
+		var sending := place(hand,true,Vector3(.025,.086,-.003),1.27)
+		var receiving := place(palm(recipient,false),false,Vector3(-.032,.103,-.005),1.21)
 		at = sending.interpolate_with(receiving,slide)
 		# Roll the signet off the fingers and settle it in the waiting hand.
 		at.origin.y = lerpf(sending.origin.y,receiving.origin.y,smoothstep(.79,1.,slide))+.005*sin(slide*PI)

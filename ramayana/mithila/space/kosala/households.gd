@@ -72,16 +72,31 @@ static func cloth(g,p:Vector3,scale:float) -> void:
 		g.section(p+a+drop,p+b+drop,p+b+drop*1.103,p+a+drop*1.103,HEMP,OCHRE if k%2 else INDIGO)
 
 static func grain(g,p:Vector3,scale:float) -> void:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=9415
 	for k in 3:
-		var root:=p+Vector3((k-1)*.467,.0,.21*(k%2))*scale
-		g.rod(root,root+Vector3.UP*.568*scale,.271*scale,.146*scale,OCHRE,7)
-		g.rod(root+Vector3.UP*.568*scale,root+Vector3.UP*1.164*scale,.147*scale,.219*scale,HEMP,8)
-		for j in 8:
-			var a:=j*TAU/8.
+		var root:=p+Vector3((k-1)*.479,.0,.233*(k%2))*scale
+		var height:float=[1.054,1.19,.973][k]
+		var tilt:=Vector3(.064*cos(k*3.97),.0,.076*sin(k*1.87))
+		var waist:=root+(Vector3.UP*.521+tilt*.361)*scale
+		var top:=root+(Vector3.UP*height+tilt)*scale
+		g.rod(root,waist,.249*scale,.128*scale,OCHRE.darkened(.207),17)
+		g.rod(waist,top,.128*scale,.189*scale,HEMP.darkened(.173),17)
+		# Taper stalks around a darker core. Split the tips above the rope.
+		for j in 29:
+			var a:=j*TAU/29.
 			var side:=Vector3(cos(a),.0,sin(a))
-			var where:=root+(.198*side+Vector3.UP*1.046)*scale
-			g.rod(where,where+(.092*side+Vector3.UP*(.277+.11*sin(j*2.884)))*scale,.039*scale,.007*scale,HEMP,5)
-		for y:float in [.498,.602]:g.rod(root+Vector3.UP*y*scale,root+Vector3.UP*(y+.062)*scale,.171*scale,.17*scale,OAK,8)
+			var tip:=top+(side*rng.randf_range(.186,.266)+Vector3.UP*rng.randf_range(-.076,.205))*scale
+			var base:=root+(side*rng.randf_range(.226,.265)+Vector3.UP*.009)*scale
+			var knot:=waist+side*.128*scale
+			var tint:=HEMP.lerp(OCHRE,rng.randf_range(.0,.67)).lightened(rng.randf_range(.0,.163))
+			g.rod(base,knot,.024*scale,.017*scale,tint.darkened(.217),5)
+			g.rod(knot,tip,.017*scale,.006*scale,tint,5)
+			g.rod(tip,tip+(side*.017+Vector3.UP*rng.randf_range(.047,.139))*scale,.011*scale,.002*scale,tint.lightened(.193),4)
+		for j in 4:
+			var h:=waist+Vector3.UP*(j-1.5)*.027*scale
+			var radius:float=(.152+.012*absf(j-1.5))*scale
+			g.rod(h,h+Vector3.UP*.024*scale,radius,radius,OAK.lightened(.041*j),19)
 
 static func goods(parent:Node3D,dyer:bool,where:Vector3,yaw:float,scale:float) -> Node3D:
 	var g:=G.new()
@@ -89,6 +104,21 @@ static func goods(parent:Node3D,dyer:bool,where:Vector3,yaw:float,scale:float) -
 	else:grain(g,Vector3.ZERO,scale)
 	var pile:=g.finish(parent,where)
 	pile.rotation.y=yaw
+	if not dyer:
+		var straw:=ShaderMaterial.new()
+		straw.shader=preload("res://mithila/space/kosala/harvest.gdshader")
+		straw.set_shader_parameter("grain",preload("res://mithila/space/art/mango-bark.webp"))
+		pile.material_override=straw
+		var feet:=MeshInstance3D.new()
+		var patch:=PlaneMesh.new()
+		patch.size=Vector2(2.,1.27)*scale
+		feet.mesh=patch
+		feet.position=Vector3(.0,.023,.133)*scale
+		feet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shade:=ShaderMaterial.new()
+		shade.shader=preload("res://mithila/space/kosala/harvest_shadow.gdshader")
+		feet.material_override=shade
+		pile.add_child(feet)
 	return pile
 
 func district(s) -> void:

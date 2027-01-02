@@ -482,8 +482,8 @@ func pose(dt:float) -> void:
 		at.y=lerpf(drop_start.y,.0,u*u)
 		bank=.73*sin(4.*u)*sin(PI*u)
 		pitch=.788*sin(u*PI)
-		effort=.27
-		fold=.697*smoothstep(.0,.72,u)
+		effort=.112*(1.-u)
+		fold=.514+.472*smoothstep(.0,.392,u)
 		cart.blossom.global_position=drop_flower.lerp(landed+Vector3(1.24,.08,-.812),u)+Vector3.UP*sin(u*PI)*3.717
 		cart.blossom.rotation=Vector3(u*9.1,u*16.8,.73)
 	beat+=dt*(4.7+2.37*effort)
@@ -508,12 +508,12 @@ func camera(at:Vector3,dt:float) -> void:
 		focus=focus.lerp(at,fan*.34)
 	if state=="fall":
 		var u:=smoothstep(.0,3.14,t)
-		eye=at-ahead*(4.81-2.931*u)+right*(2.26+.431*u)+Vector3.UP*(1.981-.854*u)
+		eye=at+ahead*(-4.474+7.201*u)+right*(2.231+2.115*sin(PI*u)-1.16*u)+Vector3.UP*(2.68-1.171*u)
 		focus=at+Vector3.UP*.441
 		lens=44.-10.*u
 	elif state=="ground":
-		eye=at+Vector3(2.6-.15*t,1.13,-1.66+.472*t)
-		focus=bird.eye_position().lerp(at+Vector3.UP*.42,.53)
+		eye=at+ahead*(2.729-.093*t)+right*(1.08-.096*t)+Vector3.UP*1.514
+		focus=bird.eye_position().lerp(at+Vector3.UP*.42,.278)
 		lens=33.
 	w.view.frame(eye,focus,lens,dt,first)
 	first=false

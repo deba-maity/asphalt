@@ -123,6 +123,15 @@ func build(walk) -> void:
 	# Keep this layer between the branches and the day/night sky. It
 	# casts through the west lattice without hiding the rooms behind it.
 	var outer:=[Transform3D(Basis.IDENTITY,Vector3(.0,-.19,-7.667))]
+	# Close the reverse angle over Dasharatha's shoulder. Leave room
+	# behind the cameras that track back from the throne.
+	outer.append(Transform3D(Basis(Vector3.UP,PI),Vector3(.0,-.19,8.24)))
+	for j in 7:
+		var panel:=object("stone_screen",Vector3(-5.52+j*1.84,.0,6.22),PI)
+		frames.append(panel.transform)
+	for side:float in [-1.,1.]:
+		var panel:=object("stone_screen",Vector3(side*6.153,.0,5.726),-PI*.5*side)
+		frames.append(panel.transform)
 	for s:float in [-1.,1.]:
 		outer.append(Transform3D(Basis(Vector3.UP,-s*PI*.5),Vector3(s*7.947,-.19,.241)))
 	scenery.group(hall,"OuterWalk",outer).material_override=gilt

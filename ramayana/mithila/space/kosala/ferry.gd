@@ -190,9 +190,10 @@ func plead() -> void:
 	w.line=0
 	w.line_clock=.0
 	w.acting_clock=.0
-	w.line_time=w.lines[0][3]+.528
 	w.voiced_last_frame=false
-	w.director.audio.speak(w.lines[0][2])
+	var cue:String=w.lines[0][2]
+	w.director.audio.speak(cue)
+	w.line_time=w.director.audio.line_seconds(cue,float(w.lines[0][3])+.528)
 	w.interact_lock=.235
 	w.view.actors.sita.face_acting.cue()
 	w.view.has_shown=false

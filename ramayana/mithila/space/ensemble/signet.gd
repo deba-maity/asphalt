@@ -22,11 +22,23 @@ static func make(parent:Node3D)->MeshInstance3D:
 	g.oval(top,Vector3(.017,.0055,.013),GOLD,16)
 	g.oval(top+Vector3.UP*.0038,Vector3(.0148,.0042,.011),EDGE,16)
 	g.oval(top+Vector3.UP*.0054,Vector3(.0133,.0038,.0098),Color("8e1512"),17)
-	for j in 16:
-		var ray:=Vector3(cos(j*PI/8.),.0,sin(j*PI/8.))
-		var tip:=.008 if j%2==0 else .0063
-		g.rod(top+ray*.0036+Vector3.UP*.0094,top+ray*tip+Vector3.UP*.0084,.00067,.00015,EDGE,7)
-	g.oval(top+Vector3.UP*.0091,Vector3(.0033,.0013,.0033),GOLD,10)
+	# Fine gold letters on the enamel, running across the seal.
+	g.rod(top+Vector3.UP*.0087,top+Vector3.UP*.0095,.0092,.0092,Color("70142a"),36)
+	var strokes:=[
+		[Vector2(-8,-4),Vector2(8,-4)],
+		[Vector2(-6,-4),Vector2(-5,-1),Vector2(-6,1),Vector2(-7,1),Vector2(-3,5)],
+		[Vector2(-2,-4),Vector2(-2,5)],
+		[Vector2(2,-4),Vector2(2,2),Vector2(1,2),Vector2(1,1),Vector2(6,1)],
+		[Vector2(6,-4),Vector2(6,5)]]
+	for stroke:Array in strokes:
+		for i in range(1,stroke.size()):
+			var a:Vector2=stroke[i-1]*.00098
+			var b:Vector2=stroke[i]*.00098
+			g.rod(top+Vector3(a.x,.0096,a.y),top+Vector3(b.x,.0096,b.y),.00063,.00063,EDGE,7)
+	for j in 18:
+		var a:=TAU*j/18.
+		var ray:=Vector3(cos(a),.0,sin(a)*.72)
+		g.rod(top+ray*.0119+Vector3.UP*.0081,top+ray*.0131+Vector3.UP*.0075,.00064,.00022,GOLD,6)
 	for side:float in [-1.,1.]:
 		for j in 3:
 			var t:=side*(.743+.167*j)

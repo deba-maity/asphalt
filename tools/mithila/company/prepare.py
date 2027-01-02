@@ -102,7 +102,34 @@ def site_lighting(path):
     } or path.stem.startswith('clearing-')
 
 
-def fingerprint():
+# The last two pre-split cook runs included seven environmental light
+# maps in their digest. Recreate those digests with today's actual mesh,
+# animation, material and script inputs. Any genuine cast change still
+# invalidates the old record. Never trust scene counts or dates alone.
+LEGACY_LIGHTS = {
+    'courtyard-light': 'ed0301dac04fe9246318f306d35d400c6d70043d3de1da2e53efdd5f2a45acb0',
+    'promise-city': 'a7782dd5abfb0c152b6fec80dbc25c9f0f82c20f01f9256888148ef6d93987e8',
+    'promise-court': '13a9f4f0ce1dd18222ae56ad064dfe17493ff5738735325438e6e62db4f46f33',
+    'promise-ford': '890fceb60639051e326d4a299fa0d1b416f8d7892cc4f58fa2f292edda71cb0c',
+    'promise-kosala-kosala': '8f6a9d0ee49636ccf6087c80cb09e0360502b8f2dcc9327d776332b754011f8c',
+    'promise-kosala-saket': 'fa2dd658344aa1488da3f7f1e1479564fee2de0efd821c438254eae4a209894c',
+    'road-light': '9812c4a3545211905ec682a1006aebf13e35caa0785fadfeda653756abaa5185',
+}
+CITY_REBAKE = '675769e884f71c3de7903232f1f9f158cb28ab3fdc513dd6c9bb779d0fcbea3a'
+
+
+def matches_legacy_cast(revision):
+    if not revision:
+        return False
+    for city in (LEGACY_LIGHTS['promise-city'], CITY_REBAKE):
+        old = dict(LEGACY_LIGHTS, **{'promise-city': city})
+        lights = {SPACE / 'art' / (k + '.webp'): bytes.fromhex(v) for k, v in old.items()}
+        if fingerprint(lights) == revision:
+            return True
+    return False
+
+
+def fingerprint(legacy_lights=None):
     # Do not read generated models, cached imports, studio screenshots or user saves.
     files = [HERE / 'bake.gd', LIBRARY / 'channels.gd',
              LIBRARY / 'roster.json', ROOT / 'engine-version.json']
@@ -114,6 +141,8 @@ def fingerprint():
     for folder in (SPACE, GAME / 'actors'):
         files.extend(f for f in folder.rglob('*')
                      if f.suffix in {'.glb', '.webp', '.png', '.jpg'} and not site_lighting(f))
+    if legacy_lights:
+        files.extend(legacy_lights)
     digest = hashlib.sha256()
     # A change to group membership only requires the new group scenes.
     import inspect
@@ -121,7 +150,7 @@ def fingerprint():
     digest.update(inspect.getsource(bake_batch).encode('utf-8'))
     for path in sorted(files):
         digest.update(path.relative_to(ROOT).as_posix().encode())
-        digest.update(digest_of(path))
+        digest.update(legacy_lights[path] if legacy_lights and path in legacy_lights else digest_of(path))
     return digest.hexdigest()
 
 
@@ -215,9 +244,14 @@ def stage(engine, project, requested):
     destination.mkdir(parents=True, exist_ok=True)
     index = CACHE / 'index.json'
     saved = json.loads(index.read_text('utf-8')) if index.exists() else {}
+    print('Setup | Checking cached character models and animation inputs...', flush=True)
     revision = fingerprint()
     if saved.get('revision') != revision:
-        saved = {'revision': revision, 'scenes': {}}
+        if matches_legacy_cast(saved.get('revision')):
+            print('Setup | Lighting assets changed. Reusing verified character builds.', flush=True)
+            saved['revision'] = revision
+        else:
+            saved = {'revision': revision, 'scenes': {}}
     manifest = saved['scenes']
     names = requested or list(ROSTER)
     todo = []
@@ -227,6 +261,7 @@ def stage(engine, project, requested):
         if (not scene.is_file() or scene.stat().st_size != entry.get('size')
                 or not entry.get('code') or entry['code'] != script_revision(entry['scripts'])):
             todo.append(key)
+    print(f'Setup | {len(names)-len(todo)}/{len(names)} character models current.', flush=True)
     if todo:
         print(f'Preparing {len(todo)} campaign designs. Allow up to an hour or more for the first setup.', flush=True)
         for start in range(0, len(todo), 4):

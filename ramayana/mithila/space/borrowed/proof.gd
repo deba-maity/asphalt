@@ -4,7 +4,7 @@ extends "res://mithila/space/borrowed/excursion.gd"
 # cloth and the other field signs are invented clues, not a second visit to
 # the gate by Rama. Nothing the player picks changes Vibhishana's account.
 const WEST=preload("res://mithila/space/borrowed/sally.gd")
-const TRACE=preload("res://mithila/space/borrowed/witness.gd")
+const TRACE=preload("res://mithila/space/borrowed/proof_traces.gd")
 const CLUES:=["prints","cloth","wheel","scent"]
 const AT:=TRACE.AT
 const LANDMARKS:=["The causeway","The thorn tree","The gate","A fallen basket"]

@@ -2,7 +2,7 @@ extends "res://mithila/space/company/hand_prop.gd"
 
 # Sita's jewel sits in the cup of the hand, with its hanging pearls over
 # the fingers. Let the player roll it around that point of support.
-const SIZE := .754
+const SIZE := .587
 var giver:Node
 var receiver:Node
 var left := false
@@ -34,7 +34,7 @@ func _process(_dt:float) -> void:
 	if is_instance_valid(receiver):
 		centre = centre.lerp(seat(receiver,other_left),share)
 		centre += Vector3.UP*.014*sin(PI*share)
-	var tilt:=.771
+	var tilt:=1.076+.052*sin(yaw)
 	if other_left:tilt+=share*.097
 	var pose := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-tilt)
 	global_transform = Transform3D(pose.scaled(Vector3.ONE*SIZE),centre)

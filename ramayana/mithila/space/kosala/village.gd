@@ -331,16 +331,28 @@ func load_last(scene:String,line:int,f:float) -> void:
 	p.family.body(carrier).lower(down,.824,true,false,.166*down)
 	var held:Vector3=p.family.bind_point(carrier,"spine_03",Vector3(.0,-.342,.356))
 	var point:=held.lerp(target,transfer)
-	var fit:Vector3=p.hands.balance(carrier,point+Vector3.UP*.171,.157)
+	var fit:Vector3=p.hands.balance(carrier,point+Vector3.UP*.171,.193)
 	var fixed:=fit.lerp(point+Vector3.UP*.171,release)
 	handout.position=fixed-Vector3.UP*.171
-	var gap:float=p.hands.carry(carrier,fixed,.157,1.-release,.253)
+	var gap:float=cradle(carrier,handout,1.-release)
 	if release<.001:load_contact=maxf(load_contact,gap)
 	if transfer>.995 and release>.992:load_hand=handout.position.distance_to(target)
 	if release>.0:p.family.namaste(carrier,release,-.053)
 	carrier.bends.sample()
 	if carrier.sari:carrier.sari.tick(.0)
 	for id in ["bharata","shatrughna","dipika","sumantra"]:w.view.shadow_planes[id].hide()
+
+# The rim is narrower than the belly. Cup the foot with the near
+# palm and steady the far side at the full measured radius (0.176 m).
+func cradle(who,jar:MeshInstance3D,strength:float) -> float:
+	var x:Vector3=who.global_basis.x.normalized()
+	var z:Vector3=who.global_basis.z.normalized()
+	var bottom:Vector3=jar.to_global(Vector3(.0,.006,.0))
+	var rest:=bottom-x*.116-Vector3.UP*.014
+	var side:Vector3=jar.to_global(Vector3(.0,.17,.0))+x*.194
+	var low:float=p.hands.touch(who,false,rest,Vector3.UP,(x+z*.31).normalized(),strength,.191)
+	var high:float=p.hands.touch(who,true,side,-x,(z+Vector3.UP*.401).normalized(),strength,.263)
+	return maxf(low,high)
 
 func petition(line:int,f:float) -> void:
 	var a=w.view.actors
@@ -360,11 +372,11 @@ func petition(line:int,f:float) -> void:
 	p.family.open_palm(a.bharata,pause,true)
 	w.view.sync_shadow("sumantra")
 	var lift:=sin(PI*smoothstep(.0,1.,f)) if line==2 else .0
-	var hold:Vector3=p.family.bind_point(daughter,"spine_03",Vector3(.0,-.179+.143*lift,.353))
-	var mark:Vector3=p.hands.balance(daughter,hold,.15)
-	shown.position=mark-Vector3.UP*.184
-	shown.rotation.z=-.426*lift
-	p.hands.carry(daughter,mark,.15,1.,.208)
+	var hold:Vector3=p.family.bind_point(daughter,"spine_03",Vector3(.0,-.188+.108*lift,.326))
+	var mark:Vector3=p.hands.balance(daughter,hold,.194)
+	shown.rotation.z=-.196*lift
+	shown.position=mark-shown.basis.y*.168
+	cradle(daughter,shown,1.)
 	daughter.bends.sample()
 	if daughter.sari:daughter.sari.sleeves()
 	for id in ["dipika","bharata","shatrughna"]:w.view.sync_shadow(id)
@@ -441,8 +453,8 @@ func lens(scene:String,line:int,f:float) -> Array:
 				var at:=BENCH+Vector3(.012,1.351,1.123)
 				return [at+Vector3(.578-.43*f,.096,3.614),at,32.4,12]
 			if line==2:
-				var at:=shown.position+Vector3.UP*.224
-				return [at+Vector3(.754,.313,1.007),at,29.,6]
+				var at:=shown.position+Vector3.UP*.247
+				return [at+Vector3(.659,.368,1.352),at,32.,6]
 		"pasture":
 			if line==0:
 				var at:=MEADOW+Vector3(.0,1.101,-.731)

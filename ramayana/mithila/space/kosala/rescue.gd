@@ -111,14 +111,15 @@ func grip(dt:float,returning:bool) -> void:
 	palm=grip_point(queen,palm)
 	family.raise_hand(queen,false,palm,1.,.811)
 	pillow.show()
-	pillow.scale=Vector3(.374,.519,.337)
-	pillow.position=palm-w.props.CHAMBER+Vector3(.0,-.094,-.027)
+	pillow.scale=Vector3(.383,.313,.351)
+	pillow.position=palm-w.props.CHAMBER+Vector3(.021,-.142,-.036)
+	pillow.rotation=Vector3(.046,.154,-.091)
 	camera_grip(palm,dt,returning)
 
 func camera_grip(palm:Vector3,dt:float,returning:bool) -> void:
 	var blend:=smoothstep(.0,1.,age)
 	var open:=blend if returning else 1.-blend
-	var offset:=Vector3(.431,.337,-.321)+Vector3(.472,.034,-.689)*open
+	var offset:=Vector3(-.234,.23,-.653)+Vector3(-.192,.041,-.492)*open
 	w.view.frame(palm+offset,palm+Vector3(-.043,.079*open,.0),29.,dt,true,false)
 
 func hold_rail(dt:float) -> void:

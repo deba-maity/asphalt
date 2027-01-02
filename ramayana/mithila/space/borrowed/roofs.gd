@@ -96,7 +96,7 @@ func begin(journey,which:String) -> void:
 		runner=RUN.new()
 		runner.begin(w,mode)
 		return
-	city.build(w)
+	city.build(w,false,false,mode in ["roofs_survey","roofs_decide"])
 	hero=city.hanuman
 	dyers=int(w.chosen.get("lanka_roof",3))==3
 	roof={"roofs_guardian":6,"roofs_beacons":5,"roofs_listen":3 if dyers else 4,"roofs_sign":3 if dyers else 4,"roofs_bells":2,"roofs_eaves":1,"roofs_survey":0,"roofs_decide":0}[mode]
@@ -134,8 +134,22 @@ func begin(journey,which:String) -> void:
 			var screen:=G.new()
 			for x:float in [-1.054,.0,1.054]:
 				var p:=base+Vector3(x,.0,.54)
-				screen.rod(p,p+Vector3.UP*.78,.041,.041,city.BRASS,6)
-				screen.rod(p+Vector3(-.46,.452,.0),p+Vector3(.46,.452,.0),.393,.396,city.TEAL if dyers else city.BRASS,8)
+				for side:float in [-1.,1.]:
+					var foot:=p+Vector3.RIGHT*.46*side
+					screen.rod(foot,foot+Vector3.UP*.811,.033,.023,city.BRASS,8)
+					screen.oval(foot+Vector3.UP*.821,Vector3.ONE*.04,city.SUN,6)
+				for h:float in [.11,.412,.724]:
+					var rail:=p+Vector3.UP*h
+					screen.rod(rail-Vector3.RIGHT*.461,rail+Vector3.RIGHT*.461,.024,.024,city.BRASS,8)
+				for i in 5:
+					var needle:=p+Vector3(-.367+.183*i,.112,.0)
+					var shade:Color=city.TEAL if dyers else city.RED
+					var joint:=needle+Vector3.UP*.306
+					for sign_x:float in [-1.,1.]:
+						var edge:=joint+Vector3.RIGHT*.091*sign_x
+						screen.rod(needle,edge,.017,.019,shade,5)
+						screen.rod(edge,needle+Vector3.UP*.612,.019,.017,shade,5)
+					screen.oval(joint,Vector3(.045,.074,.032),city.SUN,6)
 			screen.finish(city.root)
 			places=[base+Vector3(-1.096,.0,-.232),base+Vector3(1.142,.0,-.218)]
 			if not dyers:places.reverse()
@@ -181,36 +195,81 @@ func begin(journey,which:String) -> void:
 			else:enter("look")
 	frame(.0)
 
+func sightline(batches:Dictionary,key:String,at:Vector3,extent:=Vector3.ONE) -> void:
+	if not batches.has(key):batches[key]=[]
+	batches[key].append(Transform3D(Basis(Vector3.UP,PI).scaled(extent),at))
+
 func outlook() -> void:
-	# The three sight lines are anchored to roofs behind one continuous wall.
+	# Use the same gilded shutters and projecting bays as the street
+	# below. Keep each clue above the parapet and behind its own marker.
 	var g:=G.new()
+	var batches:={}
+	var scenery=w.district.scenery
 	for i in 3:
 		var a:=base+Vector3((1-i)*7.74,1.783,12.327+i*1.331)
 		places.append(a+Vector3.UP*(3.31 if i==0 else 1.423 if i==1 else 2.51))
-		var wall:=Color("a05e4b") if i==0 else Color("714e47")
-		for j in 4:
-			var p:=a+Vector3(j*1.782-2.68,.0,.0)
-			g.rod(p-Vector3.UP*8.,p+Vector3.UP*.294,1.413,1.249,wall,6)
-			g.rod(p+Vector3.UP*.174,p+Vector3.UP*.32,1.345,1.353,city.BRASS,6)
+		var wall:=Color("8c4836") if i==0 else Color("653937")
+		var lip:=a+Vector3(.0,.0,-1.396)
+		# Recess the colonnade under a continuous projecting walkway.
+		sightline(batches,"LankaGallery",a+Vector3(.0,-8.51,1.031))
+		for side:float in [-1.,1.]:
+			var corner:=lip+Vector3.RIGHT*(side*3.843)
+			g.section(corner,corner+Vector3.BACK*4.91,corner+Vector3(.0,-7.08,4.91),corner+Vector3.DOWN*7.08,wall,wall.darkened(.46))
+		var left:=lip+Vector3.LEFT*3.844
+		var right:=lip+Vector3.RIGHT*3.844
+		g.section(left,right,right+Vector3.DOWN*7.08,left+Vector3.DOWN*7.08,wall,wall.darkened(.58))
+		g.section(left,right,right+Vector3.BACK*4.929,left+Vector3.BACK*4.929,Color("ad6b43"),Color("73442d"))
+		for level in [0.,-2.806]:
+			sightline(batches,"LankaFrieze",lip+Vector3.UP*level,Vector3(7.69,1.,1.))
+			for j in 5:
+				var p:=lip+Vector3((j-2)*1.48,level,.0)
+				sightline(batches,"LankaBay",p,Vector3(1.107,1.,1.))
+				var ledge:=p+Vector3(.0,-2.107,-.039)
+				g.section(ledge+Vector3.LEFT*.473,ledge+Vector3.RIGHT*.473,ledge+Vector3(.473,1.228,.0),ledge+Vector3(-.473,1.228,.0),Color("321f2b"),Color("1d1624"))
+				if (i+j)%2==0:sightline(batches,"LampHook",p+Vector3(.716,.0,.0),Vector3.ONE*.871)
 		if i==0:
-			for j in 3:
-				var p:=a+Vector3((j-1)*1.702,.0,.0)
-				var q:=p+Vector3.UP*(4.461 if j==1 else 2.967)
-				g.rod(p,q,1.066,.883,city.RED,9)
-				g.rod(q-Vector3.UP*.186,q+Vector3.UP*.951,1.33,.024,city.SUN,10)
-				for k in 4:
-					g.rod(p+Vector3.UP*.697*k,p+Vector3.UP*(.697*k+.142),1.113,1.019,city.BRASS,9)
+			sightline(batches,"RoofLibrary",a+Vector3(.0,-.216,.53),Vector3.ONE*1.186)
+			for side:float in [-1.,1.]:
+				sightline(batches,"LankaWatch",a+Vector3(2.731*side,-4.781,1.147),Vector3.ONE*.817)
+			sightline(batches,"LankaCitadel",a+Vector3(.389,-6.54,6.417))
 		elif i==1:
+			sightline(batches,"LankaGallery",a+Vector3(.0,-5.617,3.074),Vector3(1.,.978,.921))
 			for j in 4:
-				var p:=a+Vector3(-1.74+j*1.173,.427,.0)
-				g.rod(p,p+Vector3.UP*1.17,.314,.49,Color("93502a"),11)
-				g.oval(p+Vector3.UP*1.154,Vector3(.468,.217,.468),city.SUN,7)
+				var p:=a+Vector3(-2.571+j*1.694,.0,-.58)
+				var h:=.78+.124*sin(j*3.942)
+				g.rod(p,p+Vector3.UP*h,.335,.52,Color("734627"),12)
+				for y in 5:
+					var q:=p+Vector3.UP*(y+.542)*h/5.
+					g.rod(q,q+Vector3.UP*.047,.364+.038*y,.371+.038*y,Color("af7841"),12)
+				for n in 8:
+					var q:=p+Vector3(.298*cos(n*PI*.25),h,.298*sin(n*PI*.25))
+					g.oval(q,Vector3(.142,.161,.14),Color("e79032") if (n+j)%3 else Color("a3402d"),5)
+				g.oval(p+Vector3.UP*(h+.122),Vector3(.242,.191,.193),Color("ceac47"),7)
 		else:
-			for j in 4:city.tree(g,a+Vector3(-3.04+j*2.117,.0,1.3*sin(j*2.31)))
-			for s:float in [-1.,1.]:
-				city.torch(a+Vector3(1.729*s,.327,-.46))
-			g.section(a+Vector3(-3.52,-.36,-1.51),a+Vector3(3.52,-.36,-1.51),a+Vector3(3.52,-.36,-2.72),a+Vector3(-3.52,-.36,-2.72),Color("3c8790"),Color("68a4ae"))
-	g.finish(city.root)
+			for j in 3:
+				var place:=a+Vector3(-2.49+j*2.39,-.101,1.47+.54*sin(j*2.31))
+				var sapling:=preload("res://mithila/space/borrowed/grove.gd").plant(w,city.root,"Simsapa" if j==1 else "Sal",place,j*1.74)
+				sapling.scale=Vector3.ONE*(.532+.065*sin(j*3.82))
+				scenery.prop(city.root,"FloweringSprig",place+Vector3.UP*2.146,j*1.72,.847)
+			for side:float in [-1.,1.]:
+				city.torch(a+Vector3(2.931*side,.019,-.914))
+			for j in 20:
+				var bank:=a+Vector3(-3.779+j*.378,.03,-.31)
+				for z:float in [0.,.897]:
+					var rim:=bank+Vector3.BACK*z
+					g.rod(rim,rim+Vector3.RIGHT*.379,.069,.071,Color("c39662"),6)
+				var glint:=.1*sin(j*1.913)
+				g.section(bank,bank+Vector3.RIGHT*.379,bank+Vector3(.379,.0,.897),bank+Vector3.BACK*.897,Color("46acb3").lightened(glint),Color("215770"))
+	# A second street recedes past the gap between the store and the gate.
+	for j in 4:
+		sightline(batches,"LankaWatch",base+Vector3(-13.9+6.614*j,-4.267,22.815+1.37*sin(j*3.416)),Vector3(1.,1.297+.22*cos(j*2.47),1.))
+	var finish=city.root.get_meta("street_finish")
+	for key in batches:scenery.group(city.root,key,batches[key]).material_override=finish
+	var dressed:=ShaderMaterial.new()
+	dressed.shader=preload("res://mithila/space/dandaka/emboss.gdshader")
+	dressed.set_shader_parameter("patina",preload("res://mithila/space/art/mango-bark.webp"))
+	dressed.set_shader_parameter("dusk",.82)
+	g.finish(city.root).material_override=dressed
 	hero.position=base+Vector3(.0,.0,1.338)
 
 func enter(next:String) -> void:
@@ -573,8 +632,8 @@ func frame(dt:float) -> void:
 		"roofs_survey","roofs_decide":
 			# Frame the observer at the bottom of the shot. Each landmark
 			# must also clear the row of turrets between him and the garden.
-			eye=base+Vector3(.16,3.223,-5.444)
-			look=base+Vector3(.0,.572,8.48)
+			eye=base+Vector3(.16,9.117,-4.31)
+			look=base+Vector3(.0,3.129,11.421)
 			fov=51.
 			if state=="words" and words==DOUBT:
 				var brow:Vector3=hero.eye_position()-HIGH
@@ -582,7 +641,7 @@ func frame(dt:float) -> void:
 				look=brow-Vector3.UP*.127
 				fov=35.
 			elif state=="words":
-				eye=interest+Vector3(1.21,1.921,-7.484)
+				eye=interest+Vector3(2.271,4.673,-10.015)
 				look=interest
 				fov=33.
 	if state not in ["listen"] and not places.is_empty():hero.face_direction(interest-hero.position,dt,5.867)

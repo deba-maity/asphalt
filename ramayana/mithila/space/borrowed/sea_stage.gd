@@ -112,6 +112,7 @@ func raise_mainaka(scenery) -> void:
 	scenery.material.set_shader_parameter("sunset",water.get_shader_parameter("evening"))
 	peak=scenery.prop(root,"GoldenSummit",Vector3.ZERO)
 	scenery.prop(peak,"SummitLeaves",Vector3.ZERO)
+	scenery.prop(peak,"WaveCutShelf",Vector3.ZERO)
 
 func currents() -> void:
 	for k in 4:

@@ -92,7 +92,10 @@ func action(dt:float) -> void:
 		var to:=army.aim(post)-Vector3.UP*1.274
 		var target:=base+Vector3(-3.836 if i==0 else 3.724,.0,-3.-.852*course)
 		var move:=false
-		if mode=="screen" or good:
+		if mode=="flanks":
+			# Keep the captain and each opening clear even at the extreme posts.
+			friend.position.x=base.x+(-6.612 if i==0 else 6.723)
+		elif mode=="screen" or good:
 			move=friend.position.distance_to(target)>.151
 			friend.position=friend.position.move_toward(target,dt*3.851)
 		var direction:Vector3=to-friend.position

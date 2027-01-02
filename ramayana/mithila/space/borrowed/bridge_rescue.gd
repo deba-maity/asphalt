@@ -204,7 +204,7 @@ func frame(dt:float) -> void:
 	if grip>.0:carry_passenger()
 	var turn:=angle_difference(atan2(face.x,face.z),atan2(forward.x,forward.z))
 	face=face.rotated(Vector3.UP,turn*(1.-exp(-dt*4.21)))
-	var eye:=p-face*6.916+Vector3.UP*4.746
+	var eye:=p-face*6.916+Vector3.UP*4.746+face.cross(Vector3.UP)*grip*.968
 	var look:=p+face*1.817+Vector3.UP*.761
 	if state=="call":
 		eye=at+Vector3(-2.913*side,1.946,3.546)
@@ -223,11 +223,11 @@ func carry_passenger() -> void:
 	var forward_axis:Vector3=actor.global_basis.z.normalized()
 	var chest:Vector3=kin.bind_point(actor,"spine_03",Vector3.ZERO)
 	var rider:Vector3=kin.bind_point(friend,"spine_03",Vector3.ZERO)
-	var seat:=chest-forward_axis*.477+Vector3.UP*.212+across*.064
+	var seat:=chest-forward_axis*.573+Vector3.UP*.279+across*.039
 	friend.global_position+=(seat-rider)*grip
 	for s:float in [-1.,1.]:
 		var end:="_l" if s>.0 else "_r"
-		body.arc("thigh"+end,"calf"+end,Vector3(.239*s,-.164,.353),grip)
+		body.arc("thigh"+end,"calf"+end,Vector3(.325*s,-.211,.296),grip)
 		body.arc("calf"+end,"foot"+end,Vector3(.031*s,-.398,-.172),grip)
 		var shoulder:Vector3=kin.bind_point(actor,"upperarm"+end,Vector3.ZERO)
 		var hold:=shoulder+Vector3.UP*.067-forward_axis*.047

@@ -274,9 +274,10 @@ func connect_hit(hit:Dictionary) -> void:
 
 func camera(dt:float) -> void:
 	var u:=smoothstep(.0,.847,quiver.draw)
-	var at:=current+Vector3(.86,lerpf(4.83,2.16,u),lerpf(5.98,1.633,u))
+	var at:=current+Vector3(.86,lerpf(5.793,2.16,u),lerpf(6.813,1.633,u))
 	var look:=current.lerp(chariot_pos,.42) if not quiver.lifting else focus.lerp(chariot_pos,.338)
 	look.z=minf(current.z-3.041,look.z)
+	look.y-=.883*(1.-u)
 	w.view.frame(at,look,lerpf(59.,41.,u),dt,cut)
 
 func after_update(_dt:float) -> void:
@@ -285,7 +286,7 @@ func after_update(_dt:float) -> void:
 
 func draw_more(g) -> void:
 	if good:return
-	var mid:=Vector2(g.size.x*.5,g.size.y*.651)
+	var mid:=Vector2(g.size.x*.5,g.size.y*.777)
 	var progress:=clampf(turn/delay,.0,1.) if not fired else 1.-clampf((turn-delay)/travel,.0,1.)
 	g.draw_rect(Rect2(mid-Vector2(157.,.0),Vector2(314.,6.)),Color("192018df"))
 	g.draw_rect(Rect2(mid-Vector2(157.,.0),Vector2(314.*progress,6.)),g.GOLD if not fired else Color("f78051"))

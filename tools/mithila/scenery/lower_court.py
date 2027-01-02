@@ -222,5 +222,85 @@ def standard():
     return m
 
 
+def palanquin():
+    """The covered seat, in the same coordinates as the four carrying grips."""
+    m = Part()
+    ruby = ('862341', 5)
+    cord = ('f0c287', 4)
+    silk = ('bd4338', 5)
+    dark = ('411b29', 3)
+    for side in (-1,1):
+        x = .576*side
+        m.branch(WOOD,(x,0,-2.234),(x,0,2.234),.047,sides=12)
+        for d in (-1,1):
+            for a, b, r in [(1.098,1.259,.063),(1.92,1.978,.056),(2.137,2.211,.074)]:
+                m.branch(BRONZE,(x,0,d*a),(x,0,d*b),r,sides=12)
+                m.branch(GOLD,(x,0,d*b),(x,0,d*(b+.019)),r+.006,sides=12)
+            m.branch(GOLD,(x,0,d*2.225),(x,0,d*2.314),.071,.016,12)
+            z = d*.953
+            m.profile(BRONZE,x,z,[(.09,.058),(.596,.082),(.724,.033),
+                                   (1.511,.024),(1.666,.078),(1.727,.074)],10)
+            for y, r in [(.693,.059),(.753,.041),(1.447,.036),(1.53,.048)]:
+                m.profile(GOLD,x,z,[(y,r),(y+.027,r+.007),(y+.054,r)],10)
+            m.profile(JADE,x,z,[(.74,.041),(.941,.029),(1.086,.037),(1.452,.031)],8)
+    # Seat rises behind the knees. Neither the hem nor the calves have to
+    # pass through a solid platform to fit the seated pose.
+    m.box(dark,(0,.093,0),(1.201,.172,1.982),bevel=.047)
+    m.box(BRONZE,(0,.186,0),(1.247,.057,2.037))
+    m.box(ruby,(0,.256,0),(1.138,.11,1.868),bevel=.039)
+    m.box(LACQUER,(0,.458,.38),(1.036,.363,.948),bevel=.113)
+    m.box(GOLD,(0,.642,.38),(1.093,.023,.913),bevel=.074)
+    m.box(silk,(0,.709,.38),(1.093,.136,.965),bevel=.123)
+    m.branch(ruby,(-.52,.93,.708),(.52,.93,.708),.156,sides=14,caps=True)
+    for side in (-1,1):
+        with m.place((.592*side,0,0),yaw=side*pi/2):
+            m.box(ruby,(0,.42,0),(1.88,.417,.036))
+            m.box(FRIEZE,(0,.321,.021),(1.89,.134,.026),repeat=5)
+            for y in (.23,.39,.557,.639):
+                m.branch(GOLD,(-.96,y,.029),(.96,y,.029),.016,sides=7)
+            for j in range(-4,5):
+                flower(m,(j*.202,.473,.024),.074,6)
+                if j<4:
+                    m.branch(cord,(j*.202+.071,.473,.034),(j*.202+.131,.473,.034),.012,sides=5)
+        m.box(ruby,(0,.384,side*.953),(1.162,.358,.057))
+        m.box(FRIEZE,(0,.424,side*.981),(1.168,.154,.023),repeat=4)
+        m.box(GOLD,(0,.584,side*.953),(1.192,.037,.078))
+    # Rear curtain drawn into two tied pleats. Leave the sides open to
+    # the procession camera, with only the posts in front of the passenger.
+    for side in (-1,1):
+        def pleat(u, v):
+            wave = sin(6*pi*u)
+            width = .164+.323*(2*v-1)**2
+            return (side*(.512-u*width), .544+1.184*v, .894+.035*wave-.056*sin(pi*v))
+        for j in range(16):
+            for k in range(10):
+                p = [pleat(u/16,v/10) for u,v in ((j,k),(j+1,k),(j+1,k+1),(j,k+1))]
+                m.face(cord if j in (0,15) or k==0 else ruby,p)
+        m.box(BRONZE,(.431*side,1.081,.883),(.237,.078,.134),bevel=.031)
+        drop(m,.369*side,1.069,.788,.186,.037)
+    # Padded canopy with gilded ribs, a scalloped edge and pendant bells.
+    m.box(SHADE,(0,1.748,0),(1.342,.081,2.16),bevel=.085)
+    m.box(GOLD,(0,1.803,0),(1.417,.044,2.22),bevel=.083)
+    for j in range(4):
+        with m.place(yaw=pi*j/2):
+            w, d = (1.121,.709) if j%2 else (.709,1.121)
+            m.face(silk,[(-w,1.82,d),(w,1.82,d),(.137,2.173,.139),(-.137,2.173,.139)])
+            m.branch(BRONZE,(-w,1.828,d),(-.132,2.18,.14),.018,sides=6)
+            n = 12 if j%2 else 8
+            for k in range(n):
+                a = w*(2*k/n-1)
+                b = a+2*w/n
+                y = 1.647+.031*cos(pi*k)
+                mid = ((a+b)/2,y,d)
+                m.face(ruby,[(a,1.788,d),(a,1.694,d),mid,(b,1.694,d)])
+                m.face(ruby,[(a,1.788,d),(b,1.694,d),(b,1.788,d)])
+                for x in (a,b):
+                    m.branch(GOLD,(x,1.694,d),mid,.01,sides=5)
+                drop(m,mid[0],y,d,.111,.037)
+    urn(m,0,2.138,0,.32,True)
+    return m
+
+
 def aisle():
-    return {"AislePost": rail(), "FlowerCord": garland(), "CopperLamp": standard()}
+    return {"AislePost": rail(), "FlowerCord": garland(), "CopperLamp": standard(),
+            "Palanquin": palanquin()}

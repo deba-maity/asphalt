@@ -280,7 +280,8 @@ func play(film,dt: float,total: float,speaker: String,voice: Dictionary,speech_t
 			var lead:=smoothstep(.0,2.6,t)
 			# Move along Rama's side of the line. In profile the fire can
 			# swallow her fingertips as she turns her palm towards him.
-			eye=Vector3(.542,1.466,2.288).lerp(Vector3(.197,1.424,2.188),lead)
+			# Keep the gilt back of the throne below the groom's profile.
+			eye=Vector3(.315,1.296,2.288).lerp(Vector3(.071,1.254,2.188),lead)
 			focus=Vector3(-.021,1.416,.102).lerp(Vector3(.014,1.361,.095),lead)
 			lens=25.29
 		5:

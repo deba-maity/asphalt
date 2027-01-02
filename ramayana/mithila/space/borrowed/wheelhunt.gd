@@ -111,7 +111,8 @@ func next_bend(again:bool) -> void:
 		give_tip("Matali has the turn. Ready the bow.",1.86)
 
 func curve(at:float) -> float:
-	return .917*sin(at*.073)+.438*sin(at*.129)
+	if night:return 1.362*sin(at*.099)-.227*sin(at*.133)
+	return 1.893*sin(at*.047)+.623*sin(at*.081)
 
 func motion(dt:float,axis:Vector2) -> void:
 	if approaching and not good:
@@ -289,7 +290,7 @@ func camera(dt:float) -> void:
 
 func draw_more(g) -> void:
 	if good:return
-	var center:=Vector2(g.size.x*.5,g.size.y*.632)
+	var center:=Vector2(g.size.x*.5,g.size.y-75. if approaching else g.size.y*.632)
 	if approaching:
 		for i in 3:
 			var p:=center+Vector2((i-1)*97.,.0)

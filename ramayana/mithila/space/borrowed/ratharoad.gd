@@ -32,6 +32,9 @@ var metres:=PackedFloat32Array()
 var bends:=PackedFloat32Array()
 var sections:Array[Transform3D]=[]
 
+var landmark:=0
+var arch_section:=-1
+
 func build(stage:Node3D,base:Vector3,mode:String) -> void:
 	road=Node3D.new()
 	stage.add_child(road)
@@ -39,6 +42,7 @@ func build(stage:Node3D,base:Vector3,mode:String) -> void:
 	foam=mode in ["bank","open","inner"]
 	smog=mode in ["smoke","iron","storm","change"]
 	burning=mode in ["lamps","night","final"]
+	landmark=posmod(mode.hash(),13)
 	var scenery=stage.get_meta("location_scenery")
 	var evening:=minf(1.,float(scenery.material.get_shader_parameter("sunset"))*1.36)
 	if burning:evening=maxf(evening,.769)
@@ -71,6 +75,12 @@ func build(stage:Node3D,base:Vector3,mode:String) -> void:
 		group.material_override=track
 		road.add_child(group)
 		layers.append(layer)
+	# The bank is open to the water. Only the inland road carries
+	# the overhead crossing and its shadow on the rolling roadbed.
+	if not foam:
+		arch_section=8 if smog else 5 if burning else 6
+		track.set_shader_parameter("crossing_z",SIZE*arch_section)
+		track.set_shader_parameter("breached",smog)
 	district(scenery,evening)
 	var shade:=ShaderMaterial.new()
 	shade.shader=SHADOW
@@ -121,9 +131,9 @@ func build(stage:Node3D,base:Vector3,mode:String) -> void:
 
 # The X and Z coordinates also anchor the soft footing in the verge shader.
 func roadside(i:int,d:int) -> Vector3:
-	var tag:=(i+3*d)%6
+	var tag:=(i+3*d+landmark)%6
 	var radius:=.31 if tag in [0,4] else .94 if tag==2 else .68
-	return Vector3(15.332+.814*sin(i*4.71+d*2.-1.),radius,1.126*cos(i*2.113+d))
+	return Vector3(15.332+1.372*sin(i*4.71+d*2.-1.+landmark),radius,1.126*cos(i*2.113+d))
 
 func district(scenery,evening:float) -> void:
 	var bronze:=FORT.finish(scenery,Color("bc322b"),false)
@@ -150,11 +160,13 @@ func district(scenery,evening:float) -> void:
 			towers.append(FORT.pose(x,z,1.114+.294*sin(j*3.431+side),.416*side))
 		var bank:=foam and d==0
 		for j in 8:
-			var x:=side*((35.72 if bank else 22.49)+.516*sin(j*1.616))
-			arcade_poses.append(FORT.pose(x,12.*j,.833+.144*sin(2.94*j),-side*PI*.5))
+			var setback:=2.33 if smog and j%3==0 else 3.71 if burning and j%4==2 else .0
+			var x:=side*((35.72 if bank else 22.49)+setback+1.127*sin(j*1.616+landmark))
+			arcade_poses.append(FORT.pose(x,12.*j,.863+.171*sin(2.94*j+landmark),-side*PI*.5))
 			if bank and j%4==1:
 				var quay:MeshInstance3D=scenery.prop(road,"RunQuay",Vector3(-31.61,0.,0.))
 				quay.material_override=bronze
+				if j==1:scenery.prop(quay,"RunSail",Vector3.ZERO).material_override=bronze
 				ferries.append(quay)
 	scenery.group(road,"SiegeCurtain",walls).material_override=bronze
 	scenery.group(road,"SiegeWatch",towers).material_override=bronze
@@ -168,6 +180,9 @@ func district(scenery,evening:float) -> void:
 		sections.append(Transform3D.IDENTITY)
 		metres.append(INF)
 		bends.append(.0)
+		if i==arch_section:
+			var arch:MeshInstance3D=scenery.prop(segment,"RunBreach" if smog else "RunTorana",Vector3.ZERO)
+			arch.material_override=bronze
 		for d in 2:
 			if foam and d==0:
 				if i%3!=1:
@@ -175,11 +190,19 @@ func district(scenery,evening:float) -> void:
 					reef.material_override=signals
 				continue
 			var side:=d*2.-1.
-			var tag:=(i+3*d)%6
+			var tag:=(i+3*d+landmark)%6
 			var spot:=roadside(i,d)
+			if i==arch_section:continue
 			var key:="RunStandard" if tag in [0,4] else "RunWatch" if tag==2 else "RunCart"
 			var piece:MeshInstance3D=scenery.prop(segment,key,Vector3(spot.x*side,.237,spot.z),.223*sin(i*1.711))
 			piece.material_override=flags[d] if key=="RunStandard" else bronze
+			if key=="RunWatch":piece.scale.y*=1.36 if burning else .879 if foam else 1.117
+			if key=="RunCart" and smog:
+				piece.rotation.z=side*.612
+				piece.position.y+=.258
+			if (i+landmark+d)%4==0 and not (foam and d==0):
+				var tower:MeshInstance3D=scenery.prop(segment,"SiegeWatch",Vector3(side*(24.617+sin(i)),.0,2.141),-.781*side,.894 if smog else 1.183)
+				tower.material_override=bronze
 
 func update_track(distance:float,curve:Callable) -> void:
 	track.set_shader_parameter("distance_run",distance)

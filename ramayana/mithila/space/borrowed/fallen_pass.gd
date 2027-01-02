@@ -42,10 +42,36 @@ func make() -> void:
 		for i in 46:
 			var p:=back+Vector3(-3.58+.153*i,.0,1.118*sin(i*3.323))
 			land.oval(p,Vector3(.441,.147,.347),Color("91765a"),6)
-		lift.rod(Vector3(-3.932,.0,.0),Vector3(3.917,.0,.0),.276,.211,SHAFT,10)
-		lift.rod(Vector3(-.069,.0,.0),Vector3(.789,1.273,.143),.123,.044,SHAFT,7)
-		for i in 7:
-			lift.oval(Vector3(.337+i*.174,.874+.44*sin(i*.49),.081),Vector3(.341,.271,.243),LEAF,4)
+		lift.rod(Vector3(-3.932,.0,.0),Vector3(3.917,.0,.0),.269,.201,SHAFT,17)
+		for i in 26:
+			var a:=i*TAU/26.
+			var radial:=Vector3(.0,cos(a),sin(a))
+			var tone:=SHAFT.lerp(Color("433126"),.49+.36*sin(i*5.18))
+			for j in 5:
+				var p:=-3.85+1.533*j+.057*sin(i*3.9+j)
+				var r:=.269-.0135*j
+				lift.rod(Vector3.RIGHT*p+radial*r,Vector3.RIGHT*(p+1.57)+radial*(r-.016),.023,.017,tone,5)
+		for side:float in [-1.,1.]:
+			var end:=Vector3.RIGHT*(3.928 if side>.0 else -3.944)
+			var radius:=.198 if side>.0 else .267
+			for i in 6:
+				var tip:=end+Vector3.RIGHT*side*.004
+				lift.rod(end,tip,radius,radius,Color("9f7143") if i%2 else Color("c5975f"),17)
+				end=tip
+				radius*=.73
+		for j in 3:
+			var root:=Vector3(-.47+j*.411,.0,.0)
+			var fork:=root+Vector3(.317,.32+.128*j,.146-.17*j)
+			lift.rod(root,fork,.113,.066,SHAFT,9)
+			for n in 4:
+				var tip:=fork+Vector3(.329*n-.371,.254+.174*sin(1.44*n+j),.207*cos(3.118*n))
+				lift.rod(fork,tip,.044,.009,SHAFT,7)
+				for v in 7:
+					var q:=tip.lerp(fork,.05*v)
+					var end:=q+Vector3(.153*cos(v*2.42),.08*sin(n+v)-.094,.162*sin(v*2.42))
+					var mid:=q.lerp(end,.53)+Vector3.UP*.055
+					var span:=(end-q).cross(Vector3.UP).normalized()*.052
+					lift.section(q,mid+span,end,mid-span,LEAF.darkened(.16*j),LEAF.lightened(.074*n))
 		timber=lift.finish(stage,base+Vector3(.0,.551,Z))
 		for i in 2:
 			var band:=FORM.new()
@@ -214,9 +240,11 @@ func strain(dt:float,axis:Vector2) -> void:
 		listen(brother,dt,timber.global_position+Vector3.UP*.3)
 		brother.rotation.y=PI
 		if who.position.z>base.z+EXIT-.376:finish()
-	var high:=.619+power*1.668
+	var high:=.346+power*1.857
 	var sign_x:=1. if side==0 else -1.
-	timber.rotation.z=sign_x*power*.131
+	# Rotate round the grounded end. The opening stays over the chosen rail.
+	timber.rotation.z=sign_x*asin((high-.243)/3.918)
+	timber.position.x=base.x-sign_x*3.918*(1.-cos(timber.rotation.z))
 	timber.position.y=base.y+high
 	anchor=timber.to_global(Vector3(1.826*sign_x,.0,.0))
 	for i in 2:
@@ -229,9 +257,9 @@ func strain(dt:float,axis:Vector2) -> void:
 			var handler=brother if switched else who
 			var facing:Vector3=handler.global_basis.z.normalized()
 			var lateral:Vector3=handler.global_basis.x.normalized()
-			var hold:Vector3=handler.position+Vector3.UP*1.286+facing*.402+lateral*.13
+			var hold:Vector3=handler.position+Vector3.UP*1.224+facing*.349+lateral*.285
 			hands.touch(handler,true,hold,-lateral,facing,.98,.86)
-			tail=handler.palm(true)
+			tail=hands.slot(handler,true).position
 		tether(line,head,tail)
 
 func separate(person,other) -> void:
@@ -309,7 +337,7 @@ func update(dt:float,axis:Vector2) -> void:
 	var hero:Vector3=w.hero.position
 	var center:Vector3=hero.lerp(base+Vector3(.0,.0,Z),.474)
 	var focus:Vector3=center+Vector3.UP*.931
-	lens(center+Vector3(.0,3.918,-5.643),focus,52.2,dt)
+	lens(center+Vector3((1.91 if side==0 else -1.91) if creek and state=="pull" else .0,3.583,-5.643),focus,52.2,dt)
 	w.view.sync_shadow("lakshmana")
 
 func overlay(g) -> void:

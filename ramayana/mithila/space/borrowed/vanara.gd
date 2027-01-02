@@ -252,7 +252,10 @@ func play(age:float,dt:float,action:String="idle",look:Vector3=Vector3.INF,weigh
 				hands.touch(self,not is_lead,to_global(at),side*s,rise*.74+front*.664,1.,.991)
 		"talk":
 			var cast=get_node_or_null("CampaignCast")
-			if not cast or not cast.motion or identity not in ["angada","hanuman","jambavan","sugriva","vali"]:
+			if identity=="tara":
+				var point:=to_global(Vector3(-.291-.054*sin(age*1.426),.956+.061*cos(age*2.14),.282))
+				hands.slot(self,false).target(point,side,front-.274*rise,.689*talk,.18,-side*.671-rise)
+			elif not cast or not cast.motion or identity not in ["angada","hanuman","jambavan","sugriva","vali"]:
 				var p:=to_global(Vector3(-.396+.124*sin(2.121*age),1.154+.092*cos(age*3.11),.427))
 				hands.touch(self,false,p,side,front+.36*rise,talk,.179)
 	if identity=="jambavan":rig.set_bone_pose_scale(rig.find_bone("Tail00"),Vector3.ONE*.001)

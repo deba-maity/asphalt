@@ -102,6 +102,7 @@ func checkpoint() -> void:
 	director.save_checkpoint()
 
 func prepare() -> void:
+	if drawing_opening():return
 	loading=director.resources.failure("film")
 	if loading!="":
 		guide.failure("Could not load the forest. Retry or continue to the road.")
@@ -141,23 +142,24 @@ func prepare() -> void:
 		for bird in district.birds.flock:
 			if bird.home.z>61.:bird.home.z-=4.21
 		restart_phase()
-		if OS.has_feature("web") and first_string.active:preview.load_stage(self)
+		if first_string.active:preview.load_stage(self)
 	elif build_step==6:
 		preview.end(view)
 		move_hero(.0,Vector2.ZERO)
 		clearing.actors(.0)
 		view.frame_orbit(hero.position,.0,true)
-		if OS.has_feature("web") and first_string.active:
+		if first_string.active:
 			# Walking can dismiss the repair immediately. Present the full
 			# travel camera under cover before the close shot hides the trees.
 			district.effects(.0,0,leg)
 			view.render(.0)
 		else:frame(.0)
+		view.programs.begin(view,guide.fill,.901)
 	elif build_step==7:
 		view.picture.show()
-		if OS.has_feature("web") and first_string.active:frame(.0)
+		if first_string.active:frame(.0)
 		else:view.render(.0)
-	elif OS.has_feature("web") and build_step<10:view.render(.0)
+	elif build_step<10:view.render(.0)
 	else:
 		view.resume_render()
 		ready_to_play=true

@@ -59,13 +59,13 @@ func bind(driver: Skeleton3D, model: Node3D, key: String, slots: Dictionary = {}
 	if archer: neck_drop = Vector2(.006 if key.begins_with("Rama") else .008, .007)
 	if key == "Ravana": neck_drop = Vector2(.014, .012)
 	if princess: neck_drop = Vector2(.014, .012 if key == "Sita" else .015)
-	var draws := archer or key in ["Ravana", "Indrajit", "Khara", "Atikaya"]
+	var draws := archer or key in ["Prince", "Ravana", "Indrajit", "Khara", "Atikaya"]
 	for side in ["l", "r"]:
 		var arm := Arm.new()
 		arm.plated = key in ["Ravana", "Indrajit"]
 		if arm.bind(source, target, side, draws): arms.append(arm)
 		if princess: shoulders.append(target.find_bone("clavicle_" + side))
-	if arms.size() == 2 and slots.size():
+	if arms.size() == 2 and (slots.size() or key in ["Prince","Trijata"]):
 		bow_hand = Draw.new()
 		bow_hand.bind(target,key)
 	for j in target.get_bone_count():
@@ -180,6 +180,8 @@ func apply(frame: Node3D, expressions: PackedFloat32Array, contact: bool, stance
 	for arm in arms:
 		arm.braced = bow_hand.brace if shooting and arm.left else Vector3.ZERO
 		var held: float = source.get_meta(&"contact_l" if arm.left else &"contact_r", 0.)
+		if frame.key=="Trijata" and not arm.left and held>.5:
+			arm.braced=Vector3(-.23,-.873,-.572)
 		var cane := carrying and arm.left and held <= .001
 		if cane: held = 1.
 		var weight := 1. if contact else lerpf(.38 if fitted else .21, 1., held)

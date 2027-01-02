@@ -104,7 +104,7 @@ func pose(dt:float,axis:Vector2) -> void:
 		if mode=="ford" and index==0:
 			frame(base+Vector3(3.871,2.674,3.339),base+Vector3(-.264,.831,-2.552),56.,dt)
 		elif mode=="peak" and index==0:
-			frame(base+Vector3(-2.621,2.612,3.971),base+Vector3(1.219,.871,-4.72),54.,dt)
+			frame(base+Vector3(-2.119,2.949,3.116),base+Vector3(.367,.978,-1.277),44.,dt)
 		else:dialogue(dt)
 		return
 	turn_in=maxf(.0,turn_in-dt)
@@ -200,9 +200,10 @@ func lift(dt:float,axis:Vector2) -> void:
 	var grip:=smoothstep(.0,1.,tether)
 	winch.rotation.z=grip*.85
 	winch.position=p+Vector3(-.738*grip,.744*grip,.019)
-	units[2].position=p+Vector3(.043,.0,.489+1.399*grip)
+	var free:=smoothstep(.782,1.,tether)
+	units[2].position=p+Vector3(.043+.744*free,.0,.231+1.138*free)
 	units[2].rotation.y=PI
-	units[2].play(elapsed,dt,"down",p+Vector3.UP*.681,1.-grip)
+	units[2].play(elapsed,dt,"down",p+Vector3.UP*.681,1.-free)
 	# The two ends of the fallen trunk move in opposite arcs. Follow
 	# points on the rotating wood while Angada clears the middle.
 	for i in 2:
@@ -220,7 +221,7 @@ func lift(dt:float,axis:Vector2) -> void:
 			var contact:Vector3=winch.to_global(mark-Vector3(1.,.063,.0)*s*.17)
 			var palm:=contact+Vector3(.0,.081,.161)
 			who.hands.touch(who,s>0.,palm,Vector3.FORWARD,Vector3.UP,1.,.359)
-	frame(p+Vector3(1.481,1.711,3.548),p+Vector3(.0,.832,.114),48.,dt)
+	frame(p+Vector3(2.381,2.544,3.811),p+Vector3(.0,.756,.114),47.,dt)
 	if tether>=1.:
 		found=true
 		caught=false
@@ -264,7 +265,7 @@ func advice() -> String:
 	if not guide_note.is_empty():return guide_note
 	if mode=="vanguard":return "Steer Nila around the outcrops. The column will follow."
 	if mode=="detour":return "Close ranks in a narrow gap. Spread out on the bank."
-	return "Work together to lift the trunk off Angada." if caught else "Find the missing company." if not found else "Bring Angada to the ridge."
+	return "Help Angada clear the trunk." if caught and tether>.781 else "Work together to lift the trunk off Angada." if caught else "Find the missing company." if not found else "Bring Angada to the ridge."
 
 func prompt() -> String:
 	if directed:return "Skip scene"

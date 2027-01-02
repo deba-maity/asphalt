@@ -41,6 +41,13 @@ static func open(area:String,layout:Dictionary,rows:Array,saved:Dictionary) -> v
 		rows[-1].x=HALL.x
 		rows[-1].z=HALL.y
 	elif area=="city":
+		# Leave a passable gap to the side alley while the families
+		# waiting for the procession spill out from the shop fronts.
+		for visitor in [[-1.54,55.85,.83,2],[-.73,55.17,-.26,6],[1.44,54.75,-.91,1],
+			[2.15,53.87,-2.22,5],[-1.99,52.74,1.9,0],[.49,52.11,2.57,3],
+			[-2.13,50.59,.16,1],[1.65,50.79,-1.2,2],[-1.73,38.61,.96,5],
+			[-2.37,37.49,.19,6],[-2.52,31.35,1.47,1],[-2.84,14.33,1.77,2]]:
+			layout.crowd.append(visitor)
 		var silk:=SILK
 		if saved.get("area","")==area and int(saved.get("leg",0))>=8:
 			if float(saved.get("z",.0))< -36.:return

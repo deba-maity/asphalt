@@ -136,7 +136,7 @@ func step(dt:float,axis:Vector2) -> void:
 			if state=="open":
 				var u:=smoothstep(.0,1.51,time)
 				for i in 2:doors[i].position.x=(i*2.-1.)*1.914*u
-				if time>3.38:enter("finish")
+				if time>3.38 and caption_time<=.0:enter("finish")
 			return
 	var mid:Vector3=lead.position
 	mid.x*=.786

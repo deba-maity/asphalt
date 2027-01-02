@@ -6,7 +6,7 @@ const CAR=preload("res://mithila/space/borrowed/battle_car.gd")
 const SIGN=preload("res://mithila/space/borrowed/signwork.gd")
 const SWORD=preload("res://mithila/space/company/chariot_sword.gd")
 const WATER=preload("res://mithila/space/company/water_mount.gd")
-const BROTHER:=Vector3(.396,.0,-.424)
+const BROTHER:=Vector3(.291,.0,-.322)
 const RUNNER:=Vector3(1.393,.0,1.082)
 const GIVE:=Vector3(1.464,.0,-.761)
 const DIRECTIONS:=["Support him","Call for water","Take the bowl","Cool his face"]
@@ -42,7 +42,7 @@ func setup() -> void:
 			gather("guha",Vector3(-.437,.0,-7.484))
 			mask.fit(standing.guha,"indrajit")
 			gather("sita",Vector3(.356,.0,-7.478))
-			standing.sita.studio_fit.assign(standing.sita,"falsesita")
+			standing.sita.studio_fit.assign(standing.sita,"sitaforest")
 			gather("hanuman",Vector3(.304,.0,.0))
 			gather("angada",Vector3(-1.397,.0,.428))
 			wagon.build(stage,base+Vector3(.0,.17,-10.72))
@@ -162,14 +162,17 @@ func at_camp(dt:float,axis:Vector2) -> void:
 	var younger=standing.lakshmana
 	var messenger=standing.hanuman
 	var collapse:=.0
-	if mode=="news" and index==5:collapse=smoothstep(.0,1.151,line_age)
-	if mode=="support" or mode=="doubt":collapse=1.
+	if mode=="news" and index==5:collapse=.162*smoothstep(.0,1.151,line_age)
+	if mode=="support":
+		# Hold the stagger until the player steps forward to catch him.
+		collapse=.162+.838*smoothstep(.24,1.,progress) if marker==0 else 1.
+	if mode=="doubt":collapse=1.
 	if mode=="doubt" and index>=3:collapse=1.-smoothstep(.0,2.126,elapsed-row_start(3))
 	if mode=="uncle":collapse=.0
 	# His hips and heels stay on the rushes while he sits back up.
 	var rising:=mode=="uncle" or mode=="doubt"
 	var kneel:=1. if rising else collapse
-	var tend:=smoothstep(.0,.97,progress) if mode=="support" and marker==0 else 1. if rising or mode=="support" else .0
+	var tend:=smoothstep(.0,.692,progress) if mode=="support" and marker==0 else 1. if rising or mode=="support" else .0
 	if rising:tend*=collapse
 	younger.position=base+Vector3(-.724,.0,-.312).lerp(BROTHER,tend)
 	elder.rotation.y=lerpf(-.51,-.176,1.-collapse) if rising else lerpf(1.018,-.51,collapse)
@@ -194,6 +197,9 @@ func at_camp(dt:float,axis:Vector2) -> void:
 	if tend>.0:
 		var patient:Vector3=w.props.family.bind_point(elder,"upperarm_r",Vector3(.041,.031,.0))
 		hands.touch(younger,false,patient,Vector3.DOWN,Vector3.RIGHT,smoothstep(.28,1.,tend),.23)
+		if mode=="support" and marker==0:
+			var neck:Vector3=w.props.family.bind_point(elder,"spine_03",Vector3(.0,.0,-.119))
+			hands.touch(younger,true,neck,Vector3.UP,Vector3.RIGHT,tend,.207)
 		younger.bends.sample()
 	if "pilot" in standing:
 		var ally=standing.pilot

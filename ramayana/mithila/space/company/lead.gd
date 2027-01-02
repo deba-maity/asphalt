@@ -61,6 +61,16 @@ func fit(body:Node3D, profile:Dictionary) -> void:
 					bud.shader=preload("res://mithila/space/company/jasmine.gdshader")
 					bud.set_shader_parameter("flower",family.find(mat.resource_name))
 					piece.set_surface_override_material(i,bud)
+				var harness:bool=piece.name=="RiverKit" and mat.resource_name=="Leather"
+				var seed:bool=piece.name=="WoodlandArcher" and mat.resource_name in ["Priest seed","Dark seed"]
+				if harness or seed:
+					var hide_mat:=ShaderMaterial.new()
+					hide_mat.shader=preload("res://mithila/space/company/metal.gdshader")
+					hide_mat.set_shader_parameter("part",11 if harness else 13)
+					hide_mat.set_shader_parameter("inlay",Vector3(mat.albedo_color.r,mat.albedo_color.g,mat.albedo_color.b))
+					hide_mat.set_shader_parameter("fit",1 if harness else 2)
+					piece.set_surface_override_material(i,hide_mat)
+					continue
 				if alloys.has(mat.resource_name):
 					piece.set_surface_override_material(i,alloys[mat.resource_name])
 					continue

@@ -197,11 +197,12 @@ func posture(scene:String,line:int,f:float) -> void:
 		var amount:=1.-smoothstep(.61,.976,f)
 		var who=a.lakshmana
 		var centre:Vector3=Vector3(-6.,.022,53.)
-		who.position=centre+Vector3(-.472,-.022,-.181)
+		who.position=centre+Vector3(-.506,-.022,-.187)
 		who.rotation.y=1.585
-		b.body(who).lower(amount,1.852,true,false)
-		var spot:=centre+Vector3(.0,.064,.0)
-		w.props.hands.touch(who,false,spot,Vector3.FORWARD,Vector3(.163,-1.,.0),amount,.081)
+		b.body(who).lower(amount,.684,false,false,.078*amount)
+		b.body(who).bend("Head",.141*amount)
+		var spot:=centre+Vector3(.0,.18,.0)
+		w.props.hands.touch(who,false,spot,Vector3.FORWARD,Vector3(.612,-.86,.0),amount,.243)
 		who.bends.sample()
 	if scene=="counsel":
 		var sita=a.sita
@@ -236,7 +237,7 @@ func compose(scene:String,line:int,f:float) -> Array:
 		var centre:=Vector3(-6.,.0,53.)
 		if line==0:
 			var up:=smoothstep(.404,.947,f)
-			return [centre+Vector3(.947+.385*up,.783+.832*up,1.486+.681*up),centre+Vector3(-.211,.102+.973*up,.043),41.,1]
+			return [centre+Vector3(1.417+.385*up,.834+.716*up,1.784+.681*up),centre+Vector3(-.181,.536+.541*up,.043),39.8,1]
 		if line==2:return [centre+Vector3(2.87,1.49,3.267),centre+Vector3(-.3,1.255,-.03),38.,2]
 	if scene=="figs":
 		return [TREE+Vector3(-1.78+.37*f,1.481,4.763),TREE+Vector3(-.17,1.38,1.894),35.8,1]

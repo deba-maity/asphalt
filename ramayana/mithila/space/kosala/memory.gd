@@ -325,6 +325,12 @@ func loose(line:int,f:float) -> void:
 		var hold:=wrist*HAND.marker(HAND.FIELD_RADIUS)
 		var back:Vector3=who.rig.get_bone_global_pose(who.wrist_r)*Vector3(.0,.084,.018)
 		var cant:=wrist.basis.orthonormalized()*HAND.on_handle(Basis.IDENTITY).transposed()
+		# Preserve the loose point. During the draw the thumb supports
+		# the shaft beside the grip and the nock comes to the cheek.
+		var load_at:=smoothstep(.813,1.584,draw)*(1.-smoothstep(1.801,2.14,draw))
+		var cheek:Vector3=who.rig.get_bone_global_pose(who.rig.find_bone("Head"))*Vector3(-.08,.03,.13)
+		back=back.lerp(cheek,load_at*.824)
+		hold+=cant*Vector3(.021,.0,.048)*load_at
 		if line==1 and draw>=1.33 and draw<1.78:maximum_draw=maxf(maximum_draw,hold.distance_to(back))
 		bow.visible=true
 		bow.pose(hold,back,cant,smoothstep(.62,1.62,draw),smoothstep(1.76,1.812,draw),back,draw,Vector3.BACK)
@@ -364,7 +370,7 @@ func listening(line:int,f:float) -> Array:
 		return [at+side*1.536+fore*(2.28-.56*f)+Vector3.UP*.086,at,27.,2]
 	if line==1:
 		var at:=head+fore*.278-Vector3.UP*.132
-		if f<.573:return [at-side*2.294-fore*.382+Vector3.UP*.19,at,27.,3]
+		if f<.573:return [at-side*2.317+fore*.392+Vector3.UP*.147,at,29.,3]
 		return [STAND+side*.791-fore*1.27+Vector3.UP*1.721,BANK+Vector3.UP*1.11,24.,4]
 	if line==2:return [head+fore*1.738-side*.572,head-Vector3.UP*.08,23.,5]
 	var at:=fallen.position

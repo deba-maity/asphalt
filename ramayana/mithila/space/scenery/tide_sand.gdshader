@@ -65,7 +65,7 @@ void fragment(){
 	} else if(paint==3){
 		base*=.43+1.111*texture(detail,UV*vec2(.441,.239)).rgb;
 	} else if(paint==8){
-		light=mix(sky,sun,.328+.536*abs(facing));
+		light=mix(sky,sun,.273+.451*abs(facing))*vec3(.877,.947,1.03);
 		base*=.698+.311*smoothstep(.0,2.11,loc.y);
 	} else {
 		vec3 axes=n*n;

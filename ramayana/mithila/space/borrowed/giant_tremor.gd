@@ -58,6 +58,9 @@ func setup() -> void:
 	enter("reach")
 	say("Lakshmana","The ground is splitting. Get them behind Rama!",3.74)
 	new_wave()
+	# Let the longer of the two spoken instructions finish before
+	# even a player running towards the hammer can take the first hit.
+	cast_time=minf(cast_time,-3.82)
 
 func arrive(phase:String) -> void:
 	match phase:

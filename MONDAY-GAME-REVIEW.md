@@ -1,8 +1,22 @@
 # Ramayana campaign playtest
 
+## Monday, 4 January 2027 — work in this order
+
+**First, finish the environment and stability checks.** Review the remaining 3D scenery, lighting, backgrounds and water in motion. On 2 January an earlier automated run passed 155 locations and 1,976 phases. A later campaign run in Chapter VII and a Windows replay of Tara’s scene both reported memory allocation failures while running concurrently. Retest each alone and check the latest build before moving on. The findings below are the original 1 January observations.
+
+1. **Dialogue and delivery.** Start with two-person conversations. Keep the meaning, relationships and events close to the Ramayana. Use *God of War* as a reference for how a reply responds to the preceding line. Give each speaker a distinct voice, pace, emotional intent and room to listen. Move routine button instructions to the HUD. Play each exchange through in Hindi and English, checking pauses, emphasis, subtitles, eye contact and lip sync. Flag weak moments by scene, line and timestamp for frame-by-frame review.
+2. **Attack combinations.** Use *Elden Ring* as a reference for readable wind-ups, connected strikes, impact and recovery. Design original sequences around each fighter’s weapons, movement and established abilities. Give Shurpanakha no lightning attacks. Verify any proposed power for Ravana against the source before animating it. Check transitions, hit timing, dodges and counters in play.
+3. **Crowds and reactions.** Check Hanuman’s and Angada’s separate appearances at Ravana’s court against the source. Identify who was present and whether either exchange drew laughter. Stage the appropriate generals, advisers and guards, with reactions timed to the speaker. Review other scenes where an audience is implied but the space looks empty. Keep faces and actions visible and measure the cost of the added crowd.
+4. **Compression and loading — half a day.** Measure download size, startup, scene transitions, frame stalls and peak memory. Prioritize lossless changes and loading only what the current stretch of the chapter needs. Confirm that character detail, animation, dialogue and scenery retain their quality.
+5. **Deployment decision.** Review the latest complete campaign run, saves and Continue, browser and device results, and outstanding blockers. Record whether the build is ready and what still prevents release.
+
+Keep this temporary file through **Friday, 8 January 2027**. Carry forward unresolved items and delete the file after that date.
+
+## Original playtest — Friday, 1 January 2027
+
 **Hold the release.** The Windows campaign at `709a31e6` has two independent progression blockers. The first stops a fresh journey in Chapter IV. The second stops Chapter VI even if the player starts there directly. Quitting and choosing Continue reproduced both failures.
 
-Tested Friday, 1 January 2027. This is a temporary working list for Monday, 4 January. Remove the file on Wednesday, 6 January, after carrying any unresolved work forward. No payment testing.
+Tested Friday, 1 January 2027. No payment testing.
 
 **The published [browser game](https://deba-maity.github.io/asphalt/ramayana/) is still the three-chapter version.** On that version use Continue to protect an active save. Begin in Mithila overwrote a city checkpoint without asking. The page stopped responding for 18.89 s and 18.09 s on two clean starts. Both recovered. On Windows, Begin to first movement took 13.11–13.59 s.
 

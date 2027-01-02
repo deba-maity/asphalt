@@ -78,7 +78,7 @@ func enter(phase:String,cut:=true) -> void:
 		return
 	arrive(phase)
 
-func tell(sequence:String,after:String) -> void:
+func tell(sequence:String,after:String,start_row:=0) -> void:
 	# Sequences are actual dialogue rows in the chapter book. A player's
 	# order of inspection controls both the hearing and later journal.
 	next=after
@@ -91,8 +91,8 @@ func tell(sequence:String,after:String) -> void:
 	w.tasks.freeze=true
 	state="dialogue"
 	time=.0
-	talk_line=0
-	w.director.audio.speak(reading[0][2])
+	talk_line=clampi(start_row,0,reading.size()-1)
+	w.director.audio.speak(reading[talk_line][2])
 	playing=false
 	camera_cut=true
 	options.clear()

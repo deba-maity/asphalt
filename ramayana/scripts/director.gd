@@ -299,13 +299,13 @@ func reset_input() -> void:
 	fresh_press=false
 	if hud: hud.joystick(Vector2.ZERO)
 
-func close_walk() -> void:
+func close_walk(keep_until_next_request:=false) -> void:
 	if not is_instance_valid(walk): return
 	walk.release()
 	walk.get_parent().remove_child(walk)
 	walk.queue_free()
 	walk=null
-	resources.need([])
+	if not keep_until_next_request:resources.need([])
 
 func start_walk(id: String) -> void:
 	discard_preparation()
@@ -367,7 +367,11 @@ func check_access(id:String) -> bool:
 
 func enter(id: String) -> void:
 	if not check_access(id):return
-	close_walk()
+	# On direct district changes, need() can retain the exact intersection
+	# of the two manifests. Drop the old set before downloads, failures,
+	# menu visits and film changes, as they have no immediate next request.
+	var consecutive:=not packages.active and (id in FOREST_ROUTES or id in TERRITORY.QUARTERS or travel_book(id)!=null)
+	close_walk(consecutive and resources.failure("film").is_empty())
 	if packages.demand(id):return
 	audio.prepare_audio()
 	audio.mount_voices()
@@ -521,14 +525,16 @@ func _process(delta: float) -> void:
 	if not in_flight.is_empty(): pump_loads()
 	var loading_allowed:=mode in ["story","loading","travel"]
 	if mode=="travel" and is_instance_valid(walk):
-		if (packages.active or OS.has_feature("web")) and not walk.ready_to_play and travel_book(scene_id):
+		if not walk.ready_to_play and (travel_book(scene_id) or not OS.has_feature("web")):
 			resources.prepare_mounted()
 		else:resources.pump(not walk.ready_to_play)
 		walk.tick(minf(.099,delta))
 		if mithila_goal.active!="" and is_instance_valid(walk) and walk.ready_to_play and (walk.leg>=5 or walk.phase=="trial_end"):
 			mithila_goal.finish(self)
 		return
-	if not resources.pending.is_empty() or loading_allowed: resources.pump(loading_allowed)
+	if mode=="story" and opening_pending and not OS.has_feature("web"):
+		resources.prepare_mounted()
+	elif not resources.pending.is_empty() or loading_allowed:resources.pump(loading_allowed)
 	if loading_allowed: pump_stage_asset()
 	pump_preparation()
 	if mode=="loading":

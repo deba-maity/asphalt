@@ -899,6 +899,7 @@ func opening_progress() -> void:
 	if film.view.prepared:
 		words="Preparing the first view"
 		fraction=.94 if film.gate_view_drawn or film.opening_submitted else .86
+		if film.view.programs.active:fraction=film.view.programs.progress()
 	elif director.resources.ready():
 		words="Placing the characters"
 		fraction=.76

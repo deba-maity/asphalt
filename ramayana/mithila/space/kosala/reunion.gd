@@ -166,14 +166,15 @@ func aid(line:int,f:float) -> void:
 	var b=w.props.family
 	var lady=w.view.actors.sita
 	var pour:=smoothstep(.295,.792,f) if line==4 else 1. if line>4 else .0
-	var free:=smoothstep(.0,.828,f) if line==5 else 1. if line>5 else .0
+	var free:=smoothstep(.0,.435,f) if line==5 else 1. if line>5 else .0
 	var return_cup:=smoothstep(.0,.963,f) if line==6 else .0
 	var take:=smoothstep(.49,.871,f) if line==3 else 1. if line>3 else .0
 	var release:=smoothstep(.66,.923,f) if line==6 else .0
 	var kneel:=smoothstep(.249,.677,f) if line==3 else 1. if line>3 else .0
 	var reach:=smoothstep(.0,.534,f) if line==4 else 1. if line>4 else .0
 	var clasp:=take*(1.-release)
-	var follow:=reach*(1.-free)
+	var withdraw:=smoothstep(.762,.996,f) if line==4 else 1. if line>4 else .0
+	var follow:=reach*(1.-free)*(1.-.291*withdraw)
 	var incline:float=kneel*(1.-reach+return_cup)
 	lady.position=SITA+Vector3(-.66*kneel-.304*follow,.0,-.083*kneel)
 	lady.rotation.y=lerp_angle(-1.017,.321,incline)
@@ -182,7 +183,7 @@ func aid(line:int,f:float) -> void:
 	var carried:Vector3=b.bind_point(lady,"spine_03",Vector3(.0,-.167,.323))
 	var lifted:=CHALICE.lerp(carried,reach*(1.-return_cup))
 	var head:Vector3=b.bind_point(w.view.actors.rama,"Head",Vector3(.0,.093,.127))
-	var goal:=head+Vector3(.102,.214,-.049)
+	var goal:=head+Vector3(.116,.189,.024)
 	lifted=lifted.lerp(goal,follow)
 	var balanced:Vector3=w.props.hands.balance(lady,lifted,.104)
 	var where:=lifted.lerp(balanced,take*(1.-release))
@@ -244,10 +245,10 @@ func loss(line:int,f:float) -> void:
 	if still>.981:touched=true
 	for j in 2:
 		var child=a[PRINCES[j]]
-		var lean:=.134+(.121 if line==2 else .123)*sin(f*PI)+.718*keep
+		var lean:=.134+(.121 if line==2 else .123)*sin(f*PI)+.431*keep
 		child.position=HOME+Vector3(1.107 if j else -.837,-.028,.822 if j else .362)
 		child.position.z-=.337*keep
-		if j==0:child.position.x+=.071*keep+.094*catch
+		if j==0:child.position.x-=.057*keep+.019*catch
 		child.rotation.y=lerp_angle(-2.151,-1.867,keep) if j else lerp_angle(1.846+.115*catch,2.147,keep)
 		b.body(child).lower(1.,lean,true,false,.029)
 		if j==0:
@@ -327,7 +328,7 @@ func lens(scene:String,line:int,f:float) -> Array:
 			return [at+Vector3(-.557,.891,1.063),at,24.94,6]
 		if line==5:
 			var head:Vector3=a.rama.eye_position()+Vector3(.0,-.087,.0)
-			return [head+Vector3(.22-.614*f,.34,2.044),head,28.311,7]
+			return [head+Vector3(-.458+.287*f,.302,2.629),head+Vector3(.0,.084,.0),32.56,7]
 		var spot:=HOME+Vector3(.0,.729,.0)
 		return [spot+Vector3(.215,1.248+.77*f,3.562+1.49*f),spot,36.6,8]
 	return []

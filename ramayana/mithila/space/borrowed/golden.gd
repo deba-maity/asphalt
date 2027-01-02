@@ -110,6 +110,7 @@ func equip() -> void:
 		WAR.stone(stage,p+Vector3(.342,.0,-1.43),i)
 	if mounted:
 		our.hitch(w,base+Vector3.UP*.21,.0,true)
+		our.staff.visible=mode=="standard"
 		matali=human("prince",base,"aksha")
 		span=Vector2(-4.181,4.181)
 		roll_time=.592
@@ -347,7 +348,7 @@ func interception() -> void:
 	var call:String={"ridge":"The bearers","driver":"Matali","standard":"The standard","dark":"The bright point"}[mode]
 	if not volley:
 		focus=rival.origin
-		tip=call+"   ·   Draw"
+		tip=call+("   ·   Hold" if quiver.lifting else "   ·   Draw")
 		return
 	var t:=turn-start_at
 	ready=t>.111 and t<arrow_time*.851
@@ -449,7 +450,7 @@ func crowns() -> void:
 	else:
 		focus=rival.origin if course in [1,2,3] else n
 		ready=turn>1.117 and turn<span_time*.811
-		tip="Loose" if ready else "Follow the crown" if course in [0,4] else "Find the bow"
+		tip=("Loose" if quiver.ready() else "Draw") if ready else "Follow the crown" if course in [0,4] else "Find the bow"
 	if relieve():ready=true
 	radius=.097
 

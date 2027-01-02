@@ -61,7 +61,7 @@ func build_pool() -> void:
 	var site=w.district.scenery
 	# Leave the centre of each terminal pad to the moving stone. A hidden
 	# sounding must remain submerged even on the far side of the pool.
-	var length_m:=SPACING*(FLOORS[number].size()-1)
+	var length_m:float=SPACING*(FLOORS[number].size()-1)
 	var current:MeshInstance3D=site.prop(pool,"SoundingWater",base)
 	current.scale.z=length_m/17.22
 	current.material_override=stream

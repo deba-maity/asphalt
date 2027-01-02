@@ -70,6 +70,11 @@ func shot(id: String,line: int) -> void:
 
 func prepare_opening(dt: float) -> bool:
 	if opening_presented: return true
+	if view.programs.active:
+		if view.programs.advance(view):
+			var done:=gate_drawn if location=="road" and not gate_view_drawn else first_drawn
+			RenderingServer.frame_post_draw.connect(done.bind(view),CONNECT_ONE_SHOT)
+		return false
 	if not director.resources.ready(): return false
 	if not view.prepared:
 		view.build(director.resources.active)
@@ -87,14 +92,16 @@ func prepare_opening(dt: float) -> bool:
 			view.camera.fov=83.
 			view.viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 			opening_submitted=true
-			RenderingServer.frame_post_draw.connect(gate_drawn.bind(view),CONNECT_ONE_SHOT)
+			if not view.programs.begin(view,.86,.931):
+				RenderingServer.frame_post_draw.connect(gate_drawn.bind(view),CONNECT_ONE_SHOT)
 			return false
 		active=true
 		compose(.0,.0,.0,true)
 		view.render(dt)
 		opening_submitted=true
 		if DisplayServer.get_name()=="headless": first_drawn()
-		else: RenderingServer.frame_post_draw.connect(first_drawn.bind(view),CONNECT_ONE_SHOT)
+		elif not view.programs.begin(view,.94 if gate_view_drawn else .86,.995):
+			RenderingServer.frame_post_draw.connect(first_drawn.bind(view),CONNECT_ONE_SHOT)
 	return opening_presented
 
 func gate_drawn(expected) -> void:

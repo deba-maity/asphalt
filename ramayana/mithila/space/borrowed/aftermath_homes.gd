@@ -111,7 +111,28 @@ func alley(dt:float,axis:Vector2) -> void:
 			return
 		enter("home" if following else "avenue",false)
 	var p:Vector3=lead.position
-	lens(p+Vector3(.0,4.082,5.355),p+Vector3(.0,.941,-1.334),54.,dt)
+	lens(p+Vector3(.0,3.755,5.622),p+Vector3(.0,.941,-1.334),54.,dt)
+
+func shot(id:String,other:String,dt:float) -> bool:
+	if id in ["dyer","mother"]:
+		var face_point:=eye(id)
+		var toward:Vector3=actors[id].global_basis.z.normalized()
+		var side:Vector3=actors[id].global_basis.x.normalized()
+		lens(face_point+toward*2.056+side*(.936 if id=="dyer" else -.936),face_point-Vector3.UP*.144,36.,dt)
+		return true
+	return super.shot(id,other,dt)
+
+func lift_family(dt:float,u:float) -> void:
+	for i in 4:
+		var id:String=["carrier","dyer","mother","guard"][i]
+		var member=actors[id]
+		var grip:Vector3=post.position+Vector3.RIGHT*[-2.314,-1.177,1.172,2.318][i]
+		var release:=smoothstep(.55,.834,u)
+		member.position=Vector3(grip.x,.0,BEAM.z+.389-1.06*minf(.59,u*u))
+		member.rotation.y=PI
+		face(id,grip,dt,"idle",1.,"resolve")
+		w.props.family.body(member).lower(.617*(1.-smoothstep(.0,.51,u)),.254,true,false)
+		hands.carry(member,grip,.221,1.-release,.901)
 
 func remove_beam(dt:float) -> void:
 	var u:=smoothstep(.0,1.634,time)
@@ -123,8 +144,7 @@ func remove_beam(dt:float) -> void:
 	if rope:rope.queue_free()
 	rope=kit.bar(stage,a,b,.026,"daaf7f")
 	if u<.71:lead.hands.carry(lead,post.position+Vector3.BACK*.217,.438,.913,.921)
-	face("guard",lead.eye_position(),dt,"strike",u)
-	face("carrier",lead.eye_position(),dt,"strike",u)
+	lift_family(dt,u)
 	lens(BEAM+Vector3(-3.347,3.632,4.732),BEAM+Vector3.UP*1.093,51.,dt)
 	if u>=1.:
 		rope.hide()
@@ -142,6 +162,7 @@ func step(dt:float,axis:Vector2) -> void:
 			lens(WELL+Vector3(.0,3.371,3.62),WELL+Vector3(.0,1.314,-1.38),48.,dt)
 		"avenue","home":alley(dt,axis)
 		"reach":
+			lift_family(dt,.0)
 			if walk_to(dt,axis,.567,3.214):enter("lift")
 			pace_camera(dt)
 		"lift":remove_beam(dt)

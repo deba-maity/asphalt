@@ -83,7 +83,7 @@ func setup() -> void:
 			celestial=guest
 	if mode=="gate":
 		litter=SET.palanquin(stage,base+Vector3(.153,.281,1.821))
-		person.position=base+Vector3(.643,.0,1.017)
+		person.position=base+Vector3(.415,.0,.422)
 	if mode in ["oath","gods","agni"]:
 		fire_stage=true
 		witness.fire(stage,hearth)
@@ -140,7 +140,7 @@ func pose(dt:float,_axis:Vector2) -> void:
 	w.props.family.restore()
 	hands.restore()
 	if mode in ["news","mercy"]:
-		garden.reunion(dt,elapsed,actor)
+		garden.reunion(dt,elapsed,actor,mode=="mercy",index)
 		if mode=="mercy" and index in [1,2,3]:
 			var amount:=smoothstep(.0,.674,line_age)
 			var palm:Vector3=person.to_global(Vector3(-.313,1.026,.231))
@@ -206,11 +206,11 @@ func assembly(dt:float) -> void:
 		elif emerge:
 			var step_out:=smoothstep(.0,2.171,line_age) if mode=="gods" else 1.
 			judge.show()
-			judge.position=hearth+Vector3(-.613,.0,1.074+step_out*.551)
+			judge.position=hearth+Vector3(-.344,.0,1.18+step_out*.584)
 			person.position=hearth+Vector3(.716+step_out*.33,.0,1.041+step_out*.594)
 			light.show()
 			light.position=judge.position+Vector3(1.073,1.847,.373)
-			flame_level=.744-.371*step_out
+			flame_level=.923-.252*step_out
 	var aim_at:Vector3=sight("sita")
 	if in_fire:aim_at=hearth+Vector3.UP*1.641
 	var gaze:Vector3=sight("rama")
@@ -235,7 +235,6 @@ func assembly(dt:float) -> void:
 	compose(dt)
 	if fire_stage:
 		witness.move(dt,elapsed,camera_eye,flame_level,quiet)
-		if emerge:witness.crown(judge,camera_eye)
 
 func lens(eye:Vector3,focus_point:Vector3,fov:float,dt:float) -> void:
 	camera_eye=eye
@@ -262,7 +261,7 @@ func compose(dt:float) -> void:
 	var toward:=sight("rama")
 	match mode:
 		"gate":
-			if index<2:lens(base+Vector3(4.681,2.818,5.817),base+Vector3(.0,1.117,-.216),49.,dt)
+			if index<2:lens(base+Vector3(4.434,2.068,.711),base+Vector3(.0,1.117,-.216),49.,dt)
 			else:face_to(standing[speaking],sight("sita") if speaking=="rama" else toward,.631,1.863,dt)
 		"words":
 			if index==0:lens(base+Vector3(3.23,1.771,-.78),base+Vector3(.0,1.173,-.751),52.,dt)

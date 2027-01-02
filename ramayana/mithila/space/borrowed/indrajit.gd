@@ -372,7 +372,7 @@ func finish_guard() -> void:
 	var before:=turn>fire_time*.323 and turn<fire_time
 	if course==0:
 		ready=before
-		tip="Turn his bow away from Hanuman"
+		tip="Protect Hanuman"
 	elif course==1:
 		if volley and not block_shot.is_empty():
 			focus=rival.future(block_shot,.216)

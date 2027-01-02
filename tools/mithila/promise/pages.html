@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=auto,user-scalable=no">
   <title>Ramayana · The Bow and the Bough</title>
   <meta name="theme-color" content="#0b1919">
-  <meta name="description" content="Journey through the Ramayana from the wedding at Mithila to exile in Ayodhya and Rama’s defence of the hermitages in Dandaka.">
+  <meta name="description" content="__SYNOPSIS__">
   <link rel="icon" href="index.icon.png">
   <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
   <link rel="preload" as="image" href="title.webp">
@@ -55,6 +55,7 @@
     #controls label {display:flex;align-items:center;gap:.46em;cursor:pointer;min-height:44px;white-space:nowrap}
     select {font:inherit;color:inherit;background:#122520;border:1px solid #b0976080;border-radius:3px;padding:.38em .62em;min-height:44px}
     input {width:1.15em;height:1.15em;margin:0;accent-color:#f5cf8b}
+    #build {white-space:nowrap;color:#e5c18e;font-size:.9em;font-variant-numeric:tabular-nums}
     #choose p {margin:0;color:#e1dcce;line-height:1.45}
     #cached {font-variant-numeric:tabular-nums}
     @media(orientation:landscape) and (max-height:585px) {
@@ -91,7 +92,7 @@
     <main>
       <header>RAMAYANA</header>
       <h1>The Bow and <br>the Bough</h1>
-      <h2>The journey from Mithila</h2>
+      <h2>__JOURNEY__</h2>
       <section id="choose" aria-label="Choose a chapter">
         <div id="places"></div>
         <div id="controls">
@@ -106,7 +107,7 @@
           <label for="saver"><input id="saver" type="checkbox">Data Saver</label>
           <label for="keep"><input id="keep" type="checkbox" checked>Keep downloads</label>
         </div>
-        <p>Sizes include the engine and your next stretch of play. Data Saver waits until you need the next area. Progress saves separately from downloads.</p>
+        <p>Sizes include the engine and your next stretch of play. Data Saver waits until you need the next area. Progress saves separately from downloads. <span id="build">Build __BUILD__</span></p>
       </section>
       <section id="starting" hidden>
         <div id="status" role="status"><span id="line">Loading the engine and title</span><span id="value"></span></div>
@@ -140,6 +141,9 @@ let game;
 let downloads,graphicsProgress,releaseTimer,campaignPrograms;
 const usedPrograms=new Set(),preparedScenes=new Set();
 function report({total,done,cached}){
+  // Godot owns progress after startup. The HTML panel is removed while
+  // later scenes still prepare shaders on the same WebGL context.
+  if(!panel.isConnected||!retry.hidden)return;
   downloads={total,done,cached};
   if(done>=total&&graphicsProgress){
     const {count,limit}=graphicsProgress;
@@ -307,6 +311,7 @@ async function openGame(intent,id,history){
   if(id)stream.request(id,history,true);
   await ready;
   await game.start();
+  downloads=null;
   canvas.focus();
   panel.classList.add('fade');
   setTimeout(()=>{if(panel.classList.contains('fade'))panel.remove()},550);

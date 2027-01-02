@@ -111,6 +111,7 @@ static func build(w) -> void:
 	ink.shader=preload("res://mithila/space/promise/root_bark.gdshader")
 	ink.set_shader_parameter("skin",preload("res://mithila/space/art/mango-bark.webp"))
 	g.finish(w.district.root).material_override=ink
+	w.clearing.roots=ink
 
 static func fern(g,p:Vector3,d:Vector3) -> void:
 	var tip:=p+d

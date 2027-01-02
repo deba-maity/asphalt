@@ -5,6 +5,7 @@ const SILKS=["c58248","e3532d","8c3550","518899","1e787a","bf7b5b","83597c","e4b
 # The named guests retain their original colours in court.
 const MITHILA_SILKS=["996035","a3452f","813841","446777","366461","965f45","6e4959","b99558","ae6e31","bc9568","414e41","d6bd91","793f30","59435a","374760"]
 const WALKER=preload("res://mithila/space/promise/bystander.gd")
+var market_lane:=false
 var observers:=preload("res://mithila/space/company/observers.gd").new()
 var paths
 var party:Dictionary
@@ -126,6 +127,12 @@ func meet(root: Node3D,cache: Dictionary,places: Array,solemn:=false,twilight:=f
 		if place.size()>3: index=int(place[3])
 		var dye:=Color(float(rng.randi_range(0,SILKS.size()-1))/14.,.0,.0)
 		dye.a=rng.randf_range(.03,.995)
+		# Keep adjacent groups distinct even where the original
+		# street list assigns the same guest or clothing twice.
+		if market_lane and absf(place[0])<3.6 and place[1]>0.:
+			var slot:=posmod(roundi(place[1]*2.7)+int(place[0]>0.)*5,15)
+			dye.r=float(slot)/14.
+			if index==3 and place[1]>40. and place[1]<56.:dye.a=.276
 		var height:=rng.randf_range(.9,1.01)
 		if index in [3,0,6]:height*=.949
 		people[index].append(WALKER.new(place,dye,index,height,rng.randf_range(.94,1.055)))
@@ -229,6 +236,9 @@ func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> 
 		for person:WALKER in people[i]:
 			var pose: Transform3D=person.pose
 			if frame and outside(pose.origin):continue
+			if market_lane:
+				pose.origin.y=preload("res://mithila/space/promise/gate_road.gd").street(pose.origin.x,pose.origin.z)
+				person.pose=pose
 			if not still and center.distance_squared_to(pose.origin)>distance*distance:continue
 			var threshold:float=near_limit*(1.12 if person.detailed else .94)
 			var detailed:=frame and view_origin.distance_squared_to(pose.origin+Vector3.UP)<threshold*threshold
@@ -243,7 +253,7 @@ func refresh(center: Vector3,quality: int,delta: float,camera:Camera3D=null) -> 
 				else:count+=1
 			var projection:Color=person.ground
 			var stretch:=Basis.IDENTITY.scaled(Vector3(projection.a,1.,projection.a))
-			contact.set_instance_transform(feet,Transform3D(stretch,pose.origin+Vector3.UP*(.049 if still else .022)))
+			contact.set_instance_transform(feet,Transform3D(stretch,pose.origin+Vector3.UP*(.049 if still or market_lane else .022)))
 			contact.set_instance_color(feet,Color(person.dye.g,person.dye.b,person.welcome))
 			contact.set_instance_custom_data(feet,projection)
 			feet+=1

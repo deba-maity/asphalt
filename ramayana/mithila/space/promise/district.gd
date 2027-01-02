@@ -65,7 +65,7 @@ func attach(v,id: String,data: Dictionary) -> void:
 	blocks.collision_layer=16
 	blocks.collision_mask=0
 	view.has_camera_solids=true
-	view.camera.far=128.
+	view.camera.far=480. if layout.get("open_coast",false) else 128.
 	grade.shader=GRADE
 	grade.set_shader_parameter("dusk",minf(1.,view.pigments.sunset/.56))
 	view.picture.material=grade
@@ -247,6 +247,9 @@ func prepare(cache: Dictionary) -> void:
 		var water_edges:PackedVector2Array=season.colour.get_shader_parameter("rivers")
 		if scenery_id not in ["darkcave","goldengrove"]:
 			sward.begin(root,terraces.grove,ground.get_shader_parameter("shade"),water_edges)
+			if area=="siddhashrama":
+				var altar:=preload("res://mithila/space/promise/ashram_field.gd").ALTAR
+				sward.material.set_shader_parameter("clearing",Vector4(altar.x,altar.z,1.89,1.89))
 		var woodline:=preload("res://mithila/space/promise/woodline.gd").new()
 		woodline.run(root,terraces.grove,layout,ground.get_shader_parameter("courtyard"),scenery_id in scenery.KITS.riparian)
 	scenery.dress(self,cache,scenery_id)
@@ -272,6 +275,7 @@ func prepare(cache: Dictionary) -> void:
 		company=company.duplicate()
 		var visitor:=preload("res://mithila/space/promise/gold_stitch.gd").CHILD
 		company.append([visitor.x,visitor.z,PI,3])
+	crowd.market_lane=area=="city"
 	crowd.meet(root,cache,company,false,view.pigments.sunset>.48,mithila)
 	crowd.ground_ink.set_shader_parameter("cover_map",ground.get_shader_parameter("shade"))
 	view.prepared=true
@@ -340,7 +344,7 @@ func floor_strip(a: float,b: float,mat: Material,h: float) -> MeshInstance3D:
 			# outer columns out past the lateral camera limit.
 			tile.subdivide_width=136
 			tile.subdivide_depth=64
-			strip.custom_aabb=AABB(Vector3(-192.,-1.,-80.),Vector3(384.,2.,160.))
+			strip.custom_aabb=AABB(Vector3(-441.,-1.,-80.),Vector3(882.,2.,484.))
 		elif layout.get("sea_drop",false):
 			# Southmarch ends on the ridge above the strait. Only this
 			# reach is fully below the plane of the valley floor.

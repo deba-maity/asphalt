@@ -25,7 +25,7 @@ var rein_height:=1.
 var has_canopy:=false
 
 func hitch(w,pos:Vector3,yaw:=.0,sky:=true,roof:=false) -> void:
-	build(w.tasks.stage,pos,Color("f1d073") if sky else Color("812c39"))
+	build(w.tasks.stage,pos,Color("f1d073") if sky else Color("812c39"),roof)
 	node.rotation.y=yaw
 	team=Node3D.new()
 	node.add_child(team)

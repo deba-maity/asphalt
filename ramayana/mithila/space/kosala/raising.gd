@@ -70,6 +70,17 @@ func balance_pole(i:int,lift:float,catch:float) -> void:
 	var load:MeshInstance3D=house.poles[i]
 	var shoulder:Vector3=p.family.bind_point(who,"upperarm_r",Vector3(-.028,.101,.012))
 	var y:float=who.rotation.y
+	if lift>.998 and w.phase=="roam":
+		var partner=a[house.KIN[1-i]]
+		var away:Vector3=(who.position-partner.position).slide(Vector3.UP)
+		var clearance:=1.-smoothstep(1.93,3.57,away.length())
+		if clearance>.0:
+			# Align both loads with the path's tangent on a tight turn.
+			# Keep the bearer on the outside of the bend clear of his brother.
+			var tangent:=away.cross(Vector3.UP)
+			if tangent.dot(who.global_basis.z)<.0:tangent=-tangent
+			y=lerp_angle(y,atan2(tangent.x,tangent.z),clearance)
+			shoulder+=away.normalized()*.074*clearance
 	var tip:=.021+.041*sin(w.clock*2.6+float(i)*1.78)
 	var roll:=Basis(Vector3.UP,y)*Basis(Vector3.RIGHT,tip*lift)
 	var centre:Vector3=rest[i].lerp(shoulder,lift) if lift<1. else shoulder

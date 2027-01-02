@@ -144,4 +144,5 @@ static func fruit(scenery,stage:Node3D,harvest:Array[Node3D]) -> void:
 	for j in TREES.size():
 		var bunch:MeshInstance3D=scenery.prop(stage,"GatherFruit",TREES[j]+OFFSET+PICK,1.742*j)
 		bunch.material_override=peel
+		bunch.scale*=.613
 		harvest.append(bunch)

@@ -2,11 +2,23 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform int part=0;
 uniform bool lanka=false;
+uniform int fit=0;
 #include "res://mithila/space/company/filigree.gdshaderinc"
 uniform vec3 inlay=vec3(.023,.203,.154);
 varying vec3 world;
 varying vec3 metal_uv;
 void vertex(){
+ if(fit==1){
+  float shoulder=smoothstep(1.31,1.54,VERTEX.y);
+  float side=1.-smoothstep(-.14,.02,VERTEX.x);
+  VERTEX.z+=sign(VERTEX.z)*(.009+.009*shoulder*side);
+  VERTEX.y+=.014*shoulder*side;
+  VERTEX.x-=.009*shoulder*side;
+ }else if(fit==2){
+  // Leave both clasps in place and clear the sash at the lowest beads.
+  float drop=1.-smoothstep(1.34,1.54,VERTEX.y);
+  VERTEX.z+=.033*drop*smoothstep(.04,.134,VERTEX.z);
+ }
  world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  metal_uv=VERTEX;
 }

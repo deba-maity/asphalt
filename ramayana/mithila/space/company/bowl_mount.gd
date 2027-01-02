@@ -13,6 +13,7 @@ func prepare(source:Node3D, visitor:Node3D, kit) -> void:
 	for i in 24:
 		var a:=TAU*(i/24.)
 		kit.bead(self,Vector3(.204*sin(a),.086,.204*cos(a)),Vector3(.018,.027,.018),"f5cf79",a)
+	if not visitor:return
 	for i in 16:
 		var drop:MeshInstance3D=kit.bead(self,Vector3.ZERO,Vector3(.013,.029,.013),"d5f5ed" if i%3==0 else "91baba")
 		drop.hide()

@@ -66,7 +66,10 @@ func begin(group) -> void:
 		who.rotation.y=atan2(-p.x,.21)
 		who.pose(who.rest_clip,.03,.0)
 	if scene=="homev" and w.props.bench:w.props.bench.staged()
-	if scene=="surround":
+	if scene in ["iron","riders"]:
+		moment=preload("res://mithila/space/dandaka/approach.gd").new()
+		moment.start(w,scene,anchor)
+	elif scene=="surround":
 		moment=preload("res://mithila/space/dandaka/standards.gd").new()
 		moment.start(w,scene,anchor)
 	elif scene=="warning":

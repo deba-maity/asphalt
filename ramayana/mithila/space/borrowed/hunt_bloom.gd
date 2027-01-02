@@ -122,7 +122,7 @@ func act() -> void:
 		bank=-1. if pale else 1.
 		# Cut from the tray to Rama already holding the chosen sprig.
 		# Stand within one arm's reach of Sita on the chosen side.
-		rama.position=base+Vector3(-bank*.054,.0,-.573)
+		rama.position=base+Vector3(-bank*.238,.0,-.497)
 		rama.rotation.y=.0
 		w.hero.rotation.y=PI
 		change("gift",true)
@@ -155,14 +155,14 @@ func gift(dt:float) -> void:
 	FLOWERS.hair(flower,w.hero,bank)
 	var destination:=flower.global_transform
 	var side:=Vector3.LEFT*bank
-	var start:=base+Vector3(-bank*.248,1.179,-.301)
-	var goal:=start.lerp(destination.origin+side*.033-Vector3.BACK*.044,lift)
-	goal+=side*(.104*sin(lift*PI)) + Vector3.UP*.093*sin(lift*PI)
+	var start:=base+Vector3(-bank*.344,1.312,-.359)
+	var goal:=start.lerp(destination.origin+side*.049-Vector3.BACK*.047,lift)
+	goal+=side*(.091*sin(lift*PI))-Vector3.BACK*.064*sin(lift*PI) + Vector3.UP*.093*sin(lift*PI)
 	var direction:=Vector3(.0,.626-.51*lift,1.).normalized()
-	hands.touch(rama,pale,goal,-side,direction,1.-release,.392-.192*pin)
+	hands.touch(rama,pale,goal,-side,direction,1.-release,.722-.415*pin)
 	var hand:=Transform3D(destination.basis,hands.slot(rama,pale).position-side*.029+direction*.033)
 	flower.global_transform=hand.interpolate_with(destination,pin)
-	lens(base+Vector3(-bank*1.73,1.545,-.488),base+Vector3(.0,1.405,-.288),34.,dt)
+	lens(base+Vector3(-bank*1.91,1.618,-.932),base+Vector3(.0,1.506,-.204),32.,dt)
 	if time>1.512:
 		hands.restore()
 		change("lead")
@@ -234,7 +234,7 @@ func update(dt:float,axis:Vector2) -> void:
 			if call>.0 and w.hero.velocity.length()<.141:listen(w.hero,dt,fawn.centre(),"warm")
 		else:
 			listen(w.hero,dt,doe.centre(),"warm")
-			if time>1.816:w.tasks.complete()
+			if time>1.816 and remaining<=.0:w.tasks.complete()
 		FLOWERS.hair(flower,w.hero,-1. if pale else 1.)
 		var target:Vector3=w.hero.position
 		var x:float=lerpf(-7.,target.x,.621)

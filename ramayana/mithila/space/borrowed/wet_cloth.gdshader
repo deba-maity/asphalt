@@ -34,5 +34,5 @@ void fragment() {
 	vec3 rim = mix(vec3(.02,.08,.097),vec3(.756,.434,.147),gold);
 	ALBEDO = mix(cloth,rim,border);
 	// Players need to follow three moving silhouettes through the roof.
-	ALPHA = mix(.185 + .082 * fold,.66 + .22 * gold,border);
+	ALPHA = mix(.379 + .121 * fold,.822 + .132 * gold,border);
 }

@@ -7,9 +7,22 @@ uniform float variety=1.;
 uniform int cut=0;
 uniform bool dusk=false;
 uniform bool scar=false;
+uniform bool shawl=false;
 varying vec3 axis;
 varying vec3 rest;
 void vertex(){
+ if(shawl){
+  // Let the veil fall outside the sleeve, with the hem and gold edging
+  // following the same folds. The brow line stays fitted to the head.
+  float mantle=1.-smoothstep(1.48,1.67,VERTEX.y);
+  float outer=smoothstep(.127,.212,abs(VERTEX.x));
+  float hem=1.-smoothstep(1.268,1.468,VERTEX.y);
+  float drape=mantle*outer;
+  float pleat=sin(82.*VERTEX.z+VERTEX.y*4.3);
+  VERTEX.x+=sign(VERTEX.x)*drape*(.079+.009*pleat-.026*hem);
+  VERTEX.y-=hem*(.057-.017*pleat);
+  VERTEX.z+=drape*(.021+.012*cos(54.*VERTEX.x));
+ }
  rest=VERTEX;
  axis=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }

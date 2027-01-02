@@ -48,6 +48,17 @@ func fit(subject: Node3D, profile: Dictionary) -> void:
 			var mat=item.mesh.surface_get_material(surface_id)
 			if mat is StandardMaterial3D and (current.face!="bird" or not (item.mesh.surface_get_format(surface_id)&Mesh.ARRAY_FORMAT_COLOR)):
 				var label=mat.resource_name
+				if current.name in ["Shabari","TrijataLanka"] and item.name=="Performer" and label in ["Bhagalpur silk","Woven seam","Antique thread","Jamawar"]:
+					var shawl:=ShaderMaterial.new()
+					shawl.shader=preload("res://mithila/space/company/zari.gdshader")
+					var base:=Color("b77037") if current.name=="Shabari" else Color("6b476c")
+					shawl.set_shader_parameter("shawl",true)
+					shawl.set_shader_parameter("colour",base if label in ["Bhagalpur silk","Jamawar"] else Color("daac63"))
+					shawl.set_shader_parameter("lining",base.darkened(.22))
+					shawl.set_shader_parameter("richness",.37)
+					shawl.set_shader_parameter("cut",2)
+					item.set_surface_override_material(surface_id,shawl)
+					continue
 				if label=="Skin" and current.sex=="F" and current.kind=="person":
 					var resources=Atlas.files("sita","janaka")
 					neck_skin=Theater.skin(mat,load(resources[5]),load(Atlas.SKIN_DETAIL),"janaka")

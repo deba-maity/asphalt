@@ -202,12 +202,17 @@ func tick(p,dt:float,axis:Vector2) -> void:
 					activity="stone"
 					p.say(voice,"Roll it under the arch." if outside else "One blow at the edge. Then another.",2.97)
 				else:
-					p.tell("outside" if outside else "inside","accounts")
-					return
+					activity="listen"
+					body.face_direction(gate-body.position,dt,8.)
+		"listen":
+			body.play(time,dt,"talk",gate)
+			if p.caption_time<=.0:
+				p.tell("outside" if outside else "inside","accounts")
+				return
 		"hear":
 			body.face_direction(gate-body.position,dt,8.)
 			body.play(time,dt,"crouch" if outside and aim==0 else "talk",gate)
-			if time>3.37:after_trace()
+			if time>3.37 and p.caption_time<=.0:after_trace()
 		"stone":work(p,dt,axis)
 	focus=gate.lerp(body.position+Vector3.UP*.84,.45)
 	p.lens(gate+Vector3(.418,1.81,5.91 if outside else -7.23),focus,45.7,dt)

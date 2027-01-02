@@ -18,22 +18,48 @@ var drops:Array[MeshInstance3D]=[]
 var vacant:=Vector3.ZERO
 var shore:=Vector3.ZERO
 var band:MeshInstance3D
+var family:Node3D
+
+# Both interviews take place on the same marks. The party lives under
+# this location until the farewells, including the two actors waiting
+# outside the first shot. A direct replay can start on either interview.
+func relative(id:String,position:Vector3,yaw:=.0,waiting:=false):
+	var body=family.get_node_or_null("Forest_"+id)
+	if not body:
+		body=VANARA.spawn(family,id)
+		if waiting:
+			var cast=body.get_node_or_null("CampaignCast")
+			if cast:cast.costume(cast.role())
+	body.visible=not waiting
+	body.position=base+position
+	body.rotation.y=yaw
+	body.play(.0,.0)
+	if not waiting:actors[id]=body
+	return body
 
 func setup() -> void:
 	match mode:
 		"alliance_question","alliance_kin":
-			preload("res://mithila/space/borrowed/kishkindha.gd").gate(w,stage,base+Vector3.FORWARD*7.1)
-			king=add("vali",Vector3(.28,.0,-3.742),.337)
-			friend=add("sugriva",Vector3(-1.527,.0,-2.443),2.328)
+			family=w.district.root.get_node_or_null("ValiFamily")
+			if not family:
+				family=Node3D.new()
+				family.name="ValiFamily"
+				w.district.root.add_child(family)
+				preload("res://mithila/space/borrowed/kishkindha.gd").gate(w,family,base+Vector3.FORWARD*7.1)
+			family.process_mode=Node.PROCESS_MODE_INHERIT
+			family.show()
+			king=relative("vali",Vector3(.28,.0,-3.742),.337)
+			friend=relative("sugriva",Vector3(-1.527,.0,-2.443),2.328)
 			friend.garland.visible=true
 			w.hero.position=base+Vector3(1.18,.0,-1.854)
 			actors.lakshmana.position=base+Vector3(2.664,.0,-1.372)
 			poses.vali="wounded"
-			if mode=="alliance_question":tell("cost","questions")
-			else:
-				mother=add("tara",Vector3(1.821,.0,-3.474),-1.317)
-				son=add("angada",Vector3(.218,.0,-5.38))
-				tell("farewell","farewell")
+			var waiting:=mode=="alliance_question"
+			if not waiting or not w.one_moment:
+				mother=relative("tara",Vector3(1.821,.0,-3.474),-1.317,waiting)
+				son=relative("angada",Vector3(.218,.0,-5.38),.0,waiting)
+			if waiting:tell("cost","questions")
+			else:tell("farewell","farewell")
 		"alliance_rites":
 			bier=base+Vector3(-.181,.0,-4.263)
 			bundle=base+Vector3(3.64,.0,-1.131)
@@ -114,6 +140,7 @@ func arrive(phase:String) -> void:
 			tell("crown","finish")
 
 func shot(role:String,_other:String,dt:float) -> bool:
+	if mode=="alliance_river" and role!="angada" and water:water.hide()
 	# Stay on the family side of the archers. The default reverse puts a
 	# quiver directly between the camera and Tara at the edge of the clearing.
 	if mode=="alliance_kin" and role in ["tara","angada"]:
@@ -125,8 +152,22 @@ func shot(role:String,_other:String,dt:float) -> bool:
 		lens(base+Vector3(.0,2.02,4.871),base+Vector3.UP*1.326,39.,dt)
 		return true
 	if talk_keys[0]=="v_water" and role=="angada":
-		var target:Vector3=son.eye_position()-Vector3.UP*.231
-		lens(target+Vector3(1.238,.424,2.27),target,38.,dt)
+		var p:=smoothstep(.0,.642,time)
+		var tilt:=smoothstep(.894,1.402,time)
+		son.rotation.y=.0
+		var spot:Vector3=son.to_global(Vector3(.0,1.229-.184*tilt,.411+.042*tilt))
+		spot=son.hands.balance(son,spot,.052)
+		for side:float in [-1.,1.]:
+			var facing:=Vector3(-side*.568,1.,.14+.426*tilt).normalized()
+			var fingers:=Vector3(-side*.38,.22-.383*tilt,1.).normalized()
+			son.hands.touch(son,side>0.,spot+Vector3.RIGHT*.052*side,facing,fingers,p,.394)
+		water.position=spot
+		water.visible=time>.893 and time<2.68
+		for j in drops.size():
+			var u:=fposmod((time-.893)*1.41+j*.111,1.)
+			drops[j].position=Vector3(.021*sin(j*1.448),-.846*u*u,.039+u*.295)
+		var target:Vector3=son.eye_position().lerp(spot,.477)
+		lens(target+Vector3(.435,.313,1.724),target,36.,dt)
 		return true
 	return false
 
@@ -252,4 +293,10 @@ func hint() -> String:
 
 func leave() -> void:
 	hands.restore()
+	if is_instance_valid(family):
+		family.hide()
+		family.process_mode=Node.PROCESS_MODE_DISABLED
+		if mode=="alliance_kin" or w.one_moment:
+			family.name="DepartingFamily"
+			family.queue_free()
 	if mode=="alliance_river":w.district.water.set_shader_parameter("rings",Vector4.ZERO)

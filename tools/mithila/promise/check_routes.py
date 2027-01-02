@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 from bundles import TAG, PARTS, STYLE_PARTS, PROJECT, BOOK, itinerary, strings
-from delivery import where
+from delivery import assignments
 
 
 def cues(ways):
@@ -33,7 +33,7 @@ def cues(ways):
 
 def check_routes(records, html, inspected=None):
     graph = json.loads(re.search(r'const routes = (.+);', html)[1])
-    groups = {name: TAG[where(name)] for name in records}
+    groups = assignments(records)
     divided = set(PARTS.values()) <= set(groups.values())
     styles = set(STYLE_PARTS.values()) <= set(groups.values())
     assets = json.loads(re.search(r'const assets = (.+);', html)[1])

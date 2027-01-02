@@ -191,7 +191,7 @@ func pose(scene:String,line:int,f:float) -> void:
 			var queen=w.view.actors.kaikeyi
 			var approach:=smoothstep(.015,.87,f) if line==3 else 1. if line==4 else .0
 			w.hero.position=AT+Vector3(-.604,.0,.0)
-			queen.position=AT+Vector3(.883-.954*approach,.0,-.247+.104*approach)
+			queen.position=AT+Vector3(.883-.741*approach,.0,-.247+.104*approach)
 			queen.rotation.y=-1.316
 			var tilt:=.531-.32*smoothstep(.17,.562,f) if line==4 else .542
 			b.body(w.hero).lower(collapse,tilt,false,false)
@@ -219,7 +219,8 @@ func lens(scene:String,line:int,f:float) -> Array:
 		if line==3:return [AT+Vector3(-1.04,1.239,2.58),AT+Vector3(-.051,1.176,.0),39.,5]
 		if line==4:
 			var face:Vector3=w.hero.eye_position()
-			return [face+Vector3(1.25-.41*f,-.098+.157*f,1.134),face-Vector3.UP*.069,27.,4]
+			var pair:=face.lerp(w.view.actors.kaikeyi.eye_position(),.391)
+			return [pair+Vector3(.169-.295*f,.164,2.258),pair-Vector3.UP*.118,32.6,6]
 	if scene=="innocence":
 		var at:=AT+Vector3(.0,1.12,.0)
 		if line==1:return [at+Vector3(-1.341,.073,2.46),at+Vector3(.143,.189-f*.283,.0),31.,6]

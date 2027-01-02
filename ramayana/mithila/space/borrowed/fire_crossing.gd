@@ -56,7 +56,7 @@ var carrying:=false
 var scrape:=.0
 
 func setup() -> void:
-	city.build(w,true)
+	city.build(w,true,true)
 	hero=city.hanuman
 	start=city.center(2)+Vector3.UP*.084
 	end_at=Vector3(.411,start.y,-28.03)
@@ -172,6 +172,7 @@ func ash() -> void:
 			g.rod(wrap,wrap+Vector3.DOWN*.024,.025,.025,Color("cf9954"),10)
 	sleeve=g.finish(city.root)
 	var sheet:=G.new()
+	# The sheet flexes away from the handle as it takes the wind.
 	var right:=Vector3.RIGHT*(2.68/38.)
 	var back:=Vector3.BACK*(2.64/18.)
 	for j in 38:
@@ -286,7 +287,7 @@ func pose(dt:float,axis:Vector2) -> void:
 	var mid:Vector3=hero.position
 	var look:Vector3=mid
 	if state in ["walk","lead"]:look+=.281*(aim-mid)
-	var eye:=mid+Vector3(.0,5.822,5.964)
+	var eye:=mid+Vector3(-.681,6.617,5.004)
 	if state in ["pin","lift","wet"]:eye=mid+Vector3(1.614,2.753,4.139)
 	if state=="wait":look=mid.lerp(spots[team],.32)
 	city.view(dt,eye,look+Vector3.UP*.718,52.66,start.y,cut)

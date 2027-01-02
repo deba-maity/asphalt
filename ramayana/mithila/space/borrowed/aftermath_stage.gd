@@ -82,22 +82,29 @@ func vessel() -> Node3D:
 	var g:=G.new()
 	var brass:=SET.BRASS
 	var line:=Color("f9dc84")
-	g.rod(Vector3.DOWN*.161,Vector3.DOWN*.073,.09,.157,brass,18)
-	g.rod(Vector3.DOWN*.073,Vector3.UP*.053,.157,.156,GOLD,18)
-	g.rod(Vector3.UP*.053,Vector3.UP*.129,.158,.072,brass,18)
-	g.rod(Vector3.UP*.129,Vector3.UP*.181,.072,.086,line,18)
-	g.rod(Vector3.UP*.177,Vector3.UP*.191,.093,.092,brass,18)
+	var profile:=[Vector2(-.161,.089),Vector2(-.153,.109),Vector2(-.139,.094),
+		Vector2(-.114,.12),Vector2(-.072,.148),Vector2(-.036,.16),Vector2(.021,.159),
+		Vector2(.058,.145),Vector2(.096,.116),Vector2(.123,.077),Vector2(.136,.072),
+		Vector2(.168,.077),Vector2(.177,.092),Vector2(.19,.096),Vector2(.198,.085)]
+	for i in range(1,profile.size()):
+		var a:Vector2=profile[i-1]
+		var b:Vector2=profile[i]
+		var band:Color=line if i in [1,9,12,14] else brass.lerp(GOLD,.517+.324*cos(i*.781))
+		g.rod(Vector3.UP*a.x,Vector3.UP*b.x,a.y,b.y,band,30)
 	for h:float in [-.067,.026]:
 		g.rod(Vector3.UP*h,Vector3.UP*(h+.016),.162,.161,line,18)
-	for j in 12:
-		var u:=TAU*j/12.
-		g.oval(Vector3(.157*sin(u),-.012,.157*cos(u)),Vector3(.009,.025,.009),Color("536453"),5)
-	return g.finish(stage)
+	for j in 24:
+		var u:=TAU*j/24.
+		g.oval(Vector3(.157*sin(u),-.012,.157*cos(u)),Vector3(.011,.027,.011),Color("366758") if j%2 else line,7)
+	var vessel_mesh:=g.finish(stage)
+	vessel_mesh.material_override.roughness=.343
+	vessel_mesh.material_override.metallic=.54
+	return vessel_mesh
 
 func cup(person,at:Vector3,weight:=1.) -> void:
 	offering.position=at
 	var arm=person.hands if person==lead else hands
-	arm.carry(person,at,.166,weight,.676)
+	arm.carry(person,at,.192,weight,.398)
 
 func alternate() -> void:act()
 func secondary() -> String:return ""

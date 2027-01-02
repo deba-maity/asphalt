@@ -20,7 +20,28 @@ var tone:=Color("b94f39")
 var base_y:=.0
 var previous:=Vector3.ZERO
 
-func build(parent:Node3D,at:Vector3,palette:Color=Color("b94f39")) -> void:
+# The carriage source contains four canopy posts in the same mesh as
+# the rails. On open war chariots finish them below the driver's elbows.
+# Keep the authored carriage intact for covered and destructible carts.
+static var low_sides:ArrayMesh
+
+static func open_carriage(hull:MeshInstance3D) -> void:
+	if not low_sides:
+		low_sides=ArrayMesh.new()
+		for i in hull.mesh.get_surface_count():
+			var data:=hull.mesh.surface_get_arrays(i)
+			var verts:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+			for j in verts.size():
+				var p:=verts[j]
+				if absf(absf(p.z)-.82)<.06 and p.y>.48:
+					p.y=.48+(p.y-.48)*.17
+					verts[j]=p
+			data[Mesh.ARRAY_VERTEX]=verts
+			low_sides.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+			low_sides.surface_set_material(i,hull.mesh.surface_get_material(i))
+	hull.mesh=low_sides
+
+func build(parent:Node3D,at:Vector3,palette:Color=Color("b94f39"),posts:=true) -> void:
 	tone=palette
 	stage=parent
 	node=Node3D.new()
@@ -31,6 +52,7 @@ func build(parent:Node3D,at:Vector3,palette:Color=Color("b94f39")) -> void:
 	frame=CART.instantiate()
 	node.add_child(frame)
 	for part:MeshInstance3D in frame.find_children("*","MeshInstance3D",true,false):
+		if not posts and part.name=="Carriage":open_carriage(part)
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in part.mesh.get_surface_count():
 			var mat:=part.mesh.surface_get_material(i) as StandardMaterial3D
@@ -47,11 +69,12 @@ func build(parent:Node3D,at:Vector3,palette:Color=Color("b94f39")) -> void:
 		cloth.append(awning)
 		flags.append(pennant)
 		wheels.append(frame.find_child("Wheel"+letter,true,false))
-	var wood:=G.new()
-	for x in [-.696,.696]:
-		for z in [-.86,.86]:
-			wood.rod(Vector3(x,1.825,z),Vector3(x,2.225,z),.026,.022,Color("f4c366"))
-	wood.finish(frame)
+	if posts:
+		var wood:=G.new()
+		for x in [-.696,.696]:
+			for z in [-.86,.86]:
+				wood.rod(Vector3(x,1.825,z),Vector3(x,2.225,z),.026,.022,Color("f4c366"))
+		wood.finish(frame)
 	staff=Node3D.new()
 	frame.add_child(staff)
 	staff.position=Vector3(-.724,.0,.796)

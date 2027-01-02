@@ -83,7 +83,7 @@ func setup() -> void:
 			var center:Vector2=BANKS[i]
 			posts.append(WEST.shelter(stage,base,i))
 			spot("cover"+str(i),center,["Boulder","Culvert","Low wall","Broken gate","The causeway"][i],1.373,1.346,i==0)
-		rock=WEST.stone(stage,world(BANKS[0]),"WestOcher",.681,.671)
+		rock=WEST.stone(stage,world(BANKS[0]),"WestStone",.49,.409)
 		for i in 2:
 			var q:=Vector2(-4.71+7.34*i,-.786)
 			squad.append(actor_at(["angada","nila"][i],q))
@@ -121,13 +121,12 @@ func pose(dt:float,axis:Vector2) -> void:
 		cross(dt)
 		walking(dt,"guard" if carry and not travelling else act)
 		if carry:
-			var hand:Vector3=person.palm("l").lerp(person.palm("r"),.5)
-			rock.position=hand.lerp(person.eye_position()+Vector3.UP*.944,.921)
-			rock.rotation.x=sin(elapsed*4.876)*.067
+			bear_stone()
 		chase(dt)
 	else:
 		assault(dt)
 		walking(dt,"guard" if near and ready else "")
+		if near and carry:bear_stone()
 		chase(dt)
 
 func companies(dt:float) -> void:
@@ -219,6 +218,14 @@ func assault(dt:float) -> void:
 		rock.visible=true
 		rock.position=person.eye_position()+Vector3.UP*.786
 
+func bear_stone() -> void:
+	var centre:Vector3=person.to_global(Vector3(.0,1.148,.515))
+	rock.position=centre
+	rock.rotation=Vector3(.27+.06*sin(elapsed*4.876),.42,-.113)
+	for side:float in [-1.,1.]:
+		var palm:Vector3=centre+person.global_basis.orthonormalized()*Vector3(side*.334,-.198,-.102)
+		person.hands.touch(person,side>.0,palm,Vector3.UP-person.global_basis.x*side,person.global_basis.z,1.,.54)
+
 func throw_rock(dt:float) -> void:
 	shot_time+=dt
 	column.refresh(dt)
@@ -230,6 +237,7 @@ func throw_rock(dt:float) -> void:
 	person.play(shot_time,dt,"strike",landing,1.)
 	var front:=landing-launch
 	person.rotation.y=atan2(front.x,front.z)
+	if shot_time<=.223:bear_stone()
 	var eye:=launch+Vector3(3.761,1.351,2.937)
 	var focus:=launch.lerp(landing,.532)
 	if not w.director.profile.reduce_motion:
@@ -326,7 +334,7 @@ func interact(i:int) -> void:
 		throwing=true
 		retinue[i].hide()
 		rock.show()
-		launch=person.eye_position()+Vector3.UP*.416
+		launch=person.to_global(Vector3(.0,1.148,.515))
 		landing=column.aim(FIRE[i])
 		shot_time=.0
 		block_index=i

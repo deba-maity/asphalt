@@ -27,6 +27,16 @@ var active_threat:=false
 
 func leader() -> String:return "hanuman" if mode=="giant_recover" else "angada"
 
+func shot(id:String,other:String,dt:float) -> bool:
+	if mode=="giant_rally" and id=="angada":
+		# The banner rises from his right fist. Cut to the other side
+		# so the pole cannot cross his eyes as he turns to the ranks.
+		var p:=eye(id)
+		var offset:Vector3=lead.global_basis.orthonormalized()*Vector3(1.073,.114,2.014)
+		lens(p+offset,p-Vector3.UP*.193,37.,dt)
+		return true
+	return super.shot(id,other,dt)
+
 func setup() -> void:
 	field()
 	chief()

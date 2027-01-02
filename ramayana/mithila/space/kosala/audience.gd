@@ -73,7 +73,7 @@ func bow(person,mother,amount:float,index:int) -> void:
 	if person.sari:
 		# The silk pools around the heels during Sita's bow.
 		for j in 2:
-			var heel:=Vector3(.137 if j==0 else -.137,.138,-.233)
+			var heel:=Vector3(.099 if j==0 else -.099,.089,-.181)
 			b.body(person).leg(j==0,feet[j],.294,heel,low)
 	b.body(person).bend("neck_01",-.29*bend)
 	b.body(person).bend("Head",-.13*bend)
@@ -147,11 +147,14 @@ func greeting(line:int,f:float) -> void:
 			for k in 2:
 				var s:=1. if k else -1.
 				var high:bool=k==1
-				var chest:Vector3=b.bind_point(other,"spine_03",Vector3(-s*(.093 if high else .164),-.012 if high else -.129,-.136 if high else .074))
-				var normal:=axis*.942+face*.311*s
-				var point:=face*.591-axis*s*.803
+				# Cup the nearer shoulder blade. A fully extended arm leaves
+				# the hand tangent to the back and points past the silhouette.
+				var height:=.036 if i==0 else .019
+				var chest:Vector3=b.bind_point(other,"spine_03",Vector3(-s*(.157 if high else .163),height if high else -.143,-.105 if high else .034))
+				var normal:Vector3=(-face*.931-axis*.364*s) if high else (-axis*.961*s+face*.276)
+				var point:Vector3=(Vector3.UP*.112+face*.364-axis*s*.931) if high else (face*.591-axis*s*.803)
 				var offset:Vector3=w.props.hands.slot(person,k==1).correction(chest,normal,point)
-				var residual:float=w.props.hands.touch(person,k==1,chest+offset,normal,point,meet,.066)
+				var residual:float=w.props.hands.touch(person,k==1,chest+offset,normal,point,meet,.319 if high else .181)
 				if meet>.99:
 					together=true
 					contact=maxf(contact,offset.length()+residual)
@@ -214,8 +217,8 @@ func lens(scene:String,line:int,f:float) -> Array:
 		var frame:Vector3=a.kausalya.eye_position().lerp(eye,.564)-Vector3.UP*.122
 		if line==1:
 			if f<.543:
-				var at:=YARD+Vector3(.177,.479,.216)
-				return [at+Vector3(.132,.423,1.769),at,32.,2]
+				var at:=YARD+Vector3(.132,.852,.146)
+				return [at+Vector3(-.746,.277,3.129),at,35.7,2]
 			return [frame+Vector3(.231,.147,2.871-.432*f),frame,32.,3]
 		if line==2:
 			var at:=eye+Vector3(.051,-.073,.0)

@@ -3,6 +3,7 @@ extends RefCounted
 const GUARD=preload("res://mithila/space/promise/tataka_guard.gd")
 var guard=GUARD.new()
 var w
+var roots:ShaderMaterial
 var sapling:Node3D
 var branches:Array[Node3D]=[]
 var burst:Array[Node3D]=[]
@@ -100,6 +101,9 @@ func screen_tree(tree:Node3D) -> void:
 	tree.visible=u>=.98 or (delta-line*clampf(u,.0,1.)).length_squared()>gap*gap
 
 func foreground() -> void:
+	# Keep the fork solid during the crouch lesson, but clear branches
+	# between the orbit camera and the archer when he has passed them.
+	roots.set_shader_parameter("archer",w.hero.position+Vector3.UP*1.24)
 	if w.paths.sapling:screen_tree(sapling)
 	for i in w.paths.remaining:screen_tree(branches[i])
 

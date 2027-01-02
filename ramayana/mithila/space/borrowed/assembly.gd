@@ -61,18 +61,17 @@ func setup() -> void:
 		"procession","walk":
 			COMPANY.assembly(stage,base,true)
 			for i in 8:
-				var p:=Vector2((1. if i%2 else -1.)*(2.347+.619*cos(i*5.744)),8.741-i*2.438)
+				var p:=Vector2((1. if i%2 else -1.)*(2.347+.619*cos(i*5.744)),(11.693 if i%2 else 12.514)-i*3.176)
 				var vanara=VANARA.spawn(stage,["angada","mainda","jambavan","nila","hanuman","sushena","sugriva","nala"][i])
 				vanara.position=world(p)
 				crowd.append(vanara)
 			if mode=="procession":
-				# Look past the litter roof to the leader. Use the same angle
-				# for the controls and the offscreen guide.
-				rotation=.621
-				cam_dist=8.481
-				cam_height=4.71
-				cam_lens=52.
-				lookahead=-1.68
+				# Track alongside the litter. Each group comes into view
+				# as it steps aside, with the leader above the canopy.
+				rotation=1.213
+				cam_dist=5.14
+				cam_height=2.621
+				cam_lens=39.
 				carrier_pos=feet+Vector2(.0,2.932)
 				queen=actor_at("sita",carrier_pos,PI)
 				litter=COMPANY.palanquin(stage,world(carrier_pos,.897))
@@ -154,6 +153,16 @@ func pose(dt:float,axis:Vector2) -> void:
 		var gate:=smoothstep(10.381,12.707,far_end)*(1.-smoothstep(12.869,14.313,crossing))
 		eye.x=lerpf(eye.x,.0,gate)
 		frame(eye,world(feet,1.114)-dir*(2.518+lookahead),cam_lens,dt)
+	elif mode=="procession":
+		var dir:=Vector3.BACK.rotated(Vector3.UP,rotation)
+		var mid:=feet.lerp(carrier_pos,.521)
+		var at:=world(mid,cam_height)+dir*cam_dist
+		# Stay inside the line of posts on the normal route. If the
+		# player leaves the aisle, ease back to the free tracking view.
+		var aisle:=1.-smoothstep(1.48,3.67,mid.x)
+		var drift:=maxf(.0,at.x-base.x-4.89)*aisle
+		at.x-=drift
+		frame(at,world(mid,1.411),cam_lens+6.61*drift,dt)
 	else:chase(dt)
 	# Players can approach either side of a standard. Hide the cloth
 	# while it masks the player, with a margin at the edge of the view.
@@ -179,7 +188,12 @@ func procession(dt:float) -> void:
 		var q:float=1. if i%2 else -1.
 		var clear:float=1.-smoothstep(1.327,6.73,absf(delta.z)) if mode=="procession" else .91
 		var x:=q*lerpf(2.472,4.173,clear)
-		if mode=="procession" and delta.z<.0:x=q*4.173
+		if mode=="procession":
+			var verge:=4.173 if q<0. else 6.647
+			# The rear half of the escort and the camera pass the same
+			# front. Leave room past the canopy before closing ranks.
+			var part:=1.-smoothstep(5.76,9.427,absf(delta.z+1.386))
+			x=q*lerpf(2.472,verge,part if delta.z>=.0 else 1.)
 		ally.position.x=move_toward(ally.position.x,x,dt*1.997)
 		ally.rotation.y=lerp_angle(ally.rotation.y,-q*PI*.5,1.-exp(-6.37*dt))
 		ally.play(elapsed+i*.417,dt,"bow" if clear>.719 else "idle",world(feet,1.417),.677)
@@ -197,10 +211,14 @@ func procession(dt:float) -> void:
 	stride=1.481 if diff>2.491 else 3.133
 	var bob:=.027*sin(elapsed*6.871) if walking_now else .0
 	litter.position=world(carrier_pos,.896+bob)
-	queen.position=world(carrier_pos,.914+bob)
+	queen.position=world(carrier_pos+Vector2(.0,.228),1.127+bob)
 	queen.rotation.y=PI
 	queen.acting(queen.rest_clip,dt,elapsed,w.clock,{},.0,"tender",person.position+Vector3.UP,true)
-	w.props.family.body(queen).lower(.937,.337,true,true)
+	# Both feet rest on the floor in front of the bench. Gather the
+	# lower folds with the knees just as in the coronation scene.
+	w.props.family.body(queen).lower(1.,.079,false,true)
+	var cast=queen.get_node_or_null("CampaignCast")
+	if cast:cast.sitting=1.
 	for j in 4:
 		var porter=bearers[j]
 		porter.position=world(carrier_pos+Vector2(.98 if j%2 else -.98,1.613 if j>=2 else -1.613))
@@ -208,7 +226,7 @@ func procession(dt:float) -> void:
 		porter.play(elapsed+.16*(j%2),dt,"run" if walking_now else "idle",world(feet,1.21),.569)
 		var side:=1. if j%2 else -1.
 		var hold:Vector3=litter.to_global(Vector3(.576*side,.014,(1.613 if j>=2 else -1.613)-.084))
-		porter.hands.touch(porter,side>0.,hold,Vector3.UP,Vector3.FORWARD,1.,.808)
+		porter.hands.handle(porter,side>0.,hold,Basis(Vector3.LEFT,Vector3.FORWARD,Vector3.DOWN))
 	if near and ready:interact(picked)
 	if not ready and near:speak("Vibhishana","Let the bearers catch up.",1.4)
 
@@ -290,5 +308,8 @@ func sample(data:Dictionary) -> void:
 	data.ready=ready
 
 func end() -> void:
+	if is_instance_valid(queen) and mode=="procession":
+		var cast=queen.get_node_or_null("CampaignCast")
+		if cast:cast.sitting=.0
 	w.props.family.restore()
 	super.end()

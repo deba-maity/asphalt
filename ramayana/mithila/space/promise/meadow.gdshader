@@ -39,7 +39,8 @@ void vertex(){
 		growth*=smoothstep(.059,.47,length(edge));
 	}
 	float scale=(.167+.251*COLOR.r)*growth;
-	float width=(.101+.296*COLOR.r)*sqrt(growth);
+	float elevated=smoothstep(.31,.85,abs(CAMERA_POSITION_WORLD.y)/max(.01,length(CAMERA_POSITION_WORLD-vec3(pos.x,0.,pos.y))));
+	float width=(.076+.247*COLOR.r)*sqrt(growth)*mix(1.,.68,elevated);
 	float h=VERTEX.y;
 	vec2 tip=.39*wind.xx*vec2(1.,.29)+.177*wind.yy;
 	vec2 offset=tip*h;
@@ -53,6 +54,7 @@ void vertex(){
 	tint+=scatter*vec3(.276,.189,.071)*h;
 	tint*=mix(vec3(.891,.966,.883),vec3(1.126,.979,.729),COLOR.g);
 	tint*=.811+.28*phase;
+	tint=mix(tint,tint*vec3(1.51,1.216,.924),elevated*(.47+.49*phase));
 	tint*=mix(vec3(1.),vec3(.592,.675,.774),mask.r);
 	tint*=mix(vec3(1.),vec3(.627,.684,.746),min(1.,1.17*dusk));
 	// Single tufts and the occasional seeded stem.

@@ -117,6 +117,17 @@ static func landscape(world,root:Node3D) -> void:
 			Vector3(-16.778,.92,27.432),Vector3(-42.162,1.162,29.225)])
 		return
 	village(world,root,land+LOOKOUT,TWO_BANKS+[Vector2i(6,7)])
+	if world.area=="rishyamuka":
+		# Beyond the meadow's close grass, follow the foot of the ravine.
+		# Leave the final set-down and both camera reverses in the open.
+		border(world,root,[
+			Vector3(-16.4,1.26,-8.4),Vector3(4.8,1.151,-14.17),
+			Vector3(-6.84,1.382,-30.83), Vector3(-2.28,.991,-32.51),
+			Vector3(13.64,1.317,-28.86),Vector3(17.92,.92,-30.48),
+			Vector3(2.72,1.657,-46.8),Vector3(7.96,1.039,-48.81),
+			Vector3(25.81,1.113,-46.74),Vector3(32.146,1.279,-56.36),
+			Vector3(17.612,1.246,-65.1),Vector3(24.72,1.308,-68.66),
+			Vector3(29.61,1.057,-66.14),Vector3(36.18,1.274,-62.93)])
 
 static func council(world,root:Node3D) -> void:
 	# A pair of wings and two porches occupy the four existing house

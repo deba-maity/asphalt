@@ -17,6 +17,7 @@ var bowl:Node3D
 var ribbon:Node3D
 var stain:Node3D
 var wrist:Node3D
+var staff:Node3D
 var twine:Node3D
 var item:Node3D
 var water:=true
@@ -37,29 +38,37 @@ func setup() -> void:
 		w.acting.showing(id,id=="sita" or id==("vasishtha" if disguise else "warden"))
 		w.view.actors[id].walk_clearance=null
 	guest=w.view.actors.vasishtha if disguise else w.view.actors.warden
-	guest.position=base+Vector3(.92,.0,.05)
+	guest.position=base+Vector3(.697,.0,.05)
 	guest.rotation.y=-1.662
-	w.hero.position=base+Vector3(-.849,.0,-.086)
+	w.hero.position=base+Vector3(-.628,.0,-.086)
 	w.hero.rotation.y=1.46
 	ribbon=FLOWERS.put_on(w,stage)
 	var mat:Node3D=w.props.part("reed_mat",stage,base+Vector3(.58,.012,.519),1.414,false)
 	mat.scale=Vector3(.69,1.,.72)
 	bowl=details.bowl(stage,base+Vector3(-.31,.032,.57))
 	plate=w.props.part("small_tray",stage,base+Vector3(-.41,.025,-.58),.87,false)
-	for i in 5:
-		details.bead(plate,Vector3(cos(i*1.256)*.111,.081,sin(i*1.256)*.106),Vector3(.091,.116,.078),"db9c38" if i%2==0 else "7f3532")
+	fruit_tray()
 	item=bowl if water else plate
 	item.position=base+Vector3(.234,.032,.228)
 	if disguise:
 		change("wrist",true)
-		stop=base+Vector3(.03,.601,.13)
+		stop=base+Vector3(.03,.778,.13)
+		const MOUNT=preload("res://mithila/space/company/offering_mount.gd")
+		MOUNT.mount(item,MOUNT)
+		item.bearer=w.hero
+		item.rim=.094 if water else .14
 		# A pale welt and a worn strip mark the bow arm. The guest
 		# turns it away from the light as he reaches for the offering.
 		var mark:=FORM.new()
 		for j in 2:
 			var p:=Vector3(.0,.017*j,.0)
-			mark.rod(p,p+Vector3.UP*.011,.038,.038,Color("ad6751") if j else Color("d19673"),9)
+			mark.rod(p,p+Vector3.UP*.011,.038,.038,Color("843c2e") if j else Color("c08160"),18)
 		wrist=mark.finish(stage)
+		preload("res://mithila/space/company/hand_prop.gd").mount(wrist,preload("res://mithila/space/company/wrist_mark.gd"))
+		wrist.wearer=guest
+		if guest.pilgrim and is_instance_valid(guest.pilgrim.walking_stick) and guest.pilgrim.walking_stick.visible:
+			staff=guest.pilgrim.walking_stick
+			staff.hide()
 		light=-.347 if water else .349
 		offset=.331 if water else -.346
 		if w.chosen.get("iv_plea","help")=="wait":
@@ -150,25 +159,21 @@ func display(dt:float,axis:Vector2) -> void:
 		reveal=move_toward(reveal,1.,dt*2.64)
 		# Let the last warm light die as Sita recognises the bowstring.
 		w.district.grade.set_shader_parameter("dread",.68*smoothstep(.44,3.35,time))
-		if time>3.72:w.tasks.complete()
+		if time>3.72 and remaining<=.0:w.tasks.complete()
 	item.position=stop+Vector3(.0,.058*sin(time*2.11),offset)
 	var toward:=item.position+Vector3.UP*.137
-	var elbow:=toward+Vector3(.198,.096,.0)
+	var elbow:=toward+Vector3(.083,.048,.0)
 	guest.position.y=base.y-.207
 	w.hero.position.y=base.y-.19
 	listen(w.hero,dt,toward,"look")
 	listen(guest,dt,w.hero.eye_position(),"warn")
-	grip.touch(guest,true,elbow,Vector3.UP,Vector3.RIGHT,1.,.61)
-	grip.touch(w.hero,false,item.position-Vector3.RIGHT*.197,Vector3.UP,Vector3.RIGHT,.96,.55)
-	var hand:Vector3=guest.palm(true)
-	var wrist_end:Vector3=guest.position+Vector3(.0,1.177,.0)
-	var arm:Vector3=hand.direction_to(wrist_end)
-	wrist.global_position=hand+arm*.143
-	wrist.global_basis=Basis(Quaternion(Vector3.UP,arm))
+	grip.touch(guest,true,elbow,Vector3.UP,Vector3.LEFT,1.,.43)
+	grip.touch(w.hero,false,item.position-Vector3(item.rim,.018,.0),Vector3.UP,Vector3.RIGHT,1.,.31)
 	wrist.visible=reveal>.091
-	var aim:=stop+Vector3(.041,.25,.0)
-	var eye:=aim+Vector3(-1.312,1.126,.0)
-	lens(eye,aim.lerp(wrist.global_position,.24*reveal),44.-reveal*6.84,dt)
+	var aim:=stop+Vector3(.147,.198,.0)
+	var eye:=aim+Vector3(-.824,.695,1.081)
+	var focus:=aim.lerp(wrist.global_position,.822*reveal) if wrist.visible and wrist.global_position.distance_to(aim)<.872 else aim
+	lens(eye,focus,39.-reveal*12.1,dt)
 	w.view.sync_shadow("vasishtha")
 
 func signpost(dt:float,axis:Vector2) -> void:
@@ -228,4 +233,34 @@ func report(data:Dictionary) -> void:
 func end() -> void:
 	w.district.grade.set_shader_parameter("dread",.0)
 	grip.restore()
+	if is_instance_valid(staff):staff.show()
 	if mode!="threshold_hand":crown.end()
+
+# The visitor's offering is seen from inches away. Use the orchard finish
+# without loading a second location's scenery or five separate materials.
+func fruit_tray() -> void:
+	var fruit:=FORM.new()
+	fruit.surface.set_uv(Vector2.ZERO)
+	var peel:=preload("res://mithila/space/borrowed/homegrove.gd").finish(w.district.scenery,false)
+	var tint:=[Color("ed9d35"),Color("ac3833"),Color("ddc443"),Color("c66328"),Color("8ead31")]
+	for i in tint.size():
+		var a:=i*TAU/5.+.33
+		var hold:=Vector3(.091*cos(a),.091+.006*sin(3.*a),.089*sin(a))
+		var pose:=Basis(Vector3.UP,-a)*Basis(Vector3.FORWARD,.27+.42*sin(4.*a))
+		var stem:=hold+pose.y*.061
+		fruit.rod(stem-pose.y*.011,stem+pose.y*.014,.005,.003,Color("597132"),6)
+		var ink:Color=tint[i]
+		ink.a=.842 # harvest.gdshader, mango skin
+		var width:=.041+.004*cos(a*2.)
+		for j in 9:
+			for k in 16:
+				for corner:Vector2 in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ONE,Vector2.DOWN,Vector2.ZERO]:
+					var u:=(k+corner.x)/16.
+					var angle:=(j+corner.y)*PI/9.
+					var t:=.5-.5*cos(angle)
+					var r:=width*sin(angle)*(1.183-.404*t)
+					var point:=Vector3(r*sin(TAU*u)+.022*t*t-.011*t,.061-.122*t,.896*r*cos(TAU*u))
+					fruit.surface.set_uv(Vector2(u,t))
+					fruit.surface.set_color(ink)
+					fruit.surface.add_vertex(hold+pose*point)
+	fruit.finish(plate).material_override=peel

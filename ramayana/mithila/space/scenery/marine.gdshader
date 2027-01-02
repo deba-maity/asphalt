@@ -8,6 +8,7 @@ uniform sampler2D mineral : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D grain : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D soil : source_color, filter_linear_mipmap, repeat_enable;
 uniform float evening=.0;
+uniform bool overflight=false;
 varying vec3 local;
 varying vec3 world;
 varying vec3 eye;
@@ -73,10 +74,14 @@ void fragment(){
 	lit=mix(lit,vec3(dot(lit,vec3(.264,.562,.174))),.187*evening);
 	float glint=pow(max(.0,dot(n,normalize(v+light))),27.);
 	lit+=glint*(.391*wet+.021)*vec3(.66,.851,1.);
-	float haze=smoothstep(4.,66.,length(eye));
+	float haze=smoothstep(7.,76.,length(eye));
 	float mist=smoothstep(4.,31.,length(eye))*(1.-smoothstep(.31,4.27,world.y-184.));
 	vec3 air=mix(vec3(.619,.767,.781),vec3(.304,.306,.461),evening);
 	vec3 horizon=mix(vec3(.694,.799,.786),vec3(.362,.259,.402),evening);
-	vec3 near=mix(lit,air,min(.91,.789*haze+.181*mist));
-	ALBEDO=mix(near,horizon,smoothstep(40.,66.,length(eye)));
+	// At flight height we look down onto the outer reefs. Carry the
+	// contrast of the palms and rocks all the way through the far strip.
+	float density=overflight?.401:.607;
+	vec3 near=mix(lit,air,min(.74,density*haze+.12*mist));
+	float veil=overflight?.227*smoothstep(61.,114.,length(eye)):smoothstep(67.,95.,length(eye));
+	ALBEDO=mix(near,horizon,veil);
 }

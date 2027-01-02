@@ -73,8 +73,33 @@ async function test(parallel){
   assert(later.take(gl,1,'V\nother\n'));
   later.release();
 }
+// The engine keeps reporting graphics progress after the web menu fades.
+// Simulate a late progress callback with a fully detached loading panel.
+function detachedProgress() {
+  const page=fs.readFileSync(path.join(__dirname,'pages.html'),'utf8');
+  const start=page.indexOf('function report(');
+  const end=page.indexOf('const stream=',start);
+  assert(start>0&&end>start);
+  const cached={},line={},panel={isConnected:true},retry={hidden:true};
+  const report=vm.runInNewContext(page.slice(start,end)+';report',{
+    downloads:null,graphicsProgress:{count:4,limit:5},value:{},fill:{style:{}},
+    bar:{setAttribute(){}},line,panel,retry,
+    element:id=>id==='cached'&&panel.isConnected?cached:null
+  });
+  report({done:4,total:4,cached:0});
+  assert.equal(cached.textContent,'4 of 5 programs ready');
+  panel.isConnected=false;
+  report({done:4,total:4,cached:0});
+  report({done:3,total:4,cached:0});
+  panel.isConnected=true;
+  retry.hidden=false;
+  line.textContent='Connection lost';
+  report({done:4,total:4,cached:0});
+  assert.equal(line.textContent,'Connection lost');
+}
 (async()=>{
+  detachedProgress();
   await test(false);
   await test(true);
-  console.log('PASS exact pairs, context, fallback, transform feedback, release and later scenes');
+  console.log('PASS exact pairs, context, fallback, transform feedback, release, detached loading screen and later scenes');
 })().catch(e=>{console.error(e);process.exitCode=1});

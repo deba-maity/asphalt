@@ -42,18 +42,20 @@ static func crest(parent:Node3D) -> Node3D:
 	var g:=G.new()
 	var gold:=Color("edb153")
 	var pearl:=Color("ffebcf")
-	g.oval(Vector3.ZERO,Vector3(.052,.067,.024),gold,12)
-	g.oval(Vector3(.0,.003,.017),Vector3(.028,.039,.017),Color("8d1838"),10)
+	g.oval(Vector3.ZERO,Vector3(.052,.067,.021),gold,22)
+	g.oval(Vector3(.0,.003,.017),Vector3(.028,.039,.023),Color("a3193c"),24)
 	for i in 14:
 		var a:=TAU*i/14.
 		var p:=Vector3(.043*sin(a),.057*cos(a),.019)
-		g.oval(p,Vector3.ONE*.008,pearl,5)
+		g.oval(p,Vector3.ONE*.008,pearl,11)
 	for i in 3:
 		var x:=.027*(i-1)
 		var p:=Vector3(x,-.089+.019*absf(i-1),.0)
 		g.rod(Vector3(x,-.043,.0),p,.003,.002,gold,6)
-		g.oval(p,Vector3(.008,.014,.008),pearl,7)
+		g.oval(p,Vector3(.008,.014,.008),pearl,12)
 	var item=g.finish(parent)
+	item.material_override.roughness=.247
+	item.material_override.metallic=.411
 	var setting=preload("res://mithila/space/company/crest_mount.gd")
 	setting.mount(item,setting)
 	return item
@@ -163,7 +165,7 @@ func listen_from_tree(dt:float) -> void:
 	var eye:Vector3=messenger.eye_position()
 	if mode=="braid" and index<2:
 		var target:=look if index==0 else ornaments.position
-		frame(target+Vector3(.721,.217,1.431 if index==0 else .61),target,43.,dt)
+		frame(target+Vector3(1.247 if index==0 else .721,.217,1.033 if index==0 else .61),target,43.,dt)
 	else:frame(eye+Vector3(1.311,.311,-.669),eye-Vector3.UP*.061,32.,dt)
 
 func guests(dt:float) -> void:
@@ -184,7 +186,9 @@ func guests(dt:float) -> void:
 			return
 	if index==0:frame(person+Vector3(3.41,1.07,-1.719),person.lerp(other,.47),47.,dt)
 	elif actor=="Sita":frame(person+Vector3(1.443,.353,.66),person,34.,dt)
-	else:frame(other+Vector3(.389,-.093,-1.532),other-Vector3.UP*.081,36.,dt)
+	else:
+		var facing:Vector3=(person-other).slide(Vector3.UP).normalized()
+		frame(other+facing*1.652+facing.cross(Vector3.UP)*.375+Vector3.UP*.074,other-Vector3.UP*.081,36.,dt)
 
 func branches(dt:float) -> void:
 	alarm=maxf(.0,alarm-dt)
@@ -245,7 +249,9 @@ func exchange(dt:float) -> void:
 	garden.performance(dt,elapsed,actor,.611,"bow" if mode=="second" else "idle")
 	var p:=SPOT+Vector3(.247,.851,.283)
 	if ring:
-		fit.touch(sita,true,p-Vector3.UP*.056,Vector3.UP,Vector3.BACK,.889,.187)
+		var along:Vector3=sita.global_basis.z.normalized()
+		var palm:Vector3=p.lerp(sita.to_global(Vector3(.228,.798,.395)),.44)
+		fit.touch(sita,true,palm-Vector3.UP*.018,Vector3.UP,along,.892,.344)
 		ring.rest_on(sita)
 	if mode=="jewel":
 		var give:=smoothstep(.0,2.37,line_age) if index==1 else 1. if index>1 else .0
@@ -255,16 +261,16 @@ func exchange(dt:float) -> void:
 		var token:=SPOT+Vector3(.145,.875,.368)
 		var from:=token-reach*(.036+.046*(1.-give)+.131*smoothstep(.625,.93,give))
 		var to:=token+reach*(.048+.116*(1.-smoothstep(.1,.362,give))+.104*smoothstep(.647,.911,give))-Vector3.UP*.057
-		fit.touch(sita,false,from,Vector3.UP,reach,1.-smoothstep(.656,.94,give),.117)
+		fit.touch(sita,false,from,Vector3.UP,reach,1.-smoothstep(.656,.94,give),.376)
 		fit.touch(messenger,false,to,Vector3.UP,-reach,smoothstep(.046,.413,give),.175)
 		jewel.offer(sita,false,messenger,false,pass_on,1.261+.117*sin(elapsed))
 		if index==0:
 			var jewel_at:Vector3=fit.slot(sita,false).position+Vector3(.023,.061,.012)
-			frame(jewel_at+Vector3(.342,.267,.089),jewel_at,37.,dt)
+			frame(jewel_at+Vector3(.314,.308,.113),jewel_at,37.,dt)
 			return
 	if mode=="read" and index==0:
 		var centre:Vector3=fit.slot(sita,true).position+Vector3(-.021,.028,-.009)
-		frame(centre+Vector3(.106,.247,.183),centre+Vector3(.0,-.008,.0),37.,dt)
+		frame(centre+Vector3(.142,.278,.136),centre+Vector3(.0,-.008,.0),37.,dt)
 		return
 	var focus:=SPOT+Vector3(.0,1.147,.0)
 	if mode=="second" or mode=="meet" and index==0:

@@ -99,6 +99,7 @@ static func outfit(id:String,world,props) -> void:
 	who.name=id.capitalize()
 	# The archers set their arms down before greeting their brothers.
 	if id=="ascetic" or id in ["rama","lakshmana","shatrughna"] and props.w.area in ["brothers","paduka","nandigrama","monsoon"]:
+		who.set_meta("laid_down_arms",true)
 		var gear:Node3D=who.find_child("RiverKit",true,false)
 		if gear:gear.hide()
 	if id in ["rama","lakshmana"]:

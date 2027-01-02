@@ -46,7 +46,7 @@ func costume(person,location:String)->void:
   assign(person,"sitacourtyard")
   return
  if location=="homeward":return
- if location not in ["road","ford","city","court","janaka","thunder","vigil","lift","wedding","ayodhya","farewell","sarayu","departure","tamasa","ganga","bereft","nandigrama","homestreet","mothers","abhisheka"]:
+ if location not in ["road","ford","city","court","janaka","thunder","vigil","lift","wedding","ayodhya","farewell","sarayu","departure","bereft","nandigrama","homestreet","mothers","abhisheka"]:
   assign(person,person.actor+"forest")
 func assign(person,key:String)->void:
  borrowed=key

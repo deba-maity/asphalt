@@ -4,7 +4,7 @@ from hashlib import sha256
 import json,gzip,re,sys,zipfile
 ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT/'tools/mithila/promise'))
-from delivery import parse, where, TAG
+from delivery import parse, assignments
 from check_routes import check_routes
 from saver import alternatives, partition_craft, partition_styles
 
@@ -56,7 +56,8 @@ def check(target, released=None, manifest_path=None, prepared=None):
     from speech import separate, unpack as clips
     retained = original.copy()
     voices = separate(retained) if actors else {}
-    assert set(manifest)=={'engine',*actors,*graphics,*voices,*(TAG[where(path)] for path in retained)}
+    groups=assignments(retained)
+    assert set(manifest)=={'engine',*actors,*graphics,*voices,*groups.values()}
     timings = {}
     for name in original.keys()-retained.keys():
         assert name.endswith('.voice')
@@ -125,7 +126,7 @@ def check(target, released=None, manifest_path=None, prepared=None):
             assert not paths, group
         assert not set(unpacked).intersection(records)
         for path,(data,digest) in records.items():
-            assert where(path)==TAG.index(group),path
+            assert groups[path]==group,path
             unpacked[path]=digest
         changed=set(records).intersection(compact)
         if changed:
@@ -142,11 +143,11 @@ def check(target, released=None, manifest_path=None, prepared=None):
     routes=json.loads(re.search(r'const routes = (.+);',html)[1])
     common=set(routes['scenes']['atri']).intersection(routes['scenes']['tataka'],routes['opening'])
     thunder=[p for p in unpacked if p.startswith('.godot/imported/bow-thunder.ogg-')]
-    assert len(thunder)==1 and TAG[where(thunder[0])]=='festival',thunder
+    assert len(thunder)==1 and groups[thunder[0]]=='festival',thunder
     for effect in ('flight','straw','peg','timbers','outflow'):
         prefix='.godot/imported/promise-'+effect+'.ogg-'
         hits=[p for p in unpacked if p.startswith(prefix)]
-        assert len(hits)==1 and TAG[where(hits[0])] in common,(effect,hits)
+        assert len(hits)==1 and groups[hits[0]] in common,(effect,hits)
     assert set(names)==other
     assert not timings and not voices
     assert {key:item[1] for key,item in retained.items()}==unpacked

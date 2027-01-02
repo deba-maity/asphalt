@@ -536,6 +536,7 @@ func frame(dt:float) -> void:
 		"ocean_summit":
 			sight=TOUCH
 			sea.water.set_shader_parameter("island",Vector2(.0,sea.peak.position.z))
+			sea.water.set_shader_parameter("shelf_rise",clampf((sea.peak.position.y+7.)/7.,.0,1.))
 			var drive:=smoothstep(.0,.51,t) if state=="touch" else .0
 			eye=Vector3(p.x*.67,11.76,-10.46).lerp(TOUCH+Vector3(3.13,1.394,-3.44),drive)
 			look=Vector3(.0,6.81,1.214).lerp(TOUCH+Vector3.UP*.47,drive)

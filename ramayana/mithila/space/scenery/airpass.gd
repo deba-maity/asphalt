@@ -14,6 +14,7 @@ func build(scenery,stage,groups:Array,route:String,sea:bool,below:bool) -> void:
 	var evening:float=stage.sky.water.get_shader_parameter("evening")
 	if ocean:
 		ground=preload("res://mithila/space/scenery/malaya.gd").marine(evening)
+		ground.set_shader_parameter("overflight",true)
 		stream.shader=preload("res://mithila/space/scenery/wakes.gdshader")
 		stream.set_shader_parameter("foam_map",stage.sky.water.get_shader_parameter("foam_map"))
 		stream.set_shader_parameter("evening",evening)

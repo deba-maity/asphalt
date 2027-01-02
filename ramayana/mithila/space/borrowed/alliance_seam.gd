@@ -14,8 +14,10 @@ var seek:=INF
 var aligned:=false
 var trouble:=0
 var ready:=false
+var confirmed:=false
 
 func begin(p) -> void:
+	confirmed=false
 	jewel=p.w.chosen.v_jewel=="anklet"
 	left=p.w.chosen.get("iv_ribbon","left")=="left"
 	origin=p.anklet.global_position if jewel else p.cloth.position+Vector3(.272,.0,.294)
@@ -47,6 +49,9 @@ func trace(t:float) -> Vector3:
 	return origin+Vector3((t-.5)*1.077,.031,.0)
 
 func update(p,dt:float,axis:Vector2) -> void:
+	if confirmed:
+		if p.caption_time<=.0:reveal(p)
+		return
 	if absf(axis.x)>.136:
 		index=clampf(index+axis.x*.513*dt,.0,1.)
 		seek=INF
@@ -62,14 +67,19 @@ func update(p,dt:float,axis:Vector2) -> void:
 	ready=true
 
 func act(p) -> void:
-	if not ready:return
+	if not ready or confirmed:return
 	if not aligned:
 		trouble+=1
 		if is_finite(seek):return
 		if trouble>1:seek=span
 		else:seek=clampf(index+(.38 if index<span else -.38),.0,1.)
-		p.say("Rama","A little farther to the left." if span<index else "Just there, to the right.",2.219)
+		if p.caption_time<=.0:p.say("Rama","A little farther to the left." if span<index else "Just there, to the right.",2.219)
 		return
+	confirmed=true
+	p.playing=false
+	if p.caption_time<=.0:reveal(p)
+
+func reveal(p) -> void:
 	p.w.chosen.v_recognized="bells" if jewel else "stitches"
 	p.tell(("anklet" if jewel else "shawl")+"+flight","finish")
 
@@ -94,5 +104,6 @@ func draw(g) -> void:
 	if trouble>0:g.diamond(g.projected(target)+Vector2.UP*39.,9.,g.CREAM,true)
 
 func advice() -> String:
+	if confirmed:return ""
 	if aligned:return "Show Lakshmana the doubled bells." if jewel else "Ask Rama about the doubled stitch."
 	return "Follow the anklet to the pair of bells." if jewel else "Trace the red hem to the double stitch."

@@ -21,6 +21,12 @@ var field_lines:={}
 var event_lines:={}
 var english:={}
 var active_take:={}
+# A polled caption can outlive its clip. Remember its own language and
+# length until the next cue, skip, retry or explicit scene teardown.
+var event_id:=""
+var event_seconds:=.0
+var staging_voice:=false
+var pending_voice:=false
 var web_clips:={}
 var web_banks:={}
 var web_prefix:="/tmp/mithila-"
@@ -30,7 +36,7 @@ func _ready() -> void:
 	add_to_group("campaign_audio")
 	add_child(speech)
 	dialogue_mode=speech.playback_type
-	speech.finished.connect(finish_line)
+	speech.finished.connect(release_voice)
 	set_process(false)
 
 func prepare_audio() -> void:
@@ -112,8 +118,11 @@ func event_line(who:String,words:String,seconds:float) -> float:
 func event_span(row:Array,minimum:float) -> float:
 	var id:String=event_lines.get(str(row[0])+"\n"+str(row[1]),"")
 	if id.is_empty():return minimum
-	if current_line!=id:speak(id)
-	return maxf(minimum,float(take(id).get("seconds",.0))+.38)
+	if event_id!=id:
+		speak(id)
+		event_id=id
+		event_seconds=float(take(id).get("seconds",.0))+.38
+	return maxf(minimum,event_seconds)
 
 func receive_voices(part:String) -> bool:
 	if not part.begins_with("speech-") or not part.is_valid_filename():return false
@@ -237,12 +246,26 @@ func speak(id: String) -> void:
 		if OS.has_feature("web") and str(performances[id].get("speaker","")).to_lower() in ["rama","sita"]:
 			speech.playback_type=AudioServer.PLAYBACK_TYPE_SAMPLE
 		speech.volume_db=-1.0
-		speech.play()
-		if OS.has_feature("web") and speech.playback_type==AudioServer.PLAYBACK_TYPE_SAMPLE:
-			sample_start_usec=Time.get_ticks_usec()
-		set_process(true)
+		pending_voice=true
+		if not staging_voice:play_staged_voice()
+
+# An opening may create its first cue while the GPU is uploading the
+# scene. Decode it then, but start playback with the subtitle clock.
+func play_staged_voice() -> void:
+	if not pending_voice:return
+	pending_voice=false
+	speech.play()
+	if OS.has_feature("web") and speech.playback_type==AudioServer.PLAYBACK_TYPE_SAMPLE:
+		sample_start_usec=Time.get_ticks_usec()
+	set_process(true)
 
 func finish_line() -> void:
+	event_id=""
+	event_seconds=.0
+	release_voice()
+
+func release_voice() -> void:
+	pending_voice=false
 	sample_start_usec=-1
 	sample_pause_usec=-1
 	speech.stop()

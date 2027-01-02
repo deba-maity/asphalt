@@ -215,9 +215,21 @@ func alternate() -> void:
 	if phase=="choose" and mode!="bind":complete()
 	elif phase=="speak":advance()
 
+func card(size:Vector2,i:int) -> Rect2:
+	var span:=minf(688.,size.x*.611)
+	var width:=span/choices.size()
+	var height:=minf(62.,size.y*.094)
+	var center:=Vector2(size.x*.5+(i-(choices.size()-1)*.5)*width,size.y*.827)
+	return Rect2(center-Vector2(width*.479,height*.5),Vector2(width*.958,height))
+
 func point(p:Vector2) -> void:
 	if phase=="choose":
-		select(clampi(int(p.x/w.size.x*choices.size()),0,choices.size()-1))
+		for i in choices.size():
+			if card(w.size,i).has_point(p):
+				select(i)
+				act()
+				return
+		return
 	act()
 
 func remember(dt:float) -> void:
@@ -301,10 +313,10 @@ func draw(g) -> void:
 		g.speech(words[reading][0],words[reading][1])
 		return
 	if phase!="choose":return
-	var width:float=minf(861.,g.size.x-277.)/choices.size()
 	for i in choices.size():
-		var p:=Vector2(g.size.x*.5+(i-(choices.size()-1)*.5)*width,g.size.y*.716)
-		var r:=Rect2(p-Vector2(width*.47,39.),Vector2(width*.94,78.))
+		var r:=card(g.size,i)
+		var p:=r.get_center()
+		var width:=r.size.x
 		g.strip(r)
 		if choice==i:g.draw_rect(r,g.GOLD,false,2.8,true)
 		g.text_ink(choices[i],p+Vector2.DOWN*5.,19,g.MINT if i in heard else g.CREAM,width*.91,true,true)

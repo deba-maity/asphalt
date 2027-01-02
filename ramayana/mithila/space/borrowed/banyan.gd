@@ -392,7 +392,7 @@ func wheel(dt:float,axis:Vector2) -> void:
 				w.chosen.ix_axle=order.duplicate()
 				finish()
 				return
-	frame(base+Vector3(.463,7.932,11.472),base+Vector3(.0,.57,1.19),54.,dt)
+	frame(base+Vector3(6.821,6.864,9.761),base+Vector3(.0,.281,1.715),56.,dt)
 
 func support(dt:float) -> void:
 	# Keep the wounded man's right arm on Hanuman's left shoulder,
@@ -547,7 +547,7 @@ func decide() -> void:
 func command_rect(i:int) -> Rect2:
 	if mode!="wheels":return super.command_rect(i)
 	var span:=Vector2(232.,88. if w.touch else 49.)
-	return Rect2(w.size*Vector2((i+.5)/4.,.672)-span*.5,span)
+	return Rect2(w.size*Vector2((i+.5)/4.,.761)-span*.5,span)
 
 func point(p:Vector2) -> void:
 	if mode=="wheels":
@@ -587,7 +587,7 @@ func prompt() -> String:
 
 func draw(g) -> void:
 	super.draw(g)
-	var p:=Vector2(g.size.x*.5,g.size.y*(.768 if mode=="wheels" else .718))
+	var p:=Vector2(g.size.x*.5,g.size.y*(.844 if mode=="wheels" else .718))
 	if mode=="wheels":
 		for i in 4:
 			var area:=command_rect(i)

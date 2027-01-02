@@ -37,8 +37,16 @@ func setup() -> void:
 			var root:=Vector3(j*.151*direction,.0,.104*cos(j*3.46))
 			var leaf:=root+Vector3(.174*direction,1.792+.217*sin(4.183*j),.027)
 			flap.rod(root,leaf,.017,.011,Color("7d8a42"),5)
-			for k in 5:
-				flap.oval(root.lerp(leaf,.19+.191*k),Vector3(.182,.25,.109),Color("4f6732") if j%2 else Color("618346"),4)
+			for k in 9:
+				var mid:=root.lerp(leaf,.172+.098*k)
+				var side:=1. if (k+j)%2 else -1.
+				var tip:=mid+Vector3(side*(.154+.081*cos(4.*k)),.108*sin(j+k*2.91)-.102,.124*sin(2.71*j+k))
+				var ridge:=mid.lerp(tip,.48)+Vector3.FORWARD*.038
+				var edge:=Vector3(.019*side,.064+.016*sin(j*6.+k),.0)
+				var tint:=Color("526537").lerp(Color("8b9e49"),.45+.39*sin(j*1.62+k))
+				flap.section(mid,ridge+edge,tip,ridge,tint,tint.lightened(.13))
+				flap.section(mid,ridge,tip,ridge-edge,tint,tint.darkened(.23))
+				flap.rod(mid,ridge,.004,.002,Color("a1a451"),4)
 		pages.append(flap.finish(stage,SCREEN+Vector3.LEFT*1.17*direction))
 	tray=w.props.part("small_tray",stage,TRAY+Vector3.UP*.03,.417,false)
 	var fruit:=FORM.new()
@@ -149,7 +157,7 @@ func open(dt:float,axis:Vector2) -> void:
 			pages[j].rotation.y=-bank*opening*1.41
 			var hand:=pages[j].to_global(Vector3(.891*bank,1.166,.0))
 			hands.touch(w.hero,j==1,hand,Vector3.UP,Vector3.RIGHT,opening,.69)
-		lens(SCREEN+Vector3(.783,1.431,-2.246),SCREEN+Vector3(.0,1.106,.439),43.7,dt)
+		lens(SCREEN+Vector3(1.772,1.788,-1.067),SCREEN+Vector3(.0,1.097,-.128),42.7,dt)
 	else:
 		stem.rotation.z=opening*PI
 		stem.position.y=TRAY.y+.166+opening*.083

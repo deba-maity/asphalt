@@ -20,9 +20,9 @@ const UPRIVER=[
 	[-2.42,22.21,1.08,5],[1.83,24.1,.752,0],[8.95,19.3,1.33,7],
 	[-21.8,20.62,1.53,0],[-25.16,15.91,1.22,6],[-26.68,22.03,1.69,0]]
 const GARDEN=[
-	[-10.81,9.37,1.23,5],[7.36,11.23,1.46,4],[-4.31,12.23,1.12,4],
-	[-10.32,-8.87,1.243,6],[9.54,-9.25,1.25,5],[3.62,-10.34,1.071,4],
-	[-3.74,-10.14,1.15,5],[-10.45,.76,1.215,4],[10.89,3.07,1.19,6]]
+	[-12.11,10.93,1.34,5],[8.86,13.63,1.29,0],[-4.91,14.23,1.03,6],
+	[-12.22,-9.97,1.312,6],[10.94,-10.25,1.15,0],[4.16,-12.64,1.288,4],
+	[-3.74,-11.64,1.05,0],[-12.45,.76,.991,4],[12.29,3.07,1.19,6]]
 var grove:=GROVE.new()
 var season:=SEASON.new()
 var flowering:=preload("res://mithila/space/promise/bank_flowers.gd").new()
@@ -162,6 +162,8 @@ func build(root:Node3D,cache:Dictionary,river:bool,dusk:float)->void:
 	var alley:Array=[]
 	for row:Array in (UPRIVER if river else GARDEN):
 		var t:=register_site(row,all_trees.size())
+		if not river:
+			t.basis=t.basis.rotated(Vector3.UP,1.093*all_trees.size()).scaled(Vector3(.879,1.128+.103*sin(all_trees.size()*1.81),.94))
 		alley.append(t)
 		all_trees.append(t)
 		for sign_x:float in [-1.,1.]:

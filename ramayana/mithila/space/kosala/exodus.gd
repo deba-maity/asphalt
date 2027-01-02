@@ -338,7 +338,7 @@ func lens(scene:String,n:int,f:float) -> Array:
 		if n==0:
 			if f<.548:
 				var entry:=smoothstep(.0,.548,f)
-				return [at+Vector3(-2.63+1.204*entry,3.245-1.791*entry,9.148-1.548*entry),at+Vector3(.0,1.58,1.937),41.,0]
+				return [at+Vector3(-.829+.382*entry,2.462-.526*entry,8.614-1.164*entry),at+Vector3(.0,1.884,2.361),43.,0]
 			return [at+Vector3(-1.17,2.623,3.163),at+Vector3(-.181,2.589,1.078),32.,1]
 		return [at+Vector3(-2.162,2.736,1.046+.23*s),at+Vector3(-.491,2.635,-.139),34.1,0]
 	if scene=="pursuit":

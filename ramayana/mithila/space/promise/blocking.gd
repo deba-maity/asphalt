@@ -384,8 +384,8 @@ func frame_scene(dt: float) -> void:
 			eye=h+across*(.926-.17*advance)+gaze*(2.17-.737*advance)+Vector3.UP*(height+.043-.021*advance)
 			fov=34.2-7.38*advance
 		elif walk.target.scene in ["palace","weaver","shade","lamps","flowers"] and walk.line==0:
-			focus=h+Vector3.UP*(height-.213+.067*t)+.116*gaze
-			eye=h+across*(.871+.139*t)+gaze*(1.89-.187*t)+Vector3.UP*(height+.044)
+			focus=h+Vector3.UP*(height-.177+.104*t)+.079*gaze
+			eye=h+across*(.704+.114*t)+gaze*(1.88-.293*t)+Vector3.UP*(height+.012)
 			fov=32.74-.7*t
 		else:
 			focus=h+Vector3.UP*(height-.116)+.086*gaze
@@ -471,6 +471,7 @@ func frame_scene(dt: float) -> void:
 	if view.quality>=1 and not group and not paired:
 		var rack:=smoothstep(.0,.38,walk.line_clock) if walk.line==0 else 1.
 		frame_width=rack*(.919 if fov>30. else 1.126)
+	portrait.glass.set_shader_parameter("street_portrait",speech=="malini")
 	portrait.rack(view,subject.eye_position(),frame_width)
 	if view.picture.material is ShaderMaterial:
 		(view.picture.material as ShaderMaterial).set_shader_parameter("sita_portrait",3 if sita_memory and speech=="sita" else 0)

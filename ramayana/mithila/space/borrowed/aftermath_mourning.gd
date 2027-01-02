@@ -32,7 +32,7 @@ func witnesses() -> void:
 	if priest:priest.stand(on_sand(SEA.HIGH+Vector3(-3.245,.776,5.726)), SEA.HIGH+Vector3(-.811,.0,2.92),age+.87,.76)
 	if not mourner:return
 	var bank:=mode=="aftermath_water"
-	var at:=SEA.HIGH+Vector3(3.011,.978,6.044) if bank else FALLEN+Vector3(2.966,.0,-1.304)
+	var at:=SEA.HIGH+Vector3(4.281,.978,4.221) if bank else FALLEN+Vector3(3.718,.0,1.076)
 	mourner.stand(on_sand(at) if bank else at,SEA.HIGH if bank else FALLEN,age+.38,1.)
 
 func tick(dt:float,axis:Vector2) -> void:
@@ -151,13 +151,20 @@ func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="loo
 		repose(dt)
 		return
 	super.face(id,focus,dt,gesture,weight,mood)
-	if id=="mandodari" and joined:w.props.family.body(queen).lower(.616,.281,true,true)
+	if id=="mandodari":
+		if joined:w.props.family.body(queen).lower(.616,.281,true,true)
+		if state=="dialogue":
+			var hold:=.713+.187*sin(age*1.024)
+			var chest:Vector3=w.props.family.bind_point(queen,"spine_03",Vector3.ZERO)
+			var hand:Vector3=chest+queen.global_basis.z.normalized()*.202+Vector3.UP*(.042+.071*hold)
+			hands.touch(queen,false,hand, -queen.global_basis.z,Vector3.UP+queen.global_basis.x,.91,.293)
+			w.props.family.body(queen).bend("Head",-.146*hold)
 
 func shot(id:String,other:String,dt:float) -> bool:
 	if id=="mandodari":
 		var focus:=eye(id)-Vector3.UP*.136
-		var at:=focus+Vector3(-2.423,.338,1.762)
-		if mode=="aftermath_water":at=focus+Vector3(-2.143,.31,-1.657)
+		var at:=focus+Vector3(-1.973,.261,1.264)
+		if mode=="aftermath_water":at=focus+Vector3(-2.311,.19,.932)
 		lens(at,focus,37.,dt)
 		return true
 	return false
@@ -170,7 +177,7 @@ func arrive(phase:String) -> void:
 		"linen":go("vibhishana",flowers.position,"Gather flowers")
 		"carry":go("vibhishana",FALLEN+Vector3(-1.61,.0,.681),"Bring flowers")
 		"south":
-			go("vibhishana",PYRE+Vector3(.0,.0,2.327),"Lead")
+			go("vibhishana",PYRE+Vector3(2.328,.0,2.327),"Lead")
 			carried=.871
 		"fire":FIRE.campfire(w,stage,PYRE+Vector3.UP*.971)
 		"shore":go("vibhishana",SEA.HIGH+Vector3(-.811,.916,1.753),"Approach")
@@ -221,17 +228,21 @@ func procession(dt:float,axis:Vector2) -> void:
 		return
 	if state=="south":
 		var done:=walk_to(dt,axis,.513,1.947,Rect2(-4.66,-20.037,9.32,18.61))
-		bier.position=brother.position+Vector3(.0,.861,-2.318)
+		# Peel off beside the logs while the bearers continue straight.
+		var turn:=smoothstep(PYRE.z-5.627,PYRE.z+1.93,brother.position.z)
+		brother.position.x=maxf(brother.position.x,2.218*turn)
+		bier.position=Vector3(lerpf(brother.position.x,.0,turn),.953,minf(PYRE.z-1.91,brother.position.z-2.318))
 		flowers.position=bier.position+Vector3.UP*.457
 		for i in mourners.size():
-			var at:Vector3=bier.position+ARM[i]-Vector3.UP*.861
+			var at:Vector3=bier.position+ARM[i]-Vector3.UP*.953
 			var person=mourners[i]
 			var wish:=Vector3.BACK*pace
 			person.walk(wish,dt,FIELD,w.clock)
 			person.position=at
-			var p:Vector3=bier.position+Vector3(.519*signf(ARM[i].x),.0,ARM[i].z)
-			hands.touch(person,i%2==0,p,Vector3.UP,Vector3.BACK,.946,.889)
-		travel("mandodari",bier.position+Vector3(1.673,-.861,.423),2.361,dt,.56)
+			person.rotation.y=0.
+			var grip:Vector3=bier.position+Vector3(.511*signf(ARM[i].x),.0,ARM[i].z+.164)
+			hands.touch(person,i%2==0,grip,Vector3.UP,Vector3.RIGHT*-signf(ARM[i].x),1.,.935)
+		travel("mandodari",bier.position+Vector3(-1.833,-.953,.423),2.361,dt,.56)
 		var p:Vector3=bier.position
 		lens(p+Vector3(5.217,2.779,4.741),p+Vector3.UP*.36,47.,dt)
 		if done:

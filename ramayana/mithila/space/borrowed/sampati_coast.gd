@@ -6,6 +6,7 @@ extends "res://mithila/space/borrowed/sampati.gd"
 const CUP:=Vector3(-28.31,.0,43.372)
 var state:=""
 var hero
+var kneeling:=preload("res://mithila/space/kosala/family.gd").new()
 var phase_age:=.0
 var go:=Vector3.ZERO
 var active:=false
@@ -34,10 +35,25 @@ func setup() -> void:
 		# The root is on the seaward side. The fork swings away from
 		# the walker, leaving the next stone on the west side clear.
 		var bark:=Color("83522f")
-		wood.rod(Vector3.ZERO,Vector3.LEFT*2.857,.169,.117,bark,9)
-		wood.rod(Vector3.LEFT*1.474,FORK,.098,.061,bark,8)
-		wood.rod(FORK+Vector3.LEFT*.384,FORK+Vector3.RIGHT*.418,.051,.041,bark,8)
-		wood.rod(Vector3.LEFT*.873,Vector3(-.785,.221,.729),.064,.034,bark,7)
+		var elbow:=Vector3(-.934,.095,.136)
+		var fork_base:=Vector3(-1.464,.098,.0)
+		var limb:=[Vector3.ZERO,elbow,fork_base,Vector3(-2.276,.031,-.231),Vector3(-2.869,.064,-.069)]
+		for j in 4:
+			var a:Vector3=limb[j]
+			var z:Vector3=limb[j+1]
+			var r:=.185-.022*j
+			wood.rod(a,z,r,r-.016,bark,13)
+			wood.oval(a,Vector3.ONE*r,bark,9)
+			for i in 8:
+				var ray:=Vector3(.0,cos(i*.785),sin(i*.785))
+				wood.rod(a+ray*r,z+ray*(r-.024),.019,.009,Color("54311d"),5)
+		wood.rod(fork_base,FORK,.121,.062,bark,10)
+		wood.rod(FORK,FORK+Vector3(-.317,.093,.144),.062,.028,bark,8)
+		wood.rod(FORK-Vector3.UP*.169,FORK+Vector3(.336,.178,-.128),.059,.021,bark,8)
+		wood.rod(elbow,Vector3(-.785,.221,.729),.071,.031,bark,8)
+		for i in 6:
+			var tip:=Vector3(.143+.174*cos(i*1.132),.193*sin(i*2.641),.463*cos(i*1.19))
+			wood.rod(Vector3.ZERO,tip,.076,.021,bark,7)
 		log_tip=wood.finish(stage,CROSS[2]+Vector3(1.667,.148,-.214))
 		for i in range(1,BEACH.size()-1):
 			var bundle:=G.new()
@@ -56,6 +72,11 @@ func setup() -> void:
 		explorers.angada.position=END+Vector3(.681,.0,-1.664)
 		hero.position=END+Vector3(1.463,.0,.453)
 		bowl=signwork.bowl(stage,CUP,false)
+		const MOUNT=preload("res://mithila/space/company/bowl_mount.gd")
+		MOUNT.mount(bowl,MOUNT)
+		# The bowl is level and supported by both hands until Sampati
+		# receives it. Keep the pour at the bird's resting place.
+		bowl.prepare(null,null,signwork)
 		liquid=signwork.bead(bowl,Vector3.UP*.132,Vector3(.384,.014,.384),"9acac3")
 		for i in 11:
 			var drop=signwork.bead(stage,CUP,Vector3(.014,.046,.014),"b3d3cf")
@@ -74,12 +95,16 @@ func begin_phase(next:String) -> void:
 		"walk":go=footing[foot]
 		"roll":approach=hero.position
 		"bring":go=CUP+Vector3(.0,.0,-.53)
+		"fill":bowl.bearer=hero
 		"return":go=END+Vector3(.862,.0,.942)
 		"stand":
-			go=END+Vector3(1.751,.0,.137)
+			bowl.bearer=null
+			bowl.rotation=Vector3.ZERO
+			go=END+Vector3(2.01,.0,-.312)
 			bowl.position=END+Vector3(.477,.074,.718)
 
 func pose(dt:float,axis:Vector2) -> void:
+	kneeling.restore()
 	phase_age+=dt
 	wave=.5+.5*sin(elapsed*1.433)
 	high=wave>.752
@@ -176,13 +201,17 @@ func water(dt:float,axis:Vector2) -> void:
 		var p:Vector3=hero.position
 		frame(p+Vector3(-1.51,3.439,-3.454),p+Vector3.UP*.689,48.,dt)
 	elif state=="fill":
-		hero.play(elapsed,dt,"crouch",bowl.position,.92)
-		hero.face_direction(CUP-hero.position,dt,4.41)
+		var low:=smoothstep(.0,.358,phase_age)
+		hero.position=hero.position.lerp(CUP+Vector3.FORWARD*.433,low)
+		hero.face_direction(CUP-hero.position,dt,8.41)
+		hero.play(elapsed,dt,"kneel",bowl.position)
+		kneeling.body(hero).lower(low,.876,true,false,.085)
 		if active and wave>.196:fill=minf(1.,fill+dt*.847)
-		bowl.position=CUP+Vector3.UP*(.328+.091*wave-.32*float(active))
-		hero.hands.carry(hero,bowl.position+Vector3.UP*.083,.187,.911,dt)
+		var contact:=CUP+Vector3.UP*(.391+.063*wave-.249*float(active))
+		var reach:Vector3=hero.hands.balance(hero,contact,.188)
+		hero.hands.carry(hero,reach,.188,1.,.371)
 		if fill>=1.:begin_phase("return")
-		frame(CUP+Vector3(1.871,1.961,-1.841),CUP+Vector3.UP*.392,42.,dt)
+		frame(CUP+Vector3(-1.574,1.087,.783),CUP+Vector3(.0,.461,-.193),42.,dt)
 	elif state=="stand":
 		stride(axis,dt,1.57)
 		if reachable:begin_phase("pour")
@@ -197,7 +226,7 @@ func water(dt:float,axis:Vector2) -> void:
 			var v:=fposmod(phase_age*2.431+j*.103,1.)
 			drops[j].visible=t>.51 and fill>.016
 			drops[j].position=bowl.position+Vector3(.036*sin(j*1.571),.18-.233*v*v,.149+.272*v)
-		frame(END+Vector3(-1.574,1.292,2.526),END+Vector3(.262,.524,.318),37.,dt)
+		frame(END+Vector3(-1.286,1.173,2.721),END+Vector3(.279,.458,.414),36.,dt)
 		var callout:=["Sampati","Rama offered you water. Now your brother can do the same."] if w.chosen.get("vi_jatayu","flight")=="water" else ["Sampati","For Jatayu, my brother, who rose alone against Ravana."]
 		if phase_age>=w.director.audio.event_span(callout,4.218):finish()
 	liquid.visible=fill>.03
@@ -272,6 +301,7 @@ func draw(g) -> void:
 func in_play() -> bool:return active or state=="fill"
 
 func end() -> void:
+	kneeling.restore()
 	w.district.water.set_shader_parameter("beach_wave",-1.)
 	super.end()
 

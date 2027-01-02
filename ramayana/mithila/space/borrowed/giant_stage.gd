@@ -257,9 +257,6 @@ func draw_bow(id:String) -> void:
 		w.archery.hero=person
 		w.archery.bow.reparent(person.rig,false)
 	quiver.mount(w,person,w.archery)
-	if id=="lakshmana" and w.props.armoury.carried.size()>=2:
-		w.props.armoury.carried[0].show()
-		w.props.armoury.carried[1].hide()
 	quiver.focus()
 	shooting=true
 
@@ -269,7 +266,6 @@ func stop_bow() -> void:
 	if archer=="lakshmana":
 		w.archery.hero=previous_archer
 		w.archery.bow.reparent(previous_archer.rig,false)
-		if w.props.armoury.carried.size()>=2:w.props.armoury.carried[1].show()
 	shooting=false
 	auto_release=false
 	pulling=false

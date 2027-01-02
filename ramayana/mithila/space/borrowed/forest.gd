@@ -41,8 +41,12 @@ func landscape(journey) -> void:
 	match journey.area:
 		"glint","borrowedcry","thresholdiv","emptyhut":
 			clearings.append(Rect2(-16.,-24.,25.,34.))
-		"falsepath":clearings.append(Rect2(-9.,-54.,18.,52.))
+		"sampati":clearings.append(Rect2(-35.,30.,20.,15.))
+		"falsepath":
+			clearings.append(Rect2(-9.,-54.,18.,52.))
+			clearings.append(Rect2(-16.,-18.,32.,9.))
 		"madhuvana":clearings.append(Rect2(-48.,15.,40.,26.47))
+		"fallenwheel":clearings.append(Rect2(-2.14,13.5,11.63,13.46))
 		"matanga":VIGIL.reserve(clearings)
 		"longarms":THORN.reserve(clearings)
 		"pampalake":PAMPA.reserve(clearings)
@@ -66,6 +70,7 @@ func landscape(journey) -> void:
 	if w.area in w.district.scenery.KITS.pampa:
 		preload("res://mithila/space/borrowed/pampa_bank.gd").canopy(w.layout.items)
 	w.layout.items=w.layout.items.filter(func(item):
+		if w.area=="falsepath" and item[0] in ["Tree","Shrub","Bush","Reed","Fern","Tuft"] and absf(item[1])<16. and absf(item[2]+13.5)<4.5:return false
 		if item[0] in ["Grass","Bed","Pad"]:
 			for zone in clearings:
 				if zone.has_point(Vector2(item[1],item[2])):return false

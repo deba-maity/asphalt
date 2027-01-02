@@ -132,7 +132,7 @@ func lens(scene:String,line:int,f:float) -> Array:
 		return [joint+Vector3(.834,.357,.173),joint+Vector3(.046,.027,.031),32.,6]
 	if line==2:
 		var at:=wife-Vector3.UP*.081
-		return [at+Vector3(-1.031,.287,-1.548),at,27.,2]
+		return [at+Vector3(-1.489,.184,-.981),at,26.3,2]
 	var frame:=king+Vector3(.023,-.064,.0)
 	if last and line==3:return [frame+Vector3(-.249,1.134,.986+.25*f),frame,28.,4]
 	return [frame+Vector3(.857,.836,1.147+.18*sin(float(line)*3.176+f)),frame,28.,3]
@@ -220,7 +220,7 @@ func curse(line:int,f:float) -> void:
 	var down:=smoothstep(.087,.806,f) if line==0 else 1.
 	p.family.body(prince).lower(rise,.461,false,false)
 	if line!=2:p.family.body(father).lower(1.-rise,.536,true,false)
-	p.family.body(mother).lower(1.,1.166,true,false,.11)
+	p.family.body(mother).lower(1.,.73,true,false,.089)
 	if not last_words:
 		p.family.body(son).recline(1.,.0,.364)
 		son.face_acting.shape("Blink",1.)
@@ -277,7 +277,7 @@ func bank_lens(scene:String,line:int,f:float) -> Array:
 	if line==0:
 		var face:Vector3=a.ascetic.eye_position()
 		var at:Vector3=face.lerp(a.mother.eye_position(),.448)
-		return [at+Vector3(.283,1.026-.136*f,-1.445+.227*f),at,30.,22]
+		return [at+Vector3(1.071,.297-.095*f,-1.817+.191*f),at,32.,22]
 	if line in [1,4]:
 		var at:Vector3=a.father.eye_position()-Vector3.UP*.151
 		return [at+Vector3(-1.341,.094,-1.411),at,31.,18]

@@ -177,7 +177,13 @@ func pole(left: bool) -> Vector3:
 	var face: Basis = timber[i].basis
 	# Give the elbows room beside the cuirass during the first heave.
 	var outward := .698*(1.-smoothstep(.15,.912,absf(grip.basis.y.y)))
-	return (face.y*outward-face.z).normalized()*bearing[i]
+	var heave:Vector3=(face.y*outward-face.z).normalized()
+	if left:
+		# Once the stave stands upright, bend the loaded arm below
+		# the handle, independent of the wrist roll used to lift it.
+		var up:=smoothstep(.48,.959,grip.basis.y.y)
+		heave=heave.lerp(Vector3(.387,-1.,-.062).normalized(),up)
+	return heave.normalized()*bearing[i]
 
 func hold(left: bool) -> float:
 	return bearing.x if left else maxf(bearing.y,hook)

@@ -65,8 +65,8 @@ func testimony(age:float,speaking:bool,still:=false) -> void:
 	jaw.rotation.x=.012+.271*strain
 	for wing in wings:
 		var side:=signf(wing.position.x)
-		wing.set_blend_shape_value(0,.525+side*.178+.006*inhale)
-		wing.rotation=Vector3(.035,.0,.185-side*.184)
+		wing.set_blend_shape_value(0,.224+side*.066+.006*inhale)
+		wing.rotation=Vector3(.032,-side*.13,.216-side*.239)
 
 func end() -> void:
 	if is_instance_valid(root):root.queue_free()

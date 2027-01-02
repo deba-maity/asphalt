@@ -105,6 +105,21 @@ func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="loo
 		fallen(dt)
 		return
 	super.face(id,focus,dt,gesture,weight,mood)
+	if id=="sushena" and treat and state=="dialogue":
+		check_wrist()
+
+func check_wrist() -> void:
+	var hand:Vector3=brother.palm(true)
+	var other:Vector3=brother.palm(false)
+	if other.distance_squared_to(healer.position)<hand.distance_squared_to(healer.position):hand=other
+	healer.hands.touch(healer,false,hand+Vector3.UP*.052,Vector3.DOWN,Vector3.LEFT,.967,.268)
+	healer.hands.touch(healer,true,healer.to_global(Vector3(.244,.653,.303)),Vector3.DOWN,Vector3.FORWARD,.869,.196)
+
+func shot(id:String,other:String,dt:float) -> bool:
+	if mode=="spear_pulse" and id=="sushena" and treat:
+		lens(STOP+Vector3(-.372,1.637,2.584),STOP+Vector3(.522,.746,.132),44.,dt)
+		return true
+	return super.shot(id,other,dt)
 
 func arrive(phase:String) -> void:
 	match phase:
@@ -167,7 +182,7 @@ func reach(dt:float,axis:Vector2) -> void:
 		drawn=move_toward(drawn,.113*success,dt*.523)
 		weapon.position=origin-v*drawn+Vector3.RIGHT*.036*snap
 		face("rama",weapon.position+v*.97,dt,"idle",1.,"resolve")
-		w.props.family.body(hero).lower(plant*(.504-drawn),.218,true,false)
+		w.props.family.body(hero).lower(plant*(.673-.39*drawn),.236,true,false)
 		# Keep the thumbs towards the high end and close around the shaft
 		# only once both feet have stopped on the same side of the patient.
 		var along:=-v
@@ -186,7 +201,7 @@ func reach(dt:float,axis:Vector2) -> void:
 				w.tasks.complete()
 	var p:Vector3=hero.position.lerp(WOUND,.283)
 	var close:=smoothstep(.0,.641,time) if state=="extract" else 1. if state=="break" else .0
-	var eye_pos:=Vector3(2.961,2.241,3.571).lerp(Vector3(.951,1.591,2.322),close)
+	var eye_pos:=Vector3(2.961,2.241,3.571).lerp(Vector3(1.854,1.297,2.735),close)
 	lens(p+eye_pos,p+Vector3(-.122,.761,-.079),46.,dt)
 
 func survey(dt:float,axis:Vector2) -> void:
@@ -275,11 +290,11 @@ func physician(dt:float,axis:Vector2) -> void:
 			healer.position=mark
 			enter("pulse")
 	elif state=="pulse":
+		healer.position=STOP+Vector3(.612,.0,.093)
 		face("sushena",brother.position,dt,"crouch",1.)
 		face("rama",brother.position,dt,"idle",1.,"grief")
 		w.props.family.body(hero).lower(.519,.211,true,false)
-		var touch:Vector3=brother.palm(true)
-		healer.hands.touch(healer,false,touch,Vector3.UP,Vector3.FORWARD,.977,.38)
+		check_wrist()
 		if time>1.86:
 			poses.sushena="crouch"
 			tell("breath","speak")

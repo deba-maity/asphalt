@@ -166,7 +166,12 @@ func map_route() -> void:
 	target=gates[0].preferred
 
 func center(p:float) -> float:
-	var swing:=1.511 if mode in ["inner","change","ruts"] else .769
+	# Wide sweeps along the water and tighter alternating turns on
+	# the broken approach. Both teams follow this exact centreline.
+	if mode in ["bank","open","inner"]:return 2.18*sin(p*.052)+.487*sin(p*.086)
+	if mode in ["smoke","iron","storm","change"]:return 1.273*sin(p*.092)+.704*sin(p*.119)
+	if mode in ["night","lamps"]:return 1.611*sin(p*.073)-.411*sin(p*.141)
+	var swing:=1.511 if mode in ["parallel","ruts"] else .769
 	return swing*sin(p*.0873)+.361*sin(p*.1324)
 
 func begin_move() -> void:
@@ -352,6 +357,12 @@ func follow(dt:float) -> void:
 	var shake:=.0 if w.director.profile.reduce_motion else impact*.154*sin(elapsed*31.743)
 	var horizon:=base+Vector3(center(distance+9.)+steering*.446,1.086,-8.89)
 	var eye:=base+Vector3(track_x*.913+shake,4.437+shake,6.514)
+	if mode in ["bank","open","inner"]:
+		eye+=Vector3(-1.836,1.406,.719)
+	elif mode in ["smoke","iron","storm","change"]:
+		eye+=Vector3(1.396,.424,1.16)
+	elif mode in ["night","lamps"]:
+		eye+=Vector3(.0,1.133,-.492)
 	if mode=="final":
 		var middle:=lerpf(track_x,enemy_side*7.717,.44)
 		eye=base+Vector3(middle+shake,5.3+shake,11.82)
@@ -372,8 +383,8 @@ func alternate() -> void:
 	pace=0 if pace!=0 else 1
 
 func lane_rect(lane:int) -> Rect2:
-	var center_point:=Vector2(w.size.x*.5+(lane-1)*151.,w.size.y*.727)
 	var extent:=Vector2(140.,88. if w.touch else 56.)
+	var center_point:=Vector2(w.size.x*.5+(lane-1)*151.,w.size.y-extent.y*.5-73.)
 	return Rect2(center_point-extent*.5,extent)
 
 func event(e:InputEvent) -> bool:

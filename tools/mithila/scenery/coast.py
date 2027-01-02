@@ -274,9 +274,36 @@ def summit(foliage):
     return m
 
 
+def breakers():
+    """Wave-cut ribs and the lower shelf rising with Mainaka."""
+    rock = Part()
+    rng = Random(86207)
+    # Centres match the exposed reefs in sea.gdshaderinc. Leave gaps
+    # between short spits so the ocean runs up almost to the cliff.
+    for x, z, bearing, size in [(-7.13,-5.23,.56,1.),(4.73,-7.04,-.31,1.16),
+                                (8.93,2.67,1.07,.89),(-2.6,7.14,-.4,.81)]:
+        with rock.place((x,0,z),yaw=bearing,scale=size):
+            for lane in range(3):
+                run = rng.randint(3,6)
+                for j in range(run):
+                    t = j/(run-1)
+                    reach = 1.08-.59*t
+                    p = ((lane-1)*.948+.214*sin(.77*lane+j*.83),
+                         -.674, j*.72-1.67+.36*(lane-1))
+                    h = .902+.19*cos(j*2.65+lane)+1.637*t**2
+                    spur(rock,rng,p,(reach,.829),h,GRANITE if lane else SHALE,
+                         count=7,top=FERN if j==run-1 else OCHRE,gold=t>.57)
+            for j in range(11):
+                p = (rng.choice([-1,1])*rng.uniform(1.1,2.03),-.278,rng.uniform(-2.28,1.131))
+                r = rng.uniform(.13,.41)
+                spur(rock,rng,p,(r,.63*r),r*1.53+.139,SHALE,count=5)
+    return rock
+
+
 def mainaka():
     leaves = Part()
-    return {"GoldenSummit": summit(leaves), "SummitLeaves": leaves}
+    return {"GoldenSummit": summit(leaves), "SummitLeaves": leaves,
+            "WaveCutShelf": breakers()}
 
 
 def strand():

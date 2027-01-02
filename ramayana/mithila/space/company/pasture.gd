@@ -14,6 +14,7 @@ var player: AnimationPlayer
 var duration := 1.
 var toes: Array[MeshInstance3D] = []
 var limbs: Array[ShaderMaterial] = []
+var shoes: Array[ShaderMaterial] = []
 var hooves: Array[Vector3] = []
 
 func fit(cow, colour: Color) -> bool:
@@ -42,13 +43,20 @@ func fit(cow, colour: Color) -> bool:
 	for foot in ["Split hoof","Split hoof3","Split hoof2","Split hoof4"]:
 		var toe: MeshInstance3D = torso.get_node(foot)
 		toes.append(toe)
+		toe.extra_cull_margin = .77
+		var shoe := toe.get_surface_override_material(0).duplicate() as ShaderMaterial
+		shoe.set_shader_parameter("stepping",true)
+		shoe.set_shader_parameter("hoof",true)
+		toe.set_surface_override_material(0,shoe)
+		shoes.append(shoe)
 		var mark := toe.get_aabb().get_center()
 		mark.y = 0.
 		hooves.append(mark)
 	for key in ["Knee","Knee2","Hock","Hock2"]:
 		var leg: MeshInstance3D = torso.get_node(key)
 		leg.extra_cull_margin = .67
-		var mat := leg.get_surface_override_material(0) as ShaderMaterial
+		var mat := leg.get_surface_override_material(0).duplicate() as ShaderMaterial
+		leg.set_surface_override_material(0,mat)
 		mat.set_shader_parameter("stepping",true)
 		limbs.append(mat)
 	return true
@@ -62,7 +70,12 @@ func follow(cow, t: float, activity: float, cam: Camera3D) -> void:
 	torso.transform = cow.body.transform
 	poll.rotation = cow.head.rotation
 	poll.position = rest + Vector3(.0,-.105,-.058) * cow.neck
-	switch.rotation += cow.tail.rotation * .77
+	# The imported switch already swings from the root. Limit the
+	# added turn so the tail stays behind the animal on its return.
+	var flick := switch.rotation
+	flick.x = clampf(flick.x+cow.tail.rotation.x*.44,.236,.394)
+	flick.z = clampf(flick.z+cow.tail.rotation.z*.49,-.495,.316)
+	switch.rotation = flick
 	var inverse := torso.transform.affine_inverse()
 	# Hold the split hoof flat through stance. The pastern follows it as
 	# the knee flexes forward and the hock flexes back on the return step.
@@ -75,6 +88,9 @@ func follow(cow, t: float, activity: float, cam: Camera3D) -> void:
 		var pivot := hooves[k]
 		var foot := Transform3D(Basis(Vector3.RIGHT,.39*arc*(1.-u)),pivot+Vector3(.0,arc*.119,sweep))
 		foot = inverse * foot.translated_local(-pivot)
-		toes[k].transform = foot
-		limbs[k].set_shader_parameter("sole",foot)
+		# The toe and fetlock share a single motion. Do not offset one
+		# node on the CPU and interpolate the other on the GPU.
+		for mat in [limbs[k],shoes[k]]:
+			mat.set_shader_parameter("foot_turn",foot.basis)
+			mat.set_shader_parameter("foot_shift",foot.origin)
 		limbs[k].set_shader_parameter("hinge",hinge)

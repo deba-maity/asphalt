@@ -94,7 +94,7 @@ func rider(j:int,p:Vector3,lean:float,yaw:float,roll:float,reach:float,uniform:=
 	return fitted
 
 func frame() -> void:
-	root.visible=w.leg in [1,2,3,4]
+	root.visible=w.leg in [1,2,3,4] and w.phase!="calm"
 	if not root.visible:return
 	time=w.clock
 	var downdraft:float=smoothstep(.0,1.34,w.age) if w.phase=="scattered" else .0

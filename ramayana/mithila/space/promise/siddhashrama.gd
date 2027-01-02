@@ -91,6 +91,7 @@ func checkpoint() -> void:
 	director.save_checkpoint()
 
 func prepare() -> void:
+	if drawing_opening():return
 	loading=director.resources.failure("film")
 	if loading!="":
 		guide.failure("Could not prepare the hermitage. Retry or continue to the road.")
@@ -125,6 +126,7 @@ func prepare() -> void:
 	elif build_step==7:
 		actors(.0)
 		frame(.0,true)
+		view.programs.begin(view,guide.fill,.878)
 	elif build_step<=10:
 		view.picture.show()
 		view.render(.0)

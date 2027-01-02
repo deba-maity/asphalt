@@ -109,7 +109,12 @@ func pose(dt:float,axis:Vector2) -> void:
 		if visit:
 			embrace(dt)
 			return
-	if index==0 and mode in ["found","news"]:
+	if speaking=="rama" and standing.has("rama"):
+		var face:=sight("rama")
+		var aim:=sight("hanuman")-face
+		var towards:=aim.slide(Vector3.UP).normalized()
+		frame(face+towards*.961+Vector3.BACK*1.171+Vector3.UP*.111,face-Vector3.UP*.134,38.,dt)
+	elif index==0 and mode in ["found","news"]:
 		frame(base+Vector3(.38,1.861,3.769),base+Vector3(0,1.143,-.49),48.,dt)
 	else:dialogue(dt)
 

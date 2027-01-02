@@ -121,12 +121,22 @@ func build_path() -> void:
 		# Geometry is shared across the four independently moving route cells.
 		grounds.append(group)
 		var pass_wall:=G.new()
+		# Wind streaks on both sides of the safe corridor, each with a
+		# bright head and a trail that also reads in the head-on view.
+		var colour:=Color("ffd25d") if mist or laden else Color("ceefff")
 		for side:float in [-1.,1.]:
-			for n in 5:
-				var direction:=Vector3(.13*side,.267*n-.72,-1.)
-				var p:=Vector3(side*(3.393+n*.318),n*.49-.77,1.14*n-2.7)
-				pass_wall.rod(p,p+direction*1.43,.043,.008,RANGE.ICE if not mist else RANGE.GOLD,4)
-		peaks.append(stage.finish(pass_wall,stage.root))
+			for n in 4:
+				var start:=Vector3(side*(3.233+n*.272),n*.514-.821,1.052*n-2.67)
+				var end:=start+Vector3(.873*side,.57*n-.896,-2.813)
+				var arc:=start.lerp(end,.56)+Vector3(.14*side,.104*cos(n),.0)
+				pass_wall.rod(start,arc,.092,.051,colour,6)
+				pass_wall.rod(arc,end,.051,.006,colour.darkened(.213),5)
+				pass_wall.oval(start,Vector3(.122,.104,.176),Color("fffde2"),4)
+		var streaks:=pass_wall.finish(stage.root)
+		var glow:=streaks.material_override as StandardMaterial3D
+		glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		streaks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		peaks.append(streaks)
 		if mist:
 			var axes:=Vector3(5.83,3.57+.63*sin(index_strip*1.42),5.87)
 			banks.append(stage.sky.cloud(w.district.scenery,stage.root,Vector3.ZERO,axes,index_strip*1.917))
@@ -135,9 +145,14 @@ func create_beacons() -> void:
 	for side in 2:
 		for n in 3:
 			var g:=G.new()
-			var foot:=Vector3(.0,-1.,.0)
-			g.rod(foot,Vector3.ZERO,.059,.049,RANGE.BARK,6)
-			g.rod(Vector3.ZERO,Vector3.UP*.127,.094,.166,RANGE.GOLD,7)
+			# Countable comet tails drift behind each cue. No supports
+			# or vertical posts are needed out over the ocean.
+			var tip:=Vector3(.0,.272,.0)
+			for j in 6:
+				var t:=float(j+1)/6.
+				var tail:=Vector3(.124*sin(t*3.67),.274+.836*t*t,2.314*t)
+				g.rod(tip,tail,.102*(1.119-t),.072*(1.08-t),Color("ffe79e").lerp(Color("de862b"),t),7)
+				tip=tail
 			g.oval(Vector3.UP*.273,Vector3(.147,.256,.147),Color("ffc364"),7)
 			g.oval(Vector3.UP*.291+Vector3.BACK*.103,Vector3(.088,.174,.092),Color("fffbd7"),7)
 			beacons.append(g.finish(stage.root))
@@ -368,7 +383,7 @@ func draw(g) -> void:
 			g.diamond(center,8.,g.CREAM,true)
 		var width:=minf(332.,g.size.x*.38)
 		for i in route.size():
-			var x:=Vector2((g.size.x-width)*.5+width*i/(route.size()-1.),143.)
+			var x:=Vector2((g.size.x-width)*.5+width*i/(route.size()-1.),g.size.y*.921)
 			g.diamond(x,9. if index==i else 5.1,g.MINT if i<index else g.GOLD,i<=index)
 
 func sample(data:Dictionary) -> void:

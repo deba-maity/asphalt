@@ -68,6 +68,7 @@ var hands:=HANDS.new()
 var first_mark:Array[Vector3]=[]
 var seating:=.0
 var last_line:=0
+var silk:Node3D
 var shelter:=false
 var safe_turn:=false
 
@@ -90,6 +91,7 @@ func begin(journey,which:String) -> void:
 	for id in w.view.shadow_planes:w.view.shadow_planes[id].hide()
 	make_rocks()
 	if mode=="monkey_welcome":
+		silk=w.district.scenery.prop(w.tasks.stage,"PassSilk",origin+Vector3(-1.332,.177,1.741))
 		facing=Vector3.BACK
 		direction=Vector3.BACK
 		seating=1.
@@ -118,6 +120,16 @@ func make_rocks() -> void:
 		var basis:=Basis(span/4.52,Vector3.UP*(rise-1.321)/4.42,right)
 		var foot:=(top+last)*Vector3(.5,.0,.5)-Vector3.UP*.19
 		pieces.PassSaddle.append(Transform3D(basis,foot))
+	if w.area=="rishyamuka" and road.size()>1:
+		# Deep secondary shelves on both sides break up the distant floor
+		# without changing the jump radius or the recovery ledges.
+		for i in road.size():
+			var high:Vector3=road[i]
+			for side:float in [-1.,1.]:
+				var depth:=maxf(1.08,high.y-2.811+1.269*sin(i*2.17+side))
+				var shelf:=Vector3(high.x+side*(9.88+1.741*sin(i*2.711)), -.482,high.z+1.741*side)
+				var slope:=Basis(Vector3.UP,1.223*i+side).scaled(Vector3(2.443,depth/4.42,1.44))
+				pieces.PassSaddle.append(Transform3D(slope,shelf))
 	for key in pieces:
 		if not pieces[key].is_empty():w.district.scenery.group(w.tasks.stage,key,pieces[key])
 
@@ -179,6 +191,7 @@ func set_state(next:String) -> void:
 	if next=="invite":w.director.audio.event_span(["Hanuman","There is room for both of you. Hold on to my shoulders."],.0)
 	elif next=="catch" and not crew.is_empty():w.director.audio.event_span(["Lakshmana","Your hands have the rock. We are holding on."],.0)
 	state=next
+	if next=="words":first=true
 	t=.0
 
 func prompt() -> String:
@@ -231,11 +244,12 @@ func act() -> void:
 		"arrive":set_state("unload")
 		"announce":set_state("words")
 		"words":
-			if t>.14:next_line()
+			if t>.35:next_line()
 
 func next_line() -> void:
 	w.director.audio.finish_line()
 	last_line+=1
+	first=true
 	t=.0
 	if last_line>=WORDS.size():
 		set_state("sent")
@@ -358,7 +372,9 @@ func frame(dt:float) -> void:
 	if not fixed:
 		var yaw:=atan2(direction.x,direction.z)
 		hanuman.rotation.y=lerp_angle(hanuman.rotation.y,yaw,1. if first else 1.-exp(-dt*6.23))
-	if state=="words":hanuman.rotation.y=lerp_angle(hanuman.rotation.y,-.639,1.-exp(-dt*5.74))
+	if state=="words":
+		hanuman.rotation.y=-2.667 if last_line==0 else -2.391
+		if last_line==1 and t>=.932 and t-dt<.932:first=true
 	hanuman.scale=Vector3.ONE.lerp(Vector3(1.788,1.447,1.69),seating)
 	match state:
 		"flight":hanuman.play(.14+t/duration*.873,dt,"leap")
@@ -366,7 +382,7 @@ func frame(dt:float) -> void:
 		"climb":hanuman.leap(1.3+minf(1.,t),"LedgeReach")
 		"load":hanuman.play(age,dt,"crouch",destination,.417+.371*power)
 		"board","unload":hanuman.play(age,dt,"crouch",destination,.884*sin(PI*seating))
-		"words":hanuman.play(age,dt,"talk",crew[0].eye_position())
+		"words":hanuman.play(age,dt,"idle" if last_line==1 else "talk",crew[1 if last_line else 0].eye_position())
 		_:hanuman.play(age,dt,"idle",destination+direction*2.)
 	for j in crew.size():passenger(j,dt)
 	facing=facing.slerp(direction,1.-exp(-4.32*dt)).normalized()
@@ -382,9 +398,22 @@ func frame(dt:float) -> void:
 		eye=origin+Vector3(4.31,2.41+seating*1.023,4.432)
 		look=origin+Vector3(.0,1.316+seating*.919,.167)
 		if state=="words":
-			eye=origin+Vector3(2.434,1.696,-2.92)
-			look=origin+Vector3(.0,1.48,.682)
-			lens=32.391
+			if last_line==0:
+				look=hanuman.eye_position()-Vector3.UP*.129
+				eye=look+Vector3(-.369,.179,-1.92)
+				lens=34.
+			elif last_line==1 and t<.932:
+				look=crew[1].eye_position()-Vector3.UP*.112
+				eye=look+Vector3(.721,.233,1.94)
+				lens=33.
+			elif last_line==1:
+				look=silk.position+Vector3(.287,.0,.0)
+				eye=look+Vector3(.421,.596,1.182)
+				lens=30.
+			else:
+				look=hanuman.eye_position().lerp(crew[1].eye_position(),.342)-Vector3.UP*.153
+				eye=look+Vector3(-2.69,.42,-.284)
+				lens=39.
 	elif not fixed:
 		eye=clear_ridge(eye,at)
 	w.view.frame(eye,look,lens,dt,first)
@@ -404,7 +433,7 @@ func passenger(j:int,dt:float) -> void:
 		focus=hanuman.eye_position()
 	if mode=="monkey_welcome":
 		stand=origin+Vector3(s*1.323,.0,-1.214)
-		focus=hanuman.eye_position()
+		focus=silk.position if state=="words" and last_line==1 and t>.738 else hanuman.eye_position()
 	who.global_position=stand.lerp(seat-Vector3.UP*.61,seating)
 	who.rotation.y=lerp_angle(atan2(focus.x-stand.x,focus.z-stand.z),hanuman.rotation.y+.161*s,seating)
 	who.acting(who.rest_clip,dt,age+.127*j,age,{},.0,"warm",focus,true)

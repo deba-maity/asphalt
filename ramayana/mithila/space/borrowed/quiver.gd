@@ -30,6 +30,9 @@ var audible:=true
 var fired:=0
 var delay:=.39
 
+var stowed:Node3D
+var was_visible:=false
+
 func mount(journey,actor,settings) -> void:
 	w=journey
 	hero=actor
@@ -40,7 +43,11 @@ func mount(journey,actor,settings) -> void:
 	# previous archer's grip while waiting for this archer's first draw.
 	bow.bow.hide()
 	bow.yaw=PI
-	if not w.props.armoury.carried.is_empty():w.props.armoury.carried[0].hide()
+	var slot:=1 if hero==w.view.actors.get("lakshmana") else 0
+	if slot<w.props.armoury.carried.size():
+		stowed=w.props.armoury.carried[slot]
+		was_visible=stowed.visible
+		stowed.hide()
 	hero.travel_kit.draw_from_bag(true)
 	hero.show()
 	hero.walk_clearance=null
@@ -191,4 +198,5 @@ func clear() -> void:
 	bow.bow.hide()
 	lower()
 	hero.travel_kit.draw_from_bag(false)
-	if not w.props.armoury.carried.is_empty():w.props.armoury.carried[0].show()
+	if is_instance_valid(stowed):stowed.visible=was_visible
+	stowed=null

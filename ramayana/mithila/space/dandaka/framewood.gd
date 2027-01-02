@@ -111,6 +111,8 @@ func lower() -> void:
 	if not visible:return
 	visible=false
 	for item in groups:item.hide()
+	for id in KIN:
+		if w.view.actors[id].has_meta("carrying_timber"):w.view.actors[id].remove_meta("carrying_timber")
 	w.props.hands.restore()
 
 func update() -> void:
@@ -121,6 +123,7 @@ func update() -> void:
 	for bow in w.props.armoury.carried:bow.hide()
 	for j in 2:
 		var who=w.view.actors[KIN[j]]
+		who.set_meta("carrying_timber",true)
 		var left:=j==0
 		var shoulder:int=who.rig.find_bone("upperarm_l" if left else "upperarm_r")
 		var joint:Vector3=who.rig.to_global(who.rig.get_bone_global_pose(shoulder).origin)
@@ -128,6 +131,14 @@ func update() -> void:
 		var along:Vector3=who.global_basis.z.normalized()
 		var centre:=joint+Vector3.UP*.124+out*(.077 if left else .13)
 		var up:=Vector3.UP
+		var other=w.view.actors[KIN[1-j]]
+		var gap_side:Vector3=(who.position-other.position).slide(up)
+		var turn:=1.-smoothstep(2.1,3.981,gap_side.length())
+		if turn>.0 and not gap_side.is_zero_approx():
+			var rail:=gap_side.cross(up).normalized()
+			if rail.dot(along)<.0:rail=-rail
+			along=along.slerp(rail,turn)
+			centre+=gap_side.normalized()*.067*turn
 		along=(along-up*(.084+.035*sin(w.clock*4.71+j))).normalized()
 		groups[j].global_transform=Transform3D(Basis.looking_at(along,up,true),centre)
 		groups[j].visible=who.visible

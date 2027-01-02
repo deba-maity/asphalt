@@ -92,9 +92,15 @@ func pose(dt:float,_axis:Vector2) -> void:
 		_:
 			present(dt)
 			if mode=="uncle":
+				for pair in [["pilot","guha"],["guha","pilot"]]:
+					var relative=standing[pair[0]]
+					var aim:=sight(pair[1])
+					var direction:Vector3=aim-relative.position
+					relative.rotation.y=atan2(direction.x,direction.z)
+					relative.acting(relative.rest_clip,.0,line_age,w.clock,{},.0,"warn",aim,true)
 				if index==0 or index==7:frame(base+Vector3(-3.097,2.504,3.644),base+Vector3(.0,1.175,-1.17),53.,dt)
 				elif speaking=="guha":frame(base+Vector3(1.034,1.736,-1.331),sight("guha")-Vector3.UP*.13,36.,dt)
-				else:frame(base+Vector3(-.482,1.719,-3.129),sight("pilot")-Vector3.UP*.104,38.,dt)
+				else:frame(base+Vector3(1.935,1.694,-2.127),sight("pilot")-Vector3.UP*.104,38.,dt)
 			elif index==0:frame(base+Vector3(2.617,2.319,4.252),base+Vector3(.109,1.136,.0),49.,dt)
 			else:dialogue(dt)
 
@@ -135,23 +141,26 @@ func prayer(dt:float) -> void:
 	ally.play(elapsed,dt,"crouch" if index>=2 else "guard",sight("lakshmana"))
 
 func together(dt:float) -> void:
-	present(dt)
 	var rama=standing.rama
 	var brother=standing.lakshmana
-	var t:=smoothstep(.0,1.117,line_age) if index==2 else 1.-smoothstep(.0,1.37,line_age) if index>=3 else .0
-	rama.position=base+Vector3(-.847+.659*t,.0,.123)
-	brother.position=base+Vector3(.5-.358*t,.0,-.04)
+	var t:=smoothstep(.0,1.117,line_age) if index==2 else 1.-smoothstep(.0,1.37,line_age) if index==3 else .0
+	rama.position=base+Vector3(-.847+.616*t,.0,.142)
+	brother.position=base+Vector3(.5-.314*t,.0,-.113)
 	rama.rotation.y=1.567
 	brother.rotation.y=-1.566
+	present(dt)
 	if t>.0:
 		var family=w.props.family
-		family.body(rama).bend("Head",-.154*t)
-		family.body(brother).bend("Head",-.097*t)
+		family.body(rama).bend("Head",-.125*t)
+		family.body(brother).bend("Head",-.112*t)
+		# Each arm goes round its own side of the other torso. On each
+		# side only one arm reaches over the opposite shoulder.
 		for side:float in [-1.,1.]:
-			var back:Vector3=family.bind_point(brother,"spine_03",Vector3(.128,.121*side,side*.137))
-			var shoulder:Vector3=family.bind_point(rama,"spine_03",Vector3(-.134,-.11*side,-.153*side))
-			hands.touch(rama,side>.0,back,Vector3.LEFT,Vector3.DOWN,t,.118)
-			hands.touch(brother,side>.0,shoulder,Vector3.RIGHT,Vector3.DOWN,t,.118)
+			var height:=1.219+side*.158
+			var back:Vector3=brother.position+Vector3(.114,height,-side*.194)
+			var shoulder:Vector3=rama.position+Vector3(-.121,height,side*.198)
+			hands.touch(rama,side>.0,back,Vector3.LEFT,Vector3(.0,-.32,side),t,.146)
+			hands.touch(brother,side>.0,shoulder,Vector3.RIGHT,Vector3(.0,-.32,-side),t,.146)
 	if index in [0,1]:dialogue(dt)
 	else:frame(base+Vector3(.437,1.755,2.682),base+Vector3(.0,1.213,.0),42.,dt)
 

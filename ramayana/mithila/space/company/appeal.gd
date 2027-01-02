@@ -161,7 +161,7 @@ func plant(actor, dt: float) -> void:
 		var held: float = actor.rig.get_meta(&"contact_l" if s == 0 else &"contact_r", .0)
 		weight[s] = minf(1. - held, move_toward(weight[s], 1. if free else 0., step))
 	initial = false
-	if actor.gesture in ["leap", "guard", "strike", "bow", "down", "crouch"]: stance = .0
+	if actor.gesture in ["leap", "guard", "strike", "bow", "down", "crouch", "kneel"]: stance = .0
 	if actor.gesture in ["crouch","bow"] and actor.pose=="SeaBalance":
 		brace_feet(actor)
 	if stance < .001: return

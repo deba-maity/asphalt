@@ -17,6 +17,8 @@ try {
     if ($StageOnly) { & python $sources --partial } else { & python $sources }
     if ($LASTEXITCODE) { throw 'Unable to assemble the campaign.' }
     $project = Initialize-MithilaProject $engine -Cache $cache
+    $entryCheck = Join-Path $PSScriptRoot 'check_scripts.gd'
+    Invoke-Godot $engine @('--headless','--audio-driver','Dummy','--path',$project,'--script',$entryCheck) (Join-Path $cache 'check-entrypoints.log')
     $base = [IO.File]::ReadAllText((Join-Path $script:RepoRoot 'ramayana/export_presets.cfg'))
     $templates = (Join-Path $tools 'export_templates').Replace('\','/')
     [IO.File]::WriteAllText((Join-Path $project 'export_presets.cfg'),$base.Replace('res://../tools/export_templates',$templates))

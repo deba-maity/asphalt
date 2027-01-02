@@ -35,6 +35,7 @@ func setup() -> void:
 			show("lakshmana",false)
 			friend=add("sugriva",Vector3(.0,.0,-1.13),PI)
 			king=add("vali",Vector3(.0,.0,-3.97))
+			match_brothers()
 			gates(-7.1)
 			tell("brothers","guard")
 		"alliance_mark":
@@ -55,15 +56,26 @@ func setup() -> void:
 			actors.lakshmana.position=base+Vector3(-1.32,.0,1.636)
 			king=add("vali",Vector3(.0,.0,-8.41))
 			friend=add("sugriva",Vector3(.0,.0,-7.131),PI)
+			match_brothers()
 			friend.garland.visible=true
 			tree=w.props.part("shyama",stage,base+Vector3(-1.63,.0,-1.861),1.32,false)
 			tree.scale=Vector3.ONE*.326
 			gates(-10.422)
 			tell("second","steady")
 
+func match_brothers() -> void:
+	# Both enter the wrestling ring without armour and in the same wrap.
+	# This is instance-local. Vali wears his bronze plates again at the gate.
+	for who in [king,friend]:
+		who.set_meta("wrestling",true)
+		who.regalia.hide()
+
 func shot(role:String,other:String,dt:float) -> bool:
 	if mode not in ["alliance_warning","alliance_clash"] or role not in ["tara","vali","sugriva"]:return false
-	frame_speaker(role,other,dt,false)
+	if role=="tara":
+		var eyes:Vector3=actors.tara.eye_position()
+		lens(eyes+Vector3(1.314,.132,.944),eyes+Vector3(.116,-.164,.0),33.,dt)
+	else:frame_speaker(role,other,dt,false)
 	return true
 
 func gates(z:float) -> void:

@@ -228,7 +228,7 @@ func bottom(copy:String) -> void:
 	# notice fades. Keep that notice with the objective from the start.
 	if walk.phase=="roam" and walk.exchange.needs_early_start() and walk.toast_clock<=.0 and done!="" and walk.clock-done_age<3.:
 		var width:=minf(size.x*.48,548.)-42.
-		var label:=Vector2(48,125)
+		var label:=Vector2(48,125+28*maxi(0,wrap_goal(walk.target.action,width,22).size()-1))
 		draw_string_outline(ThemeDB.fallback_font,label,copy,HORIZONTAL_ALIGNMENT_LEFT,width,17,4,Color("060f0f9e"))
 		text_ink(copy,label,17,GOLD,width)
 		return
@@ -349,10 +349,21 @@ func piloting() -> void:
 func header(first:String,second:String) -> void:
 	var big:bool=walk.director.profile.large_text
 	var span:=minf(737.,size.x*.67) if big else minf(580.,size.x*.58)
-	strip(Rect2(28,24,span,88))
+	var primary:=26 if big else 22
+	var secondary:=22 if big else 18
+	var title:=wrap_goal(first,span-38.,primary)
+	var help:=wrap_goal(second,span-38.,secondary)
+	var extra:=(title.size()-1)*(primary+6)+maxi(0,help.size()-1)*(secondary+6)
+	strip(Rect2(28,24,span,88+extra))
 	var high:bool=walk.director.profile.contrast
-	text_ink(first,Vector2(46,59),26 if big else 22,Color.WHITE if high else CREAM,span-29.)
-	text_ink(second,Vector2(46,92),22 if big else 18,Color("ffe971") if high else GOLD,span-27.)
+	var y:=59.
+	for row in title:
+		text_ink(row,Vector2(46,y),primary,Color.WHITE if high else CREAM,span-33.)
+		y+=primary+6
+	y+=33.-(primary+6)
+	for row in help:
+		text_ink(row,Vector2(46,y),secondary,Color("ffe971") if high else GOLD,span-33.)
+		y+=secondary+6
 
 func arrow(axis:Vector2,r:float,origin:Vector2,tone:Color) -> void:
 	var n:=axis.normalized()

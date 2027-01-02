@@ -133,7 +133,7 @@ func captured_start() -> void:
 
 func pose(dt:float,axis:Vector2) -> void:
 	hands.restore()
-	if mode=="answer":w.props.family.restore()
+	if mode in ["answer","salt"]:w.props.family.restore()
 	clock+=dt
 	sentence_for-=dt
 	if sentence_for<=.0:words=""
@@ -236,8 +236,12 @@ func wave(dt:float,axis:Vector2) -> void:
 		w.view.sync_shadow("lakshmana")
 		var pull:=1. if engaged else maxf(.0,axis.y)
 		gain=minf(1.,gain+pull*dt*1.111)
-		carried.position=who_moves.position+Vector3(.0,1.159-gain*.834,.56)
-		hands.carry(who_moves,carried.position+Vector3.UP*.047,.181,.951,.127)
+		who_moves.rotation.y=.0
+		w.props.family.body(who_moves).lower(.182+.644*gain,.198+.222*gain,true,false)
+		var center:Vector3=who_moves.position+Vector3(.0,.961-gain*.683,.407+.063*gain)
+		var supported:=hands.balance(who_moves,center,.181)
+		carried.position=supported-Vector3.UP*.049
+		hands.carry(who_moves,supported,.181,1.,.323)
 		if gain>.81 and phase>.39:filled=minf(1.,filled+dt*.916)
 		if filled>=1.:
 			lifted=true
@@ -247,6 +251,7 @@ func wave(dt:float,axis:Vector2) -> void:
 	water.position.y=.074+.051*filled
 
 func end() -> void:
+	w.props.family.restore()
 	if mode=="salt":w.district.water.set_shader_parameter("salt_wave",-1.)
 	super.end()
 

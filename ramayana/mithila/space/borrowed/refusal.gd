@@ -167,13 +167,13 @@ func witness(axis:Vector2,dt:float) -> void:
 
 func flight(dt:float) -> void:
 	var u:=smoothstep(.0,9.164,elapsed)
-	var p:=origin+Vector3(-1.78*u,7.831*u,11.62*u*u)
+	var p:=origin+Vector3(-1.78*u,10.74*u,8.22*u*u)
 	var travel:=Transform3D(Basis(Vector3.UP,-2.78-.232*u),p)
 	cart.stage_actors(travel,elapsed,dt,eyes[2],.0,false,.0)
 	bird.testimony(elapsed,index==2)
-	var view_angle:=Vector3(3.238,1.421,-3.428)
+	var view_angle:=Vector3(2.671,1.691,-3.166)
 	if index<2:frame(p+view_angle,p+Vector3.UP*1.036,45.,dt)
-	else:frame(eyes[2]+Vector3(-1.781,.779,-1.232),p.lerp(eyes[2],.416)+Vector3.UP*.719,54.,dt)
+	else:frame(p+Vector3(3.361,2.32,-4.738),p.lerp(eyes[2],.157)+Vector3.UP*1.238,52.,dt)
 
 func point(p:Vector2) -> void:
 	if directed:

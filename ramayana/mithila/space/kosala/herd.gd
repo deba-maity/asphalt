@@ -366,15 +366,18 @@ func pose(scene:String,line:int,fraction:float) -> void:
 	var reach:=smoothstep(.169,.342,fraction) if toss else .0
 	var release:=smoothstep(.301,.48,fraction) if toss else .0
 	var shoulder:Vector3=elder.rig.to_global(elder.rig.get_bone_global_pose(elder.rig.find_bone("upperarm_r")).origin)
-	var arm:=Vector3.UP*(-.341+wind*.641-.45*release)+dir*(.318-.564*wind+.594*reach)+right*.119
+	var arm:=Vector3.UP*(-.409+wind*.845-.592*release)+dir*(.402-.631*wind+.718*reach)+right*(.094+.108*wind)
 	var hand:=shoulder+arm
-	var spin:float=-.083+wind*(-1.43)+reach*1.17
+	var spin:float=-.124+wind*(-1.017)+reach*.895
 	if not toss or fraction<=.34:
 		staff.position=hand
 		staff.basis=Basis(Vector3.UP,elder.rotation.y)*Basis(Vector3.RIGHT,spin)
 		launch=hand
 	if not toss or fraction<.5:
-		w.props.hands.touch(elder,false,hand,-right,dir,.9999*(1.-release),.87)
+		var grasp:Vector3=w.props.hands.handle(elder,false,hand,staff.basis,1.-release,.921)
+		if not toss or fraction<=.34:
+			staff.position=grasp
+			launch=grasp
 	if toss and fraction>.34:
 		var t:=clampf((fraction-.34)/.589,.0,1.)
 		var path:=launch.lerp(BANK,t)
@@ -386,11 +389,16 @@ func pose(scene:String,line:int,fraction:float) -> void:
 			w.director.audio.effect("leaf-step",-13.,.68)
 
 func lens(scene:String,line:int,f:float) -> Array:
+	if scene=="furrow" and line==2:
+		var elder=w.view.actors.trijata
+		var at:Vector3=elder.eye_position()-Vector3.UP*.19
+		var frame:Basis=elder.global_basis.orthonormalized()
+		return [at+frame*Vector3(-.267,.09,1.953),at,32.,4]
 	if scene=="cast" and line==0:
 		var p:=staff.position
 		if f<.246:
-			var focus:=Vector3(-19.,1.42,-6.19)
-			return [focus+Vector3(3.34-.95*f,.24,1.22),focus,35.,1]
+			var focus:Vector3=w.view.actors.trijata.eye_position()-Vector3.UP*.157
+			return [focus+Vector3(-2.744+.454*f,.438,1.819),focus,35.,1]
 		if f>.869:
 			return [BANK+Vector3(-.12,1.19,4.19),BANK+Vector3(-.46,.63,.0),32.,3]
 		return [p+Vector3(3.28,1.63,3.84),p+Vector3(.0,-.42,-.81),36.,2]

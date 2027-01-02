@@ -157,6 +157,59 @@ def build_pack(header, files, mobile):
     return data,common
 
 
+def title_preloads(records, source=BASE/'ramayana'):
+    """Keep static dependencies available as soon as Godot parses a script.
+
+    The main scene needs actual assets as well as import remaps. Other
+    scripts in the title pack may run on any route, but load their textures
+    and animations only after that route mounts. Don't promote all of those.
+    """
+    scripts = {name for name in records if name.endswith('.gdc')}
+    direct = re.compile(r'''(?:\bpreload\s*\(\s*|\bextends\s+)["']res://([^'"]+)["']''')
+    graph = {}
+    for name in scripts:
+        path = source / name[:-1]
+        if path.is_file():
+            graph[name] = direct.findall(path.read_text(encoding='utf8'))
+
+    def closure(roots, with_assets):
+        shared = set(roots)
+        pending = list(shared)
+        while pending:
+            owner = pending.pop()
+            for dep in graph.get(owner, ()):
+                if dep.endswith('.gd'):
+                    compiled = dep + 'c'
+                    if compiled not in scripts:
+                        raise ValueError(f'{owner} needs {dep} in the web export')
+                    if compiled not in shared:
+                        shared.add(compiled)
+                        pending.append(compiled)
+                elif with_assets:
+                    if dep in records:
+                        shared.add(dep)
+                    elif dep+'.import' in records:
+                        # Include every renderer variant referenced by Godot.
+                        remap = records[dep+'.import'][0]
+                        imported = re.findall(rb'path[\w.]*="res://([^"]+)"', remap)
+                        matches = {p.decode('utf8') for p in imported} & records.keys()
+                        if not matches:
+                            raise ValueError(f'{owner} needs imported {dep} in the web export')
+                        shared.update(matches)
+                    else:
+                        raise ValueError(f'{owner} needs {dep} in the web export')
+        return shared
+
+    title = (path for path in scripts if where(path) == TAG.index('title'))
+    startup = {'scripts/director.gdc', 'scripts/hud.gdc'}
+    return closure(title, False) | closure(startup, True)
+
+
+def assignments(records):
+    startup_files = title_preloads(records)
+    return {path: 'title' if path in startup_files else TAG[where(path)] for path in records}
+
+
 def split(raw, voices=None):
     records=parse(raw)
     if voices is not None:
@@ -167,11 +220,11 @@ def split(raw, voices=None):
         partition_styles(records,prepared,raw)
     variants=alternatives(records,prepared) if COMPACT and not CAMPAIGN else {}
     by_group=defaultdict(dict)
-    for path,record in records.items():
-        by_group[where(path)][path]=record
+    for path,label in assignments(records).items():
+        by_group[label][path]=records[path]
     assert sum(map(len,by_group.values()))==len(records)
-    for group,label in enumerate(TAG):
-        files=by_group[group]
+    for label in TAG:
+        files=by_group[label]
         if not files and (label in PARTS.values() or label in STYLE_PARTS.values()):continue
         main,common=build_pack(raw[:112],files,variants)
         small=None
@@ -340,6 +393,10 @@ def release():
         shutil.copyfile(ROOT/name,OUT/name)
     shutil.copyfile(ART/'title.webp',OUT/'title.webp')
     html=(HERE/'pages.html').read_text(encoding='utf8')
+    synopsis = ('Play the ten chapters of the Ramayana, from the road to Mithila through Lanka and the return to Ayodhya.'
+                if CAMPAIGN else 'Follow Rama from Mithila to exile in Ayodhya and the hermitages of Dandaka.')
+    html=html.replace('__SYNOPSIS__',synopsis)
+    html=html.replace('__JOURNEY__','Chapters I–X' if CAMPAIGN else 'Chapters I–III')
     html=html.replace('__STREAM__',(HERE/'stream.js').read_text(encoding='utf8'))
     html=html.replace('__GRAPHICS__',(HERE/'graphics.js').read_text(encoding='utf8'))
     routes=itinerary(with_parts=all(tag in config for tag in PARTS.values()),
@@ -352,6 +409,10 @@ def release():
     ledger.parent.mkdir(parents=True,exist_ok=True)
     def write_index():
         page=html.replace('__GRAPH__',json.dumps(config,separators=(',',':')))
+        # The loader alone may be unchanged when a chapter or model changes.
+        # Include the exact chunk manifest and page in the visible build ID.
+        build = hashlib.sha256(page.encode('utf8')).hexdigest()[:12]
+        page = page.replace('__BUILD__', build)
         (OUT/'index.html').write_text(page,encoding='utf8',newline='\n')
         names={'index.html','index.js','title.webp','index.audio.worklet.js','index.audio.position.worklet.js','index.apple-touch-icon.png','index.icon.png'}
         names.update(p['file'] for p in published(config))

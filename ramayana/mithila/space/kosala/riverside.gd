@@ -37,7 +37,10 @@ func build(journey) -> void:
 		var mat:MeshInstance3D=w.props.part("reed_mat",camp,BEDS[i],.0,false)
 		var cover:MeshInstance3D=w.props.part("quilt",mat,Vector3.ZERO,.0,false)
 		mat.scale=Vector3(1.18,1.,1.104 if i==0 else 1.087)
-		cover.scale.y=1.291
+		# The quilt starts below the collar. Leave the roll at the head
+		# of each reed mat exposed instead of covering the sleeping face.
+		cover.scale=Vector3(.887 if i else .967,.94,.771 if i else .803)
+		cover.position.z=.17 if i else .141
 		cover.position.y=-.003
 		cover.material_override=w.props.material.duplicate()
 		cover.material_override.set_shader_parameter("pigment",Vector3(.41,.567,.674) if i else Vector3(.73,.649,.412))
@@ -79,7 +82,9 @@ func leave(scene:String) -> void:
 	w.district.terraces.paint.set_shader_parameter("sunset",.0)
 	w.district.scenery.material.set_shader_parameter("sunset",.0)
 	camp.hide()
-	for id in ["sita","rama"]:w.view.actors[id].face_acting.shape("Blink",.0)
+	for id in ["sita","rama"]:
+		w.view.actors[id].face_acting.shape("Blink",.0)
+		w.view.actors[id].remove_meta("laid_down_arms")
 
 func rest(i:int) -> void:
 	var id: String="sita" if i else "rama"
@@ -88,8 +93,9 @@ func rest(i:int) -> void:
 	var at:Vector3=BEDS[i]
 	var age:float=w.acting_clock
 	actor.show()
-	actor.position=CAMP+at+Vector3(.0,.058 if i else .047,.806 if i else .896)
-	actor.rotation=Vector3(-1.431,.0,.0)
+	actor.position=CAMP+at+Vector3(.0,.097 if i else .09,.681 if i else .843)
+	actor.rotation=Vector3(-1.46,.018 if i else -.041,-.062 if i else .087)
+	actor.set_meta("laid_down_arms",true)
 	actor.acting(actor.rest_clip,.0,.416+.038*sin(t),w.clock,{},.0,"tender",Vector3.INF,true)
 	w.view.shadow_planes[id].hide()
 	w.props.family.body(actor).bend("Head",-.037+.024*sin(t*1.464))
@@ -98,7 +104,7 @@ func rest(i:int) -> void:
 		var target:Vector3=actor.rig.to_global(Vector3(.071 if left else -.071,1.112,.098 if left else .154))
 		w.props.family.raise_hand(actor,left,target,1.,.173)
 	var quilt:=quilts[i]
-	quilt.scale.y=1.283+.029*sin(t*1.618)+.027*sin(t*.554)
+	quilt.scale.y=(1.039 if i else 1.076)+.013*sin(t*1.618)+.011*sin(t*.554)
 	quilt.position.x=.013*sin(age*.433+i)
 
 func welcome(person,other,side:float,t:float) -> void:
@@ -154,8 +160,8 @@ func lens(scene:String,line:int,f:float) -> Array:
 			var focus:=CAMP+Vector3(.0,.76,.018)
 			return [focus+Vector3(1.24+.593*f,1.86-.416*f,4.92-.54*f),focus,37.,33]
 		if line==1:
-			var focus:=CAMP+Vector3(-.034,.313,-1.516)
-			return [focus+Vector3(-.14+.341*f,1.79-.242*f,-2.41+.391*f),focus,31.,34]
+			var focus:=CAMP+Vector3(-.034,.268,-1.814)
+			return [focus+Vector3(-1.098+.366*f,2.846-.142*f,.723-.131*f),focus,31.,34]
 		var p:Vector3=w.view.actors.lakshmana.eye_position()-Vector3.UP*.201
 		return [p+Vector3(-2.4+.286*f,.053,-.42-.657*f),p,26.,35]
 	return []

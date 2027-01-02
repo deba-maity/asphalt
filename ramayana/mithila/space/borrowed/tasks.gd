@@ -9,6 +9,8 @@ var base:=Vector3.ZERO
 var driver
 var done:=false
 var previous:Dictionary={}
+var prior_clearing:=Vector4.ZERO
+var masked:=false
 var exterior: Array[GeometryInstance3D] = []
 var opening_choices:={}
 var opening_history:=[]
@@ -16,9 +18,22 @@ var keep_position:=false
 var recent:=.0
 var freeze:=false
 var bar:=false
+# Keep references to the packed scenes only for the current location.
+# The council and the family scenes use the same models in new poses.
+var returning_cast:Array[PackedScene]=[]
+const RETURNING:={
+	"tara":["Tara","Angada","Vali","Sugriva"]
+}
 
 func setup(journey) -> void:
 	w=journey
+	returning_cast.clear()
+	if not OS.has_feature("web") and not w.one_moment:
+		for key:String in RETURNING.get(w.area,[]):
+			var file:String=preload("res://mithila/space/company/library.gd").MODELS+key+".scn"
+			if ResourceLoader.exists(file):
+				var packed:=load(file) as PackedScene
+				if packed:returning_cast.append(packed)
 	if w.area=="falsepath" or w.segment.get("bow",false):
 		var rig=w.archery
 		rig.w=w
@@ -57,8 +72,26 @@ func start(which:String) -> void:
 		stage.set_meta("location_scenery",w.district.scenery)
 		if w.district.scenery.meshes.has("PlainSprays"):
 			stage.set_meta("field_canopy",w.district.terraces.grove.canopy)
+	var sward=w.district.sward
+	if sward.active:
+		var patch:=Vector4.ZERO
+		if which in ["aftermath_names","aftermath_signs","aftermath_second","aftermath_doors","aftermath_crown","homecoming_avenue","homecoming_lamp","homecoming_choice","testimony_gate","assembly_procession","testimony_words","testimony_reply","testimony_gods","testimony_agni","testimony_oath"] or which.begins_with("cloudroad_") or which.begins_with("wheelhunt_"):
+			patch=Vector4(0.,0.,70.,98.)
+		elif w.area=="sampati":
+			patch=Vector4(-25.48,37.14,9.34,7.16)
+		elif which in ["matanga_altars","matanga_release","kings_sun","night_heal","night_hill",
+				"mirage_news","mirage_support","mirage_doubt","mirage_uncle","nik_embrace"]:
+			patch=Vector4(base.x,base.z,3.45,3.17)
+		elif which in ["spear_pulse","spear_lift","spear_carry"]:
+			patch=Vector4(0.,-15.771,3.32,5.881)
+		if patch.z>0.:
+			masked=true
+			var prior=sward.material.get_shader_parameter("clearing")
+			prior_clearing=prior if prior is Vector4 else Vector4.ZERO
+			sward.material.set_shader_parameter("clearing",patch)
 	if which in ["giant_wake","giant_weight","giant_grief","embassy_parley","embassy_grasp",
-			"court_audience","court_message","court_intercede","court_sentence","refuge_brothers"]:
+			"court_audience","court_message","court_intercede","court_sentence","refuge_brothers",
+			"nik_lanka","night_above","testimony_agni","testimony_gods","testimony_oath","kings_agastya"]:
 		# These halls have their own floors. Keep the outdoor grass and
 		# trees out of the performers' silhouettes until the return cut.
 		for item in w.district.root.get_children():
@@ -142,6 +175,9 @@ func clear_encounter(completed:bool) -> void:
 	for item in exterior:
 		if is_instance_valid(item):item.show()
 	exterior.clear()
+	if masked:
+		w.district.sward.material.set_shader_parameter("clearing",prior_clearing)
+		masked=false
 	var pos:Vector3=w.hero.position
 	for id in previous:
 		var actor=w.view.actors[id]

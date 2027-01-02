@@ -42,12 +42,6 @@ func setup() -> void:
 			king=standing.valmiki
 			king.studio_fit.assign(king,"ocean")
 			king.rotation.y=PI
-			var crown:=G.new()
-			for j in 13:
-				var p:=Vector3(.186*sin(j*TAU/13.),.0,.171*cos(j*TAU/13.))
-				crown.rod(p,p+Vector3.UP*(.134+.081*cos(j*2.417)),.067,.016,Color("f2cc76"),7)
-				crown.oval(p+Vector3.UP*.067,Vector3.ONE*.027,Color("1f929c"),5)
-			crown.finish(king,Vector3.UP*1.747)
 			spray=WATCH.spindrift(w.district.scenery,stage,king.position)
 			w.district.water.set_shader_parameter("ocean_rise",.0)
 		"builder":

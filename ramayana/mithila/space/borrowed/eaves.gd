@@ -74,10 +74,12 @@ func begin(journey,which:String) -> void:
 	w=journey
 	mode=0 if which=="eaves_stair" else 3 if which=="eaves_inner" else 1 if int(w.chosen.get("lanka_roof",3))==3 else 2
 	memory=["wall","looms","bronze","inner"][mode]
-	city.build(w)
+	city.build(w,false,true)
 	hero=city.hanuman
 	hero.scale=Vector3.ONE*SCALE
-	original=Vector3((-17. if mode==1 else 17.) if mode else -12.,.71 if not mode else -3.317,-33.)
+	# Both side streets used to run straight through the citadel towers.
+	# Reuse the central clear corridor with the selected set dressing.
+	original=Vector3(.0,.71 if not mode else -3.317,-33.)
 	heights[0]=original.y
 	for h:float in RISES[mode]:heights.append(heights[-1]+h)
 	total=EDGES[mode].size()
@@ -125,12 +127,18 @@ func balcony(g,p:Vector3,index:int,n:int) -> void:
 		g.oval(x,Vector3(.061,.018,.076),CITY.BRASS,7)
 
 func forward_set() -> void:
+	var trim:=preload("res://mithila/space/borrowed/roof_dress.gd")
+	var bands:={"LankaFrieze":[],"LankaBay":[],"LankaRim":[]}
 	var g:=G.new()
 	for n in total+1:
 		var spots:Array=EDGES[mode][n-1] if n>0 else [0,1,2]
 		for i:int in spots:balcony(g,at(n,i),i,n)
 		for s:float in [-1.,1.]:
 			var p:=at(n,1)+Vector3(4.86*s,.0,.0)
+			var yaw:float=-s*PI*.5
+			bands.LankaFrieze.append(trim.fit(p,yaw,GAP))
+			bands.LankaRim.append(trim.fit(p,yaw,GAP-.13))
+			bands.LankaBay.append(trim.fit(p,yaw,1.))
 			var r:=Vector3(.0,.0,1.863)
 			var low:=Vector3.DOWN*18.
 			var side:=Vector3(4.91*s,.0,.0)
@@ -173,6 +181,8 @@ func forward_set() -> void:
 	else:
 		hazard.rod(Vector3.UP*.037,Vector3.UP*.043,.907,.953,Color("c06031"),17)
 		hazard.rod(Vector3.UP*.044,Vector3.UP*.049,.832,.87,Color("ffa134"),17)
+	for key in bands:
+		w.district.scenery.group(city.root,key,bands[key]).material_override=city.root.get_meta("street_finish")
 	pan=hazard.finish(city.root)
 	var shadow:=G.new()
 	shadow.rod(Vector3.UP*-.006,Vector3.UP*.004,.327,.33,CITY.SUN,9)

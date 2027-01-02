@@ -214,11 +214,11 @@ func anoint(lifted:float) -> void:
 	var forward:Vector3=brother.global_basis.z.normalized()
 	var low:Vector3=brother.to_global(Vector3(.0,1.125,.418))
 	var high:Vector3=heir.position+Vector3(.031,1.661,.117)-forward*.35
-	var centre:Vector3=hands.balance(brother,low.lerp(high,lifted),.153)
+	var centre:Vector3=hands.balance(brother,low.lerp(high,lifted),.195)
 	var tilt:=smoothstep(.39,.99,lifted)*1.897
 	offering.basis=Basis(brother.global_basis.x.normalized(),tilt)
 	offering.position=centre
-	hands.carry(brother,centre,.153,1.,.593)
+	hands.carry(brother,centre,.195,1.,.366)
 	var lip:=centre+offering.basis*(up*.18+forward*.067)
 	var drop:Vector3=heir.position+Vector3(.018,1.419,.091)
 	for i in spray.size():

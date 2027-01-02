@@ -20,15 +20,20 @@ static func tuft_mesh()->ArrayMesh:
 	for row in 18:
 		for column in 18:
 			var p:=(Vector2(column,row)+Vector2(rng.randf(),rng.randf()))/3.-Vector2(3.,3.)
-			var spin:=rng.randf()*PI
+			var spin:=rng.randf()*TAU
 			var code:=Color(rng.randf(),rng.randf(),rng.randf(),1.)
 			for side in 2:
 				var first:=positions.size()
-				var axis:=Vector2.from_angle(spin+1.57*side)
+				# Offset fans with independent roots and a lean towards the tips.
+				# Intersecting upright cards read as crosses from above.
+				var angle:=spin+side*(.623+code.g*.682)
+				var axis:=Vector2.from_angle(angle)
+				var lean:=axis.orthogonal()*(.207+.261*code.b)
+				var root_offset:=(axis*.152+lean*.229)*side
 				for k in 4:
 					var x:=float(k%2)
 					var y:=float(k/2)
-					var base:=axis*(x-.5)
+					var base:=axis*(x-.5)*(1.-.41*y)+lean*y+root_offset
 					positions.append(Vector3(base.x,y,base.y))
 					anchors.append(p)
 					uv.append(Vector2(x,1.-y))

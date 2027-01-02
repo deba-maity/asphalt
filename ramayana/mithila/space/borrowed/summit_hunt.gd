@@ -126,7 +126,13 @@ func lookout() -> void:
 func search() -> void:
 	env.skyline()
 	env.plateau(second,true)
-	for i in 4:stations.append(env.flora[i])
+	var stones:=RANGE.G.new()
+	for i in 4:
+		stations.append(env.flora[i])
+		var p:Vector3=env.flora[i]
+		stones.oval(p+Vector3(.047,-.027,-.062),Vector3(.347,.158,.304),Color("81847b"),11)
+		stones.oval(p+Vector3(.297,.018,.043),Vector3(.172,.083,.132),Color("676b6b"),8)
+	env.finish(stones,env.root)
 	place=env.floor_at(Vector2(.0,10.464))
 	if key=="search":
 		var first:=clampi(int(w.chosen.get("ix_first_herb",0)),0,3)
@@ -447,9 +453,12 @@ func herb_frame(dt:float) -> void:
 		hero.play(age,dt,"crouch",HIGH+aim,u)
 		var grasp:Vector3=hero.to_global(Vector3(-.19,.371,.643)).lerp(HIGH+aim,.57)
 		env.hands.touch(hero,false,grasp,Vector3.UP,hero.global_basis.z.normalized(),u,.371)
-		eye=aim+Vector3(1.583,1.176,1.663)
-		look=aim+Vector3.UP*.291
-		fov=32.7
+		var rest:Vector3=hero.to_global(Vector3(.361,.742,.326))
+		env.hands.touch(hero,true,rest,Vector3.DOWN,hero.global_basis.z.normalized(),.927,.19)
+		var rising:=1.-u
+		eye=aim+Vector3(2.31,1.621,2.523)+Vector3.UP*.416*rising
+		look=aim.lerp(p,.416)+Vector3.UP*(.524+.413*rising)
+		fov=40.3
 	env.frame(dt,eye,look,fov,p.y)
 
 func lift_frame(dt:float) -> void:

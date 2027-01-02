@@ -101,8 +101,8 @@ func setup() -> void:
 				gather("sugriva",Vector3(-1.719,.0,.142))
 				gather("pilot",Vector3(1.949,.0,.312))
 			else:
-				gather("sita",Vector3(-1.247,4.541,-3.489))
-				gather("kaikeyi",Vector3(.734,4.541,-3.828))
+				gather("sita",Vector3(-.792,4.541,-3.67))
+				gather("kaikeyi",Vector3(.343,4.541,-3.844))
 				standing.kaikeyi.studio_fit.assign(standing.kaikeyi,"trijatalanka")
 				plane=load("res://actors/panchavati-chariot.glb").instantiate()
 				stage.add_child(plane)
@@ -110,13 +110,37 @@ func setup() -> void:
 				plane.scale=Vector3(1.721,1.,1.177)
 				for part:MeshInstance3D in plane.find_children("*","MeshInstance3D",true,false):
 					part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					for i in part.mesh.get_surface_count():
+						var mat:=part.mesh.surface_get_material(i) as StandardMaterial3D
+						if mat:mat.vertex_color_use_as_albedo=true
 					if "Wheel" in str(part.name):part.hide()
 			if mode=="heal":garuda()
+			if mode in ["above","hill","heal"]:
+				dropped_bows()
 	for id in ["pilot","guha"]:
 		if id in standing:
 			var clothing:=GUEST.new()
 			clothing.fit(standing[id],"vibhishana" if id=="pilot" else "indrajit")
 			guests.append(clothing)
+
+func dropped_bows() -> void:
+	# Their weapons identify them from Trijata's flying car.
+	var rack:=G.new()
+	for i in 2:
+		var side:=1. if i else -1.
+		var centre:Vector3=injured[i].position+Vector3(side*.508,.068,.134)
+		var first:=centre+Vector3.FORWARD*.939
+		var last:=centre+Vector3.BACK*.939
+		var prev:=first
+		for j in range(1,25):
+			var t:=j/24.
+			var point:=first.lerp(last,t)+Vector3.RIGHT*side*(.31*sin(PI*t)-.039*sin(TAU*t*2.))
+			var metal:=j in [1,2,6,10,15,19,23,24]
+			var radius:=.033 if metal else .024
+			rack.rod(prev,point,radius,radius,Color("f6c357") if metal else Color("9f4d28" if i else "125668"),8)
+			prev=point
+		rack.rod(first,last,.006,.006,Color("eedfb1"),4)
+	rack.finish(stage)
 
 func garuda() -> void:
 	eagle.build(stage,"Garuda")
@@ -142,6 +166,7 @@ func entered() -> void:
 	if mode=="heal" and index in [0,2]:w.impact("wings",-7.,.783 if index==0 else 1.187)
 
 func pose(dt:float,_axis:Vector2) -> void:
+	hands.restore()
 	w.props.family.restore()
 	present(dt)
 	if not bound:
@@ -152,7 +177,7 @@ func pose(dt:float,_axis:Vector2) -> void:
 	var relief:=smoothstep(.0,duration,line_age) if mode=="heal" and index==2 else 1. if mode=="heal" and index>=3 else .0
 	for i in 2:
 		var fallen:bool=held and (mode!="coil" or index>=2 or i==1)
-		if fallen and relief<1.:
+		if fallen and relief<1. and not (mode=="heal" and relief>.01):
 			var drop:=1.-relief
 			if mode=="coil" and index==1+i:drop=smoothstep(.0,1.236,line_age)
 			if drop>.0:
@@ -166,6 +191,19 @@ func pose(dt:float,_axis:Vector2) -> void:
 		overlook(dt)
 		return
 	if mode=="heal":
+		if relief>.01:
+			var reach:=smoothstep(.15,.85,relief)
+			injured[0].rotation.y=1.19*reach
+			injured[1].rotation.y=-1.24*reach
+			injured[0].position.x=base.x-.736+.29*reach
+			injured[1].position.x=base.x+.731-.31*reach
+			for i in 2:
+				var actor=injured[i]
+				var other=injured[1-i]
+				actor.acting(actor.rest_clip,dt,line_age,w.clock,{},.0,"tender",other.eye_position(),true)
+				if relief<1.:w.props.family.body(actor).fall(1.-relief,.334)
+				var support:=base+Vector3(.0,1.045-.45*(1.-reach),.206)
+				hands.touch(actor,i==1,support+Vector3(.0,.067*i,.0),Vector3.UP if i==0 else Vector3.DOWN,Vector3.RIGHT if i==0 else Vector3.LEFT,reach,.486)
 		var u:=smoothstep(.0,6.812,elapsed)
 		var target:=base+Vector3(.0,.0,.129)
 		eagle.root.position=base+Vector3(.726,6.553-4.942*u,-6.618+4.876*u)
@@ -181,9 +219,7 @@ func pose(dt:float,_axis:Vector2) -> void:
 		if speaking in ["rama","lakshmana"] and relief>=.5:
 			# The usual reverse angle sits inside Garuda's breast.
 			# Stay between the brothers and the near wing.
-			var face:Vector3=sight(speaking)
-			var across:=.719 if speaking=="rama" else -.837
-			frame(face+Vector3(across,.087,-1.092),face-Vector3.UP*.117,36.,dt)
+			frame(base+Vector3(.073,1.721,2.214),base+Vector3(.0,1.236,.0),38.,dt)
 			return
 	if mode=="coil" and speaking=="guha":
 		standing.guha.position.y=4.34+.141*cos(elapsed)
@@ -199,15 +235,18 @@ func overlook(dt:float) -> void:
 		standing[id].position.y=base.y+4.541+q
 		standing[id].rotation.y=.0
 	plane.position.y=base.y+4.541+q
+	var rail:=plane.to_global(Vector3(-.607,1.024,.18))
+	hands.touch(standing.sita,false,rail,Vector3.DOWN,Vector3.LEFT,1.,.688)
 	if index in [0,2]:
 		frame(base+Vector3(.238,5.261,-.829),base+Vector3.UP*.243,39.,dt)
 	else:
 		var p:=sight(speaking)
-		frame(p+Vector3(1.041,-.124,1.513),p-Vector3.UP*.134,42.,dt)
+		frame(p+Vector3(.382,.064,1.529),p-Vector3.UP*.134,42.,dt)
 
 func result() -> void:
 	if mode=="heal":w.chosen.ix_garuda=true
 func end() -> void:
+	hands.restore()
 	w.props.family.restore()
 	for dress_here in guests:dress_here.end()
 	if mode=="heal":eagle.end()

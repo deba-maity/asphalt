@@ -56,10 +56,13 @@ func terrace() -> void:
 		var x:float=edges[i]
 		var x1:float=edges[i+1]
 		for j in 21:
-			var z:=58.71+.88*j
+			# Stagger the running bond. Shared endpoints keep the surface
+			# continuous and match the collision slope across every joint.
+			var shift:=.315 if i%2 else .0
+			var z:=58.71+.88*j+(shift if j>0 else .0)
 			var a:=Vector3(x,w.field.rise(x),z)
 			var b:=Vector3(x1,w.field.rise(x1),z)
-			var d:=Vector3.BACK*.883
+			var d:=Vector3.BACK*(.883+(shift if j==0 else (-shift if j==20 else .0)))
 			var warm:=Color("ad7855").lightened(r.randf_range(.0,.137))
 			stone.section(a,a+d,b+d,b,warm.darkened(.18),warm)
 			stone.rod(a,b,.009,.009,Color("765333"),4)
@@ -69,6 +72,12 @@ func terrace() -> void:
 				stone.section(a,b,b+bottom,a+bottom,warm,warm.darkened(.5))
 				stone.rod(a,b,.043,.043,EDGE,6)
 			if i==3:stone.rod(b,b+d,.013,.013,TWINE,4)
+	# Broken dressed edges and small exposed stones along the plinth.
+	for n in 43:
+		var edge_z:=58.8+n*.428
+		var radius:=.073+.043*sin(n*2.019)
+		var edge:=Vector3(FIELD.RAMP_FROM+.012,.002,edge_z)
+		stone.oval(edge,Vector3(radius,.033+.012*cos(n*1.67),.18+.037*sin(n*1.39)),Color("996448").lightened(.072+.069*sin(n*.71)),6)
 	var floor_mat:=ShaderMaterial.new()
 	floor_mat.shader=preload("res://mithila/space/promise/ashram_stone.gdshader")
 	floor_mat.set_shader_parameter("block",preload("res://mithila/space/art/river-stone.webp"))

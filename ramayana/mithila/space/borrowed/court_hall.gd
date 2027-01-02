@@ -54,6 +54,28 @@ static func hall(parent:Node3D,scenery,coronation:=false) -> Node3D:
 			var a:=Vector3(s*(1.55+1.876*i),.0,-24.87)
 			g.section(a-Vector3.RIGHT*.778,a+Vector3.RIGHT*.778,a+Vector3(.778,7.,.0),a+Vector3(-.778,7.,.0),WINE,eaves)
 			g.rod(a-Vector3.RIGHT*.84,a+Vector3(-.84,7.,.0),.039,.039,GOLDEN,8)
+	# The reverse angle used to see straight out past the last carpet
+	# tile. Close the entrance with paired timber doors under a lintel.
+	g.section(Vector3(-10.,.0,3.24),Vector3(10.,.0,3.24),Vector3(10.,8.,3.24),Vector3(-10.,8.,3.24),DARK,eaves)
+	for side:float in [-1.,1.]:
+		for j in 9:
+			var x:=side*(.177+.343*j)
+			var foot:=Vector3(x,.0,3.112)
+			g.rod(foot,foot+Vector3.UP*5.58,.197,.194,REDWOOD.lightened(.026*(j%3)),8)
+			for h:float in [.47,1.77,3.64,4.978]:
+				g.oval(foot+Vector3(.0,h,-.231),Vector3(.067,.067,.056),GOLDEN,6)
+		for j in 3:
+			var post:=Vector3(side*(3.298+2.561*j),.0,3.11)
+			g.rod(post,post+Vector3.UP*7.791,.266,.184,REDWOOD,12)
+			for h:float in [.0,.612,5.349,6.835]:g.rod(post+Vector3.UP*h,post+Vector3.UP*(h+.211),.28,.311,GOLDEN,12)
+		var seal:=Vector3(side*1.491,2.723,2.872)
+		g.oval(seal,Vector3(.602,.602,.115),WINE,14)
+		for i in 18:
+			var angle:=TAU*i/18.
+			var radial:=Vector3(sin(angle),cos(angle),.0)
+			g.rod(seal+radial*.113-Vector3.BACK*.161,seal+radial*.621-Vector3.BACK*.153,.058,.017,GOLDEN,6)
+	for h:float in [.361,1.661,3.537,4.869,5.466,5.772]:
+		g.rod(Vector3(-3.221,h,2.894),Vector3(3.221,h,2.894),.068,.068,GOLDEN,8)
 	CRAFT.dais(g,coronation,lamps)
 	g.section(Vector3(-10.,.0,-25.),Vector3(10.,.0,-25.),Vector3(10.,8.,-25.),Vector3(-10.,8.,-25.),DARK,eaves)
 	tile(g,Vector3(-10.,7.941,-26.),20.,29.,eaves)

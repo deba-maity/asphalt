@@ -178,7 +178,9 @@ func make_torch() -> void:
 	var g:=G.new()
 	g.rod(Vector3.DOWN*.27,Vector3.UP*.29,.023,.036,RANGE.BARK,7)
 	g.rod(Vector3.UP*.29,Vector3.UP*.347,.073,.091,RANGE.GOLD,8)
-	g.oval(Vector3.UP*.451,Vector3(.068,.139,.067),Color("ffc458"),7)
+	for j in 6:
+		var h:=.116+.027*j
+		g.rod(Vector3.UP*h,Vector3.UP*(h+.022),.041,.042,RANGE.GOLD if j%3==0 else RANGE.BARK.lightened(.27),9)
 	torch=g.finish(stage)
 	var light:=OmniLight3D.new()
 	light.light_color=Color("ffc16b")
@@ -186,6 +188,21 @@ func make_torch() -> void:
 	light.omni_range=4.93
 	light.shadow_enabled=false
 	torch.add_child(light)
+	for j in 3:
+		var flame:=MeshInstance3D.new()
+		var face:=QuadMesh.new()
+		face.size=Vector2(.291-.025*j,.42+.081*j)
+		face.center_offset=Vector3(.0,face.size.y*.404,.0)
+		flame.mesh=face
+		var fire:=ShaderMaterial.new()
+		fire.shader=preload("res://mithila/space/fire.gdshader")
+		fire.set_shader_parameter("flame",preload("res://mithila/art/flame-1.webp"))
+		fire.set_shader_parameter("phase",1.58*j)
+		flame.material_override=fire
+		flame.rotation.y=j*PI/3.
+		flame.position=Vector3.UP*.345
+		flame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		torch.add_child(flame)
 	light.position=Vector3.UP*.447
 	var broken:=G.new()
 	for i in 67:
@@ -451,6 +468,12 @@ func acting(dt:float) -> void:
 		awake.lakshmana=lift
 		roster.lakshmana.rotation.y=-PI*.5
 		roster.rama.rotation.y=PI*.5
+	if key=="rise":
+		var help_up:=smoothstep(.15,1.784,t) if line==1 else 1. if line>1 else .0
+		roster.rama.position=IX.rama+Vector3.RIGHT*.487
+		roster.rama.rotation.y=1.39
+		roster.lakshmana.rotation.y=-1.383
+		awake.lakshmana=.452+.548*help_up
 	for id in roster:
 		var actor=roster[id]
 		var strength:float=awake[id]
@@ -460,7 +483,7 @@ func acting(dt:float) -> void:
 			elif state=="roam":aim=goals[selection]+Vector3.UP*.761
 			elif voice in roster and voice!=carrier:aim=roster[voice].eye_position()
 			else:aim=roster.lakshmana.eye_position()
-		if key=="awake" and id in ["rama","lakshmana","sushena"]:
+		if key=="awake" and id in ["rama","lakshmana","sushena"] or key=="rise" and id in ["rama","lakshmana"]:
 			aim=roster.rama.eye_position() if id=="lakshmana" else roster.lakshmana.eye_position()
 		if id in ["rama","lakshmana","pilot"]:
 			if id=="pilot" or key!="awake" and strength>.96:
@@ -492,6 +515,13 @@ func acting(dt:float) -> void:
 				pose="crouch"
 				amount=1.-smoothstep(.82,1.987,t)
 			actor.play(age,dt,pose,aim,amount)
+	if key=="rise" and line in [0,1,2]:
+		var lift:=clampf((float(awake.lakshmana)-.452)/.548,.0,1.)
+		var hold:=1.-smoothstep(.0,.88,t) if line==2 else 1.
+		var support:Vector3=roster.rama.position+Vector3(.456,.659+.402*lift,.193)
+		family.body(roster.rama).lower(.416*(1.-lift),.302*(1.-lift),false,false)
+		hands.touch(roster.rama,false,support,Vector3.UP,Vector3.RIGHT,hold,.632)
+		hands.touch(roster.lakshmana,true,support+Vector3.UP*.064,Vector3.DOWN,Vector3.LEFT,hold,.617)
 	if torch:
 		var grip:Vector3=active.to_global(Vector3(-.389,1.273,.363))
 		torch.position=grip
@@ -556,7 +586,11 @@ func frame(dt:float) -> void:
 	match state:
 		"words","embrace":
 			var point:Vector3=roster[voice].eye_position() if voice in roster else START+Vector3.UP*1.11
-			if key=="awake":
+			if key=="rise" and line in [1,2]:
+				sight=roster.rama.position+Vector3(.46,1.106,.0)
+				eye=sight+Vector3(.221,.692,2.832)
+				lens=39.
+			elif key=="awake":
 				sight=START+Vector3(-.317,1.272 if line>=2 else .926,.0)
 				eye=sight+Vector3(.374,.627,3.649)
 				if line==1:

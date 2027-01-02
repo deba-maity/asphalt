@@ -56,13 +56,10 @@ func setup() -> void:
 	younger.build(sky.root)
 	younger.root.scale=Vector3.ONE*.753
 	elder.root.scale=Vector3.ONE*1.154
+	# Use the same lit vapour volumes as the sea crossing.
 	for i in 7:
-		var g:=G.new()
-		var tone:=Color("d6d3ce").lightened(.021*i)
-		for j in 6:
-			var p:=Vector3(1.29*cos(2.3*j),.36*sin(2.328*j),1.62*sin(2.4*j))
-			g.oval(p,Vector3(2.153,.521,1.951),tone,7,.12*cos(2.54*j))
-		clouds.append(g.finish(sky.root))
+		var size:=Vector3(2.891+.81*cos(i),.982+.342*sin(2.42*i),2.246+.683*cos(i*3.711))
+		clouds.append(sky.cloud(w.district.scenery,sky.root,Vector3.ZERO,size,i*1.918))
 	if mode=="race":
 		for i in 2:lift_bands.append(thermal(i))
 		start("line")
@@ -146,7 +143,7 @@ func pose(dt:float,axis:Vector2) -> void:
 	sky.move(elapsed,journey,own,.0)
 	for i in clouds.size():
 		var layer=clouds[i]
-		layer.position=Vector3((9.713+i*.83)*(-1. if i%2==0 else 1.),maxf(1.,position.y-4.321+2.31*sin(i*1.19)),fposmod(11.618*i-journey,69.)-19.)
+		layer.position=Vector3((9.713+i*.83)*(-1. if i%2==0 else 1.),maxf(1.,position.y-4.321+2.31*sin(i*1.19)),fposmod(11.618*i+4.291*cos(i*3.317)-journey,69.)-19.)
 	wingbeat+=dt*(4.27+force*3.116)
 	var fold:=0.
 	if state=="fall":fold=smoothstep(.31,2.441,age)

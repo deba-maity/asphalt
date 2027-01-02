@@ -156,7 +156,7 @@ func change(group) -> void:
 	if last in names and last!=speaker and w.line>0:listener=last
 	elif listener==speaker and names.size()>1:listener=names[1]
 	if scene=="word":
-		if w.line<WORD_PAUSES.size():w.line_time=float(row[3])+WORD_PAUSES[w.line]
+		if w.line<WORD_PAUSES.size():w.line_time=maxf(w.line_time,float(w.director.audio.take(row[2]).get("seconds",row[3]))+WORD_PAUSES[w.line])
 		if w.line in [0,6]:listener="dasharatha"
 		elif speaker=="kaikeyi":listener="rama"
 	if scene in ["quay","flowers","street"] and w.line==0:listener="rama"

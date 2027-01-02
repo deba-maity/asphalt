@@ -155,6 +155,14 @@ func lane(p:Vector3) -> Vector3:
 		else:p.x=pond.position.x+1.72
 	return p
 
+func shot(role:String,_other:String,dt:float) -> bool:
+	if role!="swayamprabha" or mode!="search_errand":return false
+	# Her first portrait looks across the orchard. Keep the transparent
+	# jets out of the silhouette while the bronze pool is out of focus.
+	var target:Vector3=keeper.eye_position()-Vector3.UP*.128
+	lens(target+Vector3(-.971,.194,1.866),target,32.,dt)
+	return true
+
 func aisle(eye_at:Vector3) -> Vector3:
 	# Let the party approach either line of trees without pulling the
 	# camera through a canopy. The centre of the court keeps its old view.

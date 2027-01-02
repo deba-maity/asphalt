@@ -55,11 +55,14 @@ static func subtitle(who:String,words:String,progress:float=-1.) -> String:
 		var midpoint:=words.length()*.5
 		var split:=0
 		var score:=INF
-		for i in range(29,words.length()-24):
+		for i in range(16,words.length()-16):
 			if words[i]!=" ":continue
 			var rank:=absf(i-midpoint)
-			if words[i-1] in [".","?","!"]:rank-=18.
-			elif words[i-1]==",":rank-=9.
+			if words[i-1] in [".","?","!"]:rank-=38.
+			elif words[i-1]==",":rank-=11.
+			elif words.left(i).get_slice(" ",words.left(i).get_slice_count(" ")-1).to_lower() in ["the","a","an","of","to","and","or","my","your","his","her"]:rank+=32.
+			# Avoid fitting a whole remaining paragraph on the second card.
+			if maxi(i,words.length()-i)>maxi(80,ceili(midpoint+18.)):rank+=42.
 			if rank<score:
 				score=rank
 				split=i

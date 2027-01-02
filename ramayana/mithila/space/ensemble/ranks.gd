@@ -3,6 +3,14 @@ extends RefCounted
 # the spear throw. A retired captain keeps his own gear when wings swap.
 const CRAFT=preload("res://mithila/space/ensemble/companions.gd")
 const PAGE=preload("res://mithila/space/dandaka/record.gd")
+# Different duties within the four retreating companies. Keep a pair of
+# lance bearers in front so the signal to lower weapons remains readable.
+const RETREAT:={
+	"archers":["RakshasaArcher","RakshasaArcher","ChariotGuard","RakshasaArcher"],
+	"young_guard":["ChariotGuard","SpearGuard","RakshasaArcher","ChariotGuard"],
+	"standard":["RakshasaCaptain","ChariotGuard","RakshasaSpearman","RakshasaArcher"],
+	"rear_guard":["ChariotGuard","RakshasaCaptain","SpearGuard","RakshasaSpearman"]
+}
 var coats:Array[MultiMesh]=[]
 var slots:=PackedInt32Array()
 var labels:=PackedStringArray()
@@ -12,6 +20,8 @@ func set_up(host,uniform:String)->void:
 	var groups:={}
 	for j in count:
 		var key:=uniform
+		if RETREAT.has(uniform):
+			key="RakshasaSpearman" if j<2 else RETREAT[uniform][j-2]
 		if uniform=="last_sons":
 			# Angada calls the centre charge. The runner at index 2
 			# takes the centre lane in giant_sons.gd.

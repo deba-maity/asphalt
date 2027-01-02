@@ -75,6 +75,9 @@ func start(walk,key:String,at:Vector3) -> void:
 	cloth.position=center
 	shade=texture()
 	cloth.material_override=shade
+	preload("res://mithila/space/company/hand_prop.gd").mount(cloth,preload("res://mithila/space/company/silk_mount.gd"))
+	cloth.set("daughter",sita)
+	cloth.set("elder",mother)
 	for actor in [sita,mother]:
 		var s:float=-1. if actor==sita else 1.
 		actor.position=center+Vector3(s*.726,.0,-.109)
@@ -86,7 +89,8 @@ func corner(actor,which:bool,at:Vector3,weight:float) -> Vector3:
 	var across:=Vector3.RIGHT if which else Vector3.LEFT
 	var up:=Vector3.UP
 	var point:Vector3=at+rig.correction(at,across,up)
-	var d:float=w.props.hands.touch(actor,which,point,across,up,weight,.53)
+	var d:float=w.props.hands.touch(actor,which,point,across,up,weight,.89)
+	if weight>.001:actor.rig.set_meta(&"handle_l" if which else &"handle_r",.982*weight)
 	if weight>.999:gap=maxf(gap,d)
 	return point
 
@@ -99,6 +103,7 @@ func hold(u:float,fold:float,lift:float) -> void:
 	var offered:=corner(mother,true,other,1.-handoff)
 	var kept:=corner(sita,true,other,handoff)
 	right=offered.lerp(kept,handoff)
+	cloth.set("received",handoff)
 	shade.set_shader_parameter("near_hand",left-center)
 	shade.set_shader_parameter("far_hand",right-center)
 	shade.set_shader_parameter("fold",fold)

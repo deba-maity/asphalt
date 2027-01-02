@@ -193,12 +193,23 @@ func begin(owner_director,id:String) -> void:
 	director.audio.request_music({"ayodhya":"promise-garden","farewell":"empty-throne","departure":"empty-throne","sarayu":"river-road","tamasa":"promise-lights","ganga":"river-road","monsoon":"empty-throne","bereft":"empty-throne","ingudi":"river-road","paduka":"empty-throne"}.get(area,"gold-between-trees"))
 	if not resuming:checkpoint()
 
+var staged_activity:=false
+
+func prepare_direct() -> bool:
+	return false
+
 func prepare() -> void:
+	if drawing_opening():return
 	if director.resources.failure("film")!="":
 		guide.failure("This area could not load. Pause and retry the checkpoint.")
 		return
 	var total:=cast.size()
-	guide.progress(.64*director.resources.progress("film")+.36*float(build_step)/(total+(7. if OS.has_feature("web") else 5.)))
+	# Reserve one step for presenting the covered opening frames, even
+	# when the first goal is selected only after the cast is assembled.
+	var presentation:=float(build_step)
+	if build_step>total+4 and (staged_activity or OS.has_feature("web")):
+		presentation=total+4.+float(build_step-total-4)/3.
+	guide.progress(.64*director.resources.progress("film")+.36*presentation/(total+5.))
 	if not director.resources.ready():return
 	var cache:Dictionary=director.resources.active
 	if build_step==0:
@@ -278,11 +289,17 @@ func prepare() -> void:
 		district.effects(.0,7,step_id())
 		view.frame_orbit(hero.position,.0,true)
 		view.render(.0)
+		view.programs.begin(view,guide.fill,.64+.36*(total+4.)/(total+5.))
 	elif build_step==total+4:
 		# Draw the actual opening cast before starting the voice clock.
 		# The loading screen still covers the camera and colour grade.
 		view.picture.show()
-		if replay_goal and replay_goal.forest:
+		staged_activity=prepare_direct()
+		if staged_activity:
+			district.effects(.0,crossing,step_id())
+			view.render(.0)
+			view.programs.begin(view,guide.fill,.64+.36*(total+4.33)/(total+5.))
+		elif replay_goal and replay_goal.forest:
 			acting.portrait.plane.hide()
 			tasks.start(target.task)
 			district.effects(.0,crossing,step_id())
@@ -305,13 +322,13 @@ func prepare() -> void:
 			district.effects(.0,crossing,step_id())
 			view.render(.0)
 			phase="load"
-	elif OS.has_feature("web") and build_step<total+7:
+	elif (staged_activity or OS.has_feature("web")) and build_step<total+7:
 		# WebGL can be one presentation behind the script. Submit the
 		# finished view before releasing the overlay and enabling input.
 		view.render(.0)
 	else:
 		view.resume_render()
-		if tasks.mode=="settlement" or replay_goal and replay_goal.forest:
+		if staged_activity or tasks.mode=="settlement" or replay_goal and replay_goal.forest:
 			phase="activity"
 			interact_lock=.27
 		elif target.get("auto",false):
@@ -322,6 +339,9 @@ func prepare() -> void:
 			phase="roam"
 		ready_to_play=true
 		guide.reveal()
+		if staged_activity:
+			director.audio.play_staged_voice()
+			guide.refresh()
 		if area=="ayodhya" and target.scene=="king" and chosen.has("under_fire"):
 			# Retry from the current cover or chariot lane. Start the next
 			# spoken line only after the road is clear.

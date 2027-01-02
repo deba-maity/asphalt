@@ -325,7 +325,9 @@ func render(dt:float) -> void:
 	elif h.state=="join":
 		h.frame(dt,HIGH+Vector3(7.731,6.182,10.17),HIGH+position+Vector3(.0,1.,2.664),44.)
 	elif h.state=="talk" and key in ["span","memories"]:
-		if h.line==0:h.frame(dt,HIGH+goal+Vector3(2.94,3.779,7.971),HIGH+goal,49.)
+		if key=="span" and h.line<=1:
+			h.frame(dt,HIGH+Vector3(9.414,33.68,27.216),HIGH+Vector3(.0,1.,-7.326),55.)
+		elif h.line==0:h.frame(dt,HIGH+goal+Vector3(2.94,3.779,7.971),HIGH+goal,49.)
 		else:h.face(dt)
 	else:h.face(dt)
 

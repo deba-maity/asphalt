@@ -48,7 +48,7 @@ func setup() -> void:
 		"giant_armour":
 			field("north",false)
 			spike=spear()
-			spike.position=BED+Vector3(-8.61,3.477*GROWTH,-5.741)
+			spike.position=BED+Vector3(-13.45,3.477*GROWTH,3.48)
 			sovereign(BED+Vector3(11.24,.0,-2.473),-1.058)
 			enter("weapon")
 
@@ -185,6 +185,9 @@ func signal_walk(dt:float) -> void:
 	var target:=BED+Vector3(.0,6.23+level*17.79,.97)
 	lens(camera_at.lerp(wide,opening),p.lerp(target,opening),lerpf(49.,63.,opening),dt)
 
+func pivot_point() -> Vector3:
+	return giant.position.lerp(mark,.48)+Vector3.UP*21.24
+
 func arm(dt:float,axis:Vector2) -> void:
 	var wish:=Vector3(axis.x,.0,axis.y).limit_length(1.)
 	if wish.length()>.146:destination=Vector3.INF
@@ -192,8 +195,15 @@ func arm(dt:float,axis:Vector2) -> void:
 	lumber(wish*5.137,dt)
 	distance=giant.position.distance_to(mark)
 	playing=wish.length()>.09
+	if state=="weapon":
+		# Stay on the outside of his right arm with the whole shaft in frame.
+		var center:Vector3=pivot_point()
+		lens(center+Vector3(-28.76,4.28,45.19),center,61.,dt)
+		return
 	if state=="march":
-		wield(spike,mark,.136)
+		var rise:=smoothstep(.0,.528,time)
+		wield(spike,mark,.136*rise)
+		spike.position=(BED+Vector3(-13.45,3.477*GROWTH,3.48)).lerp(spike.position,rise)
 		if distance<2.371:
 			w.chosen.ix_weapon=true
 			tell("march","finish")

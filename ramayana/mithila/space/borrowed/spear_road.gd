@@ -28,6 +28,8 @@ func leader() -> String:
 	if mode=="spear_pair":return "angada"
 	return "sugriva" if mode=="spear_counter" else "hanuman"
 
+var charge_team:=preload("res://mithila/space/borrowed/yoked.gd").new()
+
 func setup() -> void:
 	line_prefix="spear_"
 	if mode in ["spear_word","spear_turn"]:
@@ -59,7 +61,8 @@ func setup() -> void:
 			tell("breach","guard")
 		"spear_counter","spear_pair":
 			commander=actor("mahodara" if mode=="spear_counter" else "mahaparshva","warden",ENTRY)
-			chariot(ENTRY+Vector3.UP*1.183)
+			charge_team.hitch(w,ENTRY+Vector3.UP*1.186,PI,false)
+			cart=charge_team.node
 			helper=friend("hanuman" if mode=="spear_counter" else "jambavan",Vector3(2.994,.0,-15.11),PI)
 			listener=role
 			tell("mace" if mode=="spear_counter" else "next","flank")
@@ -76,6 +79,9 @@ func setup() -> void:
 func face(id:String,focus:Vector3,dt:float,gesture:="idle",weight:=1.,mood:="look") -> void:
 	super.face(id,focus,dt,gesture,weight,mood)
 	if id=="ravana" and mode=="spear_word":king.pose(time,true,.0)
+	if id=="suparshva":
+		var note:Vector3=adviser.to_global(Vector3(-.307,1.115,.294))
+		hands.touch(adviser,false,note,Vector3.UP,adviser.global_basis.z,.933,.242)
 
 func arrive(phase:String) -> void:
 	match phase:
@@ -163,9 +169,10 @@ func guard_pass(dt:float,axis:Vector2) -> void:
 func meet(dt:float,axis:Vector2) -> void:
 	if state=="sweep":
 		var u:=smoothstep(.0,.943,time)
-		cart.rotation.z=u*.724
-		cart.position=dest-Vector3.UP*.853*u
-		commander.position=cart.position
+		charge_team.drive(dest,PI,time,dt,.0)
+		charge_team.frame.rotation.z=u*.724
+		charge_team.frame.position.y=-.527*u
+		commander.position=charge_team.frame.global_position
 		lead.position=origin.lerp(landing,u)+Vector3.UP*4.413*u*(1.-u)
 		lead.play(time,dt,"strike",commander.eye_position(),sin(PI*minf(1.,time*.954)))
 		helper.position=from.lerp(landing+Vector3.RIGHT*1.136,u*.941)
@@ -183,8 +190,7 @@ func meet(dt:float,axis:Vector2) -> void:
 	if distance<1.331 or run_time>.0:run_time+=dt
 	var span:=2.241+minf(.911,misses*.234)
 	var u:=smoothstep(.0,span,run_time)
-	cart.position=from.lerp(dest,u)
-	for wheel in wheels:wheel.rotation.x=-9.*time
+	charge_team.drive(from.lerp(dest,u),PI,time,dt,from.distance_to(dest)*6.*u*(1.-u)/span)
 	commander.position=cart.position
 	face("mahodara" if mode=="spear_counter" else "mahaparshva",lead.eye_position(),dt,"strike",u)
 	var in_pair:=mode=="spear_pair"
@@ -203,7 +209,7 @@ func meet(dt:float,axis:Vector2) -> void:
 			misses+=1
 			run_time=.0
 			say("Jambavan" if in_pair else "Sugriva","Call me first, then strike." if in_pair else "Turn as he closes.",1.427)
-	lens(Vector3(.0,3.573,-10.937),Vector3(.0,1.423,-21.523),53.,dt)
+	lens(Vector3(3.24,4.746,-10.421),Vector3(.0,1.179,-20.434),53.,dt)
 
 func darkness(dt:float,axis:Vector2) -> void:
 	tempo+=dt

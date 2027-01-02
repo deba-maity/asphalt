@@ -365,9 +365,96 @@ def standard():
     return m
 
 
+def crossing(breached=False):
+    """Processional torana across the avenue. The storm leaves one pier in ruins."""
+    m = Part()
+    for side in (-1, 1):
+        x = 11.82*side
+        broken = breached and side == 1
+        m.box(BASALT,(x,.61,0),(3.42,1.78,3.78),bevel=.38)
+        m.box(FRIEZE,(x,1.54,0),(3.51,.32,3.87),repeat=5)
+        m.box(SLATE,(x,1.83,0),(3.21,.26,3.4))
+        top = 3.61 if broken else 7.34
+        for d in (-1, 1):
+            z = 1.11*d
+            m.profile(AGATE,x,z,[(1.91,.83),(2.22,.81),(2.44,.63),(top,.53)],8)
+            for y in (2.12,top-.34):
+                m.profile(BRONZE,x,z,[(y,.82),(y+.122,.819)],8)
+            m.profile(PLATE,x,z,[(top-.25,.551),(top+.07,.811),(top+.28,.948)],8)
+            sconce(m, x-.258*side, 2.632, 1.95*d, 1.071)
+        m.box(SLATE,(x,top+.43,0),(3.45,.336,4.04),bevel=.26)
+        if broken:
+            for i in range(5):
+                p = (x+.382*(i-2),4.18,.87*sin(i*1.671))
+                m.branch(WOOD,p,add(p,(.58*cos(i),.56+.269*i,.526*sin(i))),.23,.063,5)
+            sconce(m,x-.644,4.637,.768,1.63)
+            continue
+        m.box(AGATE,(x-.6*side,8.14,0),(4.813,.407,4.137),bevel=.2)
+        for i in range(3):
+            m.box(FRIEZE,(x-(1.+.617*i)*side,8.5+.313*i,0),
+                  (5.2+1.68*i,.339,3.83-.354*i),repeat=8)
+        m.box(ROOF,(x,9.79,0),(3.96,.86,3.78),bevel=.448)
+        m.box(BRONZE,(x,10.29,0),(4.21,.16,3.92))
+        m.profile(ROOF,x,0,[(10.37,1.87),(10.763,1.227),(11.86,.431)],8)
+        urn(m,x,11.87,0,1.46,True)
+        for d in (-1, 1):
+            sconce(m,x-3.27*side,9.587,d*1.154,1.569)
+            if breached:
+                p = (6.746*side,9.263,d*.91)
+                m.branch(WOOD,p,add(p,(3.23,-.46+d,.21)),.247,.083,6)
+                m.branch(PLATE,p,add(p,(1.92,-2.318,.51)),.124,.042,5)
+    if not breached:
+        m.box(SHADE,(0,9.59,0),(19.87,.62,2.48))
+        m.box(FRIEZE,(0,9.984,0),(19.82,.38,2.651),repeat=26)
+        m.box(ROOF,(0,10.36,0),(20.16,.39,2.88))
+        for j in range(-4,5):
+            urn(m,1.968*j,10.561,0,.79 if j else 1.741,True)
+        for d in (-1, 1):
+            z = 1.282*d
+            for j in range(-3,4):
+                x = j*1.94
+                y = 8.643+.278*cos(j*3.14)
+                m.branch(BRONZE,(x,9.62,z),(x,y,z),.047,sides=5)
+                m.profile(GOLD,x,z,[(y-.389,.308),(y-.31,.301),(y-.154,.187),(y,.062)],8)
+                m.branch(BRONZE,(x,y-.269,z),(x,y-.495,z),.056,sides=5)
+    return m
+
+
+def hoisted_sail():
+    """A lateen rig for the boat tied up against RunQuay."""
+    m = Part()
+    foot = (6.98,.781,0)
+    mast = (6.98,8.36,.16)
+    low = (6.99,2.611,-3.713)
+    high = (6.95,10.28,2.784)
+    clew = (6.968,2.931,3.463)
+    m.branch(WOOD,foot,mast,.147,.078,8)
+    m.branch(WOOD,low,high,.081,.063,6)
+    for z in (-3.79,3.79):
+        m.branch(BRONZE,(7.018,1.437,z),mast,.024,.023,4)
+    m.branch(PLATE,clew,(7.012,1.266,3.99),.041,.032,4)
+
+    def sheet(u, v):
+        return (7.034+.871*sin(pi*u)*sin(pi*v)*(1-v),
+                (1-v)*(low[1]+u*(clew[1]-low[1]))+v*high[1],
+                (1-v)*(low[2]+u*(clew[2]-low[2]))+v*high[2])
+
+    for j in range(9):
+        for i in range(6):
+            points = [sheet(i/6,j/9),sheet(i/6,(j+1)/9)]
+            if j<8:
+                points.append(sheet((i+1)/6,(j+1)/9))
+            points.append(sheet((i+1)/6,j/9))
+            paint = BLOOD if j in (1,6) else ('f1cea0',6)
+            for reverse in (False,True):
+                m.face(paint,points,reverse=reverse)
+    return m
+
+
 def parts():
     return {"RunEarth":bed(), "RunVerge":berm(), "RunSurf":surf(), "RunReef":reef(),
-            "RunSill":sill(), "RunQuay":quay(),
+            "RunSill":sill(), "RunQuay":quay(), "RunSail":hoisted_sail(),
+            "RunTorana":crossing(), "RunBreach":crossing(True),
             "RunStone":obstruction(), "RunWheel":axle(), "RunFence":barricade(),
             "RunPosts":posts(), "RunLamps":lamps(), "RunArrow":mark(),
             "RunWatch":watchpost(), "RunCart":spent(), "RunStandard":standard(),

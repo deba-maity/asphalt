@@ -118,7 +118,7 @@ func setup(session) -> void:
 			craft.rotation.y=PI
 			for i in stops.size()-1:
 				for s:float in [-1.,1.]:
-					w.props.part("kovidara",h.stage,stops[i]+Vector3(2.581*s,.0,.335),-.328*s,false)
+					w.props.part("kovidara",h.stage,stops[i]+Vector3(3.814*s,.0,-.314),-.328*s,false)
 			end_text="bring"
 		"lamp","choice","avenue","palace":
 			party=["sita","lakshmana","bharata"]
@@ -318,7 +318,7 @@ func update(dt:float,axis:Vector2) -> void:
 			ground.remove_at(0)
 			if ground.is_empty():assist=false
 		else:motion=(diff*2.22).limit_length()
-	var speed:=3.39 if key=="bring" else 4.72 if key=="avenue" else 4.236
+	var speed:=1.861 if key=="fruit" else 3.39 if key=="bring" else 4.72 if key=="avenue" else 4.236
 	var wish:=Vector3(motion.x,.0,motion.y).limit_length()*speed
 	velocity=velocity.move_toward(wish,dt*(24. if assist else 16.2))
 	var start:=at
@@ -374,6 +374,13 @@ func render(dt:float) -> void:
 		else:held.hide()
 	if h.state=="talk":
 		if key=="bring":h.frame(dt,FIELD+Vector3(-6.117,3.885,-4.534),FIELD+Vector3(.0,2.111,3.141),48.)
+		elif key=="lamp" and h.speaker() in ["dipika","sita"]:
+			# Keep the camera inside the triangle, in front of the listener's quiver.
+			var member=h.cast[h.speaker()]
+			var point:Vector3=member.eye_position()-Vector3.UP*.11
+			var axes:Basis=member.global_basis.orthonormalized()
+			var side:=1. if h.speaker()=="sita" else -1.
+			h.frame(dt,point+axes.z*1.341+axes.x*side*.423+Vector3.UP*.079,point,38.)
 		elif key=="signal" and h.speaker()=="sumantra":
 			var focus:Vector3=h.cast.sumantra.eye_position()-Vector3.UP*.116
 			h.frame(dt,focus+Vector3(1.599,.064,-.668),focus,37.)
@@ -391,7 +398,9 @@ func render(dt:float) -> void:
 	var sign_z:float=-1. if key=="bring" else 1.
 	var ahead:=Vector3(.0,.0,-sign_z)
 	var offset:=Vector3(.38*sign_z,3.108,4.768*sign_z)
-	if key=="bring":offset.x-=3.421*(1.-smoothstep(13.,18.,at.z))
+	if key=="bring":
+		# Start between the garlands, on the party's side of the parasol.
+		offset=Vector3(.233,2.779,-2.584).lerp(Vector3(.197,3.618,-4.377),smoothstep(13.,18.,at.z))
 	var focus:=at+Vector3(.0,.743,.0)+ahead*1.247
 	var eye:=at+offset
 	# Keep the viewing ray on the same street when turning past a wall.

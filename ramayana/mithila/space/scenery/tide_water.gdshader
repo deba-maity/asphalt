@@ -39,7 +39,10 @@ void fragment(){
 	float offshore=1.21-hollow-p.y+wash+slant.y*.349;
 	float reef=abs(p.x+6.692+.316*sin(p.y*.771));
 	float stones=smoothstep(-36.,-33.,p.y)*(1.-smoothstep(-3.,-1.,p.y));
-	float shallows=1.-smoothstep(.19,2.441,offshore);
+	// The shore is finite. Beyond the headland retain open water,
+	// even when the reverse angle looks back across the beach.
+	float beach=(1.-smoothstep(1.7,4.8,-offshore))*(1.-smoothstep(6.,10.,abs(p.x)));
+	float shallows=(1.-smoothstep(.19,2.441,offshore))*beach;
 	shallows=max(shallows,stones*(1.-smoothstep(1.58,3.447,reef)));
 	vec3 sand=mix(vec3(.364,.668,.513),vec3(.381,.52,.574),evening);
 	water=mix(water,sand,shallows*(.396+.372*noise));
@@ -50,11 +53,11 @@ void fragment(){
 	broken=max(broken,.628*(1.-smoothstep(.821,3.126,stop)));
 	float drift=texture(foam_map,p*.634+vec2(.107,.059)*clock+slant*.26).g;
 	float sparkle=smoothstep(.311,.612,drift*.671+noise*.541+.216*slant.y+.112*crest);
-	float line=1.-smoothstep(.021,.657,offshore+wash*.683);
+	float line=1.-smoothstep(.021,.657,abs(offshore+wash*.683));
 	line=max(line,.51*(1.-smoothstep(.016,.211,abs(offshore-.736-.317*crest+.189*slant.x))));
 	float lace=max(broken,line)*(.126+.697*sparkle);
 	vec3 froth_tint=mix(vec3(.921,.981,.918),vec3(.776,.763,.841),evening);
-	water=mix(water,froth_tint,lace);
+	water=mix(water,froth_tint,clamp(lace*max(beach,broken),0.,.82));
 	float shade_rocks=stones*(1.-smoothstep(.41,1.859,reef))*smoothstep(-.19,.187,crest);
 	water*=1.-.314*shade_rocks;
 	float moon=pow(max(.0,dot(n,normalize(normalize(sight)+vec3(-.67,.57,-.68)))),163.);

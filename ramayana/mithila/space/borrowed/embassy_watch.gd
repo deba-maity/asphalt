@@ -28,7 +28,8 @@ func setup() -> void:
 			companion=friend("nila",COUNCIL+Vector3(1.441,.0,1.273),-2.741)
 			carry_standard("west")
 			rocks()
-			tell("shore","fork")
+			# Sugriva already confirmed the last ranks are ashore.
+			tell("shore","fork",1 if w.chosen.get("far_bank",false) else 0)
 		"embassy_scout":
 			actor("vibhishana","pilot",COUNCIL+Vector3(-2.467,.0,-8.643),1.371)
 			lead.position=FOCUS

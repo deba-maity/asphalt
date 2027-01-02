@@ -9,6 +9,8 @@ uniform float origin_z = 0.;
 uniform bool scorched = false;
 uniform bool moving_ground = false;
 uniform bool bank = false;
+uniform float crossing_z = -1.;
+uniform bool breached = false;
 varying flat int pigment;
 varying vec3 local;
 varying vec3 sight;
@@ -97,6 +99,13 @@ void fragment(){
 			colour=mix(colour,vec3(.879,.668,.384)*light*(.482+.781*grain),shoulder*.773*wear);
 			colour*=1.-sides*(.109+.287*patches);
 			if(bank)colour*=1.-.414*smoothstep(9.587,11.65,-local.x+grain*.48);
+			if(crossing_z>=0.){
+				// Same period and longitudinal coordinate as the moving spans.
+				float dz=abs(mod(march.y-crossing_z+48.+3.67,96.)-48.);
+				float cast=1.-smoothstep(1.44,2.82,dz+grain*.24);
+				if(breached)cast*=1.-smoothstep(-4.27,-1.67,local.x);
+				colour*=1.-.241*cast;
+			}
 		} else {
 			float cast=1.-smoothstep(footprint.z*.561,footprint.z+.113,length(footprint.xy*vec2(.321,.29)));
 			colour*=1.-cast*.423;

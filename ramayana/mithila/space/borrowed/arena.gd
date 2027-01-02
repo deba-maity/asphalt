@@ -376,7 +376,10 @@ func release() -> void:
 
 func prompt() -> String:
 	if good or shot_pending or blocked or ending or stagger>.0:return ""
-	if quiver.lifting:return "Loose" if quiver.ready() else "Drawing"
+	if quiver.lifting:
+		if not quiver.ready():return "Drawing"
+		if opening():return "Loose"
+		return "Holding" if queued else "Bow ready"
 	return "Draw"
 
 func secondary() -> String:return "Dodge" if not good and not blocked and dodging<=.0 else ""
@@ -388,13 +391,13 @@ func draw(g) -> void:
 	var label:=note if notice>.0 else tip
 	if not label.is_empty() and not good:
 		var width:=clampf(44.+label.length()*10.,208.,673.)
-		var q:=Vector2(mid.x,g.size.y*.727)
+		var q:=Vector2(mid.x,g.size.y*(.844 if mode=="stand" else .727))
 		var shade:=Color("6b281be6") if warning>.0 else Color("152021de")
 		g.draw_rect(Rect2(q-Vector2(width*.5,26.),Vector2(width,52.)),shade)
 		g.text_ink(label,q+Vector2(.0,7.),21,g.GOLD if opening() and warning<=.0 else g.CREAM,width-16.,true)
 	if rounds<=15:
 		for j in rounds:
-			g.diamond(Vector2(mid.x+(j-(rounds-1)*.5)*23.,g.size.y*.812),6.,g.GOLD if j<course or j==course and good else Color("c9c0a4"))
+			g.diamond(Vector2(mid.x+(j-(rounds-1)*.5)*23.,g.size.y*(.927 if mode=="stand" else .812)),6.,g.GOLD if j<course or j==course and good else Color("c9c0a4"))
 	else:g.text_ink(str(saved)+" / "+str(rounds),Vector2(mid.x,g.size.y*.823),19,g.CREAM,167.,true)
 	draw_more(g)
 
